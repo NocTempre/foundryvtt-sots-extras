@@ -3,7 +3,18 @@
 An unofficial Foundry VTT module that adds table aids for *Swords of the
 Serpentine* to the official GUMSHOE system (package `investigator`).
 
-**Status:** scaffold only. No features yet.
+**Status:** early. What it does today:
+
+- **GUMSHOE tailored for SotS.** The module adds a "Swords of the Serpentine"
+  preset to the GUMSHOE system and applies it the first time a GM loads the
+  world: professions as investigative categories, Warfare, Sway and Sorcery
+  as combat abilities, Health and Morale Thresholds, Armor and Grit,
+  turn-passing initiative, NPC combat bonuses, and every other game's rules
+  (Stability, Sanity, Bonds, Trauma, Network, cards, autofire) switched off.
+  The system's compendia for other GUMSHOE games move into one folder.
+  To change it, choose another preset in the GUMSHOE system settings; the
+  module won't override that choice. To put the compendia back, run
+  `game.modules.get("sots-extras").api.gumshoe.restore()`.
 
 ## Requirements
 

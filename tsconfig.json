@@ -11,6 +11,6 @@
     "skipLibCheck": true,
     "types": ["@league-of-foundry-developers/foundry-vtt-types", "node"]
   },
-  "include": ["scripts/**/*.mjs", "tools/**/*.mjs", "tests/**/*.mjs", "eslint.config.mjs"],
+  "include": ["scripts/**/*.mjs", "scripts/**/*.d.ts", "tools/**/*.mjs", "tests/**/*.mjs", "eslint.config.mjs"],
   "exclude": ["node_modules"]
 }

@@ -36,6 +36,11 @@
       "lang": "en",
       "name": "English",
       "path": "lang/en/core.json"
+    },
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en/gumshoe.json"
     }
   ]
 }

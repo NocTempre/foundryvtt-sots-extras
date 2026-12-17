@@ -1,0 +1,122 @@
+/**
+ * Tailors the GUMSHOE system for Swords of the Serpentine through the system's
+ * own extension points, and nothing else:
+ *
+ * - init: installs the SotS preset (CONFIG.Investigator.installPreset), so it
+ *   is listed in the system's own settings window beside the built-in ones;
+ * - ready, on the active GM only: applies it (CONFIG.Investigator.applyPreset)
+ *   the first time the module loads in a world, and again when the preset's
+ *   version rises while the world still uses it; with it, moves the system's
+ *   compendia for other GUMSHOE games into one folder.
+ *
+ * The hand path: any preset can be chosen again in the system's settings, and
+ * the module never overrides that choice. `restore()` (module api) puts the
+ * compendia back where they were and deletes the folder.
+ */
+import { otherGamePacks, PRESET, PRESET_ID, PRESET_VERSION, presetAction } from "./preset.mjs";
+
+const MODULE_ID = "sots-extras";
+const SYSTEM_ID = "investigator";
+const APPLIED = "gumshoePresetVersion";
+const FOLDER_FLAG = "otherGamesFolder";
+const WAS_FLAG = "packsWereIn";
+
+/** @returns {any} the system's module API, or null where the system offers none */
+const investigator = () => /** @type {any} */ (CONFIG).Investigator ?? null;
+const t = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Gumshoe.${key}`, data) ?? key;
+
+export function registerGumshoe() {
+  Hooks.once("init", () => {
+    game.settings?.register(MODULE_ID, APPLIED, { scope: "world", config: false, type: Number, default: 0 });
+    const api = investigator();
+    if (!api?.installPreset) return;
+    api.installPreset(PRESET_ID, PRESET);
+  });
+  Hooks.once("ready", () => {
+    if (!game.users?.activeGM?.isSelf) return;
+    void configure().catch((error) => {
+      console.error(`${MODULE_ID} | ${t("Failed")}`, error);
+      ui.notifications?.error(t("Failed"));
+    });
+  });
+}
+
+/**
+ * Resolves once the system has finished a new world's first run, which writes
+ * its default preset: applying ours before that would be overwritten.
+ */
+function systemFirstRunDone() {
+  const done = () => game.settings?.get(SYSTEM_ID, "firstRun") === false;
+  if (done()) return Promise.resolve();
+  return new Promise((resolve) => {
+    const check = () => {
+      if (!done()) return;
+      Hooks.off("updateSetting", check);
+      Hooks.off("createSetting", check);
+      resolve(undefined);
+    };
+    Hooks.on("updateSetting", check);
+    Hooks.on("createSetting", check);
+  });
+}
+
+/**
+ * Applies the preset where `presetAction` says so, and with it folds the other
+ * games' compendia away. Both happen once per preset version, so a GM who
+ * moves a compendium back keeps it where they put it.
+ */
+export async function configure({ force = false } = {}) {
+  const api = investigator();
+  if (!api?.applyPreset) {
+    ui.notifications?.error(t("NoApi"));
+    return;
+  }
+  await systemFirstRunDone();
+  const applied = Number(game.settings?.get(MODULE_ID, APPLIED) ?? 0);
+  const worldPreset = String(game.settings?.get(SYSTEM_ID, "systemPreset") ?? "");
+  if (!force && presetAction(applied, worldPreset) !== "apply") return;
+  await api.applyPreset(PRESET_ID);
+  await foldOtherGames();
+  await game.settings?.set(MODULE_ID, APPLIED, PRESET_VERSION);
+  ui.notifications?.info(t("Applied", { preset: PRESET.displayName }));
+}
+
+/** The Compendium folder this module made for other games' packs, if it still exists. */
+function ourFolder() {
+  return game.folders?.find((f) => f.type === "Compendium" && f.getFlag(MODULE_ID, FOLDER_FLAG) === true) ?? null;
+}
+
+/**
+ * Moves the system's other-game compendia into our folder, recording on the
+ * folder where each one was (the system files them in folders of its own), so
+ * `restore` can put them back.
+ */
+async function foldOtherGames() {
+  const packs = game.packs;
+  if (!packs) return;
+  const folder = ourFolder() ?? await foundry.documents.Folder.create({ name: t("OtherGames"), type: "Compendium", sorting: "a", flags: { [MODULE_ID]: { [FOLDER_FLAG]: true } } });
+  if (!folder) return;
+  /** @type {Record<string, string|null>} */
+  const was = { ...(folder.getFlag(MODULE_ID, WAS_FLAG) ?? {}) };
+  const moving = otherGamePacks([...packs.keys()], SYSTEM_ID).map((id) => packs.get(id)).filter((p) => p && p.folder?.id !== folder.id);
+  for (const pack of moving) {
+    if (!pack) continue;
+    was[pack.collection] = pack.folder?.id ?? null;
+    await pack.setFolder(folder.id);
+  }
+  if (moving.length) await folder.setFlag(MODULE_ID, WAS_FLAG, was);
+}
+
+/** Puts the compendia back where they were and deletes our folder; the preset is changed in the system's settings. */
+export async function restore() {
+  const folder = ourFolder();
+  if (!folder) return;
+  /** @type {Record<string, string|null>} */
+  const was = folder.getFlag(MODULE_ID, WAS_FLAG) ?? {};
+  for (const pack of game.packs ?? []) {
+    if (pack.folder?.id !== folder.id) continue;
+    const back = was[pack.collection];
+    await pack.setFolder(back && game.folders?.get(back) ? back : null);
+  }
+  await folder.delete();
+}

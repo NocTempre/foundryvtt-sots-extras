@@ -4,6 +4,7 @@ import "@league-of-foundry-developers/foundry-vtt-types/configuration";
 declare module "@league-of-foundry-developers/foundry-vtt-types/configuration" {
   interface SettingConfig {
     "sots-extras.gumshoePresetVersion": number;
+    "sots-extras.themeArt": string;
     "investigator.firstRun": boolean;
     "investigator.systemPreset": string;
   }

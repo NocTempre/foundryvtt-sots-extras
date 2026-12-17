@@ -2,8 +2,10 @@
  * Tailors the GUMSHOE system for Swords of the Serpentine through the system's
  * own extension points, and nothing else:
  *
- * - init: installs the SotS preset (CONFIG.Investigator.installPreset), so it
- *   is listed in the system's own settings window beside the built-in ones;
+ * - init: installs the SotS theme (CONFIG.Investigator.installTheme), with the
+ *   backdrop art the world names, and the SotS preset
+ *   (CONFIG.Investigator.installPreset), so both are listed in the system's own
+ *   settings window beside the built-in ones;
  * - ready, on the active GM only: applies it (CONFIG.Investigator.applyPreset)
  *   the first time the module loads in a world, and again when the preset's
  *   version rises while the world still uses it; with it, moves the system's
@@ -13,11 +15,13 @@
  * the module never overrides that choice. `restore()` (module api) puts the
  * compendia back where they were and deletes the folder.
  */
+import { sotsTheme, THEME_ID } from "./theme.mjs";
 import { otherGamePacks, PRESET, PRESET_ID, PRESET_VERSION, presetAction } from "./preset.mjs";
 
 const MODULE_ID = "sots-extras";
 const SYSTEM_ID = "investigator";
 const APPLIED = "gumshoePresetVersion";
+const ART = "themeArt";
 const FOLDER_FLAG = "otherGamesFolder";
 const WAS_FLAG = "packsWereIn";
 
@@ -28,8 +32,20 @@ const t = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTR
 export function registerGumshoe() {
   Hooks.once("init", () => {
     game.settings?.register(MODULE_ID, APPLIED, { scope: "world", config: false, type: Number, default: 0 });
+    // filePicker is honoured by the v14 settings window (applications/settings/config.mjs) but missing from the types
+    game.settings?.register(MODULE_ID, ART, /** @type {any} */ ({
+      name: "SOTS-EXTRAS.Gumshoe.ThemeArt.Name",
+      hint: "SOTS-EXTRAS.Gumshoe.ThemeArt.Hint",
+      scope: "world",
+      config: true,
+      type: String,
+      default: "",
+      filePicker: "image",
+      requiresReload: true,
+    }));
     const api = investigator();
     if (!api?.installPreset) return;
+    api.installTheme?.(THEME_ID, sotsTheme({ art: String(game.settings?.get(MODULE_ID, ART) ?? "") }));
     api.installPreset(PRESET_ID, PRESET);
   });
   Hooks.once("ready", () => {

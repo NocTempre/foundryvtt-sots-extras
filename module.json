@@ -29,6 +29,7 @@
     "scripts/module.mjs"
   ],
   "styles": [
+    "styles/fonts.css",
     "styles/sots-extras.css"
   ],
   "languages": [

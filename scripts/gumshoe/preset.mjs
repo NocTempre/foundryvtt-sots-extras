@@ -11,15 +11,16 @@
  * Bump PRESET_VERSION when the preset changes: worlds still on it get the new
  * values at the next GM load; worlds that chose another preset are left alone.
  */
+import { THEME_ID } from "./theme.mjs";
 
 export const PRESET_ID = "sotsExtrasPreset";
-export const PRESET_VERSION = 1;
+export const PRESET_VERSION = 2;
 
 /** @type {Record<string, unknown> & {schemaVersion: "v1", displayName: string}} */
 export const PRESET = {
   schemaVersion: "v1",
   displayName: "Swords of the Serpentine (sots-extras)",
-  defaultThemeName: "olderThanMemoryTheme",
+  defaultThemeName: THEME_ID,
   // Professions are the investigative categories; a hero shows only the ones they hold.
   investigativeAbilityCategories: ["Social", "Sentinel", "Sorcerer", "Thief", "Warrior"],
   showEmptyInvestigativeCategories: false,

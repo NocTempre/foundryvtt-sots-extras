@@ -15,6 +15,13 @@ Serpentine* to the official GUMSHOE system (package `investigator`).
   To change it, choose another preset in the GUMSHOE system settings; the
   module won't override that choice. To put the compendia back, run
   `game.modules.get("sots-extras").api.gumshoe.restore()`.
+- **A Swords of the Serpentine theme.** The preset makes it the default for
+  GUMSHOE sheets: the night over Eversink behind a character, marble pages,
+  slate banner tabs and headings, the name in an uncial face, text in
+  Garamond. No book art ships. To show your own imported art behind
+  character sheets, pick the image in the module setting "Sheet backdrop
+  art". Any other theme can still be chosen in the GUMSHOE settings or per
+  sheet.
 
 ## Requirements
 

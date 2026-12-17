@@ -20,8 +20,9 @@
  * @property {string} scene a chapter heading that opens a scene, its number in group 1
  * @property {string} leadIn a lead-in line, the scenes it names after it
  * @property {string} leadOut a lead-out line, the same way
+ * @property {string} [kind] a scene type line, the type after it
  */
-/** @typedef {{n: number, title: string, ins: number[], outs: number[], leads: boolean}} Scene */
+/** @typedef {{n: number, title: string, ins: number[], outs: number[], leads: boolean, kind?: string}} Scene */
 /** @typedef {{from: number, to: number, style: "solid"|"faded"|"dashed", check: boolean}} Edge */
 
 /** Runs whose baselines are this close (in points) sit on one line. */
@@ -242,6 +243,7 @@ export function scenesOf(blocks, leads) {
   const scene = new RegExp(leads.scene);
   const leadIn = new RegExp(leads.leadIn);
   const leadOut = new RegExp(leads.leadOut);
+  const kind = leads.kind ? new RegExp(leads.kind) : null;
   /** @type {Scene[]} */
   const scenes = [];
   for (const b of blocks) {
@@ -253,8 +255,13 @@ export function scenesOf(blocks, leads) {
     const current = scenes.at(-1);
     if (!current || b.level !== 0) continue;
     // one paragraph may hold several header lines run together
-    const parts = b.text.split(new RegExp(`(?=${leads.leadIn}|${leads.leadOut})`));
+    const parts = b.text.split(new RegExp(`(?=${[leads.leadIn, leads.leadOut, leads.kind].filter(Boolean).join("|")})`));
     for (const part of parts) {
+      const type = kind ? part.match(kind) : null;
+      if (type) {
+        current.kind = part.slice(type[0].length).trim();
+        continue;
+      }
       const into = part.match(leadIn);
       const out = part.match(leadOut);
       if (!into && !out) continue;
@@ -321,7 +328,7 @@ export function mapSvg(scenes, edges, legend) {
   }
   for (const s of scenes) if (!step.has(s.n)) step.set(s.n, 0);
   const W = 200;
-  const H = 56;
+  const H = 70;
   const GX = 70;
   const GY = 30;
   /** @type {Map<number, {x: number, y: number}>} */
@@ -361,7 +368,7 @@ export function mapSvg(scenes, edges, legend) {
     const p = at.get(s.n);
     if (!p) return "";
     const [label, ...rest] = s.title.split(/:\s*/);
-    return `<g><rect x="${p.x}" y="${p.y}" width="${W}" height="${H}" rx="4" fill="#f4ecdc" stroke="${ink}" stroke-width="1.5"/><text x="${p.x + W / 2}" y="${p.y + 22}" text-anchor="middle" font-family="serif" font-size="15" font-weight="bold" fill="${ink}">${escape(label)}</text><text x="${p.x + W / 2}" y="${p.y + 42}" text-anchor="middle" font-family="serif" font-size="13" fill="#2b2118">${escape(rest.join(": ").slice(0, 30))}</text></g>`;
+    return `<g><rect x="${p.x}" y="${p.y}" width="${W}" height="${H}" rx="4" fill="#f4ecdc" stroke="${ink}" stroke-width="1.5"/><text x="${p.x + W / 2}" y="${p.y + 22}" text-anchor="middle" font-family="serif" font-size="15" font-weight="bold" fill="${ink}">${escape(label)}</text><text x="${p.x + W / 2}" y="${p.y + 42}" text-anchor="middle" font-family="serif" font-size="13" fill="#2b2118">${escape(rest.join(": ").slice(0, 30))}</text>${s.kind ? `<text x="${p.x + W / 2}" y="${p.y + 60}" text-anchor="middle" font-family="serif" font-size="12" font-style="italic" fill="#5a4a3a">${escape(s.kind.slice(0, 30))}</text>` : ""}</g>`;
   });
   const key = legend
     ? [["solid", ""], ["faded", ' stroke-opacity="0.4"'], ["dashed", ' stroke-dasharray="6 4"']]

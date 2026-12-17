@@ -90,9 +90,11 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
       const j = /** @type {any} */ (game).journal.find((/** @type {any} */ x) => x.getFlag("sots-extras", "import")?.book === "lf" && x.getFlag("sots-extras", "scenes"));
       const pages = j?.pages.contents.sort((/** @type {any} */ a, /** @type {any} */ b) => a.sort - b.sort) ?? [];
       const scenes = j?.getFlag("sots-extras", "scenes") ?? [];
-      return { scenes: scenes.map((/** @type {any} */ x) => [x.n, x.sections.reduce((n, /** @type {any} */ y) => n + y.clues.length, 0), x.sections.some((/** @type {any} */ y) => y.clues.some((/** @type {any} */ c) => c.core)), Boolean(j.pages.get(x.page))]), handouts: pages.filter((/** @type {any} */ p) => p.type === "image" && p.name.includes(":")).length, gmOnly: j?.ownership.default === 0, first: pages[0]?.type, count: pages.length, links: pages.filter((/** @type {any} */ p) => p.text?.content?.includes("@UUID[Actor.")).length };
+      return { kinds: scenes.filter((/** @type {any} */ x) => x.kind).length, scenes: scenes.map((/** @type {any} */ x) => [x.n, x.sections.reduce((n, /** @type {any} */ y) => n + y.clues.length, 0), x.sections.some((/** @type {any} */ y) => y.clues.some((/** @type {any} */ c) => c.core)), Boolean(j.pages.get(x.page))]), handouts: pages.filter((/** @type {any} */ p) => p.type === "image" && p.name.includes(":")).length, gmOnly: j?.ownership.default === 0, first: pages[0]?.type, count: pages.length, links: pages.filter((/** @type {any} */ p) => p.text?.content?.includes("@UUID[Actor.")).length };
     });
     expect(adventure.gmOnly).toBe(true);
+    // each scene's type, where its header names one
+    expect(adventure.kinds).toBeGreaterThanOrEqual(adventure.scenes.length - 1);
     expect(adventure.first).toBe("image");
     expect(adventure.handouts).toBe(3);
     // the dashboard's scenes: every scene with clues has a core one and its page

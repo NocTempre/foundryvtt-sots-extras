@@ -102,7 +102,7 @@ test("chapters are pages; a heading naming an imported document links it", () =>
   ]);
 });
 
-const LEADS = { scene: "^Part (\\d+)", leadIn: "IN ?:", leadOut: "OUT ?:" };
+const LEADS = { scene: "^Part (\\d+)", leadIn: "IN ?:", leadOut: "OUT ?:", kind: "KIND ?:" };
 
 test("scenes and their leads; one-sided links fade, a scene with none is flagged", () => {
   const scenes = scenesOf(
@@ -127,6 +127,8 @@ test("scenes and their leads; one-sided links fade, a scene with none is flagged
     [4, [2], [], true],
     [5, [], [], false],
   ]);
+  // a type line names the scene's type
+  assert.deepEqual(scenes.map((s) => s.kind ?? ""), ["", "x", "", "", ""]);
   assert.deepEqual(edgesOf(scenes), [
     { from: 1, to: 2, style: "solid", check: false },
     { from: 1, to: 3, style: "faded", check: false },

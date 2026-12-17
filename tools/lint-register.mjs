@@ -83,7 +83,7 @@ for (const file of fs.existsSync(DIR) ? fs.readdirSync(DIR).filter((f) => f.ends
     } else if (e.kind === "adventure") {
       only(`${where} ${key}`, e, ["kind", "page", "flow", "leads"], ["clues"]);
       only(`${where} ${key} flow`, e.flow, ["pages", "split", "top", "bottom", "headings"]);
-      only(`${where} ${key} leads`, e.leads, ["scene", "leadIn", "leadOut"]);
+      only(`${where} ${key} leads`, e.leads, ["scene", "leadIn", "leadOut"], ["kind"]);
       if (e.clues) only(`${where} ${key} clues`, e.clues, ["scene", "general", "core", "ally", "follow", "any"], ["wild"]);
     } else if (e.kind === "rules") {
       only(`${where} ${key}`, e, ["kind", "page", "fields"]);

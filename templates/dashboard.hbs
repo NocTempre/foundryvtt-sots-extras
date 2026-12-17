@@ -11,6 +11,7 @@
     </label>
     <button type="button" data-action="journal">{{localize "SOTS-EXTRAS.Dashboard.Read"}}</button>
   </header>
+  {{#if scene.kind}}<p class="sots-dashboard-kind">{{scene.kind}}</p>{{/if}}
   <ol class="sots-dashboard-trail" aria-label="{{localize "SOTS-EXTRAS.Dashboard.Trail"}}">
     {{#each scenes}}<li class="is-{{state}}" title="{{title}}">{{n}}</li>{{/each}}
   </ol>

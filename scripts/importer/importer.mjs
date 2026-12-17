@@ -324,7 +324,7 @@ async function adventureScenes(reg, blocks, scenes, patterns, journal, foes) {
         }),
       })),
     }));
-    return { ...s, sections, outs: leads?.outs ?? [], page: page?.id ?? "" };
+    return { ...s, sections, outs: leads?.outs ?? [], kind: leads?.kind ?? "", page: page?.id ?? "" };
   });
   return { scenes: typed, misses: [...misses] };
 }

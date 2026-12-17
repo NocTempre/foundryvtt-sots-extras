@@ -117,11 +117,12 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     return Object.assign(context, {
       empty: false,
       adventure: journal.name,
-      scenes: scenes.map((s) => ({ n: s.n, title: s.title, current: s === scene, state: s === scene ? "current" : visited.includes(s.n) ? "visited" : "unreached" })),
+      scenes: scenes.map((s) => ({ n: s.n, title: s.kind ? `${s.title} (${s.kind})` : s.title, current: s === scene, state: s === scene ? "current" : visited.includes(s.n) ? "visited" : "unreached" })),
       leads: (scene?.outs ?? []).map((/** @type {number} */ n) => ({ n, title: named(n), visited: visited.includes(n) })),
       foes: (scene?.foes ?? []).map((/** @type {string} */ uuid) => /** @type {any} */ (foundry.utils).fromUuidSync(uuid)).filter(Boolean).map((/** @type {any} */ a) => a.name).join(", "),
       scene: scene && {
         title: scene.title,
+        kind: String(scene.kind ?? ""),
         page: scene.page,
         sections: scene.sections.map((/** @type {any} */ x) => ({
           title: x.title === scene.title ? "" : x.title,

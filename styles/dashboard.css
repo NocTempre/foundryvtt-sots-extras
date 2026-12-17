@@ -250,3 +250,9 @@
   width: 4.5em;
   text-align: center;
 }
+
+/* the scene's type, as the book names it */
+.sots-extras .sots-dashboard-kind {
+  margin: 2px 0;
+  font-style: italic;
+}

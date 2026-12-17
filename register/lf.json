@@ -953,7 +953,8 @@
       "leads": {
         "scene": "^Scene (\\d+)",
         "leadIn": "LEAD-INS? ?:",
-        "leadOut": "LEAD-OUTS? ?:"
+        "leadOut": "LEAD-OUTS? ?:",
+        "kind": "SCENE TYPE ?:"
       },
       "clues": {
         "scene": "^Scene (\\d+)",

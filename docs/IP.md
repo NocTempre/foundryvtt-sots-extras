@@ -11,10 +11,10 @@ reference to the page does.**
 | Extraction specs: page, box and order of what to read, book fingerprints | Yes | Instructions, not content |
 | Page references ("LF p. 12") in lang, templates, comments, docs | Yes | A pointer that only pays out to a reader who owns the book |
 | GUMSHOE SRD terms and values (tests, spends, pools, refresh, Difficulty 4) | Yes, cited to the SRD | OGL and CC BY 3.0 |
-| Names that would do their job as common words (Charm, Burglary, Health, Armor, Thief) | Yes | The acks-extras test |
+| Neutral keys for every book item: ability1, talent3, faction7, npc5, foe2, scene4 | Yes | Even where the printed name is a common word; every real name arrives at import (owner, 2026-12-17) |
 | The game's name, in the title and the Community Use Policy notice | Yes | Trademark use under that policy |
 | Fonts (Uncial Antiqua, EB Garamond) with their OFL text | Yes | SIL OFL 1.1, via @fontsource |
-| Printed proper names (places, factions, people, coined terms) | Never | Neutral label plus a locator (a key number or a hash of the folded letters); the words arrive at import |
+| Any printed name: abilities, Talents, factions, people, places, foes, scenes | Never | Neutral label plus a locator (a key number or a hash of the folded letters); the words arrive at import |
 | Any value read off a page (default Thresholds, Grit, band edges, costs) | Never | Imported, editable by hand, blank with its page reference until then |
 | Rules prose, paraphrase, descriptions, stat blocks, option tables | Never | Imported from the user's copy |
 | Book art, page textures, sheet artwork | Never | A spec row names page and box; the importer renders it into the user's world |
@@ -24,7 +24,9 @@ Rules:
 
 - Every imported field can also be filled by hand, so play never depends on
   the importer alone.
-- A borderline name or value goes to the owner before it ships.
+- A borderline name or value goes to the owner before it ships. Terms the
+  GUMSHOE SRD itself uses (Health, Armor, General, Investigative) are open and
+  may be named.
 - Which neutral label stands for which name is kept local-only, never in the
   repo.
 - The release is scanned before it ships (planned, built with the importer).

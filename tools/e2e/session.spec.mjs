@@ -7,10 +7,13 @@
  * defeated, its Refresh tokens reach the party, and the player claims one
  * back into Warfare. What it made is deleted and the world put back after.
  */
+import fs from "node:fs";
 import { expect, test } from "./fixtures.mjs";
 import { cleanup, importBook, pdf } from "./lf.mjs";
 
 const SCENE = "sots-extras session scene";
+// what the session looked like, surface by surface, for review beside the design (local only)
+const SHOTS = "aia-tmp/shots/session";
 
 test("a session runs from the dashboard with the imported rules", async ({ gm, player }) => {
   test.skip(!pdf, "SOTS_PDF_LF names the user's own Losing Face PDF");
@@ -51,6 +54,8 @@ test("a session runs from the dashboard with the imported rules", async ({ gm, p
     await clue.locator("select[name=by]").selectOption({ label: hero.name });
     await clue.locator("[data-action=found]").click();
     await expect(clue.locator(".sots-dashboard-found")).toContainText(hero.name);
+    fs.mkdirSync(SHOTS, { recursive: true });
+    await dash.screenshot({ path: `${SHOTS}/dashboard.png` });
 
     // on to Scene 2 (a second click if a core clue is still owed), and its foe readied
     const go = dash.locator("[data-action=go][data-scene=\"2\"]");
@@ -105,6 +110,8 @@ test("a session runs from the dashboard with the imported rules", async ({ gm, p
     await apply.click();
     await apply.click();
     await expect(damage.locator(".sots-card-done")).toBeVisible();
+    await sheet.screenshot({ path: `${SHOTS}/hero-sheet.png` });
+    await player.locator("#sidebar #chat").screenshot({ path: `${SHOTS}/chat-cards.png` });
     await expect.poll(() => gm.evaluate(([scene, id]) => /** @type {any} */ (game).scenes.getName(scene).tokens.get(id).actor.system.resources.health.value, /** @type {const} */ ([SCENE, foe.token]))).toBeLessThan(foe.health);
 
     // the GM marks the foe defeated: its tokens reach the party, and the player claims one
@@ -115,6 +122,31 @@ test("a session runs from the dashboard with the imported rules", async ({ gm, p
     await dialog.locator("[name=n]").fill("1");
     await dialog.locator("button[data-action=ok]").click();
     await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "partyPools")[0].value)).toBe(foe.refresh - 1);
+
+    // the foe's sheet, and the adventure journal on its scene map and first chapter
+    await gm.evaluate(async (id) => {
+      /** @type {any} */ (foundry).applications.instances.get("sots-extras-dashboard")?.close();
+      await /** @type {any} */ (game).actors.get(id).sheet.render({ force: true, position: { left: 10, top: 10, width: 820, height: 900 } });
+      /** @type {any} */ (globalThis).ui.notifications.clear?.();
+    }, foe.id);
+    await gm.locator(".sots-foe").screenshot({ path: `${SHOTS}/foe-sheet.png` });
+    const journal = await gm.evaluate(async (id) => {
+      const g = /** @type {any} */ (game);
+      await g.actors.get(id).sheet.close();
+      const j = g.journal.find((/** @type {any} */ x) => x.getFlag("sots-extras", "scenes"));
+      const pages = j.pages.contents.sort((/** @type {any} */ a, /** @type {any} */ b) => a.sort - b.sort);
+      // the map is the page after the cover; the chapter is the first scene's
+      await j.sheet.render({ force: true, pageId: pages[1].id, position: { left: 10, top: 10, width: 1000, height: 900 } });
+      /** @type {any} */ (globalThis).ui.notifications.clear?.();
+      return { id: j.id, chapter: j.getFlag("sots-extras", "scenes")[0].page };
+    }, foe.id);
+    const sheetOf = gm.locator(".journal-entry, .journal-sheet").last();
+    await gm.waitForTimeout(800);
+    await sheetOf.screenshot({ path: `${SHOTS}/scene-map.png` });
+    await gm.evaluate(({ id, chapter }) => /** @type {any} */ (game).journal.get(id).sheet.goToPage(chapter), journal);
+    await gm.waitForTimeout(800);
+    await sheetOf.screenshot({ path: `${SHOTS}/journal.png` });
+    await gm.evaluate((id) => /** @type {any} */ (game).journal.get(id).sheet.close(), journal.id);
   } finally {
     await player.evaluate(async () => {
       const F = /** @type {any} */ (foundry);

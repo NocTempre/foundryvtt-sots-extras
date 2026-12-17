@@ -42,5 +42,9 @@ Moved by the work that next touches each file:
 - The README "Not now" list names a faction in a feature name.
 - `scripts/gumshoe/preset.mjs`: the default Health and Morale Thresholds (3)
   and Grit (1) are printed values; they become 0 until imported.
+- `scripts/gumshoe/preset.mjs` and `tools/e2e/gumshoe.spec.mjs` name the
+  game's own terms (the professions, Warfare, Sway, Sorcery, Morale
+  Threshold, Grit, the sheet's field names). Under neutral keys the preset
+  ships with placeholders and the import supplies the names.
 - The CSS theme's drawn banners and gradients: to confirm with the owner that
   they count as the module's own styling, not generated art.

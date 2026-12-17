@@ -18,7 +18,8 @@ reference to the page does.**
 | Any other printed name: factions, people, places, foes, scenes | Never | Neutral label plus a locator (a key number or a hash of the folded letters); the words arrive at import |
 | Any value read off a page (default Thresholds, Grit, band edges, costs) | Never | Imported, editable by hand, blank with its page reference until then |
 | Rules prose, paraphrase, descriptions, stat blocks, option tables | Never | Imported from the user's copy |
-| Book art, page textures, sheet artwork | Never | A spec row names page and box; the importer renders it into the user's world |
+| Book art, textures, images, sheet artwork | Never | A spec row names page and box; the importer renders it into the user's world |
+| Styling that matches the books by colour, font or shape (palette, Garamond and uncial faces, banner shapes, borders) | Yes | Module styling, owner's ruling 2026-12-17 |
 | Generated art | Never | Book art via import, or openly licensed art referenced with attribution |
 
 Rules:
@@ -46,5 +47,7 @@ Moved by the work that next touches each file:
 - `scripts/gumshoe/preset.mjs`: "Drives" and "Iconic Gear" are book terms the
   sheet does not print (it prints "What is Best in Life?" and "Gear"); they
   take the sheet's labels. Its other terms are on the sheet and stay.
-- The CSS theme's drawn banners and gradients: to confirm with the owner that
-  they count as the module's own styling, not generated art.
+- `scripts/gumshoe/theme.mjs`: the "marble" page imitates the books' stone
+  texture with vein gradients. A texture is an import, so the page becomes a
+  flat colour and the real texture arrives with the sheet artwork. The
+  night wash and banners are colour and shape, and stay.

@@ -23,6 +23,11 @@ async function answer(page, fields) {
 }
 
 test("phase 0: enter, roll and track a hero and a foe, and it all persists", async ({ gm }) => {
+  // what the world had, put back at the end
+  const before = await gm.evaluate(() => ({
+    pool: /** @type {any} */ (game).settings.get("sots-extras", "partyPool"),
+    factions: /** @type {any} */ (game).settings.get("sots-extras", "factions"),
+  }));
   await gm.evaluate(async ([hero, foe]) => {
     const g = /** @type {any} */ (game);
     // sheets other specs left open would match this spec's locators
@@ -138,4 +143,13 @@ test("phase 0: enter, roll and track a hero and a foe, and it all persists", asy
   await expect(sheet.locator(".sots-name", { hasText: "Warfare" })).toBeVisible();
   await gm.evaluate(() => document.fonts.ready);
   await sheet.screenshot({ path: "aia-tmp/shots/hero-filled.png" });
+
+  await gm.evaluate(async ([heroName, foeName, was]) => {
+    const g = /** @type {any} */ (game);
+    for (const app of [...foundry.applications.instances.values()]) if (app instanceof foundry.applications.api.DocumentSheetV2) await app.close();
+    for (const m of g.messages.filter((/** @type {any} */ x) => x.speaker?.alias === heroName || x.speaker?.alias === foeName)) await m.delete();
+    for (const a of g.actors.filter((/** @type {any} */ x) => x.name === heroName || x.name === foeName)) await a.delete();
+    await g.settings.set("sots-extras", "partyPool", was.pool);
+    await g.settings.set("sots-extras", "factions", was.factions);
+  }, /** @type {const} */ ([HERO, FOE, before]));
 });

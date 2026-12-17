@@ -354,16 +354,6 @@
   line-height: 1.1;
 }
 
-.sots-extras .sots-frailty button {
-  padding: 0 2px;
-  color: var(--sots-extras-text);
-}
-
-.sots-extras .sots-frailty button.on {
-  outline: 1px solid var(--sots-extras-ink);
-  border-radius: 40%;
-}
-
 .sots-extras .sots-name {
   overflow: hidden;
   font-size: 14px;

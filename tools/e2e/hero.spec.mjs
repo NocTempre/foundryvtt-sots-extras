@@ -23,13 +23,15 @@ test("a new hero opens on the hero sheet with the sheet's abilities", async ({ g
   await expect(sheet.locator(".is-missing")).toHaveCount(0);
   const state = await gm.evaluate((name) => {
     const pc = /** @type {any} */ (game).actors.getName(name);
-    return { types: pc.items.map((/** @type {any} */ i) => `${i.type}:${i.name}`).filter((/** @type {string} */ t) => !t.includes("Ability:")), items: pc.items.size, keyed: pc.items.filter((/** @type {any} */ i) => i.getFlag("sots-extras", "key")).length, health: pc.system.resources?.health };
+    return { types: pc.items.map((/** @type {any} */ i) => `${i.type}:${i.name}`).filter((/** @type {string} */ t) => !t.includes("Ability:")), items: pc.items.size, keyed: pc.items.filter((/** @type {any} */ i) => i.getFlag("sots-extras", "key")).length, health: pc.system.resources?.health, threshold: pc.system.stats.hitThreshold };
   }, NAME);
   // the system's occupation is the sheet's Profession
   expect(state.types, "items besides abilities").toEqual(["personalDetail:Profession"]);
   expect(state.items).toBe(35);
   expect(state.keyed).toBe(34);
   expect(state.health).toBeTruthy();
+  // the printed Threshold arrives by import; the module's preset starts it at 0
+  expect(state.threshold).toBe(0);
 
   // edit mode: three circles of Charm, Health's maximum at 10; play: mark Health at 7
   await sheet.locator("[data-action=edit]").click();
@@ -46,4 +48,8 @@ test("a new hero opens on the hero sheet with the sheet's abilities", async ({ g
     .toEqual([3, 3, 7, 10]);
   await gm.evaluate(() => document.fonts.ready);
   await sheet.screenshot({ path: "aia-tmp/shots/hero-sheet.png" });
+  await gm.evaluate(async (name) => {
+    for (const app of [...foundry.applications.instances.values()]) if (app instanceof foundry.applications.api.DocumentSheetV2) await app.close();
+    await /** @type {any} */ (game).actors.getName(name)?.delete();
+  }, NAME);
 });

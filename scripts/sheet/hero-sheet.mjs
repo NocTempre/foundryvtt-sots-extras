@@ -19,6 +19,7 @@
  */
 import { CIRCLES, GENERAL, INVESTIGATIVE, SHEET_PAGE, TALENT_CIRCLE, TRACKS, circles, clickValue, keyOf, trackCircles } from "./layout.mjs";
 import { FACTION_SLOTS, allegianceLines, factionNames, setAllegiance } from "./allegiance.mjs";
+import { labelTips } from "./tips.mjs";
 import { MODULE_ID, PACK } from "./pack.mjs";
 import { rollDamage, rollTest, spendInvestigative } from "./rolls.mjs";
 
@@ -95,6 +96,7 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       addAbilities: HeroSheet.guard(HeroSheet.#onAddAbilities),
       mark: HeroSheet.guard(HeroSheet.#onMark),
       partyPool: HeroSheet.#onPartyPool,
+      factionNames: HeroSheet.#onFactionNames,
       allegiance: HeroSheet.guard(HeroSheet.#onAllegiance),
       portrait: HeroSheet.guard(HeroSheet.#onPortrait),
     },
@@ -114,8 +116,8 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       const item = byKey.get(keyOf(name));
       const { rating, pool } = numbers(item);
       const key = keyOf(name);
-      // the sheet prints Health and Morale beside Spot Frailty for the player to mark one
-      const frailty = key === "spot-frailty" ? TRACKS.map((tr) => ({ key: tr.key, name: tr.name, on: sheet.frailty === tr.key })) : null;
+      // the sheet prints Health and Morale beside Spot Frailty, as labels
+      const frailty = key === "spot-frailty" ? TRACKS.map((tr) => tr.name) : null;
       return { name, key, id: item?.id ?? "", missing: !item, rating, pool, circles: circles(count, rating, pool), frailty };
     };
     const groups = INVESTIGATIVE.map(({ group, abilities }) => ({ group, rows: abilities.map((name) => row(name, CIRCLES.investigative)) }));
@@ -255,7 +257,7 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     await actor.setFlag(MODULE_ID, "allegiance", setAllegiance(actor.getFlag(MODULE_ID, "allegiance"), line, change));
   }
 
-  /** A flag-only mark: a best-thing circle, a Lifestyle circle, a General ability's box, Spot Frailty's track. */
+  /** A flag-only mark: a best-thing circle, a Lifestyle circle, a General ability's box. */
   /** @this {HeroSheet} */
   static async #onMark(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
     const actor = /** @type {any} */ (this.document);
@@ -268,8 +270,6 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     } else if (kind === "lifestyle") {
       sheet.lifestyleMarks = padded(sheet.lifestyleMarks, CIRCLES.lifestyle, () => false);
       sheet.lifestyleMarks[index] = !sheet.lifestyleMarks[index];
-    } else if (kind === "frailty" && key) {
-      sheet.frailty = sheet.frailty === key ? "" : key;
     } else if (kind === "box" && key) {
       sheet.boxes = { ...sheet.boxes, [key]: !sheet.boxes?.[key] };
     } else return;
@@ -320,9 +320,50 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     await actor.setFlag(MODULE_ID, SHEET, sheet);
   }
 
-  /** The party pool lives in a setting: redraw open hero sheets when it moves. */
+  /** Faction names change rarely: redraw open hero sheets. */
   static rerenderAll() {
     for (const app of foundry.applications.instances.values()) if (app instanceof HeroSheet) void app.render();
+  }
+
+  /**
+   * The party pool moves often and from other seats: write the number in
+   * place, so a redraw never takes text someone is typing.
+   * @param {number} value
+   */
+  static showPartyPool(value) {
+    for (const app of foundry.applications.instances.values()) {
+      if (!(app instanceof HeroSheet)) continue;
+      const el = app.element?.querySelector(".sots-party-value");
+      if (el) el.textContent = String(value);
+    }
+  }
+
+  /**
+   * Every printed label names its field and the page it is printed on.
+   * @override
+   */
+  async _onRender(context, options) {
+    await super._onRender(context, options);
+    labelTips(this.element, SHEET_PAGE);
+  }
+
+  /**
+   * The GM names the twelve faction slots.
+   * @this {HeroSheet}
+   */
+  static async #onFactionNames() {
+    if (!game.user?.isGM) return;
+    const names = factionNames();
+    const esc = (/** @type {string} */ v) => foundry.utils.escapeHTML(v);
+    const content = FACTION_SLOTS.map((slot, i) => `<div class="form-group"><label>${esc(t("Slot", { n: i + 1 }))}</label><input type="text" name="${slot}" value="${esc(names[slot] ?? "")}"></div>`).join("");
+    const got = await foundry.applications.api.DialogV2.prompt(/** @type {any} */ ({
+      window: { title: t("FactionNames") },
+      classes: ["sots-extras", "sots-roll-dialog"],
+      content,
+      ok: { label: game.i18n?.localize("Save") ?? "Save", callback: (/** @type {Event} */ _e, /** @type {any} */ button) => Object.fromEntries(new FormData(button.form).entries()) },
+      rejectClose: false,
+    }));
+    if (got) await game.settings?.set(MODULE_ID, "factions", Object.fromEntries(FACTION_SLOTS.map((s) => [s, String(/** @type {any} */ (got)[s] ?? "").trim()])));
   }
 
   /** @returns {string} */

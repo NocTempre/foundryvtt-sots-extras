@@ -13,6 +13,10 @@
 import { GENERAL, TRACKS } from "./layout.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { rollDamage, rollFoeAttack } from "./rolls.mjs";
+import { labelTips } from "./tips.mjs";
+
+/** Where foe stat blocks are printed in the baseline book. */
+const FOE_PAGE = "LF p. 16";
 
 const FOE = "foe";
 const COMBAT = GENERAL.filter((g) => g.combat).map((g) => g.name);
@@ -83,6 +87,15 @@ export class FoeSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       for (const [key, r] of Object.entries(res)) res[key] = { min: -12, value: num(/** @type {any} */ (r).value), max: num(/** @type {any} */ (r).max) };
     }
     return data;
+  }
+
+  /**
+   * Every printed label names its field and where stat blocks are printed.
+   * @override
+   */
+  async _onRender(context, options) {
+    await super._onRender(context, options);
+    labelTips(this.element, FOE_PAGE);
   }
 
   /** @param {HTMLElement} target */

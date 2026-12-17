@@ -6,6 +6,11 @@
     <button type="button" data-action="refresh" data-tooltip="SOTS-EXTRAS.Sheet.RefreshHint">
       <i class="fa-solid fa-rotate"></i> {{localize "SOTS-EXTRAS.Sheet.Refresh"}}
     </button>
+    {{#if isGM}}
+    <button type="button" data-action="factionNames" data-tooltip="SOTS-EXTRAS.Sheet.FactionNamesHint">
+      <i class="fa-solid fa-flag"></i> {{localize "SOTS-EXTRAS.Sheet.FactionNames"}}
+    </button>
+    {{/if}}
     {{#if missing}}
     <button type="button" data-action="addAbilities"><i class="fa-solid fa-plus"></i> {{localize "SOTS-EXTRAS.Sheet.AddAbilities" count=missing}}</button>
     {{/if}}

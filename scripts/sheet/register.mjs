@@ -10,12 +10,22 @@ import { FoeSheet } from "./foe-sheet.mjs";
 import { HeroSheet } from "./hero-sheet.mjs";
 import { sheetAbilities } from "./layout.mjs";
 import { MODULE_ID } from "./pack.mjs";
+import { PRESET_ID } from "../gumshoe/preset.mjs";
 
 const KEYS = new Map(sheetAbilities(MODULE_ID).map((a) => [a.name, a.flags[MODULE_ID].key]));
 
+/** @returns {string} the GUMSHOE preset the world uses, or "" before the system registers it */
+function worldPreset() {
+  try {
+    return String(game.settings?.get("investigator", "systemPreset") ?? "");
+  } catch {
+    return "";
+  }
+}
+
 export function registerSheets() {
   Hooks.once("init", () => {
-    game.settings?.register(MODULE_ID, "partyPool", { scope: "world", config: false, type: Number, default: 0, onChange: () => HeroSheet.rerenderAll() });
+    game.settings?.register(MODULE_ID, "partyPool", { scope: "world", config: false, type: Number, default: 0, onChange: (value) => HeroSheet.showPartyPool(Number(value)) });
     game.settings?.register(MODULE_ID, "factions", {
       scope: "world",
       config: false,
@@ -31,6 +41,15 @@ export function registerSheets() {
       sotsGroup: `modules/${MODULE_ID}/templates/hero-group.hbs`,
       sotsSwords: `modules/${MODULE_ID}/templates/swords.hbs`,
     });
+  });
+
+  // The system's schema starts every character with a Health Threshold of 3;
+  // the module's preset starts them at 0, since the printed values arrive by
+  // import (docs/IP.md). Only while the world uses the module's preset.
+  Hooks.on("preCreateActor", (/** @type {any} */ actor, /** @type {any} */ data) => {
+    if (actor.type !== "pc" && actor.type !== "npc") return;
+    if (data.system?.stats?.hitThreshold !== undefined) return;
+    if (worldPreset() === PRESET_ID) actor.updateSource({ "system.stats.hitThreshold": 0 });
   });
 
   // The system's new-character hook copies name, image, system data and type

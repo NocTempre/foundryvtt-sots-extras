@@ -12,7 +12,7 @@ reference to the page does.**
 | Page references ("LF p. 12") in lang, templates, comments, docs | Yes | A pointer that only pays out to a reader who owns the book |
 | GUMSHOE SRD terms and values (tests, spends, pools, refresh, Difficulty 4) | Yes, cited to the SRD | OGL and CC BY 3.0 |
 | Neutral keys for every book item: ability1, talent3, faction7, npc5, foe2, scene4 | Yes | Even where the printed name is a common word; every real name arrives at import (owner, 2026-12-17) |
-| Names printed on the blank character sheet (its field labels, ability groups, ability and Talent names, Health, Morale, Threshold, Armor, Grit) | Yes, as the system values | Owner's exception, 2026-12-17; the sheet's blank lines (Allegiances, Gear, Spheres) carry no names, so what goes on them stays neutral |
+| Names printed on the blank character sheet (its field labels, ability groups, ability and Talent names, Health, Morale, Threshold, Armor, Grit) | Yes, as the system values, with no import needed | Owner's exception, 2026-12-17; the sheet's blank lines (Allegiances, Gear, Spheres) carry no names, so what goes on them stays neutral |
 | The game's name, in the title and the Community Use Policy notice | Yes | Trademark use under that policy |
 | Fonts (Uncial Antiqua, EB Garamond) with their OFL text | Yes | SIL OFL 1.1, via @fontsource |
 | Any other printed name: factions, people, places, foes, scenes | Never | Neutral label plus a locator (a key number or a hash of the folded letters); the words arrive at import |

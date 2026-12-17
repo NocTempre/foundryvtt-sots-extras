@@ -16,5 +16,6 @@ Rules:
 - Every value the importer fills can also be typed by hand, so a user without
   a PDF can play.
 - Proper names are not hidden behind neutral labels or hashes.
-- The release zip is scanned for long text literals before it ships.
+- Planned, not built yet: the release zip is scanned for long text literals
+  before it ships.
 - Compendia built from a user's book stay in that user's world.

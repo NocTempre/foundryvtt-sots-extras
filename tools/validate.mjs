@@ -12,7 +12,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const RUNTIME = ["scripts", "styles", "templates", "lang"];
+const RUNTIME = ["scripts", "styles", "templates", "lang", "register"];
 const KEY_PREFIX = "SOTS-EXTRAS";
 const SCOPE = ".sots-extras";
 /** @type {string[]} */

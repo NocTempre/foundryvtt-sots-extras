@@ -1,0 +1,151 @@
+/**
+ * The importer against the user's own Losing Face PDF, named by SOTS_PDF_LF
+ * (skipped without it): the window names the book, imports its foes onto foe
+ * sheets, its pregens onto hero sheets and its Allegiances into their compendium in a folder of the book's name with every field the register names
+ * found, and a second import updates the same actors in place. What it made is deleted after.
+ */
+import fs from "node:fs";
+import { expect, test } from "./fixtures.mjs";
+
+const pdf = process.env.SOTS_PDF_LF;
+
+/** @param {import("@playwright/test").Page} gm */
+const cleanup = (gm) =>
+  gm.evaluate(async () => {
+    const g = /** @type {any} */ (game);
+    for (const a of g.actors.filter((/** @type {any} */ x) => x.getFlag("sots-extras", "import")?.book === "lf")) await a.delete();
+    for (const f of g.folders.filter((/** @type {any} */ x) => x.getFlag("sots-extras", "book") === "lf")) await f.delete();
+    await g.packs.get("world.sots-lf-allegiances")?.deleteCompendium();
+    for (const j of g.journal.filter((/** @type {any} */ x) => x.getFlag("sots-extras", "import")?.book === "lf")) await j.delete();
+    for (const f of g.folders.filter((/** @type {any} */ x) => x.type === "JournalEntry" && x.getFlag("sots-extras", "book") === "lf")) await f.delete();
+  });
+
+test("Losing Face is named, and its foes and pregens land on their sheets; a second import updates them", async ({ gm }) => {
+  test.skip(!pdf, "SOTS_PDF_LF names the user's own Losing Face PDF");
+  await cleanup(gm);
+  // the art an import sets, put back afterwards
+  const art = await gm.evaluate(() => ({ sheet: /** @type {any} */ (game).settings.get("sots-extras", "art"), theme: /** @type {any} */ (game).settings.get("sots-extras", "themeArt"), rules: /** @type {any} */ (game).settings.get("sots-extras", "rules") }));
+  try {
+    await gm.evaluate(async () => {
+      const { ImporterApp } = await import(new URL("/modules/sots-extras/scripts/importer/importer.mjs", location.href).href);
+      await new ImporterApp().render({ force: true });
+    });
+    const app = gm.locator("#sots-extras-importer");
+    for (const round of [1, 2]) {
+      await app.locator("input[type=file]").setInputFiles(String(pdf));
+      await expect(app.locator(".sots-importer-status")).toHaveText("This is Losing Face.");
+      await app.locator("[data-action=import]").click();
+      await expect(app.locator(".sots-importer-status")).toHaveText(/^Imported \d+\.$/, { timeout: 120_000 });
+      await expect(app.locator(".sots-importer-misses"), `round ${round}: every field found`).toHaveCount(0);
+      if (round === 1) {
+        // play spends a point before the second import, which must keep it spent
+        await gm.evaluate(async () => {
+          const hero = /** @type {any} */ (game).actors.find((/** @type {any} */ a) => a.type === "pc" && a.getFlag("sots-extras", "import")?.book === "lf");
+          const item = hero.items.find((/** @type {any} */ i) => i.type === "generalAbility" && i.system.rating > 1);
+          await item.update({ "system.pool": item.system.rating - 1 });
+          await hero.setFlag("sots-extras", "spentProbe", item.id);
+        });
+      }
+    }
+    const kept = await gm.evaluate(() => {
+      const hero = /** @type {any} */ (game).actors.find((/** @type {any} */ a) => a.getFlag("sots-extras", "spentProbe"));
+      const item = hero.items.get(hero.getFlag("sots-extras", "spentProbe"));
+      return item.system.pool === item.system.rating - 1;
+    });
+    expect(kept, "a second import keeps points spent in play").toBe(true);
+    const foes = await gm.evaluate(() =>
+      /** @type {any} */ (game).actors
+        .filter((/** @type {any} */ a) => a.getFlag("sots-extras", "import")?.book === "lf")
+        .map((/** @type {any} */ a) => ({ type: a.type, folder: a.folder?.name, stats: [a.system.stats.hitThreshold, a.system.resources.health.max, a.system.stats.moraleThreshold, a.system.resources.morale.max], foe: a.getFlag("sots-extras", "foe") ?? {} })),
+    );
+    // values the spec checks are the shape, not the book's numbers: they are the user's to read
+    expect(foes.filter((/** @type {any} */ f) => f.type === "npc")).toHaveLength(6);
+    expect(foes.filter((/** @type {any} */ f) => f.type === "pc")).toHaveLength(6);
+    for (const foe of foes) {
+      expect(foe.folder).toBe("Losing Face");
+      if (foe.type !== "npc") continue;
+      expect(foe.stats.every((/** @type {unknown} */ n) => Number.isInteger(n))).toBe(true);
+      // every foe has a pool its specials cost, and Refresh tokens to give
+      expect(foe.foe.pools?.[0]?.max).toBeGreaterThan(0);
+      expect(foe.foe.refresh).toBeGreaterThan(0);
+    }
+    // half the foes list specials, each with a cost the sheet's buttons pay
+    const { specialsOf } = await import("../../scripts/rules/specials.mjs");
+    const specials = foes.filter((/** @type {any} */ f) => f.type === "npc").map((/** @type {any} */ f) => specialsOf(f.foe.abilities ?? ""));
+    expect(specials.filter((list) => list.some((s) => typeof s.cost === "number"))).toHaveLength(3);
+    // the book's Allegiances fill their compendium once, and every pregen's Allegiance links to one
+    const allegiances = await gm.evaluate(async () => {
+      const g = /** @type {any} */ (game);
+      const pack = g.packs.get("world.sots-lf-allegiances");
+      const linked = g.actors
+        .filter((/** @type {any} */ a) => a.type === "pc" && a.getFlag("sots-extras", "import")?.book === "lf")
+        .flatMap((/** @type {any} */ a) => a.getFlag("sots-extras", "sheet").allegiances.map((/** @type {any} */ e) => e.uuid));
+      // a pregen whose Spheres are marked to affect a track carries the mark
+      const spheres = g.actors.some((/** @type {any} */ a) => a.getFlag("sots-extras", "import")?.book === "lf" && (a.getFlag("sots-extras", "sheet")?.spheres ?? []).some((/** @type {any} */ e) => e.health || e.morale));
+      return { count: (await pack?.getIndex())?.size ?? 0, linked, spheres };
+    });
+    expect(allegiances.count).toBe(12);
+    // the adventure is a GM-only journal: the scene map first, then a page a chapter, foes linked from their headings
+    const adventure = await gm.evaluate(() => {
+      const j = /** @type {any} */ (game).journal.find((/** @type {any} */ x) => x.getFlag("sots-extras", "import")?.book === "lf" && x.getFlag("sots-extras", "scenes"));
+      const pages = j?.pages.contents.sort((/** @type {any} */ a, /** @type {any} */ b) => a.sort - b.sort) ?? [];
+      const scenes = j?.getFlag("sots-extras", "scenes") ?? [];
+      return { scenes: scenes.map((/** @type {any} */ x) => [x.n, x.sections.reduce((n, /** @type {any} */ y) => n + y.clues.length, 0), x.sections.some((/** @type {any} */ y) => y.clues.some((/** @type {any} */ c) => c.core)), Boolean(j.pages.get(x.page))]), handouts: pages.filter((/** @type {any} */ p) => p.type === "image" && p.name.includes(":")).length, gmOnly: j?.ownership.default === 0, first: pages[0]?.type, count: pages.length, links: pages.filter((/** @type {any} */ p) => p.text?.content?.includes("@UUID[Actor.")).length };
+    });
+    expect(adventure.gmOnly).toBe(true);
+    expect(adventure.first).toBe("image");
+    expect(adventure.handouts).toBe(3);
+    // the dashboard's scenes: every scene with clues has a core one and its page
+    expect(adventure.scenes.length).toBeGreaterThanOrEqual(3);
+    for (const [, clues, core, page] of adventure.scenes.filter((/** @type {any[]} */ x) => x[1])) expect([clues > 0, core, page]).toEqual([true, true, true]);
+    // the book's pictures reach the sheets and the theme
+    const set = await gm.evaluate(() => ({ sheet: /** @type {any} */ (game).settings.get("sots-extras", "art"), theme: /** @type {any} */ (game).settings.get("sots-extras", "themeArt"), logo: getComputedStyle(document.documentElement).getPropertyValue("--sots-extras-art-logo") }));
+    expect(set.sheet.logo).toMatch(/lf-art\d\.webp$/);
+    expect(set.sheet.paper).toMatch(/lf-art\d\.webp$/);
+    expect(set.theme).toMatch(/lf-art\d\.webp$/);
+    expect(set.logo).toContain("lf-art");
+    // every rules value the automations read comes off its page, a whole number or a name (they stay in the world)
+    const rules = await gm.evaluate(async () => {
+      const { RULES } = await import(new URL("/modules/sots-extras/scripts/rules/schema.mjs", location.href).href);
+      const got = /** @type {any} */ (game).settings.get("sots-extras", "rules");
+      return RULES.filter((/** @type {any} */ r) => (r.text ? !(typeof got[r.key] === "string" && got[r.key]) : !Number.isInteger(got[r.key]))).map((/** @type {any} */ r) => r.key);
+    });
+    // what each ability does: one journal the table reads, a page an ability, shown on hover
+    const notes = await gm.evaluate(async () => {
+      const g = /** @type {any} */ (game);
+      const { GENERAL, INVESTIGATIVE, keyOf } = await import(new URL("/modules/sots-extras/scripts/sheet/layout.mjs", location.href).href);
+      const journals = g.journal.filter((/** @type {any} */ j) => j.getFlag("sots-extras", "abilities"));
+      const pages = journals.flatMap((/** @type {any} */ j) => [...j.pages]);
+      const keys = [...INVESTIGATIVE.flatMap((/** @type {any} */ x) => x.abilities), ...GENERAL.map((/** @type {any} */ x) => x.name)].map(keyOf);
+      const paragraphs = (/** @type {string} */ k) => (pages.find((/** @type {any} */ p) => p.getFlag("sots-extras", "ability") === k)?.text.content.match(/<p>/g) ?? []).length;
+      return { journals: journals.length, observer: journals[0]?.ownership.default, missing: keys.filter((k) => paragraphs(k) < 2), pages: pages.length };
+    });
+    expect(notes).toEqual({ journals: 1, observer: 2, missing: [], pages: 32 });
+    await gm.evaluate(async () => {
+      const pc = /** @type {any} */ (game).actors.find((/** @type {any} */ a) => a.getFlag("sots-extras", "import")?.book === "lf" && a.type === "pc");
+      await pc.sheet.render({ force: true, position: { left: 10, top: 10, width: 900, height: 900 } });
+    });
+    const sheet = gm.locator(".sots-hero:not(.sots-foe)");
+    await sheet.locator(".sots-row", { hasText: "Charm" }).locator(".sots-name").hover();
+    await expect(gm.locator("#tooltip.sots-note-tip p").first()).toBeVisible();
+    await sheet.locator(".sots-grow-row", { hasText: "Athletics" }).locator(".sots-name").hover();
+    await expect(gm.locator("#tooltip.sots-note-tip strong")).toHaveCount(1);
+    fs.mkdirSync("aia-tmp/shots", { recursive: true });
+    await gm.screenshot({ path: "aia-tmp/shots/ability-note.png" });
+    await gm.evaluate(() => /** @type {any} */ (game).actors.find((/** @type {any} */ a) => a.sheet?.rendered)?.sheet.close());
+    expect(rules).toEqual([]);
+    expect(adventure.count).toBeGreaterThan(5);
+    expect(adventure.links).toBeGreaterThan(0);
+    expect(allegiances.linked.length).toBeGreaterThan(0);
+    expect(allegiances.spheres).toBe(true);
+    expect(allegiances.linked.every((/** @type {string} */ u) => u.startsWith("Compendium.world.sots-lf-allegiances."))).toBe(true);
+  } finally {
+    await gm.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-importer")?.close());
+    await cleanup(gm);
+    await gm.evaluate(async (was) => {
+      await /** @type {any} */ (game).settings.set("sots-extras", "art", was.sheet);
+      await /** @type {any} */ (game).settings.set("sots-extras", "themeArt", was.theme);
+      await /** @type {any} */ (game).settings.set("sots-extras", "rules", was.rules);
+    }, art);
+  }
+});

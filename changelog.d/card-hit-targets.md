@@ -1,0 +1,1 @@
+- A Roll damage button on an attack card names only the targets the attack hit.

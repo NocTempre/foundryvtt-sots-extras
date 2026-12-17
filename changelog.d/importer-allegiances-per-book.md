@@ -1,0 +1,1 @@
+- Each book's imported Allegiances go in that book's own compendium, never one shared across books.

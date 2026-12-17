@@ -1,0 +1,66 @@
+/**
+ * The rules values table's schema (docs/TABLES.md): each value's key, the
+ * group the form shows it in, the printed page it comes from, and whether it
+ * is a name rather than a number. Literal only: no values ship (docs/IP.md).
+ */
+
+/**
+ * The schema: every value an automation may read, in the order the form shows them.
+ * @type {{key: string, group: string, page: string, text?: boolean}[]}
+ */
+export const RULES = [
+  { key: "critMargin", group: "attack", page: "LF p. 3" },
+  { key: "bestBonus", group: "attack", page: "LF p. 3" },
+  { key: "attackSpendBonus", group: "attack", page: "LF p. 3" },
+  { key: "cleaveRank", group: "attack", page: "LF p. 3" },
+  { key: "cleaveStep", group: "attack", page: "LF p. 3" },
+  { key: "spendDice", group: "attack", page: "LF p. 4" },
+  { key: "generalSpendBonus", group: "abilities", page: "LF p. 4" },
+  { key: "spendSoak", group: "abilities", page: "LF p. 4" },
+  { key: "spendThreshold", group: "abilities", page: "LF p. 4" },
+  { key: "talentRank", group: "abilities", page: "LF p. 7" },
+  { key: "refreshRate", group: "abilities", page: "LF p. 7" },
+  { key: "healOther", group: "abilities", page: "LF p. 7" },
+  { key: "healSelf", group: "abilities", page: "LF p. 7" },
+  { key: "healDivisor", group: "abilities", page: "LF p. 9" },
+  { key: "maneuverLoss", group: "maneuver", page: "LF p. 7" },
+  { key: "corruptionBonus", group: "corruption", page: "LF p. 8" },
+  { key: "internalBase", group: "corruption", page: "LF p. 8" },
+  { key: "internalStep", group: "corruption", page: "LF p. 8" },
+  { key: "externalBase", group: "corruption", page: "LF p. 8" },
+  { key: "externalLoss", group: "corruption", page: "LF p. 8" },
+  { key: "healthHurt", group: "health", page: "LF p. 9" },
+  { key: "healthWounded", group: "health", page: "LF p. 9" },
+  { key: "healthOut", group: "health", page: "LF p. 9" },
+  { key: "healthTest", group: "health", page: "LF p. 9" },
+  { key: "healthPenalty1", group: "health", page: "LF p. 9" },
+  { key: "healthPenalty2", group: "health", page: "LF p. 9" },
+  { key: "healthLasting", group: "health", page: "LF p. 9" },
+  { key: "healthBand0", group: "health", page: "LF p. 9", text: true },
+  { key: "healthBand1", group: "health", page: "LF p. 9", text: true },
+  { key: "healthBand2", group: "health", page: "LF p. 9", text: true },
+  { key: "healthBand3", group: "health", page: "LF p. 9", text: true },
+  { key: "moraleHurt", group: "morale", page: "LF p. 9" },
+  { key: "moraleWounded", group: "morale", page: "LF p. 9" },
+  { key: "moraleOut", group: "morale", page: "LF p. 9" },
+  { key: "moraleTest", group: "morale", page: "LF p. 9" },
+  { key: "moralePenalty1", group: "morale", page: "LF p. 9" },
+  { key: "moralePenalty2", group: "morale", page: "LF p. 9" },
+  { key: "moraleLasting", group: "morale", page: "LF p. 9" },
+  { key: "moraleBand0", group: "morale", page: "LF p. 9", text: true },
+  { key: "moraleBand1", group: "morale", page: "LF p. 9", text: true },
+  { key: "moraleBand2", group: "morale", page: "LF p. 9", text: true },
+  { key: "moraleBand3", group: "morale", page: "LF p. 9", text: true },
+  { key: "level1", group: "difficulty", page: "LF p. 8" },
+  { key: "level1Name", group: "difficulty", page: "LF p. 8", text: true },
+  { key: "level2", group: "difficulty", page: "LF p. 8" },
+  { key: "level2Name", group: "difficulty", page: "LF p. 8", text: true },
+  { key: "level3", group: "difficulty", page: "LF p. 8" },
+  { key: "level3Name", group: "difficulty", page: "LF p. 8", text: true },
+  { key: "level4", group: "difficulty", page: "LF p. 8" },
+  { key: "level4Name", group: "difficulty", page: "LF p. 8", text: true },
+  { key: "level5", group: "difficulty", page: "LF p. 8" },
+  { key: "level5Name", group: "difficulty", page: "LF p. 8", text: true },
+  { key: "level6", group: "difficulty", page: "LF p. 8" },
+  { key: "level6Name", group: "difficulty", page: "LF p. 8", text: true },
+];

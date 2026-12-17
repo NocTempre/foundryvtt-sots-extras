@@ -5,8 +5,10 @@ declare module "@league-of-foundry-developers/foundry-vtt-types/configuration" {
   interface SettingConfig {
     "sots-extras.gumshoePresetVersion": number;
     "sots-extras.themeArt": string;
-    "sots-extras.partyPool": number;
-    "sots-extras.factions": Record<string, string>;
+    "sots-extras.partyPools": { id: string; name: string; value: number; max: number }[];
+    "sots-extras.art": Record<string, string>;
+    "sots-extras.rules": Record<string, number>;
+    "sots-extras.dashboard": Record<string, { scene?: number; found: Record<string, { by?: string }> }>;
     "investigator.defaultTestDifficulty": number | null;
     "investigator.firstRun": boolean;
     "investigator.systemPreset": string;

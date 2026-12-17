@@ -1,0 +1,1 @@
+- A hero's sheet frame follows the viewed scene's mood. With no mood (every scene for now) the frame stays transparent; the moods themselves, night first, come in Phase 2. Foe sheets keep the plain frame.

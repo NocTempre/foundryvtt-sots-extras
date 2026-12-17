@@ -1,0 +1,108 @@
+/**
+ * What a register's `hero` entry (a filled character sheet) becomes: the hero
+ * sheet's own fields, lists and ratings, from the values its layout's ops
+ * read. Pure, so the unit tests check it without Foundry. A field the page
+ * did not yield is reported, never defaulted.
+ */
+
+/**
+ * @typedef {object} HeroPlan
+ * @property {Record<string, unknown>} update the actor's own fields, flat paths
+ * @property {string} profession the Profession, as written
+ * @property {Record<string, number>} ratings each ability's rating, by its sheet key
+ * @property {{health?: number, morale?: number}} tracks Health and Morale as marked
+ * @property {{text: string}[]} best What is Best in Life?, one entry a line
+ * @property {{name: string, side: "for"|"against", rating: number}[]} allegiances each Allegiance line, its side from the Ally or Enemy it starts with
+ * @property {string[]} gear gear, one item each between semicolons
+ * @property {string[]} spheres Sorcerous Spheres, one a line
+ * @property {{health: boolean, morale: boolean}} affects which tracks the Sorcerous Spheres are marked to affect
+ * @property {string[]} misses the fields the page did not yield
+ */
+
+const STATS = ["hitThreshold", "armor", "moraleThreshold", "grit"];
+
+/** A box's text on one line: a word the page broke with a hyphen is whole again. */
+const flat = (/** @type {unknown} */ v) => String(v ?? "").replace(/-\s*\n\s*/g, "-").replace(/\s*\n\s*/g, " ");
+/** Lines of a box's text, as the page wrapped them. */
+const lines = (/** @type {unknown} */ v) => String(v ?? "").split("\n").map((s) => s.trim()).filter(Boolean);
+/**
+ * A box's text as one run of words, split where the writer put a semicolon,
+ * except inside brackets: "(old; Damage +1)" stays with its item.
+ * @param {unknown} v
+ */
+const items = (v) => {
+  const out = [""];
+  let depth = 0;
+  for (const ch of flat(v)) {
+    if (ch === "(") depth++;
+    if (ch === ")") depth = Math.max(0, depth - 1);
+    if (ch === ";" && !depth) out.push("");
+    else out[out.length - 1] += ch;
+  }
+  return out.map((s) => s.trim()).filter(Boolean);
+};
+/**
+ * What is Best in Life?, one entry a printed bullet: a line that starts in
+ * lower case carries on the entry above it.
+ * @param {unknown} v
+ */
+const bullets = (v) =>
+  lines(v).reduce((/** @type {string[]} */ out, line) => {
+    if (out.length && /^[a-z]/.test(line)) out[out.length - 1] += ` ${line}`;
+    else out.push(line);
+    return out;
+  }, []);
+/**
+ * Sorcerous Spheres, one a line, without the box's own labels ("Spheres:")
+ * or the Damage Modifier written beside them.
+ * @param {unknown} v
+ */
+const spheres = (v) => lines(v).filter((line) => !/:$/.test(line) && !/modifier/i.test(line));
+
+/**
+ * @param {Record<string, string|number|boolean|null>} values what the ops read, by layout field
+ * @returns {HeroPlan}
+ */
+export function heroPlan(values) {
+  /** @type {HeroPlan} */
+  const plan = { update: {}, profession: "", ratings: {}, tracks: {}, best: [], allegiances: [], gear: [], spheres: [], affects: { health: false, morale: false }, misses: [] };
+  /** @type {Record<number, {name?: string, rating?: number}>} */
+  const rows = {};
+  for (const [field, value] of Object.entries(values)) {
+    const row = field.match(/^allegiance(\d+)(Rating)?$/);
+    if (row) {
+      // an empty line on the sheet is no Allegiance, not a miss
+      rows[Number(row[1])] ??= {};
+      if (row[2]) rows[Number(row[1])].rating = Number(value ?? 0);
+      else if (value !== null) rows[Number(row[1])].name = flat(value);
+      continue;
+    }
+    if (field === "gear" || field === "spheres") {
+      plan[field] = field === "gear" ? items(value) : spheres(value);
+      continue;
+    }
+    // an Armor or Grit box left empty on a filled sheet is none: nothing to write, nothing missed
+    if (value === null && (field === "armor" || field === "grit")) continue;
+    if (value === null) {
+      plan.misses.push(field);
+      continue;
+    }
+    if (field === "name") plan.update.name = flat(value);
+    else if (field === "profession") plan.profession = flat(value);
+    else if (field === "adjectives") plan.update["flags.sots-extras.sheet.adjectives"] = flat(value);
+    else if (field === "spheresHealth") plan.affects.health = Boolean(value);
+    else if (field === "spheresMorale") plan.affects.morale = Boolean(value);
+    else if (field === "best") plan.best = bullets(value).map((text) => ({ text }));
+    else if (field === "health" || field === "morale") plan.tracks[field] = Number(value);
+    else if (STATS.includes(field)) plan.update[`system.stats.${field}`] = Number(value);
+    else if (field.startsWith("ability.")) plan.ratings[field.slice(8)] = Number(value);
+    else plan.misses.push(field);
+  }
+  for (const n of Object.keys(rows).map(Number).sort((a, b) => a - b)) {
+    const { name, rating = 0 } = rows[n];
+    if (!name) continue;
+    const enemy = /^enemy\s*:/i.test(name);
+    plan.allegiances.push({ name: name.replace(/^(ally|enemy)\s*:\s*/i, ""), side: enemy ? "against" : "for", rating });
+  }
+  return plan;
+}

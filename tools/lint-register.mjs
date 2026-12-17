@@ -1,0 +1,112 @@
+/**
+ * Holds every shipped register to its schema (docs/importer-plan.md): known
+ * keys only, and no string over 60 characters, so no book prose ships. Run by
+ * `npm run check`.
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { RULES } from "../scripts/rules/schema.mjs";
+
+const RULE_KEYS = new Set(RULES.map((r) => r.key));
+
+const DIR = "register";
+const MAX = 60;
+const TOP = ["schema", "pdfjs", "book", "entries"];
+const TOP_OPTIONAL = ["layouts"];
+const BOOK = ["id", "label", "pages", "probe"];
+const PROBE = ["page", "box", "text"];
+const LAYOUT = ["anchor", "fields"];
+const ANCHOR = ["text", "x", "y"];
+const BOX = ["x0", "y0", "x1", "y1"];
+const OPS = { text: ["op", "box"], value: ["op", "box", "pattern"], flag: ["op", "box", "pattern"], dots: ["op", "box"], mark: ["op", "box", "text"], bullets: ["op", "boxes"] };
+
+/** @type {string[]} */
+const problems = [];
+/**
+ * @param {string} where
+ * @param {any} obj
+ * @param {string[]} keys
+ */
+const only = (where, obj, keys, optional = /** @type {string[]} */ ([])) => {
+  for (const k of Object.keys(obj ?? {})) if (!keys.includes(k) && !optional.includes(k)) problems.push(`${where}: unknown key ${k}`);
+  for (const k of keys) if (!(k in (obj ?? {}))) problems.push(`${where}: missing ${k}`);
+};
+/**
+ * @param {string} where
+ * @param {Record<string, any>} fields
+ */
+const fieldsOk = (where, fields) => {
+  for (const [field, op] of Object.entries(fields ?? {})) {
+    const keys = OPS[/** @type {keyof OPS} */ (op.op)];
+    if (!keys) problems.push(`${where}.${field}: unknown op`);
+    else {
+      only(`${where}.${field}`, op, keys);
+      for (const box of op.boxes ?? [op.box]) only(`${where}.${field} box`, box, BOX);
+    }
+  }
+};
+/**
+ * @param {string} where
+ * @param {any} value
+ */
+const short = (where, value) => {
+  if (typeof value === "string" && value.length > MAX) problems.push(`${where}: a string over ${MAX} characters`);
+  else if (value && typeof value === "object") for (const [k, v] of Object.entries(value)) short(`${where}.${k}`, v);
+};
+
+for (const file of fs.existsSync(DIR) ? fs.readdirSync(DIR).filter((f) => f.endsWith(".json") && f !== "index.json") : []) {
+  const where = path.join(DIR, file);
+  const reg = JSON.parse(fs.readFileSync(where, "utf8"));
+  only(where, reg, TOP, TOP_OPTIONAL);
+  for (const [name, layout] of Object.entries(reg.layouts ?? {})) {
+    only(`${where} layout ${name}`, layout, LAYOUT);
+    only(`${where} layout ${name} anchor`, /** @type {any} */ (layout).anchor, ANCHOR);
+    fieldsOk(`${where} layout ${name}`, /** @type {any} */ (layout).fields);
+  }
+  if (reg.schema !== "sots-register/1") problems.push(`${where}: schema ${reg.schema}`);
+  only(`${where} book`, reg.book, BOOK);
+  only(`${where} probe`, reg.book?.probe, PROBE);
+  only(`${where} probe box`, reg.book?.probe?.box, BOX);
+  for (const [key, entry] of Object.entries(reg.entries ?? {})) {
+    if (!/^[a-z]+\d+$/.test(key)) problems.push(`${where}: entry key ${key} is not neutral`);
+    const e = /** @type {any} */ (entry);
+    if (e.kind === "abilities") {
+      only(`${where} ${key}`, e, ["kind", "page", "fields"]);
+      for (const [field, op] of Object.entries(e.fields ?? {})) {
+        only(`${where} ${key}.${field}`, op, ["op", "page", "boxes"]);
+        if (/** @type {any} */ (op).op !== "bullets") problems.push(`${where} ${key}.${field}: an abilities list is read with the bullets op`);
+        for (const box of /** @type {any} */ (op).boxes ?? []) only(`${where} ${key}.${field} box`, box, BOX);
+      }
+    } else if (e.kind === "art") {
+      only(`${where} ${key}`, e, ["kind", "page", "width", "height", "use"], ["crop"]);
+      if (e.crop) only(`${where} ${key} crop`, e.crop, BOX);
+    } else if (e.kind === "adventure") {
+      only(`${where} ${key}`, e, ["kind", "page", "flow", "leads"], ["clues"]);
+      only(`${where} ${key} flow`, e.flow, ["pages", "split", "top", "bottom", "headings"]);
+      only(`${where} ${key} leads`, e.leads, ["scene", "leadIn", "leadOut"]);
+      if (e.clues) only(`${where} ${key} clues`, e.clues, ["scene", "general", "core", "ally", "follow", "any"], ["wild"]);
+    } else if (e.kind === "rules") {
+      only(`${where} ${key}`, e, ["kind", "page", "fields"]);
+      for (const [field, op] of Object.entries(e.fields ?? {})) {
+        if (!RULE_KEYS.has(field)) problems.push(`${where} ${key}.${field}: not a rules value`);
+        const text = RULES.find((r) => r.key === field)?.text;
+        only(`${where} ${key}.${field}`, op, text ? ["op", "page", "box"] : ["op", "page", "box", "pattern"], text ? [] : ["words"]);
+        if (/** @type {any} */ (op).op !== (text ? "text" : "value")) problems.push(`${where} ${key}.${field}: a rules ${text ? "name is read with the text" : "number is read with the value"} op`);
+        only(`${where} ${key}.${field} box`, /** @type {any} */ (op).box, BOX);
+      }
+    } else if (e.layout) {
+      only(`${where} ${key}`, e, ["kind", "page", "layout"]);
+      if (!reg.layouts?.[e.layout]) problems.push(`${where} ${key}: no layout ${e.layout}`);
+    } else {
+      only(`${where} ${key}`, e, ["kind", "page", "fields"]);
+      fieldsOk(`${where} ${key}`, e.fields);
+    }
+  }
+  short(where, reg);
+}
+
+if (problems.length) {
+  console.error(problems.join("\n"));
+  process.exit(1);
+}
+console.log("register: ok");

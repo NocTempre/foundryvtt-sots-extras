@@ -21,7 +21,7 @@ test("a player plays their own hero and only looks at a foe", async ({ gm, playe
     const athletics = pc.items.find((/** @type {any} */ x) => x.name === "Athletics");
     await athletics.update({ system: { rating: 4, pool: 4 } });
     await Actor.create({ name: foe, type: "npc", ownership: { default: 0, [id]: 2 }, system: { resources: { health: { min: -12, value: 5, max: 5 } } } });
-    return g.settings.get("sots-extras", "partyPool");
+    return g.settings.get("sots-extras", "partyPools");
   }, /** @type {const} */ ([HERO, FOE, playerId]));
 
   await player.evaluate(async (name) => {
@@ -47,28 +47,30 @@ test("a player plays their own hero and only looks at a foe", async ({ gm, playe
     }, HERO))
     .toEqual([6, 3]);
 
-  // typing in Gear while the GM moves the party pool: the text stays, the number follows
-  const gear = sheet.locator("textarea[name='longNote.0']");
+  // typing in Adjectives while the GM moves the party pool: the text stays, the number follows
+  const gear = sheet.locator("textarea[name='flags.sots-extras.sheet.adjectives']");
   await gear.click();
   await gear.pressSequentially("rope, lantern");
-  await gm.evaluate((p) => /** @type {any} */ (game).settings.set("sots-extras", "partyPool", Number(p) + 1), pool);
-  await expect(sheet.locator(".sots-party-value")).toHaveText(String(Number(pool) + 1));
+  await gm.evaluate((p) => /** @type {any} */ (game).settings.set("sots-extras", "partyPools", p.map((/** @type {any} */ x, /** @type {number} */ i) => (i ? x : { ...x, value: x.value + 1 }))), pool);
+  await expect(sheet.locator(".sots-party-value").first()).toHaveText(String(pool[0].value + 1));
   await expect(gear).toHaveValue("rope, lantern");
   await gear.blur();
 
   // a foe the player only observes: Foundry draws its controls disabled
   await player.evaluate(async (name) => {
-    await /** @type {any} */ (game).actors.getName(name).sheet.render({ force: true, position: { left: 920, top: 10, width: 620, height: 780 } });
+    await /** @type {any} */ (game).actors.getName(name).sheet.render({ force: true, position: { left: 920, top: 10, width: 900, height: 820 } });
   }, FOE);
   const foe = player.locator(".sots-foe");
   await expect(foe).toBeVisible();
-  await expect(foe.locator("[data-action=step][data-what=health][data-step='-1']")).toBeDisabled();
+  await expect(foe.locator("[data-what=health] .sots-tpip").first()).toBeDisabled();
   await expect(foe.locator("[name='system.resources.health.value']")).toBeDisabled();
 
   await gm.evaluate(async ([hero, foe, p]) => {
     const g = /** @type {any} */ (game);
+    // a card deleted while another seat still slides it in breaks core's notification
+    await new Promise((r) => setTimeout(r, 600));
     for (const m of g.messages.filter((/** @type {any} */ x) => x.speaker?.alias === hero)) await m.delete();
     for (const a of g.actors.filter((/** @type {any} */ x) => x.name === hero || x.name === foe)) await a.delete();
-    await g.settings.set("sots-extras", "partyPool", p);
+    await g.settings.set("sots-extras", "partyPools", p);
   }, /** @type {const} */ ([HERO, FOE, pool]));
 });

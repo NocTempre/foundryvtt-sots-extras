@@ -1,0 +1,1 @@
+- The adventure import also reads each scene's clues: who finds them (abilities, Allegiances, or anyone), which are core, and which follow from another. They are kept on the adventure journal for the GM dashboard.

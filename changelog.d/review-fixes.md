@@ -1,0 +1,1 @@
+- Review fixes: a player applies a foe's damage to their own hero; Investigative points buy damage dice; a foe's given tokens can be reset; the rise that outlasts a band is a floor, not added to it; Corruption spent as an attack's point asks how it is addressed; the relay takes the sender from the server, not the request; a two-seat spec plays the GM's cards from a player's seat.

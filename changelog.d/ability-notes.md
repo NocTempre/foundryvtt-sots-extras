@@ -1,0 +1,1 @@
+- Ability descriptions: the importer reads what each ability does, with its sample spend or Talent, into an Abilities journal every player can read and the GM can edit; hovering an ability's name on the hero sheet shows its page.

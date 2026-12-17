@@ -1,0 +1,1 @@
+- Foe sheets use the Adversaries wine for their banners and rules. Small numbers and labels are in Garamond at a readable size, and every circle has a taller click target. A foe's Notes fill the rest of the window.

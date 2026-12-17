@@ -1,0 +1,1 @@
+- Import books fills an Allegiances compendium with the political factions Losing Face lists, and the imported pregens' Allegiance lines link to them.

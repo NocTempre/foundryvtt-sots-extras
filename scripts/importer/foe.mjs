@@ -1,0 +1,59 @@
+/**
+ * What a register's `foe` entry writes: the foe sheet's own fields, from the
+ * values the ops read. Pure, so the unit tests check it without Foundry. A
+ * field the book did not yield (a miss) is left out, never defaulted.
+ */
+import { poolOf } from "../rules/specials.mjs";
+
+/** Register field to the actor path it fills. */
+const PATHS = {
+  name: "name",
+  hitThreshold: "system.stats.hitThreshold",
+  armor: "system.stats.armor",
+  moraleThreshold: "system.stats.moraleThreshold",
+  grit: "system.stats.grit",
+  stealth: "system.stats.stealth",
+  alertness: "system.stats.alertness",
+  warfareBonus: "flags.sots-extras.foe.attacks.warfare.bonus",
+  warfareDamage: "flags.sots-extras.foe.attacks.warfare.damage",
+  sorceryBonus: "flags.sots-extras.foe.attacks.sorcery.bonus",
+  sorceryDamage: "flags.sots-extras.foe.attacks.sorcery.damage",
+  swayBonus: "flags.sots-extras.foe.attacks.sway.bonus",
+  swayDamage: "flags.sots-extras.foe.attacks.sway.damage",
+  warfareFixed: "flags.sots-extras.foe.attacks.warfare.fixed",
+  sorceryFixed: "flags.sots-extras.foe.attacks.sorcery.fixed",
+  swayFixed: "flags.sots-extras.foe.attacks.sway.fixed",
+  healthPerHero: "flags.sots-extras.foe.perHero.health",
+  moralePerHero: "flags.sots-extras.foe.perHero.morale",
+  refresh: "flags.sots-extras.foe.refresh",
+};
+
+/**
+ * @param {Record<string, string|number|boolean|null>} values what the ops read, by register field
+ * @returns {{update: Record<string, unknown>, misses: string[]}} the actor update, flat paths, and the fields the book did not yield
+ */
+export function foeUpdate(values) {
+  /** @type {Record<string, unknown>} */
+  const update = {};
+  const misses = [];
+  for (const [field, value] of Object.entries(values)) {
+    if (value === null) {
+      misses.push(field);
+      continue;
+    }
+    if (field === "health" || field === "morale") {
+      // a foe starts unhurt: its track full
+      update[`system.resources.${field}.max`] = value;
+      update[`system.resources.${field}.value`] = value;
+    } else if (field === "name") update.name = String(value).replace(/\s*\n\s*/g, " ");
+    else if (field === "pool") {
+      // the pool the foe's specials cost: the imported one, full
+      const pool = poolOf(String(value));
+      if (pool) update["flags.sots-extras.foe.pools"] = [{ id: "imported", name: pool.name, value: pool.value, max: pool.value }];
+      else misses.push(field);
+    } else if (field === "specials") update["flags.sots-extras.foe.abilities"] = String(value).replace(/\s*\n\s*/g, " ").replace(/^[^:]*:\s*/, "");
+    else if (field in PATHS) update[PATHS[/** @type {keyof typeof PATHS} */ (field)]] = value;
+    else misses.push(field);
+  }
+  return { update, misses };
+}

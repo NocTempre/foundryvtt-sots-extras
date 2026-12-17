@@ -1,0 +1,1 @@
+- Foe pools and specials: each foe's pool and its special abilities import from its stat block; a special with a cost becomes a button on the foe sheet that pays it from the pool and says so in chat. Health and Morale bands are now stored on the hero by one keeper, per the tables rule.

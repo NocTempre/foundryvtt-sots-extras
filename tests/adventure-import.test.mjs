@@ -1,0 +1,146 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { chaptersOf, edgesOf, flowOf, mapSvg, scenesOf } from "../scripts/importer/adventure.mjs";
+
+/** A made-up run. */
+const run = (x, y, str, w = str.length * 5, h = 10) => ({ x, y, w, h, str });
+/** @type {import("../scripts/importer/adventure.mjs").Flow} */
+const FLOW = { pages: [1, 2], split: 300, top: 50, bottom: 700, headings: [30, 14] };
+
+test("text flows column by column and page to page into headings and paragraphs", () => {
+  const pages = {
+    1: [
+      run(60, 40, "Running head", 60, 20),
+      run(60, 100, "Part One", 120, 30),
+      run(70, 130, "An indented first line that", 220),
+      run(60, 143, "runs on to here.", 80),
+      run(70, 156, "A second paragraph that runs", 220),
+      run(320, 100, "on into the next column.", 120),
+      run(320, 113, "\u2022", 4),
+      run(338, 113, "A bullet that wraps its", 200),
+      run(338, 126, "words.", 30),
+      run(320, 150, "Sub head", 60, 14),
+    ],
+    2: [run(60, 100, "Text after the page turn.", 140), run(60, 200, "Boxed", 30), run(60, 113, "Huge", 50, 50)],
+  };
+  const blocks = flowOf(pages, FLOW, { 2: [{ x0: 50, y0: 190, x1: 100, y1: 210 }] });
+  assert.deepEqual(blocks.map((b) => b.page), [1, 1, 1, 1, 1, 2]);
+  assert.equal(blocks[3].bullet, "\u2022");
+  assert.deepEqual(blocks.map(({ level, text }) => ({ level, text })), [
+    { level: 1, text: "Part One" },
+    { level: 0, text: "An indented first line that runs on to here." },
+    { level: 0, text: "A second paragraph that runs on into the next column." },
+    { level: 0, text: "A bullet that wraps its words." },
+    { level: 2, text: "Sub head" },
+    { level: 0, text: "Text after the page turn." },
+  ]);
+});
+
+test("a page's gutter moves with its margins, and a column finishes what the last one left open", () => {
+  // this page's margins sit further right: its right column starts at 324, past the split
+  const pages = {
+    1: [
+      run(72, 100, "\u2022", 4),
+      run(90, 100, "A bullet whose words run", 210),
+      run(90, 113, "past the split and on", 200),
+      run(300, 113, "to", 8),
+      run(324, 100, "the next column", 100),
+      run(324, 113, "and stop here.", 80),
+      run(324, 126, "\u2022", 4),
+      run(342, 126, "Another.", 40),
+      run(324, 139, "\u2022", 4),
+      run(342, 139, "And one more.", 60),
+    ],
+  };
+  const blocks = flowOf(pages, { ...FLOW, pages: [1, 1] });
+  assert.deepEqual(blocks.map((b) => b.text), ["A bullet whose words run past the split and on to the next column and stop here.", "Another.", "And one more."]);
+});
+
+test("a box across both columns is read after them, and the columns run on past it", () => {
+  const box = (/** @type {number} */ y, /** @type {string} */ s) => run(86, y, s, 460);
+  const pages = {
+    1: [
+      run(208, 60, "A Box Head", 200, 14),
+      box(80, "The box's first line runs right across"),
+      box(93, "the gutter, and so does its second,"),
+      box(106, "and its third, and then"),
+      run(86, 119, "its short last line.", 100),
+      run(60, 200, "Column text that the box", 220),
+      run(60, 213, "did not cut.", 60),
+    ],
+  };
+  const blocks = flowOf(pages, { ...FLOW, pages: [1, 1] });
+  assert.deepEqual(blocks.map(({ level, text }) => [level, text]), [
+    [0, "Column text that the box did not cut."],
+    [2, "A Box Head"],
+    [0, "The box's first line runs right across the gutter, and so does its second, and its third, and then its short last line."],
+  ]);
+});
+
+test("a first line indented from the line above starts a paragraph, inside a box too", () => {
+  const pages = {
+    1: [
+      run(338, 100, "A boxed paragraph that runs", 205),
+      run(338, 113, "to its end.", 50),
+      run(351, 126, "Its next paragraph, indented", 194),
+      run(338, 139, "from the box's edge.", 90),
+    ],
+  };
+  const blocks = flowOf(pages, { ...FLOW, pages: [1, 1] });
+  assert.deepEqual(blocks.map((b) => b.text), ["A boxed paragraph that runs to its end.", "Its next paragraph, indented from the box's edge."]);
+});
+
+test("chapters are pages; a heading naming an imported document links it", () => {
+  const pages = chaptersOf(
+    [{ level: 0, text: "Intro & more" }, { level: 1, text: "One" }, { level: 2, text: "Ogre" }, { level: 0, text: "Big." }],
+    "Start",
+    { Ogre: "Actor.abc" },
+  );
+  assert.deepEqual(pages, [
+    { name: "Start", html: "<p>Intro &#38; more</p>", page: 0 },
+    { name: "One", html: "<h2>Ogre</h2><p>@UUID[Actor.abc]{Ogre}</p><p>Big.</p>", page: 0 },
+  ]);
+});
+
+const LEADS = { scene: "^Part (\\d+)", leadIn: "IN ?:", leadOut: "OUT ?:" };
+
+test("scenes and their leads; one-sided links fade, a scene with none is flagged", () => {
+  const scenes = scenesOf(
+    [
+      { level: 1, text: "Part 1: Start" },
+      { level: 0, text: "IN: none" },
+      { level: 0, text: "OUT: Part 2 or Part 3" },
+      { level: 1, text: "Part 2: Middle" },
+      { level: 0, text: "KIND: x IN: Part 1 OUT: Part 4" },
+      { level: 1, text: "Part 3: Side" },
+      { level: 0, text: "IN : Part 2" },
+      { level: 1, text: "Part 4: End" },
+      { level: 0, text: "IN: Part 2" },
+      { level: 1, text: "Part 5: After" },
+    ],
+    LEADS,
+  );
+  assert.deepEqual(scenes.map((s) => [s.n, s.ins, s.outs, s.leads]), [
+    [1, [], [2, 3], true],
+    [2, [1], [4], true],
+    [3, [2], [], true],
+    [4, [2], [], true],
+    [5, [], [], false],
+  ]);
+  assert.deepEqual(edgesOf(scenes), [
+    { from: 1, to: 2, style: "solid", check: false },
+    { from: 1, to: 3, style: "faded", check: false },
+    { from: 2, to: 4, style: "solid", check: false },
+    { from: 2, to: 3, style: "faded", check: false },
+    { from: 4, to: 5, style: "dashed", check: true },
+  ]);
+  const svg = mapSvg(scenes, edgesOf(scenes));
+  assert.match(svg, /^<svg /);
+  assert.equal((svg.match(/<rect x=/g) ?? []).length, 5);
+  assert.equal((svg.match(/marker-end/g) ?? []).length, 5);
+  // scenes one solid step from the first stand in one column: Part 2 and Part 3 share an x
+  const xs = [...svg.matchAll(/<rect x="(\d+)" y="(\d+)" width="200"/g)].map((m) => Number(m[1]));
+  assert.equal(xs[1], xs[2]);
+  assert.ok(xs[3] > xs[1] && xs[4] > xs[3]);
+  assert.match(mapSvg(scenes, edgesOf(scenes), { solid: "S & s", faded: "F", dashed: "D" }), /S &#38; s<\/text>/);
+});

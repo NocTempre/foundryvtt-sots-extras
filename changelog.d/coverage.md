@@ -1,0 +1,1 @@
+- A coverage table (docs/COVERAGE.md) for every quick-start rule, Talent and ability description, with how each is covered and where the GM edits it; a foe's track floor gets its own box.

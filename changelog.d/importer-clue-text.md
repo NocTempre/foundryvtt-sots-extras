@@ -1,0 +1,1 @@
+- Adventure text that ran past a sidebar or a column break reads whole again, and clues keep the book's GM notes apart from what players may see.

@@ -45,9 +45,10 @@ export async function openSeat(browser, { name, user }) {
   const close = () => context.close();
   try {
     const page = await context.newPage();
-    page.on("pageerror", (e) => problems.push(`pageerror: ${e.message}`));
+    page.on("pageerror", (e) => problems.push(`pageerror: ${e.message}`) && console.error("PAGEERROR", name, e.stack));
     page.on("console", (m) => {
       if (m.type() === "error" || m.type() === "warning") problems.push(`${m.type()}: ${m.text()}`);
+      if (process.env.SOTS_SEAT_LOG) console.error("CONSOLE", name, m.type(), m.text().slice(0, 200));
     });
     await page.goto(`${origin}/join`);
     // A new world starts Foundry's welcome tours, whose overlay takes every click: mark them done first.

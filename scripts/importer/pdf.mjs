@@ -1,0 +1,128 @@
+/**
+ * Reads the user's own PDF with the pdf.js Foundry already serves (at
+ * `scripts/pdfjs`), so the module ships none. Text comes out as runs in
+ * points from the page's top left, baseline y, the shape register.mjs reads.
+ */
+
+/** @returns {Promise<any>} Foundry's pdf.js, its worker wired by absolute URL */
+async function pdfjs() {
+  const at = (/** @type {string} */ path) => new URL(foundry.utils.getRoute(path), location.href).href;
+  const lib = await import(at("scripts/pdfjs/build/pdf.mjs"));
+  lib.GlobalWorkerOptions.workerSrc = at("scripts/pdfjs/build/pdf.worker.mjs");
+  return lib;
+}
+
+/**
+ * @param {Blob|undefined|null} file the PDF the user picked
+ * @returns {Promise<{doc: any, pages: number, version: string, release: () => Promise<void>}>}
+ */
+export async function openPdf(file) {
+  if (!file) throw new Error("no file");
+  const lib = await pdfjs();
+  const task = lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false });
+  const doc = await task.promise;
+  // released through its loading task: that frees the worker's copy too
+  return { doc, pages: doc.numPages, version: String(lib.version), release: () => task.destroy() };
+}
+
+/**
+ * The pictures a page paints, as the book stored them (not a render of the
+ * page), each with its stored size in pixels: what an `art` entry names.
+ * @param {any} doc
+ * @param {number} n the page, counted from 1
+ * @returns {Promise<{name: string, width: number, height: number, blob: (crop?: {x0: number, y0: number, x1: number, y1: number}) => Promise<Blob|null>}[]>}
+ */
+export async function pageImages(doc, n) {
+  const lib = await pdfjs();
+  const page = await doc.getPage(n);
+  const ops = await page.getOperatorList();
+  /** @type {Set<string>} */
+  const names = new Set();
+  ops.fnArray.forEach((/** @type {number} */ fn, /** @type {number} */ i) => {
+    if (fn === lib.OPS.paintImageXObject) names.add(String(ops.argsArray[i][0]));
+  });
+  const out = [];
+  for (const name of names) {
+    const store = name.startsWith("g_") ? page.commonObjs : page.objs;
+    /** @type {any} */
+    const img = await new Promise((resolve) => store.get(name, resolve));
+    if (!img?.width || !img?.height) continue;
+    out.push({
+      name,
+      width: img.width,
+      height: img.height,
+      blob: (crop) => {
+        const whole = document.createElement("canvas");
+        whole.width = img.width;
+        whole.height = img.height;
+        const context = /** @type {CanvasRenderingContext2D} */ (whole.getContext("2d"));
+        if (img.bitmap) context.drawImage(img.bitmap, 0, 0);
+        else if (img.data) {
+          // raw pixels: RGBA as they are, RGB widened to RGBA
+          const rgba = img.data.length === img.width * img.height * 4 ? img.data : widen(img.data, img.width * img.height);
+          context.putImageData(new ImageData(new Uint8ClampedArray(rgba), img.width, img.height), 0, 0);
+        }
+        // a crop keeps part of the picture, in its own pixels (a texture without the page's frame)
+        const canvas = crop ? document.createElement("canvas") : whole;
+        if (crop) {
+          canvas.width = crop.x1 - crop.x0;
+          canvas.height = crop.y1 - crop.y0;
+          /** @type {CanvasRenderingContext2D} */ (canvas.getContext("2d")).drawImage(whole, crop.x0, crop.y0, canvas.width, canvas.height, 0, 0, canvas.width, canvas.height);
+        }
+        return new Promise((resolve) => canvas.toBlob(resolve, "image/webp", 0.9));
+      },
+    });
+  }
+  return out;
+}
+
+/**
+ * RGB pixels as RGBA.
+ * @param {Uint8Array|Uint8ClampedArray} rgb
+ * @param {number} count
+ */
+function widen(rgb, count) {
+  const out = new Uint8ClampedArray(count * 4);
+  for (let i = 0; i < count; i++) {
+    out[i * 4] = rgb[i * 3];
+    out[i * 4 + 1] = rgb[i * 3 + 1];
+    out[i * 4 + 2] = rgb[i * 3 + 2];
+    out[i * 4 + 3] = 255;
+  }
+  return out;
+}
+
+/** Pixels a point a page is drawn at, for the ops that read ink. */
+const SCALE = 2;
+
+/**
+ * A page drawn at `SCALE` pixels a point, for the ops that read ink.
+ * @param {any} doc
+ * @param {number} n the page, counted from 1
+ * @returns {Promise<import("./register.mjs").Picture>}
+ */
+export async function pagePicture(doc, n) {
+  const page = await doc.getPage(n);
+  const viewport = page.getViewport({ scale: SCALE });
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.ceil(viewport.width);
+  canvas.height = Math.ceil(viewport.height);
+  await page.render({ canvas, viewport }).promise;
+  const context = /** @type {CanvasRenderingContext2D} */ (canvas.getContext("2d"));
+  const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+  return { width: canvas.width, height: canvas.height, data, scale: SCALE };
+}
+
+/**
+ * @param {any} doc
+ * @param {number} n the page, counted from 1
+ * @returns {Promise<import("./register.mjs").Run[]>}
+ */
+export async function pageRuns(doc, n) {
+  const page = await doc.getPage(n);
+  const [x0, , , y1] = page.view;
+  const text = await page.getTextContent();
+  return text.items
+    .filter((/** @type {any} */ t) => typeof t.str === "string" && t.str.trim())
+    .map((/** @type {any} */ t) => ({ x: t.transform[4] - x0, y: y1 - t.transform[5], w: t.width, h: t.height, str: t.str }));
+}

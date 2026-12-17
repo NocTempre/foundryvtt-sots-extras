@@ -1,0 +1,39 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { coreOwed, finders, reachable, visibleClues } from "../scripts/dashboard/clue-state.mjs";
+
+/** @param {Partial<import("../scripts/importer/clues.mjs").Clue>} c */
+const clue = (c) => ({ id: "x", abilities: [], allegiances: [], general: false, core: false, together: false, text: "", ...c });
+/** @type {import("../scripts/dashboard/clue-state.mjs").Hero[]} */
+const HEROES = [
+  { id: "a", name: "Ada", ratings: { charm: 2, luck: 1 }, allies: ["bakers"] },
+  { id: "b", name: "Bo", ratings: { taunt: 1, charm: 0 }, allies: [] },
+];
+/** @type {Record<string, string>} */
+const NAMES = { charm: "Charm", taunt: "Taunt", luck: "Luck" };
+
+test("a follow-up shows once its clue is found", () => {
+  const section = { title: "", clues: [clue({ id: "1" }), clue({ id: "2", after: "1" })] };
+  assert.deepEqual(visibleClues(section, {}).map((c) => c.id), ["1"]);
+  assert.deepEqual(visibleClues(section, { 1: {} }).map((c) => c.id), ["1", "2"]);
+});
+
+test("finders are the heroes with a rating or the Allegiance", () => {
+  assert.deepEqual(finders(clue({ abilities: ["charm"], allegiances: ["bakers"] }), HEROES, NAMES), [{ id: "a", name: "Ada", via: ["Charm", "bakers"] }]);
+  assert.deepEqual(finders(clue({ abilities: ["charm"] }), HEROES, NAMES).map((f) => f.id), ["a"]);
+  assert.equal(finders(clue({ general: true }), HEROES, NAMES).length, 2);
+});
+
+test("abilities used together need each at the table", () => {
+  assert.equal(reachable(clue({ abilities: ["charm", "taunt"], together: true }), HEROES), true);
+  assert.equal(reachable(clue({ abilities: ["charm", "sneak"], together: true }), HEROES), false);
+  assert.equal(reachable(clue({ abilities: ["sneak"], allegiances: ["bakers"] }), HEROES), true);
+});
+
+test("a scene owes its visible core clues, and the wild cards say who can give one", () => {
+  const sections = [{ title: "", clues: [clue({ id: "1", core: true }), clue({ id: "2", core: true, after: "9" }), clue({ id: "3" })] }];
+  const owed = coreOwed(sections, {}, HEROES, ["luck"], NAMES);
+  assert.deepEqual(owed?.missing.map((c) => c.id), ["1"]);
+  assert.deepEqual(owed?.wild, [{ name: "Ada", via: "Luck" }]);
+  assert.equal(coreOwed(sections, { 1: {} }, HEROES, ["luck"], NAMES), null);
+});

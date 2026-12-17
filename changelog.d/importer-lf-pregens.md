@@ -1,0 +1,1 @@
+- Import books brings in the six Losing Face pregens onto hero sheets: name, Profession, Adjectives, What is Best in Life?, every ability rating read from the printed dots, Health and Morale from the ringed values, Thresholds, Armor, Grit, Allegiances, gear and Sorcerous Spheres.

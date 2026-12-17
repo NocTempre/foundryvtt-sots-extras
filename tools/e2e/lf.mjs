@@ -1,0 +1,43 @@
+/**
+ * Losing Face for the specs: the register, the user's own PDF (named by
+ * SOTS_PDF_LF), an import through the importer window, and a cleanup that
+ * deletes what an import made.
+ */
+import fs from "node:fs";
+import { expect } from "./fixtures.mjs";
+
+export const register = /** @type {{entries: Record<string, {kind: string, page: number}>}} */ (JSON.parse(fs.readFileSync("register/lf.json", "utf8")));
+
+export const pdf = process.env.SOTS_PDF_LF;
+
+/** @param {import("@playwright/test").Page} gm */
+export const cleanup = (gm) =>
+  gm.evaluate(async () => {
+    const g = /** @type {any} */ (game);
+    // tokens the dashboard placed for the book's foes go with them
+    const lf = new Set(g.actors.filter((/** @type {any} */ x) => x.getFlag("sots-extras", "import")?.book === "lf").map((/** @type {any} */ x) => x.id));
+    for (const scene of g.scenes) {
+      const ids = scene.tokens.filter((/** @type {any} */ t) => lf.has(t.actorId)).map((/** @type {any} */ t) => t.id);
+      if (ids.length) await scene.deleteEmbeddedDocuments("Token", ids);
+    }
+    for (const a of g.actors.filter((/** @type {any} */ x) => x.getFlag("sots-extras", "import")?.book === "lf")) await a.delete();
+    for (const f of g.folders.filter((/** @type {any} */ x) => x.getFlag("sots-extras", "book") === "lf")) await f.delete();
+    await g.packs.get("world.sots-lf-allegiances")?.deleteCompendium();
+    for (const j of g.journal.filter((/** @type {any} */ x) => x.getFlag("sots-extras", "import")?.book === "lf")) await j.delete();
+    for (const f of g.folders.filter((/** @type {any} */ x) => x.type === "JournalEntry" && x.getFlag("sots-extras", "book") === "lf")) await f.delete();
+  });
+
+/** @param {import("@playwright/test").Page} gm */
+export async function importBook(gm) {
+  await gm.evaluate(async () => {
+    const { ImporterApp } = await import(new URL("/modules/sots-extras/scripts/importer/importer.mjs", location.href).href);
+    await new ImporterApp().render({ force: true });
+  });
+  const app = gm.locator("#sots-extras-importer");
+  await app.locator("input[type=file]").setInputFiles(String(pdf));
+  await expect(app.locator(".sots-importer-status")).toHaveText("This is Losing Face.");
+  await app.locator("[data-action=import]").click();
+  await expect(app.locator(".sots-importer-status")).toHaveText(/^Imported \d+\.$/, { timeout: 120_000 });
+  await gm.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-importer")?.close());
+}
+

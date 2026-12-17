@@ -1,0 +1,1 @@
+- Corruption: with its values imported, spending Corruption posts the choice to address it inward (the sorcerer's Health test at its Difficulty) or outward (each ally rolls a Morale test from the card, and a failure costs the Loss); Corruption spent on damage adds a die and a bonus per point.

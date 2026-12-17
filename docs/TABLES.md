@@ -12,16 +12,17 @@ only the schema ships.
   One keeper recomputes stored values when their table changes. Sheets read
   stored values only.
 
-Every value arrives by import from the user's copy, or typed by hand; the
+Every value lives where the GM can edit it in play (the last column); a
+value with no editable home is a bug. Every value arrives by import from the user's copy, or typed by hand; the
 module ships only the schema and a page reference. Off-sheet tables go by a
 neutral key (docs/IP.md).
 
-| Table | Read by | Source | Phase |
-| --- | --- | --- | --- |
-| Health bands | damage, band status | Losing Face primer | 1 |
-| Morale bands | damage, band status | Losing Face primer | 1 |
-| Difficulty quick reference | test card hint | Losing Face primer | 1 |
-| table4 (foe pool costs) | foe sheet | Losing Face foes | 1 |
-| Advancement costs | advancement log | core book | 2 |
-| Lifestyle and table6 | wealth ledger | core book | 2 |
-| table7 (group holdings) | its sheet | a web post | 3+ |
+| Table | Read by | Source | GM edits it in | Phase |
+| --- | --- | --- | --- | --- |
+| Rules values, with the Health and Morale bands and the Difficulty quick reference (scripts/rules/schema.mjs) | attack, damage, maneuvers, Corruption, Talents, Refresh, band status (kept by rules/band-watch.mjs), test dialog | Losing Face primer | Rules values form (module settings), one row per schema key | 1 |
+| table4 (foe pools and special costs) | foe sheet | Losing Face foes | Foe sheet: its pools, special abilities text, Refresh tokens | 1 |
+| Party pools | Refresh claims | none (play state) | Hero sheet toolbar, GM only | 1 |
+| Blank-sheet layout (scripts/sheet/layout.mjs: circles, track ends, Talent circle) | sheets | blank character sheet | Each ability item's own rating, min, max and Talent rank (the system's item sheet); a foe track's low end on the foe sheet | 0 |
+| Advancement costs | advancement log | core book | (to build with it) | 2 |
+| Lifestyle and table6 | wealth ledger | core book | (to build with it) | 2 |
+| table7 (group holdings) | its sheet | a web post | (to build with it) | 3+ |

@@ -1,0 +1,72 @@
+/**
+ * The GM dashboard's clue logic: which clues show, who at the table can find
+ * each, and which core clues a scene still owes. Pure, so the unit tests check
+ * it without Foundry.
+ */
+
+/** @typedef {import("../importer/clues.mjs").Clue} Clue */
+/** @typedef {import("../importer/clues.mjs").Section} Section */
+/**
+ * @typedef {object} Hero a hero at the table, as the dashboard reads them
+ * @property {string} id the actor's id
+ * @property {string} name the name the table knows them by
+ * @property {Record<string, number>} ratings each ability's rating by its sheet key
+ * @property {string[]} allies the Allegiances the hero is for, by key
+ */
+/** @typedef {Record<string, {by?: string}>} Found the clues found so far, by id */
+
+/**
+ * The clues a section shows: a follow-up shows once the clue it follows is found.
+ * @param {Section} section
+ * @param {Found} found
+ */
+export function visibleClues(section, found) {
+  return section.clues.filter((c) => !c.after || c.after in found);
+}
+
+/**
+ * Who at the table can find a clue, and by what. Anyone finds a General lead.
+ * @param {Clue} clue
+ * @param {Hero[]} heroes
+ * @param {Record<string, string>} names each ability's name by its key, to show
+ * @returns {{id: string, name: string, via: string[]}[]}
+ */
+export function finders(clue, heroes, names) {
+  if (clue.general) return heroes.map((h) => ({ id: h.id, name: h.name, via: [] }));
+  return heroes
+    .map((h) => ({
+      id: h.id,
+      name: h.name,
+      via: [...clue.abilities.filter((k) => (h.ratings[k] ?? 0) > 0).map((k) => names[k] ?? k), ...clue.allegiances.filter((k) => h.allies.includes(k))],
+    }))
+    .filter((f) => f.via.length);
+}
+
+/**
+ * Whether a clue the abilities find together can be found: each ability by
+ * someone at the table, not necessarily the same hero.
+ * @param {Clue} clue
+ * @param {Hero[]} heroes
+ */
+export function reachable(clue, heroes) {
+  if (clue.general) return heroes.length > 0;
+  if (clue.together) return clue.abilities.every((k) => heroes.some((h) => (h.ratings[k] ?? 0) > 0));
+  return clue.abilities.some((k) => heroes.some((h) => (h.ratings[k] ?? 0) > 0)) || clue.allegiances.some((k) => heroes.some((h) => h.allies.includes(k)));
+}
+
+/**
+ * The core clues a scene shows and has not given yet, and the wild cards at
+ * the table that can still give one.
+ * @param {Section[]} sections
+ * @param {Found} found
+ * @param {Hero[]} heroes
+ * @param {string[]} wild the abilities that can always uncover a core clue, by key
+ * @param {Record<string, string>} names
+ * @returns {{missing: Clue[], wild: {name: string, via: string}[]}|null} null when nothing is owed
+ */
+export function coreOwed(sections, found, heroes, wild, names) {
+  const missing = sections.flatMap((s) => visibleClues(s, found)).filter((c) => c.core && !(c.id in found));
+  if (!missing.length) return null;
+  const cards = heroes.flatMap((h) => wild.filter((k) => (h.ratings[k] ?? 0) > 0).map((k) => ({ name: h.name, via: names[k] ?? k })));
+  return { missing, wild: cards };
+}

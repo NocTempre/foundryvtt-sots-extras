@@ -1,0 +1,1 @@
+- The GM dashboard moves between scenes along their leads: a trail shows the scenes visited, leaving with a core clue unfound takes a second click, and a scene's foes go into the combat tracker with one button.

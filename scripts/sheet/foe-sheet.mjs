@@ -7,16 +7,16 @@
  * - Health and Morale are the system's resources, so token bars follow;
  * - Thresholds, Armor, Grit, Alertness and Stealth are the system's stats;
  * - notes and GM notes are the system's;
- * - each combat ability's bonus, damage modifier and note, the foe pool and
- *   the party pool award are flags.
+ * - each combat ability's bonus, damage modifier and note are flags, and so
+ *   are the foe's pools of tokens, which the GM names, adds and removes.
  */
-import { GENERAL, TRACKS } from "./layout.mjs";
+import { CIRCLES, GENERAL, TRACKS, trackCircles } from "./layout.mjs";
+import { awardRefresh } from "../rules/refresh.mjs";
+import { specialsOf } from "../rules/specials.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { rollDamage, rollFoeAttack } from "./rolls.mjs";
-import { labelTips } from "./tips.mjs";
+import { add, read, remove, update } from "./lists.mjs";
 
-/** Where foe stat blocks are printed in the baseline book. */
-const FOE_PAGE = "LF p. 16";
 
 const FOE = "foe";
 const COMBAT = GENERAL.filter((g) => g.combat).map((g) => g.name);
@@ -29,15 +29,20 @@ const { ActorSheetV2 } = foundry.applications.sheets;
 export class FoeSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   static DEFAULT_OPTIONS = {
     classes: ["sots-extras", "sots-hero", "sots-foe"],
-    position: { width: 620, height: 780 },
+    position: { width: 900, height: 680 },
     window: { resizable: true },
     form: { submitOnChange: true },
     actions: {
       attack: FoeSheet.#onAttack,
       damage: FoeSheet.#onDamage,
-      step: FoeSheet.#onStep,
-      award: FoeSheet.#onAward,
+      track: FoeSheet.#onTrack,
+      pool: FoeSheet.#onPool,
+      addPool: FoeSheet.#onAddPool,
+      removePool: FoeSheet.#onRemovePool,
       portrait: FoeSheet.#onPortrait,
+      defeated: FoeSheet.#onDefeated,
+      resetRefresh: FoeSheet.#onResetRefresh,
+      special: FoeSheet.#onSpecial,
     },
   };
 
@@ -57,19 +62,24 @@ export class FoeSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       editable: this.isEditable,
       isGM: Boolean(game.user?.isGM),
       tracks: TRACKS.map(({ name, key, threshold, soak, soakLabel }) => ({
-        name, key, value: num(res[key]?.value), max: num(res[key]?.max),
+        name, key, value: num(res[key]?.value), max: num(res[key]?.max), min: Number(res[key]?.min ?? CIRCLES.trackMin), circles: trackCircles(num(res[key]?.value), num(res[key]?.max)),
+        // the book gives this track per Hero: the GM scales it to the table
+        perHero: Boolean(foe.perHero?.[key]),
         threshold, thresholdName: `${name} Threshold`, thresholdValue: num(stats[threshold]),
         soak, soakLabel, soakValue: num(stats[soak]),
       })),
       attacks: COMBAT.map((name) => {
         const a = foe.attacks?.[keyOf(name)] ?? {};
-        return { name, key: keyOf(name), bonus: num(a.bonus), damage: num(a.damage), note: a.note ?? "" };
+        return { name, key: keyOf(name), bonus: num(a.bonus), damage: num(a.damage), fixed: num(a.fixed), note: a.note ?? "" };
       }),
-      pool: { value: num(foe.pool?.value), max: num(foe.pool?.max) },
-      award: num(foe.award),
+      pools: read("pools", foe.pools),
       alertness: num(stats.alertness),
       stealth: num(stats.stealth),
+      refresh: num(foe.refresh),
+      refreshed: Boolean(foe.refreshed),
       abilities: foe.abilities ?? "",
+      // the specials that cost the foe's pool, each a button that pays it
+      specials: specialsOf(foe.abilities ?? "").filter((s) => s.cost !== null),
       notes: actor.system.notes ?? "",
       gmNotes: actor.system.gmNotes ?? "",
     });
@@ -84,18 +94,12 @@ export class FoeSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const data = /** @type {any} */ (super._processFormData(event, form, formData));
     const res = data.system?.resources;
     if (res) {
-      for (const [key, r] of Object.entries(res)) res[key] = { min: -12, value: num(/** @type {any} */ (r).value), max: num(/** @type {any} */ (r).max) };
+      // the low end typed on the sheet, else the one the foe keeps, else the blank sheet's
+      const kept = /** @type {any} */ (this.document).system.resources ?? {};
+      const low = (/** @type {any} */ r, /** @type {string} */ key) => (r.min !== undefined && r.min !== "" ? Math.min(0, num(r.min)) : Number(kept[key]?.min ?? CIRCLES.trackMin));
+      for (const [key, r] of Object.entries(res)) res[key] = { min: low(r, key), value: num(/** @type {any} */ (r).value), max: num(/** @type {any} */ (r).max) };
     }
     return data;
-  }
-
-  /**
-   * Every printed label names its field and where stat blocks are printed.
-   * @override
-   */
-  async _onRender(context, options) {
-    await super._onRender(context, options);
-    labelTips(this.element, FOE_PAGE);
   }
 
   /** @param {HTMLElement} target */
@@ -103,53 +107,138 @@ export class FoeSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const key = target.closest("[data-attack]")?.getAttribute("data-attack") ?? "";
     const foe = /** @type {any} */ (this.document).getFlag(MODULE_ID, FOE) ?? {};
     const name = COMBAT.find((n) => keyOf(n) === key) ?? key;
-    return { name, bonus: num(foe.attacks?.[key]?.bonus), damage: num(foe.attacks?.[key]?.damage) };
+    return { key, name, bonus: num(foe.attacks?.[key]?.bonus), damage: num(foe.attacks?.[key]?.damage), fixed: num(foe.attacks?.[key]?.fixed) };
+  }
+
+  /**
+   * The GM marks the foe defeated: its Refresh tokens go to the party.
+   * @this {FoeSheet}
+   */
+  static async #onDefeated() {
+    await awardRefresh(this.document);
+  }
+
+  /**
+   * The foe uses a special: its cost comes from the first pool that can pay it.
+   * @this {FoeSheet}
+   */
+  static async #onSpecial(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    if (!this.isEditable) return;
+    const cost = num(target.dataset.cost);
+    const name = String(target.dataset.name ?? "");
+    const pools = read("pools", this.#pools());
+    const pool = pools.find((p) => p.value >= cost);
+    if (!pool) {
+      ui.notifications?.warn(game.i18n?.format("SOTS-EXTRAS.Foe.CannotPay", { special: name, n: cost }) ?? name);
+      return;
+    }
+    if (cost) await this.#setPools(update("pools", this.#pools(), pool.id, { value: pool.value - cost }));
+    const esc = (/** @type {string} */ s) => foundry.utils.escapeHTML(s);
+    await foundry.documents.ChatMessage.create(/** @type {any} */ ({
+      speaker: foundry.documents.ChatMessage.getSpeaker({ actor: /** @type {any} */ (this.document) }),
+      content: `<div class="sots-extras sots-special-card"><p>${esc(game.i18n?.format("SOTS-EXTRAS.Foe.Used", { name: this.document.name, special: name, n: cost, pool: pool.name }) ?? name)}</p></div>`,
+    }));
+  }
+
+  /**
+   * The foe can give its tokens again (met again, or marked by mistake).
+   * @this {FoeSheet}
+   */
+  static async #onResetRefresh() {
+    if (game.user?.isGM) await /** @type {any} */ (this.document).setFlag(MODULE_ID, FOE, { refreshed: false });
   }
 
   /** @this {FoeSheet} */
   static async #onAttack(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
     if (!this.isEditable) return;
     const a = this.#attack(target);
-    await rollFoeAttack({ actor: this.document, name: a.name, bonus: a.bonus });
+    await rollFoeAttack({ actor: this.document, name: a.name, ability: a.key, bonus: a.bonus, modifier: a.damage, fixed: a.fixed });
   }
 
   /** @this {FoeSheet} */
   static async #onDamage(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
     if (!this.isEditable) return;
     const a = this.#attack(target);
-    await rollDamage({ actor: this.document, name: a.name, modifier: a.damage });
+    await rollDamage({ actor: this.document, name: a.name, ability: a.key, modifier: a.damage, fixed: a.fixed });
+  }
+
+  /** @returns {any[]} the foe's pools as stored */
+  #pools() {
+    return /** @type {any} */ (this.document).getFlag(MODULE_ID, FOE)?.pools;
+  }
+
+  /** @param {any[]} pools */
+  async #setPools(pools) {
+    await /** @type {any} */ (this.document).setFlag(MODULE_ID, FOE, { pools });
   }
 
   /**
-   * A one-point step on a track or the foe pool: mark damage, spend a point.
+   * A pool steps by one: a foe spends a point, or gains one.
    * @this {FoeSheet}
    */
-  static async #onStep(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+  static async #onPool(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    if (!this.isEditable) return;
+    const id = target.closest("[data-entry]")?.getAttribute("data-entry") ?? "";
+    const pool = read("pools", this.#pools()).find((p) => p.id === id);
+    if (!pool) return;
+    const value = pool.value + num(target.dataset.step);
+    await this.#setPools(update("pools", this.#pools(), id, { value: pool.max ? Math.min(value, pool.max) : value }));
+  }
+
+  /** @this {FoeSheet} */
+  static async #onAddPool() {
+    if (this.isEditable) await this.#setPools(add("pools", this.#pools(), foundry.utils.randomID(), { name: "" }));
+  }
+
+  /** @this {FoeSheet} */
+  static async #onRemovePool(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    const id = target.closest("[data-entry]")?.getAttribute("data-entry") ?? "";
+    if (this.isEditable) await this.#setPools(remove("pools", this.#pools(), id));
+  }
+
+  /**
+   * A pool's name or most, typed.
+   * @override
+   */
+  async _onChangeForm(formConfig, event) {
+    const el = /** @type {HTMLInputElement} */ (event.target);
+    const field = el?.dataset?.poolField;
+    if (!field) return super._onChangeForm(formConfig, event);
+    if (!this.isEditable) return;
+    const id = el.closest("[data-entry]")?.getAttribute("data-entry") ?? "";
+    await this.#setPools(update("pools", this.#pools(), id, { [field]: field === "max" ? num(el.value) : el.value }));
+  }
+
+  /**
+   * A track circle, as on the hero sheet: a click marks the current value, a
+   * right-click rings the maximum and fills the track to it.
+   * @this {FoeSheet}
+   */
+  static async #onTrack(/** @type {PointerEvent} */ event, /** @type {HTMLElement} */ target) {
     if (!this.isEditable) return;
     const actor = /** @type {any} */ (this.document);
-    const step = num(target.dataset.step);
-    const what = target.dataset.what ?? "";
-    if (what === "pool") {
-      const foe = foundry.utils.deepClone(actor.getFlag(MODULE_ID, FOE) ?? {});
-      const value = Math.max(0, num(foe.pool?.value) + step);
-      foe.pool = { max: num(foe.pool?.max), value };
-      await actor.setFlag(MODULE_ID, FOE, foe);
-      return;
-    }
+    const what = target.closest("[data-what]")?.getAttribute("data-what") ?? "";
     const r = actor.system.resources?.[what];
     if (!r) return;
-    await actor.update({ [`system.resources.${what}`]: { min: -12, max: num(r.max), value: Math.max(-12, num(r.value) + step) } });
+    const n = num(target.dataset.n);
+    const most = event.type === "contextmenu";
+    await actor.update({ [`system.resources.${what}`]: { min: CIRCLES.trackMin, max: most ? n : num(r.max), value: n } });
   }
 
   /**
-   * Adds this foe's award to the party pool; only a GM moves the pool.
-   * @this {FoeSheet}
+   * Right-click is the second way to set a circle; Foundry's actions answer
+   * left clicks only.
+   * @override
    */
-  static async #onAward() {
-    if (!game.user?.isGM) return;
-    const award = num(/** @type {any} */ (this.document).getFlag(MODULE_ID, FOE)?.award);
-    const now = Number(game.settings?.get(MODULE_ID, "partyPool") ?? 0);
-    await game.settings?.set(MODULE_ID, "partyPool", now + award);
+  async _onRender(context, options) {
+    await super._onRender(context, options);
+    if (!options.isFirstRender) return;
+    this.element.addEventListener("contextmenu", (event) => {
+      const target = /** @type {HTMLElement} */ (event.target)?.closest?.("[data-action=track]");
+      if (!(target instanceof HTMLElement)) return;
+      event.preventDefault();
+      void FoeSheet.#onTrack.call(this, /** @type {PointerEvent} */ (event), target);
+    });
   }
 
   /** @this {FoeSheet} */

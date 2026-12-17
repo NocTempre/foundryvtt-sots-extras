@@ -10,6 +10,7 @@ reference to the page does.**
 | Code: procedures, which modifiers exist, when they apply, how they combine | Yes | The rule performed, never its wording |
 | Extraction specs: page, box and order of what to read, book fingerprints | Yes | Instructions, not content |
 | Page references ("LF p. 12") in lang, templates, comments, docs | Yes | A pointer that only pays out to a reader who owns the book |
+| Book titles and page references shown in the UI before import | Only where needed | To say where content will go once imported, as in the importer; not scattered across sheets (owner, 2026-12-17) |
 | GUMSHOE SRD terms and values (tests, spends, pools, refresh, Difficulty 4) | Yes, cited to the SRD | OGL and CC BY 3.0 |
 | Neutral keys for every book item: ability1, talent3, faction7, npc5, foe2, scene4 | Yes | Even where the printed name is a common word; every real name arrives at import (owner, 2026-12-17) |
 | Names printed on the blank character sheet (its field labels, ability groups, ability and Talent names, Health, Morale, Threshold, Armor, Grit) | Yes, as the system values, with no import needed | Owner's exception, 2026-12-17; the sheet's blank lines (Allegiances, Gear, Spheres) carry no names, so what goes on them stays neutral |

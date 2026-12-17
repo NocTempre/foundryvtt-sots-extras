@@ -1,0 +1,1 @@
+- A player can apply their damage to a foe they don't own: the GM's client makes the change, so a GM must be logged in.

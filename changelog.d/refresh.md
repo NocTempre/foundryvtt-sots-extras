@@ -1,0 +1,1 @@
+- Refresh tokens: a foe's tokens import from its stat block onto the foe sheet; when the GM marks it defeated (combat tracker or the sheet's button) they go to the party's first pool, once, and a hero's Claim button refills General pools from a party pool, through the GM.

@@ -14,9 +14,11 @@
     "types": "tsc -p tsconfig.json",
     "validate": "node tools/validate.mjs",
     "test": "node --test \"tests/**/*.test.mjs\"",
-    "check": "npm run lint && npm run types && npm run lint:css && npm run validate && npm test",
+    "check": "npm run lint && npm run types && npm run lint:css && npm run validate && npm run lint:register && npm run lint:names && npm test",
     "build:packs": "node tools/build-packs.mjs",
-    "e2e": "playwright test -c tools/e2e/playwright.config.mjs"
+    "e2e": "playwright test -c tools/e2e/playwright.config.mjs",
+    "lint:register": "node tools/lint-register.mjs",
+    "lint:names": "node tools/lint-names.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

@@ -1,0 +1,143 @@
+/**
+ * Phase 1's played session, over an imported Losing Face (the user's own PDF,
+ * named by SOTS_PDF_LF; skipped without it), with the book's own rules values:
+ * the GM runs Scene 1 from the dashboard while a player's pregen finds a
+ * clue, moves on to Scene 2 and readies its foe; the player hits the foe from
+ * their sheet and applies the damage through the GM; the GM marks the foe
+ * defeated, its Refresh tokens reach the party, and the player claims one
+ * back into Warfare. What it made is deleted and the world put back after.
+ */
+import { expect, test } from "./fixtures.mjs";
+import { cleanup, importBook, pdf } from "./lf.mjs";
+
+const SCENE = "sots-extras session scene";
+
+test("a session runs from the dashboard with the imported rules", async ({ gm, player }) => {
+  test.skip(!pdf, "SOTS_PDF_LF names the user's own Losing Face PDF");
+  test.setTimeout(300_000);
+  await cleanup(gm);
+  const playerId = await player.evaluate(() => String(/** @type {any} */ (game).user.id));
+  const was = await gm.evaluate((id) => {
+    const g = /** @type {any} */ (game);
+    const get = (/** @type {string} */ k) => g.settings.get("sots-extras", k);
+    return { dashboard: get("dashboard"), art: get("art"), theme: get("themeArt"), rules: get("rules"), pools: get("partyPools"), scene: g.scenes.active?.id ?? null, character: g.users.get(id).character?.id ?? null, combats: g.combats.map((/** @type {any} */ c) => c.id) };
+  }, playerId);
+  try {
+    await gm.evaluate(async () => {
+      const g = /** @type {any} */ (game);
+      await g.settings.set("sots-extras", "dashboard", {});
+      await g.settings.set("sots-extras", "partyPools", [{ id: "party", name: "Tokens", value: 0, max: 0 }]);
+    });
+    await importBook(gm);
+
+    // the player takes a pregen; the GM opens the dashboard on Scene 1
+    const hero = await gm.evaluate(async (id) => {
+      const g = /** @type {any} */ (game);
+      const pc = g.actors.find((/** @type {any} */ a) => a.type === "pc" && a.getFlag("sots-extras", "import")?.book === "lf");
+      await pc.update({ [`ownership.${id}`]: 3 });
+      await g.users.get(id).update({ character: pc.id });
+      // a sure hit for the spec: Warfare's pool high enough to reach any Threshold
+      await pc.items.find((/** @type {any} */ i) => i.name === "Warfare").update({ "system.rating": 8, "system.pool": 8 });
+      const { DashboardApp } = await import(new URL("/modules/sots-extras/scripts/dashboard/dashboard.mjs", location.href).href);
+      await new DashboardApp().render({ force: true });
+      return { id: pc.id, name: pc.name };
+    }, playerId);
+    const dash = gm.locator("#sots-extras-dashboard");
+    await expect(dash.locator("select[name=scene]")).toHaveValue("1");
+
+    // a clue the player's hero can find, marked found by them
+    const id = await dash.locator(".sots-dashboard-clue").filter({ has: gm.locator("select[name=by] option", { hasText: hero.name }) }).first().getAttribute("data-clue");
+    const clue = dash.locator(`[data-clue="${id}"]`);
+    await clue.locator("select[name=by]").selectOption({ label: hero.name });
+    await clue.locator("[data-action=found]").click();
+    await expect(clue.locator(".sots-dashboard-found")).toContainText(hero.name);
+
+    // on to Scene 2 (a second click if a core clue is still owed), and its foe readied
+    const go = dash.locator("[data-action=go][data-scene=\"2\"]");
+    await go.click();
+    if ((await dash.locator("select[name=scene]").inputValue()) === "1") await go.click();
+    await expect(dash.locator("select[name=scene]")).toHaveValue("2");
+    await dash.locator("[data-action=ready]").click();
+    const foe = await gm.evaluate(async ([scene, heroId]) => {
+      const g = /** @type {any} */ (game);
+      const F = /** @type {any} */ (foundry);
+      let combatant = null;
+      for (let i = 0; i < 50 && !combatant; i++) {
+        combatant = g.combat?.combatants.contents[0] ?? null;
+        if (!combatant) await new Promise((r) => setTimeout(r, 100));
+      }
+      const npc = combatant.actor;
+      // the GM places the hero and the foe on a scene everyone sees
+      const s = await F.documents.Scene.create({ name: scene, width: 1000, height: 800, tokenVision: false });
+      await s.activate();
+      const [, token] = await s.createEmbeddedDocuments("Token", [{ actorId: heroId, actorLink: true, x: 100, y: 100 }, { actorId: npc.id, x: 300, y: 100 }]);
+      return { id: npc.id, name: npc.name, token: token.id, combatant: combatant.id, health: token.actor.system.resources.health.value, refresh: npc.getFlag("sots-extras", "foe")?.refresh ?? 0 };
+    }, /** @type {const} */ ([SCENE, hero.id]));
+    expect(foe.refresh, "the foe's Refresh tokens came with the import").toBeGreaterThan(0);
+
+    // the player targets the foe and attacks from their sheet
+    await expect.poll(() => player.evaluate((id) => Boolean(/** @type {any} */ (globalThis).canvas?.tokens?.get(id)), foe.token)).toBe(true);
+    await player.evaluate(async ([id, heroId]) => {
+      const g = /** @type {any} */ (game);
+      /** @type {any} */ (globalThis).canvas.tokens.get(id).setTarget(true, { releaseOthers: true });
+      await g.actors.get(heroId).sheet.render({ force: true, position: { left: 10, top: 10, width: 900, height: 900 } });
+      const ui = /** @type {any} */ (globalThis).ui;
+      ui.sidebar.expand?.();
+      ui.sidebar.changeTab("chat", "primary");
+    }, /** @type {const} */ ([foe.token, hero.id]));
+    const sheet = player.locator(".sots-hero:not(.sots-foe)");
+    await sheet.locator(".sots-grow-row", { hasText: "Warfare" }).locator(".sots-name").click();
+    const dialog = player.locator(".sots-roll-dialog");
+    await dialog.locator("[name=spend]").fill("8");
+    await dialog.locator("button[data-action=ok]").click();
+    await expect(dialog).toHaveCount(0);
+    const attackId = await player.locator("#sidebar .chat-message").filter({ has: player.locator(".sots-card-target") }).last().getAttribute("data-message-id");
+    const attack = player.locator(`#sidebar .chat-message[data-message-id="${attackId}"]`);
+    await expect(attack.locator(".is-hit")).toHaveCount(1);
+
+    // the hit's damage, rolled and applied through the GM
+    await attack.locator("[data-sots-damage]").click();
+    await dialog.locator("button[data-action=ok]").click();
+    await expect(dialog).toHaveCount(0);
+    const damageId = await player.locator("#sidebar .chat-message").filter({ has: player.locator("[data-sots-apply]") }).last().getAttribute("data-message-id");
+    const damage = player.locator(`#sidebar .chat-message[data-message-id="${damageId}"]`);
+    const apply = damage.locator("[data-sots-apply=health]");
+    await apply.click();
+    await apply.click();
+    await expect(damage.locator(".sots-card-done")).toBeVisible();
+    await expect.poll(() => gm.evaluate(([scene, id]) => /** @type {any} */ (game).scenes.getName(scene).tokens.get(id).actor.system.resources.health.value, /** @type {const} */ ([SCENE, foe.token]))).toBeLessThan(foe.health);
+
+    // the GM marks the foe defeated: its tokens reach the party, and the player claims one
+    await gm.evaluate((id) => /** @type {any} */ (game).combat.combatants.get(id).update({ defeated: true }), foe.combatant);
+    await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "partyPools")[0].value)).toBe(foe.refresh);
+    await sheet.locator("[data-pool=party] [data-action=claimPool]").click();
+    await dialog.locator("[name=item]").selectOption({ label: "Warfare (0/8)" });
+    await dialog.locator("[name=n]").fill("1");
+    await dialog.locator("button[data-action=ok]").click();
+    await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "partyPools")[0].value)).toBe(foe.refresh - 1);
+  } finally {
+    await player.evaluate(async () => {
+      const F = /** @type {any} */ (foundry);
+      for (const app of [...F.applications.instances.values()]) if (app instanceof F.applications.api.DocumentSheetV2 || app.options?.classes?.includes("sots-roll-dialog")) await app.close();
+    });
+    await gm.evaluate(async ([scene, before, id]) => {
+      const g = /** @type {any} */ (game);
+      /** @type {any} */ (foundry).applications.instances.get("sots-extras-dashboard")?.close();
+      await g.users.get(id).update({ character: before.character });
+      if (before.scene) await g.scenes.get(before.scene)?.activate();
+      for (const s of g.scenes.filter((/** @type {any} */ x) => x.name === scene)) await s.delete();
+      for (const c of g.combats.filter((/** @type {any} */ x) => !before.combats.includes(x.id))) await c.delete();
+      // a card deleted while another seat still slides it in breaks core's notification
+      await new Promise((r) => setTimeout(r, 600));
+      const lf = new Set(g.actors.filter((/** @type {any} */ a) => a.getFlag("sots-extras", "import")?.book === "lf").map((/** @type {any} */ a) => a.name));
+      for (const m of g.messages.filter((/** @type {any} */ x) => lf.has(x.speaker?.alias))) await m.delete();
+      const set = (/** @type {string} */ k, /** @type {unknown} */ v) => g.settings.set("sots-extras", k, v);
+      await set("dashboard", before.dashboard);
+      await set("art", before.art);
+      await set("themeArt", before.theme);
+      await set("rules", before.rules);
+      await set("partyPools", before.pools);
+    }, /** @type {const} */ ([SCENE, was, playerId]));
+    await cleanup(gm);
+  }
+});

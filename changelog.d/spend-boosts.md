@@ -1,0 +1,1 @@
+- Investigative points: one gives its bonus on a related General test, and in combat one buys Armor, Grit or a Threshold for the round.

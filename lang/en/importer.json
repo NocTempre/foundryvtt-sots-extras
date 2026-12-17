@@ -1,0 +1,33 @@
+{
+  "SOTS-EXTRAS": {
+    "Import": {
+      "Title": "Import your books",
+      "Open": "Import books",
+      "Hint": "Read your own PDF of a Swords of the Serpentine book into this world.",
+      "Pick": "Your PDF",
+      "Reading": "Reading the PDF…",
+      "Found": "This is {book}.",
+      "Unknown": "This PDF is not a book the importer knows.",
+      "Version": "{book} was measured with pdf.js {want}, and this Foundry has {have}. Update sots-extras before importing.",
+      "Go": "Import {book}",
+      "Importing": "Importing {book}…",
+      "Done": "Imported {n}.",
+      "Missed": "not found in the book: {fields}",
+      "NoAnchor": "the page does not hold the sheet this entry reads",
+      "AllegiancesPack": "Allegiances ({book})",
+      "SceneMap": "Scene map",
+      "MapSolid": "Both scenes name the link",
+      "MapFaded": "Only one scene names it",
+      "MapDashed": "No lead lines: book order, check it",
+      "Art": "Art: {use}",
+      "Use": {
+        "cover": "Cover",
+        "handout": "Handout",
+        "logo": "Wordmark",
+        "paper": "Paper"
+      },
+      "RulesValues": "Rules values",
+      "AbilitiesJournal": "Abilities ({book})"
+    }
+  }
+}

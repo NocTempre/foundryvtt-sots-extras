@@ -1,0 +1,1 @@
+- A played session as a spec: over the imported book, the GM runs Scene 1 from the dashboard, a player's pregen finds a clue, Scene 2's foe is readied, hit and damaged through the GM, defeated for its Refresh tokens, and one is claimed back.

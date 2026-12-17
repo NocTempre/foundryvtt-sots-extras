@@ -1,0 +1,1 @@
+- Difficulty quick reference: its levels import into the rules values, and a test's dialog names the level of the Difficulty as it is typed.

@@ -1,0 +1,1 @@
+- Rules values form: labels name the bands and Difficulty levels by the book's own terms once imported, and by plain words until then.

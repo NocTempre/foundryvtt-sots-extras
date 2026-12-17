@@ -1,0 +1,17 @@
+<div class="sots-importer-body">
+  <label class="sots-importer-pick">
+    <span>{{localize "SOTS-EXTRAS.Import.Pick"}}</span>
+    <input type="file" accept="application/pdf,.pdf" {{#if busy}}disabled{{/if}}>
+  </label>
+  {{#if status}}<p class="sots-importer-status" role="status">{{status}}</p>{{/if}}
+  {{#if book}}
+  <button type="button" data-action="import" {{#if busy}}disabled{{/if}}>{{localize "SOTS-EXTRAS.Import.Go" book=book}}</button>
+  {{/if}}
+  {{#if results.length}}
+  <ul class="sots-importer-results">
+    {{#each results}}
+    <li><span class="sots-importer-name">{{name}}</span>{{#if misses}} <span class="sots-importer-misses">{{localize "SOTS-EXTRAS.Import.Missed" fields=misses}}</span>{{/if}}</li>
+    {{/each}}
+  </ul>
+  {{/if}}
+</div>

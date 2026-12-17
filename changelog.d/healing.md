@@ -1,0 +1,1 @@
+- Healing: Bind Wounds restores Health and Sway restores Morale from a heart on the sheet row, more to another than to oneself (the Talent evens it), divided in the patient's second band; another's hero is healed through the GM.

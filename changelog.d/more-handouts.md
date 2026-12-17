@@ -1,0 +1,1 @@
+- Art: the adventure's two other illustrations import as handouts in the adventure journal.

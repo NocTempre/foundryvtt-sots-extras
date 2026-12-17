@@ -1,0 +1,1 @@
+- Every list row (best things, Allegiances, Gear, Sorcerous Spheres) has the same hover grip as the abilities, to drag it into a new order.

@@ -1,0 +1,1 @@
+- With the rules values imported, an attack test offers a best thing in life and an Investigative point as bonuses; the card marks a critical and how many more foes the attack may reach, and Roll damage comes with the dice the hit earned.

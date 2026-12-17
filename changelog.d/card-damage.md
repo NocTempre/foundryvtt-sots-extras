@@ -1,0 +1,1 @@
+- Damage and attack cards name the tokens the roller targeted. An attack says whether it reached each target's Threshold; damage has a button per target that applies it to Health or Morale less Armor or Grit (core p. 75): Warfare to Health, Sway to Morale, Sorcery to either.

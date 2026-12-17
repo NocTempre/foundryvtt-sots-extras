@@ -1,0 +1,1 @@
+- Hero sheet type and spacing closer to the printed sheet: larger ability names and circles, tighter boxes, and Allegiances (not Wealth) take the spare height.

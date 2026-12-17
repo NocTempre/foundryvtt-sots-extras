@@ -1,0 +1,1 @@
+- The primer's rules values (critical margin, extra targets, spend bonuses, Talent rank, maneuver and Corruption numbers) import from your PDF into a GM form under Game Settings, Edit rules values; a blank value turns off what uses it.

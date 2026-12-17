@@ -1,0 +1,16 @@
+<div class="sots-rules-body">
+  <p class="sots-rules-hint">{{localize "SOTS-EXTRAS.Rules.Intro"}}</p>
+  {{#each groups}}
+  <fieldset>
+    <legend>{{title}}</legend>
+    {{#each rows}}
+    <div class="form-group">
+      <label for="sots-rules-{{key}}">{{label}}</label>
+      <span class="sots-rules-page">{{page}}</span>
+      {{#if text}}<input id="sots-rules-{{key}}" type="text" name="{{key}}" value="{{value}}">{{else}}<input id="sots-rules-{{key}}" type="number" step="1" name="{{key}}" value="{{value}}">{{/if}}
+    </div>
+    {{/each}}
+  </fieldset>
+  {{/each}}
+  <button type="submit">{{localize "SOTS-EXTRAS.Rules.Save"}}</button>
+</div>

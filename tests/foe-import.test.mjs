@@ -1,0 +1,26 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { foeUpdate } from "../scripts/importer/foe.mjs";
+
+test("a foe's values land on the foe sheet's own fields, its tracks full", () => {
+  const { update, misses } = foeUpdate({ name: "A foe", hitThreshold: 4, health: 7, healthPerHero: true, swayBonus: 2 });
+  assert.deepEqual(update, {
+    name: "A foe",
+    "system.stats.hitThreshold": 4,
+    "system.resources.health.max": 7,
+    "system.resources.health.value": 7,
+    "flags.sots-extras.foe.perHero.health": true,
+    "flags.sots-extras.foe.attacks.sway.bonus": 2,
+  });
+  assert.deepEqual(misses, []);
+});
+
+test("a value the book did not yield is reported, never written", () => {
+  const { update, misses } = foeUpdate({ armor: null, grit: 1 });
+  assert.deepEqual(update, { "system.stats.grit": 1 });
+  assert.deepEqual(misses, ["armor"]);
+});
+
+test("a name printed over two lines reads as one", () => {
+  assert.deepEqual(foeUpdate({ name: "First line\nsecond line" }).update, { name: "First line second line" });
+});

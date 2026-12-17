@@ -4,6 +4,15 @@
  * pass.
  */
 import { configure, registerGumshoe, restore } from "./gumshoe/configure.mjs";
+import { registerDashboard } from "./dashboard/dashboard.mjs";
+import { registerImporter } from "./importer/importer.mjs";
+import { registerRules } from "./rules/rules.mjs";
+import { registerRelay } from "./relay.mjs";
+import { registerBands } from "./rules/band-watch.mjs";
+import { registerCorruption } from "./rules/corruption.mjs";
+import { registerRefresh } from "./rules/refresh.mjs";
+import { registerHealing } from "./rules/healing.mjs";
+import { registerInitiative } from "./rules/initiative.mjs";
 import { registerSheets } from "./sheet/register.mjs";
 
 /** The module's id, its flags scope and its settings namespace. */
@@ -11,6 +20,15 @@ export const MODULE_ID = "sots-extras";
 
 registerGumshoe();
 registerSheets();
+registerImporter();
+registerDashboard();
+registerRules();
+registerRelay();
+registerBands();
+registerCorruption();
+registerRefresh();
+registerHealing();
+registerInitiative();
 
 Hooks.once("init", () => {
   const mod = game.modules?.get(MODULE_ID);

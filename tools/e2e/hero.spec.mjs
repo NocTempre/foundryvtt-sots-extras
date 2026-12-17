@@ -33,11 +33,9 @@ test("a new hero opens on the hero sheet with the sheet's abilities", async ({ g
   // the printed Threshold arrives by import; the module's preset starts it at 0
   expect(state.threshold).toBe(0);
 
-  // edit mode: three circles of Charm, Health's maximum at 10; play: mark Health at 7
-  await sheet.locator("[data-action=edit]").click();
-  await sheet.locator(".sots-row", { hasText: "Charm" }).locator(".sots-pip").nth(2).click();
-  await sheet.locator(".sots-track", { hasText: "Health" }).locator(".sots-tpip", { hasText: /^10$/ }).click();
-  await sheet.locator("[data-action=edit]").click();
+  // right-click sets the most: three circles of Charm, Health's maximum at 10; a click marks Health at 7
+  await sheet.locator(".sots-row", { hasText: "Charm" }).locator(".sots-pip").nth(2).click({ button: "right" });
+  await sheet.locator(".sots-track", { hasText: "Health" }).locator(".sots-tpip", { hasText: /^10$/ }).click({ button: "right" });
   await sheet.locator(".sots-track", { hasText: "Health" }).locator(".sots-tpip", { hasText: /^7$/ }).click();
   await expect
     .poll(() => gm.evaluate((name) => {

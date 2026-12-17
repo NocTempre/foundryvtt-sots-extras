@@ -4,7 +4,10 @@
  * group titles in an uncial face. Colours, fonts and shapes only; the page's
  * paper texture and the title art arrive by import (docs/IP.md).
  */
-.sots-extras.sots-hero {
+.sots-extras.sots-hero,
+.sots-extras.sots-chat,
+.sots-extras.sots-dashboard,
+.sots-extras.sots-rules {
   --sots-extras-ink: #6e1f17;
   --sots-extras-ink-soft: #8d3a2f;
   --sots-extras-talent: #c0281c;
@@ -13,7 +16,14 @@
   --sots-extras-cream: #f8f1e4;
   --sots-extras-text: #2b1a14;
   --sots-extras-cut: 14px;
-  --sots-extras-pip: 12px;
+  --sots-extras-pip: 14px;
+}
+
+/* a foe's sheet in the Adversaries chapter's wine */
+.sots-extras.sots-hero.sots-foe,
+.sots-extras.sots-chat.is-foe {
+  --sots-extras-ink: #80184e;
+  --sots-extras-ink-soft: #9a3a68;
 }
 
 .sots-extras.sots-hero .window-content {
@@ -23,11 +33,36 @@
   font-family: "EB Garamond", Georgia, serif;
 }
 
+/* a hero's frame: the viewed scene's mood (mood.mjs) around the paper page; none without one */
+.sots-extras.sots-hero:not(.sots-foe):where(body[data-sots-extras-mood] *) {
+  background:
+    radial-gradient(ellipse 120% 30% at 50% 104%, color-mix(in srgb, var(--sots-extras-frame-glow) 40%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--sots-extras-frame-edge), var(--sots-extras-frame-depth));
+}
+
+.sots-extras.sots-hero:not(.sots-foe):where(body[data-sots-extras-mood] *) .window-header {
+  border-bottom: 0;
+  background: transparent;
+  color: var(--sots-extras-cream);
+}
+
+.sots-extras.sots-hero:not(.sots-foe):where(body[data-sots-extras-mood] *) .window-content {
+  padding: 0 11px 11px;
+  background: transparent;
+}
+
 .sots-extras .sots-page {
   display: grid;
   gap: 8px;
+  background: var(--sots-extras-paper);
   padding: 10px 14px 16px;
   font-size: 14px;
+}
+
+/* the book's paper, once imported, under the sheet, tinted to the sheet's own */
+.sots-extras .sots-page:where(body[data-sots-extras-art-paper] *) {
+  background: var(--sots-extras-art-paper) center / cover, var(--sots-extras-paper);
+  background-blend-mode: multiply;
 }
 
 .sots-extras :where(.sots-page button) {
@@ -62,17 +97,26 @@
   color: var(--sots-extras-ink);
 }
 
-.sots-extras .sots-toolbar > button.active {
-  background: var(--sots-extras-ink);
-  color: var(--sots-extras-cream);
+.sots-extras .sots-pools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  margin-left: auto;
 }
 
 .sots-extras .sots-party {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin-left: auto;
+  gap: 5px;
   color: var(--sots-extras-ink);
+}
+
+.sots-extras .sots-pool-name {
+  width: 13ch;
+  height: 18px;
+  border-bottom: 1px solid var(--sots-extras-ink);
+  text-align: right;
 }
 
 .sots-extras .sots-party button {
@@ -157,7 +201,7 @@
 .sots-extras .sots-cell {
   display: flex;
   flex-direction: column;
-  padding: 3px 6px 4px;
+  padding: 3px 7px 4px;
   border-bottom: 1px solid var(--sots-extras-ink);
 }
 
@@ -172,6 +216,7 @@
 .sots-extras .sots-cell input[type="text"] {
   height: 22px;
   padding: 0;
+  font-size: 15px;
 }
 
 .sots-extras .sots-truename {
@@ -198,12 +243,6 @@
 
 .sots-extras.sots-hero .sots-truename input[type="checkbox"]:checked {
   background: var(--sots-extras-ink);
-}
-
-.sots-extras .sots-note {
-  grid-column: 1 / -1;
-  color: var(--sots-extras-text);
-  font-size: 10px;
 }
 
 .sots-extras .sots-grow {
@@ -237,22 +276,43 @@
   font-size: 18px;
 }
 
+/* the book's own wordmark, once the user imported it, stands in for the typed one */
+.sots-extras .sots-wordmark:where(body[data-sots-extras-art-logo] *) {
+  min-height: 118px;
+  margin-bottom: -10px;
+  background: var(--sots-extras-art-logo) center / contain no-repeat;
+}
+
+.sots-extras .sots-wordmark:where(body[data-sots-extras-art-logo] *) span {
+  visibility: hidden;
+}
+
 .sots-extras .sots-best {
   flex: 1;
-  padding: 0 12px 14px;
+  padding: 0 7px 14px;
 }
 
 .sots-extras .sots-best-line {
+  position: relative;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 6px;
   margin-bottom: 4px;
 }
 
-.sots-extras .sots-best-line input {
+/* a long entry wraps as the printed lines do */
+.sots-extras .sots-best-line textarea {
   flex: 1;
-  height: 20px;
+  min-height: 20px;
+  padding: 1px 2px;
+  border: 0;
   border-bottom: 1px solid var(--sots-extras-ink);
+  border-radius: 0;
+  background: transparent;
+  font: inherit;
+  line-height: 18px;
+  resize: none;
+  field-sizing: content;
 }
 
 .sots-extras .sots-portrait {
@@ -290,6 +350,19 @@
   border-radius: 50%;
 }
 
+/* a taller target than the circle drawn, never reaching into its neighbours */
+.sots-extras .sots-pip,
+.sots-extras .sots-tpip {
+  position: relative;
+}
+
+.sots-extras .sots-pip::before,
+.sots-extras .sots-tpip::before {
+  position: absolute;
+  inset: -5px 0;
+  content: "";
+}
+
 .sots-extras .sots-pip.filled {
   background: var(--sots-extras-ink);
 }
@@ -321,7 +394,30 @@
 
 .sots-extras .sots-group {
   flex: 1;
-  padding: 0 6px 14px;
+  padding: 0 7px 8px;
+}
+
+.sots-extras .sots-extra-groups {
+  align-items: start;
+}
+
+/* An ability row's handle and remove sit in the box's margins, shown on hover */
+.sots-extras .sots-handle {
+  position: absolute;
+  top: 50%;
+  left: -7px;
+  transform: translateY(-50%);
+  color: var(--sots-extras-ink);
+  font-size: 10px;
+  text-align: center;
+  cursor: grab;
+  opacity: 0;
+}
+
+.sots-extras .sots-handle:focus-visible,
+.sots-extras [data-entry]:hover > .sots-handle,
+.sots-extras [data-item-id]:hover > .sots-handle {
+  opacity: 0.6;
 }
 
 .sots-extras .sots-grouptitle {
@@ -329,34 +425,26 @@
   border: 0;
   color: var(--sots-extras-ink);
   font-family: "Uncial Antiqua", "EB Garamond", serif;
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 400;
+  line-height: 1.1;
   text-align: center;
 }
 
 .sots-extras .sots-row {
   display: grid;
+  position: relative;
   grid-template-columns: 1fr auto auto;
+  column-gap: 2px;
   align-items: center;
-  min-height: 19px;
-}
-
-.sots-extras .sots-row .sots-pips {
-  grid-column: 3;
-}
-
-.sots-extras .sots-frailty {
-  display: flex;
-  flex-direction: column;
-  margin-right: 4px;
-  font-family: Arial, sans-serif;
-  font-size: 8px;
-  line-height: 1.1;
+  min-height: 22px;
 }
 
 .sots-extras .sots-name {
   overflow: hidden;
-  font-size: 14px;
+  color: var(--sots-extras-ink);
+  font-size: 15.5px;
+  font-weight: 600;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -380,23 +468,26 @@
 
 .sots-extras .sots-general {
   flex: 1;
-  padding: 4px 6px 16px;
+  padding: 4px 7px 12px;
 }
 
 .sots-extras .sots-grow-row {
   display: grid;
-  grid-template-columns: 92px 18px 16px 1fr;
+  position: relative;
+  grid-template-columns: 92px 32px 16px 1fr auto;
   align-items: center;
   column-gap: 4px;
-  min-height: 25px;
+  min-height: 29px;
 }
 
 .sots-extras .sots-icon {
-  display: flex;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  justify-items: center;
 }
 
 .sots-extras .sots-swords {
+  grid-column: 2;
   display: flex;
   color: #5b6f86;
 }
@@ -429,22 +520,15 @@
   justify-content: center;
 }
 
-.sots-extras .sots-talent {
-  position: absolute;
-  top: 12px;
-  color: var(--sots-extras-text);
-  font-family: Arial, sans-serif;
-  font-size: 7.5px;
-  white-space: nowrap;
-}
-
 .sots-extras .sots-allegiances {
-  padding: 6px 6px 16px;
+  flex: 1;
+  padding: 6px 7px 12px;
 }
 
 .sots-extras .sots-line-row {
   display: grid;
-  grid-template-columns: 54px 1fr auto;
+  position: relative;
+  grid-template-columns: 62px 1fr auto auto;
   align-items: center;
   column-gap: 4px;
   min-height: 21px;
@@ -457,32 +541,15 @@
   font-size: 12px;
 }
 
-.sots-extras .sots-favors {
-  display: flex;
-  grid-column: 2 / -1;
-  gap: 10px;
-  justify-content: flex-end;
-  color: var(--sots-extras-ink);
-  font-size: 11px;
-}
-
-.sots-extras .sots-favors input {
-  width: 3ch;
-  height: 16px;
-  border-bottom: 1px solid var(--sots-extras-ink);
-  text-align: center;
-}
-
 .sots-extras .sots-side .sots-banner-plain {
   margin-top: 8px;
 }
 
 .sots-extras .sots-wealth {
-  flex: 1;
   display: flex;
   flex-direction: column;
-  justify-content: space-around;
-  padding: 6px 8px 16px;
+  gap: 12px;
+  padding: 10px 7px 16px;
 }
 
 .sots-extras .sots-wealth-row {
@@ -507,92 +574,179 @@
 /* The foe sheet: the hero sheet's page, boxes and banners */
 .sots-extras .sots-foe-top {
   display: grid;
-  grid-template-columns: 110px 1fr;
-  gap: 10px;
+  grid-template-columns: 1fr 200px;
+  gap: 8px;
 }
 
-.sots-extras .sots-foe-img img {
-  width: 110px;
-  height: 110px;
-  border: 1.5px solid var(--sots-extras-ink);
-  object-fit: cover;
-}
-
-.sots-extras .sots-foe-ident {
-  padding-bottom: 14px;
-}
-
-.sots-extras .sots-foe-counters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 18px;
-  padding: 6px;
+.sots-extras .sots-foe-top .sots-portrait-img img {
+  max-height: 150px;
 }
 
 .sots-extras .sots-counter,
-.sots-extras .sots-foe-track,
 .sots-extras .sots-foe-misc {
   display: flex;
   align-items: center;
   gap: 5px;
 }
 
-.sots-extras .sots-counter > button,
-.sots-extras .sots-foe-track > button {
-  width: 18px;
-  border: 1px solid var(--sots-extras-ink);
-  color: var(--sots-extras-ink);
-  text-align: center;
-}
-
-.sots-extras .sots-counter input,
-.sots-extras .sots-foe-track input,
-.sots-extras .sots-mini-field input {
-  width: 4ch;
-  height: 20px;
-  border-bottom: 1px solid var(--sots-extras-ink);
-  text-align: center;
-}
-
-.sots-extras .sots-foe-tracks,
 .sots-extras .sots-foe-attacks {
   display: grid;
-  gap: 6px;
-  padding: 6px 8px 16px;
-}
-
-.sots-extras .sots-foe-track .sots-label {
-  width: 56px;
-}
-
-.sots-extras .sots-mini-field {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  font-family: Arial, sans-serif;
-  font-size: 8px;
+  gap: 4px;
+  padding: 6px 8px 14px;
 }
 
 .sots-extras .sots-foe-attack {
   display: grid;
-  grid-template-columns: 80px auto auto 1fr 20px;
-  align-items: end;
-  column-gap: 8px;
+  grid-template-columns: 92px 18px auto auto 1fr;
+  align-items: center;
+  column-gap: 12px;
+  min-height: 28px;
+}
+
+/* A field labelled in the sheet's own type, not small print */
+.sots-extras .sots-inline-field {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--sots-extras-ink);
+  font-size: 14px;
+}
+
+.sots-extras .sots-inline-field input {
+  width: 3.2ch;
+  height: 19px;
+  padding: 0;
+  border-bottom: 1px solid var(--sots-extras-ink);
+  font-size: 14px;
+  text-align: center;
 }
 
 .sots-extras .sots-foe-misc {
-  gap: 14px;
+  gap: 24px;
   padding-top: 4px;
 }
 
-.sots-extras .sots-foe-notes {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
+/* Lists the player grows and shrinks, and the X / Y after a row of circles */
+.sots-extras .sots-xy {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 8px;
+  color: var(--sots-extras-ink);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
 }
 
-.sots-extras .sots-foe-gm {
-  grid-column: 1 / -1;
+.sots-extras .sots-xy input {
+  width: 2.6ch;
+  height: 17px;
+  padding: 0;
+  border-bottom: 1px solid var(--sots-extras-ink);
+  font-size: 13px;
+  text-align: center;
+}
+
+.sots-extras .sots-row .sots-xy {
+  margin-left: 3px;
+}
+
+.sots-extras .sots-list .sots-add {
+  align-self: flex-start;
+  margin-top: 3px;
+  padding: 0 4px;
+  color: var(--sots-extras-ink-soft);
+  font-size: 11px;
+}
+
+/* An ability group's + takes no line of its own: it sits in the cut corner's margin */
+.sots-extras .sots-group > .sots-add,
+.sots-extras .sots-general > .sots-add {
+  position: absolute;
+  bottom: 1px;
+  left: 2px;
+  margin: 0;
+  visibility: hidden;
+}
+
+.sots-extras .sots-group:hover > .sots-add,
+.sots-extras .sots-general:hover > .sots-add,
+.sots-extras .sots-group:focus-within > .sots-add,
+.sots-extras .sots-general:focus-within > .sots-add,
+.sots-extras .sots-group > .sots-add:focus-visible,
+.sots-extras .sots-general > .sots-add:focus-visible {
+  visibility: visible;
+}
+
+.sots-extras .sots-remove {
+  visibility: hidden;
+  color: var(--sots-extras-ink-soft);
+  font-size: 11px;
+  text-align: center;
+}
+
+.sots-extras [data-item-id] > .sots-remove,
+.sots-extras .sots-line-row > .sots-remove {
+  position: absolute;
+  top: 50%;
+  right: -9px;
+  transform: translateY(-50%);
+}
+
+.sots-extras .sots-remove:focus-visible,
+.sots-extras [data-entry]:hover .sots-remove,
+.sots-extras [data-gear]:hover .sots-remove,
+.sots-extras [data-pool]:hover .sots-remove,
+.sots-extras [data-item-id]:hover > .sots-remove,
+.sots-extras [data-entry]:focus-within .sots-remove,
+.sots-extras [data-item-id]:focus-within > .sots-remove {
+  visibility: visible;
+}
+
+.sots-extras .sots-entry {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 22px;
+  border-bottom: 1px solid var(--sots-extras-paper-deep);
+}
+
+.sots-extras .sots-entry input[type="text"] {
+  flex: 1;
+  height: 20px;
+}
+
+.sots-extras .sots-entry-name {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  border-bottom: 1px solid var(--sots-extras-ink);
+}
+
+.sots-extras .sots-entry-name input {
+  flex: 1;
+  min-width: 0;
+  height: 19px;
+  font-size: 13px;
+}
+
+.sots-extras .sots-link {
+  color: var(--sots-extras-ink-soft);
+  font-size: 11px;
+}
+
+.sots-extras .sots-tag {
+  padding: 0 4px;
+  border-radius: 8px;
+  color: var(--sots-extras-text);
+  font-family: "EB Garamond", Georgia, serif;
+  font-variant-numeric: lining-nums tabular-nums;
+  font-size: 11px;
+}
+
+.sots-extras .sots-tag.on {
+  background: var(--sots-extras-ink);
+  color: var(--sots-extras-cream);
 }
 
 /* Health and Morale tracks, Thresholds, Armor and Grit */
@@ -604,7 +758,7 @@
 }
 
 .sots-extras .sots-trackbox {
-  padding: 4px 6px 6px;
+  padding: 4px 7px 6px;
 }
 
 .sots-extras .sots-track {
@@ -628,8 +782,10 @@
   border: 1px solid var(--sots-extras-ink);
   border-radius: 50%;
   color: #4d6b3a;
-  font-family: Arial, sans-serif;
-  font-size: 7.5px;
+  font-family: "EB Garamond", Georgia, serif;
+  font-variant-numeric: lining-nums tabular-nums;
+  font-size: 10px;
+  letter-spacing: -0.04em;
 }
 
 .sots-extras .sots-tpip.below {
@@ -681,43 +837,183 @@
 
 .sots-extras .sots-mini {
   color: var(--sots-extras-text);
-  font-family: Arial, sans-serif;
-  font-size: 8px;
+  font-family: "EB Garamond", Georgia, serif;
+  font-variant-numeric: lining-nums tabular-nums;
+  font-size: 11px;
   text-align: center;
 }
 
 /* Gear and Sorcerous Spheres */
+
+/* the bottom boxes split where General and Allegiances do, as printed */
 .sots-extras .sots-bottom {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 56fr 44fr;
   gap: 8px;
 }
 
 .sots-extras .sots-notes {
   display: flex;
   flex-direction: column;
-  height: 150px;
-  padding: 4px 8px 16px;
+  min-height: 90px;
+  padding: 4px 7px 16px;
 }
 
-.sots-extras .sots-notes textarea {
-  flex: 1;
-  padding: 0;
-  resize: none;
+/* Chat cards of heroes and foes on the module's sheets: paper, ink and a notched band */
+.sots-extras.sots-chat {
+  border: 1px solid var(--sots-extras-ink);
+  border-radius: 0;
+  background: var(--sots-extras-paper);
+  color: var(--sots-extras-text);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 14px;
 }
 
-.sots-extras .sots-affects {
+.sots-extras.sots-chat .message-sender {
+  color: var(--sots-extras-ink);
+  font-weight: 600;
+}
+
+.sots-extras.sots-chat .flavor-text {
+  flex: 0 0 100%;
+  margin: 4px 0 0;
+  padding: 1px 0;
+  background: var(--sots-extras-ink);
+  color: var(--sots-extras-cream);
+  font-size: 13px;
+  font-variant: small-caps;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-align: center;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 50%, 100% 100%, 0 100%, 7px 50%);
+}
+
+.sots-extras.sots-chat .dice-formula {
+  border: 0;
+  background: none;
+  color: var(--sots-extras-ink-soft);
+  font-size: 12px;
+  box-shadow: none;
+}
+
+.sots-extras.sots-chat .dice-total {
+  border: 0;
+  background: none;
+  color: var(--sots-extras-ink);
+  font-size: 2rem;
+  font-variant-numeric: lining-nums;
+  font-weight: 600;
+  line-height: 1.1;
+  box-shadow: none;
+}
+
+.sots-extras.sots-chat .investigator-ability-test select {
+  font-family: inherit;
+}
+
+/* Targets under a damage or attack card */
+.sots-extras.sots-card-targets {
+  display: grid;
+  gap: 4px;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--sots-extras-ink, currentcolor);
+}
+
+.sots-extras .sots-card-target {
   display: flex;
-  gap: 18px;
-  justify-content: center;
-  font-family: Arial, sans-serif;
-  font-size: 9px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
 }
 
-/* Edit mode: the circles set ratings, so say so */
-.sots-extras .sots-page.is-editing .sots-pip,
-.sots-extras .sots-page.is-editing .sots-tpip {
+.sots-extras .sots-card-name {
+  font-weight: 600;
+}
+
+.sots-extras .sots-card-target button,
+.sots-extras.sots-card-targets > button {
+  width: auto;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 2px;
+  background: #36424c;
+  color: #f8f1e4;
+  font-family: inherit;
+  line-height: 1.7;
+}
+
+.sots-extras .sots-card-target button.is-armed {
+  background: var(--sots-extras-ink);
+}
+
+.sots-extras .sots-card-target button:disabled {
+  opacity: 0.5;
+}
+
+.sots-extras .sots-card-target .is-hit {
+  color: #3d6b2f;
+  font-weight: 600;
+}
+
+/* a track's band, once it is out of the first: its name and the Difficulty it adds */
+.sots-extras .sots-track-notes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding-top: 4px;
+}
+
+.sots-extras .sots-track-note {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.sots-extras .sots-track-note .sots-band {
+  flex: none;
+  padding: 0 6px;
+  border: 1px solid var(--sots-extras-ink);
+  border-radius: 2px;
+  color: var(--sots-extras-ink);
+  font-size: 0.8em;
+  font-variant: small-caps;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.sots-extras .sots-track-note .sots-band.is-out {
+  background: var(--sots-extras-ink);
+  color: var(--sots-extras-paper, #f3e9d2);
+}
+
+.sots-extras .sots-track-note button.sots-band.is-lasting {
+  width: auto;
+  height: auto;
+  background: none;
   border-style: dashed;
+  cursor: pointer;
+}
+
+.sots-extras .sots-card-target .is-crit {
+  color: var(--sots-extras-talent);
+  font-variant: small-caps;
+}
+
+.sots-extras .sots-card-bonus,
+.sots-extras .sots-card-extra {
+  color: var(--sots-extras-ink-soft);
+  font-style: italic;
+}
+
+.sots-extras .sots-card-target .is-miss {
+  color: #a3271c;
+  font-weight: 600;
+}
+
+.sots-extras .sots-card-done::before {
+  content: "✓ ";
+  font-weight: 700;
 }
 
 /* Roll dialogs */
@@ -725,7 +1021,61 @@
   max-width: 8em;
 }
 
+.sots-extras .sots-cell .sots-origin {
+  width: max-content;
+  height: 20px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  text-indent: 0;
+  color: var(--sots-extras-ink);
+  font-weight: 600;
+}
+
+.sots-extras .sots-group .sots-name {
+  font-size: 15px;
+  letter-spacing: -0.01em;
+}
+
+.sots-extras .sots-name.is-new {
+  font-style: italic;
+  opacity: 0.55;
+}
+
+.sots-extras .sots-notes textarea {
+  resize: none;
+}
+
+/* a foe's Notes take whatever height the window has left, never blank paper below */
+.sots-extras.sots-foe .sots-page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.sots-extras.sots-foe .sots-bottom {
+  flex: 1;
+}
+
+.sots-extras.sots-foe .sots-bottom > div {
+  display: flex;
+  flex-direction: column;
+}
+
+.sots-extras.sots-foe .sots-bottom .sots-notes {
+  flex: 1;
+}
+
+.sots-extras.sots-foe .sots-notes textarea {
+  flex: 1;
+}
+
 /* States, last so nothing above overrides them */
+.sots-extras .sots-pip:hover:not(:disabled),
+.sots-extras .sots-tpip:hover:not(:disabled) {
+  box-shadow: 0 0 0 2px #b0650a;
+}
+
 .sots-extras .sots-name:hover:not(:disabled) {
   text-decoration: underline;
 }
@@ -743,3 +1093,115 @@
   outline-offset: 1px;
 }
 
+/* an unset row's 0 / 0 steps back */
+.sots-extras .sots-xy:has(input[value="0"] + span + input[value="0"]) {
+  opacity: 0.5;
+}
+
+.sots-extras .sots-per-hero {
+  color: var(--sots-extras-ink);
+  font-size: 12px;
+  font-style: italic;
+  white-space: nowrap;
+}
+
+/* The importer window */
+.sots-extras.sots-importer .sots-importer-body {
+  display: grid;
+  gap: 10px;
+}
+
+.sots-extras.sots-importer .sots-importer-pick {
+  display: grid;
+  gap: 4px;
+}
+
+.sots-extras.sots-importer .sots-importer-results {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.sots-extras.sots-importer .sots-importer-misses {
+  opacity: 0.7;
+  font-style: italic;
+}
+
+.sots-extras .sots-band-card [data-sots-band-test] {
+  width: 100%;
+}
+
+.sots-extras .sots-corruption-card [data-sots-corruption],
+.sots-extras .sots-corruption-card [data-sots-ally-test] {
+  width: 100%;
+  margin-top: 4px;
+}
+
+.sots-extras .sots-party .sots-claim {
+  width: auto;
+  padding: 0 6px;
+  font-size: 0.8em;
+}
+
+.sots-extras .sots-specials {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.sots-extras .sots-specials [data-action="special"] {
+  width: auto;
+  padding: 0 6px;
+}
+
+.sots-extras .sots-special-cost {
+  font-weight: bold;
+}
+
+.sots-extras .sots-roll-level {
+  margin: -2px 0 4px;
+  text-align: right;
+  font-style: italic;
+}
+
+.sots-extras .sots-track-floor {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 0.8em;
+}
+
+.sots-extras .sots-track-floor [type="number"] {
+  width: 3em;
+}
+
+.sots-extras .sots-icon .sots-heal {
+  /* the slot's left half; the swords keep the right */
+  grid-column: 1;
+  grid-row: 1;
+  width: auto;
+  padding: 0 2px;
+  border: none;
+  background: none;
+  color: var(--sots-extras-ink);
+}
+
+/* an ability's note, hovered on the sheet */
+.sots-extras.sots-note-tip {
+  max-width: 320px;
+  text-align: left;
+}
+
+.sots-extras.sots-note-tip p {
+  margin: 0 0 4px;
+}
+
+/* a turn's card: whom it passes to */
+.sots-extras .sots-pass-to {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.sots-extras .sots-pass-to [data-sots-pass] {
+  flex: 1 1 40%;
+}

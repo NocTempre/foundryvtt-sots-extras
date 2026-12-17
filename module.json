@@ -31,7 +31,8 @@
   "styles": [
     "styles/fonts.css",
     "styles/sots-extras.css",
-    "styles/sheet.css"
+    "styles/sheet.css",
+    "styles/dashboard.css"
   ],
   "languages": [
     {
@@ -48,6 +49,21 @@
       "lang": "en",
       "name": "English",
       "path": "lang/en/sheet.json"
+    },
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en/importer.json"
+    },
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en/dashboard.json"
+    },
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en/rules.json"
     }
   ],
   "packs": [
@@ -71,5 +87,6 @@
         "sheet-abilities"
       ]
     }
-  ]
+  ],
+  "socket": true
 }

@@ -9,8 +9,6 @@
  * all read it.
  */
 
-/** Page of the blank sheet in the baseline book, for tooltips. */
-export const SHEET_PAGE = "LF p. 38";
 
 /** The investigative groups, in the sheet's reading order (three columns, two stacked). */
 export const INVESTIGATIVE = [
@@ -28,9 +26,9 @@ export const GENERAL = [
   { name: "Burglary", talent: "Fast Hands" },
   { name: "Preparedness", talent: "Flashback" },
   { name: "Stealth", talent: "Where’d She Go?" },
-  { name: "Sorcery", talent: "Blast", combat: true },
-  { name: "Sway", talent: "Play to the Crowd", combat: true },
-  { name: "Warfare", talent: "Cleave", combat: true },
+  { name: "Sorcery", talent: "Blast", combat: true, hurts: ["health", "morale"] },
+  { name: "Sway", talent: "Play to the Crowd", combat: true, hurts: ["morale"] },
+  { name: "Warfare", talent: "Cleave", combat: true, hurts: ["health"] },
 ];
 
 /** The two tracks, each a General ability linked to a resource of the same key. */

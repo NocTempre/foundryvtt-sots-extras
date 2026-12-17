@@ -1,0 +1,69 @@
+<div class="sots-dashboard-body">
+  {{#if empty}}
+  <p class="sots-dashboard-empty">{{localize "SOTS-EXTRAS.Dashboard.Empty"}}</p>
+  {{else}}
+  <header class="sots-dashboard-head">
+    <label class="sots-dashboard-scene">
+      <span class="sots-dashboard-adventure">{{adventure}}</span>
+      <select name="scene" aria-label="{{localize "SOTS-EXTRAS.Dashboard.Scene"}}">
+        {{#each scenes}}<option value="{{n}}" {{#if current}}selected{{/if}}>{{title}}</option>{{/each}}
+      </select>
+    </label>
+    <button type="button" data-action="journal">{{localize "SOTS-EXTRAS.Dashboard.Read"}}</button>
+  </header>
+  <ol class="sots-dashboard-trail" aria-label="{{localize "SOTS-EXTRAS.Dashboard.Trail"}}">
+    {{#each scenes}}<li class="is-{{state}}" title="{{title}}">{{n}}</li>{{/each}}
+  </ol>
+  {{#if foes}}
+  <p class="sots-dashboard-foes">
+    <span>{{localize "SOTS-EXTRAS.Dashboard.Foes" foes=foes}}</span>
+    <button type="button" data-action="ready">{{localize "SOTS-EXTRAS.Dashboard.Ready"}}</button>
+  </p>
+  {{/if}}
+  {{#if owed}}
+  <p class="sots-dashboard-owed" role="status">
+    {{#if owed.many}}{{localize "SOTS-EXTRAS.Dashboard.OwedMany" count=owed.count}}{{else}}{{localize "SOTS-EXTRAS.Dashboard.OwedOne"}}{{/if}}
+    {{#if owed.wild}} {{localize "SOTS-EXTRAS.Dashboard.Wild" heroes=owed.wild}}{{/if}}
+  </p>
+  {{/if}}
+  {{#each scene.sections}}
+  <section class="sots-dashboard-section">
+    {{#if title}}<h3 class="sots-banner">{{title}}</h3>{{/if}}
+    <ol class="sots-dashboard-clues">
+      {{#each clues}}
+      <li class="sots-dashboard-clue {{#if found}}is-found{{/if}} {{#if after}}is-follow{{/if}}" data-clue="{{id}}">
+        <div class="sots-dashboard-clue-head">
+          <span class="sots-dashboard-who">{{head}}</span>
+          {{#if core}}<span class="sots-dashboard-core">{{localize "SOTS-EXTRAS.Dashboard.Core"}}</span>{{/if}}
+          {{#if note}}<span class="sots-dashboard-note">({{note}})</span>{{/if}}
+        </div>
+        <p class="sots-dashboard-text">{{text}}</p>
+        {{#if gm}}<p class="sots-dashboard-gm">{{gm}}</p>{{/if}}
+        <div class="sots-dashboard-clue-foot">
+          {{#if found}}
+          <span class="sots-dashboard-found">{{#if by}}{{localize "SOTS-EXTRAS.Dashboard.FoundBy" name=by}}{{else}}{{localize "SOTS-EXTRAS.Dashboard.FoundShort"}}{{/if}}</span>
+          <button type="button" class="sots-dashboard-undo" data-action="unfound">{{localize "SOTS-EXTRAS.Dashboard.Unfound"}}</button>
+          {{else}}
+          {{#if unreachable}}<span class="sots-dashboard-none">{{localize "SOTS-EXTRAS.Dashboard.NoOne"}}</span>{{/if}}
+          <select name="by" aria-label="{{localize "SOTS-EXTRAS.Dashboard.By"}}">
+            <option value="">{{localize "SOTS-EXTRAS.Dashboard.ByNobody"}}</option>
+            {{#each finders}}<option value="{{id}}">{{name}}{{#if via}}: {{via}}{{/if}}</option>{{/each}}
+          </select>
+          <button type="button" data-action="found">{{localize "SOTS-EXTRAS.Dashboard.Found"}}</button>
+          {{/if}}
+        </div>
+      </li>
+      {{/each}}
+    </ol>
+  </section>
+  {{else}}
+  <p class="sots-dashboard-empty">{{localize "SOTS-EXTRAS.Dashboard.NoClues"}}</p>
+  {{/each}}
+  {{#if leads.length}}
+  <nav class="sots-dashboard-leads" aria-label="{{localize "SOTS-EXTRAS.Dashboard.Leads"}}">
+    <h3 class="sots-banner">{{localize "SOTS-EXTRAS.Dashboard.Leads"}}</h3>
+    {{#each leads}}<button type="button" data-action="go" data-scene="{{n}}">{{localize "SOTS-EXTRAS.Dashboard.Go" scene=title}}</button>{{/each}}
+  </nav>
+  {{/if}}
+  {{/if}}
+</div>

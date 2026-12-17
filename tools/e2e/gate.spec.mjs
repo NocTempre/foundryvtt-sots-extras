@@ -1,13 +1,15 @@
 /**
  * The phase 0 gate: a hero and a foe made by hand, a test with a spend and a
- * damage roll, damage marked on a track, an Ally point and a party pool point
- * spent, and every value still there after a reload, with a clean console on
- * both seats.
+ * damage roll, damage marked on a track, an Allegiance dropped in from a
+ * journal and another typed by hand, a point of each kind spent, Gear and a
+ * Sphere entered, and every value still there after a reload, with a clean
+ * console on both seats.
  */
 import { expect, test } from "./fixtures.mjs";
 
 const HERO = "sots-extras gate hero";
 const FOE = "sots-extras gate foe";
+const FACTION = "sots-extras gate faction";
 
 /**
  * Fills the open roll dialog and presses its button.
@@ -25,22 +27,25 @@ async function answer(page, fields) {
 test("phase 0: enter, roll and track a hero and a foe, and it all persists", async ({ gm }) => {
   // what the world had, put back at the end
   const before = await gm.evaluate(() => ({
-    pool: /** @type {any} */ (game).settings.get("sots-extras", "partyPool"),
-    factions: /** @type {any} */ (game).settings.get("sots-extras", "factions"),
+    pools: /** @type {any} */ (game).settings.get("sots-extras", "partyPools"),
   }));
-  await gm.evaluate(async ([hero, foe]) => {
+  const factionUuid = await gm.evaluate(async ([hero, foe, faction]) => {
     const g = /** @type {any} */ (game);
     // sheets other specs left open would match this spec's locators
     for (const app of [...foundry.applications.instances.values()]) if (app instanceof foundry.applications.api.DocumentSheetV2) await app.close();
     for (const a of g.actors.filter((/** @type {any} */ x) => x.name === hero || x.name === foe)) await a.delete();
+    // a card deleted while another seat still slides it in breaks core's notification
+    await new Promise((r) => setTimeout(r, 600));
     for (const m of g.messages.filter((/** @type {any} */ x) => x.speaker?.alias === hero || x.speaker?.alias === foe)) await m.delete();
-    await g.settings.set("sots-extras", "partyPool", 3);
-    await g.settings.set("sots-extras", "factions", { ...g.settings.get("sots-extras", "factions"), faction2: "Gate faction" });
+    await g.settings.set("sots-extras", "partyPools", [{ id: "party", name: "", value: 3, max: 0 }]);
+    for (const j of g.journal.filter((/** @type {any} */ x) => x.name === faction)) await j.delete();
+    const journal = await /** @type {any} */ (foundry.documents.JournalEntry).create({ name: faction });
     const Actor = /** @type {any} */ (foundry.documents.Actor);
     const pc = await Actor.create({ name: hero, type: "pc" });
     for (let i = 0; i < 100 && pc.items.size < 35; i++) await new Promise((r) => setTimeout(r, 100));
     await pc.sheet.render({ force: true, position: { left: 10, top: 10, width: 900, height: 980 } });
-  }, [HERO, FOE]);
+    return journal.uuid;
+  }, /** @type {const} */ ([HERO, FOE, FACTION]));
   const hero = gm.locator(".sots-hero:not(.sots-foe)");
   await expect(hero.locator(".is-missing")).toHaveCount(0);
 
@@ -50,21 +55,108 @@ test("phase 0: enter, roll and track a hero and a foe, and it all persists", asy
   await expect
     .poll(() => gm.evaluate((name) => /** @type {any} */ (game).actors.getName(name).items.find((/** @type {any} */ i) => i.type === "personalDetail")?.name, HERO))
     .toBe("Duelist");
-  await hero.locator("[data-action=edit]").click();
-  await hero.locator(".sots-grow-row", { hasText: "Warfare" }).locator(".sots-pip").nth(5).click();
-  await hero.locator(".sots-row", { hasText: "Taunt" }).locator(".sots-pip").nth(1).click();
-  await hero.locator(".sots-track", { hasText: "Health" }).locator(".sots-tpip", { hasText: /^10$/ }).click();
-  await hero.locator(".sots-track", { hasText: "Morale" }).locator(".sots-tpip", { hasText: /^8$/ }).click();
-  const line = hero.locator(".sots-line-row").first();
-  await line.locator("[data-field=slot]").selectOption("faction2");
-  await expect(line.locator("[data-field=slot]")).toHaveValue("faction2");
-  await hero.locator(".sots-line-row").first().locator(".sots-pip").nth(2).click();
-  await hero.locator("[data-action=edit]").click();
+  // right-click sets the most
+  await hero.locator(".sots-grow-row", { hasText: "Warfare" }).locator(".sots-pip").nth(5).click({ button: "right" });
+  await hero.locator(".sots-row", { hasText: "Taunt" }).locator(".sots-pip").nth(1).click({ button: "right" });
+  await hero.locator(".sots-track", { hasText: "Health" }).locator(".sots-tpip", { hasText: /^10$/ }).click({ button: "right" });
+  await hero.locator(".sots-track", { hasText: "Morale" }).locator(".sots-tpip", { hasText: /^8$/ }).click({ button: "right" });
+  // the printed Profession box can hold an Ancestry instead
+  await hero.locator(".sots-origin").selectOption("ancestry");
+  await expect(hero.locator(".sots-origin")).toHaveValue("ancestry");
+  // abilities: one taken off (after asking), one added to a printed group, a group of the hero's own, a row dragged up
+  const warrior = hero.locator("[data-category=Warrior]");
+  await warrior.locator(".sots-row", { hasText: "Wilderness Mastery" }).hover();
+  await warrior.locator(".sots-row", { hasText: "Wilderness Mastery" }).locator("[data-action=removeAbility]").click();
+  await gm.locator(".dialog button[data-action=yes]").click();
+  await expect(warrior.locator(".sots-row", { hasText: "Wilderness Mastery" })).toHaveCount(0);
+  await warrior.hover();
+  await warrior.locator("[data-action=addAbility]").click();
+  await expect(warrior.locator(".sots-row", { hasText: "New ability" })).toHaveCount(1);
+  await hero.locator("[data-action=addGroup]").click();
+  const own = hero.locator(".sots-extra-groups [data-category]");
+  await expect(own).toHaveCount(1);
+  await own.locator("input.sots-grouptitle").fill("Ancestry");
+  await own.locator("input.sots-grouptitle").press("Tab");
+  await expect(hero.locator("[data-category=Ancestry] .sots-row")).toHaveCount(1);
+  await gm.evaluate(async () => {
+    for (const app of /** @type {any} */ (foundry).applications.instances.values()) if (app.document?.documentName === "Item") await app.close();
+  });
+  await warrior.locator(".sots-row", { hasText: "Tactics of Death" }).locator(".sots-handle").dragTo(warrior.locator(".sots-row", { hasText: "Know Monstrosities" }));
+  await expect(warrior.locator(".sots-name")).toHaveText(["Tactics of Death", "Know Monstrosities", "Spot Frailty", "New ability"]);
+  // Allegiances start empty; a faction dropped in from the sidebar becomes a line with its link
+  await expect(hero.locator(".sots-line-row")).toHaveCount(0);
+  const drop = await gm.evaluateHandle((uuid) => {
+    const dt = new DataTransfer();
+    dt.setData("text/plain", JSON.stringify({ type: "JournalEntry", uuid }));
+    return dt;
+  }, factionUuid);
+  await hero.locator("[data-list-name=allegiances]").dispatchEvent("drop", { dataTransfer: drop });
+  await expect(hero.locator(".sots-line-row")).toHaveCount(1);
+  const dropped = hero.locator(".sots-line-row").first();
+  await expect(dropped.locator("[data-field=name]")).toHaveValue(FACTION);
+  await dropped.locator(".sots-pip").nth(2).click({ button: "right" });
+  // a second line, added and typed by hand, set against
+  await hero.locator("[data-action=addEntry][data-list=allegiances]").click();
+  await expect(hero.locator(".sots-line-row")).toHaveCount(2);
+  const typed = hero.locator(".sots-line-row").last();
+  await typed.locator("[data-field=name]").fill("Typed faction");
+  await typed.locator("[data-field=name]").press("Tab");
+  await expect(hero.locator(".sots-line-row").last().locator("[data-field=name]")).toHaveValue("Typed faction");
+  await expect
+    .poll(() => gm.evaluate((name) => /** @type {any} */ (game).actors.getName(name).getFlag("sots-extras", "sheet").allegiances.at(-1).name, HERO))
+    .toBe("Typed faction");
+  await hero.locator(".sots-line-row").last().locator("[data-field=side]").selectOption("against");
+  await expect(hero.locator(".sots-line-row").last().locator("[data-field=side]")).toHaveValue("against");
+  await expect
+    .poll(() => gm.evaluate((name) => /** @type {any} */ (game).actors.getName(name).getFlag("sots-extras", "sheet").allegiances.at(-1).side, HERO))
+    .toBe("against");
+  await hero.locator(".sots-line-row").last().locator("[data-field=rating]").fill("2");
+  await hero.locator(".sots-line-row").last().locator("[data-field=rating]").press("Tab");
+  // each write reads the list as stored: wait for this one before the next
+  await expect
+    .poll(() => gm.evaluate((name) => /** @type {any} */ (game).actors.getName(name).getFlag("sots-extras", "sheet").allegiances.at(-1).rating, HERO))
+    .toBe(2);
+  // a third line added and taken out again: two lines
+  await hero.locator("[data-action=addEntry][data-list=allegiances]").click();
+  await expect(hero.locator(".sots-line-row")).toHaveCount(3);
+  await hero.locator(".sots-line-row").last().hover();
+  await hero.locator(".sots-line-row").last().locator("[data-action=removeEntry]").click();
+  await expect(hero.locator(".sots-line-row")).toHaveCount(2);
+  // the typed line dragged by its grip above the dropped one
+  await hero.locator(".sots-line-row").last().locator(".sots-handle").dragTo(hero.locator(".sots-line-row").first());
+  await expect(hero.locator(".sots-line-row").first().locator("[data-field=name]")).toHaveValue("Typed faction");
 
   // play: Health refills to its maximum on a refresh; mark damage at 7
   await hero.locator(".sots-track", { hasText: "Health" }).locator(".sots-tpip", { hasText: /^7$/ }).click();
-  // spend an Ally point: the line's pool drops from 3 to 2
-  await hero.locator(".sots-line-row").first().locator(".sots-pip").nth(2).click();
+  // spend an Allegiance point: the dropped line's pool drops from 3 to 2
+  await hero.locator(".sots-line-row").last().locator(".sots-pip").nth(2).click();
+  // a Warfare point typed in the X / Y: 6 rated, 5 in the pool
+  // a redraw from an earlier click may still land: type again until the stored pool is 5
+  const warfare = () => gm.evaluate((name) => /** @type {any} */ (game).actors.getName(name).items.getName("Warfare").system.pool, HERO);
+  await expect(async () => {
+    await hero.locator(".sots-grow-row", { hasText: "Warfare" }).locator("[data-field=pool]").fill("5");
+    await hero.locator(".sots-grow-row", { hasText: "Warfare" }).locator("[data-field=pool]").press("Tab");
+    expect(await warfare()).toBe(5);
+  }).toPass({ timeout: 10_000 });
+  // Gear and a Sphere as entries
+  await hero.locator("[data-action=addGear]").click();
+  await expect(hero.locator("[data-gear]")).toHaveCount(1);
+  await hero.locator("[data-gear] input").fill("Rapier");
+  await hero.locator("[data-gear] input").press("Tab");
+  await expect(hero.locator("[data-gear] input")).toHaveValue("Rapier");
+  await hero.locator("[data-action=addEntry][data-list=spheres]").click();
+  const sphere = hero.locator("[data-list-name=spheres] [data-entry]").first();
+  await sphere.locator("input").fill("Typed sphere");
+  await sphere.locator("input").press("Tab");
+  await expect(hero.locator("[data-list-name=spheres] [data-entry]").first().locator("input")).toHaveValue("Typed sphere");
+  await hero.locator("[data-list-name=spheres] [data-entry]").first().locator("[data-kind=morale]").click();
+  // a long What is Best in Life? entry wraps onto a second line, as the printed lines do
+  await hero.locator("[data-action=addEntry][data-list=best]").click();
+  const best = hero.locator(".sots-best-line textarea").first();
+  await best.fill("A line long enough that it has to wrap onto the next line of the box");
+  await best.press("Tab");
+  await expect(hero.locator(".sots-best-line textarea").first()).toHaveValue("A line long enough that it has to wrap onto the next line of the box");
+  await expect.poll(() => hero.locator(".sots-best-line textarea").first().evaluate((el) => el.getBoundingClientRect().height)).toBeGreaterThan(30);
 
   // a Warfare test spending 2 against Difficulty 4, then a damage roll
   await hero.locator(".sots-grow-row", { hasText: "Warfare" }).locator(".sots-name").click();
@@ -73,12 +165,21 @@ test("phase 0: enter, roll and track a hero and a foe, and it all persists", asy
   await answer(gm, { dice: "1d6", modifier: "1" });
 
   // spend a party pool point
-  await hero.locator("[data-action=partyPool][data-step='-1']").click();
+  await hero.locator("[data-pool=party] [data-action=partyPool][data-step='-1']").click();
+  // and rename that pool, then add a second and take it away
+  await hero.locator("[data-pool=party] .sots-pool-name").fill("Gate tokens");
+  await hero.locator("[data-pool=party] .sots-pool-name").press("Tab");
+  await expect(hero.locator("[data-pool=party]")).toHaveAttribute("data-name", "Gate tokens");
+  await hero.locator("[data-action=addPartyPool]").click();
+  await expect(hero.locator("[data-pool]")).toHaveCount(2);
+  await hero.locator("[data-pool]").last().hover();
+  await hero.locator("[data-pool]").last().locator("[data-action=removePartyPool]").click();
+  await expect(hero.locator("[data-pool]")).toHaveCount(1);
 
   // a foe by hand
   await gm.evaluate(async (foe) => {
     const npc = await /** @type {any} */ (foundry.documents.Actor).create({ name: foe, type: "npc" });
-    await npc.sheet.render({ force: true, position: { left: 920, top: 10, width: 620, height: 780 } });
+    await npc.sheet.render({ force: true, position: { left: 920, top: 10, width: 900, height: 820 } });
   }, FOE);
   const foe = gm.locator(".sots-foe");
   await expect(foe).toBeVisible();
@@ -90,13 +191,35 @@ test("phase 0: enter, roll and track a hero and a foe, and it all persists", asy
   await foe.locator("[name='system.stats.hitThreshold']").blur();
   await foe.locator("[name='flags.sots-extras.foe.attacks.sway.bonus']").fill("2");
   await foe.locator("[name='flags.sots-extras.foe.attacks.sway.bonus']").blur();
-  await foe.locator("[name='flags.sots-extras.foe.pool.max']").fill("6");
-  await foe.locator("[name='flags.sots-extras.foe.pool.max']").blur();
-  for (let i = 0; i < 6; i++) await foe.locator("[data-action=step][data-what=pool][data-step='1']").click();
-  await foe.locator("[data-action=step][data-what=health][data-step='-1']").click();
+  await foe.locator("[data-action=addPool]").click();
+  await foe.locator("[data-pool-field=name]").fill("Foe tokens");
+  await foe.locator("[data-pool-field=name]").press("Tab");
+  await expect(foe.locator("[data-pool-field=name]")).toHaveValue("Foe tokens");
+  await foe.locator("[data-pool-field=max]").fill("6");
+  await foe.locator("[data-pool-field=max]").press("Tab");
+  await expect(foe.locator("[data-pool-field=max]")).toHaveValue("6");
+  for (let i = 0; i < 7; i++) await foe.locator("[data-action=pool][data-step='1']").click();
+  await foe.locator("[data-what=health] .sots-tpip", { hasText: /^11$/ }).click();
   await foe.locator("[data-attack=sway] [data-action=attack]").click();
   await answer(gm, {});
   await expect(foe.locator(".sots-foe-pool")).toHaveText("6");
+  // the foe sheet and the chat cards the rolls posted, for the owner to look at
+  await gm.evaluate(() => document.fonts.ready);
+  await foe.screenshot({ path: "aia-tmp/shots/foe-sheet.png" });
+  await gm.evaluate(() => {
+    const ui = /** @type {any} */ (globalThis).ui;
+    ui.sidebar.expand?.();
+    ui.sidebar.changeTab("chat", "primary");
+  });
+  // the sheets fold up out of the way of the chat log, then open again
+  const fold = (/** @type {boolean} */ up) =>
+    gm.evaluate(async (u) => {
+      for (const app of /** @type {any} */ (foundry).applications.instances.values()) if (app.hasFrame && app.rendered) await (u ? app.minimize() : app.maximize());
+    }, up);
+  await fold(true);
+  await expect(gm.locator("#sidebar .chat-message").last()).toBeVisible();
+  await gm.locator("#sidebar").screenshot({ path: "aia-tmp/shots/chat-cards.png" });
+  await fold(false);
 
   const read = () =>
     gm.evaluate(([heroName, foeName]) => {
@@ -104,28 +227,44 @@ test("phase 0: enter, roll and track a hero and a foe, and it all persists", asy
       const pc = g.actors.getName(heroName);
       const npc = g.actors.getName(foeName);
       const ab = (/** @type {string} */ n) => pc.items.find((/** @type {any} */ i) => i.name === n)?.system;
-      const al = pc.getFlag("sots-extras", "allegiance");
+      const sheet = pc.getFlag("sots-extras", "sheet");
+      const al = (/** @type {any} */ a) => [a.name, a.side, a.rating, a.pool, Boolean(a.uuid)];
       return {
         warfare: [ab("Warfare").rating, ab("Warfare").pool],
         taunt: ab("Taunt").rating,
         health: [pc.system.resources.health.value, pc.system.resources.health.max],
         morale: pc.system.resources.morale.max,
         profession: pc.items.find((/** @type {any} */ i) => i.type === "personalDetail" && i.system.slotIndex === -1)?.name,
-        ally: [al.lines[0].slot, al.slots.faction2.ally.rating, al.slots.faction2.ally.pool],
-        party: g.settings.get("sots-extras", "partyPool"),
-        foe: [npc.system.resources.health.value, npc.system.resources.health.max, npc.system.stats.hitThreshold, npc.getFlag("sots-extras", "foe").attacks.sway.bonus, npc.getFlag("sots-extras", "foe").pool.value],
+        origin: sheet.origin,
+        warrior: pc.items.filter((/** @type {any} */ i) => i.system.categoryId === "Warrior").sort((/** @type {any} */ x, /** @type {any} */ y) => x.sort - y.sort).map((/** @type {any} */ i) => i.name),
+        ancestry: pc.items.filter((/** @type {any} */ i) => i.system.categoryId === "Ancestry").map((/** @type {any} */ i) => i.name),
+        allegiances: sheet.allegiances.map(al).filter((/** @type {any[]} */ a) => a[0]),
+        lines: sheet.allegiances.length,
+        gear: pc.items.filter((/** @type {any} */ i) => i.type === "equipment").map((/** @type {any} */ i) => i.name),
+        sphere: [sheet.spheres[0].name, sheet.spheres[0].health, sheet.spheres[0].morale],
+        party: g.settings.get("sots-extras", "partyPools").map((/** @type {any} */ p) => [p.name, p.value]),
+        foe: [npc.system.resources.health.value, npc.system.resources.health.max, npc.system.stats.hitThreshold, npc.getFlag("sots-extras", "foe").attacks.sway.bonus, npc.getFlag("sots-extras", "foe").pools.map((/** @type {any} */ p) => [p.name, p.value, p.max])],
         chat: g.messages.filter((/** @type {any} */ m) => m.speaker?.alias === heroName || m.speaker?.alias === foeName).length,
       };
     }, [HERO, FOE]);
   const expected = {
-    warfare: [6, 4],
+    warfare: [6, 3],
     taunt: 2,
     health: [7, 10],
     morale: 8,
     profession: "Duelist",
-    ally: ["faction2", 3, 2],
-    party: 2,
-    foe: [11, 12, 4, 2, 6],
+    allegiances: [
+      ["Typed faction", "against", 2, 0, false],
+      [FACTION, "for", 3, 2, true],
+    ],
+    origin: "ancestry",
+    warrior: ["Tactics of Death", "Know Monstrosities", "Spot Frailty", "New ability"],
+    ancestry: ["New ability"],
+    lines: 2,
+    gear: ["Rapier"],
+    sphere: ["Typed sphere", false, true],
+    party: [["Gate tokens", 2]],
+    foe: [11, 12, 4, 2, [["Foe tokens", 6, 6]]],
     chat: 3,
   };
   await expect.poll(read).toEqual(expected);
@@ -144,12 +283,14 @@ test("phase 0: enter, roll and track a hero and a foe, and it all persists", asy
   await gm.evaluate(() => document.fonts.ready);
   await sheet.screenshot({ path: "aia-tmp/shots/hero-filled.png" });
 
-  await gm.evaluate(async ([heroName, foeName, was]) => {
+  await gm.evaluate(async ([heroName, foeName, factionName, was]) => {
     const g = /** @type {any} */ (game);
     for (const app of [...foundry.applications.instances.values()]) if (app instanceof foundry.applications.api.DocumentSheetV2) await app.close();
+    // a card deleted while another seat still slides it in breaks core's notification
+    await new Promise((r) => setTimeout(r, 600));
     for (const m of g.messages.filter((/** @type {any} */ x) => x.speaker?.alias === heroName || x.speaker?.alias === foeName)) await m.delete();
     for (const a of g.actors.filter((/** @type {any} */ x) => x.name === heroName || x.name === foeName)) await a.delete();
-    await g.settings.set("sots-extras", "partyPool", was.pool);
-    await g.settings.set("sots-extras", "factions", was.factions);
-  }, /** @type {const} */ ([HERO, FOE, before]));
+    for (const j of g.journal.filter((/** @type {any} */ x) => x.name === factionName)) await j.delete();
+    await g.settings.set("sots-extras", "partyPools", was.pools);
+  }, /** @type {const} */ ([HERO, FOE, FACTION, before]));
 });

@@ -1,0 +1,4 @@
+#!/bin/sh
+# Runs the static checks before a commit lands. Enabled by `npm install`
+# (the prepare script sets core.hooksPath=.githooks).
+exec npm run --silent check

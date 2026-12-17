@@ -1,0 +1,17 @@
+node_modules/
+*.zip
+.DS_Store
+npm-debug.log*
+.claude/settings.local.json
+
+# Compiled LevelDB packs are build output; packs/_source is the source.
+packs/*
+!packs/_source/
+
+# Temporary output, Playwright results and traces (traces hold page text).
+aia-tmp/
+test-results/
+playwright-report/
+
+# Book text never enters the repo.
+*.pdf

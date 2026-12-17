@@ -1,0 +1,41 @@
+{
+  "id": "sots-extras",
+  "title": "Swords of the Serpentine: Extras",
+  "description": "Unofficial table aids for Swords of the Serpentine on the GUMSHOE system. Bring your own book: nothing from the book ships with this module.",
+  "version": "0.0.0",
+  "compatibility": {
+    "minimum": "14",
+    "verified": "14.371"
+  },
+  "authors": [
+    {
+      "name": "NocTempre"
+    }
+  ],
+  "license": "LICENSE",
+  "readme": "README.md",
+  "relationships": {
+    "systems": [
+      {
+        "id": "investigator",
+        "type": "system",
+        "compatibility": {
+          "minimum": "10.133"
+        }
+      }
+    ]
+  },
+  "esmodules": [
+    "scripts/module.mjs"
+  ],
+  "styles": [
+    "styles/sots-extras.css"
+  ],
+  "languages": [
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en/core.json"
+    }
+  ]
+}

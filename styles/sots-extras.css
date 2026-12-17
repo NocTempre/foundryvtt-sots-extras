@@ -1,0 +1,4 @@
+/* Every rule is scoped under .sots-extras so nothing restyles the GUMSHOE sheets. */
+.sots-extras {
+  --sots-extras-gap: 0.5rem;
+}

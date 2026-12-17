@@ -1,0 +1,55 @@
+import js from "@eslint/js";
+import stylistic from "@stylistic/eslint-plugin";
+import jsdoc from "eslint-plugin-jsdoc";
+import globals from "globals";
+import tseslint from "typescript-eslint";
+
+export default tseslint.config(
+  { ignores: ["node_modules/", "aia-tmp/", "packs/", "test-results/"] },
+  js.configs.recommended,
+  jsdoc.configs["flat/recommended"],
+  {
+    files: ["**/*.mjs"],
+    plugins: { "@stylistic": stylistic },
+    languageOptions: {
+      ecmaVersion: "latest",
+      sourceType: "module",
+      parser: tseslint.parser,
+      parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
+    },
+    rules: {
+      eqeqeq: ["error", "always", { null: "ignore" }],
+      "no-unused-vars": ["error", { args: "after-used", argsIgnorePattern: "^_" }],
+      "jsdoc/require-jsdoc": "off",
+      "jsdoc/require-param-description": "off",
+      "jsdoc/require-returns": "off",
+      "jsdoc/require-returns-description": "off",
+      "jsdoc/require-param-type": "off",
+      "jsdoc/no-undefined-types": "off",
+      // Inline casts (/** @type {T} */ (x)) type parameters here, not @param tags.
+      "jsdoc/require-param": "off",
+      "jsdoc/reject-any-type": "off",
+      "@stylistic/semi": ["error", "always"],
+      "@stylistic/quotes": ["error", "double", { avoidEscape: true }],
+    },
+  },
+  {
+    files: ["scripts/**/*.mjs"],
+    plugins: { "@typescript-eslint": tseslint.plugin },
+    languageOptions: { globals: { ...globals.browser, game: "readonly", Hooks: "readonly", foundry: "readonly", CONFIG: "readonly", CONST: "readonly", ui: "readonly" } },
+    rules: {
+      "@typescript-eslint/no-floating-promises": "error",
+      "@typescript-eslint/no-misused-promises": "error",
+      "@typescript-eslint/await-thenable": "error",
+    },
+  },
+  {
+    files: ["tools/**/*.mjs", "tests/**/*.mjs", "*.mjs"],
+    languageOptions: { globals: { ...globals.node } },
+  },
+  {
+    // Spec bodies passed to page.evaluate run in the browser.
+    files: ["tools/e2e/**/*.mjs"],
+    languageOptions: { globals: { ...globals.node, ...globals.browser, game: "readonly", CONST: "readonly", foundry: "readonly", canvas: "readonly" } },
+  },
+);

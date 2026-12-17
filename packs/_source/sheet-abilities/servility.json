@@ -1,0 +1,21 @@
+{
+  "_id": "2yalKlUbQGpIS0Ec",
+  "_key": "!items!2yalKlUbQGpIS0Ec",
+  "img": "icons/svg/item-bag.svg",
+  "sort": 600,
+  "name": "Servility",
+  "type": "investigativeAbility",
+  "system": {
+    "categoryId": "Social",
+    "rating": 0,
+    "pool": 0,
+    "min": 0,
+    "max": 5,
+    "hideIfZeroRated": false
+  },
+  "flags": {
+    "sots-extras": {
+      "key": "servility"
+    }
+  }
+}

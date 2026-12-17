@@ -1,0 +1,29 @@
+{
+  "_id": "HWl2t0FkIsth1M7E",
+  "_key": "!items!HWl2t0FkIsth1M7E",
+  "img": "icons/svg/item-bag.svg",
+  "sort": 2800,
+  "name": "Preparedness",
+  "type": "generalAbility",
+  "system": {
+    "categoryId": "General",
+    "rating": 0,
+    "pool": 0,
+    "min": 0,
+    "max": 15,
+    "unlocks": [
+      {
+        "id": "flashback",
+        "rating": 8,
+        "description": "Flashback"
+      }
+    ]
+  },
+  "flags": {
+    "sots-extras": {
+      "key": "preparedness",
+      "talent": "Flashback",
+      "combat": false
+    }
+  }
+}

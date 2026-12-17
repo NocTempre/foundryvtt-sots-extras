@@ -1,0 +1,47 @@
+/**
+ * The hero sheet: a new hero opens on the module's sheet with every ability
+ * the blank sheet prints, circles and tracks write the system's data, and
+ * nothing is logged. Takes a screenshot for comparison with the blank sheet.
+ */
+import { expect, test } from "./fixtures.mjs";
+
+const NAME = "sots-extras hero check";
+
+test("a new hero opens on the hero sheet with the sheet's abilities", async ({ gm }) => {
+  await gm.evaluate(async (name) => {
+    const g = /** @type {any} */ (game);
+    for (const a of g.actors.filter((/** @type {any} */ x) => x.name.startsWith(name))) await a.delete();
+    const pc = await /** @type {any} */ (foundry.documents.Actor).create({ name, type: "pc" });
+    // the system's new-character hook adds the pack's abilities one by one
+    for (let i = 0; i < 100 && pc.items.size < 35; i++) await new Promise((r) => setTimeout(r, 100));
+    await pc.sheet.render({ force: true, position: { left: 10, top: 10, width: 900, height: 1160 } });
+  }, NAME);
+  const sheet = gm.locator(".sots-extras.sots-hero");
+  await expect(sheet).toBeVisible({ timeout: 20_000 });
+  await expect(sheet.locator(".is-missing")).toHaveCount(0);
+  const state = await gm.evaluate((name) => {
+    const pc = /** @type {any} */ (game).actors.getName(name);
+    return { types: pc.items.map((/** @type {any} */ i) => `${i.type}:${i.name}`).filter((/** @type {string} */ t) => !t.includes("Ability:")), items: pc.items.size, keyed: pc.items.filter((/** @type {any} */ i) => i.getFlag("sots-extras", "key")).length, health: pc.system.resources?.health };
+  }, NAME);
+  // the system's occupation is the sheet's Profession
+  expect(state.types, "items besides abilities").toEqual(["personalDetail:Profession"]);
+  expect(state.items).toBe(35);
+  expect(state.keyed).toBe(34);
+  expect(state.health).toBeTruthy();
+
+  // edit mode: three circles of Charm, Health's maximum at 10; play: mark Health at 7
+  await sheet.locator("[data-action=edit]").click();
+  await sheet.locator(".sots-row", { hasText: "Charm" }).locator(".sots-pip").nth(2).click();
+  await sheet.locator(".sots-track", { hasText: "Health" }).locator(".sots-tpip", { hasText: /^10$/ }).click();
+  await sheet.locator("[data-action=edit]").click();
+  await sheet.locator(".sots-track", { hasText: "Health" }).locator(".sots-tpip", { hasText: /^7$/ }).click();
+  await expect
+    .poll(() => gm.evaluate((name) => {
+      const pc = /** @type {any} */ (game).actors.getName(name);
+      const charm = pc.items.find((/** @type {any} */ i) => i.name === "Charm");
+      return [charm.system.rating, charm.system.pool, pc.system.resources.health.value, pc.system.resources.health.max];
+    }, NAME))
+    .toEqual([3, 3, 7, 10]);
+  await gm.evaluate(() => document.fonts.ready);
+  await sheet.screenshot({ path: "aia-tmp/shots/hero-sheet.png" });
+});

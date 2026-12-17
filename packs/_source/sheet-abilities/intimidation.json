@@ -1,0 +1,21 @@
+{
+  "_id": "SnHf8MKUS0veBauu",
+  "_key": "!items!SnHf8MKUS0veBauu",
+  "img": "icons/svg/item-bag.svg",
+  "sort": 300,
+  "name": "Intimidation",
+  "type": "investigativeAbility",
+  "system": {
+    "categoryId": "Social",
+    "rating": 0,
+    "pool": 0,
+    "min": 0,
+    "max": 5,
+    "hideIfZeroRated": false
+  },
+  "flags": {
+    "sots-extras": {
+      "key": "intimidation"
+    }
+  }
+}

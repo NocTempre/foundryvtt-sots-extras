@@ -1,0 +1,159 @@
+/**
+ * What the blank character sheet prints, as data: its ability groups, the
+ * abilities in each, the Talent under each General ability, and the combat
+ * abilities. These are the names the owner's exception ships (docs/IP.md):
+ * printed on the blank sheet, so they need no import. Nothing here is a rule
+ * or a value read off a page.
+ *
+ * Pure data and pure functions: the sheet, the pack builder and the unit tests
+ * all read it.
+ */
+
+/** Page of the blank sheet in the baseline book, for tooltips. */
+export const SHEET_PAGE = "LF p. 38";
+
+/** The investigative groups, in the sheet's reading order (three columns, two stacked). */
+export const INVESTIGATIVE = [
+  { group: "Social", abilities: ["Charm", "Command", "Intimidation", "Liar’s Tell", "Nobility", "Servility", "Taunt", "Trustworthy"] },
+  { group: "Sentinel", abilities: ["Felonious Intent", "Laws & Traditions", "Spirit Sight", "Vigilance"] },
+  { group: "Thief", abilities: ["City’s Secrets", "Ridiculous Luck", "Scurrilous Rumors", "Skulduggery"] },
+  { group: "Sorcerer", abilities: ["Corruption", "Forgotten Lore", "Leechcraft", "Prophecy"] },
+  { group: "Warrior", abilities: ["Know Monstrosities", "Spot Frailty", "Tactics of Death", "Wilderness Mastery"] },
+];
+
+/** The General abilities, each with the Talent the sheet prints under its eighth circle. */
+export const GENERAL = [
+  { name: "Athletics", talent: "Dodge" },
+  { name: "Bind Wounds", talent: "Plenty of Leeches" },
+  { name: "Burglary", talent: "Fast Hands" },
+  { name: "Preparedness", talent: "Flashback" },
+  { name: "Stealth", talent: "Where’d She Go?" },
+  { name: "Sorcery", talent: "Blast", combat: true },
+  { name: "Sway", talent: "Play to the Crowd", combat: true },
+  { name: "Warfare", talent: "Cleave", combat: true },
+];
+
+/** The two tracks, each a General ability linked to a resource of the same key. */
+export const TRACKS = [
+  { name: "Health", key: "health", threshold: "hitThreshold", soak: "armor", soakLabel: "Armor" },
+  { name: "Morale", key: "morale", threshold: "moraleThreshold", soak: "grit", soakLabel: "Grit" },
+];
+
+/** Circles the sheet prints: per investigative ability, per General ability, the track's ends, per Allegiance line. */
+export const CIRCLES = { investigative: 5, general: 15, trackMin: -12, trackMax: 15, allegiance: 5, allegianceLines: 5, lifestyle: 2, best: 3 };
+
+/** The General circle the sheet marks with its Talent (1-based). */
+export const TALENT_CIRCLE = 8;
+
+/**
+ * A stable key for a printed name: lower case ASCII, words joined by hyphens.
+ * @param {string} name
+ * @returns {string}
+ */
+export function keyOf(name) {
+  return name
+    .normalize("NFKD")
+    .replace(/[’']/g, "")
+    .replace(/&/g, "and")
+    .replace(/[^A-Za-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .toLowerCase();
+}
+
+/**
+ * Every ability the sheet prints, as the item data the GUMSHOE system stores
+ * (its `investigativeAbility` and `generalAbility` schemas), with our key in a
+ * flag so the sheet finds each one whatever it is renamed to.
+ * @param {string} moduleId
+ * @returns {{name: string, type: string, system: object, flags: object}[]}
+ */
+export function sheetAbilities(moduleId) {
+  const flag = (/** @type {string} */ key, /** @type {object} */ more = {}) => ({ [moduleId]: { key, ...more } });
+  const out = [];
+  for (const { group, abilities } of INVESTIGATIVE) {
+    for (const name of abilities) {
+      out.push({
+        name,
+        type: "investigativeAbility",
+        system: { categoryId: group, rating: 0, pool: 0, min: 0, max: CIRCLES.investigative, hideIfZeroRated: false },
+        flags: flag(keyOf(name)),
+      });
+    }
+  }
+  for (const { name, talent, combat } of GENERAL) {
+    out.push({
+      name,
+      type: "generalAbility",
+      system: {
+        categoryId: "General",
+        rating: 0,
+        pool: 0,
+        min: 0,
+        max: CIRCLES.general,
+        // the Talent's name only; what it does arrives by import
+        unlocks: [{ id: keyOf(talent), rating: TALENT_CIRCLE, description: talent }],
+      },
+      flags: flag(keyOf(name), { talent, combat: Boolean(combat) }),
+    });
+  }
+  for (const { name, key } of TRACKS) {
+    out.push({
+      name,
+      type: "generalAbility",
+      system: {
+        categoryId: "General",
+        rating: 0,
+        pool: 0,
+        min: CIRCLES.trackMin,
+        max: CIRCLES.trackMax,
+        linkToResource: true,
+        resourceId: key,
+        excludeFromGeneralRefresh: true,
+        hideIfZeroRated: false,
+      },
+      flags: flag(key, { track: true }),
+    });
+  }
+  return out;
+}
+
+/**
+ * The circles of a row, each with what it shows: filled (a point in the pool),
+ * spent (rated but not in the pool), or open.
+ * @param {number} count circles on the row
+ * @param {number} rating
+ * @param {number} pool
+ * @returns {{n: number, state: "filled"|"spent"|"open"}[]}
+ */
+export function circles(count, rating, pool) {
+  return Array.from({ length: count }, (_, i) => {
+    const n = i + 1;
+    const state = n <= Math.min(pool, rating) ? "filled" : n <= rating ? "spent" : "open";
+    return { n, state };
+  });
+}
+
+/**
+ * The track's circles from its low end to its high end: `current` is marked,
+ * `max` ringed, as the pregens mark them.
+ * @param {number} current
+ * @param {number} max
+ * @returns {{n: number, current: boolean, max: boolean, below: boolean}[]}
+ */
+export function trackCircles(current, max) {
+  const out = [];
+  for (let n = CIRCLES.trackMin; n <= CIRCLES.trackMax; n++) out.push({ n, current: n === current, max: n === max, below: n < 0 });
+  return out;
+}
+
+/**
+ * The value a click on circle `n` sets: the circle's number, or one less when
+ * it is already the value, so a second click takes the point back.
+ * @param {number} n the circle clicked (1-based)
+ * @param {number} value the value now
+ * @param {number} [floor]
+ * @returns {number}
+ */
+export function clickValue(n, value, floor = 0) {
+  return n === value ? Math.max(floor, n - 1) : n;
+}

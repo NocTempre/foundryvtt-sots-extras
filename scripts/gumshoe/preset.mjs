@@ -16,7 +16,7 @@
 import { THEME_ID } from "./theme.mjs";
 
 export const PRESET_ID = "sotsExtrasPreset";
-export const PRESET_VERSION = 3;
+export const PRESET_VERSION = 4;
 
 /** @type {Record<string, unknown> & {schemaVersion: "v1", displayName: string}} */
 export const PRESET = {
@@ -35,8 +35,8 @@ export const PRESET = {
     { name: "What is Best in Life?", type: "text" },
   ],
   longNotes: ["Gear", "Sorcerous Spheres", "Notes"],
-  // No SotS ability compendium yet: new characters start empty rather than with another game's abilities.
-  newPCPacks: [],
+  // A new hero gets every ability the blank sheet prints, Health and Morale included.
+  newPCPacks: ["sots-extras.sheet-abilities"],
   newNPCPacks: [],
   useBoost: false,
   hideTestDifficulty: false,

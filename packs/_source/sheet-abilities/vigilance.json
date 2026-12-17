@@ -1,0 +1,21 @@
+{
+  "_id": "l1eu2aka7OhRMDQr",
+  "_key": "!items!l1eu2aka7OhRMDQr",
+  "img": "icons/svg/item-bag.svg",
+  "sort": 1200,
+  "name": "Vigilance",
+  "type": "investigativeAbility",
+  "system": {
+    "categoryId": "Sentinel",
+    "rating": 0,
+    "pool": 0,
+    "min": 0,
+    "max": 5,
+    "hideIfZeroRated": false
+  },
+  "flags": {
+    "sots-extras": {
+      "key": "vigilance"
+    }
+  }
+}

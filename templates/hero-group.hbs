@@ -1,0 +1,12 @@
+<div class="sots-box sots-group">
+  <h3 class="sots-grouptitle">{{group}}</h3>
+  {{#each rows}}
+  <div class="sots-row {{#if missing}}is-missing{{/if}}" data-item-id="{{id}}">
+    <button type="button" class="sots-name" data-action="test" {{#if missing}}disabled{{/if}}>{{name}}</button>
+    {{#if frailty}}<span class="sots-frailty">{{#each frailty}}<button type="button" class="{{#if on}}on{{/if}}" data-action="mark" data-kind="frailty" data-key="{{key}}" aria-pressed="{{on}}">{{name}}</button>{{/each}}</span>{{/if}}
+    <span class="sots-pips">
+      {{#each circles}}<button type="button" class="sots-pip {{state}}" data-action="pip" data-n="{{n}}" {{#if ../missing}}disabled{{/if}} aria-label="{{n}}"></button>{{/each}}
+    </span>
+  </div>
+  {{/each}}
+</div>

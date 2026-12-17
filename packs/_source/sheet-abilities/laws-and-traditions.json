@@ -1,0 +1,21 @@
+{
+  "_id": "B5qg7nxAnAIsWAic",
+  "_key": "!items!B5qg7nxAnAIsWAic",
+  "img": "icons/svg/item-bag.svg",
+  "sort": 1000,
+  "name": "Laws & Traditions",
+  "type": "investigativeAbility",
+  "system": {
+    "categoryId": "Sentinel",
+    "rating": 0,
+    "pool": 0,
+    "min": 0,
+    "max": 5,
+    "hideIfZeroRated": false
+  },
+  "flags": {
+    "sots-extras": {
+      "key": "laws-and-traditions"
+    }
+  }
+}

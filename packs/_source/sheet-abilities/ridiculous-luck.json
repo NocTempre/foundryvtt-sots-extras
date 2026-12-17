@@ -1,0 +1,21 @@
+{
+  "_id": "nL11SAOeJ7cbIYDI",
+  "_key": "!items!nL11SAOeJ7cbIYDI",
+  "img": "icons/svg/item-bag.svg",
+  "sort": 1400,
+  "name": "Ridiculous Luck",
+  "type": "investigativeAbility",
+  "system": {
+    "categoryId": "Thief",
+    "rating": 0,
+    "pool": 0,
+    "min": 0,
+    "max": 5,
+    "hideIfZeroRated": false
+  },
+  "flags": {
+    "sots-extras": {
+      "key": "ridiculous-luck"
+    }
+  }
+}

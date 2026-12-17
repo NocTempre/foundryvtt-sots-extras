@@ -1,0 +1,658 @@
+/*
+ * The hero sheet, styled after the blank character sheet: maroon rules and
+ * labels on a flat pale page, boxes with one cut corner, notched banners,
+ * group titles in an uncial face. Colours, fonts and shapes only; the page's
+ * paper texture and the title art arrive by import (docs/IP.md).
+ */
+.sots-extras.sots-hero {
+  --sots-extras-ink: #6e1f17;
+  --sots-extras-ink-soft: #8d3a2f;
+  --sots-extras-talent: #c0281c;
+  --sots-extras-paper: #ede6da;
+  --sots-extras-paper-deep: #e2d8c7;
+  --sots-extras-cream: #f8f1e4;
+  --sots-extras-text: #2b1a14;
+  --sots-extras-cut: 14px;
+  --sots-extras-pip: 12px;
+}
+
+.sots-extras.sots-hero .window-content {
+  padding: 0;
+  background: var(--sots-extras-paper);
+  color: var(--sots-extras-text);
+  font-family: "EB Garamond", Georgia, serif;
+}
+
+.sots-extras .sots-page {
+  display: grid;
+  gap: 8px;
+  padding: 10px 14px 16px;
+  font-size: 14px;
+}
+
+.sots-extras :where(.sots-page button) {
+  all: unset;
+  cursor: pointer;
+}
+
+.sots-extras :where(.sots-page input),
+.sots-extras :where(.sots-page select),
+.sots-extras :where(.sots-page textarea) {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--sots-extras-text);
+  font: inherit;
+  box-shadow: none;
+}
+
+/* Toolbar: the module's own controls, kept off the sheet's face */
+.sots-extras .sots-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--sots-extras-paper-deep);
+  font-size: 13px;
+}
+
+.sots-extras .sots-toolbar > button {
+  padding: 2px 8px;
+  border: 1px solid var(--sots-extras-ink);
+  color: var(--sots-extras-ink);
+}
+
+.sots-extras .sots-toolbar > button.active {
+  background: var(--sots-extras-ink);
+  color: var(--sots-extras-cream);
+}
+
+.sots-extras .sots-party {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  color: var(--sots-extras-ink);
+}
+
+.sots-extras .sots-party button {
+  width: 18px;
+  border: 1px solid var(--sots-extras-ink);
+  text-align: center;
+}
+
+.sots-extras .sots-party-value {
+  min-width: 2ch;
+  text-align: center;
+}
+
+/* Boxes: a maroon rule with the bottom-right corner cut */
+.sots-extras .sots-box {
+  position: relative;
+  border: 1.5px solid var(--sots-extras-ink);
+  background: var(--sots-extras-paper);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--sots-extras-cut)), calc(100% - var(--sots-extras-cut)) 100%, 0 100%);
+}
+
+.sots-extras .sots-box::after {
+  content: "";
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: calc(var(--sots-extras-cut) * 1.42);
+  border-top: 1.5px solid var(--sots-extras-ink);
+  transform: rotate(-45deg);
+  transform-origin: right bottom;
+  translate: 0 calc(var(--sots-extras-cut) * -1);
+}
+
+.sots-extras .sots-label,
+.sots-extras .sots-name,
+.sots-extras .sots-boxtitle {
+  color: var(--sots-extras-ink);
+  font-weight: 600;
+}
+
+.sots-extras .sots-boxtitle {
+  font-family: "EB Garamond", Georgia, serif;
+  margin: 4px 0 6px;
+  border: 0;
+  font-size: 17px;
+  text-align: center;
+}
+
+/* Banners: a maroon bar with notched ends */
+.sots-extras .sots-banner {
+  margin: 0;
+  padding: 2px 0;
+  border: 0;
+  background: var(--sots-extras-ink);
+  color: var(--sots-extras-cream);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 14px;
+  font-variant: small-caps;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-align: center;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 50%, 100% 100%, 0 100%, 8px 50%);
+}
+
+.sots-extras .sots-banner-plain {
+  height: 12px;
+  padding: 0;
+}
+
+/* Top: identity, title and best things, portrait */
+.sots-extras .sots-top {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 12px;
+}
+
+.sots-extras .sots-ident {
+  display: flex;
+  flex-direction: column;
+}
+
+.sots-extras .sots-cell {
+  display: flex;
+  flex-direction: column;
+  padding: 3px 6px 4px;
+  border-bottom: 1px solid var(--sots-extras-ink);
+}
+
+.sots-extras .sots-cell:last-child {
+  border-bottom: 0;
+}
+
+.sots-extras .sots-cell .sots-label {
+  font-size: 15px;
+}
+
+.sots-extras .sots-cell input[type="text"] {
+  height: 22px;
+  padding: 0;
+}
+
+.sots-extras .sots-truename {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  align-items: center;
+  column-gap: 6px;
+}
+
+.sots-extras .sots-truename input[type="checkbox"] {
+  appearance: none;
+  background: var(--sots-extras-paper);
+  width: 13px;
+  height: 13px;
+  margin: 0;
+  border: 1.2px solid var(--sots-extras-ink);
+  accent-color: var(--sots-extras-ink);
+}
+
+.sots-extras .sots-truename input[type="checkbox"]:checked {
+  background: var(--sots-extras-ink);
+}
+
+.sots-extras .sots-note {
+  grid-column: 1 / -1;
+  color: var(--sots-extras-text);
+  font-size: 10px;
+}
+
+.sots-extras .sots-grow {
+  flex: 1;
+}
+
+.sots-extras .sots-grow textarea {
+  flex: 1;
+  min-height: 48px;
+  padding: 0;
+  resize: none;
+}
+
+.sots-extras .sots-middle {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sots-extras .sots-wordmark {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #d8532c;
+  font-family: "Uncial Antiqua", "EB Garamond", serif;
+  font-size: 30px;
+  line-height: 0.95;
+}
+
+.sots-extras .sots-wordmark .small {
+  font-size: 18px;
+}
+
+.sots-extras .sots-best {
+  flex: 1;
+  padding: 0 12px 14px;
+}
+
+.sots-extras .sots-best-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.sots-extras .sots-best-line input {
+  flex: 1;
+  height: 20px;
+  border-bottom: 1px solid var(--sots-extras-ink);
+}
+
+.sots-extras .sots-portrait {
+  display: flex;
+  flex-direction: column;
+}
+
+.sots-extras .sots-portrait-img {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 6px 18px;
+}
+
+.sots-extras .sots-portrait-img img {
+  max-width: 100%;
+  max-height: 160px;
+  border: 0;
+  object-fit: contain;
+}
+
+/* Rating circles */
+.sots-extras .sots-pips {
+  display: flex;
+  gap: 3px;
+}
+
+.sots-extras .sots-pip {
+  display: inline-block;
+  box-sizing: border-box;
+  width: var(--sots-extras-pip);
+  height: var(--sots-extras-pip);
+  border: 1.2px solid var(--sots-extras-ink);
+  border-radius: 50%;
+}
+
+.sots-extras .sots-pip.filled {
+  background: var(--sots-extras-ink);
+}
+
+.sots-extras .sots-pip.spent {
+  background: radial-gradient(circle, var(--sots-extras-ink-soft) 0 22%, transparent 26%);
+}
+
+.sots-extras .sots-pip.talent {
+  border: 2px solid var(--sots-extras-talent);
+}
+
+.sots-extras .sots-pip.talent.filled {
+  background: var(--sots-extras-talent);
+}
+
+/* Investigative abilities: three columns, two of them stacked */
+.sots-extras .sots-investigative {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+}
+
+.sots-extras .sots-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sots-extras .sots-group {
+  flex: 1;
+  padding: 0 6px 14px;
+}
+
+.sots-extras .sots-grouptitle {
+  margin: 2px 0;
+  border: 0;
+  color: var(--sots-extras-ink);
+  font-family: "Uncial Antiqua", "EB Garamond", serif;
+  font-size: 18px;
+  font-weight: 400;
+  text-align: center;
+}
+
+.sots-extras .sots-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  min-height: 19px;
+}
+
+.sots-extras .sots-row .sots-pips {
+  grid-column: 3;
+}
+
+.sots-extras .sots-frailty {
+  display: flex;
+  flex-direction: column;
+  margin-right: 4px;
+  font-family: Arial, sans-serif;
+  font-size: 8px;
+  line-height: 1.1;
+}
+
+.sots-extras .sots-frailty button {
+  padding: 0 2px;
+  color: var(--sots-extras-text);
+}
+
+.sots-extras .sots-frailty button.on {
+  outline: 1px solid var(--sots-extras-ink);
+  border-radius: 40%;
+}
+
+.sots-extras .sots-name {
+  overflow: hidden;
+  font-size: 14px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sots-extras .is-missing .sots-name {
+  font-style: italic;
+}
+
+/* General abilities, Allegiances, Wealth */
+.sots-extras .sots-mid {
+  display: grid;
+  grid-template-columns: 56fr 44fr;
+  gap: 8px;
+}
+
+.sots-extras .sots-general-wrap,
+.sots-extras .sots-side {
+  display: flex;
+  flex-direction: column;
+}
+
+.sots-extras .sots-general {
+  flex: 1;
+  padding: 4px 6px 16px;
+}
+
+.sots-extras .sots-grow-row {
+  display: grid;
+  grid-template-columns: 92px 18px 16px 1fr;
+  align-items: center;
+  column-gap: 4px;
+  min-height: 25px;
+}
+
+.sots-extras .sots-icon {
+  display: flex;
+  justify-content: center;
+}
+
+.sots-extras .sots-swords {
+  display: flex;
+  color: #5b6f86;
+}
+
+.sots-extras .sots-swords-svg {
+  width: 16px;
+  height: 16px;
+}
+
+.sots-extras .sots-square {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 12px;
+  height: 13px;
+  border: 1.2px solid var(--sots-extras-ink);
+  border-radius: 3px;
+}
+
+.sots-extras .sots-square.filled {
+  background: var(--sots-extras-ink);
+}
+
+.sots-extras .sots-grow-row .sots-pips {
+  gap: 2px;
+}
+
+.sots-extras .sots-pipcell {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+
+.sots-extras .sots-talent {
+  position: absolute;
+  top: 12px;
+  color: var(--sots-extras-text);
+  font-family: Arial, sans-serif;
+  font-size: 7.5px;
+  white-space: nowrap;
+}
+
+.sots-extras .sots-allegiances {
+  padding: 6px 6px 16px;
+}
+
+.sots-extras .sots-line-row {
+  display: grid;
+  grid-template-columns: 54px 1fr auto;
+  align-items: center;
+  column-gap: 4px;
+  min-height: 21px;
+}
+
+.sots-extras .sots-line-row select {
+  height: 19px;
+  padding: 0;
+  border-bottom: 1px solid var(--sots-extras-ink);
+  font-size: 12px;
+}
+
+.sots-extras .sots-favors {
+  display: flex;
+  grid-column: 2 / -1;
+  gap: 10px;
+  justify-content: flex-end;
+  color: var(--sots-extras-ink);
+  font-size: 11px;
+}
+
+.sots-extras .sots-favors input {
+  width: 3ch;
+  height: 16px;
+  border-bottom: 1px solid var(--sots-extras-ink);
+  text-align: center;
+}
+
+.sots-extras .sots-side .sots-banner-plain {
+  margin-top: 8px;
+}
+
+.sots-extras .sots-wealth {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  padding: 6px 8px 16px;
+}
+
+.sots-extras .sots-wealth-row {
+  display: grid;
+  grid-template-columns: 70px 1fr auto auto;
+  align-items: center;
+  column-gap: 4px;
+}
+
+.sots-extras .sots-framed {
+  grid-column: 2 / -1;
+  height: 26px;
+  border: 1.2px solid var(--sots-extras-ink);
+  border-radius: 6px;
+}
+
+.sots-extras .sots-lined {
+  height: 20px;
+  border-bottom: 1px solid var(--sots-extras-ink);
+}
+
+/* Health and Morale tracks, Thresholds, Armor and Grit */
+.sots-extras .sots-tracks {
+  display: grid;
+  grid-template-columns: 1fr 108px;
+  gap: 8px;
+  align-items: center;
+}
+
+.sots-extras .sots-trackbox {
+  padding: 4px 6px 6px;
+}
+
+.sots-extras .sots-track {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.sots-extras .sots-track .sots-label {
+  width: 52px;
+  font-size: 14px;
+}
+
+.sots-extras .sots-tpip {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 17px;
+  border: 1px solid var(--sots-extras-ink);
+  border-radius: 50%;
+  color: #4d6b3a;
+  font-family: Arial, sans-serif;
+  font-size: 7.5px;
+}
+
+.sots-extras .sots-tpip.below {
+  color: var(--sots-extras-talent);
+}
+
+.sots-extras .sots-tpip.max {
+  box-shadow: 0 0 0 1.5px var(--sots-extras-paper), 0 0 0 2.6px var(--sots-extras-ink);
+}
+
+.sots-extras .sots-tpip.current {
+  background: var(--sots-extras-ink);
+  color: var(--sots-extras-cream);
+  font-weight: 700;
+}
+
+.sots-extras .sots-statbox {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: auto 22px 22px auto;
+  border: 0;
+}
+
+.sots-extras .sots-statbox input {
+  height: 22px;
+  border: 1.2px solid var(--sots-extras-ink);
+  text-align: center;
+}
+
+.sots-extras .sots-statbox input:nth-of-type(1) {
+  border-radius: 8px 0 0;
+}
+
+.sots-extras .sots-statbox input:nth-of-type(2) {
+  border-left: 0;
+  border-radius: 0 8px 0 0;
+}
+
+.sots-extras .sots-statbox input:nth-of-type(3) {
+  border-top: 0;
+  border-radius: 0 0 0 8px;
+}
+
+.sots-extras .sots-statbox input:nth-of-type(4) {
+  border-top: 0;
+  border-left: 0;
+  border-radius: 0 0 8px;
+}
+
+.sots-extras .sots-mini {
+  color: var(--sots-extras-text);
+  font-family: Arial, sans-serif;
+  font-size: 8px;
+  text-align: center;
+}
+
+/* Gear and Sorcerous Spheres */
+.sots-extras .sots-bottom {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.sots-extras .sots-notes {
+  display: flex;
+  flex-direction: column;
+  height: 150px;
+  padding: 4px 8px 16px;
+}
+
+.sots-extras .sots-notes textarea {
+  flex: 1;
+  padding: 0;
+  resize: none;
+}
+
+.sots-extras .sots-affects {
+  display: flex;
+  gap: 18px;
+  justify-content: center;
+  font-family: Arial, sans-serif;
+  font-size: 9px;
+}
+
+/* Edit mode: the circles set ratings, so say so */
+.sots-extras .sots-page.is-editing .sots-pip,
+.sots-extras .sots-page.is-editing .sots-tpip {
+  border-style: dashed;
+}
+
+/* Roll dialogs */
+.sots-extras.sots-roll-dialog .form-group input {
+  max-width: 8em;
+}
+
+/* States, last so nothing above overrides them */
+.sots-extras .sots-name:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+.sots-extras .sots-page button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.sots-extras .sots-page button:focus-visible,
+.sots-extras .sots-page input:focus-visible,
+.sots-extras .sots-page select:focus-visible,
+.sots-extras .sots-page textarea:focus-visible {
+  outline: 2px solid #b0650a;
+  outline-offset: 1px;
+}

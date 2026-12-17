@@ -21,7 +21,9 @@ async function openSheets(page) {
     for (const i of g.items.filter((/** @type {any} */ x) => x.name.startsWith(name))) await i.delete();
     const Actor = /** @type {any} */ (foundry.documents.Actor);
     const Item = /** @type {any} */ (foundry.documents.Item);
-    const pc = await Actor.create({ name: `${name} hero`, type: "pc" });
+    // the system's own character sheet: the module's hero sheet is the default and draws no theme
+    const systemPc = Object.keys(/** @type {any} */ (globalThis).CONFIG.Actor.sheetClasses.pc).find((k) => k.startsWith("investigator."));
+    const pc = await Actor.create({ name: `${name} hero`, type: "pc", flags: { core: { sheetClass: systemPc } } });
     const npc = await Actor.create({ name: `${name} foe`, type: "npc" });
     const item = await Item.create({ name: `${name} blade`, type: "weapon" });
     await pc.sheet.render({ force: true, position: { left: 20, top: 20, width: 760, height: 820 } });

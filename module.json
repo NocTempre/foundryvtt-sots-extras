@@ -30,7 +30,8 @@
   ],
   "styles": [
     "styles/fonts.css",
-    "styles/sots-extras.css"
+    "styles/sots-extras.css",
+    "styles/sheet.css"
   ],
   "languages": [
     {
@@ -42,6 +43,33 @@
       "lang": "en",
       "name": "English",
       "path": "lang/en/gumshoe.json"
+    },
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en/sheet.json"
+    }
+  ],
+  "packs": [
+    {
+      "name": "sheet-abilities",
+      "label": "Character sheet abilities",
+      "path": "packs/sheet-abilities",
+      "type": "Item",
+      "system": "investigator",
+      "ownership": {
+        "PLAYER": "OBSERVER",
+        "ASSISTANT": "OWNER"
+      }
+    }
+  ],
+  "packFolders": [
+    {
+      "name": "Swords of the Serpentine",
+      "sorting": "a",
+      "packs": [
+        "sheet-abilities"
+      ]
     }
   ]
 }

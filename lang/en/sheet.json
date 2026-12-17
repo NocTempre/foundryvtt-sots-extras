@@ -1,0 +1,40 @@
+{
+  "SOTS-EXTRAS": {
+    "Sheet": {
+      "HeroLabel": "Swords of the Serpentine hero",
+      "FoeLabel": "Swords of the Serpentine foe",
+      "Title": "Hero",
+      "Edit": "Edit",
+      "EditHint": "Edit mode: circles set ratings and the track maximum. Play mode: circles spend and mark.",
+      "Refresh": "Refresh",
+      "RefreshHint": "Refill every pool to its rating",
+      "AddAbilities": "Add {count} missing sheet abilities",
+      "PartyPool": "Party pool",
+      "PartyPoolHint": "A counter the whole party shares; the GM moves it. What it buys arrives with the import (LF p. 8).",
+      "Damage": "Damage roll",
+      "DamageHint": "Roll damage: you type the dice and the modifier",
+      "BoxHint": "A box the sheet prints beside each General ability (LF p. 38)",
+      "Slot": "Faction {n}",
+      "Side": "Ally or Enemy",
+      "Ally": "Ally",
+      "Enemy": "Enemy",
+      "Faction": "Faction",
+      "Favors": "Favors",
+      "FavorsHint": "Favors with this faction",
+      "Grudges": "Grudges",
+      "GrudgesHint": "Grudges with this faction"
+    },
+    "Roll": {
+      "TestTitle": "Test: {name}",
+      "SpendTitle": "Spend: {name}",
+      "DamageTitle": "Damage: {name}",
+      "Spend": "Points to spend",
+      "Difficulty": "Difficulty (blank: the GM sets it)",
+      "Roll": "Roll",
+      "SpendOk": "Spend",
+      "Dice": "Dice",
+      "Modifier": "Modifier",
+      "DamageFlavor": "Damage: {name}"
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "_id": "FKNVhX0VBaFGsSjW",
+  "_key": "!items!FKNVhX0VBaFGsSjW",
+  "img": "icons/svg/item-bag.svg",
+  "sort": 800,
+  "name": "Trustworthy",
+  "type": "investigativeAbility",
+  "system": {
+    "categoryId": "Social",
+    "rating": 0,
+    "pool": 0,
+    "min": 0,
+    "max": 5,
+    "hideIfZeroRated": false
+  },
+  "flags": {
+    "sots-extras": {
+      "key": "trustworthy"
+    }
+  }
+}

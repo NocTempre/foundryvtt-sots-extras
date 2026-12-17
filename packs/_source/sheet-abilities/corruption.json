@@ -1,0 +1,21 @@
+{
+  "_id": "uaOFs5PXwJUaqR67",
+  "_key": "!items!uaOFs5PXwJUaqR67",
+  "img": "icons/svg/item-bag.svg",
+  "sort": 1700,
+  "name": "Corruption",
+  "type": "investigativeAbility",
+  "system": {
+    "categoryId": "Sorcerer",
+    "rating": 0,
+    "pool": 0,
+    "min": 0,
+    "max": 5,
+    "hideIfZeroRated": false
+  },
+  "flags": {
+    "sots-extras": {
+      "key": "corruption"
+    }
+  }
+}

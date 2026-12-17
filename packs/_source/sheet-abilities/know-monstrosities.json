@@ -1,0 +1,21 @@
+{
+  "_id": "ynKY5ZwDopZvyOCE",
+  "_key": "!items!ynKY5ZwDopZvyOCE",
+  "img": "icons/svg/item-bag.svg",
+  "sort": 2100,
+  "name": "Know Monstrosities",
+  "type": "investigativeAbility",
+  "system": {
+    "categoryId": "Warrior",
+    "rating": 0,
+    "pool": 0,
+    "min": 0,
+    "max": 5,
+    "hideIfZeroRated": false
+  },
+  "flags": {
+    "sots-extras": {
+      "key": "know-monstrosities"
+    }
+  }
+}

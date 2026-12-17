@@ -1,0 +1,21 @@
+{
+  "_id": "FxspfQPd7ikGLciX",
+  "_key": "!items!FxspfQPd7ikGLciX",
+  "img": "icons/svg/item-bag.svg",
+  "sort": 700,
+  "name": "Taunt",
+  "type": "investigativeAbility",
+  "system": {
+    "categoryId": "Social",
+    "rating": 0,
+    "pool": 0,
+    "min": 0,
+    "max": 5,
+    "hideIfZeroRated": false
+  },
+  "flags": {
+    "sots-extras": {
+      "key": "taunt"
+    }
+  }
+}

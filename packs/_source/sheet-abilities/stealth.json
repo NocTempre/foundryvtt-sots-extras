@@ -1,0 +1,29 @@
+{
+  "_id": "2NMSmlptDtmxv6HI",
+  "_key": "!items!2NMSmlptDtmxv6HI",
+  "img": "icons/svg/item-bag.svg",
+  "sort": 2900,
+  "name": "Stealth",
+  "type": "generalAbility",
+  "system": {
+    "categoryId": "General",
+    "rating": 0,
+    "pool": 0,
+    "min": 0,
+    "max": 15,
+    "unlocks": [
+      {
+        "id": "whered-she-go",
+        "rating": 8,
+        "description": "Where’d She Go?"
+      }
+    ]
+  },
+  "flags": {
+    "sots-extras": {
+      "key": "stealth",
+      "talent": "Where’d She Go?",
+      "combat": false
+    }
+  }
+}

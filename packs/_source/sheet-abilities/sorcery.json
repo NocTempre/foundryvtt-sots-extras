@@ -1,0 +1,29 @@
+{
+  "_id": "2aUON2bbal068WLF",
+  "_key": "!items!2aUON2bbal068WLF",
+  "img": "icons/svg/item-bag.svg",
+  "sort": 3000,
+  "name": "Sorcery",
+  "type": "generalAbility",
+  "system": {
+    "categoryId": "General",
+    "rating": 0,
+    "pool": 0,
+    "min": 0,
+    "max": 15,
+    "unlocks": [
+      {
+        "id": "blast",
+        "rating": 8,
+        "description": "Blast"
+      }
+    ]
+  },
+  "flags": {
+    "sots-extras": {
+      "key": "sorcery",
+      "talent": "Blast",
+      "combat": true
+    }
+  }
+}

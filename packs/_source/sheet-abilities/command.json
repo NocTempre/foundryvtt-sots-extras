@@ -1,0 +1,21 @@
+{
+  "_id": "uaZb2BN7uwrdP8lx",
+  "_key": "!items!uaZb2BN7uwrdP8lx",
+  "img": "icons/svg/item-bag.svg",
+  "sort": 200,
+  "name": "Command",
+  "type": "investigativeAbility",
+  "system": {
+    "categoryId": "Social",
+    "rating": 0,
+    "pool": 0,
+    "min": 0,
+    "max": 5,
+    "hideIfZeroRated": false
+  },
+  "flags": {
+    "sots-extras": {
+      "key": "command"
+    }
+  }
+}

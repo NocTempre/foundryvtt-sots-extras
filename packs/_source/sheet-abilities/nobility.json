@@ -1,0 +1,21 @@
+{
+  "_id": "hZpTHb1H9Xtvxd1R",
+  "_key": "!items!hZpTHb1H9Xtvxd1R",
+  "img": "icons/svg/item-bag.svg",
+  "sort": 500,
+  "name": "Nobility",
+  "type": "investigativeAbility",
+  "system": {
+    "categoryId": "Social",
+    "rating": 0,
+    "pool": 0,
+    "min": 0,
+    "max": 5,
+    "hideIfZeroRated": false
+  },
+  "flags": {
+    "sots-extras": {
+      "key": "nobility"
+    }
+  }
+}

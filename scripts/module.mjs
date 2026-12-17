@@ -4,11 +4,13 @@
  * pass.
  */
 import { configure, registerGumshoe, restore } from "./gumshoe/configure.mjs";
+import { registerSheets } from "./sheet/register.mjs";
 
 /** The module's id, its flags scope and its settings namespace. */
 export const MODULE_ID = "sots-extras";
 
 registerGumshoe();
+registerSheets();
 
 Hooks.once("init", () => {
   const mod = game.modules?.get(MODULE_ID);

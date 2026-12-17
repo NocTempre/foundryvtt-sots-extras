@@ -1,0 +1,29 @@
+{
+  "_id": "0GG5G3EMP0M86klN",
+  "_key": "!items!0GG5G3EMP0M86klN",
+  "img": "icons/svg/item-bag.svg",
+  "sort": 3200,
+  "name": "Warfare",
+  "type": "generalAbility",
+  "system": {
+    "categoryId": "General",
+    "rating": 0,
+    "pool": 0,
+    "min": 0,
+    "max": 15,
+    "unlocks": [
+      {
+        "id": "cleave",
+        "rating": 8,
+        "description": "Cleave"
+      }
+    ]
+  },
+  "flags": {
+    "sots-extras": {
+      "key": "warfare",
+      "talent": "Cleave",
+      "combat": true
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "_id": "f7Xtx1lJF5z5HxDn",
+  "_key": "!items!f7Xtx1lJF5z5HxDn",
+  "img": "icons/svg/item-bag.svg",
+  "sort": 2700,
+  "name": "Burglary",
+  "type": "generalAbility",
+  "system": {
+    "categoryId": "General",
+    "rating": 0,
+    "pool": 0,
+    "min": 0,
+    "max": 15,
+    "unlocks": [
+      {
+        "id": "fast-hands",
+        "rating": 8,
+        "description": "Fast Hands"
+      }
+    ]
+  },
+  "flags": {
+    "sots-extras": {
+      "key": "burglary",
+      "talent": "Fast Hands",
+      "combat": false
+    }
+  }
+}

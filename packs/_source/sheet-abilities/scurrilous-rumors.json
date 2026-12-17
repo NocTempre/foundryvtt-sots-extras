@@ -1,0 +1,21 @@
+{
+  "_id": "2UjWq6S4bDWhEKfq",
+  "_key": "!items!2UjWq6S4bDWhEKfq",
+  "img": "icons/svg/item-bag.svg",
+  "sort": 1500,
+  "name": "Scurrilous Rumors",
+  "type": "investigativeAbility",
+  "system": {
+    "categoryId": "Thief",
+    "rating": 0,
+    "pool": 0,
+    "min": 0,
+    "max": 5,
+    "hideIfZeroRated": false
+  },
+  "flags": {
+    "sots-extras": {
+      "key": "scurrilous-rumors"
+    }
+  }
+}

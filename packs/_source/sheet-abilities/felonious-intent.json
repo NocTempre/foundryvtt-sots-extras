@@ -1,0 +1,21 @@
+{
+  "_id": "dNbd9pSIblsLNdvE",
+  "_key": "!items!dNbd9pSIblsLNdvE",
+  "img": "icons/svg/item-bag.svg",
+  "sort": 900,
+  "name": "Felonious Intent",
+  "type": "investigativeAbility",
+  "system": {
+    "categoryId": "Sentinel",
+    "rating": 0,
+    "pool": 0,
+    "min": 0,
+    "max": 5,
+    "hideIfZeroRated": false
+  },
+  "flags": {
+    "sots-extras": {
+      "key": "felonious-intent"
+    }
+  }
+}

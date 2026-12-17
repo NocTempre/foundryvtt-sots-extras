@@ -1,0 +1,29 @@
+{
+  "_id": "OTr4TefJ2MmB3RpP",
+  "_key": "!items!OTr4TefJ2MmB3RpP",
+  "img": "icons/svg/item-bag.svg",
+  "sort": 2500,
+  "name": "Athletics",
+  "type": "generalAbility",
+  "system": {
+    "categoryId": "General",
+    "rating": 0,
+    "pool": 0,
+    "min": 0,
+    "max": 15,
+    "unlocks": [
+      {
+        "id": "dodge",
+        "rating": 8,
+        "description": "Dodge"
+      }
+    ]
+  },
+  "flags": {
+    "sots-extras": {
+      "key": "athletics",
+      "talent": "Dodge",
+      "combat": false
+    }
+  }
+}

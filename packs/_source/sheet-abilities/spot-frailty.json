@@ -1,0 +1,21 @@
+{
+  "_id": "2LoRgpDjE17rQfev",
+  "_key": "!items!2LoRgpDjE17rQfev",
+  "img": "icons/svg/item-bag.svg",
+  "sort": 2200,
+  "name": "Spot Frailty",
+  "type": "investigativeAbility",
+  "system": {
+    "categoryId": "Warrior",
+    "rating": 0,
+    "pool": 0,
+    "min": 0,
+    "max": 5,
+    "hideIfZeroRated": false
+  },
+  "flags": {
+    "sots-extras": {
+      "key": "spot-frailty"
+    }
+  }
+}

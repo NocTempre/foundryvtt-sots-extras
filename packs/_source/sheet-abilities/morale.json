@@ -1,0 +1,25 @@
+{
+  "_id": "QgcSAUrbRrzvOIcc",
+  "_key": "!items!QgcSAUrbRrzvOIcc",
+  "img": "icons/svg/item-bag.svg",
+  "sort": 3400,
+  "name": "Morale",
+  "type": "generalAbility",
+  "system": {
+    "categoryId": "General",
+    "rating": 0,
+    "pool": 0,
+    "min": -12,
+    "max": 15,
+    "linkToResource": true,
+    "resourceId": "morale",
+    "excludeFromGeneralRefresh": true,
+    "hideIfZeroRated": false
+  },
+  "flags": {
+    "sots-extras": {
+      "key": "morale",
+      "track": true
+    }
+  }
+}

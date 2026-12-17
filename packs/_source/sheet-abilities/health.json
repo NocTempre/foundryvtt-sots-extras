@@ -1,0 +1,25 @@
+{
+  "_id": "DFSJHQyUVGgTPtup",
+  "_key": "!items!DFSJHQyUVGgTPtup",
+  "img": "icons/svg/item-bag.svg",
+  "sort": 3300,
+  "name": "Health",
+  "type": "generalAbility",
+  "system": {
+    "categoryId": "General",
+    "rating": 0,
+    "pool": 0,
+    "min": -12,
+    "max": 15,
+    "linkToResource": true,
+    "resourceId": "health",
+    "excludeFromGeneralRefresh": true,
+    "hideIfZeroRated": false
+  },
+  "flags": {
+    "sots-extras": {
+      "key": "health",
+      "track": true
+    }
+  }
+}

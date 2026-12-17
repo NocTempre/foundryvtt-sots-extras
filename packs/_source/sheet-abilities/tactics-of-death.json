@@ -1,0 +1,21 @@
+{
+  "_id": "FxWB2cl9IbMhoqOX",
+  "_key": "!items!FxWB2cl9IbMhoqOX",
+  "img": "icons/svg/item-bag.svg",
+  "sort": 2300,
+  "name": "Tactics of Death",
+  "type": "investigativeAbility",
+  "system": {
+    "categoryId": "Warrior",
+    "rating": 0,
+    "pool": 0,
+    "min": 0,
+    "max": 5,
+    "hideIfZeroRated": false
+  },
+  "flags": {
+    "sots-extras": {
+      "key": "tactics-of-death"
+    }
+  }
+}

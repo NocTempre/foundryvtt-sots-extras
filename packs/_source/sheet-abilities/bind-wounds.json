@@ -1,0 +1,29 @@
+{
+  "_id": "f5Z2rP4UAV0B6tfP",
+  "_key": "!items!f5Z2rP4UAV0B6tfP",
+  "img": "icons/svg/item-bag.svg",
+  "sort": 2600,
+  "name": "Bind Wounds",
+  "type": "generalAbility",
+  "system": {
+    "categoryId": "General",
+    "rating": 0,
+    "pool": 0,
+    "min": 0,
+    "max": 15,
+    "unlocks": [
+      {
+        "id": "plenty-of-leeches",
+        "rating": 8,
+        "description": "Plenty of Leeches"
+      }
+    ]
+  },
+  "flags": {
+    "sots-extras": {
+      "key": "bind-wounds",
+      "talent": "Plenty of Leeches",
+      "combat": false
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "_id": "uXyxkEagwCJilMR5",
+  "_key": "!items!uXyxkEagwCJilMR5",
+  "img": "icons/svg/item-bag.svg",
+  "sort": 100,
+  "name": "Charm",
+  "type": "investigativeAbility",
+  "system": {
+    "categoryId": "Social",
+    "rating": 0,
+    "pool": 0,
+    "min": 0,
+    "max": 5,
+    "hideIfZeroRated": false
+  },
+  "flags": {
+    "sots-extras": {
+      "key": "charm"
+    }
+  }
+}

@@ -1,0 +1,1 @@
+- A hero sheet laid out like the blank character sheet is the default for GUMSHOE characters: every ability it prints arrives on a new hero from the module's compendium, circles set ratings and spend pools, the Health and Morale tracks mark the value and ring the maximum, Allegiances keep points by faction slot, and tests, spends and damage rolls go to chat.

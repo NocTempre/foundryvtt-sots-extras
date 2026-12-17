@@ -1,0 +1,21 @@
+{
+  "_id": "dhJ1uzjtrJvPbxZJ",
+  "_key": "!items!dhJ1uzjtrJvPbxZJ",
+  "img": "icons/svg/item-bag.svg",
+  "sort": 1800,
+  "name": "Forgotten Lore",
+  "type": "investigativeAbility",
+  "system": {
+    "categoryId": "Sorcerer",
+    "rating": 0,
+    "pool": 0,
+    "min": 0,
+    "max": 5,
+    "hideIfZeroRated": false
+  },
+  "flags": {
+    "sots-extras": {
+      "key": "forgotten-lore"
+    }
+  }
+}

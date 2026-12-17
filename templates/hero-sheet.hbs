@@ -1,0 +1,173 @@
+<div class="sots-page {{#if editing}}is-editing{{/if}}">
+  <div class="sots-toolbar">
+    <button type="button" data-action="edit" class="{{#if editing}}active{{/if}}" data-tooltip="SOTS-EXTRAS.Sheet.EditHint">
+      <i class="fa-solid fa-pen"></i> {{localize "SOTS-EXTRAS.Sheet.Edit"}}
+    </button>
+    <button type="button" data-action="refresh" data-tooltip="SOTS-EXTRAS.Sheet.RefreshHint">
+      <i class="fa-solid fa-rotate"></i> {{localize "SOTS-EXTRAS.Sheet.Refresh"}}
+    </button>
+    {{#if missing}}
+    <button type="button" data-action="addAbilities"><i class="fa-solid fa-plus"></i> {{localize "SOTS-EXTRAS.Sheet.AddAbilities" count=missing}}</button>
+    {{/if}}
+    <span class="sots-party" data-tooltip="SOTS-EXTRAS.Sheet.PartyPoolHint">
+      {{localize "SOTS-EXTRAS.Sheet.PartyPool"}}
+      <button type="button" data-action="partyPool" data-step="-1" aria-label="-1" {{#unless isGM}}disabled{{/unless}}>−</button>
+      <b class="sots-party-value">{{partyPool}}</b>
+      <button type="button" data-action="partyPool" data-step="1" aria-label="+1" {{#unless isGM}}disabled{{/unless}}>+</button>
+    </span>
+  </div>
+
+  <section class="sots-top">
+    <div class="sots-box sots-ident">
+      <label class="sots-cell">
+        <span class="sots-label">Name</span>
+        <input type="text" name="name" value="{{actor.name}}">
+      </label>
+      <div class="sots-cell sots-truename">
+        <span class="sots-label">True Name?</span>
+        <input type="checkbox" name="flags.sots-extras.sheet.trueName" {{checked sheet.trueName}}>
+        <span class="sots-note">Check if True Name is known</span>
+      </div>
+      <label class="sots-cell">
+        <span class="sots-label">Profession</span>
+        <input type="text" data-list="profession" value="{{sheet.profession}}">
+      </label>
+      <label class="sots-cell sots-grow">
+        <span class="sots-label">Adjectives</span>
+        <textarea name="flags.sots-extras.sheet.adjectives" rows="3">{{sheet.adjectives}}</textarea>
+      </label>
+    </div>
+
+    <div class="sots-middle">
+      <div class="sots-wordmark" aria-hidden="true"><span>Swords</span><span class="small">of the</span><span>Serpentine</span></div>
+      <div class="sots-box sots-best">
+        <h3 class="sots-boxtitle">What is Best in Life?</h3>
+        {{#each sheet.best}}
+        <div class="sots-best-line">
+          <button type="button" class="sots-pip {{#if mark}}filled{{/if}}" data-action="mark" data-kind="best" data-i="{{i}}" aria-pressed="{{mark}}" aria-label="{{text}}"></button>
+          <input type="text" data-list="best" data-i="{{i}}" value="{{text}}">
+        </div>
+        {{/each}}
+      </div>
+    </div>
+
+    <div class="sots-box sots-portrait">
+      <h3 class="sots-boxtitle">Character Portrait</h3>
+      <button type="button" class="sots-portrait-img" data-action="portrait"><img src="{{actor.img}}" alt=""></button>
+    </div>
+  </section>
+
+  <h2 class="sots-banner">Investigative Abilities</h2>
+  <section class="sots-investigative">
+    {{#with groups}}
+    <div class="sots-col">
+      {{> sotsGroup social}}
+    </div>
+    <div class="sots-col">
+      {{> sotsGroup sentinel}}
+      {{> sotsGroup thief}}
+    </div>
+    <div class="sots-col">
+      {{> sotsGroup sorcerer}}
+      {{> sotsGroup warrior}}
+    </div>
+    {{/with}}
+  </section>
+
+  <section class="sots-mid">
+    <div class="sots-general-wrap">
+      <h2 class="sots-banner">General Abilities</h2>
+      <div class="sots-box sots-general">
+        {{#each general}}
+        <div class="sots-grow-row {{#if missing}}is-missing{{/if}}" data-item-id="{{id}}">
+          <button type="button" class="sots-name" data-action="test" {{#if missing}}disabled{{/if}}>{{name}}</button>
+          <span class="sots-icon">{{#if combat}}<button type="button" class="sots-swords" data-action="damage" data-tooltip="SOTS-EXTRAS.Sheet.DamageHint" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Damage'}}">{{> sotsSwords}}</button>{{/if}}</span>
+          <button type="button" class="sots-square {{#if box}}filled{{/if}}" data-action="mark" data-kind="box" data-key="{{key}}" aria-pressed="{{box}}" data-tooltip="SOTS-EXTRAS.Sheet.BoxHint"></button>
+          <span class="sots-pips">
+            {{#each circles}}
+            <span class="sots-pipcell">
+              <button type="button" class="sots-pip {{state}} {{#if talent}}talent{{/if}}" data-action="pip" data-n="{{n}}" {{#if ../missing}}disabled{{/if}} aria-label="{{n}}"></button>
+              {{#if talent}}<span class="sots-talent">{{talent}}</span>{{/if}}
+            </span>
+            {{/each}}
+          </span>
+        </div>
+        {{/each}}
+      </div>
+    </div>
+
+    <div class="sots-side">
+      <h2 class="sots-banner">Allegiances</h2>
+      <div class="sots-box sots-allegiances">
+        {{#each allegiances}}
+        <div class="sots-line-row" data-i="{{i}}">
+          <select data-list="allegiance" data-i="{{i}}" data-field="side" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Side'}}">
+            <option value="ally" {{#if (eq side "ally")}}selected{{/if}}>{{localize "SOTS-EXTRAS.Sheet.Ally"}}</option>
+            <option value="enemy" {{#if (eq side "enemy")}}selected{{/if}}>{{localize "SOTS-EXTRAS.Sheet.Enemy"}}</option>
+          </select>
+          <select data-list="allegiance" data-i="{{i}}" data-field="slot" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Faction'}}">
+            <option value=""></option>
+            {{#each ../slots}}<option value="{{slot}}" {{#if (eq slot ../slot)}}selected{{/if}}>{{label}}</option>{{/each}}
+          </select>
+          <span class="sots-pips">
+            {{#each circles}}<button type="button" class="sots-pip {{state}}" data-action="allegiance" data-i="{{../i}}" data-n="{{n}}" {{#unless ../slot}}disabled{{/unless}} aria-label="{{n}}"></button>{{/each}}
+          </span>
+          {{#if slot}}
+          <span class="sots-favors">
+            <label data-tooltip="SOTS-EXTRAS.Sheet.FavorsHint">{{localize "SOTS-EXTRAS.Sheet.Favors"}} <input type="number" min="0" data-list="allegiance" data-i="{{i}}" data-field="favors" value="{{favors}}"></label>
+            <label data-tooltip="SOTS-EXTRAS.Sheet.GrudgesHint">{{localize "SOTS-EXTRAS.Sheet.Grudges"}} <input type="number" min="0" data-list="allegiance" data-i="{{i}}" data-field="grudges" value="{{grudges}}"></label>
+          </span>
+          {{/if}}
+        </div>
+        {{/each}}
+      </div>
+      <div class="sots-banner sots-banner-plain" aria-hidden="true"></div>
+      <div class="sots-box sots-wealth">
+        <label class="sots-wealth-row">
+          <span class="sots-label">Wealth</span>
+          <input type="text" class="sots-framed" name="flags.sots-extras.sheet.wealth" value="{{sheet.wealth}}">
+        </label>
+        <div class="sots-wealth-row">
+          <span class="sots-label">Lifestyle</span>
+          <input type="text" class="sots-lined" name="flags.sots-extras.sheet.lifestyle" value="{{sheet.lifestyle}}" aria-label="Lifestyle">
+          {{#each sheet.lifestyleMarks}}<button type="button" class="sots-pip {{#if on}}filled{{/if}}" data-action="mark" data-kind="lifestyle" data-i="{{i}}" aria-pressed="{{on}}"></button>{{/each}}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sots-tracks">
+    <div class="sots-box sots-trackbox">
+      {{#each tracks}}
+      <div class="sots-track {{#if missing}}is-missing{{/if}}" data-item-id="{{id}}">
+        <span class="sots-label">{{name}}</span>
+        {{#each circles}}
+        <button type="button" class="sots-tpip {{#if below}}below{{/if}} {{#if current}}current{{/if}} {{#if max}}max{{/if}}" data-action="track" data-n="{{n}}" {{#if ../missing}}disabled{{/if}} aria-label="{{../name}} {{n}}">{{n}}</button>
+        {{/each}}
+      </div>
+      {{/each}}
+    </div>
+    <div class="sots-statbox">
+      <span class="sots-mini top-left">Threshold</span><span class="sots-mini top-right">Armor</span>
+      {{#each tracks}}
+      <input type="number" name="system.stats.{{threshold}}" value="{{thresholdValue}}" aria-label="{{name}} Threshold">
+      <input type="number" name="system.stats.{{soak}}" value="{{soakValue}}" aria-label="{{soakLabel}}">
+      {{/each}}
+      <span class="sots-mini bottom-left">Threshold</span><span class="sots-mini bottom-right">Grit</span>
+    </div>
+  </section>
+
+  <section class="sots-bottom">
+    <div>
+      <h2 class="sots-banner">Gear</h2>
+      <div class="sots-box sots-notes"><textarea name="longNote.0" aria-label="Gear">{{gear}}</textarea></div>
+    </div>
+    <div>
+      <h2 class="sots-banner">Sorcerous Spheres</h2>
+      <div class="sots-box sots-notes">
+        <div class="sots-affects">Affects: <span>Health</span> <span>Morale</span></div>
+        <textarea name="longNote.1" aria-label="Sorcerous Spheres">{{spheres}}</textarea>
+      </div>
+    </div>
+  </section>
+</div>

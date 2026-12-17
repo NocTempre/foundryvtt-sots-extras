@@ -5,6 +5,9 @@ declare module "@league-of-foundry-developers/foundry-vtt-types/configuration" {
   interface SettingConfig {
     "sots-extras.gumshoePresetVersion": number;
     "sots-extras.themeArt": string;
+    "sots-extras.partyPool": number;
+    "sots-extras.factions": Record<string, string>;
+    "investigator.defaultTestDifficulty": number | null;
     "investigator.firstRun": boolean;
     "investigator.systemPreset": string;
   }

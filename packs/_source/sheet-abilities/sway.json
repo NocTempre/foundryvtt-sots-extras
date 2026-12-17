@@ -1,0 +1,29 @@
+{
+  "_id": "2eldMEDlQ0BzCmDz",
+  "_key": "!items!2eldMEDlQ0BzCmDz",
+  "img": "icons/svg/item-bag.svg",
+  "sort": 3100,
+  "name": "Sway",
+  "type": "generalAbility",
+  "system": {
+    "categoryId": "General",
+    "rating": 0,
+    "pool": 0,
+    "min": 0,
+    "max": 15,
+    "unlocks": [
+      {
+        "id": "play-to-the-crowd",
+        "rating": 8,
+        "description": "Play to the Crowd"
+      }
+    ]
+  },
+  "flags": {
+    "sots-extras": {
+      "key": "sway",
+      "talent": "Play to the Crowd",
+      "combat": true
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "_id": "B7Q4sAOGQ919CUwc",
+  "_key": "!items!B7Q4sAOGQ919CUwc",
+  "img": "icons/svg/item-bag.svg",
+  "sort": 1900,
+  "name": "Leechcraft",
+  "type": "investigativeAbility",
+  "system": {
+    "categoryId": "Sorcerer",
+    "rating": 0,
+    "pool": 0,
+    "min": 0,
+    "max": 5,
+    "hideIfZeroRated": false
+  },
+  "flags": {
+    "sots-extras": {
+      "key": "leechcraft"
+    }
+  }
+}

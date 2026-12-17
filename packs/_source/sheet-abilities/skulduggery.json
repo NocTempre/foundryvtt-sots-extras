@@ -1,0 +1,21 @@
+{
+  "_id": "2YrOMObVMpSK9X7Y",
+  "_key": "!items!2YrOMObVMpSK9X7Y",
+  "img": "icons/svg/item-bag.svg",
+  "sort": 1600,
+  "name": "Skulduggery",
+  "type": "investigativeAbility",
+  "system": {
+    "categoryId": "Thief",
+    "rating": 0,
+    "pool": 0,
+    "min": 0,
+    "max": 5,
+    "hideIfZeroRated": false
+  },
+  "flags": {
+    "sots-extras": {
+      "key": "skulduggery"
+    }
+  }
+}

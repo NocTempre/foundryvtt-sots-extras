@@ -1,0 +1,21 @@
+{
+  "_id": "HW964EXtTMjcsuZ9",
+  "_key": "!items!HW964EXtTMjcsuZ9",
+  "img": "icons/svg/item-bag.svg",
+  "sort": 2000,
+  "name": "Prophecy",
+  "type": "investigativeAbility",
+  "system": {
+    "categoryId": "Sorcerer",
+    "rating": 0,
+    "pool": 0,
+    "min": 0,
+    "max": 5,
+    "hideIfZeroRated": false
+  },
+  "flags": {
+    "sots-extras": {
+      "key": "prophecy"
+    }
+  }
+}

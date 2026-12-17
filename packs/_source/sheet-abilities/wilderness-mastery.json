@@ -1,0 +1,21 @@
+{
+  "_id": "0Kq1qXnx2utxqYw8",
+  "_key": "!items!0Kq1qXnx2utxqYw8",
+  "img": "icons/svg/item-bag.svg",
+  "sort": 2400,
+  "name": "Wilderness Mastery",
+  "type": "investigativeAbility",
+  "system": {
+    "categoryId": "Warrior",
+    "rating": 0,
+    "pool": 0,
+    "min": 0,
+    "max": 5,
+    "hideIfZeroRated": false
+  },
+  "flags": {
+    "sots-extras": {
+      "key": "wilderness-mastery"
+    }
+  }
+}

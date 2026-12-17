@@ -1,0 +1,21 @@
+{
+  "_id": "2L8pOr8a9t9mbApe",
+  "_key": "!items!2L8pOr8a9t9mbApe",
+  "img": "icons/svg/item-bag.svg",
+  "sort": 1100,
+  "name": "Spirit Sight",
+  "type": "investigativeAbility",
+  "system": {
+    "categoryId": "Sentinel",
+    "rating": 0,
+    "pool": 0,
+    "min": 0,
+    "max": 5,
+    "hideIfZeroRated": false
+  },
+  "flags": {
+    "sots-extras": {
+      "key": "spirit-sight"
+    }
+  }
+}

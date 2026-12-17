@@ -1,0 +1,21 @@
+{
+  "_id": "B1OLKSCcit1lIJS0",
+  "_key": "!items!B1OLKSCcit1lIJS0",
+  "img": "icons/svg/item-bag.svg",
+  "sort": 400,
+  "name": "Liar’s Tell",
+  "type": "investigativeAbility",
+  "system": {
+    "categoryId": "Social",
+    "rating": 0,
+    "pool": 0,
+    "min": 0,
+    "max": 5,
+    "hideIfZeroRated": false
+  },
+  "flags": {
+    "sots-extras": {
+      "key": "liars-tell"
+    }
+  }
+}

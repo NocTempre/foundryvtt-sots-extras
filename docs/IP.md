@@ -1,24 +1,44 @@
 # IP bar
 
-Draft, to be confirmed by the owner. One page, set once, against this game's
-real risk.
+Owner ruling, 2026-12-17: the same strict policy as acks-extras. No book IP
+ships; the repo ships code and the instructions for loading the content from
+the user's own copy. **No rules words ship, no page values ship, and a
+reference to the page does.**
 
-| What | Ships in the repo or zip | Source |
+| What | Ships | Notes |
 | --- | --- | --- |
-| Code, schemas, extraction specs (where text sits on a page) | Yes | This repo |
-| GUMSHOE engine terms (tests, spends, pools, refresh, Difficulty) | Yes | GUMSHOE SRD, OGL and CC BY 3.0 |
-| Ability, Talent, Allegiance and sphere names, as keys | Yes | They name the mechanics |
-| Generic values (default Difficulty 4, band edges) | Yes | Game concepts, not prose |
-| Fonts (Uncial Antiqua, EB Garamond), with their OFL text beside them | Yes | SIL Open Font License 1.1, via @fontsource |
-| The theme's look: colours, gradients, banner shapes drawn in CSS | Yes | This repo, after the books' design language |
-| Book art (covers, illustrations, page textures, ornaments) | Never | The user's own import; the theme shows it only from a path the world names |
-| Rules prose, descriptions, foe stat blocks, tables of book values | Never | The user's own PDF, read locally, or typed by hand |
+| Code: procedures, which modifiers exist, when they apply, how they combine | Yes | The rule performed, never its wording |
+| Extraction specs: page, box and order of what to read, book fingerprints | Yes | Instructions, not content |
+| Page references ("LF p. 12") in lang, templates, comments, docs | Yes | A pointer that only pays out to a reader who owns the book |
+| GUMSHOE SRD terms and values (tests, spends, pools, refresh, Difficulty 4) | Yes, cited to the SRD | OGL and CC BY 3.0 |
+| Names that would do their job as common words (Charm, Burglary, Health, Armor, Thief) | Yes | The acks-extras test |
+| The game's name, in the title and the Community Use Policy notice | Yes | Trademark use under that policy |
+| Fonts (Uncial Antiqua, EB Garamond) with their OFL text | Yes | SIL OFL 1.1, via @fontsource |
+| Printed proper names (places, factions, people, coined terms) | Never | Neutral label plus a locator (a key number or a hash of the folded letters); the words arrive at import |
+| Any value read off a page (default Thresholds, Grit, band edges, costs) | Never | Imported, editable by hand, blank with its page reference until then |
+| Rules prose, paraphrase, descriptions, stat blocks, option tables | Never | Imported from the user's copy |
+| Book art, page textures, sheet artwork | Never | A spec row names page and box; the importer renders it into the user's world |
+| Generated art | Never | Book art via import, or openly licensed art referenced with attribution |
 
 Rules:
 
-- Every value the importer fills can also be typed by hand, so a user without
-  a PDF can play.
-- Proper names are not hidden behind neutral labels or hashes.
-- Planned, not built yet: the release zip is scanned for long text literals
-  before it ships.
-- Compendia built from a user's book stay in that user's world.
+- Every imported field can also be filled by hand, so play never depends on
+  the importer alone.
+- A borderline name or value goes to the owner before it ships.
+- Which neutral label stands for which name is kept local-only, never in the
+  repo.
+- The release is scanned before it ships (planned, built with the importer).
+- What the importer writes stays in the user's world. Do not share or upload
+  it.
+
+## Shipped today and not yet compliant
+
+Moved by the work that next touches each file:
+
+- `scripts/gumshoe/theme.mjs`, README and `changelog.d/sots-theme.md` name
+  the setting's city in the theme description.
+- The README "Not now" list names a faction in a feature name.
+- `scripts/gumshoe/preset.mjs`: the default Health and Morale Thresholds (3)
+  and Grit (1) are printed values; they become 0 until imported.
+- The CSS theme's drawn banners and gradients: to confirm with the owner that
+  they count as the module's own styling, not generated art.

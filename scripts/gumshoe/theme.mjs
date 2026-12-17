@@ -87,7 +87,8 @@ export function sotsTheme({ art = "" } = {}) {
       accent: INK.serpent,
       onAccent: "#fff",
       line: INK.rule,
-      feedback: INK.lantern,
+      // a deeper lantern, so the focus ring reads on marble (3:1 or better)
+      feedback: "#b0650a",
       danger: "#b3261e",
       warning: "#8a5a00",
       success: "#2f6b3a",

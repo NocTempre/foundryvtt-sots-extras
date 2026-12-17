@@ -63,14 +63,20 @@ test("the preset makes the SotS theme the default, with the module's fonts", asy
   await gm.evaluate(() => /** @type {any} */ (game.modules?.get("sots-extras"))?.api.gumshoe.configure({ force: true }));
   expect(await gm.evaluate(() => game.settings?.get("investigator", /** @type {any} */ ("defaultThemeName")))).toBe("sotsExtrasTheme");
   await openSheets(gm);
-  const fonts = await gm.evaluate(() => ({
-    uncial: document.fonts.check("40px 'Uncial Antiqua'"),
-    garamond: document.fonts.check("600 16px 'EB Garamond'"),
-    body: getComputedStyle(/** @type {Element} */ (document.querySelector("[data-inv-theme]"))).fontFamily,
-  }));
+  const fonts = await gm.evaluate(() => {
+    // check() is true for a family nobody declared, so look for a face that loaded
+    const loaded = (/** @type {string} */ family) => [...document.fonts].some((f) => f.family.replaceAll("\"", "") === family && f.status === "loaded");
+    return {
+      uncial: loaded("Uncial Antiqua"),
+      garamond: loaded("EB Garamond"),
+      body: getComputedStyle(/** @type {Element} */ (document.querySelector("[data-inv-theme]"))).fontFamily,
+    };
+  });
   expect(fonts).toMatchObject({ uncial: true, garamond: true });
   expect(fonts.body).toContain("EB Garamond");
   await gm.screenshot({ path: `${SHOTS}/theme-night.png` });
+  await gm.locator("[data-inv-theme] input").first().focus();
+  await gm.screenshot({ path: `${SHOTS}/theme-focus.png`, clip: { x: 200, y: 130, width: 580, height: 200 } });
   await cleanUp(gm);
 });
 

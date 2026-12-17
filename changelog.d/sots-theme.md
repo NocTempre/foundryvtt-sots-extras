@@ -1,1 +1,1 @@
-GUMSHOE sheets get a Swords of the Serpentine theme, made the preset's default: Eversink at night behind a character, marble pages, slate banner tabs and headings, an uncial name, Garamond text. A world setting puts the user's own imported art behind character sheets.
+GUMSHOE sheets get a Swords of the Serpentine theme, made the preset's default: a night city behind a character, flat pale pages, slate banner tabs and headings, an uncial name, Garamond text. A world setting puts the user's own imported art behind character sheets.

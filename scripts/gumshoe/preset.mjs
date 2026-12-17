@@ -6,7 +6,9 @@
  * Every preset-controlled setting is named here, so applying the preset turns
  * off everything SotS does not use (Stability, Sanity, Bonds, Trauma, Network
  * contacts, cards, Dying Earth abilities, Fall of DELTA GREEN gunfire rules).
- * Names are the mechanics' own; no book text.
+ * Names are the ones the blank character sheet prints, or GUMSHOE SRD terms
+ * (docs/IP.md); no value read off a page: Thresholds and Grit start at 0 until
+ * imported or typed.
  *
  * Bump PRESET_VERSION when the preset changes: worlds still on it get the new
  * values at the next GM load; worlds that chose another preset are left alone.
@@ -14,7 +16,7 @@
 import { THEME_ID } from "./theme.mjs";
 
 export const PRESET_ID = "sotsExtrasPreset";
-export const PRESET_VERSION = 2;
+export const PRESET_VERSION = 3;
 
 /** @type {Record<string, unknown> & {schemaVersion: "v1", displayName: string}} */
 export const PRESET = {
@@ -27,12 +29,12 @@ export const PRESET = {
   generalAbilityCategories: ["General"],
   combatAbilities: ["Warfare", "Sway", "Sorcery"],
   occupationLabel: "Profession",
-  genericOccupation: "Hero",
+  genericOccupation: "",
   personalDetails: [
     { name: "Adjectives", type: "text" },
-    { name: "Drives", type: "text" },
+    { name: "What is Best in Life?", type: "text" },
   ],
-  longNotes: ["Iconic Gear", "Sorcerous Spheres", "Notes"],
+  longNotes: ["Gear", "Sorcerous Spheres", "Notes"],
   // No SotS ability compendium yet: new characters start empty rather than with another game's abilities.
   newPCPacks: [],
   newNPCPacks: [],
@@ -45,33 +47,32 @@ export const PRESET = {
   mwHiddenShortNotes: [],
   // `hitThreshold` and `armor` are the keys the system's attack cards read; they are SotS's Health Threshold and Armor.
   pcStats: {
-    hitThreshold: { name: "Health Threshold", default: 3, min: 0, placement: "combat" },
+    hitThreshold: { name: "Health Threshold", default: 0, min: 0, placement: "combat" },
     armor: { name: "Armor", default: 0, min: 0, placement: "combat" },
-    moraleThreshold: { name: "Morale Threshold", default: 3, min: 0, placement: "combat" },
-    grit: { name: "Grit", default: 1, min: 0, placement: "combat" },
+    moraleThreshold: { name: "Morale Threshold", default: 0, min: 0, placement: "combat" },
+    grit: { name: "Grit", default: 0, min: 0, placement: "combat" },
   },
   npcStats: {
-    hitThreshold: { name: "Health Threshold", default: 3, min: 0 },
+    hitThreshold: { name: "Health Threshold", default: 0, min: 0 },
     armor: { name: "Armor", default: 0, min: 0 },
-    moraleThreshold: { name: "Morale Threshold", default: 3, min: 0 },
+    moraleThreshold: { name: "Morale Threshold", default: 0, min: 0 },
     grit: { name: "Grit", default: 0, min: 0 },
     alertness: { name: "Alertness", default: 0 },
     stealth: { name: "Stealth", default: 0 },
-    refreshTokens: { name: "Refresh Tokens", default: 0, min: 0 },
   },
   useNpcCombatBonuses: true,
   useTurnPassingInitiative: true,
   useDamageApplication: true,
-  // The system's critical needs an unmodified 6; SotS's does not. Off until the SotS rule exists (upstream #1317).
+  // The system's critical rule is not this game's; off, and the module's own attack flow applies the imported rule.
   useCriticalHits: false,
   useGunfireOnHumans: false,
   useLethalityAndAutofire: false,
   useShotDryAndJams: false,
   useExtendedRange: false,
   useWalkingFire: false,
-  // Its states are Hurt, Seriously Wounded and Dead; SotS's Health bands differ.
+  // The system's fixed wound states are not this game's; off.
   useWoundStatusEffects: false,
-  equipmentCategories: { general: { name: "Iconic Gear", fields: {} } },
+  equipmentCategories: { general: { name: "Gear", fields: {} } },
   useStabilityRules: false,
   useSanityRules: false,
   useStabilityStates: false,

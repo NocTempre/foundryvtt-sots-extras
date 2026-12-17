@@ -37,17 +37,8 @@ Rules:
 
 ## Shipped today and not yet compliant
 
-Moved by the work that next touches each file:
-
-- `scripts/gumshoe/theme.mjs`, README and `changelog.d/sots-theme.md` name
-  the setting's city in the theme description.
-- The README "Not now" list names a faction in a feature name.
-- `scripts/gumshoe/preset.mjs`: the default Health and Morale Thresholds (3)
-  and Grit (1) are printed values; they become 0 until imported.
-- `scripts/gumshoe/preset.mjs`: "Drives" and "Iconic Gear" are book terms the
-  sheet does not print (it prints "What is Best in Life?" and "Gear"); they
-  take the sheet's labels. Its other terms are on the sheet and stay.
-- `scripts/gumshoe/theme.mjs`: the "marble" page imitates the books' stone
-  texture with vein gradients. A texture is an import, so the page becomes a
-  flat colour and the real texture arrives with the sheet artwork. The
-  night wash and banners are colour and shape, and stay.
+None known. The phase 0 cleanup (2026-12-17) took the city name out of the
+theme, README and changelog, the faction and other book names out of the
+README, the printed Threshold and Grit defaults out of the preset (they start
+at 0), "Drives" and "Iconic Gear" out for the sheet's own labels, and the
+theme's stone texture out for a flat page colour.

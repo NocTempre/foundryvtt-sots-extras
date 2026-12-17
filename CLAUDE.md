@@ -6,19 +6,21 @@ A Foundry VTT 14 module that makes Swords of the Serpentine playable on the
 GUMSHOE system (`investigator`), with the least code of our own:
 
 1. Features live at the lowest level feasible: Foundry, then the GUMSHOE
-   system (upstream first), then this module.
+   system's own extension points (presets, themes, documents, pools), then
+   this module. No upstream work and no patches to the system: the game's
+   rules run in the module, from its own sheets (owner, 2026-12-17).
 2. One module, subsystems inside it. The importer is a subsystem, never a
    second module.
 3. Mechanics ship as code; book content comes from the user's own PDF or is
-   typed by hand ([docs/IP.md](docs/IP.md)).
+   typed by hand ([docs/IP.md](docs/IP.md)). Losing Face is the baseline
+   import; every other source is optional and combinable.
 
 Milestones and the "not now" list are in [README.md](README.md).
 
 ## Rules
 
 - A recurring mistake gets a gate or a fix, never a longer note.
-- Every core patch names the upstream issue that removes it. One owner per
-  wrapped method.
+- No core or system patches. One owner per wrapped method.
 - Tables follow [docs/TABLES.md](docs/TABLES.md): schema first, stored values
   at rest, one keeper.
 - A clean console (no warnings, no errors) is part of every pass. Offline

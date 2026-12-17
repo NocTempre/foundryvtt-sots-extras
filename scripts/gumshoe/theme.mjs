@@ -3,7 +3,7 @@
  * CONFIG.Investigator.installTheme: plain data, built here and nowhere else.
  *
  * Taken from the books' design language, drawn in CSS of our own (no book
- * art ships): Eversink at night behind a character, marble pages for the
+ * art ships): a night city behind a character, flat pale pages for the
  * content, slate banners with pointed ends for tabs and headings, an uncial
  * name lit like the cover's title. Body and labels are a Garamond, as in the
  * books.
@@ -21,8 +21,7 @@ export const INK = {
   dusk: "#2c2450",
   slate: "#232a36",
   rule: "#7c818b",
-  marble: "#e9e8e4",
-  vein: "#d6d4cd",
+  page: "#e9e8e4",
   lantern: "#e9a03b",
   serpent: "#8c2d25",
   text: "#22252b",
@@ -34,17 +33,10 @@ const UNCIAL = "'Uncial Antiqua', 'EB Garamond', serif";
 /** A banner's pointed ends, like the books' bracketed subhead banners. */
 const pointedEnds = "polygon(0.55em 0, calc(100% - 0.55em) 0, 100% 50%, calc(100% - 0.55em) 100%, 0.55em 100%, 0 50%)";
 
-/** A marble page: a pale ground with soft veins of a darker grey. */
-const marble = {
-  backgroundColor: INK.marble,
-  backgroundImage: [
-    `radial-gradient(ellipse 60% 40% at 15% 20%, ${INK.vein}99, transparent 70%)`,
-    `radial-gradient(ellipse 50% 70% at 85% 75%, ${INK.vein}80, transparent 70%)`,
-    `linear-gradient(115deg, transparent 40%, ${INK.vein}55 48%, transparent 56%)`,
-  ].join(", "),
-};
+/** A page: one flat pale colour. The books' stone texture is art, so it arrives only by import. */
+const page = { backgroundColor: INK.page, backgroundImage: "none" };
 
-/** The night over Eversink: indigo above, a lantern glow along the rooftops. */
+/** A night over the city: indigo above, a lantern glow along the rooftops. */
 const nightWash = (alpha = "") =>
   [
     `radial-gradient(ellipse 120% 35% at 50% 105%, ${INK.lantern}${alpha ? "40" : "55"}, transparent 70%)`,
@@ -77,17 +69,17 @@ export function sotsTheme({ art = "" } = {}) {
     layout: "full-frame",
     palette: {
       polarity: "light",
-      wallpaper: INK.marble,
-      surface: `${INK.marble}f0`,
+      wallpaper: INK.page,
+      surface: `${INK.page}f0`,
       surfaceNested: "#dedcd5",
-      surfaceSolid: INK.marble,
+      surfaceSolid: INK.page,
       surfaceNestedSolid: "#dedcd5",
       control: "#d2d0c8",
       text: INK.text,
       accent: INK.serpent,
       onAccent: "#fff",
       line: INK.rule,
-      // a deeper lantern, so the focus ring reads on marble (3:1 or better)
+      // a deeper lantern, so the focus ring reads on the page (3:1 or better)
       feedback: "#b0650a",
       danger: "#b3261e",
       warning: "#8a5a00",
@@ -107,15 +99,15 @@ export function sotsTheme({ art = "" } = {}) {
             // only regions, tabs, the portrait and the logo sit on it
             character: night,
             // text sits on these, so they are the page itself
-            item: marble,
-            freeform: marble,
+            item: page,
+            freeform: page,
           },
         },
       },
       appFrame: {
         base: { root: { boxShadow: `0 0 0 1px ${INK.slate}, 0 0.4em 1.2em #0009` } },
         compoundVariants: [
-          // the strip runs over the page on the other kinds: slate ink on marble
+          // the strip runs over the page on the other kinds: slate ink on the page
           ...["item", "freeform"].map((sheet) => ({
             layout: "full-frame",
             sheet,
@@ -153,7 +145,7 @@ export function sotsTheme({ art = "" } = {}) {
           },
         },
         states: {
-          selected: { tab: { background: INK.marble, color: INK.serpent } },
+          selected: { tab: { background: INK.page, color: INK.serpent } },
           hoverFeedback: { tab: { boxShadow: "none", color: INK.lantern } },
         },
       },

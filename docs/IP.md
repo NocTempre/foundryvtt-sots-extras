@@ -12,9 +12,10 @@ reference to the page does.**
 | Page references ("LF p. 12") in lang, templates, comments, docs | Yes | A pointer that only pays out to a reader who owns the book |
 | GUMSHOE SRD terms and values (tests, spends, pools, refresh, Difficulty 4) | Yes, cited to the SRD | OGL and CC BY 3.0 |
 | Neutral keys for every book item: ability1, talent3, faction7, npc5, foe2, scene4 | Yes | Even where the printed name is a common word; every real name arrives at import (owner, 2026-12-17) |
+| Names printed on the blank character sheet (its field labels, ability groups, ability and Talent names, Health, Morale, Threshold, Armor, Grit) | Yes, as the system values | Owner's exception, 2026-12-17; the sheet's blank lines (Allegiances, Gear, Spheres) carry no names, so what goes on them stays neutral |
 | The game's name, in the title and the Community Use Policy notice | Yes | Trademark use under that policy |
 | Fonts (Uncial Antiqua, EB Garamond) with their OFL text | Yes | SIL OFL 1.1, via @fontsource |
-| Any printed name: abilities, Talents, factions, people, places, foes, scenes | Never | Neutral label plus a locator (a key number or a hash of the folded letters); the words arrive at import |
+| Any other printed name: factions, people, places, foes, scenes | Never | Neutral label plus a locator (a key number or a hash of the folded letters); the words arrive at import |
 | Any value read off a page (default Thresholds, Grit, band edges, costs) | Never | Imported, editable by hand, blank with its page reference until then |
 | Rules prose, paraphrase, descriptions, stat blocks, option tables | Never | Imported from the user's copy |
 | Book art, page textures, sheet artwork | Never | A spec row names page and box; the importer renders it into the user's world |
@@ -42,9 +43,8 @@ Moved by the work that next touches each file:
 - The README "Not now" list names a faction in a feature name.
 - `scripts/gumshoe/preset.mjs`: the default Health and Morale Thresholds (3)
   and Grit (1) are printed values; they become 0 until imported.
-- `scripts/gumshoe/preset.mjs` and `tools/e2e/gumshoe.spec.mjs` name the
-  game's own terms (the professions, Warfare, Sway, Sorcery, Morale
-  Threshold, Grit, the sheet's field names). Under neutral keys the preset
-  ships with placeholders and the import supplies the names.
+- `scripts/gumshoe/preset.mjs`: "Drives" and "Iconic Gear" are book terms the
+  sheet does not print (it prints "What is Best in Life?" and "Gear"); they
+  take the sheet's labels. Its other terms are on the sheet and stay.
 - The CSS theme's drawn banners and gradients: to confirm with the owner that
   they count as the module's own styling, not generated art.

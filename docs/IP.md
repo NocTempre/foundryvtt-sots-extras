@@ -21,6 +21,10 @@ reference to the page does.**
 | Book art, textures, images, sheet artwork | Never | A spec row names page and box; the importer renders it into the user's world |
 | Styling that matches the books by colour, font or shape (palette, Garamond and uncial faces, banner shapes, borders) | Yes | Module styling, owner's ruling 2026-12-17 |
 | Generated art | Never | Book art via import, or openly licensed art referenced with attribution |
+| Header styles built from text and boxes (bracketed or notched banner ends) | Yes | A match, not art (owner, 2026-12-17) |
+| Book colours, including a chapter's colour used for what that chapter covers | Yes | Colour is not IP; the key naming each colour's chapter arrives by import, and colour styling may move to import later on request (owner, 2026-12-17) |
+| Plot-map scene layouts and their tools | Yes | The book's background texture is not (owner, 2026-12-17) |
+| Ribbon titles, scrollwork and other drawn ornament | Never redrawn | No recreated or generated images; imported art may be collaged into new uses (owner, 2026-12-17) |
 
 Rules:
 

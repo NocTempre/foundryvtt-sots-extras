@@ -195,13 +195,14 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     else await item.system.setPool(Math.min(rating, clickValue(n, pool)));
   }
 
-  /** A track circle: in play it marks the current value, in edit mode it rings the maximum. */
+  /** A track circle: in play it marks the current value, in edit mode it rings the maximum and fills to it. */
   /** @this {HeroSheet} */
   static async #onTrack(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
     const item = this.#item(target);
     if (!item) return;
     const n = Number(target.dataset.n);
-    if (this.editing) await item.update({ system: { rating: n, pool: Math.min(Number(item.system.pool), n) } });
+    // setting the maximum fills the track to it, as a hero starts the session
+    if (this.editing) await item.update({ system: { rating: n, pool: n } });
     else await item.system.setPool(n);
   }
 
@@ -216,7 +217,7 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   /** @this {HeroSheet} */
   static async #onDamage(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
     const item = this.#item(target);
-    if (item) await rollDamage(item);
+    if (item) await rollDamage({ actor: this.document, name: item.name });
   }
 
   /** @this {HeroSheet} */

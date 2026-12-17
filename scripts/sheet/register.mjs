@@ -1,11 +1,12 @@
 /**
  * Registers the module's sheets and what they share: the hero sheet as the
- * default for the system's `pc` actors (the system's own sheet stays one
+ * default for the system's `pc` actors, the foe sheet for its `npc` actors (the system's own sheet stays one
  * choice away in the sheet menu), the party pool (a world counter only a GM
  * moves), the faction names behind the Allegiance slots, and the key flag on
  * each sheet ability an actor gains.
  */
 import { FACTION_SLOTS } from "./allegiance.mjs";
+import { FoeSheet } from "./foe-sheet.mjs";
 import { HeroSheet } from "./hero-sheet.mjs";
 import { sheetAbilities } from "./layout.mjs";
 import { MODULE_ID } from "./pack.mjs";
@@ -25,6 +26,7 @@ export function registerSheets() {
     const { DocumentSheetConfig } = foundry.applications.apps;
     // the system's actor types are not in fvtt-types
     DocumentSheetConfig.registerSheet(foundry.documents.Actor, MODULE_ID, HeroSheet, { types: /** @type {any} */ (["pc"]), makeDefault: true, label: "SOTS-EXTRAS.Sheet.HeroLabel" });
+    DocumentSheetConfig.registerSheet(foundry.documents.Actor, MODULE_ID, FoeSheet, { types: /** @type {any} */ (["npc"]), makeDefault: true, label: "SOTS-EXTRAS.Sheet.FoeLabel" });
     void foundry.applications.handlebars.loadTemplates({
       sotsGroup: `modules/${MODULE_ID}/templates/hero-group.hbs`,
       sotsSwords: `modules/${MODULE_ID}/templates/swords.hbs`,

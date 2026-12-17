@@ -10,13 +10,15 @@ const NAME = "sots-extras hero check";
 test("a new hero opens on the hero sheet with the sheet's abilities", async ({ gm }) => {
   await gm.evaluate(async (name) => {
     const g = /** @type {any} */ (game);
+    // sheets other specs left open would match this spec's locators
+    for (const app of [...foundry.applications.instances.values()]) if (app instanceof foundry.applications.api.DocumentSheetV2) await app.close();
     for (const a of g.actors.filter((/** @type {any} */ x) => x.name.startsWith(name))) await a.delete();
     const pc = await /** @type {any} */ (foundry.documents.Actor).create({ name, type: "pc" });
     // the system's new-character hook adds the pack's abilities one by one
     for (let i = 0; i < 100 && pc.items.size < 35; i++) await new Promise((r) => setTimeout(r, 100));
     await pc.sheet.render({ force: true, position: { left: 10, top: 10, width: 900, height: 1160 } });
   }, NAME);
-  const sheet = gm.locator(".sots-extras.sots-hero");
+  const sheet = gm.locator(".sots-hero:not(.sots-foe)");
   await expect(sheet).toBeVisible({ timeout: 20_000 });
   await expect(sheet.locator(".is-missing")).toHaveCount(0);
   const state = await gm.evaluate((name) => {

@@ -34,7 +34,36 @@
       "SpendOk": "Spend",
       "Dice": "Dice",
       "Modifier": "Modifier",
-      "DamageFlavor": "Damage: {name}"
+      "DamageFlavor": "Damage: {name}",
+      "AttackTitle": "Attack: {name}",
+      "AttackFlavor": "Attack: {name}",
+      "Bonus": "Bonus"
+    },
+    "Foe": {
+      "Health": "Health",
+      "Morale": "Morale",
+      "Current": "Now",
+      "Max": "Most",
+      "HealthThreshold": "Health Threshold",
+      "Armor": "Armor",
+      "MoraleThreshold": "Morale Threshold",
+      "Grit": "Grit",
+      "Attacks": "Attacks",
+      "Bonus": "Bonus",
+      "DamageModifier": "Damage",
+      "Note": "With",
+      "FoePool": "Foe pool",
+      "FoePoolHint": "Points the foe spends on its own abilities; what they buy arrives with the import (stat blocks from LF p. 16)",
+      "Award": "Party pool award",
+      "AwardHint": "What defeating this foe adds to the party pool (LF p. 8)",
+      "Stealth": "Stealth",
+      "Alertness": "Alertness",
+      "Abilities": "Abilities",
+      "Notes": "Notes",
+      "GMNotes": "GM notes",
+      "Attack": "Attack roll",
+      "Damage": "Damage roll",
+      "Award_give": "Award to the party pool"
     }
   }
 }

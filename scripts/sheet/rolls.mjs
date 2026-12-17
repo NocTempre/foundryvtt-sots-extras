@@ -7,6 +7,7 @@
  *   `testAbility` rolls 1d6 plus the spend and posts its card.
  * - An investigative spend: the system's `spendAbility` posts it.
  * - A damage roll: dice and a modifier, both typed, posted as a plain roll.
+ * - A foe's attack: 1d6 plus the bonus its sheet holds, posted as a plain roll.
  */
 const { DialogV2 } = foundry.applications.api;
 
@@ -74,20 +75,38 @@ export async function spendInvestigative(item) {
 
 /**
  * A damage roll of typed dice and modifier, posted to chat for the table to apply.
- * @param {any} item the combat ability the attack used
+ * @param {{actor: any, name: string, modifier?: number}} from who rolls, for which attack, and the modifier to offer
  */
-export async function rollDamage(item) {
+export async function rollDamage({ actor, name, modifier = 0 }) {
   const got = await ask(
-    t("DamageTitle", { name: item.name }),
-    field(t("Dice"), "dice", "1d6", { type: "text", pattern: "\\d*d\\d+" }) + field(t("Modifier"), "modifier", 0, { type: "number", step: 1 }),
+    t("DamageTitle", { name }),
+    field(t("Dice"), "dice", "1d6", { type: "text", pattern: "\\d*d\\d+" }) + field(t("Modifier"), "modifier", modifier, { type: "number", step: 1 }),
     t("Roll"),
   );
   if (!got) return;
   const dice = /^\d*d\d+$/i.test(String(got.dice).trim()) ? String(got.dice).trim() : "1d6";
-  const modifier = Math.trunc(Number(got.modifier) || 0);
-  const roll = await new foundry.dice.Roll(modifier ? `${dice} + ${modifier}` : dice).evaluate();
-  await roll.toMessage({
-    speaker: foundry.documents.ChatMessage.getSpeaker({ actor: item.parent }),
-    flavor: t("DamageFlavor", { name: item.name }),
-  });
+  const mod = Math.trunc(Number(got.modifier) || 0);
+  await post(actor, mod ? `${dice} + ${mod}` : dice, t("DamageFlavor", { name }));
+}
+
+/**
+ * A foe's attack: 1d6 plus the bonus the foe sheet holds, with any extra the
+ * roller types; the table reads the result against the target's Threshold.
+ * @param {{actor: any, name: string, bonus: number}} from
+ */
+export async function rollFoeAttack({ actor, name, bonus }) {
+  const got = await ask(t("AttackTitle", { name }), field(t("Bonus"), "bonus", bonus, { type: "number", step: 1 }), t("Roll"));
+  if (!got) return;
+  const b = Math.trunc(Number(got.bonus) || 0);
+  await post(actor, b ? `1d6 + ${b}` : "1d6", t("AttackFlavor", { name }));
+}
+
+/**
+ * @param {any} actor
+ * @param {string} formula
+ * @param {string} flavor
+ */
+async function post(actor, formula, flavor) {
+  const roll = await new foundry.dice.Roll(formula).evaluate();
+  await roll.toMessage({ speaker: foundry.documents.ChatMessage.getSpeaker({ actor }), flavor });
 }

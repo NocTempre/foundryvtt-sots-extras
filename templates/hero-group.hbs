@@ -10,6 +10,7 @@
     <div class="sots-row" data-item-id="{{id}}">
       <span class="sots-handle draggable" draggable="true" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Reorder'}}"><i class="fa-solid fa-grip-vertical"></i></span>
       <button type="button" class="sots-name {{#if isNew}}is-new{{/if}}" data-action="test"{{#if notes}} data-tooltip-html="{{notes}}" data-tooltip-class="sots-extras sots-note-tip" data-tooltip-direction="UP"{{/if}}>{{name}}</button>
+      <span class="sots-icon">{{#if attacks}}<button type="button" class="sots-swords" data-action="damage" data-tooltip aria-label="{{localize 'SOTS-EXTRAS.Sheet.AttackWith' name=name}}">{{> sotsSwords}}</button>{{/if}}</span>
       <span class="sots-pips">
         {{#each circles}}<button type="button" class="sots-pip {{state}}" data-action="pip" data-n="{{n}}" aria-label="{{n}}"></button>{{/each}}
       </span>

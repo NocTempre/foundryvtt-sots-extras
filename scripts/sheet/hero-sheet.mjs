@@ -293,7 +293,7 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       folded: folded.has(g.group),
       color: groupColor(g.group),
       type: "investigativeAbility",
-      rows: g.rows.map(({ item: _item, ...r }) => ({ ...r, circles: circles(CIRCLES.investigative, r.rating, r.pool) })),
+      rows: g.rows.map(({ item, ...r }) => ({ ...r, attacks: roleOf(item, MODULE_ID).hurts.length > 0, circles: circles(CIRCLES.investigative, r.rating, r.pool) })),
     }));
     const generalItems = placed("generalAbility").map((r) => ({ ...r, category: "General" }));
     const general = /** @type {any[]} */ (groupAbilities(generalItems, ["General"])[0].rows).map(({ item, ...r }) => {
@@ -428,19 +428,6 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     return [
       { label: "SOTS-EXTRAS.Sheet.Role.Menu", icon: '<i class="fa-solid fa-key"></i>', visible: () => this.isEditable, onClick: (/** @type {Event} */ _event, /** @type {HTMLElement} */ target) => this.#pickRole(target) },
       { label: "SOTS-EXTRAS.Sheet.Does.Menu", icon: '<i class="fa-solid fa-gears"></i>', visible: () => this.isEditable, onClick: (/** @type {Event} */ _event, /** @type {HTMLElement} */ target) => this.#editRole(target) },
-      // an Investigative ability that also hurts (a dragon's breath beside its lore): a click spends, this attacks
-      {
-        label: "SOTS-EXTRAS.Sheet.Does.Attack",
-        icon: '<i class="fa-solid fa-burst"></i>',
-        visible: (/** @type {HTMLElement} */ target) => {
-          const item = this.#item(target);
-          return Boolean(this.isEditable && item?.type === "investigativeAbility" && roleOf(item, MODULE_ID).hurts.length);
-        },
-        onClick: (/** @type {Event} */ _event, /** @type {HTMLElement} */ target) => {
-          const item = this.#item(target);
-          if (item) void rollTest(item);
-        },
-      },
     ];
   }
 
@@ -485,7 +472,8 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const row = (/** @type {string} */ label, /** @type {string} */ fields) => `<div class="form-group"><label>${esc(label)}</label><div class="form-fields">${fields}</div></div>`;
     // any ability may attack (a dragon's lore beside its breath); healing and Talents are General, Corruption Investigative
     const content = [
-      row(t("Does.Hurts"), check("health", role.hurts.includes("health"), t("Does.Health")) + check("morale", role.hurts.includes("morale"), t("Does.Morale"))),
+      row(t("Does.Attacks"), check("attacks", role.hurts.length > 0, t("Does.Yes"))),
+      row(t("Does.Hurts"), select("hurts", role.hurts.length > 1 ? "either" : (role.hurts[0] ?? "health"), ["health", "morale", "either"])),
       row(t("Does.Dodgeable"), check("dodgeable", role.dodgeable, t("Does.Yes"))),
       ...(general ? [row(t("Does.HealsLabel"), select("heals", role.heals, ["", "health", "morale"])), row(t("Does.TalentLabel"), select("talentUse", role.talentUse, ["", "dodge", "heal"]))] : [row(t("Does.Corruption"), check("corruption", role.corruption, t("Does.Yes")))]),
       ...(role.choose ? [row(t("Does.TrackLabel"), select("track", role.track, ["", "health", "morale"]))] : []),
@@ -493,9 +481,9 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       row(t("Does.Drain"), `<input type="text" name="drain" value="${esc(role.drain.join(", "))}" placeholder="highest-general">`),
       row(t("Does.Tags"), `<input type="text" name="tags" value="${esc(role.tags.join(", "))}">`),
     ].join("");
-    const answer = await /** @type {any} */ (foundry.applications.api.DialogV2).input({ window: { title: t("Does.Title", { name: item.name }) }, content: `${content}<p class="hint">${esc(t("Does.Hint"))}</p>` });
+    const answer = await /** @type {any} */ (foundry.applications.api.DialogV2).input({ window: { title: t("Does.Title", { name: item.name }) }, position: { width: 560 }, content: `${content}<p class="hint">${esc(t("Does.Hint"))}</p>` });
     if (!answer) return;
-    const attack = { hurts: /** @type {("health"|"morale")[]} */ (["health", "morale"].filter((k) => answer[k])), dodgeable: Boolean(answer.dodgeable), track: answer.track ?? role.track, ...routeFrom(answer) };
+    const attack = { hurts: /** @type {("health"|"morale")[]} */ (answer.attacks ? ["health", "morale"].filter((k) => answer.hurts === k || answer.hurts === "either") : []), dodgeable: Boolean(answer.dodgeable), track: answer.track ?? role.track, ...routeFrom(answer) };
     const next = general ? { ...role, ...attack, heals: answer.heals, talentUse: answer.talentUse } : { ...role, ...attack, corruption: Boolean(answer.corruption) };
     await item.update({ [`flags.${MODULE_ID}.role`]: next });
   }
@@ -706,6 +694,8 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   static async #onDamage(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
     const item = this.#item(target);
     if (!item) return;
+    // a click on an Investigative ability's name spends it, so its swords make the attack itself; a hit rolls the damage
+    if (item.type === "investigativeAbility") return void (await rollTest(item));
     const role = roleOf(item, MODULE_ID);
     // the hero's weapon for this ability offers its damage modifier
     const weapon = weaponOf(this.document, abilityKey(item, MODULE_ID));

@@ -182,7 +182,7 @@ test("damage names its target and applies itself less Armor; an attack reads the
     await knife.locator(".sots-name").click({ button: "right" });
     await gm.locator("#context-menu li", { hasText: "What it does" }).click();
     const does = gm.locator("dialog.application", { hasText: "What it does: Knife throwing" });
-    await does.locator("[name=health]").check();
+    await does.locator("[name=attacks]").check();
     await does.locator("button[data-action=ok]").click();
     await expect(does).toHaveCount(0);
     await expect(knife.locator("[data-action=damage]")).toHaveCount(1);
@@ -196,8 +196,10 @@ test("damage names its target and applies itself less Armor; an attack reads the
     await thrown.locator("[data-sots-apply=health]").click();
     await expect(thrown.locator(".sots-card-done")).toHaveText(`${knifeTaken} applied to Health`);
     await expect.poll(foeHealth).toBe(10 - knifeTaken);
+    // nothing follows a hit unless the GM gave its ability more targets to go on to
+    await expect(thrown.locator("[data-sots-follow]")).toHaveCount(0);
 
-    // an Investigative ability may hurt too (a dragon's lore and its breath): a click spends, its menu attacks
+    // an Investigative ability may hurt too (a dragon's lore and its breath): one checkbox gives it the crossed swords; its name still spends, the swords attack
     await gm.evaluate((hero) => {
       const actor = /** @type {any} */ (game).actors.getName(hero);
       const group = actor.items.find((/** @type {any} */ i) => i.type === "investigativeAbility").system.categoryId;
@@ -205,15 +207,16 @@ test("damage names its target and applies itself less Armor; an attack reads the
     }, HERO);
     const dragon = hero.locator("[data-item-id]", { hasText: "Dragon ancestry" });
     await dragon.locator(".sots-name").click({ button: "right" });
-    await expect(gm.locator("#context-menu li", { hasText: "Attack with it" })).toHaveCount(0);
+    await expect(dragon.locator(".sots-swords")).toHaveCount(0);
     await gm.locator("#context-menu li", { hasText: "What it does" }).click();
     const breath = gm.locator("dialog.application", { hasText: "What it does: Dragon ancestry" });
-    await breath.locator("[name=health]").check();
+    await breath.locator("[name=attacks]").check();
+    await breath.screenshot({ path: "aia-tmp/shots/attack-checkbox.png" });
     await breath.locator("button[data-action=ok]").click();
     await expect(breath).toHaveCount(0);
-    await dragon.locator(".sots-name").click({ button: "right" });
-    await gm.locator("#context-menu").screenshot({ path: "aia-tmp/shots/attack-with-it.png" });
-    await gm.locator("#context-menu li", { hasText: "Attack with it" }).click();
+    await expect(dragon.locator(".sots-swords")).toBeVisible();
+    await hero.locator(".sots-group", { has: gm.locator("[data-item-id]", { hasText: "Dragon ancestry" }) }).screenshot({ path: "aia-tmp/shots/attack-swords.png" });
+    await dragon.locator(".sots-swords").click();
     count = await cards.count();
     await answer(gm, { spend: "0" });
     await expect(cards).toHaveCount(count + 1);

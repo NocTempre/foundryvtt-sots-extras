@@ -93,9 +93,13 @@
       "Does": {
         "Menu": "What it does",
         "Title": "What it does: {name}",
+        "Attacks": "It attacks (crossed swords)",
         "Hurts": "Its attacks hurt",
-        "Health": "Health",
-        "Morale": "Morale",
+        "hurts": {
+          "health": "Health",
+          "morale": "Morale",
+          "either": "Health or Morale"
+        },
         "Dodgeable": "Its hits can be dodged",
         "Yes": "Yes",
         "HealsLabel": "Its test heals",
@@ -120,8 +124,7 @@
         },
         "Chain": "More targets its damage may go on to",
         "Drain": "Pools a hit empties first, in order (highest-general, or an ability key)",
-        "Tags": "Damage types (words, commas between)",
-        "Attack": "Attack with it"
+        "Tags": "Damage types (words, commas between)"
       },
       "Link": {
         "Compendium": "{name}: link the world's copy, not the compendium's. Import it from the compendium first."
@@ -130,7 +133,8 @@
       "Pip": {
         "Spent": "{name} spends {n} {ability}.",
         "Back": "{name}'s {ability} is back to {n}."
-      }
+      },
+      "AttackWith": "Attack with {name}"
     },
     "Roll": {
       "TestTitle": "Test: {name}",

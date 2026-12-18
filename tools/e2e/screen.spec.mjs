@@ -118,20 +118,23 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     await gm.screenshot({ path: `${SHOTS}/screen-gm.png` });
     await player.screenshot({ path: `${SHOTS}/screen-player.png` });
 
-    // the GM's Map switch is the table's: the player's middle gives way to the map
+    // the GM's Map switch is the table's: both middles draw the scenes by their links, inside the screen
     await dash.locator("[data-action=mode][data-mode=map]").click();
-    await expect(mine).toHaveClass(/is-map/);
-    // on the map the GM drags one of the cast onto it, and their token is placed there
-    const placed = dash.locator(".sots-screen-tile[draggable=true]").first();
-    const uuid = await placed.getAttribute("data-actor");
-    await placed.dragTo(gm.locator("#board"), { targetPosition: { x: 600, y: 300 } });
-    await expect.poll(() => gm.evaluate((u) => /** @type {any} */ (game).scenes.viewed.tokens.some((/** @type {any} */ t) => `Actor.${t.actorId}` === u), uuid)).toBe(true);
-    await gm.evaluate((u) => {
-      const scene = /** @type {any} */ (game).scenes.viewed;
-      return scene.deleteEmbeddedDocuments("Token", scene.tokens.filter((/** @type {any} */ t) => `Actor.${t.actorId}` === u).map((/** @type {any} */ t) => t.id));
-    }, uuid);
+    const all = await gm.evaluate(() => /** @type {any} */ (game).scenes.filter((/** @type {any} */ x) => x.getFlag("sots-extras", "adventure")?.book === "lf").length);
+    await expect(dash.locator(".sots-screen-graph [data-sots-scene]")).toHaveCount(all);
+    await expect(dash.locator(".sots-screen-graph .is-current")).toHaveCount(1);
+    await expect(dash.locator(".sots-screen-beats li.is-current")).toHaveCount(1);
+    // a player's map holds only the scenes the table has been to
+    await expect(mine.locator(".sots-screen-graph .is-current")).toHaveCount(1);
+    expect(await mine.locator(".sots-screen-graph [data-sots-scene]").count()).toBeLessThan(all);
+    await gm.screenshot({ path: `${SHOTS}/screen-map-gm.png` });
+    await player.screenshot({ path: `${SHOTS}/screen-map-player.png` });
+    // a scene's box opens that scene in the screen, and the player's map gains it
+    await dash.locator('.sots-screen-graph [data-sots-scene="2"]').click();
+    await expect(dash.locator("select[name=scene]")).toHaveValue("2");
+    await expect(mine.locator('.sots-screen-graph [data-sots-scene="2"]')).toHaveCount(1);
     await dash.locator("[data-action=mode][data-mode=stage]").click();
-    await expect(mine).not.toHaveClass(/is-map/);
+    await expect(mine.locator(".sots-screen-graph")).toHaveCount(0);
 
     // a fight on Scene 2: its foe and the heroes, who has acted, and the GM gives the first turn
     await dash.locator("select[name=scene]").selectOption("2");

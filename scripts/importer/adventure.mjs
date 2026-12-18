@@ -304,7 +304,8 @@ export function edgesOf(scenes) {
  * The scene map as an SVG drawing in the books' plot-map style: pale scene
  * boxes on a dark panel joined by thick square paths, read top to bottom,
  * with no arrowheads. Scenes that lead to each other in any order share a row
- * on one corridor; a path skipping rows runs down a lane at the side. A path
+ * on one corridor, save a hub: its spokes sit in the row under it, each on a
+ * path of its own; a path skipping rows runs down a lane at the side. A path
  * one end names is faded, one assumed from book order is dashed, and a scene
  * with no lead lines is ringed for the GM to check.
  * @param {Scene[]} scenes
@@ -338,19 +339,32 @@ export function mapSvg(scenes, edges, legend, title) {
       if (a !== b && rank[b] < rank[a] + 1) rank[b] = rank[a] + 1;
     }
   }
+  // a hub: a group of three or more where one scene links with every other, as a point crawl's;
+  // its spokes take the row under it, so each way out and back reads on its own path
+  const touches = (/** @type {number} */ a, /** @type {number} */ b) => edges.some((e) => (e.from === a && e.to === b) || (e.from === b && e.to === a));
+  const hub = comps.map((c) => (c.length < 3 ? null : (c.find((h) => c.every((n) => n === h || touches(h, n))) ?? null)));
+  const levels = [...new Set(rank)].sort((a, b) => a - b);
+  /** @type {Map<number, number>} */
+  const rowAt = new Map();
+  let next = 0;
+  for (const level of levels) {
+    rowAt.set(level, next);
+    next += comps.some((_, i) => rank[i] === level && hub[i] !== null) ? 2 : 1;
+  }
+  const rowOf = (/** @type {number} */ n) => {
+    const c = compOf.get(n) ?? 0;
+    return (rowAt.get(rank[c]) ?? 0) + (hub[c] !== null && hub[c] !== n ? 1 : 0);
+  };
   /** @type {Map<number, number[]>} */
   const rows = new Map();
-  comps
-    .map((c, i) => ({ c, i }))
-    .sort((x, y) => Math.min(...x.c) - Math.min(...y.c))
-    .forEach(({ c, i }) => rows.set(rank[i], [...(rows.get(rank[i]) ?? []), ...c]));
+  [...ns].sort((a, b) => a - b).forEach((n) => rows.set(rowOf(n), [...(rows.get(rowOf(n)) ?? []), n]));
   const cols = Math.max(3, ...[...rows.values()].map((r) => r.length));
   const stagger = [0, 1, 2, 1];
   /** @type {Map<number, [number, number]>} */
   const pos = new Map();
   for (const [r, members] of rows) {
     members.sort((a, b) => a - b);
-    const start = members.length === 1 ? (stagger[r % 4] * (cols - 1)) / 2 : (cols - members.length) / 2;
+    const start = members.length === 1 && !hub.includes(members[0]) ? (stagger[r % 4] * (cols - 1)) / 2 : (cols - members.length) / 2;
     members.forEach((n, j) => pos.set(n, [(start + j) * CP, r * RP]));
   }
   const pad = 44;
@@ -367,7 +381,7 @@ export function mapSvg(scenes, edges, legend, title) {
   /** @type {string[]} */
   const paths = [];
   for (const c of comps) {
-    if (c.length < 2) continue;
+    if (c.length < 2 || hub[comps.indexOf(c)] !== null) continue;
     const xs = c.map((n) => at(n)[0]);
     const y = at(c[0])[1] + BH / 2;
     paths.push(`<path d="M${Math.min(...xs) + BW / 2},${y}H${Math.max(...xs) + BW / 2}" stroke="${PALE}" stroke-width="${PATH}" fill="none"/>`);
@@ -378,16 +392,20 @@ export function mapSvg(scenes, edges, legend, title) {
   for (const e of [...edges].sort((x, y) => x.from - y.from || x.to - y.to)) {
     const ca = compOf.get(e.from) ?? 0;
     const cb = compOf.get(e.to) ?? 0;
-    if (ca === cb) continue;
+    if (ca === cb && hub[ca] === null) continue;
+    // a hub's way out and back is one path, drawn down from the hub
+    if (ca === cb && rowOf(e.from) > rowOf(e.to) && edges.some((x) => x.from === e.to && x.to === e.from)) continue;
+    const ra = rowOf(e.from);
+    const rb = rowOf(e.to);
     const [ax, ay] = at(e.from);
     const [bx, by] = at(e.to);
     let d;
-    if (rank[cb] === rank[ca] + 1) {
+    if (rb === ra + 1) {
       const ym = ay + BH + (RP - BH) / 2;
       d = `M${ax + BW / 2},${ay + BH}V${ym}H${bx + BW / 2}V${by}`;
     } else {
-      const lo = Math.min(rank[ca], rank[cb]);
-      const hi = Math.max(rank[ca], rank[cb]);
+      const lo = Math.min(ra, rb);
+      const hi = Math.max(ra, rb);
       const busy = (/** @type {string} */ side) => lanes.filter((l) => l.side === side && !(l.hi < lo || l.lo > hi)).length;
       const pref = (ax + bx) / 2 >= ox + ((cols - 1) * CP) / 2 ? "r" : "l";
       const other = pref === "r" ? "l" : "r";

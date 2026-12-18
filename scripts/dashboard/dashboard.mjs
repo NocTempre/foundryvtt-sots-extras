@@ -24,6 +24,7 @@ import { giveTurn } from "../rules/initiative.mjs";
 import { THRESHOLD, TRACKS_FOR } from "../sheet/damage-math.mjs";
 import { rollTest } from "../sheet/rolls.mjs";
 import { adventures as adventureJournals, scenesOf } from "../adventure/scenes.mjs";
+import { edgesOf, mapSvg } from "../importer/adventure.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -52,7 +53,43 @@ const s = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTR
  * @property {{title: string, img: string}[]} [shown] what has been presented, in order
  * @property {{key: string, name: string, who: string}[]} [tries] abilities that would find a clue still unfound
  * @property {Record<string, string>} [hints] each hero's first such ability, by actor id
+ * @property {TrailScene[]} [trail] the scenes the table has been to, for the players' map
  */
+
+/** @typedef {{n: number, title: string, outs: number[], ins: number[], leads: boolean, kind: string}} TrailScene */
+
+/**
+ * The scenes the table has been to, joined only by the links between them: what a player's map may show.
+ * @param {any[]} scenes
+ * @param {number[]} visited
+ * @returns {TrailScene[]}
+ */
+const trailOf = (scenes, visited) => {
+  const been = new Set(visited);
+  return scenes.filter((x) => been.has(x.n)).map((x) => ({ n: x.n, title: x.title, outs: x.outs.filter((/** @type {number} */ n) => been.has(n)), ins: x.ins.filter((/** @type {number} */ n) => been.has(n)), leads: true, kind: String(x.kind ?? "") }));
+};
+
+/**
+ * The map's drawing: scenes joined by their links, each box marked current, visited or not reached.
+ * @param {TrailScene[]} scenes
+ * @param {number|undefined} current
+ * @param {number[]} visited
+ */
+const graphOf = (scenes, current, visited) =>
+  mapSvg(scenes, edgesOf(scenes), { solid: game.i18n?.localize("SOTS-EXTRAS.Scene.MapSolid") ?? "", faded: game.i18n?.localize("SOTS-EXTRAS.Scene.MapFaded") ?? "", dashed: game.i18n?.localize("SOTS-EXTRAS.Scene.MapDashed") ?? "" }).replace(
+    /<g data-sots-scene="(\d+)">/g,
+    (_m, n) => `<g data-sots-scene="${n}" class="is-${Number(n) === current ? "current" : visited.includes(Number(n)) ? "visited" : "unreached"}">`,
+  );
+
+/**
+ * A player's map: the scenes the table has been to, from the stage, never the adventure journal.
+ * @param {Stage} stage
+ */
+function playerMap(stage) {
+  const trail = stage.trail?.length ? stage.trail : stage.n ? [{ n: stage.n, title: stage.scene ?? "", outs: [], ins: [], leads: true, kind: "" }] : [];
+  if (!trail.length) return null;
+  return { kind: "graph", svg: graphOf(trail, stage.n, trail.map((x) => x.n)), scene: stage.scene ?? "", beats: [], fight: Boolean(/** @type {any} */ (game).combat?.started) };
+}
 
 /** @returns {Record<string, Progress>} */
 const allProgress = () => /** @type {any} */ (game.settings)?.get(MODULE_ID, DASHBOARD) ?? {};
@@ -229,8 +266,35 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     // the viewed level's painting behind the stage, as a full address: a custom property's url() resolves against the stylesheet
     const src = /** @type {any} */ (globalThis).canvas?.level?.background?.src ?? "";
     const backdrop = src ? new URL(src, document.baseURI).href : "";
-    const base = { mode, stage, backdrop, fight, pane: this.#pane, isGM: Boolean(game.user?.isGM), canFight: Boolean(game.user?.isGM || combat) };
+    const map = mode === "map" ? (game.user?.isGM ? this.#gmMap() : playerMap(stage)) : null;
+    const base = { mode, stage, backdrop, fight, map, pane: this.#pane, isGM: Boolean(game.user?.isGM), canFight: Boolean(game.user?.isGM || combat) };
     return Object.assign(context, base, game.user?.isGM ? await this.#gmContext(stage) : this.#playerContext(stage));
+  }
+
+  /**
+   * The GM's map: every scene of the adventure by its links, the open one's beats, and the fight when one is on.
+   * The kind says how a scene is drawn; only the graph is built.
+   */
+  #gmMap() {
+    const journal = this.#adventure();
+    if (!journal) return null;
+    const progress = /** @type {any} */ (progressOf(String(journal.getFlag(MODULE_ID, "import")?.id ?? journal.id)));
+    const scenes = scenesOf(journal);
+    const scene = scenes.find((x) => x.n === progress.scene) ?? scenes[0];
+    const visited = progress.visited ?? [];
+    const beats = scene?.sections ?? [];
+    const firstOpen = beats.findIndex((/** @type {any} */ x) => visibleClues(x, progress.found).some((c) => !progress.found[c.id]));
+    const at = Number(progress.beat?.[scene?.n] ?? Math.max(0, firstOpen));
+    // the players' map follows the GM's: written only when the trail changed
+    const trail = trailOf(scenes, [...visited, scene?.n]);
+    if (JSON.stringify(trail) !== JSON.stringify(stageNow().trail ?? [])) void setStage({ trail });
+    return {
+      kind: "graph",
+      svg: graphOf(scenes, scene?.n, visited),
+      scene: scene?.title ?? "",
+      beats: beats.map((/** @type {any} */ x, /** @type {number} */ i) => ({ i, title: x.title === scene.title ? t("Opening") : x.title, state: i === at ? "current" : i < at ? "done" : "ahead" })),
+      fight: Boolean(/** @type {any} */ (game).combat?.started),
+    };
   }
 
   /**
@@ -430,8 +494,19 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     for (const tile of this.element.querySelectorAll(".sots-screen-tile[data-actor]")) {
       tile.addEventListener("dragstart", (event) => /** @type {DragEvent} */ (event).dataTransfer?.setData("text/plain", JSON.stringify({ type: "Actor", uuid: tile.getAttribute("data-actor") })));
     }
-    // the window is docked, so its middle passes clicks to the map underneath
-    this.element.classList.toggle("is-map", context.mode === "map");
+    // on the GM's map a scene's box opens that scene
+    if (game.user?.isGM) {
+      for (const box of this.element.querySelectorAll(".sots-screen-map [data-sots-scene]")) {
+        box.setAttribute("role", "button");
+        box.setAttribute("tabindex", "0");
+        box.setAttribute("aria-label", s("MapOpen", { n: box.getAttribute("data-sots-scene") ?? "" }));
+        const open = () => void this.#setScene(Number(box.getAttribute("data-sots-scene")));
+        box.addEventListener("click", open);
+        box.addEventListener("keydown", (event) => {
+          if (/** @type {KeyboardEvent} */ (event).key === "Enter") open();
+        });
+      }
+    }
     // in a fight the right rail is the latest rolls and turn cards, as the chat log draws them
     const log = this.element.querySelector(".sots-fight-log");
     if (log) {
@@ -460,8 +535,8 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const left = progress.scene ?? scenesOf(journal)[0]?.n;
     const visited = [...new Set([...(progress.visited ?? []), left, n].filter((x) => x !== undefined))];
     await saveProgress(id, { ...progress, scene: n, visited });
-    // a new scene starts with an empty stage
-    await setStage({ presented: null, speaker: null });
+    // a new scene starts with an empty stage, and the players' map gains it
+    await setStage({ presented: null, speaker: null, trail: trailOf(scenesOf(journal), visited) });
   }
 
   /**

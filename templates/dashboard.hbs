@@ -168,6 +168,19 @@
       {{/if}}
     </aside>
     <main class="sots-screen-stage" {{#if backdrop}}style="--sots-extras-backdrop: url('{{backdrop}}')"{{/if}}>
+      {{#if map}}
+      <section class="sots-screen-map is-{{map.kind}}" aria-label="{{localize "SOTS-EXTRAS.Screen.Map"}}">
+        {{#if map.beats.length}}
+        <ol class="sots-screen-beats" aria-label="{{localize "SOTS-EXTRAS.Screen.MapBeats" scene=map.scene}}">
+          {{#each map.beats}}<li class="is-{{state}}">{{title}}</li>{{/each}}
+        </ol>
+        {{/if}}
+        {{#if map.fight}}<button type="button" class="sots-screen-go" data-action="mode" data-mode="fight">{{localize "SOTS-EXTRAS.Screen.MapFight"}}</button>{{/if}}
+        {{#if (eq map.kind "graph")}}<div class="sots-screen-graph">{{{map.svg}}}</div>{{/if}}
+      </section>
+      {{else if (eq mode "map")}}
+      <p class="sots-screen-nothing">{{localize "SOTS-EXTRAS.Screen.MapNone"}}</p>
+      {{else}}
       <div class="sots-screen-top">
         <section class="sots-screen-presented">
           {{#if stage.presented}}
@@ -213,6 +226,7 @@
         </ul>
         {{#if isGM}}{{#if cast.length}}<button type="button" class="sots-screen-ready" data-action="ready">{{localize "SOTS-EXTRAS.Dashboard.Ready"}}</button>{{/if}}{{/if}}
       </div>
+      {{/if}}
       {{#if revelation}}<p class="sots-screen-revelation"><b>{{localize "SOTS-EXTRAS.Screen.Revelation"}}</b> {{revelation}}</p>{{/if}}
     </main>
     <nav class="sots-screen-tabs">

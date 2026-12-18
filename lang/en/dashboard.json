@@ -128,7 +128,11 @@
       "TargetIs": "Target",
       "PickTarget": "Click a card in the middle to target it.",
       "ThenPass": "Then pass to",
-      "TargetLine": "Health Threshold {h}, Morale Threshold {m}"
+      "TargetLine": "Health Threshold {h}, Morale Threshold {m}",
+      "MapBeats": "The beats of {scene}",
+      "MapFight": "A fight is on: open it",
+      "MapNone": "No scene is open yet.",
+      "MapOpen": "Open scene {n}"
     }
   }
 }

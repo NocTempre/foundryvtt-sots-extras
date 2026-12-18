@@ -937,25 +937,67 @@
   display: flex;
 }
 
-/* at the Map switch the middle is empty: the map shows and takes clicks */
-.sots-extras.sots-dashboard.is-map {
-  box-shadow: none;
-  pointer-events: none;
+/* the Map: the scenes by their links, the open scene's beats above them */
+.sots-extras.sots-dashboard .sots-screen-map {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  flex: 1;
 }
 
-.sots-extras.sots-dashboard.is-map .sots-screen-bar,
-.sots-extras.sots-dashboard.is-map .sots-screen-body > :not(.sots-screen-stage) {
-  pointer-events: auto;
+.sots-extras.sots-dashboard .sots-screen-graph {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
 }
 
-.sots-extras.sots-dashboard.is-map .sots-screen-stage {
-  visibility: hidden;
+.sots-extras.sots-dashboard .sots-screen-graph svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
 }
 
-/* on the map the cast stays, to drag onto it */
-.sots-extras.sots-dashboard.is-map .sots-screen-strip {
-  visibility: visible;
-  pointer-events: auto;
+.sots-extras.sots-dashboard .sots-screen-graph .is-current rect {
+  fill: var(--sots-extras-amber);
+}
+
+.sots-extras.sots-dashboard .sots-screen-graph .is-unreached {
+  opacity: 0.55;
+}
+
+.sots-extras.sots-dashboard .is-gm .sots-screen-graph [data-sots-scene] {
+  cursor: pointer;
+}
+
+.sots-extras.sots-dashboard .is-gm .sots-screen-graph [data-sots-scene]:hover rect,
+.sots-extras.sots-dashboard .is-gm .sots-screen-graph [data-sots-scene]:focus-visible rect {
+  stroke: var(--sots-extras-amber);
+  stroke-width: 3;
+}
+
+.sots-extras.sots-dashboard .sots-screen-beats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sots-extras.sots-dashboard .sots-screen-beats li {
+  padding: 2px 8px;
+  background: var(--sots-extras-slate-soft);
+}
+
+.sots-extras.sots-dashboard .sots-screen-beats li.is-done {
+  opacity: 0.6;
+}
+
+.sots-extras.sots-dashboard .sots-screen-beats li.is-current {
+  background: var(--sots-extras-cream);
+  font-weight: 700;
 }
 
 /* with room for both, both rails stay open and the right one shows every pane */

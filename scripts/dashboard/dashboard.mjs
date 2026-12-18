@@ -25,6 +25,7 @@ const t = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTR
  * @property {number} [scene] the scene the GM has open, by number
  * @property {number[]} [visited] the scenes the table has been to, in order
  * @property {import("./clue-state.mjs").Found} found the clues found, by id
+ * @property {Record<number, string>} [notes] the GM's notes, by scene
  */
 
 /** @returns {Record<string, Progress>} */
@@ -66,7 +67,7 @@ function heroes() {
     const allies = read("allegiances", sheet.allegiances)
       .filter((e) => e.side === "for" && e.rating > 0)
       .map((e) => allegianceKey(e.name));
-    return { id: String(a.id), name: String(a.name), ratings, allies };
+    return { id: String(a.id), name: String(a.name), img: String(a.img ?? ""), ratings, allies };
   });
 }
 
@@ -87,8 +88,8 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     id: "sots-extras-dashboard",
     classes: ["sots-extras", "sots-dashboard"],
     window: { title: "SOTS-EXTRAS.Dashboard.Title", resizable: true, icon: "fa-solid fa-masks-theater" },
-    position: { width: 640, height: 720 },
-    actions: { found: DashboardApp.#onFound, unfound: DashboardApp.#onUnfound, journal: DashboardApp.#onJournal, go: DashboardApp.#onGo, ready: DashboardApp.#onReady },
+    position: { width: 1200, height: 760 },
+    actions: { found: DashboardApp.#onFound, unfound: DashboardApp.#onUnfound, journal: DashboardApp.#onJournal, go: DashboardApp.#onGo, ready: DashboardApp.#onReady, tab: DashboardApp.#onTab, show: DashboardApp.#onShow, page: DashboardApp.#onPage },
   });
 
   static PARTS = { main: { template: `modules/${MODULE_ID}/templates/dashboard.hbs`, scrollable: [".sots-dashboard-body"] } };
@@ -114,19 +115,39 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const owed = scene ? coreOwed(scene.sections, progress.found, table, journal.getFlag(MODULE_ID, "wild") ?? [], names) : null;
     const visited = progress.visited ?? [];
     const named = (/** @type {number} */ n) => scenes.find((s) => s.n === n)?.title ?? t("SceneN", { n });
+    const holds = (/** @type {string} */ k) => table.some((h) => (h.ratings[k] ?? 0) > 0);
+    const allied = (/** @type {string} */ k) => table.some((h) => h.allies.includes(k));
+    // the section open on the dashboard: the one picked, else the first with a clue still to find
+    const shown = scene ? scene.sections.map((/** @type {any} */ x) => visibleClues(x, progress.found)) : [];
+    const pick = this.#section.get(scene?.n) ?? Math.max(0, shown.findIndex((/** @type {any[]} */ cs) => cs.some((c) => !progress.found[c.id])));
+    // the scene's own page and the pictures that follow it in the journal
+    const sorted = journal.pages.contents.sort((/** @type {any} */ a, /** @type {any} */ b) => a.sort - b.sort);
+    const own = scene ? sorted.filter((/** @type {any} */ p) => p.id === scene.page || (p.type === "image" && p.name.startsWith(`${scene.title}:`))) : [];
+    const board = /** @type {any} */ (globalThis).canvas?.scene;
     return Object.assign(context, {
       empty: false,
       adventure: journal.name,
-      scenes: scenes.map((s) => ({ n: s.n, title: s.kind ? `${s.title} (${s.kind})` : s.title, current: s === scene, state: s === scene ? "current" : visited.includes(s.n) ? "visited" : "unreached" })),
-      leads: (scene?.outs ?? []).map((/** @type {number} */ n) => ({ n, title: named(n), visited: visited.includes(n) })),
+      scenes: scenes.map((s) => ({ n: s.n, title: s.title, current: s === scene, state: s === scene ? "current" : visited.includes(s.n) ? "visited" : "unreached" })),
+      leads: (scene?.outs ?? []).map((/** @type {number} */ n) => ({ n, title: named(n), label: t("SceneN", { n }), visited: visited.includes(n) })),
+      cast: (scene?.foes ?? []).map((/** @type {string} */ uuid) => /** @type {any} */ (foundry.utils).fromUuidSync(uuid)).filter(Boolean).map((/** @type {any} */ a) => {
+        const token = board?.tokens.find((/** @type {any} */ x) => x.actorId === a.id);
+        const state = !token ? "off" : token.hidden ? "hidden" : "seen";
+        return { name: a.name, img: a.img, state, label: t(`Eye.${state}`) };
+      }),
+      table: table.map((h) => ({ name: h.name, img: /** @type {any} */ (h).img })),
+      show: own.filter((/** @type {any} */ p) => p.type === "image").map((/** @type {any} */ p) => ({ id: p.id, name: p.name.slice(scene.title.length + 1).trim(), src: p.src })),
+      pages: own.map((/** @type {any} */ p) => ({ id: p.id, name: p.name })),
+      notes: String(progress.notes?.[scene?.n] ?? ""),
       foes: (scene?.foes ?? []).map((/** @type {string} */ uuid) => /** @type {any} */ (foundry.utils).fromUuidSync(uuid)).filter(Boolean).map((/** @type {any} */ a) => a.name).join(", "),
       scene: scene && {
         title: scene.title,
         kind: String(scene.kind ?? ""),
         page: scene.page,
-        sections: scene.sections.map((/** @type {any} */ x) => ({
+        sections: scene.sections.map((/** @type {any} */ x, /** @type {number} */ i) => ({
           title: x.title === scene.title ? "" : x.title,
-          clues: visibleClues(x, progress.found).map((c) => {
+          open: i === pick,
+          label: t("Section", { name: x.title === scene.title ? t("Opening") : x.title, found: shown[i].filter((/** @type {any} */ c) => progress.found[c.id]).length, total: shown[i].length }),
+          clues: shown[i].map((/** @type {any} */ c) => {
             const found = progress.found[c.id];
             const who = finders(c, table, names);
             return {
@@ -135,6 +156,9 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
               by: found?.by ? byId.get(found.by) ?? "" : "",
               finders: who.map((f) => ({ ...f, via: f.via.join(", ") })),
               unreachable: !reachable(c, table),
+              chips: c.general
+                ? [{ name: t("Anyone"), has: true }]
+                : [...c.abilities.map((/** @type {string} */ k) => ({ name: names[k] ?? k, has: holds(k) })), .../** @type {string[]} */ ((/** @type {any} */ (c).allies ?? c.allegiances)).map((k, j) => ({ name: t("Ally", { name: k }), has: allied(c.allegiances[j]) }))],
               head: c.general ? t("Anyone") : [...c.abilities.map((k) => names[k] ?? k), ...(/** @type {any} */ (c).allies ?? c.allegiances).map((/** @type {string} */ k) => t("Ally", { name: k }))].join(c.together ? t("And") : t("Or")),
             };
           }),
@@ -149,6 +173,8 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     await super._onRender(context, options);
     const pick = /** @type {HTMLSelectElement|null} */ (this.element.querySelector("select[name=scene]"));
     pick?.addEventListener("change", () => void this.#setScene(Number(pick.value)));
+    const notes = /** @type {HTMLTextAreaElement|null} */ (this.element.querySelector("textarea[name=notes]"));
+    notes?.addEventListener("change", () => void this.#saveNotes(notes.value));
   }
 
   /**
@@ -168,6 +194,55 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** @type {number|undefined} */
   #disarm;
+
+  /** @type {Map<number, number>} the section open in each scene */
+  #section = new Map();
+
+  /**
+   * Keeps the GM's notes on the open scene.
+   * @param {string} text
+   */
+  async #saveNotes(text) {
+    const journal = this.#adventure();
+    if (!journal) return;
+    const id = String(journal.getFlag(MODULE_ID, "import")?.id ?? journal.id);
+    const progress = progressOf(id);
+    const n = progress.scene ?? journal.getFlag(MODULE_ID, "scenes")[0]?.n;
+    await saveProgress(id, { ...progress, notes: { ...progress.notes, [n]: text } });
+  }
+
+  /**
+   * Opens one section's clues.
+   * @this {DashboardApp}
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  static async #onTab(_event, target) {
+    const scene = Number(/** @type {HTMLSelectElement|null} */ (this.element.querySelector("select[name=scene]"))?.value);
+    this.#section.set(scene, Number(target.dataset.section));
+    await this.render();
+  }
+
+  /**
+   * Shows a picture page to the players.
+   * @this {DashboardApp}
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  static async #onShow(_event, target) {
+    const page = this.#adventure()?.pages.get(target.dataset.page);
+    if (page) await /** @type {any} */ (foundry.documents.collections.Journal).show(page, { force: true });
+  }
+
+  /**
+   * Opens the journal on one of the scene's pages.
+   * @this {DashboardApp}
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  static async #onPage(_event, target) {
+    this.#adventure()?.sheet?.render({ force: true, pageId: target.dataset.page });
+  }
 
   /**
    * Follows a lead out. While the scene still owes a core clue the first

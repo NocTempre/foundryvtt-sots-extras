@@ -50,6 +50,8 @@ test("the dashboard shows who can find each clue, owes core clues and keeps what
     expect(before).toBeGreaterThan(10);
     // a core clue with a follow-up: finding it shows the clue that follows
     const followed = dash.locator(`[data-clue="${book.followed}"]`);
+    // its section's tab opens it
+    await dash.locator(`[data-action=tab][data-section="${await followed.evaluate((e) => e.closest("[data-section]")?.getAttribute("data-section"))}"]`).click();
     await expect(followed.locator(".sots-dashboard-core")).toBeVisible();
     const who = await followed.locator("select[name=by] option").allTextContents();
     expect(who.length, "someone at the table can find it").toBeGreaterThan(1);

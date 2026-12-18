@@ -30,7 +30,27 @@
       "Readied": "In the combat tracker, ready to place: {foes}.",
       "Leads": "Where it leads",
       "Go": "Go to {scene}",
-      "GoAnyway": "A core clue is still unfound. Click again to go anyway."
+      "GoAnyway": "A core clue is still unfound. Click again to go anyway.",
+      "Clear": "Every core clue in this scene is found.",
+      "InScene": "In the scene",
+      "InSceneHint": "Seen: players see the token. Add to combat places it.",
+      "NoCast": "No foes are printed in this scene.",
+      "Heroes": "Heroes here",
+      "Clues": "Clues",
+      "Section": "{name} ({found} of {total} found)",
+      "Opening": "Opening",
+      "ChipsHint": "Dark chips: a hero at the table has that ability.",
+      "ShowTo": "Show to players",
+      "Show": "Show",
+      "NothingToShow": "No pictures in this scene.",
+      "Pages": "Pages",
+      "Notes": "GM notes",
+      "NotesHint": "Notes for this scene, kept with the table's progress.",
+      "Eye": {
+        "seen": "seen",
+        "hidden": "hidden",
+        "off": "off the map"
+      }
     }
   }
 }

@@ -30,7 +30,9 @@
         "heals": "morale",
         "dodgeable": false,
         "corruption": false,
-        "talentUse": ""
+        "talentUse": "",
+        "choose": false,
+        "track": ""
       }
     }
   }

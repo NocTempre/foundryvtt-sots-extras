@@ -16,6 +16,7 @@ import { SOAK, THRESHOLD, attackOutcome, damageTaken, hits } from "./damage-math
 import { hitDamage, rollTest } from "./rolls.mjs";
 import { CIRCLES } from "./layout.mjs";
 import { defaultRole, roleOf } from "./abilities.mjs";
+import { hitTracks } from "./layout.mjs";
 import { rulesValues } from "../rules/rules.mjs";
 import { gmHere, onRelay, relay } from "../relay.mjs";
 import { statNow } from "../rules/round-boost.mjs";
@@ -421,7 +422,7 @@ function stampTest(message) {
   pending.delete(String(message.system?.abilityUuid ?? ""));
   const role = roleOf(ability, MODULE_ID);
   if (!role.hurts.length || !targets.length) return;
-  message.updateSource({ [`flags.${MODULE_ID}.card`]: { kind: "attack", ability: key, name: String(ability.name), targets, tracks: role.hurts, dodgeable: role.dodgeable, bonus: attack?.bonus ?? 0, penalty: attack?.penalty ?? 0, rating: attack?.rating ?? num(ability.system?.rating), ...(attack?.extra ? { extra: attack.extra } : {}), ...(attack?.maneuver ? { maneuver: attack.maneuver } : {}) } });
+  message.updateSource({ [`flags.${MODULE_ID}.card`]: { kind: "attack", ability: key, name: String(ability.name), targets, tracks: hitTracks(role), dodgeable: role.dodgeable, bonus: attack?.bonus ?? 0, penalty: attack?.penalty ?? 0, rating: attack?.rating ?? num(ability.system?.rating), ...(attack?.extra ? { extra: attack.extra } : {}), ...(attack?.maneuver ? { maneuver: attack.maneuver } : {}) } });
 }
 
 export function registerCards() {

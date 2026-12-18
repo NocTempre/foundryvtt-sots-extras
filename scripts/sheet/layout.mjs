@@ -32,7 +32,7 @@ export const GENERAL = [
   { name: "Burglary", talent: "Fast Hands" },
   { name: "Preparedness", talent: "Flashback" },
   { name: "Stealth", talent: "Where’d She Go?" },
-  { name: "Sorcery", talent: "Blast", combat: true, hurts: ["health", "morale"] },
+  { name: "Sorcery", talent: "Blast", combat: true, hurts: ["health", "morale"], choose: true },
   { name: "Sway", talent: "Play to the Crowd", combat: true, hurts: ["morale"], heals: "morale" },
   { name: "Warfare", talent: "Cleave", combat: true, hurts: ["health"], dodgeable: true },
 ];
@@ -40,13 +40,17 @@ export const GENERAL = [
 /** The investigative ability whose pool is the hero's Corruption. */
 export const CORRUPTION = "Corruption";
 
+/** The investigative abilities whose hero picks Health or Morale for them at creation, as the sheet prints. */
+export const CHOOSES_TRACK = ["Spot Frailty"];
+
 /**
  * What an ability does in the module's rules, as its item keeps it
  * (`flags.<module>.role`): the tracks its attacks hurt, the track it heals,
  * whether its hits can be dodged, whether its pool is the hero's Corruption,
- * and what using its Talent does. The GM edits it on the hero sheet; the
- * printed abilities start with the role below.
- * @typedef {{hurts: ("health"|"morale")[], heals: ""|"health"|"morale", dodgeable: boolean, corruption: boolean, talentUse: ""|"dodge"|"heal"}} Role
+ * what using its Talent does, and, for an ability the hero picks Health or
+ * Morale for at creation (`choose`), the pick (`track`). The GM edits it on
+ * the hero sheet; the printed abilities start with the role below.
+ * @typedef {{hurts: ("health"|"morale")[], heals: ""|"health"|"morale", dodgeable: boolean, corruption: boolean, talentUse: ""|"dodge"|"heal", choose: boolean, track: ""|"health"|"morale"}} Role
  */
 
 /**
@@ -62,8 +66,18 @@ export function roleFrom(r) {
     dodgeable: Boolean(r?.dodgeable),
     corruption: Boolean(r?.corruption),
     talentUse: r?.talentUse === "dodge" || r?.talentUse === "heal" ? r.talentUse : "",
+    choose: Boolean(r?.choose),
+    track: track(r?.track),
   };
 }
+
+/**
+ * The tracks an ability's hits hurt: the one the hero picked, where it may
+ * hurt that one, else every one it may hurt.
+ * @param {Role} role
+ * @returns {("health"|"morale")[]}
+ */
+export const hitTracks = (role) => (role.track && role.hurts.includes(role.track) ? [role.track] : role.hurts);
 
 /** The two tracks, each a General ability linked to a resource of the same key. */
 export const TRACKS = [
@@ -108,7 +122,7 @@ export function sheetAbilities(moduleId) {
         name,
         type: "investigativeAbility",
         system: { categoryId: group, rating: 0, pool: 0, min: 0, max: CIRCLES.investigative, hideIfZeroRated: false },
-        flags: flag(keyOf(name), { role: roleFrom({ corruption: name === CORRUPTION }) }),
+        flags: flag(keyOf(name), { role: roleFrom({ corruption: name === CORRUPTION, choose: CHOOSES_TRACK.includes(name) }) }),
       });
     }
   }

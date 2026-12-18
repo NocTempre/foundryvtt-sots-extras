@@ -111,7 +111,13 @@
           "heal": "Opens healing"
         },
         "Corruption": "Its pool is the hero's Corruption",
-        "Hint": "The rules read what an ability does from here, never from its name. A hand-made ability attacks, heals or dodges once it is given that part."
+        "Hint": "The rules read what an ability does from here, never from its name. A hand-made ability attacks, heals or dodges once it is given that part.",
+        "TrackLabel": "Health or Morale, picked at creation",
+        "track": {
+          "none": "Not picked yet",
+          "health": "Health",
+          "morale": "Morale"
+        }
       }
     },
     "Roll": {

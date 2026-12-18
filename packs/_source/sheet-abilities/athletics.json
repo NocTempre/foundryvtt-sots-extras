@@ -28,7 +28,9 @@
         "heals": "",
         "dodgeable": false,
         "corruption": false,
-        "talentUse": "dodge"
+        "talentUse": "dodge",
+        "choose": false,
+        "track": ""
       }
     }
   }

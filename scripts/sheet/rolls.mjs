@@ -16,6 +16,7 @@
  */
 import { MODULE_ID } from "./pack.mjs";
 import { roleOf } from "./abilities.mjs";
+import { hitTracks } from "./layout.mjs";
 import { pendAttack, targetDifficulty, targetsNow } from "./cards.mjs";
 import { damageFormula } from "./damage-math.mjs";
 import { read, update } from "./lists.mjs";
@@ -79,7 +80,7 @@ export async function rollTest(item, options = {}) {
   }
   // a combat test against one target rolls against that target's Threshold
   const role = roleOf(item, MODULE_ID);
-  const threshold = targetDifficulty(role.hurts);
+  const threshold = targetDifficulty(hitTracks(role));
   if (threshold !== null) difficulty = threshold;
   if (typeof options.difficulty === "number") difficulty = options.difficulty;
   const actor = item.parent;

@@ -183,6 +183,20 @@ test("damage names its target and applies itself less Armor; an attack reads the
     await expect(thrown.locator(".sots-card-done")).toHaveText(`${knifeTaken} applied to Health`);
     await expect.poll(foeHealth).toBe(10 - knifeTaken);
 
+    // Sorcery hurts Health or Morale, as its hero picked at creation: its damage offers only the pick
+    const sorcery = hero.locator(".sots-grow-row", { hasText: "Sorcery" });
+    await sorcery.locator(".sots-name").click({ button: "right" });
+    await gm.locator("#context-menu li", { hasText: "What it does" }).click();
+    const pick = gm.locator("dialog.application", { hasText: "What it does: Sorcery" });
+    await pick.locator("[name=track]").selectOption("morale");
+    await pick.locator("button[data-action=ok]").click();
+    await expect(pick).toHaveCount(0);
+    await sorcery.locator("[data-action=damage]").click();
+    await answer(gm, { dice: "1d6" });
+    const spell = gm.locator("#sidebar .chat-message").last();
+    await expect(spell.locator("[data-sots-apply=morale]")).toHaveCount(1);
+    await expect(spell.locator("[data-sots-apply=health]")).toHaveCount(0);
+
     // the foe's Sway attack, with the hero targeted: read against Morale Threshold 4
     await target(HERO);
     await gm.evaluate(async (name) => {

@@ -9,7 +9,7 @@
  * one keeper of the printed names and roles): the sheets, the rules, the
  * importer and the unit tests all read it.
  */
-import { CORRUPTION, GENERAL, INVESTIGATIVE, TRACKS, keyOf, roleFrom } from "./layout.mjs";
+import { CHOOSES_TRACK, CORRUPTION, GENERAL, INVESTIGATIVE, TRACKS, keyOf, roleFrom } from "./layout.mjs";
 
 /** @typedef {"health"|"morale"} Track */
 /** @typedef {"investigative"|"general"|"track"} Kind */
@@ -26,11 +26,12 @@ import { CORRUPTION, GENERAL, INVESTIGATIVE, TRACKS, keyOf, roleFrom } from "./l
  * @property {"dodge"|"heal"} [talentUse] what using its Talent does
  * @property {boolean} [dodgeable] whether its hits can be dodged
  * @property {boolean} [corruption] whether its pool is the hero's Corruption
+ * @property {boolean} [choose] whether its hero picks Health or Morale for it
  */
 
 /** @type {Ability[]} */
 export const ABILITIES = [
-  ...INVESTIGATIVE.flatMap((g) => g.abilities.map((name) => ({ key: keyOf(name), name, kind: /** @type {Kind} */ ("investigative"), group: g.group, ...(name === CORRUPTION ? { corruption: true } : {}) }))),
+  ...INVESTIGATIVE.flatMap((g) => g.abilities.map((name) => ({ key: keyOf(name), name, kind: /** @type {Kind} */ ("investigative"), group: g.group, ...(name === CORRUPTION ? { corruption: true } : {}), ...(CHOOSES_TRACK.includes(name) ? { choose: true } : {}) }))),
   ...GENERAL.map(({ name, ...roles }) => ({ key: keyOf(name), name, kind: /** @type {Kind} */ ("general"), group: "General", ...roles })),
   ...TRACKS.map(({ name, key }) => ({ key, name, kind: /** @type {Kind} */ ("track"), group: name })),
 ];

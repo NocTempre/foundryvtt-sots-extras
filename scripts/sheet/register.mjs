@@ -12,7 +12,8 @@ import { registerArt } from "./art.mjs";
 import { registerPicker } from "./art-picker.mjs";
 import { registerJournalArt } from "./journal-art.mjs";
 import { registerMiniSheet } from "./mini-sheet.mjs";
-import { FOLDED, HeroSheet } from "./hero-sheet.mjs";
+import { FOLDED, HeroSheet, LAYOUT, MINI } from "./hero-sheet.mjs";
+import { registerFound } from "../adventure/found.mjs";
 import { sheetAbilities } from "./layout.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { PARTY_POOLS } from "./pools.mjs";
@@ -38,7 +39,31 @@ export function registerSheets() {
   registerMiniSheet();
   registerCards();
   registerMood();
+  registerFound();
   Hooks.once("init", () => {
+    // each user's choice of hero sheet: page tabs under a fixed top, or the full printed page
+    // the heroes each user keeps shrunk to the mini view, by actor id
+    game.settings?.register(MODULE_ID, MINI, /** @type {any} */ ({
+      scope: "client",
+      config: false,
+      type: Object,
+      default: {},
+      onChange: () => {
+        for (const app of foundry.applications.instances.values()) if (app instanceof HeroSheet) void app.render();
+      },
+    }));
+    game.settings?.register(MODULE_ID, LAYOUT, /** @type {any} */ ({
+      name: "SOTS-EXTRAS.Sheet.Layout.Setting",
+      hint: "SOTS-EXTRAS.Sheet.Layout.Hint",
+      scope: "client",
+      config: true,
+      type: String,
+      choices: { tabbed: "SOTS-EXTRAS.Sheet.Layout.Tabbed", full: "SOTS-EXTRAS.Sheet.Layout.Full" },
+      default: "tabbed",
+      onChange: () => {
+        for (const app of foundry.applications.instances.values()) if (app instanceof HeroSheet) void app.render();
+      },
+    }));
     // a user's folded ability groups, kept on their own machine; every open hero sheet follows
     game.settings?.register(MODULE_ID, FOLDED, /** @type {any} */ ({
       scope: "client",
@@ -63,6 +88,10 @@ export function registerSheets() {
     void foundry.applications.handlebars.loadTemplates({
       sotsGroup: `modules/${MODULE_ID}/templates/hero-group.hbs`,
       sotsSwords: `modules/${MODULE_ID}/templates/swords.hbs`,
+      sotsBuckets: `modules/${MODULE_ID}/templates/hero-buckets.hbs`,
+      sotsClues: `modules/${MODULE_ID}/templates/hero-clues.hbs`,
+      sotsJournal: `modules/${MODULE_ID}/templates/hero-journal.hbs`,
+      sotsHeroMini: `modules/${MODULE_ID}/templates/hero-mini.hbs`,
     });
   });
 

@@ -1857,52 +1857,6 @@
   display: none;
 }
 
-/* the book's thumb tabs: a strip on the sheet's right edge, each in its chapter colour */
-.sots-extras .sots-edge {
-  display: flex;
-  position: sticky;
-  top: 40px;
-  z-index: 3;
-  flex-direction: column;
-  gap: 3px;
-  justify-self: end;
-  height: 0;
-  margin: 0 -14px -8px 0;
-}
-
-.sots-extras .sots-edge-tab {
-  width: 20px;
-  height: auto;
-  padding: 8px 0;
-  border: 0;
-  border-radius: 4px 0 0 4px;
-  background: var(--sots-extras-ink);
-  color: #f8f1e4;
-  font-size: 11px;
-  line-height: 20px;
-  writing-mode: vertical-rl;
-}
-
-.sots-extras .sots-edge-tab:focus-visible {
-  outline: 2px solid #e9a03b;
-}
-
-.sots-extras .sots-edge-tab.is-investigative {
-  background: #36424c;
-}
-
-.sots-extras .sots-edge-tab.is-general {
-  background: #4f5a27;
-}
-
-.sots-extras .sots-edge-tab.is-tracks {
-  background: #80184e;
-}
-
-.sots-extras .sots-edge-tab.is-gear {
-  background: #33221d;
-}
-
 /* the mini sheet above the hotbar, for the selected hero's token */
 .sots-extras.sots-mini {
   display: flex;
@@ -2287,4 +2241,297 @@
   font-family: "EB Garamond", serif;
   font-size: 12px;
   line-height: 20px;
+}
+
+/* The hero sheet's frame: a fixed top (who, portrait, Health and Morale), page tabs, and a page that scrolls */
+.sots-extras.sots-hero:not(.sots-foe) .window-content {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.sots-extras.sots-hero:not(.sots-foe) .sots-page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.sots-extras .sots-static {
+  display: grid;
+  flex: none;
+  gap: 8px;
+}
+
+/* Foundry's convention on a tabbed sheet: the portrait first */
+.sots-extras.sots-hero:not(.is-full) .sots-static .sots-portrait {
+  order: -1;
+}
+
+.sots-extras .sots-tabbar {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  gap: 6px;
+  border-bottom: 2px solid var(--sots-extras-ink);
+}
+
+.sots-extras .sots-tabs {
+  display: flex;
+  gap: 3px;
+  border: 0;
+}
+
+.sots-extras .sots-tabs a {
+  padding: 3px 16px 2px;
+  border-radius: 4px 4px 0 0;
+  background: #36424c;
+  color: var(--sots-extras-cream);
+  font-family: "Uncial Antiqua", "EB Garamond", serif;
+  font-size: 14px;
+  text-shadow: none;
+}
+
+.sots-extras .sots-tabs a.active {
+  background: var(--sots-extras-ink);
+}
+
+.sots-extras .sots-tabs a:focus-visible,
+.sots-extras .sots-mini-toggle:focus-visible {
+  outline: 2px solid #e9a03b;
+}
+
+.sots-extras .sots-page .sots-mini-toggle {
+  width: 22px;
+  height: 22px;
+  margin-bottom: 2px;
+  border: 1px solid var(--sots-extras-ink);
+  color: var(--sots-extras-ink);
+  text-align: center;
+}
+
+.sots-extras .sots-tabs-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.sots-extras .sots-tab.active {
+  display: grid;
+  gap: 8px;
+  padding-bottom: 8px;
+}
+
+.sots-extras .sots-tab:not(.active) {
+  display: none;
+}
+
+/* The full sheet: every box on one page in the printed order, the whole page scrolling */
+.sots-extras.sots-hero.is-full .sots-page {
+  display: grid;
+  overflow-y: auto;
+}
+
+.sots-extras.sots-hero.is-full .sots-static,
+.sots-extras.sots-hero.is-full .sots-tabs-body,
+.sots-extras.sots-hero.is-full .sots-tab.tab {
+  display: contents;
+}
+
+.sots-extras.sots-hero.is-full .sots-tabs {
+  display: none;
+}
+
+.sots-extras.sots-hero.is-full .sots-tabbar {
+  order: 0;
+  border: 0;
+}
+
+.sots-extras.sots-hero.is-full .sots-tab.is-abilities > * {
+  order: 3;
+}
+
+.sots-extras.sots-hero.is-full .sots-tab.is-abilities > .sots-toolbar,
+.sots-extras.sots-hero.is-full .sots-tab.is-abilities > .sots-empty-note {
+  order: 1;
+}
+
+.sots-extras.sots-hero.is-full .sots-top {
+  order: 2;
+}
+
+.sots-extras.sots-hero.is-full .sots-tracks {
+  order: 4;
+}
+
+.sots-extras.sots-hero.is-full .sots-tab.is-inventory > * {
+  order: 5;
+}
+
+.sots-extras.sots-hero.is-full .sots-tab.is-journal > * {
+  order: 6;
+}
+
+/* The mini view: portrait, Health and Morale as the fight shows them, what can still be spent */
+.sots-extras.sots-hero.is-mini .sots-page {
+  padding: 8px 10px;
+}
+
+.sots-extras .sots-hero-mini {
+  display: grid;
+  gap: 6px;
+}
+
+.sots-extras .sots-mini-head {
+  display: grid;
+  grid-template-columns: auto 64px 1fr;
+  gap: 8px;
+  align-items: start;
+}
+
+.sots-extras.sots-hero .sots-mini-head .sots-portrait-img img {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  object-position: top;
+}
+
+.sots-extras .sots-mini-who {
+  display: grid;
+  gap: 4px;
+}
+
+.sots-extras .sots-mini-heroname {
+  font-family: "Uncial Antiqua", "EB Garamond", serif;
+  font-size: 16px;
+}
+
+/* the scene screen's pips sit in a box that borrows its class, without its window frame */
+.sots-extras.sots-dashboard.sots-mini-fight {
+  display: block;
+  color: inherit;
+  font-size: 12px;
+  box-shadow: none;
+}
+
+.sots-extras .sots-mini-trackcell {
+  display: grid;
+  gap: 2px;
+}
+
+.sots-extras .sots-mini-trackcell.is-morale {
+  justify-items: end;
+}
+
+.sots-extras .sots-mini-abilities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0;
+  padding: 4px 0 0;
+  border-top: 1px solid var(--sots-extras-paper-deep);
+  list-style: none;
+}
+
+.sots-extras .sots-mini-abilities button[data-action="talent"] {
+  padding: 0 6px;
+  border: 1px solid var(--sots-extras-ink);
+  font-size: 12px;
+}
+
+/* Token buckets: the party's and the hero's own, each a count against its most */
+.sots-extras .sots-bucket-box {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 16px;
+  padding: 6px 7px 12px;
+}
+
+.sots-extras .sots-bucket-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sots-extras .sots-bucket-head {
+  color: var(--sots-extras-ink);
+  font-size: 15px;
+}
+
+.sots-extras .sots-bucket {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--sots-extras-ink);
+}
+
+.sots-extras.sots-hero .sots-bucket > button[data-action="partyPool"],
+.sots-extras.sots-hero .sots-bucket > button[data-action="bucket"],
+.sots-extras.sots-hero .sots-bucket .sots-refill {
+  width: 18px;
+  border: 1px solid var(--sots-extras-ink);
+  text-align: center;
+}
+
+.sots-extras .sots-bucket .sots-pool-name {
+  flex: 1;
+  width: auto;
+  text-align: left;
+}
+
+.sots-extras .sots-bucket input[type="number"] {
+  width: 4ch;
+  text-align: center;
+}
+
+/* Found clues, by scene; the linked journal, read in place */
+.sots-extras .sots-clue-list,
+.sots-extras .sots-journal-box {
+  display: grid;
+  gap: 6px;
+  padding: 6px 7px 12px;
+}
+
+.sots-extras .sots-found-clue {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 6px;
+  padding: 3px 0;
+  border-bottom: 1px solid var(--sots-extras-paper-deep);
+}
+
+.sots-extras .sots-found-name {
+  color: var(--sots-extras-ink);
+  font-weight: 600;
+}
+
+.sots-extras .sots-found-text {
+  grid-column: 1;
+  margin: 2px 0 0;
+  font-size: 13px;
+}
+
+.sots-extras .sots-journal-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sots-extras.sots-hero .sots-journal-box .sots-journal-bar > button {
+  padding: 2px 8px;
+  border: 1px solid var(--sots-extras-ink);
+  color: var(--sots-extras-ink);
+}
+
+.sots-extras .sots-journal-name {
+  flex: 1;
+}
+
+.sots-extras.sots-hero .sots-journal-box .sots-journal-page img {
+  max-width: 100%;
+}
+
+.sots-extras.sots-give .sots-give-list {
+  display: grid;
+  gap: 4px;
 }

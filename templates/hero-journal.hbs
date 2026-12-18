@@ -1,0 +1,29 @@
+<section class="sots-journal" data-journal-drop>
+  <h2 class="sots-banner">{{localize "SOTS-EXTRAS.Sheet.Journal.Title"}}</h2>
+  <div class="sots-box sots-journal-box">
+    {{#if journal}}
+    <div class="sots-journal-bar">
+      <b class="sots-journal-name">{{journal.name}}</b>
+      <button type="button" data-action="openJournal"><i class="fa-solid fa-book-open"></i> {{localize "SOTS-EXTRAS.Sheet.Journal.Open"}}</button>
+      {{#if editable}}<button type="button" data-action="unlinkJournal"><i class="fa-solid fa-link-slash"></i> {{localize "SOTS-EXTRAS.Sheet.Journal.Unlink"}}</button>{{/if}}
+    </div>
+    {{#each journal.pages}}
+    <article class="sots-journal-page">
+      <h3 class="sots-boxtitle">{{name}}</h3>
+      {{#if img}}<img src="{{img}}" alt="{{name}}">{{/if}}
+      {{{html}}}
+    </article>
+    {{else}}
+    <p class="sots-empty-note">{{localize "SOTS-EXTRAS.Sheet.Journal.NoPages"}}</p>
+    {{/each}}
+    {{else}}
+    <p class="sots-empty-note">{{#if journalHidden}}{{localize "SOTS-EXTRAS.Sheet.Journal.Hidden"}}{{else}}{{localize "SOTS-EXTRAS.Sheet.Journal.None"}}{{/if}}</p>
+    {{#if editable}}
+    <div class="sots-journal-bar">
+      {{#if canMakeJournal}}<button type="button" data-action="makeJournal"><i class="fa-solid fa-plus"></i> {{localize "SOTS-EXTRAS.Sheet.Journal.Make"}}</button>{{/if}}
+      {{#if journalHidden}}<button type="button" data-action="unlinkJournal"><i class="fa-solid fa-link-slash"></i> {{localize "SOTS-EXTRAS.Sheet.Journal.Unlink"}}</button>{{/if}}
+    </div>
+    {{/if}}
+    {{/if}}
+  </div>
+</section>

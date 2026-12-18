@@ -29,14 +29,6 @@
       "Ancestry": "Ancestry",
       "Origin": "Profession or Ancestry",
       "Fold": "Fold or open {group}",
-      "Sections": "Sheet sections",
-      "Edge": {
-        "ident": "Hero",
-        "investigative": "Investigative",
-        "general": "General",
-        "tracks": "Health",
-        "gear": "Gear"
-      },
       "NoNote": "No reminder until imported. Import it, or type it on an ability page.",
       "Unimported": "Reminders and band names arrive with an import.",
       "ImportIt": "Import",
@@ -52,6 +44,43 @@
         "attack": "Attack: the card says how many more foes it reaches",
         "announce": "Tell the table you use it",
         "Used": "{name} uses {talent} ({ability})."
+      },
+      "Tab": {
+        "abilities": "Abilities",
+        "inventory": "Inventory",
+        "journal": "Journal"
+      },
+      "Layout": {
+        "Setting": "Hero sheet layout",
+        "Hint": "Page tabs under the hero's name, portrait and tracks, or every box on one page as printed. The sheet's header switches it too.",
+        "Tabbed": "Page tabs",
+        "Full": "Full sheet",
+        "ToTabs": "Page tabs",
+        "ToFull": "Full sheet"
+      },
+      "Tokens": {
+        "Title": "Tokens",
+        "Party": "The party's",
+        "Own": "This hero's",
+        "Value": "tokens",
+        "Max": "most (0 for no limit)",
+        "Refill": "Refill to the most",
+        "Add": "Add a bucket"
+      },
+      "Journal": {
+        "Title": "Journal",
+        "Open": "Open",
+        "Unlink": "Unlink",
+        "Make": "Make a journal",
+        "None": "No journal linked. Drop a journal entry here, or make one.",
+        "Hidden": "The linked journal is not shared with you.",
+        "NoPages": "The journal has no pages you can read."
+      },
+      "Mini": {
+        "Shrink": "Shrink to the mini view",
+        "Grow": "Open the whole sheet",
+        "Tracks": "Health and Morale",
+        "Spends": "Abilities with points to spend"
       }
     },
     "Roll": {

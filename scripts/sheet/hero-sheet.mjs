@@ -35,6 +35,10 @@ import { rulesValues } from "../rules/rules.mjs";
 import { claimRefresh } from "../rules/refresh.mjs";
 import { abilityNotes } from "./notes.mjs";
 import { pickPortrait } from "./art-picker.mjs";
+import { CLUE } from "../adventure/clue.mjs";
+import { foundClues, giveClue, takeClue } from "../adventure/found.mjs";
+import { byScene } from "../adventure/found-list.mjs";
+import { adventures, sceneDocs } from "../adventure/scenes.mjs";
 
 const t = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Sheet.${key}`, data) ?? key;
 const SHEET = "sheet";
@@ -91,6 +95,50 @@ const most = (/** @type {Event} */ event) => event.type === "contextmenu";
 /** The client setting that holds the groups this user keeps folded. */
 export const FOLDED = "folded";
 
+/** The client setting that picks the hero sheet's layout: page tabs, or the full printed page. */
+export const LAYOUT = "sheetLayout";
+
+/**
+ * A track as the fight's pips (the scene screen's look): filled up to its value, at most a dozen.
+ * @param {number} value
+ * @param {number} max
+ */
+const pips = (value, max) => Array.from({ length: Math.min(12, Math.max(0, max)) }, (_, i) => i < value);
+
+/** The client setting that holds the heroes this user keeps shrunk to the mini view, by actor id. */
+export const MINI = "sheetMini";
+
+/** @returns {Record<string, boolean>} */
+function minis() {
+  try {
+    return /** @type {Record<string, boolean>} */ (game.settings?.get(MODULE_ID, MINI)) ?? {};
+  } catch {
+    return {};
+  }
+}
+
+/** @returns {boolean} whether this user reads hero sheets as one full page */
+function fullSheet() {
+  try {
+    return game.settings?.get(MODULE_ID, LAYOUT) === "full";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * A scene's name for a found clue's heading: the adventure's Scene, else its number.
+ * @param {string} book
+ * @param {number|null} n
+ */
+function sceneTitle(book, n) {
+  const f = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Found.${key}`, data) ?? key;
+  if (n === null) return f("NoScene");
+  const journal = adventures().find((/** @type {any} */ j) => String(j.getFlag(MODULE_ID, "adventure")) === book);
+  const scene = journal ? sceneDocs(journal).find((/** @type {any} */ x) => Number(x.getFlag(MODULE_ID, "adventure")?.n) === n) : null;
+  return scene ? f("SceneNamed", { n: String(n), name: String(scene.name) }) : f("Scene", { n: String(n) });
+}
+
 /** @returns {string[]} */
 function foldedGroups() {
   try {
@@ -143,7 +191,16 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       clearLasting: HeroSheet.guard(HeroSheet.#onClearLasting),
       claimPool: HeroSheet.guard(HeroSheet.#onClaimPool),
       fold: HeroSheet.#onFold,
-      jump: HeroSheet.#onJump,
+      bucket: HeroSheet.guard(HeroSheet.#onBucket),
+      refillBucket: HeroSheet.guard(HeroSheet.#onRefillBucket),
+      refillPartyPool: HeroSheet.#onRefillPartyPool,
+      openClue: HeroSheet.#onOpenClue,
+      takeClue: HeroSheet.#onTakeClue,
+      openJournal: HeroSheet.#onOpenJournal,
+      unlinkJournal: HeroSheet.guard(HeroSheet.#onUnlinkJournal),
+      makeJournal: HeroSheet.guard(HeroSheet.#onMakeJournal),
+      toggleLayout: HeroSheet.#onToggleLayout,
+      toggleMini: HeroSheet.#onToggleMini,
       openImporter: HeroSheet.#onOpenImporter,
       openRules: HeroSheet.#onOpenRules,
       talent: HeroSheet.guard(HeroSheet.#onTalent),
@@ -151,7 +208,19 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   };
 
   static PARTS = {
-    sheet: { template: `modules/${MODULE_ID}/templates/hero-sheet.hbs`, scrollable: [""] },
+    sheet: { template: `modules/${MODULE_ID}/templates/hero-sheet.hbs`, scrollable: ["", ".sots-tabs-body"] },
+  };
+
+  /** The page tabs under the sheet's fixed top; the full layout shows every page at once. */
+  static TABS = {
+    primary: {
+      initial: "abilities",
+      tabs: [
+        { id: "abilities", label: "SOTS-EXTRAS.Sheet.Tab.abilities" },
+        { id: "inventory", label: "SOTS-EXTRAS.Sheet.Tab.inventory" },
+        { id: "journal", label: "SOTS-EXTRAS.Sheet.Tab.journal" },
+      ],
+    },
   };
 
   /** @override */
@@ -243,7 +312,35 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       allegiances: read("allegiances", sheet.allegiances).map((a) => ({ ...a, circles: circles(CIRCLES.allegiance, a.rating, a.pool) })),
       isGM: Boolean(game.user?.isGM),
       partyPools: partyPools(),
+      buckets: read("buckets", sheet.buckets),
+      // the mini view: Health and Morale as the fight shows them, what can still be spent, the unlocked Talents
+      mini: Boolean(minis()[actor.id]),
+      fightTracks: tracks.filter((r) => !r.missing).map((r) => ({ key: r.key, name: r.name, pool: r.pool, rating: r.rating, pips: pips(r.pool, r.rating) })),
+      miniAbilities: [...investigative, ...generalItems].filter((r) => r.pool > 0).map((r) => ({ id: r.id, name: r.name, pool: r.pool, rating: r.rating })),
+      miniTalents: talents.filter((x) => x.open),
+      clues: byScene(foundClues(actor).map((/** @type {any} */ i) => ({ id: i.id, name: String(i.name), text: String(i.system.text ?? ""), scene: i.system.scene ?? null, book: String(i.system.book ?? "") }))).map((g) => ({
+        title: sceneTitle(g.clues[0].book, g.scene),
+        clues: g.clues,
+      })),
+      ...(await this.#journalContext()),
     });
+  }
+
+  /** The hero's linked journal, its pages as the reader may see them. */
+  async #journalContext() {
+    const uuid = String(/** @type {any} */ (this.document).getFlag(MODULE_ID, "journal") ?? "");
+    const canMakeJournal = Boolean(/** @type {any} */ (foundry.documents.JournalEntry).canUserCreate?.(game.user));
+    if (!uuid) return { journal: null, journalHidden: false, canMakeJournal };
+    const entry = /** @type {any} */ (foundry.utils.fromUuidSync(uuid));
+    if (!entry?.testUserPermission?.(game.user, "OBSERVER")) return { journal: null, journalHidden: true, canMakeJournal };
+    const { TextEditor } = foundry.applications.ux;
+    const pages = [];
+    for (const page of /** @type {any[]} */ (entry.pages.contents).sort((a, b) => a.sort - b.sort)) {
+      if (!page.testUserPermission(game.user, "OBSERVER")) continue;
+      const html = page.type === "text" ? await TextEditor.implementation.enrichHTML(page.text.content ?? "", { secrets: page.isOwner, relativeTo: page }) : "";
+      pages.push({ name: page.name, html, img: page.type === "image" ? page.src : "" });
+    }
+    return { journal: { name: entry.name, pages }, journalHidden: false, canMakeJournal };
   }
 
   /**
@@ -344,13 +441,89 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   }
 
   /**
-   * Scrolls the sheet to a section, as the book's thumb tabs do.
+   * One of the hero's own token buckets steps by one, kept between 0 and its most.
    * @this {HeroSheet}
-   * @param {PointerEvent} _event
-   * @param {HTMLElement} target
    */
-  static #onJump(_event, target) {
-    this.element.querySelector(`.${target.dataset.to}`)?.scrollIntoView({ block: "start", behavior: "smooth" });
+  static async #onBucket(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    const id = target.closest("[data-entry]")?.getAttribute("data-entry") ?? "";
+    const entry = read("buckets", this.#sheet().buckets).find((e) => e.id === id);
+    if (!entry) return;
+    const next = entry.value + Number(target.dataset.step);
+    await this.#writeList("buckets", update("buckets", this.#sheet().buckets, id, { value: entry.max ? Math.min(entry.max, next) : next }));
+  }
+
+  /** @this {HeroSheet} */
+  static async #onRefillBucket(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    const id = target.closest("[data-entry]")?.getAttribute("data-entry") ?? "";
+    const entry = read("buckets", this.#sheet().buckets).find((e) => e.id === id);
+    if (entry?.max) await this.#writeList("buckets", update("buckets", this.#sheet().buckets, id, { value: entry.max }));
+  }
+
+  /** A party pool back to its most; only a GM moves the party's pools. */
+  static async #onRefillPartyPool(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    if (!game.user?.isGM) return;
+    const id = target.closest("[data-pool]")?.getAttribute("data-pool") ?? "";
+    const pool = partyPools().find((p) => p.id === id);
+    if (pool?.max) await setPartyPools(update("pools", partyPools(), id, { value: pool.max }));
+  }
+
+  /** @this {HeroSheet} */
+  static async #onOpenClue(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    await this.#item(target)?.sheet?.render(true);
+  }
+
+  /** The GM takes a found clue back off the hero. */
+  /** @this {HeroSheet} */
+  static async #onTakeClue(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    if (game.user?.isGM) await takeClue(this.#item(target));
+  }
+
+  /** @this {HeroSheet} */
+  static async #onOpenJournal() {
+    const uuid = /** @type {any} */ (this.document).getFlag(MODULE_ID, "journal");
+    const entry = uuid ? /** @type {any} */ (await foundry.utils.fromUuid(uuid)) : null;
+    await entry?.sheet?.render(true);
+  }
+
+  /** @this {HeroSheet} */
+  static async #onUnlinkJournal() {
+    await /** @type {any} */ (this.document).unsetFlag(MODULE_ID, "journal");
+  }
+
+  /** A new journal for the hero, owned as the hero is, linked to the sheet. */
+  /** @this {HeroSheet} */
+  static async #onMakeJournal() {
+    const actor = /** @type {any} */ (this.document);
+    const entry = await /** @type {any} */ (foundry.documents.JournalEntry).create({
+      name: actor.name,
+      ownership: foundry.utils.deepClone(actor.ownership),
+      pages: [{ name: actor.name, type: "text", text: { content: "" } }],
+    });
+    if (entry) await actor.setFlag(MODULE_ID, "journal", entry.uuid);
+  }
+
+  /** Shrinks this hero's sheet to the mini view, or opens it again; each user keeps their own. */
+  /** @this {HeroSheet} */
+  static async #onToggleMini() {
+    const id = String(this.document.id);
+    const now = minis();
+    await game.settings?.set(MODULE_ID, MINI, { ...now, [id]: !now[id] });
+  }
+
+  /** The sheet's size before it shrank to the mini view. */
+  /** @type {{width: number, height: number}|null} */
+  #big = null;
+
+  /** Flips this user's hero sheets between page tabs and the full page. */
+  static async #onToggleLayout() {
+    await game.settings?.set(MODULE_ID, LAYOUT, fullSheet() ? "tabbed" : "full");
+  }
+
+  /** The header's layout switch, beside Foundry's own controls. */
+  /** @override */
+  _getHeaderControls() {
+    const full = fullSheet();
+    return [...super._getHeaderControls(), { icon: full ? "fa-solid fa-folder-open" : "fa-solid fa-scroll", label: full ? "SOTS-EXTRAS.Sheet.Layout.ToTabs" : "SOTS-EXTRAS.Sheet.Layout.ToFull", action: "toggleLayout" }];
   }
 
   /** Opens the importer, for the GM. */
@@ -453,6 +626,12 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
    * @override
    */
   async _onDropItem(event, item) {
+    if (/** @type {any} */ (item).type === CLUE) {
+      // a world clue dropped on a hero: the GM gives it; a clue already on an actor drops as Foundry drops it
+      if (/** @type {any} */ (item).parent) return super._onDropItem(event, item);
+      if (game.user?.isGM) await giveClue(item, [this.document]);
+      return null;
+    }
     const box = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (event.target)?.closest?.("[data-category]"));
     const doc = /** @type {any} */ (item);
     if (!box || doc.type !== box.dataset.type || !this.isEditable) return super._onDropItem(event, item);
@@ -492,7 +671,7 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   }
 
   /**
-   * @param {"best"|"allegiances"|"spheres"} list
+   * @param {"best"|"allegiances"|"spheres"|"buckets"} list
    * @param {any[]} value
    */
   async #writeList(list, value) {
@@ -556,6 +735,10 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       const target = /** @type {HTMLElement} */ (event.target)?.closest?.("[data-entry]")?.getAttribute("data-entry");
       if (!this.isEditable || data.actor !== this.document.uuid || data.list !== list || !target || !isList(list)) return;
       return this.#writeList(list, move(list, this.#sheet()[list], data.id, target));
+    }
+    if (data?.type === "JournalEntry" && /** @type {HTMLElement} */ (event.target)?.closest?.("[data-journal-drop]")) {
+      if (this.isEditable && data.uuid) await /** @type {any} */ (this.document).setFlag(MODULE_ID, "journal", data.uuid);
+      return;
     }
     if (list !== "allegiances" && list !== "spheres") return super._onDrop(event);
     if (!this.isEditable) return;
@@ -646,6 +829,11 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       const item = actor.items.get(el.closest("[data-gear]")?.getAttribute("data-gear") ?? "");
       return item?.update({ name: el.value.trim() || t("NewGear") });
     }
+    if (list === "partyPoolMax") {
+      if (!game.user?.isGM) return;
+      const id = el.closest("[data-pool]")?.getAttribute("data-pool") ?? "";
+      return setPartyPools(update("pools", partyPools(), id, { max: Math.max(0, Math.trunc(Number(el.value) || 0)) }));
+    }
     if (list === "partyPool") {
       if (!game.user?.isGM) return;
       const id = el.closest("[data-pool]")?.getAttribute("data-pool") ?? "";
@@ -687,6 +875,17 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
    */
   async _onRender(context, options) {
     await super._onRender(context, options);
+    this.element.classList.toggle("is-full", fullSheet());
+    const mini = Boolean(/** @type {any} */ (context).mini);
+    this.element.classList.toggle("is-mini", mini);
+    // the mini view shrinks the window to fit; leaving it gives the old size back
+    if (mini && !this.#big) {
+      this.#big = { width: Number(this.position.width), height: Number(this.position.height) };
+      this.setPosition({ width: 380, height: "auto" });
+    } else if (!mini && this.#big) {
+      this.setPosition(this.#big);
+      this.#big = null;
+    }
     // the window element outlives each render: bind once
     if (!options.isFirstRender) return;
     // a list row's grip drags the entry within its list

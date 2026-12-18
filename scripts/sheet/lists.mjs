@@ -1,7 +1,7 @@
 /**
  * The sheets' repeating boxes as lists that start empty and grow and shrink:
  * What is Best in Life?, Allegiances, Sorcerous Spheres, and the pools of
- * tokens (the party's, a foe's), each named by whoever keeps it.
+ * tokens (the party's, a foe's, a hero's own buckets), each named by whoever keeps it.
  *
  * An entry may point at a document (`uuid`), dropped in from a compendium or
  * the sidebar; its name is still typed text, so hand entry always works.
@@ -35,6 +35,11 @@ export const SHAPES = {
   spheres: (/** @type {any} */ e, /** @type {string} */ id) => ({ id, name: text(e?.name), uuid: text(e?.uuid), health: Boolean(e?.health), morale: Boolean(e?.morale) }),
   // a pool of tokens; max 0 means no limit
   pools: (/** @type {any} */ e, /** @type {string} */ id) => ({ id, name: text(e?.name), value: nat(e?.value), max: nat(e?.max) }),
+  // a hero's own bucket of tokens: a pool, never past its most (0 means no limit)
+  buckets: (/** @type {any} */ e, /** @type {string} */ id) => {
+    const max = nat(e?.max);
+    return { id, name: text(e?.name), value: max ? Math.min(nat(e?.value), max) : nat(e?.value), max };
+  },
 };
 
 /** Whether `list` names one of the lists. */

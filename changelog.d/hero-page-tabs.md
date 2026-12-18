@@ -1,0 +1,1 @@
+- The hero sheet keeps its top (who, portrait, Health and Morale) fixed and puts the rest on page tabs that scroll: Abilities (with token buckets: the party's and the hero's own), Inventory (gear, spheres, found clues) and Journal (a linked journal read in place). A header switch gives the full printed sheet back, and an arrow shrinks it to a mini view.

@@ -138,7 +138,8 @@ test("phase 0: enter, roll and track a hero and a foe, and it all persists", asy
     await hero.locator(".sots-grow-row", { hasText: "Warfare" }).locator("[data-field=pool]").press("Tab");
     expect(await warfare()).toBe(5);
   }).toPass({ timeout: 10_000 });
-  // Gear and a Sphere as entries
+  // Gear and a Sphere as entries, on the Inventory page
+  await hero.locator(".sots-tabs [data-tab=inventory]").click();
   await hero.locator("[data-action=addGear]").click();
   await expect(hero.locator("[data-gear]")).toHaveCount(1);
   await hero.locator("[data-gear] input").fill("Rapier");
@@ -158,7 +159,8 @@ test("phase 0: enter, roll and track a hero and a foe, and it all persists", asy
   await expect(hero.locator(".sots-best-line textarea").first()).toHaveValue("A line long enough that it has to wrap onto the next line of the box");
   await expect.poll(() => hero.locator(".sots-best-line textarea").first().evaluate((el) => el.getBoundingClientRect().height)).toBeGreaterThan(30);
 
-  // a Warfare test spending 2 against Difficulty 4, then a damage roll
+  // a Warfare test spending 2 against Difficulty 4, then a damage roll, back on the Abilities page
+  await hero.locator(".sots-tabs [data-tab=abilities]").click();
   await hero.locator(".sots-grow-row", { hasText: "Warfare" }).locator(".sots-name").click();
   await answer(gm, { spend: "2", difficulty: "4" });
   await hero.locator(".sots-grow-row", { hasText: "Warfare" }).locator("[data-action=damage]").click();

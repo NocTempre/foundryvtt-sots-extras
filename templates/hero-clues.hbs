@@ -1,0 +1,19 @@
+<section class="sots-clues" data-clue-drop>
+  <h2 class="sots-banner">{{localize "SOTS-EXTRAS.Found.Title"}}</h2>
+  <div class="sots-box sots-clue-list">
+    {{#each clues}}
+    <div class="sots-clue-scene">
+      <h3 class="sots-boxtitle">{{title}}</h3>
+      {{#each clues}}
+      <div class="sots-found-clue" data-item-id="{{id}}">
+        <button type="button" class="sots-found-name" data-action="openClue">{{name}}</button>
+        {{#if text}}<p class="sots-found-text">{{text}}</p>{{/if}}
+        {{#if ../../isGM}}<button type="button" class="sots-remove" data-action="takeClue" aria-label="{{localize 'SOTS-EXTRAS.Found.Take'}}" data-tooltip="{{localize 'SOTS-EXTRAS.Found.Take'}}"><i class="fa-solid fa-xmark"></i></button>{{/if}}
+      </div>
+      {{/each}}
+    </div>
+    {{else}}
+    <p class="sots-empty-note">{{#if isGM}}{{localize "SOTS-EXTRAS.Found.EmptyGm"}}{{else}}{{localize "SOTS-EXTRAS.Found.Empty"}}{{/if}}</p>
+    {{/each}}
+  </div>
+</section>

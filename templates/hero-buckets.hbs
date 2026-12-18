@@ -1,0 +1,42 @@
+<section class="sots-buckets">
+  <h2 class="sots-banner">{{localize "SOTS-EXTRAS.Sheet.Tokens.Title"}}</h2>
+  <div class="sots-box sots-bucket-box">
+    <div class="sots-bucket-group">
+      <span class="sots-bucket-head">{{localize "SOTS-EXTRAS.Sheet.Tokens.Party"}}</span>
+      {{#each partyPools}}
+      <div class="sots-bucket sots-party" data-pool="{{id}}" data-name="{{name}}">
+        {{#if ../isGM}}
+        <input type="text" class="sots-pool-name" data-list="partyPool" value="{{name}}" placeholder="{{localize 'SOTS-EXTRAS.Sheet.NewPool'}}" aria-label="{{localize 'SOTS-EXTRAS.Sheet.PoolName'}}">
+        {{else}}
+        <span class="sots-pool-name">{{#if name}}{{name}}{{else}}{{localize "SOTS-EXTRAS.Sheet.NewPool"}}{{/if}}</span>
+        {{/if}}
+        <button type="button" data-action="partyPool" data-step="-1" aria-label="-1" {{#unless ../isGM}}disabled{{/unless}}>−</button>
+        <b class="sots-party-value">{{value}}</b>
+        <button type="button" data-action="partyPool" data-step="1" aria-label="+1" {{#unless ../isGM}}disabled{{/unless}}>+</button>
+        <span class="sots-bucket-max">/
+          {{#if ../isGM}}<input type="number" min="0" data-list="partyPoolMax" value="{{max}}" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Tokens.Max'}}">{{else}}{{#if max}}{{max}}{{else}}–{{/if}}{{/if}}
+        </span>
+        {{#if ../isGM}}{{#if max}}<button type="button" class="sots-refill" data-action="refillPartyPool" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Tokens.Refill'}}" data-tooltip="{{localize 'SOTS-EXTRAS.Sheet.Tokens.Refill'}}"><i class="fa-solid fa-rotate-right"></i></button>{{/if}}{{/if}}
+        {{#if ../editable}}<button type="button" class="sots-claim" data-action="claimPool" aria-label="{{localize 'SOTS-EXTRAS.Refresh.ClaimHint'}}">{{localize "SOTS-EXTRAS.Refresh.Claim"}}</button>{{/if}}
+        {{#if ../isGM}}<button type="button" class="sots-remove" data-action="removePartyPool" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Remove'}}"><i class="fa-solid fa-xmark"></i></button>{{/if}}
+      </div>
+      {{/each}}
+      {{#if isGM}}<button type="button" class="sots-add" data-action="addPartyPool" aria-label="{{localize 'SOTS-EXTRAS.Sheet.AddPool'}}"><i class="fa-solid fa-plus"></i></button>{{/if}}
+    </div>
+    <div class="sots-bucket-group sots-list" data-list-name="buckets">
+      <span class="sots-bucket-head">{{localize "SOTS-EXTRAS.Sheet.Tokens.Own"}}</span>
+      {{#each buckets}}
+      <div class="sots-bucket" data-entry="{{id}}">
+        <input type="text" class="sots-pool-name" data-list="buckets" data-field="name" value="{{name}}" placeholder="{{localize 'SOTS-EXTRAS.Sheet.NewPool'}}" aria-label="{{localize 'SOTS-EXTRAS.Sheet.PoolName'}}">
+        <button type="button" data-action="bucket" data-step="-1" aria-label="-1">−</button>
+        <input type="number" min="0" class="sots-bucket-value" data-list="buckets" data-field="value" value="{{value}}" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Tokens.Value'}}">
+        <button type="button" data-action="bucket" data-step="1" aria-label="+1">+</button>
+        <span class="sots-bucket-max">/ <input type="number" min="0" data-list="buckets" data-field="max" value="{{max}}" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Tokens.Max'}}"></span>
+        {{#if max}}<button type="button" class="sots-refill" data-action="refillBucket" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Tokens.Refill'}}" data-tooltip="{{localize 'SOTS-EXTRAS.Sheet.Tokens.Refill'}}"><i class="fa-solid fa-rotate-right"></i></button>{{/if}}
+        <button type="button" class="sots-remove" data-action="removeEntry" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Remove'}}"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      {{/each}}
+      {{#if editable}}<button type="button" class="sots-add" data-action="addEntry" data-list="buckets" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Tokens.Add'}}"><i class="fa-solid fa-plus"></i></button>{{/if}}
+    </div>
+  </div>
+</section>

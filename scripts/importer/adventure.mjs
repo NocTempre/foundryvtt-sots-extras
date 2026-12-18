@@ -414,7 +414,7 @@ export function mapSvg(scenes, edges, legend, title) {
     const text = lines.map((l, i) => `<tspan x="${x + BW / 2}" dy="${i ? 16 : 0}">${escape(l)}</tspan>`).join("");
     const ring = s.leads ? "" : ` stroke="${AMBER}" stroke-width="3" stroke-dasharray="6 4"`;
     const kind = s.kind ? `<text x="${x + BW - 6}" y="${y + BH - 5}" text-anchor="end" font-family="EB Garamond, serif" font-size="10.5" font-style="italic" fill="#6b625a">${escape(s.kind)}</text>` : "";
-    return `<rect x="${x}" y="${y}" width="${BW}" height="${BH}" fill="${PALE}"${ring}/><text x="${x + 6}" y="${y + 13}" font-family="EB Garamond, serif" font-size="10.5" font-style="italic" fill="#6b625a">${s.n}</text><text y="${ty}" text-anchor="middle" font-family="EB Garamond, serif" font-size="14.5" font-weight="700" fill="${INK}">${text}</text>${kind}`;
+    return `<g data-sots-scene="${s.n}"><rect x="${x}" y="${y}" width="${BW}" height="${BH}" fill="${PALE}"${ring}/><text x="${x + 6}" y="${y + 13}" font-family="EB Garamond, serif" font-size="10.5" font-style="italic" fill="#6b625a">${s.n}</text><text y="${ty}" text-anchor="middle" font-family="EB Garamond, serif" font-size="14.5" font-weight="700" fill="${INK}">${text}</text>${kind}</g>`;
   });
   const cut = 18;
   const H = panelH;

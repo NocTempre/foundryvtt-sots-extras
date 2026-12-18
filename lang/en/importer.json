@@ -76,7 +76,8 @@
       "Chapters": "{n} chapters",
       "Scenes": "{n} scenes",
       "Clues": "{n} clues",
-      "Anyone": "Anyone"
+      "Anyone": "Anyone",
+      "MapLive": "The scene map draws here from the adventure's Scenes: edit a scene's leads in its settings."
     }
   }
 }

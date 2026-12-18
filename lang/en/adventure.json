@@ -27,7 +27,15 @@
       "Revelation": "Revelation",
       "ReadAloud": "Read aloud",
       "Speaker": "Said by",
-      "Folder": "{book} scenes"
+      "Folder": "{book} scenes",
+      "Outs": "Leads to",
+      "Ins": "Comes from",
+      "LinksHint": "Scene numbers, separated by commas. The scene map draws its paths from these.",
+      "Map": "Scene map: {book}",
+      "MapSolid": "Both scenes name the lead",
+      "MapFaded": "One scene names it",
+      "MapDashed": "Book order, check it",
+      "Open": "Open scene {n}"
     }
   }
 }

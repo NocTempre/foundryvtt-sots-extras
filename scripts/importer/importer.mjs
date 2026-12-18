@@ -8,7 +8,7 @@
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { GENERAL, INVESTIGATIVE, keyOf } from "../sheet/layout.mjs";
 import { add } from "../sheet/lists.mjs";
-import { chaptersOf, edgesOf, flowOf, mapSvg, scenesOf } from "./adventure.mjs";
+import { chaptersOf, flowOf, scenesOf } from "./adventure.mjs";
 import { foesByScene, typedScenes } from "./clues.mjs";
 import { allegianceKey, allegiancesOf } from "./allegiance.mjs";
 import { abilityNotesOf } from "./ability-notes.mjs";
@@ -402,7 +402,7 @@ async function adventureScenes(reg, blocks, scenes, patterns, journal, foes) {
         }),
       })),
     }));
-    return { ...s, sections, outs: leads?.outs ?? [], kind: leads?.kind ?? "", page: page?.id ?? "" };
+    return { ...s, sections, outs: leads?.outs ?? [], ins: leads?.ins ?? [], leads: leads?.leads ?? false, kind: leads?.kind ?? "", page: page?.id ?? "" };
   });
   return { scenes: typed, misses: [...misses] };
 }
@@ -448,9 +448,9 @@ async function writeAdventure(reg, key, entry, pdf, cache, art, lines = /** @typ
   const chapters = chaptersOf(blocks, reg.book.label, links);
   if (!chapters.length) return { name: key, misses: ["flow"] };
   const scenes = scenesOf(blocks, entry.leads);
-  const map = await upload(`${reg.book.id}-scene-map.svg`, mapSvg(scenes, edgesOf(scenes), { solid: t("MapSolid"), faded: t("MapFaded"), dashed: t("MapDashed") }, t("MapTitle", { book: reg.book.label })), "image/svg+xml");
+  // the map draws itself from the adventure's Scenes each time the page opens
   /** @type {any[]} */
-  const wanted = [{ name: t("SceneMap"), type: "image", src: map }];
+  const wanted = [{ name: t("SceneMap"), type: "text", text: { content: `<p>${t("MapLive")}</p>` }, flags: { [MODULE_ID]: { sceneMap: true } } }];
   const cover = art.find((a) => a.use === "cover");
   if (cover) wanted.unshift({ name: t("Use.cover"), type: "image", src: cover.path });
   const handouts = art.filter((a) => a.use === "handout");
@@ -468,6 +468,9 @@ async function writeAdventure(reg, key, entry, pdf, cache, art, lines = /** @typ
     // the adventure is for the GM: players see none of it unless the GM shares it
     journal = await foundry.documents.JournalEntry.create(/** @type {any} */ ({ name: reg.book.label, folder: folder?.id, ownership: { default: 0 }, flags: { [MODULE_ID]: { import: { id, book: reg.book.id } } } }));
   }
+  // a page whose kind changed (the map was a picture) is made again
+  const stale = journal.pages.contents.filter((/** @type {any} */ p) => wanted.some((w) => w.name === p.name && w.type !== p.type)).map((/** @type {any} */ p) => p.id);
+  if (stale.length) await journal.deleteEmbeddedDocuments("JournalEntryPage", stale);
   const have = new Map(journal.pages.contents.map((/** @type {any} */ p) => [p.name, p]));
   const updates = wanted.filter((p) => have.has(p.name)).map((p) => ({ ...p, _id: have.get(p.name).id }));
   const creates = wanted.filter((p) => !have.has(p.name));

@@ -8,6 +8,14 @@
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { CLUE, clueName, clueOf, abilityName } from "./clue.mjs";
+import { edgesOf, mapSvg } from "../importer/adventure.mjs";
+
+/**
+ * Scene numbers as stored: a list from the import, or the text the GM typed in the scene's settings.
+ * @param {unknown} v
+ * @returns {number[]}
+ */
+export const numbers = (v) => (Array.isArray(v) ? v : String(v ?? "").split(/[^0-9]+/)).map(Number).filter((n) => Number.isInteger(n) && n > 0);
 
 /**
  * @param {string} key
@@ -27,7 +35,9 @@ const t = (key, data) => (data ? game.i18n?.format(`SOTS-EXTRAS.Scene.${key}`, d
  * @property {{text: string, speaker: string, key?: string}[]|Record<string, {text: string, speaker: string, key?: string}>} readaloud lines read aloud; the scene's settings save them keyed by place
  * @property {string[]} cast the people's actor uuids
  * @property {any[]} foes the foes it brings
- * @property {any[]} outs where it leads
+ * @property {any[]|string} outs the scenes it leads to
+ * @property {any[]|string} [ins] the scenes that lead to it
+ * @property {boolean} [leads] whether the book gave it lead lines
  * @property {string} kind how the scene map draws it
  */
 
@@ -70,7 +80,9 @@ export function scenesOf(journal) {
       readaloud: lines.filter((l) => l?.text),
       cast: a.cast ?? [],
       foes: a.foes ?? [],
-      outs: a.outs ?? [],
+      outs: numbers(a.outs),
+      ins: numbers(a.ins),
+      leads: a.leads !== false,
       kind: a.kind ?? "",
     };
   });
@@ -135,6 +147,8 @@ export async function writeScenes(book, journal, typed, skip) {
       cast: s.cast,
       foes: s.foes,
       outs: s.outs,
+      ins: s.ins ?? [],
+      leads: Boolean(s.leads),
       kind: s.kind,
     };
     // a line left unchecked keeps what the last import gave it
@@ -164,13 +178,64 @@ function sceneFields(app, element) {
   const lines = Array.isArray(a.readaloud) ? a.readaloud : Object.values(a.readaloud ?? {});
   const set = document.createElement("fieldset");
   set.className = "sots-extras sots-scene-fields";
+  const linkField = (/** @type {"outs"|"ins"} */ k) => `<div class="form-group"><label>${esc(t(k === "outs" ? "Outs" : "Ins"))}</label><input type="text" name="flags.${MODULE_ID}.adventure.${k}" value="${esc(numbers(a[k]).join(", "))}"></div>`;
   set.innerHTML = `<legend>${esc(t("Adventure"))}</legend>
+    ${linkField("outs")}${linkField("ins")}<p class="hint">${esc(t("LinksHint"))}</p>
     <div class="form-group stacked"><label>${esc(t("Revelation"))}</label><textarea name="flags.${MODULE_ID}.adventure.revelation" rows="3">${esc(a.revelation ?? "")}</textarea></div>
     ${lines.map((l, i) => `<div class="form-group stacked"><label>${esc(t("ReadAloud"))}</label><textarea name="flags.${MODULE_ID}.adventure.readaloud.${i}.text" rows="3">${esc(l.text)}</textarea><input type="hidden" name="flags.${MODULE_ID}.adventure.readaloud.${i}.speaker" value="${esc(l.speaker)}"><input type="hidden" name="flags.${MODULE_ID}.adventure.readaloud.${i}.key" value="${esc(l.key ?? "")}"></div>`).join("")}`;
   const basics = element.querySelector('.tab[data-tab="basics"]') ?? element.querySelector("form .window-content, form") ?? element;
   basics.append(set);
 }
 
+/**
+ * The adventure's scene map, drawn from its Scenes as they are now: each
+ * box opens its Scene, and a changed link redraws it.
+ * @param {any} journal
+ * @returns {string}
+ */
+export function liveMap(journal) {
+  const scenes = scenesOf(journal);
+  const book = game.i18n?.format("SOTS-EXTRAS.Scene.Map", { book: String(journal.name) }) ?? "";
+  return mapSvg(scenes, edgesOf(scenes), { solid: t("MapSolid"), faded: t("MapFaded"), dashed: t("MapDashed") }, book);
+}
+
+/**
+ * Puts the live map on the journal's map page.
+ * @param {any} app
+ * @param {HTMLElement} element
+ */
+function drawMap(app, element) {
+  const page = app.document;
+  if (!page?.getFlag?.(MODULE_ID, "sceneMap")) return;
+  const journal = page.parent;
+  const host = element.querySelector(".journal-page-content") ?? element;
+  host.querySelector(".sots-scene-map")?.remove();
+  const box = document.createElement("div");
+  box.className = "sots-extras sots-scene-map";
+  box.innerHTML = liveMap(journal);
+  host.prepend(box);
+  const byN = new Map(sceneDocs(journal).map((x) => [Number(x.getFlag(MODULE_ID, "adventure").n), x]));
+  for (const g of box.querySelectorAll("[data-sots-scene]")) {
+    const scene = byN.get(Number(g.getAttribute("data-sots-scene")));
+    if (!scene || !game.user?.isGM) continue;
+    g.setAttribute("role", "button");
+    g.setAttribute("tabindex", "0");
+    g.setAttribute("aria-label", t("Open", { n: g.getAttribute("data-sots-scene") ?? "" }));
+    const open = () => void scene.sheet.render({ force: true });
+    g.addEventListener("click", open);
+    g.addEventListener("keydown", (/** @type {Event} */ e) => {
+      if (/** @type {KeyboardEvent} */ (e).key === "Enter") open();
+    });
+  }
+}
+
 export function registerScenes() {
   Hooks.on("renderSceneConfig", (/** @type {any} */ app, /** @type {HTMLElement} */ element) => sceneFields(app, element));
+  Hooks.on("renderJournalEntryPageSheet", (/** @type {any} */ app, /** @type {HTMLElement} */ element) => drawMap(app, element));
+  // a scene's links or name changed: open journals of its adventure redraw
+  Hooks.on("updateScene", (/** @type {any} */ scene) => {
+    const journal = scene.getFlag(MODULE_ID, "adventure")?.journal;
+    if (!journal) return;
+    for (const app of foundry.applications.instances.values()) if (/** @type {any} */ (app).document?.id === journal) void (/** @type {any} */ (app).render());
+  });
 }

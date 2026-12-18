@@ -211,6 +211,32 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
     await expect(config.locator("textarea").first()).not.toBeEmpty();
     await gm.screenshot({ path: "aia-tmp/shots/session/scene-config.png" });
     await gm.evaluate(() => /** @type {any} */ (game).scenes.find((/** @type {any} */ x) => x.getFlag("sots-extras", "adventure")?.n === 1).sheet.close());
+    // the scene map draws itself from the Scenes: a box a scene, a box opens its Scene, a new link redraws it
+    await gm.evaluate(async () => {
+      const g = /** @type {any} */ (game);
+      const j = g.journal.find((/** @type {any} */ x) => x.getFlag("sots-extras", "adventure") === "lf");
+      await j.sheet.render({ force: true, pageId: j.pages.find((/** @type {any} */ x) => x.getFlag("sots-extras", "sceneMap")).id });
+    });
+    const map = gm.locator(".sots-scene-map").first();
+    await expect(map.locator("[data-sots-scene]")).toHaveCount(adventure.scenes.length);
+    const paths = await map.locator("svg > path, svg g path").count();
+    await gm.evaluate(async () => {
+      const g = /** @type {any} */ (game);
+      const scenes = g.scenes.filter((/** @type {any} */ x) => x.getFlag("sots-extras", "adventure")?.book === "lf");
+      const first = scenes.find((/** @type {any} */ x) => x.getFlag("sots-extras", "adventure").n === 1);
+      const last = Math.max(...scenes.map((/** @type {any} */ x) => x.getFlag("sots-extras", "adventure").n));
+      const outs = first.getFlag("sots-extras", "adventure").outs;
+      await first.update({ "flags.sots-extras.adventure.outs": [...outs, last].join(", ") });
+    });
+    await expect.poll(() => gm.locator(".sots-scene-map").first().locator("svg > path, svg g path").count()).toBeGreaterThan(paths);
+    await gm.screenshot({ path: "aia-tmp/shots/session/scene-map-live.png" });
+    await gm.locator(".sots-scene-map").first().locator('[data-sots-scene="1"]').click();
+    await expect(gm.locator(".sots-scene-fields")).toBeVisible();
+    await gm.evaluate(() => {
+      const g = /** @type {any} */ (game);
+      g.scenes.find((/** @type {any} */ x) => x.getFlag("sots-extras", "adventure")?.n === 1).sheet.close();
+      g.journal.find((/** @type {any} */ x) => x.getFlag("sots-extras", "adventure") === "lf").sheet.close();
+    });
     // each scene's type, where its header names one
     expect(adventure.kinds).toBeGreaterThanOrEqual(adventure.scenes.length - 1);
     expect(adventure.first).toBe("image");

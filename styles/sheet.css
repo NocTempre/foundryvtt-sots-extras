@@ -2149,3 +2149,18 @@
   gap: 4px 14px;
   font-size: 13px;
 }
+
+/* The live scene map: a box opens its Scene */
+.sots-extras.sots-scene-map svg {
+  width: 100%;
+  height: auto;
+}
+
+.sots-extras.sots-scene-map [data-sots-scene][role="button"] {
+  cursor: pointer;
+}
+
+.sots-extras.sots-scene-map [data-sots-scene][role="button"]:hover rect,
+.sots-extras.sots-scene-map [data-sots-scene][role="button"]:focus-visible rect {
+  fill: #f3ece0;
+}

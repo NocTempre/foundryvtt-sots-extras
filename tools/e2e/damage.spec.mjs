@@ -97,7 +97,10 @@ test("damage names its target and applies itself less Armor; an attack reads the
     await expect(test.locator(".sots-card-damage")).toContainText("1d6 + 1");
     const rolled = Number(await test.locator(".sots-card-damage b").textContent());
     const healthNow = await foeHealth();
+    await expect(test.locator("[data-sots-apply=health]")).toBeVisible();
+    await test.screenshot({ path: "aia-tmp/shots/attack-apply.png" });
     await test.locator("[data-sots-apply=health]").click();
+    await test.screenshot({ path: "aia-tmp/shots/attack-armed.png" });
     await test.locator("[data-sots-apply=health]").click();
     await expect(test.locator(".sots-card-done")).toHaveText(`${Math.max(0, rolled - 1)} applied to Health`);
     expect(await foeHealth()).toBe(Math.max(0, healthNow - Math.max(0, rolled - 1)));

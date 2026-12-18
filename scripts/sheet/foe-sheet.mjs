@@ -9,7 +9,7 @@
  * - notes and GM notes are the system's;
  * - each combat ability's bonus, damage modifier and note are flags, and so
  *   are the foe's pools of tokens, which the GM names, adds and removes;
- * - its specials are items (special.mjs), each a row the GM edits like the
+ * - its specials are ability items (ability-item.mjs), each a row the GM edits like the
  *   pools: a name, a cost, the pool that pays it and a note, with a button
  *   that uses it.
  */
@@ -19,7 +19,7 @@ import { awardRefresh } from "../rules/refresh.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { rollDamage, rollFoeAttack } from "./rolls.mjs";
 import { add, read, remove, update } from "./lists.mjs";
-import { SPECIAL, copyOf, isSpecial, sourceOf, useSpecial } from "./special.mjs";
+import { ABILITY_ITEM, copyOf, isSpecial, sourceOf, useSpecial } from "./ability-item.mjs";
 import { pickPortrait } from "./art-picker.mjs";
 import { sizeForFont } from "./scale.mjs";
 
@@ -187,7 +187,7 @@ export class FoeSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     if (!this.isEditable) return;
     const pools = read("pools", this.#pools());
     const name = game.i18n?.localize("SOTS-EXTRAS.Foe.NewSpecial") ?? "";
-    await /** @type {any} */ (this.document).createEmbeddedDocuments("Item", [{ name, type: SPECIAL, system: { pool: pools.length === 1 ? pools[0].id : "" } }]);
+    await /** @type {any} */ (this.document).createEmbeddedDocuments("Item", [{ name, type: ABILITY_ITEM, system: { kind: "special", pool: pools.length === 1 ? pools[0].id : "" } }]);
   }
 
   /** @this {FoeSheet} */

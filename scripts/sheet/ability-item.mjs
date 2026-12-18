@@ -1,19 +1,28 @@
 /**
- * A foe's special as an item, a type this module adds to Foundry's Items.
+ * The module's ability item: everything a hero or foe can do that the
+ * GUMSHOE system has no rated item for. Its `kind` says which:
  *
- * A special is defined once, as a world item (or one in a compendium): its
- * name, its cost and a note. A foe holds a copy that links back to that
- * definition by its uuid (`flags.sots-extras.source`) and adds the one thing
- * only the foe knows: the id of its own pool that pays. The importer writes
- * the definitions and the foes' copies; the GM makes, drops or edits either
- * by hand.
+ * - `special`: a foe's special, with its cost and the pool that pays it;
+ * - `attack`: an attack, rolled with a combat ability, with its bonus, its
+ *   damage and the tracks a hit hurts;
+ * - `talent`: what a General ability's Talent does.
+ *
+ * An ability is defined once, as a world item (or one in a compendium),
+ * stamped with an import id when the importer wrote it. An owner holds a copy
+ * that links back to the definition by its uuid (`flags.sots-extras.source`)
+ * and keeps its own values, such as the pool that pays. The importer and the
+ * GM's drop make copies the same way (copyOf).
  */
 import { MODULE_ID } from "./pack.mjs";
 import { read, update } from "./lists.mjs";
 import { specialRows } from "../rules/specials.mjs";
+import { TRACKS, keyOf } from "./layout.mjs";
+import { ABILITIES } from "./abilities.mjs";
 
 /** The item type, as Foundry names a module's own types. */
-export const SPECIAL = `${MODULE_ID}.special`;
+export const ABILITY_ITEM = `${MODULE_ID}.ability`;
+/** What an ability item can be. */
+export const KINDS = /** @type {const} */ (["special", "attack", "talent"]);
 const FOE = "foe";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -24,24 +33,44 @@ const { HandlebarsApplicationMixin } = foundry.applications.api;
  */
 const t = (key, data) => (data ? game.i18n?.format(`SOTS-EXTRAS.Special.${key}`, /** @type {any} */ (data)) : game.i18n?.localize(`SOTS-EXTRAS.Special.${key}`)) ?? key;
 
-/** What a special item holds. */
-export class SpecialData extends foundry.abstract.TypeDataModel {
+/** What an ability item holds. */
+export class AbilityItemData extends foundry.abstract.TypeDataModel {
   /** @override */
   static defineSchema() {
     const f = foundry.data.fields;
+    const int = (min = -99) => new f.NumberField({ integer: true, min, initial: 0, nullable: false });
     return {
-      cost: new f.NumberField({ integer: true, min: 0, initial: 0, nullable: false }),
-      note: new f.StringField({ blank: true, initial: "" }),
-      // on a foe's copy: the id of the foe's pool that pays; "" while none is picked
+      kind: new f.StringField({ choices: [...KINDS], initial: "special", blank: false }),
+      // the combat or General ability it rolls with, by its registry key
+      ability: new f.StringField({ blank: true, initial: "" }),
+      bonus: int(),
+      // a hit's damage: a d6 plus the modifier, or a fixed number when it is set
+      damage: new f.SchemaField({ modifier: int(), fixed: int(0) }),
+      // the tracks a hit hurts
+      tracks: new f.ArrayField(new f.StringField({ choices: ["health", "morale"] })),
+      dodgeable: new f.BooleanField({ initial: false }),
+      // what using a Talent does
+      use: new f.StringField({ blank: true, initial: "" }),
+      cost: int(0),
+      // on an owner's copy: the id of the owner's pool that pays; "" while none is picked
       pool: new f.StringField({ blank: true, initial: "" }),
-      // the journal page that tells what the special does, by its uuid
+      note: new f.StringField({ blank: true, initial: "" }),
+      // the journal page that tells what it does, by its uuid
       ref: new f.StringField({ blank: true, initial: "" }),
+      // the Talent it comes with, by the Talent item's uuid
+      talent: new f.StringField({ blank: true, initial: "" }),
     };
   }
 }
 
+/**
+ * @param {any} item
+ * @param {string} [kind] one kind only
+ */
+export const isAbilityItem = (item, kind) => item?.type === ABILITY_ITEM && (!kind || item.system.kind === kind);
+
 /** @param {any} item */
-export const isSpecial = (item) => item?.type === SPECIAL;
+export const isSpecial = (item) => isAbilityItem(item, "special");
 
 /**
  * The definition a foe's special links back to, by its uuid.
@@ -50,17 +79,17 @@ export const isSpecial = (item) => item?.type === SPECIAL;
  */
 export const sourceOf = (item) => String(item.getFlag(MODULE_ID, "source") ?? "");
 
-/** A special's sheet: its name, cost, note and the page that describes it. */
-export class SpecialSheet extends HandlebarsApplicationMixin(foundry.applications.sheets.ItemSheetV2) {
+/** An ability item's sheet: its name, kind, the fields its kind uses, and the page that describes it. */
+export class AbilityItemSheet extends HandlebarsApplicationMixin(foundry.applications.sheets.ItemSheetV2) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
-    classes: ["sots-extras", "sots-clue", "sots-special-sheet"],
+    classes: ["sots-extras", "sots-clue", "sots-ability-sheet"],
     position: { width: 420, height: "auto" },
     window: { resizable: true },
     form: { submitOnChange: true },
-    actions: { openRef: SpecialSheet.#onOpenRef, clearRef: SpecialSheet.#onClearRef, openSource: SpecialSheet.#onOpenSource },
+    actions: { openRef: AbilityItemSheet.#onOpenRef, clearRef: AbilityItemSheet.#onClearRef, openSource: AbilityItemSheet.#onOpenSource },
   });
 
-  static PARTS = { body: { template: `modules/${MODULE_ID}/templates/special-sheet.hbs` } };
+  static PARTS = { body: { template: `modules/${MODULE_ID}/templates/ability-item-sheet.hbs` } };
 
   /** @override */
   async _prepareContext(/** @type {any} */ options) {
@@ -72,6 +101,11 @@ export class SpecialSheet extends HandlebarsApplicationMixin(foundry.application
       item,
       system: item.system,
       editable: this.isEditable,
+      isSpecial: item.system.kind === "special",
+      isAttack: item.system.kind === "attack",
+      kinds: Object.fromEntries(KINDS.map((k) => [k, t(`Kind.${k}`)])),
+      combat: Object.fromEntries(ABILITIES.filter((a) => a.kind === "general").map((a) => [a.key, a.name])),
+      tracks: Object.fromEntries(TRACKS.map((tr) => [tr.key, tr.name])),
       refName: ref ? /** @type {any} */ (ref).name : item.system.ref ? t("Missing") : "",
       sourceName: source ? /** @type {any} */ (source).name : sourceOf(item) ? t("Missing") : "",
     });
@@ -95,18 +129,18 @@ export class SpecialSheet extends HandlebarsApplicationMixin(foundry.application
     await this.document.update(/** @type {any} */ ({ "system.ref": data.uuid }));
   }
 
-  /** @this {SpecialSheet} */
+  /** @this {AbilityItemSheet} */
   static async #onOpenRef() {
     const doc = /** @type {any} */ (await foundry.utils.fromUuid(/** @type {any} */ (this.document).system.ref));
     doc?.parent?.sheet?.render(true, { pageId: doc.id }) ?? doc?.sheet?.render(true);
   }
 
-  /** @this {SpecialSheet} */
+  /** @this {AbilityItemSheet} */
   static async #onClearRef() {
     if (this.isEditable) await this.document.update(/** @type {any} */ ({ "system.ref": "" }));
   }
 
-  /** @this {SpecialSheet} */
+  /** @this {AbilityItemSheet} */
   static async #onOpenSource() {
     const doc = /** @type {any} */ (await foundry.utils.fromUuid(sourceOf(this.document)));
     doc?.sheet?.render(true);
@@ -126,17 +160,19 @@ async function folderFor(book, label) {
 }
 
 /**
- * The world's definition of a special by its name, in the book's folder;
- * made when there is none, so foes that share a special share one item.
+ * The world's definition of a special, by the import id the importer (or the
+ * conversion of an older foe) stamps on it; made when there is none, so foes
+ * that share a special share one item.
  * @param {{name: string, cost: number, note: string}} row
  * @param {string} book
  * @param {string} label
  */
 async function definitionFor(row, book, label) {
-  const folder = /** @type {any} */ (await folderFor(book, label));
-  const found = game.items?.find((/** @type {any} */ i) => isSpecial(i) && i.folder?.id === folder?.id && i.name === row.name);
+  const id = `${book || "world"}.special.${keyOf(row.name)}`;
+  const found = game.items?.find((/** @type {any} */ i) => i.getFlag(MODULE_ID, "import")?.id === id);
   if (found) return found;
-  return foundry.documents.Item.create(/** @type {any} */ ({ name: row.name, type: SPECIAL, folder: folder?.id, system: { cost: row.cost, note: row.note } }));
+  const folder = /** @type {any} */ (await folderFor(book, label));
+  return foundry.documents.Item.create(/** @type {any} */ ({ name: row.name, type: ABILITY_ITEM, folder: folder?.id, system: { kind: "special", cost: row.cost, note: row.note }, flags: { [MODULE_ID]: { import: { id, book } } } }));
 }
 
 /**
@@ -147,10 +183,11 @@ async function definitionFor(row, book, label) {
  */
 export function copyOf(def, own = {}) {
   const source = def.parent ? sourceOf(def) : def.uuid;
+  const system = /** @type {any} */ (def.toObject?.().system ?? def.system);
   return {
     name: def.name,
-    type: SPECIAL,
-    system: { cost: own.cost ?? def.system.cost, note: own.note ?? def.system.note, pool: own.pool ?? "", ref: def.system.ref },
+    type: ABILITY_ITEM,
+    system: { ...system, cost: own.cost ?? system.cost, note: own.note ?? system.note, pool: own.pool ?? "" },
     flags: { [MODULE_ID]: { source } },
   };
 }
@@ -226,10 +263,10 @@ async function migrateSpecials() {
   }
 }
 
-export function registerSpecials() {
+export function registerAbilityItems() {
   Hooks.once("init", () => {
-    Object.assign(CONFIG.Item.dataModels, { [SPECIAL]: SpecialData });
-    foundry.applications.apps.DocumentSheetConfig.registerSheet(foundry.documents.Item, MODULE_ID, SpecialSheet, { types: /** @type {any} */ ([SPECIAL]), makeDefault: true, label: "SOTS-EXTRAS.Special.Sheet" });
+    Object.assign(CONFIG.Item.dataModels, { [ABILITY_ITEM]: AbilityItemData });
+    foundry.applications.apps.DocumentSheetConfig.registerSheet(foundry.documents.Item, MODULE_ID, AbilityItemSheet, { types: /** @type {any} */ ([ABILITY_ITEM]), makeDefault: true, label: "SOTS-EXTRAS.Special.Sheet" });
   });
   Hooks.once("ready", () => void migrateSpecials());
 }

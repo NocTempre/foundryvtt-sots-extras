@@ -109,7 +109,7 @@
   "documentTypes": {
     "Item": {
       "clue": {},
-      "special": {}
+      "ability": {}
     }
   }
 }

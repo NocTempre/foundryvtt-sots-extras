@@ -273,19 +273,28 @@
       "Hint": "Edges the hero sheets and the scene screen while this scene is viewed. Leave it empty for none."
     },
     "Special": {
-      "Sheet": "Foe special",
+      "Sheet": "Ability: attack, special or Talent",
       "Open": "Open this special",
       "Ref": "What it does",
       "RefHint": "Drop a journal page here to say what it does.",
       "Source": "Copied from",
       "Missing": "(missing)",
       "Folder": "Foe specials",
-      "BookFolder": "{book}: foe specials"
+      "BookFolder": "{book}: foe specials",
+      "KindLabel": "Kind",
+      "Kind": {
+        "special": "Special",
+        "attack": "Attack",
+        "talent": "Talent"
+      },
+      "RollsWith": "Rolled with",
+      "Hurts": "A hit hurts",
+      "Dodgeable": "Can be dodged"
     }
   },
   "TYPES": {
     "Item": {
-      "sots-extras.special": "Foe special"
+      "sots-extras.ability": "Ability (attack, special or Talent)"
     }
   }
 }

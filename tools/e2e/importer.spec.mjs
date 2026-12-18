@@ -118,7 +118,7 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
     const foes = await gm.evaluate(() =>
       /** @type {any} */ (game).actors
         .filter((/** @type {any} */ a) => a.getFlag("sots-extras", "import")?.book === "lf" && !a.getFlag("sots-extras", "npc"))
-        .map((/** @type {any} */ a) => ({ type: a.type, folder: a.folder?.name, stats: [a.system.stats.hitThreshold, a.system.resources.health.max, a.system.stats.moraleThreshold, a.system.resources.morale.max], foe: a.getFlag("sots-extras", "foe") ?? {}, img: String(a.img), specials: a.items.filter((/** @type {any} */ i) => i.type === "sots-extras.special").map((/** @type {any} */ i) => ({ name: i.name, cost: i.system.cost, pool: i.system.pool, source: /** @type {any} */ (foundry).utils.fromUuidSync(i.getFlag("sots-extras", "source"))?.name ?? "" })) })),
+        .map((/** @type {any} */ a) => ({ type: a.type, folder: a.folder?.name, stats: [a.system.stats.hitThreshold, a.system.resources.health.max, a.system.stats.moraleThreshold, a.system.resources.morale.max], foe: a.getFlag("sots-extras", "foe") ?? {}, img: String(a.img), specials: a.items.filter((/** @type {any} */ i) => i.type === "sots-extras.ability" && i.system.kind === "special").map((/** @type {any} */ i) => ({ name: i.name, cost: i.system.cost, pool: i.system.pool, source: /** @type {any} */ (foundry).utils.fromUuidSync(i.getFlag("sots-extras", "source"))?.name ?? "" })) })),
     );
     // values the spec checks are the shape, not the book's numbers: they are the user's to read
     expect(foes.filter((/** @type {any} */ f) => f.type === "npc")).toHaveLength(6);

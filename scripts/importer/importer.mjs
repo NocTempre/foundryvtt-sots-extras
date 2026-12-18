@@ -15,7 +15,7 @@ import { foesByScene, typedScenes } from "./clues.mjs";
 import { allegianceKey, allegiancesOf } from "./allegiance.mjs";
 import { abilityNotesOf } from "./ability-notes.mjs";
 import { foeUpdate } from "./foe.mjs";
-import { giveSpecials } from "../sheet/special.mjs";
+import { giveSpecials } from "../sheet/ability-item.mjs";
 import { heroPlan } from "./hero.mjs";
 import { writeScenes } from "../adventure/scenes.mjs";
 import { abilityName, clueName } from "../adventure/clue.mjs";

@@ -1,0 +1,59 @@
+<div class="sots-clue-body">
+  <header class="sots-clue-band">
+    <input type="text" name="name" value="{{item.name}}" aria-label="{{localize "SOTS-EXTRAS.Foe.SpecialName"}}" {{#unless editable}}disabled{{/unless}}>
+  </header>
+  <label class="sots-clue-field">
+    <span>{{localize "SOTS-EXTRAS.Special.KindLabel"}}</span>
+    <select name="system.kind" {{#unless editable}}disabled{{/unless}}>{{selectOptions kinds selected=system.kind}}</select>
+  </label>
+  {{#if isSpecial}}
+  <label class="sots-clue-field">
+    <span>{{localize "SOTS-EXTRAS.Foe.Cost"}}</span>
+    <input type="number" min="0" name="system.cost" value="{{system.cost}}" {{#unless editable}}disabled{{/unless}}>
+  </label>
+  {{/if}}
+  {{#if isAttack}}
+  <label class="sots-clue-field">
+    <span>{{localize "SOTS-EXTRAS.Special.RollsWith"}}</span>
+    <select name="system.ability" {{#unless editable}}disabled{{/unless}}>{{selectOptions combat selected=system.ability blank=""}}</select>
+  </label>
+  <label class="sots-clue-field">
+    <span>{{localize "SOTS-EXTRAS.Foe.Bonus"}}</span>
+    <input type="number" name="system.bonus" value="{{system.bonus}}" {{#unless editable}}disabled{{/unless}}>
+  </label>
+  <label class="sots-clue-field">
+    <span>{{localize "SOTS-EXTRAS.Foe.DamageModifier"}} d6 +</span>
+    <input type="number" name="system.damage.modifier" value="{{system.damage.modifier}}" {{#unless editable}}disabled{{/unless}}>
+  </label>
+  <label class="sots-clue-field">
+    <span>{{localize "SOTS-EXTRAS.Foe.Fixed"}}</span>
+    <input type="number" min="0" name="system.damage.fixed" value="{{#if system.damage.fixed}}{{system.damage.fixed}}{{/if}}" {{#unless editable}}disabled{{/unless}}>
+  </label>
+  <div class="sots-clue-field">
+    <span>{{localize "SOTS-EXTRAS.Special.Hurts"}}</span>
+    <multi-select name="system.tracks" {{#unless editable}}disabled{{/unless}}>{{selectOptions tracks selected=system.tracks}}</multi-select>
+  </div>
+  <label class="sots-clue-field">
+    <span>{{localize "SOTS-EXTRAS.Special.Dodgeable"}}</span>
+    <input type="checkbox" name="system.dodgeable" {{checked system.dodgeable}} {{#unless editable}}disabled{{/unless}}>
+  </label>
+  {{/if}}
+  <label class="sots-clue-field">
+    <span>{{localize "SOTS-EXTRAS.Foe.Note"}}</span>
+    <input type="text" name="system.note" value="{{system.note}}" {{#unless editable}}disabled{{/unless}}>
+  </label>
+  <div class="sots-clue-field sots-special-ref">
+    <span>{{localize "SOTS-EXTRAS.Special.Ref"}}</span>
+    {{#if system.ref}}
+    <span class="sots-special-link"><a data-action="openRef">{{refName}}</a>{{#if editable}} <button type="button" class="sots-remove" data-action="clearRef" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Remove'}}"><i class="fa-solid fa-xmark"></i></button>{{/if}}</span>
+    {{else}}
+    <span class="sots-special-hint">{{localize "SOTS-EXTRAS.Special.RefHint"}}</span>
+    {{/if}}
+  </div>
+  {{#if sourceName}}
+  <div class="sots-clue-field">
+    <span>{{localize "SOTS-EXTRAS.Special.Source"}}</span>
+    <a data-action="openSource">{{sourceName}}</a>
+  </div>
+  {{/if}}
+</div>

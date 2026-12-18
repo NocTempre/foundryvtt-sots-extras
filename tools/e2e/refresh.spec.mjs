@@ -79,7 +79,7 @@ test("a foe's special is an item that pays its cost from the pool it names", asy
     await gm.waitForFunction(() => /** @type {any} */ (game).ready);
     const state = () => gm.evaluate((n) => {
       const a = /** @type {any} */ (game).actors.getName(n);
-      const specials = a.items.filter((/** @type {any} */ i) => i.type === "sots-extras.special").sort((/** @type {any} */ x, /** @type {any} */ y) => x.sort - y.sort);
+      const specials = a.items.filter((/** @type {any} */ i) => i.type === "sots-extras.ability" && i.system.kind === "special").sort((/** @type {any} */ x, /** @type {any} */ y) => x.sort - y.sort);
       return {
         abilities: a.getFlag("sots-extras", "foe").abilities,
         pools: a.getFlag("sots-extras", "foe").pools.map((/** @type {any} */ p) => p.value),
@@ -124,7 +124,7 @@ test("a foe's special is an item that pays its cost from the pool it names", asy
     // a definition dropped from the sidebar lands as a linked copy
     await gm.evaluate(async (n) => {
       const g = /** @type {any} */ (game);
-      const def = g.items.find((/** @type {any} */ i) => i.type === "sots-extras.special" && i.name === "Glow");
+      const def = g.items.find((/** @type {any} */ i) => i.type === "sots-extras.ability" && !i.parent && i.name === "Glow");
       const sheetApp = g.actors.getName(n).sheet;
       const drop = new DragEvent("drop", { dataTransfer: new DataTransfer(), bubbles: true, cancelable: true });
       drop.dataTransfer?.setData("text/plain", JSON.stringify({ type: "Item", uuid: def.uuid }));
@@ -139,7 +139,7 @@ test("a foe's special is an item that pays its cost from the pool it names", asy
     await expect(sheet.locator(".sots-special")).toHaveCount(2);
     // the special's own sheet: the page that says what it does, and the definition it came from
     await row(0).locator("[data-action=openSpecial]").click();
-    await expect(gm.locator(".sots-special-sheet")).toContainText("Copied from");
+    await expect(gm.locator(".sots-ability-sheet")).toContainText("Copied from");
     // the GM sets how low the foe's Health can fall
     await sheet.locator(".sots-track[data-what=health] .sots-track-floor input").fill("-5");
     await sheet.locator(".sots-track[data-what=health] .sots-track-floor input").press("Tab");

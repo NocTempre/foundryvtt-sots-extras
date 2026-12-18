@@ -9,6 +9,50 @@ import { MODULE_ID } from "./pack.mjs";
 /** The world setting that holds the imported art's paths. */
 export const ART = "art";
 
+/** The world setting that lists every picture imported, for the art picker. */
+export const LIBRARY = "library";
+
+/** @typedef {{path: string, book: string, label: string, use: string}} Imported a picture an import took, with the book it came from */
+
+/** @returns {Imported[]} */
+export function library() {
+  try {
+    return /** @type {any} */ (game.settings?.get(MODULE_ID, LIBRARY)) ?? [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Notes a picture an import took; a second import of the same file replaces its entry.
+ * @param {Imported} entry
+ */
+export async function addToLibrary(entry) {
+  await game.settings?.set(MODULE_ID, LIBRARY, [...library().filter((e) => e.path !== entry.path), entry]);
+}
+
+/**
+ * Puts a file in the world's own folder for this module.
+ * @param {string} name
+ * @param {string|Blob} body
+ * @param {string} type
+ * @param {string} [sub] a folder inside it
+ * @returns {Promise<string>} its path
+ */
+export async function upload(name, body, type, sub = "") {
+  const picker = /** @type {any} */ (foundry).applications.apps.FilePicker.implementation;
+  const dir = `worlds/${game.world?.id}/${MODULE_ID}${sub ? `/${sub}` : ""}`;
+  for (const at of sub ? [dir.slice(0, -sub.length - 1), dir] : [dir]) {
+    try {
+      await picker.createDirectory("data", at);
+    } catch {
+      // it is there already
+    }
+  }
+  await picker.upload("data", dir, new File([body], name, { type }), {}, { notify: false });
+  return `${dir}/${name}`;
+}
+
 /** The art the sheets use, by its use. */
 export const SHEET_ART = /** @type {const} */ (["logo", "paper"]);
 
@@ -41,6 +85,7 @@ export async function setSheetArt(art) {
 export function registerArt() {
   Hooks.once("init", () => {
     game.settings?.register(MODULE_ID, ART, { scope: "world", config: false, type: Object, default: {}, onChange: (v) => apply(/** @type {any} */ (v)) });
+    game.settings?.register(MODULE_ID, LIBRARY, /** @type {any} */ ({ scope: "world", config: false, type: Array, default: [] }));
   });
   Hooks.once("ready", () => apply(sheetArt()));
 }

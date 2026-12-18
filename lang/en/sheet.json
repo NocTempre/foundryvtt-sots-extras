@@ -160,6 +160,20 @@
       "Turn": "{name} has the turn.",
       "PassTo": "When done, pass it to:",
       "Last": "Everyone has acted. Who opens the next round?"
+    },
+    "Picker": {
+      "Title": "Pick art from what you imported",
+      "All": "All",
+      "Book": "Book",
+      "AllBooks": "All books",
+      "Empty": "Nothing imported yet. Import a book to pick its art here.",
+      "Only": "Only pictures your own imports took are listed.",
+      "Browse": "Browse files instead",
+      "CropHint": "Drag the square onto the face, and size it with the slider.",
+      "Square": "The part kept",
+      "Back": "Back",
+      "Size": "Size",
+      "Use": "Use this"
     }
   }
 }

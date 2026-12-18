@@ -15,7 +15,7 @@ import { abilityNotesOf } from "./ability-notes.mjs";
 import { foeUpdate } from "./foe.mjs";
 import { heroPlan } from "./hero.mjs";
 import { openPdf, pageImages, pagePicture, pageRuns } from "./pdf.mjs";
-import { setSheetArt, sheetArt } from "../sheet/art.mjs";
+import { addToLibrary, setSheetArt, sheetArt, upload } from "../sheet/art.mjs";
 import { setRules } from "../rules/rules.mjs";
 import { SCHEMA, isBook, linesIn, runOp } from "./register.mjs";
 
@@ -206,25 +206,6 @@ async function journalFolder(reg) {
 }
 
 /**
- * Puts a file the importer drew in the world's own folder.
- * @param {string} name
- * @param {string|Blob} text
- * @param {string} type
- * @returns {Promise<string>} its path
- */
-async function upload(name, text, type) {
-  const picker = /** @type {any} */ (foundry).applications.apps.FilePicker.implementation;
-  const dir = `worlds/${game.world?.id}/${MODULE_ID}`;
-  try {
-    await picker.createDirectory("data", dir);
-  } catch {
-    // it is there already
-  }
-  await picker.upload("data", dir, new File([text], name, { type }), {}, { notify: false });
-  return `${dir}/${name}`;
-}
-
-/**
  * The book's rules values into the table the automations read. Each value has
  * its own page; one the page does not yield is reported and left as it was.
  * @param {Entry} entry
@@ -321,6 +302,7 @@ async function writeArt(reg, key, entry, pdf, art) {
   const blob = USES.includes(use) ? await image?.blob(entry.crop) : null;
   if (!blob) return { name: key, misses: ["picture"] };
   const path = await upload(`${reg.book.id}-${key}.webp`, blob, "image/webp");
+  await addToLibrary({ path, book: reg.book.id, label: reg.book.label, use });
   // a picture's text, read off its page, goes with it on the stage
   const caption = entry.caption ? linesIn(await pageRuns(pdf.doc, entry.page), entry.caption).join(" ") : "";
   art.push({ use, page: entry.page, path, foe: entry.foe, npc: entry.npc, caption });

@@ -9,6 +9,7 @@ import { registerCards } from "./cards.mjs";
 import { FoeSheet } from "./foe-sheet.mjs";
 import { registerMood } from "./mood.mjs";
 import { registerArt } from "./art.mjs";
+import { registerPicker } from "./art-picker.mjs";
 import { HeroSheet } from "./hero-sheet.mjs";
 import { sheetAbilities } from "./layout.mjs";
 import { MODULE_ID } from "./pack.mjs";
@@ -30,6 +31,7 @@ function worldPreset() {
 
 export function registerSheets() {
   registerArt();
+  registerPicker();
   registerCards();
   registerMood();
   Hooks.once("init", () => {

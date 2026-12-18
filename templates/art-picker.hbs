@@ -1,0 +1,35 @@
+<div class="sots-picker-body">
+  {{#if picked}}
+  <p class="sots-picker-hint">{{localize "SOTS-EXTRAS.Picker.CropHint"}}</p>
+  <div class="sots-crop-frame">
+    <img src="{{picked.path}}" alt="">
+    <div class="sots-crop-box" aria-label="{{localize "SOTS-EXTRAS.Picker.Square"}}"></div>
+  </div>
+  <footer class="sots-picker-foot">
+    <button type="button" data-action="back">{{localize "SOTS-EXTRAS.Picker.Back"}}</button>
+    <label>{{localize "SOTS-EXTRAS.Picker.Size"}} <input type="range" name="size" min="32" step="1"></label>
+    <button type="button" class="sots-picker-use" data-action="use">{{localize "SOTS-EXTRAS.Picker.Use"}}</button>
+  </footer>
+  {{else}}
+  <nav class="sots-picker-kinds">
+    {{#each kinds}}<button type="button" class="{{#if on}}is-on{{/if}}" data-action="kind" data-use="{{use}}">{{label}}</button>{{/each}}
+    {{#if books.length}}
+    <select name="book" aria-label="{{localize "SOTS-EXTRAS.Picker.Book"}}">
+      <option value="">{{localize "SOTS-EXTRAS.Picker.AllBooks"}}</option>
+      {{#each books}}<option value="{{id}}" {{#if on}}selected{{/if}}>{{label}}</option>{{/each}}
+    </select>
+    {{/if}}
+  </nav>
+  {{#if empty}}
+  <p class="sots-picker-hint">{{localize "SOTS-EXTRAS.Picker.Empty"}}</p>
+  {{else}}
+  <ul class="sots-picker-grid">
+    {{#each entries}}
+    <li><button type="button" data-action="pick" data-path="{{path}}"><img src="{{path}}" alt=""><span>{{kind}}</span><small>{{label}}</small></button></li>
+    {{/each}}
+  </ul>
+  {{/if}}
+  <p class="sots-picker-hint">{{localize "SOTS-EXTRAS.Picker.Only"}}</p>
+  {{#if canBrowse}}<footer class="sots-picker-foot"><button type="button" data-action="browse">{{localize "SOTS-EXTRAS.Picker.Browse"}}</button></footer>{{/if}}
+  {{/if}}
+</div>

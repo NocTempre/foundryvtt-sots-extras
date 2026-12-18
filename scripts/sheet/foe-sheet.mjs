@@ -16,6 +16,7 @@ import { specialsOf } from "../rules/specials.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { rollDamage, rollFoeAttack } from "./rolls.mjs";
 import { add, read, remove, update } from "./lists.mjs";
+import { pickPortrait } from "./art-picker.mjs";
 
 
 const FOE = "foe";
@@ -244,9 +245,6 @@ export class FoeSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
   /** @this {FoeSheet} */
   static async #onPortrait() {
-    if (!this.isEditable) return;
-    const actor = /** @type {any} */ (this.document);
-    const FP = foundry.applications.apps.FilePicker.implementation;
-    await new FP({ type: "image", current: actor.img, callback: (/** @type {string} */ path) => actor.update({ img: path }) }).browse();
+    if (this.isEditable) await pickPortrait(this.document);
   }
 }

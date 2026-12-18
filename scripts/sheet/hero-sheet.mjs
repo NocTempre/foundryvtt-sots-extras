@@ -33,6 +33,7 @@ import { heroBands } from "../rules/band-watch.mjs";
 import { rulesValues } from "../rules/rules.mjs";
 import { claimRefresh } from "../rules/refresh.mjs";
 import { abilityNotes } from "./notes.mjs";
+import { pickPortrait } from "./art-picker.mjs";
 
 const t = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Sheet.${key}`, data) ?? key;
 const SHEET = "sheet";
@@ -515,9 +516,7 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
   /** @this {HeroSheet} */
   static async #onPortrait() {
-    const actor = /** @type {any} */ (this.document);
-    const FP = foundry.applications.apps.FilePicker.implementation;
-    await new FP({ type: "image", current: actor.img, callback: (/** @type {string} */ path) => actor.update({ img: path }) }).browse();
+    if (this.isEditable) await pickPortrait(this.document);
   }
 
   /**

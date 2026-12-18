@@ -1,9 +1,12 @@
 /**
- * Pick art from what you imported: one window for every art slot, filtered by
- * kind and by book, that only ever shows pictures the user's own imports took.
- * For a portrait it then cuts a square from the picture, so a hero can take a
- * face from a group scene. The cut is drawn here and saved as its own file;
- * a player who may not upload files has the GM's client save it for them.
+ * Pick art from what you imported: one window for every art slot (a hero's
+ * portrait, which chat shows too; a scene's mood art, which the hero sheets'
+ * frame shows; an imported journal's header; the world's backdrop behind
+ * sheets), filtered by kind and by book, that only ever shows pictures the
+ * user's own imports took. For a portrait it then cuts a square from the
+ * picture, so a hero can take a face from a group scene. The cut is drawn
+ * here and saved as its own file; a player who may not upload files has the
+ * GM's client save it for them.
  */
 import { MODULE_ID } from "./pack.mjs";
 import { library, upload } from "./art.mjs";
@@ -55,30 +58,47 @@ function open() {
   return all.filter((e) => OPEN_USES.has(e.use) || shown.includes(e.path));
 }
 
+/**
+ * @typedef {object} Slot where a picked picture goes
+ * @property {string} id the window's id, one a slot
+ * @property {string} title the slot's name, on the band
+ * @property {string} target what it is for, on the band's right
+ * @property {string} [kind] the kind of picture shown first
+ * @property {boolean} [square] cut a square before saving
+ * @property {string} [current] the picture the slot has now
+ * @property {string} [browse] a FilePicker's starting path, for users who may browse
+ * @property {string} note a line on what the pick changes
+ * @property {(path: string) => Promise<unknown>} use saves a picked picture's path
+ * @property {(blob: Blob, data: string) => Promise<unknown>} [cut] saves a cut square
+ */
+
 export class ArtPicker extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     classes: ["sots-extras", "sots-picker"],
     window: { title: "SOTS-EXTRAS.Picker.Title", resizable: true },
-    position: { width: 620, height: 560 },
-    actions: { kind: ArtPicker.#onKind, pick: ArtPicker.#onPick, back: ArtPicker.#onBack, use: ArtPicker.#onUse, browse: ArtPicker.#onBrowse },
+    position: { width: 720, height: 520 },
+    actions: { kind: ArtPicker.#onKind, pick: ArtPicker.#onPick, choose: ArtPicker.#onChoose, back: ArtPicker.#onBack, use: ArtPicker.#onUse, browse: ArtPicker.#onBrowse },
   });
 
   static PARTS = { body: { template: `modules/${MODULE_ID}/templates/art-picker.hbs`, scrollable: [".sots-picker-grid"] } };
 
-  /** @type {any} */
-  #actor;
+  /** @type {Slot} */
+  #slot;
   #kind = "all";
   #book = "";
+  #chosen = "";
   /** @type {import("./art.mjs").Imported|null} */
   #picked = null;
   /** @type {import("./crop-math.mjs").Crop|null} */
   #crop = null;
   #natural = { width: 0, height: 0 };
 
-  /** @param {any} actor the actor whose portrait this picks */
-  constructor(actor) {
-    super({ id: `sots-extras-picker-${actor.id}` });
-    this.#actor = actor;
+  /** @param {Slot} slot */
+  constructor(slot) {
+    super({ id: slot.id });
+    this.#slot = slot;
+    this.#chosen = slot.current ?? "";
+    if (slot.kind && open().some((e) => e.use === slot.kind)) this.#kind = slot.kind;
   }
 
   /** @override */
@@ -90,10 +110,12 @@ export class ArtPicker extends HandlebarsApplicationMixin(ApplicationV2) {
     const shown = all.filter((e) => (this.#kind === "all" || e.use === this.#kind) && (!this.#book || e.book === this.#book));
     return {
       ...context,
+      slot: { title: this.#slot.title, target: this.#slot.target, note: this.#slot.note },
       picked: this.#picked,
-      kinds: [{ use: "all", label: t("All"), on: this.#kind === "all" }, ...kinds.map((use) => ({ use, label: game.i18n?.localize(`SOTS-EXTRAS.Import.Use.${use}`) ?? use, on: use === this.#kind }))],
+      kinds: [...kinds.map((use) => ({ use, label: game.i18n?.localize(`SOTS-EXTRAS.Picker.Kind.${use}`) ?? use, on: use === this.#kind })), { use: "all", label: t("AllKinds"), on: this.#kind === "all" }],
       books,
-      entries: shown.map((e) => ({ ...e, kind: game.i18n?.localize(`SOTS-EXTRAS.Import.Use.${e.use}`) ?? e.use })),
+      entries: shown.map((e) => ({ ...e, kind: game.i18n?.localize(`SOTS-EXTRAS.Import.Use.${e.use}`) ?? e.use, on: e.path === this.#chosen })),
+      chosen: Boolean(this.#chosen),
       empty: !all.length,
       canBrowse: Boolean(game.user?.can("FILES_BROWSE")),
     };
@@ -169,8 +191,7 @@ export class ArtPicker extends HandlebarsApplicationMixin(ApplicationV2) {
    * @param {HTMLElement} target
    */
   static #onPick(_event, target) {
-    this.#picked = open().find((e) => e.path === target.dataset.path) ?? null;
-    this.#crop = null;
+    this.#chosen = String(target.dataset.path);
     void this.render();
   }
 
@@ -182,9 +203,25 @@ export class ArtPicker extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** @this {ArtPicker} */
   static async #onBrowse() {
-    const actor = this.#actor;
+    const slot = this.#slot;
     const FP = foundry.applications.apps.FilePicker.implementation;
-    await new FP({ type: "image", current: actor.img, callback: (/** @type {string} */ path) => actor.update({ img: path }) }).browse();
+    await new FP({ type: "image", current: slot.browse ?? slot.current ?? "", callback: (/** @type {string} */ path) => void slot.use(path) }).browse();
+    void this.close();
+  }
+
+  /**
+   * The chosen picture goes to its slot; a portrait is cut to a square first.
+   * @this {ArtPicker}
+   */
+  static async #onChoose() {
+    const picked = open().find((e) => e.path === this.#chosen);
+    if (!picked) return;
+    if (this.#slot.square) {
+      this.#picked = picked;
+      this.#crop = null;
+      return void this.render();
+    }
+    await this.#slot.use(picked.path);
     void this.close();
   }
 
@@ -201,23 +238,120 @@ export class ArtPicker extends HandlebarsApplicationMixin(ApplicationV2) {
     canvas.getContext("2d")?.drawImage(img, crop.x, crop.y, crop.size, crop.size, 0, 0, SIDE, SIDE);
     const blob = await new Promise((done) => canvas.toBlob(done, "image/webp", 0.9));
     if (!blob) return;
-    if (game.user?.can("FILES_UPLOAD")) await savePortrait(this.#actor, /** @type {Blob} */ (blob));
-    else await relay("portrait", { actorId: this.#actor.id, data: canvas.toDataURL("image/webp", 0.9) });
+    await this.#slot.cut?.(/** @type {Blob} */ (blob), canvas.toDataURL("image/webp", 0.9));
     void this.close();
   }
 }
 
 /**
- * Opens the picker for an actor's portrait.
+ * Opens a slot's picker, or brings it forward.
+ * @param {Slot} slot
+ */
+function openPicker(slot) {
+  const open = /** @type {any} */ (foundry.applications.instances.get(slot.id));
+  if (open) return open.bringToFront();
+  return new ArtPicker(slot).render({ force: true });
+}
+
+/**
+ * Opens the picker for an actor's portrait, which chat cards show too.
  * @param {any} actor
  */
 export function pickPortrait(actor) {
-  const open = /** @type {any} */ (foundry.applications.instances.get(`sots-extras-picker-${actor.id}`));
-  if (open) return open.bringToFront();
-  return new ArtPicker(actor).render({ force: true });
+  return openPicker({
+    id: `sots-extras-picker-${actor.id}`,
+    title: t("Slot.Portrait"),
+    target: String(actor.name),
+    square: true,
+    current: String(actor.img ?? ""),
+    note: t("Note.Portrait"),
+    use: (path) => actor.update({ img: path }),
+    cut: (blob, data) => (game.user?.can("FILES_UPLOAD") ? savePortrait(actor, blob) : relay("portrait", { actorId: actor.id, data })),
+  });
+}
+
+/**
+ * Opens the picker for a scene's mood art, which every open hero sheet's
+ * frame shows while the scene is viewed.
+ * @param {any} scene
+ */
+export function pickSceneArt(scene) {
+  return openPicker({
+    id: `sots-extras-picker-scene-${scene.id}`,
+    title: t("Slot.Mood"),
+    target: t("Scene", { name: String(scene.name) }),
+    kind: "handout",
+    current: String(scene.getFlag(MODULE_ID, "moodArt") ?? ""),
+    note: t("Note.Mood"),
+    use: (path) => scene.setFlag(MODULE_ID, "moodArt", path),
+  });
+}
+
+/**
+ * Opens the picker for an imported journal's header.
+ * @param {any} journal
+ */
+export function pickJournalArt(journal) {
+  return openPicker({
+    id: `sots-extras-picker-journal-${journal.id}`,
+    title: t("Slot.Journal"),
+    target: String(journal.name),
+    kind: "ribbon",
+    current: String(journal.getFlag(MODULE_ID, "ribbon") ?? ""),
+    note: t("Note.Journal"),
+    use: (path) => journal.setFlag(MODULE_ID, "ribbon", path),
+  });
+}
+
+/** Opens the picker for the world's backdrop behind sheets. */
+export function pickBackdrop() {
+  return openPicker({
+    id: "sots-extras-picker-backdrop",
+    title: t("Slot.Backdrop"),
+    target: String(game.world?.title ?? ""),
+    kind: "cover",
+    current: String(game.settings?.get(MODULE_ID, "themeArt") ?? ""),
+    note: t("Note.Backdrop"),
+    use: async (path) => {
+      await game.settings?.set(MODULE_ID, "themeArt", path);
+      // the theme reads its backdrop at start
+      ui.notifications?.info(t("Reload"));
+    },
+  });
+}
+
+/** The menu's window: opens the backdrop's picker and closes itself. */
+class BackdropMenu extends ApplicationV2 {
+  /** @override */
+  async render() {
+    void pickBackdrop();
+    return this;
+  }
 }
 
 export function registerPicker() {
+  Hooks.once("init", () => {
+    game.settings?.registerMenu(MODULE_ID, "backdrop", {
+      name: "SOTS-EXTRAS.Picker.Slot.Backdrop",
+      label: "SOTS-EXTRAS.Picker.Pick",
+      hint: "SOTS-EXTRAS.Picker.Note.Backdrop",
+      icon: "fa-solid fa-image",
+      type: /** @type {any} */ (BackdropMenu),
+      restricted: true,
+    });
+  });
+  // a scene's mood art, from its entry in the Scenes sidebar
+  Hooks.on("getSceneContextOptions", (/** @type {any} */ _app, /** @type {any[]} */ options) => {
+    options.push({
+      label: "SOTS-EXTRAS.Picker.Slot.Mood",
+      icon: "fa-solid fa-image",
+      visible: () => Boolean(game.user?.isGM),
+      onClick: (/** @type {Event} */ _event, /** @type {HTMLElement} */ li) => {
+        const scene = game.scenes?.get(String(li.closest("[data-entry-id]")?.getAttribute("data-entry-id")));
+        if (scene) void pickSceneArt(scene);
+      },
+    });
+  });
   // the GM's client saves a player's cut, for a hero that player owns
   onRelay("portrait", async (/** @type {any} */ data, /** @type {string} */ userId) => {
     const actor = game.actors?.get(String(data?.actorId));

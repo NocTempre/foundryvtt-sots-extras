@@ -36,8 +36,9 @@
 /* a hero's frame: the viewed scene's mood (mood.mjs) around the paper page; none without one */
 .sots-extras.sots-hero:not(.sots-foe):where(body[data-sots-extras-mood] *) {
   background:
-    radial-gradient(ellipse 120% 30% at 50% 104%, color-mix(in srgb, var(--sots-extras-frame-glow) 40%, transparent), transparent 70%),
-    linear-gradient(180deg, var(--sots-extras-frame-edge), var(--sots-extras-frame-depth));
+    radial-gradient(ellipse 120% 30% at 50% 104%, color-mix(in srgb, var(--sots-extras-frame-glow, #e9a03b) 40%, transparent), transparent 70%),
+    linear-gradient(180deg, color-mix(in srgb, var(--sots-extras-frame-edge, #18203f) 70%, transparent), color-mix(in srgb, var(--sots-extras-frame-depth, #1e262c) 85%, transparent)),
+    var(--sots-extras-frame-art, none) center / cover;
 }
 
 .sots-extras.sots-hero:not(.sots-foe):where(body[data-sots-extras-mood] *) .window-header {
@@ -1593,7 +1594,7 @@
   flex: 1 1 40%;
 }
 
-/* the art picker: imported pictures by kind and book, then the square a portrait is cut from */
+/* The picker: one window for every art slot, under the night band */
 .sots-extras.sots-picker {
   background: #e4ddd1;
   color: #2b2622;
@@ -1604,7 +1605,27 @@
   flex-direction: column;
   gap: 8px;
   height: 100%;
-  padding: 10px;
+  padding: 0 4px 4px;
+  font-family: "EB Garamond", serif;
+}
+
+.sots-extras.sots-picker .sots-picker-band {
+  display: flex;
+  flex: none;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0 -4px;
+  padding: 6px 12px;
+  background: #22234a;
+  color: #f3ece0;
+}
+
+.sots-extras.sots-picker .sots-picker-band h2 {
+  margin: 0;
+  border: 0;
+  color: inherit;
+  font-family: "Uncial Antiqua", serif;
+  font-size: 18px;
 }
 
 .sots-extras.sots-picker .sots-picker-kinds {
@@ -1614,17 +1635,19 @@
   align-items: center;
 }
 
-.sots-extras.sots-picker .sots-picker-kinds button {
+.sots-extras.sots-picker .sots-picker-kind {
   flex: none;
   width: auto;
+  height: auto;
   padding: 2px 10px;
   border: 0;
   border-radius: 0;
   background: #c9bfae;
   color: #36424c;
+  font-family: inherit;
 }
 
-.sots-extras.sots-picker .sots-picker-kinds button.is-on {
+.sots-extras.sots-picker .sots-picker-kind.is-on {
   background: #36424c;
   color: #f3ece0;
 }
@@ -1636,45 +1659,42 @@
 
 .sots-extras.sots-picker .sots-picker-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
   flex: 1;
+  align-content: start;
   min-height: 0;
   margin: 0;
-  padding: 0;
+  padding: 3px;
   overflow-y: auto;
   list-style: none;
 }
 
-.sots-extras.sots-picker .sots-picker-grid button {
-  display: flex;
-  flex-direction: column;
+.sots-extras.sots-picker .sots-picker-thumb {
+  display: block;
   width: 100%;
   height: auto;
   padding: 0;
-  border: 1px solid #b7ab97;
+  border: 0;
   border-radius: 0;
-  background: #f3ece0;
-  color: inherit;
-  line-height: 1.2;
+  outline: 3px solid transparent;
+  background: #2b2622;
 }
 
-.sots-extras.sots-picker .sots-picker-grid img {
+.sots-extras.sots-picker .sots-picker-thumb.is-on {
+  outline-color: #e9a03b;
+}
+
+.sots-extras.sots-picker .sots-picker-thumb:focus-visible {
+  outline-color: #36424c;
+}
+
+.sots-extras.sots-picker .sots-picker-thumb img {
+  display: block;
   width: 100%;
-  aspect-ratio: 1;
+  aspect-ratio: 8 / 3;
   border: 0;
   object-fit: cover;
-}
-
-.sots-extras.sots-picker .sots-picker-grid span {
-  padding: 3px 6px 0;
-  font-weight: 700;
-  font-size: 12px;
-}
-
-.sots-extras.sots-picker .sots-picker-grid small {
-  padding: 0 6px 4px;
-  color: #5b5348;
 }
 
 .sots-extras.sots-picker .sots-picker-hint {
@@ -1713,13 +1733,9 @@
 
 .sots-extras.sots-picker .sots-picker-foot {
   display: flex;
+  flex: none;
   gap: 8px;
   align-items: center;
-}
-
-.sots-extras.sots-picker .sots-picker-foot button {
-  flex: none;
-  width: auto;
 }
 
 .sots-extras.sots-picker .sots-picker-foot label {
@@ -1729,10 +1745,33 @@
   align-items: center;
 }
 
+.sots-extras.sots-picker .sots-picker-foot .sots-picker-hint {
+  flex: 1;
+}
+
+.sots-extras.sots-picker .sots-picker-back,
+.sots-extras.sots-picker .sots-picker-use {
+  flex: none;
+  width: auto;
+  height: auto;
+  padding: 3px 12px;
+  border-radius: 0;
+  font-family: inherit;
+}
+
+.sots-extras.sots-picker .sots-picker-back {
+  border: 1px solid #2b2622;
+  background: none;
+  color: inherit;
+  font-style: italic;
+}
+
 .sots-extras.sots-picker .sots-picker-use {
   margin-left: auto;
-  background: #80184e;
+  border: 0;
+  background: #4f5a27;
   color: #f3ece0;
+  font-size: 15px;
 }
 
 /* imported journals: the adventure's ribbon on top, handouts on the city's umber */
@@ -1744,6 +1783,12 @@
   border: 0;
   background: #1e262c;
   object-fit: contain;
+}
+
+.sots-extras.sots-journal .sots-journal-pick {
+  width: auto;
+  margin-top: 0.3rem;
+  font-size: 12px;
 }
 
 .sots-extras.sots-journal .journal-entry-page.sots-handout {

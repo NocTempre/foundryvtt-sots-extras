@@ -4,6 +4,7 @@
  * journals an import wrote are touched; the art comes from the user's import.
  */
 import { MODULE_ID } from "./pack.mjs";
+import { pickJournalArt } from "./art-picker.mjs";
 
 /**
  * @param {any} app a journal entry's sheet
@@ -15,12 +16,18 @@ function dress(app, element) {
   element.classList.add("sots-extras", "sots-journal");
   const ribbon = String(entry.getFlag(MODULE_ID, "ribbon") ?? "");
   const header = element.querySelector(".journal-header");
-  if (ribbon && header && !header.querySelector(".sots-journal-ribbon")) {
-    const img = document.createElement("img");
-    img.className = "sots-journal-ribbon";
-    img.src = ribbon;
-    img.alt = "";
-    header.prepend(img);
+  if (ribbon && header) {
+    const img = header.querySelector(".sots-journal-ribbon") ?? header.insertBefore(Object.assign(document.createElement("img"), { className: "sots-journal-ribbon", alt: "" }), header.firstChild);
+    if (img.getAttribute("src") !== ribbon) img.setAttribute("src", ribbon);
+  }
+  // the GM picks the header from the imported art
+  if (game.user?.isGM && header && !header.querySelector(".sots-journal-pick")) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "sots-journal-pick";
+    button.innerHTML = `<i class="fa-solid fa-image"></i> ${game.i18n?.localize("SOTS-EXTRAS.Picker.Slot.Journal")}`;
+    button.addEventListener("click", () => void pickJournalArt(entry));
+    header.append(button);
   }
   for (const page of entry.pages.contents) {
     if (page.getFlag(MODULE_ID, "handout")) element.querySelector(`.journal-entry-page[data-page-id="${page.id}"]`)?.classList.add("sots-handout");

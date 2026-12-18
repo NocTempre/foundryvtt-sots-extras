@@ -37,7 +37,8 @@ export function registerGumshoe() {
       name: "SOTS-EXTRAS.Gumshoe.ThemeArt.Name",
       hint: "SOTS-EXTRAS.Gumshoe.ThemeArt.Hint",
       scope: "world",
-      config: true,
+      // set from the picker's backdrop slot, in the module's settings
+      config: false,
       type: String,
       default: "",
       filePicker: "image",

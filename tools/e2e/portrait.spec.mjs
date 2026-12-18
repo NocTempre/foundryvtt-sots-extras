@@ -3,8 +3,9 @@
  * own Losing Face, named by SOTS_PDF_LF; skipped without it): the picker lists
  * only imported pictures, the square is moved onto the face, and the cut
  * becomes the hero's portrait, saved by the GM's client since a player may not
- * upload. A shot of the cropping goes to aia-tmp/shots/session. What it made
- * is deleted after.
+ * upload. The same picker sets the viewed scene's mood art, which the hero
+ * sheet's frame shows, and an imported journal's header. Shots of the picker
+ * and the cropping go to aia-tmp/shots/session. What it made is deleted after.
  */
 import { expect, test } from "./fixtures.mjs";
 import { cleanup, importBook, pdf } from "./lf.mjs";
@@ -42,6 +43,8 @@ test("a player cuts their hero's portrait from an imported picture", async ({ gm
     await picker.locator("[data-action=kind][data-use=handout]").click();
     await expect(picker.locator(".sots-picker-grid button")).toHaveCount(1);
     await picker.locator(".sots-picker-grid button").first().click();
+    await expect(picker.locator(".sots-picker-grid button").first()).toHaveClass(/is-on/);
+    await picker.locator("[data-action=choose]").click();
     const box = picker.locator(".sots-crop-box");
     await expect(box).toBeVisible();
     // the square shrinks with the slider and moves with the pointer, staying on the picture
@@ -67,7 +70,30 @@ test("a player cuts their hero's portrait from an imported picture", async ({ gm
       return [img.naturalWidth, img.naturalHeight];
     }, heroId);
     expect(size).toEqual([400, 400]);
+
+    // the GM gives the viewed scene its mood art from the Scenes sidebar; the hero's frame shows it
+    const sceneId = await gm.evaluate(() => /** @type {any} */ (game).scenes.viewed.id);
+    await gm.locator("#sidebar [data-tab=scenes]").first().click();
+    await gm.locator(`.directory-item[data-entry-id="${sceneId}"]`).click({ button: "right" });
+    await gm.locator("#context-menu li", { hasText: "Scene mood art" }).click();
+    const mood = gm.locator(`#sots-extras-picker-scene-${sceneId}`);
+    await expect(mood.locator(".sots-picker-band")).toContainText("Scene mood art");
+    await mood.locator(".sots-picker-grid button").first().click();
+    await gm.screenshot({ path: `${SHOTS}/picker-mood.png` });
+    await mood.locator("[data-action=choose]").click();
+    await expect.poll(() => gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).getFlag("sots-extras", "moodArt") ?? "", sceneId)).toContain("/sots-extras/");
+    await expect.poll(() => player.evaluate(() => getComputedStyle(/** @type {HTMLElement} */ (document.querySelector(".sots-extras.sots-hero:not(.sots-foe)"))).backgroundImage)).toContain("url(");
+
+    // and picks an imported journal's header from the banners
+    await gm.evaluate(() => /** @type {any} */ (game).journal.find((/** @type {any} */ j) => j.getFlag("sots-extras", "ribbon")).sheet.render(true));
+    await gm.locator(".sots-journal .sots-journal-pick").click();
+    const head = gm.locator("[id^=sots-extras-picker-journal-]");
+    await expect(head.locator(".sots-picker-kind.is-on")).toHaveText("Banners");
+    await head.locator(".sots-picker-grid button").first().click();
+    await head.locator("[data-action=choose]").click();
+    await expect(head).toHaveCount(0);
   } finally {
+    await gm.evaluate(() => /** @type {any} */ (game).scenes.viewed?.unsetFlag("sots-extras", "moodArt"));
     await player.evaluate(() => {
       for (const app of /** @type {any} */ (foundry).applications.instances.values()) if (app.id?.startsWith?.("sots-extras-picker") || app.document) void app.close();
     });

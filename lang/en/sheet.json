@@ -172,17 +172,39 @@
     },
     "Picker": {
       "Title": "Pick art from what you imported",
-      "All": "All",
       "Book": "Book",
       "AllBooks": "All books",
       "Empty": "Nothing imported yet. Import a book to pick its art here.",
-      "Only": "Only pictures your own imports took are listed.",
       "Browse": "Browse files instead",
       "CropHint": "Drag the square onto the face, and size it with the slider.",
       "Square": "The part kept",
       "Back": "Back",
       "Size": "Size",
-      "Use": "Use this"
+      "Use": "Use this",
+      "AllKinds": "All kinds",
+      "Pick": "Pick from your art",
+      "Scene": "Scene: {name}",
+      "Reload": "The backdrop shows after the next reload.",
+      "Kind": {
+        "cover": "Covers",
+        "handout": "Scenes",
+        "logo": "Wordmarks",
+        "paper": "Paper",
+        "foe": "Portraits",
+        "ribbon": "Banners"
+      },
+      "Slot": {
+        "Portrait": "Portrait",
+        "Mood": "Scene mood art",
+        "Journal": "Journal header",
+        "Backdrop": "Backdrop behind sheets"
+      },
+      "Note": {
+        "Portrait": "Chat cards show the portrait too.",
+        "Mood": "Frames follow the scene's mood.",
+        "Journal": "Heads the journal for everyone who opens it.",
+        "Backdrop": "Shows behind every sheet, under the night wash."
+      }
     },
     "Mini": {
       "Open": "Open {name}'s sheet"

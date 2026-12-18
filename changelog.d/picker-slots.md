@@ -1,0 +1,1 @@
+- One picker serves every art slot: a hero's portrait, a scene's mood art (from the Scenes sidebar; hero sheet frames show it while the scene is viewed), an imported journal's header (a button on the journal), and the backdrop behind sheets (module settings, replacing the file path). Its look follows the design board.

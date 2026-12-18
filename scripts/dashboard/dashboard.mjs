@@ -54,7 +54,7 @@ const s = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTR
 /**
  * @typedef {object} Stage what the GM put in front of the table; every seat reads it
  * @property {string} [adventure] the adventure the screen runs, by its journal's id; the world's first while unset or gone
- * @property {"stage"|"map"|"fight"} [mode] the middle of the screen
+ * @property {"stage"|"map"} [mode] the middle of the screen; a fight lays over either
  * @property {string} [scene] the open scene's title
  * @property {number} [n] the open scene's number
  * @property {{page: string, title: string, img: string, text: string}|null} [presented] the picture on the stage
@@ -261,6 +261,7 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
       mode: DashboardApp.#onMode,
       board: DashboardApp.#onBoard,
       mapKind: DashboardApp.#onMapKind,
+      startFight: DashboardApp.#onStartFight,
       endFight: DashboardApp.#onEndFight,
       bringIn: DashboardApp.#onBringIn,
       pass: DashboardApp.#onPass,
@@ -322,7 +323,7 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
   /** @type {string} the right-hand pane open, "" while the left rail is */
   #pane = "";
 
-  /** @type {"stage"|"map"|"fight"|null} a player's own choice of middle, over the GM's */
+  /** @type {"stage"|"map"|null} a player's own choice of middle, over the GM's */
   #mode = null;
 
   /**
@@ -358,17 +359,16 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const context = await super._prepareContext(options);
     const stage = stageNow();
     const combat = /** @type {any} */ (game).combat;
-    let mode = this.#mode ?? stage.mode ?? "stage";
-    // a fight needs a combat; without one the stage shows
-    const fight = mode === "fight" ? this.#fightContext(combat) : null;
-    if (mode === "fight" && !fight) mode = "stage";
+    // SotS has no tactical map: a running fight lays over the scene, whatever its middle shows
+    const mode = (this.#mode ?? stage.mode) === "map" ? "map" : "stage";
+    const fight = combat?.started ? this.#fightContext(combat) : null;
     // the viewed level's painting behind the stage, as a full address: a custom property's url() resolves against the stylesheet
     const src = /** @type {any} */ (globalThis).canvas?.level?.background?.src ?? "";
     const backdrop = src ? new URL(src, document.baseURI).href : "";
     // the GM's seat builds its map on every render, since that keeps the players' trail and picture in step
     const gmMap = game.user?.isGM ? await this.#gmMap() : null;
     const map = mode === "map" ? (game.user?.isGM ? gmMap : playerMap(stage, this.#graph)) : null;
-    const base = { mode, stage, backdrop, fight, map, board: this.#board, pane: this.#pane, isGM: Boolean(game.user?.isGM), canFight: Boolean(game.user?.isGM || combat) };
+    const base = { mode, stage, backdrop, fight, map, board: this.#board, pane: this.#pane, isGM: Boolean(game.user?.isGM) };
     return Object.assign(context, base, game.user?.isGM ? await this.#gmContext(stage) : this.#playerContext(stage));
   }
 
@@ -656,13 +656,6 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
         });
       }
     }
-    // in a fight the right rail is the latest rolls and turn cards, as the chat log draws them
-    const log = this.element.querySelector(".sots-fight-log");
-    if (log) {
-      const cards = (game.messages?.contents ?? []).filter((/** @type {any} */ m) => m.visible && (m.rolls?.length || m.flags?.[MODULE_ID]));
-      for (const message of /** @type {any[]} */ (cards.slice(-8))) log.append(await message.renderHTML());
-      log.scrollTop = log.scrollHeight;
-    }
   }
 
   /**
@@ -856,24 +849,9 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
    * @param {HTMLElement} target
    */
   static async #onMode(_event, target) {
-    const mode = target.dataset.mode === "map" ? "map" : target.dataset.mode === "fight" ? "fight" : "stage";
+    const mode = target.dataset.mode === "map" ? "map" : "stage";
     if (game.user?.isGM) {
       this.#mode = null;
-      // a fight starts from the scene's foes, readied as Add to combat does
-      if (mode === "fight") {
-        if (!(/** @type {any} */ (game).combat)) await DashboardApp.#onReady.call(this);
-        const combat = /** @type {any} */ (game).combat;
-        if (!combat) return void ui.notifications?.info(s("NoFight"));
-        // the heroes at the table join, by their token on the viewed map where they have one
-        const have = new Set(combat.combatants.map((/** @type {any} */ c) => c.actorId));
-        const board = /** @type {any} */ (globalThis).canvas?.scene;
-        const join = heroes().filter((h) => !have.has(h.id)).map((h) => {
-          const token = board?.tokens.find((/** @type {any} */ x) => x.actorId === h.id);
-          return token ? { actorId: h.id, tokenId: token.id, sceneId: board.id } : { actorId: h.id };
-        });
-        if (join.length) await combat.createEmbeddedDocuments("Combatant", join);
-        if (!combat.started) await combat.startCombat();
-      }
       await setStage({ mode });
     } else {
       this.#mode = mode === (stageNow().mode ?? "stage") ? null : mode;
@@ -882,13 +860,30 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   /**
-   * Ends the fight, as the tracker's own End does, and goes back to the stage.
+   * Starts a fight over the scene: its foes readied as Add to combat does, the heroes at the table joining.
+   * @this {DashboardApp}
+   */
+  static async #onStartFight() {
+    if (!(/** @type {any} */ (game).combat)) await DashboardApp.#onReady.call(this);
+    const combat = /** @type {any} */ (game).combat;
+    if (!combat) return void ui.notifications?.info(s("NoFight"));
+    // the heroes at the table join, by their token on the viewed map where they have one
+    const have = new Set(combat.combatants.map((/** @type {any} */ c) => c.actorId));
+    const board = /** @type {any} */ (globalThis).canvas?.scene;
+    const join = heroes().filter((h) => !have.has(h.id)).map((h) => {
+      const token = board?.tokens.find((/** @type {any} */ x) => x.actorId === h.id);
+      return token ? { actorId: h.id, tokenId: token.id, sceneId: board.id } : { actorId: h.id };
+    });
+    if (join.length) await combat.createEmbeddedDocuments("Combatant", join);
+    if (!combat.started) await combat.startCombat();
+  }
+
+  /**
+   * Ends the fight, as the tracker's own End does; the scene under it stays.
    * @this {DashboardApp}
    */
   static async #onEndFight() {
-    const combat = /** @type {any} */ (game).combat;
-    const ended = combat ? await combat.endCombat() : true;
-    if (ended !== false && !(/** @type {any} */ (game).combat)) await setStage({ mode: "stage" });
+    await /** @type {any} */ (game).combat?.endCombat();
   }
 
   /**

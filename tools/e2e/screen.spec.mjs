@@ -180,7 +180,11 @@ test("the scene screen docks at the smallest screen and gives the player only wh
 
     // a fight on Scene 2: its foe and the heroes, who has acted, and the GM gives the first turn
     await expect(dash.locator(".sots-screen-title")).toHaveAttribute("data-n", "2");
-    await dash.locator("[data-action=mode][data-mode=fight]").click();
+    // SotS has no tactical map: the fight lays over the scene, whose stage stays
+    await dash.locator("[data-action=startFight]").click();
+    await expect(dash.locator(".sots-fight-panel")).toBeVisible();
+    await expect(dash.locator(".sots-screen-stage .sots-screen-strip")).toBeVisible();
+    await expect(dash.locator("[data-action=mode][data-mode=stage]")).toHaveClass(/is-on/);
     // who is in the fight runs across the top in the carousel, each with Health and Morale for the GM
     const cards = gm.locator("#sots-extras-carousel .sots-carousel-turn");
     await expect.poll(() => cards.count()).toBeGreaterThanOrEqual(2);
@@ -211,14 +215,16 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     // Canvas steps the screen aside to its header bar for the battle map; the token tools' Scene screen toggle brings it back
     await dash.locator("[data-action=board]").click();
     await expect(dash).toHaveClass(/is-tucked/);
-    await expect(dash.locator(".sots-fight")).toBeHidden();
+    await expect(dash.locator(".sots-fight-panel")).toBeHidden();
     await gm.screenshot({ path: `${SHOTS}/fight-board.png` });
     await gm.locator('#scene-controls [data-tool="sotsScreen"]').click();
     await expect(dash).not.toHaveClass(/is-tucked/);
-    // End fight asks as the tracker's End does, then the stage is back
+    // End fight asks as the tracker's End does; the scene under it stays
     await dash.locator("[data-action=endFight]").click();
     await gm.locator(".application.dialog [data-action=yes]").click();
-    await expect(dash.locator(".sots-fight")).toHaveCount(0);
+    await expect(dash.locator(".sots-fight-panel")).toHaveCount(0);
+    await expect(dash.locator(".sots-fight-foot")).toHaveCount(0);
+    await expect(dash.locator("[data-action=startFight]")).toBeVisible();
   } finally {
     await gm.evaluate(async ({ was, id }) => {
       const g = /** @type {any} */ (game);

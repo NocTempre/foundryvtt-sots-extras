@@ -3,14 +3,16 @@
  * from the Journal sidebar, two Scenes added to it from their settings, a
  * link ticked and a type typed, and a hand-made clue dropped on the scene's
  * clue list, taken out again, and moved by its own sheet. What the spec made is
- * deleted after. The scene screen runs the world's first adventure, so its
- * part runs only where this one is it.
+ * deleted after. A second hand-made adventure, made first, proves the scene
+ * screen runs whichever adventure a scene is opened from, and switches back by
+ * its picker.
  */
 import { expect, test } from "./fixtures.mjs";
 
 const JOURNAL = "sots-extras e2e adventure";
 const SCENES = ["sots-extras e2e scene one", "sots-extras e2e scene two"];
 const CLUE = "sots-extras e2e clue";
+const OTHER = { journal: "sots-extras e2e other adventure", scene: "sots-extras e2e other scene" };
 
 /** @param {import("@playwright/test").Page} gm */
 /**
@@ -34,27 +36,29 @@ const menu = (gm, on) =>
   }, on);
 
 const tidyUp = (gm) =>
-  gm.evaluate(async ([journal, scenes, clue]) => {
+  gm.evaluate(async ([journals, scenes, clue]) => {
     const g = /** @type {any} */ (game);
     const F = /** @type {any} */ (foundry);
     for (const app of [...F.applications.instances.values()]) if (app.document?.name?.startsWith?.("sots-extras e2e")) await app.close();
-    const book = g.journal.find((/** @type {any} */ x) => x.name === journal)?.id;
+    const books = g.journal.filter((/** @type {any} */ x) => journals.includes(x.name)).map((/** @type {any} */ x) => x.id);
     for (const s of g.scenes.filter((/** @type {any} */ x) => scenes.includes(x.name))) await s.delete();
     for (const i of g.items.filter((/** @type {any} */ x) => x.name === clue)) await i.delete();
-    for (const f of g.folders.filter((/** @type {any} */ x) => book && x.getFlag("sots-extras", "book") === book)) await f.delete();
-    for (const j of g.journal.filter((/** @type {any} */ x) => x.name === journal)) await j.delete();
-  }, /** @type {const} */ ([JOURNAL, SCENES, CLUE]));
+    for (const f of g.folders.filter((/** @type {any} */ x) => books.includes(x.getFlag("sots-extras", "book")))) await f.delete();
+    for (const j of g.journal.filter((/** @type {any} */ x) => journals.includes(x.name))) await j.delete();
+  }, /** @type {const} */ ([[JOURNAL, OTHER.journal], [...SCENES, OTHER.scene], CLUE]));
 
 test("a scene built by hand: number, type, links and its clues", async ({ gm }) => {
   const kept = await gm.evaluate(() => ({ stage: /** @type {any} */ (game).settings.get("sots-extras", "stage"), dashboard: /** @type {any} */ (game).settings.get("sots-extras", "dashboard") }));
   try {
     await tidyUp(gm);
-    await gm.evaluate(async ([journal, scenes, clue]) => {
+    await gm.evaluate(async ([journal, scenes, clue, other]) => {
       const F = /** @type {any} */ (foundry);
+      await F.documents.JournalEntry.create({ name: other.journal });
+      await F.documents.Scene.create({ name: other.scene, navigation: false });
       await F.documents.JournalEntry.create({ name: journal });
       for (const name of scenes) await F.documents.Scene.create({ name, navigation: false });
       await F.documents.Item.create({ name: clue, type: "sots-extras.clue", system: { text: "Made up by hand.", section: "Nowhere" } });
-    }, /** @type {const} */ ([JOURNAL, SCENES, CLUE]));
+    }, /** @type {const} */ ([JOURNAL, SCENES, CLUE, OTHER]));
 
     // a prompt the world left open (the system's own) is closed, so nothing covers the windows
     await gm.evaluate(async () => {
@@ -67,6 +71,14 @@ test("a scene built by hand: number, type, links and its clues", async ({ gm }) 
       const e = /** @type {any} */ (game).journal.getName(j);
       return [e.getFlag("sots-extras", "adventure") === e.id, e.pages.some((/** @type {any} */ p) => p.getFlag("sots-extras", "sceneMap"))];
     }, JOURNAL)).toEqual([true, true]);
+
+    // the other adventure, made first so it is the world's first, with its one scene
+    await menu(gm, { hook: "getJournalEntryContextOptions", label: "Use as an adventure", id: await gm.evaluate((j) => /** @type {any} */ (game).journal.getName(j).id, OTHER.journal) });
+    await expect.poll(() => gm.evaluate((j) => { const e = /** @type {any} */ (game).journal.getName(j); return e.getFlag("sots-extras", "adventure") === e.id; }, OTHER.journal)).toBe(true);
+    await gm.evaluate((n) => /** @type {any} */ (game).scenes.getName(n).sheet.render({ force: true }), OTHER.scene);
+    await gm.locator("[data-sots-adopt]").selectOption({ label: OTHER.journal });
+    await expect(gm.locator(".sots-scene-fields .sots-scene-number input")).toBeVisible();
+    await gm.evaluate((n) => /** @type {any} */ (game).scenes.getName(n).sheet.close(), OTHER.scene);
 
     // each scene joins it from its settings and takes the next number
     for (const name of SCENES) {
@@ -122,10 +134,11 @@ test("a scene built by hand: number, type, links and its clues", async ({ gm }) 
     await expect.poll(() => state(CLUE)).toEqual({ scene: null, one: false, two: false, folder: null });
     await gm.evaluate((n) => /** @type {any} */ (game).scenes.getName(n).sheet.close(), SCENES[0]);
 
-    // the Scenes sidebar's right-click opens scene two on the scene screen to prepare, when the screen runs this adventure:
-    // the table's scene, the stage and what was visited stay; Make current moves the table
-    const first = await gm.evaluate((j) => /** @type {any} */ (game).journal.find((/** @type {any} */ x) => x.getFlag("sots-extras", "adventure"))?.name === j, JOURNAL);
-    if (first) {
+    // the Scenes sidebar's right-click opens scene two on the scene screen to prepare, though the world's first adventure is
+    // the other: the screen now runs this one. The table's scene, the stage and what was visited stay; Make current moves the table
+    const ids = await gm.evaluate((names) => names.map((n) => /** @type {any} */ (game).journal.getName(n).id), [JOURNAL, OTHER.journal]);
+    expect(await gm.evaluate(() => /** @type {any} */ (game).journal.find((/** @type {any} */ x) => x.getFlag("sots-extras", "adventure") === x.id && x.name.startsWith("sots-extras e2e"))?.name)).toBe(OTHER.journal);
+    {
       const table = () => gm.evaluate((j) => {
         const g = /** @type {any} */ (game);
         const id = g.journal.getName(j).id;
@@ -134,6 +147,7 @@ test("a scene built by hand: number, type, links and its clues", async ({ gm }) 
       await menu(gm, { hook: "getSceneContextOptions", label: "Open on the scene screen", id: await gm.evaluate((n) => /** @type {any} */ (game).scenes.getName(n).id, SCENES[1]) });
       const screen = gm.locator("#sots-extras-dashboard");
       await expect(screen.locator(".sots-scene-head .sots-dashboard-n")).toHaveText("2");
+      await expect(screen.locator("select[name=adventure]")).toHaveValue(ids[0]);
       await expect(screen.locator(".sots-scene-prep")).toBeVisible();
       await expect(screen.locator(".sots-scene-rail .sots-scene-number input")).toHaveValue("2");
       await gm.screenshot({ path: "aia-tmp/e2e/scene-screen-prep.png" });
@@ -145,6 +159,12 @@ test("a scene built by hand: number, type, links and its clues", async ({ gm }) 
       await screen.locator(".sots-scene-head input").fill(" Typed  here ");
       await screen.locator(".sots-scene-head input").blur();
       await expect.poll(() => gm.evaluate((n) => /** @type {any} */ (game).scenes.getName(n).getFlag("sots-extras", "adventure").kind, SCENES[1])).toBe("Typed here");
+      // the picker runs the other adventure, on its own scene, and back to this one where the table left it
+      await screen.locator("select[name=adventure]").selectOption(ids[1]);
+      await expect(screen.locator("select[name=scene] option:checked")).toHaveText(OTHER.scene);
+      await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "stage").adventure)).toBe(ids[1]);
+      await screen.locator("select[name=adventure]").selectOption(ids[0]);
+      await expect(screen.locator("select[name=scene] option:checked")).toHaveText(SCENES[1]);
       await gm.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-dashboard")?.close());
     }
   } finally {

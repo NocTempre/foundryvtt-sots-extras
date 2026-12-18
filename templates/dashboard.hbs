@@ -2,6 +2,9 @@
   <header class="sots-screen-bar" data-sots-region="header">
     {{#if isGM}}
     {{#unless empty}}
+    {{#if adventures.length}}<select name="adventure" aria-label="{{localize "SOTS-EXTRAS.Dashboard.Adventure"}}">
+      {{#each adventures}}<option value="{{id}}" {{#if current}}selected{{/if}}>{{name}}</option>{{/each}}
+    </select>{{/if}}
     <select name="scene" aria-label="{{localize "SOTS-EXTRAS.Dashboard.Scene"}}">
       {{#each scenes}}<option value="{{n}}" {{#if current}}selected{{/if}}>{{title}}</option>{{/each}}
     </select>

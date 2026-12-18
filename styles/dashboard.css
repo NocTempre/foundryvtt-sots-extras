@@ -161,6 +161,20 @@
   text-overflow: ellipsis;
 }
 
+/* the adventure, ahead of its scene: quieter than the scene's display title */
+.sots-extras.sots-dashboard .sots-screen-bar select[name="adventure"] {
+  min-width: 0;
+  max-width: 14rem;
+  height: auto;
+  padding: 0 0.25rem;
+  border: 1px solid color-mix(in srgb, var(--sots-extras-on-night) 35%, transparent);
+  background: none;
+  color: inherit;
+  font: 600 0.875rem/1.2 var(--sots-extras-serif);
+  font-variant: small-caps;
+  text-overflow: ellipsis;
+}
+
 .sots-extras.sots-dashboard .sots-screen-bar select option {
   background: var(--sots-extras-night);
   font-family: var(--sots-extras-serif);

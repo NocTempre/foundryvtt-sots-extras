@@ -51,6 +51,7 @@ const s = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTR
 
 /**
  * @typedef {object} Stage what the GM put in front of the table; every seat reads it
+ * @property {string} [adventure] the adventure the screen runs, by its journal's id; the world's first while unset or gone
  * @property {"stage"|"map"|"fight"} [mode] the middle of the screen
  * @property {string} [scene] the open scene's title
  * @property {number} [n] the open scene's number
@@ -133,6 +134,12 @@ async function setStage(change) {
 
 /** @returns {any[]} the imported adventures: GM journals whose scenes are Scenes */
 const adventures = () => adventureJournals().filter((/** @type {any} */ j) => scenesOf(j).length);
+
+/** @returns {any} the adventure the screen runs: the one the GM chose, else the world's first */
+const running = () => {
+  const list = adventures();
+  return list.find((/** @type {any} */ j) => j.id === stageNow().adventure) ?? list[0] ?? null;
+};
 
 const num = (/** @type {unknown} */ v) => Math.max(0, Math.trunc(Number(v) || 0));
 
@@ -308,7 +315,19 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** @returns {any} the adventure the screen runs */
   #adventure() {
-    return game.user?.isGM ? adventures()[0] ?? null : null;
+    return game.user?.isGM ? running() : null;
+  }
+
+  /**
+   * Runs another adventure: the stage is cleared of the last one's pictures, speaker and trail,
+   * and its own progress opens where the table left it.
+   * @param {string} id the adventure journal's id
+   */
+  async runAdventure(id) {
+    if (!game.user?.isGM || id === running()?.id || !adventures().some((/** @type {any} */ j) => j.id === id)) return;
+    this.#prep = null;
+    this.#looking = "";
+    await setStage({ adventure: id, presented: null, speaker: null, shown: [], trail: [], picture: null, tries: [], hints: {} });
   }
 
   /** @override */
@@ -405,6 +424,8 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
       prepping,
       currentTitle: current?.title ?? "",
       adventure: journal.name,
+      // the picker shows once the world holds more than one
+      adventures: ((list) => (list.length > 1 ? list.map((/** @type {any} */ j) => ({ id: j.id, name: j.name, current: j === journal })) : []))(adventures()),
       scenes: scenes.map((x) => ({ n: x.n, title: x.title, current: x === scene, state: x === scene ? "current" : visited.includes(x.n) ? "visited" : "unreached" })),
       leads: (scene?.outs ?? []).map((/** @type {number} */ n) => ({ n, title: named(n), label: t("SceneN", { n }), visited: visited.includes(n) })),
       cast: this.#cast([...(scene?.cast ?? []), ...(scene?.foes ?? [])], stage),
@@ -586,6 +607,8 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     if (context.edit) wire(this.element, game.scenes?.get(context.scene?.id), true);
     const pick = /** @type {HTMLSelectElement|null} */ (this.element.querySelector("select[name=scene]"));
     pick?.addEventListener("change", () => void this.#setScene(Number(pick.value)));
+    const book = /** @type {HTMLSelectElement|null} */ (this.element.querySelector("select[name=adventure]"));
+    book?.addEventListener("change", () => void this.runAdventure(book.value));
     const notes = /** @type {HTMLTextAreaElement|null} */ (this.element.querySelector("textarea[name=notes]"));
     notes?.addEventListener("change", () => void this.#saveNotes(notes.value));
     const line = /** @type {HTMLTextAreaElement|null} */ (this.element.querySelector("textarea[name=line]"));
@@ -1100,13 +1123,14 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
 }
 
 /**
- * Opens a Scene of the screen's adventure on the screen; any other opens its settings.
+ * Opens a Scene of an adventure on the screen, which runs that adventure; a Scene of none opens its settings.
  * @param {any} scene
  */
 async function openOnScreen(scene) {
   const a = scene?.getFlag(MODULE_ID, "adventure");
-  if (!a || a.journal !== adventures()[0]?.id) return void scene?.sheet?.render({ force: true });
+  if (!a || !adventures().some((/** @type {any} */ j) => j.id === a.journal)) return void scene?.sheet?.render({ force: true });
   const app = /** @type {any} */ (foundry.applications.instances.get("sots-extras-dashboard")) ?? new DashboardApp();
+  await app.runAdventure(a.journal);
   await app.showScene(Number(a.n));
 }
 

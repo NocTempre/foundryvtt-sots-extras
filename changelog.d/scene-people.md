@@ -1,0 +1,3 @@
+- The people the book names without stats are imported as plain NPCs, with the prose that brings them in as notes, and join their scene's cast on the scene screen. Drag one from the cast onto the map to place their token.
+- The line the book has read aloud can be presented from Up next, with who says it.
+- A handout's own text, read off its page, shows beside its picture when presented.

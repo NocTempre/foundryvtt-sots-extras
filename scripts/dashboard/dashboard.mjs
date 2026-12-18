@@ -172,6 +172,7 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
       pass: DashboardApp.#onPass,
       fold: DashboardApp.#onFold,
       speak: DashboardApp.#onSpeak,
+      say: DashboardApp.#onSay,
       eye: DashboardApp.#onEye,
     },
   });
@@ -256,7 +257,12 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
       adventure: journal.name,
       scenes: scenes.map((x) => ({ n: x.n, title: x.title, current: x === scene, state: x === scene ? "current" : visited.includes(x.n) ? "visited" : "unreached" })),
       leads: (scene?.outs ?? []).map((/** @type {number} */ n) => ({ n, title: named(n), label: t("SceneN", { n }), visited: visited.includes(n) })),
-      cast: this.#cast(scene?.foes ?? [], stage),
+      cast: this.#cast([...(scene?.cast ?? []), ...(scene?.foes ?? [])], stage),
+      // the lines the book has read aloud, each presented with who says it
+      lines: (scene?.readaloud ?? []).map((/** @type {any} */ l, /** @type {number} */ i) => {
+        const who = /** @type {any} */ (foundry.utils).fromUuidSync(l.speaker);
+        return { i, name: who?.name ?? "", on: stage.speaker?.line === l.text };
+      }),
       table: table.map((h) => ({ name: h.name, img: h.img, initial: initial(h.name), hint: hints[h.id] ?? "" })),
       show: own.filter((/** @type {any} */ p) => p.type === "image").map((/** @type {any} */ p) => ({ id: p.id, name: p.name.slice(scene.title.length + 1).trim(), src: p.src, on: stage.presented?.page === p.id })),
       pages: own.map((/** @type {any} */ p) => ({ id: p.id, name: p.name })),
@@ -296,9 +302,10 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   /**
-   * The scene's cast as the GM sees it: its printed foes and any other
-   * non-hero on the viewed map, each with whether players see its token.
-   * @param {string[]} foes the scene's foes, by uuid
+   * The scene's cast as the GM sees it: the people and foes the book puts in
+   * it and any other non-hero on the viewed map, each with whether players
+   * see its token.
+   * @param {string[]} foes the scene's people and foes, by uuid
    * @param {Stage} stage
    */
   #cast(foes, stage) {
@@ -397,10 +404,14 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     pick?.addEventListener("change", () => void this.#setScene(Number(pick.value)));
     const notes = /** @type {HTMLTextAreaElement|null} */ (this.element.querySelector("textarea[name=notes]"));
     notes?.addEventListener("change", () => void this.#saveNotes(notes.value));
-    const line = /** @type {HTMLInputElement|null} */ (this.element.querySelector("input[name=line]"));
+    const line = /** @type {HTMLTextAreaElement|null} */ (this.element.querySelector("textarea[name=line]"));
     line?.addEventListener("change", () => void setStage({ speaker: { ...(/** @type {any} */ (stageNow().speaker)), line: line.value } }));
     const table = /** @type {HTMLTextAreaElement|null} */ (this.element.querySelector("textarea[name=table]"));
     table?.addEventListener("change", () => void this.#saveTableNotes(table.value));
+    // a cast member dragged onto the map is placed there, as from the actors directory
+    for (const tile of this.element.querySelectorAll(".sots-screen-tile[data-actor]")) {
+      tile.addEventListener("dragstart", (event) => /** @type {DragEvent} */ (event).dataTransfer?.setData("text/plain", JSON.stringify({ type: "Actor", uuid: tile.getAttribute("data-actor") })));
+    }
     // the window is docked, so its middle passes clicks to the map underneath
     this.element.classList.toggle("is-map", context.mode === "map");
     // in a fight the right rail is the latest rolls and turn cards, as the chat log draws them
@@ -599,6 +610,23 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     if (stageNow().speaker?.uuid === uuid) return setStage({ speaker: null });
     const actor = /** @type {any} */ (foundry.utils).fromUuidSync(uuid);
     if (actor) await setStage({ speaker: { uuid, name: String(actor.name), img: String(actor.img ?? ""), line: "" } });
+  }
+
+  /**
+   * Puts a line read aloud on the stage, with who says it.
+   * @this {DashboardApp}
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  static async #onSay(_event, target) {
+    const journal = this.#adventure();
+    const id = String(journal?.getFlag(MODULE_ID, "import")?.id ?? journal?.id);
+    const scenes = journal?.getFlag(MODULE_ID, "scenes") ?? [];
+    const scene = scenes.find((/** @type {any} */ x) => x.n === progressOf(id).scene) ?? scenes[0];
+    const line = scene?.readaloud?.[Number(target.dataset.line)];
+    if (!line) return;
+    const who = /** @type {any} */ (foundry.utils).fromUuidSync(line.speaker);
+    await setStage({ speaker: { uuid: String(line.speaker), name: String(who?.name ?? ""), img: String(who?.img ?? ""), line: String(line.text) }, mode: "stage" });
   }
 
   /**

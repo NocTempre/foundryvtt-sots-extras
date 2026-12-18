@@ -172,7 +172,7 @@
           <h3>{{localize "SOTS-EXTRAS.Screen.Speaking"}}<small>{{stage.speaker.name}}</small></h3>
           {{#if stage.speaker.img}}<img src="{{stage.speaker.img}}" alt="">{{else}}<span class="sots-screen-initial">{{stage.speaker.initial}}</span>{{/if}}
           {{#if isGM}}
-          <input type="text" name="line" value="{{stage.speaker.line}}" placeholder="{{localize "SOTS-EXTRAS.Screen.LineHint"}}" aria-label="{{localize "SOTS-EXTRAS.Screen.Line"}}">
+          <textarea name="line" rows="3" placeholder="{{localize "SOTS-EXTRAS.Screen.LineHint"}}" aria-label="{{localize "SOTS-EXTRAS.Screen.Line"}}">{{stage.speaker.line}}</textarea>
           {{else if stage.speaker.line}}
           <p>{{stage.speaker.line}}</p>
           {{/if}}
@@ -182,7 +182,7 @@
       <div class="sots-screen-foot">
         <ul class="sots-screen-strip sots-dashboard-foes">
           {{#each cast}}
-          <li class="sots-screen-tile is-{{state}} {{#if speaking}}is-speaking{{/if}}" data-actor="{{uuid}}">
+          <li class="sots-screen-tile is-{{state}} {{#if speaking}}is-speaking{{/if}}" data-actor="{{uuid}}" {{#if ../isGM}}draggable="true"{{/if}}>
             <button type="button" class="sots-screen-face" data-action="speak" {{#unless ../isGM}}disabled{{/unless}} aria-label="{{localize "SOTS-EXTRAS.Screen.Speak" name=name}}">{{#if img}}<img src="{{img}}" alt="">{{else}}<span class="sots-screen-initial">{{initial}}</span>{{/if}}</button>
             {{#if ../isGM}}<button type="button" class="sots-screen-eye" data-action="eye" {{#if (eq state "off")}}disabled{{/if}}>{{label}}</button>{{/if}}
             <span class="sots-screen-name">{{name}}</span>
@@ -209,7 +209,8 @@
       <section data-pane="next" class="{{#unless (eq pane "next")}}is-folded{{/unless}}">
         <h4>{{localize "SOTS-EXTRAS.Screen.Next"}}</h4>
         <ul class="sots-screen-queue">
-          {{#each show}}<li class="{{#if on}}is-on{{/if}}"><img src="{{src}}" alt=""><span>{{name}}</span>{{#if on}}<button type="button" data-action="unshow">{{localize "SOTS-EXTRAS.Screen.TakeDown"}}</button>{{else}}<button type="button" class="sots-screen-go" data-action="show" data-page="{{id}}">{{localize "SOTS-EXTRAS.Screen.Present"}}</button>{{/if}}</li>{{else}}<li class="sots-dashboard-sub">{{localize "SOTS-EXTRAS.Dashboard.NothingToShow"}}</li>{{/each}}
+          {{#each show}}<li class="{{#if on}}is-on{{/if}}"><img src="{{src}}" alt=""><span>{{name}}</span>{{#if on}}<button type="button" data-action="unshow">{{localize "SOTS-EXTRAS.Screen.TakeDown"}}</button>{{else}}<button type="button" class="sots-screen-go" data-action="show" data-page="{{id}}">{{localize "SOTS-EXTRAS.Screen.Present"}}</button>{{/if}}</li>{{else}}{{#unless lines.length}}<li class="sots-dashboard-sub">{{localize "SOTS-EXTRAS.Dashboard.NothingToShow"}}</li>{{/unless}}{{/each}}
+          {{#each lines}}<li class="{{#if on}}is-on{{/if}}"><span>{{localize "SOTS-EXTRAS.Screen.ReadAloud" name=name}}</span>{{#unless on}}<button type="button" class="sots-screen-go" data-action="say" data-line="{{i}}">{{localize "SOTS-EXTRAS.Screen.Present"}}</button>{{/unless}}</li>{{/each}}
         </ul>
       </section>
       <section data-pane="pages" class="{{#unless (eq pane "pages")}}is-folded{{/unless}}">

@@ -23,6 +23,9 @@ test("a value is the pattern's first number, and a miss is null, never a default
   assert.equal(runOp({ op: "flag", box: BOX, pattern: "\\d+ each" }, RUNS), true);
   assert.equal(runOp({ op: "text", box: { x0: 0, y0: 0, x1: 300, y1: 25 } }, RUNS), "Name Here");
   assert.equal(runOp({ op: "text", box: { x0: 0, y0: 200, x1: 1, y1: 201 } }, RUNS), null);
+  // words: the first group as printed, such as a name inside a line
+  assert.equal(runOp({ op: "words", box: { x0: 0, y0: 0, x1: 300, y1: 25 }, pattern: "Name (\\w+)" }, RUNS), "Here");
+  assert.equal(runOp({ op: "words", box: BOX, pattern: "Absent (\\w+)" }, RUNS), null);
 });
 
 test("a book is known by its page count and the title in its probe box", async () => {

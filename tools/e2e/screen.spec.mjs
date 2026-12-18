@@ -77,6 +77,13 @@ test("the scene screen docks at the smallest screen and gives the player only wh
       await present.click();
       await expect(dash.locator(".sots-screen-presented img")).toBeVisible();
     }
+    // the people the book puts in Scene 1 are in the cast, ready to drag onto the map
+    await expect(dash.locator(".sots-screen-tile[draggable=true]")).toHaveCount(await dash.locator(".sots-screen-strip .sots-screen-tile[data-actor]").count());
+    expect(await dash.locator(".sots-screen-tile[draggable=true]").count()).toBeGreaterThanOrEqual(4);
+    // the line the book has read aloud goes up with who says it
+    await dash.locator("[data-action=say]").first().click();
+    const line = (await dash.locator(".sots-screen-speaker textarea[name=line]").inputValue()).trim();
+    expect(line.length).toBeGreaterThan(20);
     // what the player must never see: the clues still unfound and the book's GM notes
     const secrets = await gm.evaluate(() => {
       const g = /** @type {any} */ (game);
@@ -94,6 +101,7 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     await expect(mine.locator(".sots-screen-title")).not.toBeEmpty();
     await expect(mine.locator(".sots-screen-leads")).toContainText(text.slice(0, 20));
     if (await present.count()) await expect(mine.locator(".sots-screen-presented img")).toBeVisible();
+    await expect(mine.locator(".sots-screen-speaker")).toContainText(line.slice(0, 20));
     await expect(mine.locator(".sots-dashboard-clue")).toHaveCount(0);
     await expect(mine.locator("select[name=scene]")).toHaveCount(0);
     const seen = (await mine.textContent()) ?? "";
@@ -113,6 +121,15 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     // the GM's Map switch is the table's: the player's middle gives way to the map
     await dash.locator("[data-action=mode][data-mode=map]").click();
     await expect(mine).toHaveClass(/is-map/);
+    // on the map the GM drags one of the cast onto it, and their token is placed there
+    const placed = dash.locator(".sots-screen-tile[draggable=true]").first();
+    const uuid = await placed.getAttribute("data-actor");
+    await placed.dragTo(gm.locator("#board"), { targetPosition: { x: 600, y: 300 } });
+    await expect.poll(() => gm.evaluate((u) => /** @type {any} */ (game).scenes.viewed.tokens.some((/** @type {any} */ t) => `Actor.${t.actorId}` === u), uuid)).toBe(true);
+    await gm.evaluate((u) => {
+      const scene = /** @type {any} */ (game).scenes.viewed;
+      return scene.deleteEmbeddedDocuments("Token", scene.tokens.filter((/** @type {any} */ t) => `Actor.${t.actorId}` === u).map((/** @type {any} */ t) => t.id));
+    }, uuid);
     await dash.locator("[data-action=mode][data-mode=stage]").click();
     await expect(mine).not.toHaveClass(/is-map/);
 

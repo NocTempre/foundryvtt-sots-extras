@@ -18,7 +18,7 @@ const PROBE = ["page", "box", "text"];
 const LAYOUT = ["anchor", "fields"];
 const ANCHOR = ["text", "x", "y"];
 const BOX = ["x0", "y0", "x1", "y1"];
-const OPS = { text: ["op", "box"], value: ["op", "box", "pattern"], flag: ["op", "box", "pattern"], dots: ["op", "box"], mark: ["op", "box", "text"], bullets: ["op", "boxes"] };
+const OPS = { text: ["op", "box"], value: ["op", "box", "pattern"], flag: ["op", "box", "pattern"], words: ["op", "box", "pattern"], dots: ["op", "box"], mark: ["op", "box", "text"], bullets: ["op", "boxes"] };
 
 /** @type {string[]} */
 const problems = [];
@@ -40,7 +40,8 @@ const fieldsOk = (where, fields) => {
     const keys = OPS[/** @type {keyof OPS} */ (op.op)];
     if (!keys) problems.push(`${where}.${field}: unknown op`);
     else {
-      only(`${where}.${field}`, op, keys);
+      // an op may read another page than its entry's
+      only(`${where}.${field}`, op, keys, ["page"]);
       for (const box of op.boxes ?? [op.box]) only(`${where}.${field} box`, box, BOX);
     }
   }
@@ -78,8 +79,10 @@ for (const file of fs.existsSync(DIR) ? fs.readdirSync(DIR).filter((f) => f.ends
         for (const box of /** @type {any} */ (op).boxes ?? []) only(`${where} ${key}.${field} box`, box, BOX);
       }
     } else if (e.kind === "art") {
-      only(`${where} ${key}`, e, ["kind", "page", "width", "height", "use"], ["crop", "foe"]);
+      only(`${where} ${key}`, e, ["kind", "page", "width", "height", "use"], ["crop", "foe", "npc", "caption"]);
       if (e.foe && reg.entries[e.foe]?.kind !== "foe") problems.push(`${where} ${key}: foe ${e.foe} is not a foe entry`);
+      if (e.npc && reg.entries[e.npc]?.kind !== "npc") problems.push(`${where} ${key}: npc ${e.npc} is not an npc entry`);
+      if (e.caption) only(`${where} ${key} caption`, e.caption, BOX);
       if (e.crop) only(`${where} ${key} crop`, e.crop, BOX);
     } else if (e.kind === "adventure") {
       only(`${where} ${key}`, e, ["kind", "page", "flow", "leads"], ["clues"]);
@@ -95,6 +98,13 @@ for (const file of fs.existsSync(DIR) ? fs.readdirSync(DIR).filter((f) => f.ends
         if (/** @type {any} */ (op).op !== (text ? "text" : "value")) problems.push(`${where} ${key}.${field}: a rules ${text ? "name is read with the text" : "number is read with the value"} op`);
         only(`${where} ${key}.${field} box`, /** @type {any} */ (op).box, BOX);
       }
+    } else if (e.kind === "npc" || e.kind === "readaloud") {
+      // a person the book names without stats, or a line read aloud, and the scene they belong to
+      only(`${where} ${key}`, e, ["kind", "page", "scene", "fields"], e.kind === "readaloud" ? ["speaker"] : []);
+      fieldsOk(`${where} ${key}`, e.fields);
+      const want = e.kind === "npc" ? ["name"] : ["text"];
+      for (const f of want) if (!e.fields?.[f]) problems.push(`${where} ${key}: missing field ${f}`);
+      if (e.speaker && reg.entries[e.speaker]?.kind !== "npc") problems.push(`${where} ${key}: speaker ${e.speaker} is not an npc entry`);
     } else if (e.layout) {
       only(`${where} ${key}`, e, ["kind", "page", "layout"]);
       if (!reg.layouts?.[e.layout]) problems.push(`${where} ${key}: no layout ${e.layout}`);

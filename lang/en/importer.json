@@ -29,7 +29,8 @@
       },
       "RulesValues": "Rules values",
       "AbilitiesJournal": "Abilities ({book})",
-      "MapTitle": "{book} plot map"
+      "MapTitle": "{book} plot map",
+      "ReadAloud": "Read aloud: {name}"
     }
   }
 }

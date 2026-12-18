@@ -55,7 +55,7 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
     expect(kept, "a second import keeps points spent in play").toBe(true);
     const foes = await gm.evaluate(() =>
       /** @type {any} */ (game).actors
-        .filter((/** @type {any} */ a) => a.getFlag("sots-extras", "import")?.book === "lf")
+        .filter((/** @type {any} */ a) => a.getFlag("sots-extras", "import")?.book === "lf" && !a.getFlag("sots-extras", "npc"))
         .map((/** @type {any} */ a) => ({ type: a.type, folder: a.folder?.name, stats: [a.system.stats.hitThreshold, a.system.resources.health.max, a.system.stats.moraleThreshold, a.system.resources.morale.max], foe: a.getFlag("sots-extras", "foe") ?? {}, img: String(a.img) })),
     );
     // values the spec checks are the shape, not the book's numbers: they are the user's to read
@@ -77,6 +77,29 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
     const { specialsOf } = await import("../../scripts/rules/specials.mjs");
     const specials = foes.filter((/** @type {any} */ f) => f.type === "npc").map((/** @type {any} */ f) => specialsOf(f.foe.abilities ?? ""));
     expect(specials.filter((list) => list.some((s) => typeof s.cost === "number"))).toHaveLength(3);
+    // the people the book names without stats are plain NPCs in their scene's cast, with the prose that brings them in;
+    // the line read aloud is kept with who says it, and a picture's own text goes with it
+    const people = await gm.evaluate(() => {
+      const g = /** @type {any} */ (game);
+      const list = g.actors.filter((/** @type {any} */ a) => a.getFlag("sots-extras", "npc"));
+      const journal = g.journal.find((/** @type {any} */ j) => j.getFlag("sots-extras", "scenes"));
+      const first = journal.getFlag("sots-extras", "scenes")[0];
+      const handout = journal.pages.find((/** @type {any} */ p) => p.type === "image" && p.image?.caption);
+      return {
+        uuids: list.map((/** @type {any} */ a) => a.uuid),
+        notes: list.every((/** @type {any} */ a) => String(a.system.notes).length > 40),
+        pictured: list.filter((/** @type {any} */ a) => String(a.img).includes("/sots-extras/lf-art")).length,
+        cast: first.cast,
+        lines: first.readaloud.map((/** @type {any} */ l) => [l.text.length > 20, list.some((/** @type {any} */ a) => a.uuid === l.speaker)]),
+        caption: Boolean(handout),
+      };
+    });
+    expect(people.uuids).toHaveLength(4);
+    expect(people.notes).toBe(true);
+    expect(people.pictured).toBe(1);
+    expect([...people.cast].sort()).toEqual([...people.uuids].sort());
+    expect(people.lines).toEqual([[true, true]]);
+    expect(people.caption).toBe(true);
     // the book's Allegiances fill their compendium once, and every pregen's Allegiance links to one
     const allegiances = await gm.evaluate(async () => {
       const g = /** @type {any} */ (game);

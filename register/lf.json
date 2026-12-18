@@ -1047,7 +1047,14 @@
       "page": 19,
       "width": 603,
       "height": 825,
-      "use": "handout"
+      "use": "handout",
+      "npc": "npc2",
+      "caption": {
+        "x0": 50,
+        "y0": 524,
+        "x1": 290,
+        "y1": 584
+      }
     },
     "art5": {
       "kind": "art",
@@ -1675,6 +1682,127 @@
       "height": 945,
       "use": "foe",
       "foe": "foe1"
+    },
+    "npc1": {
+      "kind": "npc",
+      "page": 18,
+      "scene": 1,
+      "fields": {
+        "name": {
+          "op": "text",
+          "box": {
+            "x0": 84,
+            "y0": 668,
+            "x1": 114,
+            "y1": 676
+          }
+        },
+        "biography": {
+          "op": "text",
+          "box": {
+            "x0": 70,
+            "y0": 578,
+            "x1": 310,
+            "y1": 700
+          }
+        }
+      }
+    },
+    "npc2": {
+      "kind": "npc",
+      "page": 18,
+      "scene": 1,
+      "fields": {
+        "name": {
+          "op": "words",
+          "box": {
+            "x0": 190,
+            "y0": 360,
+            "x1": 440,
+            "y1": 375
+          },
+          "pattern": "Scene \\d+: (.+)"
+        },
+        "biography": {
+          "op": "text",
+          "page": 19,
+          "box": {
+            "x0": 50,
+            "y0": 524,
+            "x1": 290,
+            "y1": 584
+          }
+        }
+      }
+    },
+    "npc3": {
+      "kind": "npc",
+      "page": 21,
+      "scene": 1,
+      "fields": {
+        "name": {
+          "op": "words",
+          "box": {
+            "x0": 50,
+            "y0": 565,
+            "x1": 290,
+            "y1": 572
+          },
+          "pattern": "named (\\w+)"
+        },
+        "biography": {
+          "op": "text",
+          "box": {
+            "x0": 50,
+            "y0": 565,
+            "x1": 290,
+            "y1": 662
+          }
+        }
+      }
+    },
+    "npc4": {
+      "kind": "npc",
+      "page": 21,
+      "scene": 1,
+      "fields": {
+        "name": {
+          "op": "words",
+          "box": {
+            "x0": 320,
+            "y0": 293,
+            "x1": 545,
+            "y1": 313
+          },
+          "pattern": "(\\w+) will confirm"
+        },
+        "biography": {
+          "op": "text",
+          "box": {
+            "x0": 320,
+            "y0": 293,
+            "x1": 545,
+            "y1": 404
+          }
+        }
+      }
+    },
+    "readaloud1": {
+      "kind": "readaloud",
+      "page": 18,
+      "scene": 1,
+      "speaker": "npc1",
+      "fields": {
+        "text": {
+          "op": "text",
+          "box": {
+            "x0": 88,
+            "y0": 705,
+            "x1": 310,
+            "y1": 730
+          }
+        }
+      }
     }
   },
   "layouts": {

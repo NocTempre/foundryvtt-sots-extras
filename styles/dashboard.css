@@ -553,11 +553,13 @@
 }
 
 .sots-extras.sots-dashboard .sots-screen-speaker p,
-.sots-extras.sots-dashboard .sots-screen-speaker input {
+.sots-extras.sots-dashboard .sots-screen-speaker textarea {
   margin: 0;
   padding: 3px 6px;
   border: 0;
   background: none;
+  color: inherit;
+  resize: none;
   font-size: 12px;
   font-style: italic;
 }
@@ -927,6 +929,12 @@
 
 .sots-extras.sots-dashboard.is-map .sots-screen-stage {
   visibility: hidden;
+}
+
+/* on the map the cast stays, to drag onto it */
+.sots-extras.sots-dashboard.is-map .sots-screen-strip {
+  visibility: visible;
+  pointer-events: auto;
 }
 
 /* with room for both, both rails stay open and the right one shows every pane */

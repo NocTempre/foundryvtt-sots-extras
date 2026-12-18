@@ -17,17 +17,17 @@ import { heroPlan } from "./hero.mjs";
 import { openPdf, pageImages, pagePicture, pageRuns } from "./pdf.mjs";
 import { setSheetArt, sheetArt } from "../sheet/art.mjs";
 import { setRules } from "../rules/rules.mjs";
-import { SCHEMA, isBook, runOp } from "./register.mjs";
+import { SCHEMA, isBook, linesIn, runOp } from "./register.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
 const t = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Import.${key}`, data) ?? key;
 
-/** @typedef {{kind: string, page: number, fields?: Record<string, any>, layout?: string, flow?: import("./adventure.mjs").Flow, leads?: import("./adventure.mjs").Leads, clues?: import("./clues.mjs").CluePatterns, width?: number, height?: number, use?: string, crop?: import("./register.mjs").Box, foe?: string}} Entry */
-/** @typedef {{use: string, page: number, path: string, foe?: string}} Art a picture the importer took from the book */
+/** @typedef {{kind: string, page: number, fields?: Record<string, any>, layout?: string, flow?: import("./adventure.mjs").Flow, leads?: import("./adventure.mjs").Leads, clues?: import("./clues.mjs").CluePatterns, width?: number, height?: number, use?: string, crop?: import("./register.mjs").Box, foe?: string, npc?: string, caption?: import("./register.mjs").Box, scene?: number, speaker?: string}} Entry */
+/** @typedef {{use: string, page: number, path: string, foe?: string, npc?: string, caption?: string}} Art a picture the importer took from the book */
 
 /** The order kinds are written in: what a later kind links to is there first. */
-const ORDER = ["rules", "abilities", "allegiances", "art", "foe", "hero", "adventure"];
+const ORDER = ["rules", "abilities", "allegiances", "art", "foe", "hero", "npc", "readaloud", "adventure"];
 /** @typedef {{anchor: {text: string, x: number, y: number}, fields: Record<string, any>}} Layout */
 /** @typedef {{schema: string, pdfjs: string, book: {id: string, label: string, pages: number, probe: any}, layouts?: Record<string, Layout>, entries: Record<string, Entry>}} Register */
 
@@ -67,6 +67,50 @@ export async function recognise(file) {
 async function foeFolder(reg) {
   const found = game.folders?.find((/** @type {any} */ f) => f.type === "Actor" && f.getFlag(MODULE_ID, "book") === reg.book.id);
   return found ?? foundry.documents.Folder.create(/** @type {any} */ ({ name: reg.book.label, type: "Actor", flags: { [MODULE_ID]: { book: reg.book.id } } }));
+}
+
+/**
+ * @param {Register} reg
+ * @param {string} key
+ * @param {Record<string, string|number|boolean|null>} values
+ * @param {Art[]} art the pictures taken so far: a foe's figure becomes its portrait
+ */
+/**
+ * A person the book names without stats: a plain NPC actor, its scene noted,
+ * the prose that brings them in as its notes, and its picture where the book has one.
+ * @param {Register} reg
+ * @param {string} key
+ * @param {Entry} entry
+ * @param {Record<string, any>} values
+ * @param {Art[]} art
+ */
+async function writeNpc(reg, key, entry, values, art) {
+  if (!values.name) return { name: key, misses: ["name"] };
+  const actor = await stamped(`${reg.book.id}.${key}`, reg, "npc", String(values.name));
+  const figure = art.find((a) => a.npc === key);
+  await actor?.update({
+    name: String(values.name),
+    // the prose that brings them in, for the GM
+    "system.notes": values.biography ? `<p>${foundry.utils.escapeHTML(String(values.biography).replace(/\s*\n\s*/g, " "))}</p>` : "",
+    ...(figure ? { img: figure.path } : {}),
+    [`flags.${MODULE_ID}.npc`]: { scene: Number(entry.scene) },
+  });
+  return { name: String(actor?.name ?? key), misses: values.biography ? [] : ["biography"] };
+}
+
+/**
+ * A line the book has read aloud, kept for its scene with who says it.
+ * @param {Register} reg
+ * @param {string} key
+ * @param {Entry} entry
+ * @param {Record<string, any>} values
+ * @param {{scene: number, text: string, speaker: string}[]} lines
+ */
+function keepReadAloud(reg, key, entry, values, lines) {
+  if (!values.text) return { name: key, misses: ["text"] };
+  const speaker = entry.speaker ? game.actors?.find((/** @type {any} */ a) => a.getFlag(MODULE_ID, "import")?.id === `${reg.book.id}.${entry.speaker}`) : null;
+  lines.push({ scene: Number(entry.scene), text: String(values.text).replace(/\s*\n\s*/g, " "), speaker: String(speaker?.uuid ?? "") });
+  return { name: t("ReadAloud", { name: speaker?.name ?? key }), misses: [] };
 }
 
 /**
@@ -277,7 +321,9 @@ async function writeArt(reg, key, entry, pdf, art) {
   const blob = USES.includes(use) ? await image?.blob(entry.crop) : null;
   if (!blob) return { name: key, misses: ["picture"] };
   const path = await upload(`${reg.book.id}-${key}.webp`, blob, "image/webp");
-  art.push({ use, page: entry.page, path, foe: entry.foe });
+  // a picture's text, read off its page, goes with it on the stage
+  const caption = entry.caption ? linesIn(await pageRuns(pdf.doc, entry.page), entry.caption).join(" ") : "";
+  art.push({ use, page: entry.page, path, foe: entry.foe, npc: entry.npc, caption });
   if (use === "logo" || use === "paper") await setSheetArt({ ...sheetArt(), [use]: path });
   // the theme reads its backdrop at start: it shows after the next reload
   if (use === "cover") await game.settings?.set(MODULE_ID, "themeArt", path);
@@ -343,7 +389,7 @@ async function adventureScenes(reg, blocks, scenes, patterns, journal, foes) {
  * @param {Map<number, import("./register.mjs").Run[]>} cache
  * @param {Art[]} art the book's pictures: the cover opens the journal, a handout follows the chapter its page is in
  */
-async function writeAdventure(reg, key, entry, pdf, cache, art) {
+async function writeAdventure(reg, key, entry, pdf, cache, art, lines = /** @type {{scene: number, text: string, speaker: string}[]} */ ([])) {
   if (!entry.flow || !entry.leads) return { name: key, misses: ["flow"] };
   /** @type {Record<number, import("./register.mjs").Run[]>} */
   const pages = {};
@@ -381,7 +427,7 @@ async function writeAdventure(reg, key, entry, pdf, cache, art) {
   chapters.forEach((c, i) => {
     wanted.push({ name: c.name, type: "text", text: { content: c.html } });
     const next = chapters[i + 1]?.page ?? Infinity;
-    handouts.filter((h) => h.page >= c.page && h.page < next).forEach((h, n) => wanted.push({ name: `${c.name}: ${t("Use.handout")}${n ? ` ${n + 1}` : ""}`, type: "image", src: h.path }));
+    handouts.filter((h) => h.page >= c.page && h.page < next).forEach((h, n) => wanted.push(/** @type {any} */ ({ name: `${c.name}: ${t("Use.handout")}${n ? ` ${n + 1}` : ""}`, type: "image", src: h.path, image: { caption: h.caption ?? "" } })));
   });
   wanted.forEach((p, i) => (p.sort = (i + 1) * 1000));
   const id = `${reg.book.id}.${key}`;
@@ -400,7 +446,13 @@ async function writeAdventure(reg, key, entry, pdf, cache, art) {
   if (!entry.clues) return { name: String(journal.name), misses: [] };
   const typed = await adventureScenes(reg, blocks, scenes, entry.clues, journal, Object.keys(links));
   const foeMap = foesByScene(typed.scenes, foes, entry.flow.pages[1], blocks, new RegExp(entry.clues.scene));
-  for (const s of typed.scenes) s.foes = foeMap[s.n] ?? [];
+  // the people the book names without stats, and the lines read aloud, by their scene
+  const npcs = (game.actors?.contents ?? []).filter((/** @type {any} */ a) => a.getFlag(MODULE_ID, "import")?.book === reg.book.id && a.getFlag(MODULE_ID, "npc"));
+  for (const s of typed.scenes) {
+    s.foes = foeMap[s.n] ?? [];
+    s.cast = npcs.filter((/** @type {any} */ a) => a.getFlag(MODULE_ID, "npc")?.scene === s.n).map((/** @type {any} */ a) => a.uuid);
+    s.readaloud = lines.filter((l) => l.scene === s.n).map(({ text, speaker }) => ({ text, speaker }));
+  }
   // replaced whole, so a re-import drops what the book no longer has
   await journal.unsetFlag(MODULE_ID, "scenes");
   await journal.setFlag(MODULE_ID, "scenes", typed.scenes);
@@ -493,6 +545,8 @@ export async function importBook(reg, pdf) {
   const entries = Object.entries(reg.entries).sort(([, a], [, b]) => rank(a) - rank(b));
   /** @type {Art[]} */
   const art = [];
+  /** @type {{scene: number, text: string, speaker: string}[]} */
+  const lines = [];
   for (const [key, entry] of entries) {
     if (entry.kind === "rules") {
       results.push(await writeRules(entry, pdf, pages));
@@ -507,7 +561,7 @@ export async function importBook(reg, pdf) {
       continue;
     }
     if (entry.kind === "adventure") {
-      results.push(await writeAdventure(reg, key, entry, pdf, pages, art));
+      results.push(await writeAdventure(reg, key, entry, pdf, pages, art, lines));
       continue;
     }
     if (!pages.has(entry.page)) pages.set(entry.page, await pageRuns(pdf.doc, entry.page));
@@ -520,10 +574,18 @@ export async function importBook(reg, pdf) {
     // ink is read off a picture of the page, drawn only for the entries that look at it
     const picture = Object.values(ops).some((op) => op.op === "dots") ? await pagePicture(pdf.doc, entry.page) : undefined;
     /** @type {Record<string, any>} */
-    const values = Object.fromEntries(Object.entries(ops).map(([field, op]) => [field, runOp(op, runs, picture)]));
+    const values = {};
+    for (const [field, op] of Object.entries(ops)) {
+      // an op may read another page than its entry's
+      const at = Number(/** @type {any} */ (op).page ?? entry.page);
+      if (!pages.has(at)) pages.set(at, await pageRuns(pdf.doc, at));
+      values[field] = runOp(op, pages.get(at) ?? [], at === entry.page ? picture : undefined);
+    }
     if (entry.kind === "foe") results.push(await writeFoe(reg, key, values, art));
     else if (entry.kind === "hero") results.push(await writeHero(reg, key, values));
     else if (entry.kind === "allegiances") results.push(await writeAllegiances(reg, key, values));
+    else if (entry.kind === "npc") results.push(await writeNpc(reg, key, entry, values, art));
+    else if (entry.kind === "readaloud") results.push(keepReadAloud(reg, key, entry, values, lines));
   }
   return results;
 }

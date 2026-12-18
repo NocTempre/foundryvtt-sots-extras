@@ -11,6 +11,7 @@ import { MODULE_ID } from "../sheet/pack.mjs";
 import { CLUE } from "./clue.mjs";
 import { adventures, folderFor, sceneDocs, scenesOf } from "./scenes.mjs";
 import { beatsOf } from "./beats.mjs";
+import { findersOf } from "./found.mjs";
 import { kindOf, kindsOf, links, withClue, withoutClue } from "./scene-flag.mjs";
 import { adoptHtml, FLAG, linksHtml, listHtml, numberHtml, opener } from "./scene-parts.mjs";
 
@@ -43,15 +44,6 @@ function cluesIn(a) {
   };
   return (game.items?.contents ?? []).filter((/** @type {any} */ i) => i.type === CLUE && i.system.book === a.book && i.system.scene === Number(a.n)).sort((/** @type {any} */ x, /** @type {any} */ y) => at(x) - at(y));
 }
-
-/**
- * The actors holding a copy of a world clue: its finders. A found clue is
- * embedded on the finder, its copy naming the world clue's uuid in the flag
- * read here; this is the one place that reads it.
- * @param {any} clue a world Clue item
- * @returns {any[]}
- */
-export const findersOf = (clue) => (game.actors?.contents ?? []).filter((/** @type {any} */ actor) => actor.items.some((/** @type {any} */ i) => i.getFlag(MODULE_ID, "sourceClue") === clue.uuid));
 
 /**
  * The scene's lists as rows.
@@ -304,7 +296,8 @@ export function registerSceneEdit() {
   });
   // a clue's scene changed: the scenes' sections follow, on the client that changed it
   Hooks.on("updateItem", (/** @type {any} */ item, /** @type {any} */ change, /** @type {any} */ _options, /** @type {string} */ userId) => {
-    if (item.type === CLUE && userId === game.user?.id && change.system && "scene" in change.system) void followClue(item);
+    // a hero's copy of a clue moves nothing: only the world's clue says where it is found
+    if (item.type === CLUE && !item.parent && userId === game.user?.id && change.system && "scene" in change.system) void followClue(item);
     if (item.type === CLUE) refresh();
   });
   for (const hook of ["createItem", "deleteItem"]) /** @type {any} */ (Hooks).on(hook, (/** @type {any} */ item) => item.type === CLUE && refresh());

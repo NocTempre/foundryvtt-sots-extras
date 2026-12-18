@@ -1,0 +1,1 @@
+- The one-time conversions for older worlds are removed: keyless or roleless hero abilities, foes with specials or attacks kept in flags, and clues with Allegiance names. No world needs them.

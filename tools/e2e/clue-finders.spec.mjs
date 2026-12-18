@@ -1,17 +1,16 @@
 /**
  * Who finds a clue is picked, never typed (against the user's own Losing
  * Face PDF, named by SOTS_PDF_LF; skipped without it): an import stores each
- * Allegiance as its journal entry's uuid, an older clue's names are linked on
- * the GM's load, and the clue sheet picks abilities and Allegiances, takes a
+ * Allegiance as its journal entry's uuid, and the clue sheet picks abilities and Allegiances, takes a
  * dropped journal entry, and lets the GM dismiss a name it could not link.
  */
 import { expect, test } from "./fixtures.mjs";
 import { cleanup, importBook, pdf } from "./lf.mjs";
 
-const OLD = "sots-extras older clue";
+const OLD = "sots-extras hand clue";
 const FACTION = "sots-extras dropped faction";
 
-test("clue finders are picks: Allegiances are uuids, old names are linked once, the sheet picks and takes drops", async ({ gm }) => {
+test("clue finders are picks: Allegiances are uuids, the sheet picks and takes drops", async ({ gm }) => {
   test.skip(!pdf, "SOTS_PDF_LF names the user's own Losing Face PDF");
   await cleanup(gm);
   await importBook(gm);
@@ -30,15 +29,13 @@ test("clue finders are picks: Allegiances are uuids, old names are linked once, 
   expect(imported.shared).toBeGreaterThan(0);
   expect(imported.unknown).toEqual([]);
 
-  // a clue as an older world kept it: folded keys beside the book's names
+  // a clue with one linked Allegiance and one name the import could not link
   const old = await gm.evaluate(async (name) => {
     const g = /** @type {any} */ (game);
     for (const i of g.items.filter((/** @type {any} */ x) => x.name === name)) await i.delete();
     const pack = g.packs.get("world.sots-lf-allegiances");
     const entry = [...(await pack.getIndex())][0];
-    const item = await /** @type {any} */ (foundry.documents.Item).create({ name, type: "sots-extras.clue", system: { text: "x", abilities: ["charm"], allegiances: ["folded", "nobody"], allies: [entry.name, "Nobody's Guild"] } });
-    const { migrateAllegiances } = await import(new URL("/modules/sots-extras/scripts/adventure/allegiances.mjs", location.href).href);
-    await migrateAllegiances();
+    const item = await /** @type {any} */ (foundry.documents.Item).create({ name, type: "sots-extras.clue", system: { text: "x", abilities: ["charm"], allegiances: [pack.getUuid(entry._id)], unlinked: ["Nobody's Guild"] } });
     return { uuid: pack.getUuid(entry._id), allegiances: [...item.system.allegiances], unlinked: [...item.system.unlinked] };
   }, OLD);
   expect(old.allegiances).toEqual([old.uuid]);

@@ -8,7 +8,7 @@
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { ABILITIES, ability } from "../sheet/abilities.mjs";
-import { allegianceChoices, allegianceName, isUuid, migrateAllegiances } from "./allegiances.mjs";
+import { allegianceChoices, allegianceName, isUuid } from "./allegiances.mjs";
 import { beatsOf } from "./beats.mjs";
 import { moveClue } from "./scene-flag.mjs";
 
@@ -58,20 +58,6 @@ export class ClueData extends foundry.abstract.TypeDataModel {
       together: new f.BooleanField({ initial: false }),
       after: new f.StringField({ blank: true, initial: "" }),
     };
-  }
-
-  /**
-   * An older clue kept its Allegiances twice: folded keys to match, and the
-   * book's names to show. The names are what the GM's load resolves to
-   * uuids (allegiances.mjs), so they take the keys' place here.
-   * @override
-   */
-  static migrateData(/** @type {any} */ source) {
-    if (Array.isArray(source.allies) && Array.isArray(source.allegiances)) {
-      source.allegiances = source.allegiances.map((/** @type {string} */ v, /** @type {number} */ i) => (isUuid(v) ? v : source.allies[i] ?? v));
-      delete source.allies;
-    }
-    return super.migrateData(source);
   }
 }
 
@@ -218,5 +204,4 @@ export function registerClues() {
     foundry.applications.apps.DocumentSheetConfig.registerSheet(foundry.documents.Item, MODULE_ID, ClueSheet, { types: /** @type {any} */ ([CLUE]), makeDefault: true, label: "SOTS-EXTRAS.Clue.Sheet" });
   });
   // clues an older world kept with Allegiance names get their uuids, once
-  Hooks.once("ready", () => void migrateAllegiances());
 }

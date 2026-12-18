@@ -16,7 +16,7 @@ import { FOLDED, HeroSheet, LAYOUT, MINI } from "./hero-sheet.mjs";
 import { registerFound } from "../adventure/found.mjs";
 import { sheetAbilities } from "./layout.mjs";
 import { MODULE_ID } from "./pack.mjs";
-import { birthFlags, defaultRole } from "./abilities.mjs";
+import { birthFlags } from "./abilities.mjs";
 import { linkNotes, notePages } from "./notes.mjs";
 import { placeOf } from "./ability-groups.mjs";
 import { PARTY_POOLS } from "./pools.mjs";
@@ -118,48 +118,14 @@ export function registerSheets() {
     const born = had === undefined ? birthFlags(item) : null;
     const key = had ?? born?.key;
     if (!key) return;
-    // a keyed copy from before roles were kept takes its printed role
-    const role = !born && item.getFlag(MODULE_ID, "role") === undefined && !item.getFlag(MODULE_ID, "track") ? { [`flags.${MODULE_ID}.role`]: defaultRole(key) } : {};
     // what it does: the imported page of its key, once; the GM relinks it on the sheet
     const page = item.getFlag(MODULE_ID, "ref") ? undefined : notePages().get(key);
     // an unsorted arrival goes where the ability groups table puts it (the blank sheet's, until the GM changes it)
     const place = item.sort ? null : placeOf(key);
     const where = item.sort ? {} : place ? { sort: place.sort, "system.categoryId": place.group } : { sort: PRINT_ORDER.get(key) ?? 0 };
-    item.updateSource({ ...(born ? { [`flags.${MODULE_ID}`]: born } : {}), ...role, ...(page ? { [`flags.${MODULE_ID}.ref`]: page } : {}), ...where });
+    item.updateSource({ ...(born ? { [`flags.${MODULE_ID}`]: born } : {}), ...(page ? { [`flags.${MODULE_ID}.ref`]: page } : {}), ...where });
   });
 
-  // Abilities made before the registry kept every key may still lack one,
-  // or a role: the GM's load gives each the key and role it would have been
-  // born with, once. A key the GM cleared on the sheet is an empty string and
-  // stays so.
-  Hooks.once("ready", () => void stampKeys().then(linkNotes));
-}
-
-/**
- * The flags a hero's sheet ability lacks: the key and role it was printed
- * with when it has no key, the role its key prints when it has no role.
- * @param {any} i
- * @returns {Record<string, unknown>|null}
- */
-function missingFlags(i) {
-  if (i.type !== "investigativeAbility" && i.type !== "generalAbility") return null;
-  const key = i.getFlag(MODULE_ID, "key");
-  if (key === undefined) return birthFlags(i);
-  // the Talent's name once sat in the talent flag; the flag is now a Talent item's uuid
-  const talent = i.getFlag(MODULE_ID, "talent");
-  const oldTalent = typeof talent === "string" && !/^(Item|Compendium|Actor)\./.test(talent) ? { talent: new (/** @type {any} */ (foundry).data.operators.ForcedDeletion)() } : {};
-  if (!key || i.getFlag(MODULE_ID, "track") || i.getFlag(MODULE_ID, "role") !== undefined) return Object.keys(oldTalent).length ? oldTalent : null;
-  return { role: defaultRole(key), ...oldTalent };
-}
-
-/** Gives every hero's sheet ability the key and role it was printed with, where it has none. */
-async function stampKeys() {
-  if (!game.user?.isGM) return;
-  for (const actor of game.actors?.contents ?? []) {
-    const changes = /** @type {any[]} */ (actor.items.contents)
-      .map((i) => ({ item: i, flags: missingFlags(i) }))
-      .filter((c) => c.flags)
-      .map((c) => ({ _id: c.item.id, ...Object.fromEntries(Object.entries(/** @type {object} */ (c.flags)).map(([k, v]) => [`flags.${MODULE_ID}.${k}`, v])) }));
-    if (changes.length) await actor.updateEmbeddedDocuments("Item", changes);
-  }
+  // each sheet ability without a description link gets its imported page, on the GM's load
+  Hooks.once("ready", () => void linkNotes());
 }

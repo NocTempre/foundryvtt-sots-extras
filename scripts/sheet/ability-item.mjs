@@ -15,7 +15,6 @@
  */
 import { MODULE_ID } from "./pack.mjs";
 import { read, update } from "./lists.mjs";
-import { specialRows } from "../rules/specials.mjs";
 import { TRACKS, keyOf, routeFrom } from "./layout.mjs";
 import { ABILITIES, ability, defaultRole } from "./abilities.mjs";
 
@@ -309,33 +308,9 @@ export async function useSpecial(actor, id) {
   return true;
 }
 
-/**
- * Foes made before their specials and attacks were items kept them in flags:
- * specials as one line of text, attacks under each combat ability's key. The
- * GM's load gives each such foe its items (specials paid from its first pool),
- * then drops the flag. A foe that already has the items only loses the flag,
- * so a load cut short never doubles them.
- */
-async function migrateFoes() {
-  if (!game.user?.isGM) return;
-  for (const actor of /** @type {any[]} */ (game.actors?.contents ?? [])) {
-    const foe = actor.getFlag(MODULE_ID, FOE);
-    if (typeof foe?.abilities === "string") {
-      await giveSpecials(actor, specialRows(foe.abilities, read("pools", foe.pools)[0]?.id ?? ""));
-      await actor.unsetFlag(MODULE_ID, `${FOE}.abilities`);
-    }
-    if (foe?.attacks && typeof foe.attacks === "object") {
-      const num = (/** @type {unknown} */ v) => Math.trunc(Number(v) || 0);
-      await giveAttacks(actor, Object.entries(foe.attacks).map(([key, a]) => ({ ability: key, bonus: num(a?.bonus), modifier: num(a?.damage), fixed: num(a?.fixed), note: String(a?.note ?? "") })));
-      await actor.unsetFlag(MODULE_ID, `${FOE}.attacks`);
-    }
-  }
-}
-
 export function registerAbilityItems() {
   Hooks.once("init", () => {
     Object.assign(CONFIG.Item.dataModels, { [ABILITY_ITEM]: AbilityItemData });
     foundry.applications.apps.DocumentSheetConfig.registerSheet(foundry.documents.Item, MODULE_ID, AbilityItemSheet, { types: /** @type {any} */ ([ABILITY_ITEM]), makeDefault: true, label: "SOTS-EXTRAS.Special.Sheet" });
   });
-  Hooks.once("ready", () => void migrateFoes());
 }

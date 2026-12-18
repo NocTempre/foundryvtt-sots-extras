@@ -23,7 +23,7 @@ definition; GM and importer write through the same path.
 
 1. Fold `sots-extras.special` into `sots-extras.ability` with `kind`. Definitions
    keyed by import id, not name.
-2. Foe attacks: `flags.foe.attacks.*` become `kind: attack` items (migration).
+2. Foe attacks: `flags.foe.attacks.*` become `kind: attack` items.
 3. Hero roles on the item flags: stamp existing heroes once, and extend
    birthFlags. Rules read the flags, never the constant. Widen the role picker.
    Get damage and dodge specs green, or baseline them, first.

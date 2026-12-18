@@ -1,0 +1,1 @@
+- Any ability can attack: an Investigative ability's "What it does" sets what its attacks hurt, and its right-click menu offers "Attack with it" (a dragon's lore beside its breath). A follow-up damage card names its ability. Readying a scene's foes twice in quick succession adds each once.

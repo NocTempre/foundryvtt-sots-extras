@@ -197,6 +197,29 @@ test("damage names its target and applies itself less Armor; an attack reads the
     await expect(thrown.locator(".sots-card-done")).toHaveText(`${knifeTaken} applied to Health`);
     await expect.poll(foeHealth).toBe(10 - knifeTaken);
 
+    // an Investigative ability may hurt too (a dragon's lore and its breath): a click spends, its menu attacks
+    await gm.evaluate((hero) => {
+      const actor = /** @type {any} */ (game).actors.getName(hero);
+      const group = actor.items.find((/** @type {any} */ i) => i.type === "investigativeAbility").system.categoryId;
+      return actor.createEmbeddedDocuments("Item", [{ name: "Dragon ancestry", type: "investigativeAbility", system: { categoryId: group, rating: 2, pool: 2 } }]);
+    }, HERO);
+    const dragon = hero.locator("[data-item-id]", { hasText: "Dragon ancestry" });
+    await dragon.locator(".sots-name").click({ button: "right" });
+    await expect(gm.locator("#context-menu li", { hasText: "Attack with it" })).toHaveCount(0);
+    await gm.locator("#context-menu li", { hasText: "What it does" }).click();
+    const breath = gm.locator("dialog.application", { hasText: "What it does: Dragon ancestry" });
+    await breath.locator("[name=health]").check();
+    await breath.locator("button[data-action=ok]").click();
+    await expect(breath).toHaveCount(0);
+    await dragon.locator(".sots-name").click({ button: "right" });
+    await gm.locator("#context-menu").screenshot({ path: "aia-tmp/shots/attack-with-it.png" });
+    await gm.locator("#context-menu li", { hasText: "Attack with it" }).click();
+    count = await cards.count();
+    await answer(gm, { spend: "0" });
+    await expect(cards).toHaveCount(count + 1);
+    await expect(cards.last().locator(".sots-card-target")).toHaveCount(1);
+    await cards.last().screenshot({ path: "aia-tmp/shots/dragon-breath-card.png" });
+
     // Sorcery hurts Health or Morale, as its hero picked at creation: its damage offers only the pick
     const sorcery = hero.locator(".sots-grow-row", { hasText: "Sorcery" });
     await sorcery.locator(".sots-name").click({ button: "right" });

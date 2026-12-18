@@ -428,6 +428,19 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     return [
       { label: "SOTS-EXTRAS.Sheet.Role.Menu", icon: '<i class="fa-solid fa-key"></i>', visible: () => this.isEditable, onClick: (/** @type {Event} */ _event, /** @type {HTMLElement} */ target) => this.#pickRole(target) },
       { label: "SOTS-EXTRAS.Sheet.Does.Menu", icon: '<i class="fa-solid fa-gears"></i>', visible: () => this.isEditable, onClick: (/** @type {Event} */ _event, /** @type {HTMLElement} */ target) => this.#editRole(target) },
+      // an Investigative ability that also hurts (a dragon's breath beside its lore): a click spends, this attacks
+      {
+        label: "SOTS-EXTRAS.Sheet.Does.Attack",
+        icon: '<i class="fa-solid fa-burst"></i>',
+        visible: (/** @type {HTMLElement} */ target) => {
+          const item = this.#item(target);
+          return Boolean(this.isEditable && item?.type === "investigativeAbility" && roleOf(item, MODULE_ID).hurts.length);
+        },
+        onClick: (/** @type {Event} */ _event, /** @type {HTMLElement} */ target) => {
+          const item = this.#item(target);
+          if (item) void rollTest(item);
+        },
+      },
     ];
   }
 
@@ -470,23 +483,20 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const check = (/** @type {string} */ name, /** @type {boolean} */ on, /** @type {string} */ label) => `<label class="checkbox"><input type="checkbox" name="${name}" ${on ? "checked" : ""}> ${esc(label)}</label>`;
     const select = (/** @type {string} */ name, /** @type {string} */ now, /** @type {string[]} */ values) => `<select name="${name}">${values.map((v) => `<option value="${v}" ${v === now ? "selected" : ""}>${esc(t(`Does.${name}.${v || "none"}`))}</option>`).join("")}</select>`;
     const row = (/** @type {string} */ label, /** @type {string} */ fields) => `<div class="form-group"><label>${esc(label)}</label><div class="form-fields">${fields}</div></div>`;
-    const content = general
-      ? [
-          row(t("Does.Hurts"), check("health", role.hurts.includes("health"), t("Does.Health")) + check("morale", role.hurts.includes("morale"), t("Does.Morale"))),
-          row(t("Does.Dodgeable"), check("dodgeable", role.dodgeable, t("Does.Yes"))),
-          row(t("Does.HealsLabel"), select("heals", role.heals, ["", "health", "morale"])),
-          row(t("Does.TalentLabel"), select("talentUse", role.talentUse, ["", "dodge", "heal"])),
-          ...(role.choose ? [row(t("Does.TrackLabel"), select("track", role.track, ["", "health", "morale"]))] : []),
-          row(t("Does.Chain"), `<input type="number" name="chain" min="0" step="1" value="${role.chain}">`),
-          row(t("Does.Drain"), `<input type="text" name="drain" value="${esc(role.drain.join(", "))}" placeholder="highest-general">`),
-          row(t("Does.Tags"), `<input type="text" name="tags" value="${esc(role.tags.join(", "))}">`),
-        ].join("")
-      : row(t("Does.Corruption"), check("corruption", role.corruption, t("Does.Yes"))) + (role.choose ? row(t("Does.TrackLabel"), select("track", role.track, ["", "health", "morale"])) : "");
+    // any ability may attack (a dragon's lore beside its breath); healing and Talents are General, Corruption Investigative
+    const content = [
+      row(t("Does.Hurts"), check("health", role.hurts.includes("health"), t("Does.Health")) + check("morale", role.hurts.includes("morale"), t("Does.Morale"))),
+      row(t("Does.Dodgeable"), check("dodgeable", role.dodgeable, t("Does.Yes"))),
+      ...(general ? [row(t("Does.HealsLabel"), select("heals", role.heals, ["", "health", "morale"])), row(t("Does.TalentLabel"), select("talentUse", role.talentUse, ["", "dodge", "heal"]))] : [row(t("Does.Corruption"), check("corruption", role.corruption, t("Does.Yes")))]),
+      ...(role.choose ? [row(t("Does.TrackLabel"), select("track", role.track, ["", "health", "morale"]))] : []),
+      row(t("Does.Chain"), `<input type="number" name="chain" min="0" step="1" value="${role.chain}">`),
+      row(t("Does.Drain"), `<input type="text" name="drain" value="${esc(role.drain.join(", "))}" placeholder="highest-general">`),
+      row(t("Does.Tags"), `<input type="text" name="tags" value="${esc(role.tags.join(", "))}">`),
+    ].join("");
     const answer = await /** @type {any} */ (foundry.applications.api.DialogV2).input({ window: { title: t("Does.Title", { name: item.name }) }, content: `${content}<p class="hint">${esc(t("Does.Hint"))}</p>` });
     if (!answer) return;
-    const next = general
-      ? { ...role, hurts: /** @type {("health"|"morale")[]} */ (["health", "morale"].filter((k) => answer[k])), dodgeable: Boolean(answer.dodgeable), heals: answer.heals, talentUse: answer.talentUse, track: answer.track ?? role.track, ...routeFrom(answer) }
-      : { ...role, corruption: Boolean(answer.corruption), track: answer.track ?? role.track };
+    const attack = { hurts: /** @type {("health"|"morale")[]} */ (["health", "morale"].filter((k) => answer[k])), dodgeable: Boolean(answer.dodgeable), track: answer.track ?? role.track, ...routeFrom(answer) };
+    const next = general ? { ...role, ...attack, heals: answer.heals, talentUse: answer.talentUse } : { ...role, ...attack, corruption: Boolean(answer.corruption) };
     await item.update({ [`flags.${MODULE_ID}.role`]: next });
   }
 

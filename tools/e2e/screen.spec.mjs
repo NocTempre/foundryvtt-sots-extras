@@ -203,6 +203,7 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     if (await roll.isVisible().catch(() => false)) await roll.locator("button[data-action=ok]").click();
     await expect.poll(posted).toBeGreaterThan(was);
     const foeHealth = () => gm.evaluate(() => /** @type {any} */ (game).combat.combatants.find((/** @type {any} */ c) => c.actor?.type !== "pc").actor.system.resources.health.value);
+    await dash.locator(".sots-fight-foes").screenshot({ path: `${SHOTS}/fight-rail-foes.png` });
     // (a track too long for circles steps by one instead)
     const health = await foeHealth();
     const circle = foeRow.locator("[data-action=foePip][data-track=health][data-n='2']");

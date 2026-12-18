@@ -323,6 +323,8 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** @type {number|null} a scene the GM opened to prepare: shown here, the table's scene unmoved */
   #prep = null;
+  /** @type {Promise<void>|null} the foes being readied */
+  #readying = null;
 
   /** @type {string} the right-hand pane open, "" while the left rail is */
   #pane = "";
@@ -1111,6 +1113,18 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
    */
   static async #onReady() {
     if (this.#prep != null) return;
+    // a second click while the first still makes the combat waits for it, so a foe joins once
+    if (this.#readying) return this.#readying;
+    this.#readying = DashboardApp.#readyFoes.call(this).finally(() => {
+      this.#readying = null;
+    });
+    return this.#readying;
+  }
+
+  /**
+   * @this {DashboardApp}
+   */
+  static async #readyFoes() {
     const journal = this.#adventure();
     const id = String(journal?.getFlag(MODULE_ID, "import")?.id ?? journal?.id);
     const scenes = scenesOf(journal) ?? [];

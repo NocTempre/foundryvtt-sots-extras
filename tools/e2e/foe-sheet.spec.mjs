@@ -26,6 +26,7 @@ test("the GM sets a foe's low end, per-Hero mark and ranked General ability by h
     // per Hero is a checkbox
     await sheet.locator("input[name='flags.sots-extras.foe.perHero.health']").check();
     await expect.poll(() => gm.evaluate((n) => /** @type {any} */ (game).actors.getName(n).getFlag("sots-extras", "foe")?.perHero?.health, FOE)).toBe(true);
+    await sheet.screenshot({ path: "aia-tmp/shots/foe-sheet-controls.png" });
 
     // a new pool picked as Burglary takes its name; its most is the rank
     await sheet.locator("[data-action=addPool]").click();

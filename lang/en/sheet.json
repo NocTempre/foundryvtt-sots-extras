@@ -120,7 +120,8 @@
         },
         "Chain": "More targets its damage may go on to",
         "Drain": "Pools a hit empties first, in order (highest-general, or an ability key)",
-        "Tags": "Damage types (words, commas between)"
+        "Tags": "Damage types (words, commas between)",
+        "Attack": "Attack with it"
       },
       "Link": {
         "Compendium": "{name}: link the world's copy, not the compendium's. Import it from the compendium first."

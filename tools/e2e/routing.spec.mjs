@@ -98,8 +98,10 @@ test("a hit drains a General pool first, then goes on to the next target", async
     const next = cards.last();
     await expect(next.locator(".dice-total").first()).toHaveText(String(total));
     await expect(next.locator(".sots-card-name")).toHaveText(FOE);
+    await expect(next.locator(".flavor-text, .message-header .flavor-text").first()).toContainText("Warfare, going on");
     await next.locator("[data-sots-apply=health]").click();
     await expect.poll(() => gm.evaluate((n) => /** @type {any} */ (globalThis).canvas.tokens.placeables.find((/** @type {any} */ t) => t.name === n).actor.system.resources.health.value, FOE)).toBe(10 - total);
+    await gm.locator("#sidebar .chat-log, #sidebar .chat-scroll").first().screenshot({ path: "aia-tmp/shots/routing-follow-up.png" });
     // the chain's limit is reached: no more follow-ups
     await expect(next.locator("[data-sots-follow]")).toHaveCount(0);
     // the GM takes the hit back: the foe's Health returns and Apply is offered again

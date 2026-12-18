@@ -16,8 +16,9 @@ import { MODULE_ID } from "../sheet/pack.mjs";
 import { keyOf } from "../sheet/layout.mjs";
 import { read } from "../sheet/lists.mjs";
 import { allegianceKey } from "../importer/allegiance.mjs";
-import { coreOwed, finders, reachable, tries, visibleClues } from "./clue-state.mjs";
+import { coreOwed, finders, heroOffers, reachable, tries, visibleClues } from "./clue-state.mjs";
 import { writeLeads } from "./leads.mjs";
+import { CLUE } from "../adventure/clue.mjs";
 import { relay } from "../relay.mjs";
 import { partyPools } from "../sheet/pools.mjs";
 import { giveTurn } from "../rules/initiative.mjs";
@@ -224,6 +225,7 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     position: { width: 928, height: 604 },
     actions: {
       found: DashboardApp.#onFound,
+      look: DashboardApp.#onLook,
       unfound: DashboardApp.#onUnfound,
       go: DashboardApp.#onGo,
       ready: DashboardApp.#onReady,
@@ -263,6 +265,9 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** Whether the screen is tucked to its header so the canvas is played on, in a fight. */
   #board = false;
+
+  /** The hero the GM picked in the cast to see what they can find, by actor id, or "". */
+  #looking = "";
 
   /** @type {number|undefined} */
   #disarm;
@@ -346,6 +351,8 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const kept = progress.beat?.[scene?.n];
     const pick = kept !== undefined ? Math.min(Math.max(0, kept), Math.max(0, shown.length - 1)) : Math.max(0, shown.findIndex((/** @type {any[]} */ cs) => cs.some((c) => !progress.found[c.id])));
     const active = scene?.sections[pick];
+    const looker = table.find((h) => h.id === this.#looking);
+    const offerName = (/** @type {{key: string, name: string}} */ o) => (o.key === "general" ? t("Anyone") : o.key.startsWith("ally:") ? t("Ally", { name: o.name }) : o.name);
     const beatName = (/** @type {any} */ x) => (x.title === scene.title || !x.title ? t("Opening") : x.title);
     // the scene's own page and the pictures that follow it in the journal
     const sorted = journal.pages.contents.sort((/** @type {any} */ a, /** @type {any} */ b) => a.sort - b.sort);
@@ -365,7 +372,16 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
         const who = /** @type {any} */ (foundry.utils).fromUuidSync(l.speaker);
         return { i, name: who?.name ?? "", on: stage.speaker?.line === l.text };
       }),
-      table: table.map((h) => ({ name: h.name, img: h.img, initial: initial(h.name), hint: hints[h.id] ?? "" })),
+      table: table.map((h) => ({ id: h.id, name: h.name, img: h.img, initial: initial(h.name), hint: hints[h.id] ?? "", looking: h.id === this.#looking })),
+      looking: looker && {
+        id: looker.id,
+        name: looker.name,
+        offers: heroOffers(looker, shown[pick] ?? [], progress.found, names).map((o) => ({
+          name: offerName(o),
+          rating: o.rating,
+          clues: o.clues.map(({ clue, needs }) => ({ id: clue.id, text: clue.text, core: clue.core, note: /** @type {any} */ (clue).note, gm: /** @type {any} */ (clue).gm, needs: needs.join(t("And")) })),
+        })),
+      },
       show: own.filter((/** @type {any} */ p) => p.type === "image").map((/** @type {any} */ p) => ({ id: p.id, name: p.name.slice(scene.title.length + 1).trim(), src: p.src, on: stage.presented?.page === p.id })),
       pages: own.map((/** @type {any} */ p) => ({ id: p.id, name: p.name })),
       panes: ["next", "pages", "notes"].map((p) => ({ id: p, label: s(`Pane.${p}`), open: this.#pane === p })),
@@ -400,7 +416,6 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
               // a clue someone at the table can find, still to find
               lit: !found && !c.general && who.length > 0,
               by: found?.by ? byId.get(found.by) ?? "" : "",
-              finders: who.map((f) => ({ ...f, via: f.via.join(", ") })),
               unreachable: !reachable(c, table),
               chips: c.general
                 ? [{ name: t("Anyone"), has: true }]
@@ -958,9 +973,29 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
    * @param {HTMLElement} target
    */
   static async #onFound(_event, target) {
-    const row = target.closest("[data-clue]");
-    const by = /** @type {HTMLSelectElement|null} */ (row?.querySelector("select[name=by]"))?.value ?? "";
-    await this.#mark(String(row?.getAttribute("data-clue")), by ? { by } : {});
+    const by = target.dataset.by ?? "";
+    const clue = String(target.closest("[data-clue]")?.getAttribute("data-clue"));
+    // a hero who finds a clue holds a copy of its world Clue, which marks it found here too
+    const hero = by ? game.actors?.get(by) : null;
+    const book = String(this.#adventure()?.getFlag(MODULE_ID, "adventure") ?? "");
+    const world = hero && book ? game.items?.find((/** @type {any} */ i) => i.type === CLUE && String(i.system.book) === book && String(i.system.key || i.id) === clue) : null;
+    if (world) {
+      const { giveClue } = await import("../adventure/found.mjs");
+      if ((await giveClue(world, [hero])).length) return;
+    }
+    await this.#mark(clue, by ? { by } : {});
+  }
+
+  /**
+   * Picks the hero whose abilities the clue rail lists, or clears the pick.
+   * @this {DashboardApp}
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  static #onLook(_event, target) {
+    const id = String(target.dataset.hero ?? "");
+    this.#looking = this.#looking === id ? "" : id;
+    void this.render();
   }
 
   /**

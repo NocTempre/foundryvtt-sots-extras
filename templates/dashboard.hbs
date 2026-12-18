@@ -121,6 +121,34 @@
       </nav>
       {{/if}}
       <div class="sots-screen-scroll">
+      {{#if looking}}
+      <section class="sots-dashboard-looking" aria-label="{{localize "SOTS-EXTRAS.Dashboard.LookingAt" name=looking.name}}">
+        <h5>{{localize "SOTS-EXTRAS.Dashboard.LookingAt" name=looking.name}}<button type="button" class="sots-dashboard-undo" data-action="look" data-hero="{{looking.id}}">{{localize "SOTS-EXTRAS.Dashboard.LookAll"}}</button></h5>
+        {{#each looking.offers}}
+        <h6><span class="sots-dashboard-chip is-held">{{name}}{{#if rating}} {{rating}}{{/if}}</span></h6>
+        <ol class="sots-dashboard-clues">
+          {{#each clues}}
+          <li class="sots-dashboard-clue is-lit" data-clue="{{id}}">
+            <span class="sots-dashboard-box"></span>
+            <div>
+              {{#if core}}<span class="sots-dashboard-core">{{localize "SOTS-EXTRAS.Dashboard.Core"}}</span>{{/if}}
+              {{#if note}}<span class="sots-dashboard-note">({{note}})</span>{{/if}}
+              <span class="sots-dashboard-text">{{text}}</span>
+              {{#if gm}}<span class="sots-dashboard-gm">{{gm}}</span>{{/if}}
+              {{#if needs}}<span class="sots-dashboard-none">{{localize "SOTS-EXTRAS.Dashboard.Needs" abilities=needs}}</span>{{/if}}
+              <div class="sots-dashboard-clue-foot">
+                <button type="button" class="sots-screen-go" data-action="found" data-by="{{../../looking.id}}">{{localize "SOTS-EXTRAS.Dashboard.RevealBy" name=../../looking.name}}</button>
+              </div>
+            </div>
+          </li>
+          {{/each}}
+        </ol>
+        {{else}}
+        <p class="sots-dashboard-empty">{{localize "SOTS-EXTRAS.Dashboard.LookNothing" name=looking.name}}</p>
+        {{/each}}
+      </section>
+      {{else}}
+      {{#if table.length}}<p class="sots-dashboard-sub">{{localize "SOTS-EXTRAS.Dashboard.LookHint"}}</p>{{/if}}
       {{#each scene.sections}}
       <section class="sots-dashboard-section" data-section="{{@index}}" {{#unless open}}hidden{{/unless}}>
         <ol class="sots-dashboard-clues">
@@ -139,10 +167,6 @@
                 <span class="sots-dashboard-found">{{#if by}}{{localize "SOTS-EXTRAS.Dashboard.FoundBy" name=by}}{{else}}{{localize "SOTS-EXTRAS.Dashboard.FoundShort"}}{{/if}}</span>
                 <button type="button" class="sots-dashboard-undo" data-action="unfound">{{localize "SOTS-EXTRAS.Dashboard.Unfound"}}</button>
                 {{else}}
-                <select name="by" aria-label="{{localize "SOTS-EXTRAS.Dashboard.By"}}">
-                  <option value="">{{localize "SOTS-EXTRAS.Dashboard.ByNobody"}}</option>
-                  {{#each finders}}<option value="{{id}}">{{name}}{{#if via}}: {{via}}{{/if}}</option>{{/each}}
-                </select>
                 <button type="button" class="sots-screen-go" data-action="found">{{localize "SOTS-EXTRAS.Dashboard.Reveal"}}</button>
                 {{/if}}
               </div>
@@ -154,6 +178,7 @@
       {{else}}
       <p class="sots-dashboard-empty">{{localize "SOTS-EXTRAS.Dashboard.NoClues"}}</p>
       {{/each}}
+      {{/if}}
       </div>
       {{else}}
       <h4>{{localize "SOTS-EXTRAS.Screen.Leads"}}<small>{{localize "SOTS-EXTRAS.Screen.Shared"}}</small></h4>
@@ -218,8 +243,12 @@
           {{/each}}
           {{#if cast.length}}<li class="sots-screen-sep" aria-hidden="true"></li>{{/if}}
           {{#each table}}
-          <li class="sots-screen-tile is-hero {{#if hint}}is-try{{/if}}">
+          <li class="sots-screen-tile is-hero {{#if hint}}is-try{{/if}} {{#if looking}}is-looking{{/if}}">
+            {{#if ../isGM}}
+            <button type="button" class="sots-screen-face" data-action="look" data-hero="{{id}}" aria-pressed="{{#if looking}}true{{else}}false{{/if}}" aria-label="{{localize "SOTS-EXTRAS.Dashboard.Look" name=name}}" data-tooltip="{{localize "SOTS-EXTRAS.Dashboard.Look" name=name}}">{{#if img}}<img src="{{img}}" alt="">{{else}}<span class="sots-screen-initial">{{initial}}</span>{{/if}}</button>
+            {{else}}
             <span class="sots-screen-face">{{#if img}}<img src="{{img}}" alt="">{{else}}<span class="sots-screen-initial">{{initial}}</span>{{/if}}</span>
+            {{/if}}
             <span class="sots-screen-name">{{name}}</span>
             {{#if hint}}<span class="sots-screen-hint">{{hint}}</span>{{/if}}
           </li>

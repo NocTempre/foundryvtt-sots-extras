@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { coreOwed, finders, reachable, tries, visibleClues } from "../scripts/dashboard/clue-state.mjs";
+import { coreOwed, finders, heroOffers, reachable, tries, visibleClues } from "../scripts/dashboard/clue-state.mjs";
 
 /** @param {Partial<import("../scripts/importer/clues.mjs").Clue>} c */
 const clue = (c) => ({ id: "x", abilities: [], allegiances: [], general: false, core: false, together: false, text: "", ...c });
@@ -51,4 +51,19 @@ test("players may try the abilities someone holds of clues still unfound, and ea
   const got = tries(/** @type {any} */ (sections), { b: {} }, heroes, { charm: "Charm" });
   assert.deepEqual(got.tries, [{ key: "charm", name: "Charm", who: "Two" }]);
   assert.deepEqual(got.hints, { h2: "Charm" });
+});
+
+test("a hero's offers are the clues each of their abilities and Allegiances reaches, then the General leads", () => {
+  const clues = [
+    clue({ id: "1", abilities: ["charm"] }),
+    clue({ id: "2", abilities: ["charm", "taunt"], together: true }),
+    clue({ id: "3", allegiances: ["bakers"] }),
+    clue({ id: "4", abilities: ["taunt"] }),
+    clue({ id: "5", general: true }),
+    clue({ id: "6", abilities: ["charm"] }),
+  ];
+  const offers = heroOffers(HEROES[0], clues, { 6: {} }, NAMES);
+  assert.deepEqual(offers.map((o) => [o.key, o.rating, o.clues.map((x) => x.clue.id)]), [["charm", 2, ["1", "2"]], ["ally:bakers", null, ["3"]], ["general", null, ["5"]]]);
+  assert.deepEqual(offers[0].clues[1].needs, ["Taunt"]);
+  assert.deepEqual(heroOffers(HEROES[1], clues, {}, NAMES).map((o) => o.key), ["taunt", "general"]);
 });

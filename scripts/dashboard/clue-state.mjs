@@ -93,3 +93,34 @@ export function tries(sections, found, heroes, names) {
   });
   return { tries: list, hints };
 }
+
+/**
+ * What one hero can bring to a beat: each ability they hold and each
+ * Allegiance they are for that reaches a clue still unfound, with those
+ * clues; then the General leads, which anyone finds. A clue found by abilities
+ * together names the others it still needs.
+ * @param {Hero} hero
+ * @param {Clue[]} clues the beat's visible clues
+ * @param {Found} found
+ * @param {Record<string, string>} names
+ * @returns {{key: string, name: string, rating: number|null, clues: {clue: Clue, needs: string[]}[]}[]}
+ */
+export function heroOffers(hero, clues, found, names) {
+  const open = clues.filter((c) => !(c.id in found));
+  /** @type {Map<string, {key: string, name: string, rating: number|null, clues: {clue: Clue, needs: string[]}[]}>} */
+  const groups = new Map();
+  const add = (/** @type {string} */ key, /** @type {string} */ name, /** @type {number|null} */ rating, /** @type {Clue} */ clue, /** @type {string[]} */ needs) => {
+    if (!groups.has(key)) groups.set(key, { key, name, rating, clues: [] });
+    groups.get(key)?.clues.push({ clue, needs });
+  };
+  for (const c of open) {
+    if (c.general) continue;
+    for (const k of c.abilities) {
+      const rating = hero.ratings[k] ?? 0;
+      if (rating > 0) add(k, names[k] ?? k, rating, c, c.together ? c.abilities.filter((o) => o !== k).map((o) => names[o] ?? o) : []);
+    }
+    for (const k of c.allegiances) if (hero.allies.includes(k)) add(`ally:${k}`, k, null, c, []);
+  }
+  const general = open.filter((c) => c.general);
+  return [...groups.values(), ...(general.length ? [{ key: "general", name: "", rating: null, clues: general.map((clue) => ({ clue, needs: [] })) }] : [])];
+}

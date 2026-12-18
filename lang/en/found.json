@@ -1,0 +1,19 @@
+{
+  "SOTS-EXTRAS": {
+    "Found": {
+      "Title": "Clues found",
+      "Scene": "Scene {n}",
+      "SceneNamed": "Scene {n}: {name}",
+      "NoScene": "Other clues",
+      "Empty": "No clues found yet.",
+      "EmptyGm": "No clues found yet. Drop a Clue item here, or use Give to… on a clue.",
+      "Take": "Take this clue back",
+      "GiveTo": "Give to…",
+      "GiveTitle": "Give: {name}",
+      "GiveHint": "Which heroes find this clue? Those who hold it already are ticked.",
+      "Give": "Give",
+      "Given": "{name}: given to {n}.",
+      "NoHeroes": "There are no heroes to give it to."
+    }
+  }
+}

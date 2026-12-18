@@ -97,9 +97,24 @@ export class ClueSheet extends HandlebarsApplicationMixin(foundry.applications.s
     position: { width: 480, height: "auto" },
     window: { resizable: true },
     form: { submitOnChange: true },
+    actions: { giveTo: ClueSheet.#onGiveTo },
   });
 
   static PARTS = { body: { template: `modules/${MODULE_ID}/templates/clue-sheet.hbs` } };
+
+  /** A world clue's "Give to…", for the GM: a copy on each hero chosen (found.mjs). */
+  /** @override */
+  _getHeaderControls() {
+    const item = /** @type {any} */ (this.document);
+    const give = game.user?.isGM && !item.parent ? [{ icon: "fa-solid fa-hand-holding", label: "SOTS-EXTRAS.Found.GiveTo", action: "giveTo" }] : [];
+    return [...super._getHeaderControls(), ...give];
+  }
+
+  /** @this {ClueSheet} */
+  static async #onGiveTo() {
+    const { giveDialog } = await import("./found.mjs");
+    await giveDialog(this.document);
+  }
 
   /** @override */
   async _prepareContext(/** @type {any} */ options) {
@@ -110,6 +125,7 @@ export class ClueSheet extends HandlebarsApplicationMixin(foundry.applications.s
       item,
       system: s,
       editable: this.isEditable,
+      isGM: Boolean(game.user?.isGM),
       lists: { abilities: s.abilities.map(abilityName).join("\n"), allegiances: s.allies.length ? s.allies.join("\n") : s.allegiances.join("\n") },
     });
   }

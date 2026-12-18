@@ -1,0 +1,1 @@
+- Found clues: the GM gives a Clue to heroes (Give to… on the clue, or a drop on the sheet); each holds a copy without the GM's notes, listed by scene on their Inventory page, and the scene screen marks it found.

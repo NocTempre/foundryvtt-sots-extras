@@ -69,6 +69,11 @@
       "lang": "en",
       "name": "English",
       "path": "lang/en/adventure.json"
+    },
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en/found.json"
     }
   ],
   "packs": [

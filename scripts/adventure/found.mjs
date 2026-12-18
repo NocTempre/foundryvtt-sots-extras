@@ -1,0 +1,153 @@
+/**
+ * Found clues. A hero has found a clue when a copy of the world's Clue item
+ * is on their actor; the copy names its original in
+ * `flags["sots-extras"].sourceClue` (the world Clue's uuid). The copies are
+ * the record of who found what: the world Clue gains no found field.
+ *
+ * Giving a clue also marks it found on the GM's scene screen (the dashboard's
+ * progress setting, `{by: actorId}`), and taking the last copy back clears
+ * that mark, so the screen and the Leads journal agree with the sheets.
+ *
+ * Contract, for any subsystem that reads found clues:
+ * - `foundClues(actor)`: the Clue items on an actor, in no set order.
+ * - `findersOf(worldClue)`: the actors holding a copy of a world Clue (by its
+ *   uuid), in the actors directory's order; [] for none.
+ * - `isFound(worldClue)`: whether any actor holds a copy.
+ * - `giveClue(worldClue, actors)` (GM): a copy on each actor that has none yet;
+ *   returns the copies made.
+ * - `takeClue(copy)` (GM): deletes a copy; the found mark clears with the last one.
+ */
+import { MODULE_ID } from "../sheet/pack.mjs";
+import { CLUE } from "./clue.mjs";
+import { adventures } from "./scenes.mjs";
+import { DASHBOARD } from "../dashboard/dashboard.mjs";
+import { writeLeads } from "../dashboard/leads.mjs";
+import { scenesOf } from "./scenes.mjs";
+
+/** The flag on a copy that names its world Clue. */
+export const SOURCE = "sourceClue";
+
+/** What a copy leaves out: the GM's own fields, which the hero's owner could read. */
+const GM_ONLY = { gm: "", note: "", after: "" };
+
+/**
+ * @param {any} actor
+ * @returns {any[]}
+ */
+export const foundClues = (actor) => (actor?.items?.contents ?? []).filter((/** @type {any} */ i) => i.type === CLUE);
+
+/**
+ * @param {any} worldClue
+ * @returns {any[]}
+ */
+export function findersOf(worldClue) {
+  const uuid = worldClue?.uuid;
+  if (!uuid) return [];
+  return (game.actors?.contents ?? []).filter((/** @type {any} */ a) => foundClues(a).some((i) => i.getFlag(MODULE_ID, SOURCE) === uuid));
+}
+
+/** @param {any} worldClue */
+export const isFound = (worldClue) => findersOf(worldClue).length > 0;
+
+/**
+ * The adventure a world Clue belongs to, and its key on the scene screen.
+ * @param {any} worldClue
+ */
+function placeOf(worldClue) {
+  const journal = adventures().find((/** @type {any} */ j) => String(j.getFlag(MODULE_ID, "adventure")) === String(worldClue.system.book));
+  if (!journal) return null;
+  return { journal, id: String(journal.getFlag(MODULE_ID, "import")?.id ?? journal.id), key: String(worldClue.system.key || worldClue.id) };
+}
+
+/**
+ * Marks a clue found by an actor on the scene screen, or clears the mark.
+ * @param {any} worldClue
+ * @param {string|null} by the finder's actor id; null clears
+ */
+async function markFound(worldClue, by) {
+  const place = placeOf(worldClue);
+  if (!place || !game.user?.isGM) return;
+  const all = /** @type {Record<string, any>} */ (game.settings?.get(MODULE_ID, DASHBOARD) ?? {});
+  const progress = { ...all[place.id], found: { ...all[place.id]?.found } };
+  if (by === null) {
+    if (!(place.key in progress.found)) return;
+    delete progress.found[place.key];
+  } else if (place.key in progress.found) return;
+  else progress.found[place.key] = { by };
+  await game.settings?.set(MODULE_ID, DASHBOARD, { ...all, [place.id]: progress });
+  await writeLeads(place.journal, scenesOf(place.journal), progress.found);
+}
+
+/**
+ * @param {any} worldClue a Clue item in the world's Items
+ * @param {any[]} actors
+ * @returns {Promise<any[]>}
+ */
+export async function giveClue(worldClue, actors) {
+  if (!game.user?.isGM || worldClue?.type !== CLUE || worldClue.parent) return [];
+  const data = worldClue.toObject();
+  delete data._id;
+  delete data.folder;
+  delete data.ownership;
+  Object.assign(data.system, GM_ONLY);
+  foundry.utils.setProperty(data, `flags.${MODULE_ID}.${SOURCE}`, worldClue.uuid);
+  const had = new Set(findersOf(worldClue).map((a) => a.id));
+  const made = [];
+  for (const actor of actors) {
+    if (had.has(actor.id)) continue;
+    made.push(...(await actor.createEmbeddedDocuments("Item", [foundry.utils.deepClone(data)])));
+  }
+  if (made.length) await markFound(worldClue, made[0].parent.id);
+  return made;
+}
+
+/**
+ * @param {any} copy a Clue item on an actor
+ */
+export async function takeClue(copy) {
+  if (!game.user?.isGM || copy?.type !== CLUE || !copy.parent) return;
+  const source = copy.getFlag(MODULE_ID, SOURCE);
+  await copy.delete();
+  const worldClue = source ? /** @type {any} */ (foundry.utils.fromUuidSync(source)) : null;
+  if (worldClue && !isFound(worldClue)) await markFound(worldClue, null);
+}
+
+/**
+ * Asks the GM which heroes find a clue, then gives it to them.
+ * @param {any} worldClue
+ */
+export async function giveDialog(worldClue) {
+  const t = (/** @type {string} */ k, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Found.${k}`, data) ?? k;
+  const heroes = (game.actors?.contents ?? []).filter((/** @type {any} */ a) => a.type === "pc");
+  if (!heroes.length) return void ui.notifications?.warn(t("NoHeroes"));
+  const holders = new Set(findersOf(worldClue).map((a) => a.id));
+  const esc = foundry.utils.escapeHTML;
+  const rows = heroes
+    .map((/** @type {any} */ a) => `<label class="sots-give-row"><input type="checkbox" name="${a.id}" ${holders.has(a.id) ? "checked disabled" : ""}> ${esc(a.name)}</label>`)
+    .join("");
+  const picked = await /** @type {any} */ (foundry.applications.api.DialogV2).prompt({
+    window: { title: t("GiveTitle", { name: worldClue.name }) },
+    classes: ["sots-extras", "sots-give"],
+    content: `<p>${esc(t("GiveHint"))}</p><div class="sots-give-list">${rows}</div>`,
+    ok: {
+      label: t("Give"),
+      callback: (/** @type {Event} */ _e, /** @type {HTMLButtonElement} */ button) => [...button.form?.querySelectorAll("input:checked:not(:disabled)") ?? []].map((el) => /** @type {HTMLInputElement} */ (el).name),
+    },
+    rejectClose: false,
+  });
+  if (!Array.isArray(picked) || !picked.length) return;
+  const made = await giveClue(worldClue, picked.map((id) => game.actors?.get(id)).filter(Boolean));
+  if (made.length) ui.notifications?.info(t("Given", { name: worldClue.name, n: made.length }));
+}
+
+/** The world Clue's "Give to…" entry in the Items directory and on its sheet's header. */
+export function registerFound() {
+  Hooks.on("getItemContextOptions", (/** @type {any} */ _app, /** @type {any[]} */ options) => {
+    options.push({
+      name: "SOTS-EXTRAS.Found.GiveTo",
+      icon: '<i class="fa-solid fa-hand-holding"></i>',
+      condition: (/** @type {HTMLElement} */ li) => Boolean(game.user?.isGM) && /** @type {any} */ (game.items?.get(String(li.dataset.entryId)))?.type === CLUE,
+      callback: (/** @type {HTMLElement} */ li) => giveDialog(game.items?.get(String(li.dataset.entryId))),
+    });
+  });
+}

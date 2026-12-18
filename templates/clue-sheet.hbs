@@ -7,10 +7,12 @@
     <span>{{localize "SOTS-EXTRAS.Clue.Text"}}</span>
     <textarea name="system.text" rows="4" {{#unless editable}}disabled{{/unless}}>{{system.text}}</textarea>
   </label>
+  {{#if isGM}}
   <label class="sots-clue-field is-gm">
     <span>{{localize "SOTS-EXTRAS.Clue.Gm"}}</span>
     <textarea name="system.gm" rows="3" {{#unless editable}}disabled{{/unless}}>{{system.gm}}</textarea>
   </label>
+  {{/if}}
   <div class="sots-clue-who">
     <label class="sots-clue-field">
       <span>{{localize "SOTS-EXTRAS.Clue.Abilities"}}</span>

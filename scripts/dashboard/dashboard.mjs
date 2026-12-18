@@ -74,9 +74,10 @@ const trailOf = (scenes, visited) => {
  * @param {TrailScene[]} scenes
  * @param {number|undefined} current
  * @param {number[]} visited
+ * @param {boolean} [key] whether the legend goes under it: it speaks to the GM checking the links
  */
-const graphOf = (scenes, current, visited) =>
-  mapSvg(scenes, edgesOf(scenes), { solid: game.i18n?.localize("SOTS-EXTRAS.Scene.MapSolid") ?? "", faded: game.i18n?.localize("SOTS-EXTRAS.Scene.MapFaded") ?? "", dashed: game.i18n?.localize("SOTS-EXTRAS.Scene.MapDashed") ?? "" }).replace(
+const graphOf = (scenes, current, visited, key = false) =>
+  mapSvg(scenes, edgesOf(scenes), key ? { solid: game.i18n?.localize("SOTS-EXTRAS.Scene.MapSolid") ?? "", faded: game.i18n?.localize("SOTS-EXTRAS.Scene.MapFaded") ?? "", dashed: game.i18n?.localize("SOTS-EXTRAS.Scene.MapDashed") ?? "" } : undefined).replace(
     /<g data-sots-scene="(\d+)">/g,
     (_m, n) => `<g data-sots-scene="${n}" class="is-${Number(n) === current ? "current" : visited.includes(Number(n)) ? "visited" : "unreached"}">`,
   );
@@ -290,7 +291,7 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     if (JSON.stringify(trail) !== JSON.stringify(stageNow().trail ?? [])) await setStage({ trail });
     return {
       kind: "graph",
-      svg: graphOf(scenes, scene?.n, visited),
+      svg: graphOf(scenes, scene?.n, visited, true),
       scene: scene?.title ?? "",
       beats: beats.map((/** @type {any} */ x, /** @type {number} */ i) => ({ i, title: x.title === scene.title ? t("Opening") : x.title, state: i === at ? "current" : i < at ? "done" : "ahead" })),
       fight: Boolean(/** @type {any} */ (game).combat?.started),

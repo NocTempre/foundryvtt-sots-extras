@@ -15,9 +15,14 @@ import { expect, test } from "./fixtures.mjs";
  * @param {() => Promise<number>} stored
  */
 async function setMost(row, n, stored) {
-  await row.locator("[data-field=rating]").fill(String(n));
-  await row.locator("[data-field=rating]").press("Tab");
-  await expect.poll(stored).toBe(n);
+  // typed again if a render replaced the field before it was stored
+  await expect(async () => {
+    if ((await stored()) !== n) {
+      await row.locator("[data-field=rating]").fill(String(n));
+      await row.locator("[data-field=rating]").press("Tab");
+    }
+    expect(await stored()).toBe(n);
+  }).toPass();
   await row.locator(".sots-pip, .sots-tpip").first().click({ button: "right" });
 }
 
@@ -165,6 +170,8 @@ test("phase 0: enter, roll and track a hero and a foe, and it all persists", asy
   await sphere.locator("input").fill("Typed sphere");
   await sphere.locator("input").press("Tab");
   await expect(hero.locator("[data-list-name=spheres] [data-entry]").first().locator("input")).toHaveValue("Typed sphere");
+  // stored before the next click renders the sheet again
+  await expect.poll(() => gm.evaluate((n) => /** @type {any} */ (game).actors.getName(n).getFlag("sots-extras", "sheet")?.spheres?.[0]?.name, HERO)).toBe("Typed sphere");
   await hero.locator("[data-list-name=spheres] [data-entry]").first().locator("[data-kind=morale]").click();
   // a long What is Best in Life? entry wraps onto a second line, as the printed lines do
   await hero.locator("[data-action=addEntry][data-list=best]").click();
@@ -220,7 +227,12 @@ test("phase 0: enter, roll and track a hero and a foe, and it all persists", asy
   await foe.locator("[data-pool-field=max]").fill("6");
   await foe.locator("[data-pool-field=max]").press("Tab");
   await expect(foe.locator("[data-pool-field=max]")).toHaveValue("6");
-  for (let i = 0; i < 7; i++) await foe.locator("[data-action=pool][data-step='1']").click();
+  // each step waits for the sheet to show it, so no click lands on a sheet mid-render
+  for (let i = 0; i < 7; i++) {
+    const was = Number(await foe.locator(".sots-foe-pool").textContent());
+    await foe.locator("[data-action=pool][data-step='1']").click();
+    if (was < 6) await expect(foe.locator(".sots-foe-pool")).toHaveText(String(was + 1));
+  }
   await foe.locator("[data-what=health] .sots-tpip", { hasText: /^11$/ }).click();
   await foe.locator("[data-attack=sway] [data-action=attack]").click();
   await answer(gm, {});

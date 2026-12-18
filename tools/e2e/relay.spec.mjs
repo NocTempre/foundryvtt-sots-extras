@@ -15,7 +15,7 @@ test("a player's damage reaches a foe through the GM", async ({ gm, player }) =>
     for (const a of g.actors.filter((/** @type {any} */ x) => x.name === foe)) await a.delete();
     for (const s of g.scenes.filter((/** @type {any} */ x) => x.name === scene)) await s.delete();
     const npc = await F.documents.Actor.create({ name: foe, type: "npc", system: { stats: { armor: 0 }, resources: { health: { min: -12, value: 10, max: 10 } } } });
-    const s = await F.documents.Scene.create({ name: scene, width: 1000, height: 800 });
+    const s = await F.documents.Scene.create({ name: scene, width: 1000, height: 800, tokenVision: false });
     const [token] = await s.createEmbeddedDocuments("Token", [{ actorId: npc.id, name: foe, x: 300, y: 100 }]);
     return { token: token.uuid, scene: s.id };
   }, /** @type {const} */ ([FOE, SCENE]));

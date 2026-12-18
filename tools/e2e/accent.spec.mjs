@@ -47,7 +47,7 @@ test("the viewed scene's accent edges the hero sheet on every seat", async ({ gm
     await expect.poll(() => gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).getFlag("sots-extras", "accent"), ids.scene)).toBe("#cc3300");
     for (const page of [gm, player]) await expect.poll(() => band(page)).toContain(RED);
     await player.locator(".sots-extras.sots-hero:not(.sots-foe) [data-action=tab]").first().click();
-    await player.screenshot({ path: "aia-tmp/e2e/accent-sheet.png" });
+    await player.screenshot({ path: "aia-tmp/shots/accent-sheet.png" });
 
     // cleared, the band goes
     await gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).unsetFlag("sots-extras", "accent"), ids.scene);

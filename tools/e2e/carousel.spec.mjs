@@ -53,8 +53,8 @@ test("a running fight shows who is up across the top of every seat", async ({ gm
     await gm.locator(`#sots-extras-carousel [data-combatant-id="${first}"] .sots-carousel-name`).click();
     await expect.poll(() => gm.evaluate(() => /** @type {any} */ (globalThis).canvas.tokens.controlled.map((/** @type {any} */ t) => t.combatant?.id))).toEqual([first]);
     fs.mkdirSync("aia-tmp/e2e", { recursive: true });
-    await gm.screenshot({ path: "aia-tmp/e2e/carousel-gm.png" });
-    await player.screenshot({ path: "aia-tmp/e2e/carousel-player.png" });
+    await gm.screenshot({ path: "aia-tmp/shots/carousel-gm.png" });
+    await player.screenshot({ path: "aia-tmp/shots/carousel-player.png" });
     // the combat over, the carousel goes
     await gm.evaluate((id) => /** @type {any} */ (game).combats.get(id).delete(), ids.combat);
     for (const page of [gm, player]) await expect(page.locator("#sots-extras-carousel")).toBeHidden();

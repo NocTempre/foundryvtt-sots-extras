@@ -170,7 +170,7 @@ test("a scene built by hand: number, type, links and its clues", async ({ gm }) 
       await expect(screen.locator("select[name=adventure]")).toHaveValue(ids[0]);
       await expect(screen.locator(".sots-scene-prep")).toBeVisible();
       await expect(screen.locator(".sots-scene-rail .sots-scene-number input")).toHaveValue("2");
-      await gm.screenshot({ path: "aia-tmp/e2e/scene-screen-prep.png" });
+      await gm.screenshot({ path: "aia-tmp/shots/scene-screen-prep.png" });
       expect((await table()).scene).toBeNull();
       await screen.locator("[data-action='makeCurrent']").click();
       await expect(screen.locator(".sots-scene-prep")).toHaveCount(0);

@@ -951,11 +951,6 @@
   background: var(--sots-extras-foe);
 }
 
-/* the stage keeps room under it for the turn's foot */
-.sots-extras.sots-dashboard .is-fight .sots-screen-stage {
-  padding-bottom: 3rem;
-}
-
 .sots-extras.sots-dashboard .sots-fight-panel {
   flex: none;
   max-height: 60%;
@@ -1060,9 +1055,9 @@
   margin-top: 0.25rem;
 }
 
+/* the turn's foot is the stage's last row: the scene above it gives way, nothing is covered */
 .sots-extras.sots-dashboard .sots-fight-foot {
-  position: absolute;
-  inset: auto 0 0;
+  position: relative;
   z-index: 2;
   display: flex;
   flex-wrap: wrap;

@@ -3,12 +3,12 @@ import assert from "node:assert/strict";
 import { addLink, advancement, dropLink, lifestyleLevels, wealthOf } from "../scripts/sheet/homes.mjs";
 
 test("only the Lifestyle levels the GM has named are offered, in order, with the hero's pick marked", () => {
-  const levels = lifestyleLevels({ lifestyle1Name: "Low", lifestyle3Name: " Middle ", lifestyle5Name: "" }, 3);
+  const levels = lifestyleLevels([{ name: "Low" }, { name: null }, { name: " Middle " }, { name: "" }], 3);
   assert.deepEqual(levels, [
     { n: 1, name: "Low", picked: false },
     { n: 3, name: "Middle", picked: true },
   ]);
-  assert.deepEqual(lifestyleLevels({}, 1), []);
+  assert.deepEqual(lifestyleLevels([], 1), []);
 });
 
 test("Wealth is a count; an older sheet's typed text keeps its leading number", () => {

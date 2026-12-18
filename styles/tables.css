@@ -1,0 +1,32 @@
+.sots-extras.sots-rules .sots-table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.sots-extras.sots-rules .sots-table th {
+  font-weight: normal;
+  text-align: left;
+  font-size: 0.85em;
+}
+
+.sots-extras.sots-rules .sots-table td {
+  padding: 2px;
+  vertical-align: top;
+}
+
+.sots-extras.sots-rules .sots-table-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sots-extras.sots-rules .sots-table-list li {
+  display: flex;
+  gap: 2px;
+}
+
+.sots-extras.sots-rules .sots-table-add,
+.sots-extras.sots-rules .sots-table-remove {
+  width: auto;
+  flex: none;
+}

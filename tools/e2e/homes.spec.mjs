@@ -15,7 +15,7 @@ test("the hero sheet stores Wealth, Lifestyle level, Favor, Iconic gear, Advance
     for (const a of g.actors.filter((/** @type {any} */ x) => x.name.startsWith(name))) await a.delete();
     const before = foundry.utils.deepClone(g.settings.get("sots-extras", "rules"));
     // two Lifestyle levels named by hand, as the GM types them in the rules values
-    await g.settings.set("sots-extras", "rules", { ...before, lifestyle1Name: "Level one", lifestyle2Name: "Level two" });
+    await g.settings.set("sots-extras", "rules", { ...before, tables: { ...before?.tables, lifestyle: [{ name: "Level one" }, { name: "Level two" }] } });
     const pc = await /** @type {any} */ (foundry.documents.Actor).create({ name, type: "pc", flags: { "sots-extras": { sheet: { wealth: "2 coins", allegiances: [{ id: "al1", name: "A faction", side: "for", rating: 1, pool: 1 }] } } } });
     for (let i = 0; i < 100 && pc.items.size < 35; i++) await new Promise((r) => setTimeout(r, 100));
     await pc.createEmbeddedDocuments("Item", [{ type: "equipment", name: "A blade", system: { categoryId: "general" } }]);

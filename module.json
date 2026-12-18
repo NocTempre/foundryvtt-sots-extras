@@ -35,7 +35,8 @@
     "styles/dashboard.css",
     "styles/picture.css",
     "styles/scene.css",
-    "styles/homes.css"
+    "styles/homes.css",
+    "styles/tables.css"
   ],
   "languages": [
     {

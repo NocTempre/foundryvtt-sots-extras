@@ -33,7 +33,8 @@ import { MODULE_ID, PACK } from "./pack.mjs";
 import { rollDamage, rollTest, spendInvestigative } from "./rolls.mjs";
 import { healWith } from "../rules/healing.mjs";
 import { heroBands } from "../rules/band-watch.mjs";
-import { rulesNames, rulesValues } from "../rules/rules.mjs";
+import { rulesValues } from "../rules/rules.mjs";
+import { getTable } from "../rules/table-store.mjs";
 import { advancement, lifestyleLevels, wealthOf } from "./homes.mjs";
 import { giveOrigin, isOrigin } from "./origin.mjs";
 import { claimRefresh } from "../rules/refresh.mjs";
@@ -320,8 +321,8 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         best: read("best", sheet.best),
         wealth: wealthOf(sheet.wealth),
         lifestyle: sheet.lifestyle ?? "",
-        // the levels the GM named in the rules values; until then the line is typed
-        levels: lifestyleLevels(rulesNames(), sheet.lifestyleLevel),
+        // the levels the GM named in the rules table; until then the line is typed
+        levels: lifestyleLevels(getTable("lifestyle"), sheet.lifestyleLevel),
         lifestyleMarks: padded(sheet.lifestyleMarks, CIRCLES.lifestyle, () => false).map((on, i) => ({ on: Boolean(on), i })),
       },
       groups: { social: groups[0], sentinel: groups[1], thief: groups[2], sorcerer: groups[3], warrior: groups[4] },

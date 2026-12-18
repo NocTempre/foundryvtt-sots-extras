@@ -5,19 +5,17 @@
  */
 import { read, unspent } from "./lists.mjs";
 
-/** How many Lifestyle levels the rules values hold (schema group lifestyle). */
-export const LIFESTYLE_LEVELS = 5;
-
 /**
- * The Lifestyle levels the GM has named, in order, the hero's pick marked.
- * A level with no name is left out: it has not been typed or imported.
- * @param {Record<string, string>} names the rules values' names
+ * The Lifestyle levels the GM has named, in the order of the rules table, the
+ * hero's pick marked. A row with no name is left out.
+ * @param {{name?: unknown}[]} rows the lifestyle table's rows
  * @param {unknown} picked the level stored on the hero, 1 up; anything else is none
  * @returns {{n: number, name: string, picked: boolean}[]}
  */
-export function lifestyleLevels(names, picked) {
+export function lifestyleLevels(rows, picked) {
   const at = Math.trunc(Number(picked) || 0);
-  return Array.from({ length: LIFESTYLE_LEVELS }, (_, i) => ({ n: i + 1, name: String(names?.[`lifestyle${i + 1}Name`] ?? "").trim() }))
+  return (Array.isArray(rows) ? rows : [])
+    .map((r, i) => ({ n: i + 1, name: String(r?.name ?? "").trim() }))
     .filter((l) => l.name)
     .map((l) => ({ ...l, picked: l.n === at }));
 }

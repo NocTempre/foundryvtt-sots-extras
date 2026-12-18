@@ -73,6 +73,23 @@ test("the dashboard shows who can find each clue, owes core clues and keeps what
     await expect(clues).toHaveCount(before);
     await expect(followed.locator(".sots-dashboard-found")).toContainText("Found by");
     await expect(follower).not.toHaveClass(/is-gated/);
+    // Unfound takes the heroes' copies back too, so no list still says who found it
+    const holders = () => gm.evaluate((key) => {
+      const g = /** @type {any} */ (game);
+      const world = g.items.find((/** @type {any} */ i) => i.type === "sots-extras.clue" && (i.system.key || i.id) === key);
+      return g.actors.filter((/** @type {any} */ a) => a.items.some((/** @type {any} */ i) => i.getFlag("sots-extras", "sourceClue") === world.uuid)).length;
+    }, book.followed);
+    expect(await holders()).toBe(1);
+    await followed.locator("[data-action=unfound]").click();
+    await expect.poll(holders).toBe(0);
+    await expect(follower).toHaveClass(/is-gated/);
+    // revealed with no hero picked, it asks by whom
+    await followed.locator("[data-action=found]").click();
+    const give = gm.locator(".sots-give");
+    await give.locator("input[type=checkbox]:not(:disabled)").first().check();
+    await give.locator("button[data-action=ok]").click();
+    await expect.poll(holders).toBe(1);
+    await expect(followed.locator(".sots-dashboard-found")).toContainText("Found by");
     fs.mkdirSync("aia-tmp/shots", { recursive: true });
     await dash.screenshot({ path: "aia-tmp/shots/dashboard.png" });
     // what players may see keeps the book's GM notes out

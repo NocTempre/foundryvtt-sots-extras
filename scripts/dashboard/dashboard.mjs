@@ -1148,13 +1148,22 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const clue = String(target.closest("[data-clue]")?.getAttribute("data-clue"));
     // a hero who finds a clue holds a copy of its world Clue, which marks it found here too
     const hero = by ? game.actors?.get(by) : null;
-    const book = String(this.#adventure()?.getFlag(MODULE_ID, "adventure") ?? "");
-    const world = hero && book ? game.items?.find((/** @type {any} */ i) => i.type === CLUE && String(i.system.book) === book && String(i.system.key || i.id) === clue) : null;
-    if (world) {
-      const { giveClue } = await import("../adventure/found.mjs");
-      if ((await giveClue(world, [hero])).length) return;
-    }
+    const world = this.#worldClue(clue);
+    const { giveClue, giveDialog } = await import("../adventure/found.mjs");
+    if (world && hero && (await giveClue(world, [hero])).length) return;
+    // revealed with no hero picked: the GM says by whom, so the copies and the mark agree
+    if (world && !hero && (game.actors?.contents ?? []).some((/** @type {any} */ a) => a.type === "pc")) return giveDialog(world);
     await this.#mark(clue, by ? { by } : {});
+  }
+
+  /**
+   * The world Clue a key on the screen names, in the running adventure's book.
+   * @param {string} clue
+   * @returns {any}
+   */
+  #worldClue(clue) {
+    const book = String(this.#adventure()?.getFlag(MODULE_ID, "adventure") ?? "");
+    return book ? game.items?.find((/** @type {any} */ i) => i.type === CLUE && String(i.system.book) === book && String(i.system.key || i.id) === clue) : null;
   }
 
   /**
@@ -1218,7 +1227,14 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
    * @param {HTMLElement} target
    */
   static async #onUnfound(_event, target) {
-    await this.#mark(String(target.closest("[data-clue]")?.getAttribute("data-clue")), null);
+    const clue = String(target.closest("[data-clue]")?.getAttribute("data-clue"));
+    // the heroes' copies go back too, so the scene's list and the screen agree
+    const world = this.#worldClue(clue);
+    if (world) {
+      const { SOURCE, findersOf, foundClues, takeClue } = await import("../adventure/found.mjs");
+      for (const actor of findersOf(world)) for (const copy of foundClues(actor).filter((i) => i.getFlag(MODULE_ID, SOURCE) === world.uuid)) await takeClue(copy);
+    }
+    await this.#mark(clue, null);
   }
 }
 

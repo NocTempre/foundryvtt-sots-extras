@@ -166,6 +166,10 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     await expect(mine.locator(".sots-screen-picture img")).toBeVisible();
     await expect(mine.locator(".sots-screen-spot")).toHaveCount(0);
     await dash.locator(".sots-screen-picture button.sots-screen-spot").click();
+    // with no hero picked, the GM says who found it
+    const give = gm.locator(".sots-give");
+    await give.locator("input[type=checkbox]:not(:disabled)").first().check();
+    await give.locator("button[data-action=ok]").click();
     await expect(mine.locator(".sots-screen-spot.is-found")).toHaveCount(1);
     await expect(dash.locator(".sots-screen-spot.is-found")).toHaveCount(1);
     for (const page of [gm, player]) await page.evaluate(() => /** @type {any} */ (globalThis).ui.notifications?.clear());

@@ -155,8 +155,8 @@ export async function writeScenes(book, journal, typed, skip) {
       await was.unsetFlag(MODULE_ID, "adventure");
       await was.update({ name: s.title, journal: journal.id, journalEntryPage: s.page || null, [`flags.${MODULE_ID}.adventure`]: flag });
     } else {
-      // a scene of the story, not a map: off the navigation bar, for the GM
-      await foundry.documents.Scene.create(/** @type {any} */ ({ name: s.title, folder: folder.id, navigation: false, ownership: { default: 0 }, journal: journal.id, journalEntryPage: s.page || null, flags: { [MODULE_ID]: { adventure: flag } } }));
+      // a scene of the story, not a map: off the navigation bar, for the GM, and seen whole by the players, with no token of their own needed (the GM can turn vision on in its settings)
+      await foundry.documents.Scene.create(/** @type {any} */ ({ name: s.title, tokenVision: false, folder: folder.id, navigation: false, ownership: { default: 0 }, journal: journal.id, journalEntryPage: s.page || null, flags: { [MODULE_ID]: { adventure: flag } } }));
     }
   }
 }

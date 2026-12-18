@@ -53,10 +53,17 @@ test("the dashboard shows who can find each clue, owes core clues and keeps what
     // its section's tab opens it
     await dash.locator(`[data-action=tab][data-section="${await followed.evaluate((e) => e.closest("[data-section]")?.getAttribute("data-section"))}"]`).click();
     await expect(followed.locator(".sots-dashboard-core")).toBeVisible();
-    const who = await followed.locator("select[name=by] option").allTextContents();
-    expect(who.length, "someone at the table can find it").toBeGreaterThan(1);
-    await followed.locator("select[name=by]").selectOption({ index: 1 });
-    await followed.locator("[data-action=found]").click();
+    expect(await followed.locator(".sots-dashboard-chip.is-held").count(), "someone at the table can find it").toBeGreaterThan(0);
+    // hero-first: look through each hero in the cast until one is offered it, and reveal it by them
+    let revealed = false;
+    for (const face of await dash.locator("button.sots-screen-face[data-action=look]").all()) {
+      await face.click();
+      const offered = dash.locator(`.sots-dashboard-looking li[data-clue="${book.followed}"]`);
+      if ((revealed = (await offered.count()) > 0)) await offered.locator("[data-action=found]").click();
+      await face.click();
+      if (revealed) break;
+    }
+    expect(revealed, "a hero in the cast is offered it").toBe(true);
     await expect(clues).toHaveCount(before + 1);
     await expect(followed.locator(".sots-dashboard-found")).toContainText("Found by");
     fs.mkdirSync("aia-tmp/shots", { recursive: true });

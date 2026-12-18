@@ -49,11 +49,14 @@ test("a session runs from the dashboard with the imported rules", async ({ gm, p
     await expect(dash.locator("select[name=scene]")).toHaveValue("1");
 
     // a clue the player's hero can find, marked found by them
-    const id = await dash.locator(".sots-dashboard-clue").filter({ has: gm.locator("select[name=by] option", { hasText: hero.name }) }).first().getAttribute("data-clue");
-    const clue = dash.locator(`[data-clue="${id}"]`);
+    // hero-first: look through their hero in the cast, reveal the first clue offered, then back to every clue
+    const face = dash.locator(`button[data-action="look"][data-hero="${hero.id}"]`).first();
+    await face.click();
+    const id = await dash.locator(".sots-dashboard-looking li[data-clue]").first().getAttribute("data-clue");
+    await dash.locator(`.sots-dashboard-looking li[data-clue="${id}"] [data-action=found]`).click();
+    await face.click();
+    const clue = dash.locator(`.sots-dashboard-section li[data-clue="${id}"]`);
     await dash.locator(`[data-action=tab][data-section="${await clue.evaluate((e) => e.closest("[data-section]")?.getAttribute("data-section"))}"]`).click();
-    await clue.locator("select[name=by]").selectOption({ label: hero.name });
-    await clue.locator("[data-action=found]").click();
     await expect(clue.locator(".sots-dashboard-found")).toContainText(hero.name);
     fs.mkdirSync(SHOTS, { recursive: true });
     await dash.screenshot({ path: `${SHOTS}/dashboard.png` });

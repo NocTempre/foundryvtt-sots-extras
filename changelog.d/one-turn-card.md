@@ -1,0 +1,1 @@
+- A turn posts one card, never two, in the design's compact style: a wine band naming who acts, then the names to pass to.

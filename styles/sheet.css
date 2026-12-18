@@ -2164,3 +2164,62 @@
 .sots-extras.sots-scene-map [data-sots-scene][role="button"]:focus-visible rect {
   fill: #f3ece0;
 }
+
+/* A turn card: a wine band naming who acts, then whom it passes to */
+.sots-extras.sots-chat-pass {
+  padding: 0;
+  border: 1px solid #b7ab97;
+  background: #f3ece0;
+  color: #2b2622;
+}
+
+.sots-extras.sots-chat-pass .message-header {
+  padding: 3px 8px;
+  background: #80184e;
+  color: #f3ece0;
+}
+
+.sots-extras.sots-chat-pass .message-header .message-sender {
+  color: inherit;
+  font-family: "Uncial Antiqua", serif;
+  font-size: 13px;
+}
+
+.sots-extras.sots-chat-pass .message-header .message-metadata {
+  color: #f3ece0;
+  font-size: 11px;
+}
+
+.sots-extras.sots-chat-pass .message-content {
+  padding: 4px 8px 6px;
+  font-family: "EB Garamond", serif;
+  font-size: 13px;
+}
+
+.sots-extras.sots-chat-pass .sots-pass-card p {
+  margin: 0 0 2px;
+}
+
+.sots-extras.sots-chat-pass .sots-pass-to {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.sots-extras.sots-chat-pass .sots-pass-to button {
+  flex: 0 0 auto;
+  width: auto;
+  min-height: 0;
+  padding: 1px 8px;
+  border: 0;
+  border-radius: 0;
+  background: #36424c;
+  color: #f3ece0;
+  font-family: "EB Garamond", serif;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.sots-extras.sots-chat-pass .sots-pass-to button:disabled {
+  opacity: 0.45;
+}

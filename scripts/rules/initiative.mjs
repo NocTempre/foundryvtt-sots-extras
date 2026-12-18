@@ -56,6 +56,10 @@ export async function giveTurn(combat, to, round = false) {
 async function turnCard(combat) {
   const now = combat.combatant;
   if (!now) return;
+  // one card a turn: starting the fight and giving its first turn can both land on the same combatant
+  const last = /** @type {any[]} */ ([...(game.messages?.contents ?? [])]).reverse().find((/** @type {any} */ m) => m.getFlag(MODULE_ID, "pass")?.combat === combat.id);
+  const had = last?.getFlag(MODULE_ID, "pass");
+  if (had && had.round === combat.round && had.from === now.id) return;
   const next = canAct(combat).filter((/** @type {any} */ c) => c.id !== now.id);
   // the last to act picks who opens the next round, themself included
   const round = !next.length;
@@ -89,6 +93,8 @@ function onClick(event) {
 function liven(message, html) {
   const pass = message.getFlag(MODULE_ID, "pass");
   if (!pass) return;
+  // the compact turn card of the design: a band with the name, a line, the buttons
+  html.classList.add("sots-extras", "sots-chat-pass");
   const live = mayPass(game.user, game.combats?.get(pass.combat), pass);
   for (const b of html.querySelectorAll("[data-sots-pass]")) /** @type {HTMLButtonElement} */ (b).disabled = !live;
 }

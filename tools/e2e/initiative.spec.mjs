@@ -39,6 +39,10 @@ test("the player whose hero has the turn passes it to another", async ({ gm, pla
     for (const page of [gm, player]) await page.evaluate(() => /** @type {any} */ (globalThis).ui.sidebar.changeTab("chat", "primary"));
     const first = player.locator("#chat .chat-message", { has: player.locator(".sots-pass-card") }).last();
     await expect(first).toContainText(ONE);
+    // one card for the turn, however it was given
+    await gm.waitForTimeout(500);
+    await expect(player.locator("#chat .chat-message", { has: player.locator(".sots-pass-card") })).toHaveCount(1);
+    await first.screenshot({ path: "aia-tmp/shots/turn-card.png" });
     const firstId = await first.getAttribute("data-message-id");
     const card = player.locator(`#chat [data-message-id="${firstId}"]`);
     const pass = card.locator("[data-sots-pass]");

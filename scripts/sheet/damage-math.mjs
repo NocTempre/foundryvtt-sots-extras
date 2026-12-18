@@ -55,3 +55,30 @@ export function damageFormula({ spent, crit, extraDice, modifier }) {
   const mod = Math.trunc(modifier);
   return terms.join(" + ") + (mod > 0 ? ` + ${mod}` : mod < 0 ? ` - ${-mod}` : "");
 }
+
+/**
+ * The pools a hit's damage empties first, in the route's order, and what is
+ * left for the track. `highest-general` is the fullest General pool not yet
+ * drained (the first of equals); any other word is an ability's key.
+ * @param {number} taken the damage after Armor or Grit
+ * @param {string[]} drain
+ * @param {{id: string, key: string, pool: number, general: boolean}[]} pools the target's rated pools, tracks left out
+ * @returns {{steps: {id: string, n: number}[], rest: number}}
+ */
+export function drainSteps(taken, drain, pools) {
+  let rest = Math.max(0, Math.trunc(taken));
+  const used = new Set();
+  /** @type {{id: string, n: number}[]} */
+  const steps = [];
+  for (const word of drain) {
+    if (!rest) break;
+    const left = pools.filter((p) => !used.has(p.id) && p.pool > 0);
+    const pool = word === "highest-general" ? left.filter((p) => p.general).reduce((/** @type {typeof left[number]|null} */ best, p) => (!best || p.pool > best.pool ? p : best), null) : left.find((p) => p.key === word);
+    if (!pool) continue;
+    used.add(pool.id);
+    const n = Math.min(rest, pool.pool);
+    steps.push({ id: pool.id, n });
+    rest -= n;
+  }
+  return { steps, rest };
+}

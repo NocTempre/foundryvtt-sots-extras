@@ -1,0 +1,1 @@
+- Abilities and attack items say where a hit's damage goes. In "What it does" (or on an attack item), set how many more targets the damage may go on to, which pools it empties first (for example the fullest General pool, then the track takes the rest), and its damage types. A card whose damage may go on shows a button that sends the same damage to the roller's next targets.

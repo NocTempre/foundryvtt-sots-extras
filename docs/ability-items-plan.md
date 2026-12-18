@@ -31,5 +31,13 @@ definition; GM and importer write through the same path.
    replaces the journal scan (notes.mjs).
 5. Clue ability options from items, not the constant (check).
 
+6. Hit routing, on the role and the attack item alike (`Route`): `chain`
+   (how many more targets a hit's damage may be sent on to, by a button on
+   the card, each hop a new damage card with the same total), `drain` (pools
+   a hit empties first, in order: `highest-general` or an ability key; the
+   track takes the rest, after Threshold), `tags` (damage types, plain words
+   for rules and later options to check). Edited in "What it does" and on
+   the item sheet; the card carries the route it was rolled with.
+
 Acceptance: a hand-made ability with no key, given "hurts Health" on the
 sheet, does damage from its card with no code change.

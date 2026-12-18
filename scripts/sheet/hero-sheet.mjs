@@ -24,7 +24,7 @@
  * Phase 0: values are entered, rolled and tracked; no rule effect is
  * automated. Rolls go through the system's own test and spend.
  */
-import { CIRCLES, INVESTIGATIVE, TALENT_CIRCLE, TRACKS, circles, clickValue, hitTracks, trackCircles } from "./layout.mjs";
+import { CIRCLES, INVESTIGATIVE, TALENT_CIRCLE, TRACKS, circles, clickValue, hitTracks, routeFrom, routed, trackCircles } from "./layout.mjs";
 import { ability, abilityKey, defaultRole, keysFor, roleOf } from "./abilities.mjs";
 import { add, isList, move, read, remove, update } from "./lists.mjs";
 import { groupAbilities, sortAfter } from "./groups.mjs";
@@ -443,12 +443,15 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
           row(t("Does.HealsLabel"), select("heals", role.heals, ["", "health", "morale"])),
           row(t("Does.TalentLabel"), select("talentUse", role.talentUse, ["", "dodge", "heal"])),
           ...(role.choose ? [row(t("Does.TrackLabel"), select("track", role.track, ["", "health", "morale"]))] : []),
+          row(t("Does.Chain"), `<input type="number" name="chain" min="0" step="1" value="${role.chain}">`),
+          row(t("Does.Drain"), `<input type="text" name="drain" value="${esc(role.drain.join(", "))}" placeholder="highest-general">`),
+          row(t("Does.Tags"), `<input type="text" name="tags" value="${esc(role.tags.join(", "))}">`),
         ].join("")
       : row(t("Does.Corruption"), check("corruption", role.corruption, t("Does.Yes"))) + (role.choose ? row(t("Does.TrackLabel"), select("track", role.track, ["", "health", "morale"])) : "");
     const answer = await /** @type {any} */ (foundry.applications.api.DialogV2).input({ window: { title: t("Does.Title", { name: item.name }) }, content: `${content}<p class="hint">${esc(t("Does.Hint"))}</p>` });
     if (!answer) return;
     const next = general
-      ? { ...role, hurts: /** @type {("health"|"morale")[]} */ (["health", "morale"].filter((k) => answer[k])), dodgeable: Boolean(answer.dodgeable), heals: answer.heals, talentUse: answer.talentUse, track: answer.track ?? role.track }
+      ? { ...role, hurts: /** @type {("health"|"morale")[]} */ (["health", "morale"].filter((k) => answer[k])), dodgeable: Boolean(answer.dodgeable), heals: answer.heals, talentUse: answer.talentUse, track: answer.track ?? role.track, ...routeFrom(answer) }
       : { ...role, corruption: Boolean(answer.corruption), track: answer.track ?? role.track };
     await item.update({ [`flags.${MODULE_ID}.role`]: next });
   }
@@ -653,7 +656,7 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const item = this.#item(target);
     if (!item) return;
     const role = roleOf(item, MODULE_ID);
-    await rollDamage({ actor: this.document, name: item.name, ability: abilityKey(item, MODULE_ID), tracks: hitTracks(role), dodgeable: role.dodgeable });
+    await rollDamage({ actor: this.document, name: item.name, ability: abilityKey(item, MODULE_ID), tracks: hitTracks(role), dodgeable: role.dodgeable, ...routed(role) });
   }
 
   /** Adds whichever sheet abilities the actor lacks, from the module's compendium. */

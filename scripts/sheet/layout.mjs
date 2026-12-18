@@ -48,10 +48,31 @@ export const CHOOSES_TRACK = ["Spot Frailty"];
  * (`flags.<module>.role`): the tracks its attacks hurt, the track it heals,
  * whether its hits can be dodged, whether its pool is the hero's Corruption,
  * what using its Talent does, and, for an ability the hero picks Health or
- * Morale for at creation (`choose`), the pick (`track`). The GM edits it on
- * the hero sheet; the printed abilities start with the role below.
- * @typedef {{hurts: ("health"|"morale")[], heals: ""|"health"|"morale", dodgeable: boolean, corruption: boolean, talentUse: ""|"dodge"|"heal", choose: boolean, track: ""|"health"|"morale"}} Role
+ * Morale for at creation (`choose`), the pick (`track`). How a hit's damage
+ * travels: how many more targets it may be sent on to (`chain`), the pools
+ * it drains before the track takes the rest (`drain`, DRAINS or an ability
+ * key), and the tags it carries (`tags`, for rules to check). The GM edits it
+ * on the hero sheet; the printed abilities start with the role below.
+ * @typedef {{hurts: ("health"|"morale")[], heals: ""|"health"|"morale", dodgeable: boolean, corruption: boolean, talentUse: ""|"dodge"|"heal", choose: boolean, track: ""|"health"|"morale"} & Route} Role
  */
+
+/**
+ * How a hit's damage travels, on an ability's role or an attack item.
+ * @typedef {{chain: number, drain: string[], tags: string[]}} Route
+ */
+
+/** The pools a hit may drain that are picked when the damage lands, not named by key. */
+export const DRAINS = ["highest-general"];
+
+/**
+ * A route made whole from whatever was stored.
+ * @param {any} r
+ * @returns {Route}
+ */
+export function routeFrom(r) {
+  const words = (/** @type {unknown} */ v) => (Array.isArray(v) ? v : typeof v === "string" ? v.split(",") : []).map((w) => String(w).trim()).filter(Boolean);
+  return { chain: Math.max(0, Math.trunc(Number(r?.chain) || 0)), drain: words(r?.drain), tags: words(r?.tags) };
+}
 
 /**
  * A role made whole from whatever was stored or printed.
@@ -68,6 +89,7 @@ export function roleFrom(r) {
     talentUse: r?.talentUse === "dodge" || r?.talentUse === "heal" ? r.talentUse : "",
     choose: Boolean(r?.choose),
     track: track(r?.track),
+    ...routeFrom(r),
   };
 }
 
@@ -96,6 +118,16 @@ export function groupRows() {
     ...INVESTIGATIVE.map((g) => ({ key: keyOf(g.group), name: g.group, kind: /** @type {const} */ ("investigative"), abilities: g.abilities.map(entry) })),
     { key: "general", name: "General", kind: /** @type {const} */ ("general"), abilities: GENERAL.map((g) => entry(g.name)) },
   ];
+}
+
+/**
+ * A route as a card keeps it: left off when it does nothing.
+ * @param {any} from a role or an attack item's data
+ * @returns {{route?: Route}}
+ */
+export function routed(from) {
+  const route = routeFrom(from);
+  return route.chain || route.drain.length || route.tags.length ? { route } : {};
 }
 
 /** Circles the sheet prints: per investigative ability, per General ability, the track's ends, per Allegiance line. */

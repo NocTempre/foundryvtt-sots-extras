@@ -40,10 +40,13 @@ test("a hero with the Athletics Talent dodges a Warfare hit", async ({ gm }) => 
     }, HERO);
     // the foe's Warfare attack always reaches Health Threshold 1
     await gm.evaluate((n) => /** @type {any} */ (game).actors.getName(n).sheet.render({ force: true, position: { left: 920, top: 10, width: 900, height: 680 } }), FOE);
+    const count = await gm.locator("#sidebar .chat-message").count();
     await gm.locator(".sots-foe [data-attack=warfare] [data-action=attack]").click();
     const dialog = gm.locator(".sots-roll-dialog");
     await dialog.locator("button[data-action=ok]").click();
     await expect(dialog).toHaveCount(0);
+    // the new card, not the one before it
+    await expect(gm.locator("#sidebar .chat-message")).toHaveCount(count + 1);
     const id = await gm.locator("#sidebar .chat-message").last().getAttribute("data-message-id");
     const card = gm.locator(`#sidebar .chat-message[data-message-id="${id}"]`);
     const total = Number(await card.locator(".dice-total").first().textContent());

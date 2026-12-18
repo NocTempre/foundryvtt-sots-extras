@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { damageTaken, hits, attackOutcome, damageFormula } from "../scripts/sheet/damage-math.mjs";
+import { damageTaken, hits, attackOutcome, damageFormula, drainSteps } from "../scripts/sheet/damage-math.mjs";
 
 test("Armor or Grit takes points off the damage, never below 0", () => {
   assert.equal(damageTaken(5, 2), 3);
@@ -29,4 +29,17 @@ test("damage dice: the spend sets the first die's floor, a critical and spends a
   assert.equal(damageFormula({ spent: 0, crit: false, extraDice: 0, modifier: 1 }), "1d6 + 1");
   assert.equal(damageFormula({ spent: 3, crit: true, extraDice: 1, modifier: 1 }), "1d6min3 + 2d6 + 1");
   assert.equal(damageFormula({ spent: 9, crit: false, extraDice: 0, modifier: -1 }), "1d6min6 - 1");
+});
+
+test("a hit drains the fullest General pool, then the named one, before the track", () => {
+  const pools = [
+    { id: "a", key: "athletics", pool: 2, general: true },
+    { id: "f", key: "fighting", pool: 3, general: true },
+    { id: "s", key: "sorcery", pool: 1, general: false },
+  ];
+  assert.deepEqual(drainSteps(4, ["highest-general"], pools), { steps: [{ id: "f", n: 3 }], rest: 1 });
+  assert.deepEqual(drainSteps(7, ["highest-general", "highest-general", "sorcery"], pools), { steps: [{ id: "f", n: 3 }, { id: "a", n: 2 }, { id: "s", n: 1 }], rest: 1 });
+  assert.deepEqual(drainSteps(2, ["sorcery", "highest-general"], pools), { steps: [{ id: "s", n: 1 }, { id: "f", n: 1 }], rest: 0 });
+  assert.deepEqual(drainSteps(3, [], pools), { steps: [], rest: 3 });
+  assert.deepEqual(drainSteps(3, ["nothing"], pools), { steps: [], rest: 3 });
 });

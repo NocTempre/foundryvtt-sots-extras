@@ -16,7 +16,7 @@
 import { MODULE_ID } from "./pack.mjs";
 import { read, update } from "./lists.mjs";
 import { specialRows } from "../rules/specials.mjs";
-import { TRACKS, keyOf } from "./layout.mjs";
+import { TRACKS, keyOf, routeFrom } from "./layout.mjs";
 import { ABILITIES, ability, defaultRole } from "./abilities.mjs";
 
 /** The item type, as Foundry names a module's own types. */
@@ -49,6 +49,10 @@ export class AbilityItemData extends foundry.abstract.TypeDataModel {
       // the tracks a hit hurts
       tracks: new f.ArrayField(new f.StringField({ choices: ["health", "morale"] })),
       dodgeable: new f.BooleanField({ initial: false }),
+      // how a hit's damage travels: more targets it may go on to, pools it drains first, its tags
+      chain: int(0),
+      drain: new f.ArrayField(new f.StringField({ blank: false })),
+      tags: new f.ArrayField(new f.StringField({ blank: false })),
       // what using a Talent does
       use: new f.StringField({ blank: true, initial: "" }),
       cost: int(0),
@@ -108,7 +112,21 @@ export class AbilityItemSheet extends HandlebarsApplicationMixin(foundry.applica
       tracks: Object.fromEntries(TRACKS.map((tr) => [tr.key, tr.name])),
       refName: ref ? /** @type {any} */ (ref).name : item.system.ref ? t("Missing") : "",
       sourceName: source ? /** @type {any} */ (source).name : sourceOf(item) ? t("Missing") : "",
+      drainText: item.system.drain.join(", "),
+      tagsText: item.system.tags.join(", "),
     });
+  }
+
+  /**
+   * The drain order and the tags are typed as words with commas between.
+   * @override
+   */
+  _processFormData(/** @type {any} */ event, /** @type {any} */ form, /** @type {any} */ formData) {
+    const data = super._processFormData(event, form, formData);
+    const route = routeFrom(data.system ?? {});
+    if (data.system && "drain" in data.system) data.system.drain = route.drain;
+    if (data.system && "tags" in data.system) data.system.tags = route.tags;
+    return data;
   }
 
   /**

@@ -63,10 +63,13 @@ test("a player answers the GM's cards through the GM", async ({ gm, player }) =>
     const playerDialog = player.locator(".sots-roll-dialog");
     /** The foe's Warfare attack on the hero; the card's id. */
     const attack = async (/** @type {string} */ maneuver = "") => {
+      const count = await gm.locator("#sidebar .chat-message").count();
       await gm.locator(".sots-foe [data-attack=warfare] [data-action=attack]").click();
       if (maneuver) await gmDialog.locator("[name=maneuver]").fill(maneuver);
       await gmDialog.locator("button[data-action=ok]").click();
       await expect(gmDialog).toHaveCount(0);
+      // the new card, not the one before it
+      await expect(gm.locator("#sidebar .chat-message")).toHaveCount(count + 1);
       return String(await gm.locator("#sidebar .chat-message").last().getAttribute("data-message-id"));
     };
     const cardOf = (/** @type {import("@playwright/test").Page} */ page, /** @type {string} */ id) => page.locator(`#sidebar .chat-message[data-message-id="${id}"]`);

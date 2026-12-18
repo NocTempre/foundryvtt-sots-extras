@@ -117,7 +117,10 @@
           "none": "Not picked yet",
           "health": "Health",
           "morale": "Morale"
-        }
+        },
+        "Chain": "More targets its damage may go on to",
+        "Drain": "Pools a hit empties first, in order (highest-general, or an ability key)",
+        "Tags": "Damage types (words, commas between)"
       },
       "Link": {
         "Compendium": "{name}: link the world's copy, not the compendium's. Import it from the compendium first."
@@ -209,7 +212,12 @@
       "Took": "took {n} {track} instead",
       "Dodge": "Dodge with Athletics (Difficulty {n})",
       "Dodged": "dodged",
-      "DamageLine": "damage ({formula}), less the target's Armor or Grit"
+      "DamageLine": "damage ({formula}), less the target's Armor or Grit",
+      "Follow": "Send the damage on to your targets (up to {n})",
+      "Followed": "Sent on",
+      "FollowNone": "Target who the damage goes on to first: someone not already hit.",
+      "FollowFlavor": "{name}, going on",
+      "Drained": "{n} from {name}"
     },
     "Relay": {
       "NoGM": "A GM must be here to apply that."

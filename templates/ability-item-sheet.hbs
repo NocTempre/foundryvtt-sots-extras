@@ -37,6 +37,18 @@
     <span>{{localize "SOTS-EXTRAS.Special.Dodgeable"}}</span>
     <input type="checkbox" name="system.dodgeable" {{checked system.dodgeable}} {{#unless editable}}disabled{{/unless}}>
   </label>
+  <label class="sots-clue-field">
+    <span>{{localize "SOTS-EXTRAS.Sheet.Does.Chain"}}</span>
+    <input type="number" min="0" name="system.chain" value="{{system.chain}}" {{#unless editable}}disabled{{/unless}}>
+  </label>
+  <label class="sots-clue-field">
+    <span>{{localize "SOTS-EXTRAS.Sheet.Does.Drain"}}</span>
+    <input type="text" name="system.drain" value="{{drainText}}" placeholder="highest-general" {{#unless editable}}disabled{{/unless}}>
+  </label>
+  <label class="sots-clue-field">
+    <span>{{localize "SOTS-EXTRAS.Sheet.Does.Tags"}}</span>
+    <input type="text" name="system.tags" value="{{tagsText}}" {{#unless editable}}disabled{{/unless}}>
+  </label>
   {{/if}}
   <label class="sots-clue-field">
     <span>{{localize "SOTS-EXTRAS.Foe.Note"}}</span>

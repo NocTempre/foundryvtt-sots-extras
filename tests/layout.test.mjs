@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { circles, clickValue, keyOf, trackCircles } from "../scripts/sheet/layout.mjs";
+import { circles, clickValue, keyOf, trackCircles, routeFrom, routed } from "../scripts/sheet/layout.mjs";
 import { PACK, packDocuments } from "../scripts/sheet/pack.mjs";
 
 test("circles show the pool filled and the rest of the rating spent", () => {
@@ -35,4 +35,11 @@ test("the committed pack source matches the layout (run tools/sheet-pack.mjs)", 
   const docs = packDocuments();
   assert.equal(fs.readdirSync(dir).length, docs.length);
   for (const doc of docs) assert.deepEqual(JSON.parse(fs.readFileSync(new URL(`${doc.flags["sots-extras"].key}.json`, dir), "utf8")), doc);
+});
+
+test("a route is read from words or lists, and kept off a card when it does nothing", () => {
+  assert.deepEqual(routeFrom({ chain: "2", drain: "highest-general, sorcery", tags: ["fire", " "] }), { chain: 2, drain: ["highest-general", "sorcery"], tags: ["fire"] });
+  assert.deepEqual(routeFrom(undefined), { chain: 0, drain: [], tags: [] });
+  assert.deepEqual(routed({ chain: 0 }), {});
+  assert.deepEqual(routed({ chain: 1 }), { route: { chain: 1, drain: [], tags: [] } });
 });

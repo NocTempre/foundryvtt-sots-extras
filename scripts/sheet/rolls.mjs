@@ -174,10 +174,10 @@ export async function spendInvestigative(item) {
 
 /**
  * A damage roll of typed dice and modifier, posted to chat for the table to apply.
- * @param {{actor: any, name: string, ability: string, modifier?: number, fixed?: number, targets?: {uuid: string, name: string}[], spent?: number, crit?: boolean, tracks?: ("health"|"morale")[], dodgeable?: boolean}} from who rolls, for which attack (its name and key), the modifier to offer, a foe's fixed damage (no dice, no dialog), whom it hurts (the roller's targets unless an attack card names the ones it hit), what the attack earned: points spent, a critical; and, from an attack item, the tracks it hurts and whether it can be dodged
+ * @param {{actor: any, name: string, ability: string, modifier?: number, fixed?: number, targets?: {uuid: string, name: string}[], spent?: number, crit?: boolean, tracks?: ("health"|"morale")[], dodgeable?: boolean, route?: import("./layout.mjs").Route}} from who rolls, for which attack (its name and key), the modifier to offer, a foe's fixed damage (no dice, no dialog), whom it hurts (the roller's targets unless an attack card names the ones it hit), what the attack earned: points spent, a critical; and, from an attack item, the tracks it hurts and whether it can be dodged
  */
-export async function rollDamage({ actor, name, ability, modifier = 0, fixed = 0, targets, spent = 0, crit = false, tracks, dodgeable }) {
-  const role = { ...(tracks ? { tracks } : {}), ...(dodgeable !== undefined ? { dodgeable } : {}) };
+export async function rollDamage({ actor, name, ability, modifier = 0, fixed = 0, targets, spent = 0, crit = false, tracks, dodgeable, route }) {
+  const role = { ...(tracks ? { tracks } : {}), ...(dodgeable !== undefined ? { dodgeable } : {}), ...(route ? { route } : {}) };
   if (fixed > 0) return post(actor, String(fixed), t("DamageFlavor", { name }), { kind: "damage", ability, targets, ...role });
   // the dice a hit earned: the attack's spend sets the die's floor, a critical adds a die
   const earned = damageFormula({ spent, crit, extraDice: 0, modifier: 0 });
@@ -276,9 +276,9 @@ export async function hitDamage(actor, { spent, crit, modifier = 0, fixed = 0, e
 /**
  * A foe's attack: 1d6 plus the bonus the foe sheet holds, with any extra the
  * roller types; the table reads the result against the target's Threshold.
- * @param {{actor: any, name: string, ability: string, bonus: number, modifier?: number, fixed?: number, tracks?: ("health"|"morale")[], dodgeable?: boolean}} from the bonus to hit; the damage a hit's damage roll offers: a modifier, or fixed damage; the tracks a hit hurts and whether it can be dodged, as the attack item says
+ * @param {{actor: any, name: string, ability: string, bonus: number, modifier?: number, fixed?: number, tracks?: ("health"|"morale")[], dodgeable?: boolean, route?: import("./layout.mjs").Route}} from the bonus to hit; the damage a hit's damage roll offers: a modifier, or fixed damage; the tracks a hit hurts and whether it can be dodged, as the attack item says
  */
-export async function rollFoeAttack({ actor, name, ability, bonus, modifier = 0, fixed = 0, tracks, dodgeable }) {
+export async function rollFoeAttack({ actor, name, ability, bonus, modifier = 0, fixed = 0, tracks, dodgeable, route }) {
   const maneuvers = "maneuverLoss" in rulesValues();
   const got = await ask(
     t("AttackTitle", { name }),
@@ -288,14 +288,14 @@ export async function rollFoeAttack({ actor, name, ability, bonus, modifier = 0,
   if (!got) return;
   const b = Math.trunc(Number(got.bonus) || 0);
   const maneuver = String(got.maneuver ?? "").trim();
-  await post(actor, b ? `1d6 + ${b}` : "1d6", t("AttackFlavor", { name }), { kind: "attack", ability, name, modifier, fixed, extra: damageExtra(got), ...(maneuver ? { maneuver } : {}), ...(tracks ? { tracks } : {}), ...(dodgeable !== undefined ? { dodgeable } : {}) });
+  await post(actor, b ? `1d6 + ${b}` : "1d6", t("AttackFlavor", { name }), { kind: "attack", ability, name, modifier, fixed, extra: damageExtra(got), ...(maneuver ? { maneuver } : {}), ...(tracks ? { tracks } : {}), ...(dodgeable !== undefined ? { dodgeable } : {}), ...(route ? { route } : {}) });
 }
 
 /**
  * @param {any} actor
  * @param {string} formula
  * @param {string} flavor
- * @param {{kind: "attack"|"damage", ability: string, name?: string, modifier?: number, fixed?: number, targets?: {uuid: string, name: string}[], maneuver?: string, extra?: any, tracks?: ("health"|"morale")[], dodgeable?: boolean}} card
+ * @param {{kind: "attack"|"damage", ability: string, name?: string, modifier?: number, fixed?: number, targets?: {uuid: string, name: string}[], maneuver?: string, extra?: any, tracks?: ("health"|"morale")[], dodgeable?: boolean, route?: import("./layout.mjs").Route}} card
  */
 async function post(actor, formula, flavor, card) {
   const roll = await new foundry.dice.Roll(formula).evaluate();

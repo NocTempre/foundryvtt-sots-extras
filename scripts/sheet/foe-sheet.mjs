@@ -13,7 +13,7 @@
  *   pools: a name, a cost, the pool that pays it and a note, with a button
  *   that uses it.
  */
-import { CIRCLES, TRACKS, trackCircles } from "./layout.mjs";
+import { CIRCLES, TRACKS, routed, trackCircles } from "./layout.mjs";
 import { ABILITIES } from "./abilities.mjs";
 import { awardRefresh } from "../rules/refresh.mjs";
 import { MODULE_ID } from "./pack.mjs";
@@ -138,7 +138,7 @@ export class FoeSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const item = /** @type {any} */ (this.document).items.get(id);
     if (!isAbilityItem(item, "attack")) return null;
     const s = item.system;
-    return { name: item.name, ability: s.ability, bonus: s.bonus, modifier: s.damage.modifier, fixed: s.damage.fixed, tracks: [...s.tracks], dodgeable: s.dodgeable };
+    return { name: item.name, ability: s.ability, bonus: s.bonus, modifier: s.damage.modifier, fixed: s.damage.fixed, tracks: [...s.tracks], dodgeable: s.dodgeable, ...routed(s) };
   }
 
   /**
@@ -179,7 +179,7 @@ export class FoeSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   static async #onDamage(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
     if (!this.isEditable) return;
     const a = this.#attack(target);
-    if (a) await rollDamage({ actor: this.document, name: a.name, ability: a.ability, modifier: a.modifier, fixed: a.fixed, tracks: a.tracks, dodgeable: a.dodgeable });
+    if (a) await rollDamage({ actor: this.document, name: a.name, ability: a.ability, modifier: a.modifier, fixed: a.fixed, tracks: a.tracks, dodgeable: a.dodgeable, route: a.route });
   }
 
   /** @returns {any[]} the foe's pools as stored */

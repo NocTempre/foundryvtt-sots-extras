@@ -23,7 +23,10 @@
         "corruption": true,
         "talentUse": "",
         "choose": false,
-        "track": ""
+        "track": "",
+        "chain": 0,
+        "drain": [],
+        "tags": []
       }
     }
   }

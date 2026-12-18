@@ -29,7 +29,10 @@
         "corruption": false,
         "talentUse": "dodge",
         "choose": false,
-        "track": ""
+        "track": "",
+        "chain": 0,
+        "drain": [],
+        "tags": []
       }
     }
   }

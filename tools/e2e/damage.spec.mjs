@@ -214,9 +214,11 @@ test("damage names its target and applies itself less Armor; an attack reads the
       await g.actors.getName(name).sheet.render({ force: true, position: { left: 920, top: 10, width: 900, height: 680 } });
     }, FOE);
     const foe = gm.locator(".sots-foe");
+    count = await cards.count();
     await foe.locator("[data-attack=sway] [data-action=attack]").click();
     await answer(gm, {});
-    const attack = gm.locator("#sidebar .chat-message").last();
+    await expect(cards).toHaveCount(count + 1);
+    const attack = gm.locator(`#sidebar .chat-message[data-message-id="${await cards.last().getAttribute("data-message-id")}"]`);
     const roll = Number(await attack.locator(".dice-total").first().textContent());
     await expect(attack.locator(".sots-card-target")).toContainText(`${roll >= 4 ? "hits" : "misses"} (Morale Threshold 4)`);
     await expect(attack.locator(".sots-card-damage")).toHaveCount(roll >= 4 ? 1 : 0);

@@ -12,6 +12,7 @@ import { keyOf } from "../sheet/layout.mjs";
 import { read } from "../sheet/lists.mjs";
 import { allegianceKey } from "../importer/allegiance.mjs";
 import { coreOwed, finders, reachable, visibleClues } from "./clue-state.mjs";
+import { writeLeads } from "./leads.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -25,7 +26,6 @@ const t = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTR
  * @property {number} [scene] the scene the GM has open, by number
  * @property {number[]} [visited] the scenes the table has been to, in order
  * @property {import("./clue-state.mjs").Found} found the clues found, by id
- * @property {Record<number, string>} [notes] the GM's notes, by scene
  */
 
 /** @returns {Record<string, Progress>} */
@@ -137,7 +137,8 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
       table: table.map((h) => ({ name: h.name, img: /** @type {any} */ (h).img })),
       show: own.filter((/** @type {any} */ p) => p.type === "image").map((/** @type {any} */ p) => ({ id: p.id, name: p.name.slice(scene.title.length + 1).trim(), src: p.src })),
       pages: own.map((/** @type {any} */ p) => ({ id: p.id, name: p.name })),
-      notes: String(progress.notes?.[scene?.n] ?? ""),
+      // the GM's notes live on the GM-only journal, never in a setting every seat reads
+      notes: String(journal.getFlag(MODULE_ID, "notes")?.[scene?.n] ?? ""),
       foes: (scene?.foes ?? []).map((/** @type {string} */ uuid) => /** @type {any} */ (foundry.utils).fromUuidSync(uuid)).filter(Boolean).map((/** @type {any} */ a) => a.name).join(", "),
       scene: scene && {
         title: scene.title,
@@ -206,9 +207,8 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const journal = this.#adventure();
     if (!journal) return;
     const id = String(journal.getFlag(MODULE_ID, "import")?.id ?? journal.id);
-    const progress = progressOf(id);
-    const n = progress.scene ?? journal.getFlag(MODULE_ID, "scenes")[0]?.n;
-    await saveProgress(id, { ...progress, notes: { ...progress.notes, [n]: text } });
+    const n = progressOf(id).scene ?? journal.getFlag(MODULE_ID, "scenes")[0]?.n;
+    await journal.setFlag(MODULE_ID, "notes", { ...journal.getFlag(MODULE_ID, "notes"), [n]: text });
   }
 
   /**
@@ -311,6 +311,7 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     if (mark) found[clue] = mark;
     else delete found[clue];
     await saveProgress(id, { ...progress, found });
+    await writeLeads(journal, found);
   }
 
   /**

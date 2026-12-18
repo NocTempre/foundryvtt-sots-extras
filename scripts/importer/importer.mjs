@@ -381,10 +381,28 @@ const NOTE_KEYS = new Set(SHEET_ABILITIES.map((a) => a.key));
  * @returns {Promise<{scenes: any[], misses: string[]}>}
  */
 async function adventureScenes(reg, blocks, scenes, patterns, journal, foes) {
-  const index = await game.packs?.get(`world.${allegiancePackName(reg)}`)?.getIndex();
-  const keys = new Set([...(index ?? [])].map((/** @type {any} */ e) => allegianceKey(String(e.name))));
+  const pack = game.packs?.get(`world.${allegiancePackName(reg)}`);
+  const index = await pack?.getIndex();
+  /** @type {Map<string, string>} each imported Allegiance's uuid by the key its name matches by */
+  const keys = new Map([...(index ?? [])].map((/** @type {any} */ e) => [allegianceKey(String(e.name)), String(pack?.getUuid(e._id))]));
   /** @type {Set<string>} */
   const misses = new Set();
+  const linked = (/** @type {string[]} */ names) => {
+    const allegiances = [];
+    const unlinked = [];
+    for (const name of names) {
+      // a clue may give a faction's name short: "Guild of Bakers" for "Guild of Bakers and Millers"
+      const short = allegianceKey(name);
+      const head = allegianceKey(`${name} and`).replace(/ and$/, " ");
+      const uuid = keys.get(short) ?? [...keys].find(([k]) => k.startsWith(head))?.[1];
+      if (uuid) allegiances.push(uuid);
+      else {
+        misses.add(`Ally: ${name}`);
+        unlinked.push(name);
+      }
+    }
+    return { allegiances, unlinked };
+  };
   const typed = typedScenes(blocks, SHEET_ABILITIES, patterns, foes).map((s) => {
     const leads = scenes.find((x) => x.n === s.n);
     const page = journal.pages.contents.find((/** @type {any} */ p) => p.name === s.title);
@@ -392,16 +410,9 @@ async function adventureScenes(reg, blocks, scenes, patterns, journal, foes) {
       ...x,
       clues: x.clues.map((c) => ({
         ...c,
-        // the book's names to show, the imported keys to match a hero's Allegiances
-        allies: c.allegiances,
-        allegiances: c.allegiances.map((name) => {
-          // a clue may give a faction's name short: "Guild of Bakers" for "Guild of Bakers and Millers"
-          const short = allegianceKey(name);
-          const head = allegianceKey(`${name} and`).replace(/ and$/, " ");
-          const key = keys.has(short) ? short : [...keys].find((k) => k.startsWith(head));
-          if (!key) misses.add(`Ally: ${name}`);
-          return key ?? short;
-        }),
+        // the book's names, read here once, as the imported Allegiances' uuids;
+        // a name the list does not have is kept for the GM to link by hand
+        ...linked(c.allegiances),
       })),
     }));
     return { ...s, sections, outs: leads?.outs ?? [], ins: leads?.ins ?? [], leads: leads?.leads ?? false, kind: leads?.kind ?? "", page: page?.id ?? "" };

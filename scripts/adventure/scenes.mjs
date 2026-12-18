@@ -7,7 +7,7 @@
  * writes them on import.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { CLUE, clueName, clueOf, abilityName } from "./clue.mjs";
+import { CLUE, clueName, clueOf, finderName } from "./clue.mjs";
 import { edgesOf, mapSvg } from "../importer/adventure.mjs";
 import { beatsOf } from "./beats.mjs";
 import { kindOf, kindsOf, links, tidy } from "./scene-flag.mjs";
@@ -121,8 +121,8 @@ export async function writeScenes(book, journal, typed, skip) {
     for (const x of s.sections) {
       for (const c of x.clues) {
         if (skip.has(`clue:${c.id}`)) continue;
-        const system = { key: c.id, book: book.id, scene: s.n, section: x.title, text: c.text, gm: c.gm ?? "", note: c.note ?? "", abilities: c.abilities, allegiances: c.allegiances, allies: c.allies ?? [], general: c.general, core: c.core, together: c.together, after: c.after ?? "" };
-        const name = clueName(c, abilityName);
+        const system = { key: c.id, book: book.id, scene: s.n, section: x.title, text: c.text, gm: c.gm ?? "", note: c.note ?? "", abilities: c.abilities, allegiances: c.allegiances, unlinked: c.unlinked ?? [], general: c.general, core: c.core, together: c.together, after: c.after ?? "" };
+        const name = clueName(c, finderName);
         const known = items.get(c.id);
         if (known) await known.update({ name, system });
         else items.set(c.id, await foundry.documents.Item.create(/** @type {any} */ ({ name, type: CLUE, folder: clueFolder.id, system, ownership: { default: 0 } })));

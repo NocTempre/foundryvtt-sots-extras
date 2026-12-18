@@ -11,7 +11,7 @@
  * @property {string} id the actor's id
  * @property {string} name the name the table knows them by
  * @property {Record<string, number>} ratings each ability's rating by its sheet key
- * @property {string[]} allies the Allegiances the hero is for, by key
+ * @property {string[]} allies the Allegiances the hero is for, by their journal entries' uuids
  */
 /** @typedef {Record<string, {by?: string}>} Found the clues found so far, by id */
 
@@ -28,7 +28,7 @@ export function visibleClues(section, found) {
  * Who at the table can find a clue, and by what. Anyone finds a General lead.
  * @param {Clue} clue
  * @param {Hero[]} heroes
- * @param {Record<string, string>} names each ability's name by its key, to show
+ * @param {Record<string, string>} names each ability's name by its key and each Allegiance's by its uuid, to show
  * @returns {{id: string, name: string, via: string[]}[]}
  */
 export function finders(clue, heroes, names) {
@@ -37,7 +37,7 @@ export function finders(clue, heroes, names) {
     .map((h) => ({
       id: h.id,
       name: h.name,
-      via: [...clue.abilities.filter((k) => (h.ratings[k] ?? 0) > 0).map((k) => names[k] ?? k), ...clue.allegiances.filter((k) => h.allies.includes(k))],
+      via: [...clue.abilities.filter((k) => (h.ratings[k] ?? 0) > 0).map((k) => names[k] ?? k), ...clue.allegiances.filter((k) => h.allies.includes(k)).map((k) => names[k] ?? k)],
     }))
     .filter((f) => f.via.length);
 }
@@ -119,7 +119,7 @@ export function heroOffers(hero, clues, found, names) {
       const rating = hero.ratings[k] ?? 0;
       if (rating > 0) add(k, names[k] ?? k, rating, c, c.together ? c.abilities.filter((o) => o !== k).map((o) => names[o] ?? o) : []);
     }
-    for (const k of c.allegiances) if (hero.allies.includes(k)) add(`ally:${k}`, k, null, c, []);
+    for (const k of c.allegiances) if (hero.allies.includes(k)) add(`ally:${k}`, names[k] ?? k, null, c, []);
   }
   const general = open.filter((c) => c.general);
   return [...groups.values(), ...(general.length ? [{ key: "general", name: "", rating: null, clues: general.map((clue) => ({ clue, needs: [] })) }] : [])];

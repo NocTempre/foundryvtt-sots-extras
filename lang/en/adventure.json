@@ -11,8 +11,8 @@
       "InScene": "Scene {n}",
       "Text": "What the finder learns",
       "Gm": "For the GM only",
-      "Abilities": "Found with these abilities, one a line",
-      "Allegiances": "Or these Allegiances, one a line",
+      "Abilities": "Found with these abilities",
+      "Allegiances": "Or by a hero for one of these Allegiances",
       "Core": "Core: the adventure moves on through it",
       "General": "Anyone finds it",
       "Together": "The abilities are used together",
@@ -20,7 +20,12 @@
       "Scene": "Scene",
       "Section": "Section",
       "Anyone": "Anyone",
-      "Folder": "{book} clues"
+      "Folder": "{book} clues",
+      "AllegiancesHint": "Pick an imported Allegiance, or drop any journal entry here.",
+      "Unlinked": "Not linked: {name}. Pick or drop its Allegiance, then dismiss this.",
+      "Dismiss": "Dismiss",
+      "UnknownAbility": "Unknown ability ({key})",
+      "MissingAllegiance": "A journal entry that is gone"
     },
     "Scene": {
       "Adventure": "Adventure scene",

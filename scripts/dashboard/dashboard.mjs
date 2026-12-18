@@ -15,7 +15,7 @@
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { abilityKey } from "../sheet/abilities.mjs";
 import { read } from "../sheet/lists.mjs";
-import { allegianceKey } from "../importer/allegiance.mjs";
+import { allegianceName } from "../adventure/allegiances.mjs";
 import { coreOwed, finders, heroOffers, reachable, tries, visibleClues } from "./clue-state.mjs";
 import { writeLeads } from "./leads.mjs";
 import { CLUE } from "../adventure/clue.mjs";
@@ -180,8 +180,8 @@ function heroes() {
     }
     const sheet = a.getFlag(MODULE_ID, "sheet") ?? {};
     const allies = read("allegiances", sheet.allegiances)
-      .filter((e) => e.side === "for" && e.rating > 0)
-      .map((e) => allegianceKey(e.name));
+      .filter((e) => e.side === "for" && e.rating > 0 && e.uuid)
+      .map((e) => e.uuid);
     return { id: String(a.id), name: String(a.name), img: art(a.img), ratings, allies };
   });
 }
@@ -405,6 +405,8 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const prepping = Boolean(scene && current && scene !== current);
     const table = heroes();
     const names = abilityNames();
+    // the Allegiances the scenes' clues name, by their journal entries
+    for (const c of scenes.flatMap((x) => x.sections.flatMap((/** @type {any} */ y) => y.clues))) for (const u of c.allegiances) names[u] ??= allegianceName(u);
     const byId = new Map(table.map((h) => [h.id, h.name]));
     const owed = scene ? coreOwed(scene.sections, progress.found, table, journal.getFlag(MODULE_ID, "wild") ?? [], names) : null;
     const visited = progress.visited ?? [];
@@ -491,7 +493,7 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
               unreachable: !reachable(c, table),
               chips: c.general
                 ? [{ name: t("Anyone"), has: true }]
-                : [...c.abilities.map((/** @type {string} */ k) => ({ name: names[k] ?? k, has: holds(k) })), .../** @type {string[]} */ ((/** @type {any} */ (c).allies ?? c.allegiances)).map((k, j) => ({ name: t("Ally", { name: k }), has: allied(c.allegiances[j]) }))],
+                : [...c.abilities.map((/** @type {string} */ k) => ({ name: names[k] ?? k, has: holds(k) })), .../** @type {string[]} */ (c.allegiances).map((k) => ({ name: t("Ally", { name: names[k] ?? k }), has: allied(k) }))],
             };
           }),
         })),

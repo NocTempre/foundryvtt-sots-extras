@@ -1,0 +1,1 @@
+- Who finds a clue is picked on its sheet, never typed: abilities from the sheet's list, Allegiances as their journal entries (pick an imported one or drop any entry). Older worlds' Allegiance names are linked once on the GM's load; a name with no match is shown on the clue until dismissed.

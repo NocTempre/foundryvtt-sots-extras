@@ -7,15 +7,20 @@
  * kept with the table's progress, never on the item.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { keyOf } from "../sheet/layout.mjs";
-import { ability } from "../sheet/abilities.mjs";
-import { allegianceKey } from "../importer/allegiance.mjs";
+import { ABILITIES, ability } from "../sheet/abilities.mjs";
+import { allegianceChoices, allegianceName, isUuid, migrateAllegiances } from "./allegiances.mjs";
 
 /**
  * An ability's name by its key, as the sheet prints it.
  * @param {string} key
  */
 export const abilityName = (key) => ability(key)?.name ?? key;
+
+/**
+ * Who a finder is, by what a clue stores: an ability's key or an Allegiance's uuid.
+ * @param {string} value
+ */
+export const finderName = (value) => (isUuid(value) ? allegianceName(value) : abilityName(value));
 
 /** The item type, as Foundry names a module's own types. */
 export const CLUE = `${MODULE_ID}.clue`;
@@ -43,20 +48,36 @@ export class ClueData extends foundry.abstract.TypeDataModel {
       gm: new f.StringField({ blank: true, initial: "" }),
       note: new f.StringField({ blank: true, initial: "" }),
       abilities: names(),
+      // the Allegiances that find it, by their journal entries' uuids
       allegiances: names(),
-      allies: names(),
+      // names an older world gave that no imported Allegiance has: shown until the GM links them
+      unlinked: names(),
       general: new f.BooleanField({ initial: false }),
       core: new f.BooleanField({ initial: false }),
       together: new f.BooleanField({ initial: false }),
       after: new f.StringField({ blank: true, initial: "" }),
     };
   }
+
+  /**
+   * An older clue kept its Allegiances twice: folded keys to match, and the
+   * book's names to show. The names are what the GM's load resolves to
+   * uuids (allegiances.mjs), so they take the keys' place here.
+   * @override
+   */
+  static migrateData(/** @type {any} */ source) {
+    if (Array.isArray(source.allies) && Array.isArray(source.allegiances)) {
+      source.allegiances = source.allegiances.map((/** @type {string} */ v, /** @type {number} */ i) => (isUuid(v) ? v : source.allies[i] ?? v));
+      delete source.allies;
+    }
+    return super.migrateData(source);
+  }
 }
 
 /**
  * A clue item as the scene screen reads a clue.
  * @param {any} item
- * @returns {import("../importer/clues.mjs").Clue & {uuid: string, allies: string[]}}
+ * @returns {import("../importer/clues.mjs").Clue & {uuid: string, unlinked: string[]}}
  */
 export function clueOf(item) {
   const s = item.system;
@@ -65,7 +86,7 @@ export function clueOf(item) {
     uuid: String(item.uuid),
     abilities: [...s.abilities],
     allegiances: [...s.allegiances],
-    allies: s.allies.length ? [...s.allies] : [...s.allegiances],
+    unlinked: [...s.unlinked],
     general: Boolean(s.general),
     core: Boolean(s.core),
     together: Boolean(s.together),
@@ -78,11 +99,11 @@ export function clueOf(item) {
 
 /**
  * A clue's item name: who finds it, then the start of what they learn.
- * @param {{text: string, abilities: string[], allies?: string[], allegiances: string[], general: boolean}} clue
- * @param {(key: string) => string} nameOf an ability's name by its key
+ * @param {{text: string, abilities: string[], allegiances: string[], general: boolean}} clue
+ * @param {(key: string) => string} nameOf a finder's name by what the clue stores: an ability's key, an Allegiance's uuid or name
  */
 export function clueName(clue, nameOf) {
-  const who = clue.general ? t("Anyone") : [...clue.abilities.map(nameOf), ...(clue.allies ?? clue.allegiances)].join(", ");
+  const who = clue.general ? t("Anyone") : [...clue.abilities, ...clue.allegiances].map(nameOf).join(", ");
   const said = clue.text.replace(/\s+/g, " ").trim();
   const start = said.length > 60 ? `${said.slice(0, 60).replace(/\s+\S*$/, "")}…` : said;
   return who ? `${who}: ${start}` : start;
@@ -95,7 +116,7 @@ export class ClueSheet extends HandlebarsApplicationMixin(foundry.applications.s
     position: { width: 480, height: "auto" },
     window: { resizable: true },
     form: { submitOnChange: true },
-    actions: { giveTo: ClueSheet.#onGiveTo },
+    actions: { giveTo: ClueSheet.#onGiveTo, unlink: ClueSheet.#onUnlink },
   });
 
   static PARTS = { body: { template: `modules/${MODULE_ID}/templates/clue-sheet.hbs` } };
@@ -114,6 +135,33 @@ export class ClueSheet extends HandlebarsApplicationMixin(foundry.applications.s
     await giveDialog(this.document);
   }
 
+  /** A name an older world gave, taken off once the GM has linked its Allegiance or does not want it. */
+  /** @this {ClueSheet} */
+  static async #onUnlink(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    const item = /** @type {any} */ (this.document);
+    const name = target.dataset.name ?? "";
+    await item.update({ "system.unlinked": item.system.unlinked.filter((/** @type {string} */ n) => n !== name) });
+  }
+
+  /**
+   * A journal entry dropped on the Allegiances adds it as one that finds the clue.
+   * @override
+   */
+  async _onRender(/** @type {any} */ context, /** @type {any} */ options) {
+    await super._onRender(context, options);
+    const zone = this.element.querySelector(".sots-clue-allies");
+    zone?.addEventListener("dragover", (event) => event.preventDefault());
+    zone?.addEventListener("drop", (event) => void this.#onDropAllegiance(/** @type {DragEvent} */ (event)));
+  }
+
+  /** @param {DragEvent} event */
+  async #onDropAllegiance(event) {
+    const data = /** @type {any} */ (foundry.applications.ux.TextEditor.implementation.getDragEventData(event));
+    if (data?.type !== "JournalEntry" || !data.uuid || !this.isEditable) return;
+    const item = /** @type {any} */ (this.document);
+    if (!item.system.allegiances.includes(data.uuid)) await item.update({ "system.allegiances": [...item.system.allegiances, data.uuid] });
+  }
+
   /** @override */
   async _prepareContext(/** @type {any} */ options) {
     const context = await super._prepareContext(options);
@@ -124,24 +172,14 @@ export class ClueSheet extends HandlebarsApplicationMixin(foundry.applications.s
       system: s,
       editable: this.isEditable,
       isGM: Boolean(game.user?.isGM),
-      lists: { abilities: s.abilities.map(abilityName).join("\n"), allegiances: s.allies.length ? s.allies.join("\n") : s.allegiances.join("\n") },
+      // every ability the sheet prints, and any key the clue holds that the registry does not
+      abilityOptions: [...ABILITIES.filter((a) => a.kind !== "track").map((a) => ({ value: a.key, label: a.name })), ...s.abilities.filter((k) => !ability(k)).map((k) => ({ value: k, label: t("UnknownAbility", { key: k }) }))],
+      // every imported Allegiance, and any other journal entry the GM dropped in
+      allegianceOptions: [...allegianceChoices().map((a) => ({ value: a.uuid, label: a.name })), ...s.allegiances.filter((u) => !allegianceChoices().some((a) => a.uuid === u)).map((u) => ({ value: u, label: allegianceName(u) || t("MissingAllegiance") }))],
+      unlinked: s.unlinked,
     });
   }
 
-  /** @override */
-  _processFormData(/** @type {any} */ event, /** @type {any} */ form, /** @type {any} */ formData) {
-    const data = super._processFormData(event, form, formData);
-    // a list is typed one name a line
-    const lines = (/** @type {unknown} */ v) => String(v ?? "").split("\n").map((x) => x.trim()).filter(Boolean);
-    const system = /** @type {any} */ (data).system ?? {};
-    if (typeof system.abilities === "string") system.abilities = lines(system.abilities).map(keyOf);
-    if (typeof system.allies === "string") {
-      system.allies = lines(system.allies);
-      // the names typed are also what a hero's Allegiances match
-      system.allegiances = system.allies.map((/** @type {string} */ a) => allegianceKey(a));
-    }
-    return data;
-  }
 }
 
 export function registerClues() {
@@ -149,4 +187,6 @@ export function registerClues() {
     Object.assign(CONFIG.Item.dataModels, { [CLUE]: ClueData });
     foundry.applications.apps.DocumentSheetConfig.registerSheet(foundry.documents.Item, MODULE_ID, ClueSheet, { types: /** @type {any} */ ([CLUE]), makeDefault: true, label: "SOTS-EXTRAS.Clue.Sheet" });
   });
+  // clues an older world kept with Allegiance names get their uuids, once
+  Hooks.once("ready", () => void migrateAllegiances());
 }

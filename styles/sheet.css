@@ -1205,7 +1205,13 @@
   flex: 1;
 }
 
-/* States, last so nothing above overrides them */
+/* States, last so nothing above overrides them; a circle reached by keyboard shows where it is */
+.sots-extras .sots-pip:focus-visible,
+.sots-extras .sots-tpip:focus-visible {
+  outline: 2px solid var(--sots-extras-talent);
+  outline-offset: 1px;
+}
+
 .sots-extras .sots-pip:hover:not(:disabled),
 .sots-extras .sots-tpip:hover:not(:disabled) {
   box-shadow: 0 0 0 2px #b0650a;

@@ -30,12 +30,17 @@ test("a player cuts their hero's portrait from an imported picture", async ({ gm
     await player.locator(".sots-portrait-img").click();
     const picker = player.locator(`#sots-extras-picker-${heroId}`);
     await expect(picker.locator(".sots-picker-grid button").first()).toBeVisible();
-    // only what the import took is listed, filtered by kind
-    const all = await picker.locator(".sots-picker-grid button").count();
-    const library = await player.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "library").length);
-    expect(all).toBe(library);
+    // only what the import took is listed, and for a player nothing the GM has not shown: no handout, no foe
+    const library = await player.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "library"));
+    const open = library.filter((/** @type {any} */ e) => ["cover", "logo", "paper", "ribbon"].includes(e.use));
+    await expect(picker.locator(".sots-picker-grid button")).toHaveCount(open.length);
+    await expect(picker.locator("[data-action=kind][data-use=handout], [data-action=kind][data-use=foe]")).toHaveCount(0);
+    // once the GM has put a handout in front of the table, it can be picked
+    const handout = library.find((/** @type {any} */ e) => e.use === "handout");
+    await gm.evaluate((img) => /** @type {any} */ (game).settings.set("sots-extras", "stage", { shown: [{ title: "", img }] }), handout.path);
+    await player.evaluate((id) => /** @type {any} */ (foundry).applications.instances.get(`sots-extras-picker-${id}`).render(), heroId);
     await picker.locator("[data-action=kind][data-use=handout]").click();
-    expect(await picker.locator(".sots-picker-grid button").count()).toBeLessThan(all);
+    await expect(picker.locator(".sots-picker-grid button")).toHaveCount(1);
     await picker.locator(".sots-picker-grid button").first().click();
     const box = picker.locator(".sots-crop-box");
     await expect(box).toBeVisible();

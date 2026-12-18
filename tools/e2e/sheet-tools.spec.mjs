@@ -58,6 +58,11 @@ test("groups fold and stay folded, edge tabs jump, and a selected hero shows the
     await expect(mini.locator(".sots-mini-track.is-health output")).toContainText("6");
     await mini.locator(".sots-mini-track.is-health [data-step='1']").click();
     await expect(mini.locator(".sots-mini-track.is-health output")).toContainText("7");
+    // it stops at the maximum
+    await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).items.find((/** @type {any} */ i) => i.getFlag("sots-extras", "key") === "health").update({ system: { pool: 10 } }), ids.actor);
+    await expect(mini.locator(".sots-mini-track.is-health output")).toContainText("10");
+    await mini.locator(".sots-mini-track.is-health [data-step='1']").click();
+    await expect.poll(() => gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).items.find((/** @type {any} */ i) => i.getFlag("sots-extras", "key") === "health").system.pool, ids.actor)).toBe(10);
     // it sits above the hotbar
     const box = await mini.boundingBox();
     const hotbar = await gm.locator("#hotbar").boundingBox();

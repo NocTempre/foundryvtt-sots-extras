@@ -34,6 +34,27 @@ async function savePortrait(actor, blob) {
   await actor.update({ img: `${path}?v=${Date.now()}` });
 }
 
+/** Pictures that give nothing away, which any user may pick from. */
+const OPEN_USES = new Set(["cover", "logo", "paper", "ribbon"]);
+
+/**
+ * The imported pictures this user may pick from: all of them for the GM; for
+ * a player only those that give nothing away and those the GM has put in
+ * front of the table.
+ * @returns {import("./art.mjs").Imported[]}
+ */
+function open() {
+  const all = library();
+  if (game.user?.isGM) return all;
+  let shown = /** @type {string[]} */ ([]);
+  try {
+    shown = (/** @type {any} */ (game.settings?.get(MODULE_ID, "stage"))?.shown ?? []).map((/** @type {any} */ s) => String(s.img));
+  } catch {
+    // no stage yet
+  }
+  return all.filter((e) => OPEN_USES.has(e.use) || shown.includes(e.path));
+}
+
 export class ArtPicker extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     classes: ["sots-extras", "sots-picker"],
@@ -63,7 +84,7 @@ export class ArtPicker extends HandlebarsApplicationMixin(ApplicationV2) {
   /** @override */
   async _prepareContext(/** @type {any} */ options) {
     const context = await super._prepareContext(options);
-    const all = library();
+    const all = open();
     const kinds = [...new Set(all.map((e) => e.use))];
     const books = [...new Map(all.map((e) => [e.book, e.label])).entries()].map(([id, label]) => ({ id, label, on: id === this.#book }));
     const shown = all.filter((e) => (this.#kind === "all" || e.use === this.#kind) && (!this.#book || e.book === this.#book));
@@ -148,7 +169,7 @@ export class ArtPicker extends HandlebarsApplicationMixin(ApplicationV2) {
    * @param {HTMLElement} target
    */
   static #onPick(_event, target) {
-    this.#picked = library().find((e) => e.path === target.dataset.path) ?? null;
+    this.#picked = open().find((e) => e.path === target.dataset.path) ?? null;
     this.#crop = null;
     void this.render();
   }

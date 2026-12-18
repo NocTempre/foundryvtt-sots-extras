@@ -5,7 +5,7 @@
  * let go.
  */
 import { MODULE_ID } from "./pack.mjs";
-import { GENERAL, TRACKS, keyOf } from "./layout.mjs";
+import { CIRCLES, GENERAL, TRACKS, keyOf } from "./layout.mjs";
 import { abilitiesByKey } from "./hero-sheet.mjs";
 import { rollTest } from "./rolls.mjs";
 
@@ -63,7 +63,8 @@ async function act(event) {
   const item = actor.items.get(target.dataset.item);
   if (target.dataset.mini === "open") return actor.sheet?.render(true);
   if (!item) return;
-  if (target.dataset.mini === "step") return item.system.setPool(Number(item.system.pool ?? 0) + Number(target.dataset.step));
+  // a track runs from its printed floor up to its maximum
+  if (target.dataset.mini === "step") return item.system.setPool(Math.min(Number(item.system.rating ?? 0), Math.max(CIRCLES.trackMin, Number(item.system.pool ?? 0) + Number(target.dataset.step))));
   if (target.dataset.mini === "test") return rollTest(item);
 }
 

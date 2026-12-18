@@ -1,0 +1,3 @@
+- A player's art picker lists only art that gives nothing away, and pictures the GM has shown the table.
+- A portrait cut with the picker stays when the book is imported again.
+- A circle on the hero sheet reached by keyboard shows a focus ring.

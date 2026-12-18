@@ -92,7 +92,7 @@ async function writeNpc(reg, key, entry, values, art) {
     name: String(values.name),
     // the prose that brings them in, for the GM
     "system.notes": values.biography ? `<p>${foundry.utils.escapeHTML(String(values.biography).replace(/\s*\n\s*/g, " "))}</p>` : "",
-    ...(figure ? { img: figure.path } : {}),
+    ...(figure && !String(actor?.img ?? "").includes("/portraits/") ? { img: figure.path } : {}),
     [`flags.${MODULE_ID}.npc`]: { scene: Number(entry.scene) },
   });
   return { name: String(actor?.name ?? key), misses: values.biography ? [] : ["biography"] };
@@ -123,7 +123,9 @@ async function writeFoe(reg, key, values, art) {
   const { update, misses } = foeUpdate(values);
   const actor = await stamped(`${reg.book.id}.${key}`, reg, "npc", String(update.name ?? key));
   const figure = art.find((a) => a.foe === key);
-  await actor?.update(figure ? { ...update, img: figure.path } : update);
+  // a portrait the table cut for itself stays over the book's figure
+  const cut = String(actor?.img ?? "").includes("/portraits/");
+  await actor?.update(figure && !cut ? { ...update, img: figure.path } : update);
   return { name: String(actor?.name ?? key), misses };
 }
 

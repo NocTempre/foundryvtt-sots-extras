@@ -18,6 +18,7 @@ import { MODULE_ID } from "./pack.mjs";
 import { rollDamage, rollFoeAttack } from "./rolls.mjs";
 import { add, read, remove, update } from "./lists.mjs";
 import { pickPortrait } from "./art-picker.mjs";
+import { sizeForFont } from "./scale.mjs";
 
 
 const FOE = "foe";
@@ -29,6 +30,15 @@ const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
 
 export class FoeSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
+  /**
+   * The window opens at a size that grows with core's Font Size, as its rem contents do.
+   * @override
+   */
+  async _preFirstRender(context, options) {
+    await super._preFirstRender(context, options);
+    sizeForFont(this, options, 900, 640);
+  }
+
   static DEFAULT_OPTIONS = {
     classes: ["sots-extras", "sots-hero", "sots-foe"],
     position: { width: 900, height: 640 },

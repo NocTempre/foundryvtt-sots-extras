@@ -41,6 +41,7 @@ import { CLUE } from "../adventure/clue.mjs";
 import { foundClues, giveClue, takeClue } from "../adventure/found.mjs";
 import { byScene } from "../adventure/found-list.mjs";
 import { adventures, sceneDocs } from "../adventure/scenes.mjs";
+import { scaled, sizeForFont } from "./scale.mjs";
 
 const t = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Sheet.${key}`, data) ?? key;
 const SHEET = "sheet";
@@ -160,6 +161,17 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     return async function (event, target) {
       if (this.isEditable) await fn.call(this, event, target);
     };
+  }
+
+  /**
+   * The window opens at a size that grows with core's Font Size, as its rem contents do.
+   * @override
+   */
+  async _preFirstRender(context, options) {
+    await super._preFirstRender(context, options);
+    // a sheet closed in the mini view keeps its full size for when it leaves it
+    const size = sizeForFont(this, options, 900, 1000, this.#big ?? this.position);
+    if (size && this.#big) this.#big = size;
   }
 
   static DEFAULT_OPTIONS = {
@@ -915,7 +927,7 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     // the mini view shrinks the window to fit; leaving it gives the old size back
     if (mini && !this.#big) {
       this.#big = { width: Number(this.position.width), height: Number(this.position.height) };
-      this.setPosition({ width: 380, height: "auto" });
+      this.setPosition({ width: scaled(380), height: "auto" });
     } else if (!mini && this.#big) {
       this.setPosition(this.#big);
       this.#big = null;

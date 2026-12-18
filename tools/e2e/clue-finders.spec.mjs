@@ -72,6 +72,25 @@ test("clue finders are picks: Allegiances are uuids, old names are linked once, 
   await sheet.locator(".sots-clue-unlinked [data-action=unlink]").click();
   await expect.poll(async () => (await system()).unlinked).toEqual([]);
 
+  // a hero's typed Allegiance line is linked by dropping the entry on it: side and rating stay
+  const hero = await gm.evaluate(async (name) => {
+    const g = /** @type {any} */ (game);
+    await g.items.getName(name)?.sheet?.close();
+    const pc = await /** @type {any} */ (foundry.documents.Actor).create({ name: "sots-extras allegiance line", type: "pc", flags: { "sots-extras": { sheet: { allegiances: [{ id: "line1", name: "typed by hand", side: "against", rating: 2, pool: 2 }] } } } });
+    await pc.sheet.render({ force: true });
+    return pc.id;
+  }, OLD);
+  const line = gm.locator(".sots-hero [data-entry=line1]");
+  await expect(line).toBeVisible();
+  const onLine = await gm.evaluateHandle((uuid) => {
+    const dt = new DataTransfer();
+    dt.setData("text/plain", JSON.stringify({ type: "JournalEntry", uuid }));
+    return dt;
+  }, factionUuid);
+  await line.dispatchEvent("drop", { dataTransfer: onLine });
+  await expect.poll(() => gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).getFlag("sots-extras", "sheet").allegiances.map((/** @type {any} */ e) => [e.id, e.name, e.uuid, e.side, e.rating]), hero)).toEqual([["line1", FACTION, factionUuid, "against", 2]]);
+  await gm.evaluate(async (id) => { const a = /** @type {any} */ (game).actors.get(id); await a.sheet.close(); await a.delete(); }, hero);
+
   await gm.evaluate(async ([name, clue]) => {
     const g = /** @type {any} */ (game);
     await g.items.getName(clue)?.sheet?.close();

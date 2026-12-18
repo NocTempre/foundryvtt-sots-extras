@@ -790,6 +790,9 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     if (!this.isEditable) return;
     const doc = data?.uuid ? /** @type {any} */ (await foundry.utils.fromUuid(data.uuid)) : null;
     if (!doc?.name) return;
+    // dropped on a line already there: that line links to it, keeping its side and rating
+    const onto = /** @type {HTMLElement} */ (event.target)?.closest?.("[data-entry]")?.getAttribute("data-entry");
+    if (onto) return this.#writeList(list, update(list, this.#sheet()[list], onto, { name: doc.name, uuid: doc.uuid }));
     await this.#writeList(list, add(list, this.#sheet()[list], foundry.utils.randomID(), { name: doc.name, uuid: doc.uuid }));
   }
 

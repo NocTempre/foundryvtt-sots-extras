@@ -1,29 +1,41 @@
 /*
- * The scene screen, as the design board lays it out at Foundry's smallest
- * screen: a title bar with the scene, the Map / Stage switch and where it
- * leads; a rail on the left; the stage in the middle with what is presented,
- * who speaks and the cast strip; panes folded into tabs on the right.
+ * The scene screen, as the design board lays it out: a title bar with the
+ * scene, the Map / Stage switch and where it leads; a rail on the left; the
+ * stage in the middle with what is presented, who speaks and the cast strip;
+ * panes folded into tabs on the right.
+ *
+ * Its skin is the hero sheet's book page (sheet.css sets ink, paper and text
+ * on this window too); Foundry sets its scale: every size is in rem, so the
+ * core Font Size setting grows the whole screen. One token block, no colour
+ * outside it. Amber means one thing only: what is live at the table now.
  */
 .sots-extras.sots-dashboard {
-  --sots-extras-slate: #2b333b;
-  --sots-extras-slate-soft: #36424c;
-  --sots-extras-stone: #e4ddd1;
-  --sots-extras-rule: #d6cdbe;
-  --sots-extras-fold: #c9bfae;
-  --sots-extras-amber: #e9a03b;
-  --sots-extras-glow: #f3d9a6;
-  --sots-extras-moss: #4f5a27;
-  --sots-extras-wine: #80184e;
-  --sots-extras-cream: #efe9dc;
-  --sots-extras-shade: #3e423a;
+  --sots-extras-night: #262c33;
+  --sots-extras-night-soft: #3a444e;
+  --sots-extras-on-night: #f3ece0;
+  --sots-extras-muted: #5e4b40;
+  --sots-extras-rule: rgb(110 31 23 / 22%);
+  --sots-extras-live: #e9a03b;
+  --sots-extras-live-soft: #f6e2b8;
+  --sots-extras-found: #4f5a27;
+  --sots-extras-foe: #80184e;
+  --sots-extras-foe-soft: #9a3a68;
+  --sots-extras-health: #b3261e;
+  --sots-extras-morale: #3156a6;
+  --sots-extras-empty: #9a948a;
+  --sots-extras-shadow: rgb(0 0 0 / 45%);
+  --sots-extras-bar: 2.5rem;
+  --sots-extras-display: "Uncial Antiqua", "EB Garamond", serif;
+  --sots-extras-serif: "EB Garamond", georgia, serif;
 
   border: 0;
   border-radius: 0;
   background: none;
-  color: #232a36;
-  font-family: "EB Garamond", Georgia, serif;
-  font-size: 13px;
-  box-shadow: 0 0 0 1px #000, 0 8px 24px #000a;
+  color: var(--sots-extras-text);
+  font-family: var(--sots-extras-serif);
+  font-size: 1rem;
+  line-height: 1.35;
+  box-shadow: 0 0 0 1px var(--sots-extras-night), 0 0.5rem 1.5rem var(--sots-extras-shadow);
 }
 
 .sots-extras.sots-dashboard > .window-header {
@@ -38,30 +50,105 @@
 
 .sots-extras.sots-dashboard .sots-screen {
   display: grid;
-  grid-template-rows: 30px minmax(0, 1fr);
+  grid-template-rows: var(--sots-extras-bar) minmax(0, 1fr);
   width: 100%;
   height: 100%;
   container-type: inline-size;
 }
 
+/* Buttons. Secondary by default: paper with an ink rule. The fight pane's chat cards keep core's own. */
+.sots-extras.sots-dashboard :where(button:not(.sots-fight-log *)) {
+  display: inline-flex;
+  gap: 0.25rem;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid var(--sots-extras-rule);
+  border-radius: 2px;
+  background: var(--sots-extras-cream);
+  color: var(--sots-extras-text);
+  font: inherit;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  white-space: nowrap;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.sots-extras.sots-dashboard :where(button:not(.sots-fight-log *):enabled):hover {
+  border-color: var(--sots-extras-ink);
+  background: var(--sots-extras-paper-deep);
+}
+
+.sots-extras.sots-dashboard :where(button:disabled) {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.sots-extras.sots-dashboard button:focus-visible,
+.sots-extras.sots-dashboard input:focus-visible,
+.sots-extras.sots-dashboard select:focus-visible,
+.sots-extras.sots-dashboard textarea:focus-visible,
+.sots-extras.sots-dashboard summary:focus-visible,
+.sots-extras.sots-dashboard a:focus-visible {
+  outline: 2px solid var(--sots-extras-live);
+  outline-offset: 1px;
+  box-shadow: none;
+}
+
+/* Primary: an act that changes the table (reveal, present, go), in the book's banner ink */
+.sots-extras.sots-dashboard .sots-screen-go,
+.sots-extras.sots-dashboard .sots-dashboard-go {
+  border-color: var(--sots-extras-ink);
+  background: var(--sots-extras-ink);
+  color: var(--sots-extras-cream);
+  font-weight: 600;
+}
+
+.sots-extras.sots-dashboard .sots-screen-go:hover,
+.sots-extras.sots-dashboard .sots-dashboard-go:hover {
+  border-color: var(--sots-extras-ink-soft);
+  background: var(--sots-extras-ink-soft);
+}
+
+/* Fields on the page: the screen's own colours in either Foundry theme */
+.sots-extras.sots-dashboard :where(textarea),
+.sots-extras.sots-dashboard :where(input[type="text"]) {
+  color: var(--sots-extras-text);
+  font-family: var(--sots-extras-serif);
+  font-size: 1rem;
+}
+
+.sots-extras.sots-dashboard :where(textarea)::placeholder,
+.sots-extras.sots-dashboard :where(input)::placeholder {
+  color: var(--sots-extras-muted);
+  opacity: 1;
+}
+
 /* the title bar */
 .sots-extras.sots-dashboard .sots-screen-bar {
   display: flex;
-  gap: 6px;
+  gap: 0.5rem;
   align-items: center;
-  padding: 0 8px;
-  background: var(--sots-extras-slate);
-  color: var(--sots-extras-cream);
+  min-width: 0;
+  padding: 0 0.625rem;
+  background: var(--sots-extras-night);
+  color: var(--sots-extras-on-night);
+  font-size: 0.9375rem;
 }
 
 .sots-extras.sots-dashboard .is-player .sots-screen-bar {
-  background: var(--sots-extras-shade);
+  background: var(--sots-extras-night-soft);
 }
 
 .sots-extras.sots-dashboard .sots-screen-bar select[name="scene"],
 .sots-extras.sots-dashboard .sots-screen-title {
   min-width: 0;
-  max-width: 22rem;
+  max-width: 26rem;
   height: auto;
   margin-right: auto;
   padding: 0;
@@ -69,17 +156,17 @@
   border: 0;
   background: none;
   color: inherit;
-  font: 400 16px "Uncial Antiqua", serif;
+  font: 400 1.25rem/1.2 var(--sots-extras-display);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
 .sots-extras.sots-dashboard .sots-screen-bar select option {
-  background: var(--sots-extras-slate);
+  background: var(--sots-extras-night);
+  font-family: var(--sots-extras-serif);
 }
 
 .sots-extras.sots-dashboard .sots-dashboard-kind {
-  font-size: 12px;
   font-style: italic;
   opacity: 0.85;
 }
@@ -93,10 +180,10 @@
 }
 
 .sots-extras.sots-dashboard .sots-dashboard-trail li {
-  min-width: 15px;
-  padding: 0 2px;
-  background: var(--sots-extras-slate-soft);
-  font-size: 10px;
+  min-width: 1.375rem;
+  padding: 0 0.25rem;
+  background: var(--sots-extras-night-soft);
+  font-size: 0.8125rem;
   text-align: center;
   opacity: 0.6;
 }
@@ -106,71 +193,22 @@
 }
 
 .sots-extras.sots-dashboard .sots-dashboard-trail li.is-current {
-  background: var(--sots-extras-cream);
-  color: #232a36;
+  background: var(--sots-extras-live);
+  color: var(--sots-extras-text);
+  font-weight: 700;
   opacity: 1;
-}
-
-.sots-extras.sots-dashboard .sots-screen-seg {
-  display: inline-flex;
-}
-
-.sots-extras.sots-dashboard button {
-  width: auto;
-  height: auto;
-  min-height: 0;
-  margin: 0;
-  padding: 1px 7px;
-  border: 0;
-  border-radius: 0;
-  background: var(--sots-extras-cream);
-  color: #232a36;
-  font: inherit;
-  font-size: 12px;
-  line-height: 1.4;
-  white-space: nowrap;
-  box-shadow: none;
-}
-
-.sots-extras.sots-dashboard .sots-screen-seg button {
-  background: var(--sots-extras-slate-soft);
-  color: var(--sots-extras-cream);
-}
-
-.sots-extras.sots-dashboard .sots-screen-seg button.is-on {
-  background: var(--sots-extras-cream);
-  color: #232a36;
-}
-
-.sots-extras.sots-dashboard .sots-dashboard-go,
-.sots-extras.sots-dashboard .sots-screen-go {
-  background: var(--sots-extras-amber);
-}
-
-.sots-extras.sots-dashboard .sots-screen-close {
-  background: none;
-  color: var(--sots-extras-cream);
 }
 
 /* the body: rail, stage, tabs, pane */
 .sots-extras.sots-dashboard .sots-screen-body {
   display: grid;
   position: relative;
-  grid-template-columns: 0 var(--sots-extras-screen-rail, 220px) minmax(0, 1fr) 26px 0;
+  grid-template-columns: 0 var(--sots-extras-screen-rail, 17rem) minmax(0, 1fr) 2rem 0;
   min-height: 0;
 }
 
 .sots-extras.sots-dashboard .is-right .sots-screen-body {
-  grid-template-columns: 26px 0 minmax(0, 1fr) 26px var(--sots-extras-screen-pane, 220px);
-}
-
-.sots-extras.sots-dashboard .sots-screen-fold {
-  display: none;
-  grid-column: 1;
-  padding: 8px 0;
-  background: var(--sots-extras-fold);
-  writing-mode: vertical-rl;
-  transform: rotate(180deg);
+  grid-template-columns: 2rem 0 minmax(0, 1fr) 2rem var(--sots-extras-screen-pane, 17rem);
 }
 
 .sots-extras.sots-dashboard .sots-screen-rail {
@@ -188,25 +226,34 @@
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  padding: 6px 8px;
-  background: var(--sots-extras-stone);
+  padding: 0.5rem 0.75rem;
+  background: var(--sots-extras-paper);
 }
 
+/* section heads: the sheet's small-caps serif in ink, a rule under */
 .sots-extras.sots-dashboard .sots-screen-rail h4,
-.sots-extras.sots-dashboard .sots-screen-pane h4 {
+.sots-extras.sots-dashboard .sots-screen-pane h4,
+.sots-extras.sots-dashboard .sots-dashboard-looking h5 {
   display: flex;
+  gap: 0.5rem;
   justify-content: space-between;
   align-items: baseline;
-  margin: 0 0 4px;
+  margin: 0 0 0.375rem;
+  padding-bottom: 0.125rem;
   border: 0;
-  color: var(--sots-extras-slate);
-  font: 400 14px "Uncial Antiqua", serif;
+  border-bottom: 1px solid var(--sots-extras-ink);
+  color: var(--sots-extras-ink);
+  font: 600 1.125rem/1.25 var(--sots-extras-serif);
+  font-variant: small-caps;
+  letter-spacing: 0.03em;
 }
 
 .sots-extras.sots-dashboard .sots-screen-rail h4 small,
 .sots-extras.sots-dashboard .sots-screen-pane h4 small {
-  color: #5b5348;
-  font: 400 11px "EB Garamond", serif;
+  color: var(--sots-extras-muted);
+  font: italic 400 0.875rem var(--sots-extras-serif);
+  font-variant: normal;
+  letter-spacing: 0;
 }
 
 .sots-extras.sots-dashboard .sots-screen-scroll {
@@ -217,33 +264,42 @@
 
 .sots-extras.sots-dashboard .sots-dashboard-owed,
 .sots-extras.sots-dashboard .sots-dashboard-clear {
-  margin: 0 0 4px;
-  padding: 2px 5px;
-  border-left: 4px solid var(--sots-extras-wine);
-  background: var(--sots-extras-rule);
-  font-size: 11.5px;
+  margin: 0 0 0.5rem;
+  padding: 0.25rem 0.5rem;
+  border-left: 4px solid var(--sots-extras-foe);
+  background: var(--sots-extras-paper-deep);
+  font-size: 0.875rem;
 }
 
 .sots-extras.sots-dashboard .sots-dashboard-clear {
-  border-left-color: var(--sots-extras-moss);
+  border-left-color: var(--sots-extras-found);
 }
 
+/* the scene's beats, as tabs over its clues */
 .sots-extras.sots-dashboard .sots-dashboard-tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px;
-  margin-bottom: 4px;
+  gap: 0.25rem;
+  margin-bottom: 0.5rem;
 }
 
 .sots-extras.sots-dashboard .sots-dashboard-tabs button {
-  padding: 0 4px;
-  background: var(--sots-extras-rule);
-  font-size: 10.5px;
+  padding: 0 0.375rem;
+  font-size: 0.8125rem;
 }
 
 .sots-extras.sots-dashboard .sots-dashboard-tabs button.is-open {
-  background: var(--sots-extras-slate-soft);
+  border-color: var(--sots-extras-ink);
+  background: var(--sots-extras-ink);
   color: var(--sots-extras-cream);
+}
+
+.sots-extras.sots-dashboard .sots-dashboard-tabs button.is-done::before {
+  content: "\2713";
+}
+
+.sots-extras.sots-dashboard .sots-dashboard-tabs button.is-ahead {
+  opacity: 0.75;
 }
 
 /* a clue: its box, its chips, its text */
@@ -258,116 +314,127 @@
 
 .sots-extras.sots-dashboard .sots-dashboard-clue {
   display: grid;
-  grid-template-columns: 11px minmax(0, 1fr);
-  gap: 5px;
-  padding: 3px 0;
+  grid-template-columns: 0.875rem minmax(0, 1fr);
+  gap: 0.375rem;
+  padding: 0.375rem 0.25rem 0.375rem 0;
   border-bottom: 1px solid var(--sots-extras-rule);
-  font-size: 12px;
-  line-height: 1.3;
 }
 
 .sots-extras.sots-dashboard .sots-dashboard-clue.is-follow {
-  margin-left: 10px;
+  margin-left: 0.75rem;
 }
 
 .sots-extras.sots-dashboard .sots-dashboard-clue.is-lit {
-  background: var(--sots-extras-glow);
-  outline: 2px solid var(--sots-extras-amber);
-  outline-offset: -1px;
+  padding-left: 0.375rem;
+  border-left: 3px solid var(--sots-extras-live);
+  background: var(--sots-extras-live-soft);
 }
 
 .sots-extras.sots-dashboard .sots-dashboard-box {
-  width: 10px;
-  height: 10px;
-  margin-top: 3px;
-  border: 1.5px solid var(--sots-extras-slate-soft);
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-top: 0.25rem;
+  border: 1.5px solid var(--sots-extras-ink);
 }
 
 .sots-extras.sots-dashboard .is-found .sots-dashboard-box {
-  border-color: var(--sots-extras-moss);
-  background: var(--sots-extras-moss);
+  border-color: var(--sots-extras-found);
+  background: var(--sots-extras-found);
 }
 
-.sots-extras.sots-dashboard .sots-dashboard-chip {
+.sots-extras.sots-dashboard .sots-dashboard-chip,
+.sots-extras.sots-dashboard .sots-dashboard-core {
   display: inline-block;
-  margin-right: 2px;
-  padding: 0 3px;
-  background: var(--sots-extras-rule);
-  font-size: 10.5px;
+  margin-right: 0.25rem;
+  padding: 0 0.3125rem;
+  border: 1px solid var(--sots-extras-rule);
+  border-radius: 2px;
+  background: var(--sots-extras-paper-deep);
+  font-size: 0.8125rem;
+  line-height: 1.4;
 }
 
 .sots-extras.sots-dashboard .sots-dashboard-chip.is-held {
-  background: var(--sots-extras-slate-soft);
+  border-color: var(--sots-extras-ink);
+  background: var(--sots-extras-ink);
   color: var(--sots-extras-cream);
 }
 
 .sots-extras.sots-dashboard .sots-dashboard-core {
-  margin-right: 2px;
-  padding: 0 3px;
-  background: var(--sots-extras-amber);
-  font-size: 10.5px;
-  font-weight: 600;
+  border-color: var(--sots-extras-live);
+  background: var(--sots-extras-live);
+  font-variant: small-caps;
+  font-weight: 700;
 }
 
 .sots-extras.sots-dashboard .sots-dashboard-note,
 .sots-extras.sots-dashboard .sots-dashboard-none {
-  color: #5b5348;
+  color: var(--sots-extras-muted);
   font-style: italic;
+}
+
+.sots-extras.sots-dashboard .sots-dashboard-none {
+  display: block;
+  font-size: 0.875rem;
 }
 
 .sots-extras.sots-dashboard .sots-dashboard-gm {
   display: block;
-  color: var(--sots-extras-wine);
-  font-size: 11px;
+  margin-top: 0.125rem;
+  color: var(--sots-extras-foe);
+  font-size: 0.875rem;
   font-style: italic;
 }
 
 .sots-extras.sots-dashboard .sots-dashboard-clue-foot {
   display: flex;
-  gap: 4px;
+  flex-wrap: wrap;
+  gap: 0.375rem;
   align-items: center;
-  margin-top: 2px;
+  margin-top: 0.25rem;
 }
 
 .sots-extras.sots-dashboard .sots-dashboard-looking h5 {
-  display: flex;
-  gap: 6px;
   align-items: center;
-  justify-content: space-between;
-  margin: 4px 0;
-  border: 0;
-  color: var(--sots-extras-slate);
-  font: 400 14px "Uncial Antiqua", serif;
+  margin-top: 0.25rem;
 }
 
 .sots-extras.sots-dashboard .sots-dashboard-looking h6 {
-  margin: 8px 0 2px;
+  margin: 0.625rem 0 0.25rem;
   border: 0;
 }
 
-.sots-extras.sots-dashboard .sots-screen-tile.is-looking {
-  outline: 2px solid var(--sots-extras-amber);
-}
-
 .sots-extras.sots-dashboard .sots-dashboard-found {
-  color: var(--sots-extras-moss);
-  font-size: 11px;
+  color: var(--sots-extras-found);
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 
+/* a quiet text button: undo, back to every clue */
 .sots-extras.sots-dashboard .sots-dashboard-undo {
+  padding: 0;
+  border-color: transparent;
   background: none;
-  font-size: 10.5px;
+  color: var(--sots-extras-ink);
+  font-size: 0.8125rem;
+  font-variant: normal;
+  letter-spacing: 0;
   text-decoration: underline;
+}
+
+.sots-extras.sots-dashboard .sots-dashboard-undo:hover {
+  border-color: transparent;
+  background: none;
+  color: var(--sots-extras-ink-soft);
 }
 
 .sots-extras.sots-dashboard .sots-screen-leads li,
 .sots-extras.sots-dashboard .sots-screen-queue li {
   display: flex;
-  gap: 5px;
+  gap: 0.5rem;
   align-items: center;
-  padding: 3px 0;
+  padding: 0.375rem 0;
   border-bottom: 1px solid var(--sots-extras-rule);
-  font-size: 12px;
 }
 
 .sots-extras.sots-dashboard .sots-screen-leads li {
@@ -376,8 +443,8 @@
 
 .sots-extras.sots-dashboard .sots-screen-by {
   display: block;
-  color: #5b5348;
-  font-size: 10.5px;
+  color: var(--sots-extras-muted);
+  font-size: 0.8125rem;
 }
 
 .sots-extras.sots-dashboard .sots-screen-queue li > span:not(.sots-dashboard-chip) {
@@ -388,32 +455,46 @@
 }
 
 .sots-extras.sots-dashboard .sots-screen-queue li.is-on {
-  background: var(--sots-extras-glow);
+  margin: 0 -0.375rem;
+  padding-inline: 0.375rem;
+  border-left: 3px solid var(--sots-extras-live);
+  background: var(--sots-extras-live-soft);
 }
 
 .sots-extras.sots-dashboard .sots-screen-queue img {
-  width: 28px;
-  height: 28px;
-  border: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid var(--sots-extras-rule);
   object-fit: cover;
 }
 
 .sots-extras.sots-dashboard .sots-dashboard-pages button {
   display: block;
   width: 100%;
-  padding: 2px 0;
+  padding: 0.375rem 0;
+  overflow: hidden;
+  border: 0;
   border-bottom: 1px solid var(--sots-extras-rule);
+  border-radius: 0;
   background: none;
+  font-size: 0.9375rem;
   text-align: left;
+  text-overflow: ellipsis;
+}
+
+.sots-extras.sots-dashboard .sots-dashboard-pages button:where(:hover) {
+  border-color: var(--sots-extras-rule);
+  background: var(--sots-extras-paper-deep);
+  color: var(--sots-extras-ink);
 }
 
 .sots-extras.sots-dashboard .sots-screen-pane textarea {
   flex: 1;
   min-height: 6rem;
+  padding: 0.375rem 0.5rem;
   border: 1px solid var(--sots-extras-rule);
-  border-radius: 0;
-  background: #f3ece0;
-  font: inherit;
+  border-radius: 2px;
+  background: var(--sots-extras-cream);
 }
 
 .sots-extras.sots-dashboard .sots-screen-pane section {
@@ -429,50 +510,68 @@
 
 .sots-extras.sots-dashboard .sots-dashboard-sub,
 .sots-extras.sots-dashboard .sots-dashboard-empty {
-  color: #5b5348;
-  font-size: 11.5px;
+  color: var(--sots-extras-muted);
+  font-size: 0.875rem;
   font-style: italic;
 }
 
-/* the folded panes */
+.sots-extras.sots-dashboard .sots-screen > .sots-dashboard-empty {
+  margin: 0;
+  padding: 1.5rem;
+  background: var(--sots-extras-paper);
+  font-size: 1rem;
+}
+
+/* the folded panes: vertical tabs at the stage's edge */
+.sots-extras.sots-dashboard .sots-screen-fold,
+.sots-extras.sots-dashboard .sots-screen-tabs button {
+  padding: 0.75rem 0;
+  border-radius: 0;
+  background: var(--sots-extras-paper-deep);
+  font-size: 0.875rem;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+
+.sots-extras.sots-dashboard .sots-screen-fold {
+  display: none;
+  grid-column: 1;
+}
+
 .sots-extras.sots-dashboard .sots-screen-tabs {
   display: flex;
   grid-column: 4;
   flex-direction: column;
   gap: 2px;
-  padding-top: 4px;
-  background: var(--sots-extras-rule);
-}
-
-.sots-extras.sots-dashboard .sots-screen-tabs button {
-  padding: 8px 0;
-  background: var(--sots-extras-fold);
-  writing-mode: vertical-rl;
-  transform: rotate(180deg);
+  padding-top: 0.375rem;
+  background: var(--sots-extras-paper);
+  border-left: 1px solid var(--sots-extras-rule);
 }
 
 .sots-extras.sots-dashboard .sots-screen-tabs button.is-on {
-  background: var(--sots-extras-slate-soft);
+  border-color: var(--sots-extras-ink);
+  background: var(--sots-extras-ink);
   color: var(--sots-extras-cream);
 }
 
-/* the stage */
+/* the stage: the scene's backdrop under a dark veil, the page's panels over it */
 .sots-extras.sots-dashboard .sots-screen-stage {
   position: relative;
   grid-column: 3;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) auto auto;
-  gap: 6px;
+  gap: 0.5rem;
   min-height: 0;
-  padding: 8px;
+  padding: 0.625rem;
   overflow: hidden;
-  background: var(--sots-extras-backdrop, none) center / cover, var(--sots-extras-shade);
+  background: var(--sots-extras-backdrop, none) center / cover, var(--sots-extras-night);
 }
 
 .sots-extras.sots-dashboard .sots-screen-stage::after {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, #3e423acc, #a5947533), radial-gradient(ellipse 75% 70% at 50% 45%, transparent 40%, #3e423af0 100%);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--sots-extras-night) 80%, transparent), color-mix(in srgb, var(--sots-extras-night) 35%, transparent)), radial-gradient(ellipse 75% 70% at 50% 45%, transparent 40%, color-mix(in srgb, var(--sots-extras-night) 94%, transparent) 100%);
   content: "";
   pointer-events: none;
 }
@@ -486,43 +585,81 @@
 .sots-extras.sots-dashboard .sots-screen-top {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 6px;
+  gap: 0.5rem;
   min-height: 0;
 }
 
 .sots-extras.sots-dashboard .sots-screen-presented,
 .sots-extras.sots-dashboard .sots-screen-speaker {
   display: grid;
-  grid-template-rows: 22px minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
   min-height: 0;
-  background: var(--sots-extras-stone);
-  box-shadow: 0 4px 12px #0009;
+  background: var(--sots-extras-paper);
+  box-shadow: 0 0.25rem 0.75rem var(--sots-extras-shadow);
 }
 
 .sots-extras.sots-dashboard .sots-screen-speaker {
-  grid-template-rows: 22px minmax(0, 1fr) auto;
-  width: clamp(110px, 16cqi, 160px);
-  outline: 3px solid var(--sots-extras-amber);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  width: clamp(11rem, 20cqi, 16rem);
+  outline: 2px solid var(--sots-extras-live);
 }
 
+.sots-extras.sots-dashboard .sots-screen-initial {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  background: var(--sots-extras-night-soft);
+  color: var(--sots-extras-on-night);
+  font: 400 1.5rem var(--sots-extras-display);
+}
+
+/* no portrait: a disc with the initial, and the line takes the room */
+.sots-extras.sots-dashboard .sots-screen-speaker:has(> .sots-screen-initial) {
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+
+.sots-extras.sots-dashboard .sots-screen-speaker > .sots-screen-initial {
+  width: 4.5rem;
+  height: 4.5rem;
+  margin: 0.75rem auto 0.25rem;
+  border-radius: 50%;
+}
+
+/* panel heads: the book's maroon banner */
 .sots-extras.sots-dashboard .sots-screen-presented h3,
 .sots-extras.sots-dashboard .sots-screen-speaker h3 {
   display: flex;
+  gap: 0.5rem;
   justify-content: space-between;
+  align-items: baseline;
   margin: 0;
-  padding: 0 6px;
+  padding: 0.25rem 0.625rem;
   overflow: hidden;
   border: 0;
-  background: var(--sots-extras-slate);
+  background: var(--sots-extras-ink);
   color: var(--sots-extras-cream);
-  font: 400 13px/22px "Uncial Antiqua", serif;
+  font: 600 1.0625rem/1.3 var(--sots-extras-serif);
+  font-variant: small-caps;
+  letter-spacing: 0.04em;
   white-space: nowrap;
+}
+
+.sots-extras.sots-dashboard .sots-screen-speaker h3 {
+  background: var(--sots-extras-live);
+  color: var(--sots-extras-text);
 }
 
 .sots-extras.sots-dashboard .sots-screen-presented h3 small,
 .sots-extras.sots-dashboard .sots-screen-speaker h3 small {
-  font: 400 11px/22px "EB Garamond", serif;
-  opacity: 0.85;
+  min-width: 0;
+  overflow: hidden;
+  font: italic 400 0.875rem var(--sots-extras-serif);
+  font-variant: normal;
+  letter-spacing: 0;
+  text-overflow: ellipsis;
+  opacity: 0.9;
 }
 
 .sots-extras.sots-dashboard .sots-screen-handout {
@@ -542,7 +679,7 @@
   height: 100%;
   min-height: 0;
   border: 0;
-  background: #f3ece0;
+  background: var(--sots-extras-cream);
   object-fit: cover;
   object-position: top;
 }
@@ -553,74 +690,74 @@
 
 .sots-extras.sots-dashboard .sots-screen-handout p {
   margin: 0;
-  padding: 6px 8px;
-  overflow: hidden;
-  font-size: 13.5px;
+  padding: 0.625rem 0.875rem;
+  overflow-y: auto;
+  font-size: 1.0625rem;
+  line-height: 1.45;
 }
 
 .sots-extras.sots-dashboard .sots-screen-nothing {
   margin: 0;
-  padding: 10px;
-  color: #5b5348;
+  padding: 0.75rem;
+  color: var(--sots-extras-muted);
   font-style: italic;
+}
+
+.sots-extras.sots-dashboard .sots-screen-stage > .sots-screen-nothing {
+  color: var(--sots-extras-on-night);
 }
 
 .sots-extras.sots-dashboard .sots-screen-speaker p,
 .sots-extras.sots-dashboard .sots-screen-speaker textarea {
+  min-height: 0;
   margin: 0;
-  padding: 3px 6px;
+  padding: 0.375rem 0.625rem;
+  overflow-y: auto;
   border: 0;
   background: none;
   color: inherit;
   font-family: inherit;
-  resize: none;
-  font-size: 12px;
+  font-size: 1rem;
   font-style: italic;
-}
-
-.sots-extras.sots-dashboard .sots-screen-initial {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  width: 100%;
-  height: 100%;
-  background: var(--sots-extras-slate-soft);
-  color: var(--sots-extras-cream);
-  font: 400 20px "Uncial Antiqua", serif;
+  line-height: 1.4;
+  resize: none;
 }
 
 /* the cast strip: the scene's people, then the heroes */
 .sots-extras.sots-dashboard .sots-screen-foot {
   display: flex;
-  gap: 6px;
+  gap: 0.5rem;
   align-items: flex-end;
 }
 
 .sots-extras.sots-dashboard .sots-screen-strip {
   display: flex;
   flex: 1;
-  gap: 5px;
+  gap: 0.375rem;
   min-width: 0;
   margin: 0;
-  padding: 0;
+  padding: 0.25rem 0.125rem;
   overflow-x: auto;
   list-style: none;
 }
 
 .sots-extras.sots-dashboard .sots-screen-tile {
   position: relative;
-  flex: 0 0 58px;
-  background: #232a36dd;
-  color: var(--sots-extras-cream);
-  box-shadow: 0 2px 6px #0007;
+  flex: 0 0 5.25rem;
+  border: 1px solid color-mix(in srgb, var(--sots-extras-on-night) 20%, transparent);
+  background: var(--sots-extras-night);
+  color: var(--sots-extras-on-night);
+  box-shadow: 0 2px 6px var(--sots-extras-shadow);
 }
 
 .sots-extras.sots-dashboard .sots-screen-face {
   display: block;
   width: 100%;
-  height: 42px;
+  height: 4rem;
   padding: 0;
-  background: #f3ece0;
+  border: 0;
+  border-radius: 0;
+  background: var(--sots-extras-cream);
 }
 
 .sots-extras.sots-dashboard .sots-screen-tile .sots-screen-face img {
@@ -634,78 +771,143 @@
 
 .sots-extras.sots-dashboard .sots-screen-name {
   display: block;
-  padding: 1px 4px;
+  padding: 0.125rem 0.3125rem;
   overflow: hidden;
-  font-size: 10.5px;
+  font-size: 0.8125rem;
+  line-height: 1.3;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
 .sots-extras.sots-dashboard .sots-screen-hint {
   display: block;
-  padding: 0 3px;
+  padding: 0 0.3125rem;
   overflow: hidden;
-  background: var(--sots-extras-amber);
-  color: #232a36;
-  font-size: 10px;
+  background: var(--sots-extras-live);
+  color: var(--sots-extras-text);
+  font-size: 0.75rem;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-.sots-extras.sots-dashboard .sots-screen-eye {
+.sots-extras.sots-dashboard .sots-screen-tile .sots-screen-eye {
   position: absolute;
   top: 2px;
   right: 2px;
-  padding: 0 3px;
-  background: var(--sots-extras-moss);
-  color: var(--sots-extras-cream);
-  font-size: 9.5px;
+  padding: 0 0.25rem;
+  border: 0;
+  background: var(--sots-extras-found);
+  color: var(--sots-extras-on-night);
+  font-size: 0.75rem;
+  line-height: 1.3;
 }
 
 .sots-extras.sots-dashboard .sots-screen-tile.is-hidden,
 .sots-extras.sots-dashboard .sots-screen-tile.is-off {
-  outline: 1px dashed var(--sots-extras-cream);
-  opacity: 0.55;
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--sots-extras-on-night) 60%, transparent);
+  opacity: 0.6;
 }
 
 .sots-extras.sots-dashboard .sots-screen-tile.is-hidden .sots-screen-eye {
-  background: var(--sots-extras-wine);
+  background: var(--sots-extras-foe);
 }
 
 .sots-extras.sots-dashboard .sots-screen-tile.is-try,
-.sots-extras.sots-dashboard .sots-screen-tile.is-speaking {
-  outline: 2px solid var(--sots-extras-amber);
+.sots-extras.sots-dashboard .sots-screen-tile.is-speaking,
+.sots-extras.sots-dashboard .sots-screen-tile.is-looking {
+  outline: 2px solid var(--sots-extras-live);
+  outline-offset: 1px;
+}
+
+.sots-extras.sots-dashboard .sots-screen-tile.is-looking {
+  outline-width: 3px;
 }
 
 .sots-extras.sots-dashboard .sots-screen-sep {
   flex: 0 0 1px;
-  background: #efe9dc55;
+  background: color-mix(in srgb, var(--sots-extras-on-night) 35%, transparent);
 }
 
-.sots-extras.sots-dashboard .sots-screen-revelation {
-  margin: 0;
-  padding: 3px 8px;
-  border-left: 4px solid #4e245c;
-  background: var(--sots-extras-rule);
-  font-size: 12.5px;
-}
-
-.sots-extras.sots-dashboard .sots-screen-ready {
-  background: var(--sots-extras-wine);
+.sots-extras.sots-dashboard .sots-screen-foot .sots-screen-ready {
+  border-color: var(--sots-extras-foe);
+  background: var(--sots-extras-foe);
   color: var(--sots-extras-cream);
+  font-weight: 600;
+}
+
+.sots-extras.sots-dashboard .sots-screen-foot .sots-screen-ready:hover {
+  background: var(--sots-extras-foe-soft);
+}
+
+/* under the stage: what the scene reveals, then the beat the GM is on */
+.sots-extras.sots-dashboard .sots-screen-revelation,
+.sots-extras.sots-dashboard .sots-screen-beat {
+  margin: 0;
+  padding: 0.375rem 0.75rem;
+  border-left: 4px solid var(--sots-extras-ink);
+  background: var(--sots-extras-paper);
+  font-size: 0.9375rem;
+}
+
+.sots-extras.sots-dashboard .sots-screen-revelation b {
+  color: var(--sots-extras-ink);
+  font-variant: small-caps;
+}
+
+.sots-extras.sots-dashboard .sots-screen-beat {
+  border-left-color: var(--sots-extras-night-soft);
+}
+
+.sots-extras.sots-dashboard .sots-screen-beat header {
+  display: flex;
+  gap: 0.375rem;
+  align-items: center;
+}
+
+.sots-extras.sots-dashboard .sots-screen-beat-step {
+  flex: 0 0 auto;
+  color: var(--sots-extras-muted);
+  font-size: 0.875rem;
+  font-variant: small-caps;
+}
+
+.sots-extras.sots-dashboard .sots-screen-beat .sots-screen-beat-title {
+  flex: 1;
+  min-width: 0;
+  height: auto;
+  padding: 0.125rem 0;
+  border: 0;
+  border-bottom: 1px solid var(--sots-extras-rule);
+  border-radius: 0;
+  background: transparent;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.sots-extras.sots-dashboard .sots-screen-beat header :where(button) {
+  flex: 0 0 auto;
+}
+
+.sots-extras.sots-dashboard .sots-screen-beat .sots-screen-beat-note {
+  width: 100%;
+  min-height: 3.5em;
+  max-height: 9em;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 0.9375rem;
+  resize: vertical;
 }
 
 /* the fight: a wine title bar, who has acted, a card a combatant, chat on the right */
 .sots-extras.sots-dashboard .is-fight .sots-screen-bar {
-  background: var(--sots-extras-wine);
-}
-
-.sots-extras.sots-dashboard .sots-screen-end {
-  background: var(--sots-extras-cream);
+  background: var(--sots-extras-foe);
 }
 
 .sots-extras.sots-dashboard .sots-fight {
-  grid-template-columns: 0 var(--sots-extras-screen-rail, 220px) minmax(0, 1fr) 0 var(--sots-extras-screen-pane, 200px);
+  grid-template-columns: 0 var(--sots-extras-screen-rail, 17rem) minmax(0, 1fr) 0 var(--sots-extras-screen-pane, 17rem);
 }
 
 .sots-extras.sots-dashboard .sots-fight .sots-screen-pane {
@@ -721,20 +923,24 @@
   list-style: none;
 }
 
+.sots-extras.sots-dashboard .sots-fight-pools {
+  margin-bottom: 0.75rem;
+}
+
 .sots-extras.sots-dashboard .sots-fight-foes li {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 6px;
+  gap: 0.25rem 0.5rem;
   justify-content: space-between;
   align-items: center;
-  padding: 3px 0;
+  padding: 0.375rem 0;
   border-bottom: 1px solid var(--sots-extras-rule);
 }
 
 .sots-extras.sots-dashboard .sots-fight-line {
   flex: 0 0 100%;
-  color: #5b5348;
-  font-size: 10.5px;
+  color: var(--sots-extras-muted);
+  font-size: 0.8125rem;
 }
 
 .sots-extras.sots-dashboard .sots-fight-foes li.is-hidden {
@@ -747,10 +953,12 @@
 
 .sots-extras.sots-dashboard .sots-fight-pools li {
   display: flex;
+  gap: 0.5rem;
   justify-content: space-between;
-  padding: 2px 0;
+  align-items: center;
+  padding: 0.25rem 0;
   border-bottom: 1px solid var(--sots-extras-rule);
-  font-size: 12px;
+  font-size: 0.9375rem;
 }
 
 .sots-extras.sots-dashboard .sots-fight-pips {
@@ -760,21 +968,22 @@
 }
 
 .sots-extras.sots-dashboard .sots-fight-pips i {
-  width: 7px;
-  height: 7px;
+  width: 0.5rem;
+  height: 0.5rem;
   border-radius: 50%;
-  background: #c0392b;
+  background: var(--sots-extras-health);
 }
 
-.sots-extras.sots-dashboard .sots-fight-pips i.is-empty {
-  background: #9a948a;
+.sots-extras.sots-dashboard .sots-fight-pips i.is-empty,
+.sots-extras.sots-dashboard .sots-fight-pips.is-morale i.is-empty {
+  background: var(--sots-extras-empty);
 }
 
 /* Health left in red, Morale right in the quick reference's blue: two buckets side by side */
 .sots-extras.sots-dashboard .sots-fight-tracks {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 4px;
+  gap: 0.25rem;
   align-items: start;
 }
 
@@ -783,35 +992,32 @@
 }
 
 .sots-extras.sots-dashboard .sots-fight-pips.is-morale i {
-  background: #3156a6;
-}
-
-.sots-extras.sots-dashboard .sots-fight-pips.is-morale i.is-empty {
-  background: #9a948a;
+  background: var(--sots-extras-morale);
 }
 
 .sots-extras.sots-dashboard .sots-fight-middle {
   grid-template-rows: auto minmax(0, 1fr) auto;
 }
 
-.sots-extras.sots-dashboard .sots-fight-bar {
+.sots-extras.sots-dashboard .sots-fight-bar,
+.sots-extras.sots-dashboard .sots-fight-foot {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 0.375rem;
   align-items: center;
-  padding: 4px 6px;
-  background: #232a36dd;
-  color: var(--sots-extras-cream);
-  font-size: 12px;
+  padding: 0.375rem 0.625rem;
+  background: color-mix(in srgb, var(--sots-extras-night) 88%, transparent);
+  color: var(--sots-extras-on-night);
+  font-size: 0.9375rem;
 }
 
 .sots-extras.sots-dashboard .sots-fight-bar li {
-  padding: 0 6px;
-  background: var(--sots-extras-slate-soft);
+  padding: 0 0.5rem;
+  background: var(--sots-extras-night-soft);
 }
 
 .sots-extras.sots-dashboard .sots-fight-bar li.is-foe {
-  background: var(--sots-extras-wine);
+  background: var(--sots-extras-foe);
 }
 
 .sots-extras.sots-dashboard .sots-fight-bar li.is-acted {
@@ -820,49 +1026,53 @@
 }
 
 .sots-extras.sots-dashboard .sots-fight-bar li.is-now {
-  background: var(--sots-extras-amber);
-  color: #232a36;
+  background: var(--sots-extras-live);
+  color: var(--sots-extras-text);
 }
 
 .sots-extras.sots-dashboard .sots-fight-bar .sots-fight-round {
-  padding: 0 4px 0 0;
+  padding: 0 0.375rem 0 0;
   background: none;
-  font: 400 14px "Uncial Antiqua", serif;
+  font: 400 1.125rem var(--sots-extras-display);
 }
 
 .sots-extras.sots-dashboard .sots-fight-bar .sots-fight-key {
   margin-left: auto;
   background: none;
-  font-size: 11px;
+  font-size: 0.8125rem;
+  font-style: italic;
 }
 
 .sots-extras.sots-dashboard .sots-fight-cards {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 0.75rem;
   align-content: flex-start;
-  padding: 6px 0;
+  padding: 0.5rem 0;
   overflow-y: auto;
 }
 
 .sots-extras.sots-dashboard .sots-fight-card {
   position: relative;
-  width: 78px;
-  background: #232a36ee;
-  color: var(--sots-extras-cream);
-  box-shadow: 0 2px 6px #0008;
+  width: 7.5rem;
+  border: 1px solid color-mix(in srgb, var(--sots-extras-on-night) 20%, transparent);
+  background: var(--sots-extras-night);
+  color: var(--sots-extras-on-night);
+  box-shadow: 0 2px 6px var(--sots-extras-shadow);
 }
 
 .sots-extras.sots-dashboard .sots-fight-face {
   display: block;
   width: 100%;
-  height: 58px;
+  height: 5.5rem;
   padding: 0;
-  background: #f3ece0;
+  border: 0;
+  border-radius: 0;
+  background: var(--sots-extras-cream);
 }
 
 .sots-extras.sots-dashboard .sots-fight-card.is-foe .sots-fight-face {
-  background: var(--sots-extras-wine);
+  background: var(--sots-extras-foe);
 }
 
 .sots-extras.sots-dashboard .sots-fight-card .sots-fight-face img {
@@ -875,15 +1085,17 @@
 }
 
 .sots-extras.sots-dashboard .sots-fight-card .sots-fight-tracks {
-  padding: 0 4px 4px;
+  padding: 0 0.375rem 0.375rem;
 }
 
 .sots-extras.sots-dashboard .sots-fight-card.is-now {
-  outline: 2px solid var(--sots-extras-amber);
+  outline: 3px solid var(--sots-extras-live);
+  outline-offset: 1px;
 }
 
 .sots-extras.sots-dashboard .sots-fight-card.is-hidden {
-  outline: 1px dashed var(--sots-extras-cream);
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--sots-extras-on-night) 60%, transparent);
   opacity: 0.5;
 }
 
@@ -896,10 +1108,10 @@
   position: absolute;
   top: 2px;
   right: 2px;
-  padding: 0 3px;
-  background: var(--sots-extras-amber);
-  color: #232a36;
-  font-size: 9.5px;
+  padding: 0 0.25rem;
+  background: var(--sots-extras-live);
+  color: var(--sots-extras-text);
+  font-size: 0.75rem;
 }
 
 .sots-extras.sots-dashboard .sots-fight-tag.is-now {
@@ -907,15 +1119,11 @@
   left: 2px;
 }
 
-.sots-extras.sots-dashboard .sots-fight-foot {
-  display: flex;
+.sots-extras.sots-dashboard .sots-fight-pass {
+  display: inline-flex;
   flex-wrap: wrap;
-  gap: 4px 8px;
+  gap: 0.375rem;
   align-items: center;
-  padding: 4px 6px;
-  background: #232a36dd;
-  color: var(--sots-extras-cream);
-  font-size: 12px;
 }
 
 .sots-extras.sots-dashboard .sots-fight-foot p {
@@ -926,14 +1134,52 @@
 .sots-extras.sots-dashboard .sots-fight-log {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 0.25rem;
   margin: 0;
   padding: 0;
 }
 
 .sots-extras.sots-dashboard .sots-fight-log > li {
   list-style: none;
-  font-size: 12px;
+  font-size: 0.875rem;
+}
+
+/* A player's turn: attack, target and pass, in the left rail as the combat mock lays them out */
+.sots-extras.sots-dashboard .sots-fight-turn p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  align-items: center;
+  margin: 0 0 0.5rem;
+}
+
+.sots-extras.sots-dashboard .sots-fight-turn .sots-fight-label {
+  min-width: 5rem;
+  color: var(--sots-extras-ink);
+}
+
+.sots-extras.sots-dashboard .sots-fight-turn .sots-fight-chip {
+  width: auto;
+  min-height: 0;
+  padding: 0.0625rem 0.5rem;
+  border: 1px solid var(--sots-extras-ink);
+  border-radius: 2px;
+  background: var(--sots-extras-ink);
+  color: var(--sots-extras-cream);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+.sots-extras.sots-dashboard .sots-fight-turn button.sots-fight-chip:hover,
+.sots-extras.sots-dashboard .sots-fight-turn button.sots-fight-chip:focus-visible {
+  border-color: var(--sots-extras-live);
+  background: var(--sots-extras-live);
+  color: var(--sots-extras-text);
+}
+
+.sots-extras.sots-dashboard .sots-fight-turn .sots-fight-chip.is-target {
+  border-color: var(--sots-extras-foe);
+  background: var(--sots-extras-foe);
 }
 
 /* the bars between the rails and the middle sit on the middle's edges (scripts/dividers.mjs) */
@@ -948,6 +1194,11 @@
 
 .sots-extras.sots-dashboard .sots-divider-pane {
   right: 0;
+}
+
+.sots-extras.sots-dashboard .sots-divider:focus-visible {
+  outline: 2px solid var(--sots-extras-live);
+  outline-offset: -2px;
 }
 
 /* one rail open at a time: a pane opened on the right folds the left rail */
@@ -974,10 +1225,10 @@
 /* the Map: the scenes by their links, the open scene's beats above them */
 .sots-extras.sots-dashboard .sots-screen-map {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-height: 0;
   flex: 1;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-height: 0;
 }
 
 .sots-extras.sots-dashboard .sots-screen-graph {
@@ -986,13 +1237,16 @@
   overflow: auto;
 }
 
+/* the importer draws the graph at a fixed size; it scales with the stage and the font setting */
 .sots-extras.sots-dashboard .sots-screen-graph svg {
   display: block;
+  width: min(100%, 56rem);
+  height: auto;
   margin: 0 auto;
 }
 
 .sots-extras.sots-dashboard .sots-screen-graph .is-current rect {
-  fill: var(--sots-extras-amber);
+  fill: var(--sots-extras-live);
 }
 
 .sots-extras.sots-dashboard .sots-screen-graph .is-unreached {
@@ -1005,38 +1259,45 @@
 
 .sots-extras.sots-dashboard .is-gm .sots-screen-graph [data-sots-scene]:hover rect,
 .sots-extras.sots-dashboard .is-gm .sots-screen-graph [data-sots-scene]:focus-visible rect {
-  stroke: var(--sots-extras-amber);
+  stroke: var(--sots-extras-live);
   stroke-width: 3;
 }
 
 .sots-extras.sots-dashboard .sots-screen-beats {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 0.25rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .sots-extras.sots-dashboard .sots-screen-beats li {
-  padding: 2px 8px;
-  background: var(--sots-extras-slate-soft);
+  padding: 0.125rem 0.625rem;
+  background: var(--sots-extras-night-soft);
+  color: var(--sots-extras-on-night);
+  font-size: 0.875rem;
 }
 
 .sots-extras.sots-dashboard .sots-screen-beats li.is-done {
-  opacity: 0.6;
+  opacity: 0.65;
+}
+
+.sots-extras.sots-dashboard .sots-screen-beats li.is-done::before {
+  content: "\2713\00a0";
 }
 
 .sots-extras.sots-dashboard .sots-screen-beats li.is-current {
-  background: var(--sots-extras-cream);
+  background: var(--sots-extras-live);
+  color: var(--sots-extras-text);
   font-weight: 700;
 }
 
 /* with room for both, both rails stay open and the right one shows every pane */
-@container (width >= 1150px) {
+@container (width >= 72rem) {
   .sots-extras.sots-dashboard .sots-screen-body,
   .sots-extras.sots-dashboard .is-right .sots-screen-body {
-    grid-template-columns: 0 var(--sots-extras-screen-rail, 230px) minmax(0, 1fr) 0 var(--sots-extras-screen-pane, 220px);
+    grid-template-columns: 0 var(--sots-extras-screen-rail, 18rem) minmax(0, 1fr) 0 var(--sots-extras-screen-pane, 17rem);
   }
 
   .sots-extras.sots-dashboard .is-right .sots-screen-rail,
@@ -1057,8 +1318,76 @@
   .sots-extras.sots-dashboard .sots-screen-pane section.is-folded {
     display: flex;
     flex: 0 1 auto;
-    margin-top: 6px;
+    margin-top: 0.75rem;
   }
+}
+
+/* tucked for the board: the header bar alone, over the hotbar */
+.sots-extras.sots-dashboard.is-tucked {
+  min-height: 0;
+}
+
+.sots-extras.sots-dashboard.is-tucked .sots-screen {
+  grid-template-rows: var(--sots-extras-bar);
+}
+
+.sots-extras.sots-dashboard.is-tucked .sots-screen > :not(.sots-screen-bar) {
+  display: none;
+}
+
+/* the scene's type, typed in place on the night bar */
+.sots-extras.sots-dashboard .sots-screen-bar input[type="text"] {
+  color: inherit;
+}
+
+.sots-extras.sots-dashboard .sots-screen-bar input::placeholder {
+  color: inherit;
+  opacity: 0.6;
+}
+
+/* buttons on the night bar: outlined, the one on filled */
+.sots-extras.sots-dashboard .sots-screen-bar button {
+  border-color: color-mix(in srgb, var(--sots-extras-on-night) 35%, transparent);
+  background: transparent;
+  color: var(--sots-extras-on-night);
+}
+
+.sots-extras.sots-dashboard .sots-screen-bar button:where(:hover) {
+  border-color: var(--sots-extras-on-night);
+  background: var(--sots-extras-night-soft);
+}
+
+.sots-extras.sots-dashboard .sots-screen-seg {
+  display: inline-flex;
+}
+
+.sots-extras.sots-dashboard .sots-screen-seg button {
+  border-radius: 0;
+}
+
+.sots-extras.sots-dashboard .sots-screen-seg button + button {
+  margin-left: -1px;
+}
+
+.sots-extras.sots-dashboard .sots-screen-seg button:first-child {
+  border-radius: 2px 0 0 2px;
+}
+
+.sots-extras.sots-dashboard .sots-screen-seg button:last-child {
+  border-radius: 0 2px 2px 0;
+}
+
+.sots-extras.sots-dashboard .sots-screen-bar .sots-screen-seg button.is-on,
+.sots-extras.sots-dashboard .sots-screen-bar .sots-screen-board[aria-pressed="true"] {
+  border-color: var(--sots-extras-on-night);
+  background: var(--sots-extras-on-night);
+  color: var(--sots-extras-text);
+  font-weight: 600;
+}
+
+.sots-extras.sots-dashboard .sots-screen-bar .sots-screen-close {
+  border-color: transparent;
+  font-size: 1.125rem;
 }
 
 /* The rules values form: one row a value, its page to the right */
@@ -1084,116 +1413,4 @@
 .sots-extras.sots-rules fieldset .form-group input {
   width: 4.5em;
   text-align: center;
-}
-
-/* A player's turn: attack, target and pass, in the left rail as the combat mock lays them out */
-.sots-extras.sots-dashboard .sots-fight-turn p {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  align-items: center;
-  margin: 0 0 6px;
-  font-size: 13px;
-}
-
-.sots-extras.sots-dashboard .sots-fight-turn .sots-fight-label {
-  min-width: 70px;
-}
-
-.sots-extras.sots-dashboard .sots-fight-turn .sots-fight-chip {
-  width: auto;
-  min-height: 0;
-  padding: 1px 8px;
-  border: 0;
-  border-radius: 0;
-  background: #36424c;
-  color: #f3ece0;
-  font-size: 13px;
-  line-height: 20px;
-}
-
-.sots-extras.sots-dashboard .sots-fight-turn button.sots-fight-chip:hover,
-.sots-extras.sots-dashboard .sots-fight-turn button.sots-fight-chip:focus-visible {
-  background: #e9a03b;
-  color: #2b2622;
-}
-
-.sots-extras.sots-dashboard .sots-fight-turn .sots-fight-chip.is-target {
-  background: #80184e;
-}
-
-/* the beats: earlier ones ticked, the one the scene is on, its note for the GM under the stage */
-.sots-extras.sots-dashboard .sots-dashboard-tabs button.is-done::before {
-  content: "\2713 ";
-}
-
-.sots-extras.sots-dashboard .sots-dashboard-tabs button.is-ahead {
-  opacity: 0.7;
-}
-
-.sots-extras.sots-dashboard .sots-screen-beat {
-  padding: 3px 8px;
-  border-left: 4px solid var(--sots-extras-slate-soft);
-  background: var(--sots-extras-rule);
-  font-size: 12.5px;
-}
-
-.sots-extras.sots-dashboard .sots-screen-beat header {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-}
-
-.sots-extras.sots-dashboard .sots-screen-beat-title {
-  min-width: 0;
-  flex: 1;
-  border: 0;
-  border-bottom: 1px solid var(--sots-extras-slate-soft);
-  border-radius: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-weight: 700;
-}
-
-.sots-extras.sots-dashboard .sots-screen-beat header button {
-  flex: 0 0 auto;
-  width: auto;
-  padding: 0 6px;
-  line-height: 20px;
-}
-
-
-.sots-extras.sots-dashboard .sots-screen-beat-step {
-  flex: 0 0 auto;
-  font-weight: bold;
-}
-
-.sots-extras.sots-dashboard .sots-screen-beat-note {
-  width: 100%;
-  min-height: 3.5em;
-  max-height: 9em;
-  margin: 2px 0 0;
-  resize: vertical;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-}
-
-/* tucked for the board: the header bar alone, over the hotbar */
-.sots-extras.sots-dashboard.is-tucked .sots-screen {
-  grid-template-rows: 30px;
-}
-
-.sots-extras.sots-dashboard.is-tucked .sots-screen > :not(.sots-screen-bar) {
-  display: none;
-}
-
-.sots-extras.sots-dashboard .sots-screen-board[aria-pressed="true"] {
-  background: var(--sots-extras-amber);
-}
-
-.sots-extras.sots-dashboard.is-tucked {
-  min-height: 0;
 }

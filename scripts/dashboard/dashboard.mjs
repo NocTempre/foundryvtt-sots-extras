@@ -218,8 +218,10 @@ function fit(tucked = false) {
   const right = edge("#sidebar", "left", window.innerWidth - 48) - gap;
   const bottom = edge("#hotbar", "top", window.innerHeight - 144) - gap;
   if (tucked) {
+    // the bar is 2.5rem tall (dashboard.css), so it grows with the core Font Size setting
+    const bar = Math.round(2.5 * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16));
     const left = edge("#scene-controls", "right", 88) + gap;
-    return { left, top: bottom - 30, width: Math.max(480, right - left), height: 30 };
+    return { left, top: bottom - bar, width: Math.max(480, right - left), height: bar };
   }
   return { left: gap, top: gap, width: Math.max(640, right - gap), height: Math.max(420, bottom - gap) };
 }

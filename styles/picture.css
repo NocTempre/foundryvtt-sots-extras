@@ -56,22 +56,36 @@
 .sots-extras.sots-dashboard .sots-screen-spot {
   position: absolute;
   padding: 0;
-  border: 2px dashed #e9a03b;
+  border: 2px dashed var(--sots-extras-live);
   border-radius: 0;
-  background: #e9a03b22;
+  background: color-mix(in srgb, var(--sots-extras-live) 13%, transparent);
 }
 
 .sots-extras.sots-dashboard .sots-screen-spot.is-found {
   border-style: solid;
-  background: #4f5a2744;
+  border-color: var(--sots-extras-found);
+  background: color-mix(in srgb, var(--sots-extras-found) 27%, transparent);
 }
 
 .sots-extras.sots-dashboard button.sots-screen-spot:hover,
 .sots-extras.sots-dashboard button.sots-screen-spot:focus-visible {
-  background: #e9a03b66;
+  border-color: var(--sots-extras-live);
+  background: color-mix(in srgb, var(--sots-extras-live) 40%, transparent);
 }
 
 .sots-extras.sots-dashboard .sots-screen-mapkind {
   display: flex;
-  gap: 4px;
+  gap: 0.25rem;
+}
+
+.sots-extras.sots-dashboard .sots-screen-mapkind button[aria-pressed="true"] {
+  border-color: var(--sots-extras-on-night);
+  background: var(--sots-extras-on-night);
+  font-weight: 600;
+}
+
+.sots-extras.sots-dashboard .sots-screen-mapkind button[aria-pressed="false"] {
+  border-color: color-mix(in srgb, var(--sots-extras-on-night) 35%, transparent);
+  background: transparent;
+  color: var(--sots-extras-on-night);
 }

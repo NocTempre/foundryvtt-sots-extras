@@ -1,21 +1,21 @@
 /* An adventure scene's lists and links, on the scene screen and in its settings */
 .sots-extras .sots-scene-links multi-checkbox {
   display: grid;
-  gap: 2px;
-  max-height: 180px;
+  gap: 0.125rem;
+  max-height: 12rem;
   overflow-y: auto;
 }
 
 /* A list the scene holds: a row a document, a drop target for more */
 .sots-extras .sots-scene-list {
-  margin-bottom: 8px;
-  padding: 4px 6px;
+  margin-bottom: 0.5rem;
+  padding: 0.25rem 0.375rem;
   border: 1px dashed transparent;
 }
 
 .sots-extras .sots-scene-list.is-over {
-  border-color: #80184e;
-  background: rgb(128 24 78 / 8%);
+  border-color: var(--sots-extras-ink, #6e1f17);
+  background: color-mix(in srgb, var(--sots-extras-ink, #6e1f17) 8%, transparent);
 }
 
 .sots-extras .sots-scene-list ul {
@@ -26,11 +26,11 @@
 
 .sots-extras .sots-scene-list li {
   display: flex;
-  gap: 6px;
+  gap: 0.375rem;
   align-items: center;
-  padding: 2px 0;
-  border-bottom: 1px solid rgb(54 66 76 / 20%);
-  font-size: 15px;
+  padding: 0.25rem 0;
+  border-bottom: 1px solid var(--sots-extras-rule, rgb(110 31 23 / 22%));
+  font-size: 0.9375rem;
 }
 
 .sots-extras .sots-scene-list li a {
@@ -45,22 +45,23 @@
 
 .sots-extras .sots-scene-list li button {
   flex: none;
-  width: 24px;
-  height: 24px;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
   line-height: 1;
 }
 
 /* The screen's header: the scene's number, then its type typed in place */
 .sots-extras .sots-scene-head {
   display: inline-flex;
-  gap: 6px;
+  gap: 0.375rem;
   align-items: center;
 }
 
 .sots-extras .sots-scene-head .sots-dashboard-n {
   min-width: 1.6em;
   text-align: center;
-  font-size: 15px;
+  font-size: 1.0625rem;
 }
 
 .sots-extras .sots-scene-head input {
@@ -70,7 +71,7 @@
   border-bottom: 1px dashed currentcolor;
   background: transparent;
   color: inherit;
-  font-size: 14px;
+  font-size: 0.9375rem;
   font-style: italic;
 }
 
@@ -80,7 +81,7 @@
 }
 
 .sots-extras .sots-scene-linkedit summary {
-  padding: 0 4px;
+  padding: 0 0.25rem;
   cursor: pointer;
   list-style: none;
 }
@@ -90,26 +91,28 @@
   z-index: 10;
   top: 100%;
   right: 0;
-  width: 320px;
-  padding: 8px;
-  border: 1px solid #36424c;
-  background: #e4ddd1;
-  color: #2b2622;
-  font-size: 15px;
+  width: 22rem;
+  padding: 0.5rem;
+  border: 1px solid var(--sots-extras-ink, #6e1f17);
+  background: var(--sots-extras-paper, #ede6da);
+  color: var(--sots-extras-text, #2b1a14);
+  font-size: 0.9375rem;
+  box-shadow: 0 0.25rem 0.75rem var(--sots-extras-shadow, rgb(0 0 0 / 35%));
 }
 
 .sots-extras .sots-scene-edit {
   display: grid;
-  gap: 6px;
-  font-size: 15px;
+  gap: 0.375rem;
+  font-size: 0.9375rem;
 }
 
 /* A scene opened to prepare: marked, and nothing on it reaches the table */
 .sots-extras .sots-scene-prep {
-  padding: 2px 8px;
-  background: #80184e;
-  color: #f3ece0;
-  font-size: 14px;
+  padding: 0.125rem 0.5rem;
+  background: var(--sots-extras-foe, #80184e);
+  color: var(--sots-extras-cream, #f8f1e4);
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 
 .sots-extras .is-prep [data-action="show"],
@@ -121,21 +124,22 @@
 /* The rail's scene section: the leads out, then the scene's inventory */
 .sots-extras .sots-scene-rail {
   display: grid;
-  gap: 6px;
-  padding-top: 6px;
-  border-top: 1px solid rgb(54 66 76 / 30%);
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--sots-extras-rule, rgb(110 31 23 / 22%));
 }
 
 .sots-extras .sots-scene-rail h4 {
   display: flex;
-  gap: 6px;
+  gap: 0.375rem;
   align-items: center;
 }
 
 .sots-extras .sots-scene-rail .sots-scene-goes {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 0.375rem;
   margin: 0;
 }
 
@@ -145,6 +149,8 @@
 }
 
 .sots-extras .sots-scene-inventory summary {
+  color: var(--sots-extras-ink, #6e1f17);
   cursor: pointer;
-  font-weight: 700;
+  font-weight: 600;
+  font-variant: small-caps;
 }

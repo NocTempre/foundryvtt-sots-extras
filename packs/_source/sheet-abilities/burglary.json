@@ -23,7 +23,13 @@
     "sots-extras": {
       "key": "burglary",
       "talent": "Fast Hands",
-      "combat": false
+      "role": {
+        "hurts": [],
+        "heals": "",
+        "dodgeable": false,
+        "corruption": false,
+        "talentUse": ""
+      }
     }
   }
 }

@@ -25,7 +25,7 @@
  * automated. Rolls go through the system's own test and spend.
  */
 import { CIRCLES, GENERAL, INVESTIGATIVE, TALENT_CIRCLE, TRACKS, circles, clickValue, trackCircles } from "./layout.mjs";
-import { ability, abilityKey, keysFor } from "./abilities.mjs";
+import { ability, abilityKey, defaultRole, keysFor, roleOf } from "./abilities.mjs";
 import { add, isList, move, read, remove, update } from "./lists.mjs";
 import { groupAbilities, sortAfter } from "./groups.mjs";
 import { partyPools, setPartyPools } from "./pools.mjs";
@@ -274,7 +274,8 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       return {
         ...r,
         talent,
-        combat: Boolean(item.getFlag(MODULE_ID, "combat") ?? printed?.combat),
+        combat: roleOf(item, MODULE_ID).hurts.length > 0,
+        talentUse: roleOf(item, MODULE_ID).talentUse,
         notes: noteOf(r),
         box: Boolean(sheet.boxes?.[r.key]),
         // the Talent's circle: the rules' rank, else the rank the ability item keeps
@@ -287,8 +288,7 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       .filter((r) => r.talent)
       .map((r) => {
         const at = rank({ unlocks: actor.items.get(r.id)?.system.unlocks?.[0]?.rating });
-        const role = ability(r.key)?.talentUse;
-        const use = role === "dodge" ? "card" : role === "heal" ? "heal" : r.combat ? "attack" : "announce";
+        const use = r.talentUse === "dodge" ? "card" : r.talentUse === "heal" ? "heal" : r.combat ? "attack" : "announce";
         return { id: r.id, name: r.talent, ability: r.name, notes: r.notes, open: r.rating >= at, at, use, usable: use !== "card", hint: t(`Talent.${use}`) };
       });
     const stats = actor.system.stats ?? {};
@@ -376,7 +376,10 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
    * @returns {object[]}
    */
   #abilityMenu() {
-    return [{ label: "SOTS-EXTRAS.Sheet.Role.Menu", icon: '<i class="fa-solid fa-key"></i>', visible: () => this.isEditable, onClick: (/** @type {Event} */ _event, /** @type {HTMLElement} */ target) => this.#pickRole(target) }];
+    return [
+      { label: "SOTS-EXTRAS.Sheet.Role.Menu", icon: '<i class="fa-solid fa-key"></i>', visible: () => this.isEditable, onClick: (/** @type {Event} */ _event, /** @type {HTMLElement} */ target) => this.#pickRole(target) },
+      { label: "SOTS-EXTRAS.Sheet.Does.Menu", icon: '<i class="fa-solid fa-gears"></i>', visible: () => this.isEditable, onClick: (/** @type {Event} */ _event, /** @type {HTMLElement} */ target) => this.#editRole(target) },
+    ];
   }
 
   /**
@@ -398,8 +401,40 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     });
     if (!answer) return;
     const key = String(answer.key ?? "");
-    const entry = ability(key);
-    await item.update({ [`flags.${MODULE_ID}.key`]: key, ...(item.type === "generalAbility" ? { [`flags.${MODULE_ID}.combat`]: Boolean(entry?.combat) } : {}) });
+    // a new key brings what its printed ability does; the GM changes that after
+    await item.update({ [`flags.${MODULE_ID}.key`]: key, [`flags.${MODULE_ID}.role`]: defaultRole(key) });
+  }
+
+  /**
+   * Asks what an ability does in the rules: the tracks its attacks hurt, the
+   * track it heals, whether its hits can be dodged, what its Talent does or
+   * whether its pool is the hero's Corruption. Kept as the item's role; any
+   * ability, printed or the hero's own, plays the part it is given here.
+   * @param {HTMLElement} target
+   */
+  async #editRole(target) {
+    const item = this.#item(target);
+    if (!item) return;
+    const esc = foundry.utils.escapeHTML;
+    const role = roleOf(item, MODULE_ID);
+    const general = item.type === "generalAbility";
+    const check = (/** @type {string} */ name, /** @type {boolean} */ on, /** @type {string} */ label) => `<label class="checkbox"><input type="checkbox" name="${name}" ${on ? "checked" : ""}> ${esc(label)}</label>`;
+    const select = (/** @type {string} */ name, /** @type {string} */ now, /** @type {string[]} */ values) => `<select name="${name}">${values.map((v) => `<option value="${v}" ${v === now ? "selected" : ""}>${esc(t(`Does.${name}.${v || "none"}`))}</option>`).join("")}</select>`;
+    const row = (/** @type {string} */ label, /** @type {string} */ fields) => `<div class="form-group"><label>${esc(label)}</label><div class="form-fields">${fields}</div></div>`;
+    const content = general
+      ? [
+          row(t("Does.Hurts"), check("health", role.hurts.includes("health"), t("Does.Health")) + check("morale", role.hurts.includes("morale"), t("Does.Morale"))),
+          row(t("Does.Dodgeable"), check("dodgeable", role.dodgeable, t("Does.Yes"))),
+          row(t("Does.HealsLabel"), select("heals", role.heals, ["", "health", "morale"])),
+          row(t("Does.TalentLabel"), select("talentUse", role.talentUse, ["", "dodge", "heal"])),
+        ].join("")
+      : row(t("Does.Corruption"), check("corruption", role.corruption, t("Does.Yes")));
+    const answer = await /** @type {any} */ (foundry.applications.api.DialogV2).input({ window: { title: t("Does.Title", { name: item.name }) }, content: `${content}<p class="hint">${esc(t("Does.Hint"))}</p>` });
+    if (!answer) return;
+    const next = general
+      ? { ...role, hurts: /** @type {("health"|"morale")[]} */ (["health", "morale"].filter((k) => answer[k])), dodgeable: Boolean(answer.dodgeable), heals: answer.heals, talentUse: answer.talentUse }
+      : { ...role, corruption: Boolean(answer.corruption) };
+    await item.update({ [`flags.${MODULE_ID}.role`]: next });
   }
 
   /**
@@ -600,7 +635,9 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   /** @this {HeroSheet} */
   static async #onDamage(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
     const item = this.#item(target);
-    if (item) await rollDamage({ actor: this.document, name: item.name, ability: abilityKey(item, MODULE_ID) });
+    if (!item) return;
+    const { hurts, dodgeable } = roleOf(item, MODULE_ID);
+    await rollDamage({ actor: this.document, name: item.name, ability: abilityKey(item, MODULE_ID), tracks: hurts, dodgeable });
   }
 
   /** Adds whichever sheet abilities the actor lacks, from the module's compendium. */

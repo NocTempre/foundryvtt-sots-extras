@@ -15,7 +15,14 @@
   },
   "flags": {
     "sots-extras": {
-      "key": "spot-frailty"
+      "key": "spot-frailty",
+      "role": {
+        "hurts": [],
+        "heals": "",
+        "dodgeable": false,
+        "corruption": false,
+        "talentUse": ""
+      }
     }
   }
 }

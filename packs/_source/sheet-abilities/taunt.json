@@ -15,7 +15,14 @@
   },
   "flags": {
     "sots-extras": {
-      "key": "taunt"
+      "key": "taunt",
+      "role": {
+        "hurts": [],
+        "heals": "",
+        "dodgeable": false,
+        "corruption": false,
+        "talentUse": ""
+      }
     }
   }
 }

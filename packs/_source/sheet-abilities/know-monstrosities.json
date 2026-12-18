@@ -15,7 +15,14 @@
   },
   "flags": {
     "sots-extras": {
-      "key": "know-monstrosities"
+      "key": "know-monstrosities",
+      "role": {
+        "hurts": [],
+        "heals": "",
+        "dodgeable": false,
+        "corruption": false,
+        "talentUse": ""
+      }
     }
   }
 }

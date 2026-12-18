@@ -15,7 +15,14 @@
   },
   "flags": {
     "sots-extras": {
-      "key": "nobility"
+      "key": "nobility",
+      "role": {
+        "hurts": [],
+        "heals": "",
+        "dodgeable": false,
+        "corruption": false,
+        "talentUse": ""
+      }
     }
   }
 }

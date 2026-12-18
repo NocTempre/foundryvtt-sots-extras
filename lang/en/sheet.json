@@ -87,8 +87,31 @@
         "Title": "Part in the rules: {name}",
         "Label": "Plays the part of",
         "None": "None: no rule reads it",
-        "Hint": "Attacks, healing, Dodge, Corruption and clue finders find an ability by the printed ability it stands for, whatever it is named. A hand-made ability plays no part until it is given one here. A part another of this hero's abilities plays is not offered.",
-        "Keyless": "Plays no part in the rules yet. Right-click its name to say which printed ability it stands for."
+        "Hint": "Clue finders and the hero sheet's place for an ability find it by the printed ability it stands for, whatever it is named. Choosing one also gives it what that ability does in the rules. A part another of this hero's abilities plays is not offered.",
+        "Keyless": "Stands for no printed ability. Right-click its name to pick one, or to say what it does in the rules."
+      },
+      "Does": {
+        "Menu": "What it does",
+        "Title": "What it does: {name}",
+        "Hurts": "Its attacks hurt",
+        "Health": "Health",
+        "Morale": "Morale",
+        "Dodgeable": "Its hits can be dodged",
+        "Yes": "Yes",
+        "HealsLabel": "Its test heals",
+        "heals": {
+          "none": "Nothing",
+          "health": "Health",
+          "morale": "Morale"
+        },
+        "TalentLabel": "Its Talent",
+        "talentUse": {
+          "none": "Is announced",
+          "dodge": "Dodges a hit that can be dodged",
+          "heal": "Opens healing"
+        },
+        "Corruption": "Its pool is the hero's Corruption",
+        "Hint": "The rules read what an ability does from here, never from its name. A hand-made ability attacks, heals or dodges once it is given that part."
       }
     },
     "Roll": {

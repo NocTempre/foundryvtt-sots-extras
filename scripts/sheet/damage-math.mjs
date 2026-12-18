@@ -1,16 +1,11 @@
 /**
  * Damage as the core rules give it (p. 75): Armor reduces damage to Health,
- * Grit damage to Morale, never below 0. Warfare hurts Health, Sway Morale,
- * and Sorcery either, as its caster chose. An attack hits when it reaches the
+ * Grit damage to Morale, never below 0. Which tracks an attack hurts is its
+ * ability's role (layout.mjs). An attack hits when it reaches the
  * target's Threshold for the track it hurts. Pure math, so it is unit tested.
  */
 
-import { ABILITIES } from "./abilities.mjs";
-
 /** @typedef {"health"|"morale"} Track */
-
-/** The tracks an attack of this ability can hurt, by the ability's key, as the sheet layout marks them. */
-export const TRACKS_FOR = /** @type {Record<string, Track[]>} */ (Object.fromEntries(ABILITIES.filter((a) => a.hurts).map((a) => [a.key, a.hurts])));
 
 /** The stat that reduces damage to each track, and the Threshold an attack on it must reach. */
 export const SOAK = /** @type {Record<Track, string>} */ ({ health: "armor", morale: "grit" });

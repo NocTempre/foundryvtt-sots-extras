@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ABILITIES, CORRUPTION_KEY, DODGE_KEY, abilityKey, birthFlags, healsOf, hurtsOf, keysFor } from "../scripts/sheet/abilities.mjs";
+import { ABILITIES, abilityKey, birthFlags, defaultRole, keysFor, roleOf } from "../scripts/sheet/abilities.mjs";
 
 const flagged = (/** @type {unknown} */ key) => ({ flags: { m: { key } } });
 
@@ -14,14 +14,21 @@ test("an item's key is its flag, never its name", () => {
   assert.equal(abilityKey(flagged(""), "m"), "");
 });
 
-test("the rules' roles hang on keys", () => {
-  assert.deepEqual(hurtsOf("warfare"), ["health"]);
-  assert.deepEqual(hurtsOf("burglary"), []);
-  assert.equal(healsOf("bind-wounds"), "health");
-  assert.equal(healsOf("sway"), "morale");
-  assert.equal(healsOf("stealth"), null);
-  assert.equal(DODGE_KEY, "athletics");
-  assert.equal(CORRUPTION_KEY, "corruption");
+test("a printed ability starts with the role the sheet prints for it", () => {
+  assert.deepEqual(defaultRole("warfare"), { hurts: ["health"], heals: "", dodgeable: true, corruption: false, talentUse: "" });
+  assert.deepEqual(defaultRole("sorcery").hurts, ["health", "morale"]);
+  assert.deepEqual(defaultRole("sway"), { hurts: ["morale"], heals: "morale", dodgeable: false, corruption: false, talentUse: "" });
+  assert.equal(defaultRole("bind-wounds").heals, "health");
+  assert.equal(defaultRole("athletics").talentUse, "dodge");
+  assert.equal(defaultRole("corruption").corruption, true);
+  assert.deepEqual(defaultRole("burglary").hurts, []);
+});
+
+test("an item's role is its flag, never its key or name", () => {
+  const typed = { name: "Warfare", flags: { m: { key: "warfare" } } };
+  assert.deepEqual(roleOf(typed, "m").hurts, []);
+  const own = { name: "Knife throwing", flags: { m: { key: "", role: { hurts: ["health", "nonsense"], dodgeable: 1 } } } };
+  assert.deepEqual(roleOf(own, "m"), { hurts: ["health"], heals: "", dodgeable: true, corruption: false, talentUse: "" });
 });
 
 test("a key is offered only for the item's own kind", () => {
@@ -31,8 +38,8 @@ test("a key is offered only for the item's own kind", () => {
 });
 
 test("a copy is born with the flags of the printed ability it was made from", () => {
-  assert.deepEqual(birthFlags({ name: "Warfare", type: "generalAbility" }), { key: "warfare", talent: "Cleave", combat: true });
-  assert.deepEqual(birthFlags({ name: "Charm", type: "investigativeAbility" }), { key: "charm" });
+  assert.deepEqual(birthFlags({ name: "Warfare", type: "generalAbility" }), { key: "warfare", talent: "Cleave", role: defaultRole("warfare") });
+  assert.deepEqual(birthFlags({ name: "Charm", type: "investigativeAbility" }), { key: "charm", role: defaultRole("charm") });
   assert.deepEqual(birthFlags({ name: "Health", type: "generalAbility", system: { linkToResource: true, resourceId: "health" } }), { key: "health", track: true });
   assert.equal(birthFlags({ name: "Charm", type: "generalAbility" }), null);
   assert.equal(birthFlags({ name: "warfare", type: "generalAbility" }), null);

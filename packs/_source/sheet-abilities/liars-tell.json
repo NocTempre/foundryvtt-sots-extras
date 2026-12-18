@@ -15,7 +15,14 @@
   },
   "flags": {
     "sots-extras": {
-      "key": "liars-tell"
+      "key": "liars-tell",
+      "role": {
+        "hurts": [],
+        "heals": "",
+        "dodgeable": false,
+        "corruption": false,
+        "talentUse": ""
+      }
     }
   }
 }

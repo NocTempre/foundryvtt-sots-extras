@@ -23,7 +23,13 @@
     "sots-extras": {
       "key": "bind-wounds",
       "talent": "Plenty of Leeches",
-      "combat": false
+      "role": {
+        "hurts": [],
+        "heals": "health",
+        "dodgeable": false,
+        "corruption": false,
+        "talentUse": "heal"
+      }
     }
   }
 }

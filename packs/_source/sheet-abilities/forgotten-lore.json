@@ -15,7 +15,14 @@
   },
   "flags": {
     "sots-extras": {
-      "key": "forgotten-lore"
+      "key": "forgotten-lore",
+      "role": {
+        "hurts": [],
+        "heals": "",
+        "dodgeable": false,
+        "corruption": false,
+        "talentUse": ""
+      }
     }
   }
 }

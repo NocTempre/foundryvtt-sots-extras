@@ -23,7 +23,15 @@
     "sots-extras": {
       "key": "sway",
       "talent": "Play to the Crowd",
-      "combat": true
+      "role": {
+        "hurts": [
+          "morale"
+        ],
+        "heals": "morale",
+        "dodgeable": false,
+        "corruption": false,
+        "talentUse": ""
+      }
     }
   }
 }

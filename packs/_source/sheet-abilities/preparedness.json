@@ -23,7 +23,13 @@
     "sots-extras": {
       "key": "preparedness",
       "talent": "Flashback",
-      "combat": false
+      "role": {
+        "hurts": [],
+        "heals": "",
+        "dodgeable": false,
+        "corruption": false,
+        "talentUse": ""
+      }
     }
   }
 }

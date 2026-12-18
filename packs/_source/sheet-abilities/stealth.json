@@ -23,7 +23,13 @@
     "sots-extras": {
       "key": "stealth",
       "talent": "Where’d She Go?",
-      "combat": false
+      "role": {
+        "hurts": [],
+        "heals": "",
+        "dodgeable": false,
+        "corruption": false,
+        "talentUse": ""
+      }
     }
   }
 }

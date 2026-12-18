@@ -12,10 +12,10 @@
  * the same target lines, stamped as the message is created.
  */
 import { MODULE_ID } from "./pack.mjs";
-import { SOAK, THRESHOLD, TRACKS_FOR, attackOutcome, damageTaken, hits } from "./damage-math.mjs";
+import { SOAK, THRESHOLD, attackOutcome, damageTaken, hits } from "./damage-math.mjs";
 import { hitDamage, rollTest } from "./rolls.mjs";
 import { CIRCLES } from "./layout.mjs";
-import { DODGE_KEY, ability, abilityKey } from "./abilities.mjs";
+import { defaultRole, roleOf } from "./abilities.mjs";
 import { rulesValues } from "../rules/rules.mjs";
 import { gmHere, onRelay, relay } from "../relay.mjs";
 import { statNow } from "../rules/round-boost.mjs";
@@ -37,7 +37,7 @@ const dodges = new Map();
 function dodger(actor) {
   const rank = rulesValues().talentRank;
   if (typeof rank !== "number" || actor?.type !== "pc") return null;
-  const item = actor.items?.find((/** @type {any} */ i) => i.type === "generalAbility" && abilityKey(i, MODULE_ID) === DODGE_KEY);
+  const item = actor.items?.find((/** @type {any} */ i) => i.type === "generalAbility" && roleOf(i, MODULE_ID).talentUse === "dodge");
   return item && num(item.system.rating) >= rank ? item : null;
 }
 
@@ -90,31 +90,34 @@ export function targetsNow() {
 }
 
 /**
- * The tracks a card's hits hurt: the attack's own, as its item gave them, else
- * those of the ability it rolled with.
+ * The tracks a card's hits hurt, as the attack's item gave them; a card from
+ * before cards kept them reads its printed ability's.
  * @param {Card} card
  * @returns {("health"|"morale")[]}
  */
-const tracksOf = (card) => card.tracks ?? TRACKS_FOR[card.ability] ?? ["health"];
+const tracksOf = (card) => {
+  if (card.tracks) return card.tracks;
+  const printed = defaultRole(card.ability).hurts;
+  return printed.length ? printed : ["health"];
+};
 
 /**
- * Whether a card's hits can be dodged: as its attack item said, else as the
- * ability it rolled with does.
+ * Whether a card's hits can be dodged, as the attack's item said; a card from
+ * before cards kept it reads its printed ability's.
  * @param {Card} card
  */
-const dodgeableOf = (card) => card.dodgeable ?? Boolean(ability(card.ability)?.dodgeable);
+const dodgeableOf = (card) => card.dodgeable ?? defaultRole(card.ability).dodgeable;
 
 /**
  * The Difficulty a combat test should roll against: the Threshold of the one
  * token targeted, for an ability that hurts one track. Null otherwise (no
  * target, several, or Sorcery, whose track the caster picks).
- * @param {string} key the ability's key
+ * @param {("health"|"morale")[]} tracks the tracks the ability's attacks hurt
  * @returns {number|null}
  */
-export function targetDifficulty(key) {
-  const tracks = TRACKS_FOR[key];
+export function targetDifficulty(tracks) {
   const targets = targetsNow();
-  if (tracks?.length !== 1 || targets.length !== 1) return null;
+  if (tracks.length !== 1 || targets.length !== 1) return null;
   const actor = actorOf(targets[0].uuid);
   return actor ? statNow(actor, THRESHOLD[tracks[0]]) : null;
 }
@@ -416,8 +419,9 @@ function stampTest(message) {
   const targets = targetsNow();
   const attack = pending.get(String(message.system?.abilityUuid ?? ""));
   pending.delete(String(message.system?.abilityUuid ?? ""));
-  if (!TRACKS_FOR[key] || !targets.length) return;
-  message.updateSource({ [`flags.${MODULE_ID}.card`]: { kind: "attack", ability: key, name: String(ability.name), targets, bonus: attack?.bonus ?? 0, penalty: attack?.penalty ?? 0, rating: attack?.rating ?? num(ability.system?.rating), ...(attack?.extra ? { extra: attack.extra } : {}), ...(attack?.maneuver ? { maneuver: attack.maneuver } : {}) } });
+  const role = roleOf(ability, MODULE_ID);
+  if (!role.hurts.length || !targets.length) return;
+  message.updateSource({ [`flags.${MODULE_ID}.card`]: { kind: "attack", ability: key, name: String(ability.name), targets, tracks: role.hurts, dodgeable: role.dodgeable, bonus: attack?.bonus ?? 0, penalty: attack?.penalty ?? 0, rating: attack?.rating ?? num(ability.system?.rating), ...(attack?.extra ? { extra: attack.extra } : {}), ...(attack?.maneuver ? { maneuver: attack.maneuver } : {}) } });
 }
 
 export function registerCards() {

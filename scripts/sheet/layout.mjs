@@ -40,6 +40,31 @@ export const GENERAL = [
 /** The investigative ability whose pool is the hero's Corruption. */
 export const CORRUPTION = "Corruption";
 
+/**
+ * What an ability does in the module's rules, as its item keeps it
+ * (`flags.<module>.role`): the tracks its attacks hurt, the track it heals,
+ * whether its hits can be dodged, whether its pool is the hero's Corruption,
+ * and what using its Talent does. The GM edits it on the hero sheet; the
+ * printed abilities start with the role below.
+ * @typedef {{hurts: ("health"|"morale")[], heals: ""|"health"|"morale", dodgeable: boolean, corruption: boolean, talentUse: ""|"dodge"|"heal"}} Role
+ */
+
+/**
+ * A role made whole from whatever was stored or printed.
+ * @param {any} r
+ * @returns {Role}
+ */
+export function roleFrom(r) {
+  const track = (/** @type {unknown} */ v) => (v === "health" || v === "morale" ? v : "");
+  return {
+    hurts: Array.isArray(r?.hurts) ? /** @type {("health"|"morale")[]} */ (r.hurts.filter((/** @type {unknown} */ v) => track(v))) : [],
+    heals: track(r?.heals),
+    dodgeable: Boolean(r?.dodgeable),
+    corruption: Boolean(r?.corruption),
+    talentUse: r?.talentUse === "dodge" || r?.talentUse === "heal" ? r.talentUse : "",
+  };
+}
+
 /** The two tracks, each a General ability linked to a resource of the same key. */
 export const TRACKS = [
   { name: "Health", key: "health", threshold: "hitThreshold", soak: "armor", soakLabel: "Armor" },
@@ -83,11 +108,11 @@ export function sheetAbilities(moduleId) {
         name,
         type: "investigativeAbility",
         system: { categoryId: group, rating: 0, pool: 0, min: 0, max: CIRCLES.investigative, hideIfZeroRated: false },
-        flags: flag(keyOf(name)),
+        flags: flag(keyOf(name), { role: roleFrom({ corruption: name === CORRUPTION }) }),
       });
     }
   }
-  for (const { name, talent, combat } of GENERAL) {
+  for (const { name, talent, ...printed } of GENERAL) {
     out.push({
       name,
       type: "generalAbility",
@@ -100,7 +125,7 @@ export function sheetAbilities(moduleId) {
         // the Talent's name only; what it does arrives by import
         unlocks: [{ id: keyOf(talent), rating: TALENT_CIRCLE, description: talent }],
       },
-      flags: flag(keyOf(name), { talent, combat: Boolean(combat) }),
+      flags: flag(keyOf(name), { talent, role: roleFrom(printed) }),
     });
   }
   for (const { name, key } of TRACKS) {

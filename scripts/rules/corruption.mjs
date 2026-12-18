@@ -6,7 +6,7 @@
  * (rolls.mjs). Off while the Corruption values are unset.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { CORRUPTION_KEY, abilityKey } from "../sheet/abilities.mjs";
+import { roleOf } from "../sheet/abilities.mjs";
 import { rulesValues } from "./rules.mjs";
 import { rollTest } from "../sheet/rolls.mjs";
 
@@ -21,7 +21,7 @@ function values() {
 }
 
 /** @param {any} item */
-export const isCorruption = (item) => abilityKey(item, MODULE_ID) === CORRUPTION_KEY;
+export const isCorruption = (item) => roleOf(item, MODULE_ID).corruption;
 
 /**
  * A hero's track ability.

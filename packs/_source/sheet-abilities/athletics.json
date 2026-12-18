@@ -23,7 +23,13 @@
     "sots-extras": {
       "key": "athletics",
       "talent": "Dodge",
-      "combat": false
+      "role": {
+        "hurts": [],
+        "heals": "",
+        "dodgeable": false,
+        "corruption": false,
+        "talentUse": "dodge"
+      }
     }
   }
 }

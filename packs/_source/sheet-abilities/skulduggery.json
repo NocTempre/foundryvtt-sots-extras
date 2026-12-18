@@ -15,7 +15,14 @@
   },
   "flags": {
     "sots-extras": {
-      "key": "skulduggery"
+      "key": "skulduggery",
+      "role": {
+        "hurts": [],
+        "heals": "",
+        "dodgeable": false,
+        "corruption": false,
+        "talentUse": ""
+      }
     }
   }
 }

@@ -160,6 +160,29 @@ test("damage names its target and applies itself less Armor; an attack reads the
     expect(await foeHealth()).toBe(before - (result - 1));
     await gm.evaluate(() => /** @type {any} */ (game).settings.set("sots-extras", "rules", {}));
 
+    // a hand-made ability with no printed key does damage once the GM says what
+    // it hurts: the rules read the item's role, never a name or a key
+    await gm.evaluate(async ([hero, foe]) => {
+      const g = /** @type {any} */ (game);
+      await g.actors.getName(hero).createEmbeddedDocuments("Item", [{ name: "Knife throwing", type: "generalAbility", system: { categoryId: "General", rating: 2, pool: 2 } }]);
+      await /** @type {any} */ (globalThis).canvas.tokens.placeables.find((/** @type {any} */ t) => t.name === foe).actor.update({ "system.resources.health.value": 10 });
+    }, [HERO, FOE]);
+    const knife = hero.locator(".sots-grow-row", { hasText: "Knife throwing" });
+    await expect(knife.locator("[data-action=damage]")).toHaveCount(0);
+    await knife.locator(".sots-name").click({ button: "right" });
+    await gm.locator("#context-menu li", { hasText: "What it does" }).click();
+    const does = gm.locator("dialog.application", { hasText: "What it does: Knife throwing" });
+    await does.locator("[name=health]").check();
+    await does.locator("button[data-action=ok]").click();
+    await expect(does).toHaveCount(0);
+    await knife.locator("[data-action=damage]").click();
+    await answer(gm, { dice: "1d6", modifier: "2" });
+    const thrown = gm.locator("#sidebar .chat-message").last();
+    const knifeTaken = Math.max(0, Number(await thrown.locator(".dice-total").first().textContent()) - 1);
+    await thrown.locator("[data-sots-apply=health]").click();
+    await expect(thrown.locator(".sots-card-done")).toHaveText(`${knifeTaken} applied to Health`);
+    await expect.poll(foeHealth).toBe(10 - knifeTaken);
+
     // the foe's Sway attack, with the hero targeted: read against Morale Threshold 4
     await target(HERO);
     await gm.evaluate(async (name) => {

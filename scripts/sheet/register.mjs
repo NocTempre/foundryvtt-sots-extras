@@ -16,7 +16,7 @@ import { FOLDED, HeroSheet, LAYOUT, MINI } from "./hero-sheet.mjs";
 import { registerFound } from "../adventure/found.mjs";
 import { sheetAbilities } from "./layout.mjs";
 import { MODULE_ID } from "./pack.mjs";
-import { birthFlags } from "./abilities.mjs";
+import { birthFlags, defaultRole } from "./abilities.mjs";
 import { PARTY_POOLS } from "./pools.mjs";
 import { PRESET_ID } from "../gumshoe/preset.mjs";
 
@@ -116,24 +116,40 @@ export function registerSheets() {
     const born = had === undefined ? birthFlags(item) : null;
     const key = had ?? born?.key;
     if (!key) return;
-    item.updateSource({ ...(born ? { [`flags.${MODULE_ID}`]: born } : {}), ...(item.sort ? {} : { sort: PRINT_ORDER.get(key) ?? 0 }) });
+    // a keyed copy from before roles were kept takes its printed role
+    const role = !born && item.getFlag(MODULE_ID, "role") === undefined && !item.getFlag(MODULE_ID, "track") ? { [`flags.${MODULE_ID}.role`]: defaultRole(key) } : {};
+    item.updateSource({ ...(born ? { [`flags.${MODULE_ID}`]: born } : {}), ...role, ...(item.sort ? {} : { sort: PRINT_ORDER.get(key) ?? 0 }) });
   });
 
-  // Abilities made before the registry kept every key may still lack one:
-  // the GM's load gives each the key it would have been born with, once.
-  // A key the GM cleared on the sheet is an empty string and stays so.
+  // Abilities made before the registry kept every key may still lack one,
+  // or a role: the GM's load gives each the key and role it would have been
+  // born with, once. A key the GM cleared on the sheet is an empty string and
+  // stays so.
   Hooks.once("ready", () => void stampKeys());
 }
 
-/** Gives every hero's sheet ability that has no key the one it was printed with. */
+/**
+ * The flags a hero's sheet ability lacks: the key and role it was printed
+ * with when it has no key, the role its key prints when it has no role.
+ * @param {any} i
+ * @returns {Record<string, unknown>|null}
+ */
+function missingFlags(i) {
+  if (i.type !== "investigativeAbility" && i.type !== "generalAbility") return null;
+  const key = i.getFlag(MODULE_ID, "key");
+  if (key === undefined) return birthFlags(i);
+  if (!key || i.getFlag(MODULE_ID, "track") || i.getFlag(MODULE_ID, "role") !== undefined) return null;
+  return { role: defaultRole(key) };
+}
+
+/** Gives every hero's sheet ability the key and role it was printed with, where it has none. */
 async function stampKeys() {
   if (!game.user?.isGM) return;
   for (const actor of game.actors?.contents ?? []) {
     const changes = /** @type {any[]} */ (actor.items.contents)
-      .filter((i) => (i.type === "investigativeAbility" || i.type === "generalAbility") && i.getFlag(MODULE_ID, "key") === undefined)
-      .map((i) => ({ item: i, flags: birthFlags(i) }))
+      .map((i) => ({ item: i, flags: missingFlags(i) }))
       .filter((c) => c.flags)
-      .map((c) => ({ _id: c.item.id, [`flags.${MODULE_ID}`]: c.flags }));
+      .map((c) => ({ _id: c.item.id, ...Object.fromEntries(Object.entries(/** @type {object} */ (c.flags)).map(([k, v]) => [`flags.${MODULE_ID}.${k}`, v])) }));
     if (changes.length) await actor.updateEmbeddedDocuments("Item", changes);
   }
 }

@@ -23,7 +23,16 @@
     "sots-extras": {
       "key": "sorcery",
       "talent": "Blast",
-      "combat": true
+      "role": {
+        "hurts": [
+          "health",
+          "morale"
+        ],
+        "heals": "",
+        "dodgeable": false,
+        "corruption": false,
+        "talentUse": ""
+      }
     }
   }
 }

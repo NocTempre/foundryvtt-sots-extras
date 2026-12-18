@@ -15,7 +15,14 @@
   },
   "flags": {
     "sots-extras": {
-      "key": "servility"
+      "key": "servility",
+      "role": {
+        "hurts": [],
+        "heals": "",
+        "dodgeable": false,
+        "corruption": false,
+        "talentUse": ""
+      }
     }
   }
 }

@@ -15,7 +15,14 @@
   },
   "flags": {
     "sots-extras": {
-      "key": "wilderness-mastery"
+      "key": "wilderness-mastery",
+      "role": {
+        "hurts": [],
+        "heals": "",
+        "dodgeable": false,
+        "corruption": false,
+        "talentUse": ""
+      }
     }
   }
 }

@@ -13,7 +13,7 @@
  * adventure journal.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { abilityKey } from "../sheet/abilities.mjs";
+import { abilityKey, roleOf } from "../sheet/abilities.mjs";
 import { read } from "../sheet/lists.mjs";
 import { allegianceName } from "../adventure/allegiances.mjs";
 import { coreOwed, finders, heroOffers, reachable, tries, visibleClues } from "./clue-state.mjs";
@@ -22,7 +22,7 @@ import { CLUE } from "../adventure/clue.mjs";
 import { relay } from "../relay.mjs";
 import { partyPools } from "../sheet/pools.mjs";
 import { giveTurn } from "../rules/initiative.mjs";
-import { THRESHOLD, TRACKS_FOR } from "../sheet/damage-math.mjs";
+import { THRESHOLD } from "../sheet/damage-math.mjs";
 import { rollTest } from "../sheet/rolls.mjs";
 import { adventures as adventureJournals, scenesOf } from "../adventure/scenes.mjs";
 import { edgesOf, mapSvg } from "../importer/adventure.mjs";
@@ -558,7 +558,7 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
         line: s("MineLine", { h: num(mine.system?.stats?.hitThreshold), a: num(mine.system?.stats?.armor), g: num(mine.system?.stats?.grit) }),
         // on their turn: attack with any combat ability, at whoever they targeted
         attacks: /** @type {any[]} */ (mine.items.contents)
-          .filter((i) => i.type === "generalAbility" && TRACKS_FOR[abilityKey(i, MODULE_ID)])
+          .filter((i) => i.type === "generalAbility" && roleOf(i, MODULE_ID).hurts.length)
           .map((i) => ({ id: i.id, name: i.name, rating: num(i.system.rating), pool: num(i.system.pool) })),
         targets: turns
           .filter((/** @type {any} */ c) => targets.has(c.tokenId))

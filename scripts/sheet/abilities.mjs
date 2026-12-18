@@ -9,7 +9,7 @@
  * one keeper of the printed names and roles): the sheets, the rules, the
  * importer and the unit tests all read it.
  */
-import { CORRUPTION, GENERAL, INVESTIGATIVE, TRACKS, keyOf } from "./layout.mjs";
+import { CORRUPTION, GENERAL, INVESTIGATIVE, TRACKS, keyOf, roleFrom } from "./layout.mjs";
 
 /** @typedef {"health"|"morale"} Track */
 /** @typedef {"investigative"|"general"|"track"} Kind */
@@ -83,25 +83,23 @@ export function birthFlags(data) {
   }
   const entry = keysFor(String(data.type)).find((a) => a.name === data.name);
   if (!entry) return null;
-  return entry.kind === "general" ? { key: entry.key, talent: entry.talent, combat: Boolean(entry.combat) } : { key: entry.key };
+  return entry.kind === "general" ? { key: entry.key, talent: entry.talent, role: defaultRole(entry.key) } : { key: entry.key, role: defaultRole(entry.key) };
 }
 
 /**
- * The tracks an attack with this key hurts.
+ * The role a printed ability starts with; an unknown key has none.
  * @param {string} key
- * @returns {Track[]}
+ * @returns {import("./layout.mjs").Role}
  */
-export const hurtsOf = (key) => ability(key)?.hurts ?? [];
+export const defaultRole = (key) => roleFrom(ability(key) ?? {});
 
 /**
- * The track a test with this key heals, if any.
- * @param {string} key
- * @returns {Track|null}
+ * What an ability item does in the rules: the role it keeps in its flags,
+ * set at its birth and edited by the GM. Never read from its name or key.
+ * @param {any} item
+ * @param {string} moduleId
+ * @returns {import("./layout.mjs").Role}
  */
-export const healsOf = (key) => ability(key)?.heals ?? null;
+export const roleOf = (item, moduleId) => roleFrom(item?.flags?.[moduleId]?.role);
 
-/** The key whose Talent dodges a dodgeable hit. */
-export const DODGE_KEY = ABILITIES.find((a) => a.talentUse === "dodge")?.key ?? "";
 
-/** The key whose pool is a hero's Corruption. */
-export const CORRUPTION_KEY = ABILITIES.find((a) => a.corruption)?.key ?? "";

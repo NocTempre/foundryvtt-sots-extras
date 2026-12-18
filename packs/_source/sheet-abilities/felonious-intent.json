@@ -15,7 +15,14 @@
   },
   "flags": {
     "sots-extras": {
-      "key": "felonious-intent"
+      "key": "felonious-intent",
+      "role": {
+        "hurts": [],
+        "heals": "",
+        "dodgeable": false,
+        "corruption": false,
+        "talentUse": ""
+      }
     }
   }
 }

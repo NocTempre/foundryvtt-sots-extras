@@ -1,15 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { TRACKS_FOR, damageTaken, hits, attackOutcome, damageFormula } from "../scripts/sheet/damage-math.mjs";
+import { damageTaken, hits, attackOutcome, damageFormula } from "../scripts/sheet/damage-math.mjs";
 
 test("Armor or Grit takes points off the damage, never below 0", () => {
   assert.equal(damageTaken(5, 2), 3);
   assert.equal(damageTaken(1, 3), 0);
   assert.equal(damageTaken(4, Number.NaN), 4);
-});
-
-test("Warfare hurts Health, Sway Morale, Sorcery either", () => {
-  assert.deepEqual([TRACKS_FOR.warfare, TRACKS_FOR.sway, TRACKS_FOR.sorcery], [["health"], ["morale"], ["health", "morale"]]);
 });
 
 test("an attack that reaches the Threshold hits", () => {

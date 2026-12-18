@@ -6,7 +6,7 @@
  * healer's player does not own is healed through the GM (relay.mjs).
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { abilityKey, healsOf } from "../sheet/abilities.mjs";
+import { roleOf } from "../sheet/abilities.mjs";
 import { rulesValues } from "./rules.mjs";
 import { heroBands } from "./band-watch.mjs";
 import { healAmount } from "./heal-math.mjs";
@@ -25,7 +25,7 @@ const num = (/** @type {unknown} */ v) => Math.trunc(Number(v) || 0);
 export function healsTrack(item) {
   const rules = rulesValues();
   if (typeof rules.healOther !== "number" || typeof rules.healSelf !== "number") return null;
-  return healsOf(abilityKey(item, MODULE_ID));
+  return roleOf(item, MODULE_ID).heals || null;
 }
 
 /**

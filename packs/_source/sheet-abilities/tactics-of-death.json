@@ -15,7 +15,14 @@
   },
   "flags": {
     "sots-extras": {
-      "key": "tactics-of-death"
+      "key": "tactics-of-death",
+      "role": {
+        "hurts": [],
+        "heals": "",
+        "dodgeable": false,
+        "corruption": false,
+        "talentUse": ""
+      }
     }
   }
 }

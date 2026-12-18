@@ -17,7 +17,7 @@ import { MODULE_ID } from "./pack.mjs";
 import { read, update } from "./lists.mjs";
 import { specialRows } from "../rules/specials.mjs";
 import { TRACKS, keyOf } from "./layout.mjs";
-import { ABILITIES, ability, hurtsOf } from "./abilities.mjs";
+import { ABILITIES, ability, defaultRole } from "./abilities.mjs";
 
 /** The item type, as Foundry names a module's own types. */
 export const ABILITY_ITEM = `${MODULE_ID}.ability`;
@@ -205,8 +205,8 @@ export function copyOf(def, own = {}) {
  * @param {string} key the combat ability's key
  */
 function attackDefinition(key) {
-  const printed = ability(key);
-  return definitionFor("attack", printed?.name ?? key, { ability: key, tracks: hurtsOf(key), dodgeable: Boolean(printed?.dodgeable) });
+  const { hurts, dodgeable } = defaultRole(key);
+  return definitionFor("attack", ability(key)?.name ?? key, { ability: key, tracks: hurts, dodgeable });
 }
 
 /**

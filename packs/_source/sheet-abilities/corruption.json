@@ -15,7 +15,14 @@
   },
   "flags": {
     "sots-extras": {
-      "key": "corruption"
+      "key": "corruption",
+      "role": {
+        "hurts": [],
+        "heals": "",
+        "dodgeable": false,
+        "corruption": true,
+        "talentUse": ""
+      }
     }
   }
 }

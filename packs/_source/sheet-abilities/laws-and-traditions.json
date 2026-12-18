@@ -15,7 +15,14 @@
   },
   "flags": {
     "sots-extras": {
-      "key": "laws-and-traditions"
+      "key": "laws-and-traditions",
+      "role": {
+        "hurts": [],
+        "heals": "",
+        "dodgeable": false,
+        "corruption": false,
+        "talentUse": ""
+      }
     }
   }
 }

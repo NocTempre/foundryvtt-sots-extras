@@ -23,7 +23,15 @@
     "sots-extras": {
       "key": "warfare",
       "talent": "Cleave",
-      "combat": true
+      "role": {
+        "hurts": [
+          "health"
+        ],
+        "heals": "",
+        "dodgeable": true,
+        "corruption": false,
+        "talentUse": ""
+      }
     }
   }
 }

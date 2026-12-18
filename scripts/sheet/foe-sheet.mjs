@@ -15,7 +15,7 @@
  */
 import { CIRCLES, TRACKS, routed, trackCircles } from "./layout.mjs";
 import { ABILITIES } from "./abilities.mjs";
-import { awardRefresh } from "../rules/refresh.mjs";
+import { awardRefresh, takeBackRefresh } from "../rules/refresh.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { rollDamage, rollFoeAttack } from "./rolls.mjs";
 import { add, read, remove, update } from "./lists.mjs";
@@ -165,7 +165,7 @@ export class FoeSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
    * @this {FoeSheet}
    */
   static async #onResetRefresh() {
-    if (game.user?.isGM) await /** @type {any} */ (this.document).setFlag(MODULE_ID, FOE, { refreshed: false });
+    await takeBackRefresh(this.document);
   }
 
   /** @this {FoeSheet} */
@@ -200,7 +200,15 @@ export class FoeSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     if (!this.isEditable) return;
     const pools = read("pools", this.#pools());
     const name = game.i18n?.localize("SOTS-EXTRAS.Foe.NewSpecial") ?? "";
-    await /** @type {any} */ (this.document).createEmbeddedDocuments("Item", [{ name, type: ABILITY_ITEM, system: { kind: "special", pool: pools.length === 1 ? pools[0].id : "" } }]);
+    await /** @type {any} */ (this.document).createEmbeddedDocuments("Item", [{ name, type: ABILITY_ITEM, sort: this.#lastSort(), system: { kind: "special", pool: pools.length === 1 ? pools[0].id : "" } }]);
+  }
+
+  /**
+   * A sort that puts a new row after the foe's others.
+   * @returns {number}
+   */
+  #lastSort() {
+    return Math.max(0, .../** @type {any[]} */ (/** @type {any} */ (this.document).items.contents).map((i) => Number(i.sort) || 0)) + 1000;
   }
 
 
@@ -222,7 +230,7 @@ export class FoeSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     if (!this.isEditable || item.parent === actor) return null;
     const pools = read("pools", this.#pools());
     const pool = isSpecial(item) && pools.length === 1 ? pools[0].id : "";
-    return actor.createEmbeddedDocuments("Item", [copyOf(item, { pool })]);
+    return actor.createEmbeddedDocuments("Item", [{ ...copyOf(item, { pool }), sort: this.#lastSort() }]);
   }
 
   /**

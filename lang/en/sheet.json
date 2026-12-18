@@ -125,7 +125,11 @@
       "Link": {
         "Compendium": "{name}: link the world's copy, not the compendium's. Import it from the compendium first."
       },
-      "Weapon": "The weapon this ability fights with: its damage modifier is offered on every hit. Drop an attack item on the ability to change it."
+      "Weapon": "The weapon this ability fights with: its damage modifier is offered on every hit. Drop an attack item on the ability to change it.",
+      "Pip": {
+        "Spent": "{name} spends {n} {ability}.",
+        "Back": "{name}'s {ability} is back to {n}."
+      }
     },
     "Roll": {
       "TestTitle": "Test: {name}",
@@ -250,7 +254,8 @@
       "Outward": "Outward: allies test Morale at Difficulty {n}, Loss {loss}",
       "Allies": "Allies near {name}: test Morale.",
       "AllyTest": "Roll my Morale test (Difficulty {n}, Loss {loss})",
-      "NoHero": "Choose your hero first: assign a character or select its token."
+      "NoHero": "Choose your hero first: assign a character or select its token.",
+      "Lost": "{name} fails the test with their allies: {track} loses {n}."
     },
     "Refresh": {
       "Pool": "the party pool",
@@ -264,7 +269,9 @@
       "Tokens": "Tokens",
       "Nothing": "Nothing to claim: the pool is empty or every General pool is full.",
       "ResetHint": "Let this foe give its tokens again",
-      "NoRate": "Set how many points a Refresh token restores in the rules values first."
+      "NoRate": "Set how many points a Refresh token restores in the rules values first.",
+      "TakenBack": "{name}'s award is taken back: {n} Refresh tokens leave {pool}.",
+      "Claimed": "{name} takes {n} Refresh tokens from {pool}: {ability} gains {points}."
     },
     "Heal": {
       "Title": "Heal with {name}",

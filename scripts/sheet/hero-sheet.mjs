@@ -510,8 +510,15 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     if (!item) return;
     const n = Number(target.dataset.n);
     const { rating, pool } = numbers(item);
-    if (refill(event)) await item.system.setPool(rating);
-    else await item.system.setPool(Math.min(rating, clickValue(n, pool)));
+    const next = refill(event) ? rating : Math.min(rating, clickValue(n, pool));
+    if (next === pool) return;
+    await item.system.setPool(next);
+    // a line in chat for the table: what was spent, or what the pool is back to
+    const line = next < pool ? t("Pip.Spent", { name: String(this.document.name), n: pool - next, ability: String(item.name) }) : t("Pip.Back", { name: String(this.document.name), n: next, ability: String(item.name) });
+    await foundry.documents.ChatMessage.create(/** @type {any} */ ({
+      speaker: foundry.documents.ChatMessage.getSpeaker({ actor: /** @type {any} */ (this.document) }),
+      content: `<div class="sots-extras sots-pip-card"><p>${foundry.utils.escapeHTML(line)}</p></div>`,
+    }));
   }
 
   /**

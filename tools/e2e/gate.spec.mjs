@@ -215,6 +215,8 @@ test("phase 0: enter, roll and track a hero and a foe, and it all persists", asy
   await foe.locator("[data-pool-field=name]").fill("Foe tokens");
   await foe.locator("[data-pool-field=name]").press("Tab");
   await expect(foe.locator("[data-pool-field=name]")).toHaveValue("Foe tokens");
+  // each write reads the pools as stored: wait for the name before the most
+  await expect.poll(() => gm.evaluate((n) => /** @type {any} */ (game).actors.getName(n).getFlag("sots-extras", "foe").pools?.[0]?.name, FOE)).toBe("Foe tokens");
   await foe.locator("[data-pool-field=max]").fill("6");
   await foe.locator("[data-pool-field=max]").press("Tab");
   await expect(foe.locator("[data-pool-field=max]")).toHaveValue("6");
@@ -285,7 +287,8 @@ test("phase 0: enter, roll and track a hero and a foe, and it all persists", asy
     sphere: ["Typed sphere", false, true],
     party: [["Gate tokens", 2]],
     foe: [11, 12, 4, 2, [["Foe tokens", 6, 6]]],
-    chat: 3,
+    // the three rolls, and a line for each of the two General pools refilled from their circles
+    chat: 5,
   };
   await expect.poll(read).toEqual(expected);
 

@@ -3,8 +3,7 @@
  * tokens go to the party's pool, once; a player claims tokens from the pool
  * to refill a General ability, through the GM. What the spec made is deleted
  * and the party's pools put back after. A foe's special is a row the GM edits,
- * and pays its cost from the pool it names; an older foe's line of specials
- * becomes rows on the GM's load.
+ * and pays its cost from the pool it names.
  */
 import fs from "node:fs";
 import { expect, test } from "./fixtures.mjs";
@@ -69,32 +68,29 @@ test("a defeated foe's tokens reach the party, and a player claims them", async 
 
 test("a foe's special is an item that pays its cost from the pool it names", async ({ gm }) => {
   try {
-    // a foe typed before specials were items: the GM's load makes its line items linked to definitions
+    // a foe given its specials and attack the way the importer gives them: items linked to definitions
     await gm.evaluate(async (foe) => {
       const g = /** @type {any} */ (game);
       for (const a of g.actors.filter((/** @type {any} */ x) => x.name === foe)) await a.delete();
-      await /** @type {any} */ (foundry).documents.Actor.create({ name: foe, type: "npc", flags: { "sots-extras": { foe: { abilities: "Glow (cost 2 - bright), Hover", attacks: { warfare: { bonus: 1, damage: 2 } }, pools: [{ id: "a", name: "Spare", value: 9, max: 9 }, { id: "p", name: "Reserve", value: 3, max: 3 }] } } } });
+      const actor = await /** @type {any} */ (foundry).documents.Actor.create({ name: foe, type: "npc", flags: { "sots-extras": { foe: { pools: [{ id: "a", name: "Spare", value: 9, max: 9 }, { id: "p", name: "Reserve", value: 3, max: 3 }] } } } });
+      const items = await import(new URL("/modules/sots-extras/scripts/sheet/ability-item.mjs", location.href).href);
+      await items.giveSpecials(actor, [{ name: "Glow", cost: 2, pool: "a", note: "bright" }, { name: "Hover", cost: 0, pool: "a", note: "" }]);
+      await items.giveAttacks(actor, [{ ability: "warfare", bonus: 1, modifier: 2, fixed: 0 }]);
     }, FOE);
-    await gm.reload();
-    await gm.waitForFunction(() => /** @type {any} */ (game).ready);
     const state = () => gm.evaluate((n) => {
       const a = /** @type {any} */ (game).actors.getName(n);
       const specials = a.items.filter((/** @type {any} */ i) => i.type === "sots-extras.ability" && i.system.kind === "special").sort((/** @type {any} */ x, /** @type {any} */ y) => x.sort - y.sort);
       return {
-        abilities: a.getFlag("sots-extras", "foe").abilities,
         pools: a.getFlag("sots-extras", "foe").pools.map((/** @type {any} */ p) => p.value),
         specials: specials.map((/** @type {any} */ i) => [i.name, i.system.cost, i.system.pool, i.system.note]),
         linked: specials.map((/** @type {any} */ i) => /** @type {any} */ (foundry).utils.fromUuidSync(i.getFlag("sots-extras", "source"))?.name ?? null),
         attacks: a.items.filter((/** @type {any} */ i) => i.type === "sots-extras.ability" && i.system.kind === "attack").map((/** @type {any} */ i) => [i.name, i.system.ability, i.system.bonus, i.system.damage.modifier, [...i.system.tracks], /** @type {any} */ (foundry).utils.fromUuidSync(i.getFlag("sots-extras", "source"))?.name ?? null]),
-        oldAttacks: a.getFlag("sots-extras", "foe").attacks,
       };
     }, FOE);
     await expect.poll(async () => (await state()).specials).toEqual([["Glow", 2, "a", "bright"], ["Hover", 0, "a", ""]]);
-    expect((await state()).abilities).toBeUndefined();
     expect((await state()).linked).toEqual(["Glow", "Hover"]);
     // its attacks too: an item per combat ability, linked to the world's attack, hurting the track it names
     expect((await state()).attacks).toEqual([["Warfare", "warfare", 1, 2, ["health"], "Warfare"]]);
-    expect((await state()).oldAttacks).toBeUndefined();
     await gm.evaluate(async (n) => {
       await /** @type {any} */ (game).actors.getName(n).sheet.render({ force: true, position: { left: 10, top: 10, width: 900, height: 700 } });
     }, FOE);

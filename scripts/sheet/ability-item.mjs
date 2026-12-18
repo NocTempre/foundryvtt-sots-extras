@@ -300,7 +300,8 @@ export async function giveSpecials(actor, rows, book = "", label = "") {
   const items = [];
   for (const row of rows) {
     const def = /** @type {any} */ (await definitionFor("special", row.name, { cost: row.cost, note: row.note }, book, label));
-    if (def) items.push(copyOf(def, row));
+    // in the book's order
+    if (def) items.push({ ...copyOf(def, row), sort: (items.length + 1) * 1000 });
   }
   await actor.createEmbeddedDocuments("Item", items);
 }

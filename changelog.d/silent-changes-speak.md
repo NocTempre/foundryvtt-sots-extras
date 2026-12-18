@@ -1,0 +1,1 @@
+- Values that changed without a word now leave a chat line: a failed ally test's Corruption loss, a Refresh claim, and spending or refilling a pool from its circles. Taking back a foe's given tokens removes them from the party pool. New foe specials land after the others.

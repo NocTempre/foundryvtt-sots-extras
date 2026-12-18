@@ -114,6 +114,10 @@ async function onTest(message) {
   const item = /** @type {any} */ (foundry.utils.fromUuidSync(uuid));
   if (typeof base !== "number" || !item || Number(message.rolls[0].total) >= base) return;
   await item.update({ "system.pool": Number(item.system.pool ?? 0) - loss.n });
+  await foundry.documents.ChatMessage.create(/** @type {any} */ ({
+    speaker: foundry.documents.ChatMessage.getSpeaker({ actor: item.parent }),
+    content: `<div class="sots-extras sots-corruption-card"><p>${esc(t("Lost", { name: item.parent?.name ?? "", n: loss.n, track: item.name }))}</p></div>`,
+  }));
 }
 
 export function registerCorruption() {

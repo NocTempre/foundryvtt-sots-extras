@@ -25,11 +25,30 @@ export async function awardRefresh(actor) {
   const n = num(foe.refresh);
   const pool = partyPools()[0];
   if (!game.user?.isGM || !n || !pool || foe.refreshed) return;
-  await actor.setFlag(MODULE_ID, "foe", { refreshed: true });
+  // what went where, so a reset can take it back
+  await actor.setFlag(MODULE_ID, "foe", { refreshed: true, given: { pool: pool.id, n } });
   await setPartyPools(update("pools", partyPools(), pool.id, { value: pool.value + n }));
   await foundry.documents.ChatMessage.create(/** @type {any} */ ({
     speaker: foundry.documents.ChatMessage.getSpeaker({ actor }),
     content: `<div class="sots-extras sots-refresh-card"><p>${esc(t("Awarded", { name: actor.name, n, pool: pool.name || t("Pool") }))}</p></div>`,
+  }));
+}
+
+/**
+ * Undoes a foe's award: its tokens leave the pool they went to (as many as
+ * are still there), and the foe may be defeated again.
+ * @param {any} actor the foe
+ */
+export async function takeBackRefresh(actor) {
+  const foe = actor?.getFlag?.(MODULE_ID, "foe") ?? {};
+  if (!game.user?.isGM || !foe.refreshed) return;
+  const pool = partyPools().find((p) => p.id === foe.given?.pool);
+  const n = pool ? Math.min(pool.value, num(foe.given?.n)) : 0;
+  if (n && pool) await setPartyPools(update("pools", partyPools(), pool.id, { value: pool.value - n }));
+  await actor.setFlag(MODULE_ID, "foe", { refreshed: false, given: null });
+  await foundry.documents.ChatMessage.create(/** @type {any} */ ({
+    speaker: foundry.documents.ChatMessage.getSpeaker({ actor }),
+    content: `<div class="sots-extras sots-refresh-card"><p>${esc(t("TakenBack", { name: actor.name, n, pool: pool?.name || t("Pool") }))}</p></div>`,
   }));
 }
 
@@ -49,7 +68,12 @@ async function claim({ pool, item, n }) {
   const take = Math.min(num(n), from.value, Math.ceil(room / rate));
   if (!take) return;
   await setPartyPools(update("pools", partyPools(), from.id, { value: from.value - take }));
-  await ability.update({ "system.pool": Math.min(num(ability.system.rating), num(ability.system.pool) + take * rate) });
+  const was = num(ability.system.pool);
+  await ability.update({ "system.pool": Math.min(num(ability.system.rating), was + take * rate) });
+  await foundry.documents.ChatMessage.create(/** @type {any} */ ({
+    speaker: foundry.documents.ChatMessage.getSpeaker({ actor: ability.parent }),
+    content: `<div class="sots-extras sots-refresh-card"><p>${esc(t("Claimed", { name: ability.parent?.name ?? "", n: take, pool: from.name || t("Pool"), ability: ability.name, points: num(ability.system.pool) - was }))}</p></div>`,
+  }));
 }
 
 /**

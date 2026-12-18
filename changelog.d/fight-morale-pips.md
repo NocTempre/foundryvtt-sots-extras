@@ -1,0 +1,1 @@
+- Fight cards and the foes rail show Morale as a row of blue pips under Health's red.

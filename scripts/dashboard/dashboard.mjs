@@ -352,9 +352,9 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     return {
       round: combat.round || 1,
       order: turns.map((/** @type {any} */ c) => ({ name: c.name, foe: foe(c), state: c === now ? "now" : Number(c.system?.passingTurnsRemaining ?? 0) > 0 ? "waiting" : "acted" })),
-      cards: turns.map((/** @type {any} */ c) => ({ token: c.tokenId ?? "", name: c.name, img: art(c.img ?? c.actor?.img), initial: initial(c.name), foe: foe(c), now: c === now, hidden: c.hidden, defeated: c.isDefeated, targeted: targets.has(c.tokenId), pips: pips(res(c, "health")) })),
+      cards: turns.map((/** @type {any} */ c) => ({ token: c.tokenId ?? "", name: c.name, img: art(c.img ?? c.actor?.img), initial: initial(c.name), foe: foe(c), now: c === now, hidden: c.hidden, defeated: c.isDefeated, targeted: targets.has(c.tokenId), pips: pips(res(c, "health")), morale: pips(res(c, "morale")) })),
       foes: turns.filter(foe).map((/** @type {any} */ c) => ({
-        id: c.id, name: c.name, hidden: c.hidden, defeated: c.isDefeated, pips: pips(res(c, "health")),
+        id: c.id, name: c.name, hidden: c.hidden, defeated: c.isDefeated, pips: pips(res(c, "health")), morale: pips(res(c, "morale")),
         line: s("FoeLine", { hv: num(res(c, "health")?.value), hm: num(res(c, "health")?.max), ht: stat(c, "hitThreshold"), mv: num(res(c, "morale")?.value), mm: num(res(c, "morale")?.max), mt: stat(c, "moraleThreshold") }),
       })),
       refresh: partyPools().map((x) => ({ name: x.name || game.i18n?.localize("SOTS-EXTRAS.Refresh.Pool"), value: x.value })),

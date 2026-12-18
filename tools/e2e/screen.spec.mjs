@@ -141,6 +141,8 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     await expect.poll(() => cards.count()).toBeGreaterThanOrEqual(2);
     await expect(dash.locator(".sots-fight-bar")).toContainText("Round");
     await expect(dash.locator(".sots-fight-foes li").first()).toContainText("Threshold");
+    // each card shows Health in red and Morale in blue
+    await expect(cards.first().locator(".sots-fight-pips.is-morale i").first()).toBeVisible();
     // the GM gives the first turn to the player's hero
     const heroName = String(await player.evaluate(() => /** @type {any} */ (game).user.character?.name));
     await dash.locator(".sots-fight-foot [data-action=pass]", { hasText: heroName }).click();

@@ -757,6 +757,15 @@
   background: #9a948a;
 }
 
+/* Morale in the quick reference's blue, a row under Health's red */
+.sots-extras.sots-dashboard .sots-fight-pips.is-morale i {
+  background: #3156a6;
+}
+
+.sots-extras.sots-dashboard .sots-fight-pips.is-morale i.is-empty {
+  background: #9a948a;
+}
+
 .sots-extras.sots-dashboard .sots-fight-middle {
   grid-template-rows: auto minmax(0, 1fr) auto;
 }

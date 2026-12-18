@@ -36,7 +36,12 @@
         "general": "General",
         "tracks": "Health",
         "gear": "Gear"
-      }
+      },
+      "NoNote": "No reminder until imported. Import it, or type it on an ability page.",
+      "Unimported": "Reminders and band names arrive with an import.",
+      "ImportIt": "Import",
+      "Or": "or",
+      "TypeIt": "type them"
     },
     "Roll": {
       "TestTitle": "Test: {name}",

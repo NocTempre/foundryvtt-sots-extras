@@ -29,6 +29,9 @@
       {{#if isGM}}<button type="button" class="sots-add" data-action="addPartyPool" aria-label="{{localize 'SOTS-EXTRAS.Sheet.AddPool'}}"><i class="fa-solid fa-plus"></i></button>{{/if}}
     </span>
   </div>
+  {{#if unimported}}
+  <p class="sots-empty-note">{{localize "SOTS-EXTRAS.Sheet.Unimported"}}{{#if isGM}} <button type="button" class="sots-empty-link" data-action="openImporter">{{localize "SOTS-EXTRAS.Sheet.ImportIt"}}</button> {{localize "SOTS-EXTRAS.Sheet.Or"}} <button type="button" class="sots-empty-link" data-action="openRules">{{localize "SOTS-EXTRAS.Sheet.TypeIt"}}</button>.{{/if}}</p>
+  {{/if}}
 
   <section class="sots-top">
     <div class="sots-box sots-ident">

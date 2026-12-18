@@ -143,6 +143,8 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       claimPool: HeroSheet.guard(HeroSheet.#onClaimPool),
       fold: HeroSheet.#onFold,
       jump: HeroSheet.#onJump,
+      openImporter: HeroSheet.#onOpenImporter,
+      openRules: HeroSheet.#onOpenRules,
     },
   };
 
@@ -162,7 +164,9 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         .filter((/** @type {any} */ i) => i.type === type && !i.system.linkToResource)
         .map((/** @type {any} */ item) => ({ id: item.id, name: item.name, category: String(item.system.categoryId ?? ""), sort: Number(item.sort ?? 0), key: item.getFlag(MODULE_ID, "key") ?? keyOf(item.name), isNew: item.name === t("NewAbility"), item, ...numbers(item) }));
     const notes = abilityNotes();
-    const investigative = placed("investigativeAbility").map((r) => ({ ...r, notes: notes.get(r.key) ?? "" }));
+    // an ability with no reminder yet says where one comes from
+    const unread = `<p class="sots-note-empty">${foundry.utils.escapeHTML(t("NoNote"))}</p>`;
+    const investigative = placed("investigativeAbility").map((r) => ({ ...r, notes: notes.get(r.key) ?? unread }));
     const folded = new Set(foldedGroups());
     const groups = /** @type {{group: string, printed: boolean, rows: any[]}[]} */ (groupAbilities(investigative, INVESTIGATIVE.map((g) => g.group))).map((g) => ({
       ...g,
@@ -179,7 +183,7 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         ...r,
         talent,
         combat: Boolean(item.getFlag(MODULE_ID, "combat") ?? printed?.combat),
-        notes: notes.get(r.key) ?? "",
+        notes: notes.get(r.key) ?? unread,
         box: Boolean(sheet.boxes?.[r.key]),
         // the Talent's circle: the rules' rank, else the rank the ability item keeps
         circles: circles(CIRCLES.general, r.rating, r.pool).map((c) => ({ ...c, talent: talent && c.n === (rulesValues().talentRank ?? Number(item.system.unlocks?.[0]?.rating ?? TALENT_CIRCLE)) ? talent : "" })),
@@ -202,6 +206,8 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     return Object.assign(context, {
       actor,
       editable: this.isEditable,
+      // nothing imported this user can read: the sheet says where its reminders and names come from
+      unimported: notes.size === 0,
       sheet: {
         trueName: Boolean(sheet.trueName),
         profession: professionOf(actor),
@@ -311,6 +317,18 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
    */
   static #onJump(_event, target) {
     this.element.querySelector(`.${target.dataset.to}`)?.scrollIntoView({ block: "start", behavior: "smooth" });
+  }
+
+  /** Opens the importer, for the GM. */
+  static async #onOpenImporter() {
+    const { ImporterApp } = await import("../importer/importer.mjs");
+    await (/** @type {any} */ (foundry).applications.instances.get("sots-extras-importer") ?? new ImporterApp()).render({ force: true });
+  }
+
+  /** Opens the rules values, where the GM types names and values by hand. */
+  static async #onOpenRules() {
+    const { RulesApp } = await import("../rules/rules.mjs");
+    await new RulesApp().render({ force: true });
   }
 
   /** @this {HeroSheet} */

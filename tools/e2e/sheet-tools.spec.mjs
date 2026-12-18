@@ -10,7 +10,7 @@ import { expect, test } from "./fixtures.mjs";
 const NAME = "sots-extras tools check";
 const SHOTS = "aia-tmp/shots/session";
 
-test("groups fold and stay folded, edge tabs jump, and a selected hero shows the mini sheet", async ({ gm }) => {
+test("an unimported sheet points to the import; groups fold and stay folded, edge tabs jump, and a selected hero shows the mini sheet", async ({ gm }) => {
   const was = await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "folded"));
   try {
     const ids = await gm.evaluate(async (name) => {
@@ -25,6 +25,13 @@ test("groups fold and stay folded, edge tabs jump, and a selected hero shows the
     }, NAME);
     const sheet = gm.locator(".sots-hero:not(.sots-foe)");
     await expect(sheet).toBeVisible({ timeout: 20_000 });
+
+    // with nothing imported, the sheet says where its reminders come from, and the GM can go there
+    await expect(sheet.locator(".sots-empty-note")).toBeVisible();
+    await expect(sheet.locator(".sots-name").first()).toHaveAttribute("data-tooltip-html", /No reminder until imported/);
+    await sheet.locator(".sots-empty-note [data-action=openImporter]").click();
+    await expect(gm.locator("#sots-extras-importer .sots-importer-shelf")).toBeVisible();
+    await gm.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-importer")?.close());
 
     // a group folds under its title, and stays folded when the sheet is drawn again
     const social = sheet.locator(".sots-group").first();

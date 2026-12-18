@@ -1,0 +1,1 @@
+- Before an import, the hero sheet says where its reminders and band names come from, with Import and type-them links for the GM, and every ability's hover says how its reminder arrives.

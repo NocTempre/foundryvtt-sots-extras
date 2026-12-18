@@ -83,6 +83,11 @@
       "Note": "Note for the GM",
       "Add": "Add a beat",
       "Remove": "Remove this beat"
+    },
+    "Handout": {
+      "Scene": "Shown with scene",
+      "None": "No scene",
+      "Hint": "The scene screen offers this picture to present while that scene is open."
     }
   }
 }

@@ -1,0 +1,51 @@
+/**
+ * A scene's pictures go with it by a flag naming the scene's page, never by
+ * the picture's title (against the user's own Losing Face PDF, named by
+ * SOTS_PDF_LF; skipped without it): the import links each handout, an older
+ * world's are linked on the GM's load, and an image page's sheet picks it.
+ */
+import { expect, test } from "./fixtures.mjs";
+import { cleanup, importBook, pdf } from "./lf.mjs";
+
+const PICTURE = "sots-extras hand-made picture";
+
+test("a scene's pictures follow its page by flag; the GM picks it on the image page's sheet", async ({ gm }) => {
+  test.skip(!pdf, "SOTS_PDF_LF names the user's own Losing Face PDF");
+  await cleanup(gm);
+  await importBook(gm);
+
+  const journal = () => gm.evaluate(() => {
+    const j = /** @type {any} */ (game).journal.find((/** @type {any} */ x) => x.getFlag("sots-extras", "adventure"));
+    return { id: j.id, pages: j.pages.contents.map((/** @type {any} */ p) => ({ id: p.id, name: p.name, type: p.type, handout: Boolean(p.getFlag("sots-extras", "handout")), follows: p.getFlag("sots-extras", "follows") ?? null })) };
+  });
+  // every imported handout names the page of the chapter it was read under
+  const first = await journal();
+  const handouts = first.pages.filter((p) => p.handout);
+  expect(handouts.length).toBeGreaterThan(0);
+  for (const h of handouts) expect(h.name.startsWith(`${first.pages.find((p) => p.id === h.follows)?.name}:`), h.name).toBe(true);
+
+  // a handout as an older import left it, with no flag, is linked on the GM's load
+  const old = handouts[0];
+  await gm.evaluate(([j, p]) => /** @type {any} */ (game).journal.get(j).pages.get(p).unsetFlag("sots-extras", "follows"), /** @type {const} */ ([first.id, old.id]));
+  await gm.reload();
+  await gm.waitForFunction(() => /** @type {any} */ (game).ready);
+  await expect.poll(async () => (await journal()).pages.find((p) => p.id === old.id)?.follows).toBe(old.follows);
+
+  // a picture the GM adds picks its scene on its own sheet
+  const made = await gm.evaluate(async ([j, name]) => {
+    const journal = /** @type {any} */ (game).journal.get(j);
+    const [page] = await journal.createEmbeddedDocuments("JournalEntryPage", [{ name, type: "image", src: "icons/svg/book.svg" }]);
+    await page.sheet.render({ force: true, mode: 2 });
+    return page.id;
+  }, /** @type {const} */ ([first.id, PICTURE]));
+  const select = gm.locator(".sots-handout-scene select");
+  await expect(select).toBeVisible();
+  await select.selectOption(old.follows);
+  await gm.evaluate(async ([j, p]) => {
+    const page = /** @type {any} */ (game).journal.get(j).pages.get(p);
+    await page.sheet.submit();
+    await page.sheet.close();
+  }, /** @type {const} */ ([first.id, made]));
+  await expect.poll(async () => (await journal()).pages.find((p) => p.id === made)?.follows).toBe(old.follows);
+  await cleanup(gm);
+});

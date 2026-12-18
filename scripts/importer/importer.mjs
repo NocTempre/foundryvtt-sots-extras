@@ -8,6 +8,7 @@
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { keyOf } from "../sheet/layout.mjs";
 import { ABILITIES, abilityKey } from "../sheet/abilities.mjs";
+import { linkHandouts } from "../adventure/handouts.mjs";
 import { add } from "../sheet/lists.mjs";
 import { chaptersOf, flowOf, scenesOf } from "./adventure.mjs";
 import { foesByScene, typedScenes } from "./clues.mjs";
@@ -467,10 +468,16 @@ async function writeAdventure(reg, key, entry, pdf, cache, art, lines = /** @typ
   const cover = art.find((a) => a.use === "cover");
   if (cover) wanted.unshift({ name: t("Use.cover"), type: "image", src: cover.path });
   const handouts = art.filter((a) => a.use === "handout");
+  /** @type {{name: string, chapter: string}[]} each handout's page and the chapter page it is shown with */
+  const shownWith = [];
   chapters.forEach((c, i) => {
     wanted.push({ name: c.name, type: "text", text: { content: c.html } });
     const next = chapters[i + 1]?.page ?? Infinity;
-    handouts.filter((h) => h.page >= c.page && h.page < next).forEach((h, n) => wanted.push(/** @type {any} */ ({ name: `${c.name}: ${t("Use.handout")}${n ? ` ${n + 1}` : ""}`, type: "image", src: h.path, image: { caption: h.caption ?? "" }, flags: { [MODULE_ID]: { handout: true } } })));
+    handouts.filter((h) => h.page >= c.page && h.page < next).forEach((h, n) => {
+      const name = `${c.name}: ${t("Use.handout")}${n ? ` ${n + 1}` : ""}`;
+      shownWith.push({ name, chapter: c.name });
+      wanted.push(/** @type {any} */ ({ name, type: "image", src: h.path, image: { caption: h.caption ?? "" }, flags: { [MODULE_ID]: { handout: true } } }));
+    });
   });
   wanted.forEach((p, i) => (p.sort = (i + 1) * 1000));
   const id = `${reg.book.id}.${key}`;
@@ -489,6 +496,7 @@ async function writeAdventure(reg, key, entry, pdf, cache, art, lines = /** @typ
   const creates = wanted.filter((p) => !have.has(p.name));
   if (updates.length) await journal.updateEmbeddedDocuments("JournalEntryPage", updates);
   if (creates.length) await journal.createEmbeddedDocuments("JournalEntryPage", creates);
+  await linkHandouts(journal, shownWith);
   // the adventure's own title ribbon heads its journal
   const ribbon = art.find((a) => a.use === "ribbon");
   // unless the GM picked another header since

@@ -861,6 +861,9 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       const to = el.value.trim();
       if (!to || to === from) return this.render();
       const moved = actor.items.filter((/** @type {any} */ i) => i.type === "investigativeAbility" && i.system.categoryId === from);
+      // a group this user keeps folded stays folded under its new name
+      const folded = foldedGroups();
+      if (folded.includes(from)) await game.settings?.set(MODULE_ID, FOLDED, folded.map((g) => (g === from ? to : g)));
       return actor.updateEmbeddedDocuments("Item", moved.map((/** @type {any} */ i) => ({ _id: i.id, "system.categoryId": to })));
     }
     const field = String(el.dataset.field ?? "");

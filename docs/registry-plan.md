@@ -16,6 +16,8 @@ import. Each slice ships its own migration for existing worlds.
    line (now a drop adds a new line).
 3. Beats (finding 11), landed: beat ids; the scene's beats are the one
    record of a clue's beat; the clue sheet picks it.
-4. Ability groups (finding 20): stable group id, separate label.
-5. Scene pictures (finding 19): page flag with the scene number, not a
-   name prefix.
+4. Ability groups (finding 20): kept on the system's own categoryId, which
+   the GUMSHOE system itself treats as the group's identity; a rename moves
+   every ability and the folded state with it.
+5. Scene pictures (finding 19), landed: `follows` flag naming the scene's
+   page; set by import, migration and the image page's sheet.

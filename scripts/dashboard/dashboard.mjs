@@ -29,6 +29,7 @@ import { edgesOf, mapSvg } from "../importer/adventure.mjs";
 import { beatsOf } from "../adventure/beats.mjs";
 import { dropBeat } from "../adventure/scene-flag.mjs";
 import { pictureView } from "../adventure/picture.mjs";
+import { sceneOfPicture, shownWith } from "../adventure/handouts.mjs";
 import { opener } from "../adventure/scene-parts.mjs";
 import { newAdventure, newScene, screenParts, wire } from "../adventure/scene-edit.mjs";
 
@@ -424,7 +425,7 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const beatName = (/** @type {any} */ x) => (x.title === scene.title || !x.title ? t("Opening") : x.title);
     // the scene's own page and the pictures that follow it in the journal
     const sorted = journal.pages.contents.sort((/** @type {any} */ a, /** @type {any} */ b) => a.sort - b.sort);
-    const own = scene ? sorted.filter((/** @type {any} */ p) => p.id === scene.page || (p.type === "image" && p.name.startsWith(`${scene.title}:`))) : [];
+    const own = scene ? sorted.filter((/** @type {any} */ p) => p.id === scene.page || shownWith(p, scene.page)) : [];
     const { tries: tried, hints } = scene ? tries(scene.sections, progress.found, table, names) : { tries: [], hints: {} };
     // the stage follows the open scene; written only when it changed, so the re-render settles
     const want = { scene: scene?.title ?? "", n: scene?.n, tries: tried, hints };
@@ -921,8 +922,9 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     if (this.#prep != null) return;
     const page = this.#adventure()?.pages.get(target.dataset.page);
     if (!page) return;
-    const scene = stageNow().scene ?? "";
-    const title = page.name.startsWith(`${scene}:`) ? page.name.slice(scene.length + 1).trim() : page.name;
+    // a scene's picture is titled after its scene's page: "Scene 2: Handout" shows as "Handout"
+    const of = sceneOfPicture(page)?.name ?? "";
+    const title = of && page.name.startsWith(`${of}:`) ? page.name.slice(of.length + 1).trim() : page.name;
     const presented = { page: page.id, title, img: String(page.src ?? ""), text: String(page.image?.caption ?? "") };
     const shown = [...(stageNow().shown ?? []).filter((x) => x.img !== presented.img), { title, img: presented.img }];
     await setStage({ presented, shown, mode: "stage" });

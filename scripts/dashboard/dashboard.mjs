@@ -423,7 +423,7 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
       },
       show: own.filter((/** @type {any} */ p) => p.type === "image").map((/** @type {any} */ p) => ({ id: p.id, name: p.name.slice(scene.title.length + 1).trim(), src: p.src, on: stage.presented?.page === p.id })),
       pages: own.map((/** @type {any} */ p) => ({ id: p.id, name: p.name })),
-      panes: ["next", "scene", "pages", "notes"].map((p) => ({ id: p, label: s(`Pane.${p}`), open: this.#pane === p })),
+      panes: ["next", "pages", "notes"].map((p) => ({ id: p, label: s(`Pane.${p}`), open: this.#pane === p })),
       // the scene's own data, set by hand here: number and type, links, clues, people and foes
       edit: scene ? screenParts(game.scenes?.get(scene.scene)) : null,
       // what the scene reveals, pinned under the stage for the GM
@@ -954,7 +954,7 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   /**
-   * Shows a scene on the screen to prepare, its Scene pane open: the table's
+   * Shows a scene on the screen to prepare, its inventory open in the rail: the table's
    * scene, the stage and what was visited stay as they are until the GM makes
    * it current.
    * @param {number} n
@@ -963,7 +963,6 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const journal = this.#adventure();
     const now = progressOf(String(journal?.getFlag(MODULE_ID, "import")?.id ?? journal?.id)).scene ?? scenesOf(journal)[0]?.n;
     this.#prep = n === now ? null : n;
-    this.#pane = "scene";
     await this.render({ force: true });
   }
 
@@ -1120,6 +1119,8 @@ export function registerDashboard() {
   opener.open = (scene) => void openOnScreen(scene);
   const rerender = () => void foundry.applications.instances.get("sots-extras-dashboard")?.render();
   Hooks.once("init", () => {
+    // the rail's scene section, its own partial
+    void foundry.applications.handlebars.loadTemplates({ sotsSceneRail: `modules/${MODULE_ID}/templates/scene-rail.hbs` });
     // every GM's open screen follows the table's progress
     game.settings?.register(MODULE_ID, DASHBOARD, /** @type {any} */ ({ scope: "world", config: false, type: Object, default: {}, onChange: rerender }));
     // every seat's open screen follows the stage

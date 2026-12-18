@@ -21,10 +21,6 @@
     </span>
     {{#if fight}}<button type="button" class="sots-screen-board" data-action="board" aria-pressed="{{#if board}}true{{else}}false{{/if}}">{{#if board}}{{localize "SOTS-EXTRAS.Screen.BoardBack"}}{{else}}{{localize "SOTS-EXTRAS.Screen.Board"}}{{/if}}</button>{{/if}}
     {{#if fight}}{{#if isGM}}<button type="button" class="sots-screen-end" data-action="endFight">{{localize "SOTS-EXTRAS.Screen.EndFight"}}</button>{{/if}}{{/if}}
-    {{#if isGM}}
-    {{#if edit}}{{{edit.links}}}{{/if}}
-    {{#each leads}}<button type="button" class="sots-dashboard-go" data-action="go" data-scene="{{n}}" title="{{title}}">{{localize "SOTS-EXTRAS.Dashboard.Go" scene=label}}</button>{{/each}}
-    {{/if}}
     <button type="button" class="sots-screen-close" data-action="close" aria-label="{{localize "SOTS-EXTRAS.Screen.Close"}}"><i class="fa-solid fa-xmark"></i></button>
   </header>
   {{#if empty}}
@@ -182,6 +178,7 @@
       {{/each}}
       {{/if}}
       </div>
+      {{> sotsSceneRail}}
       {{else}}
       <h4>{{localize "SOTS-EXTRAS.Screen.Leads"}}<small>{{localize "SOTS-EXTRAS.Screen.Shared"}}</small></h4>
       <div class="sots-screen-scroll">
@@ -307,10 +304,6 @@
           {{#each show}}<li class="{{#if on}}is-on{{/if}}"><img src="{{src}}" alt=""><span>{{name}}</span>{{#if on}}<button type="button" data-action="unshow">{{localize "SOTS-EXTRAS.Screen.TakeDown"}}</button>{{else}}<button type="button" class="sots-screen-go" data-action="show" data-page="{{id}}">{{localize "SOTS-EXTRAS.Screen.Present"}}</button>{{/if}}</li>{{else}}{{#unless lines.length}}<li class="sots-dashboard-sub">{{localize "SOTS-EXTRAS.Dashboard.NothingToShow"}}</li>{{/unless}}{{/each}}
           {{#each lines}}<li class="{{#if on}}is-on{{/if}}"><span>{{localize "SOTS-EXTRAS.Screen.ReadAloud" name=name}}</span>{{#unless on}}<button type="button" class="sots-screen-go" data-action="say" data-line="{{i}}">{{localize "SOTS-EXTRAS.Screen.Present"}}</button>{{/unless}}</li>{{/each}}
         </ul>
-      </section>
-      <section data-pane="scene" class="{{#unless (eq pane "scene")}}is-folded{{/unless}}">
-        <h4>{{localize "SOTS-EXTRAS.Screen.Pane.scene"}}</h4>
-        {{{edit.pane}}}
       </section>
       <section data-pane="pages" class="{{#unless (eq pane "pages")}}is-folded{{/unless}}">
         <h4>{{localize "SOTS-EXTRAS.Dashboard.Pages"}}</h4>

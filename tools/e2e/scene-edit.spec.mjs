@@ -135,7 +135,7 @@ test("a scene built by hand: number, type, links and its clues", async ({ gm }) 
       const screen = gm.locator("#sots-extras-dashboard");
       await expect(screen.locator(".sots-scene-head .sots-dashboard-n")).toHaveText("2");
       await expect(screen.locator(".sots-scene-prep")).toBeVisible();
-      await expect(screen.locator("section[data-pane='scene'] .sots-scene-number input")).toHaveValue("2");
+      await expect(screen.locator(".sots-scene-rail .sots-scene-number input")).toHaveValue("2");
       await gm.screenshot({ path: "aia-tmp/e2e/scene-screen-prep.png" });
       expect((await table()).scene).toBeNull();
       await screen.locator("[data-action='makeCurrent']").click();

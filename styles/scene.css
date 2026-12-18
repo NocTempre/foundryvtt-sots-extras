@@ -117,3 +117,34 @@
 .sots-extras .is-prep [data-action="ready"] {
   display: none;
 }
+
+/* The rail's scene section: the leads out, then the scene's inventory */
+.sots-extras .sots-scene-rail {
+  display: grid;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px solid rgb(54 66 76 / 30%);
+}
+
+.sots-extras .sots-scene-rail h4 {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.sots-extras .sots-scene-rail .sots-scene-goes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+}
+
+.sots-extras .sots-scene-rail .sots-scene-linkbox {
+  position: static;
+  width: auto;
+}
+
+.sots-extras .sots-scene-inventory summary {
+  cursor: pointer;
+  font-weight: 700;
+}

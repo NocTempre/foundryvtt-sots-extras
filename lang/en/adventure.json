@@ -64,7 +64,9 @@
       "NotFound": "not found yet",
       "Prepping": "Preparing, not current. The table is in {current}.",
       "MakeCurrent": "Make current",
-      "LeavePrep": "Back to the table’s scene"
+      "LeavePrep": "Back to the table’s scene",
+      "Leads": "Leads out",
+      "NoLeads": "No scene follows this one."
     },
     "Beat": {
       "Beats": "Beats",

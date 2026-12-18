@@ -369,19 +369,6 @@ function onClick(event) {
   const id = button.closest("[data-message-id]")?.getAttribute("data-message-id");
   const message = id ? game.messages?.get(id) : null;
   if (!message) return;
-  // a misclick only arms it: the second click on the same button applies
-  if (!button.classList.contains("is-armed")) {
-    button.classList.add("is-armed");
-    button.dataset.label = button.textContent ?? "";
-    button.textContent = t("Confirm", { label: button.dataset.label });
-    setTimeout(() => {
-      if (!button.disabled && button.classList.contains("is-armed")) {
-        button.classList.remove("is-armed");
-        button.textContent = button.dataset.label ?? "";
-      }
-    }, 4000);
-    return;
-  }
   button.disabled = true;
   void apply(message, String(button.dataset.uuid), /** @type {any} */ (button.dataset.sotsApply));
 }

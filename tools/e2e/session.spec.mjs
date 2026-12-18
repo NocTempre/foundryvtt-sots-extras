@@ -105,7 +105,6 @@ test("a session runs from the dashboard with the imported rules", async ({ gm, p
     const damage = attack;
     const apply = damage.locator("[data-sots-apply=health]");
     await apply.click();
-    await apply.click();
     await expect(damage.locator(".sots-card-done")).toBeVisible();
     await sheet.screenshot({ path: `${SHOTS}/hero-sheet.png` });
     await player.locator("#sidebar #chat").screenshot({ path: `${SHOTS}/chat-cards.png` });

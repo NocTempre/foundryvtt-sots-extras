@@ -32,7 +32,6 @@ test("a player's damage reaches a foe through the GM", async ({ gm, player }) =>
     const button = card.locator("[data-sots-apply=health]");
     await expect(button).toBeEnabled();
     await button.click();
-    await button.click();
     await expect.poll(() => gm.evaluate((uuid) => /** @type {any} */ (foundry.utils.fromUuidSync(uuid)).actor.system.resources.health.value, ids.token)).toBe(7);
     await expect(card.locator(".sots-card-done")).toHaveText("3 applied to Health");
   } finally {

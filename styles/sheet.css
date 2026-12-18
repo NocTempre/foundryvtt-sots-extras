@@ -1104,10 +1104,6 @@
   line-height: 1.7;
 }
 
-.sots-extras .sots-card-target button.is-armed {
-  background: var(--sots-extras-ink);
-}
-
 .sots-extras .sots-card-target button:disabled {
   opacity: 0.5;
 }

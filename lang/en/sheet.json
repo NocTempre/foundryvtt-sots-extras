@@ -119,7 +119,6 @@
       "Applied": "{n} applied to {track}",
       "Gone": "no longer in the scene",
       "Test": "Test",
-      "Confirm": "Confirm: {label}",
       "Bonus": "+{n} from bonuses",
       "Critical": "critical",
       "Extra": "may also attack {n} more nearby",

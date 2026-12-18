@@ -90,7 +90,6 @@ test("a player answers the GM's cards through the GM", async ({ gm, player }) =>
     await expect(apply).toBeEnabled();
     const taken = Number(/\d+/.exec(String(await apply.textContent()))?.[0]);
     await apply.click();
-    await apply.click();
     await expect.poll(health).toBe(Math.max(0, left - taken));
 
     // the GM's sorcerer turns Corruption outward; the player's hero answers with Morale

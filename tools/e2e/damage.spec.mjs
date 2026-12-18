@@ -77,10 +77,7 @@ test("damage names its target and applies itself less Armor; an attack reads the
     await expect(card.locator(".sots-card-name")).toHaveText(FOE);
     const foeHealth = () =>
       gm.evaluate((n) => /** @type {any} */ (globalThis).canvas.tokens.placeables.find((/** @type {any} */ t) => t.name === n).actor.system.resources.health.value, FOE);
-    // one click only arms it
-    await card.locator("[data-sots-apply=health]").click();
-    await expect(card.locator("[data-sots-apply=health]")).toHaveText(`Confirm: Apply ${taken} to Health`);
-    expect(await foeHealth()).toBe(10);
+    // one click applies it
     await card.locator("[data-sots-apply=health]").click();
     await expect(card.locator(".sots-card-done")).toHaveText(`${taken} applied to Health`);
     expect(await foeHealth()).toBe(10 - taken);
@@ -99,8 +96,6 @@ test("damage names its target and applies itself less Armor; an attack reads the
     const healthNow = await foeHealth();
     await expect(test.locator("[data-sots-apply=health]")).toBeVisible();
     await test.screenshot({ path: "aia-tmp/shots/attack-apply.png" });
-    await test.locator("[data-sots-apply=health]").click();
-    await test.screenshot({ path: "aia-tmp/shots/attack-armed.png" });
     await test.locator("[data-sots-apply=health]").click();
     await expect(test.locator(".sots-card-done")).toHaveText(`${Math.max(0, rolled - 1)} applied to Health`);
     expect(await foeHealth()).toBe(Math.max(0, healthNow - Math.max(0, rolled - 1)));

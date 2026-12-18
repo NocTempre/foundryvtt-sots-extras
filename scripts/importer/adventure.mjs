@@ -342,7 +342,9 @@ export function mapSvg(scenes, edges, legend, title) {
   // a hub: a group of three or more where one scene links with every other, as a point crawl's;
   // its spokes take the row under it, so each way out and back reads on its own path
   const touches = (/** @type {number} */ a, /** @type {number} */ b) => edges.some((e) => (e.from === a && e.to === b) || (e.from === b && e.to === a));
-  const hub = comps.map((c) => (c.length < 3 ? null : (c.find((h) => c.every((n) => n === h || touches(h, n))) ?? null)));
+  // a ring, where the others also touch one another, keeps its corridor
+  const isHub = (/** @type {number[]} */ c, /** @type {number} */ h) => c.every((n) => n === h || touches(h, n)) && c.some((x) => x !== h && c.some((y) => y !== h && y !== x && !touches(x, y)));
+  const hub = comps.map((c) => (c.length < 3 ? null : (c.find((h) => isHub(c, h)) ?? null)));
   const levels = [...new Set(rank)].sort((a, b) => a - b);
   /** @type {Map<number, number>} */
   const rowAt = new Map();
@@ -394,7 +396,10 @@ export function mapSvg(scenes, edges, legend, title) {
     const cb = compOf.get(e.to) ?? 0;
     if (ca === cb && hub[ca] === null) continue;
     // a hub's way out and back is one path, drawn down from the hub
-    if (ca === cb && rowOf(e.from) > rowOf(e.to) && edges.some((x) => x.from === e.to && x.to === e.from)) continue;
+    const back = ca === cb ? edges.find((x) => x.from === e.to && x.to === e.from) : undefined;
+    if (back && rowOf(e.from) > rowOf(e.to)) continue;
+    const strength = (/** @type {Edge} */ x) => ({ solid: 2, faded: 1 })[x.style] ?? 0;
+    const drawn = back && strength(back) > strength(e) ? back : e;
     const ra = rowOf(e.from);
     const rb = rowOf(e.to);
     const [ax, ay] = at(e.from);
@@ -421,7 +426,7 @@ export function mapSvg(scenes, edges, legend, title) {
         d = `M${ax},${ay + BH / 2}H${lx}V${by + BH / 2}H${bx}`;
       }
     }
-    paths.push(`<path d="${d}" stroke="${PALE}" stroke-width="${PATH}" fill="none" stroke-linejoin="miter"${styleOf(e)}/>`);
+    paths.push(`<path d="${d}" stroke="${PALE}" stroke-width="${PATH}" fill="none" stroke-linejoin="miter"${styleOf(drawn)}/>`);
   }
   const width = (cols - 1) * CP + BW + 2 * pad + 80 + 18 * wide;
   const boxes = scenes.map((s) => {

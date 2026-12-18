@@ -1,7 +1,7 @@
 /**
  * The scene screen: one window docked inside Foundry's own controls, the same
  * for GM and players. The middle is the stage (what is presented, who speaks,
- * the cast strip) or, at the Map switch, the canvas itself. Rails dock either
+ * the cast strip) or, at the Map switch, the scenes joined by their links. Rails dock either
  * side: the GM's clues on the left and Up next, Pages and Notes folded on the
  * right; a player's leads on the left and handouts, who can look and the
  * table's notes on the right.
@@ -66,7 +66,7 @@ const s = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTR
  */
 const trailOf = (scenes, visited) => {
   const been = new Set(visited);
-  return scenes.filter((x) => been.has(x.n)).map((x) => ({ n: x.n, title: x.title, outs: x.outs.filter((/** @type {number} */ n) => been.has(n)), ins: x.ins.filter((/** @type {number} */ n) => been.has(n)), leads: true, kind: String(x.kind ?? "") }));
+  return scenes.filter((x) => been.has(x.n)).map((x) => ({ n: x.n, title: x.title, outs: x.outs.filter((/** @type {number} */ n) => been.has(n)), ins: x.ins.filter((/** @type {number} */ n) => been.has(n)), leads: true, kind: "" }));
 };
 
 /**
@@ -266,7 +266,7 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     // the viewed level's painting behind the stage, as a full address: a custom property's url() resolves against the stylesheet
     const src = /** @type {any} */ (globalThis).canvas?.level?.background?.src ?? "";
     const backdrop = src ? new URL(src, document.baseURI).href : "";
-    const map = mode === "map" ? (game.user?.isGM ? this.#gmMap() : playerMap(stage)) : null;
+    const map = mode === "map" ? (game.user?.isGM ? await this.#gmMap() : playerMap(stage)) : null;
     const base = { mode, stage, backdrop, fight, map, pane: this.#pane, isGM: Boolean(game.user?.isGM), canFight: Boolean(game.user?.isGM || combat) };
     return Object.assign(context, base, game.user?.isGM ? await this.#gmContext(stage) : this.#playerContext(stage));
   }
@@ -275,7 +275,7 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
    * The GM's map: every scene of the adventure by its links, the open one's beats, and the fight when one is on.
    * The kind says how a scene is drawn; only the graph is built.
    */
-  #gmMap() {
+  async #gmMap() {
     const journal = this.#adventure();
     if (!journal) return null;
     const progress = /** @type {any} */ (progressOf(String(journal.getFlag(MODULE_ID, "import")?.id ?? journal.id)));
@@ -287,7 +287,7 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const at = Number(progress.beat?.[scene?.n] ?? Math.max(0, firstOpen));
     // the players' map follows the GM's: written only when the trail changed
     const trail = trailOf(scenes, [...visited, scene?.n]);
-    if (JSON.stringify(trail) !== JSON.stringify(stageNow().trail ?? [])) void setStage({ trail });
+    if (JSON.stringify(trail) !== JSON.stringify(stageNow().trail ?? [])) await setStage({ trail });
     return {
       kind: "graph",
       svg: graphOf(scenes, scene?.n, visited),
@@ -490,7 +490,7 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     line?.addEventListener("change", () => void setStage({ speaker: { ...(/** @type {any} */ (stageNow().speaker)), line: line.value } }));
     const table = /** @type {HTMLTextAreaElement|null} */ (this.element.querySelector("textarea[name=table]"));
     table?.addEventListener("change", () => void this.#saveTableNotes(table.value));
-    // a cast member dragged onto the map is placed there, as from the actors directory
+    // a cast member dragged onto the canvas is placed there, as from the actors directory
     for (const tile of this.element.querySelectorAll(".sots-screen-tile[data-actor]")) {
       tile.addEventListener("dragstart", (event) => /** @type {DragEvent} */ (event).dataTransfer?.setData("text/plain", JSON.stringify({ type: "Actor", uuid: tile.getAttribute("data-actor") })));
     }

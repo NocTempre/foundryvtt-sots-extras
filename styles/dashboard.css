@@ -954,8 +954,6 @@
 
 .sots-extras.sots-dashboard .sots-screen-graph svg {
   display: block;
-  max-width: 100%;
-  height: auto;
   margin: 0 auto;
 }
 

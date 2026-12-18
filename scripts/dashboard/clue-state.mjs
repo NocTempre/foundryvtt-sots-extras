@@ -70,3 +70,26 @@ export function coreOwed(sections, found, heroes, wild, names) {
   const cards = heroes.flatMap((h) => wild.filter((k) => (h.ratings[k] ?? 0) > 0).map((k) => ({ name: h.name, via: names[k] ?? k })));
   return { missing, wild: cards };
 }
+
+/**
+ * What the players may try in a scene: each ability someone at the table
+ * holds that would find a clue still unfound there, with those heroes, and for each hero the
+ * first such ability they hold. Only ability names leave the GM's seat, never
+ * the clues.
+ * @param {Section[]} sections
+ * @param {Found} found
+ * @param {Hero[]} heroes
+ * @param {Record<string, string>} names
+ * @returns {{tries: {key: string, name: string, who: string}[], hints: Record<string, string>}}
+ */
+export function tries(sections, found, heroes, names) {
+  const keys = [...new Set(sections.flatMap((x) => visibleClues(x, found)).filter((c) => !c.general && !(c.id in found)).flatMap((c) => c.abilities))];
+  /** @type {Record<string, string>} */
+  const hints = {};
+  const list = keys.flatMap((key) => {
+    const holders = heroes.filter((h) => (h.ratings[key] ?? 0) > 0);
+    for (const h of holders) hints[h.id] ??= names[key] ?? key;
+    return holders.length ? [{ key, name: names[key] ?? key, who: holders.map((h) => h.name).join(", ") }] : [];
+  });
+  return { tries: list, hints };
+}

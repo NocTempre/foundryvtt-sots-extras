@@ -50,10 +50,51 @@
         "seen": "seen",
         "hidden": "hidden",
         "off": "off the map"
-      }
+      },
+      "Reveal": "Reveal"
     },
     "Leads": {
-      "Journal": "Leads ({adventure})"
+      "Journal": "Leads ({adventure})",
+      "TableNotes": "Table notes"
+    },
+    "Screen": {
+      "Title": "Scene screen",
+      "Open": "Open the scene screen",
+      "Close": "Close the scene screen",
+      "View": "What the middle shows",
+      "Map": "Map",
+      "Stage": "Stage",
+      "Leads": "Leads",
+      "Shared": "shared",
+      "NoLeads": "Nothing found here yet.",
+      "Try": "Try an ability",
+      "Presented": "Presented: {name}",
+      "Handout": "handout",
+      "Nothing": "Nothing is presented yet.",
+      "NothingGm": "Present a picture from Up next; click someone in the strip to have them speak.",
+      "Speaking": "Speaking",
+      "Line": "What they say",
+      "LineHint": "A line for the players",
+      "Speak": "{name}: speaking or not",
+      "You": "{name} (you)",
+      "Next": "Up next",
+      "Present": "Present",
+      "TakeDown": "Take down",
+      "Handouts": "Handouts",
+      "NoHandouts": "Nothing has been presented yet.",
+      "Look": "Who can look",
+      "NoLook": "No ability is waiting on a clue here.",
+      "TableNotes": "Table notes",
+      "TableNotesHint": "Notes the whole table shares.",
+      "Waiting": "The GM has not opened a scene yet.",
+      "Pane": {
+        "next": "Next",
+        "pages": "Pages",
+        "notes": "Notes",
+        "handouts": "Handouts",
+        "look": "Who can look",
+        "table": "Notes"
+      }
     }
   }
 }

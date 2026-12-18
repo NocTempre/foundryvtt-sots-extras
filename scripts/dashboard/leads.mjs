@@ -54,11 +54,13 @@ export async function writeLeads(adventure, found) {
     flags: { [MODULE_ID]: { leads: adventure.id } },
   }));
   /** @type {Map<number, any>} */
-  const have = new Map(journal.pages.contents.map((/** @type {any} */ p) => [Number(p.getFlag(MODULE_ID, "scene")), p]));
+  const have = new Map(journal.pages.contents.filter((/** @type {any} */ p) => !p.getFlag(MODULE_ID, "table")).map((/** @type {any} */ p) => [Number(p.getFlag(MODULE_ID, "scene")), p]));
   const html = (/** @type {{text: string, by: string}[]} */ leads) => `<ul>${leads.map((l) => `<li>${esc(l.text)}${l.by ? ` <em>(${esc(l.by)})</em>` : ""}</li>`).join("")}</ul>`;
-  const update = want.filter((s) => have.has(s.n)).map((s) => ({ _id: have.get(s.n).id, "text.content": html(s.leads) }));
-  const create = want.filter((s) => !have.has(s.n)).map((s) => ({ name: s.title, type: "text", sort: s.n * 100, text: { content: html(s.leads) }, flags: { [MODULE_ID]: { scene: s.n } } }));
-  const gone = [...have.keys()].filter((n) => !want.some((s) => s.n === n)).map((n) => have.get(n).id);
+  const update = want.filter((s) => have.has(s.n)).map((s) => ({ _id: have.get(s.n).id, "text.content": html(s.leads), [`flags.${MODULE_ID}.leads`]: s.leads }));
+  const create = want.filter((s) => !have.has(s.n)).map((s) => ({ name: s.title, type: "text", sort: s.n * 100, text: { content: html(s.leads) }, flags: { [MODULE_ID]: { scene: s.n, leads: s.leads } } }));
+  // the table's own notes: a page every player may write in
+  if (!journal.pages.some((/** @type {any} */ p) => p.getFlag(MODULE_ID, "table"))) create.push(/** @type {any} */ ({ name: t("TableNotes"), type: "text", sort: 0, ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER }, flags: { [MODULE_ID]: { table: true } } }));
+  const gone = [...have.keys()].filter((n) => !Number.isNaN(n) && !want.some((s) => s.n === n)).map((n) => have.get(n).id);
   if (update.length) await journal.updateEmbeddedDocuments("JournalEntryPage", update);
   if (create.length) await journal.createEmbeddedDocuments("JournalEntryPage", create);
   if (gone.length) await journal.deleteEmbeddedDocuments("JournalEntryPage", gone);

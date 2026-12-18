@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { coreOwed, finders, reachable, visibleClues } from "../scripts/dashboard/clue-state.mjs";
+import { coreOwed, finders, reachable, tries, visibleClues } from "../scripts/dashboard/clue-state.mjs";
 
 /** @param {Partial<import("../scripts/importer/clues.mjs").Clue>} c */
 const clue = (c) => ({ id: "x", abilities: [], allegiances: [], general: false, core: false, together: false, text: "", ...c });
@@ -36,4 +36,19 @@ test("a scene owes its visible core clues, and the wild cards say who can give o
   assert.deepEqual(owed?.missing.map((c) => c.id), ["1"]);
   assert.deepEqual(owed?.wild, [{ name: "Ada", via: "Luck" }]);
   assert.equal(coreOwed(sections, { 1: {} }, HEROES, ["luck"], NAMES), null);
+});
+
+test("players may try the abilities someone holds of clues still unfound, and each hero's first one is their hint", () => {
+  const sections = [{ title: "S", clues: [
+    clue({ id: "a", abilities: ["charm"], core: true }),
+    clue({ id: "b", abilities: ["vigilance", "charm"] }),
+    clue({ id: "c", abilities: ["lore"], after: "a" }),
+    clue({ id: "e", abilities: ["nobody"] }),
+    clue({ id: "d", general: true }),
+  ] }];
+  /** @type {import("../scripts/dashboard/clue-state.mjs").Hero[]} */
+  const heroes = [{ id: "h1", name: "One", ratings: { vigilance: 1 }, allies: [] }, { id: "h2", name: "Two", ratings: { charm: 2, vigilance: 1 }, allies: [] }];
+  const got = tries(/** @type {any} */ (sections), { b: {} }, heroes, { charm: "Charm" });
+  assert.deepEqual(got.tries, [{ key: "charm", name: "Charm", who: "Two" }]);
+  assert.deepEqual(got.hints, { h2: "Charm" });
 });

@@ -25,6 +25,9 @@ export const cleanup = (gm) =>
     await g.packs.get("world.sots-lf-allegiances")?.deleteCompendium();
     for (const j of g.journal.filter((/** @type {any} */ x) => x.getFlag("sots-extras", "import")?.book === "lf")) await j.delete();
     for (const f of g.folders.filter((/** @type {any} */ x) => x.type === "JournalEntry" && x.getFlag("sots-extras", "book") === "lf")) await f.delete();
+    // the table's Leads journals and the stage go with the adventure
+    for (const j of g.journal.filter((/** @type {any} */ x) => x.getFlag("sots-extras", "leads"))) await j.delete();
+    await g.settings.set("sots-extras", "stage", {});
   });
 
 /** @param {import("@playwright/test").Page} gm */

@@ -1,343 +1,726 @@
 /*
- * The GM dashboard, as the design board lays it out: a slate title bar with
- * the scene and where it leads, a status strip, then three columns: who is in
- * the scene, the clues by section, and what to show the players.
+ * The scene screen, as the design board lays it out at Foundry's smallest
+ * screen: a title bar with the scene, the Map / Stage switch and where it
+ * leads; a rail on the left; the stage in the middle with what is presented,
+ * who speaks and the cast strip; panes folded into tabs on the right.
  */
 .sots-extras.sots-dashboard {
   --sots-extras-slate: #2b333b;
   --sots-extras-slate-soft: #36424c;
   --sots-extras-stone: #e4ddd1;
   --sots-extras-rule: #d6cdbe;
+  --sots-extras-fold: #c9bfae;
   --sots-extras-amber: #e9a03b;
+  --sots-extras-glow: #f3d9a6;
   --sots-extras-moss: #4f5a27;
   --sots-extras-wine: #80184e;
-  --sots-extras-plum: #4e245c;
-}
+  --sots-extras-cream: #efe9dc;
+  --sots-extras-shade: #3e423a;
 
-.sots-extras.sots-dashboard .window-content {
-  container-type: inline-size;
-  padding: 0;
-  background: var(--sots-extras-stone);
-  color: #2b2118;
-  font-family: "EB Garamond", serif;
-  font-size: 14px;
-  line-height: 1.35;
-}
-
-.sots-extras.sots-dashboard .sots-dashboard-body {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-}
-
-.sots-extras.sots-dashboard .sots-dashboard-body button,
-.sots-extras.sots-dashboard .sots-dashboard-body select {
-  width: auto;
-  height: auto;
-  min-height: 0;
-  padding: 1px 8px;
   border: 0;
   border-radius: 0;
-  background: #efe9dc;
+  background: none;
   color: #232a36;
-  font-family: inherit;
-  font-size: 12.5px;
-  line-height: 1.5;
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 13px;
+  box-shadow: 0 0 0 1px #000, 0 8px 24px #000a;
 }
 
-.sots-extras.sots-dashboard .sots-dashboard-head {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  align-items: center;
-  padding: 7px 13px;
-  background: var(--sots-extras-slate);
-  color: #efe9dc;
+.sots-extras.sots-dashboard > .window-header {
+  display: none;
 }
 
-.sots-extras.sots-dashboard .sots-dashboard-head select[name="scene"] {
+.sots-extras.sots-dashboard > .window-content {
   padding: 0;
-  background: transparent;
-  color: #efe9dc;
-  font-family: "Uncial Antiqua", serif;
-  font-size: 18px;
+  overflow: hidden;
+  background: none;
 }
 
-.sots-extras.sots-dashboard .sots-dashboard-head select[name="scene"] option {
+.sots-extras.sots-dashboard .sots-screen {
+  display: grid;
+  grid-template-rows: 30px minmax(0, 1fr);
+  width: 100%;
+  height: 100%;
+  container-type: inline-size;
+}
+
+/* the title bar */
+.sots-extras.sots-dashboard .sots-screen-bar {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 0 8px;
+  background: var(--sots-extras-slate);
+  color: var(--sots-extras-cream);
+}
+
+.sots-extras.sots-dashboard .is-player .sots-screen-bar {
+  background: var(--sots-extras-shade);
+}
+
+.sots-extras.sots-dashboard .sots-screen-bar select[name="scene"],
+.sots-extras.sots-dashboard .sots-screen-title {
+  min-width: 0;
+  max-width: 22rem;
+  height: auto;
+  margin-right: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 400 16px "Uncial Antiqua", serif;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sots-extras.sots-dashboard .sots-screen-bar select option {
   background: var(--sots-extras-slate);
 }
 
-.sots-extras.sots-dashboard .sots-dashboard-kind,
-.sots-extras.sots-dashboard .sots-dashboard-adventure {
-  font-size: 12.5px;
+.sots-extras.sots-dashboard .sots-dashboard-kind {
+  font-size: 12px;
+  font-style: italic;
   opacity: 0.85;
-}
-
-.sots-extras.sots-dashboard .sots-dashboard-adventure {
-  margin-right: auto;
-}
-
-.sots-extras.sots-dashboard .sots-dashboard-head .sots-dashboard-go {
-  background: var(--sots-extras-amber);
-}
-
-.sots-extras.sots-dashboard .sots-dashboard-head .sots-dashboard-go[data-armed="true"] {
-  background: var(--sots-extras-wine);
-  color: #efe9dc;
-}
-
-.sots-extras.sots-dashboard .sots-dashboard-bar {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  padding: 7px 13px;
-  border-left: 5px solid var(--sots-extras-plum);
-  background: var(--sots-extras-rule);
-}
-
-.sots-extras.sots-dashboard .sots-dashboard-bar p {
-  flex: 1;
-  margin: 0;
 }
 
 .sots-extras.sots-dashboard .sots-dashboard-trail {
   display: flex;
-  gap: 4px;
+  gap: 2px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .sots-extras.sots-dashboard .sots-dashboard-trail li {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border: 1.5px dashed var(--sots-extras-slate-soft);
-  border-radius: 50%;
-  font-size: 12px;
-}
-
-.sots-extras.sots-dashboard .sots-dashboard-trail li.is-visited {
-  border-style: solid;
-}
-
-.sots-extras.sots-dashboard .sots-dashboard-trail li.is-current {
-  border-style: solid;
-  background: var(--sots-extras-slate);
-  color: #efe9dc;
-}
-
-.sots-extras.sots-dashboard .sots-dashboard-cols {
-  display: grid;
-  flex: 1;
-  grid-template-columns: 14rem minmax(0, 1fr) 15rem;
-  min-height: 0;
-}
-
-.sots-extras.sots-dashboard .sots-dashboard-col {
-  overflow-y: auto;
-  padding: 10px 13px;
-}
-
-.sots-extras.sots-dashboard .sots-dashboard-col + .sots-dashboard-col {
-  border-left: 1px solid #c9bfae;
-}
-
-.sots-extras.sots-dashboard .sots-dashboard-col h4 {
-  margin: 0 0 6px;
-  color: var(--sots-extras-slate);
-  font-family: "Uncial Antiqua", serif;
-  font-size: 15px;
-}
-
-.sots-extras.sots-dashboard .sots-dashboard-col * + h4 {
-  margin-top: 12px;
-}
-
-.sots-extras.sots-dashboard .sots-dashboard-sub,
-.sots-extras.sots-dashboard .sots-dashboard-empty {
-  margin: -2px 0 6px;
-  color: #5c524a;
-  font-size: 12px;
-}
-
-.sots-extras.sots-dashboard .sots-dashboard-cast,
-.sots-extras.sots-dashboard .sots-dashboard-pages,
-.sots-extras.sots-dashboard .sots-dashboard-clues {
-  margin: 0 0 8px;
-  padding: 0;
-  list-style: none;
-}
-
-.sots-extras.sots-dashboard .sots-dashboard-cast li {
-  display: grid;
-  grid-template-columns: 2rem 1fr auto;
-  gap: 7px;
-  align-items: center;
-  padding: 4px 0;
-  border-bottom: 1px solid var(--sots-extras-rule);
-}
-
-.sots-extras.sots-dashboard .sots-dashboard-pic {
-  width: 2rem;
-  height: 2rem;
-  background: var(--sots-extras-slate-soft) center / cover;
-}
-
-.sots-extras.sots-dashboard .sots-dashboard-name {
-  font-weight: 600;
-}
-
-.sots-extras.sots-dashboard .sots-dashboard-eye {
-  padding: 0 6px;
-  background: var(--sots-extras-moss);
-  color: #f3ece0;
-  font-size: 11.5px;
-}
-
-.sots-extras.sots-dashboard .sots-dashboard-cast li.is-hidden,
-.sots-extras.sots-dashboard .sots-dashboard-cast li.is-off {
+  min-width: 15px;
+  padding: 0 2px;
+  background: var(--sots-extras-slate-soft);
+  font-size: 10px;
+  text-align: center;
   opacity: 0.6;
 }
 
-.sots-extras.sots-dashboard .sots-dashboard-cast li.is-hidden .sots-dashboard-eye,
-.sots-extras.sots-dashboard .sots-dashboard-cast li.is-off .sots-dashboard-eye {
-  background: var(--sots-extras-wine);
+.sots-extras.sots-dashboard .sots-dashboard-trail li.is-visited {
+  opacity: 1;
+}
+
+.sots-extras.sots-dashboard .sots-dashboard-trail li.is-current {
+  background: var(--sots-extras-cream);
+  color: #232a36;
+  opacity: 1;
+}
+
+.sots-extras.sots-dashboard .sots-screen-seg {
+  display: inline-flex;
+}
+
+.sots-extras.sots-dashboard button {
+  width: auto;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 1px 7px;
+  border: 0;
+  border-radius: 0;
+  background: var(--sots-extras-cream);
+  color: #232a36;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: nowrap;
+  box-shadow: none;
+}
+
+.sots-extras.sots-dashboard .sots-screen-seg button {
+  background: var(--sots-extras-slate-soft);
+  color: var(--sots-extras-cream);
+}
+
+.sots-extras.sots-dashboard .sots-screen-seg button.is-on {
+  background: var(--sots-extras-cream);
+  color: #232a36;
+}
+
+.sots-extras.sots-dashboard .sots-dashboard-go,
+.sots-extras.sots-dashboard .sots-screen-go {
+  background: var(--sots-extras-amber);
+}
+
+.sots-extras.sots-dashboard .sots-screen-close {
+  background: none;
+  color: var(--sots-extras-cream);
+}
+
+/* the body: rail, stage, tabs, pane */
+.sots-extras.sots-dashboard .sots-screen-body {
+  display: grid;
+  grid-template-columns: 0 220px minmax(0, 1fr) 26px 0;
+  min-height: 0;
+}
+
+.sots-extras.sots-dashboard .is-right .sots-screen-body {
+  grid-template-columns: 26px 0 minmax(0, 1fr) 26px 220px;
+}
+
+.sots-extras.sots-dashboard .sots-screen-fold {
+  display: none;
+  grid-column: 1;
+  padding: 8px 0;
+  background: var(--sots-extras-fold);
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+
+.sots-extras.sots-dashboard .sots-screen-rail {
+  grid-column: 2;
+}
+
+.sots-extras.sots-dashboard .sots-screen-pane {
+  grid-column: 5;
+}
+
+.sots-extras.sots-dashboard .sots-screen-rail,
+.sots-extras.sots-dashboard .sots-screen-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  padding: 6px 8px;
+  background: var(--sots-extras-stone);
+}
+
+.sots-extras.sots-dashboard .sots-screen-rail h4,
+.sots-extras.sots-dashboard .sots-screen-pane h4 {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 0 0 4px;
+  border: 0;
+  color: var(--sots-extras-slate);
+  font: 400 14px "Uncial Antiqua", serif;
+}
+
+.sots-extras.sots-dashboard .sots-screen-rail h4 small,
+.sots-extras.sots-dashboard .sots-screen-pane h4 small {
+  color: #5b5348;
+  font: 400 11px "EB Garamond", serif;
+}
+
+.sots-extras.sots-dashboard .sots-screen-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.sots-extras.sots-dashboard .sots-dashboard-owed,
+.sots-extras.sots-dashboard .sots-dashboard-clear {
+  margin: 0 0 4px;
+  padding: 2px 5px;
+  border-left: 4px solid var(--sots-extras-wine);
+  background: var(--sots-extras-rule);
+  font-size: 11.5px;
+}
+
+.sots-extras.sots-dashboard .sots-dashboard-clear {
+  border-left-color: var(--sots-extras-moss);
 }
 
 .sots-extras.sots-dashboard .sots-dashboard-tabs {
   display: flex;
   flex-wrap: wrap;
   gap: 2px;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
 }
 
 .sots-extras.sots-dashboard .sots-dashboard-tabs button {
+  padding: 0 4px;
   background: var(--sots-extras-rule);
+  font-size: 10.5px;
 }
 
 .sots-extras.sots-dashboard .sots-dashboard-tabs button.is-open {
   background: var(--sots-extras-slate-soft);
-  color: #f3ece0;
+  color: var(--sots-extras-cream);
+}
+
+/* a clue: its box, its chips, its text */
+.sots-extras.sots-dashboard .sots-dashboard-clues,
+.sots-extras.sots-dashboard .sots-screen-leads,
+.sots-extras.sots-dashboard .sots-screen-queue,
+.sots-extras.sots-dashboard .sots-dashboard-pages {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .sots-extras.sots-dashboard .sots-dashboard-clue {
   display: grid;
-  grid-template-columns: 1.2rem minmax(0, 1fr) auto;
-  gap: 7px;
-  padding: 5px 0;
+  grid-template-columns: 11px minmax(0, 1fr);
+  gap: 5px;
+  padding: 3px 0;
   border-bottom: 1px solid var(--sots-extras-rule);
+  font-size: 12px;
+  line-height: 1.3;
 }
 
 .sots-extras.sots-dashboard .sots-dashboard-clue.is-follow {
-  margin-left: 1.4rem;
+  margin-left: 10px;
+}
+
+.sots-extras.sots-dashboard .sots-dashboard-clue.is-lit {
+  background: var(--sots-extras-glow);
+  outline: 2px solid var(--sots-extras-amber);
+  outline-offset: -1px;
 }
 
 .sots-extras.sots-dashboard .sots-dashboard-box {
-  width: 0.95rem;
-  height: 0.95rem;
+  width: 10px;
+  height: 10px;
   margin-top: 3px;
   border: 1.5px solid var(--sots-extras-slate-soft);
 }
 
-.sots-extras.sots-dashboard .sots-dashboard-clue.is-found .sots-dashboard-box {
+.sots-extras.sots-dashboard .is-found .sots-dashboard-box {
   border-color: var(--sots-extras-moss);
   background: var(--sots-extras-moss);
 }
 
 .sots-extras.sots-dashboard .sots-dashboard-chip {
   display: inline-block;
-  margin: 0 3px 2px 0;
-  padding: 0 6px;
+  margin-right: 2px;
+  padding: 0 3px;
   background: var(--sots-extras-rule);
-  font-size: 11.5px;
+  font-size: 10.5px;
 }
 
 .sots-extras.sots-dashboard .sots-dashboard-chip.is-held {
   background: var(--sots-extras-slate-soft);
-  color: #f3ece0;
+  color: var(--sots-extras-cream);
 }
 
 .sots-extras.sots-dashboard .sots-dashboard-core {
-  margin-right: 3px;
-  padding: 0 6px;
+  margin-right: 2px;
+  padding: 0 3px;
   background: var(--sots-extras-amber);
-  color: #232a36;
-  font-size: 11.5px;
+  font-size: 10.5px;
   font-weight: 600;
 }
 
-.sots-extras.sots-dashboard .sots-dashboard-note {
-  color: #5c524a;
-  font-size: 12px;
+.sots-extras.sots-dashboard .sots-dashboard-note,
+.sots-extras.sots-dashboard .sots-dashboard-none {
+  color: #5b5348;
+  font-style: italic;
 }
 
-.sots-extras.sots-dashboard .sots-dashboard-gm,
-.sots-extras.sots-dashboard .sots-dashboard-none {
+.sots-extras.sots-dashboard .sots-dashboard-gm {
   display: block;
   color: var(--sots-extras-wine);
-  font-size: 12.5px;
+  font-size: 11px;
   font-style: italic;
 }
 
 .sots-extras.sots-dashboard .sots-dashboard-clue-foot {
   display: flex;
-  flex-wrap: wrap;
-  gap: 3px;
-  align-items: start;
-  justify-content: end;
-  max-width: 13rem;
-  color: #5c524a;
-  font-size: 12px;
-  text-align: right;
+  gap: 4px;
+  align-items: center;
+  margin-top: 2px;
 }
 
 .sots-extras.sots-dashboard .sots-dashboard-clue-foot select {
-  max-width: 13rem;
+  flex: 1;
+  min-width: 0;
+  height: 18px;
+  padding: 0;
+  font-size: 11px;
 }
 
-.sots-extras.sots-dashboard .sots-dashboard-pages li {
+.sots-extras.sots-dashboard .sots-dashboard-found {
+  color: var(--sots-extras-moss);
+  font-size: 11px;
+}
+
+.sots-extras.sots-dashboard .sots-dashboard-undo {
+  background: none;
+  font-size: 10.5px;
+  text-decoration: underline;
+}
+
+.sots-extras.sots-dashboard .sots-screen-leads li,
+.sots-extras.sots-dashboard .sots-screen-queue li {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  padding: 3px 0;
   border-bottom: 1px solid var(--sots-extras-rule);
+  font-size: 12px;
+}
+
+.sots-extras.sots-dashboard .sots-screen-leads li {
+  display: block;
+}
+
+.sots-extras.sots-dashboard .sots-screen-by {
+  display: block;
+  color: #5b5348;
+  font-size: 10.5px;
+}
+
+.sots-extras.sots-dashboard .sots-screen-queue li > span:not(.sots-dashboard-chip) {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sots-extras.sots-dashboard .sots-screen-queue li.is-on {
+  background: var(--sots-extras-glow);
+}
+
+.sots-extras.sots-dashboard .sots-screen-queue img {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  object-fit: cover;
 }
 
 .sots-extras.sots-dashboard .sots-dashboard-pages button {
-  justify-content: flex-start;
+  display: block;
   width: 100%;
-  padding: 5px 0;
-  background: transparent;
-  font-size: 14px;
+  padding: 2px 0;
+  border-bottom: 1px solid var(--sots-extras-rule);
+  background: none;
   text-align: left;
 }
 
-.sots-extras.sots-dashboard textarea[name="notes"] {
-  width: 100%;
-  min-height: 5rem;
-  border: 0;
+.sots-extras.sots-dashboard .sots-screen-pane textarea {
+  flex: 1;
+  min-height: 6rem;
+  border: 1px solid var(--sots-extras-rule);
   border-radius: 0;
   background: #f3ece0;
-  color: #5c524a;
-  font-family: inherit;
-  font-size: 13px;
+  font: inherit;
+}
+
+.sots-extras.sots-dashboard .sots-screen-pane section {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.sots-extras.sots-dashboard .sots-screen-pane section.is-folded {
+  display: none;
+}
+
+.sots-extras.sots-dashboard .sots-dashboard-sub,
+.sots-extras.sots-dashboard .sots-dashboard-empty {
+  color: #5b5348;
+  font-size: 11.5px;
   font-style: italic;
 }
 
-.sots-extras.sots-dashboard .sots-dashboard-body button:hover,
-.sots-extras.sots-dashboard .sots-dashboard-body button:focus-visible {
-  outline: 2px solid var(--sots-extras-amber);
-  outline-offset: -2px;
-  box-shadow: none;
+/* the folded panes */
+.sots-extras.sots-dashboard .sots-screen-tabs {
+  display: flex;
+  grid-column: 4;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 4px;
+  background: var(--sots-extras-rule);
 }
 
-/* in a narrow window, as at Foundry's smallest screen, the columns stack */
-@container (width <= 900px) {
-  .sots-extras.sots-dashboard .sots-dashboard-cols {
-    grid-template-columns: 1fr;
+.sots-extras.sots-dashboard .sots-screen-tabs button {
+  padding: 8px 0;
+  background: var(--sots-extras-fold);
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+
+.sots-extras.sots-dashboard .sots-screen-tabs button.is-on {
+  background: var(--sots-extras-slate-soft);
+  color: var(--sots-extras-cream);
+}
+
+/* the stage */
+.sots-extras.sots-dashboard .sots-screen-stage {
+  position: relative;
+  grid-column: 3;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 6px;
+  min-height: 0;
+  padding: 8px;
+  overflow: hidden;
+  background: var(--sots-extras-backdrop, none) center / cover, var(--sots-extras-shade);
+}
+
+.sots-extras.sots-dashboard .sots-screen-stage::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #3e423acc, #a5947533), radial-gradient(ellipse 75% 70% at 50% 45%, transparent 40%, #3e423af0 100%);
+  content: "";
+  pointer-events: none;
+}
+
+.sots-extras.sots-dashboard .sots-screen-stage > * {
+  position: relative;
+  z-index: 1;
+  min-height: 0;
+}
+
+.sots-extras.sots-dashboard .sots-screen-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+  min-height: 0;
+}
+
+.sots-extras.sots-dashboard .sots-screen-presented,
+.sots-extras.sots-dashboard .sots-screen-speaker {
+  display: grid;
+  grid-template-rows: 22px minmax(0, 1fr);
+  min-height: 0;
+  background: var(--sots-extras-stone);
+  box-shadow: 0 4px 12px #0009;
+}
+
+.sots-extras.sots-dashboard .sots-screen-speaker {
+  grid-template-rows: 22px minmax(0, 1fr) auto;
+  width: clamp(110px, 16cqi, 160px);
+  outline: 3px solid var(--sots-extras-amber);
+}
+
+.sots-extras.sots-dashboard .sots-screen-presented h3,
+.sots-extras.sots-dashboard .sots-screen-speaker h3 {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  padding: 0 6px;
+  overflow: hidden;
+  border: 0;
+  background: var(--sots-extras-slate);
+  color: var(--sots-extras-cream);
+  font: 400 13px/22px "Uncial Antiqua", serif;
+  white-space: nowrap;
+}
+
+.sots-extras.sots-dashboard .sots-screen-presented h3 small,
+.sots-extras.sots-dashboard .sots-screen-speaker h3 small {
+  font: 400 11px/22px "EB Garamond", serif;
+  opacity: 0.85;
+}
+
+.sots-extras.sots-dashboard .sots-screen-handout {
+  display: grid;
+  grid-template-columns: 42% minmax(0, 1fr);
+  min-height: 0;
+}
+
+.sots-extras.sots-dashboard .sots-screen-handout.is-picture {
+  grid-template-columns: 1fr;
+}
+
+.sots-extras.sots-dashboard .sots-screen-handout img,
+.sots-extras.sots-dashboard .sots-screen-speaker img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border: 0;
+  background: #f3ece0;
+  object-fit: cover;
+  object-position: top;
+}
+
+.sots-extras.sots-dashboard .sots-screen-handout.is-picture img {
+  object-fit: contain;
+}
+
+.sots-extras.sots-dashboard .sots-screen-handout p {
+  margin: 0;
+  padding: 6px 8px;
+  overflow: hidden;
+  font-size: 13.5px;
+}
+
+.sots-extras.sots-dashboard .sots-screen-nothing {
+  margin: 0;
+  padding: 10px;
+  color: #5b5348;
+  font-style: italic;
+}
+
+.sots-extras.sots-dashboard .sots-screen-speaker p,
+.sots-extras.sots-dashboard .sots-screen-speaker input {
+  margin: 0;
+  padding: 3px 6px;
+  border: 0;
+  background: none;
+  font-size: 12px;
+  font-style: italic;
+}
+
+.sots-extras.sots-dashboard .sots-screen-initial {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  background: var(--sots-extras-slate-soft);
+  color: var(--sots-extras-cream);
+  font: 400 20px "Uncial Antiqua", serif;
+}
+
+/* the cast strip: the scene's people, then the heroes */
+.sots-extras.sots-dashboard .sots-screen-foot {
+  display: flex;
+  gap: 6px;
+  align-items: flex-end;
+}
+
+.sots-extras.sots-dashboard .sots-screen-strip {
+  display: flex;
+  flex: 1;
+  gap: 5px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+}
+
+.sots-extras.sots-dashboard .sots-screen-tile {
+  position: relative;
+  flex: 0 0 58px;
+  background: #232a36dd;
+  color: var(--sots-extras-cream);
+  box-shadow: 0 2px 6px #0007;
+}
+
+.sots-extras.sots-dashboard .sots-screen-face {
+  display: block;
+  width: 100%;
+  height: 42px;
+  padding: 0;
+  background: #f3ece0;
+}
+
+.sots-extras.sots-dashboard .sots-screen-tile .sots-screen-face img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  object-fit: cover;
+  object-position: top;
+}
+
+.sots-extras.sots-dashboard .sots-screen-name {
+  display: block;
+  padding: 1px 4px;
+  overflow: hidden;
+  font-size: 10.5px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sots-extras.sots-dashboard .sots-screen-hint {
+  display: block;
+  padding: 0 3px;
+  overflow: hidden;
+  background: var(--sots-extras-amber);
+  color: #232a36;
+  font-size: 10px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sots-extras.sots-dashboard .sots-screen-eye {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  padding: 0 3px;
+  background: var(--sots-extras-moss);
+  color: var(--sots-extras-cream);
+  font-size: 9.5px;
+}
+
+.sots-extras.sots-dashboard .sots-screen-tile.is-hidden,
+.sots-extras.sots-dashboard .sots-screen-tile.is-off {
+  outline: 1px dashed var(--sots-extras-cream);
+  opacity: 0.55;
+}
+
+.sots-extras.sots-dashboard .sots-screen-tile.is-hidden .sots-screen-eye {
+  background: var(--sots-extras-wine);
+}
+
+.sots-extras.sots-dashboard .sots-screen-tile.is-try,
+.sots-extras.sots-dashboard .sots-screen-tile.is-speaking {
+  outline: 2px solid var(--sots-extras-amber);
+}
+
+.sots-extras.sots-dashboard .sots-screen-sep {
+  flex: 0 0 1px;
+  background: #efe9dc55;
+}
+
+.sots-extras.sots-dashboard .sots-screen-ready {
+  background: var(--sots-extras-wine);
+  color: var(--sots-extras-cream);
+}
+
+/* one rail open at a time: a pane opened on the right folds the left rail */
+.sots-extras.sots-dashboard .sots-screen .sots-screen-pane {
+  display: none;
+}
+
+.sots-extras.sots-dashboard .is-right .sots-screen-rail {
+  display: none;
+}
+
+.sots-extras.sots-dashboard .is-right .sots-screen-fold,
+.sots-extras.sots-dashboard .is-right .sots-screen-pane {
+  display: flex;
+}
+
+/* at the Map switch the middle is empty: the map shows and takes clicks */
+.sots-extras.sots-dashboard.is-map {
+  box-shadow: none;
+  pointer-events: none;
+}
+
+.sots-extras.sots-dashboard.is-map .sots-screen-bar,
+.sots-extras.sots-dashboard.is-map .sots-screen-body > :not(.sots-screen-stage) {
+  pointer-events: auto;
+}
+
+.sots-extras.sots-dashboard.is-map .sots-screen-stage {
+  visibility: hidden;
+}
+
+/* with room for both, both rails stay open and the right one shows every pane */
+@container (width >= 1150px) {
+  .sots-extras.sots-dashboard .sots-screen-body,
+  .sots-extras.sots-dashboard .is-right .sots-screen-body {
+    grid-template-columns: 0 230px minmax(0, 1fr) 0 220px;
   }
 
-  .sots-extras.sots-dashboard .sots-dashboard-col + .sots-dashboard-col {
-    border-top: 1px solid #c9bfae;
-    border-left: 0;
+  .sots-extras.sots-dashboard .is-right .sots-screen-rail,
+  .sots-extras.sots-dashboard .sots-screen .sots-screen-pane {
+    display: flex;
+  }
+
+  .sots-extras.sots-dashboard .is-right .sots-screen-fold,
+  .sots-extras.sots-dashboard .sots-screen-tabs {
+    display: none;
+  }
+
+  .sots-extras.sots-dashboard .sots-screen-pane section.is-folded {
+    display: flex;
+    flex: 0 1 auto;
+    margin-top: 6px;
   }
 }
 

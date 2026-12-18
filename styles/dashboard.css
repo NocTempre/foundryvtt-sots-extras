@@ -9,7 +9,10 @@
  * core Font Size setting grows the whole screen. One token block, no colour
  * outside it. Amber means one thing only: what is live at the table now.
  */
-.sots-extras.sots-dashboard {
+
+/* the tokens, which the fight's carousel (carousel.css) shares */
+.sots-extras.sots-dashboard,
+.sots-extras.sots-carousel {
   --sots-extras-night: #262c33;
   --sots-extras-night-soft: #3a444e;
   --sots-extras-on-night: #f3ece0;
@@ -27,7 +30,9 @@
   --sots-extras-bar: 2.5rem;
   --sots-extras-display: "Uncial Antiqua", "EB Garamond", serif;
   --sots-extras-serif: "EB Garamond", georgia, serif;
+}
 
+.sots-extras.sots-dashboard {
   border: 0;
   border-radius: 0;
   background: none;

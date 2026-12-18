@@ -36,7 +36,8 @@
     "styles/picture.css",
     "styles/scene.css",
     "styles/homes.css",
-    "styles/tables.css"
+    "styles/tables.css",
+    "styles/carousel.css"
   ],
   "languages": [
     {

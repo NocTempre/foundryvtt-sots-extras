@@ -149,6 +149,13 @@
       "Board": "Canvas",
       "BoardBack": "Back to the screen",
       "Toggle": "Scene screen"
+    },
+    "Carousel": {
+      "Label": "Who is up",
+      "Round": "Round {n}",
+      "Up": "{name} is up",
+      "Waiting": "{name} has still to act",
+      "Acted": "{name} has acted"
     }
   }
 }

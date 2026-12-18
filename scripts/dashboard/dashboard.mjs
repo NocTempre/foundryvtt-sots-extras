@@ -210,7 +210,7 @@ function abilityNames() {
  * @returns {{left: number, top: number, width: number, height: number}}
  */
 function fit(tucked = false) {
-  const edge = (/** @type {string} */ sel, /** @type {"right"|"left"|"top"} */ side, /** @type {number} */ fallback) => {
+  const edge = (/** @type {string} */ sel, /** @type {"right"|"left"|"top"|"bottom"} */ side, /** @type {number} */ fallback) => {
     const box = document.querySelector(sel)?.getBoundingClientRect();
     return box && box.width ? box[side] : fallback;
   };
@@ -225,7 +225,9 @@ function fit(tucked = false) {
     const bar = Math.round(2.5 * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16));
     return { left, top: bottom - bar, width: Math.max(480, right - left), height: bar };
   }
-  return { left, top: gap, width: Math.max(640, right - left), height: Math.max(420, bottom - gap) };
+  // the fight's carousel runs across the top while a combat is on: the screen starts under it
+  const top = edge("#sots-extras-carousel:not([hidden]) .sots-carousel-row", "bottom", 0) + gap;
+  return { left, top, width: Math.max(640, right - left), height: Math.max(420, bottom - top) };
 }
 
 /**
@@ -1281,7 +1283,7 @@ export function registerDashboard() {
     if (change.active === true && onScreen(scene) && game.users?.activeGM?.isSelf) void screen()?.followActive(scene);
   });
   // the frame's tools moving or folding move the room the screen has
-  for (const hook of ["collapseSidebar", "renderSceneNavigation", "renderSceneControls", "renderHotbar"]) Hooks.on(/** @type {any} */ (hook), () => screen()?.refit());
+  for (const hook of ["collapseSidebar", "renderSceneNavigation", "renderSceneControls", "renderHotbar", `${MODULE_ID}.carousel`]) Hooks.on(/** @type {any} */ (hook), () => screen()?.refit());
   // a scene opened from Foundry's navigation brings its own view: the screen for an adventure's scene, the canvas for any other
   // the GM viewing an adventure's scene that is not the table's prepares it there
   Hooks.on("canvasReady", (/** @type {any} */ canvas) => {

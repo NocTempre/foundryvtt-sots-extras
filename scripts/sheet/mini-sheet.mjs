@@ -5,7 +5,8 @@
  * let go.
  */
 import { MODULE_ID } from "./pack.mjs";
-import { CIRCLES, GENERAL, TRACKS, circles, clickValue, keyOf } from "./layout.mjs";
+import { CIRCLES, TRACKS, circles, clickValue } from "./layout.mjs";
+import { ABILITIES } from "./abilities.mjs";
 import { abilitiesByKey } from "./hero-sheet.mjs";
 import { rollTest } from "./rolls.mjs";
 import { trackBar } from "./track-bar.mjs";
@@ -50,7 +51,7 @@ async function show() {
       zero: pct(bar.zero),
     };
   }).filter((x) => x.id);
-  const general = GENERAL.map((g) => byKey.get(keyOf(g.name)))
+  const general = ABILITIES.filter((a) => a.kind === "general").map((a) => byKey.get(a.key))
     .filter((item) => item && Number(item.system.rating ?? 0) > 0)
     .map((item) => {
       const rating = Number(item.system.rating ?? 0);

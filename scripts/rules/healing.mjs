@@ -6,7 +6,7 @@
  * healer's player does not own is healed through the GM (relay.mjs).
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { keyOf } from "../sheet/layout.mjs";
+import { abilityKey, healsOf } from "../sheet/abilities.mjs";
 import { rulesValues } from "./rules.mjs";
 import { heroBands } from "./band-watch.mjs";
 import { healAmount } from "./heal-math.mjs";
@@ -17,9 +17,6 @@ const t = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTR
 const esc = (/** @type {string} */ s) => foundry.utils.escapeHTML(String(s));
 const num = (/** @type {unknown} */ v) => Math.trunc(Number(v) || 0);
 
-/** The track each healing ability restores. */
-const HEALS = /** @type {Record<string, "health"|"morale">} */ ({ "bind-wounds": "health", sway: "morale" });
-
 /**
  * The track an ability heals, while the healing values are set.
  * @param {any} item
@@ -28,7 +25,7 @@ const HEALS = /** @type {Record<string, "health"|"morale">} */ ({ "bind-wounds":
 export function healsTrack(item) {
   const rules = rulesValues();
   if (typeof rules.healOther !== "number" || typeof rules.healSelf !== "number") return null;
-  return HEALS[String(item?.getFlag?.(MODULE_ID, "key") ?? keyOf(item?.name ?? ""))] ?? null;
+  return healsOf(abilityKey(item, MODULE_ID));
 }
 
 /**

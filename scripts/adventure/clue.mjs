@@ -7,17 +7,15 @@
  * kept with the table's progress, never on the item.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { GENERAL, INVESTIGATIVE, keyOf } from "../sheet/layout.mjs";
+import { keyOf } from "../sheet/layout.mjs";
+import { ability } from "../sheet/abilities.mjs";
 import { allegianceKey } from "../importer/allegiance.mjs";
-
-/** The sheet's abilities' printed names, by key. */
-const NAMES = new Map([...INVESTIGATIVE.flatMap((g) => g.abilities), ...GENERAL.map((g) => g.name)].map((name) => [keyOf(name), name]));
 
 /**
  * An ability's name by its key, as the sheet prints it.
  * @param {string} key
  */
-export const abilityName = (key) => NAMES.get(key) ?? key;
+export const abilityName = (key) => ability(key)?.name ?? key;
 
 /** The item type, as Foundry names a module's own types. */
 export const CLUE = `${MODULE_ID}.clue`;

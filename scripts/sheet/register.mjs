@@ -16,10 +16,10 @@ import { FOLDED, HeroSheet, LAYOUT, MINI } from "./hero-sheet.mjs";
 import { registerFound } from "../adventure/found.mjs";
 import { sheetAbilities } from "./layout.mjs";
 import { MODULE_ID } from "./pack.mjs";
+import { birthFlags } from "./abilities.mjs";
 import { PARTY_POOLS } from "./pools.mjs";
 import { PRESET_ID } from "../gumshoe/preset.mjs";
 
-const KEYS = new Map(sheetAbilities(MODULE_ID).map((a) => [a.name, a.flags[MODULE_ID].key]));
 /** The blank sheet's reading order, as the compendium sorts it. */
 const PRINT_ORDER = new Map(sheetAbilities(MODULE_ID).map((a, i) => [a.flags[MODULE_ID].key, (i + 1) * 100]));
 
@@ -110,8 +110,28 @@ export function registerSheets() {
   Hooks.on("preCreateItem", (/** @type {any} */ item) => {
     if (!item.parent) return;
     if (item.type !== "investigativeAbility" && item.type !== "generalAbility") return;
-    const key = item.getFlag(MODULE_ID, "key") ?? KEYS.get(item.name);
+    const had = item.getFlag(MODULE_ID, "key");
+    const born = had === undefined ? birthFlags(item) : null;
+    const key = had ?? born?.key;
     if (!key) return;
-    item.updateSource({ [`flags.${MODULE_ID}.key`]: key, ...(item.sort ? {} : { sort: PRINT_ORDER.get(key) ?? 0 }) });
+    item.updateSource({ ...(born ? { [`flags.${MODULE_ID}`]: born } : {}), ...(item.sort ? {} : { sort: PRINT_ORDER.get(key) ?? 0 }) });
   });
+
+  // Abilities made before the registry kept every key may still lack one:
+  // the GM's load gives each the key it would have been born with, once.
+  // A key the GM cleared on the sheet is an empty string and stays so.
+  Hooks.once("ready", () => void stampKeys());
+}
+
+/** Gives every hero's sheet ability that has no key the one it was printed with. */
+async function stampKeys() {
+  if (!game.user?.isGM) return;
+  for (const actor of game.actors?.contents ?? []) {
+    const changes = /** @type {any[]} */ (actor.items.contents)
+      .filter((i) => (i.type === "investigativeAbility" || i.type === "generalAbility") && i.getFlag(MODULE_ID, "key") === undefined)
+      .map((i) => ({ item: i, flags: birthFlags(i) }))
+      .filter((c) => c.flags)
+      .map((c) => ({ _id: c.item.id, [`flags.${MODULE_ID}`]: c.flags }));
+    if (changes.length) await actor.updateEmbeddedDocuments("Item", changes);
+  }
 }

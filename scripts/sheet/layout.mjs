@@ -19,17 +19,26 @@ export const INVESTIGATIVE = [
   { group: "Warrior", abilities: ["Know Monstrosities", "Spot Frailty", "Tactics of Death", "Wilderness Mastery"] },
 ];
 
-/** The General abilities, each with the Talent the sheet prints under its eighth circle. */
+/**
+ * The General abilities, each with the Talent the sheet prints under its
+ * eighth circle, and the part each plays in the module's rules: the tracks
+ * its attacks hurt, the track it heals, what using its Talent does ("dodge"
+ * answers a dodgeable hit; "heal" opens the healing dialog), and whether its
+ * hits can be dodged. These roles go with an ability's key, never its name.
+ */
 export const GENERAL = [
-  { name: "Athletics", talent: "Dodge" },
-  { name: "Bind Wounds", talent: "Plenty of Leeches" },
+  { name: "Athletics", talent: "Dodge", talentUse: "dodge" },
+  { name: "Bind Wounds", talent: "Plenty of Leeches", heals: "health", talentUse: "heal" },
   { name: "Burglary", talent: "Fast Hands" },
   { name: "Preparedness", talent: "Flashback" },
   { name: "Stealth", talent: "Where’d She Go?" },
   { name: "Sorcery", talent: "Blast", combat: true, hurts: ["health", "morale"] },
-  { name: "Sway", talent: "Play to the Crowd", combat: true, hurts: ["morale"] },
-  { name: "Warfare", talent: "Cleave", combat: true, hurts: ["health"] },
+  { name: "Sway", talent: "Play to the Crowd", combat: true, hurts: ["morale"], heals: "morale" },
+  { name: "Warfare", talent: "Cleave", combat: true, hurts: ["health"], dodgeable: true },
 ];
+
+/** The investigative ability whose pool is the hero's Corruption. */
+export const CORRUPTION = "Corruption";
 
 /** The two tracks, each a General ability linked to a resource of the same key. */
 export const TRACKS = [

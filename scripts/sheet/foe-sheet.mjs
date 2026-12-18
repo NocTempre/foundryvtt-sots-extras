@@ -10,7 +10,8 @@
  * - each combat ability's bonus, damage modifier and note are flags, and so
  *   are the foe's pools of tokens, which the GM names, adds and removes.
  */
-import { CIRCLES, GENERAL, TRACKS, trackCircles } from "./layout.mjs";
+import { CIRCLES, TRACKS, trackCircles } from "./layout.mjs";
+import { ABILITIES, ability } from "./abilities.mjs";
 import { awardRefresh } from "../rules/refresh.mjs";
 import { specialsOf } from "../rules/specials.mjs";
 import { MODULE_ID } from "./pack.mjs";
@@ -20,8 +21,8 @@ import { pickPortrait } from "./art-picker.mjs";
 
 
 const FOE = "foe";
-const COMBAT = GENERAL.filter((g) => g.combat).map((g) => g.name);
-const keyOf = (/** @type {string} */ name) => name.toLowerCase();
+/** The combat abilities a foe attacks with, from the registry: a foe keeps each attack under the ability's key. */
+const COMBAT = ABILITIES.filter((a) => a.combat);
 const num = (/** @type {unknown} */ v) => Math.trunc(Number(v) || 0);
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -69,9 +70,9 @@ export class FoeSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         threshold, thresholdName: `${name} Threshold`, thresholdValue: num(stats[threshold]),
         soak, soakLabel, soakValue: num(stats[soak]),
       })),
-      attacks: COMBAT.map((name) => {
-        const a = foe.attacks?.[keyOf(name)] ?? {};
-        return { name, key: keyOf(name), bonus: num(a.bonus), damage: num(a.damage), fixed: num(a.fixed), note: a.note ?? "" };
+      attacks: COMBAT.map(({ key, name }) => {
+        const a = foe.attacks?.[key] ?? {};
+        return { name, key, bonus: num(a.bonus), damage: num(a.damage), fixed: num(a.fixed), note: a.note ?? "" };
       }),
       pools: read("pools", foe.pools),
       alertness: num(stats.alertness),
@@ -108,7 +109,7 @@ export class FoeSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   #attack(target) {
     const key = target.closest("[data-attack]")?.getAttribute("data-attack") ?? "";
     const foe = /** @type {any} */ (this.document).getFlag(MODULE_ID, FOE) ?? {};
-    const name = COMBAT.find((n) => keyOf(n) === key) ?? key;
+    const name = ability(key)?.name ?? key;
     return { key, name, bonus: num(foe.attacks?.[key]?.bonus), damage: num(foe.attacks?.[key]?.damage), fixed: num(foe.attacks?.[key]?.fixed) };
   }
 

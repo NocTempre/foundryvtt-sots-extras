@@ -14,7 +14,8 @@
 import { MODULE_ID } from "./pack.mjs";
 import { SOAK, THRESHOLD, TRACKS_FOR, attackOutcome, damageTaken, hits } from "./damage-math.mjs";
 import { hitDamage, rollTest } from "./rolls.mjs";
-import { CIRCLES, keyOf } from "./layout.mjs";
+import { CIRCLES } from "./layout.mjs";
+import { DODGE_KEY, ability, abilityKey } from "./abilities.mjs";
 import { rulesValues } from "../rules/rules.mjs";
 import { gmHere, onRelay, relay } from "../relay.mjs";
 import { statNow } from "../rules/round-boost.mjs";
@@ -36,7 +37,7 @@ const dodges = new Map();
 function dodger(actor) {
   const rank = rulesValues().talentRank;
   if (typeof rank !== "number" || actor?.type !== "pc") return null;
-  const item = actor.items?.find((/** @type {any} */ i) => i.type === "generalAbility" && String(i.getFlag?.(MODULE_ID, "key") ?? keyOf(i.name)) === "athletics");
+  const item = actor.items?.find((/** @type {any} */ i) => i.type === "generalAbility" && abilityKey(i, MODULE_ID) === DODGE_KEY);
   return item && num(item.system.rating) >= rank ? item : null;
 }
 
@@ -260,7 +261,7 @@ function render(message, html) {
         body += `<span class="${hit ? "is-hit" : "is-miss"}">${esc(t(hit ? "Hit" : "Miss", { track: t(track), threshold }))}${crit && !card.maneuver ? ` <b class="is-crit">${esc(t("Critical"))}</b>` : ""}</span>`;
         // a hero with the Athletics Talent may dodge a Warfare hit
         // (until the hit's damage is on them)
-        if (hit && card.ability === "warfare" && card.applied?.[appliedKey(at, track)] === undefined && dodger(actor)) body += `<button type="button" data-sots-dodge="${at}" ${actor.isOwner ? "" : "disabled"}>${esc(t("Dodge", { n: total + 1 }))}</button>`;
+        if (hit && ability(card.ability)?.dodgeable && card.applied?.[appliedKey(at, track)] === undefined && dodger(actor)) body += `<button type="button" data-sots-dodge="${at}" ${actor.isOwner ? "" : "disabled"}>${esc(t("Dodge", { n: total + 1 }))}</button>`;
         // the damage rolled with the attack: one click puts it on this target
         if (hit && card.damage) body += applyButton(message, card, at, target, actor, track, num(card.damage.total));
         // a maneuver that hit: its defender accepts the effect or takes the damage

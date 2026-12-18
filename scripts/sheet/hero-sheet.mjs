@@ -24,7 +24,8 @@
  * Phase 0: values are entered, rolled and tracked; no rule effect is
  * automated. Rolls go through the system's own test and spend.
  */
-import { CIRCLES, GENERAL, INVESTIGATIVE, TALENT_CIRCLE, TRACKS, circles, clickValue, keyOf, trackCircles } from "./layout.mjs";
+import { CIRCLES, GENERAL, INVESTIGATIVE, TALENT_CIRCLE, TRACKS, circles, clickValue, trackCircles } from "./layout.mjs";
+import { ability, abilityKey, keysFor } from "./abilities.mjs";
 import { add, isList, move, read, remove, update } from "./lists.mjs";
 import { groupAbilities, sortAfter } from "./groups.mjs";
 import { partyPools, setPartyPools } from "./pools.mjs";
@@ -45,7 +46,7 @@ const t = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTR
 const SHEET = "sheet";
 
 /**
- * The actor's abilities by our key (else by printed name).
+ * The actor's abilities by their registry key; one with no key is the hero's own.
  * @param {any} actor
  * @returns {Map<string, any>}
  */
@@ -53,8 +54,8 @@ export function abilitiesByKey(actor) {
   const map = new Map();
   for (const item of actor.items) {
     if (item.type !== "investigativeAbility" && item.type !== "generalAbility") continue;
-    const key = item.getFlag(MODULE_ID, "key") ?? keyOf(item.name);
-    if (!map.has(key)) map.set(key, item);
+    const key = abilityKey(item, MODULE_ID);
+    if (key && !map.has(key)) map.set(key, item);
   }
   return map;
 }
@@ -68,9 +69,6 @@ const numbers = (item) => ({ rating: Number(item?.system.rating ?? 0), pool: Num
  * @param {() => any} blank
  */
 const padded = (value, length, blank) => Array.from({ length }, (_, i) => (Array.isArray(value) && value[i] != null ? value[i] : blank()));
-
-/** The printed General abilities by key, for what a copied item no longer carries. */
-const PRINTED_GENERAL = new Map(GENERAL.map((g) => [keyOf(g.name), g]));
 
 /** Equipment and weapons: the Gear box's entries. */
 const GEAR_TYPES = new Set(["equipment", "weapon"]);
@@ -234,7 +232,7 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const placed = (/** @type {string} */ type) =>
       actor.items
         .filter((/** @type {any} */ i) => i.type === type && !i.system.linkToResource)
-        .map((/** @type {any} */ item) => ({ id: item.id, name: item.name, category: String(item.system.categoryId ?? ""), sort: Number(item.sort ?? 0), key: item.getFlag(MODULE_ID, "key") ?? keyOf(item.name), isNew: item.name === t("NewAbility"), item, ...numbers(item) }));
+        .map((/** @type {any} */ item) => ({ id: item.id, name: item.name, category: String(item.system.categoryId ?? ""), sort: Number(item.sort ?? 0), key: abilityKey(item, MODULE_ID) || item.id, isNew: item.name === t("NewAbility"), item, ...numbers(item) }));
     const notes = abilityNotes();
     // an ability with no reminder yet says where one comes from
     const unread = `<p class="sots-note-empty">${foundry.utils.escapeHTML(t("NoNote"))}</p>`;
@@ -249,7 +247,7 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const generalItems = placed("generalAbility").map((r) => ({ ...r, category: "General" }));
     const general = /** @type {any[]} */ (groupAbilities(generalItems, ["General"])[0].rows).map(({ item, ...r }) => {
       // a new hero's copies lose their flags: the printed ability's own data stands in
-      const printed = PRINTED_GENERAL.get(r.key);
+      const printed = ability(r.key);
       const talent = String(item.getFlag(MODULE_ID, "talent") ?? item.system.unlocks?.[0]?.description ?? printed?.talent ?? "");
       return {
         ...r,
@@ -267,7 +265,8 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       .filter((r) => r.talent)
       .map((r) => {
         const at = rank({ unlocks: actor.items.get(r.id)?.system.unlocks?.[0]?.rating });
-        const use = r.key === "athletics" ? "card" : r.key === "bind-wounds" ? "heal" : r.combat ? "attack" : "announce";
+        const role = ability(r.key)?.talentUse;
+        const use = role === "dodge" ? "card" : role === "heal" ? "heal" : r.combat ? "attack" : "announce";
         return { id: r.id, name: r.talent, ability: r.name, notes: r.notes, open: r.rating >= at, at, use, usable: use !== "card", hint: t(`Talent.${use}`) };
       });
     const stats = actor.system.stats ?? {};
@@ -342,6 +341,35 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       pages.push({ name: page.name, html, img: page.type === "image" ? page.src : "" });
     }
     return { journal: { name: entry.name, pages }, journalHidden: false, canMakeJournal };
+  }
+
+  /**
+   * The right-click menu of an ability's name.
+   * @returns {object[]}
+   */
+  #abilityMenu() {
+    return [{ label: "SOTS-EXTRAS.Sheet.Role.Menu", icon: '<i class="fa-solid fa-key"></i>', visible: () => this.isEditable, onClick: (/** @type {Event} */ _event, /** @type {HTMLElement} */ target) => this.#pickRole(target) }];
+  }
+
+  /**
+   * Asks which printed ability this one stands for, and keeps the answer as
+   * the item's key: the key, never the name, is what the rules read.
+   * @param {HTMLElement} target
+   */
+  async #pickRole(target) {
+    const item = this.#item(target);
+    if (!item) return;
+    const esc = foundry.utils.escapeHTML;
+    const now = abilityKey(item, MODULE_ID);
+    const options = [{ key: "", name: t("Role.None") }, ...keysFor(item.type)].map((a) => `<option value="${esc(a.key)}" ${a.key === now ? "selected" : ""}>${esc(a.name)}</option>`).join("");
+    const answer = await /** @type {any} */ (foundry.applications.api.DialogV2).input({
+      window: { title: t("Role.Title", { name: item.name }) },
+      content: `<div class="form-group"><label for="sots-role">${esc(t("Role.Label"))}</label><div class="form-fields"><select id="sots-role" name="key">${options}</select></div><p class="hint">${esc(t("Role.Hint"))}</p></div>`,
+    });
+    if (!answer) return;
+    const key = String(answer.key ?? "");
+    const entry = ability(key);
+    await item.update({ [`flags.${MODULE_ID}.key`]: key, ...(item.type === "generalAbility" ? { [`flags.${MODULE_ID}.combat`]: Boolean(entry?.combat) } : {}) });
   }
 
   /**
@@ -542,7 +570,7 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   /** @this {HeroSheet} */
   static async #onDamage(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
     const item = this.#item(target);
-    if (item) await rollDamage({ actor: this.document, name: item.name, ability: String(item.getFlag(MODULE_ID, "key") ?? keyOf(item.name)) });
+    if (item) await rollDamage({ actor: this.document, name: item.name, ability: abilityKey(item, MODULE_ID) });
   }
 
   /** Adds whichever sheet abilities the actor lacks, from the module's compendium. */
@@ -889,6 +917,8 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     }
     // the window element outlives each render: bind once
     if (!options.isFirstRender) return;
+    // an ability name's right-click menu: the part it plays in the rules
+    this._createContextMenu(() => this.#abilityMenu(), "[data-item-id] > .sots-name", { hookName: "getSotsAbilityContextOptions", parentClassHooks: false, fixed: true, jQuery: false });
     // a list row's grip drags the entry within its list
     this.element.addEventListener("dragstart", (event) => {
       const handle = /** @type {HTMLElement} */ (event.target)?.closest?.(".sots-entry-handle");

@@ -81,6 +81,13 @@
         "Grow": "Open the whole sheet",
         "Tracks": "Health and Morale",
         "Spends": "Trained abilities"
+      },
+      "Role": {
+        "Menu": "Part in the rules",
+        "Title": "Part in the rules: {name}",
+        "Label": "Plays the part of",
+        "None": "None: no rule reads it",
+        "Hint": "Attacks, healing, Dodge, Corruption and clue finders find an ability by the printed ability it stands for, whatever it is named. A hand-made ability plays no part until it is given one here."
       }
     },
     "Roll": {

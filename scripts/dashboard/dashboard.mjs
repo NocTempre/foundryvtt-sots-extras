@@ -13,7 +13,7 @@
  * adventure journal.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { keyOf } from "../sheet/layout.mjs";
+import { abilityKey } from "../sheet/abilities.mjs";
 import { read } from "../sheet/lists.mjs";
 import { allegianceKey } from "../importer/allegiance.mjs";
 import { coreOwed, finders, heroOffers, reachable, tries, visibleClues } from "./clue-state.mjs";
@@ -175,7 +175,8 @@ function heroes() {
     const ratings = {};
     for (const item of a.items) {
       if (item.type !== "investigativeAbility" && item.type !== "generalAbility") continue;
-      ratings[String(item.getFlag(MODULE_ID, "key") ?? keyOf(item.name))] = Number(item.system.rating ?? 0);
+      const key = abilityKey(item, MODULE_ID);
+      if (key) ratings[key] = Number(item.system.rating ?? 0);
     }
     const sheet = a.getFlag(MODULE_ID, "sheet") ?? {};
     const allies = read("allegiances", sheet.allegiances)
@@ -191,7 +192,8 @@ function abilityNames() {
   const names = {};
   for (const a of game.actors?.contents ?? []) {
     for (const item of /** @type {any} */ (a).items) {
-      if (item.type === "investigativeAbility" || item.type === "generalAbility") names[String(item.getFlag(MODULE_ID, "key") ?? keyOf(item.name))] = String(item.name);
+      const key = item.type === "investigativeAbility" || item.type === "generalAbility" ? abilityKey(item, MODULE_ID) : "";
+      if (key) names[key] = String(item.name);
     }
   }
   return names;
@@ -552,7 +554,7 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
         line: s("MineLine", { h: num(mine.system?.stats?.hitThreshold), a: num(mine.system?.stats?.armor), g: num(mine.system?.stats?.grit) }),
         // on their turn: attack with any combat ability, at whoever they targeted
         attacks: /** @type {any[]} */ (mine.items.contents)
-          .filter((i) => i.type === "generalAbility" && TRACKS_FOR[String(i.getFlag(MODULE_ID, "key") ?? keyOf(i.name))])
+          .filter((i) => i.type === "generalAbility" && TRACKS_FOR[abilityKey(i, MODULE_ID)])
           .map((i) => ({ id: i.id, name: i.name, rating: num(i.system.rating), pool: num(i.system.pool) })),
         targets: turns
           .filter((/** @type {any} */ c) => targets.has(c.tokenId))
@@ -580,7 +582,7 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const mine = game.user?.character;
     const pcs = (game.actors?.contents ?? []).filter((/** @type {any} */ a) => a.type === "pc" && a.hasPlayerOwner);
     const rating = (/** @type {string} */ key) => {
-      const item = mine?.items.find((/** @type {any} */ i) => String(i.getFlag(MODULE_ID, "key") ?? keyOf(i.name)) === key);
+      const item = mine?.items.find((/** @type {any} */ i) => abilityKey(i, MODULE_ID) === key);
       return Number(/** @type {any} */ (item)?.system.rating ?? 0);
     };
     // the leads of the open scene, as the GM's seat wrote them

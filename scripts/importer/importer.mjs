@@ -6,7 +6,8 @@
  * them in place.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { GENERAL, INVESTIGATIVE, keyOf } from "../sheet/layout.mjs";
+import { keyOf } from "../sheet/layout.mjs";
+import { ABILITIES, abilityKey } from "../sheet/abilities.mjs";
 import { add } from "../sheet/lists.mjs";
 import { chaptersOf, flowOf, scenesOf } from "./adventure.mjs";
 import { foesByScene, typedScenes } from "./clues.mjs";
@@ -262,7 +263,6 @@ async function writeRules(entry, pdf, cache) {
 }
 
 /** The sheet's abilities, by key. */
-const ABILITY_KEYS = new Set([...INVESTIGATIVE.flatMap((g) => g.abilities), ...GENERAL.map((g) => g.name)].map(keyOf));
 
 /**
  * The book's lists of abilities as a journal the whole table can read, one
@@ -283,7 +283,7 @@ async function writeAbilityNotes(reg, entry, pdf, cache) {
     const page = Number(op.page);
     if (!cache.has(page)) cache.set(page, await pageRuns(pdf.doc, page));
     const items = runOp(op, cache.get(page) ?? []);
-    const found = Array.isArray(items) ? abilityNotesOf(items, (name) => ABILITY_KEYS.has(keyOf(name))) : [];
+    const found = Array.isArray(items) ? abilityNotesOf(items, (name) => NOTE_KEYS.has(keyOf(name))) : [];
     if (!found.length) misses.push(field);
     notes.push(...found);
   }
@@ -362,9 +362,11 @@ async function keepArt(reg, key, entry, pdf, art) {
 
 /** Every ability on the sheet by name, for reading who finds a clue. */
 const SHEET_ABILITIES = [
-  ...INVESTIGATIVE.flatMap((g) => g.abilities.map((name) => ({ key: keyOf(name), name, group: g.group }))),
-  ...GENERAL.map((g) => ({ key: keyOf(g.name), name: g.name })),
+  ...ABILITIES.filter((a) => a.kind !== "track").map(({ key, name, kind, group }) => ({ key, name, ...(kind === "investigative" ? { group } : {}) })),
 ];
+
+/** The keys a book's ability notes may be filed under: every ability the sheet prints, not the tracks. */
+const NOTE_KEYS = new Set(SHEET_ABILITIES.map((a) => a.key));
 
 /**
  * The adventure's scenes as the GM dashboard reads them: each with its clues,
@@ -532,7 +534,7 @@ async function writeHero(reg, key, values) {
   const changes = [];
   for (const item of abilities) {
     const track = item.system.linkToResource ? /** @type {"health"|"morale"} */ (item.system.resourceId) : null;
-    const n = track ? plan.tracks[track] : plan.ratings[String(item.getFlag(MODULE_ID, "key") ?? keyOf(item.name))];
+    const n = track ? plan.tracks[track] : plan.ratings[abilityKey(item, MODULE_ID)];
     if (n !== undefined) changes.push(known ? { _id: item.id, "system.rating": n } : { _id: item.id, "system.rating": n, "system.pool": n });
   }
   if (changes.length) await actor.updateEmbeddedDocuments("Item", changes);
@@ -716,7 +718,7 @@ export async function reviewBook(reg, pdf) {
         if (!pages.has(at)) pages.set(at, await pageRuns(pdf.doc, at));
         const raw = runOp(op, pages.get(at) ?? []);
         // the same reading the write makes: a value, or the abilities it names
-        const got = entry.kind === "rules" ? ruleValue(raw) : Array.isArray(raw) ? abilityNotesOf(raw, (name) => ABILITY_KEYS.has(keyOf(name))).length || null : null;
+        const got = entry.kind === "rules" ? ruleValue(raw) : Array.isArray(raw) ? abilityNotesOf(raw, (name) => NOTE_KEYS.has(keyOf(name))).length || null : null;
         if (got === null) item.misses.push(field);
         else item.lines.push(`${field}: ${entry.kind === "rules" ? shown(got) : t("Count", { n: String(got) })}`);
         item.page = at;

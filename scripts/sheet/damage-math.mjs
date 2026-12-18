@@ -5,12 +5,12 @@
  * target's Threshold for the track it hurts. Pure math, so it is unit tested.
  */
 
-import { GENERAL, keyOf } from "./layout.mjs";
+import { ABILITIES } from "./abilities.mjs";
 
 /** @typedef {"health"|"morale"} Track */
 
 /** The tracks an attack of this ability can hurt, by the ability's key, as the sheet layout marks them. */
-export const TRACKS_FOR = /** @type {Record<string, Track[]>} */ (Object.fromEntries(GENERAL.filter((g) => "hurts" in g).map((g) => [keyOf(g.name), /** @type {any} */ (g).hurts])));
+export const TRACKS_FOR = /** @type {Record<string, Track[]>} */ (Object.fromEntries(ABILITIES.filter((a) => a.hurts).map((a) => [a.key, a.hurts])));
 
 /** The stat that reduces damage to each track, and the Threshold an attack on it must reach. */
 export const SOAK = /** @type {Record<Track, string>} */ ({ health: "armor", morale: "grit" });

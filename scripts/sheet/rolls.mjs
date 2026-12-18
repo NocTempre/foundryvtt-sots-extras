@@ -15,7 +15,7 @@
  * damage roll comes prefilled: the spend as the die's floor, a critical's die.
  */
 import { MODULE_ID } from "./pack.mjs";
-import { keyOf } from "./layout.mjs";
+import { abilityKey } from "./abilities.mjs";
 import { pendAttack, targetDifficulty, targetsNow } from "./cards.mjs";
 import { TRACKS_FOR, damageFormula } from "./damage-math.mjs";
 import { read, update } from "./lists.mjs";
@@ -78,7 +78,7 @@ export async function rollTest(item, options = {}) {
     // no such setting on this system version: leave it to the GM
   }
   // a combat test against one target rolls against that target's Threshold
-  const key = String(item.getFlag(MODULE_ID, "key") ?? keyOf(item.name));
+  const key = abilityKey(item, MODULE_ID);
   const threshold = targetDifficulty(key);
   if (threshold !== null) difficulty = threshold;
   if (typeof options.difficulty === "number") difficulty = options.difficulty;

@@ -33,8 +33,8 @@ missing.
 | Talent at a General rank | LF p. 7 | Done | Sheet marks the Talent circle; the rules' rank gates Talents | Rules values: abilities; ability item |
 | Refresh tokens from defeated foes into a party pool | LF p. 7 | Done | Defeat in the tracker or foe sheet; Claim on the hero sheet | Foe sheet Refresh; party pools; rules values: refresh rate |
 | Mooks give one token each | LF p. 7 | Sheet | A foe's Refresh field holds it | Foe sheet Refresh |
-| Bind Wounds heals others, and yourself less | LF p. 7 | Done | Heart on the sheet row: whom and how many points; through the GM for another's hero; a heal that restores nothing spends nothing | Rules values: abilities |
-| Sway restores Morale, others more than yourself | LF p. 7 | Done | Heart on the Sway row, as Bind Wounds | Rules values: abilities |
+| Bind Wounds heals others, and yourself less | LF p. 7 | Done | The Bind Wounds test dialog's Restore Health button: whom and how many points; through the GM for another's hero; a heal that restores nothing spends nothing | Rules values: abilities |
+| Sway restores Morale, others more than yourself | LF p. 7 | Done | The Sway test dialog's Restore Morale button, as Bind Wounds | Rules values: abilities |
 | Maneuver: hit, then accept the effect or take damage | LF p. 7 | Done | Maneuver field; defender's Accept or Take | Rules values: maneuver |
 | Difficulty quick reference | LF p. 8 | Done | Test dialog names the level | Rules values: difficulty |
 | Sorcery: attack on Health or Morale, standard effects through Spheres | LF p. 8 | Done | Sorcery attacks either track; Spheres on the sheet | Hero sheet Spheres |

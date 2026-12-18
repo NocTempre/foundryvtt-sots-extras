@@ -1467,15 +1467,20 @@
   background: #2b333b;
 }
 
+/* the whole page fits its column; the box sits in shares of it */
 .sots-extras.sots-importer .sots-importer-sheet {
-  position: relative;
   flex: 1;
+  min-height: 0;
   overflow: auto;
+}
+
+.sots-extras.sots-importer .sots-importer-paper {
+  position: relative;
 }
 
 .sots-extras.sots-importer .sots-importer-sheet img {
   display: block;
-  max-width: none;
+  width: 100%;
   border: 0;
 }
 

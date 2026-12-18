@@ -26,11 +26,24 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
   // the art an import sets, put back afterwards
   const art = await gm.evaluate(() => ({ sheet: /** @type {any} */ (game).settings.get("sots-extras", "art"), theme: /** @type {any} */ (game).settings.get("sots-extras", "themeArt"), rules: /** @type {any} */ (game).settings.get("sots-extras", "rules") }));
   try {
-    await gm.evaluate(async () => {
-      const { ImporterApp } = await import(new URL("/modules/sots-extras/scripts/importer/importer.mjs", location.href).href);
-      await new ImporterApp().render({ force: true });
-    });
+    // the GM opens it from the foot of the Compendium sidebar
+    await gm.locator("#sidebar [data-tab=compendium], #sidebar-tabs [data-tab=compendium]").first().click();
+    await gm.locator(".sots-importer-open").click();
     const app = gm.locator("#sots-extras-importer");
+    // what an unchecked entry must leave as it is
+    const held = () =>
+      gm.evaluate(() => {
+        const g = /** @type {any} */ (game);
+        const j = g.journal.find((/** @type {any} */ x) => x.getFlag("sots-extras", "import")?.book === "lf" && x.getFlag("sots-extras", "scenes"));
+        const scenes = /** @type {any[]} */ (j?.getFlag("sots-extras", "scenes") ?? []);
+        return {
+          handouts: j?.pages.filter((/** @type {any} */ x) => x.getFlag("sots-extras", "handout")).map((/** @type {any} */ x) => x.src).sort() ?? [],
+          lines: scenes.flatMap((x) => (x.readaloud ?? []).map((/** @type {any} */ l) => l.text)),
+          cast: scenes.flatMap((x) => x.cast ?? []).sort(),
+        };
+      });
+    /** @type {Awaited<ReturnType<typeof held>>|null} */
+    let first = null;
     for (const round of [1, 2]) {
       // the shelf, then the book's four steps
       await app.locator("[data-action=begin][data-book=lf]").click();
@@ -45,9 +58,21 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
       await expect(app.locator(".sots-importer-sheet img")).toBeVisible();
       await expect(app.locator(".sots-importer-box")).toBeVisible();
       if (round === 1) await gm.screenshot({ path: "aia-tmp/shots/session/importer-review.png" });
+      if (round === 2) {
+        // a handout, the read-aloud and a person left unchecked: the write count drops by three
+        const all = await app.locator(".sots-importer-item").count();
+        await expect(app.locator("[data-action=import]")).toHaveText(`Write ${all} items to this world`);
+        await app.locator(".sots-importer-item", { hasText: /Handout, p\./ }).first().locator("[data-action=toggle]").click();
+        const people = app.locator(".sots-importer-group", { hasText: "People" }).locator("xpath=following-sibling::li");
+        await people.nth(0).locator("[data-action=toggle]").click();
+        await app.locator(".sots-importer-item", { hasText: "Read aloud" }).first().locator("[data-action=toggle]").click();
+        await expect(app.locator("[data-action=import]")).toHaveText(`Write ${all - 3} items to this world`);
+      }
       await app.locator("[data-action=import]").click();
       await expect(app.locator(".sots-importer-status")).toHaveText(/^Imported \d+\.$/, { timeout: 120_000 });
       await expect(app.locator(".sots-importer-misses"), `round ${round}: every field found`).toHaveCount(0);
+      if (round === 1) first = await held();
+      else expect(await held(), "unchecked entries keep what the world had").toEqual(first);
       await app.locator("[data-action=shelf]").click();
       await expect(app.locator(".sots-importer-book", { hasText: "Losing Face" }).locator(".sots-importer-when")).toBeVisible();
       if (round === 1) await gm.screenshot({ path: "aia-tmp/shots/session/importer.png" });

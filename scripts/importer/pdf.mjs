@@ -118,7 +118,7 @@ export async function pagePicture(doc, n) {
  * @param {any} doc
  * @param {number} n the page, counted from 1
  * @param {number} [scale] pixels a point
- * @returns {Promise<string>} the page as an image's address
+ * @returns {Promise<{src: string, width: number, height: number}>} the page as an image's address, and its size in points
  */
 export async function pagePreview(doc, n, scale = 1.5) {
   const page = await doc.getPage(n);
@@ -127,7 +127,7 @@ export async function pagePreview(doc, n, scale = 1.5) {
   canvas.width = Math.ceil(viewport.width);
   canvas.height = Math.ceil(viewport.height);
   await page.render({ canvas, viewport }).promise;
-  return canvas.toDataURL("image/jpeg", 0.85);
+  return { src: canvas.toDataURL("image/jpeg", 0.85), width: viewport.width / scale, height: viewport.height / scale };
 }
 
 /**

@@ -49,8 +49,8 @@
     <figure class="sots-importer-page">
       {{#if selected.preview}}
       <div class="sots-importer-sheet">
-        <img src="{{selected.preview}}" alt="">
-        {{#if selected.box}}<div class="sots-importer-box" style="left: {{selected.box.left}}px; top: {{selected.box.top}}px; width: {{selected.box.width}}px; height: {{selected.box.height}}px"></div>{{/if}}
+        <div class="sots-importer-paper"><img src="{{selected.preview}}" alt="">
+        {{#if selected.box}}<div class="sots-importer-box" style="left: {{selected.box.left}}; top: {{selected.box.top}}; width: {{selected.box.width}}; height: {{selected.box.height}}"></div>{{/if}}</div>
       </div>
       {{/if}}
       <figcaption>{{localize "SOTS-EXTRAS.Import.FromPage" page=selected.page}}</figcaption>

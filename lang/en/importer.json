@@ -71,7 +71,9 @@
         "other": "Other"
       },
       "Allegiances": "Allegiances, {n}",
-      "ArtOn": "{use}, p. {page}"
+      "ArtOn": "{use}, p. {page}",
+      "Chapters": "{n} chapters",
+      "Scenes": "{n} scenes"
     }
   }
 }

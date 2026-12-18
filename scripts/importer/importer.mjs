@@ -23,6 +23,7 @@ import { abilityName, clueName } from "../adventure/clue.mjs";
 import { openPdf, pageCut, pageImages, pagePicture, pagePreview, pageRuns } from "./pdf.mjs";
 import { addToLibrary, library, setSheetArt, sheetArt, upload } from "../sheet/art.mjs";
 import { setRules } from "../rules/rules.mjs";
+import { splitFields } from "./rules-fields.mjs";
 import { SCHEMA, isBook, linesIn, runOp } from "./register.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -264,7 +265,8 @@ async function writeRules(entry, pdf, cache) {
     if (got === null) misses.push(key);
     else values[key] = got;
   }
-  await setRules(values);
+  const { values: single, tables } = splitFields(values);
+  await setRules(single, tables);
   return { name: t("RulesValues"), misses };
 }
 

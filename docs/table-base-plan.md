@@ -19,8 +19,10 @@ export default {
 };
 ```
 
-Types: `string`, `integer`, `number`, `boolean`, `choice`, `list`. A list
-column nests one level: its items are columns, never lists.
+Types: `string`, `integer`, `number`, `boolean`, `choice`, `color`, `list`.
+A list column nests one level: its items are columns, never lists. `fixed: n`
+makes a table of n named rows (`Row<n>` labels), never added or removed;
+`none` names the rows a column has no cell in.
 
 ## Slices
 
@@ -33,5 +35,5 @@ column nests one level: its items are columns, never lists.
    of key, name, talent). The table holds membership and order; the talent
    only seeds new copies. Seeded from `scripts/sheet/layout.mjs`.
 
-Difficulty and the bands stay flat keys
-unless the owner asks.
+Difficulty, the bands and the sheet colours are tables too. The register
+names a table cell `<table>.<row>.<column>`.

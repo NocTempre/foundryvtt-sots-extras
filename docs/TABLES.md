@@ -19,10 +19,11 @@ neutral key (docs/IP.md).
 
 | Table | Read by | Source | GM edits it in | Phase |
 | --- | --- | --- | --- | --- |
-| Rules values, with the Health and Morale bands and the Difficulty quick reference (scripts/rules/schema.mjs) | attack, damage, maneuvers, Corruption, Talents, Refresh, band status (kept by rules/band-watch.mjs), test dialog | Losing Face primer | Rules values form (module settings), one row per schema key | 1 |
+| Rules values (scripts/rules/schema.mjs); the Health and Morale bands and the Difficulty quick reference as tables (scripts/rules/tables/) | attack, damage, maneuvers, Corruption, Talents, Refresh, band status (kept by rules/band-watch.mjs), test dialog | Losing Face primer | Rules values form (module settings), one row per schema key, a grid per table | 1 |
 | table4 (foe pools and special costs) | foe sheet | Losing Face foes | Foe sheet: its pools, special abilities text, Refresh tokens | 1 |
 | Party pools | Refresh claims | none (play state) | Hero sheet toolbar, GM only | 1 |
 | Blank-sheet layout (scripts/sheet/layout.mjs: circles, track ends, Talent circle) | sheets | blank character sheet | Each ability item's own rating, min, max and Talent rank (the system's item sheet); a foe track's low end on the foe sheet | 0 |
 | Build budgets and advancement costs (schema groups build, advance) | hero sheet Advancement points | core book | Rules values form; each hero's Advancement points earned and spent on the hero sheet | 1 (homes), 2 (automation) |
 | Lifestyle levels: name, Wealth cost, Repute (scripts/rules/tables/lifestyle.mjs) | hero sheet Lifestyle pick | core book | Rules values form, a row per level; the hero's Wealth and Lifestyle level on the hero sheet | 1 (homes), 2 (automation) |
+| Sheet colours: key, label, colour (scripts/rules/tables/palette.mjs) | hero sheet marks | module seed (its own picks) | Rules values form, a row per colour | 1 |
 | table7 (group holdings) | its sheet | a web post | (to build with it) | 3+ |

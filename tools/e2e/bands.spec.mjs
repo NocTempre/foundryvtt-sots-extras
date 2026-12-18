@@ -9,7 +9,11 @@ import fs from "node:fs";
 import { expect, test } from "./fixtures.mjs";
 
 const HERO = "sots-extras bands hero";
-const RULES = { healthHurt: 2, healthWounded: 5, healthOut: 8, healthTest: 3, healthPenalty1: 1, healthPenalty2: 2, healthLasting: 1, healthBand1: "Grazed", healthBand2: "Battered", healthBand3: "Felled" };
+const RULES = {
+  healthTest: 3,
+  healthLasting: 1,
+  tables: { healthBands: [{}, { name: "Grazed", edge: 2, penalty: 1 }, { name: "Battered", edge: 5, penalty: 2 }, { name: "Felled", edge: 8 }] },
+};
 
 test("a hero's fall through the Health bands", async ({ gm }) => {
   const was = await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "rules"));

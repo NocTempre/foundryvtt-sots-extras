@@ -183,12 +183,11 @@ export class RulesApp extends HandlebarsApplicationMixin(ApplicationV2) {
     /** @type {Record<string, any[]>} */
     const groups = {};
     // the book's own terms in the labels once imported (owner, 2026-12-17), plain words until then
-    const named = (/** @type {string} */ key, /** @type {string} */ plain) => String(values[key] ?? "").trim() || t(`Plain.${plain}`);
+    const named = (/** @type {string} */ track, /** @type {number} */ band) => String(draft.tables[`${track}Bands`]?.[band]?.name ?? "").trim() || t(`Plain.band${band}`);
     const terms = (/** @type {string} */ track) => ({
-      band1: named(`${track}Band1`, "band1"),
-      band2: named(`${track}Band2`, "band2"),
-      band3: named(`${track}Band3`, "band3"),
-      ...Object.fromEntries([1, 2, 3, 4, 5, 6].map((n) => [`level${n}`, named(`level${n}Name`, `level${n}`)])),
+      band1: named(track, 1),
+      band2: named(track, 2),
+      band3: named(track, 3),
     });
     const formatted = (/** @type {string} */ key) => game.i18n?.format(`SOTS-EXTRAS.Rules.Value.${key}`, terms(key.startsWith("morale") ? "morale" : "health")) ?? key;
     for (const r of RULES) (groups[r.group] ??= []).push({ key: r.key, page: r.page, text: Boolean(r.text), label: formatted(r.key), value: values[r.key] ?? "" });
@@ -226,6 +225,7 @@ const cellOf = (column, value, name, label) => ({
   number: column.type === "integer" || column.type === "number",
   step: column.type === "integer" ? 1 : "any",
   boolean: column.type === "boolean",
+  color: column.type === "color",
   choices: column.type === "choice" ? (column.choices ?? []).map((c) => ({ value: c, label: t(`Choice.${c}`), selected: c === value })) : null,
 });
 
@@ -243,11 +243,15 @@ function tablesContext(drafts) {
       title: t(`Table.${table.id}.Title`),
       page: table.page ?? "",
       heads: columns.map((c) => label(c.type === "list" ? `${c.key}.Title` : c.key)),
-      rows: (drafts[table.id] ?? []).map((row, r) => ({
+      // a fixed table's rows each mean something of their own: named, never added or removed
+      fixed: Boolean(table.fixed),
+      rows: (table.fixed ? Array.from({ length: table.fixed }, (_, r) => drafts[table.id]?.[r] ?? {}) : (drafts[table.id] ?? [])).map((row, r) => ({
         r,
         table: table.id,
+        head: table.fixed ? label(`Row${r}`) : "",
         cells: columns.map((c) => {
           const name = `tables.${table.id}.${r}.${c.key}`;
+          if (table.none?.[c.key]?.includes(r)) return { none: true };
           if (c.type !== "list") return cellOf(c, row?.[c.key], name, label(c.key));
           const entries = Array.isArray(row?.[c.key]) ? row[c.key] : [];
           return {

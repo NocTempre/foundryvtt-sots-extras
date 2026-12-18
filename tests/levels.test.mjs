@@ -2,9 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { levelOf, levelsOf } from "../scripts/rules/levels.mjs";
 
-const levels = levelsOf({ level1: 2, level1Name: "Light", level2: 5, level2Name: "Steep", level3: 9, level3Name: "Sheer", level4: 7 });
+const levels = levelsOf([{ n: 9, name: "Sheer" }, { n: 2, name: "Light" }, { n: 5, name: "Steep" }, { n: 7, name: null }]);
 
-test("levels pair each number with its name, lowest first, and skip a half-set pair", () => {
+test("levels pair each number with its name, lowest first, and skip a half-set row", () => {
   assert.deepEqual(levels, [{ n: 2, name: "Light" }, { n: 5, name: "Steep" }, { n: 9, name: "Sheer" }]);
 });
 

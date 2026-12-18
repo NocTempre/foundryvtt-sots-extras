@@ -13,7 +13,6 @@
         "corruption": "Corruption",
         "health": "Health bands",
         "morale": "Morale bands",
-        "difficulty": "Difficulty quick reference",
         "build": "Building a hero",
         "advance": "Advancement points"
       },
@@ -31,40 +30,10 @@
         "internalStep": "and rises this much per Corruption point spent",
         "externalBase": "Externalized Corruption: allies' Morale test Difficulty starts at",
         "externalLoss": "Morale each ally loses on a failed test",
-        "healthHurt": "Where {band1} starts: Health minus this",
-        "healthWounded": "Where {band2} starts: Health minus this",
-        "healthOut": "Below Health minus this: {band3}",
         "healthTest": "Difficulty of the Health test on entering a band",
-        "healthPenalty1": "General test Difficulties rise this much in {band1}",
-        "healthPenalty2": "and this much in {band2}",
         "healthLasting": "Reaching {band2} raises them this much for the adventure",
-        "healthBand0": "Name at 0 Health or more",
-        "healthBand1": "Name of the first band",
-        "healthBand2": "Name of the second band",
-        "healthBand3": "Name when out of the scene",
-        "moraleHurt": "Where {band1} starts: Morale minus this",
-        "moraleWounded": "Where {band2} starts: Morale minus this",
-        "moraleOut": "Below Morale minus this: {band3}",
         "moraleTest": "Difficulty of the Morale test on entering a band",
-        "moralePenalty1": "General test Difficulties rise this much in {band1}",
-        "moralePenalty2": "and this much in {band2}",
         "moraleLasting": "Reaching {band2} raises them this much for the adventure",
-        "moraleBand0": "Name at 0 Morale or more",
-        "moraleBand1": "Name of the first band",
-        "moraleBand2": "Name of the second band",
-        "moraleBand3": "Name when out of the scene",
-        "level1": "Difficulty of {level1}",
-        "level1Name": "Name of the first level",
-        "level2": "Difficulty of {level2}",
-        "level2Name": "Name of the second level",
-        "level3": "Difficulty of {level3}",
-        "level3Name": "Name of the third level",
-        "level4": "Difficulty of {level4}",
-        "level4Name": "Name of the fourth level",
-        "level5": "Difficulty of {level5}",
-        "level5Name": "Name of the fifth level",
-        "level6": "Difficulty of {level6}",
-        "level6Name": "Name of the sixth level",
         "refreshRate": "General pool points one Refresh token restores",
         "generalSpendBonus": "Bonus an Investigative point gives a related General test",
         "spendSoak": "Armor or Grit an Investigative point gives for a round",
@@ -87,13 +56,7 @@
       "Plain": {
         "band1": "the first band",
         "band2": "the second band",
-        "band3": "out of the scene",
-        "level1": "the first level",
-        "level2": "the second level",
-        "level3": "the third level",
-        "level4": "the fourth level",
-        "level5": "the fifth level",
-        "level6": "the sixth level"
+        "band3": "out of the scene"
       },
       "AddRow": "Add a row",
       "RemoveRow": "Remove this row",
@@ -115,11 +78,50 @@
             "key": "Key",
             "name": "Name"
           }
+        },
+        "difficulty": {
+          "Title": "Difficulty quick reference",
+          "n": "Difficulty",
+          "name": "Name"
+        },
+        "healthBands": {
+          "Title": "Health bands, unharmed first",
+          "name": "Name",
+          "edge": "Starts this far below 0",
+          "penalty": "Adds to General test Difficulties",
+          "Row0": "Unharmed",
+          "Row1": "First band",
+          "Row2": "Second band",
+          "Row3": "Out of the scene"
+        },
+        "moraleBands": {
+          "Title": "Morale bands, unharmed first",
+          "name": "Name",
+          "edge": "Starts this far below 0",
+          "penalty": "Adds to General test Difficulties",
+          "Row0": "Unharmed",
+          "Row1": "First band",
+          "Row2": "Second band",
+          "Row3": "Out of the scene"
+        },
+        "palette": {
+          "Title": "Sheet colours",
+          "key": "Key",
+          "label": "Marks",
+          "color": "Colour"
         }
       },
       "Choice": {
         "investigative": "Investigative",
         "general": "General"
+      },
+      "Palette": {
+        "health": "Health",
+        "morale": "Morale",
+        "wealth": "Wealth and items",
+        "ally": "Allegiance: ally",
+        "enemy": "Allegiance: enemy",
+        "ancestry": "Ancestry"
       }
     }
   }

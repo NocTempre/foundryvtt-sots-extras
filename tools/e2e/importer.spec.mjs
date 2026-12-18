@@ -278,7 +278,21 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
       const { RULES } = await import(new URL("/modules/sots-extras/scripts/rules/schema.mjs", location.href).href);
       const got = /** @type {any} */ (game).settings.get("sots-extras", "rules");
       // only the values Losing Face prints: the rest come from the core book
-      return RULES.filter((/** @type {any} */ r) => r.page.startsWith("LF ")).filter((/** @type {any} */ r) => (r.text ? !(typeof got[r.key] === "string" && got[r.key]) : !Number.isInteger(got[r.key]))).map((/** @type {any} */ r) => r.key);
+      const single = RULES.filter((/** @type {any} */ r) => r.page.startsWith("LF ")).filter((/** @type {any} */ r) => (r.text ? !(typeof got[r.key] === "string" && got[r.key]) : !Number.isInteger(got[r.key]))).map((/** @type {any} */ r) => r.key);
+      // and every cell of the tables Losing Face prints: six Difficulty levels, four bands a track
+      const cells = /** @type {[string, number, string, "n"|"s"][]} */ ([
+        ...[0, 1, 2, 3, 4, 5].flatMap((r) => [["difficulty", r, "n", "n"], ["difficulty", r, "name", "s"]]),
+        ...["health", "morale"].flatMap((tr) => [
+          ...[0, 1, 2, 3].map((r) => [`${tr}Bands`, r, "name", "s"]),
+          ...[1, 2, 3].map((r) => [`${tr}Bands`, r, "edge", "n"]),
+          ...[1, 2].map((r) => [`${tr}Bands`, r, "penalty", "n"]),
+        ]),
+      ]);
+      const lacking = cells.filter(([id, r, k, kind]) => {
+        const v = got.tables?.[id]?.[r]?.[k];
+        return kind === "n" ? !Number.isInteger(v) : !(typeof v === "string" && v);
+      }).map(([id, r, k]) => `${id}.${r}.${k}`);
+      return [...single, ...lacking];
     });
     // what each ability does: one journal the table reads, a page an ability, shown on hover
     const notes = await gm.evaluate(async () => {

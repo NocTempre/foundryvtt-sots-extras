@@ -1217,7 +1217,7 @@
           },
           "pattern": "\\+(\\d+)"
         },
-        "healthHurt": {
+        "healthBands.1.edge": {
           "op": "value",
           "page": 10,
           "box": {
@@ -1228,7 +1228,7 @@
           },
           "pattern": "(\\d+) to"
         },
-        "healthWounded": {
+        "healthBands.2.edge": {
           "op": "value",
           "page": 10,
           "box": {
@@ -1239,7 +1239,7 @@
           },
           "pattern": "(\\d+) to"
         },
-        "healthOut": {
+        "healthBands.3.edge": {
           "op": "value",
           "page": 10,
           "box": {
@@ -1261,7 +1261,7 @@
           },
           "pattern": "Difficulty (\\d+)"
         },
-        "healthPenalty1": {
+        "healthBands.1.penalty": {
           "op": "value",
           "page": 10,
           "box": {
@@ -1272,7 +1272,7 @@
           },
           "pattern": "by (\\d+)"
         },
-        "healthPenalty2": {
+        "healthBands.2.penalty": {
           "op": "value",
           "page": 10,
           "box": {
@@ -1294,7 +1294,7 @@
           },
           "pattern": "by (\\d+)"
         },
-        "healthBand0": {
+        "healthBands.0.name": {
           "op": "text",
           "page": 10,
           "box": {
@@ -1304,7 +1304,7 @@
             "y1": 158
           }
         },
-        "healthBand1": {
+        "healthBands.1.name": {
           "op": "text",
           "page": 10,
           "box": {
@@ -1314,7 +1314,7 @@
             "y1": 158
           }
         },
-        "healthBand2": {
+        "healthBands.2.name": {
           "op": "text",
           "page": 10,
           "box": {
@@ -1324,7 +1324,7 @@
             "y1": 158
           }
         },
-        "healthBand3": {
+        "healthBands.3.name": {
           "op": "text",
           "page": 10,
           "box": {
@@ -1334,7 +1334,7 @@
             "y1": 158
           }
         },
-        "moraleHurt": {
+        "moraleBands.1.edge": {
           "op": "value",
           "page": 10,
           "box": {
@@ -1345,7 +1345,7 @@
           },
           "pattern": "(\\d+) to"
         },
-        "moraleWounded": {
+        "moraleBands.2.edge": {
           "op": "value",
           "page": 10,
           "box": {
@@ -1356,7 +1356,7 @@
           },
           "pattern": "(\\d+) to"
         },
-        "moraleOut": {
+        "moraleBands.3.edge": {
           "op": "value",
           "page": 10,
           "box": {
@@ -1378,7 +1378,7 @@
           },
           "pattern": "Difficulty (\\d+)"
         },
-        "moralePenalty1": {
+        "moraleBands.1.penalty": {
           "op": "value",
           "page": 10,
           "box": {
@@ -1389,7 +1389,7 @@
           },
           "pattern": "by (\\d+)"
         },
-        "moralePenalty2": {
+        "moraleBands.2.penalty": {
           "op": "value",
           "page": 10,
           "box": {
@@ -1411,7 +1411,7 @@
           },
           "pattern": "by (\\d+)"
         },
-        "moraleBand0": {
+        "moraleBands.0.name": {
           "op": "text",
           "page": 10,
           "box": {
@@ -1421,7 +1421,7 @@
             "y1": 491
           }
         },
-        "moraleBand1": {
+        "moraleBands.1.name": {
           "op": "text",
           "page": 10,
           "box": {
@@ -1431,7 +1431,7 @@
             "y1": 491
           }
         },
-        "moraleBand2": {
+        "moraleBands.2.name": {
           "op": "text",
           "page": 10,
           "box": {
@@ -1441,7 +1441,7 @@
             "y1": 491
           }
         },
-        "moraleBand3": {
+        "moraleBands.3.name": {
           "op": "text",
           "page": 10,
           "box": {
@@ -1451,7 +1451,7 @@
             "y1": 491
           }
         },
-        "level1": {
+        "difficulty.0.n": {
           "op": "value",
           "page": 9,
           "box": {
@@ -1462,7 +1462,7 @@
           },
           "pattern": "(\\d+)"
         },
-        "level1Name": {
+        "difficulty.0.name": {
           "op": "text",
           "page": 9,
           "box": {
@@ -1472,7 +1472,7 @@
             "y1": 178
           }
         },
-        "level2": {
+        "difficulty.1.n": {
           "op": "value",
           "page": 9,
           "box": {
@@ -1483,7 +1483,7 @@
           },
           "pattern": "(\\d+)"
         },
-        "level2Name": {
+        "difficulty.1.name": {
           "op": "text",
           "page": 9,
           "box": {
@@ -1493,7 +1493,7 @@
             "y1": 193
           }
         },
-        "level3": {
+        "difficulty.2.n": {
           "op": "value",
           "page": 9,
           "box": {
@@ -1504,7 +1504,7 @@
           },
           "pattern": "(\\d+)"
         },
-        "level3Name": {
+        "difficulty.2.name": {
           "op": "text",
           "page": 9,
           "box": {
@@ -1514,7 +1514,7 @@
             "y1": 208
           }
         },
-        "level4": {
+        "difficulty.3.n": {
           "op": "value",
           "page": 9,
           "box": {
@@ -1525,7 +1525,7 @@
           },
           "pattern": "(\\d+)"
         },
-        "level4Name": {
+        "difficulty.3.name": {
           "op": "text",
           "page": 9,
           "box": {
@@ -1535,7 +1535,7 @@
             "y1": 224
           }
         },
-        "level5": {
+        "difficulty.4.n": {
           "op": "value",
           "page": 9,
           "box": {
@@ -1546,7 +1546,7 @@
           },
           "pattern": "(\\d+)"
         },
-        "level5Name": {
+        "difficulty.4.name": {
           "op": "text",
           "page": 9,
           "box": {
@@ -1556,7 +1556,7 @@
             "y1": 249
           }
         },
-        "level6": {
+        "difficulty.5.n": {
           "op": "value",
           "page": 9,
           "box": {
@@ -1567,7 +1567,7 @@
           },
           "pattern": "(\\d+)"
         },
-        "level6Name": {
+        "difficulty.5.name": {
           "op": "text",
           "page": 9,
           "box": {

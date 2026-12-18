@@ -8,7 +8,10 @@
 
 /** The types a column may hold. */
 /** @type {readonly string[]} */
-export const COLUMN_TYPES = Object.freeze(["string", "integer", "number", "boolean", "choice", "list"]);
+export const COLUMN_TYPES = Object.freeze(["string", "integer", "number", "boolean", "choice", "color", "list"]);
+
+/** A colour as a cell holds it: `#rrggbb`. */
+const COLOR = /^#[0-9a-f]{6}$/iu;
 
 /**
  * @typedef {object} Column
@@ -25,6 +28,8 @@ export const COLUMN_TYPES = Object.freeze(["string", "integer", "number", "boole
  * @property {string[]} columns `"key:type"`
  * @property {Record<string, string[]>} [choices] each choice column's allowed values
  * @property {Record<string, string[]>} [items] each list column's item specs
+ * @property {number} [fixed] how many rows the table always has, each with a meaning of its own
+ * @property {Record<string, number[]>} [none] the rows, by place, a column has no cell in
  */
 
 /**
@@ -94,6 +99,7 @@ export function fits(column, value) {
     case "number": return typeof value === "number" && Number.isFinite(value);
     case "boolean": return typeof value === "boolean";
     case "choice": return typeof value === "string" && (column.choices ?? []).includes(value);
+    case "color": return typeof value === "string" && COLOR.test(value);
     case "list": {
       const items = column.items ?? [];
       const keys = new Set(items.map((i) => i.key));

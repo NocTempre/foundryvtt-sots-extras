@@ -8,7 +8,11 @@
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { columnsOf, rowOf } from "./table-schema.mjs";
 import abilityGroups from "./tables/abilityGroups.mjs";
+import difficulty from "./tables/difficulty.mjs";
+import healthBands from "./tables/healthBands.mjs";
 import lifestyle from "./tables/lifestyle.mjs";
+import moraleBands from "./tables/moraleBands.mjs";
+import palette from "./tables/palette.mjs";
 
 /** @typedef {import("./table-schema.mjs").TableSpec} TableSpec */
 /** @typedef {import("./table-schema.mjs").Column} Column */
@@ -17,7 +21,7 @@ import lifestyle from "./tables/lifestyle.mjs";
 export const RULES_SETTING = "rules";
 
 /** Every rules table, by id. */
-export const TABLES = /** @type {Record<string, TableSpec>} */ ({ lifestyle, abilityGroups });
+export const TABLES = /** @type {Record<string, TableSpec>} */ ({ difficulty, healthBands, moraleBands, lifestyle, abilityGroups, palette });
 
 /** @type {Map<string, () => unknown[]>} */
 const SEEDS = new Map();
@@ -29,6 +33,23 @@ const SEEDS = new Map();
  */
 export const seedTable = (id, rows) => void SEEDS.set(id, rows);
 
+/** The colours the module starts with: its own picks, not the book's. */
+const PALETTE = [
+  ["health", "#a8322b"],
+  ["morale", "#2f63a8"],
+  ["wealth", "#b08a2a"],
+  ["ally", "#3d7f45"],
+  ["enemy", "#7f3d6b"],
+  ["ancestry", "#5f5293"],
+];
+seedTable("palette", () => PALETTE.map(([key, color]) => ({ key, label: game.i18n?.localize(`SOTS-EXTRAS.Rules.Palette.${key}`) ?? key, color })));
+
+/**
+ * A colour from the palette by its key, or empty while it has none.
+ * @param {string} key
+ */
+export const paletteColor = (key) => String(getTable("palette").find((r) => r.key === key)?.color ?? "");
+
 /** @returns {Record<string, any>} the setting as stored */
 export const storedRules = () => /** @type {any} */ (game.settings)?.get(MODULE_ID, RULES_SETTING) ?? {};
 
@@ -39,7 +60,8 @@ export const storedRules = () => /** @type {any} */ (game.settings)?.get(MODULE_
 const filled = (row) => Object.values(row).some((v) => (Array.isArray(v) ? v.length > 0 : v !== null));
 
 /**
- * A table's rows made whole, blank rows left out.
+ * A table's rows made whole, blank rows left out; a fixed table keeps its
+ * count, every row in its place, and a cell a row has none of stays blank.
  * @param {string} id
  * @param {unknown} rows
  * @returns {Record<string, any>[]}
@@ -48,7 +70,12 @@ export function rowsOf(id, rows) {
   const table = TABLES[id];
   if (!table || !Array.isArray(rows)) return [];
   const columns = columnsOf(table);
-  return rows.map((r) => rowOf(columns, r)).filter(filled);
+  if (!table.fixed) return rows.map((r) => rowOf(columns, r)).filter(filled);
+  return Array.from({ length: table.fixed }, (_, i) => {
+    const row = rowOf(columns, rows[i]);
+    for (const [key, places] of Object.entries(table.none ?? {})) if (places.includes(i)) row[key] = null;
+    return row;
+  });
 }
 
 /**
@@ -75,7 +102,8 @@ export function mergeTables(tables) {
     const kept = rows === null ? null : rowsOf(id, rows);
     // rows the same as the seed stay the seed, so a later module seed still reaches the world
     const seed = SEEDS.get(id);
-    if (!kept || (seed && foundry.utils.equals(kept, rowsOf(id, seed())))) delete next[id];
+    // a table of blank rows holds nothing: a fixed one keeps its count even then
+    if (!kept?.some(filled) || (seed && foundry.utils.equals(kept, rowsOf(id, seed())))) delete next[id];
     else next[id] = kept;
   }
   return next;

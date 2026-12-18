@@ -7,7 +7,8 @@
  * while the band values are unset.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { rulesNames, rulesValues } from "./rules.mjs";
+import { rulesValues } from "./rules.mjs";
+import { getTable } from "./table-store.mjs";
 import { bandOf, bandPenalty, bandsEntered, edgesOf } from "./bands.mjs";
 import { rollTest } from "../sheet/rolls.mjs";
 
@@ -28,12 +29,18 @@ function trackOf(item) {
 }
 
 /**
- * A band's name: imported, else its number.
+ * A track's band rows, unharmed first.
+ * @param {Track} track
+ */
+const bandRows = (track) => getTable(`${track}Bands`);
+
+/**
+ * A band's name: its row's, else its number.
  * @param {Track} track
  * @param {number} band
  */
 export function bandName(track, band) {
-  return rulesNames()[`${track}Band${band}`] ?? t("Numbered", { n: band });
+  return String(bandRows(track)[band]?.name ?? "") || t("Numbered", { n: band });
 }
 
 /** @typedef {{track: Track, band: number, name: string, penalty: number}} Band */
@@ -45,15 +52,15 @@ export function bandName(track, band) {
  * @returns {Band[]}
  */
 function bandsNow(actor) {
-  const rules = rulesValues();
   /** @type {Band[]} */
   const out = [];
   for (const track of TRACKS) {
-    const edges = edgesOf(rules, track);
+    const rows = bandRows(track);
+    const edges = edgesOf(rows);
     const item = actor?.items?.find((/** @type {any} */ i) => trackOf(i) === track);
     if (!edges || !item) continue;
     const band = bandOf(Number(item.system.pool ?? 0), edges);
-    out.push({ track, band, name: bandName(track, band), penalty: bandPenalty(band, rules, track) });
+    out.push({ track, band, name: bandName(track, band), penalty: bandPenalty(band, rows) });
   }
   return out;
 }
@@ -132,7 +139,7 @@ async function announce(actor, track, band) {
 async function onFall(item, from) {
   const track = trackOf(item);
   const rules = rulesValues();
-  const edges = track && edgesOf(rules, track);
+  const edges = track && edgesOf(bandRows(track));
   if (!track || !edges) return;
   const entered = bandsEntered(from, Number(item.system.pool ?? 0), edges);
   const actor = item.parent;

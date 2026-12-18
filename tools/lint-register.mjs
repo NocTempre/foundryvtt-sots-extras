@@ -5,9 +5,41 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { RULES } from "../scripts/rules/schema.mjs";
+import { columnsOf } from "../scripts/rules/table-schema.mjs";
 
-const RULE_KEYS = new Set(RULES.map((r) => r.key));
+
+/** Each rules table's columns, by table id, from its declaration file. */
+const TABLE_COLUMNS = new Map(
+  await Promise.all(
+    fs.readdirSync("scripts/rules/tables").map(async (f) => {
+      const spec = (await import(pathToFileURL(path.resolve("scripts/rules/tables", f)).href)).default;
+      return /** @type {const} */ ([spec.id, { spec, columns: columnsOf(spec) }]);
+    }),
+  ),
+);
+
+/**
+ * What a register field lands in: a rules key, or a table cell `<table>.<row>.<column>`.
+ * Null where it lands nowhere; `text` where it is read as words.
+ * @param {string} field
+ * @returns {{text: boolean} | null}
+ */
+function landing(field) {
+  const [id, row, key] = field.split(".");
+  if (row === undefined) {
+    const rule = RULES.find((r) => r.key === field);
+    return rule ? { text: Boolean(rule.text) } : null;
+  }
+  const table = TABLE_COLUMNS.get(id ?? "");
+  const column = table?.columns.find((c) => c.key === key);
+  const at = Number(row);
+  if (!table || !column || !Number.isInteger(at) || at < 0 || (table.spec.fixed && at >= table.spec.fixed)) return null;
+  if (table.spec.none?.[key ?? ""]?.includes(at)) return null;
+  if (column.type === "string") return { text: true };
+  return column.type === "integer" || column.type === "number" ? { text: false } : null;
+}
 
 const DIR = "register";
 const MAX = 60;
@@ -94,8 +126,9 @@ for (const file of fs.existsSync(DIR) ? fs.readdirSync(DIR).filter((f) => f.ends
     } else if (e.kind === "rules") {
       only(`${where} ${key}`, e, ["kind", "page", "fields"]);
       for (const [field, op] of Object.entries(e.fields ?? {})) {
-        if (!RULE_KEYS.has(field)) problems.push(`${where} ${key}.${field}: not a rules value`);
-        const text = RULES.find((r) => r.key === field)?.text;
+        const lands = landing(field);
+        if (!lands) problems.push(`${where} ${key}.${field}: not a rules value or table cell`);
+        const text = lands?.text;
         only(`${where} ${key}.${field}`, op, text ? ["op", "page", "box"] : ["op", "page", "box", "pattern"], text ? [] : ["words"]);
         if (/** @type {any} */ (op).op !== (text ? "text" : "value")) problems.push(`${where} ${key}.${field}: a rules ${text ? "name is read with the text" : "number is read with the value"} op`);
         only(`${where} ${key}.${field} box`, /** @type {any} */ (op).box, BOX);

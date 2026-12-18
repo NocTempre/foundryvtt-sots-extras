@@ -16,10 +16,11 @@
   <fieldset class="sots-table" data-table="{{id}}">
     <legend>{{title}} <span class="sots-rules-page">{{page}}</span></legend>
     <table>
-      <thead><tr>{{#each heads}}<th>{{this}}</th>{{/each}}<th></th></tr></thead>
+      <thead><tr>{{#if fixed}}<th></th>{{/if}}{{#each heads}}<th>{{this}}</th>{{/each}}{{#unless fixed}}<th></th>{{/unless}}</tr></thead>
       <tbody>
         {{#each rows}}
         <tr>
+          {{#if head}}<th scope="row">{{head}}</th>{{/if}}
           {{#each cells}}
           <td>
             {{#if list}}
@@ -32,12 +33,12 @@
             {{else}}{{> sotsTableCell}}{{/if}}
           </td>
           {{/each}}
-          <td><button type="button" class="sots-table-remove" data-action="removeRow" data-table="{{table}}" data-row="{{r}}" aria-label="{{localize "SOTS-EXTRAS.Rules.RemoveRow"}}"><i class="fa-solid fa-xmark"></i></button></td>
+          {{#unless ../fixed}}<td><button type="button" class="sots-table-remove" data-action="removeRow" data-table="{{table}}" data-row="{{r}}" aria-label="{{localize "SOTS-EXTRAS.Rules.RemoveRow"}}"><i class="fa-solid fa-xmark"></i></button></td>{{/unless}}
         </tr>
         {{/each}}
       </tbody>
     </table>
-    <button type="button" class="sots-table-add" data-action="addRow" data-table="{{id}}"><i class="fa-solid fa-plus"></i> {{localize "SOTS-EXTRAS.Rules.AddRow"}}</button>
+    {{#unless fixed}}<button type="button" class="sots-table-add" data-action="addRow" data-table="{{id}}"><i class="fa-solid fa-plus"></i> {{localize "SOTS-EXTRAS.Rules.AddRow"}}</button>{{/unless}}
   </fieldset>
   {{/each}}
   <button type="submit">{{localize "SOTS-EXTRAS.Rules.Save"}}</button>

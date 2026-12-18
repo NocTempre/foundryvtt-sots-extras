@@ -1,0 +1,1 @@
+- Rules values form: the Difficulty quick reference and the Health and Morale bands are tables (four named band rows each), and a Sheet colours table sets the colours the sheets mark things with.

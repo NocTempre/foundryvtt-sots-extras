@@ -12,7 +12,7 @@ import { rollTest } from "./rolls.mjs";
 import { trackBar } from "./track-bar.mjs";
 import { bandName } from "../rules/band-watch.mjs";
 import { bandOf, edgesOf } from "../rules/bands.mjs";
-import { rulesValues } from "../rules/rules.mjs";
+import { getTable } from "../rules/table-store.mjs";
 
 const ID = "sots-extras-mini";
 
@@ -32,14 +32,13 @@ async function show() {
     return;
   }
   const byKey = abilitiesByKey(actor);
-  const rules = rulesValues();
   const pct = (/** @type {number} */ n) => `${(n * 100).toFixed(2)}%`;
   const tracks = TRACKS.map(({ name, key }) => {
     const item = byKey.get(key);
     const pool = Number(item?.system.pool ?? 0);
     const rating = Number(item?.system.rating ?? 0);
     const track = /** @type {"health"|"morale"} */ (key);
-    const edges = edgesOf(rules, track);
+    const edges = edgesOf(getTable(`${track}Bands`));
     const bar = trackBar(pool, rating, Number(item?.system.min ?? CIRCLES.trackMin), edges);
     const band = edges ? bandOf(pool, edges) : pool < 0 ? 3 : 0;
     return {

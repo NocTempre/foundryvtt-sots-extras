@@ -1,7 +1,7 @@
 /**
  * The rules values form: the GM types a value, blanks another, saves, and
  * the table keeps the one and drops the other; a kept band name shows in the
- * labels. A table's rows are added, typed and removed in the same form.
+ * labels. A fixed table's rows are named and stay put; a list table's are added, typed and removed in the same form.
  * Made-up values; the world's
  * own values are put back after.
  */
@@ -12,17 +12,26 @@ test("the GM sets and clears rules values from the form", async ({ gm }) => {
   const was = await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "rules"));
   try {
     await gm.evaluate(async () => {
-      await /** @type {any} */ (game).settings.set("sots-extras", "rules", { critMargin: 9, cleaveRank: 9, healthBand1: "Bruised" });
+      await /** @type {any} */ (game).settings.set("sots-extras", "rules", { critMargin: 9, cleaveRank: 9, tables: { healthBands: [{}, {}, { name: "Bruised" }, {}] } });
       const { RulesApp } = await import(new URL("/modules/sots-extras/scripts/rules/rules.mjs", location.href).href);
       await new RulesApp().render({ force: true });
     });
     const app = gm.locator("#sots-extras-rules");
     await expect(app.locator("input[name=critMargin]")).toHaveValue("9");
-    await expect(app.locator("fieldset")).toHaveCount(11);
+    await expect(app.locator("fieldset")).toHaveCount(14);
     await expect(app.locator(".sots-rules-page").first()).toHaveText(/p\. \d+/);
     // a band's name, once kept, stands in its labels; a band with none is named plainly
-    await expect(app.locator("label[for=sots-rules-healthHurt]")).toContainText("Bruised");
-    await expect(app.locator("label[for=sots-rules-moraleHurt]")).toContainText("the first band");
+    await expect(app.locator("label[for=sots-rules-healthLasting]")).toContainText("Bruised");
+    await expect(app.locator("label[for=sots-rules-moraleLasting]")).toContainText("the second band");
+    // a fixed table names its rows and neither adds nor removes one; a cell a row has none of is empty
+    const health = app.locator(".sots-table[data-table=healthBands]");
+    await expect(health.locator("tbody th")).toHaveCount(4);
+    await expect(health.locator("[data-action=addRow], [data-action=removeRow]")).toHaveCount(0);
+    await expect(health.locator("[name='tables.healthBands.0.edge']")).toHaveCount(0);
+    await expect(health.locator("[name='tables.healthBands.2.name']")).toHaveValue("Bruised");
+    await health.locator("[name='tables.healthBands.3.edge']").fill("8");
+    // a colour cell keeps a colour
+    await expect(app.locator("color-picker[name='tables.palette.0.color']")).toHaveCount(1);
     fs.mkdirSync("aia-tmp/shots", { recursive: true });
     await app.screenshot({ path: "aia-tmp/shots/rules.png" });
     await app.locator("input[name=critMargin]").fill("7");
@@ -45,8 +54,15 @@ test("the GM sets and clears rules values from the form", async ({ gm }) => {
     await expect(app).toHaveCount(0);
     expect(await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "rules"))).toEqual({
       critMargin: 7,
-      healthBand1: "Bruised",
-      tables: { lifestyle: [{ name: "Level one", cost: 2, repute: null }, { name: "Level two", cost: null, repute: null }] },
+      tables: {
+        healthBands: [
+          { name: null, edge: null, penalty: null },
+          { name: null, edge: null, penalty: null },
+          { name: "Bruised", edge: null, penalty: null },
+          { name: null, edge: 8, penalty: null },
+        ],
+        lifestyle: [{ name: "Level one", cost: 2, repute: null }, { name: "Level two", cost: null, repute: null }],
+      },
     });
   } finally {
     await gm.evaluate(async (rules) => {

@@ -20,7 +20,8 @@ import { hitTracks } from "./layout.mjs";
 import { pendAttack, targetDifficulty, targetsNow } from "./cards.mjs";
 import { damageFormula } from "./damage-math.mjs";
 import { read, update } from "./lists.mjs";
-import { rulesNames, rulesValues } from "../rules/rules.mjs";
+import { rulesValues } from "../rules/rules.mjs";
+import { getTable } from "../rules/table-store.mjs";
 import { levelOf, levelsOf } from "../rules/levels.mjs";
 import { heroPenalty } from "../rules/band-watch.mjs";
 import { addressCorruption, isCorruption } from "../rules/corruption.mjs";
@@ -139,7 +140,7 @@ export async function rollTest(item, options = {}) {
  * @param {number|string} difficulty
  */
 function levelHint(difficulty) {
-  const levels = levelsOf({ ...rulesValues(), ...rulesNames() });
+  const levels = levelsOf(getTable("difficulty"));
   if (!levels.length) return "";
   return `<p class="sots-roll-level" data-levels="${esc(JSON.stringify(levels))}">${esc(difficulty === "" ? "" : levelOf(Number(difficulty), levels))}</p>`;
 }

@@ -10,7 +10,7 @@ import { expect, test } from "./fixtures.mjs";
 const HEALER = "sots-extras heal healer";
 const PATIENT = "sots-extras heal patient";
 const SCENE = "sots-extras heal scene";
-const RULES = { healOther: 3, healSelf: 2, healDivisor: 3, talentRank: 9, healthHurt: 1, healthWounded: 4, healthOut: 8 };
+const RULES = { healOther: 3, healSelf: 2, healDivisor: 3, talentRank: 9, tables: { healthBands: [{}, { edge: 1 }, { edge: 4 }, { edge: 8 }] } };
 
 test("Bind Wounds heals the healer and, through the GM, another", async ({ gm, player }) => {
   const playerId = await player.evaluate(() => String(/** @type {any} */ (game).user.id));

@@ -1,20 +1,18 @@
 /**
  * The Difficulty quick reference: the level a Difficulty number names, from
- * the imported pairs of number and name. Pure, so the unit tests check it.
+ * the rows of the Difficulty table. Pure, so the unit tests check it.
  */
 
 /**
- * The rules values' levels, lowest first: each number with its name.
- * @param {Record<string, number|string>} values the rules values, numbers and names
+ * The Difficulty table's levels, lowest first: each number with its name; a
+ * row missing either is left out.
+ * @param {{n?: unknown, name?: unknown}[]} rows
  * @returns {{n: number, name: string}[]}
  */
-export function levelsOf(values) {
+export function levelsOf(rows) {
+  /** @type {{n: number, name: string}[]} */
   const out = [];
-  for (let i = 1; i <= 6; i++) {
-    const n = values[`level${i}`];
-    const name = values[`level${i}Name`];
-    if (typeof n === "number" && typeof name === "string" && name) out.push({ n, name });
-  }
+  for (const { n, name } of rows ?? []) if (typeof n === "number" && typeof name === "string" && name) out.push({ n, name });
   return out.sort((a, b) => a.n - b.n);
 }
 

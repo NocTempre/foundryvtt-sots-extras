@@ -1,5 +1,5 @@
 /**
- * Health and Morale bands, as pure math over the rules values (rules.mjs):
+ * Health and Morale bands, as pure math over a track's band table (tables/healthBands.mjs, moraleBands.mjs):
  * which band a track's value sits in, the bands a fall enters, and how much
  * the bands raise a hero's General test Difficulties. Band 0 is unharmed,
  * 1 and 2 call for a test on entry, 3 is out of the scene.
@@ -8,15 +8,13 @@
 /** @typedef {"health"|"morale"} Track */
 
 /**
- * The band edges for a track, or null while any is unset.
- * @param {Record<string, number>} rules
- * @param {Track} track
+ * The band edges of a track's table, or null while any is unset: where the
+ * second, third and last bands start.
+ * @param {{edge?: unknown}[]} rows the track's band rows, unharmed first
  */
-export function edgesOf(rules, track) {
-  const hurt = rules[`${track}Hurt`];
-  const wounded = rules[`${track}Wounded`];
-  const out = rules[`${track}Out`];
-  return [hurt, wounded, out].every((n) => typeof n === "number") ? { hurt, wounded, out } : null;
+export function edgesOf(rows) {
+  const [hurt, wounded, out] = [1, 2, 3].map((b) => rows?.[b]?.edge);
+  return typeof hurt === "number" && typeof wounded === "number" && typeof out === "number" ? { hurt, wounded, out } : null;
 }
 
 /**
@@ -48,13 +46,11 @@ export function bandsEntered(from, to, edges) {
 }
 
 /**
- * How much a band raises General test Difficulties.
+ * How much a band raises General test Difficulties: its row's, else nothing.
  * @param {number} band
- * @param {Record<string, number>} rules
- * @param {Track} track
+ * @param {{penalty?: unknown}[]} rows the track's band rows
  */
-export function bandPenalty(band, rules, track) {
-  if (band === 1) return rules[`${track}Penalty1`] ?? 0;
-  if (band === 2) return rules[`${track}Penalty2`] ?? 0;
-  return 0;
+export function bandPenalty(band, rows) {
+  const n = rows?.[band]?.penalty;
+  return typeof n === "number" ? n : 0;
 }

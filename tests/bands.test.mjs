@@ -16,9 +16,10 @@ test("a fall enters each band it passes; a rise enters none", () => {
   assert.deepEqual(bandsEntered(-6, -20, EDGES), [3]);
 });
 
-test("edges and penalties come only from the rules values", () => {
-  const rules = { healthHurt: 2, healthWounded: 5, healthOut: 8, healthPenalty1: 3, healthPenalty2: 4 };
-  assert.deepEqual(edgesOf(rules, "health"), EDGES);
-  assert.equal(edgesOf(rules, "morale"), null);
-  assert.deepEqual([0, 1, 2, 3].map((b) => bandPenalty(b, rules, "health")), [0, 3, 4, 0]);
+test("edges and penalties come only from the band rows", () => {
+  const rows = [{ edge: null, penalty: null }, { edge: 2, penalty: 3 }, { edge: 5, penalty: 4 }, { edge: 8, penalty: null }];
+  assert.deepEqual(edgesOf(rows), EDGES);
+  assert.equal(edgesOf(rows.slice(0, 3)), null);
+  assert.equal(edgesOf([]), null);
+  assert.deepEqual([0, 1, 2, 3].map((b) => bandPenalty(b, rows)), [0, 3, 4, 0]);
 });

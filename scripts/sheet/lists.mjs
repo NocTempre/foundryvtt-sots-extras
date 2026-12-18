@@ -1,7 +1,8 @@
 /**
  * The sheets' repeating boxes as lists that start empty and grow and shrink:
- * What is Best in Life?, Allegiances, Sorcerous Spheres, and the pools of
- * tokens (the party's, a foe's, a hero's own buckets), each named by whoever keeps it.
+ * What is Best in Life?, Allegiances, Sorcerous Spheres, the pools of
+ * tokens (the party's, a foe's, a hero's own buckets), each named by whoever
+ * keeps it, the build points a hero has spent, and what Corruption changed.
  *
  * An entry may point at a document (`uuid`), dropped in from a compendium or
  * the sidebar; its name is still typed text, so hand entry always works.
@@ -14,9 +15,11 @@ const nat = (/** @type {unknown} */ v) => Math.max(0, Math.trunc(Number(v) || 0)
 const text = (/** @type {unknown} */ v) => (typeof v === "string" ? v : "");
 
 /** @typedef {{id: string, text: string, mark: boolean}} Best */
-/** @typedef {{id: string, name: string, uuid: string, side: "for"|"against", rating: number, pool: number}} Allegiance */
+/** @typedef {{id: string, name: string, uuid: string, side: "for"|"against", rating: number, pool: number, extra: number}} Allegiance */
 /** @typedef {{id: string, name: string, uuid: string, health: boolean, morale: boolean}} Sphere */
 /** @typedef {{id: string, name: string, value: number, max: number}} Pool */
+/** @typedef {{id: string, text: string, cost: number}} Spend */
+/** @typedef {{id: string, text: string}} Line */
 
 /** Each list's entry, made whole from whatever was stored. */
 export const SHAPES = {
@@ -30,6 +33,8 @@ export const SHAPES = {
       side: e?.side === "against" ? /** @type {const} */ ("against") : /** @type {const} */ ("for"),
       rating,
       pool: Math.min(nat(e?.pool), rating),
+      // points with this faction that come with no rank: earned in play, spent once
+      extra: nat(e?.extra),
     };
   },
   spheres: (/** @type {any} */ e, /** @type {string} */ id) => ({ id, name: text(e?.name), uuid: text(e?.uuid), health: Boolean(e?.health), morale: Boolean(e?.morale) }),
@@ -40,7 +45,18 @@ export const SHAPES = {
     const max = nat(e?.max);
     return { id, name: text(e?.name), value: max ? Math.min(nat(e?.value), max) : nat(e?.value), max };
   },
+  // a build point spend: what it bought and what it cost, both typed
+  spends: (/** @type {any} */ e, /** @type {string} */ id) => ({ id, text: text(e?.text), cost: nat(e?.cost) }),
+  // a lasting change Corruption made, in the player's words
+  changes: (/** @type {any} */ e, /** @type {string} */ id) => ({ id, text: text(e?.text) }),
 };
+
+/**
+ * Build points not yet spent: those earned, less every spend's cost; never below 0.
+ * @param {unknown} earned
+ * @param {unknown} spends as stored
+ */
+export const unspent = (earned, spends) => Math.max(0, nat(earned) - read("spends", spends).reduce((sum, e) => sum + e.cost, 0));
 
 /** Whether `list` names one of the lists. */
 export const isList = (/** @type {unknown} */ list) => typeof list === "string" && Object.hasOwn(SHAPES, list);

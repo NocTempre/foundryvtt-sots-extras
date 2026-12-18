@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { add, move, read, remove, update } from "../scripts/sheet/lists.mjs";
+import { add, move, read, remove, unspent, update } from "../scripts/sheet/lists.mjs";
 
 test("a list starts empty and holds exactly what was kept", () => {
   assert.deepEqual(read("allegiances", undefined), []);
@@ -32,4 +32,17 @@ test("a dragged entry lands where it is dropped, up or down", () => {
   assert.equal(ids(move("best", list, "d", "b")), "adbc");
   assert.equal(ids(move("best", list, "a", "c")), "bcad");
   assert.equal(ids(move("best", list, "a", "gone")), "abcd");
+});
+
+test("an Allegiance keeps points with no rank apart from its pool, which stays within its rating", () => {
+  const list = update("allegiances", [{ id: "x", rating: 0 }], "x", { pool: 3, extra: 2 });
+  assert.deepEqual([list[0].pool, list[0].extra], [0, 2]);
+  assert.equal(read("allegiances", [{ id: "old", rating: 1, pool: 1 }])[0].extra, 0);
+});
+
+test("build points left are those earned less what each spend cost, never below 0", () => {
+  const spends = add("spends", add("spends", [], "s1", { text: "a rank", cost: 1 }), "s2", { text: "three ranks", cost: 3 });
+  assert.equal(unspent(5, spends), 1);
+  assert.equal(unspent(2, spends), 0);
+  assert.equal(unspent(undefined, undefined), 0);
 });

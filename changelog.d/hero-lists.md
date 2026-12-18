@@ -1,0 +1,1 @@
+- Allegiance entries keep points that come with no rank apart from their pool; heroes keep a list of build point spends and of the lasting changes Corruption made.

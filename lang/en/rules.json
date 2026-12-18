@@ -77,7 +77,8 @@
             "Title": "Abilities a new hero gets in it",
             "key": "Key",
             "name": "Name"
-          }
+          },
+          "color": "Colour of its dots"
         },
         "difficulty": {
           "Title": "Difficulty quick reference",

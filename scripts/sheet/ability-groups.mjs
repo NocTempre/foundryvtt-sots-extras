@@ -14,10 +14,10 @@ seedTable("abilityGroups", groupRows);
 /**
  * The groups, in order, as the table holds them.
  * @param {"investigative"|"general"} [kind] only the groups of one list
- * @returns {{key: string, name: string, kind: string, abilities: {key: string, name: string}[]}[]}
+ * @returns {{key: string, name: string, kind: string, color: string, abilities: {key: string, name: string}[]}[]}
  */
 export function abilityGroups(kind) {
-  const rows = /** @type {any[]} */ (getTable("abilityGroups")).map((r) => ({ key: String(r.key ?? ""), name: String(r.name ?? ""), kind: String(r.kind ?? ""), abilities: (Array.isArray(r.abilities) ? r.abilities : []).map((/** @type {any} */ a) => ({ key: String(a.key ?? ""), name: String(a.name ?? "") })) }));
+  const rows = /** @type {any[]} */ (getTable("abilityGroups")).map((r) => ({ key: String(r.key ?? ""), name: String(r.name ?? ""), kind: String(r.kind ?? ""), color: String(r.color ?? ""), abilities: (Array.isArray(r.abilities) ? r.abilities : []).map((/** @type {any} */ a) => ({ key: String(a.key ?? ""), name: String(a.name ?? "") })) }));
   return kind ? rows.filter((r) => r.kind === kind) : rows;
 }
 
@@ -67,3 +67,10 @@ export function registerAbilityGroups() {
     void giveTableBlanks(actor, new Set());
   });
 }
+
+/**
+ * A group's colour by its name (an ability's `system.categoryId`), or "" when
+ * the table gives it none: the hero sheet sets it as a CSS variable.
+ * @param {string} name
+ */
+export const groupColor = (name) => abilityGroups().find((g) => g.name === name)?.color ?? "";

@@ -100,7 +100,7 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     for (const name of hidden) await expect(mine.locator(".sots-screen-name", { hasText: name })).toHaveCount(0);
 
     // only the screen in the shots: other windows a seat has open are closed
-    for (const page of [gm, player]) await page.evaluate(() => { for (const app of /** @type {any} */ (foundry).applications.instances.values()) if (app.id !== "sots-extras-dashboard" && app.hasFrame && app.rendered && app.options.window?.frame !== false) app.close(); });
+    for (const page of [gm, player]) await page.evaluate(() => { for (const app of /** @type {any} */ (foundry).applications.instances.values()) if (app.id !== "sots-extras-dashboard" && app.rendered && app.options.window?.frame !== false && app.window?.header) app.close(); });
     fs.mkdirSync(SHOTS, { recursive: true });
     await gm.evaluate(() => /** @type {any} */ (globalThis).ui.notifications?.clear());
     await player.evaluate(() => /** @type {any} */ (globalThis).ui.notifications?.clear());

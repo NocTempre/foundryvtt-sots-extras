@@ -335,9 +335,9 @@ async function writeArt(reg, key, entry, pdf, art) {
   // a picture's text, read off its page, goes with it on the stage
   const caption = entry.caption ? linesIn(await pageRuns(pdf.doc, entry.page), entry.caption).join(" ") : "";
   art.push({ use, page: entry.page, path, foe: entry.foe, npc: entry.npc, caption });
-  if (use === "logo" || use === "paper") await setSheetArt({ ...sheetArt(), [use]: path });
+  if ((use === "logo" || use === "paper") && !sheetArt()[use]) await setSheetArt({ ...sheetArt(), [use]: path });
   // the theme reads its backdrop at start: it shows after the next reload
-  if (use === "cover") await game.settings?.set(MODULE_ID, "themeArt", path);
+  if (use === "cover" && !game.settings?.get(MODULE_ID, "themeArt")) await game.settings?.set(MODULE_ID, "themeArt", path);
   return { name: t("Art", { use: t(`Use.${use}`) }), misses: [] };
 }
 
@@ -473,7 +473,8 @@ async function writeAdventure(reg, key, entry, pdf, cache, art, lines = /** @typ
   if (creates.length) await journal.createEmbeddedDocuments("JournalEntryPage", creates);
   // the adventure's own title ribbon heads its journal
   const ribbon = art.find((a) => a.use === "ribbon");
-  if (ribbon) await journal.setFlag(MODULE_ID, "ribbon", ribbon.path);
+  // unless the GM picked another header since
+  if (ribbon && !journal.getFlag(MODULE_ID, "ribbon")) await journal.setFlag(MODULE_ID, "ribbon", ribbon.path);
   if (!entry.clues) return { name: String(journal.name), misses: [] };
   const typed = await adventureScenes(reg, blocks, scenes, entry.clues, journal, Object.keys(links));
   const foeMap = foesByScene(typed.scenes, foes, entry.flow.pages[1], blocks, new RegExp(entry.clues.scene));

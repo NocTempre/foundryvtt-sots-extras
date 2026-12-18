@@ -1,0 +1,1 @@
+- A second import keeps the journal header, backdrop and sheet art the GM picked since.

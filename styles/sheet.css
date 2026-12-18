@@ -1975,6 +1975,14 @@
   font-size: 13px;
 }
 
+.sots-extras.sots-mini .is-health .sots-mini-name {
+  color: #8c2d25;
+}
+
+.sots-extras.sots-mini .is-morale .sots-mini-name {
+  color: #3156a6;
+}
+
 .sots-extras.sots-mini .sots-mini-bar {
   position: relative;
   height: 14px;
@@ -1983,26 +1991,43 @@
   background: #f8f1e4;
 }
 
+.sots-extras.sots-mini .sots-mini-bar.is-morale {
+  border-color: #3156a6;
+}
+
 .sots-extras.sots-mini .sots-mini-bar i {
   position: absolute;
   top: 0;
   bottom: 0;
 }
 
-.sots-extras.sots-mini .is-band0 {
-  background: #4f5a27;
+/* Health in red, Morale in the quick reference's blue: each band a deeper shade, the last its slate */
+.sots-extras.sots-mini .is-health .is-band0 {
+  background: #c46a5e;
 }
 
-.sots-extras.sots-mini .is-band1 {
-  background: #e9a03b;
+.sots-extras.sots-mini .is-health .is-band1 {
+  background: #a3392d;
 }
 
-.sots-extras.sots-mini .is-band2 {
-  background: #b5452f;
+.sots-extras.sots-mini .is-health .is-band2 {
+  background: #6e1f17;
 }
 
-.sots-extras.sots-mini .is-band3 {
-  background: #33221d;
+.sots-extras.sots-mini .is-morale .is-band0 {
+  background: #7181bf;
+}
+
+.sots-extras.sots-mini .is-morale .is-band1 {
+  background: #3156a6;
+}
+
+.sots-extras.sots-mini .is-morale .is-band2 {
+  background: #223c78;
+}
+
+.sots-extras.sots-mini .sots-mini-bar .is-band3 {
+  background: #1e252c;
 }
 
 /* what the track has lost, washed out over its bands */

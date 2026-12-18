@@ -61,32 +61,14 @@ function sceneField(app, element) {
 }
 
 /**
- * Pictures an older import named after their scene ("Scene: Handout") are
- * given that scene's page, once, on the GM's load.
- */
-async function linkOld() {
-  if (!game.user?.isGM) return;
-  for (const journal of /** @type {any[]} */ (game.journal?.contents ?? [])) {
-    if (!journal.getFlag(MODULE_ID, "adventure")) continue;
-    const texts = /** @type {any[]} */ (journal.pages.contents).filter((p) => p.type === "text");
-    const changes = /** @type {any[]} */ (journal.pages.contents)
-      .filter((p) => p.type === "image" && p.getFlag(MODULE_ID, FOLLOWS) === undefined)
-      .map((p) => ({ p, of: texts.find((x) => p.name.startsWith(`${x.name}:`)) }))
-      .filter((c) => c.of)
-      .map((c) => ({ _id: c.p.id, [`flags.${MODULE_ID}.${FOLLOWS}`]: c.of.id }));
-    if (changes.length) await journal.updateEmbeddedDocuments("JournalEntryPage", changes);
-  }
-}
-
-/**
  * Sets each imported handout's scene page, by the chapter the import read it under.
  * @param {any} journal
- * @param {{name: string, chapter: string}[]} handouts each handout page's name and its chapter page's name
+ * @param {{key: string, chapter: string}[]} handouts each handout page's key and its chapter page's key
  */
 export async function linkHandouts(journal, handouts) {
-  const byName = new Map(/** @type {any[]} */ (journal.pages.contents).map((p) => [String(p.name), p]));
+  const byKey = new Map(/** @type {any[]} */ (journal.pages.contents).map((p) => [String(p.getFlag(MODULE_ID, "page") ?? ""), p]));
   const changes = handouts
-    .map((h) => ({ page: byName.get(h.name), of: byName.get(h.chapter) }))
+    .map((h) => ({ page: byKey.get(h.key), of: byKey.get(h.chapter) }))
     .filter((c) => c.page && c.of)
     .map((c) => ({ _id: c.page.id, [`flags.${MODULE_ID}.${FOLLOWS}`]: c.of.id }));
   if (changes.length) await journal.updateEmbeddedDocuments("JournalEntryPage", changes);
@@ -94,5 +76,4 @@ export async function linkHandouts(journal, handouts) {
 
 export function registerHandouts() {
   Hooks.on("renderJournalEntryPageSheet", (/** @type {any} */ app, /** @type {HTMLElement} */ element) => sceneField(app, element));
-  Hooks.once("ready", () => void linkOld());
 }

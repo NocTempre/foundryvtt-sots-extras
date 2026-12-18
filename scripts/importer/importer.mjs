@@ -388,9 +388,10 @@ const NOTE_KEYS = new Set(SHEET_ABILITIES.map((a) => a.key));
  * @param {import("./clues.mjs").CluePatterns} patterns
  * @param {any} journal
  * @param {string[]} foes the foes' names, whose statblocks sit inside a section
+ * @param {Map<string, string>} chapterKeys each chapter page's key, by the heading a scene is titled with
  * @returns {Promise<{scenes: any[], misses: string[]}>}
  */
-async function adventureScenes(reg, blocks, scenes, patterns, journal, foes) {
+async function adventureScenes(reg, blocks, scenes, patterns, journal, foes, chapterKeys) {
   const pack = game.packs?.get(`world.${allegiancePackName(reg)}`);
   const index = await pack?.getIndex();
   /** @type {Map<string, string>} each imported Allegiance's uuid by the key its name matches by */
@@ -415,7 +416,9 @@ async function adventureScenes(reg, blocks, scenes, patterns, journal, foes) {
   };
   const typed = typedScenes(blocks, SHEET_ABILITIES, patterns, foes).map((s) => {
     const leads = scenes.find((x) => x.n === s.n);
-    const page = journal.pages.contents.find((/** @type {any} */ p) => p.name === s.title);
+    // the scene's chapter page, by the key the import gave it
+    const key = chapterKeys.get(s.title);
+    const page = key ? journal.pages.contents.find((/** @type {any} */ p) => p.getFlag(MODULE_ID, "page") === key) : null;
     const sections = s.sections.map((x) => ({
       ...x,
       clues: x.clues.map((c) => ({
@@ -473,19 +476,26 @@ async function writeAdventure(reg, key, entry, pdf, cache, art, lines = /** @typ
   const scenes = scenesOf(blocks, entry.leads);
   // the map draws itself from the adventure's Scenes each time the page opens
   /** @type {any[]} */
-  const wanted = [{ name: t("SceneMap"), type: "text", text: { content: `<p>${t("MapLive")}</p>` }, flags: { [MODULE_ID]: { sceneMap: true } } }];
+  // each page keeps a key of its place in the book, so a second import finds it however the GM renamed it
+  /** @type {any[]} */
+  const wanted = [{ name: t("SceneMap"), type: "text", text: { content: `<p>${t("MapLive")}</p>` }, flags: { [MODULE_ID]: { sceneMap: true, page: "sceneMap" } } }];
   const cover = art.find((a) => a.use === "cover");
-  if (cover) wanted.unshift({ name: t("Use.cover"), type: "image", src: cover.path });
+  if (cover) wanted.unshift({ name: t("Use.cover"), type: "image", src: cover.path, flags: { [MODULE_ID]: { page: "cover" } } });
   const handouts = art.filter((a) => a.use === "handout");
-  /** @type {{name: string, chapter: string}[]} each handout's page and the chapter page it is shown with */
+  /** @type {{key: string, chapter: string}[]} each handout page's key and the key of the chapter page it is shown with */
   const shownWith = [];
+  /** @type {Map<string, string>} each chapter's page key, by its heading */
+  const chapterKeys = new Map();
   chapters.forEach((c, i) => {
-    wanted.push({ name: c.name, type: "text", text: { content: c.html } });
+    // the chapter's book page, and its place among the chapters that start there
+    const key = `ch.${c.page}.${chapters.slice(0, i).filter((x) => x.page === c.page).length}`;
+    chapterKeys.set(c.name, key);
+    wanted.push({ name: c.name, type: "text", text: { content: c.html }, flags: { [MODULE_ID]: { page: key } } });
     const next = chapters[i + 1]?.page ?? Infinity;
     handouts.filter((h) => h.page >= c.page && h.page < next).forEach((h, n) => {
       const name = `${c.name}: ${t("Use.handout")}${n ? ` ${n + 1}` : ""}`;
-      shownWith.push({ name, chapter: c.name });
-      wanted.push(/** @type {any} */ ({ name, type: "image", src: h.path, image: { caption: h.caption ?? "" }, flags: { [MODULE_ID]: { handout: true } } }));
+      shownWith.push({ key: `${key}.handout.${n}`, chapter: key });
+      wanted.push(/** @type {any} */ ({ name, type: "image", src: h.path, image: { caption: h.caption ?? "" }, flags: { [MODULE_ID]: { handout: true, page: `${key}.handout.${n}` } } }));
     });
   });
   wanted.forEach((p, i) => (p.sort = (i + 1) * 1000));
@@ -497,12 +507,14 @@ async function writeAdventure(reg, key, entry, pdf, cache, art, lines = /** @typ
     // the adventure is for the GM: players see none of it unless the GM shares it
     journal = await foundry.documents.JournalEntry.create(/** @type {any} */ ({ name: reg.book.label, folder: folder?.id, ownership: { default: 0 }, flags: { [MODULE_ID]: { import: { id, book: reg.book.id } } } }));
   }
+  const keyOfPage = (/** @type {any} */ p) => String(p.flags?.[MODULE_ID]?.page ?? "");
   // a page whose kind changed (the map was a picture) is made again
-  const stale = journal.pages.contents.filter((/** @type {any} */ p) => wanted.some((w) => w.name === p.name && w.type !== p.type)).map((/** @type {any} */ p) => p.id);
+  const stale = journal.pages.contents.filter((/** @type {any} */ p) => wanted.some((w) => keyOfPage(w) === keyOfPage(p) && w.type !== p.type)).map((/** @type {any} */ p) => p.id);
   if (stale.length) await journal.deleteEmbeddedDocuments("JournalEntryPage", stale);
-  const have = new Map(journal.pages.contents.map((/** @type {any} */ p) => [p.name, p]));
-  const updates = wanted.filter((p) => have.has(p.name)).map((p) => ({ ...p, _id: have.get(p.name).id }));
-  const creates = wanted.filter((p) => !have.has(p.name));
+  // the book's pages by their keys; a page the GM added has none and is left alone
+  const have = new Map(journal.pages.contents.filter((/** @type {any} */ p) => keyOfPage(p)).map((/** @type {any} */ p) => [keyOfPage(p), p]));
+  const updates = wanted.filter((p) => have.has(keyOfPage(p))).map((p) => ({ ...p, _id: have.get(keyOfPage(p)).id }));
+  const creates = wanted.filter((p) => !have.has(keyOfPage(p)));
   if (updates.length) await journal.updateEmbeddedDocuments("JournalEntryPage", updates);
   if (creates.length) await journal.createEmbeddedDocuments("JournalEntryPage", creates);
   await linkHandouts(journal, shownWith);
@@ -511,7 +523,7 @@ async function writeAdventure(reg, key, entry, pdf, cache, art, lines = /** @typ
   // unless the GM picked another header since
   if (ribbon && !journal.getFlag(MODULE_ID, "ribbon")) await journal.setFlag(MODULE_ID, "ribbon", ribbon.path);
   if (!entry.clues) return { name: String(journal.name), misses: [] };
-  const typed = await adventureScenes(reg, blocks, scenes, entry.clues, journal, Object.keys(links));
+  const typed = await adventureScenes(reg, blocks, scenes, entry.clues, journal, Object.keys(links), chapterKeys);
   const foeMap = foesByScene(typed.scenes, foes, entry.flow.pages[1], blocks, new RegExp(entry.clues.scene));
   // the people the book names without stats, and the lines read aloud, by their scene
   const npcs = (game.actors?.contents ?? []).filter((/** @type {any} */ a) => a.getFlag(MODULE_ID, "import")?.book === reg.book.id && a.getFlag(MODULE_ID, "npc"));
@@ -555,7 +567,12 @@ async function writeHero(reg, key, values) {
   const best = plan.best.reduce((list, b) => add("best", list, id(), b), /** @type {any[]} */ ([]));
   /** @type {any[]} */
   let allegiances = [];
-  for (const a of plan.allegiances) allegiances = add("allegiances", allegiances, id(), { ...a, pool: spent.find((e) => e.name === a.name)?.pool ?? a.rating, uuid: await allegianceUuid(reg, a.name) });
+  for (const a of plan.allegiances) {
+    const uuid = await allegianceUuid(reg, a.name);
+    // the line as played: by its linked Allegiance, else the book's name it was imported under
+    const was = spent.find((e) => (uuid && e.uuid === uuid) || (!e.uuid && e.name === a.name));
+    allegiances = add("allegiances", allegiances, id(), { ...a, pool: was?.pool ?? a.rating, unranked: was?.unranked ?? 0, uuid });
+  }
   const spheres = plan.spheres.reduce((list, name) => add("spheres", list, id(), { name, ...plan.affects }), /** @type {any[]} */ ([]));
   await actor.update({ ...plan.update, [`flags.${MODULE_ID}.sheet.best`]: best, [`flags.${MODULE_ID}.sheet.allegiances`]: allegiances, [`flags.${MODULE_ID}.sheet.spheres`]: spheres });
   // ratings, by each ability's sheet key; Health and Morale by the resource they link to

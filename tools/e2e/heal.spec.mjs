@@ -46,7 +46,10 @@ test("Bind Wounds heals the healer and, through the GM, another", async ({ gm, p
     await sheet.locator(".sots-general").screenshot({ path: "aia-tmp/shots/heal-rows.png" });
 
     // themself: two points at 2 each
-    await row.locator("[data-action=heal]").click();
+    // the test dialog's second button restores Health instead
+    await row.locator(".sots-name").click();
+    await dialog.locator("button[data-action=other]").click();
+    await expect(dialog).toHaveCount(1);
     await dialog.locator("[name=points]").fill("2");
     await dialog.locator("button[data-action=ok]").click();
     await expect(dialog).toHaveCount(0);
@@ -54,7 +57,10 @@ test("Bind Wounds heals the healer and, through the GM, another", async ({ gm, p
 
     // the GM's hero, in the second band: two points at 3 each, divided by 3
     await player.evaluate((id) => /** @type {any} */ (globalThis).canvas.tokens.get(id).setTarget(true, { releaseOthers: true }), token);
-    await row.locator("[data-action=heal]").click();
+    // the test dialog's second button restores Health instead
+    await row.locator(".sots-name").click();
+    await dialog.locator("button[data-action=other]").click();
+    await expect(dialog).toHaveCount(1);
     await expect(dialog).toHaveCount(1);
     await dialog.locator("[name=patient]").selectOption({ label: PATIENT });
     await dialog.locator("[name=points]").fill("2");
@@ -105,7 +111,9 @@ test("only Bind Wounds' Talent heals the healer in full, and a heal that restore
     const sheet = gm.locator(".sots-hero:not(.sots-foe)");
     const dialog = gm.locator(".sots-roll-dialog");
     const heal = async (/** @type {string} */ ability) => {
-      await sheet.locator(".sots-grow-row", { hasText: ability }).locator("[data-action=heal]").click();
+      await sheet.locator(".sots-grow-row", { hasText: ability }).locator(".sots-name").click();
+      await dialog.locator("button[data-action=other]").click();
+    await expect(dialog).toHaveCount(1);
       await dialog.locator("button[data-action=ok]").click();
       await expect(dialog).toHaveCount(0);
     };

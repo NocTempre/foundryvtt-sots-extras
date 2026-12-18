@@ -103,7 +103,7 @@
         <div class="sots-grow-row" data-item-id="{{id}}">
           <span class="sots-handle draggable" draggable="true" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Reorder'}}"><i class="fa-solid fa-grip-vertical"></i></span>
           <button type="button" class="sots-name {{#if isNew}}is-new{{/if}}" data-action="test"{{#if notes}} data-tooltip-html="{{notes}}" data-tooltip-class="sots-extras sots-note-tip" data-tooltip-direction="UP"{{/if}}>{{name}}</button>
-          <span class="sots-icon">{{#if combat}}<button type="button" class="sots-swords" data-action="damage" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Damage'}}">{{> sotsSwords}}</button>{{/if}}{{#if heals}}<button type="button" class="sots-heal" data-action="heal" aria-label="{{localize 'SOTS-EXTRAS.Heal.Button'}}"><i class="fa-solid fa-heart"></i></button>{{/if}}</span>
+          <span class="sots-icon">{{#if combat}}<button type="button" class="sots-swords" data-action="damage" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Damage'}}">{{> sotsSwords}}</button>{{/if}}</span>
           <button type="button" class="sots-square {{#if box}}filled{{/if}}" data-action="mark" data-kind="box" data-key="{{key}}" aria-pressed="{{box}}"></button>
           <span class="sots-pips">
             {{#each circles}}

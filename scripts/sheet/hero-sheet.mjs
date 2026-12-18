@@ -32,7 +32,6 @@ import { rollDamage, rollTest, spendInvestigative } from "./rolls.mjs";
 import { heroBands } from "../rules/band-watch.mjs";
 import { rulesValues } from "../rules/rules.mjs";
 import { claimRefresh } from "../rules/refresh.mjs";
-import { healWith, healsTrack } from "../rules/healing.mjs";
 import { abilityNotes } from "./notes.mjs";
 
 const t = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Sheet.${key}`, data) ?? key;
@@ -129,7 +128,6 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       portrait: HeroSheet.guard(HeroSheet.#onPortrait),
       clearLasting: HeroSheet.guard(HeroSheet.#onClearLasting),
       claimPool: HeroSheet.guard(HeroSheet.#onClaimPool),
-      heal: HeroSheet.guard(HeroSheet.#onHeal),
     },
   };
 
@@ -164,7 +162,6 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         ...r,
         talent,
         combat: Boolean(item.getFlag(MODULE_ID, "combat") ?? printed?.combat),
-        heals: Boolean(healsTrack(item)),
         notes: notes.get(r.key) ?? "",
         box: Boolean(sheet.boxes?.[r.key]),
         // the Talent's circle: the rules' rank, else the rank the ability item keeps
@@ -258,15 +255,6 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   static async #onClearLasting(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
     const actor = /** @type {any} */ (this.document);
     await actor.setFlag(MODULE_ID, "lasting", { ...(actor.getFlag(MODULE_ID, "lasting") ?? {}), [String(target.dataset.track)]: 0 });
-  }
-
-  /**
-   * Bind Wounds or Sway restores Health or Morale.
-   * @this {HeroSheet}
-   */
-  static async #onHeal(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
-    const id = target.closest("[data-item-id]")?.getAttribute("data-item-id") ?? "";
-    await healWith(/** @type {any} */ (this.document).items.get(id));
   }
 
   /**

@@ -145,7 +145,6 @@
       "NoRate": "Set how many points a Refresh token restores in the rules values first."
     },
     "Heal": {
-      "Button": "Heal",
       "Title": "Heal with {name}",
       "Patient": "Who",
       "Points": "Points",
@@ -154,7 +153,8 @@
       "Done": "{healer} restores {n} {track} to {patient}.",
       "health": "Health",
       "morale": "Morale",
-      "Nothing": "That would restore nothing to {name}: no points spent."
+      "Nothing": "That would restore nothing to {name}: no points spent.",
+      "Restore": "Restore {track} instead"
     },
     "Initiative": {
       "Turn": "{name} has the turn.",

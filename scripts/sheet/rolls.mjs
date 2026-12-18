@@ -24,6 +24,7 @@ import { levelOf, levelsOf } from "../rules/levels.mjs";
 import { heroPenalty } from "../rules/band-watch.mjs";
 import { addressCorruption, isCorruption } from "../rules/corruption.mjs";
 import { boostForRound, boostsOffered } from "../rules/round-boost.mjs";
+import { healWith, healsTrack } from "../rules/healing.mjs";
 
 const { DialogV2 } = foundry.applications.api;
 
@@ -44,14 +45,18 @@ const field = (label, name, value, attrs = {}) =>
  * @param {string} title
  * @param {string} content
  * @param {string} ok
+ * @param {string} [other] a second way out of the dialog, answered as `{other: "true"}`
  * @returns {Promise<Record<string, string>|null>}
  */
-async function ask(title, content, ok) {
-  const result = await DialogV2.prompt(/** @type {any} */ ({
+async function ask(title, content, ok, other) {
+  const read = (/** @type {Event} */ _event, /** @type {any} */ button) => Object.fromEntries(new FormData(/** @type {HTMLFormElement} */ (button.form)).entries());
+  const buttons = [{ action: "ok", label: ok, default: true, callback: read }];
+  if (other) buttons.push({ action: "other", label: other, default: false, callback: () => ({ other: "true" }) });
+  const result = await DialogV2.wait(/** @type {any} */ ({
     window: { title },
     classes: ["sots-extras", "sots-roll-dialog"],
     content,
-    ok: { label: ok, callback: (_event, button) => Object.fromEntries(new FormData(/** @type {HTMLFormElement} */ (button.form)).entries()) },
+    buttons,
     rejectClose: false,
   }));
   return /** @type {any} */ (result) ?? null;
@@ -82,6 +87,7 @@ export async function rollTest(item, options = {}) {
   const raise = options.penalty === false ? { total: 0, parts: [] } : heroPenalty(actor);
   const rules = rulesValues();
   const combat = Boolean(TRACKS_FOR[key]);
+  const heals = healsTrack(item);
   // the bonuses an attack may take, each offered once its rules value is set
   const sheet = actor?.getFlag(MODULE_ID, "sheet") ?? {};
   const best = combat && "bestBonus" in rules ? read("best", sheet.best).filter((e) => !e.mark && e.text) : [];
@@ -99,8 +105,11 @@ export async function rollTest(item, options = {}) {
       choose(t("Point", { n: pointBonus }), "point", points.map((/** @type {any} */ i) => ({ id: i.id, label: `${i.name} (${i.system.pool})` }))) +
       (combat && "maneuverLoss" in rules ? field(t("Maneuver"), "maneuver", "", { type: "text", placeholder: t("ManeuverHint") }) : ""),
     t("Roll"),
+    // Bind Wounds and Sway also spend points to restore a track: the second button
+    heals ? game.i18n?.format("SOTS-EXTRAS.Heal.Restore", { track: game.i18n?.localize(`SOTS-EXTRAS.Heal.${heals}`) }) : undefined,
   );
   if (!got) return;
+  if (got.other) return healWith(item);
   const spend = Math.max(0, Math.min(pool, Math.trunc(Number(got.spend) || 0)));
   const typed = String(got.difficulty ?? "").trim();
   let bonus = 0;

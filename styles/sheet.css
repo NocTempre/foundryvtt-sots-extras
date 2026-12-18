@@ -474,20 +474,18 @@
 .sots-extras .sots-grow-row {
   display: grid;
   position: relative;
-  grid-template-columns: 92px 32px 16px 1fr auto;
+  grid-template-columns: 92px 18px 16px 1fr auto;
   align-items: center;
   column-gap: 4px;
   min-height: 29px;
 }
 
 .sots-extras .sots-icon {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  justify-items: center;
+  display: flex;
+  justify-content: center;
 }
 
 .sots-extras .sots-swords {
-  grid-column: 2;
   display: flex;
   color: #5b6f86;
 }
@@ -1238,17 +1236,6 @@
 
 .sots-extras .sots-track-floor [type="number"] {
   width: 3em;
-}
-
-.sots-extras .sots-icon .sots-heal {
-  /* the slot's left half; the swords keep the right */
-  grid-column: 1;
-  grid-row: 1;
-  width: auto;
-  padding: 0 2px;
-  border: none;
-  background: none;
-  color: var(--sots-extras-ink);
 }
 
 /* an ability's note, hovered on the sheet */

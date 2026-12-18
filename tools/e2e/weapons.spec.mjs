@@ -1,0 +1,58 @@
+/**
+ * A hero's weapon: an attack item dropped on a combat ability becomes the
+ * hero's weapon for it, shown under the row; its damage modifier is offered
+ * on the ability's damage roll, and opening it edits it. Everything the spec
+ * made is deleted after.
+ */
+import { expect, test } from "./fixtures.mjs";
+
+const HERO = "sots-extras weapons hero";
+const WEAPON = "sots-extras rapier";
+
+test("an attack item dropped on Warfare is the hero's weapon, and its modifier is offered", async ({ gm }) => {
+  try {
+    const uuid = await gm.evaluate(async ([hero, weapon]) => {
+      const g = /** @type {any} */ (game);
+      const F = /** @type {any} */ (foundry);
+      for (const a of g.actors.filter((/** @type {any} */ x) => x.name === hero)) await a.delete();
+      for (const i of g.items.filter((/** @type {any} */ x) => x.name === weapon)) await i.delete();
+      const pc = await F.documents.Actor.create({ name: hero, type: "pc" });
+      for (let i = 0; i < 100 && pc.items.size < 35; i++) await new Promise((r) => setTimeout(r, 100));
+      const item = await F.documents.Item.create({ name: weapon, type: "sots-extras.ability", system: { kind: "attack", ability: "", damage: { modifier: 2, fixed: 0 }, tracks: ["health"] } });
+      await pc.sheet.render({ force: true, position: { left: 10, top: 10, width: 900, height: 980 } });
+      return item.uuid;
+    }, /** @type {const} */ ([HERO, WEAPON]));
+    const hero = gm.locator(".sots-hero:not(.sots-foe)");
+    const row = hero.locator(".sots-grow-row", { hasText: "Warfare" });
+    const drop = await gm.evaluateHandle((u) => {
+      const dt = new DataTransfer();
+      dt.setData("text/plain", JSON.stringify({ type: "Item", uuid: u }));
+      return dt;
+    }, uuid);
+    await row.locator(".sots-name").dispatchEvent("drop", { dataTransfer: drop });
+    await expect(row.locator(".sots-weapon")).toHaveText(`${WEAPON} +2`);
+    expect(await gm.evaluate((n) => /** @type {any} */ (game).actors.getName(n).items.filter((/** @type {any} */ i) => i.type === "sots-extras.ability").map((/** @type {any} */ i) => i.system.ability), HERO)).toEqual(["warfare"]);
+
+    // the damage roll offers the weapon's modifier
+    await row.locator("[data-action=damage]").click();
+    const dialog = gm.locator(".sots-roll-dialog");
+    await expect(dialog.locator("[name=modifier]")).toHaveValue("2");
+    await dialog.locator("[data-action=close], button[data-action=cancel]").first().click().catch(() => gm.keyboard.press("Escape"));
+    await expect(dialog).toHaveCount(0);
+
+    // the weapon's sheet edits its modifier, and the row follows
+    await row.locator(".sots-weapon").click();
+    const sheet = gm.locator(".sots-ability-sheet");
+    await sheet.locator("[name='system.damage.modifier']").fill("3");
+    await sheet.locator("[name='system.damage.modifier']").press("Tab");
+    await expect(row.locator(".sots-weapon")).toHaveText(`${WEAPON} +3`);
+  } finally {
+    await gm.evaluate(async ([hero, weapon]) => {
+      const g = /** @type {any} */ (game);
+      const F = /** @type {any} */ (foundry);
+      for (const app of [...F.applications.instances.values()]) if (app instanceof F.applications.api.DocumentSheetV2 || app instanceof F.applications.api.DialogV2) await app.close();
+      for (const a of g.actors.filter((/** @type {any} */ x) => x.name === hero)) await a.delete();
+      for (const i of g.items.filter((/** @type {any} */ x) => x.name === weapon)) await i.delete();
+    }, /** @type {const} */ ([HERO, WEAPON]));
+  }
+});

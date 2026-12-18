@@ -16,7 +16,7 @@ import { allegianceKey, allegiancesOf } from "./allegiance.mjs";
 import { abilityNotesOf } from "./ability-notes.mjs";
 import { linkNotes } from "../sheet/notes.mjs";
 import { foeUpdate } from "./foe.mjs";
-import { giveAttacks, giveSpecials } from "../sheet/ability-item.mjs";
+import { giveAttacks, giveSpecials, giveWeapons } from "../sheet/ability-item.mjs";
 import { heroPlan } from "./hero.mjs";
 import { writeScenes } from "../adventure/scenes.mjs";
 import { abilityName, clueName } from "../adventure/clue.mjs";
@@ -576,6 +576,8 @@ async function writeHero(reg, key, values) {
   const old = actor.items.filter((/** @type {any} */ i) => i.type === "equipment" && i.getFlag(MODULE_ID, "imported")).map((/** @type {any} */ i) => i.id);
   if (old.length) await actor.deleteEmbeddedDocuments("Item", old);
   if (plan.gear.length) await actor.createEmbeddedDocuments("Item", plan.gear.map((name, n) => ({ type: "equipment", name, sort: (n + 1) * 1000, system: { categoryId: "general" }, flags: { [MODULE_ID]: { imported: true } } })));
+  // a weapon's damage modifier, on an attack item the hero fights with
+  await giveWeapons(actor, plan.weapons);
   return { name: String(actor.name), misses: plan.misses };
 }
 

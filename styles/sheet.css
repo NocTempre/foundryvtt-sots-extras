@@ -2605,3 +2605,17 @@
 .sots-extras .sots-add-attack-pick {
   width: auto;
 }
+
+/* a combat row's weapon: a line under the row, opening the weapon's sheet */
+.sots-extras .sots-grow-row .sots-weapon {
+  grid-column: 2 / -1;
+  justify-self: start;
+  width: auto;
+  height: auto;
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: 0.8125rem;
+  font-style: italic;
+  line-height: 1.2;
+}

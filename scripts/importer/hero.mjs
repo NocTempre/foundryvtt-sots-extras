@@ -15,6 +15,7 @@
  * @property {{name: string, side: "for"|"against", rating: number}[]} allegiances each Allegiance line, its side from the Ally or Enemy it starts with
  * @property {string[]} gear gear, one item each between semicolons
  * @property {string[]} spheres Sorcerous Spheres, one a line
+ * @property {{ability: string, name: string, modifier: number}[]} weapons each weapon's combat ability, name and damage modifier
  * @property {{health: boolean, morale: boolean}} affects which tracks the Sorcerous Spheres are marked to affect
  * @property {string[]} misses the fields the page did not yield
  */
@@ -60,14 +61,34 @@ const bullets = (v) =>
 const spheres = (v) => lines(v).filter((line) => !/:$/.test(line) && !/modifier/i.test(line));
 
 /**
+ * The hero's weapons as the sheet prints them: a gear item with its Damage
+ * ("a stick (old; Damage +1)") is a Warfare weapon of that name, and the
+ * Damage Modifier beside the Spheres is the hero's Sorcery's.
+ * @param {string[]} gear
+ * @param {unknown} sorcery the Spheres box
+ * @returns {{ability: string, name: string, modifier: number}[]}
+ */
+function weapons(gear, sorcery) {
+  const out = gear.flatMap((g) => {
+    const m = /\bDamage\s*(?:Modifier\s*)?([+-]?\d+)/i.exec(g);
+    return m ? [{ ability: "warfare", name: g.replace(/\s*\(.*$/, "").trim(), modifier: Number(m[1]) }] : [];
+  });
+  const spell = /Damage Modifier\s*([+-]?\d+)/i.exec(String(sorcery ?? ""));
+  if (spell) out.push({ ability: "sorcery", name: "", modifier: Number(spell[1]) });
+  return out;
+}
+
+/**
  * @param {Record<string, string|number|boolean|null>} values what the ops read, by layout field
  * @returns {HeroPlan}
  */
 export function heroPlan(values) {
   /** @type {HeroPlan} */
-  const plan = { update: {}, profession: "", ratings: {}, tracks: {}, best: [], allegiances: [], gear: [], spheres: [], affects: { health: false, morale: false }, misses: [] };
+  const plan = { update: {}, profession: "", ratings: {}, tracks: {}, best: [], allegiances: [], gear: [], spheres: [], weapons: [], affects: { health: false, morale: false }, misses: [] };
   /** @type {Record<number, {name?: string, rating?: number}>} */
   const rows = {};
+  /** @type {unknown} */
+  let sorcery = null;
   for (const [field, value] of Object.entries(values)) {
     const row = field.match(/^allegiance(\d+)(Rating)?$/);
     if (row) {
@@ -79,6 +100,7 @@ export function heroPlan(values) {
     }
     if (field === "gear" || field === "spheres") {
       plan[field] = field === "gear" ? items(value) : spheres(value);
+      if (field === "spheres") sorcery = value;
       continue;
     }
     // an Armor or Grit box left empty on a filled sheet is none: nothing to write, nothing missed
@@ -104,5 +126,6 @@ export function heroPlan(values) {
     const enemy = /^enemy\s*:/i.test(name);
     plan.allegiances.push({ name: name.replace(/^(ally|enemy)\s*:\s*/i, ""), side: enemy ? "against" : "for", rating });
   }
+  plan.weapons = weapons(plan.gear, sorcery);
   return plan;
 }

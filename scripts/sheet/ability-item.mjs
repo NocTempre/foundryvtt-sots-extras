@@ -238,6 +238,39 @@ export async function giveAttack(actor, row) {
 }
 
 /**
+ * A hero's weapons, as the importer read them from the hero's sheet: each a
+ * copy of the world's attack with its combat ability, under the weapon's own
+ * name, with its damage modifier. The importer's earlier weapons go first, so
+ * a second import does not double them; a weapon the GM gave by hand stays.
+ * @param {any} actor the hero
+ * @param {{ability: string, name: string, modifier: number}[]} rows
+ */
+export async function giveWeapons(actor, rows) {
+  const old = /** @type {any[]} */ (actor.items.contents).filter((i) => isAbilityItem(i, "attack") && i.getFlag(MODULE_ID, "imported")).map((i) => i.id);
+  if (old.length) await actor.deleteEmbeddedDocuments("Item", old);
+  const items = [];
+  for (const row of rows) {
+    const def = /** @type {any} */ (await attackDefinition(row.ability));
+    if (!def) continue;
+    const copy = copyOf(def, { damage: { modifier: row.modifier, fixed: 0 } });
+    items.push({ ...copy, name: row.name || copy.name, flags: { [MODULE_ID]: { ...copy.flags[MODULE_ID], imported: true } } });
+  }
+  if (items.length) await actor.createEmbeddedDocuments("Item", items);
+}
+
+/**
+ * The weapon a hero fights with when rolling an ability: of the hero's attack
+ * items that roll with it, the one with the best damage modifier.
+ * @param {any} actor
+ * @param {string} key the combat ability's key
+ * @returns {any} the attack item, or null
+ */
+export function weaponOf(actor, key) {
+  const held = /** @type {any[]} */ (actor?.items?.contents ?? []).filter((i) => isAbilityItem(i, "attack") && key && i.system.ability === key);
+  return held.reduce((/** @type {any} */ best, i) => (!best || i.system.damage.modifier > best.system.damage.modifier ? i : best), null);
+}
+
+/**
  * Gives a foe its attacks, each a copy of the world's attack with its combat
  * ability and the foe's own bonus and damage. A foe that has attacks keeps them.
  * @param {any} actor the foe

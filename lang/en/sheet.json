@@ -124,7 +124,8 @@
       },
       "Link": {
         "Compendium": "{name}: link the world's copy, not the compendium's. Import it from the compendium first."
-      }
+      },
+      "Weapon": "The weapon this ability fights with: its damage modifier is offered on every hit. Drop an attack item on the ability to change it."
     },
     "Roll": {
       "TestTitle": "Test: {name}",

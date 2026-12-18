@@ -39,7 +39,7 @@ import { advancement, lifestyleLevels, wealthOf } from "./homes.mjs";
 import { giveOrigin, isOrigin } from "./origin.mjs";
 import { claimRefresh } from "../rules/refresh.mjs";
 import { noteOf as pageNote, refNote } from "./notes.mjs";
-import { isAbilityItem } from "./ability-item.mjs";
+import { copyOf, isAbilityItem, weaponOf } from "./ability-item.mjs";
 import { abilityGroups, giveTableBlanks } from "./ability-groups.mjs";
 import { pickPortrait } from "./art-picker.mjs";
 import { CLUE } from "../adventure/clue.mjs";
@@ -167,6 +167,17 @@ function foldedGroups() {
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
 
+/**
+ * A combat row's weapon: its name and damage modifier, as the row shows it.
+ * @param {any} weapon an attack item, or null
+ * @returns {{id: string, label: string}|null}
+ */
+function weaponLine(weapon) {
+  if (!weapon) return null;
+  const n = Number(weapon.system.damage.modifier) || 0;
+  return { id: String(weapon.id), label: `${weapon.name} ${n < 0 ? n : `+${n}`}` };
+}
+
 export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   /**
    * Wraps an action so a sheet the user may only view does nothing.
@@ -200,6 +211,7 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       track: HeroSheet.guard(HeroSheet.#onTrack),
       test: HeroSheet.guard(HeroSheet.#onTest),
       damage: HeroSheet.guard(HeroSheet.#onDamage),
+      openWeapon: HeroSheet.#onOpenWeapon,
       addAbilities: HeroSheet.guard(HeroSheet.#onAddAbilities),
       addAbility: HeroSheet.guard(HeroSheet.#onAddAbility),
       removeAbility: HeroSheet.guard(HeroSheet.#onRemoveAbility),
@@ -290,6 +302,7 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         talent,
         talentNotes: refNote(linked?.system?.ref),
         combat: roleOf(item, MODULE_ID).hurts.length > 0,
+        weapon: weaponLine(weaponOf(this.document, r.key)),
         talentUse: roleOf(item, MODULE_ID).talentUse,
         notes: noteOf({ ...r, item }),
         box: Boolean(sheet.boxes?.[r.key]),
@@ -656,7 +669,17 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const item = this.#item(target);
     if (!item) return;
     const role = roleOf(item, MODULE_ID);
-    await rollDamage({ actor: this.document, name: item.name, ability: abilityKey(item, MODULE_ID), tracks: hitTracks(role), dodgeable: role.dodgeable, ...routed(role) });
+    // the hero's weapon for this ability offers its damage modifier
+    const weapon = weaponOf(this.document, abilityKey(item, MODULE_ID));
+    await rollDamage({ actor: this.document, name: item.name, ability: abilityKey(item, MODULE_ID), modifier: Number(weapon?.system.damage.modifier ?? 0), tracks: hitTracks(role), dodgeable: role.dodgeable, ...routed(role) });
+  }
+
+  /**
+   * Opens the weapon a combat row shows, where its name and damage are edited.
+   * @this {HeroSheet}
+   */
+  static #onOpenWeapon(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    /** @type {any} */ (this.document).items.get(String(target.dataset.weaponId))?.sheet?.render({ force: true });
   }
 
   /** Adds whichever sheet abilities the actor lacks, from the module's compendium. */
@@ -763,6 +786,18 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       const unlocks = [...(owner?.system.unlocks ?? [])];
       unlocks[0] = { ...(unlocks[0] ?? {}), description: doc.name };
       if (owner) await owner.update({ [`flags.${MODULE_ID}.talent`]: ref, "system.unlocks": unlocks });
+      return null;
+    }
+    const onCombat = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (event.target)?.closest?.(".sots-grow-row[data-item-id]"));
+    if (onCombat && isAbilityItem(item, "attack") && this.isEditable) {
+      // an attack item dropped on a combat ability: the hero's weapon for it
+      const key = abilityKey(this.#item(onCombat), MODULE_ID);
+      const doc = /** @type {any} */ (item);
+      if (!key) return null;
+      if (doc.parent?.uuid === this.document.uuid) await doc.update({ "system.ability": key });
+      else {
+        await /** @type {any} */ (this.document).createEmbeddedDocuments("Item", [{ ...copyOf(doc, { ability: key }), name: doc.name }]);
+      }
       return null;
     }
     if (/** @type {any} */ (item).type === CLUE) {

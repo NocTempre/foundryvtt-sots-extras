@@ -31,6 +31,7 @@ test("a filled sheet's values land on the hero sheet's fields, lists and ratings
   assert.deepEqual(plan.allegiances, [{ name: "Friends", side: "for", rating: 1 }, { name: "Foes", side: "against", rating: 2 }]);
   assert.deepEqual(plan.gear, ["a hat, a coat", "a stick (old; Damage +1)"]);
   assert.deepEqual(plan.spheres, ["One", "Two"]);
+  assert.deepEqual(plan.weapons, [{ ability: "warfare", name: "a stick", modifier: 1 }, { ability: "sorcery", name: "", modifier: 1 }]);
   assert.deepEqual(plan.affects, { health: false, morale: true });
   assert.deepEqual(plan.misses, []);
 });

@@ -1,0 +1,1 @@
+- A hero's weapon is an attack item: drop one on a combat ability and it shows under the row; its damage modifier is offered on every hit with that ability. Pregens' weapons (gear with a Damage bonus, and the Sorcery Damage Modifier) import as attack items.

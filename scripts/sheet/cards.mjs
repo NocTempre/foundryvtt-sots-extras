@@ -20,6 +20,7 @@ import { hitTracks, routed } from "./layout.mjs";
 import { rulesValues } from "../rules/rules.mjs";
 import { gmHere, onRelay, relay } from "../relay.mjs";
 import { statNow } from "../rules/round-boost.mjs";
+import { weaponOf } from "./ability-item.mjs";
 
 const t = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Card.${key}`, data) ?? key;
 const esc = (/** @type {string} */ s) => foundry.utils.escapeHTML(String(s));
@@ -496,7 +497,9 @@ function stampTest(message) {
   pending.delete(String(message.system?.abilityUuid ?? ""));
   const role = roleOf(ability, MODULE_ID);
   if (!role.hurts.length || !targets.length) return;
-  message.updateSource({ [`flags.${MODULE_ID}.card`]: { kind: "attack", ability: key, name: String(ability.name), targets, tracks: hitTracks(role), dodgeable: role.dodgeable, ...routed(role), bonus: attack?.bonus ?? 0, penalty: attack?.penalty ?? 0, rating: attack?.rating ?? num(ability.system?.rating), ...(attack?.extra ? { extra: attack.extra } : {}), ...(attack?.maneuver ? { maneuver: attack.maneuver } : {}) } });
+  // the hero's weapon for this ability adds its damage modifier to a hit
+  const weapon = weaponOf(ability.parent, key);
+  message.updateSource({ [`flags.${MODULE_ID}.card`]: { kind: "attack", ability: key, name: String(ability.name), targets, ...(weapon ? { modifier: num(weapon.system.damage.modifier) } : {}), tracks: hitTracks(role), dodgeable: role.dodgeable, ...routed(role), bonus: attack?.bonus ?? 0, penalty: attack?.penalty ?? 0, rating: attack?.rating ?? num(ability.system?.rating), ...(attack?.extra ? { extra: attack.extra } : {}), ...(attack?.maneuver ? { maneuver: attack.maneuver } : {}) } });
 }
 
 export function registerCards() {

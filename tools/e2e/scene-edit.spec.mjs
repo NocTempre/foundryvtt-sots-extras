@@ -13,6 +13,7 @@ const JOURNAL = "sots-extras e2e adventure";
 const SCENES = ["sots-extras e2e scene one", "sots-extras e2e scene two"];
 const CLUE = "sots-extras e2e clue";
 const OTHER = { journal: "sots-extras e2e other adventure", scene: "sots-extras e2e other scene" };
+const THIRD = "sots-extras e2e third adventure";
 
 /** @param {import("@playwright/test").Page} gm */
 /**
@@ -41,11 +42,11 @@ const tidyUp = (gm) =>
     const F = /** @type {any} */ (foundry);
     for (const app of [...F.applications.instances.values()]) if (app.document?.name?.startsWith?.("sots-extras e2e")) await app.close();
     const books = g.journal.filter((/** @type {any} */ x) => journals.includes(x.name)).map((/** @type {any} */ x) => x.id);
-    for (const s of g.scenes.filter((/** @type {any} */ x) => scenes.includes(x.name))) await s.delete();
+    for (const s of g.scenes.filter((/** @type {any} */ x) => scenes.includes(x.name) || books.includes(x.getFlag("sots-extras", "adventure")?.journal))) await s.delete();
     for (const i of g.items.filter((/** @type {any} */ x) => x.name === clue)) await i.delete();
     for (const f of g.folders.filter((/** @type {any} */ x) => books.includes(x.getFlag("sots-extras", "book")))) await f.delete();
     for (const j of g.journal.filter((/** @type {any} */ x) => journals.includes(x.name))) await j.delete();
-  }, /** @type {const} */ ([[JOURNAL, OTHER.journal], [...SCENES, OTHER.scene], CLUE]));
+  }, /** @type {const} */ ([[JOURNAL, OTHER.journal, THIRD], [...SCENES, OTHER.scene], CLUE]));
 
 test("a scene built by hand: number, type, links and its clues", async ({ gm }) => {
   const kept = await gm.evaluate(() => ({ stage: /** @type {any} */ (game).settings.get("sots-extras", "stage"), dashboard: /** @type {any} */ (game).settings.get("sots-extras", "dashboard") }));
@@ -165,6 +166,18 @@ test("a scene built by hand: number, type, links and its clues", async ({ gm }) 
       await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "stage").adventure)).toBe(ids[1]);
       await screen.locator("select[name=adventure]").selectOption(ids[0]);
       await expect(screen.locator("select[name=scene] option:checked")).toHaveText(SCENES[1]);
+      // the header adds a scene to the running adventure, opened to prepare
+      await screen.locator("[data-action=newScene]").click();
+      await expect(screen.locator(".sots-scene-head .sots-dashboard-n")).toHaveText("3");
+      await expect(screen.locator(".sots-scene-prep")).toBeVisible();
+      // and begins an adventure by hand: core's dialog names it, and the screen runs it on its first scene
+      await screen.locator("[data-action=newAdventure]").click();
+      const dialog = gm.locator("dialog.application:has(input[name=name])");
+      await dialog.locator("input[name=name]").fill(THIRD);
+      await dialog.locator("button[data-action=ok]").click();
+      const third = await expect.poll(() => gm.evaluate((n) => /** @type {any} */ (game).journal.getName(n)?.id ?? null, THIRD)).not.toBeNull().then(() => gm.evaluate((n) => /** @type {any} */ (game).journal.getName(n).id, THIRD));
+      await expect(screen.locator("select[name=adventure]")).toHaveValue(third);
+      await expect(screen.locator(".sots-scene-head .sots-dashboard-n")).toHaveText("1");
       await gm.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-dashboard")?.close());
     }
   } finally {

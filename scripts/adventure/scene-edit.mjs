@@ -266,6 +266,30 @@ async function makeAdventure(journal) {
   await journal.createEmbeddedDocuments("JournalEntryPage", [{ name, type: "text", sort: 0, text: { content: `<p>${esc(text)}</p>` }, flags: { [MODULE_ID]: { sceneMap: true } } }]);
 }
 
+/**
+ * A scene added to an adventure from the scene screen: "Scene N", off the navigation bar and for the GM, like an imported one.
+ * @param {any} journal the adventure's journal
+ * @returns {Promise<number>} the new scene's number
+ */
+export async function newScene(journal) {
+  const n = Math.max(0, ...sceneDocs(journal).map((s) => Number(flagOf(s).n))) + 1;
+  const scene = await foundry.documents.Scene.create(/** @type {any} */ ({ name: t("NewName", { n: String(n) }), navigation: false, tokenVision: false, ownership: { default: 0 } }));
+  await adopt(scene, journal);
+  return n;
+}
+
+/**
+ * An adventure begun from the scene screen: core's own dialog names the journal, which becomes an adventure with its first scene.
+ * @returns {Promise<any>} the adventure's journal, or null when the dialog was closed
+ */
+export async function newAdventure() {
+  const journal = await /** @type {any} */ (foundry.documents.JournalEntry).implementation.createDialog({}, {}, {});
+  if (!journal) return null;
+  await makeAdventure(journal);
+  await newScene(journal);
+  return journal;
+}
+
 /** Redraws the scene screen and any open settings of an adventure scene, after a scene or clue changed. */
 function refresh() {
   for (const app of /** @type {any[]} */ ([...foundry.applications.instances.values()])) {

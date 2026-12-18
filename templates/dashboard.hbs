@@ -13,6 +13,8 @@
     <ol class="sots-dashboard-trail" aria-label="{{localize "SOTS-EXTRAS.Dashboard.Trail"}}">
       {{#each scenes}}<li class="is-{{state}}" title="{{title}}">{{n}}</li>{{/each}}
     </ol>
+    <button type="button" class="sots-screen-add" data-action="newScene" aria-label="{{localize "SOTS-EXTRAS.Dashboard.NewScene"}}" data-tooltip="{{localize "SOTS-EXTRAS.Dashboard.NewScene"}}"><i class="fa-solid fa-plus"></i></button>
+    <button type="button" class="sots-screen-add" data-action="newAdventure" aria-label="{{localize "SOTS-EXTRAS.Dashboard.NewAdventure"}}" data-tooltip="{{localize "SOTS-EXTRAS.Dashboard.NewAdventure"}}"><i class="fa-solid fa-book-medical"></i></button>
     {{/unless}}
     {{else}}
     <b class="sots-screen-title">{{stage.scene}}</b>
@@ -27,7 +29,18 @@
     <button type="button" class="sots-screen-close" data-action="close" aria-label="{{localize "SOTS-EXTRAS.Screen.Close"}}"><i class="fa-solid fa-xmark"></i></button>
   </header>
   {{#if empty}}
-  <p class="sots-dashboard-empty">{{#if isGM}}{{localize "SOTS-EXTRAS.Dashboard.Empty"}}{{else}}{{localize "SOTS-EXTRAS.Screen.Waiting"}}{{/if}}</p>
+  {{#if isGM}}
+  <div class="sots-dashboard-empty sots-screen-start">
+    <p>{{localize "SOTS-EXTRAS.Dashboard.Empty"}}</p>
+    <p>
+      <button type="button" class="sots-screen-go" data-action="importer">{{localize "SOTS-EXTRAS.Dashboard.Import"}}</button>
+      <button type="button" data-action="newAdventure">{{localize "SOTS-EXTRAS.Dashboard.NewAdventure"}}</button>
+      {{#each bare}}<button type="button" data-action="newScene" data-journal="{{id}}">{{localize "SOTS-EXTRAS.Dashboard.AddScene" name=name}}</button>{{/each}}
+    </p>
+  </div>
+  {{else}}
+  <p class="sots-dashboard-empty">{{localize "SOTS-EXTRAS.Screen.Waiting"}}</p>
+  {{/if}}
   {{else if fight}}
   <div class="sots-screen-body sots-fight">
     <aside class="sots-screen-rail" data-sots-region="rail">

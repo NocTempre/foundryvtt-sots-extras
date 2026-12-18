@@ -29,7 +29,7 @@ import { edgesOf, mapSvg } from "../importer/adventure.mjs";
 import { beatsOf } from "../adventure/beats.mjs";
 import { pictureView } from "../adventure/picture.mjs";
 import { opener } from "../adventure/scene-parts.mjs";
-import { screenParts, wire } from "../adventure/scene-edit.mjs";
+import { newAdventure, newScene, screenParts, wire } from "../adventure/scene-edit.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -267,6 +267,9 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
       eye: DashboardApp.#onEye,
       makeCurrent: DashboardApp.#onMakeCurrent,
       leavePrep: DashboardApp.#onLeavePrep,
+      newAdventure: DashboardApp.#onNewAdventure,
+      newScene: DashboardApp.#onNewScene,
+      importer: DashboardApp.#onImporter,
     },
   });
 
@@ -387,7 +390,9 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
    */
   async #gmContext(stage) {
     const journal = this.#adventure();
-    if (!journal) return { empty: true };
+    // adventures begun by hand that have no scene yet, each offered its first
+    const bare = adventureJournals().filter((/** @type {any} */ j) => !scenesOf(j).length).map((/** @type {any} */ j) => ({ id: j.id, name: j.name }));
+    if (!journal) return { empty: true, bare };
     const id = String(journal.getFlag(MODULE_ID, "import")?.id ?? journal.id);
     const progress = progressOf(id);
     /** @type {any[]} */
@@ -1110,6 +1115,37 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const id = String(target.dataset.hero ?? "");
     this.#looking = this.#looking === id ? "" : id;
     void this.render();
+  }
+
+  /**
+   * A new adventure, run at once on its first scene.
+   * @this {DashboardApp}
+   */
+  static async #onNewAdventure() {
+    const journal = await newAdventure();
+    if (!journal) return;
+    await this.runAdventure(journal.id);
+    await this.render({ force: true });
+  }
+
+  /**
+   * A new scene of the running adventure, or of the one the button names, opened to prepare.
+   * @this {DashboardApp}
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  static async #onNewScene(_event, target) {
+    const journal = target.dataset.journal ? game.journal?.get(target.dataset.journal) : this.#adventure();
+    if (!journal) return;
+    const n = await newScene(journal);
+    await this.runAdventure(journal.id);
+    await this.showScene(n);
+  }
+
+  /** @this {DashboardApp} */
+  static async #onImporter() {
+    const { ImporterApp } = await import("../importer/importer.mjs");
+    await (/** @type {any} */ (foundry.applications.instances.get("sots-extras-importer")) ?? new ImporterApp()).render({ force: true });
   }
 
   /**

@@ -1404,6 +1404,21 @@
   font-size: 1.125rem;
 }
 
+/* adding a scene or an adventure: quiet icons beside the scene trail */
+.sots-extras.sots-dashboard .sots-screen-bar .sots-screen-add {
+  padding: 0 0.375rem;
+  border-color: transparent;
+}
+
+/* the empty screen's ways in: import, or begin by hand */
+.sots-extras.sots-dashboard .sots-screen-start p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  max-width: 40rem;
+  font-style: normal;
+}
+
 /* The rules values form: one row a value, its page to the right */
 .sots-extras.sots-rules .sots-rules-body {
   display: flex;

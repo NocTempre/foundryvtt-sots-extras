@@ -66,7 +66,8 @@
       "MakeCurrent": "Make current",
       "LeavePrep": "Back to the table’s scene",
       "Leads": "Leads out",
-      "NoLeads": "No scene follows this one."
+      "NoLeads": "No scene follows this one.",
+      "NewName": "Scene {n}"
     },
     "Beat": {
       "Beats": "Beats",

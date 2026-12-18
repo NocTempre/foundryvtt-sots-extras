@@ -4,7 +4,7 @@
       "Title": "GM dashboard",
       "Open": "Open the dashboard",
       "Hint": "Run an imported adventure: its scenes, who can find each clue, and what is found.",
-      "Empty": "Import an adventure to run it from here.",
+      "Empty": "Import an adventure from your book, or begin one by hand: its scenes, clues and people are all made here and in Foundry's own windows.",
       "Adventure": "Adventure",
       "Scene": "Scene",
       "Read": "Read in the journal",
@@ -65,7 +65,11 @@
       "BeatAdd": "Add a beat after this one",
       "BeatRemove": "Remove this beat",
       "BeatNoteHint": "Note for the GM while the scene is on this beat",
-      "NewBeat": "New beat"
+      "NewBeat": "New beat",
+      "Import": "Import an adventure",
+      "NewAdventure": "New adventure",
+      "NewScene": "New scene",
+      "AddScene": "Add a scene to {name}"
     },
     "Leads": {
       "Journal": "Leads ({adventure})",

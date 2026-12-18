@@ -779,6 +779,20 @@ export async function reviewBook(reg, pdf) {
 /** Pixels a point in the review's page preview. */
 const PREVIEW = 1.5;
 
+/** The server folder a GM keeps their book PDFs in, for every world: `<book id>.pdf` is the whole record. */
+const SHELF = "sots-extras-books";
+const picker = () => /** @type {any} */ (foundry).applications.apps.FilePicker.implementation;
+
+/** @returns {Promise<Map<string, string>>} the server's path of each book PDF it holds, by book id */
+async function held() {
+  try {
+    const { files } = await picker().browse("data", SHELF);
+    return new Map(/** @type {string[]} */ (files).map((p) => [decodeURIComponent(p.split("/").pop() ?? "").toLowerCase(), p]).filter(([n]) => n.endsWith(".pdf")).map(([n, p]) => [n.slice(0, -4), p]));
+  } catch {
+    return new Map(); // no folder yet
+  }
+}
+
 /**
  * The GM's window. A shelf of the books the importer knows, each with what
  * its last import brought; then, for one book, four steps in order: choose
@@ -791,7 +805,7 @@ export class ImporterApp extends HandlebarsApplicationMixin(ApplicationV2) {
     classes: ["sots-extras", "sots-importer"],
     window: { title: "SOTS-EXTRAS.Import.Title", resizable: true },
     position: { width: 820, height: "auto" },
-    actions: { begin: ImporterApp.#onBegin, shelf: ImporterApp.#onShelf, review: ImporterApp.#onReview, select: ImporterApp.#onSelect, toggle: ImporterApp.#onToggle, import: ImporterApp.#onImport },
+    actions: { begin: ImporterApp.#onBegin, fetch: ImporterApp.#onFetch, save: ImporterApp.#onSave, shelf: ImporterApp.#onShelf, review: ImporterApp.#onReview, select: ImporterApp.#onSelect, toggle: ImporterApp.#onToggle, import: ImporterApp.#onImport },
   });
 
   static PARTS = { main: { template: `modules/${MODULE_ID}/templates/importer.hbs` } };
@@ -814,17 +828,22 @@ export class ImporterApp extends HandlebarsApplicationMixin(ApplicationV2) {
   /** @type {{name: string, misses: string[]}[]} */
   #results = [];
   #busy = false;
+  /** @type {Map<string, string>} the book PDFs the server holds, read on the shelf */
+  #held = new Map();
+  /** @type {File|null} the PDF picked from this computer, kept to save to the server */
+  #file = null;
 
   /** @override */
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
     if (!this.#registers.length) this.#registers = (await registers()).filter((r) => r.schema === SCHEMA);
+    if (!this.#book) this.#held = await held();
     const done = books();
     const art = library();
     const shelf = this.#registers.map((r) => {
       const last = done[r.book.id];
       const cover = art.find((e) => e.book === r.book.id && e.use === "ribbon") ?? art.find((e) => e.book === r.book.id && e.use === "cover");
-      return { id: r.book.id, label: r.book.label, cover: last ? (cover?.path ?? "") : "", imported: Boolean(last), summary: last ? t("Summary", { art: String(last.art), foes: String(last.foes), heroes: String(last.heroes) }) : "", date: last ? new Date(last.at).toLocaleDateString() : "" };
+      return { id: r.book.id, label: r.book.label, cover: last ? (cover?.path ?? "") : "", imported: Boolean(last), held: this.#held.has(r.book.id), summary: last ? t("Summary", { art: String(last.art), foes: String(last.foes), heroes: String(last.heroes) }) : "", date: last ? new Date(last.at).toLocaleDateString() : "" };
     });
     const reg = this.#registers.find((r) => r.book.id === this.#book);
     const selected = this.#items.find((i) => i.key === this.#selected) ?? null;
@@ -842,6 +861,8 @@ export class ImporterApp extends HandlebarsApplicationMixin(ApplicationV2) {
       status: this.#status,
       busy: this.#busy,
       found: Boolean(this.#found),
+      held: this.#held.has(this.#book),
+      canSave: Boolean(this.#file) && !this.#held.has(this.#book),
       groups,
       tally: t("Checked", { n: String(kept), of: String(this.#items.length) }),
       kept,
@@ -873,7 +894,7 @@ export class ImporterApp extends HandlebarsApplicationMixin(ApplicationV2) {
     };
   }
 
-  /** @param {File|undefined} file */
+  /** @param {Blob|undefined} file a File picked here keeps, to save to the server */
   async #pick(file) {
     if (!file) return;
     await this.#release();
@@ -886,6 +907,7 @@ export class ImporterApp extends HandlebarsApplicationMixin(ApplicationV2) {
       this.#status = t("Other", { book: got.reg.book.label, want: this.#registers.find((r) => r.book.id === this.#book)?.book.label ?? "" });
     } else {
       this.#found = got;
+      this.#file = file instanceof File ? file : null;
       this.#step = 2;
       this.#status = t("Found", { book: got.reg.book.label });
     }
@@ -895,6 +917,7 @@ export class ImporterApp extends HandlebarsApplicationMixin(ApplicationV2) {
   async #release() {
     await this.#found?.pdf.release();
     this.#found = null;
+    this.#file = null;
     for (const item of this.#items) if (item.thumb) URL.revokeObjectURL(item.thumb);
     this.#items = [];
     this.#skip = new Set();
@@ -922,6 +945,48 @@ export class ImporterApp extends HandlebarsApplicationMixin(ApplicationV2) {
     this.#book = "";
     this.#status = "";
     await this.render();
+  }
+
+  /**
+   * Reads the book's PDF from the server, then as if picked.
+   * @this {ImporterApp}
+   */
+  static async #onFetch() {
+    const path = this.#held.get(this.#book);
+    if (!path || this.#busy) return;
+    this.#status = t("Reading");
+    await this.render();
+    const blob = await fetch(foundry.utils.getRoute(path)).then((r) => (r.ok ? r.blob() : null), () => null);
+    if (blob) return this.#pick(blob);
+    this.#status = t("FetchFailed");
+    await this.render();
+  }
+
+  /**
+   * Puts the picked PDF in the server's book folder, as the GM could by hand.
+   * @this {ImporterApp}
+   */
+  static async #onSave() {
+    if (!this.#file || this.#busy) return;
+    this.#busy = true;
+    this.#status = t("Saving");
+    await this.render();
+    try {
+      try {
+        await picker().createDirectory("data", SHELF);
+      } catch {
+        // it is there already
+      }
+      const res = await picker().upload("data", SHELF, new File([this.#file], `${this.#book}.pdf`, { type: "application/pdf" }), {}, { notify: false });
+      if (!res?.path) throw new Error("not saved");
+      this.#held.set(this.#book, res.path);
+      this.#status = t("Saved");
+    } catch {
+      this.#status = t("SaveFailed");
+    } finally {
+      this.#busy = false;
+      await this.render();
+    }
   }
 
   /**

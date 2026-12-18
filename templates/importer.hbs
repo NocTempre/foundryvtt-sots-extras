@@ -8,6 +8,7 @@
       <div class="sots-importer-card">
         <b>{{label}}</b>
         {{#if imported}}<small>{{summary}}</small><small class="sots-importer-when">{{localize "SOTS-EXTRAS.Import.When" date=date}}</small>{{else}}<small>{{localize "SOTS-EXTRAS.Import.NotYet"}}</small>{{/if}}
+        {{#if held}}<small class="sots-importer-held">{{localize "SOTS-EXTRAS.Import.Held"}}</small>{{/if}}
         <button type="button" class="sots-importer-go" data-action="begin" data-book="{{id}}">{{#if imported}}{{localize "SOTS-EXTRAS.Import.Again"}}{{else}}{{localize "SOTS-EXTRAS.Import.Import"}}{{/if}}</button>
       </div>
     </li>
@@ -24,8 +25,12 @@
     <span>{{localize "SOTS-EXTRAS.Import.Pick"}}</span>
     <input type="file" accept="application/pdf,.pdf" {{#if busy}}disabled{{/if}}>
   </label>
+  {{#if held}}<button type="button" class="sots-importer-go" data-action="fetch" {{#if busy}}disabled{{/if}}>{{localize "SOTS-EXTRAS.Import.FromServer"}}</button>{{/if}}
   {{/if}}
   {{#if status}}<p class="sots-importer-status" role="status">{{status}}</p>{{/if}}
+  {{#if canSave}}{{#unless step.[1]}}
+  <p class="sots-importer-save"><button type="button" data-action="save" {{#if busy}}disabled{{/if}}>{{localize "SOTS-EXTRAS.Import.Save"}}</button> <small>{{localize "SOTS-EXTRAS.Import.ServerNote"}}</small></p>
+  {{/unless}}{{/if}}
   {{#if step.[2]}}
   <p class="sots-importer-note">{{localize "SOTS-EXTRAS.Import.EditionNote"}}</p>
   <footer class="sots-importer-foot">

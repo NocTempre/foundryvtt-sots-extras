@@ -1,0 +1,1 @@
+- Scene beats: the scene screen keeps each scene's beat, steps Back and Advance through them with a tick on the beats done, and shows the beat's GM note; heading and note are editable there and in the Scene's settings, where beats can be added and removed.

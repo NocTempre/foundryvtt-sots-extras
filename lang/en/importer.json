@@ -77,7 +77,15 @@
       "Scenes": "{n} scenes",
       "Clues": "{n} clues",
       "Anyone": "Anyone",
-      "MapLive": "The scene map draws here from the adventure's Scenes: edit a scene's leads in its settings."
+      "MapLive": "The scene map draws here from the adventure's Scenes: edit a scene's leads in its settings.",
+      "Held": "PDF saved on the server",
+      "FromServer": "Read from the server",
+      "FetchFailed": "The server did not give back the PDF. Choose it from this computer.",
+      "Save": "Save to server",
+      "Saving": "Saving the PDF to the server…",
+      "Saved": "Saved on the server: next time, read it from there.",
+      "SaveFailed": "The server did not take the PDF.",
+      "ServerNote": "It goes in the server's sots-extras-books folder, for every world on this server. To remove it, delete the file from that folder."
     }
   }
 }

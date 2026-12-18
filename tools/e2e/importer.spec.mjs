@@ -2,7 +2,9 @@
  * The importer against the user's own Losing Face PDF, named by SOTS_PDF_LF
  * (skipped without it): the window names the book, imports its foes onto foe
  * sheets, its pregens onto hero sheets and its Allegiances into their compendium in a folder of the book's name with every field the register names
- * found, and a second import updates the same actors in place. What it made is deleted after.
+ * found, and a second import updates the same actors in place. Round 1 saves the
+ * picked PDF to the server, round 2 reads it from there. What it made is deleted
+ * after; the PDF on the server stays, as Foundry offers no delete.
  */
 import fs from "node:fs";
 import { expect, test } from "./fixtures.mjs";
@@ -47,12 +49,30 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
       });
     /** @type {Awaited<ReturnType<typeof held>>|null} */
     let first = null;
+    // the server's book folder may hold the PDF from an earlier run: Foundry offers no delete
+    const wasHeld = await gm.evaluate(() => /** @type {any} */ (foundry).applications.apps.FilePicker.implementation.browse("data", "sots-extras-books").then((/** @type {any} */ r) => r.files.some((/** @type {string} */ p) => p.endsWith("/lf.pdf")), () => false));
     for (const round of [1, 2]) {
       // the shelf, then the book's four steps
+      if (round === 2) await expect(app.locator(".sots-importer-book", { hasText: "Losing Face" }).locator(".sots-importer-held")).toHaveText("PDF saved on the server");
       await app.locator("[data-action=begin][data-book=lf]").click();
       await expect(app.locator(".sots-importer-steps .is-on")).toHaveText("1 Choose your PDF");
-      await app.locator("input[type=file]").setInputFiles(String(pdf));
-      await expect(app.locator(".sots-importer-status")).toHaveText("This is Losing Face.");
+      if (round === 1) {
+        await app.locator("input[type=file]").setInputFiles(String(pdf));
+        await expect(app.locator(".sots-importer-status")).toHaveText("This is Losing Face.");
+        // a PDF picked here can be kept on the server, once
+        await expect(app.locator("[data-action=save]")).toHaveCount(wasHeld ? 0 : 1);
+        if (!wasHeld) {
+          await app.locator("[data-action=save]").click();
+          await expect(app.locator(".sots-importer-status")).toHaveText("Saved on the server: next time, read it from there.");
+          await expect(app.locator("[data-action=save]")).toHaveCount(0);
+        }
+      } else {
+        // the second time, nothing is picked: the server gives the PDF back
+        await gm.screenshot({ path: "aia-tmp/shots/session/importer-server.png" });
+        await app.locator("[data-action=fetch]").click();
+        await expect(app.locator(".sots-importer-status")).toHaveText("This is Losing Face.");
+        await expect(app.locator("[data-action=save]")).toHaveCount(0);
+      }
       await app.locator("[data-action=review]").click();
       await expect(app.locator(".sots-importer-steps .is-on")).toHaveText("3 Review", { timeout: 120_000 });
       await expect(app.locator(".sots-importer-item.is-low"), `round ${round}: every entry reads in full`).toHaveCount(0);

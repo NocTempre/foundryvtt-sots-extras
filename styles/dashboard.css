@@ -1108,6 +1108,13 @@
 .sots-extras.sots-dashboard .sots-screen-beat-title {
   min-width: 0;
   flex: 1;
+  border: 0;
+  border-bottom: 1px solid var(--sots-extras-slate-soft);
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
 }
 
 .sots-extras.sots-dashboard .sots-screen-beat header button {
@@ -1131,5 +1138,6 @@
   resize: vertical;
   border: 0;
   background: transparent;
+  color: inherit;
   font: inherit;
 }

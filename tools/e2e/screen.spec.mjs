@@ -2,7 +2,8 @@
  * The scene screen at Foundry 14's smallest screen (1366 by 768; below it
  * Foundry itself logs an error), for the GM and
  * a player over an imported Losing Face (the user's own PDF, named by
- * SOTS_PDF_LF; skipped without it). It docks inside Foundry's controls; what
+ * SOTS_PDF_LF; skipped without it). It is the scene, in the canvas's place
+ * under Foundry's own frame, with no way to close it; what
  * the GM finds and presents reaches the player; the player's seat never shows
  * a clue, a GM note or a hidden token. Shots of both seats go to
  * aia-tmp/shots/session. What it made is deleted after.
@@ -48,20 +49,21 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     // what Scene 1 reveals is pinned under the stage, for the GM
     await expect(dash.locator(".sots-screen-revelation")).not.toBeEmpty();
 
-    // the play view: from the left edge to the sidebar, above the hotbar, the scene controls and navigation hidden
-    const box = await dash.boundingBox();
+    // the play view: Foundry's frame stays over it, and its content keeps clear of the scene controls, sidebar and hotbar
+    const box = await dash.locator(".sots-screen").boundingBox();
     const chrome = await gm.evaluate(() => {
       const r = (/** @type {string} */ s) => document.querySelector(s)?.getBoundingClientRect().toJSON();
-      return { side: r("#sidebar"), hot: r("#hotbar") };
+      return { controls: r("#scene-controls"), side: r("#sidebar"), hot: r("#hotbar") };
     });
     expect(box).toBeTruthy();
     if (box) {
-      expect(box.x).toBeLessThanOrEqual(16);
+      expect(box.x).toBeGreaterThanOrEqual(chrome.controls.right);
       expect(box.x + box.width).toBeLessThanOrEqual(chrome.side.left);
       expect(box.y + box.height).toBeLessThanOrEqual(chrome.hot.top);
     }
-    await expect(gm.locator("#scene-controls")).toBeHidden();
-    await expect(gm.locator("#scene-navigation")).toBeHidden();
+    await expect(gm.locator("#scene-controls")).toBeVisible();
+    await expect(gm.locator("#scene-navigation")).toBeVisible();
+    await expect(dash.locator(".sots-screen-close")).toHaveCount(0);
 
     // the GM picks the player's hero in the cast, reveals a clue the rail offers them, and presents a picture
     const face = dash.locator(`button[data-action="look"][data-hero="${hero.id}"]`).first();
@@ -204,24 +206,20 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     for (const page of [gm, player]) await page.evaluate(() => /** @type {any} */ (globalThis).ui.notifications?.clear());
     await gm.screenshot({ path: `${SHOTS}/fight-gm.png` });
     await player.screenshot({ path: `${SHOTS}/fight-player.png` });
-    // Board tucks the screen to its header and gives the canvas back with its controls; pressed again, the screen returns
+    // Canvas steps the screen aside to its header bar for the battle map; the token tools' Scene screen toggle brings it back
     await dash.locator("[data-action=board]").click();
     await expect(dash).toHaveClass(/is-tucked/);
-    await expect(gm.locator("#scene-controls")).toBeVisible();
     await expect(dash.locator(".sots-fight")).toBeHidden();
     await gm.screenshot({ path: `${SHOTS}/fight-board.png` });
-    await dash.locator("[data-action=board]").click();
+    await gm.locator('#scene-controls [data-tool="sotsScreen"]').click();
     await expect(dash).not.toHaveClass(/is-tucked/);
-    await expect(gm.locator("#scene-controls")).toBeHidden();
     // End fight asks as the tracker's End does, then the stage is back
     await dash.locator("[data-action=endFight]").click();
     await gm.locator(".application.dialog [data-action=yes]").click();
     await expect(dash.locator(".sots-fight")).toHaveCount(0);
   } finally {
-    await player.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-dashboard")?.close());
     await gm.evaluate(async ({ was, id }) => {
       const g = /** @type {any} */ (game);
-      /** @type {any} */ (foundry).applications.instances.get("sots-extras-dashboard")?.close();
       await g.settings.set("sots-extras", "dashboard", was.dashboard);
       await g.users.get(id).update({ character: was.character });
       for (const c of g.combats.filter((/** @type {any} */ x) => !was.combats.includes(x.id))) await c.delete();

@@ -35,7 +35,15 @@
   font-family: var(--sots-extras-serif);
   font-size: 1rem;
   line-height: 1.35;
-  box-shadow: 0 0 0 1px var(--sots-extras-night), 0 0.5rem 1.5rem var(--sots-extras-shadow);
+
+  /* in the canvas's place: over the board (core z-index 0) and its HUD (1), under the frame (30) and every window */
+  position: fixed;
+  z-index: 2;
+}
+
+/* the room around the screen, where the frame's tools sit, is the night, as a map's edge would be */
+.sots-extras.sots-dashboard:not(.is-tucked) {
+  background: var(--sots-extras-night);
 }
 
 .sots-extras.sots-dashboard > .window-header {
@@ -1402,11 +1410,6 @@
   background: var(--sots-extras-on-night);
   color: var(--sots-extras-text);
   font-weight: 600;
-}
-
-.sots-extras.sots-dashboard .sots-screen-bar .sots-screen-close {
-  border-color: transparent;
-  font-size: 1.125rem;
 }
 
 /* adding a scene or an adventure: quiet icons beside the scene trail */

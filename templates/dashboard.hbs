@@ -24,9 +24,8 @@
       <button type="button" class="{{#if (eq mode "stage")}}is-on{{/if}}" data-action="mode" data-mode="stage">{{localize "SOTS-EXTRAS.Screen.Stage"}}</button>
       {{#if canFight}}<button type="button" class="{{#if (eq mode "fight")}}is-on{{/if}}" data-action="mode" data-mode="fight">{{localize "SOTS-EXTRAS.Screen.Fight"}}</button>{{/if}}
     </span>
-    {{#if fight}}<button type="button" class="sots-screen-board" data-action="board" aria-pressed="{{#if board}}true{{else}}false{{/if}}">{{#if board}}{{localize "SOTS-EXTRAS.Screen.BoardBack"}}{{else}}{{localize "SOTS-EXTRAS.Screen.Board"}}{{/if}}</button>{{/if}}
+    <button type="button" class="sots-screen-board" data-action="board" aria-pressed="{{#if board}}true{{else}}false{{/if}}">{{#if board}}{{localize "SOTS-EXTRAS.Screen.BoardBack"}}{{else}}{{localize "SOTS-EXTRAS.Screen.Board"}}{{/if}}</button>
     {{#if fight}}{{#if isGM}}<button type="button" class="sots-screen-end" data-action="endFight">{{localize "SOTS-EXTRAS.Screen.EndFight"}}</button>{{/if}}{{/if}}
-    <button type="button" class="sots-screen-close" data-action="close" aria-label="{{localize "SOTS-EXTRAS.Screen.Close"}}"><i class="fa-solid fa-xmark"></i></button>
   </header>
   {{#if empty}}
   {{#if isGM}}

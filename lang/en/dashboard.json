@@ -2,8 +2,6 @@
   "SOTS-EXTRAS": {
     "Dashboard": {
       "Title": "GM dashboard",
-      "Open": "Open the dashboard",
-      "Hint": "Run an imported adventure: its scenes, who can find each clue, and what is found.",
       "Empty": "Import an adventure from your book, or begin one by hand: its scenes, clues and people are all made here and in Foundry's own windows.",
       "Adventure": "Adventure",
       "Scene": "Scene",
@@ -77,8 +75,6 @@
     },
     "Screen": {
       "Title": "Scene screen",
-      "Open": "Open the scene screen",
-      "Close": "Close the scene screen",
       "View": "What the middle shows",
       "Map": "Map",
       "Stage": "Stage",
@@ -151,8 +147,9 @@
       "MapFight": "A fight is on: open it",
       "MapNone": "No scene is open yet.",
       "MapOpen": "Open scene {n}",
-      "Board": "Board",
-      "BoardBack": "Back to the screen"
+      "Board": "Canvas",
+      "BoardBack": "Back to the screen",
+      "Toggle": "Scene screen"
     }
   }
 }

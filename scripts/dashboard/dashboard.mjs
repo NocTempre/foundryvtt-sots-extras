@@ -202,21 +202,10 @@ function abilityNames() {
 }
 
 /**
- * Hides or shows Foundry's scene controls and navigation: hidden while the screen is the play view.
- * Their own renders keep the element, so the inline style holds until it is cleared.
- * @param {boolean} hide
- */
-const sceneChrome = (hide) => {
-  for (const id of ["scene-controls", "scene-navigation"]) {
-    const el = document.getElementById(id);
-    if (el) el.style.display = hide ? "none" : "";
-  }
-};
-
-/**
- * The room the screen fills: everything left of the sidebar and above the
- * hotbar, the scene controls and navigation hidden. Tucked for the board, it
- * is its header bar alone, just above the hotbar, right of the scene controls.
+ * The room the screen fills: the canvas's own, inside Foundry's frame. The
+ * scene controls and the scene navigation's buttons on the left, the sidebar
+ * on the right and the hotbar below stay over it, as they stay over a map.
+ * Stepped aside for the board, it is its header bar alone, just above the hotbar.
  * @param {boolean} [tucked]
  * @returns {{left: number, top: number, width: number, height: number}}
  */
@@ -228,20 +217,30 @@ function fit(tucked = false) {
   const gap = 8;
   const right = edge("#sidebar", "left", window.innerWidth - 48) - gap;
   const bottom = edge("#hotbar", "top", window.innerHeight - 144) - gap;
+  // the navigation's column is empty but for its scene buttons: only they push the screen right
+  const buttons = [...document.querySelectorAll("#scene-navigation li")].map((li) => li.getBoundingClientRect()).filter((r) => r.width && r.height);
+  const left = Math.max(edge("#scene-controls", "right", 88), ...buttons.map((r) => r.right)) + gap;
   if (tucked) {
     // the bar is 2.5rem tall (dashboard.css), so it grows with the core Font Size setting
     const bar = Math.round(2.5 * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16));
-    const left = edge("#scene-controls", "right", 88) + gap;
     return { left, top: bottom - bar, width: Math.max(480, right - left), height: bar };
   }
-  return { left: gap, top: gap, width: Math.max(640, right - gap), height: Math.max(420, bottom - gap) };
+  return { left, top: gap, width: Math.max(640, right - left), height: Math.max(420, bottom - gap) };
 }
+
+/**
+ * Whether a scene is played on the screen: one of an adventure's scenes. Any
+ * other scene, a battle map, is played on the canvas, with the screen stepped aside.
+ * @param {any} scene
+ */
+const onScreen = (scene) => Boolean(scene?.getFlag?.(MODULE_ID, "adventure"));
 
 export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     id: "sots-extras-dashboard",
     classes: ["sots-extras", "sots-dashboard"],
-    window: { title: "SOTS-EXTRAS.Screen.Title", resizable: false, minimizable: false, icon: "fa-solid fa-masks-theater" },
+    // no frame and no close: the screen is the scene, in the canvas's place under Foundry's own frame
+    window: { title: "SOTS-EXTRAS.Screen.Title", frame: false, resizable: false, minimizable: false },
     position: { width: 928, height: 604 },
     actions: {
       found: DashboardApp.#onFound,
@@ -281,16 +280,30 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** @param {any} [options] */
   constructor(options = {}) {
-    super(foundry.utils.mergeObject({ position: fit() }, options));
-    this.#refit = () => this.setPosition(fit(this.#board));
-    window.addEventListener("resize", this.#refit);
+    super(options);
+    window.addEventListener("resize", () => this.refit());
   }
 
-  /** @type {() => void} */
-  #refit;
+  /**
+   * Lays the screen out in the room Foundry's frame leaves: the whole window
+   * under the frame, its content kept clear of the frame's tools; stepped aside,
+   * the bar alone.
+   */
+  refit() {
+    if (!this.element) return;
+    const box = fit(this.#board);
+    if (this.#board) {
+      this.element.style.padding = "";
+      this.setPosition(box);
+      return;
+    }
+    const { innerWidth: w, innerHeight: h } = window;
+    this.element.style.padding = `${box.top}px ${w - box.left - box.width}px ${h - box.top - box.height}px ${box.left}px`;
+    this.setPosition({ left: 0, top: 0, width: w, height: h });
+  }
 
-  /** Whether the screen is tucked to its header so the canvas is played on, in a fight. */
-  #board = false;
+  /** Whether the screen is stepped aside to its header so the canvas is played on. */
+  #board = !onScreen(/** @type {any} */ (globalThis).canvas?.scene) && Boolean(/** @type {any} */ (globalThis).canvas?.scene);
 
   /** Whether this seat's Map shows the scenes when the open scene has a picture. */
   #graph = false;
@@ -352,7 +365,7 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     // the GM's seat builds its map on every render, since that keeps the players' trail and picture in step
     const gmMap = game.user?.isGM ? await this.#gmMap() : null;
     const map = mode === "map" ? (game.user?.isGM ? gmMap : playerMap(stage, this.#graph)) : null;
-    const base = { mode, stage, backdrop, fight, map, board: this.#board && mode === "fight", pane: this.#pane, isGM: Boolean(game.user?.isGM), canFight: Boolean(game.user?.isGM || combat) };
+    const base = { mode, stage, backdrop, fight, map, board: this.#board, pane: this.#pane, isGM: Boolean(game.user?.isGM), canFight: Boolean(game.user?.isGM || combat) };
     return Object.assign(context, base, game.user?.isGM ? await this.#gmContext(stage) : this.#playerContext(stage));
   }
 
@@ -610,11 +623,8 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
   /** @override */
   async _onRender(/** @type {any} */ context, /** @type {any} */ options) {
     await super._onRender(context, options);
-    // the screen is the play view: Foundry's scene controls and navigation return only with the board
-    if (context.mode !== "fight") this.#board = false;
-    sceneChrome(!this.#board);
     this.element.classList.toggle("is-tucked", this.#board);
-    this.setPosition(fit(this.#board));
+    this.refit();
     if (context.edit) wire(this.element, game.scenes?.get(context.scene?.id), true);
     const pick = /** @type {HTMLSelectElement|null} */ (this.element.querySelector("select[name=scene]"));
     pick?.addEventListener("change", () => void this.#setScene(Number(pick.value)));
@@ -657,11 +667,32 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     }
   }
 
-  /** @override */
-  async _onClose(/** @type {any} */ options) {
-    window.removeEventListener("resize", this.#refit);
-    sceneChrome(false);
-    await super._onClose(options);
+  /**
+   * The screen is never closed: it is the scene. Only the page going away ends it.
+   * @override
+   * @param {any} [_options]
+   */
+  async close(_options) {
+    return this;
+  }
+
+  /**
+   * Steps the screen aside for the canvas, or brings it back; the scene controls' Scene screen tool shows which.
+   * @param {boolean} board
+   */
+  async setBoard(board) {
+    if (this.#board === board) return;
+    this.#board = board;
+    await this.render();
+    // the toggle shows the screen's state, however it was changed
+    const tool = /** @type {any} */ (ui.controls)?.controls?.tokens?.tools?.sotsScreen;
+    if (tool) tool.active = !board;
+    void ui.controls?.render();
+  }
+
+  /** Whether the screen is stepped aside for the canvas. */
+  get board() {
+    return this.#board;
   }
 
   /**
@@ -813,8 +844,7 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
    * @this {DashboardApp}
    */
   static async #onBoard() {
-    this.#board = !this.#board;
-    await this.render();
+    await this.setBoard(!this.#board);
   }
 
   /**
@@ -1177,6 +1207,9 @@ async function openOnScreen(scene) {
   await app.showScene(Number(a.n));
 }
 
+/** @returns {DashboardApp|undefined} the scene screen, once it is up */
+const screen = () => /** @type {any} */ (foundry.applications.instances.get("sots-extras-dashboard"));
+
 /** Opens the scene screen, or brings it forward. */
 export function openScreen() {
   const open = foundry.applications.instances.get("sots-extras-dashboard");
@@ -1194,20 +1227,18 @@ export function registerDashboard() {
     game.settings?.register(MODULE_ID, DASHBOARD, /** @type {any} */ ({ scope: "world", config: false, type: Object, default: {}, onChange: rerender }));
     // every seat's open screen follows the stage
     game.settings?.register(MODULE_ID, STAGE, /** @type {any} */ ({ scope: "world", config: false, type: Object, default: {}, onChange: rerender }));
-    game.settings?.registerMenu(MODULE_ID, "dashboard", {
-      name: "SOTS-EXTRAS.Screen.Title",
-      label: "SOTS-EXTRAS.Dashboard.Open",
-      hint: "SOTS-EXTRAS.Dashboard.Hint",
-      icon: "fa-solid fa-masks-theater",
-      type: /** @type {any} */ (DashboardApp),
-      restricted: true,
-    });
   });
-  // a button among the token tools opens it for every seat
+  // the screen is there from the start on every seat, as the canvas is
+  Hooks.once("ready", () => void openScreen());
+  // the frame's tools moving or folding move the room the screen has
+  for (const hook of ["collapseSidebar", "renderSceneNavigation", "renderSceneControls", "renderHotbar"]) Hooks.on(/** @type {any} */ (hook), () => screen()?.refit());
+  // a scene opened from Foundry's navigation brings its own view: the screen for an adventure's scene, the canvas for any other
+  Hooks.on("canvasReady", (/** @type {any} */ canvas) => void screen()?.setBoard(Boolean(canvas.scene) && !onScreen(canvas.scene)));
+  // the token tools' Scene screen toggle steps the screen aside for the canvas, or brings it back
   Hooks.on("getSceneControlButtons", (/** @type {any} */ controls) => {
     const tools = controls?.tokens?.tools;
     if (!tools) return;
-    tools.sotsScreen = { name: "sotsScreen", title: "SOTS-EXTRAS.Screen.Open", icon: "fa-solid fa-masks-theater", order: 99, button: true, visible: true, onChange: () => void openScreen() };
+    tools.sotsScreen = { name: "sotsScreen", title: "SOTS-EXTRAS.Screen.Toggle", icon: "fa-solid fa-masks-theater", order: 99, toggle: true, visible: true, active: !screen()?.board, onChange: () => void screen()?.setBoard(!screen()?.board) };
   });
   // tokens shown or hidden, and the leads journal written, change what a seat sees
   for (const hook of ["updateToken", "createToken", "deleteToken", "canvasReady", "updateJournalEntryPage", "createJournalEntryPage", "updateCombat", "deleteCombat", "updateCombatant", "createCombatant", "targetToken", "createChatMessage", "updateActor", "updateScene"]) Hooks.on(/** @type {any} */ (hook), rerender);

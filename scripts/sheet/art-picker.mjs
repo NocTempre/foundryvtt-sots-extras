@@ -131,6 +131,8 @@ export class ArtPicker extends HandlebarsApplicationMixin(ApplicationV2) {
     const img = /** @type {HTMLImageElement|null} */ (this.element.querySelector(".sots-crop-frame img"));
     if (!img) return;
     const ready = () => {
+      // a picture that loads after the window closed has nothing to draw on
+      if (!this.element) return;
       this.#natural = { width: img.naturalWidth, height: img.naturalHeight };
       this.#crop = this.#crop ? fitCrop(this.#crop, img.naturalWidth, img.naturalHeight) : firstCrop(img.naturalWidth, img.naturalHeight);
       const size = /** @type {HTMLInputElement|null} */ (this.element.querySelector("input[name=size]"));

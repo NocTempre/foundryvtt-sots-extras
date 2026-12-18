@@ -46,6 +46,8 @@ test("a player cuts their hero's portrait from an imported picture", async ({ gm
     await picker.locator("[data-action=choose]").click();
     const box = picker.locator(".sots-crop-box");
     await expect(box).toBeVisible();
+    // the square is cut to the picture once it has loaded
+    await expect(picker.locator("input[name=size]")).toHaveAttribute("max", /\d/);
     // the square shrinks with the slider and moves with the pointer, staying on the picture
     await picker.locator("input[name=size]").fill("200");
     await picker.locator("input[name=size]").dispatchEvent("input");

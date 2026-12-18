@@ -7,7 +7,7 @@
  */
 import fs from "node:fs";
 import { expect, test } from "./fixtures.mjs";
-import { cleanup, importBook, navTo, pdf, register } from "./lf.mjs";
+import { cleanup, drawer, importBook, navTo, pdf, register } from "./lf.mjs";
 
 test("the dashboard shows who can find each clue, owes core clues and keeps what is found", async ({ gm }) => {
   test.skip(!pdf, "SOTS_PDF_LF names the user's own Losing Face PDF");
@@ -117,6 +117,7 @@ test("the dashboard shows who can find each clue, owes core clues and keeps what
     await expect.poll(activeN).toBe(2);
     // the scene's foe goes into the combat tracker once, however often it is readied
     await expect(dash.locator(".sots-dashboard-foes")).toContainText(book.second.name);
+    await drawer(gm, "cast");
     await dash.locator("[data-action=ready]").click();
     await dash.locator("[data-action=ready]").click();
     readied = book.second.id;
@@ -126,6 +127,7 @@ test("the dashboard shows who can find each clue, owes core clues and keeps what
     await expect(dash.locator(".sots-dashboard-foes")).toContainText(book.later.name);
     // a scene with no clues says so, and owes nothing
     await navTo(gm, 5);
+    await drawer(gm, "clues");
     await expect(dash.locator(".sots-dashboard-empty")).toBeVisible();
     // viewed from the navigation, it is prepared there: the table stays on Scene 2
     await expect(dash.locator(".sots-scene-prep")).toBeVisible();

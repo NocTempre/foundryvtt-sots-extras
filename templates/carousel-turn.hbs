@@ -1,0 +1,27 @@
+{{!-- One combatant of the fight: a portrait, or over the stage the card of whoever is up (card set). --}}
+<li class="combatant sots-carousel-turn is-{{state}} {{#if foe}}is-foe{{/if}} {{#if hidden}}is-hidden{{/if}} {{#if isDefeated}}is-defeated{{/if}} {{#if targeted}}is-targeted{{/if}} {{#if card}}is-card{{/if}}" data-combatant-id="{{id}}" {{#unless card}}role="button" tabindex="0" aria-label="{{label}}" data-tooltip="{{label}}"{{/unless}}>
+  <span class="sots-carousel-face"><img class="sots-carousel-img" src="{{#if card}}{{card.img}}{{else}}{{img}}{{/if}}" alt=""></span>
+  {{#if card}}
+  <div class="sots-carousel-sheet">
+    <h3><span class="sots-carousel-name">{{name}}</span><small>{{card.state}}</small></h3>
+    {{#if card.own}}
+    {{#each card.tracks}}
+    <p class="sots-carousel-track is-{{key}}"><b>{{label}}</b>
+      {{#if circles}}<span class="sots-carousel-circles">{{#each circles}}<button type="button" class="{{#if on}}is-on{{/if}}" data-action="pip" data-track="{{../key}}" data-n="{{n}}" aria-label="{{label}}"></button>{{/each}}</span>
+      {{else}}<span class="sots-carousel-step"><button type="button" data-action="pip" data-track="{{key}}" data-step="-1" aria-label="{{down}}">−</button><output>{{value}}<small>/{{max}}</small></output><button type="button" data-action="pip" data-track="{{key}}" data-step="1" aria-label="{{up}}">+</button></span>{{/if}}
+      <small>{{threshold}}</small></p>
+    {{/each}}
+    <p class="sots-carousel-guard"><small>{{card.guard}}</small></p>
+    {{#if card.attacks.length}}<p><b>{{localize "SOTS-EXTRAS.Carousel.Attack"}}</b><span class="sots-carousel-acts">{{#each card.attacks}}<button type="button" class="sots-screen-go" data-action="act" data-item="{{id}}">{{name}}{{#if pool}} {{pool}}{{/if}}</button>{{/each}}</span></p>{{/if}}
+    {{#if card.specials.length}}<p><b>{{localize "SOTS-EXTRAS.Carousel.Specials"}}</b><span class="sots-carousel-acts">{{#each card.specials}}<button type="button" data-action="act" data-item="{{id}}">{{name}}{{#if cost}} {{cost}}{{/if}}</button>{{/each}}</span></p>{{/if}}
+    {{#each card.pools}}<p><b>{{name}}</b><span class="sots-carousel-dots">{{#each pips}}<i class="{{#unless this}}is-empty{{/unless}}"></i>{{/each}}</span></p>{{/each}}
+    {{#if card.targets.length}}<p class="sots-carousel-aim"><b>{{localize "SOTS-EXTRAS.Carousel.Target"}}</b><span>{{#each card.targets}}<span>{{this}}</span>{{/each}}</span></p>{{else if card.aim}}<p class="sots-carousel-aim"><em>{{localize "SOTS-EXTRAS.Carousel.Aim"}}</em></p>{{/if}}
+    {{/if}}
+  </div>
+  {{else}}
+  <span class="sots-carousel-name">{{name}}</span>
+  {{#if health.length}}<span class="sots-carousel-tracks"><span class="sots-carousel-dots is-health">{{#each health}}<i class="{{#unless this}}is-empty{{/unless}}"></i>{{/each}}</span><span class="sots-carousel-dots is-morale">{{#each morale}}<i class="{{#unless this}}is-empty{{/unless}}"></i>{{/each}}</span></span>{{/if}}
+  {{#if hidden}}{{#if @root.isGM}}<button type="button" class="sots-carousel-in" data-action="bringIn">{{localize "SOTS-EXTRAS.Carousel.BringIn"}}</button>{{/if}}{{/if}}
+  {{/if}}
+  {{#if effects.icons.length}}<span class="sots-carousel-effects" data-tooltip-html="{{effects.tooltip}}">{{#each effects.icons}}<img src="{{img}}" alt="{{name}}">{{/each}}</span>{{/if}}
+</li>

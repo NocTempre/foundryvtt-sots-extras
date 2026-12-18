@@ -9,7 +9,7 @@
  */
 import fs from "node:fs";
 import { expect, test } from "./fixtures.mjs";
-import { cleanup, importBook, pdf } from "./lf.mjs";
+import { cleanup, drawer, importBook, pdf } from "./lf.mjs";
 
 const SCENE = "sots-extras session scene";
 // what the session looked like, surface by surface, for review beside the design (local only)
@@ -68,13 +68,14 @@ test("a session runs from the dashboard with the imported rules", async ({ gm, p
     await expect(dash.locator(".sots-screen")).toHaveAttribute("data-n", "2");
     // the table's scene is Foundry's active one: the player's canvas moves there before anything else happens
     await expect.poll(() => player.evaluate(() => { const c = /** @type {any} */ (globalThis).canvas; return c?.ready ? Number(c.scene?.getFlag("sots-extras", "adventure")?.n) : 0; }), { timeout: 30_000 }).toBe(2);
+    await drawer(gm, "cast");
     await dash.locator("[data-action=ready]").click();
     const foe = await gm.evaluate(async ([scene, heroId]) => {
       const g = /** @type {any} */ (game);
       const F = /** @type {any} */ (foundry);
       let combatant = null;
       for (let i = 0; i < 50 && !combatant; i++) {
-        combatant = g.combat?.combatants.contents[0] ?? null;
+        combatant = g.combat?.combatants.find((/** @type {any} */ c) => c.actor?.type !== "pc") ?? null;
         if (!combatant) await new Promise((r) => setTimeout(r, 100));
       }
       const npc = combatant.actor;

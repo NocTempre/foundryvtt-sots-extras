@@ -1,10 +1,13 @@
 /**
- * The scene screen: one window docked inside Foundry's own controls, the same
- * for GM and players. The middle is the stage (what is presented, who speaks,
- * the cast strip) or, at the Map switch, the scenes joined by their links. Rails dock either
- * side: the GM's clues on the left and Up next, Pages and Notes folded on the
- * right; a player's leads on the left and handouts, who can look and the
- * table's notes on the right.
+ * The scene screen: the open scene's art over the whole canvas, under
+ * Foundry's own frame, the same for GM and players. On it stand what is
+ * presented, who speaks and the cast, or at Map the scenes joined by their
+ * links. It has no bar of its own: what it shows is picked from a group in
+ * Foundry's scene controls, whose lists (clues, handouts, notes) open one at a
+ * time in a drawer beside them; scenes and adventures are picked and added in
+ * Foundry's scene navigation, and the GM's beat sits under it. In a fight the
+ * carousel (carousel.mjs) takes the stage's place, and Foundry's combat
+ * tracker starts and ends it.
  *
  * Seats read different things. The GM's seat reads the adventure journal and
  * the table's progress, and keeps the stage: a world setting holding only what
@@ -13,16 +16,14 @@
  * adventure journal.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { abilityKey, roleOf } from "../sheet/abilities.mjs";
+import { abilityKey } from "../sheet/abilities.mjs";
 import { read } from "../sheet/lists.mjs";
 import { allegianceName } from "../adventure/allegiances.mjs";
 import { coreOwed, finders, heroOffers, reachable, tries, visibleClues } from "./clue-state.mjs";
 import { writeLeads } from "./leads.mjs";
 import { CLUE } from "../adventure/clue.mjs";
 import { partyPools } from "../sheet/pools.mjs";
-import { THRESHOLD } from "../sheet/damage-math.mjs";
-import { rollFoeAttack, rollTest } from "../sheet/rolls.mjs";
-import { attackOf, isAbilityItem, useSpecial } from "../sheet/ability-item.mjs";
+import { placeCarousel } from "./carousel.mjs";
 import { adventures as adventureJournals, scenesOf } from "../adventure/scenes.mjs";
 import { edgesOf, mapSvg } from "../importer/adventure.mjs";
 import { beatsOf } from "../adventure/beats.mjs";
@@ -57,7 +58,7 @@ const s = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTR
  * @property {string} [scene] the open scene's title
  * @property {number} [n] the open scene's number
  * @property {{page: string, title: string, img: string, text: string}|null} [presented] the picture on the stage
- * @property {{uuid: string, name: string, img: string, initial?: string, line: string}|null} [speaker] who is speaking, and their line
+ * @property {{uuid: string, name: string, img: string, initial?: string, line: string, fight?: string}|null} [speaker] who is speaking, their line, and the fight it was said in
  * @property {{title: string, img: string}[]} [shown] what has been presented, in order
  * @property {{key: string, name: string, who: string}[]} [tries] abilities that would find a clue still unfound
  * @property {Record<string, string>} [hints] each hero's first such ability, by actor id
@@ -142,14 +143,6 @@ const running = () => {
   return list.find((/** @type {any} */ j) => j.id === stageNow().adventure) ?? list[0] ?? null;
 };
 
-const num = (/** @type {unknown} */ v) => Math.max(0, Math.trunc(Number(v) || 0));
-
-/**
- * A track as pips: filled up to its value, at most a dozen.
- * @param {{value?: unknown, max?: unknown}|undefined} track
- */
-const pips = (track) => Array.from({ length: Math.min(12, num(track?.max)) }, (_, i) => i < num(track?.value));
-
 /** @param {string} name */
 const initial = (name) => String(name ?? "").trim().charAt(0).toUpperCase();
 
@@ -198,36 +191,28 @@ function abilityNames() {
 }
 
 /**
- * The room the screen fills: the canvas's own, inside Foundry's frame. The
- * scene controls on the left, the scene navigation's buttons and the fight's
- * carousel above, the sidebar on the right and the hotbar below stay clear of it; chat pop-ups float over it.
- * Stepped aside for the board, it is its header bar alone, just above the hotbar.
- * @param {boolean} [tucked]
- * @returns {{left: number, top: number, width: number, height: number}}
+ * The room the screen's panels have inside Foundry's frame: right of the scene
+ * controls, under the scene navigation's row, left of the sidebar and above
+ * the hotbar and the player list. Chat pop-ups float over it, as they do over the canvas.
+ * @returns {{left: number, top: number, right: number, bottom: number}}
  */
-function fit(tucked = false) {
+function fit() {
   const edge = (/** @type {string} */ sel, /** @type {"right"|"left"|"top"|"bottom"} */ side, /** @type {number} */ fallback) => {
     const box = document.querySelector(sel)?.getBoundingClientRect();
     return box && box.width ? box[side] : fallback;
   };
   const gap = 8;
-  // Foundry's chat pop-ups float over the screen as they float over the canvas
-  const right = edge("#sidebar", "left", window.innerWidth - 48) - gap;
-  const bottom = edge("#hotbar", "top", window.innerHeight - 144) - gap;
-  // collapsed, the navigation is one row of scene buttons above the screen; expanded, its column is
-  // kept clear beside it, so the list covers nothing
-  const rows = [...document.querySelectorAll("#scene-navigation li")].map((li) => li.getBoundingClientRect()).filter((r) => r.width && r.height);
-  const buttons = rows.slice(0, 1);
+  // collapsed, the navigation is one row of scene buttons above the panels; expanded, its column is kept clear beside them
+  const rows = [...document.querySelectorAll("#scene-navigation li, .sots-nav-tools")].map((li) => li.getBoundingClientRect()).filter((r) => r.width && r.height);
   const expanded = Boolean(document.querySelector("#scene-navigation.expanded"));
-  const left = Math.max(edge("#scene-controls", "right", 88), ...(expanded ? [edge("#scene-navigation", "right", 0), ...rows.map((r) => r.right)] : [])) + gap;
-  if (tucked) {
-    // the bar is 2.5rem tall (dashboard.css), so it grows with the core Font Size setting
-    const bar = Math.round(2.5 * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16));
-    return { left, top: bottom - bar, width: Math.max(480, right - left), height: bar };
-  }
-  // the screen starts under the navigation's buttons, and under the fight's carousel while a combat is on
-  const top = Math.max(edge("#sots-extras-carousel:not([hidden]) .sots-carousel-row", "bottom", 0), ...buttons.map((r) => r.bottom)) + gap;
-  return { left, top, width: Math.max(640, right - left), height: Math.max(420, bottom - top) };
+  const scenes = [...document.querySelectorAll("#scene-navigation li")].map((li) => li.getBoundingClientRect().right);
+  const left = Math.max(edge("#scene-controls", "right", 88), ...(expanded ? [edge("#scene-navigation", "right", 0), ...scenes] : []));
+  return {
+    left: left + gap,
+    top: Math.max(gap, ...rows.slice(0, 1).map((r) => r.bottom), edge(".sots-nav-tools", "bottom", 0)) + gap,
+    right: edge("#sidebar", "left", window.innerWidth - 48) - gap,
+    bottom: Math.min(edge("#hotbar", "top", window.innerHeight - 144), edge("#players", "top", window.innerHeight)) - gap,
+  };
 }
 
 /**
@@ -258,25 +243,18 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
       show: DashboardApp.#onShow,
       unshow: DashboardApp.#onUnshow,
       page: DashboardApp.#onPage,
-      mode: DashboardApp.#onMode,
-      board: DashboardApp.#onBoard,
       mapKind: DashboardApp.#onMapKind,
-      startFight: DashboardApp.#onStartFight,
-      endFight: DashboardApp.#onEndFight,
-      bringIn: DashboardApp.#onBringIn,
-      attackWith: DashboardApp.#onAttackWith,
+      picture: DashboardApp.#onPicture,
       fold: DashboardApp.#onFold,
       speak: DashboardApp.#onSpeak,
       say: DashboardApp.#onSay,
       eye: DashboardApp.#onEye,
       makeCurrent: DashboardApp.#onMakeCurrent,
       leavePrep: DashboardApp.#onLeavePrep,
-      newAdventure: DashboardApp.#onNewAdventure,
-      newScene: DashboardApp.#onNewScene,
+      newAdventure: () => void beginAdventure(),
+      newScene: (/** @type {Event} */ _event, /** @type {HTMLElement} */ target) => void beginScene(target.dataset.journal),
       importer: DashboardApp.#onImporter,
       hints: DashboardApp.#onHints,
-      foeAct: DashboardApp.#onFoeAct,
-      foePip: DashboardApp.#onFoePip,
     },
   });
 
@@ -289,25 +267,74 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   /**
-   * Lays the screen out in the room Foundry's frame leaves: the whole window
-   * under the frame, its content kept clear of the frame's tools; stepped aside,
-   * the bar alone.
+   * Lays the screen over the whole window, its panels kept inside the room
+   * Foundry's frame leaves, and gives the fight's carousel the stage's place.
    */
   refit() {
     // a screen another has replaced still hears the window resize: only the one in the page lays out
     if (!this.rendered || !this.element?.isConnected) return;
-    const box = fit(this.#board);
-    if (this.#board) {
-      this.element.style.padding = "";
-      this.setPosition(box);
-      return;
-    }
     const { innerWidth: w, innerHeight: h } = window;
-    this.element.style.padding = `${box.top}px ${w - box.left - box.width}px ${h - box.top - box.height}px ${box.left}px`;
+    const box = fit();
     this.setPosition({ left: 0, top: 0, width: w, height: h });
+    // over the map or the canvas the carousel is a small row at the top; over the stage it is the stage
+    const small = this.view !== "stage";
+    const row = placeCarousel(small ? { large: false, left: Math.max(box.left, ...[...document.querySelectorAll(".sots-nav-tools")].map((e) => e.getBoundingClientRect().right + 8)), top: 0, right: box.right } : null);
+    const top = this.view === "map" ? Math.max(box.top, row + 8) : box.top;
+    this.element.style.padding = `${top}px ${Math.max(0, w - box.right)}px ${Math.max(0, h - box.bottom)}px ${box.left}px`;
+    const stage = this.element.querySelector(".sots-screen-stage")?.getBoundingClientRect();
+    if (!small && stage) {
+      // clear of the chat's pop-ups where the fight still has room beside them
+      const chat = document.querySelector("#chat-notifications")?.getBoundingClientRect().left || stage.right;
+      const right = chat - stage.left >= 52 * parseFloat(getComputedStyle(document.documentElement).fontSize) ? Math.min(stage.right, chat - 8) : stage.right;
+      placeCarousel({ large: true, left: stage.left, top: stage.top, right });
+    }
   }
 
-  /** Whether the screen is stepped aside to its header so the canvas is played on. */
+  /** What this seat looks at: the stage, the map, or the canvas with the screen stepped aside. */
+  get view() {
+    if (this.#board) return "canvas";
+    return (this.#mode ?? stageNow().mode) === "map" ? "map" : "stage";
+  }
+
+  /** The moment the open drawer is kept for: each has its own, so a fight opens clear and the GM's clues come back after it. */
+  get #moment() {
+    if (this.#board) return "canvas";
+    if (/** @type {any} */ (game).combat?.started) return "fight";
+    return this.#prep != null ? "prep" : "rest";
+  }
+
+  /** The drawer open beside the scene controls, or "". */
+  get pane() {
+    return this.#panes[this.#moment] ?? (game.user?.isGM ? { rest: "clues", prep: "cast" }[this.#moment] ?? "" : "");
+  }
+
+  /**
+   * Opens a drawer, or closes the one that is open.
+   * @param {string} pane
+   */
+  async togglePane(pane) {
+    this.#panes[this.#moment] = this.pane === pane ? "" : pane;
+    await this.render();
+  }
+
+  /**
+   * Switches what this seat looks at. Stage and Map are the table's when the GM picks them, a player's only their own; the canvas is each seat's own.
+   * @param {string} view
+   */
+  async setView(view) {
+    await this.setBoard(view === "canvas");
+    if (view === "canvas") return;
+    const mode = view === "map" ? "map" : "stage";
+    if (game.user?.isGM) {
+      this.#mode = null;
+      if ((stageNow().mode ?? "stage") !== mode) await setStage({ mode });
+    } else {
+      this.#mode = mode === (stageNow().mode ?? "stage") ? null : mode;
+    }
+    await this.render();
+  }
+
+  /** Whether the screen is stepped aside so the canvas is played on. */
   #board = !onScreen(/** @type {any} */ (globalThis).canvas?.scene) && Boolean(/** @type {any} */ (globalThis).canvas?.scene);
 
   /** Whether this seat's Map shows the scenes when the open scene has a picture. */
@@ -324,8 +351,8 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
   /** @type {Promise<void>|null} the foes being readied */
   #readying = null;
 
-  /** @type {string} the right-hand pane open, "" while the left rail is */
-  #pane = "";
+  /** @type {Record<string, string>} the drawer open in each moment, where this seat picked one */
+  #panes = {};
 
   /** @type {"stage"|"map"|null} a player's own choice of middle, over the GM's */
   #mode = null;
@@ -365,14 +392,16 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const combat = /** @type {any} */ (game).combat;
     // SotS has no tactical map: a running fight lays over the scene, whatever its middle shows
     const mode = (this.#mode ?? stage.mode) === "map" ? "map" : "stage";
-    const fight = combat?.started ? this.#fightContext(combat) : null;
+    const fight = Boolean(combat?.started);
+    // in a fight the carousel is the stage: only a line said during it shows there too
+    const speaker = fight && stage.speaker?.fight !== combat.id ? null : stage.speaker;
     // the viewed level's painting behind the stage, as a full address: a custom property's url() resolves against the stylesheet
     const src = /** @type {any} */ (globalThis).canvas?.level?.background?.src ?? "";
     const backdrop = src ? new URL(src, document.baseURI).href : "";
     // the GM's seat builds its map on every render, since that keeps the players' trail and picture in step
     const gmMap = game.user?.isGM ? await this.#gmMap() : null;
     const map = mode === "map" ? (game.user?.isGM ? gmMap : playerMap(stage, this.#graph)) : null;
-    const base = { mode, stage, backdrop, fight, map, board: this.#board, pane: this.#pane, isGM: Boolean(game.user?.isGM) };
+    const base = { mode, stage, speaker, backdrop, fight, map, pane: this.pane, isGM: Boolean(game.user?.isGM) };
     return Object.assign(context, base, game.user?.isGM ? await this.#gmContext(stage) : this.#playerContext(stage));
   }
 
@@ -461,8 +490,6 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
       hideTries,
       currentTitle: current?.title ?? "",
       adventure: journal.name,
-      // the picker shows once the world holds more than one
-      adventures: ((list) => (list.length > 1 ? list.map((/** @type {any} */ j) => ({ id: j.id, name: j.name, current: j === journal })) : []))(adventures()),
       scenes: scenes.map((x) => ({ n: x.n, title: x.title, current: x === scene, state: x === scene ? "current" : visited.includes(x.n) ? "visited" : "unreached" })),
       leads: (scene?.outs ?? []).map((/** @type {number} */ n) => ({ n, title: named(n), label: t("SceneN", { n }), visited: visited.includes(n) })),
       cast: this.#cast([...(scene?.cast ?? []), ...(scene?.foes ?? [])], stage),
@@ -483,10 +510,10 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
       },
       show: own.filter((/** @type {any} */ p) => p.type === "image").map((/** @type {any} */ p) => ({ id: p.id, name: p.name.slice(scene.title.length + 1).trim(), src: p.src, on: stage.presented?.page === p.id })),
       pages: own.map((/** @type {any} */ p) => ({ id: p.id, name: p.name })),
-      panes: ["next", "pages", "notes"].map((p) => ({ id: p, label: s(`Pane.${p}`), open: this.#pane === p })),
+      refresh: partyPools().map((x) => ({ name: x.name || game.i18n?.localize("SOTS-EXTRAS.Refresh.Pool"), value: x.value })),
       // the scene's own data, set by hand here: number and type, links, clues, people and foes
       edit: scene ? screenParts(game.scenes?.get(scene.scene)) : null,
-      // what the scene reveals, pinned under the stage for the GM
+      // what the scene reveals, over its clues for the GM
       revelation: String(scene?.revelation ?? ""),
       // the beat the scene is on, its note for the GM, and the steps either side
       beat: active && {
@@ -553,51 +580,6 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   /**
-   * The fight in the middle: who has acted this round, a card for each
-   * combatant, and either rail. Players get neither hidden combatants nor
-   * foes' numbers.
-   * @param {any} combat
-   */
-  #fightContext(combat) {
-    if (!combat) return null;
-    const gm = Boolean(game.user?.isGM);
-    const turns = combat.turns.filter((/** @type {any} */ c) => gm || !c.hidden);
-    const now = combat.combatant;
-    const foe = (/** @type {any} */ c) => c.actor?.type !== "pc";
-    const targets = new Set([...(game.user?.targets ?? [])].map((/** @type {any} */ x) => x.id));
-    const res = (/** @type {any} */ c, /** @type {string} */ k) => c.actor?.system?.resources?.[k];
-    const stat = (/** @type {any} */ c, /** @type {string} */ k) => num(c.actor?.system?.stats?.[k]);
-    const mine = /** @type {any} */ (game.user?.character);
-    return {
-      foes: turns.filter(foe).map((/** @type {any} */ c) => ({
-        id: c.id, name: c.name, hidden: c.hidden, defeated: c.isDefeated,
-        // each circle numbered, so a click sets the track to it; a track too long for circles steps by one
-        pips: pips(res(c, "health")).map((on, i) => ({ on, n: i + 1 })), morale: pips(res(c, "morale")).map((on, i) => ({ on, n: i + 1 })),
-        steps: ["health", "morale"].filter((k) => num(res(c, k)?.max) > 12).map((k) => ({ track: k, value: num(res(c, k)?.value), label: s(k === "health" ? "Health" : "Morale") })),
-        circles: { health: num(res(c, "health")?.max) <= 12, morale: num(res(c, "morale")?.max) <= 12 },
-        // what the foe can do, from the rail: its attacks and its specials, as its sheet rolls them
-        actions: /** @type {any[]} */ (c.actor?.items?.contents ?? []).filter((i) => isAbilityItem(i, "attack") || isAbilityItem(i, "special")).sort((a, b) => a.sort - b.sort).map((i) => ({ id: i.id, name: i.name, kind: i.system.kind, cost: num(i.system.cost) })),
-        line: s("FoeLine", { ht: stat(c, "hitThreshold"), mt: stat(c, "moraleThreshold") }),
-      })),
-      refresh: partyPools().map((x) => ({ name: x.name || game.i18n?.localize("SOTS-EXTRAS.Refresh.Pool"), value: x.value })),
-      gmPools: turns.filter(foe).flatMap((/** @type {any} */ c) => (c.actor?.getFlag(MODULE_ID, "foe")?.pools ?? []).map((/** @type {any} */ x) => ({ name: `${c.name}: ${x.name}`, pips: pips(x) }))),
-      mine: mine && {
-        name: mine.name,
-        turn: now?.actor === mine,
-        tracks: ["health", "morale"].map((k) => ({ label: s(k === "health" ? "Health" : "Morale"), value: num(mine.system?.resources?.[k]?.value), max: num(mine.system?.resources?.[k]?.max) })),
-        line: s("MineLine", { h: num(mine.system?.stats?.hitThreshold), a: num(mine.system?.stats?.armor), g: num(mine.system?.stats?.grit) }),
-        // on their turn: attack with any combat ability, at whoever they targeted
-        attacks: /** @type {any[]} */ (mine.items.contents)
-          .filter((i) => i.type === "generalAbility" && roleOf(i, MODULE_ID).hurts.length)
-          .map((i) => ({ id: i.id, name: i.name, rating: num(i.system.rating), pool: num(i.system.pool) })),
-        targets: turns
-          .filter((/** @type {any} */ c) => targets.has(c.tokenId))
-          .map((/** @type {any} */ c) => ({ name: c.name, line: s("TargetLine", { h: stat(c, THRESHOLD.health), m: stat(c, THRESHOLD.morale) }) })),
-      },
-    };
-  }
-
-  /**
    * What a player's seat shows: the stage, the shared leads, the heroes and
    * the tokens they can see. Nothing here reads the adventure journal.
    * @param {Stage} stage
@@ -626,7 +608,6 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
       look: (stage.tries ?? []).filter((x) => x.who).map((x) => ({ name: x.name, who: x.who })),
       cast,
       table: pcs.map((/** @type {any} */ a) => ({ name: a === mine ? s("You", { name: a.name }) : a.name, img: art(a.img), initial: initial(a.name), hint: stage.hints?.[a.id] ?? "" })),
-      panes: ["handouts", "look", "table"].map((p) => ({ id: p, label: s(`Pane.${p}`), open: this.#pane === p })),
       tableNotes: String(tableNotes?.text?.content ?? "").replace(/<[^>]*>/g, ""),
       canNote: Boolean(tableNotes?.isOwner),
     };
@@ -636,10 +617,11 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
   async _onRender(/** @type {any} */ context, /** @type {any} */ options) {
     await super._onRender(context, options);
     this.element.classList.toggle("is-tucked", this.#board);
+    this.element.style.setProperty("--sots-extras-backdrop", context.backdrop ? `url("${context.backdrop}")` : "none");
     this.refit();
     if (context.edit) wire(this.element, game.scenes?.get(context.scene?.id), true);
-    const book = /** @type {HTMLSelectElement|null} */ (this.element.querySelector("select[name=adventure]"));
-    book?.addEventListener("change", () => void this.runAdventure(book.value));
+    syncRail();
+    navTools();
     const notes = /** @type {HTMLTextAreaElement|null} */ (this.element.querySelector("textarea[name=notes]"));
     notes?.addEventListener("change", () => void this.#saveNotes(notes.value));
     const line = /** @type {HTMLTextAreaElement|null} */ (this.element.querySelector("textarea[name=line]"));
@@ -680,22 +662,14 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   /**
-   * Steps the screen aside for the canvas, or brings it back; the scene controls' Scene screen tool shows which.
+   * Steps the screen aside for the canvas, or brings it back; the scene controls follow, to the tokens' tools on the canvas.
    * @param {boolean} board
    */
   async setBoard(board) {
     if (this.#board === board) return;
     this.#board = board;
     await this.render();
-    // the toggle shows the screen's state, however it was changed
-    const tool = /** @type {any} */ (ui.controls)?.controls?.tokens?.tools?.sotsScreen;
-    if (tool) tool.active = !board;
-    void ui.controls?.render();
-  }
-
-  /** Whether the screen is stepped aside for the canvas. */
-  get board() {
-    return this.#board;
+    if (/** @type {any} */ (globalThis).canvas?.ready) await /** @type {any} */ (ui.controls)?.activate({ control: board ? "tokens" : RAIL });
   }
 
   /**
@@ -823,15 +797,22 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   /**
-   * Opens a right-hand pane, or folds it back for the left rail.
+   * Closes the open drawer.
+   * @this {DashboardApp}
+   */
+  static async #onFold() {
+    await this.togglePane(this.pane);
+  }
+
+  /**
+   * Opens a handout full size, in Foundry's own picture window, at any time and for this seat alone.
    * @this {DashboardApp}
    * @param {Event} _event
    * @param {HTMLElement} target
    */
-  static async #onFold(_event, target) {
-    const pane = String(target.dataset.pane ?? "");
-    this.#pane = this.#pane === pane ? "" : pane;
-    await this.render();
+  static async #onPicture(_event, target) {
+    const { src = "", title = "" } = target.dataset;
+    if (src) await new /** @type {any} */ (foundry).applications.apps.ImagePopout({ src, window: { title } }).render({ force: true });
   }
 
   /**
@@ -843,90 +824,6 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static async #onMapKind(_event, target) {
     this.#graph = target.dataset.kind === "graph";
     await this.render();
-  }
-
-  /**
-   * Tucks the screen to its header so the fight's battle map is played on the canvas, or brings it back.
-   * @this {DashboardApp}
-   */
-  static async #onBoard() {
-    await this.setBoard(!this.#board);
-  }
-
-  /**
-   * Switches the middle between stage, map and fight: the GM's choice is the table's,
-   * a player's only their own.
-   * @this {DashboardApp}
-   * @param {Event} _event
-   * @param {HTMLElement} target
-   */
-  static async #onMode(_event, target) {
-    const mode = target.dataset.mode === "map" ? "map" : "stage";
-    if (game.user?.isGM) {
-      this.#mode = null;
-      await setStage({ mode });
-    } else {
-      this.#mode = mode === (stageNow().mode ?? "stage") ? null : mode;
-      await this.render();
-    }
-  }
-
-  /**
-   * Starts a fight over the scene: its foes readied as Add to combat does, the heroes at the table joining.
-   * @this {DashboardApp}
-   */
-  static async #onStartFight() {
-    if (!(/** @type {any} */ (game).combat)) await DashboardApp.#onReady.call(this);
-    // a scene with no foes listed still fights: whoever is on the map, with the heroes
-    const combat = /** @type {any} */ (game).combat ?? (await /** @type {any} */ (CONFIG).Combat.documentClass.create({ active: true }));
-    if (!combat) return void ui.notifications?.info(s("NoFight"));
-    // the heroes at the table join, by their token on the viewed map where they have one
-    const have = new Set(combat.combatants.map((/** @type {any} */ c) => c.actorId));
-    const tokens = new Set(combat.combatants.map((/** @type {any} */ c) => c.tokenId).filter(Boolean));
-    const board = /** @type {any} */ (globalThis).canvas?.scene;
-    const join = heroes().filter((h) => !have.has(h.id)).map((h) => {
-      const token = board?.tokens.find((/** @type {any} */ x) => x.actorId === h.id);
-      return token ? { actorId: h.id, tokenId: token.id, sceneId: board.id } : { actorId: h.id };
-    });
-    // and the tokens the GM has selected on the map: foes placed by hand
-    for (const token of /** @type {any[]} */ (globalThis.canvas?.tokens?.controlled ?? [])) {
-      const doc = token.document;
-      if (doc && !tokens.has(doc.id) && !join.some((j) => j.tokenId === doc.id) && doc.actor?.type !== "pc") join.push({ actorId: doc.actorId, tokenId: doc.id, sceneId: board.id });
-    }
-    if (join.length) await combat.createEmbeddedDocuments("Combatant", join);
-    if (!combat.started) await combat.startCombat();
-  }
-
-  /**
-   * Ends the fight, as the tracker's own End does; the scene under it stays.
-   * @this {DashboardApp}
-   */
-  static async #onEndFight() {
-    await /** @type {any} */ (game).combat?.endCombat();
-  }
-
-  /**
-   * Brings a hidden combatant in: its tracker row and its token show.
-   * @this {DashboardApp}
-   * @param {Event} _event
-   * @param {HTMLElement} target
-   */
-  static async #onBringIn(_event, target) {
-    const c = /** @type {any} */ (game).combat?.combatants.get(target.dataset.combatant);
-    if (!c) return;
-    await c.update({ hidden: false });
-    if (c.token?.hidden) await c.token.update({ hidden: false });
-  }
-
-  /**
-   * Rolls an attack with one of the hero's own combat abilities, as its sheet does.
-   * @this {DashboardApp}
-   * @param {Event} _event
-   * @param {HTMLElement} target
-   */
-  static async #onAttackWith(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
-    const item = /** @type {any} */ (game.user?.character)?.items.get(String(target.dataset.item));
-    if (item?.isOwner) await rollTest(item);
   }
 
   /**
@@ -962,7 +859,7 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const uuid = String(target.closest("[data-actor]")?.getAttribute("data-actor") ?? "");
     if (stageNow().speaker?.uuid === uuid) return setStage({ speaker: null });
     const actor = /** @type {any} */ (foundry.utils).fromUuidSync(uuid);
-    if (actor) await setStage({ speaker: { uuid, name: String(actor.name), img: art(actor.img), initial: initial(actor.name), line: "" } });
+    if (actor) await setStage({ speaker: { uuid, name: String(actor.name), img: art(actor.img), initial: initial(actor.name), line: "", fight: fightNow() } });
   }
 
   /**
@@ -980,7 +877,7 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const line = scene?.readaloud?.[Number(target.dataset.line)];
     if (!line) return;
     const who = /** @type {any} */ (foundry.utils).fromUuidSync(line.speaker);
-    await setStage({ speaker: { uuid: String(line.speaker), name: String(who?.name ?? ""), img: art(who?.img), initial: initial(who?.name), line: String(line.text) }, mode: "stage" });
+    await setStage({ speaker: { uuid: String(line.speaker), name: String(who?.name ?? ""), img: art(who?.img), initial: initial(who?.name), line: String(line.text), fight: fightNow() }, mode: "stage" });
   }
 
   /**
@@ -1082,7 +979,8 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   /**
-   * Puts the scene's foes in the combat tracker, ready to place, once each.
+   * Puts the scene's foes in the combat tracker, ready to place, once each, with the heroes at the
+   * table and any tokens the GM has selected; the tracker's own Begin starts the fight.
    * @this {DashboardApp}
    */
   static async #onReady() {
@@ -1105,7 +1003,6 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const n = progressOf(id).scene;
     const scene = scenes.find((/** @type {any} */ x) => x.n === n) ?? scenes[0];
     const actors = (scene?.foes ?? []).map((/** @type {string} */ uuid) => /** @type {any} */ (foundry.utils).fromUuidSync(uuid)).filter(Boolean);
-    if (!actors.length) return;
     const g = /** @type {any} */ (game);
     // the system's own Combat class, which its tracker knows
     const combat = g.combat ?? (await /** @type {any} */ (CONFIG).Combat.documentClass.create({ active: true }));
@@ -1121,8 +1018,18 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
       tokens = await board.createEmbeddedDocuments("Token", data);
     }
     const add = fresh.map((/** @type {any} */ a, /** @type {number} */ i) => (tokens[i] ? { actorId: a.id, tokenId: tokens[i].id, sceneId: board.id } : { actorId: a.id }));
+    const placed = new Set(combat.combatants.map((/** @type {any} */ c) => c.tokenId).filter(Boolean));
+    for (const h of heroes().filter((x) => !have.has(x.id))) {
+      const token = board?.tokens.find((/** @type {any} */ x) => x.actorId === h.id);
+      add.push(token ? { actorId: h.id, tokenId: token.id, sceneId: board.id } : { actorId: h.id });
+    }
+    // and the tokens the GM has selected on the map: foes placed by hand
+    for (const token of /** @type {any[]} */ (globalThis.canvas?.tokens?.controlled ?? [])) {
+      const doc = token.document;
+      if (doc?.actor && doc.actor.type !== "pc" && !placed.has(doc.id) && !add.some((x) => x.tokenId === doc.id)) add.push({ actorId: doc.actorId, tokenId: doc.id, sceneId: board.id });
+    }
     if (add.length) await combat.createEmbeddedDocuments("Combatant", add);
-    ui.notifications?.info(t("Readied", { foes: actors.map((/** @type {any} */ a) => a.name).join(", ") }));
+    if (actors.length) ui.notifications?.info(t("Readied", { foes: actors.map((/** @type {any} */ a) => a.name).join(", ") }));
     await this.render();
   }
 
@@ -1179,40 +1086,9 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static #onLook(_event, target) {
     const id = String(target.dataset.hero ?? "");
     this.#looking = this.#looking === id ? "" : id;
+    // what they can find is listed with the clues
+    if (this.#looking) this.#panes[this.#moment] = "clues";
     void this.render();
-  }
-
-  /**
-   * A foe acts from the fight rail: an attack rolls as its sheet rolls it, a
-   * special pays its cost and posts its card.
-   * @this {DashboardApp}
-   * @param {Event} _event
-   * @param {HTMLElement} target
-   */
-  static async #onFoeAct(_event, target) {
-    const actor = /** @type {any} */ (game).combat?.combatants.get(String(target.dataset.combatant))?.actor;
-    const item = actor?.items.get(String(target.dataset.item));
-    if (!game.user?.isGM || !item) return;
-    const attack = attackOf(item);
-    if (attack) return void (await rollFoeAttack({ actor, ...attack }));
-    await useSpecial(actor, item.id);
-  }
-
-  /**
-   * A click on a foe's circle on the rail sets the track to it; a click on the
-   * last filled one takes it down by one, as the sheet's circles do.
-   * @this {DashboardApp}
-   * @param {Event} _event
-   * @param {HTMLElement} target
-   */
-  static async #onFoePip(_event, target) {
-    const actor = /** @type {any} */ (game).combat?.combatants.get(String(target.dataset.combatant))?.actor;
-    const track = target.dataset.track === "morale" ? "morale" : "health";
-    const now = num(actor?.system?.resources?.[track]?.value);
-    const step = Number(target.dataset.step);
-    const n = Number.isFinite(step) && target.dataset.step ? now + step : Number(target.dataset.n);
-    if (!game.user?.isGM || !actor || !Number.isFinite(n)) return;
-    await actor.update({ [`system.resources.${track}.value`]: target.dataset.step || n !== now ? n : n - 1 });
   }
 
   /**
@@ -1225,31 +1101,6 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     if (!game.user?.isGM || !journal) return;
     await journal.setFlag(MODULE_ID, "hideTries", !journal.getFlag(MODULE_ID, "hideTries"));
     await this.render();
-  }
-
-  /**
-   * A new adventure, run at once on its first scene.
-   * @this {DashboardApp}
-   */
-  static async #onNewAdventure() {
-    const journal = await newAdventure();
-    if (!journal) return;
-    await this.runAdventure(journal.id);
-    await this.render({ force: true });
-  }
-
-  /**
-   * A new scene of the running adventure, or of the one the button names, opened to prepare.
-   * @this {DashboardApp}
-   * @param {Event} _event
-   * @param {HTMLElement} target
-   */
-  static async #onNewScene(_event, target) {
-    const journal = target.dataset.journal ? game.journal?.get(target.dataset.journal) : this.#adventure();
-    if (!journal) return;
-    const n = await newScene(journal);
-    await this.runAdventure(journal.id);
-    await this.showScene(n);
   }
 
   /** @this {DashboardApp} */
@@ -1305,6 +1156,104 @@ async function curateNavigation() {
 /** @returns {DashboardApp|undefined} the scene screen, once it is up */
 const screen = () => /** @type {any} */ (foundry.applications.instances.get("sots-extras-dashboard"));
 
+/** The running fight's id, or "". */
+const fightNow = () => (/** @type {any} */ (game).combat?.started ? String(/** @type {any} */ (game).combat.id) : "");
+
+/** A new adventure, run at once on its first scene. */
+async function beginAdventure() {
+  const journal = await newAdventure();
+  if (!journal) return;
+  await screen()?.runAdventure(journal.id);
+  await screen()?.render({ force: true });
+}
+
+/**
+ * A new scene of an adventure, the running one unless named, opened to prepare.
+ * @param {string} [id] the adventure's journal
+ */
+async function beginScene(id) {
+  const journal = id ? game.journal?.get(id) : running();
+  if (!journal) return;
+  const n = await newScene(journal);
+  await screen()?.runAdventure(journal.id);
+  await screen()?.showScene(n);
+}
+
+/** The screen's group in Foundry's scene controls. */
+const RAIL = "sotsScreen";
+
+/** What the group's first tools switch between, and their icons. */
+const VIEWS = { stage: "fa-masks-theater", map: "fa-diagram-project", canvas: "fa-map" };
+
+/** The group's other tools, each a drawer: the GM's, then a player's. */
+const DRAWERS = /** @type {const} */ ({
+  gm: { handouts: "fa-scroll", clues: "fa-magnifying-glass", cast: "fa-users", pages: "fa-book-open", notes: "fa-pen", tokens: "fa-coins" },
+  player: { handouts: "fa-scroll", clues: "fa-magnifying-glass", notes: "fa-pen" },
+});
+
+/**
+ * The scene screen's group in Foundry's scene controls: Stage, Map and Canvas, then a toggle for each drawer.
+ * @param {any} controls
+ */
+function railGroup(controls) {
+  const gm = Boolean(game.user?.isGM);
+  /** @type {Record<string, any>} */
+  const tools = {};
+  for (const [view, icon] of Object.entries(VIEWS)) {
+    // a switch the GM or a scene change made is followed by syncRail; only a click here makes one
+    const onChange = (/** @type {Event} */ event, /** @type {boolean} */ active) => {
+      if (active && /** @type {HTMLElement|null} */ (event?.target)?.dataset?.tool === view) void screen()?.setView(view);
+    };
+    // Foundry lets a seat select tokens under a tool that says so: a click on the carousel does
+    tools[view] = { name: view, title: `SOTS-EXTRAS.Screen.Tool.${view}`, icon: `fa-solid ${icon}`, order: Object.keys(tools).length, interaction: true, control: true, onChange };
+  }
+  for (const [pane, icon] of Object.entries(gm ? DRAWERS.gm : DRAWERS.player)) {
+    const label = !gm && pane === "clues" ? "leads" : pane;
+    tools[pane] = { name: pane, title: `SOTS-EXTRAS.Screen.Tool.${label}`, icon: `fa-solid ${icon}`, order: Object.keys(tools).length, toggle: true, active: screen()?.pane === pane, onChange: () => void screen()?.togglePane(pane) };
+  }
+  controls[RAIL] = { name: RAIL, title: "SOTS-EXTRAS.Screen.Title", icon: "fa-solid fa-masks-theater", order: 99, visible: true, activeTool: "stage", tools, onChange: () => setTimeout(syncRail) };
+}
+
+/** Shows on the scene controls what the screen shows, however it was changed, and marks Handouts while a fight keeps one off the stage. */
+function syncRail() {
+  const app = screen();
+  const rail = /** @type {any} */ (ui.controls);
+  if (!app || rail?.control?.name !== RAIL) return;
+  if (rail.tool?.name !== app.view) void rail.activate({ tool: app.view });
+  for (const [name, tool] of Object.entries(/** @type {Record<string, any>} */ (rail.tools))) {
+    const button = rail.element?.querySelector(`button.tool[data-tool="${name}"]`);
+    if (tool.toggle) {
+      tool.active = app.pane === name;
+      button?.setAttribute("aria-pressed", String(tool.active));
+    }
+    if (name === "handouts") for (const cls of [MODULE_ID, "sots-rail-waiting"]) button?.classList.toggle(cls, Boolean(stageNow().presented && fightNow()));
+  }
+}
+
+/** The GM's additions to Foundry's scene navigation: the adventure picked, once the world holds more than one, and a new scene or adventure. */
+function navTools() {
+  const nav = document.getElementById("scene-navigation");
+  if (!game.user?.isGM || !nav) return;
+  const run = running()?.id;
+  const list = adventures();
+  const esc = (/** @type {unknown} */ v) => foundry.utils.escapeHTML(String(v));
+  const label = (/** @type {string} */ key) => `data-tooltip="${esc(t(key))}" aria-label="${esc(t(key))}"`;
+  const picker = list.length > 1 ? `<select name="adventure" aria-label="${esc(t("Adventure"))}">${list.map((/** @type {any} */ j) => `<option value="${esc(j.id)}"${j.id === run ? " selected" : ""}>${esc(j.name)}</option>`).join("")}</select>` : "";
+  const html = `${picker}${run ? `<button type="button" class="ui-control icon fa-solid fa-plus" data-sots-nav="scene" ${label("NewScene")}></button>` : ""}<button type="button" class="ui-control icon fa-solid fa-book-medical" data-sots-nav="adventure" ${label("NewAdventure")}></button>`;
+  const had = /** @type {HTMLElement|null} */ (nav.querySelector(".sots-nav-tools"));
+  if (had?.dataset.sots === html) return;
+  had?.remove();
+  const row = document.createElement("div");
+  row.className = `${MODULE_ID} sots-nav-tools`;
+  row.dataset.sots = html;
+  row.innerHTML = html;
+  row.querySelector("select")?.addEventListener("change", (event) => void screen()?.runAdventure(/** @type {HTMLSelectElement} */ (event.target).value));
+  row.querySelector("[data-sots-nav=scene]")?.addEventListener("click", () => void beginScene());
+  row.querySelector("[data-sots-nav=adventure]")?.addEventListener("click", () => void beginAdventure());
+  nav.append(row);
+  screen()?.refit();
+}
+
 /** Opens the scene screen, or brings it forward. */
 export function openScreen() {
   const open = foundry.applications.instances.get("sots-extras-dashboard");
@@ -1316,8 +1265,6 @@ export function registerDashboard() {
   opener.open = (scene) => void openOnScreen(scene);
   const rerender = () => void foundry.applications.instances.get("sots-extras-dashboard")?.render();
   Hooks.once("init", () => {
-    // the rail's scene section, its own partial
-    void foundry.applications.handlebars.loadTemplates({ sotsSceneRail: `modules/${MODULE_ID}/templates/scene-rail.hbs` });
     // every GM's open screen follows the table's progress
     game.settings?.register(MODULE_ID, DASHBOARD, /** @type {any} */ ({ scope: "world", config: false, type: Object, default: {}, onChange: rerender }));
     // every seat's open screen follows the stage
@@ -1325,9 +1272,13 @@ export function registerDashboard() {
   });
   // the screen is there from the start on every seat, as the canvas is
   Hooks.once("ready", () => {
-    void openScreen();
+    void openScreen().then(toRail);
     void curateNavigation();
   });
+  // the scene controls open on the screen's own group while it is the scene
+  const toRail = () => {
+    if (/** @type {any} */ (globalThis).canvas?.ready && screen() && screen()?.view !== "canvas") void /** @type {any} */ (ui.controls)?.activate({ control: RAIL });
+  };
   // a scene added to an adventure, by import or by hand, joins the navigation if its adventure runs
   const curate = foundry.utils.debounce(() => void curateNavigation(), 250);
   Hooks.on("createScene", (/** @type {any} */ scene) => {
@@ -1337,6 +1288,8 @@ export function registerDashboard() {
   Hooks.on("updateScene", (/** @type {any} */ scene, /** @type {any} */ change) => {
     if (change.active === true && onScreen(scene) && game.users?.activeGM?.isSelf) void screen()?.followActive(scene);
   });
+  Hooks.on("renderSceneNavigation", navTools);
+  Hooks.on("renderSceneControls", syncRail);
   // the frame's tools moving or folding move the room the screen has
   // the navigation's list slides open: the screen makes room once it has
   Hooks.on("collapseSceneNavigation", () => setTimeout(() => screen()?.refit(), 300));
@@ -1347,13 +1300,10 @@ export function registerDashboard() {
     void screen()?.setBoard(Boolean(canvas.scene) && !onScreen(canvas.scene));
     // the first draw comes before the world is ready; the ready hook opens the screen then
     if (game.ready && game.user?.isGM && onScreen(canvas.scene)) void openOnScreen(canvas.scene);
+    // Foundry goes back to the tokens' tools on every canvas it draws
+    setTimeout(toRail);
   });
-  // the token tools' Scene screen toggle steps the screen aside for the canvas, or brings it back
-  Hooks.on("getSceneControlButtons", (/** @type {any} */ controls) => {
-    const tools = controls?.tokens?.tools;
-    if (!tools) return;
-    tools.sotsScreen = { name: "sotsScreen", title: "SOTS-EXTRAS.Screen.Toggle", icon: "fa-solid fa-masks-theater", order: 99, toggle: true, visible: true, active: !screen()?.board, onChange: () => void screen()?.setBoard(!screen()?.board) };
-  });
+  Hooks.on("getSceneControlButtons", railGroup);
   // tokens shown or hidden, and the leads journal written, change what a seat sees
   for (const hook of ["updateToken", "createToken", "deleteToken", "canvasReady", "updateJournalEntryPage", "createJournalEntryPage", "updateCombat", "deleteCombat", "updateCombatant", "createCombatant", "targetToken", "createChatMessage", "updateActor", "updateScene"]) Hooks.on(/** @type {any} */ (hook), rerender);
 }

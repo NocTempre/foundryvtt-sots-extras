@@ -1,10 +1,11 @@
 /*
- * The scene screen, as the design board lays it out: a title bar with the
- * scene, the Map / Stage switch and where it leads; a rail on the left; the
- * stage in the middle with what is presented, who speaks and the cast strip;
- * panes folded into tabs on the right.
+ * The scene screen: the scene's art over the whole canvas, under Foundry's own
+ * frame, with no bar or border of its own. On it stand the drawer opened from
+ * the scene controls, the GM's beat under the scene navigation, and the stage:
+ * what is presented, who speaks and the cast. In a fight the carousel
+ * (carousel.css) takes the stage's place.
  *
- * Its skin is the hero sheet's book page (sheet.css sets ink, paper and text
+ * Its paper is the hero sheet's book page (sheet.css sets ink, paper and text
  * on this window too); Foundry sets its scale: every size is in rem, so the
  * core Font Size setting grows the whole screen. One token block, no colour
  * outside it. Amber means one thing only: what is live at the table now.
@@ -27,7 +28,6 @@
   --sots-extras-morale: #3156a6;
   --sots-extras-empty: #9a948a;
   --sots-extras-shadow: rgb(0 0 0 / 45%);
-  --sots-extras-bar: 2.5rem;
   --sots-extras-display: "Uncial Antiqua", "EB Garamond", serif;
   --sots-extras-serif: "EB Garamond", georgia, serif;
 }
@@ -46,11 +46,6 @@
   z-index: 2;
 }
 
-/* the room around the screen, where the frame's tools sit, is the night, as a map's edge would be */
-.sots-extras.sots-dashboard:not(.is-tucked) {
-  background: var(--sots-extras-night);
-}
-
 .sots-extras.sots-dashboard > .window-header {
   display: none;
 }
@@ -62,14 +57,11 @@
 }
 
 .sots-extras.sots-dashboard .sots-screen {
-  display: grid;
-  grid-template-rows: var(--sots-extras-bar) minmax(0, 1fr);
   width: 100%;
   height: 100%;
-  container-type: inline-size;
 }
 
-/* Buttons. Secondary by default: paper with an ink rule. The fight pane's chat cards keep core's own. */
+/* Buttons. Secondary by default: paper with an ink rule. */
 .sots-extras.sots-dashboard :where(button) {
   display: inline-flex;
   gap: 0.25rem;
@@ -142,85 +134,67 @@
   opacity: 1;
 }
 
-/* the title bar */
-.sots-extras.sots-dashboard .sots-screen-bar {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-  min-width: 0;
-  padding: 0 0.625rem;
-  background: var(--sots-extras-night);
-  color: var(--sots-extras-on-night);
-  font-size: 0.9375rem;
-}
-
-/* the viewed scene's accent (accent.mjs) edges the bar */
-.sots-extras.sots-dashboard:where(body[data-sots-extras-accent] *) .sots-screen-bar {
-  box-shadow: inset 0 -0.1875rem 0 var(--sots-extras-accent);
-}
-
-.sots-extras.sots-dashboard .is-player .sots-screen-bar {
-  background: var(--sots-extras-night-soft);
-}
-
-/* the adventure, first on the bar; the scene's name is the navigation's to show */
-.sots-extras.sots-dashboard .sots-screen-bar select[name="adventure"] {
-  min-width: 0;
-  max-width: 14rem;
-  height: auto;
-  padding: 0 0.25rem;
-  border: 1px solid color-mix(in srgb, var(--sots-extras-on-night) 35%, transparent);
-  background: none;
-  color: inherit;
-  font: 600 0.875rem/1.2 var(--sots-extras-serif);
-  font-variant: small-caps;
-  text-overflow: ellipsis;
-}
-
-.sots-extras.sots-dashboard .sots-screen-bar select option {
-  background: var(--sots-extras-night);
-  font-family: var(--sots-extras-serif);
-}
-
 .sots-extras.sots-dashboard .sots-dashboard-kind {
   font-style: italic;
   opacity: 0.85;
 }
 
-/* the body: rail, stage, tabs, pane */
+/* the scene's art, over the whole canvas and under Foundry's frame, darker at its edges where the frame's tools sit */
+.sots-extras.sots-dashboard:not(.is-tucked) {
+  background: radial-gradient(ellipse 80% 75% at 50% 45%, transparent 35%, color-mix(in srgb, var(--sots-extras-night) 85%, transparent)), var(--sots-extras-backdrop, none) center / cover, var(--sots-extras-night);
+}
+
+.sots-extras.sots-dashboard:not(.is-tucked):has(.is-fight) {
+  background: linear-gradient(color-mix(in srgb, var(--sots-extras-night) 70%, transparent), color-mix(in srgb, var(--sots-extras-night) 45%, transparent)), var(--sots-extras-backdrop, none) center / cover, var(--sots-extras-night);
+}
+
+/* the beat over the open drawer, the stage beside both; with no drawer the stage has the whole width under the beat */
 .sots-extras.sots-dashboard .sots-screen-body {
   display: grid;
   position: relative;
-  grid-template-columns: 0 var(--sots-extras-screen-rail, 17rem) minmax(0, 1fr) 2rem 0;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: var(--sots-extras-screen-rail, 17rem) minmax(0, 1fr);
+  gap: 0.5rem;
+  height: 100%;
+}
+
+.sots-extras.sots-dashboard .sots-screen-lead {
+  display: grid;
+  grid-row: 1;
+  grid-column: 1;
+  gap: 0.375rem;
+}
+
+.sots-extras.sots-dashboard .sots-screen-drawer {
+  display: none;
+  grid-row: 2;
+  grid-column: 1;
   min-height: 0;
 }
 
-.sots-extras.sots-dashboard .is-right .sots-screen-body {
-  grid-template-columns: 2rem 0 minmax(0, 1fr) 2rem var(--sots-extras-screen-pane, 17rem);
-}
-
-.sots-extras.sots-dashboard .sots-screen-rail {
-  grid-column: 2;
-}
-
-.sots-extras.sots-dashboard .sots-screen-pane {
-  grid-column: 5;
-}
-
-.sots-extras.sots-dashboard .sots-screen-rail,
-.sots-extras.sots-dashboard .sots-screen-pane {
+.sots-extras.sots-dashboard .is-open .sots-screen-drawer {
   display: flex;
+}
+
+/* a drawer is as tall as what it lists, up to the room there is */
+.sots-extras.sots-dashboard .sots-screen-drawer section[data-pane] {
+  display: flex;
+  flex: 1;
   flex-direction: column;
+  align-self: flex-start;
   min-width: 0;
-  min-height: 0;
-  overflow: hidden;
+  max-height: 100%;
   padding: 0.5rem 0.75rem;
   background: var(--sots-extras-paper);
+  box-shadow: 0 0.25rem 1rem var(--sots-extras-shadow);
+}
+
+.sots-extras.sots-dashboard .sots-screen-drawer section[data-pane].is-folded {
+  display: none;
 }
 
 /* section heads: the sheet's small-caps serif in ink, a rule under */
-.sots-extras.sots-dashboard .sots-screen-rail h4,
-.sots-extras.sots-dashboard .sots-screen-pane h4,
+.sots-extras.sots-dashboard .sots-screen-drawer h4,
 .sots-extras.sots-dashboard .sots-dashboard-looking h5 {
   display: flex;
   gap: 0.5rem;
@@ -236,16 +210,28 @@
   letter-spacing: 0.03em;
 }
 
-.sots-extras.sots-dashboard .sots-screen-rail h4 small,
-.sots-extras.sots-dashboard .sots-screen-pane h4 small {
+.sots-extras.sots-dashboard .sots-screen-drawer :where(h4) small {
   color: var(--sots-extras-muted);
   font: italic 400 0.875rem var(--sots-extras-serif);
   font-variant: normal;
   letter-spacing: 0;
 }
 
+/* a head's own buttons sit at its end, quiet */
+.sots-extras.sots-dashboard .sots-screen-drawer h4 .sots-screen-close,
+.sots-extras.sots-dashboard .sots-screen-drawer h4 .sots-screen-hints {
+  padding: 0 0.25rem;
+  border-color: transparent;
+  background: none;
+  color: var(--sots-extras-ink);
+}
+
+.sots-extras.sots-dashboard .sots-screen-drawer h4 .sots-screen-hints {
+  margin-left: auto;
+}
+
 .sots-extras.sots-dashboard .sots-screen-scroll {
-  flex: 1;
+  flex: 0 1 auto;
   min-height: 0;
   overflow-y: auto;
 }
@@ -447,7 +433,7 @@
   font-size: 0.8125rem;
 }
 
-.sots-extras.sots-dashboard .sots-screen-queue li > span:not(.sots-dashboard-chip) {
+.sots-extras.sots-dashboard .sots-screen-queue :where(li > span:not(.sots-dashboard-chip)) {
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -459,6 +445,13 @@
   padding-inline: 0.375rem;
   border-left: 3px solid var(--sots-extras-live);
   background: var(--sots-extras-live-soft);
+}
+
+.sots-extras.sots-dashboard .sots-screen-thumb {
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
 }
 
 .sots-extras.sots-dashboard .sots-screen-queue img {
@@ -488,24 +481,12 @@
   color: var(--sots-extras-ink);
 }
 
-.sots-extras.sots-dashboard .sots-screen-pane textarea {
-  flex: 1;
-  min-height: 6rem;
+.sots-extras.sots-dashboard .sots-screen-drawer :where(section > textarea) {
+  min-height: 14rem;
   padding: 0.375rem 0.5rem;
   border: 1px solid var(--sots-extras-rule);
   border-radius: 2px;
   background: var(--sots-extras-cream);
-}
-
-.sots-extras.sots-dashboard .sots-screen-pane section {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
-}
-
-.sots-extras.sots-dashboard .sots-screen-pane section.is-folded {
-  display: none;
 }
 
 .sots-extras.sots-dashboard .sots-dashboard-sub,
@@ -516,93 +497,61 @@
 }
 
 .sots-extras.sots-dashboard .sots-screen > .sots-dashboard-empty {
+  max-width: 44rem;
   margin: 0;
   padding: 1.5rem;
   background: var(--sots-extras-paper);
   font-size: 1rem;
 }
 
-/* the folded panes: vertical tabs at the stage's edge */
-.sots-extras.sots-dashboard .sots-screen-fold,
-.sots-extras.sots-dashboard .sots-screen-tabs button {
-  padding: 0.75rem 0;
-  border-radius: 0;
-  background: var(--sots-extras-paper-deep);
-  font-size: 0.875rem;
-  writing-mode: vertical-rl;
-  transform: rotate(180deg);
-}
-
-.sots-extras.sots-dashboard .sots-screen-fold {
-  display: none;
-  grid-column: 1;
-}
-
-.sots-extras.sots-dashboard .sots-screen-tabs {
-  display: flex;
-  grid-column: 4;
-  flex-direction: column;
-  gap: 2px;
-  padding-top: 0.375rem;
-  background: var(--sots-extras-paper);
-  border-left: 1px solid var(--sots-extras-rule);
-}
-
-.sots-extras.sots-dashboard .sots-screen-tabs button.is-on {
-  border-color: var(--sots-extras-ink);
-  background: var(--sots-extras-ink);
-  color: var(--sots-extras-cream);
-}
-
-/* the stage: the scene's backdrop under a dark veil, the page's panels over it; the
-   presented page keeps a readable height, and a short stage scrolls rather than clips */
+/* the stage: the page presented, the line under it as a caption, the cast along the bottom */
 .sots-extras.sots-dashboard .sots-screen-stage {
-  position: relative;
-  grid-column: 3;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(13rem, 1fr) auto auto;
-  gap: 0.5rem;
-  min-height: 0;
-  padding: 0.625rem;
-  overflow: hidden auto;
-  background: var(--sots-extras-backdrop, none) center / cover, var(--sots-extras-night);
-}
-
-.sots-extras.sots-dashboard .sots-screen-stage::after {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--sots-extras-night) 80%, transparent), color-mix(in srgb, var(--sots-extras-night) 35%, transparent)), radial-gradient(ellipse 75% 70% at 50% 45%, transparent 40%, color-mix(in srgb, var(--sots-extras-night) 94%, transparent) 100%);
-  content: "";
-  pointer-events: none;
-}
-
-/* only the presented page's row gives way; the rows under it keep their height, and the stage scrolls */
-.sots-extras.sots-dashboard .sots-screen-stage > * {
-  position: relative;
-  z-index: 1;
-}
-
-.sots-extras.sots-dashboard .sots-screen-top {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0.5rem;
+  display: flex;
+  grid-row: 2;
+  grid-column: 1 / -1;
+  flex-direction: column;
+  gap: 0.625rem;
+  align-items: center;
+  min-width: 0;
   min-height: 0;
 }
 
-.sots-extras.sots-dashboard .sots-screen-presented,
+.sots-extras.sots-dashboard .is-open .sots-screen-stage,
+.sots-extras.sots-dashboard .is-player .sots-screen-stage {
+  grid-row: 1 / -1;
+}
+
+.sots-extras.sots-dashboard .is-open .sots-screen-stage {
+  grid-column: 2;
+}
+
+.sots-extras.sots-dashboard .sots-screen-presented {
+  flex: 0 1 26rem;
+  width: min(100%, 46rem);
+  min-height: 9rem;
+  background: var(--sots-extras-paper);
+  box-shadow: 0 0.5rem 2rem var(--sots-extras-shadow);
+}
+
 .sots-extras.sots-dashboard .sots-screen-speaker {
+  display: grid;
+  flex: none;
+  grid-template-columns: 5rem minmax(0, 1fr);
+  width: min(100%, 38rem);
+  min-height: 5rem;
+  border-left: 4px solid var(--sots-extras-live);
+  background: color-mix(in srgb, var(--sots-extras-night) 88%, transparent);
+  color: var(--sots-extras-on-night);
+}
+
+.sots-extras.sots-dashboard .sots-screen-speaker > div {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
-  min-height: 0;
-  background: var(--sots-extras-paper);
-  box-shadow: 0 0.25rem 0.75rem var(--sots-extras-shadow);
+  padding: 0.25rem 0.75rem;
 }
 
-.sots-extras.sots-dashboard .sots-screen-speaker {
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  width: clamp(11rem, 20cqi, 16rem);
-  outline: 2px solid var(--sots-extras-live);
+.sots-extras.sots-dashboard .sots-screen-speaker b {
+  color: var(--sots-extras-live);
 }
 
 .sots-extras.sots-dashboard .sots-screen-initial {
@@ -616,61 +565,34 @@
   font: 400 1.5rem var(--sots-extras-display);
 }
 
-/* no portrait: a disc with the initial, and the line takes the room */
-.sots-extras.sots-dashboard .sots-screen-speaker:has(> .sots-screen-initial) {
-  grid-template-rows: auto auto minmax(0, 1fr);
-}
-
-.sots-extras.sots-dashboard .sots-screen-speaker > .sots-screen-initial {
-  width: 4.5rem;
-  height: 4.5rem;
-  margin: 0.75rem auto 0.25rem;
-  border-radius: 50%;
-}
-
-/* panel heads: the book's maroon banner */
-.sots-extras.sots-dashboard .sots-screen-presented h3,
-.sots-extras.sots-dashboard .sots-screen-speaker h3 {
-  display: flex;
-  gap: 0.5rem;
-  justify-content: space-between;
-  align-items: baseline;
+.sots-extras.sots-dashboard .sots-screen-handout h3 {
   margin: 0;
-  padding: 0.25rem 0.625rem;
-  overflow: hidden;
+  padding: 0.625rem 0.875rem 0;
   border: 0;
-  background: var(--sots-extras-ink);
-  color: var(--sots-extras-cream);
-  font: 600 1.0625rem/1.3 var(--sots-extras-serif);
-  font-variant: small-caps;
-  letter-spacing: 0.04em;
-  white-space: nowrap;
-}
-
-.sots-extras.sots-dashboard .sots-screen-speaker h3 {
-  background: var(--sots-extras-live);
-  color: var(--sots-extras-text);
-}
-
-.sots-extras.sots-dashboard .sots-screen-presented h3 small,
-.sots-extras.sots-dashboard .sots-screen-speaker h3 small {
-  min-width: 0;
-  overflow: hidden;
-  font: italic 400 0.875rem var(--sots-extras-serif);
-  font-variant: normal;
-  letter-spacing: 0;
-  text-overflow: ellipsis;
-  opacity: 0.9;
+  color: var(--sots-extras-ink);
+  font: 400 1.375rem/1.25 var(--sots-extras-display);
 }
 
 .sots-extras.sots-dashboard .sots-screen-handout {
   display: grid;
-  grid-template-columns: 42% minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: 44% minmax(0, 1fr);
+  height: 100%;
+}
+
+.sots-extras.sots-dashboard .sots-screen-handout > div {
   min-height: 0;
+  overflow-y: auto;
 }
 
 .sots-extras.sots-dashboard .sots-screen-handout.is-picture {
+  grid-template-rows: minmax(0, 1fr) auto;
   grid-template-columns: 1fr;
+}
+
+.sots-extras.sots-dashboard .sots-screen-handout.is-picture h3 {
+  padding: 0.25rem 0.875rem;
+  font-size: 1.125rem;
 }
 
 .sots-extras.sots-dashboard .sots-screen-handout img,
@@ -691,28 +613,26 @@
 
 .sots-extras.sots-dashboard .sots-screen-handout p {
   margin: 0;
-  padding: 0.625rem 0.875rem;
-  overflow-y: auto;
+  padding: 0.5rem 0.875rem 0.75rem;
   font-size: 1.0625rem;
   line-height: 1.45;
 }
 
 .sots-extras.sots-dashboard .sots-screen-nothing {
+  flex: 0 1 18rem;
+  align-content: center;
   margin: 0;
-  padding: 0.75rem;
-  color: var(--sots-extras-muted);
-  font-style: italic;
-}
-
-.sots-extras.sots-dashboard .sots-screen-stage > .sots-screen-nothing {
   color: var(--sots-extras-on-night);
+  font-size: 1.0625rem;
+  font-style: italic;
+  text-shadow: 0 1px 4px var(--sots-extras-night);
 }
 
 .sots-extras.sots-dashboard .sots-screen-speaker p,
 .sots-extras.sots-dashboard .sots-screen-speaker textarea {
   min-height: 0;
   margin: 0;
-  padding: 0.375rem 0.625rem;
+  padding: 0;
   overflow-y: auto;
   border: 0;
   background: none;
@@ -726,18 +646,16 @@
 
 /* the cast strip: the scene's people, then the heroes */
 .sots-extras.sots-dashboard .sots-screen-foot {
-  display: flex;
-  gap: 0.5rem;
-  align-items: flex-end;
+  flex: none;
+  max-width: 100%;
+  margin-top: auto;
 }
 
 .sots-extras.sots-dashboard .sots-screen-strip {
   display: flex;
-  flex: 1;
-  gap: 0.375rem;
-  min-width: 0;
+  gap: 0.5rem;
   margin: 0;
-  padding: 0.25rem 0.125rem;
+  padding: 0.25rem;
   overflow-x: auto;
   list-style: none;
 }
@@ -830,24 +748,24 @@
   background: color-mix(in srgb, var(--sots-extras-on-night) 35%, transparent);
 }
 
-.sots-extras.sots-dashboard .sots-screen-foot .sots-screen-ready {
+.sots-extras.sots-dashboard .sots-screen-drawer .sots-screen-ready {
+  width: 100%;
   border-color: var(--sots-extras-foe);
   background: var(--sots-extras-foe);
   color: var(--sots-extras-cream);
   font-weight: 600;
 }
 
-.sots-extras.sots-dashboard .sots-screen-foot .sots-screen-ready:hover {
+.sots-extras.sots-dashboard .sots-screen-drawer .sots-screen-ready:hover {
   background: var(--sots-extras-foe-soft);
 }
 
-/* under the stage: what the scene reveals, then the beat the GM is on */
-.sots-extras.sots-dashboard .sots-screen-revelation,
-.sots-extras.sots-dashboard .sots-screen-beat {
-  margin: 0;
-  padding: 0.375rem 0.75rem;
+/* what the scene reveals, over its clues */
+.sots-extras.sots-dashboard .sots-screen-revelation {
+  margin: 0 0 0.375rem;
+  padding: 0.25rem 0.5rem;
   border-left: 4px solid var(--sots-extras-ink);
-  background: var(--sots-extras-paper);
+  background: var(--sots-extras-paper-deep);
   font-size: 0.9375rem;
 }
 
@@ -856,24 +774,49 @@
   font-variant: small-caps;
 }
 
+/* the beat the GM is on: back, where the scene is, on */
 .sots-extras.sots-dashboard .sots-screen-beat {
-  border-left-color: var(--sots-extras-night-soft);
+  display: grid;
+  grid-template-columns: 2.125rem minmax(0, 1fr) 2.125rem;
+  background: var(--sots-extras-paper);
+  box-shadow: 0 2px 0.5rem var(--sots-extras-shadow);
 }
 
-.sots-extras.sots-dashboard .sots-screen-beat header {
-  display: flex;
-  gap: 0.375rem;
-  align-items: center;
+.sots-extras.sots-dashboard .sots-screen-beat button {
+  padding: 0;
+  border-color: var(--sots-extras-ink);
+  border-radius: 0;
+  background: var(--sots-extras-ink);
+  color: var(--sots-extras-cream);
 }
 
-.sots-extras.sots-dashboard .sots-screen-beat-step {
-  flex: 0 0 auto;
+.sots-extras.sots-dashboard .sots-screen-beat span {
+  display: grid;
+  padding: 0.125rem 0.375rem;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.sots-extras.sots-dashboard .sots-screen-beat small {
   color: var(--sots-extras-muted);
-  font-size: 0.875rem;
-  font-variant: small-caps;
+  font-size: 0.8125rem;
 }
 
-.sots-extras.sots-dashboard .sots-screen-beat .sots-screen-beat-title {
+.sots-extras.sots-dashboard .sots-screen-beat b {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* its heading and note, edited where its clues are */
+.sots-extras.sots-dashboard .sots-screen-beatedit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-bottom: 0.375rem;
+}
+
+.sots-extras.sots-dashboard .sots-screen-beatedit .sots-screen-beat-title {
   flex: 1;
   min-width: 0;
   height: auto;
@@ -882,83 +825,25 @@
   border-bottom: 1px solid var(--sots-extras-rule);
   border-radius: 0;
   background: transparent;
-  font-size: 1rem;
   font-weight: 700;
 }
 
-.sots-extras.sots-dashboard .sots-screen-beat header :where(button) {
-  flex: 0 0 auto;
-}
-
-.sots-extras.sots-dashboard .sots-screen-beat .sots-screen-beat-note {
-  width: 100%;
-  min-height: 3.5em;
-  max-height: 9em;
-  margin: 0.25rem 0 0;
-  padding: 0;
+.sots-extras.sots-dashboard .sots-screen-beatedit .sots-screen-beat-note {
+  flex: 0 0 100%;
+  min-height: 3em;
+  max-height: 12em;
+  padding: 0.125rem 0;
   border: 0;
   background: transparent;
   font-size: 0.9375rem;
   resize: vertical;
+  field-sizing: content;
 }
 
-/* a fight lays over the scene (SotS has no tactical map): a wine title bar, the
-   fight's panel atop the rail, the turn's foot over the bottom of the stage,
-   and who is up in the carousel across the top (carousel.css) */
-.sots-extras.sots-dashboard .is-fight .sots-screen-bar {
-  background: var(--sots-extras-foe);
-}
-
-.sots-extras.sots-dashboard .sots-fight-panel {
-  margin-bottom: 0.5rem;
-  padding-bottom: 0.5rem;
-  border-bottom: 2px solid var(--sots-extras-foe);
-}
-
-/* in a fight the rail scrolls as one: the fight's panel, then the clues, nothing cut short */
-.sots-extras.sots-dashboard .is-fight .sots-screen-rail {
-  overflow-y: auto;
-}
-
-.sots-extras.sots-dashboard .is-fight .sots-screen-rail > *,
-.sots-extras.sots-dashboard .is-fight .sots-screen-rail .sots-screen-scroll {
-  flex: none;
-  overflow: visible;
-}
-
-.sots-extras.sots-dashboard .sots-fight-foes,
 .sots-extras.sots-dashboard .sots-fight-pools {
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-.sots-extras.sots-dashboard .sots-fight-pools {
-  margin-bottom: 0.75rem;
-}
-
-.sots-extras.sots-dashboard .sots-fight-foes li {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 0.5rem;
-  justify-content: space-between;
-  align-items: center;
-  padding: 0.375rem 0;
-  border-bottom: 1px solid var(--sots-extras-rule);
-}
-
-.sots-extras.sots-dashboard .sots-fight-line {
-  flex: 0 0 100%;
-  color: var(--sots-extras-muted);
-  font-size: 0.8125rem;
-}
-
-.sots-extras.sots-dashboard .sots-fight-foes li.is-hidden {
-  opacity: 0.6;
-}
-
-.sots-extras.sots-dashboard .sots-fight-foes li.is-defeated b {
-  text-decoration: line-through;
 }
 
 .sots-extras.sots-dashboard .sots-fight-pools li {
@@ -993,113 +878,26 @@
   background: var(--sots-extras-morale);
 }
 
-/* the GM's foe circles set the track on a click */
-.sots-extras.sots-dashboard .sots-fight-pips i[data-action] {
-  width: 0.625rem;
-  height: 0.625rem;
-  cursor: pointer;
+/* the bar that sizes the drawer sits on its edge (scripts/dividers.mjs) */
+.sots-extras.sots-dashboard :where(.sots-screen-body > .sots-divider) {
+  display: none;
+  grid-row: 2;
+  grid-column: 2;
+  left: -0.5rem;
 }
 
-.sots-extras.sots-dashboard .sots-fight-step {
-  display: inline-flex;
-  gap: 0.25rem;
-  align-items: center;
-  font-size: 0.8125rem;
+.sots-extras.sots-dashboard .is-open :where(.sots-screen-body > .sots-divider) {
+  display: block;
 }
 
-.sots-extras.sots-dashboard .sots-fight-step button {
-  width: 1.25rem;
-  height: 1.25rem;
-  padding: 0;
-  line-height: 1;
-}
-
-.sots-extras.sots-dashboard .sots-fight-acts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem;
-  margin-top: 0.25rem;
-}
-
-/* A player's turn: attack and target in the left rail; the turn passes from its chat card as the combat mock lays them out */
-.sots-extras.sots-dashboard .sots-fight-turn p {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem;
-  align-items: center;
-  margin: 0 0 0.5rem;
-}
-
-.sots-extras.sots-dashboard .sots-fight-turn .sots-fight-label {
-  min-width: 5rem;
-  color: var(--sots-extras-ink);
-}
-
-.sots-extras.sots-dashboard .sots-fight-turn .sots-fight-chip {
-  width: auto;
-  min-height: 0;
-  padding: 0.0625rem 0.5rem;
-  border: 1px solid var(--sots-extras-ink);
-  border-radius: 2px;
-  background: var(--sots-extras-ink);
-  color: var(--sots-extras-cream);
-  font-size: 0.9375rem;
-  line-height: 1.4;
-}
-
-.sots-extras.sots-dashboard .sots-fight-turn button.sots-fight-chip:hover,
-.sots-extras.sots-dashboard .sots-fight-turn button.sots-fight-chip:focus-visible {
-  border-color: var(--sots-extras-live);
-  background: var(--sots-extras-live);
-  color: var(--sots-extras-text);
-}
-
-.sots-extras.sots-dashboard .sots-fight-turn .sots-fight-chip.is-target {
-  border-color: var(--sots-extras-foe);
-  background: var(--sots-extras-foe);
-}
-
-/* the bars between the rails and the middle sit on the middle's edges (scripts/dividers.mjs) */
-.sots-extras.sots-dashboard .sots-divider {
-  grid-row: 1 / 2;
-  grid-column: 3 / 4;
-}
-
-.sots-extras.sots-dashboard .sots-divider-rail {
-  left: 0;
-}
-
-.sots-extras.sots-dashboard .sots-divider-pane {
-  right: 0;
-}
-
-.sots-extras.sots-dashboard .sots-divider:focus-visible {
+.sots-extras.sots-dashboard .sots-screen-body > .sots-divider:focus-visible {
   outline: 2px solid var(--sots-extras-live);
   outline-offset: -2px;
 }
 
-/* one rail open at a time: a pane opened on the right folds the left rail */
-.sots-extras.sots-dashboard .sots-screen .sots-screen-pane,
-.sots-extras.sots-dashboard .sots-screen .sots-divider-pane {
-  display: none;
-}
-
-.sots-extras.sots-dashboard .is-right .sots-screen-rail,
-.sots-extras.sots-dashboard .is-right .sots-divider-rail {
-  display: none;
-}
-
-.sots-extras.sots-dashboard .is-right .sots-screen-fold,
-.sots-extras.sots-dashboard .is-right .sots-screen-pane {
-  display: flex;
-}
-
-.sots-extras.sots-dashboard .is-right .sots-divider-pane {
-  display: block;
-}
-
 /* the Map: the scenes by their links, the open scene's beats above them */
 .sots-extras.sots-dashboard .sots-screen-map {
+  align-self: stretch;
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -1169,104 +967,39 @@
   font-weight: 700;
 }
 
-/* with room for both, both rails stay open and the right one shows every pane */
-@container (width >= 72rem) {
-  .sots-extras.sots-dashboard .sots-screen-body,
-  .sots-extras.sots-dashboard .is-right .sots-screen-body {
-    grid-template-columns: 0 var(--sots-extras-screen-rail, 18rem) minmax(0, 1fr) 0 var(--sots-extras-screen-pane, 17rem);
-  }
-
-  .sots-extras.sots-dashboard .is-right .sots-screen-rail,
-  .sots-extras.sots-dashboard .sots-screen .sots-screen-pane {
-    display: flex;
-  }
-
-  .sots-extras.sots-dashboard .is-right .sots-divider-rail,
-  .sots-extras.sots-dashboard .sots-screen .sots-divider-pane {
-    display: block;
-  }
-
-  .sots-extras.sots-dashboard .is-right .sots-screen-fold,
-  .sots-extras.sots-dashboard .sots-screen-tabs {
-    display: none;
-  }
-
-  .sots-extras.sots-dashboard .sots-screen-pane section.is-folded {
-    display: flex;
-    flex: 0 1 auto;
-    margin-top: 0.75rem;
-  }
-}
-
-/* tucked for the board: the header bar alone, over the hotbar */
+/* stepped aside for the canvas, only the beat and the drawer stay, and the canvas takes every other click */
 .sots-extras.sots-dashboard.is-tucked {
-  min-height: 0;
+  pointer-events: none;
 }
 
-.sots-extras.sots-dashboard.is-tucked .sots-screen {
-  grid-template-rows: var(--sots-extras-bar);
-}
-
-.sots-extras.sots-dashboard.is-tucked .sots-screen > :not(.sots-screen-bar) {
+.sots-extras.sots-dashboard.is-tucked .sots-screen-stage {
   display: none;
 }
 
-/* the scene's type, typed in place on the night bar */
-.sots-extras.sots-dashboard .sots-screen-bar input[type="text"] {
-  color: inherit;
+.sots-extras.sots-dashboard.is-tucked .sots-screen-lead > *,
+.sots-extras.sots-dashboard.is-tucked .sots-screen-drawer > * {
+  pointer-events: auto;
 }
 
-.sots-extras.sots-dashboard .sots-screen-bar input::placeholder {
-  color: inherit;
-  opacity: 0.6;
+/* what the module adds to Foundry's own frame: the adventure and what is new, beside the scene navigation's first row */
+.sots-extras.sots-nav-tools {
+  position: absolute;
+  top: 0;
+  left: 100%;
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  pointer-events: all;
 }
 
-/* buttons on the night bar: outlined, the one on filled */
-.sots-extras.sots-dashboard .sots-screen-bar button {
-  border-color: color-mix(in srgb, var(--sots-extras-on-night) 35%, transparent);
-  background: transparent;
-  color: var(--sots-extras-on-night);
+.sots-extras.sots-nav-tools :where(select) {
+  width: auto;
+  max-width: 12rem;
 }
 
-.sots-extras.sots-dashboard .sots-screen-bar button:where(:hover) {
-  border-color: var(--sots-extras-on-night);
-  background: var(--sots-extras-night-soft);
-}
-
-/* the views and the bar's actions sit at its right end */
-.sots-extras.sots-dashboard .sots-screen-seg {
-  display: inline-flex;
-  margin-left: auto;
-}
-
-.sots-extras.sots-dashboard .sots-screen-seg button {
-  border-radius: 0;
-}
-
-.sots-extras.sots-dashboard .sots-screen-seg button + button {
-  margin-left: -1px;
-}
-
-.sots-extras.sots-dashboard .sots-screen-seg button:first-child {
-  border-radius: 2px 0 0 2px;
-}
-
-.sots-extras.sots-dashboard .sots-screen-seg button:last-child {
-  border-radius: 0 2px 2px 0;
-}
-
-.sots-extras.sots-dashboard .sots-screen-bar .sots-screen-seg button.is-on,
-.sots-extras.sots-dashboard .sots-screen-bar .sots-screen-board[aria-pressed="true"] {
-  border-color: var(--sots-extras-on-night);
-  background: var(--sots-extras-on-night);
-  color: var(--sots-extras-text);
-  font-weight: 600;
-}
-
-/* adding a scene or an adventure: quiet icons beside the scene trail */
-.sots-extras.sots-dashboard .sots-screen-bar .sots-screen-add {
-  padding: 0 0.375rem;
-  border-color: transparent;
+/* a handout is out, and the fight stands in its place */
+.sots-extras.sots-rail-waiting {
+  box-shadow: inset -0.375rem 0.375rem 0 -0.125rem #e9a03b;
 }
 
 /* the empty screen's ways in: import, or begin by hand */

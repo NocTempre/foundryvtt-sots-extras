@@ -22,13 +22,11 @@ export const PANES = "panes";
 const STEP = 16;
 
 /**
- * Bars placed by code inside each element matching `within`: the scene
- * screen's rail and pane, in the normal and the fight screen alike.
+ * Bars placed by code inside each element matching `within`: the scene screen's drawer.
  * @type {{within: string, cls: string, divider: string, target: string, grow: "end"|"start", min: number, max: number}[]}
  */
 const MOUNTS = [
-  { within: ".sots-screen-body", cls: "sots-divider-rail", divider: "screen-rail", target: '[data-sots-region="rail"]', grow: "end", min: 140, max: 640 },
-  { within: ".sots-screen-body", cls: "sots-divider-pane", divider: "screen-pane", target: '[data-sots-region="pane"]', grow: "start", min: 140, max: 640 },
+  { within: ".sots-screen-body", cls: "sots-divider-rail", divider: "screen-rail", target: '[data-sots-region="drawer"]', grow: "end", min: 200, max: 640 },
 ];
 
 /** @returns {any} */

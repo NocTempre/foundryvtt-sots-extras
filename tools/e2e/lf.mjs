@@ -71,3 +71,28 @@ export async function navTo(gm, n) {
   if (!(await item.isVisible())) await gm.locator("#scene-navigation [data-action=toggleExpand]").click();
   await item.click();
 }
+
+/**
+ * Clicks one of the scene screen's tools in Foundry's scene controls, opening its group first.
+ * @param {import("@playwright/test").Page} page
+ * @param {string} tool
+ */
+export async function rail(page, tool) {
+  const button = page.locator(`#scene-controls-tools [data-tool="${tool}"]`);
+  const group = page.locator('#scene-controls [data-control="sotsScreen"]');
+  if ((await group.getAttribute("aria-pressed")) !== "true") await group.click();
+  await button.click();
+  // off the button, so its tooltip covers nothing
+  await page.mouse.move(700, 4);
+}
+
+/**
+ * Opens one of the scene screen's drawers, unless it is open already.
+ * @param {import("@playwright/test").Page} page
+ * @param {string} pane
+ */
+export async function drawer(page, pane) {
+  const open = page.locator(`#sots-extras-dashboard [data-pane="${pane}"]`);
+  if (!(await open.isVisible())) await rail(page, pane);
+  await open.waitFor({ state: "visible" });
+}

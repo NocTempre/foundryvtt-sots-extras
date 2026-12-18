@@ -192,13 +192,13 @@ export function wire(root, scene, live = false) {
  */
 function listsHtml(a) {
   const rows = rowsOf(a);
-  return `${listHtml("clues", rows.clues)}${listHtml("cast", rows.cast)}${listHtml("foes", rows.foes)}`;
+  return `${listHtml("cast", rows.cast)}${listHtml("foes", rows.foes)}${listHtml("clues", rows.clues)}`;
 }
 
 /**
  * The scene screen's own parts for a scene: its number and type in the
- * header, its links beside the Go buttons they make, and its Scene pane of
- * clues, people and foes. Each field writes as soon as it changes.
+ * head, its links beside the Go buttons they make, and its Cast pane of
+ * people, foes and clues. Each field writes as soon as it changes.
  * @param {any} scene
  * @returns {{head: string, links: string, pane: string}|null}
  */
@@ -210,7 +210,7 @@ export function screenParts(scene) {
   const list = `sots-kinds-screen-${scene.id}`;
   const head = `<span class="sots-scene-head"><b class="sots-dashboard-n" data-tooltip="${esc(t("Number"))}">${esc(a.n)}</b><input type="text" class="sots-dashboard-kind" name="${FLAG}.kind" value="${esc(kindOf(a.kind))}" list="${list}" placeholder="${esc(t("Kind"))}" aria-label="${esc(t("Kind"))}"><datalist id="${list}">${kindsOf(all).map((k) => `<option value="${esc(k)}"></option>`).join("")}</datalist></span>`;
   const linksPart = `<details class="sots-scene-linkedit"><summary data-tooltip="${esc(t("EditLinks"))}" aria-label="${esc(t("EditLinks"))}"><i class="fa-solid fa-route"></i></summary><div class="sots-scene-linkbox">${linksHtml({ outs: links(a.outs), ins: links(a.ins) }, others)}</div></details>`;
-  return { head, links: linksPart, pane: `<div class="sots-scene-edit">${numberHtml(Number(a.n))}${listsHtml(a)}</div>` };
+  return { head, links: linksPart, pane: `<div class="sots-scene-edit">${listsHtml(a)}${numberHtml(Number(a.n))}</div>` };
 }
 
 /**

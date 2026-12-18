@@ -1,15 +1,14 @@
 <div class="sots-carousel-body">
 {{#if fight}}
-<ol class="sots-carousel-row">
-  <li class="sots-carousel-round">{{fight.round}}</li>
-  {{#each fight.turns}}
-  <li class="combatant sots-carousel-turn is-{{state}} {{#if foe}}is-foe{{/if}} {{#if hidden}}is-hidden{{/if}} {{#if isDefeated}}is-defeated{{/if}} {{#if targeted}}is-targeted{{/if}}" data-combatant-id="{{id}}" role="button" tabindex="0" aria-label="{{label}}" data-tooltip="{{label}}">
-    <span class="sots-carousel-face"><img class="sots-carousel-img" src="{{img}}" alt=""></span>
-    <span class="sots-carousel-name">{{name}}</span>
-    {{#if health.length}}<span class="sots-carousel-tracks"><span class="sots-carousel-dots is-health">{{#each health}}<i class="{{#unless this}}is-empty{{/unless}}"></i>{{/each}}</span><span class="sots-carousel-dots is-morale">{{#each morale}}<i class="{{#unless this}}is-empty{{/unless}}"></i>{{/each}}</span></span>{{/if}}
-    {{#if effects.icons.length}}<span class="sots-carousel-effects" data-tooltip-html="{{effects.tooltip}}">{{#each effects.icons}}<img src="{{img}}" alt="{{name}}">{{/each}}</span>{{/if}}
-  </li>
-  {{/each}}
-</ol>
+<p class="sots-carousel-round">{{fight.round}}</p>
+{{#if fight.large}}
+<div class="sots-carousel-fight">
+  <ol class="sots-carousel-side">{{#each fight.heroes}}{{> "modules/sots-extras/templates/carousel-turn.hbs" this}}{{/each}}</ol>
+  <ol class="sots-carousel-up">{{#each fight.up}}{{> "modules/sots-extras/templates/carousel-turn.hbs" this}}{{/each}}</ol>
+  <ol class="sots-carousel-side">{{#each fight.foes}}{{> "modules/sots-extras/templates/carousel-turn.hbs" this}}{{/each}}</ol>
+</div>
+{{else}}
+<ol class="sots-carousel-row">{{#each fight.turns}}{{> "modules/sots-extras/templates/carousel-turn.hbs" this}}{{/each}}</ol>
+{{/if}}
 {{/if}}
 </div>

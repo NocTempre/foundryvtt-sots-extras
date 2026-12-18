@@ -51,7 +51,7 @@
   line-height: 1;
 }
 
-/* The screen's header: the scene's number, then its type typed in place */
+/* The scene's number, then its type typed in place */
 .sots-extras .sots-scene-head {
   display: inline-flex;
   gap: 0.375rem;
@@ -108,7 +108,11 @@
 
 /* A scene opened to prepare: marked, and nothing on it reaches the table */
 .sots-extras .sots-scene-prep {
-  padding: 0.125rem 0.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  align-items: center;
+  padding: 0.25rem 0.5rem;
   background: var(--sots-extras-foe, #80184e);
   color: var(--sots-extras-cream, #f8f1e4);
   font-size: 0.875rem;
@@ -121,36 +125,54 @@
   display: none;
 }
 
-/* The rail's scene section: the leads out, then the scene's inventory */
+/* The clues drawer ends on the leads out; the cast drawer holds the scene's inventory */
+.sots-extras .sots-scene-leads,
 .sots-extras .sots-scene-rail {
   display: grid;
   gap: 0.5rem;
   margin-top: 0.5rem;
-  padding-top: 0.5rem;
-  border-top: 1px solid var(--sots-extras-rule, rgb(110 31 23 / 22%));
 }
 
-.sots-extras .sots-scene-rail h4 {
+.sots-extras .sots-scene-leads h4 {
   display: flex;
   gap: 0.375rem;
   align-items: center;
 }
 
-.sots-extras .sots-scene-rail .sots-scene-goes {
+.sots-extras .sots-scene-leads .sots-scene-goes {
   display: flex;
   flex-wrap: wrap;
   gap: 0.375rem;
   margin: 0;
 }
 
-.sots-extras .sots-scene-rail .sots-scene-linkbox {
+.sots-extras .sots-scene-leads .sots-scene-linkbox {
   position: static;
   width: auto;
 }
 
-.sots-extras .sots-scene-inventory summary {
-  color: var(--sots-extras-ink, #6e1f17);
-  cursor: pointer;
-  font-weight: 600;
-  font-variant: small-caps;
+/* in the drawer's width a row's note goes under its name, its button beside both */
+.sots-extras .sots-scene-rail .sots-scene-list {
+  padding: 0;
+}
+
+.sots-extras .sots-scene-rail .sots-scene-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 0.375rem;
+}
+
+.sots-extras .sots-scene-rail .sots-scene-list li small {
+  grid-row: 2;
+  grid-column: 1;
+}
+
+.sots-extras .sots-scene-rail .sots-scene-list li button {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+}
+
+.sots-extras .sots-scene-rail .sots-scene-number input {
+  background: var(--sots-extras-paper, #ede6da);
+  color: var(--sots-extras-text, #2b1a14);
 }

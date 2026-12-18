@@ -199,6 +199,7 @@
         </ul>
         {{#if isGM}}{{#if cast.length}}<button type="button" class="sots-screen-ready" data-action="ready">{{localize "SOTS-EXTRAS.Dashboard.Ready"}}</button>{{/if}}{{/if}}
       </div>
+      {{#if revelation}}<p class="sots-screen-revelation"><b>{{localize "SOTS-EXTRAS.Screen.Revelation"}}</b> {{revelation}}</p>{{/if}}
     </main>
     <nav class="sots-screen-tabs">
       {{#each panes}}<button type="button" class="{{#if open}}is-on{{/if}}" data-action="fold" data-pane="{{id}}">{{label}}</button>{{/each}}

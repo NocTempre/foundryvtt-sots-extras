@@ -448,7 +448,7 @@
   position: relative;
   grid-column: 3;
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) auto auto;
   gap: 6px;
   min-height: 0;
   padding: 8px;
@@ -664,6 +664,14 @@
 .sots-extras.sots-dashboard .sots-screen-sep {
   flex: 0 0 1px;
   background: #efe9dc55;
+}
+
+.sots-extras.sots-dashboard .sots-screen-revelation {
+  margin: 0;
+  padding: 3px 8px;
+  border-left: 4px solid #4e245c;
+  background: var(--sots-extras-rule);
+  font-size: 12.5px;
 }
 
 .sots-extras.sots-dashboard .sots-screen-ready {

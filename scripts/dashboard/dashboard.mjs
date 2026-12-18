@@ -261,6 +261,8 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
       show: own.filter((/** @type {any} */ p) => p.type === "image").map((/** @type {any} */ p) => ({ id: p.id, name: p.name.slice(scene.title.length + 1).trim(), src: p.src, on: stage.presented?.page === p.id })),
       pages: own.map((/** @type {any} */ p) => ({ id: p.id, name: p.name })),
       panes: ["next", "pages", "notes"].map((p) => ({ id: p, label: s(`Pane.${p}`), open: this.#pane === p })),
+      // what the scene reveals, pinned under the stage for the GM
+      revelation: String(scene?.revelation ?? ""),
       // the GM's notes live on the GM-only journal, never in a setting every seat reads
       notes: String(journal.getFlag(MODULE_ID, "notes")?.[scene?.n] ?? ""),
       scene: scene && {

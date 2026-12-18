@@ -16,6 +16,7 @@
  * @property {string} follow the bullet glyph of a follow-up clue
  * @property {string} any every ability of a group finds it, the group's name in group 1
  * @property {string[]} [wild] abilities, by name, that can always uncover a core clue
+ * @property {string} [revelation] a section heading whose first paragraph says what the scene reveals
  */
 /**
  * @typedef {object} Clue
@@ -31,7 +32,7 @@
  * @property {string} [after] the clue it follows from
  */
 /** @typedef {{title: string, clues: Clue[]}} Section */
-/** @typedef {{n: number, title: string, from: number, sections: Section[]}} TypedScene the scene's number, title, first page and clues */
+/** @typedef {{n: number, title: string, from: number, sections: Section[], revelation?: string}} TypedScene the scene's number, title, first page, clues and what it reveals */
 
 /**
  * An ability's name as a pattern: case, the kind of apostrophe, a dropped
@@ -136,8 +137,11 @@ export function typedScenes(blocks, abilities, patterns, foes = []) {
   const scene = new RegExp(patterns.scene);
   /** @type {TypedScene[]} */
   const scenes = [];
+  const revelation = patterns.revelation ? new RegExp(patterns.revelation) : null;
   /** @type {Clue|null} */
   let parent = null;
+  // after the revelation's heading, its first paragraph is what the scene reveals
+  let reveal = false;
   for (const b of blocks) {
     if (b.level === 1) {
       const m = b.text.match(scene);
@@ -153,6 +157,12 @@ export function typedScenes(blocks, abilities, patterns, foes = []) {
     if (b.level > 0) {
       current.sections.push({ title: b.text, clues: [] });
       parent = null;
+      reveal = Boolean(revelation?.test(b.text));
+      continue;
+    }
+    if (reveal && !b.bullet) {
+      current.revelation = b.text;
+      reveal = false;
       continue;
     }
     if (!b.bullet) continue;

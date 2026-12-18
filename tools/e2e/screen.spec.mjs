@@ -45,6 +45,8 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     await open(gm);
     const dash = gm.locator("#sots-extras-dashboard");
     await expect(dash.locator("select[name=scene]")).toHaveValue("1");
+    // what Scene 1 reveals is pinned under the stage, for the GM
+    await expect(dash.locator(".sots-screen-revelation")).not.toBeEmpty();
 
     // docked: inside the window, clear of the tool bar, the sidebar and the hotbar
     const box = await dash.boundingBox();
@@ -80,8 +82,9 @@ test("the scene screen docks at the smallest screen and gives the player only wh
       const g = /** @type {any} */ (game);
       const journal = g.journal.find((/** @type {any} */ j) => j.getFlag("sots-extras", "scenes"));
       const progress = Object.values(g.settings.get("sots-extras", "dashboard"))[0] ?? { found: {} };
-      const clues = journal.getFlag("sots-extras", "scenes")[0].sections.flatMap((/** @type {any} */ x) => x.clues);
-      return [...clues.filter((/** @type {any} */ c) => !(c.id in progress.found)).map((/** @type {any} */ c) => c.text), ...clues.filter((/** @type {any} */ c) => c.gm).map((/** @type {any} */ c) => c.gm)].filter((x) => x && x.length > 12);
+      const first = journal.getFlag("sots-extras", "scenes")[0];
+      const clues = first.sections.flatMap((/** @type {any} */ x) => x.clues);
+      return [first.revelation, ...clues.filter((/** @type {any} */ c) => !(c.id in progress.found)).map((/** @type {any} */ c) => c.text), ...clues.filter((/** @type {any} */ c) => c.gm).map((/** @type {any} */ c) => c.gm)].filter((x) => x && x.length > 12);
     });
     expect(secrets.length).toBeGreaterThan(0);
 

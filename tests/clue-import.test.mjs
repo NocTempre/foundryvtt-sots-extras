@@ -80,3 +80,21 @@ test("a scene brings the foes printed within its pages", () => {
   ];
   assert.deepEqual(foesByScene(scenes, foes, 12, blocks, /^Scene (\d+)/), { 1: ["ogre"], 2: ["early", "troll", "last"] });
 });
+
+test("a scene's revelation is the first paragraph under the heading the book gives it", () => {
+  const scenes = typedScenes(
+    [
+      { level: 1, text: "Scene 1: The Bakery" },
+      { level: 2, text: "Reveals?" },
+      { level: 0, text: "The bread is stale." },
+      { level: 0, text: "A second paragraph." },
+      { level: 0, text: "Charm: The baker lies.", bullet: "\u2022" },
+      { level: 1, text: "Scene 2: The Mill" },
+      { level: 0, text: "Charm: Flour.", bullet: "\u2022" },
+    ],
+    ABILITIES,
+    { ...PATTERNS, revelation: "Reveals\\?" },
+  );
+  assert.equal(scenes[0].revelation, "The bread is stale.");
+  assert.equal(scenes[1].revelation, undefined);
+});

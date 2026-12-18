@@ -121,7 +121,8 @@
       "Health": "Health",
       "Morale": "Morale",
       "NoFight": "This scene has no foes to fight; add them to the combat tracker first.",
-      "StartWith": "Start with"
+      "StartWith": "Start with",
+      "Revelation": "Revelation."
     }
   }
 }

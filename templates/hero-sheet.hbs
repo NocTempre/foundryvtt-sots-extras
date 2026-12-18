@@ -133,6 +133,18 @@
         {{/each}}
         </div>
         <button type="button" class="sots-add" data-action="addAbility" aria-label="{{localize 'SOTS-EXTRAS.Sheet.AddAbility'}}"><i class="fa-solid fa-plus"></i></button>
+        {{#if talents.length}}
+        <div class="sots-talents" role="list" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Talent.Title'}}">
+          <span class="sots-talents-title">{{localize "SOTS-EXTRAS.Sheet.Talent.Title"}}</span>
+          {{#each talents}}
+          <span class="sots-talent {{#if open}}is-open{{else}}is-locked{{/if}}" role="listitem" data-tooltip-html="{{notes}}" data-tooltip-class="sots-extras sots-note-tip" data-tooltip-direction="UP">
+            <b>{{name}}</b>
+            <small>{{ability}} · {{#if open}}{{localize "SOTS-EXTRAS.Sheet.Talent.Open"}}{{else}}{{localize "SOTS-EXTRAS.Sheet.Talent.At" n=at}}{{/if}}</small>
+            {{#if open}}{{#if usable}}<button type="button" data-action="talent" data-item-id="{{id}}" data-use="{{use}}" data-talent="{{name}}" aria-label="{{hint}}" data-tooltip="{{hint}}">{{localize "SOTS-EXTRAS.Sheet.Talent.Use"}}</button>{{else}}<em>{{hint}}</em>{{/if}}{{/if}}
+          </span>
+          {{/each}}
+        </div>
+        {{/if}}
       </div>
     </div>
 

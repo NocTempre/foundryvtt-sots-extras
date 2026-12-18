@@ -41,7 +41,18 @@
       "Unimported": "Reminders and band names arrive with an import.",
       "ImportIt": "Import",
       "Or": "or",
-      "TypeIt": "type them"
+      "TypeIt": "type them",
+      "Talent": {
+        "Title": "Talents",
+        "Open": "unlocked",
+        "At": "unlocks at {n}",
+        "Use": "Use",
+        "card": "Dodge from a Warfare hit's card",
+        "heal": "Heal yourself at the full rate",
+        "attack": "Attack: the card says how many more foes it reaches",
+        "announce": "Tell the table you use it",
+        "Used": "{name} uses {talent} ({ability})."
+      }
     },
     "Roll": {
       "TestTitle": "Test: {name}",

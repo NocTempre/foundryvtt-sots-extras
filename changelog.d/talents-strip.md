@@ -1,0 +1,1 @@
+- The hero sheet lists every Talent under the General abilities: locked ones faded with the rating they unlock at, unlocked ones in oxblood with their reminder on hover and a Use button (a combat Talent's attack, Bind Wounds' self-healing, or a card telling the table; Dodge stays on the Warfare hit's card).

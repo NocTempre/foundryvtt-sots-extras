@@ -2223,3 +2223,72 @@
 .sots-extras.sots-chat-pass .sots-pass-to button:disabled {
   opacity: 0.45;
 }
+
+/* The Talents strip under the General abilities: unlocked ones in oxblood, the rest faded with the rating they need */
+.sots-extras.sots-hero .sots-talents {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  align-items: stretch;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid #b7ab97;
+}
+
+.sots-extras.sots-hero .sots-talents-title {
+  flex: 0 0 100%;
+  color: #6e1f1f;
+  font-family: "Uncial Antiqua", serif;
+  font-size: 12px;
+}
+
+.sots-extras.sots-hero .sots-talent {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 6px;
+  align-items: center;
+  padding: 2px 6px;
+  border: 1px solid #b7ab97;
+  background: #f8f5ee;
+  font-family: "EB Garamond", serif;
+  line-height: 1.15;
+}
+
+.sots-extras.sots-hero .sots-talent b {
+  font-size: 13px;
+}
+
+.sots-extras.sots-hero .sots-talent small,
+.sots-extras.sots-hero .sots-talent em {
+  grid-column: 1;
+  color: #6b625a;
+  font-size: 11px;
+}
+
+.sots-extras.sots-hero .sots-talent.is-open {
+  border-color: #6e1f1f;
+  box-shadow: inset 3px 0 0 #6e1f1f;
+}
+
+.sots-extras.sots-hero .sots-talent.is-open small {
+  color: #6e1f1f;
+}
+
+.sots-extras.sots-hero .sots-talent.is-locked {
+  opacity: 0.55;
+}
+
+.sots-extras.sots-hero .sots-talent button[data-action] {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  width: auto;
+  min-height: 0;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 0;
+  background: #6e1f1f;
+  color: #f3ece0;
+  font-family: "EB Garamond", serif;
+  font-size: 12px;
+  line-height: 20px;
+}

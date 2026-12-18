@@ -29,6 +29,7 @@ import { groupAbilities, sortAfter } from "./groups.mjs";
 import { partyPools, setPartyPools } from "./pools.mjs";
 import { MODULE_ID, PACK } from "./pack.mjs";
 import { rollDamage, rollTest, spendInvestigative } from "./rolls.mjs";
+import { healWith } from "../rules/healing.mjs";
 import { heroBands } from "../rules/band-watch.mjs";
 import { rulesValues } from "../rules/rules.mjs";
 import { claimRefresh } from "../rules/refresh.mjs";
@@ -145,6 +146,7 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       jump: HeroSheet.#onJump,
       openImporter: HeroSheet.#onOpenImporter,
       openRules: HeroSheet.#onOpenRules,
+      talent: HeroSheet.guard(HeroSheet.#onTalent),
     },
   };
 
@@ -189,6 +191,15 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         circles: circles(CIRCLES.general, r.rating, r.pool).map((c) => ({ ...c, talent: talent && c.n === (rulesValues().talentRank ?? Number(item.system.unlocks?.[0]?.rating ?? TALENT_CIRCLE)) ? talent : "" })),
       };
     });
+    // each Talent, unlocked at its rank or not yet: what using it does depends on the ability
+    const rank = (/** @type {any} */ r) => Number(rulesValues().talentRank ?? r.unlocks ?? TALENT_CIRCLE);
+    const talents = general
+      .filter((r) => r.talent)
+      .map((r) => {
+        const at = rank({ unlocks: actor.items.get(r.id)?.system.unlocks?.[0]?.rating });
+        const use = r.key === "athletics" ? "card" : r.key === "bind-wounds" ? "heal" : r.combat ? "attack" : "announce";
+        return { id: r.id, name: r.talent, ability: r.name, notes: r.notes, open: r.rating >= at, at, use, usable: use !== "card", hint: t(`Talent.${use}`) };
+      });
     const stats = actor.system.stats ?? {};
     const bands = heroBands(actor);
     const lasting = /** @type {Record<string, number>} */ (actor.getFlag(MODULE_ID, "lasting") ?? {});
@@ -208,6 +219,7 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       editable: this.isEditable,
       // nothing imported this user can read: the sheet says where its reminders and names come from
       unimported: notes.size === 0,
+      talents,
       sheet: {
         trueName: Boolean(sheet.trueName),
         profession: professionOf(actor),
@@ -286,6 +298,28 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
    */
   static async #onClaimPool(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
     await claimRefresh(this.document, target.closest("[data-pool]")?.getAttribute("data-pool") ?? "");
+  }
+
+  /** @this {HeroSheet} */
+  /**
+   * Uses an unlocked Talent: a combat Talent's attack (the card reaches more
+   * foes), Bind Wounds' healing, or a card telling the table it was used.
+   * @this {HeroSheet}
+   * @param {PointerEvent} _event
+   * @param {HTMLElement} target
+   */
+  static async #onTalent(_event, target) {
+    const item = /** @type {any} */ (this.document).items.get(String(target.dataset.itemId));
+    const use = String(target.dataset.use);
+    if (!item) return;
+    if (use === "attack") return rollTest(item);
+    if (use === "heal") return healWith(item);
+    if (use !== "announce") return;
+    const esc = (/** @type {string} */ v) => foundry.utils.escapeHTML(v);
+    await foundry.documents.ChatMessage.create(/** @type {any} */ ({
+      speaker: foundry.documents.ChatMessage.getSpeaker({ actor: /** @type {any} */ (this.document) }),
+      content: `<div class="sots-extras sots-special-card"><p>${esc(t("Talent.Used", { name: String(this.document.name), talent: String(target.dataset.talent), ability: String(item.name) }))}</p></div>`,
+    }));
   }
 
   /** @this {HeroSheet} */

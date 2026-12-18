@@ -33,6 +33,20 @@ test("an unimported sheet points to the import; groups fold and stay folded, edg
     await expect(gm.locator("#sots-extras-importer .sots-importer-shelf")).toBeVisible();
     await gm.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-importer")?.close());
 
+    // every Talent shows under the General abilities: locked with the rating it needs, then unlocked with a Use
+    const talents = sheet.locator(".sots-talent");
+    await expect(talents).toHaveCount(8);
+    await expect(sheet.locator(".sots-talent.is-open")).toHaveCount(0);
+    await gm.evaluate(async (id) => {
+      const pc = /** @type {any} */ (game).actors.get(id);
+      await pc.items.find((/** @type {any} */ i) => i.name === "Stealth").update({ "system.rating": 8, "system.pool": 8 });
+    }, ids.actor);
+    const open = sheet.locator(".sots-talent.is-open");
+    await expect(open).toHaveCount(1);
+    await open.locator("[data-action=talent]").click();
+    await expect(gm.locator("#chat .chat-message, #chat-notifications .chat-message").last()).toContainText("uses");
+    await sheet.locator(".sots-talents").screenshot({ path: `${SHOTS}/talents.png` });
+
     // a group folds under its title, and stays folded when the sheet is drawn again
     const social = sheet.locator(".sots-group").first();
     await social.locator("[data-action=fold]").click();

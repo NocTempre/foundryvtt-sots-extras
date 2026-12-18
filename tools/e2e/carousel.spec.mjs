@@ -45,10 +45,13 @@ test("a running fight shows who is up across the top of every seat", async ({ gm
     const size = (/** @type {string} */ sel) => gm.locator(`#sots-extras-carousel ${sel} .sots-carousel-face`).first().evaluate((e) => e.getBoundingClientRect().width);
     await expect.poll(async () => (await size(".is-now")) > (await size(".sots-carousel-turn:not(.is-now)"))).toBe(true);
     // passed on: the next one is up, and the first has acted
-    const first = await gm.locator("#sots-extras-carousel .is-now").getAttribute("data-combatant");
+    const first = await gm.locator("#sots-extras-carousel .is-now").getAttribute("data-combatant-id");
     await gm.evaluate((([combat, n]) => import(new URL("/modules/sots-extras/scripts/rules/initiative.mjs", location.href).href).then(({ giveTurn }) => { const c = /** @type {any} */ (game).combats.get(combat); return giveTurn(c, c.turns.filter((/** @type {any} */ x) => !x.hidden)[n].id); })), /** @type {const} */ ([ids.combat, 1]));
-    await expect.poll(() => gm.locator("#sots-extras-carousel .is-now").getAttribute("data-combatant")).not.toBe(first);
-    await expect(player.locator(`#sots-extras-carousel [data-combatant="${first}"]`)).toHaveClass(/is-acted/);
+    await expect.poll(() => gm.locator("#sots-extras-carousel .is-now").getAttribute("data-combatant-id")).not.toBe(first);
+    await expect(player.locator(`#sots-extras-carousel [data-combatant-id="${first}"]`)).toHaveClass(/is-acted/);
+    // a click does what the combat tracker's does: the GM's seat selects that token
+    await gm.locator(`#sots-extras-carousel [data-combatant-id="${first}"] .sots-carousel-name`).click();
+    await expect.poll(() => gm.evaluate(() => /** @type {any} */ (globalThis).canvas.tokens.controlled.map((/** @type {any} */ t) => t.combatant?.id))).toEqual([first]);
     fs.mkdirSync("aia-tmp/e2e", { recursive: true });
     await gm.screenshot({ path: "aia-tmp/e2e/carousel-gm.png" });
     await player.screenshot({ path: "aia-tmp/e2e/carousel-player.png" });

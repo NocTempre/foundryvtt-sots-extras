@@ -37,14 +37,26 @@
   flex-direction: column;
   align-items: center;
   width: 3.5rem;
+  cursor: pointer;
   transition: width 200ms ease, opacity 200ms ease;
 }
 
+.sots-extras.sots-carousel .sots-carousel-effects {
+  display: flex;
+  gap: 1px;
+}
+
+.sots-extras.sots-carousel .sots-carousel-effects img {
+  width: 0.875rem;
+  height: 0.875rem;
+  border: 0;
+}
+
 .sots-extras.sots-carousel .sots-carousel-turn .sots-carousel-face {
+  display: block;
+  box-sizing: border-box;
   width: 3rem;
   height: 3rem;
-  margin: 0;
-  padding: 0;
   overflow: hidden;
   border: 2px solid color-mix(in srgb, var(--sots-extras-on-night) 55%, transparent);
   border-radius: 50%;
@@ -58,11 +70,6 @@
   border: 0;
   object-fit: cover;
   object-position: top;
-}
-
-.sots-extras.sots-carousel .sots-carousel-initial {
-  color: var(--sots-extras-on-night);
-  font: 400 1.5rem/2.75rem var(--sots-extras-display);
 }
 
 .sots-extras.sots-carousel .sots-carousel-name {
@@ -103,11 +110,6 @@
 
 .sots-extras.sots-carousel .is-hidden .sots-carousel-face {
   border-style: dashed;
-}
-
-.sots-extras.sots-carousel .is-targeted .sots-carousel-face {
-  outline: 2px solid var(--sots-extras-on-night);
-  outline-offset: 2px;
 }
 
 .sots-extras.sots-carousel .is-defeated .sots-carousel-name {

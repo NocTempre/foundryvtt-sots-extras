@@ -692,7 +692,9 @@ const GROUPS = /** @type {Record<string, {group: string, colour: string}>} */ ({
 export async function reviewBook(reg, pdf) {
   /** @type {Map<number, import("./register.mjs").Run[]>} */
   const pages = new Map();
-  const rank = (/** @type {Entry} */ e) => (ORDER.indexOf(e.kind) + ORDER.length + 1) % (ORDER.length + 1);
+  // the review leads with what the GM checks most: the book's people and foes, then its art
+  const REVIEW = ["foe", "hero", "npc", "readaloud", "art", "rules", "abilities", "allegiances", "adventure"];
+  const rank = (/** @type {Entry} */ e) => (REVIEW.indexOf(e.kind) + REVIEW.length + 1) % (REVIEW.length + 1);
   const shown = (/** @type {unknown} */ v) => (Array.isArray(v) ? v.join(", ") : String(v)).replace(/\s+/g, " ").slice(0, 90);
   /** @type {ReviewItem[]} */
   const items = [];
@@ -751,6 +753,11 @@ export async function reviewBook(reg, pdf) {
     }
     item.low = item.misses.length > 0;
     items.push(item);
+  }
+  // a foe or person shows the figure the book draws them with
+  for (const item of items) {
+    const figure = Object.entries(reg.entries).find(([, e]) => e.kind === "art" && (e.foe === item.key || e.npc === item.key));
+    if (figure) item.thumb = items.find((i) => i.key === figure[0])?.thumb ?? "";
   }
   return items;
 }

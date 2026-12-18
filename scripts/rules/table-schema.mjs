@@ -1,0 +1,130 @@
+/**
+ * The column model of a rules table, after the acks-extras catalog: a table
+ * declares its columns as `"key:type"` strings, the allowed values of each
+ * choice column, and the item columns of each list column (one level deep).
+ *
+ * Pure functions: a stored row is read through `rowOf`, written after `fits`.
+ */
+
+/** The types a column may hold. */
+/** @type {readonly string[]} */
+export const COLUMN_TYPES = Object.freeze(["string", "integer", "number", "boolean", "choice", "list"]);
+
+/**
+ * @typedef {object} Column
+ * @property {string} key the cell's name in a row
+ * @property {string} type one of COLUMN_TYPES
+ * @property {string[]} [choices] a choice column's allowed values
+ * @property {Column[]} [items] a list column's item columns
+ */
+
+/**
+ * @typedef {object} TableSpec
+ * @property {string} id the table's key in the store
+ * @property {string} [page] where the book prints it
+ * @property {string[]} columns `"key:type"`
+ * @property {Record<string, string[]>} [choices] each choice column's allowed values
+ * @property {Record<string, string[]>} [items] each list column's item specs
+ */
+
+/**
+ * Whether a value is a plain record.
+ * @param {unknown} v
+ * @returns {v is Record<string, unknown>}
+ */
+const isRecord = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
+
+/**
+ * One `"key:type"` spec as a column.
+ * @param {string} spec
+ * @param {TableSpec} table
+ * @param {boolean} item whether it is an item column, which never nests
+ * @returns {Column}
+ */
+function columnOf(spec, table, item) {
+  const [key = "", type = ""] = spec.split(":", 2);
+  /** @type {Column} */
+  const column = { key, type };
+  if (type === "choice") column.choices = [...(table.choices?.[key] ?? [])];
+  if (type === "list" && !item) column.items = (table.items?.[key] ?? []).map((s) => columnOf(s, table, true));
+  return column;
+}
+
+/**
+ * A table's columns from its declaration.
+ * @param {TableSpec} table
+ * @returns {Column[]}
+ */
+export const columnsOf = (table) => table.columns.map((s) => columnOf(s, table, false));
+
+/**
+ * The problems a column set has, as short codes: `key` (missing or dotted),
+ * `dupe`, `type`, `choices` (a choice column with none), `items` (a list
+ * column with no item columns, or one that nests a list).
+ * @param {Column[]} columns
+ * @returns {string[]}
+ */
+export function columnProblems(columns) {
+  /** @type {string[]} */
+  const out = [];
+  const seen = new Set();
+  for (const c of columns) {
+    if (!c.key || c.key.includes(".")) out.push("key");
+    else if (seen.has(c.key)) out.push("dupe");
+    else seen.add(c.key);
+    if (!COLUMN_TYPES.includes(c.type)) out.push("type");
+    if (c.type === "choice" && !c.choices?.length) out.push("choices");
+    if (c.type === "list" && (!c.items?.length || c.items.some((i) => i.type === "list" || i.type === "") || columnProblems(c.items).length)) out.push("items");
+  }
+  return out;
+}
+
+/**
+ * Whether a value fits a column. Blank (missing, null, empty text, empty
+ * list) always fits: a blank cell turns its automation off.
+ * @param {Column} column
+ * @param {unknown} value
+ * @returns {boolean}
+ */
+export function fits(column, value) {
+  if (value === undefined || value === null || value === "") return true;
+  switch (column.type) {
+    case "string": return typeof value === "string";
+    case "integer": return Number.isInteger(value);
+    case "number": return typeof value === "number" && Number.isFinite(value);
+    case "boolean": return typeof value === "boolean";
+    case "choice": return typeof value === "string" && (column.choices ?? []).includes(value);
+    case "list": {
+      const items = column.items ?? [];
+      const keys = new Set(items.map((i) => i.key));
+      return Array.isArray(value) && value.every((e) => isRecord(e) && Object.keys(e).every((k) => keys.has(k)) && items.every((i) => fits(i, e[i.key])));
+    }
+    default: return false;
+  }
+}
+
+/**
+ * A cell made whole: a value that fits stays, anything else is blank (null,
+ * or an empty list); a list keeps its fitting entries, each made whole.
+ * @param {Column} column
+ * @param {unknown} value
+ * @returns {unknown}
+ */
+function cellOf(column, value) {
+  if (column.type === "list") {
+    const items = column.items ?? [];
+    return Array.isArray(value) ? value.filter(isRecord).map((e) => rowOf(items, e)) : [];
+  }
+  return value !== undefined && value !== "" && fits(column, value) ? value : null;
+}
+
+/**
+ * A stored row made whole: every column present, keys it lacks dropped.
+ * @param {Column[]} columns
+ * @param {unknown} stored
+ * @returns {Record<string, unknown>}
+ */
+export function rowOf(columns, stored) {
+  const row = isRecord(stored) ? stored : {};
+  return Object.fromEntries(columns.map((c) => [c.key, cellOf(c, row[c.key])]));
+}

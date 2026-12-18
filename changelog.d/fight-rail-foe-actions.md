@@ -1,0 +1,1 @@
+- The GM acts for a foe from the fight rail: each foe row has its attacks and specials as buttons, and a click on a Health or Morale circle sets it. Starting a fight in a scene with no foes listed now starts it with the heroes and any tokens the GM has selected.

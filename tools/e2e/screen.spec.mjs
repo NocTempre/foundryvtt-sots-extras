@@ -194,6 +194,17 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     await expect.poll(() => cards.count()).toBeGreaterThanOrEqual(2);
     await expect(gm.locator("#sots-extras-carousel .sots-carousel-round")).toContainText("Round");
     await expect(dash.locator(".sots-fight-foes li").first()).toContainText("Threshold");
+    // the GM acts for a foe from its row: an attack rolls as its sheet rolls it, and a circle sets its Health
+    const foeRow = dash.locator(".sots-fight-foes li").first();
+    const posted = () => gm.locator("#sidebar .chat-message").count();
+    const was = await posted();
+    await foeRow.locator("[data-action=foeAct]").first().click();
+    const roll = gm.locator(".sots-roll-dialog");
+    if (await roll.isVisible().catch(() => false)) await roll.locator("button[data-action=ok]").click();
+    await expect.poll(posted).toBeGreaterThan(was);
+    const foeHealth = () => gm.evaluate(() => /** @type {any} */ (game).combat.combatants.find((/** @type {any} */ c) => c.actor?.type !== "pc").actor.system.resources.health.value);
+    await foeRow.locator("[data-action=foePip][data-track=health][data-n='2']").click();
+    await expect.poll(foeHealth).toBe(2);
     await expect(cards.locator(".sots-carousel-dots.is-morale i").first()).toBeVisible();
     // the screen starts under the carousel
     const under = await gm.evaluate(() => [document.querySelector("#sots-extras-carousel .sots-carousel-row")?.getBoundingClientRect().bottom ?? 0, document.querySelector(".sots-screen")?.getBoundingClientRect().top ?? 0]);

@@ -23,7 +23,8 @@ import { relay } from "../relay.mjs";
 import { partyPools } from "../sheet/pools.mjs";
 import { giveTurn } from "../rules/initiative.mjs";
 import { THRESHOLD } from "../sheet/damage-math.mjs";
-import { rollTest } from "../sheet/rolls.mjs";
+import { rollFoeAttack, rollTest } from "../sheet/rolls.mjs";
+import { attackOf, isAbilityItem, useSpecial } from "../sheet/ability-item.mjs";
 import { adventures as adventureJournals, scenesOf } from "../adventure/scenes.mjs";
 import { edgesOf, mapSvg } from "../importer/adventure.mjs";
 import { beatsOf } from "../adventure/beats.mjs";
@@ -276,6 +277,8 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
       newScene: DashboardApp.#onNewScene,
       importer: DashboardApp.#onImporter,
       hints: DashboardApp.#onHints,
+      foeAct: DashboardApp.#onFoeAct,
+      foePip: DashboardApp.#onFoePip,
     },
   });
 
@@ -570,7 +573,11 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const mine = /** @type {any} */ (game.user?.character);
     return {
       foes: turns.filter(foe).map((/** @type {any} */ c) => ({
-        id: c.id, name: c.name, hidden: c.hidden, defeated: c.isDefeated, pips: pips(res(c, "health")), morale: pips(res(c, "morale")),
+        id: c.id, name: c.name, hidden: c.hidden, defeated: c.isDefeated,
+        // each circle numbered, so a click sets the track to it
+        pips: pips(res(c, "health")).map((on, i) => ({ on, n: i + 1 })), morale: pips(res(c, "morale")).map((on, i) => ({ on, n: i + 1 })),
+        // what the foe can do, from the rail: its attacks and its specials, as its sheet rolls them
+        actions: /** @type {any[]} */ (c.actor?.items?.contents ?? []).filter((i) => isAbilityItem(i, "attack") || isAbilityItem(i, "special")).sort((a, b) => a.sort - b.sort).map((i) => ({ id: i.id, name: i.name, kind: i.system.kind, cost: num(i.system.cost) })),
         line: s("FoeLine", { hv: num(res(c, "health")?.value), hm: num(res(c, "health")?.max), ht: stat(c, "hitThreshold"), mv: num(res(c, "morale")?.value), mm: num(res(c, "morale")?.max), mt: stat(c, "moraleThreshold") }),
       })),
       refresh: partyPools().map((x) => ({ name: x.name || game.i18n?.localize("SOTS-EXTRAS.Refresh.Pool"), value: x.value })),
@@ -876,15 +883,22 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
    */
   static async #onStartFight() {
     if (!(/** @type {any} */ (game).combat)) await DashboardApp.#onReady.call(this);
-    const combat = /** @type {any} */ (game).combat;
+    // a scene with no foes listed still fights: whoever is on the map, with the heroes
+    const combat = /** @type {any} */ (game).combat ?? (await /** @type {any} */ (CONFIG).Combat.documentClass.create({ active: true }));
     if (!combat) return void ui.notifications?.info(s("NoFight"));
     // the heroes at the table join, by their token on the viewed map where they have one
     const have = new Set(combat.combatants.map((/** @type {any} */ c) => c.actorId));
+    const tokens = new Set(combat.combatants.map((/** @type {any} */ c) => c.tokenId).filter(Boolean));
     const board = /** @type {any} */ (globalThis).canvas?.scene;
     const join = heroes().filter((h) => !have.has(h.id)).map((h) => {
       const token = board?.tokens.find((/** @type {any} */ x) => x.actorId === h.id);
       return token ? { actorId: h.id, tokenId: token.id, sceneId: board.id } : { actorId: h.id };
     });
+    // and the tokens the GM has selected on the map: foes placed by hand
+    for (const token of /** @type {any[]} */ (globalThis.canvas?.tokens?.controlled ?? [])) {
+      const doc = token.document;
+      if (doc && !tokens.has(doc.id) && !join.some((j) => j.tokenId === doc.id) && doc.actor?.type !== "pc") join.push({ actorId: doc.actorId, tokenId: doc.id, sceneId: board.id });
+    }
     if (join.length) await combat.createEmbeddedDocuments("Combatant", join);
     if (!combat.started) await combat.startCombat();
   }
@@ -1176,6 +1190,38 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const id = String(target.dataset.hero ?? "");
     this.#looking = this.#looking === id ? "" : id;
     void this.render();
+  }
+
+  /**
+   * A foe acts from the fight rail: an attack rolls as its sheet rolls it, a
+   * special pays its cost and posts its card.
+   * @this {DashboardApp}
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  static async #onFoeAct(_event, target) {
+    const actor = /** @type {any} */ (game).combat?.combatants.get(String(target.dataset.combatant))?.actor;
+    const item = actor?.items.get(String(target.dataset.item));
+    if (!game.user?.isGM || !item) return;
+    const attack = attackOf(item);
+    if (attack) return void (await rollFoeAttack({ actor, ...attack }));
+    await useSpecial(actor, item.id);
+  }
+
+  /**
+   * A click on a foe's circle on the rail sets the track to it; a click on the
+   * last filled one takes it down by one, as the sheet's circles do.
+   * @this {DashboardApp}
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  static async #onFoePip(_event, target) {
+    const actor = /** @type {any} */ (game).combat?.combatants.get(String(target.dataset.combatant))?.actor;
+    const track = target.dataset.track === "morale" ? "morale" : "health";
+    const now = num(actor?.system?.resources?.[track]?.value);
+    const n = Number(target.dataset.n);
+    if (!game.user?.isGM || !actor || !Number.isFinite(n)) return;
+    await actor.update({ [`system.resources.${track}.value`]: n === now ? n - 1 : n });
   }
 
   /**

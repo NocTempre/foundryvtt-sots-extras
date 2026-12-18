@@ -15,7 +15,7 @@
  */
 import { MODULE_ID } from "./pack.mjs";
 import { read, update } from "./lists.mjs";
-import { TRACKS, keyOf, routeFrom } from "./layout.mjs";
+import { TRACKS, keyOf, routeFrom, routed } from "./layout.mjs";
 import { ABILITIES, ability, defaultRole } from "./abilities.mjs";
 
 /** The item type, as Foundry names a module's own types. */
@@ -74,6 +74,17 @@ export const isAbilityItem = (item, kind) => item?.type === ABILITY_ITEM && (!ki
 
 /** @param {any} item */
 export const isSpecial = (item) => isAbilityItem(item, "special");
+
+/**
+ * An attack item as a roll takes it: what the foe sheet and the fight rail both roll.
+ * @param {any} item
+ * @returns {{name: string, ability: string, bonus: number, modifier: number, fixed: number, tracks: ("health"|"morale")[], dodgeable: boolean, route?: import("./layout.mjs").Route}|null}
+ */
+export function attackOf(item) {
+  if (!isAbilityItem(item, "attack")) return null;
+  const s = item.system;
+  return { name: item.name, ability: s.ability, bonus: s.bonus, modifier: s.damage.modifier, fixed: s.damage.fixed, tracks: [...s.tracks], dodgeable: s.dodgeable, ...routed(s) };
+}
 
 /**
  * The definition a foe's special links back to, by its uuid.

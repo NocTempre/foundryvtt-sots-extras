@@ -13,13 +13,13 @@
  *   pools: a name, a cost, the pool that pays it and a note, with a button
  *   that uses it.
  */
-import { CIRCLES, TRACKS, routed, trackCircles } from "./layout.mjs";
+import { CIRCLES, TRACKS, trackCircles } from "./layout.mjs";
 import { ABILITIES } from "./abilities.mjs";
 import { awardRefresh, takeBackRefresh } from "../rules/refresh.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { rollDamage, rollFoeAttack } from "./rolls.mjs";
 import { add, read, remove, update } from "./lists.mjs";
-import { ABILITY_ITEM, copyOf, giveAttack, isAbilityItem, isSpecial, sourceOf, useSpecial } from "./ability-item.mjs";
+import { ABILITY_ITEM, attackOf, copyOf, giveAttack, isAbilityItem, isSpecial, sourceOf, useSpecial } from "./ability-item.mjs";
 import { pickPortrait } from "./art-picker.mjs";
 import { sizeForFont } from "./scale.mjs";
 
@@ -135,10 +135,7 @@ export class FoeSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
    */
   #attack(target) {
     const id = target.closest("[data-entry]")?.getAttribute("data-entry") ?? "";
-    const item = /** @type {any} */ (this.document).items.get(id);
-    if (!isAbilityItem(item, "attack")) return null;
-    const s = item.system;
-    return { name: item.name, ability: s.ability, bonus: s.bonus, modifier: s.damage.modifier, fixed: s.damage.fixed, tracks: [...s.tracks], dodgeable: s.dodgeable, ...routed(s) };
+    return attackOf(/** @type {any} */ (this.document).items.get(id));
   }
 
   /**

@@ -1032,6 +1032,20 @@
   background: var(--sots-extras-morale);
 }
 
+/* the GM's foe circles set the track on a click */
+.sots-extras.sots-dashboard .sots-fight-pips i[data-action] {
+  width: 0.625rem;
+  height: 0.625rem;
+  cursor: pointer;
+}
+
+.sots-extras.sots-dashboard .sots-fight-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-top: 0.25rem;
+}
+
 .sots-extras.sots-dashboard .sots-fight-foot {
   position: absolute;
   inset: auto 0 0;

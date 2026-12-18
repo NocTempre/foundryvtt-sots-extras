@@ -51,8 +51,9 @@
           {{#each fight.foes}}
           <li class="{{#if hidden}}is-hidden{{/if}} {{#if defeated}}is-defeated{{/if}}">
             <b>{{name}}</b>
-            {{#if hidden}}<button type="button" data-action="bringIn" data-combatant="{{id}}">{{localize "SOTS-EXTRAS.Screen.BringIn"}}</button>{{else}}<span class="sots-fight-tracks"><span class="sots-fight-pips">{{#each pips}}<i class="{{#unless this}}is-empty{{/unless}}"></i>{{/each}}</span><span class="sots-fight-pips is-morale">{{#each morale}}<i class="{{#unless this}}is-empty{{/unless}}"></i>{{/each}}</span></span>{{/if}}
+            {{#if hidden}}<button type="button" data-action="bringIn" data-combatant="{{id}}">{{localize "SOTS-EXTRAS.Screen.BringIn"}}</button>{{else}}<span class="sots-fight-tracks"><span class="sots-fight-pips">{{#each pips}}<i class="{{#unless on}}is-empty{{/unless}}" role="button" data-action="foePip" data-combatant="{{../id}}" data-track="health" data-n="{{n}}" aria-label="{{localize "SOTS-EXTRAS.Screen.SetHealth" n=n}}"></i>{{/each}}</span><span class="sots-fight-pips is-morale">{{#each morale}}<i class="{{#unless on}}is-empty{{/unless}}" role="button" data-action="foePip" data-combatant="{{../id}}" data-track="morale" data-n="{{n}}" aria-label="{{localize "SOTS-EXTRAS.Screen.SetMorale" n=n}}"></i>{{/each}}</span></span>{{/if}}
             <small class="sots-fight-line">{{line}}</small>
+            {{#unless hidden}}{{#if actions.length}}<span class="sots-fight-acts">{{#each actions}}<button type="button" class="sots-fight-chip" data-action="foeAct" data-combatant="{{../id}}" data-item="{{id}}">{{name}}{{#if cost}} ({{cost}}){{/if}}</button>{{/each}}</span>{{/if}}{{/unless}}
           </li>
           {{else}}<li class="sots-dashboard-sub">{{localize "SOTS-EXTRAS.Screen.NoFoes"}}</li>{{/each}}
         </ul>

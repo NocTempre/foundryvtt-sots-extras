@@ -146,7 +146,9 @@
       "MapOpen": "Open scene {n}",
       "Board": "Canvas",
       "BoardBack": "Back to the screen",
-      "Toggle": "Scene screen"
+      "Toggle": "Scene screen",
+      "SetHealth": "Set Health to {n}",
+      "SetMorale": "Set Morale to {n}"
     },
     "Carousel": {
       "Label": "Who is up",

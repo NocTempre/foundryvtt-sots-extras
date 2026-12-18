@@ -1,0 +1,69 @@
+/**
+ * The ability groups as the world keeps them: the rules table
+ * `abilityGroups`, seeded with the blank sheet's own (layout.mjs) until the
+ * GM saves rows of their own. The hero sheet lays its groups out in this
+ * order; a hero given the sheet's abilities gets each in the group a row
+ * names it in. Ratings, roles and links stay on each hero's items.
+ */
+import { getTable, seedTable } from "../rules/table-store.mjs";
+import { CIRCLES, groupRows, sheetAbilities } from "./layout.mjs";
+import { MODULE_ID } from "./pack.mjs";
+
+seedTable("abilityGroups", groupRows);
+
+/**
+ * The groups, in order, as the table holds them.
+ * @param {"investigative"|"general"} [kind] only the groups of one list
+ * @returns {{key: string, name: string, kind: string, abilities: {key: string, name: string}[]}[]}
+ */
+export function abilityGroups(kind) {
+  const rows = /** @type {any[]} */ (getTable("abilityGroups")).map((r) => ({ key: String(r.key ?? ""), name: String(r.name ?? ""), kind: String(r.kind ?? ""), abilities: (Array.isArray(r.abilities) ? r.abilities : []).map((/** @type {any} */ a) => ({ key: String(a.key ?? ""), name: String(a.name ?? "") })) }));
+  return kind ? rows.filter((r) => r.kind === kind) : rows;
+}
+
+/**
+ * Where the table puts an ability: its group's name and its place in the
+ * table's reading order. Null for a key no row names.
+ * @param {string} key
+ * @returns {{group: string, sort: number}|null}
+ */
+export function placeOf(key) {
+  let n = 0;
+  for (const g of abilityGroups()) {
+    for (const a of g.abilities) {
+      n += 1;
+      if (a.key === key) return { group: g.name, sort: n * 100 };
+    }
+  }
+  return null;
+}
+
+/**
+ * Gives an actor a blank ability for each the table names that it lacks and
+ * the module's compendium has none of: the GM's own additions to the sheet.
+ * @param {any} actor
+ * @param {Set<string>} have the keys the actor has or is being given
+ */
+export async function giveTableBlanks(actor, have) {
+  const known = new Set(sheetAbilities(MODULE_ID).map((a) => a.flags[MODULE_ID].key));
+  const data = abilityGroups()
+    .flatMap((g) => g.abilities.map((a) => ({ ...a, kind: g.kind, group: g.name })))
+    .filter((a) => a.key && !have.has(a.key) && !known.has(a.key))
+    .map((a) => {
+      const general = a.kind === "general";
+      return { name: a.name || a.key, type: general ? "generalAbility" : "investigativeAbility", system: { categoryId: a.group, rating: 0, pool: 0, min: 0, max: general ? CIRCLES.general : CIRCLES.investigative }, flags: { [MODULE_ID]: { key: a.key } } };
+    });
+  if (data.length) await actor.createEmbeddedDocuments("Item", data);
+}
+
+/**
+ * A new hero made empty gets, beside the system's copies of the compendium,
+ * the abilities the GM added to the table. Run where the system's own
+ * new-character hook runs: on the creating user's client, for a hero with no items.
+ */
+export function registerAbilityGroups() {
+  Hooks.on("createActor", (/** @type {any} */ actor, /** @type {any} */ _options, /** @type {string} */ userId) => {
+    if (game.userId !== userId || actor.type !== "pc" || actor.items.size > 0) return;
+    void giveTableBlanks(actor, new Set());
+  });
+}

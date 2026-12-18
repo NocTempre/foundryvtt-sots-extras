@@ -104,7 +104,22 @@
           "name": "Name",
           "cost": "Wealth it costs",
           "repute": "Repute it gives"
+        },
+        "abilityGroups": {
+          "Title": "Ability groups, in the sheet's order",
+          "key": "Key",
+          "name": "Group",
+          "kind": "List",
+          "abilities": {
+            "Title": "Abilities a new hero gets in it",
+            "key": "Key",
+            "name": "Name"
+          }
         }
+      },
+      "Choice": {
+        "investigative": "Investigative",
+        "general": "General"
       }
     }
   }

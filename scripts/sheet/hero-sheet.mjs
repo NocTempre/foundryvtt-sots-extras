@@ -24,7 +24,7 @@
  * Phase 0: values are entered, rolled and tracked; no rule effect is
  * automated. Rolls go through the system's own test and spend.
  */
-import { CIRCLES, GENERAL, INVESTIGATIVE, TALENT_CIRCLE, TRACKS, circles, clickValue, hitTracks, trackCircles } from "./layout.mjs";
+import { CIRCLES, INVESTIGATIVE, TALENT_CIRCLE, TRACKS, circles, clickValue, hitTracks, trackCircles } from "./layout.mjs";
 import { ability, abilityKey, defaultRole, keysFor, roleOf } from "./abilities.mjs";
 import { add, isList, move, read, remove, update } from "./lists.mjs";
 import { groupAbilities, sortAfter } from "./groups.mjs";
@@ -40,6 +40,7 @@ import { giveOrigin, isOrigin } from "./origin.mjs";
 import { claimRefresh } from "../rules/refresh.mjs";
 import { noteOf as pageNote, refNote } from "./notes.mjs";
 import { isAbilityItem } from "./ability-item.mjs";
+import { abilityGroups, giveTableBlanks } from "./ability-groups.mjs";
 import { pickPortrait } from "./art-picker.mjs";
 import { CLUE } from "../adventure/clue.mjs";
 import { foundClues, giveClue, takeClue } from "../adventure/found.mjs";
@@ -272,7 +273,8 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const noteOf = (/** @type {any} */ r) => pageNote(r.item) ?? (r.key === r.id ? keyless : unread);
     const investigative = placed("investigativeAbility").map((r) => ({ ...r, notes: noteOf(r) }));
     const folded = new Set(foldedGroups());
-    const groups = /** @type {{group: string, printed: boolean, rows: any[]}[]} */ (groupAbilities(investigative, INVESTIGATIVE.map((g) => g.group))).map((g) => ({
+    // the groups in the order the ability groups table keeps (the blank sheet's, until the GM changes it)
+    const groups = /** @type {{group: string, printed: boolean, rows: any[]}[]} */ (groupAbilities(investigative, abilityGroups("investigative").map((g) => g.name))).map((g) => ({
       ...g,
       folded: folded.has(g.group),
       type: "investigativeAbility",
@@ -317,7 +319,7 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       return { name, key, id: item?.id ?? "", missing: !item, rating, pool, circles: trackCircles(pool, rating), threshold, thresholdValue: stats[threshold] ?? 0, soak, soakLabel, soakValue: stats[soak] ?? 0, status, lasting: rest > 0 ? rest : 0, noted: Boolean(status) || rest > 0 };
     });
     // a hero with no abilities at all can take the sheet's; one who removed some chose to
-    const missing = investigative.length || generalItems.length ? 0 : INVESTIGATIVE.flatMap((g) => g.abilities).length + GENERAL.length + tracks.filter((r) => r.missing).length;
+    const missing = investigative.length || generalItems.length ? 0 : abilityGroups().flatMap((g) => g.abilities).length + tracks.filter((r) => r.missing).length;
     return Object.assign(context, {
       actor,
       editable: this.isEditable,
@@ -662,8 +664,11 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const pack = game.packs?.get(`${MODULE_ID}.${PACK}`);
     if (!pack) return;
     const docs = /** @type {any[]} */ (await pack.getDocuments()).filter((d) => !have.has(d.getFlag(MODULE_ID, "key")));
-    // one at a time: the system's createItem hook makes Health's and Morale's resources as each arrives
-    for (const doc of docs) await actor.createEmbeddedDocuments("Item", [doc.toObject()]);
+    // one at a time: the system's createItem hook makes Health's and Morale's resources as each arrives;
+    // each lands unsorted, so the birth hook puts it where the ability groups table says
+    for (const doc of docs) await actor.createEmbeddedDocuments("Item", [{ ...doc.toObject(), sort: 0 }]);
+    // an ability the GM added to the table that the compendium lacks comes as a blank of that name
+    await giveTableBlanks(actor, new Set([...have.keys(), ...docs.map((d) => d.getFlag(MODULE_ID, "key"))]));
   }
 
   /**

@@ -1,0 +1,1 @@
+- The ability groups are a table in the rules form (Ability groups, in the sheet's order), starting as the blank sheet's own. Rename a group, move an ability to another, or add one of your own. New heroes, and "Add sheet abilities", lay their abilities out as the table says, and an ability the compendium lacks comes as a blank of that name.

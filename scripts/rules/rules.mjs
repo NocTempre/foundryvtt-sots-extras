@@ -242,7 +242,7 @@ function tablesContext(drafts) {
       id: table.id,
       title: t(`Table.${table.id}.Title`),
       page: table.page ?? "",
-      heads: columns.map((c) => label(c.key)),
+      heads: columns.map((c) => label(c.type === "list" ? `${c.key}.Title` : c.key)),
       rows: (drafts[table.id] ?? []).map((row, r) => ({
         r,
         table: table.id,
@@ -255,7 +255,8 @@ function tablesContext(drafts) {
             table: table.id,
             row: r,
             key: c.key,
-            label: label(c.key),
+            // a list column's own label sits beside its item columns' labels
+            label: label(`${c.key}.Title`),
             entries: entries.map((/** @type {any} */ e, /** @type {number} */ n) => ({ n, table: table.id, row: r, key: c.key, cells: (c.items ?? []).map((i) => cellOf(i, e?.[i.key], `${name}.${n}.${i.key}`, label(`${c.key}.${i.key}`))) })),
           };
         }),

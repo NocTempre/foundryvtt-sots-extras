@@ -1,0 +1,1 @@
+- The scene screen is the scene: it sits in the canvas's place under Foundry's own controls, navigation, hotbar and sidebar, opens for every seat, and has no close; the bar's Canvas button and the token tools' Scene screen toggle step it aside for a battle map.

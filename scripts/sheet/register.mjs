@@ -18,6 +18,7 @@ import { sheetAbilities } from "./layout.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { birthFlags, defaultRole } from "./abilities.mjs";
 import { linkNotes, notePages } from "./notes.mjs";
+import { placeOf } from "./ability-groups.mjs";
 import { PARTY_POOLS } from "./pools.mjs";
 import { PRESET_ID } from "../gumshoe/preset.mjs";
 
@@ -121,7 +122,10 @@ export function registerSheets() {
     const role = !born && item.getFlag(MODULE_ID, "role") === undefined && !item.getFlag(MODULE_ID, "track") ? { [`flags.${MODULE_ID}.role`]: defaultRole(key) } : {};
     // what it does: the imported page of its key, once; the GM relinks it on the sheet
     const page = item.getFlag(MODULE_ID, "ref") ? undefined : notePages().get(key);
-    item.updateSource({ ...(born ? { [`flags.${MODULE_ID}`]: born } : {}), ...role, ...(page ? { [`flags.${MODULE_ID}.ref`]: page } : {}), ...(item.sort ? {} : { sort: PRINT_ORDER.get(key) ?? 0 }) });
+    // an unsorted arrival goes where the ability groups table puts it (the blank sheet's, until the GM changes it)
+    const place = item.sort ? null : placeOf(key);
+    const where = item.sort ? {} : place ? { sort: place.sort, "system.categoryId": place.group } : { sort: PRINT_ORDER.get(key) ?? 0 };
+    item.updateSource({ ...(born ? { [`flags.${MODULE_ID}`]: born } : {}), ...role, ...(page ? { [`flags.${MODULE_ID}.ref`]: page } : {}), ...where });
   });
 
   // Abilities made before the registry kept every key may still lack one,

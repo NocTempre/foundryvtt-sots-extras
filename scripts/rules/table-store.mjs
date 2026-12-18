@@ -7,6 +7,7 @@
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { columnsOf, rowOf } from "./table-schema.mjs";
+import abilityGroups from "./tables/abilityGroups.mjs";
 import lifestyle from "./tables/lifestyle.mjs";
 
 /** @typedef {import("./table-schema.mjs").TableSpec} TableSpec */
@@ -16,7 +17,7 @@ import lifestyle from "./tables/lifestyle.mjs";
 export const RULES_SETTING = "rules";
 
 /** Every rules table, by id. */
-export const TABLES = /** @type {Record<string, TableSpec>} */ ({ lifestyle });
+export const TABLES = /** @type {Record<string, TableSpec>} */ ({ lifestyle, abilityGroups });
 
 /** @type {Map<string, () => unknown[]>} */
 const SEEDS = new Map();
@@ -61,7 +62,8 @@ export function getTable(id) {
 }
 
 /**
- * The stored tables with some replaced; null drops a table back to its seed.
+ * The stored tables with some replaced; null, or rows equal to the seed,
+ * drop a table back to its seed.
  * @param {Record<string, unknown[]|null>} tables
  * @returns {Record<string, Record<string, any>[]>}
  */
@@ -70,8 +72,11 @@ export function mergeTables(tables) {
   const next = { ...storedRules().tables };
   for (const [id, rows] of Object.entries(tables)) {
     if (!TABLES[id]) continue;
-    if (rows === null) delete next[id];
-    else next[id] = rowsOf(id, rows);
+    const kept = rows === null ? null : rowsOf(id, rows);
+    // rows the same as the seed stay the seed, so a later module seed still reaches the world
+    const seed = SEEDS.get(id);
+    if (!kept || (seed && foundry.utils.equals(kept, rowsOf(id, seed())))) delete next[id];
+    else next[id] = kept;
   }
   return next;
 }

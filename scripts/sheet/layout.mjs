@@ -85,6 +85,19 @@ export const TRACKS = [
   { name: "Morale", key: "morale", threshold: "moraleThreshold", soak: "grit", soakLabel: "Grit" },
 ];
 
+/**
+ * The blank sheet's own groups as rows of the ability groups table: the seed
+ * of the organization the GM may change (scripts/rules/tables/abilityGroups.mjs).
+ * @returns {{key: string, name: string, kind: "investigative"|"general", abilities: {key: string, name: string}[]}[]}
+ */
+export function groupRows() {
+  const entry = (/** @type {string} */ name) => ({ key: keyOf(name), name });
+  return [
+    ...INVESTIGATIVE.map((g) => ({ key: keyOf(g.group), name: g.group, kind: /** @type {const} */ ("investigative"), abilities: g.abilities.map(entry) })),
+    { key: "general", name: "General", kind: /** @type {const} */ ("general"), abilities: GENERAL.map((g) => entry(g.name)) },
+  ];
+}
+
 /** Circles the sheet prints: per investigative ability, per General ability, the track's ends, per Allegiance line. */
 export const CIRCLES = { investigative: 5, general: 15, trackMin: -12, trackMax: 15, allegiance: 5, allegianceLines: 5, lifestyle: 2, best: 3 };
 

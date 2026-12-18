@@ -1,0 +1,1 @@
+- Origins: a Profession or Ancestry can be an item of its own, holding the abilities it grants and forbids, natural weapons, its factions, natural Armor, the least Lifestyle level it needs, a note and its description page. Dropped on a hero, the hero keeps a linked copy and the sheet shows it where the Profession is printed.

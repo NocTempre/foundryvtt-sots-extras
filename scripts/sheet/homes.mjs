@@ -37,3 +37,22 @@ export function buildPoints(sheet) {
   const earned = Math.max(0, Math.trunc(Number(sheet?.earned) || 0));
   return { earned, spends: read("spends", sheet?.spends), left: unspent(earned, sheet?.spends) };
 }
+
+/**
+ * A list of links (registry keys or document uuids) with one more, once.
+ * @param {unknown} list as stored
+ * @param {string} link
+ * @returns {string[]}
+ */
+export function addLink(list, link) {
+  const now = Array.isArray(list) ? list.filter((v) => typeof v === "string" && v) : [];
+  return link && !now.includes(link) ? [...now, link] : now;
+}
+
+/**
+ * A list of links without one.
+ * @param {unknown} list as stored
+ * @param {string} link
+ * @returns {string[]}
+ */
+export const dropLink = (list, link) => addLink(list, "").filter((v) => v !== link);

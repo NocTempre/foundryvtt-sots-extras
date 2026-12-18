@@ -49,3 +49,75 @@
 .sots-extras input.sots-extra {
   width: 2.5rem;
 }
+
+/* The origin item's sheet: lists of links, each with its pick or drop */
+.sots-extras.sots-origin-sheet .sots-origin-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.625rem;
+}
+
+.sots-extras.sots-origin-sheet .sots-origin-list > span:first-child {
+  flex-basis: 100%;
+}
+
+.sots-extras.sots-origin-sheet .sots-origin-pick {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.sots-extras.sots-origin-sheet .sots-origin-numbers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+/* the hero sheet's origin, once an item stands there */
+.sots-extras .sots-origin-item {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.sots-extras .sots-origin-item .sots-link {
+  border: none;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  font-size: 0.9375rem;
+  text-align: left;
+}
+
+.sots-extras.sots-origin-sheet .sots-remove {
+  visibility: visible;
+}
+
+.sots-extras .sots-origin-item:hover .sots-remove,
+.sots-extras .sots-origin-item:focus-within .sots-remove {
+  visibility: visible;
+}
+
+.sots-extras.sots-origin-sheet .sots-origin-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.sots-extras.sots-origin-sheet .sots-origin-link .sots-remove {
+  width: auto;
+  height: auto;
+  padding: 0 0.125rem;
+  border: none;
+  background: none;
+  line-height: 1;
+}
+
+/* selects on the warm page, as its inputs are */
+.sots-extras.sots-origin-sheet select {
+  border: 1px solid #b7ab97;
+  border-radius: 0;
+  background: #f8f5ee;
+  color: #2b2622;
+  font-family: "EB Garamond", serif;
+}

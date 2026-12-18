@@ -22,6 +22,7 @@ import { registerPicture } from "./adventure/picture.mjs";
 import { registerSceneEdit } from "./adventure/scene-edit.mjs";
 import { registerHandouts } from "./adventure/handouts.mjs";
 import { registerAbilityItems } from "./sheet/ability-item.mjs";
+import { registerOrigins } from "./sheet/origin.mjs";
 
 /** The module's id, its flags scope and its settings namespace. */
 export const MODULE_ID = "sots-extras";
@@ -45,6 +46,7 @@ registerPicture();
 registerSceneEdit();
 registerHandouts();
 registerAbilityItems();
+registerOrigins();
 
 Hooks.once("init", () => {
   const mod = game.modules?.get(MODULE_ID);

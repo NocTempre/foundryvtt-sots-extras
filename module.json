@@ -115,7 +115,8 @@
   "documentTypes": {
     "Item": {
       "clue": {},
-      "ability": {}
+      "ability": {},
+      "origin": {}
     }
   }
 }

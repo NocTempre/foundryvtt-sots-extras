@@ -18,7 +18,14 @@
               <option value="profession" {{#if (eq sheet.origin "profession")}}selected{{/if}}>Profession</option>
               <option value="ancestry" {{#if (eq sheet.origin "ancestry")}}selected{{/if}}>{{localize "SOTS-EXTRAS.Sheet.Ancestry"}}</option>
             </select>
-            <input type="text" data-list="profession" value="{{sheet.profession}}" aria-label="{{#if (eq sheet.origin 'ancestry')}}{{localize 'SOTS-EXTRAS.Sheet.Ancestry'}}{{else}}Profession{{/if}}">
+            {{#if sheet.originItem}}
+            <span class="sots-origin-item">
+              <button type="button" class="sots-link" data-action="openOrigin" aria-label="{{localize 'SOTS-EXTRAS.Origin.Open'}}">{{sheet.originItem.name}}</button>
+              {{#if editable}}<button type="button" class="sots-remove" data-action="removeOrigin" aria-label="{{localize 'SOTS-EXTRAS.Origin.Remove'}}"><i class="fa-solid fa-xmark"></i></button>{{/if}}
+            </span>
+            {{else}}
+            <input type="text" data-list="profession" value="{{sheet.profession}}" aria-label="{{#if (eq sheet.origin 'ancestry')}}{{localize 'SOTS-EXTRAS.Sheet.Ancestry'}}{{else}}Profession{{/if}}" data-tooltip="{{localize 'SOTS-EXTRAS.Origin.DropHint'}}">
+            {{/if}}
           </div>
           <label class="sots-cell sots-grow">
             <span class="sots-label">Adjectives</span>

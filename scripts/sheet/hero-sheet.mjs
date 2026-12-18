@@ -35,6 +35,7 @@ import { healWith } from "../rules/healing.mjs";
 import { heroBands } from "../rules/band-watch.mjs";
 import { rulesNames, rulesValues } from "../rules/rules.mjs";
 import { buildPoints, lifestyleLevels, wealthOf } from "./homes.mjs";
+import { giveOrigin, isOrigin } from "./origin.mjs";
 import { claimRefresh } from "../rules/refresh.mjs";
 import { abilityNotes } from "./notes.mjs";
 import { pickPortrait } from "./art-picker.mjs";
@@ -217,6 +218,8 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       openRules: HeroSheet.#onOpenRules,
       talent: HeroSheet.guard(HeroSheet.#onTalent),
       signature: HeroSheet.guard(HeroSheet.#onSignature),
+      openOrigin: HeroSheet.#onOpenOrigin,
+      removeOrigin: HeroSheet.guard(HeroSheet.#onRemoveOrigin),
     },
   };
 
@@ -242,6 +245,8 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const actor = /** @type {any} */ (this.document);
     const byKey = abilitiesByKey(actor);
     const sheet = actor.getFlag(MODULE_ID, SHEET) ?? {};
+    // the hero's origin item, a copy of a Profession or Ancestry the GM keeps (origin.mjs)
+    const originItem = actor.items.find(isOrigin);
     // every ability the hero has, wherever it came from; Health and Morale are the tracks
     const placed = (/** @type {string} */ type) =>
       actor.items
@@ -309,8 +314,9 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       sheet: {
         trueName: Boolean(sheet.trueName),
         profession: professionOf(actor),
-        // an Ancestry stands where the Profession is printed (the playtest Ancestry rules)
-        origin: sheet.origin === "ancestry" ? "ancestry" : "profession",
+        // an Ancestry stands where the Profession is printed (the playtest Ancestry rules); an origin item decides it once there is one
+        origin: (originItem?.system.kind ?? sheet.origin) === "ancestry" ? "ancestry" : "profession",
+        originItem: originItem ? { id: originItem.id, name: String(originItem.name) } : null,
         adjectives: sheet.adjectives ?? "",
         best: read("best", sheet.best),
         wealth: wealthOf(sheet.wealth),
@@ -679,6 +685,11 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
    * @override
    */
   async _onDropItem(event, item) {
+    if (isOrigin(item)) {
+      // an origin dropped anywhere on the sheet becomes the hero's, in place of any other
+      if (this.isEditable && /** @type {any} */ (item).parent?.uuid !== this.document.uuid) await giveOrigin(this.document, item);
+      return null;
+    }
     if (/** @type {any} */ (item).type === CLUE) {
       // a world clue dropped on a hero: the GM gives it; a clue already on an actor drops as Foundry drops it
       if (/** @type {any} */ (item).parent) return super._onDropItem(event, item);
@@ -767,6 +778,17 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   static async #onSignature(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
     const item = /** @type {any} */ (this.document).items.get(target.closest("[data-gear]")?.getAttribute("data-gear") ?? "");
     await item?.setFlag(MODULE_ID, "signature", !item.getFlag(MODULE_ID, "signature"));
+  }
+
+  /** @this {HeroSheet} */
+  static async #onOpenOrigin() {
+    await /** @type {any} */ (this.document).items.find(isOrigin)?.sheet?.render(true);
+  }
+
+  /** Takes the origin item off; the typed Profession or Ancestry line stays. */
+  /** @this {HeroSheet} */
+  static async #onRemoveOrigin() {
+    await /** @type {any} */ (this.document).items.find(isOrigin)?.delete();
   }
 
   /** @this {HeroSheet} */

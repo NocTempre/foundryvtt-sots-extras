@@ -1,0 +1,1 @@
+- The hero sheet's mini view shows each trained ability as a row of circles, filled while unspent, in place of the number.

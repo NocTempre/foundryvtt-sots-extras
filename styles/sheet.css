@@ -2433,6 +2433,24 @@
   list-style: none;
 }
 
+/* a trained ability a line: its name, then a circle for each point of rating, filled while unspent */
+.sots-extras .sots-mini-trained {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 3px 10px;
+  align-items: center;
+}
+
+.sots-extras.sots-hero .sots-mini-trained li {
+  display: contents;
+}
+
+.sots-extras .sots-mini-trained .sots-pips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
 .sots-extras .sots-mini-abilities button[data-action="talent"] {
   padding: 0 6px;
   border: 1px solid var(--sots-extras-ink);

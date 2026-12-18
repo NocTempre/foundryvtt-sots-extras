@@ -4,7 +4,8 @@
  * notes, the player sees it on their hero's Inventory page under its scene,
  * another hero gets nothing, and taking it back clears it. Also shoots the
  * player's sheet in each layout (page tabs scrolled, Inventory, full sheet,
- * mini view) to aia-tmp/shots/found. What it made is deleted after.
+ * mini view, whose trained abilities show their circles and refill on a
+ * right-click) to aia-tmp/shots/found. What it made is deleted after.
  */
 import { expect, test } from "./fixtures.mjs";
 
@@ -41,7 +42,7 @@ test("the GM gives a clue to one hero; their player sees it on the Inventory pag
     await sheet.locator("[data-action=toggleControls]").click();
     await gm.getByRole("listitem").filter({ hasText: "Give to…" }).click();
     const dialog = gm.locator(".sots-give");
-    await dialog.locator(`input[name=${ids.hero}]`).check();
+    await dialog.locator(`input[name="${ids.hero}"]`).check();
     await dialog.locator("button[data-action=ok]").click();
     await expect.poll(() => gm.evaluate(async ([uuid, path]) => {
       const { findersOf } = await import(path);
@@ -96,9 +97,17 @@ test("the GM gives a clue to one hero; their player sees it on the Inventory pag
     // the mini view: portrait, Health and Morale side by side, what can still be spent
     await hero.locator(".sots-tabbar [data-action=toggleMini]").click();
     await expect(hero).toHaveClass(/is-mini/);
-    await expect(hero.locator(".sots-mini-abilities li", { hasText: "Athletics" })).toBeVisible();
+    // a circle for each point of a trained ability, filled while unspent; untrained abilities stay off
+    const athletics = hero.locator(".sots-mini-trained li", { hasText: "Athletics" });
+    await expect(athletics.locator(".sots-pip")).toHaveCount(4);
+    await expect(athletics.locator(".sots-pip.filled")).toHaveCount(3);
+    await expect(hero.locator(".sots-mini-trained li", { hasText: "Burglary" })).toHaveCount(0);
     await expect(hero.locator(".sots-fight-tracks .sots-mini-trackcell")).toHaveCount(2);
     await hero.screenshot({ path: `${SHOTS}/player-mini.png` });
+    // a right-click refills the ability to its rating and leaves the rating alone
+    await athletics.locator(".sots-pip").first().click({ button: "right" });
+    await expect(athletics.locator(".sots-pip.filled")).toHaveCount(4);
+    expect(await player.evaluate((id) => /** @type {any} */ (game).actors.get(id).items.getName("Athletics").system.rating, ids.hero)).toBe(4);
     await hero.locator(".sots-hero-mini [data-action=toggleMini]").click();
     await expect(hero).not.toHaveClass(/is-mini/);
 

@@ -314,10 +314,10 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       isGM: Boolean(game.user?.isGM),
       partyPools: partyPools(),
       buckets: read("buckets", sheet.buckets),
-      // the mini view: Health and Morale as the fight shows them, what can still be spent, the unlocked Talents
+      // the mini view: Health and Morale as the fight shows them, each trained ability's circles, the unlocked Talents
       mini: Boolean(minis()[actor.id]),
       fightTracks: tracks.filter((r) => !r.missing).map((r) => ({ key: r.key, name: r.name, pool: r.pool, rating: r.rating, pips: pips(r.pool, r.rating) })),
-      miniAbilities: [...investigative, ...generalItems].filter((r) => r.pool > 0).map((r) => ({ id: r.id, name: r.name, pool: r.pool, rating: r.rating })),
+      miniAbilities: [...investigative, ...generalItems].filter((r) => r.rating > 0).map((r) => ({ id: r.id, name: r.name, circles: circles(r.rating, r.rating, r.pool) })),
       miniTalents: talents.filter((x) => x.open),
       clues: byScene(foundClues(actor).map((/** @type {any} */ i) => ({ id: i.id, name: String(i.name), text: String(i.system.text ?? ""), scene: i.system.scene ?? null, book: String(i.system.book ?? "") }))).map((g) => ({
         title: sceneTitle(g.clues[0].book, g.scene),

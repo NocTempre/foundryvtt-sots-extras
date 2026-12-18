@@ -16,9 +16,12 @@
     </div>
   </div>
   {{#if miniAbilities.length}}
-  <ul class="sots-mini-abilities" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Mini.Spends'}}">
+  <ul class="sots-mini-abilities sots-mini-trained" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Mini.Spends'}}">
     {{#each miniAbilities}}
-    <li data-item-id="{{id}}"><button type="button" class="sots-name" data-action="test">{{name}}</button> <small>{{pool}}/{{rating}}</small></li>
+    <li data-item-id="{{id}}">
+      <button type="button" class="sots-name" data-action="test">{{name}}</button>
+      <span class="sots-pips">{{#each circles}}<button type="button" class="sots-pip {{state}}" data-action="pip" data-n="{{n}}" aria-label="{{../name}} {{n}}"></button>{{/each}}</span>
+    </li>
     {{/each}}
   </ul>
   {{/if}}

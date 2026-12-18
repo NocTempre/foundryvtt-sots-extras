@@ -109,6 +109,7 @@
             {{#each circles}}
             <span class="sots-pipcell">
               <button type="button" class="sots-pip {{state}} {{#if talent}}talent{{/if}}" data-action="pip" data-n="{{n}}" aria-label="{{n}}"></button>
+              {{#if talent}}<span class="sots-talent-name">{{talent}}</span>{{/if}}
             </span>
             {{/each}}
           </span>

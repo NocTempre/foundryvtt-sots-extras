@@ -1,0 +1,1 @@
+- Hero sheet: each Talent's name sits in small print under its circle, and ability names are set bold, as on the printed sheet.

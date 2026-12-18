@@ -444,7 +444,7 @@
   overflow: hidden;
   color: var(--sots-extras-ink);
   font-size: 15.5px;
-  font-weight: 600;
+  font-weight: 700;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -516,6 +516,20 @@
   position: relative;
   display: flex;
   justify-content: center;
+}
+
+/* the Talent's name in small print under its circle, as the printed sheet sets it */
+.sots-extras .sots-talent-name {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  color: var(--sots-extras-text);
+  font-family: Arial, sans-serif;
+  font-size: 8px;
+  line-height: 1;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
 }
 
 .sots-extras .sots-allegiances {

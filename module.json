@@ -33,7 +33,8 @@
     "styles/sots-extras.css",
     "styles/sheet.css",
     "styles/dashboard.css",
-    "styles/picture.css"
+    "styles/picture.css",
+    "styles/scene.css"
   ],
   "languages": [
     {

@@ -1,0 +1,119 @@
+/* An adventure scene's lists and links, on the scene screen and in its settings */
+.sots-extras .sots-scene-links multi-checkbox {
+  display: grid;
+  gap: 2px;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+/* A list the scene holds: a row a document, a drop target for more */
+.sots-extras .sots-scene-list {
+  margin-bottom: 8px;
+  padding: 4px 6px;
+  border: 1px dashed transparent;
+}
+
+.sots-extras .sots-scene-list.is-over {
+  border-color: #80184e;
+  background: rgb(128 24 78 / 8%);
+}
+
+.sots-extras .sots-scene-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sots-extras .sots-scene-list li {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 2px 0;
+  border-bottom: 1px solid rgb(54 66 76 / 20%);
+  font-size: 15px;
+}
+
+.sots-extras .sots-scene-list li a {
+  flex: 1;
+  cursor: pointer;
+}
+
+.sots-extras .sots-scene-list li small {
+  font-style: italic;
+  opacity: 0.8;
+}
+
+.sots-extras .sots-scene-list li button {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  line-height: 1;
+}
+
+/* The screen's header: the scene's number, then its type typed in place */
+.sots-extras .sots-scene-head {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.sots-extras .sots-scene-head .sots-dashboard-n {
+  min-width: 1.6em;
+  text-align: center;
+  font-size: 15px;
+}
+
+.sots-extras .sots-scene-head input {
+  width: 9em;
+  height: auto;
+  border: 0;
+  border-bottom: 1px dashed currentcolor;
+  background: transparent;
+  color: inherit;
+  font-size: 14px;
+  font-style: italic;
+}
+
+/* The links' editor: folded beside the Go buttons they make */
+.sots-extras .sots-scene-linkedit {
+  position: relative;
+}
+
+.sots-extras .sots-scene-linkedit summary {
+  padding: 0 4px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.sots-extras .sots-scene-linkbox {
+  position: absolute;
+  z-index: 10;
+  top: 100%;
+  right: 0;
+  width: 320px;
+  padding: 8px;
+  border: 1px solid #36424c;
+  background: #e4ddd1;
+  color: #2b2622;
+  font-size: 15px;
+}
+
+.sots-extras .sots-scene-edit {
+  display: grid;
+  gap: 6px;
+  font-size: 15px;
+}
+
+/* A scene opened to prepare: marked, and nothing on it reaches the table */
+.sots-extras .sots-scene-prep {
+  padding: 2px 8px;
+  background: #80184e;
+  color: #f3ece0;
+  font-size: 14px;
+}
+
+.sots-extras .is-prep [data-action="show"],
+.sots-extras .is-prep [data-action="say"],
+.sots-extras .is-prep [data-action="ready"] {
+  display: none;
+}

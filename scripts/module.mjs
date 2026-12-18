@@ -19,6 +19,7 @@ import { registerClues } from "./adventure/clue.mjs";
 import { registerScenes, scenesOf } from "./adventure/scenes.mjs";
 import { registerBeats } from "./adventure/beats.mjs";
 import { registerPicture } from "./adventure/picture.mjs";
+import { registerSceneEdit } from "./adventure/scene-edit.mjs";
 
 /** The module's id, its flags scope and its settings namespace. */
 export const MODULE_ID = "sots-extras";
@@ -39,6 +40,7 @@ registerClues();
 registerScenes();
 registerBeats();
 registerPicture();
+registerSceneEdit();
 
 Hooks.once("init", () => {
   const mod = game.modules?.get(MODULE_ID);

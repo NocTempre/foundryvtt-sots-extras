@@ -1,11 +1,12 @@
-<div class="sots-screen {{#if fight}}is-fight{{/if}} is-{{mode}} {{#if isGM}}is-gm{{else}}is-player{{/if}} {{#if pane}}is-right{{/if}}">
+<div class="sots-screen {{#if prepping}}is-prep{{/if}} {{#if fight}}is-fight{{/if}} is-{{mode}} {{#if isGM}}is-gm{{else}}is-player{{/if}} {{#if pane}}is-right{{/if}}">
   <header class="sots-screen-bar" data-sots-region="header">
     {{#if isGM}}
     {{#unless empty}}
     <select name="scene" aria-label="{{localize "SOTS-EXTRAS.Dashboard.Scene"}}">
       {{#each scenes}}<option value="{{n}}" {{#if current}}selected{{/if}}>{{title}}</option>{{/each}}
     </select>
-    {{#if scene.kind}}<span class="sots-dashboard-kind">{{scene.kind}}</span>{{/if}}
+    {{#if prepping}}<span class="sots-scene-prep" role="status">{{localize "SOTS-EXTRAS.Scene.Prepping" current=currentTitle}}</span><button type="button" class="sots-scene-current" data-action="makeCurrent">{{localize "SOTS-EXTRAS.Scene.MakeCurrent"}}</button><button type="button" data-action="leavePrep">{{localize "SOTS-EXTRAS.Scene.LeavePrep"}}</button>{{/if}}
+    {{#if edit}}{{{edit.head}}}{{else if scene.kind}}<span class="sots-dashboard-kind">{{scene.kind}}</span>{{/if}}
     <ol class="sots-dashboard-trail" aria-label="{{localize "SOTS-EXTRAS.Dashboard.Trail"}}">
       {{#each scenes}}<li class="is-{{state}}" title="{{title}}">{{n}}</li>{{/each}}
     </ol>
@@ -21,6 +22,7 @@
     {{#if fight}}<button type="button" class="sots-screen-board" data-action="board" aria-pressed="{{#if board}}true{{else}}false{{/if}}">{{#if board}}{{localize "SOTS-EXTRAS.Screen.BoardBack"}}{{else}}{{localize "SOTS-EXTRAS.Screen.Board"}}{{/if}}</button>{{/if}}
     {{#if fight}}{{#if isGM}}<button type="button" class="sots-screen-end" data-action="endFight">{{localize "SOTS-EXTRAS.Screen.EndFight"}}</button>{{/if}}{{/if}}
     {{#if isGM}}
+    {{#if edit}}{{{edit.links}}}{{/if}}
     {{#each leads}}<button type="button" class="sots-dashboard-go" data-action="go" data-scene="{{n}}" title="{{title}}">{{localize "SOTS-EXTRAS.Dashboard.Go" scene=label}}</button>{{/each}}
     {{/if}}
     <button type="button" class="sots-screen-close" data-action="close" aria-label="{{localize "SOTS-EXTRAS.Screen.Close"}}"><i class="fa-solid fa-xmark"></i></button>
@@ -305,6 +307,10 @@
           {{#each show}}<li class="{{#if on}}is-on{{/if}}"><img src="{{src}}" alt=""><span>{{name}}</span>{{#if on}}<button type="button" data-action="unshow">{{localize "SOTS-EXTRAS.Screen.TakeDown"}}</button>{{else}}<button type="button" class="sots-screen-go" data-action="show" data-page="{{id}}">{{localize "SOTS-EXTRAS.Screen.Present"}}</button>{{/if}}</li>{{else}}{{#unless lines.length}}<li class="sots-dashboard-sub">{{localize "SOTS-EXTRAS.Dashboard.NothingToShow"}}</li>{{/unless}}{{/each}}
           {{#each lines}}<li class="{{#if on}}is-on{{/if}}"><span>{{localize "SOTS-EXTRAS.Screen.ReadAloud" name=name}}</span>{{#unless on}}<button type="button" class="sots-screen-go" data-action="say" data-line="{{i}}">{{localize "SOTS-EXTRAS.Screen.Present"}}</button>{{/unless}}</li>{{/each}}
         </ul>
+      </section>
+      <section data-pane="scene" class="{{#unless (eq pane "scene")}}is-folded{{/unless}}">
+        <h4>{{localize "SOTS-EXTRAS.Screen.Pane.scene"}}</h4>
+        {{{edit.pane}}}
       </section>
       <section data-pane="pages" class="{{#unless (eq pane "pages")}}is-folded{{/unless}}">
         <h4>{{localize "SOTS-EXTRAS.Dashboard.Pages"}}</h4>

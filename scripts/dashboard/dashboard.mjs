@@ -28,6 +28,8 @@ import { adventures as adventureJournals, scenesOf } from "../adventure/scenes.m
 import { edgesOf, mapSvg } from "../importer/adventure.mjs";
 import { beatsOf } from "../adventure/beats.mjs";
 import { pictureView } from "../adventure/picture.mjs";
+import { opener } from "../adventure/scene-parts.mjs";
+import { screenParts, wire } from "../adventure/scene-edit.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -254,6 +256,8 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
       speak: DashboardApp.#onSpeak,
       say: DashboardApp.#onSay,
       eye: DashboardApp.#onEye,
+      makeCurrent: DashboardApp.#onMakeCurrent,
+      leavePrep: DashboardApp.#onLeavePrep,
     },
   });
 
@@ -281,11 +285,24 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
   /** @type {number|undefined} */
   #disarm;
 
+  /** @type {number|null} a scene the GM opened to prepare: shown here, the table's scene unmoved */
+  #prep = null;
+
   /** @type {string} the right-hand pane open, "" while the left rail is */
   #pane = "";
 
   /** @type {"stage"|"map"|"fight"|null} a player's own choice of middle, over the GM's */
   #mode = null;
+
+  /**
+   * The scene on the screen: the one being prepared, else the table's.
+   * @param {any[]} scenes the adventure's scenes
+   * @param {number|undefined} current the table's scene number
+   * @returns {any}
+   */
+  #viewed(scenes, current) {
+    return scenes.find((x) => x.n === this.#prep) ?? scenes.find((x) => x.n === current) ?? scenes[0];
+  }
 
   /** @returns {any} the adventure the screen runs */
   #adventure() {
@@ -320,7 +337,7 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     if (!journal) return null;
     const progress = /** @type {any} */ (progressOf(String(journal.getFlag(MODULE_ID, "import")?.id ?? journal.id)));
     const scenes = scenesOf(journal);
-    const scene = scenes.find((x) => x.n === progress.scene) ?? scenes[0];
+    const scene = this.#viewed(scenes, progress.scene);
     const visited = progress.visited ?? [];
     const beats = scene?.sections ?? [];
     const firstOpen = beats.findIndex((/** @type {any} */ x) => visibleClues(x, progress.found).some((c) => !progress.found[c.id]));
@@ -354,7 +371,10 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const progress = progressOf(id);
     /** @type {any[]} */
     const scenes = scenesOf(journal);
-    const scene = scenes.find((x) => x.n === progress.scene) ?? scenes[0];
+    const current = scenes.find((x) => x.n === progress.scene) ?? scenes[0];
+    // a scene opened to prepare shows in place of the table's, which stays where it is
+    const scene = scenes.find((x) => x.n === this.#prep) ?? current;
+    const prepping = Boolean(scene && current && scene !== current);
     const table = heroes();
     const names = abilityNames();
     const byId = new Map(table.map((h) => [h.id, h.name]));
@@ -377,9 +397,11 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const { tries: tried, hints } = scene ? tries(scene.sections, progress.found, table, names) : { tries: [], hints: {} };
     // the stage follows the open scene; written only when it changed, so the re-render settles
     const want = { scene: scene?.title ?? "", n: scene?.n, tries: tried, hints };
-    if (JSON.stringify(want) !== JSON.stringify({ scene: stage.scene, n: stage.n, tries: stage.tries, hints: stage.hints })) await setStage(want);
+    if (!prepping && JSON.stringify(want) !== JSON.stringify({ scene: stage.scene, n: stage.n, tries: stage.tries, hints: stage.hints })) await setStage(want);
     return {
       empty: false,
+      prepping,
+      currentTitle: current?.title ?? "",
       adventure: journal.name,
       scenes: scenes.map((x) => ({ n: x.n, title: x.title, current: x === scene, state: x === scene ? "current" : visited.includes(x.n) ? "visited" : "unreached" })),
       leads: (scene?.outs ?? []).map((/** @type {number} */ n) => ({ n, title: named(n), label: t("SceneN", { n }), visited: visited.includes(n) })),
@@ -401,7 +423,9 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
       },
       show: own.filter((/** @type {any} */ p) => p.type === "image").map((/** @type {any} */ p) => ({ id: p.id, name: p.name.slice(scene.title.length + 1).trim(), src: p.src, on: stage.presented?.page === p.id })),
       pages: own.map((/** @type {any} */ p) => ({ id: p.id, name: p.name })),
-      panes: ["next", "pages", "notes"].map((p) => ({ id: p, label: s(`Pane.${p}`), open: this.#pane === p })),
+      panes: ["next", "scene", "pages", "notes"].map((p) => ({ id: p, label: s(`Pane.${p}`), open: this.#pane === p })),
+      // the scene's own data, set by hand here: number and type, links, clues, people and foes
+      edit: scene ? screenParts(game.scenes?.get(scene.scene)) : null,
       // what the scene reveals, pinned under the stage for the GM
       revelation: String(scene?.revelation ?? ""),
       // the beat the scene is on, its note for the GM, and the steps either side
@@ -416,6 +440,7 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
       // the GM's notes live on the GM-only journal, never in a setting every seat reads
       notes: String(journal.getFlag(MODULE_ID, "notes")?.[scene?.n] ?? ""),
       scene: scene && {
+        id: scene.scene,
         title: scene.title,
         kind: String(scene.kind ?? ""),
         page: scene.page,
@@ -556,6 +581,7 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     sceneChrome(!this.#board);
     this.element.classList.toggle("is-tucked", this.#board);
     this.setPosition(fit(this.#board));
+    if (context.edit) wire(this.element, game.scenes?.get(context.scene?.id), true);
     const pick = /** @type {HTMLSelectElement|null} */ (this.element.querySelector("select[name=scene]"));
     pick?.addEventListener("change", () => void this.#setScene(Number(pick.value)));
     const notes = /** @type {HTMLTextAreaElement|null} */ (this.element.querySelector("textarea[name=notes]"));
@@ -607,6 +633,7 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
    * @param {number} n
    */
   async #setScene(n) {
+    this.#prep = null;
     const journal = this.#adventure();
     if (!journal) return;
     const id = String(journal.getFlag(MODULE_ID, "import")?.id ?? journal.id);
@@ -627,7 +654,8 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const journal = this.#adventure();
     if (!journal) return;
     const id = String(journal.getFlag(MODULE_ID, "import")?.id ?? journal.id);
-    const n = progressOf(id).scene ?? scenesOf(journal)[0]?.n;
+    // the notes are the scene's on the screen, the one being prepared included
+    const n = this.#prep ?? progressOf(id).scene ?? scenesOf(journal)[0]?.n;
     await journal.setFlag(MODULE_ID, "notes", { ...journal.getFlag(MODULE_ID, "notes"), [n]: text });
   }
 
@@ -651,7 +679,7 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const id = String(journal.getFlag(MODULE_ID, "import")?.id ?? journal.id);
     const progress = progressOf(id);
     const scenes = scenesOf(journal);
-    const scene = scenes.find((x) => x.n === progress.scene) ?? scenes[0];
+    const scene = this.#viewed(scenes, progress.scene);
     if (!scene?.sections.length) return;
     const at = Number(this.element.querySelector(".sots-dashboard-tabs .is-open")?.getAttribute("data-section") ?? progress.beat?.[scene.n] ?? 0);
     const beat = Math.min(Math.max(0, to(at)), scene.sections.length - 1);
@@ -670,7 +698,7 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const id = String(journal.getFlag(MODULE_ID, "import")?.id ?? journal.id);
     const progress = progressOf(id);
     const scenes = scenesOf(journal);
-    const open = scenes.find((x) => x.n === progress.scene) ?? scenes[0];
+    const open = this.#viewed(scenes, progress.scene);
     const scene = /** @type {any} */ (game.scenes?.get(open?.scene));
     if (!scene) return;
     const at = Number(this.element.querySelector(".sots-dashboard-tabs .is-open")?.getAttribute("data-section") ?? 0);
@@ -855,6 +883,7 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
    * @param {HTMLElement} target
    */
   static async #onShow(_event, target) {
+    if (this.#prep != null) return;
     const page = this.#adventure()?.pages.get(target.dataset.page);
     if (!page) return;
     const scene = stageNow().scene ?? "";
@@ -889,6 +918,7 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
    * @param {HTMLElement} target
    */
   static async #onSay(_event, target) {
+    if (this.#prep != null) return;
     const journal = this.#adventure();
     const id = String(journal?.getFlag(MODULE_ID, "import")?.id ?? journal?.id);
     const scenes = scenesOf(journal) ?? [];
@@ -924,6 +954,37 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   /**
+   * Shows a scene on the screen to prepare, its Scene pane open: the table's
+   * scene, the stage and what was visited stay as they are until the GM makes
+   * it current.
+   * @param {number} n
+   */
+  async showScene(n) {
+    const journal = this.#adventure();
+    const now = progressOf(String(journal?.getFlag(MODULE_ID, "import")?.id ?? journal?.id)).scene ?? scenesOf(journal)[0]?.n;
+    this.#prep = n === now ? null : n;
+    this.#pane = "scene";
+    await this.render({ force: true });
+  }
+
+  /**
+   * The scene being prepared becomes the table's.
+   * @this {DashboardApp}
+   */
+  static async #onMakeCurrent() {
+    if (this.#prep != null) await this.#setScene(this.#prep);
+  }
+
+  /**
+   * Back to the table's scene, leaving the one being prepared.
+   * @this {DashboardApp}
+   */
+  static async #onLeavePrep() {
+    this.#prep = null;
+    await this.render();
+  }
+
+  /**
    * Follows a lead out. While the scene still owes a core clue the first
    * click only warns, and a second within a few seconds goes.
    * @this {DashboardApp}
@@ -952,6 +1013,7 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
    * @this {DashboardApp}
    */
   static async #onReady() {
+    if (this.#prep != null) return;
     const journal = this.#adventure();
     const id = String(journal?.getFlag(MODULE_ID, "import")?.id ?? journal?.id);
     const scenes = scenesOf(journal) ?? [];
@@ -1036,6 +1098,17 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 }
 
+/**
+ * Opens a Scene of the screen's adventure on the screen; any other opens its settings.
+ * @param {any} scene
+ */
+async function openOnScreen(scene) {
+  const a = scene?.getFlag(MODULE_ID, "adventure");
+  if (!a || a.journal !== adventures()[0]?.id) return void scene?.sheet?.render({ force: true });
+  const app = /** @type {any} */ (foundry.applications.instances.get("sots-extras-dashboard")) ?? new DashboardApp();
+  await app.showScene(Number(a.n));
+}
+
 /** Opens the scene screen, or brings it forward. */
 export function openScreen() {
   const open = foundry.applications.instances.get("sots-extras-dashboard");
@@ -1044,6 +1117,7 @@ export function openScreen() {
 }
 
 export function registerDashboard() {
+  opener.open = (scene) => void openOnScreen(scene);
   const rerender = () => void foundry.applications.instances.get("sots-extras-dashboard")?.render();
   Hooks.once("init", () => {
     // every GM's open screen follows the table's progress

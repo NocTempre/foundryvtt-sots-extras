@@ -246,15 +246,17 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
       const first = scenes.find((/** @type {any} */ x) => x.getFlag("sots-extras", "adventure").n === 1);
       const last = Math.max(...scenes.map((/** @type {any} */ x) => x.getFlag("sots-extras", "adventure").n));
       const outs = first.getFlag("sots-extras", "adventure").outs;
-      await first.update({ "flags.sots-extras.adventure.outs": [...outs, last].join(", ") });
+      await first.update({ "flags.sots-extras.adventure.outs": [...outs, last] });
     });
     await expect.poll(() => gm.locator(".sots-scene-map").first().locator("svg > path, svg g path").count()).toBeGreaterThan(paths);
     await gm.screenshot({ path: "aia-tmp/shots/session/scene-map-live.png" });
+    // a box opens the scene on the scene screen
     await gm.locator(".sots-scene-map").first().locator('[data-sots-scene="1"]').click();
-    await expect(gm.locator(".sots-scene-fields")).toBeVisible();
+    await expect(gm.locator("#sots-extras-dashboard .sots-scene-head .sots-dashboard-n")).toHaveText("1");
     await gm.evaluate(() => {
       const g = /** @type {any} */ (game);
-      g.scenes.find((/** @type {any} */ x) => x.getFlag("sots-extras", "adventure")?.n === 1).sheet.close();
+      const F = /** @type {any} */ (foundry);
+      void F.applications.instances.get("sots-extras-dashboard")?.close();
       g.journal.find((/** @type {any} */ x) => x.getFlag("sots-extras", "adventure") === "lf").sheet.close();
     });
     // each scene's type, where its header names one

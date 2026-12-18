@@ -10,13 +10,8 @@ import { MODULE_ID } from "../sheet/pack.mjs";
 import { CLUE, clueName, clueOf, abilityName } from "./clue.mjs";
 import { edgesOf, mapSvg } from "../importer/adventure.mjs";
 import { beatsOf } from "./beats.mjs";
-
-/**
- * Scene numbers as stored: a list from the import, or the text the GM typed in the scene's settings.
- * @param {unknown} v
- * @returns {number[]}
- */
-export const numbers = (v) => (Array.isArray(v) ? v : String(v ?? "").split(/[^0-9]+/)).map(Number).filter((n) => Number.isInteger(n) && n > 0);
+import { kindOf, kindsOf, links, tidy } from "./scene-flag.mjs";
+import { kindHtml, linksHtml, numberHtml, opener } from "./scene-parts.mjs";
 
 /**
  * @param {string} key
@@ -36,10 +31,10 @@ const t = (key, data) => (data ? game.i18n?.format(`SOTS-EXTRAS.Scene.${key}`, d
  * @property {{text: string, speaker: string, key?: string}[]|Record<string, {text: string, speaker: string, key?: string}>} readaloud lines read aloud; the scene's settings save them keyed by place
  * @property {string[]} cast the people's actor uuids
  * @property {any[]} foes the foes it brings
- * @property {any[]|string} outs the scenes it leads to
- * @property {any[]|string} [ins] the scenes that lead to it
- * @property {boolean} [leads] whether the book gave it lead lines
- * @property {string} kind how the scene map draws it
+ * @property {number[]} outs the scenes it leads to
+ * @property {number[]} [ins] the scenes that lead to it
+ * @property {boolean} [leads] whether its links were given, by the book or by hand; without them the map links it in book order
+ * @property {string} kind its type, shown on the map and the scene screen
  */
 
 /** @returns {any[]} the imported adventures: journals whose scenes are Scenes */
@@ -74,17 +69,18 @@ export function scenesOf(journal) {
       n: Number(a.n),
       title: String(scene.name),
       from: Number(a.from),
-      page: String(a.page ?? ""),
+      // the Scene's own journal page, which its settings choose; the import sets both
+      page: String(scene.journalEntryPage || a.page || ""),
       scene: String(scene.id),
       ...(a.revelation ? { revelation: String(a.revelation) } : {}),
       sections: beatsOf(a).map((x) => ({ title: x.title, note: x.note ?? "", clues: x.clues.map((k) => clues.get(k)).filter(Boolean).map(clueOf) })),
       readaloud: lines.filter((l) => l?.text),
       cast: a.cast ?? [],
       foes: a.foes ?? [],
-      outs: numbers(a.outs),
-      ins: numbers(a.ins),
+      outs: links(a.outs),
+      ins: links(a.ins),
       leads: a.leads !== false,
-      kind: a.kind ?? "",
+      kind: kindOf(a.kind),
     };
   });
 }
@@ -97,7 +93,7 @@ export function scenesOf(journal) {
  * @param {{scene?: number, parent?: any}} [at] a folder for one scene, inside the book's
  * @returns {Promise<any>}
  */
-async function folderFor(type, book, name, at = {}) {
+export async function folderFor(type, book, name, at = {}) {
   const found = game.folders?.find((/** @type {any} */ f) => f.type === type && f.getFlag(MODULE_ID, "book") === book && (f.getFlag(MODULE_ID, "scene") ?? null) === (at.scene ?? null));
   if (found) return found;
   return foundry.documents.Folder.create(/** @type {any} */ ({ name, type, folder: at.parent?.id ?? null, flags: { [MODULE_ID]: { book, ...(at.scene != null ? { scene: at.scene } : {}) } } }));
@@ -179,9 +175,10 @@ function sceneFields(app, element) {
   const lines = Array.isArray(a.readaloud) ? a.readaloud : Object.values(a.readaloud ?? {});
   const set = document.createElement("fieldset");
   set.className = "sots-extras sots-scene-fields";
-  const linkField = (/** @type {"outs"|"ins"} */ k) => `<div class="form-group"><label>${esc(t(k === "outs" ? "Outs" : "Ins"))}</label><input type="text" name="flags.${MODULE_ID}.adventure.${k}" value="${esc(numbers(a[k]).join(", "))}"></div>`;
+  const all = scenesOf(game.journal?.get(a.journal));
+  const others = all.filter((x) => x.n !== Number(a.n)).map((x) => ({ n: x.n, title: x.title }));
   set.innerHTML = `<legend>${esc(t("Adventure"))}</legend>
-    ${linkField("outs")}${linkField("ins")}<p class="hint">${esc(t("LinksHint"))}</p>
+    ${numberHtml(Number(a.n))}${kindHtml(kindOf(a.kind), kindsOf(all), `sots-kinds-${scene.id}`)}${linksHtml({ outs: links(a.outs), ins: links(a.ins) }, others)}
     <div class="form-group stacked"><label>${esc(t("Revelation"))}</label><textarea name="flags.${MODULE_ID}.adventure.revelation" rows="3">${esc(a.revelation ?? "")}</textarea></div>
     ${lines.map((l, i) => `<div class="form-group stacked"><label>${esc(t("ReadAloud"))}</label><textarea name="flags.${MODULE_ID}.adventure.readaloud.${i}.text" rows="3">${esc(l.text)}</textarea><input type="hidden" name="flags.${MODULE_ID}.adventure.readaloud.${i}.speaker" value="${esc(l.speaker)}"><input type="hidden" name="flags.${MODULE_ID}.adventure.readaloud.${i}.key" value="${esc(l.key ?? "")}"></div>`).join("")}`;
   const basics = element.querySelector('.tab[data-tab="basics"]') ?? element.querySelector("form .window-content, form") ?? element;
@@ -222,7 +219,7 @@ function drawMap(app, element) {
     g.setAttribute("role", "button");
     g.setAttribute("tabindex", "0");
     g.setAttribute("aria-label", t("Open", { n: g.getAttribute("data-sots-scene") ?? "" }));
-    const open = () => void scene.sheet.render({ force: true });
+    const open = () => opener.open(scene);
     g.addEventListener("click", open);
     g.addEventListener("keydown", (/** @type {Event} */ e) => {
       if (/** @type {KeyboardEvent} */ (e).key === "Enter") open();
@@ -231,6 +228,16 @@ function drawMap(app, element) {
 }
 
 export function registerScenes() {
+  // every write of a scene's links or type stores them as data, whoever makes it
+  Hooks.on("preUpdateScene", (/** @type {any} */ scene, /** @type {any} */ change) => {
+    const before = scene.getFlag(MODULE_ID, "adventure") ?? {};
+    const flags = change.flags?.[MODULE_ID];
+    if (flags) tidy(flags, before);
+    // an update by path, `flags.sots-extras.adventure.outs`, tidied the same way
+    const prefix = `flags.${MODULE_ID}.`;
+    const paths = Object.fromEntries(Object.keys(change).filter((k) => k.startsWith(prefix)).map((k) => [k.slice(prefix.length), change[k]]));
+    if (Object.keys(paths).length) for (const [k, v] of Object.entries(tidy(paths, before))) change[prefix + k] = v;
+  });
   Hooks.on("renderSceneConfig", (/** @type {any} */ app, /** @type {HTMLElement} */ element) => sceneFields(app, element));
   Hooks.on("renderJournalEntryPageSheet", (/** @type {any} */ app, /** @type {HTMLElement} */ element) => drawMap(app, element));
   // a scene's links or name changed: open journals of its adventure redraw

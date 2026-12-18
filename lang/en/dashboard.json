@@ -106,7 +106,8 @@
         "notes": "Notes",
         "handouts": "Handouts",
         "look": "Who can look",
-        "table": "Notes"
+        "table": "Notes",
+        "scene": "Scene"
       },
       "Fight": "Fight",
       "EndFight": "End fight",

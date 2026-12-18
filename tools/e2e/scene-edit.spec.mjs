@@ -97,11 +97,18 @@ test("a scene built by hand: number, type, links and its clues", async ({ gm }) 
     await expect(fields.locator(".sots-scene-number input")).toHaveValue("1");
     await fields.locator("multi-checkbox[name$='.outs'] input[value='2']").check();
     await fields.locator("input[name$='.kind']").fill("  Hand   made ");
+    // two lines read aloud typed by hand, the narrator's; the first removed again before saving
+    for (const words of ["A first line", "A second line"]) {
+      await fields.locator("[data-sots-line=add]").click();
+      await fields.locator(".sots-scene-line textarea").last().fill(words);
+    }
+    await expect(fields.locator(".sots-scene-line select").first()).toHaveValue("");
+    await fields.locator(".sots-scene-line").first().locator("[data-sots-line=remove]").click();
     await gm.locator("form:has(.sots-scene-fields) button[type='submit']").first().click();
     await expect.poll(() => gm.evaluate((n) => {
       const a = /** @type {any} */ (game).scenes.getName(n).getFlag("sots-extras", "adventure");
-      return { outs: a.outs, ins: a.ins, kind: a.kind, leads: a.leads };
-    }, SCENES[0])).toEqual({ outs: [2], ins: [], kind: "Hand made", leads: true });
+      return { outs: a.outs, ins: a.ins, kind: a.kind, leads: a.leads, lines: a.readaloud.map((/** @type {any} */ l) => [l.text, l.speaker, Boolean(l.key)]) };
+    }, SCENES[0])).toEqual({ outs: [2], ins: [], kind: "Hand made", leads: true, lines: [["A second line", "", true]] });
 
     // the settings show the scene's lists; a clue is dropped on the clue list there
     await gm.evaluate((n) => /** @type {any} */ (game).scenes.getName(n).sheet.render({ force: true }), SCENES[0]);

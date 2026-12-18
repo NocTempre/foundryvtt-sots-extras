@@ -78,7 +78,11 @@
       "LeavePrep": "Back to the table’s scene",
       "Leads": "Leads out",
       "NoLeads": "No scene follows this one.",
-      "NewName": "Scene {n}"
+      "NewName": "Scene {n}",
+      "Narrator": "The narrator",
+      "AddLine": "Add a line read aloud",
+      "RemoveLine": "Remove this line",
+      "Missing": "Someone no longer in the world"
     },
     "Beat": {
       "Beats": "Beats",

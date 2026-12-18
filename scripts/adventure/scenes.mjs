@@ -9,7 +9,7 @@
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { CLUE, clueName, clueOf, finderName } from "./clue.mjs";
 import { edgesOf, mapSvg } from "../importer/adventure.mjs";
-import { beatsOf } from "./beats.mjs";
+import { beatsOf, listOf } from "./beats.mjs";
 import { kindOf, kindsOf, links, tidy } from "./scene-flag.mjs";
 import { kindHtml, linksHtml, numberHtml, opener } from "./scene-parts.mjs";
 
@@ -173,7 +173,10 @@ function sceneFields(app, element) {
   const a = /** @type {SceneFlag|undefined} */ (scene?.getFlag(MODULE_ID, "adventure"));
   if (!a || element.querySelector(".sots-scene-fields")) return;
   const esc = (/** @type {string} */ s) => foundry.utils.escapeHTML(String(s ?? ""));
-  const lines = Array.isArray(a.readaloud) ? a.readaloud : Object.values(a.readaloud ?? {});
+  const lines = listOf(a.readaloud);
+  // who may speak a line: the scene's cast, and whoever a line already names
+  const cast = [...new Set([...(a.cast ?? []), ...lines.map((l) => String(l?.speaker ?? "")).filter(Boolean)])];
+  const people = cast.map((uuid) => ({ uuid, name: String(/** @type {any} */ (foundry.utils.fromUuidSync(uuid, { strict: false }))?.name ?? t("Missing")) }));
   const set = document.createElement("fieldset");
   set.className = "sots-extras sots-scene-fields";
   const all = scenesOf(game.journal?.get(a.journal));
@@ -181,9 +184,42 @@ function sceneFields(app, element) {
   set.innerHTML = `<legend>${esc(t("Adventure"))}</legend>
     ${numberHtml(Number(a.n))}${kindHtml(kindOf(a.kind), kindsOf(all), `sots-kinds-${scene.id}`)}${linksHtml({ outs: links(a.outs), ins: links(a.ins) }, others)}
     <div class="form-group stacked"><label>${esc(t("Revelation"))}</label><textarea name="flags.${MODULE_ID}.adventure.revelation" rows="3">${esc(a.revelation ?? "")}</textarea></div>
-    ${lines.map((l, i) => `<div class="form-group stacked"><label>${esc(t("ReadAloud"))}</label><textarea name="flags.${MODULE_ID}.adventure.readaloud.${i}.text" rows="3">${esc(l.text)}</textarea><input type="hidden" name="flags.${MODULE_ID}.adventure.readaloud.${i}.speaker" value="${esc(l.speaker)}"><input type="hidden" name="flags.${MODULE_ID}.adventure.readaloud.${i}.key" value="${esc(l.key ?? "")}"></div>`).join("")}`;
+    <ol class="sots-scene-lines">${lines.map((l, i) => lineRow(l, i, people)).join("")}</ol>
+    <button type="button" data-sots-line="add"><i class="fa-solid fa-plus"></i> ${esc(t("AddLine"))}</button>
+    <input type="hidden" name="flags.${MODULE_ID}.adventure.linesShown" value="1">`;
+  const list = /** @type {HTMLElement} */ (set.querySelector(".sots-scene-lines"));
+  set.addEventListener("click", (event) => {
+    const button = /** @type {HTMLElement|null} */ (/** @type {HTMLElement} */ (event.target).closest("[data-sots-line]"));
+    if (!button) return;
+    if (button.dataset.sotsLine === "add") list.insertAdjacentHTML("beforeend", lineRow({ text: "", speaker: "", key: foundry.utils.randomID() }, list.children.length, people));
+    else button.closest("li")?.remove();
+    // the form saves the lines in order, by their place
+    [...list.children].forEach((li, i) => {
+      for (const f of li.querySelectorAll("[name]")) f.setAttribute("name", String(f.getAttribute("name")).replace(/\.readaloud\.\d+\./, `.readaloud.${i}.`));
+    });
+    app.setPosition?.({ height: "auto" });
+  });
   const basics = element.querySelector('.tab[data-tab="basics"]') ?? element.querySelector("form .window-content, form") ?? element;
   basics.append(set);
+}
+
+/**
+ * One read-aloud line in the scene's settings: its words, who speaks it
+ * (the narrator when no one), and a button to remove it.
+ * @param {{text: string, speaker: string, key?: string}} l
+ * @param {number} i
+ * @param {{uuid: string, name: string}[]} people
+ * @returns {string}
+ */
+function lineRow(l, i, people) {
+  const esc = (/** @type {string} */ s) => foundry.utils.escapeHTML(String(s ?? ""));
+  const at = `flags.${MODULE_ID}.adventure.readaloud.${i}`;
+  const options = [{ uuid: "", name: t("Narrator") }, ...people].map((p) => `<option value="${esc(p.uuid)}" ${p.uuid === (l.speaker ?? "") ? "selected" : ""}>${esc(p.name)}</option>`).join("");
+  return `<li class="sots-scene-line">
+    <div class="form-group"><label>${esc(t("Speaker"))}</label><select name="${at}.speaker">${options}</select><button type="button" class="icon fa-solid fa-trash" data-sots-line="remove" aria-label="${esc(t("RemoveLine"))}"></button></div>
+    <div class="form-group stacked"><label>${esc(t("ReadAloud"))}</label><textarea name="${at}.text" rows="3">${esc(l.text)}</textarea></div>
+    <input type="hidden" name="${at}.key" value="${esc(l.key ?? "")}">
+  </li>`;
 }
 
 /**
@@ -233,6 +269,11 @@ export function registerScenes() {
   Hooks.on("preUpdateScene", (/** @type {any} */ scene, /** @type {any} */ change) => {
     const before = scene.getFlag(MODULE_ID, "adventure") ?? {};
     const flags = change.flags?.[MODULE_ID];
+    // the settings send the lines by place: they become the whole list, so a removed line is gone
+    if (flags?.adventure && "linesShown" in flags.adventure) {
+      delete flags.adventure.linesShown;
+      flags.adventure.readaloud = listOf(flags.adventure.readaloud).map((/** @type {any} */ l) => ({ text: String(l?.text ?? ""), speaker: String(l?.speaker ?? ""), key: String(l?.key ?? "") || foundry.utils.randomID() }));
+    }
     if (flags) tidy(flags, before);
     // an update by path, `flags.sots-extras.adventure.outs`, tidied the same way
     const prefix = `flags.${MODULE_ID}.`;

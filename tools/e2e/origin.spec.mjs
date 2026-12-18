@@ -14,6 +14,7 @@ test("an origin item keeps its links and stands on the hero sheet once dropped",
     for (const app of [...foundry.applications.instances.values()]) if (app instanceof foundry.applications.api.DocumentSheetV2) await app.close();
     for (const a of g.actors.filter((/** @type {any} */ x) => x.name.startsWith(name))) await a.delete();
     for (const i of g.items.filter((/** @type {any} */ x) => x.name.startsWith(name))) await i.delete();
+    for (const j of g.journal.filter((/** @type {any} */ x) => x.name.startsWith(name))) await j.delete();
     const origin = await /** @type {any} */ (foundry.documents.Item).create({ name: `${name} ancestry`, type: "sots-extras.origin" });
     await origin.sheet.render({ force: true, position: { left: 10, top: 10 } });
     return { origin: origin.id };
@@ -32,6 +33,31 @@ test("an origin item keeps its links and stands on the hero sheet once dropped",
     const o = /** @type {any} */ (game).items.get(id);
     return [o.system.abilities.length, o.system.armor];
   }, ids.origin)).toEqual([1, 2]);
+
+  // real drops: an attack item, a faction's journal entry and a description page land; a wrong kind is refused
+  const dropped = await gm.evaluate(async ([name, id]) => {
+    const g = /** @type {any} */ (game);
+    const attack = await /** @type {any} */ (foundry.documents.Item).create({ name: `${name} claws`, type: "sots-extras.ability", system: { kind: "attack" } });
+    const entry = await /** @type {any} */ (foundry.documents.JournalEntry).create({ name: `${name} faction`, pages: [{ name: "About", type: "text", text: { content: "" } }] });
+    const page = entry.pages.contents[0];
+    const sheet = g.items.get(id).sheet;
+    const drop = async (/** @type {string} */ zone, /** @type {any} */ data) => {
+      const transfer = new DataTransfer();
+      transfer.setData("text/plain", JSON.stringify(data));
+      sheet.element.querySelector(`[data-drop=${zone}]`).dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: transfer }));
+      for (let i = 0; i < 20; i++) await new Promise((r) => setTimeout(r, 50));
+    };
+    await drop("attacks", { type: "JournalEntry", uuid: entry.uuid });
+    await drop("attacks", { type: "Item", uuid: attack.uuid });
+    await drop("factions", { type: "JournalEntry", uuid: entry.uuid });
+    await drop("ref", { type: "JournalEntryPage", uuid: page.uuid });
+    const o = g.items.get(id).system;
+    return { attacks: [...o.attacks], factions: [...o.factions], ref: o.ref, want: { attack: attack.uuid, entry: entry.uuid, page: page.uuid } };
+  }, /** @type {const} */ ([NAME, ids.origin]));
+  expect(dropped.attacks).toEqual([dropped.want.attack]);
+  expect(dropped.factions).toEqual([dropped.want.entry]);
+  expect(dropped.ref).toBe(dropped.want.page);
+  await expect(form.locator("[data-drop=attacks] .sots-origin-link")).toContainText(`${NAME} claws`);
   await form.screenshot({ path: "aia-tmp/shots/origin-sheet.png" });
 
   // the hero sheet's drop gives the hero a linked copy
@@ -65,5 +91,6 @@ test("an origin item keeps its links and stands on the hero sheet once dropped",
     for (const app of [...foundry.applications.instances.values()]) if (app instanceof foundry.applications.api.DocumentSheetV2) await app.close();
     await g.actors.getName(name)?.delete();
     for (const i of g.items.filter((/** @type {any} */ x) => x.name.startsWith(name))) await i.delete();
+    for (const j of g.journal.filter((/** @type {any} */ x) => x.name.startsWith(name))) await j.delete();
   }, NAME);
 });

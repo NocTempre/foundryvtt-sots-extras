@@ -58,7 +58,13 @@
       "Missing": "(missing)",
       "Open": "Open origin",
       "Remove": "Take the origin off",
-      "DropHint": "Drop an origin item here, or type"
+      "DropHint": "Drop an origin item here, or type",
+      "Refused": {
+        "abilities": "Only an ability item can be granted.",
+        "forbidden": "Only an ability item can be forbidden.",
+        "attacks": "Only an attack ability item can be a natural weapon.",
+        "factions": "Only a journal entry can be a faction."
+      }
     }
   }
 }

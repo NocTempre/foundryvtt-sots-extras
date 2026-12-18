@@ -21,8 +21,14 @@ import { addLink, dropLink } from "./homes.mjs";
 export const ORIGIN = `${MODULE_ID}.origin`;
 /** What an origin can be. */
 export const ORIGIN_KINDS = /** @type {const} */ (["profession", "ancestry"]);
-/** The link lists an origin keeps, and what may be dropped into each. */
-const LISTS = /** @type {const} */ ({ abilities: ["Item"], forbidden: ["Item"], attacks: ["Item"], factions: ["JournalEntry"] });
+const ABILITY_TYPES = new Set(["generalAbility", "investigativeAbility", `${MODULE_ID}.ability`]);
+/** The link lists an origin keeps, and whether a dropped document may join each. */
+const LISTS = {
+  abilities: (/** @type {any} */ doc) => doc?.documentName === "Item" && ABILITY_TYPES.has(doc.type),
+  forbidden: (/** @type {any} */ doc) => doc?.documentName === "Item" && ABILITY_TYPES.has(doc.type),
+  attacks: (/** @type {any} */ doc) => doc?.documentName === "Item" && doc.type === `${MODULE_ID}.ability` && doc.system?.kind === "attack",
+  factions: (/** @type {any} */ doc) => doc?.documentName === "JournalEntry",
+};
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -155,8 +161,9 @@ export class OriginSheet extends HandlebarsApplicationMixin(foundry.applications
       if (["JournalEntryPage", "JournalEntry"].includes(data.type)) await this.document.update(/** @type {any} */ ({ "system.ref": data.uuid }));
       return;
     }
-    const allowed = /** @type {Record<string, readonly string[]>} */ (LISTS)[where];
-    if (!allowed?.includes(data.type)) return;
+    const fits = /** @type {Record<string, (doc: any) => boolean>} */ (LISTS)[where];
+    // a document of the wrong kind is refused, not stored: say so, as table feedback
+    if (!fits?.(await foundry.utils.fromUuid(data.uuid))) return void ui.notifications?.warn(t(`Refused.${where}`), { console: false });
     await this.document.update(/** @type {any} */ ({ [`system.${where}`]: addLink(/** @type {any} */ (this.document).system[where], data.uuid) }));
   }
 

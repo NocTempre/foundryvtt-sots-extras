@@ -202,6 +202,24 @@
         </ol>
         {{/if}}
         {{#if map.fight}}<button type="button" class="sots-screen-go" data-action="mode" data-mode="fight">{{localize "SOTS-EXTRAS.Screen.MapFight"}}</button>{{/if}}
+        {{#if map.picture}}
+        <div class="sots-screen-mapkind" role="group">
+          <button type="button" data-action="mapKind" data-kind="picture" aria-pressed="{{#if (eq map.kind "picture")}}true{{else}}false{{/if}}">{{localize "SOTS-EXTRAS.Picture.Show"}}</button>
+          <button type="button" data-action="mapKind" data-kind="graph" aria-pressed="{{#if (eq map.kind "graph")}}true{{else}}false{{/if}}">{{localize "SOTS-EXTRAS.Picture.Scenes"}}</button>
+        </div>
+        {{/if}}
+        {{#if (eq map.kind "picture")}}
+        <div class="sots-screen-picture">
+          <img src="{{map.picture.src}}" alt="{{map.scene}}">
+          {{#each map.picture.spots}}
+          {{#if (and @root.isGM (not found))}}
+          <button type="button" class="sots-screen-spot" data-action="found" data-clue="{{clue}}" data-by="{{@root.looking.id}}" style="left: {{x}}%; top: {{y}}%; width: {{w}}%; height: {{h}}%" data-tooltip="{{localize "SOTS-EXTRAS.Picture.Spot" clue=label}}" aria-label="{{localize "SOTS-EXTRAS.Picture.Spot" clue=label}}"></button>
+          {{else}}
+          <span class="sots-screen-spot is-found" data-clue="{{clue}}" style="left: {{x}}%; top: {{y}}%; width: {{w}}%; height: {{h}}%" data-tooltip="{{localize "SOTS-EXTRAS.Picture.Found" clue=label}}"></span>
+          {{/if}}
+          {{/each}}
+        </div>
+        {{/if}}
         {{#if (eq map.kind "graph")}}<div class="sots-screen-graph">{{{map.svg}}}</div>{{/if}}
       </section>
       {{else if (eq mode "map")}}

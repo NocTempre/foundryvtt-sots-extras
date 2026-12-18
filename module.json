@@ -32,7 +32,8 @@
     "styles/fonts.css",
     "styles/sots-extras.css",
     "styles/sheet.css",
-    "styles/dashboard.css"
+    "styles/dashboard.css",
+    "styles/picture.css"
   ],
   "languages": [
     {
@@ -74,6 +75,11 @@
       "lang": "en",
       "name": "English",
       "path": "lang/en/found.json"
+    },
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en/picture.json"
     }
   ],
   "packs": [

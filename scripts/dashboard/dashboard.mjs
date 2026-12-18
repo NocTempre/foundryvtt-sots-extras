@@ -27,6 +27,7 @@ import { rollTest } from "../sheet/rolls.mjs";
 import { adventures as adventureJournals, scenesOf } from "../adventure/scenes.mjs";
 import { edgesOf, mapSvg } from "../importer/adventure.mjs";
 import { beatsOf } from "../adventure/beats.mjs";
+import { pictureView } from "../adventure/picture.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -57,6 +58,7 @@ const s = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTR
  * @property {{key: string, name: string, who: string}[]} [tries] abilities that would find a clue still unfound
  * @property {Record<string, string>} [hints] each hero's first such ability, by actor id
  * @property {TrailScene[]} [trail] the scenes the table has been to, for the players' map
+ * @property {{src: string, spots: import("../adventure/picture.mjs").SpotView[]}|null} [picture] the open scene's picture and its found spots, for the players' map
  */
 
 /** @typedef {{n: number, title: string, outs: number[], ins: number[], leads: boolean, kind: string}} TrailScene */
@@ -86,13 +88,16 @@ const graphOf = (scenes, current, visited, key = false) =>
   );
 
 /**
- * A player's map: the scenes the table has been to, from the stage, never the adventure journal.
+ * A player's map: the scenes the table has been to and the open scene's found spots, from the stage, never the adventure journal.
  * @param {Stage} stage
+ * @param {boolean} graph the seat asked for the scenes over the picture
  */
-function playerMap(stage) {
+function playerMap(stage, graph) {
   const trail = stage.trail?.length ? stage.trail : stage.n ? [{ n: stage.n, title: stage.scene ?? "", outs: [], ins: [], leads: true, kind: "" }] : [];
-  if (!trail.length) return null;
-  return { kind: "graph", svg: graphOf(trail, stage.n, trail.map((x) => x.n)), scene: stage.scene ?? "", beats: [], fight: Boolean(/** @type {any} */ (game).combat?.started) };
+  const picture = stage.picture ?? null;
+  if (!trail.length && !picture) return null;
+  const kind = picture && !graph ? "picture" : "graph";
+  return { kind, picture, svg: trail.length ? graphOf(trail, stage.n, trail.map((x) => x.n)) : "", scene: stage.scene ?? "", beats: [], fight: Boolean(/** @type {any} */ (game).combat?.started) };
 }
 
 /** @returns {Record<string, Progress>} */
@@ -239,6 +244,7 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
       page: DashboardApp.#onPage,
       mode: DashboardApp.#onMode,
       board: DashboardApp.#onBoard,
+      mapKind: DashboardApp.#onMapKind,
       endFight: DashboardApp.#onEndFight,
       bringIn: DashboardApp.#onBringIn,
       target: DashboardApp.#onTarget,
@@ -265,6 +271,9 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** Whether the screen is tucked to its header so the canvas is played on, in a fight. */
   #board = false;
+
+  /** Whether this seat's Map shows the scenes when the open scene has a picture. */
+  #graph = false;
 
   /** The hero the GM picked in the cast to see what they can find, by actor id, or "". */
   #looking = "";
@@ -295,14 +304,16 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     // the viewed level's painting behind the stage, as a full address: a custom property's url() resolves against the stylesheet
     const src = /** @type {any} */ (globalThis).canvas?.level?.background?.src ?? "";
     const backdrop = src ? new URL(src, document.baseURI).href : "";
-    const map = mode === "map" ? (game.user?.isGM ? await this.#gmMap() : playerMap(stage)) : null;
+    // the GM's seat builds its map on every render, since that keeps the players' trail and picture in step
+    const gmMap = game.user?.isGM ? await this.#gmMap() : null;
+    const map = mode === "map" ? (game.user?.isGM ? gmMap : playerMap(stage, this.#graph)) : null;
     const base = { mode, stage, backdrop, fight, map, board: this.#board && mode === "fight", pane: this.#pane, isGM: Boolean(game.user?.isGM), canFight: Boolean(game.user?.isGM || combat) };
     return Object.assign(context, base, game.user?.isGM ? await this.#gmContext(stage) : this.#playerContext(stage));
   }
 
   /**
    * The GM's map: every scene of the adventure by its links, the open one's beats, and the fight when one is on.
-   * The kind says how a scene is drawn; only the graph is built.
+   * The open scene's picture is drawn in place of the scenes when it has one, unless the seat asked for the scenes.
    */
   async #gmMap() {
     const journal = this.#adventure();
@@ -317,8 +328,14 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     // the players' map follows the GM's: written only when the trail changed
     const trail = trailOf(scenes, [...visited, scene?.n]);
     if (JSON.stringify(trail) !== JSON.stringify(stageNow().trail ?? [])) await setStage({ trail });
+    const doc = scene?.scene ? /** @type {any} */ (game.scenes)?.get(scene.scene) : null;
+    const picture = doc ? pictureView(doc, progress.found ?? {}, true) : null;
+    // players get the found spots only, through the stage
+    const shown = doc ? pictureView(doc, progress.found ?? {}, false) : null;
+    if (JSON.stringify(shown) !== JSON.stringify(stageNow().picture ?? null)) await setStage({ picture: shown });
     return {
-      kind: "graph",
+      kind: picture && !this.#graph ? "picture" : "graph",
+      picture,
       svg: graphOf(scenes, scene?.n, visited, true),
       scene: scene?.title ?? "",
       beats: beats.map((/** @type {any} */ x, /** @type {number} */ i) => ({ i, title: x.title === scene.title ? t("Opening") : x.title, state: i === at ? "current" : i < at ? "done" : "ahead" })),
@@ -713,6 +730,17 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static async #onFold(_event, target) {
     const pane = String(target.dataset.pane ?? "");
     this.#pane = this.#pane === pane ? "" : pane;
+    await this.render();
+  }
+
+  /**
+   * Switches this seat's Map between the open scene's picture and the scenes.
+   * @this {DashboardApp}
+   * @param {PointerEvent} _event
+   * @param {HTMLElement} target
+   */
+  static async #onMapKind(_event, target) {
+    this.#graph = target.dataset.kind === "graph";
     await this.render();
   }
 

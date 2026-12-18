@@ -1,0 +1,23 @@
+{
+  "SOTS-EXTRAS": {
+    "Picture": {
+      "Legend": "Scene picture",
+      "Hint": "A picture for the scene screen's Map. Drag across it to box a clue spot, then pick its clue. Players see a spot once its clue is found.",
+      "Image": "Picture",
+      "Browse": "Pick a picture",
+      "Clue": "Clue",
+      "Remove": "Remove this spot",
+      "NoClues": "This scene has no clues to box yet.",
+      "Box": {
+        "x": "From the left, in percent",
+        "y": "From the top, in percent",
+        "w": "Width, in percent",
+        "h": "Height, in percent"
+      },
+      "Show": "Picture",
+      "Scenes": "Scenes",
+      "Spot": "Reveal: {clue}",
+      "Found": "Found: {clue}"
+    }
+  }
+}

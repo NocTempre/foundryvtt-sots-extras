@@ -135,6 +135,39 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     await dash.locator('.sots-screen-graph [data-sots-scene="2"]').click();
     await expect(dash.locator("select[name=scene]")).toHaveValue("2");
     await expect(mine.locator('.sots-screen-graph [data-sots-scene="2"]')).toHaveCount(1);
+    // the scene's settings take a picture, and a drag across it boxes a clue spot
+    await gm.evaluate(() => /** @type {any} */ (game).scenes.find((/** @type {any} */ x) => x.getFlag("sots-extras", "adventure")?.book === "lf" && x.getFlag("sots-extras", "adventure")?.n === 2)?.sheet.render(true));
+    const config = gm.locator(".application:has(.sots-scene-picture)");
+    await config.locator('input[name="flags.sots-extras.picture.src"]').fill("icons/svg/mystery-man.svg");
+    await config.locator('input[name="flags.sots-extras.picture.src"]').dispatchEvent("change");
+    const preview = config.locator(".sots-scene-picture-preview");
+    await expect(preview).toBeVisible();
+    await preview.scrollIntoViewIfNeeded();
+    const pbox = await preview.boundingBox();
+    if (!pbox) throw new Error("no preview");
+    await gm.mouse.move(pbox.x + pbox.width * 0.2, pbox.y + pbox.height * 0.2);
+    await gm.mouse.down();
+    await gm.mouse.move(pbox.x + pbox.width * 0.5, pbox.y + pbox.height * 0.6);
+    await gm.mouse.up();
+    await expect(config.locator(".sots-scene-spot")).toHaveCount(1);
+    await expect(config.locator(".sots-scene-picture-boxes span")).toHaveCount(1);
+    await gm.screenshot({ path: `${SHOTS}/picture-settings.png` });
+    await config.locator("button[type=submit]").last().click();
+    await expect(config).toHaveCount(0);
+    // the Map draws the picture: the GM sees the spot, the player sees the picture and no spot until it is found
+    await expect(dash.locator(".sots-screen-picture button.sots-screen-spot")).toHaveCount(1);
+    await expect(mine.locator(".sots-screen-picture img")).toBeVisible();
+    await expect(mine.locator(".sots-screen-spot")).toHaveCount(0);
+    await dash.locator(".sots-screen-picture button.sots-screen-spot").click();
+    await expect(mine.locator(".sots-screen-spot.is-found")).toHaveCount(1);
+    await expect(dash.locator(".sots-screen-spot.is-found")).toHaveCount(1);
+    for (const page of [gm, player]) await page.evaluate(() => /** @type {any} */ (globalThis).ui.notifications?.clear());
+    await gm.screenshot({ path: `${SHOTS}/picture-gm.png` });
+    await player.screenshot({ path: `${SHOTS}/picture-player.png` });
+    // Scenes brings the scene graph back on this seat alone
+    await dash.locator('[data-action=mapKind][data-kind="graph"]').click();
+    await expect(dash.locator(".sots-screen-graph")).toBeVisible();
+    await expect(mine.locator(".sots-screen-picture")).toHaveCount(1);
     await dash.locator("[data-action=mode][data-mode=stage]").click();
     await expect(mine.locator(".sots-screen-graph")).toHaveCount(0);
 

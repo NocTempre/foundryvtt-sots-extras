@@ -127,7 +127,7 @@
       "Acting": "{name} is acting. When done, {name} picks who goes next from those not yet acted; the GM can override.",
       "Last": "{name} acts last this round, and picks who opens the next.",
       "NoTurn": "No one has the turn yet.",
-      "FoeLine": "Health {hv}/{hm}, Threshold {ht} · Morale {mv}/{mm}, Threshold {mt}",
+      "FoeLine": "Health Threshold {ht} · Morale Threshold {mt}",
       "MineLine": "Threshold {h} · Armor {a} · Grit {g}",
       "Health": "Health",
       "Morale": "Morale",

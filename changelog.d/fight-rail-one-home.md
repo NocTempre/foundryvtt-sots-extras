@@ -1,0 +1,1 @@
+- A foe's row on the fight rail shows its Health and Morale once, as circles or a number, with only the Thresholds written beside.

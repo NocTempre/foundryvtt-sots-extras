@@ -34,6 +34,13 @@ test("the hero sheet's dots are coloured by what they count, and Corruption is a
   }, NAME);
   const was = await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "rules"));
   try {
+    // the bands have no seed (they come with the user's book), so the spec sets edges of its own
+    await gm.evaluate(async () => {
+      const { getTable, mergeTables } = await import(new URL("/modules/sots-extras/scripts/rules/table-store.mjs", location.href).href);
+      const rows = getTable("healthBands").map((/** @type {any} */ r, /** @type {number} */ i) => ({ ...r, edge: [null, 2, 5, 9][i] }));
+      const g = /** @type {any} */ (game);
+      await g.settings.set("sots-extras", "rules", { ...g.settings.get("sots-extras", "rules"), tables: mergeTables({ healthBands: rows }) });
+    });
     const sheet = gm.locator(".sots-extras.sots-hero:not(.sots-foe)");
     // a new hero gets the sheet's abilities, or takes them from the toolbar
     await expect(sheet.locator(".sots-track").first()).toBeVisible();
@@ -56,7 +63,7 @@ test("the hero sheet's dots are coloured by what they count, and Corruption is a
     // the Health circle the track is on takes the palette's Health colour while unharmed, darker in a band below
     await expect.poll(() => styleOf(gm, ".sots-track .sots-tpip.current", "background-color")).toBe(rgb(colors.health));
     const bands = await sheet.locator(".sots-track").first().locator(".sots-tpip").evaluateAll((els) => els.map((e) => e.getAttribute("data-band")));
-    expect(new Set(bands).size, "the bands' edges come with the module's tables").toBeGreaterThan(1);
+    expect(new Set(bands).size, "each band the spec set has its circles").toBe(4);
     const deep = await sheet.locator('.sots-track .sots-tpip[data-band="3"]').first().evaluate((e) => getComputedStyle(e).color);
     expect(deep).not.toBe(rgb(colors.health));
 

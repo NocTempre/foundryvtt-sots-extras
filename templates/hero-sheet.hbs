@@ -61,7 +61,7 @@
         <div class="sots-box sots-trackbox">
           {{#each tracks}}
           <div class="sots-track {{#if missing}}is-missing{{/if}}" data-item-id="{{id}}" style="--sots-extras-dot: var(--sots-extras-c-{{key}})">
-            <span class="sots-label">{{name}}</span>
+            <span class="sots-label">{{sotsIcon palette=key}}{{name}}</span>
             {{#each circles}}
             <button type="button" class="sots-tpip {{#if below}}below{{/if}} {{#if current}}current{{/if}} {{#if max}}max{{/if}}" data-band="{{band}}" data-action="track" data-n="{{n}}" {{#if ../missing}}disabled{{/if}} aria-label="{{../name}} {{n}}">{{n}}</button>
             {{/each}}
@@ -74,7 +74,7 @@
           {{/each}}
           {{#with corruption}}
           <div class="sots-track sots-corruption" data-item-id="{{id}}" style="--sots-extras-dot: var(--sots-extras-c-corruption)">
-            <span class="sots-label">{{name}}</span>
+            <span class="sots-label">{{sotsIcon palette="corruption"}}{{name}}</span>
             {{#each circles}}
             <button type="button" class="sots-tpip {{#if held}}held{{/if}} {{#if current}}current{{/if}} {{#if max}}max{{/if}}" data-action="track" data-n="{{n}}" aria-label="{{../name}} {{n}}">{{n}}</button>
             {{/each}}
@@ -156,7 +156,7 @@
 
       <section class="sots-mid">
         <div class="sots-general-wrap">
-          <h2 class="sots-banner">General Abilities</h2>
+          <h2 class="sots-banner">{{sotsIcon group="General"}}General Abilities</h2>
           <div class="sots-box sots-general sots-list" data-category="General" data-type="generalAbility"{{#if colors.general}} style="--sots-extras-dot: {{colors.general}}"{{/if}}>
             <div class="sots-rows">
             {{#each general}}
@@ -200,7 +200,7 @@
         </div>
 
         <div class="sots-side">
-          <h2 class="sots-banner">Allegiances</h2>
+          <h2 class="sots-banner">{{sotsIcon palette="ally"}}Allegiances</h2>
           <div class="sots-box sots-allegiances sots-list" data-list-name="allegiances">
             {{#each allegiances}}
             <div class="sots-line-row" data-entry="{{id}}" style="--sots-extras-dot: var(--sots-extras-c-{{#if (eq side "against")}}enemy{{else}}ally{{/if}})">
@@ -231,7 +231,7 @@
           <div class="sots-banner sots-banner-plain" aria-hidden="true"></div>
           <div class="sots-box sots-wealth" style="--sots-extras-dot: var(--sots-extras-c-wealth)">
             <label class="sots-wealth-row">
-              <span class="sots-label">Wealth</span>
+              <span class="sots-label">{{sotsIcon palette="wealth"}}Wealth</span>
               <input type="number" min="0" class="sots-framed" name="flags.sots-extras.sheet.wealth" value="{{sheet.wealth}}">
             </label>
             <div class="sots-wealth-row">

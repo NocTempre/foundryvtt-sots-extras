@@ -1,7 +1,7 @@
 <div class="sots-box sots-group sots-list {{#if folded}}is-folded{{/if}}" data-category="{{group}}" data-type="{{type}}"{{#if color}} style="--sots-extras-dot: {{color}}"{{/if}}>
   <button type="button" class="sots-fold" data-action="fold" data-group="{{group}}" aria-expanded="{{#if folded}}false{{else}}true{{/if}}" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Fold' group=group}}"><i class="fa-solid fa-caret-down"></i></button>
   {{#if printed}}
-  <h3 class="sots-grouptitle">{{group}}</h3>
+  <h3 class="sots-grouptitle">{{sotsIcon group=group}}{{group}}</h3>
   {{else}}
   <input type="text" class="sots-grouptitle" data-list="groupName" data-group="{{group}}" value="{{group}}" aria-label="{{localize 'SOTS-EXTRAS.Sheet.AddGroup'}}">
   {{/if}}

@@ -23,6 +23,13 @@
           "minimum": "10.133"
         }
       }
+    ],
+    "recommends": [
+      {
+        "id": "game-icons-net",
+        "type": "module",
+        "reason": "Icons for the hero sheet's groups and tracks, named in the rules tables"
+      }
     ]
   },
   "esmodules": [
@@ -37,7 +44,8 @@
     "styles/scene.css",
     "styles/homes.css",
     "styles/tables.css",
-    "styles/carousel.css"
+    "styles/carousel.css",
+    "styles/icons.css"
   ],
   "languages": [
     {

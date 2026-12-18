@@ -1,0 +1,23 @@
+/* An icon from the rules tables, drawn in the colour of what it marks: the
+   picture (white on black) is a luminance mask over that colour. */
+.sots-extras .sots-extras-icon {
+  display: inline-block;
+  flex: none;
+  width: 1em;
+  height: 1em;
+  margin-right: 0.25em;
+  background: var(--sots-extras-dot, currentcolor);
+  vertical-align: -0.125em;
+  mask: var(--sots-extras-icon) center / contain no-repeat luminance;
+}
+
+/* a banner's icon takes the banner's own text colour */
+.sots-extras .sots-banner .sots-extras-icon {
+  background: currentcolor;
+}
+
+/* a track's label makes room for its icon on one line */
+.sots-extras .sots-track .sots-label:has(.sots-extras-icon) {
+  width: 6rem;
+  white-space: nowrap;
+}

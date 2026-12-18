@@ -6,6 +6,7 @@
 import { configure, registerGumshoe, restore } from "./gumshoe/configure.mjs";
 import { registerDashboard } from "./dashboard/dashboard.mjs";
 import { registerCarousel } from "./dashboard/carousel.mjs";
+import { registerIcons } from "./sheet/icons.mjs";
 import { registerImporter } from "./importer/importer.mjs";
 import { registerRules } from "./rules/rules.mjs";
 import { registerRelay } from "./relay.mjs";
@@ -34,6 +35,7 @@ registerSheets();
 registerImporter();
 registerDashboard();
 registerCarousel();
+registerIcons();
 registerRules();
 registerRelay();
 registerDividers();

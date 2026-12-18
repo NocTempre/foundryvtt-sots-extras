@@ -65,6 +65,16 @@ test("the hero sheet's dots are coloured by what they count, and Corruption is a
     await sheet.locator('.sots-corruption .sots-tpip[data-n="2"]').click();
     await expect.poll(() => gm.evaluate((pcId) => /** @type {any} */ (game).actors.get(pcId).items.find((/** @type {any} */ i) => i.name === "Corruption").system.pool, id)).toBe(2);
 
+    // with the game-icons module on, the group and the track carry the icons the tables name
+    if (await gm.evaluate(() => Boolean(/** @type {any} */ (game).modules.get("game-icons-net")?.active))) {
+      const icon = await gm.evaluate(async () => {
+        const { getTable, paletteIcon } = await import(new URL("/modules/sots-extras/scripts/rules/table-store.mjs", location.href).href);
+        return { social: getTable("abilityGroups").find((/** @type {any} */ r) => r.name === "Social")?.icon, health: paletteIcon("health") };
+      });
+      await expect.poll(() => styleOf(gm, '[data-category="Social"] .sots-grouptitle .sots-extras-icon', "--sots-extras-icon")).toContain(`${icon.social}.svg`);
+      await expect.poll(() => styleOf(gm, ".sots-track .sots-label .sots-extras-icon", "--sots-extras-icon")).toContain(`${icon.health}.svg`);
+    }
+
     // the GM's palette, saved, redraws the open sheet
     await gm.evaluate(async () => {
       const { getTable, mergeTables } = await import(new URL("/modules/sots-extras/scripts/rules/table-store.mjs", location.href).href);

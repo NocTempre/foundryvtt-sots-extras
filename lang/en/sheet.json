@@ -298,7 +298,8 @@
     "Initiative": {
       "Turn": "{name} has the turn.",
       "PassTo": "When done, pass it to:",
-      "Last": "Everyone has acted. Who opens the next round?"
+      "Last": "Everyone has acted. Who opens the next round?",
+      "First": "The fight is on. Who goes first?"
     },
     "Picker": {
       "Title": "Pick art from what you imported",

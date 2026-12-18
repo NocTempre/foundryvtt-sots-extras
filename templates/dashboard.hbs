@@ -8,9 +8,6 @@
     {{#each scenes}}{{#if current}}<b class="sots-screen-title" data-n="{{n}}">{{title}}</b>{{/if}}{{/each}}
     {{#if prepping}}<span class="sots-scene-prep" role="status">{{localize "SOTS-EXTRAS.Scene.Prepping" current=currentTitle}}</span><button type="button" class="sots-scene-current" data-action="makeCurrent">{{localize "SOTS-EXTRAS.Scene.MakeCurrent"}}</button><button type="button" data-action="leavePrep">{{localize "SOTS-EXTRAS.Scene.LeavePrep"}}</button>{{/if}}
     {{#if edit}}{{{edit.head}}}{{else if scene.kind}}<span class="sots-dashboard-kind">{{scene.kind}}</span>{{/if}}
-    <ol class="sots-dashboard-trail" aria-label="{{localize "SOTS-EXTRAS.Dashboard.Trail"}}">
-      {{#each scenes}}<li class="is-{{state}}" title="{{title}}">{{n}}</li>{{/each}}
-    </ol>
     <button type="button" class="sots-screen-add" data-action="newScene" aria-label="{{localize "SOTS-EXTRAS.Dashboard.NewScene"}}" data-tooltip="{{localize "SOTS-EXTRAS.Dashboard.NewScene"}}"><i class="fa-solid fa-plus"></i></button>
     <button type="button" class="sots-screen-add" data-action="newAdventure" aria-label="{{localize "SOTS-EXTRAS.Dashboard.NewAdventure"}}" data-tooltip="{{localize "SOTS-EXTRAS.Dashboard.NewAdventure"}}"><i class="fa-solid fa-book-medical"></i></button>
     <button type="button" class="sots-screen-add" data-action="hints" aria-pressed="{{#if hideTries}}false{{else}}true{{/if}}" aria-label="{{#if hideTries}}{{localize "SOTS-EXTRAS.Dashboard.HintsOff"}}{{else}}{{localize "SOTS-EXTRAS.Dashboard.HintsOn"}}{{/if}}" data-tooltip="{{#if hideTries}}{{localize "SOTS-EXTRAS.Dashboard.HintsOff"}}{{else}}{{localize "SOTS-EXTRAS.Dashboard.HintsOn"}}{{/if}}"><i class="fa-solid {{#if hideTries}}fa-eye-slash{{else}}fa-eye{{/if}}"></i></button>
@@ -79,9 +76,6 @@
         <p><b class="sots-fight-label">{{localize "SOTS-EXTRAS.Screen.TargetIs"}}</b>
           {{#each fight.mine.targets}}<span class="sots-fight-chip is-target">{{name}}</span> <small>{{line}}</small>{{else}}<small>{{localize "SOTS-EXTRAS.Screen.PickTarget"}}</small>{{/each}}
         </p>
-        {{#if fight.pass.length}}<p><b class="sots-fight-label">{{localize "SOTS-EXTRAS.Screen.ThenPass"}}</b>
-          {{#each fight.pass}}<button type="button" class="sots-fight-chip" data-action="pass" data-to="{{id}}" {{#if ../fight.last}}data-round{{/if}}>{{name}}</button>{{/each}}
-        </p>{{/if}}
       </div>
       <h4>{{localize "SOTS-EXTRAS.Screen.Yourself"}}</h4>
       {{/if}}
@@ -282,12 +276,6 @@
         {{/if}}
       </section>
       {{/unless}}{{/if}}
-      {{#if fight}}
-      <div class="sots-fight-foot">
-        <p>{{fight.note}}</p>
-        {{#if fight.pass.length}}{{#unless fight.mine.turn}}<span class="sots-fight-pass">{{#if fight.first}}{{localize "SOTS-EXTRAS.Screen.StartWith"}}{{else}}{{localize "SOTS-EXTRAS.Screen.PassTo"}}{{/if}} {{#each fight.pass}}<button type="button" class="sots-screen-go" data-action="pass" data-to="{{id}}" {{#if ../fight.last}}data-round{{/if}}>{{name}}</button>{{/each}}</span>{{/unless}}{{/if}}
-      </div>
-      {{/if}}
     </main>
     <nav class="sots-screen-tabs">
       {{#each panes}}<button type="button" class="{{#if open}}is-on{{/if}}" data-action="fold" data-pane="{{id}}">{{label}}</button>{{/each}}

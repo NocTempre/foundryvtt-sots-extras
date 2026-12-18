@@ -2,7 +2,7 @@
  * What a seat cannot read: each selector's element is checked where it stands
  * on the page. It is cut short when it, or a box inside it, hides overflowing
  * content without scrolling, or when a box around it that does not scroll cuts
- * it off; it is covered when something else is drawn over its middle. A spec
+ * it off; it is covered when something else is drawn over its middle or a corner. A spec
  * asserts the list is empty, so a layout that squeezes a panel fails the run
  * instead of passing with the panel unreadable.
  */
@@ -37,8 +37,12 @@ export function unreadable(page, selectors) {
           if ((r.left < u.left - 1 || r.right > u.right + 1) && hides(s.overflowX)) problems.push(`${sel}: cut off by ${up.className || up.tagName}`);
         }
         if (scrolled) continue;
-        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-        if (hit && !el.contains(hit)) problems.push(`${sel}: covered by ${hit.closest("[id]")?.id || hit.className || hit.tagName}`);
+        // its middle and just inside each corner: a panel half under another is as unreadable as one wholly under
+        const inset = 6;
+        for (const [x, y] of [[r.left + r.width / 2, r.top + r.height / 2], [r.left + inset, r.top + inset], [r.right - inset, r.top + inset], [r.left + inset, r.bottom - inset], [r.right - inset, r.bottom - inset]]) {
+          const hit = document.elementFromPoint(x, y);
+          if (hit && !el.contains(hit)) { problems.push(`${sel}: covered by ${hit.closest("[id]")?.id || hit.className || hit.tagName}`); break; }
+        }
       }
     }
     return problems;

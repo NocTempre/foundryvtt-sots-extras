@@ -5,7 +5,8 @@
  * each turn gets a card naming whoever can still act this round, and the
  * player whose hero has the turn passes it from there, through the GM
  * (relay.mjs), as the system's own turn taking does. The last to act in a
- * round picks who opens the next, themself included.
+ * round picks who opens the next, themself included. A fight opens with a
+ * card for the GM to give its first turn: the card is the one place a turn passes.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { onRelay, relay } from "../relay.mjs";
@@ -23,14 +24,16 @@ function canAct(combat) {
 
 /**
  * Whether a user may pass the turn the card is for: the GM, or a player of
- * the combatant who has it.
+ * the combatant who has it. The opening card, before anyone has the turn, is the GM's.
  * @param {any} user
  * @param {any} combat
  * @param {{combat: string, round: number, from: string}} pass the card's flag
  */
 function mayPass(user, combat, pass) {
   const now = combat?.combatant;
-  if (!now || combat.id !== pass.combat || combat.round !== pass.round || now.id !== pass.from) return false;
+  if (!combat || combat.id !== pass.combat || combat.round !== pass.round) return false;
+  if (!pass.from) return Boolean(user?.isGM && !now);
+  if (!now || now.id !== pass.from) return false;
   return Boolean(user?.isGM || now.actor?.testUserPermission(user, "OWNER"));
 }
 
@@ -55,11 +58,20 @@ export async function giveTurn(combat, to, round = false) {
  */
 async function turnCard(combat) {
   const now = combat.combatant;
-  if (!now) return;
   // one card a turn: starting the fight and giving its first turn can both land on the same combatant
   const last = /** @type {any[]} */ ([...(game.messages?.contents ?? [])]).reverse().find((/** @type {any} */ m) => m.getFlag(MODULE_ID, "pass")?.combat === combat.id);
   const had = last?.getFlag(MODULE_ID, "pass");
-  if (had && had.round === combat.round && had.from === now.id) return;
+  if (had && had.round === combat.round && had.from === (now?.id ?? "")) return;
+  if (!now) {
+    // the fight opens: the GM gives its first turn from here
+    const open = canAct(combat).map((/** @type {any} */ c) => `<button type="button" data-sots-pass="${esc(c.id)}">${esc(c.name)}</button>`).join("");
+    await foundry.documents.ChatMessage.create(/** @type {any} */ ({
+      content: `<div class="sots-extras sots-pass-card"><p>${esc(t("First"))}</p><div class="sots-pass-to">${open}</div></div>`,
+      whisper: game.users?.filter((/** @type {any} */ u) => u.isGM).map((/** @type {any} */ u) => u.id) ?? [],
+      flags: { [MODULE_ID]: { pass: { combat: combat.id, round: combat.round, from: "" } } },
+    }));
+    return;
+  }
   const next = canAct(combat).filter((/** @type {any} */ c) => c.id !== now.id);
   // the last to act picks who opens the next round, themself included
   const round = !next.length;
@@ -103,7 +115,9 @@ export function registerInitiative() {
   // a new turn, on the GM's client: the card for it
   Hooks.on("updateCombat", (/** @type {any} */ combat, /** @type {any} */ changes) => {
     if (!game.users?.activeGM?.isSelf || combat.type !== "turnPassing" || !combat.started) return;
-    if (!("turn" in changes) || changes.turn === null || changes.turn === undefined) return;
+    // the fight's first round, with no one up yet, opens with the GM's card; later rounds open from the last card
+    const opens = changes.round === 1 && !combat.combatant;
+    if (!opens && (!("turn" in changes) || changes.turn === null || changes.turn === undefined)) return;
     void turnCard(combat);
   });
   // only the one who has the turn sees the buttons live, and a card goes dead when its turn ends

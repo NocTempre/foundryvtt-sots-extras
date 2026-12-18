@@ -19,9 +19,7 @@ import { allegianceName } from "../adventure/allegiances.mjs";
 import { coreOwed, finders, heroOffers, reachable, tries, visibleClues } from "./clue-state.mjs";
 import { writeLeads } from "./leads.mjs";
 import { CLUE } from "../adventure/clue.mjs";
-import { relay } from "../relay.mjs";
 import { partyPools } from "../sheet/pools.mjs";
-import { giveTurn } from "../rules/initiative.mjs";
 import { THRESHOLD } from "../sheet/damage-math.mjs";
 import { rollFoeAttack, rollTest } from "../sheet/rolls.mjs";
 import { attackOf, isAbilityItem, useSpecial } from "../sheet/ability-item.mjs";
@@ -152,9 +150,6 @@ const num = (/** @type {unknown} */ v) => Math.max(0, Math.trunc(Number(v) || 0)
  */
 const pips = (track) => Array.from({ length: Math.min(12, num(track?.max)) }, (_, i) => i < num(track?.value));
 
-/** @param {any} combat the combatants who can still act this round, as the tracker counts it */
-const canAct = (combat) => combat.turns.filter((/** @type {any} */ c) => !c.hidden && !c.isDefeated && Number(c.system?.passingTurnsRemaining ?? 0) > 0);
-
 /** @param {string} name */
 const initial = (name) => String(name ?? "").trim().charAt(0).toUpperCase();
 
@@ -205,7 +200,7 @@ function abilityNames() {
 /**
  * The room the screen fills: the canvas's own, inside Foundry's frame. The
  * scene controls on the left, the scene navigation's buttons and the fight's
- * carousel above, the sidebar on the right and the hotbar below stay clear of it.
+ * carousel above, the sidebar and its chat pop-ups on the right and the hotbar below stay clear of it.
  * Stepped aside for the board, it is its header bar alone, just above the hotbar.
  * @param {boolean} [tucked]
  * @returns {{left: number, top: number, width: number, height: number}}
@@ -216,13 +211,16 @@ function fit(tucked = false) {
     return box && box.width ? box[side] : fallback;
   };
   const gap = 8;
-  const right = edge("#sidebar", "left", window.innerWidth - 48) - gap;
+  // with the sidebar collapsed, Foundry pops chat (a turn's card among it) up in a column beside it: kept clear
+  const pops = /** @type {any} */ (ui.sidebar)?.expanded ? Infinity : edge("#chat-notifications", "left", Infinity);
+  const right = Math.min(edge("#sidebar", "left", window.innerWidth - 48), pops) - gap;
   const bottom = edge("#hotbar", "top", window.innerHeight - 144) - gap;
-  // the navigation's column is empty under its top row of scene buttons: that row sits above the screen;
-  // expanded, the rest of its list drops over the screen as a menu does
-  const first = [...document.querySelectorAll("#scene-navigation li")].map((li) => li.getBoundingClientRect()).find((r) => r.width && r.height);
-  const buttons = first ? [first] : [];
-  const left = edge("#scene-controls", "right", 88) + gap;
+  // collapsed, the navigation is one row of scene buttons above the screen; expanded, its column is
+  // kept clear beside it, so the list covers nothing
+  const rows = [...document.querySelectorAll("#scene-navigation li")].map((li) => li.getBoundingClientRect()).filter((r) => r.width && r.height);
+  const buttons = rows.slice(0, 1);
+  const expanded = Boolean(document.querySelector("#scene-navigation.expanded"));
+  const left = Math.max(edge("#scene-controls", "right", 88), ...(expanded ? [edge("#scene-navigation", "right", 0), ...rows.map((r) => r.right)] : [])) + gap;
   if (tucked) {
     // the bar is 2.5rem tall (dashboard.css), so it grows with the core Font Size setting
     const bar = Math.round(2.5 * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16));
@@ -267,7 +265,6 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
       startFight: DashboardApp.#onStartFight,
       endFight: DashboardApp.#onEndFight,
       bringIn: DashboardApp.#onBringIn,
-      pass: DashboardApp.#onPass,
       attackWith: DashboardApp.#onAttackWith,
       fold: DashboardApp.#onFold,
       speak: DashboardApp.#onSpeak,
@@ -571,9 +568,6 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const targets = new Set([...(game.user?.targets ?? [])].map((/** @type {any} */ x) => x.id));
     const res = (/** @type {any} */ c, /** @type {string} */ k) => c.actor?.system?.resources?.[k];
     const stat = (/** @type {any} */ c, /** @type {string} */ k) => num(c.actor?.system?.stats?.[k]);
-    const open = canAct(combat).filter((/** @type {any} */ c) => c.id !== now?.id);
-    const last = Boolean(now) && !open.length;
-    const mayPass = Boolean(now) && (gm || Boolean(now.actor?.isOwner));
     const mine = /** @type {any} */ (game.user?.character);
     return {
       foes: turns.filter(foe).map((/** @type {any} */ c) => ({
@@ -584,7 +578,7 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
         circles: { health: num(res(c, "health")?.max) <= 12, morale: num(res(c, "morale")?.max) <= 12 },
         // what the foe can do, from the rail: its attacks and its specials, as its sheet rolls them
         actions: /** @type {any[]} */ (c.actor?.items?.contents ?? []).filter((i) => isAbilityItem(i, "attack") || isAbilityItem(i, "special")).sort((a, b) => a.sort - b.sort).map((i) => ({ id: i.id, name: i.name, kind: i.system.kind, cost: num(i.system.cost) })),
-        line: s("FoeLine", { hv: num(res(c, "health")?.value), hm: num(res(c, "health")?.max), ht: stat(c, "hitThreshold"), mv: num(res(c, "morale")?.value), mm: num(res(c, "morale")?.max), mt: stat(c, "moraleThreshold") }),
+        line: s("FoeLine", { ht: stat(c, "hitThreshold"), mt: stat(c, "moraleThreshold") }),
       })),
       refresh: partyPools().map((x) => ({ name: x.name || game.i18n?.localize("SOTS-EXTRAS.Refresh.Pool"), value: x.value })),
       gmPools: turns.filter(foe).flatMap((/** @type {any} */ c) => (c.actor?.getFlag(MODULE_ID, "foe")?.pools ?? []).map((/** @type {any} */ x) => ({ name: `${c.name}: ${x.name}`, pips: pips(x) }))),
@@ -601,11 +595,6 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
           .filter((/** @type {any} */ c) => targets.has(c.tokenId))
           .map((/** @type {any} */ c) => ({ name: c.name, line: s("TargetLine", { h: stat(c, THRESHOLD.health), m: stat(c, THRESHOLD.morale) }) })),
       },
-      note: now ? s(last ? "Last" : "Acting", { name: now.name }) : s("NoTurn"),
-      // who the one acting may pass to; the last of a round picks who opens the next
-      pass: (mayPass ? (last ? combat.turns.filter((/** @type {any} */ c) => !c.hidden && !c.isDefeated) : open) : !now && gm ? canAct(combat) : []).map((/** @type {any} */ c) => ({ id: c.id, name: c.name })),
-      first: !now && gm,
-      last,
     };
   }
 
@@ -931,7 +920,7 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   /**
-   * Passes the turn, through the turn's own card, as its buttons do.
+   * Rolls an attack with one of the hero's own combat abilities, as its sheet does.
    * @this {DashboardApp}
    * @param {Event} _event
    * @param {HTMLElement} target
@@ -939,22 +928,6 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static async #onAttackWith(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
     const item = /** @type {any} */ (game.user?.character)?.items.get(String(target.dataset.item));
     if (item?.isOwner) await rollTest(item);
-  }
-
-  /**
-   * @param {PointerEvent} _event
-   * @param {HTMLElement} target
-   */
-  static async #onPass(_event, target) {
-    const combat = /** @type {any} */ (game).combat;
-    const from = combat?.combatant?.id;
-    const card = /** @type {any[]} */ (game.messages?.contents ?? []).findLast((m) => {
-      const pass = m.getFlag(MODULE_ID, "pass");
-      return pass?.combat === combat?.id && pass?.round === combat?.round && pass?.from === from;
-    });
-    if (card) await relay("pass", { message: card.id, to: String(target.dataset.to), round: target.hasAttribute("data-round") });
-    // before anyone has the turn, the GM gives the first
-    else if (game.user?.isGM && !from) await giveTurn(combat, String(target.dataset.to));
   }
 
   /**
@@ -1366,7 +1339,9 @@ export function registerDashboard() {
     if (change.active === true && onScreen(scene) && game.users?.activeGM?.isSelf) void screen()?.followActive(scene);
   });
   // the frame's tools moving or folding move the room the screen has
-  for (const hook of ["collapseSidebar", "renderSceneNavigation", "renderSceneControls", "renderHotbar", `${MODULE_ID}.carousel`]) Hooks.on(/** @type {any} */ (hook), () => screen()?.refit());
+  // the navigation's list slides open: the screen makes room once it has
+  Hooks.on("collapseSceneNavigation", () => setTimeout(() => screen()?.refit(), 300));
+  for (const hook of ["collapseSidebar", "collapseSceneNavigation", "renderSceneNavigation", "renderSceneControls", "renderHotbar", `${MODULE_ID}.carousel`]) Hooks.on(/** @type {any} */ (hook), () => screen()?.refit());
   // a scene opened from Foundry's navigation brings its own view: the screen for an adventure's scene, the canvas for any other
   // the GM viewing an adventure's scene that is not the table's prepares it there
   Hooks.on("canvasReady", (/** @type {any} */ canvas) => {

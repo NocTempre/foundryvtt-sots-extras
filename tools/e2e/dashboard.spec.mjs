@@ -110,8 +110,8 @@ test("the dashboard shows who can find each clue, owes core clues and keeps what
     await expect(dash.locator(".sots-screen-title")).toHaveAttribute("data-n", "1");
     await go.click();
     await expect(dash.locator(".sots-screen-title")).toHaveAttribute("data-n", "2");
-    await expect(dash.locator(".sots-dashboard-trail li.is-visited")).toHaveText("1");
-    await expect(dash.locator(".sots-dashboard-trail li.is-current")).toHaveText("2");
+    // the scenes live in Foundry's navigation alone: the bar has no picker or trail of its own
+    await expect(dash.locator(".sots-dashboard-trail, select[name=scene]")).toHaveCount(0);
     // the table's scene is Foundry's active one, so every seat's navigation follows
     const activeN = () => gm.evaluate(() => Number(/** @type {any} */ (game).scenes.active?.getFlag("sots-extras", "adventure")?.n));
     await expect.poll(activeN).toBe(2);

@@ -215,9 +215,12 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     // the screen starts under the carousel
     const under = await gm.evaluate(() => [document.querySelector("#sots-extras-carousel .sots-carousel-row")?.getBoundingClientRect().bottom ?? 0, document.querySelector(".sots-screen")?.getBoundingClientRect().top ?? 0]);
     expect(under[1]).toBeGreaterThanOrEqual(under[0]);
-    // the GM gives the first turn to the player's hero
+    // the turn passes in one place, its chat card: the fight opens with the GM's, who gives the first turn to the player's hero
     const heroName = String(await player.evaluate(() => /** @type {any} */ (game).user.character?.name));
-    await dash.locator(".sots-fight-foot [data-action=pass]", { hasText: heroName }).click();
+    await expect(dash.locator("[data-action=pass]")).toHaveCount(0);
+    const wasOpen = await gm.evaluate(() => { const bar = /** @type {any} */ (globalThis).ui.sidebar; const open = bar.expanded; bar.changeTab("chat", "primary"); bar.expand(); return open; });
+    await gm.locator("#sidebar #chat .chat-message .sots-pass-card [data-sots-pass]", { hasText: heroName }).last().click();
+    if (!wasOpen) await gm.evaluate(() => /** @type {any} */ (globalThis).ui.sidebar.collapse());
     await expect(gm.locator("#sots-extras-carousel .is-now")).toHaveCount(1);
     // the player follows into the fight, sees who is up and no foe's numbers
     await expect(player.locator("#sots-extras-carousel .sots-carousel-turn").first()).toBeVisible();
@@ -229,13 +232,14 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     await player.locator("#sots-extras-carousel .is-foe .sots-carousel-face").first().click();
     await expect(turn.locator(".sots-fight-chip.is-target")).toHaveCount(1);
     await expect(turn).toContainText("Health Threshold");
-    await expect(turn.locator("[data-action=pass]").first()).toBeVisible();
+    await expect(turn.locator("[data-action=pass]")).toHaveCount(0);
+    await expect(player.locator("#chat .chat-message .sots-pass-card [data-sots-pass]:enabled").first()).toBeAttached();
     for (const page of [gm, player]) await page.evaluate(() => /** @type {any} */ (globalThis).ui.notifications?.clear());
     // at this smallest screen every panel of the fight can be read on both seats: nothing cut short or drawn over
-    const panels = [".sots-screen-presented", ".sots-screen-speaker", ".sots-screen-beat", ".sots-fight-foot", ".sots-fight-panel", ".sots-screen-rail h4"];
+    const panels = [".sots-screen-presented", ".sots-screen-speaker", ".sots-screen-beat", ".sots-fight-panel", ".sots-screen-rail h4"];
     expect(await unreadable(gm, panels), "what the GM cannot read").toEqual([]);
     expect(await unreadable(player, panels), "what the player cannot read").toEqual([]);
-    // the screen takes the canvas's width: from the scene controls to the sidebar
+    // the screen takes the canvas's width: from the scene controls to the sidebar, its chat pop-ups kept clear
     for (const page of [gm, player]) {
       const gap = await page.evaluate(() => (document.querySelector("#sots-extras-dashboard")?.getBoundingClientRect().left ?? 0) - (document.querySelector("#scene-controls")?.getBoundingClientRect().right ?? 0));
       expect(gap).toBeLessThan(24);
@@ -253,7 +257,6 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     await dash.locator("[data-action=endFight]").click();
     await gm.locator(".application.dialog [data-action=yes]").click();
     await expect(dash.locator(".sots-fight-panel")).toHaveCount(0);
-    await expect(dash.locator(".sots-fight-foot")).toHaveCount(0);
     await expect(dash.locator("[data-action=startFight]")).toBeVisible();
   } finally {
     await gm.evaluate(async ({ was, id }) => {

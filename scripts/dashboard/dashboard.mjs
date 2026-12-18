@@ -45,7 +45,7 @@ const s = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTR
  * @property {string} [scene] the open scene's title
  * @property {number} [n] the open scene's number
  * @property {{page: string, title: string, img: string, text: string}|null} [presented] the picture on the stage
- * @property {{uuid: string, name: string, img: string, line: string}|null} [speaker] who is speaking, and their line
+ * @property {{uuid: string, name: string, img: string, initial?: string, line: string}|null} [speaker] who is speaking, and their line
  * @property {{title: string, img: string}[]} [shown] what has been presented, in order
  * @property {{key: string, name: string, who: string}[]} [tries] abilities that would find a clue still unfound
  * @property {Record<string, string>} [hints] each hero's first such ability, by actor id
@@ -98,6 +98,13 @@ const canAct = (combat) => combat.turns.filter((/** @type {any} */ c) => !c.hidd
 const initial = (name) => String(name ?? "").trim().charAt(0).toUpperCase();
 
 /**
+ * A picture of someone, or "" for the stand-in Foundry or the system gives
+ * everyone, so their tile shows an initial instead.
+ * @param {unknown} src
+ */
+const art = (src) => (/^\/?(icons\/svg\/|systems\/)/.test(String(src ?? "")) ? "" : String(src ?? ""));
+
+/**
  * The heroes at the table: player characters with a player, or every player
  * character while none has one.
  * @returns {(import("./clue-state.mjs").Hero & {img: string})[]}
@@ -116,7 +123,7 @@ function heroes() {
     const allies = read("allegiances", sheet.allegiances)
       .filter((e) => e.side === "for" && e.rating > 0)
       .map((e) => allegianceKey(e.name));
-    return { id: String(a.id), name: String(a.name), img: String(a.img ?? ""), ratings, allies };
+    return { id: String(a.id), name: String(a.name), img: art(a.img), ratings, allies };
   });
 }
 
@@ -315,7 +322,7 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     return [...actors, ...new Set(extra)].map((/** @type {any} */ a) => {
       const token = board?.tokens.find((/** @type {any} */ x) => x.actorId === a.id);
       const state = !token ? "off" : token.hidden ? "hidden" : "seen";
-      return { uuid: a.uuid, name: a.name, img: a.img, initial: initial(a.name), state, label: t(`Eye.${state}`), speaking: stage.speaker?.uuid === a.uuid };
+      return { uuid: a.uuid, name: a.name, img: art(a.img), initial: initial(a.name), state, label: t(`Eye.${state}`), speaking: stage.speaker?.uuid === a.uuid };
     });
   }
 
@@ -341,7 +348,7 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     return {
       round: combat.round || 1,
       order: turns.map((/** @type {any} */ c) => ({ name: c.name, foe: foe(c), state: c === now ? "now" : Number(c.system?.passingTurnsRemaining ?? 0) > 0 ? "waiting" : "acted" })),
-      cards: turns.map((/** @type {any} */ c) => ({ token: c.tokenId ?? "", name: c.name, img: c.img ?? c.actor?.img ?? "", initial: initial(c.name), foe: foe(c), now: c === now, hidden: c.hidden, defeated: c.isDefeated, targeted: targets.has(c.tokenId), pips: pips(res(c, "health")) })),
+      cards: turns.map((/** @type {any} */ c) => ({ token: c.tokenId ?? "", name: c.name, img: art(c.img ?? c.actor?.img), initial: initial(c.name), foe: foe(c), now: c === now, hidden: c.hidden, defeated: c.isDefeated, targeted: targets.has(c.tokenId), pips: pips(res(c, "health")) })),
       foes: turns.filter(foe).map((/** @type {any} */ c) => ({
         id: c.id, name: c.name, hidden: c.hidden, defeated: c.isDefeated, pips: pips(res(c, "health")),
         line: s("FoeLine", { hv: num(res(c, "health")?.value), hm: num(res(c, "health")?.max), ht: stat(c, "hitThreshold"), mv: num(res(c, "morale")?.value), mm: num(res(c, "morale")?.max), mt: stat(c, "moraleThreshold") }),
@@ -372,7 +379,7 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const board = /** @type {any} */ (globalThis).canvas?.scene;
     const cast = (board?.tokens ?? [])
       .filter((/** @type {any} */ x) => !x.hidden && x.actor?.type !== "pc")
-      .map((/** @type {any} */ x) => ({ uuid: x.actor?.uuid ?? "", name: x.name, img: x.actor?.img ?? x.texture?.src ?? "", initial: initial(x.name), state: "seen", speaking: Boolean(stage.speaker?.uuid) && stage.speaker?.uuid === x.actor?.uuid }));
+      .map((/** @type {any} */ x) => ({ uuid: x.actor?.uuid ?? "", name: x.name, img: art(x.actor?.img ?? x.texture?.src), initial: initial(x.name), state: "seen", speaking: Boolean(stage.speaker?.uuid) && stage.speaker?.uuid === x.actor?.uuid }));
     const mine = game.user?.character;
     const pcs = (game.actors?.contents ?? []).filter((/** @type {any} */ a) => a.type === "pc" && a.hasPlayerOwner);
     const rating = (/** @type {string} */ key) => {
@@ -390,7 +397,7 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
       try: (stage.tries ?? []).map((x) => ({ name: x.name, rating: rating(x.key), has: rating(x.key) > 0 })),
       look: (stage.tries ?? []).filter((x) => x.who).map((x) => ({ name: x.name, who: x.who })),
       cast,
-      table: pcs.map((/** @type {any} */ a) => ({ name: a === mine ? s("You", { name: a.name }) : a.name, img: a.img, initial: initial(a.name), hint: stage.hints?.[a.id] ?? "" })),
+      table: pcs.map((/** @type {any} */ a) => ({ name: a === mine ? s("You", { name: a.name }) : a.name, img: art(a.img), initial: initial(a.name), hint: stage.hints?.[a.id] ?? "" })),
       panes: ["handouts", "look", "table"].map((p) => ({ id: p, label: s(`Pane.${p}`), open: this.#pane === p })),
       tableNotes: String(tableNotes?.text?.content ?? "").replace(/<[^>]*>/g, ""),
       canNote: Boolean(tableNotes?.isOwner),
@@ -609,7 +616,7 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const uuid = String(target.closest("[data-actor]")?.getAttribute("data-actor") ?? "");
     if (stageNow().speaker?.uuid === uuid) return setStage({ speaker: null });
     const actor = /** @type {any} */ (foundry.utils).fromUuidSync(uuid);
-    if (actor) await setStage({ speaker: { uuid, name: String(actor.name), img: String(actor.img ?? ""), line: "" } });
+    if (actor) await setStage({ speaker: { uuid, name: String(actor.name), img: art(actor.img), initial: initial(actor.name), line: "" } });
   }
 
   /**
@@ -626,7 +633,7 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const line = scene?.readaloud?.[Number(target.dataset.line)];
     if (!line) return;
     const who = /** @type {any} */ (foundry.utils).fromUuidSync(line.speaker);
-    await setStage({ speaker: { uuid: String(line.speaker), name: String(who?.name ?? ""), img: String(who?.img ?? ""), line: String(line.text) }, mode: "stage" });
+    await setStage({ speaker: { uuid: String(line.speaker), name: String(who?.name ?? ""), img: art(who?.img), initial: initial(who?.name), line: String(line.text) }, mode: "stage" });
   }
 
   /**

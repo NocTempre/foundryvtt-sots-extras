@@ -67,6 +67,37 @@ export function pendAttack(uuid, attack) {
   pending.set(uuid, attack);
 }
 
+/** @typedef {{typed: number, sent: number, bonus: number, raise: number, why: string[]}} Asked */
+
+/** @type {Map<string, Asked>} the Difficulty each test was asked at, by ability, until its card is made */
+const asked = new Map();
+
+/**
+ * Keeps how the Difficulty a test sends the system was made, for its card.
+ * @param {string} uuid the ability
+ * @param {Asked} difficulty
+ */
+export function pendDifficulty(uuid, difficulty) {
+  asked.set(uuid, difficulty);
+}
+
+/**
+ * A line under a test's card saying how the system's Difficulty was made:
+ * the typed one, less the bonuses, plus the bands.
+ * @param {any} message
+ * @param {HTMLElement} html
+ */
+function sayDifficulty(message, html) {
+  const d = /** @type {Asked|undefined} */ (message.getFlag(MODULE_ID, "difficulty"));
+  const content = html.querySelector(".message-content");
+  if (!d || !content || content.querySelector(".sots-card-difficulty")) return;
+  const parts = [t("Typed", { n: d.typed }), d.bonus ? t("LessBonus", { n: d.bonus }) : "", d.raise ? t("More", { n: d.raise, why: d.why.join(", ") }) : "", d.sent !== d.typed - d.bonus + d.raise ? t("Floor") : ""].filter(Boolean);
+  const line = document.createElement("div");
+  line.className = "sots-extras sots-card-difficulty";
+  line.textContent = t("Difficulty", { n: d.sent, parts: parts.join(", ") });
+  content.append(line);
+}
+
 /**
  * The attack's result: the roll, plus the bonus the system's Difficulty took
  * off, less what the attacker's bands put on it.
@@ -354,6 +385,7 @@ function dress(message, html) {
  */
 function render(message, html) {
   dress(message, html);
+  sayDifficulty(message, html);
   const card = /** @type {Card|undefined} */ (message.getFlag(MODULE_ID, "card"));
   // a test the GM has yet to roll has no total to read
   if (!card?.targets?.length || !message.rolls?.length) return;
@@ -367,7 +399,8 @@ function render(message, html) {
     note.textContent = t("Maneuver", { effect: card.maneuver });
     box.append(note);
   }
-  if (card.kind === "attack" && (num(card.bonus) || num(card.penalty))) {
+  // the Difficulty's own line says the same when the test had one
+  if (card.kind === "attack" && (num(card.bonus) || num(card.penalty)) && !message.getFlag(MODULE_ID, "difficulty")) {
     const note = document.createElement("div");
     note.className = "sots-card-bonus";
     note.textContent = [num(card.bonus) ? t("Bonus", { n: num(card.bonus) }) : "", num(card.penalty) ? t("Penalty", { n: num(card.penalty) }) : ""].filter(Boolean).join(", ");
@@ -564,6 +597,9 @@ function stampTest(message) {
   const targets = targetsNow();
   const attack = pending.get(String(message.system?.abilityUuid ?? ""));
   pending.delete(String(message.system?.abilityUuid ?? ""));
+  const difficulty = asked.get(String(message.system?.abilityUuid ?? ""));
+  asked.delete(String(message.system?.abilityUuid ?? ""));
+  if (difficulty && (difficulty.bonus || difficulty.raise)) message.updateSource({ [`flags.${MODULE_ID}.difficulty`]: difficulty });
   const role = roleOf(ability, MODULE_ID);
   if (!role.hurts.length || !targets.length) return;
   // the hero's weapon for this ability adds its damage modifier to a hit

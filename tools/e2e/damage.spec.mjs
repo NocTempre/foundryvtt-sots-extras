@@ -140,7 +140,9 @@ test("damage names its target and applies itself less Armor; an attack reads the
     await dialog.locator("[name=point]").selectOption({ index: 1 });
     await answer(gm, { spend: "2", difficulty: "1" });
     const boosted = gm.locator("#sidebar .chat-message").last();
-    await expect(boosted.locator(".sots-card-bonus")).toHaveText("+5 from bonuses");
+    // one line says how the system's Difficulty was made, and nothing says it twice
+    await expect(boosted.locator(".sots-card-difficulty")).toHaveText("Difficulty 1: 1 as set, −5 from bonuses, a d6 always reaches 1");
+    await expect(boosted.locator(".sots-card-bonus")).toHaveCount(0);
     // at least 1 + 2 + 5 = 8 against Threshold 1: a critical, and three more foes in reach
     await expect(boosted.locator(".is-crit")).toHaveText("critical");
     await expect(boosted.locator(".sots-card-extra")).toHaveText(/may also attack [3-6] more nearby/);

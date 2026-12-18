@@ -231,7 +231,12 @@
         "health": "Armor",
         "morale": "Grit"
       },
-      "NoHit": "The attack did not reach {name}: nothing to apply."
+      "NoHit": "The attack did not reach {name}: nothing to apply.",
+      "Difficulty": "Difficulty {n}: {parts}",
+      "Typed": "{n} as set",
+      "LessBonus": "−{n} from bonuses",
+      "More": "+{n} from {why}",
+      "Floor": "a d6 always reaches 1"
     },
     "Relay": {
       "NoGM": "A GM must be here to apply that."

@@ -17,7 +17,7 @@
 import { MODULE_ID } from "./pack.mjs";
 import { roleOf } from "./abilities.mjs";
 import { hitTracks } from "./layout.mjs";
-import { pendAttack, targetDifficulty, targetsNow } from "./cards.mjs";
+import { pendAttack, pendDifficulty, targetDifficulty, targetsNow } from "./cards.mjs";
 import { damageFormula } from "./damage-math.mjs";
 import { read, update } from "./lists.mjs";
 import { rulesValues } from "../rules/rules.mjs";
@@ -131,7 +131,10 @@ export async function rollTest(item, options = {}) {
   const against = typed === "" ? null : Math.trunc(Number(typed));
   if (combat) pendAttack(item.uuid, { bonus, penalty: raise.total, rating: Number(item.system.rating ?? 0), maneuver: String(got.maneuver ?? "").trim(), extra: damageExtra(got) });
   // (a d6 always reaches 1, so the Difficulty need not show below it)
-  await item.system.testAbility(spend, [], against === null ? null : Math.max(Math.min(1, against), against - bonus + raise.total));
+  const sent = against === null ? null : Math.max(Math.min(1, against), against - bonus + raise.total);
+  // the card says how it was made, so the system's number and the module's line agree
+  if (against !== null && sent !== null) pendDifficulty(item.uuid, { typed: against, sent, bonus, raise: raise.total, why: raise.parts });
+  await item.system.testAbility(spend, [], sent);
 }
 
 /**

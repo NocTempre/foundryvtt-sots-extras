@@ -67,8 +67,11 @@ test("a hero's fall through the Health bands", async ({ gm }) => {
     await expect(health.locator(".sots-band:not(.is-lasting)")).toHaveCount(0);
     await hero.locator(".sots-grow-row", { hasText: "Warfare" }).locator(".sots-name").click();
     await expect(gm.locator(".sots-roll-dialog .sots-roll-raise")).toHaveText("Difficulty rises by 1 when rolled (Health for the adventure +1).");
-    await gm.locator(".sots-roll-dialog [data-action=close]").click();
+    // rolled, the card says how the system's Difficulty was made
+    await gm.locator(".sots-roll-dialog [name=difficulty]").fill("3");
+    await gm.locator(".sots-roll-dialog button[data-action=ok]").click();
     await expect(gm.locator(".sots-roll-dialog")).toHaveCount(0);
+    await expect(last().locator(".sots-card-difficulty")).toHaveText("Difficulty 4: 3 as set, +1 from Health for the adventure +1");
 
     // the GM clears the rise; the last band is out of the scene
     await health.locator(".sots-band.is-lasting").click();

@@ -14,8 +14,8 @@ import { allegianceKey, allegiancesOf } from "./allegiance.mjs";
 import { abilityNotesOf } from "./ability-notes.mjs";
 import { foeUpdate } from "./foe.mjs";
 import { heroPlan } from "./hero.mjs";
-import { openPdf, pageCut, pageImages, pagePicture, pageRuns } from "./pdf.mjs";
-import { addToLibrary, setSheetArt, sheetArt, upload } from "../sheet/art.mjs";
+import { openPdf, pageCut, pageImages, pagePicture, pagePreview, pageRuns } from "./pdf.mjs";
+import { addToLibrary, library, setSheetArt, sheetArt, upload } from "../sheet/art.mjs";
 import { setRules } from "../rules/rules.mjs";
 import { SCHEMA, isBook, linesIn, runOp } from "./register.mjs";
 
@@ -525,7 +525,7 @@ function opsOf(reg, entry, runs) {
  * @param {Awaited<ReturnType<typeof openPdf>>} pdf
  * @returns {Promise<{name: string, misses: string[]}[]>}
  */
-export async function importBook(reg, pdf) {
+export async function importBook(reg, pdf, skip = new Set()) {
   /** @type {Map<number, import("./register.mjs").Run[]>} */
   const pages = new Map();
   const results = [];
@@ -536,6 +536,8 @@ export async function importBook(reg, pdf) {
   /** @type {{scene: number, text: string, speaker: string}[]} */
   const lines = [];
   for (const [key, entry] of entries) {
+    // what the GM left unchecked in the review stays as it is in the world
+    if (skip.has(key)) continue;
     if (entry.kind === "rules") {
       results.push(await writeRules(entry, pdf, pages));
       continue;
@@ -552,47 +554,172 @@ export async function importBook(reg, pdf) {
       results.push(await writeAdventure(reg, key, entry, pdf, pages, art, lines));
       continue;
     }
-    if (!pages.has(entry.page)) pages.set(entry.page, await pageRuns(pdf.doc, entry.page));
-    const runs = pages.get(entry.page) ?? [];
-    const ops = opsOf(reg, entry, runs);
-    if (!ops) {
+    const read = await readValues(reg, entry, pdf, pages);
+    if (!read) {
       results.push({ name: key, misses: [t("NoAnchor")] });
       continue;
     }
-    // ink is read off a picture of the page, drawn only for the entries that look at it
-    const picture = Object.values(ops).some((op) => op.op === "dots") ? await pagePicture(pdf.doc, entry.page) : undefined;
-    /** @type {Record<string, any>} */
-    const values = {};
-    for (const [field, op] of Object.entries(ops)) {
-      // an op may read another page than its entry's
-      const at = Number(/** @type {any} */ (op).page ?? entry.page);
-      if (!pages.has(at)) pages.set(at, await pageRuns(pdf.doc, at));
-      values[field] = runOp(op, pages.get(at) ?? [], at === entry.page ? picture : undefined);
-    }
+    const { values } = read;
     if (entry.kind === "foe") results.push(await writeFoe(reg, key, values, art));
     else if (entry.kind === "hero") results.push(await writeHero(reg, key, values));
     else if (entry.kind === "allegiances") results.push(await writeAllegiances(reg, key, values));
     else if (entry.kind === "npc") results.push(await writeNpc(reg, key, entry, values, art));
     else if (entry.kind === "readaloud") results.push(keepReadAloud(reg, key, entry, values, lines));
   }
+  // the shelf shows what the last import brought
+  const ours = (/** @type {any} */ a) => a.getFlag(MODULE_ID, "import")?.book === reg.book.id;
+  const actors = /** @type {any[]} */ (game.actors?.contents ?? []).filter(ours);
+  await game.settings?.set(MODULE_ID, BOOKS, {
+    ...books(),
+    [reg.book.id]: { at: Date.now(), art: art.length, foes: actors.filter((a) => a.type === "npc" && !a.getFlag(MODULE_ID, "npc")).length, heroes: actors.filter((a) => a.type === "pc").length },
+  });
   return results;
 }
 
-/** The GM's window: pick a PDF, see which book it is, import it. */
+/**
+ * Reads a field entry's values off its page, as the import writes them.
+ * @param {Register} reg
+ * @param {Entry} entry
+ * @param {any} pdf
+ * @param {Map<number, import("./register.mjs").Run[]>} pages
+ * @returns {Promise<{values: Record<string, any>, ops: Record<string, any>}|null>} null when the page does not hold what the entry reads
+ */
+async function readValues(reg, entry, pdf, pages) {
+  if (!pages.has(entry.page)) pages.set(entry.page, await pageRuns(pdf.doc, entry.page));
+  const ops = opsOf(reg, entry, pages.get(entry.page) ?? []);
+  if (!ops) return null;
+  // ink is read off a picture of the page, drawn only for the entries that look at it
+  const picture = Object.values(ops).some((op) => op.op === "dots") ? await pagePicture(pdf.doc, entry.page) : undefined;
+  /** @type {Record<string, any>} */
+  const values = {};
+  for (const [field, op] of Object.entries(ops)) {
+    // an op may read another page than its entry's
+    const at = Number(/** @type {any} */ (op).page ?? entry.page);
+    if (!pages.has(at)) pages.set(at, await pageRuns(pdf.doc, at));
+    values[field] = runOp(op, pages.get(at) ?? [], at === entry.page ? picture : undefined);
+  }
+  return { values, ops };
+}
+
+/** The world setting that notes each book's last import, for the shelf. */
+const BOOKS = "books";
+
+/** @returns {Record<string, {at: number, art: number, foes: number, heroes: number}>} */
+function books() {
+  try {
+    return /** @type {any} */ (game.settings?.get(MODULE_ID, BOOKS)) ?? {};
+  } catch {
+    return {};
+  }
+}
+
+/** Each kind of entry's group in the review, in the book's chapter colours. */
+const GROUPS = /** @type {Record<string, {group: string, colour: string}>} */ ({
+  foe: { group: "foes", colour: "#80184e" },
+  hero: { group: "heroes", colour: "#6e1f17" },
+  npc: { group: "people", colour: "#2f5d5a" },
+  readaloud: { group: "people", colour: "#2f5d5a" },
+  art: { group: "art", colour: "#36424c" },
+  rules: { group: "rules", colour: "#4e245c" },
+  abilities: { group: "notes", colour: "#4f5a27" },
+  allegiances: { group: "notes", colour: "#4f5a27" },
+  adventure: { group: "adventure", colour: "#33221d" },
+});
+
+/** @typedef {{key: string, group: string, colour: string, label: string, page: number, box: import("./register.mjs").Box|null, thumb: string, lines: string[], misses: string[], low: boolean}} ReviewItem */
+
+/**
+ * Reads every entry of a book without writing anything, so the GM can check
+ * each against its page first. An entry that misses a value is a low match.
+ * @param {Register} reg
+ * @param {any} pdf
+ * @returns {Promise<ReviewItem[]>}
+ */
+export async function reviewBook(reg, pdf) {
+  /** @type {Map<number, import("./register.mjs").Run[]>} */
+  const pages = new Map();
+  const rank = (/** @type {Entry} */ e) => (ORDER.indexOf(e.kind) + ORDER.length + 1) % (ORDER.length + 1);
+  const shown = (/** @type {unknown} */ v) => (Array.isArray(v) ? v.join(", ") : String(v)).replace(/\s+/g, " ").slice(0, 90);
+  /** @type {ReviewItem[]} */
+  const items = [];
+  for (const [key, entry] of Object.entries(reg.entries).sort(([, a], [, b]) => rank(a) - rank(b))) {
+    const { group, colour } = GROUPS[entry.kind] ?? { group: "other", colour: "#36424c" };
+    const item = { key, group, colour, label: key, page: entry.page, box: /** @type {import("./register.mjs").Box|null} */ (null), thumb: "", lines: /** @type {string[]} */ ([]), misses: /** @type {string[]} */ ([]), low: false };
+    if (entry.kind === "art") {
+      item.label = t("ArtOn", { use: t(`Use.${entry.use}`), page: String(entry.page) });
+      const image = entry.cut ? null : (await pageImages(pdf.doc, entry.page)).find((i) => i.width === entry.width && i.height === entry.height);
+      const blob = entry.cut ? await pageCut(pdf.doc, entry.page, entry.cut, 1) : await image?.blob(entry.crop);
+      if (blob) item.thumb = URL.createObjectURL(blob);
+      else item.misses.push("picture");
+      item.box = entry.cut ?? null;
+    } else if (entry.kind === "rules" || entry.kind === "abilities") {
+      item.label = entry.kind === "rules" ? t("RulesValues") : t("AbilitiesJournal", { book: reg.book.label });
+      for (const [field, op] of Object.entries(entry.fields ?? {})) {
+        const at = Number(op.page);
+        if (!pages.has(at)) pages.set(at, await pageRuns(pdf.doc, at));
+        const got = runOp(op, pages.get(at) ?? []);
+        if (got == null || (Array.isArray(got) && !got.length)) item.misses.push(field);
+        else item.lines.push(`${field}: ${shown(Array.isArray(got) ? t("Count", { n: String(got.length) }) : got)}`);
+        item.page = at;
+      }
+    } else if (entry.kind === "adventure") {
+      item.label = reg.book.label;
+      item.lines.push(t("Pages", { from: String(entry.flow?.pages[0] ?? ""), to: String(entry.flow?.pages[1] ?? "") }));
+    } else {
+      const read = await readValues(reg, entry, pdf, pages);
+      if (!read) item.misses.push(t("NoAnchor"));
+      else {
+        const { values, ops } = read;
+        item.label = entry.kind === "allegiances" ? t("Allegiances", { n: String(values.list?.length ?? 0) }) : String(values.name ?? values.text ?? key).split("\n")[0].slice(0, 60);
+        const want = entry.kind === "foe" ? foeUpdate(values).misses : entry.kind === "hero" ? heroPlan(values).misses : Object.entries(values).filter(([, v]) => v == null).map(([k]) => k);
+        item.misses.push(...want);
+        for (const [k, v] of Object.entries(values)) if (v != null && v !== "") item.lines.push(`${k}: ${shown(v)}`);
+        // the part of the page the entry reads, to show against it
+        const boxes = Object.values(ops).filter((op) => Number(op.page ?? entry.page) === entry.page).flatMap((op) => op.boxes ?? [op.box]);
+        if (boxes.length) item.box = { x0: Math.min(...boxes.map((b) => b.x0)), y0: Math.min(...boxes.map((b) => b.y0)), x1: Math.max(...boxes.map((b) => b.x1)), y1: Math.max(...boxes.map((b) => b.y1)) };
+      }
+    }
+    item.low = item.misses.length > 0;
+    items.push(item);
+  }
+  return items;
+}
+
+/** Pixels a point in the review's page preview. */
+const PREVIEW = 1.5;
+
+/**
+ * The GM's window. A shelf of the books the importer knows, each with what
+ * its last import brought; then, for one book, four steps in order: choose
+ * the PDF, check it is the edition the importer measured, review every entry
+ * against its page, and write what was kept to the world.
+ */
 export class ImporterApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     id: "sots-extras-importer",
     classes: ["sots-extras", "sots-importer"],
     window: { title: "SOTS-EXTRAS.Import.Title", resizable: true },
-    position: { width: 460, height: "auto" },
-    actions: { import: ImporterApp.#onImport },
+    position: { width: 820, height: "auto" },
+    actions: { begin: ImporterApp.#onBegin, shelf: ImporterApp.#onShelf, review: ImporterApp.#onReview, select: ImporterApp.#onSelect, toggle: ImporterApp.#onToggle, import: ImporterApp.#onImport },
   });
 
   static PARTS = { main: { template: `modules/${MODULE_ID}/templates/importer.hbs` } };
 
+  /** @type {Register[]} */
+  #registers = [];
+  /** @type {string} the book being imported, or "" on the shelf */
+  #book = "";
+  #step = 1;
   /** @type {{reg: Register, pdf: Awaited<ReturnType<typeof openPdf>>}|null} */
   #found = null;
   #status = "";
+  /** @type {ReviewItem[]} */
+  #items = [];
+  /** @type {Set<string>} */
+  #skip = new Set();
+  #selected = "";
+  /** @type {Map<number, string>} */
+  #previews = new Map();
   /** @type {{name: string, misses: string[]}[]} */
   #results = [];
   #busy = false;
@@ -600,10 +727,39 @@ export class ImporterApp extends HandlebarsApplicationMixin(ApplicationV2) {
   /** @override */
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
+    if (!this.#registers.length) this.#registers = (await registers()).filter((r) => r.schema === SCHEMA);
+    const done = books();
+    const art = library();
+    const shelf = this.#registers.map((r) => {
+      const last = done[r.book.id];
+      const cover = art.find((e) => e.book === r.book.id && e.use === "ribbon") ?? art.find((e) => e.book === r.book.id && e.use === "cover");
+      return { id: r.book.id, label: r.book.label, cover: last ? (cover?.path ?? "") : "", imported: Boolean(last), summary: last ? t("Summary", { art: String(last.art), foes: String(last.foes), heroes: String(last.heroes) }) : "", date: last ? new Date(last.at).toLocaleDateString() : "" };
+    });
+    const reg = this.#registers.find((r) => r.book.id === this.#book);
+    const selected = this.#items.find((i) => i.key === this.#selected) ?? null;
+    const groups = [...new Set(this.#items.map((i) => i.group))].map((group) => {
+      const items = this.#items.filter((i) => i.group === group);
+      return { group, label: t(`Group.${group}`), colour: items[0]?.colour ?? "", items: items.map((i) => ({ ...i, kept: !this.#skip.has(i.key), on: i.key === this.#selected })) };
+    });
+    const kept = this.#items.filter((i) => !this.#skip.has(i.key)).length;
     return Object.assign(context, {
+      shelf: !reg,
+      books: shelf,
+      book: reg?.book.label ?? "",
+      steps: [1, 2, 3, 4].map((n) => ({ n, label: t(`Step.${n}`), on: n === this.#step, done: n < this.#step })),
+      step: { [this.#step]: true },
       status: this.#status,
-      book: this.#found?.reg.book.label ?? "",
       busy: this.#busy,
+      found: Boolean(this.#found),
+      groups,
+      tally: t("Checked", { n: String(kept), of: String(this.#items.length) }),
+      kept,
+      selected: selected && {
+        ...selected,
+        preview: this.#previews.get(selected.page) ?? "",
+        // the box the entry reads, over the page as drawn
+        box: selected.box && { left: selected.box.x0 * PREVIEW, top: selected.box.y0 * PREVIEW, width: (selected.box.x1 - selected.box.x0) * PREVIEW, height: (selected.box.y1 - selected.box.y0) * PREVIEW },
+      },
       results: this.#results.map((r) => ({ name: r.name, misses: r.misses.join(", ") })),
     });
   }
@@ -613,22 +769,110 @@ export class ImporterApp extends HandlebarsApplicationMixin(ApplicationV2) {
     await super._onRender(context, options);
     const input = /** @type {HTMLInputElement|null} */ (this.element.querySelector("input[type=file]"));
     input?.addEventListener("change", () => void this.#pick(input.files?.[0]));
+    // the box the entry reads, in view on its page
+    this.element.querySelector(".sots-importer-box")?.scrollIntoView({ block: "center" });
   }
 
   /** @param {File|undefined} file */
   async #pick(file) {
     if (!file) return;
-    await this.#found?.pdf.release();
-    this.#found = null;
-    this.#results = [];
+    await this.#release();
     this.#status = t("Reading");
     await this.render();
     const got = await recognise(file);
     if ("problem" in got) this.#status = got.problem;
-    else {
+    else if (got.reg.book.id !== this.#book) {
+      await got.pdf.release();
+      this.#status = t("Other", { book: got.reg.book.label, want: this.#registers.find((r) => r.book.id === this.#book)?.book.label ?? "" });
+    } else {
       this.#found = got;
+      this.#step = 2;
       this.#status = t("Found", { book: got.reg.book.label });
     }
+    await this.render();
+  }
+
+  async #release() {
+    await this.#found?.pdf.release();
+    this.#found = null;
+    for (const item of this.#items) if (item.thumb) URL.revokeObjectURL(item.thumb);
+    this.#items = [];
+    this.#skip = new Set();
+    this.#previews = new Map();
+    this.#selected = "";
+    this.#results = [];
+  }
+
+  /**
+   * @this {ImporterApp}
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  static async #onBegin(_event, target) {
+    await this.#release();
+    this.#book = String(target.dataset.book);
+    this.#step = 1;
+    this.#status = "";
+    await this.render();
+  }
+
+  /** @this {ImporterApp} */
+  static async #onShelf() {
+    await this.#release();
+    this.#book = "";
+    this.#status = "";
+    await this.render();
+  }
+
+  /**
+   * Reads the book without writing, for the review.
+   * @this {ImporterApp}
+   */
+  static async #onReview() {
+    if (!this.#found || this.#busy) return;
+    this.#busy = true;
+    this.#status = t("Reading");
+    await this.render();
+    try {
+      this.#items = await reviewBook(this.#found.reg, this.#found.pdf);
+      // a low match is left unchecked, so nothing doubtful is written silently
+      this.#skip = new Set(this.#items.filter((i) => i.low).map((i) => i.key));
+      this.#step = 3;
+      this.#status = "";
+      await this.#show(this.#items.find((i) => i.low) ?? this.#items[0]);
+    } finally {
+      this.#busy = false;
+      await this.render();
+    }
+  }
+
+  /** @param {ReviewItem|undefined} item */
+  async #show(item) {
+    if (!item || !this.#found) return;
+    this.#selected = item.key;
+    if (!this.#previews.has(item.page)) this.#previews.set(item.page, await pagePreview(this.#found.pdf.doc, item.page, PREVIEW));
+  }
+
+  /**
+   * @this {ImporterApp}
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  static async #onSelect(_event, target) {
+    await this.#show(this.#items.find((i) => i.key === target.closest("[data-key]")?.getAttribute("data-key")));
+    await this.render();
+  }
+
+  /**
+   * @this {ImporterApp}
+   * @param {Event} event
+   * @param {HTMLElement} target
+   */
+  static async #onToggle(event, target) {
+    event.stopPropagation();
+    const key = String(target.closest("[data-key]")?.getAttribute("data-key"));
+    if (this.#skip.has(key)) this.#skip.delete(key);
+    else this.#skip.add(key);
     await this.render();
   }
 
@@ -636,10 +880,11 @@ export class ImporterApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static async #onImport() {
     if (!this.#found || this.#busy) return;
     this.#busy = true;
+    this.#step = 4;
     this.#status = t("Importing", { book: this.#found.reg.book.label });
     await this.render();
     try {
-      this.#results = await importBook(this.#found.reg, this.#found.pdf);
+      this.#results = await importBook(this.#found.reg, this.#found.pdf, this.#skip);
       this.#status = t("Done", { n: this.#results.length });
     } finally {
       this.#busy = false;
@@ -649,8 +894,7 @@ export class ImporterApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** @override */
   async _onClose(/** @type {any} */ options) {
-    await this.#found?.pdf.release();
-    this.#found = null;
+    await this.#release();
     return super._onClose(options);
   }
 }
@@ -665,5 +909,17 @@ export function registerImporter() {
       type: /** @type {any} */ (ImporterApp),
       restricted: true,
     });
+    game.settings?.register(MODULE_ID, BOOKS, /** @type {any} */ ({ scope: "world", config: false, type: Object, default: {} }));
+  });
+  // a way in at the foot of the Compendium sidebar, for the GM
+  Hooks.on("renderCompendiumDirectory", (/** @type {any} */ _app, /** @type {HTMLElement} */ html) => {
+    if (!game.user?.isGM || html.querySelector(".sots-importer-open")) return;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "sots-importer-open";
+    button.innerHTML = `<i class="fa-solid fa-book-open"></i> ${t("Open")}`;
+    button.addEventListener("click", () => void new ImporterApp().render({ force: true }));
+    const footer = html.querySelector(".directory-footer") ?? html.appendChild(Object.assign(document.createElement("footer"), { className: "directory-footer action-buttons" }));
+    footer.append(button);
   });
 }

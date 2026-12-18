@@ -38,8 +38,15 @@ export async function importBook(gm) {
     await new ImporterApp().render({ force: true });
   });
   const app = gm.locator("#sots-extras-importer");
+  // the shelf, then the book's steps: choose the PDF, check the edition, review, write
+  await app.locator("[data-action=begin][data-book=lf]").click();
   await app.locator("input[type=file]").setInputFiles(String(pdf));
   await expect(app.locator(".sots-importer-status")).toHaveText("This is Losing Face.");
+  await app.locator("[data-action=review]").click();
+  await expect(app.locator(".sots-importer-item").first()).toBeVisible({ timeout: 120_000 });
+  // the specs keep everything, low matches too
+  for (const low of await app.locator(".sots-importer-item.is-low .sots-importer-check:not(.is-kept)").all()) await low.click();
+  await expect(app.locator(".sots-importer-item.is-low .sots-importer-check:not(.is-kept)")).toHaveCount(0);
   await app.locator("[data-action=import]").click();
   await expect(app.locator(".sots-importer-status")).toHaveText(/^Imported \d+\.$/, { timeout: 120_000 });
   await gm.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-importer")?.close());

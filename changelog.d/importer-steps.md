@@ -1,0 +1,1 @@
+- The importer opens on a shelf of your books with what each last import brought, then walks four steps: choose the PDF, check the edition, review every entry against its page (low matches flagged and left unchecked), and write what you kept. It also opens from the foot of the Compendium sidebar.

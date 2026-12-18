@@ -11,6 +11,7 @@ declare module "@league-of-foundry-developers/foundry-vtt-types/configuration" {
     "sots-extras.dashboard": Record<string, { scene?: number; visited?: number[]; found: Record<string, { by?: string }> }>;
     "sots-extras.stage": Record<string, unknown>;
     "sots-extras.folded": string[];
+    "sots-extras.books": Record<string, { at: number; art: number; foes: number; heroes: number }>;
     "sots-extras.library": { path: string; book: string; label: string; use: string }[];
     "investigator.defaultTestDifficulty": number | null;
     "investigator.firstRun": boolean;

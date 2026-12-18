@@ -1246,15 +1246,267 @@
   white-space: nowrap;
 }
 
-/* The importer window */
+/* The importer: a shelf of books, then four steps on the warm page under a night band */
+.sots-extras.sots-importer {
+  background: #e4ddd1;
+  color: #2b2622;
+}
+
 .sots-extras.sots-importer .sots-importer-body {
   display: grid;
   gap: 10px;
+  font-family: "EB Garamond", serif;
+}
+
+.sots-extras.sots-importer .sots-importer-band {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: -4px -4px 0;
+  padding: 6px 12px;
+  background: #22234a;
+  color: #f3ece0;
+}
+
+.sots-extras.sots-importer .sots-importer-band h2 {
+  margin: 0;
+  border: 0;
+  color: inherit;
+  font-family: "Uncial Antiqua", serif;
+  font-size: 18px;
+}
+
+.sots-extras.sots-importer .sots-importer-shelf {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sots-extras.sots-importer .sots-importer-book {
+  display: flex;
+  flex-direction: column;
+  background: #f8f5ee;
+}
+
+.sots-extras.sots-importer .sots-importer-spine {
+  display: flex;
+  align-items: flex-end;
+  height: 104px;
+  background: #22234a;
+  color: #f3ece0;
+  font-family: "Uncial Antiqua", serif;
+  font-size: 14px;
+}
+
+.sots-extras.sots-importer .sots-importer-spine img {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  object-fit: cover;
+}
+
+.sots-extras.sots-importer .sots-importer-spine span {
+  padding: 6px;
+}
+
+.sots-extras.sots-importer .sots-importer-card {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+  padding: 6px;
+}
+
+.sots-extras.sots-importer .sots-importer-card small,
+.sots-extras.sots-importer .sots-importer-lands small {
+  font-size: 12px;
+}
+
+.sots-extras.sots-importer .sots-importer-when {
+  color: #4f5a27;
+}
+
+.sots-extras.sots-importer .sots-importer-go,
+.sots-extras.sots-importer .sots-importer-back {
+  width: auto;
+  height: auto;
+  padding: 2px 10px;
+  border-radius: 0;
+  font-family: inherit;
+}
+
+.sots-extras.sots-importer .sots-importer-go {
+  border: 0;
+  background: #4f5a27;
+  color: #f3ece0;
+}
+
+.sots-extras.sots-importer .sots-importer-back {
+  border: 1px solid #2b2622;
+  background: none;
+  color: inherit;
+  font-style: italic;
+}
+
+.sots-extras.sots-importer .sots-importer-note {
+  margin: 0;
+  color: #5b5348;
+  font-size: 12px;
+  font-style: italic;
+}
+
+.sots-extras.sots-importer .sots-importer-steps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sots-extras.sots-importer .sots-importer-steps li {
+  padding: 3px 8px;
+  background: #d8d0c2;
+  color: #5b5348;
+  font-size: 12px;
+}
+
+.sots-extras.sots-importer .sots-importer-steps .is-done {
+  background: #36424c;
+  color: #f3ece0;
+}
+
+.sots-extras.sots-importer .sots-importer-steps .is-on {
+  background: #4f5a27;
+  color: #f3ece0;
 }
 
 .sots-extras.sots-importer .sots-importer-pick {
   display: grid;
   gap: 4px;
+}
+
+.sots-extras.sots-importer .sots-importer-review {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr) 180px;
+  gap: 8px;
+  height: 380px;
+}
+
+.sots-extras.sots-importer .sots-importer-list {
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  background: #f8f5ee;
+  list-style: none;
+}
+
+.sots-extras.sots-importer .sots-importer-group {
+  padding: 2px 8px;
+  background: var(--sots-extras-group);
+  color: #f3ece0;
+  font-family: "Uncial Antiqua", serif;
+  font-size: 13px;
+}
+
+.sots-extras.sots-importer .sots-importer-item {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 2px 6px;
+}
+
+.sots-extras.sots-importer .sots-importer-item.is-on {
+  background: #e4ddd1;
+}
+
+.sots-extras.sots-importer .sots-importer-check {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  min-height: 0;
+  padding: 0;
+  border: 1.5px solid #36424c;
+  border-radius: 0;
+  background: none;
+}
+
+.sots-extras.sots-importer .sots-importer-check.is-kept {
+  background: #36424c;
+}
+
+.sots-extras.sots-importer .sots-importer-item.is-low .sots-importer-check {
+  border-color: #e9a03b;
+  background: #f6dcae;
+}
+
+.sots-extras.sots-importer .sots-importer-label {
+  display: block;
+  flex: 1;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.3;
+  text-align: left;
+}
+
+.sots-extras.sots-importer .sots-importer-page {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  background: #2b333b;
+}
+
+.sots-extras.sots-importer .sots-importer-sheet {
+  position: relative;
+  flex: 1;
+  overflow: auto;
+}
+
+.sots-extras.sots-importer .sots-importer-sheet img {
+  display: block;
+  max-width: none;
+  border: 0;
+}
+
+.sots-extras.sots-importer .sots-importer-box {
+  position: absolute;
+  border: 2px solid #e9a03b;
+}
+
+.sots-extras.sots-importer .sots-importer-page figcaption {
+  padding: 3px 8px;
+  color: #f3ece0;
+  font-size: 12px;
+}
+
+.sots-extras.sots-importer .sots-importer-lands {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  overflow-y: auto;
+  padding: 6px;
+  background: #f8f5ee;
+}
+
+.sots-extras.sots-importer .sots-importer-lands img {
+  width: 100%;
+  border: 0;
+}
+
+.sots-extras.sots-importer .sots-importer-foot {
+  display: flex;
+  justify-content: space-between;
 }
 
 .sots-extras.sots-importer .sots-importer-results {

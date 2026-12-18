@@ -114,6 +114,23 @@ export async function pagePicture(doc, n) {
 }
 
 /**
+ * A page as printed, for the GM to check a reading against.
+ * @param {any} doc
+ * @param {number} n the page, counted from 1
+ * @param {number} [scale] pixels a point
+ * @returns {Promise<string>} the page as an image's address
+ */
+export async function pagePreview(doc, n, scale = 1.5) {
+  const page = await doc.getPage(n);
+  const viewport = page.getViewport({ scale });
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.ceil(viewport.width);
+  canvas.height = Math.ceil(viewport.height);
+  await page.render({ canvas, viewport }).promise;
+  return canvas.toDataURL("image/jpeg", 0.85);
+}
+
+/**
  * A part of a page as printed, drawn and cut out: art the book draws rather
  * than stores as a picture, such as a title ribbon over its ground.
  * @param {any} doc

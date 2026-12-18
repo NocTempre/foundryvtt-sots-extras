@@ -32,11 +32,25 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
     });
     const app = gm.locator("#sots-extras-importer");
     for (const round of [1, 2]) {
+      // the shelf, then the book's four steps
+      await app.locator("[data-action=begin][data-book=lf]").click();
+      await expect(app.locator(".sots-importer-steps .is-on")).toHaveText("1 Choose your PDF");
       await app.locator("input[type=file]").setInputFiles(String(pdf));
       await expect(app.locator(".sots-importer-status")).toHaveText("This is Losing Face.");
+      await app.locator("[data-action=review]").click();
+      await expect(app.locator(".sots-importer-steps .is-on")).toHaveText("3 Review", { timeout: 120_000 });
+      await expect(app.locator(".sots-importer-item.is-low"), `round ${round}: every entry reads in full`).toHaveCount(0);
+      // a foe shows against its page, the part read boxed
+      await app.locator(".sots-importer-group", { hasText: "Foes" }).locator("xpath=following-sibling::li[1]").locator("[data-action=select]").click();
+      await expect(app.locator(".sots-importer-sheet img")).toBeVisible();
+      await expect(app.locator(".sots-importer-box")).toBeVisible();
+      if (round === 1) await gm.screenshot({ path: "aia-tmp/shots/session/importer-review.png" });
       await app.locator("[data-action=import]").click();
       await expect(app.locator(".sots-importer-status")).toHaveText(/^Imported \d+\.$/, { timeout: 120_000 });
       await expect(app.locator(".sots-importer-misses"), `round ${round}: every field found`).toHaveCount(0);
+      await app.locator("[data-action=shelf]").click();
+      await expect(app.locator(".sots-importer-book", { hasText: "Losing Face" }).locator(".sots-importer-when")).toBeVisible();
+      if (round === 1) await gm.screenshot({ path: "aia-tmp/shots/session/importer.png" });
       if (round === 1) {
         // play spends a point before the second import, which must keep it spent
         await gm.evaluate(async () => {

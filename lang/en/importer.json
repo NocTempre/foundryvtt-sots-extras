@@ -31,7 +31,47 @@
       "RulesValues": "Rules values",
       "AbilitiesJournal": "Abilities ({book})",
       "MapTitle": "{book} plot map",
-      "ReadAloud": "Read aloud: {name}"
+      "ReadAloud": "Read aloud: {name}",
+      "Shelf": "Your books",
+      "Own": "Bring your own book",
+      "NotYet": "Not imported",
+      "Import": "Import",
+      "Again": "Import again",
+      "When": "Last imported {date}",
+      "Summary": "Imported. {art} art, {foes} foes, {heroes} heroes.",
+      "ShelfNote": "A book shows its own art only once it's imported. Before that, it's a flat colour spine.",
+      "Of": "Import: {book}",
+      "Step": {
+        "1": "Choose your PDF",
+        "2": "Check the edition",
+        "3": "Review",
+        "4": "Write to world"
+      },
+      "Other": "This is {book}, not {want}. Choose the PDF of {want}.",
+      "EditionNote": "The importer reads this book where it measured it. Next it reads every entry without writing, for you to check against the page.",
+      "ReviewIt": "Read it for review",
+      "Back": "Back",
+      "ToShelf": "Back to your books",
+      "Checked": "Review, {n} of {of} kept",
+      "Keep": "Keep {name}",
+      "Low": "(low match)",
+      "FromPage": "p. {page}, from your PDF",
+      "EditAfter": "Edit any of it after import.",
+      "Write": "Write {n} items to this world",
+      "Count": "{n} found",
+      "Pages": "pp. {from} to {to}",
+      "Group": {
+        "foes": "Foes",
+        "heroes": "Heroes",
+        "people": "People and read-aloud",
+        "art": "Art",
+        "rules": "Rules values",
+        "notes": "Notes and Allegiances",
+        "adventure": "Adventure",
+        "other": "Other"
+      },
+      "Allegiances": "Allegiances, {n}",
+      "ArtOn": "{use}, p. {page}"
     }
   }
 }

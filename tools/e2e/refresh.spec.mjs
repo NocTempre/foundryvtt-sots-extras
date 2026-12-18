@@ -73,7 +73,7 @@ test("a foe's special is an item that pays its cost from the pool it names", asy
     await gm.evaluate(async (foe) => {
       const g = /** @type {any} */ (game);
       for (const a of g.actors.filter((/** @type {any} */ x) => x.name === foe)) await a.delete();
-      await /** @type {any} */ (foundry).documents.Actor.create({ name: foe, type: "npc", flags: { "sots-extras": { foe: { abilities: "Glow (cost 2 - bright), Hover", pools: [{ id: "a", name: "Spare", value: 9, max: 9 }, { id: "p", name: "Reserve", value: 3, max: 3 }] } } } });
+      await /** @type {any} */ (foundry).documents.Actor.create({ name: foe, type: "npc", flags: { "sots-extras": { foe: { abilities: "Glow (cost 2 - bright), Hover", attacks: { warfare: { bonus: 1, damage: 2 } }, pools: [{ id: "a", name: "Spare", value: 9, max: 9 }, { id: "p", name: "Reserve", value: 3, max: 3 }] } } } });
     }, FOE);
     await gm.reload();
     await gm.waitForFunction(() => /** @type {any} */ (game).ready);
@@ -85,11 +85,16 @@ test("a foe's special is an item that pays its cost from the pool it names", asy
         pools: a.getFlag("sots-extras", "foe").pools.map((/** @type {any} */ p) => p.value),
         specials: specials.map((/** @type {any} */ i) => [i.name, i.system.cost, i.system.pool, i.system.note]),
         linked: specials.map((/** @type {any} */ i) => /** @type {any} */ (foundry).utils.fromUuidSync(i.getFlag("sots-extras", "source"))?.name ?? null),
+        attacks: a.items.filter((/** @type {any} */ i) => i.type === "sots-extras.ability" && i.system.kind === "attack").map((/** @type {any} */ i) => [i.name, i.system.ability, i.system.bonus, i.system.damage.modifier, [...i.system.tracks], /** @type {any} */ (foundry).utils.fromUuidSync(i.getFlag("sots-extras", "source"))?.name ?? null]),
+        oldAttacks: a.getFlag("sots-extras", "foe").attacks,
       };
     }, FOE);
     await expect.poll(async () => (await state()).specials).toEqual([["Glow", 2, "a", "bright"], ["Hover", 0, "a", ""]]);
     expect((await state()).abilities).toBeUndefined();
     expect((await state()).linked).toEqual(["Glow", "Hover"]);
+    // its attacks too: an item per combat ability, linked to the world's attack, hurting the track it names
+    expect((await state()).attacks).toEqual([["Warfare", "warfare", 1, 2, ["health"], "Warfare"]]);
+    expect((await state()).oldAttacks).toBeUndefined();
     await gm.evaluate(async (n) => {
       await /** @type {any} */ (game).actors.getName(n).sheet.render({ force: true, position: { left: 10, top: 10, width: 900, height: 700 } });
     }, FOE);
@@ -99,7 +104,7 @@ test("a foe's special is an item that pays its cost from the pool it names", asy
     await expect(sheet.locator(".sots-special")).toHaveCount(2);
     await expect(sheet.locator("textarea[name*=abilities]")).toHaveCount(0);
     // the GM picks the pool that pays: it is the one charged, never the first that could
-    await row(0).locator("select[data-special-field=pool]").selectOption("p");
+    await row(0).locator("select[data-item-field=pool]").selectOption("p");
     await expect.poll(async () => (await state()).specials[0][2]).toBe("p");
     await row(0).locator("[data-action=special]").click();
     await expect.poll(async () => (await state()).pools).toEqual([9, 1]);
@@ -114,11 +119,11 @@ test("a foe's special is an item that pays its cost from the pool it names", asy
     // the GM adds a special by hand, names it and sets its cost
     await sheet.locator("[data-action=addSpecial]").click();
     await expect(sheet.locator(".sots-special")).toHaveCount(3);
-    await row(2).locator("input[data-special-field=name]").fill("Leap");
-    await row(2).locator("input[data-special-field=name]").press("Tab");
+    await row(2).locator("input[data-item-field=name]").fill("Leap");
+    await row(2).locator("input[data-item-field=name]").press("Tab");
     await expect.poll(async () => (await state()).specials[2]?.[0]).toBe("Leap");
-    await row(2).locator("input[data-special-field=cost]").fill("1");
-    await row(2).locator("input[data-special-field=cost]").press("Tab");
+    await row(2).locator("input[data-item-field=cost]").fill("1");
+    await row(2).locator("input[data-item-field=cost]").press("Tab");
     await expect.poll(async () => (await state()).specials[2]?.[1]).toBe(1);
     await sheet.locator(".sots-foe-top").screenshot({ path: "aia-tmp/shots/foe-specials.png" });
     // a definition dropped from the sidebar lands as a linked copy
@@ -134,11 +139,11 @@ test("a foe's special is an item that pays its cost from the pool it names", asy
     expect((await state()).linked[3]).toBe("Glow");
     for (const n of [3, 2]) {
       await row(n).hover();
-      await row(n).locator("[data-action=removeSpecial]").click();
+      await row(n).locator("[data-action=removeItem]").click();
     }
     await expect(sheet.locator(".sots-special")).toHaveCount(2);
     // the special's own sheet: the page that says what it does, and the definition it came from
-    await row(0).locator("[data-action=openSpecial]").click();
+    await row(0).locator("[data-action=openItem]").click();
     await expect(gm.locator(".sots-ability-sheet")).toContainText("Copied from");
     // the GM sets how low the foe's Health can fall
     await sheet.locator(".sots-track[data-what=health] .sots-track-floor input").fill("-5");
@@ -154,7 +159,7 @@ test("a foe's special is an item that pays its cost from the pool it names", asy
       await new Promise((r) => setTimeout(r, 600));
       for (const m of g.messages.filter((/** @type {any} */ x) => x.speaker?.alias === foe)) await m.delete();
       for (const a of g.actors.filter((/** @type {any} */ x) => x.name === foe)) await a.delete();
-      for (const f of g.folders.filter((/** @type {any} */ x) => x.type === "Item" && x.getFlag("sots-extras", "specials") && !x.getFlag("sots-extras", "book"))) await f.delete({ deleteSubfolders: true, deleteContents: true });
+      for (const f of g.folders.filter((/** @type {any} */ x) => x.type === "Item" && x.getFlag("sots-extras", "abilities") === "special" && !x.getFlag("sots-extras", "book"))) await f.delete({ deleteSubfolders: true, deleteContents: true });
     }, FOE);
   }
 });

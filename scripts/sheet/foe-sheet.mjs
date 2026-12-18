@@ -14,19 +14,19 @@
  *   that uses it.
  */
 import { CIRCLES, TRACKS, trackCircles } from "./layout.mjs";
-import { ABILITIES, ability } from "./abilities.mjs";
+import { ABILITIES } from "./abilities.mjs";
 import { awardRefresh } from "../rules/refresh.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { rollDamage, rollFoeAttack } from "./rolls.mjs";
 import { add, read, remove, update } from "./lists.mjs";
-import { ABILITY_ITEM, copyOf, isSpecial, sourceOf, useSpecial } from "./ability-item.mjs";
+import { ABILITY_ITEM, copyOf, giveAttack, isAbilityItem, isSpecial, sourceOf, useSpecial } from "./ability-item.mjs";
 import { pickPortrait } from "./art-picker.mjs";
 import { sizeForFont } from "./scale.mjs";
 
 
 const FOE = "foe";
-/** The combat abilities a foe attacks with, from the registry: a foe keeps each attack under the ability's key. */
-const COMBAT = ABILITIES.filter((a) => a.combat);
+/** The abilities an attack may roll with: the General ones. */
+const GENERAL_KEYS = ABILITIES.filter((a) => a.kind === "general");
 const num = (/** @type {unknown} */ v) => Math.trunc(Number(v) || 0);
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -55,8 +55,8 @@ export class FoeSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       addPool: FoeSheet.#onAddPool,
       removePool: FoeSheet.#onRemovePool,
       addSpecial: FoeSheet.#onAddSpecial,
-      removeSpecial: FoeSheet.#onRemoveSpecial,
-      openSpecial: FoeSheet.#onOpenSpecial,
+      removeItem: FoeSheet.#onRemoveItem,
+      openItem: FoeSheet.#onOpenItem,
       portrait: FoeSheet.#onPortrait,
       defeated: FoeSheet.#onDefeated,
       resetRefresh: FoeSheet.#onResetRefresh,
@@ -86,13 +86,13 @@ export class FoeSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         threshold, thresholdName: `${name} Threshold`, thresholdValue: num(stats[threshold]),
         soak, soakLabel, soakValue: num(stats[soak]),
       })),
-      attacks: COMBAT.map(({ key, name }) => {
-        const a = foe.attacks?.[key] ?? {};
-        return { name, key, bonus: num(a.bonus), damage: num(a.damage), fixed: num(a.fixed), note: a.note ?? "" };
-      }),
+      attacks: this.#items("attack").map((i) => ({ id: i.id, name: i.name, ability: i.system.ability, bonus: i.system.bonus, modifier: i.system.damage.modifier, fixed: i.system.damage.fixed, note: i.system.note, linked: Boolean(sourceOf(i) || i.system.ref) })),
+      // the abilities a new attack may roll with, and each attack's, by key
+      combatChoices: Object.fromEntries(GENERAL_KEYS.map((a) => [a.key, a.name])),
+      abilityName: Object.fromEntries(GENERAL_KEYS.map((a) => [a.key, a.name])),
       pools: read("pools", foe.pools),
       poolChoices: Object.fromEntries(read("pools", foe.pools).map((p) => [p.id, p.name || game.i18n?.localize("SOTS-EXTRAS.Sheet.NewPool")])),
-      specials: actor.items.filter(isSpecial).sort((/** @type {any} */ a, /** @type {any} */ b) => a.sort - b.sort).map((/** @type {any} */ i) => ({ id: i.id, name: i.name, cost: i.system.cost, pool: i.system.pool, note: i.system.note, linked: Boolean(sourceOf(i) || i.system.ref) })),
+      specials: this.#items("special").map((i) => ({ id: i.id, name: i.name, cost: i.system.cost, pool: i.system.pool, note: i.system.note, linked: Boolean(sourceOf(i) || i.system.ref) })),
       alertness: num(stats.alertness),
       stealth: num(stats.stealth),
       refresh: num(foe.refresh),
@@ -120,12 +120,25 @@ export class FoeSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     return data;
   }
 
-  /** @param {HTMLElement} target */
+  /**
+   * The foe's ability items of one kind, in their order.
+   * @param {string} kind
+   * @returns {any[]}
+   */
+  #items(kind) {
+    return /** @type {any[]} */ (/** @type {any} */ (this.document).items.contents).filter((i) => isAbilityItem(i, kind)).sort((a, b) => a.sort - b.sort);
+  }
+
+  /**
+   * The attack item a row's button belongs to, as the rolls take it.
+   * @param {HTMLElement} target
+   */
   #attack(target) {
-    const key = target.closest("[data-attack]")?.getAttribute("data-attack") ?? "";
-    const foe = /** @type {any} */ (this.document).getFlag(MODULE_ID, FOE) ?? {};
-    const name = ability(key)?.name ?? key;
-    return { key, name, bonus: num(foe.attacks?.[key]?.bonus), damage: num(foe.attacks?.[key]?.damage), fixed: num(foe.attacks?.[key]?.fixed) };
+    const id = target.closest("[data-entry]")?.getAttribute("data-entry") ?? "";
+    const item = /** @type {any} */ (this.document).items.get(id);
+    if (!isAbilityItem(item, "attack")) return null;
+    const s = item.system;
+    return { name: item.name, ability: s.ability, bonus: s.bonus, modifier: s.damage.modifier, fixed: s.damage.fixed, tracks: [...s.tracks], dodgeable: s.dodgeable };
   }
 
   /**
@@ -159,14 +172,14 @@ export class FoeSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   static async #onAttack(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
     if (!this.isEditable) return;
     const a = this.#attack(target);
-    await rollFoeAttack({ actor: this.document, name: a.name, ability: a.key, bonus: a.bonus, modifier: a.damage, fixed: a.fixed });
+    if (a) await rollFoeAttack({ actor: this.document, ...a });
   }
 
   /** @this {FoeSheet} */
   static async #onDamage(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
     if (!this.isEditable) return;
     const a = this.#attack(target);
-    await rollDamage({ actor: this.document, name: a.name, ability: a.key, modifier: a.damage, fixed: a.fixed });
+    if (a) await rollDamage({ actor: this.document, name: a.name, ability: a.ability, modifier: a.modifier, fixed: a.fixed, tracks: a.tracks, dodgeable: a.dodgeable });
   }
 
   /** @returns {any[]} the foe's pools as stored */
@@ -190,31 +203,33 @@ export class FoeSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     await /** @type {any} */ (this.document).createEmbeddedDocuments("Item", [{ name, type: ABILITY_ITEM, system: { kind: "special", pool: pools.length === 1 ? pools[0].id : "" } }]);
   }
 
+
   /** @this {FoeSheet} */
-  static async #onRemoveSpecial(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+  static async #onRemoveItem(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
     const id = target.closest("[data-entry]")?.getAttribute("data-entry") ?? "";
     if (this.isEditable) await /** @type {any} */ (this.document).items.get(id)?.delete();
   }
 
   /**
-   * A special dropped from the sidebar, a compendium or another foe lands as
-   * this foe's copy, linked to its definition, paid from the foe's only pool
-   * when it has one. Any other item drops as core drops it.
+   * An ability item dropped from the sidebar, a compendium or another foe
+   * lands as this foe's copy, linked to its definition; a special pays from
+   * the foe's only pool when it has one. Any other item drops as core drops it.
    * @override
    */
   async _onDropItem(/** @type {DragEvent} */ event, /** @type {any} */ item) {
-    if (!isSpecial(item)) return super._onDropItem(event, item);
+    if (!isAbilityItem(item)) return super._onDropItem(event, item);
     const actor = /** @type {any} */ (this.document);
     if (!this.isEditable || item.parent === actor) return null;
     const pools = read("pools", this.#pools());
-    return actor.createEmbeddedDocuments("Item", [copyOf(item, { pool: pools.length === 1 ? pools[0].id : "" })]);
+    const pool = isSpecial(item) && pools.length === 1 ? pools[0].id : "";
+    return actor.createEmbeddedDocuments("Item", [copyOf(item, { pool })]);
   }
 
   /**
-   * The special's own sheet: its description and the definition it came from.
+   * An ability item's own sheet: its description and the definition it came from.
    * @this {FoeSheet}
    */
-  static async #onOpenSpecial(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+  static async #onOpenItem(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
     const id = target.closest("[data-entry]")?.getAttribute("data-entry") ?? "";
     await /** @type {any} */ (this.document).items.get(id)?.sheet?.render(true);
   }
@@ -249,11 +264,16 @@ export class FoeSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
    */
   async _onChangeForm(formConfig, event) {
     const el = /** @type {HTMLInputElement} */ (event.target);
-    const field = el?.dataset?.poolField ?? el?.dataset?.specialField;
+    // a new attack, with the combat ability picked: a copy of the world's attack with it
+    if (el?.dataset?.addAttack !== undefined) {
+      if (this.isEditable && el.value) await giveAttack(this.document, { ability: el.value, bonus: 0, modifier: 0, fixed: 0 });
+      return;
+    }
+    const field = el?.dataset?.poolField ?? el?.dataset?.itemField;
     if (!field) return super._onChangeForm(formConfig, event);
     if (!this.isEditable) return;
     const id = el.closest("[data-entry]")?.getAttribute("data-entry") ?? "";
-    const value = field === "max" || field === "cost" ? num(el.value) : el.value;
+    const value = el.type === "number" ? num(el.value) : el.value;
     if (el.dataset.poolField) await this.#setPools(update("pools", this.#pools(), id, { [field]: value }));
     else await /** @type {any} */ (this.document).items.get(id)?.update({ [field === "name" ? "name" : `system.${field}`]: value });
   }

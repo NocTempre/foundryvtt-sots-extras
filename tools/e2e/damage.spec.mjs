@@ -42,10 +42,11 @@ test("damage names its target and applies itself less Armor; an attack reads the
       const pc = await F.documents.Actor.create({ name: hero, type: "pc" });
       for (let i = 0; i < 100 && pc.items.size < 35; i++) await new Promise((r) => setTimeout(r, 100));
       await pc.update({ "system.stats.moraleThreshold": 4 });
-      const npc = await F.documents.Actor.create({ name: foe, type: "npc", system: { stats: { armor: 1 }, resources: { health: { min: -12, value: 10, max: 10 } } } });
-      await npc.setFlag("sots-extras", "foe", { attacks: { sway: { bonus: 0 } } });
+      const npc = await F.documents.Actor.create({ name: foe, type: "npc", system: { stats: { armor: 1 }, resources: { health: { min: -12, value: 10, max: 10 } } }, items: [{ name: "Sway", type: "sots-extras.ability", system: { kind: "attack", ability: "sway", tracks: ["morale"] } }] });
       const s = await F.documents.Scene.create({ name: scene, width: 1000, height: 800 });
+      for (let i = 0; i < 100 && /** @type {any} */ (globalThis).canvas?.loading; i++) await new Promise((r) => setTimeout(r, 100));
       await s.view();
+      for (let i = 0; i < 100 && /** @type {any} */ (globalThis).canvas?.loading; i++) await new Promise((r) => setTimeout(r, 100));
       await s.createEmbeddedDocuments("Token", [
         { actorId: pc.id, name: hero, x: 100, y: 100 },
         { actorId: npc.id, name: foe, x: 300, y: 100 },
@@ -98,7 +99,7 @@ test("damage names its target and applies itself less Armor; an attack reads the
     await test.screenshot({ path: "aia-tmp/shots/attack-apply.png" });
     await test.locator("[data-sots-apply=health]").click();
     await expect(test.locator(".sots-card-done")).toHaveText(`${Math.max(0, rolled - 1)} applied to Health`);
-    expect(await foeHealth()).toBe(Math.max(0, healthNow - Math.max(0, rolled - 1)));
+    await expect.poll(foeHealth).toBe(Math.max(0, healthNow - Math.max(0, rolled - 1)));
     await expect(gm.locator("#sidebar .chat-message").last()).toHaveAttribute("data-message-id", String(await test.getAttribute("data-message-id")));
 
     // against two targets, the damage roll names only the one the attack hit
@@ -183,6 +184,8 @@ test("damage names its target and applies itself less Armor; an attack reads the
       const g = /** @type {any} */ (game);
       const F = /** @type {any} */ (foundry);
       for (const app of [...F.applications.instances.values()]) if (app instanceof F.applications.api.DocumentSheetV2) await app.close();
+      // core refuses a scene switch while the current one still loads
+      for (let i = 0; i < 100 && /** @type {any} */ (globalThis).canvas?.loading; i++) await new Promise((r) => setTimeout(r, 100));
       if (previous) await g.scenes.get(previous)?.view();
       for (const s of g.scenes.filter((/** @type {any} */ x) => x.name === scene)) await s.delete();
       for (const a of g.actors.filter((/** @type {any} */ x) => [hero, foeName, far].includes(x.name))) await a.delete();

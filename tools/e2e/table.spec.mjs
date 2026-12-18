@@ -36,9 +36,11 @@ test("a player answers the GM's cards through the GM", async ({ gm, player }) =>
       await track(pc, "morale").update({ "system.rating": 5, "system.pool": 5 });
       await mage.items.find((/** @type {any} */ i) => i.name === "Corruption").update({ "system.rating": 2, "system.pool": 2 });
       await g.users.get(id).update({ character: pc.id });
-      const npc = await F.documents.Actor.create({ name: foe, type: "npc", flags: { "sots-extras": { foe: { attacks: { warfare: { bonus: 0, damage: 0 } } } } } });
+      const npc = await F.documents.Actor.create({ name: foe, type: "npc", items: [{ name: "Warfare", type: "sots-extras.ability", system: { kind: "attack", ability: "warfare", tracks: ["health"], dodgeable: true } }] });
       const s = await F.documents.Scene.create({ name: scene, width: 1000, height: 800 });
+      for (let i = 0; i < 100 && /** @type {any} */ (globalThis).canvas?.loading; i++) await new Promise((r) => setTimeout(r, 100));
       await s.view();
+      for (let i = 0; i < 100 && /** @type {any} */ (globalThis).canvas?.loading; i++) await new Promise((r) => setTimeout(r, 100));
       await s.createEmbeddedDocuments("Token", [{ actorId: pc.id, actorLink: true, name: hero, x: 100, y: 100 }, { actorId: npc.id, name: foe, x: 300, y: 100 }]);
       await npc.sheet.render({ force: true, position: { left: 920, top: 10, width: 900, height: 680 } });
       const ui = /** @type {any} */ (globalThis).ui;
@@ -113,6 +115,8 @@ test("a player answers the GM's cards through the GM", async ({ gm, player }) =>
       const F = /** @type {any} */ (foundry);
       for (const app of [...F.applications.instances.values()]) if (app instanceof F.applications.api.DocumentSheetV2 || app.options?.classes?.includes("sots-roll-dialog")) await app.close();
       await g.users.get(id).update({ character: before.character });
+      // core refuses a scene switch while the current one still loads
+      for (let i = 0; i < 100 && /** @type {any} */ (globalThis).canvas?.loading; i++) await new Promise((r) => setTimeout(r, 100));
       if (before.scene) await g.scenes.get(before.scene)?.view();
       for (const s of g.scenes.filter((/** @type {any} */ x) => x.name === scene)) await s.delete();
       // a card deleted while another seat still slides it in breaks core's notification

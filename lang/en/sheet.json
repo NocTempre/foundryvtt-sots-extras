@@ -153,7 +153,9 @@
       "PaidFrom": "Paid from",
       "NoPool": "No pool",
       "PickPool": "{special} costs {n}: pick the pool that pays it.",
-      "UsedFree": "{name} uses {special}."
+      "UsedFree": "{name} uses {special}.",
+      "NewAttack": "New attack",
+      "AttackName": "Attack"
     },
     "Card": {
       "health": "Health",
@@ -279,8 +281,16 @@
       "RefHint": "Drop a journal page here to say what it does.",
       "Source": "Copied from",
       "Missing": "(missing)",
-      "Folder": "Foe specials",
-      "BookFolder": "{book}: foe specials",
+      "Folder": {
+        "special": "Foe specials",
+        "attack": "Attacks",
+        "talent": "Talents"
+      },
+      "BookFolder": {
+        "special": "{book}: foe specials",
+        "attack": "{book}: attacks",
+        "talent": "{book}: Talents"
+      },
       "KindLabel": "Kind",
       "Kind": {
         "special": "Special",

@@ -687,7 +687,7 @@
 
 .sots-extras .sots-foe-attack {
   display: grid;
-  grid-template-columns: 5.75rem 1.125rem auto auto 1fr;
+  grid-template-columns: 5.75rem 1.125rem auto auto auto 1fr auto auto;
   align-items: center;
   column-gap: 0.75rem;
   min-height: 1.75rem;
@@ -2594,4 +2594,14 @@
 .sots-extras.sots-ability-sheet .sots-special-hint {
   font-style: italic;
   opacity: 0.8;
+}
+
+.sots-extras .sots-add-attack {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.sots-extras .sots-add-attack-pick {
+  width: auto;
 }

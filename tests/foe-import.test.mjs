@@ -3,15 +3,16 @@ import assert from "node:assert/strict";
 import { foeUpdate } from "../scripts/importer/foe.mjs";
 
 test("a foe's values land on the foe sheet's own fields, its tracks full", () => {
-  const { update, misses } = foeUpdate({ name: "A foe", hitThreshold: 4, health: 7, healthPerHero: true, swayBonus: 2 });
+  const { update, attacks, misses } = foeUpdate({ name: "A foe", hitThreshold: 4, health: 7, healthPerHero: true, swayBonus: 2, swayDamage: -1 });
   assert.deepEqual(update, {
     name: "A foe",
     "system.stats.hitThreshold": 4,
     "system.resources.health.max": 7,
     "system.resources.health.value": 7,
     "flags.sots-extras.foe.perHero.health": true,
-    "flags.sots-extras.foe.attacks.sway.bonus": 2,
   });
+  // attacks are the foe's ability items, one per combat ability the book gives
+  assert.deepEqual(attacks, [{ ability: "sway", bonus: 2, modifier: -1, fixed: 0 }]);
   assert.deepEqual(misses, []);
 });
 

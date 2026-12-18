@@ -5,6 +5,19 @@
  */
 import { poolOf, specialRows } from "../rules/specials.mjs";
 
+/** Register fields that make a foe's attacks: the combat ability and what of the attack each fills. */
+const ATTACK = /** @type {Record<string, [string, "bonus"|"modifier"|"fixed"]>} */ ({
+  warfareBonus: ["warfare", "bonus"],
+  warfareDamage: ["warfare", "modifier"],
+  warfareFixed: ["warfare", "fixed"],
+  sorceryBonus: ["sorcery", "bonus"],
+  sorceryDamage: ["sorcery", "modifier"],
+  sorceryFixed: ["sorcery", "fixed"],
+  swayBonus: ["sway", "bonus"],
+  swayDamage: ["sway", "modifier"],
+  swayFixed: ["sway", "fixed"],
+});
+
 /** Register field to the actor path it fills. */
 const PATHS = {
   name: "name",
@@ -14,15 +27,6 @@ const PATHS = {
   grit: "system.stats.grit",
   stealth: "system.stats.stealth",
   alertness: "system.stats.alertness",
-  warfareBonus: "flags.sots-extras.foe.attacks.warfare.bonus",
-  warfareDamage: "flags.sots-extras.foe.attacks.warfare.damage",
-  sorceryBonus: "flags.sots-extras.foe.attacks.sorcery.bonus",
-  sorceryDamage: "flags.sots-extras.foe.attacks.sorcery.damage",
-  swayBonus: "flags.sots-extras.foe.attacks.sway.bonus",
-  swayDamage: "flags.sots-extras.foe.attacks.sway.damage",
-  warfareFixed: "flags.sots-extras.foe.attacks.warfare.fixed",
-  sorceryFixed: "flags.sots-extras.foe.attacks.sorcery.fixed",
-  swayFixed: "flags.sots-extras.foe.attacks.sway.fixed",
   healthPerHero: "flags.sots-extras.foe.perHero.health",
   moralePerHero: "flags.sots-extras.foe.perHero.morale",
   refresh: "flags.sots-extras.foe.refresh",
@@ -30,7 +34,7 @@ const PATHS = {
 
 /**
  * @param {Record<string, string|number|boolean|null>} values what the ops read, by register field
- * @returns {{update: Record<string, unknown>, specials: {name: string, cost: number, pool: string, note: string}[], misses: string[]}} the actor update, flat paths; the foe's specials, for its special items; and the fields the book did not yield
+ * @returns {{update: Record<string, unknown>, specials: {name: string, cost: number, pool: string, note: string}[], attacks: {ability: string, bonus: number, modifier: number, fixed: number}[], misses: string[]}} the actor update, flat paths; the foe's specials and attacks, for its ability items; and the fields the book did not yield
  */
 export function foeUpdate(values) {
   /** @type {Record<string, unknown>} */
@@ -38,6 +42,8 @@ export function foeUpdate(values) {
   const misses = [];
   /** @type {{name: string, cost: number, pool: string, note: string}[]} */
   let specials = [];
+  /** @type {Record<string, {ability: string, bonus: number, modifier: number, fixed: number}>} */
+  const attacks = {};
   // the specials pay from the imported pool, when the book gave one
   const payer = values.pool !== null && values.pool !== undefined && poolOf(String(values.pool)) ? "imported" : "";
   for (const [field, value] of Object.entries(values)) {
@@ -58,8 +64,12 @@ export function foeUpdate(values) {
       else misses.push(field);
     } else if (field === "specials") {
       specials = specialRows(String(value).replace(/\s*\n\s*/g, " ").replace(/^[^:]*:\s*/, ""), payer);
+    } else if (field in ATTACK) {
+      const [key, part] = ATTACK[field];
+      attacks[key] ??= { ability: key, bonus: 0, modifier: 0, fixed: 0 };
+      attacks[key][part] = Math.trunc(Number(value) || 0);
     } else if (field in PATHS) update[PATHS[/** @type {keyof typeof PATHS} */ (field)]] = value;
     else misses.push(field);
   }
-  return { update, specials, misses };
+  return { update, specials, attacks: Object.values(attacks), misses };
 }

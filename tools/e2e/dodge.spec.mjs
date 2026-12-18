@@ -22,9 +22,11 @@ test("a hero with the Athletics Talent dodges a Warfare hit", async ({ gm }) => 
       const pc = await F.documents.Actor.create({ name: hero, type: "pc", system: { stats: { hitThreshold: 1 } } });
       for (let i = 0; i < 100 && pc.items.size < 35; i++) await new Promise((r) => setTimeout(r, 100));
       await pc.items.find((/** @type {any} */ i) => i.name === "Athletics").update({ "system.rating": 6, "system.pool": 6 });
-      const npc = await F.documents.Actor.create({ name: foe, type: "npc", flags: { "sots-extras": { foe: { attacks: { warfare: { bonus: 0 } } } } } });
+      const npc = await F.documents.Actor.create({ name: foe, type: "npc", items: [{ name: "Warfare", type: "sots-extras.ability", system: { kind: "attack", ability: "warfare", tracks: ["health"], dodgeable: true } }] });
       const s = await F.documents.Scene.create({ name: scene, width: 1000, height: 800 });
+      for (let i = 0; i < 100 && /** @type {any} */ (globalThis).canvas?.loading; i++) await new Promise((r) => setTimeout(r, 100));
       await s.view();
+      for (let i = 0; i < 100 && /** @type {any} */ (globalThis).canvas?.loading; i++) await new Promise((r) => setTimeout(r, 100));
       await s.createEmbeddedDocuments("Token", [{ actorId: pc.id, name: hero, x: 100, y: 100 }, { actorId: npc.id, name: foe, x: 300, y: 100 }]);
       const ui = /** @type {any} */ (globalThis).ui;
       ui.sidebar.expand?.();
@@ -56,6 +58,8 @@ test("a hero with the Athletics Talent dodges a Warfare hit", async ({ gm }) => 
       const g = /** @type {any} */ (game);
       const F = /** @type {any} */ (foundry);
       for (const app of [...F.applications.instances.values()]) if (app instanceof F.applications.api.DocumentSheetV2) await app.close();
+      // core refuses a scene switch while the current one still loads
+      for (let i = 0; i < 100 && /** @type {any} */ (globalThis).canvas?.loading; i++) await new Promise((r) => setTimeout(r, 100));
       if (before.scene) await g.scenes.get(before.scene)?.view();
       for (const s of g.scenes.filter((/** @type {any} */ x) => x.name === scene)) await s.delete();
       // a card deleted while another seat still slides it in breaks core's notification

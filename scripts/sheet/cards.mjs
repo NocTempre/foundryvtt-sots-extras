@@ -24,7 +24,7 @@ const t = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTR
 const esc = (/** @type {string} */ s) => foundry.utils.escapeHTML(String(s));
 const num = (/** @type {unknown} */ v) => Math.trunc(Number(v) || 0);
 
-/** @typedef {{kind: "attack"|"damage", ability: string, name?: string, modifier?: number, fixed?: number, targets: {uuid: string, name: string}[], applied?: Record<string, number>, bonus?: number, penalty?: number, rating?: number, maneuver?: string, choices?: Record<string, {accept: boolean, n: number}>, dodged?: Record<string, boolean>, extra?: any, damage?: {formula: string, total: number}}} Card */
+/** @typedef {{kind: "attack"|"damage", ability: string, name?: string, modifier?: number, fixed?: number, targets: {uuid: string, name: string}[], applied?: Record<string, number>, bonus?: number, penalty?: number, rating?: number, maneuver?: string, choices?: Record<string, {accept: boolean, n: number}>, dodged?: Record<string, boolean>, extra?: any, tracks?: ("health"|"morale")[], dodgeable?: boolean, damage?: {formula: string, total: number}}} Card */
 
 /** Dodges under way: the Athletics test's ability uuid, to the attack card and target it answers. */
 const dodges = new Map();
@@ -90,6 +90,21 @@ export function targetsNow() {
 }
 
 /**
+ * The tracks a card's hits hurt: the attack's own, as its item gave them, else
+ * those of the ability it rolled with.
+ * @param {Card} card
+ * @returns {("health"|"morale")[]}
+ */
+const tracksOf = (card) => card.tracks ?? TRACKS_FOR[card.ability] ?? ["health"];
+
+/**
+ * Whether a card's hits can be dodged: as its attack item said, else as the
+ * ability it rolled with does.
+ * @param {Card} card
+ */
+const dodgeableOf = (card) => card.dodgeable ?? Boolean(ability(card.ability)?.dodgeable);
+
+/**
  * The Difficulty a combat test should roll against: the Threshold of the one
  * token targeted, for an ability that hurts one track. Null otherwise (no
  * target, several, or Sorcery, whose track the caster picks).
@@ -141,7 +156,7 @@ async function write(message, uuid, track) {
   const actor = actorOf(uuid);
   if (!card || !actor || !card.targets.some((x) => x.uuid === uuid)) return;
   if (card.kind === "attack" && (!card.damage || !hitTargets(message, card).some((x) => x.uuid === uuid))) return;
-  if (!(TRACKS_FOR[card.ability] ?? ["health"]).includes(track)) return;
+  if (!(tracksOf(card)).includes(track)) return;
   const at = card.targets.findIndex((x) => x.uuid === uuid);
   if (card.applied?.[appliedKey(at, track)] !== undefined) return;
   const soak = statNow(actor, SOAK[track]);
@@ -179,7 +194,7 @@ async function chooseManeuver(message, uuid, track, accept) {
   const loss = rulesValues().maneuverLoss;
   const at = card?.targets.findIndex((x) => x.uuid === uuid) ?? -1;
   if (!card?.maneuver || !actor || at < 0 || card.choices?.[at] || typeof loss !== "number") return;
-  if (!(TRACKS_FOR[card.ability] ?? ["health"]).includes(track) || !outcome(message, card, actor, track).hit) return;
+  if (!(tracksOf(card)).includes(track) || !outcome(message, card, actor, track).hit) return;
   const n = accept ? 0 : Math.max(0, attackTotal(message, card) - loss);
   if (n) await hurt(actor, track, n);
   await message.setFlag(MODULE_ID, "card", { ...card, choices: { ...card.choices, [at]: { accept, n } } });
@@ -227,7 +242,7 @@ function render(message, html) {
   // a test the GM has yet to roll has no total to read
   if (!card?.targets?.length || !message.rolls?.length) return;
   const total = card.kind === "attack" ? attackTotal(message, card) : num(message.rolls?.[0]?.total);
-  const tracks = TRACKS_FOR[card.ability] ?? ["health"];
+  const tracks = tracksOf(card);
   const box = document.createElement("div");
   let extra = 0;
   if (card.kind === "attack" && card.maneuver) {
@@ -261,7 +276,7 @@ function render(message, html) {
         body += `<span class="${hit ? "is-hit" : "is-miss"}">${esc(t(hit ? "Hit" : "Miss", { track: t(track), threshold }))}${crit && !card.maneuver ? ` <b class="is-crit">${esc(t("Critical"))}</b>` : ""}</span>`;
         // a hero with the Athletics Talent may dodge a Warfare hit
         // (until the hit's damage is on them)
-        if (hit && ability(card.ability)?.dodgeable && card.applied?.[appliedKey(at, track)] === undefined && dodger(actor)) body += `<button type="button" data-sots-dodge="${at}" ${actor.isOwner ? "" : "disabled"}>${esc(t("Dodge", { n: total + 1 }))}</button>`;
+        if (hit && dodgeableOf(card) && card.applied?.[appliedKey(at, track)] === undefined && dodger(actor)) body += `<button type="button" data-sots-dodge="${at}" ${actor.isOwner ? "" : "disabled"}>${esc(t("Dodge", { n: total + 1 }))}</button>`;
         // the damage rolled with the attack: one click puts it on this target
         if (hit && card.damage) body += applyButton(message, card, at, target, actor, track, num(card.damage.total));
         // a maneuver that hit: its defender accepts the effect or takes the damage
@@ -325,7 +340,7 @@ async function damageOnHit(message, userId) {
   if (userId !== game.user?.id || card?.kind !== "attack" || card.damage || card.maneuver || !message.rolls?.length || !message.isOwner) return;
   const targets = hitTargets(message, card);
   if (!targets.length) return;
-  const tracks = TRACKS_FOR[card.ability] ?? ["health"];
+  const tracks = tracksOf(card);
   // a critical die when every target hit was hit that hard
   const crit = targets.every((x) => tracks.some((track) => outcome(message, card, actorOf(x.uuid), track).crit));
   const actor = foundry.documents.ChatMessage.getSpeakerActor(message.speaker);
@@ -382,7 +397,7 @@ function onClick(event) {
  */
 function hitTargets(message, card) {
   const total = attackTotal(message, card);
-  const tracks = TRACKS_FOR[card.ability] ?? ["health"];
+  const tracks = tracksOf(card);
   return card.targets.filter((target, at) => {
     if (card.dodged?.[at]) return false;
     const actor = actorOf(target.uuid);

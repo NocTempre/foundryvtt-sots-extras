@@ -17,7 +17,7 @@ import { MODULE_ID } from "./pack.mjs";
 import { read, update } from "./lists.mjs";
 import { specialRows } from "../rules/specials.mjs";
 import { TRACKS, keyOf } from "./layout.mjs";
-import { ABILITIES } from "./abilities.mjs";
+import { ABILITIES, ability, hurtsOf } from "./abilities.mjs";
 
 /** The item type, as Foundry names a module's own types. */
 export const ABILITY_ITEM = `${MODULE_ID}.ability`;
@@ -148,48 +148,92 @@ export class AbilityItemSheet extends HandlebarsApplicationMixin(foundry.applica
 }
 
 /**
- * The folder a book's special definitions sit in, or the GM's own when no book.
+ * The folder a kind of definition sits in: a book's own, or the world's when no book.
+ * @param {string} kind
  * @param {string} book the book's id, or ""
  * @param {string} label the book's name, or ""
  */
-async function folderFor(book, label) {
-  const found = game.folders?.find((/** @type {any} */ f) => f.type === "Item" && f.getFlag(MODULE_ID, "specials") && (f.getFlag(MODULE_ID, "book") ?? "") === book);
+async function folderFor(kind, book, label) {
+  const found = game.folders?.find((/** @type {any} */ f) => f.type === "Item" && f.getFlag(MODULE_ID, "abilities") === kind && (f.getFlag(MODULE_ID, "book") ?? "") === book);
   if (found) return found;
-  const name = label ? t("BookFolder", { book: label }) : t("Folder");
-  return foundry.documents.Folder.create(/** @type {any} */ ({ name, type: "Item", flags: { [MODULE_ID]: { specials: true, book } } }));
+  const name = label ? t(`BookFolder.${kind}`, { book: label }) : t(`Folder.${kind}`);
+  return foundry.documents.Folder.create(/** @type {any} */ ({ name, type: "Item", flags: { [MODULE_ID]: { abilities: kind, book } } }));
 }
 
 /**
- * The world's definition of a special, by the import id the importer (or the
- * conversion of an older foe) stamps on it; made when there is none, so foes
- * that share a special share one item.
- * @param {{name: string, cost: number, note: string}} row
- * @param {string} book
- * @param {string} label
+ * The world's definition of an ability item, by the import id the importer
+ * (or the conversion of an older foe) stamps on it; made from `seed` when
+ * there is none, so owners that share an ability share one item.
+ * @param {string} kind
+ * @param {string} name
+ * @param {object} seed the new definition's system data
+ * @param {string} [book]
+ * @param {string} [label]
  */
-async function definitionFor(row, book, label) {
-  const id = `${book || "world"}.special.${keyOf(row.name)}`;
+async function definitionFor(kind, name, seed, book = "", label = "") {
+  const id = `${book || "world"}.${kind}.${keyOf(name)}`;
   const found = game.items?.find((/** @type {any} */ i) => i.getFlag(MODULE_ID, "import")?.id === id);
   if (found) return found;
-  const folder = /** @type {any} */ (await folderFor(book, label));
-  return foundry.documents.Item.create(/** @type {any} */ ({ name: row.name, type: ABILITY_ITEM, folder: folder?.id, system: { kind: "special", cost: row.cost, note: row.note }, flags: { [MODULE_ID]: { import: { id, book } } } }));
+  const folder = /** @type {any} */ (await folderFor(kind, book, label));
+  return foundry.documents.Item.create(/** @type {any} */ ({ name, type: ABILITY_ITEM, folder: folder?.id, system: { ...seed, kind }, flags: { [MODULE_ID]: { import: { id, book } } } }));
 }
 
 /**
- * A foe's copy of a special: the definition's name, cost, note and page,
- * linked back to it. The importer and a GM's drop both make copies here.
- * @param {any} def the definition: a world or compendium special, or another foe's copy
- * @param {{cost?: number, note?: string, pool?: string}} [own] what this foe's copy holds of its own
+ * An owner's copy of an ability item: the definition's values, with what the
+ * owner holds of its own over them, linked back to the definition. The
+ * importer and a GM's drop both make copies here.
+ * @param {any} def the definition: a world or compendium item, or another owner's copy
+ * @param {Record<string, any>} [own] this owner's values: a pool that pays, a bonus, damage
  */
 export function copyOf(def, own = {}) {
   const source = def.parent ? sourceOf(def) : def.uuid;
   const system = /** @type {any} */ (def.toObject?.().system ?? def.system);
+  // an owner's own name for it is not a system value
+  const mine = Object.fromEntries(Object.entries(own).filter(([k]) => k !== "name"));
   return {
     name: def.name,
     type: ABILITY_ITEM,
-    system: { ...system, cost: own.cost ?? system.cost, note: own.note ?? system.note, pool: own.pool ?? "" },
+    system: foundry.utils.mergeObject({ ...system, pool: "" }, mine, { inplace: false }),
     flags: { [MODULE_ID]: { source } },
   };
+}
+
+/**
+ * The world's definition of an attack with a combat ability: the tracks it
+ * hurts and whether it can be dodged start as the printed ability's, and the
+ * GM edits them on the definition.
+ * @param {string} key the combat ability's key
+ */
+function attackDefinition(key) {
+  const printed = ability(key);
+  return definitionFor("attack", printed?.name ?? key, { ability: key, tracks: hurtsOf(key), dodgeable: Boolean(printed?.dodgeable) });
+}
+
+/**
+ * Gives an owner one attack: a copy of the world's attack with that combat
+ * ability, and the owner's own bonus and damage.
+ * @param {any} actor
+ * @param {{ability: string, bonus: number, modifier: number, fixed: number, note?: string}} row
+ */
+export async function giveAttack(actor, row) {
+  const def = /** @type {any} */ (await attackDefinition(row.ability));
+  if (def) await actor.createEmbeddedDocuments("Item", [copyOf(def, { bonus: row.bonus, damage: { modifier: row.modifier, fixed: row.fixed }, note: row.note ?? "" })]);
+}
+
+/**
+ * Gives a foe its attacks, each a copy of the world's attack with its combat
+ * ability and the foe's own bonus and damage. A foe that has attacks keeps them.
+ * @param {any} actor the foe
+ * @param {{ability: string, bonus: number, modifier: number, fixed: number, note?: string}[]} rows
+ */
+export async function giveAttacks(actor, rows) {
+  if (!actor || actor.items.some((/** @type {any} */ i) => isAbilityItem(i, "attack")) || !rows.length) return;
+  const items = [];
+  for (const row of rows) {
+    const def = /** @type {any} */ (await attackDefinition(row.ability));
+    if (def) items.push(copyOf(def, { bonus: row.bonus, damage: { modifier: row.modifier, fixed: row.fixed }, note: row.note ?? "" }));
+  }
+  await actor.createEmbeddedDocuments("Item", items);
 }
 
 /**
@@ -205,7 +249,7 @@ export async function giveSpecials(actor, rows, book = "", label = "") {
   if (!actor || actor.items.some(isSpecial) || !rows.length) return;
   const items = [];
   for (const row of rows) {
-    const def = /** @type {any} */ (await definitionFor(row, book, label));
+    const def = /** @type {any} */ (await definitionFor("special", row.name, { cost: row.cost, note: row.note }, book, label));
     if (def) items.push(copyOf(def, row));
   }
   await actor.createEmbeddedDocuments("Item", items);
@@ -248,18 +292,25 @@ export async function useSpecial(actor, id) {
 }
 
 /**
- * Foes typed before specials were items kept them as one line of text: the
- * GM's load gives each such foe its specials as items, paid from its first
- * pool, then drops the line. A foe that already has specials only loses the
- * line, so a load cut short never doubles them.
+ * Foes made before their specials and attacks were items kept them in flags:
+ * specials as one line of text, attacks under each combat ability's key. The
+ * GM's load gives each such foe its items (specials paid from its first pool),
+ * then drops the flag. A foe that already has the items only loses the flag,
+ * so a load cut short never doubles them.
  */
-async function migrateSpecials() {
+async function migrateFoes() {
   if (!game.user?.isGM) return;
   for (const actor of /** @type {any[]} */ (game.actors?.contents ?? [])) {
     const foe = actor.getFlag(MODULE_ID, FOE);
-    if (typeof foe?.abilities !== "string") continue;
-    await giveSpecials(actor, specialRows(foe.abilities, read("pools", foe.pools)[0]?.id ?? ""));
-    await actor.unsetFlag(MODULE_ID, `${FOE}.abilities`);
+    if (typeof foe?.abilities === "string") {
+      await giveSpecials(actor, specialRows(foe.abilities, read("pools", foe.pools)[0]?.id ?? ""));
+      await actor.unsetFlag(MODULE_ID, `${FOE}.abilities`);
+    }
+    if (foe?.attacks && typeof foe.attacks === "object") {
+      const num = (/** @type {unknown} */ v) => Math.trunc(Number(v) || 0);
+      await giveAttacks(actor, Object.entries(foe.attacks).map(([key, a]) => ({ ability: key, bonus: num(a?.bonus), modifier: num(a?.damage), fixed: num(a?.fixed), note: String(a?.note ?? "") })));
+      await actor.unsetFlag(MODULE_ID, `${FOE}.attacks`);
+    }
   }
 }
 
@@ -268,5 +319,5 @@ export function registerAbilityItems() {
     Object.assign(CONFIG.Item.dataModels, { [ABILITY_ITEM]: AbilityItemData });
     foundry.applications.apps.DocumentSheetConfig.registerSheet(foundry.documents.Item, MODULE_ID, AbilityItemSheet, { types: /** @type {any} */ ([ABILITY_ITEM]), makeDefault: true, label: "SOTS-EXTRAS.Special.Sheet" });
   });
-  Hooks.once("ready", () => void migrateSpecials());
+  Hooks.once("ready", () => void migrateFoes());
 }

@@ -107,9 +107,9 @@ test("the dashboard shows who can find each clue, owes core clues and keeps what
     const go = dash.locator("[data-action=go][data-scene=\"2\"]");
     await go.click();
     await expect(go).toHaveText(/go anyway/);
-    await expect(dash.locator(".sots-screen-title")).toHaveAttribute("data-n", "1");
+    await expect(dash.locator(".sots-screen")).toHaveAttribute("data-n", "1");
     await go.click();
-    await expect(dash.locator(".sots-screen-title")).toHaveAttribute("data-n", "2");
+    await expect(dash.locator(".sots-screen")).toHaveAttribute("data-n", "2");
     // the scenes live in Foundry's navigation alone: the bar has no picker or trail of its own
     await expect(dash.locator(".sots-dashboard-trail, select[name=scene]")).toHaveCount(0);
     // the table's scene is Foundry's active one, so every seat's navigation follows

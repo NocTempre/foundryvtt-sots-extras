@@ -41,7 +41,8 @@ export function unreadable(page, selectors) {
         const inset = 6;
         for (const [x, y] of [[r.left + r.width / 2, r.top + r.height / 2], [r.left + inset, r.top + inset], [r.right - inset, r.top + inset], [r.left + inset, r.bottom - inset], [r.right - inset, r.bottom - inset]]) {
           const hit = document.elementFromPoint(x, y);
-          if (hit && !el.contains(hit)) { problems.push(`${sel}: covered by ${hit.closest("[id]")?.id || hit.className || hit.tagName}`); break; }
+          // Foundry's chat pop-ups float over the screen by design, as over the canvas, and fade
+          if (hit && !el.contains(hit) && !hit.closest("#chat-notifications")) { problems.push(`${sel}: covered by ${hit.closest("[id]")?.id || hit.className || hit.tagName}`); break; }
         }
       }
     }

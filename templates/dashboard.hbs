@@ -1,19 +1,16 @@
-<div class="sots-screen {{#if prepping}}is-prep{{/if}} {{#if fight}}is-fight{{/if}} is-{{mode}} {{#if isGM}}is-gm{{else}}is-player{{/if}} {{#if pane}}{{#unless fight}}is-right{{/unless}}{{/if}}">
+<div {{#if isGM}}{{#each scenes}}{{#if current}}data-n="{{n}}" {{/if}}{{/each}}{{/if}}class="sots-screen {{#if prepping}}is-prep{{/if}} {{#if fight}}is-fight{{/if}} is-{{mode}} {{#if isGM}}is-gm{{else}}is-player{{/if}} {{#if pane}}{{#unless fight}}is-right{{/unless}}{{/if}}">
   <header class="sots-screen-bar" data-sots-region="header">
     {{#if isGM}}
     {{#unless empty}}
     {{#if adventures.length}}<select name="adventure" aria-label="{{localize "SOTS-EXTRAS.Dashboard.Adventure"}}">
       {{#each adventures}}<option value="{{id}}" {{#if current}}selected{{/if}}>{{name}}</option>{{/each}}
     </select>{{/if}}
-    {{#each scenes}}{{#if current}}<b class="sots-screen-title" data-n="{{n}}">{{title}}</b>{{/if}}{{/each}}
     {{#if prepping}}<span class="sots-scene-prep" role="status">{{localize "SOTS-EXTRAS.Scene.Prepping" current=currentTitle}}</span><button type="button" class="sots-scene-current" data-action="makeCurrent">{{localize "SOTS-EXTRAS.Scene.MakeCurrent"}}</button><button type="button" data-action="leavePrep">{{localize "SOTS-EXTRAS.Scene.LeavePrep"}}</button>{{/if}}
     {{#if edit}}{{{edit.head}}}{{else if scene.kind}}<span class="sots-dashboard-kind">{{scene.kind}}</span>{{/if}}
     <button type="button" class="sots-screen-add" data-action="newScene" aria-label="{{localize "SOTS-EXTRAS.Dashboard.NewScene"}}" data-tooltip="{{localize "SOTS-EXTRAS.Dashboard.NewScene"}}"><i class="fa-solid fa-plus"></i></button>
     <button type="button" class="sots-screen-add" data-action="newAdventure" aria-label="{{localize "SOTS-EXTRAS.Dashboard.NewAdventure"}}" data-tooltip="{{localize "SOTS-EXTRAS.Dashboard.NewAdventure"}}"><i class="fa-solid fa-book-medical"></i></button>
     <button type="button" class="sots-screen-add" data-action="hints" aria-pressed="{{#if hideTries}}false{{else}}true{{/if}}" aria-label="{{#if hideTries}}{{localize "SOTS-EXTRAS.Dashboard.HintsOff"}}{{else}}{{localize "SOTS-EXTRAS.Dashboard.HintsOn"}}{{/if}}" data-tooltip="{{#if hideTries}}{{localize "SOTS-EXTRAS.Dashboard.HintsOff"}}{{else}}{{localize "SOTS-EXTRAS.Dashboard.HintsOn"}}{{/if}}"><i class="fa-solid {{#if hideTries}}fa-eye-slash{{else}}fa-eye{{/if}}"></i></button>
     {{/unless}}
-    {{else}}
-    <b class="sots-screen-title">{{stage.scene}}</b>
     {{/if}}
     <span class="sots-screen-seg" role="group" aria-label="{{localize "SOTS-EXTRAS.Screen.View"}}">
       <button type="button" class="{{#if (eq mode "map")}}is-on{{/if}}" data-action="mode" data-mode="map">{{localize "SOTS-EXTRAS.Screen.Map"}}</button>

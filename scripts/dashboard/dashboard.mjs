@@ -200,7 +200,7 @@ function abilityNames() {
 /**
  * The room the screen fills: the canvas's own, inside Foundry's frame. The
  * scene controls on the left, the scene navigation's buttons and the fight's
- * carousel above, the sidebar and its chat pop-ups on the right and the hotbar below stay clear of it.
+ * carousel above, the sidebar on the right and the hotbar below stay clear of it; chat pop-ups float over it.
  * Stepped aside for the board, it is its header bar alone, just above the hotbar.
  * @param {boolean} [tucked]
  * @returns {{left: number, top: number, width: number, height: number}}
@@ -211,9 +211,8 @@ function fit(tucked = false) {
     return box && box.width ? box[side] : fallback;
   };
   const gap = 8;
-  // with the sidebar collapsed, Foundry pops chat (a turn's card among it) up in a column beside it: kept clear
-  const pops = /** @type {any} */ (ui.sidebar)?.expanded ? Infinity : edge("#chat-notifications", "left", Infinity);
-  const right = Math.min(edge("#sidebar", "left", window.innerWidth - 48), pops) - gap;
+  // Foundry's chat pop-ups float over the screen as they float over the canvas
+  const right = edge("#sidebar", "left", window.innerWidth - 48) - gap;
   const bottom = edge("#hotbar", "top", window.innerHeight - 144) - gap;
   // collapsed, the navigation is one row of scene buttons above the screen; expanded, its column is
   // kept clear beside it, so the list covers nothing

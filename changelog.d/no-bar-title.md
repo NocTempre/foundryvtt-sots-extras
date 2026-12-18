@@ -1,0 +1,1 @@
+- The scene screen's bar no longer repeats the scene's name, which Foundry's scene navigation shows. Chat pop-ups float over the screen, as over the canvas.

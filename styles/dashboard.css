@@ -163,22 +163,7 @@
   background: var(--sots-extras-night-soft);
 }
 
-.sots-extras.sots-dashboard .sots-screen-title {
-  min-width: 0;
-  max-width: 26rem;
-  height: auto;
-  margin-right: auto;
-  padding: 0;
-  overflow: hidden;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: 400 1.25rem/1.2 var(--sots-extras-display);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-/* the adventure, ahead of its scene: quieter than the scene's display title */
+/* the adventure, first on the bar; the scene's name is the navigation's to show */
 .sots-extras.sots-dashboard .sots-screen-bar select[name="adventure"] {
   min-width: 0;
   max-width: 14rem;
@@ -1248,8 +1233,10 @@
   background: var(--sots-extras-night-soft);
 }
 
+/* the views and the bar's actions sit at its right end */
 .sots-extras.sots-dashboard .sots-screen-seg {
   display: inline-flex;
+  margin-left: auto;
 }
 
 .sots-extras.sots-dashboard .sots-screen-seg button {

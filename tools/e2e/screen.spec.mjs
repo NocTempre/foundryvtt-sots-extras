@@ -46,7 +46,7 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     }, playerId);
     await open(gm);
     const dash = gm.locator("#sots-extras-dashboard");
-    await expect(dash.locator(".sots-screen-title")).toHaveAttribute("data-n", "1");
+    await expect(dash.locator(".sots-screen")).toHaveAttribute("data-n", "1");
     // what Scene 1 reveals is pinned under the stage, for the GM
     await expect(dash.locator(".sots-screen-revelation")).not.toBeEmpty();
 
@@ -108,12 +108,12 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     // the player's screen: the scene, the lead found, the picture; nothing of the GM's
     await open(player);
     const mine = player.locator("#sots-extras-dashboard");
-    await expect(mine.locator(".sots-screen-title")).not.toBeEmpty();
     await expect(mine.locator(".sots-screen-leads")).toContainText(text.slice(0, 20));
     if (await present.count()) await expect(mine.locator(".sots-screen-presented img")).toBeVisible();
     await expect(mine.locator(".sots-screen-speaker")).toContainText(line.slice(0, 20));
     await expect(mine.locator(".sots-dashboard-clue")).toHaveCount(0);
-    await expect(mine.locator(".sots-screen-title[data-n]")).toHaveCount(0);
+    // the scene's name is the navigation's to show; the screen holds no title or number of its own
+    await expect(mine.locator(".sots-screen-title, .sots-screen[data-n]")).toHaveCount(0);
     const seen = (await mine.textContent()) ?? "";
     for (const secret of secrets) expect(seen.includes(secret), "a player sees nothing unfound or GM-only").toBe(false);
     // a hidden token is not in the player's strip
@@ -141,7 +141,7 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     await player.screenshot({ path: `${SHOTS}/screen-map-player.png` });
     // a scene's box opens that scene in the screen, and the player's map gains it
     await dash.locator('.sots-screen-graph [data-sots-scene="2"]').click();
-    await expect(dash.locator(".sots-screen-title")).toHaveAttribute("data-n", "2");
+    await expect(dash.locator(".sots-screen")).toHaveAttribute("data-n", "2");
     await expect(mine.locator('.sots-screen-graph [data-sots-scene="2"]')).toHaveCount(1);
     // the scene's settings take a picture, and a drag across it boxes a clue spot
     await gm.evaluate(() => /** @type {any} */ (game).scenes.find((/** @type {any} */ x) => x.getFlag("sots-extras", "adventure")?.book === "lf" && x.getFlag("sots-extras", "adventure")?.n === 2)?.sheet.render(true));
@@ -184,7 +184,7 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     await expect(mine.locator(".sots-screen-graph")).toHaveCount(0);
 
     // a fight on Scene 2: its foe and the heroes, who has acted, and the GM gives the first turn
-    await expect(dash.locator(".sots-screen-title")).toHaveAttribute("data-n", "2");
+    await expect(dash.locator(".sots-screen")).toHaveAttribute("data-n", "2");
     // SotS has no tactical map: the fight lays over the scene, whose stage stays
     await dash.locator("[data-action=startFight]").click();
     await expect(dash.locator(".sots-fight-panel")).toBeVisible();
@@ -239,7 +239,7 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     const panels = [".sots-screen-presented", ".sots-screen-speaker", ".sots-screen-beat", ".sots-fight-panel", ".sots-screen-rail h4"];
     expect(await unreadable(gm, panels), "what the GM cannot read").toEqual([]);
     expect(await unreadable(player, panels), "what the player cannot read").toEqual([]);
-    // the screen takes the canvas's width: from the scene controls to the sidebar, its chat pop-ups kept clear
+    // the screen takes the canvas's width: from the scene controls to the sidebar
     for (const page of [gm, player]) {
       const gap = await page.evaluate(() => (document.querySelector("#sots-extras-dashboard")?.getBoundingClientRect().left ?? 0) - (document.querySelector("#scene-controls")?.getBoundingClientRect().right ?? 0));
       expect(gap).toBeLessThan(24);

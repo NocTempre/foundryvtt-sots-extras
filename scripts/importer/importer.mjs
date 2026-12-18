@@ -14,6 +14,7 @@ import { allegianceKey, allegiancesOf } from "./allegiance.mjs";
 import { abilityNotesOf } from "./ability-notes.mjs";
 import { foeUpdate } from "./foe.mjs";
 import { heroPlan } from "./hero.mjs";
+import { writeScenes } from "../adventure/scenes.mjs";
 import { openPdf, pageCut, pageImages, pagePicture, pagePreview, pageRuns } from "./pdf.mjs";
 import { addToLibrary, library, setSheetArt, sheetArt, upload } from "../sheet/art.mjs";
 import { setRules } from "../rules/rules.mjs";
@@ -417,7 +418,7 @@ async function adventureScenes(reg, blocks, scenes, patterns, journal, foes) {
  * @param {Map<number, import("./register.mjs").Run[]>} cache
  * @param {Art[]} art the book's pictures: the cover opens the journal, a handout follows the chapter its page is in
  */
-async function writeAdventure(reg, key, entry, pdf, cache, art, lines = /** @type {Line[]} */ ([])) {
+async function writeAdventure(reg, key, entry, pdf, cache, art, lines = /** @type {Line[]} */ ([]), unchecked = new Set()) {
   if (!entry.flow || !entry.leads) return { name: key, misses: ["flow"] };
   /** @type {Record<number, import("./register.mjs").Run[]>} */
   const pages = {};
@@ -480,20 +481,13 @@ async function writeAdventure(reg, key, entry, pdf, cache, art, lines = /** @typ
   const foeMap = foesByScene(typed.scenes, foes, entry.flow.pages[1], blocks, new RegExp(entry.clues.scene));
   // the people the book names without stats, and the lines read aloud, by their scene
   const npcs = (game.actors?.contents ?? []).filter((/** @type {any} */ a) => a.getFlag(MODULE_ID, "import")?.book === reg.book.id && a.getFlag(MODULE_ID, "npc"));
-  const before = /** @type {any[]} */ (journal.getFlag(MODULE_ID, "scenes") ?? []);
   for (const s of typed.scenes) {
     s.foes = foeMap[s.n] ?? [];
     s.cast = npcs.filter((/** @type {any} */ a) => a.getFlag(MODULE_ID, "npc")?.scene === s.n).map((/** @type {any} */ a) => a.uuid);
-    // a line left unchecked keeps what the last import gave it
-    const was = /** @type {any[]} */ (before.find((b) => b.n === s.n)?.readaloud ?? []);
-    s.readaloud = lines
-      .filter((l) => l.scene === s.n)
-      .map((l) => (l.kept ? was.find((w) => w.key === l.key) : { key: l.key, text: l.text, speaker: l.speaker }))
-      .filter(Boolean);
+    s.readaloud = lines.filter((l) => l.scene === s.n).map((l) => ({ key: l.key, text: l.text, speaker: l.speaker, ...(l.kept ? { kept: true } : {}) }));
   }
-  // replaced whole, so a re-import drops what the book no longer has
-  await journal.unsetFlag(MODULE_ID, "scenes");
-  await journal.setFlag(MODULE_ID, "scenes", typed.scenes);
+  // each scene a Scene, each clue a Clue item, for the GM to open and edit
+  await writeScenes(reg.book, journal, typed.scenes, unchecked);
   await journal.setFlag(MODULE_ID, "wild", (entry.clues.wild ?? []).map(keyOf));
   return { name: String(journal.name), misses: typed.misses };
 }
@@ -606,7 +600,7 @@ export async function importBook(reg, pdf, skip = new Set()) {
       continue;
     }
     if (entry.kind === "adventure") {
-      results.push(await writeAdventure(reg, key, entry, pdf, pages, art, lines));
+      results.push(await writeAdventure(reg, key, entry, pdf, pages, art, lines, skip));
       continue;
     }
     const read = await readValues(reg, entry, pdf, pages);

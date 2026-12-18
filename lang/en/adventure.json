@@ -1,0 +1,33 @@
+{
+  "TYPES": {
+    "Item": {
+      "sots-extras.clue": "Clue"
+    }
+  },
+  "SOTS-EXTRAS": {
+    "Clue": {
+      "Sheet": "Clue",
+      "Name": "Clue name",
+      "InScene": "Scene {n}",
+      "Text": "What the finder learns",
+      "Gm": "For the GM only",
+      "Abilities": "Found with these abilities, one a line",
+      "Allegiances": "Or these Allegiances, one a line",
+      "Core": "Core: the adventure moves on through it",
+      "General": "Anyone finds it",
+      "Together": "The abilities are used together",
+      "Note": "When it can be found",
+      "Scene": "Scene",
+      "Section": "Section",
+      "Anyone": "Anyone",
+      "Folder": "{book} clues"
+    },
+    "Scene": {
+      "Adventure": "Adventure scene",
+      "Revelation": "Revelation",
+      "ReadAloud": "Read aloud",
+      "Speaker": "Said by",
+      "Folder": "{book} scenes"
+    }
+  }
+}

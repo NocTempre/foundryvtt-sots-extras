@@ -14,6 +14,8 @@ import { registerRefresh } from "./rules/refresh.mjs";
 import { registerHealing } from "./rules/healing.mjs";
 import { registerInitiative } from "./rules/initiative.mjs";
 import { registerSheets } from "./sheet/register.mjs";
+import { registerClues } from "./adventure/clue.mjs";
+import { registerScenes, scenesOf } from "./adventure/scenes.mjs";
 
 /** The module's id, its flags scope and its settings namespace. */
 export const MODULE_ID = "sots-extras";
@@ -29,8 +31,10 @@ registerCorruption();
 registerRefresh();
 registerHealing();
 registerInitiative();
+registerClues();
+registerScenes();
 
 Hooks.once("init", () => {
   const mod = game.modules?.get(MODULE_ID);
-  if (mod) Object.assign(mod, { api: { gumshoe: { configure, restore } } });
+  if (mod) Object.assign(mod, { api: { gumshoe: { configure, restore }, scenesOf } });
 });

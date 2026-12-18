@@ -1,0 +1,43 @@
+<div class="sots-clue-body">
+  <header class="sots-clue-band">
+    <input type="text" name="name" value="{{item.name}}" aria-label="{{localize "SOTS-EXTRAS.Clue.Name"}}" {{#unless editable}}disabled{{/unless}}>
+    {{#if system.scene}}<span>{{localize "SOTS-EXTRAS.Clue.InScene" n=system.scene}}</span>{{/if}}
+  </header>
+  <label class="sots-clue-field">
+    <span>{{localize "SOTS-EXTRAS.Clue.Text"}}</span>
+    <textarea name="system.text" rows="4" {{#unless editable}}disabled{{/unless}}>{{system.text}}</textarea>
+  </label>
+  <label class="sots-clue-field is-gm">
+    <span>{{localize "SOTS-EXTRAS.Clue.Gm"}}</span>
+    <textarea name="system.gm" rows="3" {{#unless editable}}disabled{{/unless}}>{{system.gm}}</textarea>
+  </label>
+  <div class="sots-clue-who">
+    <label class="sots-clue-field">
+      <span>{{localize "SOTS-EXTRAS.Clue.Abilities"}}</span>
+      <textarea name="system.abilities" rows="3" {{#unless editable}}disabled{{/unless}}>{{lists.abilities}}</textarea>
+    </label>
+    <label class="sots-clue-field">
+      <span>{{localize "SOTS-EXTRAS.Clue.Allegiances"}}</span>
+      <textarea name="system.allies" rows="3" {{#unless editable}}disabled{{/unless}}>{{lists.allegiances}}</textarea>
+    </label>
+  </div>
+  <div class="sots-clue-marks">
+    <label><input type="checkbox" name="system.core" {{checked system.core}} {{#unless editable}}disabled{{/unless}}> {{localize "SOTS-EXTRAS.Clue.Core"}}</label>
+    <label><input type="checkbox" name="system.general" {{checked system.general}} {{#unless editable}}disabled{{/unless}}> {{localize "SOTS-EXTRAS.Clue.General"}}</label>
+    <label><input type="checkbox" name="system.together" {{checked system.together}} {{#unless editable}}disabled{{/unless}}> {{localize "SOTS-EXTRAS.Clue.Together"}}</label>
+  </div>
+  <label class="sots-clue-field">
+    <span>{{localize "SOTS-EXTRAS.Clue.Note"}}</span>
+    <input type="text" name="system.note" value="{{system.note}}" {{#unless editable}}disabled{{/unless}}>
+  </label>
+  <div class="sots-clue-where">
+    <label class="sots-clue-field">
+      <span>{{localize "SOTS-EXTRAS.Clue.Scene"}}</span>
+      <input type="number" name="system.scene" value="{{system.scene}}" step="1" {{#unless editable}}disabled{{/unless}}>
+    </label>
+    <label class="sots-clue-field">
+      <span>{{localize "SOTS-EXTRAS.Clue.Section"}}</span>
+      <input type="text" name="system.section" value="{{system.section}}" {{#unless editable}}disabled{{/unless}}>
+    </label>
+  </div>
+</div>

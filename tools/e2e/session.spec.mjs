@@ -134,12 +134,12 @@ test("a session runs from the dashboard with the imported rules", async ({ gm, p
     const journal = await gm.evaluate(async (id) => {
       const g = /** @type {any} */ (game);
       await g.actors.get(id).sheet.close();
-      const j = g.journal.find((/** @type {any} */ x) => x.getFlag("sots-extras", "scenes"));
+      const j = g.journal.find((/** @type {any} */ x) => x.getFlag("sots-extras", "adventure"));
       const pages = j.pages.contents.sort((/** @type {any} */ a, /** @type {any} */ b) => a.sort - b.sort);
       // the map is the page after the cover; the chapter is the first scene's
       await j.sheet.render({ force: true, pageId: pages[1].id, position: { left: 10, top: 10, width: 1000, height: 900 } });
       /** @type {any} */ (globalThis).ui.notifications.clear?.();
-      return { id: j.id, chapter: j.getFlag("sots-extras", "scenes")[0].page };
+      return { id: j.id, chapter: /** @type {any} */ (game).modules.get("sots-extras").api.scenesOf(j)[0].page };
     }, foe.id);
     const sheetOf = gm.locator(".journal-entry, .journal-sheet").last();
     await gm.waitForTimeout(800);

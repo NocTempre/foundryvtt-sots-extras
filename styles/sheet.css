@@ -2069,3 +2069,79 @@
   color: #5b5348;
   font-size: 11px;
 }
+
+/* A clue's sheet: the warm page under a night band, the GM's part on wine */
+.sots-extras.sots-clue {
+  background: #e4ddd1;
+  color: #2b2622;
+}
+
+.sots-extras.sots-clue .sots-clue-body {
+  display: grid;
+  gap: 8px;
+  font-family: "EB Garamond", serif;
+}
+
+.sots-extras.sots-clue .sots-clue-band {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: -4px -4px 0;
+  padding: 6px 10px;
+  background: #22234a;
+  color: #f3ece0;
+}
+
+.sots-extras.sots-clue .sots-clue-band input {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.sots-extras.sots-clue .sots-clue-field {
+  display: grid;
+  gap: 2px;
+}
+
+/* fields on the warm page, not the dark theme's inputs */
+.sots-extras.sots-clue .sots-clue-field textarea,
+.sots-extras.sots-clue .sots-clue-field input {
+  border: 1px solid #b7ab97;
+  border-radius: 0;
+  background: #f8f5ee;
+  color: #2b2622;
+  font-family: "EB Garamond", serif;
+  font-size: 14px;
+}
+
+.sots-extras.sots-clue .sots-clue-field span {
+  color: #36424c;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.sots-extras.sots-clue .sots-clue-field.is-gm span {
+  color: #80184e;
+}
+
+.sots-extras.sots-clue .sots-clue-field.is-gm textarea {
+  border-left: 3px solid #80184e;
+}
+
+.sots-extras.sots-clue .sots-clue-who,
+.sots-extras.sots-clue .sots-clue-where {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.sots-extras.sots-clue .sots-clue-marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 13px;
+}

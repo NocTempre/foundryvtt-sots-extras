@@ -29,8 +29,8 @@ test("the dashboard shows who can find each clue, owes core clues and keeps what
     const foePages = Object.fromEntries(Object.entries(register.entries).filter(([, e]) => e.kind === "foe").map(([k, e]) => [`lf.${k}`, e.page]));
     const book = await gm.evaluate((pages) => {
       const g = /** @type {any} */ (game);
-      const journal = g.journal.find((/** @type {any} */ j) => j.getFlag("sots-extras", "import")?.book === "lf" && j.getFlag("sots-extras", "scenes"));
-      const scenes = journal.getFlag("sots-extras", "scenes");
+      const journal = g.journal.find((/** @type {any} */ j) => j.getFlag("sots-extras", "import")?.book === "lf" && j.getFlag("sots-extras", "adventure"));
+      const scenes = /** @type {any} */ (game).modules.get("sots-extras").api.scenesOf(journal);
       const clues = scenes[0].sections.flatMap((/** @type {any} */ x) => x.clues);
       // a core clue in Scene 1 that another clue follows
       const followed = clues.find((/** @type {any} */ c) => c.core && clues.some((/** @type {any} */ f) => f.after === c.id)).id;

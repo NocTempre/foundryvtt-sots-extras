@@ -64,6 +64,11 @@
       "lang": "en",
       "name": "English",
       "path": "lang/en/rules.json"
+    },
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en/adventure.json"
     }
   ],
   "packs": [
@@ -88,5 +93,10 @@
       ]
     }
   ],
-  "socket": true
+  "socket": true,
+  "documentTypes": {
+    "Item": {
+      "clue": {}
+    }
+  }
 }

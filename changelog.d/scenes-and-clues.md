@@ -1,0 +1,1 @@
+- The adventure imports into documents the GM can open and edit: each scene is a Foundry Scene (off the navigation bar, linked to its journal page, its revelation and read-aloud lines in its settings), and each clue a Clue item, a new item type with its own sheet, in a folder for its scene. The scene screen and Leads read them, so an edited clue shows edited.

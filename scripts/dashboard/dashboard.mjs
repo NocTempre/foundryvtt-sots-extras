@@ -21,6 +21,7 @@ import { writeLeads } from "./leads.mjs";
 import { relay } from "../relay.mjs";
 import { partyPools } from "../sheet/pools.mjs";
 import { giveTurn } from "../rules/initiative.mjs";
+import { adventures as adventureJournals, scenesOf } from "../adventure/scenes.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -80,8 +81,8 @@ async function setStage(change) {
   await /** @type {any} */ (game.settings)?.set(MODULE_ID, STAGE, { ...stageNow(), ...change });
 }
 
-/** @returns {any[]} the imported adventures: GM journals with typed scenes */
-const adventures = () => (game.journal?.contents ?? []).filter((/** @type {any} */ j) => Array.isArray(j.getFlag(MODULE_ID, "scenes")));
+/** @returns {any[]} the imported adventures: GM journals whose scenes are Scenes */
+const adventures = () => adventureJournals().filter((/** @type {any} */ j) => scenesOf(j).length);
 
 const num = (/** @type {unknown} */ v) => Math.max(0, Math.trunc(Number(v) || 0));
 
@@ -239,7 +240,7 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const id = String(journal.getFlag(MODULE_ID, "import")?.id ?? journal.id);
     const progress = progressOf(id);
     /** @type {any[]} */
-    const scenes = journal.getFlag(MODULE_ID, "scenes");
+    const scenes = scenesOf(journal);
     const scene = scenes.find((x) => x.n === progress.scene) ?? scenes[0];
     const table = heroes();
     const names = abilityNames();
@@ -446,7 +447,7 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const id = String(journal.getFlag(MODULE_ID, "import")?.id ?? journal.id);
     const progress = progressOf(id);
     // the scene being left counts as visited, the first one included
-    const left = progress.scene ?? journal.getFlag(MODULE_ID, "scenes")[0]?.n;
+    const left = progress.scene ?? scenesOf(journal)[0]?.n;
     const visited = [...new Set([...(progress.visited ?? []), left, n].filter((x) => x !== undefined))];
     await saveProgress(id, { ...progress, scene: n, visited });
     // a new scene starts with an empty stage
@@ -461,7 +462,7 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const journal = this.#adventure();
     if (!journal) return;
     const id = String(journal.getFlag(MODULE_ID, "import")?.id ?? journal.id);
-    const n = progressOf(id).scene ?? journal.getFlag(MODULE_ID, "scenes")[0]?.n;
+    const n = progressOf(id).scene ?? scenesOf(journal)[0]?.n;
     await journal.setFlag(MODULE_ID, "notes", { ...journal.getFlag(MODULE_ID, "notes"), [n]: text });
   }
 
@@ -628,7 +629,7 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static async #onSay(_event, target) {
     const journal = this.#adventure();
     const id = String(journal?.getFlag(MODULE_ID, "import")?.id ?? journal?.id);
-    const scenes = journal?.getFlag(MODULE_ID, "scenes") ?? [];
+    const scenes = scenesOf(journal) ?? [];
     const scene = scenes.find((/** @type {any} */ x) => x.n === progressOf(id).scene) ?? scenes[0];
     const line = scene?.readaloud?.[Number(target.dataset.line)];
     if (!line) return;
@@ -691,7 +692,7 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static async #onReady() {
     const journal = this.#adventure();
     const id = String(journal?.getFlag(MODULE_ID, "import")?.id ?? journal?.id);
-    const scenes = journal?.getFlag(MODULE_ID, "scenes") ?? [];
+    const scenes = scenesOf(journal) ?? [];
     const n = progressOf(id).scene;
     const scene = scenes.find((/** @type {any} */ x) => x.n === n) ?? scenes[0];
     const actors = (scene?.foes ?? []).map((/** @type {string} */ uuid) => /** @type {any} */ (foundry.utils).fromUuidSync(uuid)).filter(Boolean);
@@ -729,7 +730,7 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     if (mark) found[clue] = mark;
     else delete found[clue];
     await saveProgress(id, { ...progress, found });
-    await writeLeads(journal, found);
+    await writeLeads(journal, scenesOf(journal), found);
   }
 
   /**

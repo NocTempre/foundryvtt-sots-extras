@@ -87,9 +87,9 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     // what the player must never see: the clues still unfound and the book's GM notes
     const secrets = await gm.evaluate(() => {
       const g = /** @type {any} */ (game);
-      const journal = g.journal.find((/** @type {any} */ j) => j.getFlag("sots-extras", "scenes"));
+      const journal = g.journal.find((/** @type {any} */ j) => j.getFlag("sots-extras", "adventure"));
       const progress = Object.values(g.settings.get("sots-extras", "dashboard"))[0] ?? { found: {} };
-      const first = journal.getFlag("sots-extras", "scenes")[0];
+      const first = /** @type {any} */ (game).modules.get("sots-extras").api.scenesOf(journal)[0];
       const clues = first.sections.flatMap((/** @type {any} */ x) => x.clues);
       return [first.revelation, ...clues.filter((/** @type {any} */ c) => !(c.id in progress.found)).map((/** @type {any} */ c) => c.text), ...clues.filter((/** @type {any} */ c) => c.gm).map((/** @type {any} */ c) => c.gm)].filter((x) => x && x.length > 12);
     });

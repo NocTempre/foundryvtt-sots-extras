@@ -37,11 +37,11 @@ export function leadsByScene(scenes, found, nameOf) {
 /**
  * Writes the Leads journal from the progress: one page a scene with leads.
  * @param {any} adventure
+ * @param {any[]} scenes its typed scenes
  * @param {Record<string, {by?: string}>} found
  */
-export async function writeLeads(adventure, found) {
+export async function writeLeads(adventure, scenes, found) {
   if (!game.user?.isGM) return;
-  const scenes = adventure.getFlag(MODULE_ID, "scenes") ?? [];
   const nameOf = (/** @type {string} */ id) => String(game.actors?.get(id)?.name ?? "");
   const want = leadsByScene(scenes, found, nameOf);
   let journal = leadsOf(adventure);

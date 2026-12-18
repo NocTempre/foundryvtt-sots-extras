@@ -393,6 +393,7 @@
 }
 
 .sots-extras .sots-group {
+  position: relative;
   flex: 1;
   padding: 0 7px 8px;
 }
@@ -1493,4 +1494,161 @@
   border: 0;
   box-shadow: 0 0.4rem 1rem #000a;
   transform: rotate(-1.5deg);
+}
+
+/* ability groups fold under their titles, and stay folded for this user */
+.sots-extras .sots-fold {
+  position: absolute;
+  top: 4px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sots-extras-ink);
+  font-size: 12px;
+  line-height: 1;
+}
+
+.sots-extras .sots-fold:focus-visible {
+  outline: 2px solid var(--sots-extras-ink);
+}
+
+.sots-extras .sots-group.is-folded .sots-fold {
+  transform: rotate(-90deg);
+}
+
+.sots-extras .sots-group.is-folded > .sots-rows,
+.sots-extras .sots-group.is-folded > .sots-add {
+  display: none;
+}
+
+/* the book's thumb tabs: a strip on the sheet's right edge, each in its chapter colour */
+.sots-extras .sots-edge {
+  display: flex;
+  position: sticky;
+  top: 40px;
+  z-index: 3;
+  flex-direction: column;
+  gap: 3px;
+  justify-self: end;
+  height: 0;
+  margin: 0 -14px -8px 0;
+}
+
+.sots-extras .sots-edge-tab {
+  width: 20px;
+  height: auto;
+  padding: 8px 0;
+  border: 0;
+  border-radius: 4px 0 0 4px;
+  background: var(--sots-extras-ink);
+  color: #f8f1e4;
+  font-size: 11px;
+  line-height: 20px;
+  writing-mode: vertical-rl;
+}
+
+.sots-extras .sots-edge-tab:focus-visible {
+  outline: 2px solid #e9a03b;
+}
+
+.sots-extras .sots-edge-tab.is-investigative {
+  background: #36424c;
+}
+
+.sots-extras .sots-edge-tab.is-general {
+  background: #4f5a27;
+}
+
+.sots-extras .sots-edge-tab.is-tracks {
+  background: #80184e;
+}
+
+.sots-extras .sots-edge-tab.is-gear {
+  background: #33221d;
+}
+
+/* the mini sheet above the hotbar, for the selected hero's token */
+.sots-extras.sots-mini {
+  display: flex;
+  position: fixed;
+  z-index: 70;
+  gap: 8px;
+  max-width: 560px;
+  padding: 6px 8px 6px 6px;
+  border: 1.5px solid #6e1f17;
+  background: #ede6da;
+  color: #2b1a14;
+  font-family: "EB Garamond", serif;
+  pointer-events: auto;
+}
+
+.sots-extras.sots-mini .sots-mini-btn {
+  width: auto;
+  height: auto;
+  min-height: 24px;
+  padding: 0 6px;
+  border: 1px solid #b7ab97;
+  border-radius: 0;
+  background: #f8f1e4;
+  color: inherit;
+  line-height: 22px;
+}
+
+.sots-extras.sots-mini .sots-mini-btn:focus-visible {
+  outline: 2px solid #6e1f17;
+}
+
+.sots-extras.sots-mini .sots-mini-face {
+  flex: none;
+  padding: 0;
+  border: 0;
+}
+
+.sots-extras.sots-mini .sots-mini-img {
+  width: 64px;
+  height: 64px;
+  border: 0;
+  object-fit: cover;
+}
+
+.sots-extras.sots-mini h3 {
+  margin: 0;
+  border: 0;
+  color: #6e1f17;
+  font-size: 15px;
+}
+
+.sots-extras.sots-mini .sots-mini-tracks {
+  display: flex;
+  gap: 12px;
+}
+
+.sots-extras.sots-mini .sots-mini-track {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+}
+
+.sots-extras.sots-mini output {
+  min-width: 2.5em;
+  font-size: 18px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.sots-extras.sots-mini .sots-mini-general {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sots-extras.sots-mini .sots-mini-dim {
+  color: #5b5348;
+  font-size: 11px;
 }

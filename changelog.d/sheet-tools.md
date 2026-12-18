@@ -1,0 +1,3 @@
+- An ability group on the hero sheet folds under its title, and stays folded for that user on every hero sheet.
+- Tabs on the hero sheet's right edge, in their chapter colours, jump to each section.
+- Selecting one of your hero's tokens shows a mini sheet above the hotbar: Health and Morale to mark, and the General abilities to test.

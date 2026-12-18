@@ -1,4 +1,11 @@
 <div class="sots-page">
+  <nav class="sots-edge" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Sections'}}">
+    <button type="button" class="sots-edge-tab is-ident" data-action="jump" data-to="sots-top">{{localize "SOTS-EXTRAS.Sheet.Edge.ident"}}</button>
+    <button type="button" class="sots-edge-tab is-investigative" data-action="jump" data-to="sots-investigative">{{localize "SOTS-EXTRAS.Sheet.Edge.investigative"}}</button>
+    <button type="button" class="sots-edge-tab is-general" data-action="jump" data-to="sots-mid">{{localize "SOTS-EXTRAS.Sheet.Edge.general"}}</button>
+    <button type="button" class="sots-edge-tab is-tracks" data-action="jump" data-to="sots-tracks">{{localize "SOTS-EXTRAS.Sheet.Edge.tracks"}}</button>
+    <button type="button" class="sots-edge-tab is-gear" data-action="jump" data-to="sots-bottom">{{localize "SOTS-EXTRAS.Sheet.Edge.gear"}}</button>
+  </nav>
   <div class="sots-toolbar">
     {{#if editable}}<button type="button" data-action="addGroup"><i class="fa-solid fa-plus"></i> {{localize "SOTS-EXTRAS.Sheet.AddGroup"}}</button>{{/if}}
     {{#if missing}}

@@ -1,0 +1,83 @@
+/**
+ * The hero sheet's reading tools: an ability group folds under its title and
+ * stays folded for this user, the edge tabs jump to their section, and a
+ * selected hero token shows the mini sheet above the hotbar, whose buttons
+ * mark Health. A shot of the sheet and the mini sheet goes to
+ * aia-tmp/shots/session. What it made is deleted after.
+ */
+import { expect, test } from "./fixtures.mjs";
+
+const NAME = "sots-extras tools check";
+const SHOTS = "aia-tmp/shots/session";
+
+test("groups fold and stay folded, edge tabs jump, and a selected hero shows the mini sheet", async ({ gm }) => {
+  const was = await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "folded"));
+  try {
+    const ids = await gm.evaluate(async (name) => {
+      const g = /** @type {any} */ (game);
+      for (const app of [...foundry.applications.instances.values()]) if (app instanceof foundry.applications.api.DocumentSheetV2) await app.close();
+      for (const a of g.actors.filter((/** @type {any} */ x) => x.name.startsWith(name))) await a.delete();
+      await g.settings.set("sots-extras", "folded", []);
+      const pc = await /** @type {any} */ (foundry.documents.Actor).create({ name, type: "pc" });
+      for (let i = 0; i < 100 && pc.items.size < 35; i++) await new Promise((r) => setTimeout(r, 100));
+      await pc.sheet.render({ force: true, position: { left: 120, top: 10, width: 900, height: 700 } });
+      return { actor: pc.id };
+    }, NAME);
+    const sheet = gm.locator(".sots-hero:not(.sots-foe)");
+    await expect(sheet).toBeVisible({ timeout: 20_000 });
+
+    // a group folds under its title, and stays folded when the sheet is drawn again
+    const social = sheet.locator(".sots-group").first();
+    await social.locator("[data-action=fold]").click();
+    await expect(social).toHaveClass(/is-folded/);
+    await expect(social.locator(".sots-rows")).toBeHidden();
+    await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).sheet.render(), ids.actor);
+    await expect(sheet.locator(".sots-group").first()).toHaveClass(/is-folded/);
+    expect(await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "folded").length)).toBe(1);
+
+    // the edge tab for the tracks scrolls them into view
+    const scroller = sheet.locator(".window-content");
+    const before = await scroller.evaluate((e) => e.scrollTop);
+    await sheet.locator(".sots-edge-tab.is-tracks").click();
+    await expect.poll(() => scroller.evaluate((e) => e.scrollTop)).toBeGreaterThan(before);
+    await expect(sheet.locator(".sots-tracks")).toBeInViewport();
+
+    // a hero's token, selected, shows the mini sheet; its + raises Health's current value
+    await gm.evaluate(async (id) => {
+      const g = /** @type {any} */ (game);
+      const actor = g.actors.get(id);
+      const health = actor.items.find((/** @type {any} */ i) => i.getFlag("sots-extras", "key") === "health");
+      await health.update({ system: { rating: 10, pool: 6 } });
+      const doc = await actor.getTokenDocument({ x: 400, y: 400 });
+      const [token] = await g.scenes.viewed.createEmbeddedDocuments("Token", [doc.toObject()]);
+      for (let i = 0; i < 50 && !token.object; i++) await new Promise((r) => setTimeout(r, 100));
+      token.object.control({ releaseOthers: true });
+    }, ids.actor);
+    const mini = gm.locator("#sots-extras-mini");
+    await expect(mini).toBeVisible();
+    await expect(mini.locator(".sots-mini-track.is-health output")).toContainText("6");
+    await mini.locator(".sots-mini-track.is-health [data-step='1']").click();
+    await expect(mini.locator(".sots-mini-track.is-health output")).toContainText("7");
+    // it sits above the hotbar
+    const box = await mini.boundingBox();
+    const hotbar = await gm.locator("#hotbar").boundingBox();
+    if (box && hotbar) expect(box.y + box.height).toBeLessThanOrEqual(hotbar.y);
+    await gm.evaluate(() => /** @type {any} */ (globalThis).ui.notifications?.clear());
+    await gm.screenshot({ path: `${SHOTS}/sheet-tools.png` });
+    // let go of the token and it goes
+    await gm.evaluate(() => /** @type {any} */ (globalThis).canvas.tokens.releaseAll());
+    await expect(mini).toHaveCount(0);
+  } finally {
+    await gm.evaluate(async ({ name, folded }) => {
+      const g = /** @type {any} */ (game);
+      for (const app of [...foundry.applications.instances.values()]) if (app instanceof foundry.applications.api.DocumentSheetV2) await app.close();
+      const ids = new Set(g.actors.filter((/** @type {any} */ x) => x.name.startsWith(name)).map((/** @type {any} */ a) => a.id));
+      for (const scene of g.scenes) {
+        const tokens = scene.tokens.filter((/** @type {any} */ t) => ids.has(t.actorId)).map((/** @type {any} */ t) => t.id);
+        if (tokens.length) await scene.deleteEmbeddedDocuments("Token", tokens);
+      }
+      for (const id of ids) await g.actors.get(id).delete();
+      await g.settings.set("sots-extras", "folded", folded);
+    }, { name: NAME, folded: was });
+  }
+});

@@ -43,7 +43,7 @@ const SHEET = "sheet";
  * @param {any} actor
  * @returns {Map<string, any>}
  */
-function abilitiesByKey(actor) {
+export function abilitiesByKey(actor) {
   const map = new Map();
   for (const item of actor.items) {
     if (item.type !== "investigativeAbility" && item.type !== "generalAbility") continue;
@@ -87,6 +87,18 @@ const ENTRY_DRAG = "SotsExtrasEntry";
 /** Whether a circle was right-clicked: that sets the most, not the current value. */
 const most = (/** @type {Event} */ event) => event.type === "contextmenu";
 
+/** The client setting that holds the groups this user keeps folded. */
+export const FOLDED = "folded";
+
+/** @returns {string[]} */
+function foldedGroups() {
+  try {
+    return /** @type {string[]} */ (game.settings?.get(MODULE_ID, FOLDED)) ?? [];
+  } catch {
+    return [];
+  }
+}
+
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
 
@@ -129,6 +141,8 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       portrait: HeroSheet.guard(HeroSheet.#onPortrait),
       clearLasting: HeroSheet.guard(HeroSheet.#onClearLasting),
       claimPool: HeroSheet.guard(HeroSheet.#onClaimPool),
+      fold: HeroSheet.#onFold,
+      jump: HeroSheet.#onJump,
     },
   };
 
@@ -149,8 +163,10 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         .map((/** @type {any} */ item) => ({ id: item.id, name: item.name, category: String(item.system.categoryId ?? ""), sort: Number(item.sort ?? 0), key: item.getFlag(MODULE_ID, "key") ?? keyOf(item.name), isNew: item.name === t("NewAbility"), item, ...numbers(item) }));
     const notes = abilityNotes();
     const investigative = placed("investigativeAbility").map((r) => ({ ...r, notes: notes.get(r.key) ?? "" }));
+    const folded = new Set(foldedGroups());
     const groups = /** @type {{group: string, printed: boolean, rows: any[]}[]} */ (groupAbilities(investigative, INVESTIGATIVE.map((g) => g.group))).map((g) => ({
       ...g,
+      folded: folded.has(g.group),
       type: "investigativeAbility",
       rows: g.rows.map(({ item: _item, ...r }) => ({ ...r, circles: circles(CIRCLES.investigative, r.rating, r.pool) })),
     }));
@@ -272,6 +288,29 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     if (!item) return;
     if (item.type === "investigativeAbility") await spendInvestigative(item);
     else await rollTest(item);
+  }
+
+  /**
+   * Folds a group of abilities under its title, or opens it. Each user's
+   * folds are their own, and stay on every hero sheet they open.
+   * @this {HeroSheet}
+   * @param {PointerEvent} _event
+   * @param {HTMLElement} target
+   */
+  static async #onFold(_event, target) {
+    const group = String(target.dataset.group);
+    const now = foldedGroups();
+    await game.settings?.set(MODULE_ID, FOLDED, now.includes(group) ? now.filter((g) => g !== group) : [...now, group]);
+  }
+
+  /**
+   * Scrolls the sheet to a section, as the book's thumb tabs do.
+   * @this {HeroSheet}
+   * @param {PointerEvent} _event
+   * @param {HTMLElement} target
+   */
+  static #onJump(_event, target) {
+    this.element.querySelector(`.${target.dataset.to}`)?.scrollIntoView({ block: "start", behavior: "smooth" });
   }
 
   /** @this {HeroSheet} */

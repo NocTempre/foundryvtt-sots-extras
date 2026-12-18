@@ -11,7 +11,8 @@ import { registerMood } from "./mood.mjs";
 import { registerArt } from "./art.mjs";
 import { registerPicker } from "./art-picker.mjs";
 import { registerJournalArt } from "./journal-art.mjs";
-import { HeroSheet } from "./hero-sheet.mjs";
+import { registerMiniSheet } from "./mini-sheet.mjs";
+import { FOLDED, HeroSheet } from "./hero-sheet.mjs";
 import { sheetAbilities } from "./layout.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { PARTY_POOLS } from "./pools.mjs";
@@ -34,9 +35,20 @@ export function registerSheets() {
   registerArt();
   registerPicker();
   registerJournalArt();
+  registerMiniSheet();
   registerCards();
   registerMood();
   Hooks.once("init", () => {
+    // a user's folded ability groups, kept on their own machine; every open hero sheet follows
+    game.settings?.register(MODULE_ID, FOLDED, /** @type {any} */ ({
+      scope: "client",
+      config: false,
+      type: Array,
+      default: [],
+      onChange: () => {
+        for (const app of foundry.applications.instances.values()) if (app instanceof HeroSheet) void app.render();
+      },
+    }));
     game.settings?.register(MODULE_ID, PARTY_POOLS, {
       scope: "world",
       config: false,

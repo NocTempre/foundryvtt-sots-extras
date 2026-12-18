@@ -27,7 +27,16 @@
       "RemoveAbility": "Take {name} off this hero? Its rating goes with it.",
       "Reorder": "Drag to reorder",
       "Ancestry": "Ancestry",
-      "Origin": "Profession or Ancestry"
+      "Origin": "Profession or Ancestry",
+      "Fold": "Fold or open {group}",
+      "Sections": "Sheet sections",
+      "Edge": {
+        "ident": "Hero",
+        "investigative": "Investigative",
+        "general": "General",
+        "tracks": "Health",
+        "gear": "Gear"
+      }
     },
     "Roll": {
       "TestTitle": "Test: {name}",
@@ -174,6 +183,9 @@
       "Back": "Back",
       "Size": "Size",
       "Use": "Use this"
+    },
+    "Mini": {
+      "Open": "Open {name}'s sheet"
     }
   }
 }

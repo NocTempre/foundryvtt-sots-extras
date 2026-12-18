@@ -1,4 +1,5 @@
-<div class="sots-box sots-group sots-list" data-category="{{group}}" data-type="{{type}}">
+<div class="sots-box sots-group sots-list {{#if folded}}is-folded{{/if}}" data-category="{{group}}" data-type="{{type}}">
+  <button type="button" class="sots-fold" data-action="fold" data-group="{{group}}" aria-expanded="{{#if folded}}false{{else}}true{{/if}}" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Fold' group=group}}"><i class="fa-solid fa-caret-down"></i></button>
   {{#if printed}}
   <h3 class="sots-grouptitle">{{group}}</h3>
   {{else}}

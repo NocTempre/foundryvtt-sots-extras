@@ -123,7 +123,12 @@
       "NoFight": "This scene has no foes to fight; add them to the combat tracker first.",
       "StartWith": "Start with",
       "Revelation": "Revelation.",
-      "ReadAloud": "Read aloud: {name}"
+      "ReadAloud": "Read aloud: {name}",
+      "AttackWith": "Attack with",
+      "TargetIs": "Target",
+      "PickTarget": "Click a card in the middle to target it.",
+      "ThenPass": "Then pass to",
+      "TargetLine": "Health Threshold {h}, Morale Threshold {m}"
     }
   }
 }

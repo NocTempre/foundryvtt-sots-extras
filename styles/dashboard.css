@@ -986,3 +986,39 @@
   width: 4.5em;
   text-align: center;
 }
+
+/* A player's turn: attack, target and pass, in the left rail as the combat mock lays them out */
+.sots-extras.sots-dashboard .sots-fight-turn p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  margin: 0 0 6px;
+  font-size: 13px;
+}
+
+.sots-extras.sots-dashboard .sots-fight-turn .sots-fight-label {
+  min-width: 70px;
+}
+
+.sots-extras.sots-dashboard .sots-fight-turn .sots-fight-chip {
+  width: auto;
+  min-height: 0;
+  padding: 1px 8px;
+  border: 0;
+  border-radius: 0;
+  background: #36424c;
+  color: #f3ece0;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.sots-extras.sots-dashboard .sots-fight-turn button.sots-fight-chip:hover,
+.sots-extras.sots-dashboard .sots-fight-turn button.sots-fight-chip:focus-visible {
+  background: #e9a03b;
+  color: #2b2622;
+}
+
+.sots-extras.sots-dashboard .sots-fight-turn .sots-fight-chip.is-target {
+  background: #80184e;
+}

@@ -55,6 +55,20 @@
       {{else}}
       <h4>{{#if fight.mine.turn}}{{localize "SOTS-EXTRAS.Screen.YourTurn"}}{{else}}{{localize "SOTS-EXTRAS.Screen.Yourself"}}{{/if}}<small>{{fight.mine.name}}</small></h4>
       {{#if fight.mine}}
+      {{#if fight.mine.turn}}
+      <div class="sots-fight-turn">
+        <p><b class="sots-fight-label">{{localize "SOTS-EXTRAS.Screen.AttackWith"}}</b>
+          {{#each fight.mine.attacks}}<button type="button" class="sots-fight-chip" data-action="attackWith" data-item="{{id}}">{{name}} {{pool}}</button>{{/each}}
+        </p>
+        <p><b class="sots-fight-label">{{localize "SOTS-EXTRAS.Screen.TargetIs"}}</b>
+          {{#each fight.mine.targets}}<span class="sots-fight-chip is-target">{{name}}</span> <small>{{line}}</small>{{else}}<small>{{localize "SOTS-EXTRAS.Screen.PickTarget"}}</small>{{/each}}
+        </p>
+        {{#if fight.pass.length}}<p><b class="sots-fight-label">{{localize "SOTS-EXTRAS.Screen.ThenPass"}}</b>
+          {{#each fight.pass}}<button type="button" class="sots-fight-chip" data-action="pass" data-to="{{id}}" {{#if ../fight.last}}data-round{{/if}}>{{name}}</button>{{/each}}
+        </p>{{/if}}
+      </div>
+      <h4>{{localize "SOTS-EXTRAS.Screen.Yourself"}}</h4>
+      {{/if}}
       <ul class="sots-fight-pools">
         {{#each fight.mine.tracks}}<li><span>{{label}}</span><b>{{value}}/{{max}}</b></li>{{/each}}
       </ul>
@@ -81,7 +95,7 @@
       </ul>
       <div class="sots-fight-foot">
         <p>{{fight.note}}</p>
-        {{#if fight.pass.length}}<span class="sots-fight-pass">{{#if fight.first}}{{localize "SOTS-EXTRAS.Screen.StartWith"}}{{else}}{{localize "SOTS-EXTRAS.Screen.PassTo"}}{{/if}} {{#each fight.pass}}<button type="button" class="sots-screen-go" data-action="pass" data-to="{{id}}" {{#if ../fight.last}}data-round{{/if}}>{{name}}</button>{{/each}}</span>{{/if}}
+        {{#if fight.pass.length}}{{#unless fight.mine.turn}}<span class="sots-fight-pass">{{#if fight.first}}{{localize "SOTS-EXTRAS.Screen.StartWith"}}{{else}}{{localize "SOTS-EXTRAS.Screen.PassTo"}}{{/if}} {{#each fight.pass}}<button type="button" class="sots-screen-go" data-action="pass" data-to="{{id}}" {{#if ../fight.last}}data-round{{/if}}>{{name}}</button>{{/each}}</span>{{/unless}}{{/if}}
       </div>
     </main>
     <aside class="sots-screen-pane sots-fight-chat">

@@ -21,6 +21,8 @@ import { writeLeads } from "./leads.mjs";
 import { relay } from "../relay.mjs";
 import { partyPools } from "../sheet/pools.mjs";
 import { giveTurn } from "../rules/initiative.mjs";
+import { THRESHOLD, TRACKS_FOR } from "../sheet/damage-math.mjs";
+import { rollTest } from "../sheet/rolls.mjs";
 import { adventures as adventureJournals, scenesOf } from "../adventure/scenes.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -178,6 +180,7 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
       bringIn: DashboardApp.#onBringIn,
       target: DashboardApp.#onTarget,
       pass: DashboardApp.#onPass,
+      attackWith: DashboardApp.#onAttackWith,
       fold: DashboardApp.#onFold,
       speak: DashboardApp.#onSpeak,
       say: DashboardApp.#onSay,
@@ -361,6 +364,13 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
         turn: now?.actor === mine,
         tracks: ["health", "morale"].map((k) => ({ label: s(k === "health" ? "Health" : "Morale"), value: num(mine.system?.resources?.[k]?.value), max: num(mine.system?.resources?.[k]?.max) })),
         line: s("MineLine", { h: num(mine.system?.stats?.hitThreshold), a: num(mine.system?.stats?.armor), g: num(mine.system?.stats?.grit) }),
+        // on their turn: attack with any combat ability, at whoever they targeted
+        attacks: /** @type {any[]} */ (mine.items.contents)
+          .filter((i) => i.type === "generalAbility" && TRACKS_FOR[String(i.getFlag(MODULE_ID, "key") ?? keyOf(i.name))])
+          .map((i) => ({ id: i.id, name: i.name, rating: num(i.system.rating), pool: num(i.system.pool) })),
+        targets: turns
+          .filter((/** @type {any} */ c) => targets.has(c.tokenId))
+          .map((/** @type {any} */ c) => ({ name: c.name, line: s("TargetLine", { h: stat(c, THRESHOLD.health), m: stat(c, THRESHOLD.morale) }) })),
       },
       note: now ? s(last ? "Last" : "Acting", { name: now.name }) : s("NoTurn"),
       // who the one acting may pass to; the last of a round picks who opens the next
@@ -572,6 +582,15 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
    * Passes the turn, through the turn's own card, as its buttons do.
    * @this {DashboardApp}
    * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  static async #onAttackWith(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    const item = /** @type {any} */ (game.user?.character)?.items.get(String(target.dataset.item));
+    if (item?.isOwner) await rollTest(item);
+  }
+
+  /**
+   * @param {PointerEvent} _event
    * @param {HTMLElement} target
    */
   static async #onPass(_event, target) {

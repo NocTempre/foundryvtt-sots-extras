@@ -1,0 +1,1 @@
+- On a player's turn in a fight, the left rail offers their attacks (each combat ability with its pool), shows the target they clicked with its Thresholds, and the heroes and foes to pass to, as the combat mock lays it out.

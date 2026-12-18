@@ -220,7 +220,14 @@
       "Followed": "Sent on",
       "FollowNone": "Target who the damage goes on to first: someone not already hit.",
       "FollowFlavor": "{name}, going on",
-      "Drained": "{n} from {name}"
+      "Drained": "{n} from {name}",
+      "Undo": "Undo",
+      "Less": "({total} − {name} {soak})",
+      "Soak": {
+        "health": "Armor",
+        "morale": "Grit"
+      },
+      "NoHit": "The attack did not reach {name}: nothing to apply."
     },
     "Relay": {
       "NoGM": "A GM must be here to apply that."

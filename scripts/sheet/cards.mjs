@@ -26,7 +26,7 @@ const t = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTR
 const esc = (/** @type {string} */ s) => foundry.utils.escapeHTML(String(s));
 const num = (/** @type {unknown} */ v) => Math.trunc(Number(v) || 0);
 
-/** @typedef {{kind: "attack"|"damage", ability: string, name?: string, modifier?: number, fixed?: number, targets: {uuid: string, name: string}[], applied?: Record<string, number>, bonus?: number, penalty?: number, rating?: number, maneuver?: string, choices?: Record<string, {accept: boolean, n: number}>, dodged?: Record<string, boolean>, extra?: any, tracks?: ("health"|"morale")[], dodgeable?: boolean, damage?: {formula: string, total: number}, route?: import("./layout.mjs").Route, hop?: number, chained?: string[], followed?: boolean, drained?: Record<string, {name: string, n: number}[]>}} Card */
+/** @typedef {{kind: "attack"|"damage", ability: string, name?: string, modifier?: number, fixed?: number, targets: {uuid: string, name: string}[], applied?: Record<string, number>, bonus?: number, penalty?: number, rating?: number, maneuver?: string, choices?: Record<string, {accept: boolean, n: number}>, dodged?: Record<string, boolean>, extra?: any, tracks?: ("health"|"morale")[], dodgeable?: boolean, damage?: {formula: string, total: number}, route?: import("./layout.mjs").Route, hop?: number, chained?: string[], followed?: boolean, drained?: Record<string, {name: string, n: number}[]>, undo?: Record<string, {rest: number, pools: {id: string, n: number}[]}>, thresholds?: {health: number, morale: number}[]}} Card */
 
 /** Dodges under way: the Athletics test's ability uuid, to the attack card and target it answers. */
 const dodges = new Map();
@@ -82,7 +82,35 @@ const attackTotal = (message, card) => num(message.rolls?.[0]?.total) + num(card
  * @param {any} actor the target
  * @param {"health"|"morale"} track
  */
-const outcome = (message, card, actor, track) => attackOutcome(attackTotal(message, card), statNow(actor, THRESHOLD[track]), num(card.rating), rulesValues());
+const outcome = (message, card, actor, track) => attackOutcome(attackTotal(message, card), thresholdOf(card, actor, track), num(card.rating), rulesValues());
+
+/**
+ * A target's Threshold as the attack met it: kept on the card when it was
+ * rolled, so a boost that ends or a Threshold edited later does not change
+ * the hit. A card without one reads the target's now.
+ * @param {Card} card
+ * @param {any} actor the target
+ * @param {"health"|"morale"} track
+ */
+function thresholdOf(card, actor, track) {
+  const at = card.targets.findIndex((x) => actorOf(x.uuid) === actor);
+  const kept = card.thresholds?.[at]?.[track];
+  return typeof kept === "number" ? kept : statNow(actor, THRESHOLD[track]);
+}
+
+/**
+ * Keeps each target's Thresholds on an attack card as it is made.
+ * @param {any} message
+ */
+function stampThresholds(message) {
+  const card = /** @type {Card|undefined} */ (message.getFlag(MODULE_ID, "card"));
+  if (card?.kind !== "attack" || card.thresholds || !card.targets?.length) return;
+  const thresholds = card.targets.map((x) => {
+    const actor = actorOf(x.uuid);
+    return { health: actor ? statNow(actor, THRESHOLD.health) : 0, morale: actor ? statNow(actor, THRESHOLD.morale) : 0 };
+  });
+  message.updateSource({ [`flags.${MODULE_ID}.card.thresholds`]: thresholds });
+}
 
 const appliedKey = (/** @type {number} */ at, /** @type {string} */ track) => `${at}-${track}`;
 
@@ -160,7 +188,10 @@ async function write(message, uuid, track) {
   const card = /** @type {Card} */ (message.getFlag(MODULE_ID, "card"));
   const actor = actorOf(uuid);
   if (!card || !actor || !card.targets.some((x) => x.uuid === uuid)) return;
-  if (card.kind === "attack" && (!card.damage || !hitTargets(message, card).some((x) => x.uuid === uuid))) return;
+  if (card.kind === "attack" && (!card.damage || !hitTargets(message, card).some((x) => x.uuid === uuid))) {
+    ui.notifications?.warn(t("NoHit", { name: actor.name }), { console: false });
+    return;
+  }
   if (!(tracksOf(card)).includes(track)) return;
   const at = card.targets.findIndex((x) => x.uuid === uuid);
   if (card.applied?.[appliedKey(at, track)] !== undefined) return;
@@ -178,7 +209,31 @@ async function write(message, uuid, track) {
   // the card remembers what was applied where its author or a GM can write it;
   // keyed by the target's place on the card, since a uuid's dots would nest
   const key = appliedKey(at, track);
-  await message.setFlag(MODULE_ID, "card", { ...card, applied: { ...card.applied, [key]: taken }, ...(drained.length ? { drained: { ...card.drained, [key]: drained } } : {}) });
+  const undo = { rest, pools: steps };
+  await message.setFlag(MODULE_ID, "card", { ...card, applied: { ...card.applied, [key]: taken }, undo: { ...card.undo, [key]: undo }, ...(drained.length ? { drained: { ...card.drained, [key]: drained } } : {}) });
+}
+
+/**
+ * Takes an applied hit back, the GM's undo: the track and any drained pools
+ * get their points again, and the target's Apply button returns.
+ * @param {any} message
+ * @param {number} at the target's place on the card
+ * @param {"health"|"morale"} track
+ */
+async function undoApply(message, at, track) {
+  const card = /** @type {Card|undefined} */ (message.getFlag(MODULE_ID, "card"));
+  const key = appliedKey(at, track);
+  const undo = card?.undo?.[key];
+  const actor = card ? actorOf(card.targets[at]?.uuid ?? "") : null;
+  if (!game.user?.isGM || !card || !undo || !actor) return;
+  if (undo.rest) await hurt(actor, track, -undo.rest);
+  for (const step of undo.pools) {
+    const item = actor.items.get(step.id);
+    if (item) await item.update({ "system.pool": num(item.system.pool) + step.n });
+  }
+  const gone = new (/** @type {any} */ (foundry).data.operators.ForcedDeletion)();
+  const path = `flags.${MODULE_ID}.card`;
+  await message.update({ [`${path}.applied.${key}`]: gone, [`${path}.undo.${key}`]: gone, [`${path}.drained.${key}`]: gone });
 }
 
 /**
@@ -327,7 +382,7 @@ function render(message, html) {
     if (!actor) body += `<span>${esc(t("Gone"))}</span>`;
     else if (card.kind === "attack") {
       for (const track of tracks) {
-        const threshold = statNow(actor, THRESHOLD[track]);
+        const threshold = thresholdOf(card, actor, track);
         if (card.dodged?.[at]) {
           body += `<span class="sots-card-done">${esc(t("Dodged"))}</span>`;
           break;
@@ -394,9 +449,14 @@ function render(message, html) {
 function applyButton(message, card, at, target, actor, track, total) {
   const done = card.applied?.[appliedKey(at, track)];
   const drained = (card.drained?.[appliedKey(at, track)] ?? []).map((d) => t("Drained", { n: d.n, name: d.name })).join(", ");
-  if (done !== undefined) return `<span class="sots-card-done">${esc(t("Applied", { n: done, track: t(track) }))}${drained ? ` (${esc(drained)})` : ""}</span>`;
+  // the GM may take an applied hit back
+  const undo = game.user?.isGM && card.undo?.[appliedKey(at, track)] ? ` <button type="button" class="sots-card-undo" data-sots-undo="${esc(track)}" data-at="${at}">${esc(t("Undo"))}</button>` : "";
+  if (done !== undefined) return `<span class="sots-card-done">${esc(t("Applied", { n: done, track: t(track) }))}${drained ? ` (${esc(drained)})` : ""}</span>${undo}`;
   const may = (message.isOwner && gmHere()) || actor.isOwner;
-  return `<button type="button" data-sots-apply="${esc(track)}" data-uuid="${esc(target.uuid)}" ${may ? "" : "disabled"}>${esc(t("Apply", { n: damageTaken(total, statNow(actor, SOAK[track])), track: t(track) }))}</button>`;
+  // the sum it makes: the damage, less the target's Armor or Grit
+  const soak = statNow(actor, SOAK[track]);
+  const why = soak > 0 ? ` <span class="sots-card-sum">${esc(t("Less", { total, soak, name: t(`Soak.${track}`) }))}</span>` : "";
+  return `<button type="button" data-sots-apply="${esc(track)}" data-uuid="${esc(target.uuid)}" ${may ? "" : "disabled"}>${esc(t("Apply", { n: damageTaken(total, soak), track: t(track) }))}</button>${why}`;
 }
 
 /**
@@ -450,6 +510,15 @@ function onClick(event) {
     else void relay("maneuver", data);
     return;
   }
+  const undo = /** @type {HTMLElement} */ (event.target)?.closest?.("[data-sots-undo]");
+  if (undo instanceof HTMLButtonElement && !undo.disabled) {
+    const id = undo.closest("[data-message-id]")?.getAttribute("data-message-id");
+    const message = id ? game.messages?.get(id) : null;
+    if (!message) return;
+    undo.disabled = true;
+    void undoApply(message, Number(undo.dataset.at), undo.dataset.sotsUndo === "morale" ? "morale" : "health");
+    return;
+  }
   const follow = /** @type {HTMLElement} */ (event.target)?.closest?.("[data-sots-follow]");
   if (follow instanceof HTMLButtonElement && !follow.disabled) {
     const id = follow.closest("[data-message-id]")?.getAttribute("data-message-id");
@@ -480,7 +549,7 @@ function hitTargets(message, card) {
   return card.targets.filter((target, at) => {
     if (card.dodged?.[at]) return false;
     const actor = actorOf(target.uuid);
-    return actor && tracks.some((track) => hits(total, statNow(actor, THRESHOLD[track])));
+    return actor && tracks.some((track) => hits(total, thresholdOf(card, actor, track)));
   });
 }
 
@@ -547,7 +616,10 @@ export function registerCards() {
     if (!message || !user || !(user.isGM || message.author?.id === userId || target?.testUserPermission(user, "OWNER"))) return;
     return write(message, String(data.uuid), data.track === "morale" ? "morale" : "health");
   });
-  Hooks.on("preCreateChatMessage", (/** @type {any} */ message) => stampTest(message));
+  Hooks.on("preCreateChatMessage", (/** @type {any} */ message) => {
+    stampTest(message);
+    stampThresholds(message);
+  });
   Hooks.on("renderChatMessageHTML", (/** @type {any} */ message, /** @type {HTMLElement} */ html) => render(message, html));
   Hooks.once("ready", () => document.body.addEventListener("click", onClick));
 }

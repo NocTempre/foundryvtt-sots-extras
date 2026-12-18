@@ -104,6 +104,11 @@ test("damage names its target and applies itself less Armor; an attack reads the
     // Health runs below 0, down to its typed low end
     await expect.poll(foeHealth).toBe(healthNow - Math.max(0, rolled - 1));
     await expect(gm.locator("#sidebar .chat-message").last()).toHaveAttribute("data-message-id", String(await test.getAttribute("data-message-id")));
+    // the card keeps the Threshold the attack met: a later edit does not turn the hit into a miss
+    await gm.evaluate((n) => /** @type {any} */ (game).actors.getName(n).update({ "system.stats.hitThreshold": 7 }), FOE);
+    await gm.evaluate((id) => /** @type {any} */ (globalThis).ui.chat.updateMessage(/** @type {any} */ (game).messages.get(id)), String(await test.getAttribute("data-message-id")));
+    await expect(test.locator(".sots-card-target")).toContainText("hits (Health Threshold 1)");
+    await gm.evaluate((n) => /** @type {any} */ (game).actors.getName(n).update({ "system.stats.hitThreshold": 1 }), FOE);
 
     // against two targets, the damage roll names only the one the attack hit
     await gm.evaluate(([a, b]) => {

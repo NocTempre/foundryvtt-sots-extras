@@ -102,6 +102,14 @@ test("a hit drains a General pool first, then goes on to the next target", async
     await expect.poll(() => gm.evaluate((n) => /** @type {any} */ (globalThis).canvas.tokens.placeables.find((/** @type {any} */ t) => t.name === n).actor.system.resources.health.value, FOE)).toBe(10 - total);
     // the chain's limit is reached: no more follow-ups
     await expect(next.locator("[data-sots-follow]")).toHaveCount(0);
+    // the GM takes the hit back: the foe's Health returns and Apply is offered again
+    await next.locator("[data-sots-undo=health]").click();
+    await expect.poll(() => gm.evaluate((n) => /** @type {any} */ (globalThis).canvas.tokens.placeables.find((/** @type {any} */ t) => t.name === n).actor.system.resources.health.value, FOE)).toBe(10);
+    await expect(next.locator("[data-sots-apply=health]")).toBeVisible();
+    // and on the hero, the drained pool too
+    await card.locator("[data-sots-undo=health]").click();
+    await expect.poll(() => pool("athletics")).toBe(3);
+    await expect.poll(() => pool("health")).toBe(10);
   } finally {
     await gm.evaluate(async ([hero, victim, foe, scene, previous, rules]) => {
       const g = /** @type {any} */ (game);

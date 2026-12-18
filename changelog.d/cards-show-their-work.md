@@ -1,0 +1,1 @@
+- Attack cards keep the Threshold each target had when the attack was rolled, so a hit stays a hit. Apply shows the sum (damage less Armor or Grit), says why when nothing can be applied, and the GM can undo an applied hit, drained pools included.

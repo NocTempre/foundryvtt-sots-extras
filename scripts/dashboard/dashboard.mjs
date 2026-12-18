@@ -1066,5 +1066,5 @@ export function registerDashboard() {
     tools.sotsScreen = { name: "sotsScreen", title: "SOTS-EXTRAS.Screen.Open", icon: "fa-solid fa-masks-theater", order: 99, button: true, visible: true, onChange: () => void openScreen() };
   });
   // tokens shown or hidden, and the leads journal written, change what a seat sees
-  for (const hook of ["updateToken", "createToken", "deleteToken", "canvasReady", "updateJournalEntryPage", "createJournalEntryPage", "updateCombat", "deleteCombat", "updateCombatant", "createCombatant", "targetToken", "createChatMessage", "updateActor"]) Hooks.on(/** @type {any} */ (hook), rerender);
+  for (const hook of ["updateToken", "createToken", "deleteToken", "canvasReady", "updateJournalEntryPage", "createJournalEntryPage", "updateCombat", "deleteCombat", "updateCombatant", "createCombatant", "targetToken", "createChatMessage", "updateActor", "updateScene"]) Hooks.on(/** @type {any} */ (hook), rerender);
 }

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dropBeat, kindOf, kindsOf, links, mergeBeats, moveClue, tidy, withClue, withIds, withoutClue } from "../scripts/adventure/scene-flag.mjs";
+import { dropBeat, kindOf, kindsOf, links, mergeBeats, moveClue, tidy, withClue, withoutClue } from "../scripts/adventure/scene-flag.mjs";
 
 test("links: a list of whole numbers, each once, from a form's strings or an old flag's text", () => {
   assert.deepEqual(links([2, "3", "3", "x", 0, -1, 1.5]), [2, 3]);
@@ -50,12 +50,6 @@ test("a beat's own fields, its note among them, survive a clue moving in or out"
 
 test("withoutClue: the key leaves every section, the sections stay", () => {
   assert.deepEqual(withoutClue([{ title: "A", clues: ["a", "b"] }, { title: "B", clues: ["b"] }], "b"), [{ title: "A", clues: ["a"] }, { title: "B", clues: [] }]);
-});
-
-test("withIds: a beat without an id gets one, once; one with an id keeps it", () => {
-  let n = 0;
-  const out = withIds([{ id: "a", title: "A", clues: [] }, { title: "B", clues: [] }], () => `new${++n}`);
-  assert.deepEqual(out.map((s) => s.id), ["a", "new1"]);
 });
 
 test("mergeBeats: the settings' beats keep their clues by id, whatever their title or place; a removed beat's clues go to the kept one before it", () => {

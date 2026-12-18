@@ -2,10 +2,8 @@
  * A clue's beat is the beat's id, never its title (against the user's own
  * Losing Face PDF, named by SOTS_PDF_LF; skipped without it): the import
  * numbers each scene's beats, the clue sheet moves a clue between them and
- * picks the clue it follows,
- * retitling a beat in the scene's settings keeps its clues, removing one
- * hands its clues to the beat before it, and an old beat gets an id on the
- * GM's load.
+ * picks the clue it follows, retitling a beat in the scene's settings keeps
+ * its clues, and removing one hands its clues to the beat before it.
  */
 import { expect, test } from "./fixtures.mjs";
 import { cleanup, importBook, pdf } from "./lf.mjs";
@@ -54,15 +52,5 @@ test("beats have ids: clues move by id, survive a retitle, and a removed beat's 
   expect(from?.title).toBe("Renamed");
   expect(now.some((b) => b.id === picked.to)).toBe(false);
   expect(from?.clues).toEqual([...(was.find((b) => b.id === picked.from)?.clues ?? []), ...(was.find((b) => b.id === picked.to)?.clues ?? [])]);
-
-  // a beat stored before ids gets one on the GM's load
-  await gm.evaluate(async (id) => {
-    const scene = /** @type {any} */ (game).scenes.get(id);
-    const sections = scene.getFlag("sots-extras", "adventure").sections.map((/** @type {any} */ x) => ({ title: x.title, clues: x.clues, note: x.note }));
-    await scene.setFlag("sots-extras", "adventure.sections", sections);
-  }, picked.scene);
-  await gm.reload();
-  await gm.waitForFunction(() => /** @type {any} */ (game).ready);
-  await expect.poll(async () => (await beats()).every((b) => b.id)).toBe(true);
   await cleanup(gm);
 });

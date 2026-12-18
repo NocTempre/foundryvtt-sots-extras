@@ -63,15 +63,6 @@ export const kindsOf = (scenes) => [...new Set(scenes.map((s) => kindOf(s.kind))
 /** @typedef {{id?: string, title: string, clues: string[], note?: string}} Section a scene's section (a beat): its stable id, its clues' keys in the book's order, and whatever else it holds, kept as it is */
 
 /**
- * A scene's beats, each with an id: one it lacks is made once, so a clue's
- * beat never depends on the beat's title or place.
- * @param {Section[]} sections
- * @param {() => string} make a new id
- * @returns {Section[]}
- */
-export const withIds = (sections, make) => sections.map((s) => (s.id ? s : { ...s, id: make() }));
-
-/**
  * The beats a scene's settings sent back (ids, titles and notes; the form
  * carries no clues), with each beat's clues kept by its id. A removed beat's
  * clues go to the beat before it, else the first, so none is lost.

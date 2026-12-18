@@ -5,7 +5,7 @@
  * remove by hand, and the scene screen steps through them.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { mergeBeats, withIds } from "./scene-flag.mjs";
+import { mergeBeats } from "./scene-flag.mjs";
 
 /** @typedef {{id: string, title: string, clues: string[], note?: string}} Beat a beat as a Scene stores it: its stable id, its clues by key */
 
@@ -109,18 +109,7 @@ function keepList(scene, change) {
   a.sections = mergeBeats(beatsOf(a), beatsOf(scene.getFlag(MODULE_ID, "adventure")));
 }
 
-/** Gives each beat of every adventure scene an id, once, on the GM's load. */
-async function giveIds() {
-  if (!game.user?.isGM) return;
-  for (const scene of /** @type {any[]} */ (game.scenes?.contents ?? [])) {
-    const a = scene.getFlag(MODULE_ID, "adventure");
-    const beats = a ? beatsOf(a) : [];
-    if (beats.some((b) => !b.id)) await scene.setFlag(MODULE_ID, "adventure.sections", withIds(beats, () => foundry.utils.randomID()));
-  }
-}
-
 export function registerBeats() {
   Hooks.on("renderSceneConfig", (/** @type {any} */ app, /** @type {HTMLElement} */ element) => beatFields(app, element));
   Hooks.on("preUpdateScene", keepList);
-  Hooks.once("ready", () => void giveIds());
 }

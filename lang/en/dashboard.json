@@ -66,7 +66,11 @@
       "Import": "Import an adventure",
       "NewAdventure": "New adventure",
       "NewScene": "New scene",
-      "AddScene": "Add a scene to {name}"
+      "AddScene": "Add a scene to {name}",
+      "After": "Shows once found: {text}",
+      "AfterGone": "Follows a clue this scene no longer has",
+      "HintsOn": "Players see which abilities would find a clue: click to hide",
+      "HintsOff": "Players' ability hints are hidden: click to show"
     },
     "Leads": {
       "Journal": "Leads ({adventure})",

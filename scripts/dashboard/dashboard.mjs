@@ -275,6 +275,7 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
       newAdventure: DashboardApp.#onNewAdventure,
       newScene: DashboardApp.#onNewScene,
       importer: DashboardApp.#onImporter,
+      hints: DashboardApp.#onHints,
     },
   });
 
@@ -443,12 +444,18 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const sorted = journal.pages.contents.sort((/** @type {any} */ a, /** @type {any} */ b) => a.sort - b.sort);
     const own = scene ? sorted.filter((/** @type {any} */ p) => p.id === scene.page || shownWith(p, scene.page)) : [];
     const { tries: tried, hints } = scene ? tries(scene.sections, progress.found, table, names) : { tries: [], hints: {} };
+    // the players see which abilities fit unless the GM turned that off for this adventure
+    const hideTries = Boolean(journal.getFlag(MODULE_ID, "hideTries"));
     // the stage follows the open scene; written only when it changed, so the re-render settles
-    const want = { scene: scene?.title ?? "", n: scene?.n, tries: tried, hints };
+    const want = { scene: scene?.title ?? "", n: scene?.n, tries: hideTries ? [] : tried, hints: hideTries ? {} : hints };
     if (!prepping && JSON.stringify(want) !== JSON.stringify({ scene: stage.scene, n: stage.n, tries: stage.tries, hints: stage.hints })) await setStage(want);
+    // every clue of the scene by id, to name the one a follow-up waits on
+    const clueById = new Map((scene?.sections ?? []).flatMap((/** @type {any} */ x) => x.clues).map((/** @type {any} */ c) => [c.id, c]));
+    const start = (/** @type {string} */ text) => (text.length > 50 ? `${text.slice(0, 50).replace(/\s+\S*$/, "")}…` : text);
     return {
       empty: false,
       prepping,
+      hideTries,
       currentTitle: current?.title ?? "",
       adventure: journal.name,
       // the picker shows once the world holds more than one
@@ -499,11 +506,15 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
           open: i === pick,
           state: i < pick ? "done" : i === pick ? "current" : "ahead",
           label: shown[i].length ? t("Section", { name: beatName(x), found: shown[i].filter((/** @type {any} */ c) => progress.found[c.id]).length, total: shown[i].length }) : beatName(x),
-          clues: shown[i].map((/** @type {any} */ c) => {
+          // the GM sees a follow-up before it shows, dimmed, with the clue it waits on
+          clues: x.clues.map((/** @type {any} */ c) => {
             const found = progress.found[c.id];
             const who = finders(c, table, names);
+            const waits = c.after && !(c.after in progress.found) ? clueById.get(c.after) : null;
             return {
               ...c,
+              gated: Boolean(c.after && !(c.after in progress.found)),
+              waits: waits ? start(String(waits.text ?? "")) : "",
               found: Boolean(found),
               // a clue someone at the table can find, still to find
               lit: !found && !c.general && who.length > 0,
@@ -1156,6 +1167,18 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const id = String(target.dataset.hero ?? "");
     this.#looking = this.#looking === id ? "" : id;
     void this.render();
+  }
+
+  /**
+   * The GM's switch for the players' hints: whether their screens name the
+   * abilities that would find a clue still unfound. Kept on the adventure.
+   * @this {DashboardApp}
+   */
+  static async #onHints() {
+    const journal = this.#adventure();
+    if (!game.user?.isGM || !journal) return;
+    await journal.setFlag(MODULE_ID, "hideTries", !journal.getFlag(MODULE_ID, "hideTries"));
+    await this.render();
   }
 
   /**

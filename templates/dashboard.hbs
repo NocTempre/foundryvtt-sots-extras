@@ -13,6 +13,7 @@
     </ol>
     <button type="button" class="sots-screen-add" data-action="newScene" aria-label="{{localize "SOTS-EXTRAS.Dashboard.NewScene"}}" data-tooltip="{{localize "SOTS-EXTRAS.Dashboard.NewScene"}}"><i class="fa-solid fa-plus"></i></button>
     <button type="button" class="sots-screen-add" data-action="newAdventure" aria-label="{{localize "SOTS-EXTRAS.Dashboard.NewAdventure"}}" data-tooltip="{{localize "SOTS-EXTRAS.Dashboard.NewAdventure"}}"><i class="fa-solid fa-book-medical"></i></button>
+    <button type="button" class="sots-screen-add" data-action="hints" aria-pressed="{{#if hideTries}}false{{else}}true{{/if}}" aria-label="{{#if hideTries}}{{localize "SOTS-EXTRAS.Dashboard.HintsOff"}}{{else}}{{localize "SOTS-EXTRAS.Dashboard.HintsOn"}}{{/if}}" data-tooltip="{{#if hideTries}}{{localize "SOTS-EXTRAS.Dashboard.HintsOff"}}{{else}}{{localize "SOTS-EXTRAS.Dashboard.HintsOn"}}{{/if}}"><i class="fa-solid {{#if hideTries}}fa-eye-slash{{else}}fa-eye{{/if}}"></i></button>
     {{/unless}}
     {{else}}
     <b class="sots-screen-title">{{stage.scene}}</b>
@@ -136,9 +137,10 @@
       <section class="sots-dashboard-section" data-section="{{@index}}" {{#unless open}}hidden{{/unless}}>
         <ol class="sots-dashboard-clues">
           {{#each clues}}
-          <li class="sots-dashboard-clue {{#if found}}is-found{{/if}} {{#if after}}is-follow{{/if}} {{#if lit}}is-lit{{/if}}" data-clue="{{id}}">
+          <li class="sots-dashboard-clue {{#if found}}is-found{{/if}} {{#if after}}is-follow{{/if}} {{#if gated}}is-gated{{/if}} {{#if lit}}is-lit{{/if}}" data-clue="{{id}}">
             <span class="sots-dashboard-box"></span>
             <div>
+              {{#if gated}}<span class="sots-dashboard-after">{{#if waits}}{{localize "SOTS-EXTRAS.Dashboard.After" text=waits}}{{else}}{{localize "SOTS-EXTRAS.Dashboard.AfterGone"}}{{/if}}</span>{{/if}}
               {{#each chips}}<span class="sots-dashboard-chip {{#if has}}is-held{{/if}}">{{name}}</span>{{/each}}
               {{#if core}}<span class="sots-dashboard-core">{{localize "SOTS-EXTRAS.Dashboard.Core"}}</span>{{/if}}
               {{#if note}}<span class="sots-dashboard-note">({{note}})</span>{{/if}}

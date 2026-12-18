@@ -34,11 +34,12 @@ test("the dashboard shows who can find each clue, owes core clues and keeps what
       const clues = scenes[0].sections.flatMap((/** @type {any} */ x) => x.clues);
       // a core clue in Scene 1 that another clue follows
       const followed = clues.find((/** @type {any} */ c) => c.core && clues.some((/** @type {any} */ f) => f.after === c.id)).id;
+      const follower = clues.find((/** @type {any} */ f) => f.after === followed).id;
       const foe = (/** @type {string} */ uuid) => { const a = /** @type {any} */ (foundry.utils.fromUuidSync(uuid)); return { id: a.id, name: a.name, page: pages[a.getFlag("sots-extras", "import")?.id] }; };
       const second = foe(scenes[1].foes[0]);
       // a foe whose statblock is printed before the scenes, offered in a later one
       const later = scenes.flatMap((/** @type {any} */ x) => (x.foes ?? []).map((/** @type {string} */ u) => ({ n: x.n, ...foe(u) }))).find((/** @type {any} */ f) => f.page < scenes[0].from);
-      return { followed, second, later };
+      return { followed, follower, second, later };
     }, foePages);
     expect(book.later, "a foe printed before the scenes is offered in one").toBeTruthy();
     // Foundry's scene navigation lists the adventure's five scenes
@@ -55,6 +56,10 @@ test("the dashboard shows who can find each clue, owes core clues and keeps what
     await dash.locator(`[data-action=tab][data-section="${await followed.evaluate((e) => e.closest("[data-section]")?.getAttribute("data-section"))}"]`).click();
     await expect(followed.locator(".sots-dashboard-core")).toBeVisible();
     expect(await followed.locator(".sots-dashboard-chip.is-held").count(), "someone at the table can find it").toBeGreaterThan(0);
+    // the GM sees its follow-up already, dimmed, saying what it waits on
+    const follower = dash.locator(`[data-clue="${book.follower}"]`);
+    await expect(follower).toHaveClass(/is-gated/);
+    await expect(follower.locator(".sots-dashboard-after")).toContainText("Shows once found");
     // hero-first: look through each hero in the cast until one is offered it, and reveal it by them
     let revealed = false;
     for (const face of await dash.locator("button.sots-screen-face[data-action=look]").all()) {
@@ -65,13 +70,22 @@ test("the dashboard shows who can find each clue, owes core clues and keeps what
       if (revealed) break;
     }
     expect(revealed, "a hero in the cast is offered it").toBe(true);
-    await expect(clues).toHaveCount(before + 1);
+    await expect(clues).toHaveCount(before);
     await expect(followed.locator(".sots-dashboard-found")).toContainText("Found by");
+    await expect(follower).not.toHaveClass(/is-gated/);
     fs.mkdirSync("aia-tmp/shots", { recursive: true });
     await dash.screenshot({ path: "aia-tmp/shots/dashboard.png" });
     // what players may see keeps the book's GM notes out
     const texts = await dash.locator(".sots-dashboard-text").allTextContents();
     expect(texts.some((x) => x.includes("["))).toBe(false);
+    // the GM's switch hides from the players which abilities would find a clue, and brings it back
+    const tries = () => gm.evaluate(() => (/** @type {any} */ (game).settings.get("sots-extras", "stage").tries ?? []).length);
+    await expect.poll(tries).toBeGreaterThan(0);
+    await dash.locator("[data-action=hints]").click();
+    await expect.poll(tries).toBe(0);
+    await expect(dash.locator("[data-action=hints]")).toHaveAttribute("aria-pressed", "false");
+    await dash.locator("[data-action=hints]").click();
+    await expect.poll(tries).toBeGreaterThan(0);
     // leaving with a core clue owed takes a second click; the trail keeps the visit
     const go = dash.locator("[data-action=go][data-scene=\"2\"]");
     await go.click();

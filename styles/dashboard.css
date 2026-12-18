@@ -355,6 +355,18 @@
   margin-left: 0.75rem;
 }
 
+/* a follow-up the players cannot see yet: the GM sees it dimmed, with what it waits on */
+.sots-extras.sots-dashboard .sots-dashboard-clue.is-gated {
+  opacity: 0.6;
+}
+
+.sots-extras.sots-dashboard .sots-dashboard-after {
+  display: block;
+  color: var(--sots-extras-muted);
+  font-size: 0.8125rem;
+  font-style: italic;
+}
+
 .sots-extras.sots-dashboard .sots-dashboard-clue.is-lit {
   padding-left: 0.375rem;
   border-left: 3px solid var(--sots-extras-live);

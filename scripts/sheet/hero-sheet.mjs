@@ -37,7 +37,7 @@ import { rulesNames, rulesValues } from "../rules/rules.mjs";
 import { buildPoints, lifestyleLevels, wealthOf } from "./homes.mjs";
 import { giveOrigin, isOrigin } from "./origin.mjs";
 import { claimRefresh } from "../rules/refresh.mjs";
-import { abilityNotes } from "./notes.mjs";
+import { noteOf as pageNote } from "./notes.mjs";
 import { pickPortrait } from "./art-picker.mjs";
 import { CLUE } from "../adventure/clue.mjs";
 import { foundClues, giveClue, takeClue } from "../adventure/found.mjs";
@@ -252,12 +252,11 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       actor.items
         .filter((/** @type {any} */ i) => i.type === type && !i.system.linkToResource)
         .map((/** @type {any} */ item) => ({ id: item.id, name: item.name, category: String(item.system.categoryId ?? ""), sort: Number(item.sort ?? 0), key: abilityKey(item, MODULE_ID) || item.id, isNew: item.name === t("NewAbility"), item, ...numbers(item) }));
-    const notes = abilityNotes();
     // an ability with no reminder yet says where one comes from
     const unread = `<p class="sots-note-empty">${foundry.utils.escapeHTML(t("NoNote"))}</p>`;
     // an ability with no key plays no part in the rules: its tip says how to give it one
     const keyless = `<p class="sots-note-empty">${foundry.utils.escapeHTML(t("Role.Keyless"))}</p>`;
-    const noteOf = (/** @type {any} */ r) => (r.key === r.id ? keyless : notes.get(r.key) ?? unread);
+    const noteOf = (/** @type {any} */ r) => pageNote(r.item) ?? (r.key === r.id ? keyless : unread);
     const investigative = placed("investigativeAbility").map((r) => ({ ...r, notes: noteOf(r) }));
     const folded = new Set(foldedGroups());
     const groups = /** @type {{group: string, printed: boolean, rows: any[]}[]} */ (groupAbilities(investigative, INVESTIGATIVE.map((g) => g.group))).map((g) => ({
@@ -276,7 +275,7 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         talent,
         combat: roleOf(item, MODULE_ID).hurts.length > 0,
         talentUse: roleOf(item, MODULE_ID).talentUse,
-        notes: noteOf(r),
+        notes: noteOf({ ...r, item }),
         box: Boolean(sheet.boxes?.[r.key]),
         // the Talent's circle: the rules' rank, else the rank the ability item keeps
         circles: circles(CIRCLES.general, r.rating, r.pool).map((c) => ({ ...c, talent: talent && c.n === (rulesValues().talentRank ?? Number(item.system.unlocks?.[0]?.rating ?? TALENT_CIRCLE)) ? talent : "" })),
@@ -309,7 +308,7 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       actor,
       editable: this.isEditable,
       // nothing imported this user can read: the sheet says where its reminders and names come from
-      unimported: notes.size === 0,
+      unimported: !actor.items.some((/** @type {any} */ i) => pageNote(i)),
       talents,
       sheet: {
         trueName: Boolean(sheet.trueName),
@@ -856,6 +855,13 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       const target = /** @type {HTMLElement} */ (event.target)?.closest?.("[data-entry]")?.getAttribute("data-entry");
       if (!this.isEditable || data.actor !== this.document.uuid || data.list !== list || !target || !isList(list)) return;
       return this.#writeList(list, move(list, this.#sheet()[list], data.id, target));
+    }
+    // a page dropped on an ability's row: the page is what the ability does, shown on its hover
+    const row = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (event.target)?.closest?.(".sots-row[data-item-id], .sots-grow-row[data-item-id]"));
+    if (data?.type === "JournalEntryPage" && row) {
+      const item = this.isEditable ? this.#item(row) : null;
+      if (item && data.uuid) await item.setFlag(MODULE_ID, "ref", data.uuid);
+      return;
     }
     if (data?.type === "JournalEntry" && /** @type {HTMLElement} */ (event.target)?.closest?.("[data-journal-drop]")) {
       if (this.isEditable && data.uuid) await /** @type {any} */ (this.document).setFlag(MODULE_ID, "journal", data.uuid);

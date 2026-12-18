@@ -1,0 +1,1 @@
+- Each hero ability links to the journal page that says what it does, and its hover reads that page. The import links every hero's abilities to the book's pages, and you can drop any journal page on an ability's row to link that one instead.

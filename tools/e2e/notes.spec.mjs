@@ -1,7 +1,9 @@
 /**
- * An ability's note on the player's seat: the abilities journal the importer
- * writes (made up here, with a made-up note) is read on hover by a player
- * who owns only their hero. What the spec made is deleted after.
+ * An ability's note on the player's seat: a new hero's abilities link to the
+ * pages of the abilities journal the importer writes (made up here, with a
+ * made-up note), read on hover by a player who owns only their hero. A page
+ * dropped on the player's own ability links that one. What the spec made is
+ * deleted after.
  */
 import { expect, test } from "./fixtures.mjs";
 
@@ -20,7 +22,10 @@ test("a player hovering an ability's name reads its note", async ({ gm, player }
         name: journal,
         ownership: { default: 2 },
         flags: { "sots-extras": { abilities: true } },
-        pages: [{ name: "Charm", type: "text", text: { content: "<p>Made-up note on charm.</p>" }, flags: { "sots-extras": { ability: "charm" } } }],
+        pages: [
+          { name: "Charm", type: "text", text: { content: "<p>Made-up note on charm.</p>" }, flags: { "sots-extras": { ability: "charm" } } },
+          { name: "Knives", type: "text", text: { content: "<p>Made-up note on knives.</p>" } },
+        ],
       });
       await F.documents.Actor.create({ name: hero, type: "pc", ownership: { [id]: 3 } });
     }, /** @type {const} */ ([HERO, JOURNAL, playerId]));
@@ -31,6 +36,19 @@ test("a player hovering an ability's name reads its note", async ({ gm, player }
     }, HERO);
     await player.locator(".sots-hero .sots-row", { hasText: "Charm" }).locator(".sots-name").hover();
     await expect(player.locator("#tooltip.sots-note-tip")).toHaveText("Made-up note on charm.");
+    // the player's own ability takes the page dropped on its row
+    await player.evaluate((hero) => /** @type {any} */ (game).actors.getName(hero).createEmbeddedDocuments("Item", [{ name: "Knife throwing", type: "generalAbility", system: { categoryId: "General", rating: 1, pool: 1 } }]), HERO);
+    const knife = player.locator(".sots-hero .sots-grow-row", { hasText: "Knife throwing" });
+    await expect(knife).toHaveCount(1);
+    const drop = await player.evaluateHandle((journal) => {
+      const dt = new DataTransfer();
+      const page = /** @type {any} */ (game).journal.getName(journal).pages.getName("Knives");
+      dt.setData("text/plain", JSON.stringify({ type: "JournalEntryPage", uuid: page.uuid }));
+      return dt;
+    }, JOURNAL);
+    await knife.dispatchEvent("drop", { dataTransfer: drop });
+    await knife.locator(".sots-name").hover();
+    await expect(player.locator("#tooltip.sots-note-tip")).toHaveText("Made-up note on knives.");
   } finally {
     await player.evaluate(async () => {
       const F = /** @type {any} */ (foundry);

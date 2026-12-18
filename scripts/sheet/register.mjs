@@ -17,6 +17,7 @@ import { registerFound } from "../adventure/found.mjs";
 import { sheetAbilities } from "./layout.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { birthFlags, defaultRole } from "./abilities.mjs";
+import { linkNotes, notePages } from "./notes.mjs";
 import { PARTY_POOLS } from "./pools.mjs";
 import { PRESET_ID } from "../gumshoe/preset.mjs";
 
@@ -118,14 +119,16 @@ export function registerSheets() {
     if (!key) return;
     // a keyed copy from before roles were kept takes its printed role
     const role = !born && item.getFlag(MODULE_ID, "role") === undefined && !item.getFlag(MODULE_ID, "track") ? { [`flags.${MODULE_ID}.role`]: defaultRole(key) } : {};
-    item.updateSource({ ...(born ? { [`flags.${MODULE_ID}`]: born } : {}), ...role, ...(item.sort ? {} : { sort: PRINT_ORDER.get(key) ?? 0 }) });
+    // what it does: the imported page of its key, once; the GM relinks it on the sheet
+    const page = item.getFlag(MODULE_ID, "ref") ? undefined : notePages().get(key);
+    item.updateSource({ ...(born ? { [`flags.${MODULE_ID}`]: born } : {}), ...role, ...(page ? { [`flags.${MODULE_ID}.ref`]: page } : {}), ...(item.sort ? {} : { sort: PRINT_ORDER.get(key) ?? 0 }) });
   });
 
   // Abilities made before the registry kept every key may still lack one,
   // or a role: the GM's load gives each the key and role it would have been
   // born with, once. A key the GM cleared on the sheet is an empty string and
   // stays so.
-  Hooks.once("ready", () => void stampKeys());
+  Hooks.once("ready", () => void stampKeys().then(linkNotes));
 }
 
 /**

@@ -14,6 +14,7 @@ import { chaptersOf, flowOf, scenesOf } from "./adventure.mjs";
 import { foesByScene, typedScenes } from "./clues.mjs";
 import { allegianceKey, allegiancesOf } from "./allegiance.mjs";
 import { abilityNotesOf } from "./ability-notes.mjs";
+import { linkNotes } from "../sheet/notes.mjs";
 import { foeUpdate } from "./foe.mjs";
 import { giveAttacks, giveSpecials } from "../sheet/ability-item.mjs";
 import { heroPlan } from "./hero.mjs";
@@ -314,6 +315,8 @@ async function writeAbilityNotes(reg, entry, pdf, cache) {
     // every player reads it: the sheet's hover shows it to them
     await foundry.documents.JournalEntry.create(/** @type {any} */ ({ name, folder: folder.id, pages, ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER }, flags: { [MODULE_ID]: { import: { id, book: reg.book.id }, abilities: true } } }));
   }
+  // every hero's ability links to its page, as the GM would by dropping it
+  await linkNotes();
   return { name, misses };
 }
 

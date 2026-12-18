@@ -7,16 +7,16 @@
  * kept with the table's progress, never on the item.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { ABILITIES, ability } from "../sheet/abilities.mjs";
+import { abilityChoices } from "../sheet/ability-groups.mjs";
 import { allegianceChoices, allegianceName, isUuid } from "./allegiances.mjs";
 import { beatsOf } from "./beats.mjs";
 import { moveClue } from "./scene-flag.mjs";
 
 /**
- * An ability's name by its key, as the sheet prints it.
+ * An ability's name by its key, as the GM's ability groups name it.
  * @param {string} key
  */
-export const abilityName = (key) => ability(key)?.name ?? key;
+export const abilityName = (key) => abilityChoices().find((a) => a.value === key)?.label ?? key;
 
 /**
  * Who a finder is, by what a clue stores: an ability's key or an Allegiance's uuid.
@@ -164,7 +164,8 @@ export class ClueSheet extends HandlebarsApplicationMixin(foundry.applications.s
       editable: this.isEditable,
       isGM: Boolean(game.user?.isGM),
       // every ability the sheet prints, and any key the clue holds that the registry does not
-      abilityOptions: [...ABILITIES.filter((a) => a.kind !== "track").map((a) => ({ value: a.key, label: a.name })), ...s.abilities.filter((k) => !ability(k)).map((k) => ({ value: k, label: t("UnknownAbility", { key: k }) }))],
+      // every ability the GM's ability groups name, and any key the clue holds that they do not
+      abilityOptions: withUnknown(abilityChoices(), s.abilities),
       // every imported Allegiance, and any other journal entry the GM dropped in
       allegianceOptions: [...allegianceChoices().map((a) => ({ value: a.uuid, label: a.name })), ...s.allegiances.filter((u) => !allegianceChoices().some((a) => a.uuid === u)).map((u) => ({ value: u, label: allegianceName(u) || t("MissingAllegiance") }))],
       unlinked: s.unlinked,
@@ -194,6 +195,13 @@ export class ClueSheet extends HandlebarsApplicationMixin(foundry.applications.s
     return data;
   }
 }
+
+/**
+ * Picks for an ability select, with any held key the picks lack kept and marked.
+ * @param {{value: string, label: string}[]} picks
+ * @param {string[]} held
+ */
+export const withUnknown = (picks, held) => [...picks, ...held.filter((k) => !picks.some((p) => p.value === k)).map((k) => ({ value: k, label: t("UnknownAbility", { key: k }) }))];
 
 /** @param {any} item a clue */
 const keyOf = (item) => String(item.system.key || item.id);

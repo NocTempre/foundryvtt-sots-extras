@@ -6,7 +6,7 @@
  * names it in. Ratings, roles and links stay on each hero's items.
  */
 import { getTable, seedTable } from "../rules/table-store.mjs";
-import { CIRCLES, groupRows, sheetAbilities } from "./layout.mjs";
+import { CIRCLES, TRACKS, groupRows, sheetAbilities } from "./layout.mjs";
 import { MODULE_ID } from "./pack.mjs";
 
 seedTable("abilityGroups", groupRows);
@@ -19,6 +19,16 @@ seedTable("abilityGroups", groupRows);
 export function abilityGroups(kind) {
   const rows = /** @type {any[]} */ (getTable("abilityGroups")).map((r) => ({ key: String(r.key ?? ""), name: String(r.name ?? ""), kind: String(r.kind ?? ""), color: String(r.color ?? ""), icon: String(r.icon ?? ""), abilities: (Array.isArray(r.abilities) ? r.abilities : []).map((/** @type {any} */ a) => ({ key: String(a.key ?? ""), name: String(a.name ?? "") })) }));
   return kind ? rows.filter((r) => r.kind === kind) : rows;
+}
+
+/**
+ * Every ability the table names, as picks for a select: its key and name,
+ * Investigative first, in the table's order. The tracks are left out.
+ * @returns {{value: string, label: string}[]}
+ */
+export function abilityChoices() {
+  const tracks = new Set(TRACKS.map((x) => x.key));
+  return [...abilityGroups("investigative"), ...abilityGroups("general")].flatMap((g) => g.abilities).filter((a) => a.key && !tracks.has(a.key)).map((a) => ({ value: a.key, label: a.name || a.key }));
 }
 
 /**

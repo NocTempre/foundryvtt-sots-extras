@@ -96,6 +96,11 @@
       "Scene": "Shown with scene",
       "None": "No scene",
       "Hint": "The scene screen offers this picture to present while that scene is open."
+    },
+    "Wild": {
+      "Title": "Wild cards",
+      "Hint": "The abilities that can always uncover a core clue in this adventure. The scene screen names who at the table has one when a core clue is still owed.",
+      "Save": "Save"
     }
   }
 }

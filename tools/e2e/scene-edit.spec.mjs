@@ -73,6 +73,18 @@ test("a scene built by hand: number, type, links and its clues", async ({ gm }) 
       return [e.getFlag("sots-extras", "adventure") === e.id, e.pages.some((/** @type {any} */ p) => p.getFlag("sots-extras", "sceneMap"))];
     }, JOURNAL)).toEqual([true, true]);
 
+    // its wild cards, picked from the journal's header among the abilities the ability groups name
+    await gm.evaluate((j) => /** @type {any} */ (game).journal.getName(j).sheet.render({ force: true }), JOURNAL);
+    const journalSheet = gm.locator(".journal-entry", { has: gm.locator(".window-title", { hasText: JOURNAL }) }).first();
+    await journalSheet.locator("[data-action=toggleControls]").click();
+    await gm.locator("#context-menu li, .controls-dropdown li", { hasText: "Wild cards" }).first().click();
+    const wild = gm.locator(".sots-wild-dialog");
+    await wild.locator("multi-select select").selectOption("warfare");
+    await wild.locator("multi-select select").selectOption("sway");
+    await wild.locator("button[data-action=ok]").click();
+    await expect.poll(() => gm.evaluate((j) => /** @type {any} */ (game).journal.getName(j).getFlag("sots-extras", "wild"), JOURNAL)).toEqual(["warfare", "sway"]);
+    await gm.evaluate((j) => /** @type {any} */ (game).journal.getName(j).sheet.close(), JOURNAL);
+
     // the other adventure, made first so it is the world's first, with its one scene
     await menu(gm, { hook: "getJournalEntryContextOptions", label: "Use as an adventure", id: await gm.evaluate((j) => /** @type {any} */ (game).journal.getName(j).id, OTHER.journal) });
     await expect.poll(() => gm.evaluate((j) => { const e = /** @type {any} */ (game).journal.getName(j); return e.getFlag("sots-extras", "adventure") === e.id; }, OTHER.journal)).toBe(true);

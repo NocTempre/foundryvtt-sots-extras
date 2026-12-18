@@ -213,7 +213,7 @@ export class FoeSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
   /**
    * A track circle, as on the hero sheet: a click marks the current value, a
-   * right-click rings the maximum and fills the track to it.
+   * right-click fills the track to its maximum. The maximum is typed.
    * @this {FoeSheet}
    */
   static async #onTrack(/** @type {PointerEvent} */ event, /** @type {HTMLElement} */ target) {
@@ -223,13 +223,12 @@ export class FoeSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const r = actor.system.resources?.[what];
     if (!r) return;
     const n = num(target.dataset.n);
-    const most = event.type === "contextmenu";
-    await actor.update({ [`system.resources.${what}`]: { min: CIRCLES.trackMin, max: most ? n : num(r.max), value: n } });
+    const refill = event.type === "contextmenu";
+    await actor.update({ [`system.resources.${what}`]: { min: CIRCLES.trackMin, max: num(r.max), value: refill ? num(r.max) : n } });
   }
 
   /**
-   * Right-click is the second way to set a circle; Foundry's actions answer
-   * left clicks only.
+   * Right-click refills a track; Foundry's actions answer left clicks only.
    * @override
    */
   async _onRender(context, options) {

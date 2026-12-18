@@ -33,9 +33,15 @@ test("a new hero opens on the hero sheet with the sheet's abilities", async ({ g
   // the printed Threshold arrives by import; the module's preset starts it at 0
   expect(state.threshold).toBe(0);
 
-  // right-click sets the most: three circles of Charm, Health's maximum at 10; a click marks Health at 7
-  await sheet.locator(".sots-row", { hasText: "Charm" }).locator(".sots-pip").nth(2).click({ button: "right" });
-  await sheet.locator(".sots-track", { hasText: "Health" }).locator(".sots-tpip", { hasText: /^10$/ }).click({ button: "right" });
+  // the most is typed and a right-click refills to it: Charm at 3, Health's maximum at 10; a click marks Health at 7
+  const rated = (/** @type {string} */ item) => () => gm.evaluate(([name, i]) => /** @type {any} */ (game).actors.getName(name).items.getName(i).system.rating, /** @type {const} */ ([NAME, item]));
+  for (const [row, n, item] of /** @type {const} */ ([[".sots-row", 3, "Charm"], [".sots-track", 10, "Health"]])) {
+    const line = sheet.locator(row, { hasText: item });
+    await line.locator("[data-field=rating]").fill(String(n));
+    await line.locator("[data-field=rating]").press("Tab");
+    await expect.poll(rated(item)).toBe(n);
+    await line.locator(".sots-pip, .sots-tpip").first().click({ button: "right" });
+  }
   await sheet.locator(".sots-track", { hasText: "Health" }).locator(".sots-tpip", { hasText: /^7$/ }).click();
   await expect
     .poll(() => gm.evaluate((name) => {

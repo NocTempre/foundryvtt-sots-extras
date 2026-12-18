@@ -15,7 +15,8 @@
  *   starting empty (lists.mjs). An Allegiance or Sphere may be dropped in
  *   from a compendium, or typed by hand;
  * - a circle clicked sets the current value (the pool, the track's mark), a
- *   circle right-clicked sets the most (the rating, the track's maximum), and
+ *   circle right-clicked refills the row to its most, and the most (the rating,
+ *   the track's maximum) is typed, never clicked, since it rarely changes;
  *   every row of circles also takes both typed, as X / Y;
  * - the party's pools of tokens are a world list the GM names, adds and
  *   removes (pools.mjs).
@@ -89,8 +90,8 @@ const professionOf = (/** @type {any} */ actor) => {
 /** The drag data type of a list row moved by its grip. */
 const ENTRY_DRAG = "SotsExtrasEntry";
 
-/** Whether a circle was right-clicked: that sets the most, not the current value. */
-const most = (/** @type {Event} */ event) => event.type === "contextmenu";
+/** Whether a circle was right-clicked: that refills the row to its most. */
+const refill = (/** @type {Event} */ event) => event.type === "contextmenu";
 
 /** The client setting that holds the groups this user keeps folded. */
 export const FOLDED = "folded";
@@ -354,8 +355,8 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   }
 
   /**
-   * A rating circle: a click sets the pool; a right-click sets the rating and
-   * refills the pool to it.
+   * A rating circle: a click sets the pool; a right-click refills the pool to
+   * the rating. The rating is typed in the row's X / Y.
    * @this {HeroSheet}
    */
   static async #onPip(/** @type {PointerEvent} */ event, /** @type {HTMLElement} */ target) {
@@ -363,20 +364,20 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     if (!item) return;
     const n = Number(target.dataset.n);
     const { rating, pool } = numbers(item);
-    if (most(event)) await item.system.setRatingAndRefreshPool(clickValue(n, rating));
+    if (refill(event)) await item.system.setPool(rating);
     else await item.system.setPool(Math.min(rating, clickValue(n, pool)));
   }
 
   /**
-   * A track circle: a click marks the current value; a right-click rings the
-   * maximum and fills the track to it, as a hero starts the session.
+   * A track circle: a click marks the current value; a right-click fills the
+   * track to its maximum, as a hero starts the session. The maximum is typed.
    * @this {HeroSheet}
    */
   static async #onTrack(/** @type {PointerEvent} */ event, /** @type {HTMLElement} */ target) {
     const item = this.#item(target);
     if (!item) return;
     const n = Number(target.dataset.n);
-    if (most(event)) await item.update({ system: { rating: n, pool: n } });
+    if (refill(event)) await item.system.setPool(Number(item.system.rating ?? 0));
     else await item.system.setPool(n);
   }
 
@@ -654,14 +655,14 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     return made ?? null;
   }
 
-  /** An Allegiance circle: a click sets the line's pool, a right-click its rating. */
+  /** An Allegiance circle: a click sets the line's pool, a right-click refills it to the rating. */
   /** @this {HeroSheet} */
   static async #onAllegiance(/** @type {PointerEvent} */ event, /** @type {HTMLElement} */ target) {
     const id = target.closest("[data-entry]")?.getAttribute("data-entry") ?? "";
     const entry = read("allegiances", this.#sheet().allegiances).find((e) => e.id === id);
     if (!entry) return;
     const n = Number(target.dataset.n);
-    const change = most(event) ? { rating: clickValue(n, entry.rating), pool: clickValue(n, entry.rating) } : { pool: Math.min(entry.rating, clickValue(n, entry.pool)) };
+    const change = refill(event) ? { pool: entry.rating } : { pool: Math.min(entry.rating, clickValue(n, entry.pool)) };
     await this.#writeList("allegiances", update("allegiances", this.#sheet().allegiances, id, change));
   }
 
@@ -869,8 +870,8 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   }
 
   /**
-   * Right-click is the second way to set a circle: Foundry's actions answer
-   * left clicks only, so right-clicks on circles are sent to the same handlers.
+   * Right-click refills a row of circles: Foundry's actions answer left clicks
+   * only, so right-clicks on circles are sent to the same handlers.
    * @override
    */
   async _onRender(context, options) {

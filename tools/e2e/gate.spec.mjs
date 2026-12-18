@@ -7,6 +7,20 @@
  */
 import { expect, test } from "./fixtures.mjs";
 
+/**
+ * Types a row's most (its rating, a track's maximum) in its X / Y, waits for it
+ * to be stored, then right-clicks a circle, which refills the row to it.
+ * @param {import("@playwright/test").Locator} row
+ * @param {number} n
+ * @param {() => Promise<number>} stored
+ */
+async function setMost(row, n, stored) {
+  await row.locator("[data-field=rating]").fill(String(n));
+  await row.locator("[data-field=rating]").press("Tab");
+  await expect.poll(stored).toBe(n);
+  await row.locator(".sots-pip, .sots-tpip").first().click({ button: "right" });
+}
+
 const HERO = "sots-extras gate hero";
 const FOE = "sots-extras gate foe";
 const FACTION = "sots-extras gate faction";
@@ -55,11 +69,12 @@ test("phase 0: enter, roll and track a hero and a foe, and it all persists", asy
   await expect
     .poll(() => gm.evaluate((name) => /** @type {any} */ (game).actors.getName(name).items.find((/** @type {any} */ i) => i.type === "personalDetail")?.name, HERO))
     .toBe("Duelist");
-  // right-click sets the most
-  await hero.locator(".sots-grow-row", { hasText: "Warfare" }).locator(".sots-pip").nth(5).click({ button: "right" });
-  await hero.locator(".sots-row", { hasText: "Taunt" }).locator(".sots-pip").nth(1).click({ button: "right" });
-  await hero.locator(".sots-track", { hasText: "Health" }).locator(".sots-tpip", { hasText: /^10$/ }).click({ button: "right" });
-  await hero.locator(".sots-track", { hasText: "Morale" }).locator(".sots-tpip", { hasText: /^8$/ }).click({ button: "right" });
+  // the most is typed; a right-click refills the row to it
+  const rated = (/** @type {string} */ item) => () => gm.evaluate(([name, i]) => /** @type {any} */ (game).actors.getName(name).items.getName(i).system.rating, /** @type {const} */ ([HERO, item]));
+  await setMost(hero.locator(".sots-grow-row", { hasText: "Warfare" }), 6, rated("Warfare"));
+  await setMost(hero.locator(".sots-row", { hasText: "Taunt" }), 2, rated("Taunt"));
+  await setMost(hero.locator(".sots-track", { hasText: "Health" }), 10, rated("Health"));
+  await setMost(hero.locator(".sots-track", { hasText: "Morale" }), 8, rated("Morale"));
   // the printed Profession box can hold an Ancestry instead
   await hero.locator(".sots-origin").selectOption("ancestry");
   await expect(hero.locator(".sots-origin")).toHaveValue("ancestry");
@@ -94,7 +109,7 @@ test("phase 0: enter, roll and track a hero and a foe, and it all persists", asy
   await expect(hero.locator(".sots-line-row")).toHaveCount(1);
   const dropped = hero.locator(".sots-line-row").first();
   await expect(dropped.locator("[data-field=name]")).toHaveValue(FACTION);
-  await dropped.locator(".sots-pip").nth(2).click({ button: "right" });
+  await setMost(dropped, 3, () => gm.evaluate((name) => /** @type {any} */ (game).actors.getName(name).getFlag("sots-extras", "sheet").allegiances[0].rating, HERO));
   // a second line, added and typed by hand, set against
   await hero.locator("[data-action=addEntry][data-list=allegiances]").click();
   await expect(hero.locator(".sots-line-row")).toHaveCount(2);

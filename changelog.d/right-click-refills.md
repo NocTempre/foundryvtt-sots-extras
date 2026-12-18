@@ -1,0 +1,1 @@
+- A right-click on a row of circles refills it to its rating or maximum; the rating and maximum are typed in the row's X / Y, never clicked.

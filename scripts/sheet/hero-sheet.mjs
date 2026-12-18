@@ -236,7 +236,10 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const notes = abilityNotes();
     // an ability with no reminder yet says where one comes from
     const unread = `<p class="sots-note-empty">${foundry.utils.escapeHTML(t("NoNote"))}</p>`;
-    const investigative = placed("investigativeAbility").map((r) => ({ ...r, notes: notes.get(r.key) ?? unread }));
+    // an ability with no key plays no part in the rules: its tip says how to give it one
+    const keyless = `<p class="sots-note-empty">${foundry.utils.escapeHTML(t("Role.Keyless"))}</p>`;
+    const noteOf = (/** @type {any} */ r) => (r.key === r.id ? keyless : notes.get(r.key) ?? unread);
+    const investigative = placed("investigativeAbility").map((r) => ({ ...r, notes: noteOf(r) }));
     const folded = new Set(foldedGroups());
     const groups = /** @type {{group: string, printed: boolean, rows: any[]}[]} */ (groupAbilities(investigative, INVESTIGATIVE.map((g) => g.group))).map((g) => ({
       ...g,
@@ -253,7 +256,7 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         ...r,
         talent,
         combat: Boolean(item.getFlag(MODULE_ID, "combat") ?? printed?.combat),
-        notes: notes.get(r.key) ?? unread,
+        notes: noteOf(r),
         box: Boolean(sheet.boxes?.[r.key]),
         // the Talent's circle: the rules' rank, else the rank the ability item keeps
         circles: circles(CIRCLES.general, r.rating, r.pool).map((c) => ({ ...c, talent: talent && c.n === (rulesValues().talentRank ?? Number(item.system.unlocks?.[0]?.rating ?? TALENT_CIRCLE)) ? talent : "" })),
@@ -361,7 +364,9 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     if (!item) return;
     const esc = foundry.utils.escapeHTML;
     const now = abilityKey(item, MODULE_ID);
-    const options = [{ key: "", name: t("Role.None") }, ...keysFor(item.type)].map((a) => `<option value="${esc(a.key)}" ${a.key === now ? "selected" : ""}>${esc(a.name)}</option>`).join("");
+    // a key another of this hero's abilities holds is not offered: one ability per part
+    const held = new Set(/** @type {any[]} */ (this.document.items.contents).filter((i) => i.id !== item.id).map((i) => abilityKey(i, MODULE_ID)));
+    const options = [{ key: "", name: t("Role.None") }, ...keysFor(item.type).filter((a) => !held.has(a.key))].map((a) => `<option value="${esc(a.key)}" ${a.key === now ? "selected" : ""}>${esc(a.name)}</option>`).join("");
     const answer = await /** @type {any} */ (foundry.applications.api.DialogV2).input({
       window: { title: t("Role.Title", { name: item.name }) },
       content: `<div class="form-group"><label for="sots-role">${esc(t("Role.Label"))}</label><div class="form-fields"><select id="sots-role" name="key">${options}</select></div><p class="hint">${esc(t("Role.Hint"))}</p></div>`,

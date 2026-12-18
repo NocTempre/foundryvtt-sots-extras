@@ -23,6 +23,6 @@ neutral key (docs/IP.md).
 | table4 (foe pools and special costs) | foe sheet | Losing Face foes | Foe sheet: its pools, special abilities text, Refresh tokens | 1 |
 | Party pools | Refresh claims | none (play state) | Hero sheet toolbar, GM only | 1 |
 | Blank-sheet layout (scripts/sheet/layout.mjs: circles, track ends, Talent circle) | sheets | blank character sheet | Each ability item's own rating, min, max and Talent rank (the system's item sheet); a foe track's low end on the foe sheet | 0 |
-| Build budgets and advancement costs (schema groups build, advance) | hero sheet build points | core book | Rules values form; each hero's points earned and spends on the hero sheet | 1 (homes), 2 (automation) |
-| Lifestyle levels: name, Wealth cost, standing (schema group lifestyle) | hero sheet Lifestyle pick | core book | Rules values form; the hero's Wealth and Lifestyle level on the hero sheet | 1 (homes), 2 (automation) |
+| Build budgets and advancement costs (schema groups build, advance) | hero sheet Advancement points | core book | Rules values form; each hero's Advancement points earned and spent on the hero sheet | 1 (homes), 2 (automation) |
+| Lifestyle levels: name, Wealth cost, Repute (schema group lifestyle) | hero sheet Lifestyle pick | core book | Rules values form; the hero's Wealth and Lifestyle level on the hero sheet | 1 (homes), 2 (automation) |
 | table7 (group holdings) | its sheet | a web post | (to build with it) | 3+ |

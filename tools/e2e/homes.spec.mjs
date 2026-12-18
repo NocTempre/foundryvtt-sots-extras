@@ -1,14 +1,14 @@
 /**
  * The hero sheet's homes past the blank sheet: Wealth as a count, the
  * Lifestyle level picked from the rules values, an Allegiance's points with
- * no rank, signature gear, build points and Corruption's changes. Each is
+ * no rank (Favor), Iconic gear, Advancement points and Corruption's changes. Each is
  * typed or clicked on the sheet and lands where the sheet stores it.
  */
 import { expect, test } from "./fixtures.mjs";
 
 const NAME = "sots-extras homes check";
 
-test("the hero sheet stores Wealth, Lifestyle level, extra points, signature gear, build points and changes", async ({ gm }) => {
+test("the hero sheet stores Wealth, Lifestyle level, Favor, Iconic gear, Advancement points and changes", async ({ gm }) => {
   const kept = await gm.evaluate(async (name) => {
     const g = /** @type {any} */ (game);
     for (const app of [...foundry.applications.instances.values()]) if (app instanceof foundry.applications.api.DocumentSheetV2) await app.close();
@@ -36,17 +36,17 @@ test("the hero sheet stores Wealth, Lifestyle level, extra points, signature gea
   await sheet.locator("[name='flags.sots-extras.sheet.lifestyleLevel']").selectOption({ label: "Level two" });
   await expect.poll(async () => Number((await flags()).lifestyleLevel)).toBe(2);
 
-  const extra = sheet.locator(".sots-allegiances [data-field=extra]");
+  const extra = sheet.locator(".sots-allegiances [data-field=unranked]");
   await extra.fill("2");
   await extra.press("Tab");
-  await expect.poll(async () => (await flags()).allegiances[0].extra).toBe(2);
+  await expect.poll(async () => (await flags()).allegiances[0].unranked).toBe(2);
   // the pool still stays within the rating
   expect((await flags()).allegiances[0].pool).toBe(1);
 
   await sheet.locator(".sots-tabs [data-tab=inventory]").click();
-  await sheet.locator(".sots-entry", { has: gm.locator("input[value='A blade']") }).locator("[data-action=signature]").click();
-  await expect.poll(() => gm.evaluate((name) => /** @type {any} */ (game).actors.getName(name).items.getName("A blade").getFlag("sots-extras", "signature"), NAME)).toBe(true);
-  await expect(sheet.locator(".sots-signature-count")).toBeVisible();
+  await sheet.locator(".sots-entry", { has: gm.locator("input[value='A blade']") }).locator("[data-action=iconic]").click();
+  await expect.poll(() => gm.evaluate((name) => /** @type {any} */ (game).actors.getName(name).items.getName("A blade").getFlag("sots-extras", "iconic"), NAME)).toBe(true);
+  await expect(sheet.locator(".sots-iconic-count")).toBeVisible();
 
   const changes = sheet.locator("[data-list-name=changes]");
   await changes.locator("[data-action=addEntry]").click();
@@ -55,13 +55,13 @@ test("the hero sheet stores Wealth, Lifestyle level, extra points, signature gea
   await expect.poll(async () => (await flags()).changes?.[0]?.text).toBe("A lasting change");
 
   await sheet.locator(".sots-tabs [data-tab=abilities]").click();
-  const build = sheet.locator("[data-list-name=spends]");
-  await build.locator("[name='flags.sots-extras.sheet.earned']").fill("4");
-  await build.locator("[name='flags.sots-extras.sheet.earned']").press("Tab");
+  const build = sheet.locator("[data-list-name=advances]");
+  await build.locator("[name='flags.sots-extras.sheet.advanceEarned']").fill("4");
+  await build.locator("[name='flags.sots-extras.sheet.advanceEarned']").press("Tab");
   await build.locator("[data-action=addEntry]").click();
   await build.locator("[data-field=cost]").fill("3");
   await build.locator("[data-field=cost]").press("Tab");
-  await expect(build.locator(".sots-build-left")).toHaveText("1");
+  await expect(build.locator(".sots-advance-left")).toHaveText("1");
 
   await sheet.screenshot({ path: "aia-tmp/shots/hero-homes.png" });
   await sheet.locator(".sots-allegiances").screenshot({ path: "aia-tmp/shots/hero-homes-allegiance.png" });

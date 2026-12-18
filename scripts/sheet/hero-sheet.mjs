@@ -34,7 +34,7 @@ import { rollDamage, rollTest, spendInvestigative } from "./rolls.mjs";
 import { healWith } from "../rules/healing.mjs";
 import { heroBands } from "../rules/band-watch.mjs";
 import { rulesNames, rulesValues } from "../rules/rules.mjs";
-import { buildPoints, lifestyleLevels, wealthOf } from "./homes.mjs";
+import { advancement, lifestyleLevels, wealthOf } from "./homes.mjs";
 import { giveOrigin, isOrigin } from "./origin.mjs";
 import { claimRefresh } from "../rules/refresh.mjs";
 import { noteOf as pageNote } from "./notes.mjs";
@@ -217,7 +217,7 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       openImporter: HeroSheet.#onOpenImporter,
       openRules: HeroSheet.#onOpenRules,
       talent: HeroSheet.guard(HeroSheet.#onTalent),
-      signature: HeroSheet.guard(HeroSheet.#onSignature),
+      iconic: HeroSheet.guard(HeroSheet.#onIconic),
       openOrigin: HeroSheet.#onOpenOrigin,
       removeOrigin: HeroSheet.guard(HeroSheet.#onRemoveOrigin),
     },
@@ -330,11 +330,11 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       tracks,
       // a line under the tracks naming their bands
       anyBand: tracks.some((r) => r.noted),
-      gear: actor.items.filter((/** @type {any} */ i) => GEAR_TYPES.has(i.type)).sort((/** @type {any} */ a, /** @type {any} */ b) => a.sort - b.sort).map((/** @type {any} */ i) => ({ id: i.id, name: i.name, signature: Boolean(i.getFlag(MODULE_ID, "signature")) })),
-      signatureCount: actor.items.filter((/** @type {any} */ i) => GEAR_TYPES.has(i.type) && i.getFlag(MODULE_ID, "signature")).length,
+      gear: actor.items.filter((/** @type {any} */ i) => GEAR_TYPES.has(i.type)).sort((/** @type {any} */ a, /** @type {any} */ b) => a.sort - b.sort).map((/** @type {any} */ i) => ({ id: i.id, name: i.name, iconic: Boolean(i.getFlag(MODULE_ID, "iconic")) })),
+      iconicCount: actor.items.filter((/** @type {any} */ i) => GEAR_TYPES.has(i.type) && i.getFlag(MODULE_ID, "iconic")).length,
       spheres: read("spheres", sheet.spheres),
       changes: read("changes", sheet.changes),
-      build: buildPoints(sheet),
+      advance: advancement(sheet),
       missing,
       allegiances: read("allegiances", sheet.allegiances).map((a) => ({ ...a, circles: circles(CIRCLES.allegiance, a.rating, a.pool) })),
       isGM: Boolean(game.user?.isGM),
@@ -809,12 +809,12 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   }
 
   /**
-   * Marks a Gear entry as the hero's signature gear, or unmarks it: a flag on its item.
+   * Marks a Gear entry as the hero's iconic gear, or unmarks it: a flag on its item.
    * @this {HeroSheet}
    */
-  static async #onSignature(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+  static async #onIconic(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
     const item = /** @type {any} */ (this.document).items.get(target.closest("[data-gear]")?.getAttribute("data-gear") ?? "");
-    await item?.setFlag(MODULE_ID, "signature", !item.getFlag(MODULE_ID, "signature"));
+    await item?.setFlag(MODULE_ID, "iconic", !item.getFlag(MODULE_ID, "iconic"));
   }
 
   /** @this {HeroSheet} */

@@ -90,7 +90,7 @@ export function registerSheets() {
       sotsGroup: `modules/${MODULE_ID}/templates/hero-group.hbs`,
       sotsSwords: `modules/${MODULE_ID}/templates/swords.hbs`,
       sotsBuckets: `modules/${MODULE_ID}/templates/hero-buckets.hbs`,
-      sotsBuild: `modules/${MODULE_ID}/templates/hero-build.hbs`,
+      sotsAdvance: `modules/${MODULE_ID}/templates/hero-advance.hbs`,
       sotsChanges: `modules/${MODULE_ID}/templates/hero-changes.hbs`,
       sotsClues: `modules/${MODULE_ID}/templates/hero-clues.hbs`,
       sotsJournal: `modules/${MODULE_ID}/templates/hero-journal.hbs`,

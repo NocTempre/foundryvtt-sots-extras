@@ -1,7 +1,7 @@
 /**
  * The hero sheet's homes for what the book adds past the blank sheet: the
  * Lifestyle level picked from the GM's rules values, Wealth as a count, and
- * build points earned and spent. Pure functions over what is stored.
+ * Advancement points earned and spent. Pure functions over what is stored.
  */
 import { read, unspent } from "./lists.mjs";
 
@@ -30,12 +30,12 @@ export function lifestyleLevels(names, picked) {
 export const wealthOf = (stored) => Math.max(0, Math.trunc(Number.parseInt(String(stored ?? ""), 10) || 0));
 
 /**
- * Build points as the sheet shows them: earned, the spends, and what is left.
+ * Advancement points as the sheet shows them: earned, each spend, and what is left.
  * @param {any} sheet the hero's sheet flags
  */
-export function buildPoints(sheet) {
-  const earned = Math.max(0, Math.trunc(Number(sheet?.earned) || 0));
-  return { earned, spends: read("spends", sheet?.spends), left: unspent(earned, sheet?.spends) };
+export function advancement(sheet) {
+  const earned = Math.max(0, Math.trunc(Number(sheet?.advanceEarned) || 0));
+  return { earned, advances: read("advances", sheet?.advances), left: unspent(earned, sheet?.advances) };
 }
 
 /**

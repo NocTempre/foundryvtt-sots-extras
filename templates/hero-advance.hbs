@@ -1,0 +1,22 @@
+<section class="sots-advance">
+  <h2 class="sots-banner">{{localize "SOTS-EXTRAS.Homes.Advance.Title"}}</h2>
+  <div class="sots-box sots-advance-box sots-list" data-list-name="advances" data-tooltip="{{localize 'SOTS-EXTRAS.Homes.Advance.Hint'}}">
+    <div class="sots-advance-head">
+      <label>
+        <span class="sots-label">{{localize "SOTS-EXTRAS.Homes.Advance.Earned"}}</span>
+        <input type="number" min="0" name="flags.sots-extras.sheet.advanceEarned" value="{{advance.earned}}">
+      </label>
+      <span class="sots-label">{{localize "SOTS-EXTRAS.Homes.Advance.Left"}}</span>
+      <b class="sots-advance-left">{{advance.left}}</b>
+    </div>
+    {{#each advance.advances}}
+    <div class="sots-advance-row" data-entry="{{id}}">
+      <span class="sots-handle sots-entry-handle" draggable="true" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Reorder'}}"><i class="fa-solid fa-grip-vertical"></i></span>
+      <input type="text" class="sots-lined" data-list="advances" data-field="text" value="{{text}}" aria-label="{{localize 'SOTS-EXTRAS.Homes.Advance.Spent'}}">
+      <input type="number" min="0" class="sots-lined" data-list="advances" data-field="cost" value="{{cost}}" aria-label="{{localize 'SOTS-EXTRAS.Homes.Advance.Cost'}}">
+      <button type="button" class="sots-remove" data-action="removeEntry" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Remove'}}"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    {{/each}}
+    <button type="button" class="sots-add" data-action="addEntry" data-list="advances" aria-label="{{localize 'SOTS-EXTRAS.Sheet.AddLine'}}"><i class="fa-solid fa-plus"></i></button>
+  </div>
+</section>

@@ -1,1 +1,1 @@
-- Rules values form: new groups for building a hero, build points after play, and Lifestyle levels (name, Wealth cost, social standing), typed or imported from your book.
+- Rules values form: new groups for building a hero, Advancement points after play, and Lifestyle levels (name, Wealth cost, Repute), typed or imported from your book.

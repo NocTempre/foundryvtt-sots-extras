@@ -1,0 +1,1 @@
+- The hero sheet and rules values form name Favor, Grudge, Advancement points, Iconic gear and Repute (owner's ruling: generic nouns ship as labels).

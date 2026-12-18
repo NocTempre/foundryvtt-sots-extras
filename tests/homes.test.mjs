@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addLink, buildPoints, dropLink, lifestyleLevels, wealthOf } from "../scripts/sheet/homes.mjs";
+import { addLink, advancement, dropLink, lifestyleLevels, wealthOf } from "../scripts/sheet/homes.mjs";
 
 test("only the Lifestyle levels the GM has named are offered, in order, with the hero's pick marked", () => {
   const levels = lifestyleLevels({ lifestyle1Name: "Low", lifestyle3Name: " Middle ", lifestyle5Name: "" }, 3);
@@ -18,10 +18,10 @@ test("Wealth is a count; an older sheet's typed text keeps its leading number", 
   assert.equal(wealthOf(undefined), 0);
 });
 
-test("build points show what is earned, each spend and what is left", () => {
-  const points = buildPoints({ earned: 4, spends: [{ id: "a", text: "rank", cost: 3 }] });
-  assert.deepEqual([points.earned, points.spends.length, points.left], [4, 1, 1]);
-  assert.equal(buildPoints(undefined).left, 0);
+test("Advancement points show what is earned, each spend and what is left", () => {
+  const points = advancement({ advanceEarned: 4, advances: [{ id: "a", text: "rank", cost: 3 }] });
+  assert.deepEqual([points.earned, points.advances.length, points.left], [4, 1, 1]);
+  assert.equal(advancement(undefined).left, 0);
 });
 
 test("a link list takes each key or uuid once and drops one by its value", () => {

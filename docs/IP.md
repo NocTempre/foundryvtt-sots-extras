@@ -14,9 +14,10 @@ reference to the page does.**
 | GUMSHOE SRD terms and values (tests, spends, pools, refresh, Difficulty 4) | Yes, cited to the SRD | OGL and CC BY 3.0 |
 | Neutral keys for every book item: ability1, talent3, faction7, npc5, foe2, scene4 | Yes | Even where the printed name is a common word; every real name arrives at import (owner, 2026-12-17) |
 | Names printed on the blank character sheet (its field labels, ability groups, ability and Talent names, Health, Morale, Threshold, Armor, Grit) | Yes, as the system values, with no import needed | Owner's exception, 2026-12-17; the sheet's blank lines (Allegiances, Gear, Spheres) carry no names, so what goes on them stays neutral |
+| Generic nouns for mechanics past the blank sheet: Favor, Grudge, Advancement points, Iconic gear, Repute | Yes, as lang labels, with no import needed | Owner's ruling, 2026-12-18: generic nouns, fine to ship in code. Labels for fields and mechanics only, never book items (the neutral-keys row still holds). Only these five; any other term (Drives, band names, Difficulty level names) still goes to the owner |
 | The game's name, in the title and the Community Use Policy notice | Yes | Trademark use under that policy |
 | Fonts (Uncial Antiqua, EB Garamond) with their OFL text | Yes | SIL OFL 1.1, via @fontsource |
-| Any other printed name: factions, people, places, foes, scenes | Never | Neutral label plus a locator (a key number or a hash of the folded letters); the words arrive at import |
+| Any other printed name: factions, people, places, foes, scenes | Never | Except the five nouns above; Neutral label plus a locator (a key number or a hash of the folded letters); the words arrive at import |
 | Any value read off a page (default Thresholds, Grit, band edges, costs) | Never | Imported, editable by hand, blank with its page reference until then |
 | Rules prose, paraphrase, descriptions, stat blocks, option tables | Never | Imported from the user's copy |
 | Book art, textures, images, sheet artwork | Never | A spec row names page and box; the importer renders it into the user's world |
@@ -46,4 +47,5 @@ None known. The phase 0 cleanup (2026-12-17) took the city name out of the
 theme, README and changelog, the faction and other book names out of the
 README, the printed Threshold and Grit defaults out of the preset (they start
 at 0), "Drives" and "Iconic Gear" out for the sheet's own labels, and the
-theme's stone texture out for a flat page colour.
+theme's stone texture out for a flat page colour. "Iconic gear" returns as the label of a
+mark on a Gear line under the 2026-12-18 ruling; the Gear box keeps the sheet's own label.

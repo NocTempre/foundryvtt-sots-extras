@@ -154,6 +154,10 @@ export class ClueSheet extends HandlebarsApplicationMixin(foundry.applications.s
     const context = await super._prepareContext(options);
     const item = /** @type {any} */ (this.document);
     const s = item.system;
+    const beats = beatsOf(/** @type {any} */ (sceneOf(item))?.getFlag(MODULE_ID, "adventure"));
+    // the clues of its scene it may follow from, by the key the screen finds them by
+    const others = beats.flatMap((b) => b.clues).filter((k) => k !== keyOf(item));
+    const clues = /** @type {any[]} */ (game.items?.contents ?? []).filter((i) => i.type === CLUE && others.includes(keyOf(i)));
     return Object.assign(context, {
       item,
       system: s,
@@ -165,7 +169,9 @@ export class ClueSheet extends HandlebarsApplicationMixin(foundry.applications.s
       allegianceOptions: [...allegianceChoices().map((a) => ({ value: a.uuid, label: a.name })), ...s.allegiances.filter((u) => !allegianceChoices().some((a) => a.uuid === u)).map((u) => ({ value: u, label: allegianceName(u) || t("MissingAllegiance") }))],
       unlinked: s.unlinked,
       // the beats of the clue's scene, the one it is in chosen
-      beats: beatsOf(/** @type {any} */ (sceneOf(item))?.getFlag(MODULE_ID, "adventure")).map((b, i) => ({ id: b.id, label: b.title || t("BeatN", { n: String(i + 1) }), chosen: b.clues.includes(keyOf(item)) })),
+      beats: beats.map((b, i) => ({ id: b.id, label: b.title || t("BeatN", { n: String(i + 1) }), chosen: b.clues.includes(keyOf(item)) })),
+      // shown once the clue it follows is found; a key no clue of the scene has stays listed, marked
+      follows: [{ value: "", label: t("FollowsNone") }, ...clues.map((i) => ({ value: keyOf(i), label: String(i.name) })), ...(s.after && !clues.some((i) => keyOf(i) === s.after) ? [{ value: s.after, label: t("FollowsMissing") }] : [])],
     });
   }
 

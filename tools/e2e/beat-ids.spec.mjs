@@ -1,7 +1,8 @@
 /**
  * A clue's beat is the beat's id, never its title (against the user's own
  * Losing Face PDF, named by SOTS_PDF_LF; skipped without it): the import
- * numbers each scene's beats, the clue sheet moves a clue between them,
+ * numbers each scene's beats, the clue sheet moves a clue between them and
+ * picks the clue it follows,
  * retitling a beat in the scene's settings keeps its clues, removing one
  * hands its clues to the beat before it, and an old beat gets an id on the
  * GM's load.
@@ -36,6 +37,12 @@ test("beats have ids: clues move by id, survive a retitle, and a removed beat's 
   await sheet.locator("select[name=beat]").selectOption(picked.to);
   await expect.poll(async () => (await beats()).find((b) => b.id === picked.to)?.clues.includes(picked.key)).toBe(true);
   expect((await beats()).find((b) => b.id === picked.from)?.clues).not.toContain(picked.key);
+  // and which clue of its scene it follows from, by key
+  const other = (await beats()).flatMap((b) => b.clues).find((k) => k !== picked.key);
+  await sheet.locator("select[name='system.after']").selectOption(String(other));
+  await expect.poll(() => gm.evaluate((id) => /** @type {any} */ (game).items.get(id).system.after, picked.clue)).toBe(other);
+  await sheet.locator("select[name='system.after']").selectOption("");
+  await expect.poll(() => gm.evaluate((id) => /** @type {any} */ (game).items.get(id).system.after, picked.clue)).toBe("");
   await gm.evaluate((id) => /** @type {any} */ (game).items.get(id).sheet.close(), picked.clue);
 
   // the settings form sends ids, titles and notes; a retitle keeps the clues, a removed beat's go to the one before

@@ -1,0 +1,1 @@
+- A clue's sheet picks the clue of its scene it follows from, which the import alone could set before.

@@ -48,4 +48,9 @@
       </select>
     </label>
   </div>
+  <label class="sots-clue-field">
+    <span>{{localize "SOTS-EXTRAS.Clue.Follows"}}</span>
+    <select name="system.after" {{#unless editable}}disabled{{/unless}}>{{selectOptions follows selected=system.after valueAttr="value" labelAttr="label"}}</select>
+    <p class="hint">{{localize "SOTS-EXTRAS.Clue.FollowsHint"}}</p>
+  </label>
 </div>

@@ -27,7 +27,11 @@
       "UnknownAbility": "Unknown ability ({key})",
       "MissingAllegiance": "A journal entry that is gone",
       "BeatN": "Beat {n}",
-      "NoBeats": "Set its scene first"
+      "NoBeats": "Set its scene first",
+      "Follows": "Follows",
+      "FollowsNone": "Nothing: shown from the start",
+      "FollowsMissing": "A clue this scene no longer has",
+      "FollowsHint": "Shown at the table once the clue it follows is found."
     },
     "Scene": {
       "Adventure": "Adventure scene",

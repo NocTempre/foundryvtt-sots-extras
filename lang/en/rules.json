@@ -78,7 +78,8 @@
             "key": "Key",
             "name": "Name"
           },
-          "color": "Colour of its dots"
+          "color": "Colour of its dots",
+          "icon": "Icon (a game-icons name or an image path)"
         },
         "difficulty": {
           "Title": "Difficulty quick reference",

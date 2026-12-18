@@ -110,18 +110,21 @@ export const TRACKS = [
 /**
  * The blank sheet's own groups as rows of the ability groups table: the seed
  * of the organization the GM may change (scripts/rules/tables/abilityGroups.mjs).
- * @returns {{key: string, name: string, kind: "investigative"|"general", color: string, abilities: {key: string, name: string}[]}[]}
+ * @returns {{key: string, name: string, kind: "investigative"|"general", color: string, icon: string, abilities: {key: string, name: string}[]}[]}
  */
 export function groupRows() {
   const entry = (/** @type {string} */ name) => ({ key: keyOf(name), name });
   return [
-    ...INVESTIGATIVE.map((g) => ({ key: keyOf(g.group), name: g.group, kind: /** @type {const} */ ("investigative"), color: GROUP_COLORS[keyOf(g.group)] ?? "", abilities: g.abilities.map(entry) })),
-    { key: "general", name: "General", kind: /** @type {const} */ ("general"), color: GROUP_COLORS.general ?? "", abilities: GENERAL.map((g) => entry(g.name)) },
+    ...INVESTIGATIVE.map((g) => ({ key: keyOf(g.group), name: g.group, kind: /** @type {const} */ ("investigative"), color: GROUP_COLORS[keyOf(g.group)] ?? "", icon: GROUP_ICONS[keyOf(g.group)] ?? "", abilities: g.abilities.map(entry) })),
+    { key: "general", name: "General", kind: /** @type {const} */ ("general"), color: GROUP_COLORS.general ?? "", icon: GROUP_ICONS.general ?? "", abilities: GENERAL.map((g) => entry(g.name)) },
   ];
 }
 
 /** Each printed group's starting colour, by its key; the GM changes them in the ability groups table. */
 const GROUP_COLORS = /** @type {Record<string, string>} */ ({ social: "#b5536f", sentinel: "#3f7fa0", thief: "#6b6b3a", sorcerer: "#6a4fa0", warrior: "#a8442b", general: "#7a6a50" });
+
+/** Each printed group's starting icon, a game-icons name, by its key. */
+const GROUP_ICONS = /** @type {Record<string, string>} */ ({ social: "drama-masks", sentinel: "shield-reflect", thief: "lock-picking", sorcerer: "pentacle", warrior: "crossed-swords", general: "battle-gear" });
 
 /**
  * A route as a card keeps it: left off when it does nothing.

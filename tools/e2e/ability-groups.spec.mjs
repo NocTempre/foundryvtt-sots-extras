@@ -26,6 +26,7 @@ test("the GM reorganizes the ability groups and a new hero follows them", async 
     await expect(color).toHaveJSProperty("value", "#a8442b");
     await color.locator("input[type=text]").fill("#112233");
     await color.locator("input[type=text]").press("Tab");
+    await expect(grid.locator("input[name='tables.abilityGroups.4.icon']")).toHaveValue("crossed-swords");
     // Spot Frailty leaves the Warrior group (its second entry) for Thief
     await expect(grid.locator("input[name='tables.abilityGroups.4.abilities.1.key']")).toHaveValue("spot-frailty");
     await grid.locator("[data-action=removeEntry][data-row='4'][data-entry='1']").click();

@@ -68,12 +68,15 @@
         "rules": "Rules values",
         "notes": "Notes and Allegiances",
         "adventure": "Adventure",
-        "other": "Other"
+        "other": "Other",
+        "scenes": "Scenes and clues"
       },
       "Allegiances": "Allegiances, {n}",
       "ArtOn": "{use}, p. {page}",
       "Chapters": "{n} chapters",
-      "Scenes": "{n} scenes"
+      "Scenes": "{n} scenes",
+      "Clues": "{n} clues",
+      "Anyone": "Anyone"
     }
   }
 }

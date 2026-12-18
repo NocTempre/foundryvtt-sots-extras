@@ -1,0 +1,1 @@
+- The importer's review lists each scene and, under it, each clue by who finds it and what they learn, each with its own checkbox; an unchecked one is left as the world has it.

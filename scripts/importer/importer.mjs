@@ -15,6 +15,7 @@ import { abilityNotesOf } from "./ability-notes.mjs";
 import { foeUpdate } from "./foe.mjs";
 import { heroPlan } from "./hero.mjs";
 import { writeScenes } from "../adventure/scenes.mjs";
+import { abilityName, clueName } from "../adventure/clue.mjs";
 import { openPdf, pageCut, pageImages, pagePicture, pagePreview, pageRuns } from "./pdf.mjs";
 import { addToLibrary, library, setSheetArt, sheetArt, upload } from "../sheet/art.mjs";
 import { setRules } from "../rules/rules.mjs";
@@ -675,7 +676,7 @@ const GROUPS = /** @type {Record<string, {group: string, colour: string}>} */ ({
   adventure: { group: "adventure", colour: "#33221d" },
 });
 
-/** @typedef {{key: string, group: string, colour: string, label: string, page: number, box: import("./register.mjs").Box|null, thumb: string, lines: string[], misses: string[], low: boolean}} ReviewItem */
+/** @typedef {{key: string, group: string, colour: string, label: string, page: number, box: import("./register.mjs").Box|null, thumb: string, lines: string[], misses: string[], low: boolean, sub?: boolean}} ReviewItem */
 
 /**
  * Reads every entry of a book without writing anything, so the GM can check
@@ -693,6 +694,8 @@ export async function reviewBook(reg, pdf) {
   const shown = (/** @type {unknown} */ v) => (Array.isArray(v) ? v.join(", ") : String(v)).replace(/\s+/g, " ").slice(0, 90);
   /** @type {ReviewItem[]} */
   const items = [];
+  /** @type {ReviewItem[]} the adventure's scenes and clues, listed after the rest */
+  const sceneItems = [];
   for (const [key, entry] of Object.entries(reg.entries).sort(([, a], [, b]) => rank(a) - rank(b))) {
     const { group, colour } = GROUPS[entry.kind] ?? { group: "other", colour: "#36424c" };
     const item = { key, group, colour, label: key, page: entry.page, box: /** @type {import("./register.mjs").Box|null} */ (null), thumb: "", lines: /** @type {string[]} */ ([]), misses: /** @type {string[]} */ ([]), low: false };
@@ -732,6 +735,18 @@ export async function reviewBook(reg, pdf) {
         const chapters = chaptersOf(blocks, reg.book.label, {});
         if (!chapters.length) item.misses.push("flow");
         else item.lines.push(t("Chapters", { n: String(chapters.length) }), t("Scenes", { n: String(scenesOf(blocks, entry.leads).length) }));
+        // each scene, and each clue under it, to check and keep or leave
+        if (entry.clues) {
+          const foeNames = items.filter((i) => i.group === "foes").map((i) => i.label.split(/[,(]/)[0].trim());
+          for (const scene of typedScenes(blocks, SHEET_ABILITIES, entry.clues, foeNames)) {
+            const clues = scene.sections.flatMap((x) => x.clues);
+            sceneItems.push({ key: `scene:${scene.n}`, group: "scenes", colour: "#22234a", label: scene.title, page: scene.from, box: null, thumb: "", lines: [t("Clues", { n: String(clues.length) }), ...(scene.revelation ? [scene.revelation] : [])], misses: [], low: false });
+            for (const c of clues) {
+              const who = c.general ? [t("Anyone")] : [...c.abilities.map(abilityName), ...c.allegiances];
+              sceneItems.push({ key: `clue:${c.id}`, group: "scenes", colour: "#22234a", label: clueName(c, abilityName), page: scene.from, box: null, thumb: "", lines: [c.text, ...(c.gm ? [`GM: ${c.gm}`] : []), who.join(", ")], misses: who.length ? [] : ["who"], low: !who.length, sub: true });
+            }
+          }
+        }
       }
     } else {
       const read = await readValues(reg, entry, pdf, pages);
@@ -749,6 +764,7 @@ export async function reviewBook(reg, pdf) {
     item.low = item.misses.length > 0;
     items.push(item);
   }
+  items.push(...sceneItems);
   // a foe or person shows the figure the book draws them with
   for (const item of items) {
     const figure = Object.entries(reg.entries).find(([, e]) => e.kind === "art" && (e.foe === item.key || e.npc === item.key));

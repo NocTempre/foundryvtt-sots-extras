@@ -1444,6 +1444,10 @@
   padding: 2px 6px;
 }
 
+.sots-extras.sots-importer .sots-importer-item.is-sub {
+  padding-left: 20px;
+}
+
 .sots-extras.sots-importer .sots-importer-item.is-on {
   background: #e4ddd1;
 }

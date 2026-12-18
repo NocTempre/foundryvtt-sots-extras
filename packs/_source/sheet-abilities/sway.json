@@ -22,7 +22,6 @@
   "flags": {
     "sots-extras": {
       "key": "sway",
-      "talent": "Play to the Crowd",
       "role": {
         "hurts": [
           "morale"

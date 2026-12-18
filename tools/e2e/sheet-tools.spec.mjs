@@ -79,7 +79,15 @@ test("an unimported sheet points to the import; groups fold and stay folded, pag
       const morale = actor.items.find((/** @type {any} */ i) => i.getFlag("sots-extras", "key") === "morale");
       await morale.update({ system: { rating: 8, pool: 8 } });
       const doc = await actor.getTokenDocument({ x: 400, y: 400 });
-      const [token] = await g.scenes.viewed.createEmbeddedDocuments("Token", [doc.toObject()]);
+      // a world with no scene gets one of the spec's own, deleted after
+      let scene = g.scenes.viewed;
+      if (!scene) {
+        scene = await /** @type {any} */ (foundry).documents.Scene.create({ name: "sots-extras sheet-tools scene", width: 1000, height: 800 });
+        for (let i = 0; i < 100 && /** @type {any} */ (globalThis).canvas?.loading; i++) await new Promise((r) => setTimeout(r, 100));
+        await scene.view();
+        for (let i = 0; i < 100 && /** @type {any} */ (globalThis).canvas?.loading; i++) await new Promise((r) => setTimeout(r, 100));
+      }
+      const [token] = await scene.createEmbeddedDocuments("Token", [doc.toObject()]);
       for (let i = 0; i < 50 && !token.object; i++) await new Promise((r) => setTimeout(r, 100));
       token.object.control({ releaseOthers: true });
     }, ids.actor);
@@ -117,6 +125,7 @@ test("an unimported sheet points to the import; groups fold and stay folded, pag
         if (tokens.length) await scene.deleteEmbeddedDocuments("Token", tokens);
       }
       for (const id of ids) await g.actors.get(id).delete();
+      for (const s of g.scenes.filter((/** @type {any} */ x) => x.name === "sots-extras sheet-tools scene")) await s.delete();
       await g.settings.set("sots-extras", "folded", folded);
     }, { name: NAME, folded: was });
   }

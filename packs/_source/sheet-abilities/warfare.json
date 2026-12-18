@@ -22,7 +22,6 @@
   "flags": {
     "sots-extras": {
       "key": "warfare",
-      "talent": "Cleave",
       "role": {
         "hurts": [
           "health"

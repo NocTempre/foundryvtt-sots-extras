@@ -26,27 +26,41 @@ export function notePages() {
 }
 
 /**
- * The page an ability links to, if it is there and this user may read it.
- * @param {any} item
+ * A page by its uuid, if it is there.
+ * @param {unknown} ref
  * @returns {any}
  */
-function pageOf(item) {
-  const ref = item?.getFlag?.(MODULE_ID, "ref");
-  const page = typeof ref === "string" && ref ? /** @type {any} */ (foundry.utils.fromUuidSync(ref)) : null;
+function pageAt(ref) {
+  // strict off: a page gone, or one in a compendium (never linked, see the drop), reads as none
+  const page = typeof ref === "string" && ref ? /** @type {any} */ (foundry.utils.fromUuidSync(ref, { strict: false })) : null;
   return page?.documentName === "JournalEntryPage" ? page : null;
 }
 
 /**
- * The HTML of the page an ability links to, for this user; null when it links
- * to none, or to one this user cannot read.
+ * The page an ability links to, if it is there.
  * @param {any} item
+ * @returns {any}
+ */
+const pageOf = (item) => pageAt(item?.getFlag?.(MODULE_ID, "ref"));
+
+/**
+ * The HTML of a page, for this user; null when there is none, or this user
+ * cannot read it.
+ * @param {unknown} ref the page's uuid
  * @returns {string|null}
  */
-export function noteOf(item) {
-  const page = pageOf(item);
+export function refNote(ref) {
+  const page = pageAt(ref);
   if (!page?.text?.content || !page.testUserPermission(game.user, "OBSERVER")) return null;
   return String(page.text.content);
 }
+
+/**
+ * The HTML of the page an ability links to, for this user.
+ * @param {any} item
+ * @returns {string|null}
+ */
+export const noteOf = (item) => refNote(item?.getFlag?.(MODULE_ID, "ref"));
 
 /**
  * Links every hero ability that has a key and no page it can reach to the

@@ -39,7 +39,7 @@ test("a key is offered only for the item's own kind", () => {
 });
 
 test("a copy is born with the flags of the printed ability it was made from", () => {
-  assert.deepEqual(birthFlags({ name: "Warfare", type: "generalAbility" }), { key: "warfare", talent: "Cleave", role: defaultRole("warfare") });
+  assert.deepEqual(birthFlags({ name: "Warfare", type: "generalAbility" }), { key: "warfare", role: defaultRole("warfare") });
   assert.deepEqual(birthFlags({ name: "Charm", type: "investigativeAbility" }), { key: "charm", role: defaultRole("charm") });
   assert.deepEqual(birthFlags({ name: "Health", type: "generalAbility", system: { linkToResource: true, resourceId: "health" } }), { key: "health", track: true });
   assert.equal(birthFlags({ name: "Charm", type: "generalAbility" }), null);

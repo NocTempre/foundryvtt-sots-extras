@@ -118,6 +118,9 @@
           "health": "Health",
           "morale": "Morale"
         }
+      },
+      "Link": {
+        "Compendium": "{name}: link the world's copy, not the compendium's. Import it from the compendium first."
       }
     },
     "Roll": {

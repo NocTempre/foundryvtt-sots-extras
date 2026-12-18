@@ -84,7 +84,7 @@ export function birthFlags(data) {
   }
   const entry = keysFor(String(data.type)).find((a) => a.name === data.name);
   if (!entry) return null;
-  return entry.kind === "general" ? { key: entry.key, talent: entry.talent, role: defaultRole(entry.key) } : { key: entry.key, role: defaultRole(entry.key) };
+  return { key: entry.key, role: defaultRole(entry.key) };
 }
 
 /**

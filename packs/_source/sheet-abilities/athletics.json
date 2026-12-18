@@ -22,7 +22,6 @@
   "flags": {
     "sots-extras": {
       "key": "athletics",
-      "talent": "Dodge",
       "role": {
         "hurts": [],
         "heals": "",

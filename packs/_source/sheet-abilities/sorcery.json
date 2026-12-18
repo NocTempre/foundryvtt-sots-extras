@@ -22,7 +22,6 @@
   "flags": {
     "sots-extras": {
       "key": "sorcery",
-      "talent": "Blast",
       "role": {
         "hurts": [
           "health",

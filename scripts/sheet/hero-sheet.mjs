@@ -38,7 +38,8 @@ import { getTable } from "../rules/table-store.mjs";
 import { advancement, lifestyleLevels, wealthOf } from "./homes.mjs";
 import { giveOrigin, isOrigin } from "./origin.mjs";
 import { claimRefresh } from "../rules/refresh.mjs";
-import { noteOf as pageNote } from "./notes.mjs";
+import { noteOf as pageNote, refNote } from "./notes.mjs";
+import { isAbilityItem } from "./ability-item.mjs";
 import { pickPortrait } from "./art-picker.mjs";
 import { CLUE } from "../adventure/clue.mjs";
 import { foundClues, giveClue, takeClue } from "../adventure/found.mjs";
@@ -97,6 +98,17 @@ const refill = (/** @type {Event} */ event) => event.type === "contextmenu";
 
 /** The client setting that holds the groups this user keeps folded. */
 export const FOLDED = "folded";
+
+/**
+ * The Talent item a General ability links to (`flags.<module>.talent`), if it is there.
+ * @param {any} item
+ * @returns {any}
+ */
+function talentOf(item) {
+  const ref = item.getFlag(MODULE_ID, "talent");
+  const found = typeof ref === "string" && ref ? /** @type {any} */ (foundry.utils.fromUuidSync(ref, { strict: false })) : null;
+  return found?.system && isAbilityItem(found, "talent") ? found : null;
+}
 
 /** The client setting that picks the hero sheet's layout: page tabs, or the full printed page. */
 export const LAYOUT = "sheetLayout";
@@ -268,12 +280,13 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     }));
     const generalItems = placed("generalAbility").map((r) => ({ ...r, category: "General" }));
     const general = /** @type {any[]} */ (groupAbilities(generalItems, ["General"])[0].rows).map(({ item, ...r }) => {
-      // a new hero's copies lose their flags: the printed ability's own data stands in
-      const printed = ability(r.key);
-      const talent = String(item.getFlag(MODULE_ID, "talent") ?? item.system.unlocks?.[0]?.description ?? printed?.talent ?? "");
+      // the Talent's name is the system's unlock, as the GM edits it; a linked Talent item gives its page
+      const linked = talentOf(item);
+      const talent = String(item.system.unlocks?.[0]?.description || ability(r.key)?.talent || "");
       return {
         ...r,
         talent,
+        talentNotes: refNote(linked?.system?.ref),
         combat: roleOf(item, MODULE_ID).hurts.length > 0,
         talentUse: roleOf(item, MODULE_ID).talentUse,
         notes: noteOf({ ...r, item }),
@@ -289,7 +302,7 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       .map((r) => {
         const at = rank({ unlocks: actor.items.get(r.id)?.system.unlocks?.[0]?.rating });
         const use = r.talentUse === "dodge" ? "card" : r.talentUse === "heal" ? "heal" : r.combat ? "attack" : "announce";
-        return { id: r.id, name: r.talent, ability: r.name, notes: r.notes, open: r.rating >= at, at, use, usable: use !== "card", hint: t(`Talent.${use}`) };
+        return { id: r.id, name: r.talent, ability: r.name, notes: r.talentNotes ?? r.notes, open: r.rating >= at, at, use, usable: use !== "card", hint: t(`Talent.${use}`) };
       });
     const stats = actor.system.stats ?? {};
     const bands = heroBands(actor);
@@ -401,8 +414,8 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     });
     if (!answer) return;
     const key = String(answer.key ?? "");
-    // a new key brings what its printed ability does; the GM changes that after
-    await item.update({ [`flags.${MODULE_ID}.key`]: key, [`flags.${MODULE_ID}.role`]: defaultRole(key) });
+    // a new printed key brings what its ability does; keeping the key, or clearing it, keeps the role the GM set
+    await item.update({ [`flags.${MODULE_ID}.key`]: key, ...(key && key !== now ? { [`flags.${MODULE_ID}.role`]: defaultRole(key) } : {}) });
   }
 
   /**
@@ -728,6 +741,22 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       if (this.isEditable && /** @type {any} */ (item).parent?.uuid !== this.document.uuid) await giveOrigin(this.document, item);
       return null;
     }
+    const onTalent = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (event.target)?.closest?.("[data-talent-drop]"));
+    if (onTalent && isAbilityItem(item, "talent")) {
+      // a Talent item dropped on a Talent: the ability links to it and takes its name
+      const owner = this.isEditable ? this.#item(onTalent) : null;
+      const doc = /** @type {any} */ (item);
+      // a link is read as the sheet draws, which cannot open a compendium: the world's copy is linked
+      if (doc.inCompendium) {
+        ui.notifications?.warn(t("Link.Compendium", { name: doc.name }), { console: false });
+        return null;
+      }
+      const ref = doc.parent ? String(doc.getFlag(MODULE_ID, "source") ?? doc.uuid) : doc.uuid;
+      const unlocks = [...(owner?.system.unlocks ?? [])];
+      unlocks[0] = { ...(unlocks[0] ?? {}), description: doc.name };
+      if (owner) await owner.update({ [`flags.${MODULE_ID}.talent`]: ref, "system.unlocks": unlocks });
+      return null;
+    }
     if (/** @type {any} */ (item).type === CLUE) {
       // a world clue dropped on a hero: the GM gives it; a clue already on an actor drops as Foundry drops it
       if (/** @type {any} */ (item).parent) return super._onDropItem(event, item);
@@ -862,7 +891,9 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const row = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (event.target)?.closest?.(".sots-row[data-item-id], .sots-grow-row[data-item-id]"));
     if (data?.type === "JournalEntryPage" && row) {
       const item = this.isEditable ? this.#item(row) : null;
-      if (item && data.uuid) await item.setFlag(MODULE_ID, "ref", data.uuid);
+      // the hover reads the page as the sheet draws, which cannot open a compendium
+      if (String(data.uuid ?? "").startsWith("Compendium.")) ui.notifications?.warn(t("Link.Compendium", { name: String(item?.name ?? "") }), { console: false });
+      else if (item && data.uuid) await item.setFlag(MODULE_ID, "ref", data.uuid);
       return;
     }
     if (data?.type === "JournalEntry" && /** @type {HTMLElement} */ (event.target)?.closest?.("[data-journal-drop]")) {

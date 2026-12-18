@@ -22,7 +22,6 @@
   "flags": {
     "sots-extras": {
       "key": "bind-wounds",
-      "talent": "Plenty of Leeches",
       "role": {
         "hurts": [],
         "heals": "health",

@@ -61,3 +61,44 @@ test("a player hovering an ability's name reads its note", async ({ gm, player }
     }, /** @type {const} */ ([HERO, JOURNAL]));
   }
 });
+
+test("a Talent item dropped on a Talent names it and shows its page", async ({ gm }) => {
+  const HERO2 = "sots-extras talent hero";
+  const TALENT = "sots-extras talent item";
+  try {
+    const uuid = await gm.evaluate(async ([hero, journal, talent]) => {
+      const g = /** @type {any} */ (game);
+      const F = /** @type {any} */ (foundry);
+      for (const a of g.actors.filter((/** @type {any} */ x) => x.name === hero)) await a.delete();
+      for (const j of g.journal.filter((/** @type {any} */ x) => x.name === journal)) await j.delete();
+      for (const i of g.items.filter((/** @type {any} */ x) => x.name === talent)) await i.delete();
+      const j = await F.documents.JournalEntry.create({ name: journal, pages: [{ name: "Leap", type: "text", text: { content: "<p>Made-up note on a leap.</p>" } }] });
+      const item = await F.documents.Item.create({ name: talent, type: "sots-extras.ability", system: { kind: "talent", ref: j.pages.contents[0].uuid } });
+      const pc = await F.documents.Actor.create({ name: hero, type: "pc" });
+      for (let i = 0; i < 100 && pc.items.size < 35; i++) await new Promise((r) => setTimeout(r, 100));
+      await pc.sheet.render({ force: true, position: { left: 10, top: 10, width: 900, height: 900 } });
+      return item.uuid;
+    }, /** @type {const} */ ([HERO2, JOURNAL, TALENT]));
+    const sheet = gm.locator(".sots-hero:not(.sots-foe)");
+    const athletics = sheet.locator(".sots-talent", { hasText: "Athletics" });
+    await expect(athletics.locator("b")).toHaveText("Dodge");
+    const drop = await gm.evaluateHandle((u) => {
+      const dt = new DataTransfer();
+      dt.setData("text/plain", JSON.stringify({ type: "Item", uuid: u }));
+      return dt;
+    }, uuid);
+    await athletics.dispatchEvent("drop", { dataTransfer: drop });
+    await expect(athletics.locator("b")).toHaveText(TALENT);
+    await athletics.hover();
+    await expect(gm.locator("#tooltip.sots-note-tip")).toHaveText("Made-up note on a leap.");
+  } finally {
+    await gm.evaluate(async ([hero, journal, talent]) => {
+      const g = /** @type {any} */ (game);
+      const F = /** @type {any} */ (foundry);
+      for (const app of [...F.applications.instances.values()]) if (app instanceof F.applications.api.DocumentSheetV2) await app.close();
+      for (const a of g.actors.filter((/** @type {any} */ x) => x.name === hero)) await a.delete();
+      for (const j of g.journal.filter((/** @type {any} */ x) => x.name === journal)) await j.delete();
+      for (const i of g.items.filter((/** @type {any} */ x) => x.name === talent)) await i.delete();
+    }, /** @type {const} */ ([HERO2, JOURNAL, TALENT]));
+  }
+});

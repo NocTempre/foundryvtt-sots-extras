@@ -22,7 +22,6 @@
   "flags": {
     "sots-extras": {
       "key": "burglary",
-      "talent": "Fast Hands",
       "role": {
         "hurts": [],
         "heals": "",

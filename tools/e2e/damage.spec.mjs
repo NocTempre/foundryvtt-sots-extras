@@ -44,6 +44,8 @@ test("damage names its target and applies itself less Armor; an attack reads the
       await pc.update({ "system.stats.moraleThreshold": 4 });
       const npc = await F.documents.Actor.create({ name: foe, type: "npc", system: { stats: { armor: 1 }, resources: { health: { min: -12, value: 10, max: 10 } } }, items: [{ name: "Sway", type: "sots-extras.ability", system: { kind: "attack", ability: "sway", tracks: ["morale"] } }] });
       const s = await F.documents.Scene.create({ name: scene, width: 1000, height: 800 });
+      // targets left from an earlier scene animate their arrows into the new one
+      for (const t of [...g.user.targets]) t.setTarget(false, { releaseOthers: false });
       for (let i = 0; i < 100 && /** @type {any} */ (globalThis).canvas?.loading; i++) await new Promise((r) => setTimeout(r, 100));
       await s.view();
       for (let i = 0; i < 100 && /** @type {any} */ (globalThis).canvas?.loading; i++) await new Promise((r) => setTimeout(r, 100));
@@ -58,7 +60,7 @@ test("damage names its target and applies itself less Armor; an attack reads the
         const c = /** @type {any} */ (globalThis).canvas;
         for (const t of c.tokens.placeables) t.setTarget(t.name === n, { releaseOthers: false });
       }, name);
-    await expect.poll(() => gm.evaluate(() => /** @type {any} */ (globalThis).canvas.tokens.placeables.length)).toBe(3);
+    await expect.poll(() => gm.evaluate(() => /** @type {any} */ (globalThis).canvas.tokens.placeables.filter((/** @type {any} */ t) => t.targetArrows).length)).toBe(3);
 
     // the chat log open in the sidebar, where the cards are read and clicked
     await gm.evaluate(() => {
@@ -81,7 +83,7 @@ test("damage names its target and applies itself less Armor; an attack reads the
     // one click applies it
     await card.locator("[data-sots-apply=health]").click();
     await expect(card.locator(".sots-card-done")).toHaveText(`${taken} applied to Health`);
-    expect(await foeHealth()).toBe(10 - taken);
+    await expect.poll(foeHealth).toBe(10 - taken);
 
     // the hero's Warfare test, the system's own card: its Difficulty is the foe's
     // Health Threshold, its target line says so, and a hit rolls its damage onto
@@ -99,7 +101,8 @@ test("damage names its target and applies itself less Armor; an attack reads the
     await test.screenshot({ path: "aia-tmp/shots/attack-apply.png" });
     await test.locator("[data-sots-apply=health]").click();
     await expect(test.locator(".sots-card-done")).toHaveText(`${Math.max(0, rolled - 1)} applied to Health`);
-    await expect.poll(foeHealth).toBe(Math.max(0, healthNow - Math.max(0, rolled - 1)));
+    // Health runs below 0, down to its typed low end
+    await expect.poll(foeHealth).toBe(healthNow - Math.max(0, rolled - 1));
     await expect(gm.locator("#sidebar .chat-message").last()).toHaveAttribute("data-message-id", String(await test.getAttribute("data-message-id")));
 
     // against two targets, the damage roll names only the one the attack hit
@@ -136,7 +139,6 @@ test("damage names its target and applies itself less Armor; an attack reads the
     // at least 1 + 2 + 5 = 8 against Threshold 1: a critical, and three more foes in reach
     await expect(boosted.locator(".is-crit")).toHaveText("critical");
     await expect(boosted.locator(".sots-card-extra")).toHaveText(/may also attack [3-6] more nearby/);
-    await boosted.screenshot({ path: "aia-tmp/shots/attack-card.png" });
     expect(await gm.evaluate((name) => {
       const pc = /** @type {any} */ (game).actors.getName(name);
       return [pc.getFlag("sots-extras", "sheet").best[0].mark, pc.items.find((/** @type {any} */ i) => i.type === "investigativeAbility").system.pool];
@@ -144,6 +146,7 @@ test("damage names its target and applies itself less Armor; an attack reads the
     // the dice the hit earned: the spend's floor and the critical's die
     await expect(boosted.locator(".sots-card-damage")).toContainText("1d6min2 + 1d6");
     expect(Number(await boosted.locator(".sots-card-damage b").textContent())).toBeGreaterThanOrEqual(3);
+    await boosted.screenshot({ path: "aia-tmp/shots/attack-card.png" });
 
     // a maneuver: no damage roll; the defender accepts the effect or takes the
     // result less the rules' value (made up here)
@@ -157,7 +160,7 @@ test("damage names its target and applies itself less Armor; an attack reads the
     const result = Number(await move.locator(".dice-total").first().textContent());
     await move.locator("[data-sots-maneuver=take]").click();
     await expect(move.locator(".sots-card-done")).toHaveText(`took ${result - 1} Health instead`);
-    expect(await foeHealth()).toBe(before - (result - 1));
+    await expect.poll(foeHealth).toBe(before - (result - 1));
     await gm.evaluate(() => /** @type {any} */ (game).settings.set("sots-extras", "rules", {}));
 
     // a hand-made ability with no printed key does damage once the GM says what
@@ -175,9 +178,13 @@ test("damage names its target and applies itself less Armor; an attack reads the
     await does.locator("[name=health]").check();
     await does.locator("button[data-action=ok]").click();
     await expect(does).toHaveCount(0);
+    await expect(knife.locator("[data-action=damage]")).toHaveCount(1);
+    const cards = gm.locator("#sidebar .chat-message");
+    let count = await cards.count();
     await knife.locator("[data-action=damage]").click();
     await answer(gm, { dice: "1d6", modifier: "2" });
-    const thrown = gm.locator("#sidebar .chat-message").last();
+    await expect(cards).toHaveCount(count + 1);
+    const thrown = cards.last();
     const knifeTaken = Math.max(0, Number(await thrown.locator(".dice-total").first().textContent()) - 1);
     await thrown.locator("[data-sots-apply=health]").click();
     await expect(thrown.locator(".sots-card-done")).toHaveText(`${knifeTaken} applied to Health`);
@@ -191,9 +198,12 @@ test("damage names its target and applies itself less Armor; an attack reads the
     await pick.locator("[name=track]").selectOption("morale");
     await pick.locator("button[data-action=ok]").click();
     await expect(pick).toHaveCount(0);
+    await expect.poll(() => gm.evaluate((n) => /** @type {any} */ (game).actors.getName(n).items.getName("Sorcery").getFlag("sots-extras", "role").track, HERO)).toBe("morale");
+    count = await cards.count();
     await sorcery.locator("[data-action=damage]").click();
     await answer(gm, { dice: "1d6" });
-    const spell = gm.locator("#sidebar .chat-message").last();
+    await expect(cards).toHaveCount(count + 1);
+    const spell = cards.last();
     await expect(spell.locator("[data-sots-apply=morale]")).toHaveCount(1);
     await expect(spell.locator("[data-sots-apply=health]")).toHaveCount(0);
 
@@ -221,6 +231,9 @@ test("damage names its target and applies itself less Armor; an attack reads the
       const g = /** @type {any} */ (game);
       const F = /** @type {any} */ (foundry);
       for (const app of [...F.applications.instances.values()]) if (app instanceof F.applications.api.DocumentSheetV2) await app.close();
+      // a target's arrows still animating when its scene goes away break core's ticker
+      for (const t of [...g.user.targets]) t.setTarget(false, { releaseOthers: false });
+      await new Promise((r) => setTimeout(r, 500));
       // core refuses a scene switch while the current one still loads
       for (let i = 0; i < 100 && /** @type {any} */ (globalThis).canvas?.loading; i++) await new Promise((r) => setTimeout(r, 100));
       if (previous) await g.scenes.get(previous)?.view();

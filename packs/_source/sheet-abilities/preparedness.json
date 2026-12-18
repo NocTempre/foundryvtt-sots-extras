@@ -22,7 +22,6 @@
   "flags": {
     "sots-extras": {
       "key": "preparedness",
-      "talent": "Flashback",
       "role": {
         "hurts": [],
         "heals": "",

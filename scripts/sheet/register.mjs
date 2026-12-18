@@ -141,8 +141,11 @@ function missingFlags(i) {
   if (i.type !== "investigativeAbility" && i.type !== "generalAbility") return null;
   const key = i.getFlag(MODULE_ID, "key");
   if (key === undefined) return birthFlags(i);
-  if (!key || i.getFlag(MODULE_ID, "track") || i.getFlag(MODULE_ID, "role") !== undefined) return null;
-  return { role: defaultRole(key) };
+  // the Talent's name once sat in the talent flag; the flag is now a Talent item's uuid
+  const talent = i.getFlag(MODULE_ID, "talent");
+  const oldTalent = typeof talent === "string" && !/^(Item|Compendium|Actor)\./.test(talent) ? { talent: new (/** @type {any} */ (foundry).data.operators.ForcedDeletion)() } : {};
+  if (!key || i.getFlag(MODULE_ID, "track") || i.getFlag(MODULE_ID, "role") !== undefined) return Object.keys(oldTalent).length ? oldTalent : null;
+  return { role: defaultRole(key), ...oldTalent };
 }
 
 /** Gives every hero's sheet ability the key and role it was printed with, where it has none. */

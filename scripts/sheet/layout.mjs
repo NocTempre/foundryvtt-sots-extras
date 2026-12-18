@@ -139,7 +139,7 @@ export function sheetAbilities(moduleId) {
         // the Talent's name only; what it does arrives by import
         unlocks: [{ id: keyOf(talent), rating: TALENT_CIRCLE, description: talent }],
       },
-      flags: flag(keyOf(name), { talent, role: roleFrom(printed) }),
+      flags: flag(keyOf(name), { role: roleFrom(printed) }),
     });
   }
   for (const { name, key } of TRACKS) {

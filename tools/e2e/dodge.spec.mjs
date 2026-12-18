@@ -24,6 +24,8 @@ test("a hero with the Athletics Talent dodges a Warfare hit", async ({ gm }) => 
       await pc.items.find((/** @type {any} */ i) => i.name === "Athletics").update({ "system.rating": 6, "system.pool": 6 });
       const npc = await F.documents.Actor.create({ name: foe, type: "npc", items: [{ name: "Warfare", type: "sots-extras.ability", system: { kind: "attack", ability: "warfare", tracks: ["health"], dodgeable: true } }] });
       const s = await F.documents.Scene.create({ name: scene, width: 1000, height: 800 });
+      // targets left from an earlier scene animate their arrows into the new one
+      for (const t of [...g.user.targets]) t.setTarget(false, { releaseOthers: false });
       for (let i = 0; i < 100 && /** @type {any} */ (globalThis).canvas?.loading; i++) await new Promise((r) => setTimeout(r, 100));
       await s.view();
       for (let i = 0; i < 100 && /** @type {any} */ (globalThis).canvas?.loading; i++) await new Promise((r) => setTimeout(r, 100));
@@ -32,7 +34,7 @@ test("a hero with the Athletics Talent dodges a Warfare hit", async ({ gm }) => 
       ui.sidebar.expand?.();
       ui.sidebar.changeTab("chat", "primary");
     }, /** @type {const} */ ([HERO, FOE, SCENE]));
-    await expect.poll(() => gm.evaluate(() => /** @type {any} */ (globalThis).canvas.tokens.placeables.length)).toBe(2);
+    await expect.poll(() => gm.evaluate(() => /** @type {any} */ (globalThis).canvas.tokens.placeables.filter((/** @type {any} */ t) => t.targetArrows).length)).toBe(2);
     await gm.evaluate((n) => {
       for (const t of /** @type {any} */ (globalThis).canvas.tokens.placeables) t.setTarget(t.name === n, { releaseOthers: false });
     }, HERO);
@@ -58,6 +60,9 @@ test("a hero with the Athletics Talent dodges a Warfare hit", async ({ gm }) => 
       const g = /** @type {any} */ (game);
       const F = /** @type {any} */ (foundry);
       for (const app of [...F.applications.instances.values()]) if (app instanceof F.applications.api.DocumentSheetV2) await app.close();
+      // a target's arrows still animating when its scene goes away break core's ticker
+      for (const t of [...g.user.targets]) t.setTarget(false, { releaseOthers: false });
+      await new Promise((r) => setTimeout(r, 500));
       // core refuses a scene switch while the current one still loads
       for (let i = 0; i < 100 && /** @type {any} */ (globalThis).canvas?.loading; i++) await new Promise((r) => setTimeout(r, 100));
       if (before.scene) await g.scenes.get(before.scene)?.view();

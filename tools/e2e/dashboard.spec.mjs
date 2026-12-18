@@ -7,7 +7,7 @@
  */
 import fs from "node:fs";
 import { expect, test } from "./fixtures.mjs";
-import { cleanup, importBook, pdf, register } from "./lf.mjs";
+import { cleanup, importBook, navTo, pdf, register } from "./lf.mjs";
 
 test("the dashboard shows who can find each clue, owes core clues and keeps what is found", async ({ gm }) => {
   test.skip(!pdf, "SOTS_PDF_LF names the user's own Losing Face PDF");
@@ -41,7 +41,8 @@ test("the dashboard shows who can find each clue, owes core clues and keeps what
       return { followed, second, later };
     }, foePages);
     expect(book.later, "a foe printed before the scenes is offered in one").toBeTruthy();
-    await expect(dash.locator("select[name=scene] option")).toHaveCount(5);
+    // Foundry's scene navigation lists the adventure's five scenes
+    await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).scenes.filter((/** @type {any} */ s) => s.navigation && s.getFlag("sots-extras", "adventure")).length)).toBe(5);
     // Scene 1 opens with its core clues owed, and a pregen holds a wild card
     await expect(dash.locator(".sots-dashboard-owed")).toContainText("core clues");
     await expect(dash.locator(".sots-dashboard-owed")).toContainText("Wild cards");
@@ -75,11 +76,14 @@ test("the dashboard shows who can find each clue, owes core clues and keeps what
     const go = dash.locator("[data-action=go][data-scene=\"2\"]");
     await go.click();
     await expect(go).toHaveText(/go anyway/);
-    await expect(dash.locator("select[name=scene]")).toHaveValue("1");
+    await expect(dash.locator(".sots-screen-title")).toHaveAttribute("data-n", "1");
     await go.click();
-    await expect(dash.locator("select[name=scene]")).toHaveValue("2");
+    await expect(dash.locator(".sots-screen-title")).toHaveAttribute("data-n", "2");
     await expect(dash.locator(".sots-dashboard-trail li.is-visited")).toHaveText("1");
     await expect(dash.locator(".sots-dashboard-trail li.is-current")).toHaveText("2");
+    // the table's scene is Foundry's active one, so every seat's navigation follows
+    const activeN = () => gm.evaluate(() => Number(/** @type {any} */ (game).scenes.active?.getFlag("sots-extras", "adventure")?.n));
+    await expect.poll(activeN).toBe(2);
     // the scene's foe goes into the combat tracker once, however often it is readied
     await expect(dash.locator(".sots-dashboard-foes")).toContainText(book.second.name);
     await dash.locator("[data-action=ready]").click();
@@ -87,14 +91,17 @@ test("the dashboard shows who can find each clue, owes core clues and keeps what
     readied = book.second.id;
     await expect.poll(() => gm.evaluate((id) => /** @type {any} */ (game).combat?.combatants.filter((/** @type {any} */ c) => c.actorId === id).length ?? 0, book.second.id)).toBe(1);
     // the foe printed before the scenes shows in the scene that names it
-    await dash.locator("select[name=scene]").selectOption(String(book.later.n));
+    await navTo(gm, book.later.n);
     await expect(dash.locator(".sots-dashboard-foes")).toContainText(book.later.name);
     // a scene with no clues says so, and owes nothing
-    await dash.locator("select[name=scene]").selectOption({ index: 4 });
+    await navTo(gm, 5);
     await expect(dash.locator(".sots-dashboard-empty")).toBeVisible();
+    // viewed from the navigation, it is prepared there: the table stays on Scene 2
+    await expect(dash.locator(".sots-scene-prep")).toBeVisible();
+    expect(await activeN()).toBe(2);
     await expect(dash.locator(".sots-dashboard-owed")).toHaveCount(0);
     // a re-import rewrites the scenes and keeps what was found
-    await dash.locator("select[name=scene]").selectOption({ index: 0 });
+    await navTo(gm, 1);
     await importBook(gm);
     await expect(dash.locator(`[data-clue="${book.followed}"] .sots-dashboard-found`)).toBeVisible();
   } finally {

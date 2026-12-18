@@ -57,3 +57,17 @@ export async function importBook(gm) {
   await gm.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-importer")?.close());
 }
 
+
+/**
+ * Opens the running adventure's scene `n` from Foundry's own scene navigation,
+ * as a GM does to prepare it on the scene screen.
+ * @param {import("@playwright/test").Page} gm
+ * @param {number} n
+ */
+export async function navTo(gm, n) {
+  const id = await gm.evaluate((k) => /** @type {any} */ (game).scenes.find((/** @type {any} */ s) => s.navigation && Number(s.getFlag("sots-extras", "adventure")?.n) === k)?.id ?? "", n);
+  const item = gm.locator(`#scene-navigation .scene[data-scene-id="${id}"]`);
+  // the navigation shows the other scenes once expanded, as a click on its toggle does
+  if (!(await item.isVisible())) await gm.locator("#scene-navigation [data-action=toggleExpand]").click();
+  await item.click();
+}

@@ -46,7 +46,7 @@ test("a session runs from the dashboard with the imported rules", async ({ gm, p
       return { id: pc.id, name: pc.name };
     }, playerId);
     const dash = gm.locator("#sots-extras-dashboard");
-    await expect(dash.locator("select[name=scene]")).toHaveValue("1");
+    await expect(dash.locator(".sots-screen-title")).toHaveAttribute("data-n", "1");
 
     // a clue the player's hero can find, marked found by them
     // hero-first: look through their hero in the cast, reveal the first clue offered, then back to every clue
@@ -64,8 +64,10 @@ test("a session runs from the dashboard with the imported rules", async ({ gm, p
     // on to Scene 2 (a second click if a core clue is still owed), and its foe readied
     const go = dash.locator("[data-action=go][data-scene=\"2\"]");
     await go.click();
-    if ((await dash.locator("select[name=scene]").inputValue()) === "1") await go.click();
-    await expect(dash.locator("select[name=scene]")).toHaveValue("2");
+    if ((await dash.locator(".sots-screen-title").getAttribute("data-n")) === "1") await go.click();
+    await expect(dash.locator(".sots-screen-title")).toHaveAttribute("data-n", "2");
+    // the table's scene is Foundry's active one: the player's canvas moves there before anything else happens
+    await expect.poll(() => player.evaluate(() => { const c = /** @type {any} */ (globalThis).canvas; return c?.ready ? Number(c.scene?.getFlag("sots-extras", "adventure")?.n) : 0; }), { timeout: 30_000 }).toBe(2);
     await dash.locator("[data-action=ready]").click();
     const foe = await gm.evaluate(async ([scene, heroId]) => {
       const g = /** @type {any} */ (game);
@@ -85,7 +87,8 @@ test("a session runs from the dashboard with the imported rules", async ({ gm, p
     expect(foe.refresh, "the foe's Refresh tokens came with the import").toBeGreaterThan(0);
 
     // the player targets the foe and attacks from their sheet
-    await expect.poll(() => player.evaluate((id) => Boolean(/** @type {any} */ (globalThis).canvas?.tokens?.get(id)), foe.token)).toBe(true);
+    // drawn, not only listed: the canvas may still be drawing the scene the GM just activated
+    await expect.poll(() => player.evaluate((id) => { const c = /** @type {any} */ (globalThis).canvas; return Boolean(c?.ready && c.tokens?.get(id)?.targetArrows); }, foe.token)).toBe(true);
     await player.evaluate(async ([id, heroId]) => {
       const g = /** @type {any} */ (game);
       /** @type {any} */ (globalThis).canvas.tokens.get(id).setTarget(true, { releaseOthers: true });

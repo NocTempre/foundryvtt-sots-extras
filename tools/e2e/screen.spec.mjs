@@ -45,7 +45,7 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     }, playerId);
     await open(gm);
     const dash = gm.locator("#sots-extras-dashboard");
-    await expect(dash.locator("select[name=scene]")).toHaveValue("1");
+    await expect(dash.locator(".sots-screen-title")).toHaveAttribute("data-n", "1");
     // what Scene 1 reveals is pinned under the stage, for the GM
     await expect(dash.locator(".sots-screen-revelation")).not.toBeEmpty();
 
@@ -112,7 +112,7 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     if (await present.count()) await expect(mine.locator(".sots-screen-presented img")).toBeVisible();
     await expect(mine.locator(".sots-screen-speaker")).toContainText(line.slice(0, 20));
     await expect(mine.locator(".sots-dashboard-clue")).toHaveCount(0);
-    await expect(mine.locator("select[name=scene]")).toHaveCount(0);
+    await expect(mine.locator(".sots-screen-title[data-n]")).toHaveCount(0);
     const seen = (await mine.textContent()) ?? "";
     for (const secret of secrets) expect(seen.includes(secret), "a player sees nothing unfound or GM-only").toBe(false);
     // a hidden token is not in the player's strip
@@ -140,7 +140,7 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     await player.screenshot({ path: `${SHOTS}/screen-map-player.png` });
     // a scene's box opens that scene in the screen, and the player's map gains it
     await dash.locator('.sots-screen-graph [data-sots-scene="2"]').click();
-    await expect(dash.locator("select[name=scene]")).toHaveValue("2");
+    await expect(dash.locator(".sots-screen-title")).toHaveAttribute("data-n", "2");
     await expect(mine.locator('.sots-screen-graph [data-sots-scene="2"]')).toHaveCount(1);
     // the scene's settings take a picture, and a drag across it boxes a clue spot
     await gm.evaluate(() => /** @type {any} */ (game).scenes.find((/** @type {any} */ x) => x.getFlag("sots-extras", "adventure")?.book === "lf" && x.getFlag("sots-extras", "adventure")?.n === 2)?.sheet.render(true));
@@ -179,8 +179,7 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     await expect(mine.locator(".sots-screen-graph")).toHaveCount(0);
 
     // a fight on Scene 2: its foe and the heroes, who has acted, and the GM gives the first turn
-    await dash.locator("select[name=scene]").selectOption("2");
-    await expect(dash.locator("select[name=scene]")).toHaveValue("2");
+    await expect(dash.locator(".sots-screen-title")).toHaveAttribute("data-n", "2");
     await dash.locator("[data-action=mode][data-mode=fight]").click();
     const cards = dash.locator(".sots-fight-card");
     await expect.poll(() => cards.count()).toBeGreaterThanOrEqual(2);

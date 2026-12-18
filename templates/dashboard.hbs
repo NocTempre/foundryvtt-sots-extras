@@ -5,9 +5,7 @@
     {{#if adventures.length}}<select name="adventure" aria-label="{{localize "SOTS-EXTRAS.Dashboard.Adventure"}}">
       {{#each adventures}}<option value="{{id}}" {{#if current}}selected{{/if}}>{{name}}</option>{{/each}}
     </select>{{/if}}
-    <select name="scene" aria-label="{{localize "SOTS-EXTRAS.Dashboard.Scene"}}">
-      {{#each scenes}}<option value="{{n}}" {{#if current}}selected{{/if}}>{{title}}</option>{{/each}}
-    </select>
+    {{#each scenes}}{{#if current}}<b class="sots-screen-title" data-n="{{n}}">{{title}}</b>{{/if}}{{/each}}
     {{#if prepping}}<span class="sots-scene-prep" role="status">{{localize "SOTS-EXTRAS.Scene.Prepping" current=currentTitle}}</span><button type="button" class="sots-scene-current" data-action="makeCurrent">{{localize "SOTS-EXTRAS.Scene.MakeCurrent"}}</button><button type="button" data-action="leavePrep">{{localize "SOTS-EXTRAS.Scene.LeavePrep"}}</button>{{/if}}
     {{#if edit}}{{{edit.head}}}{{else if scene.kind}}<span class="sots-dashboard-kind">{{scene.kind}}</span>{{/if}}
     <ol class="sots-dashboard-trail" aria-label="{{localize "SOTS-EXTRAS.Dashboard.Trail"}}">

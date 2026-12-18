@@ -162,10 +162,10 @@ test("a scene built by hand: number, type, links and its clues", async ({ gm }) 
       await expect.poll(() => gm.evaluate((n) => /** @type {any} */ (game).scenes.getName(n).getFlag("sots-extras", "adventure").kind, SCENES[1])).toBe("Typed here");
       // the picker runs the other adventure, on its own scene, and back to this one where the table left it
       await screen.locator("select[name=adventure]").selectOption(ids[1]);
-      await expect(screen.locator("select[name=scene] option:checked")).toHaveText(OTHER.scene);
+      await expect(screen.locator(".sots-screen-title")).toHaveText(OTHER.scene);
       await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "stage").adventure)).toBe(ids[1]);
       await screen.locator("select[name=adventure]").selectOption(ids[0]);
-      await expect(screen.locator("select[name=scene] option:checked")).toHaveText(SCENES[1]);
+      await expect(screen.locator(".sots-screen-title")).toHaveText(SCENES[1]);
       // the header adds a scene to the running adventure, opened to prepare
       await screen.locator("[data-action=newScene]").click();
       await expect(screen.locator(".sots-scene-head .sots-dashboard-n")).toHaveText("3");

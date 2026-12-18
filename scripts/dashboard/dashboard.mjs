@@ -290,7 +290,8 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
    * the bar alone.
    */
   refit() {
-    if (!this.element) return;
+    // a screen another has replaced still hears the window resize: only the one in the page lays out
+    if (!this.rendered || !this.element?.isConnected) return;
     const box = fit(this.#board);
     if (this.#board) {
       this.element.style.padding = "";
@@ -348,6 +349,7 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     this.#prep = null;
     this.#looking = "";
     await setStage({ adventure: id, presented: null, speaker: null, shown: [], trail: [], picture: null, tries: [], hints: {} });
+    await curateNavigation();
   }
 
   /** @override */
@@ -626,8 +628,6 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     this.element.classList.toggle("is-tucked", this.#board);
     this.refit();
     if (context.edit) wire(this.element, game.scenes?.get(context.scene?.id), true);
-    const pick = /** @type {HTMLSelectElement|null} */ (this.element.querySelector("select[name=scene]"));
-    pick?.addEventListener("change", () => void this.#setScene(Number(pick.value)));
     const book = /** @type {HTMLSelectElement|null} */ (this.element.querySelector("select[name=adventure]"));
     book?.addEventListener("change", () => void this.runAdventure(book.value));
     const notes = /** @type {HTMLTextAreaElement|null} */ (this.element.querySelector("textarea[name=notes]"));
@@ -711,6 +711,9 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     await saveProgress(id, { ...progress, scene: n, visited });
     // a new scene starts with an empty stage, and the players' map gains it
     await setStage({ presented: null, speaker: null, trail: trailOf(scenesOf(journal), visited) });
+    // the table's scene is Foundry's active one, so every seat's navigation and canvas follow
+    const doc = game.scenes?.get(scenesOf(journal).find((x) => x.n === n)?.scene);
+    if (doc && !doc.active) await doc.activate();
   }
 
   /**
@@ -1031,6 +1034,23 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const now = progressOf(String(journal?.getFlag(MODULE_ID, "import")?.id ?? journal?.id)).scene ?? scenesOf(journal)[0]?.n;
     this.#prep = n === now ? null : n;
     await this.render({ force: true });
+    // the GM views the scene opened, as Foundry's navigation does, so the navigation marks it
+    const doc = game.scenes?.get(scenesOf(journal).find((x) => x.n === n)?.scene);
+    if (doc && !doc.isView) await doc.view();
+  }
+
+  /**
+   * The table moved to an adventure's scene by Foundry's own Activate: its adventure runs and the scene becomes the table's.
+   * @param {any} scene
+   */
+  async followActive(scene) {
+    const a = scene?.getFlag(MODULE_ID, "adventure");
+    if (!a) return;
+    await this.runAdventure(a.journal);
+    const journal = this.#adventure();
+    if (!journal) return;
+    const n = Number(a.n);
+    if (progressOf(String(journal.getFlag(MODULE_ID, "import")?.id ?? journal.id)).scene !== n) await this.#setScene(n);
   }
 
   /**
@@ -1048,6 +1068,9 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static async #onLeavePrep() {
     this.#prep = null;
     await this.render();
+    // back on the table's scene, as the navigation shows it
+    const active = game.scenes?.active;
+    if (active && !active.isView) await active.view();
   }
 
   /**
@@ -1207,6 +1230,21 @@ async function openOnScreen(scene) {
   await app.showScene(Number(a.n));
 }
 
+/**
+ * Foundry's scene navigation lists the running adventure's scenes, and no other adventure's;
+ * other scenes keep their own setting. Only the active GM writes it.
+ */
+async function curateNavigation() {
+  if (!game.users?.activeGM?.isSelf) return;
+  const run = running()?.id;
+  const updates = /** @type {any[]} */ (game.scenes?.contents ?? [])
+    .filter((s) => s.getFlag(MODULE_ID, "adventure"))
+    .map((s) => ({ _id: s.id, navigation: s.getFlag(MODULE_ID, "adventure").journal === run, was: s.navigation }))
+    .filter((u) => u.navigation !== u.was)
+    .map(({ _id, navigation }) => ({ _id, navigation }));
+  if (updates.length) await /** @type {any} */ (foundry.documents.Scene).updateDocuments(updates);
+}
+
 /** @returns {DashboardApp|undefined} the scene screen, once it is up */
 const screen = () => /** @type {any} */ (foundry.applications.instances.get("sots-extras-dashboard"));
 
@@ -1229,11 +1267,28 @@ export function registerDashboard() {
     game.settings?.register(MODULE_ID, STAGE, /** @type {any} */ ({ scope: "world", config: false, type: Object, default: {}, onChange: rerender }));
   });
   // the screen is there from the start on every seat, as the canvas is
-  Hooks.once("ready", () => void openScreen());
+  Hooks.once("ready", () => {
+    void openScreen();
+    void curateNavigation();
+  });
+  // a scene added to an adventure, by import or by hand, joins the navigation if its adventure runs
+  const curate = foundry.utils.debounce(() => void curateNavigation(), 250);
+  Hooks.on("createScene", (/** @type {any} */ scene) => {
+    if (onScreen(scene)) curate();
+  });
+  // Foundry's own Activate moves the table to an adventure's scene; the active GM records it
+  Hooks.on("updateScene", (/** @type {any} */ scene, /** @type {any} */ change) => {
+    if (change.active === true && onScreen(scene) && game.users?.activeGM?.isSelf) void screen()?.followActive(scene);
+  });
   // the frame's tools moving or folding move the room the screen has
   for (const hook of ["collapseSidebar", "renderSceneNavigation", "renderSceneControls", "renderHotbar"]) Hooks.on(/** @type {any} */ (hook), () => screen()?.refit());
   // a scene opened from Foundry's navigation brings its own view: the screen for an adventure's scene, the canvas for any other
-  Hooks.on("canvasReady", (/** @type {any} */ canvas) => void screen()?.setBoard(Boolean(canvas.scene) && !onScreen(canvas.scene)));
+  // the GM viewing an adventure's scene that is not the table's prepares it there
+  Hooks.on("canvasReady", (/** @type {any} */ canvas) => {
+    void screen()?.setBoard(Boolean(canvas.scene) && !onScreen(canvas.scene));
+    // the first draw comes before the world is ready; the ready hook opens the screen then
+    if (game.ready && game.user?.isGM && onScreen(canvas.scene)) void openOnScreen(canvas.scene);
+  });
   // the token tools' Scene screen toggle steps the screen aside for the canvas, or brings it back
   Hooks.on("getSceneControlButtons", (/** @type {any} */ controls) => {
     const tools = controls?.tokens?.tools;

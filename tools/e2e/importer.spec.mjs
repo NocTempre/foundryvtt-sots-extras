@@ -201,10 +201,12 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
       const g = /** @type {any} */ (game);
       const scenes = g.scenes.filter((/** @type {any} */ x) => x.getFlag("sots-extras", "adventure")?.book === "lf");
       const clues = g.items.filter((/** @type {any} */ x) => x.type === "sots-extras.clue" && x.system.book === "lf");
-      return { scenes: scenes.length, linked: scenes.every((/** @type {any} */ x) => x.journal && !x.navigation), clues: clues.length, named: clues.every((/** @type {any} */ x) => x.name.length > 8 && x.folder) };
+      return { scenes: scenes.length, linked: scenes.every((/** @type {any} */ x) => x.journal), clues: clues.length, named: clues.every((/** @type {any} */ x) => x.name.length > 8 && x.folder) };
     });
     expect(docs.scenes).toBe(adventure.scenes.length);
     expect(docs.linked).toBe(true);
+    // the only adventure runs, so Foundry's scene navigation lists its scenes
+    await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).scenes.filter((/** @type {any} */ x) => x.getFlag("sots-extras", "adventure")?.book === "lf").every((/** @type {any} */ x) => x.navigation))).toBe(true);
     expect(docs.clues).toBe(adventure.scenes.reduce((n, /** @type {any[]} */ x) => n + x[1], 0));
     expect(docs.named).toBe(true);
     // the GM edits a clue on its sheet, and the scene reads it edited

@@ -158,7 +158,6 @@
   background: var(--sots-extras-night-soft);
 }
 
-.sots-extras.sots-dashboard .sots-screen-bar select[name="scene"],
 .sots-extras.sots-dashboard .sots-screen-title {
   min-width: 0;
   max-width: 26rem;

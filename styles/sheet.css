@@ -35,23 +35,9 @@
   font-family: "EB Garamond", Georgia, serif;
 }
 
-/* a hero's frame: the viewed scene's mood (mood.mjs) around the paper page; none without one */
-.sots-extras.sots-hero:not(.sots-foe):where(body[data-sots-extras-mood] *) {
-  background:
-    radial-gradient(ellipse 120% 30% at 50% 104%, color-mix(in srgb, var(--sots-extras-frame-glow, #e9a03b) 40%, transparent), transparent 70%),
-    linear-gradient(180deg, color-mix(in srgb, var(--sots-extras-frame-edge, #18203f) 70%, transparent), color-mix(in srgb, var(--sots-extras-frame-depth, #1e262c) 85%, transparent)),
-    var(--sots-extras-frame-art, none) center / cover;
-}
-
-.sots-extras.sots-hero:not(.sots-foe):where(body[data-sots-extras-mood] *) .window-header {
-  border-bottom: 0;
-  background: transparent;
-  color: var(--sots-extras-cream);
-}
-
-.sots-extras.sots-hero:not(.sots-foe):where(body[data-sots-extras-mood] *) .window-content {
-  padding: 0 0.6875rem 0.6875rem;
-  background: transparent;
+/* the viewed scene's accent (accent.mjs): a band under a hero's title bar; its open tab has one too */
+.sots-extras.sots-hero:not(.sots-foe):where(body[data-sots-extras-accent] *) > .window-header {
+  box-shadow: inset 0 -0.1875rem 0 var(--sots-extras-accent);
 }
 
 .sots-extras .sots-page {
@@ -2324,6 +2310,10 @@
 .sots-extras .sots-tabs a.active {
   background: var(--sots-extras-ink);
   color: var(--sots-extras-cream);
+}
+
+.sots-extras.sots-hero:where(body[data-sots-extras-accent] *) .sots-tabs a.active {
+  box-shadow: inset 0 -0.1875rem 0 var(--sots-extras-accent);
 }
 
 .sots-extras .sots-tabs a:focus-visible,

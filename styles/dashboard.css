@@ -141,6 +141,11 @@
   font-size: 0.9375rem;
 }
 
+/* the viewed scene's accent (accent.mjs) edges the bar */
+.sots-extras.sots-dashboard:where(body[data-sots-extras-accent] *) .sots-screen-bar {
+  box-shadow: inset 0 -0.1875rem 0 var(--sots-extras-accent);
+}
+
 .sots-extras.sots-dashboard .is-player .sots-screen-bar {
   background: var(--sots-extras-night-soft);
 }

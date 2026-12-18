@@ -7,7 +7,7 @@
  */
 import { registerCards } from "./cards.mjs";
 import { FoeSheet } from "./foe-sheet.mjs";
-import { registerMood } from "./mood.mjs";
+import { registerAccent } from "./accent.mjs";
 import { registerArt } from "./art.mjs";
 import { registerPicker } from "./art-picker.mjs";
 import { registerJournalArt } from "./journal-art.mjs";
@@ -38,7 +38,7 @@ export function registerSheets() {
   registerJournalArt();
   registerMiniSheet();
   registerCards();
-  registerMood();
+  registerAccent();
   registerFound();
   Hooks.once("init", () => {
     // each user's choice of hero sheet: page tabs under a fixed top, or the full printed page

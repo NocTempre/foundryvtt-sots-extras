@@ -1,7 +1,6 @@
 /**
  * Pick art from what you imported: one window for every art slot (a hero's
- * portrait, which chat shows too; a scene's mood art, which the hero sheets'
- * frame shows; an imported journal's header; the world's backdrop behind
+ * portrait, which chat shows too; an imported journal's header; the world's backdrop behind
  * sheets), filtered by kind and by book, that only ever shows pictures the
  * user's own imports took. For a portrait it then cuts a square from the
  * picture, so a hero can take a face from a group scene. The cut is drawn
@@ -271,23 +270,6 @@ export function pickPortrait(actor) {
 }
 
 /**
- * Opens the picker for a scene's mood art, which every open hero sheet's
- * frame shows while the scene is viewed.
- * @param {any} scene
- */
-export function pickSceneArt(scene) {
-  return openPicker({
-    id: `sots-extras-picker-scene-${scene.id}`,
-    title: t("Slot.Mood"),
-    target: t("Scene", { name: String(scene.name) }),
-    kind: "handout",
-    current: String(scene.getFlag(MODULE_ID, "moodArt") ?? ""),
-    note: t("Note.Mood"),
-    use: (path) => scene.setFlag(MODULE_ID, "moodArt", path),
-  });
-}
-
-/**
  * Opens the picker for an imported journal's header.
  * @param {any} journal
  */
@@ -338,18 +320,6 @@ export function registerPicker() {
       icon: "fa-solid fa-image",
       type: /** @type {any} */ (BackdropMenu),
       restricted: true,
-    });
-  });
-  // a scene's mood art, from its entry in the Scenes sidebar
-  Hooks.on("getSceneContextOptions", (/** @type {any} */ _app, /** @type {any[]} */ options) => {
-    options.push({
-      label: "SOTS-EXTRAS.Picker.Slot.Mood",
-      icon: "fa-solid fa-image",
-      visible: () => Boolean(game.user?.isGM),
-      onClick: (/** @type {Event} */ _event, /** @type {HTMLElement} */ li) => {
-        const scene = game.scenes?.get(String(li.closest("[data-entry-id]")?.getAttribute("data-entry-id")));
-        if (scene) void pickSceneArt(scene);
-      },
     });
   });
   // the GM's client saves a player's cut, for a hero that player owns

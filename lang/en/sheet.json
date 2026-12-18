@@ -248,19 +248,21 @@
       },
       "Slot": {
         "Portrait": "Portrait",
-        "Mood": "Scene mood art",
         "Journal": "Journal header",
         "Backdrop": "Backdrop behind sheets"
       },
       "Note": {
         "Portrait": "Chat cards show the portrait too.",
-        "Mood": "Frames follow the scene's mood.",
         "Journal": "Heads the journal for everyone who opens it.",
         "Backdrop": "Shows behind every sheet, under the night wash."
       }
     },
     "Mini": {
       "Open": "Open {name}'s sheet"
+    },
+    "Accent": {
+      "Label": "Accent",
+      "Hint": "Edges the hero sheets and the scene screen while this scene is viewed. Leave it empty for none."
     }
   }
 }

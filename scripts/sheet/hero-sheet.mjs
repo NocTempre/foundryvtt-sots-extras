@@ -40,6 +40,7 @@ import { advancement, lifestyleLevels, wealthOf } from "./homes.mjs";
 import { giveOrigin, isOrigin } from "./origin.mjs";
 import { claimRefresh } from "../rules/refresh.mjs";
 import { noteOf as pageNote, refNote } from "./notes.mjs";
+import { PRESET } from "../gumshoe/preset.mjs";
 import { copyOf, isAbilityItem, weaponOf } from "./ability-item.mjs";
 import { abilityGroups, giveTableBlanks, groupColor } from "./ability-groups.mjs";
 import { pickPortrait } from "./art-picker.mjs";
@@ -89,7 +90,7 @@ const GEAR_TYPES = new Set(["equipment", "weapon"]);
 const occupation = (actor) => actor.items.find((/** @type {any} */ i) => i.type === "personalDetail" && i.system.slotIndex === -1);
 const professionOf = (/** @type {any} */ actor) => {
   const name = occupation(actor)?.name ?? "";
-  return name === "Profession" ? "" : name;
+  return name === PRESET.occupationLabel ? "" : name;
 };
 
 /** The drag data type of a list row moved by its grip. */
@@ -1031,7 +1032,7 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const actor = /** @type {any} */ (this.document);
     if (list === "profession") {
       const item = occupation(actor);
-      const name = el.value.trim() || "Profession";
+      const name = el.value.trim() || PRESET.occupationLabel;
       if (item) return item.update({ name });
       return actor.createEmbeddedDocuments("Item", [{ type: "personalDetail", name, system: { slotIndex: -1 } }]);
     }

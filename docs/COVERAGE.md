@@ -21,7 +21,7 @@ missing.
 | Best things in life on a roll | LF p. 3 | Done | Attack dialog offers an unchecked best thing; it is checked | Rules values: attack; hero sheet list |
 | Extra targets on a high attack (the combat Talents) | LF p. 3, 7 | Done | Card says how many more nearby foes the attack reaches | Rules values: attack |
 | Teamwork attack giving an ally your damage | LF p. 3 | GM | The ally rolls the damage; Apply goes to the named target | None needed |
-| Damage: a die plus the weapon's modifier | LF p. 3 | Done | Roll damage, prefilled from the hit | Hero and foe sheet damage modifier |
+| Damage: a die plus the weapon's modifier | LF p. 3 | Done | Roll damage, prefilled from the hit | A hero's weapon or a foe's attack item: its damage modifier |
 | Spent points set the damage die's floor | LF p. 3 | Done | Damage formula floors the first die | None needed (the spend) |
 | Critical hit adds a die | LF p. 3 | Done | Card badges it; damage adds the die | Rules values: attack |
 | Investigative points buy damage dice | LF p. 3, 4 | Done | Damage dialog offers Investigative points | Rules values: attack |

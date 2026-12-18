@@ -6,7 +6,7 @@
  * them in place.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { keyOf } from "../sheet/layout.mjs";
+import { keyOf, sheetAbilities } from "../sheet/layout.mjs";
 import { ABILITIES, abilityKey } from "../sheet/abilities.mjs";
 import { linkHandouts } from "../adventure/handouts.mjs";
 import { add } from "../sheet/lists.mjs";
@@ -533,7 +533,9 @@ async function writeAdventure(reg, key, entry, pdf, cache, art, lines = /** @typ
  */
 async function abilitiesOf(actor) {
   const count = () => actor.items.filter((/** @type {any} */ i) => i.type === "investigativeAbility" || i.type === "generalAbility").length;
-  for (let i = 0; i < 100 && count() < 30; i++) await new Promise((r) => setTimeout(r, 100));
+  // as many as the sheet's compendium holds
+  const all = sheetAbilities(MODULE_ID).length;
+  for (let i = 0; i < 100 && count() < all; i++) await new Promise((r) => setTimeout(r, 100));
   return actor.items.filter((/** @type {any} */ i) => i.type === "investigativeAbility" || i.type === "generalAbility");
 }
 

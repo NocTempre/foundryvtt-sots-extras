@@ -337,7 +337,7 @@ function render(message, html) {
         body += `<span class="${hit ? "is-hit" : "is-miss"}">${esc(t(hit ? "Hit" : "Miss", { track: t(track), threshold }))}${crit && !card.maneuver ? ` <b class="is-crit">${esc(t("Critical"))}</b>` : ""}</span>`;
         // a hero with the Athletics Talent may dodge a Warfare hit
         // (until the hit's damage is on them)
-        if (hit && dodgeableOf(card) && card.applied?.[appliedKey(at, track)] === undefined && dodger(actor)) body += `<button type="button" data-sots-dodge="${at}" ${actor.isOwner ? "" : "disabled"}>${esc(t("Dodge", { n: total + 1 }))}</button>`;
+        if (hit && dodgeableOf(card) && card.applied?.[appliedKey(at, track)] === undefined && dodger(actor)) body += `<button type="button" data-sots-dodge="${at}" ${actor.isOwner ? "" : "disabled"}>${esc(t("Dodge", { n: total + 1, ability: String(dodger(actor)?.name ?? "") }))}</button>`;
         // the damage rolled with the attack: one click puts it on this target
         if (hit && card.damage) body += applyButton(message, card, at, target, actor, track, num(card.damage.total));
         // a maneuver that hit: its defender accepts the effect or takes the damage

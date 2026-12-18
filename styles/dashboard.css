@@ -671,6 +671,227 @@
   color: var(--sots-extras-cream);
 }
 
+/* the fight: a wine title bar, who has acted, a card a combatant, chat on the right */
+.sots-extras.sots-dashboard .is-fight .sots-screen-bar {
+  background: var(--sots-extras-wine);
+}
+
+.sots-extras.sots-dashboard .sots-screen-end {
+  background: var(--sots-extras-cream);
+}
+
+.sots-extras.sots-dashboard .sots-fight {
+  grid-template-columns: 0 220px minmax(0, 1fr) 0 200px;
+}
+
+.sots-extras.sots-dashboard .sots-fight .sots-screen-pane {
+  display: flex;
+}
+
+.sots-extras.sots-dashboard .sots-fight-foes,
+.sots-extras.sots-dashboard .sots-fight-pools,
+.sots-extras.sots-dashboard .sots-fight-bar,
+.sots-extras.sots-dashboard .sots-fight-cards {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sots-extras.sots-dashboard .sots-fight-foes li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  justify-content: space-between;
+  align-items: center;
+  padding: 3px 0;
+  border-bottom: 1px solid var(--sots-extras-rule);
+}
+
+.sots-extras.sots-dashboard .sots-fight-line {
+  flex: 0 0 100%;
+  color: #5b5348;
+  font-size: 10.5px;
+}
+
+.sots-extras.sots-dashboard .sots-fight-foes li.is-hidden {
+  opacity: 0.6;
+}
+
+.sots-extras.sots-dashboard .sots-fight-foes li.is-defeated b {
+  text-decoration: line-through;
+}
+
+.sots-extras.sots-dashboard .sots-fight-pools li {
+  display: flex;
+  justify-content: space-between;
+  padding: 2px 0;
+  border-bottom: 1px solid var(--sots-extras-rule);
+  font-size: 12px;
+}
+
+.sots-extras.sots-dashboard .sots-fight-pips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.sots-extras.sots-dashboard .sots-fight-pips i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #c0392b;
+}
+
+.sots-extras.sots-dashboard .sots-fight-pips i.is-empty {
+  background: #9a948a;
+}
+
+.sots-extras.sots-dashboard .sots-fight-middle {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.sots-extras.sots-dashboard .sots-fight-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  padding: 4px 6px;
+  background: #232a36dd;
+  color: var(--sots-extras-cream);
+  font-size: 12px;
+}
+
+.sots-extras.sots-dashboard .sots-fight-bar li {
+  padding: 0 6px;
+  background: var(--sots-extras-slate-soft);
+}
+
+.sots-extras.sots-dashboard .sots-fight-bar li.is-foe {
+  background: var(--sots-extras-wine);
+}
+
+.sots-extras.sots-dashboard .sots-fight-bar li.is-acted {
+  text-decoration: line-through;
+  opacity: 0.5;
+}
+
+.sots-extras.sots-dashboard .sots-fight-bar li.is-now {
+  background: var(--sots-extras-amber);
+  color: #232a36;
+}
+
+.sots-extras.sots-dashboard .sots-fight-bar .sots-fight-round {
+  padding: 0 4px 0 0;
+  background: none;
+  font: 400 14px "Uncial Antiqua", serif;
+}
+
+.sots-extras.sots-dashboard .sots-fight-bar .sots-fight-key {
+  margin-left: auto;
+  background: none;
+  font-size: 11px;
+}
+
+.sots-extras.sots-dashboard .sots-fight-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-content: flex-start;
+  padding: 6px 0;
+  overflow-y: auto;
+}
+
+.sots-extras.sots-dashboard .sots-fight-card {
+  position: relative;
+  width: 78px;
+  background: #232a36ee;
+  color: var(--sots-extras-cream);
+  box-shadow: 0 2px 6px #0008;
+}
+
+.sots-extras.sots-dashboard .sots-fight-face {
+  display: block;
+  width: 100%;
+  height: 58px;
+  padding: 0;
+  background: #f3ece0;
+}
+
+.sots-extras.sots-dashboard .sots-fight-card.is-foe .sots-fight-face {
+  background: var(--sots-extras-wine);
+}
+
+.sots-extras.sots-dashboard .sots-fight-card .sots-fight-face img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  object-fit: cover;
+  object-position: top;
+}
+
+.sots-extras.sots-dashboard .sots-fight-card .sots-fight-pips {
+  padding: 0 4px 4px;
+}
+
+.sots-extras.sots-dashboard .sots-fight-card.is-now {
+  outline: 2px solid var(--sots-extras-amber);
+}
+
+.sots-extras.sots-dashboard .sots-fight-card.is-hidden {
+  outline: 1px dashed var(--sots-extras-cream);
+  opacity: 0.5;
+}
+
+.sots-extras.sots-dashboard .sots-fight-card.is-defeated {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+.sots-extras.sots-dashboard .sots-fight-tag {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  padding: 0 3px;
+  background: var(--sots-extras-amber);
+  color: #232a36;
+  font-size: 9.5px;
+}
+
+.sots-extras.sots-dashboard .sots-fight-tag.is-now {
+  right: auto;
+  left: 2px;
+}
+
+.sots-extras.sots-dashboard .sots-fight-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: center;
+  padding: 4px 6px;
+  background: #232a36dd;
+  color: var(--sots-extras-cream);
+  font-size: 12px;
+}
+
+.sots-extras.sots-dashboard .sots-fight-foot p {
+  flex: 1;
+  margin: 0;
+}
+
+.sots-extras.sots-dashboard .sots-fight-log {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+}
+
+.sots-extras.sots-dashboard .sots-fight-log > li {
+  list-style: none;
+  font-size: 12px;
+}
+
 /* one rail open at a time: a pane opened on the right folds the left rail */
 .sots-extras.sots-dashboard .sots-screen .sots-screen-pane {
   display: none;

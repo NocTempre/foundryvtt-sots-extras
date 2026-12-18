@@ -1,4 +1,4 @@
-<div class="sots-screen is-{{mode}} {{#if isGM}}is-gm{{else}}is-player{{/if}} {{#if pane}}is-right{{/if}}">
+<div class="sots-screen {{#if fight}}is-fight{{/if}} is-{{mode}} {{#if isGM}}is-gm{{else}}is-player{{/if}} {{#if pane}}is-right{{/if}}">
   <header class="sots-screen-bar">
     {{#if isGM}}
     {{#unless empty}}
@@ -16,7 +16,9 @@
     <span class="sots-screen-seg" role="group" aria-label="{{localize "SOTS-EXTRAS.Screen.View"}}">
       <button type="button" class="{{#if (eq mode "map")}}is-on{{/if}}" data-action="mode" data-mode="map">{{localize "SOTS-EXTRAS.Screen.Map"}}</button>
       <button type="button" class="{{#if (eq mode "stage")}}is-on{{/if}}" data-action="mode" data-mode="stage">{{localize "SOTS-EXTRAS.Screen.Stage"}}</button>
+      {{#if canFight}}<button type="button" class="{{#if (eq mode "fight")}}is-on{{/if}}" data-action="mode" data-mode="fight">{{localize "SOTS-EXTRAS.Screen.Fight"}}</button>{{/if}}
     </span>
+    {{#if fight}}{{#if isGM}}<button type="button" class="sots-screen-end" data-action="endFight">{{localize "SOTS-EXTRAS.Screen.EndFight"}}</button>{{/if}}{{/if}}
     {{#if isGM}}
     {{#each leads}}<button type="button" class="sots-dashboard-go" data-action="go" data-scene="{{n}}" title="{{title}}">{{localize "SOTS-EXTRAS.Dashboard.Go" scene=label}}</button>{{/each}}
     {{/if}}
@@ -24,6 +26,69 @@
   </header>
   {{#if empty}}
   <p class="sots-dashboard-empty">{{#if isGM}}{{localize "SOTS-EXTRAS.Dashboard.Empty"}}{{else}}{{localize "SOTS-EXTRAS.Screen.Waiting"}}{{/if}}</p>
+  {{else if fight}}
+  <div class="sots-screen-body sots-fight">
+    <aside class="sots-screen-rail">
+      {{#if isGM}}
+      <h4>{{localize "SOTS-EXTRAS.Screen.Foes"}}</h4>
+      <div class="sots-screen-scroll">
+        <ul class="sots-fight-foes">
+          {{#each fight.foes}}
+          <li class="{{#if hidden}}is-hidden{{/if}} {{#if defeated}}is-defeated{{/if}}">
+            <b>{{name}}</b>
+            {{#if hidden}}<button type="button" data-action="bringIn" data-combatant="{{id}}">{{localize "SOTS-EXTRAS.Screen.BringIn"}}</button>{{else}}<span class="sots-fight-pips">{{#each pips}}<i class="{{#unless this}}is-empty{{/unless}}"></i>{{/each}}</span>{{/if}}
+            <small class="sots-fight-line">{{line}}</small>
+          </li>
+          {{else}}<li class="sots-dashboard-sub">{{localize "SOTS-EXTRAS.Screen.NoFoes"}}</li>{{/each}}
+        </ul>
+        <h4>{{localize "SOTS-EXTRAS.Screen.RefreshTokens"}}</h4>
+        <ul class="sots-fight-pools">
+          {{#each fight.refresh}}<li><span>{{name}}</span><b>{{value}}</b></li>{{else}}<li class="sots-dashboard-sub">{{localize "SOTS-EXTRAS.Screen.NoPools"}}</li>{{/each}}
+        </ul>
+        {{#if fight.gmPools.length}}
+        <h4>{{localize "SOTS-EXTRAS.Screen.GmPools"}}</h4>
+        <ul class="sots-fight-pools">
+          {{#each fight.gmPools}}<li><span>{{name}}</span><span class="sots-fight-pips">{{#each pips}}<i class="{{#unless this}}is-empty{{/unless}}"></i>{{/each}}</span></li>{{/each}}
+        </ul>
+        {{/if}}
+      </div>
+      {{else}}
+      <h4>{{#if fight.mine.turn}}{{localize "SOTS-EXTRAS.Screen.YourTurn"}}{{else}}{{localize "SOTS-EXTRAS.Screen.Yourself"}}{{/if}}<small>{{fight.mine.name}}</small></h4>
+      {{#if fight.mine}}
+      <ul class="sots-fight-pools">
+        {{#each fight.mine.tracks}}<li><span>{{label}}</span><b>{{value}}/{{max}}</b></li>{{/each}}
+      </ul>
+      <p class="sots-dashboard-sub">{{fight.mine.line}}</p>
+      {{/if}}
+      {{/if}}
+    </aside>
+    <main class="sots-screen-stage sots-fight-middle" {{#if backdrop}}style="--sots-extras-backdrop: url('{{backdrop}}')"{{/if}}>
+      <ol class="sots-fight-bar" aria-label="{{localize "SOTS-EXTRAS.Screen.Order"}}">
+        <li class="sots-fight-round">{{localize "SOTS-EXTRAS.Screen.Round" n=fight.round}}</li>
+        {{#each fight.order}}<li class="is-{{state}} {{#if foe}}is-foe{{/if}}">{{name}}</li>{{/each}}
+        <li class="sots-fight-key">{{localize "SOTS-EXTRAS.Screen.NotYet"}}</li>
+      </ol>
+      <ul class="sots-fight-cards">
+        {{#each fight.cards}}
+        <li class="sots-fight-card {{#if foe}}is-foe{{/if}} {{#if now}}is-now{{/if}} {{#if hidden}}is-hidden{{/if}} {{#if defeated}}is-defeated{{/if}}" data-token="{{token}}">
+          <button type="button" class="sots-fight-face" data-action="target" {{#unless token}}disabled{{/unless}} aria-label="{{localize "SOTS-EXTRAS.Screen.Target" name=name}}">{{#if img}}<img src="{{img}}" alt="">{{else}}<span class="sots-screen-initial">{{initial}}</span>{{/if}}</button>
+          {{#if targeted}}<span class="sots-fight-tag">{{localize "SOTS-EXTRAS.Screen.Targeted"}}</span>{{/if}}
+          {{#if now}}<span class="sots-fight-tag is-now">{{localize "SOTS-EXTRAS.Screen.Now"}}</span>{{/if}}
+          <span class="sots-screen-name">{{name}}</span>
+          <span class="sots-fight-pips">{{#each pips}}<i class="{{#unless this}}is-empty{{/unless}}"></i>{{/each}}</span>
+        </li>
+        {{/each}}
+      </ul>
+      <div class="sots-fight-foot">
+        <p>{{fight.note}}</p>
+        {{#if fight.pass.length}}<span class="sots-fight-pass">{{#if fight.first}}{{localize "SOTS-EXTRAS.Screen.StartWith"}}{{else}}{{localize "SOTS-EXTRAS.Screen.PassTo"}}{{/if}} {{#each fight.pass}}<button type="button" class="sots-screen-go" data-action="pass" data-to="{{id}}" {{#if ../fight.last}}data-round{{/if}}>{{name}}</button>{{/each}}</span>{{/if}}
+      </div>
+    </main>
+    <aside class="sots-screen-pane sots-fight-chat">
+      <h4>{{localize "SOTS-EXTRAS.Screen.Chat"}}</h4>
+      <div class="sots-screen-scroll sots-fight-log"></div>
+    </aside>
+  </div>
   {{else}}
   <div class="sots-screen-body">
     <button type="button" class="sots-screen-fold" data-action="fold" data-pane="">{{#if isGM}}{{localize "SOTS-EXTRAS.Dashboard.Clues"}}{{else}}{{localize "SOTS-EXTRAS.Screen.Leads"}}{{/if}}</button>

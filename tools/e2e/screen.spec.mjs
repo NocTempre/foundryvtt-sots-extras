@@ -26,7 +26,7 @@ test("the scene screen docks at the smallest screen and gives the player only wh
   const playerId = await player.evaluate(() => /** @type {any} */ (game).user.id);
   const before = await gm.evaluate((id) => {
     const g = /** @type {any} */ (game);
-    return { dashboard: g.settings.get("sots-extras", "dashboard"), character: g.users.get(id).character?.id ?? null };
+    return { dashboard: g.settings.get("sots-extras", "dashboard"), character: g.users.get(id).character?.id ?? null, combats: g.combats.map((/** @type {any} */ c) => c.id) };
   }, playerId);
   await cleanup(gm);
   try {
@@ -112,6 +112,28 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     await expect(mine).toHaveClass(/is-map/);
     await dash.locator("[data-action=mode][data-mode=stage]").click();
     await expect(mine).not.toHaveClass(/is-map/);
+
+    // a fight on Scene 2: its foe and the heroes, who has acted, and the GM gives the first turn
+    await dash.locator("select[name=scene]").selectOption("2");
+    await expect(dash.locator("select[name=scene]")).toHaveValue("2");
+    await dash.locator("[data-action=mode][data-mode=fight]").click();
+    const cards = dash.locator(".sots-fight-card");
+    await expect.poll(() => cards.count()).toBeGreaterThanOrEqual(2);
+    await expect(dash.locator(".sots-fight-bar")).toContainText("Round");
+    await expect(dash.locator(".sots-fight-foes li").first()).toContainText("Threshold");
+    await dash.locator("[data-action=pass]").first().click();
+    await expect(dash.locator(".sots-fight-card.is-now")).toHaveCount(1);
+    // the player follows into the fight, sees the cards and no foe's numbers
+    await expect(mine.locator(".sots-fight-card").first()).toBeVisible();
+    await expect(mine.locator(".sots-fight-foes")).toHaveCount(0);
+    await expect(mine.locator(".sots-fight-card.is-now")).toHaveCount(1);
+    for (const page of [gm, player]) await page.evaluate(() => /** @type {any} */ (globalThis).ui.notifications?.clear());
+    await gm.screenshot({ path: `${SHOTS}/fight-gm.png` });
+    await player.screenshot({ path: `${SHOTS}/fight-player.png` });
+    // End fight asks as the tracker's End does, then the stage is back
+    await dash.locator("[data-action=endFight]").click();
+    await gm.locator(".application.dialog [data-action=yes]").click();
+    await expect(dash.locator(".sots-fight")).toHaveCount(0);
   } finally {
     await player.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-dashboard")?.close());
     await gm.evaluate(async ({ was, id }) => {
@@ -119,6 +141,7 @@ test("the scene screen docks at the smallest screen and gives the player only wh
       /** @type {any} */ (foundry).applications.instances.get("sots-extras-dashboard")?.close();
       await g.settings.set("sots-extras", "dashboard", was.dashboard);
       await g.users.get(id).update({ character: was.character });
+      for (const c of g.combats.filter((/** @type {any} */ x) => !was.combats.includes(x.id))) await c.delete();
     }, { was: before, id: playerId });
     await cleanup(gm);
     if (sizes[0]) await gm.setViewportSize(sizes[0]);

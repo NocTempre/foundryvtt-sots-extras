@@ -18,6 +18,9 @@ import { read } from "../sheet/lists.mjs";
 import { allegianceKey } from "../importer/allegiance.mjs";
 import { coreOwed, finders, reachable, tries, visibleClues } from "./clue-state.mjs";
 import { writeLeads } from "./leads.mjs";
+import { relay } from "../relay.mjs";
+import { partyPools } from "../sheet/pools.mjs";
+import { giveTurn } from "../rules/initiative.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -38,7 +41,7 @@ const s = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTR
 
 /**
  * @typedef {object} Stage what the GM put in front of the table; every seat reads it
- * @property {"stage"|"map"} [mode] the middle of the screen
+ * @property {"stage"|"map"|"fight"} [mode] the middle of the screen
  * @property {string} [scene] the open scene's title
  * @property {number} [n] the open scene's number
  * @property {{page: string, title: string, img: string, text: string}|null} [presented] the picture on the stage
@@ -79,6 +82,17 @@ async function setStage(change) {
 
 /** @returns {any[]} the imported adventures: GM journals with typed scenes */
 const adventures = () => (game.journal?.contents ?? []).filter((/** @type {any} */ j) => Array.isArray(j.getFlag(MODULE_ID, "scenes")));
+
+const num = (/** @type {unknown} */ v) => Math.max(0, Math.trunc(Number(v) || 0));
+
+/**
+ * A track as pips: filled up to its value, at most a dozen.
+ * @param {{value?: unknown, max?: unknown}|undefined} track
+ */
+const pips = (track) => Array.from({ length: Math.min(12, num(track?.max)) }, (_, i) => i < num(track?.value));
+
+/** @param {any} combat the combatants who can still act this round, as the tracker counts it */
+const canAct = (combat) => combat.turns.filter((/** @type {any} */ c) => !c.hidden && !c.isDefeated && Number(c.system?.passingTurnsRemaining ?? 0) > 0);
 
 /** @param {string} name */
 const initial = (name) => String(name ?? "").trim().charAt(0).toUpperCase();
@@ -152,6 +166,10 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
       unshow: DashboardApp.#onUnshow,
       page: DashboardApp.#onPage,
       mode: DashboardApp.#onMode,
+      endFight: DashboardApp.#onEndFight,
+      bringIn: DashboardApp.#onBringIn,
+      target: DashboardApp.#onTarget,
+      pass: DashboardApp.#onPass,
       fold: DashboardApp.#onFold,
       speak: DashboardApp.#onSpeak,
       eye: DashboardApp.#onEye,
@@ -179,7 +197,7 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
   /** @type {string} the right-hand pane open, "" while the left rail is */
   #pane = "";
 
-  /** @type {"stage"|"map"|null} a player's own choice of middle, over the GM's */
+  /** @type {"stage"|"map"|"fight"|null} a player's own choice of middle, over the GM's */
   #mode = null;
 
   /** @returns {any} the adventure the screen runs */
@@ -191,11 +209,15 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
     const stage = stageNow();
-    const mode = this.#mode ?? stage.mode ?? "stage";
+    const combat = /** @type {any} */ (game).combat;
+    let mode = this.#mode ?? stage.mode ?? "stage";
+    // a fight needs a combat; without one the stage shows
+    const fight = mode === "fight" ? this.#fightContext(combat) : null;
+    if (mode === "fight" && !fight) mode = "stage";
     // the viewed level's painting behind the stage, as a full address: a custom property's url() resolves against the stylesheet
     const src = /** @type {any} */ (globalThis).canvas?.level?.background?.src ?? "";
     const backdrop = src ? new URL(src, document.baseURI).href : "";
-    const base = { mode, stage, backdrop, pane: this.#pane, isGM: Boolean(game.user?.isGM) };
+    const base = { mode, stage, backdrop, fight, pane: this.#pane, isGM: Boolean(game.user?.isGM), canFight: Boolean(game.user?.isGM || combat) };
     return Object.assign(context, base, game.user?.isGM ? await this.#gmContext(stage) : this.#playerContext(stage));
   }
 
@@ -289,6 +311,49 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   /**
+   * The fight in the middle: who has acted this round, a card for each
+   * combatant, and either rail. Players get neither hidden combatants nor
+   * foes' numbers.
+   * @param {any} combat
+   */
+  #fightContext(combat) {
+    if (!combat) return null;
+    const gm = Boolean(game.user?.isGM);
+    const turns = combat.turns.filter((/** @type {any} */ c) => gm || !c.hidden);
+    const now = combat.combatant;
+    const foe = (/** @type {any} */ c) => c.actor?.type !== "pc";
+    const targets = new Set([...(game.user?.targets ?? [])].map((/** @type {any} */ x) => x.id));
+    const res = (/** @type {any} */ c, /** @type {string} */ k) => c.actor?.system?.resources?.[k];
+    const stat = (/** @type {any} */ c, /** @type {string} */ k) => num(c.actor?.system?.stats?.[k]);
+    const open = canAct(combat).filter((/** @type {any} */ c) => c.id !== now?.id);
+    const last = Boolean(now) && !open.length;
+    const mayPass = Boolean(now) && (gm || Boolean(now.actor?.isOwner));
+    const mine = /** @type {any} */ (game.user?.character);
+    return {
+      round: combat.round || 1,
+      order: turns.map((/** @type {any} */ c) => ({ name: c.name, foe: foe(c), state: c === now ? "now" : Number(c.system?.passingTurnsRemaining ?? 0) > 0 ? "waiting" : "acted" })),
+      cards: turns.map((/** @type {any} */ c) => ({ token: c.tokenId ?? "", name: c.name, img: c.img ?? c.actor?.img ?? "", initial: initial(c.name), foe: foe(c), now: c === now, hidden: c.hidden, defeated: c.isDefeated, targeted: targets.has(c.tokenId), pips: pips(res(c, "health")) })),
+      foes: turns.filter(foe).map((/** @type {any} */ c) => ({
+        id: c.id, name: c.name, hidden: c.hidden, defeated: c.isDefeated, pips: pips(res(c, "health")),
+        line: s("FoeLine", { hv: num(res(c, "health")?.value), hm: num(res(c, "health")?.max), ht: stat(c, "hitThreshold"), mv: num(res(c, "morale")?.value), mm: num(res(c, "morale")?.max), mt: stat(c, "moraleThreshold") }),
+      })),
+      refresh: partyPools().map((x) => ({ name: x.name || game.i18n?.localize("SOTS-EXTRAS.Refresh.Pool"), value: x.value })),
+      gmPools: turns.filter(foe).flatMap((/** @type {any} */ c) => (c.actor?.getFlag(MODULE_ID, "foe")?.pools ?? []).map((/** @type {any} */ x) => ({ name: `${c.name}: ${x.name}`, pips: pips(x) }))),
+      mine: mine && {
+        name: mine.name,
+        turn: now?.actor === mine,
+        tracks: ["health", "morale"].map((k) => ({ label: s(k === "health" ? "Health" : "Morale"), value: num(mine.system?.resources?.[k]?.value), max: num(mine.system?.resources?.[k]?.max) })),
+        line: s("MineLine", { h: num(mine.system?.stats?.hitThreshold), a: num(mine.system?.stats?.armor), g: num(mine.system?.stats?.grit) }),
+      },
+      note: now ? s(last ? "Last" : "Acting", { name: now.name }) : s("NoTurn"),
+      // who the one acting may pass to; the last of a round picks who opens the next
+      pass: (mayPass ? (last ? combat.turns.filter((/** @type {any} */ c) => !c.hidden && !c.isDefeated) : open) : !now && gm ? canAct(combat) : []).map((/** @type {any} */ c) => ({ id: c.id, name: c.name })),
+      first: !now && gm,
+      last,
+    };
+  }
+
+  /**
    * What a player's seat shows: the stage, the shared leads, the heroes and
    * the tokens they can see. Nothing here reads the adventure journal.
    * @param {Stage} stage
@@ -336,6 +401,13 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     table?.addEventListener("change", () => void this.#saveTableNotes(table.value));
     // the window is docked, so its middle passes clicks to the map underneath
     this.element.classList.toggle("is-map", context.mode === "map");
+    // in a fight the right rail is the latest rolls and turn cards, as the chat log draws them
+    const log = this.element.querySelector(".sots-fight-log");
+    if (log) {
+      const cards = (game.messages?.contents ?? []).filter((/** @type {any} */ m) => m.visible && (m.rolls?.length || m.flags?.[MODULE_ID]));
+      for (const message of /** @type {any[]} */ (cards.slice(-8))) log.append(await message.renderHTML());
+      log.scrollTop = log.scrollHeight;
+    }
   }
 
   /** @override */
@@ -415,14 +487,82 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
    * @param {HTMLElement} target
    */
   static async #onMode(_event, target) {
-    const mode = target.dataset.mode === "map" ? "map" : "stage";
+    const mode = target.dataset.mode === "map" ? "map" : target.dataset.mode === "fight" ? "fight" : "stage";
     if (game.user?.isGM) {
       this.#mode = null;
+      // a fight starts from the scene's foes, readied as Add to combat does
+      if (mode === "fight") {
+        if (!(/** @type {any} */ (game).combat)) await DashboardApp.#onReady.call(this);
+        const combat = /** @type {any} */ (game).combat;
+        if (!combat) return void ui.notifications?.info(s("NoFight"));
+        // the heroes at the table join, by their token on the viewed map where they have one
+        const have = new Set(combat.combatants.map((/** @type {any} */ c) => c.actorId));
+        const board = /** @type {any} */ (globalThis).canvas?.scene;
+        const join = heroes().filter((h) => !have.has(h.id)).map((h) => {
+          const token = board?.tokens.find((/** @type {any} */ x) => x.actorId === h.id);
+          return token ? { actorId: h.id, tokenId: token.id, sceneId: board.id } : { actorId: h.id };
+        });
+        if (join.length) await combat.createEmbeddedDocuments("Combatant", join);
+        if (!combat.started) await combat.startCombat();
+      }
       await setStage({ mode });
     } else {
       this.#mode = mode === (stageNow().mode ?? "stage") ? null : mode;
       await this.render();
     }
+  }
+
+  /**
+   * Ends the fight, as the tracker's own End does, and goes back to the stage.
+   * @this {DashboardApp}
+   */
+  static async #onEndFight() {
+    const combat = /** @type {any} */ (game).combat;
+    const ended = combat ? await combat.endCombat() : true;
+    if (ended !== false && !(/** @type {any} */ (game).combat)) await setStage({ mode: "stage" });
+  }
+
+  /**
+   * Brings a hidden combatant in: its tracker row and its token show.
+   * @this {DashboardApp}
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  static async #onBringIn(_event, target) {
+    const c = /** @type {any} */ (game).combat?.combatants.get(target.dataset.combatant);
+    if (!c) return;
+    await c.update({ hidden: false });
+    if (c.token?.hidden) await c.token.update({ hidden: false });
+  }
+
+  /**
+   * Targets a combatant's token, or lets it go.
+   * @this {DashboardApp}
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  static async #onTarget(_event, target) {
+    const id = target.closest("[data-token]")?.getAttribute("data-token");
+    const token = /** @type {any} */ (globalThis).canvas?.tokens?.get(id);
+    token?.setTarget(!token.isTargeted, { releaseOthers: true });
+  }
+
+  /**
+   * Passes the turn, through the turn's own card, as its buttons do.
+   * @this {DashboardApp}
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  static async #onPass(_event, target) {
+    const combat = /** @type {any} */ (game).combat;
+    const from = combat?.combatant?.id;
+    const card = /** @type {any[]} */ (game.messages?.contents ?? []).findLast((m) => {
+      const pass = m.getFlag(MODULE_ID, "pass");
+      return pass?.combat === combat?.id && pass?.round === combat?.round && pass?.from === from;
+    });
+    if (card) await relay("pass", { message: card.id, to: String(target.dataset.to), round: target.hasAttribute("data-round") });
+    // before anyone has the turn, the GM gives the first
+    else if (game.user?.isGM && !from) await giveTurn(combat, String(target.dataset.to));
   }
 
   /**
@@ -606,5 +746,5 @@ export function registerDashboard() {
     tools.sotsScreen = { name: "sotsScreen", title: "SOTS-EXTRAS.Screen.Open", icon: "fa-solid fa-masks-theater", order: 99, button: true, visible: true, onChange: () => void openScreen() };
   });
   // tokens shown or hidden, and the leads journal written, change what a seat sees
-  for (const hook of ["updateToken", "createToken", "deleteToken", "canvasReady", "updateJournalEntryPage", "createJournalEntryPage"]) Hooks.on(/** @type {any} */ (hook), rerender);
+  for (const hook of ["updateToken", "createToken", "deleteToken", "canvasReady", "updateJournalEntryPage", "createJournalEntryPage", "updateCombat", "deleteCombat", "updateCombatant", "createCombatant", "targetToken", "createChatMessage", "updateActor"]) Hooks.on(/** @type {any} */ (hook), rerender);
 }

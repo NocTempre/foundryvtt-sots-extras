@@ -94,7 +94,34 @@
         "handouts": "Handouts",
         "look": "Who can look",
         "table": "Notes"
-      }
+      },
+      "Fight": "Fight",
+      "EndFight": "End fight",
+      "Foes": "Foes",
+      "BringIn": "Bring in",
+      "NoFoes": "No foes in this fight.",
+      "RefreshTokens": "Refresh tokens",
+      "NoPools": "No party pool holds them yet.",
+      "GmPools": "GM pools",
+      "YourTurn": "Your turn",
+      "Yourself": "You",
+      "Order": "Who has acted this round",
+      "Round": "Round {n}",
+      "NotYet": "not yet acted",
+      "Target": "{name}: target or not",
+      "Targeted": "target",
+      "Now": "now",
+      "PassTo": "Then pass to",
+      "Chat": "Chat",
+      "Acting": "{name} is acting. When done, {name} picks who goes next from those not yet acted; the GM can override.",
+      "Last": "{name} acts last this round, and picks who opens the next.",
+      "NoTurn": "No one has the turn yet.",
+      "FoeLine": "Health {hv}/{hm}, Threshold {ht} · Morale {mv}/{mm}, Threshold {mt}",
+      "MineLine": "Threshold {h} · Armor {a} · Grit {g}",
+      "Health": "Health",
+      "Morale": "Morale",
+      "NoFight": "This scene has no foes to fight; add them to the combat tracker first.",
+      "StartWith": "Start with"
     }
   }
 }

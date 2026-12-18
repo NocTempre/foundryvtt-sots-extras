@@ -40,7 +40,7 @@ function mayPass(user, combat, pass) {
  * @param {any} combat
  * @param {string} to
  */
-async function giveTurn(combat, to, round = false) {
+export async function giveTurn(combat, to, round = false) {
   if (round) await combat.nextRound();
   const next = combat.combatants.get(to);
   const turn = combat.turns.findIndex((/** @type {any} */ c) => c.id === to);

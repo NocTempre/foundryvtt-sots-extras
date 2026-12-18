@@ -27,7 +27,8 @@
         "paper": "Paper"
       },
       "RulesValues": "Rules values",
-      "AbilitiesJournal": "Abilities ({book})"
+      "AbilitiesJournal": "Abilities ({book})",
+      "MapTitle": "{book} plot map"
     }
   }
 }

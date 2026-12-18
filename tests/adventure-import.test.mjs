@@ -139,10 +139,13 @@ test("scenes and their leads; one-sided links fade, a scene with none is flagged
   const svg = mapSvg(scenes, edgesOf(scenes));
   assert.match(svg, /^<svg /);
   assert.equal((svg.match(/<rect x=/g) ?? []).length, 5);
-  assert.equal((svg.match(/marker-end/g) ?? []).length, 5);
-  // scenes one solid step from the first stand in one column: Part 2 and Part 3 share an x
-  const xs = [...svg.matchAll(/<rect x="(\d+)" y="(\d+)" width="200"/g)].map((m) => Number(m[1]));
-  assert.equal(xs[1], xs[2]);
-  assert.ok(xs[3] > xs[1] && xs[4] > xs[3]);
-  assert.match(mapSvg(scenes, edgesOf(scenes), { solid: "S & s", faded: "F", dashed: "D" }), /S &#38; s<\/text>/);
+  // no arrowheads: square paths, one per link, the assumed one dashed
+  assert.doesNotMatch(svg, /marker/);
+  assert.equal((svg.match(/stroke-linejoin="miter"/g) ?? []).length, 5);
+  assert.equal((svg.match(/stroke-dasharray="22 10"/g) ?? []).length, 1);
+  // read top to bottom: each step from the first scene is a row lower; the scene with no leads is ringed
+  const ys = [...svg.matchAll(/<rect x="[\d.]+" y="([\d.]+)" width="176"/g)].map((m) => Number(m[1]));
+  assert.ok(ys[0] < ys[1] && ys[1] < ys[2] && ys[2] === ys[3] && ys[3] < ys[4]);
+  assert.equal((svg.match(/stroke-dasharray="6 4"/g) ?? []).length, 1);
+  assert.match(mapSvg(scenes, edgesOf(scenes), { solid: "S & s", faded: "F", dashed: "D" }, "Map"), /S &#38; s<\/text>/);
 });

@@ -370,7 +370,7 @@ async function writeAdventure(reg, key, entry, pdf, cache, art) {
   const chapters = chaptersOf(blocks, reg.book.label, links);
   if (!chapters.length) return { name: key, misses: ["flow"] };
   const scenes = scenesOf(blocks, entry.leads);
-  const map = await upload(`${reg.book.id}-scene-map.svg`, mapSvg(scenes, edgesOf(scenes), { solid: t("MapSolid"), faded: t("MapFaded"), dashed: t("MapDashed") }), "image/svg+xml");
+  const map = await upload(`${reg.book.id}-scene-map.svg`, mapSvg(scenes, edgesOf(scenes), { solid: t("MapSolid"), faded: t("MapFaded"), dashed: t("MapDashed") }, t("MapTitle", { book: reg.book.label })), "image/svg+xml");
   /** @type {any[]} */
   const wanted = [{ name: t("SceneMap"), type: "image", src: map }];
   const cover = art.find((a) => a.use === "cover");

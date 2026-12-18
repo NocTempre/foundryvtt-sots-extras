@@ -301,82 +301,204 @@ export function edgesOf(scenes) {
 }
 
 /**
- * The scene map as an SVG drawing: a column per step from the first scene,
- * arrows between, a flagged arrow marked for the GM to check.
+ * The scene map as an SVG drawing in the books' plot-map style: pale scene
+ * boxes on a dark panel joined by thick square paths, read top to bottom,
+ * with no arrowheads. Scenes that lead to each other in any order share a row
+ * on one corridor; a path skipping rows runs down a lane at the side. A path
+ * one end names is faded, one assumed from book order is dashed, and a scene
+ * with no lead lines is ringed for the GM to check.
  * @param {Scene[]} scenes
  * @param {Edge[]} edges
- * @param {{solid: string, faded: string, dashed: string}} [legend] what each kind of arrow means, drawn under the map
+ * @param {{solid: string, faded: string, dashed: string}} [legend] what each kind of path means, drawn under the map
+ * @param {string} [title] the banner over the map
  * @returns {string}
  */
-export function mapSvg(scenes, edges, legend) {
-  // a scene's column is its fewest solid steps from the first scene; the rest place by any arrow after
+export function mapSvg(scenes, edges, legend, title) {
+  const PALE = "#d8d6d2";
+  const PANEL = "#2c3035";
+  const FRAME = "#3d4248";
+  const AMBER = "#e9a03b";
+  const INK = "#2b241f";
+  const BW = 176;
+  const BH = 60;
+  const CP = 204;
+  const RP = 94;
+  const PATH = 10;
+  const ns = scenes.map((x) => x.n);
+  // strongly connected groups: scenes that lead to each other share a row
+  const comps = groupsOf(ns, edges);
   /** @type {Map<number, number>} */
-  const step = new Map();
-  if (scenes.length) step.set(scenes[0].n, 0);
-  for (const kinds of [["solid"], ["solid", "faded", "dashed"]]) {
-    for (let changed = true; changed; ) {
-      changed = false;
-      for (const e of edges) {
-        const from = step.get(e.from);
-        if (!kinds.includes(e.style) || from === undefined) continue;
-        if (!step.has(e.to)) {
-          step.set(e.to, from + 1);
-          changed = true;
-        }
-      }
+  const compOf = new Map();
+  comps.forEach((c, i) => c.forEach((n) => compOf.set(n, i)));
+  const rank = comps.map(() => 0);
+  for (let pass = 0; pass < comps.length; pass++) {
+    for (const e of edges) {
+      const a = compOf.get(e.from) ?? 0;
+      const b = compOf.get(e.to) ?? 0;
+      if (a !== b && rank[b] < rank[a] + 1) rank[b] = rank[a] + 1;
     }
   }
-  for (const s of scenes) if (!step.has(s.n)) step.set(s.n, 0);
-  const W = 200;
-  const H = 70;
-  const GX = 70;
-  const GY = 30;
-  /** @type {Map<number, {x: number, y: number}>} */
-  const at = new Map();
-  /** @type {Map<number, number>} */
-  const filled = new Map();
-  for (const s of scenes) {
-    const col = step.get(s.n) ?? 0;
-    const row = filled.get(col) ?? 0;
-    filled.set(col, row + 1);
-    at.set(s.n, { x: 20 + col * (W + GX), y: 20 + row * (H + GY) });
+  /** @type {Map<number, number[]>} */
+  const rows = new Map();
+  comps
+    .map((c, i) => ({ c, i }))
+    .sort((x, y) => Math.min(...x.c) - Math.min(...y.c))
+    .forEach(({ c, i }) => rows.set(rank[i], [...(rows.get(rank[i]) ?? []), ...c]));
+  const cols = Math.max(3, ...[...rows.values()].map((r) => r.length));
+  const stagger = [0, 1, 2, 1];
+  /** @type {Map<number, [number, number]>} */
+  const pos = new Map();
+  for (const [r, members] of rows) {
+    members.sort((a, b) => a - b);
+    const start = members.length === 1 ? (stagger[r % 4] * (cols - 1)) / 2 : (cols - members.length) / 2;
+    members.forEach((n, j) => pos.set(n, [(start + j) * CP, r * RP]));
   }
-  const width = 40 + (Math.max(0, ...step.values()) + 1) * (W + GX) - GX;
-  // an arrow back to an earlier column loops under the boxes: leave room for it
-  const loops = edges.some((e) => (at.get(e.to)?.x ?? 0) < (at.get(e.from)?.x ?? 0));
-  const mapHeight = 40 + Math.max(1, ...filled.values()) * (H + GY) - GY + (loops ? 50 : 0);
-  const height = mapHeight + (legend ? 30 : 0);
-  const ink = "#6e1e1a";
-  const arrows = edges.map((e) => {
-    const a = at.get(e.from);
-    const b = at.get(e.to);
-    if (!a || !b) return "";
-    const x1 = a.x + W;
-    const y1 = a.y + H / 2;
-    const x2 = b.x;
-    const y2 = b.y + H / 2;
-    const back = x2 <= x1;
-    const below = b.y > a.y;
-    const d = a.x === b.x
-      ? `M${a.x + W / 2},${below ? a.y + H : a.y} L${b.x + W / 2},${below ? b.y : b.y + H}`
-      : back ? `M${a.x + W / 2},${a.y + H} C${a.x + W / 2},${a.y + H + 40} ${b.x + W / 2},${b.y + H + 40} ${b.x + W / 2},${b.y + H}` : `M${x1},${y1} C${x1 + GX / 2},${y1} ${x2 - GX / 2},${y2} ${x2},${y2}`;
-    const style = e.style === "dashed" ? ' stroke-dasharray="6 4"' : e.style === "faded" ? ' stroke-opacity="0.4"' : "";
-    const mark = e.check ? `<text x="${(x1 + x2) / 2}" y="${(y1 + y2) / 2 - 6}" text-anchor="middle" font-size="16" fill="${ink}">?</text>` : "";
-    return `<path d="${d}" fill="none" stroke="${ink}" stroke-width="2"${style} marker-end="url(#head)"/>${mark}`;
-  });
+  const pad = 44;
+  const top = title ? 40 : 0;
+  const lastRow = Math.max(0, ...rows.keys());
+  const panelH = (lastRow + 1) * RP - (RP - BH) + 2 * pad;
+  const ox = pad + 40;
+  const oy = top + pad;
+  const at = (/** @type {number} */ n) => {
+    const [x, y] = pos.get(n) ?? [0, 0];
+    return [ox + x, oy + y];
+  };
+  const styleOf = (/** @type {Edge} */ e) => (e.style === "dashed" ? ' stroke-dasharray="22 10" stroke-opacity="0.45"' : e.style === "faded" ? ' stroke-opacity="0.6"' : "");
+  /** @type {string[]} */
+  const paths = [];
+  for (const c of comps) {
+    if (c.length < 2) continue;
+    const xs = c.map((n) => at(n)[0]);
+    const y = at(c[0])[1] + BH / 2;
+    paths.push(`<path d="M${Math.min(...xs) + BW / 2},${y}H${Math.max(...xs) + BW / 2}" stroke="${PALE}" stroke-width="${PATH}" fill="none"/>`);
+  }
+  /** @type {{side: string, lo: number, hi: number}[]} */
+  const lanes = [];
+  let wide = 0;
+  for (const e of [...edges].sort((x, y) => x.from - y.from || x.to - y.to)) {
+    const ca = compOf.get(e.from) ?? 0;
+    const cb = compOf.get(e.to) ?? 0;
+    if (ca === cb) continue;
+    const [ax, ay] = at(e.from);
+    const [bx, by] = at(e.to);
+    let d;
+    if (rank[cb] === rank[ca] + 1) {
+      const ym = ay + BH + (RP - BH) / 2;
+      d = `M${ax + BW / 2},${ay + BH}V${ym}H${bx + BW / 2}V${by}`;
+    } else {
+      const lo = Math.min(rank[ca], rank[cb]);
+      const hi = Math.max(rank[ca], rank[cb]);
+      const busy = (/** @type {string} */ side) => lanes.filter((l) => l.side === side && !(l.hi < lo || l.lo > hi)).length;
+      const pref = (ax + bx) / 2 >= ox + ((cols - 1) * CP) / 2 ? "r" : "l";
+      const other = pref === "r" ? "l" : "r";
+      const side = busy(pref) <= busy(other) ? pref : other;
+      const k = busy(side);
+      lanes.push({ side, lo, hi });
+      wide = Math.max(wide, k + 1);
+      if (side === "r") {
+        const lx = ox + (cols - 1) * CP + BW + 24 + 20 * k;
+        d = `M${ax + BW},${ay + BH / 2}H${lx}V${by + BH / 2}H${bx + BW}`;
+      } else {
+        const lx = ox - 24 - 20 * k;
+        d = `M${ax},${ay + BH / 2}H${lx}V${by + BH / 2}H${bx}`;
+      }
+    }
+    paths.push(`<path d="${d}" stroke="${PALE}" stroke-width="${PATH}" fill="none" stroke-linejoin="miter"${styleOf(e)}/>`);
+  }
+  const width = (cols - 1) * CP + BW + 2 * pad + 80 + 18 * wide;
   const boxes = scenes.map((s) => {
-    const p = at.get(s.n);
-    if (!p) return "";
-    const [label, ...rest] = s.title.split(/:\s*/);
-    return `<g><rect x="${p.x}" y="${p.y}" width="${W}" height="${H}" rx="4" fill="#f4ecdc" stroke="${ink}" stroke-width="1.5"/><text x="${p.x + W / 2}" y="${p.y + 22}" text-anchor="middle" font-family="serif" font-size="15" font-weight="bold" fill="${ink}">${escape(label)}</text><text x="${p.x + W / 2}" y="${p.y + 42}" text-anchor="middle" font-family="serif" font-size="13" fill="#2b2118">${escape(rest.join(": ").slice(0, 30))}</text>${s.kind ? `<text x="${p.x + W / 2}" y="${p.y + 60}" text-anchor="middle" font-family="serif" font-size="12" font-style="italic" fill="#5a4a3a">${escape(s.kind.slice(0, 30))}</text>` : ""}</g>`;
+    const [x, y] = at(s.n);
+    const name = s.title.replace(/^[^:]*:\s*/, "");
+    const lines = wrapLine(name, 19);
+    const ty = y + BH / 2 - (lines.length - 1) * 8 + 5;
+    const text = lines.map((l, i) => `<tspan x="${x + BW / 2}" dy="${i ? 16 : 0}">${escape(l)}</tspan>`).join("");
+    const ring = s.leads ? "" : ` stroke="${AMBER}" stroke-width="3" stroke-dasharray="6 4"`;
+    const kind = s.kind ? `<text x="${x + BW - 6}" y="${y + BH - 5}" text-anchor="end" font-family="EB Garamond, serif" font-size="10.5" font-style="italic" fill="#6b625a">${escape(s.kind)}</text>` : "";
+    return `<rect x="${x}" y="${y}" width="${BW}" height="${BH}" fill="${PALE}"${ring}/><text x="${x + 6}" y="${y + 13}" font-family="EB Garamond, serif" font-size="10.5" font-style="italic" fill="#6b625a">${s.n}</text><text y="${ty}" text-anchor="middle" font-family="EB Garamond, serif" font-size="14.5" font-weight="700" fill="${INK}">${text}</text>${kind}`;
   });
+  const cut = 18;
+  const H = panelH;
+  const W = width;
+  const frame = `<g transform="translate(0,${top})"><polygon points="${cut},0 ${W - cut},0 ${W},${cut} ${W},${H - cut} ${W - cut},${H} ${cut},${H} 0,${H - cut} 0,${cut}" fill="${FRAME}"/><polygon points="${cut + 6},10 ${W - cut - 6},10 ${W - 10},${cut + 6} ${W - 10},${H - cut - 6} ${W - cut - 6},${H - 10} ${cut + 6},${H - 10} 10,${H - cut - 6} 10,${cut + 6}" fill="${PANEL}"/></g>`;
+  const banner = title
+    ? `<path d="M0,4 H${W} V32 H0 Z" fill="#36424c"/><path d="M14,8 l-8,10 l8,10 M${W - 14},8 l8,10 l-8,10" stroke="#efe9dc" stroke-width="3" fill="none"/><text x="${W / 2}" y="24" text-anchor="middle" font-family="EB Garamond, serif" font-size="15" fill="#efe9dc">${escape(title)}</text>`
+    : "";
+  const keyY = top + H + 22;
   const key = legend
-    ? [["solid", ""], ["faded", ' stroke-opacity="0.4"'], ["dashed", ' stroke-dasharray="6 4"']]
+    ? `<rect x="0" y="${top + H + 4}" width="${W}" height="34" fill="#e4ddd1"/>` + [["solid", ""], ["faded", ' stroke-opacity="0.6"'], ["dashed", ' stroke-dasharray="22 10" stroke-opacity="0.45"']]
         .map(([kind, style], i) => {
-          const x = 20 + i * Math.max(260, (width - 40) / 3);
-          return `<path d="M${x},${mapHeight + 10} l36,0" stroke="${ink}" stroke-width="2"${style}/><text x="${x + 44}" y="${mapHeight + 14}" font-family="serif" font-size="12" fill="#2b2118">${escape(legend[/** @type {"solid"|"faded"|"dashed"} */ (kind)])}</text>`;
+          const x = 10 + i * Math.max(220, (W - 20) / 3);
+          return `<path d="M${x},${keyY} h40" stroke="${FRAME}" stroke-width="${PATH}"${style}/><text x="${x + 48}" y="${keyY + 4}" font-family="EB Garamond, serif" font-size="12" fill="#2b2118">${escape(legend[/** @type {"solid"|"faded"|"dashed"} */ (kind)])}</text>`;
         })
         .join("")
     : "";
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><defs><marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="${ink}"/></marker></defs><rect width="100%" height="100%" fill="#fbf6ec"/>${arrows.join("")}${boxes.join("")}${key}</svg>`;
+  const height = top + H + (legend ? 40 : 0);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${height}" viewBox="0 0 ${W} ${height}">${banner}${frame}${paths.join("")}${boxes.join("")}${key}</svg>`;
+}
+
+/**
+ * The strongly connected groups of scenes, each sorted, in discovery order.
+ * @param {number[]} nodes
+ * @param {Edge[]} edges
+ * @returns {number[][]}
+ */
+function groupsOf(nodes, edges) {
+  /** @type {Map<number, number>} */
+  const index = new Map();
+  /** @type {Map<number, number>} */
+  const low = new Map();
+  /** @type {number[]} */
+  const stack = [];
+  const on = new Set();
+  /** @type {number[][]} */
+  const out = [];
+  let count = 0;
+  const go = (/** @type {number} */ v) => {
+    index.set(v, count);
+    low.set(v, count);
+    count++;
+    stack.push(v);
+    on.add(v);
+    for (const e of edges) {
+      if (e.from !== v || !nodes.includes(e.to)) continue;
+      const w = e.to;
+      if (!index.has(w)) {
+        go(w);
+        low.set(v, Math.min(low.get(v) ?? 0, low.get(w) ?? 0));
+      } else if (on.has(w)) low.set(v, Math.min(low.get(v) ?? 0, index.get(w) ?? 0));
+    }
+    if (low.get(v) === index.get(v)) {
+      /** @type {number[]} */
+      const comp = [];
+      for (;;) {
+        const w = /** @type {number} */ (stack.pop());
+        on.delete(w);
+        comp.push(w);
+        if (w === v) break;
+      }
+      out.push(comp.sort((a, b) => a - b));
+    }
+  };
+  for (const n of nodes) if (!index.has(n)) go(n);
+  return out;
+}
+
+/**
+ * A scene's name in at most two lines of about `n` letters, the second cut short.
+ * @param {string} text
+ * @param {number} n
+ * @returns {string[]}
+ */
+function wrapLine(text, n) {
+  /** @type {string[]} */
+  const lines = [];
+  let cur = "";
+  for (const w of text.split(/\s+/)) {
+    if (cur && cur.length + 1 + w.length > n) {
+      lines.push(cur);
+      cur = w;
+    } else cur = `${cur} ${w}`.trim();
+  }
+  lines.push(cur);
+  return lines.length > 2 ? [lines[0], `${lines.slice(1).join(" ").slice(0, n - 1)}\u2026`] : lines;
 }

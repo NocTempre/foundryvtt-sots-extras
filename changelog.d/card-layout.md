@@ -1,0 +1,1 @@
+- Chat cards: the roller's portrait beside their name, the band naming the ability, the result large with the outcome beside it.

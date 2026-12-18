@@ -197,10 +197,20 @@ function dress(message, html) {
   if (!classes.includes("sots-hero")) return;
   html.classList.add("sots-extras", "sots-chat", classes.includes("sots-foe") ? "is-foe" : "is-hero");
   const header = html.querySelector(".message-header");
-  if (message.type === "abilityTest" && header && !header.querySelector(".flavor-text")) {
+  if (!header) return;
+  // the roller's portrait beside their name, as the design lays a card out
+  if (!header.querySelector(".sots-card-portrait") && actor?.img) {
+    const portrait = document.createElement("img");
+    portrait.className = "sots-card-portrait";
+    portrait.src = actor.img;
+    portrait.alt = "";
+    header.prepend(portrait);
+  }
+  // a test's band names its ability
+  if (message.type === "abilityTest" && !header.querySelector(".flavor-text")) {
     const band = document.createElement("span");
     band.className = "flavor-text";
-    band.textContent = t("Test");
+    band.textContent = String(message.system?.abilityName || t("Test"));
     header.append(band);
   }
 }

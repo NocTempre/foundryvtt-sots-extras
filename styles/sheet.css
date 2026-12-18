@@ -989,6 +989,62 @@
   font-family: inherit;
 }
 
+/* the header: portrait, name; the band runs full width under it */
+.sots-extras.sots-chat .message-header {
+  align-items: center;
+  column-gap: 8px;
+}
+
+.sots-extras.sots-chat .sots-card-portrait {
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  background: var(--sots-extras-paper-deep);
+  object-fit: cover;
+}
+
+/* a test: the result large on the left, the outcome beside it, the dice small under */
+.sots-extras.sots-chat .investigator-ability-test .dice-roll {
+  grid-template-areas: "body resolution" "terms terms";
+  grid-template-columns: max-content 1fr;
+  column-gap: 12px;
+  align-items: center;
+}
+
+.sots-extras.sots-chat .investigator-ability-test .grid-area_image,
+.sots-extras.sots-chat .investigator-ability-test .grid-area_headline {
+  display: none;
+}
+
+.sots-extras.sots-chat .investigator-ability-test .grid-area_terms {
+  color: var(--sots-extras-ink-soft);
+  font-size: 12px;
+}
+
+.sots-extras.sots-chat .investigator-ability-test .dice-total {
+  margin: 0;
+  font-size: 2.4rem;
+  text-align: left;
+}
+
+.sots-extras.sots-chat .dice-roll .dice-result {
+  display: grid;
+  grid-template-areas: "total" "formula";
+}
+
+.sots-extras.sots-chat .dice-roll .dice-result .dice-total {
+  grid-area: total;
+  font-family: inherit;
+  font-size: 2.4rem;
+  text-align: left;
+}
+
+.sots-extras.sots-chat .dice-roll .dice-result .dice-formula {
+  grid-area: formula;
+  text-align: left;
+}
+
 /* Targets under a damage or attack card */
 .sots-extras.sots-card-targets {
   display: grid;

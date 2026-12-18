@@ -130,6 +130,7 @@ test("the dashboard shows who can find each clue, owes core clues and keeps what
     // viewed from the navigation, it is prepared there: the table stays on Scene 2
     await expect(dash.locator(".sots-scene-prep")).toBeVisible();
     expect(await activeN()).toBe(2);
+    await gm.screenshot({ path: "aia-tmp/shots/scene-navigation.png" });
     await expect(dash.locator(".sots-dashboard-owed")).toHaveCount(0);
     // a re-import rewrites the scenes and keeps what was found
     await navTo(gm, 1);

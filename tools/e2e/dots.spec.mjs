@@ -74,6 +74,7 @@ test("the hero sheet's dots are coloured by what they count, and Corruption is a
       await expect.poll(() => styleOf(gm, '[data-category="Social"] .sots-grouptitle .sots-extras-icon', "--sots-extras-icon")).toContain(`${icon.social}.svg`);
       await expect.poll(() => styleOf(gm, ".sots-track .sots-label .sots-extras-icon", "--sots-extras-icon")).toContain(`${icon.health}.svg`);
     }
+    await sheet.screenshot({ path: "aia-tmp/shots/sheet-dots.png" });
 
     // the GM's palette, saved, redraws the open sheet
     await gm.evaluate(async () => {

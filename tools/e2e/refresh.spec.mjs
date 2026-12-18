@@ -2,7 +2,9 @@
  * Foe pools in play. Refresh tokens: the GM marks a foe defeated in the combat tracker and its
  * tokens go to the party's pool, once; a player claims tokens from the pool
  * to refill a General ability, through the GM. What the spec made is deleted
- * and the party's pools put back after. A foe's special pays its cost from its pool.
+ * and the party's pools put back after. A foe's special is a row the GM edits,
+ * and pays its cost from the pool it names; an older foe's line of specials
+ * becomes rows on the GM's load.
  */
 import fs from "node:fs";
 import { expect, test } from "./fixtures.mjs";
@@ -65,20 +67,79 @@ test("a defeated foe's tokens reach the party, and a player claims them", async 
   }
 });
 
-test("a foe's special pays its cost from the foe's pool", async ({ gm }) => {
+test("a foe's special is an item that pays its cost from the pool it names", async ({ gm }) => {
   try {
+    // a foe typed before specials were items: the GM's load makes its line items linked to definitions
     await gm.evaluate(async (foe) => {
       const g = /** @type {any} */ (game);
       for (const a of g.actors.filter((/** @type {any} */ x) => x.name === foe)) await a.delete();
-      const npc = await /** @type {any} */ (foundry).documents.Actor.create({ name: foe, type: "npc", flags: { "sots-extras": { foe: { abilities: "Glow (cost 2), Hover", pools: [{ id: "p", name: "Reserve", value: 3, max: 3 }] } } } });
-      await npc.sheet.render({ force: true, position: { left: 10, top: 10, width: 900, height: 700 } });
+      await /** @type {any} */ (foundry).documents.Actor.create({ name: foe, type: "npc", flags: { "sots-extras": { foe: { abilities: "Glow (cost 2 - bright), Hover", pools: [{ id: "a", name: "Spare", value: 9, max: 9 }, { id: "p", name: "Reserve", value: 3, max: 3 }] } } } });
+    }, FOE);
+    await gm.reload();
+    await gm.waitForFunction(() => /** @type {any} */ (game).ready);
+    const state = () => gm.evaluate((n) => {
+      const a = /** @type {any} */ (game).actors.getName(n);
+      const specials = a.items.filter((/** @type {any} */ i) => i.type === "sots-extras.special").sort((/** @type {any} */ x, /** @type {any} */ y) => x.sort - y.sort);
+      return {
+        abilities: a.getFlag("sots-extras", "foe").abilities,
+        pools: a.getFlag("sots-extras", "foe").pools.map((/** @type {any} */ p) => p.value),
+        specials: specials.map((/** @type {any} */ i) => [i.name, i.system.cost, i.system.pool, i.system.note]),
+        linked: specials.map((/** @type {any} */ i) => /** @type {any} */ (foundry).utils.fromUuidSync(i.getFlag("sots-extras", "source"))?.name ?? null),
+      };
+    }, FOE);
+    await expect.poll(async () => (await state()).specials).toEqual([["Glow", 2, "a", "bright"], ["Hover", 0, "a", ""]]);
+    expect((await state()).abilities).toBeUndefined();
+    expect((await state()).linked).toEqual(["Glow", "Hover"]);
+    await gm.evaluate(async (n) => {
+      await /** @type {any} */ (game).actors.getName(n).sheet.render({ force: true, position: { left: 10, top: 10, width: 900, height: 700 } });
     }, FOE);
     fs.mkdirSync("aia-tmp/shots", { recursive: true });
     const sheet = gm.locator(".sots-foe");
-    await expect(sheet.locator("[data-action=special]")).toHaveCount(1);
-    await sheet.locator("[data-action=special]").click();
-    await expect.poll(() => gm.evaluate((n) => /** @type {any} */ (game).actors.getName(n).getFlag("sots-extras", "foe").pools[0].value, FOE)).toBe(1);
+    const row = (/** @type {number} */ n) => sheet.locator(".sots-special").nth(n);
+    await expect(sheet.locator(".sots-special")).toHaveCount(2);
+    await expect(sheet.locator("textarea[name*=abilities]")).toHaveCount(0);
+    // the GM picks the pool that pays: it is the one charged, never the first that could
+    await row(0).locator("select[data-special-field=pool]").selectOption("p");
+    await expect.poll(async () => (await state()).specials[0][2]).toBe("p");
+    await row(0).locator("[data-action=special]").click();
+    await expect.poll(async () => (await state()).pools).toEqual([9, 1]);
     await expect(gm.locator("#chat .sots-special-card, #sidebar .sots-special-card").last()).toContainText("Glow: 2 from Reserve");
+    // Reserve has 1 left: Glow cannot be paid, and nothing is taken
+    await row(0).locator("[data-action=special]").click();
+    await gm.waitForTimeout(300);
+    expect((await state()).pools).toEqual([9, 1]);
+    // a free special only posts its card
+    await row(1).locator("[data-action=special]").click();
+    await expect(gm.locator("#chat .sots-special-card, #sidebar .sots-special-card").last()).toContainText("uses Hover.");
+    // the GM adds a special by hand, names it and sets its cost
+    await sheet.locator("[data-action=addSpecial]").click();
+    await expect(sheet.locator(".sots-special")).toHaveCount(3);
+    await row(2).locator("input[data-special-field=name]").fill("Leap");
+    await row(2).locator("input[data-special-field=name]").press("Tab");
+    await expect.poll(async () => (await state()).specials[2]?.[0]).toBe("Leap");
+    await row(2).locator("input[data-special-field=cost]").fill("1");
+    await row(2).locator("input[data-special-field=cost]").press("Tab");
+    await expect.poll(async () => (await state()).specials[2]?.[1]).toBe(1);
+    await sheet.locator(".sots-foe-top").screenshot({ path: "aia-tmp/shots/foe-specials.png" });
+    // a definition dropped from the sidebar lands as a linked copy
+    await gm.evaluate(async (n) => {
+      const g = /** @type {any} */ (game);
+      const def = g.items.find((/** @type {any} */ i) => i.type === "sots-extras.special" && i.name === "Glow");
+      const sheetApp = g.actors.getName(n).sheet;
+      const drop = new DragEvent("drop", { dataTransfer: new DataTransfer(), bubbles: true, cancelable: true });
+      drop.dataTransfer?.setData("text/plain", JSON.stringify({ type: "Item", uuid: def.uuid }));
+      sheetApp.element.querySelector(".sots-specials").dispatchEvent(drop);
+    }, FOE);
+    await expect.poll(async () => (await state()).specials.length).toBe(4);
+    expect((await state()).linked[3]).toBe("Glow");
+    for (const n of [3, 2]) {
+      await row(n).hover();
+      await row(n).locator("[data-action=removeSpecial]").click();
+    }
+    await expect(sheet.locator(".sots-special")).toHaveCount(2);
+    // the special's own sheet: the page that says what it does, and the definition it came from
+    await row(0).locator("[data-action=openSpecial]").click();
+    await expect(gm.locator(".sots-special-sheet")).toContainText("Copied from");
     // the GM sets how low the foe's Health can fall
     await sheet.locator(".sots-track[data-what=health] .sots-track-floor input").fill("-5");
     await sheet.locator(".sots-track[data-what=health] .sots-track-floor input").press("Tab");
@@ -93,6 +154,7 @@ test("a foe's special pays its cost from the foe's pool", async ({ gm }) => {
       await new Promise((r) => setTimeout(r, 600));
       for (const m of g.messages.filter((/** @type {any} */ x) => x.speaker?.alias === foe)) await m.delete();
       for (const a of g.actors.filter((/** @type {any} */ x) => x.name === foe)) await a.delete();
+      for (const f of g.folders.filter((/** @type {any} */ x) => x.type === "Item" && x.getFlag("sots-extras", "specials") && !x.getFlag("sots-extras", "book"))) await f.delete({ deleteSubfolders: true, deleteContents: true });
     }, FOE);
   }
 });

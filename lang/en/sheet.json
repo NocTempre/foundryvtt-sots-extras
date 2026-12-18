@@ -131,7 +131,6 @@
       "Note": "With",
       "Stealth": "Stealth",
       "Alertness": "Alertness",
-      "Abilities": "Abilities",
       "Notes": "Notes",
       "GMNotes": "GM notes",
       "Damage": "Damage roll",
@@ -139,13 +138,22 @@
       "PerHero": "per Hero",
       "Refresh": "Refresh",
       "Used": "{name} uses {special}: {n} from {pool}.",
-      "CannotPay": "No pool can pay {n} for {special}.",
+      "CannotPay": "{pool} cannot pay {n} for {special}.",
       "Floor": "Low",
       "FloorHint": "The lowest this track can fall",
       "Adversary": "Adversary",
       "Name": "Name",
       "Tagline": "How the book sums them up",
-      "Figure": "Figure: click to change"
+      "Figure": "Figure: click to change",
+      "Specials": "Specials",
+      "NewSpecial": "New special",
+      "SpecialName": "Special",
+      "UseSpecial": "Use this special",
+      "Cost": "Cost",
+      "PaidFrom": "Paid from",
+      "NoPool": "No pool",
+      "PickPool": "{special} costs {n}: pick the pool that pays it.",
+      "UsedFree": "{name} uses {special}."
     },
     "Card": {
       "health": "Health",
@@ -263,6 +271,21 @@
     "Accent": {
       "Label": "Accent",
       "Hint": "Edges the hero sheets and the scene screen while this scene is viewed. Leave it empty for none."
+    },
+    "Special": {
+      "Sheet": "Foe special",
+      "Open": "Open this special",
+      "Ref": "What it does",
+      "RefHint": "Drop a journal page here to say what it does.",
+      "Source": "Copied from",
+      "Missing": "(missing)",
+      "Folder": "Foe specials",
+      "BookFolder": "{book}: foe specials"
+    }
+  },
+  "TYPES": {
+    "Item": {
+      "sots-extras.special": "Foe special"
     }
   }
 }

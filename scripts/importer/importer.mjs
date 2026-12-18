@@ -15,6 +15,7 @@ import { foesByScene, typedScenes } from "./clues.mjs";
 import { allegianceKey, allegiancesOf } from "./allegiance.mjs";
 import { abilityNotesOf } from "./ability-notes.mjs";
 import { foeUpdate } from "./foe.mjs";
+import { giveSpecials } from "../sheet/special.mjs";
 import { heroPlan } from "./hero.mjs";
 import { writeScenes } from "../adventure/scenes.mjs";
 import { abilityName, clueName } from "../adventure/clue.mjs";
@@ -126,12 +127,14 @@ function keepReadAloud(reg, key, entry, values, lines) {
  * @param {Art[]} art the pictures taken so far: a foe's figure becomes its portrait
  */
 async function writeFoe(reg, key, values, art) {
-  const { update, misses } = foeUpdate(values);
+  const { update, specials, misses } = foeUpdate(values);
   const actor = await stamped(`${reg.book.id}.${key}`, reg, "npc", String(update.name ?? key));
   const figure = art.find((a) => a.foe === key);
   // a portrait the table cut for itself stays over the book's figure
   const cut = String(actor?.img ?? "").includes("/portraits/");
   await actor?.update(figure && !cut ? { ...update, img: figure.path } : update);
+  // the foe's specials as items linked to the book's definitions; a foe that has them keeps the GM's
+  await giveSpecials(actor, specials, reg.book.id, reg.book.label);
   return { name: String(actor?.name ?? key), misses };
 }
 

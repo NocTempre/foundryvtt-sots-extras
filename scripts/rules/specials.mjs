@@ -38,6 +38,19 @@ export function specialsOf(text) {
 }
 
 /**
+ * A stat block's specials as the foe's special items take them: each with
+ * the pool that pays it. The importer and the conversion of foes typed before
+ * the items use it; from then on the GM edits the items, and nothing reads
+ * the text again.
+ * @param {string} text the list, as printed or typed
+ * @param {string} pool the id of the foe's pool that pays, or "" when it has none
+ * @returns {{name: string, cost: number, pool: string, note: string}[]}
+ */
+export function specialRows(text, pool) {
+  return specialsOf(text).map((s) => ({ name: s.name, cost: s.cost ?? 0, pool, note: s.note }));
+}
+
+/**
  * A pool line as a stat block prints it: a name and a number.
  * @param {string} text such as `Pool: Reserve 9`
  * @returns {{name: string, value: number}|null}

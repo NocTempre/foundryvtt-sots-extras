@@ -22,15 +22,23 @@
         <input type="text" name="name" value="{{actor.name}}" aria-label="{{localize 'SOTS-EXTRAS.Foe.Name'}}">
         <input type="text" class="sots-foe-tagline" name="flags.sots-extras.foe.tagline" value="{{tagline}}" placeholder="{{localize 'SOTS-EXTRAS.Foe.Tagline'}}" aria-label="{{localize 'SOTS-EXTRAS.Foe.Tagline'}}">
       </label>
-      <label class="sots-foe-block">
-        <span class="sots-label">{{localize "SOTS-EXTRAS.Foe.Abilities"}}</span>
-        <textarea name="flags.sots-extras.foe.abilities" rows="3">{{abilities}}</textarea>
-      </label>
-      {{#if specials.length}}
-      <div class="sots-specials">
-        {{#each specials}}<button type="button" data-action="special" data-name="{{name}}" data-cost="{{cost}}" {{#unless ../editable}}disabled{{/unless}}>{{name}} <span class="sots-special-cost">{{cost}}</span></button>{{/each}}
+      <div class="sots-foe-block">
+        <span class="sots-label">{{localize "SOTS-EXTRAS.Foe.Specials"}}</span>
+        <div class="sots-specials">
+          {{#each specials}}
+          <div class="sots-special" data-entry="{{id}}">
+            <button type="button" class="sots-special-use" data-action="special" {{#unless ../editable}}disabled{{/unless}} aria-label="{{localize 'SOTS-EXTRAS.Foe.UseSpecial'}}"><i class="fa-solid fa-bolt"></i></button>
+            <input type="text" class="sots-special-name" data-special-field="name" value="{{name}}" placeholder="{{localize 'SOTS-EXTRAS.Foe.NewSpecial'}}" aria-label="{{localize 'SOTS-EXTRAS.Foe.SpecialName'}}">
+            <label class="sots-inline-field"><span>{{localize "SOTS-EXTRAS.Foe.Cost"}}</span><input type="number" min="0" data-special-field="cost" value="{{cost}}"></label>
+            <select class="sots-special-pool" data-special-field="pool" aria-label="{{localize 'SOTS-EXTRAS.Foe.PaidFrom'}}">{{selectOptions ../poolChoices selected=pool blank=(localize "SOTS-EXTRAS.Foe.NoPool")}}</select>
+            <input type="text" class="sots-lined sots-special-note" data-special-field="note" value="{{note}}" placeholder="{{localize 'SOTS-EXTRAS.Foe.Note'}}" aria-label="{{localize 'SOTS-EXTRAS.Foe.Note'}}">
+            <button type="button" class="sots-special-open" data-action="openSpecial" aria-label="{{localize 'SOTS-EXTRAS.Special.Open'}}"><i class="fa-solid {{#if linked}}fa-book-open{{else}}fa-pen-to-square{{/if}}"></i></button>
+            <button type="button" class="sots-remove" data-action="removeSpecial" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Remove'}}"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+          {{/each}}
+          <button type="button" class="sots-add sots-add-special" data-action="addSpecial"><i class="fa-solid fa-plus"></i> {{localize "SOTS-EXTRAS.Foe.NewSpecial"}}</button>
+        </div>
       </div>
-      {{/if}}
     </div>
     <button type="button" class="sots-foe-figure" data-action="portrait" aria-label="{{localize 'SOTS-EXTRAS.Foe.Figure'}}"><img src="{{actor.img}}" alt=""></button>
   </section>

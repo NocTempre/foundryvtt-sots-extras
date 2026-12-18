@@ -8,15 +8,18 @@
  * - Thresholds, Armor, Grit, Alertness and Stealth are the system's stats;
  * - notes and GM notes are the system's;
  * - each combat ability's bonus, damage modifier and note are flags, and so
- *   are the foe's pools of tokens, which the GM names, adds and removes.
+ *   are the foe's pools of tokens, which the GM names, adds and removes;
+ * - its specials are items (special.mjs), each a row the GM edits like the
+ *   pools: a name, a cost, the pool that pays it and a note, with a button
+ *   that uses it.
  */
 import { CIRCLES, TRACKS, trackCircles } from "./layout.mjs";
 import { ABILITIES, ability } from "./abilities.mjs";
 import { awardRefresh } from "../rules/refresh.mjs";
-import { specialsOf } from "../rules/specials.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { rollDamage, rollFoeAttack } from "./rolls.mjs";
 import { add, read, remove, update } from "./lists.mjs";
+import { SPECIAL, copyOf, isSpecial, sourceOf, useSpecial } from "./special.mjs";
 import { pickPortrait } from "./art-picker.mjs";
 import { sizeForFont } from "./scale.mjs";
 
@@ -51,6 +54,9 @@ export class FoeSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       pool: FoeSheet.#onPool,
       addPool: FoeSheet.#onAddPool,
       removePool: FoeSheet.#onRemovePool,
+      addSpecial: FoeSheet.#onAddSpecial,
+      removeSpecial: FoeSheet.#onRemoveSpecial,
+      openSpecial: FoeSheet.#onOpenSpecial,
       portrait: FoeSheet.#onPortrait,
       defeated: FoeSheet.#onDefeated,
       resetRefresh: FoeSheet.#onResetRefresh,
@@ -85,14 +91,13 @@ export class FoeSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         return { name, key, bonus: num(a.bonus), damage: num(a.damage), fixed: num(a.fixed), note: a.note ?? "" };
       }),
       pools: read("pools", foe.pools),
+      poolChoices: Object.fromEntries(read("pools", foe.pools).map((p) => [p.id, p.name || game.i18n?.localize("SOTS-EXTRAS.Sheet.NewPool")])),
+      specials: actor.items.filter(isSpecial).sort((/** @type {any} */ a, /** @type {any} */ b) => a.sort - b.sort).map((/** @type {any} */ i) => ({ id: i.id, name: i.name, cost: i.system.cost, pool: i.system.pool, note: i.system.note, linked: Boolean(sourceOf(i) || i.system.ref) })),
       alertness: num(stats.alertness),
       stealth: num(stats.stealth),
       refresh: num(foe.refresh),
       refreshed: Boolean(foe.refreshed),
-      abilities: foe.abilities ?? "",
       tagline: foe.tagline ?? "",
-      // the specials that cost the foe's pool, each a button that pays it
-      specials: specialsOf(foe.abilities ?? "").filter((s) => s.cost !== null),
       notes: actor.system.notes ?? "",
       gmNotes: actor.system.gmNotes ?? "",
     });
@@ -132,25 +137,14 @@ export class FoeSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   }
 
   /**
-   * The foe uses a special: its cost comes from the first pool that can pay it.
+   * The foe uses a special: its cost comes from the pool the row names, and a
+   * card says what was paid. A special that costs nothing only posts the card.
    * @this {FoeSheet}
    */
   static async #onSpecial(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
     if (!this.isEditable) return;
-    const cost = num(target.dataset.cost);
-    const name = String(target.dataset.name ?? "");
-    const pools = read("pools", this.#pools());
-    const pool = pools.find((p) => p.value >= cost);
-    if (!pool) {
-      ui.notifications?.warn(game.i18n?.format("SOTS-EXTRAS.Foe.CannotPay", { special: name, n: cost }) ?? name);
-      return;
-    }
-    if (cost) await this.#setPools(update("pools", this.#pools(), pool.id, { value: pool.value - cost }));
-    const esc = (/** @type {string} */ s) => foundry.utils.escapeHTML(s);
-    await foundry.documents.ChatMessage.create(/** @type {any} */ ({
-      speaker: foundry.documents.ChatMessage.getSpeaker({ actor: /** @type {any} */ (this.document) }),
-      content: `<div class="sots-extras sots-special-card"><p>${esc(game.i18n?.format("SOTS-EXTRAS.Foe.Used", { name: this.document.name, special: name, n: cost, pool: pool.name }) ?? name)}</p></div>`,
-    }));
+    const id = target.closest("[data-entry]")?.getAttribute("data-entry") ?? "";
+    await useSpecial(this.document, id);
   }
 
   /**
@@ -186,6 +180,46 @@ export class FoeSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   }
 
   /**
+   * A new special, made on the foe: it pays from the foe's only pool, when it has just one.
+   * @this {FoeSheet}
+   */
+  static async #onAddSpecial() {
+    if (!this.isEditable) return;
+    const pools = read("pools", this.#pools());
+    const name = game.i18n?.localize("SOTS-EXTRAS.Foe.NewSpecial") ?? "";
+    await /** @type {any} */ (this.document).createEmbeddedDocuments("Item", [{ name, type: SPECIAL, system: { pool: pools.length === 1 ? pools[0].id : "" } }]);
+  }
+
+  /** @this {FoeSheet} */
+  static async #onRemoveSpecial(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    const id = target.closest("[data-entry]")?.getAttribute("data-entry") ?? "";
+    if (this.isEditable) await /** @type {any} */ (this.document).items.get(id)?.delete();
+  }
+
+  /**
+   * A special dropped from the sidebar, a compendium or another foe lands as
+   * this foe's copy, linked to its definition, paid from the foe's only pool
+   * when it has one. Any other item drops as core drops it.
+   * @override
+   */
+  async _onDropItem(/** @type {DragEvent} */ event, /** @type {any} */ item) {
+    if (!isSpecial(item)) return super._onDropItem(event, item);
+    const actor = /** @type {any} */ (this.document);
+    if (!this.isEditable || item.parent === actor) return null;
+    const pools = read("pools", this.#pools());
+    return actor.createEmbeddedDocuments("Item", [copyOf(item, { pool: pools.length === 1 ? pools[0].id : "" })]);
+  }
+
+  /**
+   * The special's own sheet: its description and the definition it came from.
+   * @this {FoeSheet}
+   */
+  static async #onOpenSpecial(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    const id = target.closest("[data-entry]")?.getAttribute("data-entry") ?? "";
+    await /** @type {any} */ (this.document).items.get(id)?.sheet?.render(true);
+  }
+
+  /**
    * A pool steps by one: a foe spends a point, or gains one.
    * @this {FoeSheet}
    */
@@ -210,16 +244,18 @@ export class FoeSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   }
 
   /**
-   * A pool's name or most, typed.
+   * A pool's name or most, or a special's name, cost, pool or note, typed or picked.
    * @override
    */
   async _onChangeForm(formConfig, event) {
     const el = /** @type {HTMLInputElement} */ (event.target);
-    const field = el?.dataset?.poolField;
+    const field = el?.dataset?.poolField ?? el?.dataset?.specialField;
     if (!field) return super._onChangeForm(formConfig, event);
     if (!this.isEditable) return;
     const id = el.closest("[data-entry]")?.getAttribute("data-entry") ?? "";
-    await this.#setPools(update("pools", this.#pools(), id, { [field]: field === "max" ? num(el.value) : el.value }));
+    const value = field === "max" || field === "cost" ? num(el.value) : el.value;
+    if (el.dataset.poolField) await this.#setPools(update("pools", this.#pools(), id, { [field]: value }));
+    else await /** @type {any} */ (this.document).items.get(id)?.update({ [field === "name" ? "name" : `system.${field}`]: value });
   }
 
   /**

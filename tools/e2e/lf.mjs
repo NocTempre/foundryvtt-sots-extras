@@ -24,6 +24,8 @@ export const cleanup = (gm) =>
     // the adventure's Scenes and Clue items
     for (const s of g.scenes.filter((/** @type {any} */ x) => x.getFlag("sots-extras", "adventure")?.book === "lf")) await s.delete();
     for (const i of g.items.filter((/** @type {any} */ x) => x.type === "sots-extras.clue" && x.system.book === "lf")) await i.delete();
+    // the book's foe special definitions
+    for (const i of g.items.filter((/** @type {any} */ x) => x.type === "sots-extras.special" && x.folder?.getFlag("sots-extras", "book") === "lf")) await i.delete();
     for (const f of g.folders.filter((/** @type {any} */ x) => x.getFlag("sots-extras", "book") === "lf")) await f.delete();
     await g.packs.get("world.sots-lf-allegiances")?.deleteCompendium();
     for (const j of g.journal.filter((/** @type {any} */ x) => x.getFlag("sots-extras", "import")?.book === "lf")) await j.delete();

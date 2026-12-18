@@ -3,7 +3,7 @@
  * values the ops read. Pure, so the unit tests check it without Foundry. A
  * field the book did not yield (a miss) is left out, never defaulted.
  */
-import { poolOf } from "../rules/specials.mjs";
+import { poolOf, specialRows } from "../rules/specials.mjs";
 
 /** Register field to the actor path it fills. */
 const PATHS = {
@@ -30,12 +30,16 @@ const PATHS = {
 
 /**
  * @param {Record<string, string|number|boolean|null>} values what the ops read, by register field
- * @returns {{update: Record<string, unknown>, misses: string[]}} the actor update, flat paths, and the fields the book did not yield
+ * @returns {{update: Record<string, unknown>, specials: {name: string, cost: number, pool: string, note: string}[], misses: string[]}} the actor update, flat paths; the foe's specials, for its special items; and the fields the book did not yield
  */
 export function foeUpdate(values) {
   /** @type {Record<string, unknown>} */
   const update = {};
   const misses = [];
+  /** @type {{name: string, cost: number, pool: string, note: string}[]} */
+  let specials = [];
+  // the specials pay from the imported pool, when the book gave one
+  const payer = values.pool !== null && values.pool !== undefined && poolOf(String(values.pool)) ? "imported" : "";
   for (const [field, value] of Object.entries(values)) {
     if (value === null) {
       misses.push(field);
@@ -52,9 +56,10 @@ export function foeUpdate(values) {
       const pool = poolOf(String(value));
       if (pool) update["flags.sots-extras.foe.pools"] = [{ id: "imported", name: pool.name, value: pool.value, max: pool.value }];
       else misses.push(field);
-    } else if (field === "specials") update["flags.sots-extras.foe.abilities"] = String(value).replace(/\s*\n\s*/g, " ").replace(/^[^:]*:\s*/, "");
-    else if (field in PATHS) update[PATHS[/** @type {keyof typeof PATHS} */ (field)]] = value;
+    } else if (field === "specials") {
+      specials = specialRows(String(value).replace(/\s*\n\s*/g, " ").replace(/^[^:]*:\s*/, ""), payer);
+    } else if (field in PATHS) update[PATHS[/** @type {keyof typeof PATHS} */ (field)]] = value;
     else misses.push(field);
   }
-  return { update, misses };
+  return { update, specials, misses };
 }

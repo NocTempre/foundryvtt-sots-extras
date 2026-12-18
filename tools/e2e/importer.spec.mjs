@@ -118,7 +118,7 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
     const foes = await gm.evaluate(() =>
       /** @type {any} */ (game).actors
         .filter((/** @type {any} */ a) => a.getFlag("sots-extras", "import")?.book === "lf" && !a.getFlag("sots-extras", "npc"))
-        .map((/** @type {any} */ a) => ({ type: a.type, folder: a.folder?.name, stats: [a.system.stats.hitThreshold, a.system.resources.health.max, a.system.stats.moraleThreshold, a.system.resources.morale.max], foe: a.getFlag("sots-extras", "foe") ?? {}, img: String(a.img) })),
+        .map((/** @type {any} */ a) => ({ type: a.type, folder: a.folder?.name, stats: [a.system.stats.hitThreshold, a.system.resources.health.max, a.system.stats.moraleThreshold, a.system.resources.morale.max], foe: a.getFlag("sots-extras", "foe") ?? {}, img: String(a.img), specials: a.items.filter((/** @type {any} */ i) => i.type === "sots-extras.special").map((/** @type {any} */ i) => ({ name: i.name, cost: i.system.cost, pool: i.system.pool, source: /** @type {any} */ (foundry).utils.fromUuidSync(i.getFlag("sots-extras", "source"))?.name ?? "" })) })),
     );
     // values the spec checks are the shape, not the book's numbers: they are the user's to read
     expect(foes.filter((/** @type {any} */ f) => f.type === "npc")).toHaveLength(6);
@@ -135,10 +135,11 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
     const npcs = foes.filter((/** @type {any} */ f) => f.type === "npc");
     expect(npcs.filter((/** @type {any} */ f) => f.img.includes("/sots-extras/lf-art"))).toHaveLength(2);
     expect(npcs.filter((/** @type {any} */ f) => f.foe.tagline).length).toBe(5);
-    // half the foes list specials, each with a cost the sheet's buttons pay
-    const { specialsOf } = await import("../../scripts/rules/specials.mjs");
-    const specials = foes.filter((/** @type {any} */ f) => f.type === "npc").map((/** @type {any} */ f) => specialsOf(f.foe.abilities ?? ""));
-    expect(specials.filter((list) => list.some((s) => typeof s.cost === "number"))).toHaveLength(3);
+    // half the foes list specials as items linked to the book's definitions, a costed one paid from the foe's imported pool
+    const costed = npcs.filter((/** @type {any} */ f) => f.specials.some((/** @type {any} */ s) => s.cost > 0));
+    expect(costed).toHaveLength(3);
+    for (const f of costed) expect(f.specials.filter((/** @type {any} */ s) => s.cost > 0).every((/** @type {any} */ s) => s.pool === f.foe.pools[0].id && s.name && s.source === s.name)).toBe(true);
+    expect(npcs.every((/** @type {any} */ f) => f.foe.abilities === undefined)).toBe(true);
     // the people the book names without stats are plain NPCs in their scene's cast, with the prose that brings them in;
     // the line read aloud is kept with who says it, and a picture's own text goes with it
     const people = await gm.evaluate(() => {

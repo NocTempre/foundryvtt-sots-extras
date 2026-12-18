@@ -101,12 +101,8 @@ test("a session runs from the dashboard with the imported rules", async ({ gm, p
     const attack = player.locator(`#sidebar .chat-message[data-message-id="${attackId}"]`);
     await expect(attack.locator(".is-hit")).toHaveCount(1);
 
-    // the hit's damage, rolled and applied through the GM
-    await attack.locator("[data-sots-damage]").click();
-    await dialog.locator("button[data-action=ok]").click();
-    await expect(dialog).toHaveCount(0);
-    const damageId = await player.locator("#sidebar .chat-message").filter({ has: player.locator("[data-sots-apply]") }).last().getAttribute("data-message-id");
-    const damage = player.locator(`#sidebar .chat-message[data-message-id="${damageId}"]`);
+    // the hit's damage, rolled with the attack and applied through the GM
+    const damage = attack;
     const apply = damage.locator("[data-sots-apply=health]");
     await apply.click();
     await apply.click();

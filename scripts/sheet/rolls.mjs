@@ -103,7 +103,8 @@ export async function rollTest(item, options = {}) {
       (raise.total ? `<p class="sots-roll-raise">${esc(t("Raised", { n: raise.total, why: raise.parts.join(", ") }))}</p>` : "") +
       choose(t("Best", { n: rules.bestBonus }), "best", best.map((e) => ({ id: e.id, label: e.text }))) +
       choose(t("Point", { n: pointBonus }), "point", points.map((/** @type {any} */ i) => ({ id: i.id, label: `${i.name} (${i.system.pool})` }))) +
-      (combat && "maneuverLoss" in rules ? field(t("Maneuver"), "maneuver", "", { type: "text", placeholder: t("ManeuverHint") }) : ""),
+      (combat && "maneuverLoss" in rules ? field(t("Maneuver"), "maneuver", "", { type: "text", placeholder: t("ManeuverHint") }) : "") +
+      (combat ? damageFields(actor) : ""),
     t("Roll"),
     // Bind Wounds and Sway also spend points to restore a track: the second button
     heals ? game.i18n?.format("SOTS-EXTRAS.Heal.Restore", { track: game.i18n?.localize(`SOTS-EXTRAS.Heal.${heals}`) }) : undefined,
@@ -126,7 +127,7 @@ export async function rollTest(item, options = {}) {
   // the system rolls 1d6 plus the spend against the Difficulty; a bonus lowers
   // it and the bands raise it, so its verdict and the card's hit lines agree
   const against = typed === "" ? null : Math.trunc(Number(typed));
-  if (combat) pendAttack(item.uuid, { bonus, penalty: raise.total, rating: Number(item.system.rating ?? 0), maneuver: String(got.maneuver ?? "").trim() });
+  if (combat) pendAttack(item.uuid, { bonus, penalty: raise.total, rating: Number(item.system.rating ?? 0), maneuver: String(got.maneuver ?? "").trim(), extra: damageExtra(got) });
   // (a d6 always reaches 1, so the Difficulty need not show below it)
   await item.system.testAbility(spend, [], against === null ? null : Math.max(Math.min(1, against), against - bonus + raise.total));
 }
@@ -214,6 +215,62 @@ export async function rollDamage({ actor, name, ability, modifier = 0, fixed = 0
 }
 
 /**
+ * The damage a hit will add, asked with the attack so one roll does both:
+ * Investigative points for more dice, and Corruption for exceptional damage,
+ * each offered once its rules value is set. Spent only if the attack hits.
+ * @param {any} actor
+ * @returns {string}
+ */
+function damageFields(actor) {
+  const per = rulesValues().spendDice;
+  const bonus = rulesValues().corruptionBonus;
+  const boosts = typeof per === "number" ? (actor?.items ?? []).filter((/** @type {any} */ i) => i.type === "investigativeAbility" && !isCorruption(i) && Number(i.system.pool) > 0) : [];
+  const corruption = typeof bonus === "number" ? actor?.items?.find((/** @type {any} */ i) => isCorruption(i) && Number(i.system.pool) > 0) : null;
+  return (
+    field(t("DamageModifier"), "damageModifier", 0, { type: "number", step: 1 }) +
+    (boosts.length
+      ? `<div class="form-group"><label>${esc(t("Boost", { n: per }))}</label><select name="boost"><option value="">${esc(t("None"))}</option>${boosts.map((/** @type {any} */ i) => `<option value="${esc(i.id)}">${esc(i.name)} (${i.system.pool})</option>`).join("")}</select></div>` + field(t("BoostPoints"), "boostPoints", 1, { type: "number", min: 1, step: 1 })
+      : "") +
+    (corruption ? field(t("Corruption", { n: bonus }), "corruption", 0, { type: "number", min: 0, max: Number(corruption.system.pool), step: 1 }) : "")
+  );
+}
+
+/**
+ * @param {Record<string, any>} got the dialog's answers
+ * @returns {{modifier: number, boost: string, boostPoints: number, corruption: number}}
+ */
+const damageExtra = (got) => ({ modifier: Math.trunc(Number(got.damageModifier) || 0), boost: String(got.boost ?? ""), boostPoints: Math.max(0, Math.trunc(Number(got.boostPoints) || 0)), corruption: Math.max(0, Math.trunc(Number(got.corruption) || 0)) });
+
+/**
+ * The damage a hit does, rolled with the attack. Spends the points the
+ * attacker chose for it, now that it hit.
+ * @param {any} actor
+ * @param {{spent: number, crit: boolean, modifier?: number, fixed?: number, extra?: {modifier: number, boost: string, boostPoints: number, corruption: number}}} hit
+ * @returns {Promise<{formula: string, total: number}>}
+ */
+export async function hitDamage(actor, { spent, crit, modifier = 0, fixed = 0, extra }) {
+  if (fixed > 0) return { formula: String(fixed), total: fixed };
+  let dice = damageFormula({ spent, crit, extraDice: 0, modifier: modifier + (extra?.modifier ?? 0) });
+  const per = rulesValues().spendDice;
+  const boost = extra?.boost ? actor?.items?.get(extra.boost) : null;
+  const bought = boost && typeof per === "number" ? Math.min(Number(boost.system.pool), extra?.boostPoints ?? 0) : 0;
+  if (bought) {
+    dice += ` + ${bought * /** @type {number} */ (per)}d6`;
+    await boost.system.spendAbility(bought);
+  }
+  const bonus = rulesValues().corruptionBonus;
+  const corruption = typeof bonus === "number" && extra?.corruption ? actor?.items?.find((/** @type {any} */ i) => isCorruption(i) && Number(i.system.pool) > 0) : null;
+  const points = corruption ? Math.min(Number(corruption.system.pool), extra?.corruption ?? 0) : 0;
+  if (points) {
+    dice += ` + ${points}d6 + ${points * /** @type {number} */ (bonus)}`;
+    await corruption.system.spendAbility(points);
+    await addressCorruption(actor, points);
+  }
+  const roll = await new foundry.dice.Roll(dice).evaluate();
+  return { formula: dice, total: Number(roll.total) };
+}
+
+/**
  * A foe's attack: 1d6 plus the bonus the foe sheet holds, with any extra the
  * roller types; the table reads the result against the target's Threshold.
  * @param {{actor: any, name: string, ability: string, bonus: number, modifier?: number, fixed?: number}} from the bonus to hit, and the damage a hit's damage roll offers: a modifier, or fixed damage
@@ -222,20 +279,20 @@ export async function rollFoeAttack({ actor, name, ability, bonus, modifier = 0,
   const maneuvers = "maneuverLoss" in rulesValues();
   const got = await ask(
     t("AttackTitle", { name }),
-    field(t("Bonus"), "bonus", bonus, { type: "number", step: 1 }) + (maneuvers ? field(t("Maneuver"), "maneuver", "", { type: "text", placeholder: t("ManeuverHint") }) : ""),
+    field(t("Bonus"), "bonus", bonus, { type: "number", step: 1 }) + (maneuvers ? field(t("Maneuver"), "maneuver", "", { type: "text", placeholder: t("ManeuverHint") }) : "") + field(t("DamageModifier"), "damageModifier", 0, { type: "number", step: 1 }),
     t("Roll"),
   );
   if (!got) return;
   const b = Math.trunc(Number(got.bonus) || 0);
   const maneuver = String(got.maneuver ?? "").trim();
-  await post(actor, b ? `1d6 + ${b}` : "1d6", t("AttackFlavor", { name }), { kind: "attack", ability, name, modifier, fixed, ...(maneuver ? { maneuver } : {}) });
+  await post(actor, b ? `1d6 + ${b}` : "1d6", t("AttackFlavor", { name }), { kind: "attack", ability, name, modifier, fixed, extra: damageExtra(got), ...(maneuver ? { maneuver } : {}) });
 }
 
 /**
  * @param {any} actor
  * @param {string} formula
  * @param {string} flavor
- * @param {{kind: "attack"|"damage", ability: string, name?: string, modifier?: number, fixed?: number, targets?: {uuid: string, name: string}[], maneuver?: string}} card
+ * @param {{kind: "attack"|"damage", ability: string, name?: string, modifier?: number, fixed?: number, targets?: {uuid: string, name: string}[], maneuver?: string, extra?: any}} card
  */
 async function post(actor, formula, flavor, card) {
   const roll = await new foundry.dice.Roll(formula).evaluate();

@@ -50,7 +50,7 @@ test("a hero with the Athletics Talent dodges a Warfare hit", async ({ gm }) => 
     await dialog.locator("[name=spend]").fill("6");
     await dialog.locator("button[data-action=ok]").click();
     await expect(card.locator(".sots-card-done")).toHaveText("dodged");
-    await expect(card.locator("[data-sots-damage]")).toHaveCount(0);
+    await expect(card.locator("[data-sots-apply]")).toHaveCount(0);
   } finally {
     await gm.evaluate(async ([hero, foe, scene, before]) => {
       const g = /** @type {any} */ (game);

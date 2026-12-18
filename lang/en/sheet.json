@@ -72,7 +72,8 @@
         "grit": "Grit",
         "hitThreshold": "Health Threshold",
         "moraleThreshold": "Morale Threshold"
-      }
+      },
+      "DamageModifier": "Damage bonus on a hit"
     },
     "Foe": {
       "Max": "Most",
@@ -108,7 +109,6 @@
       "Gone": "no longer in the scene",
       "Test": "Test",
       "Confirm": "Confirm: {label}",
-      "RollDamage": "Roll damage",
       "Bonus": "+{n} from bonuses",
       "Critical": "critical",
       "Extra": "may also attack {n} more nearby",
@@ -119,7 +119,8 @@
       "Accepted": "accepted the effect",
       "Took": "took {n} {track} instead",
       "Dodge": "Dodge with Athletics (Difficulty {n})",
-      "Dodged": "dodged"
+      "Dodged": "dodged",
+      "DamageLine": "damage ({formula}), less the target's Armor or Grit"
     },
     "Relay": {
       "NoGM": "A GM must be here to apply that."

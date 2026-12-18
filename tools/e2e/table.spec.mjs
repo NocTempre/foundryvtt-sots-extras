@@ -84,18 +84,14 @@ test("a player answers the GM's cards through the GM", async ({ gm, player }) =>
     await expect.poll(health).toBe(10 - (result - 1));
     const left = await health();
 
-    // the foe's damage, rolled by the GM, applied by the hero's player
+    // the foe's damage, rolled with the GM's attack, applied by the hero's player
     const third = await attack();
-    await cardOf(gm, third).locator("[data-sots-damage]").click();
-    await gmDialog.locator("[name=dice]").fill("2");
-    await gmDialog.locator("button[data-action=ok]").click();
-    await expect(gmDialog).toHaveCount(0);
-    const damage = String(await gm.locator("#sidebar .chat-message").last().getAttribute("data-message-id"));
-    const apply = cardOf(player, damage).locator("[data-sots-apply=health]");
+    const apply = cardOf(player, third).locator("[data-sots-apply=health]");
     await expect(apply).toBeEnabled();
+    const taken = Number(/\d+/.exec(String(await apply.textContent()))?.[0]);
     await apply.click();
     await apply.click();
-    await expect.poll(health).toBe(left - 2);
+    await expect.poll(health).toBe(Math.max(0, left - taken));
 
     // the GM's sorcerer turns Corruption outward; the player's hero answers with Morale
     await gm.evaluate(async (name) => {

@@ -86,18 +86,22 @@ test("damage names its target and applies itself less Armor; an attack reads the
     expect(await foeHealth()).toBe(10 - taken);
 
     // the hero's Warfare test, the system's own card: its Difficulty is the foe's
-    // Health Threshold, its target line says so, and a hit offers the damage roll
+    // Health Threshold, its target line says so, and a hit rolls its damage onto
+    // the same card: one button puts it on the target
     await gm.evaluate((n) => /** @type {any} */ (game).actors.getName(n).update({ "system.stats.hitThreshold": 1 }), FOE);
     await hero.locator(".sots-grow-row", { hasText: "Warfare" }).locator(".sots-name").click();
     await expect(gm.locator(".sots-roll-dialog [name=difficulty]")).toHaveValue("1");
-    await answer(gm, { spend: "0" });
+    await answer(gm, { spend: "0", damageModifier: "1" });
     const test = gm.locator("#sidebar .chat-message").last();
     await expect(test.locator(".sots-card-target")).toContainText("hits (Health Threshold 1)");
-    await test.locator("[data-sots-damage]").click();
-    await answer(gm, {});
-    const followed = gm.locator("#sidebar .chat-message").last();
-    await expect(followed.locator(".flavor-text")).toHaveText("Damage: Warfare");
-    await expect(followed.locator("[data-sots-apply=health]")).toBeVisible();
+    await expect(test.locator(".sots-card-damage")).toContainText("1d6 + 1");
+    const rolled = Number(await test.locator(".sots-card-damage b").textContent());
+    const healthNow = await foeHealth();
+    await test.locator("[data-sots-apply=health]").click();
+    await test.locator("[data-sots-apply=health]").click();
+    await expect(test.locator(".sots-card-done")).toHaveText(`${Math.max(0, rolled - 1)} applied to Health`);
+    expect(await foeHealth()).toBe(Math.max(0, healthNow - Math.max(0, rolled - 1)));
+    await expect(gm.locator("#sidebar .chat-message").last()).toHaveAttribute("data-message-id", String(await test.getAttribute("data-message-id")));
 
     // against two targets, the damage roll names only the one the attack hit
     await gm.evaluate(([a, b]) => {
@@ -107,9 +111,9 @@ test("damage names its target and applies itself less Armor; an attack reads the
     await answer(gm, { spend: "0", difficulty: "1" });
     const both = gm.locator("#sidebar .chat-message").last();
     await expect(both.locator(".sots-card-target")).toHaveCount(2);
-    await both.locator("[data-sots-damage]").click();
-    await answer(gm, {});
-    await expect(gm.locator("#sidebar .chat-message").last().locator(".sots-card-name")).toHaveText([FOE]);
+    // only the target the attack hit gets the damage
+    await expect(both.locator(".sots-card-target", { hasText: FOE }).locator("[data-sots-apply]")).toHaveCount(1);
+    await expect(both.locator(".sots-card-target", { hasText: FAR }).locator("[data-sots-apply]")).toHaveCount(0);
 
     // with rules values (made up here; the book's come by import): a best thing
     // and an Investigative point add to the attack, a big margin is a critical
@@ -138,11 +142,9 @@ test("damage names its target and applies itself less Armor; an attack reads the
       const pc = /** @type {any} */ (game).actors.getName(name);
       return [pc.getFlag("sots-extras", "sheet").best[0].mark, pc.items.find((/** @type {any} */ i) => i.type === "investigativeAbility").system.pool];
     }, HERO)).toEqual([true, 1]);
-    await boosted.locator("[data-sots-damage]").click();
-    await expect(dialog.locator("[name=dice]")).toHaveValue("1d6min2 + 1d6");
-    await answer(gm, {});
-    const earned = gm.locator("#sidebar .chat-message").last();
-    expect(Number(await earned.locator(".dice-total").first().textContent())).toBeGreaterThanOrEqual(3);
+    // the dice the hit earned: the spend's floor and the critical's die
+    await expect(boosted.locator(".sots-card-damage")).toContainText("1d6min2 + 1d6");
+    expect(Number(await boosted.locator(".sots-card-damage b").textContent())).toBeGreaterThanOrEqual(3);
 
     // a maneuver: no damage roll; the defender accepts the effect or takes the
     // result less the rules' value (made up here)
@@ -152,7 +154,7 @@ test("damage names its target and applies itself less Armor; an attack reads the
     await answer(gm, { spend: "0", difficulty: "1", maneuver: "drops the knife" });
     const move = gm.locator("#sidebar .chat-message").last();
     await expect(move.locator(".sots-card-maneuver")).toHaveText("Maneuver: drops the knife");
-    await expect(move.locator("[data-sots-damage]")).toHaveCount(0);
+    await expect(move.locator(".sots-card-damage")).toHaveCount(0);
     const result = Number(await move.locator(".dice-total").first().textContent());
     await move.locator("[data-sots-maneuver=take]").click();
     await expect(move.locator(".sots-card-done")).toHaveText(`took ${result - 1} Health instead`);
@@ -171,6 +173,7 @@ test("damage names its target and applies itself less Armor; an attack reads the
     const attack = gm.locator("#sidebar .chat-message").last();
     const roll = Number(await attack.locator(".dice-total").first().textContent());
     await expect(attack.locator(".sots-card-target")).toContainText(`${roll >= 4 ? "hits" : "misses"} (Morale Threshold 4)`);
+    await expect(attack.locator(".sots-card-damage")).toHaveCount(roll >= 4 ? 1 : 0);
     // both cards, for the owner to look at
     await gm.evaluate(async () => {
       const F = /** @type {any} */ (foundry);

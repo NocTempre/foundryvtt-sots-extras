@@ -9,6 +9,8 @@
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { ABILITIES, ability } from "../sheet/abilities.mjs";
 import { allegianceChoices, allegianceName, isUuid, migrateAllegiances } from "./allegiances.mjs";
+import { beatsOf } from "./beats.mjs";
+import { moveClue } from "./scene-flag.mjs";
 
 /**
  * An ability's name by its key, as the sheet prints it.
@@ -43,7 +45,6 @@ export class ClueData extends foundry.abstract.TypeDataModel {
       key: new f.StringField({ blank: true, initial: "" }),
       book: new f.StringField({ blank: true, initial: "" }),
       scene: new f.NumberField({ integer: true, nullable: true, initial: null }),
-      section: new f.StringField({ blank: true, initial: "" }),
       text: new f.StringField({ blank: true, initial: "" }),
       gm: new f.StringField({ blank: true, initial: "" }),
       note: new f.StringField({ blank: true, initial: "" }),
@@ -177,10 +178,39 @@ export class ClueSheet extends HandlebarsApplicationMixin(foundry.applications.s
       // every imported Allegiance, and any other journal entry the GM dropped in
       allegianceOptions: [...allegianceChoices().map((a) => ({ value: a.uuid, label: a.name })), ...s.allegiances.filter((u) => !allegianceChoices().some((a) => a.uuid === u)).map((u) => ({ value: u, label: allegianceName(u) || t("MissingAllegiance") }))],
       unlinked: s.unlinked,
+      // the beats of the clue's scene, the one it is in chosen
+      beats: beatsOf(/** @type {any} */ (sceneOf(item))?.getFlag(MODULE_ID, "adventure")).map((b, i) => ({ id: b.id, label: b.title || t("BeatN", { n: String(i + 1) }), chosen: b.clues.includes(keyOf(item)) })),
     });
   }
 
+
+  /**
+   * The beat picked is kept on the scene, which lists its beats' clues; the
+   * clue itself stores no beat.
+   * @override
+   */
+  _processFormData(/** @type {any} */ event, /** @type {any} */ form, /** @type {any} */ formData) {
+    const data = /** @type {any} */ (super._processFormData(event, form, formData));
+    const beat = typeof data.beat === "string" ? data.beat : null;
+    delete data.beat;
+    const item = /** @type {any} */ (this.document);
+    const scene = /** @type {any} */ (sceneOf(item));
+    if (beat !== null && scene) {
+      const beats = beatsOf(scene.getFlag(MODULE_ID, "adventure"));
+      if (!beats.find((b) => b.id === beat)?.clues.includes(keyOf(item))) void scene.setFlag(MODULE_ID, "adventure.sections", moveClue(beats, keyOf(item), beat));
+    }
+    return data;
+  }
 }
+
+/** @param {any} item a clue */
+const keyOf = (item) => String(item.system.key || item.id);
+
+/**
+ * The Scene a clue is found in: its book's scene of its number.
+ * @param {any} item
+ */
+const sceneOf = (item) => (item.system.scene ? (game.scenes?.contents ?? []).find((/** @type {any} */ s) => { const a = s.getFlag(MODULE_ID, "adventure"); return a?.book === item.system.book && Number(a?.n) === item.system.scene; }) : null);
 
 export function registerClues() {
   Hooks.once("init", () => {

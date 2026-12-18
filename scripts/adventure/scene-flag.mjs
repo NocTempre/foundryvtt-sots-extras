@@ -60,7 +60,64 @@ export function tidy(flag, before = {}) {
  */
 export const kindsOf = (scenes) => [...new Set(scenes.map((s) => kindOf(s.kind)).filter(Boolean))].sort((a, b) => a.localeCompare(b));
 
-/** @typedef {{title: string, clues: string[], note?: string}} Section a scene's section (a beat), its clues' keys in the book's order, and whatever else it holds, kept as it is */
+/** @typedef {{id?: string, title: string, clues: string[], note?: string}} Section a scene's section (a beat): its stable id, its clues' keys in the book's order, and whatever else it holds, kept as it is */
+
+/**
+ * A scene's beats, each with an id: one it lacks is made once, so a clue's
+ * beat never depends on the beat's title or place.
+ * @param {Section[]} sections
+ * @param {() => string} make a new id
+ * @returns {Section[]}
+ */
+export const withIds = (sections, make) => sections.map((s) => (s.id ? s : { ...s, id: make() }));
+
+/**
+ * The beats a scene's settings sent back (ids, titles and notes; the form
+ * carries no clues), with each beat's clues kept by its id. A removed beat's
+ * clues go to the beat before it, else the first, so none is lost.
+ * @param {Section[]} sent
+ * @param {Section[]} before
+ * @returns {Section[]}
+ */
+export function mergeBeats(sent, before) {
+  const out = sent.map((s) => ({ ...s, clues: [...(before.find((b) => b.id && b.id === s.id)?.clues ?? [])] }));
+  if (!out.length) return out;
+  before.forEach((b, i) => {
+    if (out.some((s) => s.id === b.id)) return;
+    // the nearest beat before it that the GM kept
+    const kept = before.slice(0, i).reverse().map((x) => out.find((s) => s.id === x.id)).find(Boolean) ?? out[0];
+    for (const k of b.clues) if (!out.some((s) => s.clues.includes(k))) kept.clues.push(k);
+  });
+  return out;
+}
+
+/**
+ * A scene's beats with one taken out; its clues join the beat before it, else the next.
+ * @param {Section[]} sections
+ * @param {number} at
+ * @returns {Section[]}
+ */
+export function dropBeat(sections, at) {
+  const gone = sections[at];
+  const out = sections.filter((_, i) => i !== at).map((s) => ({ ...s, clues: [...s.clues] }));
+  const heir = out[Math.max(0, at - 1)];
+  if (gone && heir) heir.clues.push(...gone.clues.filter((k) => !heir.clues.includes(k)));
+  return out;
+}
+
+/**
+ * A scene's beats with a clue moved to the beat of this id (else the first).
+ * @param {Section[]} sections
+ * @param {string} key the clue's key
+ * @param {string} id the beat to move it to
+ * @returns {Section[]}
+ */
+export function moveClue(sections, key, id) {
+  const out = withoutClue(sections, key);
+  const home = out.find((s) => s.id === id) ?? out[0];
+  if (home) home.clues.push(key);
+  return out;
+}
 
 /**
  * A scene's sections with a clue's key taken out of every one.
@@ -71,20 +128,20 @@ export const kindsOf = (scenes) => [...new Set(scenes.map((s) => kindOf(s.kind))
 export const withoutClue = (sections, key) => sections.map((s) => ({ ...s, clues: s.clues.filter((k) => k !== key) }));
 
 /**
- * A scene's sections with a clue's key added once: to the section of the
- * title the clue names, else to the first, else to a new section titled as
- * the scene.
+ * A scene's sections with a clue's key added once: to the beat of this id,
+ * else to the first, else to a new beat titled as the scene.
  * @param {Section[]} sections
  * @param {string} key
- * @param {string} section the clue's section title
+ * @param {string} beat the beat's id
  * @param {string} scene the scene's title
+ * @param {() => string} make a new beat's id
  * @returns {Section[]}
  */
-export function withClue(sections, key, section, scene) {
+export function withClue(sections, key, beat, scene, make) {
   const out = sections.map((s) => ({ ...s, clues: [...s.clues] }));
   if (out.some((s) => s.clues.includes(key))) return out;
-  const home = out.find((s) => s.title === section) ?? out[0];
+  const home = out.find((s) => s.id === beat) ?? out[0];
   if (home) home.clues.push(key);
-  else out.push({ title: scene, clues: [key] });
+  else out.push({ id: make(), title: scene, clues: [key] });
   return out;
 }

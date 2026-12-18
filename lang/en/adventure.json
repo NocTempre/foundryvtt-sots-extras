@@ -18,14 +18,16 @@
       "Together": "The abilities are used together",
       "Note": "When it can be found",
       "Scene": "Scene",
-      "Section": "Section",
+      "Section": "Beat",
       "Anyone": "Anyone",
       "Folder": "{book} clues",
       "AllegiancesHint": "Pick an imported Allegiance, or drop any journal entry here.",
       "Unlinked": "Not linked: {name}. Pick or drop its Allegiance, then dismiss this.",
       "Dismiss": "Dismiss",
       "UnknownAbility": "Unknown ability ({key})",
-      "MissingAllegiance": "A journal entry that is gone"
+      "MissingAllegiance": "A journal entry that is gone",
+      "BeatN": "Beat {n}",
+      "NoBeats": "Set its scene first"
     },
     "Scene": {
       "Adventure": "Adventure scene",

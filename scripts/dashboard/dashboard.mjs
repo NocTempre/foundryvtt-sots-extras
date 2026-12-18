@@ -27,6 +27,7 @@ import { rollTest } from "../sheet/rolls.mjs";
 import { adventures as adventureJournals, scenesOf } from "../adventure/scenes.mjs";
 import { edgesOf, mapSvg } from "../importer/adventure.mjs";
 import { beatsOf } from "../adventure/beats.mjs";
+import { dropBeat } from "../adventure/scene-flag.mjs";
 import { pictureView } from "../adventure/picture.mjs";
 import { opener } from "../adventure/scene-parts.mjs";
 import { newAdventure, newScene, screenParts, wire } from "../adventure/scene-edit.mjs";
@@ -746,15 +747,15 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
    * @this {DashboardApp}
    */
   static async #onBeatAdd() {
-    await this.#editBeats((list, at) => list.toSpliced(list.length ? at + 1 : 0, 0, { title: t("NewBeat"), clues: [], note: "" }), (at) => (this.element.querySelector(".sots-dashboard-tabs .is-open") ? at + 1 : 0));
+    await this.#editBeats((list, at) => list.toSpliced(list.length ? at + 1 : 0, 0, { id: foundry.utils.randomID(), title: t("NewBeat"), clues: [], note: "" }), (at) => (this.element.querySelector(".sots-dashboard-tabs .is-open") ? at + 1 : 0));
   }
 
   /**
-   * Removes the beat on show; its clues stay in the scene's Clue folder.
+   * Removes the beat on show; its clues join the beat before it.
    * @this {DashboardApp}
    */
   static async #onBeatRemove() {
-    await this.#editBeats((list, at) => list.toSpliced(at, 1), (at) => at - 1);
+    await this.#editBeats((list, at) => /** @type {import("../adventure/beats.mjs").Beat[]} */ (dropBeat(list, at)), (at) => at - 1);
   }
 
   /**

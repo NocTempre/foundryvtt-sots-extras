@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { kindOf, kindsOf, links, tidy, withClue, withoutClue } from "../scripts/adventure/scene-flag.mjs";
+import { dropBeat, kindOf, kindsOf, links, mergeBeats, moveClue, tidy, withClue, withIds, withoutClue } from "../scripts/adventure/scene-flag.mjs";
 
 test("links: a list of whole numbers, each once, from a form's strings or an old flag's text", () => {
   assert.deepEqual(links([2, "3", "3", "x", 0, -1, 1.5]), [2, 3]);
@@ -31,22 +31,51 @@ test("kindsOf: each type once, sorted, blanks left out", () => {
   assert.deepEqual(kindsOf([{ kind: "Core" }, { kind: "Alternate" }, { kind: " Core " }, {}, { kind: "" }]), ["Alternate", "Core"]);
 });
 
-test("withClue: into the clue's own section, else the first, else a new one; never twice", () => {
-  const sections = [{ title: "Scene 2", clues: ["a"] }, { title: "The Cellar", clues: ["b"] }];
-  assert.deepEqual(withClue(sections, "c", "The Cellar", "Scene 2"), [{ title: "Scene 2", clues: ["a"] }, { title: "The Cellar", clues: ["b", "c"] }]);
-  assert.deepEqual(withClue(sections, "c", "", "Scene 2")[0].clues, ["a", "c"]);
-  assert.deepEqual(withClue(sections, "b", "Scene 2", "Scene 2"), sections);
-  assert.deepEqual(withClue([], "c", "", "Scene 9"), [{ title: "Scene 9", clues: ["c"] }]);
+test("withClue: into the beat of its id, else the first, else a new one; never twice", () => {
+  const make = () => "new";
+  const sections = [{ id: "s", title: "Scene 2", clues: ["a"] }, { id: "k", title: "The Cellar", clues: ["b"] }];
+  assert.deepEqual(withClue(sections, "c", "k", "Scene 2", make), [{ id: "s", title: "Scene 2", clues: ["a"] }, { id: "k", title: "The Cellar", clues: ["b", "c"] }]);
+  assert.deepEqual(withClue(sections, "c", "", "Scene 2", make)[0].clues, ["a", "c"]);
+  assert.deepEqual(withClue(sections, "b", "s", "Scene 2", make), sections);
+  assert.deepEqual(withClue([], "c", "", "Scene 9", make), [{ id: "new", title: "Scene 9", clues: ["c"] }]);
   // the input is left as it was
   assert.deepEqual(sections[1].clues, ["b"]);
 });
 
 test("a beat's own fields, its note among them, survive a clue moving in or out", () => {
-  const beats = [{ title: "2.1", clues: ["a"], note: "Keep me" }];
-  assert.deepEqual(withClue(beats, "b", "2.1", "Scene 2"), [{ title: "2.1", clues: ["a", "b"], note: "Keep me" }]);
-  assert.deepEqual(withoutClue(beats, "a"), [{ title: "2.1", clues: [], note: "Keep me" }]);
+  const beats = [{ id: "b1", title: "2.1", clues: ["a"], note: "Keep me" }];
+  assert.deepEqual(withClue(beats, "b", "b1", "Scene 2", () => "new"), [{ id: "b1", title: "2.1", clues: ["a", "b"], note: "Keep me" }]);
+  assert.deepEqual(withoutClue(beats, "a"), [{ id: "b1", title: "2.1", clues: [], note: "Keep me" }]);
 });
 
 test("withoutClue: the key leaves every section, the sections stay", () => {
   assert.deepEqual(withoutClue([{ title: "A", clues: ["a", "b"] }, { title: "B", clues: ["b"] }], "b"), [{ title: "A", clues: ["a"] }, { title: "B", clues: [] }]);
+});
+
+test("withIds: a beat without an id gets one, once; one with an id keeps it", () => {
+  let n = 0;
+  const out = withIds([{ id: "a", title: "A", clues: [] }, { title: "B", clues: [] }], () => `new${++n}`);
+  assert.deepEqual(out.map((s) => s.id), ["a", "new1"]);
+});
+
+test("mergeBeats: the settings' beats keep their clues by id, whatever their title or place; a removed beat's clues go to the kept one before it", () => {
+  const before = [{ id: "a", title: "A", clues: ["1"] }, { id: "b", title: "B", clues: ["2"] }, { id: "c", title: "C", clues: ["3"] }];
+  assert.deepEqual(mergeBeats([{ id: "c", title: "Renamed", clues: [] }, { id: "a", title: "A", clues: [] }], before), [
+    { id: "c", title: "Renamed", clues: ["3"] },
+    { id: "a", title: "A", clues: ["1", "2"] },
+  ]);
+  assert.deepEqual(mergeBeats([{ id: "b", title: "B", clues: [] }], before).map((s) => s.clues), [["2", "1", "3"]]);
+  assert.deepEqual(mergeBeats([{ id: "x", title: "New", clues: [] }], []), [{ id: "x", title: "New", clues: [] }]);
+});
+
+test("dropBeat: the beat's clues join the one before it, else the next", () => {
+  const beats = [{ id: "a", title: "A", clues: ["1"] }, { id: "b", title: "B", clues: ["2"] }];
+  assert.deepEqual(dropBeat(beats, 1), [{ id: "a", title: "A", clues: ["1", "2"] }]);
+  assert.deepEqual(dropBeat(beats, 0), [{ id: "b", title: "B", clues: ["2", "1"] }]);
+});
+
+test("moveClue: out of every beat and into the one of that id, else the first", () => {
+  const beats = [{ id: "a", title: "A", clues: ["1"] }, { id: "b", title: "B", clues: [] }];
+  assert.deepEqual(moveClue(beats, "1", "b").map((s) => s.clues), [[], ["1"]]);
+  assert.deepEqual(moveClue(beats, "1", "gone").map((s) => s.clues), [["1"], []]);
 });

@@ -55,7 +55,8 @@ function rowsOf(a) {
     clues: cluesIn(a).map((c) => {
       const found = findersOf(c).map((f) => String(f.name));
       const who = found.length ? t("FoundBy", { names: found.join(", ") }) : t("NotFound");
-      return { uuid: String(c.uuid), name: String(c.name), tag: [c.system.section, c.system.core ? t("Core") : "", who].filter(Boolean).join(" · ") };
+      const beat = beatsOf(a).find((b) => b.clues.includes(String(c.system.key || c.id)))?.title ?? "";
+      return { uuid: String(c.uuid), name: String(c.name), tag: [beat, c.system.core ? t("Core") : "", who].filter(Boolean).join(" · ") };
     }),
     cast: (a.cast ?? []).map(actor),
     foes: (a.foes ?? []).map(actor),
@@ -109,7 +110,7 @@ async function followClue(item) {
     const n = Number(a.n);
     const has = sections.some((s) => s.clues.includes(key));
     if (n === now) home = scene;
-    if (n === now && !has) await scene.setFlag(MODULE_ID, "adventure.sections", withClue(sections, key, String(item.system.section ?? ""), String(scene.name)));
+    if (n === now && !has) await scene.setFlag(MODULE_ID, "adventure.sections", withClue(sections, key, "", String(scene.name), () => foundry.utils.randomID()));
     else if (n !== now && has) await scene.setFlag(MODULE_ID, "adventure.sections", withoutClue(sections, key));
   }
   const any = home ?? (game.scenes?.contents ?? []).find((/** @type {any} */ s) => flagOf(s)?.book === item.system.book);

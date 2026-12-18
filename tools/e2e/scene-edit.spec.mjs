@@ -58,7 +58,7 @@ test("a scene built by hand: number, type, links and its clues", async ({ gm }) 
       await F.documents.Scene.create({ name: other.scene, navigation: false });
       await F.documents.JournalEntry.create({ name: journal });
       for (const name of scenes) await F.documents.Scene.create({ name, navigation: false });
-      await F.documents.Item.create({ name: clue, type: "sots-extras.clue", system: { text: "Made up by hand.", section: "Nowhere" } });
+      await F.documents.Item.create({ name: clue, type: "sots-extras.clue", system: { text: "Made up by hand." } });
     }, /** @type {const} */ ([JOURNAL, SCENES, CLUE, OTHER]));
 
     // a prompt the world left open (the system's own) is closed, so nothing covers the windows

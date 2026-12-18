@@ -43,7 +43,9 @@
     </label>
     <label class="sots-clue-field">
       <span>{{localize "SOTS-EXTRAS.Clue.Section"}}</span>
-      <input type="text" name="system.section" value="{{system.section}}" {{#unless editable}}disabled{{/unless}}>
+      <select name="beat" {{#unless (and editable beats.length)}}disabled{{/unless}}>
+        {{#each beats}}<option value="{{id}}" {{#if chosen}}selected{{/if}}>{{label}}</option>{{else}}<option value="">{{localize "SOTS-EXTRAS.Clue.NoBeats"}}</option>{{/each}}
+      </select>
     </label>
   </div>
 </div>

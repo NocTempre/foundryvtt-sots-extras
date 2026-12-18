@@ -1,0 +1,1 @@
+- A scene's beats have ids: a clue's sheet picks its beat from the scene's beats, retitling a beat keeps its clues, and removing one hands its clues to the beat before it.

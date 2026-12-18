@@ -14,7 +14,8 @@ import. Each slice ships its own migration for existing worlds.
    clue; Allegiances are journal entry uuids; old names linked on load.
    Still open: dropping an Allegiance on an existing hero line links that
    line (now a drop adds a new line).
-3. Beats (finding 11): stable beat ids; a clue stores the id; beat picker.
+3. Beats (finding 11), landed: beat ids; the scene's beats are the one
+   record of a clue's beat; the clue sheet picks it.
 4. Ability groups (finding 20): stable group id, separate label.
 5. Scene pictures (finding 19): page flag with the scene number, not a
    name prefix.

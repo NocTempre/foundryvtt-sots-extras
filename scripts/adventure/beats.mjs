@@ -5,8 +5,9 @@
  * remove by hand, and the scene screen steps through them.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
+import { mergeBeats, withIds } from "./scene-flag.mjs";
 
-/** @typedef {{title: string, clues: string[], note?: string}} Beat a beat as a Scene stores it: its clues by key */
+/** @typedef {{id: string, title: string, clues: string[], note?: string}} Beat a beat as a Scene stores it: its stable id, its clues by key */
 
 /**
  * @param {string} key
@@ -29,6 +30,7 @@ export const listOf = (v) => (Array.isArray(v) ? v : Object.entries(v ?? {}).sor
  */
 export const beatsOf = (flag) =>
   listOf(/** @type {any} */ (flag?.sections)).map((/** @type {any} */ x) => ({
+    id: String(x?.id ?? ""),
     title: String(x?.title ?? ""),
     clues: (Array.isArray(x?.clues) ? x.clues : String(x?.clues ?? "").split(",")).map(String).filter(Boolean),
     note: String(x?.note ?? ""),
@@ -46,7 +48,7 @@ function row(b, i) {
   return `<li class="sots-scene-beat">
     <div class="form-group"><label>${esc(t("Title", { n: String(i + 1) }))}</label><input type="text" name="${at}.title" value="${esc(b.title)}"><button type="button" class="icon fa-solid fa-trash" data-sots-beat="remove" aria-label="${esc(t("Remove"))}"></button></div>
     <div class="form-group stacked"><label>${esc(t("Note"))}</label><textarea name="${at}.note" rows="3">${esc(b.note ?? "")}</textarea></div>
-    <input type="hidden" name="${at}.clues" value="${esc(b.clues.join(","))}">
+    <input type="hidden" name="${at}.id" value="${esc(b.id)}">
   </li>`;
 }
 
@@ -82,7 +84,7 @@ function beatFields(app, element) {
   set.addEventListener("click", (event) => {
     const button = /** @type {HTMLElement|null} */ (/** @type {HTMLElement} */ (event.target).closest("[data-sots-beat]"));
     if (!button) return;
-    if (button.dataset.sotsBeat === "add") list.insertAdjacentHTML("beforeend", row({ title: "", clues: [], note: "" }, list.children.length));
+    if (button.dataset.sotsBeat === "add") list.insertAdjacentHTML("beforeend", row({ id: foundry.utils.randomID(), title: "", clues: [], note: "" }, list.children.length));
     else button.closest("li")?.remove();
     renumber(list);
     app.setPosition?.({ height: "auto" });
@@ -94,19 +96,31 @@ function beatFields(app, element) {
 
 /**
  * Keeps a Scene's beats a list at rest. The settings form sends them as
- * numbered fields; this turns them back into the whole list, so a removed
- * beat is gone rather than merged back in.
- * @param {any} _scene
+ * numbered fields with no clues; this turns them back into the whole list,
+ * each beat's clues kept by its id, so a removed beat is gone rather than
+ * merged back in and its clues join the beat before it.
+ * @param {any} scene
  * @param {any} change
  */
-function keepList(_scene, change) {
+function keepList(scene, change) {
   const a = change?.flags?.[MODULE_ID]?.adventure;
   if (!a || !("beatsShown" in a)) return;
   delete a.beatsShown;
-  a.sections = beatsOf(a);
+  a.sections = mergeBeats(beatsOf(a), beatsOf(scene.getFlag(MODULE_ID, "adventure")));
+}
+
+/** Gives each beat of every adventure scene an id, once, on the GM's load. */
+async function giveIds() {
+  if (!game.user?.isGM) return;
+  for (const scene of /** @type {any[]} */ (game.scenes?.contents ?? [])) {
+    const a = scene.getFlag(MODULE_ID, "adventure");
+    const beats = a ? beatsOf(a) : [];
+    if (beats.some((b) => !b.id)) await scene.setFlag(MODULE_ID, "adventure.sections", withIds(beats, () => foundry.utils.randomID()));
+  }
 }
 
 export function registerBeats() {
   Hooks.on("renderSceneConfig", (/** @type {any} */ app, /** @type {HTMLElement} */ element) => beatFields(app, element));
   Hooks.on("preUpdateScene", keepList);
+  Hooks.once("ready", () => void giveIds());
 }

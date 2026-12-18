@@ -328,12 +328,20 @@
   margin-top: 2px;
 }
 
-.sots-extras.sots-dashboard .sots-dashboard-clue-foot select {
-  flex: 1;
-  min-width: 0;
-  height: 18px;
-  padding: 0;
-  font-size: 11px;
+.sots-extras.sots-dashboard .sots-dashboard-looking h5 {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 4px 0;
+}
+
+.sots-extras.sots-dashboard .sots-dashboard-looking h6 {
+  margin: 8px 0 2px;
+}
+
+.sots-extras.sots-dashboard .sots-screen-tile.is-looking {
+  outline: 2px solid var(--sots-extras-amber);
 }
 
 .sots-extras.sots-dashboard .sots-dashboard-found {
@@ -1153,4 +1161,8 @@
 
 .sots-extras.sots-dashboard .sots-screen-board[aria-pressed="true"] {
   background: var(--sots-extras-amber);
+}
+
+.sots-extras.sots-dashboard.is-tucked {
+  min-height: 0;
 }

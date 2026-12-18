@@ -1,0 +1,11 @@
+  <h2 class="sots-banner">{{localize "SOTS-EXTRAS.Homes.Changes.Title"}}</h2>
+  <div class="sots-box sots-notes sots-list" data-list-name="changes">
+    {{#each changes}}
+    <div class="sots-entry" data-entry="{{id}}">
+      <span class="sots-handle sots-entry-handle" draggable="true" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Reorder'}}"><i class="fa-solid fa-grip-vertical"></i></span>
+      <input type="text" data-list="changes" data-field="text" value="{{text}}" aria-label="{{localize 'SOTS-EXTRAS.Homes.Changes.Line'}}">
+      <button type="button" class="sots-remove" data-action="removeEntry" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Remove'}}"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    {{/each}}
+    <button type="button" class="sots-add" data-action="addEntry" data-list="changes" aria-label="{{localize 'SOTS-EXTRAS.Sheet.AddLine'}}"><i class="fa-solid fa-plus"></i></button>
+  </div>

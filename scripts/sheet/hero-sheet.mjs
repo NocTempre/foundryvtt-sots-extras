@@ -33,7 +33,8 @@ import { MODULE_ID, PACK } from "./pack.mjs";
 import { rollDamage, rollTest, spendInvestigative } from "./rolls.mjs";
 import { healWith } from "../rules/healing.mjs";
 import { heroBands } from "../rules/band-watch.mjs";
-import { rulesValues } from "../rules/rules.mjs";
+import { rulesNames, rulesValues } from "../rules/rules.mjs";
+import { buildPoints, lifestyleLevels, wealthOf } from "./homes.mjs";
 import { claimRefresh } from "../rules/refresh.mjs";
 import { abilityNotes } from "./notes.mjs";
 import { pickPortrait } from "./art-picker.mjs";
@@ -215,6 +216,7 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       openImporter: HeroSheet.#onOpenImporter,
       openRules: HeroSheet.#onOpenRules,
       talent: HeroSheet.guard(HeroSheet.#onTalent),
+      signature: HeroSheet.guard(HeroSheet.#onSignature),
     },
   };
 
@@ -311,8 +313,10 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         origin: sheet.origin === "ancestry" ? "ancestry" : "profession",
         adjectives: sheet.adjectives ?? "",
         best: read("best", sheet.best),
-        wealth: sheet.wealth ?? "",
+        wealth: wealthOf(sheet.wealth),
         lifestyle: sheet.lifestyle ?? "",
+        // the levels the GM named in the rules values; until then the line is typed
+        levels: lifestyleLevels(rulesNames(), sheet.lifestyleLevel),
         lifestyleMarks: padded(sheet.lifestyleMarks, CIRCLES.lifestyle, () => false).map((on, i) => ({ on: Boolean(on), i })),
       },
       groups: { social: groups[0], sentinel: groups[1], thief: groups[2], sorcerer: groups[3], warrior: groups[4] },
@@ -321,8 +325,11 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       tracks,
       // a line under the tracks naming their bands
       anyBand: tracks.some((r) => r.noted),
-      gear: actor.items.filter((/** @type {any} */ i) => GEAR_TYPES.has(i.type)).sort((/** @type {any} */ a, /** @type {any} */ b) => a.sort - b.sort).map((/** @type {any} */ i) => ({ id: i.id, name: i.name })),
+      gear: actor.items.filter((/** @type {any} */ i) => GEAR_TYPES.has(i.type)).sort((/** @type {any} */ a, /** @type {any} */ b) => a.sort - b.sort).map((/** @type {any} */ i) => ({ id: i.id, name: i.name, signature: Boolean(i.getFlag(MODULE_ID, "signature")) })),
+      signatureCount: actor.items.filter((/** @type {any} */ i) => GEAR_TYPES.has(i.type) && i.getFlag(MODULE_ID, "signature")).length,
       spheres: read("spheres", sheet.spheres),
+      changes: read("changes", sheet.changes),
+      build: buildPoints(sheet),
       missing,
       allegiances: read("allegiances", sheet.allegiances).map((a) => ({ ...a, circles: circles(CIRCLES.allegiance, a.rating, a.pool) })),
       isGM: Boolean(game.user?.isGM),
@@ -717,7 +724,7 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   }
 
   /**
-   * @param {"best"|"allegiances"|"spheres"|"buckets"} list
+   * @param {import("./lists.mjs").ListName} list
    * @param {any[]} value
    */
   async #writeList(list, value) {
@@ -751,6 +758,15 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
    */
   static async #onAddGear() {
     await /** @type {any} */ (this.document).createEmbeddedDocuments("Item", [{ type: "equipment", name: t("NewGear"), system: { categoryId: "general" } }]);
+  }
+
+  /**
+   * Marks a Gear entry as the hero's signature gear, or unmarks it: a flag on its item.
+   * @this {HeroSheet}
+   */
+  static async #onSignature(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    const item = /** @type {any} */ (this.document).items.get(target.closest("[data-gear]")?.getAttribute("data-gear") ?? "");
+    await item?.setFlag(MODULE_ID, "signature", !item.getFlag(MODULE_ID, "signature"));
   }
 
   /** @this {HeroSheet} */

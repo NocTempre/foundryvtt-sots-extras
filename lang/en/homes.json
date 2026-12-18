@@ -1,0 +1,27 @@
+{
+  "SOTS-EXTRAS": {
+    "Homes": {
+      "Extra": "Points with no rank",
+      "ExtraHint": "Points with this faction that come with no rank: earned in play, spent once",
+      "Build": {
+        "Title": "Build points",
+        "Earned": "Earned",
+        "Left": "Left",
+        "Spent": "Spent on",
+        "Cost": "Cost",
+        "Hint": "Points earned in play, and what each was spent on"
+      },
+      "Changes": {
+        "Title": "Changes from Corruption",
+        "Line": "A lasting change"
+      },
+      "Signature": "Signature gear",
+      "SignatureCount": "{n} marked as signature gear",
+      "Lifestyle": {
+        "Pick": "Lifestyle level",
+        "None": "—"
+      },
+      "Wealth": "Wealth"
+    }
+  }
+}

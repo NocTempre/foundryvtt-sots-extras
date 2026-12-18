@@ -1,0 +1,51 @@
+/* The hero sheet's homes past the blank sheet: build points, Corruption's changes, signature gear, extra Allegiance points */
+
+.sots-extras .sots-build-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.375rem 0.4375rem 1rem;
+}
+
+.sots-extras .sots-build-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.sots-extras .sots-build-head input {
+  width: 3.5rem;
+}
+
+.sots-extras .sots-build-left {
+  min-width: 2rem;
+}
+
+.sots-extras .sots-build-row {
+  display: grid;
+  grid-template-columns: auto 1fr 3.5rem auto;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.sots-extras .sots-signature {
+  flex: none;
+  width: auto;
+  border: none;
+  background: none;
+  opacity: 0.35;
+}
+
+.sots-extras .sots-signature.on {
+  opacity: 1;
+}
+
+.sots-extras .sots-signature-count {
+  margin: 0.25rem 0 0;
+  font-size: 0.8125rem;
+  font-style: italic;
+}
+
+.sots-extras input.sots-extra {
+  width: 2.5rem;
+}

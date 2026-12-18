@@ -199,6 +199,8 @@
                 <input type="number" min="0" data-list="allegiances" data-field="pool" value="{{pool}}" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Pool'}}">
                 <span>/</span>
                 <input type="number" min="0" data-list="allegiances" data-field="rating" value="{{rating}}" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Rating'}}">
+                <span>+</span>
+                <input type="number" min="0" class="sots-extra" data-list="allegiances" data-field="extra" value="{{extra}}" aria-label="{{localize 'SOTS-EXTRAS.Homes.Extra'}}" data-tooltip="{{localize 'SOTS-EXTRAS.Homes.ExtraHint'}}">
               </span>
               <button type="button" class="sots-remove" data-action="removeEntry" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Remove'}}"><i class="fa-solid fa-xmark"></i></button>
             </div>
@@ -209,11 +211,18 @@
           <div class="sots-box sots-wealth">
             <label class="sots-wealth-row">
               <span class="sots-label">Wealth</span>
-              <input type="text" class="sots-framed" name="flags.sots-extras.sheet.wealth" value="{{sheet.wealth}}">
+              <input type="number" min="0" class="sots-framed" name="flags.sots-extras.sheet.wealth" value="{{sheet.wealth}}">
             </label>
             <div class="sots-wealth-row">
               <span class="sots-label">Lifestyle</span>
+              {{#if sheet.levels.length}}
+              <select class="sots-lined" name="flags.sots-extras.sheet.lifestyleLevel" aria-label="{{localize 'SOTS-EXTRAS.Homes.Lifestyle.Pick'}}">
+                <option value="0">{{localize "SOTS-EXTRAS.Homes.Lifestyle.None"}}</option>
+                {{#each sheet.levels}}<option value="{{n}}" {{#if picked}}selected{{/if}}>{{name}}</option>{{/each}}
+              </select>
+              {{else}}
               <input type="text" class="sots-lined" name="flags.sots-extras.sheet.lifestyle" value="{{sheet.lifestyle}}" aria-label="Lifestyle">
+              {{/if}}
               {{#each sheet.lifestyleMarks}}<button type="button" class="sots-pip {{#if on}}filled{{/if}}" data-action="mark" data-kind="lifestyle" data-i="{{i}}" aria-pressed="{{on}}"></button>{{/each}}
             </div>
           </div>
@@ -221,6 +230,7 @@
       </section>
 
       {{> sotsBuckets}}
+      {{> sotsBuild}}
     </section>
 
     <section class="tab sots-tab is-inventory {{tabs.inventory.cssClass}}" data-tab="inventory" data-group="primary">
@@ -232,10 +242,12 @@
             <div class="sots-entry" data-gear="{{id}}" data-item-id="{{id}}">
               <span class="sots-handle draggable" draggable="true" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Reorder'}}"><i class="fa-solid fa-grip-vertical"></i></span>
               <input type="text" data-list="gear" value="{{name}}" aria-label="Gear">
+              <button type="button" class="sots-signature {{#if signature}}on{{/if}}" data-action="signature" aria-pressed="{{signature}}" aria-label="{{localize 'SOTS-EXTRAS.Homes.Signature'}}" data-tooltip="{{localize 'SOTS-EXTRAS.Homes.Signature'}}"><i class="fa-solid fa-star"></i></button>
               <button type="button" class="sots-remove" data-action="removeGear" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Remove'}}"><i class="fa-solid fa-xmark"></i></button>
             </div>
             {{/each}}
             <button type="button" class="sots-add" data-action="addGear" aria-label="{{localize 'SOTS-EXTRAS.Sheet.AddLine'}}"><i class="fa-solid fa-plus"></i></button>
+            {{#if signatureCount}}<p class="sots-signature-count">{{localize "SOTS-EXTRAS.Homes.SignatureCount" n=signatureCount}}</p>{{/if}}
           </div>
         </div>
         <div>
@@ -253,6 +265,7 @@
             {{/each}}
             <button type="button" class="sots-add" data-action="addEntry" data-list="spheres" aria-label="{{localize 'SOTS-EXTRAS.Sheet.AddLine'}}"><i class="fa-solid fa-plus"></i></button>
           </div>
+          {{> sotsChanges}}
         </div>
       </section>
       {{> sotsClues}}

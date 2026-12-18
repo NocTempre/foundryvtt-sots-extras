@@ -1,0 +1,25 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { buildPoints, lifestyleLevels, wealthOf } from "../scripts/sheet/homes.mjs";
+
+test("only the Lifestyle levels the GM has named are offered, in order, with the hero's pick marked", () => {
+  const levels = lifestyleLevels({ lifestyle1Name: "Low", lifestyle3Name: " Middle ", lifestyle5Name: "" }, 3);
+  assert.deepEqual(levels, [
+    { n: 1, name: "Low", picked: false },
+    { n: 3, name: "Middle", picked: true },
+  ]);
+  assert.deepEqual(lifestyleLevels({}, 1), []);
+});
+
+test("Wealth is a count; an older sheet's typed text keeps its leading number", () => {
+  assert.equal(wealthOf(4), 4);
+  assert.equal(wealthOf("3 in the bank"), 3);
+  assert.equal(wealthOf("plenty"), 0);
+  assert.equal(wealthOf(undefined), 0);
+});
+
+test("build points show what is earned, each spend and what is left", () => {
+  const points = buildPoints({ earned: 4, spends: [{ id: "a", text: "rank", cost: 3 }] });
+  assert.deepEqual([points.earned, points.spends.length, points.left], [4, 1, 1]);
+  assert.equal(buildPoints(undefined).left, 0);
+});

@@ -34,7 +34,8 @@
     "styles/sheet.css",
     "styles/dashboard.css",
     "styles/picture.css",
-    "styles/scene.css"
+    "styles/scene.css",
+    "styles/homes.css"
   ],
   "languages": [
     {
@@ -81,6 +82,11 @@
       "lang": "en",
       "name": "English",
       "path": "lang/en/picture.json"
+    },
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en/homes.json"
     }
   ],
   "packs": [

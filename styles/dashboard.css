@@ -946,9 +946,7 @@
 }
 
 .sots-extras.sots-dashboard .sots-fight-foes,
-.sots-extras.sots-dashboard .sots-fight-pools,
-.sots-extras.sots-dashboard .sots-fight-bar,
-.sots-extras.sots-dashboard .sots-fight-cards {
+.sots-extras.sots-dashboard .sots-fight-pools {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1010,28 +1008,17 @@
   background: var(--sots-extras-empty);
 }
 
-/* Health left in red, Morale right in the quick reference's blue: two buckets side by side */
-.sots-extras.sots-dashboard .sots-fight-tracks {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.25rem;
-  align-items: start;
-}
-
-.sots-extras.sots-dashboard .sots-fight-tracks .sots-fight-pips.is-morale {
-  justify-content: flex-end;
-}
-
 .sots-extras.sots-dashboard .sots-fight-pips.is-morale i {
   background: var(--sots-extras-morale);
 }
 
+/* who is up runs across the top in the carousel (carousel.css); the middle keeps the turn's foot */
 .sots-extras.sots-dashboard .sots-fight-middle {
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) auto;
 }
 
-.sots-extras.sots-dashboard .sots-fight-bar,
 .sots-extras.sots-dashboard .sots-fight-foot {
+  grid-row: 2;
   display: flex;
   flex-wrap: wrap;
   gap: 0.375rem;
@@ -1040,114 +1027,6 @@
   background: color-mix(in srgb, var(--sots-extras-night) 88%, transparent);
   color: var(--sots-extras-on-night);
   font-size: 0.9375rem;
-}
-
-.sots-extras.sots-dashboard .sots-fight-bar li {
-  padding: 0 0.5rem;
-  background: var(--sots-extras-night-soft);
-}
-
-.sots-extras.sots-dashboard .sots-fight-bar li.is-foe {
-  background: var(--sots-extras-foe);
-}
-
-.sots-extras.sots-dashboard .sots-fight-bar li.is-acted {
-  text-decoration: line-through;
-  opacity: 0.5;
-}
-
-.sots-extras.sots-dashboard .sots-fight-bar li.is-now {
-  background: var(--sots-extras-live);
-  color: var(--sots-extras-text);
-}
-
-.sots-extras.sots-dashboard .sots-fight-bar .sots-fight-round {
-  padding: 0 0.375rem 0 0;
-  background: none;
-  font: 400 1.125rem var(--sots-extras-display);
-}
-
-.sots-extras.sots-dashboard .sots-fight-bar .sots-fight-key {
-  margin-left: auto;
-  background: none;
-  font-size: 0.8125rem;
-  font-style: italic;
-}
-
-.sots-extras.sots-dashboard .sots-fight-cards {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  align-content: flex-start;
-  padding: 0.5rem 0;
-  overflow-y: auto;
-}
-
-.sots-extras.sots-dashboard .sots-fight-card {
-  position: relative;
-  width: 7.5rem;
-  border: 1px solid color-mix(in srgb, var(--sots-extras-on-night) 20%, transparent);
-  background: var(--sots-extras-night);
-  color: var(--sots-extras-on-night);
-  box-shadow: 0 2px 6px var(--sots-extras-shadow);
-}
-
-.sots-extras.sots-dashboard .sots-fight-face {
-  display: block;
-  width: 100%;
-  height: 5.5rem;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: var(--sots-extras-cream);
-}
-
-.sots-extras.sots-dashboard .sots-fight-card.is-foe .sots-fight-face {
-  background: var(--sots-extras-foe);
-}
-
-.sots-extras.sots-dashboard .sots-fight-card .sots-fight-face img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border: 0;
-  object-fit: cover;
-  object-position: top;
-}
-
-.sots-extras.sots-dashboard .sots-fight-card .sots-fight-tracks {
-  padding: 0 0.375rem 0.375rem;
-}
-
-.sots-extras.sots-dashboard .sots-fight-card.is-now {
-  outline: 3px solid var(--sots-extras-live);
-  outline-offset: 1px;
-}
-
-.sots-extras.sots-dashboard .sots-fight-card.is-hidden {
-  border-style: dashed;
-  border-color: color-mix(in srgb, var(--sots-extras-on-night) 60%, transparent);
-  opacity: 0.5;
-}
-
-.sots-extras.sots-dashboard .sots-fight-card.is-defeated {
-  filter: grayscale(1);
-  opacity: 0.6;
-}
-
-.sots-extras.sots-dashboard .sots-fight-tag {
-  position: absolute;
-  top: 2px;
-  right: 2px;
-  padding: 0 0.25rem;
-  background: var(--sots-extras-live);
-  color: var(--sots-extras-text);
-  font-size: 0.75rem;
-}
-
-.sots-extras.sots-dashboard .sots-fight-tag.is-now {
-  right: auto;
-  left: 2px;
 }
 
 .sots-extras.sots-dashboard .sots-fight-pass {

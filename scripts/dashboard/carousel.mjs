@@ -6,7 +6,9 @@
  * entry drawn larger: the tracker builds it (thumbnail, visibility, defeated,
  * effects) and handles it, so a hover lights the token, a click selects and
  * pans to it, a double click opens the sheet, as in the tracker. The module
- * adds only the passing-initiative state, who is up, waiting or done.
+ * adds the passing-initiative state (who is up, waiting or done), Health and
+ * Morale for a seat that may see them, and a click on a token the seat
+ * cannot select targets it instead, so a player picks a foe from here.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
 
@@ -21,6 +23,12 @@ const t = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTR
  */
 const stateOf = (c, now) => (c === now ? "now" : Number(c.system?.passingTurnsRemaining ?? 0) > 0 ? "waiting" : "acted");
 
+/**
+ * A track's points as dots, filled to its value, at most a dozen.
+ * @param {any} track
+ */
+const dots = (track) => Array.from({ length: Math.min(12, Math.max(0, Math.trunc(Number(track?.max) || 0))) }, (_, i) => i < Math.trunc(Number(track?.value) || 0));
+
 /** Foundry's combat tracker, which builds and handles each entry */
 const tracker = () => /** @type {any} */ (globalThis).ui?.combat;
 
@@ -32,12 +40,15 @@ const tracker = () => /** @type {any} */ (globalThis).ui?.combat;
 export async function carouselOf(combat) {
   if (!combat?.started || !tracker()) return null;
   const now = combat.combatant;
+  const targets = new Set([...(game.user?.targets ?? [])].map((/** @type {any} */ x) => x.id));
   const turns = [];
   for (const [i, c] of /** @type {any[]} */ (combat.turns).entries()) {
     if (!c.visible) continue;
     const turn = await tracker()._prepareTurnContext(combat, c, i);
     const state = stateOf(c, now);
-    turns.push({ ...turn, foe: c.actor?.type !== "pc", state, label: t(state === "now" ? "Up" : state === "acted" ? "Acted" : "Waiting", { name: String(c.name) }) });
+    // the tracks, for a seat that may see the actor, as the tracker shows its resource
+    const res = c.permission >= CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER ? c.actor?.system?.resources : null;
+    turns.push({ ...turn, foe: c.actor?.type !== "pc", state, targeted: targets.has(c.tokenId), health: res ? dots(res.health) : [], morale: res ? dots(res.morale) : [], label: t(state === "now" ? "Up" : state === "acted" ? "Acted" : "Waiting", { name: String(c.name) }) });
   }
   return { round: t("Round", { n: String(combat.round || 1) }), turns };
 }
@@ -80,7 +91,11 @@ export class CarouselApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const entry = (/** @type {Event} */ event) => /** @type {HTMLElement|null} */ (/** @type {HTMLElement} */ (event.target)?.closest?.(".combatant[data-combatant-id]"));
     const pass = (/** @type {MouseEvent} */ event) => {
       const target = entry(event);
-      if (target) tracker()?._onCombatantMouseDown(event, target);
+      if (!target) return;
+      // a token this seat cannot select is one it aims at: a click targets it
+      const token = /** @type {any} */ (game).combat?.combatants.get(target.dataset.combatantId)?.token?.object;
+      if (event.type === "click" && token && !token.document.isOwner) return void token.setTarget(!token.isTargeted, { releaseOthers: true });
+      tracker()?._onCombatantMouseDown(event, target);
     };
     this.element.onclick = pass;
     this.element.ondblclick = pass;
@@ -97,5 +112,5 @@ export function registerCarousel() {
   const draw = foundry.utils.debounce(() => void (carousel() ?? new CarouselApp()).render({ force: true }), 50);
   Hooks.once("ready", draw);
   // the tracker redraws on every change to the fight; the carousel follows it
-  for (const hook of ["renderCombatTracker", "deleteCombat", "combatStart"]) Hooks.on(/** @type {any} */ (hook), draw);
+  for (const hook of ["renderCombatTracker", "deleteCombat", "combatStart", "targetToken"]) Hooks.on(/** @type {any} */ (hook), draw);
 }

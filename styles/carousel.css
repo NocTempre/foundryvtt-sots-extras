@@ -119,3 +119,36 @@
 .sots-extras.sots-carousel .is-defeated .sots-carousel-img {
   filter: grayscale(1) brightness(0.6);
 }
+
+/* Health above Morale, in the palette's colours where the sheet sets them */
+.sots-extras.sots-carousel .sots-carousel-tracks {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  align-items: center;
+}
+
+.sots-extras.sots-carousel .sots-carousel-dots {
+  display: flex;
+  gap: 1px;
+}
+
+.sots-extras.sots-carousel .sots-carousel-dots i {
+  width: 0.3125rem;
+  height: 0.3125rem;
+  border-radius: 50%;
+  background: var(--sots-extras-health);
+}
+
+.sots-extras.sots-carousel .sots-carousel-dots.is-morale i {
+  background: var(--sots-extras-morale);
+}
+
+.sots-extras.sots-carousel .sots-carousel-dots i.is-empty {
+  background: var(--sots-extras-empty);
+}
+
+.sots-extras.sots-carousel .is-targeted .sots-carousel-face {
+  outline: 2px dashed var(--sots-extras-on-night);
+  outline-offset: 2px;
+}

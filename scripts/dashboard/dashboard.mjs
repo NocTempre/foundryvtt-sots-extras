@@ -263,7 +263,6 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
       mapKind: DashboardApp.#onMapKind,
       endFight: DashboardApp.#onEndFight,
       bringIn: DashboardApp.#onBringIn,
-      target: DashboardApp.#onTarget,
       pass: DashboardApp.#onPass,
       attackWith: DashboardApp.#onAttackWith,
       fold: DashboardApp.#onFold,
@@ -559,9 +558,6 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const mayPass = Boolean(now) && (gm || Boolean(now.actor?.isOwner));
     const mine = /** @type {any} */ (game.user?.character);
     return {
-      round: combat.round || 1,
-      order: turns.map((/** @type {any} */ c) => ({ name: c.name, foe: foe(c), state: c === now ? "now" : Number(c.system?.passingTurnsRemaining ?? 0) > 0 ? "waiting" : "acted" })),
-      cards: turns.map((/** @type {any} */ c) => ({ token: c.tokenId ?? "", name: c.name, img: art(c.img ?? c.actor?.img), initial: initial(c.name), foe: foe(c), now: c === now, hidden: c.hidden, defeated: c.isDefeated, targeted: targets.has(c.tokenId), pips: pips(res(c, "health")), morale: pips(res(c, "morale")) })),
       foes: turns.filter(foe).map((/** @type {any} */ c) => ({
         id: c.id, name: c.name, hidden: c.hidden, defeated: c.isDefeated, pips: pips(res(c, "health")), morale: pips(res(c, "morale")),
         line: s("FoeLine", { hv: num(res(c, "health")?.value), hm: num(res(c, "health")?.max), ht: stat(c, "hitThreshold"), mv: num(res(c, "morale")?.value), mm: num(res(c, "morale")?.max), mt: stat(c, "moraleThreshold") }),
@@ -906,18 +902,6 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     if (!c) return;
     await c.update({ hidden: false });
     if (c.token?.hidden) await c.token.update({ hidden: false });
-  }
-
-  /**
-   * Targets a combatant's token, or lets it go.
-   * @this {DashboardApp}
-   * @param {Event} _event
-   * @param {HTMLElement} target
-   */
-  static async #onTarget(_event, target) {
-    const id = target.closest("[data-token]")?.getAttribute("data-token");
-    const token = /** @type {any} */ (globalThis).canvas?.tokens?.get(id);
-    token?.setTarget(!token.isTargeted, { releaseOthers: true });
   }
 
   /**

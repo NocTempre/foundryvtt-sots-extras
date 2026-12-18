@@ -181,24 +181,27 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     // a fight on Scene 2: its foe and the heroes, who has acted, and the GM gives the first turn
     await expect(dash.locator(".sots-screen-title")).toHaveAttribute("data-n", "2");
     await dash.locator("[data-action=mode][data-mode=fight]").click();
-    const cards = dash.locator(".sots-fight-card");
+    // who is in the fight runs across the top in the carousel, each with Health and Morale for the GM
+    const cards = gm.locator("#sots-extras-carousel .sots-carousel-turn");
     await expect.poll(() => cards.count()).toBeGreaterThanOrEqual(2);
-    await expect(dash.locator(".sots-fight-bar")).toContainText("Round");
+    await expect(gm.locator("#sots-extras-carousel .sots-carousel-round")).toContainText("Round");
     await expect(dash.locator(".sots-fight-foes li").first()).toContainText("Threshold");
-    // each card shows Health in red and Morale in blue
-    await expect(cards.first().locator(".sots-fight-pips.is-morale i").first()).toBeVisible();
+    await expect(cards.first().locator(".sots-carousel-dots.is-morale i").first()).toBeVisible();
+    // the screen starts under the carousel
+    const under = await gm.evaluate(() => [document.querySelector("#sots-extras-carousel .sots-carousel-row")?.getBoundingClientRect().bottom ?? 0, document.querySelector(".sots-screen")?.getBoundingClientRect().top ?? 0]);
+    expect(under[1]).toBeGreaterThanOrEqual(under[0]);
     // the GM gives the first turn to the player's hero
     const heroName = String(await player.evaluate(() => /** @type {any} */ (game).user.character?.name));
     await dash.locator(".sots-fight-foot [data-action=pass]", { hasText: heroName }).click();
-    await expect(dash.locator(".sots-fight-card.is-now")).toHaveCount(1);
-    // the player follows into the fight, sees the cards and no foe's numbers
-    await expect(mine.locator(".sots-fight-card").first()).toBeVisible();
+    await expect(gm.locator("#sots-extras-carousel .is-now")).toHaveCount(1);
+    // the player follows into the fight, sees who is up and no foe's numbers
+    await expect(player.locator("#sots-extras-carousel .sots-carousel-turn").first()).toBeVisible();
     await expect(mine.locator(".sots-fight-foes")).toHaveCount(0);
-    await expect(mine.locator(".sots-fight-card.is-now")).toHaveCount(1);
+    await expect(player.locator("#sots-extras-carousel .is-now")).toHaveCount(1);
     // on their turn the player attacks from the left rail, at a target they click, then passes
     const turn = mine.locator(".sots-fight-turn");
     await expect(turn.locator("[data-action=attackWith]").first()).toBeVisible();
-    await mine.locator(".sots-fight-card.is-foe .sots-fight-face").first().click();
+    await player.locator("#sots-extras-carousel .is-foe .sots-carousel-face").first().click();
     await expect(turn.locator(".sots-fight-chip.is-target")).toHaveCount(1);
     await expect(turn).toContainText("Health Threshold");
     await expect(turn.locator("[data-action=pass]").first()).toBeVisible();

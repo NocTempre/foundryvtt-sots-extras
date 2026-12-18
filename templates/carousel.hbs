@@ -3,9 +3,10 @@
 <ol class="sots-carousel-row">
   <li class="sots-carousel-round">{{fight.round}}</li>
   {{#each fight.turns}}
-  <li class="combatant sots-carousel-turn is-{{state}} {{#if foe}}is-foe{{/if}} {{#if hidden}}is-hidden{{/if}} {{#if isDefeated}}is-defeated{{/if}}" data-combatant-id="{{id}}" role="button" tabindex="0" aria-label="{{label}}" data-tooltip="{{label}}">
+  <li class="combatant sots-carousel-turn is-{{state}} {{#if foe}}is-foe{{/if}} {{#if hidden}}is-hidden{{/if}} {{#if isDefeated}}is-defeated{{/if}} {{#if targeted}}is-targeted{{/if}}" data-combatant-id="{{id}}" role="button" tabindex="0" aria-label="{{label}}" data-tooltip="{{label}}">
     <span class="sots-carousel-face"><img class="sots-carousel-img" src="{{img}}" alt=""></span>
     <span class="sots-carousel-name">{{name}}</span>
+    {{#if health.length}}<span class="sots-carousel-tracks"><span class="sots-carousel-dots is-health">{{#each health}}<i class="{{#unless this}}is-empty{{/unless}}"></i>{{/each}}</span><span class="sots-carousel-dots is-morale">{{#each morale}}<i class="{{#unless this}}is-empty{{/unless}}"></i>{{/each}}</span></span>{{/if}}
     {{#if effects.icons.length}}<span class="sots-carousel-effects" data-tooltip-html="{{effects.tooltip}}">{{#each effects.icons}}<img src="{{img}}" alt="{{name}}">{{/each}}</span>{{/if}}
   </li>
   {{/each}}

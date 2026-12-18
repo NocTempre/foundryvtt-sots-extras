@@ -89,22 +89,6 @@
       {{/if}}
     </aside>
     <main data-sots-region="middle" class="sots-screen-stage sots-fight-middle" {{#if backdrop}}style="--sots-extras-backdrop: url('{{backdrop}}')"{{/if}}>
-      <ol class="sots-fight-bar" aria-label="{{localize "SOTS-EXTRAS.Screen.Order"}}">
-        <li class="sots-fight-round">{{localize "SOTS-EXTRAS.Screen.Round" n=fight.round}}</li>
-        {{#each fight.order}}<li class="is-{{state}} {{#if foe}}is-foe{{/if}}">{{name}}</li>{{/each}}
-        <li class="sots-fight-key">{{localize "SOTS-EXTRAS.Screen.NotYet"}}</li>
-      </ol>
-      <ul class="sots-fight-cards">
-        {{#each fight.cards}}
-        <li class="sots-fight-card {{#if foe}}is-foe{{/if}} {{#if now}}is-now{{/if}} {{#if hidden}}is-hidden{{/if}} {{#if defeated}}is-defeated{{/if}}" data-token="{{token}}">
-          <button type="button" class="sots-fight-face" data-action="target" {{#unless token}}disabled{{/unless}} aria-label="{{localize "SOTS-EXTRAS.Screen.Target" name=name}}">{{#if img}}<img src="{{img}}" alt="">{{else}}<span class="sots-screen-initial">{{initial}}</span>{{/if}}</button>
-          {{#if targeted}}<span class="sots-fight-tag">{{localize "SOTS-EXTRAS.Screen.Targeted"}}</span>{{/if}}
-          {{#if now}}<span class="sots-fight-tag is-now">{{localize "SOTS-EXTRAS.Screen.Now"}}</span>{{/if}}
-          <span class="sots-screen-name">{{name}}</span>
-          <span class="sots-fight-tracks"><span class="sots-fight-pips">{{#each pips}}<i class="{{#unless this}}is-empty{{/unless}}"></i>{{/each}}</span><span class="sots-fight-pips is-morale">{{#each morale}}<i class="{{#unless this}}is-empty{{/unless}}"></i>{{/each}}</span></span>
-        </li>
-        {{/each}}
-      </ul>
       <div class="sots-fight-foot">
         <p>{{fight.note}}</p>
         {{#if fight.pass.length}}{{#unless fight.mine.turn}}<span class="sots-fight-pass">{{#if fight.first}}{{localize "SOTS-EXTRAS.Screen.StartWith"}}{{else}}{{localize "SOTS-EXTRAS.Screen.PassTo"}}{{/if}} {{#each fight.pass}}<button type="button" class="sots-screen-go" data-action="pass" data-to="{{id}}" {{#if ../fight.last}}data-round{{/if}}>{{name}}</button>{{/each}}</span>{{/unless}}{{/if}}

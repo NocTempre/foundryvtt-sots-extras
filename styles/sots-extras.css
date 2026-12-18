@@ -2,3 +2,21 @@
 .sots-extras {
   --sots-extras-gap: 0.5rem;
 }
+
+/* a scene's beats in its settings */
+.sots-extras.sots-scene-beats .sots-scene-beat-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sots-extras.sots-scene-beats .sots-scene-beat {
+  margin-bottom: 6px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--sots-extras-rule);
+}
+
+.sots-extras.sots-scene-beats .sots-scene-beat button {
+  flex: 0 0 auto;
+  width: auto;
+}

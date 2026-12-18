@@ -31,7 +31,7 @@
  * @property {string} [note] a condition the book puts on finding it
  * @property {string} [after] the clue it follows from
  */
-/** @typedef {{title: string, clues: Clue[]}} Section */
+/** @typedef {{title: string, clues: Clue[], note?: string}} Section a beat: its heading, its clues and the prose under it for the GM */
 /** @typedef {{n: number, title: string, from: number, sections: Section[], revelation?: string}} TypedScene the scene's number, title, first page, clues and what it reveals */
 
 /**
@@ -142,6 +142,8 @@ export function typedScenes(blocks, abilities, patterns, foes = []) {
   let parent = null;
   // after the revelation's heading, its first paragraph is what the scene reveals
   let reveal = false;
+  // inside a sidebar or a statblock, prose is not the beat's note
+  let aside = false;
   for (const b of blocks) {
     if (b.level === 1) {
       const m = b.text.match(scene);
@@ -153,10 +155,14 @@ export function typedScenes(blocks, abilities, patterns, foes = []) {
     const current = scenes.at(-1);
     if (!current || current.n < 0) continue;
     // a sidebar's heading (below a section's level) does not split the section's clues
-    if (b.level > 2 || foes.some((f) => b.text.startsWith(f))) continue;
+    if (b.level > 2 || foes.some((f) => b.text.startsWith(f))) {
+      aside = true;
+      continue;
+    }
     if (b.level > 0) {
       current.sections.push({ title: b.text, clues: [] });
       parent = null;
+      aside = false;
       reveal = Boolean(revelation?.test(b.text));
       continue;
     }
@@ -165,7 +171,11 @@ export function typedScenes(blocks, abilities, patterns, foes = []) {
       reveal = false;
       continue;
     }
-    if (!b.bullet) continue;
+    if (!b.bullet) {
+      const beat = /** @type {Section} */ (current.sections.at(-1));
+      if (!aside) beat.note = beat.note ? `${beat.note}\n\n${b.text}` : b.text;
+      continue;
+    }
     const head = clueHead(b.text, abilities, patterns);
     if (!head) continue;
     const section = /** @type {Section} */ (current.sections.at(-1));
@@ -177,7 +187,7 @@ export function typedScenes(blocks, abilities, patterns, foes = []) {
     else parent = clue;
     section.clues.push(clue);
   }
-  const kept = scenes.filter((s) => s.n >= 0).map((s) => ({ ...s, sections: s.sections.filter((x) => x.clues.length) }));
+  const kept = scenes.filter((s) => s.n >= 0).map((s) => ({ ...s, sections: s.sections.filter((x) => x.clues.length || x.note) }));
   // ids from content, and follow-ups pointed at their clue's new id
   /** @type {Map<string, string>} */
   const ids = new Map();

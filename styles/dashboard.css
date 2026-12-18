@@ -1082,3 +1082,54 @@
 .sots-extras.sots-dashboard .sots-fight-turn .sots-fight-chip.is-target {
   background: #80184e;
 }
+
+/* the beats: earlier ones ticked, the one the scene is on, its note for the GM under the stage */
+.sots-extras.sots-dashboard .sots-dashboard-tabs button.is-done::before {
+  content: "\2713 ";
+}
+
+.sots-extras.sots-dashboard .sots-dashboard-tabs button.is-ahead {
+  opacity: 0.7;
+}
+
+.sots-extras.sots-dashboard .sots-screen-beat {
+  padding: 3px 8px;
+  border-left: 4px solid var(--sots-extras-slate-soft);
+  background: var(--sots-extras-rule);
+  font-size: 12.5px;
+}
+
+.sots-extras.sots-dashboard .sots-screen-beat header {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.sots-extras.sots-dashboard .sots-screen-beat-title {
+  min-width: 0;
+  flex: 1;
+}
+
+.sots-extras.sots-dashboard .sots-screen-beat header button {
+  flex: 0 0 auto;
+  width: auto;
+  padding: 0 6px;
+  line-height: 20px;
+}
+
+
+.sots-extras.sots-dashboard .sots-screen-beat-step {
+  flex: 0 0 auto;
+  font-weight: bold;
+}
+
+.sots-extras.sots-dashboard .sots-screen-beat-note {
+  width: 100%;
+  min-height: 3.5em;
+  max-height: 9em;
+  margin: 2px 0 0;
+  resize: vertical;
+  border: 0;
+  background: transparent;
+  font: inherit;
+}

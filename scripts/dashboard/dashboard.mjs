@@ -25,6 +25,7 @@ import { THRESHOLD, TRACKS_FOR } from "../sheet/damage-math.mjs";
 import { rollTest } from "../sheet/rolls.mjs";
 import { adventures as adventureJournals, scenesOf } from "../adventure/scenes.mjs";
 import { edgesOf, mapSvg } from "../importer/adventure.mjs";
+import { beatsOf } from "../adventure/beats.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -40,6 +41,7 @@ const s = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTR
  * @typedef {object} Progress one adventure's progress at the table
  * @property {number} [scene] the scene the GM has open, by number
  * @property {number[]} [visited] the scenes the table has been to, in order
+ * @property {Record<string, number>} [beat] the beat each scene is on, by scene number
  * @property {import("./clue-state.mjs").Found} found the clues found, by id
  */
 
@@ -210,6 +212,10 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
       go: DashboardApp.#onGo,
       ready: DashboardApp.#onReady,
       tab: DashboardApp.#onTab,
+      beatBack: DashboardApp.#onBeatBack,
+      beatNext: DashboardApp.#onBeatNext,
+      beatAdd: DashboardApp.#onBeatAdd,
+      beatRemove: DashboardApp.#onBeatRemove,
       show: DashboardApp.#onShow,
       unshow: DashboardApp.#onUnshow,
       page: DashboardApp.#onPage,
@@ -240,9 +246,6 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** @type {number|undefined} */
   #disarm;
-
-  /** @type {Map<number, number>} the section open in each scene */
-  #section = new Map();
 
   /** @type {string} the right-hand pane open, "" while the left rail is */
   #pane = "";
@@ -318,9 +321,12 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const named = (/** @type {number} */ n) => scenes.find((x) => x.n === n)?.title ?? t("SceneN", { n });
     const holds = (/** @type {string} */ k) => table.some((h) => (h.ratings[k] ?? 0) > 0);
     const allied = (/** @type {string} */ k) => table.some((h) => h.allies.includes(k));
-    // the section open: the one picked, else the first with a clue still to find
+    // the beat the scene is on: the one the GM moved to, else the first with a clue still to find
     const shown = scene ? scene.sections.map((/** @type {any} */ x) => visibleClues(x, progress.found)) : [];
-    const pick = this.#section.get(scene?.n) ?? Math.max(0, shown.findIndex((/** @type {any[]} */ cs) => cs.some((c) => !progress.found[c.id])));
+    const kept = progress.beat?.[scene?.n];
+    const pick = kept !== undefined ? Math.min(Math.max(0, kept), Math.max(0, shown.length - 1)) : Math.max(0, shown.findIndex((/** @type {any[]} */ cs) => cs.some((c) => !progress.found[c.id])));
+    const active = scene?.sections[pick];
+    const beatName = (/** @type {any} */ x) => (x.title === scene.title || !x.title ? t("Opening") : x.title);
     // the scene's own page and the pictures that follow it in the journal
     const sorted = journal.pages.contents.sort((/** @type {any} */ a, /** @type {any} */ b) => a.sort - b.sort);
     const own = scene ? sorted.filter((/** @type {any} */ p) => p.id === scene.page || (p.type === "image" && p.name.startsWith(`${scene.title}:`))) : [];
@@ -345,6 +351,15 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
       panes: ["next", "pages", "notes"].map((p) => ({ id: p, label: s(`Pane.${p}`), open: this.#pane === p })),
       // what the scene reveals, pinned under the stage for the GM
       revelation: String(scene?.revelation ?? ""),
+      // the beat the scene is on, its note for the GM, and the steps either side
+      beat: active && {
+        title: beatName(active),
+        heading: String(active.title ?? ""),
+        note: String(active.note ?? ""),
+        step: t("BeatOf", { n: pick + 1, count: scene.sections.length }),
+        back: pick > 0,
+        next: pick < scene.sections.length - 1,
+      },
       // the GM's notes live on the GM-only journal, never in a setting every seat reads
       notes: String(journal.getFlag(MODULE_ID, "notes")?.[scene?.n] ?? ""),
       scene: scene && {
@@ -354,7 +369,8 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
         sections: scene.sections.map((/** @type {any} */ x, /** @type {number} */ i) => ({
           title: x.title === scene.title ? "" : x.title,
           open: i === pick,
-          label: t("Section", { name: x.title === scene.title ? t("Opening") : x.title, found: shown[i].filter((/** @type {any} */ c) => progress.found[c.id]).length, total: shown[i].length }),
+          state: i < pick ? "done" : i === pick ? "current" : "ahead",
+          label: shown[i].length ? t("Section", { name: beatName(x), found: shown[i].filter((/** @type {any} */ c) => progress.found[c.id]).length, total: shown[i].length }) : beatName(x),
           clues: shown[i].map((/** @type {any} */ c) => {
             const found = progress.found[c.id];
             const who = finders(c, table, names);
@@ -491,6 +507,11 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     line?.addEventListener("change", () => void setStage({ speaker: { ...(/** @type {any} */ (stageNow().speaker)), line: line.value } }));
     const table = /** @type {HTMLTextAreaElement|null} */ (this.element.querySelector("textarea[name=table]"));
     table?.addEventListener("change", () => void this.#saveTableNotes(table.value));
+    // the beat on show is edited where it is read
+    for (const field of this.element.querySelectorAll("[data-beat-field]")) {
+      const f = /** @type {HTMLInputElement|HTMLTextAreaElement} */ (field);
+      f.addEventListener("change", () => void this.#editBeats((list, at) => list.map((b, i) => (i === at ? { ...b, [String(f.dataset.beatField)]: f.value } : b))));
+    }
     // a cast member dragged onto the canvas is placed there, as from the actors directory
     for (const tile of this.element.querySelectorAll(".sots-screen-tile[data-actor]")) {
       tile.addEventListener("dragstart", (event) => /** @type {DragEvent} */ (event).dataTransfer?.setData("text/plain", JSON.stringify({ type: "Actor", uuid: tile.getAttribute("data-actor") })));
@@ -563,15 +584,83 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   /**
-   * Opens one section's clues.
+   * Moves the open scene to a beat: a number, or a step from the one it is on.
+   * @param {(at: number) => number} to
+   */
+  async #setBeat(to) {
+    const journal = this.#adventure();
+    if (!journal) return;
+    const id = String(journal.getFlag(MODULE_ID, "import")?.id ?? journal.id);
+    const progress = progressOf(id);
+    const scenes = scenesOf(journal);
+    const scene = scenes.find((x) => x.n === progress.scene) ?? scenes[0];
+    if (!scene?.sections.length) return;
+    const at = Number(this.element.querySelector(".sots-dashboard-tabs .is-open")?.getAttribute("data-section") ?? progress.beat?.[scene.n] ?? 0);
+    const beat = Math.min(Math.max(0, to(at)), scene.sections.length - 1);
+    await saveProgress(id, { ...progress, beat: { ...progress.beat, [scene.n]: beat } });
+    await this.render();
+  }
+
+  /**
+   * Changes the open scene's beats, which the Scene keeps, and stays on the beat edited.
+   * @param {(list: import("../adventure/beats.mjs").Beat[], at: number) => import("../adventure/beats.mjs").Beat[]} change
+   * @param {(at: number) => number} [then] the beat to be on after
+   */
+  async #editBeats(change, then) {
+    const journal = this.#adventure();
+    if (!journal) return;
+    const id = String(journal.getFlag(MODULE_ID, "import")?.id ?? journal.id);
+    const progress = progressOf(id);
+    const scenes = scenesOf(journal);
+    const open = scenes.find((x) => x.n === progress.scene) ?? scenes[0];
+    const scene = /** @type {any} */ (game.scenes?.get(open?.scene));
+    if (!scene) return;
+    const at = Number(this.element.querySelector(".sots-dashboard-tabs .is-open")?.getAttribute("data-section") ?? 0);
+    await scene.update({ [`flags.${MODULE_ID}.adventure.sections`]: change(beatsOf(scene.getFlag(MODULE_ID, "adventure")), at) });
+    if (then) await saveProgress(id, { ...progressOf(id), beat: { ...progress.beat, [open.n]: Math.max(0, then(at)) } });
+    await this.render();
+  }
+
+  /**
+   * Adds a beat after the one on show, and moves to it.
+   * @this {DashboardApp}
+   */
+  static async #onBeatAdd() {
+    await this.#editBeats((list, at) => list.toSpliced(list.length ? at + 1 : 0, 0, { title: t("NewBeat"), clues: [], note: "" }), (at) => (this.element.querySelector(".sots-dashboard-tabs .is-open") ? at + 1 : 0));
+  }
+
+  /**
+   * Removes the beat on show; its clues stay in the scene's Clue folder.
+   * @this {DashboardApp}
+   */
+  static async #onBeatRemove() {
+    await this.#editBeats((list, at) => list.toSpliced(at, 1), (at) => at - 1);
+  }
+
+  /**
+   * Moves the scene to the beat picked.
    * @this {DashboardApp}
    * @param {Event} _event
    * @param {HTMLElement} target
    */
   static async #onTab(_event, target) {
-    const scene = Number(/** @type {HTMLSelectElement|null} */ (this.element.querySelector("select[name=scene]"))?.value);
-    this.#section.set(scene, Number(target.dataset.section));
-    await this.render();
+    await this.#setBeat(() => Number(target.dataset.section));
+  }
+
+  /**
+   * Steps the scene back a beat.
+   * @this {DashboardApp}
+   */
+  static async #onBeatBack() {
+    await this.#setBeat((at) => at - 1);
+  }
+
+  /**
+   * Advances the scene a beat.
+   * @this {DashboardApp}
+   */
+  static async #onBeatNext() {
+    await this.#setBeat((at) => at + 1);
   }
 
   /**

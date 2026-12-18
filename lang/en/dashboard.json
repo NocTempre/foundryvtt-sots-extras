@@ -51,7 +51,15 @@
         "hidden": "hidden",
         "off": "off the map"
       },
-      "Reveal": "Reveal"
+      "Reveal": "Reveal",
+      "BeatOf": "Beat {n} of {count}",
+      "BeatBack": "Back a beat",
+      "BeatNext": "Advance",
+      "BeatTitle": "Beat heading",
+      "BeatAdd": "Add a beat after this one",
+      "BeatRemove": "Remove this beat",
+      "BeatNoteHint": "Note for the GM while the scene is on this beat",
+      "NewBeat": "New beat"
     },
     "Leads": {
       "Journal": "Leads ({adventure})",

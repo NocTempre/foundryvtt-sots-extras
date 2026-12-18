@@ -36,6 +36,14 @@
       "MapFaded": "One scene names it",
       "MapDashed": "Book order, check it",
       "Open": "Open scene {n}"
+    },
+    "Beat": {
+      "Beats": "Beats",
+      "Hint": "The parts the scene is run in, in order. The scene screen steps through them and shows the GM each one's note.",
+      "Title": "Beat {n}",
+      "Note": "Note for the GM",
+      "Add": "Add a beat",
+      "Remove": "Remove this beat"
     }
   }
 }

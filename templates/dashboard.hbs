@@ -116,7 +116,7 @@
       {{/if}}
       {{#if scene.sections.length}}
       <nav class="sots-dashboard-tabs">
-        {{#each scene.sections}}<button type="button" class="{{#if open}}is-open{{/if}}" data-action="tab" data-section="{{@index}}">{{label}}</button>{{/each}}
+        {{#each scene.sections}}<button type="button" class="is-{{state}} {{#if open}}is-open{{/if}}" data-action="tab" data-section="{{@index}}" {{#if open}}aria-current="step"{{/if}}>{{label}}</button>{{/each}}
       </nav>
       {{/if}}
       <div class="sots-screen-scroll">
@@ -228,6 +228,23 @@
       </div>
       {{/if}}
       {{#if revelation}}<p class="sots-screen-revelation"><b>{{localize "SOTS-EXTRAS.Screen.Revelation"}}</b> {{revelation}}</p>{{/if}}
+      {{#if isGM}}{{#unless empty}}
+      <section class="sots-screen-beat">
+        {{#if beat}}
+        <header>
+          <button type="button" data-action="beatBack" {{#unless beat.back}}disabled{{/unless}} aria-label="{{localize "SOTS-EXTRAS.Dashboard.BeatBack"}}"><i class="fa-solid fa-chevron-left"></i></button>
+          <span class="sots-screen-beat-step">{{beat.step}}</span>
+          <input type="text" class="sots-screen-beat-title" data-beat-field="title" value="{{beat.heading}}" aria-label="{{localize "SOTS-EXTRAS.Dashboard.BeatTitle"}}">
+          <button type="button" data-action="beatNext" {{#unless beat.next}}disabled{{/unless}}>{{localize "SOTS-EXTRAS.Dashboard.BeatNext"}} <i class="fa-solid fa-chevron-right"></i></button>
+          <button type="button" data-action="beatAdd" aria-label="{{localize "SOTS-EXTRAS.Dashboard.BeatAdd"}}" data-tooltip="{{localize "SOTS-EXTRAS.Dashboard.BeatAdd"}}"><i class="fa-solid fa-plus"></i></button>
+          <button type="button" data-action="beatRemove" aria-label="{{localize "SOTS-EXTRAS.Dashboard.BeatRemove"}}" data-tooltip="{{localize "SOTS-EXTRAS.Dashboard.BeatRemove"}}"><i class="fa-solid fa-trash"></i></button>
+        </header>
+        <textarea class="sots-screen-beat-note" data-beat-field="note" rows="3" placeholder="{{localize "SOTS-EXTRAS.Dashboard.BeatNoteHint"}}">{{beat.note}}</textarea>
+        {{else}}
+        <button type="button" data-action="beatAdd"><i class="fa-solid fa-plus"></i> {{localize "SOTS-EXTRAS.Dashboard.BeatAdd"}}</button>
+        {{/if}}
+      </section>
+      {{/unless}}{{/if}}
     </main>
     <nav class="sots-screen-tabs">
       {{#each panes}}<button type="button" class="{{#if open}}is-on{{/if}}" data-action="fold" data-pane="{{id}}">{{label}}</button>{{/each}}

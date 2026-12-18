@@ -9,6 +9,7 @@
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { CLUE, clueName, clueOf, abilityName } from "./clue.mjs";
 import { edgesOf, mapSvg } from "../importer/adventure.mjs";
+import { beatsOf } from "./beats.mjs";
 
 /**
  * Scene numbers as stored: a list from the import, or the text the GM typed in the scene's settings.
@@ -31,7 +32,7 @@ const t = (key, data) => (data ? game.i18n?.format(`SOTS-EXTRAS.Scene.${key}`, d
  * @property {number} from its first page
  * @property {string} page the journal page it is told on
  * @property {string} [revelation] what the scene reveals, for the GM
- * @property {{title: string, clues: string[]}[]} sections each section's clue keys, in the book's order
+ * @property {import("./beats.mjs").Beat[]|Record<string, import("./beats.mjs").Beat>} sections the scene's beats, in the book's order
  * @property {{text: string, speaker: string, key?: string}[]|Record<string, {text: string, speaker: string, key?: string}>} readaloud lines read aloud; the scene's settings save them keyed by place
  * @property {string[]} cast the people's actor uuids
  * @property {any[]} foes the foes it brings
@@ -76,7 +77,7 @@ export function scenesOf(journal) {
       page: String(a.page ?? ""),
       scene: String(scene.id),
       ...(a.revelation ? { revelation: String(a.revelation) } : {}),
-      sections: (a.sections ?? []).map((x) => ({ title: x.title, clues: x.clues.map((k) => clues.get(k)).filter(Boolean).map(clueOf) })),
+      sections: beatsOf(a).map((x) => ({ title: x.title, note: x.note ?? "", clues: x.clues.map((k) => clues.get(k)).filter(Boolean).map(clueOf) })),
       readaloud: lines.filter((l) => l?.text),
       cast: a.cast ?? [],
       foes: a.foes ?? [],
@@ -142,7 +143,7 @@ export async function writeScenes(book, journal, typed, skip) {
       from: s.from,
       page: s.page,
       ...(s.revelation ? { revelation: s.revelation } : {}),
-      sections: s.sections.map((/** @type {any} */ x) => ({ title: x.title, clues: x.clues.map((/** @type {any} */ c) => c.id) })),
+      sections: s.sections.map((/** @type {any} */ x) => ({ title: x.title, clues: x.clues.map((/** @type {any} */ c) => c.id), note: String(x.note ?? "") })),
       readaloud: s.readaloud,
       cast: s.cast,
       foes: s.foes,

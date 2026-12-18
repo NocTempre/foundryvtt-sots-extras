@@ -133,8 +133,25 @@ test("the dashboard shows who can find each clue, owes core clues and keeps what
     await expect(dash.locator(".sots-dashboard-owed")).toHaveCount(0);
     // a re-import rewrites the scenes and keeps what was found
     await navTo(gm, 1);
+    // the GM's own wild cards and a line read aloud added by hand
+    const handMade = () => gm.evaluate(() => {
+      const g = /** @type {any} */ (game);
+      const journal = g.journal.find((/** @type {any} */ j) => j.getFlag("sots-extras", "import")?.book === "lf" && j.getFlag("sots-extras", "adventure"));
+      const scene = g.scenes.find((/** @type {any} */ x) => x.getFlag("sots-extras", "adventure")?.book === "lf" && x.getFlag("sots-extras", "adventure")?.n === 1);
+      return { wild: journal.getFlag("sots-extras", "wild"), line: scene.getFlag("sots-extras", "adventure").readaloud.some((/** @type {any} */ l) => l.key === "by-hand") };
+    });
+    await gm.evaluate(async () => {
+      const g = /** @type {any} */ (game);
+      const journal = g.journal.find((/** @type {any} */ j) => j.getFlag("sots-extras", "import")?.book === "lf" && j.getFlag("sots-extras", "adventure"));
+      await journal.setFlag("sots-extras", "wild", ["sway"]);
+      const scene = g.scenes.find((/** @type {any} */ x) => x.getFlag("sots-extras", "adventure")?.book === "lf" && x.getFlag("sots-extras", "adventure")?.n === 1);
+      const lines = scene.getFlag("sots-extras", "adventure").readaloud;
+      await scene.update({ "flags.sots-extras.adventure.readaloud": [...lines, { key: "by-hand", text: "Typed by the GM.", speaker: "" }] });
+    });
+    expect(await handMade()).toEqual({ wild: ["sway"], line: true });
     await importBook(gm);
     await expect(dash.locator(`[data-clue="${book.followed}"] .sots-dashboard-found`)).toBeVisible();
+    expect(await handMade()).toEqual({ wild: ["sway"], line: true });
   } finally {
     // whatever happened, the world goes back as it was
     await gm.evaluate(async ({ was, combat, readied }) => {

@@ -203,8 +203,12 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     if (await roll.isVisible().catch(() => false)) await roll.locator("button[data-action=ok]").click();
     await expect.poll(posted).toBeGreaterThan(was);
     const foeHealth = () => gm.evaluate(() => /** @type {any} */ (game).combat.combatants.find((/** @type {any} */ c) => c.actor?.type !== "pc").actor.system.resources.health.value);
-    await foeRow.locator("[data-action=foePip][data-track=health][data-n='2']").click();
-    await expect.poll(foeHealth).toBe(2);
+    // (a track too long for circles steps by one instead)
+    const health = await foeHealth();
+    const circle = foeRow.locator("[data-action=foePip][data-track=health][data-n='2']");
+    if (await circle.count()) await circle.click();
+    else await foeRow.locator("[data-action=foePip][data-track=health][data-step='-1']").click();
+    await expect.poll(foeHealth).toBe((await circle.count()) ? 2 : health - 1);
     await expect(cards.locator(".sots-carousel-dots.is-morale i").first()).toBeVisible();
     // the screen starts under the carousel
     const under = await gm.evaluate(() => [document.querySelector("#sots-extras-carousel .sots-carousel-row")?.getBoundingClientRect().bottom ?? 0, document.querySelector(".sots-screen")?.getBoundingClientRect().top ?? 0]);

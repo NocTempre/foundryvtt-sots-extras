@@ -534,7 +534,8 @@ async function writeAdventure(reg, key, entry, pdf, cache, art, lines = /** @typ
   }
   // each scene a Scene, each clue a Clue item, for the GM to open and edit
   await writeScenes(reg.book, journal, typed.scenes, unchecked);
-  await journal.setFlag(MODULE_ID, "wild", (entry.clues.wild ?? []).map(keyOf));
+  // the book's wild cards, unless the GM has picked them since
+  if (journal.getFlag(MODULE_ID, "wild") === undefined) await journal.setFlag(MODULE_ID, "wild", (entry.clues.wild ?? []).map(keyOf));
   return { name: String(journal.name), misses: typed.misses };
 }
 

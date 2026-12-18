@@ -1039,6 +1039,20 @@
   cursor: pointer;
 }
 
+.sots-extras.sots-dashboard .sots-fight-step {
+  display: inline-flex;
+  gap: 0.25rem;
+  align-items: center;
+  font-size: 0.8125rem;
+}
+
+.sots-extras.sots-dashboard .sots-fight-step button {
+  width: 1.25rem;
+  height: 1.25rem;
+  padding: 0;
+  line-height: 1;
+}
+
 .sots-extras.sots-dashboard .sots-fight-acts {
   display: flex;
   flex-wrap: wrap;

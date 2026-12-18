@@ -574,8 +574,10 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     return {
       foes: turns.filter(foe).map((/** @type {any} */ c) => ({
         id: c.id, name: c.name, hidden: c.hidden, defeated: c.isDefeated,
-        // each circle numbered, so a click sets the track to it
+        // each circle numbered, so a click sets the track to it; a track too long for circles steps by one
         pips: pips(res(c, "health")).map((on, i) => ({ on, n: i + 1 })), morale: pips(res(c, "morale")).map((on, i) => ({ on, n: i + 1 })),
+        steps: ["health", "morale"].filter((k) => num(res(c, k)?.max) > 12).map((k) => ({ track: k, value: num(res(c, k)?.value), label: s(k === "health" ? "Health" : "Morale") })),
+        circles: { health: num(res(c, "health")?.max) <= 12, morale: num(res(c, "morale")?.max) <= 12 },
         // what the foe can do, from the rail: its attacks and its specials, as its sheet rolls them
         actions: /** @type {any[]} */ (c.actor?.items?.contents ?? []).filter((i) => isAbilityItem(i, "attack") || isAbilityItem(i, "special")).sort((a, b) => a.sort - b.sort).map((i) => ({ id: i.id, name: i.name, kind: i.system.kind, cost: num(i.system.cost) })),
         line: s("FoeLine", { hv: num(res(c, "health")?.value), hm: num(res(c, "health")?.max), ht: stat(c, "hitThreshold"), mv: num(res(c, "morale")?.value), mm: num(res(c, "morale")?.max), mt: stat(c, "moraleThreshold") }),
@@ -1219,9 +1221,10 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const actor = /** @type {any} */ (game).combat?.combatants.get(String(target.dataset.combatant))?.actor;
     const track = target.dataset.track === "morale" ? "morale" : "health";
     const now = num(actor?.system?.resources?.[track]?.value);
-    const n = Number(target.dataset.n);
+    const step = Number(target.dataset.step);
+    const n = Number.isFinite(step) && target.dataset.step ? now + step : Number(target.dataset.n);
     if (!game.user?.isGM || !actor || !Number.isFinite(n)) return;
-    await actor.update({ [`system.resources.${track}.value`]: n === now ? n - 1 : n });
+    await actor.update({ [`system.resources.${track}.value`]: target.dataset.step || n !== now ? n : n - 1 });
   }
 
   /**

@@ -80,9 +80,11 @@ test("a hero's fall through the Health bands", async ({ gm }) => {
     await expect(last().locator(".sots-band-card")).toContainText(`${HERO} is Felled, out of the scene.`);
     await expect(health.locator(".sots-band.is-out")).toHaveText("Felled");
 
-    // a misclick: the fall's card takes it back, the track and the lasting rise it set with it
-    await last().locator("[data-sots-band-undo]").click();
+    // a misclick, clicked back on the sheet: the fall's card still takes the lasting rise back
+    await setHealth(2);
+    await gm.locator("#sidebar .chat-message", { hasText: "is Felled" }).locator("[data-sots-band-undo]").click();
     await expect(last().locator(".sots-band-card")).toContainText("goes back to 2");
+    await expect(health.locator(".sots-band.is-lasting")).toHaveCount(0);
     await expect.poll(() => gm.evaluate((name) => /** @type {any} */ (game).actors.getName(name).items.find((/** @type {any} */ i) => i.system.resourceId === "health" && i.system.linkToResource).system.pool, HERO)).toBe(2);
     await expect(health.locator(".sots-band")).toHaveCount(0);
     await expect(gm.locator("#sidebar .chat-message", { hasText: "is Felled" }).locator("[data-sots-band-undo]")).toHaveCount(0);

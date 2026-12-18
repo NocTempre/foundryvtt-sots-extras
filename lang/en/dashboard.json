@@ -148,7 +148,9 @@
       "BoardBack": "Back to the screen",
       "Toggle": "Scene screen",
       "SetHealth": "Set Health to {n}",
-      "SetMorale": "Set Morale to {n}"
+      "SetMorale": "Set Morale to {n}",
+      "StepDown": "{track} down by one",
+      "StepUp": "{track} up by one"
     },
     "Carousel": {
       "Label": "Who is up",

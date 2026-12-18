@@ -151,7 +151,8 @@ export async function writeScenes(book, journal, typed, skip) {
     };
     // a line left unchecked keeps what the last import gave it
     const old = before ? (Array.isArray(before.readaloud) ? before.readaloud : Object.values(before.readaloud ?? {})) : [];
-    flag.readaloud = s.readaloud.map((/** @type {any} */ l) => (l.kept ? old.find((o) => o.key === l.key) : l)).filter(Boolean);
+    // and a line the GM added by hand stays, after the book's
+    flag.readaloud = [...s.readaloud.map((/** @type {any} */ l) => (l.kept ? old.find((o) => o.key === l.key) : l)).filter(Boolean), ...old.filter((o) => o?.text && !s.readaloud.some((/** @type {any} */ l) => l.key === o.key))];
     if (was) {
       await was.unsetFlag(MODULE_ID, "adventure");
       await was.update({ name: s.title, journal: journal.id, journalEntryPage: s.page || null, [`flags.${MODULE_ID}.adventure`]: flag });

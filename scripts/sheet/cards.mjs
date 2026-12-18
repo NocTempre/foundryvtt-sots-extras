@@ -236,11 +236,13 @@ async function write(message, uuid, track) {
     await item.update({ "system.pool": num(item.system.pool) - step.n });
     drained.push({ name: String(item.name), n: step.n });
   }
+  const before = current(actor, track).value;
   if (rest) await hurt(actor, track, rest);
   // the card remembers what was applied where its author or a GM can write it;
   // keyed by the target's place on the card, since a uuid's dots would nest
   const key = appliedKey(at, track);
-  const undo = { rest, pools: steps };
+  // what the track lost, which a floor may have made less than the rest: the undo gives back only that
+  const undo = { rest: before - current(actor, track).value, pools: steps };
   await message.setFlag(MODULE_ID, "card", { ...card, applied: { ...card.applied, [key]: taken }, undo: { ...card.undo, [key]: undo }, ...(drained.length ? { drained: { ...card.drained, [key]: drained } } : {}) });
 }
 

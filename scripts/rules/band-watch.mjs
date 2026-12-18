@@ -187,23 +187,26 @@ async function onRise(item, from) {
 }
 
 /**
- * A fall's Undo: the track goes back to where it was, and the lasting rise
- * it set with it. The card loses its button.
+ * A fall's Undo, the GM's: the track goes back to where it was, and the
+ * lasting rise it set with it, also when the track was already clicked back.
+ * The card loses its button.
  * @param {any} message
  */
 async function undoFall(message) {
   const flag = message.getFlag(MODULE_ID, "band");
   const actor = flag?.undo ? /** @type {any} */ (foundry.utils.fromUuidSync(flag.actor)) : null;
   const item = actor?.items?.find((/** @type {any} */ i) => trackOf(i) === flag.track);
-  if (!item || !actor.isOwner) return;
-  // only while the track is where the fall left it
-  if (Number(item.system.pool ?? 0) !== flag.undo.to) {
+  // the GM's, as a damage card's Undo is
+  if (!item || !game.user?.isGM) return;
+  // only while the track is where the fall left it, or already put back by hand
+  const now = Number(item.system.pool ?? 0);
+  if (now !== flag.undo.to && now !== flag.undo.from) {
     ui.notifications?.warn(t("Moved", { track: t(flag.track) }), { console: false });
     return;
   }
   const gone = new (/** @type {any} */ (foundry).data.operators.ForcedDeletion)();
   await actor.update({ [`flags.${MODULE_ID}.lasting.${flag.track}`]: flag.undo.was || gone, [`flags.${MODULE_ID}.lastingUndo.${flag.track}`]: gone });
-  await item.update({ "system.pool": flag.undo.from });
+  if (now !== flag.undo.from) await item.update({ "system.pool": flag.undo.from });
   if (message.isOwner) await message.update({ content: String(message.content).replace(/<button[^>]*data-sots-band-undo[^>]*>.*?<\/button>/, ""), [`flags.${MODULE_ID}.band.undo`]: gone });
   await foundry.documents.ChatMessage.create(/** @type {any} */ ({
     speaker: foundry.documents.ChatMessage.getSpeaker({ actor }),
@@ -232,6 +235,10 @@ function onClick(event) {
 }
 
 export function registerBands() {
+  // a fall's Undo is the GM's: other seats do not see it
+  Hooks.on("renderChatMessageHTML", (/** @type {any} */ _message, /** @type {HTMLElement} */ html) => {
+    if (!game.user?.isGM) html.querySelector("[data-sots-band-undo]")?.remove();
+  });
   Hooks.on("preUpdateItem", (/** @type {any} */ item, /** @type {any} */ changes, /** @type {any} */ options) => {
     if (trackOf(item) && changes?.system?.pool !== undefined) options.sotsTrackWas = Number(item.system.pool ?? 0);
   });

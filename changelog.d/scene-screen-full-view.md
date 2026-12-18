@@ -1,0 +1,1 @@
+- The scene screen is the play view: it fills the room left of the sidebar and above the hotbar, and Foundry's scene controls and navigation hide while it is open. In a fight, Board tucks the screen to its header over the hotbar so the battle map is played on the canvas, and pressing it again brings the screen back.

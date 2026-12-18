@@ -183,21 +183,37 @@ function abilityNames() {
 }
 
 /**
- * The room inside Foundry's own controls: right of the tool bar, left of the
- * sidebar, above the hotbar.
+ * Hides or shows Foundry's scene controls and navigation: hidden while the screen is the play view.
+ * Their own renders keep the element, so the inline style holds until it is cleared.
+ * @param {boolean} hide
+ */
+const sceneChrome = (hide) => {
+  for (const id of ["scene-controls", "scene-navigation"]) {
+    const el = document.getElementById(id);
+    if (el) el.style.display = hide ? "none" : "";
+  }
+};
+
+/**
+ * The room the screen fills: everything left of the sidebar and above the
+ * hotbar, the scene controls and navigation hidden. Tucked for the board, it
+ * is its header bar alone, just above the hotbar, right of the scene controls.
+ * @param {boolean} [tucked]
  * @returns {{left: number, top: number, width: number, height: number}}
  */
-function fit() {
+function fit(tucked = false) {
   const edge = (/** @type {string} */ sel, /** @type {"right"|"left"|"top"} */ side, /** @type {number} */ fallback) => {
     const box = document.querySelector(sel)?.getBoundingClientRect();
     return box && box.width ? box[side] : fallback;
   };
   const gap = 8;
-  const left = edge("#scene-controls", "right", 88) + gap;
   const right = edge("#sidebar", "left", window.innerWidth - 48) - gap;
   const bottom = edge("#hotbar", "top", window.innerHeight - 144) - gap;
-  const top = 16;
-  return { left, top, width: Math.max(640, right - left), height: Math.max(420, bottom - top) };
+  if (tucked) {
+    const left = edge("#scene-controls", "right", 88) + gap;
+    return { left, top: bottom - 30, width: Math.max(480, right - left), height: 30 };
+  }
+  return { left: gap, top: gap, width: Math.max(640, right - gap), height: Math.max(420, bottom - gap) };
 }
 
 export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
@@ -220,6 +236,7 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
       unshow: DashboardApp.#onUnshow,
       page: DashboardApp.#onPage,
       mode: DashboardApp.#onMode,
+      board: DashboardApp.#onBoard,
       endFight: DashboardApp.#onEndFight,
       bringIn: DashboardApp.#onBringIn,
       target: DashboardApp.#onTarget,
@@ -237,12 +254,15 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
   /** @param {any} [options] */
   constructor(options = {}) {
     super(foundry.utils.mergeObject({ position: fit() }, options));
-    this.#refit = () => this.setPosition(fit());
+    this.#refit = () => this.setPosition(fit(this.#board));
     window.addEventListener("resize", this.#refit);
   }
 
   /** @type {() => void} */
   #refit;
+
+  /** Whether the screen is tucked to its header so the canvas is played on, in a fight. */
+  #board = false;
 
   /** @type {number|undefined} */
   #disarm;
@@ -271,7 +291,7 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const src = /** @type {any} */ (globalThis).canvas?.level?.background?.src ?? "";
     const backdrop = src ? new URL(src, document.baseURI).href : "";
     const map = mode === "map" ? (game.user?.isGM ? await this.#gmMap() : playerMap(stage)) : null;
-    const base = { mode, stage, backdrop, fight, map, pane: this.#pane, isGM: Boolean(game.user?.isGM), canFight: Boolean(game.user?.isGM || combat) };
+    const base = { mode, stage, backdrop, fight, map, board: this.#board && mode === "fight", pane: this.#pane, isGM: Boolean(game.user?.isGM), canFight: Boolean(game.user?.isGM || combat) };
     return Object.assign(context, base, game.user?.isGM ? await this.#gmContext(stage) : this.#playerContext(stage));
   }
 
@@ -499,6 +519,11 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
   /** @override */
   async _onRender(/** @type {any} */ context, /** @type {any} */ options) {
     await super._onRender(context, options);
+    // the screen is the play view: Foundry's scene controls and navigation return only with the board
+    if (context.mode !== "fight") this.#board = false;
+    sceneChrome(!this.#board);
+    this.element.classList.toggle("is-tucked", this.#board);
+    this.setPosition(fit(this.#board));
     const pick = /** @type {HTMLSelectElement|null} */ (this.element.querySelector("select[name=scene]"));
     pick?.addEventListener("change", () => void this.#setScene(Number(pick.value)));
     const notes = /** @type {HTMLTextAreaElement|null} */ (this.element.querySelector("textarea[name=notes]"));
@@ -541,6 +566,7 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
   /** @override */
   async _onClose(/** @type {any} */ options) {
     window.removeEventListener("resize", this.#refit);
+    sceneChrome(false);
     await super._onClose(options);
   }
 
@@ -676,7 +702,16 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   /**
-   * Switches the middle between stage and map: the GM's choice is the table's,
+   * Tucks the screen to its header so the fight's battle map is played on the canvas, or brings it back.
+   * @this {DashboardApp}
+   */
+  static async #onBoard() {
+    this.#board = !this.#board;
+    await this.render();
+  }
+
+  /**
+   * Switches the middle between stage, map and fight: the GM's choice is the table's,
    * a player's only their own.
    * @this {DashboardApp}
    * @param {Event} _event

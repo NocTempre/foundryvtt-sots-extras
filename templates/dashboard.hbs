@@ -1,5 +1,5 @@
 <div class="sots-screen {{#if fight}}is-fight{{/if}} is-{{mode}} {{#if isGM}}is-gm{{else}}is-player{{/if}} {{#if pane}}is-right{{/if}}">
-  <header class="sots-screen-bar">
+  <header class="sots-screen-bar" data-sots-region="header">
     {{#if isGM}}
     {{#unless empty}}
     <select name="scene" aria-label="{{localize "SOTS-EXTRAS.Dashboard.Scene"}}">
@@ -18,6 +18,7 @@
       <button type="button" class="{{#if (eq mode "stage")}}is-on{{/if}}" data-action="mode" data-mode="stage">{{localize "SOTS-EXTRAS.Screen.Stage"}}</button>
       {{#if canFight}}<button type="button" class="{{#if (eq mode "fight")}}is-on{{/if}}" data-action="mode" data-mode="fight">{{localize "SOTS-EXTRAS.Screen.Fight"}}</button>{{/if}}
     </span>
+    {{#if fight}}<button type="button" class="sots-screen-board" data-action="board" aria-pressed="{{#if board}}true{{else}}false{{/if}}">{{#if board}}{{localize "SOTS-EXTRAS.Screen.BoardBack"}}{{else}}{{localize "SOTS-EXTRAS.Screen.Board"}}{{/if}}</button>{{/if}}
     {{#if fight}}{{#if isGM}}<button type="button" class="sots-screen-end" data-action="endFight">{{localize "SOTS-EXTRAS.Screen.EndFight"}}</button>{{/if}}{{/if}}
     {{#if isGM}}
     {{#each leads}}<button type="button" class="sots-dashboard-go" data-action="go" data-scene="{{n}}" title="{{title}}">{{localize "SOTS-EXTRAS.Dashboard.Go" scene=label}}</button>{{/each}}
@@ -28,7 +29,7 @@
   <p class="sots-dashboard-empty">{{#if isGM}}{{localize "SOTS-EXTRAS.Dashboard.Empty"}}{{else}}{{localize "SOTS-EXTRAS.Screen.Waiting"}}{{/if}}</p>
   {{else if fight}}
   <div class="sots-screen-body sots-fight">
-    <aside class="sots-screen-rail">
+    <aside class="sots-screen-rail" data-sots-region="rail">
       {{#if isGM}}
       <h4>{{localize "SOTS-EXTRAS.Screen.Foes"}}</h4>
       <div class="sots-screen-scroll">
@@ -76,7 +77,7 @@
       {{/if}}
       {{/if}}
     </aside>
-    <main class="sots-screen-stage sots-fight-middle" {{#if backdrop}}style="--sots-extras-backdrop: url('{{backdrop}}')"{{/if}}>
+    <main data-sots-region="middle" class="sots-screen-stage sots-fight-middle" {{#if backdrop}}style="--sots-extras-backdrop: url('{{backdrop}}')"{{/if}}>
       <ol class="sots-fight-bar" aria-label="{{localize "SOTS-EXTRAS.Screen.Order"}}">
         <li class="sots-fight-round">{{localize "SOTS-EXTRAS.Screen.Round" n=fight.round}}</li>
         {{#each fight.order}}<li class="is-{{state}} {{#if foe}}is-foe{{/if}}">{{name}}</li>{{/each}}
@@ -98,7 +99,7 @@
         {{#if fight.pass.length}}{{#unless fight.mine.turn}}<span class="sots-fight-pass">{{#if fight.first}}{{localize "SOTS-EXTRAS.Screen.StartWith"}}{{else}}{{localize "SOTS-EXTRAS.Screen.PassTo"}}{{/if}} {{#each fight.pass}}<button type="button" class="sots-screen-go" data-action="pass" data-to="{{id}}" {{#if ../fight.last}}data-round{{/if}}>{{name}}</button>{{/each}}</span>{{/unless}}{{/if}}
       </div>
     </main>
-    <aside class="sots-screen-pane sots-fight-chat">
+    <aside data-sots-region="pane" class="sots-screen-pane sots-fight-chat">
       <h4>{{localize "SOTS-EXTRAS.Screen.Chat"}}</h4>
       <div class="sots-screen-scroll sots-fight-log"></div>
     </aside>
@@ -106,7 +107,7 @@
   {{else}}
   <div class="sots-screen-body">
     <button type="button" class="sots-screen-fold" data-action="fold" data-pane="">{{#if isGM}}{{localize "SOTS-EXTRAS.Dashboard.Clues"}}{{else}}{{localize "SOTS-EXTRAS.Screen.Leads"}}{{/if}}</button>
-    <aside class="sots-screen-rail">
+    <aside class="sots-screen-rail" data-sots-region="rail">
       {{#if isGM}}
       <h4>{{localize "SOTS-EXTRAS.Dashboard.Clues"}}</h4>
       {{#if owed}}
@@ -167,7 +168,7 @@
       </div>
       {{/if}}
     </aside>
-    <main class="sots-screen-stage" {{#if backdrop}}style="--sots-extras-backdrop: url('{{backdrop}}')"{{/if}}>
+    <main data-sots-region="middle" class="sots-screen-stage" {{#if backdrop}}style="--sots-extras-backdrop: url('{{backdrop}}')"{{/if}}>
       {{#if map}}
       <section class="sots-screen-map is-{{map.kind}}" aria-label="{{localize "SOTS-EXTRAS.Screen.Map"}}">
         {{#if map.beats.length}}
@@ -206,7 +207,7 @@
         </section>
         {{/if}}
       </div>
-      <div class="sots-screen-foot">
+      <div class="sots-screen-foot" data-sots-region="cast">
         <ul class="sots-screen-strip sots-dashboard-foes">
           {{#each cast}}
           <li class="sots-screen-tile is-{{state}} {{#if speaking}}is-speaking{{/if}}" data-actor="{{uuid}}" {{#if ../isGM}}draggable="true"{{/if}}>
@@ -249,7 +250,7 @@
     <nav class="sots-screen-tabs">
       {{#each panes}}<button type="button" class="{{#if open}}is-on{{/if}}" data-action="fold" data-pane="{{id}}">{{label}}</button>{{/each}}
     </nav>
-    <aside class="sots-screen-pane">
+    <aside data-sots-region="pane" class="sots-screen-pane">
       {{#if isGM}}
       <section data-pane="next" class="{{#unless (eq pane "next")}}is-folded{{/unless}}">
         <h4>{{localize "SOTS-EXTRAS.Screen.Next"}}</h4>

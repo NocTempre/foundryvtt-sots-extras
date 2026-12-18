@@ -1141,3 +1141,16 @@
   color: inherit;
   font: inherit;
 }
+
+/* tucked for the board: the header bar alone, over the hotbar */
+.sots-extras.sots-dashboard.is-tucked .sots-screen {
+  grid-template-rows: 30px;
+}
+
+.sots-extras.sots-dashboard.is-tucked .sots-screen > :not(.sots-screen-bar) {
+  display: none;
+}
+
+.sots-extras.sots-dashboard .sots-screen-board[aria-pressed="true"] {
+  background: var(--sots-extras-amber);
+}

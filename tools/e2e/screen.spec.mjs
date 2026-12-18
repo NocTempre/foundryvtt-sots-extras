@@ -48,18 +48,20 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     // what Scene 1 reveals is pinned under the stage, for the GM
     await expect(dash.locator(".sots-screen-revelation")).not.toBeEmpty();
 
-    // docked: inside the window, clear of the tool bar, the sidebar and the hotbar
+    // the play view: from the left edge to the sidebar, above the hotbar, the scene controls and navigation hidden
     const box = await dash.boundingBox();
     const chrome = await gm.evaluate(() => {
       const r = (/** @type {string} */ s) => document.querySelector(s)?.getBoundingClientRect().toJSON();
-      return { tools: r("#scene-controls"), side: r("#sidebar"), hot: r("#hotbar") };
+      return { side: r("#sidebar"), hot: r("#hotbar") };
     });
     expect(box).toBeTruthy();
     if (box) {
-      expect(box.x).toBeGreaterThanOrEqual(chrome.tools.right);
+      expect(box.x).toBeLessThanOrEqual(16);
       expect(box.x + box.width).toBeLessThanOrEqual(chrome.side.left);
       expect(box.y + box.height).toBeLessThanOrEqual(chrome.hot.top);
     }
+    await expect(gm.locator("#scene-controls")).toBeHidden();
+    await expect(gm.locator("#scene-navigation")).toBeHidden();
 
     // the GM finds a clue the player's hero can, and presents a picture
     const id = await dash.locator(".sots-dashboard-clue").filter({ has: gm.locator("select[name=by] option", { hasText: hero.name }) }).first().getAttribute("data-clue");
@@ -164,6 +166,15 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     for (const page of [gm, player]) await page.evaluate(() => /** @type {any} */ (globalThis).ui.notifications?.clear());
     await gm.screenshot({ path: `${SHOTS}/fight-gm.png` });
     await player.screenshot({ path: `${SHOTS}/fight-player.png` });
+    // Board tucks the screen to its header and gives the canvas back with its controls; pressed again, the screen returns
+    await dash.locator("[data-action=board]").click();
+    await expect(dash).toHaveClass(/is-tucked/);
+    await expect(gm.locator("#scene-controls")).toBeVisible();
+    await expect(dash.locator(".sots-fight")).toBeHidden();
+    await gm.screenshot({ path: `${SHOTS}/fight-board.png` });
+    await dash.locator("[data-action=board]").click();
+    await expect(dash).not.toHaveClass(/is-tucked/);
+    await expect(gm.locator("#scene-controls")).toBeHidden();
     // End fight asks as the tracker's End does, then the stage is back
     await dash.locator("[data-action=endFight]").click();
     await gm.locator(".application.dialog [data-action=yes]").click();

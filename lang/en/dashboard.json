@@ -140,7 +140,9 @@
       "MapBeats": "The beats of {scene}",
       "MapFight": "A fight is on: open it",
       "MapNone": "No scene is open yet.",
-      "MapOpen": "Open scene {n}"
+      "MapOpen": "Open scene {n}",
+      "Board": "Board",
+      "BoardBack": "Back to the screen"
     }
   }
 }

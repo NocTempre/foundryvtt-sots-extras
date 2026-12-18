@@ -1,0 +1,2 @@
+- The adventure's own title ribbon, cut from its page, heads its imported journal, and its handouts sit framed on the city's umber.
+- A register's art entry may cut drawn art from the page as printed, not only take a stored picture.

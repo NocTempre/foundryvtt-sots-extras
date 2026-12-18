@@ -25,7 +25,8 @@
         "handout": "Handout",
         "logo": "Wordmark",
         "paper": "Paper",
-        "foe": "Foe figure"
+        "foe": "Foe figure",
+        "ribbon": "Title ribbon"
       },
       "RulesValues": "Rules values",
       "AbilitiesJournal": "Abilities ({book})",

@@ -114,6 +114,25 @@ export async function pagePicture(doc, n) {
 }
 
 /**
+ * A part of a page as printed, drawn and cut out: art the book draws rather
+ * than stores as a picture, such as a title ribbon over its ground.
+ * @param {any} doc
+ * @param {number} n the page, counted from 1
+ * @param {import("./register.mjs").Box} box in points from the page's top left
+ * @param {number} [scale] pixels a point
+ * @returns {Promise<Blob|null>}
+ */
+export async function pageCut(doc, n, box, scale = 3) {
+  const page = await doc.getPage(n);
+  const viewport = page.getViewport({ scale, offsetX: -box.x0 * scale, offsetY: -box.y0 * scale });
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.ceil((box.x1 - box.x0) * scale);
+  canvas.height = Math.ceil((box.y1 - box.y0) * scale);
+  await page.render({ canvas, viewport }).promise;
+  return new Promise((done) => canvas.toBlob(done, "image/webp", 0.9));
+}
+
+/**
  * @param {any} doc
  * @param {number} n the page, counted from 1
  * @returns {Promise<import("./register.mjs").Run[]>}

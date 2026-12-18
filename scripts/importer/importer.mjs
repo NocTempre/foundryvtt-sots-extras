@@ -14,7 +14,7 @@ import { allegianceKey, allegiancesOf } from "./allegiance.mjs";
 import { abilityNotesOf } from "./ability-notes.mjs";
 import { foeUpdate } from "./foe.mjs";
 import { heroPlan } from "./hero.mjs";
-import { openPdf, pageImages, pagePicture, pageRuns } from "./pdf.mjs";
+import { openPdf, pageCut, pageImages, pagePicture, pageRuns } from "./pdf.mjs";
 import { addToLibrary, setSheetArt, sheetArt, upload } from "../sheet/art.mjs";
 import { setRules } from "../rules/rules.mjs";
 import { SCHEMA, isBook, linesIn, runOp } from "./register.mjs";
@@ -23,7 +23,7 @@ const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
 const t = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Import.${key}`, data) ?? key;
 
-/** @typedef {{kind: string, page: number, fields?: Record<string, any>, layout?: string, flow?: import("./adventure.mjs").Flow, leads?: import("./adventure.mjs").Leads, clues?: import("./clues.mjs").CluePatterns, width?: number, height?: number, use?: string, crop?: import("./register.mjs").Box, foe?: string, npc?: string, caption?: import("./register.mjs").Box, scene?: number, speaker?: string}} Entry */
+/** @typedef {{kind: string, page: number, fields?: Record<string, any>, layout?: string, flow?: import("./adventure.mjs").Flow, leads?: import("./adventure.mjs").Leads, clues?: import("./clues.mjs").CluePatterns, width?: number, height?: number, use?: string, crop?: import("./register.mjs").Box, foe?: string, npc?: string, caption?: import("./register.mjs").Box, cut?: import("./register.mjs").Box, scene?: number, speaker?: string}} Entry */
 /** @typedef {{use: string, page: number, path: string, foe?: string, npc?: string, caption?: string}} Art a picture the importer took from the book */
 
 /** The order kinds are written in: what a later kind links to is there first. */
@@ -283,7 +283,7 @@ async function writeAbilityNotes(reg, entry, pdf, cache) {
 }
 
 /** The uses an art entry may name: where the picture goes. */
-const USES = ["cover", "handout", "logo", "paper", "foe"];
+const USES = ["cover", "handout", "logo", "paper", "foe", "ribbon"];
 
 /**
  * One picture from the book, found by the size it is stored at on its page,
@@ -298,8 +298,9 @@ const USES = ["cover", "handout", "logo", "paper", "foe"];
  */
 async function writeArt(reg, key, entry, pdf, art) {
   const use = String(entry.use);
-  const image = (await pageImages(pdf.doc, entry.page)).find((i) => i.width === entry.width && i.height === entry.height);
-  const blob = USES.includes(use) ? await image?.blob(entry.crop) : null;
+  // drawn art is cut from the page as printed; stored art is taken as the book keeps it
+  const image = entry.cut ? null : (await pageImages(pdf.doc, entry.page)).find((i) => i.width === entry.width && i.height === entry.height);
+  const blob = !USES.includes(use) ? null : entry.cut ? await pageCut(pdf.doc, entry.page, entry.cut) : await image?.blob(entry.crop);
   if (!blob) return { name: key, misses: ["picture"] };
   const path = await upload(`${reg.book.id}-${key}.webp`, blob, "image/webp");
   await addToLibrary({ path, book: reg.book.id, label: reg.book.label, use });
@@ -409,7 +410,7 @@ async function writeAdventure(reg, key, entry, pdf, cache, art, lines = /** @typ
   chapters.forEach((c, i) => {
     wanted.push({ name: c.name, type: "text", text: { content: c.html } });
     const next = chapters[i + 1]?.page ?? Infinity;
-    handouts.filter((h) => h.page >= c.page && h.page < next).forEach((h, n) => wanted.push(/** @type {any} */ ({ name: `${c.name}: ${t("Use.handout")}${n ? ` ${n + 1}` : ""}`, type: "image", src: h.path, image: { caption: h.caption ?? "" } })));
+    handouts.filter((h) => h.page >= c.page && h.page < next).forEach((h, n) => wanted.push(/** @type {any} */ ({ name: `${c.name}: ${t("Use.handout")}${n ? ` ${n + 1}` : ""}`, type: "image", src: h.path, image: { caption: h.caption ?? "" }, flags: { [MODULE_ID]: { handout: true } } })));
   });
   wanted.forEach((p, i) => (p.sort = (i + 1) * 1000));
   const id = `${reg.book.id}.${key}`;
@@ -425,6 +426,9 @@ async function writeAdventure(reg, key, entry, pdf, cache, art, lines = /** @typ
   const creates = wanted.filter((p) => !have.has(p.name));
   if (updates.length) await journal.updateEmbeddedDocuments("JournalEntryPage", updates);
   if (creates.length) await journal.createEmbeddedDocuments("JournalEntryPage", creates);
+  // the adventure's own title ribbon heads its journal
+  const ribbon = art.find((a) => a.use === "ribbon");
+  if (ribbon) await journal.setFlag(MODULE_ID, "ribbon", ribbon.path);
   if (!entry.clues) return { name: String(journal.name), misses: [] };
   const typed = await adventureScenes(reg, blocks, scenes, entry.clues, journal, Object.keys(links));
   const foeMap = foesByScene(typed.scenes, foes, entry.flow.pages[1], blocks, new RegExp(entry.clues.scene));

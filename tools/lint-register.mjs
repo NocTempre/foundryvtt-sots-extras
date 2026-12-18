@@ -79,7 +79,9 @@ for (const file of fs.existsSync(DIR) ? fs.readdirSync(DIR).filter((f) => f.ends
         for (const box of /** @type {any} */ (op).boxes ?? []) only(`${where} ${key}.${field} box`, box, BOX);
       }
     } else if (e.kind === "art") {
-      only(`${where} ${key}`, e, ["kind", "page", "width", "height", "use"], ["crop", "foe", "npc", "caption"]);
+      // stored art is named by its size; drawn art by the part of the page cut out
+      only(`${where} ${key}`, e, e.cut ? ["kind", "page", "use", "cut"] : ["kind", "page", "width", "height", "use"], e.cut ? [] : ["crop", "foe", "npc", "caption"]);
+      if (e.cut) only(`${where} ${key} cut`, e.cut, BOX);
       if (e.foe && reg.entries[e.foe]?.kind !== "foe") problems.push(`${where} ${key}: foe ${e.foe} is not a foe entry`);
       if (e.npc && reg.entries[e.npc]?.kind !== "npc") problems.push(`${where} ${key}: npc ${e.npc} is not an npc entry`);
       if (e.caption) only(`${where} ${key} caption`, e.caption, BOX);

@@ -1,0 +1,1 @@
+- The scene screen fills the canvas's width, from the scene controls to the sidebar, under the scene navigation's top row; the stage and the fight's rail scroll instead of cutting panels short. The screen spec fails on any panel that can't be read at 1366×768.

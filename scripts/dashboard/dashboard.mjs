@@ -204,8 +204,8 @@ function abilityNames() {
 
 /**
  * The room the screen fills: the canvas's own, inside Foundry's frame. The
- * scene controls and the scene navigation's buttons on the left, the sidebar
- * on the right and the hotbar below stay over it, as they stay over a map.
+ * scene controls on the left, the scene navigation's buttons and the fight's
+ * carousel above, the sidebar on the right and the hotbar below stay clear of it.
  * Stepped aside for the board, it is its header bar alone, just above the hotbar.
  * @param {boolean} [tucked]
  * @returns {{left: number, top: number, width: number, height: number}}
@@ -218,16 +218,18 @@ function fit(tucked = false) {
   const gap = 8;
   const right = edge("#sidebar", "left", window.innerWidth - 48) - gap;
   const bottom = edge("#hotbar", "top", window.innerHeight - 144) - gap;
-  // the navigation's column is empty but for its scene buttons: only they push the screen right
-  const buttons = [...document.querySelectorAll("#scene-navigation li")].map((li) => li.getBoundingClientRect()).filter((r) => r.width && r.height);
-  const left = Math.max(edge("#scene-controls", "right", 88), ...buttons.map((r) => r.right)) + gap;
+  // the navigation's column is empty under its top row of scene buttons: that row sits above the screen;
+  // expanded, the rest of its list drops over the screen as a menu does
+  const first = [...document.querySelectorAll("#scene-navigation li")].map((li) => li.getBoundingClientRect()).find((r) => r.width && r.height);
+  const buttons = first ? [first] : [];
+  const left = edge("#scene-controls", "right", 88) + gap;
   if (tucked) {
     // the bar is 2.5rem tall (dashboard.css), so it grows with the core Font Size setting
     const bar = Math.round(2.5 * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16));
     return { left, top: bottom - bar, width: Math.max(480, right - left), height: bar };
   }
-  // the fight's carousel runs across the top while a combat is on: the screen starts under it
-  const top = edge("#sots-extras-carousel:not([hidden]) .sots-carousel-row", "bottom", 0) + gap;
+  // the screen starts under the navigation's buttons, and under the fight's carousel while a combat is on
+  const top = Math.max(edge("#sots-extras-carousel:not([hidden]) .sots-carousel-row", "bottom", 0), ...buttons.map((r) => r.bottom)) + gap;
   return { left, top, width: Math.max(640, right - left), height: Math.max(420, bottom - top) };
 }
 

@@ -10,6 +10,7 @@
  */
 import fs from "node:fs";
 import { expect, test } from "./fixtures.mjs";
+import { unreadable } from "./layout.mjs";
 import { cleanup, importBook, pdf } from "./lf.mjs";
 
 const SHOTS = "aia-tmp/shots/session";
@@ -230,6 +231,15 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     await expect(turn).toContainText("Health Threshold");
     await expect(turn.locator("[data-action=pass]").first()).toBeVisible();
     for (const page of [gm, player]) await page.evaluate(() => /** @type {any} */ (globalThis).ui.notifications?.clear());
+    // at this smallest screen every panel of the fight can be read on both seats: nothing cut short or drawn over
+    const panels = [".sots-screen-presented", ".sots-screen-speaker", ".sots-screen-beat", ".sots-fight-foot", ".sots-fight-panel", ".sots-screen-rail h4"];
+    expect(await unreadable(gm, panels), "what the GM cannot read").toEqual([]);
+    expect(await unreadable(player, panels), "what the player cannot read").toEqual([]);
+    // the screen takes the canvas's width: from the scene controls to the sidebar
+    for (const page of [gm, player]) {
+      const gap = await page.evaluate(() => (document.querySelector("#sots-extras-dashboard")?.getBoundingClientRect().left ?? 0) - (document.querySelector("#scene-controls")?.getBoundingClientRect().right ?? 0));
+      expect(gap).toBeLessThan(24);
+    }
     await gm.screenshot({ path: `${SHOTS}/fight-gm.png` });
     await player.screenshot({ path: `${SHOTS}/fight-player.png` });
     // Canvas steps the screen aside to its header bar for the battle map; the token tools' Scene screen toggle brings it back

@@ -597,17 +597,18 @@
   color: var(--sots-extras-cream);
 }
 
-/* the stage: the scene's backdrop under a dark veil, the page's panels over it */
+/* the stage: the scene's backdrop under a dark veil, the page's panels over it; the
+   presented page keeps a readable height, and a short stage scrolls rather than clips */
 .sots-extras.sots-dashboard .sots-screen-stage {
   position: relative;
   grid-column: 3;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr) auto auto;
+  grid-template-rows: minmax(13rem, 1fr) auto auto;
   gap: 0.5rem;
   min-height: 0;
   padding: 0.625rem;
-  overflow: hidden;
+  overflow: hidden auto;
   background: var(--sots-extras-backdrop, none) center / cover, var(--sots-extras-night);
 }
 
@@ -952,12 +953,20 @@
 }
 
 .sots-extras.sots-dashboard .sots-fight-panel {
-  flex: none;
-  max-height: 60%;
   margin-bottom: 0.5rem;
   padding-bottom: 0.5rem;
-  overflow-y: auto;
   border-bottom: 2px solid var(--sots-extras-foe);
+}
+
+/* in a fight the rail scrolls as one: the fight's panel, then the clues, nothing cut short */
+.sots-extras.sots-dashboard .is-fight .sots-screen-rail {
+  overflow-y: auto;
+}
+
+.sots-extras.sots-dashboard .is-fight .sots-screen-rail > *,
+.sots-extras.sots-dashboard .is-fight .sots-screen-rail .sots-screen-scroll {
+  flex: none;
+  overflow: visible;
 }
 
 .sots-extras.sots-dashboard .sots-fight-foes,

@@ -33,23 +33,29 @@ const SEEDS = new Map();
  */
 export const seedTable = (id, rows) => void SEEDS.set(id, rows);
 
-/** The colours the module starts with: its own picks, not the book's. */
+/** The colours and icons the module starts with: its own picks, not the book's. */
 const PALETTE = [
-  ["health", "#a8322b"],
-  ["morale", "#2f63a8"],
-  ["corruption", "#4a2a5e"],
-  ["wealth", "#b08a2a"],
-  ["ally", "#3d7f45"],
-  ["enemy", "#7f3d6b"],
-  ["ancestry", "#5f5293"],
+  ["health", "#a8322b", "heart-beats"],
+  ["morale", "#2f63a8", "brain"],
+  ["corruption", "#4a2a5e", "cultist"],
+  ["wealth", "#b08a2a", "coins"],
+  ["ally", "#3d7f45", "shaking-hands"],
+  ["enemy", "#7f3d6b", "daggers"],
+  ["ancestry", "#5f5293", "family-tree"],
 ];
-seedTable("palette", () => PALETTE.map(([key, color]) => ({ key, label: game.i18n?.localize(`SOTS-EXTRAS.Rules.Palette.${key}`) ?? key, color })));
+seedTable("palette", () => PALETTE.map(([key, color, icon]) => ({ key, label: game.i18n?.localize(`SOTS-EXTRAS.Rules.Palette.${key}`) ?? key, color, icon })));
 
 /**
  * A colour from the palette by its key, or empty while it has none.
  * @param {string} key
  */
 export const paletteColor = (key) => String(getTable("palette").find((r) => r.key === key)?.color ?? "");
+
+/**
+ * An icon from the palette by its key, or empty while it has none.
+ * @param {string} key
+ */
+export const paletteIcon = (key) => String(getTable("palette").find((r) => r.key === key)?.icon ?? "");
 
 /** @returns {Record<string, any>} the setting as stored */
 export const storedRules = () => /** @type {any} */ (game.settings)?.get(MODULE_ID, RULES_SETTING) ?? {};

@@ -109,7 +109,8 @@
           "Title": "Sheet colours",
           "key": "Key",
           "label": "Marks",
-          "color": "Colour"
+          "color": "Colour",
+          "icon": "Icon (game-icons name or image path)"
         }
       },
       "Choice": {

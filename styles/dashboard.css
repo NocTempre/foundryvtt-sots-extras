@@ -155,12 +155,13 @@
 /* the body: rail, stage, tabs, pane */
 .sots-extras.sots-dashboard .sots-screen-body {
   display: grid;
-  grid-template-columns: 0 220px minmax(0, 1fr) 26px 0;
+  position: relative;
+  grid-template-columns: 0 var(--sots-extras-screen-rail, 220px) minmax(0, 1fr) 26px 0;
   min-height: 0;
 }
 
 .sots-extras.sots-dashboard .is-right .sots-screen-body {
-  grid-template-columns: 26px 0 minmax(0, 1fr) 26px 220px;
+  grid-template-columns: 26px 0 minmax(0, 1fr) 26px var(--sots-extras-screen-pane, 220px);
 }
 
 .sots-extras.sots-dashboard .sots-screen-fold {
@@ -700,7 +701,7 @@
 }
 
 .sots-extras.sots-dashboard .sots-fight {
-  grid-template-columns: 0 220px minmax(0, 1fr) 0 200px;
+  grid-template-columns: 0 var(--sots-extras-screen-rail, 220px) minmax(0, 1fr) 0 var(--sots-extras-screen-pane, 200px);
 }
 
 .sots-extras.sots-dashboard .sots-fight .sots-screen-pane {
@@ -931,18 +932,39 @@
   font-size: 12px;
 }
 
+/* the bars between the rails and the middle sit on the middle's edges (scripts/dividers.mjs) */
+.sots-extras.sots-dashboard .sots-divider {
+  grid-row: 1 / 2;
+  grid-column: 3 / 4;
+}
+
+.sots-extras.sots-dashboard .sots-divider-rail {
+  left: 0;
+}
+
+.sots-extras.sots-dashboard .sots-divider-pane {
+  right: 0;
+}
+
 /* one rail open at a time: a pane opened on the right folds the left rail */
-.sots-extras.sots-dashboard .sots-screen .sots-screen-pane {
+.sots-extras.sots-dashboard .sots-screen .sots-screen-pane,
+.sots-extras.sots-dashboard .sots-screen .sots-divider-pane {
   display: none;
 }
 
-.sots-extras.sots-dashboard .is-right .sots-screen-rail {
+.sots-extras.sots-dashboard .is-right .sots-screen-rail,
+.sots-extras.sots-dashboard .is-right .sots-divider-rail {
   display: none;
 }
 
 .sots-extras.sots-dashboard .is-right .sots-screen-fold,
 .sots-extras.sots-dashboard .is-right .sots-screen-pane {
   display: flex;
+}
+
+.sots-extras.sots-dashboard .is-right .sots-divider-pane,
+.sots-extras.sots-dashboard .sots-fight .sots-divider-pane {
+  display: block;
 }
 
 /* the Map: the scenes by their links, the open scene's beats above them */
@@ -1010,12 +1032,17 @@
 @container (width >= 1150px) {
   .sots-extras.sots-dashboard .sots-screen-body,
   .sots-extras.sots-dashboard .is-right .sots-screen-body {
-    grid-template-columns: 0 230px minmax(0, 1fr) 0 220px;
+    grid-template-columns: 0 var(--sots-extras-screen-rail, 230px) minmax(0, 1fr) 0 var(--sots-extras-screen-pane, 220px);
   }
 
   .sots-extras.sots-dashboard .is-right .sots-screen-rail,
   .sots-extras.sots-dashboard .sots-screen .sots-screen-pane {
     display: flex;
+  }
+
+  .sots-extras.sots-dashboard .is-right .sots-divider-rail,
+  .sots-extras.sots-dashboard .sots-screen .sots-divider-pane {
+    display: block;
   }
 
   .sots-extras.sots-dashboard .is-right .sots-screen-fold,

@@ -1,5 +1,8 @@
 {
   "SOTS-EXTRAS": {
-    "Title": "Swords of the Serpentine: Extras"
+    "Title": "Swords of the Serpentine: Extras",
+    "Divider": {
+      "Tip": "Drag to resize. Arrow keys move it; double-click resets."
+    }
   }
 }

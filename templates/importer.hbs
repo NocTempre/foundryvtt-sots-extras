@@ -40,6 +40,9 @@
   {{/if}}
   {{#if step.[3]}}
   <div class="sots-importer-review">
+    <div class="sots-divider sots-divider-list" data-divider="import-list" data-target=".sots-importer-list" data-grow="end" data-min="120" data-max="480"></div>
+    <div class="sots-divider sots-divider-lands" data-divider="import-lands" data-target=".sots-importer-lands" data-grow="start" data-min="120" data-max="480"></div>
+    <div class="sots-divider sots-divider-height" data-divider="import-height" data-target=".sots-importer-review" data-axis="y" data-min="200" data-max="1400"></div>
     <ul class="sots-importer-list">
       {{#each groups}}
       <li class="sots-importer-group" style="--sots-extras-group: {{colour}}">{{label}}</li>

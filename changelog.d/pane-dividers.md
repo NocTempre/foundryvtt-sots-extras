@@ -1,0 +1,1 @@
+- Resizable panes: the scene screen's left rail and right pane, and the importer's review (item list, page, "lands as" column and its height), have draggable divider bars. Drag one, or focus it and use the arrow keys; double-click puts it back. Each player's sizes are kept on their own machine.

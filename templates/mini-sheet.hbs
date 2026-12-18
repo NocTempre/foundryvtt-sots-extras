@@ -18,6 +18,11 @@
     {{/each}}
   </div>
   <ul class="sots-mini-general">
-    {{#each general}}<li><button type="button" class="sots-mini-btn" data-mini="test" data-item="{{id}}">{{name}} <small class="sots-mini-dim">{{pool}}/{{rating}}</small></button></li>{{/each}}
+    {{#each general}}
+    <li>
+      <button type="button" class="sots-mini-btn" data-mini="test" data-item="{{id}}">{{name}}</button>
+      <span class="sots-pips">{{#each circles}}<button type="button" class="sots-pip {{state}}" data-mini="pip" data-item="{{../id}}" data-n="{{n}}" aria-label="{{../name}} {{n}}"></button>{{/each}}</span>
+    </li>
+    {{/each}}
   </ul>
 </div>

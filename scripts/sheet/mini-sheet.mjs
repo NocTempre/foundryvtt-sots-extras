@@ -1,11 +1,11 @@
 /**
  * A small sheet above the hotbar while one hero's token is selected: Health
- * and Morale to mark, and the General abilities to test, without opening the
- * full sheet. It shows for a hero the user owns, and goes when the token is
+ * and Morale to mark, and the trained General abilities to test and spend, a
+ * circle a point as on the full sheet, without opening the full sheet. It shows for a hero the user owns, and goes when the token is
  * let go.
  */
 import { MODULE_ID } from "./pack.mjs";
-import { CIRCLES, GENERAL, TRACKS, keyOf } from "./layout.mjs";
+import { CIRCLES, GENERAL, TRACKS, circles, clickValue, keyOf } from "./layout.mjs";
 import { abilitiesByKey } from "./hero-sheet.mjs";
 import { rollTest } from "./rolls.mjs";
 import { trackBar } from "./track-bar.mjs";
@@ -52,13 +52,22 @@ async function show() {
   }).filter((x) => x.id);
   const general = GENERAL.map((g) => byKey.get(keyOf(g.name)))
     .filter((item) => item && Number(item.system.rating ?? 0) > 0)
-    .map((item) => ({ id: item.id, name: item.name, pool: Number(item.system.pool ?? 0), rating: Number(item.system.rating ?? 0) }));
+    .map((item) => {
+      const rating = Number(item.system.rating ?? 0);
+      return { id: item.id, name: item.name, circles: circles(rating, rating, Number(item.system.pool ?? 0)) };
+    });
   const html = await foundry.applications.handlebars.renderTemplate(`modules/${MODULE_ID}/templates/mini-sheet.hbs`, { actor: { id: actor.id, name: actor.name, img: actor.img }, tracks, general });
   const el = was ?? Object.assign(document.createElement("aside"), { id: ID, className: "sots-extras sots-mini" });
   el.innerHTML = html;
   if (!was) {
     document.getElementById("interface")?.append(el);
     el.addEventListener("click", (event) => void act(event));
+    // a right-click on an ability's circles refills it to its rating
+    el.addEventListener("contextmenu", (event) => {
+      if (!(/** @type {HTMLElement} */ (event.target)?.closest?.("[data-mini=pip]"))) return;
+      event.preventDefault();
+      void act(event);
+    });
   }
   place(el);
 }
@@ -85,6 +94,10 @@ async function act(event) {
   // a track runs from its printed floor up to its maximum
   if (target.dataset.mini === "step") return item.system.setPool(Math.min(Number(item.system.rating ?? 0), Math.max(CIRCLES.trackMin, Number(item.system.pool ?? 0) + Number(target.dataset.step))));
   if (target.dataset.mini === "test") return rollTest(item);
+  if (target.dataset.mini === "pip") {
+    const rating = Number(item.system.rating ?? 0);
+    return item.system.setPool(event.type === "contextmenu" ? rating : Math.min(rating, clickValue(Number(target.dataset.n), Number(item.system.pool ?? 0))));
+  }
 }
 
 /** @param {any} doc an actor or one of its items */

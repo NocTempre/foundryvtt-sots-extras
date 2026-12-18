@@ -7,7 +7,8 @@
 .sots-extras.sots-hero,
 .sots-extras.sots-chat,
 .sots-extras.sots-dashboard,
-.sots-extras.sots-rules {
+.sots-extras.sots-rules,
+.sots-extras.sots-mini {
   --sots-extras-ink: #6e1f17;
   --sots-extras-ink-soft: #8d3a2f;
   --sots-extras-talent: #c0281c;
@@ -64,6 +65,12 @@
 .sots-extras .sots-page:where(body[data-sots-extras-art-paper] *) {
   background: var(--sots-extras-art-paper) center / cover, var(--sots-extras-paper);
   background-blend-mode: multiply;
+}
+
+/* the mini sheet's circles start bare, as the sheet's do */
+.sots-extras.sots-mini :where(.sots-pips > button) {
+  all: unset;
+  cursor: pointer;
 }
 
 .sots-extras :where(.sots-page button) {
@@ -2011,12 +2018,22 @@
 }
 
 .sots-extras.sots-mini .sots-mini-general {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 3px;
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 3px 8px;
+  align-items: center;
   margin: 4px 0 0;
   padding: 0;
   list-style: none;
+}
+
+/* each trained ability a line: its button, then its circles, as the sheet draws them */
+.sots-extras.sots-mini .sots-mini-general li {
+  display: contents;
+}
+
+.sots-extras.sots-mini .sots-mini-general .sots-pips {
+  flex-wrap: wrap;
 }
 
 .sots-extras.sots-mini .sots-mini-dim {
@@ -2445,7 +2462,7 @@
   display: contents;
 }
 
-.sots-extras .sots-mini-trained .sots-pips {
+.sots-extras.sots-hero .sots-mini-trained .sots-pips {
   display: flex;
   flex-wrap: wrap;
   gap: 3px;

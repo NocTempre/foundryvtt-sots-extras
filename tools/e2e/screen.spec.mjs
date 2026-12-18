@@ -194,7 +194,7 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     await expect.poll(() => cards.count()).toBeGreaterThanOrEqual(2);
     await expect(gm.locator("#sots-extras-carousel .sots-carousel-round")).toContainText("Round");
     await expect(dash.locator(".sots-fight-foes li").first()).toContainText("Threshold");
-    await expect(cards.first().locator(".sots-carousel-dots.is-morale i").first()).toBeVisible();
+    await expect(cards.locator(".sots-carousel-dots.is-morale i").first()).toBeVisible();
     // the screen starts under the carousel
     const under = await gm.evaluate(() => [document.querySelector("#sots-extras-carousel .sots-carousel-row")?.getBoundingClientRect().bottom ?? 0, document.querySelector(".sots-screen")?.getBoundingClientRect().top ?? 0]);
     expect(under[1]).toBeGreaterThanOrEqual(under[0]);

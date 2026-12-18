@@ -8,6 +8,7 @@
 import fs from "node:fs";
 import { expect, test } from "./fixtures.mjs";
 
+const FIGHT = "sots-extras bands fight";
 const HERO = "sots-extras bands hero";
 const RULES = {
   healthTest: 3,
@@ -75,14 +76,34 @@ test("a hero's fall through the Health bands", async ({ gm }) => {
     await setHealth(-9);
     await expect(last().locator(".sots-band-card")).toContainText(`${HERO} is Felled, out of the scene.`);
     await expect(health.locator(".sots-band.is-out")).toHaveText("Felled");
+
+    // a misclick: the fall's card takes it back, the track and the lasting rise it set with it
+    await last().locator("[data-sots-band-undo]").click();
+    await expect(last().locator(".sots-band-card")).toContainText("goes back to 2");
+    await expect.poll(() => gm.evaluate((name) => /** @type {any} */ (game).actors.getName(name).items.find((/** @type {any} */ i) => i.system.resourceId === "health" && i.system.linkToResource).system.pool, HERO)).toBe(2);
+    await expect(health.locator(".sots-band")).toHaveCount(0);
+    await expect(gm.locator("#sidebar .chat-message", { hasText: "is Felled" }).locator("[data-sots-band-undo]")).toHaveCount(0);
+
+    // in a fight, a fall put right in the same round drops the lasting rise it set
+    await gm.evaluate(async ([c, name]) => {
+      const combat = await /** @type {any} */ (globalThis).CONFIG.Combat.documentClass.create({ name: c, active: true });
+      await combat.createEmbeddedDocuments("Combatant", [{ actorId: /** @type {any} */ (game).actors.getName(name).id }]);
+      await combat.startCombat();
+    }, /** @type {const} */ ([FIGHT, HERO]));
+    await setHealth(-6);
+    await expect(health.locator(".sots-band.is-lasting")).toContainText("+1 for the adventure");
+    await setHealth(2);
+    await expect(last().locator(".sots-band-card")).toContainText("put right in the same round");
+    await expect(health.locator(".sots-band.is-lasting")).toHaveCount(0);
   } finally {
-    await gm.evaluate(async ([name, rules]) => {
+    await gm.evaluate(async ([name, rules, fight]) => {
       const g = /** @type {any} */ (game);
+      for (const c of g.combats.filter((/** @type {any} */ x) => x.name === fight)) await c.delete();
       // a card deleted while another seat still slides it in breaks core's notification
       await new Promise((r) => setTimeout(r, 600));
       for (const m of g.messages.filter((/** @type {any} */ x) => x.speaker?.alias === name)) await m.delete();
       for (const a of g.actors.filter((/** @type {any} */ x) => x.name === name)) await a.delete();
       await g.settings.set("sots-extras", "rules", rules);
-    }, /** @type {const} */ ([HERO, was]));
+    }, /** @type {const} */ ([HERO, was, FIGHT]));
   }
 });

@@ -1,0 +1,1 @@
+- A fall's last band card has an Undo that puts the track back, with the lasting rise the fall set, while the track is still where the fall left it. In a fight, a track put back above the second band in the same round drops that rise by itself, with a line in chat.

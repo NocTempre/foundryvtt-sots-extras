@@ -116,8 +116,9 @@ export function heroPenalty(actor) {
  * @param {any} actor
  * @param {Track} track
  * @param {number} band
+ * @param {{from: number, to: number, was: number}|null} [undo] on a fall's last card: the track and lasting rise before it, for its Undo
  */
-async function announce(actor, track, band) {
+async function announce(actor, track, band, undo = null) {
   const rules = rulesValues();
   const name = bandName(track, band);
   const test = rules[`${track}Test`];
@@ -126,8 +127,8 @@ async function announce(actor, track, band) {
     : `<p>${esc(t("Entered", { name: actor.name, band: name }))}</p>${typeof test === "number" ? `<button type="button" data-sots-band-test="${esc(track)}" data-difficulty="${test}">${esc(t("Test", { track: t(track), n: test }))}</button>` : ""}`;
   await foundry.documents.ChatMessage.create(/** @type {any} */ ({
     speaker: foundry.documents.ChatMessage.getSpeaker({ actor }),
-    content: `<div class="sots-extras sots-band-card">${body}</div>`,
-    flags: { [MODULE_ID]: { band: { actor: actor.uuid, track, band } } },
+    content: `<div class="sots-extras sots-band-card">${body}${undo ? `<button type="button" class="sots-card-undo" data-sots-band-undo>${esc(t("Undo"))}</button>` : ""}</div>`,
+    flags: { [MODULE_ID]: { band: { actor: actor.uuid, track, band, ...(undo ? { undo } : {}) } } },
   }));
 }
 
@@ -143,17 +144,83 @@ async function onFall(item, from) {
   if (!track || !edges) return;
   const entered = bandsEntered(from, Number(item.system.pool ?? 0), edges);
   const actor = item.parent;
+  const was = Number(actor.getFlag(MODULE_ID, "lasting")?.[track]) || 0;
   for (const band of entered) {
     if (band === 2 && rules[`${track}Lasting`]) {
-      const lasting = actor.getFlag(MODULE_ID, "lasting") ?? {};
-      await actor.setFlag(MODULE_ID, "lasting", { ...lasting, [track]: Math.max(Number(lasting[track]) || 0, rules[`${track}Lasting`]) });
+      // what it was, so a fall put right in the same round takes the rise back
+      const undo = { was, to: Number(item.system.pool ?? 0), ...momentNow() };
+      await actor.update({ [`flags.${MODULE_ID}.lasting.${track}`]: Math.max(was, rules[`${track}Lasting`]), [`flags.${MODULE_ID}.lastingUndo.${track}`]: undo });
     }
-    await announce(actor, track, band);
+    await announce(actor, track, band, band === entered.at(-1) ? { from, to: Number(item.system.pool ?? 0), was } : null);
   }
+}
+
+/** The fight round a change happens in; none outside a fight. */
+const momentNow = () => ({ combat: String(game.combat?.id ?? ""), round: Number(game.combat?.round ?? 0) });
+
+/**
+ * A track put back above the second band in the same round of a fight, with
+ * nothing between: the lasting rise its fall set is taken back, and a line
+ * says so. Outside a fight the fall's card has an Undo instead.
+ * @param {any} item
+ * @param {number} from
+ */
+async function onRise(item, from) {
+  const track = trackOf(item);
+  const edges = track && edgesOf(bandRows(track));
+  const actor = item.parent;
+  const undo = track ? actor.getFlag(MODULE_ID, "lastingUndo")?.[track] : null;
+  if (!track || !edges || !undo) return;
+  const now = momentNow();
+  const same = Boolean(now.combat) && undo.to === from && undo.combat === now.combat && undo.round === now.round;
+  const gone = new (/** @type {any} */ (foundry).data.operators.ForcedDeletion)();
+  if (!same) {
+    await actor.update({ [`flags.${MODULE_ID}.lastingUndo.${track}`]: gone });
+    return;
+  }
+  if (bandOf(Number(item.system.pool ?? 0), edges) >= 2) return;
+  await actor.update({ [`flags.${MODULE_ID}.lasting.${track}`]: undo.was || gone, [`flags.${MODULE_ID}.lastingUndo.${track}`]: gone });
+  await foundry.documents.ChatMessage.create(/** @type {any} */ ({
+    speaker: foundry.documents.ChatMessage.getSpeaker({ actor }),
+    content: `<div class="sots-extras sots-band-card"><p>${esc(t("TakenBack", { name: actor.name, track: t(track) }))}</p></div>`,
+  }));
+}
+
+/**
+ * A fall's Undo: the track goes back to where it was, and the lasting rise
+ * it set with it. The card loses its button.
+ * @param {any} message
+ */
+async function undoFall(message) {
+  const flag = message.getFlag(MODULE_ID, "band");
+  const actor = flag?.undo ? /** @type {any} */ (foundry.utils.fromUuidSync(flag.actor)) : null;
+  const item = actor?.items?.find((/** @type {any} */ i) => trackOf(i) === flag.track);
+  if (!item || !actor.isOwner) return;
+  // only while the track is where the fall left it
+  if (Number(item.system.pool ?? 0) !== flag.undo.to) {
+    ui.notifications?.warn(t("Moved", { track: t(flag.track) }), { console: false });
+    return;
+  }
+  const gone = new (/** @type {any} */ (foundry).data.operators.ForcedDeletion)();
+  await actor.update({ [`flags.${MODULE_ID}.lasting.${flag.track}`]: flag.undo.was || gone, [`flags.${MODULE_ID}.lastingUndo.${flag.track}`]: gone });
+  await item.update({ "system.pool": flag.undo.from });
+  if (message.isOwner) await message.update({ content: String(message.content).replace(/<button[^>]*data-sots-band-undo[^>]*>.*?<\/button>/, ""), [`flags.${MODULE_ID}.band.undo`]: gone });
+  await foundry.documents.ChatMessage.create(/** @type {any} */ ({
+    speaker: foundry.documents.ChatMessage.getSpeaker({ actor }),
+    content: `<div class="sots-extras sots-band-card"><p>${esc(t("Undone", { name: actor.name, track: t(flag.track), n: flag.undo.from }))}</p></div>`,
+  }));
 }
 
 /** @param {MouseEvent} event */
 function onClick(event) {
+  const undo = /** @type {HTMLElement} */ (event.target)?.closest?.("[data-sots-band-undo]");
+  if (undo instanceof HTMLButtonElement) {
+    const id = undo.closest("[data-message-id]")?.getAttribute("data-message-id");
+    const message = id ? game.messages?.get(id) : null;
+    undo.disabled = true;
+    if (message) void undoFall(message);
+    return;
+  }
   const button = /** @type {HTMLElement} */ (event.target)?.closest?.("[data-sots-band-test]");
   if (!(button instanceof HTMLButtonElement)) return;
   const id = button.closest("[data-message-id]")?.getAttribute("data-message-id");
@@ -171,7 +238,10 @@ export function registerBands() {
   Hooks.on("updateItem", (/** @type {any} */ item, /** @type {any} */ _changes, /** @type {any} */ options, /** @type {string} */ userId) => {
     if (userId !== game.user?.id || !trackOf(item)) return;
     void keepBands(item.parent);
-    if (typeof options.sotsTrackWas === "number") void onFall(item, options.sotsTrackWas);
+    const was = options.sotsTrackWas;
+    if (typeof was !== "number") return;
+    if (Number(item.system.pool ?? 0) > was) void onRise(item, was);
+    else void onFall(item, was);
   });
   Hooks.on("createItem", (/** @type {any} */ item, /** @type {any} */ _options, /** @type {string} */ userId) => {
     if (userId === game.user?.id && trackOf(item)) void keepBands(item.parent);

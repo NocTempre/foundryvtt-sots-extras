@@ -1834,7 +1834,7 @@
   position: fixed;
   z-index: 70;
   gap: 8px;
-  max-width: 560px;
+  width: 560px;
   padding: 6px 8px 6px 6px;
   border: 1.5px solid #6e1f17;
   background: #ede6da;
@@ -1879,22 +1879,81 @@
   font-size: 15px;
 }
 
-.sots-extras.sots-mini .sots-mini-tracks {
-  display: flex;
-  gap: 12px;
+.sots-extras.sots-mini .sots-mini-body {
+  flex: 1;
+  min-width: 0;
 }
 
-.sots-extras.sots-mini .sots-mini-track {
-  display: flex;
-  gap: 3px;
+/* Health and Morale as two bars: each band in its colour up to the value */
+.sots-extras.sots-mini .sots-mini-tracks {
+  display: grid;
+  grid-template-columns: 4.2em auto 1fr auto 3.2em 6.5em;
+  gap: 3px 4px;
   align-items: center;
 }
 
+.sots-extras.sots-mini .sots-mini-track {
+  display: contents;
+}
+
+.sots-extras.sots-mini .sots-mini-name {
+  font-size: 13px;
+}
+
+.sots-extras.sots-mini .sots-mini-bar {
+  position: relative;
+  height: 14px;
+  overflow: hidden;
+  border: 1px solid #6e1f17;
+  background: #f8f1e4;
+}
+
+.sots-extras.sots-mini .sots-mini-bar i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+.sots-extras.sots-mini .is-band0 {
+  background: #4f5a27;
+}
+
+.sots-extras.sots-mini .is-band1 {
+  background: #e9a03b;
+}
+
+.sots-extras.sots-mini .is-band2 {
+  background: #b5452f;
+}
+
+.sots-extras.sots-mini .is-band3 {
+  background: #33221d;
+}
+
+/* what the track has lost, washed out over its bands */
+.sots-extras.sots-mini .sots-mini-rest {
+  right: 0;
+  background: rgb(248 241 228 / 78%);
+}
+
+.sots-extras.sots-mini .sots-mini-zero {
+  width: 2px;
+  margin-left: -1px;
+  background: #f3ece0;
+}
+
 .sots-extras.sots-mini output {
-  min-width: 2.5em;
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 700;
-  text-align: center;
+  text-align: right;
+}
+
+.sots-extras.sots-mini .sots-mini-band {
+  overflow: hidden;
+  font-size: 12px;
+  font-style: italic;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .sots-extras.sots-mini .sots-mini-general {

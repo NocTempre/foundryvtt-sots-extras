@@ -8,6 +8,10 @@ import { MODULE_ID } from "./pack.mjs";
 import { CIRCLES, GENERAL, TRACKS, keyOf } from "./layout.mjs";
 import { abilitiesByKey } from "./hero-sheet.mjs";
 import { rollTest } from "./rolls.mjs";
+import { trackBar } from "./track-bar.mjs";
+import { bandName } from "../rules/band-watch.mjs";
+import { bandOf, edgesOf } from "../rules/bands.mjs";
+import { rulesValues } from "../rules/rules.mjs";
 
 const ID = "sots-extras-mini";
 
@@ -27,9 +31,24 @@ async function show() {
     return;
   }
   const byKey = abilitiesByKey(actor);
+  const rules = rulesValues();
+  const pct = (/** @type {number} */ n) => `${(n * 100).toFixed(2)}%`;
   const tracks = TRACKS.map(({ name, key }) => {
     const item = byKey.get(key);
-    return { name, key, id: item?.id ?? "", pool: Number(item?.system.pool ?? 0), rating: Number(item?.system.rating ?? 0) };
+    const pool = Number(item?.system.pool ?? 0);
+    const rating = Number(item?.system.rating ?? 0);
+    const track = /** @type {"health"|"morale"} */ (key);
+    const edges = edgesOf(rules, track);
+    const bar = trackBar(pool, rating, Number(item?.system.min ?? CIRCLES.trackMin), edges);
+    const band = edges ? bandOf(pool, edges) : pool < 0 ? 3 : 0;
+    return {
+      name, key, id: item?.id ?? "", pool, rating, band,
+      // the band it sits in, named as the book names it once imported
+      bandName: edges ? bandName(track, band) : "",
+      segments: bar.segments.map((s) => ({ band: s.band, left: pct(s.from), width: pct(s.to - s.from) })),
+      fill: pct(bar.fill),
+      zero: pct(bar.zero),
+    };
   }).filter((x) => x.id);
   const general = GENERAL.map((g) => byKey.get(keyOf(g.name)))
     .filter((item) => item && Number(item.system.rating ?? 0) > 0)

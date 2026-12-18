@@ -48,6 +48,8 @@ test("groups fold and stay folded, edge tabs jump, and a selected hero shows the
       const actor = g.actors.get(id);
       const health = actor.items.find((/** @type {any} */ i) => i.getFlag("sots-extras", "key") === "health");
       await health.update({ system: { rating: 10, pool: 6 } });
+      const morale = actor.items.find((/** @type {any} */ i) => i.getFlag("sots-extras", "key") === "morale");
+      await morale.update({ system: { rating: 8, pool: 8 } });
       const doc = await actor.getTokenDocument({ x: 400, y: 400 });
       const [token] = await g.scenes.viewed.createEmbeddedDocuments("Token", [doc.toObject()]);
       for (let i = 0; i < 50 && !token.object; i++) await new Promise((r) => setTimeout(r, 100));
@@ -63,6 +65,11 @@ test("groups fold and stay folded, edge tabs jump, and a selected hero shows the
     await expect(mini.locator(".sots-mini-track.is-health output")).toContainText("10");
     await mini.locator(".sots-mini-track.is-health [data-step='1']").click();
     await expect.poll(() => gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).items.find((/** @type {any} */ i) => i.getFlag("sots-extras", "key") === "health").system.pool, ids.actor)).toBe(10);
+    // Health and Morale both show as bars, each meter at its value
+    await expect(mini.locator(".sots-mini-bar")).toHaveCount(2);
+    await expect(mini.locator(".sots-mini-bar[aria-label=Morale]")).toHaveAttribute("aria-valuenow", "8");
+    await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).items.find((/** @type {any} */ i) => i.getFlag("sots-extras", "key") === "health").update({ system: { pool: -3 } }), ids.actor);
+    await expect(mini.locator(".sots-mini-bar[aria-label=Health]")).toHaveAttribute("aria-valuenow", "-3");
     // it sits above the hotbar
     const box = await mini.boundingBox();
     const hotbar = await gm.locator("#hotbar").boundingBox();

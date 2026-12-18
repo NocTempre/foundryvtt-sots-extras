@@ -1,0 +1,1 @@
+- The mini sheet shows Health and Morale as two bars, each band in its colour up to the current value, with the band named once the rules values are set.

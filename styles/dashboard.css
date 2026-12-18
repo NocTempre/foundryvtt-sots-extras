@@ -335,10 +335,14 @@
   align-items: center;
   justify-content: space-between;
   margin: 4px 0;
+  border: 0;
+  color: var(--sots-extras-slate);
+  font: 400 14px "Uncial Antiqua", serif;
 }
 
 .sots-extras.sots-dashboard .sots-dashboard-looking h6 {
   margin: 8px 0 2px;
+  border: 0;
 }
 
 .sots-extras.sots-dashboard .sots-screen-tile.is-looking {

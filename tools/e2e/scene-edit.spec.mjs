@@ -179,6 +179,13 @@ test("a scene built by hand: number, type, links and its clues", async ({ gm }) 
       await screen.locator(".sots-scene-head input").fill(" Typed  here ");
       await screen.locator(".sots-scene-head input").blur();
       await expect.poll(() => gm.evaluate((n) => /** @type {any} */ (game).scenes.getName(n).getFlag("sots-extras", "adventure").kind, SCENES[1])).toBe("Typed here");
+      // a scene with no foes listed still starts a fight, and ends it as the tracker does
+      await screen.locator("[data-action=startFight]").click();
+      await expect(screen.locator(".sots-fight-panel")).toBeVisible();
+      expect(await gm.evaluate(() => Boolean(/** @type {any} */ (game).combat))).toBe(true);
+      await screen.locator("[data-action=endFight]").click();
+      await gm.locator(".application.dialog [data-action=yes]").click();
+      await expect(screen.locator(".sots-fight-panel")).toHaveCount(0);
       // the picker runs the other adventure, on its own scene, and back to this one where the table left it
       await screen.locator("select[name=adventure]").selectOption(ids[1]);
       await expect(screen.locator(".sots-screen-title")).toHaveText(OTHER.scene);

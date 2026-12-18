@@ -1,1 +1,1 @@
-- Fight cards and the foes rail show Morale as a row of blue pips under Health's red.
+- Fight cards and the foes rail set Health and Morale side by side: red on the left, blue on the right.

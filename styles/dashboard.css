@@ -757,7 +757,18 @@
   background: #9a948a;
 }
 
-/* Morale in the quick reference's blue, a row under Health's red */
+/* Health left in red, Morale right in the quick reference's blue: two buckets side by side */
+.sots-extras.sots-dashboard .sots-fight-tracks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  align-items: start;
+}
+
+.sots-extras.sots-dashboard .sots-fight-tracks .sots-fight-pips.is-morale {
+  justify-content: flex-end;
+}
+
 .sots-extras.sots-dashboard .sots-fight-pips.is-morale i {
   background: #3156a6;
 }
@@ -850,7 +861,7 @@
   object-position: top;
 }
 
-.sots-extras.sots-dashboard .sots-fight-card .sots-fight-pips {
+.sots-extras.sots-dashboard .sots-fight-card .sots-fight-tracks {
   padding: 0 4px 4px;
 }
 

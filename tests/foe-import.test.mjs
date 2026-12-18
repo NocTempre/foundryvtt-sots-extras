@@ -25,3 +25,8 @@ test("a value the book did not yield is reported, never written", () => {
 test("a name printed over two lines reads as one", () => {
   assert.deepEqual(foeUpdate({ name: "First line\nsecond line" }).update, { name: "First line second line" });
 });
+
+test("a foe's pool named after a General ability is that ability, by key", () => {
+  assert.deepEqual(foeUpdate({ pool: "Pool: Burglary 10" }).update["flags.sots-extras.foe.pools"], [{ id: "imported", name: "Burglary", value: 10, max: 10, key: "burglary" }]);
+  assert.deepEqual(foeUpdate({ pool: "Pool: Menace 6" }).update["flags.sots-extras.foe.pools"], [{ id: "imported", name: "Menace", value: 6, max: 6 }]);
+});

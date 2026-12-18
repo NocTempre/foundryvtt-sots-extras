@@ -191,7 +191,9 @@
       "PickPool": "{special} costs {n}: pick the pool that pays it.",
       "UsedFree": "{name} uses {special}.",
       "NewAttack": "New attack",
-      "AttackName": "Attack"
+      "AttackName": "Attack",
+      "PoolAbility": "The General ability this pool is (its rank is the most), or none",
+      "PerHeroHint": "The book gives this track per Hero: scale its most to the table"
     },
     "Card": {
       "health": "Health",

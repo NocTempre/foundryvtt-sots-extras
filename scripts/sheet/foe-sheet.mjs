@@ -274,7 +274,13 @@ export class FoeSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     if (!this.isEditable) return;
     const id = el.closest("[data-entry]")?.getAttribute("data-entry") ?? "";
     const value = el.type === "number" ? num(el.value) : el.value;
-    if (el.dataset.poolField) await this.#setPools(update("pools", this.#pools(), id, { [field]: value }));
+    if (el.dataset.poolField === "key") {
+      // a pool picked as a General ability takes its name, unless the GM named it otherwise
+      const was = read("pools", this.#pools()).find((p) => p.id === id);
+      const named = was?.name && was.name !== GENERAL_KEYS.find((a) => a.key === was.key)?.name;
+      const name = GENERAL_KEYS.find((a) => a.key === value)?.name;
+      await this.#setPools(update("pools", this.#pools(), id, { key: value, ...(name && !named ? { name } : {}) }));
+    } else if (el.dataset.poolField) await this.#setPools(update("pools", this.#pools(), id, { [field]: value }));
     else await /** @type {any} */ (this.document).items.get(id)?.update({ [field === "name" ? "name" : `system.${field}`]: value });
   }
 
@@ -291,7 +297,8 @@ export class FoeSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     if (!r) return;
     const n = num(target.dataset.n);
     const refill = event.type === "contextmenu";
-    await actor.update({ [`system.resources.${what}`]: { min: CIRCLES.trackMin, max: num(r.max), value: refill ? num(r.max) : n } });
+    // the low end the GM typed stays
+    await actor.update({ [`system.resources.${what}`]: { min: Number(r.min ?? CIRCLES.trackMin), max: num(r.max), value: refill ? num(r.max) : n } });
   }
 
   /**

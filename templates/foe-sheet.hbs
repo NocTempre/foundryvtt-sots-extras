@@ -3,6 +3,7 @@
     <span class="sots-pools sots-foe-pools">
       {{#each pools}}
       <span class="sots-party" data-entry="{{id}}">
+        <select class="sots-pool-key" data-pool-field="key" aria-label="{{localize 'SOTS-EXTRAS.Foe.PoolAbility'}}" data-tooltip="{{localize 'SOTS-EXTRAS.Foe.PoolAbility'}}">{{selectOptions ../combatChoices selected=key blank="—"}}</select>
         <input type="text" class="sots-pool-name" data-pool-field="name" value="{{name}}" placeholder="{{localize 'SOTS-EXTRAS.Sheet.NewPool'}}" aria-label="{{localize 'SOTS-EXTRAS.Sheet.PoolName'}}">
         <button type="button" data-action="pool" data-step="-1" aria-label="-1">−</button>
         <b class="sots-foe-pool">{{value}}</b>
@@ -82,7 +83,7 @@
           <input type="number" name="system.resources.{{key}}.max" value="{{max}}" aria-label="{{name}} {{localize 'SOTS-EXTRAS.Sheet.Max'}}">
         </span>
         <label class="sots-track-floor" data-tooltip="{{localize 'SOTS-EXTRAS.Foe.FloorHint'}}"><span>{{localize "SOTS-EXTRAS.Foe.Floor"}}</span><input type="number" max="0" name="system.resources.{{key}}.min" value="{{min}}" aria-label="{{name}} {{localize 'SOTS-EXTRAS.Foe.Floor'}}"></label>
-        {{#if perHero}}<span class="sots-per-hero">{{localize "SOTS-EXTRAS.Foe.PerHero"}}</span>{{/if}}
+        <label class="sots-per-hero" data-tooltip="{{localize 'SOTS-EXTRAS.Foe.PerHeroHint'}}"><input type="checkbox" name="flags.sots-extras.foe.perHero.{{key}}" {{checked perHero}}> {{localize "SOTS-EXTRAS.Foe.PerHero"}}</label>
       </div>
       {{/each}}
     </div>

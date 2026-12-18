@@ -39,7 +39,8 @@ export const SHAPES = {
   },
   spheres: (/** @type {any} */ e, /** @type {string} */ id) => ({ id, name: text(e?.name), uuid: text(e?.uuid), health: Boolean(e?.health), morale: Boolean(e?.morale) }),
   // a pool of tokens; max 0 means no limit
-  pools: (/** @type {any} */ e, /** @type {string} */ id) => ({ id, name: text(e?.name), value: nat(e?.value), max: nat(e?.max) }),
+  // a pool may stand for a General ability, by its key: a foe's ranked Burglary, say
+  pools: (/** @type {any} */ e, /** @type {string} */ id) => ({ id, name: text(e?.name), value: nat(e?.value), max: nat(e?.max), ...(text(e?.key) ? { key: text(e?.key) } : {}) }),
   // a hero's own bucket of tokens: a pool, never past its most (0 means no limit)
   buckets: (/** @type {any} */ e, /** @type {string} */ id) => {
     const max = nat(e?.max);

@@ -1,0 +1,49 @@
+/**
+ * The foe sheet's hand controls for what the importer writes: a track's typed
+ * low end survives a circle click, its per-Hero mark is a checkbox, and a
+ * pool is picked as one of the foe's General abilities (its rank the pool's
+ * most). Everything the spec made is deleted after.
+ */
+import { expect, test } from "./fixtures.mjs";
+
+const FOE = "sots-extras foe sheet foe";
+
+test("the GM sets a foe's low end, per-Hero mark and ranked General ability by hand", async ({ gm }) => {
+  try {
+    await gm.evaluate(async (name) => {
+      const g = /** @type {any} */ (game);
+      for (const a of g.actors.filter((/** @type {any} */ x) => x.name === name)) await a.delete();
+      const foe = await /** @type {any} */ (foundry).documents.Actor.create({ name, type: "npc", system: { resources: { health: { min: -5, value: 6, max: 6 } } } });
+      await foe.sheet.render({ force: true, position: { left: 10, top: 10, width: 900, height: 680 } });
+    }, FOE);
+    const sheet = gm.locator(".sots-foe");
+    const health = () => gm.evaluate((n) => ({ ...(/** @type {any} */ (game).actors.getName(n).system.resources.health) }), FOE);
+
+    // a circle click marks the value and keeps the typed low end
+    await sheet.locator("[data-what=health] [data-action=track][data-n='3']").click();
+    await expect.poll(health).toMatchObject({ value: 3, min: -5 });
+
+    // per Hero is a checkbox
+    await sheet.locator("input[name='flags.sots-extras.foe.perHero.health']").check();
+    await expect.poll(() => gm.evaluate((n) => /** @type {any} */ (game).actors.getName(n).getFlag("sots-extras", "foe")?.perHero?.health, FOE)).toBe(true);
+
+    // a new pool picked as Burglary takes its name; its most is the rank
+    await sheet.locator("[data-action=addPool]").click();
+    const pool = sheet.locator(".sots-foe-pools [data-entry]").last();
+    await pool.locator("select[data-pool-field=key]").selectOption("burglary");
+    await expect(pool.locator("input[data-pool-field=name]")).toHaveValue("Burglary");
+    await pool.locator("input[data-pool-field=max]").fill("10");
+    await pool.locator("input[data-pool-field=max]").press("Tab");
+    await expect
+      .poll(() => gm.evaluate((n) => /** @type {any} */ (game).actors.getName(n).getFlag("sots-extras", "foe").pools.map((/** @type {any} */ p) => ({ key: p.key, name: p.name, max: p.max })), FOE))
+      .toEqual([{ key: "burglary", name: "Burglary", max: 10 }]);
+    await sheet.locator(".sots-toolbar").screenshot({ path: "aia-tmp/shots/foe-pools.png" });
+  } finally {
+    await gm.evaluate(async (name) => {
+      const g = /** @type {any} */ (game);
+      const F = /** @type {any} */ (foundry);
+      for (const app of [...F.applications.instances.values()]) if (app instanceof F.applications.api.DocumentSheetV2) await app.close();
+      for (const a of g.actors.filter((/** @type {any} */ x) => x.name === name)) await a.delete();
+    }, FOE);
+  }
+});

@@ -4,6 +4,8 @@
  * field the book did not yield (a miss) is left out, never defaulted.
  */
 import { poolOf, specialRows } from "../rules/specials.mjs";
+import { ABILITIES } from "../sheet/abilities.mjs";
+import { keyOf } from "../sheet/layout.mjs";
 
 /** Register fields that make a foe's attacks: the combat ability and what of the attack each fills. */
 const ATTACK = /** @type {Record<string, [string, "bonus"|"modifier"|"fixed"]>} */ ({
@@ -60,7 +62,9 @@ export function foeUpdate(values) {
     else if (field === "pool") {
       // the pool the foe's specials cost: the imported one, full
       const pool = poolOf(String(value));
-      if (pool) update["flags.sots-extras.foe.pools"] = [{ id: "imported", name: pool.name, value: pool.value, max: pool.value }];
+      // a pool the book names after a General ability is that ability, by its key
+      const key = ABILITIES.find((a) => a.kind === "general" && a.key === keyOf(pool?.name ?? ""))?.key;
+      if (pool) update["flags.sots-extras.foe.pools"] = [{ id: "imported", name: pool.name, value: pool.value, max: pool.value, ...(key ? { key } : {}) }];
       else misses.push(field);
     } else if (field === "specials") {
       specials = specialRows(String(value).replace(/\s*\n\s*/g, " ").replace(/^[^:]*:\s*/, ""), payer);

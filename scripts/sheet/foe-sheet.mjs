@@ -29,7 +29,7 @@ const { ActorSheetV2 } = foundry.applications.sheets;
 export class FoeSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   static DEFAULT_OPTIONS = {
     classes: ["sots-extras", "sots-hero", "sots-foe"],
-    position: { width: 900, height: 680 },
+    position: { width: 900, height: 640 },
     window: { resizable: true },
     form: { submitOnChange: true },
     actions: {
@@ -78,6 +78,7 @@ export class FoeSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       refresh: num(foe.refresh),
       refreshed: Boolean(foe.refreshed),
       abilities: foe.abilities ?? "",
+      tagline: foe.tagline ?? "",
       // the specials that cost the foe's pool, each a button that pays it
       specials: specialsOf(foe.abilities ?? "").filter((s) => s.cost !== null),
       notes: actor.system.notes ?? "",

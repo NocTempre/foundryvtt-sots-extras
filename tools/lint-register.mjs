@@ -78,7 +78,8 @@ for (const file of fs.existsSync(DIR) ? fs.readdirSync(DIR).filter((f) => f.ends
         for (const box of /** @type {any} */ (op).boxes ?? []) only(`${where} ${key}.${field} box`, box, BOX);
       }
     } else if (e.kind === "art") {
-      only(`${where} ${key}`, e, ["kind", "page", "width", "height", "use"], ["crop"]);
+      only(`${where} ${key}`, e, ["kind", "page", "width", "height", "use"], ["crop", "foe"]);
+      if (e.foe && reg.entries[e.foe]?.kind !== "foe") problems.push(`${where} ${key}: foe ${e.foe} is not a foe entry`);
       if (e.crop) only(`${where} ${key} crop`, e.crop, BOX);
     } else if (e.kind === "adventure") {
       only(`${where} ${key}`, e, ["kind", "page", "flow", "leads"], ["clues"]);

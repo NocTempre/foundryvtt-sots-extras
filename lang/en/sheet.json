@@ -78,7 +78,11 @@
       "Used": "{name} uses {special}: {n} from {pool}.",
       "CannotPay": "No pool can pay {n} for {special}.",
       "Floor": "Low",
-      "FloorHint": "The lowest this track can fall"
+      "FloorHint": "The lowest this track can fall",
+      "Adversary": "Adversary",
+      "Name": "Name",
+      "Tagline": "How the book sums them up",
+      "Figure": "Figure: click to change"
     },
     "Card": {
       "health": "Health",

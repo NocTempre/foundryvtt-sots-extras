@@ -56,7 +56,7 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
     const foes = await gm.evaluate(() =>
       /** @type {any} */ (game).actors
         .filter((/** @type {any} */ a) => a.getFlag("sots-extras", "import")?.book === "lf")
-        .map((/** @type {any} */ a) => ({ type: a.type, folder: a.folder?.name, stats: [a.system.stats.hitThreshold, a.system.resources.health.max, a.system.stats.moraleThreshold, a.system.resources.morale.max], foe: a.getFlag("sots-extras", "foe") ?? {} })),
+        .map((/** @type {any} */ a) => ({ type: a.type, folder: a.folder?.name, stats: [a.system.stats.hitThreshold, a.system.resources.health.max, a.system.stats.moraleThreshold, a.system.resources.morale.max], foe: a.getFlag("sots-extras", "foe") ?? {}, img: String(a.img) })),
     );
     // values the spec checks are the shape, not the book's numbers: they are the user's to read
     expect(foes.filter((/** @type {any} */ f) => f.type === "npc")).toHaveLength(6);
@@ -69,6 +69,10 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
       expect(foe.foe.pools?.[0]?.max).toBeGreaterThan(0);
       expect(foe.foe.refresh).toBeGreaterThan(0);
     }
+    // a foe the book draws stands in its own figure, and a foe's tagline sits under its name
+    const npcs = foes.filter((/** @type {any} */ f) => f.type === "npc");
+    expect(npcs.filter((/** @type {any} */ f) => f.img.includes("/sots-extras/lf-art"))).toHaveLength(2);
+    expect(npcs.filter((/** @type {any} */ f) => f.foe.tagline).length).toBe(5);
     // half the foes list specials, each with a cost the sheet's buttons pay
     const { specialsOf } = await import("../../scripts/rules/specials.mjs");
     const specials = foes.filter((/** @type {any} */ f) => f.type === "npc").map((/** @type {any} */ f) => specialsOf(f.foe.abilities ?? ""));

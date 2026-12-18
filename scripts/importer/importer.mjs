@@ -23,8 +23,8 @@ const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
 const t = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Import.${key}`, data) ?? key;
 
-/** @typedef {{kind: string, page: number, fields?: Record<string, any>, layout?: string, flow?: import("./adventure.mjs").Flow, leads?: import("./adventure.mjs").Leads, clues?: import("./clues.mjs").CluePatterns, width?: number, height?: number, use?: string, crop?: import("./register.mjs").Box}} Entry */
-/** @typedef {{use: string, page: number, path: string}} Art a picture the importer took from the book */
+/** @typedef {{kind: string, page: number, fields?: Record<string, any>, layout?: string, flow?: import("./adventure.mjs").Flow, leads?: import("./adventure.mjs").Leads, clues?: import("./clues.mjs").CluePatterns, width?: number, height?: number, use?: string, crop?: import("./register.mjs").Box, foe?: string}} Entry */
+/** @typedef {{use: string, page: number, path: string, foe?: string}} Art a picture the importer took from the book */
 
 /** The order kinds are written in: what a later kind links to is there first. */
 const ORDER = ["rules", "abilities", "allegiances", "art", "foe", "hero", "adventure"];
@@ -73,11 +73,13 @@ async function foeFolder(reg) {
  * @param {Register} reg
  * @param {string} key
  * @param {Record<string, string|number|boolean|null>} values
+ * @param {Art[]} art the pictures taken so far: a foe's figure becomes its portrait
  */
-async function writeFoe(reg, key, values) {
+async function writeFoe(reg, key, values, art) {
   const { update, misses } = foeUpdate(values);
   const actor = await stamped(`${reg.book.id}.${key}`, reg, "npc", String(update.name ?? key));
-  await actor?.update(update);
+  const figure = art.find((a) => a.foe === key);
+  await actor?.update(figure ? { ...update, img: figure.path } : update);
   return { name: String(actor?.name ?? key), misses };
 }
 
@@ -256,7 +258,7 @@ async function writeAbilityNotes(reg, entry, pdf, cache) {
 }
 
 /** The uses an art entry may name: where the picture goes. */
-const USES = ["cover", "handout", "logo", "paper"];
+const USES = ["cover", "handout", "logo", "paper", "foe"];
 
 /**
  * One picture from the book, found by the size it is stored at on its page,
@@ -275,7 +277,7 @@ async function writeArt(reg, key, entry, pdf, art) {
   const blob = USES.includes(use) ? await image?.blob(entry.crop) : null;
   if (!blob) return { name: key, misses: ["picture"] };
   const path = await upload(`${reg.book.id}-${key}.webp`, blob, "image/webp");
-  art.push({ use, page: entry.page, path });
+  art.push({ use, page: entry.page, path, foe: entry.foe });
   if (use === "logo" || use === "paper") await setSheetArt({ ...sheetArt(), [use]: path });
   // the theme reads its backdrop at start: it shows after the next reload
   if (use === "cover") await game.settings?.set(MODULE_ID, "themeArt", path);
@@ -519,7 +521,7 @@ export async function importBook(reg, pdf) {
     const picture = Object.values(ops).some((op) => op.op === "dots") ? await pagePicture(pdf.doc, entry.page) : undefined;
     /** @type {Record<string, any>} */
     const values = Object.fromEntries(Object.entries(ops).map(([field, op]) => [field, runOp(op, runs, picture)]));
-    if (entry.kind === "foe") results.push(await writeFoe(reg, key, values));
+    if (entry.kind === "foe") results.push(await writeFoe(reg, key, values, art));
     else if (entry.kind === "hero") results.push(await writeHero(reg, key, values));
     else if (entry.kind === "allegiances") results.push(await writeAllegiances(reg, key, values));
   }

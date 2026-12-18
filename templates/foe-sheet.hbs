@@ -15,15 +15,16 @@
     </span>
   </div>
 
+  <h2 class="sots-banner sots-foe-band">{{localize "SOTS-EXTRAS.Foe.Adversary"}}</h2>
   <section class="sots-foe-top">
-    <div class="sots-box sots-ident">
-      <label class="sots-cell">
-        <span class="sots-label">Name</span>
-        <input type="text" name="name" value="{{actor.name}}">
+    <div class="sots-foe-stat">
+      <label class="sots-foe-head">
+        <input type="text" name="name" value="{{actor.name}}" aria-label="{{localize 'SOTS-EXTRAS.Foe.Name'}}">
+        <input type="text" class="sots-foe-tagline" name="flags.sots-extras.foe.tagline" value="{{tagline}}" placeholder="{{localize 'SOTS-EXTRAS.Foe.Tagline'}}" aria-label="{{localize 'SOTS-EXTRAS.Foe.Tagline'}}">
       </label>
-      <label class="sots-cell sots-grow">
+      <label class="sots-foe-block">
         <span class="sots-label">{{localize "SOTS-EXTRAS.Foe.Abilities"}}</span>
-        <textarea name="flags.sots-extras.foe.abilities" rows="4">{{abilities}}</textarea>
+        <textarea name="flags.sots-extras.foe.abilities" rows="3">{{abilities}}</textarea>
       </label>
       {{#if specials.length}}
       <div class="sots-specials">
@@ -31,10 +32,7 @@
       </div>
       {{/if}}
     </div>
-    <div class="sots-box sots-portrait">
-      <h3 class="sots-boxtitle">Portrait</h3>
-      <button type="button" class="sots-portrait-img" data-action="portrait"><img src="{{actor.img}}" alt=""></button>
-    </div>
+    <button type="button" class="sots-foe-figure" data-action="portrait" aria-label="{{localize 'SOTS-EXTRAS.Foe.Figure'}}"><img src="{{actor.img}}" alt=""></button>
   </section>
 
   <h2 class="sots-banner">{{localize "SOTS-EXTRAS.Foe.Attacks"}}</h2>

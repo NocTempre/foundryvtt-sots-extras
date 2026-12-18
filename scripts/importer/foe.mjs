@@ -46,6 +46,7 @@ export function foeUpdate(values) {
       update[`system.resources.${field}.max`] = value;
       update[`system.resources.${field}.value`] = value;
     } else if (field === "name") update.name = String(value).replace(/\s*\n\s*/g, " ");
+    else if (field === "tagline") update["flags.sots-extras.foe.tagline"] = String(value).replace(/\s*\n\s*/g, " ");
     else if (field === "pool") {
       // the pool the foe's specials cost: the imported one, full
       const pool = poolOf(String(value));

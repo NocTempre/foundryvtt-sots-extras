@@ -119,6 +119,7 @@
       "Palette": {
         "health": "Health",
         "morale": "Morale",
+        "corruption": "Corruption",
         "wealth": "Wealth and items",
         "ally": "Allegiance: ally",
         "enemy": "Allegiance: enemy",

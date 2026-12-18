@@ -34,13 +34,14 @@ import { rollDamage, rollTest, spendInvestigative } from "./rolls.mjs";
 import { healWith } from "../rules/healing.mjs";
 import { heroBands } from "../rules/band-watch.mjs";
 import { rulesValues } from "../rules/rules.mjs";
-import { getTable } from "../rules/table-store.mjs";
+import { getTable, paletteColor, RULES_SETTING } from "../rules/table-store.mjs";
+import { bandOf, edgesOf } from "../rules/bands.mjs";
 import { advancement, lifestyleLevels, wealthOf } from "./homes.mjs";
 import { giveOrigin, isOrigin } from "./origin.mjs";
 import { claimRefresh } from "../rules/refresh.mjs";
 import { noteOf as pageNote, refNote } from "./notes.mjs";
 import { copyOf, isAbilityItem, weaponOf } from "./ability-item.mjs";
-import { abilityGroups, giveTableBlanks } from "./ability-groups.mjs";
+import { abilityGroups, giveTableBlanks, groupColor } from "./ability-groups.mjs";
 import { pickPortrait } from "./art-picker.mjs";
 import { CLUE } from "../adventure/clue.mjs";
 import { foundClues, giveClue, takeClue } from "../adventure/found.mjs";
@@ -289,6 +290,7 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const groups = /** @type {{group: string, printed: boolean, rows: any[]}[]} */ (groupAbilities(investigative, abilityGroups("investigative").map((g) => g.name))).map((g) => ({
       ...g,
       folded: folded.has(g.group),
+      color: groupColor(g.group),
       type: "investigativeAbility",
       rows: g.rows.map(({ item: _item, ...r }) => ({ ...r, circles: circles(CIRCLES.investigative, r.rating, r.pool) })),
     }));
@@ -329,12 +331,21 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       const band = bands.find((b) => b.track === key);
       const status = band && band.band > 0 ? { name: band.name, penalty: band.penalty, out: band.band >= 3 } : null;
       const rest = Math.trunc(Number(lasting[key]) || 0);
-      return { name, key, id: item?.id ?? "", missing: !item, rating, pool, circles: trackCircles(pool, rating), threshold, thresholdValue: stats[threshold] ?? 0, soak, soakLabel, soakValue: stats[soak] ?? 0, status, lasting: rest > 0 ? rest : 0, noted: Boolean(status) || rest > 0 };
+      // each circle shaded by the band it falls in, as the quick reference darkens its bands
+      const edges = edgesOf(getTable(`${key}Bands`));
+      const marked = trackCircles(pool, rating).map((c) => ({ ...c, band: edges ? bandOf(c.n, edges) : 0 }));
+      return { name, key, id: item?.id ?? "", missing: !item, rating, pool, circles: marked, threshold, thresholdValue: stats[threshold] ?? 0, soak, soakLabel, soakValue: stats[soak] ?? 0, status, lasting: rest > 0 ? rest : 0, noted: Boolean(status) || rest > 0 };
     });
     // a hero with no abilities at all can take the sheet's; one who removed some chose to
     const missing = investigative.length || generalItems.length ? 0 : abilityGroups().flatMap((g) => g.abilities).length + tracks.filter((r) => r.missing).length;
+    const colors = Object.fromEntries(["health", "morale", "corruption", "wealth", "ally", "enemy", "ancestry"].map((k) => [k, paletteColor(k)]));
     return Object.assign(context, {
       actor,
+      // the palette's colours as custom properties the sheet's styles read; a blank one keeps the ink
+      colorStyle: Object.entries(colors)
+        .filter(([, c]) => c)
+        .map(([k, c]) => `--sots-extras-c-${k}: ${c};`)
+        .join(" "),
       editable: this.isEditable,
       // nothing imported this user can read: the sheet says where its reminders and names come from
       unimported: !actor.items.some((/** @type {any} */ i) => pageNote(i)),
@@ -359,6 +370,15 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       tracks,
       // a line under the tracks naming their bands
       anyBand: tracks.some((r) => r.noted),
+      // the hero's Corruption, kept in the pool of the ability whose role says so, as a third track
+      corruption: (() => {
+        const row = investigative.find((r) => roleOf(r.item, MODULE_ID).corruption);
+        if (!row) return null;
+        const top = Math.max(CIRCLES.investigative, row.rating);
+        return { id: row.id, name: row.name, pool: row.pool, rating: row.rating, circles: Array.from({ length: top }, (_, i) => ({ n: i + 1, current: i + 1 === row.pool, max: i + 1 === row.rating, held: i + 1 <= row.pool })) };
+      })(),
+      // the colours the sheet marks things with, from the rules' palette and the ability groups
+      colors: { general: groupColor("General") },
       gear: actor.items.filter((/** @type {any} */ i) => GEAR_TYPES.has(i.type)).sort((/** @type {any} */ a, /** @type {any} */ b) => a.sort - b.sort).map((/** @type {any} */ i) => ({ id: i.id, name: i.name, iconic: Boolean(i.getFlag(MODULE_ID, "iconic")) })),
       iconicCount: actor.items.filter((/** @type {any} */ i) => GEAR_TYPES.has(i.type) && i.getFlag(MODULE_ID, "iconic")).length,
       spheres: read("spheres", sheet.spheres),
@@ -1121,3 +1141,9 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     return /** @type {any} */ (this.document).name || t("Title");
   }
 }
+
+// the palette, the group colours and the bands are rules tables: an open hero sheet redraws when the GM saves them
+Hooks.on("updateSetting", (/** @type {any} */ setting) => {
+  if (setting.key !== `${MODULE_ID}.${RULES_SETTING}`) return;
+  for (const app of foundry.applications.instances.values()) if (app instanceof HeroSheet && app.rendered) void app.render();
+});

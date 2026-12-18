@@ -1,4 +1,4 @@
-<div class="sots-page">
+<div class="sots-page" style="{{colorStyle}}">
   {{#if mini}}
   {{> sotsHeroMini}}
   {{else}}
@@ -60,10 +60,10 @@
       <section class="sots-tracks">
         <div class="sots-box sots-trackbox">
           {{#each tracks}}
-          <div class="sots-track {{#if missing}}is-missing{{/if}}" data-item-id="{{id}}">
+          <div class="sots-track {{#if missing}}is-missing{{/if}}" data-item-id="{{id}}" style="--sots-extras-dot: var(--sots-extras-c-{{key}})">
             <span class="sots-label">{{name}}</span>
             {{#each circles}}
-            <button type="button" class="sots-tpip {{#if below}}below{{/if}} {{#if current}}current{{/if}} {{#if max}}max{{/if}}" data-action="track" data-n="{{n}}" {{#if ../missing}}disabled{{/if}} aria-label="{{../name}} {{n}}">{{n}}</button>
+            <button type="button" class="sots-tpip {{#if below}}below{{/if}} {{#if current}}current{{/if}} {{#if max}}max{{/if}}" data-band="{{band}}" data-action="track" data-n="{{n}}" {{#if ../missing}}disabled{{/if}} aria-label="{{../name}} {{n}}">{{n}}</button>
             {{/each}}
             <span class="sots-xy">
               <input type="number" data-list="ability" data-field="pool" value="{{pool}}" {{#if missing}}disabled{{/if}} aria-label="{{name}}">
@@ -72,6 +72,19 @@
             </span>
           </div>
           {{/each}}
+          {{#with corruption}}
+          <div class="sots-track sots-corruption" data-item-id="{{id}}" style="--sots-extras-dot: var(--sots-extras-c-corruption)">
+            <span class="sots-label">{{name}}</span>
+            {{#each circles}}
+            <button type="button" class="sots-tpip {{#if held}}held{{/if}} {{#if current}}current{{/if}} {{#if max}}max{{/if}}" data-action="track" data-n="{{n}}" aria-label="{{../name}} {{n}}">{{n}}</button>
+            {{/each}}
+            <span class="sots-xy">
+              <input type="number" data-list="ability" data-field="pool" value="{{pool}}" aria-label="{{name}} {{localize 'SOTS-EXTRAS.Sheet.Pool'}}">
+              <span>/</span>
+              <input type="number" data-list="ability" data-field="rating" value="{{rating}}" aria-label="{{name}} {{localize 'SOTS-EXTRAS.Sheet.Rating'}}">
+            </span>
+          </div>
+          {{/with}}
           {{#if anyBand}}
           <div class="sots-track-notes">
             {{#each tracks}}{{#if noted}}
@@ -144,7 +157,7 @@
       <section class="sots-mid">
         <div class="sots-general-wrap">
           <h2 class="sots-banner">General Abilities</h2>
-          <div class="sots-box sots-general sots-list" data-category="General" data-type="generalAbility">
+          <div class="sots-box sots-general sots-list" data-category="General" data-type="generalAbility"{{#if colors.general}} style="--sots-extras-dot: {{colors.general}}"{{/if}}>
             <div class="sots-rows">
             {{#each general}}
             <div class="sots-grow-row" data-item-id="{{id}}">
@@ -190,7 +203,7 @@
           <h2 class="sots-banner">Allegiances</h2>
           <div class="sots-box sots-allegiances sots-list" data-list-name="allegiances">
             {{#each allegiances}}
-            <div class="sots-line-row" data-entry="{{id}}">
+            <div class="sots-line-row" data-entry="{{id}}" style="--sots-extras-dot: var(--sots-extras-c-{{#if (eq side "against")}}enemy{{else}}ally{{/if}})">
               <span class="sots-handle sots-entry-handle" draggable="true" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Reorder'}}"><i class="fa-solid fa-grip-vertical"></i></span>
               <select data-list="allegiances" data-field="side" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Side'}}">
                 <option value="for" {{#if (eq side "for")}}selected{{/if}}>{{localize "SOTS-EXTRAS.Sheet.Ally"}}</option>
@@ -216,7 +229,7 @@
             <button type="button" class="sots-add" data-action="addEntry" data-list="allegiances" aria-label="{{localize 'SOTS-EXTRAS.Sheet.AddLine'}}"><i class="fa-solid fa-plus"></i></button>
           </div>
           <div class="sots-banner sots-banner-plain" aria-hidden="true"></div>
-          <div class="sots-box sots-wealth">
+          <div class="sots-box sots-wealth" style="--sots-extras-dot: var(--sots-extras-c-wealth)">
             <label class="sots-wealth-row">
               <span class="sots-label">Wealth</span>
               <input type="number" min="0" class="sots-framed" name="flags.sots-extras.sheet.wealth" value="{{sheet.wealth}}">

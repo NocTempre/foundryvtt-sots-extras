@@ -383,12 +383,15 @@
   content: "";
 }
 
+/* a row's dots take the colour of what they count (--sots-extras-dot, from the rules' palette and the ability groups), the ink where none is set */
 .sots-extras .sots-pip.filled {
-  background: var(--sots-extras-ink);
+  border-color: var(--sots-extras-dot, var(--sots-extras-ink));
+  background: var(--sots-extras-dot, var(--sots-extras-ink));
 }
 
 .sots-extras .sots-pip.spent {
-  background: radial-gradient(circle, var(--sots-extras-ink-soft) 0 22%, transparent 26%);
+  border-color: var(--sots-extras-dot, var(--sots-extras-ink));
+  background: radial-gradient(circle, var(--sots-extras-dot, var(--sots-extras-ink-soft)) 0 22%, transparent 26%);
 }
 
 .sots-extras .sots-pip.talent {
@@ -858,7 +861,7 @@
 }
 
 .sots-extras .sots-track .sots-label {
-  width: 3.25rem;
+  width: 4.5rem;
   font-size: 0.9375rem;
 }
 
@@ -869,9 +872,9 @@
   justify-content: center;
   width: 1.0625rem;
   height: 1.0625rem;
-  border: 1px solid var(--sots-extras-ink);
+  border: 1px solid var(--sots-extras-dot, var(--sots-extras-ink));
   border-radius: 50%;
-  color: #4d6b3a;
+  color: var(--sots-extras-dot, #4d6b3a);
   font-family: "EB Garamond", Georgia, serif;
   font-variant-numeric: lining-nums tabular-nums;
   font-size: 0.75rem;
@@ -883,7 +886,7 @@
 }
 
 .sots-extras .sots-tpip.max {
-  box-shadow: 0 0 0 1.5px var(--sots-extras-paper), 0 0 0 0.1625rem var(--sots-extras-ink);
+  box-shadow: 0 0 0 1.5px var(--sots-extras-paper), 0 0 0 0.1625rem var(--sots-extras-dot, var(--sots-extras-ink));
 }
 
 .sots-extras .sots-tpip.current {
@@ -2606,6 +2609,41 @@
   width: auto;
 }
 
+/* a track's bands darken as the quick reference's do, from the first band below the top */
+.sots-extras .sots-tpip[data-band="1"] {
+  --sots-extras-band: color-mix(in srgb, var(--sots-extras-dot, var(--sots-extras-ink)) 78%, black);
+
+  background: color-mix(in srgb, var(--sots-extras-band) 14%, transparent);
+}
+
+.sots-extras .sots-tpip[data-band="2"] {
+  --sots-extras-band: color-mix(in srgb, var(--sots-extras-dot, var(--sots-extras-ink)) 56%, black);
+
+  background: color-mix(in srgb, var(--sots-extras-band) 24%, transparent);
+}
+
+.sots-extras .sots-tpip[data-band="3"] {
+  --sots-extras-band: color-mix(in srgb, var(--sots-extras-dot, var(--sots-extras-ink)) 36%, black);
+
+  background: color-mix(in srgb, var(--sots-extras-band) 34%, transparent);
+}
+
+.sots-extras .sots-tpip[data-band] {
+  color: var(--sots-extras-band, var(--sots-extras-dot, #4d6b3a));
+}
+
+.sots-extras .sots-tpip.held {
+  background: color-mix(in srgb, var(--sots-extras-dot, var(--sots-extras-ink)) 22%, transparent);
+}
+
+.sots-extras .sots-tpip.current,
+.sots-extras .sots-tpip.current[data-band] {
+  border-color: var(--sots-extras-band, var(--sots-extras-dot, var(--sots-extras-ink)));
+  background: var(--sots-extras-band, var(--sots-extras-dot, var(--sots-extras-ink)));
+  color: var(--sots-extras-cream);
+}
+
+
 /* a combat row's weapon: a line under the row, opening the weapon's sheet */
 .sots-extras .sots-grow-row .sots-weapon {
   grid-column: 2 / -1;
@@ -2618,4 +2656,11 @@
   font-size: 0.8125rem;
   font-style: italic;
   line-height: 1.2;
+}
+
+/* a foe pool's General ability, picked beside its name */
+.sots-extras .sots-pool-key {
+  width: 3.25rem;
+  height: 1.125rem;
+  padding: 0;
 }

@@ -1,0 +1,83 @@
+/**
+ * The hero sheet's dots take the colour of what they count: an ability's
+ * group colour, the palette's for the tracks, and the Health circles darken
+ * band by band. Corruption is a third track on the Corruption ability's
+ * pool. The GM's palette change redraws an open sheet. What it made is
+ * deleted after.
+ */
+import { expect, test } from "./fixtures.mjs";
+
+const NAME = "sots-extras dots check";
+
+/**
+ * A computed style of the first element a selector finds in the open hero sheet.
+ * @param {import("@playwright/test").Page} page
+ * @param {string} selector
+ * @param {string} prop
+ */
+const styleOf = (page, selector, prop) =>
+  page.evaluate(([sel, p]) => {
+    const el = document.querySelector(`.sots-extras.sots-hero:not(.sots-foe) ${sel}`);
+    return el ? getComputedStyle(el).getPropertyValue(p) : "none";
+  }, /** @type {const} */ ([selector, prop]));
+
+/** @param {string} hex */
+const rgb = (hex) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(", ")})`;
+
+test("the hero sheet's dots are coloured by what they count, and Corruption is a track", async ({ gm }) => {
+  const id = await gm.evaluate(async (name) => {
+    const g = /** @type {any} */ (game);
+    for (const a of g.actors.filter((/** @type {any} */ x) => x.name === name)) await a.delete();
+    const pc = await /** @type {any} */ (foundry.documents.Actor).create({ name, type: "pc" });
+    await pc.sheet.render({ force: true });
+    return pc.id;
+  }, NAME);
+  const was = await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "rules"));
+  try {
+    const sheet = gm.locator(".sots-extras.sots-hero:not(.sots-foe)");
+    // a new hero gets the sheet's abilities, or takes them from the toolbar
+    await expect(sheet.locator(".sots-track").first()).toBeVisible();
+    if (await sheet.locator("[data-action=addAbilities]").count()) await sheet.locator("[data-action=addAbilities]").click();
+    await expect(sheet.locator(".sots-corruption")).toBeVisible();
+    const colors = await gm.evaluate(async (pcId) => {
+      const pc = /** @type {any} */ (game).actors.get(pcId);
+      const item = (/** @type {string} */ n) => pc.items.find((/** @type {any} */ i) => i.name === n);
+      await item("Charm").update({ "system.rating": 1, "system.pool": 1 });
+      await item("Corruption").update({ "system.rating": 3, "system.pool": 1 });
+      await item("Health").update({ "system.rating": 8, "system.pool": 8 });
+      const { groupColor } = await import(new URL("/modules/sots-extras/scripts/sheet/ability-groups.mjs", location.href).href);
+      const { paletteColor } = await import(new URL("/modules/sots-extras/scripts/rules/table-store.mjs", location.href).href);
+      return { social: groupColor("Social"), health: paletteColor("health"), corruption: paletteColor("corruption") };
+    }, id);
+    expect(colors.social && colors.health && colors.corruption, "the seeds give every colour").toBeTruthy();
+
+    // an ability's dot takes its group's colour
+    await expect.poll(() => styleOf(gm, '[data-category="Social"] .sots-pip.filled', "background-color")).toBe(rgb(colors.social));
+    // the Health circle the track is on takes the palette's Health colour while unharmed, darker in a band below
+    await expect.poll(() => styleOf(gm, ".sots-track .sots-tpip.current", "background-color")).toBe(rgb(colors.health));
+    const bands = await sheet.locator(".sots-track").first().locator(".sots-tpip").evaluateAll((els) => els.map((e) => e.getAttribute("data-band")));
+    expect(new Set(bands).size, "the bands' edges come with the module's tables").toBeGreaterThan(1);
+    const deep = await sheet.locator('.sots-track .sots-tpip[data-band="3"]').first().evaluate((e) => getComputedStyle(e).color);
+    expect(deep).not.toBe(rgb(colors.health));
+
+    // Corruption: a click on its second circle sets the ability's pool
+    await expect.poll(() => styleOf(gm, ".sots-corruption .sots-tpip.current", "background-color")).toBe(rgb(colors.corruption));
+    await sheet.locator('.sots-corruption .sots-tpip[data-n="2"]').click();
+    await expect.poll(() => gm.evaluate((pcId) => /** @type {any} */ (game).actors.get(pcId).items.find((/** @type {any} */ i) => i.name === "Corruption").system.pool, id)).toBe(2);
+
+    // the GM's palette, saved, redraws the open sheet
+    await gm.evaluate(async () => {
+      const { getTable, mergeTables } = await import(new URL("/modules/sots-extras/scripts/rules/table-store.mjs", location.href).href);
+      const rows = getTable("palette").map((/** @type {any} */ r) => (r.key === "health" ? { ...r, color: "#00aa00" } : r));
+      const g = /** @type {any} */ (game);
+      await g.settings.set("sots-extras", "rules", { ...g.settings.get("sots-extras", "rules"), tables: mergeTables({ palette: rows }) });
+    });
+    await expect.poll(() => styleOf(gm, ".sots-track .sots-tpip.current", "background-color")).toBe("rgb(0, 170, 0)");
+  } finally {
+    await gm.evaluate(async ({ pcId, rules }) => {
+      const g = /** @type {any} */ (game);
+      await g.settings.set("sots-extras", "rules", rules);
+      await g.actors.get(pcId)?.delete();
+    }, { pcId: id, rules: was });
+  }
+});

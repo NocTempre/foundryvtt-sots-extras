@@ -146,13 +146,6 @@
         </div>
         {{/with}}
       </section>
-      {{#if extraGroups.length}}
-      <section class="sots-investigative sots-extra-groups">
-        {{#each extraGroups}}
-        <div class="sots-col">{{> sotsGroup this}}</div>
-        {{/each}}
-      </section>
-      {{/if}}
 
       <section class="sots-mid">
         <div class="sots-general-wrap">
@@ -197,6 +190,11 @@
             </div>
             {{/if}}
           </div>
+          {{#if extraGroups.length}}
+          <div class="sots-extra-groups">
+            {{#each extraGroups}}{{> sotsGroup this}}{{/each}}
+          </div>
+          {{/if}}
         </div>
 
         <div class="sots-side">

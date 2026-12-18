@@ -63,13 +63,18 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     await expect(gm.locator("#scene-controls")).toBeHidden();
     await expect(gm.locator("#scene-navigation")).toBeHidden();
 
-    // the GM finds a clue the player's hero can, and presents a picture
-    const id = await dash.locator(".sots-dashboard-clue").filter({ has: gm.locator("select[name=by] option", { hasText: hero.name }) }).first().getAttribute("data-clue");
-    const clue = dash.locator(`[data-clue="${id}"]`);
+    // the GM picks the player's hero in the cast, reveals a clue the rail offers them, and presents a picture
+    const face = dash.locator(`button[data-action="look"][data-hero="${hero.id}"]`).first();
+    await face.click();
+    const offered = dash.locator(".sots-dashboard-looking li[data-clue]").first();
+    const id = await offered.getAttribute("data-clue");
+    const text = (await offered.locator(".sots-dashboard-text").textContent())?.trim() ?? "";
+    await offered.locator("button[data-action=found]").click();
+    await expect(dash.locator(`.sots-dashboard-looking li[data-clue="${id}"]`)).toHaveCount(0);
+    // back to every clue: the one revealed carries the hero's name
+    await face.click();
+    const clue = dash.locator(`.sots-dashboard-section li[data-clue="${id}"]`);
     await dash.locator(`[data-action=tab][data-section="${await clue.evaluate((e) => e.closest("[data-section]")?.getAttribute("data-section"))}"]`).click();
-    const text = (await clue.locator(".sots-dashboard-text").textContent())?.trim() ?? "";
-    await clue.locator("select[name=by]").selectOption({ label: hero.name });
-    await clue.locator("[data-action=found]").click();
     await expect(clue.locator(".sots-dashboard-found")).toContainText(hero.name);
     // with room for both rails every pane is open; narrower, Up next is a tab
     const tab = dash.locator("[data-action=fold][data-pane=next]");

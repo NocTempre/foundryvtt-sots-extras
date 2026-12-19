@@ -1,1 +1,0 @@
-- The fight's carousel draws Foundry's own combat tracker entries (token thumbnail, visibility, defeated, effects) and hands them to the tracker's handlers: a hover lights the token, a click selects and pans to it, a double click opens the sheet.

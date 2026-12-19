@@ -1,1 +1,0 @@
-- Abilities and attack items say how a hit's damage lands. In "What it does" (or on an attack item), set which pools it empties first (for example the fullest General pool, then the track takes the rest) and its damage types.

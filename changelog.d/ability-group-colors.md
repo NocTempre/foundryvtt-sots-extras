@@ -1,1 +1,0 @@
-- Each ability group has a colour in the ability groups table, starting with one for each printed group, for the sheet's coloured dots.

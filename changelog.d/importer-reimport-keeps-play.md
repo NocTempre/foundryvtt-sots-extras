@@ -1,1 +1,0 @@
-- A second import corrects a pregen's book values but keeps play: points spent from abilities and Allegiances stay spent. A Sorcerous Spheres box marked to affect Health or Morale imports with the mark.

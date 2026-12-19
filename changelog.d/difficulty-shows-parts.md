@@ -1,1 +1,0 @@
-- A test whose Difficulty the module adjusted says how under its card: the Difficulty as set, less the bonuses, plus what the bands add. An attack card no longer repeats the bonus in a line of its own.

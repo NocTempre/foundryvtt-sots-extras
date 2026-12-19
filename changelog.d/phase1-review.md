@@ -1,1 +1,0 @@
-- Healing review fixes: only Bind Wounds' Talent heals the healer at the full rate, and a heal that would restore nothing spends no points. The round's last to act picks who opens the next round. A player-seat spec reads an ability's note on hover.

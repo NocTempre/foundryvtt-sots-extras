@@ -1,1 +1,0 @@
-- Sheet spacing evened out: every box has the same inner margin, the bottom boxes split where General and Allegiances do, as printed, a row's remove button sits in the margin, and Add a group moved to the toolbar.

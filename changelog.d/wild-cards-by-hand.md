@@ -1,1 +1,0 @@
-- The adventure's wild cards, the abilities that can always uncover a core clue, are picked by the GM from the adventure journal's header. A clue's finders and the wild cards offer the abilities the ability groups table names, so a group the GM adds or renames shows there too.

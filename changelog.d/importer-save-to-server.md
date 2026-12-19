@@ -1,1 +1,0 @@
-- Importer: a PDF picked from this computer can be saved to the server's `sots-extras-books` folder as `<book id>.pdf`, for every world on that server. A book whose PDF is there says so on the shelf, and its first step offers "Read from the server" instead of picking the file again. Copying the PDF into that folder by hand does the same; deleting it from there removes it.

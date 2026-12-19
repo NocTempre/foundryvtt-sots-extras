@@ -1,1 +1,0 @@
-- A Warfare or Sway test against one target rolls against that target's Threshold, so the test's own Success or Failure is the hit or miss. A hit offers a Roll damage button, whose damage card carries the Apply button.

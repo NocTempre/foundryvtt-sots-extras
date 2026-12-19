@@ -1,1 +1,0 @@
-- The scene screen's Fight view no longer has its own order bar and combatant cards: the carousel across the top shows who is up, with Health and Morale for a seat that may see them, and a click on a token the seat cannot select targets it. The Fight view keeps the foes' details, the turn's actions and the pass buttons.

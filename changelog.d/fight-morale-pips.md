@@ -1,1 +1,0 @@
-- Fight cards and the foes rail set Health and Morale side by side: red on the left, blue on the right.

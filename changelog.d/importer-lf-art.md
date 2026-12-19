@@ -1,1 +1,0 @@
-- Import books takes Losing Face's pictures from your PDF: the cover opens the adventure journal and becomes the theme's backdrop, the Scene 1 illustration follows its chapter as a handout, and the book's wordmark and paper show on the hero sheets.

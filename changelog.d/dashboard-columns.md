@@ -1,1 +1,0 @@
-- GM dashboard: laid out as designed, a title bar with where the scene leads, then who is in the scene, the clues by section, and what to show the players, with pages and GM notes.

@@ -1,1 +1,0 @@
-- Each ability group has an icon in the ability groups table (a game-icons name or an image path), starting with one per printed group.

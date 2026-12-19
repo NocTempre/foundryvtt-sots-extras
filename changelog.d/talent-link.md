@@ -1,1 +1,0 @@
-- A General ability's Talent can link to a Talent item: drop the item (an ability item of kind Talent) on the Talent and it takes the item's name, and its hover shows the item's page. The Talent's name is now the one on the ability, as the GM edits it.

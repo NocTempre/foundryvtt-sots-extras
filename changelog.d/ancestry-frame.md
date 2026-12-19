@@ -1,1 +1,0 @@
-- Hero sheet: a group of the hero's own, such as an Ancestry's, has its own frame between Allegiances and Wealth, in the Sheet colours table's Ancestry colour, instead of adding a row under the Investigative groups.

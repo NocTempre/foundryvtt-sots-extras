@@ -1,1 +1,0 @@
-- Allegiance entries keep Favor or Grudge (points with no rank) apart from their pool; heroes keep a list of Advancement point spends and of the lasting changes Corruption made.

@@ -1,1 +1,0 @@
-- A renamed ability group on the hero sheet stays folded if it was.

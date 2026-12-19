@@ -1,1 +1,0 @@
-- An attack is one roll and one card: the test, whether it hits each target's Threshold, and the hit's damage rolled with it. The card's Apply button puts the damage on a target, less Armor or Grit. Damage bonuses, Investigative dice and Corruption are chosen in the attack's dialog and spent only on a hit.

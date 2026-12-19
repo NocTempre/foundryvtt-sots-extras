@@ -1,1 +1,0 @@
-- The art picker no longer logs an error when a picture finishes loading after its window is closed.

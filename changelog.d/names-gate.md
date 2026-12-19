@@ -1,1 +1,0 @@
-- A check fails any commit that carries one of the books' printed names, read from a list kept on this machine only; tests use made-up names and numbers.

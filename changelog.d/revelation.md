@@ -1,1 +1,0 @@
-- What each scene reveals is imported from the first paragraph under the heading the register names, and pinned under the stage for the GM. Players never receive it.

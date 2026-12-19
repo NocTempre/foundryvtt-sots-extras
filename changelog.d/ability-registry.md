@@ -1,1 +1,0 @@
-- The rules find each ability by a stored key, never by its name: a renamed or translated ability keeps its rules, and right-clicking an ability's name on the hero sheet sets which printed ability it stands for.

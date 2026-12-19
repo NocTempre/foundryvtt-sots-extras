@@ -1,1 +1,0 @@
-- Talents: with the Talent rank imported, a hero rated that high in Athletics can dodge a Warfare hit from its card with an Athletics test one higher than the attack; a success marks the hit dodged. The multi-target Talents work through the extra-foes rule.

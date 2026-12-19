@@ -1,1 +1,0 @@
-- The scene screen takes the hero sheet's book page as its one palette, grows with Foundry's Font Size setting, tells table-changing buttons from navigation and toggles, shows keyboard focus, and marks its dividers at rest.

@@ -1,1 +1,0 @@
-- In the importer's review, an unchecked entry keeps what the world already has, and what depends on it (a handout page, a scene's read-aloud) goes on using it. The review flags exactly what the write would miss, and shows the whole page with the part read boxed.

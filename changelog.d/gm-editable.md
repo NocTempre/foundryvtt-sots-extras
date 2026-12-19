@@ -1,1 +1,0 @@
-- Every value has a GM-editable home: the Refresh ratio is a rules value (imported), a foe's track floor is the one it keeps, the Talent circle follows the rules' rank or the ability's own; the tables doc gains a column naming where the GM edits each.

@@ -1,1 +1,0 @@
-- Hero sheet: Wealth is a count, Lifestyle is picked from the levels named in the rules values, Allegiances take Favor or Grudge, Gear can be marked as Iconic gear, and new boxes hold Advancement points earned and spent and the lasting changes Corruption made.

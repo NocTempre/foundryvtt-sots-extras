@@ -1,1 +1,0 @@
-- Growable lists start empty. Investigative rows take X / Y too. There is no Edit or Refresh: a click sets the current value and a right-click sets the most. The party's pools and each foe's pools are named lists the GM adds and removes; Owed/Held and the foe award wait for a later phase.

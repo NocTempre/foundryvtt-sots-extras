@@ -1,1 +1,0 @@
-- Clicking a hero's or foe's portrait opens a picker of the art your imports took, by kind and by book. Pick a picture, drag a square onto the face, and it becomes the portrait. A player's cut is saved by the GM's client. Browsing files is still one button away for those who may.

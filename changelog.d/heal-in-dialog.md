@@ -1,1 +1,0 @@
-- Healing: Bind Wounds and Sway offer "Restore Health" or "Restore Morale" as a second button in their own test dialog, in place of the heart icons.

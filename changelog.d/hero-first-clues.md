@@ -1,1 +1,0 @@
-- Scene screen: clue finding starts from the hero. As GM, press a hero in the cast strip and the clue rail lists what that hero's abilities and Allegiances can find in the open beat, each with a Reveal that credits them; press the hero again for all clues. The per-clue "Who found it?" list is gone.

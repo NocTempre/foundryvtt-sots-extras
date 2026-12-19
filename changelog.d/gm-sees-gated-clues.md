@@ -1,1 +1,0 @@
-- The GM's scene screen shows a follow-up clue before it is unlocked, dimmed, naming the clue it waits on, so it can be revealed early. A switch in the screen's header hides from the players which abilities would find a clue, per adventure.

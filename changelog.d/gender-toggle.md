@@ -1,1 +1,0 @@
-- Hero sheet: M or F, beside True Name, words the Stealth Talent's printed name for the hero. A Talent name typed by hand stays as typed.

@@ -1,1 +1,0 @@
-- The empty scene screen offers Import, New adventure, and a first scene for an adventure begun by hand; its header adds a scene or an adventure.

@@ -1,1 +1,0 @@
-- Sheet windows open at a size that grows with core Font Size, and keep a size the user dragged.

@@ -1,1 +1,0 @@
-- The scene map draws itself from the adventure's Scenes each time it opens: each scene's "Leads to" and "Comes from" links are editable in its settings, a changed link redraws the map, and clicking a box opens that Scene.

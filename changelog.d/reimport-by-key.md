@@ -1,1 +1,0 @@
-- A second import finds the adventure's pages and handouts by a key of their place in the book, so pages the GM renamed are updated, not doubled; a pregen's Allegiance lines keep their spent points and Favors or Grudges by the linked Allegiance.

@@ -1,1 +1,0 @@
-- A scene's settings add and remove lines read aloud, and pick who says each one from the scene's cast (the narrator when no one).

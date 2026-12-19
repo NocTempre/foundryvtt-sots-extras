@@ -1,1 +1,0 @@
-- Sorcery and Spot Frailty keep the hero's pick of Health or Morale, set under "What it does" in the ability's right-click menu. A Sorcery hit then hurts only the picked track.

@@ -1,1 +1,0 @@
-- A long What is Best in Life? entry wraps onto the next line instead of being cut off.

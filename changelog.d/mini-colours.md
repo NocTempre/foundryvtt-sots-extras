@@ -1,1 +1,0 @@
-- The mini sheet's Health bar is in reds and Morale in the quick reference's blue, each band a deeper shade.

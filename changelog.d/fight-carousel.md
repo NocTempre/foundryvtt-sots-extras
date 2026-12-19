@@ -1,1 +1,0 @@
-- A fight's combatants run across the top of every seat while a combat is on: whoever is up grows and is ringed, who has acted fades, the defeated are struck through, and a player never sees a hidden one. A click targets, a double click opens the sheet. The scene screen starts under it.

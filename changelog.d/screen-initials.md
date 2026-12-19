@@ -1,1 +1,0 @@
-- On the scene screen, someone with only Foundry's or the system's stand-in picture shows their initial, as the speaker too.

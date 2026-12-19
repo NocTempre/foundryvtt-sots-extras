@@ -1,1 +1,0 @@
-- Foe sheet: laid out as the book lays a foe out, a magenta stat head with the foe's tagline, its stat text, and its figure from the book standing beside.

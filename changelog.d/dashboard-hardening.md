@@ -1,1 +1,0 @@
-- Clues keep what was found when a later import reads the page better; a scene offers the foes its text keeps naming, even when their statblock is printed elsewhere; a paragraph inside a box no longer breaks at each indented line.

@@ -1,1 +1,0 @@
-- Initiative: each turn's card names whoever can still act this round, and the player whose hero has the turn passes it from there, to another hero or a foe, on the system's turn-passing tracker.

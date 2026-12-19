@@ -1,1 +1,0 @@
-- Foe sheet: a track's typed low end survives clicking its circles, "per Hero" is a checkbox, and a pool can be picked as one of the foe's General abilities (Burglary 10), which import sets when the book's pool is named after one.

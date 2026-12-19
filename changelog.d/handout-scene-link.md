@@ -1,1 +1,0 @@
-- A scene's pictures go with it by a link to the scene's page, not by their title: the import links each handout, and any image page's sheet picks the scene it is shown with.

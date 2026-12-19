@@ -1,1 +1,0 @@
-- Losing Face imports all six of its foes, each with only the fields its statblock prints. Foe sheets gain fixed damage ("or fixed"), which rolls no dice, and show "per Hero" beside a track the book gives per Hero.

@@ -1,1 +1,0 @@
-- Import books brings in the Losing Face adventure as a GM-only journal: a generated scene map first (arrows from each scene's lead-ins and lead-outs, with a key), then one page a chapter. Statblocks link to the imported foes instead of repeating them.

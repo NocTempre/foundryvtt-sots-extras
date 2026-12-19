@@ -1,1 +1,0 @@
-- A clue is found in one place: Unfound on the scene screen takes the heroes' copies back, and a reveal with no hero picked (a clue's Reveal or a picture's spot) asks who found it.

@@ -1,1 +1,0 @@
-- The hero sheet's groups, tracks, General Abilities, Allegiances and Wealth carry icons from the game-icons.net module (game-icons-net, recommended), in the colour of what they mark. The rules tables name each icon, so the GM picks them; with the module off, none show.

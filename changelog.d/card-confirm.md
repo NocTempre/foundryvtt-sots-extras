@@ -1,1 +1,0 @@
-- Applying damage takes two clicks: the first arms the button ("Confirm: Apply 3 to Health"), the second applies it. An armed button goes back after 4 seconds.

@@ -1,1 +1,0 @@
-- On the fight rail a foe track longer than twelve steps by one. Undoing an applied hit gives back only what the track lost. A band fall's Undo is the GM's and also works after the track was clicked back. A second import keeps the wild cards the GM picked and the lines read aloud they added.

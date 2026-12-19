@@ -1,6 +1,6 @@
 {
   "name": "sots-extras",
-  "version": "0.0.0",
+  "version": "2026.12.18",
   "description": "Dev tooling for the Swords of the Serpentine: Extras Foundry module. Not loaded by Foundry at runtime.",
   "private": true,
   "type": "module",

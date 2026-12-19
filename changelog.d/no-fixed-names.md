@@ -1,1 +1,0 @@
-- Text names the ability a hero actually dodges with, and the hero sheet's Profession placeholder comes from the preset; the importer waits for as many abilities as the sheet's compendium holds.

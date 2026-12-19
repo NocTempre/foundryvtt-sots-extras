@@ -1,1 +1,0 @@
-- Foundry's scene navigation lists the running adventure's scenes and drives the scene screen: viewing one prepares it, activating one moves the table there, and moving on from the screen activates the scene. The bar's scene dropdown is gone.

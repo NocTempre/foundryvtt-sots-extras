@@ -1,1 +1,0 @@
-- A GM dashboard (Game Settings, GM only) runs an imported adventure: each scene's clues with who at the table can find them, found clues marked by hero and their follow-ups shown, and a warning while a core clue is still owed, naming the wild cards that can give it. Found clues survive a re-import.

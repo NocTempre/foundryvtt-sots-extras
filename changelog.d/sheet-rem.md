@@ -1,1 +1,0 @@
-- The hero sheet's text and boxes are sized in rem, so they grow with Foundry's Font Size setting; page tabs take the book's banner look, and no print on the sheet is smaller than 12px.

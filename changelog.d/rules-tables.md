@@ -1,1 +1,0 @@
-- Rules values form: tables of rows the GM adds, types and removes; Lifestyle levels are the first, with as many levels as the book gives.

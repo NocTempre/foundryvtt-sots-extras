@@ -1,1 +1,0 @@
-- Each story scene's settings (Scenes sidebar → a scene → Configure) take a picture and clue spots: drag across the picture to box a spot and pick its clue. The scene screen's Map draws that picture; the GM clicks a spot to reveal its clue, and players see a spot once its clue is found. Picture and Scenes switch the Map between the picture and the scene graph.

@@ -1,1 +1,0 @@
-- Maneuvers: with the rules values imported, an attack test or a foe's attack can name a maneuver's effect; on a hit the defender accepts the effect or takes the result less the rules' value as damage, and the card records the choice.

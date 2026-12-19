@@ -1,1 +1,0 @@
-- Chat cards from heroes and foes on the module's sheets are drawn like the sheets: paper, ink, a notched band naming the card (Test, Damage, Attack), and a large total. Apply buttons are slate, an applied line shows a check mark, and a hit or miss is shown in colour.

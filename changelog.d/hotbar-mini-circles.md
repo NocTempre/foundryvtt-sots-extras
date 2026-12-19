@@ -1,1 +1,0 @@
-- The mini sheet above the hotbar shows each trained General ability as a row of circles: a click spends, a right-click refills.

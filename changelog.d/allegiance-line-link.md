@@ -1,1 +1,0 @@
-- Dropping an Allegiance's journal entry on a hero's typed Allegiance line links that line, keeping its side and rating.

@@ -1,1 +1,0 @@
-- The scene screen runs any adventure in the world: a scene opened from another adventure switches to it, and a picker in the header switches back once there is more than one.

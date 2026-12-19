@@ -1,1 +1,0 @@
-- A shared Leads journal: marking a clue found writes its player text, and who found it, to a journal every player can read. The GM's notes move onto the GM-only adventure journal.

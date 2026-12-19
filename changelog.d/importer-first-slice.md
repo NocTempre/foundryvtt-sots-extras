@@ -1,1 +1,0 @@
-- Import books (Game Settings, GM only): pick your own PDF and the importer names the book. Losing Face is recognised, and its first foe lands on a foe sheet in a Losing Face folder, with its Thresholds, Armor, Grit, tracks and attacks read from your copy. A second import updates the same foe. It reads the PDF with the pdf.js Foundry already serves.

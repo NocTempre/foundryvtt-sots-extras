@@ -20,5 +20,6 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-Swords of the Serpentine and its rules text are not covered by this licence.
-See README.md, "Legal".
+This licence covers this module's own code. It covers nothing belonging to
+Pelgrane Press Ltd, none of whose books' text or art is included here. The
+fonts under fonts/ have their own licence, the SIL Open Font License 1.1.

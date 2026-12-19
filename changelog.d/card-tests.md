@@ -1,1 +1,0 @@
-- A hero's Warfare, Sway or Sorcery test names its targets and says whether it reached each one's Threshold. Damage applies only for someone who can also record it on the card, so it is never applied twice.

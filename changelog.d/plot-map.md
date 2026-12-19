@@ -1,1 +1,0 @@
-- Scene map: drawn in the books' plot-map style, pale scene boxes on a dark panel joined by square paths, top to bottom.

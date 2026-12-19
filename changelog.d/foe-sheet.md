@@ -1,1 +1,0 @@
-- A foe sheet for GUMSHOE NPCs holds every field a foe's stat block fills, typed by hand: Health and Morale with their Thresholds, Armor and Grit, a bonus, damage modifier and note per combat ability, a foe pool, and what defeating it adds to the party pool.

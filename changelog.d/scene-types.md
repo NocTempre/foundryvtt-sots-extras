@@ -1,1 +1,0 @@
-- Adventure: each scene's type is imported from its header, shown on the scene map and the dashboard.

@@ -1,1 +1,0 @@
-- Health and Morale bands: with the band values imported, falling into a band posts a card offering the test it calls for, the hero sheet names the band and how much it raises General Difficulties, General tests rise to match, and reaching the second band adds a rise for the rest of the adventure, which the GM clears from the sheet.

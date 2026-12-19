@@ -1,2 +1,0 @@
-- The hero sheet's dots take the colour of what they count: each ability group's colour, and the rules palette's for Health, Morale, Corruption, Wealth and Allegiances. Health and Morale circles darken band by band, and the sheet redraws when the GM saves the palette.
-- Corruption is a third track under Morale, on the Corruption ability's pool.

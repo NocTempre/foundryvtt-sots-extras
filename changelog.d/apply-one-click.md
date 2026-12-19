@@ -1,1 +1,0 @@
-- Apply on a chat card writes the damage on its first click; there is no confirm step.

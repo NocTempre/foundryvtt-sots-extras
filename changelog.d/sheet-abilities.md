@@ -1,1 +1,0 @@
-- Hero abilities can be added, removed (after asking) and dragged into a new order or another group, and a hero can have groups of their own (an Ancestry, an added ability) under the printed five. New heroes' abilities keep the printed order.

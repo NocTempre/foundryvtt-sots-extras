@@ -38,7 +38,7 @@ test("range, cover and surprise are set on the fight screen and met by the attac
     // an adventure's scene, so the fight stands over the stage
     const book = await F.documents.JournalEntry.create({ name, flags: { "sots-extras": { adventure: true } } });
     const scene = await F.documents.Scene.create({ name, width: 1000, height: 800, tokenVision: false, flags: { "sots-extras": { adventure: { journal: book.id, book: book.id, n: 1, title: name, kind: "", ins: [], outs: [], cast: [], foes: [], clues: [], lines: [], sections: {} } } } });
-    const tokens = await scene.createEmbeddedDocuments("Token", [{ actorId: hero.id, name: "Hero", x: 100, y: 100 }, { actorId: foe.id, name: "Foe", x: 300, y: 100 }]);
+    const tokens = await scene.createEmbeddedDocuments("Token", [{ actorId: hero.id, actorLink: true, name: "Hero", x: 100, y: 100 }, { actorId: foe.id, name: "Foe", x: 300, y: 100 }]);
     await scene.activate();
     const combat = await /** @type {any} */ (globalThis).CONFIG.Combat.documentClass.create({ scene: scene.id, active: true });
     const [a, b] = await combat.createEmbeddedDocuments("Combatant", tokens.map((/** @type {any} */ t) => ({ tokenId: t.id, sceneId: scene.id, actorId: t.actorId })));
@@ -111,6 +111,7 @@ test("range, cover and surprise are set on the fight screen and met by the attac
     await expect(dialog.locator("[name=weapon] option:disabled")).toHaveText("Bolt thrower (to reload)");
     await dismiss();
     await card.locator("[data-sots-reload]").click();
+    await expect.poll(() => player.evaluate((id) => /** @type {any} */ (game).actors.get(id).items.getName("Bolt thrower").getFlag("sots-extras", "unloaded"), ids.hero)).toBeUndefined();
     await attack();
     await expect(dialog.locator("[name=weapon] option:checked")).toHaveText("Bolt thrower");
     await dismiss();
@@ -143,12 +144,12 @@ test("range, cover and surprise are set on the fight screen and met by the attac
     await hurt.locator("[data-ward]").click();
     await expect(hurt.locator(".sots-card-done")).toHaveText("3 applied to Health (ward)");
     await expect.poll(wards).toEqual([1]);
-    expect(await health()).toBe(before - 3);
+    await expect.poll(health).toBe(before - 3);
     // the GM takes it back, and the use with it
     await gm.evaluate(() => { const ui = /** @type {any} */ (globalThis).ui; ui.sidebar.expand?.(); ui.sidebar.changeTab("chat", "primary"); });
     await gm.locator("#sidebar .chat-message").last().locator("[data-sots-undo]").click();
     await expect.poll(wards).toEqual([2]);
-    expect(await health()).toBe(before);
+    await expect.poll(health).toBe(before);
 
     // the foe's special holds for the round: its Threshold two higher, the blow's 5 past its Armor halved
     await bar(gm).locator(".is-card [data-action=act]", { hasText: "Stone skin" }).click();

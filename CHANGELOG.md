@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026.12.20
+## 2026.12.19.1
 
 The core book joins *Losing Face*: import either one, or both, from your own
 PDFs. A value you changed yourself always stays yours, and a tool whose values

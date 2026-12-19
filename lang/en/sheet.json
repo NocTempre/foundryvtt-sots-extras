@@ -247,6 +247,7 @@
       "AttackName": "Attack",
       "PoolAbility": "The General ability this pool is (its rank is the most), or none",
       "PerHeroHint": "The book gives this track per Hero: scale its most to the table",
+      "ScaleHint": "Make it whole for your {n} heroes",
       "ListedSpecial": "Add a special from the list",
       "Build": {
         "Level": "Danger",

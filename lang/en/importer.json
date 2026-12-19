@@ -54,6 +54,8 @@
       "NotYet": "Not imported",
       "Import": "Import",
       "Again": "Import again",
+      "TakeOut": "Take its rules out",
+      "TakeOutSure": "Take the rules values of {book} back out? Values you changed yourself stay, and so do another book's. Its foes, gear and journals stay too. Importing again brings the values back.",
       "Soon": "Coming Soon",
       "Buy": "Buy here",
       "BuyTip": "Opens the book's page in Pelgrane Press's own store. The print book there comes with the PDF.",

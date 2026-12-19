@@ -174,7 +174,8 @@
   align-items: center;
 }
 
-.sots-extras .sots-names-calls > button {
+.sots-extras .sots-names-calls > button,
+.sots-extras .sots-build-start > button {
   width: auto;
   padding: 2px 0.5rem;
   border: 1px solid var(--sots-extras-ink);
@@ -200,7 +201,8 @@
   width: 3rem;
 }
 
-.sots-extras .sots-build > label > select {
+.sots-extras .sots-build > label > select,
+.sots-extras .sots-build > .sots-build-start > select {
   width: 9rem;
 }
 
@@ -210,10 +212,21 @@
   gap: 0.375rem;
 }
 
-.sots-extras .sots-build-start > * {
-  width: auto;
-}
-
 .sots-extras .sots-build-line.is-over > b {
   color: var(--sots-extras-health);
+}
+
+/* a track the book gives per Hero, made whole for the players' heroes */
+.sots-extras.sots-foe .sots-scale {
+  width: auto;
+  height: auto;
+  min-height: 0;
+  padding: 0 0.375rem;
+  border: 1px solid var(--sots-extras-ink);
+  border-radius: 0;
+  background: none;
+  color: var(--sots-extras-ink);
+  font-family: inherit;
+  font-size: 0.8125rem;
+  line-height: 1.3;
 }

@@ -83,6 +83,9 @@ const BOOKS_SETTING = "rulesBooks";
 /** @returns {Record<string, import("./sources.mjs").Said>} what each imported book says, by book id */
 const bookRules = () => /** @type {any} */ (game.settings)?.get(MODULE_ID, BOOKS_SETTING) ?? {};
 
+/** Whether a book's word is among the rules values. */
+export const hasBookRules = (/** @type {string} */ id) => id in bookRules();
+
 /**
  * Records what a book says of the rules and brings the rules values in line
  * with the books: the core book's word stands over the others', and a value

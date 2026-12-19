@@ -58,9 +58,12 @@ async function present(gm, player) {
   }
   for (const uuid of await dash.locator(".sots-screen-tile[data-actor]").evaluateAll((all) => all.map((e) => String(e.getAttribute("data-actor"))))) {
     const tile = dash.locator(`.sots-screen-tile[data-actor="${uuid}"]`);
-    // a line read aloud already put its speaker on the stage, and a second click would take them off
-    if (!(await tile.evaluate((e) => e.classList.contains("is-speaking")))) await tile.locator("[data-action=speak]").click();
-    await expect(tile).toHaveClass(/is-speaking/);
+    // a line read aloud already put its speaker on the stage; a second click would
+    // take them off; the line can reach the tile just after it was looked at, so a click that took them off is put right
+    await expect(async () => {
+      if (!(await tile.evaluate((e) => e.classList.contains("is-speaking")))) await tile.locator("[data-action=speak]").click();
+      await expect(tile).toHaveClass(/is-speaking/, { timeout: 2000 });
+    }).toPass({ timeout: 15_000 });
     await expect(player.locator("#sots-extras-dashboard .sots-screen-speaker b")).not.toBeEmpty();
   }
   return pages.length + lines.length;

@@ -14,6 +14,7 @@
       </span>
       <label class="sots-track-floor" data-tooltip="{{localize 'SOTS-EXTRAS.Foe.FloorHint'}}"><span>{{localize "SOTS-EXTRAS.Foe.Floor"}}</span><input type="number" max="0" name="system.resources.{{key}}.min" value="{{min}}" aria-label="{{name}} {{localize 'SOTS-EXTRAS.Foe.Floor'}}"></label>
       <label class="sots-per-hero" data-tooltip="{{localize 'SOTS-EXTRAS.Foe.PerHeroHint'}}"><input type="checkbox" name="flags.sots-extras.foe.perHero.{{key}}" {{checked perHero}}> {{localize "SOTS-EXTRAS.Foe.PerHero"}}</label>
+      {{#if scale}}<button type="button" class="sots-scale" data-action="scale" data-key="{{key}}" data-n="{{scale}}" data-tooltip="{{localize 'SOTS-EXTRAS.Foe.ScaleHint' n=scale}}">×{{scale}}</button>{{/if}}
       {{/unless}}
       <label class="sots-per-hero" data-tooltip="{{localize 'SOTS-EXTRAS.Foe.NoneHint' track=name}}"><input type="checkbox" name="flags.sots-extras.foe.none.{{key}}" {{checked none}}> {{localize "SOTS-EXTRAS.Foe.None"}}</label>
     </div>

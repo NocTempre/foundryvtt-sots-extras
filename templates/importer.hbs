@@ -15,6 +15,7 @@
           {{else}}
           <span class="sots-importer-soon"><button type="button" class="sots-importer-go" disabled>{{localize "SOTS-EXTRAS.Import.Import"}}</button><b>{{localize "SOTS-EXTRAS.Import.Soon"}}</b></span>
           {{/if}}
+          {{#if rules}}<button type="button" class="sots-importer-back" data-action="takeOut" data-book="{{id}}">{{localize "SOTS-EXTRAS.Import.TakeOut"}}</button>{{/if}}
           {{#if buy}}<a class="sots-importer-buy" href="{{buy}}" target="_blank" rel="noopener" data-tooltip="{{buyTip}}">{{localize "SOTS-EXTRAS.Import.Buy"}}</a>{{/if}}
         </div>
       </div>

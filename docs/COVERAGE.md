@@ -66,3 +66,35 @@ missing.
 | --- | --- | --- | --- |
 | Investigative abilities: what each does and its sample spend | LF p. 5, 6 | Done | Imported into the Abilities journal (players read it, the GM edits it; a re-import rewrites the book's pages); shown on hovering the name |
 | General abilities: what each does and its Talent | LF p. 7 | Done | As above, with the Talent's line |
+
+## The core book
+
+Each shows only once its values are in. Rules values and tables are edited in
+the Rules values form; what a hero or a fight keeps, on its sheet or screen.
+
+| Rule item | Page | Status | How it is covered |
+| --- | --- | --- | --- |
+| Making a hero: steps, build points, younger and older heroes | SotS p. 11, 19, 225 | Done | Quick references; the sheet's building tally |
+| Templates for a new hero | SotS p. 45 | Done | Picked in the building tally; the changes wait for a yes |
+| Contests, chases and races; others in on a test | SotS p. 58, 59 | Done | A window on every seat; a question to the others on the test dialog |
+| Ranges, cover and surprise | SotS p. 63 to 77 | Done | Fight screen; the attack's Difficulty |
+| What a weapon's modifiers do | SotS p. 133 | Done | Attack items' tags; a worn weapon's Armor, Grit and lower Threshold |
+| Bigger criticals, striking extra foes, teamwork | SotS p. 68 to 70 | Done | Attack and damage cards |
+| A maneuver softened | SotS p. 72 | Done | The defender's card |
+| Protective wards | SotS p. 76 | Done | Woven on the fight screen, drawn on from the damage card |
+| Injury, defeat, broken Morale, Mook waves | SotS p. 78 to 83 | Done | Cards and tracker marks; a wave from the fight screen |
+| Falls, fire, heat and cold, no air | SotS p. 88 | Done | The GM's Hazards tool |
+| Blindness | SotS p. 84 | GM | The GM sets the test's Difficulty |
+| Poisons and diseases | SotS p. 85, 138 | Sheet | Items; what ails a hero, with the test to resist |
+| Traps | SotS p. 96 | Done | Foes with no tracks |
+| Rest, between adventures, advancement | SotS p. 79, 98 | Done | The GM's rest tool, whole party, with Undo; spends on the sheet |
+| Corruption over an area; a scene's scars | SotS p. 114, 119 | Done | The damage dialog; the scene's own stage |
+| Curses, true names, glyphs | SotS p. 121 to 124 | Done | Sheet lists and the cast's cards; a curse's effect is the GM's |
+| Wealth, Lifestyle, treasure | SotS p. 125 to 130 | Done | Sheet pick; the rest tool works out treasure |
+| What can be carried, what things cost | SotS p. 131 | GM | Read in the Wealth and Lifestyle journal |
+| Gear, protective and sorcerous | SotS p. 134 to 146 | Done | Items that count while worn: Armor, Grit, Threshold, swimming, dodges, lent Corruption, maneuvers |
+| A stave's or grimoire's Spheres; uses of runes and tokens | SotS p. 141 to 146 | Sheet | Dropped on the Spheres list, kept on the item by hand |
+| Danger levels, special abilities, bestiary | SotS p. 155 to 200 | Done | Foe sheet picks; a special's note shows when used |
+| Optional rules | SotS ch. 8 | Done | Three switches in the module settings; the rest is advice in the GM journal |
+| City, world, plot hooks | SotS ch. 9, 10 | Done | Journals; hooks are clues to drag into a scene |
+| The adventure | SotS ch. 11 | Done | Scenes, clues, beats and foes on the dashboard; travel scenes are narrated |

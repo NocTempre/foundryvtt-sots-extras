@@ -30,7 +30,7 @@ import { writeScenes } from "../adventure/scenes.mjs";
 import { CLUE, abilityName, clueName } from "../adventure/clue.mjs";
 import { openPdf, pageCut, pageImages, pagePicture, pagePreview, pageRuns, spreadCut } from "./pdf.mjs";
 import { addToLibrary, library, setSheetArt, sheetArt, upload } from "../sheet/art.mjs";
-import { setBookRules } from "../rules/rules.mjs";
+import { hasBookRules, setBookRules } from "../rules/rules.mjs";
 import { printedPages, ruleValue, splitFields } from "./rules-fields.mjs";
 import { SCHEMA, isBook, linesIn, runOp } from "./register.mjs";
 
@@ -509,17 +509,18 @@ async function writeWeapons(reg, key, entry, pdf, cache) {
 
 /**
  * A chapter's text as journal pages, one a title, and the plot hooks in it.
+ * @param {Register} reg
  * @param {Entry} entry
  * @param {any} pdf
  * @param {Map<number, import("./register.mjs").Run[]>} cache
  */
-async function readChapter(entry, pdf, cache) {
+async function readChapter(reg, entry, pdf, cache) {
   if (!entry.flow) return { chapters: [], hooks: [] };
   /** @type {Record<number, import("./register.mjs").Box[]>} */
   const skip = {};
   for (const { page, ...box } of entry.boxes ?? []) (skip[page] ??= []).push(box);
   const blocks = flowOf(await pagesOf([entry.flow.pages], pdf, cache), entry.flow, skip);
-  return { chapters: chaptersOf(blocks, t(`Chapter.${entry.title}`)), hooks: entry.hooks ? hooksOf(blocks, entry.hooks) : [] };
+  return { chapters: chaptersOf(blocks, t(`Chapter.${entry.title}`, { book: reg.book.label })), hooks: entry.hooks ? hooksOf(blocks, entry.hooks) : [] };
 }
 
 /**
@@ -534,7 +535,7 @@ async function readChapter(entry, pdf, cache) {
  * @param {Map<number, import("./register.mjs").Run[]>} cache
  */
 async function writeChapter(reg, key, entry, pdf, cache) {
-  const { chapters, hooks } = await readChapter(entry, pdf, cache);
+  const { chapters, hooks } = await readChapter(reg, entry, pdf, cache);
   const name = t(`Chapter.${entry.title}`, { book: reg.book.label });
   if (!chapters.length) return [{ name, misses: ["flow"] }];
   /** @type {{page: number, data: any}[]} */
@@ -1155,7 +1156,7 @@ export async function reviewBook(reg, pdf) {
       }
     } else if (entry.kind === "chapter") {
       item.label = t(`Chapter.${entry.title}`, { book: reg.book.label });
-      const { chapters, hooks } = await readChapter(entry, pdf, pages);
+      const { chapters, hooks } = await readChapter(reg, entry, pdf, pages);
       if (!chapters.length) item.misses.push("flow");
       if (entry.hooks && !hooks.length) item.misses.push("hooks");
       item.lines.push(...chapters.map((c) => c.name), ...(hooks.length ? [t("Hooks", { n: String(hooks.length) })] : []));
@@ -1252,7 +1253,7 @@ export class ImporterApp extends HandlebarsApplicationMixin(ApplicationV2) {
     classes: ["sots-extras", "sots-importer"],
     window: { title: "SOTS-EXTRAS.Import.Title", resizable: true },
     position: { width: 820, height: "auto" },
-    actions: { begin: ImporterApp.#onBegin, fetch: ImporterApp.#onFetch, save: ImporterApp.#onSave, shelf: ImporterApp.#onShelf, review: ImporterApp.#onReview, select: ImporterApp.#onSelect, toggle: ImporterApp.#onToggle, import: ImporterApp.#onImport },
+    actions: { begin: ImporterApp.#onBegin, fetch: ImporterApp.#onFetch, save: ImporterApp.#onSave, shelf: ImporterApp.#onShelf, review: ImporterApp.#onReview, select: ImporterApp.#onSelect, toggle: ImporterApp.#onToggle, import: ImporterApp.#onImport, takeOut: ImporterApp.#onTakeOut },
   });
 
   static PARTS = { main: { template: `modules/${MODULE_ID}/templates/importer.hbs` } };
@@ -1296,7 +1297,7 @@ export class ImporterApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const sold = new Map(BOOKS_SOLD.map((b) => [b.id, b]));
     const shelf = [...new Set([...sold.keys(), ...ready.keys()])].map((id) => {
       const b = sold.get(id);
-      return { id, label: b?.label ?? "", held: this.#held.has(id), ...ready.get(id), buy: this.#held.has(id) ? "" : (b?.buy ?? ""), buyTip: t(b?.free ? "BuyFree" : "BuyTip") };
+      return { id, label: b?.label ?? "", held: this.#held.has(id), rules: hasBookRules(id), ...ready.get(id), buy: this.#held.has(id) ? "" : (b?.buy ?? ""), buyTip: t(b?.free ? "BuyFree" : "BuyTip") };
     });
     const reg = this.#registers.find((r) => r.book.id === this.#book);
     const selected = this.#items.find((i) => i.key === this.#selected) ?? null;
@@ -1389,6 +1390,27 @@ export class ImporterApp extends HandlebarsApplicationMixin(ApplicationV2) {
     this.#book = String(target.dataset.book);
     this.#step = 1;
     this.#status = "";
+    await this.render();
+  }
+
+  /**
+   * Takes one book's rules values back out; another book's word, and what the
+   * GM changed by hand, stay.
+   * @this {ImporterApp}
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  static async #onTakeOut(_event, target) {
+    const id = String(target.dataset.book);
+    const book = this.#registers.find((r) => r.book.id === id)?.book.label ?? id;
+    const sure = await foundry.applications.api.DialogV2.confirm(/** @type {any} */ ({
+      window: { title: t("TakeOut") },
+      classes: ["sots-extras", "sots-roll-dialog"],
+      content: `<p>${foundry.utils.escapeHTML(t("TakeOutSure", { book }))}</p>`,
+      rejectClose: false,
+    }));
+    if (!sure) return;
+    await setBookRules(id, null);
     await this.render();
   }
 

@@ -75,6 +75,7 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
       resetRefresh: FoeSheet.#onResetRefresh,
       special: FoeSheet.#onSpecial,
       figure: FoeSheet.#onFigure,
+      scale: FoeSheet.#onScale,
     },
   };
 
@@ -90,6 +91,7 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
     const foe = actor.getFlag(MODULE_ID, FOE) ?? {};
     const res = actor.system.resources ?? {};
     const stats = actor.system.stats ?? {};
+    const heroes = /** @type {any[]} */ (game.actors?.contents ?? []).filter((a) => a.type === "pc" && a.hasPlayerOwner).length;
     return Object.assign(context, {
       actor,
       editable: this.isEditable,
@@ -98,6 +100,7 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
         name, key, value: num(res[key]?.value), max: num(res[key]?.max), min: Number(res[key]?.min ?? CIRCLES.foeMin), circles: trackCircles(num(res[key]?.value), num(res[key]?.max)),
         // the book gives this track per Hero: the GM scales it to the table
         perHero: Boolean(foe.perHero?.[key]),
+        scale: this.isEditable && foe.perHero?.[key] && heroes > 1 ? heroes : 0,
         none: lacksTrack(actor, key),
         threshold, thresholdName: `${name} Threshold`, thresholdValue: num(stats[threshold]),
         soak, soakLabel, soakValue: num(stats[soak]),
@@ -154,6 +157,21 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
     if (what === "bonus") await actor.items.get(key)?.update({ "system.bonus": n });
     else if (what === "track") await actor.update({ [`system.resources.${key}`]: { min: Number(actor.system.resources?.[key]?.min ?? CIRCLES.foeMin), value: n, max: n } });
     else if (what === "threshold") await actor.update({ [`system.stats.${TRACKS.find((x) => x.key === key)?.threshold}`]: n });
+  }
+
+  /**
+   * A track the book gives per Hero, made whole for the players' heroes; its
+   * mark goes, so it is not scaled twice.
+   * @this {FoeSheet}
+   */
+  static async #onScale(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    if (!this.isEditable) return;
+    const actor = /** @type {any} */ (this.document);
+    const { key = "" } = target.dataset;
+    const r = actor.system.resources?.[key];
+    if (!r || !actor.getFlag(MODULE_ID, FOE)?.perHero?.[key]) return;
+    const n = num(r.max) * num(target.dataset.n);
+    await actor.update({ [`system.resources.${key}`]: { min: Number(r.min ?? CIRCLES.foeMin), value: n, max: n }, [`flags.${MODULE_ID}.${FOE}.perHero.${key}`]: false });
   }
 
   /**

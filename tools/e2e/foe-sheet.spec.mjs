@@ -26,7 +26,27 @@ test("the GM sets a foe's low end, per-Hero mark and ranked General ability by h
     // per Hero is a checkbox
     await sheet.locator("input[name='flags.sots-extras.foe.perHero.health']").check();
     await expect.poll(() => gm.evaluate((n) => /** @type {any} */ (game).actors.getName(n).getFlag("sots-extras", "foe")?.perHero?.health, FOE)).toBe(true);
+    // made whole for the players' heroes, once
+    const heroes = await gm.evaluate(async (/** @type {string} */ name) => {
+      const g = /** @type {any} */ (game);
+      const user = g.users.find((/** @type {any} */ u) => !u.isGM).id;
+      for (const n of [1, 2]) await /** @type {any} */ (foundry).documents.Actor.create({ name: `${name} hero ${n}`, type: "pc", ownership: { default: 0, [user]: 3 } });
+      const count = g.actors.filter((/** @type {any} */ a) => a.type === "pc" && a.hasPlayerOwner).length;
+      await g.actors.getName(name).sheet.render({ force: true });
+      return count;
+    }, FOE);
+    const whole = sheet.locator("[data-what=health] [data-action=scale]");
+    await expect(whole).toHaveText(`×${heroes}`);
     await sheet.screenshot({ path: "aia-tmp/shots/foe-sheet-controls.png" });
+    const most = (await health()).max;
+    await whole.click();
+    await expect.poll(health).toMatchObject({ value: most * heroes, max: most * heroes, min: -5 });
+    await expect(whole).toHaveCount(0);
+    await gm.evaluate(async ([name, max]) => {
+      const g = /** @type {any} */ (game);
+      for (const a of g.actors.filter((/** @type {any} */ x) => x.name.startsWith(`${name} hero`))) await a.delete();
+      await g.actors.getName(name).update({ "system.resources.health": { min: -5, value: 3, max } });
+    }, /** @type {const} */ ([FOE, most]));
 
     // a foe with no Morale at all: its circles and numbers step away, and come back
     const none = sheet.locator("input[name='flags.sots-extras.foe.none.morale']");

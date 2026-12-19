@@ -123,6 +123,18 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
       return item.system.pool === item.system.rating - 1;
     });
     expect(kept, "a second import keeps points spent in play").toBe(true);
+    // the book's rules values come back out
+    const said = () => gm.evaluate(() => { const r = /** @type {any} */ (game).settings.get("sots-extras", "rules"); return { crit: r.critMargin ?? null, kept: Object.keys(/** @type {any} */ (game).settings.get("sots-extras", "rulesBooks")).includes("lf") }; });
+    const full = await gm.evaluate(() => { const g = /** @type {any} */ (game); return { rules: g.settings.get("sots-extras", "rules"), books: g.settings.get("sots-extras", "rulesBooks") }; });
+    expect((await said()).crit).not.toBeNull();
+    const out = app.locator(".sots-importer-book", { hasText: "Losing Face" }).locator("[data-action=takeOut]");
+    await gm.screenshot({ path: "aia-tmp/shots/importer-take-out.png" });
+    await out.click();
+    await gm.locator("dialog.sots-roll-dialog [data-action=yes]").click();
+    await expect.poll(async () => (await said()).kept).toBe(false);
+    await expect(out).toHaveCount(0);
+    expect((await said()).crit).toBeNull();
+    await gm.evaluate(async (/** @type {any} */ was) => { const g = /** @type {any} */ (game); await g.settings.set("sots-extras", "rules", was.rules); await g.settings.set("sots-extras", "rulesBooks", was.books); }, full);
     const foes = await gm.evaluate(() =>
       /** @type {any} */ (game).actors
         .filter((/** @type {any} */ a) => a.getFlag("sots-extras", "import")?.book === "lf" && !a.getFlag("sots-extras", "npc"))

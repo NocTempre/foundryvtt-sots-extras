@@ -59,5 +59,5 @@ export async function startFrom(actor, name) {
   else await actor.createEmbeddedDocuments("Item", [{ type: "personalDetail", name, system: { slotIndex: -1 } }]);
   // an ability the hero's sheet does not have is said, not dropped in silence
   const missed = ranks.filter((r) => !known.has(keyOf(r.name)));
-  if (missed.length) ui.notifications?.warn(t("Missed", { list: missed.map((r) => `${r.name} ${r.rank}`).join(", ") }));
+  if (missed.length) ui.notifications?.info(t("Missed", { list: missed.map((r) => `${r.name} ${r.rank}`).join(", ") }));
 }

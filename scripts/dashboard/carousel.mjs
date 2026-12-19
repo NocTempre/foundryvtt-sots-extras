@@ -295,4 +295,6 @@ export function registerCarousel() {
   Hooks.once("ready", draw);
   // the tracker redraws on every change to the fight; the carousel follows it
   for (const hook of ["renderCombatTracker", "updateCombat", "deleteCombat", "combatStart", "targetToken", "updateActor", "updateItem"]) Hooks.on(/** @type {any} */ (hook), draw);
+  // so do the rules it offers range, cover and wards by
+  for (const hook of ["createSetting", "updateSetting"]) Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ setting) => void (setting?.key === `${MODULE_ID}.rules` && draw()));
 }

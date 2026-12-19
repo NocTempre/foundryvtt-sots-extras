@@ -1239,6 +1239,7 @@
 }
 
 .sots-extras .sots-card-target button,
+.sots-extras .sots-card-tags button,
 .sots-extras.sots-card-targets > button {
   width: auto;
   padding: 0 0.5rem;

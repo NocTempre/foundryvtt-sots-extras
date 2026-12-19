@@ -60,8 +60,6 @@ test("range, cover and surprise are set on the fight screen and met by the attac
     await expect(bar(player).locator(".is-card")).toHaveAttribute("data-combatant-id", ids.a);
     await expect(bar(player).locator("[data-field]")).toHaveCount(0);
     await gm.evaluate((rules) => /** @type {any} */ (game).settings.set("sots-extras", "rules", rules), RULES);
-    await gm.evaluate(() => /** @type {any} */ (foundry.applications.instances.get("sots-extras-carousel")).render());
-    await player.evaluate(() => /** @type {any} */ (foundry.applications.instances.get("sots-extras-carousel")).render());
 
     // the player whose hero is up says how far the foe is; the GM's client makes the write
     const kept = () => gm.evaluate((id) => /** @type {any} */ (game).combats.get(id).getFlag("sots-extras", "field") ?? {}, ids.combat);
@@ -85,8 +83,9 @@ test("range, cover and surprise are set on the fight screen and met by the attac
     }, ids.foe);
     await player.evaluate(() => { const ui = /** @type {any} */ (globalThis).ui; ui.sidebar.expand?.(); ui.sidebar.changeTab("chat", "primary"); });
     const attack = () => bar(player).locator(".is-card [data-action=act]", { hasText: "Warfare" }).click();
-    await attack();
     const dialog = player.locator(".sots-roll-dialog");
+    const dismiss = async () => { await dialog.locator("[data-action=close]").first().click(); await expect(dialog).toHaveCount(0); };
+    await attack();
     await expect(dialog.locator("[name=difficulty]")).toHaveValue("7");
     await expect(dialog.locator(".sots-roll-met")).toHaveText("Threshold 7: Full cover +1, Horizon range +2");
     await expect(dialog.locator(".sots-roll-raise")).toContainText("Surprised +3");
@@ -110,11 +109,11 @@ test("range, cover and surprise are set on the fight screen and met by the attac
     await attack();
     await expect(dialog.locator("[name=weapon] option:checked")).toHaveText("Letter opener");
     await expect(dialog.locator("[name=weapon] option:disabled")).toHaveText("Bolt thrower (to reload)");
-    await dialog.locator("[data-action=close]").first().click();
+    await dismiss();
     await card.locator("[data-sots-reload]").click();
     await attack();
     await expect(dialog.locator("[name=weapon] option:checked")).toHaveText("Bolt thrower");
-    await dialog.locator("[data-action=close]").first().click();
+    await dismiss();
 
     // a ward of two points: over those near enough, so not the foe on the horizon
     await bar(player).locator(".is-card [data-action=weave]").click();
@@ -155,7 +154,7 @@ test("range, cover and surprise are set on the fight screen and met by the attac
     await bar(gm).locator(".is-card [data-action=act]", { hasText: "Stone skin" }).click();
     await attack();
     await expect(dialog.locator("[name=difficulty]")).toHaveValue("9");
-    await dialog.locator("[data-action=close]").first().click();
+    await dismiss();
     await blow(ids.hero, ids.foe);
     await expect(gm.locator("#sidebar .chat-message").last().locator("[data-sots-apply=health]")).toHaveText("Apply 2 to Health");
   } finally {

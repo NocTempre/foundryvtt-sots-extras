@@ -7,7 +7,7 @@
 import { expect, test } from "./fixtures.mjs";
 
 const HERO = "sots-extras spend hero";
-const RULES = { generalSpendBonus: 2, spendSoak: 5, spendThreshold: 1 };
+const RULES = { alertRank: 2, generalSpendBonus: 2, spendSoak: 5, spendThreshold: 1 };
 
 test("an Investigative point helps a General test, or stands firmer for a round", async ({ gm }) => {
   const was = await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "rules"));
@@ -41,8 +41,29 @@ test("an Investigative point helps a General test, or stands firmer for a round"
     await sheet.locator(".sots-grow-row", { hasText: "Stealth" }).locator(".sots-name").click();
     await expect(dialog.locator("[name=point] option").nth(1)).toHaveText("Charm (3)");
     await expect(dialog.locator(".form-group", { has: gm.locator("[name=point]") }).locator("label")).toHaveText("Spend an Investigative point (+2)");
+    await expect(dialog.locator("[name=watch], [name=notice]")).toHaveCount(0);
     await dialog.locator("[data-action=close]").click();
     await expect(dialog).toHaveCount(0);
+
+    // a watcher's senses make sneaking harder, and the hero's Vigilance helps them notice: both on the card
+    await gm.evaluate(async (name) => {
+      const g = /** @type {any} */ (game);
+      await g.actors.getName(name).items.find((/** @type {any} */ i) => i.name === "Vigilance").update({ "system.rating": 2, "system.pool": 2 });
+      const foe = await /** @type {any} */ (foundry).documents.Actor.create({ name: `${name} goose`, type: "npc", system: { stats: { alertness: 3 } } });
+      const scene = await /** @type {any} */ (foundry).documents.Scene.create({ name: `${name} yard`, width: 1000, height: 1000 });
+      await scene.createEmbeddedDocuments("Token", [{ name: "goose", actorId: foe.id, x: 100, y: 100 }]);
+      await scene.view();
+    }, HERO);
+    await sheet.locator(".sots-grow-row", { hasText: "Stealth" }).locator(".sots-name").click();
+    await dialog.locator("[name=difficulty]").fill("6");
+    await dialog.locator("[name=watch]").selectOption({ label: `${HERO} goose on the lookout (+3)` });
+    await expect(dialog.locator(".form-group", { has: gm.locator("[name=notice]") }).locator("label")).toHaveText("Noticing something (+4 Alertness)");
+    await dialog.locator("[name=notice]").check();
+    await gm.screenshot({ path: "aia-tmp/shots/watched.png" });
+    await dialog.locator("button[data-action=ok]").click();
+    await expect(dialog).toHaveCount(0);
+    const card = gm.locator("#chat .message, #chat-notifications .message", { hasText: "on the lookout" }).last();
+    await expect(card).toContainText("Difficulty 5");
 
     // a spend for the round: Armor at least 5, the Threshold up 1
     const spend = async (/** @type {string} */ boost) => {
@@ -73,7 +94,8 @@ test("an Investigative point helps a General test, or stands firmer for a round"
       // a card deleted while another seat still slides it in breaks core's notification
       await new Promise((r) => setTimeout(r, 600));
       for (const m of g.messages.filter((/** @type {any} */ x) => x.speaker?.alias === name)) await m.delete();
-      for (const a of g.actors.filter((/** @type {any} */ x) => x.name === name)) await a.delete();
+      for (const a of g.actors.filter((/** @type {any} */ x) => x.name.startsWith(name))) await a.delete();
+      for (const x of g.scenes.filter((/** @type {any} */ y) => y.name.startsWith(name))) await x.delete();
       await g.settings.set("sots-extras", "rules", rules);
     }, /** @type {const} */ ([HERO, was, combat]));
   }

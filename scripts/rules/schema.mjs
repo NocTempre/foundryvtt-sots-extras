@@ -27,6 +27,7 @@ export const RULES = [
   { key: "surpriseRaise", group: "field", page: "SotS p. 77" },
   { key: "wardDivisor", group: "field", page: "SotS p. 76" },
   { key: "generalSpendBonus", group: "abilities", page: "LF p. 4" },
+  { key: "alertRank", group: "abilities", page: "SotS p. 57" },
   { key: "spendSoak", group: "abilities", page: "LF p. 4" },
   { key: "spendThreshold", group: "abilities", page: "LF p. 4" },
   { key: "talentRank", group: "abilities", page: "LF p. 7" },

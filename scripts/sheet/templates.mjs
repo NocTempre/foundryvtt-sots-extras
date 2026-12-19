@@ -6,9 +6,11 @@
 import { MODULE_ID } from "./pack.mjs";
 import { abilityKey } from "./abilities.mjs";
 import { TRACKS, keyOf } from "./layout.mjs";
+import { thresholdFor } from "./foe-build.mjs";
 import { add } from "./lists.mjs";
 import { ranksIn, sidesIn } from "./template-text.mjs";
 import { allegianceKey } from "../importer/allegiance.mjs";
+import { rulesValues } from "../rules/rules.mjs";
 import { getTable } from "../rules/table-store.mjs";
 
 const t = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Homes.Template.${key}`, data) ?? key;
@@ -53,7 +55,13 @@ export async function startFrom(actor, name) {
   await actor.updateEmbeddedDocuments("Item", changes);
   const pages = await allegiancePages();
   const allegiances = sides.reduce((list, s) => add("allegiances", list, foundry.utils.randomID(), { ...s, pool: s.rating, unranked: 0, uuid: pages.get(allegianceKey(s.name)) ?? "" }), /** @type {any[]} */ ([]));
-  await actor.update({ [`flags.${MODULE_ID}.sheet.allegiances`]: allegiances });
+  // the Threshold each track's points bring, once the rules values say
+  const stats = { health: "hitThreshold", morale: "moraleThreshold" };
+  const met = Object.entries(stats).flatMap(([track, stat]) => {
+    const at = of.has(track) ? thresholdFor(/** @type {number} */ (of.get(track)), rulesValues()) : null;
+    return at === null ? [] : [[`system.stats.${stat}`, at]];
+  });
+  await actor.update({ [`flags.${MODULE_ID}.sheet.allegiances`]: allegiances, ...Object.fromEntries(met) });
   const trade = actor.items.find((/** @type {any} */ i) => i.type === "personalDetail" && i.system.slotIndex === -1);
   if (trade) await trade.update({ name });
   else await actor.createEmbeddedDocuments("Item", [{ type: "personalDetail", name, system: { slotIndex: -1 } }]);

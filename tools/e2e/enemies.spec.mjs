@@ -35,11 +35,24 @@ test("the GM sees every hero's Enemies, Grudges and low Repute side by side", as
     await expect(row("Rope makers")).toHaveCount(1);
     expect(await cell("Rope makers", "one")).toBe("1 / 2");
     expect(await cell("Rope makers", "two")).toBe("");
-    expect(await cell("Low Repute", "one")).toBe("2");
+    expect(await cell("Low Repute", "one")).toBe("2 / 2");
+    // a click spends a point against the hero, a right-click gives it back, and an empty cell is no button
+    const spend = async (/** @type {string} */ name, /** @type {string} */ who) => row(name).locator("td").nth(await at(who)).locator("button");
+    await (await spend("Rope makers", "one")).click();
+    await expect.poll(() => cell("Rope makers", "one")).toBe("0 / 2");
+    await (await spend("Rope makers", "one")).click();
+    await (await spend("Low Repute", "one")).click();
+    await expect.poll(() => cell("Low Repute", "one")).toBe("1 / 2");
+    expect(await cell("Rope makers", "one"), "no point left to spend").toBe("0 / 2");
+    await (await spend("Rope makers", "one")).click({ button: "right" });
+    await expect.poll(() => cell("Rope makers", "one")).toBe("1 / 2");
+    await expect(await spend("Rope makers", "two")).toHaveCount(0);
     // a Grudge typed on a sheet shows in the open panel
     await gm.evaluate((x) => /** @type {any} */ (game).actors.get(x).setFlag("sots-extras", "sheet", { allegiances: [{ id: "a", name: "Bell ringers", side: "against", rating: 0, pool: 0, unranked: 3 }] }), id);
     await expect(row("Bell ringers")).toHaveCount(1);
     expect(await cell("Bell ringers", "two")).toBe("3");
+    await (await spend("Bell ringers", "two")).click();
+    await expect.poll(() => cell("Bell ringers", "two")).toBe("2");
     await panel.screenshot({ path: "aia-tmp/shots/enemies/panel.png" });
   } finally {
     await gm.evaluate(async ([name, rules]) => {

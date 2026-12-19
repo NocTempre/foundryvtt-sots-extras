@@ -76,6 +76,9 @@ the Rules values form; what a hero or a fight keeps, on its sheet or screen.
 | --- | --- | --- | --- |
 | Making a hero: steps, build points, younger and older heroes | SotS p. 11, 19, 225 | Done | Quick references; the sheet's building tally |
 | Templates for a new hero | SotS p. 45 | Done | Picked in the building tally; the changes wait for a yes |
+| Alertness and Stealth modifiers | SotS p. 57 | Done | The test dialog: a foe on the lookout or in hiding, and the hero's own Vigilance |
+| Retrying a failed test; a flat cost in points | SotS p. 57, 58 | GM | Points are typed on the sheet |
+| Enemies, Grudges, low Repute | SotS p. 54, 210 | Done | The GM's panel spends them; what a point buys is the GM's |
 | Contests, chases and races; others in on a test | SotS p. 58, 59 | Done | A window on every seat; a question to the others on the test dialog |
 | Ranges, cover and surprise | SotS p. 63 to 77 | Done | Fight screen; the attack's Difficulty |
 | What a weapon's modifiers do | SotS p. 133 | Done | Attack items' tags; a worn weapon's Armor, Grit and lower Threshold |
@@ -90,6 +93,7 @@ the Rules values form; what a hero or a fight keeps, on its sheet or screen.
 | Rest, between adventures, advancement | SotS p. 79, 98 | Done | The GM's rest tool, whole party, with Undo; spends on the sheet |
 | Corruption over an area; a scene's scars | SotS p. 114, 119 | Done | The damage dialog; the scene's own stage |
 | Curses, true names, glyphs | SotS p. 121 to 124 | Done | Sheet lists and the cast's cards; a curse's effect is the GM's |
+| Learning sorcery, unique spells, rituals, death curses | SotS p. 102 to 124 | GM | Read in the Sorcery and Corruption journal |
 | Wealth, Lifestyle, treasure | SotS p. 125 to 130 | Done | Sheet pick; the rest tool works out treasure |
 | What can be carried, what things cost | SotS p. 131 | GM | Read in the Wealth and Lifestyle journal |
 | Gear, protective and sorcerous | SotS p. 134 to 146 | Done | Items that count while worn: Armor, Grit, Threshold, swimming, dodges, lent Corruption, maneuvers |

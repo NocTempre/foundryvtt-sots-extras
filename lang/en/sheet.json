@@ -195,6 +195,12 @@
       "Helped": "The others add {n} to the result.",
       "ManeuverHint": "the effect, such as: drops their weapon",
       "ManeuverAid": "Harder to resist with",
+      "Against": "Against",
+      "Watch": {
+        "alertness": "{name} on the lookout ({n})",
+        "stealth": "{name} in hiding ({n})"
+      },
+      "Notice": "Noticing something (+{n} Alertness)",
       "Swim": "Swimming with {name} (+{n})",
       "Swimming": "{name} in the water +{n}",
       "Boost": "Investigative points for damage ({n} die each)",

@@ -1,0 +1,4 @@
+- The GM spends a hero's Enemy, Grudge and low Repute points straight from the Enemies, Grudges and low Repute panel; a right-click gives one back. Low Repute uses the circles beside the hero's Lifestyle.
+- A Stealth test can name a foe on the lookout or in hiding, and its Alertness or Stealth changes the Difficulty. A hero's ranks of Vigilance help on a test to notice something.
+- A hero started from a template gets the Thresholds their Health and Morale bring.
+- The core book's chapters on sorcery and on wealth import as journals for the GM: learning sorcery, unique spells, rituals, death curses, treasure and what can be carried.

@@ -120,6 +120,9 @@ export async function rollTest(item, options = {}) {
   // what the gear on the hero does here: points it lends to Sorcery, weight in the water, help with a Maneuver
   const lends = key === "sorcery" && typeof pointBonus === "number" ? lent(actor) : [];
   const swim = key === "athletics" ? wornFor(actor, "swim")[0] : undefined;
+  // a foe's senses against one who sneaks, its stealth against one who looks for it, and the hero's own Alertness
+  const watched = key === "stealth" ? watchers() : [];
+  const alert = combat || item.system.linkToResource ? 0 : Math.trunc(Number(rules.alertRank) || 0) * Number((actor?.items ?? []).find((/** @type {any} */ i) => abilityKey(i, MODULE_ID) === "vigilance")?.system.rating ?? 0);
   const maneuvers = combat && ("maneuverLoss" in rules || optionOn("maneuverTest"));
   const aids = maneuvers ? maneuverHelp(actor, weapons) : [];
   const choose = (/** @type {string} */ label, /** @type {string} */ name, /** @type {{id: string, label: string}[]} */ options) =>
@@ -139,6 +142,8 @@ export async function rollTest(item, options = {}) {
       choose(t("Best", { n: rules.bestBonus }), "best", best.map((e) => ({ id: e.id, label: e.text }))) +
       choose(t("Point", { n: pointBonus }), "point", points.flatMap((/** @type {any} */ i) => Array.from({ length: key === "sorcery" && isCorruption(i) ? Number(i.system.pool) : 1 }, (_, n) => ({ id: `${i.id}:${n + 1}`, label: n ? `${i.name} ×${n + 1} (+${(n + 1) * Number(pointBonus)})` : `${i.name} (${i.system.pool})` }))).concat(lends.flatMap((w) => Array.from({ length: w.n }, (_, n) => ({ id: `${w.id}:${n + 1}`, label: `${w.name} ×${n + 1} (+${(n + 1) * Number(pointBonus)})` }))))) +
       (swim ? `<div class="form-group"><label>${esc(t("Swim", { n: swim.n, name: swim.name }))}</label><input type="checkbox" name="swim"></div>` : "") +
+      choose(t("Against"), "watch", watched.map((w) => ({ id: w.id, label: w.label }))) +
+      (alert ? `<div class="form-group"><label>${esc(t("Notice", { n: alert }))}</label><input type="checkbox" name="notice"></div>` : "") +
       (maneuvers ? field(t("Maneuver"), "maneuver", "", { type: "text", placeholder: t("ManeuverHint") }) : "") +
       choose(t("ManeuverAid"), "aid", aids.map((w) => ({ id: w.id, label: `${w.name} (+${w.n})` }))) +
       (combat ? teamField(actor) + damageFields(actor) : ""),
@@ -185,6 +190,12 @@ export async function rollTest(item, options = {}) {
     raise.total += swim.n;
     raise.parts.push(t("Swimming", { n: swim.n, name: swim.name }));
   }
+  const watch = watched.find((w) => w.id === got.watch);
+  if (watch) {
+    raise.total += watch.n;
+    raise.parts.push(watch.label);
+  }
+  if (alert && got.notice) bonus += alert;
   const aid = aids.find((w) => w.id === got.aid);
   // the system rolls 1d6 plus the spend against the Difficulty; a bonus lowers
   // it and the bands raise it, so its verdict and the card's hit lines agree
@@ -200,6 +211,23 @@ export async function rollTest(item, options = {}) {
   // a weapon that reloads is empty once it is shot
   if (weapon && hasTag([...weapon.system.tags], "reload")) await weapon.setFlag(MODULE_ID, "unloaded", true);
   return true;
+}
+
+/**
+ * The foes whose Alertness or Stealth a Stealth test may meet: the ones
+ * targeted, else the ones on the viewed scene, whose sheet has a number there.
+ * @returns {{id: string, n: number, label: string}[]}
+ */
+function watchers() {
+  const targeted = targetsNow().map((x) => /** @type {any} */ (foundry.utils.fromUuidSync(x.uuid))?.actor);
+  const placed = /** @type {any[]} */ (/** @type {any} */ (game.scenes)?.viewed?.tokens?.contents ?? []).filter((x) => !x.hidden).map((x) => x.actor);
+  const foes = new Map((targeted.length ? targeted : placed).filter((/** @type {any} */ a) => a?.type === "npc").map((/** @type {any} */ a) => [a.name, a]));
+  const signed = (/** @type {number} */ n) => (n < 0 ? `−${-n}` : `+${n}`);
+  return [...foes.values()].flatMap((a) => ["alertness", "stealth"].flatMap((what) => {
+    const stat = a.system.stats?.[what];
+    const n = Math.trunc(Number(stat?.value ?? stat) || 0);
+    return n ? [{ id: `${a.id}:${what}`, n, label: t(`Watch.${what}`, { name: a.name, n: signed(n) }) }] : [];
+  }));
 }
 
 /**

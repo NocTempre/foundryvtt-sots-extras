@@ -9,7 +9,8 @@
  * toggle in a group of its own in Foundry's scene controls, on every seat.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { againstHeroes } from "./against.mjs";
+import { inTurn } from "../sheet/writes.mjs";
+import { againstHeroes, stepAgainst } from "./against.mjs";
 import { bandColumns } from "./bands.mjs";
 import { betweenOffered, openBetween } from "./between.mjs";
 import { contest, contestsOffered, openContest } from "./contest.mjs";
@@ -68,14 +69,14 @@ function bandLines(track, rows) {
 /**
  * What a reference shows now; empty while the world holds none of it.
  * @param {string} id
- * @returns {{page: string, none?: string, heads?: string[], rows?: {text: string, prose: boolean}[][], bands?: object[], parts?: object[]}}
+ * @returns {{page: string, none?: string, heads?: string[], rows?: {text: string, prose: boolean, spend?: {actor: string, kind: string, entry: string}}[][], bands?: object[], parts?: object[]}}
  */
 function contentOf(id) {
   if (id === AGAINST) {
-    const heroes = /** @type {any[]} */ (game.actors?.contents ?? []).filter((a) => a.type === "pc" && a.hasPlayerOwner).map((a) => ({ name: a.name, allegiances: a.getFlag(MODULE_ID, "sheet")?.allegiances, lifestyle: a.getFlag(MODULE_ID, "sheet")?.lifestyleLevel }));
+    const heroes = /** @type {any[]} */ (game.actors?.contents ?? []).filter((a) => a.type === "pc" && a.hasPlayerOwner).map((a) => ({ id: a.id, name: a.name, allegiances: a.getFlag(MODULE_ID, "sheet")?.allegiances, lifestyle: a.getFlag(MODULE_ID, "sheet")?.lifestyleLevel, marks: a.getFlag(MODULE_ID, "sheet")?.lifestyleMarks }));
     const lines = againstHeroes(heroes, getTable("lifestyle"));
     const cell = (/** @type {string} */ text) => ({ text, prose: false });
-    return { page: "", none: t(`${id}.Empty`), ...(lines.length ? { heads: ["", t(`${id}.Faction`), ...heroes.map((h) => h.name)], rows: lines.map((l, i) => [cell(l.kind === lines[i - 1]?.kind ? "" : t(`${id}.${l.kind}`)), cell(l.faction), ...l.cells.map(cell)]) } : {}) };
+    return { page: "", none: t(`${id}.Empty`), ...(lines.length ? { heads: ["", t(`${id}.Faction`), ...heroes.map((h) => h.name)], rows: lines.map((l, i) => [cell(l.kind === lines[i - 1]?.kind ? "" : t(`${id}.${l.kind}`)), cell(l.faction), ...l.cells.map((text, h) => ({ ...cell(text), ...(l.entries[h] ? { spend: { actor: heroes[h].id, kind: l.kind, entry: l.entries[h] } } : {}) }))]) } : {}) };
   }
   const values = VALUES[id];
   if (values) {
@@ -110,7 +111,26 @@ class ReferenceApp extends HandlebarsApplicationMixin(ApplicationV2) {
     classes: ["sots-extras", "sots-reference"],
     window: { resizable: true, minimizable: true },
     position: { height: "auto" },
+    actions: { spend: { handler: ReferenceApp.#onSpend, buttons: [0, 2] } },
   });
+
+  /**
+   * The GM spends a point against a hero; a right-click gives it back.
+   * @param {PointerEvent} event
+   * @param {HTMLElement} target
+   */
+  static async #onSpend(event, target) {
+    event.preventDefault();
+    const { actor: id = "", kind, entry = "" } = target.dataset;
+    const actor = /** @type {any} */ (game.actors?.get(id));
+    if (!actor || !game.user?.isGM) return;
+    await inTurn(actor, () => {
+      const sheet = actor.getFlag(MODULE_ID, "sheet") ?? {};
+      const low = Math.max(0, -Number(getTable("lifestyle")[Number(sheet.lifestyleLevel) - 1]?.repute || 0));
+      const change = stepAgainst(sheet, /** @type {"Enemy"|"Grudge"|"Repute"} */ (kind), entry, event.button === 2 ? 1 : -1, low);
+      return change ? actor.setFlag(MODULE_ID, "sheet", change) : undefined;
+    });
+  }
 
   static PARTS = { main: { template: `modules/${MODULE_ID}/templates/reference.hbs` } };
 

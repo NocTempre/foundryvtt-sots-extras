@@ -26,7 +26,7 @@ test("a new hero starts from a template", async ({ gm, player }) => {
     const sheet = player.locator(".sots-hero").first();
     await expect(sheet).toBeVisible();
     await expect(sheet.locator(".sots-build-start")).toHaveCount(0);
-    await gm.evaluate((row) => /** @type {any} */ (game).settings.set("sots-extras", "rules", { buildGeneral: 20, tables: { heroTemplates: [row] } }), ROW);
+    await gm.evaluate((row) => /** @type {any} */ (game).settings.set("sots-extras", "rules", { buildGeneral: 20, thresholdRank: 9, thresholdHigh: 6, thresholdLow: 5, tables: { heroTemplates: [row] } }), ROW);
     const start = sheet.locator(".sots-build-start");
     await start.locator("select").selectOption(ROW.name);
     await start.locator("button").click();
@@ -37,6 +37,8 @@ test("a new hero starts from a template", async ({ gm, player }) => {
     await expect.poll(ranks).toEqual({ Charm: [2, 2], "Liar’s Tell": [1, 1], Athletics: [4, 4], Sway: [9, 9], Health: [8, 8], Morale: [10, 10] });
     await expect(player.locator("#notifications .notification", { hasText: "Juggling 3" })).toBeVisible();
     await expect.poll(() => gm.evaluate((a) => /** @type {any} */ (game).actors.get(a).getFlag("sots-extras", "sheet").allegiances.map((/** @type {any} */ x) => [x.name, x.side, x.rating]), id)).toEqual([["Lamp Wardens", "for", 2], ["Moths", "against", 1]]);
+    // the Thresholds those tracks bring
+    await expect.poll(() => gm.evaluate((a) => { const s = /** @type {any} */ (game).actors.get(a).system.stats; return [s.hitThreshold, s.moraleThreshold].map((x) => Number(x?.value ?? x)); }, id)).toEqual([5, 6]);
     await expect(sheet.locator("[data-line=general] b")).toHaveText("13");
     await player.screenshot({ path: "aia-tmp/shots/templates/started.png" });
   } finally {

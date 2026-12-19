@@ -88,6 +88,7 @@
         "Enemy": "Enemies",
         "Grudge": "Grudges",
         "Repute": "Low Repute",
+        "Spend": "Click to spend a point against the hero; right-click to give it back",
         "Empty": "No hero has an Enemy, a Grudge or low Repute."
       }
     }

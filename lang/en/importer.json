@@ -42,6 +42,7 @@
         "gm": "GM advice ({book})",
         "city": "The city ({book})",
         "world": "The world ({book})",
+        "sorcery": "Sorcery and Corruption ({book})",
         "wealth": "Wealth and Lifestyle ({book})"
       },
       "HooksPack": "Plot hooks: {book}",

@@ -89,7 +89,7 @@ test("a curse, a glyph, and a true name", async ({ gm, player }) => {
     await dialog.locator("[name=item]").selectOption({ label: "Athletics (1/6)" });
     await dialog.locator("[name=n]").fill("2");
     await dialog.locator("button[data-action=ok]").click();
-    await expect(names.locator("[data-action=claimOwn]")).toHaveText("Claim my 1 tokens");
+    await expect(names.locator("[data-action=claimOwn]")).toHaveText("Claim my tokens (1)");
     expect(await pool("Athletics")).toBe(3);
     await player.screenshot({ path: "aia-tmp/shots/names/name.png" });
 

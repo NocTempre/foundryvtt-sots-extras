@@ -171,4 +171,7 @@
 
 .sots-extras .sots-names-calls > button {
   width: auto;
+  padding: 2px 0.5rem;
+  border: 1px solid var(--sots-extras-ink);
+  color: var(--sots-extras-ink);
 }

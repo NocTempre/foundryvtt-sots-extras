@@ -468,7 +468,7 @@
       "Known": "True names I know, a line each",
       "Call": "Call on it",
       "Used": "Called on this adventure",
-      "Claim": "Claim my {n} tokens",
+      "Claim": "Claim my tokens ({n})",
       "Own": "my own tokens",
       "CallTitle": "True name: {name}",
       "For": "It gives",

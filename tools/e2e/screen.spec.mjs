@@ -131,6 +131,20 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     await drawer(gm, "clues");
     await gm.screenshot({ path: `${SHOTS}/screen-gm.png` });
     await player.screenshot({ path: `${SHOTS}/screen-player.png` });
+    // a scene with a background picture of its own has it behind the stage on both seats, and gives it up again
+    const paint = (/** @type {string|null} */ src) => gm.evaluate((v) => /** @type {any} */ (canvas).level.update({ "background.src": v }), src);
+    const backdrop = (/** @type {import("@playwright/test").Page} */ p) => p.locator("#sots-extras-dashboard").evaluate((el) => getComputedStyle(el).backgroundImage);
+    await paint("ui/backgrounds/setup.webp");
+    for (const p of [gm, player]) {
+      await expect.poll(() => backdrop(p), { timeout: 15_000 }).toContain("setup.webp");
+      await p.waitForFunction(() => /** @type {any} */ (canvas).ready);
+      await p.evaluate(() => /** @type {any} */ (globalThis).ui.notifications?.clear());
+      expect(await unreadable(p, [".sots-screen-speaker", ".sots-screen-presented"]), "what the stage covers over a painting").toEqual([]);
+    }
+    await gm.screenshot({ path: `${SHOTS}/painted-gm.png` });
+    await player.screenshot({ path: `${SHOTS}/painted-player.png` });
+    await paint(null);
+    for (const p of [gm, player]) await expect.poll(() => backdrop(p), { timeout: 15_000 }).not.toContain("setup.webp");
 
     // the GM's Map switch is the table's: both middles draw the scenes by their links, inside the screen
     await rail(gm, "map");

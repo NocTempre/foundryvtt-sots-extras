@@ -158,7 +158,7 @@ export function routed(from) {
 }
 
 /** Circles the sheet prints: per investigative ability, per General ability, the track's ends, per Allegiance line. */
-export const CIRCLES = { investigative: 5, general: 15, trackMin: -12, trackMax: 15, allegiance: 5, allegianceLines: 5, lifestyle: 2, best: 3 };
+export const CIRCLES = { investigative: 5, general: 15, trackMin: -12, trackMax: 15, foeMin: 0, allegiance: 5, allegianceLines: 5, lifestyle: 2, best: 3 };
 
 /** The General circle the sheet marks with its Talent (1-based). */
 export const TALENT_CIRCLE = 8;
@@ -262,6 +262,24 @@ export function trackCircles(current, max) {
   const out = [];
   for (let n = CIRCLES.trackMin; n <= CIRCLES.trackMax; n++) out.push({ n, held: max > 0 && n <= current, current: n === current, max: n === max, below: n < 0 });
   return out;
+}
+
+/**
+ * A track as the quick views draw it: a bubble for each point it stands at and
+ * none for what is lost, the last one carrying the number. Above 0 they are
+ * bright; below it they stack up again, one a point, each in its band's shade.
+ * At 0 one empty bubble says so.
+ * @param {number} value
+ * @param {(n: number) => number} [bandAt] the band a value sits in, once the book's are imported
+ * @returns {{n: number, band: number, last: boolean, empty: boolean}[]}
+ */
+export function bubbles(value, bandAt = () => 1) {
+  if (!value) return [{ n: 0, band: 0, last: true, empty: true }];
+  const step = Math.sign(value);
+  return Array.from({ length: Math.abs(value) }, (_, i) => {
+    const n = (i + 1) * step;
+    return { n, band: step > 0 ? 0 : Math.max(1, bandAt(n)), last: n === value, empty: false };
+  });
 }
 
 /**

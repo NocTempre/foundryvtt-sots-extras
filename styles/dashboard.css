@@ -860,28 +860,6 @@
   font-size: 0.9375rem;
 }
 
-.sots-extras.sots-dashboard .sots-fight-pips {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 2px;
-}
-
-.sots-extras.sots-dashboard .sots-fight-pips i {
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 50%;
-  background: var(--sots-extras-health);
-}
-
-.sots-extras.sots-dashboard .sots-fight-pips i.is-empty,
-.sots-extras.sots-dashboard .sots-fight-pips.is-morale i.is-empty {
-  background: var(--sots-extras-empty);
-}
-
-.sots-extras.sots-dashboard .sots-fight-pips.is-morale i {
-  background: var(--sots-extras-morale);
-}
-
 /* the bar that sizes the drawer sits on its edge (scripts/dividers.mjs) */
 .sots-extras.sots-dashboard :where(.sots-screen-body > .sots-divider) {
   display: none;

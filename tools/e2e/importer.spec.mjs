@@ -50,12 +50,13 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
     /** @type {Awaited<ReturnType<typeof held>>|null} */
     let first = null;
     // the server's book folder may hold the PDF from an earlier run: Foundry offers no delete
-    const wasHeld = await gm.evaluate(() => /** @type {any} */ (foundry).applications.apps.FilePicker.implementation.browse("data", "sots-extras-books").then((/** @type {any} */ r) => r.files.some((/** @type {string} */ p) => p.endsWith("/lf.pdf")), () => false));
-    // every book stands on the shelf: one can be imported, the rest are stamped, and each not saved on the server says where to buy it
+    const saved = await gm.evaluate(() => /** @type {any} */ (foundry).applications.apps.FilePicker.implementation.browse("data", "sots-extras-books").then((/** @type {any} */ r) => r.files.filter((/** @type {string} */ p) => p.endsWith(".pdf")), () => /** @type {string[]} */ ([])));
+    const wasHeld = saved.some((/** @type {string} */ p) => p.endsWith("/lf.pdf"));
+    // every book stands on the shelf: two can be imported, the rest are stamped, and each not saved on the server says where to buy it
     await expect(app.locator(".sots-importer-book")).toHaveCount(4);
-    await expect(app.locator(".sots-importer-soon")).toHaveText([/Coming Soon/, /Coming Soon/, /Coming Soon/]);
+    await expect(app.locator(".sots-importer-soon")).toHaveText([/Coming Soon/, /Coming Soon/]);
     for (const b of await app.locator(".sots-importer-soon button").all()) await expect(b).toBeDisabled();
-    await expect(app.locator(".sots-importer-buy")).toHaveText(Array.from({ length: wasHeld ? 3 : 4 }, () => "Buy here"));
+    await expect(app.locator(".sots-importer-buy")).toHaveText(Array.from({ length: 4 - saved.length }, () => "Buy here"));
     for (const a of await app.locator(".sots-importer-buy").all()) expect(await a.getAttribute("href")).toMatch(/^https:\/\/pelgranepress\.com\//);
     await gm.screenshot({ path: "aia-tmp/shots/importer-shelf.png" });
     for (const round of [1, 2]) {

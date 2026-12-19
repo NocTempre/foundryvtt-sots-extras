@@ -1021,27 +1021,32 @@
   border: 0;
 }
 
-.sots-extras .sots-statbox input {
+.sots-extras .sots-statbox input,
+.sots-extras .sots-statbox output {
   height: 1.375rem;
   border: 1.2px solid var(--sots-extras-ink);
   text-align: center;
 }
 
-.sots-extras .sots-statbox input:nth-of-type(1) {
+.sots-extras .sots-statbox input:nth-of-type(1),
+.sots-extras .sots-statbox output:nth-of-type(1) {
   border-radius: 0.5rem 0 0;
 }
 
-.sots-extras .sots-statbox input:nth-of-type(2) {
+.sots-extras .sots-statbox input:nth-of-type(2),
+.sots-extras .sots-statbox output:nth-of-type(2) {
   border-left: 0;
   border-radius: 0 0.5rem 0 0;
 }
 
-.sots-extras .sots-statbox input:nth-of-type(3) {
+.sots-extras .sots-statbox input:nth-of-type(3),
+.sots-extras .sots-statbox output:nth-of-type(3) {
   border-top: 0;
   border-radius: 0 0 0 0.5rem;
 }
 
-.sots-extras .sots-statbox input:nth-of-type(4) {
+.sots-extras .sots-statbox input:nth-of-type(4),
+.sots-extras .sots-statbox output:nth-of-type(4) {
   border-top: 0;
   border-left: 0;
   border-radius: 0 0 0.5rem;
@@ -2105,10 +2110,10 @@
   min-width: 0;
 }
 
-/* Health and Morale as two bars: each band in its colour up to the value */
+/* Health and Morale, each with its steps and its band's name */
 .sots-extras.sots-mini .sots-mini-tracks {
   display: grid;
-  grid-template-columns: 4.2em auto 1fr auto 3.2em 6.5em;
+  grid-template-columns: 4.2em auto 1fr auto 6.5em;
   gap: 0.1875rem 0.25rem;
   align-items: center;
 }
@@ -2129,69 +2134,50 @@
   color: #3156a6;
 }
 
-.sots-extras.sots-mini .sots-mini-bar {
-  position: relative;
-  height: 0.875rem;
-  overflow: hidden;
-  border: 1px solid #6e1f17;
-  background: #f8f1e4;
+/* the quick views' tracks: a bubble a point, the last one larger with the number; below 0 they stack in the bands' darkening shades */
+.sots-extras .sots-bubbles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  align-items: center;
 }
 
-.sots-extras.sots-mini .sots-mini-bar.is-morale {
-  border-color: #3156a6;
+.sots-extras .sots-bubble {
+  --sots-extras-shade: var(--sots-extras-dot, var(--sots-extras-ink));
+
+  box-sizing: border-box;
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 1px solid var(--sots-extras-shade);
+  border-radius: 50%;
+  background: var(--sots-extras-shade);
 }
 
-.sots-extras.sots-mini .sots-mini-bar i {
-  position: absolute;
-  top: 0;
-  bottom: 0;
+.sots-extras .sots-bubble[data-band="1"] {
+  --sots-extras-shade: color-mix(in srgb, var(--sots-extras-dot, var(--sots-extras-ink)) 72%, black);
 }
 
-/* Health in red, Morale in the quick reference's blue: each band a deeper shade, the last its slate */
-.sots-extras.sots-mini .is-health .is-band0 {
-  background: #c46a5e;
+.sots-extras .sots-bubble[data-band="2"] {
+  --sots-extras-shade: color-mix(in srgb, var(--sots-extras-dot, var(--sots-extras-ink)) 46%, black);
 }
 
-.sots-extras.sots-mini .is-health .is-band1 {
-  background: #a3392d;
+.sots-extras .sots-bubble[data-band="3"] {
+  --sots-extras-shade: color-mix(in srgb, var(--sots-extras-dot, var(--sots-extras-ink)) 20%, black);
 }
 
-.sots-extras.sots-mini .is-health .is-band2 {
-  background: #6e1f17;
+.sots-extras .sots-bubble.is-last {
+  display: grid;
+  place-items: center;
+  width: 1.375rem;
+  height: 1.375rem;
+  color: var(--sots-extras-cream);
+  font: 700 0.9375rem/1 "EB Garamond", Georgia, serif;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
-.sots-extras.sots-mini .is-morale .is-band0 {
-  background: #7181bf;
-}
-
-.sots-extras.sots-mini .is-morale .is-band1 {
-  background: #3156a6;
-}
-
-.sots-extras.sots-mini .is-morale .is-band2 {
-  background: #223c78;
-}
-
-.sots-extras.sots-mini .sots-mini-bar .is-band3 {
-  background: #1e252c;
-}
-
-/* what the track has lost, washed out over its bands */
-.sots-extras.sots-mini .sots-mini-rest {
-  right: 0;
-  background: rgb(248 241 228 / 78%);
-}
-
-.sots-extras.sots-mini .sots-mini-zero {
-  width: 2px;
-  margin-left: -1px;
-  background: #f3ece0;
-}
-
-.sots-extras.sots-mini output {
-  font-size: 1.0625rem;
-  font-weight: 700;
-  text-align: right;
+.sots-extras .sots-bubble.is-empty {
+  background: none;
+  color: var(--sots-extras-dot, var(--sots-extras-ink));
 }
 
 .sots-extras.sots-mini .sots-mini-band {
@@ -2219,11 +2205,6 @@
 
 .sots-extras.sots-mini .sots-mini-general .sots-pips {
   flex-wrap: wrap;
-}
-
-.sots-extras.sots-mini .sots-mini-dim {
-  color: #5b5348;
-  font-size: 0.8125rem;
 }
 
 /* A clue's sheet: the warm page under a night band, the GM's part on wine */
@@ -2551,12 +2532,12 @@
   font-size: 1.0625rem;
 }
 
-/* the scene screen's pips sit in a box that borrows its class, without its window frame */
-.sots-extras.sots-dashboard.sots-mini-fight {
-  display: block;
-  color: inherit;
+/* the small view's two tracks, side by side */
+.sots-extras .sots-fight-tracks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
   font-size: 0.8125rem;
-  box-shadow: none;
 }
 
 .sots-extras .sots-mini-trackcell {

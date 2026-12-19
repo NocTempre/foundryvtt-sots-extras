@@ -54,8 +54,8 @@ export function foeUpdate(values) {
       continue;
     }
     if (field === "health" || field === "morale") {
-      // a foe starts unhurt: its track full, down to the low end the blank sheet prints
-      update[`system.resources.${field}.min`] = CIRCLES.trackMin;
+      // a foe starts unhurt: its track full, and it is out of the fight at 0
+      update[`system.resources.${field}.min`] = CIRCLES.foeMin;
       update[`system.resources.${field}.max`] = value;
       update[`system.resources.${field}.value`] = value;
     } else if (field === "name") update.name = String(value).replace(/\s*\n\s*/g, " ");
@@ -105,8 +105,8 @@ export function foeFields(foe) {
     update[`system.stats.${soak}`] = track.soak;
     if (track.threshold !== null) update[`system.stats.${threshold}`] = track.threshold;
     else if (!track.none) misses.push(threshold);
-    // a foe starts unhurt: its track full, down to the low end the blank sheet prints
-    if (track.max !== null) Object.assign(update, { [`system.resources.${key}.min`]: CIRCLES.trackMin, [`system.resources.${key}.max`]: track.max, [`system.resources.${key}.value`]: track.max });
+    // a foe starts unhurt: its track full, and it is out of the fight at 0
+    if (track.max !== null) Object.assign(update, { [`system.resources.${key}.min`]: CIRCLES.foeMin, [`system.resources.${key}.max`]: track.max, [`system.resources.${key}.value`]: track.max });
     else if (!track.none) misses.push(key);
   }
   if (foe.refresh === null) misses.push("refresh");

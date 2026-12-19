@@ -83,7 +83,7 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
       editable: this.isEditable,
       isGM: Boolean(game.user?.isGM),
       tracks: TRACKS.map(({ name, key, threshold, soak, soakLabel }) => ({
-        name, key, value: num(res[key]?.value), max: num(res[key]?.max), min: Number(res[key]?.min ?? CIRCLES.trackMin), circles: trackCircles(num(res[key]?.value), num(res[key]?.max)),
+        name, key, value: num(res[key]?.value), max: num(res[key]?.max), min: Number(res[key]?.min ?? CIRCLES.foeMin), circles: trackCircles(num(res[key]?.value), num(res[key]?.max)),
         // the book gives this track per Hero: the GM scales it to the table
         perHero: Boolean(foe.perHero?.[key]),
         none: lacksTrack(actor, key),
@@ -116,12 +116,12 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
     const data = /** @type {any} */ (super._processFormData(event, form, formData));
     const res = data.system?.resources;
     if (res) {
-      // the low end typed on the sheet, else the one the foe keeps, else the blank sheet's
+      // the low end typed on the sheet, else the one the foe keeps, else 0, where a foe is out of the fight
       const kept = /** @type {any} */ (this.document).system.resources ?? {};
-      const low = (/** @type {any} */ r, /** @type {string} */ key) => (r.min !== undefined && r.min !== "" ? Math.min(0, num(r.min)) : Number(kept[key]?.min ?? CIRCLES.trackMin));
+      const low = (/** @type {any} */ r, /** @type {string} */ key) => (r.min !== undefined && r.min !== "" ? Math.min(0, num(r.min)) : Number(kept[key]?.min ?? CIRCLES.foeMin));
       for (const [key, r] of Object.entries(res)) {
         // a track nobody has filled in stays unwritten
-        if (!kept[key] && !num(/** @type {any} */ (r).value) && !num(/** @type {any} */ (r).max) && low(r, key) === CIRCLES.trackMin) delete res[key];
+        if (!kept[key] && !num(/** @type {any} */ (r).value) && !num(/** @type {any} */ (r).max) && low(r, key) === CIRCLES.foeMin) delete res[key];
         else {
           const max = num(/** @type {any} */ (r).max);
           // a track given its first maximum is full
@@ -334,7 +334,7 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
     const n = num(target.dataset.n);
     const refill = event.type === "contextmenu";
     // the low end the GM typed stays
-    await actor.update({ [`system.resources.${what}`]: { min: Number(r.min ?? CIRCLES.trackMin), max: num(r.max), value: refill ? num(r.max) : n } });
+    await actor.update({ [`system.resources.${what}`]: { min: Number(r.min ?? CIRCLES.foeMin), max: num(r.max), value: refill ? num(r.max) : n } });
   }
 
   /**

@@ -6,13 +6,13 @@
  */
 import { MODULE_ID } from "./pack.mjs";
 import { CIRCLES, TRACKS, circles, clickValue } from "./layout.mjs";
-import { ABILITIES } from "./abilities.mjs";
-import { abilitiesByKey } from "./hero-sheet.mjs";
+import { ABILITIES, abilityKey } from "./abilities.mjs";
+import { groupColor } from "./ability-groups.mjs";
+import { abilitiesByKey, grantedColors, quickTrack } from "./hero-sheet.mjs";
 import { rollTest } from "./rolls.mjs";
-import { trackBar } from "./track-bar.mjs";
 import { bandName } from "../rules/band-watch.mjs";
 import { bandOf, edgesOf } from "../rules/bands.mjs";
-import { getTable } from "../rules/table-store.mjs";
+import { getTable, paletteColor } from "../rules/table-store.mjs";
 
 const ID = "sots-extras-mini";
 
@@ -32,29 +32,26 @@ async function show() {
     return;
   }
   const byKey = abilitiesByKey(actor);
-  const pct = (/** @type {number} */ n) => `${(n * 100).toFixed(2)}%`;
   const tracks = TRACKS.map(({ name, key }) => {
     const item = byKey.get(key);
     const pool = Number(item?.system.pool ?? 0);
-    const rating = Number(item?.system.rating ?? 0);
     const track = /** @type {"health"|"morale"} */ (key);
     const edges = edgesOf(getTable(`${track}Bands`));
-    const bar = trackBar(pool, rating, Number(item?.system.min ?? CIRCLES.trackMin), edges);
-    const band = edges ? bandOf(pool, edges) : pool < 0 ? 3 : 0;
     return {
-      name, key, id: item?.id ?? "", pool, rating, band,
+      name, key, id: item?.id ?? "", pool,
+      // what it stands at now, in the palette's colour
+      bubbles: quickTrack(key, pool),
+      color: paletteColor(key),
       // the band it sits in, named as the book names it once imported
-      bandName: edges ? bandName(track, band) : "",
-      segments: bar.segments.map((s) => ({ band: s.band, left: pct(s.from), width: pct(s.to - s.from) })),
-      fill: pct(bar.fill),
-      zero: pct(bar.zero),
+      bandName: edges ? bandName(track, bandOf(pool, edges)) : "",
     };
   }).filter((x) => x.id);
+  const granted = grantedColors(actor);
   const general = ABILITIES.filter((a) => a.kind === "general").map((a) => byKey.get(a.key))
     .filter((item) => item && Number(item.system.rating ?? 0) > 0)
     .map((item) => {
       const rating = Number(item.system.rating ?? 0);
-      return { id: item.id, name: item.name, circles: circles(rating, rating, Number(item.system.pool ?? 0)) };
+      return { id: item.id, name: item.name, color: granted(item, abilityKey(item, MODULE_ID)) || groupColor("General"), circles: circles(rating, rating, Number(item.system.pool ?? 0)) };
     });
   const html = await foundry.applications.handlebars.renderTemplate(`modules/${MODULE_ID}/templates/mini-sheet.hbs`, { actor: { id: actor.id, name: actor.name, img: actor.img }, tracks, general });
   const el = was ?? Object.assign(document.createElement("aside"), { id: ID, className: "sots-extras sots-mini" });

@@ -196,7 +196,7 @@ function actorOf(uuid) {
  */
 function current(actor, track) {
   const item = actor.items?.find((/** @type {any} */ i) => i.system?.linkToResource && i.system?.resourceId === track);
-  return item ? { item, value: num(item.system.pool), min: num(item.system.min) } : { item: null, value: num(actor.system.resources?.[track]?.value), min: Number(actor.system.resources?.[track]?.min ?? CIRCLES.trackMin) };
+  return item ? { item, value: num(item.system.pool), min: num(item.system.min) } : { item: null, value: num(actor.system.resources?.[track]?.value), min: Number(actor.system.resources?.[track]?.min ?? (actor.type === "pc" ? CIRCLES.trackMin : CIRCLES.foeMin)) };
 }
 
 /**

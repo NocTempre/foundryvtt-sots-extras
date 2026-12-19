@@ -1,0 +1,3 @@
+- The mini sheet and the hero sheet's small view show Health and Morale as bubbles, one a point with the last one numbered, bright above 0 and darker the further below it; abilities' dots take the sheet's colours.
+- The card of whoever is up in a fight shows Thresholds, Armor and Grit in the sheet's own box.
+- A foe is out of the fight at 0: an imported or new foe's tracks stop there, and the GM can set a lower end for the few that go on. Foes already in a world keep theirs.

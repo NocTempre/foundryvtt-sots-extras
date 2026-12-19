@@ -24,7 +24,7 @@
  * Phase 0: values are entered, rolled and tracked; no rule effect is
  * automated. Rolls go through the system's own test and spend.
  */
-import { CIRCLES, GENDERS, INVESTIGATIVE, TALENT_CIRCLE, TRACKS, circles, clickValue, hitTracks, routeFrom, routed, talentIn, trackCircles } from "./layout.mjs";
+import { CIRCLES, GENDERS, INVESTIGATIVE, TALENT_CIRCLE, TRACKS, bubbles, circles, clickValue, hitTracks, routeFrom, routed, talentIn, trackCircles } from "./layout.mjs";
 import { ability, abilityKey, defaultRole, keysFor, roleOf } from "./abilities.mjs";
 import { add, isList, move, read, remove, update } from "./lists.mjs";
 import { groupAbilities, sortAfter } from "./groups.mjs";
@@ -68,6 +68,28 @@ export function abilitiesByKey(actor) {
     if (key && !map.has(key)) map.set(key, item);
   }
   return map;
+}
+
+/**
+ * The colour of what an Ancestry grants a hero, which its dots take in place
+ * of their group's: empty for every other ability.
+ * @param {any} actor
+ * @returns {(item: any, key: string) => string}
+ */
+export function grantedColors(actor) {
+  const origin = actor.items.find(isOrigin);
+  const granted = new Set(origin?.system.kind === "ancestry" ? origin.system.abilities : []);
+  return (item, key) => ([key, item.getFlag(MODULE_ID, "source"), item._stats?.compendiumSource, item._stats?.duplicateSource].some((x) => x && granted.has(x)) ? paletteColor("ancestry") : "");
+}
+
+/**
+ * A hero's track for the quick views, its bubbles below 0 shaded by the bands.
+ * @param {string} key the track's
+ * @param {number} pool
+ */
+export function quickTrack(key, pool) {
+  const edges = edgesOf(getTable(`${key}Bands`));
+  return bubbles(pool, edges ? (n) => bandOf(n, edges) : undefined);
 }
 
 /** @param {any} item */
@@ -117,13 +139,6 @@ function talentOf(item) {
 
 /** The client setting that picks the hero sheet's layout: page tabs, or the full printed page. */
 export const LAYOUT = "sheetLayout";
-
-/**
- * A track as the fight's pips (the scene screen's look): filled up to its value, at most a dozen.
- * @param {number} value
- * @param {number} max
- */
-const pips = (value, max) => Array.from({ length: Math.min(12, Math.max(0, max)) }, (_, i) => i < value);
 
 /** The client setting that holds the heroes this user keeps shrunk to the mini view, by actor id. */
 export const MINI = "sheetMini";
@@ -284,8 +299,8 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
         .filter((/** @type {any} */ i) => i.type === type && !i.system.linkToResource)
         .map((/** @type {any} */ item) => ({ id: item.id, name: item.name, category: String(item.system.categoryId ?? ""), sort: Number(item.sort ?? 0), key: abilityKey(item, MODULE_ID) || item.id, isNew: item.name === t("NewAbility"), item, ...numbers(item) }));
     // what an Ancestry grants stays in its own group, its dots in the Ancestry's colour
-    const granted = new Set(originItem?.system.kind === "ancestry" ? originItem.system.abilities : []);
-    const grantedColor = (/** @type {any} */ r) => ([r.key, r.item.getFlag(MODULE_ID, "source"), r.item._stats?.compendiumSource, r.item._stats?.duplicateSource].some((x) => x && granted.has(x)) ? paletteColor("ancestry") : "");
+    const grantedOf = grantedColors(actor);
+    const grantedColor = (/** @type {any} */ r) => grantedOf(r.item, r.key);
     // an ability with no reminder yet says where one comes from
     const unread = `<p class="sots-note-empty">${foundry.utils.escapeHTML(t("NoNote"))}</p>`;
     // an ability with no key plays no part in the rules: its tip says how to give it one
@@ -395,8 +410,8 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       buckets: read("buckets", sheet.buckets),
       // the mini view: Health and Morale as the fight shows them, each trained ability's circles, the unlocked Talents
       mini: Boolean(minis()[actor.id]),
-      fightTracks: tracks.filter((r) => !r.missing).map((r) => ({ key: r.key, name: r.name, pool: r.pool, rating: r.rating, pips: pips(r.pool, r.rating) })),
-      miniAbilities: [...investigative, ...generalItems].filter((r) => r.rating > 0).map((r) => ({ id: r.id, name: r.name, circles: circles(r.rating, r.rating, r.pool) })),
+      fightTracks: tracks.filter((r) => !r.missing).map((r) => ({ key: r.key, name: r.name, pool: r.pool, bubbles: quickTrack(r.key, r.pool) })),
+      miniAbilities: [...investigative, ...generalItems].filter((r) => r.rating > 0).map((r) => ({ id: r.id, name: r.name, color: grantedColor(r) || groupColor(r.category), circles: circles(r.rating, r.rating, r.pool) })),
       miniTalents: general.map((r) => r.talent).filter((x) => x?.open),
       clues: byScene(foundClues(actor).map((/** @type {any} */ i) => ({ id: i.id, name: String(i.name), text: String(i.system.text ?? ""), scene: i.system.scene ?? null, book: String(i.system.book ?? "") }))).map((g) => ({
         title: sceneTitle(g.clues[0].book, g.scene),

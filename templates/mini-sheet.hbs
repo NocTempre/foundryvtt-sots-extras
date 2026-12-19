@@ -3,23 +3,18 @@
   <h3>{{actor.name}}</h3>
   <div class="sots-mini-tracks">
     {{#each tracks}}
-    <div class="sots-mini-track is-{{key}} is-band{{band}}">
+    <div class="sots-mini-track is-{{key}}"{{#if color}} style="--sots-extras-dot: {{color}}"{{/if}}>
       <b class="sots-mini-name">{{name}}</b>
       <button type="button" class="sots-mini-btn" data-mini="step" data-item="{{id}}" data-step="-1" aria-label="{{name}} −1">−</button>
-      <span class="sots-mini-bar is-{{key}}" role="meter" aria-label="{{name}}" aria-valuenow="{{pool}}" aria-valuemax="{{rating}}">
-        {{#each segments}}<i class="sots-mini-seg is-band{{band}}" style="left: {{left}}; width: {{width}}"></i>{{/each}}
-        <i class="sots-mini-rest" style="left: {{fill}}"></i>
-        <i class="sots-mini-zero" style="left: {{zero}}"></i>
-      </span>
+      <span class="sots-bubbles" role="img" aria-label="{{name}} {{pool}}">{{#each bubbles}}<i class="sots-bubble {{#if last}}is-last{{/if}} {{#if empty}}is-empty{{/if}}" data-band="{{band}}">{{#if last}}{{n}}{{/if}}</i>{{/each}}</span>
       <button type="button" class="sots-mini-btn" data-mini="step" data-item="{{id}}" data-step="1" aria-label="{{name}} +1">+</button>
-      <output>{{pool}}<small class="sots-mini-dim">/{{rating}}</small></output>
       <small class="sots-mini-band">{{bandName}}</small>
     </div>
     {{/each}}
   </div>
   <ul class="sots-mini-general">
     {{#each general}}
-    <li>
+    <li{{#if color}} style="--sots-extras-dot: {{color}}"{{/if}}>
       <button type="button" class="sots-mini-btn" data-mini="test" data-item="{{id}}">{{name}}</button>
       <span class="sots-pips">{{#each circles}}<button type="button" class="sots-pip {{state}}" data-mini="pip" data-item="{{../id}}" data-n="{{n}}" aria-label="{{../name}} {{n}}"></button>{{/each}}</span>
     </li>

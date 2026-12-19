@@ -4,21 +4,20 @@
     <button type="button" class="sots-portrait-img" data-action="portrait"><img src="{{actor.img}}" alt=""></button>
     <div class="sots-mini-who">
       <b class="sots-mini-heroname">{{actor.name}}</b>
-      {{!-- the scene screen's own pips: its style rules match inside a .sots-extras.sots-dashboard --}}
-      <span class="sots-extras sots-dashboard sots-mini-fight"><span class="sots-fight-tracks" role="group" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Mini.Tracks'}}">
+      <span class="sots-fight-tracks" role="group" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Mini.Tracks'}}">
         {{#each fightTracks}}
-        <span class="sots-mini-trackcell is-{{key}}">
-          <small>{{name}} {{pool}}/{{rating}}</small>
-          <span class="sots-fight-pips {{#if (eq key 'morale')}}is-morale{{/if}}">{{#each pips}}<i class="{{#unless this}}is-empty{{/unless}}"></i>{{/each}}</span>
+        <span class="sots-mini-trackcell is-{{key}}" style="--sots-extras-dot: var(--sots-extras-c-{{key}})">
+          <small>{{name}}</small>
+          <span class="sots-bubbles" role="img" aria-label="{{name}} {{pool}}">{{#each bubbles}}<i class="sots-bubble {{#if last}}is-last{{/if}} {{#if empty}}is-empty{{/if}}" data-band="{{band}}">{{#if last}}{{n}}{{/if}}</i>{{/each}}</span>
         </span>
         {{/each}}
-      </span></span>
+      </span>
     </div>
   </div>
   {{#if miniAbilities.length}}
   <ul class="sots-mini-abilities sots-mini-trained" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Mini.Spends'}}">
     {{#each miniAbilities}}
-    <li data-item-id="{{id}}">
+    <li data-item-id="{{id}}"{{#if color}} style="--sots-extras-dot: {{color}}"{{/if}}>
       <button type="button" class="sots-name" data-action="test">{{name}}</button>
       <span class="sots-pips">{{#each circles}}<button type="button" class="sots-pip {{state}}" data-action="pip" data-n="{{n}}" aria-label="{{../name}} {{n}}"></button>{{/each}}</span>
     </li>

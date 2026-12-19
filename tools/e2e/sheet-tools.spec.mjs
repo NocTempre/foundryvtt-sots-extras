@@ -124,19 +124,29 @@ test("an unimported sheet points to the import; groups fold and stay folded, pag
     }, ids.actor);
     const mini = gm.locator("#sots-extras-mini");
     await expect(mini).toBeVisible();
-    await expect(mini.locator(".sots-mini-track.is-health output")).toContainText("6");
+    await expect(mini.locator(".sots-mini-track.is-health .sots-bubble.is-last")).toContainText("6");
+    const bubbles = (/** @type {string} */ track) => mini.locator(`.sots-mini-track.is-${track} .sots-bubble`);
     await mini.locator(".sots-mini-track.is-health [data-step='1']").click();
-    await expect(mini.locator(".sots-mini-track.is-health output")).toContainText("7");
+    await expect(mini.locator(".sots-mini-track.is-health .sots-bubble.is-last")).toContainText("7");
     // it stops at the maximum
     await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).items.find((/** @type {any} */ i) => i.getFlag("sots-extras", "key") === "health").update({ system: { pool: 10 } }), ids.actor);
-    await expect(mini.locator(".sots-mini-track.is-health output")).toContainText("10");
+    await expect(mini.locator(".sots-mini-track.is-health .sots-bubble.is-last")).toContainText("10");
     await mini.locator(".sots-mini-track.is-health [data-step='1']").click();
     await expect.poll(() => gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).items.find((/** @type {any} */ i) => i.getFlag("sots-extras", "key") === "health").system.pool, ids.actor)).toBe(10);
-    // Health and Morale both show as bars, each meter at its value
-    await expect(mini.locator(".sots-mini-bar")).toHaveCount(2);
-    await expect(mini.locator(".sots-mini-bar[aria-label=Morale]")).toHaveAttribute("aria-valuenow", "8");
+    // each track shows a bubble for each point it stands at, the last one larger with the number
+    await expect(bubbles("morale")).toHaveCount(8);
+    await expect(bubbles("morale").last()).toHaveText("8");
+    // an ability's dots take the General group's colour, as on the sheet
+    const dot = (/** @type {import("@playwright/test").Locator} */ pip) => pip.evaluate((el) => getComputedStyle(el).borderTopColor);
+    await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).items.find((/** @type {any} */ i) => i.getFlag("sots-extras", "key") === "warfare").update({ system: { rating: 4, pool: 4 } }), ids.actor);
+    expect(await dot(mini.locator(".sots-mini-general .sots-pip").first())).toBe(await dot(sheet.locator(".sots-general .sots-pip").first()));
+    // nothing runs past the mini sheet's edge
+    expect(await mini.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
     await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).items.find((/** @type {any} */ i) => i.getFlag("sots-extras", "key") === "health").update({ system: { pool: -3 } }), ids.actor);
-    await expect(mini.locator(".sots-mini-bar[aria-label=Health]")).toHaveAttribute("aria-valuenow", "-3");
+    await expect(bubbles("health").last()).toHaveText("-3");
+    // below 0 they stack again, in a darker shade
+    await expect(bubbles("health")).toHaveCount(3);
+    await expect(bubbles("health").first()).not.toHaveAttribute("data-band", "0");
     // it sits above the hotbar
     const box = await mini.boundingBox();
     const hotbar = await gm.locator("#hotbar").boundingBox();

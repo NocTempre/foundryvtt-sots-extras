@@ -19,7 +19,7 @@
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { roleOf } from "../sheet/abilities.mjs";
 import { THRESHOLD } from "../sheet/damage-math.mjs";
-import { lacksTrack } from "../sheet/layout.mjs";
+import { TRACKS, lacksTrack } from "../sheet/layout.mjs";
 import { rollFoeAttack, rollTest } from "../sheet/rolls.mjs";
 import { attackOf, isAbilityItem, useSpecial } from "../sheet/ability-item.mjs";
 
@@ -67,7 +67,7 @@ function cardOf(c, now, turns) {
     const label = t(key === "health" ? "Health" : "Morale");
     // a foe's short track is circles, each setting it; a longer one, and a hero's, which falls below 0, steps by one
     const circles = foe && int(max) > 0 && int(max) <= 12 ? Array.from({ length: int(max) }, (_, i) => ({ n: i + 1, on: i < int(value), label: t("Set", { track: label, n: String(i + 1) }) })) : null;
-    return { key, label, value: int(value), max: int(max), circles, down: t("Down", { track: label }), up: t("Up1", { track: label }), threshold: t("Threshold", { n: String(stat(actor, THRESHOLD[key])) }) };
+    return { key, label, value: int(value), max: int(max), circles, down: t("Down", { track: label }), up: t("Up1", { track: label }) };
   });
   const attacks = foe
     ? items.filter((i) => isAbilityItem(i, "attack")).sort((a, b) => a.sort - b.sort).map((i) => ({ id: i.id, name: i.name }))
@@ -79,7 +79,8 @@ function cardOf(c, now, turns) {
     attacks,
     specials: foe ? items.filter((i) => isAbilityItem(i, "special")).sort((a, b) => a.sort - b.sort).map((i) => ({ id: i.id, name: i.name, cost: int(i.system.cost) })) : [],
     pools: foe ? (actor.getFlag(MODULE_ID, "foe")?.pools ?? []).map((/** @type {any} */ x) => ({ name: x.name, pips: dots(x) })) : [],
-    guard: t("Guard", { a: String(stat(actor, "armor")), g: String(stat(actor, "grit")) }),
+    // the sheet's own box of Thresholds, Armor and Grit; a track the foe has none of stays blank
+    stats: TRACKS.flatMap(({ name, key, threshold, soak, soakLabel }) => [[`${name} Threshold`, threshold], [soakLabel, soak]].map(([label, k]) => ({ label, value: lacksTrack(actor, key) ? "" : String(stat(actor, k)) }))),
     targets: turns.filter((x) => targets.has(x.tokenId)).map((x) => t("TargetLine", { name: String(x.name), h: thresholdSaid(x.actor, "health"), m: thresholdSaid(x.actor, "morale") })),
     // a player aims from the row; the GM's click there selects, and Foundry's own targeting aims
     aim: !game.user?.isGM,

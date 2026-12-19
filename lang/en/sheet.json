@@ -78,6 +78,12 @@
         "Unlink": "Unlink",
         "Make": "Make a journal",
         "None": "No journal linked. Drop a journal entry here, or make one.",
+        "Ask": "No journal linked. Drop a journal entry here, or ask the GM to make one.",
+        "CorruptionLine": "What internalized Corruption did",
+        "Page": {
+          "description": "Description",
+          "corruption": "Internalized Corruption"
+        },
         "Hidden": "The linked journal is not shared with you.",
         "NoPages": "The journal has no pages you can read."
       },

@@ -1,0 +1,1 @@
+- The hero sheet's Journal tab has a description box and a box for what internalized Corruption did to the hero, a line each. They are the first two pages of the hero's Foundry journal: write them on the sheet or in the journal. The Inventory page's "Changes from Corruption" is a separate list and stays as it was.

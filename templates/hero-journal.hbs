@@ -13,11 +13,10 @@
       {{#if img}}<img src="{{img}}" alt="{{name}}">{{/if}}
       {{{html}}}
     </article>
-    {{else}}
-    <p class="sots-empty-note">{{localize "SOTS-EXTRAS.Sheet.Journal.NoPages"}}</p>
     {{/each}}
+    {{#if journal.empty}}<p class="sots-empty-note">{{localize "SOTS-EXTRAS.Sheet.Journal.NoPages"}}</p>{{/if}}
     {{else}}
-    <p class="sots-empty-note">{{#if journalHidden}}{{localize "SOTS-EXTRAS.Sheet.Journal.Hidden"}}{{else}}{{localize "SOTS-EXTRAS.Sheet.Journal.None"}}{{/if}}</p>
+    <p class="sots-empty-note">{{#if journalHidden}}{{localize "SOTS-EXTRAS.Sheet.Journal.Hidden"}}{{else if canMakeJournal}}{{localize "SOTS-EXTRAS.Sheet.Journal.None"}}{{else}}{{localize "SOTS-EXTRAS.Sheet.Journal.Ask"}}{{/if}}</p>
     {{#if editable}}
     <div class="sots-journal-bar">
       {{#if canMakeJournal}}<button type="button" data-action="makeJournal"><i class="fa-solid fa-plus"></i> {{localize "SOTS-EXTRAS.Sheet.Journal.Make"}}</button>{{/if}}

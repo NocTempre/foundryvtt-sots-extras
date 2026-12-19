@@ -1315,6 +1315,12 @@
   resize: none;
 }
 
+.sots-extras .sots-corruption-lines textarea {
+  flex: 1;
+  min-height: 1.5rem;
+  field-sizing: content;
+}
+
 /* a foe's Notes take whatever height the window has left, never blank paper below */
 .sots-extras.sots-foe .sots-page {
   display: flex;
@@ -2668,6 +2674,11 @@
   color: var(--sots-extras-ink);
 }
 
+.sots-extras .sots-hero-description {
+  min-height: 5rem;
+  padding: 0.375rem 0.4375rem;
+}
+
 .sots-extras .sots-journal-name {
   flex: 1;
 }
@@ -2774,10 +2785,12 @@
 .sots-extras .sots-foe-build dt {
   color: var(--sots-extras-ink);
   font-weight: 700;
+  text-shadow: none;
 }
 
 .sots-extras .sots-foe-build dd {
   margin: 0;
+  color: var(--sots-extras-text);
 }
 
 .sots-extras .sots-foe-figures {

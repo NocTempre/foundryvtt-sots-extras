@@ -1,0 +1,14 @@
+<section {{#unless pages}}hidden{{/unless}}>
+  {{#if pages}}
+  <h2 class="sots-banner">{{localize "SOTS-EXTRAS.Sheet.Journal.Page.corruption"}}</h2>
+  <div class="sots-box sots-notes sots-list sots-corruption-lines">
+    {{#each pages.lines}}
+    <div class="sots-entry" data-entry="{{@index}}">
+      <textarea rows="1" data-list="corruption" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Journal.CorruptionLine'}}" {{#unless ../pages.editable}}disabled{{/unless}}>{{this}}</textarea>
+      {{#if ../pages.editable}}<button type="button" class="sots-remove" data-action="removeCorruption" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Remove'}}"><i class="fa-solid fa-xmark"></i></button>{{/if}}
+    </div>
+    {{/each}}
+    {{#if pages.editable}}<button type="button" class="sots-add" data-action="addCorruption" aria-label="{{localize 'SOTS-EXTRAS.Sheet.AddLine'}}"><i class="fa-solid fa-plus"></i></button>{{/if}}
+  </div>
+  {{/if}}
+</section>

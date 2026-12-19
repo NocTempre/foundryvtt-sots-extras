@@ -120,6 +120,10 @@ export function registerSheets() {
     item.updateSource({ ...(born ? { [`flags.${MODULE_ID}`]: born } : {}), ...(page ? { [`flags.${MODULE_ID}.ref`]: page } : {}), ...where });
   });
 
+  // the hero sheet shows its hero's journal: a change to it made anywhere is drawn on the sheets open on it
+  for (const hook of ["createJournalEntryPage", "updateJournalEntryPage", "deleteJournalEntryPage"]) Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ page) => HeroSheet.showJournal(page.parent));
+  for (const hook of ["updateJournalEntry", "deleteJournalEntry"]) Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ entry) => HeroSheet.showJournal(entry));
+
   // each sheet ability without a description link gets its imported page, on the GM's load
   Hooks.once("ready", () => void linkNotes());
 }

@@ -26,6 +26,7 @@
  */
 import { CIRCLES, GENDERS, INVESTIGATIVE, TALENT_CIRCLE, TRACKS, bubbles, circles, clickValue, hitTracks, routeFrom, routed, talentIn, trackCircles } from "./layout.mjs";
 import { ability, abilityKey, defaultRole, keysFor, roleOf } from "./abilities.mjs";
+import { addLine, changePage, heroPage, linesOf, makeJournal, removeLine, setLine } from "./hero-journal.mjs";
 import { add, isList, move, read, remove, update } from "./lists.mjs";
 import { groupAbilities, sortAfter } from "./groups.mjs";
 import { addTokens, changePartyPools, partyPools } from "./pools.mjs";
@@ -241,6 +242,8 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       allegiance: HeroSheet.guard(HeroSheet.#onAllegiance),
       addEntry: HeroSheet.guard(HeroSheet.#onAddEntry),
       removeEntry: HeroSheet.guard(HeroSheet.#onRemoveEntry),
+      addCorruption: HeroSheet.guard(HeroSheet.#onAddCorruption),
+      removeCorruption: HeroSheet.guard(HeroSheet.#onRemoveCorruption),
       addGear: HeroSheet.guard(HeroSheet.#onAddGear),
       removeGear: HeroSheet.guard(HeroSheet.#onRemoveGear),
       openLink: HeroSheet.#onOpenLink,
@@ -270,7 +273,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
   /** The frame, then what it holds: a change redraws only the parts that show it (parts.mjs). */
   static PARTS = {
     sheet: { template: `modules/${MODULE_ID}/templates/hero-sheet.hbs`, scrollable: ["", ".sots-tabs-body"] },
-    ...Object.fromEntries(["who", "tracks", "investigative", "general", "side", "buckets", "advance", "gear", "spheres", "clues", "journal"].map((id) => [id, { template: `modules/${MODULE_ID}/templates/hero-${id}.hbs` }])),
+    ...Object.fromEntries(["who", "tracks", "investigative", "general", "side", "buckets", "advance", "gear", "spheres", "clues", "description", "corruption", "journal"].map((id) => [id, { template: `modules/${MODULE_ID}/templates/hero-${id}.hbs` }])),
   };
 
   /** The page tabs under the sheet's fixed top; the full layout shows every page at once. */
@@ -421,21 +424,30 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
     });
   }
 
-  /** The hero's linked journal, its pages as the reader may see them. */
+  /** The hero's linked journal: its first two pages as boxes of their own, the others as the reader may see them. */
   async #journalContext() {
     const uuid = String(/** @type {any} */ (this.document).getFlag(MODULE_ID, "journal") ?? "");
     const canMakeJournal = Boolean(/** @type {any} */ (foundry.documents.JournalEntry).canUserCreate?.(game.user));
-    if (!uuid) return { journal: null, journalHidden: false, canMakeJournal };
+    const boxes = { editable: true, description: "", descriptionShown: "", lines: /** @type {string[]} */ ([]) };
+    // no journal yet: typing in either box makes it, for whoever may
+    if (!uuid) return { journal: null, journalHidden: false, canMakeJournal, pages: this.isEditable && canMakeJournal ? boxes : null };
     const entry = /** @type {any} */ (foundry.utils.fromUuidSync(uuid));
-    if (!entry?.testUserPermission?.(game.user, "OBSERVER")) return { journal: null, journalHidden: true, canMakeJournal };
+    if (!entry?.testUserPermission?.(game.user, "OBSERVER")) return { journal: null, journalHidden: true, canMakeJournal, pages: null };
+    boxes.editable = this.isEditable && entry.isOwner;
     const { TextEditor } = foundry.applications.ux;
     const pages = [];
+    let own = false;
     for (const page of /** @type {any[]} */ (entry.pages.contents).sort((a, b) => a.sort - b.sort)) {
       if (!page.testUserPermission(game.user, "OBSERVER")) continue;
+      const kind = heroPage(page);
       const html = page.type === "text" ? await TextEditor.implementation.enrichHTML(page.text.content ?? "", { secrets: page.isOwner, relativeTo: page }) : "";
-      pages.push({ name: page.name, html, img: page.type === "image" ? page.src : "" });
+      if (kind) own = true;
+      if (kind === "description") Object.assign(boxes, { description: page.text.content ?? "", descriptionShown: html });
+      // what is drawn from the reader's own view holds no secret; a page they own is read as written, which its lines count by
+      else if (kind === "corruption") boxes.lines = linesOf(page.isOwner ? page.text.content ?? "" : html);
+      else pages.push({ name: page.name, html, img: page.type === "image" ? page.src : "" });
     }
-    return { journal: { name: entry.name, pages }, journalHidden: false, canMakeJournal };
+    return { journal: { name: entry.name, pages, empty: !pages.length && !own }, journalHidden: false, canMakeJournal, pages: boxes.editable || own ? boxes : null };
   }
 
   /**
@@ -664,13 +676,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
   /** A new journal for the hero, owned as the hero is, linked to the sheet. */
   /** @this {HeroSheet} */
   static async #onMakeJournal() {
-    const actor = /** @type {any} */ (this.document);
-    const entry = await /** @type {any} */ (foundry.documents.JournalEntry).create({
-      name: actor.name,
-      ownership: foundry.utils.deepClone(actor.ownership),
-      pages: [{ name: actor.name, type: "text", text: { content: "" } }],
-    });
-    if (entry) await actor.setFlag(MODULE_ID, "journal", entry.uuid);
+    await makeJournal(this.document);
   }
 
   /** Shrinks this hero's sheet to the mini view, or opens it again; each user keeps their own. */
@@ -914,6 +920,20 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
   }
 
   /**
+   * A new blank line of what internalized Corruption did, on the hero's journal page.
+   * @this {HeroSheet}
+   */
+  static async #onAddCorruption() {
+    await changePage(this.document, "corruption", addLine);
+  }
+
+  /** @this {HeroSheet} */
+  static async #onRemoveCorruption(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    const n = Number(target.closest("[data-entry]")?.getAttribute("data-entry"));
+    await changePage(this.document, "corruption", (html) => removeLine(html, n));
+  }
+
+  /**
    * A new Gear entry: one of the system's equipment items.
    * @this {HeroSheet}
    */
@@ -1070,6 +1090,13 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       if (folded.includes(from)) await game.settings?.set(MODULE_ID, FOLDED, folded.map((g) => (g === from ? to : g)));
       return actor.updateEmbeddedDocuments("Item", moved.map((/** @type {any} */ i) => ({ _id: i.id, "system.categoryId": to })));
     }
+    // the hero's journal is the only home of these two: what is typed goes to its pages
+    if (list === "description") return changePage(actor, "description", () => el.value);
+    if (list === "corruption") {
+      const n = Number(el.closest("[data-entry]")?.getAttribute("data-entry"));
+      const text = el.value;
+      return changePage(actor, "corruption", (html) => setLine(html, n, text));
+    }
     const field = String(el.dataset.field ?? "");
     if (list === "ability") {
       // the X / Y after a row of circles: X the pool (or the track's mark), Y the rating (or its maximum)
@@ -1099,6 +1126,14 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       const value = el.type === "number" ? Math.trunc(Number(el.value) || 0) : el.value;
       return this.#changeList(/** @type {any} */ (list), (now) => update(/** @type {any} */ (list), now, id, { [field]: value }));
     }
+  }
+
+  /**
+   * A journal changed, in Foundry's own window or on another seat: the open sheets of its hero show it.
+   * @param {any} entry
+   */
+  static showJournal(entry) {
+    for (const app of foundry.applications.instances.values()) if (app instanceof HeroSheet && app.rendered && /** @type {any} */ (app.document).getFlag(MODULE_ID, "journal") === entry?.uuid) void app.render();
   }
 
   /** The party pools move often and from other seats: every open sheet shows them as they are. */

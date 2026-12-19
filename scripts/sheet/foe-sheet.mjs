@@ -16,7 +16,7 @@
 import { CIRCLES, TRACKS, lacksTrack, trackCircles } from "./layout.mjs";
 import { ABILITIES } from "./abilities.mjs";
 import { awardRefresh, takeBackRefresh } from "../rules/refresh.mjs";
-import { rulesValues } from "../rules/rules.mjs";
+import { rulesNames, rulesValues } from "../rules/rules.mjs";
 import { getTable } from "../rules/table-store.mjs";
 import { figuresFor } from "./foe-build.mjs";
 import { MODULE_ID } from "./pack.mjs";
@@ -135,7 +135,7 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
       levels: Object.fromEntries(rows.map((r) => [r.name, r.name])),
       danger: level?.name ?? "",
       level,
-      tokens: String(rulesValues().refreshTokens ?? ""),
+      tokens: rulesNames().refreshTokens ?? "",
       figures: figuresFor(level, { tracks, attacks }, rulesValues()).map((f) => ({ ...f, label: game.i18n?.format(`SOTS-EXTRAS.Foe.Build.${f.what}`, { name: f.name, n: String(f.n) }) })),
     };
   }

@@ -14,7 +14,7 @@
 import { MODULE_ID } from "./pack.mjs";
 import { SOAK, THRESHOLD, attackOutcome, damageTaken, drainSteps, hits } from "./damage-math.mjs";
 import { hitDamage, rollTest } from "./rolls.mjs";
-import { CIRCLES } from "./layout.mjs";
+import { CIRCLES, lacksTrack } from "./layout.mjs";
 import { defaultRole, roleOf } from "./abilities.mjs";
 import { hitTracks, routed } from "./layout.mjs";
 import { rulesValues } from "../rules/rules.mjs";
@@ -113,7 +113,7 @@ const attackTotal = (message, card) => num(message.rolls?.[0]?.total) + num(card
  * @param {any} actor the target
  * @param {"health"|"morale"} track
  */
-const outcome = (message, card, actor, track) => attackOutcome(attackTotal(message, card), thresholdOf(card, actor, track), num(card.rating), rulesValues());
+const outcome = (message, card, actor, track) => (lacksTrack(actor, track) ? { hit: false, crit: false, extra: 0 } : attackOutcome(attackTotal(message, card), thresholdOf(card, actor, track), num(card.rating), rulesValues()));
 
 /**
  * A target's Threshold as the attack met it: kept on the card when it was
@@ -180,7 +180,7 @@ export function targetDifficulty(tracks) {
   const targets = targetsNow();
   if (tracks.length !== 1 || targets.length !== 1) return null;
   const actor = actorOf(targets[0].uuid);
-  return actor ? statNow(actor, THRESHOLD[tracks[0]]) : null;
+  return actor && !lacksTrack(actor, tracks[0]) ? statNow(actor, THRESHOLD[tracks[0]]) : null;
 }
 
 /** @param {string} uuid a token's uuid */
@@ -223,7 +223,7 @@ async function write(message, uuid, track) {
     ui.notifications?.warn(t("NoHit", { name: actor.name }), { console: false });
     return;
   }
-  if (!(tracksOf(card)).includes(track)) return;
+  if (!(tracksOf(card)).includes(track) || lacksTrack(actor, track)) return;
   const at = card.targets.findIndex((x) => x.uuid === uuid);
   if (card.applied?.[appliedKey(at, track)] !== undefined) return;
   const soak = statNow(actor, SOAK[track]);
@@ -392,6 +392,10 @@ function render(message, html) {
           body += `<span class="sots-card-done">${esc(t("Dodged"))}</span>`;
           break;
         }
+        if (lacksTrack(actor, track)) {
+          body += `<span class="is-miss">${esc(t("NoTrack", { track: t(track) }))}</span>`;
+          continue;
+        }
         const { hit, crit, extra: more } = outcome(message, card, actor, track);
         extra = Math.max(extra, more);
         body += `<span class="${hit ? "is-hit" : "is-miss"}">${esc(t(hit ? "Hit" : "Miss", { track: t(track), threshold }))}${crit && !card.maneuver ? ` <b class="is-crit">${esc(t("Critical"))}</b>` : ""}</span>`;
@@ -412,7 +416,7 @@ function render(message, html) {
         }
       }
     } else {
-      for (const track of tracks) body += applyButton(message, card, at, target, actor, track, total);
+      for (const track of tracks) body += lacksTrack(actor, track) ? `<span class="is-miss">${esc(t("NoTrack", { track: t(track) }))}</span>` : applyButton(message, card, at, target, actor, track, total);
     }
     row.innerHTML = body;
     box.append(row);
@@ -537,7 +541,7 @@ function hitTargets(message, card) {
   return card.targets.filter((target, at) => {
     if (card.dodged?.[at]) return false;
     const actor = actorOf(target.uuid);
-    return actor && tracks.some((track) => hits(total, thresholdOf(card, actor, track)));
+    return actor && tracks.some((track) => !lacksTrack(actor, track) && hits(total, thresholdOf(card, actor, track)));
   });
 }
 

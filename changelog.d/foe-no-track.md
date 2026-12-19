@@ -1,0 +1,1 @@
+- A foe can have no Health or no Morale at all: tick "none" on its track, and nothing hits it there.

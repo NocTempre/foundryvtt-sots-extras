@@ -4,6 +4,7 @@
  * foe sheet holds comes back in `left`, word for word, for the foe's notes.
  * Pure, so the unit tests check it without Foundry.
  */
+import { isBullet } from "./adventure.mjs";
 import { lineOf, rowsIn } from "./register.mjs";
 
 /** @typedef {import("./register.mjs").Run} Run */
@@ -39,13 +40,13 @@ const joined = (/** @type {string[]} */ lines) => tidy(lines.join(" ").replace(/
  * @returns {Block[]}
  */
 export function foeBlocks(pages, at) {
-  /** @type {{page: number, h: number, text: string, y: number, x0: number, x1: number}[]} */
+  /** @type {{page: number, h: number, text: string, y: number, x0: number, x1: number, bullet: boolean}[]} */
   const rows = [];
   for (const [from, to] of at.pages) {
     for (let page = from; page <= to; page++) {
       const split = at.splits?.[page] ?? at.split;
       for (const [x0, x1] of [[at.left, split], [split, at.right]]) {
-        for (const row of rowsIn(pages[page] ?? [], { x0, x1, y0: at.top, y1: at.bottom })) rows.push({ page, h: Math.max(...row.map((r) => r.h)), text: lineOf(row).trim(), y: row[0].y, x0, x1 });
+        for (const row of rowsIn(pages[page] ?? [], { x0, x1, y0: at.top, y1: at.bottom })) rows.push({ page, h: Math.max(...row.map((r) => r.h)), text: lineOf(row).trim(), y: row[0].y, x0, x1, bullet: isBullet(row[0]) });
       }
     }
   }
@@ -79,6 +80,11 @@ export function foeBlocks(pages, at) {
       i++;
     }
     const label = text.match(LABEL);
+    // a bulleted list after the last label is the page's own text again, such as an adventure's clues
+    if (row.bullet && block) {
+      close(i);
+      block = null;
+    }
     if (!label && row.h >= at.heading && /^\w/.test(text)) {
       const last = head.at(-1);
       if (last?.i !== i - 1 || last.h !== row.h) head = [];

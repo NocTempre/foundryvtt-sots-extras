@@ -163,3 +163,9 @@ test("a title across the page is read after both columns above it", () => {
   const blocks = flowOf({ 1: [run("Left above.", 60, 100), run("Right above.", 320, 100), run("A Title", 150, 300, 32, 160), run("Goes On", 330, 300, 32, 120), run("Left below.", 60, 340), run("Right below.", 320, 340)] }, flow);
   assert.deepEqual(blocks.map((b) => b.text), ["Left above. Right above.", "A Title Goes On", "Left below.", "Right below."]);
 });
+
+test("a raised ordinal ending joins its number, and a left-out box still shows where the gutter is", () => {
+  const boxed = [100, 113, 126].map((y) => run(310, y, "boxed", 25));
+  const pages = { 1: [run(60, 100, "Up to the 2", 55), { ...run(115, 96, "nd", 6), h: 6 }, run(125, 100, "floor by", 175), run(302, 100, "a", 4), run(60, 113, "stair.", 30), ...boxed] };
+  assert.deepEqual(flowOf(pages, { ...FLOW, pages: [1, 1] }, { 1: [{ x0: 308, y0: 90, x1: 500, y1: 130 }] }).map((b) => b.text), ["Up to the 2nd floor by a stair."]);
+});

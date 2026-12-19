@@ -28,6 +28,16 @@ test("the GM sets a foe's low end, per-Hero mark and ranked General ability by h
     await expect.poll(() => gm.evaluate((n) => /** @type {any} */ (game).actors.getName(n).getFlag("sots-extras", "foe")?.perHero?.health, FOE)).toBe(true);
     await sheet.screenshot({ path: "aia-tmp/shots/foe-sheet-controls.png" });
 
+    // a foe with no Morale at all: its circles and numbers step away, and come back
+    const none = sheet.locator("input[name='flags.sots-extras.foe.none.morale']");
+    const morale = sheet.locator("[data-what=morale] [data-action=track]");
+    await none.check();
+    await expect(morale).toHaveCount(0);
+    await expect(sheet.locator("input[name='system.stats.moraleThreshold']")).toBeDisabled();
+    await sheet.screenshot({ path: "aia-tmp/shots/foe-sheet-none.png" });
+    await none.uncheck();
+    await expect(morale).not.toHaveCount(0);
+
     // at the size it opens, nothing runs past the paper
     expect(await sheet.evaluate((el) => [el, ...el.querySelectorAll(".window-content, .window-content *")].filter((x) => getComputedStyle(x).overflowX === "auto" && x.scrollWidth > x.clientWidth + 1).map((x) => x.className))).toEqual([]);
 

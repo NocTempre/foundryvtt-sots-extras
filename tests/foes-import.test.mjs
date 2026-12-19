@@ -20,6 +20,13 @@ test("a run of pages is read as many foes, whatever the column breaks", () => {
   assert.deepEqual(blocks[0].boxes.map((b) => [b.page, b.x0, b.y0, b.y1]), [[1, 30, 124, 219], [1, 300, 98, 102]]);
 });
 
+test("a bulleted list after a stat block is the page's text, not the foe's", () => {
+  const lines = ["#Owl", "Defense – Health: Health Threshold 3, Health 4", "Misc: hoots"];
+  const pages = { 1: [...column(lines, 60), run("\u2022", 60, 139), run("A clue.", 70, 139), run("More of it.", 70, 152)] };
+  const [owl] = foeBlocks(pages, AT);
+  assert.deepEqual([owl.lines.at(-1)?.[1], owl.boxes.map((b) => b.y1)], ["hoots", [128]]);
+});
+
 test("a track: sizes, a conditional number left in words, and no track at all", () => {
   assert.deepEqual(trackOf("Health Threshold 4, Armor 1, Health 8 per Hero", "health"), { none: false, threshold: 4, soak: 1, max: 8, perHero: true, left: "" });
   const shield = trackOf("Health Threshold 4 (5 with a shield), Health 6", "health");

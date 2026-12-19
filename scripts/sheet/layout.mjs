@@ -121,6 +121,14 @@ export const TRACKS = [
 ];
 
 /**
+ * Whether a foe has no such track at all, as some are never shaken: nothing
+ * hits it there, which a Threshold of 0 would say the opposite of.
+ * @param {any} actor
+ * @param {string} track
+ */
+export const lacksTrack = (actor, track) => Boolean(actor?.flags?.["sots-extras"]?.foe?.none?.[track]);
+
+/**
  * The blank sheet's own groups as rows of the ability groups table: the seed
  * of the organization the GM may change (scripts/rules/tables/abilityGroups.mjs).
  * @returns {{key: string, name: string, kind: "investigative"|"general", color: string, icon: string, abilities: {key: string, name: string}[]}[]}

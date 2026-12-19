@@ -185,6 +185,8 @@
       "Damage": "Damage roll",
       "Fixed": "or fixed",
       "PerHero": "per Hero",
+      "None": "none",
+      "NoneHint": "The foe has no {track}: nothing hits it there",
       "Refresh": "Refresh",
       "Used": "{name} uses {special}: {n} from {pool}.",
       "CannotPay": "{pool} cannot pay {n} for {special}.",
@@ -236,6 +238,7 @@
         "health": "Armor",
         "morale": "Grit"
       },
+      "NoTrack": "No {track} to hit",
       "NoHit": "The attack did not reach {name}: nothing to apply.",
       "Difficulty": "Difficulty {n}: {parts}",
       "Typed": "{n} as set",

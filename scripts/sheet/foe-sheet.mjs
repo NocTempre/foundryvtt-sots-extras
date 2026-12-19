@@ -13,7 +13,7 @@
  *   pools: a name, a cost, the pool that pays it and a note, with a button
  *   that uses it.
  */
-import { CIRCLES, TRACKS, trackCircles } from "./layout.mjs";
+import { CIRCLES, TRACKS, lacksTrack, trackCircles } from "./layout.mjs";
 import { ABILITIES } from "./abilities.mjs";
 import { awardRefresh, takeBackRefresh } from "../rules/refresh.mjs";
 import { MODULE_ID } from "./pack.mjs";
@@ -86,6 +86,7 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
         name, key, value: num(res[key]?.value), max: num(res[key]?.max), min: Number(res[key]?.min ?? CIRCLES.trackMin), circles: trackCircles(num(res[key]?.value), num(res[key]?.max)),
         // the book gives this track per Hero: the GM scales it to the table
         perHero: Boolean(foe.perHero?.[key]),
+        none: lacksTrack(actor, key),
         threshold, thresholdName: `${name} Threshold`, thresholdValue: num(stats[threshold]),
         soak, soakLabel, soakValue: num(stats[soak]),
       })),

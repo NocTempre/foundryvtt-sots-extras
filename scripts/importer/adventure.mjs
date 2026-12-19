@@ -62,7 +62,19 @@ function gutterOf(runs, split) {
 }
 
 /** A run that is a list's bullet: one character, not a letter or a digit. */
-const isBullet = (/** @type {Run} */ r) => r.str.trim().length === 1 && !/[\p{L}\p{N}]/u.test(r.str.trim());
+export const isBullet = (/** @type {Run} */ r) => r.str.trim().length === 1 && !/[\p{L}\p{N}]/u.test(r.str.trim());
+
+/**
+ * A page's runs with each raised ordinal ending ("nd" after a 2) on the line
+ * of the number it ends, which would otherwise read as a line above it.
+ * @param {Run[]} runs
+ */
+const settled = (runs) =>
+  runs.map((r) => {
+    if (!/^(?:st|nd|rd|th)$/.test(r.str.trim())) return r;
+    const number = runs.find((o) => /\d$/.test(o.str) && o.h > r.h && Math.abs(o.x + o.w - r.x) < 1.5 && Math.abs(o.y - r.y) < o.h);
+    return number ? { ...r, y: number.y } : r;
+  });
 
 /** A row's height, by its text: some books print a bullet as tall as a heading. */
 const heightOf = (/** @type {Run[]} */ row) => {
@@ -122,10 +134,10 @@ export function flowOf(pages, flow, skip = {}) {
     if (flow.omit?.includes(n)) continue;
     // lettering larger than the largest heading is a title drawn as art, not text to read
     const art = flow.headings[0] + 2;
-    const printed = (pages[n] ?? []).filter(
-      (r) => r.str.trim() && r.h <= art && r.y > flow.top && r.y < flow.bottom && r.x >= (flow.left ?? -Infinity) && r.x < (flow.right ?? Infinity) && !(skip[n] ?? []).some((b) => inside(r, b)),
-    );
-    const gutter = gutterOf(printed, flow.split);
+    const body = settled(pages[n] ?? []).filter((r) => r.str.trim() && r.h <= art && r.y > flow.top && r.y < flow.bottom && r.x >= (flow.left ?? -Infinity) && r.x < (flow.right ?? Infinity));
+    // the gutter is the whole page's, a left-out box's lines with it
+    const gutter = gutterOf(body, flow.split);
+    const printed = body.filter((r) => !(skip[n] ?? []).some((b) => inside(r, b)));
     for (const { runs, title: opener } of slicesOf(printed, gutter, levelOf)) {
       // a box across both columns (a sidebar) is read after them, so the columns' text runs on past it
       // body lines across the gutter make a box; a heading alone across it is a title in the flow

@@ -170,6 +170,16 @@ test("damage names its target and applies itself less Armor; an attack reads the
     await expect.poll(foeHealth).toBe(before - (result - 1));
     await gm.evaluate(() => /** @type {any} */ (game).settings.set("sots-extras", "rules", {}));
 
+    // a foe the book gives no Health at all is hit by nothing there, whatever the roll
+    const none = (/** @type {boolean} */ on) => gm.evaluate(([n, v]) => /** @type {any} */ (globalThis).canvas.tokens.placeables.find((/** @type {any} */ t) => t.name === n).actor.setFlag("sots-extras", "foe", { none: { health: v } }), /** @type {const} */ ([FOE, on]));
+    await none(true);
+    await hero.locator(".sots-grow-row", { hasText: "Warfare" }).locator(".sots-name").click();
+    await answer(gm, { spend: "0", difficulty: "1" });
+    const spared = gm.locator("#sidebar .chat-message").last();
+    await expect(spared.locator(".sots-card-target .is-miss")).toHaveText("No Health to hit");
+    await expect(spared.locator(".sots-card-damage, [data-sots-apply]")).toHaveCount(0);
+    await none(false);
+
     // a hand-made ability with no printed key does damage once the GM says what
     // it hurts: the rules read the item's role, never a name or a key
     await gm.evaluate(async ([hero, foe]) => {

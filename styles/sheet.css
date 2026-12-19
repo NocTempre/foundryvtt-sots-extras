@@ -1260,6 +1260,18 @@
   font-weight: 600;
 }
 
+.sots-extras .sots-track-note .sots-broken {
+  display: inline-flex;
+  gap: 0.25rem;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.sots-extras .sots-track-note .sots-broken input {
+  width: 2rem;
+  text-align: center;
+}
+
 /* a track's band, once it is out of the first: its name and the Difficulty it adds */
 .sots-extras .sots-track-notes {
   display: flex;
@@ -1761,6 +1773,13 @@
   width: 100%;
 }
 
+.sots-extras .sots-band-card [data-sots-stable],
+.sots-extras .sots-band-card [data-sots-bleed],
+.sots-extras .sots-band-card [data-sots-broken] {
+  width: 100%;
+  margin-top: 0.25rem;
+}
+
 .sots-extras .sots-corruption-card [data-sots-corruption],
 .sots-extras .sots-corruption-card [data-sots-ally-test] {
   width: 100%;
@@ -1818,6 +1837,10 @@
   margin: -2px 0 0.25rem;
   text-align: right;
   font-style: italic;
+}
+
+.sots-extras .sots-roll-level:empty {
+  display: none;
 }
 
 /* a foe's track has its floor and its per-Hero mark too: in a narrow window they go under the circles */

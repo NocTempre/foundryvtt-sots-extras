@@ -11,6 +11,7 @@ import { MODULE_ID } from "../sheet/pack.mjs";
 import { lacksTrack } from "../sheet/layout.mjs";
 import { roleOf } from "../sheet/abilities.mjs";
 import { rollTest } from "../sheet/rolls.mjs";
+import { inTurn } from "../sheet/writes.mjs";
 import { onRelay, relay } from "../relay.mjs";
 import { combatantOf, fight } from "./field.mjs";
 import { takeBackRefresh } from "./refresh.mjs";
@@ -52,10 +53,15 @@ async function strike(c, track) {
 
 /**
  * A foe's tracks, looked at again: out of Health or Morale, it is defeated.
+ * One look at a time, so quick changes to a foe never set or clear a mark twice.
  * @param {any} actor
  */
-async function judge(actor) {
-  if (actor?.type !== "npc" || !game.users?.activeGM?.isSelf) return;
+function judge(actor) {
+  if (actor?.type === "npc" && game.users?.activeGM?.isSelf) void inTurn(actor, () => look(actor));
+}
+
+/** @param {any} actor */
+async function look(actor) {
   const c = combatantOf(actor);
   if (!c) return;
   // a track with no maximum was never set; a foe whose low end the GM set below 0 goes down to it
@@ -171,6 +177,26 @@ function liven(message, html) {
   for (const b of /** @type {NodeListOf<HTMLButtonElement>} */ (html.querySelectorAll("[data-sots-broken]"))) b.disabled = !actor?.isOwner;
 }
 
+/**
+ * The marks on a hero, on the GM's client: out of the fight, or back in it.
+ * @param {any} actor
+ * @param {Track} track
+ * @param {{bleeds?: boolean, stops?: boolean, back?: boolean}} data
+ */
+async function change(actor, track, data) {
+  if (data.stops) await mark(actor, BLEEDS, false);
+  if (data.back || data.stops) {
+    if (data.back) {
+      await strike(combatantOf(actor), "");
+      if (track === "health") await mark(actor, OUT, false);
+    }
+    return;
+  }
+  if (fight()) await strike(combatantOf(actor), track);
+  if (track === "health") await mark(actor, OUT, true);
+  if (data.bleeds) await mark(actor, BLEEDS, true);
+}
+
 export function registerDefeat() {
   Hooks.on("updateActor", (/** @type {any} */ actor, /** @type {any} */ changes) => void (changes.system?.resources && judge(actor)));
   // a token's own actor keeps its changes on the token
@@ -191,24 +217,14 @@ export function registerDefeat() {
     const user = game.users?.get(userId);
     if (!user || !actor?.testUserPermission(user, "OWNER")) return;
     const track = data.track === "morale" ? "morale" : "health";
-    if (data.stops) await mark(actor, BLEEDS, false);
-    if (data.back || data.stops) {
-      if (data.back) {
-        await strike(combatantOf(actor), "");
-        if (track === "health") await mark(actor, OUT, false);
-      }
-      return;
-    }
-    if (fight()) await strike(combatantOf(actor), track);
-    if (track === "health") await mark(actor, OUT, true);
-    if (data.bleeds) await mark(actor, BLEEDS, true);
+    await inTurn(actor, () => change(actor, track, data));
   });
   onRelay("stable", async (/** @type {any} */ data, /** @type {string} */ userId) => {
     const actor = /** @type {any} */ (foundry.utils.fromUuidSync(String(data?.actor)));
     const test = /** @type {any} */ (game.messages?.get(String(data?.test)));
     // the GM checks the test was the asker's own, and good enough
     if (!actor?.statuses.has(BLEEDS) || test?.author?.id !== userId || Number(test.rolls?.[0]?.total) < int(test.system?.difficulty?.base)) return;
-    await mark(actor, BLEEDS, false);
+    await inTurn(actor, () => mark(actor, BLEEDS, false));
     await say(actor, `<p>${esc(t("Stable", { name: actor.name }))}</p>`);
   });
   onRelay("broken", async (/** @type {any} */ data, /** @type {string} */ userId) => {

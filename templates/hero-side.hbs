@@ -27,11 +27,6 @@
     {{/each}}
     <button type="button" class="sots-add" data-action="addEntry" data-list="allegiances" aria-label="{{localize 'SOTS-EXTRAS.Sheet.AddLine'}}"><i class="fa-solid fa-plus"></i></button>
   </div>
-  {{#if extraGroups.length}}
-  <div class="sots-extra-groups">
-    {{#each extraGroups}}{{> sotsGroup this}}{{/each}}
-  </div>
-  {{/if}}
   <div class="sots-banner sots-banner-plain" aria-hidden="true"></div>
   <div class="sots-box sots-wealth" style="--sots-extras-dot: var(--sots-extras-c-wealth)">
     <label class="sots-wealth-row">

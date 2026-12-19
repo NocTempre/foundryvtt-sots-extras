@@ -21,6 +21,9 @@ test("the track runs from -12 to 15 and marks current and maximum", () => {
   assert.deepEqual([t[0].n, t.at(-1)?.n], [-12, 15]);
   assert.equal(t.filter((c) => c.current)[0].n, -2);
   assert.equal(t.filter((c) => c.max)[0].n, 10);
+  // filled from the low end through the current value; a track with no maximum is empty
+  assert.deepEqual(t.filter((c) => c.held).map((c) => c.n), [-12, -11, -10, -9, -8, -7, -6, -5, -4, -3, -2]);
+  assert.equal(trackCircles(0, 0).some((c) => c.held), false);
 });
 
 test("keys are plain and unique", () => {

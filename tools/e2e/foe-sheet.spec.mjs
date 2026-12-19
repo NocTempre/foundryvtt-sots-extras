@@ -28,6 +28,9 @@ test("the GM sets a foe's low end, per-Hero mark and ranked General ability by h
     await expect.poll(() => gm.evaluate((n) => /** @type {any} */ (game).actors.getName(n).getFlag("sots-extras", "foe")?.perHero?.health, FOE)).toBe(true);
     await sheet.screenshot({ path: "aia-tmp/shots/foe-sheet-controls.png" });
 
+    // at the size it opens, nothing runs past the paper
+    expect(await sheet.evaluate((el) => [el, ...el.querySelectorAll(".window-content, .window-content *")].filter((x) => getComputedStyle(x).overflowX === "auto" && x.scrollWidth > x.clientWidth + 1).map((x) => x.className))).toEqual([]);
+
     // a new pool picked as Burglary takes its name; its most is the rank
     await sheet.locator("[data-action=addPool]").click();
     const pool = sheet.locator(".sots-foe-pools [data-entry]").last();
@@ -36,8 +39,8 @@ test("the GM sets a foe's low end, per-Hero mark and ranked General ability by h
     await pool.locator("input[data-pool-field=max]").fill("10");
     await pool.locator("input[data-pool-field=max]").press("Tab");
     await expect
-      .poll(() => gm.evaluate((n) => /** @type {any} */ (game).actors.getName(n).getFlag("sots-extras", "foe").pools.map((/** @type {any} */ p) => ({ key: p.key, name: p.name, max: p.max })), FOE))
-      .toEqual([{ key: "burglary", name: "Burglary", max: 10 }]);
+      .poll(() => gm.evaluate((n) => /** @type {any} */ (game).actors.getName(n).getFlag("sots-extras", "foe").pools.map((/** @type {any} */ p) => ({ key: p.key, name: p.name, value: p.value, max: p.max })), FOE))
+      .toEqual([{ key: "burglary", name: "Burglary", value: 10, max: 10 }]);
     await sheet.locator(".sots-toolbar").screenshot({ path: "aia-tmp/shots/foe-pools.png" });
   } finally {
     await gm.evaluate(async (name) => {

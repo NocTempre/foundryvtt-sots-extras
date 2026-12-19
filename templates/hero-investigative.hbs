@@ -2,6 +2,7 @@
   {{#with groups}}
   <div class="sots-col">
     {{> sotsGroup social}}
+    {{#each ../extraGroups}}<div class="sots-own">{{> sotsGroup this}}</div>{{/each}}
   </div>
   <div class="sots-col">
     {{> sotsGroup sentinel}}

@@ -93,13 +93,13 @@ test("phase 0: enter, roll and track a hero and a foe, and it all persists", asy
   await warrior.locator("[data-action=addAbility]").click();
   await expect(warrior.locator(".sots-row", { hasText: "New ability" })).toHaveCount(1);
   await hero.locator("[data-action=addGroup]").click();
-  const own = hero.locator(".sots-extra-groups [data-category]");
+  const own = hero.locator(".sots-own [data-category]");
   await expect(own).toHaveCount(1);
   await own.locator("input.sots-grouptitle").fill("Ancestry");
   await own.locator("input.sots-grouptitle").press("Tab");
   await expect(hero.locator("[data-category=Ancestry] .sots-row")).toHaveCount(1);
-  // it stands between Allegiances and Wealth, not in a row of its own
-  await expect(hero.locator(".sots-allegiances + .sots-extra-groups [data-category=Ancestry]")).toHaveCount(1);
+  // it stands in the room under Social
+  await expect(hero.locator("[data-category=Social] + .sots-own [data-category=Ancestry]")).toHaveCount(1);
   await gm.evaluate(async () => {
     for (const app of /** @type {any} */ (foundry).applications.instances.values()) if (app.document?.documentName === "Item") await app.close();
   });
@@ -237,11 +237,13 @@ test("phase 0: enter, roll and track a hero and a foe, and it all persists", asy
   await foe.locator("[data-pool-field=max]").press("Tab");
   await expect(foe.locator("[data-pool-field=max]")).toHaveValue("6");
   // each step waits for the sheet to show it, so no click lands on a sheet mid-render
-  for (let i = 0; i < 7; i++) {
-    const was = Number(await foe.locator(".sots-foe-pool").textContent());
-    await foe.locator("[data-action=pool][data-step='1']").click();
-    if (was < 6) await expect(foe.locator(".sots-foe-pool")).toHaveText(String(was + 1));
-  }
+  // a new pool's most fills it; a step takes one, and no step goes past the most
+  await expect(foe.locator(".sots-foe-pool")).toHaveText("6");
+  await foe.locator("[data-action=pool][data-step='-1']").click();
+  await expect(foe.locator(".sots-foe-pool")).toHaveText("5");
+  await foe.locator("[data-action=pool][data-step='1']").click();
+  await expect(foe.locator(".sots-foe-pool")).toHaveText("6");
+  await foe.locator("[data-action=pool][data-step='1']").click();
   await foe.locator("[data-what=health] .sots-tpip", { hasText: /^11$/ }).click();
   await foe.locator("[data-attack=sway] [data-action=attack]").click();
   await answer(gm, {});

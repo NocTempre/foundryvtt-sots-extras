@@ -8,6 +8,7 @@
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { abilityChoices } from "../sheet/ability-groups.mjs";
+import { KeepsTyping } from "../sheet/writes.mjs";
 import { allegianceChoices, allegianceName, isUuid } from "./allegiances.mjs";
 import { beatsOf } from "./beats.mjs";
 import { moveClue } from "./scene-flag.mjs";
@@ -97,7 +98,7 @@ export function clueName(clue, nameOf) {
 }
 
 /** The clue's sheet: every field the GM may change, the lists one name a line. */
-export class ClueSheet extends HandlebarsApplicationMixin(foundry.applications.sheets.ItemSheetV2) {
+export class ClueSheet extends KeepsTyping(HandlebarsApplicationMixin(foundry.applications.sheets.ItemSheetV2)) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     classes: ["sots-extras", "sots-clue"],
     position: { width: 480, height: "auto" },

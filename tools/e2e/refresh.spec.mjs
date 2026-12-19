@@ -45,9 +45,25 @@ test("a defeated foe's tokens reach the party, and a player claims them", async 
     const dialog = player.locator(".sots-roll-dialog");
     await dialog.locator("[name=item]").selectOption({ label: "Athletics (1/4)" });
     await dialog.locator("[name=n]").fill("2");
+    fs.mkdirSync("aia-tmp/shots", { recursive: true });
+    await player.screenshot({ path: "aia-tmp/shots/refresh-claim.png" });
     await dialog.locator("button[data-action=ok]").click();
     await expect.poll(pool).toBe(1);
     await expect.poll(() => gm.evaluate((name) => /** @type {any} */ (game).actors.getName(name).items.find((/** @type {any} */ i) => i.name === "Athletics").system.pool, HERO)).toBe(3);
+    await expect(sheet.locator("[data-pool=p1]")).toContainText("1");
+    await player.screenshot({ path: "aia-tmp/shots/refresh-claimed.png" });
+
+    // a party with no pool left gets one for the next foe's tokens
+    await gm.evaluate(async (name) => {
+      const g = /** @type {any} */ (game);
+      await g.settings.set("sots-extras", "partyPools", []);
+      const npc = g.actors.getName(name);
+      await npc.setFlag("sots-extras", "foe", { refreshed: false });
+      const [one] = g.combat.combatants.contents;
+      await one.update({ defeated: false });
+      await one.update({ defeated: true });
+    }, FOE);
+    await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "partyPools")[0]?.value ?? 0)).toBe(3);
   } finally {
     await player.evaluate(async () => {
       const F = /** @type {any} */ (foundry);

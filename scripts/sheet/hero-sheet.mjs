@@ -30,7 +30,7 @@ import { add, isList, move, read, remove, update } from "./lists.mjs";
 import { groupAbilities, sortAfter } from "./groups.mjs";
 import { addTokens, changePartyPools, partyPools } from "./pools.mjs";
 import { RedrawsParts } from "./parts.mjs";
-import { inTurn, KeepsTyping } from "./writes.mjs";
+import { inTurn, KeepsTyping, saidOnly } from "./writes.mjs";
 import { MODULE_ID, PACK } from "./pack.mjs";
 import { rollDamage, rollTest, spendInvestigative } from "./rolls.mjs";
 import { healWith } from "../rules/healing.mjs";
@@ -284,6 +284,9 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       actor.items
         .filter((/** @type {any} */ i) => i.type === type && !i.system.linkToResource)
         .map((/** @type {any} */ item) => ({ id: item.id, name: item.name, category: String(item.system.categoryId ?? ""), sort: Number(item.sort ?? 0), key: abilityKey(item, MODULE_ID) || item.id, isNew: item.name === t("NewAbility"), item, ...numbers(item) }));
+    // what an Ancestry grants stays in its own group, its dots in the Ancestry's colour
+    const granted = new Set(originItem?.system.kind === "ancestry" ? originItem.system.abilities : []);
+    const grantedColor = (/** @type {any} */ r) => ([r.key, r.item.getFlag(MODULE_ID, "source"), r.item._stats?.compendiumSource, r.item._stats?.duplicateSource].some((x) => x && granted.has(x)) ? paletteColor("ancestry") : "");
     // an ability with no reminder yet says where one comes from
     const unread = `<p class="sots-note-empty">${foundry.utils.escapeHTML(t("NoNote"))}</p>`;
     // an ability with no key plays no part in the rules: its tip says how to give it one
@@ -298,7 +301,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       // a group of the hero's own (an Ancestry's) takes the palette's Ancestry colour
       color: groupColor(g.group) || (g.printed ? "" : paletteColor("ancestry")),
       type: "investigativeAbility",
-      rows: g.rows.map(({ item, ...r }) => ({ ...r, attacks: roleOf(item, MODULE_ID).hurts.length > 0, circles: circles(CIRCLES.investigative, r.rating, r.pool) })),
+      rows: g.rows.map(({ item, ...r }) => ({ ...r, color: grantedColor({ ...r, item }), attacks: roleOf(item, MODULE_ID).hurts.length > 0, circles: circles(CIRCLES.investigative, r.rating, r.pool) })),
     }));
     const generalItems = placed("generalAbility").map((r) => ({ ...r, category: "General" }));
     const general = /** @type {any[]} */ (groupAbilities(generalItems, ["General"])[0].rows).map(({ item, ...r }) => {
@@ -317,6 +320,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       const talent = name ? { id: r.id, name, ability: r.name, tip: `${refNote(linked?.system?.ref) ?? notes ?? ""}<p class="sots-talent-hint">${foundry.utils.escapeHTML(hint)}</p>`, open, use, usable: open && use !== "card", hint, label: `${name}: ${hint}` } : null;
       return {
         ...r,
+        color: grantedColor({ ...r, item }),
         talent,
         combat,
         weapon: weaponLine(weaponOf(this.document, r.key)),
@@ -379,7 +383,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
         const row = investigative.find((r) => roleOf(r.item, MODULE_ID).corruption);
         if (!row) return null;
         const top = Math.max(CIRCLES.investigative, row.rating);
-        return { id: row.id, name: row.name, pool: row.pool, rating: row.rating, circles: Array.from({ length: top }, (_, i) => ({ n: i + 1, current: i + 1 === row.pool, max: i + 1 === row.rating, held: i + 1 <= row.pool })) };
+        return { id: row.id, name: row.name, notes: row.notes, pool: row.pool, rating: row.rating, circles: Array.from({ length: top }, (_, i) => ({ n: i + 1, current: i + 1 === row.pool, max: i + 1 === row.rating, held: i + 1 <= row.pool })) };
       })(),
       // the colours the sheet marks things with, from the rules' palette and the ability groups
       colors: { general: groupColor("General") },
@@ -965,7 +969,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       return this.#changeList(list, (now) => move(list, now, data.id, target));
     }
     // a page dropped on an ability's row: the page is what the ability does, shown on its hover
-    const row = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (event.target)?.closest?.(".sots-row[data-item-id], .sots-grow-row[data-item-id]"));
+    const row = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (event.target)?.closest?.(".sots-row[data-item-id], .sots-grow-row[data-item-id], .sots-track[data-item-id]"));
     if (data?.type === "JournalEntryPage" && row) {
       const item = this.isEditable ? this.#item(row) : null;
       // the hover reads the page as the sheet draws, which cannot open a compendium
@@ -1030,6 +1034,11 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
   /** @this {HeroSheet} */
   static async #onPortrait() {
     if (this.isEditable) await pickPortrait(this.document);
+  }
+
+  /** @override */
+  _processFormData(event, form, formData) {
+    return saidOnly(this.document, form, super._processFormData(event, form, formData));
   }
 
   /**

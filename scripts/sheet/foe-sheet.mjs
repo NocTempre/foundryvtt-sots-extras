@@ -121,12 +121,17 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
       for (const [key, r] of Object.entries(res)) {
         // a track nobody has filled in stays unwritten
         if (!kept[key] && !num(/** @type {any} */ (r).value) && !num(/** @type {any} */ (r).max) && low(r, key) === CIRCLES.trackMin) delete res[key];
-        else res[key] = { min: low(r, key), value: num(/** @type {any} */ (r).value), max: num(/** @type {any} */ (r).max) };
+        else {
+          const max = num(/** @type {any} */ (r).max);
+          // a track given its first maximum is full
+          const fresh = !num(kept[key]?.max) && !num(kept[key]?.value);
+          res[key] = { min: low(r, key), value: num(/** @type {any} */ (r).value) || (fresh ? max : 0), max };
+        }
       }
     }
     // the tracks go whole; of the rest, only what was filled in
     const { resources, ...system } = data.system ?? {};
-    const said = saidOnly(this.document, { ...data, system });
+    const said = saidOnly(this.document, form, { ...data, system });
     return resources && Object.keys(resources).length ? foundry.utils.mergeObject(said, { system: { resources } }) : said;
   }
 
@@ -303,7 +308,14 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
         const named = was?.name && was.name !== GENERAL_KEYS.find((a) => a.key === was.key)?.name;
         return update("pools", pools, id, { key: value, ...(name && !named ? { name } : {}) });
       });
-    } else if (el.dataset.poolField) await this.#changePools((pools) => update("pools", pools, id, { [field]: value }));
+    } else if (el.dataset.poolField) {
+      await this.#changePools((pools) => {
+        // a new pool's most fills it, as an imported foe's is full
+        const was = read("pools", pools).find((p) => p.id === id);
+        const fills = field === "max" && !was?.max && !was?.value;
+        return update("pools", pools, id, { [field]: value, ...(fills ? { value } : {}) });
+      });
+    }
     else await /** @type {any} */ (this.document).items.get(id)?.update({ [field === "name" ? "name" : `system.${field}`]: value });
   }
 

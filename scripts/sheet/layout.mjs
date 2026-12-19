@@ -244,15 +244,15 @@ export function circles(count, rating, pool) {
 }
 
 /**
- * The track's circles from its low end to its high end: `current` is marked,
- * `max` ringed, as the pregens mark them.
+ * The track's circles from its low end to its high end: filled up to `current`,
+ * which is marked, and `max` ringed. A track with no maximum yet is empty.
  * @param {number} current
  * @param {number} max
- * @returns {{n: number, current: boolean, max: boolean, below: boolean}[]}
+ * @returns {{n: number, held: boolean, current: boolean, max: boolean, below: boolean}[]}
  */
 export function trackCircles(current, max) {
   const out = [];
-  for (let n = CIRCLES.trackMin; n <= CIRCLES.trackMax; n++) out.push({ n, current: n === current, max: n === max, below: n < 0 });
+  for (let n = CIRCLES.trackMin; n <= CIRCLES.trackMax; n++) out.push({ n, held: max > 0 && n <= current, current: n === current, max: n === max, below: n < 0 });
   return out;
 }
 

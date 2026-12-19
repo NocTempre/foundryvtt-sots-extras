@@ -242,7 +242,8 @@
   column-gap: 0.375rem;
 }
 
-.sots-extras.sots-hero .sots-truename input[type="checkbox"] {
+.sots-extras.sots-hero .sots-truename input[type="checkbox"],
+.sots-extras.sots-hero .sots-per-hero input[type="checkbox"] {
   appearance: none;
   background: var(--sots-extras-paper);
   width: 0.8125rem;
@@ -253,11 +254,14 @@
 }
 
 .sots-extras.sots-hero .sots-truename input[type="checkbox"]::before,
-.sots-extras.sots-hero .sots-truename input[type="checkbox"]::after {
+.sots-extras.sots-hero .sots-per-hero input[type="checkbox"]::before,
+.sots-extras.sots-hero .sots-truename input[type="checkbox"]::after,
+.sots-extras.sots-hero .sots-per-hero input[type="checkbox"]::after {
   content: none;
 }
 
-.sots-extras.sots-hero .sots-truename input[type="checkbox"]:checked {
+.sots-extras.sots-hero .sots-truename input[type="checkbox"]:checked,
+.sots-extras.sots-hero .sots-per-hero input[type="checkbox"]:checked {
   background: var(--sots-extras-ink);
 }
 
@@ -462,11 +466,10 @@
   padding: 0 0.4375rem 0.5rem;
 }
 
-/* A hero's own groups (an Ancestry's) stand between Allegiances and Wealth, in the space a short list leaves */
-.sots-extras .sots-extra-groups {
-  display: grid;
-  gap: 0.375rem;
-  margin-top: 0.5rem;
+/* a group of the hero's own (an Ancestry's) is only as tall as its abilities, in the room under Social */
+.sots-extras .sots-own {
+  display: flex;
+  flex: none;
 }
 
 /* An ability row's handle and remove sit in the box's margins, shown on hover */
@@ -2734,10 +2737,9 @@
   color: var(--sots-extras-band, var(--sots-extras-dot, #4d6b3a));
 }
 
-.sots-extras .sots-tpip.held {
-  background: color-mix(in srgb, var(--sots-extras-dot, var(--sots-extras-ink)) 22%, transparent);
-}
-
+/* filled from the low end up to the pool, each circle in its own band's shade */
+.sots-extras .sots-tpip.held,
+.sots-extras .sots-tpip.held[data-band],
 .sots-extras .sots-tpip.current,
 .sots-extras .sots-tpip.current[data-band] {
   border-color: var(--sots-extras-band, var(--sots-extras-dot, var(--sots-extras-ink)));

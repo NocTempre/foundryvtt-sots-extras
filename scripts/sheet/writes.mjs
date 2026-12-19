@@ -38,14 +38,32 @@ function finder(el) {
 }
 
 /**
- * What a submitted sheet says, without the fields left blank that the
- * document never had: typing a name does not write a zero in every box.
+ * Whether a field still says what the sheet was drawn with.
+ * @param {Element | RadioNodeList | null} field
+ */
+function untouched(field) {
+  const all = field instanceof RadioNodeList ? [...field] : [field];
+  return all.every((el) => {
+    if (el instanceof HTMLSelectElement) {
+      const drawn = [...el.options].filter((o) => o.defaultSelected);
+      return el.multiple ? [...el.options].every((o) => o.selected === o.defaultSelected) : el.selectedIndex === (drawn.at(-1)?.index ?? 0);
+    }
+    if (el instanceof HTMLInputElement && ["checkbox", "radio"].includes(el.type)) return el.checked === el.defaultChecked;
+    return (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) && el.value === el.defaultValue;
+  });
+}
+
+/**
+ * What a submitted sheet says, without what nobody filled in: Foundry submits
+ * every field of a form, so typing a name would also write each field's empty
+ * box or first choice into a document that never had one.
  * @param {any} document
+ * @param {HTMLFormElement} form
  * @param {any} data the form's values, nested
  * @returns {any}
  */
-export function saidOnly(document, data) {
-  const said = Object.entries(foundry.utils.flattenObject(data)).filter(([key, value]) => (value !== "" && value !== 0 && value !== false && value !== null) || foundry.utils.getProperty(document, key) !== undefined);
+export function saidOnly(document, form, data) {
+  const said = Object.entries(foundry.utils.flattenObject(data)).filter(([key]) => foundry.utils.getProperty(document, key) !== undefined || !untouched(/** @type {any} */ (form.elements.namedItem(key))));
   return foundry.utils.expandObject(Object.fromEntries(said));
 }
 

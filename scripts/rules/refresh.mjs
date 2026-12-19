@@ -6,7 +6,8 @@
  * the GM's client, which keeps the world's pools (relay.mjs).
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { addTokens, partyPools } from "../sheet/pools.mjs";
+import { add } from "../sheet/lists.mjs";
+import { addTokens, changePartyPools, partyPools } from "../sheet/pools.mjs";
 import { onRelay, relay } from "../relay.mjs";
 import { rulesValues } from "./rules.mjs";
 
@@ -22,8 +23,10 @@ const num = (/** @type {unknown} */ v) => Math.max(0, Math.trunc(Number(v) || 0)
 export async function awardRefresh(actor) {
   const foe = actor?.getFlag?.(MODULE_ID, "foe") ?? {};
   const n = num(foe.refresh);
+  if (!game.user?.isGM || !n || foe.refreshed) return;
+  // a party whose last pool was removed gets one again, so no token is lost
+  if (!partyPools().length) await changePartyPools((pools) => (pools.length ? pools : add("pools", pools, "party", {})));
   const pool = partyPools()[0];
-  if (!game.user?.isGM || !n || !pool || foe.refreshed) return;
   // what went where, so a reset can take it back
   await actor.setFlag(MODULE_ID, "foe", { refreshed: true, given: { pool: pool.id, n } });
   await addTokens(pool.id, n);

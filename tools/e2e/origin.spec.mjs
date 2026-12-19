@@ -82,6 +82,24 @@ test("an origin item keeps its links and stands on the hero sheet once dropped",
   expect(held.armor).toBe(2);
   expect(held.occupation).toBe(`${NAME} ancestry`);
 
+  // the granted ability stays in its own group, its dots in the Ancestry's colour; an ability of the Ancestry's own has a small box under Social
+  await gm.evaluate(async ([name, key]) => {
+    const pc = /** @type {any} */ (game).actors.getName(name);
+    const item = pc.items.find((/** @type {any} */ i) => i.getFlag("sots-extras", "key") === key) ?? pc.items.find((/** @type {any} */ i) => i.type === "investigativeAbility" && !i.system.linkToResource);
+    await pc.items.find((/** @type {any} */ i) => i.type === "sots-extras.origin").update({ "system.abilities": [key] });
+    await item.update({ "system.rating": 2, "system.pool": 2 });
+    await pc.createEmbeddedDocuments("Item", [{ name: `${name} gift`, type: "investigativeAbility", system: { categoryId: "Ancestry", rating: 1, pool: 1 } }]);
+  }, /** @type {const} */ ([NAME, String(first)]));
+  const colour = (/** @type {import("@playwright/test").Locator} */ row) => row.evaluate((el) => getComputedStyle(el).getPropertyValue("--sots-extras-dot").trim());
+  const ancestry = await gm.evaluate(() => getComputedStyle(/** @type {Element} */ (document.querySelector(".sots-hero:not(.sots-foe) .sots-tracks"))).getPropertyValue("--sots-extras-c-ancestry").trim());
+  expect(ancestry).not.toBe("");
+  const tinted = sheet.locator(".sots-row[style], .sots-grow-row[style]");
+  await expect(tinted).toHaveCount(1);
+  expect(await colour(tinted)).toBe(ancestry);
+  await expect(sheet.locator("[data-category=Social] + .sots-own .sots-row")).toHaveCount(1);
+  expect(await colour(sheet.locator(".sots-own .sots-group"))).toBe(ancestry);
+  await sheet.screenshot({ path: "aia-tmp/shots/hero-ancestry.png" });
+
   await sheet.locator(".sots-origin-item").hover();
   await sheet.locator("[data-action=removeOrigin]").click();
   await expect(sheet.locator(".sots-origin-item")).toHaveCount(0);

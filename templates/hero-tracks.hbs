@@ -4,7 +4,7 @@
     <div class="sots-track {{#if missing}}is-missing{{/if}}" data-item-id="{{id}}" style="--sots-extras-dot: var(--sots-extras-c-{{key}})">
       <span class="sots-label">{{sotsIcon palette=key}}{{name}}</span>
       {{#each circles}}
-      <button type="button" class="sots-tpip {{#if below}}below{{/if}} {{#if current}}current{{/if}} {{#if max}}max{{/if}}" data-band="{{band}}" data-action="track" data-n="{{n}}" {{#if ../missing}}disabled{{/if}} aria-label="{{../name}} {{n}}">{{n}}</button>
+      <button type="button" class="sots-tpip {{#if below}}below{{/if}} {{#if held}}held{{/if}} {{#if current}}current{{/if}} {{#if max}}max{{/if}}" data-band="{{band}}" data-action="track" data-n="{{n}}" {{#if ../missing}}disabled{{/if}} aria-label="{{../name}} {{n}}">{{n}}</button>
       {{/each}}
       <span class="sots-xy">
         <input type="number" data-list="ability" data-field="pool" value="{{pool}}" {{#if missing}}disabled{{/if}} aria-label="{{name}}">
@@ -15,7 +15,7 @@
     {{/each}}
     {{#with corruption}}
     <div class="sots-track sots-corruption" data-item-id="{{id}}" style="--sots-extras-dot: var(--sots-extras-c-corruption)">
-      <span class="sots-label">{{sotsIcon palette="corruption"}}{{name}}</span>
+      <span class="sots-label"{{#if notes}} data-tooltip-html="{{notes}}" data-tooltip-class="sots-extras sots-note-tip" data-tooltip-direction="UP"{{/if}}>{{sotsIcon palette="corruption"}}{{name}}</span>
       {{#each circles}}
       <button type="button" class="sots-tpip {{#if held}}held{{/if}} {{#if current}}current{{/if}} {{#if max}}max{{/if}}" data-action="track" data-n="{{n}}" aria-label="{{../name}} {{n}}">{{n}}</button>
       {{/each}}

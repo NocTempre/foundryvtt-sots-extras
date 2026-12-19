@@ -3,7 +3,7 @@
   <div class="sots-box sots-general sots-list" data-category="General" data-type="generalAbility"{{#if colors.general}} style="--sots-extras-dot: {{colors.general}}"{{/if}}>
     <div class="sots-rows">
     {{#each general}}
-    <div class="sots-grow-row" data-item-id="{{id}}">
+    <div class="sots-grow-row" data-item-id="{{id}}"{{#if color}} style="--sots-extras-dot: {{color}}"{{/if}}>
       <span class="sots-handle draggable" draggable="true" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Reorder'}}"><i class="fa-solid fa-grip-vertical"></i></span>
       <button type="button" class="sots-name {{#if isNew}}is-new{{/if}}" data-action="test"{{#if notes}} data-tooltip-html="{{notes}}" data-tooltip-class="sots-extras sots-note-tip" data-tooltip-direction="UP"{{/if}}>{{name}}</button>
       <span class="sots-icon">{{#if combat}}<button type="button" class="sots-swords" data-action="damage" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Damage'}}">{{> sotsSwords}}</button>{{/if}}</span>

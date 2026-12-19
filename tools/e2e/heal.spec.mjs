@@ -29,8 +29,9 @@ test("Bind Wounds heals the healer and, through the GM, another", async ({ gm, p
       await health(one).update({ "system.rating": 10, "system.pool": 5 });
       await health(two).update({ "system.rating": 10, "system.pool": -5 });
       const s = await F.documents.Scene.create({ name: scene, width: 1000, height: 800, tokenVision: false });
-      await s.activate();
       const made = await s.createEmbeddedDocuments("Token", [{ actorId: one.id, actorLink: true, x: 100, y: 100 }, { actorId: two.id, actorLink: true, x: 300, y: 100 }]);
+      // the tokens first: a seat still changing scene can't draw new ones
+      await s.activate();
       return made.find((/** @type {any} */ t) => t.actorId === two.id).id;
     }, /** @type {const} */ ([HEALER, PATIENT, SCENE, RULES, playerId]));
     const health = (/** @type {string} */ name) => gm.evaluate((n) => /** @type {any} */ (game).actors.getName(n).items.find((/** @type {any} */ i) => i.system.linkToResource && i.system.resourceId === "health").system.pool, name);

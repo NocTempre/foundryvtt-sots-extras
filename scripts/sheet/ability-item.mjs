@@ -15,6 +15,7 @@
  */
 import { MODULE_ID } from "./pack.mjs";
 import { read, update } from "./lists.mjs";
+import { inTurn } from "./writes.mjs";
 import { TRACKS, keyOf, routeFrom, routed } from "./layout.mjs";
 import { ABILITIES, ability, defaultRole } from "./abilities.mjs";
 
@@ -338,7 +339,12 @@ export async function useSpecial(actor, id) {
   };
   if (cost && !pool) return warn("PickPool");
   if (cost && pool && pool.value < cost) return warn("CannotPay");
-  if (cost && pool) await actor.setFlag(MODULE_ID, FOE, { pools: update("pools", foe.pools, pool.id, { value: pool.value - cost }) });
+  if (cost && pool) {
+    await inTurn(actor, () => {
+      const pools = actor.getFlag(MODULE_ID, FOE)?.pools;
+      return actor.setFlag(MODULE_ID, FOE, { pools: update("pools", pools, pool.id, { value: (read("pools", pools).find((p) => p.id === pool.id)?.value ?? 0) - cost }) });
+    });
+  }
   const esc = (/** @type {string} */ s) => foundry.utils.escapeHTML(s);
   const said = cost
     ? game.i18n?.format("SOTS-EXTRAS.Foe.Used", { name: actor.name, special: name, n: String(cost), pool: pool?.name ?? "" })

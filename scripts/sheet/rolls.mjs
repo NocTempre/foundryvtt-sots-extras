@@ -20,6 +20,7 @@ import { hitTracks } from "./layout.mjs";
 import { pendAttack, pendDifficulty, targetDifficulty, targetsNow } from "./cards.mjs";
 import { damageFormula } from "./damage-math.mjs";
 import { read, update } from "./lists.mjs";
+import { inTurn } from "./writes.mjs";
 import { rulesValues } from "../rules/rules.mjs";
 import { getTable } from "../rules/table-store.mjs";
 import { levelOf, levelsOf } from "../rules/levels.mjs";
@@ -118,7 +119,7 @@ export async function rollTest(item, options = {}) {
   let bonus = 0;
   if (got.best && best.some((e) => e.id === got.best)) {
     bonus += rules.bestBonus;
-    await actor.setFlag(MODULE_ID, "sheet", { best: update("best", sheet.best, String(got.best), { mark: true }) });
+    await inTurn(actor, () => actor.setFlag(MODULE_ID, "sheet", { best: update("best", actor.getFlag(MODULE_ID, "sheet")?.best, String(got.best), { mark: true }) }));
   }
   const point = points.find((/** @type {any} */ i) => i.id === got.point);
   if (point) {

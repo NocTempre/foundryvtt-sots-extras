@@ -29,6 +29,7 @@ import { ability, abilityKey, defaultRole, keysFor, roleOf } from "./abilities.m
 import { add, isList, move, read, remove, update } from "./lists.mjs";
 import { groupAbilities, sortAfter } from "./groups.mjs";
 import { addTokens, changePartyPools, partyPools } from "./pools.mjs";
+import { inTurn, KeepsTyping } from "./writes.mjs";
 import { MODULE_ID, PACK } from "./pack.mjs";
 import { rollDamage, rollTest, spendInvestigative } from "./rolls.mjs";
 import { healWith } from "../rules/healing.mjs";
@@ -180,7 +181,7 @@ function weaponLine(weapon) {
   return { id: String(weapon.id), label: `${weapon.name} ${n < 0 ? n : `+${n}`}` };
 }
 
-export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
+export class HeroSheet extends KeepsTyping(HandlebarsApplicationMixin(ActorSheetV2)) {
   /**
    * Wraps an action so a sheet the user may only view does nothing.
    * @param {(this: HeroSheet, event: PointerEvent, target: HTMLElement) => Promise<void>} fn
@@ -596,17 +597,19 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
    */
   static async #onBucket(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
     const id = target.closest("[data-entry]")?.getAttribute("data-entry") ?? "";
-    const entry = read("buckets", this.#sheet().buckets).find((e) => e.id === id);
-    if (!entry) return;
-    const next = entry.value + Number(target.dataset.step);
-    await this.#writeList("buckets", update("buckets", this.#sheet().buckets, id, { value: entry.max ? Math.min(entry.max, next) : next }));
+    const step = Number(target.dataset.step);
+    await this.#changeList("buckets", (now) => {
+      const entry = read("buckets", now).find((e) => e.id === id);
+      const next = (entry?.value ?? 0) + step;
+      return update("buckets", now, id, { value: entry?.max ? Math.min(entry.max, next) : next });
+    });
   }
 
   /** @this {HeroSheet} */
   static async #onRefillBucket(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
     const id = target.closest("[data-entry]")?.getAttribute("data-entry") ?? "";
     const entry = read("buckets", this.#sheet().buckets).find((e) => e.id === id);
-    if (entry?.max) await this.#writeList("buckets", update("buckets", this.#sheet().buckets, id, { value: entry.max }));
+    if (entry?.max) await this.#changeList("buckets", (now) => update("buckets", now, id, { value: entry.max }));
   }
 
   /** A party pool back to its most; only a GM moves the party's pools. */
@@ -862,7 +865,7 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     if (!entry) return;
     const n = Number(target.dataset.n);
     const change = refill(event) ? { pool: entry.rating } : { pool: Math.min(entry.rating, clickValue(n, entry.pool)) };
-    await this.#writeList("allegiances", update("allegiances", this.#sheet().allegiances, id, change));
+    await this.#changeList("allegiances", (now) => update("allegiances", now, id, change));
   }
 
   /** @returns {any} this sheet's own flags */
@@ -871,11 +874,13 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   }
 
   /**
+   * Changes a list, after any change before it is saved.
    * @param {import("./lists.mjs").ListName} list
-   * @param {any[]} value
+   * @param {(entries: any) => any[]} change
    */
-  async #writeList(list, value) {
-    await /** @type {any} */ (this.document).setFlag(MODULE_ID, SHEET, { [list]: value });
+  async #changeList(list, change) {
+    const actor = /** @type {any} */ (this.document);
+    await inTurn(actor, () => actor.setFlag(MODULE_ID, SHEET, { [list]: change(this.#sheet()[list]) }));
   }
 
   /**
@@ -885,7 +890,7 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   static async #onAddEntry(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
     const list = /** @type {any} */ (target.dataset.list);
     if (!isList(list)) return;
-    await this.#writeList(list, add(list, this.#sheet()[list], foundry.utils.randomID()));
+    await this.#changeList(list, (now) => add(list, now, foundry.utils.randomID()));
   }
 
   /**
@@ -896,7 +901,7 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const list = /** @type {any} */ (target.closest("[data-list-name]")?.getAttribute("data-list-name"));
     const id = target.closest("[data-entry]")?.getAttribute("data-entry") ?? "";
     if (!isList(list)) return;
-    await this.#writeList(list, remove(list, this.#sheet()[list], id));
+    await this.#changeList(list, (now) => remove(list, now, id));
   }
 
   /**
@@ -954,7 +959,7 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       // a list row dragged by its grip, dropped on another row of the same list
       const target = /** @type {HTMLElement} */ (event.target)?.closest?.("[data-entry]")?.getAttribute("data-entry");
       if (!this.isEditable || data.actor !== this.document.uuid || data.list !== list || !target || !isList(list)) return;
-      return this.#writeList(list, move(list, this.#sheet()[list], data.id, target));
+      return this.#changeList(list, (now) => move(list, now, data.id, target));
     }
     // a page dropped on an ability's row: the page is what the ability does, shown on its hover
     const row = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (event.target)?.closest?.(".sots-row[data-item-id], .sots-grow-row[data-item-id]"));
@@ -975,8 +980,8 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     if (!doc?.name) return;
     // dropped on a line already there: that line links to it, keeping its side and rating
     const onto = /** @type {HTMLElement} */ (event.target)?.closest?.("[data-entry]")?.getAttribute("data-entry");
-    if (onto) return this.#writeList(list, update(list, this.#sheet()[list], onto, { name: doc.name, uuid: doc.uuid }));
-    await this.#writeList(list, add(list, this.#sheet()[list], foundry.utils.randomID(), { name: doc.name, uuid: doc.uuid }));
+    if (onto) return this.#changeList(list, (now) => update(list, now, onto, { name: doc.name, uuid: doc.uuid }));
+    await this.#changeList(list, (now) => add(list, now, foundry.utils.randomID(), { name: doc.name, uuid: doc.uuid }));
   }
 
   /** A flag-only mark: a best-thing circle, a Sphere's Health or Morale, a Lifestyle circle, a General ability's box. */
@@ -992,7 +997,7 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       const id = target.closest("[data-entry]")?.getAttribute("data-entry") ?? "";
       const entry = /** @type {any} */ (read(list, sheet[list]).find((e) => e.id === id));
       if (!entry) return;
-      return this.#writeList(list, update(list, sheet[list], id, { [field]: !entry[field] }));
+      return this.#changeList(list, (now) => update(list, now, id, { [field]: !read(list, now).find((e) => e.id === id)?.[field] }));
     } else if (kind === "lifestyle") {
       sheet.lifestyleMarks = padded(sheet.lifestyleMarks, CIRCLES.lifestyle, () => false);
       sheet.lifestyleMarks[index] = !sheet.lifestyleMarks[index];
@@ -1078,7 +1083,7 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     if (isList(list)) {
       const id = el.closest("[data-entry]")?.getAttribute("data-entry") ?? "";
       const value = el.type === "number" ? Math.trunc(Number(el.value) || 0) : el.value;
-      return this.#writeList(/** @type {any} */ (list), update(/** @type {any} */ (list), this.#sheet()[list], id, { [field]: value }));
+      return this.#changeList(/** @type {any} */ (list), (now) => update(/** @type {any} */ (list), now, id, { [field]: value }));
     }
   }
 

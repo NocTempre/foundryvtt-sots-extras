@@ -81,8 +81,9 @@ test("a session runs from the dashboard with the imported rules", async ({ gm, p
       const npc = combatant.actor;
       // the GM places the hero and the foe on a scene everyone sees
       const s = await F.documents.Scene.create({ name: scene, width: 1000, height: 800, tokenVision: false });
-      await s.activate();
       const [, token] = await s.createEmbeddedDocuments("Token", [{ actorId: heroId, actorLink: true, x: 100, y: 100 }, { actorId: npc.id, x: 300, y: 100 }]);
+      // the tokens first: a seat still changing scene can't draw new ones
+      await s.activate();
       return { id: npc.id, name: npc.name, token: token.id, combatant: combatant.id, health: token.actor.system.resources.health.value, refresh: npc.getFlag("sots-extras", "foe")?.refresh ?? 0 };
     }, /** @type {const} */ ([SCENE, hero.id]));
     expect(foe.refresh, "the foe's Refresh tokens came with the import").toBeGreaterThan(0);

@@ -48,3 +48,37 @@ test("the GM sets a foe's low end, per-Hero mark and ranked General ability by h
     }, FOE);
   }
 });
+
+test("quick work on a foe's sheet is all kept", async ({ gm }) => {
+  const name = "sots-extras quick foe";
+  const id = await gm.evaluate(async (n) => {
+    const npc = await /** @type {any} */ (foundry.documents.Actor).create({ name: n, type: "npc" });
+    await npc.sheet.render({ force: true });
+    return npc.id;
+  }, name);
+  try {
+    const foe = gm.locator(".sots-foe");
+    const pool = () => gm.evaluate((x) => /** @type {any} */ (game).actors.get(x).getFlag("sots-extras", "foe")?.pools?.[0], id);
+    await foe.locator("[data-action=addPool]").click();
+    await expect.poll(pool).toBeTruthy();
+    // a most typed and the count raised at once: neither undoes the other
+    await foe.locator("[data-pool-field=max]").evaluate((el) => {
+      const input = /** @type {HTMLInputElement} */ (el);
+      const more = /** @type {HTMLElement} */ (input.closest("[data-entry]")?.querySelector("[data-action=pool][data-step='1']"));
+      input.value = "3";
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+      for (let i = 0; i < 4; i++) more.click();
+    });
+    await expect.poll(async () => { const p = await pool(); return [p.value, p.max]; }).toEqual([3, 3]);
+    // a Threshold half typed while the sheet redraws is still there, and is saved on leaving the field
+    const field = foe.locator("[name='system.stats.hitThreshold']");
+    await field.fill("4");
+    await gm.evaluate((x) => /** @type {any} */ (game).actors.get(x).sheet.render(), id);
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue("4");
+    await field.blur();
+    await expect.poll(() => gm.evaluate((x) => /** @type {any} */ (game).actors.get(x).system.stats.hitThreshold, id)).toBe(4);
+  } finally {
+    await gm.evaluate((x) => /** @type {any} */ (game).actors.get(x)?.delete(), id);
+  }
+});

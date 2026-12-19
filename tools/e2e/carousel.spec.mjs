@@ -17,7 +17,6 @@ test("a running fight shows who is up across the top of every seat", async ({ gm
     for (const s of g.scenes.filter((/** @type {any} */ x) => x.name === name)) await s.delete();
     const was = g.scenes.active?.id ?? null;
     const scene = await F.documents.Scene.create({ name, width: 1000, height: 800, tokenVision: false });
-    await scene.activate();
     const hero = await F.documents.Actor.create({ name: `${name} hero`, type: "pc", ownership: { default: 2 } });
     const foe = await F.documents.Actor.create({ name: `${name} foe`, type: "npc" });
     const lurker = await F.documents.Actor.create({ name: `${name} lurker`, type: "npc" });
@@ -26,6 +25,8 @@ test("a running fight shows who is up across the top of every seat", async ({ gm
       { actorId: foe.id, x: 300, y: 100 },
       { actorId: lurker.id, x: 500, y: 100, hidden: true },
     ]);
+    // the tokens first: a seat still changing scene can't draw new ones
+    await scene.activate();
     // the system's own Combat class, as the screen readies one
     const combat = await /** @type {any} */ (globalThis).CONFIG.Combat.documentClass.create({ scene: scene.id, active: true });
     await combat.createEmbeddedDocuments("Combatant", tokens.map((t) => ({ tokenId: t.id, sceneId: scene.id, actorId: t.actorId, hidden: t.hidden })));

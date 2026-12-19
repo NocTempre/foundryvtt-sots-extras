@@ -21,6 +21,7 @@ import { rollDamage, rollFoeAttack } from "./rolls.mjs";
 import { add, read, remove, update } from "./lists.mjs";
 import { ABILITY_ITEM, attackOf, copyOf, giveAttack, isAbilityItem, isSpecial, sourceOf, useSpecial } from "./ability-item.mjs";
 import { pickPortrait } from "./art-picker.mjs";
+import { inTurn, KeepsTyping } from "./writes.mjs";
 import { sizeForFont } from "./scale.mjs";
 
 
@@ -32,7 +33,7 @@ const num = (/** @type {unknown} */ v) => Math.trunc(Number(v) || 0);
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
 
-export class FoeSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
+export class FoeSheet extends KeepsTyping(HandlebarsApplicationMixin(ActorSheetV2)) {
   /**
    * The window opens at a size that grows with core's Font Size, as its rem contents do.
    * @override
@@ -184,9 +185,13 @@ export class FoeSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     return /** @type {any} */ (this.document).getFlag(MODULE_ID, FOE)?.pools;
   }
 
-  /** @param {any[]} pools */
-  async #setPools(pools) {
-    await /** @type {any} */ (this.document).setFlag(MODULE_ID, FOE, { pools });
+  /**
+   * Changes the pools, after any change before it is saved.
+   * @param {(pools: any[]) => any[]} change
+   */
+  async #changePools(change) {
+    const actor = /** @type {any} */ (this.document);
+    await inTurn(actor, () => actor.setFlag(MODULE_ID, FOE, { pools: change(this.#pools()) }));
   }
 
   /**
@@ -246,21 +251,23 @@ export class FoeSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   static async #onPool(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
     if (!this.isEditable) return;
     const id = target.closest("[data-entry]")?.getAttribute("data-entry") ?? "";
-    const pool = read("pools", this.#pools()).find((p) => p.id === id);
-    if (!pool) return;
-    const value = pool.value + num(target.dataset.step);
-    await this.#setPools(update("pools", this.#pools(), id, { value: pool.max ? Math.min(value, pool.max) : value }));
+    const step = num(target.dataset.step);
+    await this.#changePools((pools) => {
+      const pool = read("pools", pools).find((p) => p.id === id);
+      const value = (pool?.value ?? 0) + step;
+      return update("pools", pools, id, { value: pool?.max ? Math.min(value, pool.max) : value });
+    });
   }
 
   /** @this {FoeSheet} */
   static async #onAddPool() {
-    if (this.isEditable) await this.#setPools(add("pools", this.#pools(), foundry.utils.randomID(), { name: "" }));
+    if (this.isEditable) await this.#changePools((pools) => add("pools", pools, foundry.utils.randomID(), { name: "" }));
   }
 
   /** @this {FoeSheet} */
   static async #onRemovePool(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
     const id = target.closest("[data-entry]")?.getAttribute("data-entry") ?? "";
-    if (this.isEditable) await this.#setPools(remove("pools", this.#pools(), id));
+    if (this.isEditable) await this.#changePools((pools) => remove("pools", pools, id));
   }
 
   /**
@@ -281,11 +288,13 @@ export class FoeSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const value = el.type === "number" ? num(el.value) : el.value;
     if (el.dataset.poolField === "key") {
       // a pool picked as a General ability takes its name, unless the GM named it otherwise
-      const was = read("pools", this.#pools()).find((p) => p.id === id);
-      const named = was?.name && was.name !== GENERAL_KEYS.find((a) => a.key === was.key)?.name;
       const name = GENERAL_KEYS.find((a) => a.key === value)?.name;
-      await this.#setPools(update("pools", this.#pools(), id, { key: value, ...(name && !named ? { name } : {}) }));
-    } else if (el.dataset.poolField) await this.#setPools(update("pools", this.#pools(), id, { [field]: value }));
+      await this.#changePools((pools) => {
+        const was = read("pools", pools).find((p) => p.id === id);
+        const named = was?.name && was.name !== GENERAL_KEYS.find((a) => a.key === was.key)?.name;
+        return update("pools", pools, id, { key: value, ...(name && !named ? { name } : {}) });
+      });
+    } else if (el.dataset.poolField) await this.#changePools((pools) => update("pools", pools, id, { [field]: value }));
     else await /** @type {any} */ (this.document).items.get(id)?.update({ [field === "name" ? "name" : `system.${field}`]: value });
   }
 

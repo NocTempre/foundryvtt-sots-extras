@@ -5,6 +5,7 @@
  */
 import { MODULE_ID } from "./pack.mjs";
 import { read, update } from "./lists.mjs";
+import { inTurn } from "./writes.mjs";
 
 export const PARTY_POOLS = "partyPools";
 
@@ -17,8 +18,7 @@ export function partyPools() {
   }
 }
 
-/** @type {Promise<unknown>} the last change to the pools, done or on its way */
-let last = Promise.resolve();
+const POOLS = {};
 
 /**
  * Changes the pools, one change at a time: each reads the list the one before
@@ -27,11 +27,9 @@ let last = Promise.resolve();
  * @returns {Promise<void>}
  */
 export function changePartyPools(change) {
-  const done = last.then(async () => {
+  return inTurn(POOLS, async () => {
     await game.settings?.set(MODULE_ID, PARTY_POOLS, change(partyPools()));
   });
-  last = done.catch(() => {});
-  return done;
 }
 
 /**

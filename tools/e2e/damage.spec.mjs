@@ -43,7 +43,7 @@ test("damage names its target and applies itself less Armor; an attack reads the
       for (let i = 0; i < 100 && pc.items.size < 35; i++) await new Promise((r) => setTimeout(r, 100));
       await pc.update({ "system.stats.moraleThreshold": 4 });
       const npc = await F.documents.Actor.create({ name: foe, type: "npc", system: { stats: { armor: 1 }, resources: { health: { min: -12, value: 10, max: 10 } } }, items: [{ name: "Sway", type: "sots-extras.ability", system: { kind: "attack", ability: "sway", tracks: ["morale"] } }] });
-      const s = await F.documents.Scene.create({ name: scene, width: 1000, height: 800 });
+      const s = await F.documents.Scene.create({ name: scene, width: 1000, height: 800, tokenVision: false });
       // targets left from an earlier scene animate their arrows into the new one
       for (const t of [...g.user.targets]) t.setTarget(false, { releaseOthers: false });
       for (let i = 0; i < 100 && /** @type {any} */ (globalThis).canvas?.loading; i++) await new Promise((r) => setTimeout(r, 100));

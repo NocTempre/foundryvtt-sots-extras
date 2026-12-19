@@ -23,7 +23,7 @@ test("a hero with the Athletics Talent dodges a Warfare hit", async ({ gm }) => 
       for (let i = 0; i < 100 && pc.items.size < 35; i++) await new Promise((r) => setTimeout(r, 100));
       await pc.items.find((/** @type {any} */ i) => i.name === "Athletics").update({ "system.rating": 6, "system.pool": 6 });
       const npc = await F.documents.Actor.create({ name: foe, type: "npc", items: [{ name: "Warfare", type: "sots-extras.ability", system: { kind: "attack", ability: "warfare", tracks: ["health"], dodgeable: true } }] });
-      const s = await F.documents.Scene.create({ name: scene, width: 1000, height: 800 });
+      const s = await F.documents.Scene.create({ name: scene, width: 1000, height: 800, tokenVision: false });
       // targets left from an earlier scene animate their arrows into the new one
       for (const t of [...g.user.targets]) t.setTarget(false, { releaseOthers: false });
       for (let i = 0; i < 100 && /** @type {any} */ (globalThis).canvas?.loading; i++) await new Promise((r) => setTimeout(r, 100));

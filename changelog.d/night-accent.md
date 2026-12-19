@@ -1,0 +1,1 @@
+- A scene's Accent setting offers ready-made colours, Night first; the GM edits the list in the Rules values form. The accent edges the top of the scene screen again, for every seat.

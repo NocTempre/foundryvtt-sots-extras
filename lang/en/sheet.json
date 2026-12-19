@@ -338,7 +338,7 @@
     },
     "Accent": {
       "Label": "Accent",
-      "Hint": "Edges the hero sheets and the scene screen while this scene is viewed. Leave it empty for none."
+      "Hint": "Edges the hero sheets and the scene screen while this scene is viewed. Leave it empty for none. The ready-made colours are in the Rules values form."
     },
     "Special": {
       "Sheet": "Ability: attack, special or Talent",

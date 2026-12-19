@@ -112,11 +112,19 @@
           "label": "Marks",
           "color": "Colour",
           "icon": "Icon (game-icons name or image path)"
+        },
+        "sceneAccents": {
+          "Title": "Scene accents",
+          "name": "Name",
+          "color": "Colour"
         }
       },
       "Choice": {
         "investigative": "Investigative",
         "general": "General"
+      },
+      "Accents": {
+        "night": "Night"
       },
       "Palette": {
         "health": "Health",

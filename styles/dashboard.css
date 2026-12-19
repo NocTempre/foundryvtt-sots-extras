@@ -139,6 +139,11 @@
   opacity: 0.85;
 }
 
+/* the viewed scene's accent (accent.mjs) edges the top, over the canvas too */
+.sots-extras.sots-dashboard:where(body[data-sots-extras-accent] *) {
+  box-shadow: inset 0 0.25rem 0 var(--sots-extras-accent);
+}
+
 /* the scene's art, over the whole canvas and under Foundry's frame, darker at its edges where the frame's tools sit */
 .sots-extras.sots-dashboard:not(.is-tucked) {
   background: radial-gradient(ellipse 80% 75% at 50% 45%, transparent 35%, color-mix(in srgb, var(--sots-extras-night) 85%, transparent)), var(--sots-extras-backdrop, none) center / cover, var(--sots-extras-night);

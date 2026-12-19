@@ -35,6 +35,20 @@
   font-family: "EB Garamond", Georgia, serif;
 }
 
+/* a ready-made accent in a scene's settings, its colour beside its name */
+.sots-extras.sots-scene-accent .sots-ready-accent {
+  flex: 0 0 auto;
+  width: auto;
+}
+
+.sots-extras.sots-scene-accent .sots-ready-accent::before {
+  content: "";
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 50%;
+  background: var(--sots-extras-dot);
+}
+
 /* the viewed scene's accent (accent.mjs): a band under a hero's title bar; its open tab has one too */
 .sots-extras.sots-hero:not(.sots-foe):where(body[data-sots-extras-accent] *) > .window-header {
   box-shadow: inset 0 -0.1875rem 0 var(--sots-extras-accent);

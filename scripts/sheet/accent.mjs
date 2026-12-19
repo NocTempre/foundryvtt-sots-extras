@@ -1,10 +1,12 @@
 /**
  * The viewed scene's accent: one colour the GM picks in the scene's settings,
  * drawn as a thin band under each hero sheet's title bar, the underline of the
- * sheet's open page and the edge of the scene screen's bar. It is set as a CSS
+ * sheet's open page and the top edge of the scene screen. The rules' Scene
+ * accents table keeps the ready-made ones (Night). It is set as a CSS
  * variable on the document, with a mark on the body so the band shows only
  * while the viewed scene has one.
  */
+import { getTable } from "../rules/table-store.mjs";
 import { MODULE_ID } from "./pack.mjs";
 
 const t = (/** @type {string} */ key) => game.i18n?.localize(`SOTS-EXTRAS.Accent.${key}`) ?? key;
@@ -24,6 +26,21 @@ function setAccent(scene) {
 }
 
 /**
+ * A ready-made accent: a button that puts its colour in the picker.
+ * @param {Record<string, any>} row
+ * @param {any} picker
+ */
+function readyMade({ name, color }, picker) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "sots-ready-accent";
+  button.style.setProperty("--sots-extras-dot", String(color));
+  button.textContent = String(name);
+  button.addEventListener("click", () => (picker.value = String(color)));
+  return button;
+}
+
+/**
  * The accent's field in a scene's settings, under Basics.
  * @param {any} app
  * @param {HTMLElement} element
@@ -33,7 +50,7 @@ function accentField(app, element) {
   const basics = element.querySelector('.tab[data-tab="basics"]');
   if (!basics) return;
   const group = document.createElement("div");
-  group.className = "form-group sots-scene-accent";
+  group.className = "form-group sots-extras sots-scene-accent";
   const label = document.createElement("label");
   label.textContent = t("Label");
   const fields = document.createElement("div");
@@ -41,7 +58,7 @@ function accentField(app, element) {
   const picker = document.createElement("color-picker");
   picker.setAttribute("name", `flags.${MODULE_ID}.accent`);
   picker.setAttribute("value", accentOf(app.document));
-  fields.append(picker);
+  fields.append(picker, ...getTable("sceneAccents").filter((r) => r.name && r.color).map((r) => readyMade(r, picker)));
   const hint = document.createElement("p");
   hint.className = "hint";
   hint.textContent = t("Hint");

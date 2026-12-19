@@ -13,6 +13,7 @@ import healthBands from "./tables/healthBands.mjs";
 import lifestyle from "./tables/lifestyle.mjs";
 import moraleBands from "./tables/moraleBands.mjs";
 import palette from "./tables/palette.mjs";
+import sceneAccents from "./tables/scene-accents.mjs";
 
 /** @typedef {import("./table-schema.mjs").TableSpec} TableSpec */
 /** @typedef {import("./table-schema.mjs").Column} Column */
@@ -21,7 +22,7 @@ import palette from "./tables/palette.mjs";
 export const RULES_SETTING = "rules";
 
 /** Every rules table, by id. */
-export const TABLES = /** @type {Record<string, TableSpec>} */ ({ difficulty, healthBands, moraleBands, lifestyle, abilityGroups, palette });
+export const TABLES = /** @type {Record<string, TableSpec>} */ ({ difficulty, healthBands, moraleBands, lifestyle, abilityGroups, palette, sceneAccents });
 
 /** @type {Map<string, () => unknown[]>} */
 const SEEDS = new Map();
@@ -44,6 +45,9 @@ const PALETTE = [
   ["ancestry", "#5f5293", "family-tree"],
 ];
 seedTable("palette", () => PALETTE.map(([key, color, icon]) => ({ key, label: game.i18n?.localize(`SOTS-EXTRAS.Rules.Palette.${key}`) ?? key, color, icon })));
+
+/** The scene accents the module starts with: its own picks, not the book's. */
+seedTable("sceneAccents", () => [{ name: game.i18n?.localize("SOTS-EXTRAS.Rules.Accents.night") ?? "Night", color: "#5b7fd0" }]);
 
 /**
  * A colour from the palette by its key, or empty while it has none.

@@ -7,6 +7,7 @@ import { expect, test } from "./fixtures.mjs";
 
 const NAME = "sots-extras accent check";
 const RED = "rgb(204, 51, 0)";
+const NIGHT = "rgb(91, 127, 208)";
 
 /**
  * The band under the open hero sheet's title bar.
@@ -47,6 +48,25 @@ test("the viewed scene's accent edges the hero sheet on every seat", async ({ gm
     await expect.poll(() => gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).getFlag("sots-extras", "accent"), ids.scene)).toBe("#cc3300");
     for (const page of [gm, player]) await expect.poll(() => band(page)).toContain(RED);
     await player.locator(".sots-extras.sots-hero:not(.sots-foe) [data-action=tab]").first().click();
+
+    // Night is ready-made: its button fills the picker, and the sheet and the scene screen take its colour on both seats
+    await gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).sheet.render({ force: true }), ids.scene);
+    await config.locator('[data-tab="basics"]').first().click();
+    await config.getByRole("button", { name: "Night", exact: true }).click();
+    await expect(field).toHaveValue("#5b7fd0");
+    await config.locator(".sots-scene-accent").screenshot({ path: "aia-tmp/shots/accent-field.png" });
+    await config.locator("button[type=submit]").click();
+    for (const page of [gm, player]) {
+      await expect.poll(() => band(page)).toContain(NIGHT);
+      await expect.poll(() => page.evaluate(() => {
+        const el = document.createElement("div");
+        el.className = "sots-extras sots-dashboard";
+        document.body.append(el);
+        const shadow = getComputedStyle(el).boxShadow;
+        el.remove();
+        return shadow;
+      })).toContain(NIGHT);
+    }
     await player.screenshot({ path: "aia-tmp/shots/accent-sheet.png" });
 
     // cleared, the band goes

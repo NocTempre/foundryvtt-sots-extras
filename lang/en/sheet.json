@@ -208,7 +208,18 @@
       "NewAttack": "New attack",
       "AttackName": "Attack",
       "PoolAbility": "The General ability this pool is (its rank is the most), or none",
-      "PerHeroHint": "The book gives this track per Hero: scale its most to the table"
+      "PerHeroHint": "The book gives this track per Hero: scale its most to the table",
+      "ListedSpecial": "Add a special from the list",
+      "Build": {
+        "Level": "Danger",
+        "Pick": "Pick a level",
+        "Defenses": "Defenses",
+        "Attack": "Attacks",
+        "Figures": "The book's figures:",
+        "track": "{name} {n}",
+        "threshold": "{name} Threshold {n}",
+        "bonus": "{name} +{n}"
+      }
     },
     "Card": {
       "health": "Health",

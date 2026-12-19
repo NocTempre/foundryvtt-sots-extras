@@ -19,6 +19,7 @@
         </div>
         {{/each}}
         <button type="button" class="sots-add sots-add-special" data-action="addSpecial"><i class="fa-solid fa-plus"></i> {{localize "SOTS-EXTRAS.Foe.NewSpecial"}}</button>
+        {{#if listedSpecials}}<select class="sots-add-attack-pick" data-add-special aria-label="{{localize 'SOTS-EXTRAS.Foe.ListedSpecial'}}">{{selectOptions listedSpecials blank=(localize "SOTS-EXTRAS.Foe.ListedSpecial") labelAttr="label" valueAttr="value"}}</select>{{/if}}
       </div>
     </div>
   </div>

@@ -16,6 +16,9 @@
 import { CIRCLES, TRACKS, lacksTrack, trackCircles } from "./layout.mjs";
 import { ABILITIES } from "./abilities.mjs";
 import { awardRefresh, takeBackRefresh } from "../rules/refresh.mjs";
+import { rulesValues } from "../rules/rules.mjs";
+import { getTable } from "../rules/table-store.mjs";
+import { figuresFor } from "./foe-build.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { rollDamage, rollFoeAttack } from "./rolls.mjs";
 import { add, read, remove, update } from "./lists.mjs";
@@ -33,6 +36,13 @@ const num = (/** @type {unknown} */ v) => Math.trunc(Number(v) || 0);
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
+
+/** The specials the world has a definition of, by name, each with its cost. */
+const listedSpecials = () =>
+  /** @type {any[]} */ (game.items?.contents ?? [])
+    .filter((i) => isAbilityItem(i, "special"))
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map((i) => ({ value: i.id, label: i.system.cost ? `${i.name} (${i.system.cost})` : i.name }));
 
 export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(ActorSheetV2))) {
   /**
@@ -63,12 +73,13 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
       defeated: FoeSheet.#onDefeated,
       resetRefresh: FoeSheet.#onResetRefresh,
       special: FoeSheet.#onSpecial,
+      figure: FoeSheet.#onFigure,
     },
   };
 
   static PARTS = {
     sheet: { template: `modules/${MODULE_ID}/templates/foe-sheet.hbs`, scrollable: [""] },
-    ...Object.fromEntries(["pools", "who", "attacks", "tracks", "notes"].map((id) => [id, { template: `modules/${MODULE_ID}/templates/foe-${id}.hbs` }])),
+    ...Object.fromEntries(["pools", "build", "who", "attacks", "tracks", "notes"].map((id) => [id, { template: `modules/${MODULE_ID}/templates/foe-${id}.hbs` }])),
   };
 
   /** @override */
@@ -97,6 +108,8 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
       pools: read("pools", foe.pools),
       poolChoices: Object.fromEntries(read("pools", foe.pools).map((p) => [p.id, p.name || game.i18n?.localize("SOTS-EXTRAS.Sheet.NewPool")])),
       specials: this.#items("special").map((i) => ({ id: i.id, name: i.name, cost: i.system.cost, pool: i.system.pool, note: i.system.note, linked: Boolean(sourceOf(i) || i.system.ref) })),
+      build: this.isEditable && game.user?.isGM ? this.#build(foe) : null,
+      listedSpecials: this.isEditable ? listedSpecials() : [],
       alertness: num(stats.alertness),
       stealth: num(stats.stealth),
       refresh: num(foe.refresh),
@@ -105,6 +118,40 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
       notes: actor.system.notes ?? "",
       gmNotes: actor.system.gmNotes ?? "",
     });
+  }
+
+  /**
+   * The book's danger levels beside this foe, for the GM building it; null while none are in the rules tables.
+   * @param {any} foe the foe's flags
+   */
+  #build(foe) {
+    const rows = /** @type {import("./foe-build.mjs").Level[]} */ (getTable("dangerLevels")).filter((r) => r.name);
+    if (!rows.length) return null;
+    const { resources: res = {}, stats = {} } = /** @type {any} */ (this.document).system;
+    const level = rows.find((r) => r.name === foe.danger);
+    const tracks = TRACKS.map(({ key, threshold }) => ({ key, none: lacksTrack(this.document, key), max: num(res[key]?.max), threshold: num(stats[threshold]) }));
+    const attacks = this.#items("attack").map((i) => ({ id: i.id, name: i.name, bonus: num(i.system.bonus) }));
+    return {
+      levels: Object.fromEntries(rows.map((r) => [r.name, r.name])),
+      danger: level?.name ?? "",
+      level,
+      tokens: String(rulesValues().refreshTokens ?? ""),
+      figures: figuresFor(level, { tracks, attacks }, rulesValues()).map((f) => ({ ...f, label: game.i18n?.format(`SOTS-EXTRAS.Foe.Build.${f.what}`, { name: f.name, n: String(f.n) }) })),
+    };
+  }
+
+  /**
+   * The GM takes one of the book's figures for this foe.
+   * @this {FoeSheet}
+   */
+  static async #onFigure(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    if (!this.isEditable) return;
+    const actor = /** @type {any} */ (this.document);
+    const { what, key = "" } = target.dataset;
+    const n = num(target.dataset.n);
+    if (what === "bonus") await actor.items.get(key)?.update({ "system.bonus": n });
+    else if (what === "track") await actor.update({ [`system.resources.${key}`]: { min: Number(actor.system.resources?.[key]?.min ?? CIRCLES.foeMin), value: n, max: n } });
+    else if (what === "threshold") await actor.update({ [`system.stats.${TRACKS.find((x) => x.key === key)?.threshold}`]: n });
   }
 
   /**
@@ -243,11 +290,17 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
    */
   async _onDropItem(/** @type {DragEvent} */ event, /** @type {any} */ item) {
     if (!isAbilityItem(item)) return super._onDropItem(event, item);
-    const actor = /** @type {any} */ (this.document);
-    if (!this.isEditable || item.parent === actor) return null;
+    return !this.isEditable || item.parent === this.document ? null : this.#takeItem(item);
+  }
+
+  /**
+   * This foe's own copy of an ability item, after its others.
+   * @param {any} item
+   */
+  #takeItem(item) {
     const pools = read("pools", this.#pools());
     const pool = isSpecial(item) && pools.length === 1 ? pools[0].id : "";
-    return actor.createEmbeddedDocuments("Item", [{ ...copyOf(item, { pool }), sort: this.#lastSort() }]);
+    return /** @type {any} */ (this.document).createEmbeddedDocuments("Item", [{ ...copyOf(item, { pool }), sort: this.#lastSort() }]);
   }
 
   /**
@@ -294,6 +347,12 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
     // a new attack, with the combat ability picked: a copy of the world's attack with it
     if (el?.dataset?.addAttack !== undefined) {
       if (this.isEditable && el.value) await giveAttack(this.document, { ability: el.value, bonus: 0, modifier: 0, fixed: 0 });
+      return;
+    }
+    // a special picked from the world's definitions lands as one dropped on the sheet does
+    if (el?.dataset?.addSpecial !== undefined) {
+      const def = el.value ? game.items?.get(el.value) : null;
+      if (def) await this.#takeItem(def);
       return;
     }
     const field = el?.dataset?.poolField ?? el?.dataset?.itemField;

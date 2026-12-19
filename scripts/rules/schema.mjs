@@ -43,4 +43,8 @@ export const RULES = [
   { key: "advanceInvestigative", group: "advance", page: "SotS p. 98" },
   { key: "advanceAlly", group: "advance", page: "SotS p. 98" },
   { key: "advanceEnemy", group: "advance", page: "SotS p. 98" },
+  { key: "thresholdRank", group: "foes", page: "SotS p. 155" },
+  { key: "thresholdHigh", group: "foes", page: "SotS p. 155" },
+  { key: "thresholdLow", group: "foes", page: "SotS p. 155" },
+  { key: "refreshTokens", group: "foes", page: "SotS p. 155", text: true },
 ];

@@ -1,0 +1,16 @@
+<section class="sots-foe-build" {{#unless build}}hidden{{/unless}}>
+  {{#with build}}
+  <label class="sots-inline-field"><span>{{localize "SOTS-EXTRAS.Foe.Build.Level"}}</span><select name="flags.sots-extras.foe.danger">{{selectOptions levels selected=danger blank=(localize "SOTS-EXTRAS.Foe.Build.Pick")}}</select></label>
+  {{#if level}}
+  <dl>
+    {{#if level.defenses}}<dt>{{localize "SOTS-EXTRAS.Foe.Build.Defenses"}}</dt><dd>{{level.defenses}}</dd>{{/if}}
+    {{#if level.attack}}<dt>{{localize "SOTS-EXTRAS.Foe.Build.Attack"}}</dt><dd>{{level.attack}}</dd>{{/if}}
+    {{#if level.specials}}<dt>{{localize "SOTS-EXTRAS.Foe.Specials"}}</dt><dd>{{level.specials}}</dd>{{/if}}
+    {{#if tokens}}<dt>{{localize "SOTS-EXTRAS.Foe.Refresh"}}</dt><dd>{{tokens}}</dd>{{/if}}
+  </dl>
+  {{#if figures}}
+  <p class="sots-foe-figures"><span>{{localize "SOTS-EXTRAS.Foe.Build.Figures"}}</span>{{#each figures}} <button type="button" class="sots-foe-figure-take" data-action="figure" data-what="{{what}}" data-key="{{key}}" data-n="{{n}}">{{label}}</button>{{/each}}</p>
+  {{/if}}
+  {{/if}}
+  {{/with}}
+</section>

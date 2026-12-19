@@ -8,7 +8,7 @@ export const SCHEMA = "sots-register/1";
 
 /** @typedef {{x: number, y: number, w: number, h: number, str: string}} Run a text run, in points from the page's top left; y is the baseline */
 /** @typedef {{x0: number, y0: number, x1: number, y1: number}} Box */
-/** @typedef {{op: "text"|"dots", box: Box} | {op: "value"|"flag"|"words", box: Box, pattern: string, words?: Record<string, number>} | {op: "mark", box: Box, text: string} | {op: "bullets", boxes: Box[]}} Op */
+/** @typedef {{op: "text", box: Box, part?: "label"|"rest"} | {op: "dots", box: Box} | {op: "value"|"flag"|"words", box: Box, pattern: string, words?: Record<string, number>} | {op: "mark", box: Box, text: string} | {op: "bullets", boxes: Box[]}} Op */
 /** @typedef {{width: number, height: number, data: Uint8ClampedArray, scale: number}} Picture a page drawn at `scale` pixels a point, RGBA */
 
 /** A pixel this dark in every channel is ink: a filled dot, not a red outline or the paper. */
@@ -162,7 +162,12 @@ export function runOp(op, runs, picture) {
   if (op.op === "dots") return picture ? countDots(picture, op.box) : null;
   if (op.op === "mark") return marked(runs, op.box, op.text);
   const lines = linesIn(runs, op.box);
-  if (op.op === "text") return lines.length ? lines.join("\n") : null;
+  if (op.op === "text") {
+    const said = lines.join("\n");
+    // a paragraph that opens with its own name and a colon: the name, or what follows it
+    const colon = said.indexOf(":");
+    return (op.part && colon > 0 ? (op.part === "label" ? said.slice(0, colon) : said.slice(colon + 1)).trim() : said) || null;
+  }
   const match = lines.join(" ").match(new RegExp(/** @type {{pattern: string}} */ (op).pattern));
   if (op.op === "flag") return Boolean(match);
   if (!match) return null;

@@ -2537,6 +2537,258 @@
             "x1": 342,
             "y1": 650
           }
+        },
+        "dangerLevels.0.name": {
+          "op": "text",
+          "page": 172,
+          "box": {
+            "x0": 70,
+            "y0": 503,
+            "x1": 296,
+            "y1": 522
+          },
+          "part": "label"
+        },
+        "dangerLevels.0.defenses": {
+          "op": "text",
+          "page": 171,
+          "box": {
+            "x0": 340,
+            "y0": 502.7,
+            "x1": 562,
+            "y1": 521.7
+          },
+          "part": "rest"
+        },
+        "dangerLevels.0.attack": {
+          "op": "text",
+          "page": 172,
+          "box": {
+            "x0": 70,
+            "y0": 503,
+            "x1": 296,
+            "y1": 522
+          },
+          "part": "rest"
+        },
+        "dangerLevels.0.specials": {
+          "op": "text",
+          "page": 172,
+          "box": {
+            "x0": 70,
+            "y0": 676,
+            "x1": 296,
+            "y1": 695
+          },
+          "part": "rest"
+        },
+        "dangerLevels.1.name": {
+          "op": "text",
+          "page": 172,
+          "box": {
+            "x0": 70,
+            "y0": 529,
+            "x1": 296,
+            "y1": 561
+          },
+          "part": "label"
+        },
+        "dangerLevels.1.defenses": {
+          "op": "text",
+          "page": 171,
+          "box": {
+            "x0": 340,
+            "y0": 528.7,
+            "x1": 562,
+            "y1": 547.7
+          },
+          "part": "rest"
+        },
+        "dangerLevels.1.attack": {
+          "op": "text",
+          "page": 172,
+          "box": {
+            "x0": 70,
+            "y0": 529,
+            "x1": 296,
+            "y1": 561
+          },
+          "part": "rest"
+        },
+        "dangerLevels.1.specials": {
+          "op": "text",
+          "page": 172,
+          "box": {
+            "x0": 70,
+            "y0": 702,
+            "x1": 296,
+            "y1": 734
+          },
+          "part": "rest"
+        },
+        "dangerLevels.2.name": {
+          "op": "text",
+          "page": 172,
+          "box": {
+            "x0": 70,
+            "y0": 568,
+            "x1": 296,
+            "y1": 600
+          },
+          "part": "label"
+        },
+        "dangerLevels.2.defenses": {
+          "op": "text",
+          "page": 171,
+          "box": {
+            "x0": 340,
+            "y0": 554.7,
+            "x1": 562,
+            "y1": 612.7
+          },
+          "part": "rest"
+        },
+        "dangerLevels.2.attack": {
+          "op": "text",
+          "page": 172,
+          "box": {
+            "x0": 70,
+            "y0": 568,
+            "x1": 296,
+            "y1": 600
+          },
+          "part": "rest"
+        },
+        "dangerLevels.2.specials": {
+          "op": "text",
+          "page": 172,
+          "box": {
+            "x0": 322,
+            "y0": 421,
+            "x1": 546,
+            "y1": 466
+          },
+          "part": "rest"
+        },
+        "dangerLevels.3.name": {
+          "op": "text",
+          "page": 172,
+          "box": {
+            "x0": 70,
+            "y0": 607,
+            "x1": 296,
+            "y1": 639
+          },
+          "part": "label"
+        },
+        "dangerLevels.3.defenses": {
+          "op": "text",
+          "page": 171,
+          "box": {
+            "x0": 340,
+            "y0": 619.7,
+            "x1": 562,
+            "y1": 677.7
+          },
+          "part": "rest"
+        },
+        "dangerLevels.3.attack": {
+          "op": "text",
+          "page": 172,
+          "box": {
+            "x0": 70,
+            "y0": 607,
+            "x1": 296,
+            "y1": 639
+          },
+          "part": "rest"
+        },
+        "dangerLevels.3.specials": {
+          "op": "text",
+          "page": 172,
+          "box": {
+            "x0": 322,
+            "y0": 473,
+            "x1": 546,
+            "y1": 570
+          },
+          "part": "rest"
+        },
+        "dangerLevels.0.tracks": {
+          "op": "value",
+          "page": 171,
+          "box": {
+            "x0": 340,
+            "y0": 502,
+            "x1": 562,
+            "y1": 509
+          },
+          "pattern": "Health (\\d+)"
+        },
+        "dangerLevels.2.bonus": {
+          "op": "value",
+          "page": 172,
+          "box": {
+            "x0": 70,
+            "y0": 568,
+            "x1": 296,
+            "y1": 575
+          },
+          "pattern": "\\+(\\d+);"
+        },
+        "dangerLevels.3.bonus": {
+          "op": "value",
+          "page": 172,
+          "box": {
+            "x0": 70,
+            "y0": 607,
+            "x1": 296,
+            "y1": 614
+          },
+          "pattern": "\\+(\\d+);"
+        },
+        "thresholdRank": {
+          "op": "value",
+          "page": 171,
+          "box": {
+            "x0": 40,
+            "y0": 591.5,
+            "x1": 320,
+            "y1": 599.5
+          },
+          "pattern": "(\\d+) or"
+        },
+        "thresholdHigh": {
+          "op": "value",
+          "page": 171,
+          "box": {
+            "x0": 40,
+            "y0": 604.5,
+            "x1": 320,
+            "y1": 612.5
+          },
+          "pattern": "of (\\d+)"
+        },
+        "thresholdLow": {
+          "op": "value",
+          "page": 171,
+          "box": {
+            "x0": 40,
+            "y0": 617.5,
+            "x1": 300,
+            "y1": 625.5
+          },
+          "pattern": "of (\\d+)"
+        },
+        "refreshTokens": {
+          "op": "text",
+          "page": 171,
+          "box": {
+            "x0": 146,
+            "y0": 461,
+            "x1": 300,
+            "y1": 467
+          }
         }
       }
     },

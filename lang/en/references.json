@@ -63,6 +63,9 @@
       },
       "lifestyle": {
         "Title": "Lifestyle levels"
+      },
+      "dangerLevels": {
+        "Title": "How dangerous a foe is"
       }
     }
   }

@@ -31,8 +31,8 @@ const VALUES = /** @type {Record<string, {icon: string, parts: Record<string, Re
 
 const t = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Reference.${key}`, data) ?? key;
 
-/** Every reference's icon, by id, in the order the controls list them. */
-const icons = () => ({ ...Object.fromEntries(Object.values(TABLES).flatMap((x) => (x.reference ? [[x.id, x.reference.icon]] : []))), ...Object.fromEntries(Object.entries(VALUES).map(([id, v]) => [id, v.icon])) });
+/** Every reference's icon this seat has, by id, in the order the controls list them. */
+const icons = () => ({ ...Object.fromEntries(Object.values(TABLES).flatMap((x) => (x.reference && (!x.reference.gm || game.user?.isGM) ? [[x.id, x.reference.icon]] : []))), ...Object.fromEntries(Object.entries(VALUES).map(([id, v]) => [id, v.icon])) });
 
 const panelId = (/** @type {string} */ id) => `sots-extras-reference-${id}`;
 const panel = (/** @type {string} */ id) => /** @type {any} */ (foundry.applications.instances.get(panelId(id)));

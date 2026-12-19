@@ -14,7 +14,8 @@
         "health": "Health bands",
         "morale": "Morale bands",
         "build": "Building a hero",
-        "advance": "Advancement points"
+        "advance": "Advancement points",
+        "foes": "Building a foe"
       },
       "Value": {
         "critMargin": "A hit by this much or more is a critical: one extra damage die",
@@ -50,7 +51,11 @@
         "advanceTrack": "Advancement points for one Health or Morale rank",
         "advanceInvestigative": "Advancement points for one Investigative ability rank",
         "advanceAlly": "Advancement points for one Ally rank",
-        "advanceEnemy": "Advancement points to remove one Enemy rank"
+        "advanceEnemy": "Advancement points to remove one Enemy rank",
+        "thresholdRank": "A foe's Health or Morale this high has the higher Threshold",
+        "thresholdHigh": "The higher Threshold",
+        "thresholdLow": "The Threshold below that",
+        "refreshTokens": "Refresh tokens a foe may give"
       },
       "Plain": {
         "band1": "the first band",
@@ -150,6 +155,15 @@
           "Title": "Investigative build points by players",
           "players": "Players",
           "points": "Points"
+        },
+        "dangerLevels": {
+          "Title": "How dangerous a foe is",
+          "name": "Level",
+          "tracks": "Health and Morale, if one number",
+          "bonus": "Attack bonus, if one number",
+          "defenses": "Health, Morale, Armor and Grit",
+          "attack": "Attacks",
+          "specials": "Specials"
         }
       },
       "Choice": {

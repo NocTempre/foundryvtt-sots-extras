@@ -1,0 +1,1 @@
+- Building a foe by the book: with the core book imported, the foe sheet has a Danger pick that shows what the book says of that level and offers its single figures (an empty track, a Threshold, an attack bonus) to take one by one, and specials can be picked from the imported list. The levels are a rules table the GM can edit, and a quick reference on the GM's seat.

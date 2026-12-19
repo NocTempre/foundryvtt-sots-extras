@@ -187,6 +187,7 @@
       "ToReload": "{name} (to reload)",
       "Raised": "Difficulty rises by {n} when rolled ({why}).",
       "Maneuver": "Maneuver (blank: an attack)",
+      "FromPool": "Points from",
       "ManeuverHint": "the effect, such as: drops their weapon",
       "Corruption": "Corruption points for damage (a die +{n} each)",
       "Boost": "Investigative points for damage ({n} die each)",
@@ -272,7 +273,7 @@
       "Ease": "Spend a point: −{n}",
       "EaseTitle": "{name} resists the maneuver",
       "EasePoint": "A point of",
-      "Eased": "{n} points spent against it",
+      "Eased": "points spent against it: {n}",
       "Took": "took {n} {track} instead",
       "Dodge": "Dodge with {ability} (Difficulty {n})",
       "Dodged": "dodged",
@@ -337,6 +338,7 @@
       "Claimed": "{name} takes {n} Refresh tokens from {pool}: {ability} gains {points}."
     },
     "Heal": {
+      "Full": "Spend {n} of {name}: heal at the full rate",
       "Title": "Heal with {name}",
       "Patient": "Who",
       "Points": "Points",

@@ -20,6 +20,7 @@
         <span class="sots-label">{{name}}</span>
         {{#if status}}<span class="sots-band {{#if status.out}}is-out{{/if}}">{{status.name}}{{#if status.penalty}} +{{status.penalty}}{{/if}}</span>{{/if}}
         {{#if lasting}}<button type="button" class="sots-band is-lasting" data-action="clearLasting" data-track="{{key}}" aria-label="{{localize 'SOTS-EXTRAS.Band.Clear'}}">{{localize 'SOTS-EXTRAS.Band.Rest' n=lasting}} <i class="fa-solid fa-xmark"></i></button>{{/if}}
+        {{#if breaks}}<label class="sots-broken">{{localize "SOTS-EXTRAS.Defeat.Times"}} <input type="number" min="0" name="flags.sots-extras.sheet.broken" value="{{broken}}"></label>{{/if}}
       </span>
       {{/if}}{{/each}}
     </div>

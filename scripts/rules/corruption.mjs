@@ -56,7 +56,7 @@ export async function addressCorruption(actor, n) {
  * The hero a user tests with: their own character, else the token they control.
  * @returns {any}
  */
-function myHero() {
+export function myHero() {
   const own = /** @type {any} */ (game.user)?.character;
   if (own) return own;
   const token = /** @type {any} */ (globalThis).canvas?.tokens?.controlled?.[0];

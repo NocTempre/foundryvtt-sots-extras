@@ -31,6 +31,7 @@ import { boostForRound, boostsOffered } from "../rules/round-boost.mjs";
 import { fieldPenalty, reachOf } from "../rules/field.mjs";
 import { hasTag } from "../rules/fight-math.mjs";
 import { aidFor, alliesOf } from "../rules/teamwork.mjs";
+import { possessionBonus } from "../rules/defeat.mjs";
 import { healWith, healsTrack } from "../rules/healing.mjs";
 
 const { DialogV2 } = foundry.applications.api;
@@ -363,22 +364,37 @@ export async function buyDice(actor, extra) {
 export async function rollFoeAttack({ actor, name, ability, bonus, modifier = 0, fixed = 0, tracks, dodgeable, ranges, route }) {
   const hinder = fieldPenalty(actor, tracks ?? []);
   const maneuvers = "maneuverLoss" in rulesValues();
+  // a foe's pools may be spent on the attack, a point for a point, as a hero's ability is
+  const pools = read("pools", actor.getFlag(MODULE_ID, "foe")?.pools).filter((p) => p.value > 0);
+  const target = targetsNow().length === 1 ? /** @type {any} */ (foundry.utils.fromUuidSync(targetsNow()[0].uuid))?.actor : null;
+  const broken = maneuvers ? possessionBonus(target) : 0;
   const got = await ask(
     t("AttackTitle", { name }),
-    field(t("Bonus"), "bonus", bonus, { type: "number", step: 1 }) + (hinder.total ? `<p class="sots-roll-raise">${esc(t("Raised", { n: hinder.total, why: hinder.parts.join(", ") }))}</p>` : "") + (maneuvers ? field(t("Maneuver"), "maneuver", "", { type: "text", placeholder: t("ManeuverHint") }) : "") + field(t("DamageModifier"), "damageModifier", 0, { type: "number", step: 1 }),
+    field(t("Bonus"), "bonus", bonus, { type: "number", step: 1 }) +
+      (pools.length ? `<div class="form-group"><label>${esc(t("FromPool"))}</label><select name="pool">${pools.map((p) => `<option value="${esc(p.id)}">${esc(p.name)} (${p.value})</option>`).join("")}</select></div>` + field(t("Spend"), "spend", 0, { type: "number", min: 0, step: 1 }) : "") + (hinder.total ? `<p class="sots-roll-raise">${esc(t("Raised", { n: hinder.total, why: hinder.parts.join(", ") }))}</p>` : "") + (maneuvers ? field(t("Maneuver"), "maneuver", "", { type: "text", placeholder: t("ManeuverHint") }) : "") +
+      (broken ? `<div class="form-group"><label>${esc(game.i18n?.format("SOTS-EXTRAS.Defeat.Possession", { n: String(rulesValues().brokenBonus), name: target.name }) ?? "")}</label><input type="checkbox" name="possess"></div>` : "") +
+      field(t("DamageModifier"), "damageModifier", 0, { type: "number", step: 1 }),
     t("Roll"),
   );
   if (!got) return;
-  const b = Math.trunc(Number(got.bonus) || 0);
+  const pool = pools.find((p) => p.id === got.pool);
+  const spent = pool ? Math.max(0, Math.min(pool.value, Math.trunc(Number(got.spend) || 0))) : 0;
+  if (pool && spent) {
+    await inTurn(actor, () => {
+      const now = actor.getFlag(MODULE_ID, "foe")?.pools;
+      return actor.setFlag(MODULE_ID, "foe", { pools: update("pools", now, pool.id, { value: (read("pools", now).find((p) => p.id === pool.id)?.value ?? 0) - spent }) });
+    });
+  }
+  const b = Math.trunc(Number(got.bonus) || 0) + spent + (got.possess ? broken : 0);
   const maneuver = String(got.maneuver ?? "").trim();
-  await post(actor, b ? `1d6 + ${b}` : "1d6", t("AttackFlavor", { name }), { kind: "attack", ability, name, modifier, fixed, ...(ranges?.length ? { ranges } : {}), ...(hinder.total ? { penalty: hinder.total, penaltyWhy: hinder.parts.join(", ") } : {}), extra: damageExtra(got), ...(maneuver ? { maneuver } : {}), ...(tracks ? { tracks } : {}), ...(dodgeable !== undefined ? { dodgeable } : {}), ...(route ? { route } : {}) });
+  await post(actor, b ? `1d6 + ${b}` : "1d6", t("AttackFlavor", { name }), { kind: "attack", ability, name, modifier, fixed, ...(spent ? { spent } : {}), ...(ranges?.length ? { ranges } : {}), ...(hinder.total ? { penalty: hinder.total, penaltyWhy: hinder.parts.join(", ") } : {}), extra: damageExtra(got), ...(maneuver ? { maneuver } : {}), ...(tracks ? { tracks } : {}), ...(dodgeable !== undefined ? { dodgeable } : {}), ...(route ? { route } : {}) });
 }
 
 /**
  * @param {any} actor
  * @param {string} formula
  * @param {string} flavor
- * @param {{kind: "attack"|"damage", ability: string, name?: string, modifier?: number, fixed?: number, targets?: {uuid: string, name: string}[], maneuver?: string, extra?: any, tracks?: ("health"|"morale")[], dodgeable?: boolean, ranges?: number[], penalty?: number, penaltyWhy?: string, route?: import("./layout.mjs").Route}} card
+ * @param {{kind: "attack"|"damage", ability: string, name?: string, modifier?: number, fixed?: number, spent?: number, targets?: {uuid: string, name: string}[], maneuver?: string, extra?: any, tracks?: ("health"|"morale")[], dodgeable?: boolean, ranges?: number[], penalty?: number, penaltyWhy?: string, route?: import("./layout.mjs").Route}} card
  */
 async function post(actor, formula, flavor, card) {
   const roll = await new foundry.dice.Roll(formula).evaluate();

@@ -23,6 +23,7 @@ import { TRACKS, lacksTrack } from "../sheet/layout.mjs";
 import { rollFoeAttack, rollTest } from "../sheet/rolls.mjs";
 import { bandNames, rangePick, setField, standing } from "../rules/field.mjs";
 import { aidFor, setAid } from "../rules/teamwork.mjs";
+import { bringWave, comesInWaves } from "../rules/waves.mjs";
 import { change as changeWard, loreOf, wardsOf, weaveWard } from "../rules/wards.mjs";
 import { attackOf, isAbilityItem, useSpecial } from "../sheet/ability-item.mjs";
 
@@ -83,6 +84,7 @@ function cardOf(c, now, turns) {
     ...standing(/** @type {any} */ (game).combat, c),
     wards: wardsOf(/** @type {any} */ (game).combat, c).map((w) => ({ id: w.id, left: w.left, label: wardSays("Left", { name: w.by }) })),
     weave: Boolean(loreOf(actor)),
+    wave: comesInWaves(actor),
     aid: aidFor(actor).map((a) => ({ id: a.id, dice: a.dice, label: game.i18n?.format("SOTS-EXTRAS.Team.Line", { by: a.by, foe: a.foe }) })),
     gm: Boolean(game.user?.isGM),
     tracks,
@@ -138,6 +140,7 @@ export class CarouselApp extends HandlebarsApplicationMixin(ApplicationV2) {
     actions: {
       act: CarouselApp.#onAct,
       weave: CarouselApp.#onWeave,
+      wave: CarouselApp.#onWave,
       pip: CarouselApp.#onPip,
       bringIn: CarouselApp.#onBringIn,
     },
@@ -202,6 +205,16 @@ export class CarouselApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static async #onWeave(_event, target) {
     const c = CarouselApp.#ours(target);
     if (c) await weaveWard(c);
+  }
+
+  /**
+   * The GM brings in more of the one whose card is open.
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  static async #onWave(_event, target) {
+    const c = CarouselApp.#ours(target);
+    if (c) await bringWave(c);
   }
 
   /**

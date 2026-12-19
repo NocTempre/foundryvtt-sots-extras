@@ -29,6 +29,7 @@
     {{#each card.aid}}
     <p class="sots-carousel-field"><b>{{label}}</b>{{#if ../card.gm}}<input type="number" min="0" data-field="aid" data-aid="{{id}}" value="{{dice}}" aria-label="{{label}}">{{else}}<output>{{dice}}</output>{{/if}}</p>
     {{/each}}
+    {{#if card.wave}}<p><button type="button" data-action="wave">{{localize "SOTS-EXTRAS.Wave.Button"}}</button></p>{{/if}}
     {{#if card.weave}}<p><button type="button" data-action="weave">{{localize "SOTS-EXTRAS.Ward.Button"}}</button></p>{{/if}}
     {{#if card.attacks.length}}<p><b>{{localize "SOTS-EXTRAS.Carousel.Attack"}}</b><span class="sots-carousel-acts">{{#each card.attacks}}<button type="button" class="sots-screen-go" data-action="act" data-item="{{id}}">{{name}}{{#if pool}} {{pool}}{{/if}}</button>{{/each}}</span></p>{{/if}}
     {{#if card.specials.length}}<p><b>{{localize "SOTS-EXTRAS.Carousel.Specials"}}</b><span class="sots-carousel-acts">{{#each card.specials}}<button type="button" data-action="act" data-item="{{id}}">{{name}}{{#if cost}} {{cost}}{{/if}}</button>{{/each}}</span></p>{{/if}}

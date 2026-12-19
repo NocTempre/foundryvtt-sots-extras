@@ -32,7 +32,7 @@ const num = (/** @type {unknown} */ v) => Math.trunc(Number(v) || 0);
 const teamSays = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Team.${key}`, data) ?? key;
 const wardSays = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Ward.${key}`, data) ?? key;
 
-/** @typedef {{kind: "attack"|"damage", ability: string, name?: string, modifier?: number, fixed?: number, targets: {uuid: string, name: string}[], applied?: Record<string, number>, bonus?: number, penalty?: number, rating?: number, maneuver?: string, choices?: Record<string, {accept: boolean, n: number}>, dodged?: Record<string, boolean>, extra?: any, tracks?: ("health"|"morale")[], dodgeable?: boolean, damage?: import("./rolls.mjs").Damage, own?: Record<string, import("./rolls.mjs").Damage>, aid?: Record<string, {n: number, dice: number, by: string}>, help?: {id: string, name: string}|null, helped?: {dice: number, foe: string}, eased?: Record<string, number>, route?: import("./layout.mjs").Route, drained?: Record<string, {name: string, n: number}[]>, undo?: Record<string, {rest: number, pools: {id: string, n: number}[], ward?: string}>, thresholds?: {health: number, morale: number}[], why?: {health: string, morale: string}[], ranges?: number[], penaltyWhy?: string, weapon?: string}} Card */
+/** @typedef {{kind: "attack"|"damage", ability: string, name?: string, modifier?: number, fixed?: number, spent?: number, targets: {uuid: string, name: string}[], applied?: Record<string, number>, bonus?: number, penalty?: number, rating?: number, maneuver?: string, choices?: Record<string, {accept: boolean, n: number}>, dodged?: Record<string, boolean>, extra?: any, tracks?: ("health"|"morale")[], dodgeable?: boolean, damage?: import("./rolls.mjs").Damage, own?: Record<string, import("./rolls.mjs").Damage>, aid?: Record<string, {n: number, dice: number, by: string}>, help?: {id: string, name: string}|null, helped?: {dice: number, foe: string}, eased?: Record<string, number>, route?: import("./layout.mjs").Route, drained?: Record<string, {name: string, n: number}[]>, undo?: Record<string, {rest: number, pools: {id: string, n: number}[], ward?: string}>, thresholds?: {health: number, morale: number}[], why?: {health: string, morale: string}[], ranges?: number[], penaltyWhy?: string, weapon?: string}} Card */
 
 /** Dodges under way: the Athletics test's ability uuid, to the attack card and target it answers. */
 const dodges = new Map();
@@ -648,8 +648,8 @@ async function damageOnHit(message, userId) {
     const dice = list.reduce((n, a) => n + num(a.dice), 0);
     if (dice && targets.includes(card.targets[at])) aid[at] = { n: await rollOf(`${dice}d6`), dice, by: list.map((a) => a.by).join(", ") };
   }
-  // a foe's attack is its own roll; a hero's spend is the system test's
-  const spent = message.type === "abilityTest" ? num(message.system?.spend) : 0;
+  // a hero's spend is the system test's; a foe's, from one of its pools, is on the card
+  const spent = message.type === "abilityTest" ? num(message.system?.spend) : num(card.spent);
   const damage = await hitDamage(actor, { spent, crit, modifier: card.modifier ?? 0, fixed: card.fixed ?? 0, extra: card.extra });
   await message.setFlag(MODULE_ID, "card", { ...card, damage, ...(Object.keys(aid).length ? { aid } : {}) });
 }

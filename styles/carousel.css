@@ -503,3 +503,24 @@
 .sots-extras.sots-carousel.is-large .sots-carousel-side .sots-carousel-dots {
   gap: 2px;
 }
+
+/* more on a side than fit in a row: smaller, over as many rows as it takes */
+.sots-extras.sots-carousel.is-large .sots-carousel-side:has(> :nth-child(3)) {
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  max-height: 24rem;
+  overflow: hidden auto;
+}
+
+.sots-extras.sots-carousel.is-large .sots-carousel-side:has(> :nth-child(3)) .sots-carousel-turn {
+  width: 4.75rem;
+}
+
+.sots-extras.sots-carousel.is-large .sots-carousel-side:has(> :nth-child(3)) .sots-carousel-face {
+  width: 3.25rem;
+  height: 3.25rem;
+}
+
+.sots-extras.sots-carousel.is-large .sots-carousel-side:has(> :nth-child(3)) .sots-carousel-name {
+  font-size: 0.875rem;
+}

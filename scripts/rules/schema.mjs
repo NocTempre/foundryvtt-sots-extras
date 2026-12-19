@@ -45,6 +45,10 @@ export const RULES = [
   { key: "healthLasting", group: "health", page: "LF p. 9" },
   { key: "moraleTest", group: "morale", page: "LF p. 9" },
   { key: "moraleLasting", group: "morale", page: "LF p. 9" },
+  { key: "stabilizeTest", group: "defeat", page: "SotS p. 79" },
+  { key: "bleedLoss", group: "defeat", page: "SotS p. 79" },
+  { key: "healFull", group: "defeat", page: "SotS p. 78" },
+  { key: "brokenBonus", group: "defeat", page: "SotS p. 83" },
   { key: "buildGeneral", group: "build", page: "SotS p. 11" },
   { key: "buildTracks", group: "build", page: "SotS p. 11" },
   { key: "buildTrackMin", group: "build", page: "SotS p. 11" },
@@ -58,5 +62,7 @@ export const RULES = [
   { key: "thresholdRank", group: "foes", page: "SotS p. 155" },
   { key: "thresholdHigh", group: "foes", page: "SotS p. 155" },
   { key: "thresholdLow", group: "foes", page: "SotS p. 155" },
+  { key: "waveLow", group: "foes", page: "SotS p. 156" },
+  { key: "waveHigh", group: "foes", page: "SotS p. 156" },
   { key: "refreshTokens", group: "foes", page: "SotS p. 155", text: true },
 ];

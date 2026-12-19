@@ -14,9 +14,10 @@
         "corruption": "Corruption",
         "health": "Health bands",
         "morale": "Morale bands",
+        "defeat": "Injury and defeat",
         "build": "Building a hero",
         "advance": "Advancement points",
-        "foes": "Building a foe"
+        "foes": "Building foes and bringing them in"
       },
       "Value": {
         "critMargin": "A hit by this much or more is a critical: one extra damage die",
@@ -47,6 +48,10 @@
         "healOther": "Health or Morale a healing point restores to another",
         "healSelf": "Health or Morale a healing point restores to the healer",
         "healDivisor": "Healing in {band2} is divided by",
+        "stabilizeTest": "Difficulty of the test that stops a hero's bleeding",
+        "bleedLoss": "Health a bleeding hero loses every half hour",
+        "healFull": "Points that heal one in {band2} at the full rate for a round",
+        "brokenBonus": "A possession gains this for each time Morale was broken",
         "buildGeneral": "General build points a new hero starts with",
         "buildTracks": "Build points split between Health and Morale",
         "buildTrackMin": "Health and Morale each start at least this high",
@@ -60,6 +65,8 @@
         "thresholdRank": "A foe's Health or Morale this high has the higher Threshold",
         "thresholdHigh": "The higher Threshold",
         "thresholdLow": "The Threshold below that",
+        "waveLow": "A wave of Mooks is at least this many for each hero",
+        "waveHigh": "and at most this many",
         "refreshTokens": "Refresh tokens a foe may give",
         "unratedDamage": "An attack with an ability rated 0 does this much less damage",
         "rangeRaise": "An attack from out of its range raises the target's Threshold by",
@@ -258,6 +265,31 @@
       "From": "Range from {a} to {b}",
       "Unset": "Range",
       "Threshold": "Threshold {n}: {why}"
+    },
+    "Defeat": {
+      "Unconscious": "{name} fails the test and drops unconscious.",
+      "OutOfScene": "{name} fails the test and is out of the scene. Their player says why.",
+      "Bleeds": "They lose {n} Health every half hour until stabilized.",
+      "Stabilize": "Stabilize them (Difficulty {n})",
+      "Bleed": "Half an hour passes: {n} Health lost",
+      "Stable": "{name} is stabilized.",
+      "NotBleeding": "{name} is not bleeding.",
+      "NoHealer": "Choose a hero who can bind wounds: assign a character or select its token.",
+      "Choose": "{name} is out of the scene. Their player chooses how.",
+      "Broken": "Broken",
+      "Traitor": "Turns traitor",
+      "IsBroken": "{name} is broken. Times broken: {n}.",
+      "IsTraitor": "{name} turns traitor. Settle what that means with the GM.",
+      "Times": "Times broken",
+      "Possession": "A possession: +{n} for each time {name} was broken"
+    },
+    "Wave": {
+      "Title": "Another wave: {name}",
+      "Many": "How many come",
+      "Hint": "A wave for {heroes} heroes: {low} to {high}.",
+      "Bring": "Bring them in",
+      "Button": "Bring in a wave",
+      "Came": "{n} more join the fight: {name}."
     },
     "Team": {
       "Pick": "Teamwork: the damage goes to an ally's next attack",

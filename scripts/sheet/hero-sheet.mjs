@@ -362,10 +362,12 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       const band = bands.find((b) => b.track === key);
       const status = band && band.band > 0 ? { name: band.name, penalty: band.penalty, out: band.band >= 3 } : null;
       const rest = Math.trunc(Number(lasting[key]) || 0);
+      // a broken Morale is counted, once the rules say what it costs
+      const breaks = key === "morale" && typeof rulesValues().brokenBonus === "number";
       // each circle shaded by the band it falls in, as the quick reference darkens its bands
       const edges = edgesOf(getTable(`${key}Bands`));
       const marked = trackCircles(pool, rating).map((c) => ({ ...c, band: edges ? bandOf(c.n, edges) : 0 }));
-      return { name, key, id: item?.id ?? "", missing: !item, rating, pool, circles: marked, threshold, thresholdValue: stats[threshold] ?? 0, soak, soakLabel, soakValue: stats[soak] ?? 0, status, lasting: rest > 0 ? rest : 0, noted: Boolean(status) || rest > 0 };
+      return { name, key, id: item?.id ?? "", missing: !item, rating, pool, circles: marked, threshold, thresholdValue: stats[threshold] ?? 0, soak, soakLabel, soakValue: stats[soak] ?? 0, status, lasting: rest > 0 ? rest : 0, noted: Boolean(status) || rest > 0 || breaks, breaks, broken: Math.trunc(Number(sheet.broken) || 0) };
     });
     // a hero with no abilities at all can take the sheet's; one who removed some chose to
     const missing = investigative.length || generalItems.length ? 0 : abilityGroups().flatMap((g) => g.abilities).length + tracks.filter((r) => r.missing).length;

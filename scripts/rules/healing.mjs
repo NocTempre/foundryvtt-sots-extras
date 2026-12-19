@@ -6,7 +6,7 @@
  * healer's player does not own is healed through the GM (relay.mjs).
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { roleOf } from "../sheet/abilities.mjs";
+import { abilityKey, roleOf } from "../sheet/abilities.mjs";
 import { rulesValues } from "./rules.mjs";
 import { heroBands } from "./band-watch.mjs";
 import { healAmount } from "./heal-math.mjs";
@@ -16,6 +16,9 @@ const { DialogV2 } = foundry.applications.api;
 const t = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Heal.${key}`, data) ?? key;
 const esc = (/** @type {string} */ s) => foundry.utils.escapeHTML(String(s));
 const num = (/** @type {unknown} */ v) => Math.trunc(Number(v) || 0);
+
+/** The Investigative ability whose point heals each track at the full rate. */
+const FULL = { health: "leechcraft", morale: "trustworthy" };
 
 /**
  * The track an ability heals, while the healing values are set.
@@ -70,11 +73,15 @@ export async function healWith(item) {
   }
   // the healer, and whoever the user targets
   const patients = [{ uuid: healer.uuid, name: healer.name }, ...[...(game.user?.targets ?? [])].map((/** @type {any} */ tok) => ({ uuid: tok.actor?.uuid, name: tok.name || tok.actor?.name })).filter((p) => p.uuid && p.uuid !== healer.uuid)];
+  // a point of the right Investigative ability heals the badly hurt at the full rate
+  const cost = num(rulesValues().healFull);
+  const inSecond = (/** @type {any} */ p) => heroBands(/** @type {any} */ (foundry.utils.fromUuidSync(String(p.uuid)))).find((b) => b.track === track)?.band === 2;
+  const skill = cost > 0 && patients.some(inSecond) ? healer.items.find((/** @type {any} */ i) => i.type === "investigativeAbility" && abilityKey(i, MODULE_ID) === FULL[track] && num(i.system.pool) >= cost) : null;
   const got = /** @type {any} */ (await DialogV2.prompt(/** @type {any} */ ({
     window: { title: t("Title", { name: item.name }) },
     classes: ["sots-extras", "sots-roll-dialog"],
     content: `<div class="form-group"><label>${esc(t("Patient"))}</label><select name="patient">${patients.map((p) => `<option value="${esc(p.uuid)}">${esc(p.name)}</option>`).join("")}</select></div>
-<div class="form-group"><label>${esc(t("Points"))}</label><input name="points" type="number" min="1" max="${pool}" step="1" value="1"></div>`,
+<div class="form-group"><label>${esc(t("Points"))}</label><input name="points" type="number" min="1" max="${pool}" step="1" value="1"></div>${skill ? `<div class="form-group"><label>${esc(t("Full", { name: skill.name, n: cost }))}</label><input type="checkbox" name="full"></div>` : ""}`,
     ok: { label: t("Heal"), callback: (/** @type {any} */ _e, /** @type {any} */ button) => Object.fromEntries(new FormData(button.form).entries()) },
     rejectClose: false,
   })));
@@ -86,7 +93,8 @@ export async function healWith(item) {
   // only Bind Wounds' Talent heals the healer at the full rate
   const rank = rulesValues().talentRank;
   const talent = track === "health" && typeof rank === "number" && num(item.system.rating) >= rank;
-  const band = heroBands(patient).find((b) => b.track === track)?.band ?? 0;
+  const full = Boolean(skill && got.full && inSecond(patient));
+  const band = full ? 0 : heroBands(patient).find((b) => b.track === track)?.band ?? 0;
   const now = trackOf(patient, track);
   const n = Math.min(healAmount({ points, self, talent, band }, rulesValues()), Math.max(0, now.max - now.value));
   // points that would restore nothing stay unspent
@@ -95,6 +103,7 @@ export async function healWith(item) {
     return;
   }
   await item.update({ "system.pool": pool - points });
+  if (full) await skill.system.spendAbility(cost);
   if (patient.isOwner) await restore(healer, patient, track, n);
   else await relay("heal", { healer: healer.uuid, patient: patient.uuid, track, n, points });
 }

@@ -5125,6 +5125,78 @@
           },
           "pattern": "by (\\d+) points"
         },
+        "stabilizeTest": {
+          "op": "value",
+          "page": 95,
+          "box": {
+            "x0": 40,
+            "y0": 397.9,
+            "x1": 300,
+            "y1": 405.9
+          },
+          "pattern": "Difficulty (\\d+)"
+        },
+        "bleedLoss": {
+          "op": "value",
+          "page": 95,
+          "box": {
+            "x0": 40,
+            "y0": 358.9,
+            "x1": 300,
+            "y1": 366.9
+          },
+          "pattern": "lose (an) additional",
+          "words": {
+            "an": 1
+          }
+        },
+        "healFull": {
+          "op": "value",
+          "page": 94,
+          "box": {
+            "x0": 300,
+            "y0": 358.9,
+            "x1": 400,
+            "y1": 366.9
+          },
+          "pattern": "^(a) point",
+          "words": {
+            "a": 1
+          }
+        },
+        "brokenBonus": {
+          "op": "value",
+          "page": 99,
+          "box": {
+            "x0": 300,
+            "y0": 150.9,
+            "x1": 580,
+            "y1": 158.9
+          },
+          "pattern": "gain \\+(\\d+)"
+        },
+        "waveLow": {
+          "op": "value",
+          "page": 172,
+          "box": {
+            "x0": 300,
+            "y0": 684.1,
+            "x1": 580,
+            "y1": 692.1
+          },
+          "pattern": "\\((\\d+) to"
+        },
+        "waveHigh": {
+          "op": "value",
+          "page": 172,
+          "box": {
+            "x0": 300,
+            "y0": 684.1,
+            "x1": 580,
+            "y1": 692.1
+          },
+          "pattern": "to (\\d+) per"
+        },
         "wardDivisor": {
           "op": "value",
           "page": 92,

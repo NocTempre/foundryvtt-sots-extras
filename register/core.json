@@ -4895,6 +4895,188 @@
             "x1": 560,
             "y1": 518.1
           }
+        },
+        "unratedDamage": {
+          "op": "value",
+          "page": 86,
+          "box": {
+            "x0": 300,
+            "y0": 202.9,
+            "x1": 580,
+            "y1": 210.9
+          },
+          "pattern": "[−-](\\d+)"
+        },
+        "rangeRaise": {
+          "op": "value",
+          "page": 80,
+          "box": {
+            "x0": 40,
+            "y0": 365.1,
+            "x1": 300,
+            "y1": 373.1
+          },
+          "pattern": "\\+(\\d+)"
+        },
+        "swayRange": {
+          "op": "value",
+          "page": 79,
+          "box": {
+            "x0": 300,
+            "y0": 517.3,
+            "x1": 580,
+            "y1": 525.3
+          },
+          "pattern": "^(\\w+)",
+          "words": {
+            "close": 2
+          }
+        },
+        "sorceryRange": {
+          "op": "value",
+          "page": 81,
+          "box": {
+            "x0": 300,
+            "y0": 489.5,
+            "x1": 580,
+            "y1": 497.5
+          },
+          "pattern": "within (\\w+)",
+          "words": {
+            "medium": 3
+          }
+        },
+        "coverExposed": {
+          "op": "value",
+          "page": 91,
+          "box": {
+            "x0": 40,
+            "y0": 167,
+            "x1": 300,
+            "y1": 175
+          },
+          "pattern": "by (\\d+)"
+        },
+        "coverMost": {
+          "op": "value",
+          "page": 90,
+          "box": {
+            "x0": 300,
+            "y0": 546.5,
+            "x1": 580,
+            "y1": 554.5
+          },
+          "pattern": "or \\+(\\d+)"
+        },
+        "surpriseRaise": {
+          "op": "value",
+          "page": 93,
+          "box": {
+            "x0": 300,
+            "y0": 111.9,
+            "x1": 580,
+            "y1": 119.9
+          },
+          "pattern": "\\+(\\d+)"
+        },
+        "ranges.0.name": {
+          "op": "words",
+          "page": 79,
+          "box": {
+            "x0": 300,
+            "y0": 309.8,
+            "x1": 580,
+            "y1": 317.8
+          },
+          "pattern": "^(.+?) [Rr]ange"
+        },
+        "ranges.1.name": {
+          "op": "words",
+          "page": 79,
+          "box": {
+            "x0": 300,
+            "y0": 517.3,
+            "x1": 580,
+            "y1": 525.3
+          },
+          "pattern": "^(.+?) [Rr]ange"
+        },
+        "ranges.1.distance": {
+          "op": "value",
+          "page": 79,
+          "box": {
+            "x0": 300,
+            "y0": 546.4,
+            "x1": 580,
+            "y1": 554.4
+          },
+          "pattern": "(\\d+) meters"
+        },
+        "ranges.2.name": {
+          "op": "words",
+          "page": 79,
+          "box": {
+            "x0": 300,
+            "y0": 698.9,
+            "x1": 580,
+            "y1": 706.9
+          },
+          "pattern": "^(.+?) [Rr]ange"
+        },
+        "ranges.2.distance": {
+          "op": "value",
+          "page": 79,
+          "box": {
+            "x0": 300,
+            "y0": 728,
+            "x1": 580,
+            "y1": 736
+          },
+          "pattern": "(\\d+) meters"
+        },
+        "ranges.3.name": {
+          "op": "words",
+          "page": 80,
+          "box": {
+            "x0": 40,
+            "y0": 271,
+            "x1": 300,
+            "y1": 279
+          },
+          "pattern": "^(.+?) [Rr]ange"
+        },
+        "ranges.3.distance": {
+          "op": "value",
+          "page": 80,
+          "box": {
+            "x0": 40,
+            "y0": 287.1,
+            "x1": 300,
+            "y1": 295.1
+          },
+          "pattern": "(\\d+) meters"
+        },
+        "ranges.4.name": {
+          "op": "words",
+          "page": 80,
+          "box": {
+            "x0": 40,
+            "y0": 457.1,
+            "x1": 300,
+            "y1": 465.1
+          },
+          "pattern": "^(.+?) [Rr]ange"
+        },
+        "ranges.4.distance": {
+          "op": "value",
+          "page": 80,
+          "box": {
+            "x0": 40,
+            "y0": 473.1,
+            "x1": 300,
+            "y1": 481.1
+          },
+          "pattern": "(\\d+) meters"
         }
       }
     },
@@ -5388,6 +5570,94 @@
         "marks": {
           "health": "Health",
           "morale": "Morale"
+        }
+      }
+    },
+    "weapon1": {
+      "kind": "weapons",
+      "page": 149,
+      "category": "weapon",
+      "table": {
+        "page": 149,
+        "rows": [
+          150,
+          755
+        ],
+        "columns": {
+          "name": [
+            60,
+            205
+          ],
+          "size": [
+            205,
+            268
+          ],
+          "range": [
+            268,
+            350
+          ],
+          "price": [
+            350,
+            420
+          ],
+          "modifier": [
+            420,
+            470
+          ],
+          "tags": [
+            470,
+            580
+          ]
+        },
+        "bands": {
+          "point-blank": 1,
+          "close": 2,
+          "medium": 3,
+          "long": 4
+        }
+      }
+    },
+    "weapon2": {
+      "kind": "weapons",
+      "page": 150,
+      "category": "firearm",
+      "table": {
+        "page": 150,
+        "rows": [
+          230,
+          315
+        ],
+        "columns": {
+          "name": [
+            50,
+            120
+          ],
+          "size": [
+            120,
+            166
+          ],
+          "range": [
+            166,
+            215
+          ],
+          "price": [
+            215,
+            279
+          ],
+          "modifier": [
+            279,
+            328
+          ],
+          "tags": [
+            328,
+            560
+          ]
+        },
+        "bands": {
+          "point-blank": 1,
+          "close": 2,
+          "medium": 3,
+          "long": 4
         }
       }
     },

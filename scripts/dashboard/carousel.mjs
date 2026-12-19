@@ -21,6 +21,7 @@ import { roleOf } from "../sheet/abilities.mjs";
 import { THRESHOLD } from "../sheet/damage-math.mjs";
 import { TRACKS, lacksTrack } from "../sheet/layout.mjs";
 import { rollFoeAttack, rollTest } from "../sheet/rolls.mjs";
+import { bandNames, rangePick, setField, standing } from "../rules/field.mjs";
 import { attackOf, isAbilityItem, useSpecial } from "../sheet/ability-item.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -75,6 +76,7 @@ function cardOf(c, now, turns) {
   const targets = new Set([...(game.user?.targets ?? [])].map((/** @type {any} */ x) => x.id));
   return {
     ...card,
+    ...standing(/** @type {any} */ (game).combat, c),
     tracks,
     attacks,
     specials: foe ? items.filter((i) => isAbilityItem(i, "special")).sort((a, b) => a.sort - b.sort).map((i) => ({ id: i.id, name: i.name, cost: int(i.system.cost) })) : [],
@@ -110,7 +112,9 @@ export async function carouselOf(combat, { large = false, open = "" } = {}) {
   if (!large) return { round, turns };
   const seen = combat.turns.filter((/** @type {any} */ c) => c.visible);
   const shown = seen.find((/** @type {any} */ c) => c.id === open && c.isOwner) ?? seen.find((/** @type {any} */ c) => c === now);
-  const rest = turns.filter((x) => x.id !== shown?.id);
+  // the others by how far they are from the one whose card is open, the nearest first
+  const rest = turns.filter((x) => x.id !== shown?.id).map((x) => ({ ...x, range: shown ? rangePick(combat, shown, combat.combatants.get(x.id)) : null }));
+  if (bandNames().length) rest.sort((a, b) => (a.range?.at || 99) - (b.range?.at || 99));
   // the hidden are brought in from their own portrait
   const up = shown ? turns.filter((x) => x.id === shown.id).map((x) => ({ ...x, card: cardOf(shown, now, seen) })) : [];
   return { round, large, heroes: rest.filter((x) => !x.foe), up, foes: rest.filter((x) => x.foe) };
@@ -217,7 +221,7 @@ export class CarouselApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const entry = (/** @type {Event} */ event) => /** @type {HTMLElement|null} */ (/** @type {HTMLElement} */ (event.target)?.closest?.(".combatant[data-combatant-id]"));
     const pass = (/** @type {MouseEvent} */ event) => {
       const target = entry(event);
-      if (!target || /** @type {HTMLElement} */ (event.target).closest("[data-action]")) return;
+      if (!target || /** @type {HTMLElement} */ (event.target).closest("[data-action], [data-field]")) return;
       // a token this seat cannot select is one it aims at: a click targets it
       const token = /** @type {any} */ (game).combat?.combatants.get(target.dataset.combatantId)?.token?.object;
       if (event.type === "click" && token && !token.document.isOwner) return void token.setTarget(!token.isTargeted, { releaseOthers: true });
@@ -227,6 +231,15 @@ export class CarouselApp extends HandlebarsApplicationMixin(ApplicationV2) {
       if (event.type !== "click" || !this.large || !c?.isOwner) return;
       this.#open.id = this.#open.id === c.id || c.id === this.#open.up ? "" : c.id;
       void this.render();
+    };
+    // the field's picks: the range to another, the cover and the surprise of the one whose card it is
+    this.element.onchange = (event) => {
+      const el = /** @type {HTMLSelectElement|HTMLInputElement} */ (event.target);
+      const of = (/** @type {Element|null} */ x) => String(/** @type {HTMLElement|null} */ (x?.closest("[data-combatant-id]") ?? null)?.dataset.combatantId ?? "");
+      const card = of(this.element.querySelector(".is-card"));
+      if (el.dataset.field === "range") void setField({ kind: "range", a: card, b: of(el), n: Number(el.value) });
+      if (el.dataset.field === "cover") void setField({ kind: "cover", a: card, track: String(el.dataset.track), n: Number(el.value) });
+      if (el.dataset.field === "surprised") void setField({ kind: "surprised", a: card, n: /** @type {HTMLInputElement} */ (el).checked ? 1 : 0 });
     };
     this.element.onclick = pass;
     this.element.ondblclick = pass;
@@ -261,5 +274,5 @@ export function registerCarousel() {
   const draw = foundry.utils.debounce(() => void (carousel() ?? new CarouselApp()).render({ force: true }), 50);
   Hooks.once("ready", draw);
   // the tracker redraws on every change to the fight; the carousel follows it
-  for (const hook of ["renderCombatTracker", "deleteCombat", "combatStart", "targetToken", "updateActor", "updateItem"]) Hooks.on(/** @type {any} */ (hook), draw);
+  for (const hook of ["renderCombatTracker", "updateCombat", "deleteCombat", "combatStart", "targetToken", "updateActor", "updateItem"]) Hooks.on(/** @type {any} */ (hook), draw);
 }

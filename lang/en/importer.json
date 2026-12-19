@@ -16,6 +16,10 @@
       "NoAnchor": "the page does not hold the sheet this entry reads",
       "AllegiancesPack": "Allegiances ({book})",
       "FoesPack": "Foes: {book}",
+      "Weapons": {
+        "weapon": "Weapons",
+        "firearm": "Firearms (optional)"
+      },
       "ItemsPack": "Gear and hazards: {book}",
       "FoesRead": "Foes: {n}",
       "SceneMap": "Scene map",

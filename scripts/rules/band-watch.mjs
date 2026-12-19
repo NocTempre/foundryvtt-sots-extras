@@ -87,13 +87,14 @@ async function keepBands(actor) {
 }
 
 /**
- * How much the hero's bands raise a General test's Difficulty, and why.
+ * How much the hero's bands raise a General test's Difficulty, and why: the
+ * worse of the two tracks, which do not add up (core book p. 78).
  * @param {any} actor
  * @returns {{total: number, parts: string[]}}
  */
 export function heroPenalty(actor) {
-  const parts = [];
-  let total = 0;
+  /** @type {{n: number, why: string}[]} */
+  const rises = [];
   const bands = heroBands(actor);
   const lasting = /** @type {Record<string, number>} */ (actor?.getFlag?.(MODULE_ID, "lasting") ?? {});
   // a track's lasting rise is what remains once its band's own rise is gone
@@ -101,14 +102,13 @@ export function heroPenalty(actor) {
     const b = bands.find((x) => x.track === track);
     const n = Math.trunc(Number(lasting[track]) || 0);
     if (b?.penalty && b.penalty >= n) {
-      total += b.penalty;
-      parts.push(`${b.name} +${b.penalty}`);
+      rises.push({ n: b.penalty, why: `${b.name} +${b.penalty}` });
     } else if (n > 0) {
-      total += n;
-      parts.push(t("Lasting", { track: t(track), n }));
+      rises.push({ n, why: t("Lasting", { track: t(track), n }) });
     }
   }
-  return { total, parts };
+  const worst = rises.reduce((/** @type {typeof rises[number]|null} */ most, r) => (!most || r.n > most.n ? r : most), null);
+  return { total: worst?.n ?? 0, parts: worst ? [worst.why] : [] };
 }
 
 /**

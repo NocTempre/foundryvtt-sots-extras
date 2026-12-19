@@ -7,7 +7,7 @@
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { keyOf, sheetAbilities } from "../sheet/layout.mjs";
-import { ABILITIES, abilityKey } from "../sheet/abilities.mjs";
+import { ABILITIES, abilityKey, defaultRole } from "../sheet/abilities.mjs";
 import { linkHandouts } from "../adventure/handouts.mjs";
 import { add } from "../sheet/lists.mjs";
 import { BOOKS_SOLD } from "./books.mjs";
@@ -20,9 +20,10 @@ import { foeFields, foeUpdate } from "./foe.mjs";
 import { foeBlocks, foeOf, oneNameEach } from "./foes.mjs";
 import { entriesOf, sectionsOf } from "./sections.mjs";
 import { CATEGORIES } from "../gumshoe/categories.mjs";
+import { weaponList } from "./weapon-list.mjs";
 import { ensureCategories } from "../gumshoe/configure.mjs";
 import { specialList } from "./special-list.mjs";
-import { attackItems, definitionFor, giveAttacks, giveSpecials, giveWeapons, specialItems } from "../sheet/ability-item.mjs";
+import { ABILITY_ITEM, attackItems, definitionFor, giveAttacks, giveSpecials, giveWeapons, specialItems } from "../sheet/ability-item.mjs";
 import { heroPlan } from "./hero.mjs";
 import { writeScenes } from "../adventure/scenes.mjs";
 import { abilityName, clueName } from "../adventure/clue.mjs";
@@ -36,12 +37,12 @@ const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
 const t = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Import.${key}`, data) ?? key;
 
-/** @typedef {{kind: string, page: number, fields?: Record<string, any>, layout?: string, flow?: import("./adventure.mjs").Flow, leads?: import("./adventure.mjs").Leads, clues?: import("./clues.mjs").CluePatterns, width?: number, height?: number, use?: string, crop?: import("./register.mjs").Box, foe?: string, npc?: string, caption?: import("./register.mjs").Box, cut?: import("./register.mjs").Box, scene?: number, speaker?: string, at?: import("./foes.mjs").FoePages, list?: import("./special-list.mjs").ListPages, sections?: import("./sections.mjs").Sections, category?: string, entries?: import("./sections.mjs").Entries, world?: [number, number][]}} Entry */
+/** @typedef {{kind: string, page: number, fields?: Record<string, any>, layout?: string, flow?: import("./adventure.mjs").Flow, leads?: import("./adventure.mjs").Leads, clues?: import("./clues.mjs").CluePatterns, width?: number, height?: number, use?: string, crop?: import("./register.mjs").Box, foe?: string, npc?: string, caption?: import("./register.mjs").Box, cut?: import("./register.mjs").Box, scene?: number, speaker?: string, at?: import("./foes.mjs").FoePages, list?: import("./special-list.mjs").ListPages, sections?: import("./sections.mjs").Sections, category?: string, table?: import("./weapon-list.mjs").WeaponTable, entries?: import("./sections.mjs").Entries, world?: [number, number][]}} Entry */
 /** @typedef {{use: string, page: number, path: string, foe?: string, npc?: string, caption?: string}} Art a picture the importer took from the book */
 /** @typedef {{scene: number, key: string, text: string, speaker: string, kept?: boolean}} Line a line read aloud; kept: left as the world has it */
 
 /** The order kinds are written in: what a later kind links to is there first. */
-const ORDER = ["rules", "abilities", "allegiances", "equipment", "art", "specials", "foe", "foes", "hero", "npc", "readaloud", "adventure"];
+const ORDER = ["rules", "abilities", "allegiances", "equipment", "weapons", "art", "specials", "foe", "foes", "hero", "npc", "readaloud", "adventure"];
 /** @typedef {{anchor: {text: string, x: number, y: number}, fields: Record<string, any>}} Layout */
 /** @typedef {{schema: string, pdfjs: string, book: {id: string, label: string, short?: string, folio?: number, pages: number, probe: any}, layouts?: Record<string, Layout>, entries: Record<string, Entry>}} Register */
 
@@ -461,7 +462,47 @@ async function writeEquipment(reg, key, entry, pdf, cache) {
   if (!list.length) return { name: key, misses: ["entries"] };
   await ensureCategories();
   const categoryId = String(entry.category);
-  const label = CATEGORIES[categoryId].name;
+  return putItems(reg, categoryId, CATEGORIES[categoryId].name, list.map((e) => ({ name: e.name, type: "equipment", page: e.page, system: { categoryId, fields: e.fields, notes: e.html } })));
+}
+
+/** The combat ability a book's weapons are used with. */
+const WEAPONS_WITH = "warfare";
+
+/**
+ * The weapons of an entry's table.
+ * @param {Entry} entry
+ * @param {any} pdf
+ * @param {Map<number, import("./register.mjs").Run[]>} cache
+ */
+async function readWeapons(entry, pdf, cache) {
+  const at = /** @type {import("./weapon-list.mjs").WeaponTable} */ (entry.table);
+  return weaponList((await pagesOf([[at.page, at.page]], pdf, cache))[at.page], at);
+}
+
+/**
+ * The weapons as the module's attack items, which a hero or a foe fights with once it is dropped on one.
+ * @param {Register} reg
+ * @param {string} key
+ * @param {Entry} entry
+ * @param {any} pdf
+ * @param {Map<number, import("./register.mjs").Run[]>} cache
+ */
+async function writeWeapons(reg, key, entry, pdf, cache) {
+  const list = await readWeapons(entry, pdf, cache);
+  if (!list.length) return { name: key, misses: ["table"] };
+  const { hurts, dodgeable } = defaultRole(WEAPONS_WITH);
+  return putItems(reg, String(entry.category), t(`Weapons.${entry.category}`), list.map((w) => ({ name: w.name, type: ABILITY_ITEM, page: entry.page, system: { kind: "attack", ability: WEAPONS_WITH, damage: { modifier: w.modifier, fixed: 0 }, tracks: hurts, dodgeable, tags: w.tags, size: w.size, price: w.price, ranges: w.ranges } })));
+}
+
+/**
+ * Puts a book's items into its world compendium, in a folder of their kind.
+ * One imported before is written again in place.
+ * @param {Register} reg
+ * @param {string} categoryId the folder's key
+ * @param {string} label the folder's name
+ * @param {{name: string, type: string, page: number, system: any}[]} list
+ */
+async function putItems(reg, categoryId, label, list) {
   const packName = `sots-${reg.book.id}-equipment`;
   const { CompendiumCollection } = /** @type {any} */ (foundry).documents.collections;
   const pack = game.packs?.get(`world.${packName}`) ?? (await CompendiumCollection.createCompendium({ type: "Item", label: t("ItemsPack", { book: reg.book.label }), name: packName }));
@@ -471,10 +512,10 @@ async function writeEquipment(reg, key, entry, pdf, cache) {
   const change = [];
   for (const e of list) {
     const id = `${reg.book.id}.${categoryId}.${keyOf(e.name)}`;
-    const data = { name: e.name, system: { categoryId, fields: e.fields, notes: e.html } };
+    const data = { name: e.name, system: e.system };
     const old = had.get(id);
     if (old) change.push({ _id: old.id, ...data });
-    else create.push({ ...data, type: "equipment", folder: folder?.id, flags: { [MODULE_ID]: { import: { id, book: reg.book.id, page: e.page } } } });
+    else create.push({ ...data, type: e.type, folder: folder?.id, flags: { [MODULE_ID]: { import: { id, book: reg.book.id, page: e.page } } } });
   }
   const { Item } = /** @type {any} */ (foundry).documents;
   if (change.length) await Item.updateDocuments(change, { pack: pack.collection });
@@ -879,6 +920,10 @@ export async function importBook(reg, pdf, skip = new Set()) {
       results.push(await writeEquipment(reg, key, entry, pdf, pages));
       continue;
     }
+    if (entry.kind === "weapons") {
+      results.push(await writeWeapons(reg, key, entry, pdf, pages));
+      continue;
+    }
     if (entry.kind === "allegiances" && entry.sections) {
       results.push(await writeFactions(reg, key, await readSections(entry, pdf, pages)));
       continue;
@@ -959,6 +1004,7 @@ const GROUPS = /** @type {Record<string, {group: string, colour: string}>} */ ({
   abilities: { group: "notes", colour: "#4f5a27" },
   allegiances: { group: "notes", colour: "#4f5a27" },
   equipment: { group: "items", colour: "#7a4a12" },
+  weapons: { group: "items", colour: "#7a4a12" },
   adventure: { group: "adventure", colour: "#33221d" },
 });
 
@@ -1010,6 +1056,11 @@ export async function reviewBook(reg, pdf) {
       item.label = `${CATEGORIES[String(entry.category)]?.name ?? key}: ${found.length}`;
       if (!found.length) item.misses.push("entries");
       item.lines.push(...found.map((e) => e.name));
+    } else if (entry.kind === "weapons") {
+      const found = await readWeapons(entry, pdf, pages);
+      item.label = `${t(`Weapons.${entry.category}`)}: ${found.length}`;
+      if (!found.length) item.misses.push("table");
+      item.lines.push(...found.map((w) => [w.name, w.size, w.price, w.modifier < 0 ? w.modifier : `+${w.modifier}`, ...w.tags].filter(Boolean).join("; ")));
     } else if (entry.sections) {
       const found = await readSections(entry, pdf, pages);
       item.label = entry.kind === "abilities" ? t("AbilitiesJournal", { book: reg.book.label }) : t("Allegiances", { n: String(found.length) });

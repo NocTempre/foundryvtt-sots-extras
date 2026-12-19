@@ -183,6 +183,8 @@
       "None": "None",
       "Best": "Check off a best thing in life (+{n})",
       "Point": "Spend an Investigative point (+{n})",
+      "Weapon": "Weapon",
+      "ToReload": "{name} (to reload)",
       "Raised": "Difficulty rises by {n} when rolled ({why}).",
       "Maneuver": "Maneuver (blank: an attack)",
       "ManeuverHint": "the effect, such as: drops their weapon",
@@ -259,7 +261,10 @@
       "Bonus": "+{n} from bonuses",
       "Critical": "critical",
       "Extra": "may also attack {n} more nearby",
-      "Penalty": "-{n} from Health and Morale",
+      "Penalty": "-{n} from {why}",
+      "PenaltyWhy": "Health and Morale",
+      "Reload": "Reload {name}",
+      "Reloaded": "{name} is loaded",
       "Maneuver": "Maneuver: {effect}",
       "Accept": "Accept the effect",
       "Take": "Take {n} {track} instead",
@@ -411,7 +416,10 @@
       },
       "RollsWith": "Rolled with",
       "Hurts": "A hit hurts",
-      "Dodgeable": "Can be dodged"
+      "Dodgeable": "Can be dodged",
+      "Size": "Size",
+      "Price": "Cost",
+      "Ranges": "Made for range"
     }
   },
   "TYPES": {

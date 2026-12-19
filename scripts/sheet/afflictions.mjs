@@ -17,8 +17,9 @@ const flag = (/** @type {any} */ item, /** @type {string} */ key) => item?.flags
 /** Whether an item ails its hero: a disease or a curse always, a poison once it is taken. */
 export const ails = (/** @type {any} */ item) => item?.type === "equipment" && AILS.has(item.system?.categoryId) && (!isCarried(item.system.categoryId) || flag(item, "taken") === true);
 
-/** Whether an item is in the Gear list. */
-export const isGear = (/** @type {any} */ item) => item?.type === "weapon" || (item?.type === "equipment" && isCarried(String(item.system?.categoryId ?? "")) && !ails(item));
+/** Whether an item is in the Gear list. A weapon the importer read off a line of the list is not: the line is there. */
+export const isGear = (/** @type {any} */ item) =>
+  item?.type === "weapon" || (item?.type === `${MODULE_ID}.ability` && item.system?.kind === "attack" && !flag(item, "imported")) || (item?.type === "equipment" && isCarried(String(item.system?.categoryId ?? "")) && !ails(item));
 
 /**
  * The test an affliction is resisted with: the track's, and its Difficulty.

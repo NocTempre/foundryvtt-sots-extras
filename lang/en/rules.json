@@ -8,6 +8,7 @@
       "Save": "Save values",
       "Group": {
         "attack": "Attacks and damage",
+        "field": "Range, cover and surprise",
         "abilities": "Abilities",
         "maneuver": "Maneuvers",
         "corruption": "Corruption",
@@ -55,7 +56,14 @@
         "thresholdRank": "A foe's Health or Morale this high has the higher Threshold",
         "thresholdHigh": "The higher Threshold",
         "thresholdLow": "The Threshold below that",
-        "refreshTokens": "Refresh tokens a foe may give"
+        "refreshTokens": "Refresh tokens a foe may give",
+        "unratedDamage": "An attack with an ability rated 0 does this much less damage",
+        "rangeRaise": "An attack from out of its range raises the target's Threshold by",
+        "swayRange": "The farthest range for Sway at no penalty, the nearest range being 1",
+        "sorceryRange": "The farthest range for Sorcery at no penalty, the nearest range being 1",
+        "coverExposed": "A target with no cover at all has a Threshold this much lower",
+        "coverMost": "The most full cover raises a Threshold by",
+        "surpriseRaise": "Being surprised raises Difficulties this much in the first round"
       },
       "Plain": {
         "band1": "the first band",
@@ -90,6 +98,16 @@
           "n": "Difficulty",
           "name": "Name",
           "example": "Example"
+        },
+        "ranges": {
+          "Title": "Ranges in a fight, nearest first",
+          "name": "Name",
+          "distance": "Ends this many meters off",
+          "Row0": "Range 1",
+          "Row1": "Range 2",
+          "Row2": "Range 3",
+          "Row3": "Range 4",
+          "Row4": "Range 5"
         },
         "healthBands": {
           "Title": "Health bands, unharmed first",
@@ -208,6 +226,22 @@
         "ancestry": "Ancestry",
         "talent": "Talents"
       }
+    },
+    "Field": {
+      "Exposed": "Exposed {n}",
+      "Covered": "Full cover +{n}",
+      "Partial": "Partial cover",
+      "Cover": {
+        "health": "Cover from blows",
+        "morale": "Cover from words"
+      },
+      "Range": "{name} range +{n}",
+      "Out": "out of reach at {name} range",
+      "IsSurprised": "Surprised +{n}",
+      "Surprised": "Surprised",
+      "From": "Range from {a} to {b}",
+      "Unset": "Range",
+      "Threshold": "Threshold {n}: {why}"
     }
   }
 }

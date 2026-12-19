@@ -6,6 +6,7 @@
       <span class="sots-handle draggable" draggable="true" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Reorder'}}"><i class="fa-solid fa-grip-vertical"></i></span>
       <input type="text" data-list="gear" value="{{name}}" aria-label="Gear">
       {{#if told}}<button type="button" class="sots-link" data-action="openLink" data-uuid="{{uuid}}" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Open'}}"><i class="fa-solid fa-book-open"></i></button>{{/if}}
+      {{#if unloaded}}<button type="button" class="sots-link" data-action="reload" aria-label="{{localize 'SOTS-EXTRAS.Card.Reload' name=name}}" data-tooltip="{{localize 'SOTS-EXTRAS.Card.Reload' name=name}}"><i class="fa-solid fa-rotate-right"></i></button>{{/if}}
       {{#if poison}}<button type="button" class="sots-link" data-action="takePoison" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Ails.Take'}}" data-tooltip="{{localize 'SOTS-EXTRAS.Sheet.Ails.Take'}}"><i class="fa-solid fa-skull-crossbones"></i></button>{{/if}}
       <button type="button" class="sots-iconic {{#if iconic}}on{{/if}}" data-action="iconic" aria-pressed="{{iconic}}" aria-label="{{localize 'SOTS-EXTRAS.Homes.Iconic'}}" data-tooltip="{{localize 'SOTS-EXTRAS.Homes.Iconic'}}"><i class="fa-solid fa-star"></i></button>
       <button type="button" class="sots-remove" data-action="removeGear" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Remove'}}"><i class="fa-solid fa-xmark"></i></button>

@@ -267,6 +267,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       stage: HeroSheet.guard(HeroSheet.#onStage),
       takePoison: HeroSheet.guard(HeroSheet.#onTakePoison),
       resist: HeroSheet.#onResist,
+      reload: HeroSheet.guard(HeroSheet.#onReload),
       removeOrigin: HeroSheet.guard(HeroSheet.#onRemoveOrigin),
     },
   };
@@ -402,7 +403,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       anyBand: tracks.some((r) => r.noted),
       // the colours the sheet marks things with, from the rules' palette and the ability groups
       colors: { general: groupColor("General") },
-      gear: actor.items.filter(isGear).sort((/** @type {any} */ a, /** @type {any} */ b) => a.sort - b.sort).map((/** @type {any} */ i) => ({ id: i.id, name: i.name, uuid: i.uuid, told: Boolean(i.system.notes || Object.values(i.system.fields ?? {}).some(Boolean)), poison: i.system.categoryId === "poison", iconic: Boolean(i.getFlag(MODULE_ID, "iconic")) })),
+      gear: actor.items.filter(isGear).sort((/** @type {any} */ a, /** @type {any} */ b) => a.sort - b.sort).map((/** @type {any} */ i) => ({ id: i.id, name: i.name, uuid: i.uuid, unloaded: i.getFlag(MODULE_ID, "unloaded") === true, told: Boolean(isAbilityItem(i, "attack") || i.system.notes || Object.values(i.system.fields ?? {}).some(Boolean)), poison: i.system.categoryId === "poison", iconic: Boolean(i.getFlag(MODULE_ID, "iconic")) })),
       afflictions: actor.items.filter(ails).map(affliction).map((/** @type {any} */ a) => ({
         ...a,
         resistLabel: a.resist ? t("Ails.Resist", { track: tracks.find((r) => r.key === a.resist.track)?.name ?? "", n: String(a.resist.difficulty) }) : "",
@@ -986,6 +987,12 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
   /** @this {HeroSheet} */
   static async #onTakePoison(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
     await /** @type {any} */ (this.document).items.get(target.closest("[data-gear]")?.getAttribute("data-gear") ?? "")?.setFlag(MODULE_ID, "taken", true);
+  }
+
+  /** A weapon that was shot is loaded again. */
+  /** @this {HeroSheet} */
+  static async #onReload(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    await /** @type {any} */ (this.document).items.get(target.closest("[data-gear]")?.getAttribute("data-gear") ?? "")?.unsetFlag(MODULE_ID, "unloaded");
   }
 
   /** The Health or Morale test that resists a disease or a poison, its Difficulty filled in. */

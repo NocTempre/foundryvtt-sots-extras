@@ -18,6 +18,7 @@ import { read, update } from "./lists.mjs";
 import { inTurn, KeepsTyping } from "./writes.mjs";
 import { TRACKS, keyOf, routeFrom, routed } from "./layout.mjs";
 import { ABILITIES, ability, defaultRole } from "./abilities.mjs";
+import { getTable } from "../rules/table-store.mjs";
 
 /** The item type, as Foundry names a module's own types. */
 export const ABILITY_ITEM = `${MODULE_ID}.ability`;
@@ -49,6 +50,10 @@ export class AbilityItemData extends foundry.abstract.TypeDataModel {
       // the tracks a hit hurts
       tracks: new f.ArrayField(new f.StringField({ choices: ["health", "morale"] })),
       dodgeable: new f.BooleanField({ initial: false }),
+      // a weapon's: its size, what it costs, and the bands of range it is made for, the nearest 1
+      size: new f.StringField({ blank: true, initial: "" }),
+      price: new f.StringField({ blank: true, initial: "" }),
+      ranges: new f.ArrayField(new f.NumberField({ integer: true, min: 1, nullable: false })),
       // how a hit's damage lands: the pools it drains first, its tags
       drain: new f.ArrayField(new f.StringField({ blank: false })),
       tags: new f.ArrayField(new f.StringField({ blank: false })),
@@ -78,12 +83,12 @@ export const isSpecial = (item) => isAbilityItem(item, "special");
 /**
  * An attack item as a roll takes it: what the foe sheet and the fight rail both roll.
  * @param {any} item
- * @returns {{name: string, ability: string, bonus: number, modifier: number, fixed: number, tracks: ("health"|"morale")[], dodgeable: boolean, route?: import("./layout.mjs").Route}|null}
+ * @returns {{name: string, ability: string, bonus: number, modifier: number, fixed: number, tracks: ("health"|"morale")[], dodgeable: boolean, ranges: number[], route?: import("./layout.mjs").Route}|null}
  */
 export function attackOf(item) {
   if (!isAbilityItem(item, "attack")) return null;
   const s = item.system;
-  return { name: item.name, ability: s.ability, bonus: s.bonus, modifier: s.damage.modifier, fixed: s.damage.fixed, tracks: [...s.tracks], dodgeable: s.dodgeable, ...routed(s) };
+  return { name: item.name, ability: s.ability, bonus: s.bonus, modifier: s.damage.modifier, fixed: s.damage.fixed, tracks: [...s.tracks], dodgeable: s.dodgeable, ranges: [...s.ranges], ...routed(s) };
 }
 
 /**
@@ -119,6 +124,7 @@ export class AbilityItemSheet extends KeepsTyping(HandlebarsApplicationMixin(fou
       isAttack: item.system.kind === "attack",
       kinds: Object.fromEntries(KINDS.map((k) => [k, t(`Kind.${k}`)])),
       combat: Object.fromEntries(ABILITIES.filter((a) => a.kind === "general").map((a) => [a.key, a.name])),
+      bands: Object.fromEntries(getTable("ranges").flatMap((r, i) => (r.name ? [[i + 1, String(r.name)]] : []))),
       tracks: Object.fromEntries(TRACKS.map((tr) => [tr.key, tr.name])),
       refName: ref ? /** @type {any} */ (ref).name : item.system.ref ? t("Missing") : "",
       sourceName: source ? /** @type {any} */ (source).name : sourceOf(item) ? t("Missing") : "",
@@ -270,6 +276,14 @@ export async function giveWeapons(actor, rows) {
 }
 
 /**
+ * The weapons a hero holds for a combat ability.
+ * @param {any} actor
+ * @param {string} key the combat ability's key
+ * @returns {any[]}
+ */
+export const weaponsOf = (actor, key) => /** @type {any[]} */ (actor?.items?.contents ?? []).filter((i) => isAbilityItem(i, "attack") && key && i.system.ability === key);
+
+/**
  * The weapon a hero fights with when rolling an ability: of the hero's attack
  * items that roll with it, the one with the best damage modifier.
  * @param {any} actor
@@ -277,7 +291,7 @@ export async function giveWeapons(actor, rows) {
  * @returns {any} the attack item, or null
  */
 export function weaponOf(actor, key) {
-  const held = /** @type {any[]} */ (actor?.items?.contents ?? []).filter((i) => isAbilityItem(i, "attack") && key && i.system.ability === key);
+  const held = weaponsOf(actor, key);
   return held.reduce((/** @type {any} */ best, i) => (!best || i.system.damage.modifier > best.system.damage.modifier ? i : best), null);
 }
 

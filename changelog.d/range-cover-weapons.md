@@ -1,0 +1,5 @@
+- The core book's weapons, and its optional firearms, import as attack items: size, cost, damage modifier, the ranges each is made for and its modifiers. Dropped on a hero, a weapon joins the Gear list and is offered on every attack with its ability.
+- On the fight screen, whoever is up sets how far each other combatant is, the cover they have, and whether they were surprised. An attack's Difficulty takes them in and says how it was made. These show only once their rules values are set.
+- An armor-piercing weapon ignores that much Armor, and a weapon that reloads waits until it is loaded again.
+- The rises from low Health and low Morale no longer add up: only the worse one counts.
+- An attack with an ability the hero has no rank in does less damage, once that value is set.

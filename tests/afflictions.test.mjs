@@ -9,6 +9,8 @@ test("a disease and a curse ail the hero who holds them; a poison once it is tak
   assert.ok(ails(item("poison", {}, { taken: true })));
   assert.deepEqual(["disease", "poison", "general", "mine", "sphere"].map((c) => isGear(item(c))), [false, true, true, true, false]);
   assert.ok(!isGear(item("poison", {}, { taken: true })) && isGear({ type: "weapon" }));
+  const weapon = { type: "sots-extras.ability", system: { kind: "attack" } };
+  assert.ok(isGear(weapon) && !isGear({ ...weapon, flags: { "sots-extras": { imported: true } } }) && !isGear({ ...weapon, system: { kind: "talent" } }));
 });
 
 test("the test to resist is read from a number and a track, or from a line of text", () => {

@@ -442,6 +442,31 @@
   flex: 1;
 }
 
+/* what the one whose card it is stands in, and how far the others are */
+.sots-extras.sots-carousel .sots-carousel-field select,
+.sots-extras.sots-carousel .sots-carousel-turn .sots-carousel-range {
+  width: auto;
+  max-width: 100%;
+  height: 1.25rem;
+  padding: 0 0.25rem;
+  border: 1px solid var(--sots-extras-ink);
+  border-radius: 2px;
+  background: #f8f1e4;
+  color: var(--sots-extras-text);
+  font-size: 0.75rem;
+  line-height: 1.125rem;
+}
+
+.sots-extras.sots-carousel .sots-carousel-turn .sots-carousel-range {
+  margin-top: 0.125rem;
+}
+
+.sots-extras.sots-carousel .sots-carousel-field label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
 /* the portraits either side of the card */
 .sots-extras.sots-carousel.is-large .sots-carousel-side .sots-carousel-turn {
   flex: none;

@@ -19,6 +19,10 @@
       <span class="sots-mini bottom-left">Threshold</span><span class="sots-mini bottom-right">Grit</span>
     </div>
     </div>
+    {{#each card.cover}}
+    <p class="sots-carousel-field"><b>{{label}}</b><select data-field="cover" data-track="{{track}}" aria-label="{{label}}">{{#each options}}<option value="{{n}}" {{#if on}}selected{{/if}}>{{label}}</option>{{/each}}</select></p>
+    {{/each}}
+    {{#if card.surprise}}<p class="sots-carousel-field"><label><input type="checkbox" data-field="surprised" {{#if card.surprise.on}}checked{{/if}}> {{localize "SOTS-EXTRAS.Field.Surprised"}}</label></p>{{/if}}
     {{#if card.attacks.length}}<p><b>{{localize "SOTS-EXTRAS.Carousel.Attack"}}</b><span class="sots-carousel-acts">{{#each card.attacks}}<button type="button" class="sots-screen-go" data-action="act" data-item="{{id}}">{{name}}{{#if pool}} {{pool}}{{/if}}</button>{{/each}}</span></p>{{/if}}
     {{#if card.specials.length}}<p><b>{{localize "SOTS-EXTRAS.Carousel.Specials"}}</b><span class="sots-carousel-acts">{{#each card.specials}}<button type="button" data-action="act" data-item="{{id}}">{{name}}{{#if cost}} {{cost}}{{/if}}</button>{{/each}}</span></p>{{/if}}
     {{#each card.pools}}<p><b>{{name}}</b><span class="sots-carousel-dots">{{#each pips}}<i class="{{#unless this}}is-empty{{/unless}}"></i>{{/each}}</span></p>{{/each}}
@@ -27,6 +31,7 @@
   </div>
   {{else}}
   <span class="sots-carousel-name">{{name}}</span>
+  {{#if range}}{{#if range.may}}<select class="sots-carousel-range" data-field="range" aria-label="{{range.label}}" data-tooltip="{{range.label}}"><option value="0">{{localize "SOTS-EXTRAS.Field.Unset"}}</option>{{#each range.options}}<option value="{{n}}" {{#if on}}selected{{/if}}>{{name}}</option>{{/each}}</select>{{else if range.name}}<span class="sots-carousel-range" data-tooltip="{{range.label}}">{{range.name}}</span>{{/if}}{{/if}}
   {{#if health.length}}<span class="sots-carousel-tracks"><span class="sots-carousel-dots is-health">{{#each health}}<i class="{{#unless this}}is-empty{{/unless}}"></i>{{/each}}</span><span class="sots-carousel-dots is-morale">{{#each morale}}<i class="{{#unless this}}is-empty{{/unless}}"></i>{{/each}}</span></span>{{/if}}
   {{#if hidden}}{{#if @root.isGM}}<button type="button" class="sots-carousel-in" data-action="bringIn">{{localize "SOTS-EXTRAS.Carousel.BringIn"}}</button>{{/if}}{{/if}}
   {{/if}}

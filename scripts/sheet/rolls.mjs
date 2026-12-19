@@ -15,7 +15,8 @@
  * damage roll comes prefilled: the spend as the die's floor, a critical's die.
  */
 import { MODULE_ID } from "./pack.mjs";
-import { roleOf } from "./abilities.mjs";
+import { abilityKey, roleOf } from "./abilities.mjs";
+import { weaponOf, weaponsOf } from "./ability-item.mjs";
 import { hitTracks } from "./layout.mjs";
 import { pendAttack, pendDifficulty, targetDifficulty, targetsNow } from "./cards.mjs";
 import { damageFormula } from "./damage-math.mjs";
@@ -27,6 +28,8 @@ import { levelOf, levelsOf } from "../rules/levels.mjs";
 import { heroPenalty } from "../rules/band-watch.mjs";
 import { addressCorruption, isCorruption } from "../rules/corruption.mjs";
 import { boostForRound, boostsOffered } from "../rules/round-boost.mjs";
+import { fieldPenalty, reachOf } from "../rules/field.mjs";
+import { hasTag } from "../rules/fight-math.mjs";
 import { healWith, healsTrack } from "../rules/healing.mjs";
 
 const { DialogV2 } = foundry.applications.api;
@@ -82,14 +85,23 @@ export async function rollTest(item, options = {}) {
   }
   // a combat test against one target rolls against that target's Threshold
   const role = roleOf(item, MODULE_ID);
-  const threshold = targetDifficulty(hitTracks(role));
-  if (threshold !== null) difficulty = threshold;
-  if (typeof options.difficulty === "number") difficulty = options.difficulty;
   const actor = item.parent;
-  // the hero's bands raise every General test but Health's and Morale's own; the dialog says by how much
-  const raise = item.system.linkToResource ? { total: 0, parts: [] } : heroPenalty(actor);
-  const rules = rulesValues();
+  const key = abilityKey(item, MODULE_ID);
   const combat = role.hurts.length > 0;
+  // each weapon the hero may attack with, and the Threshold met with it: the field's distance and cover are in it
+  const weapons = combat ? weaponsOf(actor, key) : [];
+  const unloaded = (/** @type {any} */ w) => w?.getFlag(MODULE_ID, "unloaded") === true;
+  const meets = (/** @type {any} */ weapon) => (combat ? targetDifficulty(hitTracks(role), actor, { ability: key, reach: reachOf(key, weapon) }) : null);
+  const strongest = weaponOf(actor, key);
+  const held = unloaded(strongest) ? (weapons.find((w) => !unloaded(w)) ?? null) : strongest;
+  const met = meets(held);
+  if (met) difficulty = met.total;
+  if (typeof options.difficulty === "number") difficulty = options.difficulty;
+  // the hero's bands raise every General test but Health's and Morale's own; the dialog says by how much
+  const none = { total: 0, parts: /** @type {string[]} */ ([]) };
+  const [bands, hinder] = item.system.linkToResource ? [none, none] : [heroPenalty(actor), fieldPenalty(actor, combat ? hitTracks(role) : [])];
+  const raise = { total: bands.total + hinder.total, parts: [...bands.parts, ...hinder.parts] };
+  const rules = rulesValues();
   const heals = healsTrack(item);
   // the bonuses an attack may take, each offered once its rules value is set
   const sheet = actor?.getFlag(MODULE_ID, "sheet") ?? {};
@@ -103,6 +115,10 @@ export async function rollTest(item, options = {}) {
     field(t("Spend"), "spend", 0, { type: "number", min: 0, max: pool, step: 1 }) +
       field(t("Difficulty"), "difficulty", difficulty, { type: "number", min: 0, step: 1 }) +
       levelHint(difficulty) +
+      (weapons.length > 1 || weapons.some(unloaded)
+        ? `<div class="form-group"><label>${esc(t("Weapon"))}</label><select name="weapon">${weapons.map((w) => `<option value="${esc(w.id)}" ${w === held ? "selected" : ""} ${unloaded(w) ? "disabled" : ""} ${metAs(typeof options.difficulty === "number" ? null : meets(w))}>${esc(unloaded(w) ? t("ToReload", { name: w.name }) : w.name)}</option>`).join("")}</select></div>`
+        : "") +
+      (met ? `<p class="sots-roll-met">${esc(saysMet(met))}</p>` : "") +
       (raise.total ? `<p class="sots-roll-raise">${esc(t("Raised", { n: raise.total, why: raise.parts.join(", ") }))}</p>` : "") +
       choose(t("Best", { n: rules.bestBonus }), "best", best.map((e) => ({ id: e.id, label: e.text }))) +
       choose(t("Point", { n: pointBonus }), "point", points.map((/** @type {any} */ i) => ({ id: i.id, label: `${i.name} (${i.system.pool})` }))) +
@@ -130,13 +146,28 @@ export async function rollTest(item, options = {}) {
   // the system rolls 1d6 plus the spend against the Difficulty; a bonus lowers
   // it and the bands raise it, so its verdict and the card's hit lines agree
   const against = typed === "" ? null : Math.trunc(Number(typed));
-  if (combat) pendAttack(item.uuid, { bonus, penalty: raise.total, rating: Number(item.system.rating ?? 0), maneuver: String(got.maneuver ?? "").trim(), extra: damageExtra(got) });
+  const weapon = weapons.find((w) => w.id === got.weapon) ?? held;
+  if (combat) pendAttack(item.uuid, { ...(weapon ? { weapon: weapon.id } : {}), ...(hinder.total ? { penaltyWhy: raise.parts.join(", ") } : {}), bonus, penalty: raise.total, rating: Number(item.system.rating ?? 0), maneuver: String(got.maneuver ?? "").trim(), extra: damageExtra(got) });
   // (a d6 always reaches 1, so the Difficulty need not show below it)
   const sent = against === null ? null : Math.max(Math.min(1, against), against - bonus + raise.total);
   // the card says how it was made, so the system's number and the module's line agree
   if (against !== null && sent !== null) pendDifficulty(item.uuid, { typed: against, sent, bonus, raise: raise.total, why: raise.parts });
   await item.system.testAbility(spend, [], sent);
+  // a weapon that reloads is empty once it is shot
+  if (weapon && hasTag([...weapon.system.tags], "reload")) await weapon.setFlag(MODULE_ID, "unloaded", true);
 }
+
+/**
+ * What made the Threshold an attack meets, when it is more than the sheet's.
+ * @param {{total: number, parts: string[]}} met
+ */
+const saysMet = (met) => (met.parts.length ? (game.i18n?.format("SOTS-EXTRAS.Field.Threshold", { n: String(met.total), why: met.parts.join(", ") }) ?? "") : "");
+
+/**
+ * The Threshold a weapon meets, as its option in the dialog carries it.
+ * @param {{total: number, parts: string[]}|null} met
+ */
+const metAs = (met) => (met ? `data-met="${met.total}" data-says="${esc(saysMet(met))}"` : "");
 
 /**
  * The quick reference's name for the Difficulty, under its field, kept in
@@ -148,6 +179,19 @@ function levelHint(difficulty) {
   if (!levels.length) return "";
   return `<p class="sots-roll-level" data-levels="${esc(JSON.stringify(levels))}">${esc(difficulty === "" ? "" : levelOf(Number(difficulty), levels))}</p>`;
 }
+
+// another weapon picked: the Threshold it meets goes into the Difficulty
+document.addEventListener("change", (event) => {
+  const select = /** @type {HTMLSelectElement} */ (event.target);
+  if (select?.name !== "weapon" || !select.closest?.(".sots-roll-dialog")) return;
+  const { met, says } = select.selectedOptions[0]?.dataset ?? {};
+  const input = /** @type {HTMLInputElement|null} */ (select.form?.querySelector("[name=difficulty]") ?? null);
+  const line = select.form?.querySelector(".sots-roll-met");
+  if (!met || !input) return;
+  input.value = met;
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+  if (line) line.textContent = says ?? "";
+});
 
 document.addEventListener("input", (event) => {
   const input = /** @type {HTMLInputElement} */ (event.target);
@@ -280,26 +324,27 @@ export async function hitDamage(actor, { spent, crit, modifier = 0, fixed = 0, e
 /**
  * A foe's attack: 1d6 plus the bonus the foe sheet holds, with any extra the
  * roller types; the table reads the result against the target's Threshold.
- * @param {{actor: any, name: string, ability: string, bonus: number, modifier?: number, fixed?: number, tracks?: ("health"|"morale")[], dodgeable?: boolean, route?: import("./layout.mjs").Route}} from the bonus to hit; the damage a hit's damage roll offers: a modifier, or fixed damage; the tracks a hit hurts and whether it can be dodged, as the attack item says
+ * @param {{actor: any, name: string, ability: string, bonus: number, modifier?: number, fixed?: number, tracks?: ("health"|"morale")[], dodgeable?: boolean, ranges?: number[], route?: import("./layout.mjs").Route}} from the bonus to hit; the damage a hit's damage roll offers: a modifier, or fixed damage; the tracks a hit hurts and whether it can be dodged, as the attack item says
  */
-export async function rollFoeAttack({ actor, name, ability, bonus, modifier = 0, fixed = 0, tracks, dodgeable, route }) {
+export async function rollFoeAttack({ actor, name, ability, bonus, modifier = 0, fixed = 0, tracks, dodgeable, ranges, route }) {
+  const hinder = fieldPenalty(actor, tracks ?? []);
   const maneuvers = "maneuverLoss" in rulesValues();
   const got = await ask(
     t("AttackTitle", { name }),
-    field(t("Bonus"), "bonus", bonus, { type: "number", step: 1 }) + (maneuvers ? field(t("Maneuver"), "maneuver", "", { type: "text", placeholder: t("ManeuverHint") }) : "") + field(t("DamageModifier"), "damageModifier", 0, { type: "number", step: 1 }),
+    field(t("Bonus"), "bonus", bonus, { type: "number", step: 1 }) + (hinder.total ? `<p class="sots-roll-raise">${esc(t("Raised", { n: hinder.total, why: hinder.parts.join(", ") }))}</p>` : "") + (maneuvers ? field(t("Maneuver"), "maneuver", "", { type: "text", placeholder: t("ManeuverHint") }) : "") + field(t("DamageModifier"), "damageModifier", 0, { type: "number", step: 1 }),
     t("Roll"),
   );
   if (!got) return;
   const b = Math.trunc(Number(got.bonus) || 0);
   const maneuver = String(got.maneuver ?? "").trim();
-  await post(actor, b ? `1d6 + ${b}` : "1d6", t("AttackFlavor", { name }), { kind: "attack", ability, name, modifier, fixed, extra: damageExtra(got), ...(maneuver ? { maneuver } : {}), ...(tracks ? { tracks } : {}), ...(dodgeable !== undefined ? { dodgeable } : {}), ...(route ? { route } : {}) });
+  await post(actor, b ? `1d6 + ${b}` : "1d6", t("AttackFlavor", { name }), { kind: "attack", ability, name, modifier, fixed, ...(ranges?.length ? { ranges } : {}), ...(hinder.total ? { penalty: hinder.total, penaltyWhy: hinder.parts.join(", ") } : {}), extra: damageExtra(got), ...(maneuver ? { maneuver } : {}), ...(tracks ? { tracks } : {}), ...(dodgeable !== undefined ? { dodgeable } : {}), ...(route ? { route } : {}) });
 }
 
 /**
  * @param {any} actor
  * @param {string} formula
  * @param {string} flavor
- * @param {{kind: "attack"|"damage", ability: string, name?: string, modifier?: number, fixed?: number, targets?: {uuid: string, name: string}[], maneuver?: string, extra?: any, tracks?: ("health"|"morale")[], dodgeable?: boolean, route?: import("./layout.mjs").Route}} card
+ * @param {{kind: "attack"|"damage", ability: string, name?: string, modifier?: number, fixed?: number, targets?: {uuid: string, name: string}[], maneuver?: string, extra?: any, tracks?: ("health"|"morale")[], dodgeable?: boolean, ranges?: number[], penalty?: number, penaltyWhy?: string, route?: import("./layout.mjs").Route}} card
  */
 async function post(actor, formula, flavor, card) {
   const roll = await new foundry.dice.Roll(formula).evaluate();

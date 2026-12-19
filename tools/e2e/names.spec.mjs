@@ -35,6 +35,8 @@ test("a curse, a glyph, and a true name", async ({ gm, player }) => {
       void player.evaluate(async (id) => { const { spendInvestigative } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href); void spendInvestigative(/** @type {any} */ (game).actors.get(id).items.getName("Corruption")); }, ids.actors.hero);
       await dialog.locator(`button[data-action=${action}]`).click();
       await expect(dialog.locator(".sots-curse-power")).toBeVisible();
+      // the first dialog has slid out
+      await expect(dialog).toHaveCount(1);
     };
 
     // two points and a tooth, in the dark: power 3
@@ -82,6 +84,7 @@ test("a curse, a glyph, and a true name", async ({ gm, player }) => {
     await names.locator("[data-action=callName]").click();
     await dialog.locator("button[data-action=ok]").click();
     await expect(names.locator("[data-action=callName]")).toBeDisabled();
+    await expect(dialog).toHaveCount(0);
     await names.locator("[data-action=claimOwn]").click();
     await dialog.locator("[name=item]").selectOption({ label: "Athletics (1/6)" });
     await dialog.locator("[name=n]").fill("2");

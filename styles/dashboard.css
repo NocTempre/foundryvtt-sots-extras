@@ -930,6 +930,10 @@
   overflow: auto;
 }
 
+.sots-extras.sots-dashboard .sots-screen-beat-text a.content-link {
+  color: var(--sots-extras-ink);
+}
+
 .sots-extras.sots-dashboard .sots-screen-beat-text p {
   margin: 0 0 0.5em;
 }
@@ -1032,10 +1036,6 @@
 }
 
 .sots-extras.sots-dashboard .sots-screen-graph .is-current rect {
-.sots-extras.sots-dashboard .sots-screen-beat-text a.content-link {
-  color: var(--sots-extras-ink);
-}
-
   fill: var(--sots-extras-live);
 }
 

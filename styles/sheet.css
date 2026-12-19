@@ -618,7 +618,7 @@
   justify-content: center;
 }
 
-/* the Talent's name under its circle: in grey until it unlocks, then in the circle's colour, or a button where there is something to use */
+/* the Talent's name under its circle: in grey until it unlocks, then in a pointed frame of the circle's colour, filled where it is a button */
 .sots-extras .sots-talent {
   position: absolute;
   top: calc(100% + 1px);
@@ -629,13 +629,7 @@
   transform: translateX(-50%);
 }
 
-.sots-extras span.sots-talent.is-open {
-  color: var(--sots-extras-c-talent, var(--sots-extras-ink));
-  font-style: normal;
-  font-weight: 600;
-}
-
-.sots-extras button.sots-talent {
+.sots-extras .sots-talent.is-open {
   top: calc(100% + 2px);
   width: auto;
   height: auto;
@@ -643,14 +637,35 @@
   padding: 0 1rem;
   border: 0;
   border-radius: 0;
-  background: var(--sots-extras-c-talent, var(--sots-extras-ink));
-  color: #f8f1e4;
+  background: none;
+  color: var(--sots-extras-c-talent, var(--sots-extras-ink));
   font: 600 0.9375rem/1.375rem "EB Garamond", serif;
+}
+
+/* the frame alone: the shape in the colour, and the paper a line's width inside it */
+.sots-extras span.sots-talent.is-open::before,
+.sots-extras span.sots-talent.is-open::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--sots-extras-c-talent, var(--sots-extras-ink));
   clip-path: polygon(0.5rem 0, calc(100% - 0.5rem) 0, 100% 50%, calc(100% - 0.5rem) 100%, 0.5rem 100%, 0 50%);
 }
 
-.sots-extras button.sots-talent:hover,
-.sots-extras button.sots-talent:focus-visible {
+.sots-extras span.sots-talent.is-open::after {
+  inset: 1.5px 2px;
+  background: var(--sots-extras-paper);
+}
+
+.sots-extras button.sots-talent.is-open {
+  background: var(--sots-extras-c-talent, var(--sots-extras-ink));
+  color: var(--sots-extras-cream);
+  clip-path: polygon(0.5rem 0, calc(100% - 0.5rem) 0, 100% 50%, calc(100% - 0.5rem) 100%, 0.5rem 100%, 0 50%);
+}
+
+.sots-extras button.sots-talent.is-open:hover,
+.sots-extras button.sots-talent.is-open:focus-visible {
   outline: 0;
   background: var(--sots-extras-ink);
   box-shadow: none;
@@ -666,7 +681,7 @@
   padding: 2px 0 1.125rem;
 }
 
-.sots-extras .sots-grow-row:has(button.sots-talent) {
+.sots-extras .sots-grow-row:has(.sots-talent.is-open) {
   padding-bottom: 1.5625rem;
 }
 

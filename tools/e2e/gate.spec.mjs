@@ -98,8 +98,8 @@ test("phase 0: enter, roll and track a hero and a foe, and it all persists", asy
   await own.locator("input.sots-grouptitle").fill("Ancestry");
   await own.locator("input.sots-grouptitle").press("Tab");
   await expect(hero.locator("[data-category=Ancestry] .sots-row")).toHaveCount(1);
-  // it fills the space under the General abilities, not a row of its own
-  await expect(hero.locator(".sots-general-wrap [data-category=Ancestry]")).toHaveCount(1);
+  // it stands between Allegiances and Wealth, not in a row of its own
+  await expect(hero.locator(".sots-allegiances + .sots-extra-groups [data-category=Ancestry]")).toHaveCount(1);
   await gm.evaluate(async () => {
     for (const app of /** @type {any} */ (foundry).applications.instances.values()) if (app.document?.documentName === "Item") await app.close();
   });

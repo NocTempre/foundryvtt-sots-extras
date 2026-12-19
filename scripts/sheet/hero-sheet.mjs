@@ -291,7 +291,8 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const groups = /** @type {{group: string, printed: boolean, rows: any[]}[]} */ (groupAbilities(investigative, abilityGroups("investigative").map((g) => g.name))).map((g) => ({
       ...g,
       folded: folded.has(g.group),
-      color: groupColor(g.group),
+      // a group of the hero's own (an Ancestry's) takes the palette's Ancestry colour
+      color: groupColor(g.group) || (g.printed ? "" : paletteColor("ancestry")),
       type: "investigativeAbility",
       rows: g.rows.map(({ item, ...r }) => ({ ...r, attacks: roleOf(item, MODULE_ID).hurts.length > 0, circles: circles(CIRCLES.investigative, r.rating, r.pool) })),
     }));

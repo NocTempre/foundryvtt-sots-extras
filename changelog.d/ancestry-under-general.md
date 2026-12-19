@@ -1,1 +1,0 @@
-- Hero sheet: a group of the hero's own, such as an Ancestry's, sits under the General abilities instead of adding a row under the Investigative ones.

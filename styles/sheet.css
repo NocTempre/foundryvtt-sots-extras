@@ -421,11 +421,9 @@
   padding: 0 0.4375rem 0.5rem;
 }
 
-/* A hero's own groups (an Ancestry's) fill the space under the General abilities */
+/* A hero's own groups (an Ancestry's) stand between Allegiances and Wealth, in the space a short list leaves */
 .sots-extras .sots-extra-groups {
   display: grid;
-  flex: 1 0 auto;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
   gap: 0.375rem;
   margin-top: 0.5rem;
 }
@@ -458,6 +456,20 @@
   font-weight: 400;
   line-height: 1.1;
   text-align: center;
+}
+
+/* a title the player types, as wide as its text so the icon stands beside it */
+.sots-extras .sots-own-title {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.sots-extras .sots-own-title .sots-grouptitle {
+  width: auto;
+  min-width: 4rem;
+  max-width: 80%;
+  field-sizing: content;
 }
 
 .sots-extras .sots-row {
@@ -498,10 +510,6 @@
 .sots-extras .sots-general {
   flex: 1;
   padding: 0.25rem 0.4375rem 0.75rem;
-}
-
-.sots-extras .sots-general:not(:last-child) {
-  flex: none;
 }
 
 .sots-extras .sots-grow-row {

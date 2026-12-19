@@ -11,9 +11,10 @@ You may, free of charge:
 
 Without written permission from the copyright holder you may not:
 
-- redistribute this module or any part of it, changed or unchanged;
-- publish or share works based on it;
-- sell it, or include it in anything that is sold.
+- copy or redistribute this module's code, whole or in part, beyond what
+  installing and running it takes;
+- modify it or make works based on it;
+- relicense or sublicense it, sell it, or include it in anything that is sold.
 
 Any other right the law or GitHub's terms of service give you is unaffected. All
 rights not granted here are reserved.
@@ -26,5 +27,8 @@ This is an unofficial fan project, not published, endorsed or approved by
 Pelgrane Press Ltd. Swords of the Serpentine, Losing Face and GUMSHOE are names
 belonging to Pelgrane Press Ltd, used only to say what the module works with.
 None of their books' text or art is included here, and this licence covers
-nothing of theirs. The fonts under fonts/ have their own licence, the SIL Open
+nothing of theirs. To import a book you need your own legitimate copy, and what
+the importer reads from it is for your own games: do not publish or share it.
+
+The fonts under fonts/ have their own licence, the SIL Open
 Font License 1.1, included beside them.

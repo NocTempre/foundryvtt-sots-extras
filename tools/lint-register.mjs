@@ -103,7 +103,14 @@ for (const file of fs.existsSync(DIR) ? fs.readdirSync(DIR).filter((f) => f.ends
   for (const [key, entry] of Object.entries(reg.entries ?? {})) {
     if (!/^[a-z]+\d+$/.test(key)) problems.push(`${where}: entry key ${key} is not neutral`);
     const e = /** @type {any} */ (entry);
-    if (e.kind === "abilities") {
+    if (e.sections) {
+      // a chapter read in full, cut at its headings
+      if (e.kind !== "abilities" && e.kind !== "allegiances") problems.push(`${where} ${key}: a ${e.kind} entry has no sections`);
+      only(`${where} ${key}`, e, ["kind", "page", "sections"]);
+      only(`${where} ${key} sections`, e.sections, ["flow"], ["opens", "ends", "boxes"]);
+      only(`${where} ${key} flow`, e.sections.flow, ["pages", "split", "top", "bottom", "headings"], ["left", "right", "omit"]);
+      for (const box of e.sections.boxes ?? []) only(`${where} ${key} box`, box, ["page", ...BOX], ["section"]);
+    } else if (e.kind === "abilities") {
       only(`${where} ${key}`, e, ["kind", "page", "fields"]);
       for (const [field, op] of Object.entries(e.fields ?? {})) {
         only(`${where} ${key}.${field}`, op, ["op", "page", "boxes"]);

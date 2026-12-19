@@ -28,6 +28,7 @@
       "Ancestry": "Ancestry",
       "Origin": "Profession or Ancestry",
       "Fold": "Fold or open {group}",
+      "NoteRest": "The rest is on the journal page {page}.",
       "NoNote": "No reminder until imported. Import it, or type it on an ability page.",
       "Unimported": "Reminders and band names arrive with an import.",
       "ImportIt": "Import",

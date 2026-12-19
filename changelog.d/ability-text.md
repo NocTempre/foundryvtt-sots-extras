@@ -1,0 +1,1 @@
+- The core book's abilities and political factions import in full: a journal page for each ability with its Talent and designer notes, and an entry for each faction with its ranks and description. Hovering an ability whose page is long shows its first paragraphs and says where the rest is. An ability already linked to a page keeps that page.

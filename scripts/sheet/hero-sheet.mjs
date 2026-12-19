@@ -42,7 +42,7 @@ import { bandOf, edgesOf } from "../rules/bands.mjs";
 import { advancement, lifestyleLevels, wealthOf } from "./homes.mjs";
 import { giveOrigin, isOrigin } from "./origin.mjs";
 import { claimRefresh } from "../rules/refresh.mjs";
-import { noteOf as pageNote, refNote } from "./notes.mjs";
+import { noteOf as pageNote, noteUnder, refNote } from "./notes.mjs";
 import { PRESET } from "../gumshoe/preset.mjs";
 import { copyOf, isAbilityItem, weaponOf } from "./ability-item.mjs";
 import { abilityGroups, giveTableBlanks, groupColor } from "./ability-groups.mjs";
@@ -338,7 +338,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       // what using it does depends on the ability
       const use = role.talentUse === "dodge" ? "card" : role.talentUse === "heal" ? "heal" : combat ? "attack" : "announce";
       const hint = open ? t(`Talent.${use}`) : t("Talent.At", { ability: r.name, n: String(at) });
-      const talent = name ? { id: r.id, name, ability: r.name, tip: `${refNote(linked?.system?.ref) ?? notes ?? ""}<p class="sots-talent-hint">${foundry.utils.escapeHTML(hint)}</p>`, open, use, usable: open && use !== "card", hint, label: `${name}: ${hint}` } : null;
+      const talent = name ? { id: r.id, name, ability: r.name, tip: `${refNote(linked?.system?.ref) ?? noteUnder(r.item, name) ?? notes ?? ""}<p class="sots-talent-hint">${foundry.utils.escapeHTML(hint)}</p>`, open, use, usable: open && use !== "card", hint, label: `${name}: ${hint}` } : null;
       return {
         ...r,
         color: grantedColor({ ...r, item }),

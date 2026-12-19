@@ -18,6 +18,7 @@ import { abilityNotesOf } from "./ability-notes.mjs";
 import { linkNotes } from "../sheet/notes.mjs";
 import { foeFields, foeUpdate } from "./foe.mjs";
 import { foeBlocks, foeOf, oneNameEach } from "./foes.mjs";
+import { sectionsOf } from "./sections.mjs";
 import { specialList } from "./special-list.mjs";
 import { attackItems, definitionFor, giveAttacks, giveSpecials, giveWeapons, specialItems } from "../sheet/ability-item.mjs";
 import { heroPlan } from "./hero.mjs";
@@ -33,7 +34,7 @@ const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
 const t = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Import.${key}`, data) ?? key;
 
-/** @typedef {{kind: string, page: number, fields?: Record<string, any>, layout?: string, flow?: import("./adventure.mjs").Flow, leads?: import("./adventure.mjs").Leads, clues?: import("./clues.mjs").CluePatterns, width?: number, height?: number, use?: string, crop?: import("./register.mjs").Box, foe?: string, npc?: string, caption?: import("./register.mjs").Box, cut?: import("./register.mjs").Box, scene?: number, speaker?: string, at?: import("./foes.mjs").FoePages, list?: import("./special-list.mjs").ListPages, world?: [number, number][]}} Entry */
+/** @typedef {{kind: string, page: number, fields?: Record<string, any>, layout?: string, flow?: import("./adventure.mjs").Flow, leads?: import("./adventure.mjs").Leads, clues?: import("./clues.mjs").CluePatterns, width?: number, height?: number, use?: string, crop?: import("./register.mjs").Box, foe?: string, npc?: string, caption?: import("./register.mjs").Box, cut?: import("./register.mjs").Box, scene?: number, speaker?: string, at?: import("./foes.mjs").FoePages, list?: import("./special-list.mjs").ListPages, sections?: import("./sections.mjs").Sections, world?: [number, number][]}} Entry */
 /** @typedef {{use: string, page: number, path: string, foe?: string, npc?: string, caption?: string}} Art a picture the importer took from the book */
 /** @typedef {{scene: number, key: string, text: string, speaker: string, kept?: boolean}} Line a line read aloud; kept: left as the world has it */
 
@@ -335,13 +336,21 @@ async function allegiancePack(reg) {
  * @param {Record<string, unknown>} values
  */
 async function writeAllegiances(reg, key, values) {
-  const list = allegiancesOf(/** @type {string[]} */ (values.list ?? []));
+  return writeFactions(reg, key, allegiancesOf(/** @type {string[]} */ (values.list ?? [])).map(({ name, text }) => ({ name, html: `<p>${foundry.utils.escapeHTML(text)}</p>` })));
+}
+
+/**
+ * @param {Register} reg
+ * @param {string} key
+ * @param {{name: string, html: string}[]} list
+ */
+async function writeFactions(reg, key, list) {
   if (!list.length) return { name: key, misses: ["list"] };
   const pack = await allegiancePack(reg);
   const docs = await pack.getDocuments();
-  for (const { name, text } of list) {
+  for (const { name, html } of list) {
     const id = `${reg.book.id}.${allegianceKey(name)}`;
-    const page = { name, type: "text", text: { content: `<p>${foundry.utils.escapeHTML(text)}</p>` } };
+    const page = { name, type: "text", text: { content: html } };
     const old = docs.find((/** @type {any} */ d) => d.getFlag(MODULE_ID, "import")?.id === id);
     if (old) await old.update({ name, pages: [{ ...page, _id: old.pages.contents[0]?.id }] });
     else await foundry.documents.JournalEntry.create(/** @type {any} */ ({ name, pages: [page], flags: { [MODULE_ID]: { import: { id, book: reg.book.id } } } }), { pack: pack.collection });
@@ -412,7 +421,22 @@ async function writeRules(reg, entry, pdf, cache) {
   return { name: t("RulesValues"), misses };
 }
 
-/** The sheet's abilities, by key. */
+/**
+ * A chapter's sections, where an entry reads its text in full: the abilities by the names the sheet has, anything else by the heading that opens each.
+ * @param {Entry} entry
+ * @param {any} pdf
+ * @param {Map<number, import("./register.mjs").Run[]>} cache
+ */
+async function readSections(entry, pdf, cache) {
+  const at = /** @type {import("./sections.mjs").Sections} */ (entry.sections);
+  /** @type {Record<number, import("./register.mjs").Run[]>} */
+  const pages = {};
+  for (let n = at.flow.pages[0]; n <= at.flow.pages[1]; n++) {
+    if (!cache.has(n)) cache.set(n, await pageRuns(pdf.doc, n));
+    pages[n] = cache.get(n) ?? [];
+  }
+  return sectionsOf(pages, at, (name) => NAMED.has(keyOf(name)));
+}
 
 /**
  * The book's lists of abilities as a journal the whole table can read, one
@@ -439,12 +463,13 @@ async function writeAbilityNotes(reg, entry, pdf, cache) {
   }
   const esc = (/** @type {string} */ s) => foundry.utils.escapeHTML(s);
   /** @type {any[]} */
-  const pages = notes.map((n) => ({
+  const pages = entry.sections ? (await readSections(entry, pdf, cache)).map((s) => ({ name: s.name, type: "text", text: { content: s.html }, flags: { [MODULE_ID]: { ability: keyOf(s.name) } } })) : notes.map((n) => ({
     name: n.name,
     type: "text",
     text: { content: [`<p>${esc(n.text)}</p>`, ...n.more.map((m) => (m.label ? `<p><strong>${esc(m.label)}:</strong> ${esc(m.text)}</p>` : `<p>${esc(m.text)}</p>`))].join("") },
     flags: { [MODULE_ID]: { ability: keyOf(n.name) } },
   }));
+  if (entry.sections && !pages.length) misses.push("sections");
   const name = t("AbilitiesJournal", { book: reg.book.label });
   // every player reads it: the sheet's hover shows it to them
   if (pages.length) await writeJournal(reg, "abilities", name, pages, "ability", { ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER }, flags: { abilities: true } });
@@ -508,6 +533,8 @@ const SHEET_ABILITIES = [
 
 /** The keys a book's ability notes may be filed under: every ability the sheet prints, not the tracks. */
 const NOTE_KEYS = new Set(SHEET_ABILITIES.map((a) => a.key));
+/** The names a chapter of abilities has a section for: the tracks too. */
+const NAMED = new Set(ABILITIES.map((a) => a.key));
 
 /**
  * The adventure's scenes as the GM dashboard reads them: each with its clues,
@@ -804,6 +831,10 @@ export async function importBook(reg, pdf, skip = new Set()) {
       results.push(...(await writeFoes(reg, key, entry, pdf, pages, skip)));
       continue;
     }
+    if (entry.kind === "allegiances" && entry.sections) {
+      results.push(await writeFactions(reg, key, await readSections(entry, pdf, pages)));
+      continue;
+    }
     if (entry.kind === "adventure") {
       results.push(await writeAdventure(reg, key, entry, pdf, pages, art, lines, skip));
       continue;
@@ -925,6 +956,11 @@ export async function reviewBook(reg, pdf) {
       if (blob) item.thumb = URL.createObjectURL(blob);
       else item.misses.push("picture");
       item.box = entry.cut ?? null;
+    } else if (entry.sections) {
+      const found = await readSections(entry, pdf, pages);
+      item.label = entry.kind === "abilities" ? t("AbilitiesJournal", { book: reg.book.label }) : t("Allegiances", { n: String(found.length) });
+      if (!found.length) item.misses.push("sections");
+      item.lines.push(...found.map((s) => s.name));
     } else if (entry.kind === "rules" || entry.kind === "abilities") {
       item.label = entry.kind === "rules" ? t("RulesValues") : t("AbilitiesJournal", { book: reg.book.label });
       for (const [field, op] of Object.entries(entry.fields ?? {})) {

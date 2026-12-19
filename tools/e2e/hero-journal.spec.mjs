@@ -68,6 +68,8 @@ test("a hero's description and internalized Corruption are the first two pages o
     }, id);
     await expect(lines(player).locator("textarea")).toHaveCount(2);
     await expect(lines(player).locator("textarea").first()).toHaveValue("One");
+    // a line shows its remove button under the pointer, as every list on the sheet does
+    await lines(player).locator("[data-entry]").first().hover();
     await lines(player).locator("[data-action=removeCorruption]").first().click();
     await expect.poll(async () => (await pages())[1][1]).toEqual(["Two"]);
     expect(await gm.evaluate(async (x) => /** @type {any} */ (await foundry.utils.fromUuid(/** @type {any} */ (game).actors.get(x).getFlag("sots-extras", "journal"))).pages.getName("Renamed").text.content, id)).toContain("Since the flood:");

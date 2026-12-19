@@ -43,8 +43,34 @@ function pageAt(ref) {
  */
 const pageOf = (item) => pageAt(item?.getFlag?.(MODULE_ID, "ref"));
 
+/** A hover holds about this many letters; a longer page shows its first paragraphs and where the rest is. */
+const HOVER = 700;
+
 /**
- * The HTML of a page, for this user; null when there is none, or this user
+ * A page's HTML cut to what a hover holds, whole paragraphs only.
+ * @param {string} html
+ * @param {string} name the page's
+ */
+function excerpt(html, name) {
+  const box = document.createElement("div");
+  box.innerHTML = html;
+  if ((box.textContent ?? "").length <= HOVER) return html;
+  const kept = document.createElement("div");
+  for (const el of [...box.children]) {
+    if (kept.children.length && (kept.textContent ?? "").length + (el.textContent ?? "").length > HOVER) break;
+    kept.append(el);
+  }
+  // a heading with nothing under it says nothing
+  while (/^H\d$/.test(kept.lastElementChild?.tagName ?? "")) kept.lastElementChild?.remove();
+  const rest = document.createElement("p");
+  rest.className = "sots-note-empty";
+  rest.textContent = game.i18n?.format("SOTS-EXTRAS.Sheet.NoteRest", { page: name }) ?? "";
+  kept.append(rest);
+  return kept.innerHTML;
+}
+
+/**
+ * The HTML of a page as a hover shows it, for this user; null when there is none, or this user
  * cannot read it.
  * @param {unknown} ref the page's uuid
  * @returns {string|null}
@@ -52,7 +78,7 @@ const pageOf = (item) => pageAt(item?.getFlag?.(MODULE_ID, "ref"));
 export function refNote(ref) {
   const page = pageAt(ref);
   if (!page?.text?.content || !page.testUserPermission(game.user, "OBSERVER")) return null;
-  return String(page.text.content);
+  return excerpt(String(page.text.content), String(page.name));
 }
 
 /**
@@ -61,6 +87,24 @@ export function refNote(ref) {
  * @returns {string|null}
  */
 export const noteOf = (item) => refNote(item?.getFlag?.(MODULE_ID, "ref"));
+
+/**
+ * What the page an ability links to says under the heading that names something, such as its Talent.
+ * @param {any} item
+ * @param {string} name
+ * @returns {string|null} null when the page has no such heading
+ */
+export function noteUnder(item, name) {
+  const page = pageOf(item);
+  if (!page?.text?.content || !page.testUserPermission(game.user, "OBSERVER")) return null;
+  const box = document.createElement("div");
+  box.innerHTML = String(page.text.content);
+  const head = [...box.children].find((el) => /^H\d$/.test(el.tagName) && el.textContent?.toLowerCase().includes(name.toLowerCase()));
+  if (!head) return null;
+  const under = [];
+  for (let el = head.nextElementSibling; el && !/^H\d$/.test(el.tagName); el = el.nextElementSibling) under.push(el.outerHTML);
+  return under.length ? excerpt(under.join(""), String(page.name)) : null;
+}
 
 /**
  * Links every hero ability that has a key and no page it can reach to the

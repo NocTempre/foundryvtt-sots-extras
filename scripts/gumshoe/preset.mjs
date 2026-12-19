@@ -97,14 +97,18 @@ export function otherGamePacks(packIds, systemId = "investigator") {
   return packIds.filter((id) => id.startsWith(`${systemId}.`) && !GENERIC_PACKS.includes(id.slice(systemId.length + 1)));
 }
 
+/** The preset version that differs from the next only in its equipment categories. */
+const BEFORE_CATEGORIES = 4;
+
 /**
  * Whether the GM's load should apply the preset.
  * @param {number} appliedVersion the version this world last had applied, 0 for never
  * @param {string} worldPreset the system's `systemPreset` setting
- * @returns {"apply"|"leave"}
+ * @returns {"apply"|"categories"|"leave"} categories: the world has all of ours but the equipment categories, which are added to its own, so no setting the GM changed since is put back
  */
 export function presetAction(appliedVersion, worldPreset) {
   if (!appliedVersion) return "apply";
   if (worldPreset !== PRESET_ID) return "leave";
-  return appliedVersion < PRESET_VERSION ? "apply" : "leave";
+  if (appliedVersion >= PRESET_VERSION) return "leave";
+  return appliedVersion === BEFORE_CATEGORIES ? "categories" : "apply";
 }

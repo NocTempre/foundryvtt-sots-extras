@@ -936,6 +936,12 @@
   gap: 0.25rem 0.625rem;
 }
 
+.sots-extras .sots-ail-head [data-action="resist"] {
+  padding: 0 0.5rem;
+  border: 1px solid var(--sots-extras-ink);
+  border-radius: 0.25rem;
+}
+
 .sots-extras .sots-ail-stage {
   display: inline-flex;
   align-items: center;

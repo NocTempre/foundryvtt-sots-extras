@@ -67,7 +67,7 @@ async function ask(title, content, ok, other) {
 
 /**
  * @param {any} item a General ability
- * @param {{difficulty?: number, penalty?: boolean}} [options] a Difficulty to offer instead, and whether the hero's bands raise it (they do unless told not to)
+ * @param {{difficulty?: number}} [options] a Difficulty to offer instead
  */
 export async function rollTest(item, options = {}) {
   const pool = Math.max(0, Number(item.system.pool ?? 0));
@@ -86,8 +86,8 @@ export async function rollTest(item, options = {}) {
   if (threshold !== null) difficulty = threshold;
   if (typeof options.difficulty === "number") difficulty = options.difficulty;
   const actor = item.parent;
-  // the hero's bands raise every General test; the dialog says by how much
-  const raise = options.penalty === false ? { total: 0, parts: [] } : heroPenalty(actor);
+  // the hero's bands raise every General test but Health's and Morale's own; the dialog says by how much
+  const raise = item.system.linkToResource ? { total: 0, parts: [] } : heroPenalty(actor);
   const rules = rulesValues();
   const combat = role.hurts.length > 0;
   const heals = healsTrack(item);

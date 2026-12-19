@@ -13,7 +13,11 @@ test("a world that chose another preset after ours is left alone, even when ours
 test("a world still on ours gets a newer version, and not the same one twice", () => {
   assert.equal(presetAction(PRESET_VERSION, PRESET_ID), "leave");
   assert.equal(presetAction(PRESET_VERSION + 1, PRESET_ID), "leave");
-  if (PRESET_VERSION > 1) assert.equal(presetAction(PRESET_VERSION - 1, PRESET_ID), "apply");
+  assert.equal(presetAction(3, PRESET_ID), "apply");
+});
+
+test("a world at the released version only gets the equipment categories", () => {
+  assert.equal(presetAction(4, PRESET_ID), "categories");
 });
 
 test("other games' packs are the system's own, minus the generic ones", () => {

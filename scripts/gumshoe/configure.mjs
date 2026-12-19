@@ -93,7 +93,13 @@ export async function configure({ force = false } = {}) {
   await systemFirstRunDone();
   const applied = Number(game.settings?.get(MODULE_ID, APPLIED) ?? 0);
   const worldPreset = String(game.settings?.get(SYSTEM_ID, "systemPreset") ?? "");
-  if (!force && presetAction(applied, worldPreset) !== "apply") return;
+  const action = force ? "apply" : presetAction(applied, worldPreset);
+  if (action === "leave") return;
+  if (action === "categories") {
+    await ensureCategories();
+    await game.settings?.set(MODULE_ID, APPLIED, PRESET_VERSION);
+    return;
+  }
   const had = applied ? equipmentCategories() : null;
   await api.applyPreset(PRESET_ID);
   // a newer preset adds equipment categories; the ones the GM has made or renamed stay
@@ -110,7 +116,7 @@ const equipmentCategories = () => foundry.utils.deepClone(/** @type {any} */ (ga
 export async function ensureCategories() {
   const had = equipmentCategories();
   const want = withCategories(had);
-  if (!foundry.utils.objectsEqual(had, want)) await game.settings?.set(SYSTEM_ID, CATEGORIES_SETTING, /** @type {any} */ (want));
+  if (!foundry.utils.equals(had, want)) await game.settings?.set(SYSTEM_ID, CATEGORIES_SETTING, /** @type {any} */ (want));
 }
 
 /** The Compendium folder this module made for other games' packs, if it still exists. */

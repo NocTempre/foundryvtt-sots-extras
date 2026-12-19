@@ -43,10 +43,15 @@ test("diseases and poisons stand in their own box, and a dropped Sphere joins th
     await expect(gear).toHaveCount(0);
     await player.mouse.move(5, 5);
     await sheet.screenshot({ path: "aia-tmp/shots/afflictions/tab.png" });
-    // the test to resist opens with its Difficulty
+    // the test to resist opens with its Difficulty, which a low Health does not raise
+    await gm.evaluate(async (id) => {
+      const track = /** @type {any} */ (game).actors.get(id).items.find((/** @type {any} */ i) => i.system.linkToResource && i.system.resourceId === "health");
+      await track.update({ "system.pool": -3 });
+    }, made.hero);
     await box.locator(".sots-ail", { hasText: "The wheezes" }).locator("[data-action=resist]").click();
     const dialog = player.locator(".sots-roll-dialog");
     await expect(dialog.locator("[name=difficulty]")).toHaveValue("5");
+    await expect(dialog.locator(".sots-roll-raise")).toHaveCount(0);
     await dialog.locator("[data-action=close]").first().click();
     // a Sphere dropped away from its list
     await player.evaluate(([id, uuid]) => {

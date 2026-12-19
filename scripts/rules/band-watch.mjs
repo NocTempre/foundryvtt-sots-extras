@@ -231,7 +231,7 @@ function onClick(event) {
   const actor = flag ? /** @type {any} */ (foundry.utils.fromUuidSync(flag.actor)) : null;
   const item = actor?.items?.find((/** @type {any} */ i) => trackOf(i) === flag.track);
   if (!item || !actor.isOwner) return;
-  void rollTest(item, { difficulty: Number(button.dataset.difficulty), penalty: false });
+  void rollTest(item, { difficulty: Number(button.dataset.difficulty) });
 }
 
 export function registerBands() {

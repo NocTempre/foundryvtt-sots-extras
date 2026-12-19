@@ -44,7 +44,7 @@ test("a change redraws only the parts that show it", async ({ gm }) => {
     const hero = await open(gm, made.hero);
     const sheet = gm.locator(`[id="${hero}"]`);
     const all = await sheet.locator("[data-application-part]").count();
-    expect(all, "the hero sheet's parts").toBe(12);
+    expect(all, "the hero sheet's parts").toBe(15);
 
     // a rating typed on a General ability: that box alone
     await mark(gm, hero);

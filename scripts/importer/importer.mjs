@@ -19,6 +19,7 @@ import { linkNotes } from "../sheet/notes.mjs";
 import { foeFields, foeUpdate } from "./foe.mjs";
 import { foeBlocks, foeOf, oneNameEach } from "./foes.mjs";
 import { entriesOf, sectionsOf } from "./sections.mjs";
+import { hooksOf } from "./chapter.mjs";
 import { CATEGORIES } from "../gumshoe/categories.mjs";
 import { weaponList } from "./weapon-list.mjs";
 import { ensureCategories } from "../gumshoe/configure.mjs";
@@ -26,8 +27,8 @@ import { specialList } from "./special-list.mjs";
 import { ABILITY_ITEM, attackItems, definitionFor, giveAttacks, giveSpecials, giveWeapons, specialItems } from "../sheet/ability-item.mjs";
 import { heroPlan } from "./hero.mjs";
 import { writeScenes } from "../adventure/scenes.mjs";
-import { abilityName, clueName } from "../adventure/clue.mjs";
-import { openPdf, pageCut, pageImages, pagePicture, pagePreview, pageRuns } from "./pdf.mjs";
+import { CLUE, abilityName, clueName } from "../adventure/clue.mjs";
+import { openPdf, pageCut, pageImages, pagePicture, pagePreview, pageRuns, spreadCut } from "./pdf.mjs";
 import { addToLibrary, library, setSheetArt, sheetArt, upload } from "../sheet/art.mjs";
 import { setBookRules } from "../rules/rules.mjs";
 import { printedPages, ruleValue, splitFields } from "./rules-fields.mjs";
@@ -37,12 +38,15 @@ const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
 const t = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Import.${key}`, data) ?? key;
 
-/** @typedef {{kind: string, page: number, fields?: Record<string, any>, layout?: string, flow?: import("./adventure.mjs").Flow, leads?: import("./adventure.mjs").Leads, clues?: import("./clues.mjs").CluePatterns, width?: number, height?: number, use?: string, crop?: import("./register.mjs").Box, foe?: string, npc?: string, caption?: import("./register.mjs").Box, cut?: import("./register.mjs").Box, scene?: number, speaker?: string, at?: import("./foes.mjs").FoePages, list?: import("./special-list.mjs").ListPages, sections?: import("./sections.mjs").Sections, category?: string, table?: import("./weapon-list.mjs").WeaponTable, entries?: import("./sections.mjs").Entries, world?: [number, number][]}} Entry */
+/** @typedef {{kind: string, page: number, fields?: Record<string, any>, layout?: string, flow?: import("./adventure.mjs").Flow, leads?: import("./adventure.mjs").Leads, clues?: import("./clues.mjs").CluePatterns, width?: number, height?: number, use?: string, crop?: import("./register.mjs").Box, foe?: string, npc?: string, caption?: import("./register.mjs").Box, cut?: import("./register.mjs").Box, scene?: number, speaker?: string, at?: import("./foes.mjs").FoePages, list?: import("./special-list.mjs").ListPages, sections?: import("./sections.mjs").Sections, category?: string, table?: import("./weapon-list.mjs").WeaponTable, entries?: import("./sections.mjs").Entries, world?: [number, number][], title?: string, hooks?: string, pictures?: import("./chapter.mjs").Picture[]}} Entry */
 /** @typedef {{use: string, page: number, path: string, foe?: string, npc?: string, caption?: string}} Art a picture the importer took from the book */
 /** @typedef {{scene: number, key: string, text: string, speaker: string, kept?: boolean}} Line a line read aloud; kept: left as the world has it */
 
+/** A compendium only the GM sees, until the GM opens it to others. */
+const GM_ONLY = { PLAYER: "NONE", TRUSTED: "NONE", ASSISTANT: "OWNER" };
+
 /** The order kinds are written in: what a later kind links to is there first. */
-const ORDER = ["rules", "abilities", "allegiances", "equipment", "weapons", "art", "specials", "foe", "foes", "hero", "npc", "readaloud", "adventure"];
+const ORDER = ["rules", "abilities", "allegiances", "equipment", "weapons", "art", "specials", "chapter", "foe", "foes", "hero", "npc", "readaloud", "adventure"];
 /** @typedef {{anchor: {text: string, x: number, y: number}, fields: Record<string, any>}} Layout */
 /** @typedef {{schema: string, pdfjs: string, book: {id: string, label: string, short?: string, folio?: number, pages: number, probe: any}, layouts?: Record<string, Layout>, entries: Record<string, Entry>}} Register */
 
@@ -276,7 +280,7 @@ async function writeFoes(reg, key, entry, pdf, cache, skip) {
   if (!foes.length) return [{ name: key, misses: ["foes"] }];
   const { CompendiumCollection } = /** @type {any} */ (foundry).documents.collections;
   const stored = foes.some((f) => !f.inWorld);
-  const pack = stored ? (game.packs?.get(`world.${foePackName(reg)}`) ?? (await CompendiumCollection.createCompendium({ type: "Actor", label: t("FoesPack", { book: reg.book.label }), name: foePackName(reg) }))) : null;
+  const pack = stored ? (game.packs?.get(`world.${foePackName(reg)}`) ?? (await CompendiumCollection.createCompendium({ type: "Actor", label: t("FoesPack", { book: reg.book.label }), name: foePackName(reg), ownership: GM_ONLY }))) : null;
   const folder = foes.some((f) => f.inWorld) ? await foeFolder(reg) : null;
   for (const place of [{ pack: null, docs: game.actors?.contents ?? [] }, ...(pack ? [{ pack, docs: await pack.getDocuments() }] : [])]) {
     const had = new Map(place.docs.map((/** @type {any} */ a) => [a.getFlag(MODULE_ID, "import")?.id, a]));
@@ -495,18 +499,72 @@ async function writeWeapons(reg, key, entry, pdf, cache) {
 }
 
 /**
+ * A chapter's text as journal pages, one a title, and the plot hooks in it.
+ * @param {Entry} entry
+ * @param {any} pdf
+ * @param {Map<number, import("./register.mjs").Run[]>} cache
+ */
+async function readChapter(entry, pdf, cache) {
+  if (!entry.flow) return { chapters: [], hooks: [] };
+  const blocks = flowOf(await pagesOf([entry.flow.pages], pdf, cache), entry.flow);
+  return { chapters: chaptersOf(blocks, t(`Chapter.${entry.title}`)), hooks: entry.hooks ? hooksOf(blocks, entry.hooks) : [] };
+}
+
+/**
+ * A chapter for the GM to read: a journal of its own with the text as printed
+ * and its maps and charts as pictures, and its plot hooks as clues in a
+ * compendium the GM drags from into a scene. A second import rewrites both in
+ * place.
+ * @param {Register} reg
+ * @param {string} key
+ * @param {Entry} entry
+ * @param {any} pdf
+ * @param {Map<number, import("./register.mjs").Run[]>} cache
+ */
+async function writeChapter(reg, key, entry, pdf, cache) {
+  const { chapters, hooks } = await readChapter(entry, pdf, cache);
+  const name = t(`Chapter.${entry.title}`, { book: reg.book.label });
+  if (!chapters.length) return [{ name, misses: ["flow"] }];
+  /** @type {{page: number, data: any}[]} */
+  const wanted = chapters.map((c, i) => ({ page: c.page, data: { name: c.name, type: "text", text: { content: c.html }, flags: { [MODULE_ID]: { page: `ch.${c.page}.${chapters.slice(0, i).filter((x) => x.page === c.page).length}` } } } }));
+  /** @type {string[]} */
+  const misses = [];
+  for (const { page, spread, ...box } of entry.pictures ?? []) {
+    const blob = spread ? await spreadCut(pdf.doc, page, box) : await pageCut(pdf.doc, page, box, 2);
+    if (!blob) {
+      misses.push(t("PictureOn", { page: String(page - (reg.book.folio ?? 0)) }));
+      continue;
+    }
+    const src = await upload(`${reg.book.id}-${key}-${page}.webp`, blob, "image/webp");
+    const data = { name: t("PictureOn", { page: String(page - (reg.book.folio ?? 0)) }), type: "image", src, flags: { [MODULE_ID]: { page: `picture.${page}` } } };
+    // a picture follows the text it was printed in
+    const at = wanted.findIndex((w) => w.page > page);
+    wanted.splice(at < 0 ? wanted.length : at, 0, { page, data });
+  }
+  wanted.forEach((w, i) => (w.data.sort = (i + 1) * 1000));
+  await writeJournal(reg, key, name, wanted.map((w) => w.data), "page");
+  const results = [{ name, misses }];
+  if (hooks.length) {
+    const list = hooks.map((h) => ({ name: `${h.place}: ${clueName({ text: h.text, abilities: [], allegiances: [], general: false }, abilityName)}`, type: CLUE, page: h.page, system: { text: h.text } }));
+    results.push(await putItems(reg, "hooks", t("HooksPack", { book: reg.book.label }), list, "hooks"));
+  } else if (entry.hooks) results.push({ name: t("HooksPack", { book: reg.book.label }), misses: ["hooks"] });
+  return results;
+}
+
+/**
  * Puts a book's items into its world compendium, in a folder of their kind.
  * One imported before is written again in place.
  * @param {Register} reg
  * @param {string} categoryId the folder's key
  * @param {string} label the folder's name
  * @param {{name: string, type: string, page: number, system: any}[]} list
+ * @param {string} [alone] a compendium of their own, by this name and the label, with no folder in it and for the GM only
  */
-async function putItems(reg, categoryId, label, list) {
-  const packName = `sots-${reg.book.id}-equipment`;
+async function putItems(reg, categoryId, label, list, alone = "") {
+  const packName = `sots-${reg.book.id}-${alone || "equipment"}`;
   const { CompendiumCollection } = /** @type {any} */ (foundry).documents.collections;
-  const pack = game.packs?.get(`world.${packName}`) ?? (await CompendiumCollection.createCompendium({ type: "Item", label: t("ItemsPack", { book: reg.book.label }), name: packName }));
-  const folder = pack.folders.find((/** @type {any} */ f) => f.getFlag(MODULE_ID, "category") === categoryId) ?? (await foundry.documents.Folder.create(/** @type {any} */ ({ name: label, type: "Item", flags: { [MODULE_ID]: { category: categoryId } } }), { pack: pack.collection }));
+  const pack = game.packs?.get(`world.${packName}`) ?? (await CompendiumCollection.createCompendium({ type: "Item", label: alone ? label : t("ItemsPack", { book: reg.book.label }), name: packName, ...(alone ? { ownership: GM_ONLY } : {}) }));
+  const folder = alone ? null : pack.folders.find((/** @type {any} */ f) => f.getFlag(MODULE_ID, "category") === categoryId) ?? (await foundry.documents.Folder.create(/** @type {any} */ ({ name: label, type: "Item", flags: { [MODULE_ID]: { category: categoryId } } }), { pack: pack.collection }));
   const had = new Map((await pack.getDocuments()).map((/** @type {any} */ d) => [d.getFlag(MODULE_ID, "import")?.id, d]));
   const create = [];
   const change = [];
@@ -908,6 +966,10 @@ export async function importBook(reg, pdf, skip = new Set()) {
       results.push(await writeArt(reg, key, entry, pdf, art));
       continue;
     }
+    if (entry.kind === "chapter") {
+      results.push(...(await writeChapter(reg, key, entry, pdf, pages)));
+      continue;
+    }
     if (entry.kind === "specials") {
       results.push(await writeSpecials(reg, key, entry, pdf, pages));
       continue;
@@ -1002,6 +1064,7 @@ const GROUPS = /** @type {Record<string, {group: string, colour: string}>} */ ({
   art: { group: "art", colour: "#36424c" },
   rules: { group: "rules", colour: "#4e245c" },
   abilities: { group: "notes", colour: "#4f5a27" },
+  chapter: { group: "notes", colour: "#4f5a27" },
   allegiances: { group: "notes", colour: "#4f5a27" },
   equipment: { group: "items", colour: "#7a4a12" },
   weapons: { group: "items", colour: "#7a4a12" },
@@ -1021,7 +1084,7 @@ export async function reviewBook(reg, pdf) {
   /** @type {Map<number, import("./register.mjs").Run[]>} */
   const pages = new Map();
   // the review leads with what the GM checks most: the book's people and foes, then its art
-  const REVIEW = ["foe", "foes", "hero", "npc", "readaloud", "art", "rules", "abilities", "specials", "allegiances", "adventure"];
+  const REVIEW = ["foe", "foes", "hero", "npc", "readaloud", "art", "rules", "abilities", "specials", "allegiances", "chapter", "adventure"];
   const rank = (/** @type {Entry} */ e) => (REVIEW.indexOf(e.kind) + REVIEW.length + 1) % (REVIEW.length + 1);
   const shown = (/** @type {unknown} */ v) => (Array.isArray(v) ? v.join(", ") : String(v)).replace(/\s+/g, " ").slice(0, 90);
   /** @type {ReviewItem[]} */
@@ -1078,6 +1141,12 @@ export async function reviewBook(reg, pdf) {
         else item.lines.push(`${field}: ${entry.kind === "rules" ? shown(got) : t("Count", { n: String(got) })}`);
         item.page = at;
       }
+    } else if (entry.kind === "chapter") {
+      item.label = t(`Chapter.${entry.title}`, { book: reg.book.label });
+      const { chapters, hooks } = await readChapter(entry, pdf, pages);
+      if (!chapters.length) item.misses.push("flow");
+      if (entry.hooks && !hooks.length) item.misses.push("hooks");
+      item.lines.push(...chapters.map((c) => c.name), ...(hooks.length ? [t("Hooks", { n: String(hooks.length) })] : []));
     } else if (entry.kind === "specials") {
       item.label = t("SpecialsJournal", { book: reg.book.label });
       const list = await readSpecials(entry, pdf, pages);

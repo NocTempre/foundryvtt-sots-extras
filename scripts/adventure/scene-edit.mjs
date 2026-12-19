@@ -82,7 +82,14 @@ async function clueFolder(scene, a) {
 async function assignClue(scene, item) {
   const a = flagOf(scene);
   if (!a || item?.type !== CLUE) return;
-  await item.update({ system: { book: a.book, scene: Number(a.n) } });
+  const system = { book: a.book, scene: Number(a.n) };
+  // one from a compendium stays there: the scene takes a copy
+  if (item.pack) {
+    const { scene: folder } = await clueFolder(scene, a);
+    const copy = game.items?.fromCompendium(item);
+    const made = /** @type {any} */ (await foundry.documents.Item.create(/** @type {any} */ ({ ...copy, system: { ...copy?.system, ...system }, folder: folder.id, ownership: { default: 0 } })));
+    await followClue(made);
+  } else await item.update({ system });
 }
 
 /**

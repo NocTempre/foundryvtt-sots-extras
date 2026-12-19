@@ -5928,6 +5928,160 @@
         ]
       }
     },
+    "chapter1": {
+      "kind": "chapter",
+      "page": 217,
+      "title": "gm",
+      "flow": {
+        "pages": [
+          217,
+          242
+        ],
+        "split": 305,
+        "top": 60,
+        "bottom": 770,
+        "headings": [
+          32,
+          14,
+          13
+        ],
+        "left": 30,
+        "right": 580,
+        "omit": [
+          227,
+          232
+        ],
+        "notes": 9,
+        "asides": [
+          {
+            "page": 237,
+            "x0": 320,
+            "y0": 120,
+            "x1": 560,
+            "y1": 580
+          }
+        ]
+      },
+      "pictures": [
+        {
+          "page": 227,
+          "x0": 69,
+          "y0": 105,
+          "x1": 561,
+          "y1": 726
+        },
+        {
+          "page": 232,
+          "x0": 49,
+          "y0": 103,
+          "x1": 548,
+          "y1": 740
+        }
+      ]
+    },
+    "chapter2": {
+      "kind": "chapter",
+      "page": 243,
+      "title": "city",
+      "flow": {
+        "pages": [
+          243,
+          324
+        ],
+        "split": 305,
+        "top": 60,
+        "bottom": 770,
+        "headings": [
+          32,
+          14,
+          13
+        ],
+        "left": 30,
+        "right": 580,
+        "omit": [
+          258,
+          259,
+          304,
+          305,
+          306,
+          307,
+          308,
+          309,
+          310,
+          311,
+          312,
+          313,
+          314,
+          315,
+          316,
+          317
+        ],
+        "notes": 9,
+        "asides": [
+          {
+            "page": 273,
+            "x0": 320,
+            "y0": 320,
+            "x1": 560,
+            "y1": 720
+          },
+          {
+            "page": 299,
+            "x0": 50,
+            "y0": 120,
+            "x1": 300,
+            "y1": 575
+          }
+        ]
+      },
+      "hooks": "^Plot Hooks: (.*)$",
+      "pictures": [
+        {
+          "page": 258,
+          "x0": 0,
+          "y0": 0,
+          "x1": 612,
+          "y1": 792,
+          "spread": true
+        }
+      ]
+    },
+    "chapter3": {
+      "kind": "chapter",
+      "page": 325,
+      "title": "world",
+      "flow": {
+        "pages": [
+          325,
+          344
+        ],
+        "split": 305,
+        "top": 60,
+        "bottom": 770,
+        "headings": [
+          32,
+          14,
+          13
+        ],
+        "left": 30,
+        "right": 580,
+        "omit": [
+          326,
+          327
+        ],
+        "notes": 9
+      },
+      "pictures": [
+        {
+          "page": 326,
+          "x0": 0,
+          "y0": 0,
+          "x1": 612,
+          "y1": 792,
+          "spread": true
+        }
+      ]
+    },
     "gear1": {
       "kind": "equipment",
       "page": 150,

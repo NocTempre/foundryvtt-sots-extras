@@ -99,6 +99,7 @@ test("foes and heroes drop out of a fight and come back, and a wave comes in", a
     await theirs.locator("[name=possess]").check();
     await gm.screenshot({ path: "aia-tmp/shots/injury/attack.png" });
     await theirs.locator("button[data-action=ok]").click();
+    await expect(theirs).toHaveCount(0);
     await expect.poll(() => gm.evaluate(() => { const m = /** @type {any} */ (game).messages.contents.at(-1); return [m.rolls[0]?.formula, m.getFlag("sots-extras", "card")?.spent]; })).toEqual(["1d6 + 6", 4]);
     expect(await gm.evaluate((uuid) => /** @type {any} */ (foundry).utils.fromUuidSync(uuid).actor.getFlag("sots-extras", "foe").pools[0].value, ids.tokens.boss)).toBe(2);
 

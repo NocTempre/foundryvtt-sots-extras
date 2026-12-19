@@ -38,6 +38,14 @@
       "RulesValues": "Rules values",
       "AbilitiesJournal": "Abilities ({book})",
       "SpecialsJournal": "Special abilities ({book})",
+      "Chapter": {
+        "gm": "GM advice ({book})",
+        "city": "The city ({book})",
+        "world": "The world ({book})"
+      },
+      "HooksPack": "Plot hooks: {book}",
+      "Hooks": "{n} plot hooks",
+      "PictureOn": "Picture, p. {page}",
       "MapTitle": "{book} plot map",
       "ReadAloud": "Read aloud: {name}",
       "Shelf": "Your books",

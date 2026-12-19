@@ -2,7 +2,7 @@
  * An adventure built by hand, with no import: a journal made an adventure
  * from the Journal sidebar, two Scenes added to it from their settings, a
  * link ticked and a type typed, and a hand-made clue dropped on the scene's
- * clue list, taken out again, and moved by its own sheet. What the spec made is
+ * clue list (and one from a compendium, which the scene copies), taken out again, and moved by its own sheet. What the spec made is
  * deleted after. A second hand-made adventure, made first, proves the scene
  * screen runs whichever adventure a scene is opened from, and switches back by
  * its picker.
@@ -13,6 +13,7 @@ import { drawer } from "./lf.mjs";
 const JOURNAL = "sots-extras e2e adventure";
 const SCENES = ["sots-extras e2e scene one", "sots-extras e2e scene two"];
 const CLUE = "sots-extras e2e clue";
+const KEPT = "sots-extras e2e kept clue";
 const OTHER = { journal: "sots-extras e2e other adventure", scene: "sots-extras e2e other scene" };
 const THIRD = "sots-extras e2e third adventure";
 
@@ -38,16 +39,17 @@ const menu = (gm, on) =>
   }, on);
 
 const tidyUp = (gm) =>
-  gm.evaluate(async ([journals, scenes, clue]) => {
+  gm.evaluate(async ([journals, scenes, clues]) => {
     const g = /** @type {any} */ (game);
     const F = /** @type {any} */ (foundry);
     for (const app of [...F.applications.instances.values()]) if (app.document?.name?.startsWith?.("sots-extras e2e")) await app.close();
     const books = g.journal.filter((/** @type {any} */ x) => journals.includes(x.name)).map((/** @type {any} */ x) => x.id);
     for (const s of g.scenes.filter((/** @type {any} */ x) => scenes.includes(x.name) || books.includes(x.getFlag("sots-extras", "adventure")?.journal))) await s.delete();
-    for (const i of g.items.filter((/** @type {any} */ x) => x.name === clue)) await i.delete();
+    for (const i of g.items.filter((/** @type {any} */ x) => clues.includes(x.name))) await i.delete();
+    await g.packs.get("world.sots-extras-e2e-clues")?.deleteCompendium();
     for (const f of g.folders.filter((/** @type {any} */ x) => books.includes(x.getFlag("sots-extras", "book")))) await f.delete();
     for (const j of g.journal.filter((/** @type {any} */ x) => journals.includes(x.name))) await j.delete();
-  }, /** @type {const} */ ([[JOURNAL, OTHER.journal, THIRD], [...SCENES, OTHER.scene], CLUE]));
+  }, /** @type {const} */ ([[JOURNAL, OTHER.journal, THIRD], [...SCENES, OTHER.scene], [CLUE, KEPT]]));
 
 test("a scene built by hand: number, type, links and its clues", async ({ gm }) => {
   const kept = await gm.evaluate(() => ({ stage: /** @type {any} */ (game).settings.get("sots-extras", "stage"), dashboard: /** @type {any} */ (game).settings.get("sots-extras", "dashboard") }));
@@ -153,6 +155,20 @@ test("a scene built by hand: number, type, links and its clues", async ({ gm }) 
     await gm.evaluate((name) => /** @type {any} */ (game).items.getName(name).update({ "system.scene": 1 }), CLUE);
     await win.locator("[data-sots-drop='clues'] li", { hasText: CLUE }).locator("[data-sots-remove]").click();
     await expect.poll(() => state(CLUE)).toEqual({ scene: null, one: false, two: false, folder: null });
+
+    // one dropped from a compendium: the scene takes a copy, and the compendium's stays as it was
+    await gm.evaluate(async (name) => {
+      const F = /** @type {any} */ (foundry);
+      const pack = await F.documents.collections.CompendiumCollection.createCompendium({ type: "Item", label: "sots-extras e2e clues", name: "sots-extras-e2e-clues" });
+      const item = await F.documents.Item.create({ name, type: "sots-extras.clue", system: { text: "Made up, and kept." } }, { pack: pack.collection });
+      const zone = /** @type {HTMLElement} */ (document.querySelector(".sots-scene-more [data-sots-drop='clues']"));
+      const dt = new DataTransfer();
+      dt.setData("text/plain", JSON.stringify({ type: "Item", uuid: item.uuid }));
+      zone.dispatchEvent(new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true }));
+    }, KEPT);
+    await expect(win.locator("[data-sots-drop='clues'] li", { hasText: KEPT })).toBeVisible();
+    await expect.poll(() => state(KEPT)).toEqual({ scene: 1, one: true, two: false, folder: 1 });
+    expect(await gm.evaluate(async () => (await /** @type {any} */ (game).packs.get("world.sots-extras-e2e-clues").getDocuments()).map((/** @type {any} */ x) => x.system.scene))).toEqual([null]);
     await gm.evaluate((n) => /** @type {any} */ (game).scenes.getName(n).sheet.close(), SCENES[0]);
 
     // the Scenes sidebar's right-click opens scene two on the scene screen to prepare, though the world's first adventure is

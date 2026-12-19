@@ -42,6 +42,9 @@ function landing(field) {
   return column.type === "integer" || column.type === "number" ? { text: false } : null;
 }
 
+/** The titles the importer has a journal name for. */
+const CHAPTERS = JSON.parse(fs.readFileSync("lang/en/importer.json", "utf8"))["SOTS-EXTRAS"].Import.Chapter;
+
 const DIR = "register";
 const MAX = 60;
 const TOP = ["schema", "pdfjs", "book", "entries"];
@@ -144,6 +147,13 @@ for (const file of fs.existsSync(DIR) ? fs.readdirSync(DIR).filter((f) => f.ends
       only(`${where} ${key} flow`, e.flow, ["pages", "split", "top", "bottom", "headings"], ["left", "right", "omit"]);
       only(`${where} ${key} leads`, e.leads, ["scene", "leadIn", "leadOut"], ["kind"]);
       if (e.clues) only(`${where} ${key} clues`, e.clues, ["scene", "general", "core", "ally", "follow", "any"], ["aliases", "wild", "revelation"]);
+    } else if (e.kind === "chapter") {
+      // a chapter kept as the GM's journal, its plot hooks as clues
+      only(`${where} ${key}`, e, ["kind", "page", "title", "flow"], ["hooks", "pictures"]);
+      if (!CHAPTERS[e.title]) problems.push(`${where} ${key}: no label for a chapter titled ${e.title}`);
+      only(`${where} ${key} flow`, e.flow, ["pages", "split", "top", "bottom", "headings"], ["left", "right", "omit", "asides", "notes"]);
+      for (const box of e.flow.asides ?? []) only(`${where} ${key} aside`, box, ["page", ...BOX]);
+      for (const box of e.pictures ?? []) only(`${where} ${key} picture`, box, ["page", ...BOX], ["spread"]);
     } else if (e.kind === "foes") {
       // a run of stat blocks, read by their labels
       only(`${where} ${key}`, e, ["kind", "page", "at"], ["world"]);

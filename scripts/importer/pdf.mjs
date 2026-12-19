@@ -150,6 +150,28 @@ export async function pageCut(doc, n, box, scale = 3) {
 }
 
 /**
+ * A picture printed over two facing pages, joined: the box is cut from both,
+ * its left edge on the first and its right edge on the second.
+ * @param {any} doc
+ * @param {number} n the left page, counted from 1
+ * @param {import("./register.mjs").Box} box
+ * @returns {Promise<Blob|null>}
+ */
+export async function spreadCut(doc, n, box) {
+  const [x0, , x1] = (await doc.getPage(n)).view;
+  const halves = await Promise.all([pageCut(doc, n, { ...box, x1: x1 - x0 }, 2), pageCut(doc, n + 1, { ...box, x0: 0 }, 2)]);
+  if (!halves[0] || !halves[1]) return null;
+  const [left, right] = await Promise.all([createImageBitmap(halves[0]), createImageBitmap(halves[1])]);
+  const canvas = document.createElement("canvas");
+  canvas.width = left.width + right.width;
+  canvas.height = left.height;
+  const context = canvas.getContext("2d");
+  context?.drawImage(left, 0, 0);
+  context?.drawImage(right, left.width, 0);
+  return new Promise((done) => canvas.toBlob(done, "image/webp", 0.85));
+}
+
+/**
  * @param {any} doc
  * @param {number} n the page, counted from 1
  * @returns {Promise<import("./register.mjs").Run[]>}

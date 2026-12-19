@@ -19,6 +19,8 @@ import { lineOf } from "./register.mjs";
  * @property {number} [right] a side tab stands after this one
  * @property {number[]} [omit] pages with no prose to read, such as a map's
  * @property {string} [labels] a pattern for the labelled lines over an entry's text, each a paragraph of its own with the lines it wraps onto
+ * @property {({page: number} & Box)[]} [asides] sidebars set inside one column: read after the page's columns, whose text runs on past them
+ * @property {number} [notes] the height of a footnote's text, read after the page's columns
  * @property {number} [gap] a space this many times the usual leading starts a paragraph, where it is not the usual one
  */
 /** @typedef {{level: number, text: string, page?: number, bullet?: string}} Block a heading (level 1 up) or a paragraph (level 0), the page it starts on, and the glyph of a bulleted one */
@@ -70,15 +72,17 @@ function gutterOf(runs, split) {
 export const isBullet = (/** @type {Run} */ r) => r.str.trim().length === 1 && !/[\p{L}\p{N}]/u.test(r.str.trim());
 
 /**
- * A page's runs with each raised ordinal ending ("nd" after a 2) on the line
- * of the number it ends, which would otherwise read as a line above it.
+ * A page's runs with each raised ordinal ending ("nd" after a 2), and each
+ * raised footnote number, on the line of what it follows, which would
+ * otherwise read as a line above it.
  * @param {Run[]} runs
  */
 const settled = (runs) =>
   runs.map((r) => {
-    if (!/^(?:st|nd|rd|th)$/.test(r.str.trim())) return r;
-    const number = runs.find((o) => /\d$/.test(o.str) && o.h > r.h && Math.abs(o.x + o.w - r.x) < 1.5 && Math.abs(o.y - r.y) < o.h);
-    return number ? { ...r, y: number.y } : r;
+    const mark = /^\d$/.test(r.str.trim()) && r.h < 7;
+    if (!mark && !/^(?:st|nd|rd|th)$/.test(r.str.trim())) return r;
+    const number = runs.find((o) => (mark ? o !== r : /\d$/.test(o.str)) && o.h > r.h && Math.abs(o.x + o.w - r.x) < 1.5 && Math.abs(o.y - r.y) < o.h);
+    return number ? { ...r, y: number.y, ...(mark ? { str: "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079"[Number(r.str)] } : {}) } : r;
   });
 
 /** A row's height, by its text: some books print a bullet as tall as a heading. */
@@ -95,8 +99,30 @@ const heightOf = (/** @type {Run[]} */ row) => {
 const inside = (r, b) => r.x >= b.x0 && r.x < b.x1 && r.y >= b.y0 && r.y <= b.y1;
 
 /**
- * A page cut at the titles that run across its columns: what stands above a
- * title is read, both columns, before the title and what stands below it.
+ * Where a page sets one story under another, each in both columns: the lower
+ * one's title stands on the left, and level with it the right column starts
+ * afresh after a gap.
+ * @param {Run[]} runs
+ * @param {number} gutter
+ * @param {(h: number) => number} levelOf
+ * @returns {number[]} the y of each such start
+ */
+function storiesOf(runs, gutter, levelOf) {
+  const right = runs.filter((r) => r.x >= gutter).sort((a, b) => a.y - b.y);
+  return runs
+    .filter((r) => r.x < gutter && levelOf(r.h) === 2 && !isBullet(r))
+    .flatMap((title) => {
+      const i = right.findIndex((r) => r.y >= title.y - 8);
+      const first = right[i];
+      if (i < 1 || first.y > title.y + SAME_LINE || first.y - right[i - 1].y < 24 || levelOf(first.h)) return [];
+      return runs.some((r) => r.x < gutter && r.y < first.y && r.y > first.y - 10) ? [] : [first.y];
+    });
+}
+
+/**
+ * A page cut at the titles that run across its columns, and between stories
+ * set one under another: what stands above a cut is read, both columns,
+ * before what stands below it.
  * @param {Run[]} runs
  * @param {number} gutter
  * @param {(h: number) => number} levelOf
@@ -105,11 +131,44 @@ const inside = (r, b) => r.x >= b.x0 && r.x < b.x1 && r.y >= b.y0 && r.y <= b.y1
 function slicesOf(runs, gutter, levelOf) {
   const large = runs.filter((r) => levelOf(r.h) === 1);
   const rowAt = (/** @type {number} */ y) => large.filter((r) => Math.abs(r.y - y) <= SAME_LINE);
-  const cuts = [...new Set(large.map((r) => r.y))]
-    .filter((y) => Math.min(...rowAt(y).map((r) => r.x)) < gutter - 20 && Math.max(...rowAt(y).map((r) => r.x + r.w)) > gutter + 20)
-    .sort((a, b) => a - b);
+  const lines = [...new Set(large.map((r) => r.y))];
+  // a title's second line belongs to its first
+  const under = (/** @type {number} */ y) => lines.some((o) => y - o > SAME_LINE && y - o <= rowAt(y)[0].h * 1.3);
+  const across = lines.filter((y) => !under(y)).filter((y) => Math.min(...rowAt(y).map((r) => r.x)) < gutter - 20 && Math.max(...rowAt(y).map((r) => r.x + r.w)) > gutter + 20);
+  const cuts = [...across, ...storiesOf(runs, gutter, levelOf)].sort((a, b) => a - b);
   const place = (/** @type {Run} */ r) => cuts.filter((y) => r.y >= y - SAME_LINE).length;
-  return Array.from({ length: cuts.length + 1 }, (_, i) => ({ runs: runs.filter((r) => place(r) === i), title: i ? rowAt(cuts[i - 1]) : [] })).filter((slice) => slice.runs.length);
+  return Array.from({ length: cuts.length + 1 }, (_, i) => ({ runs: runs.filter((r) => place(r) === i), title: across.includes(cuts[i - 1]) ? large.filter((r) => r.y >= cuts[i - 1] - SAME_LINE && r.y - cuts[i - 1] <= r.h * 1.3) : [] })).filter((slice) => slice.runs.length);
+}
+
+/**
+ * Whether two runs are parts of one line, with no more than a space between.
+ * @param {Run} a
+ * @param {Run} b
+ */
+const joined = (a, b) => a !== b && Math.abs(a.y - b.y) <= SAME_LINE && Math.max(a.x, b.x) - Math.min(a.x + a.w, b.x + b.w) < INDENT;
+
+/**
+ * The boxes a page sets across both its columns, each by the body lines that
+ * cross the gutter: text in two columns between two lines ends one box, and a
+ * lone line or two is no box.
+ * @param {Run[]} lines the body runs that cross the gutter
+ * @param {Run[]} runs
+ * @param {number} gutter
+ * @returns {Run[][]}
+ */
+function boxesOf(lines, runs, gutter) {
+  // a right column's line: it starts past the gutter, and not where another run on its line left off
+  const beside = runs.filter((r) => r.x >= gutter && !runs.some((o) => o !== r && Math.abs(o.y - r.y) <= SAME_LINE && o.x < r.x && r.x - (o.x + o.w) < INDENT));
+  /** @type {Run[][]} */
+  const boxes = [];
+  for (const line of [...lines].sort((a, b) => a.y - b.y)) {
+    const box = boxes.at(-1);
+    const from = box?.at(-1)?.y ?? 0;
+    const apart = beside.filter((r) => r.y > from + SAME_LINE && r.y < line.y - SAME_LINE);
+    if (box && new Set(apart.map((r) => Math.round(r.y))).size < 3) box.push(line);
+    else boxes.push([line]);
+  }
+  return boxes.filter((box) => new Set(box.map((r) => Math.round(r.y))).size >= 3);
 }
 
 /**
@@ -131,41 +190,55 @@ export function flowOf(pages, flow, skip = {}) {
   /** the paragraph a column left unfinished, which the next column's first lines carry on */
   /** @type {Block|null} */
   let open = null;
+  /** the block the last line went to: not the last one written, where a column carries on past a sidebar */
+  /** @type {Block|undefined} */
+  let current;
+  const start = (/** @type {Block} */ block) => blocks.push((current = block));
   const labels = flow.labels ? new RegExp(flow.labels) : null;
   /** whether the paragraph being read opened with a label */
   let labelled = false;
   const levelOf = (/** @type {number} */ h) => {
-    const i = flow.headings.findIndex((height) => Math.abs(height - h) < 0.6);
+    // a chapter's opening page prints its titles a little smaller
+    const i = flow.headings.findIndex((height, at) => Math.abs(height - h) < (at ? 0.6 : 2.1));
     return i < 0 ? 0 : i + 1;
   };
   for (let n = flow.pages[0]; n <= flow.pages[1]; n++) {
     if (flow.omit?.includes(n)) continue;
-    // lettering larger than the largest heading is a title drawn as art, not text to read
+    // lettering larger than the largest heading, or of no heading's size, is a title drawn as art, not text to read
     const art = flow.headings[0] + 2;
-    const body = settled(pages[n] ?? []).filter((r) => r.str.trim() && r.h <= art && r.y > flow.top && r.y < flow.bottom && r.x >= (flow.left ?? -Infinity) && r.x < (flow.right ?? Infinity));
+    const drawn = (/** @type {Run} */ r) => r.h > art || (r.h > flow.headings[1] + 2 && !levelOf(r.h));
+    const body = settled(pages[n] ?? []).filter((r) => r.str.trim() && !drawn(r) && r.y > flow.top && r.y < flow.bottom && r.x >= (flow.left ?? -Infinity) && r.x < (flow.right ?? Infinity));
     // the gutter is the whole page's, a left-out box's lines with it
     const gutter = gutterOf(body, flow.split);
-    const printed = body.filter((r) => !(skip[n] ?? []).some((b) => inside(r, b)));
-    for (const { runs, title: opener } of slicesOf(printed, gutter, levelOf)) {
+    const asides = (flow.asides ?? []).filter((b) => b.page === n);
+    // a footnote's number stands raised at its first line's start
+    const note = (/** @type {Run} */ r) => flow.notes !== undefined && (Math.abs(r.h - flow.notes) < 0.6 || (r.h < 7 && body.some((o) => o !== r && Math.abs(o.h - Number(flow.notes)) < 0.6 && o.x - (r.x + r.w) < 6 && o.x > r.x && Math.abs(o.y - r.y) < 5)));
+    const left = body.filter((r) => !(skip[n] ?? []).some((b) => inside(r, b)));
+    const apart = [...asides.map((b) => left.filter((r) => inside(r, b))), ...[(/** @type {Run} */ r) => r.x < gutter, (/** @type {Run} */ r) => r.x >= gutter].map((side) => left.filter((r) => side(r) && note(r) && !asides.some((b) => inside(r, b))))].filter((runs) => runs.length);
+    const printed = left.filter((r) => !apart.some((runs) => runs.includes(r)));
+    const slices = slicesOf(printed, gutter, levelOf);
+    for (const { runs, title: opener, aside } of [...slices.map((x) => ({ ...x, aside: false })), ...apart.map((runs) => ({ runs, title: /** @type {Run[]} */ ([]), aside: true }))]) {
       // a box across both columns (a sidebar) is read after them, so the columns' text runs on past it
       // body lines across the gutter make a box; a heading alone across it is a title in the flow
       const crosses = (/** @type {Run} */ r) => r.x < gutter - 20 && r.x + r.w > gutter + 20;
       const lines = runs.filter((r) => crosses(r) && levelOf(r.h) === 0);
-      const across = new Set(lines.map((r) => Math.round(r.y))).size >= 3 ? lines : [];
-      const first = Math.min(...across.map((r) => r.y));
-      // the box's own heading sits just above its first line
-      const title = runs.filter((r) => crosses(r) && levelOf(r.h) > 0 && r.y < first && r.y > first - 40);
-      const top = Math.min(first, ...title.map((r) => r.y)) - SAME_LINE;
-      let bottom = Math.max(...across.map((r) => r.y)) + SAME_LINE;
-      // the box's last line can be short: it starts where the box's lines do, one line below
-      const inset = Math.min(...across.map((r) => r.x));
-      for (const r of [...runs].sort((p, q) => p.y - q.y)) {
-        if (r.y > bottom && r.y - bottom <= 16 && Math.abs(r.x - inset) <= 2) bottom = r.y + SAME_LINE;
-      }
-      const inBand = (/** @type {Run} */ r) => across.length > 0 && r.y >= top && r.y <= bottom;
-      for (const part of ["left", "right", "band"]) {
+      const bands = aside ? [{ top: 0, bottom: Infinity }] : boxesOf(lines, runs, gutter).map((across) => {
+        const first = Math.min(...across.map((r) => r.y));
+        // the box's own heading sits just above its first line
+        const above = runs.filter((r) => levelOf(r.h) > 0 && !isBullet(r) && r.y < first && r.y > first - 40);
+        const title = above.filter((r) => crosses(r) || above.some((o) => joined(r, o) && crosses({ ...r, x: Math.min(r.x, o.x), w: Math.max(r.x + r.w, o.x + o.w) - Math.min(r.x, o.x) })));
+        const top = Math.min(first, ...title.map((r) => r.y)) - SAME_LINE;
+        let bottom = Math.max(...across.map((r) => r.y)) + SAME_LINE;
+        // the box's last line can be short: it starts where one of the box's lines does, one line below
+        for (const r of [...runs].sort((p, q) => p.y - q.y)) {
+          if (r.y > bottom && r.y - bottom <= 16 && across.some((l) => Math.abs(r.x - l.x) <= 2)) bottom = r.y + SAME_LINE;
+        }
+        return { top, bottom };
+      });
+      const bandOf = (/** @type {Run} */ r) => bands.findIndex((b) => r.y >= b.top && r.y <= b.bottom);
+      for (const part of ["left", "right", ...bands.keys()]) {
         const column = runs
-          .filter((r) => (part === "band" ? inBand(r) : !inBand(r) && (part === "left" ? r.x < gutter || opener.includes(r) : r.x >= gutter && !opener.includes(r))))
+          .filter((r) => (typeof part === "number" ? bandOf(r) === part : bandOf(r) < 0 && (part === "left" ? r.x < gutter || opener.includes(r) : r.x >= gutter && !opener.includes(r))))
           .sort((a, b) => a.y - b.y || a.x - b.x);
         /** @type {Run[][]} */
         const rows = [];
@@ -186,11 +259,12 @@ export function flowOf(pages, flow, skip = {}) {
           const bullet = isBullet(row[0]);
           const text = lineOf(bullet ? row.slice(1) : row);
           if (!text) continue;
-          const prev = blocks.at(-1);
+          const prev = current;
           const gap = last ? row[0].y - last.y : Infinity;
           const x = bullet ? (row[1]?.x ?? row[0].x) : row[0].x;
           // the first line of a column finishing the sentence the last column left open
-          if (!level && !bullet && last === null && part !== "band" && open) {
+          if (!level && !bullet && last === null && typeof part === "string" && open) {
+            current = open;
             open.text = open.text.endsWith("-") ? open.text + text : `${open.text} ${text}`;
             hang = x;
             before = { x, end: row[row.length - 1].x + row[row.length - 1].w };
@@ -201,15 +275,15 @@ export function flowOf(pages, flow, skip = {}) {
             // a heading the page wrapped onto a second line is one heading
             const height = Math.max(...row.map((r) => r.h));
             if (prev && prev.level === level && /** @type {{level: number}|null} */ (last)?.level === level && gap > 0 && gap <= height * 1.3) prev.text += ` ${text}`;
-            else blocks.push({ level, text, page: n });
+            else start({ level, text, page: n });
             hang = -1;
             labelled = false;
           } else {
             const wide = last !== null && gap > leading * (flow.gap ?? GAP);
             const label = Boolean(labels?.test(text));
             const wraps = !wide && !bullet && !label && ((labelled && x - before.x > -INDENT && (x - before.x <= HANG || !ENDS.test(prev?.text ?? ""))) || (hang >= 0 && Math.abs(x - hang) <= 2) || (!bullet && prev?.level === 0 && /** @type {{level: number}|null} */ (last)?.level === 0 && Math.abs(x - before.x) <= 1.5 && before.end >= right - FULL));
-            const starts = !wraps && (bullet || label || (labelled && x - before.x <= -INDENT) || (last === null && opener.length > 0) || x - (before.x >= 0 ? before.x : edge) > INDENT || !prev || prev.level > 0 || wide);
-            if (starts) blocks.push(bullet ? { level: 0, text, page: n, bullet: row[0].str.trim() } : { level: 0, text, page: n });
+            const starts = !wraps && (bullet || label || (labelled && x - before.x <= -INDENT) || (last === null && (opener.length > 0 || typeof part === "number")) || x - (before.x >= 0 ? before.x : edge) > INDENT || !prev || prev.level > 0 || wide);
+            if (starts) start(bullet ? { level: 0, text, page: n, bullet: row[0].str.trim() } : { level: 0, text, page: n });
             else if (prev) prev.text = prev.text.endsWith("-") ? prev.text + text : `${prev.text} ${text}`;
             if (bullet) hang = x;
             else if (!wraps) hang = -1;
@@ -218,10 +292,12 @@ export function flowOf(pages, flow, skip = {}) {
           }
           last = { level, y: row[0].y };
         }
-        // a new column starts with no gap to measure
+        // a new column starts with no gap to measure, and no bullet above its first line
         last = null;
-        if (part !== "band") {
-          const end = blocks.at(-1);
+        if (!rows.length) continue;
+        hang = -1;
+        if (typeof part === "string") {
+          const end = current;
           open = end && end.level === 0 && !ENDS.test(end.text) ? end : null;
         }
       }

@@ -24,6 +24,7 @@ import { FLAG as WARDS, drawOn, wardOver, warded } from "../rules/wards.mjs";
 import { reachOf, soakAgainst, thresholdAgainst } from "../rules/field.mjs";
 import { aidFor, alsoNear, giveAid, spendAid } from "../rules/teamwork.mjs";
 import { hasTag } from "../rules/fight-math.mjs";
+import { strikeArea } from "../rules/area.mjs";
 import { weaponOf } from "./ability-item.mjs";
 
 const t = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Card.${key}`, data) ?? key;
@@ -352,7 +353,8 @@ async function strikeAlso(message, uuid) {
   const card = /** @type {Card} */ (message.getFlag(MODULE_ID, "card"));
   const foe = moreFoes(message, card).find((x) => x.uuid === uuid);
   if (!foe || !card.damage) return;
-  const damage = await hitDamage(null, { spent: 0, crit: 0, modifier: card.modifier ?? 0, fixed: card.fixed ?? 0 });
+  const { formula, total } = await hitDamage(null, { spent: 0, crit: 0, modifier: card.modifier ?? 0, fixed: card.fixed ?? 0 });
+  const damage = { formula, total };
   const at = card.targets.length;
   const shot = { ability: card.ability, reach: card.ranges?.length ? card.ranges : reachOf(card.ability) };
   const attacker = foundry.documents.ChatMessage.getSpeakerActor(message.speaker);
@@ -636,10 +638,11 @@ async function damageOnHit(message, userId) {
   // a critical's dice when every target hit was hit that hard
   const crit = Math.min(...targets.map((x) => Math.max(...tracks.map((track) => outcome(message, card, actorOf(x.uuid), track).crit))));
   if (card.help) {
-    const { dice } = await buyDice(actor, card.extra);
+    const { dice, area } = await buyDice(actor, card.extra);
     const given = num(rulesValues().teamDice) + crit + dice;
     await giveAid(actor, card.help.id, actorOf(targets[0].uuid), given);
     await message.setFlag(MODULE_ID, "card", { helped: { dice: given, foe: targets[0].name } });
+    if (area) await strikeArea(actor, area, targets[0], tracks);
     return;
   }
   /** @type {Record<string, {n: number, dice: number, by: string}>} */
@@ -650,8 +653,9 @@ async function damageOnHit(message, userId) {
   }
   // a hero's spend is the system test's; a foe's, from one of its pools, is on the card
   const spent = message.type === "abilityTest" ? num(message.system?.spend) : num(card.spent);
-  const damage = await hitDamage(actor, { spent, crit, modifier: card.modifier ?? 0, fixed: card.fixed ?? 0, extra: card.extra });
+  const { area, ...damage } = await hitDamage(actor, { spent, crit, modifier: card.modifier ?? 0, fixed: card.fixed ?? 0, extra: card.extra });
   await message.setFlag(MODULE_ID, "card", { ...card, damage, ...(Object.keys(aid).length ? { aid } : {}) });
+  if (area) await strikeArea(actor, area, targets[0], tracks);
 }
 
 /**

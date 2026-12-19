@@ -193,7 +193,6 @@
       "Others": "others who cannot pay",
       "Helped": "The others add {n} to the result.",
       "ManeuverHint": "the effect, such as: drops their weapon",
-      "Corruption": "Corruption points for damage (a die +{n} each)",
       "Boost": "Investigative points for damage ({n} die each)",
       "BoostPoints": "Points",
       "SpendBoost": "For this round (one point)",
@@ -433,6 +432,32 @@
       "Ranges": "Made for range",
       "RoundThreshold": "Thresholds rise this round by",
       "RoundHalf": "Takes half damage this round"
+    },
+    "Area": {
+      "Points": "Corruption points for damage",
+      "On": "They hurt",
+      "Target": "the target",
+      "Spare": "Who is hit",
+      "SpareNone": "everyone there, friend and foe",
+      "SpareBy": "those I choose: 1 more {name}",
+      "Does": "{formula} damage to each",
+      "Adds": "{formula} more damage",
+      "Nothing": "{n} Corruption does no damage there.",
+      "Title": "Corruption: {where}",
+      "Everyone": "Everyone there is hit, friend and foe. {name} is the centre: tick all who are in range and in sight of them.",
+      "Choose": "{name} is the centre. Tick only those you want hit.",
+      "Who": "Who is hit",
+      "Strike": "Roll the damage",
+      "Flavor": "Corruption: {where}"
+    },
+    "Scar": {
+      "Stage": "Corrupted: stage",
+      "Heals": "Heals one stage in:",
+      "Cleanse": "Spirit Sight to cleanse one stage:",
+      "Mark": "Scar this place: stage {n}",
+      "Marked": "{name} is now corrupted: stage {n}.",
+      "Already": "{name} already stands at stage {n}.",
+      "NoScene": "No scene is active to mark."
     }
   },
   "TYPES": {

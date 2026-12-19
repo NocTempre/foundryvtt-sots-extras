@@ -1781,7 +1781,8 @@
 }
 
 .sots-extras .sots-corruption-card [data-sots-corruption],
-.sots-extras .sots-corruption-card [data-sots-ally-test] {
+.sots-extras .sots-corruption-card [data-sots-ally-test],
+.sots-extras .sots-corruption-card [data-sots-scar] {
   width: 100%;
   margin-top: 0.25rem;
 }

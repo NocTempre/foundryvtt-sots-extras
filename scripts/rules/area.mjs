@@ -1,0 +1,150 @@
+/**
+ * Corruption spent on a hit: more damage to its target, or damage to everyone
+ * within a band of that target, friend and foe. What each does for the points
+ * is the GM's table (corruption-math.mjs). One point more, of Corruption or
+ * of Forgotten Lore, lets the sorcerer choose who there is spared. The area's
+ * damage is a card of its own, applied like any other.
+ */
+import { MODULE_ID } from "../sheet/pack.mjs";
+import { abilityKey } from "../sheet/abilities.mjs";
+import { post } from "../sheet/rolls.mjs";
+import { AREAS, formulaOf, hurtFor } from "./corruption-math.mjs";
+import { addressCorruption, isCorruption } from "./corruption.mjs";
+import { bandBetween } from "./fight-math.mjs";
+import { fight } from "./field.mjs";
+import { rulesValues } from "./rules.mjs";
+import { getTable } from "./table-store.mjs";
+
+const t = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Area.${key}`, data) ?? key;
+const esc = (/** @type {string} */ s) => foundry.utils.escapeHTML(String(s));
+const bandSays = (/** @type {number} */ band) => game.i18n?.localize(`SOTS-EXTRAS.Rules.Table.corruptionArea.${AREAS[band - 1]}`) ?? "";
+const rows = () => getTable("corruptionArea");
+const bonusOf = () => /** @type {number|undefined} */ (rulesValues().corruptionBonus);
+
+/** @typedef {{points: number, band: number, spare: string}} Spend band: 0 the target alone; spare: "", or what pays to choose who is hit */
+/** @typedef {{band: number, formula: string, spare: boolean}} Area */
+
+/** A hero's Corruption, while it has points and the rules say what they do to damage. */
+function corruptionOf(/** @type {any} */ actor) {
+  if (typeof bonusOf() !== "number" && !rows().length) return null;
+  return actor?.items?.find((/** @type {any} */ i) => isCorruption(i) && Number(i.system.pool) > 0) ?? null;
+}
+
+const loreOf = (/** @type {any} */ actor) => actor?.items?.find((/** @type {any} */ i) => i.type === "investigativeAbility" && abilityKey(i, MODULE_ID) === "forgotten-lore" && Number(i.system.pool) > 0) ?? null;
+
+/**
+ * The dialog's fields for it, and a line that says what the points picked do.
+ * @param {any} actor
+ * @returns {string}
+ */
+export function corruptionFields(actor) {
+  const item = corruptionOf(actor);
+  if (!item) return "";
+  const pool = Number(item.system.pool);
+  const bands = AREAS.map((_, i) => i + 1).filter((band) => Array.from({ length: pool }, (_, i) => hurtFor(rows(), undefined, i + 1, band)).some(Boolean));
+  /** what every pick does, for the line under them: by band, then by points */
+  const says = [0, ...bands].map((band) => [band, Array.from({ length: pool }, (_, i) => { const hurt = hurtFor(rows(), bonusOf(), i + 1, band); return hurt ? formulaOf(hurt) : ""; })]);
+  const lore = loreOf(actor);
+  return `<div class="form-group"><label>${esc(t("Points"))}</label><input name="corruption" type="number" min="0" max="${pool}" step="1" value="0"></div>
+${bands.length ? `<div class="form-group"><label>${esc(t("On"))}</label><select name="corruptionOn"><option value="0">${esc(t("Target"))}</option>${bands.map((b) => `<option value="${b}">${esc(bandSays(b))}</option>`).join("")}</select></div>
+<div class="form-group"><label>${esc(t("Spare"))}</label><select name="corruptionSpare"><option value="">${esc(t("SpareNone"))}</option><option value="corruption">${esc(t("SpareBy", { name: item.name }))}</option>${lore ? `<option value="lore">${esc(t("SpareBy", { name: lore.name }))}</option>` : ""}</select></div>` : ""}
+<p class="sots-roll-corruption" data-says="${esc(JSON.stringify(Object.fromEntries(says)))}"></p>`;
+}
+
+/**
+ * The dialog's answers.
+ * @param {Record<string, any>} got
+ * @returns {Spend}
+ */
+export const corruptionSpend = (got) => ({ points: Math.max(0, Math.trunc(Number(got.corruption) || 0)), band: Math.max(0, Math.trunc(Number(got.corruptionOn) || 0)), spare: String(got.corruptionSpare ?? "") });
+
+/**
+ * Spends what was picked, now that the attack hit, and says what it does.
+ * Points that do nothing at that range stay in the pool.
+ * @param {any} actor
+ * @param {Spend} [spend]
+ * @returns {Promise<{dice: number, flat: number, area: Area|null}>}
+ */
+export async function buyCorruption(actor, spend) {
+  const none = { dice: 0, flat: 0, area: null };
+  const item = spend?.points ? corruptionOf(actor) : null;
+  if (!item || !spend) return none;
+  const pool = Number(item.system.pool);
+  const points = Math.min(pool, spend.points);
+  const hurt = hurtFor(rows(), bonusOf(), points, spend.band);
+  if (!hurt) {
+    ui.notifications?.warn(t("Nothing", { n: points }));
+    return none;
+  }
+  const lore = spend.band && spend.spare === "lore" ? loreOf(actor) : null;
+  const more = spend.band && spend.spare === "corruption" && pool > points ? 1 : 0;
+  if (lore) await lore.system.spendAbility(1);
+  await item.system.spendAbility(points + more);
+  await addressCorruption(actor, points + more);
+  return spend.band ? { ...none, area: { band: spend.band, formula: formulaOf(hurt), spare: Boolean(lore || more) } } : { ...hurt, area: null };
+}
+
+/**
+ * Who may stand in the area: the fight's, or the tokens in view. `inside` is
+ * null where nobody has said how far off they are.
+ * @param {{uuid: string, name: string}|undefined} centre
+ * @param {number} band
+ * @returns {{uuid: string, name: string, inside: boolean|null}[]}
+ */
+function near(centre, band) {
+  const combat = fight();
+  const c = combat?.combatants.find((/** @type {any} */ x) => x.token?.uuid === centre?.uuid);
+  if (c) {
+    const ranges = combat.getFlag(MODULE_ID, "field")?.ranges;
+    return combat.turns
+      .filter((/** @type {any} */ x) => x.token && x.actor && x.visible && !x.isDefeated)
+      .map((/** @type {any} */ x) => {
+        const at = bandBetween(ranges, c.id, x.id);
+        return { uuid: String(x.token.uuid), name: String(x.name), inside: x.id === c.id ? true : at ? at <= band : null };
+      })
+      .filter((/** @type {any} */ x) => x.inside !== false);
+  }
+  const tokens = /** @type {any} */ (globalThis).canvas?.tokens?.placeables ?? [];
+  return tokens.filter((/** @type {any} */ x) => x.visible && x.actor).map((/** @type {any} */ x) => ({ uuid: String(x.document.uuid), name: String(x.name), inside: x.document.uuid === centre?.uuid ? true : null }));
+}
+
+/**
+ * Asks who is in the area and posts its damage.
+ * @param {any} actor the sorcerer
+ * @param {Area} area
+ * @param {{uuid: string, name: string}|undefined} centre whom the attack hit
+ * @param {("health"|"morale")[]} tracks what their Sorcery hurts
+ */
+export async function strikeArea(actor, area, centre, tracks) {
+  const people = near(centre, area.band);
+  const where = bandSays(area.band);
+  const known = people.filter((p) => p.inside);
+  const got = people.length
+    ? await foundry.applications.api.DialogV2.prompt(/** @type {any} */ ({
+        window: { title: t("Title", { where }) },
+        classes: ["sots-extras", "sots-roll-dialog", "sots-ward-dialog"],
+        content: `<p>${esc(t(area.spare ? "Choose" : "Everyone", { name: centre?.name ?? t("Target") }))}</p><fieldset><legend>${esc(t("Who"))}</legend>${people.map((p) => `<label class="checkbox"><input type="checkbox" name="who" value="${esc(p.uuid)}" ${p.inside ? "checked" : ""}> ${esc(p.name)}</label>`).join("")}</fieldset>`,
+        ok: { label: t("Strike"), callback: (/** @type {any} */ _e, /** @type {any} */ button) => ({ who: new FormData(button.form).getAll("who").map(String) }) },
+        rejectClose: false,
+      }))
+    : null;
+  // closed without an answer: the points are spent, so those known to be there are hit
+  const who = /** @type {any} */ (got)?.who;
+  const struck = who ? people.filter((p) => who.includes(p.uuid)) : known;
+  await post(actor, area.formula, t("Flavor", { where }), { kind: "damage", ability: "sorcery", tracks, targets: struck.map(({ uuid, name }) => ({ uuid, name })) });
+}
+
+export function registerArea() {
+  // the line under the fields keeps step with the points and the range picked
+  const follow = (/** @type {Event} */ event) => {
+    const input = /** @type {HTMLInputElement|HTMLSelectElement} */ (event.target);
+    if (!["corruption", "corruptionOn"].includes(input?.name) || !input.closest?.(".sots-roll-dialog")) return;
+    const line = /** @type {HTMLElement|null} */ (input.form?.querySelector(".sots-roll-corruption") ?? null);
+    if (!line || !input.form) return;
+    const { points, band } = corruptionSpend(Object.fromEntries(new FormData(input.form).entries()));
+    const formula = JSON.parse(line.dataset.says ?? "{}")[band]?.[points - 1];
+    line.textContent = !points ? "" : formula ? t(band ? "Does" : "Adds", { formula }) : t("Nothing", { n: points });
+  };
+  document.addEventListener("input", follow);
+  document.addEventListener("change", follow);
+}

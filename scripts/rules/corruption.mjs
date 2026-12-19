@@ -10,6 +10,7 @@ import { roleOf } from "../sheet/abilities.mjs";
 import { rulesValues } from "./rules.mjs";
 import { rollTest } from "../sheet/rolls.mjs";
 import { followTest } from "./follow.mjs";
+import { scarButton } from "./scars.mjs";
 
 const t = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Corruption.${key}`, data) ?? key;
 const esc = (/** @type {string} */ s) => foundry.utils.escapeHTML(String(s));
@@ -80,7 +81,7 @@ function onClick(event) {
       void message.setFlag(MODULE_ID, "corruption", { ...flag, chose: "outward" });
       void foundry.documents.ChatMessage.create(/** @type {any} */ ({
         speaker: foundry.documents.ChatMessage.getSpeaker({ actor }),
-        content: `<div class="sots-extras sots-corruption-card"><p>${esc(t("Allies", { name: actor.name }))}</p><button type="button" data-sots-ally-test="${difficulty}" data-loss="${Number(choice.dataset.loss)}">${esc(t("AllyTest", { n: difficulty, loss: Number(choice.dataset.loss) }))}</button></div>`,
+        content: `<div class="sots-extras sots-corruption-card"><p>${esc(t("Allies", { name: actor.name }))}</p><button type="button" data-sots-ally-test="${difficulty}" data-loss="${Number(choice.dataset.loss)}">${esc(t("AllyTest", { n: difficulty, loss: Number(choice.dataset.loss) }))}</button>${scarButton(Number(flag.n))}</div>`,
       }));
     }
     return;

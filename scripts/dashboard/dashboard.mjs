@@ -33,6 +33,7 @@ import { handoutOf, shownWith } from "../adventure/handouts.mjs";
 import { opener } from "../adventure/scene-parts.mjs";
 import { newAdventure, newScene, screenParts, wire } from "../adventure/scene-edit.mjs";
 import { RedrawsParts } from "../sheet/parts.mjs";
+import { scarView, setScar } from "../rules/scars.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -532,6 +533,8 @@ export class DashboardApp extends RedrawsParts(HandlebarsApplicationMixin(Applic
       },
       // the GM's notes live on the GM-only journal, never in a setting every seat reads
       notes: String(journal.getFlag(MODULE_ID, "notes")?.[scene?.n] ?? ""),
+      // what a sorcerer left of the place
+      scar: scene ? scarView(game.scenes?.get(scene.scene)) : null,
       scene: scene && {
         id: scene.scene,
         title: scene.title,
@@ -640,6 +643,8 @@ export class DashboardApp extends RedrawsParts(HandlebarsApplicationMixin(Applic
     if (edited) wire(part, game.scenes?.get(String(edited.getAttribute("data-scene-id"))), true);
     const notes = /** @type {HTMLTextAreaElement|null} */ (part.querySelector("textarea[name=notes]"));
     notes?.addEventListener("change", () => void this.#saveNotes(notes.value));
+    const scar = /** @type {HTMLInputElement|null} */ (part.querySelector("input[name=scar]"));
+    scar?.addEventListener("change", () => void setScar(game.scenes?.get(String(scar.dataset.scene)), Number(scar.value)));
     const line = /** @type {HTMLTextAreaElement|null} */ (part.querySelector("textarea[name=line]"));
     line?.addEventListener("change", () => void setStage({ speaker: { ...(/** @type {any} */ (stageNow().speaker)), line: line.value } }));
     const table = /** @type {HTMLTextAreaElement|null} */ (part.querySelector("textarea[name=table]"));

@@ -1,0 +1,3 @@
+- Corruption spent on a hit can hurt everyone within a range of the target instead of the target alone; a point more lets the sorcerer choose who is spared. One target's damage follows the Corruption table once it is filled.
+- A Sorcery attack can take more than one Corruption point for its roll.
+- A scene keeps the stage of Corruption it was left at, on the GM's notes and in its settings.

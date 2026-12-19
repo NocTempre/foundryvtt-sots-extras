@@ -2,6 +2,14 @@
 <section data-pane="notes" class="{{#unless (eq pane "notes")}}is-folded{{/unless}}">
   <h4>{{localize "SOTS-EXTRAS.Dashboard.Notes"}}<button type="button" class="sots-screen-close" data-action="fold" aria-label="{{localize "SOTS-EXTRAS.Screen.Close"}}"><i class="fa-solid fa-xmark"></i></button></h4>
   <textarea name="notes" placeholder="{{localize "SOTS-EXTRAS.Dashboard.NotesHint"}}">{{notes}}</textarea>
+  {{#if scar}}
+  <div class="sots-screen-scar">
+    <label>{{localize "SOTS-EXTRAS.Scar.Stage"}} <input type="number" name="scar" min="0" step="1" value="{{scar.n}}" data-scene="{{scene.id}}"></label>
+    {{#if scar.effect}}<p>{{scar.effect}}</p>{{/if}}
+    {{#if scar.heals}}<p><b>{{localize "SOTS-EXTRAS.Scar.Heals"}}</b> {{scar.heals}}</p>{{/if}}
+    {{#if scar.cleanse}}<p><b>{{localize "SOTS-EXTRAS.Scar.Cleanse"}}</b> {{scar.cleanse}}</p>{{/if}}
+  </div>
+  {{/if}}
 </section>
 {{else}}
 <section data-pane="notes" class="{{#unless (eq pane "notes")}}is-folded{{/unless}}">

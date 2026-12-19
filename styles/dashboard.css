@@ -1029,3 +1029,18 @@
   width: 4.5em;
   text-align: center;
 }
+
+/* what a sorcerer left of the place, under the GM's notes on the scene */
+.sots-extras.sots-dashboard .sots-screen-scar {
+  display: grid;
+  gap: 0.25rem;
+  margin-top: 0.5rem;
+}
+
+.sots-extras.sots-dashboard .sots-screen-scar p {
+  margin: 0;
+}
+
+.sots-extras.sots-dashboard .sots-screen-scar [name="scar"] {
+  width: 3.5rem;
+}

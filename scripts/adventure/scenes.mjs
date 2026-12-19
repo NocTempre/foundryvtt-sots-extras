@@ -73,7 +73,7 @@ export function scenesOf(journal) {
       page: String(scene.journalEntryPage || a.page || ""),
       scene: String(scene.id),
       ...(a.revelation ? { revelation: String(a.revelation) } : {}),
-      sections: beatsOf(a).map((x) => ({ id: x.id, title: x.title, note: x.note ?? "", clues: x.clues.map((k) => clues.get(k)).filter(Boolean).map(clueOf) })),
+      sections: beatsOf(a).map((x) => ({ id: x.id, title: x.title, note: x.note ?? "", place: Boolean(x.place), clues: x.clues.map((k) => clues.get(k)).filter(Boolean).map(clueOf) })),
       readaloud: lines.filter((l) => l?.text),
       cast: a.cast ?? [],
       foes: a.foes ?? [],
@@ -140,7 +140,7 @@ export async function writeScenes(book, journal, typed, skip) {
       page: s.page,
       ...(s.revelation ? { revelation: s.revelation } : {}),
       // each beat's id stays the same on a second import: the book's order numbers it
-      sections: s.sections.map((/** @type {any} */ x, /** @type {number} */ i) => ({ id: `b${i + 1}`, title: x.title, clues: x.clues.map((/** @type {any} */ c) => c.id), note: String(x.note ?? "") })),
+      sections: s.sections.map((/** @type {any} */ x, /** @type {number} */ i) => ({ id: `b${i + 1}`, title: x.title, clues: x.clues.map((/** @type {any} */ c) => c.id), note: String(x.note ?? ""), ...(x.place ? { place: true } : {}) })),
       readaloud: s.readaloud,
       cast: s.cast,
       foes: s.foes,

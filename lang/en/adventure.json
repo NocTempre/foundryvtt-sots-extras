@@ -89,8 +89,30 @@
       "Hint": "The parts the scene is run in, in order. The scene screen steps through them and shows the GM each one's note.",
       "Title": "Beat {n}",
       "Note": "Note for the GM",
+      "Place": "A place, gone to in any order",
       "Add": "Add a beat",
       "Remove": "Remove this beat"
+    },
+    "Montage": {
+      "Title": "Montage",
+      "Hint": "Each round: one names a threat, the next makes it worse, a third tells how you came through.",
+      "Round": "Round {n}",
+      "Gm": "The GM",
+      "Who": "Whose turn",
+      "Said": "What they said",
+      "Put": "Ask in the chat",
+      "Add": "Add a round",
+      "Remove": "Remove this round",
+      "Turn": {
+        "threat": "A threat",
+        "worse": "Makes it worse",
+        "solved": "How it went"
+      },
+      "Ask": {
+        "threat": "{name}: what stands in your way?",
+        "worse": "{name}: how does it get worse?",
+        "solved": "{name}: how do you all come through, and at what price?"
+      }
     },
     "Handout": {
       "Scene": "Shown with scene",

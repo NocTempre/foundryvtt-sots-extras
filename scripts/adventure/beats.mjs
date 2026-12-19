@@ -7,7 +7,7 @@
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { mergeBeats } from "./scene-flag.mjs";
 
-/** @typedef {{id: string, title: string, clues: string[], note?: string}} Beat a beat as a Scene stores it: its stable id, its clues by key */
+/** @typedef {{id: string, title: string, clues: string[], note?: string, place?: boolean}} Beat a beat as a Scene stores it: its stable id, its clues by key, whether it is a place gone to in any order */
 
 /**
  * @param {string} key
@@ -34,6 +34,7 @@ export const beatsOf = (flag) =>
     title: String(x?.title ?? ""),
     clues: (Array.isArray(x?.clues) ? x.clues : String(x?.clues ?? "").split(",")).map(String).filter(Boolean),
     note: String(x?.note ?? ""),
+    ...(x?.place && x.place !== "false" ? { place: true } : {}),
   }));
 
 /**
@@ -48,6 +49,7 @@ function row(b, i) {
   return `<li class="sots-scene-beat">
     <div class="form-group"><label>${esc(t("Title", { n: String(i + 1) }))}</label><input type="text" name="${at}.title" value="${esc(b.title)}"><button type="button" class="icon fa-solid fa-trash" data-sots-beat="remove" aria-label="${esc(t("Remove"))}"></button></div>
     <div class="form-group stacked"><label>${esc(t("Note"))}</label><textarea name="${at}.note" rows="3">${esc(b.note ?? "")}</textarea></div>
+    <div class="form-group"><label>${esc(t("Place"))}</label><input type="checkbox" name="${at}.place" ${b.place ? "checked" : ""}></div>
     <input type="hidden" name="${at}.id" value="${esc(b.id)}">
   </li>`;
 }

@@ -60,7 +60,7 @@ export function tidy(flag, before = {}) {
  */
 export const kindsOf = (scenes) => [...new Set(scenes.map((s) => kindOf(s.kind)).filter(Boolean))].sort((a, b) => a.localeCompare(b));
 
-/** @typedef {{id?: string, title: string, clues: string[], note?: string}} Section a scene's section (a beat): its stable id, its clues' keys in the book's order, and whatever else it holds, kept as it is */
+/** @typedef {{id?: string, title: string, clues: string[], note?: string, place?: boolean}} Section a scene's section (a beat): its stable id, its clues' keys in the book's order, whether it is a place gone to in any order, and whatever else it holds, kept as it is */
 
 /**
  * The beats a scene's settings sent back (ids, titles and notes; the form
@@ -80,6 +80,39 @@ export function mergeBeats(sent, before) {
     for (const k of b.clues) if (!out.some((s) => s.clues.includes(k))) kept.clues.push(k);
   });
   return out;
+}
+
+/**
+ * The beat a step on or back leads to. The places of a scene are gone to by
+ * name, in any order: a step from one leaves them all, and a step back from
+ * after them goes to the first.
+ * @param {{place?: boolean}[]} sections
+ * @param {number} at
+ * @param {1|-1} by
+ */
+export function stepBeat(sections, at, by) {
+  let to = at + by;
+  if (sections[at]?.place) while (sections[to]?.place) to += by;
+  else if (by < 0 && sections[to]?.place) while (sections[to - 1]?.place) to--;
+  return sections[to] ? to : at;
+}
+
+/** How many have a say in each round of a montage: one names a threat, one makes it worse, one tells how it went. */
+export const MONTAGE = 3;
+
+/** @param {unknown} kind a scene's type */
+export const isMontage = (kind) => /montage/i.test(String(kind ?? ""));
+
+/**
+ * Whose turn it is in a montage's next round: round the table, on from the last.
+ * @param {string[]} heroes
+ * @param {{who: string[]}[]} rounds the rounds so far
+ * @returns {string[]}
+ */
+export function montageTurns(heroes, rounds) {
+  const last = rounds.at(-1)?.who.findLast((id) => heroes.includes(id));
+  const from = last === undefined ? 0 : heroes.indexOf(last) + 1;
+  return Array.from({ length: MONTAGE }, (_, i) => heroes[(from + i) % heroes.length] ?? "");
 }
 
 /**

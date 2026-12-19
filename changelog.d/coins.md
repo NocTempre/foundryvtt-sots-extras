@@ -1,0 +1,1 @@
+- The coins and what they are worth are a table the GM can edit, with a quick reference of its own.

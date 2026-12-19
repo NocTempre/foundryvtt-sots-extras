@@ -18,6 +18,7 @@
  * @property {Record<string, string>} [aliases] other names the book prints for an ability, each with the sheet's name
  * @property {string[]} [wild] abilities, by name, that find a core clue in any scene
  * @property {string} [revelation] a section heading whose first paragraph says what the scene reveals
+ * @property {{within: string, next: string, name: string}} [places] where a scene goes round a building: the heading its rooms are told under, the heading that ends them, and how a paragraph names the room it opens, in group 1
  */
 /**
  * @typedef {object} Clue
@@ -32,7 +33,7 @@
  * @property {string} [note] a condition the book puts on finding it
  * @property {string} [after] the clue it follows from
  */
-/** @typedef {{title: string, clues: Clue[], note?: string}} Section a beat: its heading, its clues and the prose under it for the GM */
+/** @typedef {{title: string, clues: Clue[], note?: string, place?: boolean}} Section a beat: its heading, its clues and the prose under it for the GM; place: a room or the like, gone to in any order */
 /** @typedef {{n: number, title: string, from: number, sections: Section[], revelation?: string}} TypedScene the scene's number, title, first page, clues and what it reveals */
 
 /**
@@ -152,6 +153,9 @@ export function typedScenes(blocks, abilities, patterns, foes = []) {
   let reveal = false;
   // inside a sidebar or a statblock, prose is not the beat's note
   let aside = false;
+  const places = patterns.places ? { within: new RegExp(patterns.places.within), next: new RegExp(patterns.places.next), name: new RegExp(patterns.places.name, "u") } : null;
+  // among the rooms a map's headings and key interrupt the text; a statblock ends it
+  let among = false;
   for (const b of blocks) {
     if (b.level === 1) {
       const m = b.text.match(scene);
@@ -165,9 +169,15 @@ export function typedScenes(blocks, abilities, patterns, foes = []) {
     // a sidebar's heading (below a section's level) does not split the section's clues
     if (b.level > 2 || foes.some((f) => b.text.startsWith(f))) {
       aside = true;
+      among &&= b.level > 2;
+      continue;
+    }
+    if (b.level > 0 && among && !places?.next.test(b.text)) {
+      aside = true;
       continue;
     }
     if (b.level > 0) {
+      among = Boolean(places?.within.test(b.text));
       current.sections.push({ title: b.text, clues: [] });
       parent = null;
       aside = false;
@@ -177,6 +187,13 @@ export function typedScenes(blocks, abilities, patterns, foes = []) {
     if (reveal && !b.bullet) {
       current.revelation = b.text;
       reveal = false;
+      continue;
+    }
+    const room = among && !b.bullet ? places?.name.exec(b.text) : null;
+    if (room) {
+      current.sections.push({ title: room[1], clues: [], note: b.text.slice(room[0].length), place: true });
+      parent = null;
+      aside = false;
       continue;
     }
     if (!b.bullet) {

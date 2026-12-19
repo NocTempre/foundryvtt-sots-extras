@@ -114,6 +114,13 @@
           "cost": "Wealth it costs",
           "repute": "Repute it gives"
         },
+        "coins": {
+          "Title": "Coins, smallest first",
+          "each": "How many",
+          "of": "Of these",
+          "name": "Make one",
+          "wealth": "Worth Wealth"
+        },
         "abilityGroups": {
           "Title": "Ability groups, in the sheet's order",
           "key": "Key",

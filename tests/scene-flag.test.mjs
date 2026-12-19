@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dropBeat, kindOf, kindsOf, links, mergeBeats, moveClue, tidy, withClue, withoutClue } from "../scripts/adventure/scene-flag.mjs";
+import { dropBeat, isMontage, kindOf, kindsOf, links, mergeBeats, montageTurns, moveClue, stepBeat, tidy, withClue, withoutClue } from "../scripts/adventure/scene-flag.mjs";
 
 test("links: a list of whole numbers, each once, from a form's strings or an old flag's text", () => {
   assert.deepEqual(links([2, "3", "3", "x", 0, -1, 1.5]), [2, 3]);
@@ -72,4 +72,19 @@ test("moveClue: out of every beat and into the one of that id, else the first", 
   const beats = [{ id: "a", title: "A", clues: ["1"] }, { id: "b", title: "B", clues: [] }];
   assert.deepEqual(moveClue(beats, "1", "b").map((s) => s.clues), [[], ["1"]]);
   assert.deepEqual(moveClue(beats, "1", "gone").map((s) => s.clues), [["1"], []]);
+});
+
+test("stepBeat: places are left together, and come back to at the first", () => {
+  const beats = [{}, { place: true }, { place: true }, {}];
+  assert.deepEqual([0, 1, 2, 3].map((at) => stepBeat(beats, at, 1)), [1, 3, 3, 3]);
+  assert.deepEqual([0, 1, 2, 3].map((at) => stepBeat(beats, at, -1)), [0, 0, 0, 1]);
+  assert.equal(stepBeat([{}, { place: true }], 1, 1), 1);
+});
+
+test("montageTurns: round the table, on from the last to speak", () => {
+  assert.deepEqual(montageTurns(["a", "b", "c", "d"], []), ["a", "b", "c"]);
+  assert.deepEqual(montageTurns(["a", "b", "c", "d"], [{ who: ["a", "b", "c"] }]), ["d", "a", "b"]);
+  assert.deepEqual(montageTurns(["a", "b"], [{ who: ["a", "b", ""] }]), ["a", "b", "a"]);
+  assert.deepEqual(montageTurns([], []), ["", "", ""]);
+  assert.deepEqual([isMontage("Travel Montage"), isMontage("Core"), isMontage(undefined)], [true, false, false]);
 });

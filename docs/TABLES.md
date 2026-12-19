@@ -33,6 +33,7 @@ neutral key (docs/IP.md).
 | Damage step by step, Investigative points on an attack, Corruption by range, stages of a corrupted place, a curse's strength (scripts/rules/tables/) | quick references | core book | Rules values form, a grid per table | 2 |
 | How to play, Sorcery and Corruption, the Investigative and the General abilities at a glance (scripts/rules/tables/: howToPlay, sorcerySteps, investigativeList, generalList) | quick references | core book | Rules values form, a grid per table | 2 |
 | Steps for making a hero (scripts/rules/tables/heroSteps.mjs) | quick reference | core book | Rules values form, a row per step | 2 |
+| Coins, smallest first, and their Wealth (scripts/rules/tables/coins.mjs) | quick reference | core book | Rules values form, a row per coin | 2 |
 | Build points by number of players (scripts/rules/tables/buildPoints.mjs) | quick reference | core book | Rules values form, a row per count of players | 2 |
 | Heroes younger or older than usual (scripts/rules/tables/heroTiers.mjs) | hero sheet's building tally (scripts/sheet/build.mjs), with the schema group build and the build points by players | core book | Rules values form, a row per kind of hero | 2 |
 | Templates for new heroes (scripts/rules/tables/heroTemplates.mjs) | hero sheet's building tally: starts a new hero from one (scripts/sheet/templates.mjs) | core book | Rules values form, a row per template, its lists as text | 2 |

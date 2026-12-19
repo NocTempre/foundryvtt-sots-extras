@@ -61,6 +61,8 @@ export class AbilityItemData extends foundry.abstract.TypeDataModel {
       // what using a Talent does
       use: new f.StringField({ blank: true, initial: "" }),
       cost: int(0),
+      // its cost depends on how it is used: asked each time
+      asks: new f.BooleanField({ initial: false }),
       // what using it does for the round: the foe's Thresholds rise, or it takes half of every hit
       round: new f.SchemaField({ threshold: int(0), half: new f.BooleanField({ initial: false }) }),
       // on an owner's copy: the id of the owner's pool that pays; "" while none is picked
@@ -328,7 +330,7 @@ export async function attackItems(rows) {
  * foe's own cost, note and paying pool. A foe that has specials keeps them:
  * a second import or the GM's load changes nothing the GM made.
  * @param {any} actor the foe
- * @param {{name: string, cost: number, note: string, pool: string}[]} rows
+ * @param {{name: string, cost: number|null, note: string, pool: string}[]} rows cost: null where the foe's own block prints none, for the definition's
  * @param {string} [book] the book's id
  * @param {string} [label] the book's name
  */
@@ -347,16 +349,38 @@ export async function giveSpecials(actor, rows, book = "", label = "") {
 export async function specialItems(rows, book, label) {
   const items = [];
   for (const row of rows) {
-    const def = /** @type {any} */ (await definitionFor("special", row.name, { cost: row.cost, note: row.note }, book, label));
-    if (def) items.push({ ...copyOf(def, row), sort: (items.length + 1) * 1000 });
+    const { cost, ...rest } = row;
+    const own = { ...rest, ...(cost === null ? {} : { cost }) };
+    const def = /** @type {any} */ (await definitionFor("special", row.name, { cost: cost ?? 0, note: row.note }, book, label));
+    if (def) items.push({ ...copyOf(def, own), sort: (items.length + 1) * 1000 });
   }
   return items;
 }
 
 /**
+ * What a special costs this time, where its cost depends on how it is used.
+ * @param {any} special
+ * @returns {Promise<number|null>} null when the GM thinks better of it
+ */
+async function askCost(special) {
+  const esc = (/** @type {string} */ s) => foundry.utils.escapeHTML(s);
+  // a foe's own note may be about the foe; the cost as printed is on the definition
+  const told = [...new Set([special.system.note, /** @type {any} */ (foundry.utils.fromUuidSync(sourceOf(special), { strict: false }))?.system?.note].filter(Boolean))];
+  const got = await foundry.applications.api.DialogV2.prompt(/** @type {any} */ ({
+    window: { title: special.name },
+    classes: ["sots-extras", "sots-roll-dialog"],
+    content: `<div class="form-group"><label>${esc(t("CostNow"))}</label><input type="number" name="cost" min="0" step="1" value="${Number(special.system.cost) || 0}" autofocus></div>${told.map((s) => `<p class="hint">${esc(String(s))}</p>`).join("")}`,
+    ok: { label: t("UseOk"), callback: (/** @type {any} */ _e, /** @type {any} */ button) => Math.max(0, Math.trunc(Number(button.form.elements.cost.value) || 0)) },
+    rejectClose: false,
+  }));
+  return typeof got === "number" ? got : null;
+}
+
+/**
  * A foe uses one of its specials: the pool the special names pays its cost,
  * and a chat card says what was paid. A special that costs nothing only
- * posts the card. The foe sheet and the fight rail both call it.
+ * posts the card, and one whose cost depends on its use asks for it first. The
+ * foe sheet and the fight rail both call it.
  * @param {any} actor the foe
  * @param {string} id the special item's id
  * @returns {Promise<boolean>} whether it was used
@@ -366,7 +390,8 @@ export async function useSpecial(actor, id) {
   if (!isSpecial(special)) return false;
   const foe = actor.getFlag(MODULE_ID, FOE) ?? {};
   const name = special.name;
-  const cost = Number(special.system.cost) || 0;
+  const cost = special.system.asks ? await askCost(special) : Number(special.system.cost) || 0;
+  if (cost === null) return false;
   const pool = read("pools", foe.pools).find((p) => p.id === special.system.pool);
   const warn = (/** @type {string} */ key) => {
     // table feedback, not a fault: shown, not logged

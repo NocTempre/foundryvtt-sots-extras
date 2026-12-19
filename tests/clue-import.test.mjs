@@ -107,3 +107,30 @@ test("a core tag in brackets is not read as a condition", () => {
   assert.deepEqual(read("Charm (at night): Bread."), [false, "at night"]);
   assert.deepEqual(clueHead("Charm or Ally: Bakers (core lead): Bread.", ABILITIES, patterns)?.allegiances, ["Bakers"]);
 });
+
+test("the rooms a scene goes round are places, past a map's headings and up to a statblock", () => {
+  const scenes = typedScenes(
+    [
+      { level: 1, text: "Scene 1: The Mill" },
+      { level: 2, text: "1.2 Look Round" },
+      { level: 0, text: "Top down." },
+      { level: 0, text: "Loft: Dusty." },
+      { level: 0, text: "Charm: Flour.", bullet: "\u2022" },
+      { level: 2, text: "A Map" },
+      { level: 0, text: "KEY 1. Sack" },
+      { level: 0, text: "Charm: More flour.", bullet: "\u2022" },
+      { level: 0, text: "Grinding Room: Loud." },
+      { level: 0, text: "And hot." },
+      { level: 2, text: "1.3 Leave" },
+      { level: 0, text: "Yard: Not a room." },
+    ],
+    ABILITIES,
+    { ...PATTERNS, places: { within: "^1\\.2 ", next: "^\\d+\\.\\d", name: "^(\\p{Lu}[\\p{L}-]+(?: \\p{Lu}\\p{L}+)?): " } },
+  );
+  assert.deepEqual(scenes[0].sections.map((x) => [x.title, x.place ?? false, x.note, x.clues.length]), [
+    ["1.2 Look Round", false, "Top down.", 0],
+    ["Loft", true, "Dusty.", 2],
+    ["Grinding Room", true, "Loud.\n\nAnd hot.", 0],
+    ["1.3 Leave", false, "Yard: Not a room.", 0],
+  ]);
+});

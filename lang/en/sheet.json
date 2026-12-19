@@ -461,6 +461,9 @@
       "Size": "Size",
       "Price": "Cost",
       "Ranges": "Made for range",
+      "Asks": "Ask the cost each time",
+      "CostNow": "Cost this time",
+      "UseOk": "Use it",
       "RoundThreshold": "Thresholds rise this round by",
       "RoundHalf": "Takes half damage this round"
     },

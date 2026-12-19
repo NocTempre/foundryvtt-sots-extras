@@ -64,6 +64,9 @@
       "lifestyle": {
         "Title": "Lifestyle levels"
       },
+      "coins": {
+        "Title": "Coins"
+      },
       "heroSteps": {
         "Title": "Making a hero"
       },

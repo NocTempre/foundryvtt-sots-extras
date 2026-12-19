@@ -147,7 +147,8 @@ for (const file of fs.existsSync(DIR) ? fs.readdirSync(DIR).filter((f) => f.ends
       only(`${where} ${key}`, e, ["kind", "page", "flow", "leads"], ["clues"]);
       only(`${where} ${key} flow`, e.flow, ["pages", "split", "top", "bottom", "headings"], ["left", "right", "omit"]);
       only(`${where} ${key} leads`, e.leads, ["scene", "leadIn", "leadOut"], ["kind"]);
-      if (e.clues) only(`${where} ${key} clues`, e.clues, ["scene", "general", "core", "ally", "follow", "any"], ["aliases", "wild", "revelation"]);
+      if (e.clues) only(`${where} ${key} clues`, e.clues, ["scene", "general", "core", "ally", "follow", "any"], ["aliases", "wild", "revelation", "places"]);
+      if (e.clues?.places) only(`${where} ${key} places`, e.clues.places, ["within", "next", "name"]);
     } else if (e.kind === "chapter") {
       // a chapter kept as the GM's journal, its plot hooks as clues
       only(`${where} ${key}`, e, ["kind", "page", "title", "flow"], ["hooks", "pictures", "boxes"]);

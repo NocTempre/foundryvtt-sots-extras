@@ -136,11 +136,16 @@ test("an item's Spheres, the book that possesses, and tokens and runes that run 
 
     // a foe's Maneuver: the whistle, given back, makes it easier to resist
     await gm.evaluate(([id]) => /** @type {any} */ (game).actors.get(id).items.getName("Tin whistle").update({ "flags.sots-extras": { used: 0, usedScene: false } }), [ids.actors.hero]);
-    const strike = (/** @type {string} */ maneuver, /** @type {number} */ modifier) => gm.evaluate(([hero, from, m, n]) => {
+    const strike = async (/** @type {string} */ maneuver, /** @type {number} */ modifier) => {
+      const before = await player.evaluate(() => /** @type {any} */ (game).messages.size);
+      await gm.evaluate(([hero, from, m, n]) => {
       for (const t of /** @type {any} */ (globalThis).canvas.tokens.placeables) t.setTarget(t.document.uuid === hero, { releaseOthers: false });
       void import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href).then(({ post }) => post(/** @type {any} */ (foundry).utils.fromUuidSync(from).actor, "1d6 + 9", "Shove", { kind: "attack", ability: "warfare", name: "Shove", tracks: ["health"], ...(m ? { maneuver: m } : { modifier: n }) }));
     }, /** @type {const} */ ([ids.tokens.hero, ids.tokens.foe, maneuver, modifier]));
+      await expect.poll(() => player.evaluate(() => /** @type {any} */ (game).messages.size)).toBeGreaterThan(before);
+    };
     await strike("falls over", 0);
+    await expect(last(player, "[data-sots-power=guard]")).toBeVisible();
     const was = Number(/(\d+)/.exec((await last(player, "[data-sots-maneuver=take]").textContent()) ?? "")?.[1]);
     await last(player, "[data-sots-power=guard]").click();
     await expect.poll(async () => (await card())?.guard?.[0]).toBe(3);

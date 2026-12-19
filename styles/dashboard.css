@@ -877,6 +877,35 @@
   outline-offset: -2px;
 }
 
+/* a montage's rounds: whose turn each part is, and what they said under it */
+.sots-extras.sots-dashboard .sots-montage fieldset {
+  border: 1px solid currentcolor;
+  margin: 0 0 8px;
+  padding: 4px 8px 8px;
+}
+
+.sots-extras.sots-dashboard .sots-montage-turn {
+  display: grid;
+  grid-template-columns: minmax(6rem, 1fr) minmax(6rem, 1fr) auto;
+  gap: 4px 8px;
+  align-items: center;
+  margin-top: 4px;
+}
+
+.sots-extras.sots-dashboard .sots-montage-turn textarea {
+  grid-column: 1 / -1;
+  min-height: 2rem;
+  resize: vertical;
+}
+
+.sots-extras.sots-dashboard .sots-montage button {
+  width: auto;
+}
+
+.sots-extras.sots-dashboard .sots-screen-beatedit [aria-pressed="false"] {
+  opacity: 0.55;
+}
+
 /* the Map: the scenes by their links, the open scene's beats above them */
 .sots-extras.sots-dashboard .sots-screen-map {
   align-self: stretch;

@@ -12,6 +12,10 @@
     <input type="number" min="0" name="system.cost" value="{{system.cost}}" {{#unless editable}}disabled{{/unless}}>
   </label>
   <label class="sots-clue-field">
+    <span>{{localize "SOTS-EXTRAS.Special.Asks"}}</span>
+    <input type="checkbox" name="system.asks" {{checked system.asks}} {{#unless editable}}disabled{{/unless}}>
+  </label>
+  <label class="sots-clue-field">
     <span>{{localize "SOTS-EXTRAS.Special.RoundThreshold"}}</span>
     <input type="number" min="0" name="system.round.threshold" value="{{system.round.threshold}}" {{#unless editable}}disabled{{/unless}}>
   </label>

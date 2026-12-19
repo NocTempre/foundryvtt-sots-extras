@@ -97,8 +97,8 @@ the Rules values form; what a hero or a fight keeps, on its sheet or screen.
 | Wealth, Lifestyle, treasure | SotS p. 125 to 130 | Done | Sheet pick; the rest tool works out treasure |
 | What can be carried, what things cost | SotS p. 131 | GM | Read in the Wealth and Lifestyle journal |
 | Gear, protective and sorcerous | SotS p. 134 to 146 | Done | Items that count while worn: Armor, Grit, Threshold, swimming, dodges, lent Corruption, maneuvers |
-| A stave's or grimoire's Spheres; uses of runes and tokens | SotS p. 141 to 146 | Sheet | Dropped on the Spheres list, kept on the item by hand |
-| Danger levels, special abilities, bestiary | SotS p. 155 to 200 | Done | Foe sheet picks; a special's note shows when used |
+| A stave's or grimoire's Spheres; uses of runes and tokens | SotS p. 141 to 146 | Done | Items open their Spheres while worn, count their uses and work from their tags; swapped ranks and the like are read on the item |
+| Danger levels, special abilities, bestiary | SotS p. 155 to 200 | Done | Foe sheet picks; a special's note shows when used, and one with more than one cost asks |
 | Optional rules | SotS ch. 8 | Done | Three switches in the module settings; the rest is advice in the GM journal |
 | City, world, plot hooks | SotS ch. 9, 10 | Done | Journals; hooks are clues to drag into a scene |
-| The adventure | SotS ch. 11 | Done | Scenes, clues, beats and foes on the dashboard; travel scenes are narrated |
+| The adventure | SotS ch. 11 | Done | Scenes, clues, beats and foes on the dashboard; a house's rooms in any order; travel as a montage round the table |

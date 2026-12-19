@@ -27,7 +27,8 @@ import { placeCarousel } from "./carousel.mjs";
 import { adventures as adventureJournals, scenesOf } from "../adventure/scenes.mjs";
 import { edgesOf, mapSvg } from "../importer/adventure.mjs";
 import { beatsOf } from "../adventure/beats.mjs";
-import { dropBeat } from "../adventure/scene-flag.mjs";
+import { addRound, askTurn, dropRound, editTurn, montageView } from "../adventure/montage.mjs";
+import { dropBeat, isMontage, stepBeat } from "../adventure/scene-flag.mjs";
 import { pictureView } from "../adventure/picture.mjs";
 import { handoutOf, shownWith } from "../adventure/handouts.mjs";
 import { opener } from "../adventure/scene-parts.mjs";
@@ -50,6 +51,7 @@ const s = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTR
  * @property {number} [scene] the scene the GM has open, by number
  * @property {number[]} [visited] the scenes the table has been to, in order
  * @property {Record<string, number>} [beat] the beat each scene is on, by scene number
+ * @property {Record<string, string[]>} [places] the places the heroes have been in each scene, by the beats' ids
  * @property {import("./clue-state.mjs").Found} found the clues found, by id
  */
 
@@ -123,6 +125,15 @@ const progressOf = (id) => ({ ...allProgress()[id], found: allProgress()[id]?.fo
 async function saveProgress(id, progress) {
   await /** @type {any} */ (game.settings)?.set(MODULE_ID, DASHBOARD, { ...allProgress(), [id]: progress });
 }
+
+/**
+ * How a beat stands: the one the scene is on, one done, or one ahead. A place is done once the heroes have been there.
+ * @param {{id?: string, place?: boolean}} beat
+ * @param {number} i its place in the scene
+ * @param {number} at the beat the scene is on
+ * @param {string[]} [been] the places visited, by id
+ */
+const stateOf = (beat, i, at, been = []) => (i === at ? "current" : (beat.place ? been.includes(String(beat.id)) : i < at) ? "done" : "ahead");
 
 /** @returns {Stage} */
 const stageNow = () => /** @type {any} */ (game.settings)?.get(MODULE_ID, STAGE) ?? {};
@@ -243,6 +254,10 @@ export class DashboardApp extends RedrawsParts(HandlebarsApplicationMixin(Applic
       beatNext: DashboardApp.#onBeatNext,
       beatAdd: DashboardApp.#onBeatAdd,
       beatRemove: DashboardApp.#onBeatRemove,
+      beatPlace: DashboardApp.#onBeatPlace,
+      montageAdd: DashboardApp.#onMontage,
+      montageRemove: DashboardApp.#onMontage,
+      montageAsk: DashboardApp.#onMontage,
       show: DashboardApp.#onShow,
       unshow: DashboardApp.#onUnshow,
       page: DashboardApp.#onPage,
@@ -439,7 +454,7 @@ export class DashboardApp extends RedrawsParts(HandlebarsApplicationMixin(Applic
       picture,
       svg: graphOf(scenes, scene?.n, visited, true),
       scene: scene?.title ?? "",
-      beats: beats.map((/** @type {any} */ x, /** @type {number} */ i) => ({ i, title: x.title === scene.title ? t("Opening") : x.title, state: i === at ? "current" : i < at ? "done" : "ahead" })),
+      beats: beats.map((/** @type {any} */ x, /** @type {number} */ i) => ({ i, title: x.title === scene.title ? t("Opening") : x.title, state: stateOf(x, i, at, progress.places?.[scene.n]) })),
       fight: Boolean(/** @type {any} */ (game).combat?.started),
     };
   }
@@ -528,9 +543,12 @@ export class DashboardApp extends RedrawsParts(HandlebarsApplicationMixin(Applic
         heading: String(active.title ?? ""),
         note: String(active.note ?? ""),
         step: t("BeatOf", { n: pick + 1, count: scene.sections.length }),
-        back: pick > 0,
-        next: pick < scene.sections.length - 1,
+        place: Boolean(active.place),
+        back: stepBeat(scene.sections, pick, -1) !== pick,
+        next: stepBeat(scene.sections, pick, 1) !== pick,
       },
+      // a montage goes round the table: the rounds told so far
+      montage: scene && isMontage(scene.kind) ? montageView(game.scenes?.get(scene.scene), table) : null,
       // the GM's notes live on the GM-only journal, never in a setting every seat reads
       notes: String(journal.getFlag(MODULE_ID, "notes")?.[scene?.n] ?? ""),
       // what a sorcerer left of the place
@@ -544,7 +562,8 @@ export class DashboardApp extends RedrawsParts(HandlebarsApplicationMixin(Applic
         sections: scene.sections.map((/** @type {any} */ x, /** @type {number} */ i) => ({
           title: x.title === scene.title ? "" : x.title,
           open: i === pick,
-          state: i < pick ? "done" : i === pick ? "current" : "ahead",
+          state: stateOf(x, i, pick, progress.places?.[scene.n]),
+          place: x.place,
           label: shown[i].length ? t("Section", { name: beatName(x), found: shown[i].filter((/** @type {any} */ c) => progress.found[c.id]).length, total: shown[i].length }) : beatName(x),
           // the GM sees a follow-up before it shows, dimmed, with the clue it waits on
           clues: x.clues.map((/** @type {any} */ c) => {
@@ -654,6 +673,9 @@ export class DashboardApp extends RedrawsParts(HandlebarsApplicationMixin(Applic
       const f = /** @type {HTMLInputElement|HTMLTextAreaElement} */ (field);
       f.addEventListener("change", () => void this.#editBeats((list, at) => list.map((b, i) => (i === at ? { ...b, [String(f.dataset.beatField)]: f.value } : b))));
     }
+    for (const field of /** @type {NodeListOf<HTMLInputElement>} */ (part.querySelectorAll("[data-montage]"))) {
+      field.addEventListener("change", () => void editTurn(game.scenes?.get(String(field.closest("[data-montage-scene]")?.getAttribute("data-montage-scene"))), Number(field.closest("[data-round]")?.getAttribute("data-round")), Number(field.dataset.turn), /** @type {"who"|"said"} */ (field.dataset.montage), field.value));
+    }
     // a cast member dragged onto the canvas is placed there, as from the actors directory
     for (const tile of part.querySelectorAll(".sots-screen-tile[data-actor]")) {
       tile.addEventListener("dragstart", (event) => /** @type {DragEvent} */ (event).dataTransfer?.setData("text/plain", JSON.stringify({ type: "Actor", uuid: tile.getAttribute("data-actor") })));
@@ -739,7 +761,7 @@ export class DashboardApp extends RedrawsParts(HandlebarsApplicationMixin(Applic
 
   /**
    * Moves the open scene to a beat: a number, or a step from the one it is on.
-   * @param {(at: number) => number} to
+   * @param {(at: number, sections: any[]) => number} to
    */
   async #setBeat(to) {
     const journal = this.#adventure();
@@ -750,8 +772,11 @@ export class DashboardApp extends RedrawsParts(HandlebarsApplicationMixin(Applic
     const scene = this.#viewed(scenes, progress.scene);
     if (!scene?.sections.length) return;
     const at = Number(this.element.querySelector(".sots-dashboard-tabs .is-open")?.getAttribute("data-section") ?? progress.beat?.[scene.n] ?? 0);
-    const beat = Math.min(Math.max(0, to(at)), scene.sections.length - 1);
-    await saveProgress(id, { ...progress, beat: { ...progress.beat, [scene.n]: beat } });
+    const beat = Math.min(Math.max(0, to(at, scene.sections)), scene.sections.length - 1);
+    // a place keeps that the heroes have been there
+    const been = [at, beat].filter((i) => scene.sections[i]?.place).map((i) => String(scene.sections[i].id));
+    const places = been.length ? { ...progress.places, [scene.n]: [...new Set([...(progress.places?.[scene.n] ?? []), ...been])] } : progress.places;
+    await saveProgress(id, { ...progress, beat: { ...progress.beat, [scene.n]: beat }, ...(places ? { places } : {}) });
     await this.render();
   }
 
@@ -792,6 +817,14 @@ export class DashboardApp extends RedrawsParts(HandlebarsApplicationMixin(Applic
   }
 
   /**
+   * Makes the beat on show a place, gone to in any order, or a step of the scene again.
+   * @this {DashboardApp}
+   */
+  static async #onBeatPlace() {
+    await this.#editBeats((list, at) => list.map((b, i) => (i === at ? { ...b, place: !b.place } : b)));
+  }
+
+  /**
    * Moves the scene to the beat picked.
    * @this {DashboardApp}
    * @param {Event} _event
@@ -806,7 +839,7 @@ export class DashboardApp extends RedrawsParts(HandlebarsApplicationMixin(Applic
    * @this {DashboardApp}
    */
   static async #onBeatBack() {
-    await this.#setBeat((at) => at - 1);
+    await this.#setBeat((at, sections) => stepBeat(sections, at, -1));
   }
 
   /**
@@ -814,7 +847,21 @@ export class DashboardApp extends RedrawsParts(HandlebarsApplicationMixin(Applic
    * @this {DashboardApp}
    */
   static async #onBeatNext() {
-    await this.#setBeat((at) => at + 1);
+    await this.#setBeat((at, sections) => stepBeat(sections, at, 1));
+  }
+
+  /**
+   * A montage's buttons: another round, one taken out, or the turn's question to the table.
+   * @this {DashboardApp}
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  static async #onMontage(_event, target) {
+    const scene = game.scenes?.get(String(target.closest("[data-montage-scene]")?.getAttribute("data-montage-scene")));
+    const at = Number(target.closest("[data-round]")?.getAttribute("data-round"));
+    if (target.dataset.action === "montageAdd") await addRound(scene, heroes().map((h) => h.id));
+    else if (target.dataset.action === "montageRemove") await dropRound(scene, at);
+    else await askTurn(scene, at, Number(target.dataset.turn));
   }
 
   /**

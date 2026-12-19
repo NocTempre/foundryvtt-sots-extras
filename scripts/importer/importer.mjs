@@ -198,8 +198,9 @@ async function writeSpecials(reg, key, entry, pdf, cache) {
   const told = new Map(journal.pages.contents.map((/** @type {any} */ p) => [p.getFlag(MODULE_ID, "special"), p.uuid]));
   for (const s of list) {
     const ref = String(told.get(keyOf(s.name)) ?? "");
-    const def = /** @type {any} */ (await definitionFor("special", s.name, { cost: s.cost, note: s.note, round: s.round, ref }, reg.book.id, reg.book.label));
-    if (def && !def.system.ref) await def.update({ "system.ref": ref });
+    const def = /** @type {any} */ (await definitionFor("special", s.name, { cost: s.cost, note: s.note, asks: Boolean(s.note), round: s.round, ref }, reg.book.id, reg.book.label));
+    // one a foe's own block made first has no page yet, nor what the list says of its cost
+    if (def && !def.system.ref) await def.update({ "system.ref": ref, "system.asks": Boolean(s.note), ...(def.system.cost ? {} : { "system.cost": s.cost }) });
   }
   return { name, misses: [] };
 }

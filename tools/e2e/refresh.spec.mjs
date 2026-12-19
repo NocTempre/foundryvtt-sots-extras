@@ -128,6 +128,21 @@ test("a foe's special is an item that pays its cost from the pool it names", asy
     // a free special only posts its card
     await row(1).locator("[data-action=special]").click();
     await expect(gm.locator("#chat .sots-special-card, #sidebar .sots-special-card").last()).toContainText("uses Hover.");
+    // one whose cost depends on its use asks: closed, nothing is used; answered, that is paid
+    await gm.evaluate((n) => /** @type {any} */ (game).actors.getName(n).items.getName("Hover").update({ "system.asks": true, "system.note": "0, or 1 in a hurry" }), FOE);
+    const cost = gm.locator(".sots-roll-dialog");
+    const cards = () => gm.evaluate(() => /** @type {any} */ (game).messages.size);
+    const had = await cards();
+    await row(1).locator("[data-action=special]").click();
+    await expect(cost).toContainText("0, or 1 in a hurry");
+    await gm.screenshot({ path: "aia-tmp/shots/special-cost.png" });
+    await cost.locator("[data-action=close]").click();
+    await expect(cost).toHaveCount(0);
+    expect(await cards()).toBe(had);
+    await row(1).locator("[data-action=special]").click();
+    await cost.locator("[name=cost]").fill("1");
+    await cost.locator("button[data-action=ok]").click();
+    await expect.poll(async () => (await state()).pools).toEqual([8, 1]);
     // the GM adds a special by hand, names it and sets its cost
     await sheet.locator("[data-action=addSpecial]").click();
     await expect(sheet.locator(".sots-special")).toHaveCount(3);

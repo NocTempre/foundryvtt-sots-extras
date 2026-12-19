@@ -11,7 +11,7 @@
 import fs from "node:fs";
 import { expect, test } from "./fixtures.mjs";
 import { unreadable } from "./layout.mjs";
-import { cleanup, drawer, importBook, pdf, rail } from "./lf.mjs";
+import { begin, cleanup, drawer, importBook, pdf, rail } from "./lf.mjs";
 
 const SHOTS = "aia-tmp/shots/session";
 
@@ -46,7 +46,8 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     }, playerId);
     await open(gm);
     const dash = gm.locator("#sots-extras-dashboard");
-    await expect(dash.locator(".sots-screen")).toHaveAttribute("data-n", "1");
+    // the adventure opens on its title scene, which leads to Scene 1
+    await begin(gm, player);
     // what Scene 1 reveals stands over its clues, in the drawer the GM's seat opens on
     await expect(dash.locator(".sots-screen-revelation")).not.toBeEmpty();
 
@@ -98,7 +99,7 @@ test("the scene screen docks at the smallest screen and gives the player only wh
       const g = /** @type {any} */ (game);
       const journal = g.journal.find((/** @type {any} */ j) => j.getFlag("sots-extras", "adventure"));
       const progress = Object.values(g.settings.get("sots-extras", "dashboard"))[0] ?? { found: {} };
-      const first = /** @type {any} */ (game).modules.get("sots-extras").api.scenesOf(journal)[0];
+      const first = /** @type {any} */ (game).modules.get("sots-extras").api.scenesOf(journal).find((/** @type {any} */ x) => x.n === 1);
       const clues = first.sections.flatMap((/** @type {any} */ x) => x.clues);
       return [first.revelation, ...clues.filter((/** @type {any} */ c) => !(c.id in progress.found)).map((/** @type {any} */ c) => c.text), ...clues.filter((/** @type {any} */ c) => c.gm).map((/** @type {any} */ c) => c.gm)].filter((x) => x && x.length > 12);
     });

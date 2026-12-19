@@ -166,7 +166,7 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
       const g = /** @type {any} */ (game);
       const list = g.actors.filter((/** @type {any} */ a) => a.getFlag("sots-extras", "npc"));
       const journal = g.journal.find((/** @type {any} */ j) => j.getFlag("sots-extras", "adventure") && j.getFlag("sots-extras", "import")?.book === "lf");
-      const first = /** @type {any} */ (game).modules.get("sots-extras").api.scenesOf(journal)[0];
+      const first = /** @type {any} */ (game).modules.get("sots-extras").api.scenesOf(journal).find((/** @type {any} */ x) => x.n === 1);
       const handout = journal.pages.find((/** @type {any} */ p) => p.type === "image" && p.image?.caption);
       return {
         uuids: list.map((/** @type {any} */ a) => a.uuid),
@@ -221,7 +221,7 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
       const g = /** @type {any} */ (game);
       const scenes = g.scenes.filter((/** @type {any} */ x) => x.getFlag("sots-extras", "adventure")?.book === "lf");
       const clues = g.items.filter((/** @type {any} */ x) => x.type === "sots-extras.clue" && x.system.book === "lf");
-      return { scenes: scenes.length, linked: scenes.every((/** @type {any} */ x) => x.journal), clues: clues.length, named: clues.every((/** @type {any} */ x) => x.name.length > 8 && x.folder) };
+      return { scenes: scenes.length, linked: scenes.every((/** @type {any} */ x) => x.journal), clues: clues.length, named: clues.every((/** @type {any} */ x) => x.name.length > 8 && x.folder), own: clues.every((/** @type {any} */ x) => [x.folder, x.folder?.folder].every((f) => f?.getFlag("sots-extras", "kind") === "clues")) };
     });
     expect(docs.scenes).toBe(adventure.scenes.length);
     expect(docs.linked).toBe(true);
@@ -229,6 +229,7 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
     await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).scenes.filter((/** @type {any} */ x) => x.getFlag("sots-extras", "adventure")?.book === "lf").every((/** @type {any} */ x) => x.navigation))).toBe(true);
     expect(docs.clues).toBe(adventure.scenes.reduce((n, /** @type {any[]} */ x) => n + x[1], 0));
     expect(docs.named).toBe(true);
+    expect(docs.own, "clues sit in the clue folders, never among the foe specials").toBe(true);
     // the GM edits a clue on its sheet, and the scene reads it edited
     const clueId = await gm.evaluate(async () => {
       const g = /** @type {any} */ (game);
@@ -244,16 +245,16 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
       const g = /** @type {any} */ (game);
       const j = g.journal.find((/** @type {any} */ x) => x.getFlag("sots-extras", "adventure") === "lf");
       const key = g.items.get(id).system.key;
-      return g.modules.get("sots-extras").api.scenesOf(j)[0].sections.flatMap((/** @type {any} */ x) => x.clues).find((/** @type {any} */ c) => c.id === key)?.text;
+      return g.modules.get("sots-extras").api.scenesOf(j).find((/** @type {any} */ x) => x.n === 1).sections.flatMap((/** @type {any} */ x) => x.clues).find((/** @type {any} */ c) => c.id === key)?.text;
     }, clueId)).toBe("Edited by the GM for this table.");
     await gm.screenshot({ path: "aia-tmp/shots/session/clue-sheet.png" });
     await gm.evaluate((id) => /** @type {any} */ (game).items.get(id).sheet.close(), clueId);
     // a scene's revelation and read-aloud are in the scene's own settings
-    await gm.evaluate(() => /** @type {any} */ (game).scenes.find((/** @type {any} */ x) => x.getFlag("sots-extras", "adventure")?.n === 1).sheet.render({ force: true }));
+    await gm.evaluate(() => /** @type {any} */ (game).scenes.find((/** @type {any} */ x) => x.getFlag("sots-extras", "adventure")?.book === "lf" && x.getFlag("sots-extras", "adventure").n === 1).sheet.render({ force: true }));
     const config = gm.locator(".sots-scene-fields");
     await expect(config.locator("textarea").first()).not.toBeEmpty();
     await gm.screenshot({ path: "aia-tmp/shots/session/scene-config.png" });
-    await gm.evaluate(() => /** @type {any} */ (game).scenes.find((/** @type {any} */ x) => x.getFlag("sots-extras", "adventure")?.n === 1).sheet.close());
+    await gm.evaluate(() => /** @type {any} */ (game).scenes.find((/** @type {any} */ x) => x.getFlag("sots-extras", "adventure")?.book === "lf" && x.getFlag("sots-extras", "adventure").n === 1).sheet.close());
     // the scene map draws itself from the Scenes: a box a scene, a box opens its Scene, a new link redraws it
     await gm.evaluate(async () => {
       const g = /** @type {any} */ (game);
@@ -282,8 +283,8 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
       void F.applications.instances.get("sots-extras-dashboard")?.close();
       g.journal.find((/** @type {any} */ x) => x.getFlag("sots-extras", "adventure") === "lf").sheet.close();
     });
-    // each scene's type, where its header names one
-    expect(adventure.kinds).toBeGreaterThanOrEqual(adventure.scenes.length - 1);
+    // each of the book's scenes has its type, where its header names one; the title scene has none
+    expect(adventure.kinds).toBeGreaterThanOrEqual(adventure.scenes.filter((/** @type {any[]} */ x) => x[0] > 0).length - 1);
     expect(adventure.first).toBe("image");
     expect(adventure.handouts).toBe(3);
     // the dashboard's scenes: every scene with clues has a core one and its page

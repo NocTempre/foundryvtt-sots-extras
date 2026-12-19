@@ -1816,6 +1816,30 @@
         "x1": 582,
         "y1": 285
       }
+    },
+    "start1": {
+      "kind": "start",
+      "page": 18,
+      "adventure": "adventure1",
+      "fields": {
+        "questions": {
+          "op": "bullets",
+          "boxes": [
+            {
+              "x0": 60,
+              "y0": 250,
+              "x1": 310,
+              "y1": 330
+            },
+            {
+              "x0": 315,
+              "y0": 155,
+              "x1": 565,
+              "y1": 330
+            }
+          ]
+        }
+      }
     }
   },
   "layouts": {

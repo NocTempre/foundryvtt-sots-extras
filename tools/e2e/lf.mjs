@@ -76,6 +76,21 @@ export async function navTo(gm, n) {
 }
 
 /**
+ * From the title scene, which an adventure opens on, along its lead to the
+ * book's first scene; done once every seat given has drawn it.
+ * @param {import("@playwright/test").Page} gm
+ * @param {...import("@playwright/test").Page} others
+ */
+export async function begin(gm, ...others) {
+  const screen = gm.locator("#sots-extras-dashboard .sots-screen");
+  await expect(screen).toHaveAttribute("data-n", "0");
+  await drawer(gm, "clues");
+  await gm.locator('#sots-extras-dashboard [data-action=go][data-scene="1"]').click();
+  await expect(screen).toHaveAttribute("data-n", "1");
+  for (const page of [gm, ...others]) await page.waitForFunction(() => { const c = /** @type {any} */ (globalThis).canvas; return c?.ready && !c.loading && Number(c.scene?.getFlag("sots-extras", "adventure")?.n) === 1; }, null, { timeout: 30_000 });
+}
+
+/**
  * Clicks one of the scene screen's tools in Foundry's scene controls, opening its group first.
  * @param {import("@playwright/test").Page} page
  * @param {string} tool

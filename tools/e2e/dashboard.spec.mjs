@@ -7,7 +7,7 @@
  */
 import fs from "node:fs";
 import { expect, test } from "./fixtures.mjs";
-import { cleanup, drawer, importBook, navTo, pdf, register } from "./lf.mjs";
+import { begin, cleanup, drawer, importBook, navTo, pdf, register } from "./lf.mjs";
 
 test("the dashboard shows who can find each clue, owes core clues and keeps what is found", async ({ gm }) => {
   test.skip(!pdf, "SOTS_PDF_LF names the user's own Losing Face PDF");
@@ -31,19 +31,22 @@ test("the dashboard shows who can find each clue, owes core clues and keeps what
       const g = /** @type {any} */ (game);
       const journal = g.journal.find((/** @type {any} */ j) => j.getFlag("sots-extras", "import")?.book === "lf" && j.getFlag("sots-extras", "adventure"));
       const scenes = /** @type {any} */ (game).modules.get("sots-extras").api.scenesOf(journal);
-      const clues = scenes[0].sections.flatMap((/** @type {any} */ x) => x.clues);
+      // scene 0 is the title scene: the book's own begin at 1
+      const scene = (/** @type {number} */ n) => scenes.find((/** @type {any} */ x) => x.n === n);
+      const clues = scene(1).sections.flatMap((/** @type {any} */ x) => x.clues);
       // a core clue in Scene 1 that another clue follows
       const followed = clues.find((/** @type {any} */ c) => c.core && clues.some((/** @type {any} */ f) => f.after === c.id)).id;
       const follower = clues.find((/** @type {any} */ f) => f.after === followed).id;
       const foe = (/** @type {string} */ uuid) => { const a = /** @type {any} */ (foundry.utils.fromUuidSync(uuid)); return { id: a.id, name: a.name, page: pages[a.getFlag("sots-extras", "import")?.id] }; };
-      const second = foe(scenes[1].foes[0]);
+      const second = foe(scene(2).foes[0]);
       // a foe whose statblock is printed before the scenes, offered in a later one
-      const later = scenes.flatMap((/** @type {any} */ x) => (x.foes ?? []).map((/** @type {string} */ u) => ({ n: x.n, ...foe(u) }))).find((/** @type {any} */ f) => f.page < scenes[0].from);
+      const later = scenes.flatMap((/** @type {any} */ x) => (x.foes ?? []).map((/** @type {string} */ u) => ({ n: x.n, ...foe(u) }))).find((/** @type {any} */ f) => f.page < scene(1).from);
       return { followed, follower, second, later };
     }, foePages);
     expect(book.later, "a foe printed before the scenes is offered in one").toBeTruthy();
-    // Foundry's scene navigation lists the adventure's five scenes
-    await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).scenes.filter((/** @type {any} */ s) => s.navigation && s.getFlag("sots-extras", "adventure")).length)).toBe(5);
+    // Foundry's scene navigation lists the adventure's title scene and its five scenes
+    await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).scenes.filter((/** @type {any} */ s) => s.navigation && s.getFlag("sots-extras", "adventure")).length)).toBe(6);
+    await begin(gm);
     // Scene 1 opens with its core clues owed, and a pregen holds a wild card
     await expect(dash.locator(".sots-dashboard-owed")).toContainText("core clues");
     await expect(dash.locator(".sots-dashboard-owed")).toContainText("Wild cards");

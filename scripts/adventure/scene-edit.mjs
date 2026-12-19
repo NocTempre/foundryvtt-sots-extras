@@ -14,6 +14,7 @@ import { beatsOf } from "./beats.mjs";
 import { findersOf } from "./found.mjs";
 import { kindOf, kindsOf, links, withClue, withoutClue } from "./scene-flag.mjs";
 import { adoptHtml, FLAG, linksHtml, listHtml, numberHtml, opener } from "./scene-parts.mjs";
+import { newTitle } from "./title.mjs";
 
 /**
  * @param {string} key
@@ -70,8 +71,8 @@ function rowsOf(a) {
  */
 async function clueFolder(scene, a) {
   const label = String(game.journal?.get(a.journal)?.name ?? a.book);
-  const root = await folderFor("Item", a.book, game.i18n?.format("SOTS-EXTRAS.Clue.Folder", { book: label }) ?? label);
-  return { root, scene: await folderFor("Item", a.book, String(scene.name), { scene: Number(a.n), parent: root }) };
+  const root = await folderFor("Item", a.book, game.i18n?.format("SOTS-EXTRAS.Clue.Folder", { book: label }) ?? label, { kind: "clues" });
+  return { root, scene: await folderFor("Item", a.book, String(scene.name), { scene: Number(a.n), parent: root, kind: "clues" }) };
 }
 
 /**
@@ -296,6 +297,8 @@ export async function newAdventure() {
   if (!journal) return null;
   await makeAdventure(journal);
   await newScene(journal);
+  // every adventure opens on its title scene, which leads to the scene just made
+  await newTitle(journal);
   return journal;
 }
 

@@ -30,6 +30,34 @@ const collapse = (page) => page.evaluate(() => /** @type {any} */ (globalThis).u
 const party = (gm) => gm.evaluate(() => Number(/** @type {any} */ (game).settings.get("sots-extras", "partyPools")[0].value));
 
 /**
+ * The title scene: its questions, answered by the GM and read by the player, over the heroes' portraits.
+ * @param {Page} gm
+ * @param {Page} player
+ */
+async function opening(gm, player) {
+  // the GM activates it, as at the start of a session: both seats see the cover behind it
+  await gm.evaluate(() => /** @type {any} */ (game).scenes.find((/** @type {any} */ s) => s.getFlag("sots-extras", "adventure")?.book === "lf" && s.getFlag("sots-extras", "adventure")?.n === 0).activate());
+  for (const page of [gm, player]) await expect.poll(() => page.evaluate(() => { const c = /** @type {any} */ (globalThis).canvas; return c?.ready && !c.loading ? String(c.level?.background?.src ?? "") : ""; }), { timeout: 30_000 }).toMatch(/lf-art1\.webp/);
+  // the table answers the book's questions before the first scene: the GM writes the answer, every seat reads it
+  const card = gm.locator("#sots-extras-dashboard .sots-screen-opening");
+  await expect(card.locator(".sots-screen-questions li")).toHaveCount(8);
+  await card.locator("[data-question='0'] textarea[data-opening=answer]").fill("Late autumn, the canals half frozen");
+  await card.locator("[data-question='0'] textarea[data-opening=answer]").blur();
+  const seen = player.locator("#sots-extras-dashboard .sots-screen-opening");
+  await expect(seen.locator("[data-question='0'] .sots-screen-answer")).toHaveText("Late autumn, the canals half frozen");
+  await expect(seen.locator("[data-question='1'] .sots-screen-answer")).toHaveClass(/is-open/);
+  await expect(seen.locator("textarea, input")).toHaveCount(0);
+  // the heroes line up along its foot, as portraits
+  await expect(player.locator("#sots-extras-dashboard .sots-screen-foot.is-opening .sots-screen-tile.is-hero").first()).toBeVisible();
+  for (const [page, who] of /** @type {const} */ ([[gm, "gm"], [player, "player"]])) {
+    // only the screen in the shots: a window the seat has open, such as the player's own settings, is closed
+    await page.evaluate(() => Promise.all([.../** @type {any} */ (foundry).applications.instances.values()].filter((app) => app.id !== "sots-extras-dashboard" && app.rendered && app.options.window?.frame !== false && app.window?.header).map((app) => app.close())));
+    await page.evaluate(() => /** @type {any} */ (globalThis).ui.notifications?.clear());
+    await page.screenshot({ path: `${SHOTS}/scene-0-${who}.png` });
+  }
+}
+
+/**
  * Shows every handout and line of the scene, and has each of its people speak.
  * @param {Page} gm
  * @param {Page} player
@@ -233,7 +261,8 @@ test("Losing Face plays from its first scene to its last", async ({ gm, player }
       await dashboard.render({ force: true });
       return { hero: { id: String(pc.id), name: String(pc.name) }, scenes: /** @type {{n: number, outs: number[], beats: number, clues: number, foes: number}[]} */ (list.map((/** @type {any} */ s) => ({ n: s.n, outs: s.outs, beats: s.sections.length, clues: s.sections.reduce((/** @type {number} */ sum, /** @type {any} */ x) => sum + x.clues.length, 0), foes: s.foes.length }))) };
     }, /** @type {const} */ ([playerId, SURE]));
-    expect(scenes.map((s) => s.n)).toEqual([1, 2, 3, 4, 5]);
+    // the title scene first, then the book's five
+    expect(scenes.map((s) => s.n)).toEqual([0, 1, 2, 3, 4, 5]);
     const played = { clues: 0, shown: 0, fights: 0, refresh: 0 };
     const dash = gm.locator("#sots-extras-dashboard");
 
@@ -254,6 +283,10 @@ test("Losing Face plays from its first scene to its last", async ({ gm, player }
         // both seats' canvas follow the table to its scene
         for (const page of [gm, player]) if (i) await expect.poll(() => page.evaluate(() => { const c = /** @type {any} */ (globalThis).canvas; return c?.ready && !c.loading ? Number(c.scene?.getFlag("sots-extras", "adventure")?.n) : 0; }), { timeout: 30_000 }).toBe(scene.n);
         await expect(player.locator("#sots-extras-dashboard .sots-screen")).toBeVisible();
+        if (scene.n === 0) {
+          await opening(gm, player);
+          return;
+        }
 
         played.shown += await present(gm, player);
         // the screen opens on the first beat with a clue to find; the run goes through them all

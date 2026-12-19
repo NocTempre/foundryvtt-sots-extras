@@ -8273,6 +8273,48 @@
         "right": 580,
         "heading": 13.5
       }
+    },
+    "art1": {
+      "kind": "art",
+      "page": 1,
+      "width": 2672,
+      "height": 3454,
+      "use": "cover"
+    },
+    "start1": {
+      "kind": "start",
+      "page": 353,
+      "adventure": "adventure1",
+      "fields": {
+        "title": {
+          "op": "words",
+          "page": 345,
+          "box": {
+            "x0": 60,
+            "y0": 30,
+            "x1": 330,
+            "y1": 50
+          },
+          "pattern": "^Chapter \\w+: (.+)$"
+        },
+        "questions": {
+          "op": "bullets",
+          "boxes": [
+            {
+              "x0": 60,
+              "y0": 245,
+              "x1": 310,
+              "y1": 335
+            },
+            {
+              "x0": 315,
+              "y0": 165,
+              "x1": 565,
+              "y1": 205
+            }
+          ]
+        }
+      }
     }
   }
 }

@@ -110,7 +110,8 @@
       "Saving": "Saving the PDF to the server…",
       "Saved": "Saved on the server: next time, read it from there.",
       "SaveFailed": "The server did not take the PDF.",
-      "ServerNote": "It goes in the server's sots-extras-books folder, for every world on this server. To remove it, delete the file from that folder."
+      "ServerNote": "It goes in the server's sots-extras-books folder, for every world on this server. To remove it, delete the file from that folder.",
+      "TitleScene": "{adventure}: title scene"
     }
   }
 }

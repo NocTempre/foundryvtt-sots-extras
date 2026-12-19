@@ -169,3 +169,36 @@ export function withClue(sections, key, beat, scene, make) {
   else out.push({ id: make(), title: scene, clues: [key] });
   return out;
 }
+
+/** The title scene's number: before the book's first scene. */
+export const TITLE_N = 0;
+
+/** @typedef {{text: string, answer: string}} Question one of the table's questions, and what the table answered */
+
+/**
+ * @param {any} flag a Scene's adventure flag
+ * @returns {boolean} whether it is the adventure's title scene
+ */
+export const isTitle = (flag) => Number(flag?.n) === TITLE_N && Boolean(flag?.start);
+
+/**
+ * The questions as stored: Foundry's form saves a list keyed by place.
+ * @param {unknown} list
+ * @returns {Question[]}
+ */
+export const questionsOf = (list) =>
+  (Array.isArray(list) ? list : Object.values(/** @type {Record<string, any>} */ (list ?? {})))
+    .filter((q) => q && typeof q === "object")
+    .map((q) => ({ text: String(q.text ?? ""), answer: String(q.answer ?? "") }));
+
+/**
+ * The book's questions over what the table already answered: an answer stays
+ * with its question, and a question the GM added by hand stays after the book's.
+ * @param {string[]} book the questions as printed
+ * @param {Question[]} had the title scene's questions before this import
+ * @returns {Question[]}
+ */
+export function mergeQuestions(book, had) {
+  const answer = new Map(had.map((q) => [q.text, q.answer]));
+  return [...book.map((text) => ({ text, answer: answer.get(text) ?? "" })), ...had.filter((q) => !book.includes(q.text))];
+}

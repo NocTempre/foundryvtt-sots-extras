@@ -28,13 +28,14 @@ import { adventures as adventureJournals, scenesOf } from "../adventure/scenes.m
 import { edgesOf, mapSvg } from "../importer/adventure.mjs";
 import { beatsOf } from "../adventure/beats.mjs";
 import { addRound, askTurn, dropRound, editTurn, montageView } from "../adventure/montage.mjs";
-import { dropBeat, isMontage, stepBeat } from "../adventure/scene-flag.mjs";
+import { dropBeat, isMontage, questionsOf, stepBeat } from "../adventure/scene-flag.mjs";
 import { pictureView } from "../adventure/picture.mjs";
 import { handoutOf, shownWith } from "../adventure/handouts.mjs";
 import { opener } from "../adventure/scene-parts.mjs";
 import { newAdventure, newScene, screenParts, wire } from "../adventure/scene-edit.mjs";
 import { RedrawsParts } from "../sheet/parts.mjs";
 import { scarView, setScar } from "../rules/scars.mjs";
+import { setQuestions } from "../adventure/title.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -68,6 +69,7 @@ const s = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTR
  * @property {Record<string, string>} [hints] each hero's first such ability, by actor id
  * @property {TrailScene[]} [trail] the scenes the table has been to, for the players' map
  * @property {{src: string, spots: import("../adventure/picture.mjs").SpotView[]}|null} [picture] the open scene's picture and its found spots, for the players' map
+ * @property {{name: string, questions: import("../adventure/scene-flag.mjs").Question[]}|null} [opening] the title scene's name and its questions with the table's answers, while it is open
  */
 
 /** @typedef {{n: number, title: string, outs: number[], ins: number[], leads: boolean, kind: string}} TrailScene */
@@ -274,6 +276,8 @@ export class DashboardApp extends RedrawsParts(HandlebarsApplicationMixin(Applic
       newScene: (/** @type {Event} */ _event, /** @type {HTMLElement} */ target) => void beginScene(target.dataset.journal),
       importer: DashboardApp.#onImporter,
       hints: DashboardApp.#onHints,
+      questionAdd: DashboardApp.#onQuestionAdd,
+      questionRemove: DashboardApp.#onQuestionRemove,
     },
   });
 
@@ -504,8 +508,10 @@ export class DashboardApp extends RedrawsParts(HandlebarsApplicationMixin(Applic
     // the players see which abilities fit unless the GM turned that off for this adventure
     const hideTries = Boolean(journal.getFlag(MODULE_ID, "hideTries"));
     // the stage follows the open scene; written only when it changed, so the re-render settles
-    const want = { scene: scene?.title ?? "", n: scene?.n, tries: hideTries ? [] : tried, hints: hideTries ? {} : hints };
-    if (!prepping && JSON.stringify(want) !== JSON.stringify({ scene: stage.scene, n: stage.n, tries: stage.tries, hints: stage.hints })) await setStage(want);
+    // the title scene's questions and answers go on the stage, for every seat to read
+    const opening = scene?.start ? { name: scene.title, questions: scene.start } : null;
+    const want = { scene: scene?.title ?? "", n: scene?.n, tries: hideTries ? [] : tried, hints: hideTries ? {} : hints, opening };
+    if (!prepping && JSON.stringify(want) !== JSON.stringify({ scene: stage.scene, n: stage.n, tries: stage.tries, hints: stage.hints, opening: stage.opening ?? null })) await setStage(want);
     // every clue of the scene by id, to name the one a follow-up waits on
     const clueById = new Map((scene?.sections ?? []).flatMap((/** @type {any} */ x) => x.clues).map((/** @type {any} */ c) => [c.id, c]));
     const start = (/** @type {string} */ text) => (text.length > 50 ? `${text.slice(0, 50).replace(/\s+\S*$/, "")}…` : text);
@@ -518,6 +524,8 @@ export class DashboardApp extends RedrawsParts(HandlebarsApplicationMixin(Applic
       scenes: scenes.map((x) => ({ n: x.n, title: x.title, current: x === scene, state: x === scene ? "current" : visited.includes(x.n) ? "visited" : "unreached" })),
       leads: (scene?.outs ?? []).map((/** @type {number} */ n) => ({ n, title: named(n), label: t("SceneN", { n }), visited: visited.includes(n) })),
       cast: this.#cast([...(scene?.cast ?? []), ...(scene?.foes ?? [])], stage),
+      // the title scene: the questions the table answers before the first scene, which the GM fills in
+      opening: opening && { name: opening.name, scene: scene.scene, questions: opening.questions.map((q, i) => ({ ...q, i })) },
       // the lines the book has read aloud, each presented with who says it
       lines: (scene?.readaloud ?? []).map((/** @type {any} */ l, /** @type {number} */ i) => {
         const who = /** @type {any} */ (foundry.utils).fromUuidSync(l.speaker);
@@ -672,6 +680,7 @@ export class DashboardApp extends RedrawsParts(HandlebarsApplicationMixin(Applic
       cast,
       table: pcs.map((/** @type {any} */ a) => ({ name: a === mine ? s("You", { name: a.name }) : a.name, img: art(a.img), initial: initial(a.name), hint: stage.hints?.[a.id] ?? "" })),
       tableNotes: String(tableNotes?.text?.content ?? "").replace(/<[^>]*>/g, ""),
+      opening: stage.opening ? { ...stage.opening, questions: stage.opening.questions.map((q, i) => ({ ...q, i })) } : null,
       canNote: Boolean(tableNotes?.isOwner),
     };
   }
@@ -700,6 +709,10 @@ export class DashboardApp extends RedrawsParts(HandlebarsApplicationMixin(Applic
     scar?.addEventListener("change", () => void setScar(game.scenes?.get(String(scar.dataset.scene)), Number(scar.value)));
     const line = /** @type {HTMLTextAreaElement|null} */ (part.querySelector("textarea[name=line]"));
     line?.addEventListener("change", () => void setStage({ speaker: { ...(/** @type {any} */ (stageNow().speaker)), line: line.value } }));
+    // the title scene's questions and the table's answers, written as the GM types them
+    for (const field of /** @type {NodeListOf<HTMLInputElement|HTMLTextAreaElement>} */ (part.querySelectorAll("[data-opening]"))) {
+      field.addEventListener("change", () => void this.#editOpening((list) => list.map((q, i) => (i === Number(field.closest("[data-question]")?.getAttribute("data-question")) ? { ...q, [String(field.dataset.opening)]: field.value } : q))));
+    }
     const table = /** @type {HTMLTextAreaElement|null} */ (part.querySelector("textarea[name=table]"));
     table?.addEventListener("change", () => void this.#saveTableNotes(table.value));
     // the beat on show is edited where it is read
@@ -840,6 +853,36 @@ export class DashboardApp extends RedrawsParts(HandlebarsApplicationMixin(Applic
     await scene.update({ [`flags.${MODULE_ID}.adventure.sections`]: change(beatsOf(scene.getFlag(MODULE_ID, "adventure")), at) });
     if (then) await saveProgress(id, { ...progressOf(id), beat: { ...progress.beat, [open.n]: Math.max(0, then(at)) } });
     await this.render();
+  }
+
+  /**
+   * Changes the open title scene's questions, and writes them back to its Scene.
+   * @param {(list: import("../adventure/scene-flag.mjs").Question[]) => import("../adventure/scene-flag.mjs").Question[]} change
+   */
+  async #editOpening(change) {
+    const scene = game.scenes?.get(String(this.element.querySelector("[data-opening-scene]")?.getAttribute("data-opening-scene")));
+    const flag = /** @type {any} */ (scene)?.getFlag(MODULE_ID, "adventure");
+    if (!flag?.start) return;
+    await setQuestions(scene, change(questionsOf(flag.start)));
+  }
+
+  /**
+   * A new question for the table, at the end of the title scene's list.
+   * @this {DashboardApp}
+   */
+  static async #onQuestionAdd() {
+    await this.#editOpening((list) => [...list, { text: "", answer: "" }]);
+  }
+
+  /**
+   * Takes a question off the title scene's list, with its answer.
+   * @this {DashboardApp}
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  static async #onQuestionRemove(_event, target) {
+    const at = Number(target.closest("[data-question]")?.getAttribute("data-question"));
+    await this.#editOpening((list) => list.filter((_q, i) => i !== at));
   }
 
   /**

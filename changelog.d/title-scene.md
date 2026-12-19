@@ -1,0 +1,2 @@
+- Each adventure opens on a title scene, scene 0, with the book's cover behind it, the heroes' portraits along its foot and the book's Starting the Game questions. The GM answers them on the screen and every player reads the answers; an answer stays when the book is imported again. An adventure begun by hand opens on one too, for the GM to add questions to.
+- The core book's adventure is named Corpse Astray, in its journal, scenes and clues, instead of the book's title. An imported adventure's clues get a folder of their own, apart from the foe specials.

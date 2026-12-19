@@ -9,7 +9,7 @@
  */
 import fs from "node:fs";
 import { expect, test } from "./fixtures.mjs";
-import { cleanup, drawer, importBook, pdf } from "./lf.mjs";
+import { begin, cleanup, drawer, importBook, pdf } from "./lf.mjs";
 
 const SCENE = "sots-extras session scene";
 // what the session looked like, surface by surface, for review beside the design (local only)
@@ -33,7 +33,7 @@ test("a session runs from the dashboard with the imported rules", async ({ gm, p
     });
     await importBook(gm);
 
-    // the player takes a pregen; the GM opens the dashboard on Scene 1
+    // the player takes a pregen; the GM opens the dashboard on the title scene, and goes on to Scene 1
     const hero = await gm.evaluate(async (id) => {
       const g = /** @type {any} */ (game);
       const pc = g.actors.find((/** @type {any} */ a) => a.type === "pc" && a.getFlag("sots-extras", "import")?.book === "lf");
@@ -46,7 +46,7 @@ test("a session runs from the dashboard with the imported rules", async ({ gm, p
       return { id: pc.id, name: pc.name };
     }, playerId);
     const dash = gm.locator("#sots-extras-dashboard");
-    await expect(dash.locator(".sots-screen")).toHaveAttribute("data-n", "1");
+    await begin(gm, player);
 
     // a clue the player's hero can find, marked found by them
     // hero-first: look through their hero in the cast, reveal the first clue offered, then back to every clue
@@ -142,7 +142,7 @@ test("a session runs from the dashboard with the imported rules", async ({ gm, p
       // the map is the page after the cover; the chapter is the first scene's
       await j.sheet.render({ force: true, pageId: pages[1].id, position: { left: 10, top: 10, width: 1000, height: 900 } });
       /** @type {any} */ (globalThis).ui.notifications.clear?.();
-      return { id: j.id, chapter: /** @type {any} */ (game).modules.get("sots-extras").api.scenesOf(j)[0].page };
+      return { id: j.id, chapter: /** @type {any} */ (game).modules.get("sots-extras").api.scenesOf(j).find((/** @type {any} */ x) => x.n === 1).page };
     }, foe.id);
     const sheetOf = gm.locator(".journal-entry, .journal-sheet").last();
     await gm.waitForTimeout(800);

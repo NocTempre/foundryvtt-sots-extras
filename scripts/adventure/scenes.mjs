@@ -10,7 +10,7 @@ import { MODULE_ID } from "../sheet/pack.mjs";
 import { CLUE, clueName, clueOf, finderName } from "./clue.mjs";
 import { edgesOf, mapSvg } from "../importer/adventure.mjs";
 import { beatsOf, listOf } from "./beats.mjs";
-import { kindOf, kindsOf, links, tidy } from "./scene-flag.mjs";
+import { isTitle, kindOf, kindsOf, links, questionsOf, tidy } from "./scene-flag.mjs";
 import { kindHtml, linksHtml, numberHtml, opener } from "./scene-parts.mjs";
 
 /**
@@ -35,6 +35,7 @@ const t = (key, data) => (data ? game.i18n?.format(`SOTS-EXTRAS.Scene.${key}`, d
  * @property {number[]} [ins] the scenes that lead to it
  * @property {boolean} [leads] whether its links were given, by the book or by hand; without them the map links it in book order
  * @property {string} kind its type, shown on the map and the scene screen
+ * @property {import("./scene-flag.mjs").Question[]} [start] the title scene's questions (scene 0 only)
  */
 
 /** @returns {any[]} the imported adventures: journals whose scenes are Scenes */
@@ -81,6 +82,8 @@ export function scenesOf(journal) {
       ins: links(a.ins),
       leads: a.leads !== false,
       kind: kindOf(a.kind),
+      // the title scene's questions for the table, and what it answered
+      ...(isTitle(a) ? { start: questionsOf(a.start) } : {}),
     };
   });
 }
@@ -90,13 +93,13 @@ export function scenesOf(journal) {
  * @param {string} type
  * @param {string} book
  * @param {string} name
- * @param {{scene?: number, parent?: any}} [at] a folder for one scene, inside the book's
+ * @param {{scene?: number, parent?: any, kind?: string}} [at] a folder for one scene, inside the book's; the kind tells apart a book's folders of one type, such as its clues and its foe specials
  * @returns {Promise<any>}
  */
 export async function folderFor(type, book, name, at = {}) {
-  const found = game.folders?.find((/** @type {any} */ f) => f.type === type && f.getFlag(MODULE_ID, "book") === book && (f.getFlag(MODULE_ID, "scene") ?? null) === (at.scene ?? null));
+  const found = game.folders?.find((/** @type {any} */ f) => f.type === type && f.getFlag(MODULE_ID, "book") === book && (f.getFlag(MODULE_ID, "scene") ?? null) === (at.scene ?? null) && (f.getFlag(MODULE_ID, "kind") ?? null) === (at.kind ?? null));
   if (found) return found;
-  return foundry.documents.Folder.create(/** @type {any} */ ({ name, type, folder: at.parent?.id ?? null, flags: { [MODULE_ID]: { book, ...(at.scene != null ? { scene: at.scene } : {}) } } }));
+  return foundry.documents.Folder.create(/** @type {any} */ ({ name, type, folder: at.parent?.id ?? null, flags: { [MODULE_ID]: { book, ...(at.scene != null ? { scene: at.scene } : {}), ...(at.kind ? { kind: at.kind } : {}) } } }));
 }
 
 /**
@@ -111,13 +114,13 @@ export async function folderFor(type, book, name, at = {}) {
 export async function writeScenes(book, journal, typed, skip) {
   await journal.setFlag(MODULE_ID, "adventure", book.id);
   const folder = await folderFor("Scene", book.id, t("Folder", { book: book.label }));
-  const clueRoot = await folderFor("Item", book.id, game.i18n?.format("SOTS-EXTRAS.Clue.Folder", { book: book.label }) ?? book.label);
+  const clueRoot = await folderFor("Item", book.id, game.i18n?.format("SOTS-EXTRAS.Clue.Folder", { book: book.label }) ?? book.label, { kind: "clues" });
   const had = new Map(sceneDocs(journal).map((s) => [Number(s.getFlag(MODULE_ID, "adventure").n), s]));
   /** @type {Map<string, any>} */
   const items = new Map();
   for (const item of /** @type {any[]} */ (game.items?.contents ?? [])) if (item.type === CLUE && item.system.book === book.id) items.set(String(item.system.key), item);
   for (const s of typed) {
-    const clueFolder = await folderFor("Item", book.id, s.title, { scene: s.n, parent: clueRoot });
+    const clueFolder = await folderFor("Item", book.id, s.title, { scene: s.n, parent: clueRoot, kind: "clues" });
     for (const x of s.sections) {
       for (const c of x.clues) {
         if (skip.has(`clue:${c.id}`)) continue;

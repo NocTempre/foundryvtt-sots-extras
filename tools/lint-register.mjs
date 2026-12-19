@@ -186,6 +186,13 @@ for (const file of fs.existsSync(DIR) ? fs.readdirSync(DIR).filter((f) => f.ends
       const want = e.kind === "npc" ? ["name"] : ["text"];
       for (const f of want) if (!e.fields?.[f]) problems.push(`${where} ${key}: missing field ${f}`);
       if (e.speaker && reg.entries[e.speaker]?.kind !== "npc") problems.push(`${where} ${key}: speaker ${e.speaker} is not an npc entry`);
+    } else if (e.kind === "start") {
+      // an adventure's title scene: the questions the table answers first, and the adventure's own title where it is not the book's
+      only(`${where} ${key}`, e, ["kind", "page", "adventure", "fields"]);
+      fieldsOk(`${where} ${key}`, e.fields);
+      only(`${where} ${key} fields`, e.fields, ["questions"], ["title"]);
+      if (e.fields?.questions?.op !== "bullets") problems.push(`${where} ${key}.questions: the questions are read with the bullets op`);
+      if (reg.entries[e.adventure]?.kind !== "adventure") problems.push(`${where} ${key}: adventure ${e.adventure} is not an adventure entry`);
     } else if (e.layout) {
       only(`${where} ${key}`, e, ["kind", "page", "layout"]);
       if (!reg.layouts?.[e.layout]) problems.push(`${where} ${key}: no layout ${e.layout}`);

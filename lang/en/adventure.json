@@ -123,6 +123,16 @@
       "Title": "Wild cards",
       "Hint": "The abilities that find a core clue in any scene of this adventure. The scene screen names who at the table has one when a core clue is still owed.",
       "Save": "Save"
+    },
+    "Opening": {
+      "Start": "Starting the game",
+      "Hint": "Go round the table with these before the first scene. Answers show here for everyone.",
+      "Empty": "No questions yet. Add the ones you want the table to answer before the first scene.",
+      "Answer": "The table’s answer",
+      "Unanswered": "Not answered yet",
+      "Question": "Question",
+      "Add": "Add a question",
+      "Remove": "Remove this question"
     }
   }
 }

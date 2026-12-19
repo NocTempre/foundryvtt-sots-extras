@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dropBeat, isMontage, kindOf, kindsOf, links, mergeBeats, montageTurns, moveClue, stepBeat, tidy, withClue, withoutClue } from "../scripts/adventure/scene-flag.mjs";
+import { dropBeat, isMontage, isTitle, kindOf, kindsOf, links, mergeBeats, mergeQuestions, montageTurns, moveClue, questionsOf, stepBeat, tidy, withClue, withoutClue } from "../scripts/adventure/scene-flag.mjs";
 
 test("links: a list of whole numbers, each once, from a form's strings or an old flag's text", () => {
   assert.deepEqual(links([2, "3", "3", "x", 0, -1, 1.5]), [2, 3]);
@@ -87,4 +87,17 @@ test("montageTurns: round the table, on from the last to speak", () => {
   assert.deepEqual(montageTurns(["a", "b"], [{ who: ["a", "b", ""] }]), ["a", "b", "a"]);
   assert.deepEqual(montageTurns([], []), ["", "", ""]);
   assert.deepEqual([isMontage("Travel Montage"), isMontage("Core"), isMontage(undefined)], [true, false, false]);
+});
+
+test("the title scene is scene 0 with its questions, and an import keeps what the table answered", () => {
+  assert.deepEqual([isTitle({ n: 0, start: [] }), isTitle({ n: 0 }), isTitle({ n: 1, start: [] })], [true, false, false]);
+  // Foundry's form keeps a list by place
+  assert.deepEqual(questionsOf({ 0: { text: "Weather?", answer: "Rain" }, 1: { text: "Season?" } }), [{ text: "Weather?", answer: "Rain" }, { text: "Season?", answer: "" }]);
+  const had = [{ text: "Weather?", answer: "Rain" }, { text: "Gone from the book?", answer: "x" }, { text: "Ours", answer: "" }];
+  assert.deepEqual(mergeQuestions(["Season?", "Weather?"], had), [
+    { text: "Season?", answer: "" },
+    { text: "Weather?", answer: "Rain" },
+    { text: "Gone from the book?", answer: "x" },
+    { text: "Ours", answer: "" },
+  ]);
 });

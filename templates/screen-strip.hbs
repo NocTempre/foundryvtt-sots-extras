@@ -1,7 +1,7 @@
 {{#if (or fight map (eq mode "map"))}}
 <div hidden></div>
 {{else}}
-<div class="sots-screen-foot" data-sots-region="cast">
+<div class="sots-screen-foot {{#if opening}}is-opening{{/if}}" data-sots-region="cast">
   <ul class="sots-screen-strip sots-dashboard-foes">
     {{#each cast}}
     <li class="sots-screen-tile is-{{state}} {{#if speaking}}is-speaking{{/if}}" data-actor="{{uuid}}" {{#if ../isGM}}draggable="true"{{/if}}>

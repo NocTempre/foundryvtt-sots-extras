@@ -212,13 +212,17 @@ test("a scene built by hand: number, type, links and its clues", async ({ gm }) 
       await gm.locator("[data-sots-nav=scene]").click();
       await expect(screen.locator(".sots-scene-head .sots-dashboard-n")).toHaveText("3");
       await expect(screen.locator(".sots-scene-prep")).toBeVisible();
-      // and begins an adventure by hand: core's dialog names it, and the screen runs it on its first scene
+      // and begins an adventure by hand: core's dialog names it, and the screen runs it on its title scene, which leads to its first
       await gm.locator("[data-sots-nav=adventure]").click();
       const dialog = gm.locator("dialog.application:has(input[name=name])");
       await dialog.locator("input[name=name]").fill(THIRD);
       await dialog.locator("button[data-action=ok]").click();
       const third = await expect.poll(() => gm.evaluate((n) => /** @type {any} */ (game).journal.getName(n)?.id ?? null, THIRD)).not.toBeNull().then(() => gm.evaluate((n) => /** @type {any} */ (game).journal.getName(n).id, THIRD));
       await expect(gm.locator("#scene-navigation select[name=adventure]")).toHaveValue(third);
+      await expect(screen.locator(".sots-scene-head .sots-dashboard-n")).toHaveText("0");
+      await expect(screen.locator(".sots-screen-opening-name")).toHaveText(THIRD);
+      await drawer(gm, "clues");
+      await screen.locator('[data-action=go][data-scene="1"]').click();
       await expect(screen.locator(".sots-scene-head .sots-dashboard-n")).toHaveText("1");
       await gm.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-dashboard")?.close());
     }

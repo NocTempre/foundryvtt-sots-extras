@@ -28,6 +28,7 @@ import { levelOf, levelsOf } from "../rules/levels.mjs";
 import { heroPenalty } from "../rules/band-watch.mjs";
 import { addressCorruption, isCorruption } from "../rules/corruption.mjs";
 import { buyCorruption, corruptionFields, corruptionSpend, strikeArea } from "../rules/area.mjs";
+import { castCurse, cursesOffered, drawGlyph, glyphsOffered } from "../rules/curses.mjs";
 import { boostForRound, boostsOffered } from "../rules/round-boost.mjs";
 import { fieldPenalty, reachOf } from "../rules/field.mjs";
 import { hasTag } from "../rules/fight-math.mjs";
@@ -247,8 +248,12 @@ export async function spendInvestigative(item) {
     field(t("Spend"), "spend", 1, { type: "number", min: 0, max: pool, step: 1 }) +
       (boosts.length ? `<div class="form-group"><label>${esc(t("SpendBoost"))}</label><select name="boost"><option value="">${esc(t("None"))}</option>${boosts.map((k) => `<option value="${k}">${esc(t(`BoostFor.${k}`))}</option>`).join("")}</select></div>` : ""),
     t("SpendOk"),
+    // what else Corruption is spent on
+    isCorruption(item) && pool > 0 ? { curse: cursesOffered() ? t("Curse") : undefined, glyph: glyphsOffered() ? t("Glyph") : undefined } : {},
   );
   if (!got) return;
+  if (got.curse) return castCurse(item);
+  if (got.glyph) return drawGlyph(item);
   const boost = boosts.find((k) => k === got.boost);
   // a boost costs one point
   const spend = boost ? 1 : Math.max(0, Math.min(pool, Math.trunc(Number(got.spend) || 0)));

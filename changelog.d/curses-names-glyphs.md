@@ -1,0 +1,2 @@
+- A hero's Corruption can lay a curse, its power worked out from the curse table, which the GM then lays on its victim; or draw a glyph, kept on the Inventory page until it goes off or the adventure ends.
+- The Journal page keeps a hero's true name, who was told, and the names they know. Calling on it once an adventure gives what the rules say, and Sorcery at one whose true name is known meets a lower Threshold.

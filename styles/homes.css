@@ -149,3 +149,26 @@
 .sots-extras.sots-between td select {
   min-width: 9rem;
 }
+
+/* a true name, and the names of others */
+.sots-extras .sots-names {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.sots-extras .sots-names > label {
+  display: grid;
+  grid-template-columns: 11rem 1fr;
+  align-items: center;
+}
+
+.sots-extras .sots-names-calls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.sots-extras .sots-names-calls > button {
+  width: auto;
+}

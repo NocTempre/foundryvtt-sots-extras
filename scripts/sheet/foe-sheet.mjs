@@ -27,6 +27,7 @@ import { pickPortrait } from "./art-picker.mjs";
 import { RedrawsParts } from "./parts.mjs";
 import { inTurn, KeepsTyping, saidOnly } from "./writes.mjs";
 import { sizeForFont } from "./scale.mjs";
+import { namesView } from "../rules/names.mjs";
 
 
 const FOE = "foe";
@@ -117,6 +118,7 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
       tagline: foe.tagline ?? "",
       notes: actor.system.notes ?? "",
       gmNotes: actor.system.gmNotes ?? "",
+      names: game.user?.isGM ? namesView(actor) : null,
     });
   }
 

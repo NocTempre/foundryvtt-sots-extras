@@ -1,0 +1,21 @@
+<section {{#unless glyphs}}hidden{{/unless}}>
+  {{#if glyphs}}
+  <h2 class="sots-banner">{{localize "SOTS-EXTRAS.Curse.Glyphs"}}</h2>
+  <div class="sots-box sots-notes sots-list">
+    {{#each glyphs}}
+    <div class="sots-ail" data-gear="{{id}}" data-item-id="{{id}}">
+      <div class="sots-ail-head">
+        <strong>{{name}}</strong>
+        <button type="button" class="sots-link" data-action="openLink" data-uuid="{{uuid}}" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Open'}}"><i class="fa-solid fa-book-open"></i></button>
+        <span>{{localize "SOTS-EXTRAS.Sheet.Ails.Power" n=power}}</span>
+        {{#if attack}}<span>{{localize "SOTS-EXTRAS.Curse.Rolled" n=attack}}</span>{{/if}}
+        {{#if lasts}}<span>{{localize "SOTS-EXTRAS.Curse.Holds"}}</span>{{/if}}
+      </div>
+      {{#if tests}}<p>{{tests}}</p>{{/if}}
+      {{#each lines}}<p><strong>{{label}}:</strong> {{text}}</p>{{/each}}
+      <button type="button" class="sots-remove" data-action="removeGear" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Remove'}}"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    {{/each}}
+  </div>
+  {{/if}}
+</section>

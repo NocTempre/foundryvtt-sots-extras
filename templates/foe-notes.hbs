@@ -7,6 +7,12 @@
   <div>
     <h2 class="sots-banner">{{localize "SOTS-EXTRAS.Foe.GMNotes"}}</h2>
     <div class="sots-box sots-notes"><textarea name="system.gmNotes" aria-label="{{localize 'SOTS-EXTRAS.Foe.GMNotes'}}">{{gmNotes}}</textarea></div>
+    {{#if names}}
+    <div class="sots-box sots-notes sots-names">
+      <label><span>{{localize "SOTS-EXTRAS.Names.Title"}}</span> <input type="text" class="sots-lined" name="flags.sots-extras.names.own" value="{{names.own}}" autocomplete="off"></label>
+      <label class="is-tall"><span>{{localize "SOTS-EXTRAS.Names.Known"}}</span> <textarea name="flags.sots-extras.names.known" rows="2">{{names.known}}</textarea></label>
+    </div>
+    {{/if}}
   </div>
   {{/if}}
 </section>

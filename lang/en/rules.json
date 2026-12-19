@@ -12,6 +12,7 @@
         "abilities": "Abilities",
         "maneuver": "Maneuvers",
         "corruption": "Corruption",
+        "names": "True names and glyphs",
         "health": "Health bands",
         "morale": "Morale bands",
         "defeat": "Injury and defeat",
@@ -42,6 +43,11 @@
         "internalStep": "and rises this much per Corruption point spent",
         "externalBase": "Externalized Corruption: allies' Morale test Difficulty starts at",
         "externalLoss": "Morale each ally loses on a failed test",
+        "trueNameTokens": "Refresh tokens a hero gets by calling on their true name",
+        "trueNameEase": "Sorcery at one whose true name is known: their Threshold is lower by",
+        "glyphSpot": "Difficulty to spot a glyph",
+        "glyphBypass": "Difficulty to pass a glyph for a scene, plus its power",
+        "glyphDisarm": "Difficulty to undo a glyph for good, plus its power",
         "healthTest": "Difficulty of the Health test on entering a band",
         "healthLasting": "Reaching {band2} raises them this much for the adventure",
         "moraleTest": "Difficulty of the Morale test on entering a band",
@@ -273,12 +279,17 @@
       "Surprised": "Surprised",
       "From": "Range from {a} to {b}",
       "Unset": "Range",
-      "Threshold": "Threshold {n}: {why}"
+      "Threshold": "Threshold {n}: {why}",
+      "TrueName": "true name −{n}"
     },
     "Between": {
       "Title": "Rest and time between adventures",
       "What": "What passes",
-      "Whats": { "rest": "A rest", "end": "The adventure ends", "begin": "The next adventure begins" },
+      "Whats": {
+        "rest": "A rest",
+        "end": "The adventure ends",
+        "begin": "The next adventure begins"
+      },
       "Days": "Days of rest",
       "Tokens": "Refresh tokens for each hero",
       "Points": "Advancement points for each hero",
@@ -306,14 +317,27 @@
       "Start": "Start a contest or chase",
       "Go": "Start",
       "Kind": "What it is",
-      "Kinds": { "chase": "Chase", "race": "Race", "contest": "Contest of two sides" },
+      "Kinds": {
+        "chase": "Chase",
+        "race": "Race",
+        "contest": "Contest of two sides"
+      },
       "Ability": "Tested with",
       "Rounds": "Rounds, for a race",
       "Who": "Who",
       "Side": "Side",
-      "Sides": { "a": "runs, or one side", "b": "pursues, or the other side" },
-      "SideChase": { "a": "runs", "b": "pursues" },
-      "SideOf": { "a": "one side", "b": "the other side" },
+      "Sides": {
+        "a": "runs, or one side",
+        "b": "pursues, or the other side"
+      },
+      "SideChase": {
+        "a": "runs",
+        "b": "pursues"
+      },
+      "SideOf": {
+        "a": "one side",
+        "b": "the other side"
+      },
       "NotIn": "not in it",
       "Difficulty": "Difficulty",
       "This": "This round",
@@ -346,7 +370,11 @@
       "Help": "Help with these points",
       "Points": "Points to help with",
       "Roll": "{name} rolls",
-      "Said": { "along": "{name} goes along.", "cannot": "{name} goes along and cannot pay: Difficulty +{raise}.", "help": "{name} helps with {n} points: +{add}." },
+      "Said": {
+        "along": "{name} goes along.",
+        "cannot": "{name} goes along and cannot pay: Difficulty +{raise}.",
+        "help": "{name} helps with {n} points: +{add}."
+      },
       "NoHero": "Choose another hero: assign a character or select its token.",
       "Answered": "{name} has answered already.",
       "TooFew": "Help takes at least 2 points, since one of them does not count."

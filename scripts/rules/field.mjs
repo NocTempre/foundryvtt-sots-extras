@@ -10,6 +10,7 @@ import { MODULE_ID } from "../sheet/pack.mjs";
 import { SOAK, THRESHOLD } from "../sheet/damage-math.mjs";
 import { onRelay, relay } from "../relay.mjs";
 import { bandBetween, coverPenalty, pairKey, shotAt, tagNumber, tooNear } from "./fight-math.mjs";
+import { knows } from "./name-math.mjs";
 import { statNow } from "./round-boost.mjs";
 import { rulesValues } from "./rules.mjs";
 import { getTable } from "./table-store.mjs";
@@ -69,6 +70,12 @@ export function thresholdAgainst(target, track, attacker, { ability, reach }) {
   if (cover) {
     total += cover;
     parts.push(t(cover < 0 ? "Exposed" : "Covered", { n: cover }));
+  }
+  // a sorcerer who knows the target's true name
+  const ease = int(rulesValues().trueNameEase);
+  if (ease && ability === "sorcery" && knows(attacker?.getFlag?.(MODULE_ID, "names")?.known, target.getFlag(MODULE_ID, "names")?.own)) {
+    total -= ease;
+    parts.push(t("TrueName", { n: ease }));
   }
   const at = them && us ? bandBetween(kept(combat).ranges, us.id, them.id) : 0;
   const rise = int(rulesValues().rangeRaise);

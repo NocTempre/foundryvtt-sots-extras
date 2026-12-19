@@ -8,6 +8,8 @@ import { MODULE_ID } from "../sheet/pack.mjs";
 import { add, read } from "../sheet/lists.mjs";
 import { wealthOf } from "../sheet/homes.mjs";
 import { addTokens, changePartyPools, partyPools } from "../sheet/pools.mjs";
+import { fading } from "./curses.mjs";
+import { namesOf } from "./names.mjs";
 import { rulesValues } from "./rules.mjs";
 import { getTable } from "./table-store.mjs";
 
@@ -33,6 +35,8 @@ function kept(actor) {
     pools: Object.fromEntries(actor.items.filter((/** @type {any} */ i) => /Ability$/.test(i.type)).map((/** @type {any} */ i) => [i.id, int(i.system.pool)])),
     sheet: foundry.utils.deepClone(Object.fromEntries(FIELDS.map((k) => [k, sheet[k] ?? null]))),
     lasting: { health: 0, morale: 0, ...actor.getFlag(MODULE_ID, "lasting") },
+    called: namesOf(actor).used,
+    glyphs: fading(actor).map((/** @type {any} */ i) => i.toObject()),
   };
 }
 
@@ -70,10 +74,13 @@ async function pass(actor, { what, days, points, level, pays }) {
   }
   if (what === "end") {
     await setPools(actor, full(actor, "generalAbility"));
+    const gone = fading(actor).map((/** @type {any} */ i) => i.id);
+    if (gone.length) await actor.deleteEmbeddedDocuments("Item", gone);
     await actor.update({ [`flags.${MODULE_ID}`]: { lasting: healed, sheet: { advanceEarned: Math.max(0, int(sheet.advanceEarned)) + points } } });
     return;
   }
   await setPools(actor, full(actor, "investigativeAbility"));
+  if (namesOf(actor).used) await actor.setFlag(MODULE_ID, "names", { used: false });
   await actor.setFlag(MODULE_ID, "sheet", {
     allegiances: read("allegiances", sheet.allegiances).map((a) => ({ ...a, pool: a.rating })),
     best: read("best", sheet.best).map((b) => ({ ...b, mark: false })),
@@ -145,6 +152,10 @@ async function onClick(event) {
     if (!actor) continue;
     await setPools(actor, /** @type {any} */ (was).pools);
     await actor.update({ [`flags.${MODULE_ID}`]: { lasting: /** @type {any} */ (was).lasting, sheet: /** @type {any} */ (was).sheet } });
+    const { called, glyphs } = /** @type {any} */ (was);
+    if (namesOf(actor).used !== Boolean(called)) await actor.setFlag(MODULE_ID, "names", { used: Boolean(called) });
+    const back = (glyphs ?? []).filter((/** @type {any} */ g) => !actor.items.get(g._id));
+    if (back.length) await actor.createEmbeddedDocuments("Item", back, { keepId: true });
   }
   const pool = partyPools().find((p) => p.id === flag.tokens?.pool);
   if (pool) await addTokens(pool.id, -Math.min(pool.value, flag.tokens.n));

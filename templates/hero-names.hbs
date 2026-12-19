@@ -1,0 +1,17 @@
+<section {{#unless names}}hidden{{/unless}}>
+  {{#if names}}
+  <h2 class="sots-banner">{{localize "SOTS-EXTRAS.Names.Title"}}</h2>
+  <div class="sots-box sots-notes sots-names">
+    <label><span>{{localize "SOTS-EXTRAS.Names.Mine"}}</span> <input type="text" class="sots-lined" name="flags.sots-extras.names.own" value="{{names.own}}" autocomplete="off"></label>
+    <label><span>{{localize "SOTS-EXTRAS.Names.Told"}}</span> <input type="text" class="sots-lined" name="flags.sots-extras.names.told" value="{{names.told}}" autocomplete="off"></label>
+    <label class="is-tall"><span>{{localize "SOTS-EXTRAS.Names.Known"}}</span> <textarea name="flags.sots-extras.names.known" rows="2">{{names.known}}</textarea></label>
+    {{#if names.calls}}
+    <div class="sots-names-calls">
+      <button type="button" data-action="callName" {{#if names.used}}disabled{{/if}}>{{localize "SOTS-EXTRAS.Names.Call"}}</button>
+      <label><input type="checkbox" name="flags.sots-extras.names.used" {{checked names.used}}> {{localize "SOTS-EXTRAS.Names.Used"}}</label>
+      {{#if names.tokens}}<button type="button" data-action="claimOwn">{{localize "SOTS-EXTRAS.Names.Claim" n=names.tokens}}</button>{{/if}}
+    </div>
+    {{/if}}
+  </div>
+  {{/if}}
+</section>

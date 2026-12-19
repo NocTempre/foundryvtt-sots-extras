@@ -202,7 +202,9 @@
         "hitThreshold": "Health Threshold",
         "moraleThreshold": "Morale Threshold"
       },
-      "DamageModifier": "Damage bonus on a hit"
+      "DamageModifier": "Damage bonus on a hit",
+      "Curse": "Lay a curse",
+      "Glyph": "Draw a glyph"
     },
     "Foe": {
       "Max": "Most",
@@ -439,7 +441,7 @@
       "Target": "the target",
       "Spare": "Who is hit",
       "SpareNone": "everyone there, friend and foe",
-      "SpareBy": "those I choose: 1 more {name}",
+      "SpareBy": "my choice (1 more {name})",
       "Does": "{formula} damage to each",
       "Adds": "{formula} more damage",
       "Nothing": "{n} Corruption does no damage there.",
@@ -458,6 +460,59 @@
       "Marked": "{name} is now corrupted: stage {n}.",
       "Already": "{name} already stands at stage {n}.",
       "NoScene": "No scene is active to mark."
+    },
+    "Names": {
+      "Title": "True name",
+      "Mine": "Mine",
+      "Told": "Who I told",
+      "Known": "True names I know, a line each",
+      "Call": "Call on it",
+      "Used": "Called on this adventure",
+      "Claim": "Claim my {n} tokens",
+      "Own": "my own tokens",
+      "CallTitle": "True name: {name}",
+      "For": "It gives",
+      "Gives": {
+        "tokens": "{n} Refresh tokens of my own",
+        "shape": "my true shape back",
+        "mind": "my own mind back"
+      },
+      "Did": {
+        "tokens": "{name} is called by their true name: {n} Refresh tokens of their own.",
+        "shape": "{name} is called by their true name, and takes their true shape again.",
+        "mind": "{name} is called by their true name, and thinks for themself again."
+      }
+    },
+    "Curse": {
+      "Title": "A curse from {name}",
+      "Victim": "On whom",
+      "Points": "Corruption points",
+      "When": "What makes it stronger or weaker",
+      "Words": "What it does",
+      "Escape": "What ends it",
+      "Power": "Power {n}",
+      "Cast": "Speak it",
+      "Name": "{name}'s curse",
+      "Says": "{name} curses {victim}: power {n}.",
+      "Someone": "someone",
+      "Lay": "Lay it on {victim}",
+      "NoVictim": "No actor is called {name}. Make the curse as an item and drop it on them.",
+      "Glyph": "Glyph",
+      "Glyphs": "Glyphs",
+      "GlyphTitle": "A glyph by {name}",
+      "GlyphName": "Name",
+      "Trigger": "What sets it off",
+      "Does": "What it does",
+      "Attack": "Sorcery result, if it attacks",
+      "Lasts": "It outlasts the adventure: 1 {name}",
+      "Draw": "Draw it",
+      "Rolled": "Sorcery {n}",
+      "Holds": "outlasts the adventure",
+      "Tests": {
+        "spot": "spot {n}",
+        "bypass": "pass {n}",
+        "disarm": "undo {n}"
+      }
     }
   },
   "TYPES": {

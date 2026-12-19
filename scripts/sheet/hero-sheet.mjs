@@ -27,6 +27,8 @@
 import { CIRCLES, GENDERS, INVESTIGATIVE, TALENT_CIRCLE, TRACKS, bubbles, circles, clickValue, hitTracks, routeFrom, routed, talentIn, trackCircles } from "./layout.mjs";
 import { ability, abilityKey, defaultRole, keysFor, roleOf } from "./abilities.mjs";
 import { affliction, ails, isGear } from "./afflictions.mjs";
+import { glyphsOf } from "../rules/curses.mjs";
+import { callName, claimOwn, namesView } from "../rules/names.mjs";
 import { addLine, changePage, heroPage, linesOf, makeJournal, removeLine, setLine } from "./hero-journal.mjs";
 import { add, isList, move, read, remove, update } from "./lists.mjs";
 import { groupAbilities, sortAfter } from "./groups.mjs";
@@ -271,13 +273,15 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       resist: HeroSheet.#onResist,
       reload: HeroSheet.guard(HeroSheet.#onReload),
       removeOrigin: HeroSheet.guard(HeroSheet.#onRemoveOrigin),
+      callName: HeroSheet.guard(HeroSheet.#onCallName),
+      claimOwn: HeroSheet.guard(HeroSheet.#onClaimOwn),
     },
   };
 
   /** The frame, then what it holds: a change redraws only the parts that show it (parts.mjs). */
   static PARTS = {
     sheet: { template: `modules/${MODULE_ID}/templates/hero-sheet.hbs`, scrollable: ["", ".sots-tabs-body"] },
-    ...Object.fromEntries(["who", "tracks", "investigative", "general", "side", "buckets", "advance", "gear", "spheres", "afflictions", "clues", "description", "corruption", "journal"].map((id) => [id, { template: `modules/${MODULE_ID}/templates/hero-${id}.hbs` }])),
+    ...Object.fromEntries(["who", "tracks", "investigative", "general", "side", "buckets", "advance", "gear", "spheres", "afflictions", "glyphs", "clues", "description", "corruption", "names", "journal"].map((id) => [id, { template: `modules/${MODULE_ID}/templates/hero-${id}.hbs` }])),
   };
 
   /** The page tabs under the sheet's fixed top; the full layout shows every page at once. */
@@ -413,6 +417,8 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
         resistLabel: a.resist ? t("Ails.Resist", { track: tracks.find((r) => r.key === a.resist.track)?.name ?? "", n: String(a.resist.difficulty) }) : "",
         lines: a.lines.map((/** @type {any} */ l) => ({ ...l, label: t(`Ails.Field.${l.field}`) })),
       })),
+      glyphs: glyphsOf(actor),
+      names: namesView(actor),
       iconicCount: actor.items.filter((/** @type {any} */ i) => isGear(i) && i.getFlag(MODULE_ID, "iconic")).length,
       spheres: read("spheres", sheet.spheres),
       changes: read("changes", sheet.changes),
@@ -972,6 +978,18 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
   }
 
   /** Takes the origin item off; the typed Profession or Ancestry line stays. */
+  /** The hero's true name is called on, once an adventure. */
+  /** @this {HeroSheet} */
+  static async #onCallName() {
+    await callName(this.document);
+  }
+
+  /** The tokens that gave go into a General pool. */
+  /** @this {HeroSheet} */
+  static async #onClaimOwn() {
+    await claimOwn(this.document);
+  }
+
   /** @this {HeroSheet} */
   static async #onRemoveOrigin() {
     await /** @type {any} */ (this.document).items.find(isOrigin)?.delete();

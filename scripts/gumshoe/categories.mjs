@@ -24,11 +24,12 @@ export const CATEGORIES = {
     fields: { difficulty: number("Difficulty"), resist: text("Resist"), stage1: text("Stage 1"), stage2: text("Stage 2"), stage3: text("Stage 3"), stage4: text("Stage 4"), stage5: text("Stage 5"), special: text("Special") },
   },
   curse: { name: "Curse", fields: { power: number("Power"), effect: text("Effect"), duration: text("Duration"), escape: text("Escape clause") } },
+  glyph: { name: "Glyph", fields: { trigger: text("Trigger"), effect: text("Effect"), power: number("Power"), attack: number("Sorcery result"), lasts: toggle("Outlasts the adventure") } },
   sphere: { name: "Sphere", fields: { health: toggle("Health"), morale: toggle("Morale") } },
 };
 
 /** Categories a hero carries: the gear list shows these and any the GM made, not a disease or a Sphere. */
-const NOT_CARRIED = new Set(["disease", "curse", "sphere"]);
+const NOT_CARRIED = new Set(["disease", "curse", "glyph", "sphere"]);
 export const isCarried = (/** @type {string} */ categoryId) => !NOT_CARRIED.has(categoryId);
 
 /**

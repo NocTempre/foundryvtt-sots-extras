@@ -56,6 +56,23 @@ export async function takeBackRefresh(actor) {
 }
 
 /**
+ * Refills a General ability with up to `n` tokens, no further than its
+ * rating: each restores the rules' points, and is spent whole.
+ * @param {any} ability
+ * @param {number} n
+ * @returns {Promise<{take: number, points: number}>} the tokens it took, and what they gave
+ */
+export async function refill(ability, n) {
+  const rate = rulesValues().refreshRate;
+  const was = num(ability.system.pool);
+  const take = typeof rate === "number" && rate >= 1 ? Math.min(num(n), Math.ceil(Math.max(0, num(ability.system.rating) - was) / rate)) : 0;
+  if (!take) return { take: 0, points: 0 };
+  const now = Math.min(num(ability.system.rating), was + take * Number(rate));
+  await ability.update({ "system.pool": now });
+  return { take, points: now - was };
+}
+
+/**
  * Takes up to `n` tokens from a pool into a hero's General ability, no
  * further than its rating; runs on the GM's client.
  * @param {{pool: string, item: string, n: number}} claim the pool's id, the ability's uuid, how many
@@ -64,48 +81,56 @@ async function claim({ pool, item, n }) {
   const ability = /** @type {any} */ (foundry.utils.fromUuidSync(String(item)));
   const from = partyPools().find((p) => p.id === pool);
   if (!ability || ability.type !== "generalAbility" || !from) return;
-  // each token restores the rules' points; a token is spent whole
-  const rate = rulesValues().refreshRate;
-  if (typeof rate !== "number" || rate < 1) return;
-  const room = Math.max(0, num(ability.system.rating) - num(ability.system.pool));
-  const take = Math.min(num(n), from.value, Math.ceil(room / rate));
+  const { take, points } = await refill(ability, Math.min(num(n), from.value));
   if (!take) return;
   await addTokens(from.id, -take);
-  const was = num(ability.system.pool);
-  await ability.update({ "system.pool": Math.min(num(ability.system.rating), was + take * rate) });
   await foundry.documents.ChatMessage.create(/** @type {any} */ ({
     speaker: foundry.documents.ChatMessage.getSpeaker({ actor: ability.parent }),
-    content: `<div class="sots-extras sots-refresh-card"><p>${esc(t("Claimed", { name: ability.parent?.name ?? "", n: take, pool: from.name || t("Pool"), ability: ability.name, points: num(ability.system.pool) - was }))}</p></div>`,
+    content: `<div class="sots-extras sots-refresh-card"><p>${esc(t("Claimed", { name: ability.parent?.name ?? "", n: take, pool: from.name || t("Pool"), ability: ability.name, points }))}</p></div>`,
   }));
 }
 
 /**
- * Asks which General ability to refill, and by how much, from a party pool.
+ * Asks which General ability to refill from a party pool, and by how much.
  * @param {any} actor the hero
  * @param {string} poolId
  */
 export async function claimRefresh(actor, poolId) {
+  const pool = partyPools().find((p) => p.id === poolId);
+  const got = await askClaim(actor, pool?.name || t("Pool"), pool?.value ?? 0);
+  if (pool && got) await relay("claim", { pool: pool.id, ...got });
+}
+
+/**
+ * The claim itself: which ability, and how many of the tokens there are.
+ * @param {any} actor
+ * @param {string} name the pool's
+ * @param {number} most
+ * @returns {Promise<{item: string, n: number}|null>}
+ */
+export async function askClaim(actor, name, most) {
   if (typeof rulesValues().refreshRate !== "number") {
     ui.notifications?.info(t("NoRate"));
-    return;
+    return null;
   }
-  if (chasing()) return void ui.notifications?.info(t("Held"));
-  const pool = partyPools().find((p) => p.id === poolId);
+  if (chasing()) {
+    ui.notifications?.info(t("Held"));
+    return null;
+  }
   const abilities = (actor?.items ?? []).filter((/** @type {any} */ i) => i.type === "generalAbility" && !i.system.linkToResource && num(i.system.pool) < num(i.system.rating));
-  if (!pool?.value || !abilities.length) {
+  if (!most || !abilities.length) {
     ui.notifications?.info(t("Nothing"));
-    return;
+    return null;
   }
   const got = /** @type {any} */ (await DialogV2.prompt(/** @type {any} */ ({
-    window: { title: t("ClaimTitle", { pool: pool.name || t("Pool") }) },
+    window: { title: t("ClaimTitle", { pool: name }) },
     classes: ["sots-extras", "sots-roll-dialog"],
     content: `<div class="form-group"><label>${esc(t("Ability"))}</label><select name="item">${abilities.map((/** @type {any} */ i) => `<option value="${esc(i.uuid)}">${esc(i.name)} (${num(i.system.pool)}/${num(i.system.rating)})</option>`).join("")}</select></div>
-<div class="form-group"><label>${esc(t("Tokens"))}</label><input name="n" type="number" min="1" max="${pool.value}" step="1" value="1"></div>`,
+<div class="form-group"><label>${esc(t("Tokens"))}</label><input name="n" type="number" min="1" max="${most}" step="1" value="1"></div>`,
     ok: { label: t("Claim"), callback: (/** @type {any} */ _e, /** @type {any} */ button) => Object.fromEntries(new FormData(button.form).entries()) },
     rejectClose: false,
   })));
-  if (!got) return;
-  await relay("claim", { pool: pool.id, item: String(got.item), n: num(got.n) });
+  return got ? { item: String(got.item), n: num(got.n) } : null;
 }
 
 export function registerRefresh() {

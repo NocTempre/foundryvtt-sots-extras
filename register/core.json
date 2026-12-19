@@ -5230,6 +5230,61 @@
           },
           "pattern": "Difficulty (\\d+)"
         },
+        "trueNameTokens": {
+          "op": "value",
+          "page": 137,
+          "box": {
+            "x0": 300,
+            "y0": 272,
+            "x1": 580,
+            "y1": 280
+          },
+          "pattern": "gain (\\d+) Refresh"
+        },
+        "trueNameEase": {
+          "op": "value",
+          "page": 138,
+          "box": {
+            "x0": 40,
+            "y0": 520.5,
+            "x1": 300,
+            "y1": 528.5
+          },
+          "pattern": "as (\\d+) less"
+        },
+        "glyphSpot": {
+          "op": "value",
+          "page": 140,
+          "box": {
+            "x0": 300,
+            "y0": 416.7,
+            "x1": 580,
+            "y1": 424.7
+          },
+          "pattern": "Difficulty (\\d+)"
+        },
+        "glyphBypass": {
+          "op": "value",
+          "page": 140,
+          "box": {
+            "x0": 300,
+            "y0": 559.7,
+            "x1": 580,
+            "y1": 567.7
+          },
+          "pattern": "is (\\d+) \\+"
+        },
+        "glyphDisarm": {
+          "op": "value",
+          "page": 140,
+          "box": {
+            "x0": 300,
+            "y0": 598.7,
+            "x1": 580,
+            "y1": 606.7
+          },
+          "pattern": "is (\\d+) \\+"
+        },
         "restHeals": {
           "op": "value",
           "page": 95,

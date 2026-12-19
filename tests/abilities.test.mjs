@@ -16,9 +16,9 @@ test("an item's key is its flag, never its name", () => {
 });
 
 test("a printed ability starts with the role the sheet prints for it", () => {
-  assert.deepEqual(defaultRole("warfare"), { hurts: ["health"], heals: "", dodgeable: true, corruption: false, talentUse: "", choose: false, track: "", chain: 0, drain: [], tags: [] });
+  assert.deepEqual(defaultRole("warfare"), { hurts: ["health"], heals: "", dodgeable: true, corruption: false, talentUse: "", choose: false, track: "", drain: [], tags: [] });
   assert.deepEqual(defaultRole("sorcery").hurts, ["health", "morale"]);
-  assert.deepEqual(defaultRole("sway"), { hurts: ["morale"], heals: "morale", dodgeable: false, corruption: false, talentUse: "", choose: false, track: "", chain: 0, drain: [], tags: [] });
+  assert.deepEqual(defaultRole("sway"), { hurts: ["morale"], heals: "morale", dodgeable: false, corruption: false, talentUse: "", choose: false, track: "", drain: [], tags: [] });
   assert.equal(defaultRole("bind-wounds").heals, "health");
   assert.equal(defaultRole("athletics").talentUse, "dodge");
   assert.equal(defaultRole("corruption").corruption, true);
@@ -29,7 +29,7 @@ test("an item's role is its flag, never its key or name", () => {
   const typed = { name: "Warfare", flags: { m: { key: "warfare" } } };
   assert.deepEqual(roleOf(typed, "m").hurts, []);
   const own = { name: "Knife throwing", flags: { m: { key: "", role: { hurts: ["health", "nonsense"], dodgeable: 1 } } } };
-  assert.deepEqual(roleOf(own, "m"), { hurts: ["health"], heals: "", dodgeable: true, corruption: false, talentUse: "", choose: false, track: "", chain: 0, drain: [], tags: [] });
+  assert.deepEqual(roleOf(own, "m"), { hurts: ["health"], heals: "", dodgeable: true, corruption: false, talentUse: "", choose: false, track: "", drain: [], tags: [] });
 });
 
 test("a key is offered only for the item's own kind", () => {

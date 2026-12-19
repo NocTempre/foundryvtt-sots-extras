@@ -30,7 +30,6 @@
         "talentUse": "heal",
         "choose": false,
         "track": "",
-        "chain": 0,
         "drain": [],
         "tags": []
       }

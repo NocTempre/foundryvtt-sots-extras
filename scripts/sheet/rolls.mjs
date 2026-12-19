@@ -181,7 +181,7 @@ export async function spendInvestigative(item) {
  */
 export async function rollDamage({ actor, name, ability, modifier = 0, fixed = 0, targets, spent = 0, crit = false, tracks, dodgeable, route }) {
   const role = { ...(tracks ? { tracks } : {}), ...(dodgeable !== undefined ? { dodgeable } : {}), ...(route ? { route } : {}) };
-  if (fixed > 0) return post(actor, String(fixed), t("DamageFlavor", { name }), { kind: "damage", ability, name, targets, ...role });
+  if (fixed > 0) return post(actor, String(fixed), t("DamageFlavor", { name }), { kind: "damage", ability, targets, ...role });
   // the dice a hit earned: the attack's spend sets the die's floor, a critical adds a die
   const earned = damageFormula({ spent, crit, extraDice: 0, modifier: 0 });
   // a sorcerer may spend Corruption for exceptional damage: a die and a bonus each
@@ -217,7 +217,7 @@ export async function rollDamage({ actor, name, ability, modifier = 0, fixed = 0
     await addressCorruption(actor, points);
   }
   const mod = Math.trunc(Number(got.modifier) || 0);
-  await post(actor, mod ? `${dice} + ${mod}` : dice, t("DamageFlavor", { name }), { kind: "damage", ability, name, targets, ...role });
+  await post(actor, mod ? `${dice} + ${mod}` : dice, t("DamageFlavor", { name }), { kind: "damage", ability, targets, ...role });
 }
 
 /**

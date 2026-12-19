@@ -196,8 +196,6 @@ test("damage names its target and applies itself less Armor; an attack reads the
     await thrown.locator("[data-sots-apply=health]").click();
     await expect(thrown.locator(".sots-card-done")).toHaveText(`${knifeTaken} applied to Health`);
     await expect.poll(foeHealth).toBe(10 - knifeTaken);
-    // nothing follows a hit unless the GM gave its ability more targets to go on to
-    await expect(thrown.locator("[data-sots-follow]")).toHaveCount(0);
 
     // an Investigative ability may hurt too (a dragon's lore and its breath): one checkbox gives it the crossed swords; its name still spends, the swords attack
     await gm.evaluate((hero) => {

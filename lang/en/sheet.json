@@ -122,7 +122,6 @@
           "health": "Health",
           "morale": "Morale"
         },
-        "Chain": "More targets its damage may go on to",
         "Drain": "Pools a hit empties first, in order (highest-general, or an ability key)",
         "Tags": "Damage types (words, commas between)"
       },
@@ -225,10 +224,6 @@
       "Dodge": "Dodge with {ability} (Difficulty {n})",
       "Dodged": "dodged",
       "DamageLine": "damage ({formula}), less the target's Armor or Grit",
-      "Follow": "Send the damage on to your targets (up to {n})",
-      "Followed": "Sent on",
-      "FollowNone": "Target who the damage goes on to first: someone not already hit.",
-      "FollowFlavor": "{name}, going on",
       "Drained": "{n} from {name}",
       "Undo": "Undo",
       "Less": "({total} − {name} {soak})",

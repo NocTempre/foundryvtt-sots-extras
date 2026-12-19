@@ -38,8 +38,8 @@ test("the committed pack source matches the layout (run tools/sheet-pack.mjs)", 
 });
 
 test("a route is read from words or lists, and kept off a card when it does nothing", () => {
-  assert.deepEqual(routeFrom({ chain: "2", drain: "highest-general, sorcery", tags: ["fire", " "] }), { chain: 2, drain: ["highest-general", "sorcery"], tags: ["fire"] });
-  assert.deepEqual(routeFrom(undefined), { chain: 0, drain: [], tags: [] });
-  assert.deepEqual(routed({ chain: 0 }), {});
-  assert.deepEqual(routed({ chain: 1 }), { route: { chain: 1, drain: [], tags: [] } });
+  assert.deepEqual(routeFrom({ drain: "highest-general, sorcery", tags: ["fire", " "] }), { drain: ["highest-general", "sorcery"], tags: ["fire"] });
+  assert.deepEqual(routeFrom(undefined), { drain: [], tags: [] });
+  assert.deepEqual(routed({ drain: [] }), {});
+  assert.deepEqual(routed({ tags: ["fire"] }), { route: { drain: [], tags: ["fire"] } });
 });

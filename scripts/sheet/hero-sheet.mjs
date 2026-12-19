@@ -477,7 +477,6 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       row(t("Does.Dodgeable"), check("dodgeable", role.dodgeable, t("Does.Yes"))),
       ...(general ? [row(t("Does.HealsLabel"), select("heals", role.heals, ["", "health", "morale"])), row(t("Does.TalentLabel"), select("talentUse", role.talentUse, ["", "dodge", "heal"]))] : [row(t("Does.Corruption"), check("corruption", role.corruption, t("Does.Yes")))]),
       ...(role.choose ? [row(t("Does.TrackLabel"), select("track", role.track, ["", "health", "morale"]))] : []),
-      row(t("Does.Chain"), `<input type="number" name="chain" min="0" step="1" value="${role.chain}">`),
       row(t("Does.Drain"), `<input type="text" name="drain" value="${esc(role.drain.join(", "))}" placeholder="highest-general">`),
       row(t("Does.Tags"), `<input type="text" name="tags" value="${esc(role.tags.join(", "))}">`),
     ].join("");

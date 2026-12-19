@@ -49,16 +49,15 @@ export const CHOOSES_TRACK = ["Spot Frailty"];
  * whether its hits can be dodged, whether its pool is the hero's Corruption,
  * what using its Talent does, and, for an ability the hero picks Health or
  * Morale for at creation (`choose`), the pick (`track`). How a hit's damage
- * travels: how many more targets it may be sent on to (`chain`), the pools
- * it drains before the track takes the rest (`drain`, DRAINS or an ability
- * key), and the tags it carries (`tags`, for rules to check). The GM edits it
- * on the hero sheet; the printed abilities start with the role below.
+ * lands: the pools it drains before the track takes the rest (`drain`, DRAINS
+ * or an ability key), and the tags it carries (`tags`, for rules to check).
+ * The GM edits it on the hero sheet; the printed abilities start with the role below.
  * @typedef {{hurts: ("health"|"morale")[], heals: ""|"health"|"morale", dodgeable: boolean, corruption: boolean, talentUse: ""|"dodge"|"heal", choose: boolean, track: ""|"health"|"morale"} & Route} Role
  */
 
 /**
- * How a hit's damage travels, on an ability's role or an attack item.
- * @typedef {{chain: number, drain: string[], tags: string[]}} Route
+ * How a hit's damage lands, on an ability's role or an attack item.
+ * @typedef {{drain: string[], tags: string[]}} Route
  */
 
 /** The pools a hit may drain that are picked when the damage lands, not named by key. */
@@ -71,7 +70,7 @@ export const DRAINS = ["highest-general"];
  */
 export function routeFrom(r) {
   const words = (/** @type {unknown} */ v) => (Array.isArray(v) ? v : typeof v === "string" ? v.split(",") : []).map((w) => String(w).trim()).filter(Boolean);
-  return { chain: Math.max(0, Math.trunc(Number(r?.chain) || 0)), drain: words(r?.drain), tags: words(r?.tags) };
+  return { drain: words(r?.drain), tags: words(r?.tags) };
 }
 
 /**
@@ -133,7 +132,7 @@ const GROUP_ICONS = /** @type {Record<string, string>} */ ({ social: "drama-mask
  */
 export function routed(from) {
   const route = routeFrom(from);
-  return route.chain || route.drain.length || route.tags.length ? { route } : {};
+  return route.drain.length || route.tags.length ? { route } : {};
 }
 
 /** Circles the sheet prints: per investigative ability, per General ability, the track's ends, per Allegiance line. */

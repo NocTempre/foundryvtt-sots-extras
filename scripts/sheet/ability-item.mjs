@@ -48,8 +48,7 @@ export class AbilityItemData extends foundry.abstract.TypeDataModel {
       // the tracks a hit hurts
       tracks: new f.ArrayField(new f.StringField({ choices: ["health", "morale"] })),
       dodgeable: new f.BooleanField({ initial: false }),
-      // how a hit's damage travels: more targets it may go on to, pools it drains first, its tags
-      chain: int(0),
+      // how a hit's damage lands: the pools it drains first, its tags
       drain: new f.ArrayField(new f.StringField({ blank: false })),
       tags: new f.ArrayField(new f.StringField({ blank: false })),
       // what using a Talent does

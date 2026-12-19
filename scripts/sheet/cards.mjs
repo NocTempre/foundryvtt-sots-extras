@@ -26,7 +26,7 @@ const t = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTR
 const esc = (/** @type {string} */ s) => foundry.utils.escapeHTML(String(s));
 const num = (/** @type {unknown} */ v) => Math.trunc(Number(v) || 0);
 
-/** @typedef {{kind: "attack"|"damage", ability: string, name?: string, modifier?: number, fixed?: number, targets: {uuid: string, name: string}[], applied?: Record<string, number>, bonus?: number, penalty?: number, rating?: number, maneuver?: string, choices?: Record<string, {accept: boolean, n: number}>, dodged?: Record<string, boolean>, extra?: any, tracks?: ("health"|"morale")[], dodgeable?: boolean, damage?: {formula: string, total: number}, route?: import("./layout.mjs").Route, hop?: number, chained?: string[], followed?: boolean, drained?: Record<string, {name: string, n: number}[]>, undo?: Record<string, {rest: number, pools: {id: string, n: number}[]}>, thresholds?: {health: number, morale: number}[]}} Card */
+/** @typedef {{kind: "attack"|"damage", ability: string, name?: string, modifier?: number, fixed?: number, targets: {uuid: string, name: string}[], applied?: Record<string, number>, bonus?: number, penalty?: number, rating?: number, maneuver?: string, choices?: Record<string, {accept: boolean, n: number}>, dodged?: Record<string, boolean>, extra?: any, tracks?: ("health"|"morale")[], dodgeable?: boolean, damage?: {formula: string, total: number}, route?: import("./layout.mjs").Route, drained?: Record<string, {name: string, n: number}[]>, undo?: Record<string, {rest: number, pools: {id: string, n: number}[]}>, thresholds?: {health: number, morale: number}[]}} Card */
 
 /** Dodges under way: the Athletics test's ability uuid, to the attack card and target it answers. */
 const dodges = new Map();
@@ -287,36 +287,6 @@ const poolsOf = (actor) =>
     .map((i) => ({ id: String(i.id), key: String(i.getFlag(MODULE_ID, "key") ?? ""), pool: num(i.system.pool), general: i.type === "generalAbility" }));
 
 /**
- * Sends a card's damage on to the roller's new targets: a damage card of the
- * same total, one hop further along the route. A card is followed up once.
- * @param {any} message
- */
-async function followUp(message) {
-  const card = /** @type {Card|undefined} */ (message.getFlag(MODULE_ID, "card"));
-  if (!card || !message.isOwner || card.followed || !mayFollow(card)) return;
-  const chained = [...(card.chained ?? []), ...card.targets.map((x) => x.uuid)];
-  const room = num(card.route?.chain) - num(card.hop);
-  const targets = /** @type {any[]} */ ([...(game.user?.targets ?? [])])
-    .map((token) => ({ uuid: String(token.document?.uuid), name: String(token.name) }))
-    .filter((x) => !chained.includes(x.uuid))
-    .slice(0, room);
-  if (!targets.length) {
-    ui.notifications?.warn(t("FollowNone"), { console: false });
-    return;
-  }
-  await message.setFlag(MODULE_ID, "card", { ...card, followed: true });
-  const roll = await new foundry.dice.Roll(String(cardTotal(message, card))).evaluate();
-  const next = { kind: "damage", ability: card.ability, name: card.name, targets, tracks: tracksOf(card), route: card.route, hop: num(card.hop) + targets.length, chained };
-  await roll.toMessage(/** @type {any} */ ({ speaker: message.speaker, flavor: t("FollowFlavor", { name: card.name ?? "" }), flags: { [MODULE_ID]: { card: next } } }));
-}
-
-/**
- * Whether a card's damage may go on: its route has hops left and some of it was applied.
- * @param {Card} card
- */
-const mayFollow = (card) => num(card.route?.chain) > num(card.hop) && Object.keys(card.applied ?? {}).length > 0;
-
-/**
  * Takes points off a target's track, no lower than its least.
  * @param {any} actor
  * @param {"health"|"morale"} track
@@ -453,14 +423,6 @@ function render(message, html) {
     note.textContent = t("Extra", { n: extra });
     box.append(note);
   }
-  // the damage may go on to more targets, as its route allows: the roller targets them and sends it
-  if (mayFollow(card)) {
-    const line = document.createElement("div");
-    line.className = "sots-card-extra";
-    const left = num(card.route?.chain) - num(card.hop);
-    line.innerHTML = card.followed ? `<span class="sots-card-done">${esc(t("Followed"))}</span>` : `<button type="button" data-sots-follow ${message.isOwner ? "" : "disabled"}>${esc(t("Follow", { n: left }))}</button>`;
-    box.append(line);
-  }
   // the damage the hit rolled, on the same card
   if (card.kind === "attack" && card.damage) {
     const line = document.createElement("div");
@@ -552,15 +514,6 @@ function onClick(event) {
     if (!message) return;
     undo.disabled = true;
     void undoApply(message, Number(undo.dataset.at), undo.dataset.sotsUndo === "morale" ? "morale" : "health");
-    return;
-  }
-  const follow = /** @type {HTMLElement} */ (event.target)?.closest?.("[data-sots-follow]");
-  if (follow instanceof HTMLButtonElement && !follow.disabled) {
-    const id = follow.closest("[data-message-id]")?.getAttribute("data-message-id");
-    const message = id ? game.messages?.get(id) : null;
-    if (!message) return;
-    follow.disabled = true;
-    void followUp(message);
     return;
   }
   const button = /** @type {HTMLElement} */ (event.target)?.closest?.("[data-sots-apply]");

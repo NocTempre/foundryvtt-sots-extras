@@ -131,22 +131,6 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     await drawer(gm, "clues");
     await gm.screenshot({ path: `${SHOTS}/screen-gm.png` });
     await player.screenshot({ path: `${SHOTS}/screen-player.png` });
-    // the viewed scene's accent, Night, edges the top of the screen on both seats
-    const lit = [...new Set(await Promise.all([gm, player].map((p) => p.evaluate(() => /** @type {any} */ (game).scenes.viewed?.id))))].filter(Boolean);
-    expect(lit.length).toBeGreaterThan(0);
-    const accent = (/** @type {string|null} */ color) => gm.evaluate(async ([ids, c]) => {
-      for (const id of /** @type {string[]} */ (ids)) await /** @type {any} */ (game).scenes.get(id).update({ "flags.sots-extras.accent": c ?? "" });
-    }, /** @type {const} */ ([lit, color]));
-    const edge = (/** @type {import("@playwright/test").Page} */ p) => p.locator("#sots-extras-dashboard").evaluate((el) => getComputedStyle(el).boxShadow);
-    await accent("#5b7fd0");
-    try {
-      for (const p of [gm, player]) await expect.poll(() => edge(p)).toContain("rgb(91, 127, 208)");
-      await gm.screenshot({ path: `${SHOTS}/accent-gm.png` });
-      await player.screenshot({ path: `${SHOTS}/accent-player.png` });
-    } finally {
-      await accent(null);
-    }
-    for (const p of [gm, player]) await expect.poll(() => edge(p)).toBe("none");
 
     // the GM's Map switch is the table's: both middles draw the scenes by their links, inside the screen
     await rail(gm, "map");

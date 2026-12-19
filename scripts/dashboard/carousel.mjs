@@ -1,7 +1,7 @@
 /**
  * The fight's carousel: every combatant's portrait in a row across the top of
  * the play area, on every seat, while a combat runs. Whoever is up is drawn
- * larger and ringed in the scene's accent; who has acted this round fades,
+ * larger and ringed; who has acted this round fades,
  * the defeated are struck through. Each portrait is Foundry's combat tracker
  * entry drawn larger: the tracker builds it (thumbnail, visibility, defeated,
  * effects) and handles it, so a hover lights the token, a click selects and

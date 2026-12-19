@@ -26,5 +26,4 @@ neutral key (docs/IP.md).
 | Build budgets and advancement costs (schema groups build, advance) | hero sheet Advancement points | core book | Rules values form; each hero's Advancement points earned and spent on the hero sheet | 1 (homes), 2 (automation) |
 | Lifestyle levels: name, Wealth cost, Repute (scripts/rules/tables/lifestyle.mjs) | hero sheet Lifestyle pick | core book | Rules values form, a row per level; the hero's Wealth and Lifestyle level on the hero sheet | 1 (homes), 2 (automation) |
 | Sheet colours: key, label, colour (scripts/rules/tables/palette.mjs) | hero sheet marks | module seed (its own picks) | Rules values form, a row per colour | 1 |
-| Scene accents: name, colour (scripts/rules/tables/scene-accents.mjs) | a Scene's Accent setting, as ready-made picks; the Scene keeps the colour | module seed (its own pick) | Rules values form, a row per accent | 1 |
 | table7 (group holdings) | its sheet | a web post | (to build with it) | 3+ |

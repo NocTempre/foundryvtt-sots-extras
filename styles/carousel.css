@@ -1,6 +1,6 @@
 /* The fight's carousel, on every seat: a row across the top of the map or the
    canvas, or the whole fight over the scene screen's stage. Whoever is up
-   grows and takes the scene's accent; who has acted fades. */
+   grows and is ringed; who has acted fades. */
 .sots-extras.sots-carousel {
   /* over the scene screen (2), under Foundry's frame (30) */
   position: fixed;
@@ -109,8 +109,8 @@
 .sots-extras.sots-carousel .is-now .sots-carousel-face {
   width: 4.5rem;
   height: 4.5rem;
-  border-color: var(--sots-extras-accent, var(--sots-extras-live));
-  box-shadow: 0 0 0.75rem var(--sots-extras-accent, var(--sots-extras-live));
+  border-color: var(--sots-extras-live);
+  box-shadow: 0 0 0.75rem var(--sots-extras-live);
 }
 
 .sots-extras.sots-carousel .is-now .sots-carousel-name {
@@ -241,8 +241,8 @@
 }
 
 .sots-extras.sots-carousel .sots-carousel-turn.is-card.is-now {
-  outline: 3px solid var(--sots-extras-accent, var(--sots-extras-live));
-  box-shadow: 0 0 2rem var(--sots-extras-accent, var(--sots-extras-live));
+  outline: 3px solid var(--sots-extras-live);
+  box-shadow: 0 0 2rem var(--sots-extras-live);
 }
 
 .sots-extras.sots-carousel .is-card .sots-carousel-face {

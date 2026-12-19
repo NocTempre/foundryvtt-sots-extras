@@ -1,1 +1,0 @@
-- A scene's accent colour, picked in its settings, edges the hero sheets and the scene screen while it is viewed; the mood frames and mood art are gone.

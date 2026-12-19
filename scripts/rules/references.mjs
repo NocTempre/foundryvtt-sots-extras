@@ -98,8 +98,8 @@ function contentOf(id) {
   return rows.length ? { page, heads: columns.map((c) => game.i18n?.localize(`SOTS-EXTRAS.Rules.Table.${id}.${c.key}`) ?? c.key), rows: rows.map((r) => columns.map((c) => ({ text: String(r[c.key] ?? ""), prose: c.type === "text" }))) } : { page };
 }
 
-/** Bands side by side, and rows with prose in them, open wider; a prose column no row fills is not shown and takes no room. */
-const wide = (/** @type {string} */ id) => TABLES[id]?.reference?.layout === "bands" || Boolean(contentOf(id).rows?.[0]?.some((c) => c.prose));
+/** Bands side by side, rows with prose in them, and a column for each of several heroes open wider; a prose column no row fills is not shown and takes no room. */
+const wide = (/** @type {string} */ id) => TABLES[id]?.reference?.layout === "bands" || Boolean(contentOf(id).rows?.[0]?.some((c, _i, row) => c.prose || row.length > 4));
 
 /** One quick reference's panel. */
 class ReferenceApp extends HandlebarsApplicationMixin(ApplicationV2) {

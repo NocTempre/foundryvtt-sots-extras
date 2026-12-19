@@ -22,6 +22,8 @@ import { chaptersOf, flowOf } from "./adventure.mjs";
  * @property {string} has a pattern some paragraph under an entry's name matches, so a heading over anything else is passed by
  * @property {Record<string, string>} [labelled] a field by the pattern its own paragraph opens with; what follows is its value, or the whole of a paragraph that is nothing else
  * @property {{field: string, from: string, pattern: string}} [tail] a field the page sets at the end of another one's line; group 1 is the value
+ * @property {Record<string, string>} [tags] a weapon's tags by the pattern that gives each one's number
+ * @property {string} [weapon] the pattern that gives a weapon its damage modifier; an entry without it is no weapon
  * @property {Record<string, string[]>} [found] a field by patterns looked for in the entry's text, the first that matches; its group 1 is the value
  * @property {Record<string, string>} [marks] a yes or no, by a pattern looked for in the entry's first paragraph, which is then not text
  * @property {({page: number} & Box)[]} [boxes] text set apart in a box, left out
@@ -31,7 +33,7 @@ import { chaptersOf, flowOf } from "./adventure.mjs";
  * A chapter's entries, each with its fields and the HTML of the text that is none of them.
  * @param {Record<number, Run[]>} pages
  * @param {Entries} at
- * @returns {{name: string, page: number, fields: Record<string, string|boolean>, html: string}[]}
+ * @returns {{name: string, page: number, fields: Record<string, string|boolean>, html: string, weapon?: {modifier: number, tags: string[], text: string}}[]}
  */
 export function entriesOf(pages, at) {
   /** @type {Record<number, Box[]>} */
@@ -63,7 +65,10 @@ export function entriesOf(pages, at) {
     }
     const whole = rest.map((b) => b.text).join(" ");
     for (const [field, patterns] of Object.entries(at.found ?? {})) fields[field] = patterns.map((p) => whole.match(new RegExp(p))?.[1]).find(Boolean) ?? "";
-    return { name: head.text, page: head.page ?? 0, fields, html: chaptersOf(text, head.text)[0]?.html ?? "" };
+    const modifier = at.weapon ? whole.match(new RegExp(at.weapon))?.[1] : undefined;
+    const tags = Object.entries(at.tags ?? {}).flatMap(([tag, pattern]) => { const n = whole.match(new RegExp(pattern))?.[1]; return n ? [`${tag} ${n}`] : []; });
+    const weapon = modifier === undefined ? {} : { weapon: { modifier: Number(modifier), tags, text: text.map((b) => b.text).join("\n\n") } };
+    return { name: head.text, page: head.page ?? 0, ...weapon, fields, html: chaptersOf(text, head.text)[0]?.html ?? "" };
   });
 }
 

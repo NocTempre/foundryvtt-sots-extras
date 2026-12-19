@@ -70,7 +70,7 @@
   {{/if}}
   <label class="sots-clue-field">
     <span>{{localize "SOTS-EXTRAS.Foe.Note"}}</span>
-    <input type="text" name="system.note" value="{{system.note}}" {{#unless editable}}disabled{{/unless}}>
+    <textarea name="system.note" rows="{{#if isAttack}}6{{else}}2{{/if}}" {{#unless editable}}disabled{{/unless}}>{{system.note}}</textarea>
   </label>
   <div class="sots-clue-field sots-special-ref">
     <span>{{localize "SOTS-EXTRAS.Special.Ref"}}</span>

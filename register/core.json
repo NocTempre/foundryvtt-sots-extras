@@ -6356,6 +6356,18 @@
           "field": "kind",
           "from": "cost",
           "pattern": "\\s(Mundane|Alchemical|Sorcerous)$"
+        },
+        "found": {
+          "armor": [
+            "you have Armor (\\d+)"
+          ],
+          "swim": [
+            "tests to swim rises by \\+(\\d+)"
+          ],
+          "meets": [
+            "only (have to meet|meet) the",
+            "acts as a (standard) shield"
+          ]
         }
       }
     },
@@ -6392,6 +6404,23 @@
           "field": "kind",
           "from": "cost",
           "pattern": "\\s(Mundane|Alchemical|Sorcerous)$"
+        },
+        "found": {
+          "grit": [
+            "gain Grit (\\d+)\\."
+          ],
+          "corruption": [
+            "you (\\d+) bonus Corruption"
+          ],
+          "maneuver": [
+            "Maneuver.s Difficulty is raised by \\+(\\d+)"
+          ]
+        },
+        "weapon": "Damage Modifier \\+(\\d+)\\b",
+        "tags": {
+          "Stun": "Difficulty to resist is raised by \\+(\\d+)",
+          "Armor-piercing": "ignore (\\d+) points of a foe.s Armor",
+          "Exposed": "lowering your Health Threshold by (\\d+)"
         }
       }
     },
@@ -6490,6 +6519,36 @@
           "pages": [
             120,
             127
+          ],
+          "split": 303,
+          "top": 60,
+          "bottom": 770,
+          "headings": [
+            32,
+            14,
+            13
+          ],
+          "left": 30,
+          "right": 580,
+          "gap": 1.25,
+          "labels": "^Affects:"
+        },
+        "has": "^Affects:",
+        "marks": {
+          "health": "Health",
+          "morale": "Morale"
+        }
+      }
+    },
+    "sphere2": {
+      "kind": "equipment",
+      "page": 238,
+      "category": "sphere",
+      "entries": {
+        "flow": {
+          "pages": [
+            238,
+            239
           ],
           "split": 303,
           "top": 60,

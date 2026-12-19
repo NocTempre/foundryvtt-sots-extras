@@ -40,6 +40,11 @@
   opacity: 1;
 }
 
+.sots-extras .sots-with-gear {
+  grid-column: 1 / -1;
+  font-style: italic;
+}
+
 .sots-extras .sots-iconic-count {
   margin: 0.25rem 0 0;
   font-size: 0.8125rem;

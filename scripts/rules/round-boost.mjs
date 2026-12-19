@@ -7,6 +7,7 @@
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { rulesValues } from "./rules.mjs";
+import { withWorn } from "./worn.mjs";
 
 /** The stats a spend can raise, and the rules value each takes. */
 export const BOOSTS = /** @type {const} */ ({ armor: "spendSoak", grit: "spendSoak", hitThreshold: "spendThreshold", moraleThreshold: "spendThreshold" });
@@ -71,7 +72,7 @@ async function keep(actor, more) {
 export const halvedNow = (/** @type {any} */ actor) => keptNow(actor)?.half === true;
 
 /**
- * A stat as it stands this round: the sheet's value, raised by any boost
+ * A stat as it stands this round: the sheet's value with what is worn, raised by any boost
  * bought this round.
  * @param {any} actor
  * @param {string} key a stats key: hitThreshold, moraleThreshold, armor or grit
@@ -79,7 +80,7 @@ export const halvedNow = (/** @type {any} */ actor) => keptNow(actor)?.half === 
  */
 export function statNow(actor, key) {
   const kept = keptNow(actor);
-  const base = num(actor?.system?.stats?.[key]) + (key === "hitThreshold" || key === "moraleThreshold" ? num(kept?.threshold) : 0);
+  const base = withWorn(actor, key) + (key === "hitThreshold" || key === "moraleThreshold" ? num(kept?.threshold) : 0);
   if (!kept?.stats?.[key]) return base;
   const by = rulesValues()[BOOSTS[/** @type {Boost} */ (key)]];
   if (typeof by !== "number") return base;

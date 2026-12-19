@@ -12,12 +12,14 @@ const number = (/** @type {string} */ name) => /** @type {Field} */ ({ name, typ
 const toggle = (/** @type {string} */ name) => /** @type {Field} */ ({ name, type: "checkbox", default: false });
 
 const carried = () => ({ cost: text("Cost"), kind: text("Kind"), location: text("Location") });
+/** What gear gives while it is on (scripts/rules/worn.mjs). */
+const guards = () => ({ armor: number("Armor"), grit: number("Grit"), exposed: number("Lowers Health Threshold by"), swim: number("Raises tests to swim by"), meets: toggle("A dodge need only meet the attack") });
 
 /** @type {Record<string, Category>} by id; `general` is the one the system starts with */
 export const CATEGORIES = {
   general: { name: "Gear", fields: carried() },
-  protective: { name: "Protective Gear", fields: carried() },
-  sorcerous: { name: "Sorcerous Gear", fields: carried() },
+  protective: { name: "Protective Gear", fields: { ...carried(), ...guards() } },
+  sorcerous: { name: "Sorcerous Gear", fields: { ...carried(), ...guards(), corruption: number("Corruption points it lends"), maneuver: number("Raises a Maneuver's Difficulty by") } },
   poison: { name: "Poison", fields: { cost: text("Cost"), onset: text("Onset"), test: text("Test"), minor: text("Minor"), severe: text("Severe") } },
   disease: {
     name: "Disease",

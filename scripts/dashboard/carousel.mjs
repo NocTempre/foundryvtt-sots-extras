@@ -26,6 +26,7 @@ import { aidFor, setAid } from "../rules/teamwork.mjs";
 import { bringWave, comesInWaves } from "../rules/waves.mjs";
 import { change as changeWard, loreOf, wardsOf, weaveWard } from "../rules/wards.mjs";
 import { attackOf, isAbilityItem, useSpecial } from "../sheet/ability-item.mjs";
+import { withWorn } from "../rules/worn.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -63,7 +64,7 @@ function cardOf(c, now, turns) {
   const card = { img: String(actor?.img || c.img), state: c === now ? t(c.isOwner && !game.user?.isGM ? "YourTurn" : "UpNow") : "", own: Boolean(c.isOwner) };
   if (!c.isOwner || !actor) return card;
   const foe = actor.type !== "pc";
-  const stat = (/** @type {any} */ who, /** @type {string} */ k) => int(who?.system?.stats?.[k]);
+  const stat = (/** @type {any} */ who, /** @type {string} */ k) => withWorn(who, k);
   // a foe with no such track has no Threshold there to say
   const thresholdSaid = (/** @type {any} */ who, /** @type {"health"|"morale"} */ k) => (lacksTrack(who, k) ? "–" : String(stat(who, THRESHOLD[k])));
   /** @type {any[]} */

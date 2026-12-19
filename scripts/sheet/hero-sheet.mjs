@@ -27,6 +27,7 @@
 import { CIRCLES, GENDERS, INVESTIGATIVE, TALENT_CIRCLE, TRACKS, bubbles, circles, clickValue, hitTracks, routeFrom, routed, talentIn, trackCircles } from "./layout.mjs";
 import { ability, abilityKey, defaultRole, keysFor, roleOf } from "./abilities.mjs";
 import { affliction, ails, isGear } from "./afflictions.mjs";
+import { isWorn, wear, wearable, withWorn } from "../rules/worn.mjs";
 import { glyphsOf } from "../rules/curses.mjs";
 import { callName, claimOwn, namesView } from "../rules/names.mjs";
 import { addLine, changePage, heroPage, linesOf, makeJournal, removeLine, setLine } from "./hero-journal.mjs";
@@ -273,6 +274,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       takePoison: HeroSheet.guard(HeroSheet.#onTakePoison),
       resist: HeroSheet.#onResist,
       reload: HeroSheet.guard(HeroSheet.#onReload),
+      wear: HeroSheet.guard(HeroSheet.#onWear),
       removeOrigin: HeroSheet.guard(HeroSheet.#onRemoveOrigin),
       callName: HeroSheet.guard(HeroSheet.#onCallName),
       claimOwn: HeroSheet.guard(HeroSheet.#onClaimOwn),
@@ -361,6 +363,8 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
     });
     const stats = actor.system.stats ?? {};
     const bands = heroBands(actor);
+    // a stat that what is worn changes says what it comes to, beside the hero's own
+    const worn = (/** @type {string} */ stat) => (withWorn(actor, stat) === Math.trunc(Number(stats[stat]) || 0) ? "" : t("WithGear", { n: withWorn(actor, stat) }));
     const lasting = /** @type {Record<string, number>} */ (actor.getFlag(MODULE_ID, "lasting") ?? {});
     const tracks = TRACKS.map(({ name, key, threshold, soak, soakLabel }) => {
       const item = byKey.get(key);
@@ -374,7 +378,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       // each circle shaded by the band it falls in, as the quick reference darkens its bands
       const edges = edgesOf(getTable(`${key}Bands`));
       const marked = trackCircles(pool, rating).map((c) => ({ ...c, band: edges ? bandOf(c.n, edges) : 0 }));
-      return { name, key, id: item?.id ?? "", missing: !item, rating, pool, circles: marked, threshold, thresholdValue: stats[threshold] ?? 0, soak, soakLabel, soakValue: stats[soak] ?? 0, status, lasting: rest > 0 ? rest : 0, noted: Boolean(status) || rest > 0 || breaks, breaks, broken: Math.trunc(Number(sheet.broken) || 0) };
+      return { name, key, id: item?.id ?? "", missing: !item, rating, pool, circles: marked, threshold, thresholdValue: stats[threshold] ?? 0, soak, soakLabel, soakValue: stats[soak] ?? 0, thresholdWorn: worn(threshold), soakWorn: worn(soak), status, lasting: rest > 0 ? rest : 0, noted: Boolean(status) || rest > 0 || breaks, breaks, broken: Math.trunc(Number(sheet.broken) || 0) };
     });
     // a hero with no abilities at all can take the sheet's; one who removed some chose to
     const missing = investigative.length || generalItems.length ? 0 : abilityGroups().flatMap((g) => g.abilities).length + tracks.filter((r) => r.missing).length;
@@ -412,7 +416,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       anyBand: tracks.some((r) => r.noted),
       // the colours the sheet marks things with, from the rules' palette and the ability groups
       colors: { general: groupColor("General") },
-      gear: actor.items.filter(isGear).sort((/** @type {any} */ a, /** @type {any} */ b) => a.sort - b.sort).map((/** @type {any} */ i) => ({ id: i.id, name: i.name, uuid: i.uuid, unloaded: i.getFlag(MODULE_ID, "unloaded") === true, told: Boolean(isAbilityItem(i, "attack") || i.system.notes || Object.values(i.system.fields ?? {}).some(Boolean)), poison: i.system.categoryId === "poison", iconic: Boolean(i.getFlag(MODULE_ID, "iconic")) })),
+      gear: actor.items.filter(isGear).sort((/** @type {any} */ a, /** @type {any} */ b) => a.sort - b.sort).map((/** @type {any} */ i) => ({ id: i.id, name: i.name, uuid: i.uuid, unloaded: i.getFlag(MODULE_ID, "unloaded") === true, wearable: wearable(i) || isWorn(i), worn: isWorn(i), told: Boolean(isAbilityItem(i, "attack") || i.system.notes || Object.values(i.system.fields ?? {}).some(Boolean)), poison: i.system.categoryId === "poison", iconic: Boolean(i.getFlag(MODULE_ID, "iconic")) })),
       afflictions: actor.items.filter(ails).map(affliction).map((/** @type {any} */ a) => ({
         ...a,
         resistLabel: a.resist ? t("Ails.Resist", { track: tracks.find((r) => r.key === a.resist.track)?.name ?? "", n: String(a.resist.difficulty) }) : "",
@@ -1042,6 +1046,13 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
   /** @this {HeroSheet} */
   static async #onTakePoison(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
     await /** @type {any} */ (this.document).items.get(target.closest("[data-gear]")?.getAttribute("data-gear") ?? "")?.setFlag(MODULE_ID, "taken", true);
+  }
+
+  /** Gear is put on or taken off; what it does counts while it is on. */
+  /** @this {HeroSheet} */
+  static async #onWear(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    const item = /** @type {any} */ (this.document).items.get(target.closest("[data-gear]")?.getAttribute("data-gear") ?? "");
+    if (item) await wear(item);
   }
 
   /** A weapon that was shot is loaded again. */

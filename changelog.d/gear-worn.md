@@ -1,0 +1,3 @@
+- Gear counts while it is worn or held: a button on its line puts it on, and its Armor, Grit, penalties and dodges count until it comes off. One thing goes in one place.
+- Sorcerous gear lends its Corruption points to Sorcery, and a token or a stunning weapon makes a Maneuver harder to resist.
+- The core book's sorcerous weapons come in as weapons, with their damage and text.

@@ -33,5 +33,6 @@
     <input type="number" name="system.stats.{{soak}}" value="{{soakValue}}" aria-label="{{soakLabel}}">
     {{/each}}
     <span class="sots-mini bottom-left">Threshold</span><span class="sots-mini bottom-right">Grit</span>
+    {{#each tracks}}{{#if thresholdWorn}}<span class="sots-mini sots-with-gear">{{name}} Threshold {{thresholdWorn}}</span>{{/if}}{{#if soakWorn}}<span class="sots-mini sots-with-gear">{{soakLabel}} {{soakWorn}}</span>{{/if}}{{/each}}
   </div>
 </section>

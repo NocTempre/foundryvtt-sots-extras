@@ -22,6 +22,7 @@ import { hitTracks, routeFrom, routed } from "./layout.mjs";
 import { rulesValues } from "../rules/rules.mjs";
 import { gmHere, onRelay, relay } from "../relay.mjs";
 import { halvedNow, statNow } from "../rules/round-boost.mjs";
+import { wornFor } from "../rules/worn.mjs";
 import { FLAG as WARDS, drawOn, wardOver, warded } from "../rules/wards.mjs";
 import { reachOf, soakAgainst, thresholdAgainst } from "../rules/field.mjs";
 import { aidFor, alsoNear, giveAid, spendAid } from "../rules/teamwork.mjs";
@@ -35,7 +36,7 @@ const num = (/** @type {unknown} */ v) => Math.trunc(Number(v) || 0);
 const teamSays = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Team.${key}`, data) ?? key;
 const wardSays = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Ward.${key}`, data) ?? key;
 
-/** @typedef {{kind: "attack"|"damage", ability: string, name?: string, modifier?: number, fixed?: number, spent?: number, targets: {uuid: string, name: string}[], applied?: Record<string, number>, bonus?: number, penalty?: number, rating?: number, maneuver?: string, choices?: Record<string, {accept: boolean, n: number, tested?: boolean}>, dodged?: Record<string, boolean>, extra?: any, tracks?: ("health"|"morale")[], dodgeable?: boolean, damage?: import("./rolls.mjs").Damage, own?: Record<string, import("./rolls.mjs").Damage>, aid?: Record<string, {n: number, dice: number, by: string}>, help?: {id: string, name: string}|null, helped?: {dice: number, foe: string}, eased?: Record<string, number>, route?: import("./layout.mjs").Route, drained?: Record<string, {name: string, n: number}[]>, undo?: Record<string, {rest: number, pools: {id: string, n: number}[], ward?: string}>, thresholds?: {health: number, morale: number}[], why?: {health: string, morale: string}[], ranges?: number[], penaltyWhy?: string, weapon?: string}} Card */
+/** @typedef {{kind: "attack"|"damage", ability: string, raised?: number, name?: string, modifier?: number, fixed?: number, spent?: number, targets: {uuid: string, name: string}[], applied?: Record<string, number>, bonus?: number, penalty?: number, rating?: number, maneuver?: string, choices?: Record<string, {accept: boolean, n: number, tested?: boolean}>, dodged?: Record<string, boolean>, extra?: any, tracks?: ("health"|"morale")[], dodgeable?: boolean, damage?: import("./rolls.mjs").Damage, own?: Record<string, import("./rolls.mjs").Damage>, aid?: Record<string, {n: number, dice: number, by: string}>, help?: {id: string, name: string}|null, helped?: {dice: number, foe: string}, eased?: Record<string, number>, route?: import("./layout.mjs").Route, drained?: Record<string, {name: string, n: number}[]>, undo?: Record<string, {rest: number, pools: {id: string, n: number}[], ward?: string}>, thresholds?: {health: number, morale: number}[], why?: {health: string, morale: string}[], ranges?: number[], penaltyWhy?: string, weapon?: string}} Card */
 
 /** Dodges under way: the Athletics test's ability uuid, to the attack card and target it answers. */
 const dodges = new Map();
@@ -51,6 +52,13 @@ function dodger(actor) {
   const item = actor.items?.find((/** @type {any} */ i) => i.type === "generalAbility" && roleOf(i, MODULE_ID).talentUse === "dodge");
   return item && num(item.system.rating) >= rank ? item : null;
 }
+
+/**
+ * The Difficulty of dodging an attack.
+ * @param {any} actor
+ * @param {number} total the attack's
+ */
+const dodgeAt = (actor, total) => total + (wornFor(actor, "meets").length ? 0 : 1);
 
 /**
  * Marks a target as having dodged the attack.
@@ -70,7 +78,7 @@ const pending = new Map();
  * Hands the test dialog's bonus and the attacker's rating to the card the
  * system is about to post for that ability.
  * @param {string} uuid the ability
- * @param {{bonus: number, penalty: number, rating: number, maneuver: string, help?: {id: string, name: string}|null, extra?: any, weapon?: string, penaltyWhy?: string}} attack
+ * @param {{bonus: number, penalty: number, rating: number, maneuver: string, raised?: number, help?: {id: string, name: string}|null, extra?: any, weapon?: string, penaltyWhy?: string}} attack
  */
 export function pendAttack(uuid, attack) {
   pending.set(uuid, attack);
@@ -321,7 +329,7 @@ const cardTotal = (message, card, at) => (card.kind === "attack" ? num((card.own
  * @param {Card} card
  * @param {number} at
  */
-const refused = (message, card, at) => Math.max(0, attackTotal(message, card) - num(rulesValues().maneuverLoss) - num(card.eased?.[at]) * num(rulesValues().maneuverEase));
+const refused = (message, card, at) => Math.max(0, attackTotal(message, card) + num(card.raised) - num(rulesValues().maneuverLoss) - num(card.eased?.[at]) * num(rulesValues().maneuverEase));
 
 /**
  * The foes this attack may still strike besides, with its own sender's client asking.
@@ -465,7 +473,7 @@ async function resistManeuver(message, uuid, track) {
   const card = /** @type {Card} */ (message.getFlag(MODULE_ID, "card"));
   const actor = actorOf(uuid);
   if (!card?.maneuver || !actor?.isOwner || !optionOn("maneuverTest")) return;
-  const difficulty = attackTotal(message, card);
+  const difficulty = attackTotal(message, card) + num(card.raised);
   const decide = (/** @type {boolean} */ passed, /** @type {string} */ test) => {
     if (message.isOwner) return chooseManeuver(message, uuid, track, !passed, true);
     return relay("resisted", { message: message.id, uuid, track, test });
@@ -568,7 +576,7 @@ function render(message, html) {
         body += `<span class="${hit ? "is-hit" : "is-miss"}">${esc(t(hit ? "Hit" : "Miss", { track: t(track), threshold }))}${crit && !card.maneuver && !card.own ? ` <b class="is-crit">${esc(t("Critical"))}</b>` : ""}</span>${card.why?.[at]?.[track] ? ` <span class="sots-card-sum">(${esc(card.why[at][track])})</span>` : ""}`;
         // a hero with the Athletics Talent may dodge a Warfare hit
         // (until the hit's damage is on them)
-        if (hit && dodgeableOf(card) && card.applied?.[appliedKey(at, track)] === undefined && dodger(actor)) body += `<button type="button" data-sots-dodge="${at}" ${actor.isOwner ? "" : "disabled"}>${esc(t("Dodge", { n: total + 1, ability: String(dodger(actor)?.name ?? "") }))}</button>`;
+        if (hit && dodgeableOf(card) && card.applied?.[appliedKey(at, track)] === undefined && dodger(actor)) body += `<button type="button" data-sots-dodge="${at}" ${actor.isOwner ? "" : "disabled"}>${esc(t("Dodge", { n: dodgeAt(actor, total), ability: String(dodger(actor)?.name ?? "") }))}</button>`;
         // the damage rolled with the attack: one click puts it on this target
         if (hit && card.damage) body += applyButton(message, card, at, target, actor, track, cardTotal(message, card, at));
         // a maneuver that hit: its defender accepts the effect or takes the damage
@@ -725,9 +733,9 @@ function onClick(event) {
     const at = Number(dodge.dataset.sotsDodge);
     const item = card ? dodger(actorOf(card.targets[at]?.uuid ?? "")) : null;
     if (!item?.isOwner) return;
-    // the Athletics result must beat the attack: a Difficulty one higher
+    // the Athletics result must beat the attack: a Difficulty one higher, unless a shield makes meeting it enough
     dodges.set(item.uuid, { message: message.id, at });
-    void rollTest(item, { difficulty: attackTotal(message, /** @type {Card} */ (card)) + 1 });
+    void rollTest(item, { difficulty: dodgeAt(item.parent, attackTotal(message, /** @type {Card} */ (card))) });
     return;
   }
   const resist = /** @type {HTMLElement} */ (event.target)?.closest?.("[data-sots-resist]");
@@ -804,7 +812,7 @@ function stampTest(message) {
   const rating = attack?.rating ?? num(ability.system?.rating);
   // an ability the hero has no rank in hits more weakly
   const modifier = num(weapon?.system.damage.modifier) - (rating ? 0 : num(rulesValues().unratedDamage));
-  message.updateSource({ [`flags.${MODULE_ID}.card`]: { kind: "attack", ability: key, name: String(ability.name), targets, ...(weapon ? { weapon: weapon.id, ranges: [...weapon.system.ranges] } : {}), ...(weapon || modifier ? { modifier } : {}), tracks: hitTracks(role), dodgeable: role.dodgeable, ...route, bonus: attack?.bonus ?? 0, penalty: attack?.penalty ?? 0, rating, ...(attack?.penaltyWhy ? { penaltyWhy: attack.penaltyWhy } : {}), ...(attack?.extra ? { extra: attack.extra } : {}), ...(attack?.maneuver ? { maneuver: attack.maneuver } : attack?.help ? { help: attack.help } : {}) } });
+  message.updateSource({ [`flags.${MODULE_ID}.card`]: { kind: "attack", ability: key, name: String(ability.name), targets, ...(weapon ? { weapon: weapon.id, ranges: [...weapon.system.ranges] } : {}), ...(weapon || modifier ? { modifier } : {}), tracks: hitTracks(role), dodgeable: role.dodgeable, ...route, bonus: attack?.bonus ?? 0, penalty: attack?.penalty ?? 0, rating, ...(attack?.penaltyWhy ? { penaltyWhy: attack.penaltyWhy } : {}), ...(attack?.extra ? { extra: attack.extra } : {}), ...(attack?.maneuver ? { maneuver: attack.maneuver, ...(attack.raised ? { raised: attack.raised } : {}) } : attack?.help ? { help: attack.help } : {}) } });
 }
 
 export function registerCards() {
@@ -833,7 +841,7 @@ export function registerCards() {
     const user = game.users?.get(userId);
     // the GM checks the test was the defender's own, and that it beat the attack
     if (!message || !test || !actor || !user || test.author?.id !== userId || !actor.testUserPermission(user, "OWNER")) return;
-    if (num(test.rolls?.[0]?.total) <= attackTotal(message, /** @type {Card} */ (card))) return;
+    if (num(test.rolls?.[0]?.total) < dodgeAt(actor, attackTotal(message, /** @type {Card} */ (card)))) return;
     return markDodged(message, Number(data.at));
   });
   // a defender's choice on a card they cannot write: the GM checks the defender is theirs

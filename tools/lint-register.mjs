@@ -110,7 +110,7 @@ for (const file of fs.existsSync(DIR) ? fs.readdirSync(DIR).filter((f) => f.ends
     if (e.kind === "equipment") {
       // a chapter of entries, each with labelled lines over its text, in one of the module's equipment categories
       only(`${where} ${key}`, e, ["kind", "page", "category", "entries"]);
-      only(`${where} ${key} entries`, e.entries, ["flow", "has"], ["labelled", "tail", "found", "marks", "boxes"]);
+      only(`${where} ${key} entries`, e.entries, ["flow", "has"], ["labelled", "tail", "found", "marks", "boxes", "weapon", "tags"]);
       only(`${where} ${key} flow`, e.entries.flow, ["pages", "split", "top", "bottom", "headings"], ["left", "right", "omit", "labels", "gap"]);
       const fields = CATEGORIES[e.category]?.fields;
       if (!fields) problems.push(`${where} ${key}: no equipment category ${e.category}`);

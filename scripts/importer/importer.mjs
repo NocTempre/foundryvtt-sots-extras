@@ -448,7 +448,7 @@ async function readSections(entry, pdf, cache) {
 async function readEquipment(entry, pdf, cache) {
   const at = /** @type {import("./sections.mjs").Entries} */ (entry.entries);
   const shape = CATEGORIES[String(entry.category)]?.fields ?? {};
-  return entriesOf(await pagesOf([at.flow.pages], pdf, cache), at).map((e) => ({ ...e, fields: Object.fromEntries(Object.entries(e.fields).map(([field, value]) => [field, shape[field]?.type === "number" ? Number(value) || 0 : value])) }));
+  return entriesOf(await pagesOf([at.flow.pages], pdf, cache), at).map((e) => ({ ...e, fields: Object.fromEntries(Object.entries(e.fields).map(([field, value]) => [field, shape[field]?.type === "number" ? Number(value) || 0 : shape[field]?.type === "checkbox" ? Boolean(value) : value])) }));
 }
 
 /**
@@ -466,11 +466,21 @@ async function writeEquipment(reg, key, entry, pdf, cache) {
   if (!list.length) return { name: key, misses: ["entries"] };
   await ensureCategories();
   const categoryId = String(entry.category);
-  return putItems(reg, categoryId, CATEGORIES[categoryId].name, list.map((e) => ({ name: e.name, type: "equipment", page: e.page, system: { categoryId, fields: e.fields, notes: e.html } })));
+  return putItems(reg, categoryId, CATEGORIES[categoryId].name, list.map((e) => (e.weapon ? { name: e.name, type: ABILITY_ITEM, page: e.page, system: { ...weaponSystem(e.weapon.modifier, e.weapon.tags), price: String(e.fields.cost ?? ""), note: e.weapon.text } } : { name: e.name, type: "equipment", page: e.page, system: { categoryId, fields: e.fields, notes: e.html } })));
 }
 
 /** The combat ability a book's weapons are used with. */
 const WEAPONS_WITH = "warfare";
+
+/**
+ * A weapon as the module's attack item keeps it.
+ * @param {number} modifier
+ * @param {string[]} tags
+ */
+function weaponSystem(modifier, tags) {
+  const { hurts, dodgeable } = defaultRole(WEAPONS_WITH);
+  return { kind: "attack", ability: WEAPONS_WITH, damage: { modifier, fixed: 0 }, tracks: hurts, dodgeable, tags };
+}
 
 /**
  * The weapons of an entry's table.
@@ -494,8 +504,7 @@ async function readWeapons(entry, pdf, cache) {
 async function writeWeapons(reg, key, entry, pdf, cache) {
   const list = await readWeapons(entry, pdf, cache);
   if (!list.length) return { name: key, misses: ["table"] };
-  const { hurts, dodgeable } = defaultRole(WEAPONS_WITH);
-  return putItems(reg, String(entry.category), t(`Weapons.${entry.category}`), list.map((w) => ({ name: w.name, type: ABILITY_ITEM, page: entry.page, system: { kind: "attack", ability: WEAPONS_WITH, damage: { modifier: w.modifier, fixed: 0 }, tracks: hurts, dodgeable, tags: w.tags, size: w.size, price: w.price, ranges: w.ranges } })));
+  return putItems(reg, String(entry.category), t(`Weapons.${entry.category}`), list.map((w) => ({ name: w.name, type: ABILITY_ITEM, page: entry.page, system: { ...weaponSystem(w.modifier, w.tags), size: w.size, price: w.price, ranges: w.ranges } })));
 }
 
 /**

@@ -26,6 +26,7 @@ import { rulesValues } from "../rules/rules.mjs";
 import { getTable } from "../rules/table-store.mjs";
 import { levelOf, levelsOf } from "../rules/levels.mjs";
 import { heroPenalty } from "../rules/band-watch.mjs";
+import { lent, maneuverHelp, spendLent, wornFor } from "../rules/worn.mjs";
 import { addressCorruption, isCorruption } from "../rules/corruption.mjs";
 import { buyCorruption, corruptionFields, corruptionSpend, strikeArea } from "../rules/area.mjs";
 import { castCurse, cursesOffered, drawGlyph, glyphsOffered } from "../rules/curses.mjs";
@@ -116,6 +117,11 @@ export async function rollTest(item, options = {}) {
   const best = combat && "bestBonus" in rules ? read("best", sheet.best).filter((e) => !e.mark && e.text) : [];
   const pointBonus = combat ? rules.attackSpendBonus : rules.generalSpendBonus;
   const points = typeof pointBonus === "number" ? (actor?.items ?? []).filter((/** @type {any} */ i) => i.type === "investigativeAbility" && Number(i.system.pool) > 0) : [];
+  // what the gear on the hero does here: points it lends to Sorcery, weight in the water, help with a Maneuver
+  const lends = key === "sorcery" && typeof pointBonus === "number" ? lent(actor) : [];
+  const swim = key === "athletics" ? wornFor(actor, "swim")[0] : undefined;
+  const maneuvers = combat && ("maneuverLoss" in rules || optionOn("maneuverTest"));
+  const aids = maneuvers ? maneuverHelp(actor, weapons) : [];
   const choose = (/** @type {string} */ label, /** @type {string} */ name, /** @type {{id: string, label: string}[]} */ options) =>
     options.length ? `<div class="form-group"><label>${esc(label)}</label><select name="${name}"><option value="">${esc(t("None"))}</option>${options.map((o) => `<option value="${esc(o.id)}">${esc(o.label)}</option>`).join("")}</select></div>` : "";
   const got = await ask(
@@ -131,8 +137,10 @@ export async function rollTest(item, options = {}) {
       (raise.total ? `<p class="sots-roll-raise">${esc(t("Raised", { n: raise.total, why: raise.parts.join(", ") }))}</p>` : "") +
       (help.bonus ? `<p class="sots-roll-aid">${esc(t("Helped", { n: help.bonus }))}</p>` : "") +
       choose(t("Best", { n: rules.bestBonus }), "best", best.map((e) => ({ id: e.id, label: e.text }))) +
-      choose(t("Point", { n: pointBonus }), "point", points.flatMap((/** @type {any} */ i) => Array.from({ length: key === "sorcery" && isCorruption(i) ? Number(i.system.pool) : 1 }, (_, n) => ({ id: `${i.id}:${n + 1}`, label: n ? `${i.name} ×${n + 1} (+${(n + 1) * Number(pointBonus)})` : `${i.name} (${i.system.pool})` })))) +
-      (combat && ("maneuverLoss" in rules || optionOn("maneuverTest")) ? field(t("Maneuver"), "maneuver", "", { type: "text", placeholder: t("ManeuverHint") }) : "") +
+      choose(t("Point", { n: pointBonus }), "point", points.flatMap((/** @type {any} */ i) => Array.from({ length: key === "sorcery" && isCorruption(i) ? Number(i.system.pool) : 1 }, (_, n) => ({ id: `${i.id}:${n + 1}`, label: n ? `${i.name} ×${n + 1} (+${(n + 1) * Number(pointBonus)})` : `${i.name} (${i.system.pool})` }))).concat(lends.flatMap((w) => Array.from({ length: w.n }, (_, n) => ({ id: `${w.id}:${n + 1}`, label: `${w.name} ×${n + 1} (+${(n + 1) * Number(pointBonus)})` }))))) +
+      (swim ? `<div class="form-group"><label>${esc(t("Swim", { n: swim.n, name: swim.name }))}</label><input type="checkbox" name="swim"></div>` : "") +
+      (maneuvers ? field(t("Maneuver"), "maneuver", "", { type: "text", placeholder: t("ManeuverHint") }) : "") +
+      choose(t("ManeuverAid"), "aid", aids.map((w) => ({ id: w.id, label: `${w.name} (+${w.n})` }))) +
       (combat ? teamField(actor) + damageFields(actor) : ""),
     t("Roll"),
     // Bind Wounds and Sway also spend points to restore a track: the second button
@@ -166,12 +174,24 @@ export async function rollTest(item, options = {}) {
     await point.update({ "system.pool": Number(point.system.pool) - n });
     if (isCorruption(point)) await addressCorruption(actor, n);
   }
+  const loan = lends.find((w) => w.id === pointId);
+  if (loan) {
+    const n = Math.max(1, Math.min(loan.n, Number(pointCount) || 1));
+    bonus += n * /** @type {number} */ (pointBonus);
+    await spendLent(actor.items.get(loan.id), n);
+    await addressCorruption(actor, n);
+  }
+  if (swim && got.swim) {
+    raise.total += swim.n;
+    raise.parts.push(t("Swimming", { n: swim.n, name: swim.name }));
+  }
+  const aid = aids.find((w) => w.id === got.aid);
   // the system rolls 1d6 plus the spend against the Difficulty; a bonus lowers
   // it and the bands raise it, so its verdict and the card's hit lines agree
   const against = typed === "" ? null : Math.trunc(Number(typed));
   const weapon = weapons.find((w) => w.id === got.weapon) ?? held;
   const allies = combat ? alliesOf(actor) : [];
-  if (combat) pendAttack(item.uuid, { ...(weapon ? { weapon: weapon.id } : {}), ...(hinder.total ? { penaltyWhy: raise.parts.join(", ") } : {}), bonus, penalty: raise.total, rating: Number(item.system.rating ?? 0), help: allies.find((a) => a.id === got.help) ?? null, maneuver: String(got.maneuver ?? "").trim(), extra: damageExtra(got) });
+  if (combat) pendAttack(item.uuid, { ...(weapon ? { weapon: weapon.id } : {}), ...(hinder.total ? { penaltyWhy: raise.parts.join(", ") } : {}), bonus, penalty: raise.total, rating: Number(item.system.rating ?? 0), help: allies.find((a) => a.id === got.help) ?? null, maneuver: String(got.maneuver ?? "").trim(), ...(aid ? { raised: aid.n } : {}), extra: damageExtra(got) });
   // (a d6 always reaches 1, so the Difficulty need not show below it)
   const sent = against === null ? null : Math.max(Math.min(1, against), against - bonus + raise.total);
   // the card says how it was made, so the system's number and the module's line agree

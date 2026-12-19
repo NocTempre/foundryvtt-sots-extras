@@ -80,6 +80,9 @@ async function pass(actor, { what, days, points, level, pays }) {
     return;
   }
   await setPools(actor, full(actor, "investigativeAbility"));
+  // what gear lends comes back with the hero's own points
+  const spent = actor.items.filter((/** @type {any} */ i) => i.getFlag(MODULE_ID, "lent"));
+  if (spent.length) await actor.updateEmbeddedDocuments("Item", spent.map((/** @type {any} */ i) => ({ _id: i.id, [`flags.${MODULE_ID}.lent`]: 0 })));
   if (namesOf(actor).used) await actor.setFlag(MODULE_ID, "names", { used: false });
   await actor.setFlag(MODULE_ID, "sheet", {
     allegiances: read("allegiances", sheet.allegiances).map((a) => ({ ...a, pool: a.rating })),

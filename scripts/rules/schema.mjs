@@ -63,6 +63,7 @@ export const RULES = [
   { key: "buildGeneral", group: "build", page: "SotS p. 11" },
   { key: "buildTracks", group: "build", page: "SotS p. 11" },
   { key: "buildTrackMin", group: "build", page: "SotS p. 11" },
+  { key: "buildBonus", group: "build", page: "SotS p. 19" },
   { key: "buildAllies", group: "build", page: "SotS p. 11" },
   { key: "buildEnemies", group: "build", page: "SotS p. 11" },
   { key: "advancePoints", group: "advance", page: "SotS p. 98" },

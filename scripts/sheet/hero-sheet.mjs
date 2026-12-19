@@ -44,6 +44,7 @@ import { getTable, paletteColor, RULES_SETTING } from "../rules/table-store.mjs"
 import { bandOf, edgesOf } from "../rules/bands.mjs";
 import { spendAdvance, spendsOffered } from "./advance.mjs";
 import { advancement, lifestyleLevels, wealthOf } from "./homes.mjs";
+import { pointsFor, tally } from "./build.mjs";
 import { giveOrigin, isOrigin } from "./origin.mjs";
 import { claimRefresh } from "../rules/refresh.mjs";
 import { noteOf as pageNote, noteUnder, refNote } from "./notes.mjs";
@@ -281,7 +282,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
   /** The frame, then what it holds: a change redraws only the parts that show it (parts.mjs). */
   static PARTS = {
     sheet: { template: `modules/${MODULE_ID}/templates/hero-sheet.hbs`, scrollable: ["", ".sots-tabs-body"] },
-    ...Object.fromEntries(["who", "tracks", "investigative", "general", "side", "buckets", "advance", "gear", "spheres", "afflictions", "glyphs", "clues", "description", "corruption", "names", "journal"].map((id) => [id, { template: `modules/${MODULE_ID}/templates/hero-${id}.hbs` }])),
+    ...Object.fromEntries(["who", "tracks", "investigative", "general", "side", "buckets", "advance", "build", "gear", "spheres", "afflictions", "glyphs", "clues", "description", "corruption", "names", "journal"].map((id) => [id, { template: `modules/${MODULE_ID}/templates/hero-${id}.hbs` }])),
   };
 
   /** The page tabs under the sheet's fixed top; the full layout shows every page at once. */
@@ -422,6 +423,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       iconicCount: actor.items.filter((/** @type {any} */ i) => isGear(i) && i.getFlag(MODULE_ID, "iconic")).length,
       spheres: read("spheres", sheet.spheres),
       changes: read("changes", sheet.changes),
+      build: this.isEditable ? this.#build(sheet) : null,
       advance: { ...advancement(sheet), spends: this.isEditable && spendsOffered() },
       missing,
       allegiances: read("allegiances", sheet.allegiances).map((a) => ({ ...a, circles: circles(CIRCLES.allegiance, a.rating, a.pool) })),
@@ -978,6 +980,32 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
   }
 
   /** Takes the origin item off; the typed Profession or Ancestry line stays. */
+  /**
+   * The points a new hero is built from beside its ranks; null once it has
+   * advanced, or while the rules say nothing of them.
+   * @param {any} sheet the hero's flags
+   */
+  #build(sheet) {
+    const { earned, advances } = advancement(sheet);
+    if (earned || advances.length) return null;
+    const items = /** @type {any[]} */ (/** @type {any} */ (this.document).items.contents);
+    const of = (/** @type {(i: any) => boolean} */ keep) => items.filter(keep).map((i) => Number(i.system.rating) || 0);
+    const sides = read("allegiances", sheet.allegiances);
+    const ranks = {
+      general: of((i) => i.type === "generalAbility" && !i.system.linkToResource),
+      tracks: of((i) => i.type === "generalAbility" && i.system.linkToResource && TRACKS.some((x) => x.key === i.system.resourceId)),
+      investigative: items.filter((i) => i.type === "investigativeAbility").map((i) => ({ group: ability(String(i.getFlag(MODULE_ID, "key") ?? ""))?.group ?? String(i.system.categoryId), rating: Number(i.system.rating) || 0 })),
+      allies: sides.filter((a) => a.side === "for").map((a) => a.rating),
+      enemies: sides.filter((a) => a.side === "against").map((a) => a.rating),
+    };
+    const seats = Math.max(1, game.users?.filter((u) => !u.isGM).length ?? 1);
+    const players = Math.max(0, Math.trunc(Number(sheet.buildPlayers) || 0));
+    const tiers = getTable("heroTiers").filter((r) => r.name).map((r) => ({ ...r, picked: r.name === sheet.tier }));
+    const lines = tally(ranks, rulesValues(), pointsFor(getTable("buildPoints"), players || seats), tiers.find((r) => r.picked));
+    if (!lines.length) return null;
+    return { lines: lines.map((l) => ({ ...l, over: l.have > l.of, label: game.i18n?.localize(`SOTS-EXTRAS.Homes.Build.${l.key}`) })), players: players || "", seats, tiers };
+  }
+
   /** The hero's true name is called on, once an adventure. */
   /** @this {HeroSheet} */
   static async #onCallName() {

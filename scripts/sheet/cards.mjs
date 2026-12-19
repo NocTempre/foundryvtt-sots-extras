@@ -11,6 +11,8 @@
  * A hero's Warfare, Sway or Sorcery test is the system's own card; it gets
  * the same target lines, stamped as the message is created.
  */
+import { followTest } from "../rules/follow.mjs";
+import { guarded, optionOn, settled, settling } from "../rules/options.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { THRESHOLD, attackOutcome, damageTaken, drainSteps, hits } from "./damage-math.mjs";
 import { buyDice, hitDamage, rollOf, rollTest } from "./rolls.mjs";
@@ -33,7 +35,7 @@ const num = (/** @type {unknown} */ v) => Math.trunc(Number(v) || 0);
 const teamSays = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Team.${key}`, data) ?? key;
 const wardSays = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Ward.${key}`, data) ?? key;
 
-/** @typedef {{kind: "attack"|"damage", ability: string, name?: string, modifier?: number, fixed?: number, spent?: number, targets: {uuid: string, name: string}[], applied?: Record<string, number>, bonus?: number, penalty?: number, rating?: number, maneuver?: string, choices?: Record<string, {accept: boolean, n: number}>, dodged?: Record<string, boolean>, extra?: any, tracks?: ("health"|"morale")[], dodgeable?: boolean, damage?: import("./rolls.mjs").Damage, own?: Record<string, import("./rolls.mjs").Damage>, aid?: Record<string, {n: number, dice: number, by: string}>, help?: {id: string, name: string}|null, helped?: {dice: number, foe: string}, eased?: Record<string, number>, route?: import("./layout.mjs").Route, drained?: Record<string, {name: string, n: number}[]>, undo?: Record<string, {rest: number, pools: {id: string, n: number}[], ward?: string}>, thresholds?: {health: number, morale: number}[], why?: {health: string, morale: string}[], ranges?: number[], penaltyWhy?: string, weapon?: string}} Card */
+/** @typedef {{kind: "attack"|"damage", ability: string, name?: string, modifier?: number, fixed?: number, spent?: number, targets: {uuid: string, name: string}[], applied?: Record<string, number>, bonus?: number, penalty?: number, rating?: number, maneuver?: string, choices?: Record<string, {accept: boolean, n: number, tested?: boolean}>, dodged?: Record<string, boolean>, extra?: any, tracks?: ("health"|"morale")[], dodgeable?: boolean, damage?: import("./rolls.mjs").Damage, own?: Record<string, import("./rolls.mjs").Damage>, aid?: Record<string, {n: number, dice: number, by: string}>, help?: {id: string, name: string}|null, helped?: {dice: number, foe: string}, eased?: Record<string, number>, route?: import("./layout.mjs").Route, drained?: Record<string, {name: string, n: number}[]>, undo?: Record<string, {rest: number, pools: {id: string, n: number}[], ward?: string}>, thresholds?: {health: number, morale: number}[], why?: {health: string, morale: string}[], ranges?: number[], penaltyWhy?: string, weapon?: string}} Card */
 
 /** Dodges under way: the Athletics test's ability uuid, to the attack card and target it answers. */
 const dodges = new Map();
@@ -234,7 +236,7 @@ async function apply(message, uuid, track, ward = "") {
  */
 function takenBy(card, actor, track, total, ward = false) {
   const soak = soakAgainst(actor, track, card.route?.tags ?? []);
-  const half = halvedNow(actor);
+  const half = halvedNow(actor) || guarded(actor);
   const through = damageTaken(total, soak);
   return { soak, half, n: half ? Math.floor(through / 2) : ward ? warded(through) : through };
 }
@@ -438,17 +440,52 @@ async function hurt(actor, track, n) {
  * @param {string} uuid the defender's token
  * @param {"health"|"morale"} track
  * @param {boolean} accept
+ * @param {boolean} [tested] whether a test decided it, so that it costs nothing more
  */
-async function chooseManeuver(message, uuid, track, accept) {
+async function chooseManeuver(message, uuid, track, accept, tested = false) {
   const card = /** @type {Card} */ (message.getFlag(MODULE_ID, "card"));
   const actor = actorOf(uuid);
   const loss = rulesValues().maneuverLoss;
   const at = card?.targets.findIndex((x) => x.uuid === uuid) ?? -1;
-  if (!card?.maneuver || !actor || at < 0 || card.choices?.[at] || typeof loss !== "number") return;
+  if (!card?.maneuver || !actor || at < 0 || card.choices?.[at] || (!tested && typeof loss !== "number")) return;
   if (!(tracksOf(card)).includes(track) || !outcome(message, card, actor, track).hit) return;
-  const n = accept ? 0 : refused(message, card, at);
+  const n = accept || tested ? 0 : refused(message, card, at);
   if (n) await hurt(actor, track, n);
-  await message.setFlag(MODULE_ID, "card", { ...card, choices: { ...card.choices, [at]: { accept, n } } });
+  await message.setFlag(MODULE_ID, "card", { ...card, choices: { ...card.choices, [at]: { accept, n, ...(tested ? { tested } : {}) } } });
+}
+
+/**
+ * A maneuver's target tests the track it goes for against the attack: a hero
+ * by the ability, a foe by a die and the points the GM spends off the track.
+ * @param {any} message
+ * @param {string} uuid the target's token
+ * @param {"health"|"morale"} track
+ */
+async function resistManeuver(message, uuid, track) {
+  const card = /** @type {Card} */ (message.getFlag(MODULE_ID, "card"));
+  const actor = actorOf(uuid);
+  if (!card?.maneuver || !actor?.isOwner || !optionOn("maneuverTest")) return;
+  const difficulty = attackTotal(message, card);
+  const decide = (/** @type {boolean} */ passed, /** @type {string} */ test) => {
+    if (message.isOwner) return chooseManeuver(message, uuid, track, !passed, true);
+    return relay("resisted", { message: message.id, uuid, track, test });
+  };
+  const { item, value } = current(actor, track);
+  if (item) return followTest(item, difficulty, ({ passed, message: test }) => decide(passed, test.id));
+  const most = Math.max(0, value);
+  const got = await foundry.applications.api.DialogV2.prompt(/** @type {any} */ ({
+    window: { title: t("EaseTitle", { name: actor.name }) },
+    classes: ["sots-extras", "sots-roll-dialog"],
+    content: `<p>${esc(t("Resist", { track: t(track), n: difficulty }))}</p><div class="form-group"><label>${esc(t("ResistPoints", { track: t(track), n: most }))}</label><input type="number" name="n" min="0" max="${most}" step="1" value="0"></div>`,
+    ok: { label: t("ResistRoll"), callback: (/** @type {any} */ _e, /** @type {any} */ button) => button.form.elements.n.value },
+    rejectClose: false,
+  }));
+  if (got === null || got === undefined) return;
+  const n = Math.max(0, Math.min(most, num(got)));
+  if (n) await hurt(actor, track, n);
+  const roll = await new foundry.dice.Roll(n ? `1d6 + ${n}` : "1d6").evaluate();
+  await roll.toMessage(/** @type {any} */ ({ speaker: foundry.documents.ChatMessage.getSpeaker({ actor }), flavor: t("Resist", { track: t(track), n: difficulty }) }));
+  await decide(num(roll.total) >= difficulty, "");
 }
 
 /**
@@ -536,14 +573,16 @@ function render(message, html) {
         if (hit && card.damage) body += applyButton(message, card, at, target, actor, track, cardTotal(message, card, at));
         // a maneuver that hit: its defender accepts the effect or takes the damage
         const loss = rulesValues().maneuverLoss;
-        if (hit && card.maneuver && typeof loss === "number") {
+        const tests = optionOn("maneuverTest");
+        if (hit && card.maneuver && (tests || typeof loss === "number")) {
           const chose = card.choices?.[at];
           const n = refused(message, card, at);
           const eased = num(card.eased?.[at]);
           if (eased) body += ` <span class="sots-card-sum">(${esc(t("Eased", { n: eased }))})</span>`;
           const may = actor.isOwner || gmHere();
           body += chose
-            ? `<span class="sots-card-done">${esc(chose.accept ? t("Accepted") : t("Took", { n: chose.n, track: t(track) }))}</span>`
+            ? `<span class="sots-card-done">${esc(chose.accept ? t("Accepted") : chose.tested ? t("Resisted") : t("Took", { n: chose.n, track: t(track) }))}</span>`
+            : tests ? `<button type="button" data-sots-resist="${esc(target.uuid)}" data-track="${esc(track)}" ${actor.isOwner ? "" : "disabled"}>${esc(t("Resist", { track: t(track), n: total }))}</button>`
             : `<button type="button" data-sots-maneuver="accept" data-track="${esc(track)}" data-uuid="${esc(target.uuid)}" ${may ? "" : "disabled"}>${esc(t("Accept"))}</button><button type="button" data-sots-maneuver="take" data-track="${esc(track)}" data-uuid="${esc(target.uuid)}" ${may ? "" : "disabled"}>${esc(t("Take", { n, track: t(track) }))}</button>${n && actor.isOwner && easers(actor).length ? `<button type="button" data-sots-ease="${esc(target.uuid)}">${esc(t("Ease", { n: num(rulesValues().maneuverEase) }))}</button>` : ""}`;
         }
       }
@@ -691,6 +730,12 @@ function onClick(event) {
     void rollTest(item, { difficulty: attackTotal(message, /** @type {Card} */ (card)) + 1 });
     return;
   }
+  const resist = /** @type {HTMLElement} */ (event.target)?.closest?.("[data-sots-resist]");
+  if (resist instanceof HTMLButtonElement && !resist.disabled) {
+    const message = /** @type {any} */ (game.messages?.get(String(resist.closest("[data-message-id]")?.getAttribute("data-message-id"))));
+    if (message) void resistManeuver(message, String(resist.dataset.sotsResist), resist.dataset.track === "morale" ? "morale" : "health");
+    return;
+  }
   const maneuver = /** @type {HTMLElement} */ (event.target)?.closest?.("[data-sots-maneuver]");
   if (maneuver instanceof HTMLButtonElement && !maneuver.disabled) {
     const id = maneuver.closest("[data-message-id]")?.getAttribute("data-message-id");
@@ -763,22 +808,23 @@ function stampTest(message) {
 }
 
 export function registerCards() {
-  Hooks.on("createChatMessage", (/** @type {any} */ message, /** @type {any} */ _options, /** @type {string} */ userId) => void damageOnHit(message, userId));
+  Hooks.on("createChatMessage", (/** @type {any} */ message, /** @type {any} */ _options, /** @type {string} */ userId) => void (userId === game.user?.id && settled(message).then(() => damageOnHit(message, userId))));
   Hooks.on("updateChatMessage", (/** @type {any} */ message, /** @type {any} */ change, /** @type {any} */ _options, /** @type {string} */ userId) => {
-    if (change.rolls) void damageOnHit(message, userId);
+    if (change.rolls && !settling(message.id)) void damageOnHit(message, userId);
   });
   // a dodge that succeeded marks the attack card; through the GM when the card is not the dodger's
-  Hooks.on("createChatMessage", (/** @type {any} */ test, /** @type {any} */ _options, /** @type {string} */ userId) => {
+  Hooks.on("createChatMessage", (/** @type {any} */ test, /** @type {any} */ _options, /** @type {string} */ userId) => void (async () => {
     const uuid = String(test.system?.abilityUuid ?? "");
     const dodge = dodges.get(uuid);
     if (userId !== game.user?.id || test.type !== "abilityTest" || !dodge || !test.rolls?.length) return;
     dodges.delete(uuid);
+    await settled(test);
     const base = test.system?.difficulty?.base;
     if (typeof base !== "number" || num(test.rolls[0].total) < base) return;
     const message = game.messages?.get(dodge.message);
     if (message?.isOwner) void markDodged(message, dodge.at);
     else void relay("dodge", { message: dodge.message, at: dodge.at, test: test.id });
-  });
+  })());
   onRelay("dodge", (/** @type {any} */ data, /** @type {string} */ userId) => {
     const message = /** @type {any} */ (game.messages?.get(String(data?.message)));
     const test = /** @type {any} */ (game.messages?.get(String(data?.test)));
@@ -797,6 +843,17 @@ export function registerCards() {
     const actor = actorOf(String(data?.uuid));
     if (!message || !user || !actor || !(user.isGM || actor.testUserPermission(user, "OWNER"))) return;
     return chooseManeuver(message, String(data.uuid), data.track === "morale" ? "morale" : "health", Boolean(data.accept));
+  });
+  // what a defender's own test came to
+  onRelay("resisted", (/** @type {any} */ data, /** @type {string} */ userId) => {
+    const message = game.messages?.get(String(data?.message));
+    const test = /** @type {any} */ (game.messages?.get(String(data?.test)));
+    const user = game.users?.get(userId);
+    const actor = actorOf(String(data?.uuid));
+    const base = test?.system?.difficulty?.base;
+    if (!message || !user || !optionOn("maneuverTest") || !actor?.testUserPermission(user, "OWNER") || test?.author?.id !== userId || typeof base !== "number") return;
+    if (/** @type {any} */ (foundry.utils.fromUuidSync(String(test.system.abilityUuid)))?.parent !== actor) return;
+    return chooseManeuver(message, String(data.uuid), data.track === "morale" ? "morale" : "health", num(test.rolls?.[0]?.total) < base, true);
   });
   onRelay("ease", (/** @type {any} */ data, /** @type {string} */ userId) => {
     const message = game.messages?.get(String(data?.message));

@@ -69,6 +69,7 @@
         "buildGeneral": "General build points a new hero starts with",
         "buildTracks": "Build points split between Health and Morale",
         "buildTrackMin": "Health and Morale each start at least this high",
+        "buildBonus": "More Investigative points for keeping to one Profession",
         "buildAllies": "Build points a new hero puts into Allies",
         "buildEnemies": "Enemy ranks a new hero takes",
         "advancePoints": "Advancement points for each hero when an adventure ends",
@@ -211,6 +212,15 @@
           "Title": "Investigative build points by players",
           "players": "Players",
           "points": "Points"
+        },
+        "heroTiers": {
+          "Title": "Heroes younger or older than usual",
+          "name": "Name",
+          "tracks": "Health and Morale",
+          "trackMin": "At least, each",
+          "general": "General",
+          "fewer": "Investigative, fewer",
+          "more": "Investigative, more"
         },
         "heroSteps": {
           "Title": "Making a hero, step by step",
@@ -428,6 +438,25 @@
       "Use": "With the ward: {n} to {track}",
       "Drawn": "ward",
       "Half": "half for this round"
+    },
+    "Options": {
+      "maneuverTest": {
+        "Name": "Optional rule: a test resists a maneuver",
+        "Hint": "A maneuver's target tests Health or Morale against the attack, and a failure takes the effect, instead of choosing between the effect and damage."
+      },
+      "pointsAfter": {
+        "Name": "Optional rule: points after the die",
+        "Hint": "A hero adds General points to a test once the die is seen, instead of before."
+      },
+      "mooksGuard": {
+        "Name": "Optional rule: Mooks guard the others",
+        "Hint": "While any foe a single hit fells still stands in a fight, every hit on the other foes is halved."
+      },
+      "Rolled": "The roll is {n}.",
+      "RolledAgainst": "The roll is {n}, against {base}.",
+      "AddTitle": "Add to {name}",
+      "Add": "Points to add, of {pool}",
+      "AddOk": "Add"
     }
   }
 }

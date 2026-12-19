@@ -5285,6 +5285,127 @@
           },
           "pattern": "is (\\d+) \\+"
         },
+        "buildBonus": {
+          "op": "value",
+          "page": 35,
+          "box": {
+            "x0": 40,
+            "y0": 627.1,
+            "x1": 300,
+            "y1": 635.1
+          },
+          "pattern": "gain (\\d+) bonus"
+        },
+        "heroTiers.0.name": {
+          "op": "words",
+          "page": 241,
+          "box": {
+            "x0": 324,
+            "y0": 364.9,
+            "x1": 570,
+            "y1": 372.9
+          },
+          "pattern": "^(\\S+)"
+        },
+        "heroTiers.0.tracks": {
+          "op": "value",
+          "page": 241,
+          "box": {
+            "x0": 324,
+            "y0": 420,
+            "x1": 570,
+            "y1": 428
+          },
+          "pattern": "share (\\d+)"
+        },
+        "heroTiers.0.trackMin": {
+          "op": "value",
+          "page": 241,
+          "box": {
+            "x0": 324,
+            "y0": 433,
+            "x1": 570,
+            "y1": 441
+          },
+          "pattern": "of (\\d+)"
+        },
+        "heroTiers.0.general": {
+          "op": "value",
+          "page": 241,
+          "box": {
+            "x0": 324,
+            "y0": 459,
+            "x1": 570,
+            "y1": 467
+          },
+          "pattern": "to (\\d+)"
+        },
+        "heroTiers.0.fewer": {
+          "op": "value",
+          "page": 241,
+          "box": {
+            "x0": 324,
+            "y0": 472,
+            "x1": 570,
+            "y1": 480
+          },
+          "pattern": "Subtract (\\d+)"
+        },
+        "heroTiers.1.name": {
+          "op": "words",
+          "page": 241,
+          "box": {
+            "x0": 324,
+            "y0": 512,
+            "x1": 570,
+            "y1": 520
+          },
+          "pattern": "^(\\S+)"
+        },
+        "heroTiers.1.tracks": {
+          "op": "value",
+          "page": 241,
+          "box": {
+            "x0": 324,
+            "y0": 567,
+            "x1": 570,
+            "y1": 575
+          },
+          "pattern": "share (\\d+)"
+        },
+        "heroTiers.1.trackMin": {
+          "op": "value",
+          "page": 241,
+          "box": {
+            "x0": 324,
+            "y0": 580,
+            "x1": 570,
+            "y1": 588
+          },
+          "pattern": "of (\\d+)"
+        },
+        "heroTiers.1.general": {
+          "op": "value",
+          "page": 241,
+          "box": {
+            "x0": 324,
+            "y0": 606,
+            "x1": 570,
+            "y1": 614
+          },
+          "pattern": "to (\\d+)"
+        },
+        "heroTiers.1.more": {
+          "op": "value",
+          "page": 241,
+          "box": {
+            "x0": 324,
+            "y0": 619,
+            "x1": 570,
+            "y1": 627
+          },
+          "pattern": "Add (\\d+)"
+        },
         "restHeals": {
           "op": "value",
           "page": 95,

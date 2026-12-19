@@ -175,3 +175,29 @@
   border: 1px solid var(--sots-extras-ink);
   color: var(--sots-extras-ink);
 }
+
+/* what a new hero is built from */
+.sots-extras .sots-build {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  align-items: center;
+}
+
+.sots-extras .sots-build > label {
+  display: flex;
+  gap: 0.375rem;
+  align-items: center;
+}
+
+.sots-extras .sots-build > label > input {
+  width: 3rem;
+}
+
+.sots-extras .sots-build > label > select {
+  width: 9rem;
+}
+
+.sots-extras .sots-build-line.is-over > b {
+  color: var(--sots-extras-health);
+}

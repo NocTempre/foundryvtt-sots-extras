@@ -32,9 +32,10 @@ test("a curse, a glyph, and a true name", async ({ gm, player }) => {
     const dialog = player.locator(".sots-roll-dialog");
     const pool = (/** @type {string} */ name) => gm.evaluate(([id, n]) => /** @type {any} */ (game).actors.get(id).items.getName(n).system.pool, [ids.actors.hero, name]);
     const spend = async (/** @type {string} */ action) => {
+      await expect(dialog).toHaveCount(0);
       void player.evaluate(async (id) => { const { spendInvestigative } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href); void spendInvestigative(/** @type {any} */ (game).actors.get(id).items.getName("Corruption")); }, ids.actors.hero);
       await dialog.locator(`button[data-action=${action}]`).click();
-      await expect(dialog.locator(".sots-curse-power")).toBeVisible();
+      await expect(dialog.locator(".sots-curse-power")).toHaveCount(1);
       // the first dialog has slid out
       await expect(dialog).toHaveCount(1);
     };

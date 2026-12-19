@@ -42,6 +42,19 @@
         "Spent": "Spent on",
         "Cost": "Cost",
         "Hint": "Advancement points earned in play, and what each was spent on"
+      },
+      "Build": {
+        "Title": "Building the hero",
+        "Hint": "The ranks on this sheet beside the points the rules give. It goes once the hero has Advancement points.",
+        "investigative": "Investigative",
+        "general": "General",
+        "tracks": "Health and Morale",
+        "allies": "Allies",
+        "enemies": "Enemies",
+        "Least": "(each at least {n})",
+        "Players": "Players",
+        "Tier": "Hero",
+        "Usual": "as usual"
       }
     },
     "Origin": {

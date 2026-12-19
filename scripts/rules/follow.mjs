@@ -4,6 +4,7 @@
  * closed without a roll is forgotten, so a later one never answers for it.
  */
 import { rollTest } from "../sheet/rolls.mjs";
+import { settled } from "./options.mjs";
 
 /** @typedef {(result: {passed: boolean, by: number, message: any}) => unknown} Then by: how far over the Difficulty, below 0 a failure */
 
@@ -27,6 +28,6 @@ export function registerFollow() {
     if (!then || userId !== game.user?.id || !message.rolls?.length) return;
     waiting.delete(uuid);
     const base = message.system?.difficulty?.base;
-    if (typeof base === "number") void then({ passed: Number(message.rolls[0].total) >= base, by: Number(message.rolls[0].total) - base, message });
+    if (typeof base === "number") void settled(message).then(() => then({ passed: Number(message.rolls[0].total) >= base, by: Number(message.rolls[0].total) - base, message }));
   });
 }

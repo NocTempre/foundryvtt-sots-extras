@@ -5,6 +5,7 @@
  * rules say how many make a wave.
  */
 import { fight } from "./field.mjs";
+import { isMook } from "./options.mjs";
 import { rulesValues } from "./rules.mjs";
 
 const t = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Wave.${key}`, data) ?? key;
@@ -16,8 +17,7 @@ const int = (/** @type {unknown} */ v) => Math.trunc(Number(v) || 0);
  * @param {any} actor
  */
 export function comesInWaves(actor) {
-  const most = ["health", "morale"].map((k) => int(actor?.system?.resources?.[k]?.max));
-  return Boolean(game.user?.isGM) && int(rulesValues().waveLow) > 0 && actor?.type === "npc" && Math.max(...most) === 1;
+  return Boolean(game.user?.isGM) && int(rulesValues().waveLow) > 0 && isMook(actor);
 }
 
 /**

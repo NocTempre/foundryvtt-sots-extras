@@ -1,0 +1,18 @@
+<section {{#unless build}}hidden{{/unless}}>
+  {{#if build}}
+  <h2 class="sots-banner">{{localize "SOTS-EXTRAS.Homes.Build.Title"}}</h2>
+  <div class="sots-box sots-build" data-tooltip="{{localize 'SOTS-EXTRAS.Homes.Build.Hint'}}">
+    {{#each build.lines}}
+    <span class="sots-build-line {{#if over}}is-over{{/if}}" data-line="{{key}}"><span class="sots-label">{{label}}</span> <b>{{have}}</b> / {{of}}{{#if least}} <small>{{localize "SOTS-EXTRAS.Homes.Build.Least" n=least}}</small>{{/if}}</span>
+    {{/each}}
+    <label><span class="sots-label">{{localize "SOTS-EXTRAS.Homes.Build.Players"}}</span> <input type="number" min="1" name="flags.sots-extras.sheet.buildPlayers" value="{{build.players}}" placeholder="{{build.seats}}"></label>
+    {{#if build.tiers}}
+    <label><span class="sots-label">{{localize "SOTS-EXTRAS.Homes.Build.Tier"}}</span>
+      <select class="sots-lined" name="flags.sots-extras.sheet.tier">
+        <option value="">{{localize "SOTS-EXTRAS.Homes.Build.Usual"}}</option>
+        {{#each build.tiers}}<option value="{{name}}" {{#if picked}}selected{{/if}}>{{name}}</option>{{/each}}
+      </select></label>
+    {{/if}}
+  </div>
+  {{/if}}
+</section>

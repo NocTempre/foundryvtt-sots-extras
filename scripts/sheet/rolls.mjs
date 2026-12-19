@@ -29,6 +29,7 @@ import { heroPenalty } from "../rules/band-watch.mjs";
 import { addressCorruption, isCorruption } from "../rules/corruption.mjs";
 import { buyCorruption, corruptionFields, corruptionSpend, strikeArea } from "../rules/area.mjs";
 import { castCurse, cursesOffered, drawGlyph, glyphsOffered } from "../rules/curses.mjs";
+import { optionOn } from "../rules/options.mjs";
 import { boostForRound, boostsOffered } from "../rules/round-boost.mjs";
 import { fieldPenalty, reachOf } from "../rules/field.mjs";
 import { hasTag } from "../rules/fight-math.mjs";
@@ -119,7 +120,8 @@ export async function rollTest(item, options = {}) {
     options.length ? `<div class="form-group"><label>${esc(label)}</label><select name="${name}"><option value="">${esc(t("None"))}</option>${options.map((o) => `<option value="${esc(o.id)}">${esc(o.label)}</option>`).join("")}</select></div>` : "";
   const got = await ask(
     t("TestTitle", { name: item.name }),
-    field(t("Spend"), "spend", 0, { type: "number", min: 0, max: pool, step: 1 }) +
+    // points added once the die is seen are asked for then
+    (optionOn("pointsAfter") ? "" : field(t("Spend"), "spend", 0, { type: "number", min: 0, max: pool, step: 1 })) +
       field(t("Difficulty"), "difficulty", difficulty, { type: "number", min: 0, step: 1 }) +
       levelHint(difficulty) +
       (weapons.length > 1 || weapons.some(unloaded)
@@ -130,7 +132,7 @@ export async function rollTest(item, options = {}) {
       (help.bonus ? `<p class="sots-roll-aid">${esc(t("Helped", { n: help.bonus }))}</p>` : "") +
       choose(t("Best", { n: rules.bestBonus }), "best", best.map((e) => ({ id: e.id, label: e.text }))) +
       choose(t("Point", { n: pointBonus }), "point", points.flatMap((/** @type {any} */ i) => Array.from({ length: key === "sorcery" && isCorruption(i) ? Number(i.system.pool) : 1 }, (_, n) => ({ id: `${i.id}:${n + 1}`, label: n ? `${i.name} ×${n + 1} (+${(n + 1) * Number(pointBonus)})` : `${i.name} (${i.system.pool})` })))) +
-      (combat && "maneuverLoss" in rules ? field(t("Maneuver"), "maneuver", "", { type: "text", placeholder: t("ManeuverHint") }) : "") +
+      (combat && ("maneuverLoss" in rules || optionOn("maneuverTest")) ? field(t("Maneuver"), "maneuver", "", { type: "text", placeholder: t("ManeuverHint") }) : "") +
       (combat ? teamField(actor) + damageFields(actor) : ""),
     t("Roll"),
     // Bind Wounds and Sway also spend points to restore a track: the second button
@@ -409,7 +411,7 @@ export async function rollFoeTest({ actor, name, difficulty }) {
  */
 export async function rollFoeAttack({ actor, name, ability, bonus, modifier = 0, fixed = 0, tracks, dodgeable, ranges, route }) {
   const hinder = fieldPenalty(actor, tracks ?? []);
-  const maneuvers = "maneuverLoss" in rulesValues();
+  const maneuvers = "maneuverLoss" in rulesValues() || optionOn("maneuverTest");
   // a foe's pools may be spent on the attack, a point for a point, as a hero's ability is
   const pools = poolsOf(actor);
   const target = targetsNow().length === 1 ? /** @type {any} */ (foundry.utils.fromUuidSync(targetsNow()[0].uuid))?.actor : null;

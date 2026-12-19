@@ -32,6 +32,7 @@
       },
       "RulesValues": "Rules values",
       "AbilitiesJournal": "Abilities ({book})",
+      "SpecialsJournal": "Special abilities ({book})",
       "MapTitle": "{book} plot map",
       "ReadAloud": "Read aloud: {name}",
       "Shelf": "Your books",

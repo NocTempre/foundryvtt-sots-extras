@@ -127,6 +127,10 @@ for (const file of fs.existsSync(DIR) ? fs.readdirSync(DIR).filter((f) => f.ends
       // a run of stat blocks, read by their labels
       only(`${where} ${key}`, e, ["kind", "page", "at"], ["world"]);
       only(`${where} ${key} at`, e.at, ["pages", "split", "top", "bottom", "left", "right", "heading"], ["splits"]);
+    } else if (e.kind === "specials") {
+      // a table of special abilities, its columns measured from its heading
+      only(`${where} ${key}`, e, ["kind", "page", "list"]);
+      only(`${where} ${key} list`, e.list, ["pages", "heading", "left", "cost", "text", "right", "bottom", "gap"]);
     } else if (e.kind === "rules") {
       only(`${where} ${key}`, e, ["kind", "page", "fields"]);
       for (const [field, op] of Object.entries(e.fields ?? {})) {

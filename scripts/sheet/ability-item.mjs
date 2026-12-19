@@ -198,7 +198,7 @@ async function folderFor(kind, book, label) {
  * @param {string} [book]
  * @param {string} [label]
  */
-async function definitionFor(kind, name, seed, book = "", label = "") {
+export async function definitionFor(kind, name, seed, book = "", label = "") {
   const id = `${book || "world"}.${kind}.${keyOf(name)}`;
   const found = game.items?.find((/** @type {any} */ i) => i.getFlag(MODULE_ID, "import")?.id === id);
   if (found) return found;

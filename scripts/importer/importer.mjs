@@ -18,7 +18,8 @@ import { abilityNotesOf } from "./ability-notes.mjs";
 import { linkNotes } from "../sheet/notes.mjs";
 import { foeFields, foeUpdate } from "./foe.mjs";
 import { foeBlocks, foeOf, oneNameEach } from "./foes.mjs";
-import { attackItems, giveAttacks, giveSpecials, giveWeapons, specialItems } from "../sheet/ability-item.mjs";
+import { specialList } from "./special-list.mjs";
+import { attackItems, definitionFor, giveAttacks, giveSpecials, giveWeapons, specialItems } from "../sheet/ability-item.mjs";
 import { heroPlan } from "./hero.mjs";
 import { writeScenes } from "../adventure/scenes.mjs";
 import { abilityName, clueName } from "../adventure/clue.mjs";
@@ -32,12 +33,12 @@ const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
 const t = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Import.${key}`, data) ?? key;
 
-/** @typedef {{kind: string, page: number, fields?: Record<string, any>, layout?: string, flow?: import("./adventure.mjs").Flow, leads?: import("./adventure.mjs").Leads, clues?: import("./clues.mjs").CluePatterns, width?: number, height?: number, use?: string, crop?: import("./register.mjs").Box, foe?: string, npc?: string, caption?: import("./register.mjs").Box, cut?: import("./register.mjs").Box, scene?: number, speaker?: string, at?: import("./foes.mjs").FoePages, world?: [number, number][]}} Entry */
+/** @typedef {{kind: string, page: number, fields?: Record<string, any>, layout?: string, flow?: import("./adventure.mjs").Flow, leads?: import("./adventure.mjs").Leads, clues?: import("./clues.mjs").CluePatterns, width?: number, height?: number, use?: string, crop?: import("./register.mjs").Box, foe?: string, npc?: string, caption?: import("./register.mjs").Box, cut?: import("./register.mjs").Box, scene?: number, speaker?: string, at?: import("./foes.mjs").FoePages, list?: import("./special-list.mjs").ListPages, world?: [number, number][]}} Entry */
 /** @typedef {{use: string, page: number, path: string, foe?: string, npc?: string, caption?: string}} Art a picture the importer took from the book */
 /** @typedef {{scene: number, key: string, text: string, speaker: string, kept?: boolean}} Line a line read aloud; kept: left as the world has it */
 
 /** The order kinds are written in: what a later kind links to is there first. */
-const ORDER = ["rules", "abilities", "allegiances", "art", "foe", "foes", "hero", "npc", "readaloud", "adventure"];
+const ORDER = ["rules", "abilities", "allegiances", "art", "specials", "foe", "foes", "hero", "npc", "readaloud", "adventure"];
 /** @typedef {{anchor: {text: string, x: number, y: number}, fields: Record<string, any>}} Layout */
 /** @typedef {{schema: string, pdfjs: string, book: {id: string, label: string, short?: string, folio?: number, pages: number, probe: any}, layouts?: Record<string, Layout>, entries: Record<string, Entry>}} Register */
 
@@ -144,6 +145,85 @@ async function writeFoe(reg, key, values, art) {
 }
 
 /**
+ * The runs of every page in some page ranges.
+ * @param {[number, number][]} ranges
+ * @param {any} pdf
+ * @param {Map<number, import("./register.mjs").Run[]>} cache
+ */
+async function pagesOf(ranges, pdf, cache) {
+  /** @type {Record<number, import("./register.mjs").Run[]>} */
+  const pages = {};
+  for (const [from, to] of ranges) {
+    for (let n = from; n <= to; n++) {
+      if (!cache.has(n)) cache.set(n, await pageRuns(pdf.doc, n));
+      pages[n] = cache.get(n) ?? [];
+    }
+  }
+  return pages;
+}
+
+/**
+ * The special abilities of a `specials` entry's table.
+ * @param {Entry} entry
+ * @param {any} pdf
+ * @param {Map<number, import("./register.mjs").Run[]>} cache
+ */
+const readSpecials = async (entry, pdf, cache) => (entry.list ? specialList(await pagesOf([entry.list.pages], pdf, cache), entry.list) : []);
+
+/**
+ * The book's list of special abilities: a journal page for what each does, and
+ * the definition its foes' copies are made from, linked to that page. A second
+ * import rewrites the pages and leaves a definition as the GM has it.
+ * @param {Register} reg
+ * @param {string} key
+ * @param {Entry} entry
+ * @param {any} pdf
+ * @param {Map<number, import("./register.mjs").Run[]>} cache
+ */
+async function writeSpecials(reg, key, entry, pdf, cache) {
+  const list = await readSpecials(entry, pdf, cache);
+  if (!list.length) return { name: key, misses: ["list"] };
+  const name = t("SpecialsJournal", { book: reg.book.label });
+  const pages = list.map((s) => ({ name: s.name, type: "text", text: { content: `<p>${foundry.utils.escapeHTML(s.text)}</p>` }, flags: { [MODULE_ID]: { special: keyOf(s.name) } } }));
+  // what a foe can do is the GM's to tell
+  const journal = await writeJournal(reg, "specials", name, pages, "special");
+  const told = new Map(journal.pages.contents.map((/** @type {any} */ p) => [p.getFlag(MODULE_ID, "special"), p.uuid]));
+  for (const s of list) {
+    const ref = String(told.get(keyOf(s.name)) ?? "");
+    const def = /** @type {any} */ (await definitionFor("special", s.name, { cost: s.cost, note: s.note, ref }, reg.book.id, reg.book.label));
+    if (def && !def.system.ref) await def.update({ "system.ref": ref });
+  }
+  return { name, misses: [] };
+}
+
+/**
+ * A journal of the book's own pages, each known by one of the module's flags:
+ * made once, its pages rewritten in place by a second import, and any page the
+ * GM added kept.
+ * @param {Register} reg
+ * @param {string} key the journal's own, after the book's
+ * @param {string} name
+ * @param {any[]} pages
+ * @param {string} flag the flag that tells one page from another
+ * @param {{ownership?: Record<string, number>, flags?: Record<string, unknown>}} [made] what else the journal holds when it is made
+ * @returns {Promise<any>}
+ */
+async function writeJournal(reg, key, name, pages, flag, made = {}) {
+  const id = `${reg.book.id}.${key}`;
+  const old = /** @type {any} */ (game.journal?.find((/** @type {any} */ j) => j.getFlag(MODULE_ID, "import")?.id === id));
+  if (!old) {
+    const folder = await journalFolder(reg);
+    return foundry.documents.JournalEntry.create(/** @type {any} */ ({ name, folder: folder.id, pages, ownership: made.ownership ?? { default: 0 }, flags: { [MODULE_ID]: { import: { id, book: reg.book.id }, ...made.flags } } }));
+  }
+  const known = new Map(old.pages.map((/** @type {any} */ p) => [p.getFlag(MODULE_ID, flag), p.id]));
+  const update = pages.filter((p) => known.has(p.flags[MODULE_ID][flag])).map((p) => ({ ...p, _id: known.get(p.flags[MODULE_ID][flag]) }));
+  const create = pages.filter((p) => !known.has(p.flags[MODULE_ID][flag]));
+  if (update.length) await old.updateEmbeddedDocuments("JournalEntryPage", update);
+  if (create.length) await old.createEmbeddedDocuments("JournalEntryPage", create);
+  return old;
+}
+
+/**
  * The stat blocks of a `foes` entry, read whole: each foe with its stamp, what
  * the foe sheet takes of it, and the parts of the pages it stands on. A foe is
  * known by its name's hash, so a second import finds it and no name ships.
@@ -156,16 +236,11 @@ async function writeFoe(reg, key, values, art) {
  */
 async function readFoes(reg, key, entry, pdf, cache) {
   if (!entry.at) return [];
-  /** @type {Record<number, import("./register.mjs").Run[]>} */
-  const pages = {};
-  for (const [from, to] of entry.at.pages) {
-    for (let n = from; n <= to; n++) {
-      if (!cache.has(n)) cache.set(n, await pageRuns(pdf.doc, n));
-      pages[n] = cache.get(n) ?? [];
-    }
-  }
-  const blocks = foeBlocks(pages, entry.at);
-  const foes = oneNameEach(blocks.map(foeOf));
+  const blocks = foeBlocks(await pagesOf(entry.at.pages, pdf, cache), entry.at);
+  // the book's own list of specials has the last word on what one is called
+  const listed = [];
+  for (const e of Object.values(reg.entries)) if (e.kind === "specials") listed.push(...(await readSpecials(e, pdf, cache)).map((s) => s.name));
+  const foes = oneNameEach(blocks.map(foeOf), listed);
   /** @type {Map<string, number>} */
   const seen = new Map();
   return foes.map((foe, i) => {
@@ -370,20 +445,9 @@ async function writeAbilityNotes(reg, entry, pdf, cache) {
     text: { content: [`<p>${esc(n.text)}</p>`, ...n.more.map((m) => (m.label ? `<p><strong>${esc(m.label)}:</strong> ${esc(m.text)}</p>` : `<p>${esc(m.text)}</p>`))].join("") },
     flags: { [MODULE_ID]: { ability: keyOf(n.name) } },
   }));
-  const id = `${reg.book.id}.abilities`;
   const name = t("AbilitiesJournal", { book: reg.book.label });
-  const old = game.journal?.find((/** @type {any} */ j) => j.getFlag(MODULE_ID, "import")?.id === id);
-  if (old) {
-    const known = new Map(old.pages.map((/** @type {any} */ p) => [p.getFlag(MODULE_ID, "ability"), p.id]));
-    const update = pages.filter((p) => known.has(p.flags[MODULE_ID].ability)).map((p) => ({ ...p, _id: known.get(p.flags[MODULE_ID].ability) }));
-    const create = pages.filter((p) => !known.has(p.flags[MODULE_ID].ability));
-    if (update.length) await old.updateEmbeddedDocuments("JournalEntryPage", update);
-    if (create.length) await old.createEmbeddedDocuments("JournalEntryPage", create);
-  } else if (pages.length) {
-    const folder = await journalFolder(reg);
-    // every player reads it: the sheet's hover shows it to them
-    await foundry.documents.JournalEntry.create(/** @type {any} */ ({ name, folder: folder.id, pages, ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER }, flags: { [MODULE_ID]: { import: { id, book: reg.book.id }, abilities: true } } }));
-  }
+  // every player reads it: the sheet's hover shows it to them
+  if (pages.length) await writeJournal(reg, "abilities", name, pages, "ability", { ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER }, flags: { abilities: true } });
   // every hero's ability links to its page, as the GM would by dropping it
   await linkNotes();
   return { name, misses };
@@ -732,6 +796,10 @@ export async function importBook(reg, pdf, skip = new Set()) {
       results.push(await writeArt(reg, key, entry, pdf, art));
       continue;
     }
+    if (entry.kind === "specials") {
+      results.push(await writeSpecials(reg, key, entry, pdf, pages));
+      continue;
+    }
     if (entry.kind === "foes") {
       results.push(...(await writeFoes(reg, key, entry, pdf, pages, skip)));
       continue;
@@ -803,6 +871,7 @@ function books() {
 const GROUPS = /** @type {Record<string, {group: string, colour: string}>} */ ({
   foe: { group: "foes", colour: "#80184e" },
   foes: { group: "foes", colour: "#80184e" },
+  specials: { group: "notes", colour: "#4f5a27" },
   hero: { group: "heroes", colour: "#6e1f17" },
   npc: { group: "people", colour: "#2f5d5a" },
   readaloud: { group: "people", colour: "#2f5d5a" },
@@ -826,7 +895,7 @@ export async function reviewBook(reg, pdf) {
   /** @type {Map<number, import("./register.mjs").Run[]>} */
   const pages = new Map();
   // the review leads with what the GM checks most: the book's people and foes, then its art
-  const REVIEW = ["foe", "foes", "hero", "npc", "readaloud", "art", "rules", "abilities", "allegiances", "adventure"];
+  const REVIEW = ["foe", "foes", "hero", "npc", "readaloud", "art", "rules", "abilities", "specials", "allegiances", "adventure"];
   const rank = (/** @type {Entry} */ e) => (REVIEW.indexOf(e.kind) + REVIEW.length + 1) % (REVIEW.length + 1);
   const shown = (/** @type {unknown} */ v) => (Array.isArray(v) ? v.join(", ") : String(v)).replace(/\s+/g, " ").slice(0, 90);
   /** @type {ReviewItem[]} */
@@ -868,6 +937,11 @@ export async function reviewBook(reg, pdf) {
         else item.lines.push(`${field}: ${entry.kind === "rules" ? shown(got) : t("Count", { n: String(got) })}`);
         item.page = at;
       }
+    } else if (entry.kind === "specials") {
+      item.label = t("SpecialsJournal", { book: reg.book.label });
+      const list = await readSpecials(entry, pdf, pages);
+      if (!list.length) item.misses.push("list");
+      item.lines.push(...list.map((s) => `${s.name}: ${s.note || s.cost}`));
     } else if (entry.kind === "adventure") {
       item.label = reg.book.label;
       item.page = entry.flow?.pages[0] ?? entry.page;

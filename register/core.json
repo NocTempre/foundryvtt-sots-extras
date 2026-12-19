@@ -2585,6 +2585,23 @@
         "revelation": "Revelation\\?"
       }
     },
+    "specials1": {
+      "kind": "specials",
+      "page": 176,
+      "list": {
+        "pages": [
+          176,
+          181
+        ],
+        "heading": "Name",
+        "left": -20,
+        "cost": 50,
+        "text": 110,
+        "right": 500,
+        "bottom": 775,
+        "gap": 20
+      }
+    },
     "foes1": {
       "kind": "foes",
       "page": 182,

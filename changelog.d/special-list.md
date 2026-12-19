@@ -1,0 +1,1 @@
+- The core book's list of special abilities is imported: a journal page for what each does, and the definition the book's foes copy, linked to that page, so using a special in a fight can show it.

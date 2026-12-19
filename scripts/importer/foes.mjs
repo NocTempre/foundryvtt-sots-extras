@@ -278,12 +278,13 @@ export function foeOf(block) {
 const stemOf = (/** @type {string} */ name) => name.toLowerCase().replace(/(?:ing|ed|ion|e)$/, "");
 
 /**
- * The bestiary's foes, each special under the one name the book uses most for
- * it, so foes that share a special share its item.
+ * The bestiary's foes, each special under the name the book lists it by, or
+ * the one it uses most, so foes that share a special share its item.
  * @param {ReturnType<typeof foeOf>[]} foes
+ * @param {string[]} [listed] the names in the book's own list
  * @returns {ReturnType<typeof foeOf>[]}
  */
-export function oneNameEach(foes) {
+export function oneNameEach(foes, listed = []) {
   /** @type {Map<string, number>} */
   const uses = new Map();
   for (const { name } of foes.flatMap((f) => f.specials)) uses.set(name, (uses.get(name) ?? 0) + 1);
@@ -293,5 +294,6 @@ export function oneNameEach(foes) {
     const best = named.get(stemOf(name));
     if (!best || n > (uses.get(best) ?? 0)) named.set(stemOf(name), name);
   }
+  for (const name of listed) named.set(stemOf(name), name);
   return foes.map((f) => ({ ...f, specials: f.specials.map((s) => ({ ...s, name: named.get(stemOf(s.name)) ?? s.name })) }));
 }

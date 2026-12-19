@@ -17,6 +17,7 @@ import dangerLevels from "./tables/dangerLevels.mjs";
 import difficulty from "./tables/difficulty.mjs";
 import healthBands from "./tables/healthBands.mjs";
 import investigativeDamage from "./tables/investigativeDamage.mjs";
+import heroSteps from "./tables/heroSteps.mjs";
 import lifestyle from "./tables/lifestyle.mjs";
 import moraleBands from "./tables/moraleBands.mjs";
 import palette from "./tables/palette.mjs";
@@ -28,7 +29,7 @@ import palette from "./tables/palette.mjs";
 export const RULES_SETTING = "rules";
 
 /** Every rules table, by id. */
-export const TABLES = /** @type {Record<string, TableSpec>} */ ({ difficulty, healthBands, moraleBands, damageSteps, investigativeDamage, corruptionArea, corruptionStages, curse, buildPoints, dangerLevels, lifestyle, abilityGroups, palette });
+export const TABLES = /** @type {Record<string, TableSpec>} */ ({ difficulty, healthBands, moraleBands, damageSteps, investigativeDamage, corruptionArea, corruptionStages, curse, heroSteps, buildPoints, dangerLevels, lifestyle, abilityGroups, palette });
 
 /** @type {Map<string, () => unknown[]>} */
 const SEEDS = new Map();

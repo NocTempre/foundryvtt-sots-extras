@@ -156,6 +156,11 @@
           "players": "Players",
           "points": "Points"
         },
+        "heroSteps": {
+          "Title": "Making a hero, step by step",
+          "step": "Step",
+          "text": "What to do"
+        },
         "dangerLevels": {
           "Title": "How dangerous a foe is",
           "name": "Level",

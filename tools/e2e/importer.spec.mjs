@@ -174,7 +174,7 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
     // the adventure's journal wears its own title ribbon, and a handout sits on the city's umber
     const handoutId = await gm.evaluate(async () => {
       const g = /** @type {any} */ (game);
-      const journal = g.journal.find((/** @type {any} */ j) => j.getFlag("sots-extras", "adventure"));
+      const journal = g.journal.find((/** @type {any} */ j) => j.getFlag("sots-extras", "adventure") === "lf");
       const page = journal.pages.find((/** @type {any} */ x) => x.getFlag("sots-extras", "handout"));
       await journal.sheet.render(true, { pageId: page.id });
       return page.id;
@@ -183,7 +183,7 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
     await expect(journalSheet.locator(".sots-journal-ribbon")).toBeVisible();
     await expect(journalSheet.locator(`.journal-entry-page.sots-handout[data-page-id="${handoutId}"] img`)).toBeVisible();
     await gm.screenshot({ path: "aia-tmp/shots/session/journal.png" });
-    await gm.evaluate(() => /** @type {any} */ (game).journal.find((/** @type {any} */ j) => j.getFlag("sots-extras", "adventure")).sheet.close());
+    await gm.evaluate(() => /** @type {any} */ (game).journal.find((/** @type {any} */ j) => j.getFlag("sots-extras", "adventure") === "lf").sheet.close());
     // the book's Allegiances fill their compendium once, and every pregen's Allegiance links to one
     const allegiances = await gm.evaluate(async () => {
       const g = /** @type {any} */ (game);

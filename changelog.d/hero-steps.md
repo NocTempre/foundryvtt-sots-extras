@@ -1,0 +1,1 @@
+- The core book's steps for making a hero are a quick reference, imported with the book, open to every seat and editable in the Rules values form.

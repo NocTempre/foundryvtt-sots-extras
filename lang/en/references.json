@@ -64,6 +64,9 @@
       "lifestyle": {
         "Title": "Lifestyle levels"
       },
+      "heroSteps": {
+        "Title": "Making a hero"
+      },
       "dangerLevels": {
         "Title": "How dangerous a foe is"
       }

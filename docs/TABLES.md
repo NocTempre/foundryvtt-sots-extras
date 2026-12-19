@@ -31,6 +31,7 @@ neutral key (docs/IP.md).
 | Lifestyle levels: name, Wealth cost, Repute (scripts/rules/tables/lifestyle.mjs) | hero sheet Lifestyle pick | core book | Rules values form, a row per level; the hero's Wealth and Lifestyle level on the hero sheet | 1 (homes), 2 (automation) |
 | What each imported book says of the rules (world setting `rulesBooks`, scripts/rules/sources.mjs) | the importer, to tell a book's value from the GM's own; page references | each book's import | nothing to edit: the values it set are in the Rules values form | 2 |
 | Damage step by step, Investigative points on an attack, Corruption by range, stages of a corrupted place, a curse's strength (scripts/rules/tables/) | quick references | core book | Rules values form, a grid per table | 2 |
+| Steps for making a hero (scripts/rules/tables/heroSteps.mjs) | quick reference | core book | Rules values form, a row per step | 2 |
 | Build points by number of players (scripts/rules/tables/buildPoints.mjs) | quick reference | core book | Rules values form, a row per count of players | 2 |
 | How dangerous a foe is (scripts/rules/tables/dangerLevels.mjs), and the Threshold and Refresh token values (schema group foes) | foe sheet's Danger pick, a GM-only quick reference | core book | Rules values form, a row per level | 2 |
 | Sheet colours: key, label, colour (scripts/rules/tables/palette.mjs) | hero sheet marks | module seed (its own picks) | Rules values form, a row per colour | 1 |

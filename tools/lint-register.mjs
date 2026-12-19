@@ -137,8 +137,10 @@ for (const file of fs.existsSync(DIR) ? fs.readdirSync(DIR).filter((f) => f.ends
         const lands = landing(field);
         if (!lands) problems.push(`${where} ${key}.${field}: not a rules value or table cell`);
         const text = lands?.text;
-        only(`${where} ${key}.${field}`, op, text ? ["op", "page", "box"] : ["op", "page", "box", "pattern"], text ? ["part"] : ["words"]);
-        if (/** @type {any} */ (op).op !== (text ? "text" : "value")) problems.push(`${where} ${key}.${field}: a rules ${text ? "name is read with the text" : "number is read with the value"} op`);
+        // text is a box read whole, or the words a pattern picks out of it
+        const picked = text && /** @type {any} */ (op).op === "words";
+        only(`${where} ${key}.${field}`, op, text && !picked ? ["op", "page", "box"] : ["op", "page", "box", "pattern"], picked ? [] : text ? ["part"] : ["words"]);
+        if (!picked && /** @type {any} */ (op).op !== (text ? "text" : "value")) problems.push(`${where} ${key}.${field}: a rules ${text ? "name is read with the text" : "number is read with the value"} op`);
         only(`${where} ${key}.${field} box`, /** @type {any} */ (op).box, BOX);
       }
     } else if (e.kind === "npc" || e.kind === "readaloud") {

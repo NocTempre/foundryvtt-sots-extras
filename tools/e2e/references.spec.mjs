@@ -22,7 +22,7 @@ const MADE_UP = {
 };
 
 test("the quick references open as panels on both seats and follow the rules tables", async ({ gm, player }) => {
-  const was = await gm.evaluate(() => Object.fromEntries(["rules", "art", "themeArt", "dashboard"].map((k) => [k, /** @type {any} */ (game).settings.get("sots-extras", k)])));
+  const was = await gm.evaluate(() => Object.fromEntries(["rules", "rulesBooks", "art", "themeArt", "dashboard"].map((k) => [k, /** @type {any} */ (game).settings.get("sots-extras", k)])));
   const scene = await gm.evaluate(() => /** @type {any} */ (game).scenes.active?.id ?? "");
   const set = (/** @type {string} */ key, /** @type {unknown} */ value) => gm.evaluate(([k, v]) => /** @type {any} */ (game).settings.set("sots-extras", k, v), /** @type {const} */ ([key, value]));
   const panel = (/** @type {import("@playwright/test").Page} */ page, /** @type {string} */ id) => page.locator(`#sots-extras-reference-${id}`);
@@ -34,6 +34,7 @@ test("the quick references open as panels on both seats and follow the rules tab
   fs.mkdirSync(SHOTS, { recursive: true });
   try {
     await set("rules", {});
+    await set("rulesBooks", {});
     // Foundry's scene controls answer only with a scene on view
     await gm.evaluate(async (name) => {
       const s = await /** @type {any} */ (foundry).documents.Scene.create({ name, width: 1000, height: 800, tokenVision: false });

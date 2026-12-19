@@ -33,6 +33,9 @@ export const cleanup = (gm) =>
     // the table's Leads journals and the stage go with the adventure
     for (const j of g.journal.filter((/** @type {any} */ x) => x.getFlag("sots-extras", "leads"))) await j.delete();
     await g.settings.set("sots-extras", "stage", {});
+    const books = { ...g.settings.get("sots-extras", "rulesBooks") };
+    delete books.lf;
+    await g.settings.set("sots-extras", "rulesBooks", books);
     await g.settings.set("sots-extras", "library", g.settings.get("sots-extras", "library").filter((/** @type {any} */ e) => e.book !== "lf"));
   });
 

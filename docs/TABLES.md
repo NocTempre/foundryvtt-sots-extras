@@ -29,5 +29,8 @@ neutral key (docs/IP.md).
 | Blank-sheet layout (scripts/sheet/layout.mjs: circles, track ends, Talent circle) | sheets | blank character sheet | Each ability item's own rating, min, max and Talent rank (the system's item sheet); a foe track's low end on the foe sheet | 0 |
 | Build budgets and advancement costs (schema groups build, advance) | hero sheet Advancement points | core book | Rules values form; each hero's Advancement points earned and spent on the hero sheet | 1 (homes), 2 (automation) |
 | Lifestyle levels: name, Wealth cost, Repute (scripts/rules/tables/lifestyle.mjs) | hero sheet Lifestyle pick | core book | Rules values form, a row per level; the hero's Wealth and Lifestyle level on the hero sheet | 1 (homes), 2 (automation) |
+| What each imported book says of the rules (world setting `rulesBooks`, scripts/rules/sources.mjs) | the importer, to tell a book's value from the GM's own; page references | each book's import | nothing to edit: the values it set are in the Rules values form | 2 |
+| Damage step by step, Investigative points on an attack, Corruption by range, stages of a corrupted place, a curse's strength (scripts/rules/tables/) | quick references | core book | Rules values form, a grid per table | 2 |
+| Build points by number of players (scripts/rules/tables/buildPoints.mjs) | quick reference | core book | Rules values form, a row per count of players | 2 |
 | Sheet colours: key, label, colour (scripts/rules/tables/palette.mjs) | hero sheet marks | module seed (its own picks) | Rules values form, a row per colour | 1 |
 | table7 (group holdings) | its sheet | a web post | (to build with it) | 3+ |

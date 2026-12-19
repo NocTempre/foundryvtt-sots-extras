@@ -16,7 +16,7 @@
  * adventure journal.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { abilityKey } from "../sheet/abilities.mjs";
+import { ABILITIES, abilityKey } from "../sheet/abilities.mjs";
 import { read } from "../sheet/lists.mjs";
 import { allegianceName } from "../adventure/allegiances.mjs";
 import { coreOwed, finders, heroOffers, reachable, tries, visibleClues } from "./clue-state.mjs";
@@ -178,10 +178,10 @@ function heroes() {
   });
 }
 
-/** Every ability's name by its sheet key, from the heroes' own items. */
+/** Every ability's name by its sheet key: the printed one, or what a hero's own item calls it. */
 function abilityNames() {
   /** @type {Record<string, string>} */
-  const names = {};
+  const names = Object.fromEntries(ABILITIES.map((a) => [a.key, a.name]));
   for (const a of game.actors?.contents ?? []) {
     for (const item of /** @type {any} */ (a).items) {
       const key = item.type === "investigativeAbility" || item.type === "generalAbility" ? abilityKey(item, MODULE_ID) : "";

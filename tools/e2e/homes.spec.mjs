@@ -46,7 +46,7 @@ test("the hero sheet stores Wealth, Lifestyle level, Favor, Iconic gear, Advance
   await owed.click({ button: "right" });
   await expect.poll(unranked).toBe(2);
   await expect(owed).toHaveText("2");
-  await sheet.locator(".sots-allegiances").screenshot({ path: "aia-tmp/shots/owed.png" });
+  if (process.env.SOTS_SHOTS) await sheet.locator(".sots-allegiances").screenshot({ path: "aia-tmp/shots/owed.png" });
   await owed.click();
   await expect.poll(unranked).toBe(1);
   await owed.click();

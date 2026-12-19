@@ -1305,7 +1305,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       event.dataTransfer.setData("text/plain", JSON.stringify({ type: ENTRY_DRAG, list, id: row.getAttribute("data-entry"), actor: this.document.uuid }));
     });
     this.element.addEventListener("contextmenu", (event) => {
-      const target = /** @type {HTMLElement} */ (event.target)?.closest?.("[data-action=pip], [data-action=track], [data-action=allegiance]");
+      const target = /** @type {HTMLElement} */ (event.target)?.closest?.("[data-action=pip], [data-action=track], [data-action=allegiance], [data-action=owed]");
       if (!(target instanceof HTMLElement) || /** @type {HTMLButtonElement} */ (target).disabled) return;
       event.preventDefault();
       const handler = { pip: HeroSheet.#onPip, track: HeroSheet.#onTrack, allegiance: HeroSheet.#onAllegiance, owed: HeroSheet.#onOwed }[String(target.dataset.action)];

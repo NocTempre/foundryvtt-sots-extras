@@ -18,13 +18,17 @@ import { lineOf, rowsIn } from "./register.mjs";
  * @property {number} left a side tab stands before it
  * @property {number} right a side tab stands after it
  * @property {number} heading a name's smallest height
+ * @property {[number, number, number, number, number][]} [areas] for pages that hold more than stat blocks, the parts that are: page, x0, x1, y0, y1
+ * @property {boolean} [traps] the blocks are traps: no tracks of their own, what sets them off and what stops them
  */
 /** @typedef {import("./register.mjs").Box} Box */
-/** @typedef {{page: number, name: string, tagline: string, lines: [string, string][], boxes: (Box & {page: number})[]}} Block a stat block's labels and what each says, and the parts of the pages it fills under its name */
+/** @typedef {{page: number, name: string, tagline: string, lines: [string, string][], boxes: (Box & {page: number})[], trap?: boolean}} Block a stat block's labels and what each says, and the parts of the pages it fills under its name */
 /** @typedef {{none: boolean, threshold: number|null, soak: number, max: number|null, perHero: boolean, left: string}} Track */
 /** @typedef {{ability: string, bonus: number, modifier: number, fixed: number, tracks: string[], note: string}} Attack */
 
 const LABEL = /^(Defense\s*\S{1,3}\s*(?:Health|Morale)|Offense\s*\S{1,3}\s*(?:Warfare|Sway|Sorcery)[^:]*|Special Abilities|Abilities|Misc|Refresh Tokens?|Description)\s*:\s*/;
+/** What a trap's block prints besides. */
+const TRAP_LABEL = /^(Trigger|Deactivation)\s*:\s*/;
 /** A label the column broke after its first word or its dash. */
 const BROKEN = /^(?:Special|(?:Defense|Offense)\s*\S{1,3})$/;
 const SIGNED = "[+\\-–−]\\s?\\d+";
@@ -45,8 +49,9 @@ export function foeBlocks(pages, at) {
   for (const [from, to] of at.pages) {
     for (let page = from; page <= to; page++) {
       const split = at.splits?.[page] ?? at.split;
-      for (const [x0, x1] of [[at.left, split], [split, at.right]]) {
-        for (const row of rowsIn(pages[page] ?? [], { x0, x1, y0: at.top, y1: at.bottom })) rows.push({ page, h: Math.max(...row.map((r) => r.h)), text: lineOf(row).trim(), y: row[0].y, x0, x1, bullet: isBullet(row[0]) });
+      const areas = at.areas ? at.areas.filter(([on]) => on === page).map(([, ...area]) => area) : [[at.left, split, at.top, at.bottom], [split, at.right, at.top, at.bottom]];
+      for (const [x0, x1, y0, y1] of areas) {
+        for (const row of rowsIn(pages[page] ?? [], { x0, x1, y0, y1 })) rows.push({ page, h: Math.max(...row.map((r) => r.h)), text: lineOf(row).trim(), y: row[0].y, x0, x1, bullet: isBullet(row[0]) });
       }
     }
   }
@@ -79,7 +84,7 @@ export function foeBlocks(pages, at) {
       text = `${text} ${next}`;
       i++;
     }
-    const label = text.match(LABEL);
+    const label = text.match(LABEL) ?? (at.traps ? text.match(TRAP_LABEL) : null);
     // a bulleted list after the last label is the page's own text again, such as an adventure's clues
     if (row.bullet && block) {
       close(i);
@@ -93,11 +98,11 @@ export function foeBlocks(pages, at) {
       block = null;
       continue;
     }
-    if (label && /^Defense.*Health$/.test(label[1])) {
+    if (label && (at.traps ? !block && head.length : /^Defense.*Health$/.test(label[1]))) {
       const tagline = head.length ? rows.slice(head[head.length - 1].i + 1, i).map((r) => r.text).filter((t) => !BROKEN.test(t)) : [];
       close(i);
       began = head.length ? head[head.length - 1].i + 1 : i;
-      block = { page: rows[head[0]?.i ?? i].page, boxes: [], name: joined(head.map((h) => h.text)), tagline: joined(tagline), lines: [] };
+      block = { page: rows[head[0]?.i ?? i].page, boxes: [], name: joined(head.map((h) => h.text)), tagline: joined(tagline), lines: [], ...(at.traps ? { trap: true } : {}) };
       blocks.push(block);
     }
     if (label) block?.lines.push([tidy(label[1]), [text.slice(label[0].length)]]);
@@ -236,10 +241,24 @@ export function modifiersOf(line) {
 }
 
 /**
+ * A trap's offense line as a foe's: one that always strikes has no bonus, and
+ * names its fixed damage by the track.
+ * @param {string} line
+ */
+const trapLine = (line) => {
+  const said = line
+    .replace(/Fixed (?:Health|Morale) damage (\d+)/i, "Fixed Damage $1")
+    .replace(/,? (?:automatically )?takes? (?:Health|Morale) damage with (?=Damage Modifier)/, ", ")
+    .replace(/\.$/, "");
+  return /^[+\-–−]\s?\d/.test(said) ? said : `+0, ${said}`;
+};
+
+/**
  * A stat block as the foe sheet's values.
  * @param {Block} block
  */
 export function foeOf(block) {
+  if (block.trap) block = { ...block, lines: block.lines.map(([l, text]) => [l, l.startsWith("Offense") ? trapLine(text) : text]) };
   const line = (/** @type {RegExp} */ label) => block.lines.find(([l]) => label.test(l)) ?? ["", ""];
   const [healthLabel, healthLine] = line(/^Defense.*Health/);
   const [moraleLabel, moraleLine] = line(/^Defense.*Morale/);
@@ -247,8 +266,9 @@ export function foeOf(block) {
   const [specialLabel, specialLine] = line(/^Special/);
   const [miscLabel, miscLine] = line(/^Misc/);
   const [, refreshLine] = line(/^Refresh/);
-  const health = trackOf(healthLine, "health");
-  const morale = trackOf(moraleLine, "morale");
+  const none = { none: true, threshold: null, soak: 0, max: null, perHero: false, left: "" };
+  const health = block.trap ? none : trackOf(healthLine, "health");
+  const morale = block.trap ? none : trackOf(moraleLine, "morale");
   const { pools, left: poolLeft } = poolsOf(poolLine);
   const { specials, left: specialLeft } = specialsIn(specialLine);
   const { alertness, stealth, left: miscLeft } = modifiersOf(miscLine);
@@ -257,11 +277,13 @@ export function foeOf(block) {
   // a description with no label of its own follows the refresh line
   const said = line(/^Description/)[1] || (refresh?.[2] ?? "");
   const unread = offense.filter(([l, text]) => !attacksOf(l, text).length);
-  const left = [[healthLabel, health.left], [moraleLabel, morale.left], ...unread, [poolLabel, poolLeft], [specialLabel, specialLeft], [miscLabel, miscLeft]];
+  // what a trap looks like stands over the line that says its kind
+  const [, looks = "", kind = block.tagline] = (block.trap && block.tagline.match(/^(.*?)\s*((?:Obvious|Hidden)\b[^.]*)$/)) || [];
+  const left = [...block.lines.filter(([l]) => TRAP_LABEL.test(`${l}:`)), [healthLabel, health.left], [moraleLabel, morale.left], ...unread, [poolLabel, poolLeft], [specialLabel, specialLeft], [miscLabel, miscLeft]];
   return {
     name: block.name,
     page: block.page,
-    tagline: block.tagline,
+    tagline: kind,
     health,
     morale,
     attacks: offense.flatMap(([l, text]) => attacksOf(l, text)),
@@ -270,7 +292,7 @@ export function foeOf(block) {
     alertness,
     stealth,
     refresh: refresh ? Number(refresh[1]) : null,
-    notes: [said, ...left.filter(([, text]) => text).map(([label, text]) => `${label}: ${text}`)].filter(Boolean),
+    notes: [looks, said, ...left.filter(([, text]) => text).map(([label, text]) => `${label}: ${text}`)].filter(Boolean),
   };
 }
 

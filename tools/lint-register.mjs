@@ -147,7 +147,7 @@ for (const file of fs.existsSync(DIR) ? fs.readdirSync(DIR).filter((f) => f.ends
     } else if (e.kind === "foes") {
       // a run of stat blocks, read by their labels
       only(`${where} ${key}`, e, ["kind", "page", "at"], ["world"]);
-      only(`${where} ${key} at`, e.at, ["pages", "split", "top", "bottom", "left", "right", "heading"], ["splits"]);
+      only(`${where} ${key} at`, e.at, ["pages", "split", "top", "bottom", "left", "right", "heading"], ["splits", "areas", "traps"]);
     } else if (e.kind === "specials") {
       // a table of special abilities, its columns measured from its heading
       only(`${where} ${key}`, e, ["kind", "page", "list"]);

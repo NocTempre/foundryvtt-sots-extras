@@ -59,3 +59,16 @@ test("a special goes by one name, and what it changes between is the foe's own n
   const foe = (/** @type {string} */ line) => foeOf({ page: 1, name: "", tagline: "", boxes: [], lines: [["Special Abilities", line]] });
   assert.deepEqual(oneNameEach([foe("Hoot, Dive"), foe("Hooting"), foe("Hooting (cost 2)")]).map((f) => f.specials.map((s) => s.name)), [["Hooting", "Dive"], ["Hooting"], ["Hooting"]]);
 });
+
+test("a trap is a foe with no tracks, read from the parts of the page it stands in", () => {
+  const pages = { 1: [
+    ...column(["#Rules of traps", "Offense – Warfare: not this one"], 60),
+    ...column(["#Falling", "#Bucket", "A pail on a door", "Hidden Mechanical Trap", "Trigger: The door opens", "Deactivation: A peg", "Offense – Warfare: Damage Modifier +2; Difficulty 5", "Athletics test avoids it", "Offense – Sway: Fixed Morale damage 1 to the target", "Misc: Stealth Modifier –2", "Refresh Tokens: 3", "Description: It is wet."], 320),
+  ] };
+  const blocks = foeBlocks(pages, { ...AT, areas: [[1, 300, 580, 60, 770]], traps: true });
+  assert.equal(blocks.length, 1);
+  const trap = foeOf(blocks[0]);
+  assert.deepEqual([trap.name, trap.tagline, trap.health.none, trap.morale.none, trap.stealth, trap.refresh], ["Falling Bucket", "Hidden Mechanical Trap", true, true, -2, 3]);
+  assert.deepEqual(trap.attacks.map((a) => [a.ability, a.bonus, a.modifier, a.fixed, a.note]), [["warfare", 0, 2, 0, "Difficulty 5 Athletics test avoids it"], ["sway", 0, 0, 1, "to the target"]]);
+  assert.deepEqual(trap.notes, ["A pail on a door", "It is wet.", "Trigger: The door opens", "Deactivation: A peg"]);
+});

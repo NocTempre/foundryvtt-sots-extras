@@ -7289,7 +7289,7 @@
         "flow": {
           "pages": [
             157,
-            167
+            168
           ],
           "split": 303,
           "top": 60,
@@ -7324,13 +7324,103 @@
           ],
           "maneuver": [
             "Maneuver.s Difficulty is raised by \\+(\\d+)"
+          ],
+          "spheres": [
+            "bonus Sorcerous Spheres? of ([^.]+)\\.",
+            "access to the (.+?) (?:Sorcerous )?Spheres?\\b"
+          ],
+          "hurts": [
+            "target(?:s|ing)? (Health|Morale)\\b"
+          ],
+          "modifier": [
+            "The Damage Modifier is \\+(\\d+)"
+          ],
+          "possession": [
+            "with a Difficulty (\\d+) Maneuver; take"
+          ],
+          "possessionLoss": [
+            "take (\\d+) points of Morale damage or"
+          ],
+          "pool": [
+            "has a Sorcery pool of (\\d+)"
+          ],
+          "eases": [
+            "Difficulty is reduced by \\D(\\d+)"
+          ],
+          "half": [
+            "take (half) damage from any one"
+          ],
+          "recoil": [
+            "immediately loses (\\d+) Health and \\d+ Morale"
+          ],
+          "cures": [
+            "\\+(\\d+) bonus on the first.+? at \\+(\\d+), .+? at \\+(\\d+)"
+          ],
+          "uses": [
+            "in (one) person per adventure",
+            "is destroyed (once) used"
+          ],
+          "renews": [
+            "person (per adventure)"
           ]
         },
+        "shared": [
+          {
+            "names": "^Staff:",
+            "found": {
+              "modifier": [
+                "of \\+\\d+ instead of \\+(\\d+)"
+              ]
+            }
+          },
+          {
+            "names": "^Rune of",
+            "found": {
+              "uses": [
+                "Runes work (\\w+) times"
+              ],
+              "sway": [
+                "influence a (Sway) attack"
+              ],
+              "scene": [
+                "(Once per scene)",
+                "(Runes) work"
+              ]
+            }
+          },
+          {
+            "names": "^Token of",
+            "found": {
+              "uses": [
+                "after being used (\\w+) times"
+              ],
+              "scene": [
+                "used (once per scene)"
+              ]
+            }
+          }
+        ],
         "weapon": "Damage Modifier \\+(\\d+)\\b",
         "tags": {
           "Stun": "Difficulty to resist is raised by \\+(\\d+)",
           "Armor-piercing": "ignore (\\d+) points of a foe.s Armor",
-          "Exposed": "lowering your Health Threshold by (\\d+)"
+          "Exposed": "lowering your Health Threshold by (\\d+)",
+          "Critical step": "Critical Hit step is reduced .+? every (\\d+)\\. ",
+          "Surge": "to add \\+(\\d+) to the result",
+          "Recharge": "recharged by spending (\\d+) Refresh",
+          "Morale test": "Difficulty (\\d+)/Loss \\d+ Morale test when",
+          "Loss": "Difficulty \\d+/Loss (\\d+) Morale test when",
+          "Own Health": "has drunk (\\d+) points of Health",
+          "Heals": "heal (\\w+) point of Health",
+          "Berserk": "fail a Difficulty (\\d+) Morale test any",
+          "Calms": "succeeding at a Difficulty (\\d+) Morale",
+          "Shatters": "spend all (\\d+) pool points at once",
+          "Reward": "Refresh token reward is (\\w+)",
+          "Holds": "pay (\\d+) point from your Sorcery",
+          "Strain": "a Difficulty (\\d+) Athletics test\\) will",
+          "Social as Spirit Sight": "spent points of (Spirit Sight) instead",
+          "Uses": "used at most (once) per adventure",
+          "Renews": "at most once (per adventure)"
         }
       }
     },

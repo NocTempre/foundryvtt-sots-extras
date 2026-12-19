@@ -18,7 +18,7 @@ import { abilityNotesOf } from "./ability-notes.mjs";
 import { linkNotes } from "../sheet/notes.mjs";
 import { foeFields, foeUpdate } from "./foe.mjs";
 import { foeBlocks, foeOf, oneNameEach } from "./foes.mjs";
-import { entriesOf, sectionsOf } from "./sections.mjs";
+import { entriesOf, numberOf, sectionsOf } from "./sections.mjs";
 import { hooksOf } from "./chapter.mjs";
 import { CATEGORIES } from "../gumshoe/categories.mjs";
 import { weaponList } from "./weapon-list.mjs";
@@ -448,7 +448,7 @@ async function readSections(entry, pdf, cache) {
 async function readEquipment(entry, pdf, cache) {
   const at = /** @type {import("./sections.mjs").Entries} */ (entry.entries);
   const shape = CATEGORIES[String(entry.category)]?.fields ?? {};
-  return entriesOf(await pagesOf([at.flow.pages], pdf, cache), at).map((e) => ({ ...e, fields: Object.fromEntries(Object.entries(e.fields).map(([field, value]) => [field, shape[field]?.type === "number" ? Number(value) || 0 : shape[field]?.type === "checkbox" ? Boolean(value) : value])) }));
+  return entriesOf(await pagesOf([at.flow.pages], pdf, cache), at).map((e) => ({ ...e, fields: Object.fromEntries(Object.entries(e.fields).map(([field, value]) => [field, shape[field]?.type === "number" ? numberOf(String(value)) || 0 : shape[field]?.type === "checkbox" ? Boolean(value) : value])) }));
 }
 
 /**

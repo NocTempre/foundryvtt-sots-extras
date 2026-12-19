@@ -23,7 +23,8 @@ const num = (/** @type {unknown} */ v) => Math.max(0, Math.trunc(Number(v) || 0)
  */
 export async function awardRefresh(actor) {
   const foe = actor?.getFlag?.(MODULE_ID, "foe") ?? {};
-  const n = num(foe.refresh);
+  // a weapon may make a kill worth more (powers.mjs)
+  const n = num(foe.refresh) * Math.max(1, num(foe.reward));
   if (!game.user?.isGM || !n || foe.refreshed) return;
   // a party whose last pool was removed gets one again, so no token is lost
   if (!partyPools().length) await changePartyPools((pools) => (pools.length ? pools : add("pools", pools, "party", {})));

@@ -26,13 +26,15 @@ import { rulesValues } from "../rules/rules.mjs";
 import { getTable } from "../rules/table-store.mjs";
 import { levelOf, levelsOf } from "../rules/levels.mjs";
 import { heroPenalty } from "../rules/band-watch.mjs";
-import { lent, maneuverHelp, spendLent, wornFor } from "../rules/worn.mjs";
+import { cureFor, lent, maneuverHelp, readyFor, spendLent, spheresLent, usesOf, wornFor } from "../rules/worn.mjs";
+import { sayUse, useUp } from "../rules/uses.mjs";
+import { goBerserk, isBerserk, opened, rageOf } from "../rules/frenzy.mjs";
 import { addressCorruption, isCorruption } from "../rules/corruption.mjs";
 import { buyCorruption, corruptionFields, corruptionSpend, strikeArea } from "../rules/area.mjs";
 import { castCurse, cursesOffered, drawGlyph, glyphsOffered } from "../rules/curses.mjs";
 import { optionOn } from "../rules/options.mjs";
 import { boostForRound, boostsOffered } from "../rules/round-boost.mjs";
-import { fieldPenalty, reachOf } from "../rules/field.mjs";
+import { fieldPenalty, fight, reachOf } from "../rules/field.mjs";
 import { hasTag } from "../rules/fight-math.mjs";
 import { aidFor, alliesOf } from "../rules/teamwork.mjs";
 import { possessionBonus } from "../rules/defeat.mjs";
@@ -77,7 +79,7 @@ async function ask(title, content, ok, others = {}) {
 
 /**
  * @param {any} item a General ability
- * @param {{difficulty?: number, help?: {bonus: number, raise: number}}} [options] a Difficulty to offer instead, and what the others in on it do to the test
+ * @param {{difficulty?: number, help?: {bonus: number, raise: number}, disease?: boolean}} [options] a Difficulty to offer instead, what the others in on it do to the test, and whether it resists a disease
  * @returns {Promise<boolean>} whether it was rolled, or will be once the others have answered
  */
 export async function rollTest(item, options = {}) {
@@ -118,15 +120,22 @@ export async function rollTest(item, options = {}) {
   const pointBonus = combat ? rules.attackSpendBonus : rules.generalSpendBonus;
   const points = typeof pointBonus === "number" ? (actor?.items ?? []).filter((/** @type {any} */ i) => i.type === "investigativeAbility" && Number(i.system.pool) > 0) : [];
   // what the gear on the hero does here: points it lends to Sorcery, weight in the water, help with a Maneuver
-  const lends = key === "sorcery" && typeof pointBonus === "number" ? lent(actor) : [];
+  // an item that opens Spheres answers only to someone Corruption has a hold on
+  const corrupted = key === "sorcery" && (actor?.items ?? []).some((/** @type {any} */ i) => isCorruption(i) && Number(i.system.rating) > 0);
+  const spheres = corrupted ? spheresLent(actor) : [];
+  const lends = key === "sorcery" && typeof pointBonus === "number" ? lent(actor).filter((w) => corrupted || !actor.items.get(w.id).system.fields.spheres) : [];
+  const well = key === "sorcery" ? readyFor(actor, "pool")[0] : undefined;
+  const inWell = well ? (usesOf(actor.items.get(well.id))?.left ?? 0) : 0;
+  const cure = options.disease ? cureFor(actor) : null;
+  const rage = combat && key === "warfare" && fight() && !isBerserk(actor) ? rageOf(actor) : null;
   const swim = key === "athletics" ? wornFor(actor, "swim")[0] : undefined;
   // a foe's senses against one who sneaks, its stealth against one who looks for it, and the hero's own Alertness
   const watched = key === "stealth" ? watchers(["alertness", "stealth"]) : key === "burglary" ? watchers(["stealth"]) : [];
   const alert = combat || item.system.linkToResource ? 0 : Math.trunc(Number(rules.alertRank) || 0) * Number((actor?.items ?? []).find((/** @type {any} */ i) => abilityKey(i, MODULE_ID) === "vigilance")?.system.rating ?? 0);
   const maneuvers = combat && ("maneuverLoss" in rules || optionOn("maneuverTest"));
   const aids = maneuvers ? maneuverHelp(actor, weapons) : [];
-  const choose = (/** @type {string} */ label, /** @type {string} */ name, /** @type {{id: string, label: string}[]} */ options) =>
-    options.length ? `<div class="form-group"><label>${esc(label)}</label><select name="${name}"><option value="">${esc(t("None"))}</option>${options.map((o) => `<option value="${esc(o.id)}">${esc(o.label)}</option>`).join("")}</select></div>` : "";
+  const choose = (/** @type {string} */ label, /** @type {string} */ name, /** @type {{id: string, label: string, attrs?: string}[]} */ options, none = `<option value="">${esc(t("None"))}</option>`) =>
+    options.length ? `<div class="form-group"><label>${esc(label)}</label><select name="${name}">${none}${options.map((o) => `<option value="${esc(o.id)}" ${o.attrs ?? ""}>${esc(o.label)}</option>`).join("")}</select></div>` : "";
   const got = await ask(
     t("TestTitle", { name: item.name }),
     // points added once the die is seen are asked for then
@@ -136,11 +145,15 @@ export async function rollTest(item, options = {}) {
       (weapons.length > 1 || weapons.some(unloaded)
         ? `<div class="form-group"><label>${esc(t("Weapon"))}</label><select name="weapon">${weapons.map((w) => `<option value="${esc(w.id)}" ${w === held ? "selected" : ""} ${unloaded(w) ? "disabled" : ""} ${metAs(typeof options.difficulty === "number" ? null : meets(w))}>${esc(unloaded(w) ? t("ToReload", { name: w.name }) : w.name)}</option>`).join("")}</select></div>`
         : "") +
+      choose(t("Sphere"), "sphere", spheres.map((s, i) => ({ id: String(i), label: t(s.track ? "SphereHurts" : "SphereOf", { name: s.name, item: s.from, track: s.track ? t(`Track.${s.track}`) : "" }), attrs: `data-item="${esc(s.id)}" ${s.own ? "data-own" : ""} ${metAs(typeof options.difficulty === "number" ? null : targetDifficulty(s.track ? [s.track] : hitTracks(role), actor, { ability: key, reach: reachOf(key, held) }))}` })), `<option value="" ${metAs(met)}>${esc(t("OwnSphere"))}</option>`) +
+      (well ? field(t("Well", { item: well.name, n: inWell }), "well", 0, { type: "number", min: 0, max: inWell, step: 1 }) : "") +
+      (cure ? `<div class="form-group"><label>${esc(t("Cure", { item: cure.name, n: cure.n }))}</label><input type="checkbox" name="cure"></div>` : "") +
+      (rage ? `<div class="form-group"><label>${esc(t("Rage", { item: rage.name }))}</label><input type="checkbox" name="rage"></div>` : "") +
       (met ? `<p class="sots-roll-met">${esc(saysMet(met))}</p>` : "") +
       (raise.total ? `<p class="sots-roll-raise">${esc(t("Raised", { n: raise.total, why: raise.parts.join(", ") }))}</p>` : "") +
       (help.bonus ? `<p class="sots-roll-aid">${esc(t("Helped", { n: help.bonus }))}</p>` : "") +
       choose(t("Best", { n: rules.bestBonus }), "best", best.map((e) => ({ id: e.id, label: e.text }))) +
-      choose(t("Point", { n: pointBonus }), "point", points.flatMap((/** @type {any} */ i) => Array.from({ length: key === "sorcery" && isCorruption(i) ? Number(i.system.pool) : 1 }, (_, n) => ({ id: `${i.id}:${n + 1}`, label: n ? `${i.name} ×${n + 1} (+${(n + 1) * Number(pointBonus)})` : `${i.name} (${i.system.pool})` }))).concat(lends.flatMap((w) => Array.from({ length: w.n }, (_, n) => ({ id: `${w.id}:${n + 1}`, label: `${w.name} ×${n + 1} (+${(n + 1) * Number(pointBonus)})` }))))) +
+      choose(t("Point", { n: pointBonus }), "point", points.flatMap((/** @type {any} */ i) => Array.from({ length: key === "sorcery" && isCorruption(i) ? Number(i.system.pool) : 1 }, (_, n) => ({ id: `${i.id}:${n + 1}`, label: n ? `${i.name} ×${n + 1} (+${(n + 1) * Number(pointBonus)})` : `${i.name} (${i.system.pool})`, attrs: isCorruption(i) ? "data-corruption" : "" }))).concat(lends.flatMap((w) => Array.from({ length: w.n }, (_, n) => ({ id: `${w.id}:${n + 1}`, label: `${w.name} ×${n + 1} (+${(n + 1) * Number(pointBonus)})`, attrs: `data-item="${esc(w.id)}"` }))))) +
       (swim ? `<div class="form-group"><label>${esc(t("Swim", { n: swim.n, name: swim.name }))}</label><input type="checkbox" name="swim"></div>` : "") +
       choose(t("Against"), "watch", watched.map((w) => ({ id: w.id, label: w.label }))) +
       (alert ? `<div class="form-group"><label>${esc(t("Notice", { n: alert }))}</label><input type="checkbox" name="notice"></div>` : "") +
@@ -172,7 +185,9 @@ export async function rollTest(item, options = {}) {
     await inTurn(actor, () => actor.setFlag(MODULE_ID, "sheet", { best: update("best", actor.getFlag(MODULE_ID, "sheet")?.best, String(got.best), { mark: true }) }));
   }
   const [pointId, pointCount] = String(got.point ?? "").split(":");
-  const point = points.find((/** @type {any} */ i) => i.id === pointId);
+  // points an item lends go with the Spheres it opens
+  const sphere = spheres[got.sphere ? Number(got.sphere) : -1] ?? spheres.find((s) => s.id === pointId) ?? null;
+  const point = points.find((/** @type {any} */ i) => i.id === pointId && !(sphere?.own && isCorruption(i)));
   if (point) {
     const n = Math.max(1, Number(pointCount) || 1);
     bonus += n * /** @type {number} */ (pointBonus);
@@ -186,6 +201,21 @@ export async function rollTest(item, options = {}) {
     await spendLent(actor.items.get(loan.id), n);
     await addressCorruption(actor, n);
   }
+  const drawn = Math.max(0, Math.min(inWell, Math.trunc(Number(got.well) || 0)));
+  if (well && drawn) {
+    // each point of it is paid for with one of Morale
+    const morale = actor.items.find((/** @type {any} */ i) => i.system?.linkToResource && i.system?.resourceId === "morale");
+    if (morale) await morale.update({ "system.pool": Number(morale.system.pool) - drawn });
+    await useUp(actor.items.get(well.id), drawn);
+    bonus += drawn;
+  }
+  if (cure && got.cure) {
+    bonus += cure.n;
+    await useUp(actor.items.get(cure.id));
+    await sayUse(actor.items.get(cure.id));
+  }
+  if (rage && got.rage) await goBerserk(actor);
+  for (const id of new Set([sphere?.id, loan?.id, drawn ? well?.id : undefined])) if (id) await opened(actor.items.get(id));
   if (swim && got.swim) {
     raise.total += swim.n;
     raise.parts.push(t("Swimming", { n: swim.n, name: swim.name }));
@@ -197,12 +227,13 @@ export async function rollTest(item, options = {}) {
   }
   if (alert && got.notice) bonus += alert;
   const aid = aids.find((w) => w.id === got.aid);
+  if (aid && usesOf(actor.items.get(aid.id))) await useUp(actor.items.get(aid.id));
   // the system rolls 1d6 plus the spend against the Difficulty; a bonus lowers
   // it and the bands raise it, so its verdict and the card's hit lines agree
   const against = typed === "" ? null : Math.trunc(Number(typed));
   const weapon = weapons.find((w) => w.id === got.weapon) ?? held;
   const allies = combat ? alliesOf(actor) : [];
-  if (combat) pendAttack(item.uuid, { ...(weapon ? { weapon: weapon.id } : {}), ...(hinder.total ? { penaltyWhy: raise.parts.join(", ") } : {}), bonus, penalty: raise.total, rating: Number(item.system.rating ?? 0), help: allies.find((a) => a.id === got.help) ?? null, maneuver: String(got.maneuver ?? "").trim(), ...(aid ? { raised: aid.n } : {}), extra: damageExtra(got) });
+  if (combat) pendAttack(item.uuid, { ...(weapon ? { weapon: weapon.id } : {}), ...(hinder.total ? { penaltyWhy: raise.parts.join(", ") } : {}), bonus, penalty: raise.total, rating: Number(item.system.rating ?? 0), help: allies.find((a) => a.id === got.help) ?? null, maneuver: String(got.maneuver ?? "").trim(), ...(aid ? { raised: aid.n } : {}), ...(sphere ? { sphere: `${sphere.name} (${sphere.from})`, modifier: sphere.modifier, ...(sphere.track ? { tracks: [sphere.track] } : {}) } : {}), ...(drawn ? { lent: drawn } : {}), extra: damageExtra(got) });
   // (a d6 always reaches 1, so the Difficulty need not show below it)
   const sent = against === null ? null : Math.max(Math.min(1, against), against - bonus + raise.total);
   // the card says how it was made, so the system's number and the module's line agree
@@ -271,10 +302,33 @@ function levelHint(difficulty) {
   return `<p class="sots-roll-level" data-levels="${esc(JSON.stringify(levels))}">${esc(difficulty === "" ? "" : levelOf(Number(difficulty), levels))}</p>`;
 }
 
-// another weapon picked: the Threshold it meets goes into the Difficulty
+/**
+ * Points an item lends go with its own Spheres, and no one's own Corruption with those: picking one picks the other.
+ * @param {HTMLSelectElement} changed
+ */
+function pairPoints(changed) {
+  const sphere = /** @type {HTMLSelectElement|null} */ (changed.form?.querySelector("select[name=sphere]") ?? null);
+  const point = /** @type {HTMLSelectElement|null} */ (changed.form?.querySelector("select[name=point]") ?? null);
+  if (!sphere || !point || changed.name === "weapon") return;
+  const item = (/** @type {HTMLSelectElement} */ s) => s.selectedOptions[0]?.dataset.item ?? "";
+  if (changed === point && item(point) && item(point) !== item(sphere)) {
+    const fit = [...sphere.options].find((o) => o.dataset.item === item(point));
+    if (fit) {
+      sphere.value = fit.value;
+      sphere.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+  }
+  const own = "own" in (sphere.selectedOptions[0]?.dataset ?? {});
+  for (const o of point.options) o.disabled = "corruption" in o.dataset && own;
+  const stray = item(point) !== item(sphere) && [...sphere.options].some((o) => o.dataset.item && o.dataset.item === item(point));
+  if (point.selectedOptions[0]?.disabled || stray) point.value = "";
+}
+
+// another weapon or Sphere picked: the Threshold it meets goes into the Difficulty
 document.addEventListener("change", (event) => {
   const select = /** @type {HTMLSelectElement} */ (event.target);
-  if (select?.name !== "weapon" || !select.closest?.(".sots-roll-dialog")) return;
+  if (!["weapon", "sphere", "point"].includes(select?.name) || !select.closest?.(".sots-roll-dialog")) return;
+  pairPoints(select);
   const { met, says } = select.selectedOptions[0]?.dataset ?? {};
   const input = /** @type {HTMLInputElement|null} */ (select.form?.querySelector("[name=difficulty]") ?? null);
   const line = select.form?.querySelector(".sots-roll-met");
@@ -296,10 +350,14 @@ export async function spendInvestigative(item) {
   const pool = Number(item.system.pool ?? 0);
   // in combat, a point may buy Armor, Grit or a Threshold for the round
   const boosts = pool > 0 && !isCorruption(item) ? boostsOffered() : [];
+  // a weapon that lets its wielder spend Social points as another ability's
+  const sight = pool > 0 && /social/i.test(String(item.system.category ?? "")) ? (item.parent?.items?.find((/** @type {any} */ i) => hasTag([...(i.system?.tags ?? [])], "social as")) ?? null) : null;
+  const as = String([...(sight?.system.tags ?? [])].find((/** @type {string} */ tag) => /^social as /i.test(tag)) ?? "").slice(10);
   const got = await ask(
     t("SpendTitle", { name: item.name }),
     field(t("Spend"), "spend", 1, { type: "number", min: 0, max: pool, step: 1 }) +
-      (boosts.length ? `<div class="form-group"><label>${esc(t("SpendBoost"))}</label><select name="boost"><option value="">${esc(t("None"))}</option>${boosts.map((k) => `<option value="${k}">${esc(t(`BoostFor.${k}`))}</option>`).join("")}</select></div>` : ""),
+      (boosts.length ? `<div class="form-group"><label>${esc(t("SpendBoost"))}</label><select name="boost"><option value="">${esc(t("None"))}</option>${boosts.map((k) => `<option value="${k}">${esc(t(`BoostFor.${k}`))}</option>`).join("")}</select></div>` : "") +
+      (as ? `<div class="form-group"><label>${esc(t("SpendAs", { ability: as, item: sight.name }))}</label><input type="checkbox" name="as"></div>` : ""),
     t("SpendOk"),
     // what else Corruption is spent on
     isCorruption(item) && pool > 0 ? { curse: cursesOffered() ? t("Curse") : undefined, glyph: glyphsOffered() ? t("Glyph") : undefined } : {},
@@ -313,6 +371,7 @@ export async function spendInvestigative(item) {
   if (boost) await boostForRound(item.parent, boost);
   if (spend > 0) await item.system.spendAbility(spend);
   if (spend > 0 && isCorruption(item)) await addressCorruption(item.parent, spend);
+  if (spend > 0 && got.as) await foundry.documents.ChatMessage.create(/** @type {any} */ ({ speaker: foundry.documents.ChatMessage.getSpeaker({ actor: item.parent }), content: `<div class="sots-extras sots-special-card"><p>${esc(t("SpentAs", { name: item.parent.name, n: spend, from: item.name, ability: as, item: sight.name }))}</p></div>` }));
 }
 
 /**

@@ -110,11 +110,12 @@ for (const file of fs.existsSync(DIR) ? fs.readdirSync(DIR).filter((f) => f.ends
     if (e.kind === "equipment") {
       // a chapter of entries, each with labelled lines over its text, in one of the module's equipment categories
       only(`${where} ${key}`, e, ["kind", "page", "category", "entries"]);
-      only(`${where} ${key} entries`, e.entries, ["flow", "has"], ["labelled", "tail", "found", "marks", "boxes", "weapon", "tags"]);
+      only(`${where} ${key} entries`, e.entries, ["flow", "has"], ["labelled", "tail", "found", "shared", "marks", "boxes", "weapon", "tags"]);
+      for (const kind of e.entries.shared ?? []) only(`${where} ${key} shared`, kind, ["names", "found"]);
       only(`${where} ${key} flow`, e.entries.flow, ["pages", "split", "top", "bottom", "headings"], ["left", "right", "omit", "labels", "gap"]);
       const fields = CATEGORIES[e.category]?.fields;
       if (!fields) problems.push(`${where} ${key}: no equipment category ${e.category}`);
-      for (const field of [...Object.keys(e.entries.labelled ?? {}), ...Object.keys(e.entries.found ?? {}), ...Object.keys(e.entries.marks ?? {})]) if (fields && !(field in fields)) problems.push(`${where} ${key}: the ${e.category} category has no field ${field}`);
+      for (const field of [...Object.keys(e.entries.labelled ?? {}), ...Object.keys(e.entries.found ?? {}), ...(e.entries.shared ?? []).flatMap((/** @type {any} */ kind) => Object.keys(kind.found ?? {})), ...Object.keys(e.entries.marks ?? {})]) if (fields && !(field in fields)) problems.push(`${where} ${key}: the ${e.category} category has no field ${field}`);
       for (const box of e.entries.boxes ?? []) only(`${where} ${key} box`, box, ["page", ...BOX]);
     } else if (e.kind === "weapons") {
       only(`${where} ${key}`, e, ["kind", "page", "category", "table"]);

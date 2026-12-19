@@ -11,6 +11,12 @@
       <button type="button" class="sots-remove" data-action="removeEntry" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Remove'}}"><i class="fa-solid fa-xmark"></i></button>
     </div>
     {{/each}}
+    {{#each lentSpheres}}
+    <div class="sots-entry sots-lent-sphere" data-item="{{id}}">
+      <span class="sots-lent-name">{{name}} <em>{{from}}</em></span>
+      {{#if hurts}}<span class="sots-tag on">{{hurts}}</span>{{/if}}
+    </div>
+    {{/each}}
     <button type="button" class="sots-add" data-action="addEntry" data-list="spheres" aria-label="{{localize 'SOTS-EXTRAS.Sheet.AddLine'}}"><i class="fa-solid fa-plus"></i></button>
   </div>
   {{> sotsChanges}}

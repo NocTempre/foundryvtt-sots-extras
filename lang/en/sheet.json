@@ -214,7 +214,20 @@
       },
       "DamageModifier": "Damage bonus on a hit",
       "Curse": "Lay a curse",
-      "Glyph": "Draw a glyph"
+      "Glyph": "Draw a glyph",
+      "Sphere": "Sphere",
+      "OwnSphere": "One of your own",
+      "SphereHurts": "{name}, from {item} ({track})",
+      "SphereOf": "{name}, from {item}",
+      "Track": {
+        "health": "Health",
+        "morale": "Morale"
+      },
+      "Well": "Points from {item}, each for 1 Morale ({n})",
+      "Cure": "{item} (+{n})",
+      "Rage": "Go berserk with {item}",
+      "SpendAs": "As {ability}, through {item}",
+      "SpentAs": "{name} spends {n} of {from} as {ability}, through {item}."
     },
     "Foe": {
       "Max": "Most",
@@ -311,7 +324,8 @@
       "Typed": "{n} as set",
       "LessBonus": "−{n} from bonuses",
       "More": "+{n} from {why}",
-      "Floor": "a d6 always reaches 1"
+      "Floor": "a d6 always reaches 1",
+      "Sphere": "Sphere: {name}"
     },
     "Relay": {
       "NoGM": "A GM must be here to apply that."

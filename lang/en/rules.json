@@ -492,7 +492,8 @@
       "Left": "Ward by {name}: uses left",
       "Use": "With the ward: {n} to {track}",
       "Drawn": "ward",
-      "Half": "half for this round"
+      "Half": "half for this round",
+      "Charm": "With {item}: {n} to {track}"
     },
     "Options": {
       "maneuverTest": {
@@ -512,6 +513,65 @@
       "AddTitle": "Add to {name}",
       "Add": "Points to add, of {pool}",
       "AddOk": "Add"
+    },
+    "Uses": {
+      "Left": "Uses left: {n} of {most}. Click to use one; right-click to give one back.",
+      "LeftRests": "Uses left: {n} of {most}. Used this scene; right-click to give it back.",
+      "Rests": "{item} was used this scene.",
+      "Spent": "{item} has no use left.",
+      "Used": "{name} uses {item}. Uses left: {n}.",
+      "UsedOn": "{name} uses {item} on {on}. Uses left: {n}.",
+      "Recharge": "Recharge {name}",
+      "RechargeHint": "Recharge {item} with Refresh tokens ({n})",
+      "Tokens": "Tokens from {pool}",
+      "NoTokens": "No party pool holds {n} tokens.",
+      "Recharged": "{name} recharges {item} with {n} from {pool}."
+    },
+    "Frenzy": {
+      "Calls": "{name} is hurt, and {item} calls for blood.",
+      "Berserk": "{name} goes berserk: every die of damage is a 6, and the difference comes off Morale.",
+      "Calm": "{name} is calm again.",
+      "Reaches": "{item} tries to possess {name} (Difficulty {n}).",
+      "Possessed": "{name} is possessed by {item}.",
+      "Held": "{name} is hurt, and may throw {item} off.",
+      "Free": "{name} is free of {item}.",
+      "Take": "Lose {n} Morale",
+      "Yield": "Be possessed",
+      "Rage": "Go berserk",
+      "Test": {
+        "calm": "Keep calm (Morale, Difficulty {n})",
+        "leave": "Calm down (Morale, Difficulty {n})",
+        "possess": "Resist (Morale, Difficulty {n})",
+        "free": "Throw it off (Morale, Difficulty {n})"
+      }
+    },
+    "Power": {
+      "Surge": "{item}: +{n} to the attack",
+      "Drink": "{item}: give Health for more damage",
+      "Give": "Health to give",
+      "GiveLeast": "Health to give (at least 1: it has drunk its fill)",
+      "GiveOk": "Give",
+      "Hold": "Hold {name} in place ({n} Sorcery a round)",
+      "Holding": "{name} holds {who} in place with {item}.",
+      "Strain": "{who} moves for a round with Athletics, Difficulty {n}.",
+      "Pay": "Pay {n} Sorcery",
+      "LetGo": "Let go",
+      "NoSorcery": "Sorcery has no {n} to pay.",
+      "Test": "{name} tests Morale (Difficulty {n}, Loss {loss})",
+      "Shatter": "{item}: shatter the weapon ({n} points)",
+      "Rune": "Trigger {item}",
+      "Guard": "{item}: Difficulty −{n}",
+      "Did": {
+        "surge": "{item} adds {n}",
+        "drink": "{name} loses {n} Health more",
+        "hold": "{name} is held in place",
+        "steady": "{name} holds firm",
+        "shaken": "{name} loses {n} Morale",
+        "shatter": "{item} shatters the weapon of {name}",
+        "rune": "{item} takes hold of {name}",
+        "guard": "{item} takes {n} off the Difficulty",
+        "fury": "berserk: {n} Morale lost"
+      }
     }
   }
 }

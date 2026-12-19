@@ -9,9 +9,11 @@ import { add, read } from "../sheet/lists.mjs";
 import { wealthOf } from "../sheet/homes.mjs";
 import { addTokens, changePartyPools, partyPools } from "../sheet/pools.mjs";
 import { fading } from "./curses.mjs";
+import { ownMaster } from "./frenzy.mjs";
 import { namesOf } from "./names.mjs";
 import { rulesValues } from "./rules.mjs";
 import { getTable } from "./table-store.mjs";
+import { usesOf } from "./worn.mjs";
 
 const t = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Between.${key}`, data) ?? key;
 const esc = (/** @type {string} */ s) => foundry.utils.escapeHTML(String(s));
@@ -25,6 +27,19 @@ export const betweenOffered = () => int(rulesValues().restHeals) > 0 || int(rule
 
 const party = () => /** @type {any[]} */ (game.actors?.contents ?? []).filter((a) => a.type === "pc" && a.hasPlayerOwner);
 
+/** What gear keeps of its use: points lent, uses gone, worked this scene or adventure, Health drunk today. */
+const USED = /** @type {const} */ (["lent", "used", "usedScene", "usedNow", "drunk"]);
+
+/**
+ * The gear a hero has used, with how.
+ * @param {any} actor
+ * @returns {{id: string, flags: Record<string, unknown>}[]}
+ */
+const usedOf = (actor) =>
+  actor.items
+    .map((/** @type {any} */ i) => ({ id: String(i.id), flags: Object.fromEntries(USED.map((k) => [k, i.getFlag(MODULE_ID, k) ?? (k.startsWith("used") && k !== "used" ? false : 0)])) }))
+    .filter((/** @type {{flags: Record<string, unknown>}} */ u) => Object.values(u.flags).some(Boolean));
+
 /**
  * What a hero has now, to put back.
  * @param {any} actor
@@ -36,6 +51,7 @@ function kept(actor) {
     sheet: foundry.utils.deepClone(Object.fromEntries(FIELDS.map((k) => [k, sheet[k] ?? null]))),
     lasting: { health: 0, morale: 0, ...actor.getFlag(MODULE_ID, "lasting") },
     called: namesOf(actor).used,
+    gear: usedOf(actor),
     glyphs: fading(actor).map((/** @type {any} */ i) => i.toObject()),
   };
 }
@@ -67,6 +83,9 @@ async function pass(actor, { what, days, points, level, pays, wealth }) {
   const rules = rulesValues();
   const sheet = actor.getFlag(MODULE_ID, "sheet") ?? {};
   if (what === "rest") {
+    // a day's rest, and what a blade drank that day is forgotten
+    const fed = days > 0 ? usedOf(actor).filter((u) => u.flags.drunk) : [];
+    if (fed.length) await actor.updateEmbeddedDocuments("Item", fed.map((u) => ({ _id: u.id, [`flags.${MODULE_ID}.drunk`]: 0 })));
     const tracks = actor.items.filter((/** @type {any} */ i) => i.system?.linkToResource && ["health", "morale"].includes(i.system.resourceId));
     await setPools(actor, Object.fromEntries(tracks.map((/** @type {any} */ i) => [i.id, Math.max(int(i.system.pool), Math.min(int(i.system.rating), int(i.system.pool) + days * int(rules.restHeals)))])));
     if (int(rules.restClears) > 0 && days >= int(rules.restClears)) await actor.setFlag(MODULE_ID, "lasting", healed);
@@ -81,8 +100,9 @@ async function pass(actor, { what, days, points, level, pays, wealth }) {
   }
   await setPools(actor, full(actor, "investigativeAbility"));
   // what gear lends comes back with the hero's own points
-  const spent = actor.items.filter((/** @type {any} */ i) => i.getFlag(MODULE_ID, "lent"));
-  if (spent.length) await actor.updateEmbeddedDocuments("Item", spent.map((/** @type {any} */ i) => ({ _id: i.id, [`flags.${MODULE_ID}.lent`]: 0 })));
+  const worked = usedOf(actor).map((u) => ({ _id: u.id, [`flags.${MODULE_ID}`]: { lent: 0, usedNow: false, usedScene: false, ...(usesOf(actor.items.get(u.id))?.renews ? { used: 0 } : {}) } }));
+  if (worked.length) await actor.updateEmbeddedDocuments("Item", worked);
+  await ownMaster(actor);
   if (namesOf(actor).used) await actor.setFlag(MODULE_ID, "names", { used: false });
   await actor.setFlag(MODULE_ID, "sheet", {
     allegiances: read("allegiances", sheet.allegiances).map((a) => ({ ...a, pool: a.rating })),
@@ -163,7 +183,9 @@ async function onClick(event) {
     if (!actor) continue;
     await setPools(actor, /** @type {any} */ (was).pools);
     await actor.update({ [`flags.${MODULE_ID}`]: { lasting: /** @type {any} */ (was).lasting, sheet: /** @type {any} */ (was).sheet } });
-    const { called, glyphs } = /** @type {any} */ (was);
+    const { called, glyphs, gear } = /** @type {any} */ (was);
+    const worked = (gear ?? []).filter((/** @type {any} */ u) => actor.items.has(u.id)).map((/** @type {any} */ u) => ({ _id: u.id, [`flags.${MODULE_ID}`]: u.flags }));
+    if (worked.length) await actor.updateEmbeddedDocuments("Item", worked);
     if (namesOf(actor).used !== Boolean(called)) await actor.setFlag(MODULE_ID, "names", { used: Boolean(called) });
     const back = (glyphs ?? []).filter((/** @type {any} */ g) => !actor.items.get(g._id));
     if (back.length) await actor.createEmbeddedDocuments("Item", back, { keepId: true });

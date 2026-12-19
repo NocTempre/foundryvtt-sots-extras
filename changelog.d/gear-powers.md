@@ -1,0 +1,6 @@
+- Staves, grimoires and other sorcerous items open their Spheres while they are worn or held: they show in the Spheres box, and a Sorcery test can use one, with the track it hurts and its damage modifier. The points a grimoire lends go with its own Spheres only.
+- A grimoire tries to possess its reader the first time it is used in an adventure: the hero loses Morale or is possessed, and may throw it off when hurt.
+- Gear that runs out shows its uses on the Gear line: a click uses one, a right-click gives it back. What works once a scene comes back when the GM activates the next scene, and what comes back each adventure does when the adventure begins.
+- Runes are triggered from the card of a Sway attack that hit. A token helps its holder's Maneuver once a scene, and lowers the Difficulty of one made against them.
+- A charm can halve a hit, a relic helps resist a disease, and an amulet makes a sorcerer pay for the harm they do.
+- One-of-a-kind weapons work from their tags, all of which the GM can edit: a smaller Critical step, a surge that tokens recharge, Health traded for Health, holding a target in place, a Morale test on a hit, healing or more Refresh tokens for a kill, going berserk, and shattering the weapon that struck.

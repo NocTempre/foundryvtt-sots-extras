@@ -22,7 +22,10 @@ import { hitTracks, routeFrom, routed } from "./layout.mjs";
 import { rulesValues } from "../rules/rules.mjs";
 import { gmHere, onRelay, relay } from "../relay.mjs";
 import { halvedNow, statNow } from "../rules/round-boost.mjs";
-import { wornFor } from "../rules/worn.mjs";
+import { charmOver, wornFor } from "../rules/worn.mjs";
+import { giveBack, useUp } from "../rules/uses.mjs";
+import { afterHit, beforeHit, raged, undoHit } from "../rules/powers.mjs";
+import { steppedRules } from "../rules/power-math.mjs";
 import { FLAG as WARDS, drawOn, wardOver, warded } from "../rules/wards.mjs";
 import { reachOf, soakAgainst, thresholdAgainst } from "../rules/field.mjs";
 import { aidFor, alsoNear, giveAid, spendAid } from "../rules/teamwork.mjs";
@@ -36,7 +39,7 @@ const num = (/** @type {unknown} */ v) => Math.trunc(Number(v) || 0);
 const teamSays = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Team.${key}`, data) ?? key;
 const wardSays = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Ward.${key}`, data) ?? key;
 
-/** @typedef {{kind: "attack"|"damage", ability: string, raised?: number, name?: string, modifier?: number, fixed?: number, spent?: number, targets: {uuid: string, name: string}[], applied?: Record<string, number>, bonus?: number, penalty?: number, rating?: number, maneuver?: string, choices?: Record<string, {accept: boolean, n: number, tested?: boolean}>, dodged?: Record<string, boolean>, extra?: any, tracks?: ("health"|"morale")[], dodgeable?: boolean, damage?: import("./rolls.mjs").Damage, own?: Record<string, import("./rolls.mjs").Damage>, aid?: Record<string, {n: number, dice: number, by: string}>, help?: {id: string, name: string}|null, helped?: {dice: number, foe: string}, eased?: Record<string, number>, route?: import("./layout.mjs").Route, drained?: Record<string, {name: string, n: number}[]>, undo?: Record<string, {rest: number, pools: {id: string, n: number}[], ward?: string}>, thresholds?: {health: number, morale: number}[], why?: {health: string, morale: string}[], ranges?: number[], penaltyWhy?: string, weapon?: string}} Card */
+/** @typedef {{kind: "attack"|"damage", ability: string, raised?: number, name?: string, modifier?: number, fixed?: number, spent?: number, targets: {uuid: string, name: string}[], applied?: Record<string, number>, bonus?: number, penalty?: number, rating?: number, maneuver?: string, choices?: Record<string, {accept: boolean, n: number, tested?: boolean}>, dodged?: Record<string, boolean>, extra?: any, tracks?: ("health"|"morale")[], dodgeable?: boolean, damage?: import("./rolls.mjs").Damage, own?: Record<string, import("./rolls.mjs").Damage>, aid?: Record<string, {n: number, dice: number, by: string}>, help?: {id: string, name: string}|null, helped?: {dice: number, foe: string}, eased?: Record<string, number>, route?: import("./layout.mjs").Route, drained?: Record<string, {name: string, n: number}[]>, undo?: Record<string, {rest: number, pools: {id: string, n: number}[], ward?: string, paid?: import("../rules/powers.mjs").Paid}>, thresholds?: {health: number, morale: number}[], why?: {health: string, morale: string}[], ranges?: number[], penaltyWhy?: string, weapon?: string, sphere?: string, lent?: number, surge?: number, fury?: number, guard?: Record<string, number>, powers?: Record<string, import("../rules/powers.mjs").Did>}} Card surge: what a weapon added to the attack; fury: the Morale a berserk hit cost; lent: Sorcery points an item lent; guard: what a target's token takes off a Maneuver */
 
 /** Dodges under way: the Athletics test's ability uuid, to the attack card and target it answers. */
 const dodges = new Map();
@@ -78,7 +81,7 @@ const pending = new Map();
  * Hands the test dialog's bonus and the attacker's rating to the card the
  * system is about to post for that ability.
  * @param {string} uuid the ability
- * @param {{bonus: number, penalty: number, rating: number, maneuver: string, raised?: number, help?: {id: string, name: string}|null, extra?: any, weapon?: string, penaltyWhy?: string}} attack
+ * @param {{bonus: number, penalty: number, rating: number, maneuver: string, raised?: number, help?: {id: string, name: string}|null, extra?: any, weapon?: string, penaltyWhy?: string, tracks?: ("health"|"morale")[], modifier?: number, sphere?: string, lent?: number}} attack tracks, modifier and sphere: what an item's Sphere hurts, adds and is called; lent: the Sorcery points an item lent
  */
 export function pendAttack(uuid, attack) {
   pending.set(uuid, attack);
@@ -121,7 +124,7 @@ function sayDifficulty(message, html) {
  * @param {any} message
  * @param {Card} card
  */
-const attackTotal = (message, card) => num(message.rolls?.[0]?.total) + num(card.bonus) - num(card.penalty);
+export const attackTotal = (message, card) => num(message.rolls?.[0]?.total) + num(card.bonus) + num(card.surge) - num(card.penalty);
 
 /**
  * What the attack did to one target on one track: hit, critical, extra foes.
@@ -130,7 +133,7 @@ const attackTotal = (message, card) => num(message.rolls?.[0]?.total) + num(card
  * @param {any} actor the target
  * @param {"health"|"morale"} track
  */
-const outcome = (message, card, actor, track) => (lacksTrack(actor, track) ? { hit: false, crit: 0, extra: 0 } : attackOutcome(attackTotal(message, card), thresholdOf(card, actor, track), num(card.rating), rulesValues()));
+export const outcome = (message, card, actor, track) => (lacksTrack(actor, track) ? { hit: false, crit: 0, extra: 0 } : attackOutcome(attackTotal(message, card), thresholdOf(card, actor, track), num(card.rating), steppedRules(rulesValues(), card.route?.tags ?? [])));
 
 /**
  * A target's Threshold as the attack met it: kept on the card when it was
@@ -177,7 +180,7 @@ export function targetsNow() {
  * @param {Card} card
  * @returns {("health"|"morale")[]}
  */
-const tracksOf = (card) => {
+export const tracksOf = (card) => {
   if (card.tracks) return card.tracks;
   const printed = defaultRole(card.ability).hurts;
   return printed.length ? printed : ["health"];
@@ -207,7 +210,7 @@ export function targetDifficulty(tracks, attacker, shot) {
 }
 
 /** @param {string} uuid a token's uuid */
-function actorOf(uuid) {
+export function actorOf(uuid) {
   const token = /** @type {any} */ (foundry.utils.fromUuidSync(uuid));
   return token?.actor ?? null;
 }
@@ -217,7 +220,7 @@ function actorOf(uuid) {
  * @param {any} actor
  * @param {"health"|"morale"} track
  */
-function current(actor, track) {
+export function current(actor, track) {
   const item = actor.items?.find((/** @type {any} */ i) => i.system?.linkToResource && i.system?.resourceId === track);
   return item ? { item, value: num(item.system.pool), min: num(item.system.min) } : { item: null, value: num(actor.system.resources?.[track]?.value), min: Number(actor.system.resources?.[track]?.min ?? (actor.type === "pc" ? CIRCLES.trackMin : CIRCLES.foeMin)) };
 }
@@ -240,13 +243,13 @@ async function apply(message, uuid, track, ward = "") {
  * @param {any} actor
  * @param {"health"|"morale"} track
  * @param {number} total
- * @param {boolean} [ward]
+ * @param {""|"ward"|"charm"} [by] what it draws on: a charm halves it, a ward divides it as the rules say
  */
-function takenBy(card, actor, track, total, ward = false) {
+function takenBy(card, actor, track, total, by = "") {
   const soak = soakAgainst(actor, track, card.route?.tags ?? []);
   const half = halvedNow(actor) || guarded(actor);
   const through = damageTaken(total, soak);
-  return { soak, half, n: half ? Math.floor(through / 2) : ward ? warded(through) : through };
+  return { soak, half, n: half || by === "charm" ? Math.floor(through / 2) : by ? warded(through) : through };
 }
 
 /**
@@ -268,10 +271,12 @@ async function write(message, uuid, track, ward = "") {
   const at = card.targets.findIndex((x) => x.uuid === uuid);
   if (card.applied?.[appliedKey(at, track)] !== undefined) return;
   // a ward that ran out since the card was drawn is not drawn on
-  const drawn = ward && wardOver(actor)?.id === ward ? ward : "";
-  if (ward && !drawn) return;
-  const taken = takenBy(card, actor, track, cardTotal(message, card, at), Boolean(drawn)).n;
+  const charm = ward && charmOver(actor)?.id === ward ? ward : "";
+  const drawn = !charm && ward && wardOver(actor)?.id === ward ? ward : "";
+  if (ward && !drawn && !charm) return;
+  const taken = takenBy(card, actor, track, cardTotal(message, card, at), charm ? "charm" : drawn ? "ward" : "").n;
   if (drawn) await drawOn(drawn, -1);
+  if (charm) await useUp(actor.items.get(charm));
   // the pools the route drains first, then the track takes the rest
   const { steps, rest } = drainSteps(taken, card.route?.drain ?? [], poolsOf(actor));
   const drained = [];
@@ -281,12 +286,14 @@ async function write(message, uuid, track, ward = "") {
     drained.push({ name: String(item.name), n: step.n });
   }
   const before = current(actor, track).value;
+  if (rest) await beforeHit(card, actor, track, rest);
   if (rest) await hurt(actor, track, rest);
+  const paid = await afterHit(message, card, actor, track, before);
   // the card remembers what was applied where its author or a GM can write it;
   // keyed by the target's place on the card, since a uuid's dots would nest
   const key = appliedKey(at, track);
   // what the track lost, which a floor may have made less than the rest: the undo gives back only that
-  const undo = { rest: before - current(actor, track).value, pools: steps, ...(drawn ? { ward: drawn } : {}) };
+  const undo = { rest: before - current(actor, track).value, pools: steps, ...(drawn || charm ? { ward: drawn || charm } : {}), ...(paid ? { paid } : {}) };
   await message.setFlag(MODULE_ID, "card", { ...card, applied: { ...card.applied, [key]: taken }, undo: { ...card.undo, [key]: undo }, ...(drained.length ? { drained: { ...card.drained, [key]: drained } } : {}) });
 }
 
@@ -308,7 +315,10 @@ async function undoApply(message, at, track) {
     const item = actor.items.get(step.id);
     if (item) await item.update({ "system.pool": num(item.system.pool) + step.n });
   }
-  if (undo.ward) await drawOn(undo.ward, 1);
+  const charm = undo.ward ? actor.items.get(undo.ward) : null;
+  if (charm) await giveBack(charm);
+  else if (undo.ward) await drawOn(undo.ward, 1);
+  await undoHit(undo.paid, actor);
   const gone = new (/** @type {any} */ (foundry).data.operators.ForcedDeletion)();
   const path = `flags.${MODULE_ID}.card`;
   await message.update({ [`${path}.applied.${key}`]: gone, [`${path}.undo.${key}`]: gone, [`${path}.drained.${key}`]: gone });
@@ -329,7 +339,7 @@ const cardTotal = (message, card, at) => (card.kind === "attack" ? num((card.own
  * @param {Card} card
  * @param {number} at
  */
-const refused = (message, card, at) => Math.max(0, attackTotal(message, card) + num(card.raised) - num(rulesValues().maneuverLoss) - num(card.eased?.[at]) * num(rulesValues().maneuverEase));
+const refused = (message, card, at) => Math.max(0, attackTotal(message, card) + num(card.raised) - num(rulesValues().maneuverLoss) - num(card.eased?.[at]) * num(rulesValues().maneuverEase) - num(card.guard?.[at]));
 
 /**
  * The foes this attack may still strike besides, with its own sender's client asking.
@@ -364,10 +374,10 @@ async function strikeAlso(message, uuid) {
   const foe = moreFoes(message, card).find((x) => x.uuid === uuid);
   if (!foe || !card.damage) return;
   const { formula, total } = await hitDamage(null, { spent: 0, crit: 0, modifier: card.modifier ?? 0, fixed: card.fixed ?? 0 });
-  const damage = { formula, total };
+  const attacker = foundry.documents.ChatMessage.getSpeakerActor(message.speaker);
+  const { damage, fury } = await raged(attacker, card, { formula, total });
   const at = card.targets.length;
   const shot = { ability: card.ability, reach: card.ranges?.length ? card.ranges : reachOf(card.ability) };
-  const attacker = foundry.documents.ChatMessage.getSpeakerActor(message.speaker);
   const met = Object.fromEntries(/** @type {const} */ (["health", "morale"]).map((track) => [track, thresholdAgainst(actorOf(uuid), track, attacker, shot)]));
   const targets = [...card.targets, { uuid, name: foe.name }];
   const line = (/** @type {any[]|undefined} */ kept, /** @type {any} */ none, /** @type {any} */ one) => targets.map((_, i) => (i === at ? one : kept?.[i] ?? none));
@@ -375,7 +385,7 @@ async function strikeAlso(message, uuid) {
   const why = line(card.why, { health: "", morale: "" }, { health: met.health.parts.join(", "), morale: met.morale.parts.join(", ") });
   const plain = card.damage.crit ?? card.damage;
   const path = `flags.${MODULE_ID}.card`;
-  await message.update({ [`${path}.targets`]: targets, [`${path}.thresholds`]: thresholds, [`${path}.why`]: why, [`${path}.own.${at}`]: damage, [`${path}.damage`]: new (/** @type {any} */ (foundry).data.operators.ForcedReplacement)({ formula: plain.formula, total: plain.total }) });
+  await message.update({ [`${path}.targets`]: targets, [`${path}.thresholds`]: thresholds, [`${path}.why`]: why, [`${path}.own.${at}`]: damage, [`${path}.damage`]: new (/** @type {any} */ (foundry).data.operators.ForcedReplacement)({ formula: plain.formula, total: plain.total }), ...(fury === undefined ? {} : { [`${path}.fury`]: num(card.fury) + fury }) });
 }
 
 /**
@@ -434,7 +444,7 @@ const poolsOf = (actor) =>
  * @param {"health"|"morale"} track
  * @param {number} n
  */
-async function hurt(actor, track, n) {
+export async function hurt(actor, track, n) {
   const { item, value, min } = current(actor, track);
   const next = Math.max(min, value - n);
   if (item) await item.update({ "system.pool": next });
@@ -463,23 +473,24 @@ async function chooseManeuver(message, uuid, track, accept, tested = false) {
 }
 
 /**
- * A maneuver's target tests the track it goes for against the attack: a hero
- * by the ability, a foe by a die and the points the GM spends off the track.
+ * The Difficulty a Maneuver is resisted at: what its roller added to it, less what the target's token takes off.
  * @param {any} message
- * @param {string} uuid the target's token
- * @param {"health"|"morale"} track
+ * @param {Card} card
+ * @param {number} at the target's place on the card
  */
-async function resistManeuver(message, uuid, track) {
-  const card = /** @type {Card} */ (message.getFlag(MODULE_ID, "card"));
-  const actor = actorOf(uuid);
-  if (!card?.maneuver || !actor?.isOwner || !optionOn("maneuverTest")) return;
-  const difficulty = attackTotal(message, card) + num(card.raised);
-  const decide = (/** @type {boolean} */ passed, /** @type {string} */ test) => {
-    if (message.isOwner) return chooseManeuver(message, uuid, track, !passed, true);
-    return relay("resisted", { message: message.id, uuid, track, test });
-  };
+const resistedAt = (message, card, at) => attackTotal(message, card) + num(card.raised) - num(card.guard?.[at]);
+
+/**
+ * A test of someone's track: a hero's by the ability, a foe's by a die and the
+ * points the GM spends off the track.
+ * @param {any} actor
+ * @param {"health"|"morale"} track
+ * @param {number} difficulty
+ * @param {(passed: boolean, test: string) => unknown} then with the test message's id, for a hero
+ */
+export async function trackTest(actor, track, difficulty, then) {
   const { item, value } = current(actor, track);
-  if (item) return followTest(item, difficulty, ({ passed, message: test }) => decide(passed, test.id));
+  if (item) return followTest(item, difficulty, ({ passed, message: test }) => then(passed, test.id));
   const most = Math.max(0, value);
   const got = await foundry.applications.api.DialogV2.prompt(/** @type {any} */ ({
     window: { title: t("EaseTitle", { name: actor.name }) },
@@ -493,7 +504,26 @@ async function resistManeuver(message, uuid, track) {
   if (n) await hurt(actor, track, n);
   const roll = await new foundry.dice.Roll(n ? `1d6 + ${n}` : "1d6").evaluate();
   await roll.toMessage(/** @type {any} */ ({ speaker: foundry.documents.ChatMessage.getSpeaker({ actor }), flavor: t("Resist", { track: t(track), n: difficulty }) }));
-  await decide(num(roll.total) >= difficulty, "");
+  await then(num(roll.total) >= difficulty, "");
+}
+
+/**
+ * A maneuver's target tests the track it goes for against the attack: a hero
+ * by the ability, a foe by a die and the points the GM spends off the track.
+ * @param {any} message
+ * @param {string} uuid the target's token
+ * @param {"health"|"morale"} track
+ */
+async function resistManeuver(message, uuid, track) {
+  const card = /** @type {Card} */ (message.getFlag(MODULE_ID, "card"));
+  const actor = actorOf(uuid);
+  if (!card?.maneuver || !actor?.isOwner || !optionOn("maneuverTest")) return;
+  const difficulty = resistedAt(message, card, card.targets.findIndex((x) => x.uuid === uuid));
+  const decide = (/** @type {boolean} */ passed, /** @type {string} */ test) => {
+    if (message.isOwner) return chooseManeuver(message, uuid, track, !passed, true);
+    return relay("resisted", { message: message.id, uuid, track, test });
+  };
+  await trackTest(actor, track, difficulty, decide);
 }
 
 /**
@@ -547,6 +577,12 @@ function render(message, html) {
     note.textContent = t("Maneuver", { effect: card.maneuver });
     box.append(note);
   }
+  if (card.kind === "attack" && card.sphere) {
+    const note = document.createElement("div");
+    note.className = "sots-card-bonus";
+    note.textContent = t("Sphere", { name: card.sphere });
+    box.append(note);
+  }
   // the Difficulty's own line says the same when the test had one
   if (card.kind === "attack" && (num(card.bonus) || num(card.penalty)) && !message.getFlag(MODULE_ID, "difficulty")) {
     const note = document.createElement("div");
@@ -590,7 +626,7 @@ function render(message, html) {
           const may = actor.isOwner || gmHere();
           body += chose
             ? `<span class="sots-card-done">${esc(chose.accept ? t("Accepted") : chose.tested ? t("Resisted") : t("Took", { n: chose.n, track: t(track) }))}</span>`
-            : tests ? `<button type="button" data-sots-resist="${esc(target.uuid)}" data-track="${esc(track)}" ${actor.isOwner ? "" : "disabled"}>${esc(t("Resist", { track: t(track), n: total }))}</button>`
+            : tests ? `<button type="button" data-sots-resist="${esc(target.uuid)}" data-track="${esc(track)}" ${actor.isOwner ? "" : "disabled"}>${esc(t("Resist", { track: t(track), n: resistedAt(message, card, at) }))}</button>`
             : `<button type="button" data-sots-maneuver="accept" data-track="${esc(track)}" data-uuid="${esc(target.uuid)}" ${may ? "" : "disabled"}>${esc(t("Accept"))}</button><button type="button" data-sots-maneuver="take" data-track="${esc(track)}" data-uuid="${esc(target.uuid)}" ${may ? "" : "disabled"}>${esc(t("Take", { n, track: t(track) }))}</button>${n && actor.isOwner && easers(actor).length ? `<button type="button" data-sots-ease="${esc(target.uuid)}">${esc(t("Ease", { n: num(rulesValues().maneuverEase) }))}</button>` : ""}`;
         }
       }
@@ -654,15 +690,17 @@ function applyButton(message, card, at, target, actor, track, total) {
   const drained = (card.drained?.[appliedKey(at, track)] ?? []).map((d) => t("Drained", { n: d.n, name: d.name })).join(", ");
   // the GM may take an applied hit back
   const undo = game.user?.isGM && card.undo?.[appliedKey(at, track)] ? ` <button type="button" class="sots-card-undo" data-sots-undo="${esc(track)}" data-at="${at}">${esc(t("Undo"))}</button>` : "";
-  if (done !== undefined) return `<span class="sots-card-done">${esc(t("Applied", { n: done, track: t(track) }))}${card.undo?.[appliedKey(at, track)]?.ward ? ` (${esc(wardSays("Drawn"))})` : ""}${drained ? ` (${esc(drained)})` : ""}</span>${undo}`;
+  if (done !== undefined) return `<span class="sots-card-done">${esc(t("Applied", { n: done, track: t(track) }))}${card.undo?.[appliedKey(at, track)]?.ward ? ` (${esc(actor.items?.get(card.undo[appliedKey(at, track)].ward ?? "")?.name ?? wardSays("Drawn"))})` : ""}${drained ? ` (${esc(drained)})` : ""}</span>${undo}`;
   const may = (message.isOwner && gmHere()) || actor.isOwner;
   // the sum it makes: the damage, less the target's Armor or Grit
   const { soak, half, n } = takenBy(card, actor, track, total);
   const why = (soak > 0 ? ` <span class="sots-card-sum">${esc(t("Less", { total, soak, name: t(`Soak.${track}`) }))}</span>` : "") + (half ? ` <span class="sots-card-sum">${esc(wardSays("Half"))}</span>` : "");
   // the hurt one may draw on a ward for it, once they see what it does
   const ward = half || !n ? null : wardOver(actor);
-  const drawn = ward ? ` <button type="button" data-sots-apply="${esc(track)}" data-ward="${esc(ward.id)}" data-uuid="${esc(target.uuid)}" ${may && gmHere() ? "" : "disabled"}>${esc(wardSays("Use", { n: takenBy(card, actor, track, total, true).n, track: t(track) }))}</button>` : "";
-  return `<button type="button" data-sots-apply="${esc(track)}" data-uuid="${esc(target.uuid)}" ${may ? "" : "disabled"}>${esc(t("Apply", { n, track: t(track) }))}</button>${drawn}${why}`;
+  const drawn = ward ? ` <button type="button" data-sots-apply="${esc(track)}" data-ward="${esc(ward.id)}" data-uuid="${esc(target.uuid)}" ${may && gmHere() ? "" : "disabled"}>${esc(wardSays("Use", { n: takenBy(card, actor, track, total, "ward").n, track: t(track) }))}</button>` : "";
+  const charm = half || !n ? null : charmOver(actor);
+  const spent = charm ? ` <button type="button" data-sots-apply="${esc(track)}" data-ward="${esc(charm.id)}" data-uuid="${esc(target.uuid)}" ${may && gmHere() ? "" : "disabled"}>${esc(wardSays("Charm", { item: charm.name, n: takenBy(card, actor, track, total, "charm").n, track: t(track) }))}</button>` : "";
+  return `<button type="button" data-sots-apply="${esc(track)}" data-uuid="${esc(target.uuid)}" ${may ? "" : "disabled"}>${esc(t("Apply", { n, track: t(track) }))}</button>${drawn}${spent}${why}`;
 }
 
 /**
@@ -699,9 +737,18 @@ async function damageOnHit(message, userId) {
     if (dice && targets.includes(card.targets[at])) aid[at] = { n: await rollOf(`${dice}d6`), dice, by: list.map((a) => a.by).join(", ") };
   }
   // a hero's spend is the system test's; a foe's, from one of its pools, is on the card
-  const spent = message.type === "abilityTest" ? num(message.system?.spend) : num(card.spent);
-  const { area, ...damage } = await hitDamage(actor, { spent, crit, modifier: card.modifier ?? 0, fixed: card.fixed ?? 0, extra: card.extra });
-  await message.setFlag(MODULE_ID, "card", { ...card, damage, ...(Object.keys(aid).length ? { aid } : {}) });
+  const spent = message.type === "abilityTest" ? num(message.system?.spend) + num(card.lent) : num(card.spent);
+  const { area, ...rolled } = await hitDamage(actor, { spent, crit, modifier: card.modifier ?? 0, fixed: card.fixed ?? 0, extra: card.extra });
+  const { damage, fury } = await raged(actor, card, rolled);
+  // an ally's dice are 6s too
+  let cost = fury;
+  if (cost !== undefined) for (const a of Object.values(aid)) {
+    const more = 6 * a.dice - a.n;
+    if (more > 0) await hurt(actor, "morale", more);
+    cost += more;
+    a.n = 6 * a.dice;
+  }
+  await message.setFlag(MODULE_ID, "card", { ...card, damage, ...(cost === undefined ? {} : { fury: cost }), ...(Object.keys(aid).length ? { aid } : {}) });
   if (area) await strikeArea(actor, area, targets[0], tracks);
 }
 
@@ -779,7 +826,7 @@ function onClick(event) {
  * @param {any} message
  * @param {Card} card
  */
-function hitTargets(message, card) {
+export function hitTargets(message, card) {
   const total = attackTotal(message, card);
   const tracks = tracksOf(card);
   return card.targets.filter((target, at) => {
@@ -811,8 +858,8 @@ function stampTest(message) {
   const route = routed({ drain: [...own.drain, ...held.drain], tags: [...new Set([...own.tags, ...held.tags])] });
   const rating = attack?.rating ?? num(ability.system?.rating);
   // an ability the hero has no rank in hits more weakly
-  const modifier = num(weapon?.system.damage.modifier) - (rating ? 0 : num(rulesValues().unratedDamage));
-  message.updateSource({ [`flags.${MODULE_ID}.card`]: { kind: "attack", ability: key, name: String(ability.name), targets, ...(weapon ? { weapon: weapon.id, ranges: [...weapon.system.ranges] } : {}), ...(weapon || modifier ? { modifier } : {}), tracks: hitTracks(role), dodgeable: role.dodgeable, ...route, bonus: attack?.bonus ?? 0, penalty: attack?.penalty ?? 0, rating, ...(attack?.penaltyWhy ? { penaltyWhy: attack.penaltyWhy } : {}), ...(attack?.extra ? { extra: attack.extra } : {}), ...(attack?.maneuver ? { maneuver: attack.maneuver, ...(attack.raised ? { raised: attack.raised } : {}) } : attack?.help ? { help: attack.help } : {}) } });
+  const modifier = num(weapon?.system.damage.modifier) + num(attack?.modifier) - (rating ? 0 : num(rulesValues().unratedDamage));
+  message.updateSource({ [`flags.${MODULE_ID}.card`]: { kind: "attack", ability: key, name: String(ability.name), targets, ...(weapon ? { weapon: weapon.id, ranges: [...weapon.system.ranges] } : {}), ...(weapon || modifier ? { modifier } : {}), tracks: attack?.tracks ?? hitTracks(role), ...(attack?.sphere ? { sphere: attack.sphere } : {}), ...(attack?.lent ? { lent: attack.lent } : {}), dodgeable: role.dodgeable, ...route, bonus: attack?.bonus ?? 0, penalty: attack?.penalty ?? 0, rating, ...(attack?.penaltyWhy ? { penaltyWhy: attack.penaltyWhy } : {}), ...(attack?.extra ? { extra: attack.extra } : {}), ...(attack?.maneuver ? { maneuver: attack.maneuver, ...(attack.raised ? { raised: attack.raised } : {}) } : attack?.help ? { help: attack.help } : {}) } });
 }
 
 export function registerCards() {

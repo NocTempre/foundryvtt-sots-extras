@@ -27,7 +27,8 @@
 import { CIRCLES, GENDERS, INVESTIGATIVE, TALENT_CIRCLE, TRACKS, bubbles, circles, clickValue, hitTracks, routeFrom, routed, talentIn, trackCircles } from "./layout.mjs";
 import { ability, abilityKey, defaultRole, keysFor, roleOf } from "./abilities.mjs";
 import { affliction, ails, isGear } from "./afflictions.mjs";
-import { isWorn, wear, wearable, withWorn } from "../rules/worn.mjs";
+import { isWorn, spheresLent, usesOf, wear, wearable, withWorn } from "../rules/worn.mjs";
+import { giveBack, recharge, sayUse, useUp } from "../rules/uses.mjs";
 import { glyphsOf } from "../rules/curses.mjs";
 import { callName, claimOwn, namesView } from "../rules/names.mjs";
 import { addLine, changePage, heroPage, linesOf, makeJournal, removeLine, setLine } from "./hero-journal.mjs";
@@ -192,6 +193,17 @@ const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
 
 /**
+ * An item's uses as its Gear line shows them, null for what never runs out.
+ * @param {any} item
+ */
+function usesView(item) {
+  const u = usesOf(item);
+  if (!u) return null;
+  const say = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Uses.${key}`, data) ?? key;
+  return { left: u.left, spent: !u.ready, label: say(u.ready || !u.left ? "Left" : "LeftRests", { n: u.left, most: u.most }), recharge: u.used && (u.price || u.each) ? say("RechargeHint", { item: item.name, n: u.price || 1 }) : "" };
+}
+
+/**
  * A combat row's weapon: its name and damage modifier, as the row shows it.
  * @param {any} weapon an attack item, or null
  * @returns {{id: string, label: string}|null}
@@ -277,6 +289,8 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       resist: HeroSheet.#onResist,
       reload: HeroSheet.guard(HeroSheet.#onReload),
       wear: HeroSheet.guard(HeroSheet.#onWear),
+      use: HeroSheet.guard(HeroSheet.#onUse),
+      recharge: HeroSheet.guard(HeroSheet.#onRecharge),
       startFrom: HeroSheet.guard(HeroSheet.#onStartFrom),
       removeOrigin: HeroSheet.guard(HeroSheet.#onRemoveOrigin),
       callName: HeroSheet.guard(HeroSheet.#onCallName),
@@ -419,7 +433,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       anyBand: tracks.some((r) => r.noted),
       // the colours the sheet marks things with, from the rules' palette and the ability groups
       colors: { general: groupColor("General") },
-      gear: actor.items.filter(isGear).sort((/** @type {any} */ a, /** @type {any} */ b) => a.sort - b.sort).map((/** @type {any} */ i) => ({ id: i.id, name: i.name, uuid: i.uuid, unloaded: i.getFlag(MODULE_ID, "unloaded") === true, wearable: wearable(i) || isWorn(i), worn: isWorn(i), told: Boolean(isAbilityItem(i, "attack") || i.system.notes || Object.values(i.system.fields ?? {}).some(Boolean)), poison: i.system.categoryId === "poison", iconic: Boolean(i.getFlag(MODULE_ID, "iconic")) })),
+      gear: actor.items.filter(isGear).sort((/** @type {any} */ a, /** @type {any} */ b) => a.sort - b.sort).map((/** @type {any} */ i) => ({ id: i.id, name: i.name, uuid: i.uuid, unloaded: i.getFlag(MODULE_ID, "unloaded") === true, wearable: wearable(i) || isWorn(i), worn: isWorn(i), told: Boolean(isAbilityItem(i, "attack") || i.system.notes || Object.values(i.system.fields ?? {}).some(Boolean)), poison: i.system.categoryId === "poison", uses: usesView(i), iconic: Boolean(i.getFlag(MODULE_ID, "iconic")) })),
       afflictions: actor.items.filter(ails).map(affliction).map((/** @type {any} */ a) => ({
         ...a,
         resistLabel: a.resist ? t("Ails.Resist", { track: tracks.find((r) => r.key === a.resist.track)?.name ?? "", n: String(a.resist.difficulty) }) : "",
@@ -429,6 +443,8 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       names: namesView(actor),
       iconicCount: actor.items.filter((/** @type {any} */ i) => isGear(i) && i.getFlag(MODULE_ID, "iconic")).length,
       spheres: read("spheres", sheet.spheres),
+      // the ones gear opens while it is on; the gear line takes them off again
+      lentSpheres: spheresLent(actor).map((s) => ({ ...s, hurts: tracks.find((r) => r.key === s.track)?.name ?? "" })),
       changes: read("changes", sheet.changes),
       build: this.isEditable ? this.#build(sheet) : null,
       advance: { ...advancement(sheet), spends: this.isEditable && spendsOffered() },
@@ -1081,6 +1097,24 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
     if (item) await wear(item);
   }
 
+  /** One use of what runs out; a right-click gives it back. */
+  /** @this {HeroSheet} */
+  static async #onUse(/** @type {PointerEvent} */ event, /** @type {HTMLElement} */ target) {
+    const item = /** @type {any} */ (this.document).items.get(target.closest("[data-gear]")?.getAttribute("data-gear") ?? "");
+    const u = usesOf(item);
+    if (!u) return;
+    if (refill(event)) return void (await giveBack(item));
+    if (!u.ready) return void ui.notifications?.info(game.i18n?.format(`SOTS-EXTRAS.Uses.${u.left ? "Rests" : "Spent"}`, { item: item.name }) ?? "");
+    await useUp(item);
+    await sayUse(item);
+  }
+
+  /** Refresh tokens recharge it. */
+  /** @this {HeroSheet} */
+  static async #onRecharge(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    await recharge(/** @type {any} */ (this.document).items.get(target.closest("[data-gear]")?.getAttribute("data-gear") ?? ""));
+  }
+
   /** A weapon that was shot is loaded again. */
   /** @this {HeroSheet} */
   static async #onReload(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
@@ -1091,7 +1125,8 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
   /** @this {HeroSheet} */
   static async #onResist(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
     const track = /** @type {any} */ (this.document).items.find((/** @type {any} */ i) => i.system?.linkToResource && i.system?.resourceId === target.dataset.track);
-    if (track) await rollTest(track, { difficulty: Number(target.dataset.difficulty) });
+    const ail = /** @type {any} */ (this.document).items.get(target.closest("[data-gear]")?.getAttribute("data-gear") ?? "");
+    if (track) await rollTest(track, { difficulty: Number(target.dataset.difficulty), disease: ail?.system.categoryId === "disease" });
   }
 
   /** Opens the document an entry was dropped from. */
@@ -1305,10 +1340,10 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       event.dataTransfer.setData("text/plain", JSON.stringify({ type: ENTRY_DRAG, list, id: row.getAttribute("data-entry"), actor: this.document.uuid }));
     });
     this.element.addEventListener("contextmenu", (event) => {
-      const target = /** @type {HTMLElement} */ (event.target)?.closest?.("[data-action=pip], [data-action=track], [data-action=allegiance], [data-action=owed]");
+      const target = /** @type {HTMLElement} */ (event.target)?.closest?.("[data-action=pip], [data-action=track], [data-action=allegiance], [data-action=owed], [data-action=use]");
       if (!(target instanceof HTMLElement) || /** @type {HTMLButtonElement} */ (target).disabled) return;
       event.preventDefault();
-      const handler = { pip: HeroSheet.#onPip, track: HeroSheet.#onTrack, allegiance: HeroSheet.#onAllegiance, owed: HeroSheet.#onOwed }[String(target.dataset.action)];
+      const handler = { pip: HeroSheet.#onPip, track: HeroSheet.#onTrack, allegiance: HeroSheet.#onAllegiance, owed: HeroSheet.#onOwed, use: HeroSheet.#onUse }[String(target.dataset.action)];
       if (handler && this.isEditable) void handler.call(this, /** @type {PointerEvent} */ (event), target);
     });
   }

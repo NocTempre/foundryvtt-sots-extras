@@ -22,12 +22,34 @@ import { chaptersOf, flowOf } from "./adventure.mjs";
  * @property {string} has a pattern some paragraph under an entry's name matches, so a heading over anything else is passed by
  * @property {Record<string, string>} [labelled] a field by the pattern its own paragraph opens with; what follows is its value, or the whole of a paragraph that is nothing else
  * @property {{field: string, from: string, pattern: string}} [tail] a field the page sets at the end of another one's line; group 1 is the value
- * @property {Record<string, string>} [tags] a weapon's tags by the pattern that gives each one's number
+ * @property {Record<string, string>} [tags] a weapon's tags by the pattern that gives each one's number, or a word that stands for none
  * @property {string} [weapon] the pattern that gives a weapon its damage modifier; an entry without it is no weapon
- * @property {Record<string, string[]>} [found] a field by patterns looked for in the entry's text, the first that matches; its group 1 is the value
+ * @property {Record<string, string[]>} [found] a field by patterns looked for in the entry's text, the first that matches; its groups are the value, a comma between two
+ * @property {{names: string, found: Record<string, string[]>}[]} [shared] fields the text over a kind of entry gives for all of them, where an entry does not say itself; names: a pattern for theirs
  * @property {Record<string, string>} [marks] a yes or no, by a pattern looked for in the entry's first paragraph, which is then not text
  * @property {({page: number} & Box)[]} [boxes] text set apart in a box, left out
  */
+
+const COUNTS = ["none", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+const TIMES = ["", "once", "twice", "thrice", "", "", "", "", "", "", ""];
+const FOLD = ["", "", "doubled", "tripled", "", "", "", "", "", "", ""];
+
+/**
+ * A number as a page writes it, in figures or as a word ("five", "once", "doubled"); NaN for anything else.
+ * @param {string} text
+ */
+export function numberOf(text) {
+  const word = text.trim().toLowerCase();
+  const n = word ? [COUNTS, TIMES, FOLD].map((list) => list.indexOf(word)).find((i) => i >= 0) : undefined;
+  return word ? (n ?? Number(word)) : NaN;
+}
+
+/**
+ * What the first pattern that matches finds: its groups, with commas between.
+ * @param {string} text
+ * @param {string[]} patterns
+ */
+const firstOf = (text, patterns) => patterns.map((p) => (text.match(new RegExp(p)) ?? []).slice(1).filter(Boolean).join(", ")).find(Boolean) ?? "";
 
 /**
  * A chapter's entries, each with its fields and the HTML of the text that is none of them.
@@ -46,6 +68,8 @@ export function entriesOf(pages, at) {
     else groups.at(-1)?.push(b);
   }
   const has = new RegExp(at.has);
+  // what stands over the entries of a kind
+  const over = at.shared ? groups.filter((g) => !g.slice(1).some((b) => has.test(b.text))).flatMap((g) => g.slice(1).map((b) => b.text)).join(" ") : "";
   return groups.filter((g) => g.slice(1).some((b) => has.test(b.text))).map(([head, ...rest]) => {
     /** @type {Record<string, string|boolean>} */
     const fields = {};
@@ -64,9 +88,10 @@ export function entriesOf(pages, at) {
       fields[at.tail.from] = String(fields[at.tail.from]).slice(0, tail.index).trim();
     }
     const whole = rest.map((b) => b.text).join(" ");
-    for (const [field, patterns] of Object.entries(at.found ?? {})) fields[field] = patterns.map((p) => whole.match(new RegExp(p))?.[1]).find(Boolean) ?? "";
+    for (const [field, patterns] of Object.entries(at.found ?? {})) fields[field] = firstOf(whole, patterns);
+    for (const kind of at.shared ?? []) if (new RegExp(kind.names).test(head.text)) for (const [field, patterns] of Object.entries(kind.found)) fields[field] ||= firstOf(over, patterns);
     const modifier = at.weapon ? whole.match(new RegExp(at.weapon))?.[1] : undefined;
-    const tags = Object.entries(at.tags ?? {}).flatMap(([tag, pattern]) => { const n = whole.match(new RegExp(pattern))?.[1]; return n ? [`${tag} ${n}`] : []; });
+    const tags = Object.entries(at.tags ?? {}).flatMap(([tag, pattern]) => { const said = whole.match(new RegExp(pattern))?.[1]; return said ? [Number.isInteger(numberOf(said)) ? `${tag} ${numberOf(said)}` : tag] : []; });
     const weapon = modifier === undefined ? {} : { weapon: { modifier: Number(modifier), tags, text: text.map((b) => b.text).join("\n\n") } };
     return { name: head.text, page: head.page ?? 0, ...weapon, fields, html: chaptersOf(text, head.text)[0]?.html ?? "" };
   });

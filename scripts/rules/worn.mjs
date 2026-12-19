@@ -8,10 +8,13 @@ import { MODULE_ID } from "../sheet/pack.mjs";
 import { hasTag, tagNumber } from "./fight-math.mjs";
 
 /** The fields that do something while the item is on. */
-const DOES = /** @type {const} */ (["armor", "grit", "exposed", "swim", "meets", "corruption", "maneuver"]);
+const DOES = /** @type {const} */ (["armor", "grit", "exposed", "swim", "meets", "corruption", "maneuver", "spheres", "pool", "eases", "sway", "half", "recoil", "cures"]);
+/** The ones that are words: they count once there are any. */
+const WORDS = new Set(["spheres", "cures"]);
 /** @typedef {typeof DOES[number]} Does */
 
 const int = (/** @type {unknown} */ v) => Math.trunc(Number(v) || 0);
+const words = (/** @type {unknown} */ v) => String(v ?? "").split(/,|\band\b|\bor\b/).map((w) => w.trim()).filter(Boolean);
 
 /**
  * What an item gives of one kind: a number, or 1 for a yes.
@@ -20,7 +23,10 @@ const int = (/** @type {unknown} */ v) => Math.trunc(Number(v) || 0);
  * @returns {number}
  */
 function gives(item, key) {
-  if (item?.type === "equipment") return Math.max(0, int(item.system?.fields?.[key]));
+  if (item?.type === "equipment") {
+    const value = item.system?.fields?.[key];
+    return WORDS.has(key) ? Number(words(value).length > 0) : Math.max(0, int(value));
+  }
   // a weapon says it with its tags; what it adds to a Maneuver to Daze is the weapon's own business
   const tags = [...(item?.system?.tags ?? [])];
   return key === "exposed" ? tagNumber(tags, "exposed") : key === "maneuver" && hasTag(tags, "stun") ? tagNumber(tags, "stun") : 0;
@@ -58,7 +64,7 @@ export function withWorn(actor, key) {
  * @param {any} actor
  * @param {any[]} weapons the ones the attack may be made with
  */
-export const maneuverHelp = (actor, weapons) => [...wornFor(actor, "maneuver"), ...weapons.filter((w) => gives(w, "maneuver") > 0).map((w) => ({ id: String(w.id), name: String(w.name), n: gives(w, "maneuver") }))];
+export const maneuverHelp = (actor, weapons) => [...readyFor(actor, "maneuver"), ...weapons.filter((w) => gives(w, "maneuver") > 0).map((w) => ({ id: String(w.id), name: String(w.name), n: gives(w, "maneuver") }))];
 
 /** Corruption points gear on the hero still lends this adventure. */
 export const lent = (/** @type {any} */ actor) => wornFor(actor, "corruption").map((w) => ({ ...w, n: w.n - int(actor.items.get(w.id)?.getFlag(MODULE_ID, "lent")) })).filter((w) => w.n > 0);
@@ -69,6 +75,59 @@ export const lent = (/** @type {any} */ actor) => wornFor(actor, "corruption").m
  * @param {number} n
  */
 export const spendLent = (item, n) => item.setFlag(MODULE_ID, "lent", int(item.getFlag(MODULE_ID, "lent")) + n);
+
+/** @typedef {{most: number, used: number, left: number, ready: boolean, renews: boolean, price: number, each: boolean}} Uses ready: it can be used now; price: the tokens that recharge it whole; each: a token gives back one */
+
+/**
+ * How often an item can be used, and how often it still can: a number of its
+ * own, a bonus a use, points it lends, or a weapon's tags. Null for what never runs out.
+ * @param {any} item
+ * @returns {Uses|null}
+ */
+export function usesOf(item) {
+  const f = item?.type === "equipment" ? (item.system?.fields ?? {}) : null;
+  const tags = f ? [] : [...(item?.system?.tags ?? [])];
+  const most = f ? Math.max(int(f.uses), words(f.cures).length, int(f.pool)) : Math.max(tagNumber(tags, "uses"), tagNumber(tags, "shatters"), Math.min(1, tagNumber(tags, "surge")));
+  if (most < 1) return null;
+  const used = Math.max(0, Math.min(most, int(item.getFlag(MODULE_ID, "used"))));
+  const rests = Boolean(f ? f.scene : hasTag(tags, "once a scene")) && item.getFlag(MODULE_ID, "usedScene") === true;
+  return { most, used, left: most - used, ready: used < most && !rests, renews: Boolean(f ? f.renews : hasTag(tags, "renews")), price: tagNumber(tags, "recharge"), each: int(f?.pool) > 0 };
+}
+
+/**
+ * What is on, gives this, and can be used now.
+ * @param {any} actor
+ * @param {Does} key
+ */
+export const readyFor = (actor, key) => wornFor(actor, key).filter((w) => usesOf(actor.items.get(w.id))?.ready ?? true);
+
+/**
+ * The charm that halves a hit for its wearer: one an adventure, however many are carried.
+ * @param {any} actor
+ */
+export const charmOver = (actor) => (wornFor(actor, "half").some((w) => actor.items.get(w.id)?.getFlag(MODULE_ID, "usedNow")) ? null : (readyFor(actor, "half")[0] ?? null));
+
+/** The bonus the next use gives to resist a disease, and the item it is from. */
+export const cureFor = (/** @type {any} */ actor) => {
+  const w = readyFor(actor, "cures")[0];
+  const item = w && actor.items.get(w.id);
+  const n = item ? int(words(item.system.fields.cures)[usesOf(item)?.used ?? 0]?.replace("+", "")) : 0;
+  return n > 0 ? { id: w.id, name: w.name, n } : null;
+};
+
+/** @typedef {{id: string, name: string, from: string, track: "health"|"morale"|"", modifier: number, own: boolean}} LentSphere id: the item's; track: "" where the hero's own Sorcery says; own: only the item's own Corruption points go with it */
+
+/**
+ * The Spheres gear on the hero opens.
+ * @param {any} actor
+ * @returns {LentSphere[]}
+ */
+export const spheresLent = (actor) =>
+  wornFor(actor, "spheres").flatMap((w) => {
+    const f = actor.items.get(w.id).system.fields;
+    const track = /morale/i.test(f.hurts ?? "") ? "morale" : /health/i.test(f.hurts ?? "") ? "health" : "";
+    return words(f.spheres).map((name) => ({ id: w.id, name, from: w.name, track, modifier: int(f.modifier), own: int(f.corruption) > 0 }));
+  });
 
 /**
  * Puts an item on or takes it off. One thing goes in one place: whatever was in the same place comes off.

@@ -121,7 +121,7 @@ export async function rollTest(item, options = {}) {
   const lends = key === "sorcery" && typeof pointBonus === "number" ? lent(actor) : [];
   const swim = key === "athletics" ? wornFor(actor, "swim")[0] : undefined;
   // a foe's senses against one who sneaks, its stealth against one who looks for it, and the hero's own Alertness
-  const watched = key === "stealth" ? watchers() : [];
+  const watched = key === "stealth" ? watchers(["alertness", "stealth"]) : key === "burglary" ? watchers(["stealth"]) : [];
   const alert = combat || item.system.linkToResource ? 0 : Math.trunc(Number(rules.alertRank) || 0) * Number((actor?.items ?? []).find((/** @type {any} */ i) => abilityKey(i, MODULE_ID) === "vigilance")?.system.rating ?? 0);
   const maneuvers = combat && ("maneuverLoss" in rules || optionOn("maneuverTest"));
   const aids = maneuvers ? maneuverHelp(actor, weapons) : [];
@@ -214,16 +214,19 @@ export async function rollTest(item, options = {}) {
 }
 
 /**
- * The foes whose Alertness or Stealth a Stealth test may meet: the ones
- * targeted, else the ones on the viewed scene, whose sheet has a number there.
+ * The foes whose Alertness or Stealth a test may meet: a Stealth test sneaks
+ * past one or spots one, a Burglary test finds a hidden trap. They are the ones
+ * targeted, else, for the GM alone, the ones on the viewed scene, whose sheet
+ * has a number there: a player is not told who on the scene is in hiding.
+ * @param {("alertness"|"stealth")[]} stats
  * @returns {{id: string, n: number, label: string}[]}
  */
-function watchers() {
+function watchers(stats) {
   const targeted = targetsNow().map((x) => /** @type {any} */ (foundry.utils.fromUuidSync(x.uuid)));
-  const placed = /** @type {any[]} */ (/** @type {any} */ (game.scenes)?.viewed?.tokens?.contents ?? []).filter((x) => !x.hidden);
+  const placed = /** @type {any[]} */ (!game.user?.isGM ? [] : /** @type {any} */ (game.scenes)?.viewed?.tokens?.contents ?? []).filter((x) => !x.hidden);
   const foes = new Map((targeted.length ? targeted : placed).filter((/** @type {any} */ x) => x?.actor?.type === "npc").map((/** @type {any} */ x) => [x.name, x]));
   const signed = (/** @type {number} */ n) => (n < 0 ? `−${-n}` : `+${n}`);
-  return [...foes.values()].flatMap((token) => ["alertness", "stealth"].flatMap((what) => {
+  return [...foes.values()].flatMap((token) => stats.flatMap((what) => {
     const stat = token.actor.system.stats?.[what];
     const n = Math.trunc(Number(stat?.value ?? stat) || 0);
     return n ? [{ id: `${token.id}:${what}`, n, label: t(`Watch.${what}`, { name: token.name, n: signed(n) }) }] : [];

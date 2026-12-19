@@ -35,7 +35,21 @@ test("Corruption on a hit hurts everyone near the target, and scars the place", 
     await gm.evaluate(([combat, a, b]) => /** @type {any} */ (game).combats.get(combat).setFlag("sots-extras", "field", { ranges: { [[a, b].sort().join("-")]: 4 } }), [ids.combat, ids.turns.brute, ids.turns.archer]);
     const dialog = player.locator(".sots-roll-dialog");
     const pool = (/** @type {string} */ name) => gm.evaluate(([id, n]) => /** @type {any} */ (game).actors.get(id).items.getName(n).system.pool, [ids.actors.hero, name]);
+    // a player's test names the foe they targeted, and tells them of nobody else on the scene
+    await gm.evaluate((uuid) => /** @type {any} */ (foundry).utils.fromUuidSync(uuid).actor.update({ "system.stats.alertness": 2, "system.stats.stealth": -1 }), ids.tokens.brute);
+    const watched = async (/** @type {string} */ name) => {
+      void player.evaluate(async ([id, n]) => { const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href); void rollTest(/** @type {any} */ (game).actors.get(id).items.getName(n)); }, /** @type {const} */ ([ids.actors.hero, name]));
+      await expect(dialog.locator("[name=difficulty]")).toBeVisible();
+      const said = await dialog.locator("[name=watch] option").allTextContents();
+      await dialog.locator("[data-action=close]").click();
+      await expect(dialog).toHaveCount(0);
+      return said.slice(1);
+    };
+    expect(await watched("Stealth")).toEqual([]);
     await aimAt(player, ids.tokens.brute);
+    expect(await watched("Stealth")).toEqual(["brute on the lookout (+2)", "brute in hiding (−1)"]);
+    expect(await watched("Burglary")).toEqual(["brute in hiding (−1)"]);
+    expect(await watched("Athletics")).toEqual([]);
     void player.evaluate(async (id) => { const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href); void rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Sorcery")); }, ids.actors.hero);
     await dialog.locator("[name=spend]").fill("12");
     // a Sorcery attack takes more than one point for its roll

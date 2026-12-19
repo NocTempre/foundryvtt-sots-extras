@@ -6,7 +6,7 @@ import { foeOf, oneNameEach } from "../scripts/importer/foes.mjs";
 /** @type {(x: number, y: number, str: string) => import("../scripts/importer/register.mjs").Run} */
 const run = (x, y, str) => ({ x, y, str, h: 10, w: str.length * 5 });
 /** @type {import("../scripts/importer/special-list.mjs").ListPages} */
-const at = { pages: [1, 2], heading: "Name", left: -20, cost: 50, text: 110, right: 500, bottom: 700, gap: 20 };
+const at = { pages: [1, 2], heading: "Name", left: -20, cost: 50, text: 110, right: 500, bottom: 700, gap: 20, round: { threshold: "up by (\\d+)", half: "halves all" } };
 
 test("a list of specials over two pages: rows by their descriptions, names and costs centred on them, columns moving with the heading", () => {
   const pages = {
@@ -17,12 +17,12 @@ test("a list of specials over two pages: rows by their descriptions, names and c
       run(82, 132, "Hum"), run(152, 132, "0"), run(213, 125, "A low note, heard by"), run(213, 138, "everyone."), run(40, 132, "Side tab"),
       run(100, 720, "12"),
     ],
-    2: [run(120, 50, "Name"), run(102, 80, "Sulk"), run(172, 80, "All of it"), run(233, 80, "Says nothing.")],
+    2: [run(120, 50, "Name"), run(102, 80, "Sulk"), run(172, 80, "All of it"), run(233, 80, "Is up by 2, halves all.")],
   };
   assert.deepEqual(specialList(pages, at), [
-    { page: 1, name: "Glow-worm", cost: 2, note: "2 for impressing one foe", text: "Lights a room." },
-    { page: 1, name: "Hum", cost: 0, note: "", text: "A low note, heard by everyone." },
-    { page: 2, name: "Sulk", cost: 0, note: "All of it", text: "Says nothing." },
+    { page: 1, name: "Glow-worm", cost: 2, note: "2 for impressing one foe", text: "Lights a room.", round: { threshold: 0, half: false } },
+    { page: 1, name: "Hum", cost: 0, note: "", text: "A low note, heard by everyone.", round: { threshold: 0, half: false } },
+    { page: 2, name: "Sulk", cost: 0, note: "All of it", text: "Is up by 2, halves all.", round: { threshold: 2, half: true } },
   ]);
 });
 

@@ -5077,6 +5077,209 @@
             "y1": 481.1
           },
           "pattern": "(\\d+) meters"
+        },
+        "wardDivisor": {
+          "op": "value",
+          "page": 92,
+          "box": {
+            "x0": 40,
+            "y0": 694.9,
+            "x1": 300,
+            "y1": 702.9
+          },
+          "pattern": "ward (\\w+)",
+          "words": {
+            "halves": 2
+          }
+        },
+        "wards.0.uses": {
+          "op": "value",
+          "page": 92,
+          "box": {
+            "x0": 40,
+            "y0": 555.9,
+            "x1": 300,
+            "y1": 576.9
+          },
+          "pattern": "gain (\\w+)",
+          "words": {
+            "one": 1,
+            "two": 2,
+            "three": 3,
+            "four": 4,
+            "five": 5
+          }
+        },
+        "wards.0.band": {
+          "op": "value",
+          "page": 92,
+          "box": {
+            "x0": 40,
+            "y0": 555.9,
+            "x1": 300,
+            "y1": 576.9
+          },
+          "pattern": "(?:hin|en) (Point|Close|Medium|Long)",
+          "words": {
+            "point": 1,
+            "close": 2,
+            "medium": 3,
+            "long": 4
+          }
+        },
+        "wards.1.uses": {
+          "op": "value",
+          "page": 92,
+          "box": {
+            "x0": 40,
+            "y0": 581.9,
+            "x1": 300,
+            "y1": 602.9
+          },
+          "pattern": "gain (\\w+)",
+          "words": {
+            "one": 1,
+            "two": 2,
+            "three": 3,
+            "four": 4,
+            "five": 5
+          }
+        },
+        "wards.1.band": {
+          "op": "value",
+          "page": 92,
+          "box": {
+            "x0": 40,
+            "y0": 581.9,
+            "x1": 300,
+            "y1": 602.9
+          },
+          "pattern": "(?:hin|en) (Point|Close|Medium|Long)",
+          "words": {
+            "point": 1,
+            "close": 2,
+            "medium": 3,
+            "long": 4
+          }
+        },
+        "wards.2.uses": {
+          "op": "value",
+          "page": 92,
+          "box": {
+            "x0": 40,
+            "y0": 607.9,
+            "x1": 300,
+            "y1": 628.9
+          },
+          "pattern": "gain (\\w+)",
+          "words": {
+            "one": 1,
+            "two": 2,
+            "three": 3,
+            "four": 4,
+            "five": 5
+          }
+        },
+        "wards.2.band": {
+          "op": "value",
+          "page": 92,
+          "box": {
+            "x0": 40,
+            "y0": 607.9,
+            "x1": 300,
+            "y1": 628.9
+          },
+          "pattern": "(?:hin|en) (Point|Close|Medium|Long)",
+          "words": {
+            "point": 1,
+            "close": 2,
+            "medium": 3,
+            "long": 4
+          }
+        },
+        "wards.3.uses": {
+          "op": "value",
+          "page": 92,
+          "box": {
+            "x0": 40,
+            "y0": 633.9,
+            "x1": 300,
+            "y1": 654.9
+          },
+          "pattern": "gain (\\w+)",
+          "words": {
+            "one": 1,
+            "two": 2,
+            "three": 3,
+            "four": 4,
+            "five": 5
+          }
+        },
+        "wards.3.band": {
+          "op": "value",
+          "page": 92,
+          "box": {
+            "x0": 40,
+            "y0": 633.9,
+            "x1": 300,
+            "y1": 654.9
+          },
+          "pattern": "(?:hin|en) (Point|Close|Medium|Long)",
+          "words": {
+            "point": 1,
+            "close": 2,
+            "medium": 3,
+            "long": 4
+          }
+        },
+        "wards.4.uses": {
+          "op": "value",
+          "page": 92,
+          "box": {
+            "x0": 40,
+            "y0": 659.9,
+            "x1": 300,
+            "y1": 680.9
+          },
+          "pattern": "gain (\\w+)",
+          "words": {
+            "one": 1,
+            "two": 2,
+            "three": 3,
+            "four": 4,
+            "five": 5
+          }
+        },
+        "wards.4.band": {
+          "op": "value",
+          "page": 92,
+          "box": {
+            "x0": 40,
+            "y0": 659.9,
+            "x1": 300,
+            "y1": 680.9
+          },
+          "pattern": "(?:hin|en) (Point|Close|Medium|Long)",
+          "words": {
+            "point": 1,
+            "close": 2,
+            "medium": 3,
+            "long": 4
+          }
+        },
+        "wards.0.most": {
+          "op": "value",
+          "page": 92,
+          "box": {
+            "x0": 40,
+            "y0": 555.9,
+            "x1": 300,
+            "y1": 563.9
+          },
+          "pattern": "Ward (\\w+)",
+          "words": {
+            "yourself": 1
+          }
         }
       }
     },
@@ -5139,7 +5342,11 @@
         "text": 110,
         "right": 500,
         "bottom": 775,
-        "gap": 20
+        "gap": 20,
+        "round": {
+          "threshold": "Thresholds by \\+(\\d+)",
+          "half": "half damage from all .+ round"
+        }
       }
     },
     "abilities1": {

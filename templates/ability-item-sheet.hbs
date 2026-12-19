@@ -11,6 +11,14 @@
     <span>{{localize "SOTS-EXTRAS.Foe.Cost"}}</span>
     <input type="number" min="0" name="system.cost" value="{{system.cost}}" {{#unless editable}}disabled{{/unless}}>
   </label>
+  <label class="sots-clue-field">
+    <span>{{localize "SOTS-EXTRAS.Special.RoundThreshold"}}</span>
+    <input type="number" min="0" name="system.round.threshold" value="{{system.round.threshold}}" {{#unless editable}}disabled{{/unless}}>
+  </label>
+  <label class="sots-clue-field">
+    <span>{{localize "SOTS-EXTRAS.Special.RoundHalf"}}</span>
+    <input type="checkbox" name="system.round.half" {{checked system.round.half}} {{#unless editable}}disabled{{/unless}}>
+  </label>
   {{/if}}
   {{#if isAttack}}
   <label class="sots-clue-field">

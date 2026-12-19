@@ -151,7 +151,7 @@ for (const file of fs.existsSync(DIR) ? fs.readdirSync(DIR).filter((f) => f.ends
     } else if (e.kind === "specials") {
       // a table of special abilities, its columns measured from its heading
       only(`${where} ${key}`, e, ["kind", "page", "list"]);
-      only(`${where} ${key} list`, e.list, ["pages", "heading", "left", "cost", "text", "right", "bottom", "gap"]);
+      only(`${where} ${key} list`, e.list, ["pages", "heading", "left", "cost", "text", "right", "bottom", "gap", "round"]);
     } else if (e.kind === "rules") {
       only(`${where} ${key}`, e, ["kind", "page", "fields"]);
       for (const [field, op] of Object.entries(e.fields ?? {})) {

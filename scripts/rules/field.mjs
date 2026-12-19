@@ -22,7 +22,7 @@ const int = (/** @type {unknown} */ v) => Math.trunc(Number(v) || 0);
 const FLAG = "field";
 
 /** The fight that is on, or null. */
-const fight = () => /** @type {any} */ (game.combat?.started ? game.combat : null);
+export const fight = () => /** @type {any} */ (game.combat?.started ? game.combat : null);
 const kept = (/** @type {any} */ combat) => combat?.getFlag(MODULE_ID, FLAG) ?? {};
 
 /** The names of the bands, nearest first; none until the ranges table has them. */
@@ -31,8 +31,11 @@ export const bandNames = () => {
   return names.some(Boolean) ? names : [];
 };
 
-/** @param {any} actor */
-const combatantOf = (actor) => fight()?.combatants.find((/** @type {any} */ c) => c.actor && (c.actor === actor || c.actor.uuid === actor?.uuid)) ?? null;
+/**
+ * Who an actor is in the fight that is on.
+ * @param {any} actor
+ */
+export const combatantOf = (actor) => fight()?.combatants.find((/** @type {any} */ c) => c.actor && (c.actor === actor || c.actor.uuid === actor?.uuid)) ?? null;
 
 /**
  * The bands an attack is made for: its weapon's own, else the rules' for

@@ -22,6 +22,7 @@ export const RULES = [
   { key: "coverExposed", group: "field", page: "SotS p. 75" },
   { key: "coverMost", group: "field", page: "SotS p. 74" },
   { key: "surpriseRaise", group: "field", page: "SotS p. 77" },
+  { key: "wardDivisor", group: "field", page: "SotS p. 76" },
   { key: "generalSpendBonus", group: "abilities", page: "LF p. 4" },
   { key: "spendSoak", group: "abilities", page: "LF p. 4" },
   { key: "spendThreshold", group: "abilities", page: "LF p. 4" },

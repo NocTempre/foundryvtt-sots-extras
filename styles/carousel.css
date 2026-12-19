@@ -444,6 +444,7 @@
 
 /* what the one whose card it is stands in, and how far the others are */
 .sots-extras.sots-carousel .sots-carousel-field select,
+.sots-extras.sots-carousel .sots-carousel-field input[type="number"],
 .sots-extras.sots-carousel .sots-carousel-turn .sots-carousel-range {
   width: auto;
   max-width: 100%;
@@ -459,6 +460,16 @@
 
 .sots-extras.sots-carousel .sots-carousel-turn .sots-carousel-range {
   margin-top: 0.125rem;
+}
+
+.sots-extras.sots-carousel .sots-carousel-field input[type="number"] {
+  width: 3rem;
+}
+
+.sots-extras.sots-carousel .sots-carousel-ward {
+  color: #f8f1e4;
+  font-size: 0.75rem;
+  text-shadow: 0 1px 4px var(--sots-extras-night);
 }
 
 .sots-extras.sots-carousel .sots-carousel-field label {

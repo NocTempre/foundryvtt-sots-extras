@@ -1,0 +1,2 @@
+- A hero with Forgotten Lore weaves a protective ward from the fight screen: the points decide how far it reaches, how many it covers and its uses. The hurt one draws on it from the damage's own card; the fight screen shows the uses left, and the GM can change them.
+- A foe's special can hold for the round: raise its Thresholds, or halve every hit on it. The core book's own two import that way, and any special's sheet has the fields.

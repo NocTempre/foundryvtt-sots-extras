@@ -1,7 +1,8 @@
 /**
- * An Investigative point spent to stand firmer for a round: Armor or Grit of
- * at least the rules' value, or a Threshold raised by the rules' value. Kept
- * on the hero with the combat and round it was spent in, so it ends when the
+ * What makes one stand firmer for a round. A hero's Investigative point: Armor
+ * or Grit of at least the rules' value, or a Threshold raised by the rules'
+ * value. A foe's special: its Thresholds raised by the special's own number,
+ * or every hit halved. Kept on the actor with the combat and round it was spent in, so it ends when the
  * round does. Only in combat: outside one there is no round to last.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
@@ -30,12 +31,44 @@ export function boostsOffered() {
  * @param {Boost} key
  */
 export async function boostForRound(actor, key) {
-  const combat = game.combat;
-  if (!combat?.started || !(key in BOOSTS)) return;
-  const kept = actor.getFlag(MODULE_ID, "boost") ?? {};
-  const fresh = kept.combat === combat.id && kept.round === combat.round ? kept.stats ?? {} : {};
-  await actor.setFlag(MODULE_ID, "boost", { combat: combat.id, round: combat.round, stats: { ...fresh, [key]: true } });
+  if (key in BOOSTS) await keep(actor, { stats: { [key]: true } });
 }
+
+/**
+ * A special's hold on the round: its Thresholds raised, or its hits halved.
+ * @param {any} actor
+ * @param {{threshold: number, half: boolean}} round
+ */
+export async function holdForRound(actor, { threshold, half }) {
+  if (threshold || half) await keep(actor, { ...(threshold ? { threshold } : {}), ...(half ? { half } : {}) });
+}
+
+/**
+ * What an actor has for this round, or null.
+ * @param {any} actor
+ * @returns {any}
+ */
+function keptNow(actor) {
+  const kept = actor?.getFlag?.(MODULE_ID, "boost");
+  const combat = game.combat;
+  return kept && combat && kept.combat === combat.id && kept.round === combat.round ? kept : null;
+}
+
+/**
+ * @param {any} actor
+ * @param {{stats?: Record<string, boolean>, threshold?: number, half?: boolean}} more
+ */
+async function keep(actor, more) {
+  const combat = game.combat;
+  if (!combat?.started) return;
+  // a round gone by left its stats under the same flag: each is written over, not merged into
+  const now = keptNow(actor) ?? {};
+  const stats = Object.fromEntries(Object.keys(BOOSTS).map((k) => [k, Boolean(now.stats?.[k] || more.stats?.[k])]));
+  await actor.setFlag(MODULE_ID, "boost", { combat: combat.id, round: combat.round, stats, threshold: more.threshold ?? now.threshold ?? 0, half: more.half ?? now.half ?? false });
+}
+
+/** Whether every hit on an actor is halved this round. */
+export const halvedNow = (/** @type {any} */ actor) => keptNow(actor)?.half === true;
 
 /**
  * A stat as it stands this round: the sheet's value, raised by any boost
@@ -45,10 +78,9 @@ export async function boostForRound(actor, key) {
  * @returns {number}
  */
 export function statNow(actor, key) {
-  const base = num(actor?.system?.stats?.[key]);
-  const kept = actor?.getFlag?.(MODULE_ID, "boost");
-  const combat = game.combat;
-  if (!kept?.stats?.[key] || !combat || kept.combat !== combat.id || kept.round !== combat.round) return base;
+  const kept = keptNow(actor);
+  const base = num(actor?.system?.stats?.[key]) + (key === "hitThreshold" || key === "moraleThreshold" ? num(kept?.threshold) : 0);
+  if (!kept?.stats?.[key]) return base;
   const by = rulesValues()[BOOSTS[/** @type {Boost} */ (key)]];
   if (typeof by !== "number") return base;
   return key === "armor" || key === "grit" ? Math.max(base, by) : base + by;

@@ -19,6 +19,7 @@ import { inTurn, KeepsTyping } from "./writes.mjs";
 import { TRACKS, keyOf, routeFrom, routed } from "./layout.mjs";
 import { ABILITIES, ability, defaultRole } from "./abilities.mjs";
 import { getTable } from "../rules/table-store.mjs";
+import { holdForRound } from "../rules/round-boost.mjs";
 
 /** The item type, as Foundry names a module's own types. */
 export const ABILITY_ITEM = `${MODULE_ID}.ability`;
@@ -60,6 +61,8 @@ export class AbilityItemData extends foundry.abstract.TypeDataModel {
       // what using a Talent does
       use: new f.StringField({ blank: true, initial: "" }),
       cost: int(0),
+      // what using it does for the round: the foe's Thresholds rise, or it takes half of every hit
+      round: new f.SchemaField({ threshold: int(0), half: new f.BooleanField({ initial: false }) }),
       // on an owner's copy: the id of the owner's pool that pays; "" while none is picked
       pool: new f.StringField({ blank: true, initial: "" }),
       note: new f.StringField({ blank: true, initial: "" }),
@@ -378,6 +381,7 @@ export async function useSpecial(actor, id) {
       return actor.setFlag(MODULE_ID, FOE, { pools: update("pools", pools, pool.id, { value: (read("pools", pools).find((p) => p.id === pool.id)?.value ?? 0) - cost }) });
     });
   }
+  await holdForRound(actor, special.system.round);
   const esc = (/** @type {string} */ s) => foundry.utils.escapeHTML(s);
   const said = cost
     ? game.i18n?.format("SOTS-EXTRAS.Foe.Used", { name: actor.name, special: name, n: String(cost), pool: pool?.name ?? "" })

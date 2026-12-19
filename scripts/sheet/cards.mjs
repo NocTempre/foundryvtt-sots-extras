@@ -19,7 +19,8 @@ import { defaultRole, roleOf } from "./abilities.mjs";
 import { hitTracks, routeFrom, routed } from "./layout.mjs";
 import { rulesValues } from "../rules/rules.mjs";
 import { gmHere, onRelay, relay } from "../relay.mjs";
-import { statNow } from "../rules/round-boost.mjs";
+import { halvedNow, statNow } from "../rules/round-boost.mjs";
+import { FLAG as WARDS, drawOn, wardOver, warded } from "../rules/wards.mjs";
 import { reachOf, soakAgainst, thresholdAgainst } from "../rules/field.mjs";
 import { hasTag } from "../rules/fight-math.mjs";
 import { weaponOf } from "./ability-item.mjs";
@@ -27,8 +28,9 @@ import { weaponOf } from "./ability-item.mjs";
 const t = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Card.${key}`, data) ?? key;
 const esc = (/** @type {string} */ s) => foundry.utils.escapeHTML(String(s));
 const num = (/** @type {unknown} */ v) => Math.trunc(Number(v) || 0);
+const wardSays = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Ward.${key}`, data) ?? key;
 
-/** @typedef {{kind: "attack"|"damage", ability: string, name?: string, modifier?: number, fixed?: number, targets: {uuid: string, name: string}[], applied?: Record<string, number>, bonus?: number, penalty?: number, rating?: number, maneuver?: string, choices?: Record<string, {accept: boolean, n: number}>, dodged?: Record<string, boolean>, extra?: any, tracks?: ("health"|"morale")[], dodgeable?: boolean, damage?: {formula: string, total: number}, route?: import("./layout.mjs").Route, drained?: Record<string, {name: string, n: number}[]>, undo?: Record<string, {rest: number, pools: {id: string, n: number}[]}>, thresholds?: {health: number, morale: number}[], why?: {health: string, morale: string}[], ranges?: number[], penaltyWhy?: string, weapon?: string}} Card */
+/** @typedef {{kind: "attack"|"damage", ability: string, name?: string, modifier?: number, fixed?: number, targets: {uuid: string, name: string}[], applied?: Record<string, number>, bonus?: number, penalty?: number, rating?: number, maneuver?: string, choices?: Record<string, {accept: boolean, n: number}>, dodged?: Record<string, boolean>, extra?: any, tracks?: ("health"|"morale")[], dodgeable?: boolean, damage?: {formula: string, total: number}, route?: import("./layout.mjs").Route, drained?: Record<string, {name: string, n: number}[]>, undo?: Record<string, {rest: number, pools: {id: string, n: number}[], ward?: string}>, thresholds?: {health: number, morale: number}[], why?: {health: string, morale: string}[], ranges?: number[], penaltyWhy?: string, weapon?: string}} Card */
 
 /** Dodges under way: the Athletics test's ability uuid, to the attack card and target it answers. */
 const dodges = new Map();
@@ -211,10 +213,27 @@ function current(actor, track) {
  * @param {any} message
  * @param {string} uuid the target token
  * @param {"health"|"morale"} track
+ * @param {string} [ward] the ward it draws on, by its id
  */
-async function apply(message, uuid, track) {
-  if (actorOf(uuid)?.isOwner && message.isOwner) return write(message, uuid, track);
-  await relay("apply", { message: message.id, uuid, track });
+async function apply(message, uuid, track, ward = "") {
+  if (actorOf(uuid)?.isOwner && message.isOwner && (!ward || game.user?.isGM)) return write(message, uuid, track, ward);
+  await relay("apply", { message: message.id, uuid, track, ward });
+}
+
+/**
+ * What a hit takes off a target: the damage less its Armor or Grit, then halved
+ * by a special that holds this round, or by the ward it draws on.
+ * @param {Card} card
+ * @param {any} actor
+ * @param {"health"|"morale"} track
+ * @param {number} total
+ * @param {boolean} [ward]
+ */
+function takenBy(card, actor, track, total, ward = false) {
+  const soak = soakAgainst(actor, track, card.route?.tags ?? []);
+  const half = halvedNow(actor);
+  const through = damageTaken(total, soak);
+  return { soak, half, n: half ? Math.floor(through / 2) : ward ? warded(through) : through };
 }
 
 /**
@@ -222,8 +241,9 @@ async function apply(message, uuid, track) {
  * @param {any} message
  * @param {string} uuid the target token
  * @param {"health"|"morale"} track
+ * @param {string} [ward] the ward it draws on, by its id; on the GM's client
  */
-async function write(message, uuid, track) {
+async function write(message, uuid, track, ward = "") {
   const card = /** @type {Card} */ (message.getFlag(MODULE_ID, "card"));
   const actor = actorOf(uuid);
   if (!card || !actor || !card.targets.some((x) => x.uuid === uuid)) return;
@@ -234,8 +254,11 @@ async function write(message, uuid, track) {
   if (!(tracksOf(card)).includes(track) || lacksTrack(actor, track)) return;
   const at = card.targets.findIndex((x) => x.uuid === uuid);
   if (card.applied?.[appliedKey(at, track)] !== undefined) return;
-  const soak = soakAgainst(actor, track, card.route?.tags ?? []);
-  const taken = damageTaken(cardTotal(message, card), soak);
+  // a ward that ran out since the card was drawn is not drawn on
+  const drawn = ward && wardOver(actor)?.id === ward ? ward : "";
+  if (ward && !drawn) return;
+  const taken = takenBy(card, actor, track, cardTotal(message, card), Boolean(drawn)).n;
+  if (drawn) await drawOn(drawn, -1);
   // the pools the route drains first, then the track takes the rest
   const { steps, rest } = drainSteps(taken, card.route?.drain ?? [], poolsOf(actor));
   const drained = [];
@@ -250,7 +273,7 @@ async function write(message, uuid, track) {
   // keyed by the target's place on the card, since a uuid's dots would nest
   const key = appliedKey(at, track);
   // what the track lost, which a floor may have made less than the rest: the undo gives back only that
-  const undo = { rest: before - current(actor, track).value, pools: steps };
+  const undo = { rest: before - current(actor, track).value, pools: steps, ...(drawn ? { ward: drawn } : {}) };
   await message.setFlag(MODULE_ID, "card", { ...card, applied: { ...card.applied, [key]: taken }, undo: { ...card.undo, [key]: undo }, ...(drained.length ? { drained: { ...card.drained, [key]: drained } } : {}) });
 }
 
@@ -272,6 +295,7 @@ async function undoApply(message, at, track) {
     const item = actor.items.get(step.id);
     if (item) await item.update({ "system.pool": num(item.system.pool) + step.n });
   }
+  if (undo.ward) await drawOn(undo.ward, 1);
   const gone = new (/** @type {any} */ (foundry).data.operators.ForcedDeletion)();
   const path = `flags.${MODULE_ID}.card`;
   await message.update({ [`${path}.applied.${key}`]: gone, [`${path}.undo.${key}`]: gone, [`${path}.drained.${key}`]: gone });
@@ -470,12 +494,15 @@ function applyButton(message, card, at, target, actor, track, total) {
   const drained = (card.drained?.[appliedKey(at, track)] ?? []).map((d) => t("Drained", { n: d.n, name: d.name })).join(", ");
   // the GM may take an applied hit back
   const undo = game.user?.isGM && card.undo?.[appliedKey(at, track)] ? ` <button type="button" class="sots-card-undo" data-sots-undo="${esc(track)}" data-at="${at}">${esc(t("Undo"))}</button>` : "";
-  if (done !== undefined) return `<span class="sots-card-done">${esc(t("Applied", { n: done, track: t(track) }))}${drained ? ` (${esc(drained)})` : ""}</span>${undo}`;
+  if (done !== undefined) return `<span class="sots-card-done">${esc(t("Applied", { n: done, track: t(track) }))}${card.undo?.[appliedKey(at, track)]?.ward ? ` (${esc(wardSays("Drawn"))})` : ""}${drained ? ` (${esc(drained)})` : ""}</span>${undo}`;
   const may = (message.isOwner && gmHere()) || actor.isOwner;
   // the sum it makes: the damage, less the target's Armor or Grit
-  const soak = soakAgainst(actor, track, card.route?.tags ?? []);
-  const why = soak > 0 ? ` <span class="sots-card-sum">${esc(t("Less", { total, soak, name: t(`Soak.${track}`) }))}</span>` : "";
-  return `<button type="button" data-sots-apply="${esc(track)}" data-uuid="${esc(target.uuid)}" ${may ? "" : "disabled"}>${esc(t("Apply", { n: damageTaken(total, soak), track: t(track) }))}</button>${why}`;
+  const { soak, half, n } = takenBy(card, actor, track, total);
+  const why = (soak > 0 ? ` <span class="sots-card-sum">${esc(t("Less", { total, soak, name: t(`Soak.${track}`) }))}</span>` : "") + (half ? ` <span class="sots-card-sum">${esc(wardSays("Half"))}</span>` : "");
+  // the hurt one may draw on a ward for it, once they see what it does
+  const ward = half || !n ? null : wardOver(actor);
+  const drawn = ward ? ` <button type="button" data-sots-apply="${esc(track)}" data-ward="${esc(ward.id)}" data-uuid="${esc(target.uuid)}" ${may && gmHere() ? "" : "disabled"}>${esc(wardSays("Use", { n: takenBy(card, actor, track, total, true).n, track: t(track) }))}</button>` : "";
+  return `<button type="button" data-sots-apply="${esc(track)}" data-uuid="${esc(target.uuid)}" ${may ? "" : "disabled"}>${esc(t("Apply", { n, track: t(track) }))}</button>${drawn}${why}`;
 }
 
 /**
@@ -550,7 +577,7 @@ function onClick(event) {
   const message = id ? game.messages?.get(id) : null;
   if (!message) return;
   button.disabled = true;
-  void apply(message, String(button.dataset.uuid), /** @type {any} */ (button.dataset.sotsApply));
+  void apply(message, String(button.dataset.uuid), /** @type {any} */ (button.dataset.sotsApply), button.dataset.ward);
 }
 
 /**
@@ -638,7 +665,12 @@ export function registerCards() {
     const target = actorOf(String(data?.uuid));
     // the card's roller, or the target's owner
     if (!message || !user || !(user.isGM || message.author?.id === userId || target?.testUserPermission(user, "OWNER"))) return;
-    return write(message, String(data.uuid), data.track === "morale" ? "morale" : "health");
+    return write(message, String(data.uuid), data.track === "morale" ? "morale" : "health", String(data.ward ?? ""));
+  });
+  // a ward woven or drawn on since: the hits still to apply offer it, or no longer do
+  Hooks.on(/** @type {any} */ ("updateCombat"), (/** @type {any} */ _combat, /** @type {any} */ changes) => {
+    if (!changes.flags?.[MODULE_ID]?.[WARDS]) return;
+    for (const message of /** @type {any[]} */ (game.messages?.contents ?? []).slice(-20)) if (message.getFlag(MODULE_ID, "card")) void /** @type {any} */ (ui).chat?.updateMessage(message);
   });
   Hooks.on("preCreateChatMessage", (/** @type {any} */ message) => {
     stampTest(message);

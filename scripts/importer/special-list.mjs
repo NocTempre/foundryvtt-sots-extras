@@ -15,9 +15,10 @@ import { lineOf, rowsIn } from "./register.mjs";
  * @property {number} text where the descriptions start
  * @property {number} right where the descriptions end
  * @property {number} bottom the page number stands below it
+ * @property {{threshold: string, half: string}} [round] how a description says it raises the Thresholds, its number the group, or halves damage, for the round
  * @property {number} gap a space this tall between two lines of a description starts another row
  */
-/** @typedef {{page: number, name: string, cost: number, note: string, text: string}} Special note: the cost as printed, when it is more than a number */
+/** @typedef {{page: number, name: string, cost: number, note: string, text: string, round: {threshold: number, half: boolean}}} Special note: the cost as printed, when it is more than a number */
 
 const tidy = (/** @type {string} */ s) => s.replace(/\s+/g, " ").trim();
 
@@ -53,7 +54,9 @@ export function specialList(pages, at) {
       // the narrow column breaks words with a hyphen the word does not have
       const printed = tidy(beside(costs).replace(/(\p{L})-\n(?=\p{Ll})/gu, "$1"));
       const n = printed.match(/^\d+/)?.[0] ?? "";
-      if (name) out.push({ page, name, cost: Number(n), note: printed === n ? "" : printed, text: tidy(row.lines.join("\n").replace(/-\n(?=\p{L})/gu, "-")) });
+      const text = tidy(row.lines.join("\n").replace(/-\n(?=\p{L})/gu, "-"));
+      const round = { threshold: at.round ? Number(text.match(new RegExp(at.round.threshold, "u"))?.[1] ?? 0) : 0, half: at.round ? new RegExp(at.round.half, "u").test(text) : false };
+      if (name) out.push({ page, name, cost: Number(n), note: printed === n ? "" : printed, text, round });
     });
   }
   return out;

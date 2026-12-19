@@ -419,7 +419,9 @@
       "Dodgeable": "Can be dodged",
       "Size": "Size",
       "Price": "Cost",
-      "Ranges": "Made for range"
+      "Ranges": "Made for range",
+      "RoundThreshold": "Thresholds rise this round by",
+      "RoundHalf": "Takes half damage this round"
     }
   },
   "TYPES": {

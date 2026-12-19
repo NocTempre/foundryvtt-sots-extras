@@ -36,5 +36,6 @@ neutral key (docs/IP.md).
 | Build points by number of players (scripts/rules/tables/buildPoints.mjs) | quick reference | core book | Rules values form, a row per count of players | 2 |
 | How dangerous a foe is (scripts/rules/tables/dangerLevels.mjs), and the Threshold and Refresh token values (schema group foes) | foe sheet's Danger pick, a GM-only quick reference | core book | Rules values form, a row per level | 2 |
 | Ranges in a fight (scripts/rules/tables/ranges.mjs), and what range, cover and surprise do (schema group field) | fight screen, attack dialog and card (scripts/rules/field.mjs); what is set in a fight is kept on its combat | core book | Rules values form, a row per range; a weapon's own ranges on its item sheet | 2 |
+| Wards (scripts/rules/tables/wards.mjs): uses, farthest range, most covered, a row a point | fight screen, damage cards (scripts/rules/wards.mjs); a ward is kept on its combat | core book | Rules values form | 2 |
 | Sheet colours: key, label, colour (scripts/rules/tables/palette.mjs) | hero sheet marks | module seed (its own picks) | Rules values form, a row per colour | 1 |
 | table7 (group holdings) | its sheet | a web post | (to build with it) | 3+ |

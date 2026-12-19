@@ -22,11 +22,14 @@ import { THRESHOLD } from "../sheet/damage-math.mjs";
 import { TRACKS, lacksTrack } from "../sheet/layout.mjs";
 import { rollFoeAttack, rollTest } from "../sheet/rolls.mjs";
 import { bandNames, rangePick, setField, standing } from "../rules/field.mjs";
+import { change as changeWard, loreOf, wardsOf, weaveWard } from "../rules/wards.mjs";
 import { attackOf, isAbilityItem, useSpecial } from "../sheet/ability-item.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
 const t = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Carousel.${key}`, data) ?? key;
+
+const wardSays = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Ward.${key}`, data) ?? key;
 
 /**
  * A combatant's place in the round: up now, still to act, or done.
@@ -77,6 +80,9 @@ function cardOf(c, now, turns) {
   return {
     ...card,
     ...standing(/** @type {any} */ (game).combat, c),
+    wards: wardsOf(/** @type {any} */ (game).combat, c).map((w) => ({ id: w.id, left: w.left, label: wardSays("Left", { name: w.by }) })),
+    weave: Boolean(loreOf(actor)),
+    gm: Boolean(game.user?.isGM),
     tracks,
     attacks,
     specials: foe ? items.filter((i) => isAbilityItem(i, "special")).sort((a, b) => a.sort - b.sort).map((i) => ({ id: i.id, name: i.name, cost: int(i.system.cost) })) : [],
@@ -106,7 +112,8 @@ export async function carouselOf(combat, { large = false, open = "" } = {}) {
     const state = stateOf(c, now);
     // the tracks, for a seat that may see the actor, as the tracker shows its resource
     const res = c.permission >= CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER ? c.actor?.system?.resources : null;
-    turns.push({ ...turn, foe: c.actor?.type !== "pc", state, targeted: targets.has(c.tokenId), health: res ? dots(res.health) : [], morale: res ? dots(res.morale) : [], label: t(state === "now" ? "Up" : state === "acted" ? "Acted" : "Waiting", { name: String(c.name) }) });
+    const [ward] = wardsOf(combat, c);
+    turns.push({ ...turn, ward: ward ? { left: ward.left, label: wardSays("Over", { name: ward.by, n: ward.left }) } : null, foe: c.actor?.type !== "pc", state, targeted: targets.has(c.tokenId), health: res ? dots(res.health) : [], morale: res ? dots(res.morale) : [], label: t(state === "now" ? "Up" : state === "acted" ? "Acted" : "Waiting", { name: String(c.name) }) });
   }
   const round = t("Round", { n: String(combat.round || 1) });
   if (!large) return { round, turns };
@@ -128,6 +135,7 @@ export class CarouselApp extends HandlebarsApplicationMixin(ApplicationV2) {
     window: { frame: false, positioned: false },
     actions: {
       act: CarouselApp.#onAct,
+      weave: CarouselApp.#onWeave,
       pip: CarouselApp.#onPip,
       bringIn: CarouselApp.#onBringIn,
     },
@@ -185,6 +193,16 @@ export class CarouselApp extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   /**
+   * The hero weaves a ward with their Forgotten Lore.
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  static async #onWeave(_event, target) {
+    const c = CarouselApp.#ours(target);
+    if (c) await weaveWard(c);
+  }
+
+  /**
    * A click on a circle sets the track to it, and on the last filled one takes it down by one, as the sheet's do; − and + step it.
    * @param {Event} _event
    * @param {HTMLElement} target
@@ -239,6 +257,7 @@ export class CarouselApp extends HandlebarsApplicationMixin(ApplicationV2) {
       const card = of(this.element.querySelector(".is-card"));
       if (el.dataset.field === "range") void setField({ kind: "range", a: card, b: of(el), n: Number(el.value) });
       if (el.dataset.field === "cover") void setField({ kind: "cover", a: card, track: String(el.dataset.track), n: Number(el.value) });
+      if (el.dataset.field === "ward") void changeWard({ kind: "left", id: String(el.dataset.ward), n: Number(el.value) });
       if (el.dataset.field === "surprised") void setField({ kind: "surprised", a: card, n: /** @type {HTMLInputElement} */ (el).checked ? 1 : 0 });
     };
     this.element.onclick = pass;

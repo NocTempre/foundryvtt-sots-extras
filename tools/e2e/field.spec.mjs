@@ -2,7 +2,8 @@
  * The field of a fight: the range between two, the cover each has and who was
  * surprised, set on the fight screen by the GM and by the player whose hero is
  * up, and read by the attack: the Threshold it meets, the weapon it is made
- * with, what that weapon's tags do, and the shot to load again. Nothing of it
+ * with, what that weapon's tags do, and the shot to load again; then a ward
+ * the hero weaves and draws on, and a foe's special that holds for the round. Nothing of it
  * shows while its rules are unset. Invented names; all it made is deleted.
  */
 import fs from "node:fs";
@@ -10,8 +11,8 @@ import { expect, test } from "./fixtures.mjs";
 
 const NAME = "sots-extras field check";
 const RULES = {
-  values: { rangeRaise: 2, swayRange: 2, coverExposed: 1, coverMost: 2, surpriseRaise: 3 },
-  tables: { ranges: ["Nose", "Room", "Street", "Field", "Horizon"].map((name) => ({ name, distance: null })) },
+  values: { rangeRaise: 2, swayRange: 2, coverExposed: 1, coverMost: 2, surpriseRaise: 3, wardDivisor: 2 },
+  tables: { wards: [1, 2, 3, 4, 5].map((n) => ({ uses: n, band: 1, most: n === 1 ? 1 : null })), ranges: ["Nose", "Room", "Street", "Field", "Horizon"].map((name) => ({ name, distance: null })) },
 };
 
 test("range, cover and surprise are set on the fight screen and met by the attack", async ({ gm, player }) => {
@@ -31,7 +32,9 @@ test("range, cover and surprise are set on the fight screen and met by the attac
     ]);
     const warfare = hero.items.find((/** @type {any} */ i) => i.type === "generalAbility" && i.name === "Warfare");
     await warfare.update({ "system.rating": 12, "system.pool": 12, "system.max": 15 });
-    const foe = await F.documents.Actor.create({ name: `${name} foe`, type: "npc", system: { stats: { hitThreshold: 4, armor: 2 }, resources: { health: { min: -12, value: 20, max: 20 } } } });
+    await hero.update({ "system.stats.armor": 1 });
+    await hero.items.find((/** @type {any} */ i) => i.type === "investigativeAbility" && i.name === "Forgotten Lore").update({ "system.rating": 3, "system.pool": 3 });
+    const foe = await F.documents.Actor.create({ name: `${name} foe`, type: "npc", system: { stats: { hitThreshold: 4, armor: 2 }, resources: { health: { min: -12, value: 20, max: 20 } } }, items: [{ name: "Stone skin", type: "sots-extras.ability", system: { kind: "special", round: { threshold: 2, half: true } } }] });
     const scene = await F.documents.Scene.create({ name, width: 1000, height: 800, tokenVision: false });
     const tokens = await scene.createEmbeddedDocuments("Token", [{ actorId: hero.id, name: "Hero", x: 100, y: 100 }, { actorId: foe.id, name: "Foe", x: 300, y: 100 }]);
     await scene.activate();
@@ -47,7 +50,8 @@ test("range, cover and surprise are set on the fight screen and met by the attac
       await page.waitForFunction((id) => /** @type {any} */ (globalThis).canvas.ready && /** @type {any} */ (globalThis).canvas.scene?.id === id, ids.scene);
       await expect(page.locator("#sots-extras-carousel .sots-carousel-turn")).toHaveCount(2);
       // the fight as it stands over the stage
-      await page.evaluate(() => { const app = /** @type {any} */ (foundry.applications.instances.get("sots-extras-carousel")); app.large = true; return app.render(); });
+      await page.evaluate(() => /** @type {any} */ (foundry.applications.instances.get("sots-extras-dashboard")).setView("stage"));
+      await expect(page.locator("#sots-extras-carousel.is-large")).toBeVisible();
     }
     const bar = (/** @type {import("@playwright/test").Page} */ page) => page.locator("#sots-extras-carousel");
     await expect(bar(player).locator(".is-card")).toHaveAttribute("data-combatant-id", ids.a);
@@ -108,9 +112,52 @@ test("range, cover and surprise are set on the fight screen and met by the attac
     await attack();
     await expect(dialog.locator("[name=weapon] option:checked")).toHaveText("Bolt thrower");
     await dialog.locator("[data-action=close]").first().click();
+
+    // a ward of two points: over those near enough, so not the foe on the horizon
+    await bar(player).locator(".is-card [data-action=weave]").click();
+    const weave = player.locator(".sots-ward-dialog");
+    await weave.locator("[name=points]").selectOption("2");
+    await expect(weave.locator(`[name=who][value="${ids.b}"]`)).toBeDisabled();
+    await expect(weave.locator(`[name=who][value="${ids.a}"]`)).toBeChecked();
+    await player.screenshot({ path: "aia-tmp/shots/field/weave.png" });
+    await weave.locator("button[data-action=ok]").click();
+    await expect(bar(player).locator(".is-card output", { hasText: "2" }).last()).toBeVisible();
+    const wards = () => gm.evaluate((id) => Object.values(/** @type {any} */ (game).combats.get(id).getFlag("sots-extras", "wards") ?? {}).map((/** @type {any} */ w) => w.left), ids.combat);
+    await expect.poll(wards).toEqual([2]);
+    // a blow of 7 at the hero's Armor 1: 6, or 3 with the ward
+    const blow = (/** @type {string} */ from, /** @type {string} */ at) => gm.evaluate(async ([id, to, scene]) => {
+      const { rollDamage } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      const g = /** @type {any} */ (game);
+      const token = g.scenes.get(scene).tokens.find((/** @type {any} */ x) => x.actorId === to);
+      await rollDamage({ actor: g.actors.get(id), name: "A blow", ability: "warfare", fixed: 7, tracks: ["health"], targets: [{ uuid: token.uuid, name: token.name }] });
+    }, /** @type {const} */ ([from, at, ids.scene]));
+    await blow(ids.foe, ids.hero);
+    const hurt = player.locator("#sidebar .chat-message").last();
+    await expect(hurt.locator("[data-sots-apply=health]:not([data-ward])")).toHaveText("Apply 6 to Health");
+    await expect(hurt.locator("[data-ward]")).toHaveText("With the ward: 3 to Health");
+    await hurt.screenshot({ path: "aia-tmp/shots/field/ward.png" });
+    const health = () => gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).system.resources.health.value, ids.hero);
+    const before = await health();
+    await hurt.locator("[data-ward]").click();
+    await expect(hurt.locator(".sots-card-done")).toHaveText("3 applied to Health (ward)");
+    await expect.poll(wards).toEqual([1]);
+    expect(await health()).toBe(before - 3);
+    // the GM takes it back, and the use with it
+    await gm.evaluate(() => { const ui = /** @type {any} */ (globalThis).ui; ui.sidebar.expand?.(); ui.sidebar.changeTab("chat", "primary"); });
+    await gm.locator("#sidebar .chat-message").last().locator("[data-sots-undo]").click();
+    await expect.poll(wards).toEqual([2]);
+    expect(await health()).toBe(before);
+
+    // the foe's special holds for the round: its Threshold two higher, the blow's 5 past its Armor halved
+    await bar(gm).locator(".is-card [data-action=act]", { hasText: "Stone skin" }).click();
+    await attack();
+    await expect(dialog.locator("[name=difficulty]")).toHaveValue("9");
+    await dialog.locator("[data-action=close]").first().click();
+    await blow(ids.hero, ids.foe);
+    await expect(gm.locator("#sidebar .chat-message").last().locator("[data-sots-apply=health]")).toHaveText("Apply 2 to Health");
   } finally {
     await player.evaluate(() => { for (const x of [.../** @type {any} */ (game).user.targets]) x.setTarget(false, { releaseOthers: false }); });
-    for (const page of [gm, player]) await page.evaluate(() => { const app = /** @type {any} */ (foundry.applications.instances.get("sots-extras-carousel")); if (app) app.large = false; });
+    for (const page of [gm, player]) await page.evaluate(() => /** @type {any} */ (foundry.applications.instances.get("sots-extras-dashboard"))?.setView("canvas"));
     await gm.evaluate(async ([got, before]) => {
       const g = /** @type {any} */ (game);
       await g.settings.set("sots-extras", "rules", before.rules);

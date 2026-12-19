@@ -13,7 +13,7 @@
  */
 import { MODULE_ID } from "./pack.mjs";
 import { THRESHOLD, attackOutcome, damageTaken, drainSteps, hits } from "./damage-math.mjs";
-import { hitDamage, rollTest } from "./rolls.mjs";
+import { buyDice, hitDamage, rollOf, rollTest } from "./rolls.mjs";
 import { CIRCLES, lacksTrack } from "./layout.mjs";
 import { defaultRole, roleOf } from "./abilities.mjs";
 import { hitTracks, routeFrom, routed } from "./layout.mjs";
@@ -22,15 +22,17 @@ import { gmHere, onRelay, relay } from "../relay.mjs";
 import { halvedNow, statNow } from "../rules/round-boost.mjs";
 import { FLAG as WARDS, drawOn, wardOver, warded } from "../rules/wards.mjs";
 import { reachOf, soakAgainst, thresholdAgainst } from "../rules/field.mjs";
+import { aidFor, alsoNear, giveAid, spendAid } from "../rules/teamwork.mjs";
 import { hasTag } from "../rules/fight-math.mjs";
 import { weaponOf } from "./ability-item.mjs";
 
 const t = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Card.${key}`, data) ?? key;
 const esc = (/** @type {string} */ s) => foundry.utils.escapeHTML(String(s));
 const num = (/** @type {unknown} */ v) => Math.trunc(Number(v) || 0);
+const teamSays = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Team.${key}`, data) ?? key;
 const wardSays = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Ward.${key}`, data) ?? key;
 
-/** @typedef {{kind: "attack"|"damage", ability: string, name?: string, modifier?: number, fixed?: number, targets: {uuid: string, name: string}[], applied?: Record<string, number>, bonus?: number, penalty?: number, rating?: number, maneuver?: string, choices?: Record<string, {accept: boolean, n: number}>, dodged?: Record<string, boolean>, extra?: any, tracks?: ("health"|"morale")[], dodgeable?: boolean, damage?: {formula: string, total: number}, route?: import("./layout.mjs").Route, drained?: Record<string, {name: string, n: number}[]>, undo?: Record<string, {rest: number, pools: {id: string, n: number}[], ward?: string}>, thresholds?: {health: number, morale: number}[], why?: {health: string, morale: string}[], ranges?: number[], penaltyWhy?: string, weapon?: string}} Card */
+/** @typedef {{kind: "attack"|"damage", ability: string, name?: string, modifier?: number, fixed?: number, targets: {uuid: string, name: string}[], applied?: Record<string, number>, bonus?: number, penalty?: number, rating?: number, maneuver?: string, choices?: Record<string, {accept: boolean, n: number}>, dodged?: Record<string, boolean>, extra?: any, tracks?: ("health"|"morale")[], dodgeable?: boolean, damage?: import("./rolls.mjs").Damage, own?: Record<string, import("./rolls.mjs").Damage>, aid?: Record<string, {n: number, dice: number, by: string}>, help?: {id: string, name: string}|null, helped?: {dice: number, foe: string}, eased?: Record<string, number>, route?: import("./layout.mjs").Route, drained?: Record<string, {name: string, n: number}[]>, undo?: Record<string, {rest: number, pools: {id: string, n: number}[], ward?: string}>, thresholds?: {health: number, morale: number}[], why?: {health: string, morale: string}[], ranges?: number[], penaltyWhy?: string, weapon?: string}} Card */
 
 /** Dodges under way: the Athletics test's ability uuid, to the attack card and target it answers. */
 const dodges = new Map();
@@ -65,7 +67,7 @@ const pending = new Map();
  * Hands the test dialog's bonus and the attacker's rating to the card the
  * system is about to post for that ability.
  * @param {string} uuid the ability
- * @param {{bonus: number, penalty: number, rating: number, maneuver: string, extra?: any, weapon?: string, penaltyWhy?: string}} attack
+ * @param {{bonus: number, penalty: number, rating: number, maneuver: string, help?: {id: string, name: string}|null, extra?: any, weapon?: string, penaltyWhy?: string}} attack
  */
 export function pendAttack(uuid, attack) {
   pending.set(uuid, attack);
@@ -117,7 +119,7 @@ const attackTotal = (message, card) => num(message.rolls?.[0]?.total) + num(card
  * @param {any} actor the target
  * @param {"health"|"morale"} track
  */
-const outcome = (message, card, actor, track) => (lacksTrack(actor, track) ? { hit: false, crit: false, extra: 0 } : attackOutcome(attackTotal(message, card), thresholdOf(card, actor, track), num(card.rating), rulesValues()));
+const outcome = (message, card, actor, track) => (lacksTrack(actor, track) ? { hit: false, crit: 0, extra: 0 } : attackOutcome(attackTotal(message, card), thresholdOf(card, actor, track), num(card.rating), rulesValues()));
 
 /**
  * A target's Threshold as the attack met it: kept on the card when it was
@@ -257,7 +259,7 @@ async function write(message, uuid, track, ward = "") {
   // a ward that ran out since the card was drawn is not drawn on
   const drawn = ward && wardOver(actor)?.id === ward ? ward : "";
   if (ward && !drawn) return;
-  const taken = takenBy(card, actor, track, cardTotal(message, card), Boolean(drawn)).n;
+  const taken = takenBy(card, actor, track, cardTotal(message, card, at), Boolean(drawn)).n;
   if (drawn) await drawOn(drawn, -1);
   // the pools the route drains first, then the track takes the rest
   const { steps, rest } = drainSteps(taken, card.route?.drain ?? [], poolsOf(actor));
@@ -302,12 +304,108 @@ async function undoApply(message, at, track) {
 }
 
 /**
- * The damage a card deals before Armor or Grit: an attack's rolled hit, or a
- * damage card's roll.
+ * The damage a card deals one target before Armor or Grit: an attack's rolled
+ * hit, or the extra foe's own, with an ally's help; or a damage card's roll.
+ * @param {any} message
+ * @param {Card} card
+ * @param {number} at the target's place on the card
+ */
+const cardTotal = (message, card, at) => (card.kind === "attack" ? num((card.own?.[at] ?? card.damage)?.total) + num(card.aid?.[at]?.n) : num(message.rolls?.[0]?.total));
+
+/**
+ * What a target of a maneuver takes if it refuses the effect.
+ * @param {any} message
+ * @param {Card} card
+ * @param {number} at
+ */
+const refused = (message, card, at) => Math.max(0, attackTotal(message, card) - num(rulesValues().maneuverLoss) - num(card.eased?.[at]) * num(rulesValues().maneuverEase));
+
+/**
+ * The foes this attack may still strike besides, with its own sender's client asking.
  * @param {any} message
  * @param {Card} card
  */
-const cardTotal = (message, card) => (card.kind === "attack" ? num(card.damage?.total) : num(message.rolls?.[0]?.total));
+function moreFoes(message, card) {
+  if (!message.isOwner || card.maneuver || card.help || !card.damage) return [];
+  // a critical already dealt is not traded for another foe
+  if (card.damage.crit && Object.keys(card.applied ?? {}).length) return [];
+  const attacker = foundry.documents.ChatMessage.getSpeakerActor(message.speaker);
+  const taken = Object.keys(card.own ?? {}).length;
+  for (const track of tracksOf(card)) {
+    for (const [at, target] of card.targets.entries()) {
+      const actor = actorOf(target.uuid);
+      if (card.own?.[at] || card.dodged?.[at] || !actor) continue;
+      const { extra } = outcome(message, card, actor, track);
+      if (extra > taken) return alsoNear(attacker, track, { ability: card.ability, reach: card.ranges?.length ? card.ranges : reachOf(card.ability) }, thresholdOf(card, actor, track), card.targets.map((x) => x.uuid));
+    }
+  }
+  return [];
+}
+
+/**
+ * Strikes one more foe with the same attack: base damage of its own, and the
+ * first hit's critical dice given up.
+ * @param {any} message
+ * @param {string} uuid the foe's token
+ */
+async function strikeAlso(message, uuid) {
+  const card = /** @type {Card} */ (message.getFlag(MODULE_ID, "card"));
+  const foe = moreFoes(message, card).find((x) => x.uuid === uuid);
+  if (!foe || !card.damage) return;
+  const damage = await hitDamage(null, { spent: 0, crit: 0, modifier: card.modifier ?? 0, fixed: card.fixed ?? 0 });
+  const at = card.targets.length;
+  const shot = { ability: card.ability, reach: card.ranges?.length ? card.ranges : reachOf(card.ability) };
+  const attacker = foundry.documents.ChatMessage.getSpeakerActor(message.speaker);
+  const met = Object.fromEntries(/** @type {const} */ (["health", "morale"]).map((track) => [track, thresholdAgainst(actorOf(uuid), track, attacker, shot)]));
+  const targets = [...card.targets, { uuid, name: foe.name }];
+  const line = (/** @type {any[]|undefined} */ kept, /** @type {any} */ none, /** @type {any} */ one) => targets.map((_, i) => (i === at ? one : kept?.[i] ?? none));
+  const thresholds = line(card.thresholds, { health: 0, morale: 0 }, { health: met.health.total, morale: met.morale.total });
+  const why = line(card.why, { health: "", morale: "" }, { health: met.health.parts.join(", "), morale: met.morale.parts.join(", ") });
+  const plain = card.damage.crit ?? card.damage;
+  const path = `flags.${MODULE_ID}.card`;
+  await message.update({ [`${path}.targets`]: targets, [`${path}.thresholds`]: thresholds, [`${path}.why`]: why, [`${path}.own.${at}`]: damage, [`${path}.damage`]: new (/** @type {any} */ (foundry).data.operators.ForcedReplacement)({ formula: plain.formula, total: plain.total }) });
+}
+
+/**
+ * The points a maneuver's target may spend to soften it.
+ * @param {any} actor
+ * @returns {any[]}
+ */
+const easers = (actor) => (num(rulesValues().maneuverEase) > 0 && actor?.type === "pc" ? actor.items.filter((/** @type {any} */ i) => i.type === "investigativeAbility" && num(i.system.pool) > 0) : []);
+
+/**
+ * Asks the target which point it spends against a maneuver, and takes it off.
+ * @param {any} message
+ * @param {string} uuid the target's token
+ */
+async function ease(message, uuid) {
+  const actor = actorOf(uuid);
+  const points = easers(actor);
+  if (!actor?.isOwner || !points.length) return;
+  const id = await foundry.applications.api.DialogV2.prompt(/** @type {any} */ ({
+    window: { title: t("EaseTitle", { name: actor.name }) },
+    classes: ["sots-extras", "sots-roll-dialog"],
+    content: `<div class="form-group"><label>${esc(t("EasePoint"))}</label><select name="point">${points.map((i) => `<option value="${esc(i.id)}">${esc(i.name)} (${num(i.system.pool)})</option>`).join("")}</select></div>`,
+    ok: { label: t("Ease", { n: num(rulesValues().maneuverEase) }), callback: (/** @type {any} */ _e, /** @type {any} */ button) => button.form.elements.point.value },
+    rejectClose: false,
+  }));
+  const item = actor.items.get(String(id ?? ""));
+  if (!item || num(item.system.pool) < 1) return;
+  await item.system.spendAbility(1);
+  if (message.isOwner) await softened(message, uuid);
+  else await relay("ease", { message: message.id, uuid });
+}
+
+/**
+ * Counts a point spent against a maneuver on its card.
+ * @param {any} message
+ * @param {string} uuid
+ */
+async function softened(message, uuid) {
+  const card = /** @type {Card|undefined} */ (message.getFlag(MODULE_ID, "card"));
+  const at = card?.targets.findIndex((x) => x.uuid === uuid) ?? -1;
+  if (card?.maneuver && at >= 0 && !card.choices?.[at]) await message.setFlag(MODULE_ID, "card", { eased: { [at]: num(card.eased?.[at]) + 1 } });
+}
 
 /**
  * A target's rated pools a hit may drain: every ability with a pool but its tracks.
@@ -346,7 +444,7 @@ async function chooseManeuver(message, uuid, track, accept) {
   const at = card?.targets.findIndex((x) => x.uuid === uuid) ?? -1;
   if (!card?.maneuver || !actor || at < 0 || card.choices?.[at] || typeof loss !== "number") return;
   if (!(tracksOf(card)).includes(track) || !outcome(message, card, actor, track).hit) return;
-  const n = accept ? 0 : Math.max(0, attackTotal(message, card) - loss);
+  const n = accept ? 0 : refused(message, card, at);
   if (n) await hurt(actor, track, n);
   await message.setFlag(MODULE_ID, "card", { ...card, choices: { ...card.choices, [at]: { accept, n } } });
 }
@@ -396,7 +494,6 @@ function render(message, html) {
   const total = card.kind === "attack" ? attackTotal(message, card) : num(message.rolls?.[0]?.total);
   const tracks = tracksOf(card);
   const box = document.createElement("div");
-  let extra = 0;
   if (card.kind === "attack" && card.maneuver) {
     const note = document.createElement("div");
     note.className = "sots-card-maneuver";
@@ -428,36 +525,50 @@ function render(message, html) {
           body += `<span class="is-miss">${esc(t("NoTrack", { track: t(track) }))}</span>`;
           continue;
         }
-        const { hit, crit, extra: more } = outcome(message, card, actor, track);
-        extra = Math.max(extra, more);
-        body += `<span class="${hit ? "is-hit" : "is-miss"}">${esc(t(hit ? "Hit" : "Miss", { track: t(track), threshold }))}${crit && !card.maneuver ? ` <b class="is-crit">${esc(t("Critical"))}</b>` : ""}</span>${card.why?.[at]?.[track] ? ` <span class="sots-card-sum">(${esc(card.why[at][track])})</span>` : ""}`;
+        const { hit, crit } = outcome(message, card, actor, track);
+        body += `<span class="${hit ? "is-hit" : "is-miss"}">${esc(t(hit ? "Hit" : "Miss", { track: t(track), threshold }))}${crit && !card.maneuver && !card.own ? ` <b class="is-crit">${esc(t("Critical"))}</b>` : ""}</span>${card.why?.[at]?.[track] ? ` <span class="sots-card-sum">(${esc(card.why[at][track])})</span>` : ""}`;
         // a hero with the Athletics Talent may dodge a Warfare hit
         // (until the hit's damage is on them)
         if (hit && dodgeableOf(card) && card.applied?.[appliedKey(at, track)] === undefined && dodger(actor)) body += `<button type="button" data-sots-dodge="${at}" ${actor.isOwner ? "" : "disabled"}>${esc(t("Dodge", { n: total + 1, ability: String(dodger(actor)?.name ?? "") }))}</button>`;
         // the damage rolled with the attack: one click puts it on this target
-        if (hit && card.damage) body += applyButton(message, card, at, target, actor, track, num(card.damage.total));
+        if (hit && card.damage) body += applyButton(message, card, at, target, actor, track, cardTotal(message, card, at));
         // a maneuver that hit: its defender accepts the effect or takes the damage
         const loss = rulesValues().maneuverLoss;
         if (hit && card.maneuver && typeof loss === "number") {
           const chose = card.choices?.[at];
-          const n = Math.max(0, total - loss);
+          const n = refused(message, card, at);
+          const eased = num(card.eased?.[at]);
+          if (eased) body += ` <span class="sots-card-sum">(${esc(t("Eased", { n: eased }))})</span>`;
           const may = actor.isOwner || gmHere();
           body += chose
             ? `<span class="sots-card-done">${esc(chose.accept ? t("Accepted") : t("Took", { n: chose.n, track: t(track) }))}</span>`
-            : `<button type="button" data-sots-maneuver="accept" data-track="${esc(track)}" data-uuid="${esc(target.uuid)}" ${may ? "" : "disabled"}>${esc(t("Accept"))}</button><button type="button" data-sots-maneuver="take" data-track="${esc(track)}" data-uuid="${esc(target.uuid)}" ${may ? "" : "disabled"}>${esc(t("Take", { n, track: t(track) }))}</button>`;
+            : `<button type="button" data-sots-maneuver="accept" data-track="${esc(track)}" data-uuid="${esc(target.uuid)}" ${may ? "" : "disabled"}>${esc(t("Accept"))}</button><button type="button" data-sots-maneuver="take" data-track="${esc(track)}" data-uuid="${esc(target.uuid)}" ${may ? "" : "disabled"}>${esc(t("Take", { n, track: t(track) }))}</button>${n && actor.isOwner && easers(actor).length ? `<button type="button" data-sots-ease="${esc(target.uuid)}">${esc(t("Ease", { n: num(rulesValues().maneuverEase) }))}</button>` : ""}`;
         }
       }
     } else {
       for (const track of tracks) body += lacksTrack(actor, track) ? `<span class="is-miss">${esc(t("NoTrack", { track: t(track) }))}</span>` : applyButton(message, card, at, target, actor, track, total);
     }
+    const [own, aid] = [card.own?.[at], card.aid?.[at]];
+    const said = [own ? t("DamageLine", { formula: own.formula }) : "", aid ? teamSays("Added", { n: aid.n, by: aid.by }) : ""].filter(Boolean);
+    if (said.length) body += ` <span class="sots-card-sum">${own ? `<b>${num(own.total)}</b> ` : ""}${esc(said.join(", "))}</span>`;
     row.innerHTML = body;
     box.append(row);
   }
-  if (extra > 0) {
+  // the rest of a strong attack: the foes it may also strike, or only how many where no fight says who
+  const spare = card.kind === "attack" && !card.maneuver && !card.help ? Math.max(0, ...card.targets.map((x, at) => (actorOf(x.uuid) && !card.own?.[at] && !card.dodged?.[at] ? Math.max(...tracks.map((track) => outcome(message, card, actorOf(x.uuid), track).extra)) : 0))) - Object.keys(card.own ?? {}).length : 0;
+  if (spare > 0) {
     const note = document.createElement("div");
-    note.className = "sots-card-extra";
-    note.textContent = t("Extra", { n: extra });
+    note.className = "sots-card-extra sots-card-tags";
+    const near = moreFoes(message, card);
+    note.innerHTML = `${esc(t("Extra", { n: spare }))}${near.length && card.damage?.crit ? ` (${esc(teamSays("NotCritical"))})` : ""} ${near.map((x) => `<button type="button" data-sots-also="${esc(x.uuid)}">${esc(teamSays("Also", { name: x.name }))}</button>`).join(" ")}`;
     box.append(note);
+  }
+  // a teamwork attack says what it gave, and to whom
+  if (card.help) {
+    const note = document.createElement("div");
+    note.className = "sots-card-aid";
+    note.textContent = card.helped ? teamSays("Gave", { n: card.helped.dice, name: card.help.name, foe: card.helped.foe }) : "";
+    if (card.helped) box.append(note);
   }
   // what the weapon does besides, and the shot that has to be loaded again
   const tags = card.kind === "attack" ? card.route?.tags ?? [] : [];
@@ -514,16 +625,33 @@ function applyButton(message, card, at, target, actor, track, total) {
 async function damageOnHit(message, userId) {
   const card = /** @type {Card|undefined} */ (message.getFlag(MODULE_ID, "card"));
   if (userId !== game.user?.id || card?.kind !== "attack" || card.damage || card.maneuver || !message.rolls?.length || !message.isOwner) return;
+  if (card.helped) return;
   const targets = hitTargets(message, card);
+  const actor = foundry.documents.ChatMessage.getSpeakerActor(message.speaker);
+  // the help waiting against these foes is used by this attack, hit or miss
+  const waiting = card.help ? [] : card.targets.map((x) => (actorOf(x.uuid) ? aidFor(actor, actorOf(x.uuid)) : []));
+  if (waiting.flat().length) void spendAid(actor, waiting.flat().map((a) => a.id));
   if (!targets.length) return;
   const tracks = tracksOf(card);
-  // a critical die when every target hit was hit that hard
-  const crit = targets.every((x) => tracks.some((track) => outcome(message, card, actorOf(x.uuid), track).crit));
-  const actor = foundry.documents.ChatMessage.getSpeakerActor(message.speaker);
+  // a critical's dice when every target hit was hit that hard
+  const crit = Math.min(...targets.map((x) => Math.max(...tracks.map((track) => outcome(message, card, actorOf(x.uuid), track).crit))));
+  if (card.help) {
+    const { dice } = await buyDice(actor, card.extra);
+    const given = num(rulesValues().teamDice) + crit + dice;
+    await giveAid(actor, card.help.id, actorOf(targets[0].uuid), given);
+    await message.setFlag(MODULE_ID, "card", { helped: { dice: given, foe: targets[0].name } });
+    return;
+  }
+  /** @type {Record<string, {n: number, dice: number, by: string}>} */
+  const aid = {};
+  for (const [at, list] of waiting.entries()) {
+    const dice = list.reduce((n, a) => n + num(a.dice), 0);
+    if (dice && targets.includes(card.targets[at])) aid[at] = { n: await rollOf(`${dice}d6`), dice, by: list.map((a) => a.by).join(", ") };
+  }
   // a foe's attack is its own roll; a hero's spend is the system test's
   const spent = message.type === "abilityTest" ? num(message.system?.spend) : 0;
   const damage = await hitDamage(actor, { spent, crit, modifier: card.modifier ?? 0, fixed: card.fixed ?? 0, extra: card.extra });
-  await message.setFlag(MODULE_ID, "card", { ...card, damage });
+  await message.setFlag(MODULE_ID, "card", { ...card, damage, ...(Object.keys(aid).length ? { aid } : {}) });
 }
 
 /**
@@ -537,6 +665,14 @@ function onClick(event) {
     const weapon = /** @type {any} */ (foundry.utils.fromUuidSync(String(reload.dataset.sotsReload)));
     if (weapon?.isOwner) void weapon.unsetFlag(MODULE_ID, "unloaded").then(() => ui.notifications?.info(t("Reloaded", { name: weapon.name }), { console: false }));
     return;
+  }
+  const also = /** @type {HTMLElement} */ (event.target)?.closest?.("[data-sots-also], [data-sots-ease]");
+  if (also instanceof HTMLButtonElement && !also.disabled) {
+    const message = /** @type {any} */ (game.messages?.get(String(also.closest("[data-message-id]")?.getAttribute("data-message-id"))));
+    if (!message) return;
+    if (also.dataset.sotsEase) return void ease(message, also.dataset.sotsEase);
+    also.disabled = true;
+    return void strikeAlso(message, String(also.dataset.sotsAlso));
   }
   const dodge = /** @type {HTMLElement} */ (event.target)?.closest?.("[data-sots-dodge]");
   if (dodge instanceof HTMLButtonElement && !dodge.disabled) {
@@ -619,7 +755,7 @@ function stampTest(message) {
   const rating = attack?.rating ?? num(ability.system?.rating);
   // an ability the hero has no rank in hits more weakly
   const modifier = num(weapon?.system.damage.modifier) - (rating ? 0 : num(rulesValues().unratedDamage));
-  message.updateSource({ [`flags.${MODULE_ID}.card`]: { kind: "attack", ability: key, name: String(ability.name), targets, ...(weapon ? { weapon: weapon.id, ranges: [...weapon.system.ranges] } : {}), ...(weapon || modifier ? { modifier } : {}), tracks: hitTracks(role), dodgeable: role.dodgeable, ...route, bonus: attack?.bonus ?? 0, penalty: attack?.penalty ?? 0, rating, ...(attack?.penaltyWhy ? { penaltyWhy: attack.penaltyWhy } : {}), ...(attack?.extra ? { extra: attack.extra } : {}), ...(attack?.maneuver ? { maneuver: attack.maneuver } : {}) } });
+  message.updateSource({ [`flags.${MODULE_ID}.card`]: { kind: "attack", ability: key, name: String(ability.name), targets, ...(weapon ? { weapon: weapon.id, ranges: [...weapon.system.ranges] } : {}), ...(weapon || modifier ? { modifier } : {}), tracks: hitTracks(role), dodgeable: role.dodgeable, ...route, bonus: attack?.bonus ?? 0, penalty: attack?.penalty ?? 0, rating, ...(attack?.penaltyWhy ? { penaltyWhy: attack.penaltyWhy } : {}), ...(attack?.extra ? { extra: attack.extra } : {}), ...(attack?.maneuver ? { maneuver: attack.maneuver } : attack?.help ? { help: attack.help } : {}) } });
 }
 
 export function registerCards() {
@@ -657,6 +793,11 @@ export function registerCards() {
     const actor = actorOf(String(data?.uuid));
     if (!message || !user || !actor || !(user.isGM || actor.testUserPermission(user, "OWNER"))) return;
     return chooseManeuver(message, String(data.uuid), data.track === "morale" ? "morale" : "health", Boolean(data.accept));
+  });
+  onRelay("ease", (/** @type {any} */ data, /** @type {string} */ userId) => {
+    const message = game.messages?.get(String(data?.message));
+    const user = game.users?.get(userId);
+    if (message && user && actorOf(String(data?.uuid))?.testUserPermission(user, "OWNER")) return softened(message, String(data.uuid));
   });
   // a player's damage on a target they do not own: the GM checks the card is theirs
   onRelay("apply", (/** @type {any} */ data, /** @type {string} */ userId) => {

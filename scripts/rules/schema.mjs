@@ -10,10 +10,13 @@
  */
 export const RULES = [
   { key: "critMargin", group: "attack", page: "LF p. 3" },
+  { key: "critStep", group: "attack", page: "SotS p. 68" },
   { key: "bestBonus", group: "attack", page: "LF p. 3" },
   { key: "attackSpendBonus", group: "attack", page: "LF p. 3" },
   { key: "cleaveRank", group: "attack", page: "LF p. 3" },
   { key: "cleaveStep", group: "attack", page: "LF p. 3" },
+  { key: "cleaveRange", group: "attack", page: "SotS p. 69" },
+  { key: "teamDice", group: "attack", page: "SotS p. 69" },
   { key: "spendDice", group: "attack", page: "LF p. 4" },
   { key: "unratedDamage", group: "attack", page: "SotS p. 70" },
   { key: "rangeRaise", group: "field", page: "SotS p. 64" },
@@ -32,6 +35,7 @@ export const RULES = [
   { key: "healSelf", group: "abilities", page: "LF p. 7" },
   { key: "healDivisor", group: "abilities", page: "LF p. 9" },
   { key: "maneuverLoss", group: "maneuver", page: "LF p. 7" },
+  { key: "maneuverEase", group: "maneuver", page: "SotS p. 72" },
   { key: "corruptionBonus", group: "corruption", page: "LF p. 8" },
   { key: "internalBase", group: "corruption", page: "LF p. 8" },
   { key: "internalStep", group: "corruption", page: "LF p. 8" },

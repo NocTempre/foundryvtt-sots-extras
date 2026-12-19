@@ -30,6 +30,7 @@ import { addressCorruption, isCorruption } from "../rules/corruption.mjs";
 import { boostForRound, boostsOffered } from "../rules/round-boost.mjs";
 import { fieldPenalty, reachOf } from "../rules/field.mjs";
 import { hasTag } from "../rules/fight-math.mjs";
+import { aidFor, alliesOf } from "../rules/teamwork.mjs";
 import { healWith, healsTrack } from "../rules/healing.mjs";
 
 const { DialogV2 } = foundry.applications.api;
@@ -123,7 +124,7 @@ export async function rollTest(item, options = {}) {
       choose(t("Best", { n: rules.bestBonus }), "best", best.map((e) => ({ id: e.id, label: e.text }))) +
       choose(t("Point", { n: pointBonus }), "point", points.map((/** @type {any} */ i) => ({ id: i.id, label: `${i.name} (${i.system.pool})` }))) +
       (combat && "maneuverLoss" in rules ? field(t("Maneuver"), "maneuver", "", { type: "text", placeholder: t("ManeuverHint") }) : "") +
-      (combat ? damageFields(actor) : ""),
+      (combat ? teamField(actor) + damageFields(actor) : ""),
     t("Roll"),
     // Bind Wounds and Sway also spend points to restore a track: the second button
     heals ? game.i18n?.format("SOTS-EXTRAS.Heal.Restore", { track: game.i18n?.localize(`SOTS-EXTRAS.Heal.${heals}`) }) : undefined,
@@ -147,7 +148,8 @@ export async function rollTest(item, options = {}) {
   // it and the bands raise it, so its verdict and the card's hit lines agree
   const against = typed === "" ? null : Math.trunc(Number(typed));
   const weapon = weapons.find((w) => w.id === got.weapon) ?? held;
-  if (combat) pendAttack(item.uuid, { ...(weapon ? { weapon: weapon.id } : {}), ...(hinder.total ? { penaltyWhy: raise.parts.join(", ") } : {}), bonus, penalty: raise.total, rating: Number(item.system.rating ?? 0), maneuver: String(got.maneuver ?? "").trim(), extra: damageExtra(got) });
+  const allies = combat ? alliesOf(actor) : [];
+  if (combat) pendAttack(item.uuid, { ...(weapon ? { weapon: weapon.id } : {}), ...(hinder.total ? { penaltyWhy: raise.parts.join(", ") } : {}), bonus, penalty: raise.total, rating: Number(item.system.rating ?? 0), help: allies.find((a) => a.id === got.help) ?? null, maneuver: String(got.maneuver ?? "").trim(), extra: damageExtra(got) });
   // (a d6 always reaches 1, so the Difficulty need not show below it)
   const sent = against === null ? null : Math.max(Math.min(1, against), against - bonus + raise.total);
   // the card says how it was made, so the system's number and the module's line agree
@@ -155,6 +157,21 @@ export async function rollTest(item, options = {}) {
   await item.system.testAbility(spend, [], sent);
   // a weapon that reloads is empty once it is shot
   if (weapon && hasTag([...weapon.system.tags], "reload")) await weapon.setFlag(MODULE_ID, "unloaded", true);
+}
+
+/**
+ * Teamwork, as the dialog offers it: the ally the damage goes to, and the help
+ * already waiting for this attacker.
+ * @param {any} actor
+ */
+function teamField(actor) {
+  const says = (/** @type {string} */ key, data = {}) => esc(game.i18n?.format(`SOTS-EXTRAS.Team.${key}`, data) ?? key);
+  const allies = alliesOf(actor);
+  const waiting = aidFor(actor);
+  return (
+    (waiting.length ? `<p class="sots-roll-aid">${says("Waiting", { list: waiting.map((a) => game.i18n?.format("SOTS-EXTRAS.Team.Dice", { n: String(a.dice), by: a.by, foe: a.foe })).join(", ") })}</p>` : "") +
+    (allies.length ? `<div class="form-group"><label>${says("Pick")}</label><select name="help"><option value="">${esc(t("None"))}</option>${allies.map((a) => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join("")}</select></div>` : "")
+  );
 }
 
 /**
@@ -222,12 +239,12 @@ export async function spendInvestigative(item) {
 
 /**
  * A damage roll of typed dice and modifier, posted to chat for the table to apply.
- * @param {{actor: any, name: string, ability: string, modifier?: number, fixed?: number, targets?: {uuid: string, name: string}[], spent?: number, crit?: boolean, tracks?: ("health"|"morale")[], dodgeable?: boolean, route?: import("./layout.mjs").Route}} from who rolls, for which attack (its name and key), the modifier to offer, a foe's fixed damage (no dice, no dialog), whom it hurts (the roller's targets unless an attack card names the ones it hit), what the attack earned: points spent, a critical; and, from an attack item, the tracks it hurts and whether it can be dodged
+ * @param {{actor: any, name: string, ability: string, modifier?: number, fixed?: number, targets?: {uuid: string, name: string}[], spent?: number, crit?: number, tracks?: ("health"|"morale")[], dodgeable?: boolean, route?: import("./layout.mjs").Route}} from who rolls, for which attack (its name and key), the modifier to offer, a foe's fixed damage (no dice, no dialog), whom it hurts (the roller's targets unless an attack card names the ones it hit), what the attack earned: points spent, a critical; and, from an attack item, the tracks it hurts and whether it can be dodged
  */
-export async function rollDamage({ actor, name, ability, modifier = 0, fixed = 0, targets, spent = 0, crit = false, tracks, dodgeable, route }) {
+export async function rollDamage({ actor, name, ability, modifier = 0, fixed = 0, targets, spent = 0, crit = 0, tracks, dodgeable, route }) {
   const role = { ...(tracks ? { tracks } : {}), ...(dodgeable !== undefined ? { dodgeable } : {}), ...(route ? { route } : {}) };
   if (fixed > 0) return post(actor, String(fixed), t("DamageFlavor", { name }), { kind: "damage", ability, targets, ...role });
-  // the dice a hit earned: the attack's spend sets the die's floor, a critical adds a die
+  // the dice a hit earned: the attack's spend sets the die's floor, a critical adds its dice
   const earned = damageFormula({ spent, crit, extraDice: 0, modifier: 0 });
   // a sorcerer may spend Corruption for exceptional damage: a die and a bonus each
   const bonus = rulesValues().corruptionBonus;
@@ -296,29 +313,46 @@ const damageExtra = (got) => ({ modifier: Math.trunc(Number(got.damageModifier) 
  * The damage a hit does, rolled with the attack. Spends the points the
  * attacker chose for it, now that it hit.
  * @param {any} actor
- * @param {{spent: number, crit: boolean, modifier?: number, fixed?: number, extra?: {modifier: number, boost: string, boostPoints: number, corruption: number}}} hit
- * @returns {Promise<{formula: string, total: number}>}
+ * @param {{spent: number, crit: number, modifier?: number, fixed?: number, extra?: Extra}} hit crit: the dice a critical adds
+ * @returns {Promise<Damage>}
  */
 export async function hitDamage(actor, { spent, crit, modifier = 0, fixed = 0, extra }) {
   if (fixed > 0) return { formula: String(fixed), total: fixed };
-  let dice = damageFormula({ spent, crit, extraDice: 0, modifier: modifier + (extra?.modifier ?? 0) });
+  const bought = await buyDice(actor, extra);
+  const dice = damageFormula({ spent, crit: 0, extraDice: 0, modifier: modifier + (extra?.modifier ?? 0) }) + (bought.dice ? ` + ${bought.dice}d6` : "") + (bought.flat ? ` + ${bought.flat}` : "");
+  const [roll, more] = await Promise.all([rollOf(dice), crit > 0 ? rollOf(`${crit}d6`) : 0]);
+  // a critical's dice are kept apart: they are given up for an extra foe
+  return { formula: crit > 0 ? `${dice} + ${crit}d6` : dice, total: roll + more, ...(crit > 0 ? { crit: { formula: dice, total: roll } } : {}) };
+}
+
+/** @typedef {{modifier: number, boost: string, boostPoints: number, corruption: number}} Extra */
+/** @typedef {{formula: string, total: number, crit?: {formula: string, total: number}}} Damage crit: the same damage without the critical's dice */
+
+/**
+ * Rolls dice and gives their total.
+ * @param {string} formula
+ */
+export const rollOf = async (formula) => Number((await new foundry.dice.Roll(formula).evaluate()).total);
+
+/**
+ * Spends the points the attacker chose for damage, and says what they give.
+ * @param {any} actor
+ * @param {Extra} [extra]
+ * @returns {Promise<{dice: number, flat: number}>}
+ */
+export async function buyDice(actor, extra) {
   const per = rulesValues().spendDice;
   const boost = extra?.boost ? actor?.items?.get(extra.boost) : null;
   const bought = boost && typeof per === "number" ? Math.min(Number(boost.system.pool), extra?.boostPoints ?? 0) : 0;
-  if (bought) {
-    dice += ` + ${bought * /** @type {number} */ (per)}d6`;
-    await boost.system.spendAbility(bought);
-  }
+  if (bought) await boost.system.spendAbility(bought);
   const bonus = rulesValues().corruptionBonus;
   const corruption = typeof bonus === "number" && extra?.corruption ? actor?.items?.find((/** @type {any} */ i) => isCorruption(i) && Number(i.system.pool) > 0) : null;
   const points = corruption ? Math.min(Number(corruption.system.pool), extra?.corruption ?? 0) : 0;
   if (points) {
-    dice += ` + ${points}d6 + ${points * /** @type {number} */ (bonus)}`;
     await corruption.system.spendAbility(points);
     await addressCorruption(actor, points);
   }
-  const roll = await new foundry.dice.Roll(dice).evaluate();
-  return { formula: dice, total: Number(roll.total) };
+  return { dice: bought * (per ?? 0) + points, flat: points * (bonus ?? 0) };
 }
 
 /**

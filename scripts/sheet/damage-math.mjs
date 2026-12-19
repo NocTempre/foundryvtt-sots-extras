@@ -25,31 +25,33 @@ export const hits = (total, threshold) => total >= threshold;
 
 /**
  * What an attack did to one target, beyond hitting: a critical when it beat
- * the Threshold by the rules' margin, and the extra foes nearby it may also
- * hit when the attacker's rating is high enough. A rule left unset adds
+ * the Threshold by the rules' margin (a die, and one more for every step
+ * beyond it), and the extra foes nearby it may also hit when the attacker's
+ * rating is high enough. A rule left unset adds
  * nothing.
  * @param {number} total the attack roll, with any bonus
  * @param {number} threshold the target's Threshold
  * @param {number} rating the attacker's rating in the attack ability
- * @param {{critMargin?: number, cleaveRank?: number, cleaveStep?: number}} rules
+ * @param {{critMargin?: number, critStep?: number, cleaveRank?: number, cleaveStep?: number}} rules
  */
 export function attackOutcome(total, threshold, rating, rules) {
   const margin = total - threshold;
   const hit = margin >= 0;
-  const crit = hit && rules.critMargin !== undefined && margin >= rules.critMargin;
+  const over = rules.critMargin === undefined ? -1 : margin - rules.critMargin;
+  const crit = !hit || over < 0 ? 0 : 1 + (rules.critStep ? Math.floor(over / rules.critStep) : 0);
   const extra = hit && rules.cleaveRank !== undefined && rules.cleaveStep && rating >= rules.cleaveRank ? Math.floor(margin / rules.cleaveStep) : 0;
   return { hit, crit, extra };
 }
 
 /**
  * A hit's damage roll: one die whose lowest result is the points spent on the
- * attack (at most the die's size), an extra die on a critical, and the dice
+ * attack (at most the die's size), a critical's extra dice, and the dice
  * Investigative spends add, then the modifier.
- * @param {{spent: number, crit: boolean, extraDice: number, modifier: number}} parts
+ * @param {{spent: number, crit: number, extraDice: number, modifier: number}} parts
  */
 export function damageFormula({ spent, crit, extraDice, modifier }) {
   const floor = Math.min(6, Math.max(0, Math.trunc(spent)));
-  const more = (crit ? 1 : 0) + Math.max(0, Math.trunc(extraDice));
+  const more = Math.max(0, crit) + Math.max(0, Math.trunc(extraDice));
   const terms = [floor > 1 ? `1d6min${floor}` : "1d6"];
   if (more) terms.push(`${more}d6`);
   const mod = Math.trunc(modifier);

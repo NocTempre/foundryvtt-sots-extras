@@ -16,19 +16,22 @@ test("an attack that reaches the Threshold hits", () => {
 test("a critical and extra targets come from the margin, as the rules values set them", () => {
   // made-up values; the book's come by import
   const rules = { critMargin: 4, cleaveRank: 6, cleaveStep: 2 };
-  assert.deepEqual(attackOutcome(3, 4, 9, rules), { hit: false, crit: false, extra: 0 });
-  assert.deepEqual(attackOutcome(7, 4, 2, rules), { hit: true, crit: false, extra: 0 });
-  assert.deepEqual(attackOutcome(8, 4, 2, rules), { hit: true, crit: true, extra: 0 });
+  assert.deepEqual(attackOutcome(3, 4, 9, rules), { hit: false, crit: 0, extra: 0 });
+  assert.deepEqual(attackOutcome(7, 4, 2, rules), { hit: true, crit: 0, extra: 0 });
+  assert.deepEqual(attackOutcome(8, 4, 2, rules), { hit: true, crit: 1, extra: 0 });
+  // and a die more for each step beyond it
+  assert.equal(attackOutcome(13, 4, 2, { ...rules, critStep: 3 }).crit, 2);
+  assert.equal(attackOutcome(14, 4, 2, { ...rules, critStep: 3 }).crit, 3);
   // rated high enough: one more foe for every full step over
-  assert.deepEqual(attackOutcome(9, 4, 6, rules), { hit: true, crit: true, extra: 2 });
+  assert.deepEqual(attackOutcome(9, 4, 6, rules), { hit: true, crit: 1, extra: 2 });
   // no rules values: a hit and nothing more
-  assert.deepEqual(attackOutcome(20, 4, 9, {}), { hit: true, crit: false, extra: 0 });
+  assert.deepEqual(attackOutcome(20, 4, 9, {}), { hit: true, crit: 0, extra: 0 });
 });
 
 test("damage dice: the spend sets the first die's floor, a critical and spends add dice", () => {
-  assert.equal(damageFormula({ spent: 0, crit: false, extraDice: 0, modifier: 1 }), "1d6 + 1");
-  assert.equal(damageFormula({ spent: 3, crit: true, extraDice: 1, modifier: 1 }), "1d6min3 + 2d6 + 1");
-  assert.equal(damageFormula({ spent: 9, crit: false, extraDice: 0, modifier: -1 }), "1d6min6 - 1");
+  assert.equal(damageFormula({ spent: 0, crit: 0, extraDice: 0, modifier: 1 }), "1d6 + 1");
+  assert.equal(damageFormula({ spent: 3, crit: 1, extraDice: 1, modifier: 1 }), "1d6min3 + 2d6 + 1");
+  assert.equal(damageFormula({ spent: 9, crit: 0, extraDice: 0, modifier: -1 }), "1d6min6 - 1");
 });
 
 test("a hit drains the fullest General pool, then the named one, before the track", () => {

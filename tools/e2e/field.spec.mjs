@@ -8,6 +8,7 @@
  */
 import fs from "node:fs";
 import { expect, test } from "./fixtures.mjs";
+import { aimAt, stageFight, strikeFight } from "./fight-stage.mjs";
 
 const NAME = "sots-extras field check";
 const RULES = {
@@ -17,45 +18,16 @@ const RULES = {
 
 test("range, cover and surprise are set on the fight screen and met by the attack", async ({ gm, player }) => {
   fs.mkdirSync("aia-tmp/shots/field", { recursive: true });
-  const playerId = await player.evaluate(() => /** @type {any} */ (game).user.id);
-  const was = await gm.evaluate(() => ({ scene: /** @type {any} */ (game).scenes.active?.id ?? null, settings: Object.fromEntries(["rules", "stage", "dashboard"].map((k) => [k, /** @type {any} */ (game).settings.get("sots-extras", k)])) }));
-  const ids = await gm.evaluate(async ([name, user]) => {
-    const F = /** @type {any} */ (foundry);
-    const g = /** @type {any} */ (game);
-    await g.settings.set("sots-extras", "rules", {});
-    const hero = await F.documents.Actor.create({ name: `${name} hero`, type: "pc", ownership: { default: 0, [String(user)]: 3 } });
-    for (let i = 0; i < 100 && hero.items.size < 35; i++) await new Promise((r) => setTimeout(r, 100));
-    const attack = { kind: "attack", ability: "warfare", tracks: ["health"] };
-    await hero.createEmbeddedDocuments("Item", [
-      { name: "Bolt thrower", type: "sots-extras.ability", system: { ...attack, damage: { modifier: 2, fixed: 0 }, ranges: [4], tags: ["Armor-piercing 1", "Reload"] } },
-      { name: "Letter opener", type: "sots-extras.ability", system: { ...attack, damage: { modifier: 0, fixed: 0 }, ranges: [1] } },
-    ]);
-    const warfare = hero.items.find((/** @type {any} */ i) => i.type === "generalAbility" && i.name === "Warfare");
-    await warfare.update({ "system.rating": 12, "system.pool": 12, "system.max": 15 });
-    await hero.update({ "system.stats.armor": 1 });
-    await hero.items.find((/** @type {any} */ i) => i.type === "investigativeAbility" && i.name === "Forgotten Lore").update({ "system.rating": 3, "system.pool": 3 });
-    const foe = await F.documents.Actor.create({ name: `${name} foe`, type: "npc", system: { stats: { hitThreshold: 4, armor: 2 }, resources: { health: { min: -12, value: 20, max: 20 } } }, items: [{ name: "Stone skin", type: "sots-extras.ability", system: { kind: "special", round: { threshold: 2, half: true } } }] });
-    // an adventure's scene, so the fight stands over the stage
-    const book = await F.documents.JournalEntry.create({ name, flags: { "sots-extras": { adventure: true } } });
-    const scene = await F.documents.Scene.create({ name, width: 1000, height: 800, tokenVision: false, flags: { "sots-extras": { adventure: { journal: book.id, book: book.id, n: 1, title: name, kind: "", ins: [], outs: [], cast: [], foes: [], clues: [], lines: [], sections: {} } } } });
-    const tokens = await scene.createEmbeddedDocuments("Token", [{ actorId: hero.id, actorLink: true, name: "Hero", x: 100, y: 100 }, { actorId: foe.id, name: "Foe", x: 300, y: 100 }]);
-    await scene.activate();
-    const combat = await /** @type {any} */ (globalThis).CONFIG.Combat.documentClass.create({ scene: scene.id, active: true });
-    const [a, b] = await combat.createEmbeddedDocuments("Combatant", tokens.map((/** @type {any} */ t) => ({ tokenId: t.id, sceneId: scene.id, actorId: t.actorId })));
-    await combat.startCombat();
-    const { giveTurn } = await import(new URL("/modules/sots-extras/scripts/rules/initiative.mjs", location.href).href);
-    await giveTurn(combat, a.id);
-    return { hero: hero.id, foe: foe.id, scene: scene.id, book: book.id, combat: combat.id, a: a.id, b: b.id, warfare: warfare.uuid };
-  }, /** @type {const} */ ([NAME, playerId]));
+  const weapon = { kind: "attack", ability: "warfare", tracks: ["health"] };
+  const got = await stageFight(gm, player, NAME, [
+    { key: "hero", name: "Hero", type: "pc", own: true, system: { stats: { armor: 1 } }, abilities: { Warfare: 12, "Forgotten Lore": 3 }, items: [
+      { name: "Bolt thrower", type: "sots-extras.ability", system: { ...weapon, damage: { modifier: 2, fixed: 0 }, ranges: [4], tags: ["Armor-piercing 1", "Reload"] } },
+      { name: "Letter opener", type: "sots-extras.ability", system: { ...weapon, damage: { modifier: 0, fixed: 0 }, ranges: [1] } },
+    ] },
+    { key: "foe", name: "Foe", type: "npc", system: { stats: { hitThreshold: 4, armor: 2 }, resources: { health: { min: -12, value: 20, max: 20 } } }, items: [{ name: "Stone skin", type: "sots-extras.ability", system: { kind: "special", round: { threshold: 2, half: true } } }] },
+  ]);
+  const ids = { ...got, hero: got.actors.hero, foe: got.actors.foe, a: got.turns.hero, b: got.turns.foe };
   try {
-    for (const page of [gm, player]) {
-      // what Foundry and the system ask of a new world is not over the fight
-      await page.evaluate(async () => { const F = /** @type {any} */ (foundry); for (const app of [...F.applications.instances.values()]) if (app instanceof F.applications.api.DocumentSheetV2 || app instanceof F.applications.api.DialogV2) await app.close(); });
-      await page.waitForFunction((id) => /** @type {any} */ (globalThis).canvas.ready && /** @type {any} */ (globalThis).canvas.scene?.id === id, ids.scene);
-      await expect(page.locator("#sots-extras-carousel .sots-carousel-turn")).toHaveCount(2);
-      // the fight as it stands over the stage
-      await expect(page.locator("#sots-extras-carousel.is-large")).toBeVisible();
-    }
     const bar = (/** @type {import("@playwright/test").Page} */ page) => page.locator("#sots-extras-carousel");
     await expect(bar(player).locator(".is-card")).toHaveAttribute("data-combatant-id", ids.a);
     await expect(bar(player).locator("[data-field]")).toHaveCount(0);
@@ -77,11 +49,7 @@ test("range, cover and surprise are set on the fight screen and met by the attac
     await bar(player).screenshot({ path: "aia-tmp/shots/field/player.png" });
 
     // the attack: 4 as the sheet has it, 1 for the cover, 2 for the long shot; and the surprise raises it
-    await player.evaluate((id) => {
-      const c = /** @type {any} */ (globalThis).canvas;
-      for (const x of c.tokens.placeables) x.setTarget(x.document.actorId === id, { releaseOthers: false });
-    }, ids.foe);
-    await player.evaluate(() => { const ui = /** @type {any} */ (globalThis).ui; ui.sidebar.expand?.(); ui.sidebar.changeTab("chat", "primary"); });
+    await aimAt(player, ids.tokens.foe);
     const attack = () => bar(player).locator(".is-card [data-action=act]", { hasText: "Warfare" }).click();
     const dialog = player.locator(".sots-roll-dialog");
     const dismiss = async () => { await dialog.locator("[data-action=close]").first().click(); await expect(dialog).toHaveCount(0); };
@@ -146,7 +114,6 @@ test("range, cover and surprise are set on the fight screen and met by the attac
     await expect.poll(wards).toEqual([1]);
     await expect.poll(health).toBe(before - 3);
     // the GM takes it back, and the use with it
-    await gm.evaluate(() => { const ui = /** @type {any} */ (globalThis).ui; ui.sidebar.expand?.(); ui.sidebar.changeTab("chat", "primary"); });
     await gm.locator("#sidebar .chat-message").last().locator("[data-sots-undo]").click();
     await expect.poll(wards).toEqual([2]);
     await expect.poll(health).toBe(before);
@@ -159,22 +126,6 @@ test("range, cover and surprise are set on the fight screen and met by the attac
     await blow(ids.hero, ids.foe);
     await expect(gm.locator("#sidebar .chat-message").last().locator("[data-sots-apply=health]")).toHaveText("Apply 2 to Health");
   } finally {
-    await player.evaluate(() => { for (const x of [.../** @type {any} */ (game).user.targets]) x.setTarget(false, { releaseOthers: false }); });
-    await gm.evaluate(async ([got, before]) => {
-      const g = /** @type {any} */ (game);
-      for (const [k, v] of Object.entries(before.settings)) await g.settings.set("sots-extras", k, v);
-      await g.combats.get(got.combat)?.delete();
-      // each seat draws its tokens again without their turn marks: core breaks if the scene goes first
-      await new Promise((r) => setTimeout(r, 1000));
-      if (before.scene) await g.scenes.get(before.scene)?.activate();
-      else await g.scenes.active?.update({ active: false });
-    }, /** @type {const} */ ([ids, was]));
-    for (const page of [gm, player]) await page.waitForFunction(([id, had]) => { const c = /** @type {any} */ (globalThis).canvas; return had ? c.ready && c.scene?.id !== id : !c.ready && !c.scene; }, [ids.scene, was.scene]);
-    await gm.evaluate(async (got) => {
-      const g = /** @type {any} */ (game);
-      await g.scenes.get(got.scene)?.delete();
-      await g.journal.get(got.book)?.delete();
-      for (const id of [got.hero, got.foe]) await g.actors.get(id)?.delete();
-    }, ids);
+    await strikeFight(gm, player, got);
   }
 });

@@ -1,0 +1,4 @@
+- A critical adds a die for every further step past the Threshold, once that value is set.
+- A strong attack by one with the Talent offers the other foes near enough and no harder to hit, each struck with its own damage, in place of the critical's dice.
+- Teamwork: an attack can be made for an ally. Its damage dice wait for that ally's next attack on the same foe, until the next round ends; the fight screen shows them and the GM can change them.
+- The target of a maneuver can spend Investigative points to soften it.

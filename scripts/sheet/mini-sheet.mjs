@@ -23,12 +23,15 @@ function selectedHero() {
   return actor?.type === "pc" && actor.isOwner ? actor : null;
 }
 
+/** the draw asked for last: an earlier one still rendering is dropped */
+let draw = 0;
+
 /** Draws the mini sheet for the selected hero, or takes it away. */
 async function show() {
+  const mine = ++draw;
   const actor = selectedHero();
-  const was = document.getElementById(ID);
   if (!actor) {
-    was?.remove();
+    document.getElementById(ID)?.remove();
     return;
   }
   const byKey = abilitiesByKey(actor);
@@ -54,6 +57,8 @@ async function show() {
       return { id: item.id, name: item.name, color: granted(item, abilityKey(item, MODULE_ID)) || groupColor("General"), circles: circles(rating, rating, Number(item.system.pool ?? 0)) };
     });
   const html = await foundry.applications.handlebars.renderTemplate(`modules/${MODULE_ID}/templates/mini-sheet.hbs`, { actor: { id: actor.id, name: actor.name, img: actor.img }, tracks, general });
+  if (mine !== draw) return;
+  const was = document.getElementById(ID);
   const el = was ?? Object.assign(document.createElement("aside"), { id: ID, className: "sots-extras sots-mini" });
   el.innerHTML = html;
   if (!was) {

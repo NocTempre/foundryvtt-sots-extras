@@ -5078,6 +5078,53 @@
           },
           "pattern": "(\\d+) meters"
         },
+        "critStep": {
+          "op": "value",
+          "page": 84,
+          "box": {
+            "x0": 300,
+            "y0": 458,
+            "x1": 580,
+            "y1": 466
+          },
+          "pattern": "every (\\d+)"
+        },
+        "cleaveRange": {
+          "op": "value",
+          "page": 85,
+          "box": {
+            "x0": 40,
+            "y0": 189.9,
+            "x1": 300,
+            "y1": 197.9
+          },
+          "pattern": "within (\\w+) range",
+          "words": {
+            "close": 2
+          }
+        },
+        "teamDice": {
+          "op": "value",
+          "page": 85,
+          "box": {
+            "x0": 300,
+            "y0": 437.4,
+            "x1": 580,
+            "y1": 445.4
+          },
+          "pattern": "add (\\d+)d"
+        },
+        "maneuverEase": {
+          "op": "value",
+          "page": 88,
+          "box": {
+            "x0": 300,
+            "y0": 716.3,
+            "x1": 580,
+            "y1": 724.3
+          },
+          "pattern": "by (\\d+) points"
+        },
         "wardDivisor": {
           "op": "value",
           "page": 92,

@@ -22,6 +22,7 @@ import { THRESHOLD } from "../sheet/damage-math.mjs";
 import { TRACKS, lacksTrack } from "../sheet/layout.mjs";
 import { rollFoeAttack, rollTest } from "../sheet/rolls.mjs";
 import { bandNames, rangePick, setField, standing } from "../rules/field.mjs";
+import { aidFor, setAid } from "../rules/teamwork.mjs";
 import { change as changeWard, loreOf, wardsOf, weaveWard } from "../rules/wards.mjs";
 import { attackOf, isAbilityItem, useSpecial } from "../sheet/ability-item.mjs";
 
@@ -82,6 +83,7 @@ function cardOf(c, now, turns) {
     ...standing(/** @type {any} */ (game).combat, c),
     wards: wardsOf(/** @type {any} */ (game).combat, c).map((w) => ({ id: w.id, left: w.left, label: wardSays("Left", { name: w.by }) })),
     weave: Boolean(loreOf(actor)),
+    aid: aidFor(actor).map((a) => ({ id: a.id, dice: a.dice, label: game.i18n?.format("SOTS-EXTRAS.Team.Line", { by: a.by, foe: a.foe }) })),
     gm: Boolean(game.user?.isGM),
     tracks,
     attacks,
@@ -258,6 +260,7 @@ export class CarouselApp extends HandlebarsApplicationMixin(ApplicationV2) {
       if (el.dataset.field === "range") void setField({ kind: "range", a: card, b: of(el), n: Number(el.value) });
       if (el.dataset.field === "cover") void setField({ kind: "cover", a: card, track: String(el.dataset.track), n: Number(el.value) });
       if (el.dataset.field === "ward") void changeWard({ kind: "left", id: String(el.dataset.ward), n: Number(el.value) });
+      if (el.dataset.field === "aid") void setAid(/** @type {any} */ (game).combat?.combatants.get(card), String(el.dataset.aid), Number(el.value));
       if (el.dataset.field === "surprised") void setField({ kind: "surprised", a: card, n: /** @type {HTMLInputElement} */ (el).checked ? 1 : 0 });
     };
     this.element.onclick = pass;

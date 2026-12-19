@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { bandBetween, coverPenalty, hasTag, pairKey, shotAt, tagNumber, tooNear } from "../scripts/rules/fight-math.mjs";
+import { aidLasts, bandBetween, coverPenalty, hasTag, pairKey, shotAt, tagNumber, tooNear } from "../scripts/rules/fight-math.mjs";
 
 test("a shot a band past its own is harder, and past that it does not reach", () => {
   const at = (/** @type {number[]} */ reach) => [1, 2, 3, 4, 5].map((n) => shotAt(reach, n, 2)).map((s) => (s.out ? "out" : s.raise));
@@ -30,4 +30,8 @@ test("a weapon's tags are read by their word", () => {
   assert.equal(tagNumber(["Loud", "Armor-piercing 2"], "armor-piercing"), 2);
   assert.equal(tagNumber(["Loud"], "armor-piercing"), 0);
   assert.ok(hasTag(["Reload"], "reload") && !hasTag([], "reload"));
+});
+
+test("help counts in the round it is given and the next", () => {
+  assert.deepEqual([1, 2, 3, 4].map((now) => aidLasts(2, now)), [false, true, true, false]);
 });

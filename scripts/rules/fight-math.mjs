@@ -35,6 +35,13 @@ export function shotAt(reach, at, raise) {
  */
 export const tooNear = (reach, at) => at === 1 && reach.length > 0 && !reach.includes(1);
 
+/**
+ * Whether help given in one round still counts in another: until the next round ends.
+ * @param {number} given
+ * @param {number} now
+ */
+export const aidLasts = (given, now) => now >= given && now <= given + 1;
+
 /** The key two combatants' distance is kept under, whichever is asked first. */
 export const pairKey = (/** @type {string} */ a, /** @type {string} */ b) => [a, b].sort().join("-");
 

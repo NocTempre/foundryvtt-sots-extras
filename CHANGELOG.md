@@ -2,12 +2,9 @@
 
 ## 2026.12.19
 
-- The licence is corrected: the source is public to read, not open source. All
-  rights are reserved; installing the module and playing with it stay free.
-
-## 2026.12.18
-
 The first release: everything needed to play *Losing Face* from your own PDF.
+Needs Foundry VTT 14 and the GUMSHOE system 10.133 or later. How to install it
+is in the [README](https://github.com/NocTempre/foundryvtt-sots-extras#install).
 
 - **Hero sheet** after the blank character sheet: circles to mark, tests,
   spends and attacks from an ability's row, Talents, Allegiances, Corruption,
@@ -32,3 +29,7 @@ The first release: everything needed to play *Losing Face* from your own PDF.
 - **GUMSHOE preset and theme** for the game, applied on first load.
 - **Rules values** in one form: every number the automations use can be edited,
   and a blank one turns its automation off.
+
+No book text or art is included: what the importer reads comes from your own
+copy and stays in your world. The module is free to install and play with; its
+source is public to read, not open source.

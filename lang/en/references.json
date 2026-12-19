@@ -1,0 +1,48 @@
+{
+  "SOTS-EXTRAS": {
+    "Reference": {
+      "Title": "Quick references",
+      "Empty": "Nothing here yet: import it, or type it in Rules values ({page}).",
+      "difficulty": {
+        "Title": "Difficulty quick reference"
+      },
+      "healthBands": {
+        "Title": "Health quick reference"
+      },
+      "moraleBands": {
+        "Title": "Morale quick reference"
+      },
+      "corruption": {
+        "Title": "Corruption quick reference",
+        "spend": {
+          "Title": "Spending Corruption",
+          "damage": "On damage, each point adds one die +{corruptionBonus}."
+        },
+        "internal": {
+          "Title": "Internalized",
+          "test": "The caster makes a Health test: Difficulty {internalBase}, +{internalStep} for each point spent."
+        },
+        "external": {
+          "Title": "Externalized",
+          "test": "Each ally makes a Morale test: Difficulty {externalBase}, +1 for each point spent.",
+          "loss": "Failing it costs {externalLoss} Morale."
+        }
+      },
+      "Range": {
+        "up": "{to} and up",
+        "span": "{from} to {to}",
+        "below": "Below {from}"
+      },
+      "Band": {
+        "test": {
+          "health": "On entering it: a Health test, Difficulty {n}.",
+          "morale": "On entering it: a Morale test, Difficulty {n}."
+        },
+        "penalty": "General test Difficulties go up by {n}.",
+        "heal": "Healing received is divided by {n}.",
+        "lasting": "Difficulties stay up by {n} for the rest of the adventure.",
+        "out": "Out of the scene."
+      }
+    }
+  }
+}

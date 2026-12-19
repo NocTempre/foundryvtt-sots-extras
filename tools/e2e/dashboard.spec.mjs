@@ -53,7 +53,7 @@ test("the dashboard shows who can find each clue, owes core clues and keeps what
     // a core clue with a follow-up: finding it shows the clue that follows
     const followed = dash.locator(`[data-clue="${book.followed}"]`);
     // its section's tab opens it
-    await dash.locator(`[data-action=tab][data-section="${await followed.evaluate((e) => e.closest("[data-section]")?.getAttribute("data-section"))}"]`).click();
+    await dash.locator(`[data-action=beatTo][data-section="${await followed.evaluate((e) => e.closest("[data-section]")?.getAttribute("data-section"))}"]`).click();
     await expect(followed.locator(".sots-dashboard-core")).toBeVisible();
     expect(await followed.locator(".sots-dashboard-chip.is-held").count(), "someone at the table can find it").toBeGreaterThan(0);
     // the GM sees its follow-up already, dimmed, saying what it waits on

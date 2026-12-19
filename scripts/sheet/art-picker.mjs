@@ -9,6 +9,7 @@
  */
 import { MODULE_ID } from "./pack.mjs";
 import { library, upload } from "./art.mjs";
+import { handoutOf } from "../adventure/handouts.mjs";
 import { firstCrop, fitCrop, resizeCrop } from "./crop-math.mjs";
 import { onRelay, relay } from "../relay.mjs";
 
@@ -50,7 +51,7 @@ function open() {
   if (game.user?.isGM) return all;
   let shown = /** @type {string[]} */ ([]);
   try {
-    shown = (/** @type {any} */ (game.settings?.get(MODULE_ID, "stage"))?.shown ?? []).map((/** @type {any} */ s) => String(s.img));
+    shown = (/** @type {any} */ (game.settings?.get(MODULE_ID, "stage"))?.shown ?? []).map((/** @type {string} */ uuid) => handoutOf(uuid)?.img ?? "");
   } catch {
     // no stage yet
   }

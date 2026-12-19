@@ -54,3 +54,18 @@ export function bandPenalty(band, rows) {
   const n = rows?.[band]?.penalty;
   return typeof n === "number" ? n : 0;
 }
+
+/**
+ * Each band with the values it covers, for a reader: the first has no low end
+ * given (`from` null), the last no low end at all (`to` null, `from` the value
+ * it starts under). None while an edge is unset.
+ * @param {{name?: unknown, edge?: unknown}[]} rows the track's band rows, unharmed first
+ * @returns {{name: string, from: number|null, to: number|null}[]}
+ */
+export function bandColumns(rows) {
+  const edges = edgesOf(rows);
+  if (!edges) return [];
+  const { hurt, wounded, out } = edges;
+  const spans = /** @type {[number|null, number|null][]} */ ([[null, 1 - hurt], [-hurt, 1 - wounded], [-wounded, -out], [-out, null]]);
+  return spans.map(([from, to], i) => ({ name: String(rows[i]?.name ?? ""), from, to }));
+}

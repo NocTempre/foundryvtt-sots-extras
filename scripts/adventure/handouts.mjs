@@ -29,6 +29,21 @@ export const shownWith = (page, scenePage) => page.type === "image" && Boolean(s
 export const sceneOfPicture = (page) => page.parent?.pages.get(page.getFlag(MODULE_ID, FOLLOWS) ?? "") ?? null;
 
 /**
+ * A handout as its journal page has it now: the stage keeps only which page
+ * it is, so an edit to the page shows on every seat. Null once the page is gone.
+ * @param {string} uuid
+ * @returns {{uuid: string, title: string, img: string, text: string}|null}
+ */
+export function handoutOf(uuid) {
+  const page = uuid ? /** @type {any} */ (foundry.utils).fromUuidSync(uuid) : null;
+  if (!page) return null;
+  // a scene's picture is titled after its scene's page: "Scene 2: Handout" shows as "Handout"
+  const of = sceneOfPicture(page)?.name ?? "";
+  const title = of && page.name.startsWith(`${of}:`) ? page.name.slice(of.length + 1).trim() : page.name;
+  return { uuid, title, img: String(page.src ?? ""), text: String(page.image?.caption ?? "") };
+}
+
+/**
  * The pages an adventure's scenes open on, for a picker.
  * @param {any} journal
  * @returns {{id: string, name: string}[]}

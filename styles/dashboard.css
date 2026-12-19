@@ -725,7 +725,11 @@
 .sots-extras.sots-dashboard .sots-screen-tile.is-off {
   border-style: dashed;
   border-color: color-mix(in srgb, var(--sots-extras-on-night) 60%, transparent);
-  opacity: 0.6;
+}
+
+.sots-extras.sots-dashboard .sots-screen-tile.is-off .sots-screen-eye {
+  background: var(--sots-extras-night);
+  opacity: 1;
 }
 
 .sots-extras.sots-dashboard .sots-screen-tile.is-hidden .sots-screen-eye {
@@ -979,6 +983,18 @@
 .sots-extras.sots-dashboard.is-tucked .sots-screen-lead > *,
 .sots-extras.sots-dashboard.is-tucked .sots-screen-drawer > * {
   pointer-events: auto;
+}
+
+/* a cast member the players cannot see: the portrait fades, its words stay readable */
+.sots-extras.sots-dashboard .sots-screen-tile.is-hidden .sots-screen-face > *,
+.sots-extras.sots-dashboard .sots-screen-tile.is-off .sots-screen-face > * {
+  opacity: 0.5;
+}
+
+.sots-extras.sots-dashboard .sots-screen-tile.is-hidden .sots-screen-face,
+.sots-extras.sots-dashboard .sots-screen-tile.is-off .sots-screen-face {
+  background: var(--sots-extras-night);
+  color: var(--sots-extras-on-night);
 }
 
 /* what the module adds to Foundry's own frame: the adventure and what is new, beside the scene navigation's first row */

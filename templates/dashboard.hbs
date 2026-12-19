@@ -38,7 +38,7 @@
       {{/if}}
       {{#if scene.sections.length}}
       <nav class="sots-dashboard-tabs">
-        {{#each scene.sections}}<button type="button" class="is-{{state}} {{#if open}}is-open{{/if}}" data-action="tab" data-section="{{@index}}" {{#if open}}aria-current="step"{{/if}}>{{label}}</button>{{/each}}
+        {{#each scene.sections}}<button type="button" class="is-{{state}} {{#if open}}is-open{{/if}}" data-action="beatTo" data-section="{{@index}}" {{#if open}}aria-current="step"{{/if}}>{{label}}</button>{{/each}}
       </nav>
       {{/if}}
       <div class="sots-screen-beatedit">

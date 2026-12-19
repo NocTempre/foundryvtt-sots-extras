@@ -9,4 +9,5 @@ export default {
   columns: ["name:string", "edge:integer", "penalty:integer"],
   fixed: 4,
   none: { edge: [0] },
+  reference: { icon: "fa-heart-pulse", layout: "bands" },
 };

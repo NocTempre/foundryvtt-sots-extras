@@ -12,6 +12,10 @@ only the schema ships.
   One keeper recomputes stored values when their table changes. Sheets read
   stored values only.
 
+A table whose file says `reference` also shows as a quick reference panel
+(scripts/rules/references.mjs), opened from its own group in the scene
+controls; the panel reads the table and keeps nothing.
+
 Every value lives where the GM can edit it in play (the last column); a
 value with no editable home is a bug. Every value arrives by import from the user's copy, or typed by hand; the
 module ships only the schema and a page reference. Off-sheet tables go by a

@@ -1,0 +1,22 @@
+<div class="sots-reference-body">
+{{#if rows}}
+<table>
+  <thead><tr>{{#each heads}}<th scope="col">{{this}}</th>{{/each}}</tr></thead>
+  <tbody>{{#each rows}}<tr>{{#each this}}<td>{{this}}</td>{{/each}}</tr>{{/each}}</tbody>
+</table>
+{{else if bands}}
+<table class="sots-reference-bands">
+  <thead>
+    <tr>{{#each bands}}<th scope="col">{{range}}</th>{{/each}}</tr>
+    <tr class="sots-reference-names">{{#each bands}}<th scope="col">{{name}}</th>{{/each}}</tr>
+  </thead>
+  <tbody><tr>{{#each bands}}<td><ul>{{#each says}}<li>{{this}}</li>{{/each}}</ul></td>{{/each}}</tr></tbody>
+</table>
+{{else if parts}}
+{{#each parts}}
+<section><h3>{{title}}</h3><ul>{{#each says}}<li>{{this}}</li>{{/each}}</ul></section>
+{{/each}}
+{{else}}
+<p>{{localize "SOTS-EXTRAS.Reference.Empty" page=page}}</p>
+{{/if}}
+</div>

@@ -56,7 +56,7 @@ test("a session runs from the dashboard with the imported rules", async ({ gm, p
     await dash.locator(`.sots-dashboard-looking li[data-clue="${id}"] [data-action=found]`).click();
     await face.click();
     const clue = dash.locator(`.sots-dashboard-section li[data-clue="${id}"]`);
-    await dash.locator(`[data-action=tab][data-section="${await clue.evaluate((e) => e.closest("[data-section]")?.getAttribute("data-section"))}"]`).click();
+    await dash.locator(`[data-action=beatTo][data-section="${await clue.evaluate((e) => e.closest("[data-section]")?.getAttribute("data-section"))}"]`).click();
     await expect(clue.locator(".sots-dashboard-found")).toContainText(hero.name);
     fs.mkdirSync(SHOTS, { recursive: true });
     await dash.screenshot({ path: `${SHOTS}/dashboard.png` });

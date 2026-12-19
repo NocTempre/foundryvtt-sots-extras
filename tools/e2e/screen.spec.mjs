@@ -78,7 +78,7 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     // back to every clue: the one revealed carries the hero's name
     await face.click();
     const clue = dash.locator(`.sots-dashboard-section li[data-clue="${id}"]`);
-    await dash.locator(`[data-action=tab][data-section="${await clue.evaluate((e) => e.closest("[data-section]")?.getAttribute("data-section"))}"]`).click();
+    await dash.locator(`[data-action=beatTo][data-section="${await clue.evaluate((e) => e.closest("[data-section]")?.getAttribute("data-section"))}"]`).click();
     await expect(clue.locator(".sots-dashboard-found")).toContainText(hero.name);
     await drawer(gm, "handouts");
     const present = dash.locator("[data-action=show]").first();
@@ -204,7 +204,8 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     // a fight on Scene 2: its foe and the heroes, who has acted, and the GM gives the first turn
     await expect(dash.locator(".sots-screen")).toHaveAttribute("data-n", "2");
     // the GM readies it from the Cast drawer, and Foundry's own tracker begins it: the screen has no such button
-    await gm.evaluate(() => /** @type {any} */ (game).settings.set("sots-extras", "stage", { .../** @type {any} */ (game).settings.get("sots-extras", "stage"), presented: { page: "", title: "A handout", img: "icons/svg/book.svg", text: "" } }));
+    await drawer(gm, "handouts");
+    await dash.locator("[data-action=show]").first().click();
     await expect(mine.locator(".sots-screen-presented")).toBeVisible();
     await drawer(gm, "cast");
     await dash.locator("[data-action=ready]").click();

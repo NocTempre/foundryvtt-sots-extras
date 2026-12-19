@@ -1,0 +1,113 @@
+/*
+ * The quick reference panels, after the book's own: a dark banner with the
+ * title in an uncial face (the window's header, so it is also what drags it),
+ * blue heads, ruled columns and leaf-marked lines on the pale page.
+ */
+.sots-extras.sots-reference {
+  --sots-extras-head: #2f55a5;
+  --sots-extras-head-soft: #5468ab;
+  --sots-extras-banner: #1d252c;
+
+  border: 2px solid var(--sots-extras-banner);
+}
+
+.sots-extras.sots-reference .window-header {
+  background: var(--sots-extras-banner);
+  color: var(--sots-extras-cream);
+  border-bottom: 3px double var(--sots-extras-paper-deep);
+}
+
+.sots-extras.sots-reference .window-title {
+  font-family: "Uncial Antiqua", "EB Garamond", serif;
+  font-size: 1.125rem;
+}
+
+.sots-extras.sots-reference .window-content {
+  padding: 0.5rem;
+  background: var(--sots-extras-paper);
+  color: var(--sots-extras-text);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 1rem;
+}
+
+.sots-extras.sots-reference table {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-collapse: collapse;
+  background: none;
+}
+
+.sots-extras.sots-reference thead,
+.sots-extras.sots-reference tbody tr {
+  background: none;
+  color: inherit;
+  text-shadow: none;
+}
+
+.sots-extras.sots-reference th {
+  padding: 0.125rem 0.375rem;
+  background: var(--sots-extras-head);
+  color: var(--sots-extras-cream);
+  font-weight: 600;
+  text-align: center;
+}
+
+.sots-extras.sots-reference th + th {
+  border-left: 1px solid var(--sots-extras-ink);
+}
+
+.sots-extras.sots-reference .sots-reference-names th {
+  background: var(--sots-extras-head-soft);
+  text-transform: uppercase;
+  font-size: 0.875rem;
+}
+
+.sots-extras.sots-reference td {
+  padding: 0.1875rem 0.375rem;
+  border-bottom: 1px solid var(--sots-extras-head);
+  text-align: center;
+}
+
+.sots-extras.sots-reference td + td {
+  border-left: 1px solid var(--sots-extras-ink);
+}
+
+.sots-extras.sots-reference .sots-reference-bands {
+  table-layout: fixed;
+}
+
+.sots-extras.sots-reference .sots-reference-bands td {
+  border-bottom: 0;
+  text-align: left;
+  vertical-align: top;
+}
+
+.sots-extras.sots-reference h3 {
+  margin: 0.25rem 0 0;
+  border: 0;
+  color: var(--sots-extras-head);
+  font-family: inherit;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.sots-extras.sots-reference ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sots-extras.sots-reference li {
+  margin: 0 0 0.125rem;
+  padding-left: 1.125rem;
+  text-indent: -1.125rem;
+}
+
+.sots-extras.sots-reference li::before {
+  content: "\2767";
+  display: inline-block;
+  width: 1.125rem;
+  color: var(--sots-extras-ink);
+  text-indent: 0;
+}

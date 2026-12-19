@@ -29,7 +29,7 @@ import { edgesOf, mapSvg } from "../importer/adventure.mjs";
 import { beatsOf } from "../adventure/beats.mjs";
 import { dropBeat } from "../adventure/scene-flag.mjs";
 import { pictureView } from "../adventure/picture.mjs";
-import { sceneOfPicture, shownWith } from "../adventure/handouts.mjs";
+import { handoutOf, shownWith } from "../adventure/handouts.mjs";
 import { opener } from "../adventure/scene-parts.mjs";
 import { newAdventure, newScene, screenParts, wire } from "../adventure/scene-edit.mjs";
 
@@ -57,9 +57,9 @@ const s = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTR
  * @property {"stage"|"map"} [mode] the middle of the screen; a fight lays over either
  * @property {string} [scene] the open scene's title
  * @property {number} [n] the open scene's number
- * @property {{page: string, title: string, img: string, text: string}|null} [presented] the picture on the stage
+ * @property {string|null} [presented] the journal page on the stage, by uuid
  * @property {{uuid: string, name: string, img: string, initial?: string, line: string, fight?: string}|null} [speaker] who is speaking, their line, and the fight it was said in
- * @property {{title: string, img: string}[]} [shown] what has been presented, in order
+ * @property {string[]} [shown] the journal pages presented, in order, by uuid
  * @property {{key: string, name: string, who: string}[]} [tries] abilities that would find a clue still unfound
  * @property {Record<string, string>} [hints] each hero's first such ability, by actor id
  * @property {TrailScene[]} [trail] the scenes the table has been to, for the players' map
@@ -235,7 +235,8 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
       unfound: DashboardApp.#onUnfound,
       go: DashboardApp.#onGo,
       ready: DashboardApp.#onReady,
-      tab: DashboardApp.#onTab,
+      // never `tab`: Foundry keeps that action for its own tabs
+      beatTo: DashboardApp.#onBeatTo,
       beatBack: DashboardApp.#onBeatBack,
       beatNext: DashboardApp.#onBeatNext,
       beatAdd: DashboardApp.#onBeatAdd,
@@ -401,7 +402,7 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     // the GM's seat builds its map on every render, since that keeps the players' trail and picture in step
     const gmMap = game.user?.isGM ? await this.#gmMap() : null;
     const map = mode === "map" ? (game.user?.isGM ? gmMap : playerMap(stage, this.#graph)) : null;
-    const base = { mode, stage, speaker, backdrop, fight, map, pane: this.pane, isGM: Boolean(game.user?.isGM) };
+    const base = { mode, stage: { ...stage, presented: handoutOf(stage.presented ?? ""), shown: (stage.shown ?? []).map(handoutOf).filter(Boolean) }, speaker, backdrop, fight, map, pane: this.pane, isGM: Boolean(game.user?.isGM) };
     return Object.assign(context, base, game.user?.isGM ? await this.#gmContext(stage) : this.#playerContext(stage));
   }
 
@@ -508,7 +509,7 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
           clues: o.clues.map(({ clue, needs }) => ({ id: clue.id, text: clue.text, core: clue.core, note: /** @type {any} */ (clue).note, gm: /** @type {any} */ (clue).gm, needs: needs.join(t("And")) })),
         })),
       },
-      show: own.filter((/** @type {any} */ p) => p.type === "image").map((/** @type {any} */ p) => ({ id: p.id, name: p.name.slice(scene.title.length + 1).trim(), src: p.src, on: stage.presented?.page === p.id })),
+      show: own.filter((/** @type {any} */ p) => p.type === "image").map((/** @type {any} */ p) => ({ id: p.id, name: p.name.slice(scene.title.length + 1).trim(), src: p.src, on: stage.presented === p.uuid })),
       pages: own.map((/** @type {any} */ p) => ({ id: p.id, name: p.name })),
       refresh: partyPools().map((x) => ({ name: x.name || game.i18n?.localize("SOTS-EXTRAS.Refresh.Pool"), value: x.value })),
       // the scene's own data, set by hand here: number and type, links, clues, people and foes
@@ -776,7 +777,7 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
    * @param {Event} _event
    * @param {HTMLElement} target
    */
-  static async #onTab(_event, target) {
+  static async #onBeatTo(_event, target) {
     await this.#setBeat(() => Number(target.dataset.section));
   }
 
@@ -836,12 +837,7 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     if (this.#prep != null) return;
     const page = this.#adventure()?.pages.get(target.dataset.page);
     if (!page) return;
-    // a scene's picture is titled after its scene's page: "Scene 2: Handout" shows as "Handout"
-    const of = sceneOfPicture(page)?.name ?? "";
-    const title = of && page.name.startsWith(`${of}:`) ? page.name.slice(of.length + 1).trim() : page.name;
-    const presented = { page: page.id, title, img: String(page.src ?? ""), text: String(page.image?.caption ?? "") };
-    const shown = [...(stageNow().shown ?? []).filter((x) => x.img !== presented.img), { title, img: presented.img }];
-    await setStage({ presented, shown, mode: "stage" });
+    await setStage({ presented: page.uuid, shown: [...(stageNow().shown ?? []).filter((x) => x !== page.uuid), page.uuid], mode: "stage" });
   }
 
   /** @this {DashboardApp} */
@@ -1305,5 +1301,5 @@ export function registerDashboard() {
   });
   Hooks.on("getSceneControlButtons", railGroup);
   // tokens shown or hidden, and the leads journal written, change what a seat sees
-  for (const hook of ["updateToken", "createToken", "deleteToken", "canvasReady", "updateJournalEntryPage", "createJournalEntryPage", "updateCombat", "deleteCombat", "updateCombatant", "createCombatant", "targetToken", "createChatMessage", "updateActor", "updateScene"]) Hooks.on(/** @type {any} */ (hook), rerender);
+  for (const hook of ["updateToken", "createToken", "deleteToken", "canvasReady", "updateJournalEntryPage", "createJournalEntryPage", "deleteJournalEntryPage", "updateCombat", "deleteCombat", "updateCombatant", "createCombatant", "targetToken", "createChatMessage", "updateActor", "updateScene"]) Hooks.on(/** @type {any} */ (hook), rerender);
 }

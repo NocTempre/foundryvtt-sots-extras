@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { bandOf, bandPenalty, bandsEntered, edgesOf } from "../scripts/rules/bands.mjs";
+import { bandColumns, bandOf, bandPenalty, bandsEntered, edgesOf } from "../scripts/rules/bands.mjs";
 
 // made-up edges; the book's come by import
 const EDGES = { hurt: 2, wounded: 5, out: 8 };
@@ -22,4 +22,10 @@ test("edges and penalties come only from the band rows", () => {
   assert.equal(edgesOf(rows.slice(0, 3)), null);
   assert.equal(edgesOf([]), null);
   assert.deepEqual([0, 1, 2, 3].map((b) => bandPenalty(b, rows)), [0, 3, 4, 0]);
+});
+
+test("each band's span, for a reader", () => {
+  const rows = [{ name: "a" }, { name: "b", edge: 2 }, { name: "c", edge: 4 }, { name: "d", edge: 9 }];
+  assert.deepEqual(bandColumns(rows).map((b) => [b.from, b.to]), [[null, -1], [-2, -3], [-4, -9], [-9, null]]);
+  assert.deepEqual(bandColumns([{}, {}, {}, {}]), []);
 });

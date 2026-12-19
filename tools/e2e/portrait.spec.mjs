@@ -37,7 +37,11 @@ test("a player cuts their hero's portrait from an imported picture", async ({ gm
     await expect(picker.locator("[data-action=kind][data-use=handout], [data-action=kind][data-use=foe]")).toHaveCount(0);
     // once the GM has put a handout in front of the table, it can be picked
     const handout = library.find((/** @type {any} */ e) => e.use === "handout");
-    await gm.evaluate((img) => /** @type {any} */ (game).settings.set("sots-extras", "stage", { shown: [{ title: "", img }] }), handout.path);
+    await gm.evaluate((img) => {
+      const g = /** @type {any} */ (game);
+      const page = g.journal.contents.flatMap((/** @type {any} */ j) => j.pages.contents).find((/** @type {any} */ p) => p.src === img);
+      return g.settings.set("sots-extras", "stage", { shown: [page.uuid] });
+    }, handout.path);
     await player.evaluate((id) => /** @type {any} */ (foundry).applications.instances.get(`sots-extras-picker-${id}`).render(), heroId);
     await picker.locator("[data-action=kind][data-use=handout]").click();
     await expect(picker.locator(".sots-picker-grid button")).toHaveCount(1);

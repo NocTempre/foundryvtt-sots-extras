@@ -1,25 +1,30 @@
-MIT License
+Swords of the Serpentine: Extras
+Copyright (c) 2026 NocTempre. All rights reserved.
 
-Copyright (c) 2026 NocTempre
+The source of this module is public so that anyone can read it. It is not open
+source.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+You may, free of charge:
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+- download and install this module, and use it to play and run your own games;
+- read its source code.
+
+Without written permission from the copyright holder you may not:
+
+- redistribute this module or any part of it, changed or unchanged;
+- publish or share works based on it;
+- sell it, or include it in anything that is sold.
+
+Any other right the law or GitHub's terms of service give you is unaffected. All
+rights not granted here are reserved.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+IMPLIED. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES
+OR OTHER LIABILITY ARISING FROM THE SOFTWARE OR ITS USE.
 
-This licence covers this module's own code. It covers nothing belonging to
-Pelgrane Press Ltd, none of whose books' text or art is included here. The
-fonts under fonts/ have their own licence, the SIL Open Font License 1.1.
+This is an unofficial fan project, not published, endorsed or approved by
+Pelgrane Press Ltd. Swords of the Serpentine, Losing Face and GUMSHOE are names
+belonging to Pelgrane Press Ltd, used only to say what the module works with.
+None of their books' text or art is included here, and this licence covers
+nothing of theirs. The fonts under fonts/ have their own licence, the SIL Open
+Font License 1.1, included beside them.

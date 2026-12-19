@@ -3,6 +3,9 @@
 An unofficial Foundry VTT module that adds table aids for *Swords of the
 Serpentine* to the official GUMSHOE system (package `investigator`).
 
+Free to install and play. The source is public to read, not open source: see
+[LICENSE](LICENSE).
+
 **What it does:**
 
 - **Hero and foe sheets** laid out like the game's own blank character sheet:
@@ -101,28 +104,6 @@ your world. Do not share or upload compendia built from your book.
   each optional and combinable.
 
 See [docs/IP.md](docs/IP.md) and [docs/TABLES.md](docs/TABLES.md).
-
-### Not now
-
-None of these are built until Losing Face has been played on the module:
-
-- a Discord bridge
-- generators beyond roll tables
-
-## Legal
-
-This is an unofficial, free fan project. It is not published, endorsed or
-approved by Pelgrane Press. *Swords of the Serpentine*, *Losing Face* and
-GUMSHOE are names belonging to [Pelgrane Press Ltd](https://pelgranepress.com),
-used here only to say what the module works with.
-
-The module ships none of their books' text, art, rules values or PDFs. The
-importer reads your own copy on your own machine, and what it reads stays in
-your world.
-
-The module's own code is under the MIT licence ([LICENSE](LICENSE)), which covers
-nothing of Pelgrane's. The fonts in `fonts/` are under the SIL Open Font License,
-included beside them.
 
 ## Development
 

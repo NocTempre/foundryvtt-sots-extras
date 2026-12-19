@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026.12.19
+
+- The licence is corrected: the source is public to read, not open source. All
+  rights are reserved; installing the module and playing with it stay free.
+
 ## 2026.12.18
 
 The first release: everything needed to play *Losing Face* from your own PDF.

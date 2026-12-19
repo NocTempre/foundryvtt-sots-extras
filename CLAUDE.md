@@ -15,7 +15,8 @@ GUMSHOE system (`investigator`), with the least code of our own:
    typed by hand ([docs/IP.md](docs/IP.md)). Losing Face is the baseline
    import; every other source is optional and combinable.
 
-Milestones and the "not now" list are in [README.md](README.md).
+Milestones are in [README.md](README.md). Not before Losing Face has been played
+on the module: a Discord bridge, generators beyond roll tables.
 
 ## Rules
 

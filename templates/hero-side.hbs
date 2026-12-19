@@ -14,13 +14,12 @@
       </span>
       <span class="sots-pips">
         {{#each circles}}<button type="button" class="sots-pip {{state}}" data-action="allegiance" data-n="{{n}}" aria-label="{{n}}"></button>{{/each}}
+        <button type="button" class="sots-pip sots-owed {{#if unranked}}filled{{/if}}" data-action="owed" aria-label="{{owedLabel}}" data-tooltip="{{owedHint}}">{{#if owedMany}}{{unranked}}{{/if}}</button>
       </span>
       <span class="sots-xy">
         <input type="number" min="0" data-list="allegiances" data-field="pool" value="{{pool}}" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Pool'}}">
         <span>/</span>
         <input type="number" min="0" data-list="allegiances" data-field="rating" value="{{rating}}" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Rating'}}">
-        <span>+</span>
-        <input type="number" min="0" class="sots-unranked" data-list="allegiances" data-field="unranked" value="{{unranked}}" {{#if (eq side "against")}}aria-label="{{localize 'SOTS-EXTRAS.Homes.Grudge'}}" data-tooltip="{{localize 'SOTS-EXTRAS.Homes.GrudgeHint'}}"{{else}}aria-label="{{localize 'SOTS-EXTRAS.Homes.Favor'}}" data-tooltip="{{localize 'SOTS-EXTRAS.Homes.FavorHint'}}"{{/if}}>
       </span>
       <button type="button" class="sots-remove" data-action="removeEntry" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Remove'}}"><i class="fa-solid fa-xmark"></i></button>
     </div>

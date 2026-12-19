@@ -244,6 +244,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       addPartyPool: HeroSheet.#onAddPartyPool,
       removePartyPool: HeroSheet.#onRemovePartyPool,
       allegiance: HeroSheet.guard(HeroSheet.#onAllegiance),
+      owed: HeroSheet.guard(HeroSheet.#onOwed),
       addEntry: HeroSheet.guard(HeroSheet.#onAddEntry),
       removeEntry: HeroSheet.guard(HeroSheet.#onRemoveEntry),
       addCorruption: HeroSheet.guard(HeroSheet.#onAddCorruption),
@@ -432,7 +433,10 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       build: this.isEditable ? this.#build(sheet) : null,
       advance: { ...advancement(sheet), spends: this.isEditable && spendsOffered() },
       missing,
-      allegiances: read("allegiances", sheet.allegiances).map((a) => ({ ...a, circles: circles(CIRCLES.allegiance, a.rating, a.pool) })),
+      allegiances: read("allegiances", sheet.allegiances).map((a) => {
+        const owed = a.side === "against" ? "Grudge" : "Favor";
+        return { ...a, circles: circles(CIRCLES.allegiance, a.rating, a.pool), owedMany: a.unranked > 1, owedLabel: `${game.i18n?.localize(`SOTS-EXTRAS.Homes.${owed}`)}: ${a.unranked}`, owedHint: game.i18n?.localize(`SOTS-EXTRAS.Homes.${owed}Hint`) };
+      }),
       isGM: Boolean(game.user?.isGM),
       partyPools: partyPools(),
       buckets: read("buckets", sheet.buckets),
@@ -913,6 +917,18 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
     await this.#changeList("allegiances", (now) => update("allegiances", now, id, change));
   }
 
+  /**
+   * The dashed bubble: a Favor or Grudge gained, or spent; a right-click adds one more.
+   * @this {HeroSheet}
+   */
+  static async #onOwed(/** @type {PointerEvent} */ event, /** @type {HTMLElement} */ target) {
+    const id = target.closest("[data-entry]")?.getAttribute("data-entry") ?? "";
+    await this.#changeList("allegiances", (now) => {
+      const had = Number(read("allegiances", now).find((e) => e.id === id)?.unranked ?? 0);
+      return update("allegiances", now, id, { unranked: refill(event) || !had ? had + 1 : had - 1 });
+    });
+  }
+
   /** @returns {any} this sheet's own flags */
   #sheet() {
     return /** @type {any} */ (this.document).getFlag(MODULE_ID, SHEET) ?? {};
@@ -1292,7 +1308,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       const target = /** @type {HTMLElement} */ (event.target)?.closest?.("[data-action=pip], [data-action=track], [data-action=allegiance]");
       if (!(target instanceof HTMLElement) || /** @type {HTMLButtonElement} */ (target).disabled) return;
       event.preventDefault();
-      const handler = { pip: HeroSheet.#onPip, track: HeroSheet.#onTrack, allegiance: HeroSheet.#onAllegiance }[String(target.dataset.action)];
+      const handler = { pip: HeroSheet.#onPip, track: HeroSheet.#onTrack, allegiance: HeroSheet.#onAllegiance, owed: HeroSheet.#onOwed }[String(target.dataset.action)];
       if (handler && this.isEditable) void handler.call(this, /** @type {PointerEvent} */ (event), target);
     });
   }

@@ -51,8 +51,22 @@
   font-style: italic;
 }
 
-.sots-extras input.sots-unranked {
-  width: 2.5rem;
+/* A Favor or Grudge is owed, not ranked: one dashed bubble after the row's circles, with its number from two up */
+.sots-extras .sots-pip.sots-owed {
+  display: inline-grid;
+  place-items: center;
+  margin-left: 0.25rem;
+  padding: 0;
+  border-style: dashed;
+  border-color: var(--sots-extras-dot, var(--sots-extras-ink));
+  font-size: 0.625rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.sots-extras .sots-pip.sots-owed.filled {
+  background: color-mix(in srgb, var(--sots-extras-dot, var(--sots-extras-ink)) 35%, transparent);
+  color: var(--sots-extras-ink);
 }
 
 /* The origin item's sheet: lists of links, each with its pick or drop */

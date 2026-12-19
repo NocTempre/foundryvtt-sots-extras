@@ -36,10 +36,23 @@ test("the hero sheet stores Wealth, Lifestyle level, Favor, Iconic gear, Advance
   await sheet.locator("[name='flags.sots-extras.sheet.lifestyleLevel']").selectOption({ label: "Level two" });
   await expect.poll(async () => Number((await flags()).lifestyleLevel)).toBe(2);
 
-  const extra = sheet.locator(".sots-allegiances [data-field=unranked]");
-  await extra.fill("2");
-  await extra.press("Tab");
-  await expect.poll(async () => (await flags()).allegiances[0].unranked).toBe(2);
+  // the dashed bubble: a click gains a Favor or spends it, a right-click adds one more
+  const owed = sheet.locator(".sots-allegiances .sots-owed").first();
+  const unranked = async () => (await flags()).allegiances[0].unranked;
+  await expect(owed).not.toHaveClass(/filled/);
+  await owed.click();
+  await expect.poll(unranked).toBe(1);
+  await expect(owed).toHaveClass(/filled/);
+  await owed.click({ button: "right" });
+  await expect.poll(unranked).toBe(2);
+  await expect(owed).toHaveText("2");
+  await sheet.locator(".sots-allegiances").screenshot({ path: "aia-tmp/shots/owed.png" });
+  await owed.click();
+  await expect.poll(unranked).toBe(1);
+  await owed.click();
+  await expect.poll(unranked).toBe(0);
+  await owed.click({ button: "right" });
+  await expect.poll(unranked).toBe(1);
   // the pool still stays within the rating
   expect((await flags()).allegiances[0].pool).toBe(1);
 

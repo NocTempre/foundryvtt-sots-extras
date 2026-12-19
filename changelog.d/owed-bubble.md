@@ -1,0 +1,1 @@
+- A Favor or Grudge shows on its Allegiance row as a single dashed bubble, apart from the ranked circles. A click gains one or spends it, a right-click adds another, and the bubble shows the number from two up.

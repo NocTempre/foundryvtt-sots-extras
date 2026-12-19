@@ -6,8 +6,7 @@
  * the GM's client, which keeps the world's pools (relay.mjs).
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { partyPools, setPartyPools } from "../sheet/pools.mjs";
-import { update } from "../sheet/lists.mjs";
+import { addTokens, partyPools } from "../sheet/pools.mjs";
 import { onRelay, relay } from "../relay.mjs";
 import { rulesValues } from "./rules.mjs";
 
@@ -27,7 +26,7 @@ export async function awardRefresh(actor) {
   if (!game.user?.isGM || !n || !pool || foe.refreshed) return;
   // what went where, so a reset can take it back
   await actor.setFlag(MODULE_ID, "foe", { refreshed: true, given: { pool: pool.id, n } });
-  await setPartyPools(update("pools", partyPools(), pool.id, { value: pool.value + n }));
+  await addTokens(pool.id, n);
   await foundry.documents.ChatMessage.create(/** @type {any} */ ({
     speaker: foundry.documents.ChatMessage.getSpeaker({ actor }),
     content: `<div class="sots-extras sots-refresh-card"><p>${esc(t("Awarded", { name: actor.name, n, pool: pool.name || t("Pool") }))}</p></div>`,
@@ -44,7 +43,7 @@ export async function takeBackRefresh(actor) {
   if (!game.user?.isGM || !foe.refreshed) return;
   const pool = partyPools().find((p) => p.id === foe.given?.pool);
   const n = pool ? Math.min(pool.value, num(foe.given?.n)) : 0;
-  if (n && pool) await setPartyPools(update("pools", partyPools(), pool.id, { value: pool.value - n }));
+  if (n && pool) await addTokens(pool.id, -n);
   await actor.setFlag(MODULE_ID, "foe", { refreshed: false, given: null });
   await foundry.documents.ChatMessage.create(/** @type {any} */ ({
     speaker: foundry.documents.ChatMessage.getSpeaker({ actor }),
@@ -67,7 +66,7 @@ async function claim({ pool, item, n }) {
   const room = Math.max(0, num(ability.system.rating) - num(ability.system.pool));
   const take = Math.min(num(n), from.value, Math.ceil(room / rate));
   if (!take) return;
-  await setPartyPools(update("pools", partyPools(), from.id, { value: from.value - take }));
+  await addTokens(from.id, -take);
   const was = num(ability.system.pool);
   await ability.update({ "system.pool": Math.min(num(ability.system.rating), was + take * rate) });
   await foundry.documents.ChatMessage.create(/** @type {any} */ ({

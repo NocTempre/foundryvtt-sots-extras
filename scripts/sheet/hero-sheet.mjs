@@ -28,7 +28,7 @@ import { CIRCLES, GENDERS, INVESTIGATIVE, TALENT_CIRCLE, TRACKS, circles, clickV
 import { ability, abilityKey, defaultRole, keysFor, roleOf } from "./abilities.mjs";
 import { add, isList, move, read, remove, update } from "./lists.mjs";
 import { groupAbilities, sortAfter } from "./groups.mjs";
-import { partyPools, setPartyPools } from "./pools.mjs";
+import { addTokens, changePartyPools, partyPools } from "./pools.mjs";
 import { MODULE_ID, PACK } from "./pack.mjs";
 import { rollDamage, rollTest, spendInvestigative } from "./rolls.mjs";
 import { healWith } from "../rules/healing.mjs";
@@ -614,7 +614,7 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     if (!game.user?.isGM) return;
     const id = target.closest("[data-pool]")?.getAttribute("data-pool") ?? "";
     const pool = partyPools().find((p) => p.id === id);
-    if (pool?.max) await setPartyPools(update("pools", partyPools(), id, { value: pool.max }));
+    if (pool?.max) await changePartyPools((pools) => update("pools", pools, id, { value: pool.max }));
   }
 
   /** @this {HeroSheet} */
@@ -1006,18 +1006,17 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   static async #onPartyPool(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
     if (!game.user?.isGM) return;
     const id = target.closest("[data-pool]")?.getAttribute("data-pool") ?? "";
-    const pool = partyPools().find((p) => p.id === id);
-    if (pool) await setPartyPools(update("pools", partyPools(), id, { value: pool.value + Number(target.dataset.step) }));
+    if (partyPools().some((p) => p.id === id)) await addTokens(id, Number(target.dataset.step));
   }
 
   /** A new party pool, named by the GM. */
   static async #onAddPartyPool() {
-    if (game.user?.isGM) await setPartyPools(add("pools", partyPools(), foundry.utils.randomID(), { name: t("NewPool") }));
+    if (game.user?.isGM) await changePartyPools((pools) => add("pools", pools, foundry.utils.randomID(), { name: t("NewPool") }));
   }
 
   static async #onRemovePartyPool(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
     const id = target.closest("[data-pool]")?.getAttribute("data-pool") ?? "";
-    if (game.user?.isGM) await setPartyPools(remove("pools", partyPools(), id));
+    if (game.user?.isGM) await changePartyPools((pools) => remove("pools", pools, id));
   }
 
   /** @this {HeroSheet} */
@@ -1067,12 +1066,14 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     if (list === "partyPoolMax") {
       if (!game.user?.isGM) return;
       const id = el.closest("[data-pool]")?.getAttribute("data-pool") ?? "";
-      return setPartyPools(update("pools", partyPools(), id, { max: Math.max(0, Math.trunc(Number(el.value) || 0)) }));
+      const max = Math.max(0, Math.trunc(Number(el.value) || 0));
+      return changePartyPools((pools) => update("pools", pools, id, { max }));
     }
     if (list === "partyPool") {
       if (!game.user?.isGM) return;
       const id = el.closest("[data-pool]")?.getAttribute("data-pool") ?? "";
-      return setPartyPools(update("pools", partyPools(), id, { name: el.value }));
+      const name = el.value;
+      return changePartyPools((pools) => update("pools", pools, id, { name }));
     }
     if (isList(list)) {
       const id = el.closest("[data-entry]")?.getAttribute("data-entry") ?? "";

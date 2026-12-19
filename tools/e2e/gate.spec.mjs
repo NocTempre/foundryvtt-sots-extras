@@ -190,7 +190,14 @@ test("phase 0: enter, roll and track a hero and a foe, and it all persists", asy
   await hero.locator(".sots-grow-row", { hasText: "Warfare" }).locator("[data-action=damage]").click();
   await answer(gm, { dice: "1d6", modifier: "1" });
 
-  // spend a party pool point
+  // spend a party pool point: clicks faster than a save must each count
+  await hero.locator("[data-pool=party]").evaluate((pool) => {
+    const step = (/** @type {string} */ n) => /** @type {HTMLElement} */ (pool.querySelector(`[data-action=partyPool][data-step='${n}']`)).click();
+    step("-1");
+    step("-1");
+    step("1");
+    step("1");
+  });
   await hero.locator("[data-pool=party] [data-action=partyPool][data-step='-1']").click();
   // and rename that pool, then add a second and take it away
   await hero.locator("[data-pool=party] .sots-pool-name").fill("Gate tokens");

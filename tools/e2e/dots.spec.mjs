@@ -1,9 +1,8 @@
 /**
  * The hero sheet's dots take the colour of what they count: an ability's
  * group colour, the palette's for the tracks, and the Health circles darken
- * band by band. Corruption is a third track on the Corruption ability's
- * pool. The GM's palette change redraws an open sheet. What it made is
- * deleted after.
+ * band by band. The GM's palette change redraws an open sheet. What it made
+ * is deleted after.
  */
 import { expect, test } from "./fixtures.mjs";
 
@@ -24,7 +23,7 @@ const styleOf = (page, selector, prop) =>
 /** @param {string} hex */
 const rgb = (hex) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(", ")})`;
 
-test("the hero sheet's dots are coloured by what they count, and Corruption is a track", async ({ gm }) => {
+test("the hero sheet's dots are coloured by what they count", async ({ gm }) => {
   const id = await gm.evaluate(async (name) => {
     const g = /** @type {any} */ (game);
     for (const a of g.actors.filter((/** @type {any} */ x) => x.name === name)) await a.delete();
@@ -45,18 +44,18 @@ test("the hero sheet's dots are coloured by what they count, and Corruption is a
     // a new hero gets the sheet's abilities, or takes them from the toolbar
     await expect(sheet.locator(".sots-track").first()).toBeVisible();
     if (await sheet.locator("[data-action=addAbilities]").count()) await sheet.locator("[data-action=addAbilities]").click();
-    await expect(sheet.locator(".sots-corruption")).toBeVisible();
+    // Health and Morale are the only tracks: Corruption is an ability, in its group
+    await expect(sheet.locator(".sots-track")).toHaveCount(2);
     const colors = await gm.evaluate(async (pcId) => {
       const pc = /** @type {any} */ (game).actors.get(pcId);
       const item = (/** @type {string} */ n) => pc.items.find((/** @type {any} */ i) => i.name === n);
       await item("Charm").update({ "system.rating": 1, "system.pool": 1 });
-      await item("Corruption").update({ "system.rating": 3, "system.pool": 1 });
       await item("Health").update({ "system.rating": 8, "system.pool": 8 });
       const { groupColor } = await import(new URL("/modules/sots-extras/scripts/sheet/ability-groups.mjs", location.href).href);
       const { paletteColor } = await import(new URL("/modules/sots-extras/scripts/rules/table-store.mjs", location.href).href);
-      return { social: groupColor("Social"), health: paletteColor("health"), corruption: paletteColor("corruption") };
+      return { social: groupColor("Social"), health: paletteColor("health") };
     }, id);
-    expect(colors.social && colors.health && colors.corruption, "the seeds give every colour").toBeTruthy();
+    expect(colors.social && colors.health, "the seeds give every colour").toBeTruthy();
 
     // an ability's dot takes its group's colour
     await expect.poll(() => styleOf(gm, '[data-category="Social"] .sots-pip.filled', "background-color")).toBe(rgb(colors.social));
@@ -66,11 +65,6 @@ test("the hero sheet's dots are coloured by what they count, and Corruption is a
     expect(new Set(bands).size, "each band the spec set has its circles").toBe(4);
     const deep = await sheet.locator('.sots-track .sots-tpip[data-band="3"]').first().evaluate((e) => getComputedStyle(e).color);
     expect(deep).not.toBe(rgb(colors.health));
-
-    // Corruption: a click on its second circle sets the ability's pool
-    await expect.poll(() => styleOf(gm, ".sots-corruption .sots-tpip.current", "background-color")).toBe(rgb(colors.corruption));
-    await sheet.locator('.sots-corruption .sots-tpip[data-n="2"]').click();
-    await expect.poll(() => gm.evaluate((pcId) => /** @type {any} */ (game).actors.get(pcId).items.find((/** @type {any} */ i) => i.name === "Corruption").system.pool, id)).toBe(2);
 
     // with the game-icons module on, the group and the track carry the icons the tables name
     if (await gm.evaluate(() => Boolean(/** @type {any} */ (game).modules.get("game-icons-net")?.active))) {

@@ -346,7 +346,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
     });
     // a hero with no abilities at all can take the sheet's; one who removed some chose to
     const missing = investigative.length || generalItems.length ? 0 : abilityGroups().flatMap((g) => g.abilities).length + tracks.filter((r) => r.missing).length;
-    const colors = Object.fromEntries(["health", "morale", "corruption", "wealth", "ally", "enemy", "ancestry", "talent"].map((k) => [k, paletteColor(k)]));
+    const colors = Object.fromEntries(["health", "morale", "wealth", "ally", "enemy", "ancestry", "talent"].map((k) => [k, paletteColor(k)]));
     return Object.assign(context, {
       actor,
       // the palette's colours as custom properties the sheet's styles read; a blank one keeps the ink
@@ -378,13 +378,6 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       tracks,
       // a line under the tracks naming their bands
       anyBand: tracks.some((r) => r.noted),
-      // the hero's Corruption, kept in the pool of the ability whose role says so, as a third track
-      corruption: (() => {
-        const row = investigative.find((r) => roleOf(r.item, MODULE_ID).corruption);
-        if (!row) return null;
-        const top = Math.max(CIRCLES.investigative, row.rating);
-        return { id: row.id, name: row.name, notes: row.notes, pool: row.pool, rating: row.rating, circles: Array.from({ length: top }, (_, i) => ({ n: i + 1, current: i + 1 === row.pool, max: i + 1 === row.rating, held: i + 1 <= row.pool })) };
-      })(),
       // the colours the sheet marks things with, from the rules' palette and the ability groups
       colors: { general: groupColor("General") },
       gear: actor.items.filter((/** @type {any} */ i) => GEAR_TYPES.has(i.type)).sort((/** @type {any} */ a, /** @type {any} */ b) => a.sort - b.sort).map((/** @type {any} */ i) => ({ id: i.id, name: i.name, iconic: Boolean(i.getFlag(MODULE_ID, "iconic")) })),

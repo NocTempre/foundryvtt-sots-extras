@@ -13,19 +13,6 @@
       </span>
     </div>
     {{/each}}
-    {{#with corruption}}
-    <div class="sots-track sots-corruption" data-item-id="{{id}}" style="--sots-extras-dot: var(--sots-extras-c-corruption)">
-      <span class="sots-label"{{#if notes}} data-tooltip-html="{{notes}}" data-tooltip-class="sots-extras sots-note-tip" data-tooltip-direction="UP"{{/if}}>{{sotsIcon palette="corruption"}}{{name}}</span>
-      {{#each circles}}
-      <button type="button" class="sots-tpip {{#if held}}held{{/if}} {{#if current}}current{{/if}} {{#if max}}max{{/if}}" data-action="track" data-n="{{n}}" aria-label="{{../name}} {{n}}">{{n}}</button>
-      {{/each}}
-      <span class="sots-xy">
-        <input type="number" data-list="ability" data-field="pool" value="{{pool}}" aria-label="{{name}} {{localize 'SOTS-EXTRAS.Sheet.Pool'}}">
-        <span>/</span>
-        <input type="number" data-list="ability" data-field="rating" value="{{rating}}" aria-label="{{name}} {{localize 'SOTS-EXTRAS.Sheet.Rating'}}">
-      </span>
-    </div>
-    {{/with}}
     {{#if anyBand}}
     <div class="sots-track-notes">
       {{#each tracks}}{{#if noted}}

@@ -37,7 +37,6 @@ export const seedTable = (id, rows) => void SEEDS.set(id, rows);
 const PALETTE = [
   ["health", "#a8322b", "heart-beats"],
   ["morale", "#2f63a8", "brain"],
-  ["corruption", "#4a2a5e", "cultist"],
   ["wealth", "#b08a2a", "coins"],
   ["ally", "#3d7f45", "shaking-hands"],
   ["enemy", "#7f3d6b", "daggers"],

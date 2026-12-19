@@ -87,8 +87,9 @@ export const KeepsTyping = (Base) =>
     _preSyncPartState(/** @type {string} */ partId, /** @type {HTMLElement} */ next, /** @type {HTMLElement} */ prior, /** @type {any} */ state) {
       super._preSyncPartState(partId, next, prior, state);
       const el = this.#typing;
-      if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
-        if (!prior.contains(el) || !el.matches(":focus")) return;
+      // text typed back to what it was is left without a change: only the field someone is in counts
+      if ((el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) && el.matches(":focus")) {
+        if (!prior.contains(el)) return;
         const at = finder(el);
         if (at) state.typed = { at, value: el.value, start: el.selectionStart, end: el.selectionEnd };
         return;

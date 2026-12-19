@@ -81,6 +81,16 @@ test("quick work on a foe's sheet is all kept", async ({ gm }) => {
     await expect(field).toHaveValue("4");
     await field.blur();
     await expect.poll(() => gm.evaluate((x) => /** @type {any} */ (game).actors.get(x).system.stats.hitThreshold, id)).toBe(4);
+    // the same number typed again changes nothing; the next field, entered just before a redraw, still takes what is typed
+    await field.fill("4");
+    const armor = foe.locator("[name='system.stats.armor']");
+    await armor.focus();
+    await gm.evaluate((x) => /** @type {any} */ (game).actors.get(x).update({ "system.stats.moraleThreshold": 5 }), id);
+    await expect(foe.locator("[name='system.stats.moraleThreshold']")).toHaveValue("5");
+    await expect(armor).toBeFocused();
+    await gm.keyboard.type("2");
+    await armor.blur();
+    await expect.poll(() => gm.evaluate((x) => /** @type {any} */ (game).actors.get(x).system.stats.armor, id)).toBe(2);
   } finally {
     await gm.evaluate((x) => /** @type {any} */ (game).actors.get(x)?.delete(), id);
   }

@@ -190,6 +190,8 @@ async function fight(gm, player, heroName, n) {
     await collapse(page);
     await expect(page.locator("#sots-extras-carousel")).toBeHidden();
     await expect(page.locator("#sots-extras-dashboard .sots-screen-strip")).toBeVisible();
+    // core breaks when the scene goes while a lost status still floats off its token
+    await page.waitForFunction(() => !Reflect.ownKeys(/** @type {any} */ (foundry).canvas.animation.CanvasAnimation.animations).length);
   }
   return foe.refresh;
 }

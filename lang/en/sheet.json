@@ -34,10 +34,12 @@
       "ImportIt": "Import",
       "Or": "or",
       "TypeIt": "type them",
-      "Pronoun": {
-        "Title": "How the sheet speaks of this hero",
-        "she": "She",
-        "he": "He"
+      "Gender": {
+        "Title": "Male or female",
+        "m": "M",
+        "mName": "Male",
+        "f": "F",
+        "fName": "Female"
       },
       "Talent": {
         "Title": "Talents",

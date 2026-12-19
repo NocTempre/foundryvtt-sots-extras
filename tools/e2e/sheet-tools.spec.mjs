@@ -47,13 +47,13 @@ test("an unimported sheet points to the import; groups fold and stay folded, pag
     await expect(open).toHaveCount(1);
     await open.and(sheet.locator("button[data-action=talent]")).click();
     await expect(gm.locator("#chat .chat-message, #chat-notifications .chat-message").last()).toContainText("uses");
-    // the hero's pronoun, beside True Name, puts the printed Talent in its form; a name the GM typed stays
+    // M or F, beside True Name, words the printed Talent; a name the GM typed stays
     const stealth = sheet.locator(".sots-grow-row", { hasText: "Stealth" }).locator(".sots-talent");
     await expect(stealth).toHaveText("Where’d She Go?");
-    await sheet.getByRole("radio", { name: "He", exact: true }).check();
+    await sheet.getByRole("radio", { name: "Male", exact: true }).check();
     await expect(stealth).toHaveText("Where’d He Go?");
-    await sheet.locator(".sots-ident").screenshot({ path: `${SHOTS}/pronouns.png` });
-    await expect(sheet.locator(".sots-pronouns input")).toHaveCount(2);
+    await sheet.locator(".sots-ident").screenshot({ path: `${SHOTS}/gender.png` });
+    await expect(sheet.locator(".sots-gender input")).toHaveCount(2);
     const rename = (/** @type {string} */ to) => gm.evaluate(async ([id, name]) => {
       const item = /** @type {any} */ (game).actors.get(id).items.find((/** @type {any} */ i) => i.name === "Stealth");
       const unlocks = item.toObject().system.unlocks;
@@ -63,7 +63,7 @@ test("an unimported sheet points to the import; groups fold and stay folded, pag
     await rename("Where’d She Go, Then?");
     await expect(stealth).toHaveText("Where’d She Go, Then?");
     await rename("Where’d She Go?");
-    await sheet.getByRole("radio", { name: "She", exact: true }).check();
+    await sheet.getByRole("radio", { name: "Female", exact: true }).check();
     await expect(stealth).toHaveText("Where’d She Go?");
 
     // Dodge, unlocked, is used from a hit's card: it is marked open and has nothing to press

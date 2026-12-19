@@ -12,8 +12,8 @@
           <div class="sots-cell sots-truename">
             <span class="sots-label">True Name?</span>
             <input type="checkbox" name="flags.sots-extras.sheet.trueName" {{checked sheet.trueName}}>
-            <fieldset class="sots-pronouns" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Pronoun.Title'}}" data-tooltip="{{localize 'SOTS-EXTRAS.Sheet.Pronoun.Title'}}">
-              {{#each sheet.pronouns}}<label><input type="radio" name="flags.sots-extras.sheet.pronoun" value="{{value}}" {{checked on}}><span class="sots-pronoun">{{label}}</span></label>{{/each}}
+            <fieldset class="sots-gender" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Gender.Title'}}" data-tooltip="{{localize 'SOTS-EXTRAS.Sheet.Gender.Title'}}">
+              {{#each sheet.genders}}<label><input type="radio" name="flags.sots-extras.sheet.gender" value="{{value}}" aria-label="{{name}}" {{checked on}}><span class="sots-gender-mark">{{label}}</span></label>{{/each}}
             </fieldset>
           </div>
           <div class="sots-cell">

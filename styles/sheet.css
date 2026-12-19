@@ -279,8 +279,8 @@
   background: var(--sots-extras-ink);
 }
 
-/* the hero's pronoun, at the other end of the True Name line */
-.sots-extras .sots-pronouns {
+/* M or F, at the other end of the True Name line */
+.sots-extras .sots-gender {
   display: flex;
   justify-self: end;
   margin: 0;
@@ -288,12 +288,12 @@
   border: 1px solid var(--sots-extras-ink);
 }
 
-.sots-extras .sots-pronouns label {
+.sots-extras .sots-gender label {
   position: relative;
   cursor: pointer;
 }
 
-.sots-extras .sots-pronouns input {
+.sots-extras .sots-gender input {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -303,23 +303,23 @@
   cursor: pointer;
 }
 
-.sots-extras .sots-pronouns .sots-pronoun {
+.sots-extras .sots-gender .sots-gender-mark {
   display: block;
   padding: 0 0.4375rem;
   color: var(--sots-extras-ink);
   font: 600 0.875rem/1.1875rem "EB Garamond", serif;
 }
 
-.sots-extras .sots-pronouns input:hover + .sots-pronoun {
+.sots-extras .sots-gender input:hover + .sots-gender-mark {
   background: var(--sots-extras-paper-deep);
 }
 
-.sots-extras .sots-pronouns input:checked + .sots-pronoun {
+.sots-extras .sots-gender input:checked + .sots-gender-mark {
   background: var(--sots-extras-ink);
   color: var(--sots-extras-cream);
 }
 
-.sots-extras .sots-pronouns input:focus-visible + .sots-pronoun {
+.sots-extras .sots-gender input:focus-visible + .sots-gender-mark {
   outline: 2px solid var(--sots-extras-focus);
   outline-offset: 1px;
 }

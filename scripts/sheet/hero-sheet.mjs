@@ -24,7 +24,7 @@
  * Phase 0: values are entered, rolled and tracked; no rule effect is
  * automated. Rolls go through the system's own test and spend.
  */
-import { CIRCLES, INVESTIGATIVE, PRONOUNS, TALENT_CIRCLE, TRACKS, circles, clickValue, hitTracks, routeFrom, routed, talentIn, trackCircles } from "./layout.mjs";
+import { CIRCLES, GENDERS, INVESTIGATIVE, TALENT_CIRCLE, TRACKS, circles, clickValue, hitTracks, routeFrom, routed, talentIn, trackCircles } from "./layout.mjs";
 import { ability, abilityKey, defaultRole, keysFor, roleOf } from "./abilities.mjs";
 import { add, isList, move, read, remove, update } from "./lists.mjs";
 import { groupAbilities, sortAfter } from "./groups.mjs";
@@ -300,7 +300,7 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const general = /** @type {any[]} */ (groupAbilities(generalItems, ["General"])[0].rows).map(({ item, ...r }) => {
       // the Talent's name is the system's unlock, as the GM edits it; a linked Talent item gives its page
       const linked = talentOf(item);
-      const name = talentIn(String(item.system.unlocks?.[0]?.description || ability(r.key)?.talent || ""), String(sheet.pronoun ?? ""));
+      const name = talentIn(String(item.system.unlocks?.[0]?.description || ability(r.key)?.talent || ""), String(sheet.gender ?? ""));
       const role = roleOf(item, MODULE_ID);
       const combat = role.hurts.length > 0;
       const notes = noteOf({ ...r, item });
@@ -351,7 +351,7 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       unimported: !actor.items.some((/** @type {any} */ i) => pageNote(i)),
       sheet: {
         trueName: Boolean(sheet.trueName),
-        pronouns: PRONOUNS.map((value) => ({ value, label: t(`Pronoun.${value}`), on: value === (PRONOUNS.includes(sheet.pronoun) ? sheet.pronoun : PRONOUNS[0]) })),
+        genders: GENDERS.map((value) => ({ value, label: t(`Gender.${value}`), name: t(`Gender.${value}Name`), on: value === (sheet.gender === "m" ? "m" : "f") })),
         profession: professionOf(actor),
         // an Ancestry stands where the Profession is printed (the playtest Ancestry rules); an origin item decides it once there is one
         origin: (originItem?.system.kind ?? sheet.origin) === "ancestry" ? "ancestry" : "profession",

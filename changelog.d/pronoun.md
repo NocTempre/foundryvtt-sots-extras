@@ -1,1 +1,0 @@
-- Hero sheet: She or He, beside True Name, puts the Stealth Talent's printed name in the hero's pronoun. A Talent name typed by hand stays as typed.

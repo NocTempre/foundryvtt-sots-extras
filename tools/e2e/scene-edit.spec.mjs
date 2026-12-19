@@ -190,6 +190,8 @@ test("a scene built by hand: number, type, links and its clues", async ({ gm }) 
       await gm.locator("#scene-navigation select[name=adventure]").selectOption(ids[1]);
       await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "stage").adventure)).toBe(ids[1]);
       await gm.locator("#scene-navigation select[name=adventure]").selectOption(ids[0]);
+      await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "stage").adventure)).toBe(ids[0]);
+      await expect(screen.locator(".sots-scene-head .sots-dashboard-n")).toHaveText("2");
       // the scene navigation adds a scene to the running adventure, opened to prepare
       await gm.locator("[data-sots-nav=scene]").click();
       await expect(screen.locator(".sots-scene-head .sots-dashboard-n")).toHaveText("3");

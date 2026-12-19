@@ -81,9 +81,10 @@ test("phase 0: enter, roll and track a hero and a foe, and it all persists", asy
   await setMost(hero.locator(".sots-track", { hasText: "Health" }), 10, rated("Health"));
   await setMost(hero.locator(".sots-track", { hasText: "Morale" }), 8, rated("Morale"));
   // the printed Profession box can hold an Ancestry instead
+  await expect(hero.locator(".sots-own")).toHaveCount(0);
   await hero.locator(".sots-origin").selectOption("ancestry");
   await expect(hero.locator(".sots-origin")).toHaveValue("ancestry");
-  // abilities: one taken off (after asking), one added to a printed group, a group of the hero's own, a row dragged up
+  // abilities: one taken off (after asking), one added to a printed group, one to the Ancestry's, a row dragged up
   const warrior = hero.locator("[data-category=Warrior]");
   await warrior.locator(".sots-row", { hasText: "Wilderness Mastery" }).hover();
   await warrior.locator(".sots-row", { hasText: "Wilderness Mastery" }).locator("[data-action=removeAbility]").click();
@@ -92,14 +93,13 @@ test("phase 0: enter, roll and track a hero and a foe, and it all persists", asy
   await warrior.hover();
   await warrior.locator("[data-action=addAbility]").click();
   await expect(warrior.locator(".sots-row", { hasText: "New ability" })).toHaveCount(1);
-  await hero.locator("[data-action=addGroup]").click();
-  const own = hero.locator(".sots-own [data-category]");
+  // an Ancestry comes with a box for its own ability, in the room under Social; a Profession has none
+  const own = hero.locator("[data-category=Social] + .sots-own [data-category=Ancestry]");
   await expect(own).toHaveCount(1);
-  await own.locator("input.sots-grouptitle").fill("Ancestry");
-  await own.locator("input.sots-grouptitle").press("Tab");
-  await expect(hero.locator("[data-category=Ancestry] .sots-row")).toHaveCount(1);
-  // it stands in the room under Social
-  await expect(hero.locator("[data-category=Social] + .sots-own [data-category=Ancestry]")).toHaveCount(1);
+  await expect(own.locator(".sots-row")).toHaveCount(0);
+  await own.hover();
+  await own.locator("[data-action=addAbility]").click();
+  await expect(own.locator(".sots-row")).toHaveCount(1);
   await gm.evaluate(async () => {
     for (const app of /** @type {any} */ (foundry).applications.instances.values()) if (app.document?.documentName === "Item") await app.close();
   });

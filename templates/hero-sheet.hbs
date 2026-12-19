@@ -18,12 +18,9 @@
 
   <div class="sots-tabs-body">
     <section class="tab sots-tab is-abilities" data-tab="abilities" data-group="primary">
-      {{#if (or editable missing)}}
+      {{#if missing}}
       <div class="sots-toolbar">
-        {{#if editable}}<button type="button" data-action="addGroup"><i class="fa-solid fa-plus"></i> {{localize "SOTS-EXTRAS.Sheet.AddGroup"}}</button>{{/if}}
-        {{#if missing}}
         <button type="button" data-action="addAbilities"><i class="fa-solid fa-plus"></i> {{localize "SOTS-EXTRAS.Sheet.AddAbilities"}}</button>
-        {{/if}}
       </div>
       {{/if}}
       {{#if unimported}}

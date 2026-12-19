@@ -219,7 +219,6 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       addAbilities: HeroSheet.guard(HeroSheet.#onAddAbilities),
       addAbility: HeroSheet.guard(HeroSheet.#onAddAbility),
       removeAbility: HeroSheet.guard(HeroSheet.#onRemoveAbility),
-      addGroup: HeroSheet.guard(HeroSheet.#onAddGroup),
       mark: HeroSheet.guard(HeroSheet.#onMark),
       partyPool: HeroSheet.#onPartyPool,
       addPartyPool: HeroSheet.#onAddPartyPool,
@@ -295,7 +294,11 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
     const investigative = placed("investigativeAbility").map((r) => ({ ...r, notes: noteOf(r) }));
     const folded = new Set(foldedGroups());
     // the groups in the order the ability groups table keeps (the blank sheet's, until the GM changes it)
-    const groups = /** @type {{group: string, printed: boolean, rows: any[]}[]} */ (groupAbilities(investigative, abilityGroups("investigative").map((g) => g.name))).map((g) => ({
+    const placedIn = /** @type {{group: string, printed: boolean, rows: any[]}[]} */ (groupAbilities(investigative, abilityGroups("investigative").map((g) => g.name)));
+    // a hero with an Ancestry has a box for its own ability, empty until it is added or dropped in
+    const ancestry = (originItem?.system.kind ?? sheet.origin) === "ancestry";
+    if (ancestry && placedIn.every((g) => g.printed)) placedIn.push({ group: t("Ancestry"), printed: false, rows: [] });
+    const groups = placedIn.map((g) => ({
       ...g,
       folded: folded.has(g.group),
       // a group of the hero's own (an Ancestry's) takes the palette's Ancestry colour
@@ -362,7 +365,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
         genders: GENDERS.map((value) => ({ value, label: t(`Gender.${value}`), name: t(`Gender.${value}Name`), on: value === (sheet.gender === "m" ? "m" : "f") })),
         profession: professionOf(actor),
         // an Ancestry stands where the Profession is printed (the playtest Ancestry rules); an origin item decides it once there is one
-        origin: (originItem?.system.kind ?? sheet.origin) === "ancestry" ? "ancestry" : "profession",
+        origin: ancestry ? "ancestry" : "profession",
         originItem: originItem ? { id: originItem.id, name: String(originItem.name) } : null,
         adjectives: sheet.adjectives ?? "",
         best: read("best", sheet.best),
@@ -734,15 +737,6 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
   static async #onAddAbility(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
     const box = /** @type {HTMLElement | null} */ (target.closest("[data-category]"));
     if (box) await this.#newAbility(String(box.dataset.type), String(box.dataset.category));
-  }
-
-  /** A group of the hero's own, under the printed ones, with a first ability in it. */
-  /** @this {HeroSheet} */
-  static async #onAddGroup() {
-    const taken = new Set(/** @type {any} */ (this.document).items.map((/** @type {any} */ i) => i.system.categoryId));
-    let name = t("NewGroup");
-    for (let n = 2; taken.has(name); n++) name = `${t("NewGroup")} ${n}`;
-    await this.#newAbility("investigativeAbility", name);
   }
 
   /**

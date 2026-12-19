@@ -62,6 +62,26 @@ npm install
 npm run build:packs
 ```
 
+## Where to get the books
+
+- ***Losing Face***, the adventure this release plays, is free (pay what you
+  want) from [Pelgrane Press's page of free adventures](https://pelgranepress.com/2020/04/15/pay-what-you-want-for-free-rpg-day-adventures/).
+- ***Swords of the Serpentine***, the core book, direct from
+  [Pelgrane Press](https://pelgranepress.com/product/swords-of-the-serpentine/),
+  where the print book comes with the PDF, or as a PDF from
+  [DriveThruRPG](https://www.drivethrurpg.com/en/product/408716/swords-of-the-serpentine).
+- ***Brought to Light***, four one-shots:
+  [Pelgrane Press](https://pelgranepress.com/product/brought-to-light/) or
+  [DriveThruRPG](https://www.drivethrurpg.com/en/product/501338/brought-to-light).
+- ***Pillars Built on Sand***, a campaign:
+  [Pelgrane Press](https://pelgranepress.com/product/pillars-built-on-sand/).
+- Free on the web: Pelgrane's
+  [articles, adventure seeds and playtest rules](https://pelgranepress.com/category/products/swords-of-the-serpentine/)
+  for the game.
+
+The importer reads *Losing Face* today. It lists the other books too, stamped
+Coming Soon, each with a link to buy it.
+
 ## Bring your own book
 
 This module ships code and the names printed on the blank character sheet.

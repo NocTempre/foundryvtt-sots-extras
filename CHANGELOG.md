@@ -22,7 +22,8 @@ The first release: everything needed to play *Losing Face* from your own PDF.
 - **Quick references** for Difficulty, Health, Morale and Corruption, opened
   from the left-hand controls as windows.
 - **Importer** for *Losing Face*: rules values, heroes, foes, Allegiances,
-  scenes, clues and art, read from your own PDF into your world.
+  scenes, clues and art, read from your own PDF into your world. Its shelf
+  lists the game's other books too, with where to buy each.
 - **GUMSHOE preset and theme** for the game, applied on first load.
 - **Rules values** in one form: every number the automations use can be edited,
   and a blank one turns its automation off.

@@ -149,3 +149,17 @@ test("scenes and their leads; one-sided links fade, a scene with none is flagged
   assert.equal((svg.match(/stroke-dasharray="6 4"/g) ?? []).length, 1);
   assert.match(mapSvg(scenes, edgesOf(scenes), { solid: "S & s", faded: "F", dashed: "D" }, "Map"), /S &#38; s<\/text>/);
 });
+
+test("a bullet as tall as a heading is still a bullet", () => {
+  const run = (str, x, y, h = 10, w = 100) => ({ str, x, y, w, h });
+  const flow = { pages: /** @type {[number, number]} */ ([1, 1]), split: 300, top: 0, bottom: 800, headings: [32, 14, 13] };
+  const blocks = flowOf({ 1: [run("Clues", 60, 100, 14), run("\u2022", 60, 120, 13, 5), run("The bread is warm.", 72, 120), run("\u2022", 60, 134, 13, 5), run("The mill is shut.", 72, 134)] }, flow);
+  assert.deepEqual(blocks.map((b) => [b.level, b.text, Boolean(b.bullet)]), [[2, "Clues", false], [0, "The bread is warm.", true], [0, "The mill is shut.", true]]);
+});
+
+test("a title across the page is read after both columns above it", () => {
+  const run = (str, x, y, h = 10, w = 200) => ({ str, x, y, w, h });
+  const flow = { pages: /** @type {[number, number]} */ ([1, 1]), split: 300, top: 0, bottom: 800, headings: [32, 14, 13] };
+  const blocks = flowOf({ 1: [run("Left above.", 60, 100), run("Right above.", 320, 100), run("A Title", 150, 300, 32, 160), run("Goes On", 330, 300, 32, 120), run("Left below.", 60, 340), run("Right below.", 320, 340)] }, flow);
+  assert.deepEqual(blocks.map((b) => b.text), ["Left above. Right above.", "A Title Goes On", "Left below.", "Right below."]);
+});

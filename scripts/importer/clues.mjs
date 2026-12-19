@@ -11,7 +11,7 @@
  * @typedef {object} CluePatterns how the book writes a clue's head
  * @property {string} scene a chapter heading that opens a scene, its number in group 1
  * @property {string} general a lead anyone finds
- * @property {string} core the tag that marks a core clue
+ * @property {string} core the tag that marks a core clue; a condition printed inside it is group 1
  * @property {string} ally an Allegiance that finds a clue, before its name
  * @property {string} follow the bullet glyph of a follow-up clue
  * @property {string} any every ability of a group finds it, the group's name in group 1
@@ -89,8 +89,8 @@ export function clueHead(line, abilities, patterns) {
   for (;;) {
     const ally = rest.match(new RegExp(`^${patterns.ally}\\s*:\\s*`));
     if (ally) {
-      // an Allegiance's name runs to the next "or", comma, tag or colon
-      const name = rest.slice(ally[0].length).match(/^(.+?)(?=\s+or\s+|,|\s*\[|\s*:)/);
+      // an Allegiance's name runs to the next "or", comma, tag, bracket or colon
+      const name = rest.slice(ally[0].length).match(/^(.+?)(?=\s+or\s+|,|\s*\[|\s*\(|\s*:)/);
       if (!name) return null;
       allies.push(name[1].trim());
       rest = rest.slice(ally[0].length + name[1].length);
@@ -114,11 +114,17 @@ export function clueHead(line, abilities, patterns) {
     rest = rest.slice(sep[0].length);
   }
   if (!found.length && !allies.length) return null;
+  const tag = () => {
+    const m = rest.match(new RegExp(`^\\s*${patterns.core}`));
+    if (m) rest = rest.slice(m[0].length);
+    return m;
+  };
+  // the core tag first: a book may print it in brackets, as it does a condition
+  const early = tag();
   // a condition in brackets, such as only when the Heroes ask
-  const note = rest.match(/^\s*\(([^)]*)\)/);
-  if (note) rest = rest.slice(note[0].length);
-  const core = rest.match(new RegExp(`^\\s*${patterns.core}`));
-  if (core) rest = rest.slice(core[0].length);
+  const note = early?.[1] ? early : rest.match(/^\s*\(([^)]*)\)/);
+  if (note && note !== early) rest = rest.slice(note[0].length);
+  const core = early ?? tag();
   if (!/^\s*:/.test(rest)) return null;
   const clue = { abilities: [...new Set(found)], allegiances: allies, general: false, core: Boolean(core), together, ...split(rest.replace(/^\s*:\s*/, "")) };
   return note ? { ...clue, note: note[1].trim() } : clue;

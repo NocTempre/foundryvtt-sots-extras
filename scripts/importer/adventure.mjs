@@ -73,12 +73,36 @@ function gutterOf(runs, split) {
 /** A run that is a list's bullet: one character, not a letter or a digit. */
 const isBullet = (/** @type {Run} */ r) => r.str.trim().length === 1 && !/[\p{L}\p{N}]/u.test(r.str.trim());
 
+/** A row's height, by its text: some books print a bullet as tall as a heading. */
+const heightOf = (/** @type {Run[]} */ row) => {
+  const text = row.filter((r) => !isBullet(r));
+  return Math.max(...(text.length ? text : row).map((r) => r.h));
+};
+
 /**
  * Whether a run sits inside a box.
  * @param {Run} r
  * @param {Box} b
  */
 const inside = (r, b) => r.x >= b.x0 && r.x < b.x1 && r.y >= b.y0 && r.y <= b.y1;
+
+/**
+ * A page cut at the titles that run across its columns: what stands above a
+ * title is read, both columns, before the title and what stands below it.
+ * @param {Run[]} runs
+ * @param {number} gutter
+ * @param {(h: number) => number} levelOf
+ * @returns {{runs: Run[], title: Run[]}[]} each with the title it opens with
+ */
+function slicesOf(runs, gutter, levelOf) {
+  const large = runs.filter((r) => levelOf(r.h) === 1);
+  const rowAt = (/** @type {number} */ y) => large.filter((r) => Math.abs(r.y - y) <= SAME_LINE);
+  const cuts = [...new Set(large.map((r) => r.y))]
+    .filter((y) => Math.min(...rowAt(y).map((r) => r.x)) < gutter - 20 && Math.max(...rowAt(y).map((r) => r.x + r.w)) > gutter + 20)
+    .sort((a, b) => a - b);
+  const place = (/** @type {Run} */ r) => cuts.filter((y) => r.y >= y - SAME_LINE).length;
+  return Array.from({ length: cuts.length + 1 }, (_, i) => ({ runs: runs.filter((r) => place(r) === i), title: i ? rowAt(cuts[i - 1]) : [] })).filter((slice) => slice.runs.length);
+}
 
 /**
  * The adventure's text in reading order (each page's left column, then its
@@ -106,83 +130,85 @@ export function flowOf(pages, flow, skip = {}) {
   for (let n = flow.pages[0]; n <= flow.pages[1]; n++) {
     // lettering larger than the largest heading is a title drawn as art, not text to read
     const art = flow.headings[0] + 2;
-    const runs = (pages[n] ?? []).filter(
+    const printed = (pages[n] ?? []).filter(
       (r) => r.str.trim() && r.h <= art && r.y > flow.top && r.y < flow.bottom && !(skip[n] ?? []).some((b) => inside(r, b)),
     );
-    const gutter = gutterOf(runs, flow.split);
-    // a box across both columns (a sidebar) is read after them, so the columns' text runs on past it
-    // body lines across the gutter make a box; a heading alone across it is a title in the flow
-    const crosses = (/** @type {Run} */ r) => r.x < gutter - 20 && r.x + r.w > gutter + 20;
-    const lines = runs.filter((r) => crosses(r) && levelOf(r.h) === 0);
-    const across = new Set(lines.map((r) => Math.round(r.y))).size >= 3 ? lines : [];
-    const first = Math.min(...across.map((r) => r.y));
-    // the box's own heading sits just above its first line
-    const title = runs.filter((r) => crosses(r) && levelOf(r.h) > 0 && r.y < first && r.y > first - 40);
-    const top = Math.min(first, ...title.map((r) => r.y)) - SAME_LINE;
-    let bottom = Math.max(...across.map((r) => r.y)) + SAME_LINE;
-    // the box's last line can be short: it starts where the box's lines do, one line below
-    const inset = Math.min(...across.map((r) => r.x));
-    for (const r of [...runs].sort((p, q) => p.y - q.y)) {
-      if (r.y > bottom && r.y - bottom <= 16 && Math.abs(r.x - inset) <= 2) bottom = r.y + SAME_LINE;
-    }
-    const inBand = (/** @type {Run} */ r) => across.length > 0 && r.y >= top && r.y <= bottom;
-    for (const part of ["left", "right", "band"]) {
-      const column = runs
-        .filter((r) => (part === "band" ? inBand(r) : !inBand(r) && (part === "left" ? r.x < gutter : r.x >= gutter)))
-        .sort((a, b) => a.y - b.y || a.x - b.x);
-      /** @type {Run[][]} */
-      const rows = [];
-      for (const run of column) {
-        const row = rows.at(-1);
-        if (row && Math.abs(row[0].y - run.y) <= SAME_LINE) row.push(run);
-        else rows.push([run]);
+    const gutter = gutterOf(printed, flow.split);
+    for (const { runs, title: opener } of slicesOf(printed, gutter, levelOf)) {
+      // a box across both columns (a sidebar) is read after them, so the columns' text runs on past it
+      // body lines across the gutter make a box; a heading alone across it is a title in the flow
+      const crosses = (/** @type {Run} */ r) => r.x < gutter - 20 && r.x + r.w > gutter + 20;
+      const lines = runs.filter((r) => crosses(r) && levelOf(r.h) === 0);
+      const across = new Set(lines.map((r) => Math.round(r.y))).size >= 3 ? lines : [];
+      const first = Math.min(...across.map((r) => r.y));
+      // the box's own heading sits just above its first line
+      const title = runs.filter((r) => crosses(r) && levelOf(r.h) > 0 && r.y < first && r.y > first - 40);
+      const top = Math.min(first, ...title.map((r) => r.y)) - SAME_LINE;
+      let bottom = Math.max(...across.map((r) => r.y)) + SAME_LINE;
+      // the box's last line can be short: it starts where the box's lines do, one line below
+      const inset = Math.min(...across.map((r) => r.x));
+      for (const r of [...runs].sort((p, q) => p.y - q.y)) {
+        if (r.y > bottom && r.y - bottom <= 16 && Math.abs(r.x - inset) <= 2) bottom = r.y + SAME_LINE;
       }
-      for (const row of rows) row.sort((a, b) => a.x - b.x);
-      const body = rows.filter((row) => levelOf(Math.max(...row.map((r) => r.h))) === 0);
-      const edge = body.length ? Math.min(...body.map((row) => row[0].x)) : 0;
-      const right = body.length ? Math.max(...body.map((row) => row[row.length - 1].x + row[row.length - 1].w)) : 0;
-      /** where the line before started and ended: a line that ran to the column's edge carries on below */
-      let before = { x: -1, end: -1 };
-      const leading = median(body.slice(1).map((row, i) => row[0].y - body[i][0].y).filter((d) => d > 0)) || 13;
-      for (const row of rows) {
-        const level = levelOf(Math.max(...row.map((r) => r.h)));
-        const bullet = isBullet(row[0]);
-        const text = lineOf(bullet ? row.slice(1) : row);
-        if (!text) continue;
-        const prev = blocks.at(-1);
-        const gap = last ? row[0].y - last.y : Infinity;
-        const x = bullet ? (row[1]?.x ?? row[0].x) : row[0].x;
-        // the first line of a column finishing the sentence the last column left open
-        if (!level && !bullet && last === null && part !== "band" && open) {
-          open.text = open.text.endsWith("-") ? open.text + text : `${open.text} ${text}`;
-          hang = x;
-          before = { x, end: row[row.length - 1].x + row[row.length - 1].w };
+      const inBand = (/** @type {Run} */ r) => across.length > 0 && r.y >= top && r.y <= bottom;
+      for (const part of ["left", "right", "band"]) {
+        const column = runs
+          .filter((r) => (part === "band" ? inBand(r) : !inBand(r) && (part === "left" ? r.x < gutter || opener.includes(r) : r.x >= gutter && !opener.includes(r))))
+          .sort((a, b) => a.y - b.y || a.x - b.x);
+        /** @type {Run[][]} */
+        const rows = [];
+        for (const run of column) {
+          const row = rows.at(-1);
+          if (row && Math.abs(row[0].y - run.y) <= SAME_LINE) row.push(run);
+          else rows.push([run]);
+        }
+        for (const row of rows) row.sort((a, b) => a.x - b.x);
+        const body = rows.filter((row) => levelOf(heightOf(row)) === 0);
+        const edge = body.length ? Math.min(...body.map((row) => row[0].x)) : 0;
+        const right = body.length ? Math.max(...body.map((row) => row[row.length - 1].x + row[row.length - 1].w)) : 0;
+        /** where the line before started and ended: a line that ran to the column's edge carries on below */
+        let before = { x: -1, end: -1 };
+        const leading = median(body.slice(1).map((row, i) => row[0].y - body[i][0].y).filter((d) => d > 0)) || 13;
+        for (const row of rows) {
+          const level = levelOf(heightOf(row));
+          const bullet = isBullet(row[0]);
+          const text = lineOf(bullet ? row.slice(1) : row);
+          if (!text) continue;
+          const prev = blocks.at(-1);
+          const gap = last ? row[0].y - last.y : Infinity;
+          const x = bullet ? (row[1]?.x ?? row[0].x) : row[0].x;
+          // the first line of a column finishing the sentence the last column left open
+          if (!level && !bullet && last === null && part !== "band" && open) {
+            open.text = open.text.endsWith("-") ? open.text + text : `${open.text} ${text}`;
+            hang = x;
+            before = { x, end: row[row.length - 1].x + row[row.length - 1].w };
+            last = { level, y: row[0].y };
+            continue;
+          }
+          if (level) {
+            // a heading the page wrapped onto a second line is one heading
+            const height = Math.max(...row.map((r) => r.h));
+            if (prev && prev.level === level && /** @type {{level: number}|null} */ (last)?.level === level && gap > 0 && gap <= height * 1.3) prev.text += ` ${text}`;
+            else blocks.push({ level, text, page: n });
+            hang = -1;
+          } else {
+            const wide = last !== null && gap > leading * GAP;
+            const wraps = !wide && !bullet && ((hang >= 0 && Math.abs(x - hang) <= 2) || (!bullet && prev?.level === 0 && /** @type {{level: number}|null} */ (last)?.level === 0 && Math.abs(x - before.x) <= 1.5 && before.end >= right - FULL));
+            const starts = !wraps && (bullet || (last === null && opener.length > 0) || x - (before.x >= 0 ? before.x : edge) > INDENT || !prev || prev.level > 0 || wide);
+            if (starts) blocks.push(bullet ? { level: 0, text, page: n, bullet: row[0].str.trim() } : { level: 0, text, page: n });
+            else if (prev) prev.text = prev.text.endsWith("-") ? prev.text + text : `${prev.text} ${text}`;
+            if (bullet) hang = x;
+            else if (!wraps) hang = -1;
+            before = { x, end: row[row.length - 1].x + row[row.length - 1].w };
+          }
           last = { level, y: row[0].y };
-          continue;
         }
-        if (level) {
-          // a heading the page wrapped onto a second line is one heading
-          const height = Math.max(...row.map((r) => r.h));
-          if (prev && prev.level === level && /** @type {{level: number}|null} */ (last)?.level === level && gap > 0 && gap <= height * 1.3) prev.text += ` ${text}`;
-          else blocks.push({ level, text, page: n });
-          hang = -1;
-        } else {
-          const wide = last !== null && gap > leading * GAP;
-          const wraps = !wide && !bullet && ((hang >= 0 && Math.abs(x - hang) <= 2) || (!bullet && prev?.level === 0 && /** @type {{level: number}|null} */ (last)?.level === 0 && Math.abs(x - before.x) <= 1.5 && before.end >= right - FULL));
-          const starts = !wraps && (bullet || x - (before.x >= 0 ? before.x : edge) > INDENT || !prev || prev.level > 0 || wide);
-          if (starts) blocks.push(bullet ? { level: 0, text, page: n, bullet: row[0].str.trim() } : { level: 0, text, page: n });
-          else if (prev) prev.text = prev.text.endsWith("-") ? prev.text + text : `${prev.text} ${text}`;
-          if (bullet) hang = x;
-          else if (!wraps) hang = -1;
-          before = { x, end: row[row.length - 1].x + row[row.length - 1].w };
+        // a new column starts with no gap to measure
+        last = null;
+        if (part !== "band") {
+          const end = blocks.at(-1);
+          open = end && end.level === 0 && !ENDS.test(end.text) ? end : null;
         }
-        last = { level, y: row[0].y };
-      }
-      // a new column starts with no gap to measure
-      last = null;
-      if (part !== "band") {
-        const end = blocks.at(-1);
-        open = end && end.level === 0 && !ENDS.test(end.text) ? end : null;
       }
     }
   }

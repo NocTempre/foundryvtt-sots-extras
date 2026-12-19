@@ -5,7 +5,7 @@
  */
 import { poolOf, specialRows } from "../rules/specials.mjs";
 import { ABILITIES } from "../sheet/abilities.mjs";
-import { keyOf } from "../sheet/layout.mjs";
+import { CIRCLES, keyOf } from "../sheet/layout.mjs";
 
 /** Register fields that make a foe's attacks: the combat ability and what of the attack each fills. */
 const ATTACK = /** @type {Record<string, [string, "bonus"|"modifier"|"fixed"]>} */ ({
@@ -54,7 +54,8 @@ export function foeUpdate(values) {
       continue;
     }
     if (field === "health" || field === "morale") {
-      // a foe starts unhurt: its track full
+      // a foe starts unhurt: its track full, down to the low end the blank sheet prints
+      update[`system.resources.${field}.min`] = CIRCLES.trackMin;
       update[`system.resources.${field}.max`] = value;
       update[`system.resources.${field}.value`] = value;
     } else if (field === "name") update.name = String(value).replace(/\s*\n\s*/g, " ");

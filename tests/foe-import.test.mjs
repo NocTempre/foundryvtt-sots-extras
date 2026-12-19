@@ -7,6 +7,7 @@ test("a foe's values land on the foe sheet's own fields, its tracks full", () =>
   assert.deepEqual(update, {
     name: "A foe",
     "system.stats.hitThreshold": 4,
+    "system.resources.health.min": -12,
     "system.resources.health.max": 7,
     "system.resources.health.value": 7,
     "flags.sots-extras.foe.perHero.health": true,

@@ -98,3 +98,12 @@ test("a scene's revelation is the first paragraph under the heading the book giv
   assert.equal(scenes[0].revelation, "The bread is stale.");
   assert.equal(scenes[1].revelation, undefined);
 });
+
+test("a core tag in brackets is not read as a condition", () => {
+  const patterns = { ...PATTERNS, core: "\\(core lead(?:,\\s*([^)]*))?\\)" };
+  const read = (line) => { const c = clueHead(line, ABILITIES, patterns); return [c?.core, c?.note]; };
+  assert.deepEqual(read("Charm (core lead): Bread."), [true, undefined]);
+  assert.deepEqual(read("Charm (core lead, at night): Bread."), [true, "at night"]);
+  assert.deepEqual(read("Charm (at night): Bread."), [false, "at night"]);
+  assert.deepEqual(clueHead("Charm or Ally: Bakers (core lead): Bread.", ABILITIES, patterns)?.allegiances, ["Bakers"]);
+});

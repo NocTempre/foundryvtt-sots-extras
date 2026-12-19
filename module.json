@@ -1,7 +1,7 @@
 {
   "id": "sots-extras",
   "title": "Swords of the Serpentine: Extras",
-  "description": "Unofficial table aids for Swords of the Serpentine on the GUMSHOE system. Bring your own book: nothing from the book ships with this module.",
+  "description": "Unofficial table aids for Swords of the Serpentine on the GUMSHOE system. Bring your own book: nothing from the books ships with this module. Get them from <a href=\"https://pelgranepress.com/product-category/gumshoe/swords-of-the-serpentine/\">Pelgrane Press</a> (the print book comes with the PDF) or <a href=\"https://www.drivethrurpg.com/en/publisher/340/pelgrane-press\">DriveThruRPG</a> (PDF). The adventure <a href=\"https://pelgranepress.com/2020/04/15/pay-what-you-want-for-free-rpg-day-adventures/\">Losing Face</a> is free, and Pelgrane's <a href=\"https://pelgranepress.com/category/products/swords-of-the-serpentine/\">articles for the game</a> are on its site.",
   "version": "2026.12.18",
   "compatibility": {
     "minimum": "14",

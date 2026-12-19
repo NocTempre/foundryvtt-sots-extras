@@ -10,6 +10,7 @@ import { keyOf, sheetAbilities } from "../sheet/layout.mjs";
 import { ABILITIES, abilityKey } from "../sheet/abilities.mjs";
 import { linkHandouts } from "../adventure/handouts.mjs";
 import { add } from "../sheet/lists.mjs";
+import { BOOKS_SOLD } from "./books.mjs";
 import { chaptersOf, flowOf, scenesOf } from "./adventure.mjs";
 import { foesByScene, typedScenes } from "./clues.mjs";
 import { allegianceKey, allegiancesOf } from "./allegiance.mjs";
@@ -892,10 +893,16 @@ export class ImporterApp extends HandlebarsApplicationMixin(ApplicationV2) {
     if (!this.#book) this.#held = await held();
     const done = books();
     const art = library();
-    const shelf = this.#registers.map((r) => {
+    const ready = new Map(this.#registers.map((r) => {
       const last = done[r.book.id];
       const cover = art.find((e) => e.book === r.book.id && e.use === "ribbon") ?? art.find((e) => e.book === r.book.id && e.use === "cover");
-      return { id: r.book.id, label: r.book.label, cover: last ? (cover?.path ?? "") : "", imported: Boolean(last), held: this.#held.has(r.book.id), summary: last ? t("Summary", { art: String(last.art), foes: String(last.foes), heroes: String(last.heroes) }) : "", date: last ? new Date(last.at).toLocaleDateString() : "" };
+      return [r.book.id, { id: r.book.id, ready: true, label: r.book.label, cover: last ? (cover?.path ?? "") : "", imported: Boolean(last), held: this.#held.has(r.book.id), summary: last ? t("Summary", { art: String(last.art), foes: String(last.foes), heroes: String(last.heroes) }) : "", date: last ? new Date(last.at).toLocaleDateString() : "" }];
+    }));
+    // every book the game has, the ones the importer does not read yet too; each says where to get it until its PDF is on the server
+    const sold = new Map(BOOKS_SOLD.map((b) => [b.id, b]));
+    const shelf = [...new Set([...sold.keys(), ...ready.keys()])].map((id) => {
+      const b = sold.get(id);
+      return { id, label: b?.label ?? "", held: this.#held.has(id), ...ready.get(id), buy: this.#held.has(id) ? "" : (b?.buy ?? ""), buyTip: t(b?.free ? "BuyFree" : "BuyTip") };
     });
     const reg = this.#registers.find((r) => r.book.id === this.#book);
     const selected = this.#items.find((i) => i.key === this.#selected) ?? null;

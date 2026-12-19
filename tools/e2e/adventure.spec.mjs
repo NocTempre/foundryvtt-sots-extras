@@ -204,7 +204,7 @@ test("Losing Face plays from its first scene to its last", async ({ gm, player }
   const playerId = await player.evaluate(() => String(/** @type {any} */ (game).user.id));
   const was = await gm.evaluate((id) => {
     const g = /** @type {any} */ (game);
-    const kept = Object.fromEntries(["dashboard", "art", "themeArt", "rules", "partyPools"].map((k) => [k, g.settings.get("sots-extras", k)]));
+    const kept = Object.fromEntries(["dashboard", "stage", "art", "themeArt", "rules", "partyPools"].map((k) => [k, g.settings.get("sots-extras", k)]));
     const ids = (/** @type {any} */ c) => c.map((/** @type {any} */ x) => x.id);
     return { kept, scene: g.scenes.active?.id ?? null, character: g.users.get(id).character?.id ?? null, combats: ids(g.combats), messages: ids(g.messages) };
   }, playerId);
@@ -221,14 +221,17 @@ test("Losing Face plays from its first scene to its last", async ({ gm, player }
     const { hero, scenes } = await gm.evaluate(async ([id, sure]) => {
       const g = /** @type {any} */ (game);
       const pc = g.actors.find((/** @type {any} */ a) => a.type === "pc" && a.getFlag("sots-extras", "import")?.book === "lf");
-      const book = g.journal.find((/** @type {any} */ x) => x.getFlag("sots-extras", "adventure"));
+      const book = g.journal.find((/** @type {any} */ x) => x.getFlag("sots-extras", "adventure") && x.getFlag("sots-extras", "import")?.book === "lf");
       const list = g.modules.get("sots-extras").api.scenesOf(book);
       await pc.update({ [`ownership.${id}`]: 3 });
       await g.users.get(id).update({ character: pc.id });
       const pool = sure * list.filter((/** @type {any} */ s) => s.foes.length).length;
       await pc.items.find((/** @type {any} */ i) => i.name === "Warfare").update({ "system.rating": pool, "system.pool": pool });
       const { DashboardApp } = await import(new URL("/modules/sots-extras/scripts/dashboard/dashboard.mjs", location.href).href);
-      await new DashboardApp().render({ force: true });
+      // another book's adventure may be in the world too
+      const dashboard = new DashboardApp();
+      await dashboard.runAdventure(book.id);
+      await dashboard.render({ force: true });
       return { hero: { id: String(pc.id), name: String(pc.name) }, scenes: /** @type {{n: number, outs: number[], beats: number, clues: number, foes: number}[]} */ (list.map((/** @type {any} */ s) => ({ n: s.n, outs: s.outs, beats: s.sections.length, clues: s.sections.reduce((/** @type {number} */ sum, /** @type {any} */ x) => sum + x.clues.length, 0), foes: s.foes.length }))) };
     }, /** @type {const} */ ([playerId, SURE]));
     expect(scenes.map((s) => s.n)).toEqual([1, 2, 3, 4, 5]);

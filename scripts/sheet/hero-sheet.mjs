@@ -599,7 +599,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
     const item = /** @type {any} */ (this.document).items.get(String(target.dataset.itemId));
     const use = String(target.dataset.use);
     if (!item) return;
-    if (use === "attack") return rollTest(item);
+    if (use === "attack") return void (await rollTest(item));
     if (use === "heal") return healWith(item);
     if (use !== "announce") return;
     const esc = (/** @type {string} */ v) => foundry.utils.escapeHTML(v);

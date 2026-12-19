@@ -1,0 +1,2 @@
+- Contests, chases and races: the GM starts one from the quick references' tools, and a window on every seat keeps whose test is next, who is out, and who leads. Refresh tokens wait until a chase is over.
+- A hero can ask the others in on a test: they go along for a point each, or help with more.

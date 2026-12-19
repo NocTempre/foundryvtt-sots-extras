@@ -188,6 +188,10 @@
       "Raised": "Difficulty rises by {n} when rolled ({why}).",
       "Maneuver": "Maneuver (blank: an attack)",
       "FromPool": "Points from",
+      "FoeTest": "{name}, Difficulty {n}",
+      "AskOthers": "Ask the others in",
+      "Others": "others who cannot pay",
+      "Helped": "The others add {n} to the result.",
       "ManeuverHint": "the effect, such as: drops their weapon",
       "Corruption": "Corruption points for damage (a die +{n} each)",
       "Boost": "Investigative points for damage ({n} die each)",
@@ -322,6 +326,7 @@
       "Lost": "{name} fails the test with their allies: {track} loses {n}."
     },
     "Refresh": {
+      "Held": "Tokens wait until the chase is over.",
       "Pool": "the party pool",
       "Awarded": "{name} is defeated: {n} Refresh tokens go to {pool}.",
       "Defeated": "Defeated: give the tokens",

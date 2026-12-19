@@ -5197,6 +5197,39 @@
           },
           "pattern": "to (\\d+) per"
         },
+        "piggyback": {
+          "op": "value",
+          "page": 74,
+          "box": {
+            "x0": 300,
+            "y0": 124.9,
+            "x1": 580,
+            "y1": 132.9
+          },
+          "pattern": "increases by (\\d+)"
+        },
+        "chaseAction": {
+          "op": "value",
+          "page": 75,
+          "box": {
+            "x0": 300,
+            "y0": 111.9,
+            "x1": 580,
+            "y1": 119.9
+          },
+          "pattern": "by \\+(\\d+)"
+        },
+        "chaseTest": {
+          "op": "value",
+          "page": 75,
+          "box": {
+            "x0": 40,
+            "y0": 573,
+            "x1": 300,
+            "y1": 581
+          },
+          "pattern": "Difficulty (\\d+)"
+        },
         "wardDivisor": {
           "op": "value",
           "page": 92,

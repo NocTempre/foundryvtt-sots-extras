@@ -9,6 +9,7 @@ import { MODULE_ID } from "../sheet/pack.mjs";
 import { add } from "../sheet/lists.mjs";
 import { addTokens, changePartyPools, partyPools } from "../sheet/pools.mjs";
 import { onRelay, relay } from "../relay.mjs";
+import { chasing } from "./contest.mjs";
 import { rulesValues } from "./rules.mjs";
 
 const { DialogV2 } = foundry.applications.api;
@@ -88,6 +89,7 @@ export async function claimRefresh(actor, poolId) {
     ui.notifications?.info(t("NoRate"));
     return;
   }
+  if (chasing()) return void ui.notifications?.info(t("Held"));
   const pool = partyPools().find((p) => p.id === poolId);
   const abilities = (actor?.items ?? []).filter((/** @type {any} */ i) => i.type === "generalAbility" && !i.system.linkToResource && num(i.system.pool) < num(i.system.rating));
   if (!pool?.value || !abilities.length) {

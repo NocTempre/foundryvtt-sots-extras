@@ -11,7 +11,7 @@ import { rulesValues } from "./rules.mjs";
 import { getTable } from "./table-store.mjs";
 import { bandOf, bandPenalty, bandsEntered, edgesOf } from "./bands.mjs";
 import { failedBand, pastLast, recovered } from "./defeat.mjs";
-import { rollTest } from "../sheet/rolls.mjs";
+import { followTest } from "./follow.mjs";
 
 /** @typedef {import("./bands.mjs").Track} Track */
 
@@ -217,9 +217,6 @@ async function undoFall(message) {
   }));
 }
 
-/** The bands' tests under way: the track ability's uuid, to the band that calls for it. */
-const tests = new Map();
-
 /** @param {MouseEvent} event */
 function onClick(event) {
   const undo = /** @type {HTMLElement} */ (event.target)?.closest?.("[data-sots-band-undo]");
@@ -237,24 +234,14 @@ function onClick(event) {
   const actor = flag ? /** @type {any} */ (foundry.utils.fromUuidSync(flag.actor)) : null;
   const item = actor?.items?.find((/** @type {any} */ i) => trackOf(i) === flag.track);
   if (!item || !actor.isOwner) return;
-  tests.set(item.uuid, flag);
-  void rollTest(item, { difficulty: Number(button.dataset.difficulty) });
+  // failing it has its own consequences
+  void followTest(item, Number(button.dataset.difficulty), ({ passed }) => (passed ? null : failedBand(actor, flag.track, flag.band)));
 }
 
 export function registerBands() {
   // a fall's Undo is the GM's: other seats do not see it
   Hooks.on("renderChatMessageHTML", (/** @type {any} */ _message, /** @type {HTMLElement} */ html) => {
     if (!game.user?.isGM) html.querySelector("[data-sots-band-undo]")?.remove();
-  });
-  // a band's test, once it has a result: failing it has its own consequences
-  Hooks.on("createChatMessage", (/** @type {any} */ test, /** @type {any} */ _options, /** @type {string} */ userId) => {
-    const uuid = String(test.system?.abilityUuid ?? "");
-    const flag = tests.get(uuid);
-    if (!flag || userId !== game.user?.id || !test.rolls?.length) return;
-    tests.delete(uuid);
-    const base = test.system?.difficulty?.base;
-    const actor = /** @type {any} */ (foundry.utils.fromUuidSync(flag.actor));
-    if (actor && typeof base === "number" && Number(test.rolls[0].total) < base) void failedBand(actor, flag.track, flag.band);
   });
   Hooks.on("preUpdateItem", (/** @type {any} */ item, /** @type {any} */ changes, /** @type {any} */ options) => {
     if (trackOf(item) && changes?.system?.pool !== undefined) options.sotsTrackWas = Number(item.system.pool ?? 0);

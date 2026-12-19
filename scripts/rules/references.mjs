@@ -11,6 +11,7 @@
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { againstHeroes } from "./against.mjs";
 import { bandColumns } from "./bands.mjs";
+import { contest, contestsOffered, openContest } from "./contest.mjs";
 import { needs, pageOf, rulesValues } from "./rules.mjs";
 import { columnsOf } from "./table-schema.mjs";
 import { getTable, RULES_SETTING, TABLES } from "./table-store.mjs";
@@ -156,6 +157,8 @@ function group(controls) {
     name: id, title: `SOTS-EXTRAS.Reference.${id}.Title`, icon: `fa-solid ${icon}`, order, toggle: true, active: Boolean(panel(id)?.rendered),
     onChange: (/** @type {Event} */ _event, /** @type {boolean} */ active) => void (active ? new ReferenceApp(id).render({ force: true }) : panel(id)?.close()),
   }]));
+  // contests and chases are the GM's to start, and every seat's to look at while one runs
+  if (contest() || (game.user?.isGM && contestsOffered())) tools.contest = /** @type {any} */ ({ name: "contest", title: "SOTS-EXTRAS.Contest.Title", icon: "fa-solid fa-person-running", order: 50, button: true, onChange: () => void openContest() });
   controls[GROUP] = { name: GROUP, title: "SOTS-EXTRAS.Reference.Title", icon: "fa-solid fa-table-list", order: 100, visible: true, tools };
 }
 
@@ -165,6 +168,7 @@ export function registerReferences() {
   for (const hook of ["createActor", "updateActor", "deleteActor"]) Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ actor) => void (actor.type === "pc" && panel(AGAINST)?.render()));
   for (const hook of ["createSetting", "updateSetting"]) {
     Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ setting) => {
+      if (setting.key === `${MODULE_ID}.${RULES_SETTING}` && ui.controls) void /** @type {any} */ (ui.controls).render({ reset: true });
       if (setting.key === `${MODULE_ID}.${RULES_SETTING}`) for (const id of Object.keys(icons())) void panel(id)?.render();
     });
   }

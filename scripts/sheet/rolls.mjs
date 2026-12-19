@@ -32,6 +32,7 @@ import { fieldPenalty, reachOf } from "../rules/field.mjs";
 import { hasTag } from "../rules/fight-math.mjs";
 import { aidFor, alliesOf } from "../rules/teamwork.mjs";
 import { possessionBonus } from "../rules/defeat.mjs";
+import { askForHelp, mayAsk } from "../rules/assist.mjs";
 import { healWith, healsTrack } from "../rules/healing.mjs";
 
 const { DialogV2 } = foundry.applications.api;
@@ -53,13 +54,13 @@ const field = (label, name, value, attrs = {}) =>
  * @param {string} title
  * @param {string} content
  * @param {string} ok
- * @param {string} [other] a second way out of the dialog, answered as `{other: "true"}`
+ * @param {Record<string, string|undefined>} [others] other ways out of the dialog, each answered as `{<its key>: "true"}`
  * @returns {Promise<Record<string, string>|null>}
  */
-async function ask(title, content, ok, other) {
+async function ask(title, content, ok, others = {}) {
   const read = (/** @type {Event} */ _event, /** @type {any} */ button) => Object.fromEntries(new FormData(/** @type {HTMLFormElement} */ (button.form)).entries());
   const buttons = [{ action: "ok", label: ok, default: true, callback: read }];
-  if (other) buttons.push({ action: "other", label: other, default: false, callback: () => ({ other: "true" }) });
+  for (const [action, label] of Object.entries(others)) if (label) buttons.push({ action, label, default: false, callback: (event, button) => ({ ...read(event, button), [action]: "true" }) });
   const result = await DialogV2.wait(/** @type {any} */ ({
     window: { title },
     classes: ["sots-extras", "sots-roll-dialog"],
@@ -72,7 +73,8 @@ async function ask(title, content, ok, other) {
 
 /**
  * @param {any} item a General ability
- * @param {{difficulty?: number}} [options] a Difficulty to offer instead
+ * @param {{difficulty?: number, help?: {bonus: number, raise: number}}} [options] a Difficulty to offer instead, and what the others in on it do to the test
+ * @returns {Promise<boolean>} whether it was rolled, or will be once the others have answered
  */
 export async function rollTest(item, options = {}) {
   const pool = Math.max(0, Number(item.system.pool ?? 0));
@@ -102,7 +104,8 @@ export async function rollTest(item, options = {}) {
   // the hero's bands raise every General test but Health's and Morale's own; the dialog says by how much
   const none = { total: 0, parts: /** @type {string[]} */ ([]) };
   const [bands, hinder] = item.system.linkToResource ? [none, none] : [heroPenalty(actor), fieldPenalty(actor, combat ? hitTracks(role) : [])];
-  const raise = { total: bands.total + hinder.total, parts: [...bands.parts, ...hinder.parts] };
+  const help = options.help ?? { bonus: 0, raise: 0 };
+  const raise = { total: bands.total + hinder.total + help.raise, parts: [...bands.parts, ...hinder.parts, ...(help.raise ? [`${t("Others")} +${help.raise}`] : [])] };
   const rules = rulesValues();
   const heals = healsTrack(item);
   // the bonuses an attack may take, each offered once its rules value is set
@@ -122,19 +125,31 @@ export async function rollTest(item, options = {}) {
         : "") +
       (met ? `<p class="sots-roll-met">${esc(saysMet(met))}</p>` : "") +
       (raise.total ? `<p class="sots-roll-raise">${esc(t("Raised", { n: raise.total, why: raise.parts.join(", ") }))}</p>` : "") +
+      (help.bonus ? `<p class="sots-roll-aid">${esc(t("Helped", { n: help.bonus }))}</p>` : "") +
       choose(t("Best", { n: rules.bestBonus }), "best", best.map((e) => ({ id: e.id, label: e.text }))) +
       choose(t("Point", { n: pointBonus }), "point", points.map((/** @type {any} */ i) => ({ id: i.id, label: `${i.name} (${i.system.pool})` }))) +
       (combat && "maneuverLoss" in rules ? field(t("Maneuver"), "maneuver", "", { type: "text", placeholder: t("ManeuverHint") }) : "") +
       (combat ? teamField(actor) + damageFields(actor) : ""),
     t("Roll"),
     // Bind Wounds and Sway also spend points to restore a track: the second button
-    heals ? game.i18n?.format("SOTS-EXTRAS.Heal.Restore", { track: game.i18n?.localize(`SOTS-EXTRAS.Heal.${heals}`) }) : undefined,
+    // and others may be asked in on it, before they have been
+    {
+      heal: heals && !options.help ? game.i18n?.format("SOTS-EXTRAS.Heal.Restore", { track: game.i18n?.localize(`SOTS-EXTRAS.Heal.${heals}`) }) : undefined,
+      others: !combat && !item.system.linkToResource && !options.help && mayAsk(actor) ? t("AskOthers") : undefined,
+    },
   );
-  if (!got) return;
-  if (got.other) return healWith(item);
+  if (!got) return false;
+  if (got.heal) {
+    await healWith(item);
+    return false;
+  }
+  if (got.others) {
+    await askForHelp(item, Math.max(0, Math.trunc(Number(got.difficulty) || 0)));
+    return true;
+  }
   const spend = Math.max(0, Math.min(pool, Math.trunc(Number(got.spend) || 0)));
   const typed = String(got.difficulty ?? "").trim();
-  let bonus = 0;
+  let bonus = help.bonus;
   if (got.best && best.some((e) => e.id === got.best)) {
     bonus += rules.bestBonus;
     await inTurn(actor, () => actor.setFlag(MODULE_ID, "sheet", { best: update("best", actor.getFlag(MODULE_ID, "sheet")?.best, String(got.best), { mark: true }) }));
@@ -158,6 +173,7 @@ export async function rollTest(item, options = {}) {
   await item.system.testAbility(spend, [], sent);
   // a weapon that reloads is empty once it is shot
   if (weapon && hasTag([...weapon.system.tags], "reload")) await weapon.setFlag(MODULE_ID, "unloaded", true);
+  return true;
 }
 
 /**
@@ -356,6 +372,48 @@ export async function buyDice(actor, extra) {
   return { dice: bought * (per ?? 0) + points, flat: points * (bonus ?? 0) };
 }
 
+/** A foe's pools with something left in them. */
+const poolsOf = (/** @type {any} */ actor) => read("pools", actor.getFlag(MODULE_ID, "foe")?.pools).filter((p) => p.value > 0);
+
+/**
+ * The fields that spend one of a foe's pools on a roll.
+ * @param {ReturnType<typeof poolsOf>} pools
+ */
+const poolFields = (pools) =>
+  pools.length ? `<div class="form-group"><label>${esc(t("FromPool"))}</label><select name="pool">${pools.map((p) => `<option value="${esc(p.id)}">${esc(p.name)} (${p.value})</option>`).join("")}</select></div>` + field(t("Spend"), "spend", 0, { type: "number", min: 0, step: 1 }) : "";
+
+/**
+ * Takes what those fields said out of the pool.
+ * @param {any} actor
+ * @param {Record<string, string>} got
+ * @returns {Promise<number>} the points spent
+ */
+async function payPool(actor, got) {
+  const pool = poolsOf(actor).find((p) => p.id === got.pool);
+  const spent = pool ? Math.max(0, Math.min(pool.value, Math.trunc(Number(got.spend) || 0))) : 0;
+  if (pool && spent) {
+    await inTurn(actor, () => {
+      const now = actor.getFlag(MODULE_ID, "foe")?.pools;
+      return actor.setFlag(MODULE_ID, "foe", { pools: update("pools", now, pool.id, { value: (read("pools", now).find((p) => p.id === pool.id)?.value ?? 0) - spent }) });
+    });
+  }
+  return spent;
+}
+
+/**
+ * A foe's test of something other than an attack: 1d6 plus what the GM types and spends.
+ * @param {{actor: any, name: string, difficulty: number}} from
+ * @returns {Promise<number|null>} the result, or null when the window is closed
+ */
+export async function rollFoeTest({ actor, name, difficulty }) {
+  const got = await ask(t("TestTitle", { name: `${actor.name}: ${name}` }), field(t("Bonus"), "bonus", 0, { type: "number", step: 1 }) + poolFields(poolsOf(actor)), t("Roll"));
+  if (!got) return null;
+  const b = Math.trunc(Number(got.bonus) || 0) + (await payPool(actor, got));
+  const roll = await new foundry.dice.Roll(b ? `1d6 + ${b}` : "1d6").evaluate();
+  await roll.toMessage(/** @type {any} */ ({ speaker: foundry.documents.ChatMessage.getSpeaker({ actor }), flavor: t("FoeTest", { name, n: difficulty }) }));
+  return Number(roll.total);
+}
+
 /**
  * A foe's attack: 1d6 plus the bonus the foe sheet holds, with any extra the
  * roller types; the table reads the result against the target's Threshold.
@@ -365,26 +423,20 @@ export async function rollFoeAttack({ actor, name, ability, bonus, modifier = 0,
   const hinder = fieldPenalty(actor, tracks ?? []);
   const maneuvers = "maneuverLoss" in rulesValues();
   // a foe's pools may be spent on the attack, a point for a point, as a hero's ability is
-  const pools = read("pools", actor.getFlag(MODULE_ID, "foe")?.pools).filter((p) => p.value > 0);
+  const pools = poolsOf(actor);
   const target = targetsNow().length === 1 ? /** @type {any} */ (foundry.utils.fromUuidSync(targetsNow()[0].uuid))?.actor : null;
   const broken = maneuvers ? possessionBonus(target) : 0;
   const got = await ask(
     t("AttackTitle", { name }),
     field(t("Bonus"), "bonus", bonus, { type: "number", step: 1 }) +
-      (pools.length ? `<div class="form-group"><label>${esc(t("FromPool"))}</label><select name="pool">${pools.map((p) => `<option value="${esc(p.id)}">${esc(p.name)} (${p.value})</option>`).join("")}</select></div>` + field(t("Spend"), "spend", 0, { type: "number", min: 0, step: 1 }) : "") + (hinder.total ? `<p class="sots-roll-raise">${esc(t("Raised", { n: hinder.total, why: hinder.parts.join(", ") }))}</p>` : "") + (maneuvers ? field(t("Maneuver"), "maneuver", "", { type: "text", placeholder: t("ManeuverHint") }) : "") +
+      poolFields(pools) +
+      (hinder.total ? `<p class="sots-roll-raise">${esc(t("Raised", { n: hinder.total, why: hinder.parts.join(", ") }))}</p>` : "") + (maneuvers ? field(t("Maneuver"), "maneuver", "", { type: "text", placeholder: t("ManeuverHint") }) : "") +
       (broken ? `<div class="form-group"><label>${esc(game.i18n?.format("SOTS-EXTRAS.Defeat.Possession", { n: String(rulesValues().brokenBonus), name: target.name }) ?? "")}</label><input type="checkbox" name="possess"></div>` : "") +
       field(t("DamageModifier"), "damageModifier", 0, { type: "number", step: 1 }),
     t("Roll"),
   );
   if (!got) return;
-  const pool = pools.find((p) => p.id === got.pool);
-  const spent = pool ? Math.max(0, Math.min(pool.value, Math.trunc(Number(got.spend) || 0))) : 0;
-  if (pool && spent) {
-    await inTurn(actor, () => {
-      const now = actor.getFlag(MODULE_ID, "foe")?.pools;
-      return actor.setFlag(MODULE_ID, "foe", { pools: update("pools", now, pool.id, { value: (read("pools", now).find((p) => p.id === pool.id)?.value ?? 0) - spent }) });
-    });
-  }
+  const spent = await payPool(actor, got);
   const b = Math.trunc(Number(got.bonus) || 0) + spent + (got.possess ? broken : 0);
   const maneuver = String(got.maneuver ?? "").trim();
   await post(actor, b ? `1d6 + ${b}` : "1d6", t("AttackFlavor", { name }), { kind: "attack", ability, name, modifier, fixed, ...(spent ? { spent } : {}), ...(ranges?.length ? { ranges } : {}), ...(hinder.total ? { penalty: hinder.total, penaltyWhy: hinder.parts.join(", ") } : {}), extra: damageExtra(got), ...(maneuver ? { maneuver } : {}), ...(tracks ? { tracks } : {}), ...(dodgeable !== undefined ? { dodgeable } : {}), ...(route ? { route } : {}) });

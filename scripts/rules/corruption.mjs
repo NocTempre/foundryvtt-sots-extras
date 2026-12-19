@@ -9,6 +9,7 @@ import { MODULE_ID } from "../sheet/pack.mjs";
 import { roleOf } from "../sheet/abilities.mjs";
 import { rulesValues } from "./rules.mjs";
 import { rollTest } from "../sheet/rolls.mjs";
+import { followTest } from "./follow.mjs";
 
 const t = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Corruption.${key}`, data) ?? key;
 const esc = (/** @type {string} */ s) => foundry.utils.escapeHTML(String(s));
@@ -29,9 +30,6 @@ export const isCorruption = (item) => roleOf(item, MODULE_ID).corruption;
  * @param {"health"|"morale"} track
  */
 const trackItem = (actor, track) => actor?.items?.find((/** @type {any} */ i) => i.system?.linkToResource && i.system?.resourceId === track);
-
-/** Tests whose failure costs a track, by ability uuid, until their card is posted. */
-const losses = new Map();
 
 /**
  * Posts the choice that spending Corruption calls for.
@@ -95,35 +93,24 @@ function onClick(event) {
       ui.notifications?.warn(t("NoHero"));
       return;
     }
-    losses.set(morale.uuid, { n: Number(ally.dataset.loss) });
-    void rollTest(morale, { difficulty: Number(ally.dataset.sotsAllyTest) });
+    void followTest(morale, Number(ally.dataset.sotsAllyTest), ({ passed }) => (passed ? null : lose(morale, Number(ally.dataset.loss))));
   }
 }
 
 /**
- * A test that costs a track on failure: once its card is posted with a
- * result, a failure takes the loss.
- * @param {any} message
+ * The ally failed: the track takes the loss.
+ * @param {any} item the track's ability
+ * @param {number} n
  */
-async function onTest(message) {
-  const uuid = String(message.system?.abilityUuid ?? "");
-  const loss = losses.get(uuid);
-  if (!loss || !message.rolls?.length) return;
-  losses.delete(uuid);
-  const base = message.system?.difficulty?.base;
-  const item = /** @type {any} */ (foundry.utils.fromUuidSync(uuid));
-  if (typeof base !== "number" || !item || Number(message.rolls[0].total) >= base) return;
-  await item.update({ "system.pool": Number(item.system.pool ?? 0) - loss.n });
+async function lose(item, n) {
+  await item.update({ "system.pool": Number(item.system.pool ?? 0) - n });
   await foundry.documents.ChatMessage.create(/** @type {any} */ ({
     speaker: foundry.documents.ChatMessage.getSpeaker({ actor: item.parent }),
-    content: `<div class="sots-extras sots-corruption-card"><p>${esc(t("Lost", { name: item.parent?.name ?? "", n: loss.n, track: item.name }))}</p></div>`,
+    content: `<div class="sots-extras sots-corruption-card"><p>${esc(t("Lost", { name: item.parent?.name ?? "", n, track: item.name }))}</p></div>`,
   }));
 }
 
 export function registerCorruption() {
-  Hooks.on("createChatMessage", (/** @type {any} */ message, /** @type {any} */ _options, /** @type {string} */ userId) => {
-    if (userId === game.user?.id && message.type === "abilityTest") void onTest(message);
-  });
   Hooks.on("renderChatMessageHTML", (/** @type {any} */ message, /** @type {HTMLElement} */ html) => {
     // once the sorcerer has chosen, the choice stays and the other way closes
     const chose = message.getFlag(MODULE_ID, "corruption")?.chose;

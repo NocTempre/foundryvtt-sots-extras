@@ -10,12 +10,12 @@
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { lacksTrack } from "../sheet/layout.mjs";
 import { roleOf } from "../sheet/abilities.mjs";
-import { rollTest } from "../sheet/rolls.mjs";
 import { inTurn } from "../sheet/writes.mjs";
 import { onRelay, relay } from "../relay.mjs";
 import { combatantOf, fight } from "./field.mjs";
 import { takeBackRefresh } from "./refresh.mjs";
 import { myHero } from "./corruption.mjs";
+import { followTest } from "./follow.mjs";
 import { rulesValues } from "./rules.mjs";
 
 /** @typedef {"health"|"morale"} Track */
@@ -131,9 +131,6 @@ export async function recovered(actor, track, band) {
 /** How often a hero's Morale has been broken: what an attacker who would possess them gains. */
 export const possessionBonus = (/** @type {any} */ actor) => int(rulesValues().brokenBonus) * int(actor?.getFlag?.(MODULE_ID, "sheet")?.broken);
 
-/** Stabilizing tests under way: the ability's uuid, to the bleeding hero's. */
-const stabilizing = new Map();
-
 /** @param {MouseEvent} event */
 function onClick(event) {
   const button = /** @type {HTMLElement} */ (event.target)?.closest?.("[data-sots-stable], [data-sots-bleed], [data-sots-broken]");
@@ -144,8 +141,7 @@ function onClick(event) {
   if ("sotsStable" in button.dataset) {
     const item = myHero()?.items?.find((/** @type {any} */ i) => i.type === "generalAbility" && roleOf(i, MODULE_ID).heals === "health");
     if (!item) return void ui.notifications?.warn(t("NoHealer"), { console: false });
-    stabilizing.set(item.uuid, actor.uuid);
-    return void rollTest(item, { difficulty: int(rulesValues().stabilizeTest) });
+    return void followTest(item, int(rulesValues().stabilizeTest), ({ passed, message: test }) => (passed ? relay("stable", { actor: actor.uuid, test: test.id }) : null));
   }
   if ("sotsBleed" in button.dataset) return void (game.user?.isGM && bleed(actor));
   if (!actor.isOwner) return;
@@ -203,15 +199,6 @@ export function registerDefeat() {
   Hooks.on(/** @type {any} */ ("updateActorDelta"), (/** @type {any} */ delta, /** @type {any} */ changes) => void (changes.system?.resources && judge(delta.syntheticActor)));
   Hooks.on("renderChatMessageHTML", (/** @type {any} */ message, /** @type {HTMLElement} */ html) => liven(message, html));
   Hooks.once("ready", () => document.body.addEventListener("click", onClick));
-  // a test to stabilize someone, once it has a result
-  Hooks.on("createChatMessage", (/** @type {any} */ test, /** @type {any} */ _options, /** @type {string} */ userId) => {
-    const uuid = String(test.system?.abilityUuid ?? "");
-    const patient = stabilizing.get(uuid);
-    if (!patient || userId !== game.user?.id || !test.rolls?.length) return;
-    stabilizing.delete(uuid);
-    const base = test.system?.difficulty?.base;
-    if (typeof base === "number" && Number(test.rolls[0].total) >= base) void relay("stable", { actor: patient, test: test.id });
-  });
   onRelay("out", async (/** @type {any} */ data, /** @type {string} */ userId) => {
     const actor = /** @type {any} */ (foundry.utils.fromUuidSync(String(data?.actor)));
     const user = game.users?.get(userId);

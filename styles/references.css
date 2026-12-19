@@ -115,3 +115,76 @@
 .sots-extras.sots-reference .sots-reference-prose {
   text-align: left;
 }
+
+/* a contest, chase or race under way */
+.sots-extras.sots-contest .sots-contest-round {
+  margin: 0 0 0.375rem;
+  font-size: 1.125rem;
+  font-variant: small-caps;
+}
+
+.sots-extras.sots-contest .sots-contest-over {
+  margin: 0 0 0.375rem;
+  color: var(--sots-extras-ink);
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.sots-extras.sots-contest td i {
+  display: block;
+  font-size: 0.875rem;
+}
+
+.sots-extras.sots-contest input[type="number"] {
+  width: 3rem;
+  background: none;
+  border: 1px solid var(--sots-extras-ink);
+  color: inherit;
+  text-align: center;
+}
+
+.sots-extras.sots-contest button[data-action] {
+  width: auto;
+  min-height: 1.75rem;
+  background: var(--sots-extras-cream);
+  border: 1px solid var(--sots-extras-ink);
+  color: var(--sots-extras-text);
+}
+
+.sots-extras.sots-contest button[data-action][aria-pressed="true"],
+.sots-extras.sots-contest button[data-action="roll"] {
+  background: var(--sots-extras-ink);
+  color: var(--sots-extras-cream);
+}
+
+.sots-extras.sots-contest .sots-contest-this,
+.sots-extras.sots-contest .sots-contest-do {
+  white-space: nowrap;
+}
+
+.sots-extras.sots-contest tr.is-out td {
+  opacity: 0.55;
+}
+
+.sots-extras.sots-contest tr.is-now td {
+  background: var(--sots-extras-paper-deep);
+}
+
+.sots-extras.sots-contest .sots-contest-end {
+  margin-top: 0.5rem;
+}
+
+.sots-extras .sots-assist-card button {
+  width: 100%;
+  margin-top: 0.25rem;
+}
+
+.sots-extras .sots-assist-card .sots-assist-help {
+  display: flex;
+  gap: 0.25rem;
+  align-items: baseline;
+}
+
+.sots-extras .sots-assist-card input {
+  width: 3rem;
+}

@@ -44,8 +44,10 @@ export async function stageFight(gm, player, name, people) {
     const turns = await combat.createEmbeddedDocuments("Combatant", tokens.map((/** @type {any} */ t) => ({ tokenId: t.id, sceneId: scene.id, actorId: t.actorId })));
     await combat.startCombat();
     const { giveTurn } = await import(new URL("/modules/sots-extras/scripts/rules/initiative.mjs", location.href).href);
-    await giveTurn(combat, turns[0].id);
-    const byKey = (/** @type {any[]} */ docs, /** @type {string} */ k) => Object.fromEntries(/** @type {any[]} */ (people).map((p, i) => [p.key, docs[i][k]]));
+    // the server gives new documents back in no set order: each is found by its actor
+    const of = (/** @type {any[]} */ docs, /** @type {string} */ key) => docs.find((d) => d.actorId === actors[key]);
+    await giveTurn(combat, of(turns, /** @type {any[]} */ (people)[0].key).id);
+    const byKey = (/** @type {any[]} */ docs, /** @type {string} */ k) => Object.fromEntries(/** @type {any[]} */ (people).map((p) => [p.key, of(docs, p.key)[k]]));
     return { scene: scene.id, book: book.id, combat: combat.id, actors, turns: byKey(turns, "id"), tokens: byKey(tokens, "uuid") };
   }, /** @type {const} */ ([name, playerId, people]));
   for (const page of [gm, player]) {

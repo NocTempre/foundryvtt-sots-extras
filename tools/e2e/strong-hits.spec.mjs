@@ -93,14 +93,16 @@ test("a strong attack is a critical or strikes more foes, helps an ally, and a m
     }, [ids.actors.brute, ids.tokens.hero]);
     await gm.locator(".sots-roll-dialog [name=maneuver]").fill("falls down");
     await gm.locator(".sots-roll-dialog button[data-action=ok]").click();
-    const take = card.locator("[data-sots-maneuver=take]");
-    await expect(take).toBeVisible();
+    await expect(card.locator("[data-sots-maneuver=take]")).toBeVisible();
+    // the point spent posts a card of its own after this one
+    const shove = player.locator(`#sidebar .chat-message[data-message-id="${await card.getAttribute("data-message-id")}"]`);
+    const take = shove.locator("[data-sots-maneuver=take]");
     const n = Number((await take.textContent())?.match(/\d+/)?.[0]);
-    await card.locator("[data-sots-ease]").click();
+    await shove.locator("[data-sots-ease]").click();
     await dialog.locator("[name=point]").selectOption({ label: "Charm (2)" });
     await dialog.locator("button[data-action=ok]").click();
     await expect(take).toHaveText(`Take ${n - 3} Health instead`);
-    await card.screenshot({ path: "aia-tmp/shots/strong/maneuver.png" });
+    await shove.screenshot({ path: "aia-tmp/shots/strong/maneuver.png" });
     const health = () => gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).system.resources.health.value, ids.actors.hero);
     const before = await health();
     await take.click();

@@ -34,19 +34,31 @@ test("an unimported sheet points to the import; groups fold and stay folded, pag
     await expect(gm.locator("#sots-extras-importer .sots-importer-shelf")).toBeVisible();
     await gm.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-importer")?.close());
 
-    // every Talent shows under the General abilities: locked with the rating it needs, then unlocked with a Use
+    // every Talent's name stands once, under its circle: locked, hovering it says the rating it needs; unlocked, it is the button that uses it
     const talents = sheet.locator(".sots-talent");
     await expect(talents).toHaveCount(8);
-    await expect(sheet.locator(".sots-talent.is-open")).toHaveCount(0);
+    await expect(sheet.locator(".sots-talent.is-open, button.sots-talent")).toHaveCount(0);
+    await expect(talents.first()).toHaveAttribute("aria-label", /Unlocks at .+ \d/);
     await gm.evaluate(async (id) => {
       const pc = /** @type {any} */ (game).actors.get(id);
       await pc.items.find((/** @type {any} */ i) => i.name === "Stealth").update({ "system.rating": 8, "system.pool": 8 });
     }, ids.actor);
     const open = sheet.locator(".sots-talent.is-open");
     await expect(open).toHaveCount(1);
-    await open.locator("[data-action=talent]").click();
+    await open.and(sheet.locator("button[data-action=talent]")).click();
     await expect(gm.locator("#chat .chat-message, #chat-notifications .chat-message").last()).toContainText("uses");
-    await sheet.locator(".sots-talents").screenshot({ path: `${SHOTS}/talents.png` });
+    // Dodge, unlocked, is used from a hit's card: it is marked open and has nothing to press
+    await gm.evaluate(async (id) => {
+      const pc = /** @type {any} */ (game).actors.get(id);
+      const set = /** @type {Record<string, number>} */ ({ Athletics: 8, Sway: 8, Warfare: 9, Burglary: 3, Preparedness: 5 });
+      await pc.updateEmbeddedDocuments("Item", pc.items.filter((/** @type {any} */ i) => set[i.name]).map((/** @type {any} */ i) => ({ _id: i.id, "system.rating": set[i.name], "system.pool": set[i.name] })));
+    }, ids.actor);
+    await expect(sheet.locator("button.sots-talent")).toHaveCount(3);
+    await expect(sheet.locator("span.sots-talent.is-open")).toHaveText("Dodge");
+    // no name runs into the row under it
+    const clash = await sheet.locator(".sots-grow-row").evaluateAll((rows) => rows.slice(0, -1).filter((r, i) => (r.querySelector(".sots-talent")?.getBoundingClientRect().bottom ?? 0) > (rows[i + 1]?.querySelector(".sots-pip")?.getBoundingClientRect().top ?? Infinity)).length);
+    expect(clash, "Talent names over the next row's circles").toBe(0);
+    await sheet.locator(".sots-general").screenshot({ path: `${SHOTS}/talents.png` });
 
     // a group folds under its title, and stays folded when the sheet is drawn again
     const social = sheet.locator(".sots-group").first();

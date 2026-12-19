@@ -300,29 +300,27 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const general = /** @type {any[]} */ (groupAbilities(generalItems, ["General"])[0].rows).map(({ item, ...r }) => {
       // the Talent's name is the system's unlock, as the GM edits it; a linked Talent item gives its page
       const linked = talentOf(item);
-      const talent = String(item.system.unlocks?.[0]?.description || ability(r.key)?.talent || "");
+      const name = String(item.system.unlocks?.[0]?.description || ability(r.key)?.talent || "");
+      const role = roleOf(item, MODULE_ID);
+      const combat = role.hurts.length > 0;
+      const notes = noteOf({ ...r, item });
+      // the Talent's circle: the rules' rank, else the rank the ability item keeps
+      const at = Number(rulesValues().talentRank ?? item.system.unlocks?.[0]?.rating ?? TALENT_CIRCLE);
+      const open = r.rating >= at;
+      // what using it does depends on the ability
+      const use = role.talentUse === "dodge" ? "card" : role.talentUse === "heal" ? "heal" : combat ? "attack" : "announce";
+      const hint = open ? t(`Talent.${use}`) : t("Talent.At", { ability: r.name, n: String(at) });
+      const talent = name ? { id: r.id, name, ability: r.name, tip: `${refNote(linked?.system?.ref) ?? notes ?? ""}<p class="sots-talent-hint">${foundry.utils.escapeHTML(hint)}</p>`, open, use, usable: open && use !== "card", hint, label: `${name}: ${hint}` } : null;
       return {
         ...r,
         talent,
-        talentNotes: refNote(linked?.system?.ref),
-        combat: roleOf(item, MODULE_ID).hurts.length > 0,
+        combat,
         weapon: weaponLine(weaponOf(this.document, r.key)),
-        talentUse: roleOf(item, MODULE_ID).talentUse,
-        notes: noteOf({ ...r, item }),
+        notes,
         box: Boolean(sheet.boxes?.[r.key]),
-        // the Talent's circle: the rules' rank, else the rank the ability item keeps
-        circles: circles(CIRCLES.general, r.rating, r.pool).map((c) => ({ ...c, talent: talent && c.n === (rulesValues().talentRank ?? Number(item.system.unlocks?.[0]?.rating ?? TALENT_CIRCLE)) ? talent : "" })),
+        circles: circles(CIRCLES.general, r.rating, r.pool).map((c) => ({ ...c, talent: c.n === at ? talent : null })),
       };
     });
-    // each Talent, unlocked at its rank or not yet: what using it does depends on the ability
-    const rank = (/** @type {any} */ r) => Number(rulesValues().talentRank ?? r.unlocks ?? TALENT_CIRCLE);
-    const talents = general
-      .filter((r) => r.talent)
-      .map((r) => {
-        const at = rank({ unlocks: actor.items.get(r.id)?.system.unlocks?.[0]?.rating });
-        const use = r.talentUse === "dodge" ? "card" : r.talentUse === "heal" ? "heal" : r.combat ? "attack" : "announce";
-        return { id: r.id, name: r.talent, ability: r.name, notes: r.talentNotes ?? r.notes, open: r.rating >= at, at, use, usable: use !== "card", hint: t(`Talent.${use}`) };
-      });
     const stats = actor.system.stats ?? {};
     const bands = heroBands(actor);
     const lasting = /** @type {Record<string, number>} */ (actor.getFlag(MODULE_ID, "lasting") ?? {});
@@ -351,7 +349,6 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       editable: this.isEditable,
       // nothing imported this user can read: the sheet says where its reminders and names come from
       unimported: !actor.items.some((/** @type {any} */ i) => pageNote(i)),
-      talents,
       sheet: {
         trueName: Boolean(sheet.trueName),
         profession: professionOf(actor),
@@ -395,7 +392,7 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       mini: Boolean(minis()[actor.id]),
       fightTracks: tracks.filter((r) => !r.missing).map((r) => ({ key: r.key, name: r.name, pool: r.pool, rating: r.rating, pips: pips(r.pool, r.rating) })),
       miniAbilities: [...investigative, ...generalItems].filter((r) => r.rating > 0).map((r) => ({ id: r.id, name: r.name, circles: circles(r.rating, r.rating, r.pool) })),
-      miniTalents: talents.filter((x) => x.open),
+      miniTalents: general.map((r) => r.talent).filter((x) => x?.open),
       clues: byScene(foundClues(actor).map((/** @type {any} */ i) => ({ id: i.id, name: String(i.name), text: String(i.system.text ?? ""), scene: i.system.scene ?? null, book: String(i.system.book ?? "") }))).map((g) => ({
         title: sceneTitle(g.clues[0].book, g.scene),
         clues: g.clues,

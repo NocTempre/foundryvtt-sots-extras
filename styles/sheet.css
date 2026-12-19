@@ -559,18 +559,61 @@
   justify-content: center;
 }
 
-/* the Talent's name in small print under its circle, as the printed sheet sets it */
-.sots-extras .sots-talent-name {
+/* the Talent's name under its circle: in grey until it unlocks, then red, or a button where there is something to use */
+.sots-extras .sots-talent {
   position: absolute;
-  top: 100%;
+  top: calc(100% + 1px);
   left: 50%;
-  color: var(--sots-extras-text);
-  font-family: Arial, sans-serif;
-  font-size: 0.75rem;
-  line-height: 1;
+  color: #6b625a;
+  font: italic 400 0.875rem/1.125rem "EB Garamond", serif;
   white-space: nowrap;
   transform: translateX(-50%);
-  pointer-events: none;
+}
+
+.sots-extras span.sots-talent.is-open {
+  color: var(--sots-extras-talent);
+  font-style: normal;
+  font-weight: 600;
+}
+
+.sots-extras button.sots-talent {
+  top: calc(100% + 2px);
+  width: auto;
+  height: auto;
+  min-height: 0;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 0;
+  background: var(--sots-extras-ink);
+  color: #f8f1e4;
+  font: 600 0.9375rem/1.375rem "EB Garamond", serif;
+  clip-path: polygon(0.5rem 0, calc(100% - 0.5rem) 0, 100% 50%, calc(100% - 0.5rem) 100%, 0.5rem 100%, 0 50%);
+}
+
+.sots-extras button.sots-talent:hover,
+.sots-extras button.sots-talent:focus-visible {
+  outline: 0;
+  background: var(--sots-extras-talent);
+  box-shadow: none;
+}
+
+.sots-extras button.sots-talent:focus-visible {
+  text-decoration: underline;
+}
+
+/* a row makes room for the name under it */
+.sots-extras .sots-grow-row:has(.sots-talent) {
+  min-height: 1.25rem;
+  padding: 2px 0 1.125rem;
+}
+
+.sots-extras .sots-grow-row:has(button.sots-talent) {
+  padding-bottom: 1.5625rem;
+}
+
+.sots-extras .sots-talent-hint {
+  margin: 0.25rem 0 0;
+  font-style: italic;
 }
 
 .sots-extras .sots-allegiances {
@@ -2213,75 +2256,6 @@
 
 .sots-extras.sots-chat-pass .sots-pass-to button:disabled {
   opacity: 0.45;
-}
-
-/* The Talents strip under the General abilities: unlocked ones in oxblood, the rest faded with the rating they need */
-.sots-extras.sots-hero .sots-talents {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 0.375rem;
-  align-items: stretch;
-  margin-top: 0.375rem;
-  padding-top: 0.375rem;
-  border-top: 1px solid #b7ab97;
-}
-
-.sots-extras.sots-hero .sots-talents-title {
-  flex: 0 0 100%;
-  color: #6e1f1f;
-  font-family: "Uncial Antiqua", serif;
-  font-size: 0.8125rem;
-}
-
-.sots-extras.sots-hero .sots-talent {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  column-gap: 0.375rem;
-  align-items: center;
-  padding: 2px 0.375rem;
-  border: 1px solid #b7ab97;
-  background: #f8f5ee;
-  font-family: "EB Garamond", serif;
-  line-height: 1.15;
-}
-
-.sots-extras.sots-hero .sots-talent b {
-  font-size: 0.875rem;
-}
-
-.sots-extras.sots-hero .sots-talent small,
-.sots-extras.sots-hero .sots-talent em {
-  grid-column: 1;
-  color: #6b625a;
-  font-size: 0.8125rem;
-}
-
-.sots-extras.sots-hero .sots-talent.is-open {
-  border-color: #6e1f1f;
-  box-shadow: inset 0.1875rem 0 0 #6e1f1f;
-}
-
-.sots-extras.sots-hero .sots-talent.is-open small {
-  color: #6e1f1f;
-}
-
-.sots-extras.sots-hero .sots-talent.is-locked {
-  opacity: 0.55;
-}
-
-.sots-extras.sots-hero .sots-talent button[data-action] {
-  grid-row: 1 / span 2;
-  grid-column: 2;
-  width: auto;
-  min-height: 0;
-  padding: 0 0.5rem;
-  border: 0;
-  border-radius: 0;
-  background: #6e1f1f;
-  color: #f3ece0;
-  font-family: "EB Garamond", serif;
-  font-size: 0.8125rem;
-  line-height: 1.25rem;
 }
 
 /* The hero sheet's frame: a fixed top (who, portrait, Health and Morale), page tabs, and a page that scrolls */

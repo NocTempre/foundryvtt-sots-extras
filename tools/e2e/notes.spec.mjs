@@ -80,17 +80,18 @@ test("a Talent item dropped on a Talent names it and shows its page", async ({ g
       return item.uuid;
     }, /** @type {const} */ ([HERO2, JOURNAL, TALENT]));
     const sheet = gm.locator(".sots-hero:not(.sots-foe)");
-    const athletics = sheet.locator(".sots-talent", { hasText: "Athletics" });
-    await expect(athletics.locator("b")).toHaveText("Dodge");
+    const athletics = sheet.locator(".sots-grow-row", { hasText: "Athletics" }).locator(".sots-talent");
+    await expect(athletics).toHaveText("Dodge");
     const drop = await gm.evaluateHandle((u) => {
       const dt = new DataTransfer();
       dt.setData("text/plain", JSON.stringify({ type: "Item", uuid: u }));
       return dt;
     }, uuid);
     await athletics.dispatchEvent("drop", { dataTransfer: drop });
-    await expect(athletics.locator("b")).toHaveText(TALENT);
+    await expect(athletics).toHaveText(TALENT);
     await athletics.hover();
-    await expect(gm.locator("#tooltip.sots-note-tip")).toHaveText("Made-up note on a leap.");
+    await expect(gm.locator("#tooltip.sots-note-tip")).toContainText("Made-up note on a leap.");
+    await expect(gm.locator("#tooltip.sots-note-tip .sots-talent-hint")).toHaveText("Unlocks at Athletics 8");
   } finally {
     await gm.evaluate(async ([hero, journal, talent]) => {
       const g = /** @type {any} */ (game);

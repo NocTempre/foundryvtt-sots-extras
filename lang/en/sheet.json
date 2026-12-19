@@ -36,8 +36,7 @@
       "TypeIt": "type them",
       "Talent": {
         "Title": "Talents",
-        "Open": "unlocked",
-        "At": "unlocks at {n}",
+        "At": "Unlocks at {ability} {n}",
         "Use": "Use",
         "card": "Dodge from a hit's card",
         "heal": "Heal yourself at the full rate",

@@ -219,14 +219,14 @@ export async function rollTest(item, options = {}) {
  * @returns {{id: string, n: number, label: string}[]}
  */
 function watchers() {
-  const targeted = targetsNow().map((x) => /** @type {any} */ (foundry.utils.fromUuidSync(x.uuid))?.actor);
-  const placed = /** @type {any[]} */ (/** @type {any} */ (game.scenes)?.viewed?.tokens?.contents ?? []).filter((x) => !x.hidden).map((x) => x.actor);
-  const foes = new Map((targeted.length ? targeted : placed).filter((/** @type {any} */ a) => a?.type === "npc").map((/** @type {any} */ a) => [a.name, a]));
+  const targeted = targetsNow().map((x) => /** @type {any} */ (foundry.utils.fromUuidSync(x.uuid)));
+  const placed = /** @type {any[]} */ (/** @type {any} */ (game.scenes)?.viewed?.tokens?.contents ?? []).filter((x) => !x.hidden);
+  const foes = new Map((targeted.length ? targeted : placed).filter((/** @type {any} */ x) => x?.actor?.type === "npc").map((/** @type {any} */ x) => [x.name, x]));
   const signed = (/** @type {number} */ n) => (n < 0 ? `−${-n}` : `+${n}`);
-  return [...foes.values()].flatMap((a) => ["alertness", "stealth"].flatMap((what) => {
-    const stat = a.system.stats?.[what];
+  return [...foes.values()].flatMap((token) => ["alertness", "stealth"].flatMap((what) => {
+    const stat = token.actor.system.stats?.[what];
     const n = Math.trunc(Number(stat?.value ?? stat) || 0);
-    return n ? [{ id: `${a.id}:${what}`, n, label: t(`Watch.${what}`, { name: a.name, n: signed(n) }) }] : [];
+    return n ? [{ id: `${token.id}:${what}`, n, label: t(`Watch.${what}`, { name: token.name, n: signed(n) }) }] : [];
   }));
 }
 

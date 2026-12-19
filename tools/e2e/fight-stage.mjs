@@ -88,8 +88,12 @@ export async function strikeFight(gm, player, ids) {
 }
 
 /**
- * Aims a seat at one actor's token, by the fight's key.
+ * Aims a seat at one actor's token, by the fight's key. Core breaks on a
+ * target it has not drawn yet, which no click could reach: each is drawn first.
  * @param {Page} page
  * @param {string} uuid the token's
  */
-export const aimAt = (page, uuid) => page.evaluate((id) => { for (const x of /** @type {any} */ (globalThis).canvas.tokens.placeables) x.setTarget(x.document.uuid === id, { releaseOthers: false }); }, uuid);
+export const aimAt = async (page, uuid) => {
+  await page.waitForFunction(() => /** @type {any} */ (globalThis).canvas.tokens.placeables.every((/** @type {any} */ x) => x.targetArrows));
+  await page.evaluate((id) => { for (const x of /** @type {any} */ (globalThis).canvas.tokens.placeables) x.setTarget(x.document.uuid === id, { releaseOthers: false }); }, uuid);
+};

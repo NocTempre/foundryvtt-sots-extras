@@ -52,11 +52,16 @@ test("an Investigative point helps a General test, or stands firmer for a round"
       const foe = await /** @type {any} */ (foundry).documents.Actor.create({ name: `${name} goose`, type: "npc", system: { stats: { alertness: 3 } } });
       const scene = await /** @type {any} */ (foundry).documents.Scene.create({ name: `${name} yard`, width: 1000, height: 1000 });
       await scene.createEmbeddedDocuments("Token", [{ name: "goose", actorId: foe.id, x: 100, y: 100 }]);
-      await scene.view();
-    }, HERO);
+      return scene.id;
+    }, HERO).then(async (id) => {
+      const still = () => gm.waitForFunction(() => !(/** @type {any} */ (globalThis).canvas.loading));
+      await still();
+      await gm.evaluate((s) => /** @type {any} */ (game).scenes.get(s).view(), id);
+      await still();
+    });
     await sheet.locator(".sots-grow-row", { hasText: "Stealth" }).locator(".sots-name").click();
     await dialog.locator("[name=difficulty]").fill("6");
-    await dialog.locator("[name=watch]").selectOption({ label: `${HERO} goose on the lookout (+3)` });
+    await dialog.locator("[name=watch]").selectOption({ label: "goose on the lookout (+3)" });
     await expect(dialog.locator(".form-group", { has: gm.locator("[name=notice]") }).locator("label")).toHaveText("Noticing something (+4 Alertness)");
     await dialog.locator("[name=notice]").check();
     await gm.screenshot({ path: "aia-tmp/shots/watched.png" });
@@ -86,6 +91,7 @@ test("an Investigative point helps a General test, or stands firmer for a round"
     await expect.poll(() => now("armor")).toBe(1);
     expect(await now("hitThreshold")).toBe(3);
   } finally {
+    await gm.waitForFunction(() => !(/** @type {any} */ (globalThis).canvas.loading));
     await gm.evaluate(async ([name, rules, id]) => {
       const g = /** @type {any} */ (game);
       const F = /** @type {any} */ (foundry);

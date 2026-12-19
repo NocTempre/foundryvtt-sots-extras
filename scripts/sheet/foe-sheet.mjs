@@ -8,7 +8,8 @@
  * - Thresholds, Armor, Grit, Alertness and Stealth are the system's stats;
  * - notes and GM notes are the system's;
  * - each combat ability's bonus, damage modifier and note are flags, and so
- *   are the foe's pools of tokens, which the GM names, adds and removes;
+ *   are the foe's pools of tokens, which the GM names, adds and removes, and
+ *   the Threshold, Armor or Grit it has only at times (rules/foe-alt.mjs);
  * - its specials are ability items (ability-item.mjs), each a row the GM edits like the
  *   pools: a name, a cost, the pool that pays it and a note, with a button
  *   that uses it.
@@ -27,6 +28,7 @@ import { pickPortrait } from "./art-picker.mjs";
 import { RedrawsParts } from "./parts.mjs";
 import { inTurn, KeepsTyping, saidOnly } from "./writes.mjs";
 import { sizeForFont } from "./scale.mjs";
+import { ALT_STATS } from "../rules/foe-alt.mjs";
 import { namesView } from "../rules/names.mjs";
 
 
@@ -34,6 +36,8 @@ const FOE = "foe";
 /** The abilities an attack may roll with: the General ones. */
 const GENERAL_KEYS = ABILITIES.filter((a) => a.kind === "general");
 const num = (/** @type {unknown} */ v) => Math.trunc(Number(v) || 0);
+/** What each stat that may have another number is called. */
+const STAT_NAMES = /** @type {Record<string, string>} */ (Object.fromEntries(TRACKS.flatMap((x) => [[x.threshold, `${x.name} Threshold`], [x.soak, x.soakLabel]])));
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
@@ -67,6 +71,7 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
       pool: FoeSheet.#onPool,
       addPool: FoeSheet.#onAddPool,
       removePool: FoeSheet.#onRemovePool,
+      removeAlt: FoeSheet.#onRemoveAlt,
       addSpecial: FoeSheet.#onAddSpecial,
       removeItem: FoeSheet.#onRemoveItem,
       openItem: FoeSheet.#onOpenItem,
@@ -105,6 +110,7 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
         threshold, thresholdName: `${name} Threshold`, thresholdValue: num(stats[threshold]),
         soak, soakLabel, soakValue: num(stats[soak]),
       })),
+      ...this.#alts(foe),
       attacks: this.#items("attack").map((i) => ({ id: i.id, name: i.name, ability: i.system.ability, bonus: i.system.bonus, modifier: i.system.damage.modifier, fixed: i.system.damage.fixed, note: i.system.note, linked: Boolean(sourceOf(i) || i.system.ref) })),
       // the abilities a new attack may roll with, and each attack's, by key
       combatChoices: Object.fromEntries(GENERAL_KEYS.map((a) => [a.key, a.name])),
@@ -123,6 +129,24 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
       gmNotes: actor.system.gmNotes ?? "",
       names: game.user?.isGM ? namesView(actor) : null,
     });
+  }
+
+  /**
+   * The numbers the foe has only at times, and the stats that have none yet. A
+   * track it has none of has no such numbers either.
+   * @param {any} foe the foe's flags
+   */
+  #alts(foe) {
+    const stats = ALT_STATS.filter((key) => !TRACKS.some((x) => (x.threshold === key || x.soak === key) && lacksTrack(this.document, x.key)));
+    const free = this.isEditable ? stats.filter((key) => !foe.alt?.[key]) : [];
+    return {
+      alts: stats.filter((key) => foe.alt?.[key]).map((key) => {
+        const { n = null, when = "", on = false } = foe.alt[key];
+        const name = STAT_NAMES[key];
+        return { key, name, n, when, on, nowLabel: game.i18n?.format("SOTS-EXTRAS.Foe.Alt.Now", { name, n: String(n ?? "") }), numberLabel: game.i18n?.format("SOTS-EXTRAS.Foe.Alt.Number", { name }) };
+      }),
+      altChoices: free.length ? Object.fromEntries(free.map((key) => [key, STAT_NAMES[key]])) : null,
+    };
   }
 
   /**
@@ -348,6 +372,12 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
   }
 
   /** @this {FoeSheet} */
+  static async #onRemoveAlt(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    const key = target.closest("[data-entry]")?.getAttribute("data-entry") ?? "";
+    if (this.isEditable) await /** @type {any} */ (this.document).update({ [`flags.${MODULE_ID}.${FOE}.alt.${key}`]: new (/** @type {any} */ (foundry).data.operators.ForcedDeletion)() });
+  }
+
+  /** @this {FoeSheet} */
   static async #onAddPool() {
     if (this.isEditable) await this.#changePools((pools) => add("pools", pools, foundry.utils.randomID(), { name: "" }));
   }
@@ -373,6 +403,14 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
     if (el?.dataset?.addSpecial !== undefined) {
       const def = el.value ? game.items?.get(el.value) : null;
       if (def) await this.#takeItem(def);
+      return;
+    }
+    // a number the foe has only at times: a stat picked for one, or a part of one
+    if (el?.dataset?.addAlt !== undefined || el?.dataset?.altField) {
+      const key = el.dataset.altField ? (el.closest("[data-entry]")?.getAttribute("data-entry") ?? "") : el.value;
+      const part = el.dataset.altField ?? "on";
+      const value = part === "n" ? (el.value === "" ? null : Math.max(0, num(el.value))) : part === "on" ? el.checked === true : el.value;
+      if (this.isEditable && key) await /** @type {any} */ (this.document).update({ [`flags.${MODULE_ID}.${FOE}.alt.${key}.${part}`]: value });
       return;
     }
     const field = el?.dataset?.poolField ?? el?.dataset?.itemField;

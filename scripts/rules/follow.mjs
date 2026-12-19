@@ -15,10 +15,11 @@ const waiting = new Map();
  * @param {any} item the ability tested
  * @param {number} difficulty
  * @param {Then} then
+ * @param {{disease?: boolean}} [options] what else the test dialog is told
  */
-export async function followTest(item, difficulty, then) {
+export async function followTest(item, difficulty, then, options = {}) {
   waiting.set(item.uuid, then);
-  if (!(await rollTest(item, { difficulty })) && waiting.get(item.uuid) === then) waiting.delete(item.uuid);
+  if (!(await rollTest(item, { ...options, difficulty })) && waiting.get(item.uuid) === then) waiting.delete(item.uuid);
 }
 
 export function registerFollow() {

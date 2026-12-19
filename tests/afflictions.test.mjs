@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { affliction, ails, isGear, resistOf } from "../scripts/sheet/afflictions.mjs";
+import { affliction, ails, isGear, resistOf, resisted } from "../scripts/sheet/afflictions.mjs";
 
 const item = (/** @type {string} */ categoryId, fields = {}, flags = {}) => ({ id: "x", uuid: "u", name: "Thing", type: "equipment", system: { categoryId, fields }, flags: { "sots-extras": flags } });
 
@@ -25,4 +25,21 @@ test("a disease's stage stays within the stages it has", () => {
   assert.deepEqual([sick.stages, sick.stage, sick.stageText, sick.resist?.difficulty], [2, 2, "Barking.", 5]);
   assert.deepEqual(affliction(item("disease")).stages, 0);
   assert.deepEqual(affliction(item("curse", { power: 3, effect: "Hops." })).lines, [{ field: "effect", text: "Hops." }]);
+});
+
+test("the test to resist moves a disease a stage, within the stages it has", () => {
+  const sick = (/** @type {number} */ stage) => affliction(item("disease", { stage1: "Sneezing.", stage2: "Barking." }, { stage }));
+  assert.deepEqual([resisted(sick(1), true), resisted(sick(1), false)], [{ stage: 0 }, { stage: 2 }]);
+  assert.deepEqual([resisted(sick(0), true), resisted(sick(2), false)], [null, null]);
+  assert.equal(resisted(affliction(item("disease")), false), null);
+});
+
+test("a poison settles into one effect, and shows only that", () => {
+  const fields = { onset: "At once", test: "Difficulty 4 Morale", minor: "Hiccups.", severe: "Louder hiccups." };
+  const taken = affliction(item("poison", fields));
+  assert.deepEqual([resisted(taken, true), resisted(taken, false)], [{ effect: "minor" }, { effect: "severe" }]);
+  const held = affliction(item("poison", fields, { effect: "severe" }));
+  assert.deepEqual([held.resist, held.lines], [null, [{ field: "severe", text: "Louder hiccups." }]]);
+  assert.equal(resisted(held, true), null);
+  assert.equal(resisted(affliction(item("poison", { test: "Difficulty 4 Morale" })), true), null);
 });

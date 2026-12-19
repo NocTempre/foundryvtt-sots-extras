@@ -16,6 +16,7 @@
         </span>
         {{/if}}
         {{#if resist}}<button type="button" class="sots-tag" data-action="resist" data-track="{{resist.track}}" data-difficulty="{{resist.difficulty}}">{{resistLabel}}</button>{{/if}}
+        {{#if effect}}<button type="button" class="sots-step" data-action="unsettle" data-tooltip="{{localize 'SOTS-EXTRAS.Sheet.Ails.Unsettle'}}" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Ails.Unsettle'}}"><i class="fa-solid fa-rotate-left"></i></button>{{/if}}
       </div>
       {{#if stageText}}<p>{{stageText}}</p>{{/if}}
       {{#each lines}}<p><strong>{{label}}:</strong> {{text}}</p>{{/each}}

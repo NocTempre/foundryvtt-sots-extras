@@ -103,7 +103,8 @@ test("foes and heroes drop out of a fight and come back, and a wave comes in", a
     await expect.poll(() => gm.evaluate(() => { const m = /** @type {any} */ (game).messages.contents.at(-1); return [m.rolls[0]?.formula, m.getFlag("sots-extras", "card")?.spent]; })).toEqual(["1d6 + 6", 4]);
     expect(await gm.evaluate((uuid) => /** @type {any} */ (foundry).utils.fromUuidSync(uuid).actor.getFlag("sots-extras", "foe").pools[0].value, ids.tokens.boss)).toBe(2);
 
-    // another wave: two for each hero
+    // another wave: two for each hero, each on its own though the foe's sheet links its tokens
+    await gm.evaluate(([c, t]) => { const x = /** @type {any} */ (game).combats.get(c).combatants.get(t); return /** @type {any} */ (game).actors.get(x.actorId).update({ "prototypeToken.actorLink": true }); }, /** @type {const} */ ([ids.combat, ids.turns.mook]));
     const board = gm.locator("#sots-extras-carousel");
     await expect(board.locator("[data-action=wave]")).toHaveCount(0);
     await board.locator(`[data-combatant-id="${ids.turns.mook}"] .sots-carousel-face`).click();

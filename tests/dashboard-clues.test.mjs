@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { coreOwed, finders, heroOffers, reachable, tries, visibleClues } from "../scripts/dashboard/clue-state.mjs";
+import { coreOwed, finders, heroOffers, linkNames, reachable, tries, visibleClues } from "../scripts/dashboard/clue-state.mjs";
 
 /** @param {Partial<import("../scripts/importer/clues.mjs").Clue>} c */
 const clue = (c) => ({ id: "x", abilities: [], allegiances: [], general: false, core: false, together: false, text: "", ...c });
@@ -66,4 +66,16 @@ test("a hero's offers are the clues each of their abilities and Allegiances reac
   assert.deepEqual(offers.map((o) => [o.key, o.rating, o.clues.map((x) => x.clue.id)]), [["charm", 2, ["1", "2"]], ["ally:bakers", null, ["3"]], ["general", null, ["5"]]]);
   assert.deepEqual(offers[0].clues[1].needs, ["Taunt"]);
   assert.deepEqual(heroOffers(HEROES[1], clues, {}, NAMES).map((o) => o.key), ["taunt", "general"]);
+});
+
+test("a beat note links the people it names, longest name first, whole words only", () => {
+  const people = [
+    { uuid: "Actor.a", name: "Mara Venn" },
+    { uuid: "Actor.b", name: "Captain Mara Venn" },
+    { uuid: "Actor.c", name: "Ox" },
+    { uuid: "Actor.d", name: "Tobin" },
+  ];
+  const html = linkNames("Captain Mara Venn hails Tobin.\nTobinson <waits>.\n\nMara Venn & Ox", people);
+  assert.equal(html, "<p>@UUID[Actor.b]{Captain Mara Venn} hails @UUID[Actor.d]{Tobin}.<br>Tobinson &#60;waits&#62;.</p><p>@UUID[Actor.a]{Mara Venn} &#38; Ox</p>");
+  assert.equal(linkNames("Plain.", []), "<p>Plain.</p>");
 });

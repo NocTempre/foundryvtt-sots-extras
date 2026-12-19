@@ -1,10 +1,11 @@
+<div class="sots-screen-view">
+{{#if beats.length}}
+<nav class="sots-screen-beats" aria-label="{{localize "SOTS-EXTRAS.Screen.MapBeats" scene=scene.title}}">
+  {{#each beats}}<button type="button" class="is-{{state}}" data-action="beatTo" data-section="{{i}}" {{#if (eq state "current")}}aria-current="step"{{/if}}>{{#if place}}<i class="fa-solid fa-door-open" data-tooltip="{{localize "SOTS-EXTRAS.Beat.Place"}}"></i> {{/if}}{{label}}</button>{{/each}}
+</nav>
+{{/if}}
 {{#if map}}
 <section class="sots-screen-map is-{{map.kind}}" aria-label="{{localize "SOTS-EXTRAS.Screen.Map"}}">
-  {{#if map.beats.length}}
-  <ol class="sots-screen-beats" aria-label="{{localize "SOTS-EXTRAS.Screen.MapBeats" scene=map.scene}}">
-    {{#each map.beats}}<li class="is-{{state}}">{{title}}</li>{{/each}}
-  </ol>
-  {{/if}}
   {{#if map.picture}}
   <div class="sots-screen-mapkind" role="group">
     <button type="button" data-action="mapKind" data-kind="picture" aria-pressed="{{#if (eq map.kind "picture")}}true{{else}}false{{/if}}">{{localize "SOTS-EXTRAS.Picture.Show"}}</button>
@@ -43,3 +44,4 @@
 <p class="sots-screen-nothing">{{#if isGM}}{{localize "SOTS-EXTRAS.Screen.NothingGm"}}{{else}}{{localize "SOTS-EXTRAS.Screen.Nothing"}}{{/if}}</p>
 {{/if}}
 {{/if}}
+</div>

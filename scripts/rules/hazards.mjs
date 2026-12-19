@@ -11,6 +11,8 @@ import { relay } from "../relay.mjs";
 import { followTest } from "./follow.mjs";
 import { bandPenalty } from "./bands.mjs";
 import { airDifficulty, hazardFormula, hazardName } from "./hazard-math.mjs";
+import { blindOffered, blindStatus, isBlind } from "./blind.mjs";
+import { mark } from "./defeat.mjs";
 import { rulesValues } from "./rules.mjs";
 import { getTable } from "./table-store.mjs";
 
@@ -29,7 +31,7 @@ const airOffered = () => int(rulesValues().airTest) > 0;
 const healthOf = (/** @type {any} */ actor) => actor?.items?.find((/** @type {any} */ i) => i.system?.linkToResource && i.system?.resourceId === "health");
 
 /** Whether the world has any hazard's figures. */
-export const hazardsOffered = () => rows().length > 0 || airOffered();
+export const hazardsOffered = () => rows().length > 0 || airOffered() || blindOffered();
 
 /**
  * What heat or cold, and a first failure without air, add to a hero's tests.
@@ -44,14 +46,14 @@ export function exposureOf(actor) {
 
 /**
  * Who may be in it: the heroes, and whoever stands on the scene or is targeted.
- * @returns {{uuid: string, name: string, hero: any, picked: boolean}[]}
+ * @returns {{uuid: string, name: string, actor: any, hero: any, picked: boolean}[]}
  */
 function people() {
   const canvas = /** @type {any} */ (globalThis).canvas;
   const picked = new Set([...(canvas?.tokens?.controlled ?? []), .../** @type {any} */ (game.user?.targets ?? [])].map((/** @type {any} */ x) => x.actor?.uuid));
   const tokens = /** @type {any[]} */ (canvas?.scene?.tokens?.contents ?? []).filter((x) => x.actor).map((x) => ({ uuid: String(x.uuid), name: String(x.name), actor: x.actor }));
   const heroes = /** @type {any[]} */ (game.actors?.contents ?? []).filter((a) => a.type === "pc" && a.hasPlayerOwner && !tokens.some((x) => x.actor === a)).map((a) => ({ uuid: String(a.uuid), name: String(a.name), actor: a }));
-  return [...heroes, ...tokens].map(({ actor, ...p }) => ({ ...p, hero: actor.type === "pc" ? actor : null, picked: picked.has(actor.uuid) }));
+  return [...heroes, ...tokens].map(({ actor, ...p }) => ({ ...p, actor, hero: actor.type === "pc" ? actor : null, picked: picked.has(actor.uuid) }));
 }
 
 /** The GM picks a hazard and who is in it. */
@@ -60,7 +62,7 @@ export async function openHazards() {
   const list = rows();
   const all = people();
   const climate = hurtPenalty();
-  const options = [...list.map((r, i) => [`row:${i}`, hazardName(r)]), ...(airOffered() ? [["air", t("Air")]] : []), ...(climate ? [["climate", t("Climate")]] : [])];
+  const options = [...list.map((r, i) => [`row:${i}`, hazardName(r)]), ...(airOffered() ? [["air", t("Air")]] : []), ...(climate ? [["climate", t("Climate")]] : []), ...(blindOffered() ? [["blind", t("Blind")]] : [])];
   const got = await foundry.applications.api.DialogV2.prompt(/** @type {any} */ ({
     window: { title: t("Title") },
     classes: ["sots-extras", "sots-roll-dialog", "sots-ward-dialog", "sots-hazard-dialog"],
@@ -68,7 +70,7 @@ export async function openHazards() {
 <div class="form-group" data-for="each"><label>${esc(t("Times"))}</label><input name="times" type="number" min="1" step="1" value="1"></div>
 <div class="form-group" data-for="row"><label>${esc(t("Change"))}</label><input name="change" type="number" step="1" value="0"></div>
 <p class="sots-hazard-does"></p>
-<fieldset><legend>${esc(t("Who"))}</legend>${all.map((p) => `<label class="checkbox" ${p.hero ? "" : 'data-for="row"'}><input type="checkbox" name="who" value="${esc(p.uuid)}" ${p.picked ? "checked" : ""}> ${esc(p.name)}</label>`).join("")}</fieldset>`,
+<fieldset><legend>${esc(t("Who"))}</legend>${all.map((p) => `<label class="checkbox" ${p.hero ? "" : 'data-for="anyone"'}><input type="checkbox" name="who" value="${esc(p.uuid)}" ${p.picked ? "checked" : ""}> ${esc(p.name)}</label>`).join("")}</fieldset>`,
     render: (/** @type {any} */ _e, /** @type {any} */ dialog) => {
       const form = /** @type {HTMLFormElement} */ (dialog.element.querySelector("form"));
       /** what is picked decides the fields shown, and the line says what it does */
@@ -76,16 +78,16 @@ export async function openHazards() {
         const what = /** @type {HTMLSelectElement} */ (form.elements.namedItem("what")).value;
         const row = what.startsWith("row:") ? list[Number(what.slice(4))] : null;
         const value = (/** @type {string} */ name) => int(/** @type {HTMLInputElement} */ (form.elements.namedItem(name)).value);
-        for (const el of /** @type {NodeListOf<HTMLElement>} */ (form.querySelectorAll("[data-for]"))) el.hidden = !row || (el.dataset.for === "each" && !int(row.each));
+        for (const el of /** @type {NodeListOf<HTMLElement>} */ (form.querySelectorAll("[data-for]"))) el.hidden = el.dataset.for === "anyone" ? !row && what !== "blind" : !row || (el.dataset.for === "each" && !int(row.each));
         /** @type {HTMLInputElement} */ (form.elements.namedItem("change")).step = String(int(row?.step) || 1);
-        // heat or cold shows who is in it now, to add to or take off
+        // heat or cold, and blindness, show who is in it now, to add to or take off
         if (event.type === "change" && /** @type {HTMLElement} */ (event.target).getAttribute("name") === "what") for (const p of all) {
           const box = /** @type {HTMLInputElement|null} */ (form.querySelector(`[name=who][value="${CSS.escape(p.uuid)}"]`));
-          if (box) box.checked = what === "climate" ? Boolean(exposureOf(p.hero).climate) : p.picked;
+          if (box) box.checked = what === "climate" ? Boolean(exposureOf(p.hero).climate) : what === "blind" ? isBlind(p.actor) : p.picked;
         }
         const says = row ? hazardFormula(row, value("times"), value("change")) : "";
         const line = form.querySelector(".sots-hazard-does");
-        if (line) line.textContent = row ? (says ? t("Does", { formula: says }) : t("Nothing")) : what === "air" ? t("AirDoes", { n: int(rulesValues().airTest) }) : t("ClimateDoes", { n: climate });
+        if (line) line.textContent = row ? (says ? t("Does", { formula: says }) : t("Nothing")) : what === "air" ? t("AirDoes", { n: int(rulesValues().airTest) }) : what === "blind" ? t("BlindDoes") : t("ClimateDoes", { n: climate });
       };
       form.addEventListener("input", follow);
       form.addEventListener("change", follow);
@@ -99,6 +101,10 @@ export async function openHazards() {
   const who = all.filter((p) => answers.who.includes(p.uuid));
   if (answers.what === "climate") {
     for (const p of all) if (p.hero && Boolean(exposureOf(p.hero).climate) !== who.includes(p)) await p.hero.update({ [`flags.${MODULE_ID}.${FLAG}.climate`]: who.includes(p) ? climate : gone() });
+    return;
+  }
+  if (answers.what === "blind") {
+    for (const p of all) if (isBlind(p.actor) !== who.includes(p)) await mark(p.actor, blindStatus(), who.includes(p));
     return;
   }
   if (answers.what === "air") {

@@ -76,11 +76,12 @@ export const halvedNow = (/** @type {any} */ actor) => keptNow(actor)?.half === 
  * bought this round.
  * @param {any} actor
  * @param {string} key a stats key: hitThreshold, moraleThreshold, armor or grit
+ * @param {{ability?: string, tags?: string[]}} [attack] the attack it meets, if one does
  * @returns {number}
  */
-export function statNow(actor, key) {
+export function statNow(actor, key, attack) {
   const kept = keptNow(actor);
-  const base = withWorn(actor, key) + (key === "hitThreshold" || key === "moraleThreshold" ? num(kept?.threshold) : 0);
+  const base = withWorn(actor, key, attack) + (key === "hitThreshold" || key === "moraleThreshold" ? num(kept?.threshold) : 0);
   if (!kept?.stats?.[key]) return base;
   const by = rulesValues()[BOOSTS[/** @type {Boost} */ (key)]];
   if (typeof by !== "number") return base;

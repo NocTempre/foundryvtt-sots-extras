@@ -103,6 +103,8 @@ export function foeFields(foe) {
     update[`flags.sots-extras.foe.none.${key}`] = track.none;
     update[`flags.sots-extras.foe.perHero.${key}`] = track.perHero;
     update[`system.stats.${soak}`] = track.soak;
+    // the numbers it has only at times; whether they hold is the GM's to say, so a re-import leaves that
+    for (const [stat, alt] of /** @type {const} */ ([[threshold, track.alt?.threshold], [soak, track.alt?.soak]])) if (alt) Object.assign(update, { [`flags.sots-extras.foe.alt.${stat}.n`]: alt.n, [`flags.sots-extras.foe.alt.${stat}.when`]: alt.when });
     if (track.threshold !== null) update[`system.stats.${threshold}`] = track.threshold;
     else if (!track.none) misses.push(threshold);
     // a foe starts unhurt: its track full, and it is out of the fight at 0

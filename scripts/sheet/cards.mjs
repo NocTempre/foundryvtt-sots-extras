@@ -14,7 +14,7 @@
 import { followTest } from "../rules/follow.mjs";
 import { guarded, optionOn, settled, settling } from "../rules/options.mjs";
 import { MODULE_ID } from "./pack.mjs";
-import { THRESHOLD, attackOutcome, damageTaken, drainSteps, hits } from "./damage-math.mjs";
+import { SOAK, THRESHOLD, attackOutcome, damageTaken, drainSteps, hits } from "./damage-math.mjs";
 import { buyDice, hitDamage, rollOf, rollTest } from "./rolls.mjs";
 import { CIRCLES, lacksTrack } from "./layout.mjs";
 import { defaultRole, roleOf } from "./abilities.mjs";
@@ -27,7 +27,7 @@ import { giveBack, useUp } from "../rules/uses.mjs";
 import { afterHit, beforeHit, raged, undoHit } from "../rules/powers.mjs";
 import { steppedRules } from "../rules/power-math.mjs";
 import { FLAG as WARDS, drawOn, wardOver, warded } from "../rules/wards.mjs";
-import { reachOf, soakAgainst, thresholdAgainst } from "../rules/field.mjs";
+import { otherSays, reachOf, soakAgainst, thresholdAgainst } from "../rules/field.mjs";
 import { aidFor, alsoNear, giveAid, spendAid } from "../rules/teamwork.mjs";
 import { hasTag } from "../rules/fight-math.mjs";
 import { strikeArea } from "../rules/area.mjs";
@@ -146,7 +146,7 @@ export const outcome = (message, card, actor, track) => (lacksTrack(actor, track
 function thresholdOf(card, actor, track) {
   const at = card.targets.findIndex((x) => actorOf(x.uuid) === actor);
   const kept = card.thresholds?.[at]?.[track];
-  return typeof kept === "number" ? kept : statNow(actor, THRESHOLD[track]);
+  return typeof kept === "number" ? kept : statNow(actor, THRESHOLD[track], { ability: card.ability });
 }
 
 /**
@@ -246,7 +246,7 @@ async function apply(message, uuid, track, ward = "") {
  * @param {""|"ward"|"charm"} [by] what it draws on: a charm halves it, a ward divides it as the rules say
  */
 function takenBy(card, actor, track, total, by = "") {
-  const soak = soakAgainst(actor, track, card.route?.tags ?? []);
+  const soak = soakAgainst(actor, track, card.route?.tags ?? [], card.ability);
   const half = halvedNow(actor) || guarded(actor);
   const through = damageTaken(total, soak);
   return { soak, half, n: half || by === "charm" ? Math.floor(through / 2) : by ? warded(through) : through };
@@ -694,7 +694,9 @@ function applyButton(message, card, at, target, actor, track, total) {
   const may = (message.isOwner && gmHere()) || actor.isOwner;
   // the sum it makes: the damage, less the target's Armor or Grit
   const { soak, half, n } = takenBy(card, actor, track, total);
-  const why = (soak > 0 ? ` <span class="sots-card-sum">${esc(t("Less", { total, soak, name: t(`Soak.${track}`) }))}</span>` : "") + (half ? ` <span class="sots-card-sum">${esc(wardSays("Half"))}</span>` : "");
+  // a foe's other Armor or Grit says when it holds, also where it is none
+  const other = otherSays(actor, SOAK[track], { ability: card.ability, tags: card.route?.tags ?? [] });
+  const why = (other ? ` <span class="sots-card-sum">${esc(t("Other", { name: t(`Soak.${track}`), n: statNow(actor, SOAK[track], { ability: card.ability, tags: card.route?.tags ?? [] }), when: other }))}</span>` : "") + (soak > 0 ? ` <span class="sots-card-sum">${esc(t("Less", { total, soak, name: t(`Soak.${track}`) }))}</span>` : "") + (half ? ` <span class="sots-card-sum">${esc(wardSays("Half"))}</span>` : "");
   // the hurt one may draw on a ward for it, once they see what it does
   const ward = half || !n ? null : wardOver(actor);
   const drawn = ward ? ` <button type="button" data-sots-apply="${esc(track)}" data-ward="${esc(ward.id)}" data-uuid="${esc(target.uuid)}" ${may && gmHere() ? "" : "disabled"}>${esc(wardSays("Use", { n: takenBy(card, actor, track, total, "ward").n, track: t(track) }))}</button>` : "";

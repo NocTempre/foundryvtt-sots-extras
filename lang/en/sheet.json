@@ -155,6 +155,10 @@
         "Worse": "A stage worse",
         "Resist": "{track} test, Difficulty {n}",
         "Take": "The hero has taken this poison",
+        "Held": "{name} resists {item}.",
+        "Gave": "{name} does not resist {item}.",
+        "Clear": "No stage of it is left.",
+        "Unsettle": "Not yet tested",
         "Field": {
           "onset": "Onset",
           "test": "Test",
@@ -266,6 +270,13 @@
       "AttackName": "Attack",
       "PoolAbility": "The General ability this pool is (its rank is the most), or none",
       "PerHeroHint": "The book gives this track per Hero: scale its most to the table",
+      "Alt": {
+        "Add": "A number it has at times",
+        "Now": "{name} {n} holds now",
+        "Number": "{name}, at times",
+        "When": "When",
+        "WhenHint": "When it holds, such as: shield up, or Sorcery. Naming an attack's ability or a weapon's tag makes it hold against that by itself."
+      },
       "ScaleHint": "Make it whole for your {n} heroes",
       "ListedSpecial": "Add a special from the list",
       "Build": {
@@ -314,6 +325,7 @@
       "Drained": "{n} from {name}",
       "Undo": "Undo",
       "Less": "({total} − {name} {soak})",
+      "Other": "({name} {n}: {when})",
       "Soak": {
         "health": "Armor",
         "morale": "Grit"

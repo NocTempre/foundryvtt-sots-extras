@@ -1,5 +1,5 @@
 {{#if isGM}}
-<section data-pane="clues" class="{{#unless (eq pane "clues")}}is-folded{{/unless}}">
+<section data-pane="clues" {{#if beat}}data-beat="{{beat.at}}"{{/if}} class="{{#unless (eq pane "clues")}}is-folded{{/unless}}">
   <h4>{{localize "SOTS-EXTRAS.Dashboard.Clues"}}<button type="button" class="sots-screen-hints" data-action="hints" aria-pressed="{{#if hideTries}}false{{else}}true{{/if}}" aria-label="{{#if hideTries}}{{localize "SOTS-EXTRAS.Dashboard.HintsOff"}}{{else}}{{localize "SOTS-EXTRAS.Dashboard.HintsOn"}}{{/if}}" data-tooltip="{{#if hideTries}}{{localize "SOTS-EXTRAS.Dashboard.HintsOff"}}{{else}}{{localize "SOTS-EXTRAS.Dashboard.HintsOn"}}{{/if}}"><i class="fa-solid {{#if hideTries}}fa-eye-slash{{else}}fa-eye{{/if}}"></i></button><button type="button" class="sots-screen-close" data-action="fold" aria-label="{{localize "SOTS-EXTRAS.Screen.Close"}}"><i class="fa-solid fa-xmark"></i></button></h4>
   <div class="sots-screen-scroll">
 {{#if owed}}
@@ -27,19 +27,15 @@
   <button type="button" data-action="montageAdd"><i class="fa-solid fa-plus"></i> {{localize "SOTS-EXTRAS.Montage.Add"}}</button>
 </section>
 {{/if}}
-{{#if scene.sections.length}}
-<nav class="sots-dashboard-tabs">
-  {{#each scene.sections}}<button type="button" class="is-{{state}} {{#if open}}is-open{{/if}}" data-action="beatTo" data-section="{{@index}}" {{#if open}}aria-current="step"{{/if}}>{{#if place}}<i class="fa-solid fa-door-open" data-tooltip="{{localize "SOTS-EXTRAS.Beat.Place"}}"></i> {{/if}}{{label}}</button>{{/each}}
-</nav>
-{{/if}}
 <div class="sots-screen-beatedit">
   {{#if beat}}
   <input type="text" class="sots-screen-beat-title" data-beat-field="title" value="{{beat.heading}}" aria-label="{{localize "SOTS-EXTRAS.Dashboard.BeatTitle"}}">
   <button type="button" data-action="beatPlace" aria-pressed="{{#if beat.place}}true{{else}}false{{/if}}" aria-label="{{localize "SOTS-EXTRAS.Beat.Place"}}" data-tooltip="{{localize "SOTS-EXTRAS.Beat.Place"}}"><i class="fa-solid fa-door-open"></i></button>
+  <button type="button" data-action="beatNoteEdit" aria-pressed="{{#if beat.editing}}true{{else}}false{{/if}}" aria-label="{{localize "SOTS-EXTRAS.Dashboard.BeatNoteEdit"}}" data-tooltip="{{localize "SOTS-EXTRAS.Dashboard.BeatNoteEdit"}}"><i class="fa-solid fa-pen"></i></button>
   <button type="button" data-action="beatRemove" aria-label="{{localize "SOTS-EXTRAS.Dashboard.BeatRemove"}}" data-tooltip="{{localize "SOTS-EXTRAS.Dashboard.BeatRemove"}}"><i class="fa-solid fa-trash"></i></button>
   {{/if}}
   <button type="button" data-action="beatAdd" aria-label="{{localize "SOTS-EXTRAS.Dashboard.BeatAdd"}}" data-tooltip="{{localize "SOTS-EXTRAS.Dashboard.BeatAdd"}}"><i class="fa-solid fa-plus"></i>{{#unless beat}} {{localize "SOTS-EXTRAS.Dashboard.BeatAdd"}}{{/unless}}</button>
-  {{#if beat}}<textarea class="sots-screen-beat-note" data-beat-field="note" rows="2" placeholder="{{localize "SOTS-EXTRAS.Dashboard.BeatNoteHint"}}">{{beat.note}}</textarea>{{/if}}
+  {{#if beat}}{{#if (or beat.editing (not beat.note))}}<textarea class="sots-screen-beat-note" data-beat-field="note" rows="2" placeholder="{{localize "SOTS-EXTRAS.Dashboard.BeatNoteHint"}}">{{beat.note}}</textarea>{{else}}<div class="sots-screen-beat-note sots-screen-beat-text">{{{beat.html}}}</div>{{/if}}{{/if}}
 </div>
 {{#if revelation}}<p class="sots-screen-revelation"><b>{{localize "SOTS-EXTRAS.Screen.Revelation"}}</b> {{revelation}}</p>{{/if}}
 {{#if looking}}
@@ -71,7 +67,8 @@
 {{else}}
 {{#if table.length}}<p class="sots-dashboard-sub">{{localize "SOTS-EXTRAS.Dashboard.LookHint"}}</p>{{/if}}
 {{#each scene.sections}}
-<section class="sots-dashboard-section" data-section="{{@index}}" {{#unless open}}hidden{{/unless}}>
+<section class="sots-dashboard-section {{#if open}}is-open{{/if}}" data-section="{{index}}">
+  {{#unless open}}<h5 class="sots-dashboard-earlier">{{localize "SOTS-EXTRAS.Dashboard.Earlier" name=label}}</h5>{{/unless}}
   <ol class="sots-dashboard-clues">
     {{#each clues}}
     <li class="sots-dashboard-clue {{#if found}}is-found{{/if}} {{#if after}}is-follow{{/if}} {{#if gated}}is-gated{{/if}} {{#if lit}}is-lit{{/if}}" data-clue="{{id}}">

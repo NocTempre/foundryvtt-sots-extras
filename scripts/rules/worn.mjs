@@ -6,6 +6,7 @@
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { hasTag, tagNumber } from "./fight-math.mjs";
+import { altNow } from "./foe-alt.mjs";
 
 /** The fields that do something while the item is on. */
 const DOES = /** @type {const} */ (["armor", "grit", "exposed", "swim", "meets", "corruption", "maneuver", "spheres", "pool", "eases", "sway", "half", "recoil", "cures"]);
@@ -47,14 +48,15 @@ export const wornFor = (actor, key) =>
   /** @type {any[]} */ (actor?.items?.contents ?? []).filter((i) => isWorn(i) && gives(i, key) > 0).map((i) => ({ id: i.id, name: i.name, n: gives(i, key) })).sort((a, b) => b.n - a.n);
 
 /**
- * A stat with what is worn: the best Armor or Grit counts, never two together,
+ * A stat with what is worn, or a foe's other number where that holds: the best Armor or Grit counts, never two together,
  * and what leaves the hero open lowers the Health Threshold.
  * @param {any} actor
  * @param {string} key a stats key: hitThreshold, moraleThreshold, armor or grit
+ * @param {{ability?: string, tags?: string[]}} [attack] the attack it meets, if one does
  * @returns {number}
  */
-export function withWorn(actor, key) {
-  const own = int(actor?.system?.stats?.[key]);
+export function withWorn(actor, key, attack) {
+  const own = int(altNow(actor?.getFlag?.(MODULE_ID, "foe")?.alt?.[key], attack) ?? actor?.system?.stats?.[key]);
   if (key === "armor" || key === "grit") return Math.max(own, wornFor(actor, key)[0]?.n ?? 0);
   return key === "hitThreshold" ? own - wornFor(actor, "exposed").reduce((sum, w) => sum + w.n, 0) : own;
 }

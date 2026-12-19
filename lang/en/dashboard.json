@@ -41,6 +41,8 @@
       "Clues": "Clues",
       "Section": "{name} ({found} of {total} found)",
       "Opening": "Opening",
+      "Earlier": "Still to find from {name}",
+      "BeatNoteEdit": "Edit the beat note",
       "ChipsHint": "Dark chips: a hero at the table has that ability.",
       "ShowTo": "Show to players",
       "Show": "Show",

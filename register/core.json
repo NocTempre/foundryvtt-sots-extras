@@ -603,6 +603,119 @@
           },
           "pattern": "by (\\d+)"
         },
+        "healthBands.0.does": {
+          "op": "text",
+          "page": 94,
+          "box": {
+            "x0": 71,
+            "y0": 490,
+            "x1": 135,
+            "y1": 601
+          }
+        },
+        "healthBands.1.does": {
+          "op": "text",
+          "page": 94,
+          "box": {
+            "x0": 152,
+            "y0": 490,
+            "x1": 262,
+            "y1": 614
+          }
+        },
+        "healthBands.2.does": {
+          "op": "text",
+          "page": 94,
+          "box": {
+            "x0": 281,
+            "y0": 490,
+            "x1": 395,
+            "y1": 718
+          }
+        },
+        "healthBands.3.does": {
+          "op": "text",
+          "page": 94,
+          "box": {
+            "x0": 411,
+            "y0": 490,
+            "x1": 545,
+            "y1": 666
+          }
+        },
+        "moraleBands.0.does": {
+          "op": "text",
+          "page": 98,
+          "box": {
+            "x0": 62,
+            "y0": 192.9,
+            "x1": 135,
+            "y1": 224.9
+          }
+        },
+        "moraleBands.1.does": {
+          "op": "text",
+          "page": 98,
+          "box": {
+            "x0": 148,
+            "y0": 192.9,
+            "x1": 262,
+            "y1": 393.9
+          }
+        },
+        "moraleBands.2.does": {
+          "op": "text",
+          "page": 98,
+          "box": {
+            "x0": 269,
+            "y0": 192.9,
+            "x1": 395,
+            "y1": 432.9
+          }
+        },
+        "moraleBands.3.does": {
+          "op": "text",
+          "page": 98,
+          "box": {
+            "x0": 405,
+            "y0": 192.9,
+            "x1": 545,
+            "y1": 373.9
+          }
+        },
+        "blindNear": {
+          "op": "value",
+          "page": 100,
+          "box": {
+            "x0": 40,
+            "y0": 712.4,
+            "x1": 300,
+            "y1": 720.4
+          },
+          "pattern": "from \\+(\\d+)"
+        },
+        "blindTouch": {
+          "op": "value",
+          "page": 100,
+          "box": {
+            "x0": 40,
+            "y0": 712.4,
+            "x1": 300,
+            "y1": 720.4
+          },
+          "pattern": "to \\+(\\d+)"
+        },
+        "blindLost": {
+          "op": "value",
+          "page": 100,
+          "box": {
+            "x0": 40,
+            "y0": 725.4,
+            "x1": 300,
+            "y1": 733.4
+          },
+          "pattern": "to \\+(\\d+)"
+        },
         "difficulty.0.n": {
           "op": "value",
           "page": 73,
@@ -7072,7 +7185,6 @@
         "general": "General Lead(?: \\([^)]*\\))?",
         "core": "\\(core lead(?:,\\s*([^)]*))?\\)",
         "ally": "(?:Ally|Allegiance)",
-        "follow": "�",
         "any": "Any (\\w+) ability",
         "aliases": {
           "Forgotten Knowledge": "Forgotten Lore"

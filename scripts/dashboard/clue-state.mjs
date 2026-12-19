@@ -124,3 +124,33 @@ export function heroOffers(hero, clues, found, names) {
   const general = open.filter((c) => c.general);
   return [...groups.values(), ...(general.length ? [{ key: "general", name: "", rating: null, clues: general.map((clue) => ({ clue, needs: [] })) }] : [])];
 }
+
+/**
+ * A beat's note as HTML, each person it names linked to their sheet: the
+ * longest name first, so "Captain Otto Barani" wins over "Otto Barani", and
+ * each name only where it stands as whole words. Paragraphs stay paragraphs.
+ * @param {string} note the beat's note, as typed
+ * @param {{uuid: string, name: string}[]} people the actors the note may name
+ * @returns {string} HTML whose links Foundry's enricher turns into content links
+ */
+export function linkNames(note, people) {
+  const esc = (/** @type {string} */ s) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  const named = people.filter((p) => p.name.trim().length > 2).sort((a, b) => b.name.length - a.name.length);
+  const pattern = named.length ? new RegExp(`(?<![\\p{L}\\p{N}])(${named.map((p) => p.name.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})(?![\\p{L}\\p{N}])`, "gu") : null;
+  const byName = new Map(named.map((p) => [p.name.trim(), p.uuid]));
+  const line = (/** @type {string} */ text) => {
+    if (!pattern) return esc(text);
+    let out = "";
+    let at = 0;
+    for (const m of text.matchAll(pattern)) {
+      out += `${esc(text.slice(at, m.index))}@UUID[${byName.get(m[1])}]{${esc(m[1])}}`;
+      at = (m.index ?? 0) + m[1].length;
+    }
+    return out + esc(text.slice(at));
+  };
+  return note
+    .split(/\n{2,}/)
+    .filter((p) => p.trim())
+    .map((p) => `<p>${line(p).replace(/\n/g, "<br>")}</p>`)
+    .join("");
+}

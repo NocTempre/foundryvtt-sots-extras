@@ -63,15 +63,17 @@ async function addPoints(message, ability) {
   const pool = num(ability.system.pool);
   const { base, hidden } = message.system.difficulty ?? {};
   const roll = message.rolls[0];
+  // another try at a failed test spends more than the one before it
+  const least = Math.min(pool, num(message.getFlag(MODULE_ID, "retry")?.least));
   const said = typeof base === "number" && !(hidden && !game.user?.isGM) ? t("RolledAgainst", { n: roll.total, base }) : t("Rolled", { n: roll.total });
   const got = await foundry.applications.api.DialogV2.prompt(/** @type {any} */ ({
     window: { title: t("AddTitle", { name: ability.name }) },
     classes: ["sots-extras", "sots-roll-dialog", "sots-add-dialog"],
-    content: `<p>${esc(said)}</p><div class="form-group"><label>${esc(t("Add", { pool }))}</label><input type="number" name="n" min="0" max="${pool}" step="1" value="0" autofocus></div>`,
+    content: `<p>${esc(said)}</p><div class="form-group"><label>${esc(t("Add", { pool }))}</label><input type="number" name="n" min="${least}" max="${pool}" step="1" value="${least}" autofocus></div>`,
     ok: { label: t("AddOk"), callback: (/** @type {any} */ _e, /** @type {any} */ button) => button.form.elements.n.value },
     rejectClose: false,
   }));
-  const n = Math.max(0, Math.min(pool, num(got)));
+  const n = Math.max(least, Math.min(pool, num(got)));
   if (n) await ability.update({ "system.pool": pool - n });
   const { OperatorTerm, NumericTerm } = foundry.dice.terms;
   const terms = /** @type {any[]} */ ([new OperatorTerm({ operator: "+" }), new NumericTerm({ number: n })]);

@@ -30,7 +30,10 @@ test("a bulleted list after a stat block is the page's text, not the foe's", () 
 test("a track: sizes, a conditional number left in words, and no track at all", () => {
   assert.deepEqual(trackOf("Health Threshold 4, Armor 1, Health 8 per Hero", "health"), { none: false, threshold: 4, soak: 1, max: 8, perHero: true, left: "" });
   const shield = trackOf("Health Threshold 4 (5 with a shield), Health 6", "health");
-  assert.deepEqual([shield.threshold, shield.max, Boolean(shield.left)], [4, 6, true]);
+  assert.deepEqual([shield.threshold, shield.max, Boolean(shield.left), shield.alt], [4, 6, true, { threshold: { n: 5, when: "shield" } }]);
+  // both ways a book may put it, and words in brackets that give no other number
+  assert.deepEqual(trackOf("Health Threshold 3 or 6 (lid up), Armor 7 (Armor 0 vs. Song), Health 6", "health").alt, { threshold: { n: 6, when: "lid up" }, soak: { n: 0, when: "Song" } });
+  assert.equal(trackOf("Morale Threshold 5, Grit 4 (wears a colander), Morale 9", "morale").alt, undefined);
   assert.deepEqual([trackOf("Morale Threshold nil", "morale").none, trackOf("Morale Threshold nil", "morale").max], [true, null]);
   // an unread number is a miss, never 0
   assert.equal(trackOf("Health Threshold 3", "health").max, null);

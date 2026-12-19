@@ -28,4 +28,18 @@
     {{/each}}
     <span class="sots-mini bottom-left">Threshold</span><span class="sots-mini bottom-right">Grit</span>
   </div>
+  {{#if (or alts.length altChoices)}}
+  <div class="sots-foe-alts">
+    {{#each alts}}
+    <span class="sots-foe-alt" data-entry="{{key}}">
+      <input type="checkbox" data-alt-field="on" {{checked on}} aria-label="{{nowLabel}}" data-tooltip="{{nowLabel}}">
+      <span>{{name}}</span>
+      <input type="number" min="0" data-alt-field="n" value="{{n}}" aria-label="{{numberLabel}}">
+      <input type="text" data-alt-field="when" value="{{when}}" placeholder="{{localize 'SOTS-EXTRAS.Foe.Alt.When'}}" aria-label="{{name}}: {{localize 'SOTS-EXTRAS.Foe.Alt.When'}}" data-tooltip="{{localize 'SOTS-EXTRAS.Foe.Alt.WhenHint'}}">
+      <button type="button" class="sots-remove" data-action="removeAlt" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Remove'}}"><i class="fa-solid fa-xmark"></i></button>
+    </span>
+    {{/each}}
+    {{#if altChoices}}<label class="sots-add-attack"><i class="fa-solid fa-plus"></i> <select class="sots-add-attack-pick" data-add-alt aria-label="{{localize 'SOTS-EXTRAS.Foe.Alt.Add'}}">{{selectOptions altChoices blank=(localize "SOTS-EXTRAS.Foe.Alt.Add")}}</select></label>{{/if}}
+  </div>
+  {{/if}}
 </section>

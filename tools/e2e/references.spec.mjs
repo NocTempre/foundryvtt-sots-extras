@@ -86,6 +86,17 @@ test("the quick references open as panels on both seats and follow the rules tab
       for (const id of IDS) await panel(page, id).screenshot({ path: `${SHOTS}/${id}.png` });
     }
 
+    // a band's own words stand in for what the values say of it, and only there
+    await gm.evaluate(async () => {
+      const { setTable } = await import(new URL("/modules/sots-extras/scripts/rules/rules.mjs", location.href).href);
+      const { getTable } = await import(new URL("/modules/sots-extras/scripts/rules/table-store.mjs", location.href).href);
+      await setTable("healthBands", getTable("healthBands").map((/** @type {any} */ r, /** @type {number} */ i) => ({ ...r, does: i === 2 ? "Walks with a limp." : null })));
+    });
+    for (const page of [gm, player]) await expect(panel(page, "healthBands").locator("tbody td").nth(2).locator("li")).toHaveText(["Walks with a limp."]);
+    await expect(panel(gm, "healthBands").locator("tbody td").nth(1).locator("li")).not.toHaveText(["Walks with a limp."]);
+    fs.mkdirSync("test-results/phase2-small", { recursive: true });
+    await panel(gm, "healthBands").screenshot({ path: "test-results/phase2-small/band-reference.png" });
+
     // an edit to the table shows in the open panel, on the player's seat too
     await gm.evaluate(async () => {
       const { setTable } = await import(new URL("/modules/sots-extras/scripts/rules/rules.mjs", location.href).href);

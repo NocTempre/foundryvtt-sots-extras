@@ -47,7 +47,7 @@ const panelId = (/** @type {string} */ id) => `sots-extras-reference-${id}`;
 const panel = (/** @type {string} */ id) => /** @type {any} */ (foundry.applications.instances.get(panelId(id)));
 
 /**
- * What each band of a track does, as the rules values say it.
+ * What each band of a track does: in the table's own words, else as the rules values say it.
  * @param {"health"|"morale"} track
  * @param {Record<string, any>[]} rows
  */
@@ -62,7 +62,8 @@ function bandLines(track, rows) {
     if (band === 2 && v[`${track}Lasting`] !== undefined) says.push(t("Band.lasting", { n: String(v[`${track}Lasting`]) }));
     if (band === 3) says.push(t("Band.out"));
     const range = from === null ? t("Range.up", { to: String(to) }) : to === null ? t("Range.below", { from: String(from) }) : t("Range.span", { from: String(from), to: String(to) });
-    return { name, range, says };
+    const does = String(rows[band]?.does ?? "");
+    return { name, range, says: does ? [does] : says };
   });
 }
 

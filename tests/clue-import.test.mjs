@@ -53,6 +53,10 @@ test("scenes gather clues by section, follow-ups under their clue", () => {
   assert.equal(lies.core, true);
   assert.equal(shouts.after, lies.id);
   assert.equal(scenes[1].sections[0].clues[0].general, true);
+  // a book with one bullet for every clue has no follow-ups
+  const plain = { ...PATTERNS, follow: undefined };
+  const even = typedScenes([{ level: 1, text: "Scene 1: X" }, { level: 0, text: "Charm [core]: One.", bullet: "•" }, { level: 0, text: "Taunt: Two.", bullet: "•" }], ABILITIES, plain);
+  assert.deepEqual(even[0].sections[0].clues.map((c) => c.after), [undefined, undefined]);
   // an id comes from the clue itself, so text read better elsewhere does not move it
   assert.match(lies.id, /^s1-[0-9a-z]+$/);
   const again = typedScenes([{ level: 1, text: "Scene 1: X" }, { level: 0, text: "Prose that the reader now catches." }, { level: 0, text: "Charm [core]: The baker lies.", bullet: "\u2022" }], ABILITIES, PATTERNS);

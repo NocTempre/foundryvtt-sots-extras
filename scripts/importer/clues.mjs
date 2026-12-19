@@ -13,7 +13,7 @@
  * @property {string} general a lead anyone finds
  * @property {string} core the tag that marks a core clue; a condition printed inside it is group 1
  * @property {string} ally an Allegiance that finds a clue, before its name
- * @property {string} follow the bullet glyph of a follow-up clue
+ * @property {string} [follow] the bullet glyph of a follow-up clue, where the book prints one of its own
  * @property {string} any every ability of a group finds it, the group's name in group 1
  * @property {Record<string, string>} [aliases] other names the book prints for an ability, each with the sheet's name
  * @property {string[]} [wild] abilities, by name, that find a core clue in any scene
@@ -204,7 +204,7 @@ export function typedScenes(blocks, abilities, patterns, foes = []) {
     const head = clueHead(b.text, abilities, patterns);
     if (!head) continue;
     const section = /** @type {Section} */ (current.sections.at(-1));
-    const follows = b.bullet === patterns.follow && parent;
+    const follows = patterns.follow && b.bullet === patterns.follow && parent;
     const id = `s${current.n}.${current.sections.length - 1}.${section.clues.length}`;
     /** @type {Clue} */
     const clue = { id, ...head };

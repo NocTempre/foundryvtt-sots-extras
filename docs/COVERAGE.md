@@ -46,7 +46,7 @@ missing.
 | Band Difficulty rises, and the rise that lasts the adventure | LF p. 9 | Done | Test dialog adds them; GM clears the lasting rise | Rules values; hero sheet |
 | Out of the scene at the last band | LF p. 9 | Done | Card says so | Rules values |
 | Healing and bolstering at half effect in the second band | LF p. 9 | Done | Healing divided in the patient's second band (rounded down: our reading) | Rules values: abilities |
-| Losing Health while bleeding, until stabilised | LF p. 9 | GM | By hand on the track | Hero track |
+| Losing Health while bleeding, until stabilised | LF p. 9 | Done | A failed Health test in the second band marks the hero bleeding; its card's buttons take the loss and roll the test that stops it. The two figures are printed only in the core book: typed by hand without it | Rules values: injury and defeat |
 | Spends limited at the last band; broken heroes' choices | LF p. 9 | GM | The GM rules it | None needed |
 
 ## Talents
@@ -77,7 +77,8 @@ the Rules values form; what a hero or a fight keeps, on its sheet or screen.
 | Making a hero: steps, build points, younger and older heroes | SotS p. 11, 19, 225 | Done | Quick references; the sheet's building tally |
 | Templates for a new hero | SotS p. 45 | Done | Picked in the building tally; the changes wait for a yes |
 | Alertness and Stealth modifiers | SotS p. 57 | Done | The test dialog: a foe on the lookout or in hiding, and the hero's own Vigilance |
-| Retrying a failed test; a flat cost in points | SotS p. 57, 58 | GM | Points are typed on the sheet |
+| Retrying a failed test | SotS p. 58 | Done | The failed test's card: at least a point more than the last try; not for attacks, nor for tests a card asked for |
+| A flat cost in points, with no roll | SotS p. 57 | Sheet | Points are typed on the sheet |
 | Enemies, Grudges, low Repute | SotS p. 54, 210 | Done | The GM's panel spends them; what a point buys is the GM's |
 | Contests, chases and races; others in on a test | SotS p. 58, 59 | Done | A window on every seat; a question to the others on the test dialog |
 | Ranges, cover and surprise | SotS p. 63 to 77 | Done | Fight screen; the attack's Difficulty |
@@ -87,8 +88,8 @@ the Rules values form; what a hero or a fight keeps, on its sheet or screen.
 | Protective wards | SotS p. 76 | Done | Woven on the fight screen, drawn on from the damage card |
 | Injury, defeat, broken Morale, Mook waves | SotS p. 78 to 83 | Done | Cards and tracker marks; a wave from the fight screen |
 | Falls, fire, heat and cold, no air | SotS p. 88 | Done | The GM's Hazards tool |
-| Blindness | SotS p. 84 | GM | The GM sets the test's Difficulty |
-| Poisons and diseases | SotS p. 85, 138 | Sheet | Items; what ails a hero, with the test to resist |
+| Blindness | SotS p. 84 | Done | Foundry's blind status, from the token or the Hazards tool; each test and attack then asks how much sight matters |
+| Poisons and diseases | SotS p. 85, 138 | Done | Items; the test to resist moves a disease a stage, or settles a poison's effect; when to test is the GM's |
 | Traps | SotS p. 96 | Done | Foes with no tracks |
 | Rest, between adventures, advancement | SotS p. 79, 98 | Done | The GM's rest tool, whole party, with Undo; spends on the sheet |
 | Corruption over an area; a scene's scars | SotS p. 114, 119 | Done | The damage dialog; the scene's own stage |
@@ -98,7 +99,7 @@ the Rules values form; what a hero or a fight keeps, on its sheet or screen.
 | What can be carried, what things cost | SotS p. 131 | GM | Read in the Wealth and Lifestyle journal |
 | Gear, protective and sorcerous | SotS p. 134 to 146 | Done | Items that count while worn: Armor, Grit, Threshold, swimming, dodges, lent Corruption, maneuvers |
 | A stave's or grimoire's Spheres; uses of runes and tokens | SotS p. 141 to 146 | Done | Items open their Spheres while worn, count their uses and work from their tags; swapped ranks and the like are read on the item |
-| Danger levels, special abilities, bestiary | SotS p. 155 to 200 | Done | Foe sheet picks; a special's note shows when used, and one with more than one cost asks |
+| Danger levels, special abilities, bestiary | SotS p. 155 to 200 | Done | Foe sheet picks; a special's note shows when used, and one with more than one cost asks; a Threshold, Armor or Grit it has only at times |
 | Optional rules | SotS ch. 8 | Done | Three switches in the module settings; the rest is advice in the GM journal |
 | City, world, plot hooks | SotS ch. 9, 10 | Done | Journals; hooks are clues to drag into a scene |
 | The adventure | SotS ch. 11 | Done | Scenes, clues, beats and foes on the dashboard; a house's rooms in any order; travel as a montage round the table |

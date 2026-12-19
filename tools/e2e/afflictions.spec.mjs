@@ -10,6 +10,7 @@ const NAME = "sots-extras afflictions check";
 
 test("diseases and poisons stand in their own box, and a dropped Sphere joins the list with its marks", async ({ gm, player }) => {
   fs.mkdirSync("aia-tmp/shots/afflictions", { recursive: true });
+  fs.mkdirSync("test-results/phase2-small", { recursive: true });
   const playerId = await player.evaluate(() => /** @type {any} */ (game).user.id);
   const made = await gm.evaluate(async ([name, user]) => {
     const { Actor, Item } = /** @type {any} */ (foundry).documents;
@@ -52,7 +53,38 @@ test("diseases and poisons stand in their own box, and a dropped Sphere joins th
     const dialog = player.locator(".sots-roll-dialog");
     await expect(dialog.locator("[name=difficulty]")).toHaveValue("5");
     await expect(dialog.locator(".sots-roll-raise")).toHaveCount(0);
-    await dialog.locator("[data-action=close]").first().click();
+    // failed it would be a stage worse, but it has no worse one; passed it is a stage better
+    const roll = async (/** @type {string} */ difficulty) => {
+      await dialog.locator("[name=difficulty]").fill(difficulty);
+      await dialog.locator("button[data-action=ok]").click();
+      await expect(dialog).toHaveCount(0);
+    };
+    const said = player.locator("#sidebar .chat-message .sots-band-card");
+    await player.evaluate(() => { const ui = /** @type {any} */ (globalThis).ui; ui.sidebar.expand?.(); ui.sidebar.changeTab("chat", "primary"); });
+    const wheezes = box.locator(".sots-ail", { hasText: "The wheezes" });
+    await roll("1");
+    await expect(wheezes).toContainText("Stage 1 of 2");
+    await expect(said.last()).toContainText("You squeak.");
+    await wheezes.locator("[data-action=resist]").click();
+    await roll("40");
+    await expect(wheezes).toContainText("Stage 2 of 2");
+    await expect(said.last()).toContainText("does not resist The wheezes");
+    await said.last().screenshot({ path: "test-results/phase2-small/affliction-card.png" });
+    // a poison settles: only the effect it has is shown, until it is taken back
+    const jam = box.locator(".sots-ail", { hasText: "Bad jam" });
+    await jam.locator("[data-action=resist]").click();
+    await expect(dialog.locator("[name=difficulty]")).toHaveValue("4");
+    await roll("40");
+    await expect(jam).toContainText("Severe: Louder hiccups.");
+    await expect(jam).not.toContainText("Minor");
+    await expect(jam.locator("[data-action=resist]")).toHaveCount(0);
+    await player.mouse.move(5, 5);
+    await box.screenshot({ path: "test-results/phase2-small/affliction-stage.png" });
+    await jam.locator("[data-action=unsettle]").click();
+    await jam.locator("[data-action=resist]").click();
+    await roll("1");
+    await expect(jam).toContainText("Minor: Hiccups.");
+    await expect(jam).not.toContainText("Severe");
     // a Sphere dropped away from its list
     await player.evaluate(([id, uuid]) => {
       const el = /** @type {HTMLElement} */ (/** @type {any} */ (game).actors.get(id).sheet.element.querySelector("[data-application-part=gear]"));

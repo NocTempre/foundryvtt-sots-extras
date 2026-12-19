@@ -1,12 +1,13 @@
 /**
  * The Morale bands, unharmed first: each band's name, how far below 0 it
- * starts, and what it adds to General test Difficulties. The first band has
+ * starts, what it adds to General test Difficulties,
+ * and what it does in words, shown in place of what the rules values say. The first band has
  * no start; the last is out of the scene.
  */
 export default {
   id: "moraleBands",
   page: "LF p. 9",
-  columns: ["name:string", "edge:integer", "penalty:integer"],
+  columns: ["name:string", "edge:integer", "penalty:integer", "does:text"],
   fixed: 4,
   none: { edge: [0] },
   reference: { icon: "fa-brain", layout: "bands" },

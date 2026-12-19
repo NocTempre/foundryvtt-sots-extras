@@ -39,15 +39,15 @@ test("rooms are opened in any order, and a montage goes round the table", async 
       return { journal: journal.id, house: house.id, trip: trip.id };
     }, NAME);
     const dash = gm.locator("#sots-extras-dashboard");
-    const tab = (/** @type {number} */ n) => dash.locator(".sots-dashboard-tabs button").nth(n);
+    const tab = (/** @type {number} */ n) => dash.locator(".sots-screen-beats button").nth(n);
     await expect(dash.locator(".sots-montage")).toHaveCount(0);
     await expect(tab(0)).toHaveClass(/is-current/);
-    await expect(dash.locator(".sots-dashboard-tabs .fa-door-open")).toHaveCount(2);
+    await expect(dash.locator(".sots-screen-beats .fa-door-open")).toHaveCount(2);
     // the last room first: the one before it is not done for that
     await tab(2).click();
     await expect(tab(2)).toHaveClass(/is-current/);
     await expect(tab(1)).toHaveClass(/is-ahead/);
-    await expect(dash.locator(".sots-screen-beat-note")).toHaveValue("In Cellar");
+    await expect(dash.locator(".sots-screen-beat-note")).toHaveText("In Cellar");
     await tab(1).click();
     await expect(tab(2)).toHaveClass(/is-done/);
     fs.mkdirSync("aia-tmp/shots", { recursive: true });
@@ -60,7 +60,7 @@ test("rooms are opened in any order, and a montage goes round the table", async 
     await expect(tab(1)).toHaveClass(/is-current/);
     // the GM makes it a step of the scene again
     await dash.locator("[data-action=beatPlace]").click();
-    await expect(dash.locator(".sots-dashboard-tabs .fa-door-open")).toHaveCount(1);
+    await expect(dash.locator(".sots-screen-beats .fa-door-open")).toHaveCount(1);
     await expect.poll(() => gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).getFlag("sots-extras", "adventure").sections.map((/** @type {any} */ x) => Boolean(x.place)), ids.house)).toEqual([false, false, true, false]);
 
     // the montage: two heroes go round, the GM's own turn can be picked, and the chat asks

@@ -23,7 +23,8 @@ import { lineOf, rowsIn } from "./register.mjs";
  */
 /** @typedef {import("./register.mjs").Box} Box */
 /** @typedef {{page: number, name: string, tagline: string, lines: [string, string][], boxes: (Box & {page: number})[], trap?: boolean}} Block a stat block's labels and what each says, and the parts of the pages it fills under its name */
-/** @typedef {{none: boolean, threshold: number|null, soak: number, max: number|null, perHero: boolean, left: string}} Track */
+/** @typedef {{none: boolean, threshold: number|null, soak: number, max: number|null, perHero: boolean, left: string, alt?: {threshold?: Alt, soak?: Alt}}} Track alt: the numbers it has only at times */
+/** @typedef {{n: number, when: string}} Alt */
 /** @typedef {{ability: string, bonus: number, modifier: number, fixed: number, tracks: string[], note: string}} Attack */
 
 const LABEL = /^(Defense\s*\S{1,3}\s*(?:Health|Morale)|Offense\s*\S{1,3}\s*(?:Warfare|Sway|Sorcery)[^:]*|Special Abilities|Abilities|Misc|Refresh Tokens?|Description)\s*:\s*/;
@@ -132,6 +133,18 @@ function listed(text) {
 }
 
 /**
+ * The number a line gives for some of the time, as "4 or 5 (shield)" or
+ * "8 (0 vs. song)" does, and the words that say when; nothing in other words.
+ * @param {string} line
+ * @param {string} name Threshold, Armor or Grit
+ * @returns {Alt|undefined}
+ */
+function altOf(line, name) {
+  const m = line.match(new RegExp(`${name} \\d+ or (\\d+) \\(([^()]+)\\)`)) ?? line.match(new RegExp(`${name} \\d+ \\((?:${name} )?(\\d+),? ([^()]+)\\)`));
+  return m ? { n: Number(m[1]), when: tidy(m[2]).replace(/^(?:vs\.?|versus|with an?) /i, "") } : undefined;
+}
+
+/**
  * One track's line. A foe can have no such track at all, which is not zero.
  * @param {string} line
  * @param {"health"|"morale"} track
@@ -147,7 +160,9 @@ export function trackOf(line, track) {
     return m ? num(m[1]) : null;
   };
   const rest = bare.replace(/\w+ Threshold \d+/, "").replace(new RegExp(`${soak} \\d+`), "").replace(new RegExp(`${size} \\d+( points)?( per Hero)?`), "").replace(/[,\s]/g, "");
-  return { none: false, threshold: find("Threshold (\\d+)"), soak: find(`${soak} (\\d+)`) ?? 0, max: find(`(?:^|, )\\s*${size} (\\d+)`), perHero: /per Hero/.test(bare), left: rest ? line : "" };
+  const [threshold, armor] = [altOf(line, "Threshold"), altOf(line, soak)];
+  const alt = { ...(threshold ? { threshold } : {}), ...(armor ? { soak: armor } : {}) };
+  return { none: false, threshold: find("Threshold (\\d+)"), soak: find(`${soak} (\\d+)`) ?? 0, max: find(`(?:^|, )\\s*${size} (\\d+)`), perHero: /per Hero/.test(bare), left: rest ? line : "", ...(threshold || armor ? { alt } : {}) };
 }
 
 /** What an attack says beside its numbers, without the list's own joints. */

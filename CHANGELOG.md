@@ -1,5 +1,31 @@
 # Changelog
 
+## 2026.12.19.2
+
+More of the core book's rules run themselves. As ever, each waits for its
+values, by import or by hand, and stays out of sight without them. Import the
+core book again to fill in the new ones; what you changed yourself stays.
+
+- A failed General test can be tried again from its card, for more points than
+  the last try.
+- Blinded heroes and foes, marked by their token or the Hazards tool, are asked
+  on each test and attack how much sight matters, and the Difficulty follows.
+- The test to resist a disease moves it a stage better or worse, and a poison
+  settles into its minor or severe effect. The sheet takes either back.
+- A foe can have another Threshold, Armor or Grit for some of the time, such as
+  behind a shield or against Sorcery. The GM ticks it on, or the attack it names
+  does.
+- The Health and Morale bands hold what each one does in words, shown on the
+  band's card and in the quick reference.
+- Each clue of the core book's own adventure can be found on its own; none waits
+  for the one above it. Import the core book again to free them in a world that
+  has it already.
+- The beats over the scene are its navigation buttons, each with its clues found
+  so far. Clues add up: what a played beat still holds stays in the clue drawer
+  until the table leaves the scene.
+- The beat note keeps the height it is dragged to, and the people it names link
+  to their sheets; its pen button opens it to edit.
+
 ## 2026.12.19.1
 
 The core book joins *Losing Face*: import either one, or both, from your own

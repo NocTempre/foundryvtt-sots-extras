@@ -32,6 +32,8 @@ import { goBerserk, isBerserk, opened, rageOf } from "../rules/frenzy.mjs";
 import { addressCorruption, isCorruption } from "../rules/corruption.mjs";
 import { buyCorruption, corruptionFields, corruptionSpend, strikeArea } from "../rules/area.mjs";
 import { castCurse, cursesOffered, drawGlyph, glyphsOffered } from "../rules/curses.mjs";
+import { pendRetry } from "../rules/retry.mjs";
+import { blindField, blindPick } from "../rules/blind.mjs";
 import { optionOn } from "../rules/options.mjs";
 import { boostForRound, boostsOffered } from "../rules/round-boost.mjs";
 import { fieldPenalty, fight, reachOf } from "../rules/field.mjs";
@@ -79,7 +81,7 @@ async function ask(title, content, ok, others = {}) {
 
 /**
  * @param {any} item a General ability
- * @param {{difficulty?: number, help?: {bonus: number, raise: number}, disease?: boolean}} [options] a Difficulty to offer instead, what the others in on it do to the test, and whether it resists a disease
+ * @param {{difficulty?: number, help?: {bonus: number, raise: number}, disease?: boolean, retry?: import("../rules/retry.mjs").Retry}} [options] a Difficulty to offer instead, what the others in on it do to the test, whether it resists a disease, and the failed test it tries again
  * @returns {Promise<boolean>} whether it was rolled, or will be once the others have answered
  */
 export async function rollTest(item, options = {}) {
@@ -107,6 +109,9 @@ export async function rollTest(item, options = {}) {
   const met = meets(held);
   if (met) difficulty = met.total;
   if (typeof options.difficulty === "number") difficulty = options.difficulty;
+  // another try meets the same Difficulty, for more points
+  if (options.retry) difficulty = options.retry.typed ?? "";
+  const least = options.retry?.least ?? 0;
   // the hero's bands raise every General test but Health's and Morale's own; the dialog says by how much
   const none = { total: 0, parts: /** @type {string[]} */ ([]) };
   const [bands, hinder] = item.system.linkToResource ? [none, none] : [heroPenalty(actor), fieldPenalty(actor, combat ? hitTracks(role) : [])];
@@ -139,7 +144,7 @@ export async function rollTest(item, options = {}) {
   const got = await ask(
     t("TestTitle", { name: item.name }),
     // points added once the die is seen are asked for then
-    (optionOn("pointsAfter") ? "" : field(t("Spend"), "spend", 0, { type: "number", min: 0, max: pool, step: 1 })) +
+    (optionOn("pointsAfter") ? "" : field(t("Spend"), "spend", least, { type: "number", min: least, max: pool, step: 1 })) +
       field(t("Difficulty"), "difficulty", difficulty, { type: "number", min: 0, step: 1 }) +
       levelHint(difficulty) +
       (weapons.length > 1 || weapons.some(unloaded)
@@ -155,6 +160,7 @@ export async function rollTest(item, options = {}) {
       choose(t("Best", { n: rules.bestBonus }), "best", best.map((e) => ({ id: e.id, label: e.text }))) +
       choose(t("Point", { n: pointBonus }), "point", points.flatMap((/** @type {any} */ i) => Array.from({ length: key === "sorcery" && isCorruption(i) ? Number(i.system.pool) : 1 }, (_, n) => ({ id: `${i.id}:${n + 1}`, label: n ? `${i.name} ×${n + 1} (+${(n + 1) * Number(pointBonus)})` : `${i.name} (${i.system.pool})`, attrs: isCorruption(i) ? "data-corruption" : "" }))).concat(lends.flatMap((w) => Array.from({ length: w.n }, (_, n) => ({ id: `${w.id}:${n + 1}`, label: `${w.name} ×${n + 1} (+${(n + 1) * Number(pointBonus)})`, attrs: `data-item="${esc(w.id)}"` }))))) +
       (swim ? `<div class="form-group"><label>${esc(t("Swim", { n: swim.n, name: swim.name }))}</label><input type="checkbox" name="swim"></div>` : "") +
+      (item.system.linkToResource ? "" : blindField(actor)) +
       choose(t("Against"), "watch", watched.map((w) => ({ id: w.id, label: w.label }))) +
       (alert ? `<div class="form-group"><label>${esc(t("Notice", { n: alert }))}</label><input type="checkbox" name="notice"></div>` : "") +
       (maneuvers ? field(t("Maneuver"), "maneuver", "", { type: "text", placeholder: t("ManeuverHint") }) : "") +
@@ -164,8 +170,8 @@ export async function rollTest(item, options = {}) {
     // Bind Wounds and Sway also spend points to restore a track: the second button
     // and others may be asked in on it, before they have been
     {
-      heal: heals && !options.help ? game.i18n?.format("SOTS-EXTRAS.Heal.Restore", { track: game.i18n?.localize(`SOTS-EXTRAS.Heal.${heals}`) }) : undefined,
-      others: !combat && !item.system.linkToResource && !options.help && mayAsk(actor) ? t("AskOthers") : undefined,
+      heal: heals && !options.help && !options.retry ? game.i18n?.format("SOTS-EXTRAS.Heal.Restore", { track: game.i18n?.localize(`SOTS-EXTRAS.Heal.${heals}`) }) : undefined,
+      others: !combat && !item.system.linkToResource && !options.help && !options.retry && mayAsk(actor) ? t("AskOthers") : undefined,
     },
   );
   if (!got) return false;
@@ -177,7 +183,7 @@ export async function rollTest(item, options = {}) {
     await askForHelp(item, Math.max(0, Math.trunc(Number(got.difficulty) || 0)));
     return true;
   }
-  const spend = Math.max(0, Math.min(pool, Math.trunc(Number(got.spend) || 0)));
+  const spend = optionOn("pointsAfter") ? 0 : Math.max(least, Math.min(pool, Math.trunc(Number(got.spend) || 0)));
   const typed = String(got.difficulty ?? "").trim();
   let bonus = help.bonus;
   if (got.best && best.some((e) => e.id === got.best)) {
@@ -225,6 +231,11 @@ export async function rollTest(item, options = {}) {
     raise.total += watch.n;
     raise.parts.push(watch.label);
   }
+  const blind = blindPick(actor, got);
+  if (blind) {
+    raise.total += blind.n;
+    raise.parts.push(blind.why);
+  }
   if (alert && got.notice) bonus += alert;
   const aid = aids.find((w) => w.id === got.aid);
   if (aid && usesOf(actor.items.get(aid.id))) await useUp(actor.items.get(aid.id));
@@ -233,11 +244,14 @@ export async function rollTest(item, options = {}) {
   const against = typed === "" ? null : Math.trunc(Number(typed));
   const weapon = weapons.find((w) => w.id === got.weapon) ?? held;
   const allies = combat ? alliesOf(actor) : [];
-  if (combat) pendAttack(item.uuid, { ...(weapon ? { weapon: weapon.id } : {}), ...(hinder.total ? { penaltyWhy: raise.parts.join(", ") } : {}), bonus, penalty: raise.total, rating: Number(item.system.rating ?? 0), help: allies.find((a) => a.id === got.help) ?? null, maneuver: String(got.maneuver ?? "").trim(), ...(aid ? { raised: aid.n } : {}), ...(sphere ? { sphere: `${sphere.name} (${sphere.from})`, modifier: sphere.modifier, ...(sphere.track ? { tracks: [sphere.track] } : {}) } : {}), ...(drawn ? { lent: drawn } : {}), extra: damageExtra(got) });
+  if (combat) pendAttack(item.uuid, { ...(weapon ? { weapon: weapon.id } : {}), ...(hinder.total || blind ? { penaltyWhy: raise.parts.join(", ") } : {}), bonus, penalty: raise.total, rating: Number(item.system.rating ?? 0), help: allies.find((a) => a.id === got.help) ?? null, maneuver: String(got.maneuver ?? "").trim(), ...(aid ? { raised: aid.n } : {}), ...(sphere ? { sphere: `${sphere.name} (${sphere.from})`, modifier: sphere.modifier, ...(sphere.track ? { tracks: [sphere.track] } : {}) } : {}), ...(drawn ? { lent: drawn } : {}), extra: damageExtra(got) });
   // (a d6 always reaches 1, so the Difficulty need not show below it)
   const sent = against === null ? null : Math.max(Math.min(1, against), against - bonus + raise.total);
   // the card says how it was made, so the system's number and the module's line agree
   if (against !== null && sent !== null) pendDifficulty(item.uuid, { typed: against, sent, bonus, raise: raise.total, why: raise.parts });
+  // a test something else waits on has done what its failure does: only a plain one is tried again
+  const again = !combat && !item.system.linkToResource && item.type === "generalAbility" && options.difficulty === undefined && !options.help;
+  pendRetry(item.uuid, again ? { typed: against, least } : null);
   await item.system.testAbility(spend, [], sent);
   // a weapon that reloads is empty once it is shot
   if (weapon && hasTag([...weapon.system.tags], "reload")) await weapon.setFlag(MODULE_ID, "unloaded", true);
@@ -506,9 +520,9 @@ async function payPool(actor, got) {
  * @returns {Promise<number|null>} the result, or null when the window is closed
  */
 export async function rollFoeTest({ actor, name, difficulty }) {
-  const got = await ask(t("TestTitle", { name: `${actor.name}: ${name}` }), field(t("Bonus"), "bonus", 0, { type: "number", step: 1 }) + poolFields(poolsOf(actor)), t("Roll"));
+  const got = await ask(t("TestTitle", { name: `${actor.name}: ${name}` }), field(t("Bonus"), "bonus", 0, { type: "number", step: 1 }) + poolFields(poolsOf(actor)) + blindField(actor), t("Roll"));
   if (!got) return null;
-  const b = Math.trunc(Number(got.bonus) || 0) + (await payPool(actor, got));
+  const b = Math.trunc(Number(got.bonus) || 0) + (await payPool(actor, got)) - (blindPick(actor, got)?.n ?? 0);
   const roll = await new foundry.dice.Roll(b ? `1d6 + ${b}` : "1d6").evaluate();
   await roll.toMessage(/** @type {any} */ ({ speaker: foundry.documents.ChatMessage.getSpeaker({ actor }), flavor: t("FoeTest", { name, n: difficulty }) }));
   return Number(roll.total);
@@ -532,12 +546,18 @@ export async function rollFoeAttack({ actor, name, ability, bonus, modifier = 0,
       poolFields(pools) +
       (hinder.total ? `<p class="sots-roll-raise">${esc(t("Raised", { n: hinder.total, why: hinder.parts.join(", ") }))}</p>` : "") + (maneuvers ? field(t("Maneuver"), "maneuver", "", { type: "text", placeholder: t("ManeuverHint") }) : "") +
       (broken ? `<div class="form-group"><label>${esc(game.i18n?.format("SOTS-EXTRAS.Defeat.Possession", { n: String(rulesValues().brokenBonus), name: target.name }) ?? "")}</label><input type="checkbox" name="possess"></div>` : "") +
+      blindField(actor) +
       field(t("DamageModifier"), "damageModifier", 0, { type: "number", step: 1 }),
     t("Roll"),
   );
   if (!got) return;
   const spent = await payPool(actor, got);
   const b = Math.trunc(Number(got.bonus) || 0) + spent + (got.possess ? broken : 0);
+  const blind = blindPick(actor, got);
+  if (blind) {
+    hinder.total += blind.n;
+    hinder.parts.push(blind.why);
+  }
   const maneuver = String(got.maneuver ?? "").trim();
   await post(actor, b ? `1d6 + ${b}` : "1d6", t("AttackFlavor", { name }), { kind: "attack", ability, name, modifier, fixed, ...(spent ? { spent } : {}), ...(ranges?.length ? { ranges } : {}), ...(hinder.total ? { penalty: hinder.total, penaltyWhy: hinder.parts.join(", ") } : {}), extra: damageExtra(got), ...(maneuver ? { maneuver } : {}), ...(tracks ? { tracks } : {}), ...(dodgeable !== undefined ? { dodgeable } : {}), ...(route ? { route } : {}) });
 }

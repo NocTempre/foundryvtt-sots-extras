@@ -1,8 +1,8 @@
 /**
  * What ails a hero: the diseases and curses the hero holds and the poisons
  * taken, each one of the system's equipment items in its own category
- * (gumshoe/categories.mjs). A disease's stage, and that a poison was taken
- * and is not just carried, are flags on the hero's copy; every word and number
+ * (gumshoe/categories.mjs). A disease's stage, that a poison was taken
+ * and is not just carried, and which effect it settled into are flags on the hero's copy; every word and number
  * is the item's own. Pure, so the unit tests check it without Foundry.
  */
 import { isCarried } from "../gumshoe/categories.mjs";
@@ -45,8 +45,10 @@ export function affliction(item) {
   const stages = kind === "disease" ? ["stage1", "stage2", "stage3", "stage4", "stage5"].map((f) => text(fields[f])) : [];
   while (stages.length && !stages[stages.length - 1]) stages.pop();
   const stage = Math.max(0, Math.min(stages.length, Math.trunc(Number(flag(item, "stage")) || 0)));
-  /** the lines under the name, each the field it is and what it says */
-  const lines = (kind === "poison" ? ["onset", "test", "minor", "severe"] : kind === "curse" ? ["effect", "duration", "escape"] : ["special"]).map((field) => ({ field, text: text(fields[field]) })).filter((l) => l.text);
+  const settled = kind === "poison" ? text(flag(item, "effect")) : "";
+  const effect = settled === "minor" || settled === "severe" ? settled : "";
+  /** the lines under the name, each the field it is and what it says; of a poison that took hold, the effect it has */
+  const lines = (kind === "poison" ? (effect ? [effect] : ["onset", "test", "minor", "severe"]) : kind === "curse" ? ["effect", "duration", "escape"] : ["special"]).map((field) => ({ field, text: text(fields[field]) })).filter((l) => l.text);
   return {
     id: item.id,
     uuid: item.uuid,
@@ -56,7 +58,26 @@ export function affliction(item) {
     stages: stages.length,
     stage,
     stageText: stage ? stages[stage - 1] : "",
-    resist: kind === "disease" ? resistOf(Number(fields.difficulty) || 0, fields.resist) : kind === "poison" ? resistOf(fields.test) : null,
+    effect,
+    resist: kind === "disease" ? resistOf(Number(fields.difficulty) || 0, fields.resist) : kind === "poison" && !effect ? resistOf(fields.test) : null,
     lines,
   };
+}
+
+/**
+ * What the test to resist does, as the flags it changes: a disease a stage
+ * better or worse, within the stages it has; a poison its minor effect when
+ * resisted and its severe one when not. Null for nothing: no such words on the
+ * item, or no stage left to go to.
+ * @param {ReturnType<typeof affliction>} ail
+ * @param {boolean} passed
+ * @returns {{stage: number}|{effect: "minor"|"severe"}|null}
+ */
+export function resisted({ kind, stage, stages, effect, lines }, passed) {
+  if (kind === "poison") {
+    const takes = passed ? "minor" : "severe";
+    return !effect && lines.some((l) => l.field === takes) ? { effect: takes } : null;
+  }
+  const next = Math.max(0, Math.min(stages, stage + (passed ? -1 : 1)));
+  return kind === "disease" && next !== stage ? { stage: next } : null;
 }

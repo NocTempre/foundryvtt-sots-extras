@@ -23,7 +23,7 @@ neutral key (docs/IP.md).
 
 | Table | Read by | Source | GM edits it in | Phase |
 | --- | --- | --- | --- | --- |
-| Rules values (scripts/rules/schema.mjs); the Health and Morale bands and the Difficulty quick reference as tables (scripts/rules/tables/) | attack, damage, maneuvers, Corruption, Talents, Refresh, band status (kept by rules/band-watch.mjs), test dialog | Losing Face primer | Rules values form (module settings), one row per schema key, a grid per table | 1 |
+| Rules values (scripts/rules/schema.mjs); the Health and Morale bands and the Difficulty quick reference as tables (scripts/rules/tables/) | attack, damage, maneuvers, Corruption, Talents, Refresh, band status (kept by rules/band-watch.mjs), test dialog | Losing Face primer | Rules values form (module settings), one row per schema key, a grid per table; a band's own words for what it does are its last column, shown on its card and panel in place of what the values say | 1 |
 | table4 (foe pools and special costs) | foe sheet | Losing Face foes | Foe sheet: its pools, special ability items, Refresh tokens | 1 |
 | Party pools | Refresh claims | none (play state) | Hero sheet toolbar, GM only | 1 |
 | Blank-sheet layout (scripts/sheet/layout.mjs: circles, track ends, Talent circle) | sheets | blank character sheet | Each ability item's own rating, min, max and Talent rank (the system's item sheet); a foe track's low end on the foe sheet | 0 |
@@ -41,6 +41,8 @@ neutral key (docs/IP.md).
 | Ranges in a fight (scripts/rules/tables/ranges.mjs), and what range, cover and surprise do (schema group field) | fight screen, attack dialog and card (scripts/rules/field.mjs); what is set in a fight is kept on its combat | core book | Rules values form, a row per range; a weapon's own ranges on its item sheet | 2 |
 | Wards (scripts/rules/tables/wards.mjs): uses, farthest range, most covered, a row a point | fight screen, damage cards (scripts/rules/wards.mjs); a ward is kept on its combat | core book | Rules values form | 2 |
 | Falls and fire (scripts/rules/tables/hazards.mjs), and the tests without air (schema group hazard) | the GM's Hazards tool (scripts/rules/hazards.mjs); what a hero is in is kept on the hero | core book | Rules values form, a row per hazard | 2 |
+| What being blinded adds (schema group blind) | test and attack dialogs (scripts/rules/blind.mjs); who is blinded is Foundry's own status | core book | Rules values form | 2 |
+| A foe's Threshold, Armor or Grit at times, and when (scripts/rules/foe-alt.mjs) | attacks, damage cards | core book | Foe sheet, under its tracks | 2 |
 | What gear gives while it is on: Armor, Grit, a lower Threshold, harder swimming, easier dodges, lent Corruption, help with a Maneuver (the protective and sorcerous equipment categories, scripts/gumshoe/categories.mjs) | Armor and Grit as they stand, tests, Maneuvers (scripts/rules/worn.mjs) | core book | the item's own sheet; a button on the hero's Gear line puts it on | 2 |
 | Sheet colours: key, label, colour (scripts/rules/tables/palette.mjs) | hero sheet marks | module seed (its own picks) | Rules values form, a row per colour | 1 |
 | table7 (group holdings) | its sheet | a web post | (to build with it) | 3+ |

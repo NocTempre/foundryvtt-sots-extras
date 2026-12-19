@@ -91,17 +91,16 @@ async function investigate(gm, hero) {
     await face.click();
     await expect(dash.locator(".sots-dashboard-looking")).toHaveCount(0);
   }
+  // clues add up: from the last beat the drawer still offers every earlier beat's clue not found yet, and lets a beat go once it has none
+  const isFound = (/** @type {string} */ key) => gm.evaluate((k) => Object.values(/** @type {Record<string, any>} */ (/** @type {any} */ (game).settings.get("sots-extras", "dashboard"))).some((x) => k in (x.found ?? {})), key);
   for (const key of keys) {
-    const clue = dash.locator(`.sots-dashboard-section li[data-clue="${key}"]`);
-    if (!(await clue.evaluate((e) => e.classList.contains("is-found")))) {
-      await dash.locator(`[data-action=beatTo][data-section="${await clue.evaluate((e) => e.closest("[data-section]")?.getAttribute("data-section"))}"]`).click();
-      await clue.locator("[data-action=found]").click();
-      const give = gm.locator(".sots-give");
-      await give.locator(`input[name="${hero}"]`).check();
-      await give.locator("button[data-action=ok]").click();
-      await expect(give).toHaveCount(0);
-    }
-    await expect(clue).toHaveClass(/is-found/);
+    if (await isFound(key)) continue;
+    await dash.locator(`.sots-dashboard-section li[data-clue="${key}"] [data-action=found]`).click();
+    const give = gm.locator(".sots-give");
+    await give.locator(`input[name="${hero}"]`).check();
+    await give.locator("button[data-action=ok]").click();
+    await expect(give).toHaveCount(0);
+    await expect.poll(() => isFound(key)).toBe(true);
   }
   await expect(dash.locator(".sots-dashboard-owed")).toHaveCount(0);
   return keys.length;
@@ -259,7 +258,7 @@ test("Losing Face plays from its first scene to its last", async ({ gm, player }
         played.shown += await present(gm, player);
         // the screen opens on the first beat with a clue to find; the run goes through them all
         const back = dash.locator("[data-action=beatBack]");
-        const at = () => dash.locator(".sots-dashboard-tabs .is-open").getAttribute("data-section");
+        const at = () => dash.locator("[data-pane=clues]").getAttribute("data-beat");
         while (scene.beats && (await at()) !== "0") {
           const from = Number(await at());
           await back.click();

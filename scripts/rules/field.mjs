@@ -11,6 +11,7 @@ import { SOAK, THRESHOLD } from "../sheet/damage-math.mjs";
 import { onRelay, relay } from "../relay.mjs";
 import { bandBetween, coverPenalty, pairKey, shotAt, tagNumber, tooNear } from "./fight-math.mjs";
 import { knows } from "./name-math.mjs";
+import { altNow } from "./foe-alt.mjs";
 import { statNow } from "./round-boost.mjs";
 import { rulesValues } from "./rules.mjs";
 import { getTable } from "./table-store.mjs";
@@ -62,8 +63,10 @@ export function reachOf(ability, weapon) {
  * @returns {Sum & {out: boolean}}
  */
 export function thresholdAgainst(target, track, attacker, { ability, reach }) {
-  let total = statNow(target, THRESHOLD[track]);
+  let total = statNow(target, THRESHOLD[track], { ability });
   const parts = [];
+  const other = otherSays(target, THRESHOLD[track], { ability });
+  if (other) parts.push(other);
   const combat = fight();
   const [them, us] = [combatantOf(target), combatantOf(attacker)];
   const cover = them ? int(kept(combat).cover?.[them.id]?.[track]) : 0;
@@ -88,6 +91,17 @@ export function thresholdAgainst(target, track, attacker, { ability, reach }) {
   }
   if (out) parts.push(t("Out", { name: bandNames()[at - 1] ?? "" }));
   return { total, parts, out };
+}
+
+/**
+ * When a foe's other number holds, in the words its sheet says it with; empty while it does not.
+ * @param {any} target
+ * @param {string} stat a stats key
+ * @param {{ability?: string, tags?: string[]}} attack
+ */
+export function otherSays(target, stat, attack) {
+  const alt = target?.getFlag?.(MODULE_ID, "foe")?.alt?.[stat];
+  return altNow(alt, attack) === null ? "" : String(alt.when ?? "").trim();
 }
 
 /**
@@ -122,8 +136,9 @@ export function fieldPenalty(actor, tracks) {
  * @param {any} target
  * @param {Track} track
  * @param {string[]} tags the attack's
+ * @param {string} [ability] the attack's
  */
-export const soakAgainst = (target, track, tags) => Math.max(0, statNow(target, SOAK[track]) - (track === "health" ? tagNumber(tags, "armor-piercing") : 0));
+export const soakAgainst = (target, track, tags, ability) => Math.max(0, statNow(target, SOAK[track], { ability, tags }) - (track === "health" ? tagNumber(tags, "armor-piercing") : 0));
 
 /**
  * What the fight screen offers to set for the combatant whose card is open:

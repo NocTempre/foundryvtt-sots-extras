@@ -44,6 +44,8 @@ export async function bringWave(c) {
   const row = 5;
   const data = await Promise.all(Array.from({ length: Math.min(40, n) }, async (_, i) => ({
     ...(await base.getTokenDocument({ x: c.token.x + size * (1 + (i % row)), y: c.token.y + size * (1 + Math.floor(i / row)) })).toObject(),
+    // each falls on its own, whether or not the foe's own token is linked
+    actorLink: false,
     name: `${base.name} ${already + i + 1}`,
   })));
   const tokens = await scene.createEmbeddedDocuments("Token", data);

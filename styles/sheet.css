@@ -1421,6 +1421,32 @@
   outline-offset: 1px;
 }
 
+/* the Threshold, Armor or Grit a foe has only at times, a line each under its tracks */
+.sots-extras .sots-foe-alts {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: 0.25rem 0.75rem;
+  align-items: center;
+}
+
+.sots-extras .sots-foe-alt {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding-right: 1.125rem;
+}
+
+.sots-extras .sots-foe-alt [type="number"] {
+  width: 2.5rem;
+  text-align: center;
+}
+
+.sots-extras .sots-foe-alt [type="text"] {
+  width: 9rem;
+}
+
 /* an unset row's 0 / 0 steps back */
 .sots-extras .sots-xy:has(input[value="0"] + span + input[value="0"]) {
   opacity: 0.5;

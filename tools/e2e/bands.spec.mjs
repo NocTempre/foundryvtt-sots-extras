@@ -13,7 +13,7 @@ const HERO = "sots-extras bands hero";
 const RULES = {
   healthTest: 3,
   healthLasting: 1,
-  tables: { healthBands: [{}, { name: "Grazed", edge: 2, penalty: 1 }, { name: "Battered", edge: 5, penalty: 2 }, { name: "Felled", edge: 8 }] },
+  tables: { healthBands: [{}, { name: "Grazed", edge: 2, penalty: 1 }, { name: "Battered", edge: 5, penalty: 2, does: "Walks with a limp, and says so." }, { name: "Felled", edge: 8 }] },
 };
 
 test("a hero's fall through the Health bands", async ({ gm }) => {
@@ -45,6 +45,11 @@ test("a hero's fall through the Health bands", async ({ gm }) => {
     // through the second: its rise lasts, and a General test says what it adds
     await setHealth(-6);
     await expect(last().locator(".sots-band-card")).toContainText(`${HERO} is Battered.`);
+    // the table's own words for the band, where it has any
+    await expect(last().locator(".sots-band-does")).toHaveText("Walks with a limp, and says so.");
+    await expect(gm.locator("#sidebar .chat-message", { hasText: "is Grazed" }).last().locator(".sots-band-does")).toHaveCount(0);
+    fs.mkdirSync("test-results/phase2-small", { recursive: true });
+    await last().screenshot({ path: "test-results/phase2-small/band-card.png" });
     await expect(health.locator(".sots-band").first()).toHaveText("Battered +2");
     await expect(health.locator(".sots-band.is-lasting")).toContainText("+1 for the adventure");
     await hero.locator(".sots-grow-row", { hasText: "Warfare" }).locator(".sots-name").click();

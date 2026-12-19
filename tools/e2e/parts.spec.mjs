@@ -91,7 +91,7 @@ test("a change redraws only the parts that show it", async ({ gm }) => {
   }
 });
 
-test("the scene screen redraws a drawer or the stage, not both", async ({ gm, player }) => {
+test("the scene screen redraws a drawer alone, or what an edit shows in", async ({ gm, player }) => {
   const id = "sots-extras-dashboard";
   const made = await gm.evaluate(async (name) => {
     const g = /** @type {any} */ (game);
@@ -116,14 +116,14 @@ test("the scene screen redraws a drawer or the stage, not both", async ({ gm, pl
     await expect(dash.locator("[data-pane=clues]")).toBeVisible();
     await expect(dash.locator("[data-pane=notes]")).toBeHidden();
     expect(await redrawn(gm, id)).toEqual([]);
-    // a beat's title typed in the drawer: its drawer and the beat over it, never the stage
+    // a beat's title typed in the drawer: its drawer, the beat over it and the beats' buttons, never another drawer
     const title = dash.locator("[data-beat-field=title]");
     await title.fill("First, renamed");
     await title.blur();
     await expect(dash.locator("[data-application-part=lead]")).toContainText("First, renamed");
     const drawn = await redrawn(gm, id);
-    expect(drawn).toContain("clues");
-    for (const still of ["main", "view", "speaker", "strip", "notes", "handouts"]) expect(drawn).not.toContain(still);
+    for (const part of ["clues", "view"]) expect(drawn).toContain(part);
+    for (const still of ["main", "speaker", "strip", "notes", "handouts"]) expect(drawn).not.toContain(still);
   } finally {
     await gm.evaluate(async (m) => {
       const g = /** @type {any} */ (game);

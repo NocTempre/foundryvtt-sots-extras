@@ -151,7 +151,7 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     const all = await gm.evaluate(() => /** @type {any} */ (game).scenes.filter((/** @type {any} */ x) => x.getFlag("sots-extras", "adventure")?.book === "lf").length);
     await expect(dash.locator(".sots-screen-graph [data-sots-scene]")).toHaveCount(all);
     await expect(dash.locator(".sots-screen-graph .is-current")).toHaveCount(1);
-    await expect(dash.locator(".sots-screen-beats li.is-current")).toHaveCount(1);
+    await expect(dash.locator(".sots-screen-beats button.is-current")).toHaveCount(1);
     // a player's map holds only the scenes the table has been to
     await expect(mine.locator(".sots-screen-graph .is-current")).toHaveCount(1);
     expect(await mine.locator(".sots-screen-graph [data-sots-scene]").count()).toBeLessThan(all);
@@ -292,7 +292,8 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     expect(await unreadable(gm, fight), "what the GM cannot read on a foe's turn").toEqual([]);
     await gm.screenshot({ path: `${SHOTS}/fight-gm.png` });
     await drawer(gm, "clues");
-    expect(await unreadable(gm, [...fight, ".sots-screen-drawer section"]), "what the GM cannot read with the clues open").toEqual([]);
+    // the fight moves over once the drawer is open
+    await expect.poll(() => unreadable(gm, [...fight, ".sots-screen-drawer section"]), "what the GM cannot read with the clues open").toEqual([]);
     await gm.screenshot({ path: `${SHOTS}/fight-gm-clues.png` });
     await drawer(player, "handouts");
     await rail(player, "handouts");

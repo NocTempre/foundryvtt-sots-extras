@@ -128,9 +128,12 @@ async function announce(actor, track, band, undo = null) {
   const rules = rulesValues();
   const name = bandName(track, band);
   const test = rules[`${track}Test`];
+  // what the table says the band does, in its own words
+  const does = String(bandRows(track)[band]?.does ?? "");
+  const told = does ? `<p class="sots-band-does">${esc(does)}</p>` : "";
   const body = band >= 3
-    ? `<p>${esc(t("Out", { name: actor.name, band: name }))}</p>`
-    : `<p>${esc(t("Entered", { name: actor.name, band: name }))}</p>${typeof test === "number" ? `<button type="button" data-sots-band-test="${esc(track)}" data-difficulty="${test}">${esc(t("Test", { track: t(track), n: test }))}</button>` : ""}`;
+    ? `<p>${esc(t("Out", { name: actor.name, band: name }))}</p>${told}`
+    : `<p>${esc(t("Entered", { name: actor.name, band: name }))}</p>${told}${typeof test === "number" ? `<button type="button" data-sots-band-test="${esc(track)}" data-difficulty="${test}">${esc(t("Test", { track: t(track), n: test }))}</button>` : ""}`;
   await foundry.documents.ChatMessage.create(/** @type {any} */ ({
     speaker: foundry.documents.ChatMessage.getSpeaker({ actor }),
     content: `<div class="sots-extras sots-band-card">${body}${undo ? `<button type="button" class="sots-card-undo" data-sots-band-undo>${esc(t("Undo"))}</button>` : ""}</div>`,

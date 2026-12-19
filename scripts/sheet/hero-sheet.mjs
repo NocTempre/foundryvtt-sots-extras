@@ -28,6 +28,7 @@ import { CIRCLES, GENDERS, INVESTIGATIVE, TALENT_CIRCLE, TRACKS, bubbles, circle
 import { ability, abilityKey, defaultRole, keysFor, roleOf } from "./abilities.mjs";
 import { affliction, ails, isGear } from "./afflictions.mjs";
 import { isWorn, spheresLent, usesOf, wear, wearable, withWorn } from "../rules/worn.mjs";
+import { resistAffliction } from "../rules/ailments.mjs";
 import { giveBack, recharge, sayUse, useUp } from "../rules/uses.mjs";
 import { glyphsOf } from "../rules/curses.mjs";
 import { callName, claimOwn, namesView } from "../rules/names.mjs";
@@ -287,6 +288,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       stage: HeroSheet.guard(HeroSheet.#onStage),
       takePoison: HeroSheet.guard(HeroSheet.#onTakePoison),
       resist: HeroSheet.#onResist,
+      unsettle: HeroSheet.guard(HeroSheet.#onUnsettle),
       reload: HeroSheet.guard(HeroSheet.#onReload),
       wear: HeroSheet.guard(HeroSheet.#onWear),
       use: HeroSheet.guard(HeroSheet.#onUse),
@@ -1126,7 +1128,13 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
   static async #onResist(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
     const track = /** @type {any} */ (this.document).items.find((/** @type {any} */ i) => i.system?.linkToResource && i.system?.resourceId === target.dataset.track);
     const ail = /** @type {any} */ (this.document).items.get(target.closest("[data-gear]")?.getAttribute("data-gear") ?? "");
-    if (track) await rollTest(track, { difficulty: Number(target.dataset.difficulty), disease: ail?.system.categoryId === "disease" });
+    if (track && ail) await resistAffliction(ail, track, Number(target.dataset.difficulty));
+  }
+
+  /** A poison's effect is taken back: it is as it was before its test. */
+  /** @this {HeroSheet} */
+  static async #onUnsettle(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    await /** @type {any} */ (this.document).items.get(target.closest("[data-gear]")?.getAttribute("data-gear") ?? "")?.unsetFlag(MODULE_ID, "effect");
   }
 
   /** Opens the document an entry was dropped from. */

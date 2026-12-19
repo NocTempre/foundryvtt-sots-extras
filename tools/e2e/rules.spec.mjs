@@ -18,7 +18,7 @@ test("the GM sets and clears rules values from the form", async ({ gm }) => {
     });
     const app = gm.locator("#sots-extras-rules");
     await expect(app.locator("input[name=critMargin]")).toHaveValue("9");
-    await expect(app.locator("fieldset")).toHaveCount(39);
+    await expect(app.locator("fieldset")).toHaveCount(40);
     await expect(app.locator(".sots-rules-page").first()).toHaveText(/p\. \d+/);
     // a band's name, once kept, stands in its labels; a band with none is named plainly
     await expect(app.locator("label[for=sots-rules-healthLasting]")).toContainText("Bruised");
@@ -56,10 +56,10 @@ test("the GM sets and clears rules values from the form", async ({ gm }) => {
       critMargin: 7,
       tables: {
         healthBands: [
-          { name: null, edge: null, penalty: null },
-          { name: null, edge: null, penalty: null },
-          { name: "Bruised", edge: null, penalty: null },
-          { name: null, edge: 8, penalty: null },
+          { name: null, edge: null, penalty: null, does: null },
+          { name: null, edge: null, penalty: null, does: null },
+          { name: "Bruised", edge: null, penalty: null, does: null },
+          { name: null, edge: 8, penalty: null, does: null },
         ],
         lifestyle: [{ name: "Level one", cost: 2, repute: null }, { name: "Level two", cost: null, repute: null }],
       },

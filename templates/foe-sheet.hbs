@@ -1,112 +1,13 @@
 <div class="sots-page sots-foe-page">
-  <div class="sots-toolbar">
-    <span class="sots-pools sots-foe-pools">
-      {{#each pools}}
-      <span class="sots-party" data-entry="{{id}}">
-        <select class="sots-pool-key" data-pool-field="key" aria-label="{{localize 'SOTS-EXTRAS.Foe.PoolAbility'}}" data-tooltip="{{localize 'SOTS-EXTRAS.Foe.PoolAbility'}}">{{selectOptions ../combatChoices selected=key blank="—"}}</select>
-        <input type="text" class="sots-pool-name" data-pool-field="name" value="{{name}}" placeholder="{{localize 'SOTS-EXTRAS.Sheet.NewPool'}}" aria-label="{{localize 'SOTS-EXTRAS.Sheet.PoolName'}}">
-        <button type="button" data-action="pool" data-step="-1" aria-label="-1">−</button>
-        <b class="sots-foe-pool">{{value}}</b>
-        <button type="button" data-action="pool" data-step="1" aria-label="+1">+</button>
-        <span class="sots-xy"><span>/</span><input type="number" min="0" data-pool-field="max" value="{{max}}" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Max'}}"></span>
-        <button type="button" class="sots-remove" data-action="removePool" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Remove'}}"><i class="fa-solid fa-xmark"></i></button>
-      </span>
-      {{/each}}
-      <button type="button" class="sots-add sots-add-pool" data-action="addPool" aria-label="{{localize 'SOTS-EXTRAS.Sheet.AddPool'}}"><i class="fa-solid fa-plus"></i> {{localize "SOTS-EXTRAS.Sheet.NewPool"}}</button>
-    </span>
-  </div>
+  <div data-application-part="pools"></div>
 
   <h2 class="sots-banner sots-foe-band">{{localize "SOTS-EXTRAS.Foe.Adversary"}}</h2>
-  <section class="sots-foe-top">
-    <div class="sots-foe-stat">
-      <label class="sots-foe-head">
-        <input type="text" name="name" value="{{actor.name}}" aria-label="{{localize 'SOTS-EXTRAS.Foe.Name'}}">
-        <input type="text" class="sots-foe-tagline" name="flags.sots-extras.foe.tagline" value="{{tagline}}" placeholder="{{localize 'SOTS-EXTRAS.Foe.Tagline'}}" aria-label="{{localize 'SOTS-EXTRAS.Foe.Tagline'}}">
-      </label>
-      <div class="sots-foe-block">
-        <span class="sots-label">{{localize "SOTS-EXTRAS.Foe.Specials"}}</span>
-        <div class="sots-specials">
-          {{#each specials}}
-          <div class="sots-special" data-entry="{{id}}">
-            <button type="button" class="sots-special-use" data-action="special" {{#unless ../editable}}disabled{{/unless}} aria-label="{{localize 'SOTS-EXTRAS.Foe.UseSpecial'}}"><i class="fa-solid fa-bolt"></i></button>
-            <input type="text" class="sots-special-name" data-item-field="name" value="{{name}}" placeholder="{{localize 'SOTS-EXTRAS.Foe.NewSpecial'}}" aria-label="{{localize 'SOTS-EXTRAS.Foe.SpecialName'}}">
-            <label class="sots-inline-field"><span>{{localize "SOTS-EXTRAS.Foe.Cost"}}</span><input type="number" min="0" data-item-field="cost" value="{{cost}}"></label>
-            <select class="sots-special-pool" data-item-field="pool" aria-label="{{localize 'SOTS-EXTRAS.Foe.PaidFrom'}}">{{selectOptions ../poolChoices selected=pool blank=(localize "SOTS-EXTRAS.Foe.NoPool")}}</select>
-            <input type="text" class="sots-lined sots-special-note" data-item-field="note" value="{{note}}" placeholder="{{localize 'SOTS-EXTRAS.Foe.Note'}}" aria-label="{{localize 'SOTS-EXTRAS.Foe.Note'}}">
-            <button type="button" class="sots-special-open" data-action="openItem" aria-label="{{localize 'SOTS-EXTRAS.Special.Open'}}"><i class="fa-solid {{#if linked}}fa-book-open{{else}}fa-pen-to-square{{/if}}"></i></button>
-            <button type="button" class="sots-remove" data-action="removeItem" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Remove'}}"><i class="fa-solid fa-xmark"></i></button>
-          </div>
-          {{/each}}
-          <button type="button" class="sots-add sots-add-special" data-action="addSpecial"><i class="fa-solid fa-plus"></i> {{localize "SOTS-EXTRAS.Foe.NewSpecial"}}</button>
-        </div>
-      </div>
-    </div>
-    <button type="button" class="sots-foe-figure" data-action="portrait" aria-label="{{localize 'SOTS-EXTRAS.Foe.Figure'}}"><img src="{{actor.img}}" alt=""></button>
-  </section>
+  <div data-application-part="who"></div>
 
   <h2 class="sots-banner">{{localize "SOTS-EXTRAS.Foe.Attacks"}}</h2>
-  <section class="sots-box sots-foe-attacks">
-    {{#each attacks}}
-    <div class="sots-foe-attack" data-entry="{{id}}" data-attack="{{ability}}">
-      <button type="button" class="sots-name" data-action="attack" data-tooltip="{{lookup ../abilityName ability}}">{{name}}</button>
-      <button type="button" class="sots-swords" data-action="damage" aria-label="{{localize 'SOTS-EXTRAS.Foe.Damage'}}">{{> sotsSwords}}</button>
-      <label class="sots-inline-field"><span>{{localize "SOTS-EXTRAS.Foe.Bonus"}} +</span><input type="number" data-item-field="bonus" value="{{bonus}}"></label>
-      <label class="sots-inline-field"><span>{{localize "SOTS-EXTRAS.Foe.DamageModifier"}} d6 +</span><input type="number" data-item-field="damage.modifier" value="{{modifier}}"></label>
-      <label class="sots-inline-field"><span>{{localize "SOTS-EXTRAS.Foe.Fixed"}}</span><input type="number" min="0" data-item-field="damage.fixed" value="{{#if fixed}}{{fixed}}{{/if}}"></label>
-      <input type="text" class="sots-lined" data-item-field="note" value="{{note}}" placeholder="{{localize 'SOTS-EXTRAS.Foe.Note'}}" aria-label="{{name}} {{localize 'SOTS-EXTRAS.Foe.Note'}}">
-      <button type="button" class="sots-special-open" data-action="openItem" aria-label="{{localize 'SOTS-EXTRAS.Special.Open'}}"><i class="fa-solid {{#if linked}}fa-book-open{{else}}fa-pen-to-square{{/if}}"></i></button>
-      <button type="button" class="sots-remove" data-action="removeItem" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Remove'}}"><i class="fa-solid fa-xmark"></i></button>
-    </div>
-    {{/each}}
-    {{#if editable}}
-    <label class="sots-add-attack"><i class="fa-solid fa-plus"></i> <select class="sots-add-attack-pick" data-add-attack aria-label="{{localize 'SOTS-EXTRAS.Foe.NewAttack'}}">{{selectOptions combatChoices blank=(localize "SOTS-EXTRAS.Foe.NewAttack")}}</select></label>
-    {{/if}}
-    <div class="sots-foe-misc">
-      <label class="sots-inline-field"><span>{{localize "SOTS-EXTRAS.Foe.Alertness"}}</span><input type="number" name="system.stats.alertness" value="{{alertness}}"></label>
-      <label class="sots-inline-field"><span>{{localize "SOTS-EXTRAS.Foe.Stealth"}}</span><input type="number" name="system.stats.stealth" value="{{stealth}}"></label>
-      <label class="sots-inline-field"><span>{{localize "SOTS-EXTRAS.Foe.Refresh"}}</span><input type="number" min="0" name="flags.sots-extras.foe.refresh" value="{{refresh}}"></label>
-      {{#if isGM}}{{#if refresh}}{{#if refreshed}}<button type="button" class="sots-defeated" data-action="resetRefresh" aria-label="{{localize 'SOTS-EXTRAS.Refresh.ResetHint'}}">{{localize "SOTS-EXTRAS.Refresh.Given"}} <i class="fa-solid fa-xmark"></i></button>{{else}}<button type="button" class="sots-defeated" data-action="defeated">{{localize "SOTS-EXTRAS.Refresh.Defeated"}}</button>{{/if}}{{/if}}{{/if}}
-    </div>
-  </section>
+  <div data-application-part="attacks"></div>
 
-  <section class="sots-tracks">
-    <div class="sots-box sots-trackbox">
-      {{#each tracks}}
-      <div class="sots-track" data-what="{{key}}">
-        <span class="sots-label">{{name}}</span>
-        {{#each circles}}
-        <button type="button" class="sots-tpip {{#if below}}below{{/if}} {{#if current}}current{{/if}} {{#if max}}max{{/if}}" data-action="track" data-n="{{n}}" aria-label="{{../name}} {{n}}">{{n}}</button>
-        {{/each}}
-        <span class="sots-xy">
-          <input type="number" name="system.resources.{{key}}.value" value="{{value}}" aria-label="{{name}}">
-          <span>/</span>
-          <input type="number" name="system.resources.{{key}}.max" value="{{max}}" aria-label="{{name}} {{localize 'SOTS-EXTRAS.Sheet.Max'}}">
-        </span>
-        <label class="sots-track-floor" data-tooltip="{{localize 'SOTS-EXTRAS.Foe.FloorHint'}}"><span>{{localize "SOTS-EXTRAS.Foe.Floor"}}</span><input type="number" max="0" name="system.resources.{{key}}.min" value="{{min}}" aria-label="{{name}} {{localize 'SOTS-EXTRAS.Foe.Floor'}}"></label>
-        <label class="sots-per-hero" data-tooltip="{{localize 'SOTS-EXTRAS.Foe.PerHeroHint'}}"><input type="checkbox" name="flags.sots-extras.foe.perHero.{{key}}" {{checked perHero}}> {{localize "SOTS-EXTRAS.Foe.PerHero"}}</label>
-      </div>
-      {{/each}}
-    </div>
-    <div class="sots-statbox">
-      <span class="sots-mini top-left">Threshold</span><span class="sots-mini top-right">Armor</span>
-      {{#each tracks}}
-      <input type="number" min="0" name="system.stats.{{threshold}}" value="{{thresholdValue}}" aria-label="{{thresholdName}}">
-      <input type="number" min="0" name="system.stats.{{soak}}" value="{{soakValue}}" aria-label="{{soakLabel}}">
-      {{/each}}
-      <span class="sots-mini bottom-left">Threshold</span><span class="sots-mini bottom-right">Grit</span>
-    </div>
-  </section>
+  <div data-application-part="tracks"></div>
 
-  <section class="sots-bottom">
-    <div>
-      <h2 class="sots-banner">{{localize "SOTS-EXTRAS.Foe.Notes"}}</h2>
-      <div class="sots-box sots-notes"><textarea name="system.notes" aria-label="{{localize 'SOTS-EXTRAS.Foe.Notes'}}">{{notes}}</textarea></div>
-    </div>
-    {{#if isGM}}
-    <div>
-      <h2 class="sots-banner">{{localize "SOTS-EXTRAS.Foe.GMNotes"}}</h2>
-      <div class="sots-box sots-notes"><textarea name="system.gmNotes" aria-label="{{localize 'SOTS-EXTRAS.Foe.GMNotes'}}">{{gmNotes}}</textarea></div>
-    </div>
-    {{/if}}
-  </section>
+  <div data-application-part="notes"></div>
 </div>

@@ -157,14 +157,16 @@ function pictureFields(app, element) {
 
 /**
  * Keeps a Scene's spots a list at rest, so a removed spot is gone rather than merged back in.
- * @param {any} _scene
+ * @param {any} scene
  * @param {any} change
  */
-function keepSpots(_scene, change) {
+function keepSpots(scene, change) {
   const p = change?.flags?.[MODULE_ID]?.picture;
   if (!p || !("spotsShown" in p)) return;
   delete p.spotsShown;
   p.spots = listOf(p.spots).filter((/** @type {any} */ s) => s?.clue);
+  // a Scene saved without ever having a picture keeps no empty one
+  if (!p.src && !p.spots.length && !scene.getFlag(MODULE_ID, "picture")) delete change.flags[MODULE_ID].picture;
 }
 
 /** Hooks the picture into each adventure Scene's settings. */

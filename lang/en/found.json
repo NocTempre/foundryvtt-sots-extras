@@ -3,7 +3,6 @@
     "Found": {
       "Title": "Clues found",
       "Scene": "Scene {n}",
-      "SceneNamed": "Scene {n}: {name}",
       "NoScene": "Other clues",
       "Empty": "No clues found yet.",
       "EmptyGm": "No clues found yet. Drop a Clue item here, or use Give to… on a clue.",

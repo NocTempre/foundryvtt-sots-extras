@@ -1,0 +1,27 @@
+{{#if (or fight map (eq mode "map"))}}
+<div hidden></div>
+{{else}}
+<div class="sots-screen-foot" data-sots-region="cast">
+  <ul class="sots-screen-strip sots-dashboard-foes">
+    {{#each cast}}
+    <li class="sots-screen-tile is-{{state}} {{#if speaking}}is-speaking{{/if}}" data-actor="{{uuid}}" {{#if ../isGM}}draggable="true"{{/if}}>
+      <button type="button" class="sots-screen-face" data-action="speak" {{#unless ../isGM}}disabled{{/unless}} aria-label="{{localize "SOTS-EXTRAS.Screen.Speak" name=name}}">{{#if img}}<img src="{{img}}" alt="">{{else}}<span class="sots-screen-initial">{{initial}}</span>{{/if}}</button>
+      {{#if ../isGM}}<button type="button" class="sots-screen-eye" data-action="eye" {{#if (eq state "off")}}disabled{{/if}}>{{label}}</button>{{/if}}
+      <span class="sots-screen-name">{{name}}</span>
+    </li>
+    {{/each}}
+    {{#if cast.length}}<li class="sots-screen-sep" aria-hidden="true"></li>{{/if}}
+    {{#each table}}
+    <li class="sots-screen-tile is-hero {{#if hint}}is-try{{/if}} {{#if looking}}is-looking{{/if}}">
+      {{#if ../isGM}}
+      <button type="button" class="sots-screen-face" data-action="look" data-hero="{{id}}" aria-pressed="{{#if looking}}true{{else}}false{{/if}}" aria-label="{{localize "SOTS-EXTRAS.Dashboard.Look" name=name}}" data-tooltip="{{localize "SOTS-EXTRAS.Dashboard.Look" name=name}}">{{#if img}}<img src="{{img}}" alt="">{{else}}<span class="sots-screen-initial">{{initial}}</span>{{/if}}</button>
+      {{else}}
+      <span class="sots-screen-face">{{#if img}}<img src="{{img}}" alt="">{{else}}<span class="sots-screen-initial">{{initial}}</span>{{/if}}</span>
+      {{/if}}
+      <span class="sots-screen-name">{{name}}</span>
+      {{#if hint}}<span class="sots-screen-hint">{{hint}}</span>{{/if}}
+    </li>
+    {{/each}}
+  </ul>
+</div>
+{{/if}}

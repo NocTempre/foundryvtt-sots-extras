@@ -1,0 +1,10 @@
+<div class="sots-screen-lead">
+  {{#if beat}}
+  <nav class="sots-screen-beat" aria-label="{{localize "SOTS-EXTRAS.Dashboard.BeatTitle"}}">
+    <button type="button" data-action="beatBack" {{#unless beat.back}}disabled{{/unless}} aria-label="{{localize "SOTS-EXTRAS.Dashboard.BeatBack"}}" data-tooltip="{{localize "SOTS-EXTRAS.Dashboard.BeatBack"}}"><i class="fa-solid fa-chevron-left"></i></button>
+    <span><small class="sots-screen-beat-step">{{beat.step}}</small><b>{{beat.title}}</b></span>
+    <button type="button" data-action="beatNext" {{#unless beat.next}}disabled{{/unless}} aria-label="{{localize "SOTS-EXTRAS.Dashboard.BeatNext"}}" data-tooltip="{{localize "SOTS-EXTRAS.Dashboard.BeatNext"}}"><i class="fa-solid fa-chevron-right"></i></button>
+  </nav>
+  {{/if}}
+  {{#if prepping}}<div class="sots-scene-prep" role="status"><span>{{localize "SOTS-EXTRAS.Scene.Prepping" current=currentTitle}}</span><button type="button" class="sots-scene-current" data-action="makeCurrent">{{localize "SOTS-EXTRAS.Scene.MakeCurrent"}}</button><button type="button" data-action="leavePrep">{{localize "SOTS-EXTRAS.Scene.LeavePrep"}}</button></div>{{/if}}
+</div>

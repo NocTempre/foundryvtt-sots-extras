@@ -1,0 +1,17 @@
+<div>
+  <h2 class="sots-banner">Sorcerous Spheres</h2>
+  <div class="sots-box sots-notes sots-list" data-list-name="spheres">
+    {{#each spheres}}
+    <div class="sots-entry" data-entry="{{id}}">
+      <span class="sots-handle sots-entry-handle" draggable="true" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Reorder'}}"><i class="fa-solid fa-grip-vertical"></i></span>
+      <input type="text" data-list="spheres" data-field="name" value="{{name}}" aria-label="Sorcerous Spheres">
+      {{#if uuid}}<button type="button" class="sots-link" data-action="openLink" data-uuid="{{uuid}}" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Open'}}"><i class="fa-solid fa-book-open"></i></button>{{/if}}
+      <button type="button" class="sots-tag {{#if health}}on{{/if}}" data-action="mark" data-kind="health" aria-pressed="{{health}}">Health</button>
+      <button type="button" class="sots-tag {{#if morale}}on{{/if}}" data-action="mark" data-kind="morale" aria-pressed="{{morale}}">Morale</button>
+      <button type="button" class="sots-remove" data-action="removeEntry" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Remove'}}"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    {{/each}}
+    <button type="button" class="sots-add" data-action="addEntry" data-list="spheres" aria-label="{{localize 'SOTS-EXTRAS.Sheet.AddLine'}}"><i class="fa-solid fa-plus"></i></button>
+  </div>
+  {{> sotsChanges}}
+</div>

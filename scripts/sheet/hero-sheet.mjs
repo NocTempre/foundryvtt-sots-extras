@@ -29,6 +29,7 @@ import { ability, abilityKey, defaultRole, keysFor, roleOf } from "./abilities.m
 import { add, isList, move, read, remove, update } from "./lists.mjs";
 import { groupAbilities, sortAfter } from "./groups.mjs";
 import { addTokens, changePartyPools, partyPools } from "./pools.mjs";
+import { RedrawsParts } from "./parts.mjs";
 import { inTurn, KeepsTyping } from "./writes.mjs";
 import { MODULE_ID, PACK } from "./pack.mjs";
 import { rollDamage, rollTest, spendInvestigative } from "./rolls.mjs";
@@ -155,7 +156,7 @@ function sceneTitle(book, n) {
   if (n === null) return f("NoScene");
   const journal = adventures().find((/** @type {any} */ j) => String(j.getFlag(MODULE_ID, "adventure")) === book);
   const scene = journal ? sceneDocs(journal).find((/** @type {any} */ x) => Number(x.getFlag(MODULE_ID, "adventure")?.n) === n) : null;
-  return scene ? f("SceneNamed", { n: String(n), name: String(scene.name) }) : f("Scene", { n: String(n) });
+  return scene ? String(scene.name) : f("Scene", { n: String(n) });
 }
 
 /** @returns {string[]} */
@@ -181,7 +182,7 @@ function weaponLine(weapon) {
   return { id: String(weapon.id), label: `${weapon.name} ${n < 0 ? n : `+${n}`}` };
 }
 
-export class HeroSheet extends KeepsTyping(HandlebarsApplicationMixin(ActorSheetV2)) {
+export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(ActorSheetV2))) {
   /**
    * Wraps an action so a sheet the user may only view does nothing.
    * @param {(this: HeroSheet, event: PointerEvent, target: HTMLElement) => Promise<void>} fn
@@ -252,8 +253,10 @@ export class HeroSheet extends KeepsTyping(HandlebarsApplicationMixin(ActorSheet
     },
   };
 
+  /** The frame, then what it holds: a change redraws only the parts that show it (parts.mjs). */
   static PARTS = {
     sheet: { template: `modules/${MODULE_ID}/templates/hero-sheet.hbs`, scrollable: ["", ".sots-tabs-body"] },
+    ...Object.fromEntries(["who", "tracks", "investigative", "general", "side", "buckets", "advance", "gear", "spheres", "clues", "journal"].map((id) => [id, { template: `modules/${MODULE_ID}/templates/hero-${id}.hbs` }])),
   };
 
   /** The page tabs under the sheet's fixed top; the full layout shows every page at once. */
@@ -1087,26 +1090,9 @@ export class HeroSheet extends KeepsTyping(HandlebarsApplicationMixin(ActorSheet
     }
   }
 
-  /**
-   * The party pools move often and from other seats: when only their counts
-   * changed, write the numbers in place, so a redraw never takes text someone
-   * is typing; a pool added, removed or renamed redraws the sheet.
-   */
+  /** The party pools move often and from other seats: every open sheet shows them as they are. */
   static showPartyPools() {
-    const pools = partyPools();
-    for (const app of foundry.applications.instances.values()) {
-      if (!(app instanceof HeroSheet) || !app.element) continue;
-      const shown = [...app.element.querySelectorAll("[data-pool]")];
-      const same = shown.length === pools.length && shown.every((el, i) => el.getAttribute("data-pool") === pools[i].id && el.getAttribute("data-name") === pools[i].name);
-      if (!same) {
-        void app.render();
-        continue;
-      }
-      shown.forEach((el, i) => {
-        const value = el.querySelector(".sots-party-value");
-        if (value) value.textContent = String(pools[i].value);
-      });
-    }
+    for (const app of foundry.applications.instances.values()) if (app instanceof HeroSheet && app.rendered) void app.render();
   }
 
   /**
@@ -1117,6 +1103,8 @@ export class HeroSheet extends KeepsTyping(HandlebarsApplicationMixin(ActorSheet
   async _onRender(context, options) {
     await super._onRender(context, options);
     this.element.classList.toggle("is-full", fullSheet());
+    // the open page: kept out of the frame's template, so turning to another redraws nothing
+    for (const el of this.element.querySelectorAll('[data-group="primary"][data-tab]')) el.classList.toggle("active", el.getAttribute("data-tab") === this.tabGroups.primary);
     const mini = Boolean(/** @type {any} */ (context).mini);
     this.element.classList.toggle("is-mini", mini);
     // the mini view shrinks the window to fit; leaving it gives the old size back

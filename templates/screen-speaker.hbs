@@ -1,0 +1,11 @@
+{{#if (or map (eq mode "map"))}}
+<div hidden></div>
+{{else if speaker}}
+<section class="sots-screen-speaker">
+  {{#if speaker.img}}<img src="{{speaker.img}}" alt="">{{else}}<span class="sots-screen-initial">{{speaker.initial}}</span>{{/if}}
+  <div><b>{{speaker.name}}</b>
+  {{#if isGM}}<textarea name="line" rows="2" placeholder="{{localize "SOTS-EXTRAS.Screen.LineHint"}}" aria-label="{{localize "SOTS-EXTRAS.Screen.Line"}}">{{speaker.line}}</textarea>{{else if speaker.line}}<p>{{speaker.line}}</p>{{/if}}</div>
+</section>
+{{else}}
+<div hidden></div>
+{{/if}}

@@ -1,0 +1,49 @@
+<section class="sots-tracks">
+  <div class="sots-box sots-trackbox">
+    {{#each tracks}}
+    <div class="sots-track {{#if missing}}is-missing{{/if}}" data-item-id="{{id}}" style="--sots-extras-dot: var(--sots-extras-c-{{key}})">
+      <span class="sots-label">{{sotsIcon palette=key}}{{name}}</span>
+      {{#each circles}}
+      <button type="button" class="sots-tpip {{#if below}}below{{/if}} {{#if current}}current{{/if}} {{#if max}}max{{/if}}" data-band="{{band}}" data-action="track" data-n="{{n}}" {{#if ../missing}}disabled{{/if}} aria-label="{{../name}} {{n}}">{{n}}</button>
+      {{/each}}
+      <span class="sots-xy">
+        <input type="number" data-list="ability" data-field="pool" value="{{pool}}" {{#if missing}}disabled{{/if}} aria-label="{{name}}">
+        <span>/</span>
+        <input type="number" data-list="ability" data-field="rating" value="{{rating}}" {{#if missing}}disabled{{/if}} aria-label="{{name}} {{localize 'SOTS-EXTRAS.Sheet.Max'}}">
+      </span>
+    </div>
+    {{/each}}
+    {{#with corruption}}
+    <div class="sots-track sots-corruption" data-item-id="{{id}}" style="--sots-extras-dot: var(--sots-extras-c-corruption)">
+      <span class="sots-label">{{sotsIcon palette="corruption"}}{{name}}</span>
+      {{#each circles}}
+      <button type="button" class="sots-tpip {{#if held}}held{{/if}} {{#if current}}current{{/if}} {{#if max}}max{{/if}}" data-action="track" data-n="{{n}}" aria-label="{{../name}} {{n}}">{{n}}</button>
+      {{/each}}
+      <span class="sots-xy">
+        <input type="number" data-list="ability" data-field="pool" value="{{pool}}" aria-label="{{name}} {{localize 'SOTS-EXTRAS.Sheet.Pool'}}">
+        <span>/</span>
+        <input type="number" data-list="ability" data-field="rating" value="{{rating}}" aria-label="{{name}} {{localize 'SOTS-EXTRAS.Sheet.Rating'}}">
+      </span>
+    </div>
+    {{/with}}
+    {{#if anyBand}}
+    <div class="sots-track-notes">
+      {{#each tracks}}{{#if noted}}
+      <span class="sots-track-note">
+        <span class="sots-label">{{name}}</span>
+        {{#if status}}<span class="sots-band {{#if status.out}}is-out{{/if}}">{{status.name}}{{#if status.penalty}} +{{status.penalty}}{{/if}}</span>{{/if}}
+        {{#if lasting}}<button type="button" class="sots-band is-lasting" data-action="clearLasting" data-track="{{key}}" aria-label="{{localize 'SOTS-EXTRAS.Band.Clear'}}">{{localize 'SOTS-EXTRAS.Band.Rest' n=lasting}} <i class="fa-solid fa-xmark"></i></button>{{/if}}
+      </span>
+      {{/if}}{{/each}}
+    </div>
+    {{/if}}
+  </div>
+  <div class="sots-statbox">
+    <span class="sots-mini top-left">Threshold</span><span class="sots-mini top-right">Armor</span>
+    {{#each tracks}}
+    <input type="number" name="system.stats.{{threshold}}" value="{{thresholdValue}}" aria-label="{{name}} Threshold">
+    <input type="number" name="system.stats.{{soak}}" value="{{soakValue}}" aria-label="{{soakLabel}}">
+    {{/each}}
+    <span class="sots-mini bottom-left">Threshold</span><span class="sots-mini bottom-right">Grit</span>
+  </div>
+</section>

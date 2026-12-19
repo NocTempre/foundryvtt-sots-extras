@@ -1,0 +1,16 @@
+<div class="sots-toolbar">
+  <span class="sots-pools sots-foe-pools">
+    {{#each pools}}
+    <span class="sots-party" data-entry="{{id}}">
+      <select class="sots-pool-key" data-pool-field="key" aria-label="{{localize 'SOTS-EXTRAS.Foe.PoolAbility'}}" data-tooltip="{{localize 'SOTS-EXTRAS.Foe.PoolAbility'}}">{{selectOptions ../combatChoices selected=key blank="—"}}</select>
+      <input type="text" class="sots-pool-name" data-pool-field="name" value="{{name}}" placeholder="{{localize 'SOTS-EXTRAS.Sheet.NewPool'}}" aria-label="{{localize 'SOTS-EXTRAS.Sheet.PoolName'}}">
+      <button type="button" data-action="pool" data-step="-1" aria-label="-1">−</button>
+      <b class="sots-foe-pool">{{value}}</b>
+      <button type="button" data-action="pool" data-step="1" aria-label="+1">+</button>
+      <span class="sots-xy"><span>/</span><input type="number" min="0" data-pool-field="max" value="{{max}}" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Max'}}"></span>
+      <button type="button" class="sots-remove" data-action="removePool" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Remove'}}"><i class="fa-solid fa-xmark"></i></button>
+    </span>
+    {{/each}}
+    <button type="button" class="sots-add sots-add-pool" data-action="addPool" aria-label="{{localize 'SOTS-EXTRAS.Sheet.AddPool'}}"><i class="fa-solid fa-plus"></i> {{localize "SOTS-EXTRAS.Sheet.NewPool"}}</button>
+  </span>
+</div>

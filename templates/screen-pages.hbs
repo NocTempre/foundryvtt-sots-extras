@@ -1,0 +1,6 @@
+<section data-pane="pages" class="{{#unless (eq pane "pages")}}is-folded{{/unless}}">
+  <h4>{{localize "SOTS-EXTRAS.Dashboard.Pages"}}<button type="button" class="sots-screen-close" data-action="fold" aria-label="{{localize "SOTS-EXTRAS.Screen.Close"}}"><i class="fa-solid fa-xmark"></i></button></h4>
+  <ul class="sots-dashboard-pages">
+    {{#each pages}}<li><button type="button" data-action="page" data-page="{{id}}">{{name}}</button></li>{{/each}}
+  </ul>
+</section>

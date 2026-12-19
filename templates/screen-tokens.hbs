@@ -1,0 +1,6 @@
+<section data-pane="tokens" class="{{#unless (eq pane "tokens")}}is-folded{{/unless}}">
+  <h4>{{localize "SOTS-EXTRAS.Screen.RefreshTokens"}}<button type="button" class="sots-screen-close" data-action="fold" aria-label="{{localize "SOTS-EXTRAS.Screen.Close"}}"><i class="fa-solid fa-xmark"></i></button></h4>
+  <ul class="sots-fight-pools">
+    {{#each refresh}}<li><span>{{name}}</span><b>{{value}}</b></li>{{else}}<li class="sots-dashboard-sub">{{localize "SOTS-EXTRAS.Screen.NoPools"}}</li>{{/each}}
+  </ul>
+</section>

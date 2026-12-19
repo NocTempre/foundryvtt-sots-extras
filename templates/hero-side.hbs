@@ -1,0 +1,54 @@
+<div class="sots-side">
+  <h2 class="sots-banner">{{sotsIcon palette="ally"}}Allegiances</h2>
+  <div class="sots-box sots-allegiances sots-list" data-list-name="allegiances">
+    {{#each allegiances}}
+    <div class="sots-line-row" data-entry="{{id}}" style="--sots-extras-dot: var(--sots-extras-c-{{#if (eq side "against")}}enemy{{else}}ally{{/if}})">
+      <span class="sots-handle sots-entry-handle" draggable="true" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Reorder'}}"><i class="fa-solid fa-grip-vertical"></i></span>
+      <select data-list="allegiances" data-field="side" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Side'}}">
+        <option value="for" {{#if (eq side "for")}}selected{{/if}}>{{localize "SOTS-EXTRAS.Sheet.Ally"}}</option>
+        <option value="against" {{#if (eq side "against")}}selected{{/if}}>{{localize "SOTS-EXTRAS.Sheet.Enemy"}}</option>
+      </select>
+      <span class="sots-entry-name">
+        <input type="text" data-list="allegiances" data-field="name" value="{{name}}" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Faction'}}">
+        {{#if uuid}}<button type="button" class="sots-link" data-action="openLink" data-uuid="{{uuid}}" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Open'}}"><i class="fa-solid fa-book-open"></i></button>{{/if}}
+      </span>
+      <span class="sots-pips">
+        {{#each circles}}<button type="button" class="sots-pip {{state}}" data-action="allegiance" data-n="{{n}}" aria-label="{{n}}"></button>{{/each}}
+      </span>
+      <span class="sots-xy">
+        <input type="number" min="0" data-list="allegiances" data-field="pool" value="{{pool}}" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Pool'}}">
+        <span>/</span>
+        <input type="number" min="0" data-list="allegiances" data-field="rating" value="{{rating}}" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Rating'}}">
+        <span>+</span>
+        <input type="number" min="0" class="sots-unranked" data-list="allegiances" data-field="unranked" value="{{unranked}}" {{#if (eq side "against")}}aria-label="{{localize 'SOTS-EXTRAS.Homes.Grudge'}}" data-tooltip="{{localize 'SOTS-EXTRAS.Homes.GrudgeHint'}}"{{else}}aria-label="{{localize 'SOTS-EXTRAS.Homes.Favor'}}" data-tooltip="{{localize 'SOTS-EXTRAS.Homes.FavorHint'}}"{{/if}}>
+      </span>
+      <button type="button" class="sots-remove" data-action="removeEntry" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Remove'}}"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    {{/each}}
+    <button type="button" class="sots-add" data-action="addEntry" data-list="allegiances" aria-label="{{localize 'SOTS-EXTRAS.Sheet.AddLine'}}"><i class="fa-solid fa-plus"></i></button>
+  </div>
+  {{#if extraGroups.length}}
+  <div class="sots-extra-groups">
+    {{#each extraGroups}}{{> sotsGroup this}}{{/each}}
+  </div>
+  {{/if}}
+  <div class="sots-banner sots-banner-plain" aria-hidden="true"></div>
+  <div class="sots-box sots-wealth" style="--sots-extras-dot: var(--sots-extras-c-wealth)">
+    <label class="sots-wealth-row">
+      <span class="sots-label">{{sotsIcon palette="wealth"}}Wealth</span>
+      <input type="number" min="0" class="sots-framed" name="flags.sots-extras.sheet.wealth" value="{{sheet.wealth}}">
+    </label>
+    <div class="sots-wealth-row">
+      <span class="sots-label">Lifestyle</span>
+      {{#if sheet.levels.length}}
+      <select class="sots-lined" name="flags.sots-extras.sheet.lifestyleLevel" aria-label="{{localize 'SOTS-EXTRAS.Homes.Lifestyle.Pick'}}">
+        <option value="0">{{localize "SOTS-EXTRAS.Homes.Lifestyle.None"}}</option>
+        {{#each sheet.levels}}<option value="{{n}}" {{#if picked}}selected{{/if}}>{{name}}</option>{{/each}}
+      </select>
+      {{else}}
+      <input type="text" class="sots-lined" name="flags.sots-extras.sheet.lifestyle" value="{{sheet.lifestyle}}" aria-label="Lifestyle">
+      {{/if}}
+      {{#each sheet.lifestyleMarks}}<button type="button" class="sots-pip {{#if on}}filled{{/if}}" data-action="mark" data-kind="lifestyle" data-i="{{i}}" aria-pressed="{{on}}"></button>{{/each}}
+    </div>
+  </div>
+</div>

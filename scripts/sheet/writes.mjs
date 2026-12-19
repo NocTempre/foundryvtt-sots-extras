@@ -38,6 +38,18 @@ function finder(el) {
 }
 
 /**
+ * What a submitted sheet says, without the fields left blank that the
+ * document never had: typing a name does not write a zero in every box.
+ * @param {any} document
+ * @param {any} data the form's values, nested
+ * @returns {any}
+ */
+export function saidOnly(document, data) {
+  const said = Object.entries(foundry.utils.flattenObject(data)).filter(([key, value]) => (value !== "" && value !== 0 && value !== false && value !== null) || foundry.utils.getProperty(document, key) !== undefined);
+  return foundry.utils.expandObject(Object.fromEntries(said));
+}
+
+/**
  * A sheet that redraws while someone types puts the text back, with the
  * cursor, and saves it when they leave the field. Foundry keeps only the focus.
  * @template {new (...args: any[]) => any} T
@@ -57,14 +69,30 @@ export const KeepsTyping = (Base) =>
     _preSyncPartState(/** @type {string} */ partId, /** @type {HTMLElement} */ next, /** @type {HTMLElement} */ prior, /** @type {any} */ state) {
       super._preSyncPartState(partId, next, prior, state);
       const el = this.#typing;
-      if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) || !prior.contains(el) || !el.matches(":focus")) return;
-      const at = finder(el);
-      if (at) state.typed = { at, value: el.value, start: el.selectionStart, end: el.selectionEnd };
+      if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
+        if (!prior.contains(el) || !el.matches(":focus")) return;
+        const at = finder(el);
+        if (at) state.typed = { at, value: el.value, start: el.selectionStart, end: el.selectionEnd };
+        return;
+      }
+      // a field only entered keeps what is selected in it, so the first key typed replaces it as it would have
+      const entered = prior.querySelector(":focus");
+      if (!(entered instanceof HTMLInputElement || entered instanceof HTMLTextAreaElement)) return;
+      const at = finder(entered);
+      if (at) state.entered = { at, start: entered.selectionStart, end: entered.selectionEnd };
     }
 
     _syncPartState(/** @type {string} */ partId, /** @type {HTMLElement} */ next, /** @type {HTMLElement} */ prior, /** @type {any} */ state) {
       super._syncPartState(partId, next, prior, state);
-      const { typed } = state;
+      const { typed, entered } = state;
+      if (entered) {
+        const field = /** @type {HTMLInputElement | null} */ (next.querySelector(entered.at));
+        field?.focus();
+        // a number field does not say what is selected: entering one selects it all
+        if (entered.start === null) field?.select();
+        else field?.setSelectionRange(entered.start, entered.end);
+        return;
+      }
       const el = /** @type {HTMLInputElement | null} */ (typed && next.querySelector(typed.at));
       if (!el) return;
       el.value = typed.value;

@@ -1,0 +1,11 @@
+{{#if isGM}}
+<section data-pane="notes" class="{{#unless (eq pane "notes")}}is-folded{{/unless}}">
+  <h4>{{localize "SOTS-EXTRAS.Dashboard.Notes"}}<button type="button" class="sots-screen-close" data-action="fold" aria-label="{{localize "SOTS-EXTRAS.Screen.Close"}}"><i class="fa-solid fa-xmark"></i></button></h4>
+  <textarea name="notes" placeholder="{{localize "SOTS-EXTRAS.Dashboard.NotesHint"}}">{{notes}}</textarea>
+</section>
+{{else}}
+<section data-pane="notes" class="{{#unless (eq pane "notes")}}is-folded{{/unless}}">
+  <h4>{{localize "SOTS-EXTRAS.Screen.TableNotes"}}<button type="button" class="sots-screen-close" data-action="fold" aria-label="{{localize "SOTS-EXTRAS.Screen.Close"}}"><i class="fa-solid fa-xmark"></i></button></h4>
+  <textarea name="table" {{#unless canNote}}disabled{{/unless}} placeholder="{{localize "SOTS-EXTRAS.Screen.TableNotesHint"}}">{{tableNotes}}</textarea>
+</section>
+{{/if}}

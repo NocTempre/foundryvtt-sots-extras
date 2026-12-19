@@ -32,6 +32,7 @@ import { pictureView } from "../adventure/picture.mjs";
 import { handoutOf, shownWith } from "../adventure/handouts.mjs";
 import { opener } from "../adventure/scene-parts.mjs";
 import { newAdventure, newScene, screenParts, wire } from "../adventure/scene-edit.mjs";
+import { RedrawsParts } from "../sheet/parts.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -222,7 +223,7 @@ function fit() {
  */
 const onScreen = (scene) => Boolean(scene?.getFlag?.(MODULE_ID, "adventure"));
 
-export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
+export class DashboardApp extends RedrawsParts(HandlebarsApplicationMixin(ApplicationV2)) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     id: "sots-extras-dashboard",
     classes: ["sots-extras", "sots-dashboard"],
@@ -259,7 +260,11 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     },
   });
 
-  static PARTS = { main: { template: `modules/${MODULE_ID}/templates/dashboard.hbs`, scrollable: [".sots-screen-scroll"] } };
+  /** The frame, then the drawers and the stage's parts: a change redraws only the parts that show it (parts.mjs). */
+  static PARTS = {
+    main: { template: `modules/${MODULE_ID}/templates/dashboard.hbs` },
+    ...Object.fromEntries(["lead", "clues", "handouts", "cast", "pages", "notes", "tokens", "view", "speaker", "strip"].map((id) => [id, { template: `modules/${MODULE_ID}/templates/screen-${id}.hbs`, scrollable: ["clues", "handouts", "cast"].includes(id) ? [".sots-screen-scroll"] : [] }])),
+  };
 
   /** @param {any} [options] */
   constructor(options = {}) {
@@ -620,27 +625,36 @@ export class DashboardApp extends HandlebarsApplicationMixin(ApplicationV2) {
     this.element.classList.toggle("is-tucked", this.#board);
     this.element.style.setProperty("--sots-extras-backdrop", context.backdrop ? `url("${context.backdrop}")` : "none");
     this.refit();
-    if (context.edit) wire(this.element, game.scenes?.get(context.scene?.id), true);
     syncRail();
     navTools();
-    const notes = /** @type {HTMLTextAreaElement|null} */ (this.element.querySelector("textarea[name=notes]"));
+  }
+
+  /**
+   * Each part's own fields and tiles, wired when that part is drawn.
+   * @override
+   */
+  _attachPartListeners(/** @type {string} */ id, /** @type {HTMLElement} */ part, /** @type {any} */ options) {
+    super._attachPartListeners(id, part, options);
+    const edited = part.querySelector("[data-scene-id]");
+    if (edited) wire(part, game.scenes?.get(String(edited.getAttribute("data-scene-id"))), true);
+    const notes = /** @type {HTMLTextAreaElement|null} */ (part.querySelector("textarea[name=notes]"));
     notes?.addEventListener("change", () => void this.#saveNotes(notes.value));
-    const line = /** @type {HTMLTextAreaElement|null} */ (this.element.querySelector("textarea[name=line]"));
+    const line = /** @type {HTMLTextAreaElement|null} */ (part.querySelector("textarea[name=line]"));
     line?.addEventListener("change", () => void setStage({ speaker: { ...(/** @type {any} */ (stageNow().speaker)), line: line.value } }));
-    const table = /** @type {HTMLTextAreaElement|null} */ (this.element.querySelector("textarea[name=table]"));
+    const table = /** @type {HTMLTextAreaElement|null} */ (part.querySelector("textarea[name=table]"));
     table?.addEventListener("change", () => void this.#saveTableNotes(table.value));
     // the beat on show is edited where it is read
-    for (const field of this.element.querySelectorAll("[data-beat-field]")) {
+    for (const field of part.querySelectorAll("[data-beat-field]")) {
       const f = /** @type {HTMLInputElement|HTMLTextAreaElement} */ (field);
       f.addEventListener("change", () => void this.#editBeats((list, at) => list.map((b, i) => (i === at ? { ...b, [String(f.dataset.beatField)]: f.value } : b))));
     }
     // a cast member dragged onto the canvas is placed there, as from the actors directory
-    for (const tile of this.element.querySelectorAll(".sots-screen-tile[data-actor]")) {
+    for (const tile of part.querySelectorAll(".sots-screen-tile[data-actor]")) {
       tile.addEventListener("dragstart", (event) => /** @type {DragEvent} */ (event).dataTransfer?.setData("text/plain", JSON.stringify({ type: "Actor", uuid: tile.getAttribute("data-actor") })));
     }
     // on the GM's map a scene's box opens that scene
     if (game.user?.isGM) {
-      for (const box of this.element.querySelectorAll(".sots-screen-map [data-sots-scene]")) {
+      for (const box of part.querySelectorAll(".sots-screen-map [data-sots-scene]")) {
         box.setAttribute("role", "button");
         box.setAttribute("tabindex", "0");
         box.setAttribute("aria-label", s("MapOpen", { n: box.getAttribute("data-sots-scene") ?? "" }));

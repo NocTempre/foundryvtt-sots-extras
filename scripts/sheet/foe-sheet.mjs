@@ -21,7 +21,8 @@ import { rollDamage, rollFoeAttack } from "./rolls.mjs";
 import { add, read, remove, update } from "./lists.mjs";
 import { ABILITY_ITEM, attackOf, copyOf, giveAttack, isAbilityItem, isSpecial, sourceOf, useSpecial } from "./ability-item.mjs";
 import { pickPortrait } from "./art-picker.mjs";
-import { inTurn, KeepsTyping } from "./writes.mjs";
+import { RedrawsParts } from "./parts.mjs";
+import { inTurn, KeepsTyping, saidOnly } from "./writes.mjs";
 import { sizeForFont } from "./scale.mjs";
 
 
@@ -33,7 +34,7 @@ const num = (/** @type {unknown} */ v) => Math.trunc(Number(v) || 0);
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
 
-export class FoeSheet extends KeepsTyping(HandlebarsApplicationMixin(ActorSheetV2)) {
+export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(ActorSheetV2))) {
   /**
    * The window opens at a size that grows with core's Font Size, as its rem contents do.
    * @override
@@ -67,6 +68,7 @@ export class FoeSheet extends KeepsTyping(HandlebarsApplicationMixin(ActorSheetV
 
   static PARTS = {
     sheet: { template: `modules/${MODULE_ID}/templates/foe-sheet.hbs`, scrollable: [""] },
+    ...Object.fromEntries(["pools", "who", "attacks", "tracks", "notes"].map((id) => [id, { template: `modules/${MODULE_ID}/templates/foe-${id}.hbs` }])),
   };
 
   /** @override */
@@ -116,9 +118,16 @@ export class FoeSheet extends KeepsTyping(HandlebarsApplicationMixin(ActorSheetV
       // the low end typed on the sheet, else the one the foe keeps, else the blank sheet's
       const kept = /** @type {any} */ (this.document).system.resources ?? {};
       const low = (/** @type {any} */ r, /** @type {string} */ key) => (r.min !== undefined && r.min !== "" ? Math.min(0, num(r.min)) : Number(kept[key]?.min ?? CIRCLES.trackMin));
-      for (const [key, r] of Object.entries(res)) res[key] = { min: low(r, key), value: num(/** @type {any} */ (r).value), max: num(/** @type {any} */ (r).max) };
+      for (const [key, r] of Object.entries(res)) {
+        // a track nobody has filled in stays unwritten
+        if (!kept[key] && !num(/** @type {any} */ (r).value) && !num(/** @type {any} */ (r).max) && low(r, key) === CIRCLES.trackMin) delete res[key];
+        else res[key] = { min: low(r, key), value: num(/** @type {any} */ (r).value), max: num(/** @type {any} */ (r).max) };
+      }
     }
-    return data;
+    // the tracks go whole; of the rest, only what was filled in
+    const { resources, ...system } = data.system ?? {};
+    const said = saidOnly(this.document, { ...data, system });
+    return resources && Object.keys(resources).length ? foundry.utils.mergeObject(said, { system: { resources } }) : said;
   }
 
   /**

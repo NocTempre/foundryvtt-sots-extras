@@ -1,0 +1,26 @@
+<section class="sots-foe-top">
+  <div class="sots-foe-stat">
+    <label class="sots-foe-head">
+      <input type="text" name="name" value="{{actor.name}}" aria-label="{{localize 'SOTS-EXTRAS.Foe.Name'}}">
+      <input type="text" class="sots-foe-tagline" name="flags.sots-extras.foe.tagline" value="{{tagline}}" placeholder="{{localize 'SOTS-EXTRAS.Foe.Tagline'}}" aria-label="{{localize 'SOTS-EXTRAS.Foe.Tagline'}}">
+    </label>
+    <div class="sots-foe-block">
+      <span class="sots-label">{{localize "SOTS-EXTRAS.Foe.Specials"}}</span>
+      <div class="sots-specials">
+        {{#each specials}}
+        <div class="sots-special" data-entry="{{id}}">
+          <button type="button" class="sots-special-use" data-action="special" {{#unless ../editable}}disabled{{/unless}} aria-label="{{localize 'SOTS-EXTRAS.Foe.UseSpecial'}}"><i class="fa-solid fa-bolt"></i></button>
+          <input type="text" class="sots-special-name" data-item-field="name" value="{{name}}" placeholder="{{localize 'SOTS-EXTRAS.Foe.NewSpecial'}}" aria-label="{{localize 'SOTS-EXTRAS.Foe.SpecialName'}}">
+          <label class="sots-inline-field"><span>{{localize "SOTS-EXTRAS.Foe.Cost"}}</span><input type="number" min="0" data-item-field="cost" value="{{cost}}"></label>
+          <select class="sots-special-pool" data-item-field="pool" aria-label="{{localize 'SOTS-EXTRAS.Foe.PaidFrom'}}">{{selectOptions ../poolChoices selected=pool blank=(localize "SOTS-EXTRAS.Foe.NoPool")}}</select>
+          <input type="text" class="sots-lined sots-special-note" data-item-field="note" value="{{note}}" placeholder="{{localize 'SOTS-EXTRAS.Foe.Note'}}" aria-label="{{localize 'SOTS-EXTRAS.Foe.Note'}}">
+          <button type="button" class="sots-special-open" data-action="openItem" aria-label="{{localize 'SOTS-EXTRAS.Special.Open'}}"><i class="fa-solid {{#if linked}}fa-book-open{{else}}fa-pen-to-square{{/if}}"></i></button>
+          <button type="button" class="sots-remove" data-action="removeItem" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Remove'}}"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        {{/each}}
+        <button type="button" class="sots-add sots-add-special" data-action="addSpecial"><i class="fa-solid fa-plus"></i> {{localize "SOTS-EXTRAS.Foe.NewSpecial"}}</button>
+      </div>
+    </div>
+  </div>
+  <button type="button" class="sots-foe-figure" data-action="portrait" aria-label="{{localize 'SOTS-EXTRAS.Foe.Figure'}}"><img src="{{actor.img}}" alt=""></button>
+</section>

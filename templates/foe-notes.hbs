@@ -1,0 +1,12 @@
+<section class="sots-bottom">
+  <div>
+    <h2 class="sots-banner">{{localize "SOTS-EXTRAS.Foe.Notes"}}</h2>
+    <div class="sots-box sots-notes"><textarea name="system.notes" aria-label="{{localize 'SOTS-EXTRAS.Foe.Notes'}}">{{notes}}</textarea></div>
+  </div>
+  {{#if isGM}}
+  <div>
+    <h2 class="sots-banner">{{localize "SOTS-EXTRAS.Foe.GMNotes"}}</h2>
+    <div class="sots-box sots-notes"><textarea name="system.gmNotes" aria-label="{{localize 'SOTS-EXTRAS.Foe.GMNotes'}}">{{gmNotes}}</textarea></div>
+  </div>
+  {{/if}}
+</section>

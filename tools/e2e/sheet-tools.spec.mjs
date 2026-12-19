@@ -113,7 +113,7 @@ test("an unimported sheet points to the import; groups fold and stay folded, pag
       // a world with no scene gets one of the spec's own, deleted after
       let scene = g.scenes.viewed;
       if (!scene) {
-        scene = await /** @type {any} */ (foundry).documents.Scene.create({ name: "sots-extras sheet-tools scene", width: 1000, height: 800 });
+        scene = await /** @type {any} */ (foundry).documents.Scene.create({ name: "sots-extras sheet-tools scene", width: 1000, height: 800, tokenVision: false });
         for (let i = 0; i < 100 && /** @type {any} */ (globalThis).canvas?.loading; i++) await new Promise((r) => setTimeout(r, 100));
         await scene.view();
         for (let i = 0; i < 100 && /** @type {any} */ (globalThis).canvas?.loading; i++) await new Promise((r) => setTimeout(r, 100));

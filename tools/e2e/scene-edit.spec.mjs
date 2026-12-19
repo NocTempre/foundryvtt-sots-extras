@@ -56,9 +56,9 @@ test("a scene built by hand: number, type, links and its clues", async ({ gm }) 
     await gm.evaluate(async ([journal, scenes, clue, other]) => {
       const F = /** @type {any} */ (foundry);
       await F.documents.JournalEntry.create({ name: other.journal });
-      await F.documents.Scene.create({ name: other.scene, navigation: false });
+      await F.documents.Scene.create({ name: other.scene, navigation: false, tokenVision: false });
       await F.documents.JournalEntry.create({ name: journal });
-      for (const name of scenes) await F.documents.Scene.create({ name, navigation: false });
+      for (const name of scenes) await F.documents.Scene.create({ name, navigation: false, tokenVision: false });
       await F.documents.Item.create({ name: clue, type: "sots-extras.clue", system: { text: "Made up by hand." } });
     }, /** @type {const} */ ([JOURNAL, SCENES, CLUE, OTHER]));
 

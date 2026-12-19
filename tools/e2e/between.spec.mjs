@@ -62,8 +62,15 @@ test("a party rests, ends an adventure and begins the next, and a hero advances"
     await expect.poll(now).toEqual({ ...before, health: 8, lasting: 0, tokens: 2 });
     await undo();
     await expect.poll(now).toEqual(before);
-    await pass("end");
-    const ended = { ...before, health: 8, burglary: 6, lasting: 0, earned: 5 };
+    await pass("end", async (d) => {
+      await d.locator("[name=treasure]").selectOption({ index: 2 });
+      await expect(d.locator("[name=wealth]")).toHaveValue("4");
+      await d.locator("[name=wealth]").fill("6");
+      await d.locator("[name=wealth]").blur();
+      await expect(d.locator(".sots-treasure")).toHaveText("Wealth in all: 6, for heroes: 1.");
+      await gm.screenshot({ path: "aia-tmp/shots/between/end.png" });
+    });
+    const ended = { ...before, health: 8, burglary: 6, lasting: 0, earned: 5, wealth: 15 };
     await expect.poll(now).toEqual(ended);
     await pass("begin", async (d) => {
       const row = d.locator("tbody tr", { hasText: NAME });
@@ -71,7 +78,7 @@ test("a party rests, ends an adventure and begins the next, and a hero advances"
       await expect(row.locator("input[type=number]")).toHaveValue("4");
       await gm.screenshot({ path: "aia-tmp/shots/between/begin.png" });
     });
-    await expect.poll(now).toEqual({ ...ended, charm: 3, ally: 2, best: false, wealth: 5, level: 2 });
+    await expect.poll(now).toEqual({ ...ended, charm: 3, ally: 2, best: false, wealth: 11, level: 2 });
     await expect(player.locator("#sidebar [data-sots-between-undo]")).toHaveCount(0);
 
     // the hero's player spends 2 on Health, which reaches the next Threshold, then 1 on Burglary

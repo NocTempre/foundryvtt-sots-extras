@@ -61,9 +61,9 @@ const healed = { health: 0, morale: 0 };
 /**
  * One step, for one hero.
  * @param {any} actor
- * @param {{what: "rest"|"end"|"begin", days: number, points: number, level: number, pays: number}} step
+ * @param {{what: "rest"|"end"|"begin", days: number, points: number, level: number, pays: number, wealth: number}} step
  */
-async function pass(actor, { what, days, points, level, pays }) {
+async function pass(actor, { what, days, points, level, pays, wealth }) {
   const rules = rulesValues();
   const sheet = actor.getFlag(MODULE_ID, "sheet") ?? {};
   if (what === "rest") {
@@ -76,7 +76,7 @@ async function pass(actor, { what, days, points, level, pays }) {
     await setPools(actor, full(actor, "generalAbility"));
     const gone = fading(actor).map((/** @type {any} */ i) => i.id);
     if (gone.length) await actor.deleteEmbeddedDocuments("Item", gone);
-    await actor.update({ [`flags.${MODULE_ID}`]: { lasting: healed, sheet: { advanceEarned: Math.max(0, int(sheet.advanceEarned)) + points } } });
+    await actor.update({ [`flags.${MODULE_ID}`]: { lasting: healed, sheet: { advanceEarned: Math.max(0, int(sheet.advanceEarned)) + points, ...(wealth ? { wealth: wealthOf(sheet.wealth) + wealth } : {}) } } });
     return;
   }
   await setPools(actor, full(actor, "investigativeAbility"));
@@ -105,6 +105,7 @@ export async function openBetween() {
     classes: ["sots-extras", "sots-roll-dialog", "sots-between"],
     content: `<div class="form-group"><label>${esc(t("What"))}</label><select name="what">${["rest", "end", "begin"].map((k) => `<option value="${k}">${esc(t(`Whats.${k}`))}</option>`).join("")}</select></div>
 ${num("days", 1, t("Days"), "for-rest", 0)}${tokens ? num("tokens", tokens, t("Tokens"), "for-rest") : ""}${num("points", int(rules.advancePoints), t("Points"), "for-end")}
+${levels.length ? `<div class="form-group for-end"><label>${esc(t("Treasure"))}</label><select name="treasure"><option value="" data-cost="0">—</option>${levels.map((l, n) => `<option value="${n + 1}" data-cost="${int(l.cost)}">${esc(String(l.name ?? ""))} (${int(l.cost)})</option>`).join("")}</select></div>` : ""}${num("wealth", 0, t("Wealth"), "for-end")}<p class="for-end sots-treasure"></p>
 <p class="for-rest">${esc(t("Says.rest", { n: int(rules.restHeals), days: int(rules.restClears) }))}</p><p class="for-end">${esc(t("Says.end"))}</p><p class="for-begin">${esc(t("Says.begin"))}</p>
 <table><tbody>${heroes.map((a, i) => {
     const sheet = a.getFlag(MODULE_ID, "sheet") ?? {};
@@ -118,6 +119,13 @@ ${num("days", 1, t("Days"), "for-rest", 0)}${tokens ? num("tokens", tokens, t("T
         const select = /** @type {HTMLSelectElement} */ (e.target);
         const pays = select.name?.startsWith("level") ? select.form?.elements.namedItem(select.name.replace("level", "pays")) : null;
         if (pays instanceof HTMLInputElement) pays.value = select.selectedOptions[0]?.dataset.cost ?? "0";
+        // treasure for a life of one kind: its cost for each hero, and what that makes for the party
+        const form = /** @type {HTMLFormElement} */ (dialog.element.querySelector("form"));
+        const wealth = /** @type {HTMLInputElement} */ (form.elements.namedItem("wealth"));
+        if (select.name === "treasure") wealth.value = select.selectedOptions[0]?.dataset.cost ?? "0";
+        const [each, n] = [int(wealth.value), form.querySelectorAll("tbody input[type=checkbox]:checked").length];
+        const line = form.querySelector(".sots-treasure");
+        if (line) line.textContent = each ? t("InAll", { n: each * n, heroes: n }) : "";
       });
     },
     rejectClose: false,
@@ -128,8 +136,8 @@ ${num("days", 1, t("Days"), "for-rest", 0)}${tokens ? num("tokens", tokens, t("T
   const chosen = heroes.flatMap((actor, i) => (answers[`in${i}`] ? [{ actor, level: int(answers[`level${i}`]), pays: Math.max(0, int(answers[`pays${i}`])) }] : []));
   if (!chosen.length) return;
   const was = Object.fromEntries(chosen.map(({ actor }) => [actor.id, kept(actor)]));
-  const [days, points] = [Math.max(0, int(answers.days)), Math.max(0, int(answers.points))];
-  for (const { actor, level, pays } of chosen) await pass(actor, { what, days, points, level, pays });
+  const [days, points, wealth] = [Math.max(0, int(answers.days)), Math.max(0, int(answers.points)), Math.max(0, int(answers.wealth))];
+  for (const { actor, level, pays } of chosen) await pass(actor, { what, days, points, level, pays, wealth });
   // a rest's tokens come once, however long it lasts
   const n = what === "rest" ? Math.max(0, int(answers.tokens)) * chosen.length : 0;
   if (n && !partyPools().length) await changePartyPools((pools) => (pools.length ? pools : add("pools", pools, "party", {})));
@@ -137,7 +145,7 @@ ${num("days", 1, t("Days"), "for-rest", 0)}${tokens ? num("tokens", tokens, t("T
   if (n) await addTokens(pool.id, n);
   const names = chosen.map(({ actor }) => actor.name).join(", ");
   await foundry.documents.ChatMessage.create(/** @type {any} */ ({
-    content: `<div class="sots-extras sots-band-card"><p>${esc(t(`Did.${what}`, { names, days, points }))}${n ? ` ${esc(t("Gave", { n }))}` : ""}</p><button type="button" data-sots-between-undo>${esc(t("Undo"))}</button></div>`,
+    content: `<div class="sots-extras sots-band-card"><p>${esc(t(`Did.${what}`, { names, days, points }))}${what === "end" && wealth ? ` ${esc(t("Paid", { n: wealth }))}` : ""}${n ? ` ${esc(t("Gave", { n }))}` : ""}</p><button type="button" data-sots-between-undo>${esc(t("Undo"))}</button></div>`,
     flags: { [MODULE_ID]: { between: { was, tokens: n ? { pool: pool.id, n } : null } } },
   }));
 }

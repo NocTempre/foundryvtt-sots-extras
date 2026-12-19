@@ -38,7 +38,7 @@ const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
 const t = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Import.${key}`, data) ?? key;
 
-/** @typedef {{kind: string, page: number, fields?: Record<string, any>, layout?: string, flow?: import("./adventure.mjs").Flow, leads?: import("./adventure.mjs").Leads, clues?: import("./clues.mjs").CluePatterns, width?: number, height?: number, use?: string, crop?: import("./register.mjs").Box, foe?: string, npc?: string, caption?: import("./register.mjs").Box, cut?: import("./register.mjs").Box, scene?: number, speaker?: string, at?: import("./foes.mjs").FoePages, list?: import("./special-list.mjs").ListPages, sections?: import("./sections.mjs").Sections, category?: string, table?: import("./weapon-list.mjs").WeaponTable, entries?: import("./sections.mjs").Entries, world?: [number, number][], title?: string, hooks?: string, pictures?: import("./chapter.mjs").Picture[]}} Entry */
+/** @typedef {{kind: string, page: number, fields?: Record<string, any>, layout?: string, flow?: import("./adventure.mjs").Flow, leads?: import("./adventure.mjs").Leads, clues?: import("./clues.mjs").CluePatterns, width?: number, height?: number, use?: string, crop?: import("./register.mjs").Box, foe?: string, npc?: string, caption?: import("./register.mjs").Box, cut?: import("./register.mjs").Box, scene?: number, speaker?: string, at?: import("./foes.mjs").FoePages, list?: import("./special-list.mjs").ListPages, sections?: import("./sections.mjs").Sections, category?: string, table?: import("./weapon-list.mjs").WeaponTable, entries?: import("./sections.mjs").Entries, world?: [number, number][], title?: string, hooks?: string, pictures?: import("./chapter.mjs").Picture[], boxes?: (import("./register.mjs").Box & {page: number})[]}} Entry */
 /** @typedef {{use: string, page: number, path: string, foe?: string, npc?: string, caption?: string}} Art a picture the importer took from the book */
 /** @typedef {{scene: number, key: string, text: string, speaker: string, kept?: boolean}} Line a line read aloud; kept: left as the world has it */
 
@@ -515,7 +515,10 @@ async function writeWeapons(reg, key, entry, pdf, cache) {
  */
 async function readChapter(entry, pdf, cache) {
   if (!entry.flow) return { chapters: [], hooks: [] };
-  const blocks = flowOf(await pagesOf([entry.flow.pages], pdf, cache), entry.flow);
+  /** @type {Record<number, import("./register.mjs").Box[]>} */
+  const skip = {};
+  for (const { page, ...box } of entry.boxes ?? []) (skip[page] ??= []).push(box);
+  const blocks = flowOf(await pagesOf([entry.flow.pages], pdf, cache), entry.flow, skip);
   return { chapters: chaptersOf(blocks, t(`Chapter.${entry.title}`)), hooks: entry.hooks ? hooksOf(blocks, entry.hooks) : [] };
 }
 

@@ -41,7 +41,8 @@
       "Chapter": {
         "gm": "GM advice ({book})",
         "city": "The city ({book})",
-        "world": "The world ({book})"
+        "world": "The world ({book})",
+        "wealth": "Wealth and Lifestyle ({book})"
       },
       "HooksPack": "Plot hooks: {book}",
       "Hooks": "{n} plot hooks",

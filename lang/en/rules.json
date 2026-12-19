@@ -325,6 +325,10 @@
       "Days": "Days of rest",
       "Tokens": "Refresh tokens for each hero",
       "Points": "Advancement points for each hero",
+      "Treasure": "Treasure enough to live next",
+      "Wealth": "Wealth for each hero",
+      "InAll": "Wealth in all: {n}, for heroes: {heroes}.",
+      "Paid": "Wealth for each: {n}.",
       "Says": {
         "rest": "Each day gives back {n} Health and Morale; {days} days clear a lasting penalty. 0 days is a night off: the tokens alone.",
         "end": "Health, Morale and every General ability are full again, and lasting penalties are gone.",

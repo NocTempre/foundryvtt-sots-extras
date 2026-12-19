@@ -149,7 +149,8 @@ for (const file of fs.existsSync(DIR) ? fs.readdirSync(DIR).filter((f) => f.ends
       if (e.clues) only(`${where} ${key} clues`, e.clues, ["scene", "general", "core", "ally", "follow", "any"], ["aliases", "wild", "revelation"]);
     } else if (e.kind === "chapter") {
       // a chapter kept as the GM's journal, its plot hooks as clues
-      only(`${where} ${key}`, e, ["kind", "page", "title", "flow"], ["hooks", "pictures"]);
+      only(`${where} ${key}`, e, ["kind", "page", "title", "flow"], ["hooks", "pictures", "boxes"]);
+      for (const box of e.boxes ?? []) only(`${where} ${key} box`, box, ["page", ...BOX]);
       if (!CHAPTERS[e.title]) problems.push(`${where} ${key}: no label for a chapter titled ${e.title}`);
       only(`${where} ${key} flow`, e.flow, ["pages", "split", "top", "bottom", "headings"], ["left", "right", "omit", "asides", "notes"]);
       for (const box of e.flow.asides ?? []) only(`${where} ${key} aside`, box, ["page", ...BOX]);

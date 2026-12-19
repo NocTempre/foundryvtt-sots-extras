@@ -30,7 +30,13 @@ const fixtures = {
   gm: async ({ seats }, use) => {
     await drawn(seats);
     const from = seats.gm.problems.length;
+    const chat = await seats.gm.page.evaluate(() => /** @type {any} */ (game).messages.map((/** @type {any} */ m) => m.id));
     await use(seats.gm.page);
+    // the system reports a card whose actor is gone on every later load: a test leaves none behind
+    await seats.gm.page.evaluate(async (had) => {
+      const left = /** @type {any} */ (game).messages.filter((/** @type {any} */ m) => !had.includes(m.id)).map((/** @type {any} */ m) => m.id);
+      if (left.length) await /** @type {any} */ (foundry).documents.ChatMessage.deleteDocuments(left);
+    }, chat);
     await drawn(seats);
     expect(seats.gm.problems.slice(from), "what the gm seat logged").toEqual([]);
   },

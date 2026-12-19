@@ -39,7 +39,7 @@ test("Corruption on a hit hurts everyone near the target, and scars the place", 
     void player.evaluate(async (id) => { const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href); void rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Sorcery")); }, ids.actors.hero);
     await dialog.locator("[name=spend]").fill("12");
     // a Sorcery attack takes more than one point for its roll
-    await expect(dialog.locator("[name=point] option")).toContainText(["None", "Corruption (3)", "Corruption ×2 (+6)", "Corruption ×3 (+9)", "Forgotten Lore (1)"]);
+    await expect(dialog.locator("[name=point] option", { hasText: "Corruption" })).toHaveText(["Corruption (3)", "Corruption ×2 (+6)", "Corruption ×3 (+9)"]);
     const says = dialog.locator(".sots-roll-corruption");
     await dialog.locator("[name=corruption]").fill("2");
     await expect(says).toHaveText("2d6 + 7 more damage");

@@ -155,6 +155,9 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
     const npcs = foes.filter((/** @type {any} */ f) => f.type === "npc");
     expect(npcs.filter((/** @type {any} */ f) => f.img.includes("/sots-extras/lf-art"))).toHaveLength(2);
     expect(npcs.filter((/** @type {any} */ f) => f.foe.tagline).length).toBe(5);
+    // a named foe's tokens are linked to the sheet; a sort the GM places several of keeps them apart
+    expect(await gm.evaluate(() => [true, false].map((named) => /** @type {any} */ (game).actors.filter((/** @type {any} */ a) => a.type === "npc" && a.getFlag("sots-extras", "import")?.book === "lf" && !a.getFlag("sots-extras", "npc") && a.prototypeToken.actorLink === named).length))).toEqual([3, 3]);
+    expect(await gm.evaluate(() => /** @type {any} */ (game).actors.filter((/** @type {any} */ a) => a.getFlag("sots-extras", "import")?.book === "lf" && a.getFlag("sots-extras", "npc")).every((/** @type {any} */ a) => a.prototypeToken.actorLink))).toBe(true);
     // half the foes list specials as items linked to the book's definitions, a costed one paid from the foe's imported pool
     const costed = npcs.filter((/** @type {any} */ f) => f.specials.some((/** @type {any} */ s) => s.cost > 0));
     expect(costed).toHaveLength(3);

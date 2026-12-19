@@ -1,0 +1,1 @@
+- The named people of an imported adventure place linked tokens (Link Actor Data), so what happens to a token shows on its sheet; other foes keep a Health of their own for each token. Import the book again to link the people a world has already.

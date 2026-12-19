@@ -125,3 +125,14 @@ export function foeFields(foe) {
   const openCost = (/** @type {number|null} */ cost, /** @type {string} */ note) => (cost === null && /\bcost\b/i.test(note) ? { asks: true } : {});
   return { update, specials: foe.specials.map(({ name, cost, note }) => ({ name, cost, pool: payer, note, ...openCost(cost, note) })), attacks: foe.attacks, misses };
 }
+
+/**
+ * Whether an adventure's foe is one person and not a sort of which several
+ * stand on the map: the book sets how many, or that the GM picks, in brackets
+ * after the name, and a foe who falls to a single hit comes in numbers.
+ * @param {Record<string, any>} update the fields the book gave the foe
+ * @returns {boolean}
+ */
+export function oneOfAKind(update) {
+  return !/[([]/.test(String(update.name ?? "")) && Number(update["system.resources.health.max"] ?? 0) !== 1;
+}

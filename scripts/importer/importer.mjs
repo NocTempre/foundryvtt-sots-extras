@@ -16,7 +16,7 @@ import { foesByScene, hash, typedScenes } from "./clues.mjs";
 import { allegianceKey, allegiancesOf } from "./allegiance.mjs";
 import { abilityNotesOf } from "./ability-notes.mjs";
 import { linkNotes } from "../sheet/notes.mjs";
-import { foeFields, foeUpdate } from "./foe.mjs";
+import { foeFields, foeUpdate, oneOfAKind } from "./foe.mjs";
 import { foeBlocks, foeOf, oneNameEach } from "./foes.mjs";
 import { entriesOf, numberOf, sectionsOf } from "./sections.mjs";
 import { hooksOf } from "./chapter.mjs";
@@ -114,6 +114,7 @@ async function writeNpc(reg, key, entry, values, art) {
     // the prose that brings them in, for the GM: plain text, as the sheet's notes box shows and takes it
     "system.notes": String(values.biography ?? "").replace(/\s*\n\s*/g, " "),
     ...(figure && !String(actor?.img ?? "").includes("/portraits/") ? { img: figure.path } : {}),
+    "prototypeToken.actorLink": true,
     [`flags.${MODULE_ID}.npc`]: { scene: Number(entry.scene) },
   });
   return { name: String(actor?.name ?? key), misses };
@@ -160,7 +161,9 @@ async function writeStart(reg, entry, values, art) {
  * @param {Art[]} art the pictures taken so far: a foe's figure becomes its portrait
  */
 async function writeFoe(reg, key, values, art) {
-  const { update, specials, attacks, misses } = foeUpdate(values);
+  const { update: read, specials, attacks, misses } = foeUpdate(values);
+  /** @type {Record<string, any>} */
+  const update = { ...read, ...linkOf(true, read) };
   const actor = await stamped(`${reg.book.id}.${key}`, reg, "npc", String(update.name ?? key));
   const figure = art.find((a) => a.foe === key);
   // a portrait the table cut for itself stays over the book's figure
@@ -282,6 +285,14 @@ async function readFoes(reg, key, entry, pdf, cache) {
   });
 }
 
+/**
+ * A named person's tokens are linked, so what happens to one shows on the
+ * sheet; any other foe's stay apart, each with a Health of its own.
+ * @param {boolean} inWorld an adventure's foe, not one of a bestiary's
+ * @param {Record<string, any>} update the fields the book gave the foe
+ */
+const linkOf = (inWorld, update) => (inWorld && oneOfAKind(update) ? { "prototypeToken.actorLink": true } : {});
+
 const foePackName = (/** @type {Register} */ reg) => `sots-${reg.book.id}-foes`;
 
 /**
@@ -309,12 +320,12 @@ async function writeFoes(reg, key, entry, pdf, cache, skip) {
     for (const { id, fields } of foes.filter((f) => f.inWorld === !place.pack)) {
       const actor = had.get(id);
       if (actor) {
-        await actor.update(fields.update);
+        await actor.update({ ...fields.update, ...linkOf(!place.pack, fields.update) });
         await giveSpecials(actor, fields.specials, reg.book.id, reg.book.label);
         await giveAttacks(actor, fields.attacks);
         continue;
       }
-      const data = /** @type {any} */ (foundry.utils.expandObject({ ...fields.update, [`flags.${MODULE_ID}.import`]: { id, book: reg.book.id } }));
+      const data = /** @type {any} */ (foundry.utils.expandObject({ ...fields.update, ...linkOf(!place.pack, fields.update), [`flags.${MODULE_ID}.import`]: { id, book: reg.book.id } }));
       const items = [...(await specialItems(fields.specials, reg.book.id, reg.book.label)), ...(await attackItems(fields.attacks))];
       create.push({ ...data, type: "npc", items, ...(place.pack ? {} : { folder: folder?.id }) });
     }

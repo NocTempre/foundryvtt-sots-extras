@@ -23,6 +23,20 @@
       "IconicCount": "{n} marked as iconic gear",
       "Advance": {
         "Title": "Advancement points",
+        "Spend": "Spend",
+        "SpendTitle": "Spend Advancement points: {name}",
+        "LeftSays": "Points left: {n}.",
+        "Rise": "On",
+        "Rises": {
+          "general": "General ability, {n} a rank",
+          "track": "Health or Morale, {n} a rank",
+          "investigative": "Investigative ability, {n} a rank",
+          "ally": "Ally, {n} a rank",
+          "enemy": "Enemy, {n} to lose a rank"
+        },
+        "NewAlly": "A new Ally",
+        "NewAllyName": "New Ally",
+        "TooFew": "Points left: {n}. Nothing costs that little.",
         "Earned": "Earned",
         "Left": "Left",
         "Spent": "Spent on",

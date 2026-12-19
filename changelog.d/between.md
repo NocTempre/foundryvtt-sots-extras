@@ -1,0 +1,2 @@
+- A rest, the end of an adventure and the start of the next are one step each for the whole party: pools, Health and Morale, lasting penalties, Refresh tokens, Advancement points, and the Wealth each hero's Lifestyle costs. One Undo puts it all back.
+- Advancement points can be spent from the hero's sheet: it offers what the hero can afford, makes the rise and writes it on the list.

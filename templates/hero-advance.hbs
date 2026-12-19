@@ -8,6 +8,7 @@
       </label>
       <span class="sots-label">{{localize "SOTS-EXTRAS.Homes.Advance.Left"}}</span>
       <b class="sots-advance-left">{{advance.left}}</b>
+      {{#if advance.spends}}<button type="button" class="sots-advance-spend" data-action="spendAdvance">{{localize "SOTS-EXTRAS.Homes.Advance.Spend"}}</button>{{/if}}
     </div>
     {{#each advance.advances}}
     <div class="sots-advance-row" data-entry="{{id}}">

@@ -86,6 +86,7 @@ export async function startContest() {
   const base = int(rulesValues().chaseTest);
   const got = await DialogV2.prompt(/** @type {any} */ ({
     window: { title: t("Start") },
+    position: { width: 600 },
     classes: ["sots-extras", "sots-roll-dialog", "sots-contest-dialog"],
     content: `<div class="form-group"><label>${esc(t("Kind"))}</label><select name="kind">${["chase", "race", "contest"].map((k) => `<option value="${k}">${esc(t(`Kinds.${k}`))}</option>`).join("")}</select></div>
 <div class="form-group"><label>${esc(t("Ability"))}</label><select name="key">${[...abilities].map(([k, n]) => `<option value="${esc(k)}" ${k === "athletics" ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></div>
@@ -135,7 +136,7 @@ class ContestApp extends HandlebarsApplicationMixin(ApplicationV2) {
       columns: 5 + (c.kind === "race" ? 1 : 0) + (game.user?.isGM ? 1 : 0),
       rows: c.rows.map((r) => {
         const mine = Boolean(actorOf(r.uuid)?.isOwner);
-        return { ...r, side: t(`Sides.${r.side}`), total: against(r, per), now: may.includes(r.id), mine: mine && may.includes(r.id), canAct: mine && per > 0 && may.includes(r.id), perAct: per, won: c.over?.includes(r.id), result: r.last === null ? "" : r.last < 0 ? t("Failed", { n: -r.last }) : t("Beat", { n: r.last }) };
+        return { ...r, side: t(`Side${c.kind === "chase" ? "Chase" : "Of"}.${r.side}`), total: against(r, per), now: may.includes(r.id), mine: mine && may.includes(r.id), canAct: mine && per > 0 && may.includes(r.id), perAct: per, won: c.over?.includes(r.id), result: r.last === null ? "" : r.last < 0 ? t("Failed", { n: -r.last }) : t("Beat", { n: r.last }) };
       }),
     });
   }

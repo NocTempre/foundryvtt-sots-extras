@@ -40,6 +40,7 @@ import { heroBands } from "../rules/band-watch.mjs";
 import { rulesValues } from "../rules/rules.mjs";
 import { getTable, paletteColor, RULES_SETTING } from "../rules/table-store.mjs";
 import { bandOf, edgesOf } from "../rules/bands.mjs";
+import { spendAdvance, spendsOffered } from "./advance.mjs";
 import { advancement, lifestyleLevels, wealthOf } from "./homes.mjs";
 import { giveOrigin, isOrigin } from "./origin.mjs";
 import { claimRefresh } from "../rules/refresh.mjs";
@@ -248,6 +249,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       portrait: HeroSheet.guard(HeroSheet.#onPortrait),
       clearLasting: HeroSheet.guard(HeroSheet.#onClearLasting),
       claimPool: HeroSheet.guard(HeroSheet.#onClaimPool),
+      spendAdvance: HeroSheet.guard(HeroSheet.#onSpendAdvance),
       fold: HeroSheet.#onFold,
       bucket: HeroSheet.guard(HeroSheet.#onBucket),
       refillBucket: HeroSheet.guard(HeroSheet.#onRefillBucket),
@@ -414,7 +416,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       iconicCount: actor.items.filter((/** @type {any} */ i) => isGear(i) && i.getFlag(MODULE_ID, "iconic")).length,
       spheres: read("spheres", sheet.spheres),
       changes: read("changes", sheet.changes),
-      advance: advancement(sheet),
+      advance: { ...advancement(sheet), spends: this.isEditable && spendsOffered() },
       missing,
       allegiances: read("allegiances", sheet.allegiances).map((a) => ({ ...a, circles: circles(CIRCLES.allegiance, a.rating, a.pool) })),
       isGM: Boolean(game.user?.isGM),
@@ -642,6 +644,11 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       const next = (entry?.value ?? 0) + step;
       return update("buckets", now, id, { value: entry?.max ? Math.min(entry.max, next) : next });
     });
+  }
+
+  /** @this {HeroSheet} */
+  static async #onSpendAdvance() {
+    await spendAdvance(this.document);
   }
 
   /** @this {HeroSheet} */

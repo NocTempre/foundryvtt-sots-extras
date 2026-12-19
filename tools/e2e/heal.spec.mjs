@@ -49,7 +49,7 @@ test("Bind Wounds heals the healer and, through the GM, another", async ({ gm, p
     // themself: two points at 2 each
     // the test dialog's second button restores Health instead
     await row.locator(".sots-name").click();
-    await dialog.locator("button[data-action=other]").click();
+    await dialog.locator("button[data-action=heal]").click();
     await expect(dialog).toHaveCount(1);
     await dialog.locator("[name=points]").fill("2");
     await dialog.locator("button[data-action=ok]").click();
@@ -60,7 +60,7 @@ test("Bind Wounds heals the healer and, through the GM, another", async ({ gm, p
     await player.evaluate((id) => /** @type {any} */ (globalThis).canvas.tokens.get(id).setTarget(true, { releaseOthers: true }), token);
     // the test dialog's second button restores Health instead
     await row.locator(".sots-name").click();
-    await dialog.locator("button[data-action=other]").click();
+    await dialog.locator("button[data-action=heal]").click();
     await expect(dialog).toHaveCount(1);
     await expect(dialog).toHaveCount(1);
     await dialog.locator("[name=patient]").selectOption({ label: PATIENT });
@@ -113,7 +113,7 @@ test("only Bind Wounds' Talent heals the healer in full, and a heal that restore
     const dialog = gm.locator(".sots-roll-dialog");
     const heal = async (/** @type {string} */ ability) => {
       await sheet.locator(".sots-grow-row", { hasText: ability }).locator(".sots-name").click();
-      await dialog.locator("button[data-action=other]").click();
+      await dialog.locator("button[data-action=heal]").click();
     await expect(dialog).toHaveCount(1);
       await dialog.locator("button[data-action=ok]").click();
       await expect(dialog).toHaveCount(0);

@@ -5230,6 +5230,50 @@
           },
           "pattern": "Difficulty (\\d+)"
         },
+        "restHeals": {
+          "op": "value",
+          "page": 95,
+          "box": {
+            "x0": 300,
+            "y0": 662.9,
+            "x1": 580,
+            "y1": 670.9
+          },
+          "pattern": "recover (\\d+) points"
+        },
+        "restClears": {
+          "op": "value",
+          "page": 96,
+          "box": {
+            "x0": 40,
+            "y0": 173.4,
+            "x1": 300,
+            "y1": 181.4
+          },
+          "pattern": "(\\d+) days"
+        },
+        "restTokens": {
+          "op": "value",
+          "page": 114,
+          "box": {
+            "x0": 40,
+            "y0": 423.9,
+            "x1": 300,
+            "y1": 431.9
+          },
+          "pattern": "adds (\\d+) refresh"
+        },
+        "advancePoints": {
+          "op": "value",
+          "page": 114,
+          "box": {
+            "x0": 40,
+            "y0": 664.9,
+            "x1": 300,
+            "y1": 672.9
+          },
+          "pattern": "(\\d+) advancement"
+        },
         "wardDivisor": {
           "op": "value",
           "page": 92,

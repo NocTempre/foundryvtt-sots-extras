@@ -105,7 +105,7 @@ export async function rollTest(item, options = {}) {
   const none = { total: 0, parts: /** @type {string[]} */ ([]) };
   const [bands, hinder] = item.system.linkToResource ? [none, none] : [heroPenalty(actor), fieldPenalty(actor, combat ? hitTracks(role) : [])];
   const help = options.help ?? { bonus: 0, raise: 0 };
-  const raise = { total: bands.total + hinder.total + help.raise, parts: [...bands.parts, ...hinder.parts, ...(help.raise ? [`${t("Others")} +${help.raise}`] : [])] };
+  const raise = { total: bands.total + hinder.total + help.raise, parts: [...bands.parts, ...hinder.parts, ...(help.raise ? [t("Others")] : [])] };
   const rules = rulesValues();
   const heals = healsTrack(item);
   // the bonuses an attack may take, each offered once its rules value is set

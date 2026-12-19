@@ -121,3 +121,27 @@
   color: #2b2622;
   font-family: "EB Garamond", serif;
 }
+
+.sots-extras .sots-advance-head .sots-advance-spend {
+  width: auto;
+  min-height: 1.5rem;
+  padding: 0 0.5rem;
+  background: var(--sots-extras-ink);
+  border: 0;
+  color: var(--sots-extras-cream);
+  font-size: 0.875rem;
+}
+
+/* the time between: only what the step picked needs */
+.sots-extras.sots-between:has([name="what"] option[value="rest"]:checked) .for-end,
+.sots-extras.sots-between:has([name="what"] option[value="rest"]:checked) .for-begin,
+.sots-extras.sots-between:has([name="what"] option[value="end"]:checked) .for-rest,
+.sots-extras.sots-between:has([name="what"] option[value="end"]:checked) .for-begin,
+.sots-extras.sots-between:has([name="what"] option[value="begin"]:checked) .for-rest,
+.sots-extras.sots-between:has([name="what"] option[value="begin"]:checked) .for-end {
+  display: none;
+}
+
+.sots-extras.sots-between td input[type="number"] {
+  width: 3.5rem;
+}

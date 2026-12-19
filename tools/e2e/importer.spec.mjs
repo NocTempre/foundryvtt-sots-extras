@@ -153,7 +153,7 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
     const people = await gm.evaluate(() => {
       const g = /** @type {any} */ (game);
       const list = g.actors.filter((/** @type {any} */ a) => a.getFlag("sots-extras", "npc"));
-      const journal = g.journal.find((/** @type {any} */ j) => j.getFlag("sots-extras", "adventure"));
+      const journal = g.journal.find((/** @type {any} */ j) => j.getFlag("sots-extras", "adventure") && j.getFlag("sots-extras", "import")?.book === "lf");
       const first = /** @type {any} */ (game).modules.get("sots-extras").api.scenesOf(journal)[0];
       const handout = journal.pages.find((/** @type {any} */ p) => p.type === "image" && p.image?.caption);
       return {

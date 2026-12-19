@@ -234,7 +234,9 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     await row.locator(".is-foe .sots-carousel-face").first().click();
     const card = row.locator(".is-card");
     await expect(card).toHaveClass(/is-foe/);
-    await expect(card).toContainText("Threshold");
+    // its Thresholds, Armor and Grit stand in the sheet's own box
+    await expect(card.locator(".sots-statbox output")).toHaveText(await gm.evaluate(() => { const { stats } = /** @type {any} */ (game).combat.combatants.find((/** @type {any} */ c) => c.actor?.type !== "pc").actor.system; return [stats.hitThreshold, stats.armor, stats.moraleThreshold, stats.grit].map((n) => String(n ?? 0)); }));
+    await card.screenshot({ path: "aia-tmp/shots/card-foe.png" });
     // the GM acts for the foe from its card: an attack rolls as its sheet rolls it, and a circle or a step sets its Health
     const posted = () => gm.locator("#sidebar .chat-message").count();
     const was = await posted();

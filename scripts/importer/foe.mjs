@@ -84,7 +84,7 @@ export function foeUpdate(values) {
  * the book says the foe has none of is marked so, which is not a track of 0;
  * one whose size the reader could not find is a miss and stays unwritten.
  * @param {ReturnType<typeof import("./foes.mjs").foeOf>} foe
- * @returns {{update: Record<string, unknown>, specials: {name: string, cost: number|null, pool: string, note: string}[], attacks: {ability: string, bonus: number, modifier: number, fixed: number, tracks: string[], note: string}[], misses: string[]}}
+ * @returns {{update: Record<string, unknown>, specials: {name: string, cost: number|null, pool: string, note: string, asks?: boolean}[], attacks: {ability: string, bonus: number, modifier: number, fixed: number, tracks: string[], note: string}[], misses: string[]}}
  */
 export function foeFields(foe) {
   /** @type {string[]} */
@@ -119,5 +119,7 @@ export function foeFields(foe) {
   // the foe's own pool pays for its specials, not an ability it ranks
   const payer = pools.find((p) => !ABILITIES.some((a) => a.key === keyOf(p.name)))?.id ?? "";
   if (!foe.attacks.length) misses.push("attacks");
-  return { update, specials: foe.specials.map(({ name, cost, note }) => ({ name, cost, pool: payer, note })), attacks: foe.attacks, misses };
+  // a block that leaves a cost open has it asked for, whatever the book's list says
+  const openCost = (/** @type {number|null} */ cost, /** @type {string} */ note) => (cost === null && /\bcost\b/i.test(note) ? { asks: true } : {});
+  return { update, specials: foe.specials.map(({ name, cost, note }) => ({ name, cost, pool: payer, note, ...openCost(cost, note) })), attacks: foe.attacks, misses };
 }

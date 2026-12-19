@@ -330,7 +330,7 @@ export async function attackItems(rows) {
  * foe's own cost, note and paying pool. A foe that has specials keeps them:
  * a second import or the GM's load changes nothing the GM made.
  * @param {any} actor the foe
- * @param {{name: string, cost: number|null, note: string, pool: string}[]} rows cost: null where the foe's own block prints none, for the definition's
+ * @param {{name: string, cost: number|null, note: string, pool: string, asks?: boolean}[]} rows cost: null where the foe's own block prints none, for the definition's
  * @param {string} [book] the book's id
  * @param {string} [label] the book's name
  */

@@ -145,3 +145,7 @@
 .sots-extras.sots-between td input[type="number"] {
   width: 3.5rem;
 }
+
+.sots-extras.sots-between td select {
+  min-width: 9rem;
+}

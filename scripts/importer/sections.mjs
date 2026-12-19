@@ -17,6 +17,57 @@ import { chaptersOf, flowOf } from "./adventure.mjs";
  */
 
 /**
+ * @typedef {object} Entries how a chapter's entries (gear, a poison, a Sphere) give their fields
+ * @property {import("./adventure.mjs").Flow} flow how its pages are laid out
+ * @property {string} has a pattern some paragraph under an entry's name matches, so a heading over anything else is passed by
+ * @property {Record<string, string>} [labelled] a field by the pattern its own paragraph opens with; what follows is its value, or the whole of a paragraph that is nothing else
+ * @property {{field: string, from: string, pattern: string}} [tail] a field the page sets at the end of another one's line; group 1 is the value
+ * @property {Record<string, string[]>} [found] a field by patterns looked for in the entry's text, the first that matches; its group 1 is the value
+ * @property {Record<string, string>} [marks] a yes or no, by a pattern looked for in the entry's first paragraph, which is then not text
+ * @property {({page: number} & Box)[]} [boxes] text set apart in a box, left out
+ */
+
+/**
+ * A chapter's entries, each with its fields and the HTML of the text that is none of them.
+ * @param {Record<number, Run[]>} pages
+ * @param {Entries} at
+ * @returns {{name: string, page: number, fields: Record<string, string|boolean>, html: string}[]}
+ */
+export function entriesOf(pages, at) {
+  /** @type {Record<number, Box[]>} */
+  const skip = {};
+  for (const { page, ...box } of at.boxes ?? []) (skip[page] ??= []).push(box);
+  /** @type {Block[][]} */
+  const groups = [];
+  for (const b of flowOf(pages, at.flow, skip)) {
+    if (b.level) groups.push([b]);
+    else groups.at(-1)?.push(b);
+  }
+  const has = new RegExp(at.has);
+  return groups.filter((g) => g.slice(1).some((b) => has.test(b.text))).map(([head, ...rest]) => {
+    /** @type {Record<string, string|boolean>} */
+    const fields = {};
+    if (at.marks) {
+      const first = rest.shift()?.text ?? "";
+      for (const [field, pattern] of Object.entries(at.marks)) fields[field] = new RegExp(pattern).test(first);
+    }
+    const text = rest.filter((b) => {
+      const hit = Object.entries(at.labelled ?? {}).find(([field, pattern]) => !(field in fields) && new RegExp(pattern).test(b.text));
+      if (hit) fields[hit[0]] = b.text.replace(new RegExp(hit[1]), "").trim() || b.text;
+      return !hit;
+    });
+    const tail = at.tail && !fields[at.tail.field] ? String(fields[at.tail.from] ?? "").match(new RegExp(at.tail.pattern)) : null;
+    if (at.tail && tail) {
+      fields[at.tail.field] = tail[1];
+      fields[at.tail.from] = String(fields[at.tail.from]).slice(0, tail.index).trim();
+    }
+    const whole = rest.map((b) => b.text).join(" ");
+    for (const [field, patterns] of Object.entries(at.found ?? {})) fields[field] = patterns.map((p) => whole.match(new RegExp(p))?.[1]).find(Boolean) ?? "";
+    return { name: head.text, page: head.page ?? 0, fields, html: chaptersOf(text, head.text)[0]?.html ?? "" };
+  });
+}
+
+/**
  * The text as sections, each a name and the HTML under it, with the page it starts on.
  * @param {Record<number, Run[]>} pages
  * @param {Sections} at

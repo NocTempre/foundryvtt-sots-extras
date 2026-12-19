@@ -18,7 +18,9 @@ import { abilityNotesOf } from "./ability-notes.mjs";
 import { linkNotes } from "../sheet/notes.mjs";
 import { foeFields, foeUpdate } from "./foe.mjs";
 import { foeBlocks, foeOf, oneNameEach } from "./foes.mjs";
-import { sectionsOf } from "./sections.mjs";
+import { entriesOf, sectionsOf } from "./sections.mjs";
+import { CATEGORIES } from "../gumshoe/categories.mjs";
+import { ensureCategories } from "../gumshoe/configure.mjs";
 import { specialList } from "./special-list.mjs";
 import { attackItems, definitionFor, giveAttacks, giveSpecials, giveWeapons, specialItems } from "../sheet/ability-item.mjs";
 import { heroPlan } from "./hero.mjs";
@@ -34,12 +36,12 @@ const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
 const t = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Import.${key}`, data) ?? key;
 
-/** @typedef {{kind: string, page: number, fields?: Record<string, any>, layout?: string, flow?: import("./adventure.mjs").Flow, leads?: import("./adventure.mjs").Leads, clues?: import("./clues.mjs").CluePatterns, width?: number, height?: number, use?: string, crop?: import("./register.mjs").Box, foe?: string, npc?: string, caption?: import("./register.mjs").Box, cut?: import("./register.mjs").Box, scene?: number, speaker?: string, at?: import("./foes.mjs").FoePages, list?: import("./special-list.mjs").ListPages, sections?: import("./sections.mjs").Sections, world?: [number, number][]}} Entry */
+/** @typedef {{kind: string, page: number, fields?: Record<string, any>, layout?: string, flow?: import("./adventure.mjs").Flow, leads?: import("./adventure.mjs").Leads, clues?: import("./clues.mjs").CluePatterns, width?: number, height?: number, use?: string, crop?: import("./register.mjs").Box, foe?: string, npc?: string, caption?: import("./register.mjs").Box, cut?: import("./register.mjs").Box, scene?: number, speaker?: string, at?: import("./foes.mjs").FoePages, list?: import("./special-list.mjs").ListPages, sections?: import("./sections.mjs").Sections, category?: string, entries?: import("./sections.mjs").Entries, world?: [number, number][]}} Entry */
 /** @typedef {{use: string, page: number, path: string, foe?: string, npc?: string, caption?: string}} Art a picture the importer took from the book */
 /** @typedef {{scene: number, key: string, text: string, speaker: string, kept?: boolean}} Line a line read aloud; kept: left as the world has it */
 
 /** The order kinds are written in: what a later kind links to is there first. */
-const ORDER = ["rules", "abilities", "allegiances", "art", "specials", "foe", "foes", "hero", "npc", "readaloud", "adventure"];
+const ORDER = ["rules", "abilities", "allegiances", "equipment", "art", "specials", "foe", "foes", "hero", "npc", "readaloud", "adventure"];
 /** @typedef {{anchor: {text: string, x: number, y: number}, fields: Record<string, any>}} Layout */
 /** @typedef {{schema: string, pdfjs: string, book: {id: string, label: string, short?: string, folio?: number, pages: number, probe: any}, layouts?: Record<string, Layout>, entries: Record<string, Entry>}} Register */
 
@@ -429,13 +431,55 @@ async function writeRules(reg, entry, pdf, cache) {
  */
 async function readSections(entry, pdf, cache) {
   const at = /** @type {import("./sections.mjs").Sections} */ (entry.sections);
-  /** @type {Record<number, import("./register.mjs").Run[]>} */
-  const pages = {};
-  for (let n = at.flow.pages[0]; n <= at.flow.pages[1]; n++) {
-    if (!cache.has(n)) cache.set(n, await pageRuns(pdf.doc, n));
-    pages[n] = cache.get(n) ?? [];
+  return sectionsOf(await pagesOf([at.flow.pages], pdf, cache), at, (name) => NAMED.has(keyOf(name)));
+}
+
+/**
+ * An equipment entry's items, with the numbers its category keeps as numbers.
+ * @param {Entry} entry
+ * @param {any} pdf
+ * @param {Map<number, import("./register.mjs").Run[]>} cache
+ */
+async function readEquipment(entry, pdf, cache) {
+  const at = /** @type {import("./sections.mjs").Entries} */ (entry.entries);
+  const shape = CATEGORIES[String(entry.category)]?.fields ?? {};
+  return entriesOf(await pagesOf([at.flow.pages], pdf, cache), at).map((e) => ({ ...e, fields: Object.fromEntries(Object.entries(e.fields).map(([field, value]) => [field, shape[field]?.type === "number" ? Number(value) || 0 : value])) }));
+}
+
+/**
+ * Gear, Spheres, poisons and diseases as the system's equipment items, in a
+ * world compendium of the book's own with a folder a category. One imported
+ * before is written again in place.
+ * @param {Register} reg
+ * @param {string} key
+ * @param {Entry} entry
+ * @param {any} pdf
+ * @param {Map<number, import("./register.mjs").Run[]>} cache
+ */
+async function writeEquipment(reg, key, entry, pdf, cache) {
+  const list = await readEquipment(entry, pdf, cache);
+  if (!list.length) return { name: key, misses: ["entries"] };
+  await ensureCategories();
+  const categoryId = String(entry.category);
+  const label = CATEGORIES[categoryId].name;
+  const packName = `sots-${reg.book.id}-equipment`;
+  const { CompendiumCollection } = /** @type {any} */ (foundry).documents.collections;
+  const pack = game.packs?.get(`world.${packName}`) ?? (await CompendiumCollection.createCompendium({ type: "Item", label: t("ItemsPack", { book: reg.book.label }), name: packName }));
+  const folder = pack.folders.find((/** @type {any} */ f) => f.getFlag(MODULE_ID, "category") === categoryId) ?? (await foundry.documents.Folder.create(/** @type {any} */ ({ name: label, type: "Item", flags: { [MODULE_ID]: { category: categoryId } } }), { pack: pack.collection }));
+  const had = new Map((await pack.getDocuments()).map((/** @type {any} */ d) => [d.getFlag(MODULE_ID, "import")?.id, d]));
+  const create = [];
+  const change = [];
+  for (const e of list) {
+    const id = `${reg.book.id}.${categoryId}.${keyOf(e.name)}`;
+    const data = { name: e.name, system: { categoryId, fields: e.fields, notes: e.html } };
+    const old = had.get(id);
+    if (old) change.push({ _id: old.id, ...data });
+    else create.push({ ...data, type: "equipment", folder: folder?.id, flags: { [MODULE_ID]: { import: { id, book: reg.book.id, page: e.page } } } });
   }
-  return sectionsOf(pages, at, (name) => NAMED.has(keyOf(name)));
+  const { Item } = /** @type {any} */ (foundry).documents;
+  if (change.length) await Item.updateDocuments(change, { pack: pack.collection });
+  if (create.length) await Item.createDocuments(create, { pack: pack.collection });
+  return { name: `${label}: ${list.length}`, misses: [] };
 }
 
 /**
@@ -831,6 +875,10 @@ export async function importBook(reg, pdf, skip = new Set()) {
       results.push(...(await writeFoes(reg, key, entry, pdf, pages, skip)));
       continue;
     }
+    if (entry.kind === "equipment") {
+      results.push(await writeEquipment(reg, key, entry, pdf, pages));
+      continue;
+    }
     if (entry.kind === "allegiances" && entry.sections) {
       results.push(await writeFactions(reg, key, await readSections(entry, pdf, pages)));
       continue;
@@ -910,6 +958,7 @@ const GROUPS = /** @type {Record<string, {group: string, colour: string}>} */ ({
   rules: { group: "rules", colour: "#4e245c" },
   abilities: { group: "notes", colour: "#4f5a27" },
   allegiances: { group: "notes", colour: "#4f5a27" },
+  equipment: { group: "items", colour: "#7a4a12" },
   adventure: { group: "adventure", colour: "#33221d" },
 });
 
@@ -956,6 +1005,11 @@ export async function reviewBook(reg, pdf) {
       if (blob) item.thumb = URL.createObjectURL(blob);
       else item.misses.push("picture");
       item.box = entry.cut ?? null;
+    } else if (entry.kind === "equipment") {
+      const found = await readEquipment(entry, pdf, pages);
+      item.label = `${CATEGORIES[String(entry.category)]?.name ?? key}: ${found.length}`;
+      if (!found.length) item.misses.push("entries");
+      item.lines.push(...found.map((e) => e.name));
     } else if (entry.sections) {
       const found = await readSections(entry, pdf, pages);
       item.label = entry.kind === "abilities" ? t("AbilitiesJournal", { book: reg.book.label }) : t("Allegiances", { n: String(found.length) });

@@ -6,6 +6,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { CATEGORIES } from "../scripts/gumshoe/categories.mjs";
 import { RULES } from "../scripts/rules/schema.mjs";
 import { columnsOf } from "../scripts/rules/table-schema.mjs";
 
@@ -103,7 +104,16 @@ for (const file of fs.existsSync(DIR) ? fs.readdirSync(DIR).filter((f) => f.ends
   for (const [key, entry] of Object.entries(reg.entries ?? {})) {
     if (!/^[a-z]+\d+$/.test(key)) problems.push(`${where}: entry key ${key} is not neutral`);
     const e = /** @type {any} */ (entry);
-    if (e.sections) {
+    if (e.kind === "equipment") {
+      // a chapter of entries, each with labelled lines over its text, in one of the module's equipment categories
+      only(`${where} ${key}`, e, ["kind", "page", "category", "entries"]);
+      only(`${where} ${key} entries`, e.entries, ["flow", "has"], ["labelled", "tail", "found", "marks", "boxes"]);
+      only(`${where} ${key} flow`, e.entries.flow, ["pages", "split", "top", "bottom", "headings"], ["left", "right", "omit", "labels", "gap"]);
+      const fields = CATEGORIES[e.category]?.fields;
+      if (!fields) problems.push(`${where} ${key}: no equipment category ${e.category}`);
+      for (const field of [...Object.keys(e.entries.labelled ?? {}), ...Object.keys(e.entries.found ?? {}), ...Object.keys(e.entries.marks ?? {})]) if (fields && !(field in fields)) problems.push(`${where} ${key}: the ${e.category} category has no field ${field}`);
+      for (const box of e.entries.boxes ?? []) only(`${where} ${key} box`, box, ["page", ...BOX]);
+    } else if (e.sections) {
       // a chapter read in full, cut at its headings
       if (e.kind !== "abilities" && e.kind !== "allegiances") problems.push(`${where} ${key}: a ${e.kind} entry has no sections`);
       only(`${where} ${key}`, e, ["kind", "page", "sections"]);

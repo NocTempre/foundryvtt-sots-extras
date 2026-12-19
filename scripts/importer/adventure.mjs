@@ -18,6 +18,8 @@ import { lineOf } from "./register.mjs";
  * @property {number} [left] a side tab stands before this x
  * @property {number} [right] a side tab stands after this one
  * @property {number[]} [omit] pages with no prose to read, such as a map's
+ * @property {string} [labels] a pattern for the labelled lines over an entry's text, each a paragraph of its own with the lines it wraps onto
+ * @property {number} [gap] a space this many times the usual leading starts a paragraph, where it is not the usual one
  */
 /** @typedef {{level: number, text: string, page?: number, bullet?: string}} Block a heading (level 1 up) or a paragraph (level 0), the page it starts on, and the glyph of a bulleted one */
 /**
@@ -38,6 +40,9 @@ const INDENT = 8;
 const FULL = 25;
 /** A gap between lines this many times the usual leading starts a paragraph. */
 const GAP = 1.6;
+
+/** A labelled line wraps onto lines set in by no more than this; further in after a full stop, or back out, a paragraph starts. */
+const HANG = 12;
 
 /** Where a sentence may end: a paragraph that stops without one runs on at the top of the next column. */
 const ENDS = /[.!?:;\])\u201d"]$/;
@@ -126,6 +131,9 @@ export function flowOf(pages, flow, skip = {}) {
   /** the paragraph a column left unfinished, which the next column's first lines carry on */
   /** @type {Block|null} */
   let open = null;
+  const labels = flow.labels ? new RegExp(flow.labels) : null;
+  /** whether the paragraph being read opened with a label */
+  let labelled = false;
   const levelOf = (/** @type {number} */ h) => {
     const i = flow.headings.findIndex((height) => Math.abs(height - h) < 0.6);
     return i < 0 ? 0 : i + 1;
@@ -195,14 +203,17 @@ export function flowOf(pages, flow, skip = {}) {
             if (prev && prev.level === level && /** @type {{level: number}|null} */ (last)?.level === level && gap > 0 && gap <= height * 1.3) prev.text += ` ${text}`;
             else blocks.push({ level, text, page: n });
             hang = -1;
+            labelled = false;
           } else {
-            const wide = last !== null && gap > leading * GAP;
-            const wraps = !wide && !bullet && ((hang >= 0 && Math.abs(x - hang) <= 2) || (!bullet && prev?.level === 0 && /** @type {{level: number}|null} */ (last)?.level === 0 && Math.abs(x - before.x) <= 1.5 && before.end >= right - FULL));
-            const starts = !wraps && (bullet || (last === null && opener.length > 0) || x - (before.x >= 0 ? before.x : edge) > INDENT || !prev || prev.level > 0 || wide);
+            const wide = last !== null && gap > leading * (flow.gap ?? GAP);
+            const label = Boolean(labels?.test(text));
+            const wraps = !wide && !bullet && !label && ((labelled && x - before.x > -INDENT && (x - before.x <= HANG || !ENDS.test(prev?.text ?? ""))) || (hang >= 0 && Math.abs(x - hang) <= 2) || (!bullet && prev?.level === 0 && /** @type {{level: number}|null} */ (last)?.level === 0 && Math.abs(x - before.x) <= 1.5 && before.end >= right - FULL));
+            const starts = !wraps && (bullet || label || (labelled && x - before.x <= -INDENT) || (last === null && opener.length > 0) || x - (before.x >= 0 ? before.x : edge) > INDENT || !prev || prev.level > 0 || wide);
             if (starts) blocks.push(bullet ? { level: 0, text, page: n, bullet: row[0].str.trim() } : { level: 0, text, page: n });
             else if (prev) prev.text = prev.text.endsWith("-") ? prev.text + text : `${prev.text} ${text}`;
             if (bullet) hang = x;
             else if (!wraps) hang = -1;
+            if (starts || !wraps) labelled = label;
             before = { x, end: row[row.length - 1].x + row[row.length - 1].w };
           }
           last = { level, y: row[0].y };

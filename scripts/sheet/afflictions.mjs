@@ -1,0 +1,61 @@
+/**
+ * What ails a hero: the diseases and curses the hero holds and the poisons
+ * taken, each one of the system's equipment items in its own category
+ * (gumshoe/categories.mjs). A disease's stage, and that a poison was taken
+ * and is not just carried, are flags on the hero's copy; every word and number
+ * is the item's own. Pure, so the unit tests check it without Foundry.
+ */
+import { isCarried } from "../gumshoe/categories.mjs";
+import { MODULE_ID } from "./pack.mjs";
+
+/** The categories that can ail a hero. */
+const AILS = new Set(["disease", "curse", "poison"]);
+
+const text = (/** @type {unknown} */ v) => (typeof v === "string" ? v.trim() : "");
+const flag = (/** @type {any} */ item, /** @type {string} */ key) => item?.flags?.[MODULE_ID]?.[key];
+
+/** Whether an item ails its hero: a disease or a curse always, a poison once it is taken. */
+export const ails = (/** @type {any} */ item) => item?.type === "equipment" && AILS.has(item.system?.categoryId) && (!isCarried(item.system.categoryId) || flag(item, "taken") === true);
+
+/** Whether an item is in the Gear list. */
+export const isGear = (/** @type {any} */ item) => item?.type === "weapon" || (item?.type === "equipment" && isCarried(String(item.system?.categoryId ?? "")) && !ails(item));
+
+/**
+ * The test an affliction is resisted with: the track's, and its Difficulty.
+ * A poison gives both in a line of text; the first number in it counts.
+ * @param {unknown} said the text, or the Difficulty
+ * @param {unknown} [track] the track's name, where it stands apart
+ * @returns {{track: "health"|"morale", difficulty: number}|null}
+ */
+export function resistOf(said, track) {
+  const line = `${typeof said === "number" ? said || "" : text(said)} ${text(track)}`;
+  const difficulty = Number(line.match(/\d+/)?.[0]);
+  const named = line.match(/health|morale/i)?.[0]?.toLowerCase();
+  return difficulty && named ? { track: /** @type {"health"|"morale"} */ (named), difficulty } : null;
+}
+
+/**
+ * One affliction as the sheet shows it.
+ * @param {any} item
+ */
+export function affliction(item) {
+  const fields = item.system?.fields ?? {};
+  const kind = String(item.system?.categoryId ?? "");
+  const stages = kind === "disease" ? ["stage1", "stage2", "stage3", "stage4", "stage5"].map((f) => text(fields[f])) : [];
+  while (stages.length && !stages[stages.length - 1]) stages.pop();
+  const stage = Math.max(0, Math.min(stages.length, Math.trunc(Number(flag(item, "stage")) || 0)));
+  /** the lines under the name, each the field it is and what it says */
+  const lines = (kind === "poison" ? ["onset", "test", "minor", "severe"] : kind === "curse" ? ["effect", "duration", "escape"] : ["special"]).map((field) => ({ field, text: text(fields[field]) })).filter((l) => l.text);
+  return {
+    id: item.id,
+    uuid: item.uuid,
+    name: String(item.name ?? ""),
+    kind,
+    power: kind === "curse" ? Math.max(0, Math.trunc(Number(fields.power) || 0)) : 0,
+    stages: stages.length,
+    stage,
+    stageText: stage ? stages[stage - 1] : "",
+    resist: kind === "disease" ? resistOf(Number(fields.difficulty) || 0, fields.resist) : kind === "poison" ? resistOf(fields.test) : null,
+    lines,
+  };
+}

@@ -15,6 +15,7 @@
  * the module never overrides that choice. `restore()` (module api) puts the
  * compendia back where they were and deletes the folder.
  */
+import { withCategories } from "./categories.mjs";
 import { sotsTheme, THEME_ID } from "./theme.mjs";
 import { otherGamePacks, PRESET, PRESET_ID, PRESET_VERSION, presetAction } from "./preset.mjs";
 
@@ -22,6 +23,7 @@ const MODULE_ID = "sots-extras";
 const SYSTEM_ID = "investigator";
 const APPLIED = "gumshoePresetVersion";
 const ART = "themeArt";
+const CATEGORIES_SETTING = /** @type {any} */ ("equipmentCategories");
 const FOLDER_FLAG = "otherGamesFolder";
 const WAS_FLAG = "packsWereIn";
 
@@ -92,10 +94,23 @@ export async function configure({ force = false } = {}) {
   const applied = Number(game.settings?.get(MODULE_ID, APPLIED) ?? 0);
   const worldPreset = String(game.settings?.get(SYSTEM_ID, "systemPreset") ?? "");
   if (!force && presetAction(applied, worldPreset) !== "apply") return;
+  const had = applied ? equipmentCategories() : null;
   await api.applyPreset(PRESET_ID);
+  // a newer preset adds equipment categories; the ones the GM has made or renamed stay
+  if (had) await game.settings?.set(SYSTEM_ID, CATEGORIES_SETTING, /** @type {any} */ (withCategories(had)));
   await foldOtherGames();
   await game.settings?.set(MODULE_ID, APPLIED, PRESET_VERSION);
   ui.notifications?.info(t("Applied", { preset: PRESET.displayName }));
+}
+
+/** @returns {Record<string, import("./categories.mjs").Category>} the world's equipment categories, by id */
+const equipmentCategories = () => foundry.utils.deepClone(/** @type {any} */ (game.settings?.get(SYSTEM_ID, CATEGORIES_SETTING)) ?? {});
+
+/** Adds the categories an import writes into where the world lacks them; the GM's own stay as they are. */
+export async function ensureCategories() {
+  const had = equipmentCategories();
+  const want = withCategories(had);
+  if (!foundry.utils.objectsEqual(had, want)) await game.settings?.set(SYSTEM_ID, CATEGORIES_SETTING, /** @type {any} */ (want));
 }
 
 /** The Compendium folder this module made for other games' packs, if it still exists. */

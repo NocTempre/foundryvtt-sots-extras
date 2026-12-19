@@ -915,6 +915,33 @@
   visibility: visible;
 }
 
+/* what ails a hero: a disease, a curse or a poison taken */
+.sots-extras .sots-ail {
+  position: relative;
+  padding: 0.25rem 1rem 0.25rem 0;
+}
+
+.sots-extras .sots-ail + .sots-ail {
+  border-top: 1px solid rgb(0 0 0 / 12%);
+}
+
+.sots-extras .sots-ail p {
+  margin: 0.125rem 0 0;
+}
+
+.sots-extras .sots-ail-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.625rem;
+}
+
+.sots-extras .sots-ail-stage {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
 .sots-extras .sots-entry {
   position: relative;
   display: flex;

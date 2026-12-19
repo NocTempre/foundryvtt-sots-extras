@@ -5167,6 +5167,230 @@
         ]
       }
     },
+    "gear1": {
+      "kind": "equipment",
+      "page": 150,
+      "category": "general",
+      "entries": {
+        "flow": {
+          "pages": [
+            150,
+            151
+          ],
+          "split": 303,
+          "top": 60,
+          "bottom": 770,
+          "headings": [
+            32,
+            14,
+            13
+          ],
+          "left": 30,
+          "right": 580,
+          "gap": 1.25,
+          "labels": "^(?:Cost|Location):|^(?:Mundane|Alchemical|Sorcerous)$"
+        },
+        "has": "^Cost:",
+        "labelled": {
+          "cost": "^Cost:",
+          "kind": "^(?:Mundane|Alchemical|Sorcerous)$",
+          "location": "^Location:"
+        },
+        "tail": {
+          "field": "kind",
+          "from": "cost",
+          "pattern": "\\s(Mundane|Alchemical|Sorcerous)$"
+        }
+      }
+    },
+    "gear2": {
+      "kind": "equipment",
+      "page": 152,
+      "category": "protective",
+      "entries": {
+        "flow": {
+          "pages": [
+            152,
+            153
+          ],
+          "split": 303,
+          "top": 60,
+          "bottom": 770,
+          "headings": [
+            32,
+            14,
+            13
+          ],
+          "left": 30,
+          "right": 580,
+          "gap": 1.25,
+          "labels": "^(?:Cost|Location):|^(?:Mundane|Alchemical|Sorcerous)$"
+        },
+        "has": "^Cost:",
+        "labelled": {
+          "cost": "^Cost:",
+          "kind": "^(?:Mundane|Alchemical|Sorcerous)$",
+          "location": "^Location:"
+        },
+        "tail": {
+          "field": "kind",
+          "from": "cost",
+          "pattern": "\\s(Mundane|Alchemical|Sorcerous)$"
+        }
+      }
+    },
+    "gear3": {
+      "kind": "equipment",
+      "page": 157,
+      "category": "sorcerous",
+      "entries": {
+        "flow": {
+          "pages": [
+            157,
+            167
+          ],
+          "split": 303,
+          "top": 60,
+          "bottom": 770,
+          "headings": [
+            32,
+            14,
+            13
+          ],
+          "left": 30,
+          "right": 580,
+          "gap": 1.25,
+          "labels": "^(?:Cost|Location):|^(?:Mundane|Alchemical|Sorcerous)$"
+        },
+        "has": "^Cost:",
+        "labelled": {
+          "cost": "^Cost:",
+          "kind": "^(?:Mundane|Alchemical|Sorcerous)$",
+          "location": "^Location:"
+        },
+        "tail": {
+          "field": "kind",
+          "from": "cost",
+          "pattern": "\\s(Mundane|Alchemical|Sorcerous)$"
+        }
+      }
+    },
+    "poison1": {
+      "kind": "equipment",
+      "page": 154,
+      "category": "poison",
+      "entries": {
+        "flow": {
+          "pages": [
+            154,
+            156
+          ],
+          "split": 303,
+          "top": 60,
+          "bottom": 770,
+          "headings": [
+            32,
+            14,
+            13
+          ],
+          "left": 30,
+          "right": 580,
+          "gap": 1.25,
+          "labels": "^(?:Cost|Onset|Test|Minor|Severe):"
+        },
+        "has": "^Onset:",
+        "labelled": {
+          "cost": "^Cost:",
+          "onset": "^Onset:",
+          "test": "^Test:",
+          "minor": "^Minor:",
+          "severe": "^Severe:"
+        }
+      }
+    },
+    "disease1": {
+      "kind": "equipment",
+      "page": 101,
+      "category": "disease",
+      "entries": {
+        "flow": {
+          "pages": [
+            101,
+            103
+          ],
+          "split": 303,
+          "top": 60,
+          "bottom": 770,
+          "headings": [
+            32,
+            14,
+            13
+          ],
+          "left": 30,
+          "right": 580,
+          "gap": 1.25,
+          "labels": "^Special:"
+        },
+        "has": "^Stage 1:",
+        "labelled": {
+          "stage1": "^Stage 1:",
+          "stage2": "^Stage 2:",
+          "stage3": "^Stage 3:",
+          "stage4": "^Stage 4:",
+          "stage5": "^Stage 5:",
+          "special": "^Special:"
+        },
+        "found": {
+          "difficulty": [
+            "Difficulty (\\d+) (?:Health|Morale)",
+            "normally (\\d+)"
+          ],
+          "resist": [
+            "resisted by (Health|Morale)",
+            "Difficulty \\d+ (Health|Morale)"
+          ]
+        },
+        "boxes": [
+          {
+            "page": 101,
+            "x0": 325,
+            "y0": 120,
+            "x1": 580,
+            "y1": 262
+          }
+        ]
+      }
+    },
+    "sphere1": {
+      "kind": "equipment",
+      "page": 120,
+      "category": "sphere",
+      "entries": {
+        "flow": {
+          "pages": [
+            120,
+            127
+          ],
+          "split": 303,
+          "top": 60,
+          "bottom": 770,
+          "headings": [
+            32,
+            14,
+            13
+          ],
+          "left": 30,
+          "right": 580,
+          "gap": 1.25,
+          "labels": "^Affects:"
+        },
+        "has": "^Affects:",
+        "marks": {
+          "health": "Health",
+          "morale": "Morale"
+        }
+      }
+    },
     "foes1": {
       "kind": "foes",
       "page": 182,

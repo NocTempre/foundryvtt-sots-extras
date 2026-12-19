@@ -13,10 +13,11 @@
  * Bump PRESET_VERSION when the preset changes: worlds still on it get the new
  * values at the next GM load; worlds that chose another preset are left alone.
  */
+import { CATEGORIES } from "./categories.mjs";
 import { THEME_ID } from "./theme.mjs";
 
 export const PRESET_ID = "sotsExtrasPreset";
-export const PRESET_VERSION = 4;
+export const PRESET_VERSION = 5;
 
 /** @type {Record<string, unknown> & {schemaVersion: "v1", displayName: string}} */
 export const PRESET = {
@@ -72,7 +73,7 @@ export const PRESET = {
   useWalkingFire: false,
   // The system's fixed wound states are not this game's; off.
   useWoundStatusEffects: false,
-  equipmentCategories: { general: { name: "Gear", fields: {} } },
+  equipmentCategories: CATEGORIES,
   useStabilityRules: false,
   useSanityRules: false,
   useStabilityStates: false,

@@ -26,6 +26,7 @@
  */
 import { CIRCLES, GENDERS, INVESTIGATIVE, TALENT_CIRCLE, TRACKS, bubbles, circles, clickValue, hitTracks, routeFrom, routed, talentIn, trackCircles } from "./layout.mjs";
 import { ability, abilityKey, defaultRole, keysFor, roleOf } from "./abilities.mjs";
+import { affliction, ails, isGear } from "./afflictions.mjs";
 import { addLine, changePage, heroPage, linesOf, makeJournal, removeLine, setLine } from "./hero-journal.mjs";
 import { add, isList, move, read, remove, update } from "./lists.mjs";
 import { groupAbilities, sortAfter } from "./groups.mjs";
@@ -102,9 +103,6 @@ const numbers = (item) => ({ rating: Number(item?.system.rating ?? 0), pool: Num
  * @param {() => any} blank
  */
 const padded = (value, length, blank) => Array.from({ length }, (_, i) => (Array.isArray(value) && value[i] != null ? value[i] : blank()));
-
-/** Equipment and weapons: the Gear box's entries. */
-const GEAR_TYPES = new Set(["equipment", "weapon"]);
 
 /**
  * The system keeps the occupation as a personal detail item (slot -1) named
@@ -266,6 +264,9 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       talent: HeroSheet.guard(HeroSheet.#onTalent),
       iconic: HeroSheet.guard(HeroSheet.#onIconic),
       openOrigin: HeroSheet.#onOpenOrigin,
+      stage: HeroSheet.guard(HeroSheet.#onStage),
+      takePoison: HeroSheet.guard(HeroSheet.#onTakePoison),
+      resist: HeroSheet.#onResist,
       removeOrigin: HeroSheet.guard(HeroSheet.#onRemoveOrigin),
     },
   };
@@ -273,7 +274,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
   /** The frame, then what it holds: a change redraws only the parts that show it (parts.mjs). */
   static PARTS = {
     sheet: { template: `modules/${MODULE_ID}/templates/hero-sheet.hbs`, scrollable: ["", ".sots-tabs-body"] },
-    ...Object.fromEntries(["who", "tracks", "investigative", "general", "side", "buckets", "advance", "gear", "spheres", "clues", "description", "corruption", "journal"].map((id) => [id, { template: `modules/${MODULE_ID}/templates/hero-${id}.hbs` }])),
+    ...Object.fromEntries(["who", "tracks", "investigative", "general", "side", "buckets", "advance", "gear", "spheres", "afflictions", "clues", "description", "corruption", "journal"].map((id) => [id, { template: `modules/${MODULE_ID}/templates/hero-${id}.hbs` }])),
   };
 
   /** The page tabs under the sheet's fixed top; the full layout shows every page at once. */
@@ -338,7 +339,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       // what using it does depends on the ability
       const use = role.talentUse === "dodge" ? "card" : role.talentUse === "heal" ? "heal" : combat ? "attack" : "announce";
       const hint = open ? t(`Talent.${use}`) : t("Talent.At", { ability: r.name, n: String(at) });
-      const talent = name ? { id: r.id, name, ability: r.name, tip: `${refNote(linked?.system?.ref) ?? noteUnder(r.item, name) ?? notes ?? ""}<p class="sots-talent-hint">${foundry.utils.escapeHTML(hint)}</p>`, open, use, usable: open && use !== "card", hint, label: `${name}: ${hint}` } : null;
+      const talent = name ? { id: r.id, name, ability: r.name, tip: `${refNote(linked?.system?.ref) ?? noteUnder(item, name) ?? notes ?? ""}<p class="sots-talent-hint">${foundry.utils.escapeHTML(hint)}</p>`, open, use, usable: open && use !== "card", hint, label: `${name}: ${hint}` } : null;
       return {
         ...r,
         color: grantedColor({ ...r, item }),
@@ -401,8 +402,13 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       anyBand: tracks.some((r) => r.noted),
       // the colours the sheet marks things with, from the rules' palette and the ability groups
       colors: { general: groupColor("General") },
-      gear: actor.items.filter((/** @type {any} */ i) => GEAR_TYPES.has(i.type)).sort((/** @type {any} */ a, /** @type {any} */ b) => a.sort - b.sort).map((/** @type {any} */ i) => ({ id: i.id, name: i.name, iconic: Boolean(i.getFlag(MODULE_ID, "iconic")) })),
-      iconicCount: actor.items.filter((/** @type {any} */ i) => GEAR_TYPES.has(i.type) && i.getFlag(MODULE_ID, "iconic")).length,
+      gear: actor.items.filter(isGear).sort((/** @type {any} */ a, /** @type {any} */ b) => a.sort - b.sort).map((/** @type {any} */ i) => ({ id: i.id, name: i.name, uuid: i.uuid, told: Boolean(i.system.notes || Object.values(i.system.fields ?? {}).some(Boolean)), poison: i.system.categoryId === "poison", iconic: Boolean(i.getFlag(MODULE_ID, "iconic")) })),
+      afflictions: actor.items.filter(ails).map(affliction).map((/** @type {any} */ a) => ({
+        ...a,
+        resistLabel: a.resist ? t("Ails.Resist", { track: tracks.find((r) => r.key === a.resist.track)?.name ?? "", n: String(a.resist.difficulty) }) : "",
+        lines: a.lines.map((/** @type {any} */ l) => ({ ...l, label: t(`Ails.Field.${l.field}`) })),
+      })),
+      iconicCount: actor.items.filter((/** @type {any} */ i) => isGear(i) && i.getFlag(MODULE_ID, "iconic")).length,
       spheres: read("spheres", sheet.spheres),
       changes: read("changes", sheet.changes),
       advance: advancement(sheet),
@@ -967,6 +973,28 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
     if (id) await /** @type {any} */ (this.document).items.get(id)?.delete();
   }
 
+  /** A disease a stage worse or better: a flag on the hero's copy. */
+  /** @this {HeroSheet} */
+  static async #onStage(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    const item = /** @type {any} */ (this.document).items.get(target.closest("[data-gear]")?.getAttribute("data-gear") ?? "");
+    if (!item) return;
+    const { stage, stages } = affliction(item);
+    await item.setFlag(MODULE_ID, "stage", Math.max(0, Math.min(stages, stage + Number(target.dataset.step))));
+  }
+
+  /** A carried poison is taken: it leaves the Gear list for what ails the hero. */
+  /** @this {HeroSheet} */
+  static async #onTakePoison(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    await /** @type {any} */ (this.document).items.get(target.closest("[data-gear]")?.getAttribute("data-gear") ?? "")?.setFlag(MODULE_ID, "taken", true);
+  }
+
+  /** The Health or Morale test that resists a disease or a poison, its Difficulty filled in. */
+  /** @this {HeroSheet} */
+  static async #onResist(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    const track = /** @type {any} */ (this.document).items.find((/** @type {any} */ i) => i.system?.linkToResource && i.system?.resourceId === target.dataset.track);
+    if (track) await rollTest(track, { difficulty: Number(target.dataset.difficulty) });
+  }
+
   /** Opens the document an entry was dropped from. */
   static async #onOpenLink(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
     const uuid = target.dataset.uuid;
@@ -1003,14 +1031,18 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       if (this.isEditable && data.uuid) await /** @type {any} */ (this.document).setFlag(MODULE_ID, "journal", data.uuid);
       return;
     }
+    const dropped = data?.type === "Item" && this.isEditable ? /** @type {any} */ (await foundry.utils.fromUuid(data.uuid)) : null;
+    // a Sphere goes on the Spheres list wherever it is dropped, marked for what it affects
+    const sphere = dropped?.type === "equipment" && dropped.system.categoryId === "sphere" ? { health: Boolean(dropped.system.fields?.health), morale: Boolean(dropped.system.fields?.morale) } : null;
+    if (sphere && list !== "spheres") return this.#changeList("spheres", (now) => add("spheres", now, foundry.utils.randomID(), { name: dropped.name, uuid: dropped.uuid, ...sphere }));
     if (list !== "allegiances" && list !== "spheres") return super._onDrop(event);
     if (!this.isEditable) return;
-    const doc = data?.uuid ? /** @type {any} */ (await foundry.utils.fromUuid(data.uuid)) : null;
+    const doc = dropped ?? (data?.uuid ? /** @type {any} */ (await foundry.utils.fromUuid(data.uuid)) : null);
     if (!doc?.name) return;
     // dropped on a line already there: that line links to it, keeping its side and rating
     const onto = /** @type {HTMLElement} */ (event.target)?.closest?.("[data-entry]")?.getAttribute("data-entry");
-    if (onto) return this.#changeList(list, (now) => update(list, now, onto, { name: doc.name, uuid: doc.uuid }));
-    await this.#changeList(list, (now) => add(list, now, foundry.utils.randomID(), { name: doc.name, uuid: doc.uuid }));
+    if (onto) return this.#changeList(list, (now) => update(list, now, onto, { name: doc.name, uuid: doc.uuid, ...sphere }));
+    await this.#changeList(list, (now) => add(list, now, foundry.utils.randomID(), { name: doc.name, uuid: doc.uuid, ...sphere }));
   }
 
   /** A flag-only mark: a best-thing circle, a Sphere's Health or Morale, a Lifestyle circle, a General ability's box. */

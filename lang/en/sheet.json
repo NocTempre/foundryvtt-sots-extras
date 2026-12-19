@@ -145,7 +145,26 @@
         "Spent": "{name} spends {n} {ability}.",
         "Back": "{name}'s {ability} is back to {n}."
       },
-      "AttackWith": "Attack with {name}"
+      "AttackWith": "Attack with {name}",
+      "Ails": {
+        "Title": "Afflictions",
+        "Power": "Power {n}",
+        "Stage": "Stage {n} of {most}",
+        "Better": "A stage better",
+        "Worse": "A stage worse",
+        "Resist": "{track} test, Difficulty {n}",
+        "Take": "The hero has taken this poison",
+        "Field": {
+          "onset": "Onset",
+          "test": "Test",
+          "minor": "Minor",
+          "severe": "Severe",
+          "effect": "Effect",
+          "duration": "Duration",
+          "escape": "Escape clause",
+          "special": "Special"
+        }
+      }
     },
     "Roll": {
       "TestTitle": "Test: {name}",

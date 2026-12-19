@@ -51,6 +51,8 @@ const manifest = readJson(path.join(ROOT, "module.json")) ?? {};
 const named = [...(manifest.esmodules ?? []), ...(manifest.styles ?? []), ...(manifest.languages ?? []).map((/** @type {{path: string}} */ l) => l.path), ...(manifest.packs ?? []).map((/** @type {{path: string}} */ p) => p.path).filter(Boolean)];
 for (const p of named) if (!existsExact(p) && !p.startsWith("packs/")) findings.push(`module.json: names ${p}, which does not exist with that case`);
 if (manifest.id !== "sots-extras") findings.push("module.json: id must be sots-extras");
+// an update installs what this link names: the release of this very version
+if (!String(manifest.download).endsWith(`/releases/download/v${manifest.version}/module.zip`)) findings.push(`module.json: download must name v${manifest.version}`);
 
 // JSON
 const runtimeFiles = RUNTIME.flatMap((d) => walk(path.join(ROOT, d)));

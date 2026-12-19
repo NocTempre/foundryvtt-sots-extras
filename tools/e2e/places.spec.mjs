@@ -86,6 +86,15 @@ test("rooms are opened in any order, and a montage goes round the table", async 
     const asked = gm.locator("#sidebar .sots-montage-ask").last();
     await expect(asked).toContainText("The bridge is out.");
     await expect(asked).toContainText("The GM: how does it get worse?");
+    // it fits the drawer, and its fields are the page's: dark ink on light paper
+    expect(await dash.locator("[data-pane=clues] .sots-screen-scroll").evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+    const ink = await montage.locator("select, textarea").evaluateAll((els) => els.map((el) => {
+      const c = getComputedStyle(el);
+      const sum = (/** @type {string} */ v) => (v.match(/[\d.]+/g) ?? []).slice(0, 3).reduce((n, x) => n + Number(x), 0);
+      return sum(c.backgroundColor) - sum(c.color) > 300 && !c.backgroundColor.endsWith(", 0)");
+    }));
+    expect(ink).toEqual(ink.map(() => true));
+    await gm.mouse.move(700, 400);
     await gm.screenshot({ path: "aia-tmp/shots/montage.png" });
     await montage.locator("[data-action=montageAdd]").click();
     await expect(montage.locator("fieldset")).toHaveCount(2);

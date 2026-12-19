@@ -879,17 +879,28 @@
 
 /* a montage's rounds: whose turn each part is, and what they said under it */
 .sots-extras.sots-dashboard .sots-montage fieldset {
-  border: 1px solid currentcolor;
+  min-width: 0;
+  border: 1px solid var(--sots-extras-rule);
   margin: 0 0 8px;
   padding: 4px 8px 8px;
 }
 
 .sots-extras.sots-dashboard .sots-montage-turn {
   display: grid;
-  grid-template-columns: minmax(6rem, 1fr) minmax(6rem, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) auto;
   gap: 4px 8px;
   align-items: center;
   margin-top: 4px;
+}
+
+.sots-extras.sots-dashboard .sots-montage-turn select,
+.sots-extras.sots-dashboard .sots-montage-turn :where(textarea) {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--sots-extras-rule);
+  border-radius: 2px;
+  background: var(--sots-extras-cream);
+  color: var(--sots-extras-text);
 }
 
 .sots-extras.sots-dashboard .sots-montage-turn textarea {

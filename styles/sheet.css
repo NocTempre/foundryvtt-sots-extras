@@ -598,7 +598,7 @@
   padding: 0 1rem;
   border: 0;
   border-radius: 0;
-  background: var(--sots-extras-ink);
+  background: var(--sots-extras-talent);
   color: #f8f1e4;
   font: 600 0.9375rem/1.375rem "EB Garamond", serif;
   clip-path: polygon(0.5rem 0, calc(100% - 0.5rem) 0, 100% 50%, calc(100% - 0.5rem) 100%, 0.5rem 100%, 0 50%);
@@ -607,7 +607,7 @@
 .sots-extras button.sots-talent:hover,
 .sots-extras button.sots-talent:focus-visible {
   outline: 0;
-  background: var(--sots-extras-talent);
+  background: var(--sots-extras-ink);
   box-shadow: none;
 }
 

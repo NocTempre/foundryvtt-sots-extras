@@ -34,6 +34,7 @@ test("a running fight shows who is up across the top of every seat", async ({ gm
     return { was, scene: scene.id, combat: combat.id, actors: [hero.id, foe.id, lurker.id] };
   }, NAME);
   try {
+    for (const page of [gm, player]) await page.waitForFunction((id) => /** @type {any} */ (globalThis).canvas.ready && /** @type {any} */ (globalThis).canvas.scene?.id === id, ids.scene);
     const row = (/** @type {import("@playwright/test").Page} */ page) => page.locator("#sots-extras-carousel .sots-carousel-turn");
     await expect(row(gm)).toHaveCount(3);
     await expect(row(player)).toHaveCount(2);

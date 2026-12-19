@@ -537,6 +537,7 @@ export class DashboardApp extends RedrawsParts(HandlebarsApplicationMixin(Applic
         title: scene.title,
         kind: String(scene.kind ?? ""),
         page: scene.page,
+        clueless: !scene.sections.some((/** @type {any} */ x) => x.clues.length),
         sections: scene.sections.map((/** @type {any} */ x, /** @type {number} */ i) => ({
           title: x.title === scene.title ? "" : x.title,
           open: i === pick,

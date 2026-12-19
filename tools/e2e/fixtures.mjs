@@ -10,6 +10,13 @@ import { machine, openSeat } from "./seat.mjs";
 /** @typedef {{gm: import("@playwright/test").Page, player: import("@playwright/test").Page}} TestSeats */
 /** @typedef {{seats: {gm: Seat, player: Seat}}} WorkerSeats */
 
+/**
+ * Core draws a scene's tokens on after the scene is gone, and breaks: no test
+ * starts or ends while either seat's canvas is still drawing.
+ * @param {{gm: Seat, player: Seat}} seats
+ */
+const drawn = (seats) => Promise.all([seats.gm, seats.player].map((s) => s.page.waitForFunction(() => !(/** @type {any} */ (globalThis).canvas?.loading))));
+
 /** @type {import("@playwright/test").Fixtures<TestSeats, WorkerSeats, import("@playwright/test").PlaywrightTestArgs & import("@playwright/test").PlaywrightTestOptions, import("@playwright/test").PlaywrightWorkerArgs & import("@playwright/test").PlaywrightWorkerOptions>} */
 const fixtures = {
   seats: [async ({ browser }, use) => {
@@ -21,13 +28,17 @@ const fixtures = {
     await gm.close();
   }, { scope: "worker" }],
   gm: async ({ seats }, use) => {
+    await drawn(seats);
     const from = seats.gm.problems.length;
     await use(seats.gm.page);
+    await drawn(seats);
     expect(seats.gm.problems.slice(from), "what the gm seat logged").toEqual([]);
   },
   player: async ({ seats }, use) => {
+    await drawn(seats);
     const from = seats.player.problems.length;
     await use(seats.player.page);
+    await drawn(seats);
     expect(seats.player.problems.slice(from), "what the player seat logged").toEqual([]);
   },
 };

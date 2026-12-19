@@ -25,21 +25,21 @@ export const INVESTIGATIVE = [
  * its attacks hurt, the track it heals, what using its Talent does ("dodge"
  * answers a dodgeable hit; "heal" opens the healing dialog), and whether its
  * hits can be dodged. A printed Talent that names the hero as "she" has its
- * form for the other pronouns (`talentFor`). These roles go with an ability's key, never its name.
+ * form for a hero who is a "he" (`talentFor`). These roles go with an ability's key, never its name.
  */
 export const GENERAL = [
   { name: "Athletics", talent: "Dodge", talentUse: "dodge" },
   { name: "Bind Wounds", talent: "Plenty of Leeches", heals: "health", talentUse: "heal" },
   { name: "Burglary", talent: "Fast Hands" },
   { name: "Preparedness", talent: "Flashback" },
-  { name: "Stealth", talent: "Where’d She Go?", talentFor: { he: "Where’d He Go?", they: "Where’d They Go?" } },
+  { name: "Stealth", talent: "Where’d She Go?", talentFor: { he: "Where’d He Go?" } },
   { name: "Sorcery", talent: "Blast", combat: true, hurts: ["health", "morale"], choose: true },
   { name: "Sway", talent: "Play to the Crowd", combat: true, hurts: ["morale"], heals: "morale" },
   { name: "Warfare", talent: "Cleave", combat: true, hurts: ["health"], dodgeable: true },
 ];
 
 /** The pronouns a hero sheet offers; the first is the one the printed Talents use. */
-export const PRONOUNS = ["she", "he", "they"];
+export const PRONOUNS = ["she", "he"];
 
 /**
  * A printed Talent's name in the hero's pronoun; any other name, a GM's own, as it is.

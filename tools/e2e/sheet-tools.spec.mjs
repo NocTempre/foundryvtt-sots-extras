@@ -53,8 +53,7 @@ test("an unimported sheet points to the import; groups fold and stay folded, pag
     await sheet.getByRole("radio", { name: "He", exact: true }).check();
     await expect(stealth).toHaveText("Where’d He Go?");
     await sheet.locator(".sots-ident").screenshot({ path: `${SHOTS}/pronouns.png` });
-    await sheet.getByRole("radio", { name: "They", exact: true }).check();
-    await expect(stealth).toHaveText("Where’d They Go?");
+    await expect(sheet.locator(".sots-pronouns input")).toHaveCount(2);
     const rename = (/** @type {string} */ to) => gm.evaluate(async ([id, name]) => {
       const item = /** @type {any} */ (game).actors.get(id).items.find((/** @type {any} */ i) => i.name === "Stealth");
       const unlocks = item.toObject().system.unlocks;

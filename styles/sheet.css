@@ -279,7 +279,7 @@
   background: var(--sots-extras-ink);
 }
 
-/* the hero's pronoun, at the other end of the True Name line: one of three */
+/* the hero's pronoun, at the other end of the True Name line */
 .sots-extras .sots-pronouns {
   display: flex;
   justify-self: end;

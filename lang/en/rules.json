@@ -133,7 +133,8 @@
         "wealth": "Wealth and items",
         "ally": "Allegiance: ally",
         "enemy": "Allegiance: enemy",
-        "ancestry": "Ancestry"
+        "ancestry": "Ancestry",
+        "talent": "Talents"
       }
     }
   }

@@ -409,11 +409,11 @@
 }
 
 .sots-extras .sots-pip.talent {
-  border: 2px solid var(--sots-extras-talent);
+  border: 2px solid var(--sots-extras-c-talent, var(--sots-extras-ink));
 }
 
 .sots-extras .sots-pip.talent.filled {
-  background: var(--sots-extras-talent);
+  background: var(--sots-extras-c-talent, var(--sots-extras-ink));
 }
 
 /* Investigative abilities: three columns, two of them stacked */
@@ -573,7 +573,7 @@
   justify-content: center;
 }
 
-/* the Talent's name under its circle: in grey until it unlocks, then red, or a button where there is something to use */
+/* the Talent's name under its circle: in grey until it unlocks, then in the circle's colour, or a button where there is something to use */
 .sots-extras .sots-talent {
   position: absolute;
   top: calc(100% + 1px);
@@ -585,7 +585,7 @@
 }
 
 .sots-extras span.sots-talent.is-open {
-  color: var(--sots-extras-talent);
+  color: var(--sots-extras-c-talent, var(--sots-extras-ink));
   font-style: normal;
   font-weight: 600;
 }
@@ -598,7 +598,7 @@
   padding: 0 1rem;
   border: 0;
   border-radius: 0;
-  background: var(--sots-extras-talent);
+  background: var(--sots-extras-c-talent, var(--sots-extras-ink));
   color: #f8f1e4;
   font: 600 0.9375rem/1.375rem "EB Garamond", serif;
   clip-path: polygon(0.5rem 0, calc(100% - 0.5rem) 0, 100% 50%, calc(100% - 0.5rem) 100%, 0.5rem 100%, 0 50%);

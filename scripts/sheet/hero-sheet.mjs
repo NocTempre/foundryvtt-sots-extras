@@ -338,7 +338,7 @@ export class HeroSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     });
     // a hero with no abilities at all can take the sheet's; one who removed some chose to
     const missing = investigative.length || generalItems.length ? 0 : abilityGroups().flatMap((g) => g.abilities).length + tracks.filter((r) => r.missing).length;
-    const colors = Object.fromEntries(["health", "morale", "corruption", "wealth", "ally", "enemy", "ancestry"].map((k) => [k, paletteColor(k)]));
+    const colors = Object.fromEntries(["health", "morale", "corruption", "wealth", "ally", "enemy", "ancestry", "talent"].map((k) => [k, paletteColor(k)]));
     return Object.assign(context, {
       actor,
       // the palette's colours as custom properties the sheet's styles read; a blank one keeps the ink

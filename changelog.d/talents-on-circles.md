@@ -1,1 +1,2 @@
 - Hero sheet: each Talent shows once, under the circle that unlocks it. Locked, its name is grey and hovering it says the rating it needs; unlocked, it is a button that uses it. The separate strip of Talent boxes is gone.
+- The Talent circle, the unlocked Talent's name and its button share one colour, bronze, kept as a row in the Sheet colours table.

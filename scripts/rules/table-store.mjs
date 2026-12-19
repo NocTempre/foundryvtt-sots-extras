@@ -43,6 +43,7 @@ const PALETTE = [
   ["ally", "#3d7f45", "shaking-hands"],
   ["enemy", "#7f3d6b", "daggers"],
   ["ancestry", "#5f5293", "family-tree"],
+  ["talent", "#8f5a1e", ""],
 ];
 seedTable("palette", () => PALETTE.map(([key, color, icon]) => ({ key, label: game.i18n?.localize(`SOTS-EXTRAS.Rules.Palette.${key}`) ?? key, color, icon })));
 

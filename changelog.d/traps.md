@@ -1,1 +1,0 @@
-- A trap from a core book the GM owns comes in as a foe with no Health or Morale of its own: its attacks, what sets it off and how to stop it are on its sheet.

@@ -1,1 +1,0 @@
-- More quick references from the core book: how to play, Sorcery and Corruption, and the Investigative and General abilities at a glance. The GM has one more, read off the hero sheets: every Enemy, Grudge and low Repute, by hero.

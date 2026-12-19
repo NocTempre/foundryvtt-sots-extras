@@ -1,1 +1,0 @@
-- The core book's GM advice, city and world chapters import as journals for the GM, with their maps and charts as pictures. The city's plot hooks become clues in a compendium of their own: drag one into a scene's clues and the scene takes a copy.

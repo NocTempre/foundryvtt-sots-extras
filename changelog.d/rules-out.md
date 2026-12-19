@@ -1,1 +1,0 @@
-- The importer can take one book's rules values back out; another book's, and the ones you changed, stay.

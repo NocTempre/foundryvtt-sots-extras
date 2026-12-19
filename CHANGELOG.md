@@ -1,5 +1,65 @@
 # Changelog
 
+## 2026.12.20
+
+The core book joins *Losing Face*: import either one, or both, from your own
+PDFs. A value you changed yourself always stays yours, and a tool whose values
+are not filled in stays out of sight.
+
+**From the core book, by import or by hand**
+
+- Rules values and tables, the bestiary with its special abilities and traps,
+  the gear, weapons, Spheres, poisons and diseases, the abilities' and factions'
+  text, the GM, city and world chapters as journals with their maps and plot
+  hooks, and the book's own adventure with its scenes and clues.
+- The importer can take one book's rules values back out again.
+- Many more quick references, from making a hero to what coins are worth, opened
+  from the left-hand controls.
+
+**Heroes**
+
+- Start from a template, see the points left to place while building, and spend
+  Advancement points from the sheet.
+- The Journal tab has a description and what inward Corruption did to the hero:
+  the first two pages of the hero's own Foundry journal. It also keeps true names.
+- The Inventory tab shows diseases, poisons and curses when there are any.
+- Gear counts while it is worn or held: Armor, Grit, dodges, lent Corruption.
+  What runs out counts its uses.
+- Staves and grimoires open their Spheres, and a grimoire may try to possess its
+  reader. Runes, tokens, charms and one-of-a-kind weapons do what their fields
+  and tags say, and the GM can edit them all.
+- A Favor or Grudge is a dashed bubble on its Allegiance row.
+
+**Fights**
+
+- Range, cover and surprise for each combatant, taken into the Difficulty.
+- Critical hits that grow, strong hits on more than one foe, teamwork, armor
+  piercing, reloading, wards, and Corruption that hurts everyone near.
+- Curses and glyphs laid with Corruption. A failed Health test knocks a hero out
+  and may leave them bleeding; foes whose track runs out leave the fight.
+- Waves of Mooks, and foes that spend their pools on an attack.
+- A special that can cost more than one thing asks for its cost.
+- Three optional rules, off until switched on in the module's settings.
+
+**For the GM**
+
+- Build a foe by its danger level, give it a track per Hero, or none at all.
+- Contests, chases and races; falls, fire, cold and no air; helping on a test.
+- One step for the whole party at a rest, at the end of an adventure and at the
+  start of the next, with one Undo.
+- A panel of every Enemy, Grudge and low Repute, to spend against the heroes.
+- A scene can go round a building, its rooms opened in any order, and a montage
+  goes round the table.
+
+**Changed**
+
+- Health and Morale show as bubbles on the small sheets, darker the further they
+  are below 0. Only the worse of low Health and low Morale makes tests harder.
+- Foes are out of the fight at 0. Foes already in a world keep their tracks.
+
+No book text or art is included: what the importer reads comes from your own
+copy and stays in your world.
+
 ## 2026.12.19
 
 The first release: everything needed to play *Losing Face* from your own PDF.

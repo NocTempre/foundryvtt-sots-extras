@@ -1,5 +1,0 @@
-- A foe whose Health or Morale runs out is marked defeated in the tracker and gives its Refresh tokens; taking the hit back puts it in the fight again.
-- A hero who fails a band's Health test is marked unconscious and out of the fight, and in the second band bleeds until someone stabilizes them. Once Morale is broken its player chooses how, and the times broken are counted on the sheet, where they can be changed by hand.
-- A foe's attack can spend points from its pools: each adds to the roll and to the least damage die.
-- A point of Leechcraft or Trustworthy heals the badly hurt at the full rate.
-- The GM can bring in another wave of Mooks from the fight screen, and a side with many fighters wraps onto more rows.

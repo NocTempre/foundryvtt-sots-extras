@@ -1,3 +1,0 @@
-- Equipment categories for gear, protective and sorcerous gear, poisons, diseases, curses and Spheres, in the GUMSHOE system's own settings, where the GM renames or adds to them. Categories a world already has stay as they are.
-- The core book's gear, Spheres, poisons and diseases import as items, in a compendium with a folder for each category.
-- The hero sheet's Inventory tab shows what ails a hero: diseases with their stage and the test to resist them, curses, and poisons the hero has taken. The box appears only when there is something in it. A Sphere dropped on the sheet joins the Spheres list, marked for Health or Morale.

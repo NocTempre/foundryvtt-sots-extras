@@ -1,2 +1,0 @@
-- Three optional rules, each a switch in the module's settings and off until you turn it on: a Health or Morale test resists a maneuver, a hero adds points once the die is seen, and Mooks guard the other foes while they stand.
-- A hero being built shows its ranks beside the points the rules give, for the number of players and for a younger or older hero. It goes once the hero has Advancement points.

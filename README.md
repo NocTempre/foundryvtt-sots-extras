@@ -15,17 +15,50 @@ Free to install and play. The source is public to read, not open source: see
   by scene, with its clues, beats, handouts and cast; players see what the GM
   presents and the leads they have found.
 - **Fights** as a row of portraits with turn passing, damage applied from chat
-  cards, Health and Morale bands, and Refresh tokens.
+  cards, Health and Morale bands, and Refresh tokens. With the core book in,
+  range, cover, weapons, wards, teamwork and waves of Mooks join them.
 - **Quick references**, opened from the left-hand controls as windows to drag
-  about: Difficulty, Health, Morale and Corruption.
-- **An importer** that reads the free adventure *Losing Face* from your own
-  PDF: its rules values, heroes, foes, scenes, clues and art. Everything it
-  fills in can also be typed by hand.
+  about: Difficulty, Health, Morale and Corruption, and many more once the core
+  book is in.
+- **Tools for the GM**: contests and chases, falls, fire and cold, travel
+  montages, a rest or the end of an adventure for the whole party at once.
+- **An importer** that reads your own PDFs of the core book and of the free
+  adventure *Losing Face*, either one or both: rules values and tables, heroes
+  and foes, scenes and clues, gear, Spheres, and journals of the books' text and
+  art. Everything it fills in can also be typed by hand.
 - **The GUMSHOE system set up for the game**: a preset and a sheet theme,
   applied the first time a GM loads the world. To change it, pick another
   preset in the GUMSHOE system settings; the module won't override that.
   `game.modules.get("sots-extras").api.gumshoe.restore()` puts the system's
   compendia for other games back where they were.
+
+## Bring your own book
+
+This module ships code and the names printed on the blank character sheet.
+Everything else (rules text, values, other names, descriptions, foes, art)
+comes from your own copy of the book, either typed in by hand or read by the
+importer from your own PDF. Anything the importer writes stays in
+your world. Do not share or upload compendia built from your book.
+
+## Where to get the books
+
+- ***Losing Face***, a complete adventure, is free (pay what you
+  want) from [Pelgrane Press's page of free adventures](https://pelgranepress.com/2020/04/15/pay-what-you-want-for-free-rpg-day-adventures/).
+- ***Swords of the Serpentine***, the core book, direct from
+  [Pelgrane Press](https://pelgranepress.com/product/swords-of-the-serpentine/),
+  where the print book comes with the PDF, or as a PDF from
+  [DriveThruRPG](https://www.drivethrurpg.com/en/product/408716/swords-of-the-serpentine).
+- ***Brought to Light***, four one-shots:
+  [Pelgrane Press](https://pelgranepress.com/product/brought-to-light/) or
+  [DriveThruRPG](https://www.drivethrurpg.com/en/product/501338/brought-to-light).
+- ***Pillars Built on Sand***, a campaign:
+  [Pelgrane Press](https://pelgranepress.com/product/pillars-built-on-sand/).
+- Free on the web: Pelgrane's
+  [articles, adventure seeds and playtest rules](https://pelgranepress.com/category/products/swords-of-the-serpentine/)
+  for the game.
+
+The importer reads *Losing Face* and the core book. It lists the others too,
+stamped Coming Soon, each with a link to buy it.
 
 ## Install
 
@@ -42,8 +75,8 @@ Free to install and play. The source is public to read, not open source: see
    **Manage Modules**, turn on **Swords of the Serpentine: Extras**. For icons
    on the sheets, also install and turn on
    [game-icons-net](https://foundryvtt.com/packages/game-icons-net).
-4. To play *Losing Face*, open the **Compendium Packs** tab, choose **Import
-   books** at its foot and pick your own PDF of the adventure.
+4. To bring in a book, open the **Compendium Packs** tab, choose **Import
+   books** at its foot and pick your own PDF of it.
 
 Updates arrive through **Add-on Modules**, **Update All**.
 
@@ -51,66 +84,4 @@ Updates arrive through **Add-on Modules**, **Update All**.
 
 - Foundry VTT 14
 - The GUMSHOE system (`investigator`) 10.133 or later
-- For importing only: your own *Losing Face* PDF
-
-### From source
-
-A clone has no compiled compendium until it is built. Clone it into Foundry's
-`Data/modules` under the module's own name:
-
-```sh
-git clone https://github.com/NocTempre/foundryvtt-sots-extras.git sots-extras
-cd sots-extras
-npm install
-npm run build:packs
-```
-
-## Where to get the books
-
-- ***Losing Face***, the adventure this release plays, is free (pay what you
-  want) from [Pelgrane Press's page of free adventures](https://pelgranepress.com/2020/04/15/pay-what-you-want-for-free-rpg-day-adventures/).
-- ***Swords of the Serpentine***, the core book, direct from
-  [Pelgrane Press](https://pelgranepress.com/product/swords-of-the-serpentine/),
-  where the print book comes with the PDF, or as a PDF from
-  [DriveThruRPG](https://www.drivethrurpg.com/en/product/408716/swords-of-the-serpentine).
-- ***Brought to Light***, four one-shots:
-  [Pelgrane Press](https://pelgranepress.com/product/brought-to-light/) or
-  [DriveThruRPG](https://www.drivethrurpg.com/en/product/501338/brought-to-light).
-- ***Pillars Built on Sand***, a campaign:
-  [Pelgrane Press](https://pelgranepress.com/product/pillars-built-on-sand/).
-- Free on the web: Pelgrane's
-  [articles, adventure seeds and playtest rules](https://pelgranepress.com/category/products/swords-of-the-serpentine/)
-  for the game.
-
-The importer reads *Losing Face* today. It lists the other books too, stamped
-Coming Soon, each with a link to buy it.
-
-## Bring your own book
-
-This module ships code and the names printed on the blank character sheet.
-Everything else (rules text, values, other names, descriptions, foes, art)
-comes from your own copy of the book, either typed in by hand or read by the
-importer from your own PDF. Anything the importer writes stays in
-your world. Do not share or upload compendia built from your book.
-
-## Plan
-
-- **Phase 0, enter, roll, track:** a hero sheet laid out like the blank
-  character sheet, the abilities it prints, test and damage rolls, and every
-  track and counter, with no import. The table interprets results.
-- **Phase 1, Losing Face:** the importer reads your own copy of the free
-  adventure, and turns on the automation its rules allow. Released.
-- **Phase 2 and later:** the core book, then each further book or web post,
-  each optional and combinable.
-
-See [docs/IP.md](docs/IP.md) and [docs/TABLES.md](docs/TABLES.md).
-
-## Development
-
-Node 24 or later.
-
-```sh
-npm install      # also points git at .githooks
-npm run check    # lint, types, styles, validator, unit tests
-npm run e2e      # Playwright against a live Foundry 14 world (see tools/e2e/env.mjs)
-```
+- For importing only: your own PDF of *Losing Face*, the core book, or both

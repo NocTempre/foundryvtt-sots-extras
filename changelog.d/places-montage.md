@@ -1,2 +1,0 @@
-- A scene can go round a building: its rooms are opened in any order, and each shows whether the heroes have been there.
-- A scene whose type says montage has rounds that go round the table: who names the threat, who makes it worse and who tells how it went, each asked in the chat.

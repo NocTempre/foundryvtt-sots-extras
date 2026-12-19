@@ -1,1 +1,0 @@
-- A special whose cost depends on how it is used asks for it each time. The GM sets that on the special, and the import does where the book gives more than one cost.

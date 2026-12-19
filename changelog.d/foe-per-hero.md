@@ -1,1 +1,0 @@
-- A foe whose track the book gives per Hero has a button that makes it whole for your heroes.

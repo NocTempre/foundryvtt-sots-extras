@@ -332,12 +332,16 @@
       "Slot": {
         "Portrait": "Portrait",
         "Journal": "Journal header",
-        "Backdrop": "Backdrop behind sheets"
+        "Backdrop": "Backdrop behind sheets",
+        "Logo": "Wordmark on hero sheets",
+        "Paper": "Paper on hero sheets"
       },
       "Note": {
         "Portrait": "Chat cards show the portrait too.",
         "Journal": "Heads the journal for everyone who opens it.",
-        "Backdrop": "Shows behind every sheet, under the night wash."
+        "Backdrop": "Shows behind every sheet, under the night wash.",
+        "Logo": "Heads every hero sheet in place of the typed name.",
+        "Paper": "Lies under every hero sheet."
       }
     },
     "Mini": {

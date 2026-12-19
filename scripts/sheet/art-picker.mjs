@@ -1,6 +1,6 @@
 /**
  * Pick art from what you imported: one window for every art slot (a hero's
- * portrait, which chat shows too; an imported journal's header; the world's backdrop behind
+ * portrait, which chat shows too; an adventure journal's header; the world's backdrop behind
  * sheets), filtered by kind and by book, that only ever shows pictures the
  * user's own imports took. For a portrait it then cuts a square from the
  * picture, so a hero can take a face from a group scene. The cut is drawn
@@ -8,7 +8,7 @@
  * GM's client save it for them.
  */
 import { MODULE_ID } from "./pack.mjs";
-import { library, upload } from "./art.mjs";
+import { library, setSheetArt, sheetArt, upload } from "./art.mjs";
 import { handoutOf } from "../adventure/handouts.mjs";
 import { firstCrop, fitCrop, resizeCrop } from "./crop-math.mjs";
 import { onRelay, relay } from "../relay.mjs";
@@ -305,25 +305,45 @@ export function pickBackdrop() {
   });
 }
 
-/** The menu's window: opens the backdrop's picker and closes itself. */
-class BackdropMenu extends ApplicationV2 {
-  /** @override */
-  async render() {
-    void pickBackdrop();
-    return this;
-  }
+/**
+ * Opens the picker for a picture every hero sheet wears: the wordmark, or the paper.
+ * @param {"logo"|"paper"} use
+ */
+function pickSheetArt(use) {
+  const slot = use === "logo" ? "Logo" : "Paper";
+  return openPicker({
+    id: `sots-extras-picker-${use}`,
+    title: t(`Slot.${slot}`),
+    target: String(game.world?.title ?? ""),
+    kind: use,
+    current: String(sheetArt()[use] ?? ""),
+    note: t(`Note.${slot}`),
+    use: (path) => setSheetArt({ ...sheetArt(), [use]: path }),
+  });
 }
+
+/** Opens each world picture's picker, by its settings menu. */
+const MENUS = /** @type {const} */ ({ backdrop: ["Backdrop", pickBackdrop], logo: ["Logo", () => pickSheetArt("logo")], paper: ["Paper", () => pickSheetArt("paper")] });
 
 export function registerPicker() {
   Hooks.once("init", () => {
-    game.settings?.registerMenu(MODULE_ID, "backdrop", {
-      name: "SOTS-EXTRAS.Picker.Slot.Backdrop",
-      label: "SOTS-EXTRAS.Picker.Pick",
-      hint: "SOTS-EXTRAS.Picker.Note.Backdrop",
-      icon: "fa-solid fa-image",
-      type: /** @type {any} */ (BackdropMenu),
-      restricted: true,
-    });
+    for (const [key, [slot, pick]] of Object.entries(MENUS)) {
+      game.settings?.registerMenu(MODULE_ID, key, {
+        name: `SOTS-EXTRAS.Picker.Slot.${slot}`,
+        label: "SOTS-EXTRAS.Picker.Pick",
+        hint: `SOTS-EXTRAS.Picker.Note.${slot}`,
+        icon: "fa-solid fa-image",
+        // the menu's window opens the picker in its own place
+        type: /** @type {any} */ (class extends ApplicationV2 {
+          /** @override */
+          async render() {
+            void pick();
+            return this;
+          }
+        }),
+        restricted: true,
+      });
+    }
   });
   // the GM's client saves a player's cut, for a hero that player owns
   onRelay("portrait", async (/** @type {any} */ data, /** @type {string} */ userId) => {

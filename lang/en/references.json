@@ -40,7 +40,7 @@
         },
         "penalty": "General test Difficulties go up by {n}.",
         "heal": "Healing received is divided by {n}.",
-        "lasting": "Difficulties stay up by {n} for the rest of the adventure.",
+        "lasting": "Difficulties stay up by {n} until the adventure ends.",
         "out": "Out of the scene."
       }
     }

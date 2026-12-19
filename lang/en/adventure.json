@@ -99,7 +99,7 @@
     },
     "Wild": {
       "Title": "Wild cards",
-      "Hint": "The abilities that can always uncover a core clue in this adventure. The scene screen names who at the table has one when a core clue is still owed.",
+      "Hint": "The abilities that find a core clue in any scene of this adventure. The scene screen names who at the table has one when a core clue is still owed.",
       "Save": "Save"
     }
   }

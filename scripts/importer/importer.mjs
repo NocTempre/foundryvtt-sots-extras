@@ -99,8 +99,8 @@ async function writeNpc(reg, key, entry, values, art) {
   const figure = art.find((a) => a.npc === key);
   await actor?.update({
     name: String(values.name),
-    // the prose that brings them in, for the GM
-    "system.notes": values.biography ? `<p>${foundry.utils.escapeHTML(String(values.biography).replace(/\s*\n\s*/g, " "))}</p>` : "",
+    // the prose that brings them in, for the GM: plain text, as the sheet's notes box shows and takes it
+    "system.notes": String(values.biography ?? "").replace(/\s*\n\s*/g, " "),
     ...(figure && !String(actor?.img ?? "").includes("/portraits/") ? { img: figure.path } : {}),
     [`flags.${MODULE_ID}.npc`]: { scene: Number(entry.scene) },
   });

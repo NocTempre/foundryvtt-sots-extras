@@ -50,7 +50,8 @@ export function handoutOf(uuid) {
  */
 function scenePages(journal) {
   return sceneDocs(journal)
-    .map((s) => journal.pages.get(String(s.getFlag(MODULE_ID, "adventure")?.page ?? "")))
+    // the Scene's own journal page, which its settings choose; the import sets both
+    .map((s) => journal.pages.get(String(s.journalEntryPage || s.getFlag(MODULE_ID, "adventure")?.page || "")))
     .filter(Boolean)
     .map((/** @type {any} */ p) => ({ id: String(p.id), name: String(p.name) }));
 }

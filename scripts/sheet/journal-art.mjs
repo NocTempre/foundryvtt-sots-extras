@@ -1,10 +1,12 @@
 /**
  * Imported journals wear the book's own art: the adventure's title ribbon as
- * the head of its journal, and handouts framed in the city's umber. Only
- * journals an import wrote are touched; the art comes from the user's import.
+ * the head of its journal, and handouts framed in the city's umber. A journal
+ * made an adventure by hand wears the pictures the GM picks for it the same
+ * way; no other journal is touched.
  */
 import { MODULE_ID } from "./pack.mjs";
 import { pickJournalArt } from "./art-picker.mjs";
+import { sceneOfPicture } from "../adventure/handouts.mjs";
 
 /**
  * @param {any} app a journal entry's sheet
@@ -12,7 +14,7 @@ import { pickJournalArt } from "./art-picker.mjs";
  */
 function dress(app, element) {
   const entry = app.document;
-  if (!entry?.getFlag(MODULE_ID, "import")) return;
+  if (!entry?.getFlag(MODULE_ID, "import") && !entry?.getFlag(MODULE_ID, "adventure")) return;
   element.classList.add("sots-extras", "sots-journal");
   const ribbon = String(entry.getFlag(MODULE_ID, "ribbon") ?? "");
   const header = element.querySelector(".journal-header");
@@ -20,7 +22,7 @@ function dress(app, element) {
     const img = header.querySelector(".sots-journal-ribbon") ?? header.insertBefore(Object.assign(document.createElement("img"), { className: "sots-journal-ribbon", alt: "" }), header.firstChild);
     if (img.getAttribute("src") !== ribbon) img.setAttribute("src", ribbon);
   }
-  // the GM picks the header from the imported art
+  // the GM picks the header
   if (game.user?.isGM && header && !header.querySelector(".sots-journal-pick")) {
     const button = document.createElement("button");
     button.type = "button";
@@ -30,7 +32,7 @@ function dress(app, element) {
     header.append(button);
   }
   for (const page of entry.pages.contents) {
-    if (page.getFlag(MODULE_ID, "handout")) element.querySelector(`.journal-entry-page[data-page-id="${page.id}"]`)?.classList.add("sots-handout");
+    if (page.getFlag(MODULE_ID, "handout") || sceneOfPicture(page)) element.querySelector(`.journal-entry-page[data-page-id="${page.id}"]`)?.classList.add("sots-handout");
   }
 }
 

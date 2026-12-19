@@ -532,7 +532,7 @@ export class HeroSheet extends KeepsTyping(HandlebarsApplicationMixin(ActorSheet
   }
 
   /**
-   * Clears what reaching a second band added for the rest of the adventure.
+   * Clears what reaching a second band added until the adventure ends.
    * @this {HeroSheet}
    */
   static async #onClearLasting(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {

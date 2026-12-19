@@ -243,15 +243,16 @@ function extendConfig(app, element) {
 }
 
 /**
- * A Scene added to an adventure by hand: the next number, no links yet, and
- * the adventure's journal as its notes.
+ * A Scene added to an adventure by hand: the next number, no links yet (so
+ * the map shows it in order until one is ticked), and the adventure's journal
+ * as its notes.
  * @param {any} scene
  * @param {any} journal
  */
 async function adopt(scene, journal) {
   const book = String(journal.getFlag(MODULE_ID, "adventure"));
   const n = Math.max(0, ...sceneDocs(journal).map((s) => Number(flagOf(s).n))) + 1;
-  await scene.update({ journal: journal.id, [FLAG]: { journal: journal.id, book, n, from: 0, page: "", sections: [], readaloud: [], cast: [], foes: [], outs: [], ins: [], leads: true, kind: "" } });
+  await scene.update({ journal: journal.id, [FLAG]: { journal: journal.id, book, n, from: 0, page: "", sections: [], readaloud: [], cast: [], foes: [], outs: [], ins: [], leads: false, kind: "" } });
 }
 
 /**

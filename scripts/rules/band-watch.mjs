@@ -1,8 +1,8 @@
 /**
  * Health and Morale bands in play. When a hero's track falls into a band, a
  * chat card says so and offers its owner the test the band calls for;
- * reaching the second band raises their General Difficulties for the rest of
- * the adventure, kept on the hero until the GM clears it. Every General test
+ * reaching the second band raises their General Difficulties until
+ * the adventure ends, kept on the hero until the GM clears it. Every General test
  * from the sheet then rises by what the hero's bands add (rolls.mjs). Off
  * while the band values are unset.
  */

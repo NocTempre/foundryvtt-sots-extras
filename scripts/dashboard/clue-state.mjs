@@ -60,7 +60,7 @@ export function reachable(clue, heroes) {
  * @param {Section[]} sections
  * @param {Found} found
  * @param {Hero[]} heroes
- * @param {string[]} wild the abilities that can always uncover a core clue, by key
+ * @param {string[]} wild the abilities that find a core clue in any scene, by key
  * @param {Record<string, string>} names
  * @returns {{missing: Clue[], wild: {name: string, via: string}[]}|null} null when nothing is owed
  */

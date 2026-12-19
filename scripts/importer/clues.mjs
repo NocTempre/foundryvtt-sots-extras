@@ -15,7 +15,7 @@
  * @property {string} ally an Allegiance that finds a clue, before its name
  * @property {string} follow the bullet glyph of a follow-up clue
  * @property {string} any every ability of a group finds it, the group's name in group 1
- * @property {string[]} [wild] abilities, by name, that can always uncover a core clue
+ * @property {string[]} [wild] abilities, by name, that find a core clue in any scene
  * @property {string} [revelation] a section heading whose first paragraph says what the scene reveals
  */
 /**

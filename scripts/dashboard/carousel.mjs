@@ -262,8 +262,9 @@ export class CarouselApp extends HandlebarsApplicationMixin(ApplicationV2) {
     };
     this.element.onclick = pass;
     this.element.ondblclick = pass;
-    this.element.onpointerover = (event) => tracker()?._onCombatantHoverIn(event);
-    this.element.onpointerout = (event) => tracker()?._onCombatantHoverOut(event);
+    // a pointer still over the row as the fight ends: the tracker has no fight to look in
+    this.element.onpointerover = (event) => void (tracker()?.viewed && tracker()._onCombatantHoverIn(event));
+    this.element.onpointerout = (event) => void (tracker()?.viewed && tracker()._onCombatantHoverOut(event));
     Hooks.callAll(/** @type {any} */ (`${MODULE_ID}.carousel`), this);
   }
 }

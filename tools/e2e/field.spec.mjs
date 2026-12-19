@@ -11,14 +11,14 @@ import { expect, test } from "./fixtures.mjs";
 
 const NAME = "sots-extras field check";
 const RULES = {
-  values: { rangeRaise: 2, swayRange: 2, coverExposed: 1, coverMost: 2, surpriseRaise: 3, wardDivisor: 2 },
+  rangeRaise: 2, swayRange: 2, coverExposed: 1, coverMost: 2, surpriseRaise: 3, wardDivisor: 2,
   tables: { wards: [1, 2, 3, 4, 5].map((n) => ({ uses: n, band: 1, most: n === 1 ? 1 : null })), ranges: ["Nose", "Room", "Street", "Field", "Horizon"].map((name) => ({ name, distance: null })) },
 };
 
 test("range, cover and surprise are set on the fight screen and met by the attack", async ({ gm, player }) => {
   fs.mkdirSync("aia-tmp/shots/field", { recursive: true });
   const playerId = await player.evaluate(() => /** @type {any} */ (game).user.id);
-  const was = await gm.evaluate(() => ({ scene: /** @type {any} */ (game).scenes.active?.id ?? null, rules: /** @type {any} */ (game).settings.get("sots-extras", "rules") }));
+  const was = await gm.evaluate(() => ({ scene: /** @type {any} */ (game).scenes.active?.id ?? null, settings: Object.fromEntries(["rules", "stage", "dashboard"].map((k) => [k, /** @type {any} */ (game).settings.get("sots-extras", k)])) }));
   const ids = await gm.evaluate(async ([name, user]) => {
     const F = /** @type {any} */ (foundry);
     const g = /** @type {any} */ (game);
@@ -35,7 +35,9 @@ test("range, cover and surprise are set on the fight screen and met by the attac
     await hero.update({ "system.stats.armor": 1 });
     await hero.items.find((/** @type {any} */ i) => i.type === "investigativeAbility" && i.name === "Forgotten Lore").update({ "system.rating": 3, "system.pool": 3 });
     const foe = await F.documents.Actor.create({ name: `${name} foe`, type: "npc", system: { stats: { hitThreshold: 4, armor: 2 }, resources: { health: { min: -12, value: 20, max: 20 } } }, items: [{ name: "Stone skin", type: "sots-extras.ability", system: { kind: "special", round: { threshold: 2, half: true } } }] });
-    const scene = await F.documents.Scene.create({ name, width: 1000, height: 800, tokenVision: false });
+    // an adventure's scene, so the fight stands over the stage
+    const book = await F.documents.JournalEntry.create({ name, flags: { "sots-extras": { adventure: true } } });
+    const scene = await F.documents.Scene.create({ name, width: 1000, height: 800, tokenVision: false, flags: { "sots-extras": { adventure: { journal: book.id, book: book.id, n: 1, title: name, kind: "", ins: [], outs: [], cast: [], foes: [], clues: [], lines: [], sections: {} } } } });
     const tokens = await scene.createEmbeddedDocuments("Token", [{ actorId: hero.id, name: "Hero", x: 100, y: 100 }, { actorId: foe.id, name: "Foe", x: 300, y: 100 }]);
     await scene.activate();
     const combat = await /** @type {any} */ (globalThis).CONFIG.Combat.documentClass.create({ scene: scene.id, active: true });
@@ -43,14 +45,15 @@ test("range, cover and surprise are set on the fight screen and met by the attac
     await combat.startCombat();
     const { giveTurn } = await import(new URL("/modules/sots-extras/scripts/rules/initiative.mjs", location.href).href);
     await giveTurn(combat, a.id);
-    return { hero: hero.id, foe: foe.id, scene: scene.id, combat: combat.id, a: a.id, b: b.id, warfare: warfare.uuid };
+    return { hero: hero.id, foe: foe.id, scene: scene.id, book: book.id, combat: combat.id, a: a.id, b: b.id, warfare: warfare.uuid };
   }, /** @type {const} */ ([NAME, playerId]));
   try {
     for (const page of [gm, player]) {
+      // what Foundry and the system ask of a new world is not over the fight
+      await page.evaluate(async () => { const F = /** @type {any} */ (foundry); for (const app of [...F.applications.instances.values()]) if (app instanceof F.applications.api.DocumentSheetV2 || app instanceof F.applications.api.DialogV2) await app.close(); });
       await page.waitForFunction((id) => /** @type {any} */ (globalThis).canvas.ready && /** @type {any} */ (globalThis).canvas.scene?.id === id, ids.scene);
       await expect(page.locator("#sots-extras-carousel .sots-carousel-turn")).toHaveCount(2);
       // the fight as it stands over the stage
-      await page.evaluate(() => /** @type {any} */ (foundry.applications.instances.get("sots-extras-dashboard")).setView("stage"));
       await expect(page.locator("#sots-extras-carousel.is-large")).toBeVisible();
     }
     const bar = (/** @type {import("@playwright/test").Page} */ page) => page.locator("#sots-extras-carousel");
@@ -157,16 +160,21 @@ test("range, cover and surprise are set on the fight screen and met by the attac
     await expect(gm.locator("#sidebar .chat-message").last().locator("[data-sots-apply=health]")).toHaveText("Apply 2 to Health");
   } finally {
     await player.evaluate(() => { for (const x of [.../** @type {any} */ (game).user.targets]) x.setTarget(false, { releaseOthers: false }); });
-    for (const page of [gm, player]) await page.evaluate(() => /** @type {any} */ (foundry.applications.instances.get("sots-extras-dashboard"))?.setView("canvas"));
     await gm.evaluate(async ([got, before]) => {
       const g = /** @type {any} */ (game);
-      await g.settings.set("sots-extras", "rules", before.rules);
+      for (const [k, v] of Object.entries(before.settings)) await g.settings.set("sots-extras", k, v);
       await g.combats.get(got.combat)?.delete();
       // each seat draws its tokens again without their turn marks: core breaks if the scene goes first
       await new Promise((r) => setTimeout(r, 1000));
       if (before.scene) await g.scenes.get(before.scene)?.activate();
-      await g.scenes.get(got.scene)?.delete();
-      for (const id of [got.hero, got.foe]) await g.actors.get(id)?.delete();
+      else await g.scenes.active?.update({ active: false });
     }, /** @type {const} */ ([ids, was]));
+    for (const page of [gm, player]) await page.waitForFunction(([id, had]) => { const c = /** @type {any} */ (globalThis).canvas; return had ? c.ready && c.scene?.id !== id : !c.ready && !c.scene; }, [ids.scene, was.scene]);
+    await gm.evaluate(async (got) => {
+      const g = /** @type {any} */ (game);
+      await g.scenes.get(got.scene)?.delete();
+      await g.journal.get(got.book)?.delete();
+      for (const id of [got.hero, got.foe]) await g.actors.get(id)?.delete();
+    }, ids);
   }
 });

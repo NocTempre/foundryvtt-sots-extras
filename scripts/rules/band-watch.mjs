@@ -12,6 +12,7 @@ import { getTable } from "./table-store.mjs";
 import { bandOf, bandPenalty, bandsEntered, edgesOf } from "./bands.mjs";
 import { failedBand, pastLast, recovered } from "./defeat.mjs";
 import { followTest } from "./follow.mjs";
+import { exposureOf } from "./hazards.mjs";
 
 /** @typedef {import("./bands.mjs").Track} Track */
 
@@ -89,7 +90,8 @@ async function keepBands(actor) {
 
 /**
  * How much the hero's bands raise a General test's Difficulty, and why: the
- * worse of the two tracks, which do not add up (core book p. 78).
+ * worse of the two tracks, which do not add up (core book p. 78), nor does
+ * heat or cold, which counts as a band. Being Dazed comes on top.
  * @param {any} actor
  * @returns {{total: number, parts: string[]}}
  */
@@ -108,8 +110,11 @@ export function heroPenalty(actor) {
       rises.push({ n, why: t("Lasting", { track: t(track), n }) });
     }
   }
+  const { climate, dazed } = exposureOf(actor);
+  if (climate) rises.push(climate);
   const worst = rises.reduce((/** @type {typeof rises[number]|null} */ most, r) => (!most || r.n > most.n ? r : most), null);
-  return { total: worst?.n ?? 0, parts: worst ? [worst.why] : [] };
+  const all = [worst, dazed].filter((x) => x !== null);
+  return { total: all.reduce((n, x) => n + x.n, 0), parts: all.map((x) => x.why) };
 }
 
 /**

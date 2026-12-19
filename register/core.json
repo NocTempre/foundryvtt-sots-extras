@@ -5652,6 +5652,211 @@
           "words": {
             "yourself": 1
           }
+        },
+        "airTest": {
+          "op": "value",
+          "page": 104,
+          "box": {
+            "x0": 300,
+            "y0": 162.9,
+            "x1": 580,
+            "y1": 170.9
+          },
+          "pattern": "Difficulty (\\d+)"
+        },
+        "airRise": {
+          "op": "value",
+          "page": 104,
+          "box": {
+            "x0": 300,
+            "y0": 175.9,
+            "x1": 580,
+            "y1": 183.9
+          },
+          "pattern": "rises by (\\d+)"
+        },
+        "airActive": {
+          "op": "value",
+          "page": 104,
+          "box": {
+            "x0": 300,
+            "y0": 214.9,
+            "x1": 580,
+            "y1": 222.9
+          },
+          "pattern": "\\+(\\d+)"
+        },
+        "airDazed": {
+          "op": "value",
+          "page": 104,
+          "box": {
+            "x0": 300,
+            "y0": 136.9,
+            "x1": 580,
+            "y1": 144.9
+          },
+          "pattern": "\\+(\\d+)"
+        },
+        "hazards.0.kind": {
+          "op": "words",
+          "page": 104,
+          "box": {
+            "x0": 300,
+            "y0": 409,
+            "x1": 580,
+            "y1": 417
+          },
+          "pattern": "^(\\S+)"
+        },
+        "hazards.0.each": {
+          "op": "value",
+          "page": 104,
+          "box": {
+            "x0": 300,
+            "y0": 448.9,
+            "x1": 580,
+            "y1": 456.9
+          },
+          "pattern": "inflicts (\\d+)"
+        },
+        "hazards.0.step": {
+          "op": "value",
+          "page": 104,
+          "box": {
+            "x0": 300,
+            "y0": 487.9,
+            "x1": 580,
+            "y1": 495.9
+          },
+          "pattern": "by (\\d+)"
+        },
+        "hazards.1.kind": {
+          "op": "words",
+          "page": 104,
+          "box": {
+            "x0": 300,
+            "y0": 608,
+            "x1": 580,
+            "y1": 616
+          },
+          "pattern": "^(\\S+)"
+        },
+        "hazards.1.name": {
+          "op": "words",
+          "page": 104,
+          "box": {
+            "x0": 300,
+            "y0": 682.4,
+            "x1": 580,
+            "y1": 690.4
+          },
+          "pattern": "^(\\S+ \\S+?),"
+        },
+        "hazards.1.modifier": {
+          "op": "value",
+          "page": 104,
+          "box": {
+            "x0": 300,
+            "y0": 695.4,
+            "x1": 580,
+            "y1": 703.4
+          },
+          "pattern": "of ([^\\s,.]+)",
+          "words": {
+            "−2": -2,
+            "–2": -2,
+            "+0": 0,
+            "+2": 2
+          }
+        },
+        "hazards.2.kind": {
+          "op": "words",
+          "page": 104,
+          "box": {
+            "x0": 300,
+            "y0": 608,
+            "x1": 580,
+            "y1": 616
+          },
+          "pattern": "^(\\S+)"
+        },
+        "hazards.2.name": {
+          "op": "words",
+          "page": 105,
+          "box": {
+            "x0": 40,
+            "y0": 111.9,
+            "x1": 300,
+            "y1": 119.9
+          },
+          "pattern": "^(\\S+ \\S+?),"
+        },
+        "hazards.2.modifier": {
+          "op": "value",
+          "page": 105,
+          "box": {
+            "x0": 40,
+            "y0": 124.9,
+            "x1": 300,
+            "y1": 132.9
+          },
+          "pattern": "of ([^\\s,.]+)",
+          "words": {
+            "−2": -2,
+            "–2": -2,
+            "+0": 0,
+            "+2": 2
+          }
+        },
+        "hazards.3.kind": {
+          "op": "words",
+          "page": 104,
+          "box": {
+            "x0": 300,
+            "y0": 608,
+            "x1": 580,
+            "y1": 616
+          },
+          "pattern": "^(\\S+)"
+        },
+        "hazards.3.name": {
+          "op": "words",
+          "page": 105,
+          "box": {
+            "x0": 40,
+            "y0": 137.9,
+            "x1": 300,
+            "y1": 145.9
+          },
+          "pattern": "^(\\S+ \\S+?),"
+        },
+        "hazards.3.modifier": {
+          "op": "value",
+          "page": 105,
+          "box": {
+            "x0": 40,
+            "y0": 150.9,
+            "x1": 300,
+            "y1": 158.9
+          },
+          "pattern": "of ([^\\s,.]+)",
+          "words": {
+            "−2": -2,
+            "–2": -2,
+            "+0": 0,
+            "+2": 2
+          }
+        },
+        "hazards.1.least": {
+          "op": "value",
+          "page": 104,
+          "box": {
+            "x0": 300,
+            "y0": 708.4,
+            "x1": 580,
+            "y1": 716.4
+          },
+          "pattern": "of (\\d+)"
         }
       }
     },

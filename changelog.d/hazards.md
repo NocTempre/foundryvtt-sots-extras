@@ -1,0 +1,1 @@
+- A Hazards tool for the GM, beside the contests: a fall or a fire deals its damage by a card, heat or cold raises a hero's Difficulties until taken off, and a hero without air makes a Health test each round.

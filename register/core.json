@@ -3131,6 +3131,1770 @@
             "x1": 550,
             "y1": 712.6
           }
+        },
+        "investigativeList.0.name": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 60,
+            "y0": 134.7,
+            "x1": 168,
+            "y1": 155.7
+          }
+        },
+        "investigativeList.0.type": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 168,
+            "y0": 134.7,
+            "x1": 250,
+            "y1": 155.7
+          }
+        },
+        "investigativeList.0.text": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 250,
+            "y0": 134.7,
+            "x1": 515,
+            "y1": 155.7
+          }
+        },
+        "investigativeList.0.page": {
+          "op": "value",
+          "page": 383,
+          "box": {
+            "x0": 515,
+            "y0": 143.7,
+            "x1": 560,
+            "y1": 149.7
+          },
+          "pattern": "(\\d+)"
+        },
+        "investigativeList.1.name": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 60,
+            "y0": 155.7,
+            "x1": 168,
+            "y1": 173.7
+          }
+        },
+        "investigativeList.1.type": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 168,
+            "y0": 155.7,
+            "x1": 250,
+            "y1": 173.7
+          }
+        },
+        "investigativeList.1.text": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 250,
+            "y0": 155.7,
+            "x1": 515,
+            "y1": 173.7
+          }
+        },
+        "investigativeList.1.page": {
+          "op": "value",
+          "page": 383,
+          "box": {
+            "x0": 515,
+            "y0": 161.7,
+            "x1": 560,
+            "y1": 167.7
+          },
+          "pattern": "(\\d+)"
+        },
+        "investigativeList.2.name": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 60,
+            "y0": 173.7,
+            "x1": 168,
+            "y1": 194
+          }
+        },
+        "investigativeList.2.type": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 168,
+            "y0": 173.7,
+            "x1": 250,
+            "y1": 194
+          }
+        },
+        "investigativeList.2.text": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 250,
+            "y0": 173.7,
+            "x1": 515,
+            "y1": 194
+          }
+        },
+        "investigativeList.2.page": {
+          "op": "value",
+          "page": 383,
+          "box": {
+            "x0": 515,
+            "y0": 179.7,
+            "x1": 560,
+            "y1": 185.7
+          },
+          "pattern": "(\\d+)"
+        },
+        "investigativeList.3.name": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 60,
+            "y0": 194,
+            "x1": 168,
+            "y1": 218.7
+          }
+        },
+        "investigativeList.3.type": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 168,
+            "y0": 194,
+            "x1": 250,
+            "y1": 218.7
+          }
+        },
+        "investigativeList.3.text": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 250,
+            "y0": 194,
+            "x1": 515,
+            "y1": 218.7
+          }
+        },
+        "investigativeList.3.page": {
+          "op": "value",
+          "page": 383,
+          "box": {
+            "x0": 515,
+            "y0": 202.2,
+            "x1": 560,
+            "y1": 208.2
+          },
+          "pattern": "(\\d+)"
+        },
+        "investigativeList.4.name": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 60,
+            "y0": 218.7,
+            "x1": 168,
+            "y1": 245.7
+          }
+        },
+        "investigativeList.4.type": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 168,
+            "y0": 218.7,
+            "x1": 250,
+            "y1": 245.7
+          }
+        },
+        "investigativeList.4.text": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 250,
+            "y0": 218.7,
+            "x1": 515,
+            "y1": 245.7
+          }
+        },
+        "investigativeList.4.page": {
+          "op": "value",
+          "page": 383,
+          "box": {
+            "x0": 515,
+            "y0": 229.2,
+            "x1": 560,
+            "y1": 235.2
+          },
+          "pattern": "(\\d+)"
+        },
+        "investigativeList.5.name": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 60,
+            "y0": 245.7,
+            "x1": 168,
+            "y1": 270.5
+          }
+        },
+        "investigativeList.5.type": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 168,
+            "y0": 245.7,
+            "x1": 250,
+            "y1": 270.5
+          }
+        },
+        "investigativeList.5.text": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 250,
+            "y0": 245.7,
+            "x1": 515,
+            "y1": 270.5
+          }
+        },
+        "investigativeList.5.page": {
+          "op": "value",
+          "page": 383,
+          "box": {
+            "x0": 515,
+            "y0": 256.2,
+            "x1": 560,
+            "y1": 262.2
+          },
+          "pattern": "(\\d+)"
+        },
+        "investigativeList.6.name": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 60,
+            "y0": 270.5,
+            "x1": 168,
+            "y1": 293
+          }
+        },
+        "investigativeList.6.type": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 168,
+            "y0": 270.5,
+            "x1": 250,
+            "y1": 293
+          }
+        },
+        "investigativeList.6.text": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 250,
+            "y0": 270.5,
+            "x1": 515,
+            "y1": 293
+          }
+        },
+        "investigativeList.6.page": {
+          "op": "value",
+          "page": 383,
+          "box": {
+            "x0": 515,
+            "y0": 278.7,
+            "x1": 560,
+            "y1": 284.7
+          },
+          "pattern": "(\\d+)"
+        },
+        "investigativeList.7.name": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 60,
+            "y0": 293,
+            "x1": 168,
+            "y1": 317.7
+          }
+        },
+        "investigativeList.7.type": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 168,
+            "y0": 293,
+            "x1": 250,
+            "y1": 317.7
+          }
+        },
+        "investigativeList.7.text": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 250,
+            "y0": 293,
+            "x1": 515,
+            "y1": 317.7
+          }
+        },
+        "investigativeList.7.page": {
+          "op": "value",
+          "page": 383,
+          "box": {
+            "x0": 515,
+            "y0": 301.2,
+            "x1": 560,
+            "y1": 307.2
+          },
+          "pattern": "(\\d+)"
+        },
+        "investigativeList.8.name": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 60,
+            "y0": 317.7,
+            "x1": 168,
+            "y1": 344.7
+          }
+        },
+        "investigativeList.8.type": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 168,
+            "y0": 317.7,
+            "x1": 250,
+            "y1": 344.7
+          }
+        },
+        "investigativeList.8.text": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 250,
+            "y0": 317.7,
+            "x1": 515,
+            "y1": 344.7
+          }
+        },
+        "investigativeList.8.page": {
+          "op": "value",
+          "page": 383,
+          "box": {
+            "x0": 515,
+            "y0": 328.2,
+            "x1": 560,
+            "y1": 334.2
+          },
+          "pattern": "(\\d+)"
+        },
+        "investigativeList.9.name": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 60,
+            "y0": 344.7,
+            "x1": 168,
+            "y1": 369.5
+          }
+        },
+        "investigativeList.9.type": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 168,
+            "y0": 344.7,
+            "x1": 250,
+            "y1": 369.5
+          }
+        },
+        "investigativeList.9.text": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 250,
+            "y0": 344.7,
+            "x1": 515,
+            "y1": 369.5
+          }
+        },
+        "investigativeList.9.page": {
+          "op": "value",
+          "page": 383,
+          "box": {
+            "x0": 515,
+            "y0": 355.2,
+            "x1": 560,
+            "y1": 361.2
+          },
+          "pattern": "(\\d+)"
+        },
+        "investigativeList.10.name": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 60,
+            "y0": 369.5,
+            "x1": 168,
+            "y1": 391.9
+          }
+        },
+        "investigativeList.10.type": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 168,
+            "y0": 369.5,
+            "x1": 250,
+            "y1": 391.9
+          }
+        },
+        "investigativeList.10.text": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 250,
+            "y0": 369.5,
+            "x1": 515,
+            "y1": 391.9
+          }
+        },
+        "investigativeList.10.page": {
+          "op": "value",
+          "page": 383,
+          "box": {
+            "x0": 515,
+            "y0": 377.7,
+            "x1": 560,
+            "y1": 383.7
+          },
+          "pattern": "(\\d+)"
+        },
+        "investigativeList.11.name": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 60,
+            "y0": 391.9,
+            "x1": 168,
+            "y1": 416.3
+          }
+        },
+        "investigativeList.11.type": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 168,
+            "y0": 391.9,
+            "x1": 250,
+            "y1": 416.3
+          }
+        },
+        "investigativeList.11.text": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 250,
+            "y0": 391.9,
+            "x1": 515,
+            "y1": 416.3
+          }
+        },
+        "investigativeList.11.page": {
+          "op": "value",
+          "page": 383,
+          "box": {
+            "x0": 515,
+            "y0": 400,
+            "x1": 560,
+            "y1": 406
+          },
+          "pattern": "(\\d+)"
+        },
+        "investigativeList.12.name": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 60,
+            "y0": 416.3,
+            "x1": 168,
+            "y1": 442.8
+          }
+        },
+        "investigativeList.12.type": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 168,
+            "y0": 416.3,
+            "x1": 250,
+            "y1": 442.8
+          }
+        },
+        "investigativeList.12.text": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 250,
+            "y0": 416.3,
+            "x1": 515,
+            "y1": 442.8
+          }
+        },
+        "investigativeList.12.page": {
+          "op": "value",
+          "page": 383,
+          "box": {
+            "x0": 515,
+            "y0": 426.5,
+            "x1": 560,
+            "y1": 432.5
+          },
+          "pattern": "(\\d+)"
+        },
+        "investigativeList.13.name": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 60,
+            "y0": 442.8,
+            "x1": 168,
+            "y1": 469.3
+          }
+        },
+        "investigativeList.13.type": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 168,
+            "y0": 442.8,
+            "x1": 250,
+            "y1": 469.3
+          }
+        },
+        "investigativeList.13.text": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 250,
+            "y0": 442.8,
+            "x1": 515,
+            "y1": 469.3
+          }
+        },
+        "investigativeList.13.page": {
+          "op": "value",
+          "page": 383,
+          "box": {
+            "x0": 515,
+            "y0": 453,
+            "x1": 560,
+            "y1": 459
+          },
+          "pattern": "(\\d+)"
+        },
+        "investigativeList.14.name": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 60,
+            "y0": 469.3,
+            "x1": 168,
+            "y1": 495.8
+          }
+        },
+        "investigativeList.14.type": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 168,
+            "y0": 469.3,
+            "x1": 250,
+            "y1": 495.8
+          }
+        },
+        "investigativeList.14.text": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 250,
+            "y0": 469.3,
+            "x1": 515,
+            "y1": 495.8
+          }
+        },
+        "investigativeList.14.page": {
+          "op": "value",
+          "page": 383,
+          "box": {
+            "x0": 515,
+            "y0": 479.5,
+            "x1": 560,
+            "y1": 485.5
+          },
+          "pattern": "(\\d+)"
+        },
+        "investigativeList.15.name": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 60,
+            "y0": 495.8,
+            "x1": 168,
+            "y1": 522.3
+          }
+        },
+        "investigativeList.15.type": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 168,
+            "y0": 495.8,
+            "x1": 250,
+            "y1": 522.3
+          }
+        },
+        "investigativeList.15.text": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 250,
+            "y0": 495.8,
+            "x1": 515,
+            "y1": 522.3
+          }
+        },
+        "investigativeList.15.page": {
+          "op": "value",
+          "page": 383,
+          "box": {
+            "x0": 515,
+            "y0": 506,
+            "x1": 560,
+            "y1": 512
+          },
+          "pattern": "(\\d+)"
+        },
+        "investigativeList.16.name": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 60,
+            "y0": 522.3,
+            "x1": 168,
+            "y1": 548.8
+          }
+        },
+        "investigativeList.16.type": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 168,
+            "y0": 522.3,
+            "x1": 250,
+            "y1": 548.8
+          }
+        },
+        "investigativeList.16.text": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 250,
+            "y0": 522.3,
+            "x1": 515,
+            "y1": 548.8
+          }
+        },
+        "investigativeList.16.page": {
+          "op": "value",
+          "page": 383,
+          "box": {
+            "x0": 515,
+            "y0": 532.5,
+            "x1": 560,
+            "y1": 538.5
+          },
+          "pattern": "(\\d+)"
+        },
+        "investigativeList.17.name": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 60,
+            "y0": 548.8,
+            "x1": 168,
+            "y1": 579.1
+          }
+        },
+        "investigativeList.17.type": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 168,
+            "y0": 548.8,
+            "x1": 250,
+            "y1": 579.1
+          }
+        },
+        "investigativeList.17.text": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 250,
+            "y0": 548.8,
+            "x1": 515,
+            "y1": 579.1
+          }
+        },
+        "investigativeList.17.page": {
+          "op": "value",
+          "page": 383,
+          "box": {
+            "x0": 515,
+            "y0": 559,
+            "x1": 560,
+            "y1": 565
+          },
+          "pattern": "(\\d+)"
+        },
+        "investigativeList.18.name": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 60,
+            "y0": 579.1,
+            "x1": 168,
+            "y1": 613.3
+          }
+        },
+        "investigativeList.18.type": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 168,
+            "y0": 579.1,
+            "x1": 250,
+            "y1": 613.3
+          }
+        },
+        "investigativeList.18.text": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 250,
+            "y0": 579.1,
+            "x1": 515,
+            "y1": 613.3
+          }
+        },
+        "investigativeList.18.page": {
+          "op": "value",
+          "page": 383,
+          "box": {
+            "x0": 515,
+            "y0": 593.2,
+            "x1": 560,
+            "y1": 599.2
+          },
+          "pattern": "(\\d+)"
+        },
+        "investigativeList.19.name": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 60,
+            "y0": 613.3,
+            "x1": 168,
+            "y1": 641.6
+          }
+        },
+        "investigativeList.19.type": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 168,
+            "y0": 613.3,
+            "x1": 250,
+            "y1": 641.6
+          }
+        },
+        "investigativeList.19.text": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 250,
+            "y0": 613.3,
+            "x1": 515,
+            "y1": 641.6
+          }
+        },
+        "investigativeList.19.page": {
+          "op": "value",
+          "page": 383,
+          "box": {
+            "x0": 515,
+            "y0": 627.4,
+            "x1": 560,
+            "y1": 633.4
+          },
+          "pattern": "(\\d+)"
+        },
+        "investigativeList.20.name": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 60,
+            "y0": 641.6,
+            "x1": 168,
+            "y1": 661.7
+          }
+        },
+        "investigativeList.20.type": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 168,
+            "y0": 641.6,
+            "x1": 250,
+            "y1": 661.7
+          }
+        },
+        "investigativeList.20.text": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 250,
+            "y0": 641.6,
+            "x1": 515,
+            "y1": 661.7
+          }
+        },
+        "investigativeList.20.page": {
+          "op": "value",
+          "page": 383,
+          "box": {
+            "x0": 515,
+            "y0": 649.7,
+            "x1": 560,
+            "y1": 655.7
+          },
+          "pattern": "(\\d+)"
+        },
+        "investigativeList.21.name": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 60,
+            "y0": 661.7,
+            "x1": 168,
+            "y1": 681.8
+          }
+        },
+        "investigativeList.21.type": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 168,
+            "y0": 661.7,
+            "x1": 250,
+            "y1": 681.8
+          }
+        },
+        "investigativeList.21.text": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 250,
+            "y0": 661.7,
+            "x1": 515,
+            "y1": 681.8
+          }
+        },
+        "investigativeList.21.page": {
+          "op": "value",
+          "page": 383,
+          "box": {
+            "x0": 515,
+            "y0": 667.7,
+            "x1": 560,
+            "y1": 673.7
+          },
+          "pattern": "(\\d+)"
+        },
+        "investigativeList.22.name": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 60,
+            "y0": 681.8,
+            "x1": 168,
+            "y1": 706.2
+          }
+        },
+        "investigativeList.22.type": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 168,
+            "y0": 681.8,
+            "x1": 250,
+            "y1": 706.2
+          }
+        },
+        "investigativeList.22.text": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 250,
+            "y0": 681.8,
+            "x1": 515,
+            "y1": 706.2
+          }
+        },
+        "investigativeList.22.page": {
+          "op": "value",
+          "page": 383,
+          "box": {
+            "x0": 515,
+            "y0": 689.9,
+            "x1": 560,
+            "y1": 695.9
+          },
+          "pattern": "(\\d+)"
+        },
+        "investigativeList.23.name": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 60,
+            "y0": 706.2,
+            "x1": 168,
+            "y1": 731.5
+          }
+        },
+        "investigativeList.23.type": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 168,
+            "y0": 706.2,
+            "x1": 250,
+            "y1": 731.5
+          }
+        },
+        "investigativeList.23.text": {
+          "op": "text",
+          "page": 383,
+          "box": {
+            "x0": 250,
+            "y0": 706.2,
+            "x1": 515,
+            "y1": 731.5
+          }
+        },
+        "investigativeList.23.page": {
+          "op": "value",
+          "page": 383,
+          "box": {
+            "x0": 515,
+            "y0": 716.5,
+            "x1": 560,
+            "y1": 722.5
+          },
+          "pattern": "(\\d+)"
+        },
+        "generalList.0.name": {
+          "op": "text",
+          "page": 384,
+          "box": {
+            "x0": 60,
+            "y0": 182.3,
+            "x1": 140,
+            "y1": 214.3
+          }
+        },
+        "generalList.0.text": {
+          "op": "text",
+          "page": 384,
+          "box": {
+            "x0": 140,
+            "y0": 182.3,
+            "x1": 293,
+            "y1": 214.3
+          }
+        },
+        "generalList.0.talent": {
+          "op": "text",
+          "page": 384,
+          "box": {
+            "x0": 293,
+            "y0": 182.3,
+            "x1": 495,
+            "y1": 214.3
+          }
+        },
+        "generalList.0.page": {
+          "op": "value",
+          "page": 384,
+          "box": {
+            "x0": 495,
+            "y0": 191.3,
+            "x1": 540,
+            "y1": 197.3
+          },
+          "pattern": "(\\d+)"
+        },
+        "generalList.1.name": {
+          "op": "text",
+          "page": 384,
+          "box": {
+            "x0": 60,
+            "y0": 214.3,
+            "x1": 140,
+            "y1": 254.2
+          }
+        },
+        "generalList.1.text": {
+          "op": "text",
+          "page": 384,
+          "box": {
+            "x0": 140,
+            "y0": 214.3,
+            "x1": 293,
+            "y1": 254.2
+          }
+        },
+        "generalList.1.talent": {
+          "op": "text",
+          "page": 384,
+          "box": {
+            "x0": 293,
+            "y0": 214.3,
+            "x1": 495,
+            "y1": 254.2
+          }
+        },
+        "generalList.1.page": {
+          "op": "value",
+          "page": 384,
+          "box": {
+            "x0": 495,
+            "y0": 231.2,
+            "x1": 540,
+            "y1": 237.2
+          },
+          "pattern": "(\\d+)"
+        },
+        "generalList.2.name": {
+          "op": "text",
+          "page": 384,
+          "box": {
+            "x0": 60,
+            "y0": 254.2,
+            "x1": 140,
+            "y1": 294.1
+          }
+        },
+        "generalList.2.text": {
+          "op": "text",
+          "page": 384,
+          "box": {
+            "x0": 140,
+            "y0": 254.2,
+            "x1": 293,
+            "y1": 294.1
+          }
+        },
+        "generalList.2.talent": {
+          "op": "text",
+          "page": 384,
+          "box": {
+            "x0": 293,
+            "y0": 254.2,
+            "x1": 495,
+            "y1": 294.1
+          }
+        },
+        "generalList.2.page": {
+          "op": "value",
+          "page": 384,
+          "box": {
+            "x0": 495,
+            "y0": 271.1,
+            "x1": 540,
+            "y1": 277.1
+          },
+          "pattern": "(\\d+)"
+        },
+        "generalList.3.name": {
+          "op": "text",
+          "page": 384,
+          "box": {
+            "x0": 60,
+            "y0": 294.1,
+            "x1": 140,
+            "y1": 334
+          }
+        },
+        "generalList.3.text": {
+          "op": "text",
+          "page": 384,
+          "box": {
+            "x0": 140,
+            "y0": 294.1,
+            "x1": 293,
+            "y1": 334
+          }
+        },
+        "generalList.3.page": {
+          "op": "value",
+          "page": 384,
+          "box": {
+            "x0": 495,
+            "y0": 311,
+            "x1": 540,
+            "y1": 317
+          },
+          "pattern": "(\\d+)"
+        },
+        "generalList.4.name": {
+          "op": "text",
+          "page": 384,
+          "box": {
+            "x0": 60,
+            "y0": 334,
+            "x1": 140,
+            "y1": 373.9
+          }
+        },
+        "generalList.4.text": {
+          "op": "text",
+          "page": 384,
+          "box": {
+            "x0": 140,
+            "y0": 334,
+            "x1": 293,
+            "y1": 373.9
+          }
+        },
+        "generalList.4.page": {
+          "op": "value",
+          "page": 384,
+          "box": {
+            "x0": 495,
+            "y0": 350.9,
+            "x1": 540,
+            "y1": 356.9
+          },
+          "pattern": "(\\d+)"
+        },
+        "generalList.5.name": {
+          "op": "text",
+          "page": 384,
+          "box": {
+            "x0": 60,
+            "y0": 373.9,
+            "x1": 140,
+            "y1": 413.8
+          }
+        },
+        "generalList.5.text": {
+          "op": "text",
+          "page": 384,
+          "box": {
+            "x0": 140,
+            "y0": 373.9,
+            "x1": 293,
+            "y1": 413.8
+          }
+        },
+        "generalList.5.talent": {
+          "op": "text",
+          "page": 384,
+          "box": {
+            "x0": 293,
+            "y0": 373.9,
+            "x1": 495,
+            "y1": 413.8
+          }
+        },
+        "generalList.5.page": {
+          "op": "value",
+          "page": 384,
+          "box": {
+            "x0": 495,
+            "y0": 390.8,
+            "x1": 540,
+            "y1": 396.8
+          },
+          "pattern": "(\\d+)"
+        },
+        "generalList.6.name": {
+          "op": "text",
+          "page": 384,
+          "box": {
+            "x0": 60,
+            "y0": 413.8,
+            "x1": 140,
+            "y1": 453.7
+          }
+        },
+        "generalList.6.text": {
+          "op": "text",
+          "page": 384,
+          "box": {
+            "x0": 140,
+            "y0": 413.8,
+            "x1": 293,
+            "y1": 453.7
+          }
+        },
+        "generalList.6.talent": {
+          "op": "text",
+          "page": 384,
+          "box": {
+            "x0": 293,
+            "y0": 413.8,
+            "x1": 495,
+            "y1": 453.7
+          }
+        },
+        "generalList.6.page": {
+          "op": "value",
+          "page": 384,
+          "box": {
+            "x0": 495,
+            "y0": 430.7,
+            "x1": 540,
+            "y1": 436.7
+          },
+          "pattern": "(\\d+)"
+        },
+        "generalList.7.name": {
+          "op": "text",
+          "page": 384,
+          "box": {
+            "x0": 60,
+            "y0": 453.7,
+            "x1": 140,
+            "y1": 493.6
+          }
+        },
+        "generalList.7.text": {
+          "op": "text",
+          "page": 384,
+          "box": {
+            "x0": 140,
+            "y0": 453.7,
+            "x1": 293,
+            "y1": 493.6
+          }
+        },
+        "generalList.7.talent": {
+          "op": "text",
+          "page": 384,
+          "box": {
+            "x0": 293,
+            "y0": 453.7,
+            "x1": 495,
+            "y1": 493.6
+          }
+        },
+        "generalList.7.page": {
+          "op": "value",
+          "page": 384,
+          "box": {
+            "x0": 495,
+            "y0": 470.6,
+            "x1": 540,
+            "y1": 476.6
+          },
+          "pattern": "(\\d+)"
+        },
+        "generalList.8.name": {
+          "op": "text",
+          "page": 384,
+          "box": {
+            "x0": 60,
+            "y0": 493.6,
+            "x1": 140,
+            "y1": 533.5
+          }
+        },
+        "generalList.8.text": {
+          "op": "text",
+          "page": 384,
+          "box": {
+            "x0": 140,
+            "y0": 493.6,
+            "x1": 293,
+            "y1": 533.5
+          }
+        },
+        "generalList.8.talent": {
+          "op": "text",
+          "page": 384,
+          "box": {
+            "x0": 293,
+            "y0": 493.6,
+            "x1": 495,
+            "y1": 533.5
+          }
+        },
+        "generalList.8.page": {
+          "op": "value",
+          "page": 384,
+          "box": {
+            "x0": 495,
+            "y0": 510.5,
+            "x1": 540,
+            "y1": 516.5
+          },
+          "pattern": "(\\d+)"
+        },
+        "generalList.9.name": {
+          "op": "text",
+          "page": 384,
+          "box": {
+            "x0": 60,
+            "y0": 533.5,
+            "x1": 140,
+            "y1": 565.4
+          }
+        },
+        "generalList.9.text": {
+          "op": "text",
+          "page": 384,
+          "box": {
+            "x0": 140,
+            "y0": 533.5,
+            "x1": 293,
+            "y1": 565.4
+          }
+        },
+        "generalList.9.talent": {
+          "op": "text",
+          "page": 384,
+          "box": {
+            "x0": 293,
+            "y0": 533.5,
+            "x1": 495,
+            "y1": 565.4
+          }
+        },
+        "generalList.9.page": {
+          "op": "value",
+          "page": 384,
+          "box": {
+            "x0": 495,
+            "y0": 550.4,
+            "x1": 540,
+            "y1": 556.4
+          },
+          "pattern": "(\\d+)"
+        },
+        "howToPlay.0.part": {
+          "op": "text",
+          "page": 378,
+          "box": {
+            "x0": 130,
+            "y0": 306,
+            "x1": 290,
+            "y1": 312
+          }
+        },
+        "howToPlay.0.text": {
+          "op": "text",
+          "page": 378,
+          "box": {
+            "x0": 60,
+            "y0": 328.1,
+            "x1": 302,
+            "y1": 347.1
+          }
+        },
+        "howToPlay.1.text": {
+          "op": "text",
+          "page": 378,
+          "box": {
+            "x0": 60,
+            "y0": 354.1,
+            "x1": 302,
+            "y1": 373.1
+          }
+        },
+        "howToPlay.2.text": {
+          "op": "text",
+          "page": 378,
+          "box": {
+            "x0": 60,
+            "y0": 380.1,
+            "x1": 302,
+            "y1": 399.1
+          }
+        },
+        "howToPlay.3.text": {
+          "op": "text",
+          "page": 378,
+          "box": {
+            "x0": 60,
+            "y0": 406.1,
+            "x1": 302,
+            "y1": 451.1
+          }
+        },
+        "howToPlay.4.text": {
+          "op": "text",
+          "page": 378,
+          "box": {
+            "x0": 60,
+            "y0": 458.1,
+            "x1": 302,
+            "y1": 503.1
+          }
+        },
+        "howToPlay.5.text": {
+          "op": "text",
+          "page": 378,
+          "box": {
+            "x0": 60,
+            "y0": 510.1,
+            "x1": 302,
+            "y1": 568.1
+          }
+        },
+        "howToPlay.6.part": {
+          "op": "text",
+          "page": 378,
+          "box": {
+            "x0": 130,
+            "y0": 591,
+            "x1": 290,
+            "y1": 598
+          }
+        },
+        "howToPlay.6.text": {
+          "op": "text",
+          "page": 378,
+          "box": {
+            "x0": 60,
+            "y0": 613.6,
+            "x1": 302,
+            "y1": 684.6
+          }
+        },
+        "howToPlay.7.text": {
+          "op": "text",
+          "page": 378,
+          "box": {
+            "x0": 60,
+            "y0": 691.6,
+            "x1": 302,
+            "y1": 749.6
+          }
+        },
+        "howToPlay.8.text": {
+          "op": "text",
+          "page": 378,
+          "box": {
+            "x0": 315,
+            "y0": 296.7,
+            "x1": 570,
+            "y1": 328.7
+          }
+        },
+        "howToPlay.9.text": {
+          "op": "text",
+          "page": 378,
+          "box": {
+            "x0": 315,
+            "y0": 335.7,
+            "x1": 570,
+            "y1": 380.7
+          }
+        },
+        "howToPlay.10.text": {
+          "op": "text",
+          "page": 378,
+          "box": {
+            "x0": 315,
+            "y0": 387.7,
+            "x1": 570,
+            "y1": 432.7
+          }
+        },
+        "howToPlay.11.part": {
+          "op": "text",
+          "page": 378,
+          "box": {
+            "x0": 380,
+            "y0": 456,
+            "x1": 480,
+            "y1": 462
+          }
+        },
+        "howToPlay.11.text": {
+          "op": "text",
+          "page": 378,
+          "box": {
+            "x0": 315,
+            "y0": 478.2,
+            "x1": 570,
+            "y1": 509.8
+          }
+        },
+        "howToPlay.12.text": {
+          "op": "text",
+          "page": 378,
+          "box": {
+            "x0": 315,
+            "y0": 516.8,
+            "x1": 570,
+            "y1": 548.4
+          }
+        },
+        "howToPlay.13.text": {
+          "op": "text",
+          "page": 378,
+          "box": {
+            "x0": 315,
+            "y0": 555.4,
+            "x1": 570,
+            "y1": 587.2
+          }
+        },
+        "howToPlay.14.text": {
+          "op": "text",
+          "page": 378,
+          "box": {
+            "x0": 315,
+            "y0": 594.2,
+            "x1": 570,
+            "y1": 639.2
+          }
+        },
+        "howToPlay.15.text": {
+          "op": "text",
+          "page": 378,
+          "box": {
+            "x0": 315,
+            "y0": 646.2,
+            "x1": 570,
+            "y1": 678.2
+          }
+        },
+        "howToPlay.16.text": {
+          "op": "text",
+          "page": 378,
+          "box": {
+            "x0": 315,
+            "y0": 685.2,
+            "x1": 570,
+            "y1": 717.2
+          }
+        },
+        "sorcerySteps.0.part": {
+          "op": "text",
+          "page": 381,
+          "box": {
+            "x0": 66,
+            "y0": 186,
+            "x1": 560,
+            "y1": 192
+          }
+        },
+        "sorcerySteps.0.text": {
+          "op": "text",
+          "page": 381,
+          "box": {
+            "x0": 84,
+            "y0": 199.1,
+            "x1": 560,
+            "y1": 205.1
+          }
+        },
+        "sorcerySteps.1.text": {
+          "op": "text",
+          "page": 381,
+          "box": {
+            "x0": 84,
+            "y0": 212.1,
+            "x1": 560,
+            "y1": 218.1
+          }
+        },
+        "sorcerySteps.2.text": {
+          "op": "text",
+          "page": 381,
+          "box": {
+            "x0": 84,
+            "y0": 225.1,
+            "x1": 560,
+            "y1": 231.1
+          }
+        },
+        "sorcerySteps.3.part": {
+          "op": "text",
+          "page": 381,
+          "box": {
+            "x0": 66,
+            "y0": 247,
+            "x1": 560,
+            "y1": 253
+          }
+        },
+        "sorcerySteps.3.text": {
+          "op": "text",
+          "page": 381,
+          "box": {
+            "x0": 84,
+            "y0": 260.1,
+            "x1": 560,
+            "y1": 266.1
+          }
+        },
+        "sorcerySteps.4.text": {
+          "op": "text",
+          "page": 381,
+          "box": {
+            "x0": 84,
+            "y0": 273.1,
+            "x1": 560,
+            "y1": 279.1
+          }
+        },
+        "sorcerySteps.5.text": {
+          "op": "text",
+          "page": 381,
+          "box": {
+            "x0": 84,
+            "y0": 286.1,
+            "x1": 560,
+            "y1": 305.1
+          }
+        },
+        "sorcerySteps.6.text": {
+          "op": "text",
+          "page": 381,
+          "box": {
+            "x0": 84,
+            "y0": 312.1,
+            "x1": 560,
+            "y1": 318.1
+          }
+        },
+        "sorcerySteps.7.part": {
+          "op": "text",
+          "page": 381,
+          "box": {
+            "x0": 66,
+            "y0": 329,
+            "x1": 560,
+            "y1": 349
+          }
+        },
+        "sorcerySteps.8.part": {
+          "op": "text",
+          "page": 381,
+          "box": {
+            "x0": 66,
+            "y0": 360,
+            "x1": 560,
+            "y1": 366
+          }
+        },
+        "sorcerySteps.8.text": {
+          "op": "text",
+          "page": 381,
+          "box": {
+            "x0": 84,
+            "y0": 377.6,
+            "x1": 560,
+            "y1": 383.6
+          }
+        },
+        "sorcerySteps.9.text": {
+          "op": "text",
+          "page": 381,
+          "box": {
+            "x0": 84,
+            "y0": 390.6,
+            "x1": 560,
+            "y1": 396.6
+          }
+        },
+        "sorcerySteps.10.text": {
+          "op": "text",
+          "page": 381,
+          "box": {
+            "x0": 84,
+            "y0": 403.6,
+            "x1": 560,
+            "y1": 409.6
+          }
+        },
+        "sorcerySteps.11.text": {
+          "op": "text",
+          "page": 381,
+          "box": {
+            "x0": 84,
+            "y0": 416.6,
+            "x1": 560,
+            "y1": 422.6
+          }
+        },
+        "sorcerySteps.12.text": {
+          "op": "text",
+          "page": 381,
+          "box": {
+            "x0": 84,
+            "y0": 429.6,
+            "x1": 560,
+            "y1": 435.6
+          }
+        },
+        "sorcerySteps.13.part": {
+          "op": "text",
+          "page": 381,
+          "box": {
+            "x0": 66,
+            "y0": 447,
+            "x1": 560,
+            "y1": 453
+          }
+        },
+        "sorcerySteps.13.text": {
+          "op": "text",
+          "page": 381,
+          "box": {
+            "x0": 84,
+            "y0": 460.1,
+            "x1": 560,
+            "y1": 479.1
+          }
+        },
+        "sorcerySteps.14.text": {
+          "op": "text",
+          "page": 381,
+          "box": {
+            "x0": 84,
+            "y0": 486.1,
+            "x1": 560,
+            "y1": 518.1
+          }
         }
       }
     },

@@ -69,6 +69,26 @@
       },
       "dangerLevels": {
         "Title": "How dangerous a foe is"
+      },
+      "howToPlay": {
+        "Title": "How to play"
+      },
+      "sorcerySteps": {
+        "Title": "Sorcery and Corruption"
+      },
+      "investigativeList": {
+        "Title": "Investigative abilities"
+      },
+      "generalList": {
+        "Title": "General abilities"
+      },
+      "enemies": {
+        "Title": "Enemies, Grudges and low Repute",
+        "Faction": "Faction",
+        "Enemy": "Enemies",
+        "Grudge": "Grudges",
+        "Repute": "Low Repute",
+        "Empty": "No hero has an Enemy, a Grudge or low Repute."
       }
     }
   }

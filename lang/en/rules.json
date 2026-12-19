@@ -169,6 +169,30 @@
           "defenses": "Health, Morale, Armor and Grit",
           "attack": "Attacks",
           "specials": "Specials"
+        },
+        "howToPlay": {
+          "Title": "How to play",
+          "part": "Part",
+          "text": "How it goes"
+        },
+        "sorcerySteps": {
+          "Title": "Sorcery and Corruption",
+          "part": "When",
+          "text": "What you can do"
+        },
+        "investigativeList": {
+          "Title": "Investigative abilities",
+          "name": "Ability",
+          "type": "Type",
+          "text": "What it tells you",
+          "page": "Page"
+        },
+        "generalList": {
+          "Title": "General abilities",
+          "name": "Ability",
+          "text": "What it does",
+          "talent": "Talent",
+          "page": "Page"
         }
       },
       "Choice": {

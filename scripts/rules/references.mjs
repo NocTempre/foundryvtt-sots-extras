@@ -4,10 +4,12 @@
  * play. They keep nothing: each reads the rules tables and values as they
  * stand and follows an edit or an import. A table joins by saying so in its
  * own file (`reference`: an icon, and whether its rows are lines or bands side
- * by side); values that are no table join through VALUES. Every one is a
+ * by side); values that are no table join through VALUES. One is read off
+ * the hero sheets, for the GM. Every one is a
  * toggle in a group of its own in Foundry's scene controls, on every seat.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
+import { againstHeroes } from "./against.mjs";
 import { bandColumns } from "./bands.mjs";
 import { needs, pageOf, rulesValues } from "./rules.mjs";
 import { columnsOf } from "./table-schema.mjs";
@@ -29,10 +31,13 @@ const VALUES = /** @type {Record<string, {icon: string, parts: Record<string, Re
   },
 });
 
+/** The GM's reference read off the hero sheets: who stands against whom. */
+const AGAINST = "enemies";
+
 const t = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Reference.${key}`, data) ?? key;
 
 /** Every reference's icon this seat has, by id, in the order the controls list them. */
-const icons = () => ({ ...Object.fromEntries(Object.values(TABLES).flatMap((x) => (x.reference && (!x.reference.gm || game.user?.isGM) ? [[x.id, x.reference.icon]] : []))), ...Object.fromEntries(Object.entries(VALUES).map(([id, v]) => [id, v.icon])) });
+const icons = () => ({ ...Object.fromEntries(Object.values(TABLES).flatMap((x) => (x.reference && (!x.reference.gm || game.user?.isGM) ? [[x.id, x.reference.icon]] : []))), ...Object.fromEntries(Object.entries(VALUES).map(([id, v]) => [id, v.icon])), ...(game.user?.isGM ? { [AGAINST]: "fa-people-arrows" } : {}) });
 
 const panelId = (/** @type {string} */ id) => `sots-extras-reference-${id}`;
 const panel = (/** @type {string} */ id) => /** @type {any} */ (foundry.applications.instances.get(panelId(id)));
@@ -60,9 +65,15 @@ function bandLines(track, rows) {
 /**
  * What a reference shows now; empty while the world holds none of it.
  * @param {string} id
- * @returns {{page: string, heads?: string[], rows?: {text: string, prose: boolean}[][], bands?: object[], parts?: object[]}}
+ * @returns {{page: string, none?: string, heads?: string[], rows?: {text: string, prose: boolean}[][], bands?: object[], parts?: object[]}}
  */
 function contentOf(id) {
+  if (id === AGAINST) {
+    const heroes = /** @type {any[]} */ (game.actors?.contents ?? []).filter((a) => a.type === "pc" && a.hasPlayerOwner).map((a) => ({ name: a.name, allegiances: a.getFlag(MODULE_ID, "sheet")?.allegiances, lifestyle: a.getFlag(MODULE_ID, "sheet")?.lifestyleLevel }));
+    const lines = againstHeroes(heroes, getTable("lifestyle"));
+    const cell = (/** @type {string} */ text) => ({ text, prose: false });
+    return { page: "", none: t(`${id}.Empty`), ...(lines.length ? { heads: ["", t(`${id}.Faction`), ...heroes.map((h) => h.name)], rows: lines.map((l, i) => [cell(l.kind === lines[i - 1]?.kind ? "" : t(`${id}.${l.kind}`)), cell(l.faction), ...l.cells.map(cell)]) } : {}) };
+  }
   const values = VALUES[id];
   if (values) {
     const parts = Object.entries(values.parts).map(([part, lines]) => ({
@@ -150,6 +161,8 @@ function group(controls) {
 
 export function registerReferences() {
   Hooks.on("getSceneControlButtons", group);
+  // the one panel read off the heroes follows their sheets
+  for (const hook of ["createActor", "updateActor", "deleteActor"]) Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ actor) => void (actor.type === "pc" && panel(AGAINST)?.render()));
   for (const hook of ["createSetting", "updateSetting"]) {
     Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ setting) => {
       if (setting.key === `${MODULE_ID}.${RULES_SETTING}`) for (const id of Object.keys(icons())) void panel(id)?.render();

@@ -17,10 +17,14 @@ import dangerLevels from "./tables/dangerLevels.mjs";
 import difficulty from "./tables/difficulty.mjs";
 import healthBands from "./tables/healthBands.mjs";
 import investigativeDamage from "./tables/investigativeDamage.mjs";
+import generalList from "./tables/generalList.mjs";
 import heroSteps from "./tables/heroSteps.mjs";
+import howToPlay from "./tables/howToPlay.mjs";
+import investigativeList from "./tables/investigativeList.mjs";
 import lifestyle from "./tables/lifestyle.mjs";
 import moraleBands from "./tables/moraleBands.mjs";
 import palette from "./tables/palette.mjs";
+import sorcerySteps from "./tables/sorcerySteps.mjs";
 
 /** @typedef {import("./table-schema.mjs").TableSpec} TableSpec */
 /** @typedef {import("./table-schema.mjs").Column} Column */
@@ -29,7 +33,7 @@ import palette from "./tables/palette.mjs";
 export const RULES_SETTING = "rules";
 
 /** Every rules table, by id. */
-export const TABLES = /** @type {Record<string, TableSpec>} */ ({ difficulty, healthBands, moraleBands, damageSteps, investigativeDamage, corruptionArea, corruptionStages, curse, heroSteps, buildPoints, dangerLevels, lifestyle, abilityGroups, palette });
+export const TABLES = /** @type {Record<string, TableSpec>} */ ({ difficulty, healthBands, moraleBands, damageSteps, investigativeDamage, corruptionArea, corruptionStages, curse, howToPlay, heroSteps, investigativeList, generalList, sorcerySteps, buildPoints, dangerLevels, lifestyle, abilityGroups, palette });
 
 /** @type {Map<string, () => unknown[]>} */
 const SEEDS = new Map();

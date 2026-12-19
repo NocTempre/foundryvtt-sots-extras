@@ -56,7 +56,8 @@
   cursor: pointer;
 }
 
-.sots-extras :where(.sots-page button) {
+/* Foundry's own text editor keeps the look and place of its buttons */
+.sots-extras :where(.sots-page button:not(prose-mirror *)) {
   all: unset;
   cursor: pointer;
 }

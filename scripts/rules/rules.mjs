@@ -7,8 +7,9 @@
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { RULES } from "./schema.mjs";
+import { changesOf, pageIn } from "./sources.mjs";
 import { columnsOf } from "./table-schema.mjs";
-import { getTable, mergeTables, RULES_SETTING, storedRules, TABLES } from "./table-store.mjs";
+import { getTable, mergeTables, rowsOf, RULES_SETTING, storedRules, TABLES } from "./table-store.mjs";
 
 export { RULES, RULES_SETTING };
 
@@ -75,6 +76,37 @@ export async function setRules(values, tables = {}) {
  * @param {unknown[]|null} rows
  */
 export const setTable = (id, rows) => setRules({}, { [id]: rows });
+
+/** The world setting that keeps what each imported book says of the rules (sources.mjs). */
+const BOOKS_SETTING = "rulesBooks";
+
+/** @returns {Record<string, import("./sources.mjs").Said>} what each imported book says, by book id */
+const bookRules = () => /** @type {any} */ (game.settings)?.get(MODULE_ID, BOOKS_SETTING) ?? {};
+
+/**
+ * Records what a book says of the rules and brings the rules values in line
+ * with the books: the core book's word stands over the others', and a value
+ * the GM changed since an import stays. Null takes a book's word away.
+ * @param {string} id the book's id
+ * @param {import("./sources.mjs").Said|null} said
+ */
+export async function setBookRules(id, said) {
+  const before = bookRules();
+  const after = { ...before };
+  if (said) after[id] = { ...said, tables: Object.fromEntries(Object.entries(said.tables).map(([table, rows]) => [table, rowsOf(table, rows)])) };
+  else delete after[id];
+  const same = (/** @type {unknown} */ a, /** @type {unknown} */ b, /** @type {string} */ table) => foundry.utils.equals(rowsOf(table, a), rowsOf(table, b));
+  const { values, tables } = changesOf({ values: { ...rulesValues(), ...rulesNames() }, tables: storedRules().tables ?? {} }, before, after, (table) => Boolean(TABLES[table]?.fixed), same);
+  await setRules(values, tables);
+  await /** @type {any} */ (game.settings)?.set(MODULE_ID, BOOKS_SETTING, after);
+}
+
+/**
+ * Where a rules value or table is printed: in the book it was imported from,
+ * else where the schema says to look.
+ * @param {string} key a rules key or a table's id
+ */
+export const pageOf = (key) => pageIn(bookRules(), key) || (RULES.find((r) => r.key === key)?.page ?? TABLES[key]?.page ?? "");
 
 /**
  * A form's typed cells back as rows: the form names a cell
@@ -190,7 +222,7 @@ export class RulesApp extends HandlebarsApplicationMixin(ApplicationV2) {
       band3: named(track, 3),
     });
     const formatted = (/** @type {string} */ key) => game.i18n?.format(`SOTS-EXTRAS.Rules.Value.${key}`, terms(key.startsWith("morale") ? "morale" : "health")) ?? key;
-    for (const r of RULES) (groups[r.group] ??= []).push({ key: r.key, page: r.page, text: Boolean(r.text), label: formatted(r.key), value: values[r.key] ?? "" });
+    for (const r of RULES) (groups[r.group] ??= []).push({ key: r.key, page: pageOf(r.key), text: Boolean(r.text), label: formatted(r.key), value: values[r.key] ?? "" });
     return Object.assign(context, { groups: Object.entries(groups).map(([g, rows]) => ({ title: t(`Group.${g}`), rows })), tables: tablesContext(draft.tables) });
   }
 
@@ -223,6 +255,7 @@ const cellOf = (column, value, name, label) => ({
   label,
   value: value ?? "",
   number: column.type === "integer" || column.type === "number",
+  text: column.type === "text",
   step: column.type === "integer" ? 1 : "any",
   boolean: column.type === "boolean",
   color: column.type === "color",
@@ -241,7 +274,7 @@ function tablesContext(drafts) {
     return {
       id: table.id,
       title: t(`Table.${table.id}.Title`),
-      page: table.page ?? "",
+      page: pageOf(table.id),
       heads: columns.map((c) => label(c.type === "list" ? `${c.key}.Title` : c.key)),
       // a fixed table's rows each mean something of their own: named, never added or removed
       fixed: Boolean(table.fixed),
@@ -273,6 +306,7 @@ export function registerRules() {
   Hooks.once("init", () => {
     void foundry.applications.handlebars.loadTemplates({ sotsTableCell: `modules/${MODULE_ID}/templates/table-cell.hbs` });
     game.settings?.register(MODULE_ID, RULES_SETTING, /** @type {any} */ ({ scope: "world", config: false, type: Object, default: {} }));
+    game.settings?.register(MODULE_ID, BOOKS_SETTING, /** @type {any} */ ({ scope: "world", config: false, type: Object, default: {} }));
     game.settings?.registerMenu(MODULE_ID, "rules", {
       name: "SOTS-EXTRAS.Rules.Title",
       label: "SOTS-EXTRAS.Rules.Open",

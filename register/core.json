@@ -1,0 +1,2621 @@
+{
+  "schema": "sots-register/1",
+  "pdfjs": "6.5.438",
+  "book": {
+    "id": "core",
+    "label": "Swords of the Serpentine",
+    "short": "SotS",
+    "folio": 16,
+    "pages": 396,
+    "probe": {
+      "page": 1,
+      "box": {
+        "x0": 60,
+        "y0": 30,
+        "x1": 400,
+        "y1": 50
+      },
+      "text": "Swords of the Serpentine"
+    }
+  },
+  "entries": {
+    "rules1": {
+      "kind": "rules",
+      "page": 33,
+      "fields": {
+        "critMargin": {
+          "op": "value",
+          "page": 84,
+          "box": {
+            "x0": 300,
+            "y0": 432,
+            "x1": 580,
+            "y1": 440
+          },
+          "pattern": "by (\\d+)"
+        },
+        "attackSpendBonus": {
+          "op": "value",
+          "page": 78,
+          "box": {
+            "x0": 300,
+            "y0": 137.9,
+            "x1": 580,
+            "y1": 145.9
+          },
+          "pattern": "\\+(\\d+)"
+        },
+        "bestBonus": {
+          "op": "value",
+          "page": 33,
+          "box": {
+            "x0": 300,
+            "y0": 467.3,
+            "x1": 580,
+            "y1": 475.3
+          },
+          "pattern": "\\+(\\d+)"
+        },
+        "cleaveStep": {
+          "op": "value",
+          "page": 85,
+          "box": {
+            "x0": 40,
+            "y0": 189.9,
+            "x1": 300,
+            "y1": 197.9
+          },
+          "pattern": "(\\d+) points"
+        },
+        "cleaveRank": {
+          "op": "value",
+          "page": 114,
+          "box": {
+            "x0": 300,
+            "y0": 657.4,
+            "x1": 580,
+            "y1": 665.4
+          },
+          "pattern": "to (\\d+)"
+        },
+        "spendDice": {
+          "op": "value",
+          "page": 67,
+          "box": {
+            "x0": 300,
+            "y0": 565.6,
+            "x1": 580,
+            "y1": 573.6
+          },
+          "pattern": "\\+(\\d+) die"
+        },
+        "generalSpendBonus": {
+          "op": "value",
+          "page": 67,
+          "box": {
+            "x0": 300,
+            "y0": 539.6,
+            "x1": 580,
+            "y1": 547.6
+          },
+          "pattern": "\\+(\\d+) bonus"
+        },
+        "spendSoak": {
+          "op": "value",
+          "page": 67,
+          "box": {
+            "x0": 300,
+            "y0": 604.6,
+            "x1": 580,
+            "y1": 612.6
+          },
+          "pattern": "Armor (\\d+)"
+        },
+        "spendThreshold": {
+          "op": "value",
+          "page": 67,
+          "box": {
+            "x0": 300,
+            "y0": 643.6,
+            "x1": 580,
+            "y1": 651.6
+          },
+          "pattern": "\\+(\\d+)"
+        },
+        "talentRank": {
+          "op": "value",
+          "page": 51,
+          "box": {
+            "x0": 40,
+            "y0": 651.8,
+            "x1": 300,
+            "y1": 659.8
+          },
+          "pattern": "rank of (\\d+)"
+        },
+        "refreshRate": {
+          "op": "value",
+          "page": 114,
+          "box": {
+            "x0": 40,
+            "y0": 111.9,
+            "x1": 300,
+            "y1": 119.9
+          },
+          "pattern": "(\\d+) General"
+        },
+        "healOther": {
+          "op": "value",
+          "page": 53,
+          "box": {
+            "x0": 40,
+            "y0": 608.4,
+            "x1": 300,
+            "y1": 616.4
+          },
+          "pattern": "(\\d+) Health"
+        },
+        "healSelf": {
+          "op": "value",
+          "page": 53,
+          "box": {
+            "x0": 40,
+            "y0": 621.4,
+            "x1": 300,
+            "y1": 629.4
+          },
+          "pattern": "or (\\d+) Health"
+        },
+        "healDivisor": {
+          "op": "value",
+          "page": 94,
+          "box": {
+            "x0": 281,
+            "y0": 541,
+            "x1": 395,
+            "y1": 562
+          },
+          "pattern": "only (\\w+)",
+          "words": {
+            "half": 2,
+            "third": 3,
+            "quarter": 4
+          }
+        },
+        "maneuverLoss": {
+          "op": "value",
+          "page": 88,
+          "box": {
+            "x0": 40,
+            "y0": 712.2,
+            "x1": 300,
+            "y1": 720.2
+          },
+          "pattern": "-(\\d+)"
+        },
+        "corruptionBonus": {
+          "op": "value",
+          "page": 133,
+          "box": {
+            "x0": 40,
+            "y0": 163.9,
+            "x1": 300,
+            "y1": 171.9
+          },
+          "pattern": "\\+(\\d+)"
+        },
+        "internalBase": {
+          "op": "value",
+          "page": 133,
+          "box": {
+            "x0": 300,
+            "y0": 316,
+            "x1": 580,
+            "y1": 324
+          },
+          "pattern": "of (\\d+)"
+        },
+        "internalStep": {
+          "op": "value",
+          "page": 133,
+          "box": {
+            "x0": 300,
+            "y0": 316,
+            "x1": 580,
+            "y1": 324
+          },
+          "pattern": "\\+ (\\d+)"
+        },
+        "externalBase": {
+          "op": "value",
+          "page": 134,
+          "box": {
+            "x0": 300,
+            "y0": 154,
+            "x1": 580,
+            "y1": 162
+          },
+          "pattern": "of (\\d+)"
+        },
+        "externalLoss": {
+          "op": "value",
+          "page": 134,
+          "box": {
+            "x0": 300,
+            "y0": 193,
+            "x1": 580,
+            "y1": 201
+          },
+          "pattern": "(\\d+) Morale"
+        },
+        "healthTest": {
+          "op": "value",
+          "page": 94,
+          "box": {
+            "x0": 150,
+            "y0": 502.1,
+            "x1": 262,
+            "y1": 510.1
+          },
+          "pattern": "Difficulty (\\d+)"
+        },
+        "healthLasting": {
+          "op": "value",
+          "page": 94,
+          "box": {
+            "x0": 281,
+            "y0": 697.1,
+            "x1": 395,
+            "y1": 705.1
+          },
+          "pattern": "by (\\d+)"
+        },
+        "moraleTest": {
+          "op": "value",
+          "page": 98,
+          "box": {
+            "x0": 145,
+            "y0": 204.9,
+            "x1": 262,
+            "y1": 212.9
+          },
+          "pattern": "Difficulty (\\d+)"
+        },
+        "moraleLasting": {
+          "op": "value",
+          "page": 98,
+          "box": {
+            "x0": 267,
+            "y0": 412.9,
+            "x1": 395,
+            "y1": 420.9
+          },
+          "pattern": "by (\\d+)"
+        },
+        "buildGeneral": {
+          "op": "value",
+          "page": 51,
+          "box": {
+            "x0": 300,
+            "y0": 221.3,
+            "x1": 580,
+            "y1": 229.3
+          },
+          "pattern": "split (\\d+)"
+        },
+        "buildTracks": {
+          "op": "value",
+          "page": 51,
+          "box": {
+            "x0": 300,
+            "y0": 299.3,
+            "x1": 580,
+            "y1": 307.3
+          },
+          "pattern": "additional (\\d+)"
+        },
+        "buildTrackMin": {
+          "op": "value",
+          "page": 51,
+          "box": {
+            "x0": 300,
+            "y0": 312.3,
+            "x1": 580,
+            "y1": 320.3
+          },
+          "pattern": "minimum of (\\d+)"
+        },
+        "buildAllies": {
+          "op": "value",
+          "page": 35,
+          "box": {
+            "x0": 40,
+            "y0": 601.1,
+            "x1": 300,
+            "y1": 609.1
+          },
+          "pattern": "(\\d+) for Allies"
+        },
+        "buildEnemies": {
+          "op": "value",
+          "page": 35,
+          "box": {
+            "x0": 40,
+            "y0": 601.1,
+            "x1": 300,
+            "y1": 609.1
+          },
+          "pattern": "(\\d+) for Enemies"
+        },
+        "advanceGeneral": {
+          "op": "value",
+          "page": 114,
+          "box": {
+            "x0": 300,
+            "y0": 644.4,
+            "x1": 580,
+            "y1": 652.4
+          },
+          "pattern": "(\\d+) point"
+        },
+        "advanceTrack": {
+          "op": "value",
+          "page": 114,
+          "box": {
+            "x0": 300,
+            "y0": 683.4,
+            "x1": 580,
+            "y1": 691.4
+          },
+          "pattern": "(\\d+) point"
+        },
+        "advanceInvestigative": {
+          "op": "value",
+          "page": 115,
+          "box": {
+            "x0": 40,
+            "y0": 114,
+            "x1": 300,
+            "y1": 122
+          },
+          "pattern": "(\\d+) point"
+        },
+        "advanceAlly": {
+          "op": "value",
+          "page": 115,
+          "box": {
+            "x0": 40,
+            "y0": 153,
+            "x1": 300,
+            "y1": 161
+          },
+          "pattern": "(\\d+) point"
+        },
+        "advanceEnemy": {
+          "op": "value",
+          "page": 115,
+          "box": {
+            "x0": 40,
+            "y0": 179,
+            "x1": 300,
+            "y1": 187
+          },
+          "pattern": "(\\d+) point"
+        },
+        "healthBands.0.name": {
+          "op": "text",
+          "page": 94,
+          "box": {
+            "x0": 55,
+            "y0": 458,
+            "x1": 135,
+            "y1": 479
+          }
+        },
+        "healthBands.1.name": {
+          "op": "text",
+          "page": 94,
+          "box": {
+            "x0": 150,
+            "y0": 458,
+            "x1": 262,
+            "y1": 479
+          }
+        },
+        "healthBands.1.edge": {
+          "op": "value",
+          "page": 94,
+          "box": {
+            "x0": 150,
+            "y0": 442.3,
+            "x1": 262,
+            "y1": 450.3
+          },
+          "pattern": "(\\d+) to"
+        },
+        "healthBands.2.name": {
+          "op": "text",
+          "page": 94,
+          "box": {
+            "x0": 281,
+            "y0": 458,
+            "x1": 395,
+            "y1": 479
+          }
+        },
+        "healthBands.2.edge": {
+          "op": "value",
+          "page": 94,
+          "box": {
+            "x0": 281,
+            "y0": 442.3,
+            "x1": 395,
+            "y1": 450.3
+          },
+          "pattern": "(\\d+) to"
+        },
+        "healthBands.3.name": {
+          "op": "text",
+          "page": 94,
+          "box": {
+            "x0": 397,
+            "y0": 458,
+            "x1": 540,
+            "y1": 479
+          }
+        },
+        "healthBands.3.edge": {
+          "op": "value",
+          "page": 94,
+          "box": {
+            "x0": 397,
+            "y0": 442.3,
+            "x1": 540,
+            "y1": 450.3
+          },
+          "pattern": "(\\d+)$"
+        },
+        "healthBands.1.penalty": {
+          "op": "value",
+          "page": 94,
+          "box": {
+            "x0": 150,
+            "y0": 541,
+            "x1": 262,
+            "y1": 562
+          },
+          "pattern": "by (\\d+)"
+        },
+        "healthBands.2.penalty": {
+          "op": "value",
+          "page": 94,
+          "box": {
+            "x0": 281,
+            "y0": 632,
+            "x1": 395,
+            "y1": 653
+          },
+          "pattern": "by (\\d+)"
+        },
+        "moraleBands.0.name": {
+          "op": "text",
+          "page": 98,
+          "box": {
+            "x0": 55,
+            "y0": 171,
+            "x1": 135,
+            "y1": 179
+          }
+        },
+        "moraleBands.1.name": {
+          "op": "text",
+          "page": 98,
+          "box": {
+            "x0": 145,
+            "y0": 171,
+            "x1": 262,
+            "y1": 179
+          }
+        },
+        "moraleBands.1.edge": {
+          "op": "value",
+          "page": 98,
+          "box": {
+            "x0": 145,
+            "y0": 150.3,
+            "x1": 262,
+            "y1": 158.3
+          },
+          "pattern": "(\\d+) to"
+        },
+        "moraleBands.2.name": {
+          "op": "text",
+          "page": 98,
+          "box": {
+            "x0": 267,
+            "y0": 171,
+            "x1": 395,
+            "y1": 179
+          }
+        },
+        "moraleBands.2.edge": {
+          "op": "value",
+          "page": 98,
+          "box": {
+            "x0": 267,
+            "y0": 150.3,
+            "x1": 395,
+            "y1": 158.3
+          },
+          "pattern": "(\\d+) to"
+        },
+        "moraleBands.3.name": {
+          "op": "text",
+          "page": 98,
+          "box": {
+            "x0": 400,
+            "y0": 171,
+            "x1": 540,
+            "y1": 179
+          }
+        },
+        "moraleBands.3.edge": {
+          "op": "value",
+          "page": 98,
+          "box": {
+            "x0": 400,
+            "y0": 150.3,
+            "x1": 540,
+            "y1": 158.3
+          },
+          "pattern": "(\\d+)$"
+        },
+        "moraleBands.1.penalty": {
+          "op": "value",
+          "page": 98,
+          "box": {
+            "x0": 145,
+            "y0": 322,
+            "x1": 262,
+            "y1": 330
+          },
+          "pattern": "by (\\d+)"
+        },
+        "moraleBands.2.penalty": {
+          "op": "value",
+          "page": 98,
+          "box": {
+            "x0": 267,
+            "y0": 348,
+            "x1": 395,
+            "y1": 356
+          },
+          "pattern": "by (\\d+)"
+        },
+        "difficulty.0.n": {
+          "op": "value",
+          "page": 73,
+          "box": {
+            "x0": 115,
+            "y0": 158,
+            "x1": 140,
+            "y1": 173.8
+          },
+          "pattern": "^(\\d+)"
+        },
+        "difficulty.0.name": {
+          "op": "text",
+          "page": 73,
+          "box": {
+            "x0": 185,
+            "y0": 158,
+            "x1": 290,
+            "y1": 173.8
+          }
+        },
+        "difficulty.0.example": {
+          "op": "text",
+          "page": 73,
+          "box": {
+            "x0": 295,
+            "y0": 158,
+            "x1": 560,
+            "y1": 173.8
+          }
+        },
+        "difficulty.1.n": {
+          "op": "value",
+          "page": 73,
+          "box": {
+            "x0": 115,
+            "y0": 173.8,
+            "x1": 140,
+            "y1": 189.7
+          },
+          "pattern": "^(\\d+)"
+        },
+        "difficulty.1.name": {
+          "op": "text",
+          "page": 73,
+          "box": {
+            "x0": 185,
+            "y0": 173.8,
+            "x1": 290,
+            "y1": 189.7
+          }
+        },
+        "difficulty.1.example": {
+          "op": "text",
+          "page": 73,
+          "box": {
+            "x0": 295,
+            "y0": 173.8,
+            "x1": 560,
+            "y1": 189.7
+          }
+        },
+        "difficulty.2.n": {
+          "op": "value",
+          "page": 73,
+          "box": {
+            "x0": 115,
+            "y0": 189.7,
+            "x1": 140,
+            "y1": 205.6
+          },
+          "pattern": "^(\\d+)"
+        },
+        "difficulty.2.name": {
+          "op": "text",
+          "page": 73,
+          "box": {
+            "x0": 185,
+            "y0": 189.7,
+            "x1": 290,
+            "y1": 205.6
+          }
+        },
+        "difficulty.2.example": {
+          "op": "text",
+          "page": 73,
+          "box": {
+            "x0": 295,
+            "y0": 189.7,
+            "x1": 560,
+            "y1": 205.6
+          }
+        },
+        "difficulty.3.n": {
+          "op": "value",
+          "page": 73,
+          "box": {
+            "x0": 115,
+            "y0": 205.6,
+            "x1": 140,
+            "y1": 223.3
+          },
+          "pattern": "^(\\d+)"
+        },
+        "difficulty.3.name": {
+          "op": "text",
+          "page": 73,
+          "box": {
+            "x0": 185,
+            "y0": 205.6,
+            "x1": 290,
+            "y1": 223.3
+          }
+        },
+        "difficulty.3.example": {
+          "op": "text",
+          "page": 73,
+          "box": {
+            "x0": 295,
+            "y0": 205.6,
+            "x1": 560,
+            "y1": 223.3
+          }
+        },
+        "difficulty.4.n": {
+          "op": "value",
+          "page": 73,
+          "box": {
+            "x0": 115,
+            "y0": 223.3,
+            "x1": 140,
+            "y1": 256.5
+          },
+          "pattern": "^(\\d+)"
+        },
+        "difficulty.4.name": {
+          "op": "text",
+          "page": 73,
+          "box": {
+            "x0": 185,
+            "y0": 223.3,
+            "x1": 290,
+            "y1": 256.5
+          }
+        },
+        "difficulty.4.example": {
+          "op": "text",
+          "page": 73,
+          "box": {
+            "x0": 295,
+            "y0": 223.3,
+            "x1": 560,
+            "y1": 256.5
+          }
+        },
+        "difficulty.5.n": {
+          "op": "value",
+          "page": 73,
+          "box": {
+            "x0": 115,
+            "y0": 256.5,
+            "x1": 140,
+            "y1": 284
+          },
+          "pattern": "^(\\d+)"
+        },
+        "difficulty.5.name": {
+          "op": "text",
+          "page": 73,
+          "box": {
+            "x0": 185,
+            "y0": 256.5,
+            "x1": 290,
+            "y1": 284
+          }
+        },
+        "difficulty.5.example": {
+          "op": "text",
+          "page": 73,
+          "box": {
+            "x0": 295,
+            "y0": 256.5,
+            "x1": 560,
+            "y1": 284
+          }
+        },
+        "buildPoints.0.players": {
+          "op": "text",
+          "page": 35,
+          "box": {
+            "x0": 100,
+            "y0": 470,
+            "x1": 160,
+            "y1": 487.4
+          }
+        },
+        "buildPoints.0.points": {
+          "op": "value",
+          "page": 35,
+          "box": {
+            "x0": 205,
+            "y0": 470,
+            "x1": 280,
+            "y1": 487.4
+          },
+          "pattern": "^(\\d+)"
+        },
+        "buildPoints.1.players": {
+          "op": "text",
+          "page": 35,
+          "box": {
+            "x0": 100,
+            "y0": 487.4,
+            "x1": 160,
+            "y1": 505.1
+          }
+        },
+        "buildPoints.1.points": {
+          "op": "value",
+          "page": 35,
+          "box": {
+            "x0": 205,
+            "y0": 487.4,
+            "x1": 280,
+            "y1": 505.1
+          },
+          "pattern": "^(\\d+)"
+        },
+        "buildPoints.2.players": {
+          "op": "text",
+          "page": 35,
+          "box": {
+            "x0": 100,
+            "y0": 505.1,
+            "x1": 160,
+            "y1": 522.7
+          }
+        },
+        "buildPoints.2.points": {
+          "op": "value",
+          "page": 35,
+          "box": {
+            "x0": 205,
+            "y0": 505.1,
+            "x1": 280,
+            "y1": 522.7
+          },
+          "pattern": "^(\\d+)"
+        },
+        "buildPoints.3.players": {
+          "op": "text",
+          "page": 35,
+          "box": {
+            "x0": 100,
+            "y0": 522.7,
+            "x1": 160,
+            "y1": 540.4
+          }
+        },
+        "buildPoints.3.points": {
+          "op": "value",
+          "page": 35,
+          "box": {
+            "x0": 205,
+            "y0": 522.7,
+            "x1": 280,
+            "y1": 540.4
+          },
+          "pattern": "^(\\d+)"
+        },
+        "buildPoints.4.players": {
+          "op": "text",
+          "page": 35,
+          "box": {
+            "x0": 100,
+            "y0": 540.4,
+            "x1": 160,
+            "y1": 555
+          }
+        },
+        "buildPoints.4.points": {
+          "op": "value",
+          "page": 35,
+          "box": {
+            "x0": 205,
+            "y0": 540.4,
+            "x1": 280,
+            "y1": 555
+          },
+          "pattern": "^(\\d+)"
+        },
+        "lifestyle.0.name": {
+          "op": "text",
+          "page": 144,
+          "box": {
+            "x0": 265,
+            "y0": 172,
+            "x1": 330,
+            "y1": 187.6
+          }
+        },
+        "lifestyle.0.cost": {
+          "op": "value",
+          "page": 144,
+          "box": {
+            "x0": 110,
+            "y0": 172,
+            "x1": 160,
+            "y1": 187.6
+          },
+          "pattern": "^(\\d+)"
+        },
+        "lifestyle.0.repute": {
+          "op": "value",
+          "page": 144,
+          "box": {
+            "x0": 420,
+            "y0": 172,
+            "x1": 500,
+            "y1": 187.6
+          },
+          "pattern": "(.+)",
+          "words": {
+            "low repute 2": -2,
+            "low repute 1": -1,
+            "no repute": 0,
+            "high repute 1": 1,
+            "high repute 2": 2
+          }
+        },
+        "lifestyle.1.name": {
+          "op": "text",
+          "page": 144,
+          "box": {
+            "x0": 265,
+            "y0": 187.6,
+            "x1": 330,
+            "y1": 206
+          }
+        },
+        "lifestyle.1.cost": {
+          "op": "value",
+          "page": 144,
+          "box": {
+            "x0": 110,
+            "y0": 187.6,
+            "x1": 160,
+            "y1": 206
+          },
+          "pattern": "^(\\d+)"
+        },
+        "lifestyle.1.repute": {
+          "op": "value",
+          "page": 144,
+          "box": {
+            "x0": 420,
+            "y0": 187.6,
+            "x1": 500,
+            "y1": 206
+          },
+          "pattern": "(.+)",
+          "words": {
+            "low repute 2": -2,
+            "low repute 1": -1,
+            "no repute": 0,
+            "high repute 1": 1,
+            "high repute 2": 2
+          }
+        },
+        "lifestyle.2.name": {
+          "op": "text",
+          "page": 144,
+          "box": {
+            "x0": 265,
+            "y0": 206,
+            "x1": 330,
+            "y1": 224.5
+          }
+        },
+        "lifestyle.2.cost": {
+          "op": "value",
+          "page": 144,
+          "box": {
+            "x0": 110,
+            "y0": 206,
+            "x1": 160,
+            "y1": 224.5
+          },
+          "pattern": "^(\\d+)"
+        },
+        "lifestyle.2.repute": {
+          "op": "value",
+          "page": 144,
+          "box": {
+            "x0": 420,
+            "y0": 206,
+            "x1": 500,
+            "y1": 224.5
+          },
+          "pattern": "(.+)",
+          "words": {
+            "low repute 2": -2,
+            "low repute 1": -1,
+            "no repute": 0,
+            "high repute 1": 1,
+            "high repute 2": 2
+          }
+        },
+        "lifestyle.3.name": {
+          "op": "text",
+          "page": 144,
+          "box": {
+            "x0": 265,
+            "y0": 224.5,
+            "x1": 330,
+            "y1": 242.9
+          }
+        },
+        "lifestyle.3.cost": {
+          "op": "value",
+          "page": 144,
+          "box": {
+            "x0": 110,
+            "y0": 224.5,
+            "x1": 160,
+            "y1": 242.9
+          },
+          "pattern": "^(\\d+)"
+        },
+        "lifestyle.3.repute": {
+          "op": "value",
+          "page": 144,
+          "box": {
+            "x0": 420,
+            "y0": 224.5,
+            "x1": 500,
+            "y1": 242.9
+          },
+          "pattern": "(.+)",
+          "words": {
+            "low repute 2": -2,
+            "low repute 1": -1,
+            "no repute": 0,
+            "high repute 1": 1,
+            "high repute 2": 2
+          }
+        },
+        "lifestyle.4.name": {
+          "op": "text",
+          "page": 144,
+          "box": {
+            "x0": 265,
+            "y0": 242.9,
+            "x1": 330,
+            "y1": 256
+          }
+        },
+        "lifestyle.4.cost": {
+          "op": "value",
+          "page": 144,
+          "box": {
+            "x0": 110,
+            "y0": 242.9,
+            "x1": 160,
+            "y1": 256
+          },
+          "pattern": "^(\\d+)"
+        },
+        "lifestyle.4.repute": {
+          "op": "value",
+          "page": 144,
+          "box": {
+            "x0": 420,
+            "y0": 242.9,
+            "x1": 500,
+            "y1": 256
+          },
+          "pattern": "(.+)",
+          "words": {
+            "low repute 2": -2,
+            "low repute 1": -1,
+            "no repute": 0,
+            "high repute 1": 1,
+            "high repute 2": 2
+          }
+        },
+        "corruptionArea.0.spend": {
+          "op": "value",
+          "page": 130,
+          "box": {
+            "x0": 80,
+            "y0": 195,
+            "x1": 110,
+            "y1": 230
+          },
+          "pattern": "^(\\d+)"
+        },
+        "corruptionArea.0.single": {
+          "op": "text",
+          "page": 130,
+          "box": {
+            "x0": 140,
+            "y0": 195,
+            "x1": 205,
+            "y1": 230
+          }
+        },
+        "corruptionArea.0.point": {
+          "op": "text",
+          "page": 130,
+          "box": {
+            "x0": 210,
+            "y0": 195,
+            "x1": 292,
+            "y1": 230
+          }
+        },
+        "corruptionArea.0.close": {
+          "op": "text",
+          "page": 130,
+          "box": {
+            "x0": 294,
+            "y0": 195,
+            "x1": 372,
+            "y1": 230
+          }
+        },
+        "corruptionArea.0.medium": {
+          "op": "text",
+          "page": 130,
+          "box": {
+            "x0": 374,
+            "y0": 195,
+            "x1": 453,
+            "y1": 230
+          }
+        },
+        "corruptionArea.0.long": {
+          "op": "text",
+          "page": 130,
+          "box": {
+            "x0": 456,
+            "y0": 195,
+            "x1": 540,
+            "y1": 230
+          }
+        },
+        "corruptionArea.1.spend": {
+          "op": "value",
+          "page": 130,
+          "box": {
+            "x0": 80,
+            "y0": 230,
+            "x1": 110,
+            "y1": 269.6
+          },
+          "pattern": "^(\\d+)"
+        },
+        "corruptionArea.1.single": {
+          "op": "text",
+          "page": 130,
+          "box": {
+            "x0": 140,
+            "y0": 230,
+            "x1": 205,
+            "y1": 269.6
+          }
+        },
+        "corruptionArea.1.point": {
+          "op": "text",
+          "page": 130,
+          "box": {
+            "x0": 210,
+            "y0": 230,
+            "x1": 292,
+            "y1": 269.6
+          }
+        },
+        "corruptionArea.1.close": {
+          "op": "text",
+          "page": 130,
+          "box": {
+            "x0": 294,
+            "y0": 230,
+            "x1": 372,
+            "y1": 269.6
+          }
+        },
+        "corruptionArea.1.medium": {
+          "op": "text",
+          "page": 130,
+          "box": {
+            "x0": 374,
+            "y0": 230,
+            "x1": 453,
+            "y1": 269.6
+          }
+        },
+        "corruptionArea.1.long": {
+          "op": "text",
+          "page": 130,
+          "box": {
+            "x0": 456,
+            "y0": 230,
+            "x1": 540,
+            "y1": 269.6
+          }
+        },
+        "corruptionArea.2.spend": {
+          "op": "value",
+          "page": 130,
+          "box": {
+            "x0": 80,
+            "y0": 269.6,
+            "x1": 110,
+            "y1": 309.2
+          },
+          "pattern": "^(\\d+)"
+        },
+        "corruptionArea.2.single": {
+          "op": "text",
+          "page": 130,
+          "box": {
+            "x0": 140,
+            "y0": 269.6,
+            "x1": 205,
+            "y1": 309.2
+          }
+        },
+        "corruptionArea.2.point": {
+          "op": "text",
+          "page": 130,
+          "box": {
+            "x0": 210,
+            "y0": 269.6,
+            "x1": 292,
+            "y1": 309.2
+          }
+        },
+        "corruptionArea.2.close": {
+          "op": "text",
+          "page": 130,
+          "box": {
+            "x0": 294,
+            "y0": 269.6,
+            "x1": 372,
+            "y1": 309.2
+          }
+        },
+        "corruptionArea.2.medium": {
+          "op": "text",
+          "page": 130,
+          "box": {
+            "x0": 374,
+            "y0": 269.6,
+            "x1": 453,
+            "y1": 309.2
+          }
+        },
+        "corruptionArea.2.long": {
+          "op": "text",
+          "page": 130,
+          "box": {
+            "x0": 456,
+            "y0": 269.6,
+            "x1": 540,
+            "y1": 309.2
+          }
+        },
+        "corruptionArea.3.spend": {
+          "op": "value",
+          "page": 130,
+          "box": {
+            "x0": 80,
+            "y0": 309.2,
+            "x1": 110,
+            "y1": 348.8
+          },
+          "pattern": "^(\\d+)"
+        },
+        "corruptionArea.3.single": {
+          "op": "text",
+          "page": 130,
+          "box": {
+            "x0": 140,
+            "y0": 309.2,
+            "x1": 205,
+            "y1": 348.8
+          }
+        },
+        "corruptionArea.3.point": {
+          "op": "text",
+          "page": 130,
+          "box": {
+            "x0": 210,
+            "y0": 309.2,
+            "x1": 292,
+            "y1": 348.8
+          }
+        },
+        "corruptionArea.3.close": {
+          "op": "text",
+          "page": 130,
+          "box": {
+            "x0": 294,
+            "y0": 309.2,
+            "x1": 372,
+            "y1": 348.8
+          }
+        },
+        "corruptionArea.3.medium": {
+          "op": "text",
+          "page": 130,
+          "box": {
+            "x0": 374,
+            "y0": 309.2,
+            "x1": 453,
+            "y1": 348.8
+          }
+        },
+        "corruptionArea.3.long": {
+          "op": "text",
+          "page": 130,
+          "box": {
+            "x0": 456,
+            "y0": 309.2,
+            "x1": 540,
+            "y1": 348.8
+          }
+        },
+        "corruptionArea.4.spend": {
+          "op": "value",
+          "page": 130,
+          "box": {
+            "x0": 80,
+            "y0": 348.8,
+            "x1": 110,
+            "y1": 380
+          },
+          "pattern": "^(\\d+)"
+        },
+        "corruptionArea.4.single": {
+          "op": "text",
+          "page": 130,
+          "box": {
+            "x0": 140,
+            "y0": 348.8,
+            "x1": 205,
+            "y1": 380
+          }
+        },
+        "corruptionArea.4.point": {
+          "op": "text",
+          "page": 130,
+          "box": {
+            "x0": 210,
+            "y0": 348.8,
+            "x1": 292,
+            "y1": 380
+          }
+        },
+        "corruptionArea.4.close": {
+          "op": "text",
+          "page": 130,
+          "box": {
+            "x0": 294,
+            "y0": 348.8,
+            "x1": 372,
+            "y1": 380
+          }
+        },
+        "corruptionArea.4.medium": {
+          "op": "text",
+          "page": 130,
+          "box": {
+            "x0": 374,
+            "y0": 348.8,
+            "x1": 453,
+            "y1": 380
+          }
+        },
+        "corruptionArea.4.long": {
+          "op": "text",
+          "page": 130,
+          "box": {
+            "x0": 456,
+            "y0": 348.8,
+            "x1": 540,
+            "y1": 380
+          }
+        },
+        "corruptionStages.0.stage": {
+          "op": "text",
+          "page": 135,
+          "box": {
+            "x0": 72,
+            "y0": 155,
+            "x1": 108,
+            "y1": 222.2
+          }
+        },
+        "corruptionStages.0.effect": {
+          "op": "text",
+          "page": 135,
+          "box": {
+            "x0": 110,
+            "y0": 155,
+            "x1": 355,
+            "y1": 222.2
+          }
+        },
+        "corruptionStages.0.heals": {
+          "op": "text",
+          "page": 135,
+          "box": {
+            "x0": 358,
+            "y0": 155,
+            "x1": 465,
+            "y1": 222.2
+          }
+        },
+        "corruptionStages.0.cleanse": {
+          "op": "text",
+          "page": 135,
+          "box": {
+            "x0": 466,
+            "y0": 155,
+            "x1": 560,
+            "y1": 222.2
+          }
+        },
+        "corruptionStages.1.stage": {
+          "op": "text",
+          "page": 135,
+          "box": {
+            "x0": 72,
+            "y0": 222.2,
+            "x1": 108,
+            "y1": 305.1
+          }
+        },
+        "corruptionStages.1.effect": {
+          "op": "text",
+          "page": 135,
+          "box": {
+            "x0": 110,
+            "y0": 222.2,
+            "x1": 355,
+            "y1": 305.1
+          }
+        },
+        "corruptionStages.1.heals": {
+          "op": "text",
+          "page": 135,
+          "box": {
+            "x0": 358,
+            "y0": 222.2,
+            "x1": 465,
+            "y1": 305.1
+          }
+        },
+        "corruptionStages.1.cleanse": {
+          "op": "text",
+          "page": 135,
+          "box": {
+            "x0": 466,
+            "y0": 222.2,
+            "x1": 560,
+            "y1": 305.1
+          }
+        },
+        "corruptionStages.2.stage": {
+          "op": "text",
+          "page": 135,
+          "box": {
+            "x0": 72,
+            "y0": 305.1,
+            "x1": 108,
+            "y1": 416.4
+          }
+        },
+        "corruptionStages.2.effect": {
+          "op": "text",
+          "page": 135,
+          "box": {
+            "x0": 110,
+            "y0": 305.1,
+            "x1": 355,
+            "y1": 416.4
+          }
+        },
+        "corruptionStages.2.heals": {
+          "op": "text",
+          "page": 135,
+          "box": {
+            "x0": 358,
+            "y0": 305.1,
+            "x1": 465,
+            "y1": 416.4
+          }
+        },
+        "corruptionStages.2.cleanse": {
+          "op": "text",
+          "page": 135,
+          "box": {
+            "x0": 466,
+            "y0": 305.1,
+            "x1": 560,
+            "y1": 416.4
+          }
+        },
+        "corruptionStages.3.stage": {
+          "op": "text",
+          "page": 135,
+          "box": {
+            "x0": 72,
+            "y0": 416.4,
+            "x1": 108,
+            "y1": 516.8
+          }
+        },
+        "corruptionStages.3.effect": {
+          "op": "text",
+          "page": 135,
+          "box": {
+            "x0": 110,
+            "y0": 416.4,
+            "x1": 355,
+            "y1": 516.8
+          }
+        },
+        "corruptionStages.3.heals": {
+          "op": "text",
+          "page": 135,
+          "box": {
+            "x0": 358,
+            "y0": 416.4,
+            "x1": 465,
+            "y1": 516.8
+          }
+        },
+        "corruptionStages.3.cleanse": {
+          "op": "text",
+          "page": 135,
+          "box": {
+            "x0": 466,
+            "y0": 416.4,
+            "x1": 560,
+            "y1": 516.8
+          }
+        },
+        "corruptionStages.4.stage": {
+          "op": "text",
+          "page": 135,
+          "box": {
+            "x0": 72,
+            "y0": 516.8,
+            "x1": 108,
+            "y1": 652.2
+          }
+        },
+        "corruptionStages.4.effect": {
+          "op": "text",
+          "page": 135,
+          "box": {
+            "x0": 110,
+            "y0": 516.8,
+            "x1": 355,
+            "y1": 652.2
+          }
+        },
+        "corruptionStages.4.heals": {
+          "op": "text",
+          "page": 135,
+          "box": {
+            "x0": 358,
+            "y0": 516.8,
+            "x1": 465,
+            "y1": 652.2
+          }
+        },
+        "corruptionStages.4.cleanse": {
+          "op": "text",
+          "page": 135,
+          "box": {
+            "x0": 466,
+            "y0": 516.8,
+            "x1": 560,
+            "y1": 652.2
+          }
+        },
+        "corruptionStages.5.stage": {
+          "op": "text",
+          "page": 135,
+          "box": {
+            "x0": 72,
+            "y0": 652.2,
+            "x1": 108,
+            "y1": 730
+          }
+        },
+        "corruptionStages.5.effect": {
+          "op": "text",
+          "page": 135,
+          "box": {
+            "x0": 110,
+            "y0": 652.2,
+            "x1": 355,
+            "y1": 730
+          }
+        },
+        "corruptionStages.5.heals": {
+          "op": "text",
+          "page": 135,
+          "box": {
+            "x0": 358,
+            "y0": 652.2,
+            "x1": 465,
+            "y1": 730
+          }
+        },
+        "corruptionStages.5.cleanse": {
+          "op": "text",
+          "page": 135,
+          "box": {
+            "x0": 466,
+            "y0": 652.2,
+            "x1": 560,
+            "y1": 730
+          }
+        },
+        "curse.0.name": {
+          "op": "text",
+          "page": 138,
+          "box": {
+            "x0": 60,
+            "y0": 652,
+            "x1": 300,
+            "y1": 668.4
+          }
+        },
+        "curse.0.points": {
+          "op": "value",
+          "page": 138,
+          "box": {
+            "x0": 300,
+            "y0": 652,
+            "x1": 440,
+            "y1": 668.4
+          },
+          "pattern": "^([+-]?\\d+)"
+        },
+        "curse.1.name": {
+          "op": "text",
+          "page": 138,
+          "box": {
+            "x0": 60,
+            "y0": 668.4,
+            "x1": 300,
+            "y1": 685.3
+          }
+        },
+        "curse.1.points": {
+          "op": "value",
+          "page": 138,
+          "box": {
+            "x0": 300,
+            "y0": 668.4,
+            "x1": 440,
+            "y1": 685.3
+          },
+          "pattern": "^([+-]?\\d+)"
+        },
+        "curse.2.name": {
+          "op": "text",
+          "page": 138,
+          "box": {
+            "x0": 60,
+            "y0": 685.3,
+            "x1": 300,
+            "y1": 702.2
+          }
+        },
+        "curse.2.points": {
+          "op": "value",
+          "page": 138,
+          "box": {
+            "x0": 300,
+            "y0": 685.3,
+            "x1": 440,
+            "y1": 702.2
+          },
+          "pattern": "^([+-]?\\d+)"
+        },
+        "curse.3.name": {
+          "op": "text",
+          "page": 138,
+          "box": {
+            "x0": 60,
+            "y0": 702.2,
+            "x1": 300,
+            "y1": 719.1
+          }
+        },
+        "curse.3.points": {
+          "op": "value",
+          "page": 138,
+          "box": {
+            "x0": 300,
+            "y0": 702.2,
+            "x1": 440,
+            "y1": 719.1
+          },
+          "pattern": "^([+-]?\\d+)"
+        },
+        "curse.4.name": {
+          "op": "text",
+          "page": 138,
+          "box": {
+            "x0": 60,
+            "y0": 719.1,
+            "x1": 300,
+            "y1": 732
+          }
+        },
+        "curse.4.points": {
+          "op": "value",
+          "page": 138,
+          "box": {
+            "x0": 300,
+            "y0": 719.1,
+            "x1": 440,
+            "y1": 732
+          },
+          "pattern": "^([+-]?\\d+)"
+        },
+        "investigativeDamage.0.name": {
+          "op": "text",
+          "page": 87,
+          "box": {
+            "x0": 70,
+            "y0": 190,
+            "x1": 178,
+            "y1": 263.6
+          }
+        },
+        "investigativeDamage.0.spend": {
+          "op": "text",
+          "page": 87,
+          "box": {
+            "x0": 180,
+            "y0": 190,
+            "x1": 470,
+            "y1": 263.6
+          }
+        },
+        "investigativeDamage.0.adds": {
+          "op": "text",
+          "page": 87,
+          "box": {
+            "x0": 472,
+            "y0": 190,
+            "x1": 560,
+            "y1": 263.6
+          }
+        },
+        "investigativeDamage.1.name": {
+          "op": "text",
+          "page": 87,
+          "box": {
+            "x0": 70,
+            "y0": 263.6,
+            "x1": 178,
+            "y1": 296.8
+          }
+        },
+        "investigativeDamage.1.spend": {
+          "op": "text",
+          "page": 87,
+          "box": {
+            "x0": 180,
+            "y0": 263.6,
+            "x1": 470,
+            "y1": 296.8
+          }
+        },
+        "investigativeDamage.1.adds": {
+          "op": "text",
+          "page": 87,
+          "box": {
+            "x0": 472,
+            "y0": 263.6,
+            "x1": 560,
+            "y1": 296.8
+          }
+        },
+        "investigativeDamage.2.name": {
+          "op": "text",
+          "page": 87,
+          "box": {
+            "x0": 70,
+            "y0": 296.8,
+            "x1": 178,
+            "y1": 331.7
+          }
+        },
+        "investigativeDamage.2.spend": {
+          "op": "text",
+          "page": 87,
+          "box": {
+            "x0": 180,
+            "y0": 296.8,
+            "x1": 470,
+            "y1": 331.7
+          }
+        },
+        "investigativeDamage.2.adds": {
+          "op": "text",
+          "page": 87,
+          "box": {
+            "x0": 472,
+            "y0": 296.8,
+            "x1": 560,
+            "y1": 331.7
+          }
+        },
+        "investigativeDamage.3.name": {
+          "op": "text",
+          "page": 87,
+          "box": {
+            "x0": 70,
+            "y0": 331.7,
+            "x1": 178,
+            "y1": 355.4
+          }
+        },
+        "investigativeDamage.3.spend": {
+          "op": "text",
+          "page": 87,
+          "box": {
+            "x0": 180,
+            "y0": 331.7,
+            "x1": 470,
+            "y1": 355.4
+          }
+        },
+        "investigativeDamage.3.adds": {
+          "op": "text",
+          "page": 87,
+          "box": {
+            "x0": 472,
+            "y0": 331.7,
+            "x1": 560,
+            "y1": 355.4
+          }
+        },
+        "investigativeDamage.4.name": {
+          "op": "text",
+          "page": 87,
+          "box": {
+            "x0": 70,
+            "y0": 355.4,
+            "x1": 178,
+            "y1": 403.3
+          }
+        },
+        "investigativeDamage.4.spend": {
+          "op": "text",
+          "page": 87,
+          "box": {
+            "x0": 180,
+            "y0": 355.4,
+            "x1": 470,
+            "y1": 403.3
+          }
+        },
+        "investigativeDamage.4.adds": {
+          "op": "text",
+          "page": 87,
+          "box": {
+            "x0": 472,
+            "y0": 355.4,
+            "x1": 560,
+            "y1": 403.3
+          }
+        },
+        "investigativeDamage.5.name": {
+          "op": "text",
+          "page": 87,
+          "box": {
+            "x0": 70,
+            "y0": 403.3,
+            "x1": 178,
+            "y1": 449.5
+          }
+        },
+        "investigativeDamage.5.spend": {
+          "op": "text",
+          "page": 87,
+          "box": {
+            "x0": 180,
+            "y0": 403.3,
+            "x1": 470,
+            "y1": 449.5
+          }
+        },
+        "investigativeDamage.5.adds": {
+          "op": "text",
+          "page": 87,
+          "box": {
+            "x0": 472,
+            "y0": 403.3,
+            "x1": 560,
+            "y1": 449.5
+          }
+        },
+        "investigativeDamage.6.name": {
+          "op": "text",
+          "page": 87,
+          "box": {
+            "x0": 70,
+            "y0": 449.5,
+            "x1": 178,
+            "y1": 485.9
+          }
+        },
+        "investigativeDamage.6.spend": {
+          "op": "text",
+          "page": 87,
+          "box": {
+            "x0": 180,
+            "y0": 449.5,
+            "x1": 470,
+            "y1": 485.9
+          }
+        },
+        "investigativeDamage.6.adds": {
+          "op": "text",
+          "page": 87,
+          "box": {
+            "x0": 472,
+            "y0": 449.5,
+            "x1": 560,
+            "y1": 485.9
+          }
+        },
+        "investigativeDamage.7.name": {
+          "op": "text",
+          "page": 87,
+          "box": {
+            "x0": 70,
+            "y0": 485.9,
+            "x1": 178,
+            "y1": 512.5
+          }
+        },
+        "investigativeDamage.7.spend": {
+          "op": "text",
+          "page": 87,
+          "box": {
+            "x0": 180,
+            "y0": 485.9,
+            "x1": 470,
+            "y1": 512.5
+          }
+        },
+        "investigativeDamage.7.adds": {
+          "op": "text",
+          "page": 87,
+          "box": {
+            "x0": 472,
+            "y0": 485.9,
+            "x1": 560,
+            "y1": 512.5
+          }
+        },
+        "investigativeDamage.8.name": {
+          "op": "text",
+          "page": 87,
+          "box": {
+            "x0": 70,
+            "y0": 512.5,
+            "x1": 178,
+            "y1": 561.9
+          }
+        },
+        "investigativeDamage.8.spend": {
+          "op": "text",
+          "page": 87,
+          "box": {
+            "x0": 180,
+            "y0": 512.5,
+            "x1": 470,
+            "y1": 561.9
+          }
+        },
+        "investigativeDamage.8.adds": {
+          "op": "text",
+          "page": 87,
+          "box": {
+            "x0": 472,
+            "y0": 512.5,
+            "x1": 560,
+            "y1": 561.9
+          }
+        },
+        "investigativeDamage.9.name": {
+          "op": "text",
+          "page": 87,
+          "box": {
+            "x0": 70,
+            "y0": 561.9,
+            "x1": 178,
+            "y1": 595
+          }
+        },
+        "investigativeDamage.9.spend": {
+          "op": "text",
+          "page": 87,
+          "box": {
+            "x0": 180,
+            "y0": 561.9,
+            "x1": 470,
+            "y1": 595
+          }
+        },
+        "investigativeDamage.9.adds": {
+          "op": "text",
+          "page": 87,
+          "box": {
+            "x0": 472,
+            "y0": 561.9,
+            "x1": 560,
+            "y1": 595
+          }
+        },
+        "investigativeDamage.10.name": {
+          "op": "text",
+          "page": 87,
+          "box": {
+            "x0": 70,
+            "y0": 595,
+            "x1": 178,
+            "y1": 628.2
+          }
+        },
+        "investigativeDamage.10.spend": {
+          "op": "text",
+          "page": 87,
+          "box": {
+            "x0": 180,
+            "y0": 595,
+            "x1": 470,
+            "y1": 628.2
+          }
+        },
+        "investigativeDamage.10.adds": {
+          "op": "text",
+          "page": 87,
+          "box": {
+            "x0": 472,
+            "y0": 595,
+            "x1": 560,
+            "y1": 628.2
+          }
+        },
+        "investigativeDamage.11.name": {
+          "op": "text",
+          "page": 87,
+          "box": {
+            "x0": 70,
+            "y0": 628.2,
+            "x1": 178,
+            "y1": 661.3
+          }
+        },
+        "investigativeDamage.11.spend": {
+          "op": "text",
+          "page": 87,
+          "box": {
+            "x0": 180,
+            "y0": 628.2,
+            "x1": 470,
+            "y1": 661.3
+          }
+        },
+        "investigativeDamage.11.adds": {
+          "op": "text",
+          "page": 87,
+          "box": {
+            "x0": 472,
+            "y0": 628.2,
+            "x1": 560,
+            "y1": 661.3
+          }
+        },
+        "investigativeDamage.12.name": {
+          "op": "text",
+          "page": 87,
+          "box": {
+            "x0": 70,
+            "y0": 661.3,
+            "x1": 178,
+            "y1": 694.5
+          }
+        },
+        "investigativeDamage.12.spend": {
+          "op": "text",
+          "page": 87,
+          "box": {
+            "x0": 180,
+            "y0": 661.3,
+            "x1": 470,
+            "y1": 694.5
+          }
+        },
+        "investigativeDamage.12.adds": {
+          "op": "text",
+          "page": 87,
+          "box": {
+            "x0": 472,
+            "y0": 661.3,
+            "x1": 560,
+            "y1": 694.5
+          }
+        },
+        "investigativeDamage.13.name": {
+          "op": "text",
+          "page": 87,
+          "box": {
+            "x0": 70,
+            "y0": 694.5,
+            "x1": 178,
+            "y1": 722
+          }
+        },
+        "investigativeDamage.13.spend": {
+          "op": "text",
+          "page": 87,
+          "box": {
+            "x0": 180,
+            "y0": 694.5,
+            "x1": 470,
+            "y1": 722
+          }
+        },
+        "investigativeDamage.13.adds": {
+          "op": "text",
+          "page": 87,
+          "box": {
+            "x0": 472,
+            "y0": 694.5,
+            "x1": 560,
+            "y1": 722
+          }
+        },
+        "investigativeDamage.14.name": {
+          "op": "text",
+          "page": 88,
+          "box": {
+            "x0": 50,
+            "y0": 145,
+            "x1": 160,
+            "y1": 185.6
+          }
+        },
+        "investigativeDamage.14.spend": {
+          "op": "text",
+          "page": 88,
+          "box": {
+            "x0": 163,
+            "y0": 145,
+            "x1": 452,
+            "y1": 185.6
+          }
+        },
+        "investigativeDamage.14.adds": {
+          "op": "text",
+          "page": 88,
+          "box": {
+            "x0": 454,
+            "y0": 145,
+            "x1": 545,
+            "y1": 185.6
+          }
+        },
+        "investigativeDamage.15.name": {
+          "op": "text",
+          "page": 88,
+          "box": {
+            "x0": 50,
+            "y0": 185.6,
+            "x1": 160,
+            "y1": 214.4
+          }
+        },
+        "investigativeDamage.15.spend": {
+          "op": "text",
+          "page": 88,
+          "box": {
+            "x0": 163,
+            "y0": 185.6,
+            "x1": 452,
+            "y1": 214.4
+          }
+        },
+        "investigativeDamage.15.adds": {
+          "op": "text",
+          "page": 88,
+          "box": {
+            "x0": 454,
+            "y0": 185.6,
+            "x1": 545,
+            "y1": 214.4
+          }
+        },
+        "investigativeDamage.16.name": {
+          "op": "text",
+          "page": 88,
+          "box": {
+            "x0": 50,
+            "y0": 214.4,
+            "x1": 160,
+            "y1": 262.6
+          }
+        },
+        "investigativeDamage.16.spend": {
+          "op": "text",
+          "page": 88,
+          "box": {
+            "x0": 163,
+            "y0": 214.4,
+            "x1": 452,
+            "y1": 262.6
+          }
+        },
+        "investigativeDamage.16.adds": {
+          "op": "text",
+          "page": 88,
+          "box": {
+            "x0": 454,
+            "y0": 214.4,
+            "x1": 545,
+            "y1": 262.6
+          }
+        },
+        "investigativeDamage.17.name": {
+          "op": "text",
+          "page": 88,
+          "box": {
+            "x0": 50,
+            "y0": 262.6,
+            "x1": 160,
+            "y1": 295.8
+          }
+        },
+        "investigativeDamage.17.spend": {
+          "op": "text",
+          "page": 88,
+          "box": {
+            "x0": 163,
+            "y0": 262.6,
+            "x1": 452,
+            "y1": 295.8
+          }
+        },
+        "investigativeDamage.17.adds": {
+          "op": "text",
+          "page": 88,
+          "box": {
+            "x0": 454,
+            "y0": 262.6,
+            "x1": 545,
+            "y1": 295.8
+          }
+        },
+        "investigativeDamage.18.name": {
+          "op": "text",
+          "page": 88,
+          "box": {
+            "x0": 50,
+            "y0": 295.8,
+            "x1": 160,
+            "y1": 328.9
+          }
+        },
+        "investigativeDamage.18.spend": {
+          "op": "text",
+          "page": 88,
+          "box": {
+            "x0": 163,
+            "y0": 295.8,
+            "x1": 452,
+            "y1": 328.9
+          }
+        },
+        "investigativeDamage.18.adds": {
+          "op": "text",
+          "page": 88,
+          "box": {
+            "x0": 454,
+            "y0": 295.8,
+            "x1": 545,
+            "y1": 328.9
+          }
+        },
+        "investigativeDamage.19.name": {
+          "op": "text",
+          "page": 88,
+          "box": {
+            "x0": 50,
+            "y0": 328.9,
+            "x1": 160,
+            "y1": 365.3
+          }
+        },
+        "investigativeDamage.19.spend": {
+          "op": "text",
+          "page": 88,
+          "box": {
+            "x0": 163,
+            "y0": 328.9,
+            "x1": 452,
+            "y1": 365.3
+          }
+        },
+        "investigativeDamage.19.adds": {
+          "op": "text",
+          "page": 88,
+          "box": {
+            "x0": 454,
+            "y0": 328.9,
+            "x1": 545,
+            "y1": 365.3
+          }
+        },
+        "investigativeDamage.20.name": {
+          "op": "text",
+          "page": 88,
+          "box": {
+            "x0": 50,
+            "y0": 365.3,
+            "x1": 160,
+            "y1": 393.3
+          }
+        },
+        "investigativeDamage.20.spend": {
+          "op": "text",
+          "page": 88,
+          "box": {
+            "x0": 163,
+            "y0": 365.3,
+            "x1": 452,
+            "y1": 393.3
+          }
+        },
+        "investigativeDamage.20.adds": {
+          "op": "text",
+          "page": 88,
+          "box": {
+            "x0": 454,
+            "y0": 365.3,
+            "x1": 545,
+            "y1": 393.3
+          }
+        },
+        "investigativeDamage.21.name": {
+          "op": "text",
+          "page": 88,
+          "box": {
+            "x0": 50,
+            "y0": 393.3,
+            "x1": 160,
+            "y1": 420.6
+          }
+        },
+        "investigativeDamage.21.spend": {
+          "op": "text",
+          "page": 88,
+          "box": {
+            "x0": 163,
+            "y0": 393.3,
+            "x1": 452,
+            "y1": 420.6
+          }
+        },
+        "investigativeDamage.21.adds": {
+          "op": "text",
+          "page": 88,
+          "box": {
+            "x0": 454,
+            "y0": 393.3,
+            "x1": 545,
+            "y1": 420.6
+          }
+        },
+        "investigativeDamage.22.name": {
+          "op": "text",
+          "page": 88,
+          "box": {
+            "x0": 50,
+            "y0": 420.6,
+            "x1": 160,
+            "y1": 470
+          }
+        },
+        "investigativeDamage.22.spend": {
+          "op": "text",
+          "page": 88,
+          "box": {
+            "x0": 163,
+            "y0": 420.6,
+            "x1": 452,
+            "y1": 470
+          }
+        },
+        "investigativeDamage.22.adds": {
+          "op": "text",
+          "page": 88,
+          "box": {
+            "x0": 454,
+            "y0": 420.6,
+            "x1": 545,
+            "y1": 470
+          }
+        },
+        "damageSteps.0.name": {
+          "op": "text",
+          "page": 86,
+          "box": {
+            "x0": 60,
+            "y0": 432,
+            "x1": 148,
+            "y1": 452
+          }
+        },
+        "damageSteps.0.adds": {
+          "op": "text",
+          "page": 86,
+          "box": {
+            "x0": 60,
+            "y0": 461,
+            "x1": 148,
+            "y1": 547
+          }
+        },
+        "damageSteps.1.name": {
+          "op": "text",
+          "page": 86,
+          "box": {
+            "x0": 152,
+            "y0": 432,
+            "x1": 248,
+            "y1": 452
+          }
+        },
+        "damageSteps.1.adds": {
+          "op": "text",
+          "page": 86,
+          "box": {
+            "x0": 152,
+            "y0": 461,
+            "x1": 248,
+            "y1": 547
+          }
+        },
+        "damageSteps.2.name": {
+          "op": "text",
+          "page": 86,
+          "box": {
+            "x0": 253,
+            "y0": 432,
+            "x1": 342,
+            "y1": 452
+          }
+        },
+        "damageSteps.2.adds": {
+          "op": "text",
+          "page": 86,
+          "box": {
+            "x0": 253,
+            "y0": 461,
+            "x1": 342,
+            "y1": 547
+          }
+        },
+        "damageSteps.3.name": {
+          "op": "text",
+          "page": 86,
+          "box": {
+            "x0": 350,
+            "y0": 432,
+            "x1": 440,
+            "y1": 452
+          }
+        },
+        "damageSteps.3.adds": {
+          "op": "text",
+          "page": 86,
+          "box": {
+            "x0": 350,
+            "y0": 461,
+            "x1": 440,
+            "y1": 547
+          }
+        },
+        "damageSteps.4.name": {
+          "op": "text",
+          "page": 86,
+          "box": {
+            "x0": 447,
+            "y0": 432,
+            "x1": 545,
+            "y1": 452
+          }
+        },
+        "damageSteps.4.adds": {
+          "op": "text",
+          "page": 86,
+          "box": {
+            "x0": 447,
+            "y0": 461,
+            "x1": 545,
+            "y1": 547
+          }
+        },
+        "damageSteps.0.extra": {
+          "op": "text",
+          "page": 86,
+          "box": {
+            "x0": 60,
+            "y0": 555,
+            "x1": 148,
+            "y1": 650
+          }
+        },
+        "damageSteps.2.extra": {
+          "op": "text",
+          "page": 86,
+          "box": {
+            "x0": 253,
+            "y0": 555,
+            "x1": 342,
+            "y1": 650
+          }
+        }
+      }
+    },
+    "adventure1": {
+      "kind": "adventure",
+      "page": 345,
+      "flow": {
+        "pages": [
+          345,
+          377
+        ],
+        "split": 297,
+        "top": 60,
+        "bottom": 770,
+        "headings": [
+          32,
+          14,
+          13
+        ],
+        "left": 30,
+        "right": 580,
+        "omit": [
+          369
+        ]
+      },
+      "leads": {
+        "scene": "^Scene (\\d+)",
+        "leadIn": "Lead-Ins? ?:",
+        "leadOut": "Lead-Outs? ?:",
+        "kind": "Scene Type ?:"
+      },
+      "clues": {
+        "scene": "^Scene (\\d+)",
+        "general": "General Lead(?: \\([^)]*\\))?",
+        "core": "\\(core lead(?:,\\s*([^)]*))?\\)",
+        "ally": "(?:Ally|Allegiance)",
+        "follow": "�",
+        "any": "Any (\\w+) ability",
+        "aliases": {
+          "Forgotten Knowledge": "Forgotten Lore"
+        },
+        "wild": [
+          "Prophecy",
+          "Ridiculous Luck"
+        ],
+        "revelation": "Revelation\\?"
+      }
+    },
+    "foes1": {
+      "kind": "foes",
+      "page": 182,
+      "at": {
+        "pages": [
+          [
+            182,
+            216
+          ],
+          [
+            353,
+            377
+          ]
+        ],
+        "split": 300,
+        "splits": {
+          "205": 303,
+          "363": 310
+        },
+        "top": 60,
+        "bottom": 775,
+        "left": 30,
+        "right": 580,
+        "heading": 12.5
+      },
+      "world": [
+        [
+          345,
+          377
+        ]
+      ]
+    }
+  }
+}

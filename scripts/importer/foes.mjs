@@ -1,0 +1,291 @@
+/**
+ * A bestiary: a run of pages of stat blocks, read as many foes by the labels
+ * the book prints, with no box per foe. What a line says that no field of the
+ * foe sheet holds comes back in `left`, word for word, for the foe's notes.
+ * Pure, so the unit tests check it without Foundry.
+ */
+import { lineOf, rowsIn } from "./register.mjs";
+
+/** @typedef {import("./register.mjs").Run} Run */
+/**
+ * @typedef {object} FoePages where the stat blocks stand
+ * @property {[number, number][]} pages page ranges
+ * @property {number} split where the right column starts
+ * @property {Record<string, number>} [splits] another split for a page that needs one
+ * @property {number} top the running header stands above it
+ * @property {number} bottom the page number stands below it
+ * @property {number} left a side tab stands before it
+ * @property {number} right a side tab stands after it
+ * @property {number} heading a name's smallest height
+ */
+/** @typedef {import("./register.mjs").Box} Box */
+/** @typedef {{page: number, name: string, tagline: string, lines: [string, string][], boxes: (Box & {page: number})[]}} Block a stat block's labels and what each says, and the parts of the pages it fills under its name */
+/** @typedef {{none: boolean, threshold: number|null, soak: number, max: number|null, perHero: boolean, left: string}} Track */
+/** @typedef {{ability: string, bonus: number, modifier: number, fixed: number, tracks: string[], note: string}} Attack */
+
+const LABEL = /^(Defense\s*\S{1,3}\s*(?:Health|Morale)|Offense\s*\S{1,3}\s*(?:Warfare|Sway|Sorcery)[^:]*|Special Abilities|Abilities|Misc|Refresh Tokens?|Description)\s*:\s*/;
+/** A label the column broke after its first word or its dash. */
+const BROKEN = /^(?:Special|(?:Defense|Offense)\s*\S{1,3})$/;
+const SIGNED = "[+\\-–−]\\s?\\d+";
+
+const num = (/** @type {string} */ s) => Number(s.replace(/[–−—]/g, "-").replace(/\s/g, ""));
+const tidy = (/** @type {string|undefined} */ s) => (s ?? "").replace(/\s+/g, " ").trim();
+/** Printed lines as one, a word the line broke made whole. */
+const joined = (/** @type {string[]} */ lines) => tidy(lines.join(" ").replace(/(\p{L})- (?!and |or )(\p{Ll})/gu, "$1-$2"));
+
+/**
+ * @param {Record<number, Run[]>} pages
+ * @param {FoePages} at
+ * @returns {Block[]}
+ */
+export function foeBlocks(pages, at) {
+  /** @type {{page: number, h: number, text: string, y: number, x0: number, x1: number}[]} */
+  const rows = [];
+  for (const [from, to] of at.pages) {
+    for (let page = from; page <= to; page++) {
+      const split = at.splits?.[page] ?? at.split;
+      for (const [x0, x1] of [[at.left, split], [split, at.right]]) {
+        for (const row of rowsIn(pages[page] ?? [], { x0, x1, y0: at.top, y1: at.bottom })) rows.push({ page, h: Math.max(...row.map((r) => r.h)), text: lineOf(row).trim(), y: row[0].y, x0, x1 });
+      }
+    }
+  }
+  /** @type {(Omit<Block, "lines"> & {lines: [string, string[]][]})[]} */
+  const blocks = [];
+  /** @type {{i: number, h: number, text: string}[]} a name, which can wrap */
+  let head = [];
+  /** @type {(typeof blocks)[number]|null} */
+  let block = null;
+  /** the rows from one to another, as a box for each column they stand in */
+  const boxesOf = (/** @type {number} */ from, /** @type {number} */ to) => {
+    /** @type {Block["boxes"]} */
+    const out = [];
+    for (const { page, y, x0, x1 } of rows.slice(from, to)) {
+      const last = out.at(-1);
+      if (last?.page === page && last.x0 === x0) last.y1 = y + 2;
+      else out.push({ page, x0, x1, y0: y - 2, y1: y + 2 });
+    }
+    return out;
+  };
+  let began = 0;
+  const close = (/** @type {number} */ at) => {
+    if (block) block.boxes = boxesOf(began, at);
+  };
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i];
+    let { text } = row;
+    const next = rows[i + 1]?.text ?? "";
+    if (BROKEN.test(text) && LABEL.test(`${text} ${next}`)) {
+      text = `${text} ${next}`;
+      i++;
+    }
+    const label = text.match(LABEL);
+    if (!label && row.h >= at.heading && /^\w/.test(text)) {
+      const last = head.at(-1);
+      if (last?.i !== i - 1 || last.h !== row.h) head = [];
+      head.push({ i, h: row.h, text });
+      close(i);
+      block = null;
+      continue;
+    }
+    if (label && /^Defense.*Health$/.test(label[1])) {
+      const tagline = head.length ? rows.slice(head[head.length - 1].i + 1, i).map((r) => r.text).filter((t) => !BROKEN.test(t)) : [];
+      close(i);
+      began = head.length ? head[head.length - 1].i + 1 : i;
+      block = { page: rows[head[0]?.i ?? i].page, boxes: [], name: joined(head.map((h) => h.text)), tagline: joined(tagline), lines: [] };
+      blocks.push(block);
+    }
+    if (label) block?.lines.push([tidy(label[1]), [text.slice(label[0].length)]]);
+    else block?.lines.at(-1)?.[1].push(text);
+  }
+  close(rows.length);
+  return blocks.map((b) => ({ ...b, lines: b.lines.map(([label, lines]) => [label, joined(lines)]) }));
+}
+
+/**
+ * A list split at the commas and semicolons outside brackets.
+ * @param {string} text
+ */
+function listed(text) {
+  let depth = 0;
+  let at = "";
+  const out = [];
+  for (const ch of text) {
+    if (ch === "(") depth++;
+    if (ch === ")") depth = Math.max(0, depth - 1);
+    if ((ch === "," || ch === ";") && !depth) {
+      out.push(at);
+      at = "";
+    } else at += ch;
+  }
+  return [...out, at].map(tidy).filter(Boolean);
+}
+
+/**
+ * One track's line. A foe can have no such track at all, which is not zero.
+ * @param {string} line
+ * @param {"health"|"morale"} track
+ * @returns {Track}
+ */
+export function trackOf(line, track) {
+  const [size, soak] = track === "health" ? ["Health", "Armor"] : ["Morale", "Grit"];
+  if (/Threshold nil/i.test(line)) return { none: true, threshold: null, soak: 0, max: null, perHero: false, left: line };
+  // a number in brackets is a condition, not the foe's own
+  const bare = line.replace(/\([^)]*\)/g, "~");
+  const find = (/** @type {string} */ pattern) => {
+    const m = bare.match(new RegExp(pattern));
+    return m ? num(m[1]) : null;
+  };
+  const rest = bare.replace(/\w+ Threshold \d+/, "").replace(new RegExp(`${soak} \\d+`), "").replace(new RegExp(`${size} \\d+( points)?( per Hero)?`), "").replace(/[,\s]/g, "");
+  return { none: false, threshold: find("Threshold (\\d+)"), soak: find(`${soak} (\\d+)`) ?? 0, max: find(`(?:^|, )\\s*${size} (\\d+)`), perHero: /per Hero/.test(bare), left: rest ? line : "" };
+}
+
+/** What an attack says beside its numbers, without the list's own joints. */
+const noteOf = (/** @type {string|undefined} */ s) =>
+  tidy(tidy(s).replace(/^[\s,;]+|[\s,;]+$/g, "").replace(/[,;]?\s*\b(or|and)$/, "").replace(/^\(([^()]*)\)$/, "$1").replace(/[,;]+$/, ""));
+
+/**
+ * An offense line as attacks: one for each damage it prints, all with the
+ * line's bonus. None when the line does not start with a bonus.
+ * @param {string} label
+ * @param {string} line
+ * @returns {Attack[]}
+ */
+export function attacksOf(label, line) {
+  const ability = (label.match(/Warfare|Sway|Sorcery/)?.[0] ?? "").toLowerCase();
+  const form = tidy(label.match(/\(([^)]*)\)/)?.[1]);
+  /** @type {Attack[]} */
+  const out = [];
+  for (const one of line.split(/;? and (?=[+–-]\d)/)) {
+    const m = one.match(new RegExp(`^(${SIGNED})\\s*(.*)$`));
+    if (!m) return [];
+    // what the bonus says of itself ends at the first comma or semicolon outside brackets
+    const [head, ...more] = listed(/^(?:\(|vs)/.test(m[2]) ? m[2] : `~${m[2]}`);
+    const lead = tidy((head ?? "").replace(/^~/, "").replace(/^[;,]/, ""));
+    const text = more.length ? one.slice(one.indexOf(more[0].slice(0, 12))) : "";
+    const body = text || lead;
+    const hits = [...body.matchAll(new RegExp(`(Damage Modifier|Fixed Damage|(?<=\\bor )(?=[+–-]\\d))\\s*(${SIGNED}|\\d+)`, "g"))];
+    const health = /Health/.test(one);
+    const morale = /Morale/.test(one);
+    const tracks = ability === "warfare" ? ["health"] : ability === "sway" ? ["morale"] : health === morale ? ["health", "morale"] : [health ? "health" : "morale"];
+    const said = [form, text ? noteOf(lead) : "", noteOf(hits.length ? body.slice(0, hits[0].index).replace(/^the /, "") : body)];
+    const bonus = num(m[1]);
+    if (!hits.length) out.push({ ability, bonus, modifier: 0, fixed: 0, tracks, note: said.filter(Boolean).join("; ") });
+    const notes = hits.map((h, i) => noteOf(body.slice(h.index + h[0].length, hits[i + 1]?.index)));
+    hits.forEach((h, i) => {
+      const fixed = h[1] === "Fixed Damage";
+      const own = notes[i] || notes.slice(i + 1).find(Boolean) || "";
+      out.push({ ability, bonus, modifier: fixed ? 0 : num(h[2]), fixed: fixed ? num(h[2]) : 0, tracks, note: [...said, own].filter(Boolean).join("; ") });
+    });
+  }
+  return out;
+}
+
+/**
+ * The pool line: the foe's own pool, and any General ability it ranks.
+ * @param {string} line
+ */
+export function poolsOf(line) {
+  const named = line.replace(/\([^)]*\)/g, "~").matchAll(/([A-Z][a-z]+(?: [A-Z][a-z]+)?) (\d+)/g);
+  return { pools: [...named].map((m) => ({ name: m[1], n: Number(m[2]) })), left: line.includes("(") ? line : "" };
+}
+
+/**
+ * The specials line: each special's name, its cost when the book prints one
+ * number for it, and what stands beside it.
+ * @param {string} line
+ */
+export function specialsIn(line) {
+  const left = [];
+  /** @type {{name: string, cost: number|null, note: string}[]} */
+  const specials = [];
+  for (const item of listed(line.replace(/-\s(?=[A-Z])/g, "-"))) {
+    const open = item.indexOf("(");
+    const printed = tidy((open < 0 ? item : item.slice(0, open)).replace(/\.$/, ""));
+    // "Change between two shapes" is a Change, and what it goes between is the foe's own
+    const [name = "", between = ""] = printed.replace(/^possibly /, "").split(/ (?=between )/);
+    if (!/^[A-Z]/.test(name) || (open < 0 && name.split(" ").length > 3)) {
+      left.push(item);
+      continue;
+    }
+    const inside = [...item.matchAll(/\(([^()]*(?:\([^()]*\)[^()]*)*)\)/g)].map((m) => tidy(m[1])).join("; ");
+    const cost = inside.match(/cost:? (\d+)/i);
+    const beside = cost ? tidy(inside.replace(cost[0], "").replace(/^[\s—–\-:;,]+/, "")) : inside;
+    const note = [between, beside.replace(/[,;:\s—–]+$/, "").replace(/^(\w[^—]*?);? —\s*/, "$1; ").replace(/,; /, "; ")].filter(Boolean).join("; ");
+    specials.push({ name, cost: cost ? Number(cost[1]) : null, note: [printed.startsWith("possibly ") ? "possibly" : "", note].filter(Boolean).join("; ") });
+  }
+  return { specials, left: left.join(", ") };
+}
+
+/**
+ * The line of modifiers, and everything else it says.
+ * @param {string} line
+ */
+export function modifiersOf(line) {
+  const get = (/** @type {string} */ word) => {
+    const m = line.match(new RegExp(`${word} Modifier (${SIGNED})`));
+    return m ? num(m[1]) : 0;
+  };
+  const rest = line.replace(new RegExp(`(Alertness|Stealth) Modifier ${SIGNED}`, "g"), "").replace(/[\s,;.]/g, "");
+  return { alertness: get("Alertness"), stealth: get("Stealth"), left: rest ? line : "" };
+}
+
+/**
+ * A stat block as the foe sheet's values.
+ * @param {Block} block
+ */
+export function foeOf(block) {
+  const line = (/** @type {RegExp} */ label) => block.lines.find(([l]) => label.test(l)) ?? ["", ""];
+  const [healthLabel, healthLine] = line(/^Defense.*Health/);
+  const [moraleLabel, moraleLine] = line(/^Defense.*Morale/);
+  const [poolLabel, poolLine] = line(/^Abilities/);
+  const [specialLabel, specialLine] = line(/^Special/);
+  const [miscLabel, miscLine] = line(/^Misc/);
+  const [, refreshLine] = line(/^Refresh/);
+  const health = trackOf(healthLine, "health");
+  const morale = trackOf(moraleLine, "morale");
+  const { pools, left: poolLeft } = poolsOf(poolLine);
+  const { specials, left: specialLeft } = specialsIn(specialLine);
+  const { alertness, stealth, left: miscLeft } = modifiersOf(miscLine);
+  const offense = block.lines.filter(([l]) => l.startsWith("Offense"));
+  const refresh = refreshLine.match(/^(\d+)\s*(.*)$/);
+  // a description with no label of its own follows the refresh line
+  const said = line(/^Description/)[1] || (refresh?.[2] ?? "");
+  const unread = offense.filter(([l, text]) => !attacksOf(l, text).length);
+  const left = [[healthLabel, health.left], [moraleLabel, morale.left], ...unread, [poolLabel, poolLeft], [specialLabel, specialLeft], [miscLabel, miscLeft]];
+  return {
+    name: block.name,
+    page: block.page,
+    tagline: block.tagline,
+    health,
+    morale,
+    attacks: offense.flatMap(([l, text]) => attacksOf(l, text)),
+    pools,
+    specials,
+    alertness,
+    stealth,
+    refresh: refresh ? Number(refresh[1]) : null,
+    notes: [said, ...left.filter(([, text]) => text).map(([label, text]) => `${label}: ${text}`)].filter(Boolean),
+  };
+}
+
+/** A special's name without its ending: a book lists one as "Summoning" and gives a foe "Summon". */
+const stemOf = (/** @type {string} */ name) => name.toLowerCase().replace(/(?:ing|ed|ion|e)$/, "");
+
+/**
+ * The bestiary's foes, each special under the one name the book uses most for
+ * it, so foes that share a special share its item.
+ * @param {ReturnType<typeof foeOf>[]} foes
+ * @returns {ReturnType<typeof foeOf>[]}
+ */
+export function oneNameEach(foes) {
+  /** @type {Map<string, number>} */
+  const uses = new Map();
+  for (const { name } of foes.flatMap((f) => f.specials)) uses.set(name, (uses.get(name) ?? 0) + 1);
+  /** @type {Map<string, string>} */
+  const named = new Map();
+  for (const [name, n] of uses) {
+    const best = named.get(stemOf(name));
+    if (!best || n > (uses.get(best) ?? 0)) named.set(stemOf(name), name);
+  }
+  return foes.map((f) => ({ ...f, specials: f.specials.map((s) => ({ ...s, name: named.get(stemOf(s.name)) ?? s.name })) }));
+}

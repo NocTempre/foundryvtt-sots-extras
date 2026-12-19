@@ -33,7 +33,6 @@ export const RULES = [
   { key: "healthLasting", group: "health", page: "LF p. 9" },
   { key: "moraleTest", group: "morale", page: "LF p. 9" },
   { key: "moraleLasting", group: "morale", page: "LF p. 9" },
-  { key: "buildInvestigative", group: "build", page: "SotS p. 11" },
   { key: "buildGeneral", group: "build", page: "SotS p. 11" },
   { key: "buildTracks", group: "build", page: "SotS p. 11" },
   { key: "buildTrackMin", group: "build", page: "SotS p. 11" },

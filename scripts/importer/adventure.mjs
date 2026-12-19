@@ -4,6 +4,8 @@
  * a scene map. Pure, so the unit tests check it without Foundry.
  */
 
+import { lineOf } from "./register.mjs";
+
 /** @typedef {import("./register.mjs").Run} Run */
 /** @typedef {import("./register.mjs").Box} Box */
 /**
@@ -13,6 +15,9 @@
  * @property {number} top body text starts below this y (the running header sits above)
  * @property {number} bottom and ends above this one
  * @property {number[]} headings run heights of the heading levels, largest first
+ * @property {number} [left] a side tab stands before this x
+ * @property {number} [right] a side tab stands after this one
+ * @property {number[]} [omit] pages with no prose to read, such as a map's
  */
 /** @typedef {{level: number, text: string, page?: number, bullet?: string}} Block a heading (level 1 up) or a paragraph (level 0), the page it starts on, and the glyph of a bulleted one */
 /**
@@ -33,20 +38,6 @@ const INDENT = 8;
 const FULL = 25;
 /** A gap between lines this many times the usual leading starts a paragraph. */
 const GAP = 1.6;
-
-/**
- * One row's runs as a line of text.
- * @param {Run[]} row
- */
-function lineOf(row) {
-  let line = "";
-  let end = -Infinity;
-  for (const run of row) {
-    line += (line && run.x - end > 0.5 ? " " : "") + run.str;
-    end = run.x + run.w;
-  }
-  return line.replace(/\s+/g, " ").replace(/ ([:;,.)])/g, "$1").trim();
-}
 
 /** Where a sentence may end: a paragraph that stops without one runs on at the top of the next column. */
 const ENDS = /[.!?:;\])\u201d"]$/;
@@ -128,10 +119,11 @@ export function flowOf(pages, flow, skip = {}) {
     return i < 0 ? 0 : i + 1;
   };
   for (let n = flow.pages[0]; n <= flow.pages[1]; n++) {
+    if (flow.omit?.includes(n)) continue;
     // lettering larger than the largest heading is a title drawn as art, not text to read
     const art = flow.headings[0] + 2;
     const printed = (pages[n] ?? []).filter(
-      (r) => r.str.trim() && r.h <= art && r.y > flow.top && r.y < flow.bottom && !(skip[n] ?? []).some((b) => inside(r, b)),
+      (r) => r.str.trim() && r.h <= art && r.y > flow.top && r.y < flow.bottom && r.x >= (flow.left ?? -Infinity) && r.x < (flow.right ?? Infinity) && !(skip[n] ?? []).some((b) => inside(r, b)),
     );
     const gutter = gutterOf(printed, flow.split);
     for (const { runs, title: opener } of slicesOf(printed, gutter, levelOf)) {

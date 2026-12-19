@@ -9,8 +9,7 @@
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { bandColumns } from "./bands.mjs";
-import { needs, rulesValues } from "./rules.mjs";
-import { RULES } from "./schema.mjs";
+import { needs, pageOf, rulesValues } from "./rules.mjs";
 import { columnsOf } from "./table-schema.mjs";
 import { getTable, RULES_SETTING, TABLES } from "./table-store.mjs";
 
@@ -61,7 +60,7 @@ function bandLines(track, rows) {
 /**
  * What a reference shows now; empty while the world holds none of it.
  * @param {string} id
- * @returns {{page: string, heads?: string[], rows?: string[][], bands?: object[], parts?: object[]}}
+ * @returns {{page: string, heads?: string[], rows?: {text: string, prose: boolean}[][], bands?: object[], parts?: object[]}}
  */
 function contentOf(id) {
   const values = VALUES[id];
@@ -74,18 +73,22 @@ function contentOf(id) {
       }),
     })).filter((p) => p.says.length);
     const keys = new Set(Object.values(values.parts).flatMap((lines) => Object.values(lines).flat()));
-    return { page: [...new Set(RULES.filter((r) => keys.has(r.key)).map((r) => r.page))].join(", "), ...(parts.length ? { parts } : {}) };
+    return { page: [...new Set([...keys].map(pageOf))].join(", "), ...(parts.length ? { parts } : {}) };
   }
   const table = /** @type {import("./table-store.mjs").TableSpec} */ (TABLES[id]);
   const rows = getTable(id);
-  const page = table.page ?? "";
+  const page = pageOf(id);
   if (table.reference?.layout === "bands") {
     const bands = bandLines(id === "moraleBands" ? "morale" : "health", rows);
     return bands.length ? { page, bands } : { page };
   }
-  const columns = columnsOf(table);
-  return rows.length ? { page, heads: columns.map((c) => game.i18n?.localize(`SOTS-EXTRAS.Rules.Table.${id}.${c.key}`) ?? c.key), rows: rows.map((r) => columns.map((c) => String(r[c.key] ?? ""))) } : { page };
+  // a column no row fills is left out: not every book prints it
+  const columns = columnsOf(table).filter((c) => rows.some((r) => (r[c.key] ?? "") !== ""));
+  return rows.length ? { page, heads: columns.map((c) => game.i18n?.localize(`SOTS-EXTRAS.Rules.Table.${id}.${c.key}`) ?? c.key), rows: rows.map((r) => columns.map((c) => ({ text: String(r[c.key] ?? ""), prose: c.type === "text" }))) } : { page };
 }
+
+/** Bands side by side, and rows with prose in them, open wider. */
+const wide = (/** @type {string} */ id) => TABLES[id]?.reference?.layout === "bands" || (TABLES[id]?.columns ?? []).some((c) => c.endsWith(":text"));
 
 /** One quick reference's panel. */
 class ReferenceApp extends HandlebarsApplicationMixin(ApplicationV2) {
@@ -99,7 +102,7 @@ class ReferenceApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** @param {string} key */
   constructor(key) {
-    super(/** @type {any} */ ({ id: panelId(key), window: { title: `SOTS-EXTRAS.Reference.${key}.Title`, icon: `fa-solid ${icons()[key]}` }, position: { width: TABLES[key]?.reference?.layout === "bands" ? 640 : 400 } }));
+    super(/** @type {any} */ ({ id: panelId(key), window: { title: `SOTS-EXTRAS.Reference.${key}.Title`, icon: `fa-solid ${icons()[key]}` }, position: { width: wide(key) ? 640 : 400 } }));
     this.key = key;
   }
 

@@ -72,3 +72,8 @@ test("a bulleted list runs on across its boxes, one item a bullet", () => {
   assert.deepEqual(bulletsIn(runs, [{ x0: 0, y0: 0, x1: 90, y1: 50 }, { x0: 95, y0: 0, x1: 200, y1: 50 }]), ["First item runs on, well-known and on.", "Second"]);
   assert.equal(runOp({ op: "bullets", boxes: [{ x0: 0, y0: 60, x1: 9, y1: 70 }] }, runs), null);
 });
+
+test("a footnote's mark beside the text is left out, a small line of its own words is not", () => {
+  const runs = [run(0, 10, "many"), { ...run(22, 7, "1"), h: 6 }, { ...run(0, 24, "small print"), h: 6 }];
+  assert.equal(runOp({ op: "text", box: { x0: 0, y0: 0, x1: 99, y1: 99 } }, runs), "many\nsmall print");
+});

@@ -8,8 +8,14 @@
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { columnsOf, rowOf } from "./table-schema.mjs";
 import abilityGroups from "./tables/abilityGroups.mjs";
+import buildPoints from "./tables/buildPoints.mjs";
+import corruptionArea from "./tables/corruptionArea.mjs";
+import corruptionStages from "./tables/corruptionStages.mjs";
+import curse from "./tables/curse.mjs";
+import damageSteps from "./tables/damageSteps.mjs";
 import difficulty from "./tables/difficulty.mjs";
 import healthBands from "./tables/healthBands.mjs";
+import investigativeDamage from "./tables/investigativeDamage.mjs";
 import lifestyle from "./tables/lifestyle.mjs";
 import moraleBands from "./tables/moraleBands.mjs";
 import palette from "./tables/palette.mjs";
@@ -21,7 +27,7 @@ import palette from "./tables/palette.mjs";
 export const RULES_SETTING = "rules";
 
 /** Every rules table, by id. */
-export const TABLES = /** @type {Record<string, TableSpec>} */ ({ difficulty, healthBands, moraleBands, lifestyle, abilityGroups, palette });
+export const TABLES = /** @type {Record<string, TableSpec>} */ ({ difficulty, healthBands, moraleBands, damageSteps, investigativeDamage, corruptionArea, corruptionStages, curse, buildPoints, lifestyle, abilityGroups, palette });
 
 /** @type {Map<string, () => unknown[]>} */
 const SEEDS = new Map();

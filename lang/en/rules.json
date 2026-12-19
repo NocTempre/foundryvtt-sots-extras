@@ -41,7 +41,6 @@
         "healOther": "Health or Morale a healing point restores to another",
         "healSelf": "Health or Morale a healing point restores to the healer",
         "healDivisor": "Healing in {band2} is divided by",
-        "buildInvestigative": "Investigative build points a new hero starts with",
         "buildGeneral": "General build points a new hero starts with",
         "buildTracks": "Build points split between Health and Morale",
         "buildTrackMin": "Health and Morale each start at least this high",
@@ -84,7 +83,8 @@
         "difficulty": {
           "Title": "Difficulty quick reference",
           "n": "Difficulty",
-          "name": "Name"
+          "name": "Name",
+          "example": "Example"
         },
         "healthBands": {
           "Title": "Health bands, unharmed first",
@@ -112,6 +112,44 @@
           "label": "Marks",
           "color": "Colour",
           "icon": "Icon (game-icons name or image path)"
+        },
+        "damageSteps": {
+          "Title": "Damage, step by step",
+          "name": "Step",
+          "adds": "What it adds",
+          "extra": "For extra targets"
+        },
+        "investigativeDamage": {
+          "Title": "Investigative points on an attack",
+          "name": "Ability",
+          "spend": "How the point helps",
+          "adds": "Boosts"
+        },
+        "corruptionArea": {
+          "Title": "Corruption on damage, by range",
+          "spend": "Points",
+          "single": "One target",
+          "point": "All at point-blank",
+          "close": "All within close",
+          "medium": "All within medium",
+          "long": "All within long"
+        },
+        "corruptionStages": {
+          "Title": "Stages of a corrupted place",
+          "stage": "Stage",
+          "effect": "Effect",
+          "heals": "Heals one stage in",
+          "cleanse": "Points to cleanse one stage"
+        },
+        "curse": {
+          "Title": "A curse's strength",
+          "name": "Circumstance",
+          "points": "Points"
+        },
+        "buildPoints": {
+          "Title": "Investigative build points by players",
+          "players": "Players",
+          "points": "Points"
         }
       },
       "Choice": {

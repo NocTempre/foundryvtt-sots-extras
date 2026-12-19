@@ -285,16 +285,25 @@ export function weaponOf(actor, key) {
  * Gives a foe its attacks, each a copy of the world's attack with its combat
  * ability and the foe's own bonus and damage. A foe that has attacks keeps them.
  * @param {any} actor the foe
- * @param {{ability: string, bonus: number, modifier: number, fixed: number, note?: string}[]} rows
+ * @param {{ability: string, bonus: number, modifier: number, fixed: number, note?: string, tracks?: string[]}[]} rows tracks: the ones a hit hurts, when not the ability's own
  */
 export async function giveAttacks(actor, rows) {
   if (!actor || actor.items.some((/** @type {any} */ i) => isAbilityItem(i, "attack")) || !rows.length) return;
+  await actor.createEmbeddedDocuments("Item", await attackItems(rows));
+}
+
+/**
+ * A foe's attacks as items to create: giveAttacks' rows.
+ * @param {Parameters<typeof giveAttacks>[1]} rows
+ * @returns {Promise<any[]>}
+ */
+export async function attackItems(rows) {
   const items = [];
   for (const row of rows) {
     const def = /** @type {any} */ (await attackDefinition(row.ability));
-    if (def) items.push(copyOf(def, { bonus: row.bonus, damage: { modifier: row.modifier, fixed: row.fixed }, note: row.note ?? "" }));
+    if (def) items.push(copyOf(def, { bonus: row.bonus, damage: { modifier: row.modifier, fixed: row.fixed }, note: row.note ?? "", ...(row.tracks ? { tracks: row.tracks } : {}) }));
   }
-  await actor.createEmbeddedDocuments("Item", items);
+  return items;
 }
 
 /**
@@ -308,13 +317,23 @@ export async function giveAttacks(actor, rows) {
  */
 export async function giveSpecials(actor, rows, book = "", label = "") {
   if (!actor || actor.items.some(isSpecial) || !rows.length) return;
+  await actor.createEmbeddedDocuments("Item", await specialItems(rows, book, label));
+}
+
+/**
+ * A foe's specials as items to create: giveSpecials' rows, in the book's order.
+ * @param {Parameters<typeof giveSpecials>[1]} rows
+ * @param {string} book
+ * @param {string} label
+ * @returns {Promise<any[]>}
+ */
+export async function specialItems(rows, book, label) {
   const items = [];
   for (const row of rows) {
     const def = /** @type {any} */ (await definitionFor("special", row.name, { cost: row.cost, note: row.note }, book, label));
-    // in the book's order
     if (def) items.push({ ...copyOf(def, row), sort: (items.length + 1) * 1000 });
   }
-  await actor.createEmbeddedDocuments("Item", items);
+  return items;
 }
 
 /**

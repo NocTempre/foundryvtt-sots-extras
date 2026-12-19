@@ -37,7 +37,7 @@ function landing(field) {
   const at = Number(row);
   if (!table || !column || !Number.isInteger(at) || at < 0 || (table.spec.fixed && at >= table.spec.fixed)) return null;
   if (table.spec.none?.[key ?? ""]?.includes(at)) return null;
-  if (column.type === "string") return { text: true };
+  if (column.type === "string" || column.type === "text") return { text: true };
   return column.type === "integer" || column.type === "number" ? { text: false } : null;
 }
 
@@ -45,7 +45,7 @@ const DIR = "register";
 const MAX = 60;
 const TOP = ["schema", "pdfjs", "book", "entries"];
 const TOP_OPTIONAL = ["layouts"];
-const BOOK = ["id", "label", "pages", "probe"];
+const BOOK = ["id", "label", "short", "folio", "pages", "probe"];
 const PROBE = ["page", "box", "text"];
 const LAYOUT = ["anchor", "fields"];
 const ANCHOR = ["text", "x", "y"];
@@ -120,9 +120,13 @@ for (const file of fs.existsSync(DIR) ? fs.readdirSync(DIR).filter((f) => f.ends
       if (e.crop) only(`${where} ${key} crop`, e.crop, BOX);
     } else if (e.kind === "adventure") {
       only(`${where} ${key}`, e, ["kind", "page", "flow", "leads"], ["clues"]);
-      only(`${where} ${key} flow`, e.flow, ["pages", "split", "top", "bottom", "headings"]);
+      only(`${where} ${key} flow`, e.flow, ["pages", "split", "top", "bottom", "headings"], ["left", "right", "omit"]);
       only(`${where} ${key} leads`, e.leads, ["scene", "leadIn", "leadOut"], ["kind"]);
-      if (e.clues) only(`${where} ${key} clues`, e.clues, ["scene", "general", "core", "ally", "follow", "any"], ["wild", "revelation"]);
+      if (e.clues) only(`${where} ${key} clues`, e.clues, ["scene", "general", "core", "ally", "follow", "any"], ["aliases", "wild", "revelation"]);
+    } else if (e.kind === "foes") {
+      // a run of stat blocks, read by their labels
+      only(`${where} ${key}`, e, ["kind", "page", "at"], ["world"]);
+      only(`${where} ${key} at`, e.at, ["pages", "split", "top", "bottom", "left", "right", "heading"], ["splits"]);
     } else if (e.kind === "rules") {
       only(`${where} ${key}`, e, ["kind", "page", "fields"]);
       for (const [field, op] of Object.entries(e.fields ?? {})) {

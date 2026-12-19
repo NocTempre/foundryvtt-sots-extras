@@ -8,7 +8,7 @@
 
 /** The types a column may hold. */
 /** @type {readonly string[]} */
-export const COLUMN_TYPES = Object.freeze(["string", "integer", "number", "boolean", "choice", "color", "list"]);
+export const COLUMN_TYPES = Object.freeze(["string", "text", "integer", "number", "boolean", "choice", "color", "list"]);
 
 /** A colour as a cell holds it: `#rrggbb`. */
 const COLOR = /^#[0-9a-f]{6}$/iu;
@@ -95,7 +95,9 @@ export function columnProblems(columns) {
 export function fits(column, value) {
   if (value === undefined || value === null || value === "") return true;
   switch (column.type) {
-    case "string": return typeof value === "string";
+    // text is a string of a sentence or more, edited in a box of its own lines
+    case "string":
+    case "text": return typeof value === "string";
     case "integer": return Number.isInteger(value);
     case "number": return typeof value === "number" && Number.isFinite(value);
     case "boolean": return typeof value === "boolean";

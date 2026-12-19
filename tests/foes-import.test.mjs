@@ -1,0 +1,54 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { attacksOf, foeBlocks, foeOf, modifiersOf, oneNameEach, poolsOf, specialsIn, trackOf } from "../scripts/importer/foes.mjs";
+
+const AT = { pages: /** @type {[number, number][]} */ ([[1, 1]]), split: 300, top: 60, bottom: 770, left: 30, right: 580, heading: 12.5 };
+const run = (/** @type {string} */ str, /** @type {number} */ x, /** @type {number} */ y, h = 10) => ({ str, x, y, w: str.length * 5, h });
+/** A column of lines, names written with a leading "#". */
+const column = (/** @type {string[]} */ lines, /** @type {number} */ x) => lines.map((l, i) => (l.startsWith("#") ? run(l.slice(1), x, 100 + i * 13, 14) : run(l, x, 100 + i * 13)));
+
+test("a run of pages is read as many foes, whatever the column breaks", () => {
+  const pages = { 1: [
+    ...column(["#Mill", "#Owl", "A bird of", "the night", "Defense –", "Health: Health Threshold 3, Health 4", "Abilities: Reserve 6", "Special", "Abilities: Flight, Dive (cost 2)", "Refresh Tokens: 1 It hoots"], 60),
+    ...column(["at dusk.", "#Baker", "Defense – Health: Health Threshold 4, Armor 1, Health 8"], 320),
+  ] };
+  const blocks = foeBlocks(pages, AT);
+  assert.deepEqual(blocks.map((b) => [b.name, b.tagline, b.lines.length]), [["Mill Owl", "A bird of the night", 4], ["Baker", "", 1]]);
+  const owl = foeOf(blocks[0]);
+  assert.deepEqual([owl.refresh, owl.notes, owl.specials.map((s) => s.name)], [1, ["It hoots at dusk."], ["Flight", "Dive"]]);
+  // the parts of the page under its name, a box a column, for the adventure's text to leave out
+  assert.deepEqual(blocks[0].boxes.map((b) => [b.page, b.x0, b.y0, b.y1]), [[1, 30, 124, 219], [1, 300, 98, 102]]);
+});
+
+test("a track: sizes, a conditional number left in words, and no track at all", () => {
+  assert.deepEqual(trackOf("Health Threshold 4, Armor 1, Health 8 per Hero", "health"), { none: false, threshold: 4, soak: 1, max: 8, perHero: true, left: "" });
+  const shield = trackOf("Health Threshold 4 (5 with a shield), Health 6", "health");
+  assert.deepEqual([shield.threshold, shield.max, Boolean(shield.left)], [4, 6, true]);
+  assert.deepEqual([trackOf("Morale Threshold nil", "morale").none, trackOf("Morale Threshold nil", "morale").max], [true, null]);
+  // an unread number is a miss, never 0
+  assert.equal(trackOf("Health Threshold 3", "health").max, null);
+});
+
+test("an offense line is one attack for each damage", () => {
+  assert.deepEqual(attacksOf("Offense – Warfare", "+2; Damage Modifier +1 (beak) or Damage Modifier –1 (claw)").map((a) => [a.bonus, a.modifier, a.note]), [[2, 1, "beak"], [2, -1, "claw"]]);
+  assert.deepEqual(attacksOf("Offense – Sorcery (song)", "+1; Fixed Damage 3, Morale")[0], { ability: "sorcery", bonus: 1, modifier: 0, fixed: 3, tracks: ["morale"], note: "song; Morale" });
+  assert.deepEqual(attacksOf("Offense – Sway", "see below"), []);
+});
+
+test("pools, specials and modifiers keep what no field holds", () => {
+  assert.deepEqual(poolsOf("Reserve 9, Stealth 4").pools, [{ name: "Reserve", n: 9 }, { name: "Stealth", n: 4 }]);
+  assert.deepEqual(specialsIn("Flight, Dive (cost 2 — at night), Roost (cost varies), possibly Song (cost 1)").specials, [
+    { name: "Flight", cost: null, note: "" },
+    { name: "Dive", cost: 2, note: "at night" },
+    { name: "Roost", cost: null, note: "cost varies" },
+    { name: "Song", cost: 1, note: "possibly" },
+  ]);
+  assert.deepEqual(modifiersOf("Alertness Modifier +1, Stealth Modifier –2"), { alertness: 1, stealth: -2, left: "" });
+  assert.equal(modifiersOf("Alertness Modifier +1, sees in the dark").left, "Alertness Modifier +1, sees in the dark");
+});
+
+test("a special goes by one name, and what it changes between is the foe's own note", () => {
+  assert.deepEqual(specialsIn("Moult between owl and baker").specials, [{ name: "Moult", cost: null, note: "between owl and baker" }]);
+  const foe = (/** @type {string} */ line) => foeOf({ page: 1, name: "", tagline: "", boxes: [], lines: [["Special Abilities", line]] });
+  assert.deepEqual(oneNameEach([foe("Hoot, Dive"), foe("Hooting"), foe("Hooting (cost 2)")]).map((f) => f.specials.map((s) => s.name)), [["Hooting", "Dive"], ["Hooting"], ["Hooting"]]);
+});

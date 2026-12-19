@@ -18,7 +18,7 @@ test("columnsOf: specs become columns; choices and item columns attach by key", 
 
 test("columnProblems: a sound set has none; bad keys, types, choices and nesting are named", () => {
   assert.deepEqual(columnProblems(columnsOf(GROUPS)), []);
-  assert.deepEqual(columnProblems(columnsOf({ id: "x", columns: ["a.b:string", "c:string", "c:string", "d:text", "e:choice", "f:list"] })), ["key", "dupe", "type", "choices", "items"]);
+  assert.deepEqual(columnProblems(columnsOf({ id: "x", columns: ["a.b:string", "c:string", "c:string", "d:words", "e:choice", "f:list"] })), ["key", "dupe", "type", "choices", "items"]);
   assert.deepEqual(columnProblems([{ key: "l", type: "list", items: [{ key: "m", type: "list" }] }]), ["items"]);
 });
 

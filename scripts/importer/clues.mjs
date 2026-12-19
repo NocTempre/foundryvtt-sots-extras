@@ -15,6 +15,7 @@
  * @property {string} ally an Allegiance that finds a clue, before its name
  * @property {string} follow the bullet glyph of a follow-up clue
  * @property {string} any every ability of a group finds it, the group's name in group 1
+ * @property {Record<string, string>} [aliases] other names the book prints for an ability, each with the sheet's name
  * @property {string[]} [wild] abilities, by name, that find a core clue in any scene
  * @property {string} [revelation] a section heading whose first paragraph says what the scene reveals
  */
@@ -79,7 +80,8 @@ export function clueHead(line, abilities, patterns) {
     return { abilities: [], allegiances: [], general: true, core: Boolean(core), together: false, ...split(after.replace(/^\s*:\s*/, "")) };
   }
   // longest names first, so "Know Monstrosities" is not read as a shorter one
-  const names = [...abilities].sort((a, b) => b.name.length - a.name.length).map((a) => ({ ...a, re: namePattern(a.name) }));
+  const also = Object.entries(patterns.aliases ?? {}).flatMap(([name, of]) => abilities.filter((a) => a.name === of).map((a) => ({ ...a, name })));
+  const names = [...abilities, ...also].sort((a, b) => b.name.length - a.name.length).map((a) => ({ ...a, re: namePattern(a.name) }));
   /** @type {string[]} */
   const found = [];
   /** @type {string[]} */
@@ -219,7 +221,7 @@ export function typedScenes(blocks, abilities, patterns, foes = []) {
  * A short, stable hash of a string (FNV-1a, in base 36).
  * @param {string} s
  */
-function hash(s) {
+export function hash(s) {
   let h = 0x811c9dc5;
   for (let i = 0; i < s.length; i++) {
     h ^= s.charCodeAt(i);

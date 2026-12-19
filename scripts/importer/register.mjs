@@ -38,7 +38,7 @@ export function linesIn(runs, box) {
  * @param {Box} box
  * @returns {Run[][]}
  */
-function rowsIn(runs, box) {
+export function rowsIn(runs, box) {
   const inside = runs
     .filter((r) => r.str.trim() && r.x >= box.x0 && r.x < box.x1 && r.y >= box.y0 && r.y <= box.y1)
     // a faux-bold run is printed twice in the same place: read it once
@@ -46,7 +46,11 @@ function rowsIn(runs, box) {
     .sort((a, b) => a.y - b.y || a.x - b.x);
   /** @type {Run[][]} */
   const rows = [];
+  // a small number beside the text is a footnote's mark, not part of what it says
+  const tallest = Math.max(...inside.map((r) => r.h));
+  const isMark = (/** @type {Run} */ r) => r.h < tallest * 0.7 && /^\d+$/.test(r.str.trim());
   for (const run of inside) {
+    if (isMark(run)) continue;
     const row = rows.at(-1);
     if (row && Math.abs(row[0].y - run.y) <= SAME_LINE) row.push(run);
     else rows.push([run]);
@@ -59,7 +63,7 @@ function rowsIn(runs, box) {
  * One row's runs as a line of text.
  * @param {Run[]} row
  */
-function lineOf(row) {
+export function lineOf(row) {
   let line = "";
   let end = -Infinity;
   for (const run of row) {

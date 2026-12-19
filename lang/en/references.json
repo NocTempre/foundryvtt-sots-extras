@@ -42,6 +42,27 @@
         "heal": "Healing received is divided by {n}.",
         "lasting": "Difficulties stay up by {n} until the adventure ends.",
         "out": "Out of the scene."
+      },
+      "damageSteps": {
+        "Title": "Damage, step by step"
+      },
+      "investigativeDamage": {
+        "Title": "Investigative points on an attack"
+      },
+      "corruptionArea": {
+        "Title": "Corruption on damage, by range"
+      },
+      "corruptionStages": {
+        "Title": "Stages of a corrupted place"
+      },
+      "curse": {
+        "Title": "A curse's strength"
+      },
+      "buildPoints": {
+        "Title": "Investigative build points by players"
+      },
+      "lifestyle": {
+        "Title": "Lifestyle levels"
       }
     }
   }

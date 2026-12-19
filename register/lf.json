@@ -4,6 +4,8 @@
   "book": {
     "id": "lf",
     "label": "Losing Face",
+    "short": "LF",
+    "folio": 1,
     "pages": 38,
     "probe": {
       "page": 1,

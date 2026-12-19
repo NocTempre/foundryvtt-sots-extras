@@ -1,0 +1,2 @@
+- The importer reads the core book: its rules values and tables, its bestiary and its adventure. Beside Losing Face, the core book's word stands; a value you changed stays yours.
+- Six more quick references: damage step by step, Investigative points on an attack, Corruption by range, the stages of a corrupted place, a curse's strength, and build points by players. Lifestyle levels and an example for each Difficulty join them.

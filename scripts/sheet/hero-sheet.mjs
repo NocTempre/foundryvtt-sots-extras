@@ -46,6 +46,7 @@ import { bandOf, edgesOf } from "../rules/bands.mjs";
 import { spendAdvance, spendsOffered } from "./advance.mjs";
 import { advancement, lifestyleLevels, wealthOf } from "./homes.mjs";
 import { pointsFor, tally } from "./build.mjs";
+import { startFrom, templates } from "./templates.mjs";
 import { giveOrigin, isOrigin } from "./origin.mjs";
 import { claimRefresh } from "../rules/refresh.mjs";
 import { noteOf as pageNote, noteUnder, refNote } from "./notes.mjs";
@@ -275,6 +276,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       resist: HeroSheet.#onResist,
       reload: HeroSheet.guard(HeroSheet.#onReload),
       wear: HeroSheet.guard(HeroSheet.#onWear),
+      startFrom: HeroSheet.guard(HeroSheet.#onStartFrom),
       removeOrigin: HeroSheet.guard(HeroSheet.#onRemoveOrigin),
       callName: HeroSheet.guard(HeroSheet.#onCallName),
       claimOwn: HeroSheet.guard(HeroSheet.#onClaimOwn),
@@ -1006,8 +1008,9 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
     const players = Math.max(0, Math.trunc(Number(sheet.buildPlayers) || 0));
     const tiers = getTable("heroTiers").filter((r) => r.name).map((r) => ({ ...r, picked: r.name === sheet.tier }));
     const lines = tally(ranks, rulesValues(), pointsFor(getTable("buildPoints"), players || seats), tiers.find((r) => r.picked));
-    if (!lines.length) return null;
-    return { lines: lines.map((l) => ({ ...l, over: l.have > l.of, label: game.i18n?.localize(`SOTS-EXTRAS.Homes.Build.${l.key}`) })), players: players || "", seats, tiers };
+    const starts = templates().map((r) => r.name);
+    if (!lines.length && !starts.length) return null;
+    return { starts, lines: lines.map((l) => ({ ...l, over: l.have > l.of, label: game.i18n?.localize(`SOTS-EXTRAS.Homes.Build.${l.key}`) })), players: players || "", seats, tiers };
   }
 
   /** The hero's true name is called on, once an adventure. */
@@ -1046,6 +1049,13 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
   /** @this {HeroSheet} */
   static async #onTakePoison(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
     await /** @type {any} */ (this.document).items.get(target.closest("[data-gear]")?.getAttribute("data-gear") ?? "")?.setFlag(MODULE_ID, "taken", true);
+  }
+
+  /** A new hero starts from the template picked beside the button. */
+  /** @this {HeroSheet} */
+  static async #onStartFrom(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    const pick = /** @type {HTMLSelectElement|null} */ (target.parentElement?.querySelector("select") ?? null);
+    if (pick?.value) await startFrom(this.document, pick.value);
   }
 
   /** Gear is put on or taken off; what it does counts while it is on. */

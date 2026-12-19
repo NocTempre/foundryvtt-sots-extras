@@ -180,6 +180,14 @@
           "color": "Colour",
           "icon": "Icon (game-icons name or image path)"
         },
+        "heroTemplates": {
+          "Title": "Templates for new heroes",
+          "name": "Template",
+          "told": "Description",
+          "tracks": "Health and Morale",
+          "allies": "Allegiances",
+          "abilities": "Abilities"
+        },
         "hazards": {
           "Title": "Falls and fire",
           "kind": "Hazard",

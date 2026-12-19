@@ -13,6 +13,15 @@
         {{#each build.tiers}}<option value="{{name}}" {{#if picked}}selected{{/if}}>{{name}}</option>{{/each}}
       </select></label>
     {{/if}}
+    {{#if build.starts}}
+    <span class="sots-build-start">
+      <select class="sots-lined" aria-label="{{localize 'SOTS-EXTRAS.Homes.Template.Pick'}}">
+        <option value="">{{localize "SOTS-EXTRAS.Homes.Template.Pick"}}</option>
+        {{#each build.starts}}<option value="{{this}}">{{this}}</option>{{/each}}
+      </select>
+      <button type="button" data-action="startFrom">{{localize "SOTS-EXTRAS.Homes.Template.Start"}}</button>
+    </span>
+    {{/if}}
   </div>
   {{/if}}
 </section>

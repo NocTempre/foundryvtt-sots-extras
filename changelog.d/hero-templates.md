@@ -1,0 +1,1 @@
+- A new hero can start from a template: pick one in the building tally and its ranks, Health, Morale and Allegiances go on the sheet, to change from there.

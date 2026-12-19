@@ -204,6 +204,16 @@
   width: 9rem;
 }
 
+.sots-extras .sots-build-start {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.sots-extras .sots-build-start > * {
+  width: auto;
+}
+
 .sots-extras .sots-build-line.is-over > b {
   color: var(--sots-extras-health);
 }

@@ -12,6 +12,7 @@ import buildPoints from "./tables/buildPoints.mjs";
 import corruptionArea from "./tables/corruptionArea.mjs";
 import corruptionStages from "./tables/corruptionStages.mjs";
 import curse from "./tables/curse.mjs";
+import heroTemplates from "./tables/heroTemplates.mjs";
 import heroTiers from "./tables/heroTiers.mjs";
 import damageSteps from "./tables/damageSteps.mjs";
 import dangerLevels from "./tables/dangerLevels.mjs";
@@ -37,7 +38,7 @@ import sorcerySteps from "./tables/sorcerySteps.mjs";
 export const RULES_SETTING = "rules";
 
 /** Every rules table, by id. */
-export const TABLES = /** @type {Record<string, TableSpec>} */ ({ difficulty, heroTiers, ranges, wards, healthBands, moraleBands, damageSteps, investigativeDamage, corruptionArea, corruptionStages, curse, howToPlay, heroSteps, investigativeList, generalList, sorcerySteps, buildPoints, dangerLevels, hazards, lifestyle, abilityGroups, palette });
+export const TABLES = /** @type {Record<string, TableSpec>} */ ({ difficulty, heroTiers, heroTemplates, ranges, wards, healthBands, moraleBands, damageSteps, investigativeDamage, corruptionArea, corruptionStages, curse, howToPlay, heroSteps, investigativeList, generalList, sorcerySteps, buildPoints, dangerLevels, hazards, lifestyle, abilityGroups, palette });
 
 /** @type {Map<string, () => unknown[]>} */
 const SEEDS = new Map();

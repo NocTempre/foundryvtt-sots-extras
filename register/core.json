@@ -5857,6 +5857,756 @@
             "y1": 716.4
           },
           "pattern": "of (\\d+)"
+        },
+        "heroTemplates.0.name": {
+          "op": "text",
+          "page": 61,
+          "box": {
+            "x0": 50,
+            "y0": 243.5,
+            "x1": 303,
+            "y1": 253.5
+          }
+        },
+        "heroTemplates.0.told": {
+          "op": "text",
+          "page": 61,
+          "box": {
+            "x0": 50,
+            "y0": 265.5,
+            "x1": 303,
+            "y1": 296
+          }
+        },
+        "heroTemplates.0.tracks": {
+          "op": "text",
+          "page": 61,
+          "box": {
+            "x0": 50,
+            "y0": 296,
+            "x1": 303,
+            "y1": 313.5
+          }
+        },
+        "heroTemplates.0.allies": {
+          "op": "text",
+          "page": 61,
+          "box": {
+            "x0": 50,
+            "y0": 313.5,
+            "x1": 303,
+            "y1": 352.5
+          }
+        },
+        "heroTemplates.0.abilities": {
+          "op": "text",
+          "page": 61,
+          "box": {
+            "x0": 50,
+            "y0": 352.5,
+            "x1": 303,
+            "y1": 453.5
+          }
+        },
+        "heroTemplates.1.name": {
+          "op": "text",
+          "page": 61,
+          "box": {
+            "x0": 50,
+            "y0": 477.5,
+            "x1": 303,
+            "y1": 487.5
+          }
+        },
+        "heroTemplates.1.told": {
+          "op": "text",
+          "page": 61,
+          "box": {
+            "x0": 50,
+            "y0": 499.5,
+            "x1": 303,
+            "y1": 547.5
+          }
+        },
+        "heroTemplates.1.tracks": {
+          "op": "text",
+          "page": 61,
+          "box": {
+            "x0": 50,
+            "y0": 547.5,
+            "x1": 303,
+            "y1": 563.6
+          }
+        },
+        "heroTemplates.1.allies": {
+          "op": "text",
+          "page": 61,
+          "box": {
+            "x0": 50,
+            "y0": 563.6,
+            "x1": 303,
+            "y1": 576.6
+          }
+        },
+        "heroTemplates.1.abilities": {
+          "op": "text",
+          "page": 61,
+          "box": {
+            "x0": 50,
+            "y0": 576.6,
+            "x1": 303,
+            "y1": 651.6
+          }
+        },
+        "heroTemplates.2.name": {
+          "op": "text",
+          "page": 62,
+          "box": {
+            "x0": 303,
+            "y0": 118.9,
+            "x1": 580,
+            "y1": 128.9
+          }
+        },
+        "heroTemplates.2.told": {
+          "op": "text",
+          "page": 62,
+          "box": {
+            "x0": 303,
+            "y0": 140.9,
+            "x1": 580,
+            "y1": 188.9
+          }
+        },
+        "heroTemplates.2.tracks": {
+          "op": "text",
+          "page": 62,
+          "box": {
+            "x0": 303,
+            "y0": 188.9,
+            "x1": 580,
+            "y1": 205
+          }
+        },
+        "heroTemplates.2.allies": {
+          "op": "text",
+          "page": 62,
+          "box": {
+            "x0": 303,
+            "y0": 205,
+            "x1": 580,
+            "y1": 231
+          }
+        },
+        "heroTemplates.2.abilities": {
+          "op": "text",
+          "page": 62,
+          "box": {
+            "x0": 303,
+            "y0": 231,
+            "x1": 580,
+            "y1": 306
+          }
+        },
+        "heroTemplates.3.name": {
+          "op": "text",
+          "page": 62,
+          "box": {
+            "x0": 303,
+            "y0": 330,
+            "x1": 580,
+            "y1": 340
+          }
+        },
+        "heroTemplates.3.told": {
+          "op": "text",
+          "page": 62,
+          "box": {
+            "x0": 303,
+            "y0": 352,
+            "x1": 580,
+            "y1": 374
+          }
+        },
+        "heroTemplates.3.tracks": {
+          "op": "text",
+          "page": 62,
+          "box": {
+            "x0": 303,
+            "y0": 374,
+            "x1": 580,
+            "y1": 390
+          }
+        },
+        "heroTemplates.3.allies": {
+          "op": "text",
+          "page": 62,
+          "box": {
+            "x0": 303,
+            "y0": 390,
+            "x1": 580,
+            "y1": 416
+          }
+        },
+        "heroTemplates.3.abilities": {
+          "op": "text",
+          "page": 62,
+          "box": {
+            "x0": 303,
+            "y0": 416,
+            "x1": 580,
+            "y1": 491
+          }
+        },
+        "heroTemplates.4.name": {
+          "op": "text",
+          "page": 62,
+          "box": {
+            "x0": 303,
+            "y0": 515,
+            "x1": 580,
+            "y1": 525
+          }
+        },
+        "heroTemplates.4.told": {
+          "op": "text",
+          "page": 62,
+          "box": {
+            "x0": 303,
+            "y0": 537,
+            "x1": 580,
+            "y1": 572
+          }
+        },
+        "heroTemplates.4.tracks": {
+          "op": "text",
+          "page": 62,
+          "box": {
+            "x0": 303,
+            "y0": 572,
+            "x1": 580,
+            "y1": 588.1
+          }
+        },
+        "heroTemplates.4.allies": {
+          "op": "text",
+          "page": 62,
+          "box": {
+            "x0": 303,
+            "y0": 588.1,
+            "x1": 580,
+            "y1": 614.1
+          }
+        },
+        "heroTemplates.4.abilities": {
+          "op": "text",
+          "page": 62,
+          "box": {
+            "x0": 303,
+            "y0": 614.1,
+            "x1": 580,
+            "y1": 689.1
+          }
+        },
+        "heroTemplates.5.name": {
+          "op": "text",
+          "page": 63,
+          "box": {
+            "x0": 50,
+            "y0": 118.9,
+            "x1": 303,
+            "y1": 128.9
+          }
+        },
+        "heroTemplates.5.told": {
+          "op": "text",
+          "page": 63,
+          "box": {
+            "x0": 50,
+            "y0": 140.9,
+            "x1": 303,
+            "y1": 175.9
+          }
+        },
+        "heroTemplates.5.tracks": {
+          "op": "text",
+          "page": 63,
+          "box": {
+            "x0": 50,
+            "y0": 175.9,
+            "x1": 303,
+            "y1": 192
+          }
+        },
+        "heroTemplates.5.allies": {
+          "op": "text",
+          "page": 63,
+          "box": {
+            "x0": 50,
+            "y0": 192,
+            "x1": 303,
+            "y1": 218
+          }
+        },
+        "heroTemplates.5.abilities": {
+          "op": "text",
+          "page": 63,
+          "box": {
+            "x0": 50,
+            "y0": 218,
+            "x1": 303,
+            "y1": 306
+          }
+        },
+        "heroTemplates.6.name": {
+          "op": "text",
+          "page": 63,
+          "box": {
+            "x0": 50,
+            "y0": 330,
+            "x1": 303,
+            "y1": 340
+          }
+        },
+        "heroTemplates.6.told": {
+          "op": "text",
+          "page": 63,
+          "box": {
+            "x0": 50,
+            "y0": 352,
+            "x1": 303,
+            "y1": 387
+          }
+        },
+        "heroTemplates.6.tracks": {
+          "op": "text",
+          "page": 63,
+          "box": {
+            "x0": 50,
+            "y0": 387,
+            "x1": 303,
+            "y1": 403
+          }
+        },
+        "heroTemplates.6.allies": {
+          "op": "text",
+          "page": 63,
+          "box": {
+            "x0": 50,
+            "y0": 403,
+            "x1": 303,
+            "y1": 429
+          }
+        },
+        "heroTemplates.6.abilities": {
+          "op": "text",
+          "page": 63,
+          "box": {
+            "x0": 50,
+            "y0": 429,
+            "x1": 303,
+            "y1": 517
+          }
+        },
+        "heroTemplates.7.name": {
+          "op": "text",
+          "page": 63,
+          "box": {
+            "x0": 50,
+            "y0": 541,
+            "x1": 303,
+            "y1": 551
+          }
+        },
+        "heroTemplates.7.told": {
+          "op": "text",
+          "page": 63,
+          "box": {
+            "x0": 50,
+            "y0": 563,
+            "x1": 303,
+            "y1": 598
+          }
+        },
+        "heroTemplates.7.tracks": {
+          "op": "text",
+          "page": 63,
+          "box": {
+            "x0": 50,
+            "y0": 598,
+            "x1": 303,
+            "y1": 614.1
+          }
+        },
+        "heroTemplates.7.allies": {
+          "op": "text",
+          "page": 63,
+          "box": {
+            "x0": 50,
+            "y0": 614.1,
+            "x1": 303,
+            "y1": 627.1
+          }
+        },
+        "heroTemplates.7.abilities": {
+          "op": "text",
+          "page": 63,
+          "box": {
+            "x0": 50,
+            "y0": 627.1,
+            "x1": 303,
+            "y1": 715.1
+          }
+        },
+        "heroTemplates.8.name": {
+          "op": "text",
+          "page": 63,
+          "box": {
+            "x0": 303,
+            "y0": 118.9,
+            "x1": 580,
+            "y1": 128.9
+          }
+        },
+        "heroTemplates.8.told": {
+          "op": "text",
+          "page": 63,
+          "box": {
+            "x0": 303,
+            "y0": 140.9,
+            "x1": 580,
+            "y1": 175.9
+          }
+        },
+        "heroTemplates.8.tracks": {
+          "op": "text",
+          "page": 63,
+          "box": {
+            "x0": 303,
+            "y0": 175.9,
+            "x1": 580,
+            "y1": 192
+          }
+        },
+        "heroTemplates.8.allies": {
+          "op": "text",
+          "page": 63,
+          "box": {
+            "x0": 303,
+            "y0": 192,
+            "x1": 580,
+            "y1": 218
+          }
+        },
+        "heroTemplates.8.abilities": {
+          "op": "text",
+          "page": 63,
+          "box": {
+            "x0": 303,
+            "y0": 218,
+            "x1": 580,
+            "y1": 306
+          }
+        },
+        "heroTemplates.9.name": {
+          "op": "text",
+          "page": 63,
+          "box": {
+            "x0": 303,
+            "y0": 330,
+            "x1": 580,
+            "y1": 340
+          }
+        },
+        "heroTemplates.9.told": {
+          "op": "text",
+          "page": 63,
+          "box": {
+            "x0": 303,
+            "y0": 352,
+            "x1": 580,
+            "y1": 387
+          }
+        },
+        "heroTemplates.9.tracks": {
+          "op": "text",
+          "page": 63,
+          "box": {
+            "x0": 303,
+            "y0": 387,
+            "x1": 580,
+            "y1": 403
+          }
+        },
+        "heroTemplates.9.allies": {
+          "op": "text",
+          "page": 63,
+          "box": {
+            "x0": 303,
+            "y0": 403,
+            "x1": 580,
+            "y1": 429
+          }
+        },
+        "heroTemplates.9.abilities": {
+          "op": "text",
+          "page": 63,
+          "box": {
+            "x0": 303,
+            "y0": 429,
+            "x1": 580,
+            "y1": 504
+          }
+        },
+        "heroTemplates.10.name": {
+          "op": "text",
+          "page": 63,
+          "box": {
+            "x0": 303,
+            "y0": 528,
+            "x1": 580,
+            "y1": 538
+          }
+        },
+        "heroTemplates.10.told": {
+          "op": "text",
+          "page": 63,
+          "box": {
+            "x0": 303,
+            "y0": 550,
+            "x1": 580,
+            "y1": 585
+          }
+        },
+        "heroTemplates.10.tracks": {
+          "op": "text",
+          "page": 63,
+          "box": {
+            "x0": 303,
+            "y0": 585,
+            "x1": 580,
+            "y1": 601.1
+          }
+        },
+        "heroTemplates.10.allies": {
+          "op": "text",
+          "page": 63,
+          "box": {
+            "x0": 303,
+            "y0": 601.1,
+            "x1": 580,
+            "y1": 627.1
+          }
+        },
+        "heroTemplates.10.abilities": {
+          "op": "text",
+          "page": 63,
+          "box": {
+            "x0": 303,
+            "y0": 627.1,
+            "x1": 580,
+            "y1": 702.1
+          }
+        },
+        "heroTemplates.11.name": {
+          "op": "text",
+          "page": 64,
+          "box": {
+            "x0": 50,
+            "y0": 119.1,
+            "x1": 303,
+            "y1": 129.1
+          }
+        },
+        "heroTemplates.11.told": {
+          "op": "text",
+          "page": 64,
+          "box": {
+            "x0": 50,
+            "y0": 141.1,
+            "x1": 303,
+            "y1": 176.1
+          }
+        },
+        "heroTemplates.11.tracks": {
+          "op": "text",
+          "page": 64,
+          "box": {
+            "x0": 50,
+            "y0": 176.1,
+            "x1": 303,
+            "y1": 192.1
+          }
+        },
+        "heroTemplates.11.allies": {
+          "op": "text",
+          "page": 64,
+          "box": {
+            "x0": 50,
+            "y0": 192.1,
+            "x1": 303,
+            "y1": 218.1
+          }
+        },
+        "heroTemplates.11.abilities": {
+          "op": "text",
+          "page": 64,
+          "box": {
+            "x0": 50,
+            "y0": 218.1,
+            "x1": 303,
+            "y1": 293.1
+          }
+        },
+        "heroTemplates.12.name": {
+          "op": "text",
+          "page": 64,
+          "box": {
+            "x0": 50,
+            "y0": 317.1,
+            "x1": 303,
+            "y1": 327.1
+          }
+        },
+        "heroTemplates.12.told": {
+          "op": "text",
+          "page": 64,
+          "box": {
+            "x0": 50,
+            "y0": 339.1,
+            "x1": 303,
+            "y1": 374.1
+          }
+        },
+        "heroTemplates.12.tracks": {
+          "op": "text",
+          "page": 64,
+          "box": {
+            "x0": 50,
+            "y0": 374.1,
+            "x1": 303,
+            "y1": 390.2
+          }
+        },
+        "heroTemplates.12.allies": {
+          "op": "text",
+          "page": 64,
+          "box": {
+            "x0": 50,
+            "y0": 390.2,
+            "x1": 303,
+            "y1": 416.2
+          }
+        },
+        "heroTemplates.12.abilities": {
+          "op": "text",
+          "page": 64,
+          "box": {
+            "x0": 50,
+            "y0": 416.2,
+            "x1": 303,
+            "y1": 491.2
+          }
+        },
+        "heroTemplates.13.name": {
+          "op": "text",
+          "page": 64,
+          "box": {
+            "x0": 303,
+            "y0": 119.1,
+            "x1": 580,
+            "y1": 129.1
+          }
+        },
+        "heroTemplates.13.told": {
+          "op": "text",
+          "page": 64,
+          "box": {
+            "x0": 303,
+            "y0": 141.1,
+            "x1": 580,
+            "y1": 176.1
+          }
+        },
+        "heroTemplates.13.tracks": {
+          "op": "text",
+          "page": 64,
+          "box": {
+            "x0": 303,
+            "y0": 176.1,
+            "x1": 580,
+            "y1": 192.1
+          }
+        },
+        "heroTemplates.13.allies": {
+          "op": "text",
+          "page": 64,
+          "box": {
+            "x0": 303,
+            "y0": 192.1,
+            "x1": 580,
+            "y1": 218.1
+          }
+        },
+        "heroTemplates.13.abilities": {
+          "op": "text",
+          "page": 64,
+          "box": {
+            "x0": 303,
+            "y0": 218.1,
+            "x1": 580,
+            "y1": 293.1
+          }
+        },
+        "heroTemplates.14.name": {
+          "op": "text",
+          "page": 64,
+          "box": {
+            "x0": 303,
+            "y0": 317.1,
+            "x1": 580,
+            "y1": 327.1
+          }
+        },
+        "heroTemplates.14.told": {
+          "op": "text",
+          "page": 64,
+          "box": {
+            "x0": 303,
+            "y0": 339.1,
+            "x1": 580,
+            "y1": 387.1
+          }
+        },
+        "heroTemplates.14.tracks": {
+          "op": "text",
+          "page": 64,
+          "box": {
+            "x0": 303,
+            "y0": 387.1,
+            "x1": 580,
+            "y1": 403.2
+          }
+        },
+        "heroTemplates.14.allies": {
+          "op": "text",
+          "page": 64,
+          "box": {
+            "x0": 303,
+            "y0": 403.2,
+            "x1": 580,
+            "y1": 429.2
+          }
+        },
+        "heroTemplates.14.abilities": {
+          "op": "text",
+          "page": 64,
+          "box": {
+            "x0": 303,
+            "y0": 429.2,
+            "x1": 580,
+            "y1": 504.2
+          }
         }
       }
     },

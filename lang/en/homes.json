@@ -44,6 +44,13 @@
         "Cost": "Cost",
         "Hint": "Advancement points earned in play, and what each was spent on"
       },
+      "Template": {
+        "Pick": "Start from a template",
+        "Start": "Start",
+        "Title": "Start from {name}",
+        "Sure": "This writes over the ranks and Allegiances {name} has now.",
+        "Missed": "Not on this sheet: {list}"
+      },
       "Build": {
         "Title": "Building the hero",
         "Hint": "The ranks on this sheet beside the points the rules give. It goes once the hero has Advancement points.",

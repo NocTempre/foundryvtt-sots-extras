@@ -12,9 +12,6 @@ import { MODULE_ID } from "../sheet/pack.mjs";
 import { inTurn } from "../sheet/writes.mjs";
 import { againstHeroes, stepAgainst } from "./against.mjs";
 import { bandColumns } from "./bands.mjs";
-import { betweenOffered, openBetween } from "./between.mjs";
-import { contest, contestsOffered, openContest } from "./contest.mjs";
-import { hazardsOffered, openHazards } from "./hazards.mjs";
 import { needs, pageOf, rulesValues } from "./rules.mjs";
 import { columnsOf } from "./table-schema.mjs";
 import { getTable, RULES_SETTING, TABLES } from "./table-store.mjs";
@@ -172,7 +169,7 @@ function syncGroup() {
 }
 
 /**
- * The quick references' group in Foundry's scene controls, a toggle for each panel.
+ * The quick references' group in Foundry's scene controls, a toggle for each panel; the scene's tools are on the screen's group.
  * @param {any} controls
  */
 function group(controls) {
@@ -180,10 +177,6 @@ function group(controls) {
     name: id, title: `SOTS-EXTRAS.Reference.${id}.Title`, icon: `fa-solid ${icon}`, order, toggle: true, active: Boolean(panel(id)?.rendered),
     onChange: (/** @type {Event} */ _event, /** @type {boolean} */ active) => void (active ? new ReferenceApp(id).render({ force: true }) : panel(id)?.close()),
   }]));
-  // contests and chases are the GM's to start, and every seat's to look at while one runs
-  if (contest() || (game.user?.isGM && contestsOffered())) tools.contest = /** @type {any} */ ({ name: "contest", title: "SOTS-EXTRAS.Contest.Title", icon: "fa-solid fa-person-running", order: 50, button: true, onChange: () => void openContest() });
-  if (game.user?.isGM && betweenOffered()) tools.between = /** @type {any} */ ({ name: "between", title: "SOTS-EXTRAS.Between.Title", icon: "fa-solid fa-bed", order: 51, button: true, onChange: () => void openBetween() });
-  if (game.user?.isGM && hazardsOffered()) tools.hazards = /** @type {any} */ ({ name: "hazards", title: "SOTS-EXTRAS.Hazard.Title", icon: "fa-solid fa-fire", order: 52, button: true, onChange: () => void openHazards() });
   controls[GROUP] = { name: GROUP, title: "SOTS-EXTRAS.Reference.Title", icon: "fa-solid fa-table-list", order: 100, visible: true, tools };
 }
 

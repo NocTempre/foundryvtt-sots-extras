@@ -16,6 +16,9 @@
  * adventure journal.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
+import { betweenOffered, openBetween } from "../rules/between.mjs";
+import { contest, contestsOffered, openContest } from "../rules/contest.mjs";
+import { hazardsOffered, openHazards } from "../rules/hazards.mjs";
 import { ABILITIES, abilityKey } from "../sheet/abilities.mjs";
 import { read } from "../sheet/lists.mjs";
 import { allegianceName } from "../adventure/allegiances.mjs";
@@ -1384,6 +1387,10 @@ function railGroup(controls) {
     const label = !gm && pane === "clues" ? "leads" : pane;
     tools[pane] = { name: pane, title: `SOTS-EXTRAS.Screen.Tool.${label}`, icon: `fa-solid ${icon}`, order: Object.keys(tools).length, toggle: true, active: screen()?.pane === pane, onChange: () => void screen()?.togglePane(pane) };
   }
+  // the scene's own tools, after its drawers: contests and chases are the GM's to start, and every seat's to look at while one runs
+  if (contest() || (gm && contestsOffered())) tools.contest = { name: "contest", title: "SOTS-EXTRAS.Contest.Title", icon: "fa-solid fa-person-running", order: Object.keys(tools).length, button: true, onChange: () => void openContest() };
+  if (gm && betweenOffered()) tools.between = { name: "between", title: "SOTS-EXTRAS.Between.Title", icon: "fa-solid fa-bed", order: Object.keys(tools).length, button: true, onChange: () => void openBetween() };
+  if (gm && hazardsOffered()) tools.hazards = { name: "hazards", title: "SOTS-EXTRAS.Hazard.Title", icon: "fa-solid fa-fire", order: Object.keys(tools).length, button: true, onChange: () => void openHazards() };
   controls[RAIL] = { name: RAIL, title: "SOTS-EXTRAS.Screen.Title", icon: "fa-solid fa-masks-theater", order: 99, visible: true, activeTool: "stage", tools, onChange: () => setTimeout(syncRail) };
 }
 

@@ -35,7 +35,7 @@
   <button type="button" data-action="beatRemove" aria-label="{{localize "SOTS-EXTRAS.Dashboard.BeatRemove"}}" data-tooltip="{{localize "SOTS-EXTRAS.Dashboard.BeatRemove"}}"><i class="fa-solid fa-trash"></i></button>
   {{/if}}
   <button type="button" data-action="beatAdd" aria-label="{{localize "SOTS-EXTRAS.Dashboard.BeatAdd"}}" data-tooltip="{{localize "SOTS-EXTRAS.Dashboard.BeatAdd"}}"><i class="fa-solid fa-plus"></i>{{#unless beat}} {{localize "SOTS-EXTRAS.Dashboard.BeatAdd"}}{{/unless}}</button>
-  {{#if beat}}{{#if (or beat.editing (not beat.note))}}<textarea class="sots-screen-beat-note" data-beat-field="note" rows="2" placeholder="{{localize "SOTS-EXTRAS.Dashboard.BeatNoteHint"}}">{{beat.note}}</textarea>{{else}}<div class="sots-screen-beat-note sots-screen-beat-text">{{{beat.html}}}</div>{{/if}}{{/if}}
+  {{#if beat}}{{#if (or beat.editing (not beat.note))}}<textarea class="sots-screen-beat-note" data-beat-field="note" rows="2" placeholder="{{localize "SOTS-EXTRAS.Dashboard.BeatNoteHint"}}">{{beat.note}}</textarea>{{else}}<div class="sots-screen-beat-note sots-screen-beat-text">{{{beat.html}}}</div>{{/if}}<div class="sots-screen-split" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="{{localize "SOTS-EXTRAS.Dashboard.NoteSplit"}}" data-tooltip="{{localize "SOTS-EXTRAS.Dashboard.NoteSplit"}}"></div>{{/if}}
 </div>
 {{#if revelation}}<p class="sots-screen-revelation"><b>{{localize "SOTS-EXTRAS.Screen.Revelation"}}</b> {{revelation}}</p>{{/if}}
 {{#if looking}}

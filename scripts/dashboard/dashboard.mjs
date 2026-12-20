@@ -720,12 +720,28 @@ export class DashboardApp extends RedrawsParts(HandlebarsApplicationMixin(Applic
       const f = /** @type {HTMLInputElement|HTMLTextAreaElement} */ (field);
       f.addEventListener("change", () => void this.#editBeats((list, at) => list.map((b, i) => (i === at ? { ...b, [String(f.dataset.beatField)]: f.value } : b))));
     }
-    // the beat note keeps the height the GM dragged it to, through every redraw
-    const note = /** @type {HTMLTextAreaElement|null} */ (part.querySelector(".sots-screen-beat-note"));
+    // the split under the beat note shares the drawer: dragged, or stepped with the arrow keys, and kept through every redraw
+    const note = /** @type {HTMLElement|null} */ (part.querySelector(".sots-screen-beat-note"));
+    const split = /** @type {HTMLElement|null} */ (part.querySelector(".sots-screen-split"));
     if (note) {
       if (this.#noteHeight) note.style.height = this.#noteHeight;
-      note.addEventListener("pointerup", () => {
-        if (note.style.height) this.#noteHeight = note.style.height;
+      const size = (/** @type {number} */ px) => {
+        this.#noteHeight = `${Math.max(48, Math.round(px))}px`;
+        note.style.height = this.#noteHeight;
+      };
+      split?.addEventListener("pointerdown", (event) => {
+        const from = event.clientY;
+        const start = note.getBoundingClientRect().height;
+        split.setPointerCapture(event.pointerId);
+        const move = (/** @type {PointerEvent} */ e) => size(start + e.clientY - from);
+        split.addEventListener("pointermove", move);
+        split.addEventListener("pointerup", () => split.removeEventListener("pointermove", move), { once: true });
+      });
+      split?.addEventListener("keydown", (event) => {
+        const step = { ArrowUp: -16, ArrowDown: 16 }[event.key];
+        if (!step) return;
+        event.preventDefault();
+        size(note.getBoundingClientRect().height + step);
       });
     }
     for (const field of /** @type {NodeListOf<HTMLInputElement>} */ (part.querySelectorAll("[data-montage]"))) {

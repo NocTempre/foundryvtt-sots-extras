@@ -127,7 +127,7 @@ export class RulesApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     id: "sots-extras-rules",
     tag: "form",
-    classes: ["sots-extras", "sots-rules"],
+    classes: ["sots-extras", "sots-frame", "sots-rules"],
     window: { title: "SOTS-EXTRAS.Rules.Title", resizable: true },
     position: { width: 520, height: "auto" },
     form: { handler: RulesApp.#onSubmit, closeOnSubmit: true },

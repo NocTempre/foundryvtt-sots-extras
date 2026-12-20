@@ -1,35 +1,7 @@
 /*
- * The quick reference panels, after the book's own: a dark banner with the
- * title in an uncial face (the window's header, so it is also what drags it),
- * blue heads, ruled columns and leaf-marked lines on the pale page.
+ * The quick reference panels' pages, after the book's own: blue heads, ruled
+ * columns and leaf-marked lines. Their window is the shared frame (frame.css).
  */
-.sots-extras.sots-reference {
-  --sots-extras-head: #2f55a5;
-  --sots-extras-head-soft: #5468ab;
-  --sots-extras-banner: #1d252c;
-
-  border: 2px solid var(--sots-extras-banner);
-}
-
-.sots-extras.sots-reference .window-header {
-  background: var(--sots-extras-banner);
-  color: var(--sots-extras-cream);
-  border-bottom: 3px double var(--sots-extras-paper-deep);
-}
-
-.sots-extras.sots-reference .window-title {
-  font-family: "Uncial Antiqua", "EB Garamond", serif;
-  font-size: 1.125rem;
-}
-
-.sots-extras.sots-reference .window-content {
-  padding: 0.5rem;
-  background: var(--sots-extras-paper);
-  color: var(--sots-extras-text);
-  font-family: "EB Garamond", Georgia, serif;
-  font-size: 1rem;
-}
-
 .sots-extras.sots-reference table {
   width: 100%;
   margin: 0;

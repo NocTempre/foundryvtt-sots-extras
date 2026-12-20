@@ -1306,7 +1306,7 @@ async function held() {
 export class ImporterApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     id: "sots-extras-importer",
-    classes: ["sots-extras", "sots-importer"],
+    classes: ["sots-extras", "sots-frame", "sots-importer"],
     window: { title: "SOTS-EXTRAS.Import.Title", resizable: true },
     position: { width: 820, height: "auto" },
     actions: { begin: ImporterApp.#onBegin, fetch: ImporterApp.#onFetch, save: ImporterApp.#onSave, shelf: ImporterApp.#onShelf, review: ImporterApp.#onReview, select: ImporterApp.#onSelect, toggle: ImporterApp.#onToggle, import: ImporterApp.#onImport, takeOut: ImporterApp.#onTakeOut },

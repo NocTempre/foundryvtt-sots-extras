@@ -42,6 +42,7 @@
   "styles": [
     "styles/fonts.css",
     "styles/sots-extras.css",
+    "styles/frame.css",
     "styles/sheet.css",
     "styles/dashboard.css",
     "styles/picture.css",

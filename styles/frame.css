@@ -1,0 +1,41 @@
+/*
+ * The module's one window frame, shared by the quick references and every
+ * panel and small sheet: a dark banner with the title in an uncial face (the
+ * header, so it is also what drags it), the pale page under it, a scroll bar
+ * when the page runs long and a drag corner to size it.
+ */
+.sots-extras.sots-frame {
+  --sots-extras-head: #2f55a5;
+  --sots-extras-head-soft: #5468ab;
+  --sots-extras-banner: #1d252c;
+
+  border: 2px solid var(--sots-extras-banner);
+}
+
+.sots-extras.sots-frame .window-header {
+  background: var(--sots-extras-banner);
+  color: var(--sots-extras-cream);
+  border-bottom: 3px double var(--sots-extras-paper-deep);
+}
+
+.sots-extras.sots-frame .window-title {
+  font-family: "Uncial Antiqua", "EB Garamond", serif;
+  font-size: 1.125rem;
+}
+
+.sots-extras.sots-frame .window-content {
+  overflow-y: auto;
+  padding: 0.5rem;
+  background: var(--sots-extras-paper);
+  color: var(--sots-extras-text);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 1rem;
+  scrollbar-color: var(--sots-extras-banner) transparent;
+  scrollbar-width: thin;
+}
+
+/* the drag corner, in ink over the page so it shows */
+.sots-extras.sots-frame .window-resize-handle {
+  z-index: 1;
+  color: var(--sots-extras-banner);
+}

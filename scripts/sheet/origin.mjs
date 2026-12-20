@@ -107,7 +107,7 @@ export async function giveOrigin(actor, def) {
 /** An origin's sheet: its kind, links, numbers, note and page. */
 export class OriginSheet extends KeepsTyping(HandlebarsApplicationMixin(foundry.applications.sheets.ItemSheetV2)) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
-    classes: ["sots-extras", "sots-clue", "sots-origin-sheet"],
+    classes: ["sots-extras", "sots-frame", "sots-clue", "sots-origin-sheet"],
     position: { width: 440, height: "auto" },
     window: { resizable: true },
     form: { submitOnChange: true },

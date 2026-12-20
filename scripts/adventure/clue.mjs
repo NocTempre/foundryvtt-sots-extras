@@ -100,7 +100,7 @@ export function clueName(clue, nameOf) {
 /** The clue's sheet: every field the GM may change, the lists one name a line. */
 export class ClueSheet extends KeepsTyping(HandlebarsApplicationMixin(foundry.applications.sheets.ItemSheetV2)) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
-    classes: ["sots-extras", "sots-clue"],
+    classes: ["sots-extras", "sots-frame", "sots-clue"],
     position: { width: 480, height: "auto" },
     window: { resizable: true },
     form: { submitOnChange: true },

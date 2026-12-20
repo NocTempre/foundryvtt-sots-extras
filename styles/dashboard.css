@@ -176,7 +176,7 @@
   display: flex;
 }
 
-/* a drawer is as tall as what it lists, up to the room there is */
+/* a drawer is as tall as what it lists, up to the room there is; a window too, its corner drags it to the size wanted and its list scrolls */
 .sots-extras.sots-dashboard .sots-screen-drawer section[data-pane] {
   display: flex;
   flex: 1;
@@ -184,9 +184,11 @@
   align-self: flex-start;
   min-width: 0;
   max-height: 100%;
+  overflow: hidden;
   padding: 0.5rem 0.75rem;
   background: var(--sots-extras-paper);
   box-shadow: 0 0.25rem 1rem var(--sots-extras-shadow);
+  resize: both;
 }
 
 .sots-extras.sots-dashboard .sots-screen-drawer section[data-pane].is-folded {

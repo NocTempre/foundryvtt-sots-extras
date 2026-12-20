@@ -109,7 +109,7 @@ const wide = (/** @type {string} */ id) => TABLES[id]?.reference?.layout === "ba
 /** One quick reference's panel. */
 class ReferenceApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
-    classes: ["sots-extras", "sots-reference"],
+    classes: ["sots-extras", "sots-frame", "sots-reference"],
     window: { resizable: true, minimizable: true },
     position: { height: "auto" },
     actions: { spend: { handler: ReferenceApp.#onSpend, buttons: [0, 2] } },

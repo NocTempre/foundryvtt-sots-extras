@@ -112,7 +112,7 @@ export async function startContest() {
 class ContestApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     id: ID,
-    classes: ["sots-extras", "sots-reference", "sots-contest"],
+    classes: ["sots-extras", "sots-frame", "sots-reference", "sots-contest"],
     window: { title: "SOTS-EXTRAS.Contest.Title", icon: "fa-solid fa-person-running", resizable: true, minimizable: true },
     position: { width: 620, height: "auto" },
     actions: { roll: ContestApp.#onRoll, act: ContestApp.#onAct, out: ContestApp.#onOut, end: ContestApp.#onEnd },

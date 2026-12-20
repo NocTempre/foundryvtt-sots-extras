@@ -106,7 +106,7 @@ export const sourceOf = (item) => String(item.getFlag(MODULE_ID, "source") ?? ""
 /** An ability item's sheet: its name, kind, the fields its kind uses, and the page that describes it. */
 export class AbilityItemSheet extends KeepsTyping(HandlebarsApplicationMixin(foundry.applications.sheets.ItemSheetV2)) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
-    classes: ["sots-extras", "sots-clue", "sots-ability-sheet"],
+    classes: ["sots-extras", "sots-frame", "sots-clue", "sots-ability-sheet"],
     position: { width: 420, height: "auto" },
     window: { resizable: true },
     form: { submitOnChange: true },

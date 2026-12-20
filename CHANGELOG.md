@@ -1,5 +1,33 @@
 # Changelog
 
+## 2026.12.19.3
+
+Each adventure opens on a title scene, and the scene screen's panels share one
+look. Import a book again to give a world you have already its title scene and
+linked people; the book's own clue text is written again with it.
+
+- Each adventure opens on a title scene, scene 0, with the book's cover behind
+  it, the heroes' portraits along its foot and the book's Starting the Game
+  questions. The GM answers them on the screen and every player reads the
+  answers; an answer stays when the book is imported again. An adventure begun
+  from the scene screen opens on one too, for the GM to add questions to.
+- The core book's adventure is named Corpse Astray, in its journal, scenes and
+  clues. An imported adventure's clues get a folder of their own, apart from the
+  foe specials.
+- The named people of an imported adventure place linked tokens (Link Actor
+  Data), so what happens to a token shows on its sheet; other foes keep a Health
+  of their own for each token.
+- A cast portrait says whether players see its token, and a click hides or
+  reveals it.
+- Contests, the time between scenes and hazards are tools on the scene screen's
+  rail; the quick references have a group to themselves.
+- The quick references, the importer and the module's other panels share one
+  window frame, with a scroll bar when a page runs long and a corner to drag.
+  The scene screen's drawers have a corner to drag too.
+- The beat note and the clues share the drawer, at a bar you drag or step with
+  the arrow keys.
+- The links in the beat note have their colour.
+
 ## 2026.12.19.2
 
 More of the core book's rules run themselves. As ever, each waits for its

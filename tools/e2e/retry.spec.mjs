@@ -78,8 +78,8 @@ test("a failed test is tried again for more points, and a blinded hero meets hig
     await gm.evaluate(() => /** @type {any} */ (game).settings.set("sots-extras", "rules", { blindNear: 2, blindLost: 7 }));
     const hazards = gm.locator(".sots-hazard-dialog");
     const set = async (/** @type {boolean} */ on) => {
-      await expect.poll(() => gm.evaluate(() => "hazards" in /** @type {any} */ (globalThis).ui.controls.controls.sotsReferences.tools)).toBe(true);
-      await gm.evaluate(() => { /** @type {any} */ (globalThis).ui.controls.controls.sotsReferences.tools.hazards.onChange(new Event("x")); });
+      await expect.poll(() => gm.evaluate(() => "hazards" in /** @type {any} */ (globalThis).ui.controls.controls.sotsScreen.tools)).toBe(true);
+      await gm.evaluate(() => { /** @type {any} */ (globalThis).ui.controls.controls.sotsScreen.tools.hazards.onChange(new Event("x")); });
       await hazards.locator("[name=what]").selectOption("blind");
       for (const name of ["Hero", "foe"]) await hazards.locator("label.checkbox", { hasText: name }).locator("input").setChecked(on);
       if (on) await hazards.screenshot({ path: `${SHOTS}/blind-hazards.png` });

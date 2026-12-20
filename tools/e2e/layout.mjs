@@ -28,12 +28,18 @@ export function unreadable(page, selectors) {
         }
         // a box that scrolls may hold it out of view: it is still there to read; one that only hides cuts it off
         let scrolled = false;
+        // what shows of it: no further than the box it scrolls in, so a box around both is held to that much
+        let { top, bottom } = r;
         for (let up = el.parentElement; up && up !== document.body; up = up.parentElement) {
           const s = getComputedStyle(up);
           const u = up.getBoundingClientRect();
-          const outY = r.top < u.top - 1 || r.bottom > u.bottom + 1;
+          const outY = top < u.top - 1 || bottom > u.bottom + 1;
           if (outY && hides(s.overflowY)) problems.push(`${sel}: cut off by ${up.className || up.tagName}`);
-          else if (outY && s.overflowY !== "visible") scrolled = true;
+          else if (outY && s.overflowY !== "visible") {
+            scrolled = true;
+            top = Math.min(Math.max(top, u.top), u.bottom);
+            bottom = Math.max(Math.min(bottom, u.bottom), u.top);
+          }
           if ((r.left < u.left - 1 || r.right > u.right + 1) && hides(s.overflowX)) problems.push(`${sel}: cut off by ${up.className || up.tagName}`);
         }
         if (scrolled) continue;

@@ -24,7 +24,7 @@ test("falls, heat and cold, and no air", async ({ gm, player }) => {
   const dialog = gm.locator(".sots-hazard-dialog");
   const open = async () => {
     await expect(dialog).toHaveCount(0);
-    await gm.evaluate(() => { /** @type {any} */ (globalThis).ui.controls.controls.sotsReferences.tools.hazards.onChange(new Event("x")); });
+    await gm.evaluate(() => { /** @type {any} */ (globalThis).ui.controls.controls.sotsScreen.tools.hazards.onChange(new Event("x")); });
     await expect(dialog).toBeVisible();
   };
   const check = (/** @type {string} */ name) => dialog.locator("label.checkbox", { hasText: name }).locator("input").check();
@@ -32,10 +32,10 @@ test("falls, heat and cold, and no air", async ({ gm, player }) => {
   const card = (/** @type {import("@playwright/test").Page} */ page, /** @type {string} */ text) => page.locator("#sidebar .chat-message", { hasText: text }).last();
   const hero = () => gm.evaluate((id) => { const a = /** @type {any} */ (game).actors.get(id); return { health: a.items.find((/** @type {any} */ i) => i.name === "Health").system.pool, out: a.statuses.has("unconscious"), exposure: a.getFlag("sots-extras", "exposure") ?? {} }; }, ids.actors.hero);
   try {
-    expect(await gm.evaluate(() => "hazards" in /** @type {any} */ (globalThis).ui.controls.controls.sotsReferences.tools)).toBe(false);
+    expect(await gm.evaluate(() => "hazards" in /** @type {any} */ (globalThis).ui.controls.controls.sotsScreen.tools)).toBe(false);
     await gm.evaluate((rules) => /** @type {any} */ (game).settings.set("sots-extras", "rules", rules), RULES);
-    await expect.poll(() => gm.evaluate(() => "hazards" in /** @type {any} */ (globalThis).ui.controls.controls.sotsReferences.tools)).toBe(true);
-    expect(await player.evaluate(() => "hazards" in /** @type {any} */ (globalThis).ui.controls.controls.sotsReferences.tools)).toBe(false);
+    await expect.poll(() => gm.evaluate(() => "hazards" in /** @type {any} */ (globalThis).ui.controls.controls.sotsScreen.tools)).toBe(true);
+    expect(await player.evaluate(() => "hazards" in /** @type {any} */ (globalThis).ui.controls.controls.sotsScreen.tools)).toBe(false);
 
     // a fall of three stories, with some luck: 3 × 4 less 2
     await open();

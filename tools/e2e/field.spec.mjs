@@ -66,6 +66,8 @@ test("range, cover and surprise are set on the fight screen and met by the attac
     await player.screenshot({ path: "aia-tmp/shots/field/dialog.png" });
     await dialog.locator("[name=spend]").fill("12");
     await dialog.locator("button[data-action=ok]").click();
+    // closed before the next attack opens its own
+    await expect(dialog).toHaveCount(0);
     // 12 and a die, less 3, always reaches 7; the bolt goes through one of the foe's 2 Armor
     const card = player.locator("#sidebar .chat-message").last();
     await expect(card.locator(".is-hit")).toContainText("Threshold 7");

@@ -649,7 +649,7 @@ export class DashboardApp extends RedrawsParts(HandlebarsApplicationMixin(Applic
     return [...actors, ...new Set(extra)].map((/** @type {any} */ a) => {
       const token = board?.tokens.find((/** @type {any} */ x) => x.actorId === a.id);
       const state = !token ? "off" : token.hidden ? "hidden" : "seen";
-      return { uuid: a.uuid, name: a.name, img: art(a.img), initial: initial(a.name), state, label: t(`Eye.${state}`), speaking: stage.speaker?.uuid === a.uuid };
+      return { uuid: a.uuid, name: a.name, img: art(a.img), initial: initial(a.name), state, label: t(`Eye.${state}`), eye: t(`EyeHint.${state}`, { name: a.name }), icon: { seen: "fa-eye", hidden: "fa-eye-slash", off: "fa-map-pin" }[state], speaking: stage.speaker?.uuid === a.uuid };
     });
   }
 

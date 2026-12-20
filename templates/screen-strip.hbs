@@ -6,7 +6,7 @@
     {{#each cast}}
     <li class="sots-screen-tile is-{{state}} {{#if speaking}}is-speaking{{/if}}" data-actor="{{uuid}}" {{#if ../isGM}}draggable="true"{{/if}}>
       <button type="button" class="sots-screen-face" data-action="speak" {{#unless ../isGM}}disabled{{/unless}} aria-label="{{localize "SOTS-EXTRAS.Screen.Speak" name=name}}">{{#if img}}<img src="{{img}}" alt="">{{else}}<span class="sots-screen-initial">{{initial}}</span>{{/if}}</button>
-      {{#if ../isGM}}<button type="button" class="sots-screen-eye" data-action="eye" {{#if (eq state "off")}}disabled{{/if}}>{{label}}</button>{{/if}}
+      {{#if ../isGM}}<button type="button" class="sots-screen-eye" data-action="eye" {{#if (eq state "off")}}disabled{{/if}} aria-pressed="{{#if (eq state "seen")}}true{{else}}false{{/if}}" aria-label="{{eye}}" data-tooltip="{{eye}}"><i class="fa-solid {{icon}}"></i> {{label}}</button>{{/if}}
       <span class="sots-screen-name">{{name}}</span>
     </li>
     {{/each}}

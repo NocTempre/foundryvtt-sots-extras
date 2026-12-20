@@ -56,6 +56,11 @@
         "hidden": "hidden",
         "off": "off the map"
       },
+      "EyeHint": {
+        "seen": "Players see {name}. Click to hide the token from them.",
+        "hidden": "{name} is hidden from players. Click to reveal the token.",
+        "off": "{name} has no token here. Drag the portrait onto the canvas to place one."
+      },
       "Reveal": "Reveal",
       "BeatOf": "Beat {n} of {count}",
       "BeatBack": "Back a beat",

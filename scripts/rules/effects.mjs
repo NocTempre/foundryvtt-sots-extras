@@ -144,10 +144,9 @@ export const readyMades = () => /** @type {Ready[]} */ (getTable("effects").map(
 
 /**
  * What a point of an ability may buy, in the table's order: the rows any buys, and its own.
- * @param {any} item
+ * @param {import("./ranks.mjs").Way} way the ability the point is spent as
  */
-export const boughtWith = (item) => /** @type {(Ready & {points: number, asks: boolean, open: boolean, foe: boolean})[]} */ (getTable("effects").filter((r) => r.by && ["any", abilityKey(item, MODULE_ID)].includes(r.by)).flatMap((r) => {
-  const rank = Number(item.system.rating) || null;
+export const boughtWith = ({ key, rank }) => /** @type {(Ready & {points: number, asks: boolean, open: boolean, foe: boolean})[]} */ (getTable("effects").filter((r) => r.by && ["any", key].includes(r.by)).flatMap((r) => {
   const rules = /** @type {Record<string, any>} */ ({ ...numbers(), rank, frailtyRank: Number(rulesValues().frailtyRank) * Number(rank) || null });
   const ready = readyMade(r, rules);
   const points = costOf(r, rules);

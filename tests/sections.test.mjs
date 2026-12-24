@@ -31,6 +31,14 @@ test("a row's fields come from their places: a list set with commas, a tag's num
   });
 });
 
+test("what an item does to ranks is read whole or not at all", () => {
+  const said = /** @type {Record<string, any>} */ ({ two: 2, mill: "milling", weir: "weirs", none: null });
+  const op = (/** @type {string} */ key) => /** @type {any} */ ({ op: "pick", key });
+  const { ranks, misses } = valuesOf({ key: "a1", page: 1, ranks: [{ kind: "counts", from: op("mill"), to: op("weir") }, { kind: "repute", n: op("two"), low: true }, { kind: "rank", to: op("none"), n: op("two") }] }, (o) => said[String(o.key)]);
+  assert.deepEqual(ranks, [{ kind: "counts", from: "milling", to: "weirs", n: 1 }, { kind: "repute", from: "", to: "", n: -2 }]);
+  assert.deepEqual(misses, ["ranks"]);
+});
+
 test("a list's item is its name, its text and what it says under it", () => {
   const op = (/** @type {string} */ key) => /** @type {any} */ ({ op: "text", key });
   const row = { key: "a1", page: 1, fields: { name: op("Juggling"), text: op("aloft") }, more: [{ label: op("Trick"), text: op("four & more") }] };

@@ -11,6 +11,7 @@ import { CATEGORIES } from "../scripts/gumshoe/categories.mjs";
 import { SCHEMA } from "../scripts/importer/register.mjs";
 import { DOES } from "../scripts/rules/does-math.mjs";
 import { RULES } from "../scripts/rules/schema.mjs";
+import { groupKey, NEEDS } from "../scripts/rules/ranks-math.mjs";
 import { columnsOf } from "../scripts/rules/table-schema.mjs";
 import { ABILITIES } from "../scripts/sheet/abilities.mjs";
 import { INVESTIGATIVE, TRACKS } from "../scripts/sheet/layout.mjs";
@@ -206,7 +207,7 @@ const FLOW = ["pages", "split", "top", "bottom", "headings"];
 const thingOk = (where, row, e) => {
   if (row.end) return void only(where, row, ["key", "end", "page", "x", "y"]);
   const own = { abilities: ["ability"], professions: ["group"] }[/** @type {string} */ (e.kind)] ?? [];
-  only(where, row, ["key", "page", ...(e.flow ? ["x", "y"] : ["fields"]), ...own], e.kind === "equipment" ? ["labels", "fields", "weapon"] : e.flow ? [] : ["more"]);
+  only(where, row, ["key", "page", ...(e.flow ? ["x", "y"] : ["fields"]), ...own], e.kind === "equipment" ? ["labels", "fields", "weapon", "ranks"] : e.flow ? [] : ["more"]);
   if (row.ability && !ABILITIES.some((a) => a.key === row.ability)) problems.push(`${where}: no ability ${row.ability}`);
   if (row.group && !INVESTIGATIVE.some((g) => g.group === row.group)) problems.push(`${where}: no ability group ${row.group}`);
   for (const spot of row.labels ?? []) only(`${where} label`, spot, ["x", "y"], ["page"]);
@@ -223,6 +224,16 @@ const thingOk = (where, row, e) => {
   if (row.weapon) {
     only(`${where} weapon`, row.weapon, ["modifier"], ["tags"]);
     for (const op of [row.weapon.modifier, ...Object.values(row.weapon.tags ?? {})]) opOk(`${where} weapon`, op, ["number", "flag"]);
+  }
+  for (const r of row.ranks ?? []) {
+    const needs = NEEDS[/** @type {import("../scripts/rules/ranks-math.mjs").Kind} */ (r.kind)];
+    if (!needs) {
+      problems.push(`${where} ranks: no kind ${r.kind}`);
+      continue;
+    }
+    only(`${where} ranks`, r, ["kind", ...needs], r.kind === "repute" ? ["low"] : []);
+    for (const key of needs) opOk(`${where} ranks`, r[key], [key === "n" ? "number" : "pick"]);
+    for (const key of needs.filter((k) => k !== "n")) if (!ABILITIES.some((a) => a.key === r[key]?.key) && !(key === "from" && INVESTIGATIVE.some((g) => groupKey(g.group) === r[key]?.key))) problems.push(`${where} ranks: no ability ${r[key]?.key}`);
   }
 };
 /**

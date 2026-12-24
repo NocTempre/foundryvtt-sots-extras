@@ -24,7 +24,7 @@ import { escPlain } from "../text.mjs";
  * @property {number} [notes] the height of a footnote's text, read after the page's columns
  * @property {number} [gap] a space this many times the usual leading starts a paragraph, where it is not the usual one
  */
-/** @typedef {{level: number, text: string, page?: number, bullet?: string}} Block a heading (level 1 up) or a paragraph (level 0), the page it starts on, and the glyph of a bulleted one */
+/** @typedef {{level: number, text: string, page?: number, x?: number, y?: number, bullet?: string}} Block a heading (level 1 up) or a paragraph (level 0), the page it starts on and where on it its first run starts, and the glyph of a bulleted one */
 /**
  * @typedef {object} Leads the patterns a scene's header lines follow
  * @property {string} scene a chapter heading that opens a scene, its number in group 1
@@ -268,7 +268,7 @@ export function flowOf(pages, flow, skip = {}) {
             // a heading the page wrapped onto a second line is one heading
             const height = Math.max(...row.map((r) => r.h));
             if (prev && prev.level === level && /** @type {{level: number}|null} */ (last)?.level === level && gap > 0 && gap <= height * 1.3) prev.text += ` ${text}`;
-            else start({ level, text, page: n });
+            else start({ level, text, page: n, x: row[0].x, y: row[0].y });
             hang = -1;
             labelled = false;
           } else {
@@ -278,7 +278,7 @@ export function flowOf(pages, flow, skip = {}) {
             // text back out at the margin, under a list item's own wrapped lines or past a gap, is not the item's
             const out = hang >= 0 && x < hang - INDENT && !/^\p{Ll}/u.test(text) && (Math.abs(before.x - hang) <= 2 && !first || gap > leading * 1.2);
             const starts = !wraps && (bullet || label || out || (labelled && x - before.x <= -INDENT) || (last === null && (opener.length > 0 || typeof part === "number")) || x - (before.x >= 0 ? before.x : edge) > INDENT || !prev || prev.level > 0 || wide);
-            if (starts) start(bullet ? { level: 0, text, page: n, bullet: row[0].str.trim() } : { level: 0, text, page: n });
+            if (starts) start({ level: 0, text, page: n, x: row[0].x, y: row[0].y, ...(bullet ? { bullet: row[0].str.trim() } : {}) });
             else if (prev) prev.text = prev.text.endsWith("-") ? prev.text + text : `${prev.text} ${text}`;
             first = Boolean(bullet);
             if (bullet) hang = x;

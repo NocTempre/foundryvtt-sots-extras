@@ -12,7 +12,7 @@
  * @param {string} op
  * @returns {Kind}
  */
-export const kindOfOp = (op) => ({ value: "number", mark: "number", dots: "number", flag: "flag", bullets: "list" }[op] ?? "text");
+export const kindOfOp = (op) => ({ number: "number", mark: "number", dots: "number", flag: "flag", bullets: "list" }[op] ?? "text");
 
 /**
  * What a field's text stands for; null for one left blank, which is the

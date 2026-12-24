@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { bulletsIn, countDots, isBook, linesIn, runOp } from "../scripts/importer/register.mjs";
+import { bulletsIn, countDots, isBook, linesIn, numberIn, runOp, stands, wordsIn } from "../scripts/importer/register.mjs";
 
 const run = (x, y, str, w = str.length * 5) => ({ x, y, w, h: 10, str });
 const BOX = { x0: 0, y0: 0, x1: 300, y1: 100 };
@@ -16,19 +16,38 @@ test("runs become lines: by baseline, a double printed once, no space before pun
   assert.deepEqual(linesIn(RUNS, BOX), ["Name Here", "Guard - Body: Mark 4, Pad 1", "(note), Body 7 each"]);
 });
 
-test("a value is the pattern's first number, and a miss is null, never a default", () => {
-  assert.equal(runOp({ op: "value", box: BOX, pattern: "Mark (\\d+)" }, RUNS), 4);
-  assert.equal(runOp({ op: "value", box: BOX, pattern: "Body (\\d+)" }, RUNS), 7);
-  assert.equal(runOp({ op: "value", box: BOX, pattern: "Absent (\\d+)" }, RUNS), null);
-  assert.equal(runOp({ op: "flag", box: BOX, pattern: "\\d+ each" }, RUNS), true);
-  assert.equal(runOp({ op: "text", box: { x0: 0, y0: 0, x1: 300, y1: 25 } }, RUNS), "Name Here");
+/** The words of one line, from 0: Guard-, Body:, Mark, 4,, Pad, 1 */
+const LINE = { x0: 0, y0: 35, x1: 300, y1: 45 };
+const at = (/** @type {any} */ op) => runOp({ box: LINE, ...op }, RUNS);
+
+test("a value is what stands at its place, and a miss is null, never a default", () => {
+  assert.equal(at({ op: "text" }), "Guard - Body: Mark 4, Pad 1");
+  assert.equal(at({ op: "text", word: [2, 4] }), "Body: Mark 4");
+  assert.equal(at({ op: "text", word: [[0, 0], [3, 3]] }), "Guard Mark");
+  assert.equal(at({ op: "name", word: 2 }), "Body");
+  assert.deepEqual([at({ op: "number" }), at({ op: "number", word: [5, -1] }), at({ op: "number", word: 2 })], [4, 1, null]);
+  assert.deepEqual([at({ op: "flag", word: 4 }), at({ op: "flag", word: 40 })], [true, false]);
+  assert.deepEqual([at({ op: "pick", key: "four", word: 4 }), at({ op: "pick", key: "four", word: 40 })], ["four", null]);
   assert.equal(runOp({ op: "text", box: { x0: 0, y0: 200, x1: 1, y1: 201 } }, RUNS), null);
-  // words: the first group as printed, such as a name inside a line
-  assert.equal(runOp({ op: "words", box: { x0: 0, y0: 0, x1: 300, y1: 25 }, pattern: "Name (\\w+)" }, RUNS), "Here");
-  assert.equal(runOp({ op: "words", box: BOX, pattern: "Absent (\\w+)" }, RUNS), null);
-  // with keys: the module's own key for what is printed, and nothing for a word it has none for
-  const keyed = (/** @type {Record<string, string>} */ keys) => runOp({ op: "words", box: BOX, pattern: "Mark (\\d+)", keys }, RUNS);
-  assert.deepEqual([keyed({ 4: "four" }), keyed({ 5: "five" })], ["four", null]);
+});
+
+test("a number keeps its sign only where that is asked, and may be a word", () => {
+  assert.deepEqual([numberIn("takes \u20132 to hit"), numberIn("takes \u20132 to hit", true), numberIn("+3", true)], [2, -2, 3]);
+  assert.deepEqual([numberIn("twice a day"), numberIn("two of 5"), numberIn("1,200 coins"), numberIn("many")], [2, 5, 1200, null]);
+  assert.deepEqual(wordsIn("lose 4-6 half-eaten pies"), ["lose", "4", "6", "half-eaten", "pies"]);
+});
+
+test("a text runs on from box to box and page to page, and a narrow column's hyphens can go", () => {
+  const pages = { 1: [run(0, 10, "It runs"), run(0, 22, "well-")], 2: [run(0, 10, "known")] };
+  const boxes = [{ x0: 0, y0: 0, x1: 99, y1: 99 }, { x0: 0, y0: 0, x1: 99, y1: 99, page: 2 }];
+  assert.equal(runOp({ op: "text", boxes, word: [0, -1] }, pages[1], undefined, "", (n) => pages[n]), "It runs well-known");
+  assert.equal(runOp({ op: "text", boxes: [boxes[0]], whole: true }, [run(0, 10, "imper-"), run(0, 22, "sonate")]), "impersonate");
+  assert.equal(runOp({ op: "text", word: 1 }, [], undefined, "own words here"), "words");
+});
+
+test("a thing stands at a spot within two points", () => {
+  const spot = { page: 3, x: 50, y: 100 };
+  assert.deepEqual([{ ...spot, x: 51.5 }, { ...spot, y: 97 }, { ...spot, page: 4 }, {}].map((b) => stands(b, spot)), [true, false, false, false]);
 });
 
 test("a book is known by its page count and the title in its probe box", async () => {

@@ -20,7 +20,7 @@
  * and off (the `locked` flag, which an import sets).
  */
 import { CIRCLES, TRACKS, lacksTrack } from "./layout.mjs";
-import { GENERAL_KEYS, changePools, foeCard, foeField, foeItems, playFoe, setTrack } from "./foe-card.mjs";
+import { GENERAL_KEYS, changePools, entryOf, foeCard, foeField, foeItems, playFoe, setTrack } from "./foe-card.mjs";
 import { rulesNames, rulesValues } from "../rules/rules.mjs";
 import { getTable } from "../rules/table-store.mjs";
 import { figuresFor } from "./foe-build.mjs";
@@ -42,6 +42,17 @@ import { opensAt, sizeForFont } from "../window-size.mjs";
 const FOE = "foe";
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
+
+/**
+ * What a field of a number the foe has only at times says.
+ * @param {HTMLInputElement} el
+ */
+function altSaid(el) {
+  const part = el.dataset.altField ?? "on";
+  if (part === "n") return el.value === "" ? null : Math.max(0, int(el.value));
+  // the list a stat is picked in has no tick: its row starts off
+  return part === "on" ? "checked" in el && el.checked : el.value;
+}
 
 /** The sheet of an `npc` actor. */
 export class FoeSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(ActorSheetV2))), "toggleLock") {
@@ -348,73 +359,70 @@ export class FoeSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplica
   }
 
   /**
+   * What an "add" list or the name of a form gave, which is no field of the foe.
+   * @param {HTMLInputElement} el
+   * @returns {Promise<unknown>|null} null for any other field
+   */
+  #added(el) {
+    const { addAttack, formName, addSpecial, addAlt, altField } = el.dataset;
+    const may = this.isEditable;
+    const nothing = Promise.resolve();
+    // a new attack, with the combat ability picked: a copy of the world's attack with it
+    if (addAttack !== undefined) return may && el.value ? giveAttack(this.document, { ability: el.value, bonus: 0, modifier: 0, fixed: 0 }) : nothing;
+    if (formName !== undefined) return may ? nameForm(this.document, formName, el.value) : nothing;
+    if (addSpecial !== undefined) {
+      // a special picked from the world's definitions lands as one dropped on the sheet does
+      const def = el.value ? game.items?.get(el.value) : null;
+      return def ? this.#takeItem(def) : nothing;
+    }
+    if (addAlt === undefined && !altField) return null;
+    // a number the foe has only at times: a stat picked for one, or a part of one
+    const key = altField ? entryOf(el) : el.value;
+    return may && key ? /** @type {any} */ (this.document).update({ [`flags.${MODULE_ID}.${FOE}.alt.${key}.${altField ?? "on"}`]: altSaid(el) }) : nothing;
+  }
+
+  /**
+   * One field of a pool.
+   * @param {string} id
+   * @param {string} field
+   * @param {string|number} value
+   */
+  async #changePool(id, field, value) {
+    await this.#changePools((pools) => {
+      const was = read("pools", pools).find((p) => p.id === id);
+      const nameOf = (/** @type {unknown} */ key) => GENERAL_KEYS.find((a) => a.key === key)?.name;
+      /** @type {Record<string, string|number>} */
+      const change = { [field]: value };
+      // a pool picked as a General ability takes its name, unless the GM named it otherwise
+      const name = field === "key" ? nameOf(value) : "";
+      if (name && (!was?.name || was.name === nameOf(was.key))) change.name = name;
+      // a new pool's most fills it, as an imported foe's is full
+      if (field === "max" && !was?.max && !was?.value) change.value = value;
+      return update("pools", pools, id, change);
+    });
+  }
+
+  /**
    * A pool's name or most, or a special's name, cost, pool or note, typed or picked.
    * @override
    */
   async _onChangeForm(formConfig, event) {
     const el = /** @type {HTMLInputElement} */ (event.target);
-    // a new attack, with the combat ability picked: a copy of the world's attack with it
-    if (el?.dataset?.addAttack !== undefined) {
-      if (this.isEditable && el.value) await giveAttack(this.document, { ability: el.value, bonus: 0, modifier: 0, fixed: 0 });
-      return;
-    }
-    if (el?.dataset?.formName !== undefined) {
-      if (this.isEditable) await nameForm(this.document, el.dataset.formName, el.value);
-      return;
-    }
-    // a special picked from the world's definitions lands as one dropped on the sheet does
-    if (el?.dataset?.addSpecial !== undefined) {
-      const def = el.value ? game.items?.get(el.value) : null;
-      if (def) await this.#takeItem(def);
-      return;
-    }
-    // a number the foe has only at times: a stat picked for one, or a part of one
-    if (el?.dataset?.addAlt !== undefined || el?.dataset?.altField) {
-      const key = el.dataset.altField ? (el.closest("[data-entry]")?.getAttribute("data-entry") ?? "") : el.value;
-      const part = el.dataset.altField ?? "on";
-      // the list a stat is picked in has no tick: its row starts off
-      const value = part === "n" ? (el.value === "" ? null : Math.max(0, int(el.value))) : part === "on" ? "checked" in el && el.checked : el.value;
-      if (this.isEditable && key) await /** @type {any} */ (this.document).update({ [`flags.${MODULE_ID}.${FOE}.alt.${key}.${part}`]: value });
-      return;
-    }
-    const inPlay = effectField(/** @type {any} */ (this), el);
+    // Foundry's own answer reads the event, so nothing is waited for before it
+    const inPlay = this.#added(el) ?? effectField(/** @type {any} */ (this), el) ?? (this.isEditable ? foeField(this.document, el) : null);
     if (inPlay) {
       await inPlay;
       return;
     }
-    const played = this.isEditable ? foeField(this.document, el) : null;
-    if (played) {
-      await played;
-      return;
-    }
-    const field = el?.dataset?.poolField ?? el?.dataset?.itemField;
-    if (!field) {
+    const { poolField, itemField } = el.dataset;
+    if (!poolField && !itemField) {
       await super._onChangeForm(formConfig, event);
       return;
     }
     if (!this.isEditable) return;
-    const id = el.closest("[data-entry]")?.getAttribute("data-entry") ?? "";
-    if (el.dataset.itemField === "cost") {
-      await /** @type {any} */ (this.document).items.get(id)?.update(costFrom(el.value));
-      return;
-    }
     const value = el.type === "number" ? int(el.value) : el.value;
-    if (el.dataset.poolField === "key") {
-      // a pool picked as a General ability takes its name, unless the GM named it otherwise
-      const name = GENERAL_KEYS.find((a) => a.key === value)?.name;
-      await this.#changePools((pools) => {
-        const was = read("pools", pools).find((p) => p.id === id);
-        const named = was?.name && was.name !== GENERAL_KEYS.find((a) => a.key === was.key)?.name;
-        return update("pools", pools, id, { key: value, ...(name && !named ? { name } : {}) });
-      });
-    } else if (el.dataset.poolField) {
-      await this.#changePools((pools) => {
-        // a new pool's most fills it, as an imported foe's is full
-        const was = read("pools", pools).find((p) => p.id === id);
-        const fills = field === "max" && !was?.max && !was?.value;
-        return update("pools", pools, id, { [field]: value, ...(fills ? { value } : {}) });
-      });
-    } else await /** @type {any} */ (this.document).items.get(id)?.update({ [field === "name" ? "name" : `system.${field}`]: value });
+    if (poolField) await this.#changePool(entryOf(el), poolField, value);
+    else await /** @type {any} */ (this.document).items.get(entryOf(el))?.update(itemField === "cost" ? costFrom(el.value) : { [itemField === "name" ? "name" : `system.${itemField}`]: value });
   }
 
   /**

@@ -31,4 +31,4 @@ Node 24 or later. `npm install` also points git at .githooks. `npm run check` ru
 - It lists the files it can't place. Pick the tests for those by hand, or say that none was run.
 - The whole live suite (`npm run e2e`) runs once a release, on the final build. It starts only with `SOTS_RELEASE` set to the version. A test that fails there is fixed and run again alone.
 
-The last two layers need a live Foundry 14 world (see tools/e2e/seat.mjs). A convention test joins `check` once the code keeps its rule; a rule the code still breaks is reported, never listed as an exception.
+The last two layers need a live Foundry 14 world (see tools/e2e/seat.mjs). ESLint holds a file written since v2026.12.23 to every strict rule in `tools/strict-new.mjs`; older files keep the ones in `tools/strict-rules.mjs`. If it asks for the tag, run `git fetch --tags`. A convention test joins `check` once the code keeps its rule; a rule the code still breaks is reported, never listed as an exception.

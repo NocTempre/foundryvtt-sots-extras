@@ -16,21 +16,21 @@
 .sots-extras.sots-clue-manager,
 .sots-extras.sots-refresh-stack,
 .sots-extras.sots-carousel {
-  --sots-extras-night: #262c33;
-  --sots-extras-night-soft: #3a444e;
-  --sots-extras-on-night: #f3ece0;
-  --sots-extras-muted: #5e4b40;
-  --sots-extras-rule: color-mix(in srgb, var(--sots-extras-c-ink, #6c1f17) 22%, transparent);
-  --sots-extras-live: var(--sots-extras-c-turn, #ffd23f);
-  --sots-extras-live-soft: color-mix(in srgb, var(--sots-extras-c-turn, #ffd23f) 40%, white);
-  --sots-extras-found: var(--sots-extras-c-good, #535f2c);
-  --sots-extras-foe: var(--sots-extras-c-foe, #721449);
+  --sots-extras-night: var(--sots-extras-c-night);
+  --sots-extras-night-soft: var(--sots-extras-c-night-soft);
+  --sots-extras-on-night: var(--sots-extras-c-on-night);
+  --sots-extras-muted: var(--sots-extras-c-muted);
+  --sots-extras-rule: color-mix(in srgb, var(--sots-extras-c-ink) 22%, transparent);
+  --sots-extras-live: var(--sots-extras-c-turn);
+  --sots-extras-live-soft: color-mix(in srgb, var(--sots-extras-c-turn) 40%, white);
+  --sots-extras-found: var(--sots-extras-c-good);
+  --sots-extras-foe: var(--sots-extras-c-foe);
   --sots-extras-foe-soft: color-mix(in srgb, var(--sots-extras-foe) 85%, white);
-  --sots-extras-health: var(--sots-extras-c-health, #ba1c21);
-  --sots-extras-morale: var(--sots-extras-c-morale, #3257a7);
-  --sots-extras-spirit: var(--sots-extras-c-spirit, #c0c8d5);
-  --sots-extras-empty: #9a948a;
-  --sots-extras-shadow: rgb(0 0 0 / 45%);
+  --sots-extras-health: var(--sots-extras-c-health);
+  --sots-extras-morale: var(--sots-extras-c-morale);
+  --sots-extras-spirit: var(--sots-extras-c-spirit);
+  --sots-extras-empty: var(--sots-extras-c-empty);
+  --sots-extras-shadow: var(--sots-extras-c-shadow);
 }
 
 .sots-extras.sots-dashboard {
@@ -101,7 +101,7 @@
 .sots-extras.sots-dashboard textarea:focus-visible,
 .sots-extras.sots-dashboard summary:focus-visible,
 .sots-extras.sots-dashboard a:focus-visible {
-  outline: 2px solid var(--sots-extras-focus, #b0650a);
+  outline: 2px solid var(--sots-extras-focus, var(--sots-extras-c-focus));
   outline-offset: 1px;
   box-shadow: none;
 }
@@ -366,7 +366,7 @@
 }
 
 .sots-extras.sots-dashboard .sots-clue-name i {
-  color: var(--sots-extras-focus, #b0650a);
+  color: var(--sots-extras-focus, var(--sots-extras-c-focus));
 }
 
 .sots-extras.sots-dashboard .sots-clue-sub {
@@ -1159,7 +1159,7 @@
 }
 
 .sots-extras.sots-dashboard .sots-screen-body > .sots-divider:focus-visible {
-  outline: 2px solid var(--sots-extras-focus, #b0650a);
+  outline: 2px solid var(--sots-extras-focus, var(--sots-extras-c-focus));
   outline-offset: -2px;
 }
 
@@ -1268,7 +1268,7 @@
 
 .sots-extras.sots-dashboard .sots-screen-beats button:hover,
 .sots-extras.sots-dashboard .sots-screen-beats button:focus-visible {
-  outline: 1px solid var(--sots-extras-focus, #b0650a);
+  outline: 1px solid var(--sots-extras-focus, var(--sots-extras-c-focus));
 }
 
 .sots-extras.sots-dashboard .sots-screen-beats button.is-done {
@@ -1335,7 +1335,7 @@
 
 /* a handout is out, and the fight stands in its place */
 .sots-extras.sots-rail-waiting {
-  box-shadow: inset -0.375rem 0.375rem 0 -0.125rem var(--sots-extras-c-turn, #ffd23f);
+  box-shadow: inset -0.375rem 0.375rem 0 -0.125rem var(--sots-extras-c-turn);
 }
 
 /* the empty screen's ways in: import, or begin by hand */

@@ -80,20 +80,20 @@
 }
 
 .sots-extras .sots-walk-mark .is-ok {
-  color: var(--sots-extras-c-good, #535f2c);
+  color: var(--sots-extras-c-good);
 }
 
 .sots-extras .sots-walk-mark .is-bad {
-  color: var(--sots-extras-c-health, #ba1c21);
+  color: var(--sots-extras-c-health);
 }
 
 /* the step under way */
 .sots-extras.sots-walk .sots-walk-steps .is-here td {
-  background: color-mix(in srgb, var(--sots-extras-c-turn, #ffd23f) 40%, white);
+  background: color-mix(in srgb, var(--sots-extras-c-turn) 40%, white);
 }
 
 .sots-extras.sots-walk .sots-walk-steps .is-here .sots-walk-n {
-  box-shadow: inset 0.25rem 0 0 var(--sots-extras-c-turn, #ffd23f);
+  box-shadow: inset 0.25rem 0 0 var(--sots-extras-c-turn);
 }
 
 /* every other step is a line to press */
@@ -200,11 +200,11 @@
 .sots-extras .sots-walk-missing {
   flex: none;
   padding: 0.25rem 0.5rem;
-  border: 1px solid var(--sots-extras-c-health, #ba1c21);
+  border: 1px solid var(--sots-extras-c-health);
 }
 
 .sots-extras .sots-walk-missing > b {
-  color: var(--sots-extras-c-health, #ba1c21);
+  color: var(--sots-extras-c-health);
 }
 
 .sots-extras .sots-walk-in p {
@@ -212,7 +212,7 @@
 }
 
 .sots-extras .sots-walk-in .is-over > b {
-  color: var(--sots-extras-c-health, #ba1c21);
+  color: var(--sots-extras-c-health);
 }
 
 /* a ready-made hero is made: the rest of the steps are not needed */
@@ -257,7 +257,7 @@
 
 /* on the sheet: the boxes the step fills */
 .sots-extras.sots-hero .sots-walk-here {
-  outline: 3px solid var(--sots-extras-c-turn, #ffd23f);
+  outline: 3px solid var(--sots-extras-c-turn);
 
   /* inside the box: its cut corner clips what stands out */
   outline-offset: -3px;

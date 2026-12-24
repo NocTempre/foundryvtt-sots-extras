@@ -111,6 +111,9 @@ export class OriginSheet extends KeepsTyping(HandlebarsApplicationMixin(foundry.
   /** @type {Draft|null} what is made so far; none until the window is drawn, and again once it is saved */
   #draft = null;
 
+  /** @type {Draft["own"]} the ability of its own, kept while it is turned into a Profession, in case it is turned back */
+  #ownWas = null;
+
   /** Whether something in it is not saved. */
   #changed = false;
 
@@ -285,9 +288,15 @@ export class OriginSheet extends KeepsTyping(HandlebarsApplicationMixin(foundry.
     if (part === "made" && this.isEditable) this.#listenDrops(html);
     if (part === "foot") {
       html.querySelector(".sots-design-drag")?.addEventListener("dragstart", (event) => {
+        // one in a compendium cannot be saved where it stands, and would be given without what was changed
+        if (this.#changed && this.#lent) {
+          event.preventDefault();
+          ui.notifications?.warn(t("DragCopy"), { console: false });
+          return;
+        }
         /** @type {DragEvent} */ (event).dataTransfer?.setData("text/plain", JSON.stringify(/** @type {any} */ (this.document).toDragData()));
         // the hero is given the item, so what is only in the window goes there first
-        if (this.#changed && !this.#lent) void this.#save();
+        if (this.#changed) void this.#save();
       });
     }
   }
@@ -385,7 +394,9 @@ export class OriginSheet extends KeepsTyping(HandlebarsApplicationMixin(foundry.
   /** The other kind of origin: an Ancestry has an ability of its own, a Profession none. */
   async #turnInto(/** @type {OriginKind} */ kind) {
     this.#show = { is: ALL, from: ALL, find: "" };
-    this.#draft = { ...this.#now, kind, own: kind === "ancestry" ? { link: "", name: "", stands: "" } : null };
+    const { own } = this.#now;
+    this.#ownWas = own ?? this.#ownWas;
+    this.#draft = { ...this.#now, kind, own: kind === "ancestry" ? (this.#ownWas ?? { link: "", name: "", stands: "" }) : null };
     this.#changed = true;
     await this.render();
   }

@@ -18,12 +18,12 @@ const RULES = { buildBonus: 1, buildPlayers: 3, originAbilities: 4, originLeast:
 let was = null;
 
 /** Closes what is open and deletes what the checks made. */
-const clean = (/** @type {Page} */ gm) => gm.evaluate(async (name) => {
+const clean = (/** @type {Page} */ gm, kinds = ["actors", "items"]) => gm.evaluate(async ([name, of]) => {
   const g = /** @type {any} */ (game);
   for (const app of [...foundry.applications.instances.values()]) if (app instanceof foundry.applications.api.DocumentSheetV2) await app.close(/** @type {any} */ ({ animate: false }));
   await /** @type {any} */ (foundry.applications.instances.get("sots-extras-reference-heroSteps"))?.close();
-  for (const kind of ["actors", "items"]) for (const d of g[kind].filter((/** @type {any} */ x) => x.name.includes(name))) await d.delete();
-}, NAME);
+  for (const kind of of) for (const d of g[kind].filter((/** @type {any} */ x) => x.name.includes(name))) await d.delete();
+}, /** @type {const} */ ([NAME, kinds]));
 
 test.beforeEach(async ({ gm }) => {
   await clean(gm);
@@ -33,7 +33,7 @@ test.beforeEach(async ({ gm }) => {
   }, SWITCHES);
   await gm.evaluate(async ([values, tables, keys]) => {
     const { settings } = /** @type {any} */ (game);
-    await settings.set("sots-extras", "rules", { values, tables });
+    await settings.set("sots-extras", "rules", { ...values, tables });
     for (const key of keys) await settings.set("sots-extras", key, key !== "divineMagic");
   }, /** @type {const} */ ([RULES, { heroSteps: stepRows("profession", "investigative"), buildPoints: [{ players: "3", points: 4 }] }, SWITCHES]));
 });
@@ -176,6 +176,13 @@ test("a player gives an own hero an Ancestry while it is made, and not in play",
   await expect(board.locator("[name=way]"), "a change in play is the GM's to allow").toHaveCount(1);
   await board.locator("button[data-action=ok]").click();
   await expect.poll(async () => (await held(gm, fresh)).origins).toEqual(["owl"]);
+  // the pen is there only for who may make an item of their own
+  const making = (await openWalk(player)).walk;
+  await making.locator('tr[data-step="0"] .sots-walk-line').click();
+  await expect(making.locator("[name=ancestry]")).toBeEnabled();
+  const may = await player.evaluate(() => Boolean(/** @type {any} */ (foundry).utils.getDocumentClass("Item").canUserCreate(/** @type {any} */ (game).user)));
+  await expect(making.locator("[data-action=editWalk]")).toBeVisible({ visible: may });
+  await player.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-reference-heroSteps")?.close());
   await player.evaluate((a) => /** @type {any} */ (game).actors.get(a).sheet.close(), fresh);
 
   const old = await hero(gm, { vigilance: 1 }, { advanceEarned: 2 }, user);
@@ -229,6 +236,35 @@ test("a hero has one Ancestry, also when another comes over them in play", { tag
   await board.locator("button[data-action=ok]").click();
   await expect.poll(() => held(gm, id)).toMatchObject({ origins: ["cat"], ranks: { "Ancestry (cat)": 2 } });
   await expect(gm.locator(".sots-hero:not(.sots-foe) [data-category=Ancestry] .sots-row"), "the first one's own ability is gone").toHaveCount(1);
+});
+
+test("a rule turned off, a new name and a deleted design leave a hero whole", async ({ gm }) => {
+  const owl = await origin(gm, "owl", ANCESTRY);
+  const id = await hero(gm);
+  const walk = await walkAt(gm, id, 0);
+  await walk.locator("[name=ancestry]").selectOption(owl);
+  await expect(walk.locator(".sots-walk-gives li")).toHaveCount(4);
+  // no rank in its own ability, and it can be raised later
+  const row = gm.locator(".sots-hero:not(.sots-foe) [data-category=Ancestry] .sots-row");
+  await expect(row).toHaveCount(1);
+  await rank(gm, id, "owl", 2);
+  const whole = { origins: ["owl"], ranks: { "Ancestry (owl)": 2 }, points: [2, 5] };
+  await expect.poll(() => held(gm, id)).toEqual(whole);
+  await gm.evaluate(() => /** @type {any} */ (game).settings.set("sots-extras", "ancestries", false));
+  await expect(walk.locator("[name=ancestry]")).toBeDisabled();
+  await expect(walk.locator("[name=ancestry]")).toHaveValue(owl);
+  expect(await held(gm, id)).toEqual(whole);
+  // the design is called something else, its own ability with it, and then both are gone
+  const { open, type } = hands(gm);
+  const form = await open(owl);
+  await type(form.locator("[name=name]"), `${NAME} heron`);
+  await form.locator("button[type=submit]").click();
+  await expect(gm.locator("#notifications .notification").last()).toContainText("is saved");
+  expect(await held(gm, id)).toEqual(whole);
+  await clean(gm, ["items"]);
+  await show(gm, id);
+  await expect(row).toHaveCount(1);
+  expect(await held(gm, id)).toEqual(whole);
 });
 
 test("an example changed in the window is dragged only once it is saved as a copy", { tag: ["@antagonist.designers.14"] }, async ({ gm }) => {

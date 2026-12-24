@@ -1,1 +1,1 @@
-<ul class="sots-walk-gives">{{#each gives}}<li class="{{#if own}}is-own{{/if}}" style="--sots-extras-dot: {{color}}">{{#if own}}{{sotsIcon palette="ancestry"}}{{else}}{{sotsIcon group=group}}{{/if}} {{name}}</li>{{/each}}</ul>
+<ul class="sots-walk-gives">{{#each gives}}<li class="{{#if own}}is-own{{/if}}" style="--sots-extras-dot: {{color}}">{{#if own}}{{sotsIcon palette="ancestry"}}{{else}}{{sotsIcon group=group}}{{/if}} <span>{{name}}{{#if off}} <small>{{off}}</small>{{/if}}</span></li>{{/each}}</ul>

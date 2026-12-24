@@ -6,9 +6,10 @@
  */
 import { ability } from "./abilities.mjs";
 import { groupColor, groupOf } from "./ability-groups.mjs";
-import { linkName, ORIGIN } from "./origin.mjs";
+import { linkName, ORIGIN, swapsOf } from "./origin.mjs";
 import { MODULE_ID, PROFESSIONS } from "./pack.mjs";
 import { optionOn } from "../rules/options.mjs";
+import { itemsFor } from "../rules/option-items.mjs";
 import { paletteColor } from "../rules/table-store.mjs";
 import { words } from "../text.mjs";
 
@@ -45,14 +46,22 @@ export async function originChoices(kind) {
 }
 
 /**
- * The abilities an origin gives, as a list under its pick shows them.
- * @param {string[]} links
+ * The abilities an origin gives, as a list under its pick shows them, then
+ * those it may swap. An article's own ability whose optional rule is off says
+ * so: the hero does not have it to buy.
+ * @param {any} system the origin's
+ */
+export const givenBy = (system) => [...system.abilities.map((/** @type {string} */ link) => given(link, system.kind === "ancestry")), ...swapsOf(system).map(([gone, taken]) => ({ ...given(taken, false), name: t("Swap", { taken: linkName(taken), gone: linkName(gone) }) }))];
+
+/**
+ * @param {string} link
  * @param {boolean} ancestry whether one that is not printed is the Ancestry's own
  */
-export const givenBy = (links, ancestry) => links.map((link) => {
+function given(link, ancestry) {
   const own = ancestry && !ability(link);
+  const off = !optionOn("divineMagic") && itemsFor("divineMagic").some((i) => i.uuid === link);
   const doc = /** @type {any} */ (foundry.utils.fromUuidSync(link));
   // one still in its compendium tells its name alone
   const group = ability(link)?.group ?? (doc?.system ? groupOf(doc) : "");
-  return { name: linkName(link), own, group: own ? "Sorcerer" : group, color: own ? paletteColor("ancestry") : groupColor(group) };
-});
+  return { name: linkName(link), own, off: off ? t("RuleOff") : "", group: own ? "Sorcerer" : group, color: own ? paletteColor("ancestry") : groupColor(group) };
+}

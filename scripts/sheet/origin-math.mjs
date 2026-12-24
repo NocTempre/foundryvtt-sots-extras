@@ -81,7 +81,8 @@ export const startedFrom = (draft, example, uuid) => ({ ...example, name: draft.
 export function checksOf(draft, rules, groupOf) {
   const links = draft.grants.map((g) => g.link).filter(Boolean);
   const n = links.length;
-  const groups = new Set(links.map(groupOf).filter(Boolean)).size;
+  // Social abilities are anyone's, and come from no profession
+  const groups = new Set(links.map(groupOf).filter((g) => g && g !== "Social")).size;
   const kept = (/** @type {number|null|undefined} */ want, /** @type {boolean} */ is) => {
     // no number to go by until the article is imported
     if (!want) return "open";

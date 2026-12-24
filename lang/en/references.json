@@ -99,6 +99,8 @@
       "Portrait": "Choose a portrait",
       "Own": "Your own",
       "Printed": "On the character sheet",
+      "RuleOff": "(its optional rule is off)",
+      "Swap": "or {taken} in place of {gone}",
       "InPlace": "{name} stands in place of a Profession.",
       "NoReady": "No pregens or templates here yet: import a book that has some.",
       "Copied": "{name}, copied. This hero is ready to play.",

@@ -11,7 +11,7 @@ import { thresholdFor } from "./foe-build.mjs";
 import { advancement, sheetOf, wealthOf } from "./homes.mjs";
 import { TRACKS, keyOf } from "./layout.mjs";
 import { counted, read } from "./lists.mjs";
-import { grantedBy, originOf } from "./origin.mjs";
+import { changedInto, grantedBy, originOf } from "./origin.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { allegianceKey } from "../importer/allegiance.mjs";
 import { temporaryOf } from "./temporary.mjs";
@@ -118,6 +118,12 @@ export function countsOf(actor) {
 
 const isTrack = (/** @type {any} */ i) => i.type === "generalAbility" && i.system.linkToResource && TRACKS.some((x) => x.key === i.system.resourceId);
 
+/** Whether a hero has gained or spent Advancement points, and so is past being made. */
+export function advanced(/** @type {any} */ actor) {
+  const { earned, advances } = advancement(sheetOf(actor));
+  return Boolean(earned || advances.length);
+}
+
 /**
  * The points a new hero is built from beside its ranks; null once it has
  * advanced, or while the rules say nothing of them.
@@ -125,17 +131,18 @@ const isTrack = (/** @type {any} */ i) => i.type === "generalAbility" && i.syste
  */
 export function buildOf(actor) {
   const sheet = sheetOf(actor);
-  const { earned, advances } = advancement(sheet);
-  if (earned || advances.length) return null;
+  if (advanced(actor)) return null;
   const items = /** @type {any[]} */ (actor.items.contents).filter((i) => !temporaryOf(i) && !outOfPlay(i));
   const sides = read("allegiances", sheet.allegiances);
   const origin = originOf(actor);
-  const granted = grantedBy(origin);
+  const bought = items.filter((i) => i.type === "investigativeAbility" && rating(i) > 0);
+  // one who changed in play has what both of them grant
+  const grants = [origin, changedInto(actor)].map((o) => grantedBy(o, bought));
   const ranks = {
     ancestry: origin?.system.kind === "ancestry",
     general: items.filter((i) => i.type === "generalAbility" && !i.system.linkToResource).map(rating),
     tracks: items.filter(isTrack).map((i) => rating(i) + wornOff(i)),
-    investigative: items.filter((i) => i.type === "investigativeAbility").map((i) => ({ group: ability(String(i.getFlag(MODULE_ID, "key") ?? ""))?.group ?? String(i.system.categoryId), rating: rating(i), granted: granted(i) })),
+    investigative: items.filter((i) => i.type === "investigativeAbility").map((i) => ({ group: ability(String(i.getFlag(MODULE_ID, "key") ?? ""))?.group ?? String(i.system.categoryId), rating: rating(i), granted: grants.some((granted) => granted(i)) })),
     allies: sides.filter((a) => a.side === "for").map((a) => a.rating),
     enemies: sides.filter((a) => a.side === "against").map((a) => a.rating),
     spheres: read("spheres", sheet.spheres).filter((x) => String(x.name).trim()).length,

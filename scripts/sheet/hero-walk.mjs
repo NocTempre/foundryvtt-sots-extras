@@ -14,7 +14,7 @@ import { getTable, TABLES } from "../rules/table-store.mjs";
 import { change } from "../rules/undo.mjs";
 import { OPTION_HOOK, optionOn } from "../rules/options.mjs";
 import { pickedTracks } from "../rules/sorcery-track.mjs";
-import { buildOf, sorceryRanks, sphereRanks, countsOf, factsOf, occupation, professionOf, sorceryOf, started, typeProfession } from "./hero-build.mjs";
+import { advanced, buildOf, sorceryRanks, sphereRanks, countsOf, factsOf, occupation, professionOf, sorceryOf, started, typeProfession } from "./hero-build.mjs";
 import { copyHero, readyHeroes } from "./hero-copy.mjs";
 import { fieldsOf, resetOf, resetStep, writeField } from "./hero-fields.mjs";
 import { noteStart } from "./hero-start.mjs";
@@ -260,11 +260,11 @@ export class HeroWalk extends WithPen(KeepsTyping(HandlebarsApplicationMixin(App
       case "profession": {
         const origin = originOf(hero);
         // an Ancestry stands in its place, picked in the step before
-        if (origin?.system.kind === "ancestry") return { note: t("InPlace", { name: String(origin.name) }), gives: givenBy(origin.system.abilities, true) };
+        if (origin?.system.kind === "ancestry") return { note: t("InPlace", { name: String(origin.name) }), gives: givenBy(origin.system) };
         const list = await originChoices("profession");
         const source = String(origin?.getFlag(MODULE_ID, "source") ?? "");
         const uuid = list.find((x) => x.stands === source)?.uuid ?? source;
-        return { picks: [picks({ name: "profession", label: t("Pick.profession"), list, uuid, own: String(origin?.name ?? "") || professionOf(hero) })], gives: givenBy(origin?.system.abilities ?? [], false), design: this.#editing && this.#designs() ? "profession" : "" };
+        return { picks: [picks({ name: "profession", label: t("Pick.profession"), list, uuid, own: String(origin?.name ?? "") || professionOf(hero) })], gives: origin ? givenBy(origin.system) : [], design: this.#editing && this.#designs() ? "profession" : "" };
       }
       case "character":
         return { lines, fields: fieldsOf(hero, check, lines) };
@@ -325,6 +325,11 @@ export class HeroWalk extends WithPen(KeepsTyping(HandlebarsApplicationMixin(App
     return Boolean(this.hero && !this.#copied && (!this.#at || (step === "profession" && originOf(this.hero)?.system.kind !== "ancestry")) && optionOn(rule) && mayDesign());
   }
 
+  /** Whether an Ancestry may be picked: once the hero is in play, by the GM alone. */
+  #picksAncestry() {
+    return optionOn("ancestries") && (!this.hero || Boolean(game.user?.isGM) || !advanced(this.hero));
+  }
+
   /** The hero's Ancestry, and those there are to pick; Human alone while the optional rule is off. */
   async #ancestry() {
     const { hero } = this;
@@ -335,7 +340,7 @@ export class HeroWalk extends WithPen(KeepsTyping(HandlebarsApplicationMixin(App
     // the hero keeps one that is not to be picked any more
     const gone = now && !list.some((x) => x.uuid === source) ? [{ uuid: source || String(now.uuid), name: String(now.name), group: "" }] : [];
     const options = [{ uuid: OFF, name: t("Human"), group: "" }, ...gone, ...list].map((x) => ({ id: x.uuid, name: x.name, group: x.group, on: now ? x.uuid === (source || String(now.uuid)) : x.uuid === OFF }));
-    return { runs: runsOf(options), locked: !optionOn("ancestries"), gives: now ? givenBy(now.system.abilities, true) : [], design: this.#editing && this.#designs() };
+    return { runs: runsOf(options), locked: !this.#picksAncestry(), gives: now ? givenBy(now.system) : [], design: this.#editing && this.#designs() };
   }
 
   /** The ways to start a hero, the one picked open on what there is to start from. */
@@ -619,7 +624,7 @@ export class HeroWalk extends WithPen(KeepsTyping(HandlebarsApplicationMixin(App
     }
     if (what === "ancestry") {
       const def = el.value ? /** @type {any} */ (await foundry.utils.fromUuid(el.value)) : null;
-      if (def) await giveOrigin(hero, def);
+      if (def) await giveOrigin(hero, def, { fresh: !advanced(hero) });
       else await this.#profession("pick", "");
       return;
     }
@@ -637,10 +642,11 @@ export class HeroWalk extends WithPen(KeepsTyping(HandlebarsApplicationMixin(App
     const { hero } = this;
     const def = field === "pick" && value ? /** @type {any} */ (await foundry.utils.fromUuid(value)) : null;
     if (def) {
-      await giveOrigin(hero, def);
+      await giveOrigin(hero, def, { fresh: !advanced(hero) });
       return;
     }
-    await takeOrigin(hero);
+    const origin = originOf(hero);
+    if (origin) await takeOrigin(hero, [origin], !advanced(hero));
     await hero.setFlag(MODULE_ID, "sheet", { origin: "profession" });
     if (occupation(hero) || value) await typeProfession(hero, value);
   }

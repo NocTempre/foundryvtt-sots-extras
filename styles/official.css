@@ -176,6 +176,11 @@
   opacity: 0;
 }
 
+/* anything of a foe takes the foe colour as its ink */
+.sots-extras.sots-foe-text {
+  --sots-extras-ink: var(--sots-extras-c-foe);
+}
+
 /* a foe read from text: each value in its own box, the long ones across */
 .sots-extras .sots-foe-text-fields {
   display: grid;

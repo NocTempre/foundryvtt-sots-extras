@@ -4,10 +4,12 @@
  * first rank and on both from the rank the values name. A point lends it to an
  * ally against one foe: a temporary effect that names that foe.
  */
-import { abilityKey, roleOf } from "../sheet/abilities.mjs";
+import { roleOf } from "../sheet/abilities.mjs";
+import { abilityOf } from "../sheet/ability-groups.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { ignores } from "./frailty-math.mjs";
 import { nowOf } from "./effects.mjs";
+import { nameOf, rankOf } from "./ranks.mjs";
 import { rulesValues } from "./rules.mjs";
 import { fight } from "./field.mjs";
 import { isFoe } from "./sides.mjs";
@@ -21,14 +23,14 @@ const KEY = "spot-frailty";
 export const foeId = (/** @type {any} */ actor) => String(actor?.token?.id ?? actor?.id ?? "");
 
 /**
- * What a hero's own ranks ignore on each track.
- * @param {any} item the ability
+ * What a hero's ranks ignore on each track.
+ * @param {any} actor
  * @returns {Record<Track, number>}
  */
-export const ignoredBy = (item) => ignores(int(item?.system?.rating), roleOf(item, MODULE_ID).track, { each: int(rulesValues().frailtyRank), both: int(rulesValues().frailtyBoth) });
+export const ignoredBy = (actor) => ignores(rankOf(actor, KEY), roleOf(abilityOf(actor, KEY), MODULE_ID).track, { each: int(rulesValues().frailtyRank), both: int(rulesValues().frailtyBoth) });
 
-/** Whether an ability is the one these rules are for. */
-export const isFrailty = (/** @type {any} */ item) => abilityKey(item, MODULE_ID) === KEY;
+/** Whether an ability is the one these rules are for, by its key. */
+export const isFrailty = (/** @type {string} */ key) => key === KEY;
 
 /**
  * How much of a target's Armor or Grit an attacker ignores: their own ranks, or what an ally lent them against it, whichever is more.
@@ -38,10 +40,9 @@ export const isFrailty = (/** @type {any} */ item) => abilityKey(item, MODULE_ID
  * @returns {{n: number, name: string}} name: what it comes from
  */
 export function frailtyOf(attacker, target, track) {
-  const item = attacker?.items?.find((/** @type {any} */ i) => i.type === "investigativeAbility" && isFrailty(i));
-  const own = item ? ignoredBy(item)[track] : 0;
+  const own = attacker?.type === "pc" ? ignoredBy(attacker)[track] : 0;
   const lent = int(nowOf(attacker).frailty?.[track]?.[foeId(target)]);
-  return { n: Math.max(own, lent), name: String(item?.name ?? game.i18n?.localize("SOTS-EXTRAS.Effects.frailty") ?? "") };
+  return { n: Math.max(own, lent), name: own || abilityOf(attacker, KEY) ? nameOf(attacker, KEY) : (game.i18n?.localize("SOTS-EXTRAS.Effects.frailty") ?? "") };
 }
 
 /**

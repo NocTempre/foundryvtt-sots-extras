@@ -55,7 +55,7 @@ Whatever a book has many of is a list, `rows`, such as `{"key": "clue12", "page"
 | Entry | Its rows | Fields |
 | --- | --- | --- |
 | `abilities`, `professions`, `allegiances` | a chapter's sections (`flow`), or a list's items | `ability` or `group`: the sheet's own key for it; an item's `name` and `text`, and `more` under it |
-| `equipment` | gear, Spheres, poisons, sicknesses | `labels`: spots of its labelled lines, which are not text; `fields`: an op for each field of the category, or a list of them set with commas; `weapon`: `modifier`, `tags` |
+| `equipment` | gear, Spheres, poisons, sicknesses | `labels`: spots of its labelled lines, which are not text; `fields`: an op for each field of the category, or a list of them set with commas; `weapon`: `modifier`, `tags`; `ranks`: what it does to ranks and points, each a `kind` (scripts/rules/ranks-math.mjs) with `from` and `to` picks of the sheet's keys and `n` a number, `low` for low Repute |
 | `weapons` | a table's rows | `fields`, `tags`, `ranges` (a pick a band), `thrown` (a pick of the farthest) |
 | `specials` | what foes can do | `name`, `cost`, `text`, `does`, `uses` |
 | `foes` | stat blocks | see below |

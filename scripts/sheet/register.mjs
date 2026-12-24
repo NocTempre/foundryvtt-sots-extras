@@ -22,6 +22,7 @@ import { birthFlags } from "./abilities.mjs";
 import { linkNotes, notePages } from "./notes.mjs";
 import { placeOf } from "./ability-groups.mjs";
 import { PARTY_POOLS } from "./pools.mjs";
+import { TEMPORARY } from "./temporary.mjs";
 import { registerThresholds } from "./threshold.mjs";
 import { PRESET_ID } from "../gumshoe/preset.mjs";
 
@@ -145,6 +146,10 @@ export function registerSheets() {
 
   // the hero sheet shows its hero's journal and the pages its abilities link to: a change to either made anywhere is drawn on the sheets open on it
   for (const hook of ["createJournalEntryPage", "updateJournalEntryPage", "deleteJournalEntryPage"]) Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ page) => HeroSheet.showJournal(page.parent));
+  // what a temporary ability's points are good for stands on the party's list
+  Hooks.on("updateActor", (/** @type {any} */ actor, /** @type {any} */ changes) => {
+    if (actor.type === "party" && changes.flags?.[MODULE_ID]?.[TEMPORARY]) redrawHeroes();
+  });
   for (const hook of ["updateJournalEntry", "deleteJournalEntry"]) Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ entry) => HeroSheet.showJournal(entry));
 
   // each sheet ability without a description link gets its imported page, on the GM's load

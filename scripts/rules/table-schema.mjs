@@ -127,7 +127,8 @@ function cellOf(column, value) {
     const items = column.items ?? [];
     return Array.isArray(value) ? value.filter(isRecord).map((e) => rowOf(items, e)) : [];
   }
-  return value !== undefined && value !== "" && fits(column, value) ? value : column.type === "boolean" ? false : null;
+  if (column.type === "boolean") return value === true;
+  return value !== undefined && value !== "" && fits(column, value) ? value : null;
 }
 
 /**

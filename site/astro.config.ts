@@ -54,6 +54,7 @@ export default defineConfig({
             { label: "Rules values", slug: "guides/rules-values" },
             { label: "Quick references", slug: "guides/quick-references" },
             { label: "Professions and Ancestries", slug: "guides/origins" },
+            { label: "The Style window", slug: "guides/style-window" },
             { label: "Fonts", slug: "guides/fonts" },
           ],
         },

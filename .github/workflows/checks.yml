@@ -21,3 +21,4 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm run build:packs
+      - run: node tools/site.mjs --draft # the guide site: every guide in the sidebar, every link to a guide

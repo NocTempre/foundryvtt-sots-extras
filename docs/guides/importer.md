@@ -11,7 +11,7 @@ with the module, and all of it stays in your world.
 
    ![](shots/importer-shelf.png)
 
-A book marked **Coming Soon** can't be read yet. **Buy here** opens its page.
+**Buy here** opens the page of a book you don't have yet.
 
 ## Bring in a book
 

@@ -5,8 +5,6 @@ Each is a Foundry rollable table, filled by an import or by hand.
 
 ## Open a reference
 
-Foundry shows its scene controls while a scene is open.
-
 1. Open the **Quick references** scene controls. Press the **Difficulty quick reference** tool.
 2. You see **Difficulty**.
 

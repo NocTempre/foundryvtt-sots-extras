@@ -4,12 +4,13 @@
  * and not yet paid belongs to the open window; everything else is on the hero.
  */
 import { allegianceKey } from "../importer/allegiance.mjs";
+import { reputeWorn, waysOf } from "../rules/ranks.mjs";
 import { rulesNames, rulesValues } from "../rules/rules.mjs";
 import { askWealth, payGrudge, wealthLeft } from "../rules/spending.mjs";
 import { getTable, paletteColor } from "../rules/table-store.mjs";
 import { change, tell } from "../rules/undo.mjs";
 import { roleOf } from "./abilities.mjs";
-import { itemColor } from "./ability-groups.mjs";
+import { abilityOf, itemColor } from "./ability-groups.mjs";
 import { sheetOf, wealthOf } from "./homes.mjs";
 import { LOW_KEY, OWN, levelsOf, paidOf, prefill, reached, reputeFrom, reputeOf, sumOf } from "./life-math.mjs";
 import { owe, read } from "./lists.mjs";
@@ -40,8 +41,31 @@ function draftOf(app) {
 
 const levels = () => levelsOf(getTable("lifestyle"));
 
-/** The Repute a hero has now. */
-export const heroRepute = (/** @type {any} */ actor) => reputeOf(sheetOf(actor), levels());
+/** The Repute a hero's life gave them. */
+export const ownRepute = (/** @type {any} */ actor) => reputeOf(sheetOf(actor), levels());
+
+/**
+ * The Repute a hero has now: what an item they have on says, whatever their Lifestyle, else their own.
+ * What is spent of an item's is kept on the item, so theirs is as it was once it is off.
+ * @param {any} actor
+ * @returns {import("./life-math.mjs").Repute & {item?: any}}
+ */
+export function heroRepute(actor) {
+  const worn = reputeWorn(actor);
+  if (!worn) return ownRepute(actor);
+  const all = reputeFrom(worn.n);
+  return { ...all, now: Math.max(0, all.most - whole(worn.item.getFlag(MODULE_ID, "reputeUsed"))), item: worn.item };
+}
+
+/**
+ * Writes how much of a hero's Repute is left, where it is kept.
+ * @param {any} actor
+ * @param {number} now
+ */
+export function keepRepute(actor, now) {
+  const { item, ...repute } = heroRepute(actor);
+  return item ? change(item, { [`flags.${MODULE_ID}.reputeUsed`]: repute.most - now }) : change(actor, { [`${SHEET}.repute`]: { ...repute, now } });
+}
 
 /** Low Repute, as one of the things that may find a clue. */
 export const lowChoice = () => ({ value: LOW_KEY, label: reputeName("low") });
@@ -55,8 +79,11 @@ export function lowRepute(/** @type {any} */ actor) {
 /** What the GM's price list names, and what each costs. */
 const fees = () => getTable("fees").map((/** @type {any} */ r) => ({ name: String(r.name ?? "").trim(), cost: whole(r.cost) })).filter((r) => r.name);
 
+/** The ability a point counts as while an item says so, whose part in the rules it then plays. */
+const paidAs = (/** @type {any} */ item) => (waysOf(item)[0].by ? (abilityOf(item.parent, waysOf(item)[0].key) ?? item) : item);
+
 /** The abilities whose points may pay for a life, with points in them. */
-const payers = (/** @type {any} */ actor) => actor.items.filter((/** @type {any} */ i) => i.type === "investigativeAbility" && roleOf(i, MODULE_ID).lives && whole(i.system.pool) > 0);
+const payers = (/** @type {any} */ actor) => actor.items.filter((/** @type {any} */ i) => i.type === "investigativeAbility" && roleOf(paidAs(i), MODULE_ID).lives && whole(i.system.pool) > 0);
 
 /** The Allies a hero could ask to pay. */
 const allies = (/** @type {any} */ actor) => read("allegiances", sheetOf(actor).allegiances).filter((a) => a.side === "for" && a.rating > 0 && a.name);
@@ -139,7 +166,8 @@ export function lifeContext(app) {
   const all = levels();
   const wealth = wealthOf(sheet.wealth);
   const free = whole(sheet.lifestyleFree);
-  const repute = heroRepute(actor);
+  // typed over, it is the hero's own
+  const { item: worn, ...repute } = typed ? { ...ownRepute(actor), item: null } : heroRepute(actor);
   const gold = paletteColor("wealth");
   const pick = open ? draft.pick : null;
   const own = sheet.lifestyleLevel === OWN;
@@ -186,6 +214,7 @@ export function lifeContext(app) {
       ...repute,
       kinds: ["", "high", "low"].map((k) => ({ id: k, name: reputeName(k), on: k === repute.kind })),
       title: repute.kind ? reputeName(repute.kind) : t("Repute.title"),
+      by: worn ? t("Repute.By", { item: worn.name }) : "",
       ...poolRow({ has: repute.now, most: repute.most, n: draft.repute, color: reputeColor(repute.kind), name: reputeName(repute.kind), field: "repute", open: open && repute.kind === "high" }),
       spending: open && repute.kind === "high" && Math.min(draft.repute, repute.now) > 0,
       does: draft.does,
@@ -395,7 +424,7 @@ async function spendRepute(/** @type {any} */ app) {
  */
 function useRepute(actor, n) {
   const now = heroRepute(actor);
-  return change(actor, { [`${SHEET}.repute`]: { ...now, now: Math.max(0, Math.min(now.most, now.now - n)) } });
+  return keepRepute(actor, Math.max(0, Math.min(now.most, now.now - n)));
 }
 
 /** The tab's buttons, for the sheet to keep from whoever may only look. */

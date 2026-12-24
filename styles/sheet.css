@@ -19,6 +19,7 @@
 .sots-extras.sots-party,
 .sots-extras.sots-ability-sheet,
 .sots-extras.sots-official,
+.sots-extras.sots-ranks,
 .sots-extras.sots-pursuit {
   --sots-extras-ink: var(--sots-extras-c-ink);
   --sots-extras-ink-soft: color-mix(in srgb, var(--sots-extras-ink) 85%, white);

@@ -66,6 +66,7 @@
     "styles/party.css",
     "styles/take-out.css",
     "styles/lifestyle.css",
+    "styles/item-ranks.css",
     "styles/official.css"
   ],
   "languages": [

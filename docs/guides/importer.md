@@ -1,6 +1,6 @@
 # Importing from your books
 
-The importer reads your own PDF and fills your world from it: rules values,
+The importer reads your own PDF, or articles from their own sites, and fills your world from it: rules values,
 heroes and foes, scenes and clues, gear, and journals. Nothing it reads comes
 with the module, and all of it stays in your world.
 
@@ -11,11 +11,7 @@ with the module, and all of it stays in your world.
 
    ![](shots/importer-shelf.png)
 
-*The shelf: each book the importer knows, whether it is in this world, and
-where to buy it.*
-
-A book marked **Coming Soon** can't be read yet. **Buy here** opens the
-publisher's page for it.
+A book marked **Coming Soon** can't be read yet. **Buy here** opens its page.
 
 ## Bring in a book
 
@@ -32,13 +28,21 @@ over there is written in place of the book's.
 
 The core book's setting comes as journals, a page a place, and its two maps as scenes whose pins open the pages. Players see a page, and its pins, once you show it to them; the people there and the plot hooks at its foot stay yours. By hand, drag a page onto a map for a pin, or a clue or character into a page.
 
-**Save to server** keeps the PDF on your Foundry server, so the next import can
-read it from there. Every world on that server can then use it.
+**Save to server** keeps the PDF on your server for the next import, in any world.
+
+## Bring in an online article
+
+1. Open the **Compendium Packs** sidebar tab. Press **Import books**.
+2. Press **Choose articles** on **Critical Hits**. You see **Heroes and foes**.
+3. Press **Read 1 article**.
+4. Press **Write … items to this world**. You see **Back to your books**.
+
+What you can only read stands under the rest, each a link to its own site.
+**Select all** ticks a whole list, or clears it.
 
 ## Bring it in again
 
-What you changed since the last import stays yours. When the
-import is done it lists those first, beside what the book says.
+What you changed since the last import stays yours, listed beside the book's.
 
 1. Open the **Compendium Packs** sidebar tab. Press **Import books**.
 2. Press **Import again** on **Losing Face**. Choose your PDF under **Your PDF**.

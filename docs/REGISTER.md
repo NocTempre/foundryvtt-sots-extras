@@ -1,12 +1,10 @@
 # The register
 
 `register/<book>.json` says where the importer reads each thing in the user's own PDF, and what it fills in. It holds
-places and neutral keys, never what the page says. The file in this repo is the copy that counts: edit it here.
+places and neutral keys, never what the page says. Edit it here; it fits one edition, which `pages`, `probe` and `pdfjs` check.
 
 **Everything is found by its place. Write no pattern, no heading's wording and no phrase of a book in a register or in
 `scripts/importer/`.** `npm run lint:register` holds every row and op to the shape below. A convention test refuses the rest.
-
-A place holds because the importer takes one edition only: `book.pages`, `book.probe` and `pdfjs` are checked first.
 
 ## Places
 
@@ -78,3 +76,4 @@ with an ability's, its group's or an Allegiance's name, or a `pick` of the sheet
 A `layout` is measured once and shared by pages that look the same: `at` is where its first label stood, and each entry's
 own `at` where that label stands on its page. What such a page sets in its own way, as a hero's gear, is the entry's `fields`.
 Measure with the pdf.js named in `pdfjs`. `npm run register:format` writes one row or op a line, so changes merge.
+`register/web/` holds online articles, a place being a `"block"` of text counted from 0.

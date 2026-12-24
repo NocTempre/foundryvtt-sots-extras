@@ -75,6 +75,7 @@
       "Open": "Open optional rules",
       "Hint": "Every rule a book or an online article offers, each on or off.",
       "Read": "Read it",
+      "Barred": "{name} takes an optional rule that is off: {rule}. The GM turns it on in the module settings.",
       "ImportFirst": "Import it first",
       "Turn": "Turn {name} on or off",
       "On": "Rule is on",

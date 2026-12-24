@@ -8,7 +8,7 @@ import { MODULE_ID } from "../sheet/pack.mjs";
 import { books, ImporterApp } from "../importer/importer.mjs";
 import { listOf, words } from "../text.mjs";
 import { FROM, OPTION_HOOK, optionOn } from "./options.mjs";
-import { namesFrom } from "./option-items.mjs";
+import { itemsFor, readItems } from "./option-items.mjs";
 
 /** @typedef {import("./options.mjs").Option} Option */
 /** @typedef {import("./options.mjs").From} From */
@@ -30,8 +30,8 @@ const fromOf = (/** @type {string} */ article) => FROM.find((f) => f.article ===
 const journalOf = (/** @type {From} */ { book, article }) => (article ? game.journal?.find((/** @type {any} */ j) => j.getFlag(MODULE_ID, "import")?.id === `${book}.${article}`) : null);
 
 /** A rule's name: what its import calls it, where the module does not say. */
-async function nameOf(/** @type {Option} */ key) {
-  const names = await namesFrom(key);
+function nameOf(/** @type {Option} */ key) {
+  const names = itemsFor(key).map((i) => i.name);
   return names.length ? listOf(names) : t(`${key}.Name`);
 }
 
@@ -73,7 +73,8 @@ class OptionsApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** @override */
   async _prepareContext(/** @type {any} */ options) {
-    const groups = await Promise.all(FROM.map(async (f) => {
+    await readItems();
+    const groups = FROM.map((f) => {
       const imported = here(f);
       const journal = journalOf(f);
       return {
@@ -81,12 +82,12 @@ class OptionsApp extends HandlebarsApplicationMixin(ApplicationV2) {
         name: t(`From.${f.key}`),
         link: journal ? t("Read") : "",
         imported,
-        rows: await Promise.all(f.options.map(async (key) => {
-          const name = await nameOf(key);
+        rows: f.options.map((key) => {
+          const name = nameOf(key);
           return { key, name, hint: t(`${key}.Hint`), more: game.i18n?.has(`SOTS-EXTRAS.Options.${key}.More`) ? t(`${key}.More`) : "", on: optionOn(key), turn: t("Turn", { name }), imported };
-        })),
+        }),
       };
-    }));
+    });
     const long = groups.findIndex((g) => g.rows.length === Math.max(...groups.map((x) => x.rows.length)));
     // the longest list stands beside all the others
     return Object.assign(await super._prepareContext(options), { columns: [groups.filter((_, i) => i !== long), [groups[long]]] });

@@ -30,6 +30,7 @@ export function pointsFor(rows, players) {
  * @property {number[]} enemies each Enemy rank
  * @property {number} [spheres] Sorcerous Spheres written down
  * @property {number[]} [opens] the ranks of each ability that gives Sorcery
+ * @property {number} [sight] the ranks that give a Sphere without Sorcery, under an optional rule
  * @property {number} [drives] best things in life written down
  * @property {number} [gear] iconic items
  * @property {number} [grit] the hero's own Grit, without what gear lends
@@ -68,7 +69,7 @@ export function tally(ranks, rules, points, tier, { players = 0, added = { inves
     { key: "tracks", have: sum(ranks.tracks), of: tier?.tracks ?? rules.buildTracks, least: ranks.tracks.some((n) => n < min) ? min : 0 },
     { key: "allies", have: sum(ranks.allies), of: usual === null ? null : usual + lent },
     { key: "enemies", have: sum(ranks.enemies), of: set(rules.buildEnemies) ? int(rules.buildEnemies) + int(tier?.enemies) + int(tier?.newEnemies) + int(enemy) : null },
-    { key: "spheres", have: int(ranks.spheres), of: set(rules.buildSpheres) && (opens.length || int(ranks.spheres)) ? sum(opens) * int(rules.buildSpheres) : null, both: opens.length > 1 },
+    { key: "spheres", have: int(ranks.spheres), of: set(rules.buildSpheres) && (opens.length || int(ranks.sight) || int(ranks.spheres)) ? (sum(opens) + int(ranks.sight)) * int(rules.buildSpheres) : null, both: opens.length > 1 },
     { key: "drives", have: int(ranks.drives), of: rules.buildDrives },
     { key: "gear", have: int(ranks.gear), of: rules.buildGear },
     { key: "grit", have: int(ranks.grit), of: rules.buildGrit },

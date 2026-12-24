@@ -31,6 +31,7 @@ import { ghostOffered, ghostRanksOf, playGhost } from "../rules/fate.mjs";
 import { openGrants } from "../rules/grants.mjs";
 import { freeNow, pickedTracks, setFree, trackChoice } from "../rules/sorcery-track.mjs";
 import { outOfPlay } from "../rules/options.mjs";
+import { barredBy, otherTalent } from "../rules/option-play.mjs";
 import { effectChoices } from "../rules/effect-form.mjs";
 import { swap } from "../rules/effects.mjs";
 import { harmId } from "../rules/harm.mjs";
@@ -171,15 +172,16 @@ const placed = (actor, type) =>
  */
 function talentView(item, gender) {
   // the Talent's name is the system's unlock, as the GM edits it; a linked Talent item gives its page
-  const name = talentIn(String(item.system.unlocks?.[0]?.description || ability(abilityKey(item, MODULE_ID))?.talent || ""), gender);
+  const other = otherTalent(abilityKey(item, MODULE_ID));
+  const name = other?.name ?? talentIn(String(item.system.unlocks?.[0]?.description || ability(abilityKey(item, MODULE_ID))?.talent || ""), gender);
   if (!name) return null;
   const role = roleOf(item, MODULE_ID);
   // the Talent's circle: the rules' rank, else the rank the ability item keeps
   const at = Number(rulesValues().talentRank ?? item.system.unlocks?.[0]?.rating ?? TALENT_CIRCLE);
   const open = numbers(item).rating >= at;
-  const use = role.talentUse === "dodge" ? "card" : role.talentUse === "heal" || role.talentUse === "pocket" ? role.talentUse : role.hurts.length > 0 ? "attack" : "announce";
+  const use = other ? (role.heals === "health" ? "heal" : "announce") : role.talentUse === "dodge" ? "card" : role.talentUse === "heal" || role.talentUse === "pocket" ? role.talentUse : role.hurts.length > 0 ? "attack" : "announce";
   const hint = open ? t(`Talent.${use}`) : t("Talent.At", { ability: item.name, n: String(at) });
-  return { id: item.id, name, ability: item.name, note: refNote(talentOf(item)?.system?.ref) ?? noteUnder(item, name) ?? null, at, open, use, rolls: use === "attack" || use === "pocket", usable: open && use !== "card", hint, label: `${name}: ${hint}` };
+  return { id: item.id, name, ability: item.name, note: other ? `<p>${esc(other.note)}</p>` : (refNote(talentOf(item)?.system?.ref) ?? noteUnder(item, name) ?? null), at, open, use, rolls: use === "attack" || use === "pocket", usable: open && use !== "card", hint, label: `${name}: ${hint}` };
 }
 
 /**
@@ -1113,6 +1115,12 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
    * @override
    */
   async _onDropItem(event, item) {
+    // what an optional rule brings takes that rule; what a hero has already may be moved about
+    const barred = /** @type {any} */ (item).parent?.uuid === this.document.uuid ? null : barredBy(item);
+    if (barred) {
+      ui.notifications?.warn(game.i18n?.format("SOTS-EXTRAS.Options.Barred", { name: String(item.name), rule: game.i18n.localize(`SOTS-EXTRAS.Options.${barred}.Name`) }) ?? "", { console: false });
+      return null;
+    }
     if (isOrigin(item)) {
       // an origin dropped anywhere on the sheet becomes the hero's, in place of any other
       if (this.isEditable && /** @type {any} */ (item).parent?.uuid !== this.document.uuid) await giveOrigin(this.document, item);

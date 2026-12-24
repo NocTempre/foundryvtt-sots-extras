@@ -4,7 +4,7 @@
  * by. The walk through the steps reads it here.
  */
 import { ability, abilityKey, roleOf } from "./abilities.mjs";
-import { addedAbilities } from "./ability-groups.mjs";
+import { abilityOf, addedAbilities } from "./ability-groups.mjs";
 import { isGear } from "./afflictions.mjs";
 import { pointsFor, tally } from "./build.mjs";
 import { thresholdFor } from "./foe-build.mjs";
@@ -17,7 +17,7 @@ import { allegianceKey } from "../importer/allegiance.mjs";
 import { temporaryOf } from "./temporary.mjs";
 import { PRESET } from "../gumshoe/preset.mjs";
 import { rulesValues } from "../rules/rules.mjs";
-import { outOfPlay } from "../rules/options.mjs";
+import { optionOn, outOfPlay } from "../rules/options.mjs";
 import { wornOff } from "../rules/wracks.mjs";
 import { opensSorcery, pickedTracks } from "../rules/sorcery-track.mjs";
 import { getTable } from "../rules/table-store.mjs";
@@ -91,6 +91,9 @@ export const opensOf = (/** @type {any} */ actor) => actor.items.filter((/** @ty
 /** Those ranks in all. */
 export const sorceryRanks = (/** @type {any} */ actor) => opensOf(actor).reduce((/** @type {number} */ n, /** @type {number} */ x) => n + x, 0);
 
+/** The ranks that give a Sphere each: those of Sorcery, and Spirit Sight's where an optional rule says so. */
+export const sphereRanks = (/** @type {any} */ actor) => sorceryRanks(actor) + (optionOn("sightSpheres") ? rating(abilityOf(actor, "spirit-sight")) : 0);
+
 /** What a mark on such a language says. */
 const saysShort = (/** @type {{need: number, have: number, from: string}} */ s) => game.i18n?.format("SOTS-EXTRAS.Sheet.LanguageShort", s) ?? "";
 
@@ -105,7 +108,7 @@ export function countsOf(actor) {
   const short = languagesShort(actor);
   return {
     short: Object.fromEntries(Object.entries(short).map(([id, s]) => [id, saysShort(s)])),
-    spheres: counted(read("spheres", sheet.spheres), spheres === null ? null : spheres * sorceryRanks(actor)),
+    spheres: counted(read("spheres", sheet.spheres), spheres === null ? null : spheres * sphereRanks(actor)),
     languages: counted(read("languages", sheet.languages), more === null ? null : Number(born) + more * teaches),
   };
 }
@@ -134,6 +137,7 @@ export function buildOf(actor) {
     enemies: sides.filter((a) => a.side === "against").map((a) => a.rating),
     spheres: read("spheres", sheet.spheres).filter((x) => String(x.name).trim()).length,
     opens: opensOf(actor),
+    sight: sphereRanks(actor) - sorceryRanks(actor),
     drives: read("best", sheet.best).filter((x) => String(x.text ?? "").trim()).length,
     gear: items.filter((i) => isGear(i) && i.getFlag(MODULE_ID, "iconic")).length,
     grit: Number(actor.system.stats?.grit) || 0,

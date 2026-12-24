@@ -163,7 +163,7 @@ export async function healWith(item, as = "") {
   const skill = !byPoint && cost > 0 && patients.some(inSecond) ? payerOf(healer, FULL[track], cost) : null;
   // only Bind Wounds' Talent heals the healer at the full rate, unless an optional rule gives it to all
   const rank = rulesValues().talentRank;
-  const talent = track === "health" && (optionOn("healSame") || (typeof rank === "number" && int(item.system.rating) >= rank));
+  const talent = track === "health" && (optionOn("healSame") || (!optionOn("otherTalents") && typeof rank === "number" && int(item.system.rating) >= rank));
   // a point heals an ally at the higher rate only for someone who can heal without one
   const trained = healer.items.some((/** @type {any} */ i) => i.type === "generalAbility" && roleOf(i, MODULE_ID).heals === track && int(i.system.rating) > 0);
   const rates = byPoint ? { ...rulesValues(), healOther: trained ? rulesValues().spendHeal : rulesValues().spendHealLow, healSelf: rulesValues().spendHealLow } : rulesValues();

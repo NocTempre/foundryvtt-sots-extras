@@ -3468,7 +3468,12 @@
      "text":[{"op":"text","block":17,"word":[6,-1]}],
      "abilities":["forgotten-lore","leechcraft","prophecy"],
      "own":["ability1"]
-    }
+    },
+    {"key":"name1","kind":"name","block":28,"name":{"op":"name","block":28,"word":[8,9]},"text":[{"op":"text","block":28,"word":[14,-1]}],"abilities":["felonious-intent"]},
+    {"key":"sphere1","kind":"sphere","block":29,"name":{"op":"name","block":29,"word":8},"text":[{"op":"text","block":29,"word":[9,15]}]},
+    {"key":"sphere2","kind":"sphere","block":29,"name":{"op":"name","block":29,"word":16},"text":[{"op":"text","block":29,"word":[17,21]}]},
+    {"key":"sphere3","kind":"sphere","block":29,"name":{"op":"name","block":29,"word":22},"text":[{"op":"text","block":29,"word":[23,27]}]},
+    {"key":"sphere4","kind":"sphere","block":29,"name":{"op":"name","block":29,"word":29},"text":[{"op":"text","block":29,"word":[30,36]}]}
    ],
    "rules":{"foeMook":{"op":"number","block":53,"word":14},"foeNamed":{"op":"number","block":53,"word":18},"foeBoss":{"op":"number","block":53,"word":29},"foeLegend":{"op":"number","block":53,"word":37}},
    "journal":true

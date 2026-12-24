@@ -8,6 +8,7 @@
  * well as others, more Refresh tokens a foe, more dice for heroes and named
  * foes, and Warfare and Sway in Sorcery's place.
  */
+import { HOUSE_ABILITIES } from "./option-items.mjs";
 import { payersOf, wealthRow } from "./wealth-test.mjs";
 import { change, paidMore } from "./undo.mjs";
 import { wealthLeft } from "./spending.mjs";
@@ -54,6 +55,7 @@ const limited = (item, role) => (item?.parent?.type !== "pc" ? role : { ...role,
 export function outOfPlay(item) {
   if (item?.parent?.type !== "pc") return false;
   const role = storedRole(item, MODULE_ID);
+  if (!optionOn("divineMagic") && HOUSE_ABILITIES.includes(abilityKey(item, MODULE_ID))) return true;
   if (optionOn("noSorcery") && abilityKey(item, MODULE_ID) === "sorcery") return true;
   return (optionOn("noMelee") && item.type === "generalAbility" && role.hurts.length > 0 && role.hurts.every((k) => k === "health")) || (optionOn("lowMagic") && role.corruption);
 }

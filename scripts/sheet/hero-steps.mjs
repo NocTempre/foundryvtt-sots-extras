@@ -58,7 +58,7 @@ export function checkStep(check, facts, tally) {
   const count = (/** @type {string} */ key, /** @type {Count} */ { have, of }) => (of === null ? [] : [{ key, have, of }]);
   const lines = [
     ...(LINES[check] ?? []).flatMap((key) => tally.filter((l) => l.key === key)),
-    ...(check === "sorcery" && facts.sorcery.ranks ? count("spheres", facts.sorcery.spheres).map((l) => ({ ...l, both: facts.sorcery.both })) : []),
+    ...(check === "sorcery" && (facts.sorcery.ranks || facts.sorcery.spheres.of) ? count("spheres", facts.sorcery.spheres).map((l) => ({ ...l, both: facts.sorcery.both })) : []),
     ...(check === "investigative" ? count("languages", facts.languages) : []),
   ];
   const as = (/** @type {Checked["state"]} */ state, n = 0, /** @type {Fixed[]} */ fill = []) => ({ state, n, lines, fill });
@@ -73,11 +73,11 @@ export function checkStep(check, facts, tally) {
     }
     case "sorcery": {
       const { ranks, both, spheres, aimed, learned } = facts.sorcery;
-      if (!ranks) return as("done");
+      if (!ranks && !spheres.of) return as("done");
       if (both) return as("over");
       const more = spheres.of === null ? 0 : spheres.of - spheres.have;
       if (more) return as(more < 0 ? "over" : "left", Math.abs(more));
-      return as(aimed && learned ? "done" : "empty");
+      return as(!ranks || (aimed && learned) ? "done" : "empty");
     }
     default: {
       if (!lines.length && check !== "character") return as("none");

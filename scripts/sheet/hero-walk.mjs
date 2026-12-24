@@ -12,7 +12,7 @@ import { CUSTOM, OFF } from "../pick-math.mjs";
 import { getTable, TABLES } from "../rules/table-store.mjs";
 import { change } from "../rules/undo.mjs";
 import { pickedTracks } from "../rules/sorcery-track.mjs";
-import { buildOf, sorceryRanks, countsOf, factsOf, occupation, professionOf, sorceryOf, started, typeProfession } from "./hero-build.mjs";
+import { buildOf, sorceryRanks, sphereRanks, countsOf, factsOf, occupation, professionOf, sorceryOf, started, typeProfession } from "./hero-build.mjs";
 import { copyHero, readyHeroes } from "./hero-copy.mjs";
 import { fieldsOf, resetOf, resetStep, writeField } from "./hero-fields.mjs";
 import { noteStart } from "./hero-start.mjs";
@@ -243,13 +243,13 @@ export class HeroWalk extends KeepsTyping(HandlebarsApplicationMixin(Application
         const ranks = sorceryRanks(hero);
         const has = read("spheres", sheet.spheres);
         const sorcery = sorceryOf(hero);
-        if (!ranks && !has.length) return { note: t("NoCorruption") };
+        if (!sphereRanks(hero) && !has.length) return { note: t("NoCorruption") };
         const list = await spheres();
         const row = (/** @type {any} */ s, /** @type {number} */ i) => picks({ name: `sphere.${s?.id ?? `new${i}`}`, label: t("Pick.sphere"), list, uuid: s?.uuid, own: s?.name });
         const picked = sorcery ? pickedTracks(sorcery) : [];
         const hurts = sorcery && { name: "hurts", label: t("Pick.hurts"), options: [{ id: OFF, name: t("None"), on: picked.length !== 1 }, ...TRACKS.map(({ key, name }) => ({ id: key, name, on: picked.length === 1 && picked[0] === key }))] };
         const { of } = countsOf(hero).spheres;
-        return { lines, picks: [...(hurts ? [hurts] : []), picks({ name: "learned", label: t("Pick.learned"), list: namesOf("sorcerySources"), own: String(sheet.learned ?? "") }), ...has.map(row), ...Array.from({ length: Math.max(0, Number(of) - has.length) }, (_, i) => row(null, i))] };
+        return { lines, picks: [...(hurts && ranks ? [hurts] : []), ...(ranks || sheet.learned ? [picks({ name: "learned", label: t("Pick.learned"), list: namesOf("sorcerySources"), own: String(sheet.learned ?? "") })] : []), ...has.map(row), ...Array.from({ length: Math.max(0, Number(of) - has.length) }, (_, i) => row(null, i))] };
       }
       case "thresholds":
       case "grit":

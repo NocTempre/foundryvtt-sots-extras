@@ -15,6 +15,7 @@ import { closestTo } from "../find.mjs";
 import { ABILITY_ITEM, costFrom, sourceOf, useDots, clickUses } from "./ability-item.mjs";
 import { AbilityItemData, KINDS } from "./ability-data.mjs";
 import { words } from "../text.mjs";
+import { opensAt } from "../window-size.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -27,7 +28,7 @@ const ROW_DRAG = "SotsExtrasDoes";
 export class AbilityItemSheet extends KeepsTyping(HandlebarsApplicationMixin(foundry.applications.sheets.ItemSheetV2)) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     classes: ["sots-extras", "sots-frame", "sots-clue", "sots-ability-sheet"],
-    position: { width: 540, height: "auto" },
+    position: opensAt("note"),
     window: { resizable: true },
     form: { submitOnChange: true },
     actions: { addDoes: AbilityItemSheet.#onAddDoes, removeDoes: AbilityItemSheet.#onRemoveDoes, uses: AbilityItemSheet.#onUses, openRef: AbilityItemSheet.#onOpenRef, clearRef, openSource: AbilityItemSheet.#onOpenSource },

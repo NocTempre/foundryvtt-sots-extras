@@ -15,6 +15,7 @@ import { actorWith } from "../find.mjs";
 import { clueChoices, CLUE, withUnknown, keyOf } from "./clue.mjs";
 import { ClueData } from "./clue-data.mjs";
 import { words } from "../text.mjs";
+import { opensAt } from "../window-size.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -24,7 +25,7 @@ const t = words("Clue");
 export class ClueSheet extends KeepsTyping(HandlebarsApplicationMixin(foundry.applications.sheets.ItemSheetV2)) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     classes: ["sots-extras", "sots-frame", "sots-clue"],
-    position: { width: 480, height: "auto" },
+    position: opensAt("note"),
     window: { resizable: true },
     form: { submitOnChange: true },
     actions: { giveTo: ClueSheet.#onGiveTo, unlink: ClueSheet.#onUnlink, noPlace: ClueSheet.#onNoPlace },

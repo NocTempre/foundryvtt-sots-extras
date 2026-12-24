@@ -21,15 +21,18 @@ export const SHOWS = Array.from({ length: FACES }, (_, i) => i + 1);
 const groupRow = (category) => abilityGroups().find((g) => g.name === category) ?? abilityGroups("general").at(0);
 
 /**
- * The board's banner: the ability with its group's icon and colour, both the
- * GM's to change. An attack takes the colour of the track it hurts.
+ * The board's head: the ability with its group's icon and colour, both the
+ * GM's to change. An attack takes the colour of the track it hurts. In a
+ * window it goes in the title bar (scripts/frame.mjs).
  * @param {{name: string, who?: string, category?: string, track?: string, attack?: boolean, icon?: string, color?: string}} head icon, color: its own, over the group's
  */
 export function boardHead({ name, who = "", category = "", track = "", attack = false, icon = "", color = "" }) {
   const group = groupRow(category);
   const own = color || group?.color || "var(--sots-extras-ink)";
   const hurts = attack ? ["health", "morale"].map((x) => `--sots-extras-c-${x}: ${paletteColor(x) || own}`).join("; ") : "";
-  return `<header class="sots-board-head" data-hurts="${esc(attack ? track : "")}" style="--sots-extras-dot: ${esc(own)}; ${esc(hurts)}">${iconHtml(icon || group?.icon)}<b>${esc(name)}</b><i>${esc(who)}</i></header>`;
+  // with nothing of its own it is a tool's: its frame stays neutral
+  const about = color || category ? "data-about" : "";
+  return `<header class="sots-board-head" ${about} data-hurts="${esc(attack ? track : "")}" style="--sots-extras-dot: ${esc(own)}; ${esc(hurts)}">${iconHtml(icon || group?.icon)}<b>${esc(name)}</b><i>${esc(who)}</i></header>`;
 }
 
 /** What the die has to show, kept in step with the board by `refreshOdds`. */
@@ -157,7 +160,7 @@ function onDie(form) {
 /** @param {HTMLFormElement} form */
 export function refreshOdds(form) {
   const band = form.querySelector(".sots-odds");
-  const head = /** @type {HTMLElement|null} */ (form.querySelector(".sots-board-head"));
+  const head = /** @type {HTMLElement|null} */ ((form.closest(".application") ?? form).querySelector(".sots-board-head"));
   const track = /** @type {HTMLSelectElement|null} */ (form.querySelector("select[name=track]"))?.value;
   if (head?.dataset.hurts && track) head.dataset.hurts = track;
   const [strong, span] = [band?.querySelector("strong"), band?.querySelector("span")];

@@ -33,5 +33,5 @@
     <ul>{{#each sheets}}<li><button type="button" data-action="openTable" data-table="{{id}}">{{title}}</button>{{#if changed}} <small>{{localize "SOTS-EXTRAS.Rules.TableChanged"}}</small>{{/if}}</li>{{/each}}</ul>
   </fieldset>
   {{/if}}
-  {{#if gm}}<button type="submit">{{localize "SOTS-EXTRAS.Rules.Save"}}</button>{{/if}}
+  {{#if gm}}<footer class="form-footer"><button type="submit">{{localize "SOTS-EXTRAS.Rules.Save"}}</button></footer>{{/if}}
 </div>

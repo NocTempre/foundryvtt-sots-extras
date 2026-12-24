@@ -9,7 +9,7 @@
  * The art run needs SOTS_ART, an image path inside the world's data (the
  * user's own import); without it, only the plain night is drawn.
  */
-import { expect, test } from "./fixtures.mjs";
+import { expect, test, toTab } from "./fixtures.mjs";
 
 const SHOTS = "aia-tmp/e2e";
 const NAME = "sots-extras theme check";
@@ -105,6 +105,7 @@ test("the preset makes the SotS theme the default, with the module's fonts", asy
     await pick("hero", "");
     await expect.poll(heroFace).not.toContain("EB Garamond");
     // a roll window follows its own choice, in the text itself
+    await toTab(hero, "general");
     await hero.locator(".sots-grow-row .sots-name").first().click({ button: "right" });
     const roll = () => gm.locator(".sots-roll-dialog label").first().evaluate((e) => getComputedStyle(e).fontFamily);
     await expect.poll(roll).not.toContain("EB Garamond");

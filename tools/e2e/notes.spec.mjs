@@ -6,7 +6,7 @@
  * dropped on the player's own ability links that one. What the spec made is
  * deleted after.
  */
-import { expect, test } from "./fixtures.mjs";
+import { expect, test, toTab } from "./fixtures.mjs";
 
 const HERO = "sots-extras notes hero";
 const JOURNAL = "sots-extras notes journal";
@@ -63,6 +63,7 @@ test("a player hovering an ability's name reads its note", { tag: ["@core.224.8"
     }).toPass({ timeout: 15_000 });
     // the player's own ability takes the page dropped on its row
     await player.evaluate((hero) => /** @type {any} */ (game).actors.getName(hero).createEmbeddedDocuments("Item", [{ name: "Knife throwing", type: "generalAbility", system: { categoryId: "General", rating: 1, pool: 1 } }]), HERO);
+    await toTab(player.locator(".sots-hero"), "general");
     const knife = player.locator(".sots-hero .sots-grow-row", { hasText: "Knife throwing" });
     await expect(knife).toHaveCount(1);
     const drop = await player.evaluateHandle((journal) => {
@@ -109,6 +110,7 @@ test("a Talent item dropped on a Talent names it and shows its page", async ({ g
       return item.uuid;
     }, /** @type {const} */ ([HERO2, JOURNAL, TALENT]));
     const sheet = gm.locator(".sots-hero:not(.sots-foe)");
+    await toTab(sheet, "general");
     const athletics = sheet.locator(".sots-grow-row", { hasText: "Athletics" }).locator(".sots-talent");
     await expect(athletics).toHaveText("Dodge");
     const drop = await gm.evaluateHandle((u) => {

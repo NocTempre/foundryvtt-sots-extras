@@ -14,6 +14,7 @@ import { getTable, mergeTables, rowsOf, RULES_SETTING, storedRules, storedTables
 import { words } from "../text.mjs";
 import { mayHold } from "../find.mjs";
 import { OUT } from "./bands.mjs";
+import { opensAt } from "../window-size.mjs";
 
 export { RULES, RULES_SETTING };
 
@@ -196,7 +197,7 @@ export class RulesApp extends HandlebarsApplicationMixin(ApplicationV2) {
     tag: "form",
     classes: ["sots-extras", "sots-frame", "sots-rules"],
     window: { title: "SOTS-EXTRAS.Rules.Title", resizable: true },
-    position: { width: 520, height: "auto" },
+    position: opensAt("note"),
     form: { handler: RulesApp.#onSubmit },
     actions: {
       useBook: RulesApp.#onUseBook,

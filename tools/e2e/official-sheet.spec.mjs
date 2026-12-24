@@ -102,7 +102,9 @@ async function type(/** @type {Page} */ gm, /** @type {string} */ name) {
   await sheet.locator("[name='flags.sots-extras.sheet.trueName']").check();
   await add("best", "A full table");
   await tab("abilities");
-  for (const [label, n] of [["Charm rating", "2"], ["Spot Frailty rating", "1"], ["Athletics rating", "8"], ["Sway rating", "9"], ["Charm pool", "2"], ["Spot Frailty pool", "1"], ["Athletics pool", "8"], ["Sway pool", "9"]]) await fill(`[aria-label="${label}"]`, n);
+  for (const [label, n] of [["Charm rating", "2"], ["Spot Frailty rating", "1"], ["Charm pool", "2"], ["Spot Frailty pool", "1"]]) await fill(`[aria-label="${label}"]`, n);
+  await tab("general");
+  for (const [label, n] of [["Athletics rating", "8"], ["Sway rating", "9"], ["Athletics pool", "8"], ["Sway pool", "9"]]) await fill(`[aria-label="${label}"]`, n);
   await add("allegiances", "Example guild");
   await fill("input[data-list=allegiances][data-field=rating]", "2");
   await fill("input[data-list=allegiances][data-field=pool]", "2");
@@ -117,7 +119,7 @@ test("a hero typed by hand, saved on an official sheet and read onto a new hero,
   const before = await start(gm, [TYPED, READ]);
   try {
     const { sheet, tab, fill, add } = await type(gm, TYPED);
-    for (const id of ["lifestyle", "inventory", "abilities", "journal"]) {
+    for (const id of ["lifestyle", "inventory", "abilities", "general", "journal"]) {
       if (!await sheet.locator(`.sots-tabs [data-tab=${id}]`).count()) continue;
       await tab(id);
       const seen = async (/** @type {string} */ at) => await sheet.locator(at).filter({ visible: true }).count() > 0;
@@ -130,7 +132,10 @@ test("a hero typed by hand, saved on an official sheet and read onto a new hero,
         await fill("input[data-list=gear]", "Example rope");
       }
     }
+    // a rank and what it is for, on one ability: a sheet gives the two together
+    await gm.evaluate((who) => /** @type {any} */ (game).actors.getName(who).items.getName("Spot Frailty").update({ "flags.sots-extras.role.track": "health" }), TYPED);
     const typed = await madeOf(gm, TYPED);
+    expect(typed.items.find((/** @type {any[]} */ i) => i[1] === "Spot Frailty")).toEqual(["investigativeAbility", "Spot Frailty", 1, 1, "health"]);
     expect(typed.sheet).toMatchObject({ adjectives: "Loud, kind", trueName: true, wealth: 3, best: [{ text: "A full table" }], allegiances: [{ name: "Example guild", rating: 2 }], spheres: [{ name: "Example smoke" }], languages: [{ name: "Example tongue" }], changes: [{ text: "Example tail" }] });
     expect(typed.gear).toEqual([["Example rope", "general"]]);
 

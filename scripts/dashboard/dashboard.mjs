@@ -49,6 +49,7 @@ import { ranksNow } from "../rules/ranks.mjs";
 import { cleanseScar, enterScar, setScar } from "../rules/scars.mjs";
 import { setQuestions } from "../adventure/title.mjs";
 import { esc, words } from "../text.mjs";
+import { opensAt } from "../window-size.mjs";
 
 /** What a key that stands for an ally starts with. */
 const ALLY = "ally:";
@@ -124,7 +125,8 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     classes: ["sots-extras", "sots-dashboard"],
     // no frame and no close: the screen is the scene, in the canvas's place under Foundry's own frame
     window: { title: "SOTS-EXTRAS.Screen.Title", frame: false, resizable: false, minimizable: false },
-    position: { width: 928, height: 604 },
+    // until it is laid over the whole screen (`refit`)
+    position: opensAt("broad", "tall"),
     actions: {
       state: DashboardApp.#onState,
       clueRead: DashboardApp.#onClueRead,

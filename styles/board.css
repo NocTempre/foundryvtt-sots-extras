@@ -548,13 +548,6 @@
 }
 
 /* the board: the sheet's own page, under a banner in the ability's colour */
-.sots-extras.sots-board .window-content {
-  background: var(--sots-extras-paper);
-  color: var(--sots-extras-text);
-  font-family: var(--sots-extras-serif);
-  font-size: var(--sots-extras-text-16);
-}
-
 .sots-extras.sots-board .sots-board-head {
   --sots-extras-board: var(--sots-extras-dot, var(--sots-extras-ink));
 

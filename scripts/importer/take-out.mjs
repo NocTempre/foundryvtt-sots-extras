@@ -18,6 +18,7 @@ import { bookIn } from "./scope.mjs";
 import { boardHead } from "../sheet/board-parts.mjs";
 import { esc, words } from "../text.mjs";
 import { removal } from "../sheet/writes.mjs";
+import { opensAt } from "../window-size.mjs";
 
 const WHOLE = "whole";
 /** The order the list shows them in, and they are deleted in: what uses others goes before what it uses. */
@@ -268,7 +269,7 @@ export async function takeOut(book, label) {
   const got = /** @type {Record<string, string>|null} */ (await foundry.applications.api.DialogV2.wait(/** @type {any} */ ({
     window: { title: t("Title", { book: label }), resizable: true },
     classes: ["sots-extras", "sots-roll-dialog", "sots-board", "sots-take-out"],
-    position: { width: 560 },
+    position: opensAt("form"),
     content: `${boardHead({ name: label })}<p>${esc(t("Intro"))}</p><label class="sots-take-out-rules"><input type="checkbox" name="rules" checked> ${esc(t("Rules"))}</label><div class="sots-take-out-list">${listed(rows)}</div><p class="hint">${esc(t("Stays"))}</p>`,
     buttons: [
       { action: "ok", icon: "fa-solid fa-trash", label: t("Ok"), callback: (/** @type {Event} */ _e, /** @type {any} */ button) => Object.fromEntries(new FormData(button.form).entries()) },

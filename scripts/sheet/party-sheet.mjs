@@ -11,7 +11,7 @@ import { groupColor, groupOf, abilityGroups } from "./ability-groups.mjs";
 import { abilityKey } from "./abilities.mjs";
 import { boardHead } from "./board-parts.mjs";
 import { TRACKS } from "./layout.mjs";
-import { lockControl } from "./lock.mjs";
+import { WithPen } from "../frame.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { pickPortrait } from "./art-picker.mjs";
 import { pipsHtml } from "./pips.mjs";
@@ -26,15 +26,12 @@ import { CLUE } from "../adventure/clue.mjs";
 import { STAGE } from "../dashboard/table-record.mjs";
 import { CUSTOM } from "../pick-math.mjs";
 import { onRules, paletteColor } from "../rules/table-store.mjs";
-import { sizeForFont } from "./scale.mjs";
 import { inTurn, KeepsTyping } from "./writes.mjs";
 import { whole } from "../numbers.mjs";
 import { esc } from "../text.mjs";
 import { closestTo } from "../find.mjs";
 import { SOON } from "../soon.mjs";
-
-/** How large it opens, at the default Font Size. */
-const OPENS = { width: 760, height: 850 };
+import { opensAt, sizeForFont } from "../window-size.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
@@ -42,10 +39,10 @@ const { ActorSheetV2 } = foundry.applications.sheets;
 const LOCK = "partyLocked";
 
 /** The sheet of the Party actor. */
-export class PartySheet extends KeepsTyping(HandlebarsApplicationMixin(ActorSheetV2)) {
+export class PartySheet extends WithPen(KeepsTyping(HandlebarsApplicationMixin(ActorSheetV2)), "toggleLock") {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     classes: ["sots-extras", "sots-frame", "sots-party"],
-    position: { width: 760, height: 850 },
+    position: opensAt("page", "full"),
     window: { resizable: true },
     form: { submitOnChange: true },
     actions: {
@@ -109,7 +106,7 @@ export class PartySheet extends KeepsTyping(HandlebarsApplicationMixin(ActorShee
   }
 
   /** Whether what shapes the party shows: unlocked, for whoever may change it. */
-  get #shapes() {
+  get editing() {
     return this.isEditable && !this.locked;
   }
 
@@ -121,7 +118,7 @@ export class PartySheet extends KeepsTyping(HandlebarsApplicationMixin(ActorShee
   /** @override */
   async _preFirstRender(context, options) {
     await super._preFirstRender(context, options);
-    const { height } = sizeForFont(this, options, OPENS.width, OPENS.height) ?? { height: this.#height || this.position.height };
+    const { height } = sizeForFont(this, options, opensAt("page", "full")) ?? { height: this.#height || this.position.height };
     // opened on its factions it takes their height at once: Foundry sizes a new window after its first _onRender
     const factions = this.tabGroups.primary === "factions";
     this.#height = factions ? Number(height) : 0;
@@ -180,9 +177,9 @@ export class PartySheet extends KeepsTyping(HandlebarsApplicationMixin(ActorShee
       actor: this.document,
       heroes: heroes.map((h) => ({ id: h.id, name: h.name, img: h.img })),
       groups: heroes.length ? groups.filter((g) => g.rows.length) : [],
-      shapes: this.#shapes,
-      factions: factionsContext(heroes, this.#shapes),
-      sanctum: optionOn("sanctum") ? { ...sanctumContext(this.document, heroes, this.#shapes), editable: this.isEditable } : null,
+      shapes: this.editing,
+      factions: factionsContext(heroes, this.editing),
+      sanctum: optionOn("sanctum") ? { ...sanctumContext(this.document, heroes, this.editing), editable: this.isEditable } : null,
     });
   }
 
@@ -238,7 +235,7 @@ export class PartySheet extends KeepsTyping(HandlebarsApplicationMixin(ActorShee
         return;
       }
       if (input.dataset.hall === "name") {
-        if (this.#shapes && input.value.trim()) void askSanctum(this.document, "set", { set: { name: input.value } });
+        if (this.editing && input.value.trim()) void askSanctum(this.document, "set", { set: { name: input.value } });
         return;
       }
       const id = input.closest("[data-temporary]")?.getAttribute("data-temporary");
@@ -270,7 +267,7 @@ export class PartySheet extends KeepsTyping(HandlebarsApplicationMixin(ActorShee
       return;
     }
     const onto = closestTo(event.target, "[data-faction]")?.getAttribute("data-faction");
-    if (onto && this.#shapes) await moveFaction(String(data.id), onto);
+    if (onto && this.editing) await moveFaction(String(data.id), onto);
   }
 
   /**
@@ -320,11 +317,6 @@ export class PartySheet extends KeepsTyping(HandlebarsApplicationMixin(ActorShee
     this.#followed = [];
   }
 
-  /** @override */
-  _getHeaderControls() {
-    return [...super._getHeaderControls(), ...(this.isEditable ? [lockControl(this.locked)] : [])];
-  }
-
   /**
    * A hero dropped here joins the party; on the Sanctum tab a Supporting Character is let into the sanctum.
    * @override
@@ -349,7 +341,7 @@ export class PartySheet extends KeepsTyping(HandlebarsApplicationMixin(ActorShee
   /** @this {PartySheet} */
   static async #onDropFaction(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
     const id = target.closest("[data-faction]")?.getAttribute("data-faction");
-    if (id && this.#shapes) await dropFaction(id);
+    if (id && this.editing) await dropFaction(id);
   }
 
   /**
@@ -361,7 +353,7 @@ export class PartySheet extends KeepsTyping(HandlebarsApplicationMixin(ActorShee
     const [party, back] = [this.document, event.button === 2];
     const { action, entry, place = "", guest = "" } = target.dataset;
     if (action === "floorPlan") {
-      await floorPlan(party, back, this.#shapes);
+      await floorPlan(party, back, this.editing);
       return;
     }
     if (!this.isEditable) return;
@@ -369,7 +361,7 @@ export class PartySheet extends KeepsTyping(HandlebarsApplicationMixin(ActorShee
       await (entry ? askSanctum(party, "step", { entry, by: back ? 1 : -1 }) : stepPoints(party, back ? 1 : -1));
       return;
     }
-    if (!this.#shapes) return;
+    if (!this.editing) return;
     if (action === "claimSanctum") await claimSanctum(party, target);
     else if (action === "putPoints") await putPoints(party, this.#heroes);
     else if (action === "moveSanctum") await moveSanctum(party);

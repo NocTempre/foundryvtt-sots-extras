@@ -27,6 +27,7 @@ import { inTurn, KeepsTyping } from "./writes.mjs";
 import { words } from "../text.mjs";
 import { whole } from "../numbers.mjs";
 import { sheetOf } from "./homes.mjs";
+import { opensAt } from "../window-size.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -45,8 +46,8 @@ const BOXES = /** @type {Record<string, {tab?: string, at: string}>} */ ({
   profession: { at: ".sots-cell:has(> .sots-origin)" },
   character: { at: '.sots-cell:has(> [name$="sheet.adjectives"]), .sots-best' },
   investigative: { tab: "abilities", at: '[data-application-part="investigative"] .sots-group' },
-  allegiances: { tab: "abilities", at: ".sots-allegiances" },
-  general: { tab: "abilities", at: '[data-application-part="general"] .sots-box' },
+  allegiances: { tab: "general", at: ".sots-allegiances" },
+  general: { tab: "general", at: '[data-application-part="general"] .sots-box' },
   tracks: { at: ".sots-trackbox" },
   thresholds: { at: '.sots-statbox input[name$="Threshold"]' },
   sorcery: { tab: "inventory", at: '[data-list-name="spheres"]' },
@@ -102,7 +103,7 @@ export class HeroWalk extends KeepsTyping(HandlebarsApplicationMixin(Application
     id: ID,
     classes: ["sots-extras", "sots-frame", "sots-reference", "sots-walk"],
     window: { resizable: true, minimizable: true, title: `SOTS-EXTRAS.Reference.${WALK}.Title`, icon: "fa-solid fa-list-ol" },
-    position: { width: 400, height: "auto" },
+    position: opensAt("slim"),
     actions: { toStep: HeroWalk.#onStep, pickWho: HeroWalk.#onWho, startWay: HeroWalk.#onStart, openSheet: HeroWalk.#onSheet, resetStep: HeroWalk.#onReset, fillIn: HeroWalk.#onFill, endWalk: HeroWalk.#onEnd },
   });
 

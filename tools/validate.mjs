@@ -101,6 +101,12 @@ for (const f of runtimeFiles.filter((file) => /\.(?:mjs|hbs|html)$/u.test(file))
 
 // CSS scope
 const VALUES = "styles/values.css";
+/** A comma inside brackets parts no selectors, so what is in brackets is left out, the inmost first. */
+const outside = (/** @type {string} */ selector) => {
+  let outer = selector;
+  while (/\([^()]*\)/u.test(outer)) outer = outer.replaceAll(/\([^()]*\)/gu, "");
+  return outer;
+};
 const inScope = (/** @type {string} */ file, /** @type {string} */ selector) => selector.startsWith(SCOPE) || (file === VALUES && selector === ":root");
 for (const f of runtimeFiles.filter((file) => file.endsWith(".css"))) {
   const css = fs.readFileSync(f, "utf8").replaceAll(/\/\*[\s\S]*?\*\//gu, "");
@@ -110,7 +116,7 @@ for (const f of runtimeFiles.filter((file) => file.endsWith(".css"))) {
     if (ch === "{") {
       const selector = buf.trim();
       if (depth === 0 && !selector.startsWith("@")) {
-        findings.push(...selector.split(",").map((x) => x.trim()).filter((s) => !inScope(rel(f), s)).map((s) => `${rel(f)}: selector "${s}" is not scoped under ${SCOPE}`));
+        findings.push(...outside(selector).split(",").map((x) => x.trim()).filter((s) => !inScope(rel(f), s)).map((s) => `${rel(f)}: selector "${s}" is not scoped under ${SCOPE}`));
       }
       if (!selector.startsWith("@")) depth++;
       buf = "";

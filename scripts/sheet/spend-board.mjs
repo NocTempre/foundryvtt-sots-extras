@@ -211,7 +211,7 @@ export async function spendInvestigative(item, options = {}) {
   const follow = (/** @type {HTMLFormElement} */ form) => {
     followSpend(facts, form);
   };
-  const got = await ask(t("SpendTitle", { name: item.name }), spendBoard(facts), t("SpendOk"), otherSpends(facts), { board: asBoard, menu: options.menu, follow });
+  const got = await ask(item.name, spendBoard(facts), t("SpendOk"), otherSpends(facts), { board: asBoard, menu: options.menu, follow });
   if (!got) return;
   const way = ways.find((_, i) => i === int(got.as ?? facts.wanted)) ?? ways[0];
   if (got.curse) await castCurse(item);

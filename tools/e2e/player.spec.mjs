@@ -3,7 +3,7 @@
  * hero, cannot move the party pool, keeps what they are typing when the GM
  * moves it, and can only look at a foe they do not own. Clean console on both.
  */
-import { expect, test } from "./fixtures.mjs";
+import { expect, test, toTab } from "./fixtures.mjs";
 
 const HERO = "sots-extras player hero";
 const FOE = "sots-extras player foe";
@@ -33,12 +33,13 @@ test("a player plays their own hero and only looks at a foe", async ({ gm, playe
     await /** @type {any} */ (game).actors.getName(name).sheet.render({ force: true, position: { left: 10, top: 10, width: 900, height: 980 } });
   }, HERO);
   const sheet = player.locator(".sots-hero:not(.sots-foe)");
-  await expect(sheet.locator(".sots-name", { hasText: "Athletics" })).toBeVisible();
+  await expect(sheet).toBeVisible();
   await expect(sheet.locator("[data-action=partyPool]:enabled")).toHaveCount(0);
   await expect(sheet.locator("[data-action=factionNames]")).toHaveCount(0);
 
   // mark Health at 6, roll Athletics spending 1 against Difficulty 4
   await sheet.locator(".sots-track", { hasText: "Health" }).locator(".sots-tpip", { hasText: /^6$/u }).click();
+  await toTab(sheet, "general");
   await sheet.locator(".sots-grow-row", { hasText: "Athletics" }).locator(".sots-name").click({ button: "right" });
   const dialog = player.locator(".sots-roll-dialog");
   await dialog.locator("[name=spend]").fill("1");

@@ -28,7 +28,7 @@
   font-size: var(--sots-extras-text-16);
 }
 
-.sots-extras.sots-clue-manager :where(.window-content) button {
+.sots-extras.sots-clue-manager button:where(:not(.header-control)) {
   width: auto;
   height: auto;
   min-height: 1.75rem;

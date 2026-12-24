@@ -23,6 +23,7 @@ import { int } from "../numbers.mjs";
 import { onBest } from "../sheet/best-thing.mjs";
 import { selectedActors } from "./field.mjs";
 import { postCard } from "../chat.mjs";
+import { opensAt, WIDTHS } from "../window-size.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -109,7 +110,7 @@ async function startContest() {
 <table class="sots-contest-who"><thead><tr><th>${esc(t("Who"))}</th><th>${esc(t("Side"))}</th><th>${esc(t("Difficulty"))}</th></tr></thead><tbody>${people.map((p, i) => `<tr><td>${esc(p.name)}</td><td><select name="side${i}"><option value="">${esc(t("NotIn"))}</option>${["a", "b"].map((s) => `<option value="${s}" ${p.side === s ? "selected" : ""}>${esc(t(`Sides.${s}`))}</option>`).join("")}</select></td><td><input name="difficulty${i}" type="number" min="1" step="1" value="${base}"></td></tr>`).join("")}</tbody></table>`,
     t("Go"),
     {},
-    { cls: "sots-contest-dialog", width: 600 },
+    { cls: "sots-contest-dialog", width: WIDTHS.form },
   );
   if (!got) return;
   const answers = /** @type {Record<string, string>} */ (/** @type {unknown} */ (got));
@@ -132,7 +133,7 @@ class ContestApp extends HandlebarsApplicationMixin(ApplicationV2) {
     id: ID,
     classes: ["sots-extras", "sots-frame", "sots-reference", "sots-contest"],
     window: { title: "SOTS-EXTRAS.Contest.Title", icon: "fa-solid fa-scale-balanced", resizable: true, minimizable: true },
-    position: { width: 620, height: "auto" },
+    position: opensAt("form"),
     actions: { roll: ContestApp.#onRoll, out: ContestApp.#onOut, end: ContestApp.#onEnd },
   });
 

@@ -4,7 +4,7 @@
  * on the ability's damage roll, and opening it edits it. Everything the spec
  * made is deleted after.
  */
-import { expect, test } from "./fixtures.mjs";
+import { expect, test, toTab } from "./fixtures.mjs";
 
 const HERO = "sots-extras weapons hero";
 const WEAPON = "sots-extras rapier";
@@ -29,6 +29,7 @@ test("an attack item dropped on Warfare is the hero's weapon, and its modifier i
       return item.uuid;
     }, /** @type {const} */ ([HERO, WEAPON]));
     const hero = gm.locator(".sots-hero:not(.sots-foe)");
+    await toTab(hero, "general");
     const row = hero.locator(".sots-grow-row", { hasText: "Warfare" });
     const drop = await gm.evaluateHandle((u) => {
       const dt = new DataTransfer();

@@ -20,6 +20,7 @@ import { exitsOf, withFacts } from "./clue-flow.mjs";
 import { abilityNames, heroes } from "./table-heroes.mjs";
 import { foundIn, running, scenesOf } from "./table-record.mjs";
 import { listOf, words } from "../text.mjs";
+import { opensAt } from "../window-size.mjs";
 
 /** How long changes settle, in thousandths of a second, before the manager draws them. */
 const SETTLES = 150;
@@ -67,7 +68,7 @@ export class ClueManager extends KeepsTyping(HandlebarsApplicationMixin(Applicat
     id: ID,
     classes: ["sots-extras", "sots-frame", "sots-clue-manager"],
     window: { title: "SOTS-EXTRAS.Dashboard.Manage.Title", icon: "fa-solid fa-list-check", resizable: true },
-    position: { width: 1200, height: 760 },
+    position: opensAt("broad", "tall"),
     actions: {
       edit: ClueManager.#onEdit,
       done: ClueManager.#onDone,

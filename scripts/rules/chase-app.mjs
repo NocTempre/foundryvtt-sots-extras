@@ -30,6 +30,7 @@ import { int, FACES } from "../numbers.mjs";
 import { selectedActors } from "./field.mjs";
 import { SHOWS } from "../sheet/board-parts.mjs";
 import { SOON } from "../soon.mjs";
+import { opensAt } from "../window-size.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -80,7 +81,7 @@ class PursuitApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     classes: ["sots-extras", "sots-frame", "sots-pursuit"],
     window: { resizable: true, minimizable: true },
-    position: { width: 940, height: "auto" },
+    position: opensAt("wide"),
     actions: {
       begin: PursuitApp.#onBegin, pick: PursuitApp.#onPick, link: PursuitApp.#onLink, roll: PursuitApp.#onRoll, point: PursuitApp.#onPoint, special: PursuitApp.#onSpecial,
       more: PursuitApp.#onMore, modifier: PursuitApp.#onModifier, other: PursuitApp.#onOther, convert: PursuitApp.#onConvert, leave: PursuitApp.#onLeave, place: PursuitApp.#onPlace, along: PursuitApp.#onAlong, alone: PursuitApp.#onAlone,

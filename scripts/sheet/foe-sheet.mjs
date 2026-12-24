@@ -24,6 +24,7 @@ import { GENERAL_KEYS, changePools, foeCard, foeField, foeItems, playFoe, setTra
 import { rulesNames, rulesValues } from "../rules/rules.mjs";
 import { getTable } from "../rules/table-store.mjs";
 import { figuresFor } from "./foe-build.mjs";
+import { WithPen } from "../frame.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { add, read, remove, update } from "./lists.mjs";
 import { ABILITY_ITEM, copyOf, costFrom, giveAttack, isAbilityItem, isSpecial } from "./ability-item.mjs";
@@ -31,23 +32,20 @@ import { onPortrait } from "./art-picker.mjs";
 import { RedrawsParts } from "./parts.mjs";
 import { KeepsTyping, removal, saidOnly } from "./writes.mjs";
 import { doesOf } from "../rules/does.mjs";
-import { sizeForFont } from "./scale.mjs";
 import { namesView } from "../rules/names.mjs";
 import { onLinkSame, openSame, sameView } from "./same-person.mjs";
 import { effectField, setEffect } from "../rules/in-effect.mjs";
 import { addForm, dropForm, nameForm } from "../rules/foe-forms.mjs";
 import { int } from "../numbers.mjs";
 import { closestTo } from "../find.mjs";
-
-/** How large it opens, at the default Font Size. */
-const OPENS = { width: 700, height: 640 };
+import { opensAt, sizeForFont } from "../window-size.mjs";
 
 const FOE = "foe";
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
 
 /** The sheet of an `npc` actor. */
-export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(ActorSheetV2))) {
+export class FoeSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(ActorSheetV2))), "toggleLock") {
   /**
    * The window opens at a width that grows with core's Font Size, as its rem contents do, and as tall as they are.
    * @override
@@ -55,12 +53,12 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
   async _preFirstRender(context, options) {
     await super._preFirstRender(context, options);
     const { height } = options.position ?? {};
-    if (sizeForFont(this, options, OPENS.width, OPENS.height)) options.position.height = height ?? "auto";
+    if (sizeForFont(this, options, opensAt("page"))) options.position.height = height ?? "auto";
   }
 
   static DEFAULT_OPTIONS = {
     classes: ["sots-extras", "sots-hero", "sots-foe"],
-    position: { width: 700, height: /** @type {const} */ ("auto") },
+    position: opensAt("page"),
     window: { resizable: true },
     form: { submitOnChange: true },
     actions: {
@@ -109,8 +107,8 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
     const context = await super._prepareContext(options);
     const actor = /** @type {any} */ (this.document);
     const foe = actor.getFlag(MODULE_ID, FOE) ?? {};
-    return Object.assign(context, foeCard(actor, { editable: this.isEditable, edit: this.#shapes, notesOpen: this.#notes }), {
-      build: this.#shapes && game.user?.isGM ? this.#build(foe) : null,
+    return Object.assign(context, foeCard(actor, { editable: this.isEditable, edit: this.editing, notesOpen: this.#notes }), {
+      build: this.editing && game.user?.isGM ? this.#build(foe) : null,
       notes: actor.system.notes ?? "",
       gmNotes: actor.system.gmNotes ?? "",
       names: game.user?.isGM ? namesView(actor) : null,
@@ -144,7 +142,7 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
   }
 
   /** Whether the foe's stat block may be changed here now. */
-  get #shapes() {
+  get editing() {
     return this.isEditable && !this.locked;
   }
 
@@ -186,7 +184,7 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
    * @this {FoeSheet}
    */
   static async #onFigure(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
-    if (!this.#shapes) return;
+    if (!this.editing) return;
     const actor = /** @type {any} */ (this.document);
     const { what, key = "" } = target.dataset;
     const n = int(target.dataset.n);
@@ -201,7 +199,7 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
    * @this {FoeSheet}
    */
   static async #onScale(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
-    if (!this.#shapes) return;
+    if (!this.editing) return;
     const actor = /** @type {any} */ (this.document);
     const { key = "" } = target.dataset;
     const r = actor.system.resources?.[key];
@@ -258,7 +256,7 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
    * @this {FoeSheet}
    */
   static async #onAddSpecial() {
-    if (!this.#shapes) return;
+    if (!this.editing) return;
     const pools = read("pools", this.#pools());
     const name = game.i18n?.localize("SOTS-EXTRAS.Foe.NewSpecial") ?? "";
     await /** @type {any} */ (this.document).createEmbeddedDocuments("Item", [{ name, type: ABILITY_ITEM, sort: this.#lastSort(), system: { kind: "special", pool: pools.length === 1 ? pools[0].id : "" } }]);
@@ -275,7 +273,7 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
   /** @this {FoeSheet} */
   static async #onRemoveItem(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
     const id = target.closest("[data-entry]")?.getAttribute("data-entry") ?? "";
-    if (this.#shapes) await /** @type {any} */ (this.document).items.get(id)?.delete();
+    if (this.editing) await /** @type {any} */ (this.document).items.get(id)?.delete();
   }
 
   /**
@@ -302,7 +300,7 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
   /** @this {FoeSheet} */
   static async #onRemoveAlt(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
     const key = target.closest("[data-entry]")?.getAttribute("data-entry") ?? "";
-    if (this.#shapes) await /** @type {any} */ (this.document).update({ [`flags.${MODULE_ID}.${FOE}.alt.${key}`]: removal() });
+    if (this.editing) await /** @type {any} */ (this.document).update({ [`flags.${MODULE_ID}.${FOE}.alt.${key}`]: removal() });
   }
 
   /** @this {FoeSheet} */
@@ -331,23 +329,23 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
 
   /** @this {FoeSheet} */
   static async #onAddForm() {
-    if (this.#shapes) await addForm(this.document);
+    if (this.editing) await addForm(this.document);
   }
 
   /** @this {FoeSheet} */
   static async #onDropForm(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
-    if (this.#shapes) await dropForm(this.document, String(target.dataset.form));
+    if (this.editing) await dropForm(this.document, String(target.dataset.form));
   }
 
   /** @this {FoeSheet} */
   static async #onAddPool() {
-    if (this.#shapes) await this.#changePools((pools) => add("pools", pools, foundry.utils.randomID(), { name: "" }));
+    if (this.editing) await this.#changePools((pools) => add("pools", pools, foundry.utils.randomID(), { name: "" }));
   }
 
   /** @this {FoeSheet} */
   static async #onRemovePool(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
     const id = target.closest("[data-entry]")?.getAttribute("data-entry") ?? "";
-    if (this.#shapes) await this.#changePools((pools) => remove("pools", pools, id));
+    if (this.editing) await this.#changePools((pools) => remove("pools", pools, id));
   }
 
   /**
@@ -430,7 +428,7 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
    */
   async _onRender(context, options) {
     await super._onRender(context, options);
-    this.element.classList.toggle("is-locked", !this.#shapes);
+    this.element.classList.toggle("is-locked", !this.editing);
     if (!options.isFirstRender) return;
     this.element.addEventListener("contextmenu", (event) => {
       const target = closestTo(event.target, "[data-action=track]");

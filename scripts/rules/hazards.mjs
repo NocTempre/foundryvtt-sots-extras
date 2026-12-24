@@ -183,7 +183,7 @@ function followHazard(form, { list, all, rowOf }) {
     }
     if (Object.hasOwn(FOLLOWS, from)) FOLLOWS[from](form, event);
     // the board takes the colour of what is hurt
-    form.querySelector(".sots-board-head")?.setAttribute("data-hurts", inputOf(form, "track").value);
+    form.closest(".application")?.querySelector(".sots-board-head")?.setAttribute("data-hurts", inputOf(form, "track").value);
     const row = rowOf(Object.fromEntries(new FormData(form).entries()));
     const each = Boolean(int(picked?.each));
     showFields(form, { row: Boolean(row), each });

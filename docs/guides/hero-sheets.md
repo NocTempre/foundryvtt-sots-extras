@@ -6,12 +6,12 @@ Use a hero of your own in place of **Example hero**.
 
 A sheet opens for playing: the dots say what is left, and only what play spends
 and marks can change. A hero with no ranks yet opens ready to be made. A foe's
-card has **Edit** for the same.
+card has the same **Edit** pen on its title bar, and pressing it again ends the edit.
 
 1. Open the **Actors** sidebar tab. Press **Example hero**.
-2. Press **Toggle Controls**. Choose **Edit the character** in the menu.
+2. Press **Edit**.
 3. Type `6` under **Taunt rating**. You see **over 5**.
-4. Press **Done**.
+4. Press **Edit**.
 
 ## Edit the sheet
 
@@ -23,7 +23,7 @@ limits. The limit comes from the book (SotS p. 18) and only warns.
 3. Type `6` under **Taunt: at most this many ranks**.
 
    ![](shots/edit-sheet.png)
-4. Press **Done**.
+4. Press **Edit**.
 
 ## Put an effect on a hero
 

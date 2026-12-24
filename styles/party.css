@@ -1,25 +1,11 @@
 /*
- * The Party sheet, after the book's group tracker: a dark red banner, heavy
+ * The Party sheet, after the book's group tracker: heavy
  * rules between the groups, a column to each hero under a head that stays.
  */
 .sots-extras.sots-party {
-  --sots-extras-banner: var(--sots-extras-c-party-bar);
   --sots-extras-rule: var(--sots-extras-c-party-rule);
   --sots-extras-head-paper: var(--sots-extras-c-party-head);
   --sots-extras-lines: var(--sots-extras-c-party-line);
-}
-
-.sots-extras.sots-party .window-title {
-  /* as wide as the header's buttons on the other side */
-  padding-left: 5.25rem;
-  font-size: var(--sots-extras-text-24);
-  text-align: center;
-}
-
-.sots-extras.sots-party .window-content {
-  overflow: hidden;
-  padding: 0;
-  background: var(--sots-extras-lines);
 }
 
 .sots-extras .sots-party-page {

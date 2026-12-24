@@ -251,7 +251,7 @@ const extrasOf = (at) => extras([
 export const testBoard = (at) => headOf(at) + oddsOf(at) + spendsOf(at) + unratedNotes(at) + weaponField(at) + sphereField(at) + trackField(at) + difficultyRows(at) + ticksOf(at) + hurtsRows(at) + extrasOf(at);
 
 /** @param {Facts} at */
-export const testTitle = ({ item, combat }) => (combat && oneTarget() ? t("AttackAt", { name: item.name, at: targetsNow()[0].name }) : t(combat ? "AttackTitle" : "TestTitle", { name: item.name }));
+export const testTitle = ({ item, combat }) => (combat && oneTarget() ? t("AttackAt", { name: item.name, at: targetsNow()[0].name }) : item.name);
 
 /**
  * The window's other buttons: Bind Wounds and Sway also spend points to restore a track,

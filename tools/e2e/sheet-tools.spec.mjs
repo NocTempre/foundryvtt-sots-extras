@@ -6,12 +6,12 @@
  * mark Health. A shot of the sheet and the mini sheet goes to
  * aia-tmp/shots/session. What it made is deleted after.
  */
-import { expect, test } from "./fixtures.mjs";
+import { expect, test, toTab } from "./fixtures.mjs";
 
 const NAME = "sots-extras tools check";
 const SHOTS = "aia-tmp/shots/session";
 
-test("an unimported sheet points to the import; groups fold and stay folded, page tabs switch and scroll, and a selected hero shows the mini sheet", async ({ gm }) => {
+test("an unimported ability says so; groups fold and stay folded, page tabs switch and scroll, and a selected hero shows the mini sheet", async ({ gm }) => {
   test.skip(await gm.evaluate(() => /** @type {any} */ (game).journal.some((/** @type {any} */ j) => j.getFlag("sots-extras", "abilities"))), "the world holds a book: this reads a sheet nothing was imported for");
   const was = await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "folded"));
   /** @type {any} the world's bands, where the test set its own */
@@ -34,12 +34,8 @@ test("an unimported sheet points to the import; groups fold and stay folded, pag
     const sheet = gm.locator(".sots-hero:not(.sots-foe)");
     await expect(sheet).toBeVisible({ timeout: 20_000 });
 
-    // with nothing imported, the sheet says where its reminders come from, and the GM can go there
-    await expect(sheet.locator(".is-abilities > .sots-empty-note")).toBeVisible();
+    // with nothing imported, an ability's hover says where its reminder comes from
     await expect(sheet.locator(".sots-name").first()).toHaveAttribute("data-tooltip-html", /No reminder until imported/u);
-    await sheet.locator(".is-abilities > .sots-empty-note [data-action=openImporter]").click();
-    await expect(gm.locator("#sots-extras-importer .sots-importer-shelf")).toBeVisible();
-    await gm.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-importer")?.close());
 
     // every Talent's name stands once, under its circle: locked, hovering it says the rating it needs; unlocked, it is the button that uses it
     const talents = sheet.locator(".sots-talent");
@@ -50,6 +46,7 @@ test("an unimported sheet points to the import; groups fold and stay folded, pag
       const pc = /** @type {any} */ (game).actors.get(id);
       await pc.items.find((/** @type {any} */ i) => i.name === "Stealth").update({ "system.rating": 8, "system.pool": 8 });
     }, ids.actor);
+    await toTab(sheet, "general");
     const open = sheet.locator(".sots-talent.is-open");
     await expect(open).toHaveCount(1);
     await open.and(sheet.locator("button[data-action=talent]")).click();
@@ -87,6 +84,7 @@ test("an unimported sheet points to the import; groups fold and stay folded, pag
     await sheet.locator(".sots-general").screenshot({ path: `${SHOTS}/talents.png` });
 
     // a group folds under its title, and stays folded when the sheet is drawn again
+    await toTab(sheet, "abilities");
     const social = sheet.locator(".sots-group").first();
     await social.locator("[data-action=fold]").click();
     await expect(social).toHaveClass(/is-folded/u);
@@ -95,8 +93,8 @@ test("an unimported sheet points to the import; groups fold and stay folded, pag
     await expect(sheet.locator(".sots-group").first()).toHaveClass(/is-folded/u);
     expect(await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "folded").length)).toBe(1);
 
-    // a short window: the Abilities page scrolls under the fixed top, which keeps the tracks
-    await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).sheet.setPosition({ height: 600 }), ids.actor);
+    // a short window: the Investigative page scrolls under the fixed top, which keeps the tracks
+    await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).sheet.setPosition({ height: 520 }), ids.actor);
     const scroller = sheet.locator(".sots-tabs-body");
     await expect.poll(() => scroller.evaluate((e) => e.scrollHeight - e.clientHeight)).toBeGreaterThan(0);
     await scroller.evaluate((e) => {
@@ -104,7 +102,7 @@ test("an unimported sheet points to the import; groups fold and stay folded, pag
     });
     await expect.poll(() => scroller.evaluate((e) => e.scrollTop)).toBeGreaterThan(0);
     await expect(sheet.locator(".sots-tracks")).toBeInViewport();
-    // the Inventory page shows Gear, Spheres and the found clues; Abilities hides
+    // the Inventory page shows Gear, Spheres and the found clues; the abilities hide
     await sheet.locator(".sots-tabs [data-tab=inventory]").click();
     await expect(sheet.locator(".sots-clues")).toBeVisible();
     await expect(sheet.locator(".sots-investigative").first()).toBeHidden();

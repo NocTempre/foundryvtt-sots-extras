@@ -104,7 +104,7 @@ test("a curse, a glyph, and a true name", { tag: ["@core.121.10", "@core.122.6",
     // the tokens it gave stand beside the party's stack, and go into an ability first
     const own = names.locator("[name='flags.sots-extras.names.tokens']");
     const had = Number(await own.inputValue());
-    await open(player, "abilities");
+    await open(player, "general");
     const take = sheet.locator(".sots-grow-row", { hasText: "Athletics" }).locator("[data-action=takeToken]");
     await take.click();
     await expect.poll(() => pool("Athletics")).toBe(2);

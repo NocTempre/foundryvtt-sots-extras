@@ -14,6 +14,7 @@
  * user on their own machine, by the bar's name.
  */
 import { MODULE_ID } from "./sheet/pack.mjs";
+import { DRAWER, scaled } from "./window-size.mjs";
 
 /** The least and the most a divider gives, in pixels, where it does not say. */
 const LEAST = 80;
@@ -30,7 +31,7 @@ const STEP = 16;
  * @type {{within: string, cls: string, divider: string, target: string, grow: "end"|"start", min: number, max: number}[]}
  */
 const MOUNTS = [
-  { within: ".sots-screen-body", cls: "sots-divider-rail", divider: "screen-rail", target: '[data-sots-region="drawer"]', grow: "end", min: 200, max: 640 },
+  { within: ".sots-screen-body", cls: "sots-divider-rail", divider: "screen-rail", target: '[data-sots-region="drawer"]', grow: "end", min: DRAWER.least, max: DRAWER.most },
 ];
 
 /** @returns {any} */
@@ -92,6 +93,7 @@ function mount(root) {
  */
 export function bindDividers(root) {
   mount(root);
+  root.style.setProperty(`--${MODULE_ID}-drawer`, `${scaled(DRAWER.opens)}px`);
   const sizes = saved();
   const tip = game.i18n?.localize("SOTS-EXTRAS.Divider.Tip") ?? "";
   for (const bar of /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll("[data-divider]"))) {

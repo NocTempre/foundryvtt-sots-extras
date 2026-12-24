@@ -6,7 +6,7 @@
  * ranks paid with Advancement points, ranks the GM gives, and a Grudge that is
  * gone once used. Invented numbers; all it made is deleted.
  */
-import { expect, test } from "./fixtures.mjs";
+import { expect, test, toTab } from "./fixtures.mjs";
 import { openWalk, stepRows } from "./walk.mjs";
 
 const NAME = "sots-extras build check";
@@ -199,6 +199,7 @@ test("ranks are paid with Advancement points or given by the GM, and a Grudge us
     await dialog.locator("button[data-action=ok]").click();
     await expect(dialog).toHaveCount(0);
     await expect.poll(sides).toEqual([["Made-up lamps", "for", 2, 0], ["Made-up gnats", "against", 0, 0], ["New Ally", "for", 1, 0], ["Made-up moths", "against", 1, 0], ["Made-up wardens", "against", 0, 1]]);
+    await toTab(sheet, "general");
     const entry = sheet.locator(".sots-allegiances [data-entry]").last();
     await expect(entry.locator("[data-field=name]")).toHaveValue("Made-up wardens");
     await entry.locator("[data-action=owed]").click();

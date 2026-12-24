@@ -47,7 +47,7 @@ export async function rollFoeTest({ actor, name, ability = "", difficulty, on, t
   // what one of its specials adds to such a test, picked where it counts
   const own = readyOn(actor, "test", name);
   const held = piecesOf([...(on?.rows ?? []), ...fieldPenalty(actor, [], ability).filter((r) => r.key === "tactics")], { ...labelled(on), ...(own.length ? { special: { label: t("WithSpecial"), entries: own.map((x) => ({ ...x, n: -x.n })) } } : {}) });
-  const got = await ask(t("TestTitle", { name: `${actor.name}: ${name}` }), `${oddsBand()}<input type="hidden" name="final" value="${difficulty}">${poolFields(actor, "general", ability)}${sumRow({ die: true, title: board("OnDie"), start: field(t("Bonus"), "bonus", 0, { type: "number", step: 1 }), pieces: drawPieces(held) + blindField(actor) })}`, board("RollOnce"), {}, { board: boardAsked(), typed: filled });
+  const got = await ask(`${actor.name}: ${name}`, `${oddsBand()}<input type="hidden" name="final" value="${difficulty}">${poolFields(actor, "general", ability)}${sumRow({ die: true, title: board("OnDie"), start: field(t("Bonus"), "bonus", 0, { type: "number", step: 1 }), pieces: drawPieces(held) + blindField(actor) })}`, board("RollOnce"), {}, { board: boardAsked(), typed: filled });
   if (!got) return null;
   const [typed, { spent, paid }, blind] = [int(got.bonus), await payPool(actor, got, "general", ability), blindPick(actor, got)];
   /** @type {import("./how-math.mjs").Row[]} */
@@ -321,7 +321,7 @@ export async function rollFoeAttack(from) {
   const savers = (/** @type {Record<string, any>} */ now) => attackSavers(facts, now);
   const one = Boolean(standsIn(facts, facts.both[0]));
   const got = await ask(
-    target ? t("AttackAt", { name, at: at()[0].name }) : t("AttackTitle", { name }),
+    target ? t("AttackAt", { name, at: at()[0].name }) : name,
     attackBoard(facts, missing),
     board("RollOnce"),
     {},

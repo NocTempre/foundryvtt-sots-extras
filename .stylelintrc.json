@@ -32,6 +32,12 @@
       }
     },
     {
+      "files": ["styles/journal.css"],
+      "rules": {
+        "custom-property-pattern": "^(sots-extras|sidebar|background|color|button|input)(-[a-z0-9]+)*$"
+      }
+    },
+    {
       "files": ["styles/values.css"],
       "rules": {
         "color-no-hex": null,

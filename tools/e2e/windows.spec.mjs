@@ -1,0 +1,184 @@
+/**
+ * Every window's frame, held to the style guide: the colour of what it is
+ * about, a title that can be read on it, close at the end of the title bar, a
+ * corner to size it by, and its buttons in reach however short it is made.
+ * Foundry's journal is held to it too.
+ * Invented names and numbers; all it made is deleted.
+ */
+import fs from "node:fs";
+import { expect, test } from "./fixtures.mjs";
+import { stageFight, strikeFight } from "./fight-stage.mjs";
+
+const SHOTS = "aia-tmp/shots/windows";
+const NAME = "sots-extras windows check";
+const JOURNAL = `${NAME} journal`;
+/** Foundry's smallest screen, a window made as short as a user may drag it, and the smallest target. */
+const SCREEN = { width: 1366, height: 768 };
+const SHORT = 360;
+const TARGET = 24;
+
+/** @typedef {{hero: string, foe: string}} Ids */
+/** What opens each window, in the GM's page, and the colour its frame takes: a name in styles/values.css. */
+const WINDOWS = /** @type {Record<string, {subject: string, open: (ids: Ids) => unknown}>} */ ({
+  hero: { subject: "frame-hero", open: ({ hero }) => /** @type {any} */ (game).actors.get(hero).sheet.render({ force: true }) },
+  foe: { subject: "frame-foe", open: ({ foe }) => /** @type {any} */ (game).actors.get(foe).sheet.render({ force: true }) },
+  journal: { subject: "c-bar", open: () => /** @type {any} */ (game).journal.getName("sots-extras windows check journal").sheet.render({ force: true }) },
+  fonts: { subject: "c-bar", open: () => {
+    const { type: Window } = /** @type {any} */ (game).settings.menus.get("sots-extras.fonts");
+    return new Window().render({ force: true });
+  } },
+  style: { subject: "c-bar", open: () => {
+    const { type: Window } = /** @type {any} */ (game).settings.menus.get("sots-extras.style");
+    return new Window().render({ force: true });
+  } },
+  table: { subject: "c-bar", open: async () => (await import(/** @type {string} */ ("/modules/sots-extras/scripts/rules/references.mjs"))).openTable("difficulty") },
+  chase: { subject: "c-bar", open: async () => (await import(/** @type {string} */ ("/modules/sots-extras/scripts/rules/chase-app.mjs"))).openPursuit("chase") },
+  test: { subject: "group", open: async ({ hero }) => {
+    const it = await import(/** @type {string} */ ("/modules/sots-extras/scripts/sheet/rolls.mjs"));
+    void it.rollTest(/** @type {any} */ (game).actors.get(hero).items.getName("Athletics"), { board: true });
+  } },
+  attack: { subject: "frame-health", open: async ({ hero }) => {
+    const it = await import(/** @type {string} */ ("/modules/sots-extras/scripts/sheet/rolls.mjs"));
+    void it.rollTest(/** @type {any} */ (game).actors.get(hero).items.getName("Warfare"), { board: true });
+  } },
+  hazards: { subject: "frame-health", open: async () => {
+    const it = await import(/** @type {string} */ ("/modules/sots-extras/scripts/rules/hazards.mjs"));
+    void it.openHazards();
+  } },
+  ask: { subject: "group", open: async () => {
+    const it = await import(/** @type {string} */ ("/modules/sots-extras/scripts/rules/ask-test.mjs"));
+    void it.openAskTest(4);
+  } },
+  contest: { subject: "group", open: async () => {
+    const it = await import(/** @type {string} */ ("/modules/sots-extras/scripts/rules/contest.mjs"));
+    void it.openContest();
+  } },
+  shares: { subject: "c-bar", open: async () => {
+    const it = await import(/** @type {string} */ ("/modules/sots-extras/scripts/rules/grants.mjs"));
+    void it.openShares();
+  } },
+});
+
+/**
+ * What a window's frame shows.
+ * @param {Element} el
+ */
+function frameOf(el) {
+  const head = /** @type {HTMLElement} */ (el.querySelector(":scope > .window-header"));
+  const canvas = new OffscreenCanvas(1, 1).getContext("2d", { willReadFrequently: true });
+  /** A colour as the screen shows it, and how bright it is. */
+  const seen = (/** @type {string} */ color) => {
+    if (!canvas) return [];
+    canvas.fillStyle = color;
+    canvas.fillRect(0, 0, 1, 1);
+    return [...canvas.getImageData(0, 0, 1, 1).data].slice(0, 3);
+  };
+  const light = (/** @type {string} */ color) => {
+    const [r = 0, g = 0, b = 0] = seen(color).map((v) => (v / 255 <= 0.040_45 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const { backgroundColor, color } = getComputedStyle(head);
+  const [x, y] = [light(color), light(backgroundColor)];
+  const probe = document.createElement("i");
+  el.append(probe);
+  const asked = (/** @type {string} */ name) => {
+    probe.style.color = `var(--sots-extras-${name})`;
+    return seen(getComputedStyle(probe).color);
+  };
+  const bar = seen(backgroundColor);
+  const near = (/** @type {string} */ name) => asked(name).every((v, i) => Math.abs(v - (bar[i] ?? 0)) <= 2);
+  const takes = ["frame-hero", "frame-foe", "c-bar", "frame-health"].filter((name) => near(name));
+  const own = getComputedStyle(el).getPropertyValue("--sots-extras-frame-own") !== "" && near("frame-own") ? ["group"] : [];
+  probe.remove();
+  const box = el.getBoundingClientRect();
+  const buttons = [...head.querySelectorAll("button")].map((b) => ({ action: b.dataset.action, box: b.getBoundingClientRect() })).filter((b) => b.box.width > 0).toSorted((a, b) => a.box.x - b.box.x);
+  const grip = el.querySelector(":scope > .window-resize-handle")?.getBoundingClientRect();
+  return {
+    takes: [...takes, ...own],
+    contrast: (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05),
+    last: buttons.at(-1)?.action,
+    small: buttons.filter((b) => Math.min(b.box.width, b.box.height) < 24).map((b) => b.action),
+    most: box.width <= 1180 && box.height <= Math.ceil(innerHeight * 0.92),
+    grip: grip ? Math.min(grip.width, grip.height) : 0,
+    fits: box.top >= 0 && box.left >= 0 && box.bottom <= innerHeight && box.right <= innerWidth,
+    repeated: el.querySelectorAll(":scope > .window-content .sots-board-head").length,
+    cutOff: [...el.querySelectorAll(":scope > .window-content .form-footer button, .sots-style-foot button")].filter((b) => b.getBoundingClientRect().bottom > box.bottom).map((b) => b.textContent.trim()),
+  };
+}
+
+/**
+ * The words and icons in a window that are hard to read on what is behind them.
+ * @param {Element} el
+ */
+function hardToRead(el) {
+  const canvas = new OffscreenCanvas(1, 1).getContext("2d", { willReadFrequently: true });
+  const light = (/** @type {string[]} */ layers) => {
+    if (!canvas) return 0;
+    for (const color of layers) {
+      canvas.fillStyle = color;
+      canvas.fillRect(0, 0, 1, 1);
+    }
+    const [r = 0, g = 0, b = 0] = [...canvas.getImageData(0, 0, 1, 1).data].map((v) => (v / 255 <= 0.040_45 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  /** @type {string[]} */
+  const out = [];
+  for (const at of /** @type {NodeListOf<HTMLElement>} */ (el.querySelectorAll("*"))) {
+    const icon = at.matches("i[class*=fa-], .icon, .inline-control");
+    const says = at instanceof HTMLInputElement ? at.value : [...at.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent?.trim()).join("");
+    if ((!icon && !says) || !at.checkVisibility({ opacityProperty: true, visibilityProperty: true }) || at.matches(":disabled, :disabled *, input[type=color]")) continue;
+    const { color, fontSize } = getComputedStyle(at);
+    const behind = ["white"];
+    for (let up = /** @type {Element|null} */ (at); up; up = up === el ? null : up.parentElement) behind.splice(1, 0, getComputedStyle(up).backgroundColor);
+    const [x, y] = [light([...behind, color]), light(behind)];
+    const reads = (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+    if (reads < (icon || Number.parseFloat(fontSize) >= 24 ? 3 : 4.5)) out.push(`${at.tagName.toLowerCase()}.${at.className} "${says.slice(0, 20)}" ${reads.toFixed(1)}`);
+  }
+  return [...new Set(out)];
+}
+
+test("every window wears the one frame, in the colour of what it is about", async ({ gm, player }) => {
+  test.setTimeout(600_000);
+  fs.mkdirSync(SHOTS, { recursive: true });
+  await gm.setViewportSize(SCREEN);
+  const ids = await stageFight(gm, player, NAME, [
+    { key: "hero", name: "Hero", type: "pc", own: true, abilities: { Warfare: 6, Athletics: 5, Charm: 2 } },
+    { key: "foe", name: "foe", type: "npc", system: { stats: { hitThreshold: 4, armor: 2 }, resources: { health: { min: -12, value: 30, max: 30 } } } },
+  ]);
+  const actors = { hero: ids.actors.hero, foe: ids.actors.foe };
+  try {
+    await gm.evaluate(() => /** @type {any} */ (game).settings.set("sots-extras", "rules", { chaseTest: 4, airTest: 4, airHeld: 3, airDazed: 2, tables: { difficulty: [{ n: 3, name: "Mild" }, { n: 4, name: "Fair" }] } }));
+    await gm.evaluate(async (name) => {
+      const said = Array.from({ length: 30 }, () => "words of an example").join(" ");
+      await /** @type {any} */ (foundry).documents.JournalEntry.createDocuments([{ name, categories: [{ name: "Places" }], pages: ["Harbour", "Market"].map((page) => ({ name: `Example ${page}`, type: "text", text: { content: `<p>${said}</p><h2>Example heading</h2><table><thead><tr><th>Who</th><th>Rank</th></tr></thead><tbody><tr><td>Porter</td><td>2</td></tr><tr><td>Clerk</td><td>3</td></tr></tbody></table>` } })) }]);
+    }, JOURNAL);
+    for (const [name, { subject, open }] of Object.entries(WINDOWS)) {
+      await test.step(name, async () => {
+        const before = await gm.evaluate(() => [.../** @type {any} */ (foundry).applications.instances.keys()]);
+        await gm.evaluate(open, actors);
+        const fresh = () => gm.evaluate((had) => [.../** @type {any} */ (foundry).applications.instances.keys()].find((k) => !had.includes(k) && document.getElementById(k)?.querySelector(":scope > .window-header")), before);
+        await expect.poll(fresh).toBeTruthy();
+        const id = String(await fresh());
+        const win = gm.locator(`[id="${id}"]`);
+        await expect.poll(async () => (await win.evaluate(frameOf)).fits, "it opens inside the screen").toBe(true);
+        const frame = await win.evaluate(frameOf);
+        await win.screenshot({ path: `${SHOTS}/${name}.png` });
+        expect.soft(await win.evaluate(hardToRead), `${name}: every word and icon can be read`).toEqual([]);
+        expect.soft(frame.takes, `${name}: its colour`).toContain(subject);
+        expect.soft(frame.contrast, `${name}: the title can be read`).toBeGreaterThanOrEqual(4.5);
+        expect.soft([frame.last, frame.small, frame.repeated], `${name}: close is last, every button is big enough, and the head is in the bar alone`).toEqual(["close", [], 0]);
+        expect.soft(frame.most, `${name}: it opens no larger than the most a window may`).toBe(true);
+        expect.soft(frame.grip, `${name}: the corner that sizes it`).toBeGreaterThanOrEqual(TARGET);
+        await gm.evaluate(([k, height]) => /** @type {any} */ (foundry).applications.instances.get(k).setPosition({ height }), /** @type {const} */ ([id, SHORT]));
+        await win.screenshot({ path: `${SHOTS}/${name}-short.png` });
+        expect.soft((await win.evaluate(frameOf)).cutOff, `${name}: its buttons stay in reach`).toEqual([]);
+        await gm.evaluate((k) => /** @type {any} */ (foundry).applications.instances.get(k)?.close({ animate: false }), id);
+      });
+    }
+  } finally {
+    await gm.evaluate(async (name) => {
+      for (const entry of /** @type {any} */ (game).journal.filter((/** @type {any} */ x) => x.name === name)) await entry.delete();
+    }, JOURNAL);
+    await strikeFight(gm, player, ids);
+  }
+});

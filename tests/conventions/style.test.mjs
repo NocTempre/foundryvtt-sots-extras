@@ -1,7 +1,9 @@
 /** The styles take every value the GM may change from its one home, styles/values.css. Stylelint refuses a colour, a space, a corner, a line or a size of lettering written anywhere else. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { SPACES, START, styleVars } from "../../scripts/style/style-math.mjs";
+import { APART } from "../../scripts/style/color-math.mjs";
+import { SPACES, START, apart, contrast, styleVars } from "../../scripts/style/style-math.mjs";
+import { groupRows } from "../../scripts/sheet/layout.mjs";
 import { filesIn, read } from "./source.mjs";
 
 const VALUES = "styles/values.css";
@@ -32,6 +34,27 @@ void test("a style names a colour without a value of its own beside it", () => {
   assert.deepEqual(styles.filter((f) => /var\(--sots-extras-c-[\w-]+,/u.test(read(f))), []);
 });
 
+void test("only styles/frame.css styles a window's frame, and no window overrides how Foundry makes it", () => {
+  const frame = /\.sots-extras(?![\w-])[^{},]*\.window-|--sots-extras-(?:banner|on-banner|subject|subject-title):/u;
+  assert.deepEqual(styles.filter((f) => f !== "styles/frame.css" && frame.test(read(f))), [], "take what a window looks like to the frame");
+  assert.deepEqual(filesIn("scripts", ".mjs").filter((f) => /\b_renderFrame\(|header-control/u.test(read(f))), [], "a switch goes on the title bar through _getFrameButtons");
+});
+
+void test("one place says how large a window opens, draws its tabs, and gives it the edit pen", () => {
+  const scripts = filesIn("scripts", ".mjs");
+  const own = "scripts/window-size.mjs";
+  const sizes = /\b(?:width|height): ?\d{3}/u;
+  assert.deepEqual(scripts.filter((f) => f !== own && sizes.test(read(f))), [], `take a window's size from ${own}`);
+  assert.match(read("styles/frame.css"), /min-width: var\(--sots-extras-least-width/u, `take how small a window may be from ${own}`);
+  assert.doesNotMatch(read("styles/dashboard.css"), /screen-rail, \d/u, `take the drawer's width from ${own}`);
+  const windows = scripts.flatMap((f) => [...read(f).matchAll(/static DEFAULT_OPTIONS = [\s\S]*?\n {2}\}/gu)].filter(([all]) => all.includes('"sots-extras"') && !all.includes("frame: false")).map(([all]) => ({ f, all })));
+  assert.ok(windows.length > 15, "the windows were read");
+  assert.deepEqual(windows.filter(({ all }) => !/position: (?:opensAt\(|\{ \.\.\.ASKS \})/u.test(all)).map(({ f }) => f), [], "a window says what it opens at");
+  assert.deepEqual(filesIn("templates", ".hbs").filter((f) => f !== "templates/tabs.hbs" && /data-action="tab"|role="tab|sheet-tabs/u.test(read(f))), [], "draw tabs with {{> sotsTabs}}");
+  assert.deepEqual(filesIn("templates", ".hbs").filter((f) => read(f).includes("data-application-part=") && read(f).includes("{{> sotsTabs}}")), [], "a frame that says which page is open redraws all it holds: {{> sotsTabs still=true}}");
+  assert.deepEqual(scripts.filter((f) => f !== "scripts/frame.mjs" && read(f).includes("_getFrameButtons")), [], "the pen comes from WithPen");
+});
+
 void test("a script takes a colour by its name, but for the tables the GM's own colours start in", () => {
   const homes = new Set(["scripts/rules/table-store.mjs", "scripts/sheet/layout.mjs", "scripts/style/style-math.mjs"]);
   assert.deepEqual(filesIn("scripts", ".mjs").filter((f) => !homes.has(f)).flatMap((f) => [...read(f).matchAll(/["'` ]#[\da-f]{6}\b/gu)].map(([said]) => `${f}: ${said}`)), []);
@@ -43,4 +66,29 @@ void test("every class a style names is on something", () => {
   const begun = [...new Set([...written.matchAll(/(?<start>sots-[\w-]*-)(?:\$\{|\{\{)/gu)].map(({ groups }) => groups?.start ?? ""))].filter((start) => start !== "sots-extras-");
   const styled = new Set(styles.flatMap((f) => [...read(f).matchAll(/\.(?<name>sots-[\w-]+)/gu)].map(({ groups }) => groups?.name ?? "")));
   assert.deepEqual([...styled].filter((name) => !written.includes(name) && !begun.some((start) => name.startsWith(start))), []);
+});
+
+/** The darker states of the two tracks: shades of one meaning, only ever on their own track, so the rule leaves them out. */
+const SHADE = /^c-(?:health|morale)\d$/u;
+const groups = groupRows().map(({ key, color }) => ({ name: key, color }));
+const marks = [...rows.filter(({ name }) => !SHADE.test(name)).map(({ name, color }) => ({ name: name.slice(2), color: String(color) })), ...groups];
+
+void test("no two colours that mean something look alike, as marks or as window frames, to any reader", () => {
+  const all = [...marks, { name: "bar", color: String(START.bar) }];
+  assert.ok(all.length > 27, "the colours were read");
+  const pairs = all.flatMap((one, i) => all.slice(i + 1).map((two) => ({ who: `${one.name} and ${two.name}`, ...apart(one.color, two.color, START) })));
+  assert.deepEqual(pairs.filter((p) => p.all < APART.all || p.blind < APART.blind), [], `at least ${APART.all} apart, ${APART.blind} for colour-blind readers: move the one the book backs less (docs/guides/style-guide.md)`);
+});
+
+/** What WCAG 2.2, AA asks of an icon and of words. */
+const CLEAR = { icon: 3, words: 4.5 };
+/** Colours that stand on paper with a dark outline of their own. */
+const OUTLINED = new Set(["uses", "temporary", "spirit"]);
+/** Too pale on paper, and known: a list to empty, never to add to. */
+const PALE = { icons: ["wealth", "ancestry", "refresh", "turn", "sentinel"], names: ["social", "sentinel", "sorcerer"] };
+
+void test("icons and the names of the ability groups stand out from the paper, but for those known", () => {
+  const pale = (/** @type {{name: string, color: string}[]} */ list, /** @type {number} */ least) => list.filter(({ color }) => contrast(color, String(START.paper)) < least).map(({ name }) => name);
+  assert.deepEqual(pale(marks.filter(({ name }) => !OUTLINED.has(name)), CLEAR.icon), PALE.icons);
+  assert.deepEqual(pale(groups, CLEAR.words), PALE.names);
 });

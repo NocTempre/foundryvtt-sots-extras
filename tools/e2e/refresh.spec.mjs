@@ -6,7 +6,7 @@
  * and pays its cost from the pool it names.
  */
 import fs from "node:fs";
-import { expect, test } from "./fixtures.mjs";
+import { expect, test, toTab } from "./fixtures.mjs";
 import { undoLine } from "./undo-line.mjs";
 
 const FOE = "sots-extras refresh foe";
@@ -59,6 +59,7 @@ test("a defeated foe's tokens reach the party, a player takes them, and the GM a
     const athletics = () => gm.evaluate((name) => /** @type {any} */ (game).actors.getName(name).items.find((/** @type {any} */ i) => i.name === "Athletics").system.pool, HERO);
     await player.evaluate((name) => /** @type {any} */ (game).actors.getName(name).sheet.render({ force: true, position: { left: 110, top: 10, width: 800, height: 620 } }), HERO);
     const row = player.locator(".sots-hero:not(.sots-foe) .sots-grow-row", { hasText: "Athletics" });
+    await toTab(player.locator(".sots-hero:not(.sots-foe)"), "general");
     const take = row.locator("[data-action=takeToken]");
     // nothing to refill, no button
     await expect(player.locator(".sots-hero:not(.sots-foe) [data-action=takeToken]")).toHaveCount(1);

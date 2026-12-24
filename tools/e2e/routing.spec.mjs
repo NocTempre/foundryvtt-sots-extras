@@ -4,7 +4,7 @@
  * The damage on a second hero empties that pool before Health takes the rest.
  * Everything the spec made is deleted after.
  */
-import { expect, test } from "./fixtures.mjs";
+import { expect, test, toTab } from "./fixtures.mjs";
 
 const HERO = "sots-extras routing hero";
 const VICTIM = "sots-extras routing victim";
@@ -67,6 +67,7 @@ test("a hit drains a General pool first, and the GM can take it back", async ({ 
     // the GM gives Warfare its route on the sheet
     await gm.evaluate((name) => /** @type {any} */ (game).actors.getName(name).sheet.render({ force: true, position: { left: 10, top: 10, width: 900, height: 980 } }), HERO);
     const hero = gm.locator(".sots-hero:not(.sots-foe)");
+    await toTab(hero, "general");
     await hero.locator(".sots-grow-row", { hasText: "Warfare" }).locator(".sots-name").click({ button: "right" });
     await gm.locator(".sots-roll-dialog [data-action=toggleControls]").click();
     await gm.locator("#context-menu li", { hasText: "What it does" }).click();

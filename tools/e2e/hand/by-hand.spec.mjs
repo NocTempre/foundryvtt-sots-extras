@@ -292,7 +292,7 @@ test("an ability a book adds, made on a hero", async ({ gm }) => {
     await expect(own).toHaveCount(1);
     await own.locator("header [data-action=close]").click();
     await expect(own).toHaveCount(0);
-    await win.locator("[data-action=doneEditing]").click();
+    await win.locator(".window-header [data-action=editCharacter]").click();
     const uuid = await gm.evaluate(async (u) => (await /** @type {any} */ (foundry).utils.fromUuid(u)).items.contents.at(-1).uuid, hero);
     await row.locator(".sots-name").click({ button: "right" });
     await gm.locator(".sots-roll-dialog [data-action=toggleControls]").click();

@@ -6,7 +6,7 @@ before a mockup or a change to a screen, and build from the shared parts below.
 ## Colour
 
 - Take each colour from its row in the [Style window](style-window.md): `var(--sots-extras-c-foe)` in a style, `paletteColor("foe")`, `groupColor("Social")` or `itemColor(ability)` in a script. A colour no row marks, such as the paper, has a name in `styles/values.css`, the one file a colour is written in; add a new one there only when none fits, and work it out from the row it goes with, so it follows that row's change.
-- Give one colour one meaning, the same on every screen. A new meaning gets a new row, in the colour the core book prints it or its chapter in, and clear of every other row for colour-blind readers too.
+- Give one colour one meaning, the same on every screen. A new meaning gets a new row, in the colour the core book prints it or its chapter in, and clear of every other. Never let two meanings look alike, even where a name or an icon tells them apart: at least 10 between them by CIEDE2000, and at least 5 as red-, green- and blue-blind readers see them, both as marks and as window frames (`apart` in `scripts/style/style-math.mjs`). Where two clash, move the one the book backs less: first a colour printed for that meaning, then one of its chapter, then one of our own. The darker states of Health and Morale are shades of one meaning, only ever on their own track, and stay out of this.
 - Put colour on shapes: pips, tokens, icons, banners. Words are ink, text or cream; only page links and the names and numbers of Health, Morale, foes and heroes take their own colour.
 - Make every page of a book a link to that page of the PDF, underlined, in `link`, changing colour under the pointer. `scripts/importer/page-links.mjs` makes them all: write the page as text with the book's short name, as in "SotS p. 12", never in a tooltip or a button.
 - Set an icon, a label or a number beside every colour. Never write in `turn`, `refresh`, `wealth`, `uses`, `temporary` or `spirit` on paper, and write in dark text on them. On paper `uses` and `temporary` have a 1.2px outline in the text colour; a spent one is a ring with one stroke through it. `spirit` is a ring, a frame or a square tab, never a disc, with a 1px line round it on paper. `lifestyle` is a ring round a pip in the colour of what pays, never a disc: filled while reserved, a dot once spent, always at the left. A point bought with Malus keeps its ability's colour and has a ring in `foe`, spent or not, on a pip and on a token of the stack alike. A Favor or a Grudge, gone once used, is a pip in `uses` with a ring in `ally` or `enemy`. Every ring round a pip is `.sots-pip.is-ringed`, its colour in `--sots-extras-ring`.
@@ -38,17 +38,17 @@ before a mockup or a change to a screen, and build from the shared parts below.
 
 ## Windows
 
-- Give a window or panel the classes `sots-extras sots-frame` and add its own class to the list at the top of `styles/sheet.css`, which sets the paper, ink and text. One that asks something is a board: the classes `sots-extras sots-roll-dialog sots-board`, with `boardHead` on top.
+- Give a window the class `sots-extras` and its own, added to the list at the top of `styles/sheet.css`, which sets the paper, ink and text. Its frame is `styles/frame.css` alone: the colour of what the window is about, neutral for a tool, one edit pen (`WithPen` in `scripts/frame.mjs`), close last, a corner to size it by. One that asks something is a board: the classes `sots-extras sots-roll-dialog sots-board`, with `boardHead` for its title bar. Foundry's journal wears the frame too, in look alone: `styles/journal.css`.
 - Build a sheet's page from `.sots-page`, a box with one cut corner from `.sots-box`, a section's notched head from `.sots-banner`. A chat card is `.sots-chat`; anything of a foe takes the foe colour as its ink.
 - Fill one button, the one the window is for, and outline the rest. Give each action one button and each fact one place.
 - Fill what is picked or open with ink, its words in cream: a tab, a switch, a level. Over the dark scene, fill it with the light text colour, its words dark. Never mark it with a thicker frame. A dashed frame is what the players do not know. A dark pip on the fill gets a cream edge.
 - Write text in `var(--sots-extras-serif)` and titles in `var(--sots-extras-display)`, never a font by name. Check a layout in both [fonts](fonts.md): Foundry's letters run wider.
-- Take space, corners, lines, banners and sizes of lettering from `styles/values.css`, by the name nearest in size; size anything else in `rem`. A window fits a 1366 by 768 screen with nothing cut off, cramped or left empty.
+- Take space, corners, lines, banners and sizes of lettering from `styles/values.css`, by the name nearest in size; size anything else in `rem`. A window opens at one of the sizes in `scripts/window-size.mjs`, where the smallest it can be made and the drawers’ width are too, and draws its tabs with `{{> sotsTabs}}`. It fits a 1366 by 768 screen with nothing cut off, cramped or left empty. A window that mirrors a web tool’s page follows that page’s layout instead, even against these rules; its colours and icons are still ours.
 - Let every list be added to, removed from and reordered. Use Foundry's own tools before making one.
 
 ## See the parts
 
-1. Open the **Actors** sidebar tab. Press **Example hero**. You see **General Abilities**.
+1. Open the **Actors** sidebar tab. Press **Example hero**. Open the **General** tab. You see **General Abilities**.
 
    ![Pips, the Health and Morale tracks, boxes and banners on a hero sheet](shots/style-sheet.png)
 2. Right-click **Athletics**. Press **+**.

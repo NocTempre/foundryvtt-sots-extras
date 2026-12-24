@@ -14,6 +14,7 @@ import { review } from "../importer/sheet-review.mjs";
 import { paletteColor } from "../rules/table-store.mjs";
 import { esc, listOf, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
+import { opensAt } from "../window-size.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -82,9 +83,9 @@ const shown = (/** @type {any} */ v) => (typeof v === "boolean" ? t(v ? "Yes" : 
 
 /** @typedef {{width: number, height: number|"auto"}} Size */
 /** @type {Size} the window's while it asks for a file */
-const ASKS = { width: 520, height: "auto" };
+const ASKS = opensAt("note");
 /** The same with a sheet to check in it. */
-const SHOWS = { width: 1080, height: 700 };
+const SHOWS = opensAt("broad", "tall");
 
 /**
  *
@@ -93,7 +94,7 @@ export class OfficialRead extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     classes: ["sots-extras", "sots-frame", "sots-official"],
     window: { title: "SOTS-EXTRAS.Official.ReadTitle", resizable: true },
-    position: { width: ASKS.width, height: ASKS.height },
+    position: { ...ASKS },
     actions: { another: OfficialRead.#onAnother, change: OfficialRead.#onChange },
   });
 

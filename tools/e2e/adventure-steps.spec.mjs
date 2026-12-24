@@ -180,8 +180,9 @@ test("the core book's adventure: what its scenes ask beside clues and fights", {
     for (const n of [2, 4]) {
       await test.step(`scene ${n}: a montage goes round the table`, async () => {
         await to(gm, player, n);
-        const add = gm.locator("#sots-extras-dashboard").getByRole("button", { name: "Add a round" });
-        if (!(await add.isVisible())) await press(gm, "Notes");
+        const dash = gm.locator("#sots-extras-dashboard");
+        const add = dash.getByRole("button", { name: "Add a round" });
+        if (await dash.locator("[data-pane=notes].is-folded").count()) await press(gm, "Notes"); // it may still be open from the scene before
         await add.click();
         await gm.locator("#sots-extras-dashboard").getByRole("button", { name: "Ask in the chat" }).first().click();
         await sidebar(player, "chat");
@@ -280,7 +281,7 @@ test("Losing Face: what its scenes ask beside clues and fights", { tag: ["@lf.14
         const dash = gm.locator("#sots-extras-dashboard");
         await dash.locator("button", { hasText: new RegExp(`^\\W*${n}\\.2 `) }).first().click();
         const add = dash.getByRole("button", { name: "Add a round" });
-        if (!(await add.isVisible())) await press(gm, "Notes");
+        if (await dash.locator("[data-pane=notes].is-folded").count()) await press(gm, "Notes"); // it may still be open from the scene before
         await add.click();
         await dash.getByRole("button", { name: "Ask in the chat" }).first().click();
         await sidebar(player, "chat");

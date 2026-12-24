@@ -154,7 +154,7 @@
         "rangeRaise": "An attack from out of its range raises the target's Threshold by",
         "moveRanges": "How many ranges someone may move in a turn",
         "moveFar": "How many moves it takes to cross into or out of the farthest range",
-        "surpriseTest": "The Difficulty of a Stealth test to surprise someone, or not to be surprised",
+        "surpriseTest": "Surprise: the Difficulty of the Stealth test, on either side",
         "surpriseSpend": "A point spent on that test lowers its Difficulty by",
         "handRange": "The farthest range for a blow struck by hand, the nearest range being 1",
         "swayRange": "The farthest range for Sway at no penalty, the nearest range being 1",

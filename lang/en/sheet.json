@@ -1095,8 +1095,14 @@
     "Buy": {
       "SpentFaction": "{who} spends a point of {side} with {name}.",
       "side": {
-        "for": "an Ally",
-        "against": "an Enemy"
+        "rank": {
+          "for": "an Ally",
+          "against": "an Enemy"
+        },
+        "once": {
+          "for": "Favor",
+          "against": "Grudge"
+        }
       },
       "Open": "The GM says how many points.",
       "Cures": "Which one it ends",

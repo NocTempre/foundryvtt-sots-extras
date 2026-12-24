@@ -68,8 +68,6 @@ where each round started. After the last round the longest line wins.
 
    ![](shots/race-round.png)
 
-**Make it a race** in a chase starts one with the same people, every lead at 0.
-
 ## Run a contest of two sides
 
 Two sides test the same ability in turn until one fails.

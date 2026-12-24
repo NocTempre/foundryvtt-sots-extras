@@ -6,7 +6,16 @@
 import { read, update } from "../sheet/lists.mjs";
 
 /** @typedef {{name: string, allegiances?: unknown, repute?: import("../sheet/life-math.mjs").Repute}} Hero */
-/** @typedef {{kind: "Enemy"|"Grudge"|"Repute"|"HighRepute", faction: string, cells: string[], entries: string[]}} Line a cell per hero, "" where there is nothing; entries: the Allegiance each is kept on, or "repute" */
+/** @typedef {{kind: "Enemy"|"Grudge"|"Repute"|"HighRepute", faction: string, cells: string[], entries: string[], all: string}} Line a cell per hero, "" where there is nothing; all: what the heroes' come to; entries: the Allegiance each is kept on, or "repute" */
+
+/**
+ * What some points come to, each now of its most where they have one.
+ * @param {{now: number, most?: number}[]} points
+ */
+function sumOf(points) {
+  const now = points.reduce((n, p) => n + p.now, 0);
+  return points.some((p) => p.most !== undefined) ? `${now} / ${points.reduce((n, p) => n + (p.most ?? 0), 0)}` : String(now);
+}
 
 /**
  * @param {Hero[]} heroes
@@ -18,11 +27,12 @@ export function againstHeroes(heroes) {
   /**
    * @param {"Enemy"|"Grudge"} kind
    * @param {(a: any) => string} says
+   * @param {(a: any) => {now: number, most?: number}} points
    * @returns {Line[]}
    */
-  const lines = (kind, says) => factions.map((faction) => {
+  const lines = (kind, says, points) => factions.map((faction) => {
     const own = rows.map((all) => all.filter((a) => a.name.trim() === faction && says(a)));
-    return { kind, faction, cells: own.map((all) => all.map(says).join(", ")), entries: own.map((all) => all[0]?.id ?? "") };
+    return { kind, faction, cells: own.map((all) => all.map(says).join(", ")), entries: own.map((all) => all[0]?.id ?? ""), all: sumOf(own.flat().map(points)) };
   }).filter((l) => l.cells.some(Boolean));
   /**
    * @param {"Repute"|"HighRepute"} kind
@@ -31,11 +41,11 @@ export function againstHeroes(heroes) {
    */
   const repute = (kind, which) => {
     const cells = heroes.map(({ repute: r }) => (r?.kind === which && r.most ? `${r.now} / ${r.most}` : ""));
-    return cells.some(Boolean) ? [{ kind, faction: "", cells, entries: cells.map((s) => (s ? "repute" : "")) }] : [];
+    return cells.some(Boolean) ? [{ kind, faction: "", cells, entries: cells.map((s) => (s ? "repute" : "")), all: sumOf(heroes.flatMap(({ repute: r }) => (r?.kind === which && r.most ? [{ now: r.now, most: r.most }] : []))) }] : [];
   };
   return [
-    ...lines("Enemy", (a) => (a.rating ? `${a.pool} / ${a.rating}` : "")),
-    ...lines("Grudge", (a) => (a.unranked ? String(a.unranked) : "")),
+    ...lines("Enemy", (a) => (a.rating ? `${a.pool} / ${a.rating}` : ""), (a) => ({ now: a.pool, most: a.rating })),
+    ...lines("Grudge", (a) => (a.unranked ? String(a.unranked) : ""), (a) => ({ now: a.unranked })),
     ...repute("Repute", "low"),
     ...repute("HighRepute", "high"),
   ];

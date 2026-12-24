@@ -99,6 +99,7 @@ export const scenesOf = (journal) => settled(storedScenes(journal));
  * @property {{src: string, spots: import("../adventure/picture.mjs").SpotView[]}|null} [picture] the open scene's picture and its found spots, for the players' map
  * @property {import("../adventure/room-math.mjs").Rooms|null} [rooms] what the players know of the open scene's rooms, for their map
  * @property {{name: string, questions: import("../adventure/scene-flag.mjs").Question[]}|null} [opening] the title scene's name and its questions with the table's answers, while it is open
+ * @property {import("../adventure/scene-flag.mjs").Question[]} [asks] the questions of any other scene, with the table's answers
  */
 
 /** @typedef {{n: number, title: string, outs: number[], ins: number[], leads: boolean, kind: string}} TrailScene */
@@ -326,14 +327,15 @@ function looksOf(actor) {
 }
 
 /**
- * Says what the table found in chat, in the players' words only; or tells the GMs alone.
+ * Says what the table found in chat, in the players' words only; or tells the GMs alone, with a hero's own players where one is named.
  * @param {string} head
  * @param {{text: string}[]} clues
  * @param {boolean} [gmOnly]
+ * @param {any} [hero]
  */
-async function say(head, clues, gmOnly = false) {
+async function say(head, clues, gmOnly = false, hero = null) {
   const list = clues.length ? `<ul>${clues.map((c) => `<li>${esc(c.text)}</li>`).join("")}</ul>` : "";
-  const whisper = gmOnly ? (game.users?.filter((/** @type {any} */ u) => u.isGM) ?? []).map((/** @type {any} */ u) => u.id) : [];
+  const whisper = gmOnly ? (game.users?.filter((/** @type {any} */ u) => u.isGM || hero?.testUserPermission(u, "OWNER")) ?? []).map((/** @type {any} */ u) => u.id) : [];
   await foundry.documents.ChatMessage.create(/** @type {any} */ ({ content: `<div class="sots-extras sots-look"><p>${esc(head)}</p>${list}</div>`, whisper }));
 }
 
@@ -443,7 +445,11 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
   /** The frame, then the drawers and the stage's parts: a change redraws only the parts that show it (parts.mjs). */
   static PARTS = {
     main: { template: `modules/${MODULE_ID}/templates/dashboard.hbs` },
-    ...Object.fromEntries(["lead", "clues", "handouts", "cast", "pages", "notes", "view", "speaker", "strip"].map((id) => [id, { template: `modules/${MODULE_ID}/templates/screen-${id}.hbs`, scrollable: ["clues", "handouts", "cast", "notes"].includes(id) ? [".sots-screen-scroll"] : [], ...(id === "view" ? { templates: [`modules/${MODULE_ID}/templates/screen-board.hbs`, `modules/${MODULE_ID}/templates/screen-rooms.hbs`], scrollable: [".sots-board-wall", ".sots-room-menu"] } : {}) }])),
+    ...Object.fromEntries(["lead", "clues", "handouts", "cast", "pages", "notes", "view", "speaker", "strip"].map((id) => [id, {
+      template: `modules/${MODULE_ID}/templates/screen-${id}.hbs`,
+      scrollable: id === "view" ? [".sots-board-wall", ".sots-room-menu"] : ["clues", "handouts", "cast", "notes"].includes(id) ? [".sots-screen-scroll"] : [],
+      templates: ({ view: ["screen-board", "screen-rooms", "questions"], clues: ["questions"] }[id] ?? []).map((n) => `modules/${MODULE_ID}/templates/${n}.hbs`),
+    }])),
   };
 
   /** @param {any} [options] */
@@ -693,13 +699,13 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
       const at = x ? standing(x, { ...progress, found: known }).open : [];
       const { tries: tried, hints } = tries(at.map((i) => ({ ...x.sections[i], clues: x.sections[i].clues.filter((/** @type {any} */ c) => c.showSkills ?? showSkills) })), known, table, names);
       const leads = playersView(x?.sections ?? [], progress.found, led, { skills: showSkills, core: showCore, from: from(x), nameOf: (k) => names[k] ?? k, who });
-      return { scene: told(x), n: x?.n, tries: tried, hints, leads, opening: x?.start ? { name: told(x), questions: x.start } : null };
+      return { scene: told(x), n: x?.n, tries: tried, hints, leads, opening: x?.titled ? { name: told(x), questions: x.questions } : null, asks: x && !x.titled ? x.questions : [] };
     };
-    const { hints, opening } = seatsRead(scene);
+    const { hints, opening, asks } = seatsRead(scene);
     await publish(journal.id, boardOf(scenes, progress.found, led, { from: (c, title, x) => from(x)(c, title), who }));
     // the stage follows the table's scene, also while the GM looks at another; written only when it changed, so the re-render settles
     const want = seatsRead(current);
-    if (JSON.stringify(want) !== JSON.stringify({ scene: stage.scene, n: stage.n, tries: stage.tries, hints: stage.hints, leads: stage.leads, opening: stage.opening ?? null })) await setStage(want);
+    if (JSON.stringify(want) !== JSON.stringify({ scene: stage.scene, n: stage.n, tries: stage.tries, hints: stage.hints, leads: stage.leads, opening: stage.opening ?? null, asks: stage.asks ?? [] })) await setStage(want);
     const finds = foundBy(all.values(), progress.found);
     const row = (/** @type {any} */ c) => this.#clueRow(c, { all, table, names, byId, looker, known, found: progress.found, led: progress.led ?? {} });
     // a clue left open in a scene the table has been to can still be found
@@ -722,6 +728,8 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
       sceneId: scene?.scene ?? "",
       // the title scene: the questions the table answers before the first scene, which the GM fills in
       opening: opening && { name: scene.title, scene: scene.scene, questions: opening.questions.map((q, i) => ({ ...q, i })) },
+      // any other scene's own, above its clues
+      asks: scene && !opening ? { scene: scene.scene, questions: asks.map((q, i) => ({ ...q, i })) } : null,
       // the lines the book has read aloud, each presented with who says it
       lines: (scene?.readaloud ?? []).map((/** @type {any} */ l, /** @type {number} */ i) => {
         const who = /** @type {any} */ (foundry.utils).fromUuidSync(l.speaker);
@@ -900,7 +908,11 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
       const { gives, asks } = at ? lookWith(hero, key, at.clues, at.known) : { gives: [], asks: [] };
       for (const c of gives) await this.#reveal(c.id, heroId);
       const told = { name: hero.name, ability: name };
-      if (gives.length || !asks.length) await say(s(gives.length ? "LooksFound" : "LooksNothing", told), gives);
+      // one meant for some of the heroes is told to its finder alone
+      const own = gives.filter((c) => c.meant?.length);
+      const open = gives.filter((c) => !own.includes(c));
+      if (own.length) await say(s("LooksFound", told), own, true, game.actors?.get(heroId));
+      if (open.length || !(own.length || asks.length)) await say(s(open.length ? "LooksFound" : "LooksNothing", told), open);
       if (asks.length) await say(s("LooksAsk", told), asks.map((c) => ({ text: c.note ? `${c.text} (${c.note})` : c.text })), true);
     });
   }
@@ -969,6 +981,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
       cast,
       table: pcs.map((/** @type {any} */ a) => ({ name: a === mine ? s("You", { name: a.name }) : a.name, img: art(a.img), initial: initial(a.name), hint: stage.hints?.[a.id] ?? "", id: a.id, ...tokensOf(a) })),
       opening: stage.opening ? { ...stage.opening, questions: stage.opening.questions.map((q, i) => ({ ...q, i })) } : null,
+      asks: stage.asks?.length ? { questions: stage.asks.map((q, i) => ({ ...q, i })) } : null,
     };
   }
 
@@ -1001,7 +1014,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     scar?.addEventListener("change", () => void setScar(game.scenes?.get(String(scar.dataset.scene)), Number(scar.value)));
     const line = /** @type {HTMLTextAreaElement|null} */ (part.querySelector("textarea[name=line]"));
     line?.addEventListener("change", () => void setStage({ speaker: { ...(/** @type {any} */ (stageNow().speaker)), line: line.value } }));
-    // the title scene's questions and the table's answers, written as the GM types them
+    // a scene's questions and the table's answers, written as the GM types them
     for (const field of /** @type {NodeListOf<HTMLInputElement|HTMLTextAreaElement>} */ (part.querySelectorAll("[data-opening]"))) {
       field.addEventListener("change", () => void this.#editOpening((list) => list.map((q, i) => (i === Number(field.closest("[data-question]")?.getAttribute("data-question")) ? { ...q, [String(field.dataset.opening)]: field.value } : q))));
     }
@@ -1159,18 +1172,18 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
   }
 
   /**
-   * Changes the open title scene's questions, and writes them back to its Scene.
+   * Changes the open scene's questions, and writes them back to its Scene.
    * @param {(list: import("../adventure/scene-flag.mjs").Question[]) => import("../adventure/scene-flag.mjs").Question[]} change
    */
   async #editOpening(change) {
     const scene = game.scenes?.get(String(this.element.querySelector("[data-opening-scene]")?.getAttribute("data-opening-scene")));
     const flag = /** @type {any} */ (scene)?.getFlag(MODULE_ID, "adventure");
-    if (!flag?.start) return;
+    if (!flag) return;
     await setQuestions(scene, change(questionsOf(flag.start)));
   }
 
   /**
-   * A new question for the table, at the end of the title scene's list.
+   * A new question for the table, at the end of the scene's list.
    * @this {DashboardApp}
    */
   static async #onQuestionAdd() {
@@ -1178,7 +1191,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
   }
 
   /**
-   * Takes a question off the title scene's list, with its answer.
+   * Takes a question off the scene's list, with its answer.
    * @this {DashboardApp}
    * @param {Event} _event
    * @param {HTMLElement} target
@@ -1472,7 +1485,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     const at = progressOf(key);
     if (clueState(clue, at.found, at.led ?? {}) === state) return;
     const { found, led } = recordFor(clue, state);
-    if (found) await this.#reveal(id, clue.general ? "" : this.#looking);
+    if (found) await this.#reveal(id, clue.meant?.length ? this.#looking || (clue.meant.length === 1 ? clue.meant[0] : "") : clue.general ? "" : this.#looking);
     else await this.#takeBack(id);
     const now = progressOf(key);
     const kept = { ...now.led };

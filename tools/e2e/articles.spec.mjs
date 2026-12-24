@@ -129,9 +129,12 @@ test("articles are chosen, checked and written, and what is only to read stands 
     const typed = () => abilityOf(gm, copy);
     const own = await abilityOf(gm, hero.uuid);
     await expect.poll(async () => (await typed()).name).toBe(own.name);
-    await group.locator(".sots-row").last().locator(".sots-pip").nth(Number(own.rating) - 1).click();
+    // the rating is typed; a right click on a pip fills the points to it
+    const row = group.locator(".sots-row").last();
+    await type(row.locator("[data-field=rating]"), own.rating);
     await expect.poll(async () => (await typed()).rating).toBe(own.rating);
-    expect(differences(await look(gm, own.uuid), await look(gm, (await typed()).uuid))).toEqual([]);
+    await row.locator(".sots-pip").first().click({ button: "right" });
+    await expect.poll(async () => differences(await look(gm, own.uuid), await look(gm, (await typed()).uuid))).toEqual([]);
   } finally {
     await gm.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-importer")?.close());
     await clearSite(gm, SITE);

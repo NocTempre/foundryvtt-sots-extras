@@ -19,8 +19,8 @@ import ts from "typescript";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const LIST = "tests/coverage/rules.json";
-const ID = /^(core|lf)\.\d+\.\d+(\.\d+)?$/;
-const STATES = new Set(["named", "built", "missing", "table", "advice"]);
+const ID = /^(btl|core|lf|pbos)\.\d+\.\d+(\.\d+)?$/;
+const STATES = new Set(["named", "built", "missing", "table", "advice", "phase4", "phase5"]);
 /** Why a rule has nothing built, by state. */
 export const REASONS = /** @type {Record<string, string[]>} */ ({
   // the GM or the players decide; it is narrated and nothing is counted; a field takes it when typed
@@ -44,7 +44,7 @@ export function tagsOf(name, text) {
       const value = tag && ts.isPropertyAssignment(tag) ? tag.initializer : undefined;
       for (const e of value && ts.isArrayLiteralExpression(value) ? value.elements : value ? [value] : []) {
         if (!ts.isStringLiteralLike(e)) throw new Error(`${name}: a test's tags are written out, since nothing runs it to read them`);
-        if (/^@(core|lf)\./.test(e.text)) found.add(e.text.slice(1));
+        if (/^@(btl|core|lf|pbos)\./.test(e.text)) found.add(e.text.slice(1));
       }
     }
     ts.forEachChild(node, visit);

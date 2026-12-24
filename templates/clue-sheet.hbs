@@ -31,6 +31,20 @@
       {{/each}}
     </div>
   </div>
+  {{#if isGM}}
+  <div class="sots-clue-where">
+    <div class="sots-clue-field">
+      <span>{{localize "SOTS-EXTRAS.Clue.Meant"}}</span>
+      <multi-select name="system.meant" {{#unless editable}}disabled{{/unless}}>{{selectOptions meantOptions selected=system.meant valueAttr="value" labelAttr="label"}}</multi-select>
+      <p class="hint">{{localize "SOTS-EXTRAS.Clue.MeantHint"}}</p>
+    </div>
+    <div class="sots-clue-field">
+      <span>{{localize "SOTS-EXTRAS.Clue.Costs"}}</span>
+      <div class="sots-clue-costs">{{#each costs}}<label><input type="text" name="{{name}}" value="{{value}}" {{#unless ../editable}}disabled{{/unless}}> {{label}}</label>{{/each}}</div>
+      <p class="hint">{{localize "SOTS-EXTRAS.Clue.CostsHint"}}</p>
+    </div>
+  </div>
+  {{/if}}
   <div class="sots-clue-marks">
     <label><input type="checkbox" name="system.core" {{checked system.core}} {{#unless editable}}disabled{{/unless}}> {{localize "SOTS-EXTRAS.Clue.Core"}}</label>
     <label><input type="checkbox" name="system.general" {{checked system.general}} {{#unless editable}}disabled{{/unless}}> {{localize "SOTS-EXTRAS.Clue.General"}}</label>

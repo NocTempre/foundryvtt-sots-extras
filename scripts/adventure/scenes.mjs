@@ -86,8 +86,9 @@ export function scenesOf(journal) {
       leads: a.leads !== false,
       kind: kindOf(a.kind),
       montage: isMarked(a.montage),
-      // the title scene's questions for the table, and what it answered
-      ...(isTitle(a) ? { start: questionsOf(a.start) } : {}),
+      // the questions for the table, and what it answered: the title scene shows its own on the stage
+      titled: isTitle(a),
+      questions: questionsOf(a.start),
     };
   });
 }

@@ -153,7 +153,7 @@ function kept(/** @type {string} */ id) {
  */
 export function storedTables() {
   const rows = Object.keys(TABLES).map((id) => /** @type {[string, any]} */ ([id, kept(id)]));
-  return Object.fromEntries(rows.filter(([id, own]) => own !== undefined && (!isDoc(TABLES[id]) || rowsOf(id, own).some(filled))));
+  return Object.fromEntries(rows.filter(([id, own]) => own !== undefined && (!isDoc(TABLES[id]) || rowsOf(id, own).some(filled))).map(([id, own]) => [id, rowsOf(id, own)]));
 }
 
 /** @type {(() => unknown)[]} */

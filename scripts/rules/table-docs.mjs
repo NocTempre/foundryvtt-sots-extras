@@ -54,7 +54,7 @@ function plain(/** @type {string} */ html) {
 /** A table's results in the order of their ranges. */
 const inOrder = (/** @type {any} */ doc) => [...doc.results.contents].sort((a, b) => (a.range?.[0] ?? 0) - (b.range?.[0] ?? 0));
 
-/** A result's row, its cells in the columns' order; one left blank holds nothing, and a box never ticked is a no. */
+/** A result's row, its cells in the columns' order; one left blank holds nothing, as in any other table. */
 function rowIn(/** @type {any} */ result, /** @type {TableSpec} */ spec) {
   const at = native(spec);
   const cells = {
@@ -62,7 +62,7 @@ function rowIn(/** @type {any} */ result, /** @type {TableSpec} */ spec) {
     ...(at.name ? { [at.name]: String(result.name ?? "") || null } : {}),
     ...(at.text ? { [at.text]: plain(String(result.description ?? "")) || null } : {}),
   };
-  return Object.fromEntries(columnsOf(spec).filter((c) => c.key in cells).map((c) => [c.key, cells[c.key] ?? (c.type === "boolean" ? false : null)]));
+  return Object.fromEntries(columnsOf(spec).filter((c) => c.key in cells).map((c) => [c.key, cells[c.key]]));
 }
 
 /**

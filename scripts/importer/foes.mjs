@@ -47,7 +47,7 @@ import { TRACKS } from "../sheet/layout.mjs";
 /** @typedef {{ability: string, bonus: number, modifier: number, fixed: number, tracks: string[], note: string}} Attack */
 
 /** A name taken out of a sentence, with a capital. */
-const opened = (/** @type {string} */ name) => name.charAt(0).toUpperCase() + name.slice(1);
+export const opened = (/** @type {string} */ name) => name.charAt(0).toUpperCase() + name.slice(1);
 
 /**
  * @param {FoeRow} row
@@ -89,7 +89,7 @@ export function foeAt(row, read, nameOf = () => "") {
   }));
   return {
     name: line(fields.name, "name"),
-    called: line(fields.called, "name"),
+    called: opened(line(fields.called, "name")),
     many: row.many ? { n: Number(get(row.many.n, "name")), ...(row.many.perHero ? { perHero: true } : {}) } : null,
     page: row.page,
     tagline: line(fields.tagline, "tagline"),

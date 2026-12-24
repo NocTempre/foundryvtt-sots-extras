@@ -18,6 +18,7 @@ const LONG = 1_800_000;
 const DRAWN = 60_000;
 /** The scene with the most rooms, in the fourth adventure. */
 const CHAPEL = 6;
+const CHAPEL_ROOMS = 13;
 
 /** What the import made, counted. */
 const held = (/** @type {Page} */ gm) =>
@@ -98,13 +99,14 @@ test("Pillars Built on Sand brings five adventures with their maps, tables and r
       const scene = await gm.evaluate(async ([id, n]) => {
         const { game: g } = /** @type {any} */ (globalThis);
         const journal = g.journal.find((/** @type {any} */ j) => j.getFlag("sots-extras", "adventure") === `${id}.adventure4`);
-        await g.settings.set("sots-extras", "stage", { ...g.settings.get("sots-extras", "stage"), adventure: journal.id });
+        await g.settings.set("sots-extras", "stage", { ...g.settings.get("sots-extras", "stage"), adventure: journal.id, mode: "map" });
         const chapel = g.scenes.find((/** @type {any} */ s) => s.getFlag("sots-extras", "adventure")?.journal === journal.id && s.getFlag("sots-extras", "adventure").n === n);
         await chapel.view();
         return chapel.id;
       }, /** @type {const} */ ([BOOK.id, CHAPEL]));
       await gm.waitForFunction((id) => /** @type {any} */ (globalThis).canvas?.ready && !(/** @type {any} */ (globalThis).canvas.loading) && /** @type {any} */ (globalThis).canvas.scene?.id === id, scene, { timeout: DRAWN });
       await expect(gm.locator("#sots-extras-dashboard .sots-screen")).toHaveAttribute("data-n", String(CHAPEL));
+      await expect(gm.locator(".sots-dashboard .sots-screen-map .sots-room-pin")).toHaveCount(CHAPEL_ROOMS);
       await gm.screenshot({ path: `${SHOTS}/chapel.png` });
     });
 

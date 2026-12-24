@@ -16,7 +16,7 @@ import { fightsOf, typedScenes } from "./clues.mjs";
 import { allegianceKey } from "./allegiance.mjs";
 import { linkNotes } from "../sheet/notes.mjs";
 import { foeFields } from "./foe.mjs";
-import { foeAt } from "./foes.mjs";
+import { foeAt, opened } from "./foes.mjs";
 import { formsFrom } from "./forms.mjs";
 import { awayFrom, gridFrom, onPage, rewardsFrom, roomsOn, tablesFrom } from "./parts.mjs";
 import { writeTable } from "./roll-table.mjs";
@@ -125,10 +125,11 @@ async function foeFolder(reg) {
 async function writeNpc(reg, key, entry, values, art, keeper) {
   const misses = missesOf(entry, values);
   if (!values.name) return { name: key, misses };
-  const { actor, fresh } = await stamped(`${reg.book.id}.${key}`, reg, "npc", String(values.name));
+  const name = opened(String(values.name));
+  const { actor, fresh } = await stamped(`${reg.book.id}.${key}`, reg, "npc", name);
   const figure = art.find((a) => a.npc === key);
   await keeper.keep([{ doc: actor, fresh, fields: fieldsOf({
-    name: String(values.name),
+    name,
     // the prose that brings them in, for the GM: plain text, as the sheet's notes box shows and takes it
     "system.notes": String(values.biography ?? "").replace(/\s*\n\s*/g, " "),
     ...(figure && !String(actor?.img ?? "").includes("/portraits/") ? { img: figure.path } : {}),

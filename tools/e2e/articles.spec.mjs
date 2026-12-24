@@ -68,7 +68,7 @@ test("articles are chosen, checked and written, and what is only to read stands 
     await app.locator("[data-action=read]").click();
 
     await expect(app.locator(".sots-importer-steps .is-on")).toHaveText("3 Review");
-    await expect(app.locator(".sots-importer-item")).toHaveCount(6);
+    await expect(app.locator(".sots-importer-item")).toHaveCount(7);
     await expect(app.locator(".sots-importer-item.is-low"), "every entry reads in full").toHaveCount(0);
     await expect(app.locator(".sots-importer-read")).toBeInViewport();
     await shot("3-review");
@@ -89,6 +89,8 @@ test("articles are chosen, checked and written, and what is only to read stands 
     expect(made.map((/** @type {any} */ a) => a.type).toSorted()).toEqual(["npc", "npc", "npc", "npc", "pc"]);
     expect(made.filter((/** @type {any} */ a) => a.at === typedOver)).toHaveLength(1);
     expect(made.filter((/** @type {any} */ a) => a.folder === "playtest")).toHaveLength(2);
+    const texts = await gm.evaluate((book) => /** @type {any} */ (game).journal.filter((/** @type {any} */ j) => j.getFlag("sots-extras", "import")?.book === book).map((/** @type {any} */ j) => j.pages.contents[0].text.content.includes("https://pelgranepress.com/")), SITE);
+    expect(texts, "the foes' article is a journal that links to it").toEqual([true]);
     await app.locator("[data-action=shelf]").click();
     await expect(app.locator(".sots-importer-site").first()).toContainText(`${PICKED.length} of ${all} articles imported`);
     await gm.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-importer").close());

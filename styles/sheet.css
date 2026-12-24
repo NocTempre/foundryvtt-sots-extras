@@ -1946,7 +1946,10 @@
 }
 
 .sots-extras.sots-importer .sots-importer-group {
-  padding: var(--sots-extras-space-2) var(--sots-extras-space-8);
+  display: flex;
+  gap: var(--sots-extras-space-6);
+  align-items: center;
+  padding: var(--sots-extras-space-2) var(--sots-extras-space-6);
   background: var(--sots-extras-group);
   color: var(--sots-extras-c-on-night);
   font-family: var(--sots-extras-display);
@@ -1981,6 +1984,14 @@
 
 .sots-extras.sots-importer .sots-importer-check.is-kept {
   background: var(--sots-extras-c-slate);
+}
+
+.sots-extras.sots-importer .sots-importer-group .sots-importer-check {
+  border-color: var(--sots-extras-c-on-night);
+}
+
+.sots-extras.sots-importer .sots-importer-group .sots-importer-check.is-kept {
+  background: var(--sots-extras-c-on-night);
 }
 
 .sots-extras.sots-importer .sots-importer-item.is-low .sots-importer-check {
@@ -2088,6 +2099,108 @@
 .sots-extras.sots-importer .sots-importer-misses {
   opacity: 0.7;
   font-style: italic;
+}
+
+/* online articles: a card a site, the list to choose from, and an article beside what was read of it */
+.sots-extras.sots-importer .sots-importer-sites {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--sots-extras-space-10);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sots-extras.sots-importer .sots-importer-site {
+  align-content: start;
+  background: var(--sots-extras-c-leaf);
+}
+
+.sots-extras.sots-importer .sots-importer-site .sots-importer-ways {
+  align-self: end;
+}
+
+.sots-extras.sots-importer .sots-importer-choose {
+  height: 21rem;
+}
+
+.sots-extras.sots-importer .sots-importer-choose .sots-importer-item {
+  font-size: var(--sots-extras-text-14);
+}
+
+.sots-extras.sots-importer .sots-importer-all {
+  display: flex;
+  gap: var(--sots-extras-space-6);
+  align-items: center;
+  padding: var(--sots-extras-space-2) var(--sots-extras-space-6);
+}
+
+.sots-extras.sots-importer .sots-importer-group span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* some of a list is ticked: half the box */
+.sots-extras.sots-importer .sots-importer-check.is-some {
+  background: linear-gradient(to top left, var(--sots-extras-c-slate) 50%, transparent 50%);
+}
+
+.sots-extras.sots-importer .sots-importer-group .sots-importer-check.is-some {
+  background: linear-gradient(to top left, var(--sots-extras-c-on-night) 50%, transparent 50%);
+}
+
+.sots-extras.sots-importer .sots-importer-item :disabled {
+  opacity: 0.6;
+}
+
+.sots-extras.sots-importer .sots-importer-reading-head {
+  margin-top: var(--sots-extras-space-10);
+  padding-left: var(--sots-extras-space-8);
+  background: var(--sots-extras-c-slate);
+}
+
+.sots-extras.sots-importer .sots-importer-post-link {
+  color: var(--sots-extras-link);
+  text-decoration: underline;
+}
+
+.sots-extras.sots-importer .sots-importer-tag {
+  padding: 0 var(--sots-extras-space-6);
+  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-c-quiet);
+  color: var(--sots-extras-c-quiet);
+  font-size: var(--sots-extras-text-13);
+  line-height: 1.3;
+}
+
+.sots-extras.sots-importer .sots-importer-off {
+  color: var(--sots-extras-c-stamp);
+}
+
+.sots-extras.sots-importer .sots-importer-article {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+  padding: var(--sots-extras-space-12) var(--sots-extras-space-16);
+  background: var(--sots-extras-c-leaf);
+  font-size: var(--sots-extras-text-13);
+  line-height: 1.35;
+}
+
+.sots-extras.sots-importer .sots-importer-line {
+  margin: 0 0 var(--sots-extras-space-5);
+}
+
+.sots-extras.sots-importer .sots-importer-line.is-head {
+  font-family: var(--sots-extras-display);
+  font-size: var(--sots-extras-text-16);
+}
+
+.sots-extras.sots-importer .sots-importer-read {
+  margin: 0 calc(-1 * var(--sots-extras-space-6)) var(--sots-extras-space-5);
+  padding: var(--sots-extras-space-4) var(--sots-extras-space-6);
+  background: color-mix(in srgb, var(--sots-extras-c-doubt-soft) 45%, transparent);
+  outline: 2px solid var(--sots-extras-c-doubt);
 }
 
 .sots-extras .sots-band-card [data-sots-band-test] {

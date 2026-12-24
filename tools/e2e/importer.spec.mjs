@@ -57,8 +57,8 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
     await expect(app.locator(".sots-importer-book")).toHaveCount(4);
     await expect(app.locator(".sots-importer-soon")).toHaveText([/Coming Soon/]);
     for (const b of await app.locator(".sots-importer-soon button").all()) await expect(b).toBeDisabled();
-    await expect(app.locator(".sots-importer-buy")).toHaveText(Array.from({ length: 4 - saved.length }, () => "Buy here"));
-    for (const a of await app.locator(".sots-importer-buy").all()) expect(await a.getAttribute("href")).toMatch(/^https:\/\/pelgranepress\.com\//);
+    await expect(app.locator(".sots-importer-book .sots-importer-buy")).toHaveText(Array.from({ length: 4 - saved.length }, () => "Buy here"));
+    for (const a of await app.locator(".sots-importer-book .sots-importer-buy").all()) expect(await a.getAttribute("href")).toMatch(/^https:\/\/pelgranepress\.com\//);
     await gm.screenshot({ path: "aia-tmp/shots/importer-shelf.png" });
     for (const round of [1, 2]) {
       // the shelf, then the book's four steps

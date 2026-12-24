@@ -71,3 +71,4 @@ A `layout` is measured once and shared by pages that look the same: `at` is wher
 own `at` where that label stands on its page. What such a page sets in its own way, as a hero's gear, is the entry's `fields`.
 
 Measure with the pdf.js named in `pdfjs`. `npm run register:format` writes one row or op a line, so changes merge.
+`register/web/` holds online articles, a place being a `"block"` of text counted from 0.

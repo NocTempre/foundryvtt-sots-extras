@@ -1,0 +1,1 @@
+- The importer can read the ready-made heroes and foes of the online articles by place.

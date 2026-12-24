@@ -26,7 +26,7 @@ export function formatted(value, indent = "") {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const check = process.argv.includes("--check");
-  for (const file of fs.readdirSync("register").filter((f) => f.endsWith(".json"))) {
+  for (const file of fs.readdirSync("register", { encoding: "utf8", recursive: true }).filter((f) => f.endsWith(".json"))) {
     const at = path.join("register", file);
     const now = fs.readFileSync(at, "utf8");
     const want = `${formatted(JSON.parse(now))}\n`;

@@ -31,6 +31,7 @@ import { giveOrigin, ORIGIN } from "../sheet/origin.mjs";
 import { doesBefore } from "../rules/does-math.mjs";
 import { ABILITY_ITEM, asImported, attackItems, definitionFor, definitionOf, giveAttacks, giveSpecials, giveWeapons, linkSpecials, specialItems } from "../sheet/ability-item.mjs";
 import { heroPlan } from "./hero.mjs";
+import { articleItems, articleOf, entryItems, readArticles, readingOf, sites, sourceOfSite, writeArticles } from "./article-import.mjs";
 import { writeFights } from "../adventure/fights.mjs";
 import { folderFor, sceneDocs, writeScenes } from "../adventure/scenes.mjs";
 import { kindOfOp, typedIn, valueOf, withReading } from "./readings.mjs";
@@ -69,6 +70,7 @@ const TICKS = Object.fromEntries(Object.entries(TABLES).map(([id, table]) => [id
 /** The order kinds are written in: what a later kind links to is there first. */
 const ORDER = ["rules", "abilities", "allegiances", "ability", "professions", "equipment", "weapons", "art", "specials", "chapter", "foes", "standins", "tables", "hero", "npc", "readaloud", "adventure", "start"];
 /** @typedef {{at: {x: number, y: number}, fields: Record<string, any>}} Layout */
+/** @typedef {{book: {id: string, label: string}, shelf?: string}} Source shelf: a folder of its own within the source's; what the world's documents are stamped with and foldered by: a book's register, or an article's site */
 /** @typedef {{schema: string, pdfjs: string, book: {id: string, label: string, short?: string, folio?: number, pages: number, probe: any}, layouts?: Record<string, Layout>, entries: Record<string, Entry>}} Register */
 
 /** @param {string} path a path under the module */
@@ -101,12 +103,12 @@ export async function recognise(file) {
 }
 
 /**
- * @param {Register} reg
+ * @param {Source} reg
  * @returns {Promise<any>} the world folder this book's foes and heroes go in
  */
 async function foeFolder(reg) {
-  const found = game.folders?.find((/** @type {any} */ f) => f.type === "Actor" && f.getFlag(MODULE_ID, "book") === reg.book.id);
-  return found ?? foundry.documents.Folder.create(/** @type {any} */ ({ name: reg.book.label, type: "Actor", flags: { [MODULE_ID]: { book: reg.book.id } } }));
+  const found = game.folders?.find((/** @type {any} */ f) => f.type === "Actor" && f.getFlag(MODULE_ID, "book") === reg.book.id && (f.getFlag(MODULE_ID, "shelf") ?? "") === (reg.shelf ?? ""));
+  return found ?? foundry.documents.Folder.create(/** @type {any} */ ({ name: reg.shelf ? `${reg.book.label}: ${t(`Web.Tag.${reg.shelf}`)}` : reg.book.label, type: "Actor", flags: { [MODULE_ID]: { book: reg.book.id, ...(reg.shelf ? { shelf: reg.shelf } : {}) } } }));
 }
 
 /**
@@ -366,7 +368,7 @@ async function readFoes(reg, key, entry, pdf, cache) {
  * @param {ReturnType<typeof foeFields>} fields
  * @param {Record<string, any>} typed
  */
-const typedFoe = (fields, typed) => ({ ...fields, read: fields.update, update: { ...fields.update, ...typed } });
+export const typedFoe = (fields, typed) => ({ ...fields, read: fields.update, update: { ...fields.update, ...typed } });
 
 /**
  * A named person's tokens are linked, so what happens to one shows on the
@@ -378,12 +380,12 @@ const linkOf = (inWorld, one) => (inWorld && one ? { "prototypeToken.actorLink":
 
 /**
  * A foe's specials and attacks, as items to create.
- * @param {Register} reg
+ * @param {Source} reg
  * @param {ReturnType<typeof foeFields>} fields
  */
 const foeItems = async (reg, fields) => [...(await specialItems(fields.specials, reg.book.id, reg.book.label)), ...(await attackItems(fields.attacks))];
 
-const foePackName = (/** @type {Register} */ reg) => `sots-${reg.book.id}-foes`;
+const foePackName = (/** @type {Source} */ reg) => `sots-${reg.book.id}-foes`;
 
 /** The book has built an imported foe: its sheet starts locked, and a later import leaves the lock as the GM has it. */
 const BUILT = { [`flags.${MODULE_ID}.foe.locked`]: true };
@@ -404,7 +406,18 @@ const BUILT = { [`flags.${MODULE_ID}.foe.locked`]: true };
  */
 async function writeFoes(reg, key, entry, pdf, cache, skip, art, keeper) {
   const foes = (await readFoes(reg, key, entry, pdf, cache)).filter((f) => !skip.has(f.key));
-  if (!foes.length) return [{ name: key, misses: ["foes"] }];
+  return foes.length ? putFoes(reg, foes, art, keeper) : [{ name: key, misses: ["foes"] }];
+}
+
+/**
+ * Writes foes a source was read for, a book's or an article's.
+ * @param {Source} reg
+ * @param {(Pick<Awaited<ReturnType<typeof readFoes>>[number], "row"|"id"|"inWorld"|"one"|"fields"> & Partial<Pick<Awaited<ReturnType<typeof readFoes>>[number], "as"|"forms">>)[]} foes as, forms: of one with more than one form
+ * @param {Art[]} art
+ * @param {Keeper} keeper
+ * @returns {Promise<Result[]>}
+ */
+export async function putFoes(reg, foes, art, keeper) {
   const { CompendiumCollection } = /** @type {any} */ (foundry).documents.collections;
   const stored = foes.some((f) => !f.inWorld);
   const pack = stored ? (game.packs?.get(`world.${foePackName(reg)}`) ?? (await CompendiumCollection.createCompendium({ type: "Actor", label: t("FoesPack", { book: reg.book.label }), name: foePackName(reg), ownership: GM_ONLY }))) : null;
@@ -414,7 +427,7 @@ async function writeFoes(reg, key, entry, pdf, cache, skip, art, keeper) {
     const create = [];
     /** @type {import("./keep.mjs").Entry[]} */
     const entries = [];
-    for (const { row, id, one, fields, as, forms } of foes.filter((f) => f.inWorld === !place.pack)) {
+    for (const { row, id, one, fields, as = "", forms = [] } of foes.filter((f) => f.inWorld === !place.pack)) {
       const actor = had.get(id);
       // what its first form's numbers are written over is that form: turned to another, it is left as it stands
       if (actor && formsOf(actor)[0]?.kept) continue;
@@ -440,7 +453,7 @@ async function writeFoes(reg, key, entry, pdf, cache, skip, art, keeper) {
 
 /**
  * @param {string} id the entry's stamp
- * @param {Register} reg
+ * @param {Source} reg
  * @param {string} type
  * @param {string} name
  * @returns {Promise<{actor: any, fresh: boolean}>} the actor this entry wrote before, or a new one still to be filled
@@ -455,12 +468,12 @@ async function stamped(id, reg, type, name) {
 /**
  * A book's own world compendium of Allegiances, so each book's factions stay
  * in their own silo: the sheet's Allegiance rows drop and link from it.
- * @param {Register} reg
+ * @param {Source} reg
  */
 const allegiancePackName = (reg) => `sots-${reg.book.id}-allegiances`;
 
 /**
- * @param {Register} reg
+ * @param {Source} reg
  * @returns {Promise<any>} the book's Allegiances compendium, made the first time
  */
 async function allegiancePack(reg) {
@@ -473,12 +486,12 @@ async function allegiancePack(reg) {
 /**
  * The book's Allegiances, one journal entry each in the Allegiances
  * compendium, written again in place on a second import.
- * @param {Register} reg
+ * @param {Source} reg
  * @param {string} key
  * @param {{name: string, html: string}[]} list
  * @param {Keeper} keeper
  */
-async function writeFactions(reg, key, list, keeper) {
+export async function writeFactions(reg, key, list, keeper) {
   if (!list.length) return { name: key, misses: ["list"] };
   const pack = await allegiancePack(reg);
   const docs = await pack.getDocuments();
@@ -502,11 +515,11 @@ async function writeFactions(reg, key, list, keeper) {
 
 /**
  * The imported Allegiance a pregen's line names: its own book's, or the one the GM offers by that name.
- * @param {Register} reg
+ * @param {Source} reg
  * @param {string} name
  * @returns {Promise<string>} its uuid, or "" for a hand-typed one
  */
-async function allegianceUuid(reg, name) {
+export async function allegianceUuid(reg, name) {
   const pack = game.packs?.get(`world.${allegiancePackName(reg)}`);
   if (!pack) return factionLink(name);
   const index = await pack.getIndex();
@@ -849,7 +862,7 @@ async function writeChapter(reg, key, entry, pdf, cache, keeper) {
 
 /**
  * A book's world compendium for its items, made where there is none yet.
- * @param {Register} reg
+ * @param {Source} reg
  * @param {string} alone a compendium of their own, by this name; "" for the book's gear
  * @param {string} label its name where it is one of their own
  * @param {object} [ownership]
@@ -863,7 +876,7 @@ async function itemPack(reg, alone, label, ownership = GM_ONLY) {
 /**
  * Puts a book's items into its world compendium, in a folder of their kind.
  * One imported before is written again in place.
- * @param {Register} reg
+ * @param {Source} reg
  * @param {string} categoryId the folder's key
  * @param {string} label the folder's name
  * @param {{name: string, type: string, page: number, system: any, role?: import("../sheet/layout.mjs").Role, ranks?: import("../rules/ranks-math.mjs").Row[], key?: string, id?: string}[]} list key: what a later import knows it by, where its name is not that; id: the one a new item gets
@@ -871,7 +884,7 @@ async function itemPack(reg, alone, label, ownership = GM_ONLY) {
  * @param {string} [alone] a compendium of their own, by this name and the label, with no folder in it
  * @param {object} [ownership] who may see a compendium of their own: the GM only, unless it says
  */
-async function putItems(reg, categoryId, label, list, keeper, alone = "", ownership = GM_ONLY) {
+export async function putItems(reg, categoryId, label, list, keeper, alone = "", ownership = GM_ONLY) {
   const pack = await itemPack(reg, alone, label, ownership);
   const folder = alone ? null : pack.folders.find((/** @type {any} */ f) => f.getFlag(MODULE_ID, "category") === categoryId) ?? (await foundry.documents.Folder.create(/** @type {any} */ ({ name: label, type: "Item", flags: { [MODULE_ID]: { category: categoryId } } }), { pack: pack.collection }));
   const had = new Map((await pack.getDocuments()).map((/** @type {any} */ d) => [d.getFlag(MODULE_ID, "import")?.id, d]));
@@ -1282,8 +1295,19 @@ async function abilitiesOf(actor) {
  * @param {Art[]} art the pictures taken so far: a hero's becomes its portrait
  * @param {Keeper} keeper
  */
-async function writeHero(reg, key, values, art, keeper) {
-  const plan = heroPlan(values);
+const writeHero = (reg, key, values, art, keeper) => putHero(reg, key, heroPlan(values), keeper, null, art);
+
+/**
+ * Writes a hero a source was read for, a book's or an article's.
+ * @param {Source} reg
+ * @param {string} key
+ * @param {import("./hero.mjs").HeroPlan} plan
+ * @param {Keeper} keeper
+ * @param {{origin: any, ability: any}|null} [kin] the imported Ancestry it is of, and the ability of its own
+ * @param {Art[]} [art]
+ * @returns {Promise<Result>}
+ */
+export async function putHero(reg, key, plan, keeper, kin = null, art = []) {
   const { actor, fresh } = await stamped(`${reg.book.id}.${key}`, reg, "pc", String(plan.update.name ?? key));
   if (!actor) return { name: key, misses: plan.misses };
   // a second import corrects the book's values but keeps play: points spent stay spent
@@ -1309,7 +1333,7 @@ async function writeHero(reg, key, values, art, keeper) {
   });
   /** @type {import("./keep.mjs").Field[]} */
   const fields = [
-    ...fieldsOf({ ...plan.update, ...figureOf(art, key, actor) }),
+    ...fieldsOf({ ...plan.update, ...figureOf(art, key, actor), ...(plan.ancestry ? { [`flags.${MODULE_ID}.sheet.origin`]: "ancestry" } : {}) }),
     listField("best", best, ["text"]),
     { ...listField("allegiances", allegiances, ["name", "side", "rating"]), show: (v) => v.map((/** @type {any} */ e) => `${e.name} ${e.rating}`).join(", ") || shown("") },
     listField("spheres", spheres, ["name", "health", "morale"]),
@@ -1322,7 +1346,7 @@ async function writeHero(reg, key, values, art, keeper) {
     if (n !== undefined) fields.push({ key: `rating.${track ?? abilityKey(item, MODULE_ID)}`, label: String(item.name), book: n, items: [{ _id: item.id, "system.rating": n, ...(fresh ? { "system.pool": n } : {}) }], read: (s) => s.items.find((/** @type {any} */ i) => i._id === item.id)?.system.rating });
   }
   // what the book gave in Investigative ranks, for the points a small group adds to them
-  const printed = abilities.filter((i) => i.type === "investigativeAbility").reduce((n, i) => n + (plan.ratings[abilityKey(i, MODULE_ID)] ?? 0), 0);
+  const printed = abilities.filter((i) => i.type === "investigativeAbility").reduce((n, i) => n + (plan.ratings[abilityKey(i, MODULE_ID)] ?? 0), plan.ancestry?.rating ?? 0);
   fields.push({ key: `flags.${MODULE_ID}.sheet.printed`, change: { [`flags.${MODULE_ID}.sheet.printed`]: printed }, read: (s) => s.flags?.[MODULE_ID]?.sheet?.printed, quiet: true });
   // the Profession, where the sheet keeps it
   const isOccupation = (/** @type {any} */ i) => i.type === "personalDetail" && i.system.slotIndex === -1;
@@ -1338,6 +1362,27 @@ async function writeHero(reg, key, values, art, keeper) {
       else await actor.createEmbeddedDocuments("Item", [{ type: "personalDetail", name: plan.profession, system: { slotIndex: -1 } }]);
     },
   });
+  if (kin) fields.push({
+    key: "origin",
+    book: String(kin.origin.name),
+    read: (s) => s.items.find((/** @type {any} */ i) => i.type === ORIGIN)?.name ?? "",
+    make: () => giveOrigin(actor, kin.origin),
+  });
+  // the ability an Ancestry has of its own, in the box the sheet keeps for it
+  if (plan.ancestry) {
+    const { rating } = plan.ancestry;
+    const name = t("AncestryAbility", { name: plan.ancestry.name });
+    const isIt = (/** @type {any} */ i) => i.type === "investigativeAbility" && i.flags?.[MODULE_ID]?.imported === "ancestry";
+    const have = actor.items.find((/** @type {any} */ i) => isIt(i.toObject()));
+    fields.push({
+      key: "ancestry",
+      label: name,
+      book: rating,
+      firm: true,
+      read: (s) => s.items.find(isIt)?.system.rating ?? "",
+      ...(have ? { items: [{ _id: have.id, "system.rating": rating }] } : { make: () => actor.createEmbeddedDocuments("Item", [{ ...(kin ? /** @type {any} */ (game.items)?.fromCompendium(kin.ability) : {}), type: "investigativeAbility", name, system: { categoryId: game.i18n?.localize("SOTS-EXTRAS.Sheet.Ancestry"), rating, pool: rating, min: 0, max: CIRCLES.investigative, ...(kin ? { notes: kin.ability.system.notes } : {}) }, flags: { [MODULE_ID]: { imported: "ancestry" } } }]) }),
+    });
+  }
   // gear and weapons, each known by the book's words for it: one on the sheet stays as the
   // table has it, one the table took off is offered again
   const importedAs = (/** @type {any} */ i) => { const said = i.flags?.[MODULE_ID]?.imported; return said === true ? i.name : said; };
@@ -1480,18 +1525,30 @@ export async function importBook(reg, pdf, skip = new Set(), keeper = new Keeper
     else if (entry.kind === "readaloud") results.push(keepReadAloud(reg, key, entry, values, lines));
     else if (entry.kind === "start") results.push(await writeStart(reg, entry, values, art, keeper));
   }
-  await stampBook(reg.book.id, worked);
+  await noteImport(reg, worked, art.length);
   // a foe another book only named takes its numbers from this one
   const { blank } = await fillStandIns(keeper);
   results.push(...missingBooks(blank.filter((a) => a.getFlag(MODULE_ID, "import")?.book === reg.book.id)).map((name) => ({ name, misses: [] })));
+  return results;
+}
+
+/**
+ * Ends an import: marks how it left each document, and notes for the shelf
+ * what the source has brought.
+ * @param {Source} reg
+ * @param {Awaited<ReturnType<typeof workedOn>>} worked what was worked on before it began
+ * @param {number} art how many pictures it took
+ * @param {string[]} [articles] the articles it read, for a site
+ */
+export async function noteImport(reg, worked, art, articles) {
+  await stampBook(reg.book.id, worked);
   // the shelf shows what the last import brought
   const ours = (/** @type {any} */ a) => a.getFlag(MODULE_ID, "import")?.book === reg.book.id;
   const actors = /** @type {any[]} */ (game.actors?.contents ?? []).filter(ours);
   await game.settings?.set(MODULE_ID, BOOKS, {
     ...books(),
-    [reg.book.id]: { at: Date.now(), art: art.length, foes: actors.filter((a) => a.type === "npc" && !a.getFlag(MODULE_ID, "npc")).length + (game.packs?.get(`world.${foePackName(reg)}`)?.index.size ?? 0), heroes: actors.filter((a) => a.type === "pc").length },
+    [reg.book.id]: { at: Date.now(), art, foes: actors.filter((a) => a.type === "npc" && !a.getFlag(MODULE_ID, "npc")).length + (game.packs?.get(`world.${foePackName(reg)}`)?.index.size ?? 0), heroes: actors.filter((a) => a.type === "pc").length, ...(articles ? { articles: [...new Set([...(books()[reg.book.id]?.articles ?? []), ...articles])] } : {}) },
   });
-  return results;
 }
 
 /**
@@ -1532,15 +1589,15 @@ const readings = () => /** @type {import("./readings.mjs").Reading[]} */ (/** @t
 
 /**
  * What the GM typed over an entry's readings, by field.
- * @param {Register} reg
+ * @param {Source} reg
  * @param {string} key
  */
-const typedFor = (reg, key) => typedIn(readings(), reg.book.id, key);
+export const typedFor = (reg, key) => typedIn(readings(), reg.book.id, key);
 
 /** The world setting that notes each book's last import, for the shelf. */
 const BOOKS = "books";
 
-/** @returns {Record<string, {at: number, art: number, foes: number, heroes: number}>} */
+/** @returns {Record<string, {at: number, art: number, foes: number, heroes: number, articles?: string[]}>} */
 function books() {
   try {
     return /** @type {any} */ (game.settings?.get(MODULE_ID, BOOKS)) ?? {};
@@ -1571,7 +1628,7 @@ const GROUPS = /** @type {Record<string, {group: string, colour: string}>} */ ({
 });
 
 /** @typedef {{name: string, misses: string[], uuid?: string, pack?: string}} Result uuid, pack: what was written, to open from the list */
-/** @typedef {{key: string, group: string, colour: string, label: string, page: number, box: import("./register.mjs").Box|null, thumb: string, lines: string[], misses: string[], low: boolean, sub?: boolean, figure?: string, at?: string, fields?: ReviewField[], judge?: () => string[]}} ReviewItem figure: the row whose picture it shows; at: the printed page, where the label needs one to tell it apart; fields: the readings the GM may type over; judge: what is still missed after they did */
+/** @typedef {{key: string, group: string, colour: string, label: string, page: number, box: import("./register.mjs").Box|null, thumb: string, lines: string[], misses: string[], low: boolean, sub?: boolean, figure?: string, at?: string, fields?: ReviewField[], judge?: () => string[], tag?: string, off?: string, heading?: string, article?: string}} ReviewItem tag: a word beside it; off: why it cannot be ticked; heading: what its group is called; article: the one it was read from; figure: the row whose picture it shows; at: the printed page, where the label needs one to tell it apart; fields: the readings the GM may type over; judge: what is still missed after they did */
 /** @typedef {{key: string, label: string, kind: import("./readings.mjs").Kind, read: string, said: string, flag: boolean, long: boolean, type: string}} ReviewField read: the book's reading as text; said: the one the import will write */
 
 /** What a page of the PDF is called: by the number printed on it, or, before page 1, by its place. */
@@ -1594,7 +1651,18 @@ const nameOf = (/** @type {string} */ key) => (key.startsWith("ability.") ? abil
  * @param {unknown} said
  * @returns {ReviewField}
  */
-const fieldFor = (key, kind, read, said) => ({ key, kind, label: nameOf(key), read: asText(read), said: asText(said), flag: kind === "flag", long: kind === "list" || asText(said).length > 60 || asText(said).includes("\n"), type: kind === "number" ? "number" : "text" });
+export const fieldFor = (key, kind, read, said) => ({ key, kind, label: nameOf(key), read: asText(read), said: asText(said), flag: kind === "flag", long: kind === "list" || asText(said).length > 60 || asText(said).includes("\n"), type: kind === "number" ? "number" : "text" });
+
+/**
+ * What the review shows of a foe: its values to type over, and what it does.
+ * @param {ReturnType<typeof typedFoe>} fields
+ */
+export const foeReview = ({ update, read, specials, attacks, misses }) => ({
+  fields: Object.entries(update).filter(([, v]) => typeof v === "string" || typeof v === "number").map(([k, v]) => fieldFor(k, typeof v === "number" ? "number" : "text", read[k], v)),
+  lines: [...attacks.map((a) => `${a.ability}: +${a.bonus}`), ...specials.map((s) => s.name + (s.cost ? ` (${s.cost})` : ""))],
+  misses,
+  low: misses.length > 0,
+});
 
 /**
  * Reads every entry of a book without writing anything, so the GM can check
@@ -1620,11 +1688,8 @@ export async function reviewBook(reg, pdf) {
       const read = await readFoes(reg, key, entry, pdf, pages);
       if (!read.length) items.push({ key, group, colour, label: key, page: entry.page, box: null, thumb: "", lines: [], misses: ["foes"], low: true });
       for (const { key: own, row, page, boxes, fields } of read) {
-        const { update, specials, attacks, misses } = fields;
-        const told = Object.entries(update).filter(([, v]) => typeof v === "string" || typeof v === "number").map(([k, v]) => fieldFor(k, typeof v === "number" ? "number" : "text", fields.read[k], v));
-        const did = [...attacks.map((a) => `${a.ability}: +${a.bonus}`), ...specials.map((s) => s.name + (s.cost ? ` (${s.cost})` : ""))];
         const box = boxes.find((b) => b.page === page);
-        items.push({ key: own, group, colour, label: String(update.name), page, box: box ? { x0: box.x0, y0: box.y0, x1: box.x1, y1: box.y1 } : null, thumb: "", lines: did, fields: told, misses, low: misses.length > 0, figure: row });
+        items.push({ key: own, group, colour, label: String(fields.update.name), page, box: box ? { x0: box.x0, y0: box.y0, x1: box.x1, y1: box.y1 } : null, thumb: "", ...foeReview(fields), figure: row });
       }
       continue;
     }
@@ -1771,15 +1836,23 @@ export class ImporterApp extends HandlebarsApplicationMixin(ApplicationV2) {
     classes: ["sots-extras", "sots-frame", "sots-importer"],
     window: { title: "SOTS-EXTRAS.Import.Title", resizable: true },
     position: { width: 820, height: "auto" },
-    actions: { begin: ImporterApp.#onBegin, fetch: ImporterApp.#onFetch, save: ImporterApp.#onSave, shelf: ImporterApp.#onShelf, review: ImporterApp.#onReview, select: ImporterApp.#onSelect, toggle: ImporterApp.#onToggle, import: ImporterApp.#onImport, take: ImporterApp.#onTake, openPack: ImporterApp.#onOpenPack, takeOut: ImporterApp.#onTakeOut },
+    actions: { begin: ImporterApp.#onBegin, fetch: ImporterApp.#onFetch, save: ImporterApp.#onSave, shelf: ImporterApp.#onShelf, review: ImporterApp.#onReview, select: ImporterApp.#onSelect, toggle: ImporterApp.#onToggle, toggleAll: ImporterApp.#onToggleAll, choose: ImporterApp.#onChoose, read: ImporterApp.#onRead, import: ImporterApp.#onImport, take: ImporterApp.#onTake, openPack: ImporterApp.#onOpenPack, takeOut: ImporterApp.#onTakeOut },
   });
 
-  static PARTS = { main: { template: `modules/${MODULE_ID}/templates/importer.hbs` } };
+  static PARTS = { main: { template: `modules/${MODULE_ID}/templates/importer.hbs`, scrollable: [".sots-importer-list"] } };
 
   /** @type {Register[]} */
   #registers = [];
   /** @type {string} the book being imported, or "" on the shelf */
   #book = "";
+  /** @type {import("./article-import.mjs").Site[]} */
+  #sites = [];
+  /** @type {import("./article-import.mjs").Site|null} the site whose articles are being imported, in place of a book */
+  #site = null;
+  /** @type {import("./article-import.mjs").Read[]} its articles, and once they are read only the picked ones */
+  #articles = [];
+  /** @type {import("./article.mjs").Post[]} the site's articles with nothing to import */
+  #reading = [];
   #step = 1;
   /** @type {{reg: Register, pdf: Awaited<ReturnType<typeof openPdf>>}|null} */
   #found = null;
@@ -1816,6 +1889,7 @@ export class ImporterApp extends HandlebarsApplicationMixin(ApplicationV2) {
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
     if (!this.#registers.length) this.#registers = (await registers()).filter((r) => r.schema === SCHEMA);
+    if (!this.#sites.length) this.#sites = await sites();
     if (!this.#book) this.#held = await held();
     const done = books();
     const art = library();
@@ -1831,17 +1905,28 @@ export class ImporterApp extends HandlebarsApplicationMixin(ApplicationV2) {
       return { id, label: b?.label ?? "", held: this.#held.has(id), rules: hasBookRules(id), ...ready.get(id), buy: this.#held.has(id) ? "" : (b?.buy ?? ""), buyTip: t(b?.free ? "BuyFree" : "BuyTip") };
     });
     const reg = this.#registers.find((r) => r.book.id === this.#book);
+    const site = this.#site;
+    const choosing = Boolean(site) && this.#step === 1;
     const selected = this.#items.find((i) => i.key === this.#selected) ?? null;
     const groups = [...new Set(this.#items.map((i) => i.group))].map((group) => {
       const items = this.#items.filter((i) => i.group === group);
-      return { group, label: t(`Group.${group}`), colour: items[0]?.colour ?? "", items: items.map((i) => ({ ...i, kept: !this.#skip.has(i.key), on: i.key === this.#selected })) };
+      return { group, label: items[0]?.heading ?? t(`Group.${group}`), colour: items[0]?.colour ?? "", ...this.#ticked(items), items: items.map((i) => ({ ...i, kept: !this.#skip.has(i.key), on: i.key === this.#selected })) };
     });
     const kept = this.#items.filter((i) => !this.#skip.has(i.key)).length;
     return Object.assign(context, {
-      shelf: !reg,
+      shelf: !reg && !site,
+      sites: this.#sites.map(({ site: { id, label, host }, articles, reading = [] }) => {
+        const n = done[`web-${id}`]?.articles?.length ?? 0;
+        const of = Object.keys(articles).length;
+        return { id, label, url: `https://${host}/`, about: t(`Web.About.${id}`), imported: n > 0, count: n ? t("Web.Imported", { n, of }) : t("Web.Count", { n: of }), read: reading.length ? t("Web.ToRead", { n: reading.length }) : "" };
+      }),
+      site: Boolean(site),
+      choosing,
+      readLabel: t(kept === 1 ? "Web.ReadOne" : "Web.Read", { n: kept }),
+      reading: choosing ? this.#reading : [],
       books: shelf,
-      book: reg?.book.label ?? "",
-      steps: [1, 2, 3, 4].map((n) => ({ n, label: t(`Step.${n}`), on: n === this.#step, done: n < this.#step })),
+      book: reg?.book.label ?? site?.site.label ?? "",
+      steps: [1, 2, 3, 4].map((n) => ({ n, label: t(`${site ? "Web.Step" : "Step"}.${n}`), on: n === this.#step, done: n < this.#step })),
       step: { [this.#step]: true },
       status: this.#status,
       busy: this.#busy,
@@ -1849,13 +1934,24 @@ export class ImporterApp extends HandlebarsApplicationMixin(ApplicationV2) {
       held: this.#held.has(this.#book),
       canSave: Boolean(this.#file) && !this.#held.has(this.#book),
       groups,
-      tally: t("Checked", { n: String(kept), of: String(this.#items.length) }),
+      all: this.#ticked(this.#items),
+      tally: t(choosing ? "Web.Picked" : "Checked", { n: String(kept), of: String(this.#items.length) }),
       kept,
       selected: selected && this.#selection(selected),
       own: this.#kept,
       yesNo: { false: t("Kept.No"), true: t("Kept.Yes") },
       results: this.#results.map((r) => ({ ...r, misses: r.misses.join(", ") })),
     });
+  }
+
+  /**
+   * How much of a list is ticked, for the box that ticks all of it.
+   * @param {ReviewItem[]} items
+   */
+  #ticked(items) {
+    const open = items.filter((i) => !i.off);
+    const kept = open.filter((i) => !this.#skip.has(i.key)).length;
+    return { every: kept > 0 && kept === open.length, some: kept > 0 && kept < open.length, state: kept === 0 ? "false" : kept === open.length ? "true" : "mixed" };
   }
 
   /** @override */
@@ -1866,6 +1962,7 @@ export class ImporterApp extends HandlebarsApplicationMixin(ApplicationV2) {
     for (const el of /** @type {NodeListOf<HTMLInputElement>} */ (this.element.querySelectorAll("[data-reading]"))) el.addEventListener("change", () => void this.#type(el));
     // the box the entry reads, in view on its page
     this.element.querySelector(".sots-importer-box")?.scrollIntoView({ block: "center" });
+    this.element.querySelector(".sots-importer-read")?.scrollIntoView({ block: "start" });
   }
 
   /**
@@ -1879,6 +1976,7 @@ export class ImporterApp extends HandlebarsApplicationMixin(ApplicationV2) {
     return {
       ...item,
       misses: item.misses.map((m) => (m.includes(" ") ? m : nameOf(m))),
+      article: this.#site && articleOf(this.#site, this.#articles, item),
       printed: printedAt(item.page, reg),
       preview: page?.src ?? "",
       box: page && item.box && { left: pct(item.box.x0, page.width), top: pct(item.box.y0, page.height), width: pct(item.box.x1 - item.box.x0, page.width), height: pct(item.box.y1 - item.box.y0, page.height) },
@@ -1896,7 +1994,7 @@ export class ImporterApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const value = valueOf(field.kind, el.value);
     if (value === null && el.value.trim()) ui.notifications?.warn(t("NotNumber", { field: field.key }), { console: false });
     const own = value !== null && asText(value) !== field.read ? value : null;
-    await game.settings?.set(MODULE_ID, READINGS, /** @type {any} */ (withReading(readings(), this.#book, item.key, field.key, own)));
+    await game.settings?.set(MODULE_ID, READINGS, /** @type {any} */ (withReading(readings(), this.#site ? sourceOfSite(this.#site).book.id : this.#book, item.key, field.key, own)));
     field.said = own === null ? field.read : asText(own);
     if (item.judge) {
       item.misses = item.judge();
@@ -1933,6 +2031,9 @@ export class ImporterApp extends HandlebarsApplicationMixin(ApplicationV2) {
     this.#address = "";
     for (const item of this.#items) if (item.thumb) URL.revokeObjectURL(item.thumb);
     this.#items = [];
+    this.#site = null;
+    this.#articles = [];
+    this.#reading = [];
     this.#skip = new Set();
     this.#previews = new Map();
     this.#selected = "";
@@ -2044,8 +2145,8 @@ export class ImporterApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** @param {ReviewItem|undefined} item */
   async #show(item) {
+    if (item) this.#selected = item.key;
     if (!item || !this.#found) return;
-    this.#selected = item.key;
     if (!this.#previews.has(item.page)) this.#previews.set(item.page, await pagePreview(this.#found.pdf.doc, item.page, PREVIEW));
   }
 
@@ -2072,16 +2173,78 @@ export class ImporterApp extends HandlebarsApplicationMixin(ApplicationV2) {
     await this.render();
   }
 
+  /**
+   * Ticks a whole list, or one group of it; with all of it ticked, clears it.
+   * @this {ImporterApp}
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  static async #onToggleAll(_event, target) {
+    const { group } = target.dataset;
+    const items = this.#items.filter((i) => !i.off && (group === undefined || i.group === group));
+    const { every } = this.#ticked(items);
+    for (const { key } of items) if (every) this.#skip.add(key); else this.#skip.delete(key);
+    await this.render();
+  }
+
+  /**
+   * Lists a site's articles: those imported before are ticked, or the first
+   * time all but the ones marked playtest or optional.
+   * @this {ImporterApp}
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  static async #onChoose(_event, target) {
+    const site = this.#sites.find((s) => s.site.id === target.dataset.site);
+    if (!site || this.#busy) return;
+    await this.#release();
+    this.#book = "";
+    this.#site = site;
+    this.#step = 1;
+    this.#busy = true;
+    this.#status = t("Web.Listing", { site: site.site.label });
+    await this.render();
+    try {
+      [this.#articles, this.#reading] = [await readArticles(site), await readingOf(site)];
+      this.#items = articleItems(this.#articles);
+      const had = books()[sourceOfSite(site).book.id]?.articles ?? [];
+      this.#skip = new Set(this.#articles.filter((a) => !a.read || (had.length ? !had.includes(a.key) : a.article.tag)).map((a) => a.key));
+      this.#status = "";
+    } catch {
+      this.#status = t("Web.Failed", { site: site.site.label });
+    } finally {
+      this.#busy = false;
+      await this.render();
+    }
+  }
+
+  /**
+   * Reads the ticked articles for the review.
+   * @this {ImporterApp}
+   */
+  static async #onRead() {
+    if (!this.#site || this.#busy) return;
+    this.#articles = this.#articles.filter((a) => !this.#skip.has(a.key));
+    this.#items = entryItems(this.#site, this.#articles);
+    this.#skip = new Set(this.#items.filter((i) => i.low).map((i) => i.key));
+    this.#step = 3;
+    await this.#show(this.#items.find((i) => i.low) ?? this.#items[0]);
+    await this.render();
+  }
+
   /** @this {ImporterApp} */
   static async #onImport() {
-    if (!this.#found || this.#busy) return;
+    const found = this.#found;
+    const site = this.#site;
+    if (!(found || site) || this.#busy) return;
     this.#busy = true;
     this.#step = 4;
-    this.#status = t("Importing", { book: this.#found.reg.book.label });
+    this.#status = t("Importing", { book: found?.reg.book.label ?? site?.site.label });
     await this.render();
     try {
       const keeper = new Keeper();
-      this.#results = await importBook(this.#found.reg, this.#found.pdf, this.#skip, keeper);
+      if (found) this.#results = await importBook(found.reg, found.pdf, this.#skip, keeper);
+      else if (site) this.#results = await writeArticles(site, this.#articles, this.#skip, keeper);
       this.#kept = keeper.kept;
       this.#status = t("Done", { n: this.#results.length });
     } finally {
@@ -2120,6 +2283,7 @@ export class ImporterApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
 export function registerImporter() {
   Hooks.once("init", () => {
+    void foundry.applications.handlebars.loadTemplates({ sotsImportList: `modules/${MODULE_ID}/templates/importer-list.hbs` });
     game.settings?.registerMenu(MODULE_ID, "importer", {
       name: "SOTS-EXTRAS.Import.Title",
       label: "SOTS-EXTRAS.Import.Open",

@@ -136,7 +136,7 @@ export async function writeScenes(book, journal, typed, skip, keeper = new Keepe
     for (const x of s.sections) {
       for (const c of x.clues) {
         if (skip.has(`clue:${c.id}`)) continue;
-        const system = { key: c.id, book: book.id, scene: s.n, text: c.text, gm: c.gm ?? "", note: c.note ?? "", abilities: c.abilities, allegiances: c.allegiances, unlinked: c.unlinked ?? [], general: c.general, core: c.core, together: c.together, after: c.after ?? "", ...(c.scenes ? { scenes: c.scenes } : {}), ...(c.beats ? { beats: c.beats } : {}) };
+        const system = { key: c.id, book: book.id, scene: s.n, text: c.text, gm: c.gm ?? "", note: c.note ?? "", abilities: c.abilities, allegiances: c.allegiances, unlinked: c.unlinked ?? [], general: c.general, core: c.core, together: c.together, after: c.after ?? "", ...(c.scenes ? { scenes: c.scenes } : {}), ...(c.beats ? { beats: c.beats } : {}), ...(c.meant?.length ? { meant: c.meant } : {}), ...(c.costs ? { costs: c.costs } : {}) };
         const name = clueName(c, finderName);
         const known = items.get(c.id);
         const item = known ?? (await foundry.documents.Item.create(/** @type {any} */ ({ name, type: CLUE, folder: clueFolder.id, system, ownership: { default: 0 } })));

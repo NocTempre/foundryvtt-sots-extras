@@ -35,6 +35,7 @@
         "logo": "Wordmark",
         "paper": "Paper",
         "foe": "Foe figure",
+        "hero": "Hero portrait",
         "ribbon": "Title ribbon"
       },
       "RulesValues": "Rules values",
@@ -120,6 +121,7 @@
         "Note": "The numbers of this foe are in {book}, {page}. Fill them in by hand, or import that book and they come in here. You need it for the complete experience.",
         "Missing": "Blank until you import {book}: {names}. You need that book for the complete experience."
       },
+      "SceneAsks": "{adventure}: opening questions of scene {n}",
       "Kept": {
         "Title": "Kept as you have them",
         "Note": "You changed these since the last import, or they differ from the book. Yours stay unless you take the book's.",
@@ -188,6 +190,10 @@
         "list": "List",
         "adjectives": "Adjectives",
         "sheet.adjectives": "Adjectives",
+        "wealth": "Wealth",
+        "sheet.wealth": "Wealth",
+        "lifestyle": "Lifestyle",
+        "sheet.lifestyle": "Lifestyle",
         "best": "Best things in life",
         "spheres": "Spheres of influence",
         "many": "How many",

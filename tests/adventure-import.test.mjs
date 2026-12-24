@@ -164,3 +164,10 @@ test("a scene no lead goes to stands under the map with what starts it", () => {
   assert.match(svg, /The miller &#60;wakes&#62;/);
   assert.match(svg, />\u2192 2</);
 });
+
+test("a lone bullet belongs to the right column its text starts in", () => {
+  const run = (/** @type {number} */ x, /** @type {number} */ y, /** @type {string} */ str) => ({ x, y, w: str.length * 4, h: 10, str });
+  const runs = [run(54, 100, "The left column"), run(54, 112, "goes on."), run(306, 100, "\u25a0"), run(324, 100, "The item"), run(324, 112, "wraps on"), run(324, 124, "and ends.")];
+  const blocks = flowOf({ 1: runs }, { pages: [1, 1], split: 297, top: 55, bottom: 770, headings: [32, 14, 13] });
+  assert.deepEqual(blocks.map((b) => b.text), ["The left column goes on.", "The item wraps on and ends."]);
+});

@@ -634,7 +634,13 @@ async function professionNamed(name) {
  */
 async function readEquipment(entry, pdf, cache) {
   const out = [];
-  for (const s of await readSections(entry, pdf, cache)) out.push({ ...s, ...valuesOf(s.row, await readerOf(s.row, pdf, cache)) });
+  const typeOf = CATEGORIES[String(entry.category)]?.fields ?? {};
+  for (const s of await readSections(entry, pdf, cache)) {
+    const read = valuesOf(s.row, await readerOf(s.row, pdf, cache));
+    // a field of words keeps a number as one types it there
+    const fields = Object.fromEntries(Object.entries(read.fields).map(([k, v]) => [k, typeOf[k]?.type === "string" ? String(v) : v]));
+    out.push({ ...s, ...read, fields });
+  }
   return out;
 }
 

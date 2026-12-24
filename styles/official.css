@@ -201,6 +201,7 @@
   border-radius: 0;
   background: none;
   color: var(--sots-extras-ink);
+  font: var(--sots-extras-text-14) var(--sots-extras-serif);
 }
 
 .sots-extras.sots-official .sots-official-switch [aria-pressed="true"] {
@@ -262,6 +263,10 @@
   gap: var(--sots-extras-space-8);
 }
 
+.sots-extras .sots-official-now [data-pips]:empty {
+  display: none;
+}
+
 .sots-extras.sots-official .sots-official-now input[type="number"],
 .sots-extras.sots-official .sots-official-now select {
   flex: none;
@@ -271,14 +276,10 @@
 .sots-extras.sots-official .sots-official-body input[type="text"],
 .sots-extras.sots-official .sots-official-body input[type="number"],
 .sots-extras.sots-official .sots-official-body select {
+  height: 1.625rem;
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
   background: var(--sots-extras-c-field);
   color: var(--sots-extras-text);
-}
-
-.sots-extras.sots-official input[type="checkbox"] {
-  margin: 0;
-  accent-color: var(--sots-extras-ink);
 }
 
 .sots-extras .sots-official-same summary {

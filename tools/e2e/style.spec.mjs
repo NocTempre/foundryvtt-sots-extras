@@ -115,9 +115,9 @@ test("the GM restyles the module for everyone and puts it back", async ({ gm, pl
     // GUMSHOE's own sheet, open all along
     await expect.poll(() => gm.evaluate(() => [...document.querySelectorAll("[data-inv-theme], [data-inv-theme] *")].some((el) => getComputedStyle(el).backgroundColor === "rgb(230, 233, 236)"))).toBe(true);
     await app.locator("[data-action=close]").first().click();
+    await expect(app).toHaveCount(0);
     await gm.screenshot({ path: `${SHOTS}/style-after.png` });
 
-    await expect(app).toHaveCount(0);
     // opened again in the wide spacing, the preview still shows its end
     await open(gm);
     await expect.poll(() => cutOff(".sots-style-preview")).toBeLessThanOrEqual(0);

@@ -3,6 +3,7 @@
  * steps, and what the steps leave in the world read back. E2E_SHOTS=1 also
  * takes the guide's pictures. tests/guides.test.mjs holds the guide to these.
  */
+import { toTab } from "../fixtures.mjs";
 import { expect, test, walkGuide } from "./page.mjs";
 
 const DIFFICULTIES = [2, 4, 6].map((n, i) => ({ n, name: `Example ${i + 1}` }));
@@ -84,10 +85,12 @@ test("hero sheets: link the actors of one person", { tag: ["@core.217.2"] }, asy
   expect(new Set((await kept()).map((s) => s.id)).size).toBe(1);
   // the line opens the other's sheet, which names this one back
   await gm.evaluate(() => /** @type {any} */ (game).actors.getName("Example hero").sheet.render({ force: true }));
+  await toTab(gm.locator(".sots-hero"), "hero");
   await gm.locator(".sots-hero .sots-same-name", { hasText: "Example hero (Copy)" }).click();
   const names = gm.locator(".sots-hero .sots-same-name");
   await expect(names).toHaveCount(2);
   // one taken off is nobody else again, on both sheets
+  await toTab(gm.locator(".sots-hero").last(), "hero");
   await gm.locator(".sots-hero .sots-same-link").last().click();
   await gm.locator(".sots-same-board [data-same-off]").click();
   await gm.locator(".sots-same-board button[data-action=ok]").click();

@@ -4,7 +4,6 @@
  * type in, put in order, add to and take from. It opens from the quick
  * references' tools, from Foundry's own list of tables or by a link.
  */
-import { MODULE_ID } from "../sheet/pack.mjs";
 import { KeepsTyping } from "../sheet/writes.mjs";
 import { WithPen } from "../frame.mjs";
 import { words } from "../text.mjs";
@@ -16,6 +15,7 @@ import { EDITS, gridOf, placeOf, putCell, wholeNumbers } from "./table-grid.mjs"
 import { columnsOf } from "./table-schema.mjs";
 import { rowsOf, TABLES } from "./table-store.mjs";
 import { opensAt, WIDTHS } from "../window-size.mjs";
+import { partsOf, RedrawsParts } from "../sheet/parts.mjs";
 
 /** @typedef {import("./table-schema.mjs").TableSpec} TableSpec */
 /** @typedef {Record<string, any>} Row */
@@ -88,7 +88,7 @@ function contentOf(spec, rows) {
 export const isWide = (/** @type {Content} */ content) => Boolean(content.bands) || Boolean(content.rows?.[0]?.cells.some((c, _i, row) => Boolean(c.prose) || row.length > COLUMNS));
 
 /** A rules table's sheet: its quick reference to read, its grid to edit. */
-export class TableSheet extends WithPen(KeepsTyping(HandlebarsApplicationMixin(DocumentSheetV2)), "editTable") {
+export class TableSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(DocumentSheetV2))), "editTable") {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     tag: "form",
     classes: ["sots-extras", "sots-frame", "sots-reference", "sots-table-sheet"],
@@ -106,7 +106,7 @@ export class TableSheet extends WithPen(KeepsTyping(HandlebarsApplicationMixin(D
     },
   });
 
-  static PARTS = { main: { template: `modules/${MODULE_ID}/templates/table-sheet.hbs` } };
+  static PARTS = partsOf("table-sheet", ["grid", "read"]);
 
   /** Whether the GM has the grid out. */
   #editing = false;

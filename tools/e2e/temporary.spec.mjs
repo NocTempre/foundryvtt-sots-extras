@@ -3,7 +3,7 @@
  * takes ranks in the Advancement window, and the end of the adventure clears
  * them, with an Undo.
  */
-import { expect, test } from "./fixtures.mjs";
+import { expect, test, toPageOf } from "./fixtures.mjs";
 import { asParty } from "./made.mjs";
 
 const NAMES = ["Made-up Ana", "Made-up Berin"];
@@ -94,6 +94,7 @@ test("the party shares temporary ranks for one adventure", { tag: ["@core.224.3"
     // a player takes ranks with them, and one with an Advancement point beside
     await player.evaluate((id) => /** @type {any} */ (game).actors.get(id).sheet.render({ force: true, position: { left: 20, top: 20, width: 900, height: 900 } }), ids[0]);
     const sheet = player.locator(".sots-hero");
+    await toPageOf(sheet.locator(".sots-advance summary"));
     await sheet.locator(".sots-advance summary").click();
     await sheet.locator("[data-action=spendAdvance]").click();
     const board = player.locator(".sots-roll-dialog");

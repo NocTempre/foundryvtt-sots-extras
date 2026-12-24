@@ -25,6 +25,7 @@ import { WEAPON_TAGS } from "../rules/weapon-tags.mjs";
 import { int } from "../numbers.mjs";
 import { words } from "../text.mjs";
 import { opensAt } from "../window-size.mjs";
+import { partsOf, RedrawsParts, showPages } from "./parts.mjs";
 
 /** The item type, as Foundry names a module's own types. */
 export const ABILITY_ITEM = `${MODULE_ID}.ability`;
@@ -147,7 +148,7 @@ export function clickUses(item, n) {
 }
 
 /** An ability item's sheet: its name, kind, the fields its kind uses, and the page that describes it. */
-export class AbilityItemSheet extends KeepsTyping(HandlebarsApplicationMixin(foundry.applications.sheets.ItemSheetV2)) {
+export class AbilityItemSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(foundry.applications.sheets.ItemSheetV2))) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     classes: ["sots-extras", "sots-frame", "sots-clue", "sots-ability-sheet"],
     position: opensAt("note"),
@@ -156,7 +157,10 @@ export class AbilityItemSheet extends KeepsTyping(HandlebarsApplicationMixin(fou
     actions: { addDoes: AbilityItemSheet.#onAddDoes, removeDoes: AbilityItemSheet.#onRemoveDoes, uses: AbilityItemSheet.#onUses, openRef: AbilityItemSheet.#onOpenRef, clearRef, openSource: AbilityItemSheet.#onOpenSource },
   });
 
-  static PARTS = { body: { template: `modules/${MODULE_ID}/templates/ability-item-sheet.hbs` } };
+  static PARTS = partsOf("ability-item-sheet", ["top", "does", "attack", "note", "ref"]);
+
+  /** An attack's two pages: any other kind has only the first, and no tabs. */
+  static TABS = { primary: { initial: "does", tabs: ["does", "attack"].map((id) => ({ id, label: `SOTS-EXTRAS.Special.Page.${id}` })) } };
 
   /** @override */
   async _prepareContext(/** @type {any} */ options) {
@@ -278,8 +282,10 @@ export class AbilityItemSheet extends KeepsTyping(HandlebarsApplicationMixin(fou
    */
   async _onRender(/** @type {any} */ context, /** @type {any} */ options) {
     await super._onRender(context, options);
+    showPages(this);
     namePickLists(this.element);
-    this.#dragRows();
+    if (options.parts.includes("does")) this.#dragRows();
+    if (!options.parts.includes("ref")) return;
     const zone = this.element.querySelector(".sots-special-ref");
     zone?.addEventListener("dragover", (event) => {
       event.preventDefault();

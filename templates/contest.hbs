@@ -1,31 +1,5 @@
 <div class="sots-reference-body">
-<p class="sots-contest-round">{{says}}</p>
-{{#if over}}<p class="sots-contest-over">{{over}}</p>{{/if}}
-<table>
-  <thead><tr>
-    <th scope="col">{{localize "SOTS-EXTRAS.Contest.Who"}}</th>
-    <th scope="col">{{localize "SOTS-EXTRAS.Contest.Difficulty"}}</th>
-    <th scope="col">{{localize "SOTS-EXTRAS.Contest.This"}}</th>
-    <th scope="col">{{localize "SOTS-EXTRAS.Contest.Last"}}</th>
-    <th scope="col"></th>
-  </tr></thead>
-  <tbody>
-  {{#each rows}}
-    <tr data-row="{{id}}" class="{{#if out}}is-out{{/if}} {{#if now}}is-now{{/if}} {{#if won}}is-won{{/if}}">
-      <td><b>{{name}}</b> <i>{{side}}</i></td>
-      <td>{{#if @root.gm}}<input type="number" data-field="difficulty" value="{{difficulty}}" aria-label="{{name}}: {{localize 'SOTS-EXTRAS.Contest.Difficulty'}}">{{else}}{{difficulty}}{{/if}}</td>
-      <td class="sots-contest-this">
-        <b>{{total}}</b>
-        {{#if @root.gm}}<input type="number" data-field="extra" value="{{extra}}" aria-label="{{name}}: {{localize 'SOTS-EXTRAS.Contest.Extra'}}" data-tooltip="{{localize 'SOTS-EXTRAS.Contest.Extra'}}">{{/if}}
-      </td>
-      <td>{{result}}</td>
-      <td class="sots-contest-do">
-        {{#if mine}}<button type="button" data-action="roll" data-board>{{localize "SOTS-EXTRAS.Contest.Roll"}}</button>{{/if}}
-        {{#if @root.gm}}<button type="button" data-action="out">{{#if out}}{{localize "SOTS-EXTRAS.Contest.BackIn"}}{{else}}{{localize "SOTS-EXTRAS.Contest.DropOut"}}{{/if}}</button>{{else if out}}{{localize "SOTS-EXTRAS.Contest.IsOut"}}{{/if}}
-      </td>
-    </tr>
-  {{/each}}
-  </tbody>
-</table>
+<div data-application-part="round"></div>
+<div data-application-part="rows"></div>
 {{#if gm}}<button type="button" class="sots-contest-end" data-action="end">{{localize "SOTS-EXTRAS.Contest.End"}}</button>{{/if}}
 </div>

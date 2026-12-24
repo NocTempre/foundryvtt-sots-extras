@@ -1,0 +1,401 @@
+/**
+ * Writes a book the importer has recognised into the world, entry by entry.
+ * Nothing read from the book is stored in the module; it lands in the
+ * world's documents, stamped with the entry's key so a second import updates
+ * them in place.
+ */
+import { MODULE_ID } from "../sheet/pack.mjs";
+import { CIRCLES, roleFrom } from "../sheet/layout.mjs";
+import { ABILITIES, defaultRole } from "../sheet/abilities.mjs";
+import { allegianceKey } from "./allegiance.mjs";
+import { linkNotes } from "../sheet/notes.mjs";
+import { writeTable } from "./roll-table.mjs";
+import { CATEGORIES } from "../gumshoe/categories.mjs";
+import { ensureCategories } from "../gumshoe/configure.mjs";
+import { ORIGIN } from "../sheet/origin.mjs";
+import { ABILITY_ITEM } from "../sheet/ability-item.mjs";
+import { heroPlan } from "./hero.mjs";
+import { folderFor } from "../adventure/scenes.mjs";
+import { fieldsOf, Keeper } from "./keep.mjs";
+import { addToLibrary, library, setSheetArt, sheetArt, upload } from "../sheet/art.mjs";
+import { bookWord, changedRules, setBookRules, setTable } from "../rules/rules.mjs";
+import { printedPages, ruleValue, splitFields } from "./rules-fields.mjs";
+import { stateRows } from "../rules/effects.mjs";
+import { runOp } from "./register.mjs";
+import { fillStandIns, missingBooks } from "./stand-in.mjs";
+import { stampBook, workedOn } from "./take-out.mjs";
+import { getTable, storedTables, TABLES } from "../rules/table-store.mjs";
+import { columnsOf } from "../rules/table-schema.mjs";
+import { esc, words } from "../text.mjs";
+import { runsOf, pictureOf, captionOf } from "./book-pages.mjs";
+import { readEffects, readSections, missing, readEquipment, readWeapons, readTables, readValues, missesOf, typedFor } from "./book-read.mjs";
+import { writeJournal, allegiancePack, putItems } from "./book-docs.mjs";
+import { foePackName, writeFoes, writeAway, writeSpecials, writeNpc } from "./book-foes.mjs";
+import { writeChapter } from "./book-chapter.mjs";
+import { keepReadAloud, writeStart, writeAdventure } from "./book-adventure.mjs";
+import { putHero } from "./book-hero.mjs";
+
+const t = words("Import");
+
+/** @typedef {import("./book-pages.mjs").Entry} Entry */
+/** @typedef {import("./book-pages.mjs").Result} Result */
+/** @typedef {import("./book-pages.mjs").Source} Source */
+/** @typedef {import("./book-pages.mjs").Register} Register */
+/** @typedef {import("./book-pages.mjs").Job} Job */
+
+/** Each table's yes/no columns. */
+const TICKS = Object.fromEntries(Object.entries(TABLES).map(([id, table]) => [id, columnsOf(table).filter((c) => c.type === "boolean").map((c) => c.key)]));
+
+/** The order kinds are written in: what a later kind links to is there first. */
+const ORDER = ["rules", "abilities", "allegiances", "ability", "professions", "equipment", "weapons", "art", "specials", "chapter", "foes", "standins", "tables", "hero", "npc", "readaloud", "adventure", "start"];
+
+/**
+ * The book's Allegiances, one journal entry each in the Allegiances
+ * compendium, written again in place on a second import.
+ * @param {Source} reg
+ * @param {string} key
+ * @param {{name: string, html: string}[]} list
+ * @param {Keeper} keeper
+ */
+export async function writeFactions(reg, key, list, keeper) {
+  if (!list.length) return { name: key, misses: ["list"] };
+  const pack = await allegiancePack(reg);
+  const docs = await pack.getDocuments();
+  /** @type {import("./keep.mjs").Entry[]} */
+  const entries = [];
+  for (const { name, html } of list) {
+    const id = `${reg.book.id}.${allegianceKey(name)}`;
+    const page = { name, type: "text", text: { content: html } };
+    const old = docs.find((/** @type {any} */ d) => d.getFlag(MODULE_ID, "import")?.id === id);
+    const doc = old ?? (await foundry.documents.JournalEntry.create(/** @type {any} */ ({ name, pages: [page], flags: { [MODULE_ID]: { import: { id, book: reg.book.id } } } }), { pack: pack.collection }));
+    const _id = doc.pages.contents[0]?.id;
+    // one the GM emptied of its page has nothing to bring up to date
+    entries.push({ doc, made: !old, fields: [...fieldsOf({ name }), ...(_id ? [{ key: "text.content", change: { pages: [{ _id, name, text: { content: html } }] }, read: (/** @type {any} */ s) => s.pages.find((/** @type {any} */ p) => p._id === _id)?.text?.content }] : [])] });
+  }
+  await keeper.keep(entries);
+  // the GM's own list of factions gets the new ones; without one, every Allegiance is on it
+  const fresh = entries.filter((e) => e.made).map(({ doc }) => ({ name: doc.name, uuid: doc.uuid }));
+  if (fresh.length && "factions" in storedTables()) await setTable("factions", [...getTable("factions"), ...fresh]);
+  return { name: t("AllegiancesPack", { book: reg.book.label }), pack: pack.collection, misses: [] };
+}
+
+/**
+ * The book's rules values into the table the automations read. Each value has
+ * its own page; one the page does not yield is reported and left as it was.
+ * @param {Job} job
+ * @param {string} key
+ * @param {Entry} entry
+ */
+async function writeRules(job, key, entry) {
+  const { reg, keeper } = job;
+  /** @type {Record<string, number|string|boolean>} */
+  const values = {};
+  /** @type {string[]} */
+  const misses = [];
+  const typed = typedFor(reg, key);
+  for (const [field, op] of Object.entries(entry.fields ?? {})) {
+    const page = Number(op.page);
+    const got = typed[field] ?? ruleValue(runOp(op, await runsOf(job, page)));
+    if (got === null) misses.push(field);
+    else values[field] = got;
+  }
+  const said = splitFields(values, TICKS);
+  const pages = printedPages(reg.book, entry.fields ?? {});
+  if (entry.effects) {
+    const effects = await readEffects(job, entry);
+    // the ones the module's rules put on stand in the same list, so the GM can change them there
+    said.tables.effects = /** @type {any[]} */ ([...effects.rows, ...stateRows()]);
+    Object.assign(pages, printedPages(reg.book, { effects: { page: Number(entry.effects.at(0)?.page) } }));
+    misses.push(...effects.misses);
+  }
+  // what the GM wrote before any book gave the list stays in it
+  const own = "effects" in said.tables && !("effects" in bookWord().tables) ? getTable("effects").filter((r) => !r.key) : [];
+  await setBookRules(reg.book.id, { ...said, pages });
+  if (own.length) await setTable("effects", [...getTable("effects"), ...own]);
+  return reportRules(keeper, misses);
+}
+
+/**
+ * What an import says of the rules values: the ones left as the GM has them, and those not found.
+ * @param {Keeper} keeper
+ * @param {string[]} misses
+ */
+export function reportRules(keeper, misses) {
+  for (const { key: id, label, now, book, take } of changedRules()) keeper.add({ id: `rules|${id}`, uuid: "", name: t("RulesValues"), label, yours: now, book, take });
+  return { name: t("RulesValues"), misses };
+}
+
+/**
+ * The book's Professions as origin items, in a compendium of their own that
+ * every player may pick from: each with its group's abilities, by their keys,
+ * and what the book says of it. They are guidelines: nothing is forbidden.
+ * @param {Job} job
+ * @param {string} key
+ * @param {Entry} entry
+ */
+async function writeProfessions(job, key, entry) {
+  const list = await readSections(job, entry);
+  if (!list.length) return { name: key, misses: ["sections"] };
+  const said = (/** @type {string} */ html) => [...new DOMParser().parseFromString(html, "text/html").body.children].map((el) => el.textContent.trim()).filter(Boolean).join("\n\n");
+  return putItems(job, { id: "profession", label: t("ProfessionsPack", { book: job.reg.book.label }), alone: "professions", ownership: {} }, list.map((s) => ({ name: s.name, type: ORIGIN, page: s.page, system: { kind: "profession", abilities: ABILITIES.filter((a) => a.group === s.row.group).map((a) => a.key), note: said(s.html) } })));
+}
+
+/**
+ * Gear, Spheres, poisons and diseases as the system's equipment items, in a
+ * world compendium of the book's own with a folder a category. One imported
+ * before is written again in place.
+ * @param {Job} job
+ * @param {string} key
+ * @param {Entry} entry
+ */
+async function writeEquipment(job, key, entry) {
+  const list = await readEquipment(job, entry);
+  if (!list.length) return { name: key, misses: ["entries"] };
+  await ensureCategories();
+  const categoryId = String(entry.category);
+  const done = await putItems(job, { id: categoryId, label: CATEGORIES[categoryId].name }, list.map((e) => (e.weapon ? { name: e.name, type: ABILITY_ITEM, page: e.page, system: { ...weaponSystem(e.weapon.modifier, e.weapon.tags), price: String(/** @type {Partial<typeof e.fields>} */ (e.fields).cost ?? ""), note: e.text }, ranks: e.ranks } : { name: e.name, type: "equipment", page: e.page, system: { categoryId, fields: e.fields, notes: e.html }, ranks: e.ranks })));
+  return { ...done, misses: [...missing(entry, list), ...list.flatMap((e) => e.misses.map((field) => `${e.name}: ${field}`))] };
+}
+
+/**
+ * An ability a book adds to the printed ones, in its book's compendium: the
+ * GM drops it on a hero. It gives Sorcery and can pay for a Lifestyle, as the
+ * entry's pages say (core p. 221 to 223).
+ * @param {Job} job
+ * @param {string} key
+ * @param {Entry} entry
+ * @param {Record<string, any>} values
+ */
+async function writeAbility(job, key, entry, values) {
+  const misses = missesOf(entry, values);
+  if (!values.name) return { name: key, misses };
+  const system = { categoryId: String(entry.group), rating: 0, pool: 0, min: 0, max: CIRCLES.investigative, notes: `<p>${esc(String(values.text ?? "").replaceAll(/\s*\n\s*/gu, " "))}</p>` };
+  return { ...(await putItems(job, { id: "abilities", label: t("OwnAbilities") }, [{ name: String(values.name).trim(), type: "investigativeAbility", page: entry.page, system, role: roleFrom({ opens: true, lives: true }) }])), misses };
+}
+
+/** The combat ability a book's weapons are used with. */
+const WEAPONS_WITH = "warfare";
+
+/**
+ * A weapon as the module's attack item keeps it.
+ * @param {number} modifier
+ * @param {string[]} tags
+ */
+function weaponSystem(modifier, tags) {
+  const { hurts, dodgeable } = defaultRole(WEAPONS_WITH);
+  return { kind: "attack", ability: WEAPONS_WITH, damage: { modifier, fixed: 0 }, tracks: hurts, dodgeable, tags };
+}
+
+/**
+ * The weapons as the module's attack items, which a hero or a foe fights with once it is dropped on one.
+ * @param {Job} job
+ * @param {string} key
+ * @param {Entry} entry
+ */
+async function writeWeapons(job, key, entry) {
+  const list = await readWeapons(job, entry);
+  if (!list.length) return { name: key, misses: ["rows"] };
+  return putItems(job, { id: String(entry.category), label: t(`Weapons.${entry.category}`) }, list.map((w) => ({ name: w.name, type: ABILITY_ITEM, page: entry.page, system: { ...weaponSystem(w.modifier, w.tags), size: w.size, price: w.price, ranges: w.ranges } })));
+}
+
+/**
+ * The book's lists of abilities as a journal the whole table can read, one
+ * page an ability: the sheet shows a page when its ability is hovered, and
+ * the GM edits it there. A second import rewrites the book's pages in place
+ * and keeps any page the GM added.
+ * @param {Job} job
+ * @param {string} _key
+ * @param {Entry} entry
+ */
+async function writeAbilityNotes(job, _key, entry) {
+  const list = await readSections(job, entry);
+  /** @type {any[]} */
+  const pages = list.map((s) => ({ name: s.name, type: "text", text: { content: s.html }, flags: { [MODULE_ID]: { ability: s.row.ability } } }));
+  const misses = missing(entry, list);
+  const name = t("AbilitiesJournal", { book: job.reg.book.label });
+  // every player reads it: the sheet's hover shows it to them
+  if (pages.length) await writeJournal(job, "abilities", name, pages, { flag: "ability", ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER }, flags: { abilities: true } });
+  // every hero's ability links to its page, as the GM would by dropping it
+  await linkNotes();
+  return { name, misses };
+}
+
+/** The uses an art entry may name: where the picture goes. */
+const USES = ["cover", "handout", "logo", "paper", "foe", "hero", "ribbon", "map"];
+
+/**
+ * One picture from the book, found by the size it is stored at on its page,
+ * saved in the world's own folder. The wordmark and paper go on the sheets,
+ * the cover behind them as the theme's backdrop; the adventure journal shows
+ * the cover and the handouts.
+ * @param {Job} job
+ * @param {string} key
+ * @param {Entry} entry
+ */
+async function writeArt(job, key, entry) {
+  const { reg, art } = job;
+  const use = String(entry.use);
+  const blob = USES.includes(use) ? await pictureOf(job, entry) : null;
+  if (!blob) return { name: key, misses: ["picture"] };
+  const path = await upload(`${reg.book.id}-${key}.webp`, blob, "image/webp");
+  await addToLibrary({ path, book: reg.book.id, label: reg.book.label, use });
+  // a picture's text, read off its page, goes with it on the stage
+  const caption = await captionOf(job, entry);
+  art.push({ key, use, page: entry.page, path, foe: entry.foe, npc: entry.npc, hero: entry.hero, caption });
+  if ((use === "logo" || use === "paper") && !sheetArt()[use]) await setSheetArt({ ...sheetArt(), [use]: path });
+  // the theme reads its backdrop at start: it shows after the next reload
+  if (use === "cover" && !game.settings?.get(MODULE_ID, "themeArt")) await game.settings?.set(MODULE_ID, "themeArt", path);
+  return { name: t("Art", { use: t(`Use.${use}`) }), misses: [] };
+}
+
+/**
+ * An art entry the GM left unchecked: the picture the last import took stays,
+ * and what uses it (a foe's portrait, a handout page) goes on using it.
+ * @param {Job} job
+ * @param {string} key
+ * @param {Entry} entry
+ */
+async function keepArt(job, key, entry) {
+  const { reg, art } = job;
+  const file = `/${reg.book.id}-${key}.webp`;
+  const had = library().find((e) => e.book === reg.book.id && e.path.endsWith(file));
+  if (!had) return;
+  const caption = await captionOf(job, entry);
+  art.push({ key, use: String(entry.use), page: entry.page, path: had.path, foe: entry.foe, npc: entry.npc, hero: entry.hero, caption });
+}
+
+/**
+ * The book's tables to roll on.
+ * @param {Job} job
+ * @param {string} _key
+ * @param {Entry} entry
+ */
+async function writeTables(job, _key, entry) {
+  const { reg, keeper } = job;
+  /** @type {Result[]} */
+  const results = [];
+  for (const { key, name, rows } of await readTables(job, entry)) {
+    const folder = await folderFor("RollTable", reg.book.id, reg.book.label);
+    const table = await writeTable(reg.book, key, { name: name || key, rows, folder: String(folder.id) }, keeper);
+    results.push({ name: String(table.name), uuid: table.uuid, misses: [...(name ? [] : ["name"]), ...rows.filter((r) => r.html === "<p></p>").map((r) => r.key)] });
+  }
+  return results;
+}
+
+/**
+ * What writes each kind of entry that reads its own part of the book.
+ * @type {Partial<Record<string, (job: Job, key: string, entry: Entry) => Promise<Result|Result[]>>>}
+ */
+const WRITERS = {
+  rules: writeRules,
+  abilities: writeAbilityNotes,
+  art: writeArt,
+  chapter: writeChapter,
+  specials: writeSpecials,
+  foes: writeFoes,
+  standins: writeAway,
+  tables: writeTables,
+  equipment: writeEquipment,
+  weapons: writeWeapons,
+  professions: writeProfessions,
+  allegiances: async (job, key, entry) => writeFactions(job.reg, key, await readSections(job, entry), job.keeper),
+  adventure: writeAdventure,
+};
+
+/**
+ * What writes each kind of entry that is a set of fields on a page.
+ * @type {Partial<Record<string, (job: Job, key: string, entry: Entry, values: Record<string, any>) => Promise<Result>|Result>>}
+ */
+const FIELD_WRITERS = {
+  hero: (job, key, _entry, values) => putHero(job, key, heroPlan(values)),
+  npc: writeNpc,
+  ability: writeAbility,
+  readaloud: keepReadAloud,
+  start: writeStart,
+};
+
+/**
+ * Writes one entry of the book.
+ * @param {Job} job
+ * @param {string} key
+ * @param {Entry} entry
+ * @returns {Promise<Result|Result[]>}
+ */
+async function writeEntry(job, key, entry) {
+  const whole = WRITERS[entry.kind];
+  if (whole) return whole(job, key, entry);
+  const found = await readValues(job, key, entry);
+  if (!found) return { name: key, misses: [t("NoAnchor")] };
+  return (await FIELD_WRITERS[entry.kind]?.(job, key, entry, found.values)) ?? [];
+}
+
+/**
+ * What the GM left unchecked in the review stays as it is in the world, and
+ * what depends on it goes on using what the world already has.
+ * @param {Job} job
+ * @param {string} key
+ * @param {Entry} entry
+ * @returns {Promise<Result[]>}
+ */
+async function keepEntry(job, key, entry) {
+  if (entry.kind === "art") await keepArt(job, key, entry);
+  if (entry.kind === "readaloud") job.lines.push({ scene: Number(entry.scene), key, text: "", speaker: "", kept: true });
+  return [];
+}
+
+/**
+ * Reads every entry of a recognised book and writes it into the world.
+ * @param {Register} reg
+ * @param {Awaited<ReturnType<typeof import("./pdf.mjs").openPdf>>} pdf
+ * @param {Set<string>} [skip] the entries the GM left unchecked
+ * @param {Keeper} [keeper] lists what it left as the table has it
+ * @returns {Promise<Result[]>}
+ */
+export async function importBook(reg, pdf, skip = new Set(), keeper = new Keeper()) {
+  const worked = await workedOn(reg.book.id);
+  /** @type {Job} */
+  const job = { reg, pdf, pages: new Map(), art: [], lines: [], skip, keeper };
+  /** @type {Result[]} */
+  const results = [];
+  const rank = (/** @type {Entry} */ e) => (ORDER.indexOf(e.kind) + ORDER.length + 1) % (ORDER.length + 1);
+  const entries = Object.entries(reg.entries).sort(([, a], [, b]) => rank(a) - rank(b));
+  for (const [key, entry] of entries) results.push(...[await (skip.has(key) ? keepEntry(job, key, entry) : writeEntry(job, key, entry))].flat());
+  await noteImport(reg, worked, job.art.length);
+  // a foe another book only named takes its numbers from this one
+  const { blank } = await fillStandIns(keeper);
+  results.push(...missingBooks(blank.filter((a) => a.getFlag(MODULE_ID, "import")?.book === reg.book.id)).map((name) => ({ name, misses: [] })));
+  return results;
+}
+
+/**
+ * Ends an import: marks how it left each document, and notes for the shelf
+ * what the source has brought.
+ * @param {Source} reg
+ * @param {Awaited<ReturnType<typeof workedOn>>} worked what was worked on before it began
+ * @param {number} art how many pictures it took
+ * @param {string[]} [articles] the articles it read, for a site
+ */
+export async function noteImport(reg, worked, art, articles) {
+  await stampBook(reg.book.id, worked);
+  // the shelf shows what the last import brought
+  const ours = (/** @type {any} */ a) => a.getFlag(MODULE_ID, "import")?.book === reg.book.id;
+  const actors = /** @type {any[]} */ (game.actors?.contents ?? []).filter(ours);
+  const stored = Number(/** @type {any} */ (game.packs)?.get(`world.${foePackName(reg)}`)?.index.size ?? 0);
+  const had = /** @type {Partial<ReturnType<typeof books>>} */ (books())[reg.book.id];
+  await game.settings?.set(MODULE_ID, BOOKS, {
+    ...books(),
+    [reg.book.id]: { at: Date.now(), art, foes: actors.filter((a) => a.type === "npc" && !a.getFlag(MODULE_ID, "npc")).length + stored, heroes: actors.filter((a) => a.type === "pc").length, ...(articles ? { articles: [...new Set([...(had?.articles ?? []), ...articles])] } : {}) },
+  });
+}
+
+/** The world setting that notes each book's last import, for the shelf. */
+export const BOOKS = "books";
+
+/** @returns {Record<string, {at: number, art: number, foes: number, heroes: number, articles?: string[]}>} */
+export function books() {
+  try {
+    return /** @type {any} */ (game.settings?.get(MODULE_ID, BOOKS)) ?? {};
+  } catch {
+    return {};
+  }
+}

@@ -1,0 +1,9 @@
+<div class="sots-part">
+  <header class="sots-clue-band">
+    <input type="text" name="name" value="{{item.name}}" aria-label="{{localize 'SOTS-EXTRAS.Origin.Name'}}" {{#unless editable}}disabled{{/unless}}>
+  </header>
+  <label class="sots-clue-field">
+    <span>{{localize "SOTS-EXTRAS.Origin.KindLabel"}}</span>
+    <select name="system.kind" {{#unless editable}}disabled{{/unless}}>{{selectOptions kinds selected=system.kind}}</select>
+  </label>
+</div>

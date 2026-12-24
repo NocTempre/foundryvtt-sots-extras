@@ -1,0 +1,6 @@
+<nav class="sots-walk-nav">
+  <button type="button" data-action="toStep" data-to="{{backTo}}" aria-label="{{localize 'SOTS-EXTRAS.Walk.Back'}}" {{#unless back}}disabled{{/unless}}><i class="fa-solid fa-chevron-left"></i></button>
+  <span>{{foot}}</span>
+  <button type="button" data-action="openSheet"><i class="fa-solid fa-user"></i> {{localize "SOTS-EXTRAS.Walk.Sheet"}}</button>
+  <button type="button" class="{{#if next}}{{#unless done}}is-main{{/unless}}{{/if}}" data-action="toStep" data-to="{{nextTo}}" aria-label="{{localize 'SOTS-EXTRAS.Walk.Next'}}" {{#unless next}}disabled{{/unless}}><i class="fa-solid fa-chevron-right"></i></button>
+</nav>

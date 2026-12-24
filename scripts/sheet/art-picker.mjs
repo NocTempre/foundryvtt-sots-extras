@@ -14,6 +14,7 @@ import { firstCrop, fitCrop, resizeCrop } from "./crop-math.mjs";
 import { onRelay, relay } from "../relay.mjs";
 import { words } from "../text.mjs";
 import { opensAt } from "../window-size.mjs";
+import { partsOf, RedrawsParts } from "./parts.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -71,7 +72,7 @@ function open() {
  */
 
 /** The picker's window. */
-export class ArtPicker extends HandlebarsApplicationMixin(ApplicationV2) {
+export class ArtPicker extends RedrawsParts(HandlebarsApplicationMixin(ApplicationV2)) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     classes: ["sots-extras", "sots-frame", "sots-picker"],
     window: { title: "SOTS-EXTRAS.Picker.Title", resizable: true },
@@ -79,7 +80,7 @@ export class ArtPicker extends HandlebarsApplicationMixin(ApplicationV2) {
     actions: { kind: ArtPicker.#onKind, pick: ArtPicker.#onPick, choose: ArtPicker.#onChoose, back: ArtPicker.#onBack, use: ArtPicker.#onUse, browse: ArtPicker.#onBrowse },
   });
 
-  static PARTS = { body: { template: `modules/${MODULE_ID}/templates/art-picker.hbs`, scrollable: [".sots-picker-grid"] } };
+  static PARTS = partsOf("art-picker", ["crop", "kinds", "grid", "foot"], { grid: [""] });
 
   /** @type {Slot} */
   #slot;
@@ -121,13 +122,19 @@ export class ArtPicker extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   /** @override */
-  async _onRender(/** @type {any} */ context, /** @type {any} */ options) {
-    await super._onRender(context, options);
-    const book = /** @type {HTMLSelectElement|null} */ (this.element.querySelector("select[name=book]"));
+  _attachPartListeners(/** @type {string} */ id, /** @type {HTMLElement} */ part, /** @type {any} */ options) {
+    super._attachPartListeners(id, part, options);
+    const book = /** @type {HTMLSelectElement|null} */ (part.querySelector("select[name=book]"));
     book?.addEventListener("change", () => {
       this.#book = book.value;
       void this.render();
     });
+  }
+
+  /** @override */
+  async _onRender(/** @type {any} */ context, /** @type {any} */ options) {
+    await super._onRender(context, options);
+    if (!options.parts.includes("crop")) return;
     const img = /** @type {HTMLImageElement|null} */ (this.element.querySelector(".sots-crop-frame img"));
     if (!img) return;
     const ready = () => {

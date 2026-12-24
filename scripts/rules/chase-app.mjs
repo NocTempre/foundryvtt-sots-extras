@@ -29,6 +29,8 @@ import { words } from "../text.mjs";
 import { int } from "../numbers.mjs";
 import { selectedActors } from "./field.mjs";
 import { opensAt } from "../window-size.mjs";
+import { partsOf, RedrawsParts } from "../sheet/parts.mjs";
+import { KeepsTyping } from "../sheet/writes.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -69,7 +71,7 @@ function people() {
 }
 
 /** The window both tools are. */
-class PursuitApp extends HandlebarsApplicationMixin(ApplicationV2) {
+class PursuitApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(ApplicationV2))) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     classes: ["sots-extras", "sots-frame", "sots-pursuit"],
     window: { resizable: true, minimizable: true },
@@ -80,6 +82,8 @@ class PursuitApp extends HandlebarsApplicationMixin(ApplicationV2) {
       now: PursuitApp.#onNow, stay: PursuitApp.#onStay, ask: PursuitApp.#onAsk, scatter: PursuitApp.#onScatter, race: PursuitApp.#onRace, broke: PursuitApp.#onBroke, again: PursuitApp.#onAgain, choose: PursuitApp.#onChoose, fight: PursuitApp.#onFight, end: PursuitApp.#onEnd, putAway: PursuitApp.#onPutAway,
     },
   });
+
+  static PARTS = partsOf("pursuit", ["setup", "bar", "track", "between", "foot", "turn"], {}, ["pursuit-who", "pursuit-every"]);
 
   /** @type {"chase"|"race"} */
   static KIND = "chase";
@@ -758,20 +762,16 @@ class PursuitApp extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 }
 
-const PARTS = ["who", "foot", "turn", "setup", "every"].map((x) => `modules/${MODULE_ID}/templates/pursuit-${x}.hbs`);
-
 /** The chase's tool. */
 export class ChaseApp extends PursuitApp {
   static KIND = /** @type {const} */ ("chase");
   static DEFAULT_OPTIONS = /** @type {any} */ ({ id: "sots-extras-chase", classes: ["sots-pursuit-chase"], window: { title: "SOTS-EXTRAS.Pursuit.Chase", icon: "fa-solid fa-person-running" } });
-  static PARTS = { main: { template: `modules/${MODULE_ID}/templates/pursuit-chase.hbs`, templates: PARTS } };
 }
 
 /** The race's tool. */
 export class RaceApp extends PursuitApp {
   static KIND = /** @type {const} */ ("race");
   static DEFAULT_OPTIONS = /** @type {any} */ ({ id: "sots-extras-race", classes: ["sots-pursuit-racing"], window: { title: "SOTS-EXTRAS.Pursuit.Race", icon: "fa-solid fa-flag-checkered" } });
-  static PARTS = { main: { template: `modules/${MODULE_ID}/templates/pursuit-race.hbs`, templates: PARTS } };
 }
 
 const APPS = { chase: ChaseApp, race: RaceApp };

@@ -1,4 +1,5 @@
 /** The guide's page on rest and the time between adventures walked as written, with the hero read back. */
+import { toTab } from "../fixtures.mjs";
 import { expect, hero, test, walkGuide } from "./party.mjs";
 
 test("between adventures: let the party rest", { tag: ["@core.79.17"] }, async ({ gm }) => {
@@ -42,6 +43,7 @@ test("between adventures: move points between abilities", { tag: ["@core.99.14",
   // after the points of a second adventure it costs what the rules say
   await gm.evaluate(() => /** @type {any} */ (game).actors.getName("Example hero").update({ "flags.sots-extras.sheet.advanceEarned": 6 }));
   await player.evaluate(() => /** @type {any} */ (game).actors.getName("Example hero").sheet.render({ force: true }));
+  await toTab(player.locator(".sots-hero"), "hero");
   await player.locator(".sots-hero .sots-advance summary").click();
   await player.locator(".sots-hero [data-action=spendAdvance]").click();
   const board = player.locator(".sots-roll-dialog");

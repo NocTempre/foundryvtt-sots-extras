@@ -85,9 +85,20 @@ export async function bring(dialog, name) {
 }
 
 /**
+ * Opens the pages of a window that something in it stands on, if they are not.
+ * @param {import("@playwright/test").Locator} inside
+ */
+export const toPageOf = (inside) => inside.evaluate((el) => {
+  for (let page = el.closest(".tab"); page; page = page.parentElement?.closest(".tab") ?? null) {
+    const { group, tab } = /** @type {HTMLElement} */ (page).dataset;
+    /** @type {HTMLElement|null|undefined} */ ((el.closest(".application") ?? document).querySelector(`.sots-tabs [data-group="${group}"][data-tab="${tab}"]`))?.click();
+  }
+});
+
+/**
  * Turns a hero sheet to one of its pages, whatever lies over its tabs.
  * @param {import("@playwright/test").Locator} sheet
- * @param {"abilities"|"general"|"inventory"|"lifestyle"|"journal"} tab
+ * @param {"hero"|"abilities"|"general"|"inventory"|"lifestyle"|"journal"} tab
  */
 export const toTab = (sheet, tab) => sheet.locator(`.sots-tabs [data-tab=${tab}]`).evaluate((el) => {
   /** @type {HTMLElement} */ (el).click();

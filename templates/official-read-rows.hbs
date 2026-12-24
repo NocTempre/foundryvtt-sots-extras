@@ -1,0 +1,22 @@
+<section>
+  {{#each groups}}
+  <h3>{{title}} <small {{#if counts}}data-ticked{{/if}}>{{hint}}</small></h3>
+  {{#if counts}}<div class="sots-official-row sots-official-names" aria-hidden="true"><span></span><span></span><span>{{localize "SOTS-EXTRAS.Official.HeroHas"}}</span><span></span><span>{{localize "SOTS-EXTRAS.Official.SheetSays"}}</span></div>{{/if}}
+  {{#each rows}}
+  <div class="sots-official-row {{#if doubt}}is-doubt{{/if}}" data-row="{{id}}" data-key="{{key}}">
+    <input type="checkbox" name="on.{{id}}" {{#if on}}checked{{/if}} aria-label="{{localize "SOTS-EXTRAS.Official.Take" what=label}}">
+    <b>{{label}}</b>
+    <span class="sots-official-was">{{{was}}}</span>
+    <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+    <span class="sots-official-now">
+      {{#if gone}}{{localize "SOTS-EXTRAS.Official.TakeOff"}}
+      {{else if choices.length}}<select name="now.{{id}}" aria-label="{{label}}">{{#each choices}}<option value="{{n}}" {{#if on}}selected{{/if}}>{{n}}</option>{{/each}}</select>
+      {{else if tick}}{{now}}
+      {{else if number}}<span data-pips>{{{pips}}}</span><input type="number" step="1" name="now.{{id}}" value="{{now}}" aria-label="{{label}}">
+      {{else}}<input type="text" name="now.{{id}}" value="{{now}}" aria-label="{{label}}">{{/if}}
+    </span>
+  </div>
+  {{/each}}
+  {{/each}}
+  {{#unless groups.length}}<p>{{localize "SOTS-EXTRAS.Official.NoDifference"}}</p>{{/unless}}
+</section>

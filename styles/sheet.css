@@ -269,6 +269,7 @@
 }
 
 .sots-extras.sots-ability-sheet label input[type="checkbox"],
+.sots-extras.sots-foe .sots-foe-ends input[type="checkbox"],
 .sots-extras.sots-hero .sots-truename input[type="checkbox"],
 .sots-extras.sots-hero .sots-per-hero input[type="checkbox"],
 .sots-extras.sots-official .sots-official-body input[type="checkbox"],
@@ -283,11 +284,13 @@
 }
 
 .sots-extras.sots-ability-sheet label input[type="checkbox"]::before,
+.sots-extras.sots-foe .sots-foe-ends input[type="checkbox"]::before,
 .sots-extras.sots-hero .sots-truename input[type="checkbox"]::before,
 .sots-extras.sots-hero .sots-per-hero input[type="checkbox"]::before,
 .sots-extras.sots-official .sots-official-body input[type="checkbox"]::before,
 .sots-extras.sots-walk .sots-walk-fields input[type="checkbox"]::before,
 .sots-extras.sots-ability-sheet label input[type="checkbox"]::after,
+.sots-extras.sots-foe .sots-foe-ends input[type="checkbox"]::after,
 .sots-extras.sots-hero .sots-truename input[type="checkbox"]::after,
 .sots-extras.sots-hero .sots-per-hero input[type="checkbox"]::after,
 .sots-extras.sots-official .sots-official-body input[type="checkbox"]::after,
@@ -296,6 +299,7 @@
 }
 
 .sots-extras.sots-ability-sheet label input[type="checkbox"]:checked,
+.sots-extras.sots-foe .sots-foe-ends input[type="checkbox"]:checked,
 .sots-extras.sots-hero .sots-truename input[type="checkbox"]:checked,
 .sots-extras.sots-hero .sots-per-hero input[type="checkbox"]:checked,
 .sots-extras.sots-official .sots-official-body input[type="checkbox"]:checked,
@@ -1490,7 +1494,7 @@
 }
 
 .sots-extras .sots-card-target button:disabled {
-  opacity: 0.5;
+  opacity: var(--sots-extras-shape-off);
 }
 
 .sots-extras .sots-card-target .is-hit {
@@ -1653,7 +1657,7 @@
 
 .sots-extras .sots-page button:disabled {
   cursor: default;
-  opacity: 0.45;
+  opacity: var(--sots-extras-shape-off);
 }
 
 .sots-extras .sots-page button:focus-visible,
@@ -1711,6 +1715,7 @@
   color: var(--sots-extras-c-desk-text);
 }
 
+.sots-extras.sots-importer .sots-importer-file,
 .sots-extras.sots-importer .sots-importer-body {
   display: grid;
   gap: var(--sots-extras-space-10);
@@ -2131,7 +2136,7 @@
 }
 
 .sots-extras.sots-importer .sots-importer-item :disabled {
-  opacity: 0.6;
+  opacity: var(--sots-extras-shape-off);
 }
 
 .sots-extras.sots-importer .sots-importer-reading-head {
@@ -2652,6 +2657,11 @@
   gap: var(--sots-extras-space-2);
 }
 
+.sots-extras.sots-clue .sots-clue-body > .tab.active {
+  display: grid;
+  gap: var(--sots-extras-space-8);
+}
+
 /* fields on the warm page, not the dark theme's inputs */
 .sots-extras.sots-clue .sots-clue-field textarea,
 .sots-extras.sots-clue .sots-clue-field input {
@@ -2787,7 +2797,7 @@
 }
 
 .sots-extras.sots-chat-pass .sots-pass-to button:disabled {
-  opacity: 0.45;
+  opacity: var(--sots-extras-shape-off);
 }
 
 /* The hero sheet's frame: a fixed top (who, portrait, Health and Morale), page tabs, and a page that scrolls */
@@ -2804,9 +2814,9 @@
   gap: var(--sots-extras-space-8);
 }
 
-/* Foundry's convention on a tabbed sheet: the portrait first */
-.sots-extras.sots-hero:not(.is-full) .sots-static .sots-portrait {
-  order: -1;
+/* the hero's own page has room for a picture as tall as a portrait is */
+.sots-extras.sots-hero:not(.is-full) .sots-portrait-img img {
+  max-height: 18rem;
 }
 
 .sots-extras .sots-tabbar {
@@ -2821,6 +2831,10 @@
   display: flex;
   gap: var(--sots-extras-space-3);
   border: 0;
+}
+
+.sots-extras.sots-clue .sots-clue-body > .sots-tabs {
+  border-bottom: var(--sots-extras-size-line) solid var(--sots-extras-ink);
 }
 
 /* page tabs in the book's banner idiom: paper with an ink rule, the open one solid ink */
@@ -2840,6 +2854,10 @@
   text-shadow: none;
 }
 
+.sots-extras .sots-tabs a:focus-visible {
+  outline: 2px solid var(--sots-extras-focus);
+}
+
 .sots-extras .sots-tabs a:hover {
   background: var(--sots-extras-cream);
 }
@@ -2847,6 +2865,45 @@
 .sots-extras .sots-tabs a.active {
   background: var(--sots-extras-ink);
   color: var(--sots-extras-cream);
+}
+
+/* eight pages or more: groups down the side, the open group's pages across the top */
+.sots-extras .sots-sided {
+  display: flex;
+  flex: 1;
+  gap: var(--sots-extras-space-12);
+  min-height: 0;
+}
+
+.sots-extras .sots-tabs.is-side {
+  flex: none;
+  flex-direction: column;
+  gap: 0;
+  overflow-y: auto;
+  width: 13rem;
+  border-right: var(--sots-extras-size-line) solid var(--sots-extras-ink);
+}
+
+.sots-extras .sots-tabs.is-side a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 2.25rem;
+  margin: 0;
+  padding: var(--sots-extras-space-2) var(--sots-extras-space-12);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-variant: normal;
+  letter-spacing: 0;
+}
+
+.sots-extras .sots-tabs.is-side a:hover:not(.active) {
+  background: var(--sots-extras-cream);
+}
+
+.sots-extras .sots-tabs.is-side a.active {
+  background: var(--sots-extras-ink);
 }
 
 /* something on the tab is changed and not saved */
@@ -2874,7 +2931,6 @@
   text-align: center;
 }
 
-.sots-extras .sots-tabs a:focus-visible,
 .sots-extras .sots-mini-toggle:focus-visible {
   outline: 2px solid var(--sots-extras-focus);
 }
@@ -2940,7 +2996,8 @@
   order: 6;
 }
 
-.sots-extras.sots-hero.is-full .sots-tab.is-journal > * {
+.sots-extras.sots-hero.is-full .sots-tab.is-journal > *,
+.sots-extras.sots-hero.is-full .sots-tab.is-who > :not(.sots-top) {
   order: 7;
 }
 

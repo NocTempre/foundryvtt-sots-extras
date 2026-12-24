@@ -1,0 +1,12 @@
+<div class="sots-clue-where">
+  <div class="sots-clue-field">
+    <span>{{localize "SOTS-EXTRAS.Clue.Meant"}}</span>
+    <multi-select name="system.meant" {{#unless editable}}disabled{{/unless}}>{{selectOptions meantOptions selected=system.meant valueAttr="value" labelAttr="label"}}</multi-select>
+    <p class="hint">{{localize "SOTS-EXTRAS.Clue.MeantHint"}}</p>
+  </div>
+  <div class="sots-clue-field">
+    <span>{{localize "SOTS-EXTRAS.Clue.Costs"}}</span>
+    <div class="sots-clue-costs">{{#each costs}}<label><input type="text" name="{{name}}" value="{{value}}" {{#unless ../editable}}disabled{{/unless}}> {{label}}</label>{{/each}}</div>
+    <p class="hint">{{localize "SOTS-EXTRAS.Clue.CostsHint"}}</p>
+  </div>
+</div>

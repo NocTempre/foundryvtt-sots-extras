@@ -12,7 +12,7 @@ import { MODULE_ID } from "../sheet/pack.mjs";
 import { abilityKey, generalsOf } from "../sheet/abilities.mjs";
 import { boardHead } from "../sheet/board-parts.mjs";
 import { ask, rollFoeTest } from "../sheet/rolls.mjs";
-import { inTurn } from "../sheet/writes.mjs";
+import { inTurn, KeepsTyping } from "../sheet/writes.mjs";
 import { onRelay, relay } from "../relay.mjs";
 import { against, inOrder, mayTest, raised, settle, tested } from "./contest-math.mjs";
 import { answersFor, followTest, onFollowed } from "./follow.mjs";
@@ -24,6 +24,7 @@ import { onBest } from "../sheet/best-thing.mjs";
 import { selectedActors } from "./field.mjs";
 import { postCard } from "../chat.mjs";
 import { opensAt, WIDTHS } from "../window-size.mjs";
+import { partsOf, RedrawsParts } from "../sheet/parts.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -122,7 +123,7 @@ async function startContest() {
   await game.settings?.set(MODULE_ID, /** @type {any} */ (SETTING), /** @type {any} */ ({ kind: "contest", key: answers.key, ability: abilities.get(answers.key) ?? "", round: 1, rows, over: null }));
 }
 
-class ContestApp extends HandlebarsApplicationMixin(ApplicationV2) {
+class ContestApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(ApplicationV2))) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     id: ID,
     classes: ["sots-extras", "sots-frame", "sots-reference", "sots-contest"],
@@ -131,7 +132,7 @@ class ContestApp extends HandlebarsApplicationMixin(ApplicationV2) {
     actions: { roll: ContestApp.#onRoll, out: ContestApp.#onOut, end: ContestApp.#onEnd },
   });
 
-  static PARTS = { main: { template: `modules/${MODULE_ID}/templates/contest.hbs` } };
+  static PARTS = partsOf("contest", ["round", "rows"]);
 
   /** @override */
   async _prepareContext(/** @type {any} */ options) {
@@ -151,9 +152,9 @@ class ContestApp extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   /** @override */
-  async _onRender(/** @type {any} */ context, /** @type {any} */ options) {
-    await super._onRender(context, options);
-    for (const el of /** @type {NodeListOf<HTMLInputElement>} */ (this.element.querySelectorAll("input[data-field]"))) {
+  _attachPartListeners(/** @type {string} */ id, /** @type {HTMLElement} */ part, /** @type {any} */ options) {
+    super._attachPartListeners(id, part, options);
+    for (const el of /** @type {NodeListOf<HTMLInputElement>} */ (part.querySelectorAll("input[data-field]"))) {
       el.addEventListener("change", () => {
         void row(String(el.closest("[data-row]")?.getAttribute("data-row")), () => ({ [String(el.dataset.field)]: int(el.value) }));
       });

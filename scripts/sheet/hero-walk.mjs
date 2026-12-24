@@ -28,6 +28,7 @@ import { words } from "../text.mjs";
 import { whole } from "../numbers.mjs";
 import { sheetOf } from "./homes.mjs";
 import { opensAt } from "../window-size.mjs";
+import { partsOf, RedrawsParts } from "./parts.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -43,8 +44,8 @@ const built = words("Homes.Build");
 
 /** Where each check's boxes stand on the sheet: its tab, and the boxes. */
 const BOXES = /** @type {Record<string, {tab?: string, at: string}>} */ ({
-  profession: { at: ".sots-cell:has(> .sots-origin)" },
-  character: { at: '.sots-cell:has(> [name$="sheet.adjectives"]), .sots-best' },
+  profession: { tab: "hero", at: ".sots-cell:has(> .sots-origin)" },
+  character: { tab: "hero", at: '.sots-cell:has(> [name$="sheet.adjectives"]), .sots-best' },
   investigative: { tab: "abilities", at: '[data-application-part="investigative"] .sots-group' },
   allegiances: { tab: "general", at: ".sots-allegiances" },
   general: { tab: "general", at: '[data-application-part="general"] .sots-box' },
@@ -54,7 +55,7 @@ const BOXES = /** @type {Record<string, {tab?: string, at: string}>} */ ({
   gear: { tab: "inventory", at: '[data-application-part="gear"] .sots-box' },
   grit: { at: '.sots-statbox input[name$="grit"]' },
   start: { tab: "lifestyle", at: '[data-application-part="lifestyle"] .sots-box' },
-  heroName: { at: '.sots-cell:has(> input[name="name"])' },
+  heroName: { tab: "hero", at: '.sots-cell:has(> input[name="name"])' },
 });
 
 /** The heroes this user may make, by name. */
@@ -97,8 +98,93 @@ function picks({ name, label, list, uuid = "", own = "", rating = null }) {
 /** A rules table's names to pick from. */
 const namesOf = (/** @type {string} */ table) => getTable(table).map((r) => String(r.name ?? "").trim()).filter(Boolean).map((name) => ({ name, uuid: name }));
 
+/** @typedef {NonNullable<import("./hero-steps.mjs").Checked["lines"]>[number]} Line */
+
+/** The steps that say what the book gives beside what stands. */
+const FILLED = ["thresholds", "grit", "start"];
+
+/**
+ * A count as its step shows it, with what limits it in words.
+ * @param {Line} l
+ * @param {number|null} players how many players the points are for, null while no row says
+ */
+function lineShown(l, players) {
+  const says = [
+    l.least ? built("Least", { n: l.least }) : "",
+    l.top ? built("Top", { n: l.top }) : "",
+    l.both ? built("Both") : "",
+    l.key === "investigative" && players !== null ? t("Players", { n: players }) : "",
+  ];
+  return { ...l, label: built(l.key), over: Boolean(l.both) || Boolean(l.top) || (l.have > l.of && l.key !== "gear"), says: says.filter(Boolean).join(" ") };
+}
+
+/** @typedef {ReturnType<typeof lineShown>} LineShown */
+
+/**
+ * The Profession or Ancestry step.
+ * @param {any} hero
+ */
+async function professionStep(hero) {
+  const origin = hero.items.find(isOrigin);
+  return { picks: [picks({ name: "profession", label: t("Pick.profession"), list: await professions(), uuid: String(origin?.getFlag(MODULE_ID, "source") ?? ""), own: String(origin?.name ?? "") || professionOf(hero) })] };
+}
+
+/**
+ * The Investigative step, with a row for each language its ranks bring.
+ * @param {any} hero
+ * @param {LineShown[]} lines
+ */
+function investigativeStep(hero, lines) {
+  const { languages: { have, of }, short } = countsOf(hero);
+  const tiers = buildOf(hero)?.tiers ?? [];
+  const list = namesOf("languages");
+  const row = (/** @type {string} */ id, own = "") => picks({ name: `language.${id}`, label: t("Pick.language"), list, own });
+  const known = read("languages", sheetOf(hero).languages).map((l) => ({ ...row(l.id, l.name), short: short[l.id] ?? "" }));
+  return { lines, fields: fieldsOf(hero, "investigative", lines), tiers: tiers.length ? tiers : null, after: [...known, ...(of !== null && have < of ? [row("new")] : [])] };
+}
+
+/**
+ * The Allegiances step: those the hero has, then a blank line for each side the rules still give points for; allies first.
+ * @param {any} hero
+ * @param {LineShown[]} lines
+ */
+function allegiancesStep(hero, lines) {
+  const sheet = sheetOf(hero);
+  const list = factionsFor(sheet.land);
+  const row = (/** @type {string} */ id, /** @type {string} */ side, /** @type {any} */ a) => picks({ name: `allegiance.${id}`, label: t(`Pick.${side}`), list, uuid: a?.uuid, own: a?.name, rating: a ? a.rating : null });
+  const had = read("allegiances", sheet.allegiances).map((a) => row(a.id, a.side, a));
+  const blank = lines.filter((l) => l.have < l.of).map((l) => (l.key === "allies" ? "for" : "against")).map((side) => row(`new.${side}`, side, null));
+  const against = (/** @type {{label: string}} */ p) => Number(p.label === t("Pick.against"));
+  return { picks: [...had, ...blank].sort((a, b) => against(a) - against(b)), lines };
+}
+
+/**
+ * The Sorcery step: what it hurts, how it was learned, and its Spheres.
+ * @param {any} hero
+ * @param {LineShown[]} lines
+ */
+async function sorceryStep(hero, lines) {
+  const sheet = sheetOf(hero);
+  const has = read("spheres", sheet.spheres);
+  if (!sorceryRanks(hero) && !has.length) return { note: t("NoCorruption") };
+  const list = await spheres();
+  const row = (/** @type {any} */ s, /** @type {number} */ i) => picks({ name: `sphere.${s?.id ?? `new${i}`}`, label: t("Pick.sphere"), list, uuid: s?.uuid, own: s?.name });
+  const sorcery = sorceryOf(hero);
+  const picked = sorcery ? pickedTracks(sorcery) : [];
+  const hurts = sorcery && { name: "hurts", label: t("Pick.hurts"), options: [{ id: OFF, name: t("None"), on: picked.length !== 1 }, ...TRACKS.map(({ key, name }) => ({ id: key, name, on: picked.length === 1 && picked[0] === key }))] };
+  const learned = picks({ name: "learned", label: t("Pick.learned"), list: namesOf("sorcerySources"), own: String(sheet.learned ?? "") });
+  const blank = Array.from({ length: Math.max(0, Number(countsOf(hero).spheres.of) - has.length) }, (_, i) => row(null, i));
+  return { lines, picks: [...(hurts ? [hurts] : []), learned, ...has.map(row), ...blank] };
+}
+
+/**
+ * The steps with more than the sheet's own fields, by what each checks.
+ * @type {Partial<Record<string, (hero: any, lines: LineShown[]) => any>>}
+ */
+const INSIDE = { profession: professionStep, investigative: investigativeStep, allegiances: allegiancesStep, sorcery: sorceryStep };
+
 /** The walk's window. */
-export class HeroWalk extends KeepsTyping(HandlebarsApplicationMixin(ApplicationV2)) {
+export class HeroWalk extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(ApplicationV2))) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     id: ID,
     classes: ["sots-extras", "sots-frame", "sots-reference", "sots-walk"],
@@ -107,7 +193,7 @@ export class HeroWalk extends KeepsTyping(HandlebarsApplicationMixin(Application
     actions: { toStep: HeroWalk.#onStep, pickWho: HeroWalk.#onWho, startWay: HeroWalk.#onStart, openSheet: HeroWalk.#onSheet, resetStep: HeroWalk.#onReset, fillIn: HeroWalk.#onFill, endWalk: HeroWalk.#onEnd },
   });
 
-  static PARTS = { main: { template: `modules/${MODULE_ID}/templates/hero-walk.hbs`, scrollable: [".sots-walk-steps"] } };
+  static PARTS = partsOf("hero-walk", ["who", "nav", "steps", "missing", "end"], { steps: [""] });
 
   /** @type {string} the hero walked, by id; none while it asks for one */
   #hero = "";
@@ -210,59 +296,11 @@ export class HeroWalk extends KeepsTyping(HandlebarsApplicationMixin(Application
   async #inside({ check, stands }) {
     const { hero } = this;
     if (!hero) return {};
-    const sheet = sheetOf(hero);
-    const build = buildOf(hero);
-    const lines = (stands?.lines ?? []).map((l) => ({
-      ...l,
-      label: built(l.key),
-      over: l.both || l.top ? true : l.have > l.of && l.key !== "gear",
-      says: [
-        ...(l.least ? [built("Least", { n: l.least })] : []),
-        ...(l.top ? [built("Top", { n: l.top })] : []),
-        ...(l.both ? [built("Both")] : []),
-        ...(l.key === "investigative" && build ? [t("Players", { n: build.players })] : []),
-      ].join(" "),
-    }));
-    switch (check) {
-      case "profession": {
-        const origin = hero.items.find(isOrigin);
-        return { picks: [picks({ name: "profession", label: t("Pick.profession"), list: await professions(), uuid: String(origin?.getFlag(MODULE_ID, "source") ?? ""), own: String(origin?.name ?? "") || professionOf(hero) })] };
-      }
-      case "character":
-        return { lines, fields: fieldsOf(hero, check, lines) };
-      case "investigative": {
-        const { languages: { have, of }, short } = countsOf(hero);
-        const list = namesOf("languages");
-        const row = (/** @type {string} */ id, own = "") => picks({ name: `language.${id}`, label: t("Pick.language"), list, own });
-        return { lines, fields: fieldsOf(hero, check, lines), tiers: build?.tiers.length ? build.tiers : null, after: [...read("languages", sheet.languages).map((l) => ({ ...row(l.id, l.name), short: short[l.id] ?? "" })), ...(of !== null && have < of ? [row("new")] : [])] };
-      }
-      case "allegiances": {
-        const list = factionsFor(sheet.land);
-        const has = read("allegiances", sheet.allegiances);
-        const row = (/** @type {string} */ id, /** @type {"for"|"against"} */ side, /** @type {any} */ a) => picks({ name: `allegiance.${id}`, label: t(`Pick.${side}`), list, uuid: a?.uuid, own: a?.name, rating: a ? a.rating : null });
-        // a blank line for each side the rules still give points for
-        const more = lines.filter((l) => l.have < l.of).map((l) => (l.key === "allies" ? /** @type {const} */ ("for") : /** @type {const} */ ("against"))).map((side) => row(`new.${side}`, side, null));
-        return { picks: [...has.map((a) => row(a.id, a.side, a)), ...more].sort((a, b) => Number(a.label === t("Pick.against")) - Number(b.label === t("Pick.against"))), lines };
-      }
-      case "sorcery": {
-        const ranks = sorceryRanks(hero);
-        const has = read("spheres", sheet.spheres);
-        const sorcery = sorceryOf(hero);
-        if (!ranks && !has.length) return { note: t("NoCorruption") };
-        const list = await spheres();
-        const row = (/** @type {any} */ s, /** @type {number} */ i) => picks({ name: `sphere.${s?.id ?? `new${i}`}`, label: t("Pick.sphere"), list, uuid: s?.uuid, own: s?.name });
-        const picked = sorcery ? pickedTracks(sorcery) : [];
-        const hurts = sorcery && { name: "hurts", label: t("Pick.hurts"), options: [{ id: OFF, name: t("None"), on: picked.length !== 1 }, ...TRACKS.map(({ key, name }) => ({ id: key, name, on: picked.length === 1 && picked[0] === key }))] };
-        const { of } = countsOf(hero).spheres;
-        return { lines, picks: [...(hurts ? [hurts] : []), picks({ name: "learned", label: t("Pick.learned"), list: namesOf("sorcerySources"), own: String(sheet.learned ?? "") }), ...has.map(row), ...Array.from({ length: Math.max(0, Number(of) - has.length) }, (_, i) => row(null, i))] };
-      }
-      case "thresholds":
-      case "grit":
-      case "start":
-        return { fields: fieldsOf(hero, check, lines), fill: (stands?.fill ?? []).map((f) => ({ label: t(`Fixed.${f.key}`), now: f.now, book: f.book })) };
-      default:
-        return { lines, fields: fieldsOf(hero, check, lines) };
-    }
+    const lines = (stands?.lines ?? []).map((l) => lineShown(l, buildOf(hero)?.players ?? null));
+    const inside = INSIDE[check];
+    if (inside) return await inside(hero, lines);
+    const fields = fieldsOf(hero, check, lines);
+    return FILLED.includes(check) ? { fields, fill: (stands?.fill ?? []).map((f) => ({ label: t(`Fixed.${f.key}`), now: f.now, book: f.book })) } : { lines, fields };
   }
 
   /** Where the book prints it: its page links go to that book. */

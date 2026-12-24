@@ -1,0 +1,23 @@
+<div class="sots-part">
+  <div class="sots-clue-where">
+    <div class="sots-clue-field">
+      <span>{{localize "SOTS-EXTRAS.Clue.LeadsScenes"}}</span>
+      <multi-select name="system.scenes" {{#unless editable}}disabled{{/unless}}>{{selectOptions sceneOptions selected=system.scenes valueAttr="value" labelAttr="label"}}</multi-select>
+    </div>
+    <div class="sots-clue-field">
+      <span>{{localize "SOTS-EXTRAS.Clue.LeadsBeats"}}</span>
+      <multi-select name="system.beats" {{#unless editable}}disabled{{/unless}}>{{selectOptions beatOptions selected=system.beats valueAttr="value" labelAttr="label"}}</multi-select>
+    </div>
+    {{#each shows}}
+    <label class="sots-clue-field">
+      <span>{{label}}</span>
+      <select name="{{name}}" {{#unless ../editable}}disabled{{/unless}}>{{selectOptions options selected=value valueAttr="value" labelAttr="label"}}</select>
+    </label>
+    {{/each}}
+  </div>
+  <label class="sots-clue-field">
+    <span>{{localize "SOTS-EXTRAS.Clue.Fact"}}</span>
+    <input type="text" name="system.fact" value="{{system.fact}}" {{#unless editable}}disabled{{/unless}}>
+    <p class="hint">{{localize "SOTS-EXTRAS.Clue.FactHint"}}</p>
+  </label>
+</div>

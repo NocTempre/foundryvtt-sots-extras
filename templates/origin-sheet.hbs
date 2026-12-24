@@ -1,54 +1,7 @@
 <div class="sots-clue-body">
-  <header class="sots-clue-band">
-    <input type="text" name="name" value="{{item.name}}" aria-label="{{localize 'SOTS-EXTRAS.Origin.Name'}}" {{#unless editable}}disabled{{/unless}}>
-  </header>
-  <label class="sots-clue-field">
-    <span>{{localize "SOTS-EXTRAS.Origin.KindLabel"}}</span>
-    <select name="system.kind" {{#unless editable}}disabled{{/unless}}>{{selectOptions kinds selected=system.kind}}</select>
-  </label>
-  {{#each lists}}
-  <div class="sots-clue-field sots-origin-list" data-drop="{{list}}">
-    <span>{{title}}</span>
-    {{#each links}}
-    <span class="sots-origin-link"><a data-action="openLink" data-link="{{link}}">{{name}}</a>{{#if ../../editable}} <button type="button" class="sots-remove" data-action="removeLink" data-link="{{link}}" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Remove'}}"><i class="fa-solid fa-xmark"></i></button>{{/if}}</span>
-    {{/each}}
-    {{#if ../editable}}
-    {{#if keys}}
-    <span class="sots-origin-pick">
-      <select class="sots-origin-key" aria-label="{{title}}">{{selectOptions ../registry blank=""}}</select>
-      <button type="button" data-action="addKey" aria-label="{{localize 'SOTS-EXTRAS.Origin.Add'}}"><i class="fa-solid fa-plus"></i></button>
-    </span>
-    {{/if}}
-    <em class="sots-special-hint">{{hint}}</em>
-    {{/if}}
-  </div>
-  {{/each}}
-  <div class="sots-origin-numbers">
-    <label class="sots-clue-field">
-      <span>{{localize "SOTS-EXTRAS.Origin.Armor"}}</span>
-      <input type="number" min="0" name="system.armor" value="{{system.armor}}" {{#unless editable}}disabled{{/unless}}>
-    </label>
-    <label class="sots-clue-field">
-      <span>{{localize "SOTS-EXTRAS.Origin.Lifestyle"}}</span>
-      <input type="number" min="0" name="system.lifestyle" value="{{system.lifestyle}}" {{#unless editable}}disabled{{/unless}}>
-    </label>
-  </div>
-  <label class="sots-clue-field">
-    <span>{{localize "SOTS-EXTRAS.Origin.Note"}}</span>
-    <textarea name="system.note" rows="3" {{#unless editable}}disabled{{/unless}}>{{system.note}}</textarea>
-  </label>
-  <div class="sots-clue-field sots-special-ref" data-drop="ref">
-    <span>{{localize "SOTS-EXTRAS.Origin.Ref"}}</span>
-    {{#if system.ref}}
-    <span class="sots-origin-link"><a data-action="openLink" data-link="{{system.ref}}">{{refName}}</a>{{#if editable}} <button type="button" class="sots-remove" data-action="clearRef" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Remove'}}"><i class="fa-solid fa-xmark"></i></button>{{/if}}</span>
-    {{else}}
-    <em class="sots-special-hint">{{localize "SOTS-EXTRAS.Origin.RefHint"}}</em>
-    {{/if}}
-  </div>
-  {{#if source}}
-  <div class="sots-clue-field">
-    <span>{{localize "SOTS-EXTRAS.Origin.Source"}}</span>
-    <a data-action="openLink" data-link="{{source}}">{{sourceName}}</a>
-  </div>
-  {{/if}}
+  <div data-application-part="top"></div>
+  <div data-application-part="lists"></div>
+  <div data-application-part="numbers"></div>
+  <div data-application-part="note"></div>
+  <div data-application-part="ref"></div>
 </div>

@@ -1,0 +1,57 @@
+<div class="sots-walk-steps">
+<table>
+<tbody>
+  <tr class="{{#if zero.here}}is-here{{/if}}" data-step="0">
+    <td class="sots-walk-n">0.</td>
+    <td class="sots-walk-text">
+      {{#if zero.here}}<div>{{localize "SOTS-EXTRAS.Walk.Zero"}}</div>
+      <div class="sots-walk-in">
+        {{#if zero.copied}}<p>{{zero.copied}}</p>
+        {{else}}
+        {{#each zero.ways}}<div class="sots-walk-way" data-way="{{way}}">
+          <label><input type="radio" name="way" value="{{way}}" {{#if on}}checked{{/if}}> <span><b>{{label}}</b>{{#if hint}} <small>{{hint}}</small>{{/if}}</span></label>
+          {{#if rows}}<div class="sots-walk-from">
+            <select name="start" aria-label="{{list}}"><option value="">{{localize "SOTS-EXTRAS.Walk.None"}}</option>{{#each rows}}<option value="{{id}}" {{#if on}}selected{{/if}}>{{name}}</option>{{/each}}</select>
+            <button type="button" class="sots-walk-do" data-action="startWay" {{#unless ../zero.picked}}disabled{{/unless}}>{{../zero.does}}</button>
+            {{#if ../zero.told}}<p class="sots-walk-told">{{../zero.told}}</p>{{/if}}
+          </div>{{/if}}
+        </div>{{/each}}
+        {{#if zero.none}}<p>{{localize "SOTS-EXTRAS.Walk.NoReady"}}</p>{{/if}}
+        {{/if}}
+      </div>
+      {{else}}<button type="button" class="sots-walk-line" data-action="toStep" data-to="0">{{localize "SOTS-EXTRAS.Walk.Zero"}}</button>{{/if}}
+    </td>
+    <td class="sots-walk-mark">{{#if zero.copied}}<i class="fa-solid fa-check is-ok" aria-hidden="true"></i>{{/if}}</td>
+  </tr>
+  {{#each steps}}
+  <tr class="{{#if here}}is-here{{/if}}" data-step="{{n}}">
+    <td class="sots-walk-n">{{step}}</td>
+    <td class="sots-walk-text">
+      {{#if here}}<div>{{text}}</div>
+      {{#if under}}<ul>{{#each under}}<li><b>{{step}}</b> {{text}}</li>{{/each}}</ul>{{/if}}
+      {{#if inside}}<div class="sots-walk-in">
+        {{#if inside.tiers}}<label class="sots-walk-pick"><span>{{localize "SOTS-EXTRAS.Homes.Build.Tier"}}</span>
+          <select name="tier"><option value="">{{localize "SOTS-EXTRAS.Homes.Build.Usual"}}</option>{{#each inside.tiers}}<option value="{{name}}" {{#if picked}}selected{{/if}}>{{name}}</option>{{/each}}</select></label>{{/if}}
+        {{#each inside.picks}}{{> sotsWalkPick}}{{/each}}
+        {{#each inside.lines}}<p class="sots-build-line {{#if over}}is-over{{/if}}" data-line="{{key}}"><b>{{have}}</b> / {{of}} {{label}}{{#if says}} <small>{{says}}</small>{{/if}}</p>{{/each}}
+        {{#each inside.fields}}<div class="sots-walk-fields {{#if pair}}is-pair{{/if}}"{{#if color}} style="--sots-extras-dot: {{color}}"{{/if}}>
+          {{#if title}}<h4>{{sotsIcon group=group}} {{title}}</h4>{{/if}}
+          {{#each fields}}<label><span>{{label}}</span>
+            {{#if options}}<select name="{{name}}">{{#each options}}<option value="{{id}}" {{#if on}}selected{{/if}}>{{name}}</option>{{/each}}</select>
+            {{else if number}}<input type="number" min="0" step="1" name="{{name}}" value="{{value}}">
+            {{else}}<input type="text" name="{{name}}" value="{{value}}">{{/if}}
+            {{#if tick}}<input type="checkbox" name="{{tick.name}}" {{#if tick.on}}checked{{/if}} aria-label="{{tick.label}}" data-tooltip>{{/if}}</label>{{/each}}
+        </div>{{/each}}
+        {{#each inside.after}}{{> sotsWalkPick}}{{/each}}
+        {{#if inside.note}}<p>{{inside.note}}</p>{{/if}}
+        {{#each inside.fill}}<p>{{localize "SOTS-EXTRAS.Walk.Fixes" label=label now=now book=book}}</p>{{/each}}
+        {{#if inside.fill}}<button type="button" class="sots-walk-do" data-action="fillIn">{{localize "SOTS-EXTRAS.Walk.Fill"}}</button>{{/if}}
+      </div>{{/if}}
+      {{else}}<button type="button" class="sots-walk-line" data-action="toStep" data-to="{{n}}">{{text}}</button>{{/if}}
+    </td>
+    <td class="sots-walk-mark">{{#if mark}}<span data-state="{{mark.state}}" aria-label="{{mark.says}}" data-tooltip="{{mark.says}}">{{#if mark.ok}}<i class="fa-solid fa-check is-ok"></i>{{/if}}{{#if mark.bad}}<i class="fa-solid fa-triangle-exclamation is-bad"></i> {{/if}}{{mark.text}}</span>{{/if}}</td>
+  </tr>
+  {{/each}}
+</tbody>
+</table>
+</div>

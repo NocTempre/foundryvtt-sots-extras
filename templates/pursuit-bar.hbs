@@ -1,0 +1,16 @@
+<div class="sots-part">
+{{#if chase}}
+<div class="sots-pursuit-row sots-pursuit-bar"><b class="sots-pursuit-title">{{says}}</b>
+  {{#if gm}}<span class="is-end sots-pursuit-row">
+    {{#if canScatter}}<button type="button" class="sots-pursuit-press" data-action="ask" data-what="scatter">{{localize "SOTS-EXTRAS.Pursuit.Scatter"}}</button>{{/if}}
+    {{#if canAsk}}<button type="button" class="sots-pursuit-press" data-action="race">{{localize "SOTS-EXTRAS.Pursuit.MakeRace"}}</button><button type="button" class="sots-pursuit-press" data-action="ask" data-what="fight">{{localize "SOTS-EXTRAS.Pursuit.Breaks"}}</button>{{/if}}
+    {{#if over}}<button type="button" class="sots-pursuit-press" data-action="putAway">{{localize "SOTS-EXTRAS.Pursuit.CloseChase"}}</button>{{else}}<button type="button" class="sots-pursuit-press" data-action="end">{{localize "SOTS-EXTRAS.Pursuit.EndChase"}}</button>{{/if}}
+  </span>{{/if}}
+</div>
+{{else}}
+<div class="sots-pursuit-row sots-pursuit-bar"><b class="sots-pursuit-title">{{says}}</b>
+  {{#if gm}}{{#unless over}}<input type="number" min="{{minRounds}}" step="1" name="rounds" value="{{rounds}}" aria-label="{{localize 'SOTS-EXTRAS.Pursuit.Rounds'}}">{{else}}<b class="sots-pursuit-title">{{rounds}}</b>{{/unless}}{{else}}<b class="sots-pursuit-title">{{rounds}}</b>{{/if}}
+  {{#if gm}}<span class="is-end sots-pursuit-row">{{#if over}}<button type="button" class="sots-pursuit-press" data-action="putAway">{{localize "SOTS-EXTRAS.Pursuit.CloseRace"}}</button>{{else}}<button type="button" class="sots-pursuit-press" data-action="end">{{localize "SOTS-EXTRAS.Pursuit.EndRace"}}</button>{{/if}}</span>{{/if}}
+</div>
+{{/if}}
+</div>

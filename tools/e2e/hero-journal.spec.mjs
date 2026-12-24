@@ -6,7 +6,7 @@
  * page's "Changes from Corruption" is a section apart.
  */
 import fs from "node:fs";
-import { expect, test } from "./fixtures.mjs";
+import { expect, test, toPageOf } from "./fixtures.mjs";
 
 const NAME = "sots-extras hero journal check";
 const SHOTS = "aia-tmp/shots/hero-journal";
@@ -59,6 +59,7 @@ test("a hero's description and internalized Corruption are the first two pages o
     }, id);
     await hero(player).locator(".sots-tabs [data-tab=journal]").click();
     await expect(lines(player).locator("textarea")).toHaveValue("Eyes like wet slate");
+    await toPageOf(box(player));
     await box(player).locator("prose-mirror").hover();
     await box(player).locator("prose-mirror button.toggle").click();
     const editor = box(player).locator(".ProseMirror");
@@ -72,6 +73,7 @@ test("a hero's description and internalized Corruption are the first two pages o
     await box(player).locator("prose-mirror [data-action=save]").click();
     await expect.poll(async () => (await pages())[0]).toEqual(["description", ["Tall, and seldom dry."]]);
     await expect(box(gm)).toContainText("Tall, and seldom dry.");
+    await toPageOf(lines(player));
     await lines(player).locator("textarea").nth(1).fill("Never casts a shadow at noon");
     await lines(player).locator("textarea").nth(1).press("Tab");
     await expect.poll(async () => (await pages())[1][1]).toEqual(["Eyes like wet slate", "Never casts a shadow at noon"]);

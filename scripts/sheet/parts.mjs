@@ -3,8 +3,9 @@
  * empty element marked `data-application-part` where each of its other parts
  * goes. Foundry draws every part on a render; the ones that came out as they
  * already stand are left alone in the page, with their focus, their scroll
- * and whatever is half typed in them.
+ * and whatever is half typed in them. Parts with no frame, one to a tab, stand side by side.
  */
+import { MODULE_ID } from "./pack.mjs";
 
 /** @typedef {{inner: string, attributes: [string, string][]}} Drawn */
 
@@ -23,6 +24,20 @@ function agree(fresh, live) {
 }
 
 /**
+ * A window's parts: its frame, `templates/<name>.hbs`, then those it has places for, `templates/<name>-<id>.hbs`.
+ * @param {string} name
+ * @param {string[]} ids
+ * @param {Record<string, string[]>} [scrollable] what scrolls in a part, by its id, "" for the part itself; the frame's under "frame"
+ * @param {string[]} [partials] the templates these draw others with, by name
+ */
+export const partsOf = (name, ids, scrollable = {}, partials = []) => Object.fromEntries(["frame", ...ids].map((id) => [id, { template: `modules/${MODULE_ID}/templates/${name}${id === "frame" ? "" : `-${id}`}.hbs`, scrollable: scrollable[id] ?? [], templates: partials.map((partial) => `modules/${MODULE_ID}/templates/${partial}.hbs`) }]));
+
+/** Shows the open pages of a window whose frame does not say which they are, so that turning to another redraws nothing. */
+export function showPages(/** @type {any} */ { element, tabGroups }) {
+  for (const el of element.querySelectorAll("[data-group][data-tab]")) el.classList.toggle("active", tabGroups[el.dataset.group] === el.dataset.tab);
+}
+
+/**
  * @template {new (...args: any[]) => any} T
  * @param {T} Base a Handlebars application
  */
@@ -37,14 +52,16 @@ export const RedrawsParts = (Base) =>
       const find = (/** @type {HTMLElement} */ root, /** @type {string} */ id) => /** @type {HTMLElement | null} */ (root.querySelector(`[data-application-part="${id}"]`));
       /** @type {Record<string, HTMLElement>} */
       const next = {};
+      // a first part with no places in it is no frame: the parts stand side by side
+      const framed = !result[first] || Boolean(result[first].querySelector("[data-application-part]"));
       for (const [id, fresh] of Object.entries(result)) {
         const now = { inner: `${fresh.localName} ${this.isEditable} ${fresh.innerHTML}`, attributes: [...fresh.attributes].map((a) => /** @type {[string, string]} */ ([a.name, a.value])) };
         const live = find(content, id);
         // a part the frame has no place for now, as while the sheet is mini, is not drawn
-        if (id !== first && !find(next[first] ?? content, id)) continue;
+        if (framed && id !== first && !find(next[first] ?? content, id)) continue;
         const was = live && this.#drawn.get(live);
         // a new frame comes with empty places: every part in it is drawn
-        if (live && was?.inner === now.inner && (id === first || !next[first]) && agree(fresh, live)) {
+        if (live && was?.inner === now.inner && (!framed || id === first || !next[first]) && agree(fresh, live)) {
           // its own element may have changed, as a drawer folding does: that needs no redraw
           if (JSON.stringify(was.attributes) !== JSON.stringify(now.attributes)) {
             for (const [name] of was.attributes) if (!fresh.hasAttribute(name)) live.removeAttribute(name);

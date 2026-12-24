@@ -1,0 +1,5 @@
+<div class="sots-walk-who">
+  <b id="sots-walk-who">{{localize "SOTS-EXTRAS.Walk.Who"}}</b>
+  <select name="who" aria-labelledby="sots-walk-who">{{#each who.rows}}<option value="{{id}}" {{#if on}}selected{{/if}}>{{name}}</option>{{/each}}</select>
+  {{#if who.told}}<p class="sots-walk-told">{{who.told}}</p>{{/if}}
+</div>

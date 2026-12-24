@@ -1,0 +1,5 @@
+<fieldset class="sots-rules-sheets">
+  <legend>{{localize "SOTS-EXTRAS.Reference.Title"}}</legend>
+  <p class="sots-rules-hint">{{localize "SOTS-EXTRAS.Rules.Sheets"}}</p>
+  <ul>{{#each sheets}}<li><button type="button" data-action="openTable" data-table="{{id}}">{{title}}</button>{{#if changed}} <small>{{localize "SOTS-EXTRAS.Rules.TableChanged"}}</small>{{/if}}</li>{{/each}}</ul>
+</fieldset>

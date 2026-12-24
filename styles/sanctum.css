@@ -97,7 +97,7 @@
 }
 
 .sots-extras .sots-party-sanctum .sots-hall-more:disabled {
-  opacity: 0.5;
+  opacity: var(--sots-extras-shape-off);
   cursor: default;
 }
 

@@ -24,6 +24,7 @@
     "live-for": "node tools/live-for.mjs",
     "coverage:rules": "node tools/coverage.mjs",
     "lint:register": "node tools/lint-register.mjs",
+    "register:format": "node tools/register-format.mjs",
     "lint:names": "node tools/lint-names.mjs"
   },
   "devDependencies": {

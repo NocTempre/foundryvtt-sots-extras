@@ -1,0 +1,81 @@
+# The register
+
+`register/<book>.json` says where the importer reads each thing in the user's own PDF, and what it fills in. It holds
+places and neutral keys, never what the page says. The file in this repo is the copy that counts: edit it here.
+
+**Everything is found by its place. Write no pattern, no heading's wording and no phrase of a book in a register or in
+`scripts/importer/`.** `npm run lint:register` holds every row and op to the shape below.
+Still to move to the rows below: equipment, weapons, sections, chapters' hooks and adventures.
+
+A place holds because the importer takes one edition only: `book.pages`, `book.probe` and `pdfjs` are checked first.
+
+## Places
+
+Points from the page's top left; `y` is a line's baseline, as `pageRuns` gives it.
+
+| Place | Written | Means |
+| --- | --- | --- |
+| Box | `"box": {"x0", "y0", "x1", "y1"}` | the runs that start inside it, in reading order |
+| Boxes | `"boxes": [box, box]` | one text that runs on from box to box; a box may name another `page` |
+| Spot | `"page", "x", "y"` | the heading or paragraph whose first run starts there, within 2 points |
+| Word | `"word": 3` or `"word": [3, 7]` | those words of the place, counted from 0, the last one included; `[3, -1]` runs to the end; `[[3, 9], [14, 20]]` is two stretches |
+
+A line broken at a hyphen is one word. Two numbers joined by a dash ("4-6") are two words. Make a box tight first; count
+words only where one line holds more than one thing.
+
+## Ops
+
+An op is `{"op", "page"?, place, ...}`. With no `page` it reads its entry's or row's page; in a row, with no box either,
+it reads the paragraph at the row's spot.
+
+| Op | Gives |
+| --- | --- |
+| `text` | the words, one line a row; with `word`, those words as one line |
+| | `"whole": true` drops the hyphen that ends a line, for a narrow column that breaks words |
+| `name` | the words without the punctuation or brackets round them |
+| `number` | the first number, without its sign; `"signed": true` keeps it. Number words count ("two", "half", "twice", "no") |
+| `flag` | yes where anything is printed there |
+| `pick` | the module's own key in `key`, where anything is printed there: a choice, a band, a kind |
+| `bullets` | a list, an item a bullet |
+| `dots` | how many dots are filled, by the ink |
+| `mark` | the number nearest a drawn mark |
+
+An op that finds nothing leaves its field blank and the import says so. It never writes a default. A number is always
+read off the page, never written in the register; only a special's `does` may say 1 where the book says "one a use".
+
+## Rows
+
+Whatever a book has many of is a list, `rows`, such as `{"key": "clue12", "page": 350, "x": 54.2, "y": 118.4, "to": ["scene5"]}`:
+
+- `key` is neutral (letters, then a number) and unique in the book. Rows and entries name each other by key.
+- `id` is only for what an older release stamped otherwise: an import finds a thing by `id`, or else by `key`.
+- `page`, `x`, `y` is the spot where the row's own heading or paragraph starts. The row's text runs from there to the next
+  row's spot. A row with `"end": true` only ends the one before it.
+- Anything else is a field: an op, a key of another row, or a kind of the module's own.
+
+| Entry | Its rows | Fields |
+| --- | --- | --- |
+| `abilities`, `professions`, `allegiances`, `chapter` | sections of a text read in full | `ability` or `group`: the sheet's own key for it |
+| `equipment` | gear, Spheres, poisons, sicknesses | `fields`: an op for each field of the category; `weapon`: `modifier`, `tags` |
+| `weapons` | a table's rows | an op for each column |
+| `specials` | what foes can do | `name`, `cost`, `text`, `does`, `uses` |
+| `foes` | stat blocks | see below |
+| `adventure` | scenes, beats and clues, in the order printed, told apart by `is` | see below |
+
+**A stat block** has `boxes`, the parts of the pages it fills (they leave the running text), and an op for each thing it
+prints: `fields`, then the lists `attacks`, `specials`, `pools` and `notes`. A special names its row in the `specials`
+entry (`"special": "special4"`). What a special does is `does`: the module's own `stat` and `lasts`, with `n` an op, or the foe's own `"health"`,
+`"morale"` or `"modifier"`. `one` marks one person, not a sort; `many` how many its fight brings (`n`, `perHero`), and
+`called` the name it then has.
+
+**An adventure** is one entry each, however many a book has. Its rows say what they are in `is`: `scene` (`n`, `kind`,
+and `ins` and `outs`, the scenes before and after it), `beat` (`"place": true` for a room), `clue`, `reveal` (what the
+scene reveals) and `skip` (a sidebar or a map's lettering, told in no beat). A clue has `finders`, ops whose words are
+matched whole with an ability's, an ability group's or an Allegiance's name in the world; `general` where anyone finds
+it; `core`, `note`, `text` and `gm`, ops; `after`, the clue it follows; and `to`, the scenes and beats it leads to.
+
+A `layout` is measured once and shared by pages that look the same: `at` is where its first label stood, and each entry's
+own `at` where that label stands on its page.
+
+Measure with the pdf.js named in `pdfjs`, Foundry's own. `npm run register:format` writes one row or op a line, so two
+people's changes merge.

@@ -3,7 +3,7 @@
  * own settings: kept, read back on both seats, and left to the GM. Made-up
  * values.
  */
-import { call, expect, setting, test } from "./page.mjs";
+import { call, expect, test } from "./page.mjs";
 
 const RULES = "rules/rules.mjs";
 const STORE = "rules/table-store.mjs";
@@ -16,7 +16,7 @@ test("a value set by the GM reaches a player, and a blank one turns its automati
   expect(await call(gm, RULES, "needs", asked)).toMatchObject({ critMargin: 9, bestBonus: 4 });
   await expect.poll(() => call(player, RULES, "needs", asked)).toMatchObject({ critMargin: 9, bestBonus: 4 });
   await call(gm, RULES, "setRules", { critMargin: null });
-  expect(await setting(gm, "rules")).toEqual({ bestBonus: 4 });
+  expect(await call(gm, RULES, "rulesValues")).toEqual({ bestBonus: 4 });
   await expect.poll(() => call(player, RULES, "needs", asked)).toBeNull();
 });
 

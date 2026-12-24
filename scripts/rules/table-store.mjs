@@ -115,10 +115,10 @@ export const paletteIcon = (key) => String(getTable("palette").find((r) => r.key
 export const storedRules = () => /** @type {any} */ (game.settings)?.get(MODULE_ID, RULES_SETTING) ?? {};
 
 /**
- * Whether a row holds anything: a row of blanks is left out.
+ * Whether a row holds anything: a row of blanks and boxes not ticked is left out.
  * @param {Record<string, unknown>} row
  */
-const filled = (row) => Object.values(row).some((v) => (Array.isArray(v) ? v.length > 0 : v !== null));
+const filled = (row) => Object.values(row).some((v) => (Array.isArray(v) ? v.length > 0 : v !== null && v !== false));
 
 /**
  * A table's rows made whole, blank rows left out; a fixed table keeps its

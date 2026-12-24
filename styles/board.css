@@ -140,6 +140,15 @@
   display: revert;
 }
 
+/* a group's own name under the list it was picked from */
+.sots-extras .sots-group-pick {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.1875rem;
+  min-width: 0;
+}
+
 /* the odds, and by them the icon of best things in life */
 .sots-extras.sots-roll-dialog .sots-odds-row {
   display: flex;

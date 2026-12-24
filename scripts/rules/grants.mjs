@@ -7,9 +7,10 @@
  */
 import { linkPages } from "../importer/page-links.mjs";
 import { partyActor, partyHeroes, setMember } from "../party.mjs";
+import { CUSTOM } from "../pick-math.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { allegianceKey } from "../importer/allegiance.mjs";
-import { abilityGroups, groupColor, groupOf } from "../sheet/ability-groups.mjs";
+import { groupColor, groupOf } from "../sheet/ability-groups.mjs";
 import { boardHead } from "../sheet/board-parts.mjs";
 import { granted } from "../sheet/hero-journal.mjs";
 import { comeTo, landsOf } from "../sheet/lands.mjs";
@@ -20,7 +21,7 @@ import { wealthOf } from "../sheet/homes.mjs";
 import { reputeFrom } from "../sheet/life-math.mjs";
 import { heroRepute } from "../sheet/lifestyle.mjs";
 import { stackHtml } from "../sheet/stack.mjs";
-import { TEMPORARY, temporaries, temporariesOf, temporaryOf } from "../sheet/temporary.mjs";
+import { groupPick, TEMPORARY, temporaries, temporariesOf, temporaryOf } from "../sheet/temporary.mjs";
 import { changeRefresh, refreshPool } from "../sheet/pools.mjs";
 import { inTurn } from "../sheet/writes.mjs";
 import { bondsOf, endBonds } from "./bond.mjs";
@@ -144,7 +145,7 @@ function detail({ kind, pick = "", name = "" }) {
   if (kind in PICKS) return `<select data-g="pick" aria-label="${label}">${options(PICKS[kind], `Picks.${kind}`, pick)}</select>`;
   if (kind in OWES) return text("sots-grant-factions");
   if (kind === "aside") return text("sots-grant-lands");
-  if (kind === "temporary") return `${text("")}<select data-g="pick" aria-label="${esc(t("Group"))}">${abilityGroups().map((x) => `<option value="${esc(x.name)}" ${x.name === pick ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>`;
+  if (kind === "temporary") return `${text("")}${groupPick({ group: pick, field: 'data-g="pick"', own: 'data-g="own"', label: t("Group") })}`;
   const levels = getTable("lifestyle");
   // treasure for a life of one kind: its cost for each hero
   if (kind === "wealth" && levels.length) return `<select data-treasure aria-label="${label}"><option value="">${label}</option>${levels.map((l) => `<option value="${int(l.cost)}">${esc(l.name ?? "")} (${int(l.cost)})</option>`).join("")}</select>`;
@@ -198,7 +199,8 @@ function rowIn(row) {
   const value = (/** @type {string} */ key) => /** @type {HTMLInputElement|HTMLSelectElement|null} */ (row.querySelector(`[data-g="${key}"]`))?.value ?? "";
   const all = /** @type {HTMLInputElement|null} */ (row.querySelector('[data-g="all"]'))?.checked ?? true;
   const who = /** @type {HTMLInputElement[]} */ ([...row.querySelectorAll('[data-g="who"]:checked')]).map((el) => el.value);
-  return { kind: value("kind"), pick: value("pick"), name: value("name").trim(), n: Math.max(0, int(value("n"))), all, ...(all ? {} : { who }) };
+  const pick = value("pick");
+  return { kind: value("kind"), pick: pick === CUSTOM ? value("own").trim() || (game.i18n?.localize("SOTS-EXTRAS.Pick.Custom") ?? "") : pick, name: value("name").trim(), n: Math.max(0, int(value("n"))), all, ...(all ? {} : { who }) };
 }
 
 /**

@@ -550,8 +550,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
     const groups = placedIn.map((g) => ({
       ...g,
       folded: folded.has(g.group),
-      // a group of the hero's own (an Ancestry's) takes the palette's Ancestry colour
-      color: groupColor(g.group) || (g.printed ? "" : paletteColor("ancestry")),
+      color: groupColor(g.group),
       type: "investigativeAbility",
       rows: g.rows.map(({ item, ...r }) => ({ ...r, color: grantedColor({ ...r, item }), attacks: roleOf(item, MODULE_ID).hurts.length > 0, cap: capOf(item), over: capOf(item) !== null && r.rating > capOf(item), circles: circles(Math.max(CIRCLES.investigative, r.rating), r.rating, r.pool) })),
     }));

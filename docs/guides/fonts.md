@@ -1,8 +1,9 @@
 # Fonts
 
-The module shows its windows in the lettering of Swords of the Serpentine. You
-can have Foundry's own font instead, everywhere or for one kind of window. The
-choice is yours alone: every player makes their own, and nobody else sees it.
+The module shows its windows in the lettering of Swords of the Serpentine, unless
+the GM starts them in Foundry's own font in the [Style window](style-window.md).
+You can pick either, everywhere or for one kind of window. The choice is yours
+alone: every player makes their own, and nobody else sees it.
 
 ## Choose your fonts
 

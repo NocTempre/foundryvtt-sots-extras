@@ -1,6 +1,7 @@
 /**
  * Each user's choice of lettering: the books', or Foundry's own font, for the
- * whole module and, where they want it otherwise, for one kind of window. This
+ * whole module and, where they want it otherwise, for one kind of window. What
+ * a user has not chosen is as the GM starts it in the Style window. This
  * is its one home: one style element sets the faces, and every stylesheet, the
  * GUMSHOE theme and the scene map take theirs from it. A window of no kind
  * listed here follows the choice for everywhere, so a new one needs no work
@@ -8,6 +9,8 @@
  * and follows a change after.
  */
 import { MODULE_ID } from "./sheet/pack.mjs";
+import { STYLE_HOOK, styleOf } from "./style/style.mjs";
+import { faceFor } from "./style/style-math.mjs";
 import { words } from "./text.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -41,13 +44,19 @@ const KINDS = {
 /** @returns {Record<string, string>} the user's choices, by kind; one not made is absent */
 const chosen = () => /** @type {any} */ (game.settings?.get(MODULE_ID, FONTS)) ?? {};
 
-/** The style sheet for the user's choices: a kind follows everywhere until it has its own. */
+/**
+ * A lettering as custom properties, each with its full name.
+ * @param {string} id
+ */
+export const faceVars = (id) => Object.fromEntries(Object.entries(FACES[id] ?? {}).map(([k, v]) => [`--sots-extras-${k}`, v]));
+
+/** The style sheet for the user's choices. */
 function css() {
   const picked = chosen();
-  const face = (/** @type {string} */ of) => FACES[picked[of] ?? ""];
-  const all = face("all") ?? FACES.book;
-  const rule = (/** @type {string} */ selector, /** @type {Record<string, string>} */ f) => `${selector} { ${Object.entries(f).map(([k, v]) => `--sots-extras-${k}: ${v};`).join(" ")} }`;
-  return [rule("body", all), ...Object.entries(KINDS).map(([kind, selector]) => rule(selector, face(kind) ?? all))].join("\n");
+  const style = styleOf();
+  const face = (/** @type {string} */ of) => faceVars(faceFor(of, picked, style));
+  const rule = (/** @type {string} */ selector, /** @type {Record<string, string>} */ f) => `${selector} { ${Object.entries(f).map(([k, v]) => `${k}: ${v};`).join(" ")} }`;
+  return [rule("body", face("all")), ...Object.entries(KINDS).map(([kind, selector]) => rule(selector, face(kind)))].join("\n");
 }
 
 function dress() {
@@ -83,7 +92,7 @@ class FontsApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const row = (/** @type {string} */ kind, /** @type {{id: string, label: string}[]} */ options, /** @type {string} */ now) => ({ kind, label: t(`Kind.${kind}`), options: options.map((o) => ({ ...o, selected: o.id === now })) });
     return /** @type {any} */ ({
       hint: t("KindsHint"),
-      all: row("all", faces, picked.all ?? "book"),
+      all: row("all", [{ id: "", label: t("Start") }, ...faces], picked.all ?? ""),
       kinds: Object.keys(KINDS).map((kind) => row(kind, [{ id: "", label: t("Same") }, ...faces], picked[kind] ?? "")),
     });
   }
@@ -111,4 +120,5 @@ export function registerFonts() {
     });
     dress();
   });
+  Hooks.on(/** @type {any} */ (STYLE_HOOK), dress);
 }

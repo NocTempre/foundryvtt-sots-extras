@@ -1,0 +1,315 @@
+/**
+ * The Style window: every colour, icon, picture, shape and starting font of
+ * the module in one place, for the GM. A change shows at once in the preview
+ * beside it and nowhere else until it is saved for everyone; closing the
+ * window lets it go.
+ */
+import { MODULE_ID } from "../sheet/pack.mjs";
+import { pickWorldArt } from "../sheet/art-picker.mjs";
+import { iconHtml, iconSrc } from "../sheet/icons.mjs";
+import { abilityGroups } from "../sheet/ability-groups.mjs";
+import { seedOf } from "../rules/table-store.mjs";
+import { words } from "../text.mjs";
+import { changedKeys, groupKey, saveDraft, startingDraft, worldDraft } from "./style-draft.mjs";
+import { FACE_IDS, FONT_KINDS, PAGE, PICKS, SIZES, START, isColor, styleWarnings, wholeStyle } from "./style-math.mjs";
+import { previewHtml, previewVars } from "./style-preview.mjs";
+
+/** @typedef {import("./style-draft.mjs").Draft} Draft */
+/** @typedef {{near: string}|{read: true}} Warning */
+
+const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
+const t = words("Style");
+
+const TABS = /** @type {const} */ (["colours", "paper", "shapes"]);
+/** @typedef {typeof TABS[number]} Tab */
+
+/** The palette's rows in the groups the window shows; the ability groups and the tracks stand apart. */
+const MARKS = {
+  who: ["hero", "foe", "ally", "enemy", "ancestry", "spirit"],
+  points: ["corruption", "talent", "advance", "temporary", "wealth", "lifestyle", "refresh", "uses"],
+  page: ["ink", "turn", "good", "link"],
+};
+const TRACKS = /** @type {const} */ (["health", "morale"]);
+const BANDS = ["", "1", "2", "3"];
+const ART = /** @type {const} */ (["logo", "paper", "backdrop"]);
+/** The shapes in the order the window shows them. */
+const SHAPES = { boxes: ["box", "cut", "banner", "corner", "line", "frame"], sizes: ["pip", "gap"] };
+
+/** The tab a value is changed on. */
+function tabOf(/** @type {string} */ key) {
+  if (key.startsWith("art-") || Object.values(PAGE).some((group) => key in group)) return "paper";
+  return key in START ? "shapes" : "colours";
+}
+
+/** The window, for the GM. */
+export class StyleApp extends HandlebarsApplicationMixin(ApplicationV2) {
+  static DEFAULT_OPTIONS = /** @type {any} */ ({
+    id: "sots-extras-style",
+    classes: ["sots-extras", "sots-frame", "sots-style"],
+    window: { title: "SOTS-EXTRAS.Style.Title" },
+    position: { width: 1100, height: 708 },
+    actions: {
+      tab: StyleApp.#onTab,
+      restore: StyleApp.#onRestore,
+      restoreAll: StyleApp.#onRestoreAll,
+      shape: StyleApp.#onShape,
+      icon: StyleApp.#onIcon,
+      art: StyleApp.#onArt,
+      artOff: StyleApp.#onArtOff,
+      save: StyleApp.#onSave,
+    },
+  });
+
+  static PARTS = { main: { template: `modules/${MODULE_ID}/templates/style.hbs`, scrollable: [".sots-style-pane", ".sots-style-preview"] } };
+
+  #tab = /** @type {Tab} */ ("colours");
+  #draft = worldDraft();
+  #start = /** @type {Draft} */ (startingDraft());
+
+  /** The ability groups as the table orders them, by their keys in the draft. */
+  #groups() {
+    return abilityGroups().map((g) => ({ key: groupKey(g), name: g.name, abilities: g.abilities }));
+  }
+
+  /** The name of a colour. */
+  #nameOf(/** @type {string} */ key) {
+    const band = /^(?<track>health|morale)(?<n>\d)$/u.exec(key)?.groups;
+    if (band) return `${t(`Row.${band.track}`)}: ${t(`Band.${band.n}`)}`;
+    return this.#groups().find((g) => g.key === key)?.name ?? t(`Row.${key}`);
+  }
+
+  /** What is wrong with the draft's colours, by key. */
+  #warnings() {
+    const keys = [...TRACKS, ...this.#groups().map((g) => g.key), ...Object.values(MARKS).flat()];
+    const colors = (/** @type {Draft} */ from) => Object.fromEntries(keys.filter((key) => isColor(from[key])).map((key) => [key, String(from[key])]));
+    return styleWarnings(colors(this.#draft), colors(this.#start), wholeStyle(this.#draft));
+  }
+
+  #says(/** @type {Warning|undefined} */ warning, inside = false) {
+    if (!warning) return "";
+    const at = inside ? "Inside." : "";
+    return "near" in warning ? t(`${at}Near`, { name: this.#nameOf(warning.near) }) : t(`${at}Read`);
+  }
+
+  /** Whether a value, or its icon, is not as it starts; one with no start never is. */
+  #isChanged(/** @type {string} */ key) {
+    return [key, `icon-${key}`].some((k) => k in this.#start && this.#draft[k] !== this.#start[k]);
+  }
+
+  /** What the foot says of the unsaved changes, and the first of the warnings. */
+  #foot() {
+    const n = changedKeys(this.#draft, worldDraft()).length;
+    const warned = Object.entries(this.#warnings()).map(([key, warning]) => t("Warned", { name: this.#nameOf(key), warning: this.#says(warning, true) }));
+    const [first = "", ...more] = warned;
+    const says = n === 1 ? t("One") : t("Many", { n });
+    const warns = more.length > 0 ? t("More", { first, n: more.length }) : t("Only", { first });
+    return {
+      dirty: n > 0,
+      says: n > 0 ? says : "",
+      warns: n > 0 && first ? warns : "",
+      original: !Object.keys(this.#start).some((key) => this.#isChanged(key)),
+    };
+  }
+
+  #tabs() {
+    const unsaved = new Set(changedKeys(this.#draft, worldDraft()).map(tabOf));
+    return TABS.map((id) => ({ id, label: t(`Tab.${id}`), on: id === this.#tab, dirty: unsaved.has(id) }));
+  }
+
+  /** @override */
+  async _prepareContext(/** @type {any} */ options) {
+    const context = await super._prepareContext(options);
+    const draft = this.#draft;
+    const warnings = /** @type {Record<string, Warning>} */ (this.#warnings());
+    const base = (/** @type {string} */ key, name = this.#nameOf(key)) => ({ key, name, value: draft[key], changed: this.#isChanged(key) });
+    const row = (/** @type {string} */ key, /** @type {boolean} */ icons) => ({ ...base(key), warning: this.#says(warnings[key]), icons, icon: iconHtml(draft[`icon-${key}`]) });
+    const shape = (/** @type {string} */ key) => {
+      if (key in PICKS) return { ...base(key), options: PICKS[/** @type {keyof typeof PICKS} */ (key)].map((id) => ({ id, label: t(`Shape.${id}`), on: id === draft[key] })) };
+      return { ...base(key), ...SIZES[/** @type {keyof typeof SIZES} */ (key)] };
+    };
+    const group = (/** @type {string} */ id, /** @type {string[]} */ keys, icons = true) => ({ title: t(`Group.${id}`), rows: keys.map((key) => row(key, icons)) });
+    const fonts = words("Fonts");
+    return Object.assign(context, {
+      tabs: this.#tabs(),
+      foot: this.#foot(),
+      bands: BANDS.map((_, n) => t(`Band.${n}`)),
+      tracks: TRACKS.map((key) => ({ ...row(key, true), shades: BANDS.map((band) => row(`${key}${band}`, false)) })),
+      marks: [
+        [group("abilities", this.#groups().map((g) => g.key)), group("who", MARKS.who)],
+        [group("points", MARKS.points), group("page", MARKS.page)],
+      ],
+      pages: [["pages", "words"], ["screen", "windows"]].map((side) => side.map((id) => group(id, Object.keys(PAGE[id] ?? {}), false))),
+      title: row("title", false),
+      art: ART.map((id) => ({ id, name: t(`Art.${id}`), hint: t(`Art.${id}Hint`), path: draft[`art-${id}`] })),
+      shapes: Object.entries(SHAPES).map(([id, keys]) => ({ title: t(`Group.${id}`), rows: keys.map((key) => shape(key)) })),
+      fonts: FONT_KINDS.map((kind) => ({
+        ...base(`font-${kind}`, fonts(`Kind.${kind}`)),
+        options: [...(kind === "all" ? [] : [{ id: "", label: fonts("Same") }]), ...FACE_IDS.map((id) => ({ id, label: fonts(`Face.${id}`) }))].map((o) => ({ ...o, on: o.id === draft[`font-${kind}`] })),
+      })),
+    });
+  }
+
+  /** @override */
+  async _onFirstRender(/** @type {any} */ context, /** @type {any} */ options) {
+    await super._onFirstRender(context, options);
+    this.element.addEventListener("input", (event) => {
+      this.#onInput(/** @type {HTMLInputElement} */ (event.target));
+    });
+    // a pick or a finished colour draws the rows again, with their warnings
+    this.element.addEventListener("change", (event) => {
+      if (/** @type {HTMLElement} */ (event.target).dataset.key) void this.render();
+    });
+  }
+
+  /** @override */
+  async _onRender(/** @type {any} */ context, /** @type {any} */ options) {
+    await super._onRender(context, options);
+    this.#showPreview();
+  }
+
+  #showPreview() {
+    const vars = Object.entries(previewVars(this.#draft, seedOf("palette").map((r) => String(r.key))));
+    for (const el of /** @type {NodeListOf<HTMLElement>} */ (this.element.querySelectorAll(".sots-style-preview, .sots-style-pictures"))) for (const [name, value] of vars) el.style.setProperty(name, value);
+    const preview = this.element.querySelector(".sots-style-preview");
+    if (preview) preview.innerHTML = previewHtml(this.#draft, { groups: this.#groups(), health: t("Row.health"), morale: t("Row.morale") });
+  }
+
+  /** Follows a colour, a slider or a list while it is being changed, without drawing its field again. */
+  #onInput(/** @type {HTMLInputElement} */ field) {
+    const { key } = field.dataset;
+    if (!key) return;
+    const size = Object.entries(SIZES).find(([id]) => id === key)?.[1];
+    let value = /** @type {string|number} */ (field.value);
+    if (size) {
+      if (field.value === "") return;
+      value = Math.min(size.max, Math.max(size.min, Number(field.value)));
+    } else if (field.matches("input")) {
+      if (!isColor(field.value)) return;
+      value = field.value.toLowerCase();
+    }
+    this.#draft[key] = value;
+    for (const twin of /** @type {NodeListOf<HTMLInputElement>} */ (this.element.querySelectorAll(`[data-key="${CSS.escape(key)}"]`))) if (twin !== field) twin.value = String(value);
+    const row = /** @type {HTMLElement|null} */ (field.closest("[data-row]"));
+    row?.classList.toggle("is-changed", this.#isChanged(key));
+    if (isColor(value)) row?.style.setProperty("--sots-extras-dot", String(value));
+    this.#showPreview();
+    this.#showFoot();
+  }
+
+  /** Brings the foot and the tabs' dots up to date in place. */
+  #showFoot() {
+    const foot = this.#foot();
+    const set = (/** @type {string} */ at, /** @type {(el: any) => void} */ change) => {
+      const el = this.element.querySelector(at);
+      if (el) change(el);
+    };
+    set(".sots-style-count", (el) => (el.textContent = foot.says));
+    set(".sots-style-warns", (el) => (el.textContent = foot.warns));
+    set("[data-action=save]", (el) => (el.disabled = !foot.dirty));
+    set("[data-action=restoreAll]", (el) => (el.disabled = foot.original));
+    for (const { id, dirty } of this.#tabs()) set(`[data-tab="${id}"]`, (el) => el.classList.toggle("is-dirty", dirty));
+  }
+
+  /** Puts a value in the draft and draws the window again. */
+  #put(/** @type {string} */ key, /** @type {string} */ value) {
+    this.#draft[key] = value;
+    void this.render();
+  }
+
+  /**
+   * @this {StyleApp}
+   * @param {PointerEvent} _event
+   * @param {HTMLElement} target
+   */
+  static #onTab(_event, target) {
+    this.#tab = /** @type {Tab} */ (target.dataset.tab);
+    void this.render();
+  }
+
+  /**
+   * @this {StyleApp}
+   * @param {PointerEvent} _event
+   * @param {HTMLElement} target
+   */
+  static #onRestore(_event, target) {
+    const key = String(target.dataset.restore);
+    for (const k of [key, `icon-${key}`]) if (k in this.#start) this.#draft[k] = this.#start[k] ?? "";
+    void this.render();
+  }
+
+  /** @this {StyleApp} */
+  static #onRestoreAll() {
+    // a group of the GM's own has no original
+    for (const [key, value] of Object.entries(this.#start)) if (key in this.#draft) this.#draft[key] = value;
+    void this.render();
+  }
+
+  /**
+   * @this {StyleApp}
+   * @param {PointerEvent} _event
+   * @param {HTMLElement} target
+   */
+  static #onShape(_event, target) {
+    this.#put(String(target.dataset.shape), String(target.dataset.value));
+  }
+
+  /**
+   * Opens Foundry's file browser where the icon is.
+   * @this {StyleApp}
+   * @param {PointerEvent} _event
+   * @param {HTMLElement} target
+   */
+  static async #onIcon(_event, target) {
+    const key = `icon-${String(target.dataset.icon)}`;
+    const Picker = /** @type {any} */ (foundry).applications.apps.FilePicker.implementation;
+    await new Picker({
+      type: "image",
+      current: iconSrc(this.#draft[key]),
+      callback: (/** @type {string} */ path) => {
+        this.#put(key, path);
+      },
+    }).browse();
+  }
+
+  /**
+   * @this {StyleApp}
+   * @param {PointerEvent} _event
+   * @param {HTMLElement} target
+   */
+  static #onArt(_event, target) {
+    const where = /** @type {typeof ART[number]} */ (target.dataset.art);
+    void pickWorldArt(where, String(this.#draft[`art-${where}`]), async (path) => {
+      this.#draft[`art-${where}`] = path;
+      await this.render();
+    });
+  }
+
+  /**
+   * @this {StyleApp}
+   * @param {PointerEvent} _event
+   * @param {HTMLElement} target
+   */
+  static #onArtOff(_event, target) {
+    this.#put(`art-${String(target.dataset.art)}`, "");
+  }
+
+  /** @this {StyleApp} */
+  static async #onSave() {
+    await saveDraft(this.#draft);
+    await this.render();
+  }
+}
+
+/** Puts the window in the module's settings, for the GM. */
+export function registerStyleWindow() {
+  Hooks.once("init", () => {
+    game.settings?.registerMenu(MODULE_ID, "style", {
+      name: "SOTS-EXTRAS.Style.Title",
+      label: "SOTS-EXTRAS.Style.Open",
+      hint: "SOTS-EXTRAS.Style.Hint",
+      icon: "fa-solid fa-palette",
+      type: /** @type {any} */ (StyleApp),
+      restricted: true,
+    });
+  });
+}

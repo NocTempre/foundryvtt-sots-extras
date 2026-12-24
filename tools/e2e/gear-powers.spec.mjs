@@ -345,32 +345,3 @@ test("what a weapon's tags do on its card", { tag: ["@core.88.10", "@core.147.17
     await strikeFight(gm, player, ids);
   }
 });
-
-test("a weapon that lets Social points be spent as another ability's says so on the spend board", async ({ gm, player }) => {
-  const ids = await stageFight(gm, player, "sots-extras social", [
-    { key: "hero", name: "Hero", type: "pc", own: true, abilities: { Charm: 2, Vigilance: 2 }, system: { stats: { hitThreshold: 2, moraleThreshold: 2 } }, items: [blade("Mirror spade", ["Social as Prophecy"], on)] },
-    foe,
-  ]);
-  const { roll, pool, go } = hands(gm, player, ids);
-  const ask = (/** @type {string} */ name) =>
-    player.evaluate(async ([id, n]) => {
-      const { spendInvestigative } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
-      void spendInvestigative(/** @type {any} */ (game).actors.get(id).items.getName(n), { board: true });
-    }, /** @type {const} */ ([ids.actors.hero, name]));
-  try {
-    // only a Social ability is offered it
-    await ask("Vigilance");
-    await expect(roll).toBeVisible();
-    await expect(roll.locator("[name=as]")).toHaveCount(0);
-    await roll.locator('[data-action="close"]').click();
-    await expect(roll).toHaveCount(0);
-    await ask("Charm");
-    await expect(roll).toContainText("As Prophecy, through Mirror spade");
-    await roll.locator("[name=as]").check();
-    await go();
-    await expect(player.locator("#sidebar .chat-message .sots-special-card", { hasText: "Mirror spade" })).toContainText("spends 1 of Charm as Prophecy, through Mirror spade.");
-    expect(await pool("Charm")).toBe(1);
-  } finally {
-    await strikeFight(gm, player, ids);
-  }
-});

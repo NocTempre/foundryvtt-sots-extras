@@ -250,9 +250,7 @@
             "Title": "Abilities a new hero gets in it",
             "key": "Key",
             "name": "Name"
-          },
-          "color": "Colour of its dots",
-          "icon": "Icon (a game-icons name or an image path)"
+          }
         },
         "difficulty": {
           "Title": "Difficulty quick reference",
@@ -304,11 +302,7 @@
           "Row3": "Out of the scene"
         },
         "palette": {
-          "Title": "Sheet colours",
-          "key": "Key",
-          "label": "Marks",
-          "color": "Colour",
-          "icon": "Icon (game-icons name or image path)"
+          "Title": "Sheet colours"
         },
         "heroTemplates": {
           "Title": "Templates for new heroes",
@@ -1113,7 +1107,11 @@
       "RechargeHint": "Recharge {item} with Refresh tokens ({n})",
       "Tokens": "Tokens from {pool}",
       "NoTokens": "No party pool holds {n} tokens.",
-      "Recharged": "{name} recharges {item} with {n} from {pool}."
+      "Recharged": "{name} recharges {item} with {n} from {pool}.",
+      "Plain": "Use {item}",
+      "RechargeWealth": "Recharge {item} by giving away {n} Wealth",
+      "RechargedWealth": "{name} gives away {n} Wealth and recharges {item}.",
+      "NoWealth": "{name} doesn't have {n} Wealth to give away."
     },
     "Frenzy": {
       "Calls": "{name} is hurt, and {item} calls for blood.",
@@ -1187,6 +1185,31 @@
       "Animal": "Animal",
       "Pool": "{ability} of {name}",
       "Hint": "Bonded animal: {n} (SotS p. 32)."
+    },
+    "Ranks": {
+      "Title": "Ranks and points",
+      "Add": "Add",
+      "Any": "Any {group}",
+      "ReputeHint": "Below 0 for low Repute",
+      "Field": {
+        "kind": "What it does",
+        "from": "Ability it changes",
+        "to": "Ability it gives",
+        "n": "How much"
+      },
+      "Kind": {
+        "counts": "Ranks count as",
+        "spends": "Points may be spent as",
+        "rank": "Lends ranks",
+        "points": "A use gives points",
+        "repute": "Repute while worn"
+      },
+      "Says": {
+        "counts": "{from} as {to}",
+        "rank": "{to} +{n}",
+        "low": "low Repute {n}",
+        "high": "high Repute {n}"
+      }
     }
   }
 }

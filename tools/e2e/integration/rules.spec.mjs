@@ -61,7 +61,8 @@ test("every value and table cell of the rules has a field the GM can type in", a
     for (const spec of /** @type {any[]} */ (Object.values(TABLES))) {
       for (const [r] of getTable(spec.id).entries()) {
         for (const c of columnsOf(spec)) {
-          if (spec.none?.[c.key]?.includes(r)) continue;
+          // the Style window has the field for a styled column
+          if (spec.none?.[c.key]?.includes(r) || spec.styled?.includes(c.key)) continue;
           const cell = `tables.${spec.id}.${r}.${c.key}`;
           names.push(...(c.type === "list" ? c.items.map((/** @type {any} */ i) => `${cell}.0.${i.key}`) : [cell]));
         }

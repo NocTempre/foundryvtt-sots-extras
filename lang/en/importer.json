@@ -132,6 +132,7 @@
         "Reading": "Only to read, on their own site",
         "Choose": "Choose articles",
         "Visit": "Visit the site",
+        "TakeOut": "Take these articles out",
         "Listing": "Reading the articles of {site}…",
         "Failed": "{site} did not answer. Try again later.",
         "Picked": "{n} of {of} picked",

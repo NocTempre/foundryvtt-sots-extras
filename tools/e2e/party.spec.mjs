@@ -52,6 +52,19 @@ test("the Party sheet shows who covers what, and is the scene screen's party", a
     // a long row keeps to its column, its count beside it
     await expect(row("Warfare").locator("td").nth(2).locator("b")).toHaveText("11");
     expect(await grid.locator("td button").evaluateAll((all) => all.filter((e) => e.scrollWidth > e.clientWidth).length), "pips stay in their column").toBe(0);
+    const middles = await grid.locator("td .sots-pip-row > span").evaluateAll((all) => all.map((e) => {
+      const pips = [...e.children].map((p) => p.getBoundingClientRect());
+      const [left, right] = [Math.min(...pips.map((p) => p.left)), Math.max(...pips.map((p) => p.right))];
+      const cell = /** @type {HTMLElement} */ (e.closest("td button")).getBoundingClientRect();
+      return e.parentElement?.querySelector("b") ? 0 : Math.abs(left + right - cell.left - cell.right) / 2;
+    }));
+    expect(Math.max(...middles), "pips stand in the middle of their column").toBeLessThan(1);
+    // the heroes' names stay while the abilities scroll under them
+    const top = () => grid.evaluate((e) => Math.round(/** @type {HTMLElement} */ (e.querySelector("thead th")).getBoundingClientRect().top - e.getBoundingClientRect().top));
+    expect(await grid.evaluate((e) => { e.scrollTop = e.scrollHeight; return e.scrollTop; })).toBeGreaterThan(100);
+    expect(await top()).toBe(0);
+    await sheet.screenshot({ path: "aia-tmp/shots/party/scrolled.png" });
+    await grid.evaluate((e) => { e.scrollTop = 0; });
     // an ability of a hero's own group stands under that group's name
     await expect(grid.locator("tbody", { has: gm.locator('.sots-party-group th:text-is("Made-up folk")') }).locator("tr:not(.sots-party-group) th")).toHaveText(["Made-up gills"]);
     await expect(row("Charm")).not.toHaveClass(/is-uncovered/);

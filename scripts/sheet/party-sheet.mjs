@@ -90,6 +90,9 @@ export class PartySheet extends KeepsTyping(HandlebarsApplicationMixin(ActorShee
   /** The temporary ability whose Custom group waits for its name. */
   #custom = "";
 
+  /** The temporary ability just added, until it is drawn. */
+  #added = "";
+
   get locked() {
     return Boolean(/** @type {any} */ (this.document).getFlag(MODULE_ID, LOCK));
   }
@@ -281,6 +284,12 @@ export class PartySheet extends KeepsTyping(HandlebarsApplicationMixin(ActorShee
     // whoever may only look at the party may still open what it shows, and spend their own hero's points
     for (const el of /** @type {NodeListOf<HTMLButtonElement>} */ (this.element.querySelectorAll(".sots-party-page button:not([data-action=moveSanctum])"))) el.disabled = false;
     this.#fit();
+    // one just added comes whole into view, its name ready to be typed over
+    const added = this.#added && this.element.querySelector(`[data-temporary="${this.#added}"]`);
+    if (!added) return;
+    this.#added = "";
+    added.scrollIntoView({ block: "nearest" });
+    /** @type {HTMLInputElement|null} */ (added.querySelector("[data-field=name]"))?.select();
   }
 
   /** @override */
@@ -351,8 +360,8 @@ export class PartySheet extends KeepsTyping(HandlebarsApplicationMixin(ActorShee
   /** @this {PartySheet} */
   static async #onAddTemporary() {
     if (!this.isEditable) return;
-    await /** @type {any} */ (this.document).setFlag(MODULE_ID, TEMPORARY, add(TEMPORARY, this.#temporary, foundry.utils.randomID(), { name: game.i18n?.localize("SOTS-EXTRAS.Temporary.New"), ranks: 1 }));
-    /** @type {HTMLInputElement|undefined} */ (Array.from(this.element.querySelectorAll("[data-temporary] [data-field=name]")).at(-1))?.select();
+    this.#added = foundry.utils.randomID();
+    await /** @type {any} */ (this.document).setFlag(MODULE_ID, TEMPORARY, add(TEMPORARY, this.#temporary, this.#added, { name: game.i18n?.localize("SOTS-EXTRAS.Temporary.New"), ranks: 1 }));
   }
 
   /** Takes one off the list, after asking where heroes have ranks of it: those go too. */

@@ -32,7 +32,7 @@ test("party: add an ability for one adventure, and take ranks of it", async ({ g
   await walkGuide(gm, "party", "add-an-ability-for-one-adventure");
   await expect.poll(() => gm.evaluate((name) => /** @type {any} */ (game).actors.getName(name).getFlag("sots-extras", "temporary").map((/** @type {any} */ e) => [e.name, e.ranks]), PARTY)).toEqual([["Example rafting", 4]]);
   // the sheet drawn again stays where the GM was writing
-  await expect(gm.locator(".sots-party [data-temporary] input[data-field=name]")).toBeInViewport();
+  await expect(gm.locator(".sots-party [data-temporary]")).toBeInViewport({ ratio: 0.99 });
   await walkGuide(player, "party", "take-ranks-of-it");
   await expect.poll(() => gm.evaluate((name) => /** @type {any} */ (game).actors.getName(name).items.getName("Example rafting")?.system.rating, HERO)).toBe(2);
   await expect(gm.locator(".sots-party [data-temporary] small")).toHaveText("2 of 4 left");

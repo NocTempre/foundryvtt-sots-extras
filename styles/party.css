@@ -79,6 +79,9 @@
   border-spacing: 0;
   background: none;
   table-layout: fixed;
+
+  /* Foundry clips a table, and a head stays only at the top of what clips it */
+  overflow: visible;
 }
 
 .sots-extras .sots-party-page thead,
@@ -121,6 +124,7 @@
   text-align: left;
 }
 
+.sots-extras .sots-party-shape button,
 .sots-extras .sots-party-page button {
   all: unset;
   cursor: pointer;
@@ -146,6 +150,15 @@
   border: 0;
   object-fit: cover;
   object-position: top;
+}
+
+/* a gap on both sides of a pip: the empty places of a line of ten would push a short row off the middle */
+.sots-extras .sots-party-page .sots-pip-row > span {
+  column-gap: 0;
+}
+
+.sots-extras .sots-party-page .sots-pip:not(.is-ringed) {
+  margin-inline: calc(var(--sots-extras-space-2) / 2);
 }
 
 /* a column too narrow for ten pips and their count has five to a line, and the count under them where it must */
@@ -271,6 +284,7 @@
   border-top: 0;
 }
 
+.sots-extras .sots-party-shape button:focus-visible,
 .sots-extras .sots-party-page button:focus-visible {
   outline: 2px solid var(--sots-extras-focus);
   outline-offset: 1px;

@@ -39,14 +39,14 @@ const heroOf = (/** @type {any} */ actor) => ({ allegiances: sheetOf(actor).alle
 const maySpend = (/** @type {any} */ actor, /** @type {Kind} */ kind) => (game.user?.isGM ? true : Boolean(actor.isOwner) && !isAgainst(kind));
 
 /**
- * One kind's pips: in the Allies' colour or the Enemies', a minus on those against the heroes; one that is gone once used is a use's, in a ring of that colour.
+ * One kind's pips: in the Allies' colour or the Enemies'; one that is gone once used is a use's, in a ring of that colour.
  * @param {{kind: Kind, now: number, most: number}} points
  * @param {string} label
  */
 function kindPips({ kind, now, most }, label) {
-  const [against, once] = [isAgainst(kind), isOneUse(kind)];
-  const color = paletteColor(against ? "enemy" : "ally");
-  return pipsHtml({ rating: most, pool: now, against, once, label, ...(once ? { ring: color } : { color }) });
+  const once = isOneUse(kind);
+  const color = paletteColor(isAgainst(kind) ? "enemy" : "ally");
+  return pipsHtml({ rating: most, pool: now, once, label, ...(once ? { ring: color } : { color }) });
 }
 
 /**

@@ -152,7 +152,7 @@ export function lifeContext(app) {
     open,
     levels: all.map((l) => {
       const gives = reputeFrom(l.repute);
-      return { ...l, on: l.n === at, says: reputeName(gives.kind), pips: gives.most ? pipsHtml({ rating: gives.most, pool: gives.most, color: reputeColor(gives.kind), against: gives.kind === "low", label: `${reputeName(gives.kind)} ${gives.most}` }) : "" };
+      return { ...l, on: l.n === at, says: reputeName(gives.kind), pips: gives.most ? pipsHtml({ rating: gives.most, pool: gives.most, color: reputeColor(gives.kind), label: `${reputeName(gives.kind)} ${gives.most}` }) : "" };
     }),
     own: own && !pick ? String(sheet.lifestyleOwn ?? "") : "",
     ownPicked: own,

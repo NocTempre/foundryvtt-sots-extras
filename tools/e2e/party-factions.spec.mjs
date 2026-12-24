@@ -36,7 +36,7 @@ test("the party's Factions tab shows where every hero stands, and spends from th
       const page = await JournalEntry.create({ name: guild });
       const hero = (/** @type {string} */ name, /** @type {object} */ ownership, /** @type {object} */ sheet) => Actor.create({ name, type: "pc", ownership, flags: { "sots-extras": { sheet } } });
       const a = await hero(one, { default: 2 }, { lifestyleLevel: 1, allegiances: [{ id: "a", name: "Rope makers", side: "against", rating: 2, pool: 1 }, { id: "b", name: "Rope makers", side: "for", rating: 1, pool: 1 }, { id: "c", name: "Bell ringers", side: "against", rating: 0, pool: 0, unranked: 2 }] });
-      const b = await hero(two, { default: 2, [String(owner)]: 3 }, { lifestyleLevel: 2, allegiances: [{ id: "a", name: "Rope makers", side: "for", rating: 2, pool: 2, unranked: 1 }, { id: "b", name: "Bell ringers", side: "against", rating: 1, pool: 1 }] });
+      const b = await hero(two, { default: 2, [String(owner)]: 3 }, { lifestyleLevel: 2, allegiances: [{ id: "a", name: "Rope makers", side: "for", rating: 2, pool: 2, unranked: 1 }, { id: "b", name: "Bell ringers", side: "against", rating: 1, pool: 1 }, { id: "c", name: "Rope makers", side: "against", rating: 0, pool: 0, unranked: 1 }] });
       return { ids: [a.id, b.id], uuid: page.uuid };
     }, /** @type {const} */ ([ONE, TWO, GUILD, user, was.rules]));
     const made = await makeAdventure(gm, NAME, [{ n: 1, title: "Made-up quay", clues: [{ key: "friend", text: "A made-up friend talks.", allegiances: [uuid] }] }]);
@@ -67,6 +67,8 @@ test("the party's Factions tab shows where every hero stands, and spends from th
     await expect(points("Rope makers", 0, "enemy").locator(".sots-pip")).toHaveCount(2);
     await expect(full("Rope makers", 0, "enemy")).toHaveCount(1);
     await expect(points("Rope makers", 1, "favor").locator(".sots-pip.is-use.is-ringed")).toHaveCount(1);
+    // a Favor and a Grudge with one faction stand side by side
+    await expect(points("Rope makers", 1, "grudge").locator(".sots-pip.is-use.is-ringed")).toHaveCount(1);
     await expect(points("Bell ringers", 0, "grudge").locator(".sots-pip.is-use.is-ringed")).toHaveCount(2);
     await expect(points("High and low Repute", 0, "low").locator(".sots-pip")).toHaveCount(2);
     await expect(row("Rope makers")).not.toHaveClass(/is-uncovered/u);

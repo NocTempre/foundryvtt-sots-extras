@@ -43,6 +43,12 @@ function choices(heroes) {
   return all;
 }
 
+/** Who among the heroes can pay for a move, in words; nothing while the rules values ask for no Lifestyle. */
+function movers(/** @type {string[]} */ rich) {
+  if (!rulesNow().wealth) return "";
+  return `${rich.length ? t("MayMove", { names: listOf(rich), life: richLife() }) : t("NoMove", { life: richLife() })} `;
+}
+
 /**
  * What the tab shows; null while the rule is off.
  * @param {any} party
@@ -76,8 +82,8 @@ export function sanctumContext(party, heroes, shapes) {
     pips: pipsHtml({ rating: s.points, pool: s.points, color: slate, label: t("Points", { n: s.points }) }),
     people: [...heroes, ...guests].map((/** @type {any} */ a) => ({ id: a.id, name: a.name, on: s.here.includes(a.id), guest: guests.includes(a) })),
     groups: groups.filter((g) => g.rows.length),
-    move: `${rich.length ? t("MayMove", { names: listOf(rich), life: richLife() }) : t("NoMove", { life: richLife() })} ${t("Back", { n: putSoFar(s) })}`,
-    mayMove: rich.length > 0 || game.user?.isGM,
+    move: `${movers(rich)}${t("Back", { n: putSoFar(s) })}`,
+    mayMove: rich.length > 0 || !rulesNow().wealth || game.user?.isGM,
   };
 }
 

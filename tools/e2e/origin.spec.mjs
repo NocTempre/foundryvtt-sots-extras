@@ -45,7 +45,11 @@ test("an origin item keeps its links and stands on the hero sheet once dropped",
       const transfer = new DataTransfer();
       transfer.setData("text/plain", JSON.stringify(data));
       sheet.element.querySelector(`[data-drop=${zone}]`).dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: transfer }));
-      for (let i = 0; i < 20; i++) await new Promise((r) => setTimeout(r, 50));
+      for (let i = 0; i < 20; i++) {
+        await new Promise((r) => {
+          setTimeout(r, 50);
+        });
+      }
     };
     await drop("attacks", { type: "JournalEntry", uuid: entry.uuid });
     await drop("attacks", { type: "Item", uuid: attack.uuid });
@@ -65,7 +69,11 @@ test("an origin item keeps its links and stands on the hero sheet once dropped",
     const g = /** @type {any} */ (game);
     for (const app of [...foundry.applications.instances.values()]) if (app instanceof foundry.applications.api.DocumentSheetV2) await app.close();
     const pc = await /** @type {any} */ (foundry.documents.Actor).create({ name, type: "pc" });
-    for (let i = 0; i < 100 && pc.items.size < 35; i++) await new Promise((r) => setTimeout(r, 100));
+    for (let i = 0; i < 100 && pc.items.size < 35; i++) {
+      await new Promise((r) => {
+        setTimeout(r, 100);
+      });
+    }
     await pc.sheet.render({ force: true, position: { left: 10, top: 10, width: 900, height: 1000 } });
     await pc.sheet._onDropItem(new DragEvent("drop"), g.items.get(id));
   }, /** @type {const} */ ([NAME, ids.origin]));

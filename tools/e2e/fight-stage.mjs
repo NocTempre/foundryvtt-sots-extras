@@ -32,9 +32,13 @@ export async function stageFight(gm, player, name, people) {
       const actor = await F.documents.Actor.create({ name: `${name} ${p.key}`, type: p.type, system: p.system ?? {}, flags: p.flags ?? {}, ownership: { default: 0, ...(p.own ? { [String(user)]: 3 } : {}) }, items: p.type === "npc" ? p.items ?? [] : [] });
       if (p.type === "pc") {
         // a hero's own items arrive after it does
-        for (let i = 0; i < 100 && actor.items.size < 35; i++) await new Promise((r) => setTimeout(r, 100));
+        for (let i = 0; i < 100 && actor.items.size < 35; i++) {
+          await new Promise((r) => {
+            setTimeout(r, 100);
+          });
+        }
         if (p.items) await actor.createEmbeddedDocuments("Item", p.items);
-        await actor.updateEmbeddedDocuments("Item", Object.entries(p.abilities ?? {}).map(([k, n]) => ({ _id: actor.items.find((/** @type {any} */ i) => i.name === k && /Ability$/.test(i.type)).id, "system.rating": n, "system.pool": n, "system.max": Math.max(15, Number(n)) })));
+        await actor.updateEmbeddedDocuments("Item", Object.entries(p.abilities ?? {}).map(([k, n]) => ({ "_id": actor.items.find((/** @type {any} */ i) => i.name === k && i.type.endsWith("Ability")).id, "system.rating": n, "system.pool": n, "system.max": Math.max(15, Number(n)) })));
         if (p.system) await actor.update({ system: p.system });
       }
       actors[p.key] = actor.id;
@@ -57,10 +61,10 @@ export async function stageFight(gm, player, name, people) {
   const made = { ...ids, was };
   try {
     await seeFight(gm, player, ids.scene, people.length);
-  } catch (e) {
+  } catch (error) {
     // a fight that never came on screen is not left for the next spec to find
-    await strikeFight(gm, player, made).catch(() => {});
-    throw e;
+    await strikeFight(gm, player, made).catch(() => undefined);
+    throw error;
   }
   return made;
 }
@@ -74,7 +78,10 @@ export async function giveFirst(gm, name) {
   const steps = gm.locator("#sots-extras-carousel .sots-opening");
   const card = gm.locator("#sidebar #chat .chat-message .sots-pass-card [data-sots-pass]:enabled", { hasText: name }).last();
   await expect(steps.or(card).first()).toBeAttached();
-  if (!(await steps.count())) return card.click();
+  if (!(await steps.count())) {
+    await card.click();
+    return;
+  }
   await steps.locator("[data-open-do=step][data-n='2']").first().click();
   await steps.locator("[data-open-do=first]", { hasText: name }).first().click();
   await steps.locator("[data-open-do=start]").click();
@@ -91,13 +98,25 @@ export async function giveFirst(gm, name) {
 async function seeFight(gm, player, scene, turns) {
   for (const page of [gm, player]) {
     // what Foundry and the system ask of a new world is not over the fight
-    await page.evaluate(async () => { const F = /** @type {any} */ (foundry); for (const app of [...F.applications.instances.values()]) if (app instanceof F.applications.api.DocumentSheetV2 || app instanceof F.applications.api.DialogV2) await app.close(); });
+    await page.evaluate(async () => {
+      const F = /** @type {any} */ (foundry);
+      for (const app of [...F.applications.instances.values()]) if (app instanceof F.applications.api.DocumentSheetV2 || app instanceof F.applications.api.DialogV2) await app.close();
+    });
     await page.waitForFunction((id) => /** @type {any} */ (globalThis).canvas.ready && /** @type {any} */ (globalThis).canvas.scene?.id === id, scene);
     await expect(page.locator("#sots-extras-carousel .sots-carousel-turn")).toHaveCount(turns);
     await expect(page.locator("#sots-extras-carousel.is-large")).toBeVisible();
     // with tokens left over, the scene's window comes after the scene: they are kept, or it asks again at the next one earned
-    if (await page.evaluate(async () => Boolean(/** @type {any} */ (game).user.isGM && (await import(new URL("/modules/sots-extras/scripts/rules/refresh.mjs", location.href).href)).unused()))) await page.locator("#sots-extras-refresh-panel").waitFor({ timeout: 3000 }).then(() => page.evaluate(async () => { await (await import(new URL("/modules/sots-extras/scripts/rules/refresh.mjs", location.href).href)).endScene(true); await /** @type {any} */ (foundry).applications.instances.get("sots-extras-refresh-panel")?.close(); })).catch(() => {});
-    await page.evaluate(() => { const ui = /** @type {any} */ (globalThis).ui; ui.sidebar.expand?.(); ui.sidebar.changeTab("chat", "primary"); });
+    if (await page.evaluate(async () => Boolean(/** @type {any} */ (game).user.isGM && (await import(new URL("/modules/sots-extras/scripts/rules/refresh.mjs", location.href).href)).unused()))) {
+      await page.locator("#sots-extras-refresh-panel").waitFor({ timeout: 3000 }).then(() => page.evaluate(async () => {
+        await (await import(new URL("/modules/sots-extras/scripts/rules/refresh.mjs", location.href).href)).endScene(true);
+        await /** @type {any} */ (foundry).applications.instances.get("sots-extras-refresh-panel")?.close();
+      })).catch(() => undefined);
+    }
+    await page.evaluate(() => {
+      const ui = /** @type {any} */ (globalThis).ui;
+      ui.sidebar.expand?.();
+      ui.sidebar.changeTab("chat", "primary");
+    });
   }
 }
 
@@ -108,17 +127,26 @@ async function seeFight(gm, player, scene, turns) {
  * @param {Awaited<ReturnType<typeof stageFight>>} ids
  */
 export async function strikeFight(gm, player, ids) {
-  await player.evaluate(() => { for (const x of [.../** @type {any} */ (game).user.targets]) x.setTarget(false, { releaseOthers: false }); });
+  await player.evaluate(() => {
+    for (const x of [.../** @type {any} */ (game).user.targets]) x.setTarget(false, { releaseOthers: false });
+  });
   await gm.evaluate(async (got) => {
     const g = /** @type {any} */ (game);
     for (const [k, v] of Object.entries(got.was.settings)) await g.settings.set("sots-extras", k, v);
     await g.combats.get(got.combat)?.delete();
     // each seat draws its tokens again without their turn marks: core breaks if the scene goes first
-    await new Promise((r) => setTimeout(r, 1000));
+    await new Promise((r) => {
+      setTimeout(r, 1000);
+    });
     if (got.was.scene) await g.scenes.get(got.was.scene)?.activate();
     else await g.scenes.active?.update({ active: false });
   }, ids);
-  for (const page of [gm, player]) await page.waitForFunction(([id, had]) => { const c = /** @type {any} */ (globalThis).canvas; return had ? c.ready && c.scene?.id !== id : !c.ready && !c.scene; }, [ids.scene, ids.was.scene]);
+  for (const page of [gm, player]) {
+    await page.waitForFunction(([id, had]) => {
+      const c = /** @type {any} */ (globalThis).canvas;
+      return had ? c.ready && c.scene?.id !== id : !c.ready && !c.scene;
+    }, [ids.scene, ids.was.scene]);
+  }
   await gm.evaluate(async (got) => {
     const g = /** @type {any} */ (game);
     await g.scenes.get(got.scene)?.delete();
@@ -160,7 +188,9 @@ export async function dragCoin(page, coin, to) {
  */
 export const aimAt = async (page, uuid) => {
   await page.waitForFunction(() => /** @type {any} */ (globalThis).canvas.tokens.placeables.every((/** @type {any} */ x) => x.targetArrows));
-  await page.evaluate((id) => { for (const x of /** @type {any} */ (globalThis).canvas.tokens.placeables) x.setTarget(x.document.uuid === id, { releaseOthers: false }); }, uuid);
+  await page.evaluate((id) => {
+    for (const x of /** @type {any} */ (globalThis).canvas.tokens.placeables) x.setTarget(x.document.uuid === id, { releaseOthers: false });
+  }, uuid);
 };
 
 /** What is Best in Life?, four made-up answers for a hero, and what one adds to a roll. */

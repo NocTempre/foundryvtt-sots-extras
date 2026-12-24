@@ -18,5 +18,5 @@ export function byScene(clues) {
   }
   return [...groups.entries()]
     .sort(([a], [b]) => (a ?? Infinity) - (b ?? Infinity))
-    .map(([scene, list]) => ({ scene, clues: list.sort((x, y) => x.name.localeCompare(y.name)) }));
+    .map(([scene, list]) => ({ scene, clues: list.toSorted((x, y) => x.name.localeCompare(y.name)) }));
 }

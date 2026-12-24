@@ -21,7 +21,7 @@ export const filesIn = (dir, ending = "") =>
   fs.readdirSync(path.join(ROOT, dir), { recursive: true, withFileTypes: true })
     .filter((e) => e.isFile() && e.name.endsWith(ending))
     .map((e) => path.relative(ROOT, path.join(e.parentPath, e.name)).split(path.sep).join("/"))
-    .sort();
+    .sort((x, y) => (x < y ? -1 : Number(x > y)));
 
 /** @type {Map<string, ts.SourceFile>} */
 const parsed = new Map();
@@ -40,7 +40,9 @@ export function parse(/** @type {string} */ file) {
  */
 export function walk(node, visit) {
   visit(node);
-  ts.forEachChild(node, (child) => walk(child, visit));
+  ts.forEachChild(node, (child) => {
+    walk(child, visit);
+  });
 }
 
 /** Where a node stands, as `file:line`. */

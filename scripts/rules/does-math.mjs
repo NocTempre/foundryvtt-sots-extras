@@ -149,7 +149,10 @@ export function withStanding(now, rows) {
       const path = key.slice(NOW.length + 1).split(".");
       const last = String(path.pop());
       let at = out;
-      for (const p of path) at = at[p] ??= {};
+      for (const p of path) {
+        at[p] ??= {};
+        at = at[p];
+      }
       const was = Number(at[last]) || 0;
       at[last] = value === true ? true : type === "add" ? was + Number(value) : Math.max(was, Number(value));
     }

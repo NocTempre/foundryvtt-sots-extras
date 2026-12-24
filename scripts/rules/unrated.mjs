@@ -29,5 +29,6 @@ export const unratedLoss = (actor, rating) => (rating > 0 || readyNow(actor) ? 0
 export function placedByGM(actor) {
   if (actor?.type !== "pc" || typeof rulesValues().unratedDamage !== "number" || readyNow(actor)) return false;
   const attacks = actor.items.filter((/** @type {any} */ i) => roleOf(i, MODULE_ID).hurts.length > 0);
-  return attacks.length > 0 && !attacks.some((/** @type {any} */ i) => Number(i.system.rating) > 0);
+  const ranked = attacks.filter((/** @type {any} */ i) => Number(i.system.rating) > 0);
+  return attacks.length > 0 && ranked.length === 0;
 }

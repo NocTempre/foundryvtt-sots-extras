@@ -39,7 +39,11 @@ export const test = base.extend(/** @type {import("@playwright/test").Fixtures<{
       await g.settings.set("sots-extras", "rules", rules);
       const pc = await Actor.create({ name: hero, type: "pc", ownership: { default: 0, [String(owner)]: 3 } });
       // the system fills a new hero from its packs after the create returns
-      for (let i = 0; i < 100 && pc.items.size < 35; i++) await new Promise((r) => setTimeout(r, 100));
+      for (let i = 0; i < 100 && pc.items.size < 35; i++) {
+        await new Promise((r) => {
+          setTimeout(r, 100);
+        });
+      }
       for (const [ability, rating, pool] of /** @type {[string, number, number][]} */ ([["Health", 8, 1], ["Morale", 8, 4], ["Athletics", 6, 2], ["Bind Wounds", 4, 4], ["Charm", 3, 1], ["Leechcraft", 2, 2], ["Corruption", 3, 3]])) await pc.items.getName(ability).update({ "system.rating": rating, "system.pool": pool });
       await pc.update({ "flags.sots-extras.sheet": { wealth: 5 } });
       const npc = await Actor.create({ name: foe, type: "npc" });
@@ -54,7 +58,13 @@ export const test = base.extend(/** @type {import("@playwright/test").Fixtures<{
       await player.waitForFunction((n) => /** @type {any} */ (globalThis).game.messages.size >= n, said);
       for (const page of [gm, player]) await cardsIn(page);
       // Foundry breaks on a state's words still rising from a token when the scene goes
-      for (const page of [gm, player]) await page.waitForFunction(() => { const g = /** @type {any} */ (globalThis), all = g.foundry.canvas.animation.CanvasAnimation.animations; return !Reflect.ownKeys(all).some((k) => all[k].context === g.canvas.interface); }, null, { polling: 100 });
+      for (const page of [gm, player]) {
+        await page.waitForFunction(() => {
+          const g = /** @type {any} */ (globalThis);
+          const all = g.foundry.canvas.animation.CanvasAnimation.animations;
+          return Reflect.ownKeys(all).every((k) => all[k].context !== g.canvas.interface);
+        }, null, { polling: 100 });
+      }
       await gm.evaluate(async (/** @type {string[]} */ kept) => {
         const g = /** @type {any} */ (game);
         for (const m of g.messages.filter((/** @type {any} */ x) => !kept.includes(x.id))) await m.delete();

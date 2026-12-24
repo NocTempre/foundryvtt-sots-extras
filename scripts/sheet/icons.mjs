@@ -5,7 +5,7 @@
  * full image path works too. With the module off, a name draws nothing.
  */
 import { getTable, paletteIcon } from "../rules/table-store.mjs";
-import { esc } from "../text.mjs";
+import { esc, textOf } from "../text.mjs";
 
 const ICONS = "game-icons-net";
 
@@ -17,9 +17,9 @@ const hbs = () => /** @type {any} */ (globalThis).Handlebars;
  * @param {unknown} icon
  */
 export function iconSrc(icon) {
-  const name = String(icon ?? "").trim();
+  const name = textOf(icon).trim();
   if (!name) return "";
-  if (/[/.]/.test(name)) return name;
+  if (/[/.]/u.test(name)) return name;
   return /** @type {any} */ (game).modules?.get(ICONS)?.active ? `modules/${ICONS}/blackbackground/${name}.svg` : "";
 }
 

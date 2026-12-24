@@ -35,14 +35,22 @@ const sharing = (/** @type {Page} */ gm, /** @type {string} */ id) =>
   gm.evaluate((c) => {
     /** @type {Record<string, string[]>} */
     const all = {};
-    for (const x of /** @type {any} */ (game).combats.get(c).combatants) if (x.group) (all[x.group.id ?? x.group] ??= []).push(x.name.replace(/ \d+$/, ""));
-    return Object.values(all).map((names) => `${[...new Set(names)].join(", ")}: ${names.length}`).sort();
+    for (const x of /** @type {any} */ (game).combats.get(c).combatants) {
+      if (x.group) {
+        all[x.group.id ?? x.group] ??= [];
+        all[x.group.id ?? x.group].push(x.name.replace(/ \d+$/u, ""));
+      }
+    }
+    return Object.values(all).map((names) => `${[...new Set(names)].join(", ")}: ${names.length}`).sort((x, y) => (x < y ? -1 : Number(x > y)));
   }, id);
 
 test("a saved fight waits unseen, and Foundry's Begin brings everyone in", async ({ gm, player }) => {
   test.setTimeout(240_000);
   await clearMade(gm, NAME, HERO);
-  const was = await gm.evaluate(() => { const g = /** @type {any} */ (game); return { stage: g.settings.get("sots-extras", "stage"), kept: g.settings.get("sots-extras", "dashboard"), active: g.scenes.active?.id ?? "", fights: g.combats.map((/** @type {any} */ c) => c.id), users: g.users.map((/** @type {any} */ u) => [u.id, u.character?.id ?? null]) }; });
+  const was = await gm.evaluate(() => {
+    const g = /** @type {any} */ (game);
+    return { stage: g.settings.get("sots-extras", "stage"), kept: g.settings.get("sots-extras", "dashboard"), active: g.scenes.active?.id ?? "", fights: g.combats.map((/** @type {any} */ c) => c.id), users: g.users.map((/** @type {any} */ u) => [u.id, u.character?.id ?? null]) };
+  });
   const pid = await player.evaluate(() => /** @type {any} */ (game).user.id);
   /** @type {Record<string, string>} */
   let ids = {};
@@ -84,13 +92,23 @@ test("a saved fight waits unseen, and Foundry's Begin brings everyone in", async
     });
     const goTo = async (/** @type {string} */ id) => {
       await gm.evaluate((s) => /** @type {any} */ (game).scenes.get(s).activate(), id);
-      for (const p of [gm, player]) await p.waitForFunction((s) => { const c = /** @type {any} */ (globalThis).canvas; return c.ready && !c.loading && c.scene?.id === s; }, id);
+      for (const p of [gm, player]) {
+        await p.waitForFunction((s) => {
+          const c = /** @type {any} */ (globalThis).canvas;
+          return c.ready && !c.loading && c.scene?.id === s;
+        }, id);
+      }
     };
     // the map in front of the Stage Manager, for a right click on a token
-    const map = async () => { if (!(await gm.locator("#sots-extras-dashboard.is-tucked").count())) await rail(gm, "canvas"); };
+    const map = async () => {
+      if (!(await gm.locator("#sots-extras-dashboard.is-tucked").count())) await rail(gm, "canvas");
+    };
     const head = gm.locator("#sidebar #combat .sots-extras-fight-head");
     /** An entry of Foundry's own menu for the fight, which the system's tracker has no button for. */
-    const menu = async (/** @type {string} */ entry) => { await head.locator("button").click(); await gm.locator("#context-menu .context-item, .context-menu .context-item", { hasText: entry }).first().click(); };
+    const menu = async (/** @type {string} */ entry) => {
+      await head.locator("button").click();
+      await gm.locator("#context-menu .context-item, .context-menu .context-item", { hasText: entry }).first().click();
+    };
 
     // the same fight by hand: tokens dragged out, how many set in a token's settings, hidden and added by right click, and named
     await goTo(made.scenes[1]);
@@ -112,7 +130,15 @@ test("a saved fight waits unseen, and Foundry's Begin brings everyone in", async
     await config.locator("button[type=submit]").click();
     await expect(config).toHaveCount(0);
     await map();
-    await gm.evaluate(async (all) => { const c = /** @type {any} */ (globalThis).canvas; c.tokens.activate(); await c.animatePan({ ...c.tokens.get(all[0]).center, scale: 1, duration: 0 }); for (const id of all) c.tokens.get(id).control({ releaseOthers: false }); c.hud.token.bind(c.tokens.get(all[0])); }, tokens);
+    await gm.evaluate(async (all) => {
+      const c = /** @type {any} */ (globalThis).canvas;
+      c.tokens.activate();
+      await c.animatePan({ ...c.tokens.get(all[0]).center, scale: 1, duration: 0 });
+      for (const id of all) {
+        c.tokens.get(id).control({ releaseOthers: false });
+      }
+      c.hud.token.bind(c.tokens.get(all[0]));
+    }, tokens);
     const hud = gm.locator("#token-hud");
     await hud.locator("[data-action=visibility]").click();
     await expect.poll(() => gm.evaluate((all) => all.every((/** @type {string} */ id) => /** @type {any} */ (globalThis).canvas.scene.tokens.get(id).hidden), tokens)).toBe(true);
@@ -178,10 +204,14 @@ test("a saved fight waits unseen, and Foundry's Begin brings everyone in", async
     expect(hand.foes.every((/** @type {any} */ f) => !f.hidden && !f.unseen)).toBe(true);
     expect(hand.foes.find((/** @type {any} */ f) => f.actor === ids.boss)?.health).toEqual([7 * count, 7 * count]);
     expect(hand.heroes).toHaveLength(count);
-    expect(hand.heroes.every((/** @type {string} */ h) => / 1$/.test(h) && !h.includes("no token"))).toBe(true);
+    expect(hand.heroes.every((/** @type {string} */ h) => h.endsWith(" 1") && !h.includes("no token"))).toBe(true);
     // off the tracker first: Foundry's own hover looks for the fight a row was in, which is gone
     await gm.mouse.move(700, 4);
-    await gm.evaluate(async ([id, boss]) => { const g = /** @type {any} */ (game); await g.combats.get(id).delete(); await g.actors.get(boss).update({ "system.resources.health": { value: 7, max: 7 }, "flags.sots-extras.foe.perHero.health": true }); }, [byHand, ids.boss]);
+    await gm.evaluate(async ([id, boss]) => {
+      const g = /** @type {any} */ (game);
+      await g.combats.get(id).delete();
+      await g.actors.get(boss).update({ "system.resources.health": { value: 7, max: 7 }, "flags.sots-extras.foe.perHero.health": true });
+    }, [byHand, ids.boss]);
 
     // the imported ones, two on one scene, told apart by name with the tracker's own arrows
     await goTo(made.scenes[0]);
@@ -223,7 +253,11 @@ test("a saved fight waits unseen, and Foundry's Begin brings everyone in", async
     await expect(player.locator("#sidebar #combat .combatant:visible", { hasText: "Late Thug" })).toHaveCount(0);
     // nor anywhere else on their screen, the row of faces over the stage included
     expect(await player.evaluate(() => [document.body.innerText.includes("Saved Boss"), document.body.innerText.includes("Late Thug")])).toEqual([true, false]);
-    await gm.evaluate(() => { const c = /** @type {any} */ (globalThis).canvas; c.hud.token.close(); c.tokens.releaseAll(); });
+    await gm.evaluate(() => {
+      const c = /** @type {any} */ (globalThis).canvas;
+      c.hud.token.close();
+      c.tokens.releaseAll();
+    });
     await gm.screenshot({ path: `${SHOTS}/gm-begun.png` });
     await player.screenshot({ path: `${SHOTS}/player-begun.png` });
 
@@ -251,7 +285,11 @@ test("a saved fight waits unseen, and Foundry's Begin brings everyone in", async
       for (const id of Object.values(made)) await g.actors.get(id)?.delete();
     }, /** @type {const} */ ([was, ids]));
     await clearMade(gm, NAME, HERO);
-    await gm.evaluate(async (w) => { const g = /** @type {any} */ (game); await g.settings.set("sots-extras", "stage", w.stage); await g.settings.set("sots-extras", "dashboard", w.kept); }, was);
+    await gm.evaluate(async (w) => {
+      const g = /** @type {any} */ (game);
+      await g.settings.set("sots-extras", "stage", w.stage);
+      await g.settings.set("sots-extras", "dashboard", w.kept);
+    }, was);
   }
 });
 
@@ -262,18 +300,25 @@ test("a fight deleted while Begin still brings its people leaves no error and no
   try {
     const left = await gm.evaluate(async (n) => {
       const g = /** @type {any} */ (game);
-      const later = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
+      const later = (/** @type {number} */ ms) => new Promise((r) => {
+        setTimeout(r, ms);
+      });
       const scene = await /** @type {any} */ (foundry).documents.Scene.create({ name: n, active: false, tokenVision: false });
       // the hero's token takes its time, and the fight is deleted before it is there
       const make = scene.createEmbeddedDocuments;
-      let made = false;
-      scene.createEmbeddedDocuments = async function (/** @type {any[]} */ ...args) { const docs = await make.apply(this, args); made = true; await later(2000); return docs; };
+      const seen = { made: false };
+      scene.createEmbeddedDocuments = async function createEmbeddedDocuments(/** @type {any[]} */ ...args) {
+        const docs = await make.apply(this, args);
+        seen.made = true;
+        await later(2000);
+        return docs;
+      };
       const combat = await /** @type {any} */ (globalThis).CONFIG.Combat.documentClass.create({ name: n, type: "turnPassing", scene: scene.id });
       await combat.startCombat();
-      for (let i = 0; i < 100 && !made; i++) await later(50);
+      for (let i = 0; i < 100 && !seen.made; i++) await later(50);
       await combat.delete();
       await later(4000);
-      return { made, there: g.combats.has(combat.id), cards: g.messages.filter((/** @type {any} */ m) => m.getFlag("sots-extras", "pass")?.combat === combat.id).length };
+      return { made: seen.made, there: g.combats.has(combat.id), cards: g.messages.filter((/** @type {any} */ m) => m.getFlag("sots-extras", "pass")?.combat === combat.id).length };
     }, name);
     expect(left).toEqual({ made: true, there: false, cards: 0 });
   } finally {

@@ -77,7 +77,9 @@ function drawMove(line, abilities, fresh) {
  * @param {{cost: number, abilities: Movable[]}} move
  */
 function followMoves(part, { cost, abilities }) {
-  part.querySelector("[data-sots-move-more]")?.addEventListener("click", (e) => /** @type {HTMLElement} */ (e.currentTarget).insertAdjacentHTML("beforebegin", moveLine(abilities)));
+  part.querySelector("[data-sots-move-more]")?.addEventListener("click", (e) => {
+    /** @type {HTMLElement} */ (e.currentTarget).insertAdjacentHTML("beforebegin", moveLine(abilities));
+  });
   part.addEventListener("input", (e) => {
     const field = /** @type {HTMLInputElement} */ (e.target);
     const line = /** @type {HTMLElement|null} */ (field.name === "moveStays" ? field.closest(".sots-move-line") : null);
@@ -90,14 +92,14 @@ function followMoves(part, { cost, abilities }) {
     const kind = abilities.find((a) => a.id === field.value)?.kind;
     for (const g of to?.querySelectorAll("optgroup") ?? []) g.disabled = Boolean(kind) && g.dataset.kind !== kind;
     if (to?.selectedOptions[0]?.closest("optgroup")?.disabled) to.value = "";
-    const line = /** @type {HTMLElement|null} */ (/^move(From|To)$/.test(field.name) ? field.closest(".sots-move-line") : null);
+    const line = /** @type {HTMLElement|null} */ (/^move(?:From|To)$/u.test(field.name) ? field.closest(".sots-move-line") : null);
     if (line) drawMove(line, abilities, true);
     // the first line picked brings the price, and each line its tax, for the GM to type over
     const price = /** @type {HTMLInputElement|null} */ (part.querySelector("[name=moveCost]"));
     if (price && field.name === "moveTax") delete price.dataset.typed;
     if (price && field.name === "moveCost") price.dataset.typed = "true";
     else if (price && !price.dataset.typed) {
-      const picked = [...part.querySelectorAll(".sots-move-line")].some((line) => [...line.querySelectorAll("select")].every((x) => x.value));
+      const picked = [...part.querySelectorAll(".sots-move-line")].some((x) => [...x.querySelectorAll("select")].every((pick) => pick.value));
       const taxes = [.../** @type {NodeListOf<HTMLInputElement>} */ (part.querySelectorAll("[name=moveTax]"))].reduce((sum, el) => sum + whole(el.value), 0);
       price.value = String(picked ? cost + taxes : 0);
       price.dispatchEvent(new Event("input", { bubbles: true }));

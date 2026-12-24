@@ -57,7 +57,11 @@ test("the core book's adventure plays from its first scene to its last", { tag: 
       const g = /** @type {any} */ (game);
       // the book has no heroes of its own: one of the table's, whose abilities the system fills in after it is made
       const pc = await /** @type {any} */ (foundry).documents.Actor.create({ name, type: "pc" });
-      for (let i = 0; i < 100 && pc.items.size < 35; i++) await new Promise((r) => setTimeout(r, 100));
+      for (let i = 0; i < 100 && pc.items.size < 35; i++) {
+        await new Promise((r) => {
+          setTimeout(r, 100);
+        });
+      }
       const book = g.journal.find((/** @type {any} */ x) => x.getFlag("sots-extras", "adventure") && x.getFlag("sots-extras", "import")?.book === "core");
       const list = g.modules.get("sots-extras").api.scenesOf(book);
       await pc.update({ [`ownership.${id}`]: 3 });
@@ -79,7 +83,7 @@ test("the core book's adventure plays from its first scene to its last", { tag: 
     const end = await gm.evaluate((id) => {
       const g = /** @type {any} */ (game);
       const progress = /** @type {any} */ (Object.values(g.settings.get("sots-extras", "dashboard")).find((/** @type {any} */ x) => x?.visited));
-      return { visited: [...progress.visited].sort(), clues: g.actors.get(id).items.filter((/** @type {any} */ x) => x.type === "sots-extras.clue").length };
+      return { visited: [...progress.visited].sort((x, y) => (x < y ? -1 : Number(x > y))), clues: g.actors.get(id).items.filter((/** @type {any} */ x) => x.type === "sots-extras.clue").length };
     }, hero.id);
     expect(end).toEqual({ visited: scenes.map((s) => s.n), clues: played.clues });
     expect(played.fights).toBe(scenes.filter((s) => s.foes).length);
@@ -115,11 +119,15 @@ test("the core book's adventure plays from its first scene to its last", { tag: 
       }
       if (before.scene) await g.scenes.get(before.scene)?.activate();
       // a card deleted while another seat still slides it in breaks core's notification
-      await new Promise((r) => setTimeout(r, 600));
+      await new Promise((r) => {
+        setTimeout(r, 600);
+      });
       for (const m of g.messages.filter((/** @type {any} */ x) => !before.messages.includes(x.id))) await m.delete();
       for (const [k, v] of Object.entries(before.kept)) await g.settings.set("sots-extras", k, v);
     }, /** @type {const} */ ([was, playerId]));
-    await gm.evaluate(async (name) => { for (const a of /** @type {any} */ (game).actors.filter((/** @type {any} */ x) => x.name === name)) await a.delete(); }, HERO);
+    await gm.evaluate(async (name) => {
+      for (const a of /** @type {any} */ (game).actors.filter((/** @type {any} */ x) => x.name === name)) await a.delete();
+    }, HERO);
     if (!had) await cleanup(gm, "core");
   }
 });

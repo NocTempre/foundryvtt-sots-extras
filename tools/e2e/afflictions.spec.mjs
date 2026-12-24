@@ -21,7 +21,11 @@ test("diseases and poisons stand in their own box, and a dropped Sphere joins th
   const rules = await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "rules"));
   try {
     expect(made.categories).toEqual(expect.arrayContaining(["general", "protective", "sorcerous", "poison", "disease", "curse", "sphere"]));
-    await player.evaluate(async (id) => { const s = /** @type {any} */ (game).actors.get(id).sheet; await s.render(true); s.changeTab("inventory", "primary"); }, made.hero);
+    await player.evaluate(async (id) => {
+      const s = /** @type {any} */ (game).actors.get(id).sheet;
+      await s.render(true);
+      s.changeTab("inventory", "primary");
+    }, made.hero);
     const sheet = player.locator(".sots-hero:not(.sots-foe)");
     const box = sheet.locator("[data-application-part=afflictions]");
     const gear = sheet.locator("[data-application-part=gear] [data-gear]");
@@ -61,7 +65,11 @@ test("diseases and poisons stand in their own box, and a dropped Sphere joins th
       await expect(dialog).toHaveCount(0);
     };
     const said = player.locator("#sidebar .chat-message .sots-band-card");
-    await player.evaluate(() => { const ui = /** @type {any} */ (globalThis).ui; ui.sidebar.expand?.(); ui.sidebar.changeTab("chat", "primary"); });
+    await player.evaluate(() => {
+      const ui = /** @type {any} */ (globalThis).ui;
+      ui.sidebar.expand?.();
+      ui.sidebar.changeTab("chat", "primary");
+    });
     const wheezes = box.locator(".sots-ail", { hasText: "The wheezes" });
     await roll("1");
     await expect(wheezes).toContainText("Stage 1 of 2");
@@ -83,7 +91,9 @@ test("diseases and poisons stand in their own box, and a dropped Sphere joins th
     /** One short of the Difficulty, whatever the die says. */
     const shortBy1 = async () => {
       await wheezes.locator("[data-action=resist]").click({ button: "right" });
-      await player.evaluate(() => /** @type {any} */ (globalThis).Hooks.once("preCreateChatMessage", (/** @type {any} */ m) => void m.updateSource({ "system.difficulty.base": m.rolls[0].total + 1 })));
+      await player.evaluate(() => /** @type {any} */ (globalThis).Hooks.once("preCreateChatMessage", (/** @type {any} */ m) => {
+        void m.updateSource({ "system.difficulty.base": m.rolls[0].total + 1 });
+      }));
       await roll("6");
     };
     const before = await cards();
@@ -116,7 +126,11 @@ test("diseases and poisons stand in their own box, and a dropped Sphere joins th
     }, made.hero);
     await expect(last.locator("[data-sots-stands]")).toHaveCount(1);
     await expect(wheezes).toContainText("Stage 1 of 2");
-    await gm.evaluate(() => { const ui = /** @type {any} */ (globalThis).ui; ui.sidebar.expand?.(); ui.sidebar.changeTab("chat", "primary"); });
+    await gm.evaluate(() => {
+      const ui = /** @type {any} */ (globalThis).ui;
+      ui.sidebar.expand?.();
+      ui.sidebar.changeTab("chat", "primary");
+    });
     await gm.locator("#sidebar .chat-message [data-sots-stands]").click();
     await expect(wheezes).toContainText("Stage 2 of 2");
     await expect(player.locator("[data-sots-stands]")).toHaveCount(0);

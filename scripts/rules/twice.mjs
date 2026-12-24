@@ -44,7 +44,7 @@ export const WAYS = /** @type {const} */ (["worst", "", "best"]);
  */
 export function manyDice(actor) {
   const { heroDice, heroDiceMore } = rulesValues();
-  return optionOn("moreDice") && heroDice && heroDiceMore && !isMook(actor) ? { worst: 1, "": heroDice, best: heroDiceMore } : null;
+  return optionOn("moreDice") && heroDice && heroDiceMore && !isMook(actor) ? { "worst": 1, "": heroDice, "best": heroDiceMore } : null;
 }
 
 /**
@@ -67,7 +67,10 @@ export const formulaOf = (/** @type {Dice} */ { n, worst }) => (n > 1 ? `${n}d6$
  * @param {Dice} dice
  */
 export async function pendDice(uuid, { n, worst }) {
-  if (n < 2) return void pending.delete(uuid);
+  if (n < 2) {
+    void pending.delete(uuid);
+    return;
+  }
   const roll = await new foundry.dice.Roll(`${n - 1}d6`).evaluate();
   pending.set(uuid, { others: roll.dice.flatMap((d) => d.results.map((r) => r.result)), worst });
 }

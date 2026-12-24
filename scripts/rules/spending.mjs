@@ -35,7 +35,9 @@ const kinds = new Map();
  * @param {string} kind
  * @param {(what: any) => Promise<{changes: import("./undo.mjs").Change[], made?: string[], says: string}|null>} run
  */
-export const onPaid = (kind, run) => void kinds.set(kind, run);
+export const onPaid = (kind, run) => {
+  void kinds.set(kind, run);
+};
 
 const chargeOf = (/** @type {any} */ message) => /** @type {Charge|undefined} */ (message?.getFlag(MODULE_ID, "charge"));
 /** The Wealth a hero has. */
@@ -48,7 +50,7 @@ const isNamed = (/** @type {any} */ item, /** @type {string} */ name) => ability
 /** Whether a hero's Investigative ability may be spent as the one a charge names, by an item. */
 const standsIn = (/** @type {any} */ item, /** @type {string} */ name) => item.type === "investigativeAbility" && waysOf(item).some((w) => w.key === /** @type {any} */ (name).slugify({ strict: true }));
 /** What a hero may pay a charge from, with points in it. */
-const paysWith = (/** @type {any} */ hero, /** @type {Charge} */ c) => (c.only ? hero.items.filter((/** @type {any} */ i) => /Ability$/.test(i.type) && !i.system.linkToResource && (standsIn(i, c.ability) || (isNamed(i, c.ability) && !(i.type === "investigativeAbility" && waysOf(i)[0].by)))).sort((/** @type {any} */ a, /** @type {any} */ b) => Number(isNamed(b, c.ability)) - Number(isNamed(a, c.ability))) : generalsByName(hero)).filter((/** @type {any} */ i) => whole(i.system.pool) > 0);
+const paysWith = (/** @type {any} */ hero, /** @type {Charge} */ c) => (c.only ? hero.items.filter((/** @type {any} */ i) => String(i.type).endsWith("Ability") && !i.system.linkToResource && (standsIn(i, c.ability) || (isNamed(i, c.ability) && !(i.type === "investigativeAbility" && waysOf(i)[0].by)))).sort((/** @type {any} */ a, /** @type {any} */ b) => Number(isNamed(b, c.ability)) - Number(isNamed(a, c.ability))) : generalsByName(hero)).filter((/** @type {any} */ i) => whole(i.system.pool) > 0);
 const say = (/** @type {any} */ actor, /** @type {string} */ content, flags = {}) =>
   postCard(actor ?? undefined, content, { kind: "corruption", flags });
 
@@ -80,7 +82,10 @@ export const askFor = (charge) => say(null, "<p></p>", { charge: { ...charge, on
  * @param {{actor: any, what: string, need: number, then?: Charge["then"], n?: number}} ask need: 0 leaves the price to the GM
  */
 export async function askWealth({ actor, what, need, then, n = 0 }) {
-  if (n && !gmHere()) return void ui.notifications?.warn(game.i18n?.localize("SOTS-EXTRAS.Relay.NoGM") ?? "");
+  if (n && !gmHere()) {
+    void ui.notifications?.warn(game.i18n?.localize("SOTS-EXTRAS.Relay.NoGM") ?? "");
+    return;
+  }
   const message = /** @type {any} */ (await say(actor, "<p></p>", { charge: { ability: "", wealth: true, need, unpriced: !need, what, ...(then ? { then } : {}), paid: {} } }));
   if (n) await relay("charge", { message: message?.id, item: actor.uuid, n });
 }
@@ -102,7 +107,10 @@ export async function payGrudge({ actor: uuid, entry }) {
  * A charge still to be paid, by what comes of it.
  * @param {(then: any) => boolean} same
  */
-export const openFor = (same) => game.messages?.contents.findLast((/** @type {any} */ m) => { const c = chargeOf(m); return Boolean(c?.then && same(c.then) && owed(c)); });
+export const openFor = (same) => game.messages?.contents.findLast((/** @type {any} */ m) => {
+  const c = chargeOf(m);
+  return Boolean(c?.then && same(c.then) && owed(c));
+});
 
 /**
  * A hero pays part of a charge, up to what is owed.
@@ -112,13 +120,28 @@ async function payCharge(message) {
   const charge = chargeOf(message);
   const hero = myHero();
   if (!charge || !owed(charge)) return;
-  if (!hero) return void ui.notifications?.warn(t("NoHero"));
-  if (!gmHere()) return void ui.notifications?.warn(game.i18n?.localize("SOTS-EXTRAS.Relay.NoGM") ?? "");
+  if (!hero) {
+    void ui.notifications?.warn(t("NoHero"));
+    return;
+  }
+  if (!gmHere()) {
+    void ui.notifications?.warn(game.i18n?.localize("SOTS-EXTRAS.Relay.NoGM") ?? "");
+    return;
+  }
   const asked = boardAsked();
-  if (charge.wealth) return payWealth(message, hero);
+  if (charge.wealth) {
+    await payWealth(message, hero);
+    return;
+  }
   const items = paysWith(hero, charge);
-  if (!items.length) return void ui.notifications?.warn(t(charge.only ? "NoneOf" : "NoPoints", { name: hero.name, ability: charge.ability }), { console: false });
-  if (charge.only) return payOnly(message, hero, items[0], asked);
+  if (!items.length) {
+    void ui.notifications?.warn(t(charge.only ? "NoneOf" : "NoPoints", { name: hero.name, ability: charge.ability }), { console: false });
+    return;
+  }
+  if (charge.only) {
+    await payOnly(message, hero, items[0], asked);
+    return;
+  }
   const same = items.find((/** @type {any} */ i) => i.name.toLowerCase() === charge.ability.toLowerCase());
   const got = await ask(
     t("PayTitle", { name: hero.name }),
@@ -143,7 +166,10 @@ async function payCharge(message) {
 async function payOnly(message, hero, item, asked) {
   const charge = /** @type {Charge} */ (chargeOf(message));
   const [pool, least] = [whole(item.system.pool), leastOf(charge)];
-  if (pool < least) return void ui.notifications?.warn(t("TooFew", { name: hero.name, n: least, ability: item.name }), { console: false });
+  if (pool < least) {
+    void ui.notifications?.warn(t("TooFew", { name: hero.name, n: least, ability: item.name }), { console: false });
+    return;
+  }
   const head = { name: item.name, who: hero.name, category: groupOf(item), color: itemColor(item) };
   const got = await board(
     t("PayTitle", { name: hero.name }),
@@ -163,7 +189,10 @@ async function payOnly(message, hero, item, asked) {
 async function payWealth(message, hero) {
   const charge = /** @type {Charge} */ (chargeOf(message));
   const has = wealthLeft(hero);
-  if (!has) return void ui.notifications?.warn(t("NoWealth", { name: hero.name }), { console: false });
+  if (!has) {
+    void ui.notifications?.warn(t("NoWealth", { name: hero.name }), { console: false });
+    return;
+  }
   const max = Math.min(has, owed(charge));
   const color = paletteColor("wealth");
   const got = await board(t("PayTitle", { name: hero.name }), `${boardHead({ name: t("Wealth"), who: hero.name, color })}<p>${esc(charge.what)}</p>${pointsRow({ name: "n", value: max, min: 1, max, color })}`, t("Pay"), {}, { board: true });
@@ -225,7 +254,10 @@ async function setPrice(message, need) {
 function onClick(pressed) {
   const pay = pressed.closest("[data-sots-charge]");
   if (pay instanceof HTMLButtonElement && pay.disabled) return;
-  if (pay) return void payCharge(messageOf(pay));
+  if (pay) {
+    void payCharge(messageOf(pay));
+    return;
+  }
   const price = pressed.closest("[data-sots-price]");
   if (price) void setPrice(messageOf(price), whole(/** @type {HTMLInputElement|null} */ (price.parentElement?.querySelector("input"))?.value));
 }
@@ -235,7 +267,11 @@ export function registerSpending() {
   onPress("[data-sots-charge], [data-sots-price]", onClick);
   Hooks.on("getSceneControlButtons", (/** @type {any} */ controls) => {
     const tools = controls.sotsScreen?.tools;
-    if (game.user?.isGM && tools) tools.charge = { name: "charge", title: "SOTS-EXTRAS.Spending.ChargeTitle", icon: "fa-solid fa-hand-holding", order: Object.keys(tools).length, button: true, onChange: () => void openCharge() };
+    if (game.user?.isGM && tools) {
+      tools.charge = { name: "charge", title: "SOTS-EXTRAS.Spending.ChargeTitle", icon: "fa-solid fa-hand-holding", order: Object.keys(tools).length, button: true, onChange: () => {
+        void openCharge();
+      } };
+    }
   });
   onCard((message, html) => {
     const charge = chargeOf(message);
@@ -261,7 +297,7 @@ export function registerSpending() {
     const charge = chargeOf(message);
     // from a hero of theirs, and an ability the charge takes
     const fits = charge?.wealth ? item?.documentName === "Actor" && item.testUserPermission(user, "OWNER") : item?.parent?.testUserPermission?.(user, "OWNER") && charge && paysWith(item.parent, charge).includes(item);
-    if (!charge || charge.unpriced || !user || !fits) return;
+    if (!charge || charge.unpriced || !user || !fits) return undefined;
     return inTurn(message, () => takePayment(message, item, whole(data.n)));
   });
 }

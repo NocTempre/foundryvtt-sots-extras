@@ -60,7 +60,7 @@ export function registerGumshoe() {
   });
   Hooks.once("ready", () => {
     if (!game.users?.activeGM?.isSelf) return;
-    void configure().catch((error) => {
+    void configure().catch((/** @type {unknown} */ error) => {
       console.error(`${MODULE_ID} | ${t("Failed")}`, error);
       ui.notifications?.error(t("Failed"));
     });
@@ -131,7 +131,7 @@ export async function ensureCategories() {
 
 /** The Compendium folder this module made for other games' packs, if it still exists. */
 function ourFolder() {
-  return game.folders?.find((f) => f.type === "Compendium" && f.getFlag(MODULE_ID, FOLDER_FLAG) === true) ?? null;
+  return game.folders?.find((f) => f.type === "Compendium" && f.getFlag(MODULE_ID, FOLDER_FLAG)) ?? null;
 }
 
 /**
@@ -145,7 +145,7 @@ async function foldOtherGames() {
   const folder = ourFolder() ?? await foundry.documents.Folder.create({ name: t("OtherGames"), type: "Compendium", sorting: "a", flags: { [MODULE_ID]: { [FOLDER_FLAG]: true } } });
   if (!folder) return;
   /** @type {Record<string, string|null>} */
-  const was = { ...(folder.getFlag(MODULE_ID, WAS_FLAG) ?? {}) };
+  const was = { ...folder.getFlag(MODULE_ID, WAS_FLAG) };
   const moving = otherGamePacks([...packs.keys()], SYSTEM_ID).map((id) => packs.get(id)).filter((p) => p && p.folder?.id !== folder.id);
   for (const pack of moving) {
     if (!pack) continue;

@@ -26,7 +26,9 @@ const drawn = (seats) => Promise.all([seats.gm, seats.player].map((s) => s.page.
 export const cardsIn = (page) => page.evaluate(async () => {
   for (let still = 0; still < 6; still++) {
     if (document.querySelector("#chat-notifications :is(.spacer, .message[hidden])")) still = -1;
-    await new Promise((r) => setTimeout(r, 50));
+    await new Promise((r) => {
+      setTimeout(r, 50);
+    });
   }
 });
 
@@ -35,7 +37,10 @@ const fixtures = {
   seats: [async ({ browser }, use) => {
     const m = machine();
     const gm = await openSeat(browser, { name: "gm", user: m.gm });
-    const player = await openSeat(browser, { name: "player", user: m.player }).catch(async (e) => { await gm.close(); throw e; });
+    const player = await openSeat(browser, { name: "player", user: m.player }).catch(async (/** @type {unknown} */ error) => {
+      await gm.close();
+      throw error;
+    });
     await use({ gm, player });
     await player.close();
     await gm.close();

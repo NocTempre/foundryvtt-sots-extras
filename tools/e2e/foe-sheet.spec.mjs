@@ -62,7 +62,7 @@ test("the GM sets a foe's low end, per-Hero mark and ranked General ability by h
     await expect(morale).not.toHaveCount(0);
 
     // at the size it opens, nothing runs past the paper
-    expect(await sheet.evaluate((el) => [el, ...el.querySelectorAll(".window-content, .window-content *")].filter((x) => getComputedStyle(x).overflowX === "auto" && x.scrollWidth > x.clientWidth + 1).map((x) => x.className))).toEqual([]);
+    expect(await sheet.evaluate((el) => [el, ...el.querySelectorAll(".window-content, .window-content *")].filter((x) => getComputedStyle(x).overflowX === "auto" && x.scrollWidth > x.clientWidth + 1).map((x) => x.getAttribute("class")))).toEqual([]);
 
     // a new pool picked as Burglary takes its name; its most is the rank
     await sheet.locator("[data-action=addPool]").click();
@@ -106,7 +106,10 @@ test("quick work on a foe's sheet is all kept", async ({ gm }) => {
         field.dispatchEvent(new Event("change", { bubbles: true }));
       }
     });
-    await expect.poll(async () => { const p = await pool(); return [p.value, p.max]; }).toEqual([2, 3]);
+    await expect.poll(async () => {
+      const p = await pool();
+      return [p.value, p.max];
+    }).toEqual([2, 3]);
     // a Threshold half typed while the sheet redraws is still there, and is saved on leaving the field
     const field = foe.locator("[name='system.stats.hitThreshold']");
     await field.fill("4");
@@ -144,13 +147,16 @@ test("without Edit pressed a foe is only played, and still written to", async ({
   }, name);
   try {
     const foe = gm.locator(`#FoeSheet-Actor-${id}`);
-    const actor = () => gm.evaluate((x) => { const a = /** @type {any} */ (game).actors.get(x); return { health: a.system.resources.health.value, pool: a.getFlag("sots-extras", "foe").pools[0].value, reward: a.getFlag("sots-extras", "foe").reward, alt: a.getFlag("sots-extras", "foe").alt.armor.on }; }, id);
+    const actor = () => gm.evaluate((x) => {
+      const a = /** @type {any} */ (game).actors.get(x);
+      return { health: a.system.resources.health.value, pool: a.getFlag("sots-extras", "foe").pools[0].value, reward: a.getFlag("sots-extras", "foe").reward, alt: a.getFlag("sots-extras", "foe").alt.armor.on };
+    }, id);
     const turn = () => foe.locator("[data-action=toggleLock]").click();
     const setup = foe.locator(".sots-track-floor, .sots-per-hero, .sots-add, .sots-add-attack, .sots-pool-key, .sots-special-pool, .sots-remove:not([data-action=endEffect])").filter({ visible: true });
     await expect(setup).not.toHaveCount(0);
     await foe.screenshot({ path: "aia-tmp/shots/foe-unlocked.png" });
     await turn();
-    await expect(foe).toHaveClass(/is-locked/);
+    await expect(foe).toHaveClass(/is-locked/u);
     await expect(setup).toHaveCount(0);
     await expect(foe.locator("[name^='system.'], [name=name], [data-item-field], [data-pool-field=max]")).toHaveCount(0);
     await expect(foe.locator("[data-stat=hitThreshold]")).toHaveText("4");
@@ -173,7 +179,7 @@ test("without Edit pressed a foe is only played, and still written to", async ({
     await expect(foe.locator("[data-stat=hitThreshold]")).toHaveText("6");
     await expect.poll(async () => (await actor()).health).toBe(4);
     await turn();
-    await expect(foe).not.toHaveClass(/is-locked/);
+    await expect(foe).not.toHaveClass(/is-locked/u);
     await expect(setup).not.toHaveCount(0);
     await expect(foe.locator("[name='system.stats.hitThreshold']")).toHaveValue("6");
   } finally {

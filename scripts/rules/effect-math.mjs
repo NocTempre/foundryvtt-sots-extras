@@ -132,17 +132,17 @@ export function readyMade(row, rules) {
  * An effect's name without the number its data puts at the end: a list shows that itself.
  * @param {{name: string}} effect
  */
-export const bareName = ({ name }) => name.replace(/ [+−-]?\d+$/, "");
+export const bareName = ({ name }) => name.replace(/ [+−-]?\d+$/u, "");
 
 /**
  * The id an effect always has on an actor, so the same one is never there twice, and Foundry's status icons know it.
  * @param {string} id
  */
 export function fixedId(id) {
-  let [a, b] = [0x811c9dc5, 0x01000193];
+  let [a, b] = [0x81_1C_9D_C5, 0x01_00_01_93];
   for (const c of id) {
-    a = Math.imul(a ^ Number(c.codePointAt(0)), 0x01000193) >>> 0;
-    b = Math.imul(b ^ a, 0x85ebca6b) >>> 0;
+    a = Math.imul(a ^ Number(c.codePointAt(0)), 0x01_00_01_93) >>> 0;
+    b = Math.imul(b ^ a, 0x85_EB_CA_6B) >>> 0;
   }
   return `fx${a.toString(36).padStart(7, "0")}${b.toString(36).padStart(7, "0")}`;
 }

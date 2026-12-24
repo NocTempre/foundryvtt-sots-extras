@@ -137,7 +137,10 @@ export class ClueManager extends KeepsTyping(HandlebarsApplicationMixin(Applicat
     const scenes = scenesOf(journal);
     // read from the items themselves, so a clue with nothing left to open it still says so
     const items = /** @type {any[]} */ (game.items?.contents ?? []).filter((i) => i.type === CLUE && String(i.system.book) === book);
-    const all = new Map(items.map((i) => { const c = clueOf(i); return [c.id, c]; }));
+    const all = new Map(items.map((i) => {
+      const c = clueOf(i);
+      return [c.id, c];
+    }));
     const clues = [...all.values()];
     const placed = new Set(scenes.flatMap((x) => x.sections.flatMap((/** @type {any} */ y) => y.clues.map((/** @type {any} */ c) => c.id))));
     const loose = clues.filter((c) => !placed.has(c.id));
@@ -208,7 +211,10 @@ export class ClueManager extends KeepsTyping(HandlebarsApplicationMixin(Applicat
       nobody: !who.length && table.length > 0,
       leads: [
         ...opened.map((/** @type {any} */ x) => m("ToClue", { name: rowName(x) })),
-        ...(c.beats ?? []).map((/** @type {string} */ id) => { const i = beats.findIndex((/** @type {any} */ b) => b.id === id); return m("ToBeat", { name: i < 0 ? "?" : beatTitle(beats[i], i) }); }),
+        ...(c.beats ?? []).map((/** @type {string} */ id) => {
+          const i = beats.findIndex((/** @type {any} */ b) => b.id === id);
+          return m("ToBeat", { name: i === -1 ? "?" : beatTitle(beats[i], i) });
+        }),
         ...(c.scenes ?? []).map(titled),
       ],
       waits: waits.length ? m("Waits", { names: openerRule(c, all) }) : "",
@@ -217,7 +223,7 @@ export class ClueManager extends KeepsTyping(HandlebarsApplicationMixin(Applicat
       sees,
       gaps: gapsOf(c, { all, names, placed: Boolean(at.beat), heroes: table }).map((g) => t(`Gap.${g}`)),
       // a field's id: a redraw puts the cursor back by it, and every row has the same names
-      at: String(c.uuid).replace(/\W/g, "-"),
+      at: String(c.uuid).replaceAll(/\W/gu, "-"),
       open: Object.fromEntries(open.map((k) => [k, true])),
       editing: open.length && {
         name: c.name,
@@ -269,14 +275,17 @@ export class ClueManager extends KeepsTyping(HandlebarsApplicationMixin(Applicat
   /** @override */
   async _onFirstRender(/** @type {any} */ context, /** @type {any} */ options) {
     await super._onFirstRender(context, options);
-    this.element.addEventListener("change", (/** @type {Event} */ event) => void this.#onChange(/** @type {any} */ (event.target)));
+    this.element.addEventListener("change", (/** @type {Event} */ event) => {
+      void this.#onChange(/** @type {any} */ (event.target));
+    });
     this.element.addEventListener("keydown", (/** @type {KeyboardEvent} */ event) => {
       if (event.key !== "Escape") return;
       if (this.#chains) {
         if (!this.#pick.id) return;
         event.stopPropagation();
         this.#pick = { id: this.#pick.linking ? this.#pick.id : "", linking: false, said: "" };
-        return void this.render();
+        void this.render();
+        return;
       }
       if (!(this.#cell.field || this.#all)) return;
       event.stopPropagation();
@@ -321,21 +330,27 @@ export class ClueManager extends KeepsTyping(HandlebarsApplicationMixin(Applicat
       this.#held.clear();
       this.#cell = { uuid: "", field: "" };
       this.#reveal = field.value === LOOSE ? LOOSE : sceneId(Number(field.value));
-      return void (await this.render());
+      await this.render();
+      return;
     }
     const item = clueAt(field);
     if (!item) return;
     const key = String(item.system.key || item.id);
     const scene = this.#doc();
-    if (name === "beat") return void (await scene?.update({ [`flags.${MODULE_ID}.adventure.sections`]: moveClue(beatsOf(scene.getFlag(MODULE_ID, "adventure")), key, field.value) }));
+    if (name === "beat") {
+      await scene?.update({ [`flags.${MODULE_ID}.adventure.sections`]: moveClue(beatsOf(scene.getFlag(MODULE_ID, "adventure")), key, field.value) });
+      return;
+    }
     if (name === "home") {
       const home = sceneDocs(running()).find((x) => String(x.getFlag(MODULE_ID, "adventure").n) === field.value);
       if (!home) return;
       await item.update({ "system.scene": Number(field.value) });
-      return void (await home.update({ [`flags.${MODULE_ID}.adventure.sections`]: withClue(beatsOf(home.getFlag(MODULE_ID, "adventure")), key, "", home.name, () => foundry.utils.randomID()) }));
+      await home.update({ [`flags.${MODULE_ID}.adventure.sections`]: withClue(beatsOf(home.getFlag(MODULE_ID, "adventure")), key, "", home.name, () => foundry.utils.randomID()) });
+      return;
     }
     if (name === "opens") {
-      return void (await item.update({ system: openersFrom([...field.value], item.system) }));
+      await item.update({ system: openersFrom([...field.value], item.system) });
+      return;
     }
     if (name === "opened") {
       const want = new Set(field.value);
@@ -344,13 +359,20 @@ export class ClueManager extends KeepsTyping(HandlebarsApplicationMixin(Applicat
         if (had.includes(key) === want.has(String(i.system.key || i.id))) return [];
         return [{ _id: i.id, system: openersFrom(had.includes(key) ? had.filter((k) => k !== key) : [...had, key], i.system) }];
       });
-      return void (await /** @type {any} */ (foundry.documents.Item).updateDocuments(updates));
+      await /** @type {any} */ (foundry.documents.Item).updateDocuments(updates);
+      return;
     }
     // an answer written for a clue that was all lead: what it said becomes the lead
-    if (name === "answer") return void (field.value.trim() && (await item.update({ "system.lead": item.system.text, "system.text": field.value })));
+    if (name === "answer") {
+      if (field.value.trim()) await item.update({ "system.lead": item.system.text, "system.text": field.value });
+      return;
+    }
     const value = field.type === "checkbox" ? field.checked : name === "system.rank" ? (field.value ? Number(field.value) : null) : name === "system.scenes" ? [...field.value].map(Number) : field.value;
     // a clue is never left with no name
-    if (name === "name" && !String(value).trim()) return void (await item.update({ name: clueName(clueOf(item), finderName) }));
+    if (name === "name" && !String(value).trim()) {
+      await item.update({ name: clueName(clueOf(item), finderName) });
+      return;
+    }
     await item.update({ [name]: value });
   }
 
@@ -419,7 +441,10 @@ export class ClueManager extends KeepsTyping(HandlebarsApplicationMixin(Applicat
     const box = /** @type {HTMLTextAreaElement|null} */ (target.closest(".is-editing")?.querySelector("textarea[name='system.text']"));
     if (!item || !scene || !box) return;
     const [first, rest] = [box.value.slice(0, box.selectionStart).trim(), box.value.slice(box.selectionStart).trim()];
-    if (!first || !rest) return void ui.notifications?.warn(m("SplitWhere"));
+    if (!first || !rest) {
+      void ui.notifications?.warn(m("SplitWhere"));
+      return;
+    }
     const s = item.system.toObject();
     const key = String(item.system.key || item.id);
     const beat = beatsOf(scene.getFlag(MODULE_ID, "adventure")).find((b) => b.clues.includes(key))?.id ?? "";

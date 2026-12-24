@@ -25,12 +25,21 @@ test("gear has its price, bought with Wealth or had by Preparedness", { tag: ["@
     { key: "foe", name: "brute", type: "npc", system: { stats: { hitThreshold: 2, armor: 3 }, resources: { health: { min: -12, value: 40, max: 40 } } } },
   ]);
   const dialog = player.locator(".sots-roll-dialog");
-  const go = async () => { await dialog.locator("button[data-action=ok]").click(); await expect(dialog).toHaveCount(0); };
+  const go = async () => {
+    await dialog.locator("button[data-action=ok]").click();
+    await expect(dialog).toHaveCount(0);
+  };
   const ask = async (/** @type {string} */ ability) => {
-    void player.evaluate(async ([id, name]) => { const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href); void rollTest(/** @type {any} */ (game).actors.get(id).items.getName(name), { board: true }); }, /** @type {const} */ ([ids.actors.hero, ability]));
+    void player.evaluate(async ([id, name]) => {
+      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      void rollTest(/** @type {any} */ (game).actors.get(id).items.getName(name), { board: true });
+    }, /** @type {const} */ ([ids.actors.hero, ability]));
     await expect(dialog.locator("[name=spend]")).toBeVisible();
   };
-  const hero = () => gm.evaluate((id) => { const a = /** @type {any} */ (game).actors.get(id); return { wealth: Number(a.getFlag("sots-extras", "sheet").wealth), prepared: a.items.getName("Preparedness").system.pool, empty: a.items.getName("Spark tube").getFlag("sots-extras", "unloaded") > 0 }; }, ids.actors.hero);
+  const hero = () => gm.evaluate((id) => {
+    const a = /** @type {any} */ (game).actors.get(id);
+    return { wealth: Number(a.getFlag("sots-extras", "sheet").wealth), prepared: a.items.getName("Preparedness").system.pool, empty: a.items.getName("Spark tube").getFlag("sots-extras", "unloaded") > 0 };
+  }, ids.actors.hero);
   const last = player.locator("#sidebar .chat-message").last();
   try {
     await gm.evaluate((rules) => /** @type {any} */ (game).settings.set("sots-extras", "rules", rules), RULES);
@@ -79,7 +88,7 @@ test("gear has its price, bought with Wealth or had by Preparedness", { tag: ["@
     // what the coins come to, on both seats
     for (const page of [gm, player]) {
       await page.evaluate(() => /** @type {any} */ (globalThis).ui.controls.controls.sotsReferences.tools.coins.onChange(new Event("x"), true));
-      await expect(page.locator("#sots-extras-reference-coins tbody tr")).toHaveText([/7\s*tin mites\s*tin moth\s*1/, /5\s*tin moths\s*brass moth\s*3/]);
+      await expect(page.locator("#sots-extras-reference-coins tbody tr")).toHaveText([/7\s*tin mites\s*tin moth\s*1/u, /5\s*tin moths\s*brass moth\s*3/u]);
     }
   } finally {
     for (const page of [gm, player]) await page.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-reference-coins")?.close());

@@ -10,7 +10,7 @@ const TURN = 3;
 const CROSS = 80;
 const SHARE = 400;
 /** The steps looked at before the threads stay as they lie: counted, not timed, so every seat stops at the same drawing. */
-const WORK = 300000;
+const WORK = 300_000;
 const STEP = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 
 /** A queue that gives the lowest first. */
@@ -72,7 +72,7 @@ export function route(board, cards, pairs, how = {}) {
   const pins = ends.map(({ at: [x, y] }) => /** @type {Cell} */ ([Math.floor(x / CELL), Math.floor(y / CELL)]));
   const near = (/** @type {number} */ cx, /** @type {number} */ cy, /** @type {Cell} */ [px, py]) => Math.abs(cx - px) + Math.abs(cy - py) <= 2;
 
-  let work = 0;
+  const tally = { work: 0 };
   /** The cheapest way for one thread past the ones laid. */
   /** @type {(own: number, laid: Laid[]) => Laid} */
   const lay = (own, laid) => {
@@ -89,7 +89,11 @@ export function route(board, cards, pairs, how = {}) {
       used.set(at(cx, cy), (used.get(at(cx, cy)) ?? 0) | axis);
     }));
     // where each end is its own thread's, the others keep off it
-    if (how.pins) pairs.forEach((p, i) => i !== own && !kin(own, i) && p.forEach((c) => used.set(at(...pins[c]), 3)));
+    if (how.pins) {
+      pairs.forEach((p, i) => {
+        if (i !== own && !kin(own, i)) p.forEach((c) => used.set(at(...pins[c]), 3));
+      });
+    }
     const best = new Float64Array(W * H * 4).fill(Infinity);
     const back = new Int32Array(W * H * 4).fill(-1);
     const { push, pop, some } = heapOf();
@@ -99,7 +103,7 @@ export function route(board, cards, pairs, how = {}) {
       push(guess(...from), at(...from) * 4 + d);
     }
     while (some()) {
-      work++;
+      tally.work++;
       const [f, s] = pop();
       const d = s & 3;
       const cell = s >> 2;
@@ -140,11 +144,11 @@ export function route(board, cards, pairs, how = {}) {
     const laid = pairs.map(() => null);
     for (const i of order) laid[i] = lay(i, laid);
     // each thread in turn is lifted and laid again, while that saves a crossing
-    for (let round = 0; round < 3 && work < most; round++) {
+    for (let round = 0; round < 3 && tally.work < most; round++) {
       let better = false;
       for (const i of order) {
         const was = laid[i]?.cost ?? 0;
-        if (was < cross || work > most) continue;
+        if (was < cross || tally.work > most) continue;
         const rest = laid.map((p, k) => (k === i ? null : p));
         const next = lay(i, rest);
         if (!next || next.cost >= was - 1e-9) continue;
@@ -159,7 +163,7 @@ export function route(board, cards, pairs, how = {}) {
   const short = pairs.map((_, i) => i).sort((a, b) => far(pairs[a]) - far(pairs[b]));
   let best = settle(short);
   // a thread that had to cross may not if it is laid first
-  for (let i = 0; i < short.length && best.cost >= cross && work < most; i++) {
+  for (let i = 0; i < short.length && best.cost >= cross && tally.work < most; i++) {
     const next = settle([short[i], ...short.filter((k) => k !== short[i])]);
     if (next.cost < best.cost) best = next;
   }
@@ -167,9 +171,10 @@ export function route(board, cards, pairs, how = {}) {
   /** @type {Map<number, number[]>} the threads that run upright through each cell */
   const upright = new Map();
   best.laid.forEach((p, i) => p?.cells.forEach(([cx, cy], k) => {
+    if (k === 0 || k === p.cells.length - 1) return;
     const a = p.cells[k - 1];
     const b = p.cells[k + 1];
-    if (a && b && a[0] === b[0]) upright.set(at(cx, cy), [...(upright.get(at(cx, cy)) ?? []), i]);
+    if (a[0] === b[0]) upright.set(at(cx, cy), [...(upright.get(at(cx, cy)) ?? []), i]);
   }));
   const mid = (/** @type {Cell} */ [cx, cy]) => [cx * CELL + CELL / 2, cy * CELL + CELL / 2];
   return best.laid.map((p, i) => {

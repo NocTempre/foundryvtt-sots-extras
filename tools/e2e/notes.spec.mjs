@@ -33,14 +33,20 @@ test("a player hovering an ability's name reads its note", { tag: ["@core.224.8"
     }, /** @type {const} */ ([HERO, JOURNAL, playerId]));
     await player.evaluate(async (hero) => {
       const pc = /** @type {any} */ (game).actors.getName(hero);
-      for (let i = 0; i < 100 && pc.items.size < 35; i++) await new Promise((r) => setTimeout(r, 100));
+      for (let i = 0; i < 100 && pc.items.size < 35; i++) {
+        await new Promise((r) => {
+          setTimeout(r, 100);
+        });
+      }
       await pc.sheet.render({ force: true, position: { left: 10, top: 10, width: 900, height: 900 } });
     }, HERO);
     await player.locator(".sots-hero .sots-row", { hasText: "Charm" }).locator(".sots-name").hover();
     await expect(player.locator("#tooltip.sots-note-tip")).toHaveText("Made-up note on charm.");
     // the GM changes what it covers: the page is edited by hand, and the hover says so
     await player.mouse.move(0, 0);
-    await gm.evaluate((journal) => void /** @type {any} */ (game).journal.getName(journal).pages.getName("Charm").sheet.render({ force: true }), JOURNAL);
+    await gm.evaluate((journal) => {
+      void /** @type {any} */ (game).journal.getName(journal).pages.getName("Charm").sheet.render({ force: true });
+    }, JOURNAL);
     const page = gm.locator(".application", { has: gm.locator("prose-mirror[name='text.content']") }).last();
     await page.locator(".ProseMirror").click();
     await gm.keyboard.press("Control+a");
@@ -94,7 +100,11 @@ test("a Talent item dropped on a Talent names it and shows its page", async ({ g
       const j = await F.documents.JournalEntry.create({ name: journal, pages: [{ name: "Leap", type: "text", text: { content: "<p>Made-up note on a leap.</p>" } }] });
       const item = await F.documents.Item.create({ name: talent, type: "sots-extras.ability", system: { kind: "talent", ref: j.pages.contents[0].uuid } });
       const pc = await F.documents.Actor.create({ name: hero, type: "pc" });
-      for (let i = 0; i < 100 && pc.items.size < 35; i++) await new Promise((r) => setTimeout(r, 100));
+      for (let i = 0; i < 100 && pc.items.size < 35; i++) {
+        await new Promise((r) => {
+          setTimeout(r, 100);
+        });
+      }
       await pc.sheet.render({ force: true, position: { left: 10, top: 10, width: 900, height: 900 } });
       return item.uuid;
     }, /** @type {const} */ ([HERO2, JOURNAL, TALENT]));

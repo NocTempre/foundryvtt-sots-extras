@@ -18,19 +18,24 @@ const RULES = {
 test("falls, heat and cold, and no air", { tag: ["@core.75.13", "@core.79.10", "@core.88.6", "@core.88.7", "@core.88.8", "@core.88.9", "@core.88.12", "@core.88.16", "@core.89.8", "@core.93.20"] }, async ({ gm, player }) => {
   fs.mkdirSync("aia-tmp/shots/hazards", { recursive: true });
   const ids = await stageFight(gm, player, "sots-extras hazards check", [
-    { key: "hero", name: "Hero", type: "pc", own: true, abilities: { Athletics: 6, Health: 10, Morale: 8, "Bind Wounds": 4, "Wilderness Mastery": 3 } },
+    { key: "hero", name: "Hero", type: "pc", own: true, abilities: { "Athletics": 6, "Health": 10, "Morale": 8, "Bind Wounds": 4, "Wilderness Mastery": 3 } },
     { key: "foe", name: "foe", type: "npc", system: { stats: { hitThreshold: 2, armor: 1 }, resources: { health: { min: -12, value: 20, max: 20 } } } },
   ]);
   const dialog = gm.locator(".sots-hazard-dialog");
   const open = async () => {
     await expect(dialog).toHaveCount(0);
-    await gm.evaluate(() => { /** @type {any} */ (globalThis).ui.controls.controls.sotsScreen.tools.hazards.onChange(new Event("x")); });
+    await gm.evaluate(() => {
+      /** @type {any} */ (globalThis).ui.controls.controls.sotsScreen.tools.hazards.onChange(new Event("x"));
+    });
     await expect(dialog).toBeVisible();
   };
   const check = (/** @type {string} */ name) => dialog.locator("label.checkbox", { hasText: name }).locator("input").check();
   const go = () => dialog.locator("button[data-action=ok]").click();
   const card = (/** @type {import("@playwright/test").Page} */ page, /** @type {string} */ text) => page.locator("#sidebar .chat-message", { hasText: text }).last();
-  const hero = () => gm.evaluate((id) => { const a = /** @type {any} */ (game).actors.get(id); return { health: a.items.find((/** @type {any} */ i) => i.name === "Health").system.pool, out: a.statuses.has("unconscious"), exposure: a.getFlag("sots-extras", "exposure") ?? {}, now: a.flags["sots-extras"]?.now ?? {} }; }, ids.actors.hero);
+  const hero = () => gm.evaluate((id) => {
+    const a = /** @type {any} */ (game).actors.get(id);
+    return { health: a.items.find((/** @type {any} */ i) => i.name === "Health").system.pool, out: a.statuses.has("unconscious"), exposure: a.getFlag("sots-extras", "exposure") ?? {}, now: a.flags["sots-extras"]?.now ?? {} };
+  }, ids.actors.hero);
   try {
     expect(await gm.evaluate(() => "hazards" in /** @type {any} */ (globalThis).ui.controls.controls.sotsScreen.tools)).toBe(false);
     await gm.evaluate((rules) => /** @type {any} */ (game).settings.set("sots-extras", "rules", rules), RULES);
@@ -49,7 +54,7 @@ test("falls, heat and cold, and no air", { tag: ["@core.75.13", "@core.79.10", "
     const fall = card(gm, "Damage: Tumble");
     await expect(fall.locator("[data-sots-apply], .sots-card-targets button").first()).toBeVisible();
     await fall.screenshot({ path: "aia-tmp/shots/hazards/fall.png" });
-    for (const name of ["Hero", "foe"]) await fall.locator(".sots-card-targets > *", { hasText: name }).getByRole("button", { name: /to Health/ }).first().click();
+    for (const name of ["Hero", "foe"]) await fall.locator(".sots-card-targets > *", { hasText: name }).getByRole("button", { name: /to Health/u }).first().click();
     await expect.poll(async () => (await hero()).health).toBe(0);
     // Armor does nothing against a fall
     await expect.poll(() => gm.evaluate((u) => /** @type {any} */ (foundry).utils.fromUuidSync(u).actor.system.resources.health.value, ids.tokens.foe)).toBe(10);
@@ -91,7 +96,7 @@ test("falls, heat and cold, and no air", { tag: ["@core.75.13", "@core.79.10", "
     await check("Hero");
     await dialog.screenshot({ path: "aia-tmp/shots/hazards/board-morale.png" });
     await go();
-    await card(gm, "Damage: Dread sight").getByRole("button", { name: /Apply 3 to Morale/ }).first().click();
+    await card(gm, "Damage: Dread sight").getByRole("button", { name: /Apply 3 to Morale/u }).first().click();
     await expect.poll(() => gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).items.getName("Morale").system.pool, ids.actors.hero)).toBe(5);
     await open();
 
@@ -127,7 +132,10 @@ test("falls, heat and cold, and no air", { tag: ["@core.75.13", "@core.79.10", "
     await expect.poll(async () => (await hero()).now.spared).toBeUndefined();
     await player.evaluate(() => /** @type {any} */ (game).user.update({ character: null }));
     const roll = player.locator(".sots-roll-dialog");
-    await player.evaluate(async (id) => { const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href); void rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Athletics"), { board: true }); }, ids.actors.hero);
+    await player.evaluate(async (id) => {
+      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      void rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Athletics"), { board: true });
+    }, ids.actors.hero);
     await expect(roll.locator("[name='on.band'] option:checked")).toHaveText("Heat or cold (+7)");
     await roll.locator("[data-action=close]").click();
     await expect(roll).toHaveCount(0);
@@ -161,7 +169,10 @@ test("falls, heat and cold, and no air", { tag: ["@core.75.13", "@core.79.10", "
       await expect(roll).toHaveCount(0);
     };
     // without air they can't heal themselves
-    const bind = () => player.evaluate(async (id) => { const { healWith } = await import(new URL("/modules/sots-extras/scripts/rules/healing.mjs", location.href).href); void healWith(/** @type {any} */ (game).actors.get(id).items.getName("Bind Wounds")); }, ids.actors.hero);
+    const bind = () => player.evaluate(async (id) => {
+      const { healWith } = await import(new URL("/modules/sots-extras/scripts/rules/healing.mjs", location.href).href);
+      void healWith(/** @type {any} */ (game).actors.get(id).items.getName("Bind Wounds"));
+    }, ids.actors.hero);
     await bind();
     // said in the window where there are others to heal, and in its place where there are none
     await expect(player.locator("#notifications, .sots-roll-dialog").filter({ hasText: "can't heal their own Health without air" })).toBeVisible();
@@ -183,13 +194,19 @@ test("falls, heat and cold, and no air", { tag: ["@core.75.13", "@core.79.10", "
     await expect(card(gm, "is dying without air")).toBeVisible();
     await expect.poll(async () => (await hero()).health).toBeLessThan(before);
     await card(gm, "is dying without air").locator("[data-sots-air=breathe]").click();
-    await expect.poll(async () => { const h = await hero(); return [h.exposure.air, h.now.dazed]; }).toEqual([undefined, undefined]);
+    await expect.poll(async () => {
+      const h = await hero();
+      return [h.exposure.air, h.now.dazed];
+    }).toEqual([undefined, undefined]);
     // with a warning they hold their breath first; a foe tests with a die and the points the GM spends
     await open();
     await dialog.locator("[name=what]").selectOption("air");
     await check("foe");
     await go();
-    const foe = () => gm.evaluate((u) => { const a = /** @type {any} */ (foundry).utils.fromUuidSync(u).actor; return { air: a.getFlag("sots-extras", "exposure")?.air ?? null, health: a.system.resources.health.value, dazed: a.flags["sots-extras"]?.now?.dazed ?? 0 }; }, ids.tokens.foe);
+    const foe = () => gm.evaluate((u) => {
+      const a = /** @type {any} */ (foundry).utils.fromUuidSync(u).actor;
+      return { air: a.getFlag("sots-extras", "exposure")?.air ?? null, health: a.system.resources.health.value, dazed: a.flags["sots-extras"]?.now?.dazed ?? 0 };
+    }, ids.tokens.foe);
     await expect(card(gm, "holds their breath. Rounds left: 2.")).toBeVisible();
     await expect(card(gm, "holds their breath").locator("[data-sots-air=still]")).toHaveCount(0);
     await card(gm, "Rounds left: 2.").locator("[data-sots-air=next]").click();
@@ -198,7 +215,10 @@ test("falls, heat and cold, and no air", { tag: ["@core.75.13", "@core.79.10", "
     await expect(card(gm, "foe has no air: round 1.").locator("[data-sots-air=still]")).toHaveText("Health test (Difficulty 40)");
     await expect(card(player, "foe has no air: round 1.").locator("[data-sots-air]")).toHaveCount(0);
     // a second start changes nothing while the first goes on
-    await player.evaluate(async (u) => { const { startAir } = await import(new URL("/modules/sots-extras/scripts/rules/hazards.mjs", location.href).href); await startAir(/** @type {any} */ (foundry).utils.fromUuidSync(u).actor, { held: true }); }, ids.tokens.foe);
+    await player.evaluate(async (u) => {
+      const { startAir } = await import(new URL("/modules/sots-extras/scripts/rules/hazards.mjs", location.href).href);
+      await startAir(/** @type {any} */ (foundry).utils.fromUuidSync(u).actor, { held: true });
+    }, ids.tokens.foe);
     await expect.poll(async () => (await foe()).air?.round).toBe(1);
     const had = (await foe()).health;
     await card(gm, "foe has no air: round 1.").locator("[data-sots-air=still]").click();
@@ -206,7 +226,10 @@ test("falls, heat and cold, and no air", { tag: ["@core.75.13", "@core.79.10", "
     await gm.locator(".sots-roll-dialog button[data-action=ok]").click();
     await expect.poll(foe).toMatchObject({ health: had - 2, dazed: 6 });
     // any client may give the air back
-    await player.evaluate(async (u) => { const { stopAir } = await import(new URL("/modules/sots-extras/scripts/rules/hazards.mjs", location.href).href); await stopAir(/** @type {any} */ (foundry).utils.fromUuidSync(u).actor); }, ids.tokens.foe);
+    await player.evaluate(async (u) => {
+      const { stopAir } = await import(new URL("/modules/sots-extras/scripts/rules/hazards.mjs", location.href).href);
+      await stopAir(/** @type {any} */ (foundry).utils.fromUuidSync(u).actor);
+    }, ids.tokens.foe);
     await expect.poll(foe).toMatchObject({ air: null, dazed: 0 });
     // a hand at its throat takes its air, and gives it back
     const throat = (/** @type {boolean} */ on) => gm.evaluate(async ([u, held]) => {
@@ -231,7 +254,7 @@ test("falls, heat and cold, and no air", { tag: ["@core.75.13", "@core.79.10", "
     await check("sots-extras hazards check hero");
     await go();
     const away = card(gm, "Damage: Tumble").locator(".sots-card-targets > *", { hasText: "sots-extras hazards check hero" });
-    await away.getByRole("button", { name: /to Health/ }).first().click();
+    await away.getByRole("button", { name: /to Health/u }).first().click();
     await expect.poll(async () => (await hero()).health).toBe(6);
   } finally {
     await strikeFight(gm, player, ids);

@@ -90,7 +90,10 @@ function draw(message, html) {
   const combat = /** @type {any} */ (game.combats?.get(String(ending?.combat)));
   const box = html.querySelector(".sots-band-card");
   if (!game.user?.isGM || !ending || ending.done || !combat || !box) return;
-  if (ending.what === "side") return void box.insertAdjacentHTML("beforeend", `<button type="button" data-sots-ending="end">${esc(t("End"))}</button>`);
+  if (ending.what === "side") {
+    box.insertAdjacentHTML("beforeend", `<button type="button" data-sots-ending="end">${esc(t("End"))}</button>`);
+    return;
+  }
   const left = sideOf(combat, true).up;
   if (!left.length) return;
   box.insertAdjacentHTML("beforeend", `<div class="sots-ending-who">${left.map((/** @type {any} */ c) => `<label class="checkbox"><input type="checkbox" value="${esc(c.id)}" ${isMook(c.actor) ? "checked" : ""}> ${esc(c.name)}</label>`).join("")}</div>
@@ -109,15 +112,27 @@ async function onClick(button) {
   if (!html || !combat) return;
   const what = String(button.dataset.sotsEnding);
   // the fight on screen may be another one: this ends its own
-  if (what === "end") return void combat.endCombat();
-  if (what === "on") return void message.setFlag(MODULE_ID, FLAG, { done: true });
-  const ids = [...html.querySelectorAll(".sots-ending-who input:checked")].map((x) => /** @type {HTMLInputElement} */ (x).value);
-  const who = sideOf(combat, true).up.filter((/** @type {any} */ c) => ids.includes(c.id));
-  if (!who.length) return void ui.notifications?.warn(t("Nobody"), { console: false });
+  if (what === "end") {
+    void combat.endCombat();
+    return;
+  }
+  if (what === "on") {
+    void message.setFlag(MODULE_ID, FLAG, { done: true });
+    return;
+  }
+  const ids = new Set([...html.querySelectorAll(".sots-ending-who input:checked")].map((x) => /** @type {HTMLInputElement} */ (x).value));
+  const who = sideOf(combat, true).up.filter((/** @type {any} */ c) => ids.has(c.id));
+  if (!who.length) {
+    void ui.notifications?.warn(t("Nobody"), { console: false });
+    return;
+  }
   let how = /** @type {"gave"|"fled"} */ (what === "fled" ? "fled" : "gave");
   if (what === "test") {
     const n = /** @type {HTMLInputElement} */ (html.querySelector("[data-sots-ending-n]")).value;
-    if (n === "") return void ui.notifications?.warn(t("NoDifficulty"), { console: false });
+    if (n === "") {
+      void ui.notifications?.warn(t("NoDifficulty"), { console: false });
+      return;
+    }
     button.disabled = true;
     // one roll for all who are ticked; ticked one at a time, each has their own
     const total = await rollFoeTest({ actor: who[0].actor, name: t("TestName", { names: list(who) }), difficulty: Number(n) });
@@ -137,13 +152,19 @@ async function onClick(button) {
 export const askFoes = (combat) => combat && askLeft(combat, t("ByHand"));
 
 export function registerFightEnd() {
-  const again = (/** @type {any} */ combat, /** @type {any} */ c, fell = false) => void (game.users?.activeGM?.isSelf && inTurn(combat, () => look(combat, c, fell)));
+  const again = (/** @type {any} */ combat, /** @type {any} */ c, fell = false) => {
+    if (game.users?.activeGM?.isSelf) void inTurn(combat, () => look(combat, c, fell));
+  };
   Hooks.on("updateCombatant", (/** @type {any} */ c, /** @type {any} */ changes) => {
     if ("defeated" in changes || "hidden" in changes) again(c.parent, c, changes.defeated === true);
   });
-  Hooks.on("createCombatant", (/** @type {any} */ c) => again(c.parent, c));
+  Hooks.on("createCombatant", (/** @type {any} */ c) => {
+    again(c.parent, c);
+  });
   // one taken out of the tracker by hand has left the fight too
-  Hooks.on("deleteCombatant", (/** @type {any} */ c) => again(c.parent, c, true));
+  Hooks.on("deleteCombatant", (/** @type {any} */ c) => {
+    again(c.parent, c, true);
+  });
   onCard(draw);
   onPress("[data-sots-ending]", onClick);
 }

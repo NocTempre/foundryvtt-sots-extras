@@ -60,7 +60,9 @@ async function restore(/** @type {Page} */ page) {
     await put(page, left);
     return Object.keys(left);
   }).toEqual([]);
-  await page.evaluate(async (mine) => { for (const id of mine) await /** @type {any} */ (game).scenes.get(id)?.delete(); }, plan.copies);
+  await page.evaluate(async (mine) => {
+    for (const id of mine) await /** @type {any} */ (game).scenes.get(id)?.delete();
+  }, plan.copies);
 }
 
 export const test = base.extend(/** @type {import("@playwright/test").Fixtures<{blank: void}, Record<never, never>, {gm: Page, player: Page}>} */ ({
@@ -73,7 +75,10 @@ export const test = base.extend(/** @type {import("@playwright/test").Fixtures<{
       // nothing is emptied until the server holds the copy
       await put(gm, differing(now.settings, EMPTY));
       await gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).activate(), scene);
-      await gm.waitForFunction((id) => { const c = /** @type {any} */ (globalThis).canvas; return c.ready && !c.loading && c.scene?.id === id; }, scene);
+      await gm.waitForFunction((id) => {
+        const c = /** @type {any} */ (globalThis).canvas;
+        return c.ready && !c.loading && c.scene?.id === id;
+      }, scene);
       await use();
     } finally {
       await tidy(gm);

@@ -21,21 +21,43 @@ test("ranks count with an empty pool, and points help where the book says", { ta
     { key: "thug", name: "thug", type: "npc", system: { stats: { hitThreshold: 1, armor: 0 }, resources: { health: { min: -12, value: 30, max: 30 } } } },
   ]);
   const pools = await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "partyPools"));
-  const set = (/** @type {Record<string, number>} */ to) => gm.evaluate(async ([id, list]) => { const a = /** @type {any} */ (game).actors.get(id); await a.updateEmbeddedDocuments("Item", Object.entries(list).map(([k, n]) => ({ _id: a.items.getName(k).id, "system.pool": n }))); }, /** @type {const} */ ([ids.actors.hero, to]));
+  const set = (/** @type {Record<string, number>} */ to) => gm.evaluate(async ([id, list]) => {
+    const a = /** @type {any} */ (game).actors.get(id);
+    await a.updateEmbeddedDocuments("Item", Object.entries(list).map(([k, n]) => ({ "_id": a.items.getName(k).id, "system.pool": n })));
+  }, /** @type {const} */ ([ids.actors.hero, to]));
   const pool = (/** @type {string} */ name) => player.evaluate(([id, n]) => /** @type {any} */ (game).actors.get(id).items.getName(n).system.pool, /** @type {const} */ ([ids.actors.hero, name]));
   const dialog = player.locator(".sots-roll-dialog").last();
   const ask = async (/** @type {string} */ ability) => {
-    void player.evaluate(async ([id, name]) => { const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href); void rollTest(/** @type {any} */ (game).actors.get(id).items.getName(name), { board: true }); }, /** @type {const} */ ([ids.actors.hero, ability]));
+    void player.evaluate(async ([id, name]) => {
+      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      void rollTest(/** @type {any} */ (game).actors.get(id).items.getName(name), { board: true });
+    }, /** @type {const} */ ([ids.actors.hero, ability]));
     await expect(dialog.locator("[name=final]")).toBeVisible();
   };
   const gone = () => expect(player.locator(".sots-roll-dialog")).toHaveCount(0);
-  const close = async () => { await dialog.locator("[data-action=close]").first().click(); await gone(); };
-  const go = async () => { await dialog.locator("button[data-action=ok]").click(); await gone(); };
-  const last = () => player.evaluate(() => { const m = /** @type {any} */ (game).messages.contents.at(-1); return { id: m.id, dice: m.rolls[0]?.formula ?? "" }; });
+  const close = async () => {
+    await dialog.locator("[data-action=close]").first().click();
+    await gone();
+  };
+  const go = async () => {
+    await dialog.locator("button[data-action=ok]").click();
+    await gone();
+  };
+  const last = () => player.evaluate(() => {
+    const m = /** @type {any} */ (game).messages.contents.at(-1);
+    return { id: m.id, dice: m.rolls[0]?.formula ?? "" };
+  });
   // the points spent get a card of their own after the attack's
-  const damage = () => player.evaluate(() => { const m = /** @type {any} */ (game).messages.contents.findLast((/** @type {any} */ x) => x.getFlag("sots-extras", "card")?.damage); return String(m?.getFlag("sots-extras", "card").damage.formula ?? ""); });
+  const damage = () => player.evaluate(() => {
+    const m = /** @type {any} */ (game).messages.contents.findLast((/** @type {any} */ x) => x.getFlag("sots-extras", "card")?.damage);
+    return String(m?.getFlag("sots-extras", "card").damage.formula ?? "");
+  });
   try {
-    await gm.evaluate(async (rules) => { const g = /** @type {any} */ (game); await g.settings.set("sots-extras", "rules", rules); await g.settings.set("sots-extras", "partyPools", [{ id: "party", name: "Tokens", value: 4, max: 0 }]); }, RULES);
+    await gm.evaluate(async (rules) => {
+      const g = /** @type {any} */ (game);
+      await g.settings.set("sots-extras", "rules", rules);
+      await g.settings.set("sots-extras", "partyPools", [{ id: "party", name: "Tokens", value: 4, max: 0 }]);
+    }, RULES);
 
     // a rank with nothing left in the pool still rolls its die
     await set({ Athletics: 0 });
@@ -45,7 +67,7 @@ test("ranks count with an empty pool, and points help where the book says", { ta
     await dialog.locator("[name=difficulty]").fill("3");
     await go();
     await expect.poll(async () => (await last()).id).not.toBe(was);
-    expect((await last()).dice).toMatch(/^1d6/);
+    expect((await last()).dice).toMatch(/^1d6/u);
 
     // a hero short of Health, Morale and Athletics: the party's tokens are offered for Athletics alone, one point each
     await set({ Health: 3, Morale: 4 });
@@ -93,7 +115,10 @@ test("ranks count with an empty pool, and points help where the book says", { ta
     await ask("Burglary");
     await expect(dialog.locator(".form-group", { has: player.locator("[name=notice]") }).locator("label")).toHaveText("Noticing something (+4 Alertness)");
     await close();
-    void player.evaluate(async (id) => { const { spendInvestigative } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href); void spendInvestigative(/** @type {any} */ (game).actors.get(id).items.getName("Vigilance"), { board: true }); }, ids.actors.hero);
+    void player.evaluate(async (id) => {
+      const { spendInvestigative } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      void spendInvestigative(/** @type {any} */ (game).actors.get(id).items.getName("Vigilance"), { board: true });
+    }, ids.actors.hero);
     await dialog.locator(".sots-buys label", { hasText: "Made-up keen ears" }).click();
     await expect(dialog.locator("[name=n]")).toHaveValue("5");
     await go();
@@ -111,7 +136,7 @@ test("ranks count with an empty pool, and points help where the book says", { ta
     await dialog.locator("[name=boostPoints]").fill("1");
     was = (await last()).id;
     await go();
-    await expect.poll(damage).toMatch(/^1d6(?:min\d)? \+ 1d6$/);
+    await expect.poll(damage).toMatch(/^1d6(?:min\d)? \+ 1d6$/u);
     expect((await last()).id).not.toBe(was);
     await expect.poll(() => pool("Charm")).toBe(0);
     await expect(player.locator("#sidebar .chat-message", { has: player.locator("[data-sots-also]") }).last().locator("[data-sots-also]")).toHaveText(["Also strike thug"]);
@@ -135,7 +160,11 @@ test("ranks count with an empty pool, and points help where the book says", { ta
     await close();
 
     // the same where another General ability stands in as the attack
-    void player.evaluate(async (id) => { const { useAny } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href); const a = /** @type {any} */ (game).actors.get(id); void useAny(a, "generalAbility", a.items.getName("Athletics").id, true); }, ids.actors.hero);
+    void player.evaluate(async (id) => {
+      const { useAny } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      const a = /** @type {any} */ (game).actors.get(id);
+      void useAny(a, "generalAbility", a.items.getName("Athletics").id, true);
+    }, ids.actors.hero);
     await expect(dialog.locator("[name=damageDice]")).toBeVisible();
     await (await bring(dialog, "point")).selectOption({ label: "Charm (2)" });
     await (await bring(dialog, "boost")).selectOption({ label: "Skulduggery (2)" });

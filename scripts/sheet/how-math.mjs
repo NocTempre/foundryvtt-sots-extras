@@ -12,7 +12,10 @@ export const signed = (/** @type {number} */ n) => (n < 0 ? `−${-n}` : `+${n}`
  */
 export function split(rows) {
   let [up, down] = [0, 0];
-  for (const { n = 0 } of rows) if (n > 0) up += n; else down -= n;
+  for (const { n = 0 } of rows) {
+    if (n > 0) up += n;
+    else down -= n;
+  }
   return { up, down };
 }
 

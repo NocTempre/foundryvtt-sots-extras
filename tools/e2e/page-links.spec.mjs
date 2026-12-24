@@ -22,14 +22,21 @@ test("a page the text names opens the book's PDF at that page", async ({ gm, pla
     return String(j.uuid);
   }, book.id);
   try {
-    const show = (/** @type {import("@playwright/test").Page} */ page) => page.evaluate(async (u) => { const { sheet } = await /** @type {any} */ (globalThis).fromUuid(u); await sheet.render({ force: true }); return String(sheet.element.id); }, uuid);
+    const show = (/** @type {import("@playwright/test").Page} */ page) => page.evaluate(async (u) => {
+      const { sheet } = await /** @type {any} */ (globalThis).fromUuid(u);
+      await sheet.render({ force: true });
+      return String(sheet.element.id);
+    }, uuid);
     const links = gm.locator(`[id="${await show(gm)}"] a.sots-page-link`);
     await expect(links).toHaveText(["p. 12", "pp. 14-15"]);
     await expect(links.first()).toHaveAttribute("href", `${book.path}#page=${12 + book.folio}`);
     expect(await gm.evaluate(async (path) => (await fetch(path, { method: "HEAD" })).headers.get("content-type"), book.path)).toContain("pdf");
     await gm.screenshot({ path: "aia-tmp/shots/page-links/journal.png" });
     // drawn again, a page is still one link
-    await gm.evaluate(async (u) => { const { sheet } = await /** @type {any} */ (globalThis).fromUuid(u); await sheet.render(); }, uuid);
+    await gm.evaluate(async (u) => {
+      const { sheet } = await /** @type {any} */ (globalThis).fromUuid(u);
+      await sheet.render();
+    }, uuid);
     await expect(links).toHaveCount(2);
     // a player who may not look in the server's folders reads plain text
     const may = await player.evaluate(() => /** @type {any} */ (game).user.can("FILES_BROWSE"));
@@ -38,12 +45,18 @@ test("a page the text names opens the book's PDF at that page", async ({ gm, pla
     await expect(player.locator(`[id="${id}"] a.sots-page-link`)).toHaveCount(may ? 2 : 0);
 
     // the rules values name their pages with the book's short name in front
-    await gm.evaluate(async () => { const { RulesApp } = await import(new URL("/modules/sots-extras/scripts/rules/rules.mjs", location.href).href); await new RulesApp().render({ force: true }); });
+    await gm.evaluate(async () => {
+      const { RulesApp } = await import(new URL("/modules/sots-extras/scripts/rules/rules.mjs", location.href).href);
+      await new RulesApp().render({ force: true });
+    });
     const page = gm.locator("#sots-extras-rules a.sots-page-link").first();
-    await expect(page).toHaveAttribute("href", /#page=\d+$/);
+    await expect(page).toHaveAttribute("href", /#page=\d+$/u);
     await gm.screenshot({ path: "aia-tmp/shots/page-links/rules.png" });
   } finally {
-    await gm.evaluate(async (u) => { await /** @type {any} */ (foundry).applications.instances.get("sots-extras-rules")?.close(); await (await /** @type {any} */ (globalThis).fromUuid(u))?.delete(); }, uuid);
+    await gm.evaluate(async (u) => {
+      await /** @type {any} */ (foundry).applications.instances.get("sots-extras-rules")?.close();
+      await (await /** @type {any} */ (globalThis).fromUuid(u))?.delete();
+    }, uuid);
   }
 });
 
@@ -55,7 +68,7 @@ test("no window or card shows a page as plain text, and a page is an underlined 
     const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     while (texts.nextNode()) {
       const { data, parentElement: el } = /** @type {Text} */ (texts.currentNode);
-      if (/\bpp?\.\s?\d/.test(data) && el?.closest(".sots-extras, [id^=sots-extras]") && !el.closest("a.sots-page-link, script, style, textarea, .editor-content") && el.checkVisibility()) found.push(data.trim());
+      if (/\bpp?\.\s?\d/u.test(data) && el?.closest(".sots-extras, [id^=sots-extras]") && !el.closest("a.sots-page-link, script, style, textarea, .editor-content") && el.checkVisibility()) found.push(data.trim());
     }
     return found;
   });
@@ -69,7 +82,10 @@ test("no window or card shows a page as plain text, and a page is an underlined 
   try {
     const link = gm.locator("#sots-extras-rules a.sots-page-link").first();
     await link.scrollIntoViewIfNeeded();
-    const look = () => link.evaluate((a) => { const s = getComputedStyle(a); return { color: s.color, line: s.textDecorationLine, around: getComputedStyle(/** @type {HTMLElement} */ (a.parentElement)).color }; });
+    const look = () => link.evaluate((a) => {
+      const s = getComputedStyle(a);
+      return { color: s.color, line: s.textDecorationLine, around: getComputedStyle(/** @type {HTMLElement} */ (a.parentElement)).color };
+    });
     const rest = await look();
     expect(rest.line).toBe("underline");
     expect(rest.color).not.toBe(rest.around);
@@ -79,6 +95,9 @@ test("no window or card shows a page as plain text, and a page is an underlined 
     await expect(gm.locator(`[data-message-id="${made}"] a.sots-page-link`).first()).toHaveAttribute("data-page", "70");
     expect(await plain()).toEqual([]);
   } finally {
-    await gm.evaluate(async (id) => { await /** @type {any} */ (foundry).applications.instances.get("sots-extras-rules")?.close(); await /** @type {any} */ (game).messages.get(id)?.delete(); }, made);
+    await gm.evaluate(async (id) => {
+      await /** @type {any} */ (foundry).applications.instances.get("sots-extras-rules")?.close();
+      await /** @type {any} */ (game).messages.get(id)?.delete();
+    }, made);
   }
 });

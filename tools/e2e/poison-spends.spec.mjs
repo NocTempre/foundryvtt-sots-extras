@@ -21,22 +21,31 @@ test("a point of Leechcraft wakes someone, and poisons a foe as the book lists",
   test.setTimeout(240_000);
   fs.mkdirSync(SHOTS, { recursive: true });
   const ids = await stageFight(gm, player, "sots-extras poison check", [
-    { key: "hero", name: "Mira", type: "pc", own: true, abilities: { Leechcraft: 20, "Bind Wounds": 6, Health: 12, Morale: 10 } },
+    { key: "hero", name: "Mira", type: "pc", own: true, abilities: { "Leechcraft": 20, "Bind Wounds": 6, "Health": 12, "Morale": 10 } },
     { key: "pal", name: "Oren", type: "pc", abilities: { Health: 12, Morale: 10 } },
     { key: "foe", name: "Shade", type: "npc", system: { resources: { health: { min: -12, value: 20, max: 20 }, morale: { min: -12, value: 20, max: 20 } } } },
   ]);
-  let leave = async () => {};
+  let leave = () => Promise.resolve();
   try {
     leave = await asParty(gm, [ids.actors.hero, ids.actors.pal]);
     await gm.evaluate((rules) => /** @type {any} */ (game).settings.set("sots-extras", "rules", rules), RULES);
     const dialog = player.locator(".sots-roll-dialog");
     const gmChat = gm.locator("#sidebar .chat-message");
-    const go = async () => { await dialog.locator("button[data-action=ok]").click(); await expect(dialog).toHaveCount(0); };
+    const go = async () => {
+      await dialog.locator("button[data-action=ok]").click();
+      await expect(dialog).toHaveCount(0);
+    };
     const points = () => gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).items.getName("Leechcraft").system.pool, ids.actors.hero);
     const uuidOf = (/** @type {string} */ who) => (who === "foe" ? ids.tokens.foe : `Actor.${ids.actors[who]}`);
     /** the module's effects on someone, by key and name */
-    const on = (who = "foe") => gm.evaluate((uuid) => { const d = /** @type {any} */ (foundry).utils.fromUuidSync(uuid); return Object.fromEntries([...(d.actor ?? d).effects].filter((e) => e.getFlag("sots-extras", "effect")).map((e) => [e.getFlag("sots-extras", "effect"), e.name])); }, uuidOf(who));
-    const out = () => gm.evaluate(([id, turn]) => { const g = /** @type {any} */ (game); return [g.actors.get(id).statuses.has("unconscious"), g.combat.combatants.get(turn).defeated]; }, [ids.actors.pal, ids.turns.pal]);
+    const on = (who = "foe") => gm.evaluate((uuid) => {
+      const d = /** @type {any} */ (foundry).utils.fromUuidSync(uuid);
+      return Object.fromEntries([...(d.actor ?? d).effects].filter((e) => e.getFlag("sots-extras", "effect")).map((e) => [e.getFlag("sots-extras", "effect"), e.name]));
+    }, uuidOf(who));
+    const out = () => gm.evaluate(([id, turn]) => {
+      const g = /** @type {any} */ (game);
+      return [g.actors.get(id).statuses.has("unconscious"), g.combat.combatants.get(turn).defeated];
+    }, [ids.actors.pal, ids.turns.pal]);
     const open = async (/** @type {string} */ pick) => {
       await player.evaluate(async (id) => {
         const rolls = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
@@ -55,7 +64,7 @@ test("a point of Leechcraft wakes someone, and poisons a foe as the book lists",
     await expect.poll(out).toEqual([true, true]);
     await player.waitForFunction((id) => /** @type {any} */ (game).actors.get(id).statuses.has("unconscious"), ids.actors.pal);
     await open("wake");
-    await expect(dialog.locator("[name=wakes] option:checked")).toHaveText(/pal/);
+    await expect(dialog.locator("[name=wakes] option:checked")).toHaveText(/pal/u);
     await dialog.screenshot({ path: `${SHOTS}/wake.png` });
     await go();
     await expect.poll(out).toEqual([false, false]);
@@ -105,7 +114,11 @@ test("a point of Leechcraft wakes someone, and poisons a foe as the book lists",
     await expect(gmChat.last().locator("[data-sots-apply]")).toContainText("3 to Health");
 
     // harder tests and counting as Hurt both show on the foe's own roll
-    for (const key of ["poisonTests", "poisonHurt"]) { await open(key); await go(); await expect.poll(async () => Object.keys(await on())).toContain(key); }
+    for (const key of ["poisonTests", "poisonHurt"]) {
+      await open(key);
+      await go();
+      await expect.poll(async () => Object.keys(await on())).toContain(key);
+    }
     const penalties = await gm.evaluate(async (uuid) => {
       const { fieldPenalty } = await import(new URL("/modules/sots-extras/scripts/rules/field.mjs", location.href).href);
       return Object.fromEntries(fieldPenalty(/** @type {any} */ (foundry).utils.fromUuidSync(uuid).actor, []).map((/** @type {any} */ r) => [r.key, r.n]));

@@ -21,13 +21,18 @@ const HEROES = [
 const [ADA, BO, CY, DI] = HEROES.map((h) => h.name);
 
 test("the best fitting hero comes first, with their rank, and the GM sees who has found little", { tag: ["@core.51.5"] }, async ({ gm }) => {
-  const was = await gm.evaluate(() => { const g = /** @type {any} */ (game); return { stage: g.settings.get("sots-extras", "stage"), dashboard: g.settings.get("sots-extras", "dashboard"), active: g.scenes.active?.id }; });
+  const was = await gm.evaluate(() => {
+    const g = /** @type {any} */ (game);
+    return { stage: g.settings.get("sots-extras", "stage"), dashboard: g.settings.get("sots-extras", "dashboard"), active: g.scenes.active?.id };
+  });
   fs.mkdirSync("aia-tmp/shots", { recursive: true });
   const clean = async () => {
     for (const h of HEROES) await clearMade(gm, NAME, h.name);
-    await gm.evaluate(async (name) => { for (const j of /** @type {any} */ (game).journal.filter((/** @type {any} */ x) => x.name === name)) await j.delete(); }, FACTION);
+    await gm.evaluate(async (name) => {
+      for (const j of /** @type {any} */ (game).journal.filter((/** @type {any} */ x) => x.name === name)) await j.delete();
+    }, FACTION);
   };
-  let unparty = async () => {};
+  let unparty = () => Promise.resolve();
   try {
     await clean();
     const faction = await gm.evaluate(async (name) => (await /** @type {any} */ (foundry).documents.JournalEntry.create({ name })).uuid, FACTION);
@@ -41,7 +46,11 @@ test("the best fitting hero comes first, with their rank, and the GM sees who ha
       const out = [];
       for (const h of /** @type {any[]} */ (heroes)) {
         const pc = await /** @type {any} */ (foundry).documents.Actor.create({ name: h.name, type: "pc" });
-        for (let n = 0; n < 100 && pc.items.size < 35; n++) await new Promise((r) => setTimeout(r, 100));
+        for (let n = 0; n < 100 && pc.items.size < 35; n++) {
+          await new Promise((r) => {
+            setTimeout(r, 100);
+          });
+        }
         await pc.items.getName("Charm").update({ "system.rating": h.charm, "system.pool": h.left });
         await pc.items.getName("Taunt").update({ "system.rating": h.taunt, "system.pool": h.taunt });
         await pc.items.getName("Stealth").update({ "system.rating": h.stealth, "system.pool": h.stealth });

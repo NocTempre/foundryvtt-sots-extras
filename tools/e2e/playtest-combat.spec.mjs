@@ -26,7 +26,10 @@ test("a fight aims, grows and strikes as the table asks", async ({ gm, player })
     await gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).update({ "flags.sots-extras.adventure.sections": [{ id: "a", title: "Arrive", clues: [] }, { id: "b", title: "Talk", clues: [] }] }), ids.scene);
     const beats = gm.locator("#sots-extras-dashboard .sots-screen-beats");
     await expect(beats).toBeVisible();
-    await expect.poll(async () => { const [b, r] = [await beats.boundingBox(), await board.locator(".sots-carousel-round").boundingBox()]; return Boolean(b && r && r.y >= b.y + b.height); }).toBe(true);
+    await expect.poll(async () => {
+      const [b, r] = [await beats.boundingBox(), await board.locator(".sots-carousel-round").boundingBox()];
+      return Boolean(b && r && r.y >= b.y + b.height);
+    }).toBe(true);
 
     // the GM opens the brute's card and aims it at the hero
     await board.locator(`[data-combatant-id="${ids.turns.brute}"] .sots-carousel-face`).click();
@@ -78,7 +81,9 @@ test("a fight aims, grows and strikes as the table asks", async ({ gm, player })
     // the card is drawn again once the damage is on it
     await expect(() => card.screenshot({ path: "aia-tmp/shots/playtest/struck.png" })).toPass();
   } finally {
-    await gm.evaluate(() => { for (const x of [.../** @type {any} */ (game).user.targets]) x.setTarget(false, { releaseOthers: false }); });
+    await gm.evaluate(() => {
+      for (const x of [.../** @type {any} */ (game).user.targets]) x.setTarget(false, { releaseOthers: false });
+    });
     await strikeFight(gm, player, ids);
   }
 });

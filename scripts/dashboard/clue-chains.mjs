@@ -83,7 +83,7 @@ export function chainsView({ scenes, loose, all, table, names, found, sel, linki
     return [must.length ? w("Must", { n: must.length }) : "", !need ? "" : any.length === 1 ? w("One") : w(need < any.length ? "Some" : need === 2 ? "Both" : "All", { n: need, of: any.length })].filter(Boolean).join(" + ");
   };
 
-  const card = (/** @type {string} */ id) => ({ id, at: `chain-${id.replace(/\W/g, "-")}`, name: nameOf(id), on: picked === id, dim: !on(id) && !linking, mark: mark(id), ...(/** @type {any} */ (map.boxes.get(id))) });
+  const card = (/** @type {string} */ id) => ({ id, at: `chain-${id.replaceAll(/\W/gu, "-")}`, name: nameOf(id), on: picked === id, dim: !on(id) && !linking, mark: mark(id), ...(/** @type {any} */ (map.boxes.get(id))) });
   /** @type {any} */
   let panel = null;
   if (picked) {
@@ -107,7 +107,7 @@ export function chainsView({ scenes, loose, all, table, names, found, sel, linki
   const ways = panel || none ? [] : [...sceneOf.keys()].flatMap((id, i) => {
     const from = into(id);
     // the adventure opens on its first scene with clues, so nothing need lead there
-    if (!from.length && !groups.slice(0, i).some((g) => g.clues.length)) return [];
+    if (!from.length && groups.slice(0, i).every((g) => !g.clues.length)) return [];
     const good = from.filter(can);
     return [{ id, name: nameOf(id), mark: from.length ? mark(id) : "", text: good.length ? w("Yes", { names: listed(good, "disjunction") }) : from.length ? `${w("No")} ${why(id)}` : w("NoWayYet") }];
   });
@@ -140,7 +140,7 @@ export async function linkUp(from, to, items) {
   if (!item) return { done: true, said: "" };
   const name = rowName(clueOf(item, from));
   if (!target) {
-    const n = Number(to.split(":")[1]);
+    const n = Number(to.split(":", 2)[1]);
     if (item.system.scenes.includes(n)) return { done: true, said: w("Already", { name }) };
     await item.update({ "system.scenes": [...item.system.scenes, n] });
     return { done: true, said: w("Linked", { name }) };
@@ -161,7 +161,10 @@ export async function linkUp(from, to, items) {
  */
 export async function unlink(from, to, items) {
   const target = items.get(to);
-  if (target) return void (await target.update({ system: openersFrom(openers(target.system).filter((id) => id !== from), target.system) }));
+  if (target) {
+    await target.update({ system: openersFrom(openers(target.system).filter((id) => id !== from), target.system) });
+    return;
+  }
   const item = items.get(from);
   await item?.update({ "system.scenes": item.system.scenes.filter((/** @type {number} */ n) => sceneId(n) !== to) });
 }

@@ -3,8 +3,9 @@
  * them without Foundry.
  */
 import { whole } from "../numbers.mjs";
+import { textOf } from "../text.mjs";
 
-const plain = (/** @type {unknown} */ s) => String(s ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+const plain = (/** @type {unknown} */ s) => textOf(s).normalize("NFD").replaceAll(/\p{M}/gu, "").toLowerCase().replaceAll(/[^\p{L}\p{N}]+/gu, " ").trim();
 
 /**
  * Whether one who wrote down these names, a line each and whatever else the
@@ -14,7 +15,7 @@ const plain = (/** @type {unknown} */ s) => String(s ?? "").normalize("NFD").rep
  */
 export function knows(known, own) {
   const name = plain(own);
-  return Boolean(name) && String(known ?? "").split("\n").some((line) => ` ${plain(line)} `.includes(` ${name} `));
+  return Boolean(name) && textOf(known).split("\n").some((line) => ` ${plain(line)} `.includes(` ${name} `));
 }
 
 /**

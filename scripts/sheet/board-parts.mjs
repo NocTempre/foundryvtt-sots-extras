@@ -159,7 +159,9 @@ export function refreshOdds(form) {
   const track = /** @type {HTMLSelectElement|null} */ (form.querySelector("select[name=track]"))?.value;
   if (head?.dataset.hurts && track) head.dataset.hurts = track;
   const [strong, span] = [band?.querySelector("strong"), band?.querySelector("span")];
-  if (!band || !strong || !span) return;
+  if (!band || !strong || !span) {
+    return;
+  }
   // with nobody, or several, to meet there is no one number
   /** @type {HTMLElement} */ (band).hidden = !form.querySelector("[name=final]");
   const value = (/** @type {string} */ name) => /** @type {HTMLInputElement|null} */ (form.querySelector(`[name=${name}]`))?.value ?? "";
@@ -176,7 +178,10 @@ document.addEventListener("click", (event) => {
   if (!button) return;
   const form = button.closest("form");
   // the pile rolls as the board's own button does
-  if (button.dataset.rollNow !== undefined) return void (/** @type {HTMLElement|null} */ (form?.querySelector("button[data-action=ok]"))?.click());
+  if (button.dataset.rollNow !== undefined) {
+    (/** @type {HTMLElement|null} */ (form?.querySelector("button[data-action=ok]"))?.click());
+    return;
+  }
   const part = form?.querySelector(`[data-extra="${button.dataset.shows}"]`);
   if (!part) return;
   show(part);

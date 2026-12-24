@@ -29,10 +29,16 @@ test("each value on a board can be changed for the roll, and saved where it live
   ]);
   const board = (/** @type {import("@playwright/test").Page} */ page) => page.locator(".sots-roll-dialog");
   const open = async (/** @type {import("@playwright/test").Page} */ page, /** @type {string} */ name) => {
-    void page.evaluate(async ([id, n]) => { const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href); void rollTest(/** @type {any} */ (game).actors.get(id).items.getName(n), { board: true }); }, /** @type {const} */ ([ids.actors.hero, name]));
+    void page.evaluate(async ([id, n]) => {
+      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      void rollTest(/** @type {any} */ (game).actors.get(id).items.getName(n), { board: true });
+    }, /** @type {const} */ ([ids.actors.hero, name]));
     await expect(board(page)).toHaveCount(1);
   };
-  const press = async (/** @type {import("@playwright/test").Page} */ page, /** @type {string} */ action) => { await board(page).locator(`button[data-action=${action}]`).last().click(); await expect(board(page)).toHaveCount(0); };
+  const press = async (/** @type {import("@playwright/test").Page} */ page, /** @type {string} */ action) => {
+    await board(page).locator(`button[data-action=${action}]`).last().click();
+    await expect(board(page)).toHaveCount(0);
+  };
   const on = (/** @type {import("@playwright/test").Page} */ page, /** @type {string} */ name) => board(page).locator(`[name="${name}"]`);
   try {
     await gm.evaluate((rules) => /** @type {any} */ (game).settings.set("sots-extras", "rules", rules), RULES);
@@ -104,7 +110,10 @@ test("each value on a board can be changed for the roll, and saved where it live
     await expect(lucky.locator(".sots-best-icon.is-used")).toHaveAttribute("aria-label", "+1 for a best thing in life: Plum brandy");
     await expect(lucky.locator("[data-sots-best]")).toHaveCount(0);
     await expect.poll(best).toEqual([true, false]);
-    const thrown = await player.evaluate(() => { const m = /** @type {any} */ (game).messages.contents.findLast((/** @type {any} */ x) => x.type === "abilityTest"); return [m.rolls[0].total, m.rolls[0].dice[0].total]; });
+    const thrown = await player.evaluate(() => {
+      const m = /** @type {any} */ (game).messages.contents.findLast((/** @type {any} */ x) => x.type === "abilityTest");
+      return [m.rolls[0].total, m.rolls[0].dice[0].total];
+    });
     expect(thrown[0]).toBe(thrown[1] + 1);
     // a click asks nothing: the same icon by the result then opens the same menu, and the pick goes on the roll
     await player.evaluate(async (id) => (await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href)).rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Athletics")), ids.actors.hero);
@@ -141,7 +150,7 @@ test("each value on a board can be changed for the roll, and saved where it live
     await swing.screenshot({ path: `${SHOTS}/best-hit.png` });
     await threshold(4);
     await player.evaluate((id) => /** @type {any} */ (game).actors.get(id).sheet.render({ force: true }), ids.actors.hero);
-    await expect(player.locator(".sots-hero .sots-best .sots-best-icon")).toHaveAttribute("aria-label", /one to a roll it relates to: \+1 on the die/);
+    await expect(player.locator(".sots-hero .sots-best .sots-best-icon")).toHaveAttribute("aria-label", /one to a roll it relates to: \+1 on the die/u);
     await player.locator(".sots-hero .sots-best").first().screenshot({ path: `${SHOTS}/best-sheet.png` });
     await player.evaluate((id) => /** @type {any} */ (game).actors.get(id).sheet.close(), ids.actors.hero);
 
@@ -165,7 +174,10 @@ test("each value on a board can be changed for the roll, and saved where it live
     await expect(board(gm).locator(".sots-saves")).toContainText("Health Threshold 7");
     await gm.screenshot({ path: `${SHOTS}/save.png` });
     await press(gm, "save");
-    const stands = () => gm.evaluate((uuid) => { const a = /** @type {any} */ (foundry).utils.fromUuidSync(uuid).actor; return [a.system.stats.hitThreshold, a.flags["sots-extras"]?.now?.cover?.health ?? 0]; }, ids.tokens.brute);
+    const stands = () => gm.evaluate((uuid) => {
+      const a = /** @type {any} */ (foundry).utils.fromUuidSync(uuid).actor;
+      return [a.system.stats.hitThreshold, a.flags["sots-extras"]?.now?.cover?.health ?? 0];
+    }, ids.tokens.brute);
     await expect.poll(stands).toEqual([7, 3]);
     await open(gm, "Warfare");
     await expect(on(gm, "final")).toHaveValue("10");
@@ -180,7 +192,10 @@ test("each value on a board can be changed for the roll, and saved where it live
     await expect(on(gm, "final")).toHaveValue("8");
     await press(gm, "close");
     // a foe's attack saves to its own item
-    const claw = () => gm.evaluate((id) => { const s = /** @type {any} */ (game).actors.get(id).items.getName("Claw").system; return [s.bonus, s.damage.modifier, s.damage.fixed]; }, ids.actors.brute);
+    const claw = () => gm.evaluate((id) => {
+      const s = /** @type {any} */ (game).actors.get(id).items.getName("Claw").system;
+      return [s.bonus, s.damage.modifier, s.damage.fixed];
+    }, ids.actors.brute);
     const strike = (/** @type {string} */ how) => gm.evaluate(async ([id, fn, uuid]) => {
       const { [fn]: roll } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
       const { attackOf } = await import(new URL("/modules/sots-extras/scripts/sheet/ability-item.mjs", location.href).href);

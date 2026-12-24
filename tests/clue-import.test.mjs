@@ -30,7 +30,7 @@ const at = (op, word, key) => ({ op, ...(word === undefined ? {} : { word }), ..
 const SCENE = [1, "Part 1: The Bakery", { is: "scene", n: 1 }];
 const clueOf = (/** @type {string} */ text, /** @type {Partial<Row>} */ row) => read([SCENE, [0, text, { is: "clue", ...row }, true]])[0].sections[0].clues[0];
 
-test("who finds a clue is matched whole with an ability, a group or else an Allegiance", () => {
+void test("who finds a clue is matched whole with an ability, a group or else an Allegiance", () => {
   const found = clueOf("Charm or Ally: Bakers' Guild, and City Secrets [core]: Warm bread.", { finders: [at("name", 0), at("name", [3, 4]), at("name", [6, 7])], core: at("flag", 8), text: at("text", [9, -1]) });
   assert.deepEqual([found.abilities, found.allegiances, found.core, found.text], [["charm", "citys-secrets"], ["Bakers' Guild"], true, "Warm bread."]);
   assert.deepEqual(clueOf("Any Social ability: Gossip.", { finders: [at("name", 1)], text: at("text", 3) }).abilities, ["charm", "taunt"]);
@@ -40,12 +40,12 @@ test("who finds a clue is matched whole with an ability, a group or else an Alle
   assert.equal(clueOf("Know: Owls.", { finders: [at("name", 0)], text: at("text", 1) }).abilities.length, 0);
 });
 
-test("a note loses its brackets, and one left out of the text leaves the comma after it", () => {
+void test("a note loses its brackets, and one left out of the text leaves the comma after it", () => {
   const clue = clueOf("Taunt (only if asked): He blinks [he lies], twice [see p. 3].", { finders: [at("name", 0)], note: at("text", [1, 3]), text: at("text", [[4, 5], [8, 8]]), gm: [at("text", [6, 7]), at("text", [9, 11])] });
   assert.deepEqual([clue.note, clue.text, clue.gm], ["only if asked", "He blinks, twice", "he lies; see p. 3"]);
 });
 
-test("a scene has the beats that say something, with their clues, notes and rooms", () => {
+void test("a scene has the beats that say something, with their clues, notes and rooms", () => {
   const clue = (/** @type {Partial<Row>} */ more = {}) => /** @type {Partial<Row>} */ ({ is: "clue", finders: [at("name", 0)], text: at("text", [1, -1]), ...more });
   const [bakery, mill] = read([
     [1, "Before"], [0, "Not in a scene."],
@@ -72,12 +72,12 @@ test("a scene has the beats that say something, with their clues, notes and room
   assert.deepEqual([mill.leads, mill.kind, mill.sections.map((x) => x.note)], [false, "The Mill", ["Flour."]]);
 });
 
-test("the foes a beat prints fight together, and a scene's others in a fight of its own", () => {
+void test("the foes a beat prints fight together, and a scene's others in a fight of its own", () => {
   const [scene] = read([[1, "Part 1", { is: "scene", n: 1, foes: ["foe9"] }], [2, "Hall", { is: "beat" }], [2, "Ogre", { is: "foe", foe: "foe1" }], [0, "Not the beat's."], [2, "Rats", { is: "foe", foe: "foe2" }]]);
   assert.deepEqual(scene.fights, [{ title: "Hall", foes: ["foe1", "foe2"] }, { title: "Part 1", foes: ["foe9"] }]);
 });
 
-test("a clue keeps whom it is for and what finding it does, and a name loses the dash before it", () => {
+void test("a clue keeps whom it is for and what finding it does, and a name loses the dash before it", () => {
   const clue = clueOf("Enemies -Bakers' Guild: Warm bread costs 1 d6.", { finders: [at("name", [1, 2])], text: at("text", [3, -1]), meant: ["hero2"], costs: { morale: at("name", [6, 7]) } });
   assert.deepEqual([clue.allegiances, clue.meant, clue.costs], [["Bakers' Guild"], ["hero2"], { health: "", morale: "1d6" }]);
 });

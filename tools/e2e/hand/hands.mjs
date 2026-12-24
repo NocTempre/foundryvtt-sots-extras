@@ -8,6 +8,9 @@ import { expect } from "../fixtures.mjs";
 /** @typedef {import("@playwright/test").Page} Page */
 /** @typedef {import("@playwright/test").Locator} Locator */
 
+/**
+ *
+ */
 export function hands(/** @type {Page} */ gm) {
   const tab = async (/** @type {string} */ name) => {
     const panel = gm.locator(`#sidebar-content #${name}`);
@@ -19,7 +22,11 @@ export function hands(/** @type {Page} */ gm) {
   /** Closes every window but Foundry's frame and the scene screen. */
   const clear = () => gm.evaluate(async () => {
     // Foundry breaks on a journal closed before its list of pages has settled
-    if (document.querySelector(".journal-sheet, .journal-entry")) await new Promise((r) => setTimeout(r, 300));
+    if (document.querySelector(".journal-sheet, .journal-entry")) {
+      await new Promise((r) => {
+        setTimeout(r, 300);
+      });
+    }
     for (const app of [.../** @type {any} */ (foundry).applications.instances.values()]) if (app.hasFrame && app.id !== "sots-extras-dashboard") await app.close({ animate: false });
   });
 
@@ -44,7 +51,7 @@ export function hands(/** @type {Page} */ gm) {
   };
 
   /** Makes a document from its sidebar's create button, and says its uuid. */
-  const create = async (/** @type {string} */ collection, /** @type {string} */ name, /** @type {string|undefined} */ type = undefined) => {
+  const create = async (/** @type {string} */ collection, /** @type {string} */ name, /** @type {string} */ type = "") => {
     const was = await ids(collection);
     await (await tab(collection)).locator("button[data-action=createEntry]").first().click();
     await named(name, type);
@@ -56,8 +63,14 @@ export function hands(/** @type {Page} */ gm) {
   /** Puts a value in a field of any kind and leaves it, as a Tab does; typed again when a redraw took it. */
   const type = async (/** @type {Locator} */ field, /** @type {unknown} */ value) => {
     const tag = await field.evaluate((el) => (el instanceof HTMLInputElement ? el.type : el.localName));
-    if (tag === "checkbox") return field.setChecked(Boolean(value));
-    if (tag === "select") return void (await field.selectOption(String(value)));
+    if (tag === "checkbox") {
+      await field.setChecked(Boolean(value));
+      return;
+    }
+    if (tag === "select") {
+      await field.selectOption(String(value));
+      return;
+    }
     await expect(async () => {
       await field.fill(String(value));
       await field.blur();
@@ -100,13 +113,19 @@ export function hands(/** @type {Page} */ gm) {
     const made = async () => (await pages()).find((/** @type {string} */ u) => !was.includes(u)) ?? "";
     await expect.poll(made, { message: `page ${name} made` }).not.toBe("");
     const id = await made();
-    const shown = () => gm.evaluate(async (u) => { const { sheet } = await /** @type {any} */ (foundry).utils.fromUuid(u); return sheet.rendered && sheet.element.isConnected ? sheet.element.id : ""; }, id);
+    const shown = () => gm.evaluate(async (u) => {
+      const { sheet } = await /** @type {any} */ (foundry).utils.fromUuid(u);
+      return sheet.rendered && sheet.element.isConnected ? sheet.element.id : "";
+    }, id);
     await expect.poll(shown, { message: `page ${name}'s window opens` }).not.toBe("");
     const win = gm.locator(`[id="${await shown()}"]`);
     if (html) await paste(win.locator("prose-mirror[name='text.content']"), html);
     if (src) await type(win.locator("file-picker[name=src] input"), src);
     await win.locator("footer.form-footer button[type=submit]").click();
-    await expect.poll(() => gm.evaluate(async (u) => { const p = await /** @type {any} */ (foundry).utils.fromUuid(u); return Boolean(p.src || p.text.content); }, id), { message: `page ${name} saved` }).toBe(true);
+    await expect.poll(() => gm.evaluate(async (u) => {
+      const p = await /** @type {any} */ (foundry).utils.fromUuid(u);
+      return Boolean(p.src || p.text.content);
+    }, id), { message: `page ${name} saved` }).toBe(true);
     await win.locator(".window-header button[data-action=close]").click();
     await expect(win).toHaveCount(0);
     return id;

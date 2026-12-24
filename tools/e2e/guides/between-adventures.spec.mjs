@@ -23,7 +23,14 @@ test("between adventures: spend Advancement points", async ({ gm, player }) => {
 });
 
 test("between adventures: move points between abilities", { tag: ["@core.99.14", "@core.99.15"] }, async ({ gm, player }) => {
-  const now = () => gm.evaluate(() => { const a = /** @type {any} */ (game).actors.getName("Example hero"), of = (/** @type {string} */ n) => { const s = a.items.getName(n).system; return [s.rating, s.pool]; }; return { athletics: of("Athletics"), stealth: of("Stealth"), spent: (a.getFlag("sots-extras", "sheet").advances ?? []).map((/** @type {any} */ x) => [x.text, x.cost]) }; });
+  const now = () => gm.evaluate(() => {
+    const a = /** @type {any} */ (game).actors.getName("Example hero");
+    const of = (/** @type {string} */ n) => {
+      const s = a.items.getName(n).system;
+      return [s.rating, s.pool];
+    };
+    return { athletics: of("Athletics"), stealth: of("Stealth"), spent: (a.getFlag("sots-extras", "sheet").advances ?? []).map((/** @type {any} */ x) => [x.text, x.cost]) };
+  });
   await gm.evaluate(() => /** @type {any} */ (game).actors.getName("Example hero").update({ "flags.sots-extras.sheet.advanceEarned": 5 }));
   await walkGuide(player, "between-adventures", "move-points-between-abilities");
   await expect.poll(now).toEqual({ athletics: [4, 2], stealth: [2, 2], spent: [["Athletics 6 → 4, Stealth 0 → 2", 0]] });

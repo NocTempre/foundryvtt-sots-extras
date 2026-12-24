@@ -34,7 +34,10 @@ export function wealthRow(item) {
  * The same, put away on the roll's board until it is wanted.
  * @param {any} item
  */
-export const wealthExtra = (item) => { const row = wealthRow(item); return row ? extra("wealth", row) : null; };
+export const wealthExtra = (item) => {
+  const row = wealthRow(item);
+  return row ? extra("wealth", row) : null;
+};
 
 /**
  * Who pays for the points of a test: Wealth put down first, the ability for the rest.
@@ -100,7 +103,8 @@ document.addEventListener("change", (event) => {
   const need = Math.min(put, Math.ceil(whole(spend.value) / gives));
   if (need === put) return;
   spend.max = String(Number(spend.max) - (put - need) * gives);
-  wealth.value = wealth.dataset.was = String(need);
+  wealth.value = String(need);
+  wealth.dataset.was = String(need);
   paidByWealth(spend, wealth);
   drawStack(wealth);
   drawStack(spend);

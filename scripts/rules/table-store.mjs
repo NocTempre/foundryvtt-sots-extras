@@ -59,7 +59,9 @@ const SEEDS = new Map();
  * @param {string} id
  * @param {() => unknown[]} rows
  */
-export const seedTable = (id, rows) => void SEEDS.set(id, rows);
+export const seedTable = (id, rows) => {
+  void SEEDS.set(id, rows);
+};
 
 /**
  * The colours and icons the module starts with. A category has the colour the
@@ -177,7 +179,13 @@ function changed() {
  */
 export function onRules(run) {
   if (!watching.length) {
-    const on = (/** @type {string[]} */ hooks, /** @type {(doc: any) => boolean} */ ours) => hooks.forEach((hook) => Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ doc) => void (ours(doc) && changed())));
+    const on = (/** @type {string[]} */ hooks, /** @type {(doc: any) => boolean} */ ours) => {
+      for (const hook of hooks) {
+        Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ doc) => {
+          if (ours(doc)) changed();
+        });
+      }
+    };
     on(["createSetting", "updateSetting", "deleteSetting"], (setting) => setting.key === `${MODULE_ID}.${RULES_SETTING}`);
     on(["createRollTable", "updateRollTable", "deleteRollTable"], (doc) => Boolean(tableOf(doc)));
     on(["createTableResult", "updateTableResult", "deleteTableResult"], (result) => Boolean(tableOf(result.parent)));
@@ -221,7 +229,7 @@ export function mergeTables(tables) {
     // a table of blank rows holds nothing: a fixed one keeps its count even then
     const none = !next?.some(filled) || (seed && foundry.utils.equals(next, rowsOf(id, seed())));
     if (isDoc(spec)) docs.push({ spec, rows: none ? null : next });
-    else if (none) delete setting[id];
+    else if (none) Reflect.deleteProperty(setting, id);
     else setting[id] = next;
   }
   return { setting, docs };

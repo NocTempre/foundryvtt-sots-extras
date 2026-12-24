@@ -17,7 +17,10 @@ test("a failed test is tried again for more points, and a blinded hero meets hig
     { key: "foe", name: "foe", type: "npc", system: { stats: { hitThreshold: 30 }, resources: { health: { min: -12, value: 20, max: 20 } } } },
   ]);
   const dialog = player.locator(".sots-roll-dialog");
-  const open = (/** @type {string} */ name) => player.evaluate(async ([id, ability]) => { const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href); void rollTest(/** @type {any} */ (game).actors.get(id).items.getName(ability), { board: true }); }, /** @type {const} */ ([ids.actors.hero, name]));
+  const open = (/** @type {string} */ name) => player.evaluate(async ([id, ability]) => {
+    const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+    void rollTest(/** @type {any} */ (game).actors.get(id).items.getName(ability), { board: true });
+  }, /** @type {const} */ ([ids.actors.hero, name]));
   const roll = async (/** @type {string} */ spend, /** @type {string} */ difficulty) => {
     await dialog.locator("[name=spend]").fill(spend);
     await dialog.locator("[name=difficulty]").fill(difficulty);
@@ -79,7 +82,9 @@ test("a failed test is tried again for more points, and a blinded hero meets hig
     const hazards = gm.locator(".sots-hazard-dialog");
     const set = async (/** @type {boolean} */ on) => {
       await expect.poll(() => gm.evaluate(() => "hazards" in /** @type {any} */ (globalThis).ui.controls.controls.sotsScreen.tools)).toBe(true);
-      await gm.evaluate(() => { /** @type {any} */ (globalThis).ui.controls.controls.sotsScreen.tools.hazards.onChange(new Event("x")); });
+      await gm.evaluate(() => {
+        /** @type {any} */ (globalThis).ui.controls.controls.sotsScreen.tools.hazards.onChange(new Event("x"));
+      });
       await hazards.locator("[name=what]").selectOption("blind");
       for (const name of ["Hero", "foe"]) await hazards.locator("label.checkbox", { hasText: name }).locator("input").setChecked(on);
       if (on) await hazards.screenshot({ path: `${SHOTS}/blind-hazards.png` });
@@ -112,7 +117,10 @@ test("a failed test is tried again for more points, and a blinded hero meets hig
 
     // a blinded foe's attack loses as much
     await aimAt(gm, ids.tokens.hero);
-    await gm.evaluate(async (uuid) => { const { rollFoeAttack } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href); void rollFoeAttack({ board: true, actor: /** @type {any} */ (foundry).utils.fromUuidSync(uuid).actor, name: "Peck", ability: "warfare", bonus: 1, tracks: ["health"] }); }, ids.tokens.foe);
+    await gm.evaluate(async (uuid) => {
+      const { rollFoeAttack } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      void rollFoeAttack({ board: true, actor: /** @type {any} */ (foundry).utils.fromUuidSync(uuid).actor, name: "Peck", ability: "warfare", bonus: 1, tracks: ["health"] });
+    }, ids.tokens.foe);
     const peck = gm.locator(".sots-roll-dialog");
     await peck.locator("[name=blind]").selectOption("blindNear");
     await peck.locator("button[data-action=ok]").click();
@@ -134,7 +142,10 @@ test("with points added after the die, another try adds more than the last", asy
   try {
     await gm.evaluate(() => /** @type {any} */ (game).settings.set("sots-extras", "pointsAfter", true));
     await expect.poll(() => player.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "pointsAfter"))).toBe(true);
-    await player.evaluate(async (id) => { const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href); void rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Athletics"), { board: true }); }, ids.actors.hero);
+    await player.evaluate(async (id) => {
+      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      void rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Athletics"), { board: true });
+    }, ids.actors.hero);
     await dialog.locator("[name=difficulty]").fill("30");
     await dialog.locator("button[data-action=ok]").click();
     // nothing is offered while the points are still being asked for

@@ -9,7 +9,6 @@ import { trimmed } from "../text.mjs";
 
 /** @typedef {{land: string, list: any[]}} Aside the Allegiances kept for a land the hero is not in */
 
-
 /**
  * @param {any} sheet the hero's flags
  * @returns {Aside[]}

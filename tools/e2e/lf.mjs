@@ -42,11 +42,11 @@ export const cleanup = (gm, id = "lf") =>
     for (const j of g.journal.filter((/** @type {any} */ x) => x.getFlag("sots-extras", "leads"))) await j.delete();
     await g.settings.set("sots-extras", "stage", {});
     const books = { ...g.settings.get("sots-extras", "rulesBooks") };
-    delete books[book];
+    Reflect.deleteProperty(books, book);
     await g.settings.set("sots-extras", "rulesBooks", books);
     // the shelf's note of its last import
     const shelf = { ...g.settings.get("sots-extras", "books") };
-    delete shelf[book];
+    Reflect.deleteProperty(shelf, book);
     await g.settings.set("sots-extras", "books", shelf);
     // and what was typed over the book's readings
     await g.settings.set("sots-extras", "readings", g.settings.get("sots-extras", "readings").filter((/** @type {any} */ r) => r[0] !== book));
@@ -73,7 +73,7 @@ export async function importBook(gm, book = { id: "lf", label: "Losing Face", fi
   for (const low of await app.locator(".sots-importer-item.is-low .sots-importer-check:not(.is-kept)").all()) await low.click();
   await expect(app.locator(".sots-importer-item.is-low .sots-importer-check:not(.is-kept)")).toHaveCount(0);
   await app.locator("[data-action=import]").click();
-  await expect(app.locator(".sots-importer-status")).toHaveText(/^Imported \d+\.$/, { timeout: 600_000 });
+  await expect(app.locator(".sots-importer-status")).toHaveText(/^Imported \d+\.$/u, { timeout: 600_000 });
   await gm.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-importer")?.close());
   await runs(gm, book.id);
 }
@@ -164,7 +164,10 @@ export async function activate(gm, id) {
   // the menu has no Activate for the scene already active
   if (await gm.evaluate((x) => /** @type {any} */ (game).scenes.get(x)?.active, id)) return;
   // Foundry changes no scene while it still draws one
-  await gm.waitForFunction(() => { const c = /** @type {any} */ (globalThis).canvas; return !c.loading; });
+  await gm.waitForFunction(() => {
+    const c = /** @type {any} */ (globalThis).canvas;
+    return !c.loading;
+  });
   const item = gm.locator(`#scene-navigation .scene[data-scene-id="${id}"]`).first();
   if (!(await item.isVisible())) await gm.locator("#scene-navigation [data-action=toggleExpand]").click();
   await item.click({ button: "right" });
@@ -183,7 +186,12 @@ export async function begin(gm, ...others) {
   await expect(screen).toHaveAttribute("data-n", "0");
   await moveTo(gm, 1);
   await expect(screen).toHaveAttribute("data-n", "1");
-  for (const page of [gm, ...others]) await page.waitForFunction(() => { const c = /** @type {any} */ (globalThis).canvas; return c?.ready && !c.loading && Number(c.scene?.getFlag("sots-extras", "adventure")?.n) === 1; }, null, { timeout: 30_000 });
+  for (const page of [gm, ...others]) {
+    await page.waitForFunction(() => {
+      const c = /** @type {any} */ (globalThis).canvas;
+      return c?.ready && !c.loading && Number(c.scene?.getFlag("sots-extras", "adventure")?.n) === 1;
+    }, null, { timeout: 30_000 });
+  }
 }
 
 /**

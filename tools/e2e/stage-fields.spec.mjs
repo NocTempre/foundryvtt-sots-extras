@@ -14,7 +14,10 @@ const SHOTS = "aia-tmp/shots/stage-fields";
 
 test("every field on the Stage Manager reads against its own box", async ({ gm }) => {
   await clearMade(gm, NAME, HERO);
-  const was = await gm.evaluate(() => { const g = /** @type {any} */ (game); return { stage: g.settings.get("sots-extras", "stage"), kept: g.settings.get("sots-extras", "dashboard"), active: g.scenes.active?.id ?? "" }; });
+  const was = await gm.evaluate(() => {
+    const g = /** @type {any} */ (game);
+    return { stage: g.settings.get("sots-extras", "stage"), kept: g.settings.get("sots-extras", "dashboard"), active: g.scenes.active?.id ?? "" };
+  });
   try {
     const made = await makeAdventure(gm, NAME, [{ n: 1, title: "Quiet quay", clues: [] }]);
     await gm.evaluate(async ([scene, hero]) => {
@@ -40,9 +43,20 @@ test("every field on the Stage Manager reads against its own box", async ({ gm }
     await notes.screenshot({ path: `${SHOTS}/notes.png` });
     const faults = await gm.evaluate((hero) => {
       const pen = /** @type {CanvasRenderingContext2D} */ (document.createElement("canvas").getContext("2d", { willReadFrequently: true }));
-      const rgb = (/** @type {string} */ color) => { pen.clearRect(0, 0, 1, 1); pen.fillStyle = color; pen.fillRect(0, 0, 1, 1); return [...pen.getImageData(0, 0, 1, 1).data]; };
-      const light = (/** @type {number[]} */ c) => { const [r, g, b] = c.slice(0, 3).map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-      const ratio = (/** @type {string} */ a, /** @type {string} */ b) => { const [x, y] = [light(rgb(a)), light(rgb(b))].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+      const rgb = (/** @type {string} */ color) => {
+        pen.clearRect(0, 0, 1, 1);
+        pen.fillStyle = color;
+        pen.fillRect(0, 0, 1, 1);
+        return [...pen.getImageData(0, 0, 1, 1).data];
+      };
+      const light = (/** @type {number[]} */ c) => {
+        const [r, g, b] = c.slice(0, 3).map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const ratio = (/** @type {string} */ a, /** @type {string} */ b) => {
+        const [x, y] = [light(rgb(a)), light(rgb(b))].sort((p, q) => q - p);
+        return (x + 0.05) / (y + 0.05);
+      };
       const pane = /** @type {HTMLElement} */ (document.querySelector("#sots-extras-dashboard [data-pane=notes]"));
       const said = [];
       for (const el of /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll("#sots-extras-dashboard :is(textarea, select, input:not([type=checkbox]))"))) {
@@ -63,8 +77,14 @@ test("every field on the Stage Manager reads against its own box", async ({ gm }
     }, HERO);
     expect(faults).toEqual([]);
   } finally {
-    await gm.evaluate(async (w) => { await /** @type {any} */ (game).scenes.get(w.active)?.activate(); }, was);
+    await gm.evaluate(async (w) => {
+      await /** @type {any} */ (game).scenes.get(w.active)?.activate();
+    }, was);
     await clearMade(gm, NAME, HERO);
-    await gm.evaluate(async (w) => { const g = /** @type {any} */ (game); await g.settings.set("sots-extras", "stage", w.stage); await g.settings.set("sots-extras", "dashboard", w.kept); }, was);
+    await gm.evaluate(async (w) => {
+      const g = /** @type {any} */ (game);
+      await g.settings.set("sots-extras", "stage", w.stage);
+      await g.settings.set("sots-extras", "dashboard", w.kept);
+    }, was);
   }
 });

@@ -81,6 +81,10 @@ export function registerSceneNames() {
     const navName = owedName(scene, change);
     if (navName) change.navName = navName;
   });
-  Hooks.on("renderSceneNavigation", (/** @type {any} */ _app, /** @type {HTMLElement} */ element) => nameForGm(element));
-  Hooks.once("ready", () => void nameAll());
+  Hooks.on("renderSceneNavigation", (/** @type {any} */ _app, /** @type {HTMLElement} */ element) => {
+    nameForGm(element);
+  });
+  Hooks.once("ready", () => {
+    void nameAll();
+  });
 }

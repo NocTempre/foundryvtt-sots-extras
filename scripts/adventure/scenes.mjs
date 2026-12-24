@@ -172,7 +172,7 @@ export async function writeScenes(book, journal, typed, skip, keeper = new Keepe
     // a line left unchecked keeps what the last import gave it
     const old = before ? (Array.isArray(before.readaloud) ? before.readaloud : Object.values(before.readaloud ?? {})) : [];
     // and a line the GM added by hand stays, after the book's
-    flag.readaloud = [...s.readaloud.map((/** @type {any} */ l) => (l.kept ? old.find((o) => o.key === l.key) : l)).filter(Boolean), ...old.filter((o) => o?.text && !s.readaloud.some((/** @type {any} */ l) => l.key === o.key))];
+    flag.readaloud = [...s.readaloud.map((/** @type {any} */ l) => (l.kept ? old.find((o) => o.key === l.key) : l)).filter(Boolean), ...old.filter((o) => o?.text && s.readaloud.every((/** @type {any} */ l) => l.key !== o.key))];
     // a scene of the story, not a map: off the navigation bar, for the GM, and seen whole by the players, with no token of their own needed (the GM can turn vision on in its settings)
     const scene = was ?? (await foundry.documents.Scene.create(/** @type {any} */ ({ name: s.title, tokenVision: false, folder: folder.id, navigation: false, ownership: { default: 0 }, journal: journal.id, journalEntryPage: s.page || null, flags: { [MODULE_ID]: { adventure: flag } } })));
     sceneEntries.push({ doc: scene, made: !was, fields: sceneBook(flag, s.title, new Set(s.readaloud.map((/** @type {any} */ l) => String(l.key)))) });
@@ -313,8 +313,12 @@ export function registerScenes() {
     const paths = Object.fromEntries(Object.keys(change).filter((k) => k.startsWith(prefix)).map((k) => [k.slice(prefix.length), change[k]]));
     if (Object.keys(paths).length) for (const [k, v] of Object.entries(tidy(paths, before))) change[prefix + k] = v;
   });
-  Hooks.on("renderSceneConfig", (/** @type {any} */ app, /** @type {HTMLElement} */ element) => sceneFields(app, element));
-  Hooks.on("renderJournalEntryPageSheet", (/** @type {any} */ app, /** @type {HTMLElement} */ element) => drawMap(app, element));
+  Hooks.on("renderSceneConfig", (/** @type {any} */ app, /** @type {HTMLElement} */ element) => {
+    sceneFields(app, element);
+  });
+  Hooks.on("renderJournalEntryPageSheet", (/** @type {any} */ app, /** @type {HTMLElement} */ element) => {
+    drawMap(app, element);
+  });
   // a scene's links or name changed: open journals of its adventure redraw
   Hooks.on("updateScene", (/** @type {any} */ scene) => {
     const journal = scene.getFlag(MODULE_ID, "adventure")?.journal;

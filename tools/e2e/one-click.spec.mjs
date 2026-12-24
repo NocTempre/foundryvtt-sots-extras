@@ -24,7 +24,10 @@ test("a click rolls, and a right click opens the window", { tag: ["@core.2.11", 
     const sheet = player.locator(".sots-hero:not(.sots-foe)");
     const row = (/** @type {string} */ name) => sheet.locator(".sots-grow-row", { hasText: name });
     const window = player.locator(".sots-roll-dialog");
-    const close = async () => { await window.locator("[data-action=close]").first().click(); await expect(window).toHaveCount(0); };
+    const close = async () => {
+      await window.locator("[data-action=close]").first().click();
+      await expect(window).toHaveCount(0);
+    };
     const plan = row("Athletics").locator("[data-plan]");
 
     // a plain click spends nothing and asks nothing
@@ -52,7 +55,10 @@ test("a click rolls, and a right click opens the window", { tag: ["@core.2.11", 
     // the stack: + puts a point on and its dot empties, − takes it back, a click on the pile rolls with it
     const stack = row("Warfare").locator(".sots-stack");
     const flag = () => player.evaluate((id) => /** @type {any} */ (game).actors.get(id).items.getName("Warfare").getFlag("sots-extras", "spend") ?? 0, ids.actors.hero);
-    for (const n of [1, 2, 3]) { await stack.locator("[data-stack='1']").click(); await expect.poll(flag).toBe(n); }
+    for (const n of [1, 2, 3]) {
+      await stack.locator("[data-stack='1']").click();
+      await expect.poll(flag).toBe(n);
+    }
     await stack.locator("[data-stack='-1']").click();
     await expect.poll(flag).toBe(2);
     await expect(row("Warfare").locator(".sots-pip.staged")).toHaveCount(2);
@@ -67,7 +73,10 @@ test("a click rolls, and a right click opens the window", { tag: ["@core.2.11", 
     const paint = (/** @type {import("@playwright/test").Locator} */ at) => at.locator(".sots-pile").evaluate((el) => getComputedStyle(el).getPropertyValue("--sots-extras-token").trim());
     expect(await paint(card)).toBe(await paint(row("Warfare")));
     // nothing on the card runs past its edge
-    expect(await card.evaluate((el) => { const edge = el.getBoundingClientRect().right; return [...el.querySelectorAll(".sots-carousel-sheet *")].filter((x) => x.getBoundingClientRect().right > edge + 1).map((x) => x.className); })).toEqual([]);
+    expect(await card.evaluate((el) => {
+      const edge = el.getBoundingClientRect().right;
+      return [...el.querySelectorAll(".sots-carousel-sheet *")].filter((x) => x.getBoundingClientRect().right > edge + 1).map((x) => x.className);
+    })).toEqual([]);
     await card.screenshot({ path: `${SHOTS}/stack-card.png` });
     const beside = player.locator(".sots-hero-mini .sots-mini-row", { hasText: "Warfare" }).first();
     await expect(beside.locator(".sots-pile i")).toHaveCount(2);
@@ -148,9 +157,9 @@ test("a click rolls, and a right click opens the window", { tag: ["@core.2.11", 
     await expect(window).toHaveCount(0);
     // the card says how it was made, each value on a row of its own that opens what holds it
     const how = player.locator("#sidebar .chat-message .sots-card-how").last();
-    await expect(how.locator("summary")).toHaveText(/^Difficulty 3/);
+    await expect(how.locator("summary")).toHaveText(/^Difficulty 3/u);
     await how.locator("summary").click();
-    await expect(how.locator("li").first()).toHaveText(/^3: Health Threshold of /);
+    await expect(how.locator("li").first()).toHaveText(/^3: Health Threshold of /u);
     // the foe's sheet is not the player's to open
     await expect(how.locator("li").first().locator("a")).toHaveCount(0);
     await player.screenshot({ path: `${SHOTS}/attack.png` });
@@ -158,13 +167,19 @@ test("a click rolls, and a right click opens the window", { tag: ["@core.2.11", 
     // a Difficulty the GM keeps hidden is not given away by its working
     await gm.evaluate(() => /** @type {any} */ (game).settings.set("investigator", "hideTestDifficulty", true));
     was = await posted();
-    await gm.evaluate(async (id) => { const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href); await rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Athletics"), { board: false }); }, ids.actors.hero);
+    await gm.evaluate(async (id) => {
+      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      await rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Athletics"), { board: false });
+    }, ids.actors.hero);
     await expect.poll(posted).toBe(was + 1);
     await expect(gm.locator("#sidebar .chat-message").last().locator(".sots-card-how")).toHaveCount(1);
     await expect(player.locator("#sidebar .chat-message").last().locator(".sots-card-how")).toHaveCount(0);
   } finally {
     await gm.evaluate(() => /** @type {any} */ (game).settings.set("investigator", "hideTestDifficulty", false));
-    await player.evaluate(async () => { const F = /** @type {any} */ (foundry); for (const app of [...F.applications.instances.values()]) if (app instanceof F.applications.api.DocumentSheetV2 || app instanceof F.applications.api.DialogV2) await app.close(); });
+    await player.evaluate(async () => {
+      const F = /** @type {any} */ (foundry);
+      for (const app of [...F.applications.instances.values()]) if (app instanceof F.applications.api.DocumentSheetV2 || app instanceof F.applications.api.DialogV2) await app.close();
+    });
     await strikeFight(gm, player, ids);
   }
 });

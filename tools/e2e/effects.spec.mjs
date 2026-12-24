@@ -24,11 +24,16 @@ test("a temporary effect counts while it lasts, and leaves the sheet's own numbe
     made = id;
     await player.waitForFunction((a) => /** @type {any} */ (game).actors.get(a), id);
     // saving the rules lays the ready-made ones out again: every status, Foundry's own too, is still found by its id
-    const lost = () => gm.evaluate(() => { const all = /** @type {any} */ (globalThis).CONFIG.statusEffects; return [...all].filter((e) => all[e.id] !== e).map((e) => e.id); });
+    const lost = () => gm.evaluate(() => {
+      const all = /** @type {any} */ (globalThis).CONFIG.statusEffects;
+      return [...all].filter((e) => all[e.id] !== e).map((e) => e.id);
+    });
     expect(await lost()).toEqual([]);
     const sizes = [];
     for (const rows of [[{ key: "zz", name: "Made-up mark", stat: "note", lasts: "scene" }], null]) {
-      await gm.evaluate(async ([rules, effects]) => { await /** @type {any} */ (game).settings.set("sots-extras", "rules", { ...rules, tables: effects ? { effects } : {} }); }, /** @type {const} */ ([RULES, rows]));
+      await gm.evaluate(async ([rules, effects]) => {
+        await /** @type {any} */ (game).settings.set("sots-extras", "rules", { ...rules, tables: effects ? { effects } : {} });
+      }, /** @type {const} */ ([RULES, rows]));
       expect(await lost()).toEqual([]);
       sizes.push(await gm.evaluate(() => [...(/** @type {any} */ (globalThis).CONFIG.statusEffects)].filter((e) => String(e.id).startsWith("sots-")).length));
     }
@@ -99,7 +104,11 @@ test("a temporary effect counts while it lasts, and leaves the sheet's own numbe
       const g = /** @type {any} */ (game);
       for (const c of g.combats.filter((/** @type {any} */ y) => y.combatants.some((/** @type {any} */ z) => z.actorId === id))) await c.delete();
       // what the fight's end takes off is gone before the hero is
-      for (let i = 0; i < 50 && g.actors.get(id)?.effects.size; i++) await new Promise((r) => setTimeout(r, 100));
+      for (let i = 0; i < 50 && g.actors.get(id)?.effects.size; i++) {
+        await new Promise((r) => {
+          setTimeout(r, 100);
+        });
+      }
       if (id) await g.actors.get(id)?.delete();
       await g.settings.set("sots-extras", "rules", rules);
     }, /** @type {const} */ ([made, was]));
@@ -110,8 +119,10 @@ test("what is in effect shows on the hero's sheet and on their tile on the scene
   const [adventure, mine, other] = [`${NAME} adventure`, `${NAME} Mira`, `${NAME} Dorran`];
   const was = await gm.evaluate(() => ({ rules: /** @type {any} */ (game).settings.get("sots-extras", "rules"), stage: /** @type {any} */ (game).settings.get("sots-extras", "stage"), dashboard: /** @type {any} */ (game).settings.get("sots-extras", "dashboard"), active: /** @type {any} */ (game).scenes.active?.id }));
   const seat = await player.evaluate(() => /** @type {any} */ (game).user.id);
-  let leave = async () => {};
-  const clear = async () => { for (const hero of [mine, other]) await clearMade(gm, adventure, hero); };
+  let leave = () => Promise.resolve();
+  const clear = async () => {
+    for (const hero of [mine, other]) await clearMade(gm, adventure, hero);
+  };
   try {
     await clear();
     const made = await makeAdventure(gm, adventure, [{ n: 1, title: "Made-up quay", clues: [] }, { n: 2, title: "Made-up attic", clues: [] }]);
@@ -138,8 +149,8 @@ test("what is in effect shows on the hero's sheet and on their tile on the scene
     const tile = (/** @type {import("@playwright/test").Page} */ page, /** @type {string} */ name) => page.locator(".sots-dashboard .sots-screen-tile.is-hero", { has: page.locator(".sots-screen-name", { hasText: name }) });
     for (const page of [gm, player]) {
       await page.evaluate(() => /** @type {any} */ (globalThis).ui.sidebar.toggleExpanded(false));
-      await expect(tile(page, mine).locator(".sots-screen-effect")).toHaveText([/Grit 2\s*the scene/]);
-      await expect(tile(page, other).locator(".sots-screen-effect")).toHaveText([/Grit 2\s*the scene, from .*Mira/, /Armor 5\s*this round/]);
+      await expect(tile(page, mine).locator(".sots-screen-effect")).toHaveText([/Grit 2\s*the scene/u]);
+      await expect(tile(page, other).locator(".sots-screen-effect")).toHaveText([/Grit 2\s*the scene, from .*Mira/u, /Armor 5\s*this round/u]);
     }
     await expect(tile(gm, other).locator("[data-action=endEffect]")).toHaveCount(2);
     await expect(tile(player, mine).locator("[data-action=endEffect]")).toHaveCount(1);
@@ -180,7 +191,10 @@ test("what is in effect shows on the hero's sheet and on their tile on the scene
     await player.screenshot({ path: "aia-tmp/shots/effects/sheet-playing.png" });
     await raise.locator("[data-action=endEffect]").click();
     await expect(sheet.locator(".sots-statbox input.is-changed")).toHaveCount(2);
-    expect(await gm.evaluate((id) => { const s = /** @type {any} */ (game).actors.get(id)._source.system.stats; return [s.hitThreshold, s.moraleThreshold, s.grit ?? 0]; }, ids[0])).toEqual([3, 4, 0]);
+    expect(await gm.evaluate((id) => {
+      const s = /** @type {any} */ (game).actors.get(id)._source.system.stats;
+      return [s.hitThreshold, s.moraleThreshold, s.grit ?? 0];
+    }, ids[0])).toEqual([3, 4, 0]);
 
     // a battle map for the same scene is still that scene; moving on is another
     const lasting = (/** @type {string} */ id) => gm.evaluate((a) => /** @type {any} */ (game).actors.get(a).effects.map((/** @type {any} */ e) => e.name).sort(), id);
@@ -188,15 +202,26 @@ test("what is in effect shows on the hero's sheet and on their tile on the scene
     await gm.evaluate(async (name) => {
       const map = await /** @type {any} */ (foundry).documents.Scene.create({ name, tokenVision: false });
       await map.activate();
-      await new Promise((r) => setTimeout(r, 1500));
+      await new Promise((r) => {
+        setTimeout(r, 1500);
+      });
     }, `${NAME} map`);
     expect(await lasting(ids[1])).toEqual(["Grit 2"]);
-    await gm.evaluate(async (n) => { const { sceneInPlay } = await import(new URL("/modules/sots-extras/scripts/dashboard/dashboard.mjs", location.href).href); const [id] = sceneInPlay().split("."); const g = /** @type {any} */ (game); const all = g.settings.get("sots-extras", "dashboard"); const key = Object.keys(all).find((k) => k.includes(id)) ?? id; await g.settings.set("sots-extras", "dashboard", { ...all, [key]: { ...all[key], scene: n } }); }, 2);
+    await gm.evaluate(async (n) => {
+      const { sceneInPlay } = await import(new URL("/modules/sots-extras/scripts/dashboard/dashboard.mjs", location.href).href);
+      const [id] = sceneInPlay().split(".", 1);
+      const g = /** @type {any} */ (game);
+      const all = g.settings.get("sots-extras", "dashboard");
+      const key = Object.keys(all).find((k) => k.includes(id)) ?? id;
+      await g.settings.set("sots-extras", "dashboard", { ...all, [key]: { ...all[key], scene: n } });
+    }, 2);
     await expect.poll(() => lasting(ids[1])).toEqual([]);
     await expect.poll(() => lasting(ids[0])).toEqual([]);
   } finally {
     await leave();
-    await player.evaluate(async () => { for (const app of [.../** @type {any} */ (foundry).applications.instances.values()]) if (app.options?.classes?.includes("sots-hero") || app.options?.classes?.includes("sots-roll-dialog")) await app.close(); });
+    await player.evaluate(async () => {
+      for (const app of [.../** @type {any} */ (foundry).applications.instances.values()]) if (app.options?.classes?.includes("sots-hero") || app.options?.classes?.includes("sots-roll-dialog")) await app.close();
+    });
     await clear();
     await gm.evaluate(async (w) => {
       const g = /** @type {any} */ (game);

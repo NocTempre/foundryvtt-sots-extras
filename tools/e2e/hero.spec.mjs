@@ -15,7 +15,11 @@ test("a new hero opens on the hero sheet with the sheet's abilities", async ({ g
     for (const a of g.actors.filter((/** @type {any} */ x) => x.name.startsWith(name))) await a.delete();
     const pc = await /** @type {any} */ (foundry.documents.Actor).create({ name, type: "pc" });
     // the system's new-character hook adds the pack's abilities one by one
-    for (let i = 0; i < 100 && pc.items.size < 35; i++) await new Promise((r) => setTimeout(r, 100));
+    for (let i = 0; i < 100 && pc.items.size < 35; i++) {
+      await new Promise((r) => {
+        setTimeout(r, 100);
+      });
+    }
     await pc.sheet.render({ force: true, position: { left: 10, top: 10, width: 900, height: 1160 } });
   }, NAME);
   const sheet = gm.locator(".sots-hero:not(.sots-foe)");
@@ -42,7 +46,7 @@ test("a new hero opens on the hero sheet with the sheet's abilities", async ({ g
     await expect.poll(rated(item)).toBe(n);
     await line.locator(".sots-pip, .sots-tpip").first().click({ button: "right" });
   }
-  await sheet.locator(".sots-track", { hasText: "Health" }).locator(".sots-tpip", { hasText: /^7$/ }).click();
+  await sheet.locator(".sots-track", { hasText: "Health" }).locator(".sots-tpip", { hasText: /^7$/u }).click();
   await expect
     .poll(() => gm.evaluate((name) => {
       const pc = /** @type {any} */ (game).actors.getName(name);

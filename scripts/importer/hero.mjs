@@ -192,3 +192,38 @@ export function heroAt(row, read) {
     misses,
   };
 }
+
+/** Where a plan keeps a field that is not an ability's rating or a track. */
+const ADJECTIVES = "flags.sots-extras.sheet.adjectives";
+
+/**
+ * A hero's single values, for the GM to check and type over: by the names a
+ * filled sheet's fields have.
+ * @param {HeroPlan} plan
+ * @returns {Record<string, unknown>}
+ */
+export const heroValues = (plan) => ({
+  name: plan.update.name,
+  profession: plan.profession,
+  ...(ADJECTIVES in plan.update ? { adjectives: plan.update[ADJECTIVES] } : {}),
+  ...Object.fromEntries(STATS.filter((stat) => `system.stats.${stat}` in plan.update).map((stat) => [stat, plan.update[`system.stats.${stat}`]])),
+  ...plan.tracks,
+  ...Object.fromEntries(Object.entries(plan.ratings).map(([key, n]) => [`ability.${key}`, n])),
+});
+
+/**
+ * A hero with the GM's words over the source's.
+ * @param {HeroPlan} plan
+ * @param {Record<string, any>} typed by the names `heroValues` gives
+ * @returns {HeroPlan}
+ */
+export function typedHero(plan, typed) {
+  const out = { ...plan, update: { ...plan.update }, tracks: { ...plan.tracks }, ratings: { ...plan.ratings }, misses: plan.misses.filter((field) => !(field in typed)) };
+  for (const [field, value] of Object.entries(typed)) {
+    if (field === "profession") out.profession = String(value);
+    else if (field === "health" || field === "morale") out.tracks[field] = Number(value);
+    else if (field.startsWith("ability.")) out.ratings[field.slice("ability.".length)] = Number(value);
+    else out.update[field === "name" ? field : field === "adjectives" ? ADJECTIVES : `system.stats.${field}`] = value;
+  }
+  return out;
+}

@@ -3,6 +3,7 @@
  * ability with its rank, and a second import makes nothing twice and keeps
  * what the table changed. A made-up article, no site asked.
  */
+import { clearSite } from "../site.mjs";
 import { expect, test } from "./page.mjs";
 
 const SITE = "sots-extras-check";
@@ -25,7 +26,7 @@ test("an article's foe and hero are written once, and one that changed is not re
       const site = { site: { id, label: id, host: "" }, articles: { article1: article } };
       const bring = async (/** @type {any[]} */ now) => {
         const keeper = new Keeper();
-        const results = await writeArticles(site, [{ key: "article1", title: "Example", link: "", blocks: now, read: articleAt(article, now) }], new Set(), keeper);
+        const results = await writeArticles(site, [{ key: "article1", title: "Example", link: "", by: "", article, blocks: now, read: articleAt(article, now) }], new Set(), keeper);
         return { kept: keeper.kept.length, missed: results.filter((/** @type {any} */ r) => r.name === "Example").length };
       };
       const ours = () => /** @type {any} */ (game).actors.filter((/** @type {any} */ a) => a.getFlag("sots-extras", "import")?.book === `web-${id}`);
@@ -61,12 +62,6 @@ test("an article's foe and hero are written once, and one that changed is not re
       after: { ...made, foe: ["Example Guard", 5, 9] },
     });
   } finally {
-    await gm.evaluate(async (id) => {
-      const g = /** @type {any} */ (game);
-      const book = `web-${id}`;
-      for (const a of g.actors.filter((/** @type {any} */ x) => x.getFlag("sots-extras", "import")?.book === book)) await a.delete();
-      for (const f of g.folders.filter((/** @type {any} */ x) => x.getFlag("sots-extras", "book") === book)) await f.delete();
-      await g.settings.set("sots-extras", "books", Object.fromEntries(Object.entries(g.settings.get("sots-extras", "books")).filter(([k]) => k !== book)));
-    }, SITE);
+    await clearSite(gm, `web-${SITE}`);
   }
 });

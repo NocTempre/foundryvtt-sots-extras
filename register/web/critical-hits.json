@@ -1,6 +1,6 @@
 {
  "schema":"sots-web/1",
- "site":{"id":"critical-hits","label":"Critical Hits","host":"critical-hits.com"},
+ "site":{"id":"critical-hits","label":"Critical Hits","host":"critical-hits.com","by":"Emily Dresner"},
  "articles":{
   "article1":{
    "post":26897,

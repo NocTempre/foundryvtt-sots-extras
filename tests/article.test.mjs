@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { articleAt, blocksOf, readerOf, shapeOf } from "../scripts/importer/article.mjs";
+import { heroValues, typedHero } from "../scripts/importer/hero.mjs";
+import { articleAt, blocksOf, reachOf, readerOf, shapeOf } from "../scripts/importer/article.mjs";
 
 // made-up text, in the shapes the articles take
 const text = (nodeValue) => ({ nodeType: 3, nodeName: "#text", nodeValue, childNodes: [] });
@@ -66,4 +67,18 @@ void test("an article gives its heroes and foes, and nothing once it has changed
     weapons: [{ ability: "sway", name: "", modifier: 3 }], affects: { health: false, morale: true }, ancestry: { name: "thing", rating: 1 }, misses: ["morale"],
   });
   assert.equal(articleAt(article, BLOCKS.slice(1)), null);
+});
+
+void test("a row reaches from its first place to its last, however deep", () => {
+  assert.deepEqual(reachOf({ block: 4, fields: { name: { op: "name" }, armor: { op: "number", block: 6 } }, notes: [[{ op: "text", block: 3 }]] }), { from: 3, to: 6 });
+});
+
+void test("what the GM types over a hero is written in place of the article's, and mends a miss", () => {
+  const plan = { update: { "name": "One", "system.stats.grit": 1 }, profession: "Thief", ratings: { charm: 2 }, tracks: { health: 8 }, best: [], allegiances: [], gear: [], spheres: [], weapons: [], affects: { health: false, morale: false }, misses: ["morale", "gear"] };
+  assert.deepEqual(heroValues(plan), { "name": "One", "profession": "Thief", "grit": 1, "health": 8, "ability.charm": 2 });
+  const typed = { "name": "Two", "profession": "Warrior", "grit": 2, "health": 9, "morale": 7, "ability.charm": 3 };
+  const said = typedHero(plan, typed);
+  assert.deepEqual(heroValues(said), typed);
+  assert.deepEqual(said.misses, ["gear"]);
+  assert.equal(plan.update.name, "One");
 });

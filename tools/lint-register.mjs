@@ -329,13 +329,18 @@ for (const file of fs.readdirSync(path.join(DIR, "web")).filter((f) => f !== "in
   const where = path.join(DIR, "web", file);
   const reg = JSON.parse(fs.readFileSync(where, "utf8"));
   if (!sites.includes(path.basename(file, ".json"))) problems.push(`${where}: not in the list of sites`);
-  only(where, reg, ["schema", "site", "articles"]);
+  only(where, reg, ["schema", "site", "articles"], ["reading"]);
+  const posts = [...(reg.reading ?? []), .../** @type {any[]} */ (Object.values(reg.articles ?? {})).map((a) => a.post)];
+  if (!posts.every(Number.isInteger) || new Set(posts).size !== posts.length) problems.push(`${where}: an article is listed twice, or by no number`);
   if (reg.schema !== WEB_SCHEMA) problems.push(`${where}: schema ${reg.schema}`);
-  only(`${where} site`, reg.site, ["id", "label", "host"]);
+  only(`${where} site`, reg.site, ["id", "label", "host"], ["by"]);
   /** @type {string[]} every key in the site's register: neutral, and one of a kind */
   const keys = [];
   for (const [key, article] of /** @type {[string, any][]} */ (Object.entries(reg.articles ?? {}))) {
-    only(`${where} ${key}`, article, ["post", "shape"], ["foes", "heroes"]);
+    only(`${where} ${key}`, article, ["post", "shape"], ["sort", "tag", "by", "foes", "heroes"]);
+    if (article.sort && !["adventure", "ancestry"].includes(article.sort)) problems.push(`${where} ${key}: no list of ${article.sort}`);
+    if (article.tag && !["playtest", "optional"].includes(article.tag)) problems.push(`${where} ${key}: no tag ${article.tag}`);
+    if (article.by) opOk(`${where} ${key} by`, article.by);
     if (!/^[0-9a-z]+$/.test(article.shape)) problems.push(`${where} ${key}: ${article.shape} is no mark of an article's shape`);
     keys.push(key, ...[...(article.foes ?? []), ...(article.heroes ?? [])].map((r) => r.key));
     for (const row of article.foes ?? []) foeOk(`${where} ${row.key}`, row, () => false);

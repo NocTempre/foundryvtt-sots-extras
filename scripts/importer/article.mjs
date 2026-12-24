@@ -2,7 +2,7 @@
  * An online article read by its places. A web page has no page numbers and no
  * points, so its text is cut into blocks in the order it is read, and a place
  * is a block counted from 0, with the same `word` and ops a book's register
- * takes (docs/REGISTER.md). Pure but for `fetchArticle`, so the unit tests feed
+ * takes (docs/REGISTER.md). Pure but for `fetchPosts`, so the unit tests feed
  * made-up nodes and no article's text is needed.
  */
 import { bodyOf } from "../html.mjs";
@@ -91,15 +91,39 @@ export function articleAt(article, blocks) {
 }
 
 /**
- * An article as its site gives it now. The three sites run WordPress, which
- * hands any browser a public post as data.
- * @param {string} host
- * @param {number} post
- * @returns {Promise<{title: string, link: string, blocks: Block[]}>}
+ * The blocks a row reads, from its first place to its last: what the review
+ * marks in the article.
+ * @param {{block: number, [part: string]: unknown}} row
+ * @returns {{from: number, to: number}}
  */
-export async function fetchArticle(host, post) {
-  const answer = await fetch(`https://${host}/wp-json/wp/v2/posts/${post}?_fields=link,title,content`, { credentials: "omit" });
+export function reachOf(row) {
+  /** @type {number[]} */
+  const at = [];
+  const walk = (/** @type {unknown} */ part) => {
+    if (!part || typeof part !== "object") return;
+    for (const [key, value] of Object.entries(part)) {
+      if (key === "block") at.push(Number(value));
+      else walk(value);
+    }
+  };
+  walk(row);
+  return { from: Math.min(...at), to: Math.max(...at) };
+}
+
+/** @typedef {{title: string, link: string}} Post an article's name and its address */
+
+/**
+ * A site's posts as it has them now, in one request. The three sites run
+ * WordPress, which hands any browser its public posts as data.
+ * @param {string} host
+ * @param {number[]} posts
+ * @param {boolean} whole with their text, or only what they are called
+ * @returns {Promise<Map<number, Post & {blocks: Block[]}>>} by post; one the site no longer has is not there
+ */
+export async function fetchPosts(host, posts, whole) {
+  if (!posts.length) return new Map();
+  const answer = await fetch(`https://${host}/wp-json/wp/v2/posts?include=${posts.join(",")}&per_page=${posts.length}&_fields=id,link,title${whole ? ",content" : ""}`, { credentials: "omit" });
   if (!answer.ok) throw new Error(`${host}: ${answer.status}`);
-  const { link, title, content } = await answer.json();
-  return { title: bodyOf(title.rendered).textContent.trim(), link, blocks: blocksOf(/** @type {any} */ (bodyOf(content.rendered))) };
+  const list = /** @type {{id: number, link: string, title: {rendered: string}, content?: {rendered: string}}[]} */ (await answer.json());
+  return new Map(list.map(({ id, link, title, content }) => [id, { title: bodyOf(title.rendered).textContent.trim(), link, blocks: content ? blocksOf(/** @type {any} */ (bodyOf(content.rendered))) : [] }]));
 }

@@ -1,1 +1,2 @@
-- An article's heroes and foes can be written into the world as a book's are; the window for it is still to come.
+- The import window has an Online articles section: choose articles of Pelgrane Press and the authors, check each ready-made hero and foe against its article, and bring them into the world. Articles with nothing to import stand apart, as links.
+- Select all, for every list of the import window and each group in it.

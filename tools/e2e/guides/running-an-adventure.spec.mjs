@@ -75,5 +75,5 @@ test("running an adventure: tell a journey as a montage", async ({ gm }) => {
 
 test("running an adventure: take the heroes into the spirit world", async ({ gm, player }) => {
   await walkGuide(gm, "running-an-adventure", "take-the-heroes-into-the-spirit-world");
-  for (const page of [gm, player]) await expect(page.locator("#sots-extras-dashboard .sots-screen-tile.is-spirit", { hasText: HERO })).toBeVisible();
+  for (const page of [gm, player]) await expect(page.locator("#sots-extras-dashboard .sots-screen-tile.is-over", { hasText: HERO })).toBeVisible();
 });

@@ -46,6 +46,7 @@ const STATES = [
   ["possessed", "terror", "possessed", null, null, "adventure"],
   ["freeTrack", "explosion", "freeTrack", null, null, "scene"],
   ["spirit", "invisible", "note", null, null, "scene"],
+  ["aSpirit", "mystery-man", "note", null, null, "removed"],
   ["spiritSeen", "aura", "note", null, null, "removed"],
   // what a failed test a beat asks for leaves (group-ask.mjs)
   ["askStunned", "daze", "harder", "add", "maneuverDaze", "removed"],
@@ -168,7 +169,7 @@ export const effectsOn = (/** @type {any} */ actor) => /** @type {any[]} */ ([..
  * @param {any} actor
  * @returns {{id: string, name: string, img: string, color: string, ends: string, n: number|null}[]}
  */
-export const shownOn = (actor) => /** @type {any[]} */ ([...(actor?.effects ?? [])]).filter((e) => e.active && (e.getFlag(MODULE_ID, "effect") || e.statuses.size) && (game.user?.isGM || e.id !== fixedId("spirit") || !isQuiet(e)) && (seesFoe(actor, "malus") || !e.system.changes.some((/** @type {any} */ c) => c.key.startsWith(`${NOW}.boost.`)))).map((e) => {
+export const shownOn = (actor) => /** @type {any[]} */ ([...(actor?.effects ?? [])]).filter((e) => e.active && (e.getFlag(MODULE_ID, "effect") || e.statuses.size) && (game.user?.isGM || e.id !== fixedId("aSpirit") || !isQuiet(e)) && (seesFoe(actor, "malus") || !e.system.changes.some((/** @type {any} */ c) => c.key.startsWith(`${NOW}.boost.`)))).map((e) => {
   // a bond says whose it is in its name
   const from = e.system.changes.some((/** @type {any} */ c) => c.key === `${NOW}.bond`) ? "" : e.getFlag(MODULE_ID, "from");
   const who = from ? /** @type {any} */ (foundry.utils.fromUuidSync(from, { strict: false }))?.name : "";

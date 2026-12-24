@@ -17,6 +17,7 @@ const SHOTS = "aia-tmp/shots/btl-import";
 /** What the import made, counted. */
 const held = (/** @type {Page} */ gm) =>
   gm.evaluate(async (id) => {
+    const { peopleIn } = await import(new URL("/modules/sots-extras/scripts/adventure/who.mjs", location.href).href);
     const g = /** @type {any} */ (game);
     const ours = (/** @type {any} */ d) => d.getFlag("sots-extras", "import")?.book === id;
     const flag = (/** @type {any} */ s) => s.getFlag("sots-extras", "adventure");
@@ -38,7 +39,7 @@ const held = (/** @type {Page} */ gm) =>
         strangers: clues.flatMap((/** @type {any} */ c) => [...(c.system.meant ?? [])]).filter((/** @type {string} */ x) => !heroes.some((/** @type {any} */ h) => h.id === x)).length,
         costs: clues.filter((/** @type {any} */ c) => [c.system.costs?.health, c.system.costs?.morale].some(Boolean)).length,
         asks: scenes.filter((/** @type {any} */ s) => Object.values(flag(s).start ?? {}).length).map((/** @type {any} */ s) => flag(s).n),
-        cast: scenes.reduce((/** @type {number} */ n, /** @type {any} */ s) => n + Number(flag(s).cast?.length ?? 0), 0),
+        cast: scenes.flatMap((/** @type {any} */ s) => peopleIn(s).filter((/** @type {any} */ x) => x.actor.getFlag("sots-extras", "npc"))).length,
         fights: g.combats.filter((/** @type {any} */ c) => ours(c) && flag(g.scenes.get(c.scene?.id))?.journal === j.id).length,
         handouts: j.pages.filter((/** @type {any} */ p) => p.getFlag("sots-extras", "handout")).length,
         hidden: j.ownership.default === 0,

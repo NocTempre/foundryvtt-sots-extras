@@ -204,6 +204,7 @@ test("a foe turns to its other form and back, and its wounds go with it", { tag:
     // the other form is edited by turning to it
     await sheet.locator(".sots-foe-form [data-action=form]").nth(1).click();
     await expect(sheet.locator(".sots-foe-form [data-action=form]").nth(1)).toHaveAttribute("aria-pressed", "true");
+    await expect.poll(async () => (await foe()).items).toEqual(["Cudgel", "Turn wild"]);
     await gm.evaluate(async (x) => {
       const a = /** @type {any} */ (game).actors.get(x);
       await a.update({ "system.resources.health": { min: 0, value: 20, max: 20 }, "system.stats.hitThreshold": 4 });

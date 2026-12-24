@@ -1,7 +1,7 @@
 {
  "schema":"sots-register/2",
  "pdfjs":"6.5.438",
- "book":{"id":"btl","label":"Brought to Light","short":"BtL","folio":1,"pages":108,"probe":{"page":7,"box":{"x0":390,"y0":30,"x1":560,"y1":50},"text":"Brought to Light"}},
+ "book":{"id":"btl","label":"Brought to Light","short":"BtL","folio":1,"pages":109,"probe":{"page":7,"box":{"x0":390,"y0":30,"x1":560,"y1":50},"text":"Brought to Light"}},
  "layouts":{
   "sheet":{
    "at":{"x":50.4,"y":268.1},

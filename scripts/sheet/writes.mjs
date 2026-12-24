@@ -20,7 +20,7 @@ export function inTurn(on, change) {
   return done;
 }
 
-const ROWS = "[data-entry], [data-gear], [data-pool], [data-item-id], [data-item], [data-attack], [data-question], [data-round], [data-does]";
+const ROWS = "[data-entry], [data-gear], [data-pool], [data-item-id], [data-item], [data-attack], [data-question], [data-round], [data-does], [data-temporary]";
 
 /**
  * A selector that finds a field again after a redraw: its own attributes,

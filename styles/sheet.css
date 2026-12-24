@@ -712,7 +712,8 @@
 
 .sots-extras .sots-handle:focus-visible,
 .sots-extras [data-entry]:hover > .sots-handle,
-.sots-extras [data-item-id]:hover > .sots-handle {
+.sots-extras [data-item-id]:hover > .sots-handle,
+.sots-extras [data-faction]:hover .sots-handle {
   opacity: 0.6;
 }
 

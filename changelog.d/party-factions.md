@@ -1,1 +1,1 @@
-- The Party sheet has a Factions tab: every hero's Allies, Enemies, Favors, Grudges and Repute side by side, the running adventure's factions first, with a click to spend a point. It replaces the Enemies, Grudges and Repute panel.
+- The Party sheet has a Factions tab: every hero's Allies, Enemies, Favors, Grudges and Repute side by side, the running adventure's factions first, with a click to spend a point. It replaces the Enemies, Grudges and Repute panel. A Party the module makes is open for players to look at.

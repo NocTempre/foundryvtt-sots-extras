@@ -71,11 +71,11 @@ async function saveIds(ids) {
 }
 
 /**
- * Makes the world's Party.
+ * Makes the world's Party, which every player may look at.
  * @param {string[]} [actorIds] the heroes in it
  * @returns {Promise<any>}
  */
-export const makeParty = (actorIds = idsNow()) => foundry.documents.Actor.create(/** @type {any} */ ({ name: game.i18n?.localize("SOTS-EXTRAS.Party.Name"), type: "party", system: { actorIds } }));
+export const makeParty = (actorIds = idsNow()) => foundry.documents.Actor.create(/** @type {any} */ ({ name: game.i18n?.localize("SOTS-EXTRAS.Party.Name"), type: "party", ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER }, system: { actorIds } }));
 
 /**
  * Brings a hero into the party or takes one out.

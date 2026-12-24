@@ -52,7 +52,7 @@ test("the party's Factions tab shows where every hero stands, and spends from th
     expect(await open(player)).toBe(false);
     expect(await open(gm)).toBe(true);
     const tab = (/** @type {Page} */ page) => page.locator(".sots-party .sots-party-factions");
-    const row = (/** @type {string} */ name, page = gm) => tab(page).locator("tbody tr", { has: page.locator(`th :text-is("${name}")`) });
+    const row = (/** @type {string} */ name, page = gm) => tab(page).locator("tbody tr", { has: page.locator(`th .sots-party-faction :text-is("${name}")`) });
     const points = (/** @type {string} */ name, /** @type {number} */ hero, /** @type {string} */ kind, page = gm) => row(name, page).locator("td").nth(hero).locator(`[data-kind=${kind}]`);
     const full = (/** @type {string} */ name, /** @type {number} */ hero, /** @type {string} */ kind) => points(name, hero, kind).locator(".sots-pip.filled");
     await expect(tab(gm)).toBeVisible();
@@ -124,6 +124,8 @@ test("the party's Factions tab shows where every hero stands, and spends from th
     await tab(gm).locator("[data-add-faction=own]").fill("Kite flyers");
     await tab(gm).locator("[data-add-faction=own]").blur();
     await expect(part("adventure")).toHaveText([GUILD, "Lamp lighters", "Kite flyers"]);
+    await row("Kite flyers").hover();
+    await expect(row("Kite flyers").locator(".sots-handle")).toHaveCSS("opacity", "0.6");
     await sheet.screenshot({ path: `${SHOTS}/unlocked.png` });
     await row("Kite flyers").locator(".sots-handle").dragTo(row(GUILD));
     await expect(part("adventure")).toHaveText(["Kite flyers", GUILD, "Lamp lighters"]);

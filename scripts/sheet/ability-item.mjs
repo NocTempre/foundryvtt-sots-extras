@@ -191,7 +191,8 @@ export class AbilityItemSheet extends KeepsTyping(HandlebarsApplicationMixin(fou
     const pick = (/** @type {string[]} */ list, /** @type {string} */ key) => Object.fromEntries(list.map((x) => [x, t(`${key}.${x}`)]));
     const general = Object.fromEntries(ABILITIES.filter((a) => a.kind === "general").map((a) => [a.key, a.name]));
     return {
-      cost: item.system.asks ? "" : item.system.cost,
+      // a price that is asked for each time is still where the asking starts
+      cost: item.system.asks && !item.system.cost ? "" : item.system.cost, asks: item.system.asks,
       most: most || "", back, backs: pick(BACK, "Back"),
       dots: useDots(item),
       kinds: pick(DOES, "Does"), general,
@@ -230,7 +231,7 @@ export class AbilityItemSheet extends KeepsTyping(HandlebarsApplicationMixin(fou
    */
   async _onChangeForm(/** @type {any} */ formConfig, /** @type {any} */ event) {
     const el = /** @type {HTMLSelectElement} */ (event.target);
-    const { doesField, usesField, cost } = el?.dataset ?? {};
+    const { doesField, usesField, cost, asks } = el?.dataset ?? {};
     if (doesField) {
       const at = int(el.closest("[data-does]")?.getAttribute("data-does"));
       return this.#changeDoes((rows) => rows.map((r, i) => (i === at ? { ...r, [doesField]: el.value } : r)));
@@ -241,7 +242,13 @@ export class AbilityItemSheet extends KeepsTyping(HandlebarsApplicationMixin(fou
       return;
     }
     if (cost !== undefined) {
-      if (this.isEditable) await this.document.update(/** @type {any} */ (costFrom(el.value)));
+      // whether it is asked for has its own box here, which a cost left blank ticks
+      const { "system.cost": n, "system.asks": blank } = costFrom(el.value);
+      if (this.isEditable) await this.document.update(/** @type {any} */ ({ "system.cost": n, ...(blank ? { "system.asks": true } : {}) }));
+      return;
+    }
+    if (asks !== undefined) {
+      if (this.isEditable) await this.document.update(/** @type {any} */ ({ "system.asks": /** @type {any} */ (el).checked === true }));
       return;
     }
     if (el?.dataset?.addTag === undefined) return super._onChangeForm(formConfig, event);

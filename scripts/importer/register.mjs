@@ -195,7 +195,9 @@ function wordsAt(text, word) {
   const all = wordsIn(text).map((w) => ({ from: (end = text.indexOf(w, end)), to: (end += w.length) }));
   const stretches = typeof word === "number" ? [[word, word]] : /** @type {[number, number][]} */ (Array.isArray(word[0]) ? word : [word]);
   // cut from the text itself, so the dash between two numbers stays
-  return stretches.map(([from, to]) => text.slice((from < 0 ? all.at(-1) : all[from])?.from ?? text.length, (to < 0 ? all.at(-1) : (all[to] ?? all.at(-1)))?.to)).filter(Boolean).join(" ");
+  const cuts = stretches.map(([from, to]) => ({ from: (from < 0 ? all.at(-1) : all[from])?.from ?? text.length, to: (to < 0 ? all.at(-1) : (all[to] ?? all.at(-1)))?.to ?? 0 })).filter((c) => c.from < c.to);
+  // a note in brackets left out between two stretches leaves the comma or stop after it
+  return cuts.map((c, i) => (i ? (/[\])]([.,;:])\s*$/.exec(text.slice(cuts[i - 1].to, c.from))?.[1] ?? "") + " " : "") + text.slice(c.from, c.to)).join("");
 }
 
 /** What joins a text to what stands before or after it, at its ends. */

@@ -71,7 +71,7 @@ export function sectionsOf(pages, at, rows) {
  * @param {(op: Op) => any} read
  * @returns {Section}
  */
-export function listed(row, read) {
+export function listItem(row, read) {
   const said = (/** @type {Op|undefined} */ op) => joined([String((op && read(op)) ?? "")]);
   const parts = [{ label: "", text: said(/** @type {Op} */ (row.fields?.text)) }, ...(row.more ?? []).map((m) => ({ label: said(m.label), text: said(m.text) }))];
   return {

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { flowOf } from "../scripts/importer/adventure.mjs";
 import { hooksOf } from "../scripts/importer/chapter.mjs";
-import { listed, sectionsOf, valuesOf } from "../scripts/importer/sections.mjs";
+import { listItem, sectionsOf, valuesOf } from "../scripts/importer/sections.mjs";
 
 const flow = { pages: /** @type {[number, number]} */ ([1, 1]), split: 300, top: 0, bottom: 800, headings: [32, 14, 13] };
 const run = (/** @type {number} */ y, /** @type {string} */ str, h = 10, x = 50) => ({ x, y, w: 200, h, str });
@@ -34,7 +34,7 @@ test("a row's fields come from their places: a list set with commas, a tag's num
 test("a list's item is its name, its text and what it says under it", () => {
   const op = (/** @type {string} */ key) => /** @type {any} */ ({ op: "text", key });
   const row = { key: "a1", page: 1, fields: { name: op("Juggling"), text: op("aloft") }, more: [{ label: op("Trick"), text: op("four & more") }] };
-  assert.equal(listed(row, (o) => o.key).html, "<p>aloft</p><p><strong>Trick:</strong> four &#38; more</p>");
+  assert.equal(listItem(row, (o) => o.key).html, "<p>aloft</p><p><strong>Trick:</strong> four &#38; more</p>");
 });
 
 test("bullets straight under a place's own heading are its hooks, and no others", () => {

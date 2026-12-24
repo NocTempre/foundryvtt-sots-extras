@@ -5,7 +5,7 @@ places and neutral keys, never what the page says. The file in this repo is the 
 
 **Everything is found by its place. Write no pattern, no heading's wording and no phrase of a book in a register or in
 `scripts/importer/`.** `npm run lint:register` holds every row and op to the shape below.
-Still to move to the rows below: chapters' hooks and adventures.
+Still to move to the rows below: chapters' hooks.
 
 A place holds because the importer takes one edition only: `book.pages`, `book.probe` and `pdfjs` are checked first.
 
@@ -69,10 +69,11 @@ entry (`"special": "special4"`). What a special does is `does`: the module's own
 `called` the name it then has.
 
 **An adventure** is one entry each, however many a book has. Its rows say what they are in `is`: `scene` (`n`, `kind`,
-and `ins` and `outs`, the scenes before and after it), `beat` (`"place": true` for a room), `clue`, `reveal` (what the
-scene reveals) and `skip` (a sidebar or a map's lettering, told in no beat). A clue has `finders`, ops whose words are
-matched whole with an ability's, an ability group's or an Allegiance's name in the world; `general` where anyone finds
-it; `core`, `note`, `text` and `gm`, ops; `after`, the clue it follows; and `to`, the scenes and beats it leads to.
+`ins` and `outs`, the scenes before and after it, and `foes`, those whose stat blocks stand elsewhere), `beat` (a room is a
+`place` with a `name` and `note`), `clue`, `foe` (a stat block's heading), `reveal` (what the scene reveals), `skip` (a
+sidebar or a map's lettering) and `end` (a chapter that is no scene). A clue has `finders`, each a `name` matched whole
+with an ability's, its group's or an Allegiance's name, or a `pick` of the sheet's key where the book words it another way;
+`general` where anyone finds it; `core`, `note`, `text` and `gm`, ops; `after`, the clue it follows; and `to`, where it leads.
 
 A `layout` is measured once and shared by pages that look the same: `at` is where its first label stood, and each entry's
 own `at` where that label stands on its page. What such a page sets in its own way, as a hero's gear, is the entry's `fields`.

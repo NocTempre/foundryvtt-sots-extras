@@ -40,13 +40,14 @@ export function heroPlan(values) {
   /** @type {Record<number, {name?: string, modifier?: number}>} */
   const arms = {};
   for (const [field, value] of Object.entries(values)) {
-    const row = field.match(/^allegiance(\d+)(Rating|Against)?$/);
-    if (row) {
+    const [, sort, digits, part] = field.match(/^([a-z]+)(\d+)(\w*)$/) ?? [];
+    const n = Number(digits);
+    if (sort === "allegiance") {
       // an empty line on the sheet is no Allegiance, not a miss
-      rows[Number(row[1])] ??= {};
-      if (row[2] === "Against") rows[Number(row[1])].against = Boolean(value);
-      else if (row[2]) rows[Number(row[1])].rating = Number(value ?? 0);
-      else if (value !== null) rows[Number(row[1])].name = flat(value);
+      rows[n] ??= {};
+      if (part === "Against") rows[n].against = Boolean(value);
+      else if (part) rows[n].rating = Number(value ?? 0);
+      else if (value !== null) rows[n].name = flat(value);
       continue;
     }
     if (field === "gear" || field === "spheres") {
@@ -59,8 +60,7 @@ export function heroPlan(values) {
       plan.misses.push(field);
       continue;
     }
-    const arm = field.match(/^weapon(\d+)(Modifier)?$/);
-    if (arm) Object.assign((arms[Number(arm[1])] ??= {}), arm[2] ? { modifier: Number(value) } : { name: flat(value) });
+    if (sort === "weapon") Object.assign((arms[n] ??= {}), part ? { modifier: Number(value) } : { name: flat(value) });
     else if (field === "sorceryModifier") plan.weapons.push({ ability: "sorcery", name: "", modifier: Number(value) });
     else if (field === "name") plan.update.name = flat(value);
     else if (field === "profession") plan.profession = flat(value);

@@ -80,17 +80,21 @@ const only = (where, obj, keys, optional = /** @type {string[]} */ ([])) => {
  * @param {string} where
  * @param {any} op
  * @param {string[]} [kinds] the ops this one may be
+ * @param {boolean} [own] whether it may read its row's own paragraph, with no place of its own
  */
-const opOk = (where, op, kinds = Object.keys(OPS)) => {
+const opOk = (where, op, kinds = Object.keys(OPS), own = false) => {
   const extra = OPS[op?.op];
   if (!extra || !kinds.includes(op.op)) return void problems.push(`${where}: read with the ${op?.op} op, not ${kinds.join(" or ")}`);
-  only(where, op, ["op", op.boxes ? "boxes" : "box"], ["page", ...extra]);
+  const placed = Boolean(op.box || op.boxes);
+  only(where, op, own && !placed ? ["op"] : ["op", op.boxes ? "boxes" : "box"], ["page", ...extra]);
   if (op.op === "pick" && op.key === undefined) problems.push(`${where}: a pick with no key`);
-  for (const box of op.boxes ?? [op.box]) only(`${where} box`, box, BOX, op.boxes ? ["page"] : []);
+  for (const box of op.boxes ?? (op.box || !own ? [op.box] : [])) only(`${where} box`, box, BOX, op.boxes ? ["page"] : []);
   const n = (/** @type {any} */ v) => Number.isInteger(v) && v >= -1;
   const stretch = (/** @type {any} */ v) => Array.isArray(v) && v.length === 2 && v.every(n);
   if (op.word !== undefined && !n(op.word) && !stretch(op.word) && !(Array.isArray(op.word) && op.word.length && op.word.every(stretch))) problems.push(`${where}: word is a number, a stretch or a list of stretches`);
 };
+/** An op that reads its row's own paragraph, or a place. */
+const ownOk = (/** @type {string} */ where, /** @type {any} */ op, /** @type {string[]} */ kinds) => opOk(where, op, kinds, true);
 /**
  * @param {string} where
  * @param {Record<string, any>} fields
@@ -156,6 +160,40 @@ const foeOk = (where, row, isSpecial) => {
     opOk(`${where} pool`, p.n, ["number"]);
   }
   for (const op of (row.notes ?? []).flat()) opOk(`${where} note`, op, TEXT);
+};
+/** What each sort of an adventure's rows holds besides its spot: what it must, then what it may. */
+const TELLINGS = /** @type {Record<string, [string[], string[]]>} */ ({
+  scene: [["n"], ["kind", "montage", "ins", "outs", "foes"]],
+  beat: [[], ["montage", "place", "name", "note"]],
+  clue: [["text"], ["id", "finders", "general", "together", "core", "note", "gm", "after", "to"]],
+  foe: [["foe"], []],
+  reveal: [[], []],
+  skip: [[], []],
+  end: [[], []],
+});
+/**
+ * A scene, a beat, a clue or what stands between them.
+ * @param {string} where
+ * @param {any} row
+ * @param {any[]} rows the adventure's
+ * @param {(key: string) => boolean} isFoe whether a key is a stat block's
+ */
+const tellingOk = (where, row, rows, isFoe) => {
+  const holds = TELLINGS[row.is];
+  if (!holds) return void problems.push(`${where}: a row is ${Object.keys(TELLINGS).join(", ")}, not ${row.is}`);
+  only(where, row, ["key", "is", "page", "x", "y", ...holds[0]], holds[1]);
+  const names = (/** @type {string[]} */ keys, /** @type {string[]} */ kinds) => { for (const k of keys) if (!rows.some((r) => r.key === k && kinds.includes(r.is))) problems.push(`${where}: ${k} is no ${kinds.join(" or ")}`); };
+  names([...(row.ins ?? []), ...(row.outs ?? [])], ["scene"]);
+  names(row.to ?? [], ["scene", "beat"]);
+  names(row.after ? [row.after] : [], ["clue"]);
+  for (const k of [...(row.foes ?? []), ...(row.foe ? [row.foe] : [])]) if (!isFoe(k)) problems.push(`${where}: ${k} is no stat block`);
+  if (row.is === "clue" && !row.general && !row.finders?.length) problems.push(`${where}: a clue nobody finds`);
+  for (const op of [row.kind, row.name, row.note, row.text, ...(row.gm ?? [])]) if (op) ownOk(where, op, TEXT);
+  for (const op of row.finders ?? []) {
+    ownOk(where, op, ["name", "pick"]);
+    if (op.op === "pick" && !ABILITIES.some((a) => a.key === op.key)) problems.push(`${where}: no ability ${op.key}`);
+  }
+  if (row.core) ownOk(where, row.core, ["flag"]);
 };
 /** How a chapter's pages are laid out. */
 const FLOW = ["pages", "split", "top", "bottom", "headings"];
@@ -250,11 +288,10 @@ for (const file of fs.existsSync(DIR) ? fs.readdirSync(DIR).filter((f) => f.ends
       if (e.caption) only(`${where} ${key} caption`, e.caption, BOX);
       if (e.crop) only(`${where} ${key} crop`, e.crop, BOX);
     } else if (e.kind === "adventure") {
-      only(`${where} ${key}`, e, ["kind", "page", "flow", "leads"], ["clues"]);
-      only(`${where} ${key} flow`, e.flow, ["pages", "split", "top", "bottom", "headings"], ["left", "right", "omit"]);
-      only(`${where} ${key} leads`, e.leads, ["scene", "leadIn", "leadOut"], ["kind"]);
-      if (e.clues) only(`${where} ${key} clues`, e.clues, ["scene", "general", "core", "ally", "any"], ["follow", "path", "aliases", "wild", "revelation", "places"]);
-      if (e.clues?.places) only(`${where} ${key} places`, e.clues.places, ["within", "next", "name"]);
+      only(`${where} ${key}`, e, ["kind", "page", "flow", "rows"], ["wild"]);
+      only(`${where} ${key} flow`, e.flow, FLOW, ["left", "right", "omit"]);
+      for (const wild of e.wild ?? []) if (!ABILITIES.some((a) => a.key === wild)) problems.push(`${where} ${key}: no ability ${wild}`);
+      for (const row of e.rows ?? []) tellingOk(`${where} ${row.key}`, row, e.rows, (k) => rowsOf("foes").some((f) => f.key === k));
     } else if (e.kind === "chapter") {
       // a chapter kept as the GM's journal, its plot hooks as clues
       only(`${where} ${key}`, e, ["kind", "page", "title", "flow"], ["hooks", "pictures", "boxes"]);

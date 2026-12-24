@@ -25,13 +25,6 @@ import { escPlain } from "../text.mjs";
  * @property {number} [gap] a space this many times the usual leading starts a paragraph, where it is not the usual one
  */
 /** @typedef {{level: number, text: string, page?: number, x?: number, y?: number, bullet?: string}} Block a heading (level 1 up) or a paragraph (level 0), the page it starts on and where on it its first run starts, and the glyph of a bulleted one */
-/**
- * @typedef {object} Leads the patterns a scene's header lines follow
- * @property {string} scene a chapter heading that opens a scene, its number in group 1
- * @property {string} leadIn a lead-in line, the scenes it names after it
- * @property {string} leadOut a lead-out line, the same way
- * @property {string} [kind] a scene type line, the type after it
- */
 /** @typedef {{n: number, title: string, ins: number[], outs: number[], leads: boolean, kind?: string}} Scene */
 /** @typedef {{from: number, to: number, style: "solid"|"faded"|"dashed", check: boolean}} Edge */
 
@@ -317,10 +310,10 @@ function median(values) {
  * A heading that names an imported document gets a link to it after it.
  * @param {Block[]} blocks
  * @param {string} first the name of a page with no heading of its own
- * @param {Record<string, string>} [links] a document's uuid, by its name
+ * @param {(import("./register.mjs").Spot & {uuid: string})[]} [links] where a heading that names an imported document stands
  * @returns {{name: string, html: string, page: number}[]} each with the page it starts on
  */
-export function chaptersOf(blocks, first, links = {}) {
+export function chaptersOf(blocks, first, links = []) {
   /** @type {{name: string, html: string, page: number}[]} */
   const out = [];
   for (const b of blocks) {
@@ -332,50 +325,10 @@ export function chaptersOf(blocks, first, links = {}) {
     const page = out[out.length - 1];
     const mark = b.bullet ? `${b.bullet === "\u00bb" ? "\u00bb" : "\u2022"} ` : "";
     page.html += b.level ? `<h${b.level}>${escPlain(b.text)}</h${b.level}>` : `<p>${mark}${escPlain(b.text)}</p>`;
-    if (b.level && links[b.text]) page.html += `<p>@UUID[${links[b.text]}]{${escPlain(b.text)}}</p>`;
+    const link = b.level ? links.find((spot) => stands(b, spot)) : undefined;
+    if (link) page.html += `<p>@UUID[${link.uuid}]{${escPlain(b.text)}}</p>`;
   }
   return out;
-}
-
-/**
- * The scenes, from their chapter headings and the lead lines under them.
- * @param {Block[]} blocks
- * @param {Leads} leads
- * @returns {Scene[]}
- */
-export function scenesOf(blocks, leads) {
-  const scene = new RegExp(leads.scene);
-  const leadIn = new RegExp(leads.leadIn);
-  const leadOut = new RegExp(leads.leadOut);
-  const kind = leads.kind ? new RegExp(leads.kind) : null;
-  /** @type {Scene[]} */
-  const scenes = [];
-  for (const b of blocks) {
-    const m = b.level === 1 ? b.text.match(scene) : null;
-    if (m) {
-      scenes.push({ n: Number(m[1]), title: b.text, ins: [], outs: [], leads: false });
-      continue;
-    }
-    const current = scenes.at(-1);
-    if (!current || b.level !== 0) continue;
-    // one paragraph may hold several header lines run together
-    const parts = b.text.split(new RegExp(`(?=${[leads.leadIn, leads.leadOut, leads.kind].filter(Boolean).join("|")})`));
-    for (const part of parts) {
-      const type = kind ? part.match(kind) : null;
-      if (type) {
-        current.kind = part.slice(type[0].length).trim();
-        continue;
-      }
-      const into = part.match(leadIn);
-      const out = part.match(leadOut);
-      if (!into && !out) continue;
-      current.leads = true;
-      const named = [...part.slice((into ?? out)?.[0].length ?? 0).matchAll(/\d+/g)].map((d) => Number(d[0]));
-      if (into) current.ins.push(...named);
-      else current.outs.push(...named);
-    }
-  }
-  return scenes;
 }
 
 /**

@@ -671,7 +671,7 @@
   border: 0;
   background: var(--sots-extras-cream);
   object-fit: cover;
-  object-position: top;
+  object-position: var(--sots-extras-shape-face);
 }
 
 .sots-extras.sots-dashboard .sots-screen-handout.is-picture img {
@@ -902,7 +902,7 @@
   height: 100%;
   border: 0;
   object-fit: cover;
-  object-position: top;
+  object-position: var(--sots-extras-shape-face);
 }
 
 /* a name takes two lines, never a wider card */
@@ -1121,7 +1121,7 @@
   color: var(--sots-extras-on-night);
   font-size: var(--sots-extras-text-16);
   object-fit: cover;
-  object-position: top;
+  object-position: var(--sots-extras-shape-face);
 }
 
 /* a hero in the spirit world: a solid frame, and a square tab in the corner, never a disc, which is a token */

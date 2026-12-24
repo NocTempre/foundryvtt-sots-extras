@@ -59,6 +59,7 @@ import { registerArea } from "./rules/area.mjs";
 import { registerScars } from "./rules/scars.mjs";
 import { registerRefresh } from "./rules/refresh.mjs";
 import { registerSees } from "./rules/sees.mjs";
+import { registerFaces } from "./faces.mjs";
 import { registerStyle } from "./style/style.mjs";
 import { registerStyleWindow } from "./style/style-app.mjs";
 import { registerHealing } from "./rules/healing.mjs";
@@ -86,6 +87,7 @@ export const MODULE_ID = "sots-extras";
 // the style and the tables it reads stand before what wears them
 registerRules();
 registerStyle();
+registerFaces();
 registerStyleWindow();
 registerGumshoe();
 registerFonts();

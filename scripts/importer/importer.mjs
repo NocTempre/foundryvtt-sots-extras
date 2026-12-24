@@ -58,8 +58,8 @@ const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 const t = words("Import");
 
 /** @typedef {import("./register.mjs").Box & {page: number, spread?: boolean}} Picture a part of a page kept as a picture; a spread runs on over the next page */
-/** @typedef {{kind: string, page: number, group?: string, fields?: Record<string, any>, layout?: string, flow?: import("./adventure.mjs").Flow, wild?: string[], width?: number, height?: number, use?: string, crop?: import("./register.mjs").Box, foe?: string, npc?: string, hero?: string, caption?: import("./register.mjs").Box, rewards?: {page: number, rows: import("./parts.mjs").RewardRow[]}, maps?: import("./parts.mjs").MapRow[], cut?: import("./register.mjs").Box, scene?: number, speaker?: string, at?: {x: number, y: number}, rows?: any[], category?: string, world?: [number, number][], title?: string, adventure?: string, pictures?: Picture[], map?: Picture & {also?: {to: string, x: number, y: number}[]}, people?: import("./setting.mjs").PersonRow[], boxes?: (import("./register.mjs").Box & {page: number, row?: string})[]}} Entry */
-/** @typedef {{key: string, use: string, page: number, path: string, foe?: string, npc?: string, hero?: string, caption?: string}} Art a picture the importer took from the book */
+/** @typedef {{kind: string, page: number, group?: string, fields?: Record<string, any>, layout?: string, flow?: import("./adventure.mjs").Flow, wild?: string[], width?: number, height?: number, use?: string, crop?: import("./register.mjs").Box, foe?: string, npc?: string, hero?: string, face?: [number, number], caption?: import("./register.mjs").Box, rewards?: {page: number, rows: import("./parts.mjs").RewardRow[]}, maps?: import("./parts.mjs").MapRow[], cut?: import("./register.mjs").Box, scene?: number, speaker?: string, at?: {x: number, y: number}, rows?: any[], category?: string, world?: [number, number][], title?: string, adventure?: string, pictures?: Picture[], map?: Picture & {also?: {to: string, x: number, y: number}[]}, people?: import("./setting.mjs").PersonRow[], boxes?: (import("./register.mjs").Box & {page: number, row?: string})[]}} Entry */
+/** @typedef {{key: string, use: string, page: number, path: string, foe?: string, npc?: string, hero?: string, face?: [number, number], caption?: string}} Art face: where it is in the picture, across and down, 0 to 1; a picture the importer took from the book */
 /** @typedef {{scene: number, key: string, text: string, speaker: string, kept?: boolean}} Line a line read aloud; kept: left as the world has it */
 
 /** A compendium only the GM sees, until the GM opens it to others. */
@@ -127,12 +127,11 @@ async function writeNpc(reg, key, entry, values, art, keeper) {
   if (!values.name) return { name: key, misses };
   const name = opened(String(values.name));
   const { actor, fresh } = await stamped(`${reg.book.id}.${key}`, reg, "npc", name);
-  const figure = art.find((a) => a.npc === key);
   await keeper.keep([{ doc: actor, fresh, fields: fieldsOf({
     name,
     // the prose that brings them in, for the GM: plain text, as the sheet's notes box shows and takes it
     "system.notes": String(values.biography ?? "").replace(/\s*\n\s*/g, " "),
-    ...(figure && !String(actor?.img ?? "").includes("/portraits/") ? { img: figure.path } : {}),
+    ...figureOf(art, key, actor),
     "prototypeToken.actorLink": true,
     [`flags.${MODULE_ID}.npc.scene`]: Number(entry.scene),
     ...(entry.adventure ? { [`flags.${MODULE_ID}.npc.adventure`]: entry.adventure } : {}),
@@ -182,16 +181,19 @@ async function writeStart(reg, entry, values, art, keeper) {
 }
 
 /**
- * The figure the book draws a foe or a hero with, as its portrait. One the table cut
+ * The figure the book draws someone with, as its portrait. One the table cut
  * for itself stays over the book's.
  * @param {Art[]} art
- * @param {string} key the foe's or hero's
+ * @param {string} key whose
  * @param {any} actor as it is, if it was imported before
- * @returns {{img?: string}}
+ * @returns {Record<string, string|number>}
  */
 function figureOf(art, key, actor) {
-  const figure = art.find((a) => a.foe === key || a.hero === key);
-  return figure && !String(actor?.img ?? "").includes("/portraits/") ? { img: figure.path } : {};
+  const figure = art.find((a) => a.foe === key || a.hero === key || a.npc === key);
+  if (!figure || String(actor?.img ?? "").includes("/portraits/")) return {};
+  // where the face is, for a picture whose top is all hat: faces.mjs
+  const [x, y] = figure.face ?? [];
+  return { img: figure.path, ...(figure.face ? { "prototypeToken.texture.anchorX": x, "prototypeToken.texture.anchorY": y } : {}) };
 }
 
 /**
@@ -958,7 +960,7 @@ async function writeArt(reg, key, entry, pdf, art) {
   await addToLibrary({ path, book: reg.book.id, label: reg.book.label, use });
   // a picture's text, read off its page, goes with it on the stage
   const caption = await captionOf(pdf, entry);
-  art.push({ key, use, page: entry.page, path, foe: entry.foe, npc: entry.npc, hero: entry.hero, caption });
+  art.push({ key, use, page: entry.page, path, foe: entry.foe, npc: entry.npc, hero: entry.hero, face: entry.face, caption });
   if ((use === "logo" || use === "paper") && !sheetArt()[use]) await setSheetArt({ ...sheetArt(), [use]: path });
   // the theme reads its backdrop at start: it shows after the next reload
   if (use === "cover" && !game.settings?.get(MODULE_ID, "themeArt")) await game.settings?.set(MODULE_ID, "themeArt", path);
@@ -979,7 +981,7 @@ async function keepArt(reg, key, entry, pdf, art) {
   const had = library().find((e) => e.book === reg.book.id && e.path.endsWith(file));
   if (!had) return;
   const caption = await captionOf(pdf, entry);
-  art.push({ key, use: String(entry.use), page: entry.page, path: had.path, foe: entry.foe, npc: entry.npc, hero: entry.hero, caption });
+  art.push({ key, use: String(entry.use), page: entry.page, path: had.path, foe: entry.foe, npc: entry.npc, hero: entry.hero, face: entry.face, caption });
 }
 
 /** Every ability on the sheet by name, for reading who finds a clue. */

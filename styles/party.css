@@ -141,7 +141,7 @@
   margin: 0 auto var(--sots-extras-space-3);
   border: 0;
   object-fit: cover;
-  object-position: top;
+  object-position: var(--sots-extras-shape-face);
 }
 
 .sots-extras .sots-party-page td i {

@@ -16,6 +16,7 @@
         "/.*/": ["/\\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\\((?!from )/"],
         "/^((row-|column-)?gap|padding.*|margin.*)$/": ["/(^|[^\\w.-])-?((0?\\.\\d+|1(\\.\\d+)?)rem|([2-9]|\\d\\d+)px)/"],
         "/^border(-(top|right|bottom|left|block|inline)(-(start|end))?)?(-width)?$/": ["/(^|\\s)1(\\.\\d+)?px/"],
+        "object-position": ["/^(?!var\\()/"],
         "clip-path": ["/^(?!.*0\\.5rem 0,).*polygon/"],
         "/^border.*radius$/": ["/\\d(rem|px)/"],
         "font-size": ["/\\d(rem|px)/"],

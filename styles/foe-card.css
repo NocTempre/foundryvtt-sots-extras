@@ -41,7 +41,7 @@
   height: 100%;
   border: 0;
   object-fit: contain;
-  object-position: top center;
+  object-position: var(--sots-extras-shape-face);
 }
 
 .sots-extras .sots-foe-card .sots-foe-who {

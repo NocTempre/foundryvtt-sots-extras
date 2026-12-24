@@ -2997,7 +2997,7 @@
   height: 4rem;
   border: 0;
   object-fit: cover;
-  object-position: top;
+  object-position: var(--sots-extras-shape-face);
 }
 
 .sots-extras .sots-mini-heroname {

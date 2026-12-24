@@ -5,7 +5,7 @@ places and neutral keys, never what the page says. The file in this repo is the 
 
 **Everything is found by its place. Write no pattern, no heading's wording and no phrase of a book in a register or in
 `scripts/importer/`.** `npm run lint:register` holds every row and op to the shape below.
-Still to move to the rows below: equipment, weapons, sections, chapters' hooks and adventures.
+Still to move to the rows below: equipment, weapons, sections and adventures.
 
 A place holds because the importer takes one edition only: `book.pages`, `book.probe` and `pdfjs` are checked first.
 
@@ -55,7 +55,8 @@ Whatever a book has many of is a list, `rows`, such as `{"key": "clue12", "page"
 
 | Entry | Its rows | Fields |
 | --- | --- | --- |
-| `abilities`, `professions`, `allegiances`, `chapter` | sections of a text read in full | `ability` or `group`: the sheet's own key for it |
+| `chapter` | places, each a journal page | `under`: the place whose group it is listed in; `of`: it opens that place's plot hooks; `pins`: its number and spot on the chapter's `map`. A chapter's `people` are rows too, each with a `name` |
+| `abilities`, `professions`, `allegiances` | sections of a text read in full | `ability` or `group`: the sheet's own key for it |
 | `equipment` | gear, Spheres, poisons, sicknesses | `fields`: an op for each field of the category; `weapon`: `modifier`, `tags` |
 | `weapons` | a table's rows | an op for each column |
 | `specials` | what foes can do | `name`, `cost`, `text`, `does`, `uses` |

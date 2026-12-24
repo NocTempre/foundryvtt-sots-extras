@@ -26,6 +26,28 @@ const TABLE_COLUMNS = new Map(
 );
 
 /**
+ * A setting chapter's places, its people and its map, each named by a key.
+ * @param {string} where
+ * @param {any} e
+ */
+function placesOk(where, e) {
+  const keys = new Set((e.rows ?? []).map((/** @type {any} */ r) => r.key));
+  for (const row of e.rows ?? []) {
+    only(`${where} ${row.key}`, row, ["key", "page", "x", "y"], ["under", "of", "pins"]);
+    for (const to of [row.under, row.of]) if (to && !keys.has(to)) problems.push(`${where} ${row.key}: ${to} is no row of the chapter`);
+    if (row.pins && !e.map) problems.push(`${where} ${row.key}: a pin and no map`);
+  }
+  for (const row of e.people ?? []) {
+    only(`${where} ${row.key}`, row, ["key", "page", "x", "y", "name"]);
+    // with no box it reads the paragraph at the row's own spot
+    opOk(`${where} ${row.key}.name`, row.name, ["name"], true);
+  }
+  if (!e.map) return;
+  only(`${where} map`, e.map, ["page", ...BOX], ["spread", "also"]);
+  for (const pin of e.map.also ?? []) only(`${where} map pin`, pin, ["to", "x", "y"]);
+}
+
+/**
  * What a register field lands in: a rules key, or a table cell `<table>.<row>.<column>`.
  * Null where it lands nowhere; `text` where it is read as words, `flag` where as yes or no, `keys` where as one of these.
  * @param {string} field
@@ -80,12 +102,13 @@ const only = (where, obj, keys, optional = /** @type {string[]} */ ([])) => {
  * @param {any} op
  * @param {string[]} [kinds] the ops this one may be
  */
-const opOk = (where, op, kinds = Object.keys(OPS)) => {
+const opOk = (where, op, kinds = Object.keys(OPS), own = false) => {
   const extra = OPS[op?.op];
   if (!extra || !kinds.includes(op.op)) return void problems.push(`${where}: read with the ${op?.op} op, not ${kinds.join(" or ")}`);
-  only(where, op, ["op", op.boxes ? "boxes" : "box"], ["page", ...extra]);
+  const boxless = own && !op.box && !op.boxes;
+  only(where, op, boxless ? ["op"] : ["op", op.boxes ? "boxes" : "box"], ["page", ...extra]);
   if (op.op === "pick" && op.key === undefined) problems.push(`${where}: a pick with no key`);
-  for (const box of op.boxes ?? [op.box]) only(`${where} box`, box, BOX, op.boxes ? ["page"] : []);
+  for (const box of boxless ? [] : op.boxes ?? [op.box]) only(`${where} box`, box, BOX, op.boxes ? ["page"] : []);
   const n = (/** @type {any} */ v) => Number.isInteger(v) && v >= -1;
   const stretch = (/** @type {any} */ v) => Array.isArray(v) && v.length === 2 && v.every(n);
   if (op.word !== undefined && !n(op.word) && !stretch(op.word) && !(Array.isArray(op.word) && op.word.length && op.word.every(stretch))) problems.push(`${where}: word is a number, a stretch or a list of stretches`);
@@ -232,7 +255,8 @@ for (const file of fs.existsSync(DIR) ? fs.readdirSync(DIR).filter((f) => f.ends
       if (e.clues?.places) only(`${where} ${key} places`, e.clues.places, ["within", "next", "name"]);
     } else if (e.kind === "chapter") {
       // a chapter kept as the GM's journal, its plot hooks as clues
-      only(`${where} ${key}`, e, ["kind", "page", "title", "flow"], ["hooks", "pictures", "boxes"]);
+      only(`${where} ${key}`, e, ["kind", "page", "title", "flow"], ["pictures", "boxes", "rows", "people", "map"]);
+      placesOk(`${where} ${key}`, e);
       for (const box of e.boxes ?? []) only(`${where} ${key} box`, box, ["page", ...BOX]);
       if (!CHAPTERS[e.title]) problems.push(`${where} ${key}: no label for a chapter titled ${e.title}`);
       only(`${where} ${key} flow`, e.flow, ["pages", "split", "top", "bottom", "headings"], ["left", "right", "omit", "asides", "notes", "labels"]);

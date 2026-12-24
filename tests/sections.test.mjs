@@ -1,7 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { flowOf } from "../scripts/importer/adventure.mjs";
-import { hooksOf } from "../scripts/importer/chapter.mjs";
 import { sectionsOf } from "../scripts/importer/sections.mjs";
 
 const flow = { pages: /** @type {[number, number]} */ ([1, 1]), split: 300, top: 0, bottom: 800, headings: [32, 14, 13] };
@@ -21,12 +20,6 @@ test("names not known are the headings over the one that opens each; a box is le
   assert.deepEqual(sectionsOf(pages, { flow, opens: "Ranks", boxes }), [
     { name: "The Bakers", html: "<h2>Ranks</h2><p>They bake.</p><p>More bread.</p><h3>Aside</h3><p>Crumbs.</p>", page: 1 },
   ]);
-});
-
-test("bullets straight under a place's own heading are its hooks, and no others", () => {
-  const b = (/** @type {number} */ level, /** @type {string} */ text, bullet = "") => ({ level, text, page: 7, ...(bullet ? { bullet } : {}) });
-  const blocks = [b(2, "The Mill"), b(0, "It turns.", "*"), b(3, "Hooks: The Mill"), b(0, "It stops.", "*"), b(0, "Not a bullet."), b(0, "It speaks.", "*"), b(2, "The Weir"), b(0, "Wet.", "*")];
-  assert.deepEqual(hooksOf(blocks, "^Hooks: (.*)$"), [{ place: "The Mill", text: "It stops.", page: 7 }, { place: "The Mill", text: "It speaks.", page: 7 }]);
 });
 
 test("one story under another is read whole first; a sidebar in a column and a footnote come last", () => {

@@ -22,6 +22,8 @@ import { stands } from "./register.mjs";
 /** @typedef {{key: string, name: string}} Group what pages are listed under: the key and name of the place that heads them */
 /** @typedef {{key: string, group: Group, name: string, page: number, html: string, pins: Pin[]}} Place */
 /** @typedef {{key: string, of: string, text: string, page: number}} Hook of: the place it belongs to */
+/** @typedef {{key: string, page: number, x: number, y: number, name: import("./register.mjs").Op}} PersonRow the paragraph that brings someone in, and which of its words are their name */
+/** @typedef {{row: PersonRow, of: string, text: string}} Person of: the place whose page tells of them */
 
 /**
  * The group a row's page is listed under: the highest row above
@@ -46,14 +48,17 @@ function groupOf(row, rows, names) {
  * @param {Block[]} blocks
  * @param {Row[]} rows
  * @param {string} title the chapter's own name
- * @returns {{places: Place[], hooks: Hook[], misses: string[]}} misses: the rows whose heading is not where it was measured
+ * @param {PersonRow[]} [people]
+ * @returns {{places: Place[], hooks: Hook[], people: Person[], misses: string[]}} misses: the rows whose heading or paragraph is not where it was measured
  */
-export function placesOf(blocks, rows, title) {
+export function placesOf(blocks, rows, title, people = []) {
   const byKey = new Map(rows.map((r) => [r.key, r]));
   /** @type {{row: Row|null, name: string, page: number, blocks: Block[]}[]} */
   const cut = [];
   /** @type {Hook[]} */
   const hooks = [];
+  /** @type {Person[]} */
+  const met = [];
   /** @type {Set<string>} */
   const found = new Set();
   /** @type {Row|null} the list of hooks being read */
@@ -77,13 +82,16 @@ export function placesOf(blocks, rows, title) {
       continue;
     }
     if (!cut.length) cut.push({ row: null, name: title, page: b.page ?? 0, blocks: [] });
-    cut[cut.length - 1].blocks.push(b.level === 1 ? { ...b, level: 2 } : b);
+    const at = cut[cut.length - 1];
+    at.blocks.push(b.level === 1 ? { ...b, level: 2 } : b);
+    for (const person of b.level ? [] : people.filter((x) => stands(b, x))) met.push({ row: person, of: at.row?.key ?? "intro", text: b.text });
   }
   const names = new Map(cut.flatMap((c) => (c.row ? [[c.row.key, c.name]] : [])));
   return {
     places: cut.map(({ row, name, page, blocks: own }) => ({ key: row?.key ?? "intro", group: row ? groupOf(row, byKey, names) : { key: "intro", name: title }, name, page, html: chaptersOf(own, name)[0]?.html ?? "", pins: row?.pins ?? [] })),
     hooks,
-    misses: rows.filter((r) => !found.has(r.key)).map((r) => r.key),
+    people: met,
+    misses: [...rows.filter((r) => !found.has(r.key)), ...people.filter((x) => !met.some((m) => m.row === x))].map((r) => r.key),
   };
 }
 

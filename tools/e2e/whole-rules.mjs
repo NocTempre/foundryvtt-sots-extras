@@ -17,7 +17,8 @@ export function wholeRules() {
     const { get: read, set: write } = settings;
     settings.get = function get(/** @type {string} */ scope, /** @type {string} */ key, /** @type {unknown[]} */ ...rest) {
       const kept = read.call(this, scope, key, ...rest);
-      if (!ours(scope, key)) return kept;
+      // Foundry's own write asks for the setting's document, to update it
+      if (!ours(scope, key) || /** @type {any} */ (rest[0])?.document) return kept;
       const tables = store.storedTables();
       return Object.keys(tables).length ? { ...kept, tables } : kept;
     };

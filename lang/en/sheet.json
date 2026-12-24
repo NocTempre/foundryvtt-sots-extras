@@ -708,6 +708,8 @@
         "berserk": "Difficulty to keep from going berserk",
         "calms": "Difficulty to calm down again"
       },
+      "AsksLabel": "ask each time",
+      "AsksHint": "What it costs depends on how it is used: the cost here is where the asking starts",
       "Or": "or",
       "OrHint": "A second price: which one is asked each time",
       "Uses": "Uses",

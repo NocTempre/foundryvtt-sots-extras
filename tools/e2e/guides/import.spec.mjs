@@ -4,6 +4,7 @@
  * is taken out after, by the guide's own steps and then by the specs' cleanup. No picture is taken, as every step shows the book.
  */
 import { cleanup, pdf } from "../lf.mjs";
+import { clearSite } from "../site.mjs";
 import { expect, test, walkGuide } from "./page.mjs";
 
 /** Reading or writing the whole book takes minutes. */
@@ -29,6 +30,17 @@ const shared = (/** @type {import("@playwright/test").Page} */ page, /** @type {
 }, keep);
 
 const shut = (/** @type {import("@playwright/test").Page} */ page) => page.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-importer").close());
+
+test("importer: bring in an online article", async ({ gm }) => {
+  test.setTimeout(LONG.wait);
+  try {
+    await walkGuide(gm, "importer", "bring-in-an-online-article", { wait: 60_000 });
+    await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).actors.filter((/** @type {any} */ a) => a.type === "pc" && a.getFlag("sots-extras", "import")?.book === "web-critical-hits").length)).toBeGreaterThan(0);
+    await shut(gm);
+  } finally {
+    await clearSite(gm, "web-critical-hits");
+  }
+});
 
 test("importer: bring in a book, then again, and take it out", async ({ gm }) => {
   test.setTimeout(1_800_000);

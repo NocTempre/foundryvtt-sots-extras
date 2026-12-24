@@ -1,0 +1,41 @@
+<div class="sots-official-body">
+  <header class="sots-banner sots-official-head"><h2>{{localize "SOTS-EXTRAS.Official.SaveHead"}}</h2><span>{{name}}</span></header>
+  <div class="sots-official-columns">
+    <figure class="sots-official-page {{#if drawing}}is-drawing{{/if}}">{{#if page}}<img src="{{page.src}}" alt="{{localize "SOTS-EXTRAS.Official.Preview"}}">{{/if}}</figure>
+    <div class="sots-official-side">
+      <h3>{{localize "SOTS-EXTRAS.Official.Sheets"}} <small>{{localize "SOTS-EXTRAS.Official.SheetsHint"}}</small></h3>
+      <ul class="sots-official-sheets">
+        {{#each sheets}}
+        <li>
+          <button type="button" class="sots-official-sheet {{#if on}}is-on{{/if}}" data-action="sheet" data-id="{{id}}" aria-pressed="{{on}}">{{#if thumb}}<img src="{{thumb}}" alt="">{{/if}}<span>{{name}}</span></button>
+          {{#if forgets}}<button type="button" class="sots-official-forget" data-action="forget" data-id="{{id}}" aria-label="{{localize "SOTS-EXTRAS.Official.Forget" name=name}}" data-tooltip><i class="fa-solid fa-xmark"></i></button>{{/if}}
+        </li>
+        {{/each}}
+        <li><label class="sots-official-sheet sots-official-add"><i class="fa-solid fa-plus" aria-hidden="true"></i><span>{{localize "SOTS-EXTRAS.Official.Add"}}</span><input type="file" name="blank" accept="application/pdf,.pdf" {{#if busy}}disabled{{/if}}></label></li>
+      </ul>
+      {{#if gm}}<label class="sots-official-share"><input type="checkbox" name="share" {{#if shared}}checked{{/if}}> {{localize "SOTS-EXTRAS.Official.Share"}}</label>{{/if}}
+      {{#if status}}<p class="sots-official-note" role="status">{{status}}</p>{{/if}}
+      {{#if sheets.length}}
+      <h3>{{localize "SOTS-EXTRAS.Official.Points"}} <small>{{localize "SOTS-EXTRAS.Official.PointsHint"}}</small></h3>
+      <div class="sots-official-switch" role="group" aria-label="{{localize "SOTS-EXTRAS.Official.Points"}}">
+        <button type="button" data-action="points" data-now="" aria-pressed="{{rested}}">{{localize "SOTS-EXTRAS.Official.Rested"}}</button>
+        <button type="button" data-action="points" data-now="now" aria-pressed="{{now}}">{{localize "SOTS-EXTRAS.Official.Now"}}</button>
+      </div>
+      {{#if more.length}}
+      <h3>{{localize "SOTS-EXTRAS.Official.NoRoom"}} <small>{{localize "SOTS-EXTRAS.Official.NoRoomHint"}}</small></h3>
+      {{#each more}}
+      <label class="sots-official-more"><input type="checkbox" name="more" value="{{key}}" {{#if on}}checked{{/if}}><b>{{label}}</b><span>{{text}}</span></label>
+      {{/each}}
+      {{/if}}
+      {{#if picture}}
+      <h3>{{localize "SOTS-EXTRAS.Official.Also"}}</h3>
+      <label class="sots-official-more"><input type="checkbox" name="picture" {{#if pictured}}checked{{/if}}><b>{{localize "SOTS-EXTRAS.Official.Picture"}}</b><span>{{localize "SOTS-EXTRAS.Official.PictureHint"}}</span></label>
+      {{/if}}
+      {{/if}}
+    </div>
+  </div>
+  <footer class="sots-official-foot">
+    <button type="button" data-action="close">{{localize "SOTS-EXTRAS.Official.Cancel"}}</button>
+    <button type="button" class="is-main" data-action="save" {{#unless ready}}disabled{{/unless}}>{{localize "SOTS-EXTRAS.Official.Save"}}</button>
+  </footer>
+</div>

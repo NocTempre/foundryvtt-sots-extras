@@ -17,9 +17,6 @@ at the table. Use your own scene, hero and clues in place of the examples here.
 
    ![](shots/clue-manager.png)
 
-*Each row is a clue. The top says whether the heroes at the table can find a
-way to the next scene, and where it stops if they can't.*
-
 Every cell opens where you read it. **Core** marks a clue the adventure moves on
 through; finding one of a scene's is enough.
 
@@ -123,8 +120,6 @@ holds longer notes the whole table shares.
 3. Press **Thread between “Example question” and “Example quiet porter”**. Type `Example hunch` under **What ties them**.
 
    ![](shots/clue-board.png)
-
-*Dashed threads are links the GM draws for you; the rest are the players' own.*
 
 ## Take a thread or a card away
 

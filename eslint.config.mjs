@@ -9,7 +9,7 @@ import { STRICT } from "./tools/strict-rules.mjs";
 const old = oldFiles();
 
 export default tseslint.config(
-  { ignores: ["node_modules/", "aia-tmp/", "packs/", "test-results/", "site/.astro/", "site/dist/"] },
+  { ignores: ["node_modules/", "aia-tmp/", "lib/", "packs/", "test-results/", "site/.astro/", "site/dist/"] },
   js.configs.recommended,
   jsdoc.configs["flat/recommended"],
   {

@@ -16,9 +16,6 @@ take their heroes from it.
 Every ability has a pip for each rank, with a dot in it once spent. A row nobody
 covers is shaded. Press a hero's name or their pips to open their sheets.
 
-With several Party actors, **The party that plays** in the module's settings
-says which one counts.
-
 ## See where the heroes stand
 
 Rows are factions (SotS p. 366), for the GM the adventure's own first: change them here.

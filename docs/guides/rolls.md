@@ -16,8 +16,7 @@ roll is made. A click on the stack rolls too.
 
    ![](shots/roll-card.png)
 
-*The line opens to each value that went in. A linked one opens the sheet it
-comes from.*
+*The line opens to each value that went in; a linked one opens its sheet.*
 
 In a fight, target someone before you attack. With nobody targeted, the roll's
 board opens and asks for the Difficulty instead.

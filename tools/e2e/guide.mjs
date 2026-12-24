@@ -66,7 +66,7 @@ const onBar = (/** @type {Page} */ page, /** @type {string} */ name) => page.loc
 /** The newest card in the chat tab. */
 const lastCard = (/** @type {Page} */ page) => page.locator("#sidebar .chat-message").last();
 
-/** @type {Record<string, [(where: Locator, act: Act, page: Page) => Locator, (at: Locator, act: Act) => Promise<unknown>]>} for each form of step, what it is done to and the doing */
+/** @type {Record<string, [(where: Locator, act: Act, page: Page) => Locator, (at: Locator, act: Act, pdf: string) => Promise<unknown>]>} for each form of step, what it is done to and the doing */
 const ACTS = {
   sidebar: [(_where, { what }, page) => page.locator(`#sidebar-tabs [data-tab][aria-label=${JSON.stringify(what)}]`), (at) => at.click()],
   controls: [(_where, { what }, page) => rail(page, "layers", what), (at) => at.click()],
@@ -81,7 +81,7 @@ const ACTS = {
   pick: [(where, act) => field(where, act.where), (at, { what }) => at.selectOption({ label: what })],
   type: [(where, act) => field(where, act.where), async (at, { what }) => { await at.fill(what); await at.blur(); }],
   slide: [(where, act) => field(where, act.where), (at, { what }) => at.fill(what)],
-  choose: [(where, act) => field(where, act.where), (at) => at.setInputFiles(String(process.env.SOTS_PDF_LF))],
+  choose: [(where, act) => field(where, act.where), (at, _act, pdf) => at.setInputFiles(pdf)],
   drag: [(_where, { what }, page) => page.locator("#sidebar .directory-item").filter({ hasText: exactly(what) }), async (at) => at.dragTo(await onto(at.page()))],
   coin: [
     (where, { what, on }) => where.locator(".sots-range-map").filter({ has: where.page().locator(".sots-range-me b").filter({ hasText: exactly(on) }) }).locator(`[data-map-coin][aria-label*=${JSON.stringify(what)}]`),
@@ -96,14 +96,14 @@ const ACTS = {
 };
 
 /** Does one sentence. A window opens in its own time, so the front one is asked for until it holds what the sentence names. */
-async function doAct(/** @type {Page} */ page, /** @type {Act} */ act, /** @type {number | undefined} */ wait) {
+async function doAct(/** @type {Page} */ page, /** @type {Act} */ act, /** @type {number | undefined} */ wait, /** @type {string} */ pdf) {
   const [find, go] = ACTS[act.does];
   const here = async () => {
     const where = await front(page);
     return find(act.on && act.does !== "coin" ? row(where, act.on, find(page.locator(":scope"), act, page)) : where, act, page).filter({ visible: true }).first();
   };
   await expect.poll(async () => { const at = await here(); return await at.isVisible() && await at.isEnabled(); }, { message: "nothing in the window in front is named so", timeout: wait }).toBe(true);
-  await go(await here(), act);
+  await go(await here(), act, pdf);
 }
 
 /** Where a picture in a window may come from: Foundry itself, the system and this module. Never the world, where an import puts the book's art. */
@@ -159,9 +159,9 @@ async function shot(page, file, card) {
  * @param {Page} page
  * @param {string} slug
  * @param {string} anchor
- * @param {{wait?: number}} [opts] how long a step may take to be there to do, past the usual
+ * @param {{wait?: number, pdf?: string}} [opts] how long a step may take to be there to do, past the usual, and the PDF a step chooses, past the user's own Losing Face
  */
-export async function walkGuide(page, slug, anchor, { wait } = {}) {
+export async function walkGuide(page, slug, anchor, { wait, pdf = String(process.env.SOTS_PDF_LF) } = {}) {
   const guide = path.join(ROOT, "docs", "guides", `${slug}.md`);
   const steps = stepsOf(fs.readFileSync(guide, "utf8")).get(anchor) ?? [];
   expect(steps.length, `numbered steps under ${slug}.md#${anchor}`).toBeGreaterThan(0);
@@ -169,7 +169,7 @@ export async function walkGuide(page, slug, anchor, { wait } = {}) {
     const name = `REWRITE ${slug}.md#${anchor} step ${n}`;
     expect(unread, `${name}: sentences in no form of guide-steps.mjs`).toEqual([]);
     for (const act of acts) {
-      await doAct(page, act, wait).catch((error) => {
+      await doAct(page, act, wait, pdf).catch((error) => {
         throw new Error(`${name} (${act.does} ${act.what}): ${String(error)}`, { cause: error });
       });
     }

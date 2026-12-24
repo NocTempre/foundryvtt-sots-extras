@@ -1,4 +1,4 @@
-<ul class="sots-importer-list {{#if choosing}}sots-importer-choose{{/if}}">
+<ul class="sots-importer-list">
   <li class="sots-importer-all">
     <button type="button" class="sots-importer-check {{#if all.every}}is-kept{{/if}} {{#if all.some}}is-some{{/if}}" data-action="toggleAll" aria-pressed="{{all.state}}" aria-label="{{localize "SOTS-EXTRAS.Import.All"}}"></button>
     <button type="button" class="sots-importer-label" data-action="toggleAll">{{localize "SOTS-EXTRAS.Import.All"}}</button>
@@ -10,11 +10,9 @@
   </li>
   {{#each items}}
   <li class="sots-importer-item {{#if low}}is-low{{/if}} {{#if on}}is-on{{/if}} {{#if sub}}is-sub{{/if}}" data-key="{{key}}">
-    <button type="button" class="sots-importer-check {{#if kept}}is-kept{{/if}}" data-action="toggle" aria-pressed="{{kept}}" aria-label="{{localize "SOTS-EXTRAS.Import.Keep" name=label}}" {{#if off}}disabled{{/if}}></button>
-    <button type="button" class="sots-importer-label" data-action="{{#if @root.choosing}}toggle{{else}}select{{/if}}" {{#if off}}disabled{{/if}}>{{label}}{{#if low}} <em>{{localize "SOTS-EXTRAS.Import.Low"}}</em>{{/if}}</button>
-    {{#if tag}}<span class="sots-importer-tag">{{tag}}</span>{{/if}}
+    <button type="button" class="sots-importer-check {{#if kept}}is-kept{{/if}}" data-action="toggle" aria-pressed="{{kept}}" aria-label="{{localize "SOTS-EXTRAS.Import.Keep" name=label}}"></button>
+    <button type="button" class="sots-importer-label" data-action="select">{{label}}{{#if low}} <em>{{localize "SOTS-EXTRAS.Import.Low"}}</em>{{/if}}</button>
     {{#if at}}<span>{{at}}</span>{{/if}}
-    {{#if off}}<span class="sots-importer-off">{{off}}</span>{{/if}}
   </li>
   {{/each}}
   {{/each}}

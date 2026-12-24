@@ -10,8 +10,8 @@ import { expect, test } from "./fixtures.mjs";
 test("a page the text names opens the book's PDF at that page", async ({ gm, player }) => {
   fs.mkdirSync("aia-tmp/shots/page-links", { recursive: true });
   const book = await gm.evaluate(async () => {
-    const m = await import(new URL("/modules/sots-extras/scripts/importer/importer.mjs", location.href).href);
-    const [paths, regs] = [await m.held(), await m.registers()];
+    const at = (/** @type {string} */ file) => import(new URL(`/modules/sots-extras/scripts/importer/${file}`, location.href).href);
+    const [paths, regs] = [await (await at("shelf.mjs")).held(), await (await at("book-pages.mjs")).registers()];
     const b = regs.map((/** @type {any} */ r) => r.book).find((/** @type {any} */ x) => paths.has(x.id));
     return b ? { id: b.id, folio: b.folio, path: /** @type {any} */ (foundry).utils.getRoute(paths.get(b.id)) } : null;
   });

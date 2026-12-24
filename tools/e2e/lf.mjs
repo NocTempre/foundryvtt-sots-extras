@@ -54,27 +54,90 @@ export const cleanup = (gm, id = "lf") =>
   }, id);
 
 /**
+ * The importer's window, opened.
  * @param {import("@playwright/test").Page} gm
- * @param {{id: string, label: string, file: string|undefined}} [book]
  */
-export async function importBook(gm, book = { id: "lf", label: "Losing Face", file: pdf }) {
+export async function openImporter(gm) {
   await gm.evaluate(async () => {
     const { ImporterApp } = await import(new URL("/modules/sots-extras/scripts/importer/importer.mjs", location.href).href);
     await new ImporterApp().render({ force: true });
   });
-  const app = gm.locator("#sots-extras-importer");
-  // the shelf, then the book's steps: choose the PDF, check the edition, review, write
-  await app.locator(`[data-action=begin][data-book=${book.id}]`).click();
-  await app.locator("input[type=file]").setInputFiles(String(book.file));
-  await expect(app.locator(".sots-importer-status")).toHaveText(`This is ${book.label}.`, { timeout: 180_000 });
-  await app.locator("[data-action=review]").click();
+  return gm.locator("#sots-extras-importer");
+}
+
+/** Closes the importer's window, if it is open. */
+export const shutImporter = (/** @type {import("@playwright/test").Page} */ gm) => gm.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-importer")?.close());
+
+/**
+ * Adds a PDF as the GM does, for this visit alone.
+ * @param {import("@playwright/test").Locator} app
+ * @param {{label: string, file: string|undefined}} book
+ */
+export async function addPdf(app, { label, file }) {
+  await app.locator("[name=keep]").uncheck();
+  await app.locator("input[type=file]").setInputFiles(String(file));
+  await expect(app.locator(".sots-importer-status")).toHaveText(`${label} can be read until you reload.`, { timeout: 180_000 });
+}
+
+/**
+ * Reads a book or a site in the Inspect tab.
+ * @param {import("@playwright/test").Locator} app
+ * @param {string} id
+ */
+export async function lookAt(app, id) {
+  await app.locator("[data-action=tab][data-tab=inspect]").click();
+  await app.locator("select[name=source]").selectOption(id);
   await expect(app.locator(".sots-importer-item").first()).toBeVisible({ timeout: 600_000 });
+}
+
+/**
+ * Ticks these articles in the Inspect tab and nothing else.
+ * @param {import("@playwright/test").Locator} app
+ * @param {string[]} articles
+ */
+export async function tickOnly(app, articles) {
+  const every = app.locator(".sots-importer-all .sots-importer-check");
+  // all of them, then none, whatever was ticked
+  if ((await every.getAttribute("aria-pressed")) !== "true") await every.click();
+  await expect(every).toHaveAttribute("aria-pressed", "true");
+  await every.click();
+  await expect(app.locator(".sots-importer-item .is-kept")).toHaveCount(0);
+  for (const key of articles) await app.locator(`.sots-importer-check[data-group=${key}]`).click();
+  await expect(app.locator(".sots-importer-group .is-kept")).toHaveCount(articles.length);
+}
+
+/**
+ * Waits for the report of an import that went through.
+ * @param {import("@playwright/test").Locator} app
+ */
+export async function finished(app) {
+  await expect(app.locator(".sots-importer-progress [role=status]")).toHaveText(/^Import finished: /u, { timeout: 600_000 });
+  await expect(app.locator(".sots-importer-source[data-state=failed]")).toHaveCount(0);
+}
+
+/**
+ * Writes what is ticked, and waits for the report.
+ * @param {import("@playwright/test").Locator} app
+ */
+export async function importTicked(app) {
+  await app.locator("[data-action=importTicked]").click();
+  await finished(app);
+}
+
+/**
+ * @param {import("@playwright/test").Page} gm
+ * @param {{id: string, label: string, file: string|undefined}} [book]
+ */
+export async function importBook(gm, book = { id: "lf", label: "Losing Face", file: pdf }) {
+  const app = await openImporter(gm);
+  await addPdf(app, book);
+  await lookAt(app, book.id);
   // the specs keep everything, low matches too
-  for (const low of await app.locator(".sots-importer-item.is-low .sots-importer-check:not(.is-kept)").all()) await low.click();
-  await expect(app.locator(".sots-importer-item.is-low .sots-importer-check:not(.is-kept)")).toHaveCount(0);
-  await app.locator("[data-action=import]").click();
-  await expect(app.locator(".sots-importer-status")).toHaveText(/^Imported \d+\.$/u, { timeout: 600_000 });
-  await gm.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-importer")?.close());
+  const every = app.locator(".sots-importer-all .sots-importer-check");
+  if ((await every.getAttribute("aria-pressed")) !== "true") await every.click();
+  await expect(every).toHaveAttribute("aria-pressed", "true");
+  await importTicked(app);
+  await shutImporter(gm);
   await runs(gm, book.id);
 }
 
@@ -85,11 +148,8 @@ export async function importBook(gm, book = { id: "lf", label: "Losing Face", fi
  * @param {(name: string) => string} [shot] where a picture of each window goes
  */
 export async function takeOut(gm, book, shot) {
-  await gm.evaluate(async () => {
-    const { ImporterApp } = await import(new URL("/modules/sots-extras/scripts/importer/importer.mjs", location.href).href);
-    await new ImporterApp().render({ force: true });
-  });
-  const button = gm.locator(`#sots-extras-importer [data-action=takeOut][data-book=${book}]`);
+  const app = await openImporter(gm);
+  const button = app.locator(`[data-action=takeOut][data-source=${book}]`);
   await expect(button).toBeVisible();
   if (shot) await gm.screenshot({ path: shot("take-out.png") });
   await button.click();
@@ -99,7 +159,7 @@ export async function takeOut(gm, book, shot) {
   if (shot) await gm.screenshot({ path: shot("take-out-list.png") });
   await list.locator("button[data-action=ok]").click();
   await expect(button).toHaveCount(0, { timeout: 120_000 });
-  await gm.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-importer")?.close());
+  await shutImporter(gm);
 }
 
 /**

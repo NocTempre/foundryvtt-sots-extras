@@ -9,6 +9,11 @@
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { hash } from "./clues.mjs";
 import { blank, judge, print } from "./keep-math.mjs";
+import { runMake } from "./makers.mjs";
+import { updateOf, wayBack } from "./report-math.mjs";
+import { rulesNames, rulesValues, setRules } from "../rules/rules.mjs";
+import { storedTables } from "../rules/table-store.mjs";
+import { removal } from "../sheet/writes.mjs";
 import { words, textOf } from "../text.mjs";
 
 const SAID = "said";
@@ -20,7 +25,7 @@ const t = words("Import");
  * @property {(source: any) => unknown} read the value as the document's data has it
  * @property {Record<string, unknown>} [change] the update that writes the book's
  * @property {any[]} [items] or the updates of the document's own items that do
- * @property {() => Promise<unknown>} [make] or the step that does
+ * @property {import("./makers.mjs").Make} [make] or the step that does
  * @property {unknown} [book] the book's value, where `change` does not hold it
  * @property {boolean} [quiet] whether play moves it: kept without a word
  * @property {boolean} [firm] whether an empty value counts as the table's own even without a mark
@@ -28,7 +33,10 @@ const t = words("Import");
  * @property {(value: any) => string} [show] the value in words
  */
 /** @typedef {{doc: any, fields: Field[], fresh?: boolean, made?: boolean}} Entry fresh: just made by the import and still to be filled; made: made with the book's values in it */
-/** @typedef {{id: string, uuid: string, name: string, label: string, yours: string, book: string, taken: boolean, take: () => Promise<unknown>}} Kept */
+/** @typedef {{values?: Record<string, any>, tables?: Record<string, any[]|null>}} Rules rules values and tables; null for one that goes */
+/** @typedef {{change?: [string, unknown][], items?: any[], make?: import("./makers.mjs").Make, key?: string, mark?: string, rules?: Rules}} Way how the book's value gets there: a field's way by its key, with the mark it leaves, or rules values */
+/** @typedef {import("./report-math.mjs").Back & {mark: string|null}} DocBack a document's way back; mark: what `said` had for the value */
+/** @typedef {{id: string, uuid: string, name: string, label: string, yours: string, book: string, way: Way, back?: {doc?: DocBack, rules?: Rules}}} Kept plain data, so the report is still there after a reload; back is there while the book's value is in use */
 /** @typedef {{field: Field, how: "same"|"write"|"keep", now: unknown, book: unknown}} Judged */
 
 /** The words of a value that may be HTML. */
@@ -140,36 +148,89 @@ export class Keeper {
    */
   #list(doc, { field, now, book }) {
     const show = field.show ?? shown;
-    /** @type {Kept} */
-    const row = {
+    this.kept.push({
       id: `${doc.uuid}|${field.key}`,
       uuid: String(doc.uuid),
       name: String(doc.parent ? `${doc.parent.name}: ${doc.name}` : doc.name),
       label: field.label ?? labelOf(field.key),
       yours: show(now),
       book: show(book),
-      taken: false,
-      take: async () => {
-        await write([{ doc, fields: [field] }]);
-        await remember([{ doc, fields: [field] }]);
-        row.taken = true;
-      },
-    };
-    this.kept.push(row);
+      way: { key: field.key, mark: mark(book), ...(field.change ? { change: Object.entries(field.change) } : {}), ...(field.items ? { items: field.items } : {}), ...(field.make ? { make: field.make } : {}) },
+    });
   }
 
   /**
    * Lists a value something else kept, such as the rules values.
-   * @param {Omit<Kept, "taken"|"take"|"yours"|"book"> & {yours: unknown, book: unknown, take: () => Promise<unknown>}} row
+   * @param {Omit<Kept, "yours"|"book"|"back"> & {yours: unknown, book: unknown}} row
    */
-  add({ take, yours, book, ...row }) {
-    /** @type {Kept} */
-    const kept = { ...row, yours: shown(yours), book: shown(book), taken: false, take: async () => {
-      await take();
-      kept.taken = true;
-    } };
-    this.kept.push(kept);
+  add({ yours, book, ...row }) {
+    this.kept.push({ ...row, yours: shown(yours), book: shown(book) });
   }
+}
+
+/**
+ * Puts the book's word over a value the table changed, and notes the way back.
+ * @param {Kept} row
+ * @returns {Promise<Kept>} the row as it is now; unchanged where its document is gone
+ */
+export async function useBook(row) {
+  const { way } = row;
+  if (row.back) return row;
+  if (way.rules) return { ...row, back: { rules: await swapRules(way.rules) } };
+  const doc = /** @type {any} */ (await foundry.utils.fromUuid(row.uuid));
+  if (!doc || !way.key) return row;
+  const before = doc.toObject();
+  await write([{ doc, fields: [{ key: way.key, read: () => null, change: Object.fromEntries(way.change ?? []), items: way.items, make: way.make }] }]);
+  const back = wayBack(before, doc.toObject());
+  const left = marksOf(doc).get(way.key) ?? null;
+  await noteMark(doc, way.key, way.mark ?? null);
+  return { ...row, back: { doc: { ...back, mark: left } } };
+}
+
+/**
+ * Puts back what the table had before the book's word went over it.
+ * @param {Kept} row
+ * @returns {Promise<Kept>}
+ */
+export async function putBack({ back, ...row }) {
+  if (back?.rules) await swapRules(back.rules);
+  const doc = back?.doc && /** @type {any} */ (await foundry.utils.fromUuid(row.uuid));
+  if (!back?.doc || !doc) return row;
+  const { set, items, made, gone, mark: left } = back.doc;
+  if (set.length) await doc.update(updateOf(set, removal));
+  const there = items.filter((i) => doc.items.has(i.id));
+  if (there.length) await doc.updateEmbeddedDocuments("Item", there.map((i) => ({ _id: i.id, ...updateOf(i.set, removal) })));
+  const extra = made.filter((id) => doc.items.has(id));
+  if (extra.length) await doc.deleteEmbeddedDocuments("Item", extra);
+  const lost = gone.filter((i) => !doc.items.has(String(i._id)));
+  if (lost.length) await doc.createEmbeddedDocuments("Item", lost, { keepId: true });
+  await noteMark(doc, String(row.way.key), left);
+  return row;
+}
+
+/**
+ * Writes rules values and tables.
+ * @param {Rules} rules
+ * @returns {Promise<Rules>} what stood there
+ */
+async function swapRules({ values = {}, tables = {} }) {
+  const [now, stored] = [/** @type {Record<string, unknown>} */ ({ ...rulesValues(), ...rulesNames() }), /** @type {Record<string, any[]>} */ (storedTables())];
+  const was = { values: Object.fromEntries(Object.keys(values).map((k) => [k, now[k] ?? null])), tables: Object.fromEntries(Object.keys(tables).map((id) => [id, stored[id] ?? null])) };
+  await setRules(values, tables);
+  return was;
+}
+
+/**
+ * Notes one value's mark on its document, or takes it away.
+ * @param {any} doc
+ * @param {string} key
+ * @param {string|null} left
+ */
+async function noteMark(doc, key, left) {
+  const marks = marksOf(doc);
+  if (left === null) marks.delete(key);
+  else marks.set(key, left);
+  await doc.update({ [`flags.${MODULE_ID}.${SAID}`]: [...marks] });
 }
 
 /** @param {{doc: any, fields: Field[]}[]} list documents of one kind, in one place */
@@ -178,7 +239,7 @@ async function write(list) {
   for (const { doc, fields } of list) {
     const items = fields.flatMap((f) => f.items ?? []).filter((i) => doc.items?.has(i._id));
     if (items.length) await doc.updateEmbeddedDocuments("Item", items);
-    for (const f of fields) await f.make?.();
+    for (const f of fields) if (f.make) await runMake(doc, f.make);
   }
 }
 

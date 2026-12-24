@@ -1,0 +1,14 @@
+<section class="sots-importer-part">
+  {{#if report.left.length}}
+  <header class="sots-importer-heading"><h2>{{localize "SOTS-EXTRAS.Import.Left"}}</h2></header>
+  <ul class="sots-importer-rows">
+    {{#each report.left}}
+    <li class="sots-importer-out">
+      <span>{{#if uuid}}<a class="content-link" data-link data-uuid="{{uuid}}">{{name}}</a>{{else}}<b>{{name}}</b>{{/if}}<small>{{from}}</small></span>
+      <span>{{why}}</span>
+      <button type="button" data-action="inspect" data-source="{{source}}" data-key="{{key}}">{{localize "SOTS-EXTRAS.Import.Tab.inspect"}}</button>
+    </li>
+    {{/each}}
+  </ul>
+  {{/if}}
+</section>

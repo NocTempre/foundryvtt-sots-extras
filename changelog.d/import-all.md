@@ -1,0 +1,1 @@
+Import all brings in every book you have the PDF of and every online article at once, with a progress bar you can stop. Its report lists what you changed by hand, and one button takes the book's word for all of it, or puts yours back. Checking entry by entry moved to its own Inspect tab.

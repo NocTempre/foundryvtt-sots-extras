@@ -1,13 +1,14 @@
 /**
  * The import window's online articles, from the sites themselves, as a GM
- * brings them in: nothing of an article stands here, only its key. What is
- * only for reading has no box; Select all ticks what can be imported and
- * clears it; a value typed over is the one written; an Ancestry, and the
+ * looks closely at them: nothing of an article stands here, only its key. What
+ * is only for reading has no box; Select all ticks what can be imported and
+ * clears it, and an article's own box ticks that; a value typed over is the one written; an Ancestry, and the
  * ability of its own on a hero, are as the same made by hand.
  */
 import { expect, test } from "./fixtures.mjs";
 import { hands } from "./hand/hands.mjs";
 import { differences, look } from "./hand/look.mjs";
+import { importTicked, lookAt, tickOnly } from "./lf.mjs";
 import { clearSite } from "./site.mjs";
 
 const COPY = "By hand";
@@ -43,36 +44,19 @@ test("articles are chosen, checked and written, and what is only to read stands 
     await expect(app.locator(".sots-importer-site")).toHaveCount(3);
     await shot("1-shelf");
 
-    await app.locator("[data-action=choose][data-site=pelgrane]").click();
-    const ticked = app.locator(".sots-importer-item .sots-importer-check.is-kept");
-    const boxes = app.locator(".sots-importer-item .sots-importer-check:enabled");
-    await expect(boxes.first()).toBeVisible({ timeout: 60_000 });
-    const all = await boxes.count();
-    await expect(app.locator(".sots-importer-item", { has: gm.locator(".sots-importer-tag") }).locator(".is-kept"), "no playtest article is picked").toHaveCount(0);
+    await lookAt(app, SITE);
     await expect(app.locator(".sots-importer-post-link").first()).toHaveAttribute("href", /^https:\/\/pelgranepress\.com\//u);
     await expect(app.locator(".sots-importer-item", { has: gm.locator(".sots-importer-post-link") }).locator(".sots-importer-check")).toHaveCount(0);
-    await shot("2-choose");
+    await shot("2-inspect");
     await app.locator(".sots-importer-list").evaluate((el) => {
       el.scrollTo(0, el.scrollHeight);
     });
     await shot("2-only-to-read");
-
-    const every = app.locator(".sots-importer-all .sots-importer-check");
-    await expect(every).toHaveAttribute("aria-pressed", "mixed");
-    await every.click();
-    await expect(ticked).toHaveCount(all);
-    await every.click();
-    await expect(ticked).toHaveCount(0);
-    for (const key of PICKED) await app.locator(`[data-key=${key}] .sots-importer-check`).click();
-    await expect(ticked).toHaveCount(PICKED.length);
-    await app.locator("[data-action=read]").click();
-
-    await expect(app.locator(".sots-importer-steps .is-on")).toHaveText("3 Review");
-    await expect(app.locator(".sots-importer-item")).toHaveCount(7);
-    await expect(app.locator(".sots-importer-item.is-low"), "every entry reads in full").toHaveCount(0);
-    await expect(app.locator(".sots-importer-read")).toBeInViewport();
-    await shot("3-review");
-    // the review opens on the Ancestry: a foe is picked to type over
+    await tickOnly(app, PICKED);
+    await expect(app.locator(".sots-importer-tally")).toHaveText(/^7 of \d+ ticked$/u);
+    await expect(app.locator(".sots-importer-item.is-low .is-kept"), "every entry reads in full").toHaveCount(0);
+    await shot("3-ticked");
+    // a foe is picked to type over
     await app.locator("[data-key=foe13] [data-action=select]").click();
     const field = app.locator('[data-reading="system.stats.hitThreshold"]');
     const printed = Number(await field.inputValue());
@@ -80,9 +64,9 @@ test("articles are chosen, checked and written, and what is only to read stands 
     await field.fill(String(typedOver));
     await field.press("Tab");
     await expect(app.locator(".sots-importer-reading small")).toContainText(String(printed));
-    await app.locator("[data-action=import]").click();
-    await expect(app.locator(".sots-importer-status")).toHaveText(/^Imported \d+\.$/u, { timeout: 60_000 });
-    await expect(app.locator(".sots-importer-misses")).toHaveCount(0);
+    await expect(app.locator(".sots-importer-read")).toBeInViewport();
+    await importTicked(app);
+    await expect(app.locator(".sots-importer-out")).toHaveCount(0);
     await shot("4-done");
 
     const made = await actors(gm);
@@ -91,8 +75,8 @@ test("articles are chosen, checked and written, and what is only to read stands 
     expect(made.filter((/** @type {any} */ a) => a.folder === "playtest")).toHaveLength(2);
     const texts = await gm.evaluate((book) => /** @type {any} */ (game).journal.filter((/** @type {any} */ j) => j.getFlag("sots-extras", "import")?.book === book).map((/** @type {any} */ j) => j.pages.contents[0].text.content.includes("https://pelgranepress.com/")), SITE);
     expect(texts, "the foes' article is a journal that links to it").toEqual([true]);
-    await app.locator("[data-action=shelf]").click();
-    await expect(app.locator(".sots-importer-site").first()).toContainText(`${PICKED.length} of ${all} articles imported`);
+    await app.locator("[data-action=tab][data-tab=books]").click();
+    await expect(app.locator(".sots-importer-site").first()).toContainText(new RegExp(String.raw`\b${PICKED.length} of \d+ articles imported`, "u"));
     await gm.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-importer").close());
 
     // the Ancestry, made by hand and given to a hero of the GM's with the ability of its own

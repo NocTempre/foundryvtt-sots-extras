@@ -20,7 +20,7 @@ const t = words("Import");
 /** @typedef {import("./book-pages.mjs").Shelf} Shelf */
 /** @typedef {import("./book-pages.mjs").Register} Register */
 /** @typedef {import("./book-pages.mjs").Reading} Reading */
-/** @typedef {{key: string, group: string, colour: string, label: string, page: number, box: import("./register.mjs").Box|null, thumb: string, lines: string[], misses: string[], low: boolean, sub?: boolean, figure?: string, blocks?: [number, number], at?: string, fields?: ReviewField[], judge?: () => string[], tag?: string, off?: string, heading?: string, article?: string}} ReviewItem tag: a word beside it; off: why it cannot be ticked; heading: what its group is called; article: the one it was read from; figure: the row whose picture it shows; blocks: the first and last block of its article it was read from; at: the printed page, where the label needs one to tell it apart; fields: the readings the GM may type over; judge: what is still missed after they did */
+/** @typedef {{key: string, group: string, colour: string, label: string, page: number, box: import("./register.mjs").Box|null, thumb: string, lines: string[], misses: string[], low: boolean, sub?: boolean, figure?: string, blocks?: [number, number], at?: string, fields?: ReviewField[], judge?: () => string[], heading?: string, article?: string}} ReviewItem heading: what its group is called; article: the one it was read from; figure: the row whose picture it shows; blocks: the first and last block of its article it was read from; at: the printed page, where the label needs one to tell it apart; fields: the readings the GM may type over; judge: what is still missed after they did */
 /** @typedef {{key: string, label: string, kind: import("./readings.mjs").Kind, read: string, said: string, flag: boolean, long: boolean, type: string}} ReviewField read: the book's reading as text; said: the one the import will write */
 /** @typedef {Partial<ReviewItem> & {label: string}} Told what the review says of an entry, over what every item has */
 
@@ -45,6 +45,9 @@ const GROUPS = /** @type {Record<string, {group: string, colour: string}>} */ ({
   adventure: { group: "adventure", colour: "var(--sots-extras-c-handout)" },
 });
 
+/** A kind of entry's group, and its colour. */
+export const groupOf = (/** @type {string} */ kind) => GROUPS[kind] ?? { group: "other", colour: "var(--sots-extras-c-slate)" };
+
 /** What a page of the PDF is called: by the number printed on it, or, before page 1, by its place. */
 export const printedAt = (/** @type {number} */ page, /** @type {Register|undefined} */ reg) => {
   const n = page - (reg?.book.folio ?? 0);
@@ -66,6 +69,9 @@ export function nameOf(/** @type {string} */ key) {
   if (!kind && ability) return abilityName(ability);
   return RULES.some((r) => r.key === key) ? ruleName(key) : labelOf(key);
 }
+
+/** What was not found, in words: a reading by its name, a sentence as it is. */
+export const missedOf = (/** @type {string[]} */ misses) => misses.map((m) => (m.includes(" ") ? m : nameOf(m)));
 
 /**
  * A reading for the GM to check, and to type over.
@@ -112,8 +118,8 @@ const REVIEW = ["foes", "standins", "tables", "hero", "npc", "readaloud", "art",
 
 /** @type {(job: Reading, key: string, entry: Entry) => Promise<Told>} */
 async function tellArt(job, _key, entry) {
-  const blob = await pictureOf(job, entry, 1);
-  return { label: t(`Use.${entry.use}`), at: printedAt(entry.page, job.reg), thumb: blob ? URL.createObjectURL(blob) : "", misses: blob ? [] : ["picture"], box: entry.cut ?? null };
+  const blob = job.wordsOnly ? null : await pictureOf(job, entry, 1);
+  return { label: t(`Use.${entry.use}`), at: printedAt(entry.page, job.reg), thumb: blob ? URL.createObjectURL(blob) : "", misses: blob || job.wordsOnly ? [] : ["picture"], box: entry.cut ?? null };
 }
 
 /** @type {(job: Reading, key: string, entry: Entry) => Promise<Told>} */
@@ -289,11 +295,12 @@ async function tellFoes(job, key, entry, plain) {
  * each against its page first. An entry that misses a value is a low match.
  * @param {Register} reg
  * @param {any} pdf
+ * @param {boolean} [wordsOnly] leaves the pictures for the import to find or miss
  * @returns {Promise<ReviewItem[]>}
  */
-export async function reviewBook(reg, pdf) {
+export async function reviewBook(reg, pdf, wordsOnly = false) {
   /** @type {Reading} */
-  const job = { reg, pdf, pages: new Map() };
+  const job = { reg, pdf, pages: new Map(), wordsOnly };
   const rank = (/** @type {Entry} */ e) => (REVIEW.indexOf(e.kind) + REVIEW.length + 1) % (REVIEW.length + 1);
   /** @type {ReviewItem[]} */
   const items = [];
@@ -301,7 +308,7 @@ export async function reviewBook(reg, pdf) {
   const sceneItems = [];
   for (const [key, entry] of Object.entries(reg.entries).sort(([, a], [, b]) => rank(a) - rank(b))) {
     /** @type {ReviewItem} */
-    const plain = { key, ...(GROUPS[entry.kind] ?? { group: "other", colour: "var(--sots-extras-c-slate)" }), label: key, page: entry.page, box: null, thumb: "", lines: [], misses: [], low: false, fields: [] };
+    const plain = { key, ...groupOf(entry.kind), label: key, page: entry.page, box: null, thumb: "", lines: [], misses: [], low: false, fields: [] };
     if (entry.kind === "foes") items.push(...(await tellFoes(job, key, entry, plain)));
     else {
       const { scenes = [], ...told } = /** @type {Told & {scenes?: ReviewItem[]}} */ (await (TELLS[entry.kind] ?? tellFields)(job, key, entry));

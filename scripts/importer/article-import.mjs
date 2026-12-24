@@ -40,9 +40,6 @@ const t = words("Import");
 /** @typedef {import("./book-review.mjs").ReviewItem} ReviewItem */
 /** @typedef {import("./book-pages.mjs").Source} Source */
 
-/** The lists the articles stand in, in order, each in the colour of what it brings. */
-const SORTS = { folk: "hero", adventure: "ink", ancestry: "ancestry", house: "link", setting: "link" };
-
 /** @returns {Promise<Site[]>} every site the module has places for */
 export async function sites() {
   const get = (/** @type {string} */ path) => foundry.utils.fetchJsonWithTimeout(foundry.utils.getRoute(`modules/${MODULE_ID}/register/web/${path}.json`));
@@ -78,18 +75,6 @@ export async function readArticles({ site, articles }) {
  * @param {Site} site
  */
 export const readingOf = async ({ site, reading = [] }) => [...(await fetchPosts(site.host, reading, false)).values()];
-
-/**
- * The articles to choose from.
- * @param {Read[]} articles
- * @returns {ReviewItem[]}
- */
-export const articleItems = (articles) => Object.entries(SORTS).flatMap(([sort, colour]) => articles.filter((a) => (a.article.sort ?? "folk") === sort).map((a) => ({
-  ...blankItem(a.key, a.title, sort, colour),
-  at: [a.article.ancestry ? t("Web.Ancestry") : "", ...[a.article.rules && "Rules", a.article.extras && "Extras", a.article.journal && "Journal", a.article.adventure && "Adventure"].filter(Boolean).map((what) => t(`Web.${what}`)), ...Object.entries({ Foes: a.article.foes?.length ?? 0, Heroes: a.article.heroes?.length ?? 0 }).filter(([, n]) => n).map(([kind, n]) => t(`Web.${kind}${n === 1 ? "One" : ""}`, { n }))].filter(Boolean).join(", "),
-  tag: a.article.tag ? t(`Web.Tag.${a.article.tag}`) : "",
-  off: a.read ? "" : t("Web.Changed"),
-})));
 
 /**
  * A line of the window's list with nothing to check yet.

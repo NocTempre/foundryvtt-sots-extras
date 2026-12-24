@@ -160,6 +160,7 @@
   /* The corner of a box, a pip, and the lines: a thin one, the usual, and a box's */
   --sots-extras-size-cut: 0.875rem;
   --sots-extras-size-pip: 0.875rem;
+  --sots-extras-size-tap: 1.5rem; /* the least a button, a colour or a field may be, either way */
   --sots-extras-size-line-thin: 1px;
   --sots-extras-size-line: 1.2px;
   --sots-extras-size-line-strong: 1.5px;

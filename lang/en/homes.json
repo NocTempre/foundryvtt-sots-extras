@@ -10,10 +10,6 @@
         "Title": "Changes from Corruption",
         "Line": "A lasting change"
       },
-      "Lifestyle": {
-        "Pick": "Lifestyle level",
-        "None": "—"
-      },
       "Wealth": "Wealth",
       "Favor": "Favor",
       "Grudge": "Grudge",
@@ -23,11 +19,17 @@
       "Worn": "Worn or held",
       "IconicCount": "{n} marked as iconic gear",
       "Advance": {
-        "Title": "Advancement points",
+        "Short": "Advancement",
+        "Ready": "{n} Investigative rank ready",
+        "ReadyMany": "{n} Investigative ranks ready",
+        "ToNext": "{n} more for an Investigative rank",
         "Spend": "Spend",
-        "SpendTitle": "Spend Advancement points: {name}",
+        "SpendTitle": "Advancement: {name}",
+        "Points": "Advancement points",
+        "WithPoints": "With Advancement points",
+        "WithParty": "With the party's temporary ranks",
+        "RanksLeft": "{n} left",
         "LeftSays": "Points left: {n}.",
-        "Rise": "On",
         "Rises": {
           "general": "General ability, {n} a rank",
           "track": "Health or Morale, {n} a rank",
@@ -39,28 +41,52 @@
         "NewAllyName": "New Ally",
         "TooFew": "Points left: {n}. Nothing costs that little.",
         "Earned": "Earned",
-        "Left": "Left",
         "Spent": "Spent on",
         "Cost": "Cost",
-        "Hint": "Advancement points earned in play, and what each was spent on"
+        "Hint": "Advancement points earned in play, and what each was spent on",
+        "TooDear": "That costs {cost}, and only {n} are left.",
+        "Did": "{name} spends Advancement points ({n}): {what}.",
+        "DidShare": "{name} takes temporary ranks: {what}.",
+        "Move": "Move points between abilities, {n} for all of it",
+        "Kinds": {
+          "general": "General",
+          "track": "Health and Morale",
+          "investigative": "Investigative"
+        },
+        "From": "Points from",
+        "To": "Points to",
+        "Tax": "GM's tax",
+        "Another": "Another one",
+        "MoveHint": "The GM has to agree. Between the first game and the second it is free, so the cost starts at 0 until a hero has earned the points of more than one adventure (SotS p. 99).",
+        "MoveShort": "{name} does not have that many ranks."
       },
       "Template": {
-        "Pick": "Start from a template",
-        "Start": "Start",
         "Title": "Start from {name}",
         "Sure": "This writes over the ranks and Allegiances {name} has now.",
-        "Missed": "Not on this sheet: {list}"
+        "Start": "Start",
+        "Missed": "Not on this sheet: {list}",
+        "Did": "{name} starts from {template}."
+      },
+      "Lands": {
+        "Home": "Home",
+        "Allies": "Ally ranks to place here: {n}",
+        "Enemies": "Enemy ranks to place here: {n}",
+        "Aside": "Set aside,"
       },
       "Build": {
-        "Title": "Building the hero",
-        "Hint": "The ranks on this sheet beside the points the rules give. It goes once the hero has Advancement points.",
         "investigative": "Investigative",
         "general": "General",
         "tracks": "Health and Morale",
         "allies": "Allies",
         "enemies": "Enemies",
+        "spheres": "Sorcerous Spheres",
+        "Both": "(only one ability may give Sorcery)",
+        "drives": "Best things in life",
+        "gear": "Iconic gear",
+        "languages": "Languages",
+        "grit": "Grit",
+        "Top": "(highest at most {n})",
         "Least": "(each at least {n})",
-        "Players": "Players",
         "Tier": "Hero",
         "Usual": "as usual"
       }

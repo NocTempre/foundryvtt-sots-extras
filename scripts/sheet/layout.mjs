@@ -30,7 +30,7 @@ export const INVESTIGATIVE = [
 export const GENERAL = [
   { name: "Athletics", talent: "Dodge", talentUse: "dodge" },
   { name: "Bind Wounds", talent: "Plenty of Leeches", heals: "health", talentUse: "heal" },
-  { name: "Burglary", talent: "Fast Hands" },
+  { name: "Burglary", talent: "Fast Hands", talentUse: "pocket" },
   { name: "Preparedness", talent: "Flashback" },
   { name: "Stealth", talent: "Where’d She Go?", talentMale: "Where’d He Go?" },
   { name: "Sorcery", talent: "Blast", combat: true, hurts: ["health", "morale"], choose: true },
@@ -54,6 +54,9 @@ export function talentIn(name, gender) {
 /** The investigative ability whose pool is the hero's Corruption. */
 export const CORRUPTION = "Corruption";
 
+/** The abilities whose ranks bring languages. */
+export const TEACHES = ["Forgotten Lore"];
+
 /** The investigative abilities whose hero picks Health or Morale for them at creation, as the sheet prints. */
 export const CHOOSES_TRACK = ["Spot Frailty"];
 
@@ -61,12 +64,13 @@ export const CHOOSES_TRACK = ["Spot Frailty"];
  * What an ability does in the module's rules, as its item keeps it
  * (`flags.<module>.role`): the tracks its attacks hurt, the track it heals,
  * whether its hits can be dodged, whether its pool is the hero's Corruption,
+ * whether its points can pay for a Lifestyle (`lives`),
  * what using its Talent does, and, for an ability the hero picks Health or
  * Morale for at creation (`choose`), the pick (`track`). How a hit's damage
  * lands: the pools it drains before the track takes the rest (`drain`, DRAINS
  * or an ability key), and the tags it carries (`tags`, for rules to check).
  * The GM edits it on the hero sheet; the printed abilities start with the role below.
- * @typedef {{hurts: ("health"|"morale")[], heals: ""|"health"|"morale", dodgeable: boolean, corruption: boolean, talentUse: ""|"dodge"|"heal", choose: boolean, track: ""|"health"|"morale"} & Route} Role
+ * @typedef {{hurts: ("health"|"morale")[], heals: ""|"health"|"morale", dodgeable: boolean, corruption: boolean, languages: boolean, opens: boolean, lives?: boolean, talentUse: ""|"dodge"|"heal"|"pocket", choose: boolean, track: ""|"health"|"morale"} & Route} Role
  */
 
 /**
@@ -99,7 +103,10 @@ export function roleFrom(r) {
     heals: track(r?.heals),
     dodgeable: Boolean(r?.dodgeable),
     corruption: Boolean(r?.corruption),
-    talentUse: r?.talentUse === "dodge" || r?.talentUse === "heal" ? r.talentUse : "",
+    languages: Boolean(r?.languages),
+    opens: Boolean(r?.opens),
+    ...(r?.lives ? { lives: true } : {}),
+    talentUse: ["dodge", "heal", "pocket"].includes(r?.talentUse) ? r.talentUse : "",
     choose: Boolean(r?.choose),
     track: track(r?.track),
     ...routeFrom(r),
@@ -142,7 +149,7 @@ export function groupRows() {
 }
 
 /** Each printed group's starting colour, by its key; the GM changes them in the ability groups table. */
-const GROUP_COLORS = /** @type {Record<string, string>} */ ({ social: "#b5536f", sentinel: "#3f7fa0", thief: "#6b6b3a", sorcerer: "#6a4fa0", warrior: "#a8442b", general: "#7a6a50" });
+const GROUP_COLORS = /** @type {Record<string, string>} */ ({ social: "#9e66ab", sentinel: "#189dc5", thief: "#0f6d7f", sorcerer: "#be7129", warrior: "#231f20", general: "#864f15" });
 
 /** Each printed group's starting icon, a game-icons name, by its key. */
 const GROUP_ICONS = /** @type {Record<string, string>} */ ({ social: "drama-masks", sentinel: "shield-reflect", thief: "lock-picking", sorcerer: "pentacle", warrior: "crossed-swords", general: "battle-gear" });
@@ -158,7 +165,7 @@ export function routed(from) {
 }
 
 /** Circles the sheet prints: per investigative ability, per General ability, the track's ends, per Allegiance line. */
-export const CIRCLES = { investigative: 5, general: 15, trackMin: -12, trackMax: 15, foeMin: 0, allegiance: 5, allegianceLines: 5, lifestyle: 2, best: 3 };
+export const CIRCLES = { investigative: 5, general: 15, trackMin: -12, trackMax: 15, foeMin: 0, allegiance: 5, allegianceLines: 5, best: 3 };
 
 /** The General circle the sheet marks with its Talent (1-based). */
 export const TALENT_CIRCLE = 8;
@@ -194,7 +201,7 @@ export function sheetAbilities(moduleId) {
         name,
         type: "investigativeAbility",
         system: { categoryId: group, rating: 0, pool: 0, min: 0, max: CIRCLES.investigative, hideIfZeroRated: false },
-        flags: flag(keyOf(name), { role: roleFrom({ corruption: name === CORRUPTION, choose: CHOOSES_TRACK.includes(name) }) }),
+        flags: flag(keyOf(name), { role: roleFrom({ corruption: name === CORRUPTION, languages: TEACHES.includes(name), choose: CHOOSES_TRACK.includes(name) }) }),
       });
     }
   }
@@ -252,15 +259,23 @@ export function circles(count, rating, pool) {
 }
 
 /**
- * The track's circles from its low end to its high end: filled up to `current`,
+ * The uses something has as pips, the ones gone struck through.
+ * @param {number} most
+ * @param {number} left
+ */
+export const useCircles = (most, left) => Array.from({ length: most }, (_, i) => ({ n: i + 1, state: i < left ? "is-use" : "is-use is-used" }));
+
+/**
+ * The track's circles from its own low end to its high end: filled up to `current`,
  * which is marked, and `max` ringed. A track with no maximum yet is empty.
  * @param {number} current
  * @param {number} max
+ * @param {number} low the lowest the track can fall
  * @returns {{n: number, held: boolean, current: boolean, max: boolean, below: boolean}[]}
  */
-export function trackCircles(current, max) {
+export function trackCircles(current, max, low) {
   const out = [];
-  for (let n = CIRCLES.trackMin; n <= CIRCLES.trackMax; n++) out.push({ n, held: max > 0 && n <= current, current: n === current, max: n === max, below: n < 0 });
+  for (let n = Math.min(low, current); n <= CIRCLES.trackMax; n++) out.push({ n, held: max > 0 && n <= current, current: n === current, max: n === max, below: n < 0 });
   return out;
 }
 

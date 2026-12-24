@@ -1,0 +1,22 @@
+---
+/** One plate for each guide that has a picture: its first, with the guide it opens. The list is staged by tools/site.mjs. */
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import { Image } from "astro:assets";
+import guides from "../data/guides.json";
+
+const shots = import.meta.glob<{ default: ImageMetadata }>("../assets/shots/*.png", { eager: true });
+const plates = guides.filter((g) => g.shot).map((g) => ({ ...g, image: shots[`../assets/shots/${g.shot}`].default, href: `${import.meta.env.BASE_URL.replace(/\/$/, "")}/guides/${g.slug}/` }));
+---
+
+<StarlightPage frontmatter={{ title: "Feature gallery", description: "The module's features in pictures, each with the guide that explains it.", tableOfContents: false }}>
+  <p>Every picture is taken by the test that follows its guide, in a world with made-up examples and no imported book.</p>
+  <ul class="sots-gallery">
+    {plates.map((plate) => (
+      <li>
+        <a href={plate.href}><Image src={plate.image} alt="" widths={[480, 960]} sizes="(min-width: 50rem) 30rem, 90vw" /></a>
+        <h2><a href={plate.href}>{plate.title}</a></h2>
+        <p>{plate.description}</p>
+      </li>
+    ))}
+  </ul>
+</StarlightPage>

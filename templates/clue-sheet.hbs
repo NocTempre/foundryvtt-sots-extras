@@ -4,6 +4,10 @@
     {{#if system.scene}}<span>{{localize "SOTS-EXTRAS.Clue.InScene" n=system.scene}}</span>{{/if}}
   </header>
   <label class="sots-clue-field">
+    <span>{{localize "SOTS-EXTRAS.Clue.Lead"}}</span>
+    <textarea name="system.lead" rows="2" {{#unless editable}}disabled{{/unless}}>{{system.lead}}</textarea>
+  </label>
+  <label class="sots-clue-field">
     <span>{{localize "SOTS-EXTRAS.Clue.Text"}}</span>
     <textarea name="system.text" rows="4" {{#unless editable}}disabled{{/unless}}>{{system.text}}</textarea>
   </label>
@@ -32,10 +36,16 @@
     <label><input type="checkbox" name="system.general" {{checked system.general}} {{#unless editable}}disabled{{/unless}}> {{localize "SOTS-EXTRAS.Clue.General"}}</label>
     <label><input type="checkbox" name="system.together" {{checked system.together}} {{#unless editable}}disabled{{/unless}}> {{localize "SOTS-EXTRAS.Clue.Together"}}</label>
   </div>
-  <label class="sots-clue-field">
-    <span>{{localize "SOTS-EXTRAS.Clue.Note"}}</span>
-    <input type="text" name="system.note" value="{{system.note}}" {{#unless editable}}disabled{{/unless}}>
-  </label>
+  <div class="sots-clue-where">
+    <label class="sots-clue-field">
+      <span>{{localize "SOTS-EXTRAS.Clue.Rank"}}</span>
+      <input type="number" name="system.rank" value="{{system.rank}}" min="1" step="1" placeholder="1" {{#unless editable}}disabled{{/unless}}>
+    </label>
+    <label class="sots-clue-field">
+      <span>{{localize "SOTS-EXTRAS.Clue.Note"}}</span>
+      <input type="text" name="system.note" value="{{system.note}}" {{#unless editable}}disabled{{/unless}}>
+    </label>
+  </div>
   <div class="sots-clue-where">
     <label class="sots-clue-field">
       <span>{{localize "SOTS-EXTRAS.Clue.Scene"}}</span>
@@ -48,9 +58,39 @@
       </select>
     </label>
   </div>
-  <label class="sots-clue-field">
+  {{#if isGM}}
+  <div class="sots-clue-field">
     <span>{{localize "SOTS-EXTRAS.Clue.Follows"}}</span>
-    <select name="system.after" {{#unless editable}}disabled{{/unless}}>{{selectOptions follows selected=system.after valueAttr="value" labelAttr="label"}}</select>
+    <multi-select name="opens" {{#unless editable}}disabled{{/unless}}>{{selectOptions openerOptions selected=opens valueAttr="value" labelAttr="label"}}</multi-select>
     <p class="hint">{{localize "SOTS-EXTRAS.Clue.FollowsHint"}}</p>
+  </div>
+  {{#if several}}
+  <div class="sots-clue-field">
+    <span>{{localize "SOTS-EXTRAS.Clue.Must"}}</span>
+    <multi-select name="system.must" {{#unless editable}}disabled{{/unless}}>{{selectOptions mustOptions selected=system.must valueAttr="value" labelAttr="label"}}</multi-select>
+  </div>
+  <label class="sots-clue-field"><span>{{localize "SOTS-EXTRAS.Clue.Need"}}</span><input type="number" name="system.need" min="0" step="1" placeholder="1" value="{{system.need}}" {{#unless editable}}disabled{{/unless}}></label>
+  {{/if}}
+  <div class="sots-clue-where">
+    <div class="sots-clue-field">
+      <span>{{localize "SOTS-EXTRAS.Clue.LeadsScenes"}}</span>
+      <multi-select name="system.scenes" {{#unless editable}}disabled{{/unless}}>{{selectOptions sceneOptions selected=system.scenes valueAttr="value" labelAttr="label"}}</multi-select>
+    </div>
+    <div class="sots-clue-field">
+      <span>{{localize "SOTS-EXTRAS.Clue.LeadsBeats"}}</span>
+      <multi-select name="system.beats" {{#unless editable}}disabled{{/unless}}>{{selectOptions beatOptions selected=system.beats valueAttr="value" labelAttr="label"}}</multi-select>
+    </div>
+    {{#each shows}}
+    <label class="sots-clue-field">
+      <span>{{label}}</span>
+      <select name="{{name}}" {{#unless ../editable}}disabled{{/unless}}>{{selectOptions options selected=value valueAttr="value" labelAttr="label"}}</select>
+    </label>
+    {{/each}}
+  </div>
+  <label class="sots-clue-field">
+    <span>{{localize "SOTS-EXTRAS.Clue.Fact"}}</span>
+    <input type="text" name="system.fact" value="{{system.fact}}" {{#unless editable}}disabled{{/unless}}>
+    <p class="hint">{{localize "SOTS-EXTRAS.Clue.FactHint"}}</p>
   </label>
+  {{/if}}
 </div>

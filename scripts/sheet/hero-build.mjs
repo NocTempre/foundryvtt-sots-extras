@@ -1,0 +1,187 @@
+/**
+ * A hero being made, read off its sheet: the points its ranks come to beside
+ * what the rules give, and the facts each step of making a hero is checked
+ * by. The walk through the steps reads it here.
+ */
+import { ability, abilityKey, roleOf } from "./abilities.mjs";
+import { addedAbilities } from "./ability-groups.mjs";
+import { isGear } from "./afflictions.mjs";
+import { pointsFor, tally } from "./build.mjs";
+import { thresholdFor } from "./foe-build.mjs";
+import { advancement, sheetOf, wealthOf } from "./homes.mjs";
+import { TRACKS, keyOf } from "./layout.mjs";
+import { counted, read } from "./lists.mjs";
+import { MODULE_ID } from "./pack.mjs";
+import { allegianceKey } from "../importer/allegiance.mjs";
+import { temporaryOf } from "./temporary.mjs";
+import { PRESET } from "../gumshoe/preset.mjs";
+import { rulesValues } from "../rules/rules.mjs";
+import { outOfPlay } from "../rules/options.mjs";
+import { opensSorcery, pickedTracks } from "../rules/sorcery-track.mjs";
+import { getTable } from "../rules/table-store.mjs";
+import { words } from "../text.mjs";
+import { whole } from "../numbers.mjs";
+
+const rating = (/** @type {any} */ i) => Number(i?.system.rating) || 0;
+const label = words("Homes.Build");
+
+/**
+ * The system keeps the occupation as a personal detail item (slot -1) named
+ * after the preset's label until it is typed; the sheet shows it blank then.
+ * @param {any} actor
+ * @returns {any}
+ */
+export const occupation = (actor) => actor.items.find((/** @type {any} */ i) => i.type === "personalDetail" && i.system.slotIndex === -1);
+
+/**
+ * A hero's Profession as typed, or blank.
+ * @param {any} actor
+ * @returns {string}
+ */
+export const professionOf = (actor) => {
+  const name = String(occupation(actor)?.name ?? "");
+  return name === PRESET.occupationLabel ? "" : name;
+};
+
+/**
+ * Writes a hero's Profession as text; blank takes it off.
+ * @param {any} actor
+ * @param {string} typed
+ */
+export function typeProfession(actor, typed) {
+  const name = typed.trim() || PRESET.occupationLabel;
+  const item = occupation(actor);
+  return item ? item.update({ name }) : actor.createEmbeddedDocuments("Item", [{ type: "personalDetail", name, system: { slotIndex: -1 } }]);
+}
+
+/** The ability whose hero picks what it hurts, or none. */
+export const sorceryOf = (/** @type {any} */ actor) => actor.items.find((/** @type {any} */ i) => { const r = roleOf(i, MODULE_ID); return r.choose && r.hurts.length > 1; }) ?? null;
+
+/**
+ * What each language a hero has asks for and does not find: the ranks of its
+ * ability and of its Ally together, by the languages table.
+ * @param {any} actor
+ * @returns {Record<string, {need: number, have: number, from: string}>} by the line's id
+ */
+function languagesShort(actor) {
+  const sheet = sheetOf(actor);
+  const rows = getTable("languages");
+  const allies = read("allegiances", sheet.allegiances).filter((a) => a.side === "for");
+  /** @type {Record<string, {need: number, have: number, from: string}>} */
+  const short = {};
+  for (const line of read("languages", sheet.languages)) {
+    const row = rows.find((r) => String(r.name ?? "").trim() === line.name.trim() && Number(r.ranks) > 0);
+    if (!row) continue;
+    const [ability, ally] = [String(row.ability ?? "").trim(), String(row.ally ?? "").trim()];
+    const ranks = [
+      ...actor.items.filter((/** @type {any} */ i) => ability && /Ability$/u.test(i.type) && !temporaryOf(i) && (abilityKey(i, MODULE_ID) || keyOf(i.name)) === keyOf(ability)).map(rating),
+      ...allies.filter((a) => ally && allegianceKey(a.name) === allegianceKey(ally)).map((a) => a.rating),
+    ];
+    const have = ranks.reduce((n, r) => n + r, 0);
+    if (have < Number(row.ranks)) short[line.id] = { need: Number(row.ranks), have, from: [ability, ally].filter(Boolean).join(" + ") };
+  }
+  return short;
+}
+
+/** The ranks of each ability that gives the hero Sorcery. */
+export const opensOf = (/** @type {any} */ actor) => actor.items.filter((/** @type {any} */ i) => !temporaryOf(i) && !outOfPlay(i) && opensSorcery(i)).map(rating);
+
+/** Those ranks in all. */
+export const sorceryRanks = (/** @type {any} */ actor) => opensOf(actor).reduce((/** @type {number} */ n, /** @type {number} */ x) => n + x, 0);
+
+/** What a mark on such a language says. */
+const saysShort = (/** @type {{need: number, have: number, from: string}} */ s) => game.i18n?.format("SOTS-EXTRAS.Sheet.LanguageShort", s) ?? "";
+
+/**
+ * The Spheres and the languages a hero has, beside how many the rules give for their ranks.
+ * @param {any} actor
+ */
+export function countsOf(actor) {
+  const sheet = sheetOf(actor);
+  const [spheres, born, more] = ["buildSpheres", "languageBorn", "languageRanks"].map(said);
+  const teaches = actor.items.filter((/** @type {any} */ i) => /Ability$/u.test(i.type) && !temporaryOf(i) && roleOf(i, MODULE_ID).languages).reduce((/** @type {number} */ n, /** @type {any} */ i) => n + rating(i), 0);
+  const short = languagesShort(actor);
+  return {
+    short: Object.fromEntries(Object.entries(short).map(([id, s]) => [id, saysShort(s)])),
+    spheres: counted(read("spheres", sheet.spheres), spheres === null ? null : spheres * sorceryRanks(actor)),
+    languages: counted(read("languages", sheet.languages), more === null ? null : Number(born) + more * teaches),
+  };
+}
+
+const isTrack = (/** @type {any} */ i) => i.type === "generalAbility" && i.system.linkToResource && TRACKS.some((x) => x.key === i.system.resourceId);
+
+/**
+ * The points a new hero is built from beside its ranks; null once it has
+ * advanced, or while the rules say nothing of them.
+ * @param {any} actor
+ */
+export function buildOf(actor) {
+  const sheet = sheetOf(actor);
+  const { earned, advances } = advancement(sheet);
+  if (earned || advances.length) return null;
+  const items = /** @type {any[]} */ (actor.items.contents).filter((i) => !temporaryOf(i) && !outOfPlay(i));
+  const sides = read("allegiances", sheet.allegiances);
+  const ranks = {
+    general: items.filter((i) => i.type === "generalAbility" && !i.system.linkToResource).map(rating),
+    tracks: items.filter(isTrack).map(rating),
+    investigative: items.filter((i) => i.type === "investigativeAbility").map((i) => ({ group: ability(String(i.getFlag(MODULE_ID, "key") ?? ""))?.group ?? String(i.system.categoryId), rating: rating(i) })),
+    allies: sides.filter((a) => a.side === "for").map((a) => a.rating),
+    enemies: sides.filter((a) => a.side === "against").map((a) => a.rating),
+    spheres: read("spheres", sheet.spheres).filter((x) => String(x.name).trim()).length,
+    opens: opensOf(actor),
+    drives: read("best", sheet.best).filter((x) => String(x.text ?? "").trim()).length,
+    gear: items.filter((i) => isGear(i) && i.getFlag(MODULE_ID, "iconic")).length,
+    grit: Number(actor.system.stats?.grit) || 0,
+  };
+  const seats = Math.max(1, game.users?.filter((u) => !u.isGM).length ?? 1);
+  const players = whole(rulesValues().buildPlayers) || seats;
+  const tiers = getTable("heroTiers").filter((r) => r.name).map((r) => ({ ...r, picked: r.name === sheet.tier }));
+  const lines = tally(ranks, rulesValues(), pointsFor(getTable("buildPoints"), players), tiers.find((r) => r.picked), { players, added: addedAbilities(), printed: Number(sheet.printed) || 0, given: sheet.given });
+  return lines.length ? { lines: lines.map((l) => ({ ...l, over: l.both || l.top > 0 || (l.have > l.of && l.key !== "gear"), label: label(l.key) })), players, tiers } : null;
+}
+
+/**
+ * The value of a rule the sheet's own should match, null while the rules say nothing.
+ * @param {string} key
+ */
+const said = (key) => { const v = rulesValues()[key]; return typeof v === "number" ? v : null; };
+
+/**
+ * What the steps' checks read off a hero's sheet.
+ * @param {any} actor
+ * @returns {import("./hero-steps.mjs").Facts}
+ */
+export function factsOf(actor) {
+  const sheet = sheetOf(actor);
+  const stats = actor.system.stats ?? {};
+  const { spheres, languages, short } = countsOf(actor);
+  const sorcery = sorceryOf(actor);
+  const origin = game.i18n?.localize(String(/** @type {any} */ (CONFIG.Actor.typeLabels)?.pc ?? "")) ?? "";
+  const name = String(actor.name ?? "").trim();
+  return {
+    profession: professionOf(actor),
+    adjectives: String(sheet.adjectives ?? ""),
+    // the name Foundry gives a new actor is not one the player chose
+    named: Boolean(name) && name !== origin && !(name.startsWith(`${origin} (`) && name.endsWith(")")),
+    sorcery: { ranks: sorceryRanks(actor), both: opensOf(actor).filter(Boolean).length > 1, spheres, aimed: !sorcery || pickedTracks(sorcery).length === 1, learned: Boolean(String(sheet.learned ?? "").trim()) },
+    languages: { ...languages, unmet: Object.keys(short).length },
+    thresholds: TRACKS.map(({ key, threshold }) => {
+      const points = rating(actor.items.find((/** @type {any} */ i) => isTrack(i) && i.system.resourceId === key));
+      return { key: threshold, now: Number(stats[threshold]) || 0, book: points && !sheet.ownThreshold?.[key] ? thresholdFor(points, rulesValues()) : null };
+    }),
+    grit: [{ key: "grit", now: Number(stats.grit) || 0, book: said("buildGrit") }],
+    start: [
+      { key: "wealth", now: wealthOf(sheet.wealth), book: said("buildWealth") },
+      { key: "repute", now: Number(getTable("lifestyle")[Number(sheet.lifestyleLevel) - 1]?.repute) || 0, book: said("buildRepute") },
+    ],
+  };
+}
+
+/**
+ * Whether anything a hero is made of stands on the sheet already.
+ * @param {any} actor
+ */
+export function started(actor) {
+  const sheet = sheetOf(actor);
+  return Boolean(professionOf(actor) || String(sheet.adjectives ?? "").trim() || actor.items.some((/** @type {any} */ i) => /Ability$/u.test(i.type) && rating(i) > 0 || isGear(i)) || ["best", "allegiances", "spheres", "languages"].some((l) => read(/** @type {any} */ (l), sheet[l]).length));
+}

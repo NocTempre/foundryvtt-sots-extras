@@ -26,6 +26,9 @@ test("a value is the pattern's first number, and a miss is null, never a default
   // words: the first group as printed, such as a name inside a line
   assert.equal(runOp({ op: "words", box: { x0: 0, y0: 0, x1: 300, y1: 25 }, pattern: "Name (\\w+)" }, RUNS), "Here");
   assert.equal(runOp({ op: "words", box: BOX, pattern: "Absent (\\w+)" }, RUNS), null);
+  // with keys: the module's own key for what is printed, and nothing for a word it has none for
+  const keyed = (/** @type {Record<string, string>} */ keys) => runOp({ op: "words", box: BOX, pattern: "Mark (\\d+)", keys }, RUNS);
+  assert.deepEqual([keyed({ 4: "four" }), keyed({ 5: "five" })], ["four", null]);
 });
 
 test("a book is known by its page count and the title in its probe box", async () => {

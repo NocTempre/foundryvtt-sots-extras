@@ -1,6 +1,14 @@
 <div class="sots-side">
   <h2 class="sots-banner">{{sotsIcon palette="ally"}}Allegiances</h2>
   <div class="sots-box sots-allegiances sots-list" data-list-name="allegiances">
+    {{#if lands}}
+    <p class="sots-lands">
+      <b>{{#if lands.land}}{{lands.land}}{{else}}{{localize "SOTS-EXTRAS.Homes.Lands.Home"}}{{/if}}</b>
+      {{#if lands.allies}}<span>{{localize "SOTS-EXTRAS.Homes.Lands.Allies" n=lands.allies}}</span>{{/if}}
+      {{#if lands.enemies}}<span>{{localize "SOTS-EXTRAS.Homes.Lands.Enemies" n=lands.enemies}}</span>{{/if}}
+      {{#each lands.aside}}<small>{{localize "SOTS-EXTRAS.Homes.Lands.Aside"}} {{#if land}}{{land}}{{else}}{{localize "SOTS-EXTRAS.Homes.Lands.Home"}}{{/if}}: {{names}}</small>{{/each}}
+    </p>
+    {{/if}}
     {{#each allegiances}}
     <div class="sots-line-row" data-entry="{{id}}" style="--sots-extras-dot: var(--sots-extras-c-{{#if (eq side "against")}}enemy{{else}}ally{{/if}})">
       <span class="sots-handle sots-entry-handle" draggable="true" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Reorder'}}"><i class="fa-solid fa-grip-vertical"></i></span>
@@ -9,7 +17,7 @@
         <option value="against" {{#if (eq side "against")}}selected{{/if}}>{{localize "SOTS-EXTRAS.Sheet.Enemy"}}</option>
       </select>
       <span class="sots-entry-name">
-        <input type="text" data-list="allegiances" data-field="name" value="{{name}}" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Faction'}}">
+        <input type="text" data-list="allegiances" data-field="name" list="{{../actor.id}}-factions" value="{{name}}" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Faction'}}">
         {{#if uuid}}<button type="button" class="sots-link" data-action="openLink" data-uuid="{{uuid}}" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Open'}}"><i class="fa-solid fa-book-open"></i></button>{{/if}}
       </span>
       <span class="sots-pips">
@@ -25,24 +33,6 @@
     </div>
     {{/each}}
     <button type="button" class="sots-add" data-action="addEntry" data-list="allegiances" aria-label="{{localize 'SOTS-EXTRAS.Sheet.AddLine'}}"><i class="fa-solid fa-plus"></i></button>
-  </div>
-  <div class="sots-banner sots-banner-plain" aria-hidden="true"></div>
-  <div class="sots-box sots-wealth" style="--sots-extras-dot: var(--sots-extras-c-wealth)">
-    <label class="sots-wealth-row">
-      <span class="sots-label">{{sotsIcon palette="wealth"}}Wealth</span>
-      <input type="number" min="0" class="sots-framed" name="flags.sots-extras.sheet.wealth" value="{{sheet.wealth}}">
-    </label>
-    <div class="sots-wealth-row">
-      <span class="sots-label">Lifestyle</span>
-      {{#if sheet.levels.length}}
-      <select class="sots-lined" name="flags.sots-extras.sheet.lifestyleLevel" aria-label="{{localize 'SOTS-EXTRAS.Homes.Lifestyle.Pick'}}">
-        <option value="0">{{localize "SOTS-EXTRAS.Homes.Lifestyle.None"}}</option>
-        {{#each sheet.levels}}<option value="{{n}}" {{#if picked}}selected{{/if}}>{{name}}</option>{{/each}}
-      </select>
-      {{else}}
-      <input type="text" class="sots-lined" name="flags.sots-extras.sheet.lifestyle" value="{{sheet.lifestyle}}" aria-label="Lifestyle">
-      {{/if}}
-      {{#each sheet.lifestyleMarks}}<button type="button" class="sots-pip {{#if on}}filled{{/if}}" data-action="mark" data-kind="lifestyle" data-i="{{i}}" aria-pressed="{{on}}"></button>{{/each}}
-    </div>
+    <datalist id="{{actor.id}}-factions">{{#each factions}}<option value="{{name}}"></option>{{/each}}</datalist>
   </div>
 </div>

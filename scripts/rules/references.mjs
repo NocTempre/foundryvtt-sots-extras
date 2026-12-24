@@ -8,13 +8,17 @@
  * the hero sheets, for the GM. Every one is a
  * toggle in a group of its own in Foundry's scene controls, on every seat.
  */
+import { partyHeroes } from "../party.mjs";
+import { HeroWalk, registerHeroWalk, WALK } from "../sheet/hero-walk.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { inTurn } from "../sheet/writes.mjs";
 import { againstHeroes, stepAgainst } from "./against.mjs";
+import { heroRepute } from "../sheet/lifestyle.mjs";
 import { bandColumns } from "./bands.mjs";
 import { needs, pageOf, rulesValues } from "./rules.mjs";
 import { columnsOf } from "./table-schema.mjs";
 import { getTable, RULES_SETTING, TABLES } from "./table-store.mjs";
+import { words } from "../text.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -35,7 +39,7 @@ const VALUES = /** @type {Record<string, {icon: string, parts: Record<string, Re
 /** The GM's reference read off the hero sheets: who stands against whom. */
 const AGAINST = "enemies";
 
-const t = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Reference.${key}`, data) ?? key;
+const t = words("Reference");
 
 /** Every reference's icon this seat has, by id, in the order the controls list them. */
 const icons = () => ({ ...Object.fromEntries(Object.values(TABLES).flatMap((x) => (x.reference && (!x.reference.gm || game.user?.isGM) ? [[x.id, x.reference.icon]] : []))), ...Object.fromEntries(Object.entries(VALUES).map(([id, v]) => [id, v.icon])), ...(game.user?.isGM ? { [AGAINST]: "fa-people-arrows" } : {}) });
@@ -71,8 +75,8 @@ function bandLines(track, rows) {
  */
 function contentOf(id) {
   if (id === AGAINST) {
-    const heroes = /** @type {any[]} */ (game.actors?.contents ?? []).filter((a) => a.type === "pc" && a.hasPlayerOwner).map((a) => ({ id: a.id, name: a.name, allegiances: a.getFlag(MODULE_ID, "sheet")?.allegiances, lifestyle: a.getFlag(MODULE_ID, "sheet")?.lifestyleLevel, marks: a.getFlag(MODULE_ID, "sheet")?.lifestyleMarks }));
-    const lines = againstHeroes(heroes, getTable("lifestyle"));
+    const heroes = partyHeroes().map((a) => ({ id: a.id, name: a.name, allegiances: a.getFlag(MODULE_ID, "sheet")?.allegiances, repute: heroRepute(a) }));
+    const lines = againstHeroes(heroes);
     const cell = (/** @type {string} */ text) => ({ text, prose: false });
     return { page: "", none: t(`${id}.Empty`), ...(lines.length ? { heads: ["", t(`${id}.Faction`), ...heroes.map((h) => h.name)], rows: lines.map((l, i) => [cell(l.kind === lines[i - 1]?.kind ? "" : t(`${id}.${l.kind}`)), cell(l.faction), ...l.cells.map((text, h) => ({ ...cell(text), ...(l.entries[h] ? { spend: { actor: heroes[h].id, kind: l.kind, entry: l.entries[h] } } : {}) }))]) } : {}) };
   }
@@ -96,15 +100,37 @@ function contentOf(id) {
     return bands.length ? { page, bands } : { page };
   }
   // a column no row fills is left out: not every book prints it
-  const columns = columnsOf(table).filter((c) => rows.some((r) => (r[c.key] ?? "") !== ""));
+  const columns = columnsOf(table).filter((c) => (table.reference?.shows?.includes(c.key) ?? true) && rows.some((r) => (r[c.key] ?? "") !== ""));
   return rows.length ? { page, heads: columns.map((c) => game.i18n?.localize(`SOTS-EXTRAS.Rules.Table.${id}.${c.key}`) ?? c.key), rows: rows.map((r) => columns.map((c) => ({ text: String(r[c.key] ?? ""), prose: c.type === "text" }))) } : { page };
 }
 
 /** Bands side by side, rows with prose in them, and a column for each of several heroes open wider; a prose column no row fills is not shown and takes no room. */
 const wide = (/** @type {string} */ id) => TABLES[id]?.reference?.layout === "bands" || Boolean(contentOf(id).rows?.[0]?.some((c, _i, row) => c.prose || row.length > 4));
 
+/**
+ * A panel the scene controls keep a toggle for.
+ * @template {new (...args: any[]) => any} T
+ * @param {T} Base
+ */
+const Toggled = (Base) =>
+  class extends Base {
+    async _onFirstRender(/** @type {any} */ context, /** @type {any} */ options) {
+      await super._onFirstRender(context, options);
+      syncGroup();
+    }
+
+    _onClose(/** @type {any} */ options) {
+      void super._onClose(options);
+      // off the list of open windows only once this returns
+      setTimeout(syncGroup);
+    }
+  };
+
+/** Making a hero, a step at a time beside the sheet. */
+const Walk = Toggled(HeroWalk);
+
 /** One quick reference's panel. */
-class ReferenceApp extends HandlebarsApplicationMixin(ApplicationV2) {
+class ReferenceApp extends Toggled(HandlebarsApplicationMixin(ApplicationV2)) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     classes: ["sots-extras", "sots-frame", "sots-reference"],
     window: { resizable: true, minimizable: true },
@@ -124,8 +150,7 @@ class ReferenceApp extends HandlebarsApplicationMixin(ApplicationV2) {
     if (!actor || !game.user?.isGM) return;
     await inTurn(actor, () => {
       const sheet = actor.getFlag(MODULE_ID, "sheet") ?? {};
-      const low = Math.max(0, -Number(getTable("lifestyle")[Number(sheet.lifestyleLevel) - 1]?.repute || 0));
-      const change = stepAgainst(sheet, /** @type {"Enemy"|"Grudge"|"Repute"} */ (kind), entry, event.button === 2 ? 1 : -1, low);
+      const change = stepAgainst(sheet, /** @type {import("./against.mjs").Line["kind"]} */ (kind), entry, event.button === 2 ? 1 : -1, heroRepute(actor));
       return change ? actor.setFlag(MODULE_ID, "sheet", change) : undefined;
     });
   }
@@ -138,22 +163,14 @@ class ReferenceApp extends HandlebarsApplicationMixin(ApplicationV2) {
     this.key = key;
   }
 
+  /** Where the book prints it. */
+  get printed() {
+    return contentOf(this.key).page;
+  }
+
   /** @override */
   async _prepareContext(/** @type {any} */ options) {
     return Object.assign(await super._prepareContext(options), contentOf(this.key));
-  }
-
-  /** @override */
-  async _onFirstRender(/** @type {any} */ context, /** @type {any} */ options) {
-    await super._onFirstRender(context, options);
-    syncGroup();
-  }
-
-  /** @override */
-  _onClose(/** @type {any} */ options) {
-    void super._onClose(options);
-    // off the list of open windows only once this returns
-    setTimeout(syncGroup);
   }
 }
 
@@ -175,15 +192,16 @@ function syncGroup() {
 function group(controls) {
   const tools = Object.fromEntries(Object.entries(icons()).map(([id, icon], order) => [id, {
     name: id, title: `SOTS-EXTRAS.Reference.${id}.Title`, icon: `fa-solid ${icon}`, order, toggle: true, active: Boolean(panel(id)?.rendered),
-    onChange: (/** @type {Event} */ _event, /** @type {boolean} */ active) => void (active ? new ReferenceApp(id).render({ force: true }) : panel(id)?.close()),
+    onChange: (/** @type {Event} */ _event, /** @type {boolean} */ active) => void (active ? (id === WALK ? new Walk() : new ReferenceApp(id)).render({ force: true }) : panel(id)?.close()),
   }]));
   controls[GROUP] = { name: GROUP, title: "SOTS-EXTRAS.Reference.Title", icon: "fa-solid fa-table-list", order: 100, visible: true, tools };
 }
 
 export function registerReferences() {
+  registerHeroWalk();
   Hooks.on("getSceneControlButtons", group);
   // the one panel read off the heroes follows their sheets
-  for (const hook of ["createActor", "updateActor", "deleteActor"]) Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ actor) => void (actor.type === "pc" && panel(AGAINST)?.render()));
+  for (const hook of ["createActor", "updateActor", "deleteActor"]) Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ actor) => void (["pc", "party"].includes(actor.type) && panel(AGAINST)?.render()));
   for (const hook of ["createSetting", "updateSetting"]) {
     Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ setting) => {
       if (setting.key === `${MODULE_ID}.${RULES_SETTING}` && ui.controls) void /** @type {any} */ (ui.controls).render({ reset: true });

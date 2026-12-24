@@ -1,0 +1,23 @@
+---
+title: "Swords of the Serpentine: Extras"
+description: The user guide to an unofficial Foundry VTT module for Swords of the Serpentine on the GUMSHOE system.
+template: splash
+editUrl: false
+hero:
+  tagline: An unofficial Foundry VTT module for Swords of the Serpentine on the GUMSHOE system. Bring your own book.
+  actions:
+    - text: See it working
+      link: /foundryvtt-sots-extras/gallery/
+      icon: right-arrow
+    - text: Install
+      link: /foundryvtt-sots-extras/start/install/
+      icon: down-arrow
+      variant: secondary
+---
+
+import { CardGrid, LinkCard } from "@astrojs/starlight/components";
+import guides from "../../data/guides.json";
+
+<CardGrid>
+  {guides.map(({ slug, title, description }) => <LinkCard title={title} href={`/foundryvtt-sots-extras/guides/${slug}/`} description={description} />)}
+</CardGrid>

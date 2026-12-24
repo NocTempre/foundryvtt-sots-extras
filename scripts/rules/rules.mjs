@@ -7,16 +7,18 @@
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { RULES } from "./schema.mjs";
-import { changesOf, pageIn } from "./sources.mjs";
+import { changesOf, pageIn, saidBy } from "./sources.mjs";
 import { columnsOf } from "./table-schema.mjs";
+import { allegianceChoices } from "../adventure/allegiances.mjs";
 import { getTable, mergeTables, rowsOf, RULES_SETTING, storedRules, TABLES } from "./table-store.mjs";
+import { words } from "../text.mjs";
 
 export { RULES, RULES_SETTING };
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
 
-const t = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Rules.${key}`, data) ?? key;
+const t = words("Rules");
 
 const stored = storedRules;
 
@@ -104,6 +106,42 @@ export async function setBookRules(id, said) {
   await /** @type {any} */ (game.settings)?.set(MODULE_ID, BOOKS_SETTING, after);
 }
 
+/** What the imported books say together of the values and tables. */
+const bookWord = () => saidBy(bookRules(), (table) => Boolean(TABLES[table]?.fixed));
+
+/** Whether a table's rows are the same once read by its columns. */
+const sameRows = (/** @type {string} */ id, /** @type {unknown} */ a, /** @type {unknown} */ b) => foundry.utils.equals(rowsOf(id, a), rowsOf(id, b));
+
+/**
+ * The rules values and tables that differ from what the imported books say,
+ * each with the book's word and the way back to it.
+ * @returns {{key: string, label: string, now: unknown, book: unknown, take: () => Promise<void>}[]}
+ */
+export function changedRules() {
+  const said = bookWord();
+  const now = /** @type {Record<string, unknown>} */ ({ ...rulesValues(), ...rulesNames() });
+  const tables = storedRules().tables ?? {};
+  return [
+    ...RULES.filter(({ key }) => key in said.values && now[key] !== said.values[key]).map(({ key }) => ({ key, label: labelOf(key, tables), now: now[key], book: said.values[key], take: () => setRules({ [key]: said.values[key] ?? null }) })),
+    ...Object.keys(said.tables).filter((id) => id in TABLES && !sameRows(id, tables[id], said.tables[id])).map((id) => ({ key: `tables.${id}`, label: t(`Table.${id}.Title`), now: rowsOf(id, tables[id]), book: rowsOf(id, said.tables[id]), take: () => setTable(id, said.tables[id] ?? null) })),
+  ];
+}
+
+/** What a value does, as the form names it. */
+export const ruleName = (/** @type {string} */ key) => labelOf(key, storedRules().tables ?? {});
+
+/**
+ * What a value does, with the book's own terms for the bands once a table
+ * names them (owner, 2026-12-17), plain words until then.
+ * @param {string} key
+ * @param {Record<string, any>} tables
+ */
+function labelOf(key, tables) {
+  const track = key.startsWith("morale") ? "morale" : "health";
+  const named = (/** @type {number} */ band) => String(tables[`${track}Bands`]?.[band]?.name ?? "").trim() || t(`Plain.band${band}`);
+  return t(`Value.${key}`, { band1: named(1), band2: named(2), band3: named(3) });
+}
+
 /**
  * Where a rules value or table is printed: in the book it was imported from,
  * else where the schema says to look.
@@ -122,7 +160,22 @@ const asRows = (branch) =>
     .sort(([a], [b]) => Number(a) - Number(b))
     .map(([, row]) => (row && typeof row === "object" ? Object.fromEntries(Object.entries(row).map(([k, v]) => [k, v && typeof v === "object" && !Array.isArray(v) ? asRows(v) : v === "" ? null : v])) : row));
 
-/** The table as a form: each value, what it does, its page; blank turns its automation off. */
+/**
+ * A table's rows by name, for a value that is one of them; one picked that the table no longer names is still shown.
+ * @param {any[]|undefined} rows
+ * @param {string} now
+ */
+function rowPicks(rows, now) {
+  const names = (rows ?? []).map((r) => String(r.name ?? "").trim()).filter(Boolean);
+  const same = names.find((n) => n.toLowerCase() === now.toLowerCase()) ?? now;
+  return [...new Set([...names, ...(same ? [same] : [])])].map((name) => ({ name, on: name === same }));
+}
+
+/**
+ * The table as a form: each value, what it does, its page, and the book's
+ * word where the table's differs; blank turns its automation off. A player
+ * reads it and changes nothing.
+ */
 export class RulesApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     id: "sots-extras-rules",
@@ -130,8 +183,9 @@ export class RulesApp extends HandlebarsApplicationMixin(ApplicationV2) {
     classes: ["sots-extras", "sots-frame", "sots-rules"],
     window: { title: "SOTS-EXTRAS.Rules.Title", resizable: true },
     position: { width: 520, height: "auto" },
-    form: { handler: RulesApp.#onSubmit, closeOnSubmit: true },
+    form: { handler: RulesApp.#onSubmit },
     actions: {
+      useBook: RulesApp.#onUseBook,
       addRow: RulesApp.#onAddRow,
       removeRow: RulesApp.#onRemoveRow,
       addEntry: RulesApp.#onAddEntry,
@@ -207,6 +261,21 @@ export class RulesApp extends HandlebarsApplicationMixin(ApplicationV2) {
     this.#edit(target, (rows, row, key, entry) => void rows[row]?.[key]?.splice(entry, 1));
   }
 
+  /**
+   * Puts the book's word back in the form; saving keeps it.
+   * @this {RulesApp}
+   * @param {PointerEvent} _e
+   * @param {HTMLElement} target
+   */
+  static #onUseBook(_e, target) {
+    const draft = this.#capture();
+    const said = bookWord();
+    const { key, table } = target.dataset;
+    if (key) draft.values[key] = said.values[key] ?? "";
+    if (table) draft.tables[table] = rowsOf(table, said.tables[table]);
+    void this.render();
+  }
+
   static PARTS = { main: { template: `modules/${MODULE_ID}/templates/rules.hbs` } };
 
   /** @override */
@@ -217,32 +286,54 @@ export class RulesApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const values = draft.values;
     /** @type {Record<string, any[]>} */
     const groups = {};
-    // the book's own terms in the labels once imported (owner, 2026-12-17), plain words until then
-    const named = (/** @type {string} */ track, /** @type {number} */ band) => String(draft.tables[`${track}Bands`]?.[band]?.name ?? "").trim() || t(`Plain.band${band}`);
-    const terms = (/** @type {string} */ track) => ({
-      band1: named(track, 1),
-      band2: named(track, 2),
-      band3: named(track, 3),
-    });
-    const formatted = (/** @type {string} */ key) => game.i18n?.format(`SOTS-EXTRAS.Rules.Value.${key}`, terms(key.startsWith("morale") ? "morale" : "health")) ?? key;
-    for (const r of RULES) (groups[r.group] ??= []).push({ key: r.key, page: pageOf(r.key), text: Boolean(r.text), label: formatted(r.key), value: values[r.key] ?? "" });
-    return Object.assign(context, { groups: Object.entries(groups).map(([g, rows]) => ({ title: t(`Group.${g}`), rows })), tables: tablesContext(draft.tables) });
+    const said = bookWord();
+    const gm = Boolean(game.user?.isGM);
+    // what the GM builds and runs foes by is the GM's to read
+    const shown = RULES.filter((r) => gm || r.group !== "foes");
+    for (const r of shown) {
+      const value = values[r.key] ?? "";
+      const book = said.values[r.key];
+      (groups[r.group] ??= []).push({ key: r.key, page: pageOf(r.key), text: Boolean(r.text), picks: r.row ? rowPicks(draft.tables[r.row], String(value)) : null, label: labelOf(r.key, draft.tables), value, book: book !== undefined && String(book) !== String(value) ? t("BookSays", { value: String(book) }) : "" });
+    }
+    const off = Object.values(groups).flat().filter((r) => r.value === "").map(({ key, label }) => ({ key, label }));
+    const tables = tablesContext(draft.tables)
+      .filter(({ id }) => gm || !TABLES[id]?.reference?.gm)
+      .map((x) => ({ ...x, changed: Boolean(said.tables[x.id]) && !sameRows(x.id, draft.tables[x.id], said.tables[x.id]) }));
+    return Object.assign(context, { gm, off, offSays: t("Off", { n: off.length }), groups: Object.entries(groups).map(([g, rows]) => ({ title: t(`Group.${g}`), rows })), tables });
+  }
+
+  /** @override */
+  async _onRender(/** @type {any} */ context, /** @type {any} */ options) {
+    await super._onRender(context, options);
+    if (game.user?.isGM) return;
+    for (const f of this.element.querySelectorAll("fieldset")) f.disabled = true;
+    for (const b of this.element.querySelectorAll(".sots-rules-body button")) b.remove();
   }
 
   /**
+   * @this {RulesApp}
    * @param {SubmitEvent} _event
-   * @param {HTMLFormElement} _form
+   * @param {HTMLFormElement} form
    * @param {any} data
    */
-  static async #onSubmit(_event, _form, data) {
+  static async #onSubmit(_event, form, data) {
+    if (!game.user?.isGM) return;
+    // a part of a number is refused, never cut down to a whole one in silence
+    const part = [.../** @type {NodeListOf<HTMLInputElement>} */ (form.querySelectorAll("input[type=number][step='1']"))].find((i) => i.validity.badInput || (i.value !== "" && !Number.isInteger(Number(i.value))));
+    if (part) {
+      ui.notifications?.warn(t("Whole", { label: part.labels?.[0]?.textContent ?? part.getAttribute("aria-label") ?? part.name }), { console: false });
+      part.focus();
+      return;
+    }
     /** @type {Record<string, number|string|null>} */
     const values = {};
     for (const { key, text } of RULES) {
       const raw = String(data.object[key] ?? "").trim();
-      values[key] = raw === "" ? null : text ? raw : Math.trunc(Number(raw));
+      values[key] = raw === "" ? null : text ? raw : Number(raw);
     }
     const tables = /** @type {any} */ (foundry.utils.expandObject(data.object)).tables ?? {};
     await setRules(values, Object.fromEntries(Object.keys(TABLES).map((id) => [id, asRows(tables[id])])));
+    await this.close();
   }
 }
 
@@ -262,7 +353,7 @@ const cellOf = (column, value, name, label) => ({
   step: column.type === "integer" ? 1 : "any",
   boolean: column.type === "boolean",
   color: column.type === "color",
-  choices: column.type === "choice" ? (column.choices ?? []).map((c) => ({ value: c, label: t(`Choice.${c}`), selected: c === value })) : null,
+  choices: column.type === "choice" ? (column.choices ?? []).map((c) => ({ value: c, label: t(`Choice.${c}`), selected: c === value })) : column.type === "link" ? allegianceChoices().map((a) => ({ value: a.uuid, label: a.name, selected: a.uuid === value })) : null,
 });
 
 /**
@@ -316,7 +407,7 @@ export function registerRules() {
       hint: "SOTS-EXTRAS.Rules.Hint",
       icon: "fa-solid fa-scale-balanced",
       type: /** @type {any} */ (RulesApp),
-      restricted: true,
+      restricted: false,
     });
   });
 }

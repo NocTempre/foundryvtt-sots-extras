@@ -6,7 +6,7 @@
  *
  * Giving a clue also marks it found on the GM's scene screen (the dashboard's
  * progress setting, `{by: actorId}`), and taking the last copy back clears
- * that mark, so the screen and the Leads journal agree with the sheets.
+ * that mark, so the screen and the clue board agree with the sheets.
  *
  * Contract, for any subsystem that reads found clues:
  * - `foundClues(actor)`: the Clue items on an actor, in no set order.
@@ -17,18 +17,21 @@
  *   returns the copies made.
  * - `takeClue(copy)` (GM): deletes a copy; the found mark clears with the last one.
  */
+import { partyHeroes } from "../party.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { CLUE } from "./clue.mjs";
-import { adventures } from "./scenes.mjs";
+import { adventures, idOf } from "./scenes.mjs";
 import { DASHBOARD } from "../dashboard/dashboard.mjs";
-import { writeLeads } from "../dashboard/leads.mjs";
-import { scenesOf } from "./scenes.mjs";
+import { esc, words } from "../text.mjs";
+import { boardHead } from "../sheet/board-parts.mjs";
+
+const t = words("Found");
 
 /** The flag on a copy that names its world Clue. */
 export const SOURCE = "sourceClue";
 
 /** What a copy leaves out: the GM's own fields, which the hero's owner could read. */
-const GM_ONLY = { gm: "", note: "", after: "" };
+const GM_ONLY = { gm: "", note: "", after: "", also: [], must: [], need: null, fact: "", scenes: [], beats: [], showSkills: null, showCore: null };
 
 /**
  * @param {any} actor
@@ -56,7 +59,7 @@ export const isFound = (worldClue) => findersOf(worldClue).length > 0;
 function placeOf(worldClue) {
   const journal = adventures().find((/** @type {any} */ j) => String(j.getFlag(MODULE_ID, "adventure")) === String(worldClue.system.book));
   if (!journal) return null;
-  return { journal, id: String(journal.getFlag(MODULE_ID, "import")?.id ?? journal.id), key: String(worldClue.system.key || worldClue.id) };
+  return { journal, id: idOf(journal), key: String(worldClue.system.key || worldClue.id) };
 }
 
 /**
@@ -75,7 +78,6 @@ async function markFound(worldClue, by) {
   } else if (place.key in progress.found) return;
   else progress.found[place.key] = { by };
   await game.settings?.set(MODULE_ID, DASHBOARD, { ...all, [place.id]: progress });
-  await writeLeads(place.journal, scenesOf(place.journal), progress.found);
 }
 
 /**
@@ -117,18 +119,16 @@ export async function takeClue(copy) {
  * @param {any} worldClue
  */
 export async function giveDialog(worldClue) {
-  const t = (/** @type {string} */ k, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Found.${k}`, data) ?? k;
-  const heroes = (game.actors?.contents ?? []).filter((/** @type {any} */ a) => a.type === "pc");
+  const heroes = partyHeroes();
   if (!heroes.length) return void ui.notifications?.warn(t("NoHeroes"));
   const holders = new Set(findersOf(worldClue).map((a) => a.id));
-  const esc = foundry.utils.escapeHTML;
   const rows = heroes
     .map((/** @type {any} */ a) => `<label class="sots-give-row"><input type="checkbox" name="${a.id}" ${holders.has(a.id) ? "checked disabled" : ""}> ${esc(a.name)}</label>`)
     .join("");
   const picked = await /** @type {any} */ (foundry.applications.api.DialogV2).prompt({
     window: { title: t("GiveTitle", { name: worldClue.name }) },
-    classes: ["sots-extras", "sots-give"],
-    content: `<p>${esc(t("GiveHint"))}</p><div class="sots-give-list">${rows}</div>`,
+    classes: ["sots-extras", "sots-roll-dialog", "sots-board", "sots-give"],
+    content: `${boardHead({ name: worldClue.name })}<p>${esc(t("GiveHint"))}</p><div class="sots-give-list">${rows}</div>`,
     ok: {
       label: t("Give"),
       callback: (/** @type {Event} */ _e, /** @type {HTMLButtonElement} */ button) => [...button.form?.querySelectorAll("input:checked:not(:disabled)") ?? []].map((el) => /** @type {HTMLInputElement} */ (el).name),

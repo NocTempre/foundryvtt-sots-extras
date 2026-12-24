@@ -8,7 +8,7 @@ import { expect, test } from "./fixtures.mjs";
 
 const NAME = "sots-extras enemies check";
 
-test("the GM sees every hero's Enemies, Grudges and low Repute side by side", async ({ gm, player }) => {
+test("the GM sees every hero's Enemies, Grudges and low Repute side by side", { tag: ["@core.54.12", "@core.210.8"] }, async ({ gm, player }) => {
   fs.mkdirSync("aia-tmp/shots/enemies", { recursive: true });
   const playerId = await player.evaluate(() => /** @type {any} */ (game).user.id);
   const was = await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "rules"));

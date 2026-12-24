@@ -15,7 +15,7 @@
           {{else}}
           <span class="sots-importer-soon"><button type="button" class="sots-importer-go" disabled>{{localize "SOTS-EXTRAS.Import.Import"}}</button><b>{{localize "SOTS-EXTRAS.Import.Soon"}}</b></span>
           {{/if}}
-          {{#if rules}}<button type="button" class="sots-importer-back" data-action="takeOut" data-book="{{id}}">{{localize "SOTS-EXTRAS.Import.TakeOut"}}</button>{{/if}}
+          {{#if (or rules imported)}}<button type="button" class="sots-importer-back" data-action="takeOut" data-book="{{id}}">{{localize "SOTS-EXTRAS.Import.TakeOut"}}</button>{{/if}}
           {{#if buy}}<a class="sots-importer-buy" href="{{buy}}" target="_blank" rel="noopener" data-tooltip="{{buyTip}}">{{localize "SOTS-EXTRAS.Import.Buy"}}</a>{{/if}}
         </div>
       </div>
@@ -58,6 +58,7 @@
       <li class="sots-importer-item {{#if low}}is-low{{/if}} {{#if on}}is-on{{/if}} {{#if sub}}is-sub{{/if}}" data-key="{{key}}">
         <button type="button" class="sots-importer-check {{#if kept}}is-kept{{/if}}" data-action="toggle" aria-pressed="{{kept}}" aria-label="{{localize "SOTS-EXTRAS.Import.Keep" name=label}}"></button>
         <button type="button" class="sots-importer-label" data-action="select">{{label}}{{#if low}} <em>{{localize "SOTS-EXTRAS.Import.Low"}}</em>{{/if}}</button>
+        {{#if at}}<span>{{at}}</span>{{/if}}
       </li>
       {{/each}}
       {{/each}}
@@ -69,11 +70,20 @@
         {{#if selected.box}}<div class="sots-importer-box" style="left: {{selected.box.left}}; top: {{selected.box.top}}; width: {{selected.box.width}}; height: {{selected.box.height}}"></div>{{/if}}</div>
       </div>
       {{/if}}
-      <figcaption>{{localize "SOTS-EXTRAS.Import.FromPage" page=selected.page}}</figcaption>
+      <figcaption>{{localize "SOTS-EXTRAS.Import.FromPage" page=selected.printed}}</figcaption>
     </figure>
     <aside class="sots-importer-lands">
       {{#if selected.thumb}}<img src="{{selected.thumb}}" alt="">{{/if}}
       <b>{{selected.label}}</b>
+      {{#each selected.fields}}
+      <label class="sots-importer-reading">
+        <span>{{label}}</span>
+        {{#if flag}}<select data-reading="{{key}}">{{selectOptions @root.yesNo selected=said}}</select>
+        {{else if long}}<textarea data-reading="{{key}}" rows="3">{{said}}</textarea>
+        {{else}}<input type="{{type}}" {{#if (eq type "number")}}step="1"{{/if}} data-reading="{{key}}" value="{{said}}">{{/if}}
+        {{#if (ne said read)}}<small>{{#if read}}{{localize "SOTS-EXTRAS.Import.ReadAs" read=read}}{{else}}{{localize "SOTS-EXTRAS.Import.NotRead"}}{{/if}}</small>{{/if}}
+      </label>
+      {{/each}}
       {{#each selected.lines}}<small>{{this}}</small>{{/each}}
       {{#if selected.misses.length}}<small class="sots-importer-misses">{{localize "SOTS-EXTRAS.Import.Missed" fields=selected.misses}}</small>{{/if}}
       <p class="sots-importer-note">{{localize "SOTS-EXTRAS.Import.EditAfter"}}</p>
@@ -85,10 +95,24 @@
   </footer>
   {{/if}}
   {{#if step.[4]}}
+  {{#if own.length}}
+  <h3 class="sots-importer-heading">{{localize "SOTS-EXTRAS.Import.Kept.Title"}}</h3>
+  <p class="sots-importer-note">{{localize "SOTS-EXTRAS.Import.Kept.Note"}}</p>
+  <ul class="sots-importer-results sots-importer-kept">
+    {{#each own}}
+    <li data-kept="{{id}}">
+      <span class="sots-importer-name">{{#if uuid}}<a class="content-link" data-link data-uuid="{{uuid}}">{{name}}</a>{{else}}{{name}}{{/if}}, {{label}}</span>
+      {{#if taken}}<span>{{localize "SOTS-EXTRAS.Import.Kept.Taken" book=book}}</span>
+      {{else}}<span>{{localize "SOTS-EXTRAS.Import.Kept.Both" yours=yours book=book}}</span>
+      <button type="button" data-action="take">{{localize "SOTS-EXTRAS.Import.Kept.Take"}}</button>{{/if}}
+    </li>
+    {{/each}}
+  </ul>
+  {{/if}}
   {{#if results.length}}
   <ul class="sots-importer-results">
     {{#each results}}
-    <li><span class="sots-importer-name">{{name}}</span>{{#if misses}} <span class="sots-importer-misses">{{localize "SOTS-EXTRAS.Import.Missed" fields=misses}}</span>{{/if}}</li>
+    <li><span class="sots-importer-name">{{#if uuid}}<a class="content-link" data-link data-uuid="{{uuid}}">{{name}}</a>{{else if pack}}<button type="button" class="sots-importer-label" data-action="openPack" data-pack="{{pack}}">{{name}}</button>{{else}}{{name}}{{/if}}</span>{{#if misses}} <span class="sots-importer-misses">{{localize "SOTS-EXTRAS.Import.Missed" fields=misses}}</span>{{/if}}</li>
     {{/each}}
   </ul>
   {{/if}}

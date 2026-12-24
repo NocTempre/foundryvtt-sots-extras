@@ -1,0 +1,144 @@
+{{#with life}}
+<div class="sots-life">
+  <section>
+    <h2 class="sots-banner">Lifestyle</h2>
+    <div class="sots-box">
+      {{#if typed}}
+      {{#if levels.length}}
+      <label class="sots-life-row">
+        <b>Lifestyle</b>
+        <select name="flags.sots-extras.sheet.lifestyleLevel">
+          <option value="0">{{localize "SOTS-EXTRAS.Pick.Off"}}</option>
+          {{#each levels}}<option value="{{n}}" {{#if on}}selected{{/if}}>{{name}}</option>{{/each}}
+          <option value="{{ownKey}}" {{#if ownPicked}}selected{{/if}}>{{localize "SOTS-EXTRAS.Pick.Custom"}}</option>
+        </select>
+        {{#if ownPicked}}<input type="text" class="sots-lined" name="flags.sots-extras.sheet.lifestyleOwn" value="{{own}}" aria-label="{{localize 'SOTS-EXTRAS.Pick.Name'}}" placeholder="{{localize 'SOTS-EXTRAS.Pick.Name'}}">{{/if}}
+      </label>
+      {{/if}}
+      <label class="sots-life-row">
+        <b>{{localize "SOTS-EXTRAS.Life.FreeEach"}}</b>
+        <span class="sots-life-fill">{{{free.pips}}}</span>
+        <input type="number" min="0" step="1" class="sots-framed" name="flags.sots-extras.sheet.lifestyleFree" value="{{free.n}}">
+      </label>
+      {{else if levels.length}}
+      <div class="sots-life-strip" role="group" aria-label="Lifestyle">
+        {{#each levels}}
+        <button type="button" class="sots-life-level" data-action="lifeLevel" data-n="{{n}}" aria-pressed="{{on}}" {{#unless ../open}}disabled{{/unless}}>
+          <i class="sots-coin">{{cost}}</i>
+          <b>{{name}}</b>
+          <span class="sots-life-gives"><small>{{says}}</small>{{{pips}}}</span>
+        </button>
+        {{/each}}
+      </div>
+      {{/if}}
+
+      {{#if cost}}
+      <div class="sots-life-row sots-life-cost" data-tooltip="{{cost.says}}">
+        <b>{{localize "SOTS-EXTRAS.Life.Cost"}}</b>
+        <span class="sots-life-fill">{{{cost.pips}}}<span>{{cost.count}}</span></span>
+      </div>
+      {{/if}}
+      {{#if pick}}
+      {{#each pick.rows}}
+      <div class="sots-life-row sots-life-pays" style="--sots-extras-dot: {{color}}">
+        <b>{{name}}</b>
+        <span class="sots-life-fill">{{{pips}}}</span>
+        {{{stack}}}
+      </div>
+      {{/each}}
+      {{#if pick.allies.length}}
+      <label class="sots-life-row sots-life-pays">
+        <b>{{localize "SOTS-EXTRAS.Life.AnAlly"}}{{#if pick.ally}}{{#if pick.grudge}}<small>{{pick.grudge}}</small>{{/if}}{{/if}}</b>
+        <span class="sots-life-fill">
+          <select data-life="ally">
+            <option value="">{{localize "SOTS-EXTRAS.Life.NoAlly"}}</option>
+            {{#each pick.allies}}<option value="{{id}}" {{#if on}}selected{{/if}}>{{name}}</option>{{/each}}
+          </select>
+          {{{pick.ally}}}
+        </span>
+      </label>
+      {{/if}}
+      <label class="sots-life-row sots-life-lived">
+        <b>{{localize "SOTS-EXTRAS.Life.Lived"}}</b>
+        <input type="text" class="sots-lined" data-life="lived" value="{{lived}}">
+      </label>
+      <div class="sots-life-buttons">
+        <button type="button" class="sots-life-go" data-action="lifeLive" {{#if pick.short}}disabled{{/if}}>{{localize "SOTS-EXTRAS.Life.Live"}}</button>
+        <button type="button" data-action="lifeAsk">{{localize "SOTS-EXTRAS.Life.AskGM"}}</button>
+      </div>
+      {{else}}
+      {{#if own}}{{#unless typed}}<p class="sots-life-row"><b>{{own}}</b></p>{{/unless}}{{/if}}
+      <label class="sots-life-row sots-life-lived">
+        <b>{{localize "SOTS-EXTRAS.Life.Lived"}}</b>
+        <input type="text" class="sots-lined" name="flags.sots-extras.sheet.lifestyle" value="{{lived}}">
+      </label>
+      {{/if}}
+    </div>
+  </section>
+
+  <div class="sots-life-side">
+    <section style="--sots-extras-dot: {{wealth.color}}">
+      <h2 class="sots-banner">Wealth</h2>
+      <div class="sots-box">
+        <div class="sots-life-row">
+          <span class="sots-life-fill">{{{wealth.pips}}}</span>
+          {{#if typed}}<input type="number" min="0" step="1" class="sots-framed" name="flags.sots-extras.sheet.wealth" value="{{wealth.n}}" aria-label="Wealth">{{else}}{{{wealth.stack}}}{{/if}}
+        </div>
+        {{#if wealth.spending}}
+        {{#if wealth.owes.length}}
+        <label class="sots-life-row">
+          <b>{{localize "SOTS-EXTRAS.Life.For"}}</b>
+          <select data-life="on">
+            <option value="">{{localize "SOTS-EXTRAS.Life.ToBuy"}}</option>
+            {{#each wealth.owes}}<option value="{{id}}" {{#if on}}selected{{/if}}>{{name}}</option>{{/each}}
+          </select>
+        </label>
+        {{/if}}
+        {{#unless wealth.grudge}}
+        <label class="sots-life-row">
+          <b>{{localize "SOTS-EXTRAS.Life.What"}}</b>
+          <input type="text" class="sots-lined" data-life="what" value="{{wealth.what}}" list="{{../rootId}}-fees">
+          <datalist id="{{../rootId}}-fees">{{#each wealth.fees}}<option value="{{name}}">{{cost}}</option>{{/each}}</datalist>
+        </label>
+        {{/unless}}
+        <div class="sots-life-row">
+          <label for="{{../rootId}}-price"><b>{{localize "SOTS-EXTRAS.Life.Price"}}</b></label>
+          <input id="{{../rootId}}-price" type="number" min="{{wealth.least}}" step="1" class="sots-framed" data-life="price" value="{{wealth.price}}" data-tooltip="{{localize 'SOTS-EXTRAS.Life.PriceHint'}}">
+          {{#if wealth.grudge}}<button type="button" class="sots-life-small" data-action="lifePrice">{{localize "SOTS-EXTRAS.Life.AskGM"}}</button>{{/if}}
+        </div>
+        <button type="button" class="sots-life-go" data-action="lifeSpend">{{localize "SOTS-EXTRAS.Life.Spend"}}</button>
+        {{/if}}
+      </div>
+    </section>
+
+    {{#if (or typed repute.kind)}}
+    <section style="--sots-extras-dot: {{repute.color}}">
+      <h2 class="sots-banner">{{repute.title}}</h2>
+      <div class="sots-box">
+        <div class="sots-life-row">
+          <span class="sots-life-fill">{{{repute.pips}}}</span>
+          {{#if typed}}
+          <input type="number" min="0" step="1" class="sots-framed" name="flags.sots-extras.sheet.repute.now" value="{{repute.now}}" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Pool'}}">
+          <span>/</span>
+          <input type="number" min="0" step="1" class="sots-framed" name="flags.sots-extras.sheet.repute.most" value="{{repute.most}}" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Rating'}}">
+          {{else}}{{{repute.stack}}}{{/if}}
+        </div>
+        {{#if typed}}
+        <label class="sots-life-row">
+          <b>{{localize "SOTS-EXTRAS.Life.Repute.Kind"}}</b>
+          <select name="flags.sots-extras.sheet.repute.kind">{{#each repute.kinds}}<option value="{{id}}" {{#if on}}selected{{/if}}>{{name}}</option>{{/each}}</select>
+        </label>
+        {{/if}}
+        {{#if repute.spending}}
+        <label class="sots-life-row">
+          <b>{{localize "SOTS-EXTRAS.Life.Repute.Does"}}</b>
+          <input type="text" class="sots-lined" data-life="does" value="{{repute.does}}">
+        </label>
+        <button type="button" class="sots-life-go" data-action="lifeRepute">{{localize "SOTS-EXTRAS.Life.Spend"}}</button>
+        {{/if}}
+      </div>
+    </section>
+    {{/if}}
+  </div>
+</div>
+{{/with}}

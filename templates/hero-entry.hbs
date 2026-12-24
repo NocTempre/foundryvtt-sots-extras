@@ -1,0 +1,7 @@
+<div class="sots-entry" data-entry="{{id}}">
+  <span class="sots-handle sots-entry-handle" draggable="true" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Reorder'}}"><i class="fa-solid fa-grip-vertical"></i></span>
+  <input type="text" data-list="{{list}}" data-field="name" value="{{name}}" aria-label="{{label}}">
+  {{#if uuid}}<button type="button" class="sots-link" data-action="openLink" data-uuid="{{uuid}}" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Open'}}"><i class="fa-solid fa-book-open"></i></button>{{/if}}
+  {{> @partial-block}}
+  <button type="button" class="sots-remove" data-action="removeEntry" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Remove'}}"><i class="fa-solid fa-xmark"></i></button>
+</div>

@@ -14,7 +14,7 @@ const RULES = {
   tables: { dangerLevels: [{ name: "Mild", tracks: 2, defenses: "Barely there." }, { name: "Grim", bonus: 3, defenses: "Anything from 9 up.", attack: "Hits hard.", specials: "One good one." }] },
 };
 
-test("a foe is built from the danger levels the world holds, one figure at a time", async ({ gm, player }) => {
+test("a foe is built from the danger levels the world holds, one figure at a time", { tag: ["@core.155.16", "@core.155.19"] }, async ({ gm, player }) => {
   fs.mkdirSync(SHOTS, { recursive: true });
   const was = await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "rules"));
   const set = (/** @type {unknown} */ rules) => gm.evaluate((r) => /** @type {any} */ (game).settings.set("sots-extras", "rules", r), rules);

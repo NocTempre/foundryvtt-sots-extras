@@ -1,0 +1,15 @@
+/**
+ * Whatever was typed or stored, as a number the rules can count with.
+ */
+
+/**
+ * A whole number, below 0 too; nothing or no number gives 0.
+ * @param {unknown} value
+ */
+export const int = (value) => Math.trunc(Number(value) || 0);
+
+/**
+ * A whole number that is never below 0.
+ * @param {unknown} value
+ */
+export const whole = (value) => Math.max(0, int(value));

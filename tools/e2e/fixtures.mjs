@@ -17,6 +17,19 @@ import { machine, openSeat } from "./seat.mjs";
  */
 const drawn = (seats) => Promise.all([seats.gm, seats.player].map((s) => s.page.waitForFunction(() => !(/** @type {any} */ (globalThis).canvas?.loading))));
 
+/**
+ * Foundry slides each new card in, and logs an error if the card is gone by
+ * then. A card can still be on its way when the points it tells of have
+ * changed, so none may have been sliding for a while.
+ * @param {import("@playwright/test").Page} page
+ */
+export const cardsIn = (page) => page.evaluate(async () => {
+  for (let still = 0; still < 6; still++) {
+    if (document.querySelector("#chat-notifications :is(.spacer, .message[hidden])")) still = -1;
+    await new Promise((r) => setTimeout(r, 50));
+  }
+});
+
 /** @type {import("@playwright/test").Fixtures<TestSeats, WorkerSeats, import("@playwright/test").PlaywrightTestArgs & import("@playwright/test").PlaywrightTestOptions, import("@playwright/test").PlaywrightWorkerArgs & import("@playwright/test").PlaywrightWorkerOptions>} */
 const fixtures = {
   seats: [async ({ browser }, use) => {
@@ -32,6 +45,7 @@ const fixtures = {
     const from = seats.gm.problems.length;
     const chat = await seats.gm.page.evaluate(() => /** @type {any} */ (game).messages.map((/** @type {any} */ m) => m.id));
     await use(seats.gm.page);
+    for (const seat of Object.values(seats)) await cardsIn(seat.page);
     // the system reports a card whose actor is gone on every later load: a test leaves none behind
     await seats.gm.page.evaluate(async (had) => {
       const left = /** @type {any} */ (game).messages.filter((/** @type {any} */ m) => !had.includes(m.id)).map((/** @type {any} */ m) => m.id);
@@ -51,3 +65,16 @@ const fixtures = {
 
 export const test = base.extend(fixtures);
 export { expect };
+
+/**
+ * A field of a roll's board, brought out from behind its link first where the board puts it away.
+ * @param {import("@playwright/test").Locator} dialog
+ * @param {string} name
+ */
+export async function bring(dialog, name) {
+  const field = dialog.locator(`[name="${name}"]`);
+  await field.first().waitFor({ state: "attached" });
+  const key = await field.first().evaluate((el) => /** @type {HTMLElement|null} */ (el.closest(".sots-extra:not(.is-shown)"))?.dataset.extra);
+  if (key) await dialog.locator(`[data-shows="${key}"]`).click();
+  return field;
+}

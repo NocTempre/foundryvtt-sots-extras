@@ -43,7 +43,7 @@ async function answer(page, fields) {
   await expect(dialog).toHaveCount(0);
 }
 
-test("phase 0: enter, roll and track a hero and a foe, and it all persists", async ({ gm }) => {
+test("phase 0: enter, roll and track a hero and a foe, and it all persists", { tag: ["@core.314.9"] }, async ({ gm }) => {
   // what the world had, put back at the end
   const before = await gm.evaluate(() => ({
     pools: /** @type {any} */ (game).settings.get("sots-extras", "partyPools"),
@@ -56,7 +56,7 @@ test("phase 0: enter, roll and track a hero and a foe, and it all persists", asy
     // a card deleted while another seat still slides it in breaks core's notification
     await new Promise((r) => setTimeout(r, 600));
     for (const m of g.messages.filter((/** @type {any} */ x) => x.speaker?.alias === hero || x.speaker?.alias === foe)) await m.delete();
-    await g.settings.set("sots-extras", "partyPools", [{ id: "party", name: "", value: 3, max: 0 }]);
+    await g.settings.set("sots-extras", "partyPools", [{ id: "party", name: "", value: 3, max: 0 }, { id: "jar", name: "", value: 3, max: 0 }]);
     for (const j of g.journal.filter((/** @type {any} */ x) => x.name === faction)) await j.delete();
     const journal = await /** @type {any} */ (foundry.documents.JournalEntry).create({ name: faction });
     const Actor = /** @type {any} */ (foundry.documents.Actor);
@@ -84,15 +84,16 @@ test("phase 0: enter, roll and track a hero and a foe, and it all persists", asy
   await expect(hero.locator(".sots-own")).toHaveCount(0);
   await hero.locator(".sots-origin").selectOption("ancestry");
   await expect(hero.locator(".sots-origin")).toHaveValue("ancestry");
+  await gm.evaluate(([name, what]) => /** @type {any} */ (game).actors.getName(name).sheet.edit(what), /** @type {const} */ ([HERO, "sheet"]));
   // abilities: one taken off (after asking), one added to a printed group, one to the Ancestry's, a row dragged up
   const warrior = hero.locator("[data-category=Warrior]");
-  await warrior.locator(".sots-row", { hasText: "Wilderness Mastery" }).hover();
-  await warrior.locator(".sots-row", { hasText: "Wilderness Mastery" }).locator("[data-action=removeAbility]").click();
+  await warrior.locator(".sots-row", { has: gm.locator("[data-field=name][value='Wilderness Mastery']") }).hover();
+  await warrior.locator(".sots-row", { has: gm.locator("[data-field=name][value='Wilderness Mastery']") }).locator("[data-action=removeAbility]").click();
   await gm.locator(".dialog button[data-action=yes]").click();
-  await expect(warrior.locator(".sots-row", { hasText: "Wilderness Mastery" })).toHaveCount(0);
+  await expect(warrior.locator(".sots-row", { has: gm.locator("[data-field=name][value='Wilderness Mastery']") })).toHaveCount(0);
   await warrior.hover();
   await warrior.locator("[data-action=addAbility]").click();
-  await expect(warrior.locator(".sots-row", { hasText: "New ability" })).toHaveCount(1);
+  await expect(warrior.locator(".sots-row", { has: gm.locator("[data-field=name][value='New ability']") })).toHaveCount(1);
   // an Ancestry comes with a box for its own ability, in the room under Social; a Profession has none
   const own = hero.locator("[data-category=Social] + .sots-own [data-category=Ancestry]");
   await expect(own).toHaveCount(1);
@@ -103,8 +104,9 @@ test("phase 0: enter, roll and track a hero and a foe, and it all persists", asy
   await gm.evaluate(async () => {
     for (const app of /** @type {any} */ (foundry).applications.instances.values()) if (app.document?.documentName === "Item") await app.close();
   });
-  await warrior.locator(".sots-row", { hasText: "Tactics of Death" }).locator(".sots-handle").dragTo(warrior.locator(".sots-row", { hasText: "Know Monstrosities" }));
-  await expect(warrior.locator(".sots-name")).toHaveText(["Tactics of Death", "Know Monstrosities", "Spot Frailty", "New ability"]);
+  await warrior.locator(".sots-row", { has: gm.locator("[data-field=name][value='Tactics of Death']") }).locator(".sots-handle").dragTo(warrior.locator(".sots-row", { has: gm.locator("[data-field=name][value='Know Monstrosities']") }));
+  await expect.poll(() => warrior.locator("[data-field=name]").evaluateAll((all) => all.map((el) => /** @type {HTMLInputElement} */ (el).value))).toEqual(["Tactics of Death", "Know Monstrosities", "Spot Frailty", "New ability"]);
+  await gm.evaluate(([name, what]) => /** @type {any} */ (game).actors.getName(name).sheet.edit(what), /** @type {const} */ ([HERO, "character"]));
   // Allegiances start empty; a faction dropped in from the sidebar becomes a line with its link
   await expect(hero.locator(".sots-line-row")).toHaveCount(0);
   const drop = await gm.evaluateHandle((uuid) => {
@@ -185,24 +187,24 @@ test("phase 0: enter, roll and track a hero and a foe, and it all persists", asy
 
   // a Warfare test spending 2 against Difficulty 4, then a damage roll, back on the Abilities page
   await hero.locator(".sots-tabs [data-tab=abilities]").click();
-  await hero.locator(".sots-grow-row", { hasText: "Warfare" }).locator(".sots-name").click();
+  await hero.locator(".sots-grow-row", { hasText: "Warfare" }).locator(".sots-name").click({ button: "right" });
   await answer(gm, { spend: "2", difficulty: "4" });
-  await hero.locator(".sots-grow-row", { hasText: "Warfare" }).locator("[data-action=damage]").click();
+  await hero.locator(".sots-grow-row", { hasText: "Warfare" }).locator("[data-action=damage]").click({ button: "right" });
   await answer(gm, { dice: "1d6", modifier: "1" });
 
-  // spend a party pool point: clicks faster than a save must each count
-  await hero.locator("[data-pool=party]").evaluate((pool) => {
+  // spend a point of the party's second pool, since the first is on the stack: clicks faster than a save must each count
+  await hero.locator("[data-pool=jar]").evaluate((pool) => {
     const step = (/** @type {string} */ n) => /** @type {HTMLElement} */ (pool.querySelector(`[data-action=partyPool][data-step='${n}']`)).click();
     step("-1");
     step("-1");
     step("1");
     step("1");
   });
-  await hero.locator("[data-pool=party] [data-action=partyPool][data-step='-1']").click();
+  await hero.locator("[data-pool=jar] [data-action=partyPool][data-step='-1']").click();
   // and rename that pool, then add a second and take it away
-  await hero.locator("[data-pool=party] .sots-pool-name").fill("Gate tokens");
-  await hero.locator("[data-pool=party] .sots-pool-name").press("Tab");
-  await expect(hero.locator("[data-pool=party]")).toHaveAttribute("data-name", "Gate tokens");
+  await hero.locator("[data-pool=jar] .sots-pool-name").fill("Gate tokens");
+  await hero.locator("[data-pool=jar] .sots-pool-name").press("Tab");
+  await expect(hero.locator("[data-pool=jar]")).toHaveAttribute("data-name", "Gate tokens");
   await hero.locator("[data-action=addPartyPool]").click();
   await expect(hero.locator("[data-pool]")).toHaveCount(2);
   await hero.locator("[data-pool]").last().hover();
@@ -236,18 +238,19 @@ test("phase 0: enter, roll and track a hero and a foe, and it all persists", asy
   await foe.locator("[data-pool-field=max]").fill("6");
   await foe.locator("[data-pool-field=max]").press("Tab");
   await expect(foe.locator("[data-pool-field=max]")).toHaveValue("6");
-  // each step waits for the sheet to show it, so no click lands on a sheet mid-render
-  // a new pool's most fills it; a step takes one, and no step goes past the most
-  await expect(foe.locator(".sots-foe-pool")).toHaveText("6");
-  await foe.locator("[data-action=pool][data-step='-1']").click();
-  await expect(foe.locator(".sots-foe-pool")).toHaveText("5");
-  await foe.locator("[data-action=pool][data-step='1']").click();
-  await expect(foe.locator(".sots-foe-pool")).toHaveText("6");
-  await foe.locator("[data-action=pool][data-step='1']").click();
-  await foe.locator("[data-what=health] .sots-tpip", { hasText: /^11$/ }).click();
-  await foe.locator("[data-attack=sway] [data-action=attack]").click();
+  // built: Edit is let go, and the card is played. Each click waits for the sheet to show the one before
+  await foe.locator("[data-action=toggleLock]").click();
+  // a new pool's most fills it; its last pip takes one, and is given back
+  const points = foe.locator(".sots-foe-pool");
+  await expect(points).toHaveValue("6");
+  await foe.locator("[data-action=pool][data-n='6']").click();
+  await expect(points).toHaveValue("5");
+  await foe.locator("[data-action=pool][data-n='6']").click();
+  await expect(points).toHaveValue("6");
+  await foe.locator("[data-what=health] [data-action=track][data-n='11']").click();
+  await foe.locator("[data-attack=sway] [data-action=attack]").click({ button: "right" });
   await answer(gm, {});
-  await expect(foe.locator(".sots-foe-pool")).toHaveText("6");
+  await expect(points).toHaveValue("6");
   // the foe sheet and the chat cards the rolls posted, for the owner to look at
   await gm.evaluate(() => document.fonts.ready);
   await foe.screenshot({ path: "aia-tmp/shots/foe-sheet.png" });
@@ -308,10 +311,10 @@ test("phase 0: enter, roll and track a hero and a foe, and it all persists", asy
     lines: 2,
     gear: ["Rapier"],
     sphere: ["Typed sphere", false, true],
-    party: [["Gate tokens", 2]],
+    party: [["", 3], ["Gate tokens", 2]],
     foe: [11, 12, 4, 2, [["Foe tokens", 6, 6]]],
     // the three rolls, and a line for each of the two General pools refilled from their circles
-    chat: 5,
+    chat: 6,
   };
   await expect.poll(read).toEqual(expected);
 

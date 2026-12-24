@@ -5,12 +5,12 @@
  * deleted.
  */
 import fs from "node:fs";
-import { expect, test } from "./fixtures.mjs";
+import { bring, expect, test } from "./fixtures.mjs";
 import { stageFight, strikeFight } from "./fight-stage.mjs";
 
 const gear = (/** @type {string} */ name, /** @type {string} */ categoryId, /** @type {any} */ fields) => ({ name, type: "equipment", system: { categoryId, fields } });
 
-test("gear that is worn counts, and gear taken off does not", async ({ gm, player }) => {
+test("gear that is worn counts, and gear taken off does not", { tag: ["@core.37.12", "@core.75.10", "@core.136.2", "@core.137.5"] }, async ({ gm, player }) => {
   fs.mkdirSync("aia-tmp/shots/gear", { recursive: true });
   const ids = await stageFight(gm, player, "sots-extras gear check", [
     {
@@ -30,7 +30,7 @@ test("gear that is worn counts, and gear taken off does not", async ({ gm, playe
   const roll = player.locator(".sots-roll-dialog");
   const test1 = async (/** @type {string} */ name) => {
     await expect(roll).toHaveCount(0);
-    await player.evaluate(async ([id, n]) => { const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href); void rollTest(/** @type {any} */ (game).actors.get(id).items.getName(n)); }, [ids.actors.hero, name]);
+    await player.evaluate(async ([id, n]) => { const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href); void rollTest(/** @type {any} */ (game).actors.get(id).items.getName(n), { board: true }); }, [ids.actors.hero, name]);
     await expect(roll).toBeVisible();
   };
   try {
@@ -54,6 +54,7 @@ test("gear that is worn counts, and gear taken off does not", async ({ gm, playe
     await player.screenshot({ path: "aia-tmp/shots/gear/list.png" });
     // the sheet keeps the hero's own number and says what it comes to; the fight card shows that
     await sheet.locator("[data-action=tab][data-tab=abilities]").first().click();
+    await player.evaluate((id) => /** @type {any} */ (game).actors.get(id).sheet.edit("character"), ids.actors.hero);
     await expect(sheet.locator(".sots-with-gear")).toHaveText("Armor 4 with gear");
     await expect(sheet.locator('input[name="system.stats.armor"]')).toHaveValue("1");
     await player.screenshot({ path: "aia-tmp/shots/gear/stats.png" });
@@ -70,7 +71,7 @@ test("gear that is worn counts, and gear taken off does not", async ({ gm, playe
     // a foe's hit: the lid's dodge need only meet it, and the coat takes 4 off
     await gm.evaluate(([hero, foe]) => {
       for (const t of /** @type {any} */ (globalThis).canvas.tokens.placeables) t.setTarget(t.document.uuid === hero, { releaseOthers: false });
-      void import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href).then(({ rollFoeAttack }) => rollFoeAttack({ actor: /** @type {any} */ (foundry).utils.fromUuidSync(foe).actor, name: "Shove", ability: "warfare", bonus: 9, modifier: 9, fixed: 0, tracks: ["health"], dodgeable: true }));
+      void import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href).then(({ rollFoeAttack }) => rollFoeAttack({ board: true, actor: /** @type {any} */ (foundry).utils.fromUuidSync(foe).actor, name: "Shove", ability: "warfare", bonus: 9, modifier: 9, fixed: 0, tracks: ["health"], dodgeable: true }));
     }, [ids.tokens.hero, ids.tokens.foe]);
     await gm.locator(".sots-roll-dialog button[data-action=ok]").click();
     const hit = player.locator("#sidebar .chat-message", { has: player.locator("[data-sots-dodge]") }).last();
@@ -81,9 +82,9 @@ test("gear that is worn counts, and gear taken off does not", async ({ gm, playe
     // Sorcery: the almanac's points, and the button with a Maneuver
     await player.evaluate((uuid) => { for (const t of /** @type {any} */ (globalThis).canvas.tokens.placeables) t.setTarget(t.document.uuid === uuid, { releaseOthers: false }); }, ids.tokens.foe);
     await test1("Sorcery");
-    await roll.locator("[name=point]").selectOption({ label: "Damp almanac ×2 (+6)" });
-    await roll.locator("[name=maneuver]").fill("falls asleep");
-    await roll.locator("[name=aid]").selectOption({ label: "Lucky button (+5)" });
+    await (await bring(roll, "point")).selectOption({ label: "Damp almanac ×2 (+6)" });
+    await (await bring(roll, "maneuver")).fill("falls asleep");
+    await (await bring(roll, "aid")).selectOption({ label: "Lucky button (+5)" });
     await player.screenshot({ path: "aia-tmp/shots/gear/sorcery.png" });
     await roll.locator("button[data-action=ok]").click();
     await expect.poll(() => flag("Damp almanac", "lent")).toBe(2);

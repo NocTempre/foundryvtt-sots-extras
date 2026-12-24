@@ -8,16 +8,24 @@
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { abilityChoices } from "../sheet/ability-groups.mjs";
+import { lowChoice } from "../sheet/lifestyle.mjs";
 import { KeepsTyping } from "../sheet/writes.mjs";
-import { allegianceChoices, allegianceName, isUuid } from "./allegiances.mjs";
+import { namePickLists } from "../sheet/pick-names.mjs";
+import { allegianceName, allegianceOptions, isUuid } from "./allegiances.mjs";
 import { beatsOf } from "./beats.mjs";
+import { openers, openersFrom } from "../dashboard/clue-state.mjs";
 import { moveClue } from "./scene-flag.mjs";
+import { seatName } from "./scene-names.mjs";
+import { words } from "../text.mjs";
+
+/** What may find a clue: every ability, and low Repute among the poor (core p. 127). */
+export const clueChoices = () => [...abilityChoices(), lowChoice()];
 
 /**
  * An ability's name by its key, as the GM's ability groups name it.
  * @param {string} key
  */
-export const abilityName = (key) => abilityChoices().find((a) => a.value === key)?.label ?? key;
+export const abilityName = (key) => clueChoices().find((a) => a.value === key)?.label ?? key;
 
 /**
  * Who a finder is, by what a clue stores: an ability's key or an Allegiance's uuid.
@@ -30,11 +38,19 @@ export const CLUE = `${MODULE_ID}.clue`;
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 
-/**
- * @param {string} key
- * @param {Record<string, string>} [data]
- */
-const t = (key, data) => (data ? game.i18n?.format(`SOTS-EXTRAS.Clue.${key}`, data) : game.i18n?.localize(`SOTS-EXTRAS.Clue.${key}`)) ?? key;
+const t = words("Clue");
+
+/** Yes, no, or null for what the table's setting says: a form's blank choice, which Foundry would read as no, is null. */
+class TableBooleanField extends foundry.data.fields.BooleanField {
+  constructor() {
+    super(/** @type {any} */ ({ nullable: true, initial: null }));
+  }
+
+  /** @override */
+  _cast(/** @type {any} */ value) {
+    return value === "" ? /** @type {any} */ (null) : super._cast(value);
+  }
+}
 
 /** What a clue item holds. */
 export class ClueData extends foundry.abstract.TypeDataModel {
@@ -58,6 +74,22 @@ export class ClueData extends foundry.abstract.TypeDataModel {
       core: new f.BooleanField({ initial: false }),
       together: new f.BooleanField({ initial: false }),
       after: new f.StringField({ blank: true, initial: "" }),
+      // what the table is told freely, before anyone asks
+      lead: new f.StringField({ blank: true, initial: "" }),
+      // other clues, of any scene, that open it as well as `after`
+      also: names(),
+      // which of those are mandatory, and how many of the others it needs; one while null
+      must: names(),
+      need: new f.NumberField({ integer: true, min: 0, nullable: true, initial: null }),
+      rank: new f.NumberField({ integer: true, min: 1, nullable: true, initial: null }),
+      // clues with the same words here teach the same thing
+      fact: new f.StringField({ blank: true, initial: "" }),
+      // where it leads: scenes by number, and beats of its own scene by id
+      scenes: new f.ArrayField(new f.NumberField({ integer: true, nullable: false })),
+      beats: names(),
+      // whether players see what finds it and that it is core; null goes by the table's setting
+      showSkills: new TableBooleanField(),
+      showCore: new TableBooleanField(),
     };
   }
 }
@@ -65,13 +97,14 @@ export class ClueData extends foundry.abstract.TypeDataModel {
 /**
  * A clue item as the scene screen reads a clue.
  * @param {any} item
- * @returns {import("../importer/clues.mjs").Clue & {uuid: string, unlinked: string[]}}
+ * @returns {import("../importer/clues.mjs").Clue & {uuid: string, name: string, unlinked: string[]}}
  */
 export function clueOf(item) {
   const s = item.system;
   return {
     id: String(s.key || item.id),
     uuid: String(item.uuid),
+    name: String(item.name),
     abilities: [...s.abilities],
     allegiances: [...s.allegiances],
     unlinked: [...s.unlinked],
@@ -82,6 +115,16 @@ export function clueOf(item) {
     ...(s.gm ? { gm: String(s.gm) } : {}),
     ...(s.note ? { note: String(s.note) } : {}),
     ...(s.after ? { after: String(s.after) } : {}),
+    ...(s.lead ? { lead: String(s.lead) } : {}),
+    ...(s.also.length ? { also: [...s.also] } : {}),
+    ...(s.must.length ? { must: [...s.must] } : {}),
+    ...(s.need === null ? {} : { need: Number(s.need) }),
+    ...(s.rank ? { rank: Number(s.rank) } : {}),
+    ...(s.fact.trim() ? { fact: s.fact.trim() } : {}),
+    ...(s.scenes.length ? { scenes: [...s.scenes] } : {}),
+    ...(s.beats.length ? { beats: [...s.beats] } : {}),
+    ...(s.showSkills === null ? {} : { showSkills: s.showSkills }),
+    ...(s.showCore === null ? {} : { showCore: s.showCore }),
   };
 }
 
@@ -137,6 +180,7 @@ export class ClueSheet extends KeepsTyping(HandlebarsApplicationMixin(foundry.ap
    */
   async _onRender(/** @type {any} */ context, /** @type {any} */ options) {
     await super._onRender(context, options);
+    namePickLists(this.element);
     const zone = this.element.querySelector(".sots-clue-allies");
     zone?.addEventListener("dragover", (event) => event.preventDefault());
     zone?.addEventListener("drop", (event) => void this.#onDropAllegiance(/** @type {DragEvent} */ (event)));
@@ -156,9 +200,12 @@ export class ClueSheet extends KeepsTyping(HandlebarsApplicationMixin(foundry.ap
     const item = /** @type {any} */ (this.document);
     const s = item.system;
     const beats = beatsOf(/** @type {any} */ (sceneOf(item))?.getFlag(MODULE_ID, "adventure"));
-    // the clues of its scene it may follow from, by the key the screen finds them by
-    const others = beats.flatMap((b) => b.clues).filter((k) => k !== keyOf(item));
-    const clues = /** @type {any[]} */ (game.items?.contents ?? []).filter((i) => i.type === CLUE && others.includes(keyOf(i)));
+    // every other clue of its adventure may open it, by the key the screen finds them by
+    const clues = /** @type {any[]} */ (game.items?.contents ?? []).filter((i) => i.type === CLUE && i.system.book === s.book && keyOf(i) !== keyOf(item)).sort((a, b) => (a.system.scene ?? Infinity) - (b.system.scene ?? Infinity) || String(a.name).localeCompare(String(b.name)));
+    const opens = openers(s);
+    const scenes = (game.scenes?.contents ?? []).filter((/** @type {any} */ x) => s.book && x.getFlag(MODULE_ID, "adventure")?.book === s.book).map((/** @type {any} */ x) => ({ value: Number(x.getFlag(MODULE_ID, "adventure").n), label: seatName(x) })).sort((a, b) => a.value - b.value);
+    const openerOptions = [...clues.map((i) => ({ value: keyOf(i), label: i.system.scene ? t("OpenerIn", { scene: scenes.find((x) => x.value === i.system.scene)?.label ?? t("InScene", { n: String(i.system.scene) }), name: String(i.name) }) : String(i.name) })), ...opens.filter((k) => !clues.some((i) => keyOf(i) === k)).map((k) => ({ value: k, label: t("FollowsMissing") }))];
+    const show = [{ value: "", label: t("ShowTable") }, { value: "true", label: t("ShowYes") }, { value: "false", label: t("ShowNo") }];
     return Object.assign(context, {
       item,
       system: s,
@@ -166,14 +213,23 @@ export class ClueSheet extends KeepsTyping(HandlebarsApplicationMixin(foundry.ap
       isGM: Boolean(game.user?.isGM),
       // every ability the sheet prints, and any key the clue holds that the registry does not
       // every ability the GM's ability groups name, and any key the clue holds that they do not
-      abilityOptions: withUnknown(abilityChoices(), s.abilities),
+      abilityOptions: withUnknown(clueChoices(), s.abilities),
       // every imported Allegiance, and any other journal entry the GM dropped in
-      allegianceOptions: [...allegianceChoices().map((a) => ({ value: a.uuid, label: a.name })), ...s.allegiances.filter((u) => !allegianceChoices().some((a) => a.uuid === u)).map((u) => ({ value: u, label: allegianceName(u) || t("MissingAllegiance") }))],
+      allegianceOptions: allegianceOptions(s.allegiances, (u) => allegianceName(u) || t("MissingAllegiance")),
       unlinked: s.unlinked,
       // the beats of the clue's scene, the one it is in chosen
       beats: beats.map((b, i) => ({ id: b.id, label: b.title || t("BeatN", { n: String(i + 1) }), chosen: b.clues.includes(keyOf(item)) })),
-      // shown once the clue it follows is found; a key no clue of the scene has stays listed, marked
-      follows: [{ value: "", label: t("FollowsNone") }, ...clues.map((i) => ({ value: keyOf(i), label: String(i.name) })), ...(s.after && !clues.some((i) => keyOf(i) === s.after) ? [{ value: s.after, label: t("FollowsMissing") }] : [])],
+      // shown once enough of the clues picked are found; a key no clue of the adventure has stays listed, marked
+      opens,
+      openerOptions,
+      mustOptions: openerOptions.filter((o) => opens.includes(o.value)),
+      several: opens.length > 1,
+      sceneOptions: [...scenes, ...s.scenes.filter((/** @type {number} */ n) => !scenes.some((x) => x.value === n)).map((/** @type {number} */ n) => ({ value: n, label: t("InScene", { n: String(n) }) }))],
+      beatOptions: [...beats.map((b, i) => ({ value: b.id, label: b.title || t("BeatN", { n: String(i + 1) }) })), ...s.beats.filter((/** @type {string} */ id) => !beats.some((b) => b.id === id)).map((/** @type {string} */ id) => ({ value: id, label: t("BeatMissing") }))],
+      shows: [
+        { name: "system.showSkills", label: t("ShowSkills"), value: String(s.showSkills ?? ""), options: show },
+        { name: "system.showCore", label: t("ShowCore"), value: String(s.showCore ?? ""), options: show },
+      ],
     });
   }
 
@@ -188,6 +244,9 @@ export class ClueSheet extends KeepsTyping(HandlebarsApplicationMixin(foundry.ap
     const beat = typeof data.beat === "string" ? data.beat : null;
     delete data.beat;
     const item = /** @type {any} */ (this.document);
+    // the clues that open it are one pick, kept as the book's own and the rest
+    if (Array.isArray(data.opens)) Object.assign((data.system ??= {}), openersFrom(data.opens, { after: item.system.after, must: data.system?.must ?? item.system.must }));
+    delete data.opens;
     const scene = /** @type {any} */ (sceneOf(item));
     if (beat !== null && scene) {
       const beats = beatsOf(scene.getFlag(MODULE_ID, "adventure"));
@@ -220,3 +279,13 @@ export function registerClues() {
   });
   // clues an older world kept with Allegiance names get their uuids, once
 }
+
+/**
+ * The Clue item of the row an element is in.
+ * @param {Element} el
+ * @returns {any}
+ */
+export const clueAt = (el) => foundry.utils.fromUuidSync(String(el.closest("[data-item]")?.getAttribute("data-item") ?? ""));
+
+/** Opens the sheet of that clue, for a window's actions. */
+export const openClue = (/** @type {Event} */ _event, /** @type {HTMLElement} */ target) => void clueAt(target)?.sheet.render({ force: true });

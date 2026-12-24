@@ -56,7 +56,9 @@ test("a hit drains a General pool first, and the GM can take it back", async ({ 
     await gm.evaluate((name) => /** @type {any} */ (game).actors.getName(name).sheet.render({ force: true, position: { left: 10, top: 10, width: 900, height: 980 } }), HERO);
     const hero = gm.locator(".sots-hero:not(.sots-foe)");
     await hero.locator(".sots-grow-row", { hasText: "Warfare" }).locator(".sots-name").click({ button: "right" });
+    await gm.locator(".sots-roll-dialog [data-action=toggleControls]").click();
     await gm.locator("#context-menu li", { hasText: "What it does" }).click();
+    await expect(gm.locator(".sots-roll-dialog").filter({ hasText: "Roll once" })).toHaveCount(0);
     const dialog = gm.locator("dialog.application");
     await dialog.locator("[name=drain]").fill("highest-general");
     await dialog.locator("[name=tags]").fill("steel");
@@ -69,7 +71,7 @@ test("a hit drains a General pool first, and the GM can take it back", async ({ 
     await target(VICTIM);
     const cards = gm.locator("#sidebar .chat-message");
     const count = await cards.count();
-    await hero.locator(".sots-grow-row", { hasText: "Warfare" }).locator("[data-action=damage]").click();
+    await hero.locator(".sots-grow-row", { hasText: "Warfare" }).locator("[data-action=damage]").click({ button: "right" });
     const roll = gm.locator(".sots-roll-dialog");
     await roll.locator("[name=dice]").fill("1d6");
     await roll.locator("[name=modifier]").fill("4");

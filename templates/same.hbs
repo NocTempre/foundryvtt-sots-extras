@@ -1,0 +1,6 @@
+{{!-- The other actors who are the same person, under the name on a sheet. --}}
+<div class="sots-same">
+  <span class="sots-label">{{localize "SOTS-EXTRAS.Same.Also"}}</span>
+  {{#each same.who}}<span><button type="button" class="sots-same-name" data-action="openSame" data-who="{{id}}">{{name}}</button> <em>{{as}}</em></span>{{/each}}
+  {{#if same.gm}}<button type="button" class="sots-same-link" data-action="linkSame" aria-label="{{localize 'SOTS-EXTRAS.Same.Title'}}" data-tooltip="{{localize 'SOTS-EXTRAS.Same.Title'}}"><i class="fa-solid fa-link"></i></button>{{/if}}
+</div>

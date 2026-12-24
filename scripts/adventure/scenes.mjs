@@ -3,21 +3,20 @@
  * its scenes is a Foundry Scene (its revelation and read-aloud lines in the
  * scene's settings), and each clue a Clue item in a folder for its scene. The
  * adventure's journal keeps the book's text and links them. This reads them
- * back as the typed scenes the scene screen and the Leads journal use, and
+ * back as the typed scenes the scene screen and the clue board use, and
  * writes them on import.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { CLUE, clueName, clueOf, finderName } from "./clue.mjs";
 import { edgesOf, mapSvg } from "../importer/adventure.mjs";
-import { beatsOf, listOf } from "./beats.mjs";
-import { isTitle, kindOf, kindsOf, links, questionsOf, tidy } from "./scene-flag.mjs";
-import { kindHtml, linksHtml, numberHtml, opener } from "./scene-parts.mjs";
+import { beatId } from "../importer/clues.mjs";
+import { fieldsOf, itemFields, Keeper } from "../importer/keep.mjs";
+import { beatsOf, inPlace, listOf } from "./beats.mjs";
+import { isMarked, isTitle, kindOf, kindsOf, links, questionsOf, tidy } from "./scene-flag.mjs";
+import { kindHtml, linksHtml, montageHtml, numberHtml } from "./scene-parts.mjs";
+import { esc, words } from "../text.mjs";
 
-/**
- * @param {string} key
- * @param {Record<string, string>} [data]
- */
-const t = (key, data) => (data ? game.i18n?.format(`SOTS-EXTRAS.Scene.${key}`, data) : game.i18n?.localize(`SOTS-EXTRAS.Scene.${key}`)) ?? key;
+const t = words("Scene");
 
 /**
  * @typedef {object} SceneFlag what a Foundry Scene holds of its adventure scene
@@ -35,8 +34,12 @@ const t = (key, data) => (data ? game.i18n?.format(`SOTS-EXTRAS.Scene.${key}`, d
  * @property {number[]} [ins] the scenes that lead to it
  * @property {boolean} [leads] whether its links were given, by the book or by hand; without them the map links it in book order
  * @property {string} kind its type, shown on the map and the scene screen
+ * @property {boolean|string} [montage] whether the whole scene is told round the table
  * @property {import("./scene-flag.mjs").Question[]} [start] the title scene's questions (scene 0 only)
  */
+
+/** An adventure's key in the table's progress: the import's, or its journal's own id. */
+export const idOf = (/** @type {any} */ journal) => String(journal?.getFlag(MODULE_ID, "import")?.id ?? journal?.id);
 
 /** @returns {any[]} the imported adventures: journals whose scenes are Scenes */
 export const adventures = () => (game.journal?.contents ?? []).filter((/** @type {any} */ j) => j.getFlag(MODULE_ID, "adventure"));
@@ -74,7 +77,7 @@ export function scenesOf(journal) {
       page: String(scene.journalEntryPage || a.page || ""),
       scene: String(scene.id),
       ...(a.revelation ? { revelation: String(a.revelation) } : {}),
-      sections: beatsOf(a).map((x) => ({ id: x.id, title: x.title, note: x.note ?? "", place: Boolean(x.place), clues: x.clues.map((k) => clues.get(k)).filter(Boolean).map(clueOf) })),
+      sections: beatsOf(a).map((x) => ({ id: x.id, title: x.title, note: x.note ?? "", place: Boolean(x.place), montage: Boolean(x.montage), clues: x.clues.map((k) => clues.get(k)).filter(Boolean).map(clueOf) })),
       readaloud: lines.filter((l) => l?.text),
       cast: a.cast ?? [],
       foes: a.foes ?? [],
@@ -82,6 +85,7 @@ export function scenesOf(journal) {
       ins: links(a.ins),
       leads: a.leads !== false,
       kind: kindOf(a.kind),
+      montage: isMarked(a.montage),
       // the title scene's questions for the table, and what it answered
       ...(isTitle(a) ? { start: questionsOf(a.start) } : {}),
     };
@@ -105,13 +109,14 @@ export async function folderFor(type, book, name, at = {}) {
 /**
  * Writes the typed scenes as Scenes and their clues as Clue items. A second
  * import corrects the book's values in place and keeps what play and the GM
- * added: a scene or clue left unchecked in the review stays as it is.
+ * added or changed: a scene or clue left unchecked in the review stays as it is.
  * @param {{id: string, label: string}} book
  * @param {any} journal
  * @param {any[]} typed the scenes as the importer read them
  * @param {Set<string>} skip review keys left unchecked: `scene:<n>`, `clue:<key>`
+ * @param {Keeper} [keeper] lists what was left as the GM has it
  */
-export async function writeScenes(book, journal, typed, skip) {
+export async function writeScenes(book, journal, typed, skip, keeper = new Keeper()) {
   await journal.setFlag(MODULE_ID, "adventure", book.id);
   const folder = await folderFor("Scene", book.id, t("Folder", { book: book.label }));
   const clueRoot = await folderFor("Item", book.id, game.i18n?.format("SOTS-EXTRAS.Clue.Folder", { book: book.label }) ?? book.label, { kind: "clues" });
@@ -119,16 +124,21 @@ export async function writeScenes(book, journal, typed, skip) {
   /** @type {Map<string, any>} */
   const items = new Map();
   for (const item of /** @type {any[]} */ (game.items?.contents ?? [])) if (item.type === CLUE && item.system.book === book.id) items.set(String(item.system.key), item);
+  /** @type {import("../importer/keep.mjs").Entry[]} */
+  const clueEntries = [];
+  /** @type {import("../importer/keep.mjs").Entry[]} */
+  const sceneEntries = [];
   for (const s of typed) {
     const clueFolder = await folderFor("Item", book.id, s.title, { scene: s.n, parent: clueRoot, kind: "clues" });
     for (const x of s.sections) {
       for (const c of x.clues) {
         if (skip.has(`clue:${c.id}`)) continue;
-        const system = { key: c.id, book: book.id, scene: s.n, text: c.text, gm: c.gm ?? "", note: c.note ?? "", abilities: c.abilities, allegiances: c.allegiances, unlinked: c.unlinked ?? [], general: c.general, core: c.core, together: c.together, after: c.after ?? "" };
+        const system = { key: c.id, book: book.id, scene: s.n, text: c.text, gm: c.gm ?? "", note: c.note ?? "", abilities: c.abilities, allegiances: c.allegiances, unlinked: c.unlinked ?? [], general: c.general, core: c.core, together: c.together, after: c.after ?? "", ...(c.scenes ? { scenes: c.scenes } : {}), ...(c.beats ? { beats: c.beats } : {}) };
         const name = clueName(c, finderName);
         const known = items.get(c.id);
-        if (known) await known.update({ name, system });
-        else items.set(c.id, await foundry.documents.Item.create(/** @type {any} */ ({ name, type: CLUE, folder: clueFolder.id, system, ownership: { default: 0 } })));
+        const item = known ?? (await foundry.documents.Item.create(/** @type {any} */ ({ name, type: CLUE, folder: clueFolder.id, system, ownership: { default: 0 } })));
+        items.set(c.id, item);
+        clueEntries.push({ doc: item, made: !known, fields: itemFields(name, system) });
       }
     }
     if (skip.has(`scene:${s.n}`)) continue;
@@ -143,7 +153,7 @@ export async function writeScenes(book, journal, typed, skip) {
       page: s.page,
       ...(s.revelation ? { revelation: s.revelation } : {}),
       // each beat's id stays the same on a second import: the book's order numbers it
-      sections: s.sections.map((/** @type {any} */ x, /** @type {number} */ i) => ({ id: `b${i + 1}`, title: x.title, clues: x.clues.map((/** @type {any} */ c) => c.id), note: String(x.note ?? ""), ...(x.place ? { place: true } : {}) })),
+      sections: s.sections.map((/** @type {any} */ x, /** @type {number} */ i) => ({ id: beatId(i), title: x.title, clues: x.clues.map((/** @type {any} */ c) => c.id), note: String(x.note ?? ""), ...(x.place ? { place: true } : {}), ...(x.montage ? { montage: true } : {}) })),
       readaloud: s.readaloud,
       cast: s.cast,
       foes: s.foes,
@@ -151,19 +161,51 @@ export async function writeScenes(book, journal, typed, skip) {
       ins: s.ins ?? [],
       leads: Boolean(s.leads),
       kind: s.kind,
+      montage: Boolean(s.montage),
     };
     // a line left unchecked keeps what the last import gave it
     const old = before ? (Array.isArray(before.readaloud) ? before.readaloud : Object.values(before.readaloud ?? {})) : [];
     // and a line the GM added by hand stays, after the book's
     flag.readaloud = [...s.readaloud.map((/** @type {any} */ l) => (l.kept ? old.find((o) => o.key === l.key) : l)).filter(Boolean), ...old.filter((o) => o?.text && !s.readaloud.some((/** @type {any} */ l) => l.key === o.key))];
-    if (was) {
-      await was.unsetFlag(MODULE_ID, "adventure");
-      await was.update({ name: s.title, journal: journal.id, journalEntryPage: s.page || null, [`flags.${MODULE_ID}.adventure`]: flag });
-    } else {
-      // a scene of the story, not a map: off the navigation bar, for the GM, and seen whole by the players, with no token of their own needed (the GM can turn vision on in its settings)
-      await foundry.documents.Scene.create(/** @type {any} */ ({ name: s.title, tokenVision: false, folder: folder.id, navigation: false, ownership: { default: 0 }, journal: journal.id, journalEntryPage: s.page || null, flags: { [MODULE_ID]: { adventure: flag } } }));
-    }
+    // a scene of the story, not a map: off the navigation bar, for the GM, and seen whole by the players, with no token of their own needed (the GM can turn vision on in its settings)
+    const scene = was ?? (await foundry.documents.Scene.create(/** @type {any} */ ({ name: s.title, tokenVision: false, folder: folder.id, navigation: false, ownership: { default: 0 }, journal: journal.id, journalEntryPage: s.page || null, flags: { [MODULE_ID]: { adventure: flag } } })));
+    sceneEntries.push({ doc: scene, made: !was, fields: sceneBook(flag, s.title, new Set(s.readaloud.map((/** @type {any} */ l) => String(l.key)))) });
   }
+  await keeper.keep(clueEntries);
+  await keeper.keep(sceneEntries);
+}
+
+/**
+ * What the book says of a scene, value by value, each read back as the module
+ * reads it, whichever way a form stored it.
+ * @param {SceneFlag} flag
+ * @param {string} title
+ * @param {Set<string>} own the keys of the book's own read-aloud lines
+ * @returns {import("../importer/keep.mjs").Field[]}
+ */
+function sceneBook(flag, title, own) {
+  const at = `flags.${MODULE_ID}.adventure`;
+  /** @type {Record<string, (a: any) => unknown>} */
+  const parts = {
+    revelation: (a) => String(a.revelation ?? ""),
+    // a beat's id only holds its place
+    sections: (a) => beatsOf(a).map((b) => ({ title: b.title, clues: b.clues, note: b.note ?? "", place: Boolean(b.place), montage: Boolean(b.montage) })),
+    // a line the GM added is theirs, and stays whatever the book says
+    readaloud: (a) => listOf(a.readaloud).filter((l) => own.has(String(l?.key))).map((l) => ({ text: String(l.text ?? ""), speaker: String(l.speaker ?? ""), key: String(l.key) })),
+    cast: (a) => a.cast ?? [],
+    foes: (a) => a.foes ?? [],
+    outs: (a) => links(a.outs),
+    ins: (a) => links(a.ins),
+    leads: (a) => a.leads !== false,
+    kind: (a) => kindOf(a.kind),
+    montage: (a) => isMarked(a.montage),
+  };
+  const values = /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (flag));
+  return [
+    // which page a scene is told on is the import's to find
+    ...fieldsOf({ name: title, journalEntryPage: flag.page || null, [`${at}.page`]: flag.page }).map((f) => ({ ...f, quiet: f.key !== "name" })),
+    ...Object.entries(parts).map(([key, read]) => ({ key: `${at}.${key}`, change: { [`${at}.${key}`]: values[key] ?? "" }, read: (/** @type {any} */ s) => read(s.flags?.[MODULE_ID]?.adventure ?? {}) })),
+  ];
 }
 
 /**
@@ -176,17 +218,15 @@ function sceneFields(app, element) {
   const scene = app.document;
   const a = /** @type {SceneFlag|undefined} */ (scene?.getFlag(MODULE_ID, "adventure"));
   if (!a || element.querySelector(".sots-scene-fields")) return;
-  const esc = (/** @type {string} */ s) => foundry.utils.escapeHTML(String(s ?? ""));
   const lines = listOf(a.readaloud);
   // who may speak a line: the scene's cast, and whoever a line already names
   const cast = [...new Set([...(a.cast ?? []), ...lines.map((l) => String(l?.speaker ?? "")).filter(Boolean)])];
   const people = cast.map((uuid) => ({ uuid, name: String(/** @type {any} */ (foundry.utils.fromUuidSync(uuid, { strict: false }))?.name ?? t("Missing")) }));
   const set = document.createElement("fieldset");
   set.className = "sots-extras sots-scene-fields";
-  const all = scenesOf(game.journal?.get(a.journal));
-  const others = all.filter((x) => x.n !== Number(a.n)).map((x) => ({ n: x.n, title: x.title }));
+  const { all, others } = besides(a);
   set.innerHTML = `<legend>${esc(t("Adventure"))}</legend>
-    ${numberHtml(Number(a.n))}${kindHtml(kindOf(a.kind), kindsOf(all), `sots-kinds-${scene.id}`)}${linksHtml({ outs: links(a.outs), ins: links(a.ins) }, others)}
+    ${numberHtml(Number(a.n))}${kindHtml(kindOf(a.kind), kindsOf(all), `sots-kinds-${scene.id}`)}${montageHtml(isMarked(a.montage))}${linksHtml({ outs: links(a.outs), ins: links(a.ins) }, others)}
     <div class="form-group stacked"><label>${esc(t("Revelation"))}</label><textarea name="flags.${MODULE_ID}.adventure.revelation" rows="3">${esc(a.revelation ?? "")}</textarea></div>
     <ol class="sots-scene-lines">${lines.map((l, i) => lineRow(l, i, people)).join("")}</ol>
     <button type="button" data-sots-line="add"><i class="fa-solid fa-plus"></i> ${esc(t("AddLine"))}</button>
@@ -198,9 +238,7 @@ function sceneFields(app, element) {
     if (button.dataset.sotsLine === "add") list.insertAdjacentHTML("beforeend", lineRow({ text: "", speaker: "", key: foundry.utils.randomID() }, list.children.length, people));
     else button.closest("li")?.remove();
     // the form saves the lines in order, by their place
-    [...list.children].forEach((li, i) => {
-      for (const f of li.querySelectorAll("[name]")) f.setAttribute("name", String(f.getAttribute("name")).replace(/\.readaloud\.\d+\./, `.readaloud.${i}.`));
-    });
+    inPlace(list, "readaloud");
     app.setPosition?.({ height: "auto" });
   });
   const basics = element.querySelector('.tab[data-tab="basics"]') ?? element.querySelector("form .window-content, form") ?? element;
@@ -216,7 +254,6 @@ function sceneFields(app, element) {
  * @returns {string}
  */
 function lineRow(l, i, people) {
-  const esc = (/** @type {string} */ s) => foundry.utils.escapeHTML(String(s ?? ""));
   const at = `flags.${MODULE_ID}.adventure.readaloud.${i}`;
   const options = [{ uuid: "", name: t("Narrator") }, ...people].map((p) => `<option value="${esc(p.uuid)}" ${p.uuid === (l.speaker ?? "") ? "selected" : ""}>${esc(p.name)}</option>`).join("");
   return `<li class="sots-scene-line">
@@ -227,8 +264,8 @@ function lineRow(l, i, people) {
 }
 
 /**
- * The adventure's scene map, drawn from its Scenes as they are now: each
- * box opens its Scene, and a changed link redraws it.
+ * The adventure's scene map, drawn from its Scenes as they are now: a
+ * picture of the plot, redrawn when a link changes.
  * @param {any} journal
  * @returns {string}
  */
@@ -253,19 +290,6 @@ function drawMap(app, element) {
   box.className = "sots-extras sots-scene-map";
   box.innerHTML = liveMap(journal);
   host.prepend(box);
-  const byN = new Map(sceneDocs(journal).map((x) => [Number(x.getFlag(MODULE_ID, "adventure").n), x]));
-  for (const g of box.querySelectorAll("[data-sots-scene]")) {
-    const scene = byN.get(Number(g.getAttribute("data-sots-scene")));
-    if (!scene || !game.user?.isGM) continue;
-    g.setAttribute("role", "button");
-    g.setAttribute("tabindex", "0");
-    g.setAttribute("aria-label", t("Open", { n: g.getAttribute("data-sots-scene") ?? "" }));
-    const open = () => opener.open(scene);
-    g.addEventListener("click", open);
-    g.addEventListener("keydown", (/** @type {Event} */ e) => {
-      if (/** @type {KeyboardEvent} */ (e).key === "Enter") open();
-    });
-  }
 }
 
 export function registerScenes() {
@@ -292,4 +316,14 @@ export function registerScenes() {
     if (!journal) return;
     for (const app of foundry.applications.instances.values()) if (/** @type {any} */ (app).document?.id === journal) void (/** @type {any} */ (app).render());
   });
+}
+
+/**
+ * Every scene of the adventure a scene is in, and the others by number and title, for its links.
+ * @param {any} a the scene's flag
+ */
+export function besides(a) {
+  const all = scenesOf(game.journal?.get(a.journal));
+  const others = all.filter((x) => x.n !== Number(a.n)).map((x) => ({ n: x.n, title: x.title }));
+  return { all, others };
 }

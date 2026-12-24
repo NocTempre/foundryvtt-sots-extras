@@ -35,7 +35,8 @@ const open = (page, uuid) => page.evaluate(async (u) => { const { sheet } = /** 
 test("a change redraws only the parts that show it", async ({ gm }) => {
   const made = await gm.evaluate(async (name) => {
     const Actor = /** @type {any} */ (foundry.documents.Actor);
-    const hero = await Actor.create({ name: `${name} hero`, type: "pc" });
+    // a hero who has advanced has no tally of its first ranks, which a world with the book's numbers would redraw with every rank
+    const hero = await Actor.create({ name: `${name} hero`, type: "pc", flags: { "sots-extras": { sheet: { advanceEarned: 1 } } } });
     const foe = await Actor.create({ name: `${name} foe`, type: "npc", system: { resources: { health: { min: -10, max: 8, value: 8 } } } });
     return { hero: hero.uuid, foe: foe.uuid };
   }, NAME);
@@ -44,7 +45,7 @@ test("a change redraws only the parts that show it", async ({ gm }) => {
     const hero = await open(gm, made.hero);
     const sheet = gm.locator(`[id="${hero}"]`);
     const all = await sheet.locator("[data-application-part]").count();
-    expect(all, "the hero sheet's parts").toBe(18);
+    expect(all, "the hero sheet's parts").toBe(19);
 
     // a rating typed on a General ability: that box alone
     await mark(gm, hero);
@@ -59,7 +60,7 @@ test("a change redraws only the parts that show it", async ({ gm }) => {
     await words.pressSequentially("half a thou");
     await gm.evaluate(async (u) => /** @type {any} */ (await foundry.utils.fromUuid(/** @type {any} */ (u))).setFlag("sots-extras", "sheet.wealth", 4), made.hero);
     await expect(sheet.locator("[name='flags.sots-extras.sheet.wealth']")).toHaveValue("4");
-    expect(await redrawn(gm, hero)).toEqual(["side"]);
+    expect(await redrawn(gm, hero)).toEqual(["lifestyle"]);
     await expect(words).toBeFocused();
     await words.pressSequentially("ght");
     await words.blur();
@@ -79,13 +80,14 @@ test("a change redraws only the parts that show it", async ({ gm }) => {
     const foe = await open(gm, made.foe);
     const other = gm.locator(`[id="${foe}"]`);
     await mark(gm, foe);
-    await other.locator("[data-action=track][data-n='5']").first().click();
-    await expect(other.locator("[name='system.resources.health.value']")).toHaveValue("5");
-    expect(await redrawn(gm, foe)).toEqual(["tracks"]);
+    await other.locator("[name='system.resources.health.value']").fill("5");
+    await other.locator("[name='system.resources.health.value']").press("Tab");
+    await expect.poll(() => gm.evaluate(async (u) => /** @type {any} */ (await foundry.utils.fromUuid(/** @type {any} */ (u))).system.resources.health.value, made.foe)).toBe(5);
+    await expect.poll(() => redrawn(gm, foe)).toEqual(["top"]);
     await other.locator("[name='system.notes']").evaluate((el) => { /** @type {HTMLTextAreaElement} */ (el).value = "never saved"; });
     await gm.evaluate(async (u) => /** @type {any} */ (await foundry.utils.fromUuid(/** @type {any} */ (u))).sheet.render(), made.foe);
     await expect(other.locator("[name='system.notes']")).toHaveValue("");
-    expect(await redrawn(gm, foe)).toEqual(["tracks", "notes"]);
+    expect(await redrawn(gm, foe)).toEqual(["top", "notes"]);
   } finally {
     await gm.evaluate(async (uuids) => { for (const u of uuids) await /** @type {any} */ (await foundry.utils.fromUuid(/** @type {any} */ (u))).delete(); }, Object.values(made));
   }
@@ -116,17 +118,35 @@ test("the scene screen redraws a drawer alone, or what an edit shows in", async 
     await expect(dash.locator("[data-pane=clues]")).toBeVisible();
     await expect(dash.locator("[data-pane=notes]")).toBeHidden();
     expect(await redrawn(gm, id)).toEqual([]);
+    await pane("notes");
     // a beat's title typed in the drawer: its drawer, the beat over it and the beats' buttons, never another drawer
     const title = dash.locator("[data-beat-field=title]");
     await title.fill("First, renamed");
     await title.blur();
     await expect(dash.locator("[data-application-part=lead]")).toContainText("First, renamed");
     const drawn = await redrawn(gm, id);
-    for (const part of ["clues", "view"]) expect(drawn).toContain(part);
-    for (const still of ["main", "speaker", "strip", "notes", "handouts"]) expect(drawn).not.toContain(still);
+    for (const part of ["notes", "view"]) expect(drawn).toContain(part);
+    for (const still of ["main", "speaker", "strip", "clues", "handouts"]) expect(drawn).not.toContain(still);
+    // a drawer opened in one fight is that fight's: the next one opens clear, and the scene's own comes back after
+    const fight = () => gm.evaluate(async () => { const c = await /** @type {any} */ (globalThis).CONFIG.Combat.documentClass.create({ active: true }); await c.startCombat(); return c.id; });
+    // whoever Begin brings is in, and the system is done writing to them: it writes to a fight deleted before, too
+    const over = async (/** @type {string} */ c) => {
+      await expect.poll(() => gm.evaluate((x) => { const f = /** @type {any} */ (game).combats.get(x); return f.getFlag("sots-extras", "begun") && f.combatants.every((/** @type {any} */ y) => y.system.passingTurnsRemaining > 0); }, c)).toBe(true);
+      await gm.evaluate((x) => /** @type {any} */ (game).combats.get(x).delete(), c);
+    };
+    const first = await fight();
+    await expect(dash.locator("[data-pane=notes]")).toBeHidden();
+    await pane("cast");
+    await expect(dash.locator("[data-pane=cast]")).toBeVisible();
+    await over(first);
+    await expect(dash.locator("[data-pane=notes]")).toBeVisible();
+    const second = await fight();
+    await expect(dash.locator("[data-pane]:visible")).toHaveCount(0);
+    await over(second);
   } finally {
     await gm.evaluate(async (m) => {
       const g = /** @type {any} */ (game);
+      for (const c of g.combats.filter((/** @type {any} */ x) => x.started && !x.combatants.size)) await c.delete();
       if (m.was.scene) await g.scenes.get(m.was.scene)?.activate();
       else await g.scenes.active?.update({ active: false });
       await g.settings.set("sots-extras", "stage", m.was.stage);

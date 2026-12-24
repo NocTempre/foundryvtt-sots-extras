@@ -1,0 +1,39 @@
+{{!-- The range maps of a fight (scripts/dashboard/range-maps.mjs). --}}
+<div class="sots-range-maps">
+  {{#if opening}}{{> "modules/sots-extras/templates/opening.hbs" opening}}{{/if}}
+  {{#if tools}}
+  {{#if apart.length}}
+  <p class="sots-range-tools"><b>{{localize "SOTS-EXTRAS.Maps.Apart"}}</b>{{#each apart}}<button type="button" data-range-do="apart" data-n="{{n}}" aria-pressed="{{#if on}}true{{else}}false{{/if}}">{{name}}</button>{{/each}}</p>
+  {{/if}}
+  <div class="sots-range-said" aria-live="polite">
+    <ul>{{#each said.lines}}<li class="{{#if warn}}is-warn{{/if}}">{{text}} </li>{{/each}}</ul>
+    {{#if said.may}}<p>{{said.may.says}} {{#each said.may.picks}}<button type="button" data-range-do="along" data-id="{{id}}">{{label}}</button>{{/each}}</p>{{/if}}
+  </div>
+  <div class="sots-range-tools">
+    {{#if picks.length}}<span>{{localize "SOTS-EXTRAS.Maps.Show"}}</span>{{#each picks}}<button type="button" class="sots-range-pick" data-range-do="show" data-id="{{id}}" {{#if @root.fight.maps.placing}}data-placing{{/if}} aria-pressed="{{#if shown}}true{{else}}false{{/if}}" {{#if fixed}}disabled{{/if}}><img src="{{img}}" alt="">{{name}}</button>{{/each}}{{/if}}
+    {{#if arms.length}}<label>{{localize "SOTS-EXTRAS.Maps.With"}} <select data-range-seat="arm">{{#each arms}}<option value="{{id}}" {{#if on}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>{{/if}}
+    {{#if only}}<label><input type="checkbox" data-range-seat="only" {{#if only.on}}checked{{/if}}> {{localize "SOTS-EXTRAS.Maps.OnlyOne"}}</label>{{/if}}
+    {{#if said.undo}}<button type="button" data-range-do="undo"><i class="fa-solid fa-rotate-left"></i> {{localize "SOTS-EXTRAS.Maps.Undo"}}</button>{{/if}}
+  </div>
+  {{/if}}
+  {{#each maps}}
+  <section class="sots-range-map {{#if big}}is-big{{/if}}" data-map="{{id}}" aria-label="{{label}}">
+    <div class="sots-range-me combatant {{#if isDefeated}}is-defeated{{/if}}" data-combatant-id="{{id}}">
+      <span class="sots-carousel-face"><img class="sots-carousel-img" src="{{img}}" alt=""></span>
+      <b>{{name}}</b>
+      {{> "modules/sots-extras/templates/marks.hbs" this}}
+    </div>
+    <div class="sots-range-zones">
+      {{#each zones}}
+      <div class="sots-range-zone {{#if out}}is-out{{/if}} {{#if hard}}is-hard{{/if}}" data-map-zone="{{map}}" data-n="{{n}}">
+        <h4>{{name}}{{#if ends}}<small>{{ends}}</small>{{/if}}{{#if met}}<em>{{met}}</em>{{/if}}</h4>
+        {{#each units}}{{> "modules/sots-extras/templates/range-unit.hbs" this}}{{/each}}
+      </div>
+      {{/each}}
+    </div>
+    {{#if units.length}}
+    <div class="sots-range-waiting"><b>{{localize "SOTS-EXTRAS.Maps.Unplaced"}}</b>{{#each units}}{{> "modules/sots-extras/templates/range-unit.hbs" this}}{{/each}}</div>
+    {{/if}}
+  </section>
+  {{/each}}
+</div>

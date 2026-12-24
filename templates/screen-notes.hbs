@@ -1,15 +1,55 @@
 {{#if isGM}}
 <section data-pane="notes" class="{{#unless (eq pane "notes")}}is-folded{{/unless}}">
   <h4>{{localize "SOTS-EXTRAS.Dashboard.Notes"}}<button type="button" class="sots-screen-close" data-action="fold" aria-label="{{localize "SOTS-EXTRAS.Screen.Close"}}"><i class="fa-solid fa-xmark"></i></button></h4>
+  <div class="sots-screen-scroll">
+{{#if montage}}
+<section class="sots-montage" data-montage-scene="{{montage.scene}}">
+  <h4>{{localize "SOTS-EXTRAS.Montage.Title"}}</h4>
+  <p class="sots-dashboard-sub">{{localize "SOTS-EXTRAS.Montage.Hint"}}</p>
+  {{#each montage.rounds}}
+  <fieldset data-round="{{at}}">
+    <legend>{{label}} <button type="button" data-action="montageRemove" aria-label="{{localize "SOTS-EXTRAS.Montage.Remove"}}" data-tooltip="{{localize "SOTS-EXTRAS.Montage.Remove"}}"><i class="fa-solid fa-trash"></i></button></legend>
+    {{#each turns}}
+    <div class="sots-montage-turn">
+      <b>{{label}}</b>
+      <select data-montage="who" data-turn="{{i}}" aria-label="{{localize "SOTS-EXTRAS.Montage.Who"}}">{{#each who}}<option value="{{id}}" {{#if on}}selected{{/if}}>{{name}}</option>{{/each}}</select>
+      <button type="button" data-action="montageAsk" data-turn="{{i}}" aria-label="{{localize "SOTS-EXTRAS.Montage.Put"}}" data-tooltip="{{localize "SOTS-EXTRAS.Montage.Put"}}"><i class="fa-solid fa-comment"></i></button>
+      <textarea rows="1" data-montage="said" data-turn="{{i}}" placeholder="{{localize "SOTS-EXTRAS.Montage.Said"}}">{{said}}</textarea>
+    </div>
+    {{/each}}
+  </fieldset>
+  {{/each}}
+  <button type="button" data-action="montageAdd"><i class="fa-solid fa-plus"></i> {{localize "SOTS-EXTRAS.Montage.Add"}}</button>
+</section>
+{{/if}}
+<div class="sots-screen-beatedit">
+  {{#if beat}}
+  <input type="text" class="sots-screen-beat-title" data-beat-field="title" value="{{beat.heading}}" aria-label="{{localize "SOTS-EXTRAS.Dashboard.BeatTitle"}}">
+  <button type="button" data-action="beatPlace" aria-pressed="{{#if beat.place}}true{{else}}false{{/if}}" aria-label="{{localize "SOTS-EXTRAS.Beat.Place"}}" data-tooltip="{{localize "SOTS-EXTRAS.Beat.Place"}}"><i class="fa-solid fa-door-open"></i></button>
+  <button type="button" data-action="beatMontage" aria-pressed="{{#if beat.montage}}true{{else}}false{{/if}}" aria-label="{{localize "SOTS-EXTRAS.Beat.Montage"}}" data-tooltip="{{localize "SOTS-EXTRAS.Beat.Montage"}}"><i class="fa-solid fa-route"></i></button>
+  <button type="button" data-action="beatNoteEdit" aria-pressed="{{#if beat.editing}}true{{else}}false{{/if}}" aria-label="{{localize "SOTS-EXTRAS.Dashboard.BeatNoteEdit"}}" data-tooltip="{{localize "SOTS-EXTRAS.Dashboard.BeatNoteEdit"}}"><i class="fa-solid fa-pen"></i></button>
+  <button type="button" data-action="beatRemove" aria-label="{{localize "SOTS-EXTRAS.Dashboard.BeatRemove"}}" data-tooltip="{{localize "SOTS-EXTRAS.Dashboard.BeatRemove"}}"><i class="fa-solid fa-trash"></i></button>
+  {{/if}}
+  <button type="button" data-action="beatAdd" aria-label="{{localize "SOTS-EXTRAS.Dashboard.BeatAdd"}}" data-tooltip="{{localize "SOTS-EXTRAS.Dashboard.BeatAdd"}}"><i class="fa-solid fa-plus"></i>{{#unless beat}} {{localize "SOTS-EXTRAS.Dashboard.BeatAdd"}}{{/unless}}</button>
+  {{#if beat}}{{#if (or beat.editing (not beat.note))}}<textarea class="sots-screen-beat-note" data-beat-field="note" rows="2" placeholder="{{localize "SOTS-EXTRAS.Dashboard.BeatNoteHint"}}">{{beat.note}}</textarea>{{else}}<div class="sots-screen-beat-note sots-screen-beat-text">{{{beat.html}}}</div>{{/if}}<div class="sots-screen-split" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="{{localize "SOTS-EXTRAS.Dashboard.NoteSplit"}}" data-tooltip="{{localize "SOTS-EXTRAS.Dashboard.NoteSplit"}}"></div>{{/if}}
+</div>
+{{#if revelation}}<p class="sots-screen-revelation"><b>{{localize "SOTS-EXTRAS.Screen.Revelation"}}</b> {{revelation}}</p>{{/if}}
   <textarea name="notes" placeholder="{{localize "SOTS-EXTRAS.Dashboard.NotesHint"}}">{{notes}}</textarea>
+  <h4>{{localize "SOTS-EXTRAS.Screen.TableNotes"}}</h4>
+  <textarea name="table" placeholder="{{localize "SOTS-EXTRAS.Screen.TableNotesHint"}}">{{tableNotes}}</textarea>
   {{#if scar}}
   <div class="sots-screen-scar">
     <label>{{localize "SOTS-EXTRAS.Scar.Stage"}} <input type="number" name="scar" min="0" step="1" value="{{scar.n}}" data-scene="{{scene.id}}"></label>
     {{#if scar.effect}}<p>{{scar.effect}}</p>{{/if}}
     {{#if scar.heals}}<p><b>{{localize "SOTS-EXTRAS.Scar.Heals"}}</b> {{scar.heals}}</p>{{/if}}
-    {{#if scar.cleanse}}<p><b>{{localize "SOTS-EXTRAS.Scar.Cleanse"}}</b> {{scar.cleanse}}</p>{{/if}}
+    {{#if scar.cleanse}}<p><b>{{scar.cleanses}}</b> {{scar.cleanse}}</p>{{/if}}
+    {{#if (or scar.enter scar.ask)}}<div class="sots-screen-scar-acts">
+      {{#if scar.enter}}<button type="button" class="sots-screen-go" data-action="scarEnter" data-board data-scene="{{scene.id}}">{{scar.enter}}</button>{{/if}}
+      {{#if scar.ask}}<button type="button" class="sots-screen-go" data-action="scarCleanse" data-board data-scene="{{scene.id}}">{{scar.ask}}</button>{{/if}}
+    </div>{{/if}}
   </div>
   {{/if}}
+  </div>
 </section>
 {{else}}
 <section data-pane="notes" class="{{#unless (eq pane "notes")}}is-folded{{/unless}}">

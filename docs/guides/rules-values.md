@@ -1,0 +1,17 @@
+# Rules values
+
+The numbers and tables the module works from. An import fills them in, or you
+type them from your own book: each one shows the page to look at. What needs a
+value stays off while that value is blank.
+
+## Type in a table
+
+1. Open the **Settings** sidebar tab. Press **Game Settings**.
+2. Open the **Swords of the Serpentine: Extras** tab. Press **Edit rules values**.
+3. Press **Add a row** on **Difficulty quick reference**. Type `4` under **Difficulty** on **Difficulty quick reference**. Type `Example` under **Name** on **Difficulty quick reference**.
+
+   ![A row typed into a table, with the page of the book that prints it beside the table’s name](shots/rules-values-table.png)
+4. Press **Save values**.
+
+Nothing is kept until you press **Save values**. A saved table shows at once in
+its [quick reference](quick-references.md).

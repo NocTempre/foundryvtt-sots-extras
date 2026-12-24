@@ -6,13 +6,13 @@
  * them in place.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { keyOf, sheetAbilities } from "../sheet/layout.mjs";
+import { keyOf, sheetAbilities, CIRCLES, roleFrom } from "../sheet/layout.mjs";
 import { ABILITIES, abilityKey, defaultRole } from "../sheet/abilities.mjs";
 import { linkHandouts } from "../adventure/handouts.mjs";
-import { add } from "../sheet/lists.mjs";
+import { add, read } from "../sheet/lists.mjs";
 import { BOOKS_SOLD } from "./books.mjs";
 import { chaptersOf, flowOf, scenesOf } from "./adventure.mjs";
-import { foesByScene, hash, typedScenes } from "./clues.mjs";
+import { fightsOf, foesByScene, hash, proseOf, typedScenes } from "./clues.mjs";
 import { allegianceKey, allegiancesOf } from "./allegiance.mjs";
 import { abilityNotesOf } from "./ability-notes.mjs";
 import { linkNotes } from "../sheet/notes.mjs";
@@ -24,30 +24,42 @@ import { CATEGORIES } from "../gumshoe/categories.mjs";
 import { weaponList } from "./weapon-list.mjs";
 import { ensureCategories } from "../gumshoe/configure.mjs";
 import { specialList } from "./special-list.mjs";
-import { ABILITY_ITEM, attackItems, definitionFor, giveAttacks, giveSpecials, giveWeapons, specialItems } from "../sheet/ability-item.mjs";
+import { giveOrigin, ORIGIN } from "../sheet/origin.mjs";
+import { doesBefore } from "../rules/does-math.mjs";
+import { ABILITY_ITEM, asImported, attackItems, definitionFor, definitionOf, giveAttacks, giveSpecials, giveWeapons, linkSpecials, specialItems } from "../sheet/ability-item.mjs";
 import { heroPlan } from "./hero.mjs";
+import { writeFights } from "../adventure/fights.mjs";
 import { writeScenes } from "../adventure/scenes.mjs";
+import { kindOfOp, typedIn, valueOf, withReading } from "./readings.mjs";
+import { changedSince, fieldsOf, itemFields, Keeper, labelOf, pageFields, shown } from "./keep.mjs";
 import { writeTitle } from "../adventure/title.mjs";
 import { CLUE, abilityName, clueName } from "../adventure/clue.mjs";
 import { openPdf, pageCut, pageImages, pagePicture, pagePreview, pageRuns, spreadCut } from "./pdf.mjs";
 import { addToLibrary, library, setSheetArt, sheetArt, upload } from "../sheet/art.mjs";
-import { hasBookRules, setBookRules } from "../rules/rules.mjs";
+import { changedRules, hasBookRules, ruleName, RULES, setBookRules, setTable } from "../rules/rules.mjs";
 import { printedPages, ruleValue, splitFields } from "./rules-fields.mjs";
 import { SCHEMA, isBook, linesIn, runOp } from "./register.mjs";
+import { stampBook, takeOut, workedOn } from "./take-out.mjs";
+import { getTable, storedRules, TABLES } from "../rules/table-store.mjs";
+import { columnsOf } from "../rules/table-schema.mjs";
+import { esc, words } from "../text.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
-const t = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Import.${key}`, data) ?? key;
+const t = words("Import");
 
-/** @typedef {{kind: string, page: number, fields?: Record<string, any>, layout?: string, flow?: import("./adventure.mjs").Flow, leads?: import("./adventure.mjs").Leads, clues?: import("./clues.mjs").CluePatterns, width?: number, height?: number, use?: string, crop?: import("./register.mjs").Box, foe?: string, npc?: string, caption?: import("./register.mjs").Box, cut?: import("./register.mjs").Box, scene?: number, speaker?: string, at?: import("./foes.mjs").FoePages, list?: import("./special-list.mjs").ListPages, sections?: import("./sections.mjs").Sections, category?: string, table?: import("./weapon-list.mjs").WeaponTable, entries?: import("./sections.mjs").Entries, world?: [number, number][], title?: string, adventure?: string, hooks?: string, pictures?: import("./chapter.mjs").Picture[], boxes?: (import("./register.mjs").Box & {page: number})[]}} Entry */
+/** @typedef {{kind: string, page: number, group?: string, fields?: Record<string, any>, layout?: string, flow?: import("./adventure.mjs").Flow, leads?: import("./adventure.mjs").Leads, clues?: import("./clues.mjs").CluePatterns, width?: number, height?: number, use?: string, crop?: import("./register.mjs").Box, foe?: string, npc?: string, caption?: import("./register.mjs").Box, cut?: import("./register.mjs").Box, scene?: number, speaker?: string, at?: import("./foes.mjs").FoePages, list?: import("./special-list.mjs").ListPages, sections?: import("./sections.mjs").Sections, category?: string, table?: import("./weapon-list.mjs").WeaponTable, entries?: import("./sections.mjs").Entries, world?: [number, number][], title?: string, adventure?: string, hooks?: string, pictures?: import("./chapter.mjs").Picture[], boxes?: (import("./register.mjs").Box & {page: number})[]}} Entry */
 /** @typedef {{use: string, page: number, path: string, foe?: string, npc?: string, caption?: string}} Art a picture the importer took from the book */
 /** @typedef {{scene: number, key: string, text: string, speaker: string, kept?: boolean}} Line a line read aloud; kept: left as the world has it */
 
 /** A compendium only the GM sees, until the GM opens it to others. */
 const GM_ONLY = { PLAYER: "NONE", TRUSTED: "NONE", ASSISTANT: "OWNER" };
 
+/** Each table's yes/no columns. */
+const TICKS = Object.fromEntries(Object.entries(TABLES).map(([id, table]) => [id, columnsOf(table).filter((c) => c.type === "boolean").map((c) => c.key)]));
+
 /** The order kinds are written in: what a later kind links to is there first. */
-const ORDER = ["rules", "abilities", "allegiances", "equipment", "weapons", "art", "specials", "chapter", "foe", "foes", "hero", "npc", "readaloud", "adventure", "start"];
+const ORDER = ["rules", "abilities", "allegiances", "ability", "professions", "equipment", "weapons", "art", "specials", "chapter", "foe", "foes", "hero", "npc", "readaloud", "adventure", "start"];
 /** @typedef {{anchor: {text: string, x: number, y: number}, fields: Record<string, any>}} Layout */
 /** @typedef {{schema: string, pdfjs: string, book: {id: string, label: string, short?: string, folio?: number, pages: number, probe: any}, layouts?: Record<string, Layout>, entries: Record<string, Entry>}} Register */
 
@@ -55,7 +67,7 @@ const ORDER = ["rules", "abilities", "allegiances", "equipment", "weapons", "art
 const fetchJson = (path) => foundry.utils.fetchJsonWithTimeout(foundry.utils.getRoute(`modules/${MODULE_ID}/${path}`));
 
 /** @returns {Promise<Register[]>} every register the module ships */
-async function registers() {
+export async function registers() {
   const ids = /** @type {string[]} */ (await fetchJson("register/index.json"));
   return /** @type {Promise<Register[]>} */ (Promise.all(ids.map((id) => fetchJson(`register/${id}.json`))));
 }
@@ -103,21 +115,22 @@ async function foeFolder(reg) {
  * @param {Entry} entry
  * @param {Record<string, any>} values
  * @param {Art[]} art
+ * @param {Keeper} keeper
  */
-async function writeNpc(reg, key, entry, values, art) {
+async function writeNpc(reg, key, entry, values, art, keeper) {
   const misses = missesOf(entry, values);
   if (!values.name) return { name: key, misses };
-  const actor = await stamped(`${reg.book.id}.${key}`, reg, "npc", String(values.name));
+  const { actor, fresh } = await stamped(`${reg.book.id}.${key}`, reg, "npc", String(values.name));
   const figure = art.find((a) => a.npc === key);
-  await actor?.update({
+  await keeper.keep([{ doc: actor, fresh, fields: fieldsOf({
     name: String(values.name),
     // the prose that brings them in, for the GM: plain text, as the sheet's notes box shows and takes it
     "system.notes": String(values.biography ?? "").replace(/\s*\n\s*/g, " "),
     ...(figure && !String(actor?.img ?? "").includes("/portraits/") ? { img: figure.path } : {}),
     "prototypeToken.actorLink": true,
-    [`flags.${MODULE_ID}.npc`]: { scene: Number(entry.scene) },
-  });
-  return { name: String(actor?.name ?? key), misses };
+    [`flags.${MODULE_ID}.npc.scene`]: Number(entry.scene),
+  }) }]);
+  return { name: String(actor?.name ?? key), uuid: actor?.uuid, misses };
 }
 
 /**
@@ -142,16 +155,30 @@ function keepReadAloud(reg, key, entry, values, lines) {
  * @param {Entry} entry
  * @param {Record<string, any>} values
  * @param {Art[]} art the pictures taken so far: the cover goes behind the scene
+ * @param {Keeper} keeper
  */
-async function writeStart(reg, entry, values, art) {
+async function writeStart(reg, entry, values, art, keeper) {
   const title = String(values.title || reg.book.label);
   const name = t("TitleScene", { adventure: title });
   const journal = game.journal?.find((/** @type {any} */ j) => j.getFlag(MODULE_ID, "import")?.id === `${reg.book.id}.${entry.adventure}`);
   // the scene belongs to the adventure: without its journal there is nothing to open it from
   if (!journal) return { name, misses: ["adventure"] };
   const questions = Array.isArray(values.questions) ? values.questions.map(String) : [];
-  await writeTitle(journal, { id: reg.book.id, label: title }, { title, questions, cover: art.find((a) => a.use === "cover")?.path ?? "" });
-  return { name, misses: questions.length ? [] : ["questions"] };
+  const scene = await writeTitle(journal, { id: reg.book.id, label: title }, { title, questions, cover: art.find((a) => a.use === "cover")?.path ?? "" }, keeper);
+  return { name, uuid: scene?.uuid, misses: questions.length ? [] : ["questions"] };
+}
+
+/**
+ * The figure the book draws a foe with, as its portrait. One the table cut
+ * for itself stays over the book's.
+ * @param {Art[]} art
+ * @param {string} key the foe's
+ * @param {any} actor as it is, if it was imported before
+ * @returns {{img?: string}}
+ */
+function figureOf(art, key, actor) {
+  const figure = art.find((a) => a.foe === key);
+  return figure && !String(actor?.img ?? "").includes("/portraits/") ? { img: figure.path } : {};
 }
 
 /**
@@ -159,20 +186,18 @@ async function writeStart(reg, entry, values, art) {
  * @param {string} key
  * @param {Record<string, string|number|boolean|null>} values
  * @param {Art[]} art the pictures taken so far: a foe's figure becomes its portrait
+ * @param {Keeper} keeper
  */
-async function writeFoe(reg, key, values, art) {
+async function writeFoe(reg, key, values, art, keeper) {
   const { update: read, specials, attacks, misses } = foeUpdate(values);
   /** @type {Record<string, any>} */
   const update = { ...read, ...linkOf(true, read) };
-  const actor = await stamped(`${reg.book.id}.${key}`, reg, "npc", String(update.name ?? key));
-  const figure = art.find((a) => a.foe === key);
-  // a portrait the table cut for itself stays over the book's figure
-  const cut = String(actor?.img ?? "").includes("/portraits/");
-  await actor?.update(figure && !cut ? { ...update, img: figure.path } : update);
+  const { actor, fresh } = await stamped(`${reg.book.id}.${key}`, reg, "npc", String(update.name ?? key));
+  await keeper.keep([{ doc: actor, fresh, fields: fieldsOf({ ...update, ...figureOf(art, key, actor) }) }]);
   // the foe's specials and attacks as items linked to their definitions; a foe that has them keeps the GM's
   await giveSpecials(actor, specials, reg.book.id, reg.book.label);
   await giveAttacks(actor, attacks);
-  return { name: String(actor?.name ?? key), misses };
+  return { name: String(actor?.name ?? key), uuid: actor?.uuid, misses };
 }
 
 /**
@@ -186,12 +211,14 @@ async function pagesOf(ranges, pdf, cache) {
   const pages = {};
   for (const [from, to] of ranges) {
     for (let n = from; n <= to; n++) {
-      if (!cache.has(n)) cache.set(n, await pageRuns(pdf.doc, n));
-      pages[n] = cache.get(n) ?? [];
+      pages[n] = await runsOf(pdf, cache, n);
     }
   }
   return pages;
 }
+
+/** Where an older version kept what a special does. */
+const LEGACY = ["system.round.threshold", "system.round.half", "system.bonus"];
 
 /**
  * The special abilities of a `specials` entry's table.
@@ -204,28 +231,35 @@ const readSpecials = async (entry, pdf, cache) => (entry.list ? specialList(awai
 /**
  * The book's list of special abilities: a journal page for what each does, and
  * the definition its foes' copies are made from, linked to that page. A second
- * import rewrites the pages and leaves a definition as the GM has it.
+ * import rewrites both and keeps what the GM changed.
  * @param {Register} reg
  * @param {string} key
  * @param {Entry} entry
  * @param {any} pdf
  * @param {Map<number, import("./register.mjs").Run[]>} cache
+ * @param {Keeper} keeper
  */
-async function writeSpecials(reg, key, entry, pdf, cache) {
+async function writeSpecials(reg, key, entry, pdf, cache, keeper) {
   const list = await readSpecials(entry, pdf, cache);
   if (!list.length) return { name: key, misses: ["list"] };
   const name = t("SpecialsJournal", { book: reg.book.label });
-  const pages = list.map((s) => ({ name: s.name, type: "text", text: { content: `<p>${foundry.utils.escapeHTML(s.text)}</p>` }, flags: { [MODULE_ID]: { special: keyOf(s.name) } } }));
+  const pages = list.map((s) => ({ name: s.name, type: "text", text: { content: `<p>${esc(s.text)}</p>` }, flags: { [MODULE_ID]: { special: keyOf(s.name) } } }));
   // what a foe can do is the GM's to tell
-  const journal = await writeJournal(reg, "specials", name, pages, "special");
+  const journal = await writeJournal(reg, "specials", name, pages, "special", keeper);
   const told = new Map(journal.pages.contents.map((/** @type {any} */ p) => [p.getFlag(MODULE_ID, "special"), p.uuid]));
+  /** @type {import("./keep.mjs").Entry[]} */
+  const entries = [];
   for (const s of list) {
-    const ref = String(told.get(keyOf(s.name)) ?? "");
-    const def = /** @type {any} */ (await definitionFor("special", s.name, { cost: s.cost, note: s.note, asks: Boolean(s.note), round: s.round, ref }, reg.book.id, reg.book.label));
-    // one a foe's own block made first has no page yet, nor what the list says of its cost
-    if (def && !def.system.ref) await def.update({ "system.ref": ref, "system.asks": Boolean(s.note), ...(def.system.cost ? {} : { "system.cost": s.cost }) });
+    const system = { cost: s.cost, note: s.note, asks: s.asks, orCost: s.orCost, does: s.does, ...(s.uses ? { uses: s.uses } : {}), ref: String(told.get(keyOf(s.name)) ?? "") };
+    const old = definitionOf("special", s.name, reg.book.id);
+    // an older version kept what it does in other fields: what the GM changed there goes on the list, and is kept
+    if (old && !old.system.does && (!asImported(old.system, s.does) || LEGACY.some((key) => changedSince(old, key)))) await old.update({ "system.does": doesBefore(old.system) });
+    // one a foe's own block made first has no page yet, nor what the list says of it
+    entries.push({ doc: old ?? (await definitionFor("special", s.name, system, reg.book.id, reg.book.label)), made: !old, fresh: Boolean(old && !old.system.ref), fields: itemFields(s.name, system) });
   }
-  return { name, misses: [] };
+  await keeper.keep(entries);
+  await linkSpecials();
+  return { name, uuid: journal.uuid, misses: [] };
 }
 
 /**
@@ -237,22 +271,41 @@ async function writeSpecials(reg, key, entry, pdf, cache) {
  * @param {string} name
  * @param {any[]} pages
  * @param {string} flag the flag that tells one page from another
+ * @param {Keeper} keeper
  * @param {{ownership?: Record<string, number>, flags?: Record<string, unknown>}} [made] what else the journal holds when it is made
  * @returns {Promise<any>}
  */
-async function writeJournal(reg, key, name, pages, flag, made = {}) {
+async function writeJournal(reg, key, name, pages, flag, keeper, made = {}) {
   const id = `${reg.book.id}.${key}`;
   const old = /** @type {any} */ (game.journal?.find((/** @type {any} */ j) => j.getFlag(MODULE_ID, "import")?.id === id));
   if (!old) {
     const folder = await journalFolder(reg);
-    return foundry.documents.JournalEntry.create(/** @type {any} */ ({ name, folder: folder.id, pages, ownership: made.ownership ?? { default: 0 }, flags: { [MODULE_ID]: { import: { id, book: reg.book.id }, ...made.flags } } }));
+    const journal = await foundry.documents.JournalEntry.create(/** @type {any} */ ({ name, folder: folder.id, pages: [], ownership: made.ownership ?? { default: 0 }, flags: { [MODULE_ID]: { import: { id, book: reg.book.id }, ...made.flags } } }));
+    await writePages(journal, pages, (p) => p.flags?.[MODULE_ID]?.[flag], keeper);
+    return journal;
   }
-  const known = new Map(old.pages.map((/** @type {any} */ p) => [p.getFlag(MODULE_ID, flag), p.id]));
-  const update = pages.filter((p) => known.has(p.flags[MODULE_ID][flag])).map((p) => ({ ...p, _id: known.get(p.flags[MODULE_ID][flag]) }));
-  const create = pages.filter((p) => !known.has(p.flags[MODULE_ID][flag]));
-  if (update.length) await old.updateEmbeddedDocuments("JournalEntryPage", update);
-  if (create.length) await old.createEmbeddedDocuments("JournalEntryPage", create);
+  await writePages(old, pages, (p) => p.flags?.[MODULE_ID]?.[flag], keeper);
   return old;
+}
+
+/**
+ * Puts the book's pages in a journal: a new one made, one it has brought to
+ * the book's word but for what the table changed, and any other left alone.
+ * @param {any} journal
+ * @param {any[]} printed the book's pages, in its order
+ * @param {(page: any) => unknown} keyOfPage what tells one page from another
+ * @param {Keeper} keeper
+ */
+async function writePages(journal, printed, keyOfPage, keeper) {
+  // in the book's order: pages with none are listed at random
+  const pages = printed.map((p, i) => ({ sort: (i + 1) * 1000, ...p }));
+  const have = new Map(journal.pages.contents.filter((/** @type {any} */ p) => keyOfPage(p) !== undefined).map((/** @type {any} */ p) => [keyOfPage(p), p]));
+  const create = pages.filter((p) => !have.has(keyOfPage(p)));
+  const made = create.length ? await journal.createEmbeddedDocuments("JournalEntryPage", create) : [];
+  await keeper.keep([
+    ...create.map((p, i) => ({ doc: made[i], made: true, fields: pageFields(p) })),
+    ...pages.filter((p) => have.has(keyOfPage(p))).map((p) => ({ doc: have.get(keyOfPage(p)), fields: pageFields(p) })),
+  ]);
 }
 
 /**
@@ -264,7 +317,7 @@ async function writeJournal(reg, key, name, pages, flag, made = {}) {
  * @param {Entry} entry
  * @param {any} pdf
  * @param {Map<number, import("./register.mjs").Run[]>} cache
- * @returns {Promise<{key: string, id: string, page: number, boxes: import("./foes.mjs").Block["boxes"], inWorld: boolean, fields: ReturnType<typeof foeFields>}[]>} key: the foe's own in the review
+ * @returns {Promise<{key: string, id: string, page: number, boxes: import("./foes.mjs").Block["boxes"], inWorld: boolean, fields: ReturnType<typeof foeFields> & {read: Record<string, unknown>}}[]>} key: the foe's own in the review
  */
 async function readFoes(reg, key, entry, pdf, cache) {
   if (!entry.at) return [];
@@ -281,9 +334,16 @@ async function readFoes(reg, key, entry, pdf, cache) {
     seen.set(name, n);
     const own = `${key}.${name}${n > 1 ? `-${n}` : ""}`;
     const { page, boxes } = blocks[i];
-    return { key: `foe:${own}`, id: `${reg.book.id}.${own}`, page, boxes, inWorld: (entry.world ?? []).some(([a, b]) => page >= a && page <= b), fields: foeFields(foe) };
+    return { key: `foe:${own}`, id: `${reg.book.id}.${own}`, page, boxes, inWorld: (entry.world ?? []).some(([a, b]) => page >= a && page <= b), fields: typedFoe(foeFields(foe), typedFor(reg, `foe:${own}`)) };
   });
 }
+
+/**
+ * A foe with the GM's words over the book's, and the book's beside them.
+ * @param {ReturnType<typeof foeFields>} fields
+ * @param {Record<string, any>} typed
+ */
+const typedFoe = (fields, typed) => ({ ...fields, read: fields.update, update: { ...fields.update, ...typed } });
 
 /**
  * A named person's tokens are linked, so what happens to one shows on the
@@ -295,6 +355,9 @@ const linkOf = (inWorld, update) => (inWorld && oneOfAKind(update) ? { "prototyp
 
 const foePackName = (/** @type {Register} */ reg) => `sots-${reg.book.id}-foes`;
 
+/** The book has built an imported foe: its sheet starts locked, and a later import leaves the lock as the GM has it. */
+const BUILT = { [`flags.${MODULE_ID}.foe.locked`]: true };
+
 /**
  * A bestiary: the foes an adventure uses into the world, the rest into a
  * world compendium of the book's own, for the GM to drag out as needed. A foe
@@ -305,9 +368,11 @@ const foePackName = (/** @type {Register} */ reg) => `sots-${reg.book.id}-foes`;
  * @param {any} pdf
  * @param {Map<number, import("./register.mjs").Run[]>} cache
  * @param {Set<string>} skip
- * @returns {Promise<{name: string, misses: string[]}[]>} what was written, and each foe that missed something
+ * @param {Art[]} art the pictures taken so far: a foe's figure becomes its portrait
+ * @param {Keeper} keeper
+ * @returns {Promise<Result[]>} what was written, and each foe that missed something
  */
-async function writeFoes(reg, key, entry, pdf, cache, skip) {
+async function writeFoes(reg, key, entry, pdf, cache, skip, art, keeper) {
   const foes = (await readFoes(reg, key, entry, pdf, cache)).filter((f) => !skip.has(f.key));
   if (!foes.length) return [{ name: key, misses: ["foes"] }];
   const { CompendiumCollection } = /** @type {any} */ (foundry).documents.collections;
@@ -317,22 +382,26 @@ async function writeFoes(reg, key, entry, pdf, cache, skip) {
   for (const place of [{ pack: null, docs: game.actors?.contents ?? [] }, ...(pack ? [{ pack, docs: await pack.getDocuments() }] : [])]) {
     const had = new Map(place.docs.map((/** @type {any} */ a) => [a.getFlag(MODULE_ID, "import")?.id, a]));
     const create = [];
-    for (const { id, fields } of foes.filter((f) => f.inWorld === !place.pack)) {
+    /** @type {import("./keep.mjs").Entry[]} */
+    const entries = [];
+    for (const { key: own, id, fields } of foes.filter((f) => f.inWorld === !place.pack)) {
       const actor = had.get(id);
+      const update = { ...fields.update, ...figureOf(art, own, actor), ...linkOf(!place.pack, fields.update) };
       if (actor) {
-        await actor.update({ ...fields.update, ...linkOf(!place.pack, fields.update) });
+        entries.push({ doc: actor, fields: fieldsOf(update) });
         await giveSpecials(actor, fields.specials, reg.book.id, reg.book.label);
         await giveAttacks(actor, fields.attacks);
         continue;
       }
-      const data = /** @type {any} */ (foundry.utils.expandObject({ ...fields.update, ...linkOf(!place.pack, fields.update), [`flags.${MODULE_ID}.import`]: { id, book: reg.book.id } }));
+      const data = /** @type {any} */ (foundry.utils.expandObject({ ...update, [`flags.${MODULE_ID}.import`]: { id, book: reg.book.id }, ...BUILT }));
       const items = [...(await specialItems(fields.specials, reg.book.id, reg.book.label)), ...(await attackItems(fields.attacks))];
-      create.push({ ...data, type: "npc", items, ...(place.pack ? {} : { folder: folder?.id }) });
+      create.push({ data: { ...data, type: "npc", items, ...(place.pack ? {} : { folder: folder?.id }) }, fields: fieldsOf(update) });
     }
-    if (create.length) await foundry.documents.Actor.createDocuments(create, place.pack ? { pack: place.pack.collection } : {});
+    const made = create.length ? await foundry.documents.Actor.createDocuments(create.map((c) => c.data), place.pack ? { pack: place.pack.collection } : {}) : [];
+    await keeper.keep([...entries, ...create.map((c, i) => ({ doc: made[i], made: true, fields: c.fields }))]);
   }
   const missed = foes.filter((f) => f.fields.misses.length).map((f) => ({ name: String(f.fields.update.name), misses: f.fields.misses }));
-  return [{ name: t("FoesRead", { n: String(foes.length) }), misses: [] }, ...missed];
+  return [{ name: t("FoesRead", { n: String(foes.length) }), pack: pack?.collection, misses: [] }, ...missed];
 }
 
 /**
@@ -340,13 +409,13 @@ async function writeFoes(reg, key, entry, pdf, cache, skip) {
  * @param {Register} reg
  * @param {string} type
  * @param {string} name
- * @returns {Promise<any>} the actor this entry wrote before, or a new one
+ * @returns {Promise<{actor: any, fresh: boolean}>} the actor this entry wrote before, or a new one still to be filled
  */
 async function stamped(id, reg, type, name) {
   const found = game.actors?.find((/** @type {any} */ a) => a.getFlag(MODULE_ID, "import")?.id === id);
-  if (found) return found;
+  if (found) return { actor: found, fresh: false };
   const folder = await foeFolder(reg);
-  return foundry.documents.Actor.create(/** @type {any} */ ({ name, type, folder: folder?.id, flags: { [MODULE_ID]: { import: { id, book: reg.book.id } } } }));
+  return { actor: await foundry.documents.Actor.create(/** @type {any} */ ({ name, type, folder: folder?.id, flags: { [MODULE_ID]: { import: { id, book: reg.book.id }, ...(type === "npc" ? { foe: { locked: true } } : {}) } } })), fresh: true };
 }
 
 /**
@@ -373,28 +442,38 @@ async function allegiancePack(reg) {
  * @param {Register} reg
  * @param {string} key
  * @param {Record<string, unknown>} values
+ * @param {Keeper} keeper
  */
-async function writeAllegiances(reg, key, values) {
-  return writeFactions(reg, key, allegiancesOf(/** @type {string[]} */ (values.list ?? [])).map(({ name, text }) => ({ name, html: `<p>${foundry.utils.escapeHTML(text)}</p>` })));
+async function writeAllegiances(reg, key, values, keeper) {
+  return writeFactions(reg, key, allegiancesOf(/** @type {string[]} */ (values.list ?? [])).map(({ name, text }) => ({ name, html: `<p>${esc(text)}</p>` })), keeper);
 }
 
 /**
  * @param {Register} reg
  * @param {string} key
  * @param {{name: string, html: string}[]} list
+ * @param {Keeper} keeper
  */
-async function writeFactions(reg, key, list) {
+async function writeFactions(reg, key, list, keeper) {
   if (!list.length) return { name: key, misses: ["list"] };
   const pack = await allegiancePack(reg);
   const docs = await pack.getDocuments();
+  /** @type {import("./keep.mjs").Entry[]} */
+  const entries = [];
   for (const { name, html } of list) {
     const id = `${reg.book.id}.${allegianceKey(name)}`;
     const page = { name, type: "text", text: { content: html } };
     const old = docs.find((/** @type {any} */ d) => d.getFlag(MODULE_ID, "import")?.id === id);
-    if (old) await old.update({ name, pages: [{ ...page, _id: old.pages.contents[0]?.id }] });
-    else await foundry.documents.JournalEntry.create(/** @type {any} */ ({ name, pages: [page], flags: { [MODULE_ID]: { import: { id, book: reg.book.id } } } }), { pack: pack.collection });
+    const doc = old ?? (await foundry.documents.JournalEntry.create(/** @type {any} */ ({ name, pages: [page], flags: { [MODULE_ID]: { import: { id, book: reg.book.id } } } }), { pack: pack.collection }));
+    const _id = doc.pages.contents[0]?.id;
+    // one the GM emptied of its page has nothing to bring up to date
+    entries.push({ doc, made: !old, fields: [...fieldsOf({ name }), ...(_id ? [{ key: "text.content", change: { pages: [{ _id, name, text: { content: html } }] }, read: (/** @type {any} */ s) => s.pages.find((/** @type {any} */ p) => p._id === _id)?.text?.content }] : [])] });
   }
-  return { name: t("AllegiancesPack", { book: reg.book.label }), misses: [] };
+  await keeper.keep(entries);
+  // the GM's own list of factions gets the new ones; without one, every Allegiance is on it
+  const fresh = entries.filter((e) => e.made).map(({ doc }) => ({ name: doc.name, uuid: doc.uuid }));
+  if (fresh.length && storedRules().tables?.factions) await setTable("factions", [...getTable("factions"), ...fresh]);
+  return { name: t("AllegiancesPack", { book: reg.book.label }), pack: pack.collection, misses: [] };
 }
 
 /**
@@ -433,6 +512,7 @@ function missesOf(entry, values) {
   if (entry.kind === "allegiances") return allegiancesOf(/** @type {string[]} */ (values.list ?? [])).length ? [] : ["list"];
   if (entry.kind === "npc") return values.name ? (values.biography ? [] : ["biography"]) : ["name"];
   if (entry.kind === "readaloud") return values.text ? [] : ["text"];
+  if (entry.kind === "ability") return ["name", "text"].filter((k) => !values[k]);
   if (entry.kind === "start") return [...(Array.isArray(values.questions) && values.questions.length ? [] : ["questions"]), ...(entry.fields?.title && !values.title ? ["title"] : [])];
   return [];
 }
@@ -441,23 +521,26 @@ function missesOf(entry, values) {
  * The book's rules values into the table the automations read. Each value has
  * its own page; one the page does not yield is reported and left as it was.
  * @param {Register} reg
+ * @param {string} key
  * @param {Entry} entry
  * @param {any} pdf
  * @param {Map<number, import("./register.mjs").Run[]>} cache
+ * @param {Keeper} keeper
  */
-async function writeRules(reg, entry, pdf, cache) {
-  /** @type {Record<string, number|string>} */
+async function writeRules(reg, key, entry, pdf, cache, keeper) {
+  /** @type {Record<string, number|string|boolean>} */
   const values = {};
   /** @type {string[]} */
   const misses = [];
-  for (const [key, op] of Object.entries(entry.fields ?? {})) {
+  const typed = typedFor(reg, key);
+  for (const [field, op] of Object.entries(entry.fields ?? {})) {
     const page = Number(op.page);
-    if (!cache.has(page)) cache.set(page, await pageRuns(pdf.doc, page));
-    const got = ruleValue(runOp(op, cache.get(page) ?? []));
-    if (got === null) misses.push(key);
-    else values[key] = got;
+    const got = typed[field] ?? ruleValue(runOp(op, await runsOf(pdf, cache, page)));
+    if (got === null) misses.push(field);
+    else values[field] = got;
   }
-  await setBookRules(reg.book.id, { ...splitFields(values), pages: printedPages(reg.book, entry.fields ?? {}) });
+  await setBookRules(reg.book.id, { ...splitFields(values, TICKS), pages: printedPages(reg.book, entry.fields ?? {}) });
+  for (const { key: id, label, now, book, take } of changedRules()) keeper.add({ id: `rules|${id}`, uuid: "", name: t("RulesValues"), label, yours: now, book, take });
   return { name: t("RulesValues"), misses };
 }
 
@@ -469,7 +552,37 @@ async function writeRules(reg, entry, pdf, cache) {
  */
 async function readSections(entry, pdf, cache) {
   const at = /** @type {import("./sections.mjs").Sections} */ (entry.sections);
-  return sectionsOf(await pagesOf([at.flow.pages], pdf, cache), at, (name) => NAMED.has(keyOf(name)));
+  // a Profession stands under the name its abilities are grouped by
+  const isName = entry.kind === "professions" ? (/** @type {string} */ name) => ABILITIES.some((a) => a.group === name) : (/** @type {string} */ name) => NAMED.has(keyOf(name));
+  return sectionsOf(await pagesOf([at.flow.pages], pdf, cache), at, isName);
+}
+
+/**
+ * The book's Professions as origin items, in a compendium of their own that
+ * every player may pick from: each with its group's abilities, by their keys,
+ * and what the book says of it. They are guidelines: nothing is forbidden.
+ * @param {Register} reg
+ * @param {string} key
+ * @param {{name: string, html: string, page: number}[]} list
+ * @param {Keeper} keeper
+ */
+async function writeProfessions(reg, key, list, keeper) {
+  if (!list.length) return { name: key, misses: ["sections"] };
+  const said = (/** @type {string} */ html) => [...new DOMParser().parseFromString(html, "text/html").body.children].map((el) => el.textContent?.trim()).filter(Boolean).join("\n\n");
+  return putItems(reg, "profession", t("ProfessionsPack", { book: reg.book.label }), list.map((s) => ({ name: s.name, type: ORIGIN, page: s.page, system: { kind: "profession", abilities: ABILITIES.filter((a) => a.group === s.name).map((a) => a.key), note: said(s.html) } })), keeper, "professions", {});
+}
+
+/**
+ * The imported Profession a hero's line names, looked for once, as the hero is written.
+ * @param {string} name
+ * @returns {Promise<any>} the item, or null for one only typed
+ */
+async function professionNamed(name) {
+  for (const pack of /** @type {any[]} */ (game.packs?.contents ?? []).filter((p) => /^world\.sots-.+-professions$/u.test(p.collection))) {
+    const hit = [...(await pack.getIndex())].find((/** @type {any} */ e) => keyOf(e.name) === keyOf(name));
+    if (hit) return pack.getDocument(hit._id);
+  }
+  return null;
 }
 
 /**
@@ -493,13 +606,31 @@ async function readEquipment(entry, pdf, cache) {
  * @param {Entry} entry
  * @param {any} pdf
  * @param {Map<number, import("./register.mjs").Run[]>} cache
+ * @param {Keeper} keeper
  */
-async function writeEquipment(reg, key, entry, pdf, cache) {
+async function writeEquipment(reg, key, entry, pdf, cache, keeper) {
   const list = await readEquipment(entry, pdf, cache);
   if (!list.length) return { name: key, misses: ["entries"] };
   await ensureCategories();
   const categoryId = String(entry.category);
-  return putItems(reg, categoryId, CATEGORIES[categoryId].name, list.map((e) => (e.weapon ? { name: e.name, type: ABILITY_ITEM, page: e.page, system: { ...weaponSystem(e.weapon.modifier, e.weapon.tags), price: String(e.fields.cost ?? ""), note: e.weapon.text } } : { name: e.name, type: "equipment", page: e.page, system: { categoryId, fields: e.fields, notes: e.html } })));
+  return putItems(reg, categoryId, CATEGORIES[categoryId].name, list.map((e) => (e.weapon ? { name: e.name, type: ABILITY_ITEM, page: e.page, system: { ...weaponSystem(e.weapon.modifier, e.weapon.tags), price: String(e.fields.cost ?? ""), note: e.weapon.text } } : { name: e.name, type: "equipment", page: e.page, system: { categoryId, fields: e.fields, notes: e.html } })), keeper);
+}
+
+/**
+ * An ability a book adds to the printed ones, in its book's compendium: the
+ * GM drops it on a hero. It gives Sorcery and can pay for a Lifestyle, as the
+ * entry's pages say (core p. 221 to 223).
+ * @param {Register} reg
+ * @param {string} key
+ * @param {Entry} entry
+ * @param {Record<string, any>} values
+ * @param {Keeper} keeper
+ */
+async function writeAbility(reg, key, entry, values, keeper) {
+  const misses = missesOf(entry, values);
+  if (!values.name) return { name: key, misses };
+  const system = { categoryId: String(entry.group), rating: 0, pool: 0, min: 0, max: CIRCLES.investigative, notes: `<p>${esc(String(values.text ?? "").replace(/\s*\n\s*/g, " "))}</p>` };
+  return { ...(await putItems(reg, "abilities", t("OwnAbilities"), [{ name: String(values.name).trim(), type: "investigativeAbility", page: entry.page, system, role: roleFrom({ opens: true, lives: true }) }], keeper)), misses };
 }
 
 /** The combat ability a book's weapons are used with. */
@@ -533,11 +664,12 @@ async function readWeapons(entry, pdf, cache) {
  * @param {Entry} entry
  * @param {any} pdf
  * @param {Map<number, import("./register.mjs").Run[]>} cache
+ * @param {Keeper} keeper
  */
-async function writeWeapons(reg, key, entry, pdf, cache) {
+async function writeWeapons(reg, key, entry, pdf, cache, keeper) {
   const list = await readWeapons(entry, pdf, cache);
   if (!list.length) return { name: key, misses: ["table"] };
-  return putItems(reg, String(entry.category), t(`Weapons.${entry.category}`), list.map((w) => ({ name: w.name, type: ABILITY_ITEM, page: entry.page, system: { ...weaponSystem(w.modifier, w.tags), size: w.size, price: w.price, ranges: w.ranges } })));
+  return putItems(reg, String(entry.category), t(`Weapons.${entry.category}`), list.map((w) => ({ name: w.name, type: ABILITY_ITEM, page: entry.page, system: { ...weaponSystem(w.modifier, w.tags), size: w.size, price: w.price, ranges: w.ranges } })), keeper);
 }
 
 /**
@@ -566,8 +698,9 @@ async function readChapter(reg, entry, pdf, cache) {
  * @param {Entry} entry
  * @param {any} pdf
  * @param {Map<number, import("./register.mjs").Run[]>} cache
+ * @param {Keeper} keeper
  */
-async function writeChapter(reg, key, entry, pdf, cache) {
+async function writeChapter(reg, key, entry, pdf, cache, keeper) {
   const { chapters, hooks } = await readChapter(reg, entry, pdf, cache);
   const name = t(`Chapter.${entry.title}`, { book: reg.book.label });
   if (!chapters.length) return [{ name, misses: ["flow"] }];
@@ -588,11 +721,12 @@ async function writeChapter(reg, key, entry, pdf, cache) {
     wanted.splice(at < 0 ? wanted.length : at, 0, { page, data });
   }
   wanted.forEach((w, i) => (w.data.sort = (i + 1) * 1000));
-  await writeJournal(reg, key, name, wanted.map((w) => w.data), "page");
-  const results = [{ name, misses }];
+  const journal = await writeJournal(reg, key, name, wanted.map((w) => w.data), "page", keeper);
+  /** @type {Result[]} */
+  const results = [{ name, uuid: journal.uuid, misses }];
   if (hooks.length) {
     const list = hooks.map((h) => ({ name: `${h.place}: ${clueName({ text: h.text, abilities: [], allegiances: [], general: false }, abilityName)}`, type: CLUE, page: h.page, system: { text: h.text } }));
-    results.push(await putItems(reg, "hooks", t("HooksPack", { book: reg.book.label }), list, "hooks"));
+    results.push(await putItems(reg, "hooks", t("HooksPack", { book: reg.book.label }), list, keeper, "hooks"));
   } else if (entry.hooks) results.push({ name: t("HooksPack", { book: reg.book.label }), misses: ["hooks"] });
   return results;
 }
@@ -603,28 +737,30 @@ async function writeChapter(reg, key, entry, pdf, cache) {
  * @param {Register} reg
  * @param {string} categoryId the folder's key
  * @param {string} label the folder's name
- * @param {{name: string, type: string, page: number, system: any}[]} list
- * @param {string} [alone] a compendium of their own, by this name and the label, with no folder in it and for the GM only
+ * @param {{name: string, type: string, page: number, system: any, role?: import("../sheet/layout.mjs").Role}[]} list
+ * @param {Keeper} keeper
+ * @param {string} [alone] a compendium of their own, by this name and the label, with no folder in it
+ * @param {object} [ownership] who may see a compendium of their own: the GM only, unless it says
  */
-async function putItems(reg, categoryId, label, list, alone = "") {
+async function putItems(reg, categoryId, label, list, keeper, alone = "", ownership = GM_ONLY) {
   const packName = `sots-${reg.book.id}-${alone || "equipment"}`;
   const { CompendiumCollection } = /** @type {any} */ (foundry).documents.collections;
-  const pack = game.packs?.get(`world.${packName}`) ?? (await CompendiumCollection.createCompendium({ type: "Item", label: alone ? label : t("ItemsPack", { book: reg.book.label }), name: packName, ...(alone ? { ownership: GM_ONLY } : {}) }));
+  const pack = game.packs?.get(`world.${packName}`) ?? (await CompendiumCollection.createCompendium({ type: "Item", label: alone ? label : t("ItemsPack", { book: reg.book.label }), name: packName, ...(alone && ownership === GM_ONLY ? { ownership } : {}) }));
   const folder = alone ? null : pack.folders.find((/** @type {any} */ f) => f.getFlag(MODULE_ID, "category") === categoryId) ?? (await foundry.documents.Folder.create(/** @type {any} */ ({ name: label, type: "Item", flags: { [MODULE_ID]: { category: categoryId } } }), { pack: pack.collection }));
   const had = new Map((await pack.getDocuments()).map((/** @type {any} */ d) => [d.getFlag(MODULE_ID, "import")?.id, d]));
   const create = [];
-  const change = [];
+  /** @type {import("./keep.mjs").Entry[]} */
+  const entries = [];
   for (const e of list) {
     const id = `${reg.book.id}.${categoryId}.${keyOf(e.name)}`;
-    const data = { name: e.name, system: e.system };
     const old = had.get(id);
-    if (old) change.push({ _id: old.id, ...data });
-    else create.push({ ...data, type: e.type, folder: folder?.id, flags: { [MODULE_ID]: { import: { id, book: reg.book.id, page: e.page } } } });
+    if (old) entries.push({ doc: old, fields: itemFields(e.name, e.system) });
+    else create.push({ name: e.name, system: e.system, type: e.type, folder: folder?.id, flags: { [MODULE_ID]: { import: { id, book: reg.book.id, page: e.page }, ...(e.role ? { role: e.role } : {}) } } });
   }
   const { Item } = /** @type {any} */ (foundry).documents;
-  if (change.length) await Item.updateDocuments(change, { pack: pack.collection });
-  if (create.length) await Item.createDocuments(create, { pack: pack.collection });
-  return { name: `${label}: ${list.length}`, misses: [] };
+  const made = create.length ? await Item.createDocuments(create, { pack: pack.collection }) : [];
+  await keeper.keep([...entries, ...create.map((c, i) => ({ doc: made[i], made: true, fields: itemFields(c.name, c.system) }))]);
+  return { name: `${label}: ${list.length}`, pack: pack.collection, misses: [] };
 }
 
 /**
@@ -636,21 +772,20 @@ async function putItems(reg, categoryId, label, list, alone = "") {
  * @param {Entry} entry
  * @param {any} pdf
  * @param {Map<number, import("./register.mjs").Run[]>} cache
+ * @param {Keeper} keeper
  */
-async function writeAbilityNotes(reg, entry, pdf, cache) {
+async function writeAbilityNotes(reg, entry, pdf, cache, keeper) {
   /** @type {string[]} */
   const misses = [];
   /** @type {ReturnType<typeof abilityNotesOf>} */
   const notes = [];
   for (const [field, op] of Object.entries(entry.fields ?? {})) {
     const page = Number(op.page);
-    if (!cache.has(page)) cache.set(page, await pageRuns(pdf.doc, page));
-    const items = runOp(op, cache.get(page) ?? []);
+    const items = runOp(op, await runsOf(pdf, cache, page));
     const found = Array.isArray(items) ? abilityNotesOf(items, (name) => NOTE_KEYS.has(keyOf(name))) : [];
     if (!found.length) misses.push(field);
     notes.push(...found);
   }
-  const esc = (/** @type {string} */ s) => foundry.utils.escapeHTML(s);
   /** @type {any[]} */
   const pages = entry.sections ? (await readSections(entry, pdf, cache)).map((s) => ({ name: s.name, type: "text", text: { content: s.html }, flags: { [MODULE_ID]: { ability: keyOf(s.name) } } })) : notes.map((n) => ({
     name: n.name,
@@ -661,7 +796,7 @@ async function writeAbilityNotes(reg, entry, pdf, cache) {
   if (entry.sections && !pages.length) misses.push("sections");
   const name = t("AbilitiesJournal", { book: reg.book.label });
   // every player reads it: the sheet's hover shows it to them
-  if (pages.length) await writeJournal(reg, "abilities", name, pages, "ability", { ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER }, flags: { abilities: true } });
+  if (pages.length) await writeJournal(reg, "abilities", name, pages, "ability", keeper, { ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER }, flags: { abilities: true } });
   // every hero's ability links to its page, as the GM would by dropping it
   await linkNotes();
   return { name, misses };
@@ -683,14 +818,12 @@ const USES = ["cover", "handout", "logo", "paper", "foe", "ribbon"];
  */
 async function writeArt(reg, key, entry, pdf, art) {
   const use = String(entry.use);
-  // drawn art is cut from the page as printed; stored art is taken as the book keeps it
-  const image = entry.cut ? null : (await pageImages(pdf.doc, entry.page)).find((i) => i.width === entry.width && i.height === entry.height);
-  const blob = !USES.includes(use) ? null : entry.cut ? await pageCut(pdf.doc, entry.page, entry.cut) : await image?.blob(entry.crop);
+  const blob = USES.includes(use) ? await pictureOf(pdf, entry) : null;
   if (!blob) return { name: key, misses: ["picture"] };
   const path = await upload(`${reg.book.id}-${key}.webp`, blob, "image/webp");
   await addToLibrary({ path, book: reg.book.id, label: reg.book.label, use });
   // a picture's text, read off its page, goes with it on the stage
-  const caption = entry.caption ? linesIn(await pageRuns(pdf.doc, entry.page), entry.caption).join(" ") : "";
+  const caption = await captionOf(pdf, entry);
   art.push({ use, page: entry.page, path, foe: entry.foe, npc: entry.npc, caption });
   if ((use === "logo" || use === "paper") && !sheetArt()[use]) await setSheetArt({ ...sheetArt(), [use]: path });
   // the theme reads its backdrop at start: it shows after the next reload
@@ -711,7 +844,7 @@ async function keepArt(reg, key, entry, pdf, art) {
   const file = `/${reg.book.id}-${key}.webp`;
   const had = library().find((e) => e.book === reg.book.id && e.path.endsWith(file));
   if (!had) return;
-  const caption = entry.caption ? linesIn(await pageRuns(pdf.doc, entry.page), entry.caption).join(" ") : "";
+  const caption = await captionOf(pdf, entry);
   art.push({ use: String(entry.use), page: entry.page, path: had.path, foe: entry.foe, npc: entry.npc, caption });
 }
 
@@ -775,7 +908,7 @@ async function adventureScenes(reg, blocks, scenes, patterns, journal, foes, cha
         ...linked(c.allegiances),
       })),
     }));
-    return { ...s, sections, outs: leads?.outs ?? [], ins: leads?.ins ?? [], leads: leads?.leads ?? false, kind: leads?.kind ?? "", page: page?.id ?? "" };
+    return { ...s, sections, outs: leads?.outs ?? [], ins: leads?.ins ?? [], leads: leads?.leads ?? false, kind: leads?.kind ?? "", montage: /\bmontage\b/i.test(leads?.kind ?? ""), page: page?.id ?? "" };
   });
   return { scenes: typed, misses: [...misses] };
 }
@@ -793,8 +926,7 @@ async function adventureTitle(reg, key, pdf, cache) {
   const op = Object.values(reg.entries).find((e) => e.kind === "start" && e.adventure === key)?.fields?.title;
   if (!op) return reg.book.label;
   const page = Number(op.page);
-  if (!cache.has(page)) cache.set(page, await pageRuns(pdf.doc, page));
-  const got = runOp(op, cache.get(page) ?? []);
+  const got = runOp(op, await runsOf(pdf, cache, page));
   return typeof got === "string" && got ? got : reg.book.label;
 }
 
@@ -809,15 +941,13 @@ async function adventureTitle(reg, key, pdf, cache) {
  * @param {any} pdf
  * @param {Map<number, import("./register.mjs").Run[]>} cache
  * @param {Art[]} art the book's pictures: the cover opens the journal, a handout follows the chapter its page is in
+ * @param {Line[]} lines
+ * @param {Set<string>} unchecked
+ * @param {Keeper} keeper
  */
-async function writeAdventure(reg, key, entry, pdf, cache, art, lines = /** @type {Line[]} */ ([]), unchecked = new Set()) {
+async function writeAdventure(reg, key, entry, pdf, cache, art, lines, unchecked, keeper) {
   if (!entry.flow || !entry.leads) return { name: key, misses: ["flow"] };
-  /** @type {Record<number, import("./register.mjs").Run[]>} */
-  const pages = {};
-  for (let n = entry.flow.pages[0]; n <= entry.flow.pages[1]; n++) {
-    if (!cache.has(n)) cache.set(n, await pageRuns(pdf.doc, n));
-    pages[n] = cache.get(n) ?? [];
-  }
+  const pages = await pagesOf([[entry.flow.pages[0], entry.flow.pages[1]]], pdf, cache);
   /** @type {Record<number, import("./register.mjs").Box[]>} */
   const skip = {};
   /** @type {Record<string, string>} */
@@ -886,36 +1016,36 @@ async function writeAdventure(reg, key, entry, pdf, cache, art, lines = /** @typ
     // an adventure an earlier import named by its book takes its own title, unless the GM renamed it
     await journal.update({ name: title });
   }
-  const keyOfPage = (/** @type {any} */ p) => String(p.flags?.[MODULE_ID]?.page ?? "");
+  const keyOfPage = (/** @type {any} */ p) => String(p.flags?.[MODULE_ID]?.page ?? "") || undefined;
   // a page whose kind changed (the map was a picture) is made again
   const stale = journal.pages.contents.filter((/** @type {any} */ p) => wanted.some((w) => keyOfPage(w) === keyOfPage(p) && w.type !== p.type)).map((/** @type {any} */ p) => p.id);
   if (stale.length) await journal.deleteEmbeddedDocuments("JournalEntryPage", stale);
   // the book's pages by their keys; a page the GM added has none and is left alone
-  const have = new Map(journal.pages.contents.filter((/** @type {any} */ p) => keyOfPage(p)).map((/** @type {any} */ p) => [keyOfPage(p), p]));
-  const updates = wanted.filter((p) => have.has(keyOfPage(p))).map((p) => ({ ...p, _id: have.get(keyOfPage(p)).id }));
-  const creates = wanted.filter((p) => !have.has(keyOfPage(p)));
-  if (updates.length) await journal.updateEmbeddedDocuments("JournalEntryPage", updates);
-  if (creates.length) await journal.createEmbeddedDocuments("JournalEntryPage", creates);
-  await linkHandouts(journal, shownWith);
+  await writePages(journal, wanted, keyOfPage, keeper);
   // the adventure's own title ribbon heads its journal
   const ribbon = art.find((a) => a.use === "ribbon");
   // unless the GM picked another header since
   if (ribbon && !journal.getFlag(MODULE_ID, "ribbon")) await journal.setFlag(MODULE_ID, "ribbon", ribbon.path);
-  if (!entry.clues) return { name: String(journal.name), misses: [] };
+  if (!entry.clues) return { name: String(journal.name), uuid: journal.uuid, misses: [] };
   const typed = await adventureScenes(reg, blocks, scenes, entry.clues, journal, Object.keys(links), chapterKeys);
   const foeMap = foesByScene(typed.scenes, foes, entry.flow.pages[1], blocks, new RegExp(entry.clues.scene));
   // the people the book names without stats, and the lines read aloud, by their scene
   const npcs = (game.actors?.contents ?? []).filter((/** @type {any} */ a) => a.getFlag(MODULE_ID, "import")?.book === reg.book.id && a.getFlag(MODULE_ID, "npc"));
+  const prose = proseOf(blocks, new RegExp(entry.clues.scene));
+  const printed = new Map(Object.entries(links).map(([name, uuid]) => [uuid, name]));
   for (const s of typed.scenes) {
     s.foes = foeMap[s.n] ?? [];
+    s.fights = fightsOf(s, s.foes.map((/** @type {string} */ uuid) => ({ uuid, name: String(printed.get(uuid) ?? "") })), prose[s.n] ?? "");
     s.cast = npcs.filter((/** @type {any} */ a) => a.getFlag(MODULE_ID, "npc")?.scene === s.n).map((/** @type {any} */ a) => a.uuid);
     s.readaloud = lines.filter((l) => l.scene === s.n).map((l) => ({ key: l.key, text: l.text, speaker: l.speaker, ...(l.kept ? { kept: true } : {}) }));
   }
   // each scene a Scene, each clue a Clue item, for the GM to open and edit
-  await writeScenes({ id: reg.book.id, label: title }, journal, typed.scenes, unchecked);
+  await writeScenes({ id: reg.book.id, label: title }, journal, typed.scenes, unchecked, keeper);
+  await writeFights(reg.book.id, journal, typed.scenes, unchecked, keeper);
+  await linkHandouts(journal, shownWith, keeper);
   // the book's wild cards, unless the GM has picked them since
   if (journal.getFlag(MODULE_ID, "wild") === undefined) await journal.setFlag(MODULE_ID, "wild", (entry.clues.wild ?? []).map(keyOf));
-  return { name: String(journal.name), misses: typed.misses };
+  return { name: String(journal.name), uuid: journal.uuid, misses: typed.misses };
 }
 
 /**
@@ -935,16 +1065,18 @@ async function abilitiesOf(actor) {
  * @param {Register} reg
  * @param {string} key
  * @param {Record<string, string|number|boolean|null>} values
+ * @param {Keeper} keeper
  */
-async function writeHero(reg, key, values) {
+async function writeHero(reg, key, values, keeper) {
   const plan = heroPlan(values);
-  const known = game.actors?.find((/** @type {any} */ a) => a.getFlag(MODULE_ID, "import")?.id === `${reg.book.id}.${key}`);
-  const actor = known ?? (await stamped(`${reg.book.id}.${key}`, reg, "pc", String(plan.update.name ?? key)));
+  const { actor, fresh } = await stamped(`${reg.book.id}.${key}`, reg, "pc", String(plan.update.name ?? key));
   if (!actor) return { name: key, misses: plan.misses };
   // a second import corrects the book's values but keeps play: points spent stay spent
-  const spent = known ? (/** @type {any[]} */ (actor.getFlag(MODULE_ID, "sheet")?.allegiances ?? [])) : [];
+  const sheet = actor.getFlag(MODULE_ID, "sheet") ?? {};
+  const spent = /** @type {any[]} */ (sheet.allegiances ?? []);
   const id = () => foundry.utils.randomID();
-  const best = plan.best.reduce((list, b) => add("best", list, id(), b), /** @type {any[]} */ ([]));
+  const used = new Set(read("best", sheet.best).filter((b) => b.mark).map((b) => b.text));
+  const best = plan.best.reduce((list, b) => add("best", list, id(), { ...b, mark: used.has(b.text) }), /** @type {any[]} */ ([]));
   /** @type {any[]} */
   let allegiances = [];
   for (const a of plan.allegiances) {
@@ -954,30 +1086,71 @@ async function writeHero(reg, key, values) {
     allegiances = add("allegiances", allegiances, id(), { ...a, pool: was?.pool ?? a.rating, unranked: was?.unranked ?? 0, uuid });
   }
   const spheres = plan.spheres.reduce((list, name) => add("spheres", list, id(), { name, ...plan.affects }), /** @type {any[]} */ ([]));
-  await actor.update({ ...plan.update, [`flags.${MODULE_ID}.sheet.best`]: best, [`flags.${MODULE_ID}.sheet.allegiances`]: allegiances, [`flags.${MODULE_ID}.sheet.spheres`]: spheres });
+  // a list as the book has it: an entry's id, and what play has marked or spent, are not the book's
+  const listField = (/** @type {import("../sheet/lists.mjs").ListName} */ name, /** @type {any[]} */ list, /** @type {string[]} */ keys) => ({
+    key: `flags.${MODULE_ID}.sheet.${name}`,
+    change: { [`flags.${MODULE_ID}.sheet.${name}`]: list },
+    read: (/** @type {any} */ s) => read(name, s.flags?.[MODULE_ID]?.sheet?.[name]).map((e) => Object.fromEntries(keys.map((k) => [k, e[k]]))),
+  });
+  /** @type {import("./keep.mjs").Field[]} */
+  const fields = [
+    ...fieldsOf(plan.update),
+    listField("best", best, ["text"]),
+    { ...listField("allegiances", allegiances, ["name", "side", "rating"]), show: (v) => v.map((/** @type {any} */ e) => `${e.name} ${e.rating}`).join(", ") || shown("") },
+    listField("spheres", spheres, ["name", "health", "morale"]),
+  ];
   // ratings, by each ability's sheet key; Health and Morale by the resource they link to
   const abilities = await abilitiesOf(actor);
-  /** @type {any[]} */
-  const changes = [];
   for (const item of abilities) {
     const track = item.system.linkToResource ? /** @type {"health"|"morale"} */ (item.system.resourceId) : null;
     const n = track ? plan.tracks[track] : plan.ratings[abilityKey(item, MODULE_ID)];
-    if (n !== undefined) changes.push(known ? { _id: item.id, "system.rating": n } : { _id: item.id, "system.rating": n, "system.pool": n });
+    if (n !== undefined) fields.push({ key: `rating.${track ?? abilityKey(item, MODULE_ID)}`, label: String(item.name), book: n, items: [{ _id: item.id, "system.rating": n, ...(fresh ? { "system.pool": n } : {}) }], read: (s) => s.items.find((/** @type {any} */ i) => i._id === item.id)?.system.rating });
   }
-  if (changes.length) await actor.updateEmbeddedDocuments("Item", changes);
+  // what the book gave in Investigative ranks, for the points a small group adds to them
+  const printed = abilities.filter((i) => i.type === "investigativeAbility").reduce((n, i) => n + (plan.ratings[abilityKey(i, MODULE_ID)] ?? 0), 0);
+  fields.push({ key: `flags.${MODULE_ID}.sheet.printed`, change: { [`flags.${MODULE_ID}.sheet.printed`]: printed }, read: (s) => s.flags?.[MODULE_ID]?.sheet?.printed, quiet: true });
   // the Profession, where the sheet keeps it
-  const occupation = actor.items.find((/** @type {any} */ i) => i.type === "personalDetail" && i.system.slotIndex === -1);
-  if (plan.profession) {
-    if (occupation) await occupation.update({ name: plan.profession });
-    else await actor.createEmbeddedDocuments("Item", [{ type: "personalDetail", name: plan.profession, system: { slotIndex: -1 } }]);
-  }
-  // gear the importer wrote before goes, so a second import does not double it
-  const old = actor.items.filter((/** @type {any} */ i) => i.type === "equipment" && i.getFlag(MODULE_ID, "imported")).map((/** @type {any} */ i) => i.id);
-  if (old.length) await actor.deleteEmbeddedDocuments("Item", old);
-  if (plan.gear.length) await actor.createEmbeddedDocuments("Item", plan.gear.map((name, n) => ({ type: "equipment", name, sort: (n + 1) * 1000, system: { categoryId: "general" }, flags: { [MODULE_ID]: { imported: true } } })));
+  const isOccupation = (/** @type {any} */ i) => i.type === "personalDetail" && i.system.slotIndex === -1;
+  if (plan.profession) fields.push({
+    key: "profession",
+    book: plan.profession,
+    read: (s) => s.items.find(isOccupation)?.name ?? "",
+    make: async () => {
+      const def = await professionNamed(plan.profession);
+      if (def) return giveOrigin(actor, def);
+      const occupation = actor.items.find(isOccupation);
+      if (occupation) await occupation.update({ name: plan.profession });
+      else await actor.createEmbeddedDocuments("Item", [{ type: "personalDetail", name: plan.profession, system: { slotIndex: -1 } }]);
+    },
+  });
+  // gear and weapons, each known by the book's words for it: one on the sheet stays as the
+  // table has it, one the table took off is offered again
+  const importedAs = (/** @type {any} */ i) => { const said = i.flags?.[MODULE_ID]?.imported; return said === true ? i.name : said; };
+  plan.gear.forEach((name, n) => fields.push({
+    key: `gear.${name}`,
+    label: t("Field.gear"),
+    book: name,
+    firm: true,
+    read: (s) => (s.items.some((/** @type {any} */ i) => i.type === "equipment" && importedAs(i) === name) ? name : ""),
+    make: () => actor.createEmbeddedDocuments("Item", [{ type: "equipment", name, sort: (n + 1) * 1000, system: { categoryId: "general" }, flags: { [MODULE_ID]: { imported: name } } }]),
+  }));
   // a weapon's damage modifier, on an attack item the hero fights with
-  await giveWeapons(actor, plan.weapons);
-  return { name: String(actor.name), misses: plan.misses };
+  for (const w of plan.weapons) {
+    const at = `${w.ability}:${w.name}`;
+    const isIt = (/** @type {any} */ i) => { const said = i.flags?.[MODULE_ID]?.imported; return i.system?.kind === "attack" && i.system.ability === w.ability && (said === at || (said === true && (!w.name || i.name === w.name))); };
+    const have = actor.items.find((/** @type {any} */ i) => isIt(i.toObject()));
+    fields.push({
+      key: `weapon.${at}`,
+      label: t("Field.weapon"),
+      book: { name: w.name, modifier: w.modifier },
+      firm: true,
+      read: (s) => { const i = s.items.find(isIt); return i ? { name: w.name, modifier: i.system.damage.modifier } : ""; },
+      show: (v) => (v ? `${v.name || abilityName(w.ability)} ${v.modifier < 0 ? "" : "+"}${v.modifier}` : shown("")),
+      ...(have ? { items: [{ _id: have.id, "system.damage.modifier": w.modifier }] } : { make: () => giveWeapons(actor, [{ ...w, imported: at }]) }),
+    });
+  }
+  await keeper.keep([{ doc: actor, fresh, fields }]);
+  return { name: String(actor.name), uuid: actor.uuid, misses: plan.misses };
 }
 
 /**
@@ -1002,11 +1175,15 @@ function opsOf(reg, entry, runs) {
  * Reads every entry of a recognised book and writes it into the world.
  * @param {Register} reg
  * @param {Awaited<ReturnType<typeof openPdf>>} pdf
- * @returns {Promise<{name: string, misses: string[]}[]>}
+ * @param {Set<string>} [skip] the entries the GM left unchecked
+ * @param {Keeper} [keeper] lists what it left as the table has it
+ * @returns {Promise<Result[]>}
  */
-export async function importBook(reg, pdf, skip = new Set()) {
+export async function importBook(reg, pdf, skip = new Set(), keeper = new Keeper()) {
+  const worked = await workedOn(reg.book.id);
   /** @type {Map<number, import("./register.mjs").Run[]>} */
   const pages = new Map();
+  /** @type {Result[]} */
   const results = [];
   const rank = (/** @type {Entry} */ e) => (ORDER.indexOf(e.kind) + ORDER.length + 1) % (ORDER.length + 1);
   const entries = Object.entries(reg.entries).sort(([, a], [, b]) => rank(a) - rank(b));
@@ -1023,11 +1200,11 @@ export async function importBook(reg, pdf, skip = new Set()) {
       continue;
     }
     if (entry.kind === "rules") {
-      results.push(await writeRules(reg, entry, pdf, pages));
+      results.push(await writeRules(reg, key, entry, pdf, pages, keeper));
       continue;
     }
     if (entry.kind === "abilities") {
-      results.push(await writeAbilityNotes(reg, entry, pdf, pages));
+      results.push(await writeAbilityNotes(reg, entry, pdf, pages, keeper));
       continue;
     }
     if (entry.kind === "art") {
@@ -1035,46 +1212,52 @@ export async function importBook(reg, pdf, skip = new Set()) {
       continue;
     }
     if (entry.kind === "chapter") {
-      results.push(...(await writeChapter(reg, key, entry, pdf, pages)));
+      results.push(...(await writeChapter(reg, key, entry, pdf, pages, keeper)));
       continue;
     }
     if (entry.kind === "specials") {
-      results.push(await writeSpecials(reg, key, entry, pdf, pages));
+      results.push(await writeSpecials(reg, key, entry, pdf, pages, keeper));
       continue;
     }
     if (entry.kind === "foes") {
-      results.push(...(await writeFoes(reg, key, entry, pdf, pages, skip)));
+      results.push(...(await writeFoes(reg, key, entry, pdf, pages, skip, art, keeper)));
       continue;
     }
     if (entry.kind === "equipment") {
-      results.push(await writeEquipment(reg, key, entry, pdf, pages));
+      results.push(await writeEquipment(reg, key, entry, pdf, pages, keeper));
       continue;
     }
     if (entry.kind === "weapons") {
-      results.push(await writeWeapons(reg, key, entry, pdf, pages));
+      results.push(await writeWeapons(reg, key, entry, pdf, pages, keeper));
+      continue;
+    }
+    if (entry.kind === "professions") {
+      results.push(await writeProfessions(reg, key, await readSections(entry, pdf, pages), keeper));
       continue;
     }
     if (entry.kind === "allegiances" && entry.sections) {
-      results.push(await writeFactions(reg, key, await readSections(entry, pdf, pages)));
+      results.push(await writeFactions(reg, key, await readSections(entry, pdf, pages), keeper));
       continue;
     }
     if (entry.kind === "adventure") {
-      results.push(await writeAdventure(reg, key, entry, pdf, pages, art, lines, skip));
+      results.push(await writeAdventure(reg, key, entry, pdf, pages, art, lines, skip, keeper));
       continue;
     }
-    const read = await readValues(reg, entry, pdf, pages);
+    const read = await readValues(reg, key, entry, pdf, pages);
     if (!read) {
       results.push({ name: key, misses: [t("NoAnchor")] });
       continue;
     }
     const { values } = read;
-    if (entry.kind === "foe") results.push(await writeFoe(reg, key, values, art));
-    else if (entry.kind === "hero") results.push(await writeHero(reg, key, values));
-    else if (entry.kind === "allegiances") results.push(await writeAllegiances(reg, key, values));
-    else if (entry.kind === "npc") results.push(await writeNpc(reg, key, entry, values, art));
+    if (entry.kind === "foe") results.push(await writeFoe(reg, key, values, art, keeper));
+    else if (entry.kind === "hero") results.push(await writeHero(reg, key, values, keeper));
+    else if (entry.kind === "allegiances") results.push(await writeAllegiances(reg, key, values, keeper));
+    else if (entry.kind === "npc") results.push(await writeNpc(reg, key, entry, values, art, keeper));
+    else if (entry.kind === "ability") results.push(await writeAbility(reg, key, entry, values, keeper));
     else if (entry.kind === "readaloud") results.push(keepReadAloud(reg, key, entry, values, lines));
-    else if (entry.kind === "start") results.push(await writeStart(reg, entry, values, art));
+    else if (entry.kind === "start") results.push(await writeStart(reg, entry, values, art, keeper));
   }
+  await stampBook(reg.book.id, worked);
   // the shelf shows what the last import brought
   const ours = (/** @type {any} */ a) => a.getFlag(MODULE_ID, "import")?.book === reg.book.id;
   const actors = /** @type {any[]} */ (game.actors?.contents ?? []).filter(ours);
@@ -1088,12 +1271,13 @@ export async function importBook(reg, pdf, skip = new Set()) {
 /**
  * Reads a field entry's values off its page, as the import writes them.
  * @param {Register} reg
+ * @param {string} key
  * @param {Entry} entry
  * @param {any} pdf
  * @param {Map<number, import("./register.mjs").Run[]>} pages
- * @returns {Promise<{values: Record<string, any>, ops: Record<string, any>}|null>} null when the page does not hold what the entry reads
+ * @returns {Promise<{values: Record<string, any>, read: Record<string, any>, ops: Record<string, any>}|null>} read: the page's own word, without what the GM typed over it; null when the page does not hold what the entry reads
  */
-async function readValues(reg, entry, pdf, pages) {
+async function readValues(reg, key, entry, pdf, pages) {
   if (!pages.has(entry.page)) pages.set(entry.page, await pageRuns(pdf.doc, entry.page));
   const ops = opsOf(reg, entry, pages.get(entry.page) ?? []);
   if (!ops) return null;
@@ -1107,8 +1291,19 @@ async function readValues(reg, entry, pdf, pages) {
     if (!pages.has(at)) pages.set(at, await pageRuns(pdf.doc, at));
     values[field] = runOp(op, pages.get(at) ?? [], at === entry.page ? picture : undefined);
   }
-  return { values, ops };
+  return { values: { ...values, ...typedFor(reg, key) }, read: values, ops };
 }
+
+/** The world setting that keeps what the GM typed over the book's readings. */
+const READINGS = "readings";
+const readings = () => /** @type {import("./readings.mjs").Reading[]} */ (/** @type {any} */ (game.settings)?.get(MODULE_ID, READINGS) ?? []);
+
+/**
+ * What the GM typed over an entry's readings, by field.
+ * @param {Register} reg
+ * @param {string} key
+ */
+const typedFor = (reg, key) => typedIn(readings(), reg.book.id, key);
 
 /** The world setting that notes each book's last import, for the shelf. */
 const BOOKS = "books";
@@ -1124,10 +1319,10 @@ function books() {
 
 /** Each kind of entry's group in the review, in the book's chapter colours. */
 const GROUPS = /** @type {Record<string, {group: string, colour: string}>} */ ({
-  foe: { group: "foes", colour: "#80184e" },
-  foes: { group: "foes", colour: "#80184e" },
+  foe: { group: "foes", colour: "var(--sots-extras-c-foe, #721449)" },
+  foes: { group: "foes", colour: "var(--sots-extras-c-foe, #721449)" },
   specials: { group: "notes", colour: "#4f5a27" },
-  hero: { group: "heroes", colour: "#6e1f17" },
+  hero: { group: "heroes", colour: "var(--sots-extras-c-ink, #6c1f17)" },
   npc: { group: "people", colour: "#2f5d5a" },
   readaloud: { group: "people", colour: "#2f5d5a" },
   art: { group: "art", colour: "#36424c" },
@@ -1135,12 +1330,38 @@ const GROUPS = /** @type {Record<string, {group: string, colour: string}>} */ ({
   abilities: { group: "notes", colour: "#4f5a27" },
   chapter: { group: "notes", colour: "#4f5a27" },
   allegiances: { group: "notes", colour: "#4f5a27" },
+  professions: { group: "notes", colour: "#4f5a27" },
   equipment: { group: "items", colour: "#7a4a12" },
+  ability: { group: "items", colour: "#7a4a12" },
   weapons: { group: "items", colour: "#7a4a12" },
   adventure: { group: "adventure", colour: "#33221d" },
 });
 
-/** @typedef {{key: string, group: string, colour: string, label: string, page: number, box: import("./register.mjs").Box|null, thumb: string, lines: string[], misses: string[], low: boolean, sub?: boolean}} ReviewItem */
+/** @typedef {{name: string, misses: string[], uuid?: string, pack?: string}} Result uuid, pack: what was written, to open from the list */
+/** @typedef {{key: string, group: string, colour: string, label: string, page: number, box: import("./register.mjs").Box|null, thumb: string, lines: string[], misses: string[], low: boolean, sub?: boolean, at?: string, fields?: ReviewField[], judge?: () => string[]}} ReviewItem at: the printed page, where the label needs one to tell it apart; fields: the readings the GM may type over; judge: what is still missed after they did */
+/** @typedef {{key: string, label: string, kind: import("./readings.mjs").Kind, read: string, said: string, flag: boolean, long: boolean, type: string}} ReviewField read: the book's reading as text; said: the one the import will write */
+
+/** What a page of the PDF is called: by the number printed on it, or, before page 1, by its place. */
+const printedAt = (/** @type {number} */ page, /** @type {Register|undefined} */ reg) => {
+  const n = page - (reg?.book.folio ?? 0);
+  return n > 0 ? t("ArtOn", { page: String(n) }) : t("FrontPage", { n: String(page) });
+};
+
+/** A value as its field shows it. */
+const asText = (/** @type {unknown} */ v) => (Array.isArray(v) ? v.join("\n") : String(v ?? ""));
+
+/** What a reading is called: an ability's by its own name, a rule's as the rules form has it. */
+const nameOf = (/** @type {string} */ key) => (key.startsWith("ability.") ? abilityName(key.slice(8)) : RULES.some((r) => r.key === key) ? ruleName(key) : labelOf(key));
+
+/**
+ * A reading for the GM to check, and to type over.
+ * @param {string} key
+ * @param {import("./readings.mjs").Kind} kind
+ * @param {unknown} read
+ * @param {unknown} said
+ * @returns {ReviewField}
+ */
+const fieldFor = (key, kind, read, said) => ({ key, kind, label: nameOf(key), read: asText(read), said: asText(said), flag: kind === "flag", long: kind === "list" || asText(said).length > 60 || asText(said).includes("\n"), type: kind === "number" ? "number" : "text" });
 
 /**
  * Reads every entry of a book without writing anything, so the GM can check
@@ -1155,7 +1376,6 @@ export async function reviewBook(reg, pdf) {
   // the review leads with what the GM checks most: the book's people and foes, then its art
   const REVIEW = ["foe", "foes", "hero", "npc", "readaloud", "art", "rules", "abilities", "specials", "allegiances", "chapter", "adventure"];
   const rank = (/** @type {Entry} */ e) => (REVIEW.indexOf(e.kind) + REVIEW.length + 1) % (REVIEW.length + 1);
-  const shown = (/** @type {unknown} */ v) => (Array.isArray(v) ? v.join(", ") : String(v)).replace(/\s+/g, " ").slice(0, 90);
   /** @type {ReviewItem[]} */
   const items = [];
   /** @type {ReviewItem[]} the adventure's scenes and clues, listed after the rest */
@@ -1168,18 +1388,18 @@ export async function reviewBook(reg, pdf) {
       if (!read.length) items.push({ key, group, colour, label: key, page: entry.page, box: null, thumb: "", lines: [], misses: ["foes"], low: true });
       for (const { key: own, page, boxes, fields } of read) {
         const { update, specials, attacks, misses } = fields;
-        const told = Object.entries(update).filter(([k, v]) => k !== "name" && typeof v !== "object" && typeof v !== "boolean" && v !== "").map(([k, v]) => `${k.split(".").slice(-2).join(" ")}: ${shown(v)}`);
+        const told = Object.entries(update).filter(([, v]) => typeof v === "string" || typeof v === "number").map(([k, v]) => fieldFor(k, typeof v === "number" ? "number" : "text", fields.read[k], v));
         const did = [...attacks.map((a) => `${a.ability}: +${a.bonus}`), ...specials.map((s) => s.name + (s.cost ? ` (${s.cost})` : ""))];
         const box = boxes.find((b) => b.page === page);
-        items.push({ key: own, group, colour, label: String(update.name), page, box: box ? { x0: box.x0, y0: box.y0, x1: box.x1, y1: box.y1 } : null, thumb: "", lines: [...told, ...did], misses, low: misses.length > 0 });
+        items.push({ key: own, group, colour, label: String(update.name), page, box: box ? { x0: box.x0, y0: box.y0, x1: box.x1, y1: box.y1 } : null, thumb: "", lines: did, fields: told, misses, low: misses.length > 0 });
       }
       continue;
     }
-    const item = { key, group, colour, label: key, page: entry.page, box: /** @type {import("./register.mjs").Box|null} */ (null), thumb: "", lines: /** @type {string[]} */ ([]), misses: /** @type {string[]} */ ([]), low: false };
+    const item = { key, group, colour, label: key, page: entry.page, box: /** @type {import("./register.mjs").Box|null} */ (null), thumb: "", lines: /** @type {string[]} */ ([]), misses: /** @type {string[]} */ ([]), low: false, fields: /** @type {ReviewField[]} */ ([]), judge: /** @type {(() => string[])|undefined} */ (undefined) };
     if (entry.kind === "art") {
-      item.label = t("ArtOn", { use: t(`Use.${entry.use}`), page: String(entry.page) });
-      const image = entry.cut ? null : (await pageImages(pdf.doc, entry.page)).find((i) => i.width === entry.width && i.height === entry.height);
-      const blob = entry.cut ? await pageCut(pdf.doc, entry.page, entry.cut, 1) : await image?.blob(entry.crop);
+      item.label = t(`Use.${entry.use}`);
+      item.at = printedAt(entry.page, reg);
+      const blob = await pictureOf(pdf, entry, 1);
       if (blob) item.thumb = URL.createObjectURL(blob);
       else item.misses.push("picture");
       item.box = entry.cut ?? null;
@@ -1195,19 +1415,22 @@ export async function reviewBook(reg, pdf) {
       item.lines.push(...found.map((w) => [w.name, w.size, w.price, w.modifier < 0 ? w.modifier : `+${w.modifier}`, ...w.tags].filter(Boolean).join("; ")));
     } else if (entry.sections) {
       const found = await readSections(entry, pdf, pages);
-      item.label = entry.kind === "abilities" ? t("AbilitiesJournal", { book: reg.book.label }) : t("Allegiances", { n: String(found.length) });
+      item.label = entry.kind === "abilities" ? t("AbilitiesJournal", { book: reg.book.label }) : t(entry.kind === "professions" ? "Professions" : "Allegiances", { n: String(found.length) });
       if (!found.length) item.misses.push("sections");
       item.lines.push(...found.map((s) => s.name));
     } else if (entry.kind === "rules" || entry.kind === "abilities") {
       item.label = entry.kind === "rules" ? t("RulesValues") : t("AbilitiesJournal", { book: reg.book.label });
+      const typed = typedFor(reg, key);
+      if (entry.kind === "rules") item.judge = () => item.fields.filter((f) => f.said === "").map((f) => f.key);
       for (const [field, op] of Object.entries(entry.fields ?? {})) {
         const at = Number(op.page);
         if (!pages.has(at)) pages.set(at, await pageRuns(pdf.doc, at));
         const raw = runOp(op, pages.get(at) ?? []);
         // the same reading the write makes: a value, or the abilities it names
         const got = entry.kind === "rules" ? ruleValue(raw) : Array.isArray(raw) ? abilityNotesOf(raw, (name) => NOTE_KEYS.has(keyOf(name))).length || null : null;
-        if (got === null) item.misses.push(field);
-        else item.lines.push(`${field}: ${entry.kind === "rules" ? shown(got) : t("Count", { n: String(got) })}`);
+        if (entry.kind === "rules") item.fields.push(fieldFor(field, kindOfOp(op.op), got, typed[field] ?? got));
+        if (got === null && typed[field] === undefined) item.misses.push(field);
+        else if (entry.kind !== "rules") item.lines.push(`${field}: ${t("Count", { n: String(got) })}`);
         item.page = at;
       }
     } else if (entry.kind === "chapter") {
@@ -1224,7 +1447,8 @@ export async function reviewBook(reg, pdf) {
     } else if (entry.kind === "adventure") {
       item.label = await adventureTitle(reg, key, pdf, pages);
       item.page = entry.flow?.pages[0] ?? entry.page;
-      item.lines.push(t("Pages", { from: String(entry.flow?.pages[0] ?? ""), to: String(entry.flow?.pages[1] ?? "") }));
+      const [from, to] = entry.flow?.pages ?? [];
+      if (from && to) item.lines.push(t("Pages", { from: String(from - (reg.book.folio ?? 0)), to: String(to - (reg.book.folio ?? 0)) }));
       // the chapters it will write, read as the write reads them
       if (!entry.flow || !entry.leads) item.misses.push("flow");
       else {
@@ -1256,13 +1480,14 @@ export async function reviewBook(reg, pdf) {
         }
       }
     } else {
-      const read = await readValues(reg, entry, pdf, pages);
+      const read = await readValues(reg, key, entry, pdf, pages);
       if (!read) item.misses.push(t("NoAnchor"));
       else {
         const { values, ops } = read;
         item.label = entry.kind === "start" ? t("TitleScene", { adventure: String(values.title ?? reg.book.label) }) : entry.kind === "allegiances" ? t("Allegiances", { n: String(values.list?.length ?? 0) }) : entry.kind === "readaloud" ? t("ReadAloud", { name: String(values.text ?? key).slice(0, 40) }) : String(values.name ?? key).split("\n")[0].slice(0, 60);
         item.misses.push(...missesOf(entry, values));
-        for (const [k, v] of Object.entries(values)) if (v != null && v !== "") item.lines.push(`${k}: ${shown(v)}`);
+        item.fields = Object.entries(ops).map(([k, op]) => fieldFor(k, kindOfOp(op.op), read.read[k], values[k]));
+        item.judge = () => missesOf(entry, { ...read.read, ...typedFor(reg, key) });
         // the part of the page the entry reads, to show against it
         const boxes = Object.values(ops).filter((op) => Number(op.page ?? entry.page) === entry.page).flatMap((op) => op.boxes ?? [op.box]);
         if (boxes.length) item.box = { x0: Math.min(...boxes.map((b) => b.x0)), y0: Math.min(...boxes.map((b) => b.y0)), x1: Math.max(...boxes.map((b) => b.x1)), y1: Math.max(...boxes.map((b) => b.y1)) };
@@ -1288,7 +1513,7 @@ const SHELF = "sots-extras-books";
 const picker = () => /** @type {any} */ (foundry).applications.apps.FilePicker.implementation;
 
 /** @returns {Promise<Map<string, string>>} the server's path of each book PDF it holds, by book id */
-async function held() {
+export async function held() {
   try {
     const { files } = await picker().browse("data", SHELF);
     return new Map(/** @type {string[]} */ (files).map((p) => [decodeURIComponent(p.split("/").pop() ?? "").toLowerCase(), p]).filter(([n]) => n.endsWith(".pdf")).map(([n, p]) => [n.slice(0, -4), p]));
@@ -1309,7 +1534,7 @@ export class ImporterApp extends HandlebarsApplicationMixin(ApplicationV2) {
     classes: ["sots-extras", "sots-frame", "sots-importer"],
     window: { title: "SOTS-EXTRAS.Import.Title", resizable: true },
     position: { width: 820, height: "auto" },
-    actions: { begin: ImporterApp.#onBegin, fetch: ImporterApp.#onFetch, save: ImporterApp.#onSave, shelf: ImporterApp.#onShelf, review: ImporterApp.#onReview, select: ImporterApp.#onSelect, toggle: ImporterApp.#onToggle, import: ImporterApp.#onImport, takeOut: ImporterApp.#onTakeOut },
+    actions: { begin: ImporterApp.#onBegin, fetch: ImporterApp.#onFetch, save: ImporterApp.#onSave, shelf: ImporterApp.#onShelf, review: ImporterApp.#onReview, select: ImporterApp.#onSelect, toggle: ImporterApp.#onToggle, import: ImporterApp.#onImport, take: ImporterApp.#onTake, openPack: ImporterApp.#onOpenPack, takeOut: ImporterApp.#onTakeOut },
   });
 
   static PARTS = { main: { template: `modules/${MODULE_ID}/templates/importer.hbs` } };
@@ -1331,11 +1556,24 @@ export class ImporterApp extends HandlebarsApplicationMixin(ApplicationV2) {
   #previews = new Map();
   /** @type {{name: string, misses: string[]}[]} */
   #results = [];
+  /** @type {import("./keep.mjs").Kept[]} what the import left as the table has it */
+  #kept = [];
   #busy = false;
   /** @type {Map<string, string>} the book PDFs the server holds, read on the shelf */
   #held = new Map();
   /** @type {File|null} the PDF picked from this computer, kept to save to the server */
   #file = null;
+  #address = "";
+
+  /** The short name of the book being imported, which its pages are (page-links.mjs). */
+  get printed() {
+    return this.#registers.find((r) => r.book.id === this.#book)?.book.short ?? "";
+  }
+
+  /** The picked PDF's own address, for as long as it is picked; empty for one the server holds. */
+  get picked() {
+    return this.#file ? (this.#address ||= URL.createObjectURL(this.#file)) : "";
+  }
 
   /** @override */
   async _prepareContext(options) {
@@ -1377,7 +1615,9 @@ export class ImporterApp extends HandlebarsApplicationMixin(ApplicationV2) {
       tally: t("Checked", { n: String(kept), of: String(this.#items.length) }),
       kept,
       selected: selected && this.#selection(selected),
-      results: this.#results.map((r) => ({ name: r.name, misses: r.misses.join(", ") })),
+      own: this.#kept,
+      yesNo: { false: t("Kept.No"), true: t("Kept.Yes") },
+      results: this.#results.map((r) => ({ ...r, misses: r.misses.join(", ") })),
     });
   }
 
@@ -1386,6 +1626,7 @@ export class ImporterApp extends HandlebarsApplicationMixin(ApplicationV2) {
     await super._onRender(context, options);
     const input = /** @type {HTMLInputElement|null} */ (this.element.querySelector("input[type=file]"));
     input?.addEventListener("change", () => void this.#pick(input.files?.[0]));
+    for (const el of /** @type {NodeListOf<HTMLInputElement>} */ (this.element.querySelectorAll("[data-reading]"))) el.addEventListener("change", () => void this.#type(el));
     // the box the entry reads, in view on its page
     this.element.querySelector(".sots-importer-box")?.scrollIntoView({ block: "center" });
   }
@@ -1395,13 +1636,36 @@ export class ImporterApp extends HandlebarsApplicationMixin(ApplicationV2) {
    * @param {ReviewItem} item
    */
   #selection(item) {
+    const reg = this.#registers.find((r) => r.book.id === this.#book);
     const page = this.#previews.get(item.page);
     const pct = (/** @type {number} */ n, /** @type {number} */ of) => `${((n / of) * 100).toFixed(2)}%`;
     return {
       ...item,
+      misses: item.misses.map((m) => (m.includes(" ") ? m : nameOf(m))),
+      printed: printedAt(item.page, reg),
       preview: page?.src ?? "",
       box: page && item.box && { left: pct(item.box.x0, page.width), top: pct(item.box.y0, page.height), width: pct(item.box.x1 - item.box.x0, page.width), height: pct(item.box.y1 - item.box.y0, page.height) },
     };
+  }
+
+  /**
+   * Keeps what the GM typed over a reading; a blank field goes back to the book's.
+   * @param {HTMLInputElement} el
+   */
+  async #type(el) {
+    const item = this.#items.find((i) => i.key === this.#selected);
+    const field = item?.fields?.find((f) => f.key === el.dataset.reading);
+    if (!item || !field) return;
+    const value = valueOf(field.kind, el.value);
+    if (value === null && el.value.trim()) ui.notifications?.warn(t("NotNumber", { field: field.key }), { console: false });
+    const own = value !== null && asText(value) !== field.read ? value : null;
+    await game.settings?.set(MODULE_ID, READINGS, /** @type {any} */ (withReading(readings(), this.#book, item.key, field.key, own)));
+    field.said = own === null ? field.read : asText(own);
+    if (item.judge) {
+      item.misses = item.judge();
+      item.low = item.misses.length > 0;
+    }
+    await this.render();
   }
 
   /** @param {Blob|undefined} file a File picked here keeps, to save to the server */
@@ -1428,12 +1692,15 @@ export class ImporterApp extends HandlebarsApplicationMixin(ApplicationV2) {
     await this.#found?.pdf.release();
     this.#found = null;
     this.#file = null;
+    URL.revokeObjectURL(this.#address);
+    this.#address = "";
     for (const item of this.#items) if (item.thumb) URL.revokeObjectURL(item.thumb);
     this.#items = [];
     this.#skip = new Set();
     this.#previews = new Map();
     this.#selected = "";
     this.#results = [];
+    this.#kept = [];
   }
 
   /**
@@ -1459,14 +1726,10 @@ export class ImporterApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static async #onTakeOut(_event, target) {
     const id = String(target.dataset.book);
     const book = this.#registers.find((r) => r.book.id === id)?.book.label ?? id;
-    const sure = await foundry.applications.api.DialogV2.confirm(/** @type {any} */ ({
-      window: { title: t("TakeOut") },
-      classes: ["sots-extras", "sots-roll-dialog"],
-      content: `<p>${foundry.utils.escapeHTML(t("TakeOutSure", { book }))}</p>`,
-      rejectClose: false,
-    }));
-    if (!sure) return;
-    await setBookRules(id, null);
+    const left = await takeOut(id, book);
+    if (left === null) return;
+    // with nothing of it left, the shelf offers the book as new
+    if (!left) await game.settings?.set(MODULE_ID, BOOKS, Object.fromEntries(Object.entries(books()).filter(([k]) => k !== id)));
     await this.render();
   }
 
@@ -1580,12 +1843,35 @@ export class ImporterApp extends HandlebarsApplicationMixin(ApplicationV2) {
     this.#status = t("Importing", { book: this.#found.reg.book.label });
     await this.render();
     try {
-      this.#results = await importBook(this.#found.reg, this.#found.pdf, this.#skip);
+      const keeper = new Keeper();
+      this.#results = await importBook(this.#found.reg, this.#found.pdf, this.#skip, keeper);
+      this.#kept = keeper.kept;
       this.#status = t("Done", { n: this.#results.length });
     } finally {
       this.#busy = false;
       await this.render();
     }
+  }
+
+  /**
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  static async #onOpenPack(_event, target) {
+    await /** @type {any} */ (game.packs?.get(String(target.dataset.pack)))?.render(true);
+  }
+
+  /**
+   * Puts the book's word over a value the table changed.
+   * @this {ImporterApp}
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  static async #onTake(_event, target) {
+    const row = this.#kept.find((k) => k.id === target.closest("[data-kept]")?.getAttribute("data-kept"));
+    if (!row || row.taken) return;
+    await row.take();
+    await this.render();
   }
 
   /** @override */
@@ -1605,6 +1891,7 @@ export function registerImporter() {
       type: /** @type {any} */ (ImporterApp),
       restricted: true,
     });
+    game.settings?.register(MODULE_ID, READINGS, /** @type {any} */ ({ scope: "world", config: false, type: Array, default: [] }));
     game.settings?.register(MODULE_ID, BOOKS, /** @type {any} */ ({ scope: "world", config: false, type: Object, default: {} }));
   });
   // a way in at the foot of the Compendium sidebar, for the GM
@@ -1620,3 +1907,29 @@ export function registerImporter() {
     footer.append(button);
   });
 }
+
+/**
+ * A page's runs, read from the book once an import.
+ * @param {any} pdf
+ * @param {Map<number, import("./register.mjs").Run[]>} cache
+ * @param {number} n the page, counted from 1
+ */
+async function runsOf(pdf, cache, n) {
+  const runs = cache.get(n) ?? (await pageRuns(pdf.doc, n));
+  cache.set(n, runs);
+  return runs;
+}
+
+/**
+ * An art entry's picture: drawn art is cut from the page as printed, stored art is taken as the book keeps it.
+ * @param {any} pdf
+ * @param {Entry} entry
+ * @param {number} [scale] pixels a point, for a cut
+ */
+async function pictureOf(pdf, entry, scale) {
+  if (entry.cut) return pageCut(pdf.doc, entry.page, entry.cut, scale);
+  return (await pageImages(pdf.doc, entry.page)).find((i) => i.width === entry.width && i.height === entry.height)?.blob(entry.crop);
+}
+
+/** The text printed with an art entry's picture, in one line. */
+const captionOf = async (/** @type {any} */ pdf, /** @type {Entry} */ entry) => (entry.caption ? linesIn(await pageRuns(pdf.doc, entry.page), entry.caption).join(" ") : "");

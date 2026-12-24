@@ -1,0 +1,219 @@
+/* The players' clue board, in the middle of the scene screen */
+.sots-extras.sots-dashboard .sots-board {
+  /* its own choice of font, apart from the screen around it */
+  font-family: var(--sots-extras-serif);
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.5rem;
+  align-self: stretch;
+  min-height: 0;
+}
+
+.sots-extras.sots-dashboard .sots-board-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.25rem 0.75rem;
+  background: var(--sots-extras-night);
+  color: var(--sots-extras-on-night);
+}
+
+.sots-extras.sots-dashboard .sots-board-bar p {
+  flex: 1;
+  margin: 0;
+}
+
+.sots-extras.sots-dashboard .sots-board-switches p {
+  flex: none;
+  font-weight: 600;
+}
+
+.sots-extras.sots-dashboard .sots-board-bar input {
+  flex: 1;
+  background: var(--sots-extras-cream);
+  color: var(--sots-extras-text);
+}
+
+.sots-extras.sots-dashboard .sots-board-bar button {
+  width: auto;
+  height: auto;
+  min-height: 2rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--sots-extras-rule);
+  background: var(--sots-extras-cream);
+  color: var(--sots-extras-text);
+}
+
+.sots-extras.sots-dashboard .sots-board-bar button[aria-pressed="true"] {
+  background: var(--sots-extras-ink);
+  color: var(--sots-extras-cream);
+}
+
+.sots-extras.sots-dashboard .sots-board-wall {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background: var(--sots-extras-paper);
+  color: var(--sots-extras-text);
+}
+
+/* the sheet is drawn in the board's own unit, a sixteenth of Foundry's font size, so text, cards and threads grow together */
+.sots-extras.sots-dashboard .sots-board-sheet {
+  --sots-extras-unit: 0.0625rem;
+
+  position: relative;
+  font-size: 0.875rem;
+  line-height: 1.1875rem;
+}
+
+.sots-extras.sots-dashboard .sots-board-sheet svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.sots-extras.sots-dashboard .sots-board-sheet path {
+  fill: none;
+  stroke: var(--sots-extras-focus);
+  stroke-width: 3;
+  stroke-dasharray: 7 5;
+  stroke-linejoin: round;
+}
+
+.sots-extras.sots-dashboard .sots-board-sheet .is-mine path {
+  stroke: var(--sots-extras-health);
+  stroke-dasharray: none;
+}
+
+.sots-extras.sots-dashboard .sots-board-sheet .is-picked path {
+  stroke-width: 5;
+}
+
+.sots-extras.sots-dashboard .sots-board-sheet .is-mine .sots-board-grab {
+  stroke: transparent;
+  stroke-width: 14;
+  cursor: pointer;
+}
+
+.sots-extras.sots-dashboard .sots-board-band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  margin: 0;
+  padding: 0.5rem 0.875rem;
+  border: 0;
+  border-right: 1px solid var(--sots-extras-rule);
+  color: var(--sots-extras-ink);
+  font-family: var(--sots-extras-serif);
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.sots-extras.sots-dashboard .sots-board-card {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  padding: 0.875rem 0.625rem 0.375rem;
+  border: 1px solid var(--sots-extras-rule);
+  background: var(--sots-extras-cream);
+}
+
+.sots-extras.sots-dashboard .sots-board-card.is-lead {
+  border: 1px dashed var(--sots-extras-muted);
+  background: var(--sots-extras-paper);
+}
+
+.sots-extras.sots-dashboard .sots-board-card.is-note {
+  background: var(--sots-extras-paper-deep);
+}
+
+.sots-extras.sots-dashboard .sots-board-card p,
+.sots-extras.sots-dashboard .sots-board-card textarea {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  resize: none;
+}
+
+.sots-extras.sots-dashboard .sots-board-card footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--sots-extras-muted);
+}
+
+.sots-extras.sots-dashboard .sots-board-card footer small {
+  font-size: 0.8125rem;
+}
+
+.sots-extras.sots-dashboard .sots-board-card footer button {
+  width: 1.5rem;
+  height: 1.375rem;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sots-extras-ink);
+}
+
+.sots-extras.sots-dashboard .sots-board-card .sots-board-pin {
+  position: absolute;
+  top: -0.8125rem;
+  left: calc(50% - 0.8125rem);
+  width: 1.625rem;
+  height: 1.625rem;
+  min-height: 0;
+  padding: 0;
+  border: 0.375rem solid transparent;
+  border-radius: 50%;
+  background: var(--sots-extras-health) padding-box;
+}
+
+.sots-extras.sots-dashboard .sots-board-card .sots-board-pin:hover,
+.sots-extras.sots-dashboard .sots-board-card .sots-board-pin:focus-visible,
+.sots-extras.sots-dashboard .sots-board-card .sots-board-pin[aria-pressed="true"] {
+  outline: 0.1875rem solid var(--sots-extras-focus);
+  outline-offset: -0.25rem;
+}
+
+.sots-extras.sots-dashboard .sots-board-knot {
+  position: absolute;
+  width: 0.875rem;
+  height: 0.875rem;
+  min-height: 0;
+  padding: 0;
+  border: 0.125rem solid var(--sots-extras-health);
+  border-radius: 50%;
+  background: var(--sots-extras-cream);
+  color: var(--sots-extras-text);
+  transform: translate(-50%, -50%);
+}
+
+.sots-extras.sots-dashboard .sots-board-knot.has-note {
+  width: auto;
+  max-width: 11.25rem;
+  height: 1.375rem;
+  padding: 0 0.5rem;
+  overflow: hidden;
+  border-radius: 0.6875rem;
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sots-extras.sots-dashboard .sots-board-knot[aria-pressed="true"],
+.sots-extras.sots-dashboard .sots-board-knot:focus-visible {
+  outline: 0.1875rem solid var(--sots-extras-focus);
+}

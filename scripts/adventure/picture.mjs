@@ -7,18 +7,13 @@
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { CLUE, abilityName, clueName, clueOf } from "./clue.mjs";
 import { beatsOf, listOf } from "./beats.mjs";
+import { esc, words } from "../text.mjs";
 
 /** @typedef {{clue: string, x: number, y: number, w: number, h: number}} Spot a box on the picture, in percent of its width and height */
 /** @typedef {{src: string, spots: Spot[]}} Picture */
 /** @typedef {Spot & {label: string, found: boolean}} SpotView */
 
-/**
- * @param {string} key
- * @param {Record<string, string>} [data]
- */
-const t = (key, data) => (data ? game.i18n?.format(`SOTS-EXTRAS.Picture.${key}`, data) : game.i18n?.localize(`SOTS-EXTRAS.Picture.${key}`)) ?? key;
-
-const esc = (/** @type {unknown} */ s) => foundry.utils.escapeHTML(String(s ?? ""));
+const t = words("Picture");
 
 /** A percentage kept inside the picture. */
 const pct = (/** @type {unknown} */ v) => Math.min(100, Math.max(0, Math.round(Number(v) * 10) / 10 || 0));

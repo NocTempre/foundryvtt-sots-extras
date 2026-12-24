@@ -3,14 +3,32 @@
  * on the scene, set by the GM in its settings, on the screen's notes, or from
  * the card a sorcerer's outward spend posts. The worst spend sets the stage;
  * a smaller one changes nothing. What each stage does, how it heals and what
- * cleansing costs are the GM's table.
+ * cleansing costs are the GM's table. The GM says who comes in, and it takes
+ * their Morale, once in a scene; the heroes pay between them to cleanse it, a
+ * stage at a time.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { getTable } from "./table-store.mjs";
+import { playerName, seatName } from "../adventure/scene-names.mjs";
+import { boardAsked } from "../sheet/board.mjs";
+import { boardHead, sumRow, whoField } from "../sheet/board-parts.mjs";
+import { save } from "../sheet/board-save.mjs";
+import { lacksTrack } from "../sheet/layout.mjs";
+import { ask } from "../sheet/rolls.mjs";
+import { bandNames, soakAgainst } from "./field.mjs";
+import { loseMorale, reaches } from "./frenzy.mjs";
+import { people } from "./hazards.mjs";
+import { setTable } from "./rules.mjs";
+import { askFor, onPaid, openFor } from "./spending.mjs";
+import { getTable, paletteColor, paletteIcon } from "./table-store.mjs";
+import { change, tell } from "./undo.mjs";
+import { onCard, onPress } from "../chat.mjs";
+import { esc, words } from "../text.mjs";
+import { whole as int } from "../numbers.mjs";
 
-const t = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Scar.${key}`, data) ?? key;
-const esc = (/** @type {string} */ s) => foundry.utils.escapeHTML(String(s));
-const int = (/** @type {unknown} */ v) => Math.max(0, Math.trunc(Number(v) || 0));
+/** The scene's flag for whom it has hurt since the table came, by a hero's id or a token's. */
+const HURT = "scarHurt";
+
+const t = words("Scar");
 const stages = () => getTable("corruptionStages");
 
 /** The stage a scene stands at, 0 for none. */
@@ -20,7 +38,7 @@ export const scarOf = (/** @type {any} */ scene) => int(scene?.getFlag(MODULE_ID
  * The table's row for a stage, its last for a stage past it.
  * @param {number} n
  */
-const rowOf = (n) => stages().filter((r) => int(String(r.stage).match(/\d+/)?.[0]) <= n).at(-1);
+const rowOf = (n) => /** @type {Record<string, any>|undefined} */ (stages().filter((r) => int(String(r.stage).match(/\d+/)?.[0]) <= n).at(-1));
 
 /**
  * A scene's scar as the GM's screen shows it; null while the stages are unset and the scene has none.
@@ -30,7 +48,15 @@ export function scarView(scene) {
   const n = scarOf(scene);
   if (!scene || (!n && !stages().length)) return null;
   const row = n ? rowOf(n) : null;
-  return { n, effect: String(row?.effect ?? ""), heals: String(row?.heals ?? ""), cleanse: String(row?.cleanse ?? "") };
+  return {
+    n,
+    effect: String(row?.effect ?? ""),
+    heals: String(row?.heals ?? ""),
+    cleanse: String(row?.cleanse ?? ""),
+    cleanses: row?.ability ? t("CleanseWith", { ability: String(row.ability) }) : t("Cleanse"),
+    enter: int(row?.loss) ? t(row?.lingers ? "Linger" : "Enter") : "",
+    ask: int(row?.cost) && row?.ability ? t("Ask") : "",
+  };
 }
 
 /**
@@ -38,6 +64,169 @@ export function scarView(scene) {
  * @param {number} n
  */
 export const setScar = (scene, n) => (int(n) ? scene.setFlag(MODULE_ID, "scar", int(n)) : scene.unsetFlag(MODULE_ID, "scar"));
+
+const form = (/** @type {string} */ label, /** @type {string} */ control) => `<div class="form-group"><label>${esc(label)}</label>${control}</div>`;
+const whole = (/** @type {string} */ name, /** @type {number} */ value) => `<input name="${name}" type="number" min="0" step="1" value="${value}">`;
+const head = (/** @type {any} */ scene, /** @type {number} */ n) => boardHead({ name: t("Place", { n }), who: seatName(scene), color: paletteColor("corruption"), icon: paletteIcon("corruption") });
+
+/**
+ * What the board would save on a stage's row of the table.
+ * @param {Record<string, any>} row
+ * @param {Record<string, string|number>} now the cells as the board has them
+ * @returns {import("../sheet/board-save.mjs").Saver[]}
+ */
+function saveRow(row, now) {
+  const changed = Object.entries(now).filter(([k, v]) => String(row[k] ?? "") !== String(v));
+  if (!changed.length) return [];
+  const label = words("Rules.Table.corruptionStages");
+  return [{
+    says: `${t("Place", { n: String(row.stage) })}: ${changed.map(([k, v]) => `${label(k)} ${v}`).join(", ")}`,
+    run: async () => {
+      await setTable("corruptionStages", stages().map((r) => (r.stage === row.stage ? { ...r, ...Object.fromEntries(changed) } : r)));
+      return {};
+    },
+  }];
+}
+
+/**
+ * What a stage takes from whoever comes in.
+ * @param {Record<string, any>} row
+ * @param {boolean} dark
+ */
+const lossOf = (row, dark) => int((dark && row.dark) || row.loss);
+
+/**
+ * The GM says who comes into a corrupted place, and it takes their Morale. A
+ * click takes the heroes it has not hurt this scene, a right click asks.
+ * @param {any} scene
+ */
+export async function enterScar(scene) {
+  const right = boardAsked();
+  const n = scarOf(scene);
+  if (!game.user?.isGM || !rowOf(n)) return;
+  // the Corruption is a stage less with each range from where the sorcerer stood
+  const names = bandNames();
+  const spots = Array.from({ length: Math.min(n, Math.max(1, names.length)) }, (_, i) => ({ stage: n - i, name: names[i] ?? "", row: /** @type {Record<string, any>} */ (rowOf(n - i) ?? {}) })).filter((x) => int(x.row.loss));
+  if (!spots.length) return;
+  // Foundry's own daylight and night are 0 and 1; in between, the GM says
+  const level = Number(scene.environment?.darknessLevel ?? 0);
+  const night = level > 0;
+  const asked = right || (level > 0 && level < 1 && Boolean(int(spots[0].row.dark)));
+  const hurt = scene.getFlag(MODULE_ID, HURT) ?? {};
+  // a hero is one person, with or without a token here; a foe's tokens are each their own
+  const idOf = (/** @type {{uuid: string, hero: any}} */ p) => String(p.hero?.id ?? p.uuid.split(".").at(-1));
+  const all = people().filter((p) => !lacksTrack(p.actor, "morale")).map((p) => ({ ...p, was: Boolean(hurt[idOf(p)]) }));
+  const some = all.some((p) => p.picked);
+  const crowd = all.map((p) => ({ id: p.uuid, name: p.name, img: p.img, on: !p.was && (some ? p.picked : Boolean(p.hero)), note: p.was ? t("Already1") : "" }));
+  if (!asked && !crowd.some((p) => p.on)) return void ui.notifications?.info(t("AllHurt"), { console: false });
+  const spotOf = (/** @type {Record<string, any>} */ got) => spots.find((x) => x.stage === Number(got.at)) ?? spots[0];
+  const start = lossOf(spots[0].row, night);
+  const got = /** @type {any} */ (await ask(
+    t("Place", { n }),
+    head(scene, n) +
+      sumRow({
+        title: t("Morale"),
+        start: form(t("At"), `<select name="at">${spots.map((x) => `<option value="${x.stage}">${esc(x.name ? t("Spot", { n: x.stage, range: x.name }) : t("Place", { n: x.stage }))}</option>`).join("")}</select>`),
+        pieces: `<div class="form-group" data-dark><label>${esc(t("Dark"))}</label><input type="checkbox" name="dark" ${night ? "checked" : ""}></div>`,
+        final: form(t("Loses"), whole("loss", start)),
+      }) +
+      `${form(t("Grit"), `<input type="checkbox" name="grit" ${spots[0].row.grit ? "checked" : ""}>`)}<p class="hint sots-scar-does"></p>${whoField(t("Who"), crowd)}`,
+    t("Go"),
+    {},
+    {
+      board: asked,
+      many: ["who"],
+      savers: (now) => { const { row } = spotOf(now); return saveRow(row, { [now.dark && int(row.dark) ? "dark" : "loss"]: int(now.loss) }); },
+      follow: (f) => {
+        const field = (/** @type {string} */ name) => /** @type {HTMLInputElement} */ (f.elements.namedItem(name));
+        const look = (/** @type {Event} */ event) => {
+          const from = /** @type {HTMLInputElement} */ (event.target)?.name ?? "";
+          const { row } = spotOf({ at: field("at").value });
+          if (from === "at") field("grit").checked = Boolean(row.grit);
+          if (from === "at" || from === "dark") field("loss").value = String(lossOf(row, field("dark").checked));
+          const dark = /** @type {HTMLElement|null} */ (f.querySelector("[data-dark]"));
+          if (dark) dark.hidden = !int(row.dark);
+          const says = f.querySelector(".sots-scar-does");
+          if (says) says.textContent = [row.lingers ? t("LingerDoes") : "", row.possess ? t("PossessDoes") : "", t("Once")].filter(Boolean).join(" ");
+        };
+        f.addEventListener("input", look);
+        look(new Event("open"));
+      },
+    },
+  ));
+  if (!got) return;
+  const spot = spotOf(got);
+  if (got.save) return save(null, saveRow(spot.row, { [got.dark && int(spot.row.dark) ? "dark" : "loss"]: int(got.loss) }));
+  const loss = int(got.loss);
+  const who = all.filter((p) => got.who.includes(p.uuid));
+  if (!who.length || !loss) return;
+  const place = playerName(scene);
+  /** @type {import("./undo.mjs").Change[]} */
+  const changes = [];
+  /** @type {string[]} */
+  const lines = [];
+  /** @type {(() => Promise<void>)[]} */
+  const asks = [];
+  for (const p of who) {
+    const soak = got.grit ? soakAgainst(p.actor, "morale", []) : 0;
+    const left = Math.max(0, loss - soak);
+    // one who may be possessed chooses first, on a card of their own
+    if (left && spot.row.possess && p.hero) asks.push(() => reaches(p.actor, place, left));
+    else if (left) changes.push(...(await loseMorale(p.actor, left)));
+    lines.push(t(left && spot.row.possess && p.hero ? "Chooses" : soak ? "LostGrit" : "Lost", { name: p.name, n: left, loss, grit: soak }));
+  }
+  changes.push(...(await change(scene, Object.fromEntries(who.map((p) => [`flags.${MODULE_ID}.${HURT}.${idOf(p)}`, true])))));
+  const at = [spot.name, got.dark && int(spot.row.dark) ? t("Dark") : ""].filter(Boolean).join(", ");
+  await tell(null, `<p><b>${esc(place)}</b>: ${esc(t("Place", { n: spot.stage }))}${at ? ` (${esc(at)})` : ""}</p><ul>${lines.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`, { changes });
+  for (const run of asks) await run();
+}
+
+/**
+ * The table has left the place, or its scene is over: it may hurt them again.
+ * @param {any} scene
+ */
+export async function leaveScar(scene) {
+  if (scene?.getFlag(MODULE_ID, HURT)) await scene.unsetFlag(MODULE_ID, HURT);
+}
+
+/**
+ * Asks the heroes for the points that cleanse a place by a stage: a click by the table, a right click by a board.
+ * @param {any} scene
+ */
+export async function cleanseScar(scene) {
+  const asked = boardAsked();
+  const n = scarOf(scene);
+  const row = rowOf(n);
+  if (!game.user?.isGM || !row) return;
+  const open = openFor((x) => x.kind === "scar" && x.scene === scene.id && x.stage === n);
+  if (open && !asked) return void ui.notifications?.info(t("Open"), { console: false });
+  const cells = (/** @type {Record<string, any>} */ got) => ({ ability: String(got.ability ?? "").trim(), cost: int(got.cost), least: int(got.least) });
+  const got = /** @type {any} */ (await ask(
+    t("Ask"),
+    `${head(scene, n)}${form(t("With"), `<input name="ability" type="text" value="${esc(row.ability ?? "")}">`)}${form(t("Cost"), whole("cost", int(row.cost)))}${form(t("LeastAt"), whole("least", int(row.least)))}`,
+    t("AskOk"),
+    {},
+    { board: asked, savers: (now) => saveRow(row, cells(now)) },
+  ));
+  if (!got) return;
+  const now = cells(got);
+  if (got.save) return save(null, saveRow(row, now));
+  if (!now.ability || !now.cost) return;
+  await askFor({ ability: now.ability, need: now.cost, least: now.least, what: t("ToCleanse", { name: playerName(scene), n, to: n - 1 }), then: { kind: "scar", scene: scene.id, stage: n } });
+}
+
+/**
+ * Enough was paid: the place is a stage better, unless it has grown worse since.
+ * @param {{scene: string, stage: number}} what
+ */
+async function cleansed({ scene: id, stage }) {
+  const scene = /** @type {any} */ (game.scenes?.get(id));
+  const n = scarOf(scene);
+  // a payment undone after the next stage was cleansed too leaves an older charge open: it is worth a stage still
+  if (!n || n > stage) return null;
+  const changes = await change(scene, { [`flags.${MODULE_ID}.scar`]: n - 1 });
+  return { changes, says: t(n > 1 ? "Eased" : "Clean", { name: playerName(scene), n: n - 1 }) };
+}
 
 /**
  * The scene's settings carry its stage, so it is set by hand there too.
@@ -58,22 +247,27 @@ function scarField(app, element) {
  */
 export const scarButton = (n) => (stages().length ? `<button type="button" data-sots-scar="${n}">${esc(t("Mark", { n }))}</button>` : "");
 
-/** @param {MouseEvent} event */
-async function onClick(event) {
-  const button = /** @type {HTMLElement} */ (event.target)?.closest?.("[data-sots-scar]");
-  if (!(button instanceof HTMLButtonElement) || button.disabled || !game.user?.isGM) return;
+/**
+ * @param {HTMLButtonElement} button
+ */
+async function onClick(button) {
+  if (!game.user?.isGM) return;
   // the table's scene is Foundry's active one
   const scene = game.scenes?.active;
   if (!scene) return void ui.notifications?.warn(t("NoScene"));
   const [was, n] = [scarOf(scene), int(button.dataset.sotsScar)];
   if (n > was) await setScar(scene, n);
-  ui.notifications?.info(t(n > was ? "Marked" : "Already", { name: scene.name, n: Math.max(n, was) }), { console: false });
+  ui.notifications?.info(t(n > was ? "Marked" : "Already", { name: seatName(scene), n: Math.max(n, was) }), { console: false });
 }
 
 export function registerScars() {
+  onPaid("scar", cleansed);
+  Hooks.on("updateScene", (/** @type {any} */ scene, /** @type {any} */ changed) => {
+    if (changed.active === false && game.users?.activeGM?.isSelf) void leaveScar(scene);
+  });
   Hooks.on("renderSceneConfig", (/** @type {any} */ app, /** @type {HTMLElement} */ element) => scarField(app, element));
-  Hooks.on("renderChatMessageHTML", (/** @type {any} */ _message, /** @type {HTMLElement} */ html) => {
+  onCard((_message, html) => {
     if (!game.user?.isGM) html.querySelector("[data-sots-scar]")?.remove();
   });
-  Hooks.once("ready", () => document.body.addEventListener("click", (event) => void onClick(event)));
+  onPress("[data-sots-scar]", onClick);
 }

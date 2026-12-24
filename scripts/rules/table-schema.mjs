@@ -6,9 +6,9 @@
  * Pure functions: a stored row is read through `rowOf`, written after `fits`.
  */
 
-/** The types a column may hold. */
+/** The types a column may hold; a link is the uuid of an imported Allegiance. */
 /** @type {readonly string[]} */
-export const COLUMN_TYPES = Object.freeze(["string", "text", "integer", "number", "boolean", "choice", "color", "list"]);
+export const COLUMN_TYPES = Object.freeze(["string", "text", "integer", "number", "boolean", "choice", "color", "link", "list"]);
 
 /** A colour as a cell holds it: `#rrggbb`. */
 const COLOR = /^#[0-9a-f]{6}$/iu;
@@ -29,7 +29,7 @@ const COLOR = /^#[0-9a-f]{6}$/iu;
  * @property {Record<string, string[]>} [choices] each choice column's allowed values
  * @property {Record<string, string[]>} [items] each list column's item specs
  * @property {number} [fixed] how many rows the table always has, each with a meaning of its own
- * @property {{icon: string, layout: "rows"|"bands", gm?: boolean}} [reference] shown as a quick reference panel: its icon, its rows as lines or as bands side by side, and whether only the GM has it
+ * @property {{icon: string, layout: "rows"|"bands", gm?: boolean, shows?: string[]}} [reference] shown as a quick reference panel: its icon, its rows as lines or as bands side by side, whether only the GM has it, and the columns it shows where that is not all
  * @property {Record<string, number[]>} [none] the rows, by place, a column has no cell in
  */
 
@@ -97,7 +97,8 @@ export function fits(column, value) {
   switch (column.type) {
     // text is a string of a sentence or more, edited in a box of its own lines
     case "string":
-    case "text": return typeof value === "string";
+    case "text":
+    case "link": return typeof value === "string";
     case "integer": return Number.isInteger(value);
     case "number": return typeof value === "number" && Number.isFinite(value);
     case "boolean": return typeof value === "boolean";

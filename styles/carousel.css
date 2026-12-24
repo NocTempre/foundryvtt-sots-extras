@@ -137,37 +137,29 @@
   filter: grayscale(1) brightness(0.6);
 }
 
-/* Health above Morale, in the palette's colours where the sheet sets them */
-.sots-extras.sots-carousel .sots-carousel-tracks {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  align-items: center;
-}
-
-.sots-extras.sots-carousel .sots-carousel-dots {
-  display: flex;
-  gap: 1px;
-}
-
-.sots-extras.sots-carousel .sots-carousel-dots i {
-  width: 0.3125rem;
-  height: 0.3125rem;
-  border-radius: 50%;
-  background: var(--sots-extras-health);
-}
-
-.sots-extras.sots-carousel .sots-carousel-dots.is-morale i {
-  background: var(--sots-extras-morale);
-}
-
-.sots-extras.sots-carousel .sots-carousel-dots i.is-empty {
-  background: var(--sots-extras-empty);
-}
-
 .sots-extras.sots-carousel .is-targeted .sots-carousel-face {
   outline: 2px dashed var(--sots-extras-on-night);
   outline-offset: 2px;
+}
+
+/* the GM's crosshair on each portrait, filled while aimed at */
+.sots-extras.sots-carousel .sots-carousel-target {
+  width: 1.75rem;
+  height: 1.5rem;
+  min-height: 0;
+  margin: 0.125rem 0;
+  padding: 0;
+  border: 1px solid var(--sots-extras-on-night);
+  border-radius: 2px;
+  background: var(--sots-extras-night-soft);
+  color: var(--sots-extras-on-night);
+  font-size: 0.875rem;
+}
+
+.sots-extras.sots-carousel .sots-carousel-target:hover,
+.sots-extras.sots-carousel .sots-carousel-target[aria-pressed="true"] {
+  background: var(--sots-extras-on-night);
+  color: var(--sots-extras-night);
 }
 
 .sots-extras.sots-carousel .sots-carousel-in {
@@ -187,6 +179,7 @@
 /* over the stage: the heroes, the card of whoever is up, the foes */
 .sots-extras.sots-carousel.is-large .sots-carousel-body {
   width: 100%;
+  overflow-y: auto;
   flex-direction: column;
   background: none;
   pointer-events: none;
@@ -202,10 +195,11 @@
   text-shadow: 0 1px 4px var(--sots-extras-night);
 }
 
+/* the card takes what the portraits beside it leave, up to its full width */
 .sots-extras.sots-carousel .sots-carousel-fight {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  gap: 0 1rem;
+  grid-template-columns: minmax(auto, 1fr) minmax(0, 33rem) minmax(auto, 1fr);
+  gap: 0 0.25rem;
   align-items: start;
   width: 100%;
 }
@@ -245,7 +239,7 @@
 /* the card: a page of the book, lit while its combatant is up */
 .sots-extras.sots-carousel .sots-carousel-turn.is-card {
   display: grid;
-  grid-template-columns: 10.5rem minmax(0, 1fr);
+  grid-template-columns: minmax(5.5rem, 10.5rem) minmax(19rem, 1fr);
   align-items: stretch;
   width: 32rem;
   max-width: 100%;
@@ -273,6 +267,8 @@
 
 .sots-extras.sots-carousel .sots-carousel-sheet {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: 0.375rem;
   align-content: start;
   padding: 0.625rem 0.875rem;
@@ -286,7 +282,7 @@
   align-items: baseline;
   margin: 0;
   border: 0;
-  color: var(--sots-extras-morale);
+  color: var(--sots-extras-c-hero, #6d8139);
 }
 
 .sots-extras.sots-carousel .is-foe .sots-carousel-sheet h3 {
@@ -315,7 +311,7 @@
 
 .sots-extras.sots-carousel .sots-carousel-sheet p > b {
   min-width: 4.25rem;
-  color: #6e1f17;
+  color: var(--sots-extras-c-ink, #6c1f17);
 }
 
 /* what they can do wraps beside its label */
@@ -326,9 +322,16 @@
   gap: 0.25rem 0.375rem;
 }
 
+/* the points an attack will spend, and the token that refills them */
+.sots-extras.sots-carousel .sots-carousel-points {
+  display: inline-flex;
+  gap: 0.25rem;
+  align-items: center;
+}
+
 /* the tracks, and beside them the sheet's box of Thresholds, Armor and Grit */
 .sots-extras.sots-carousel .sots-carousel-vitals {
-  --sots-extras-ink: #6e1f17;
+  --sots-extras-ink: var(--sots-extras-c-ink, #6c1f17);
   --sots-extras-text: #2b1a14;
 
   display: grid;
@@ -346,27 +349,27 @@
   --sots-extras-ink: var(--sots-extras-foe);
 }
 
-.sots-extras.sots-carousel .sots-carousel-sheet button {
+.sots-extras.sots-carousel .sots-carousel-sheet button:where(:not(.sots-stack *)) {
   width: auto;
   height: auto;
   min-height: 0;
   margin: 0;
   padding: 0.1875rem 0.5625rem;
-  border: 1px solid rgb(110 31 23 / 35%);
+  border: 1px solid color-mix(in srgb, var(--sots-extras-c-ink, #6c1f17) 35%, transparent);
   border-radius: 2px;
   background: #fbf6ec;
   color: #2b1a14;
   font: 600 0.9375rem/1.3 var(--sots-extras-serif);
 }
 
-.sots-extras.sots-carousel .sots-carousel-sheet button:hover {
-  border-color: #6e1f17;
+.sots-extras.sots-carousel .sots-carousel-sheet button:where(:not(.sots-stack *)):hover {
+  border-color: var(--sots-extras-c-ink, #6c1f17);
   background: #e4d8c6;
 }
 
 .sots-extras.sots-carousel .sots-carousel-sheet .sots-screen-go {
-  border-color: #6e1f17;
-  background: #6e1f17;
+  border-color: var(--sots-extras-c-ink, #6c1f17);
+  background: var(--sots-extras-c-ink, #6c1f17);
   color: #f8f1e4;
 }
 
@@ -377,7 +380,7 @@
 .sots-extras.sots-carousel .sots-carousel-sheet button:focus-visible,
 .sots-extras.sots-carousel .sots-carousel-in:focus-visible,
 .sots-extras.sots-carousel .sots-carousel-turn:focus-visible {
-  outline: 2px solid var(--sots-extras-live);
+  outline: 2px solid var(--sots-extras-focus, #b0650a);
   outline-offset: 1px;
   box-shadow: none;
 }
@@ -410,50 +413,19 @@
   line-height: 1.25rem;
 }
 
-.sots-extras.sots-carousel .sots-carousel-circles {
-  display: inline-flex;
-  gap: 0.1875rem;
-}
-
-.sots-extras.sots-carousel .sots-carousel-sheet .sots-carousel-circles button {
-  width: 1rem;
-  height: 1rem;
-  padding: 0;
-  border-color: var(--sots-extras-health);
-  border-radius: 50%;
-}
-
-.sots-extras.sots-carousel .sots-carousel-sheet .is-morale .sots-carousel-circles button {
-  border-color: var(--sots-extras-morale);
-}
-
-.sots-extras.sots-carousel .sots-carousel-sheet .sots-carousel-circles button.is-on {
-  background: var(--sots-extras-health);
-}
-
-.sots-extras.sots-carousel .sots-carousel-sheet .is-morale .sots-carousel-circles button.is-on {
-  background: var(--sots-extras-morale);
-}
-
-.sots-extras.sots-carousel .sots-carousel-sheet .sots-carousel-dots i {
-  width: 0.75rem;
-  height: 0.75rem;
-}
-
 .sots-extras.sots-carousel .sots-carousel-aim > span {
   display: grid;
   flex: 1;
 }
 
-/* what the one whose card it is stands in, and how far the others are */
+/* what the one whose card it is stands in */
 .sots-extras.sots-carousel .sots-carousel-field select,
-.sots-extras.sots-carousel .sots-carousel-field input[type="number"],
-.sots-extras.sots-carousel .sots-carousel-turn .sots-carousel-range {
+.sots-extras.sots-carousel .sots-carousel-field input[type="number"] {
   width: auto;
   max-width: 100%;
   height: 1.25rem;
   padding: 0 0.25rem;
-  border: 1px solid #6e1f17;
+  border: 1px solid var(--sots-extras-c-ink, #6c1f17);
   border-radius: 2px;
   background: #f8f1e4;
   color: #2b1a14;
@@ -461,16 +433,12 @@
   line-height: 1.125rem;
 }
 
-.sots-extras.sots-carousel .sots-carousel-turn .sots-carousel-range {
-  margin-top: 0.125rem;
-}
-
 .sots-extras.sots-carousel .sots-carousel-field input[type="number"] {
   width: 3rem;
 }
 
 .sots-extras.sots-carousel .sots-carousel-ward {
-  color: #f8f1e4;
+  color: var(--sots-extras-c-uses, #6fd8ee);
   font-size: 0.75rem;
   text-shadow: 0 1px 4px var(--sots-extras-night);
 }
@@ -496,15 +464,6 @@
 .sots-extras.sots-carousel.is-large .sots-carousel-side .sots-carousel-name {
   font-size: 1rem;
   text-shadow: 0 1px 4px var(--sots-extras-night);
-}
-
-.sots-extras.sots-carousel.is-large .sots-carousel-side .sots-carousel-dots i {
-  width: 0.4375rem;
-  height: 0.4375rem;
-}
-
-.sots-extras.sots-carousel.is-large .sots-carousel-side .sots-carousel-dots {
-  gap: 2px;
 }
 
 /* three or more on a side: smaller, over as many rows as it takes */
@@ -534,4 +493,22 @@
 
 .sots-extras.sots-carousel.is-large .sots-carousel-side:has(> :nth-child(3)) .sots-carousel-name {
   font-size: 0.875rem;
+}
+
+/* Foundry's combat tracker: the fight's name over it for the GM; for a player,
+   nobody hidden, which the system's own tracker lists all the same */
+.sots-extras-fight-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.5rem;
+  font-weight: 600;
+}
+
+.sots-extras-player .combat-tracker .combatant.hide,
+.sots-extras-fight-waits .combat-sidebar > *,
+.sots-extras-fight-waits .combat-sidebar .window-content > * {
+  display: none;
 }

@@ -1,7 +1,6 @@
 <section data-pane="cast" class="{{#unless (eq pane "cast")}}is-folded{{/unless}}">
   <h4>{{localize "SOTS-EXTRAS.Screen.Tool.cast"}}<button type="button" class="sots-screen-close" data-action="fold" aria-label="{{localize "SOTS-EXTRAS.Screen.Close"}}"><i class="fa-solid fa-xmark"></i></button></h4>
   <div class="sots-screen-scroll">
-    <button type="button" class="sots-screen-ready" data-action="ready" data-tooltip="{{localize "SOTS-EXTRAS.Dashboard.ReadyHint"}}">{{localize "SOTS-EXTRAS.Dashboard.Ready"}}</button>
     {{#if edit}}<section class="sots-scene-rail" data-sots-part="scene" {{#if edit}}data-scene-id="{{scene.id}}"{{/if}}>{{{edit.head}}}{{{edit.pane}}}</section>{{/if}}
   </div>
 </section>

@@ -1,0 +1,133 @@
+/** The rules docs/TABLES.md and docs/IP.md set for the game's values. */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import ts from "typescript";
+import { RULES } from "../../scripts/rules/schema.mjs";
+import { columnProblems, columnsOf } from "../../scripts/rules/table-schema.mjs";
+import { TABLES } from "../../scripts/rules/table-store.mjs";
+import { bare, breaches, filesIn, LANG, parse, read, walk } from "./source.mjs";
+
+const SCRIPTS = filesIn("scripts", ".mjs");
+const TABLE_FILES = filesIn("scripts/rules/tables", ".mjs");
+const KEYS = new Set(RULES.map((r) => r.key));
+const WORDS = LANG["SOTS-EXTRAS"].Rules;
+/** A page of a book, or the blank sheet; the module's own colours have none. */
+const PAGE = /^(?:(?:LF|SotS) p\. \d+|blank sheet)$/;
+
+/** @returns {boolean} whether an expression is written out: no names, no sums */
+const literal = (/** @type {ts.Expression} */ node) => {
+  const on = bare(node);
+  if (ts.isObjectLiteralExpression(on)) return on.properties.every((p) => ts.isPropertyAssignment(p) && literal(p.initializer));
+  if (ts.isArrayLiteralExpression(on)) return on.elements.every(literal);
+  return ts.isStringLiteral(on) || ts.isNumericLiteral(on) || on.kind === ts.SyntaxKind.TrueKeyword || on.kind === ts.SyntaxKind.FalseKeyword;
+};
+
+test("a table's file, named after it, is its declaration, written out, and holds no rows", () => {
+  assert.deepEqual(Object.entries(TABLES).map(([id, spec]) => [id, spec.id]).sort(), TABLE_FILES.map((f) => f.replace(/^.*\/|\.mjs$/g, "")).map((id) => [id, id]).sort());
+  for (const file of TABLE_FILES) {
+    const [only, ...more] = parse(file).statements;
+    assert.ok(only && !more.length && ts.isExportAssignment(only) && literal(only.expression), `${file} is more than one literal`);
+  }
+  const known = ["id", "page", "columns", "choices", "items", "fixed", "none", "reference"];
+  assert.deepEqual(Object.values(TABLES).flatMap((spec) => Object.keys(spec).filter((k) => !known.includes(k)).map((k) => `${spec.id}.${k}`)), []);
+});
+
+test("the schema says what each value is and where it is printed, never the value", () => {
+  assert.equal(KEYS.size, RULES.length, "a key is declared twice");
+  assert.deepEqual(RULES.flatMap((r) => Object.keys(r).filter((k) => !["key", "group", "page", "text", "row"].includes(k)).map((k) => `${r.key}.${k}`)), []);
+  assert.deepEqual(RULES.filter((r) => !PAGE.test(r.page)).map((r) => r.key), []);
+  assert.deepEqual(Object.values(TABLES).filter((s) => !["palette", "ownValues"].includes(s.id) && !PAGE.test(s.page ?? "")).map((s) => s.id), []);
+});
+
+test("the GM's form has words for every value, table, column and choice", () => {
+  /** @type {string[]} */
+  const missing = [];
+  const has = (/** @type {string} */ key) => {
+    const said = key.split(".").reduce((o, k) => o?.[k], WORDS);
+    if (typeof said !== "string" || !said) missing.push(key);
+  };
+  for (const { key, group } of RULES) {
+    has(`Value.${key}`);
+    has(`Group.${group}`);
+  }
+  for (const spec of Object.values(TABLES)) {
+    const columns = columnsOf(spec);
+    assert.deepEqual(columnProblems(columns), [], spec.id);
+    has(`Table.${spec.id}.Title`);
+    for (let r = 0; r < (spec.fixed ?? 0); r++) has(`Table.${spec.id}.Row${r}`);
+    for (const c of columns) {
+      if (c.type === "list") for (const key of ["Title", ...(c.items ?? []).map((i) => i.key)]) has(`Table.${spec.id}.${c.key}.${key}`);
+      else has(`Table.${spec.id}.${c.key}`);
+      for (const choice of c.choices ?? []) has(`Choice.${choice}`);
+    }
+  }
+  assert.deepEqual([...new Set(missing)], []);
+});
+
+test("a value the GM can type is one something reads", () => {
+  /** @type {Set<string>} */
+  const named = new Set();
+  /** @type {Set<string>} */
+  const endings = new Set();
+  for (const file of SCRIPTS.filter((f) => f !== "scripts/rules/schema.mjs")) {
+    walk(parse(file), (node) => {
+      if (ts.isIdentifier(node) || ts.isStringLiteralLike(node)) named.add(node.text);
+      // `${track}Test` reads both tracks' keys
+      if (ts.isTemplateExpression(node) && !node.head.text && node.templateSpans.length === 1) endings.add(String(node.templateSpans[0]?.literal.text));
+    });
+  }
+  const read = (/** @type {string} */ key) => named.has(key) || ["health", "morale"].some((track) => key.startsWith(track) && endings.has(key.slice(track.length)));
+  assert.deepEqual([...KEYS].filter((k) => !read(k)), []);
+});
+
+test("an automation asks only for values the schema has", () => {
+  /** @type {string[]} */
+  const unknown = [];
+  for (const file of SCRIPTS) {
+    walk(parse(file), (node) => {
+      if (!ts.isCallExpression(node) || node.expression.getText() !== "needs" || !node.arguments[0]) return;
+      const asked = bare(node.arguments[0]);
+      if (ts.isArrayLiteralExpression(asked)) for (const e of asked.elements) if (ts.isStringLiteralLike(e) && !KEYS.has(e.text)) unknown.push(`${file}: ${e.text}`);
+    });
+  }
+  assert.deepEqual(unknown, []);
+});
+
+test("a rules value left blank is off, never a number of the module's own", () => {
+  const stands = (/** @type {ts.Node} */ node) => {
+    if (!ts.isBinaryExpression(node) || ![ts.SyntaxKind.QuestionQuestionToken, ts.SyntaxKind.BarBarToken].includes(node.operatorToken.kind)) return false;
+    const right = bare(node.right);
+    const key = /\.(\w+)\)*$/.exec(node.left.getText())?.[1] ?? "";
+    return KEYS.has(key) && ts.isNumericLiteral(right) && right.text !== "0";
+  };
+  assert.deepEqual(breaches(SCRIPTS, stands), []);
+});
+
+test("no picture ships", () => {
+  const shipped = ["scripts", "styles", "templates", "lang", "fonts", "register"].flatMap((d) => filesIn(d));
+  assert.deepEqual(shipped.filter((f) => /\.(webp|png|jpe?g|gif|avif|svg|bmp|pdf)$/i.test(f)), []);
+  assert.deepEqual(filesIn("styles", ".css").filter((f) => /url\(\s*["']?data:/i.test(read(f))), []);
+});
+
+test("every page of a book is written where it can be a link: with the book's short name, out of tooltips and buttons", () => {
+  /** @type {[string, string][]} */
+  const says = [];
+  const gather = (/** @type {any} */ tree, /** @type {string} */ at) => {
+    for (const [k, v] of Object.entries(tree)) typeof v === "string" ? says.push([`${at}${k}`, v]) : gather(v, `${at}${k}.`);
+  };
+  gather(LANG, "");
+  const pages = says.filter(([, v]) => /\bpp?\.\s?[\d{]/.test(v));
+  assert.deepEqual(pages.filter(([, v]) => /(?<!\b(?:LF|SotS) )\bpp?\.\s?\d/.test(v)).map(([k]) => k), [], "pages without a book the importer knows");
+  /** @type {string[]} */
+  const hidden = [];
+  for (const file of [...filesIn("templates", ".hbs"), ...SCRIPTS]) {
+    const text = read(file);
+    const inside = [...text.matchAll(/(?:data-tooltip(?:-html|-text)?|aria-label|title|placeholder)="(?:[^"{$]|\{\{.*?\}\}|\$\{.*?\}|\{|\$)*"|<button\b.*?<\/button>|<option\b.*?<\/option>/gs)].map((m) => m[0]).join("\n");
+    if (/\bpp?\.\s?\d/.test(inside)) hidden.push(`${file}: a page typed in`);
+    for (const [key] of pages) {
+      const last = key.split(".").pop() ?? "";
+      if (inside.includes(`${key}'`) || inside.includes(`${key}"`) || (file.endsWith(".mjs") && new RegExp(String.raw`t\("(?:[\w.]+\.)?${last}"`).test(inside))) hidden.push(`${file}: ${key}`);
+    }
+  }
+  assert.deepEqual(hidden, [], "pages in a tooltip, a button or a choice, where no link can stand");
+});

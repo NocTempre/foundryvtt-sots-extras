@@ -24,45 +24,71 @@
  * Phase 0: values are entered, rolled and tracked; no rule effect is
  * automated. Rolls go through the system's own test and spend.
  */
-import { CIRCLES, GENDERS, INVESTIGATIVE, TALENT_CIRCLE, TRACKS, bubbles, circles, clickValue, hitTracks, routeFrom, routed, talentIn, trackCircles } from "./layout.mjs";
-import { ability, abilityKey, defaultRole, keysFor, roleOf } from "./abilities.mjs";
+import { CIRCLES, GENDERS, INVESTIGATIVE, TALENT_CIRCLE, TRACKS, bubbles, circles, clickValue, routeFrom, routed, talentIn, trackCircles, useCircles } from "./layout.mjs";
+import { ability, abilityKey, defaultRole, keysFor, roleOf, storedRole } from "./abilities.mjs";
 import { affliction, ails, isGear } from "./afflictions.mjs";
-import { isWorn, spheresLent, usesOf, wear, wearable, withWorn } from "../rules/worn.mjs";
-import { resistAffliction } from "../rules/ailments.mjs";
+import { ghostOffered, ghostRanksOf, playGhost } from "../rules/fate.mjs";
+import { openGrants } from "../rules/grants.mjs";
+import { freeNow, pickedTracks, setFree, trackChoice } from "../rules/sorcery-track.mjs";
+import { outOfPlay } from "../rules/options.mjs";
+import { effectChoices } from "../rules/effect-form.mjs";
+import { swap } from "../rules/effects.mjs";
+import { harmId } from "../rules/harm.mjs";
+import { effectField, inEffect, setEffect } from "../rules/in-effect.mjs";
+import { statNow } from "../rules/round-boost.mjs";
+import { isWorn, rollsOf, spheresLent, usesOf, wear, wearable, withWorn } from "../rules/worn.mjs";
+import { resistAffliction, takeAntidote } from "../rules/ailments.mjs";
+import { command } from "../rules/diseases.mjs";
+import { sayFaction } from "./buy.mjs";
 import { giveBack, recharge, sayUse, useUp } from "../rules/uses.mjs";
 import { glyphsOf } from "../rules/curses.mjs";
-import { callName, claimOwn, namesView } from "../rules/names.mjs";
+import { callName, namesView } from "../rules/names.mjs";
 import { addLine, changePage, heroPage, linesOf, makeJournal, removeLine, setLine } from "./hero-journal.mjs";
 import { add, isList, move, read, remove, update } from "./lists.mjs";
 import { groupAbilities, sortAfter } from "./groups.mjs";
-import { addTokens, changePartyPools, partyPools } from "./pools.mjs";
+import { addTokens, changePartyPools, otherPools, partyPools } from "./pools.mjs";
 import { RedrawsParts } from "./parts.mjs";
+import { landsOf } from "./lands.mjs";
+import { noteOwn } from "./threshold.mjs";
 import { inTurn, KeepsTyping, saidOnly } from "./writes.mjs";
 import { MODULE_ID, PACK } from "./pack.mjs";
-import { rollDamage, rollTest, spendInvestigative } from "./rolls.mjs";
+import { damageModifierOf } from "./cards.mjs";
+import { boardAsked, lessStack, planShown } from "./board.mjs";
+import { hideWeapon, pickPocket, rollDamage, rollTest, spendInvestigative } from "./rolls.mjs";
 import { healWith } from "../rules/healing.mjs";
-import { heroBands } from "../rules/band-watch.mjs";
+import { bandName, heroBands } from "../rules/band-watch.mjs";
 import { rulesValues } from "../rules/rules.mjs";
 import { getTable, paletteColor, RULES_SETTING } from "../rules/table-store.mjs";
 import { bandOf, edgesOf } from "../rules/bands.mjs";
-import { spendAdvance, spendsOffered } from "./advance.mjs";
-import { advancement, lifestyleLevels, wealthOf } from "./homes.mjs";
-import { pointsFor, tally } from "./build.mjs";
-import { startFrom, templates } from "./templates.mjs";
+import { advanceRow, spendAdvance, spendsOffered } from "./advance.mjs";
+import { temporaryOf } from "./temporary.mjs";
+import { advancement } from "./homes.mjs";
+import { sorceryRanks, countsOf, professionOf, typeProfession } from "./hero-build.mjs";
+import { LIFE_ACTIONS, lifeContext, listenLife } from "./lifestyle.mjs";
+import { factionLink, factionsFor } from "./factions.mjs";
+import { hasTag } from "../rules/fight-math.mjs";
+import { reload, toLoad } from "../rules/loading.mjs";
 import { giveOrigin, isOrigin } from "./origin.mjs";
-import { claimRefresh } from "../rules/refresh.mjs";
-import { noteOf as pageNote, noteUnder, refNote } from "./notes.mjs";
-import { PRESET } from "../gumshoe/preset.mjs";
+import { takeShown, takeToken } from "../rules/refresh.mjs";
+import { noteOf as pageNote, noteUnder, ownNote, refNote } from "./notes.mjs";
 import { copyOf, isAbilityItem, weaponOf } from "./ability-item.mjs";
-import { abilityGroups, giveTableBlanks, groupColor } from "./ability-groups.mjs";
-import { pickPortrait } from "./art-picker.mjs";
+import { bestBonus, bestIcon } from "./best-thing.mjs";
+import { abilityGroups, giveTableBlanks, groupColor, groupOf } from "./ability-groups.mjs";
+import { onPortrait } from "./art-picker.mjs";
 import { CLUE } from "../adventure/clue.mjs";
 import { foundClues, giveClue, takeClue } from "../adventure/found.mjs";
 import { byScene } from "../adventure/found-list.mjs";
 import { adventures, sceneDocs } from "../adventure/scenes.mjs";
+import { seatName } from "../adventure/scene-names.mjs";
 import { scaled, sizeForFont } from "./scale.mjs";
+import { holdForm } from "./lock.mjs";
+import { boardHead } from "./board-parts.mjs";
+import { onLinkSame, openSame, sameView } from "./same-person.mjs";
+import { esc, words } from "../text.mjs";
+import { int, whole } from "../numbers.mjs";
+import { postCard } from "../chat.mjs";
 
-const t = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Sheet.${key}`, data) ?? key;
+const t = words("Sheet");
 const SHEET = "sheet";
 
 /**
@@ -81,15 +107,15 @@ export function abilitiesByKey(actor) {
 }
 
 /**
- * The colour of what an Ancestry grants a hero, which its dots take in place
- * of their group's: empty for every other ability.
+ * The colour an ability's dots take in place of their group's: Corruption's
+ * own, and what an Ancestry grants a hero; empty for every other ability.
  * @param {any} actor
  * @returns {(item: any, key: string) => string}
  */
 export function grantedColors(actor) {
   const origin = actor.items.find(isOrigin);
   const granted = new Set(origin?.system.kind === "ancestry" ? origin.system.abilities : []);
-  return (item, key) => ([key, item.getFlag(MODULE_ID, "source"), item._stats?.compendiumSource, item._stats?.duplicateSource].some((x) => x && granted.has(x)) ? paletteColor("ancestry") : "");
+  return (item, key) => (roleOf(item, MODULE_ID).corruption ? paletteColor("corruption") : [key, item.getFlag(MODULE_ID, "source"), item._stats?.compendiumSource, item._stats?.duplicateSource].some((x) => x && granted.has(x)) ? paletteColor("ancestry") : "");
 }
 
 /**
@@ -104,25 +130,6 @@ export function quickTrack(key, pool) {
 
 /** @param {any} item */
 const numbers = (item) => ({ rating: Number(item?.system.rating ?? 0), pool: Number(item?.system.pool ?? 0) });
-
-/**
- * @param {unknown} value
- * @param {number} length
- * @param {() => any} blank
- */
-const padded = (value, length, blank) => Array.from({ length }, (_, i) => (Array.isArray(value) && value[i] != null ? value[i] : blank()));
-
-/**
- * The system keeps the occupation as a personal detail item (slot -1) named
- * after the preset's label until it is typed; the sheet shows it blank then.
- * @param {any} actor
- * @returns {any}
- */
-const occupation = (actor) => actor.items.find((/** @type {any} */ i) => i.type === "personalDetail" && i.system.slotIndex === -1);
-const professionOf = (/** @type {any} */ actor) => {
-  const name = occupation(actor)?.name ?? "";
-  return name === PRESET.occupationLabel ? "" : name;
-};
 
 /** The drag data type of a list row moved by its grip. */
 const ENTRY_DRAG = "SotsExtrasEntry";
@@ -144,11 +151,72 @@ function talentOf(item) {
   return found?.system && isAbilityItem(found, "talent") ? found : null;
 }
 
+/**
+ * A hero's abilities of one type, wherever they came from, less those an optional rule takes out; Health and Morale are the tracks.
+ * @param {any} actor
+ * @param {"investigativeAbility"|"generalAbility"} type
+ * @returns {any[]}
+ */
+const placed = (actor, type) =>
+  actor.items
+    .filter((/** @type {any} */ i) => i.type === type && !i.system.linkToResource && !outOfPlay(i))
+    .map((/** @type {any} */ item) => ({ id: item.id, name: item.name, category: groupOf(item), sort: Number(item.sort ?? 0), key: abilityKey(item, MODULE_ID) || item.id, isNew: item.name === t("NewAbility"), temporary: Boolean(temporaryOf(item)), item, ...numbers(item) }));
+
+/**
+ * The Talent of a General ability: its name, whether it is open, and what
+ * using it does, which depends on the ability.
+ * @param {any} item
+ * @param {string} gender the hero's, for a Talent named by it
+ */
+function talentView(item, gender) {
+  // the Talent's name is the system's unlock, as the GM edits it; a linked Talent item gives its page
+  const name = talentIn(String(item.system.unlocks?.[0]?.description || ability(abilityKey(item, MODULE_ID))?.talent || ""), gender);
+  if (!name) return null;
+  const role = roleOf(item, MODULE_ID);
+  // the Talent's circle: the rules' rank, else the rank the ability item keeps
+  const at = Number(rulesValues().talentRank ?? item.system.unlocks?.[0]?.rating ?? TALENT_CIRCLE);
+  const open = numbers(item).rating >= at;
+  const use = role.talentUse === "dodge" ? "card" : role.talentUse === "heal" || role.talentUse === "pocket" ? role.talentUse : role.hurts.length > 0 ? "attack" : "announce";
+  const hint = open ? t(`Talent.${use}`) : t("Talent.At", { ability: item.name, n: String(at) });
+  return { id: item.id, name, ability: item.name, note: refNote(talentOf(item)?.system?.ref) ?? noteUnder(item, name) ?? null, at, open, use, rolls: use === "attack" || use === "pocket", usable: open && use !== "card", hint, label: `${name}: ${hint}` };
+}
+
+/**
+ * The small view of a hero, over the hotbar and as the shrunk sheet: Health
+ * and Morale with the band each is in, and the trained abilities, each open
+ * Talent beside its own.
+ * @param {any} actor
+ */
+export function smallView(actor) {
+  const byKey = abilitiesByKey(actor);
+  const granted = grantedColors(actor);
+  const gender = String(actor.getFlag(MODULE_ID, SHEET)?.gender ?? "");
+  const trained = (/** @type {"investigativeAbility"|"generalAbility"} */ type, /** @type {string[]} */ groups) =>
+    groupAbilities(placed(actor, type), groups).flatMap((g) => g.rows).filter((r) => r.rating > 0).map((r) => {
+      const talent = type === "generalAbility" ? talentView(r.item, gender) : null;
+      return { id: r.id, name: r.name, plan: planShown(r.item), take: takeShown(r.item), talent: talent?.open ? talent : null, color: granted(r.item, r.key) || groupColor(r.category), circles: lessStack(r.item, circles(r.rating, r.rating, r.pool)).map((c) => ({ ...c, ghost: c.n <= ghostRanksOf(r.item) })) };
+    });
+  return {
+    actor: { name: actor.name, img: actor.img },
+    tracks: TRACKS.filter(({ key }) => byKey.has(key)).map(({ name, key }) => {
+      const track = /** @type {"health"|"morale"} */ (key);
+      const { pool } = numbers(byKey.get(key));
+      const edges = edgesOf(getTable(`${track}Bands`));
+      return { name, key, id: byKey.get(key).id, pool, color: paletteColor(key), bubbles: quickTrack(key, pool), band: edges ? bandName(track, bandOf(pool, edges)) : "", bands: edges ? getTable(`${track}Bands`).map((_, i) => bandName(track, i)) : [] };
+    }),
+    investigative: trained("investigativeAbility", abilityGroups("investigative").map((g) => g.name)),
+    general: trained("generalAbility", ["General"]),
+  };
+}
+
 /** The client setting that picks the hero sheet's layout: page tabs, or the full printed page. */
 export const LAYOUT = "sheetLayout";
 
 /** The client setting that holds the heroes this user keeps shrunk to the mini view, by actor id. */
 export const MINI = "sheetMini";
+
+/** The shrunk sheet's width in pixels, at Foundry's own font size. */
+const SMALL_WIDTH = 762;
 
 /** @returns {Record<string, boolean>} */
 function minis() {
@@ -169,16 +237,16 @@ function fullSheet() {
 }
 
 /**
- * A scene's name for a found clue's heading: the adventure's Scene, else its number.
+ * A scene's name for a found clue's heading, as this seat may read it: the adventure's Scene, else its number.
  * @param {string} book
  * @param {number|null} n
  */
 function sceneTitle(book, n) {
-  const f = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Found.${key}`, data) ?? key;
+  const f = words("Found");
   if (n === null) return f("NoScene");
   const journal = adventures().find((/** @type {any} */ j) => String(j.getFlag(MODULE_ID, "adventure")) === book);
   const scene = journal ? sceneDocs(journal).find((/** @type {any} */ x) => Number(x.getFlag(MODULE_ID, "adventure")?.n) === n) : null;
-  return scene ? String(scene.name) : f("Scene", { n: String(n) });
+  return scene ? seatName(scene) : f("Scene", { n: String(n) });
 }
 
 /** @returns {string[]} */
@@ -200,8 +268,8 @@ const { ActorSheetV2 } = foundry.applications.sheets;
 function usesView(item) {
   const u = usesOf(item);
   if (!u) return null;
-  const say = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Uses.${key}`, data) ?? key;
-  return { left: u.left, spent: !u.ready, label: say(u.ready || !u.left ? "Left" : "LeftRests", { n: u.left, most: u.most }), recharge: u.used && (u.price || u.each) ? say("RechargeHint", { item: item.name, n: u.price || 1 }) : "" };
+  const say = words("Uses");
+  return { dots: useCircles(u.most, u.left), rests: !u.ready && u.left > 0, label: say(u.ready || !u.left ? "Left" : "LeftRests", { n: u.left, most: u.most }), recharge: u.used && (u.price || u.each) ? say("RechargeHint", { item: item.name, n: u.price || 1 }) : "" };
 }
 
 /**
@@ -215,6 +283,28 @@ function weaponLine(weapon) {
   return { id: String(weapon.id), label: `${weapon.name} ${n < 0 ? n : `+${n}`}` };
 }
 
+/** What is set while the character is edited, and only read at any other time: the hero's own form, not what play spends and marks. */
+const FORM = [
+  "input[name=name], .sots-origin, .sots-statbox input, [data-action=iconic], [data-action=pickTrack]",
+  "[data-list=profession], [data-list=ability][data-field=rating], [data-list=ability][data-field=pool], [data-list=ability][data-field=min]",
+  "[data-list=gear], [data-list=spheres], [data-list=languages], [data-list=best], [data-list=advances], [data-list=changes], [data-list=allegiances], [data-list=buckets]:not([data-field=value])",
+  ...["trueName", "gender", "adjectives", "advanceEarned", "learned"].map((name) => `[name="flags.${MODULE_ID}.sheet.${name}"]`),
+].join(", ");
+
+/** What is set while the sheet itself is edited, beside the fields drawn for that alone. */
+const SHEET_FORM = "[data-list=groupName]";
+
+/** @typedef {"character"|"sheet"|""} Editing what an open hero sheet lets its user set: the hero, the sheet itself, or nothing while playing */
+
+/** The most ranks an Investigative ability may have without the GM's word: its own, else the rules'; null while neither says. */
+const capOf = (/** @type {any} */ item) => item.getFlag(MODULE_ID, "cap") ?? rulesValues().investigativeCap ?? null;
+
+/** What a hero hides a weapon with. */
+const stealthOf = (/** @type {any} */ actor) => actor.items.find((/** @type {any} */ i) => i.type === "generalAbility" && abilityKey(i, MODULE_ID) === "stealth");
+
+/** The lists whose rows are typed in place: their + and Enter give a new line to type on. */
+const TYPED = "[data-action=addEntry], [data-action=addGear], [data-action=addCorruption]";
+
 export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(ActorSheetV2))) {
   /**
    * Wraps an action so a sheet the user may only view does nothing.
@@ -225,6 +315,100 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
     return async function (event, target) {
       if (this.isEditable) await fn.call(this, event, target);
     };
+  }
+
+  /**
+   * Wraps an action that sets what the hero is: it does nothing unless the character is being edited.
+   * @param {(this: HeroSheet, event: PointerEvent, target: HTMLElement) => Promise<void>} fn
+   */
+  static shape(fn) {
+    return HeroSheet.guard(async function (event, target) {
+      if (this.editing === "character") await fn.call(this, event, target);
+    });
+  }
+
+  /**
+   * Wraps an action that sets what the sheet holds: it does nothing unless the sheet is being edited.
+   * @param {(this: HeroSheet, event: PointerEvent, target: HTMLElement) => Promise<void>} fn
+   */
+  static layout(fn) {
+    return HeroSheet.guard(async function (event, target) {
+      if (this.editing === "sheet") await fn.call(this, event, target);
+    });
+  }
+
+  /**
+   * One of the Lifestyle tab's buttons.
+   * @param {keyof typeof LIFE_ACTIONS} name
+   */
+  static life(name) {
+    return HeroSheet.guard(async function (_event, target) {
+      await LIFE_ACTIONS[name](this, target);
+    });
+  }
+
+  /** @type {Editing} this window's own: nobody else's sheet of the hero turns with it */
+  #editing = "";
+
+  /** What this window lets its user set. */
+  get editing() {
+    return this.isEditable ? this.#editing : "";
+  }
+
+  /**
+   * Turns to one kind of editing, or back to playing.
+   * @param {Editing} what
+   */
+  async edit(what) {
+    this.#editing = what;
+    // the small view has nothing to set
+    if (what && minis()[String(this.document.id)]) await HeroSheet.#onToggleMini.call(this);
+    await this.render();
+  }
+
+  /** A sheet opens for playing; a hero nobody has given a rank yet opens to be made. */
+  /** @override */
+  _configureRenderOptions(options) {
+    super._configureRenderOptions(options);
+    if (options.isFirstRender) this.#editing = /** @type {any} */ (this.document).items.some((/** @type {any} */ i) => Number(i.system.rating) > 0) ? "" : "character";
+  }
+
+  /** The list a new line was asked for, and how many it had: the line is typed on once it is drawn. */
+  /** @type {{add: string, rows: number}|null} */
+  #typeOn = null;
+
+  /** @param {Element} button a list's + */
+  static #rowsBy(button) {
+    return [...(button.parentElement?.querySelectorAll(":scope > .sots-entry input[type=text], :scope > [data-entry] input[type=text]") ?? [])].filter((el) => el.closest("[data-entry], [data-gear]"));
+  }
+
+  /** @param {HTMLElement} button a list's + */
+  #willType(button) {
+    if (!button.matches(TYPED)) return;
+    const list = button.dataset.list;
+    this.#typeOn = { add: `[data-action=${button.dataset.action}]${list ? `[data-list="${list}"]` : ""}`, rows: HeroSheet.#rowsBy(button).length };
+  }
+
+  /** The new line takes the focus, so gear, Spheres and the rest are typed one after another. */
+  #typeNew() {
+    const button = this.#typeOn ? this.element.querySelector(this.#typeOn.add) : null;
+    const rows = button ? HeroSheet.#rowsBy(button) : [];
+    if (!this.#typeOn || rows.length <= this.#typeOn.rows) return;
+    this.#typeOn = null;
+    const input = /** @type {HTMLInputElement} */ (rows.at(-1));
+    input.focus();
+    input.select();
+  }
+
+  /** Holds still what this window is not editing; what play changes it by still shows. */
+  #holdForm() {
+    const { element, isEditable, editing } = this;
+    holdForm({ element, isEditable, locked: editing !== "character" }, FORM);
+    holdForm({ element, isEditable, locked: editing !== "sheet" }, SHEET_FORM);
+    element.classList.toggle("is-locked", !editing);
+    element.classList.toggle("is-playing", !editing);
+    for (const what of ["character", "sheet"]) element.classList.toggle(`is-editing-${what}`, editing === what);
+    for (const el of /** @type {NodeListOf<HTMLElement>} */ (element.querySelectorAll(".sots-handle"))) el.draggable = editing === (el.closest(".sots-row, .sots-grow-row") ? "sheet" : "character");
   }
 
   /**
@@ -250,25 +434,32 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       damage: HeroSheet.guard(HeroSheet.#onDamage),
       openWeapon: HeroSheet.#onOpenWeapon,
       addAbilities: HeroSheet.guard(HeroSheet.#onAddAbilities),
-      addAbility: HeroSheet.guard(HeroSheet.#onAddAbility),
-      removeAbility: HeroSheet.guard(HeroSheet.#onRemoveAbility),
+      addAbility: HeroSheet.layout(HeroSheet.#onAddAbility),
+      removeAbility: HeroSheet.layout(HeroSheet.#onRemoveAbility),
       mark: HeroSheet.guard(HeroSheet.#onMark),
+      pickTrack: HeroSheet.shape(HeroSheet.#onPickTrack),
+      endFree: HeroSheet.guard(HeroSheet.#onEndFree),
       partyPool: HeroSheet.#onPartyPool,
       addPartyPool: HeroSheet.#onAddPartyPool,
       removePartyPool: HeroSheet.#onRemovePartyPool,
       allegiance: HeroSheet.guard(HeroSheet.#onAllegiance),
       owed: HeroSheet.guard(HeroSheet.#onOwed),
-      addEntry: HeroSheet.guard(HeroSheet.#onAddEntry),
-      removeEntry: HeroSheet.guard(HeroSheet.#onRemoveEntry),
-      addCorruption: HeroSheet.guard(HeroSheet.#onAddCorruption),
-      removeCorruption: HeroSheet.guard(HeroSheet.#onRemoveCorruption),
-      addGear: HeroSheet.guard(HeroSheet.#onAddGear),
-      removeGear: HeroSheet.guard(HeroSheet.#onRemoveGear),
+      addEntry: HeroSheet.shape(HeroSheet.#onAddEntry),
+      removeEntry: HeroSheet.shape(HeroSheet.#onRemoveEntry),
+      addCorruption: HeroSheet.shape(HeroSheet.#onAddCorruption),
+      removeCorruption: HeroSheet.shape(HeroSheet.#onRemoveCorruption),
+      addGear: HeroSheet.shape(HeroSheet.#onAddGear),
+      removeGear: HeroSheet.shape(HeroSheet.#onRemoveGear),
       openLink: HeroSheet.#onOpenLink,
-      portrait: HeroSheet.guard(HeroSheet.#onPortrait),
+      portrait: HeroSheet.guard(onPortrait),
+      endEffect: HeroSheet.guard(HeroSheet.#onEndEffect),
       clearLasting: HeroSheet.guard(HeroSheet.#onClearLasting),
-      claimPool: HeroSheet.guard(HeroSheet.#onClaimPool),
+      takeToken: HeroSheet.guard(HeroSheet.#onTakeToken),
       spendAdvance: HeroSheet.guard(HeroSheet.#onSpendAdvance),
+      playGhost: HeroSheet.#onPlayGhost,
+      openSame,
+      linkSame: onLinkSame,
+      grant: HeroSheet.#onGrant,
       fold: HeroSheet.#onFold,
       bucket: HeroSheet.guard(HeroSheet.#onBucket),
       refillBucket: HeroSheet.guard(HeroSheet.#onRefillBucket),
@@ -276,34 +467,47 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       openClue: HeroSheet.#onOpenClue,
       takeClue: HeroSheet.#onTakeClue,
       openJournal: HeroSheet.#onOpenJournal,
-      unlinkJournal: HeroSheet.guard(HeroSheet.#onUnlinkJournal),
+      unlinkJournal: HeroSheet.shape(HeroSheet.#onUnlinkJournal),
       makeJournal: HeroSheet.guard(HeroSheet.#onMakeJournal),
       toggleLayout: HeroSheet.#onToggleLayout,
+      doneEditing: HeroSheet.guard(async function () { await this.edit(""); }),
+      editCharacter: HeroSheet.guard(async function () { await this.edit("character"); }),
+      editSheet: HeroSheet.guard(async function () { await this.edit("sheet"); }),
       toggleMini: HeroSheet.#onToggleMini,
+      openFull: HeroSheet.#onOpenFull,
+      step: HeroSheet.guard(HeroSheet.#onStep),
       openImporter: HeroSheet.#onOpenImporter,
       openRules: HeroSheet.#onOpenRules,
       talent: HeroSheet.guard(HeroSheet.#onTalent),
-      iconic: HeroSheet.guard(HeroSheet.#onIconic),
+      iconic: HeroSheet.shape(HeroSheet.#onIconic),
       openOrigin: HeroSheet.#onOpenOrigin,
       stage: HeroSheet.guard(HeroSheet.#onStage),
       takePoison: HeroSheet.guard(HeroSheet.#onTakePoison),
       resist: HeroSheet.#onResist,
+      command: HeroSheet.#onCommand,
       unsettle: HeroSheet.guard(HeroSheet.#onUnsettle),
+      antidote: HeroSheet.guard(HeroSheet.#onAntidote),
       reload: HeroSheet.guard(HeroSheet.#onReload),
+      hide: HeroSheet.guard(HeroSheet.#onHide),
       wear: HeroSheet.guard(HeroSheet.#onWear),
       use: HeroSheet.guard(HeroSheet.#onUse),
       recharge: HeroSheet.guard(HeroSheet.#onRecharge),
-      startFrom: HeroSheet.guard(HeroSheet.#onStartFrom),
-      removeOrigin: HeroSheet.guard(HeroSheet.#onRemoveOrigin),
+      removeOrigin: HeroSheet.shape(HeroSheet.#onRemoveOrigin),
       callName: HeroSheet.guard(HeroSheet.#onCallName),
-      claimOwn: HeroSheet.guard(HeroSheet.#onClaimOwn),
+      lifeLevel: HeroSheet.life("lifeLevel"),
+      lifeLive: HeroSheet.life("lifeLive"),
+      lifeAsk: HeroSheet.life("lifeAsk"),
+      lifeSpend: HeroSheet.life("lifeSpend"),
+      lifePrice: HeroSheet.life("lifePrice"),
+      lifeRepute: HeroSheet.life("lifeRepute"),
+      lifePile: HeroSheet.life("lifePile"),
     },
   };
 
   /** The frame, then what it holds: a change redraws only the parts that show it (parts.mjs). */
   static PARTS = {
     sheet: { template: `modules/${MODULE_ID}/templates/hero-sheet.hbs`, scrollable: ["", ".sots-tabs-body"] },
-    ...Object.fromEntries(["who", "tracks", "investigative", "general", "side", "buckets", "advance", "build", "gear", "spheres", "afflictions", "glyphs", "clues", "description", "corruption", "names", "journal"].map((id) => [id, { template: `modules/${MODULE_ID}/templates/hero-${id}.hbs` }])),
+    ...Object.fromEntries(["who", "tracks", "effects", "investigative", "general", "side", "buckets", "gear", "spheres", "afflictions", "glyphs", "clues", "description", "corruption", "names", "journal", "lifestyle"].map((id) => [id, { template: `modules/${MODULE_ID}/templates/hero-${id}.hbs` }])),
   };
 
   /** The page tabs under the sheet's fixed top; the full layout shows every page at once. */
@@ -313,6 +517,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       tabs: [
         { id: "abilities", label: "SOTS-EXTRAS.Sheet.Tab.abilities" },
         { id: "inventory", label: "SOTS-EXTRAS.Sheet.Tab.inventory" },
+        { id: "lifestyle", label: "SOTS-EXTRAS.Sheet.Tab.lifestyle" },
         { id: "journal", label: "SOTS-EXTRAS.Sheet.Tab.journal" },
       ],
     },
@@ -320,26 +525,22 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
 
   /** @override */
   async _prepareContext(options) {
+    if (options.isFirstRender) HeroSheet.#opening.add(this);
     const context = await super._prepareContext(options);
     const actor = /** @type {any} */ (this.document);
     const byKey = abilitiesByKey(actor);
     const sheet = actor.getFlag(MODULE_ID, SHEET) ?? {};
     // the hero's origin item, a copy of a Profession or Ancestry the GM keeps (origin.mjs)
     const originItem = actor.items.find(isOrigin);
-    // every ability the hero has, wherever it came from; Health and Morale are the tracks
-    const placed = (/** @type {string} */ type) =>
-      actor.items
-        .filter((/** @type {any} */ i) => i.type === type && !i.system.linkToResource)
-        .map((/** @type {any} */ item) => ({ id: item.id, name: item.name, category: String(item.system.categoryId ?? ""), sort: Number(item.sort ?? 0), key: abilityKey(item, MODULE_ID) || item.id, isNew: item.name === t("NewAbility"), item, ...numbers(item) }));
     // what an Ancestry grants stays in its own group, its dots in the Ancestry's colour
     const grantedOf = grantedColors(actor);
     const grantedColor = (/** @type {any} */ r) => grantedOf(r.item, r.key);
     // an ability with no reminder yet says where one comes from
-    const unread = `<p class="sots-note-empty">${foundry.utils.escapeHTML(t("NoNote"))}</p>`;
+    const unread = `<p class="sots-note-empty">${esc(t("NoNote"))}</p>`;
     // an ability with no key plays no part in the rules: its tip says how to give it one
-    const keyless = `<p class="sots-note-empty">${foundry.utils.escapeHTML(t("Role.Keyless"))}</p>`;
-    const noteOf = (/** @type {any} */ r) => pageNote(r.item) ?? (r.key === r.id ? keyless : unread);
-    const investigative = placed("investigativeAbility").map((r) => ({ ...r, notes: noteOf(r) }));
+    const keyless = `<p class="sots-note-empty">${esc(t("Role.Keyless"))}</p>`;
+    const noteOf = (/** @type {any} */ r) => pageNote(r.item) ?? ownNote(r.item) ?? (temporaryOf(r.item) ? `<p class="sots-note-empty">${esc(game.i18n?.localize("SOTS-EXTRAS.Temporary.Title") ?? "")}</p>` : r.key === r.id ? keyless : unread);
+    const investigative = placed(actor, "investigativeAbility").map((r) => ({ ...r, notes: noteOf(r) }));
     const folded = new Set(foldedGroups());
     // the groups in the order the ability groups table keeps (the blank sheet's, until the GM changes it)
     const placedIn = /** @type {{group: string, printed: boolean, rows: any[]}[]} */ (groupAbilities(investigative, abilityGroups("investigative").map((g) => g.name)));
@@ -352,38 +553,34 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       // a group of the hero's own (an Ancestry's) takes the palette's Ancestry colour
       color: groupColor(g.group) || (g.printed ? "" : paletteColor("ancestry")),
       type: "investigativeAbility",
-      rows: g.rows.map(({ item, ...r }) => ({ ...r, color: grantedColor({ ...r, item }), attacks: roleOf(item, MODULE_ID).hurts.length > 0, circles: circles(CIRCLES.investigative, r.rating, r.pool) })),
+      rows: g.rows.map(({ item, ...r }) => ({ ...r, color: grantedColor({ ...r, item }), attacks: roleOf(item, MODULE_ID).hurts.length > 0, cap: capOf(item), over: capOf(item) !== null && r.rating > capOf(item), circles: circles(Math.max(CIRCLES.investigative, r.rating), r.rating, r.pool) })),
     }));
-    const generalItems = placed("generalAbility").map((r) => ({ ...r, category: "General" }));
+    const generalItems = placed(actor, "generalAbility");
     const general = /** @type {any[]} */ (groupAbilities(generalItems, ["General"])[0].rows).map(({ item, ...r }) => {
-      // the Talent's name is the system's unlock, as the GM edits it; a linked Talent item gives its page
-      const linked = talentOf(item);
-      const name = talentIn(String(item.system.unlocks?.[0]?.description || ability(r.key)?.talent || ""), String(sheet.gender ?? ""));
-      const role = roleOf(item, MODULE_ID);
-      const combat = role.hurts.length > 0;
+      const combat = roleOf(item, MODULE_ID).hurts.length > 0;
       const notes = noteOf({ ...r, item });
-      // the Talent's circle: the rules' rank, else the rank the ability item keeps
-      const at = Number(rulesValues().talentRank ?? item.system.unlocks?.[0]?.rating ?? TALENT_CIRCLE);
-      const open = r.rating >= at;
-      // what using it does depends on the ability
-      const use = role.talentUse === "dodge" ? "card" : role.talentUse === "heal" ? "heal" : combat ? "attack" : "announce";
-      const hint = open ? t(`Talent.${use}`) : t("Talent.At", { ability: r.name, n: String(at) });
-      const talent = name ? { id: r.id, name, ability: r.name, tip: `${refNote(linked?.system?.ref) ?? noteUnder(item, name) ?? notes ?? ""}<p class="sots-talent-hint">${foundry.utils.escapeHTML(hint)}</p>`, open, use, usable: open && use !== "card", hint, label: `${name}: ${hint}` } : null;
+      const view = talentView(item, String(sheet.gender ?? ""));
+      const talent = view ? { ...view, tip: `${view.note ?? notes ?? ""}<p class="sots-talent-hint">${esc(view.hint)}</p>` } : null;
       return {
         ...r,
         color: grantedColor({ ...r, item }),
         talent,
         combat,
+        plan: planShown(item),
+        take: takeShown(item),
         weapon: weaponLine(weaponOf(this.document, r.key)),
         notes,
         box: Boolean(sheet.boxes?.[r.key]),
-        circles: circles(CIRCLES.general, r.rating, r.pool).map((c) => ({ ...c, talent: c.n === at ? talent : null })),
+        circles: lessStack(item, circles(Math.max(CIRCLES.general, r.rating), r.rating, r.pool)).map((c) => ({ ...c, ghost: c.n <= ghostRanksOf(item), talent: c.n === talent?.at ? talent : null })),
       };
     });
     const stats = actor.system.stats ?? {};
     const bands = heroBands(actor);
-    // a stat that what is worn changes says what it comes to, beside the hero's own
-    const worn = (/** @type {string} */ stat) => (withWorn(actor, stat) === Math.trunc(Number(stats[stat]) || 0) ? "" : t("WithGear", { n: withWorn(actor, stat) }));
+    // a stat that gear or an effect changes shows what it comes to: in its box while playing, beside the hero's own while that can be typed over
+    const own = (/** @type {string} */ stat) => int(stats[stat]);
+    const changed = (/** @type {string} */ stat) => statNow(actor, stat) !== own(stat);
+    const now = (/** @type {string} */ stat) => (this.editing !== "character" && changed(stat) ? String(statNow(actor, stat)) : "");
+    const worn = (/** @type {string} */ stat) => (this.editing !== "character" || !changed(stat) ? "" : statNow(actor, stat) === withWorn(actor, stat) ? t("WithGear", { n: withWorn(actor, stat) }) : (game.i18n?.format("SOTS-EXTRAS.InEffect.Now", { n: String(statNow(actor, stat)) }) ?? ""));
     const lasting = /** @type {Record<string, number>} */ (actor.getFlag(MODULE_ID, "lasting") ?? {});
     const tracks = TRACKS.map(({ name, key, threshold, soak, soakLabel }) => {
       const item = byKey.get(key);
@@ -391,25 +588,23 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       // the band the track sits in, once the band values are imported; nothing while unharmed
       const band = bands.find((b) => b.track === key);
       const status = band && band.band > 0 ? { name: band.name, penalty: band.penalty, out: band.band >= 3 } : null;
-      const rest = Math.trunc(Number(lasting[key]) || 0);
+      const rest = int(lasting[key]);
       // a broken Morale is counted, once the rules say what it costs
       const breaks = key === "morale" && typeof rulesValues().brokenBonus === "number";
       // each circle shaded by the band it falls in, as the quick reference darkens its bands
       const edges = edgesOf(getTable(`${key}Bands`));
-      const marked = trackCircles(pool, rating).map((c) => ({ ...c, band: edges ? bandOf(c.n, edges) : 0 }));
-      return { name, key, id: item?.id ?? "", missing: !item, rating, pool, circles: marked, threshold, thresholdValue: stats[threshold] ?? 0, soak, soakLabel, soakValue: stats[soak] ?? 0, thresholdWorn: worn(threshold), soakWorn: worn(soak), status, lasting: rest > 0 ? rest : 0, noted: Boolean(status) || rest > 0 || breaks, breaks, broken: Math.trunc(Number(sheet.broken) || 0) };
+      const low = Number(item?.system.min ?? CIRCLES.trackMin);
+      const marked = trackCircles(pool, rating, low).map((c) => ({ ...c, band: edges ? bandOf(c.n, edges) : 0 }));
+      return { name, key, id: item?.id ?? "", missing: !item, rating, pool, low, circles: marked, threshold, thresholdValue: stats[threshold] ?? 0, soak, soakLabel, soakValue: stats[soak] ?? 0, thresholdNow: now(threshold), soakNow: now(soak), thresholdWorn: worn(threshold), soakWorn: worn(soak), status, lasting: rest > 0 ? rest : 0, noted: Boolean(status) || rest > 0 || breaks, breaks, broken: int(sheet.broken) };
     });
     // a hero with no abilities at all can take the sheet's; one who removed some chose to
     const missing = investigative.length || generalItems.length ? 0 : abilityGroups().flatMap((g) => g.abilities).length + tracks.filter((r) => r.missing).length;
-    const colors = Object.fromEntries(["health", "morale", "wealth", "ally", "enemy", "ancestry", "talent"].map((k) => [k, paletteColor(k)]));
+    const counts = countsOf(actor);
     return Object.assign(context, {
       actor,
-      // the palette's colours as custom properties the sheet's styles read; a blank one keeps the ink
-      colorStyle: Object.entries(colors)
-        .filter(([, c]) => c)
-        .map(([k, c]) => `--sots-extras-c-${k}: ${c};`)
-        .join(" "),
       editable: this.isEditable,
+      // what the window lets its user set (`editing`): the hero, or the sheet itself
+      mode: { character: this.editing === "character", sheet: this.editing === "sheet" },
       // nothing imported this user can read: the sheet says where its reminders and names come from
       unimported: !actor.items.some((/** @type {any} */ i) => pageNote(i)),
       sheet: {
@@ -420,49 +615,58 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
         origin: ancestry ? "ancestry" : "profession",
         originItem: originItem ? { id: originItem.id, name: String(originItem.name) } : null,
         adjectives: sheet.adjectives ?? "",
+        learned: sheet.learned ?? "",
         best: read("best", sheet.best),
-        wealth: wealthOf(sheet.wealth),
-        lifestyle: sheet.lifestyle ?? "",
-        // the levels the GM named in the rules table; until then the line is typed
-        levels: lifestyleLevels(getTable("lifestyle"), sheet.lifestyleLevel),
-        lifestyleMarks: padded(sheet.lifestyleMarks, CIRCLES.lifestyle, () => false).map((on, i) => ({ on: Boolean(on), i })),
+        // what checking one off is worth; the GM is told while nothing says so
+        bestHint: bestBonus() > 0 ? bestIcon(t("BestHint", { n: bestBonus() }), { still: true }) : game.user?.isGM ? bestIcon(t("BestUnset"), { still: true }) : "",
       },
       groups: { social: groups[0], sentinel: groups[1], thief: groups[2], sorcerer: groups[3], warrior: groups[4] },
       extraGroups: groups.slice(INVESTIGATIVE.length),
       general,
       tracks,
+      effects: inEffect(actor),
+      effectChoices: effectChoices(this.document),
       // a line under the tracks naming their bands
       anyBand: tracks.some((r) => r.noted),
       // the colours the sheet marks things with, from the rules' palette and the ability groups
       colors: { general: groupColor("General") },
-      gear: actor.items.filter(isGear).sort((/** @type {any} */ a, /** @type {any} */ b) => a.sort - b.sort).map((/** @type {any} */ i) => ({ id: i.id, name: i.name, uuid: i.uuid, unloaded: i.getFlag(MODULE_ID, "unloaded") === true, wearable: wearable(i) || isWorn(i), worn: isWorn(i), told: Boolean(isAbilityItem(i, "attack") || i.system.notes || Object.values(i.system.fields ?? {}).some(Boolean)), poison: i.system.categoryId === "poison", uses: usesView(i), iconic: Boolean(i.getFlag(MODULE_ID, "iconic")) })),
+      gear: actor.items.filter(isGear).sort((/** @type {any} */ a, /** @type {any} */ b) => a.sort - b.sort).map((/** @type {any} */ i) => ({ id: i.id, name: i.name, uuid: i.uuid, unloaded: toLoad(i) > 0, obvious: isAbilityItem(i, "attack") && hasTag([...i.system.tags], "obvious") && Boolean(stealthOf(actor)), wearable: wearable(i) || isWorn(i), worn: isWorn(i), told: Boolean(isAbilityItem(i, "attack") || i.system.notes || Object.values(i.system.fields ?? {}).some(Boolean)), poison: i.system.categoryId === "poison", uses: usesView(i), rolls: !usesOf(i) && rollsOf(i) ? game.i18n?.format("SOTS-EXTRAS.Uses.Rolls", { item: i.name }) : "", iconic: Boolean(i.getFlag(MODULE_ID, "iconic")) })),
       afflictions: actor.items.filter(ails).map(affliction).map((/** @type {any} */ a) => ({
         ...a,
         resistLabel: a.resist ? t("Ails.Resist", { track: tracks.find((r) => r.key === a.resist.track)?.name ?? "", n: String(a.resist.difficulty) }) : "",
+        harderLabel: a.resist && a.harder ? t("Ails.Harder", { n: a.harder.difficulty }) : "",
+        commandLabel: a.command && game.user?.isGM ? t("Ails.Command", { n: a.command.difficulty }) : "",
         lines: a.lines.map((/** @type {any} */ l) => ({ ...l, label: t(`Ails.Field.${l.field}`) })),
       })),
       glyphs: glyphsOf(actor),
       names: namesView(actor),
+      same: sameView(actor),
       iconicCount: actor.items.filter((/** @type {any} */ i) => isGear(i) && i.getFlag(MODULE_ID, "iconic")).length,
       spheres: read("spheres", sheet.spheres),
+      sphereCount: counts.spheres,
+      languages: read("languages", sheet.languages).map((l) => ({ ...l, short: counts.short[l.id] ?? "" })),
+      languageCount: counts.languages,
+      // how the hero came by it is asked of a sorcerer alone
+      learns: sorceryRanks(actor) > 0 || Boolean(sheet.learned),
+      learnedId: `${this.id}-learned`,
+      sources: getTable("sorcerySources").map((r) => String(r.name ?? "")).filter(Boolean),
+      sorcery: this.#sorceryHurts(),
       // the ones gear opens while it is on; the gear line takes them off again
       lentSpheres: spheresLent(actor).map((s) => ({ ...s, hurts: tracks.find((r) => r.key === s.track)?.name ?? "" })),
       changes: read("changes", sheet.changes),
-      build: this.isEditable ? this.#build(sheet) : null,
-      advance: { ...advancement(sheet), spends: this.isEditable && spendsOffered() },
+      advance: { ...advancement(sheet), ...advanceRow(sheet), spends: this.isEditable && spendsOffered() },
       missing,
       allegiances: read("allegiances", sheet.allegiances).map((a) => {
         const owed = a.side === "against" ? "Grudge" : "Favor";
         return { ...a, circles: circles(CIRCLES.allegiance, a.rating, a.pool), owedMany: a.unranked > 1, owedLabel: `${game.i18n?.localize(`SOTS-EXTRAS.Homes.${owed}`)}: ${a.unranked}`, owedHint: game.i18n?.localize(`SOTS-EXTRAS.Homes.${owed}Hint`) };
       }),
+      life: lifeContext(this),
+      lands: landsOf(sheet),
+      factions: factionsFor(sheet.land),
       isGM: Boolean(game.user?.isGM),
-      partyPools: partyPools(),
+      partyPools: otherPools(),
       buckets: read("buckets", sheet.buckets),
-      // the mini view: Health and Morale as the fight shows them, each trained ability's circles, the unlocked Talents
-      mini: Boolean(minis()[actor.id]),
-      fightTracks: tracks.filter((r) => !r.missing).map((r) => ({ key: r.key, name: r.name, pool: r.pool, bubbles: quickTrack(r.key, r.pool) })),
-      miniAbilities: [...investigative, ...generalItems].filter((r) => r.rating > 0).map((r) => ({ id: r.id, name: r.name, color: grantedColor(r) || groupColor(r.category), circles: circles(r.rating, r.rating, r.pool) })),
-      miniTalents: general.map((r) => r.talent).filter((x) => x?.open),
+      mini: minis()[actor.id] ? smallView(actor) : null,
       clues: byScene(foundClues(actor).map((/** @type {any} */ i) => ({ id: i.id, name: String(i.name), text: String(i.system.text ?? ""), scene: i.system.scene ?? null, book: String(i.system.book ?? "") }))).map((g) => ({
         title: sceneTitle(g.clues[0].book, g.scene),
         clues: g.clues,
@@ -498,32 +702,30 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
   }
 
   /**
-   * The right-click menu of an ability's name.
+   * What an ability's roll window offers in its own menu: the part the ability plays in the rules.
    * @returns {object[]}
    */
-  #abilityMenu() {
+  #abilityMenu(/** @type {any} */ item) {
     return [
-      { label: "SOTS-EXTRAS.Sheet.Role.Menu", icon: '<i class="fa-solid fa-key"></i>', visible: () => this.isEditable, onClick: (/** @type {Event} */ _event, /** @type {HTMLElement} */ target) => this.#pickRole(target) },
-      { label: "SOTS-EXTRAS.Sheet.Does.Menu", icon: '<i class="fa-solid fa-gears"></i>', visible: () => this.isEditable, onClick: (/** @type {Event} */ _event, /** @type {HTMLElement} */ target) => this.#editRole(target) },
+      { label: "SOTS-EXTRAS.Sheet.Role.Menu", icon: "fa-solid fa-key", action: "sotsRole", visible: () => this.isEditable, onClick: () => this.#pickRole(item) },
+      { label: "SOTS-EXTRAS.Sheet.Does.Menu", icon: "fa-solid fa-gears", action: "sotsDoes", visible: () => this.isEditable, onClick: () => this.#editRole(item) },
     ];
   }
 
   /**
    * Asks which printed ability this one stands for, and keeps the answer as
    * the item's key: the key, never the name, is what the rules read.
-   * @param {HTMLElement} target
+   * @param {any} item
    */
-  async #pickRole(target) {
-    const item = this.#item(target);
-    if (!item) return;
-    const esc = foundry.utils.escapeHTML;
+  async #pickRole(item) {
     const now = abilityKey(item, MODULE_ID);
     // a key another of this hero's abilities holds is not offered: one ability per part
     const held = new Set(/** @type {any[]} */ (this.document.items.contents).filter((i) => i.id !== item.id).map((i) => abilityKey(i, MODULE_ID)));
     const options = [{ key: "", name: t("Role.None") }, ...keysFor(item.type).filter((a) => !held.has(a.key))].map((a) => `<option value="${esc(a.key)}" ${a.key === now ? "selected" : ""}>${esc(a.name)}</option>`).join("");
     const answer = await /** @type {any} */ (foundry.applications.api.DialogV2).input({
       window: { title: t("Role.Title", { name: item.name }) },
-      content: `<div class="form-group"><label for="sots-role">${esc(t("Role.Label"))}</label><div class="form-fields"><select id="sots-role" name="key">${options}</select></div><p class="hint">${esc(t("Role.Hint"))}</p></div>`,
+      classes: ["sots-extras", "sots-roll-dialog", "sots-board"],
+      content: `${boardHead({ name: item.name, who: item.parent?.name ?? "", category: groupOf(item) })}<div class="form-group"><label for="sots-role">${esc(t("Role.Label"))}</label><div class="form-fields"><select id="sots-role" name="key">${options}</select></div><p class="hint">${esc(t("Role.Hint"))}</p></div>`,
     });
     if (!answer) return;
     const key = String(answer.key ?? "");
@@ -536,13 +738,10 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
    * track it heals, whether its hits can be dodged, what its Talent does or
    * whether its pool is the hero's Corruption. Kept as the item's role; any
    * ability, printed or the hero's own, plays the part it is given here.
-   * @param {HTMLElement} target
+   * @param {any} item
    */
-  async #editRole(target) {
-    const item = this.#item(target);
-    if (!item) return;
-    const esc = foundry.utils.escapeHTML;
-    const role = roleOf(item, MODULE_ID);
+  async #editRole(item) {
+    const role = storedRole(item, MODULE_ID);
     const general = item.type === "generalAbility";
     const check = (/** @type {string} */ name, /** @type {boolean} */ on, /** @type {string} */ label) => `<label class="checkbox"><input type="checkbox" name="${name}" ${on ? "checked" : ""}> ${esc(label)}</label>`;
     const select = (/** @type {string} */ name, /** @type {string} */ now, /** @type {string[]} */ values) => `<select name="${name}">${values.map((v) => `<option value="${v}" ${v === now ? "selected" : ""}>${esc(t(`Does.${name}.${v || "none"}`))}</option>`).join("")}</select>`;
@@ -552,15 +751,15 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       row(t("Does.Attacks"), check("attacks", role.hurts.length > 0, t("Does.Yes"))),
       row(t("Does.Hurts"), select("hurts", role.hurts.length > 1 ? "either" : (role.hurts[0] ?? "health"), ["health", "morale", "either"])),
       row(t("Does.Dodgeable"), check("dodgeable", role.dodgeable, t("Does.Yes"))),
-      ...(general ? [row(t("Does.HealsLabel"), select("heals", role.heals, ["", "health", "morale"])), row(t("Does.TalentLabel"), select("talentUse", role.talentUse, ["", "dodge", "heal"]))] : [row(t("Does.Corruption"), check("corruption", role.corruption, t("Does.Yes")))]),
+      ...(general ? [row(t("Does.HealsLabel"), select("heals", role.heals, ["", "health", "morale"])), row(t("Does.TalentLabel"), select("talentUse", role.talentUse, ["", "dodge", "heal", "pocket"]))] : [row(t("Does.Corruption"), check("corruption", role.corruption, t("Does.Yes"))), row(t("Does.Languages"), check("languages", role.languages, t("Does.Yes"))), row(t("Does.Opens"), check("opens", role.opens, t("Does.Yes"))), row(t("Does.Lives"), check("lives", Boolean(role.lives), t("Does.Yes")))]),
       ...(role.choose ? [row(t("Does.TrackLabel"), select("track", role.track, ["", "health", "morale"]))] : []),
       row(t("Does.Drain"), `<input type="text" name="drain" value="${esc(role.drain.join(", "))}" placeholder="highest-general">`),
       row(t("Does.Tags"), `<input type="text" name="tags" value="${esc(role.tags.join(", "))}">`),
     ].join("");
-    const answer = await /** @type {any} */ (foundry.applications.api.DialogV2).input({ window: { title: t("Does.Title", { name: item.name }) }, position: { width: 560 }, content: `${content}<p class="hint">${esc(t("Does.Hint"))}</p>` });
+    const answer = await /** @type {any} */ (foundry.applications.api.DialogV2).input({ window: { title: t("Does.Title", { name: item.name }) }, classes: ["sots-extras", "sots-roll-dialog", "sots-board"], position: { width: 560 }, content: `${boardHead({ name: item.name, who: item.parent?.name ?? "", category: groupOf(item) })}${content}<p class="hint">${esc(t("Does.Hint"))}</p>` });
     if (!answer) return;
     const attack = { hurts: /** @type {("health"|"morale")[]} */ (answer.attacks ? ["health", "morale"].filter((k) => answer.hurts === k || answer.hurts === "either") : []), dodgeable: Boolean(answer.dodgeable), track: answer.track ?? role.track, ...routeFrom(answer) };
-    const next = general ? { ...role, ...attack, heals: answer.heals, talentUse: answer.talentUse } : { ...role, ...attack, corruption: Boolean(answer.corruption) };
+    const next = general ? { ...role, ...attack, heals: answer.heals, talentUse: answer.talentUse } : { ...role, ...attack, corruption: Boolean(answer.corruption), opens: Boolean(answer.opens), languages: Boolean(answer.languages), lives: Boolean(answer.lives) };
     await item.update({ [`flags.${MODULE_ID}.role`]: next });
   }
 
@@ -589,10 +788,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
     await item.system.setPool(next);
     // a line in chat for the table: what was spent, or what the pool is back to
     const line = next < pool ? t("Pip.Spent", { name: String(this.document.name), n: pool - next, ability: String(item.name) }) : t("Pip.Back", { name: String(this.document.name), n: next, ability: String(item.name) });
-    await foundry.documents.ChatMessage.create(/** @type {any} */ ({
-      speaker: foundry.documents.ChatMessage.getSpeaker({ actor: /** @type {any} */ (this.document) }),
-      content: `<div class="sots-extras sots-pip-card"><p>${foundry.utils.escapeHTML(line)}</p></div>`,
-    }));
+    await postCard(/** @type {any} */ (this.document), `<p>${esc(line)}</p>`, { kind: "pip" });
   }
 
   /**
@@ -618,17 +814,17 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
   }
 
   /**
-   * Refills General pools from a party pool, one token a point.
+   * Puts a Refresh token into an ability, or opens the window for how many.
    * @this {HeroSheet}
    */
-  static async #onClaimPool(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
-    await claimRefresh(this.document, target.closest("[data-pool]")?.getAttribute("data-pool") ?? "");
+  static async #onTakeToken(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    await takeToken(this.#item(target), boardAsked());
   }
 
   /** @this {HeroSheet} */
   /**
    * Uses an unlocked Talent: a combat Talent's attack (the card reaches more
-   * foes), Bind Wounds' healing, or a card telling the table it was used.
+   * foes), Bind Wounds' healing, the test to pick a pocket, or a card telling the table it was used.
    * @this {HeroSheet}
    * @param {PointerEvent} _event
    * @param {HTMLElement} target
@@ -639,20 +835,17 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
     if (!item) return;
     if (use === "attack") return void (await rollTest(item));
     if (use === "heal") return healWith(item);
+    if (use === "pocket") return pickPocket(item, String(target.dataset.talent));
     if (use !== "announce") return;
-    const esc = (/** @type {string} */ v) => foundry.utils.escapeHTML(v);
-    await foundry.documents.ChatMessage.create(/** @type {any} */ ({
-      speaker: foundry.documents.ChatMessage.getSpeaker({ actor: /** @type {any} */ (this.document) }),
-      content: `<div class="sots-extras sots-special-card"><p>${esc(t("Talent.Used", { name: String(this.document.name), talent: String(target.dataset.talent), ability: String(item.name) }))}</p></div>`,
-    }));
+    await postCard(/** @type {any} */ (this.document), `<p>${esc(t("Talent.Used", { name: String(this.document.name), talent: String(target.dataset.talent), ability: String(item.name) }))}</p>`, { kind: "special" });
   }
 
   /** @this {HeroSheet} */
   static async #onTest(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
     const item = this.#item(target);
     if (!item) return;
-    if (item.type === "investigativeAbility") await spendInvestigative(item);
-    else await rollTest(item);
+    if (item.type === "investigativeAbility") await spendInvestigative(item, { menu: this.#abilityMenu(item) });
+    else await rollTest(item, { menu: this.#abilityMenu(item) });
   }
 
   /**
@@ -739,6 +932,25 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
     await game.settings?.set(MODULE_ID, MINI, { ...now, [id]: !now[id] });
   }
 
+  /** Opens the whole sheet from the small view, over the hotbar or the shrunk one. */
+  /** @this {HeroSheet} */
+  static async #onOpenFull() {
+    const id = String(this.document.id);
+    if (minis()[id]) await game.settings?.set(MODULE_ID, MINI, { ...minis(), [id]: false });
+    await /** @type {any} */ (this.document).sheet?.render({ force: true });
+  }
+
+  /**
+   * Health or Morale up or down by one, from its own Min to its maximum.
+   * @this {HeroSheet}
+   */
+  static async #onStep(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    const item = this.#item(target);
+    if (!item) return;
+    const { rating, pool } = numbers(item);
+    await item.system.setPool(Math.min(rating, Math.max(Number(item.system.min) || 0, pool + Number(target.dataset.step))));
+  }
+
   /** The sheet's size before it shrank to the mini view. */
   /** @type {{width: number, height: number}|null} */
   #big = null;
@@ -748,11 +960,26 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
     await game.settings?.set(MODULE_ID, LAYOUT, fullSheet() ? "tabbed" : "full");
   }
 
+  /** Opens what the GM gives, for this hero. */
+  static #onGrant() {
+    void openGrants({ who: [/** @type {any} */ (this).actor] });
+  }
+
+  /** Puts a dead hero, played on as a ghost, into a body. */
+  static #onPlayGhost() {
+    void playGhost(/** @type {any} */ (this).actor);
+  }
+
   /** The header's layout switch, beside Foundry's own controls. */
   /** @override */
   _getHeaderControls() {
     const full = fullSheet();
-    return [...super._getHeaderControls(), { icon: full ? "fa-solid fa-folder-open" : "fa-solid fa-scroll", label: full ? "SOTS-EXTRAS.Sheet.Layout.ToTabs" : "SOTS-EXTRAS.Sheet.Layout.ToFull", action: "toggleLayout" }];
+    const edits = this.isEditable ? [
+      { icon: "fa-solid fa-user-pen", label: "SOTS-EXTRAS.Sheet.Edit.Character", action: "editCharacter" },
+      { icon: "fa-solid fa-table-list", label: "SOTS-EXTRAS.Sheet.Edit.Sheet", action: "editSheet" },
+    ] : [];
+    const ghost = ghostOffered(this.actor) ? [{ icon: "fa-solid fa-ghost", label: "SOTS-EXTRAS.Fate.Ghost", action: "playGhost" }] : [];
+    return [...super._getHeaderControls(), ...edits, ...(game.user?.isGM ? [{ icon: "fa-solid fa-gift", label: "SOTS-EXTRAS.Grants.Give", action: "grant" }] : []), ...ghost, { icon: full ? "fa-solid fa-folder-open" : "fa-solid fa-scroll", label: full ? "SOTS-EXTRAS.Sheet.Layout.ToTabs" : "SOTS-EXTRAS.Sheet.Layout.ToFull", action: "toggleLayout" }];
   }
 
   /** Opens the importer, for the GM. */
@@ -776,7 +1003,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
     const role = roleOf(item, MODULE_ID);
     // the hero's weapon for this ability offers its damage modifier
     const weapon = weaponOf(this.document, abilityKey(item, MODULE_ID));
-    await rollDamage({ actor: this.document, name: item.name, ability: abilityKey(item, MODULE_ID), modifier: Number(weapon?.system.damage.modifier ?? 0), tracks: hitTracks(role), dodgeable: role.dodgeable, ...routed(role) });
+    await rollDamage({ actor: this.document, name: item.name, ability: abilityKey(item, MODULE_ID), modifier: damageModifierOf(weapon, Number(item.system.rating ?? 0), this.document, abilityKey(item, MODULE_ID)), tracks: trackChoice(item).open, dodgeable: role.dodgeable, ...routed(role) });
   }
 
   /**
@@ -838,7 +1065,8 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
     if (!item) return;
     const yes = await /** @type {any} */ (foundry.applications.api.DialogV2).confirm({
       window: { title: item.name },
-      content: `<p>${t("RemoveAbility", { name: foundry.utils.escapeHTML(item.name) })}</p>`,
+      classes: ["sots-extras", "sots-roll-dialog", "sots-board"],
+      content: `${boardHead({ name: item.name, who: item.parent?.name ?? "", category: groupOf(item) })}<p>${t("RemoveAbility", { name: esc(item.name) })}</p>`,
     });
     if (yes) await item.delete();
   }
@@ -932,7 +1160,10 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
     if (!entry) return;
     const n = Number(target.dataset.n);
     const change = refill(event) ? { pool: entry.rating } : { pool: Math.min(entry.rating, clickValue(n, entry.pool)) };
+    const list = () => /** @type {any} */ (this.document).toObject().flags?.[MODULE_ID]?.sheet?.allegiances;
+    const was = list();
     await this.#changeList("allegiances", (now) => update("allegiances", now, id, change));
+    if (change.pool < entry.pool) await sayFaction(this.document, entry, [{ uuid: String(this.document.uuid), path: `flags.${MODULE_ID}.sheet.allegiances`, was, now: list() }]);
   }
 
   /**
@@ -1019,46 +1250,13 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
     await /** @type {any} */ (this.document).items.find(isOrigin)?.sheet?.render(true);
   }
 
-  /** Takes the origin item off; the typed Profession or Ancestry line stays. */
-  /**
-   * The points a new hero is built from beside its ranks; null once it has
-   * advanced, or while the rules say nothing of them.
-   * @param {any} sheet the hero's flags
-   */
-  #build(sheet) {
-    const { earned, advances } = advancement(sheet);
-    if (earned || advances.length) return null;
-    const items = /** @type {any[]} */ (/** @type {any} */ (this.document).items.contents);
-    const of = (/** @type {(i: any) => boolean} */ keep) => items.filter(keep).map((i) => Number(i.system.rating) || 0);
-    const sides = read("allegiances", sheet.allegiances);
-    const ranks = {
-      general: of((i) => i.type === "generalAbility" && !i.system.linkToResource),
-      tracks: of((i) => i.type === "generalAbility" && i.system.linkToResource && TRACKS.some((x) => x.key === i.system.resourceId)),
-      investigative: items.filter((i) => i.type === "investigativeAbility").map((i) => ({ group: ability(String(i.getFlag(MODULE_ID, "key") ?? ""))?.group ?? String(i.system.categoryId), rating: Number(i.system.rating) || 0 })),
-      allies: sides.filter((a) => a.side === "for").map((a) => a.rating),
-      enemies: sides.filter((a) => a.side === "against").map((a) => a.rating),
-    };
-    const seats = Math.max(1, game.users?.filter((u) => !u.isGM).length ?? 1);
-    const players = Math.max(0, Math.trunc(Number(sheet.buildPlayers) || 0));
-    const tiers = getTable("heroTiers").filter((r) => r.name).map((r) => ({ ...r, picked: r.name === sheet.tier }));
-    const lines = tally(ranks, rulesValues(), pointsFor(getTable("buildPoints"), players || seats), tiers.find((r) => r.picked));
-    const starts = templates().map((r) => r.name);
-    if (!lines.length && !starts.length) return null;
-    return { starts, lines: lines.map((l) => ({ ...l, over: l.have > l.of, label: game.i18n?.localize(`SOTS-EXTRAS.Homes.Build.${l.key}`) })), players: players || "", seats, tiers };
-  }
-
   /** The hero's true name is called on, once an adventure. */
   /** @this {HeroSheet} */
   static async #onCallName() {
     await callName(this.document);
   }
 
-  /** The tokens that gave go into a General pool. */
-  /** @this {HeroSheet} */
-  static async #onClaimOwn() {
-    await claimOwn(this.document);
-  }
-
+  /** Takes the origin item off; the typed Profession or Ancestry line stays. */
   /** @this {HeroSheet} */
   static async #onRemoveOrigin() {
     await /** @type {any} */ (this.document).items.find(isOrigin)?.delete();
@@ -1085,13 +1283,6 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
     await /** @type {any} */ (this.document).items.get(target.closest("[data-gear]")?.getAttribute("data-gear") ?? "")?.setFlag(MODULE_ID, "taken", true);
   }
 
-  /** A new hero starts from the template picked beside the button. */
-  /** @this {HeroSheet} */
-  static async #onStartFrom(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
-    const pick = /** @type {HTMLSelectElement|null} */ (target.parentElement?.querySelector("select") ?? null);
-    if (pick?.value) await startFrom(this.document, pick.value);
-  }
-
   /** Gear is put on or taken off; what it does counts while it is on. */
   /** @this {HeroSheet} */
   static async #onWear(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
@@ -1104,11 +1295,10 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
   static async #onUse(/** @type {PointerEvent} */ event, /** @type {HTMLElement} */ target) {
     const item = /** @type {any} */ (this.document).items.get(target.closest("[data-gear]")?.getAttribute("data-gear") ?? "");
     const u = usesOf(item);
-    if (!u) return;
+    if (!u) return void (rollsOf(item) && (await sayUse(item)));
     if (refill(event)) return void (await giveBack(item));
     if (!u.ready) return void ui.notifications?.info(game.i18n?.format(`SOTS-EXTRAS.Uses.${u.left ? "Rests" : "Spent"}`, { item: item.name }) ?? "");
-    await useUp(item);
-    await sayUse(item);
+    await sayUse(item, "", await useUp(item));
   }
 
   /** Refresh tokens recharge it. */
@@ -1120,7 +1310,16 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
   /** A weapon that was shot is loaded again. */
   /** @this {HeroSheet} */
   static async #onReload(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
-    await /** @type {any} */ (this.document).items.get(target.closest("[data-gear]")?.getAttribute("data-gear") ?? "")?.unsetFlag(MODULE_ID, "unloaded");
+    const weapon = /** @type {any} */ (this.document).items.get(target.closest("[data-gear]")?.getAttribute("data-gear") ?? "");
+    if (weapon) await reload(weapon);
+  }
+
+  /** @this {HeroSheet} */
+  static async #onHide(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    const actor = /** @type {any} */ (this.document);
+    const weapon = actor.items.get(target.closest("[data-gear]")?.getAttribute("data-gear") ?? "");
+    const stealth = stealthOf(actor);
+    if (weapon && stealth) await hideWeapon(stealth, weapon);
   }
 
   /** The Health or Morale test that resists a disease or a poison, its Difficulty filled in. */
@@ -1131,10 +1330,32 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
     if (track && ail) await resistAffliction(ail, track, Number(target.dataset.difficulty));
   }
 
+  /** What commands a hero through a disease tells them to do something. */
+  /** @this {HeroSheet} */
+  static async #onCommand(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    const ail = /** @type {any} */ (this.document).items.get(target.closest("[data-gear]")?.getAttribute("data-gear") ?? "");
+    if (ail) await command(ail);
+  }
+
+  /** What is in effect is ended before its time. */
+  /** @this {HeroSheet} */
+  static async #onEndEffect(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    await setEffect(this.document, target.closest("[data-entry]")?.getAttribute("data-entry") ?? "", 0);
+  }
+
+  /** One of a poison's own antidotes is taken: what it goes on doing ends, and it ails the hero no more. */
+  /** @this {HeroSheet} */
+  static async #onAntidote(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    const item = /** @type {any} */ (this.document).items.get(target.closest("[data-gear]")?.getAttribute("data-gear") ?? "");
+    if (item) await takeAntidote(item);
+  }
+
   /** A poison's effect is taken back: it is as it was before its test. */
   /** @this {HeroSheet} */
   static async #onUnsettle(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
-    await /** @type {any} */ (this.document).items.get(target.closest("[data-gear]")?.getAttribute("data-gear") ?? "")?.unsetFlag(MODULE_ID, "effect");
+    const id = target.closest("[data-gear]")?.getAttribute("data-gear") ?? "";
+    await /** @type {any} */ (this.document).items.get(id)?.unsetFlag(MODULE_ID, "effect");
+    await swap(this.document, [harmId(id)]);
   }
 
   /** Opens the document an entry was dropped from. */
@@ -1177,7 +1398,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
     // a Sphere goes on the Spheres list wherever it is dropped, marked for what it affects
     const sphere = dropped?.type === "equipment" && dropped.system.categoryId === "sphere" ? { health: Boolean(dropped.system.fields?.health), morale: Boolean(dropped.system.fields?.morale) } : null;
     if (sphere && list !== "spheres") return this.#changeList("spheres", (now) => add("spheres", now, foundry.utils.randomID(), { name: dropped.name, uuid: dropped.uuid, ...sphere }));
-    if (list !== "allegiances" && list !== "spheres") return super._onDrop(event);
+    if (list !== "allegiances" && list !== "spheres" && list !== "languages") return super._onDrop(event);
     if (!this.isEditable) return;
     const doc = dropped ?? (data?.uuid ? /** @type {any} */ (await foundry.utils.fromUuid(data.uuid)) : null);
     if (!doc?.name) return;
@@ -1187,23 +1408,42 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
     await this.#changeList(list, (now) => add(list, now, foundry.utils.randomID(), { name: doc.name, uuid: doc.uuid, ...sphere }));
   }
 
-  /** A flag-only mark: a best-thing circle, a Sphere's Health or Morale, a Lifestyle circle, a General ability's box. */
+  /** What the hero's Sorcery hurts, for the Spheres box; null without an ability that has the choice. */
+  #sorceryHurts() {
+    const actor = /** @type {any} */ (this.document);
+    const item = actor.items.find((/** @type {any} */ i) => { const r = roleOf(i, MODULE_ID); return r.choose && r.hurts.length > 1; });
+    if (!item) return null;
+    const picked = pickedTracks(item);
+    return { id: item.id, free: freeNow(actor), tracks: TRACKS.map(({ key, name }) => ({ key, name, on: picked.length === 1 && picked[0] === key })) };
+  }
+
+  /** Health or Morale, picked with the first rank of Corruption. */
+  /** @this {HeroSheet} */
+  static async #onPickTrack(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    await this.#item(target)?.update({ [`flags.${MODULE_ID}.role.track`]: target.dataset.track });
+  }
+
+  /** The scene the free choice was bought for is over. */
+  /** @this {HeroSheet} */
+  static async #onEndFree() {
+    await setFree(this.document, false);
+  }
+
+  /** A flag-only mark: a best-thing circle, a Sphere's Health or Morale, a General ability's box. */
   /** @this {HeroSheet} */
   static async #onMark(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
     const actor = /** @type {any} */ (this.document);
     const sheet = foundry.utils.deepClone(actor.getFlag(MODULE_ID, SHEET) ?? {});
-    const { kind, i, key } = target.dataset;
-    const index = Number(i);
+    const { kind, key } = target.dataset;
     if (kind === "best" || kind === "health" || kind === "morale") {
+      // what a Sphere affects is how the hero is made
+      if (kind !== "best" && this.editing !== "character") return;
       const list = kind === "best" ? "best" : "spheres";
       const field = kind === "best" ? "mark" : kind;
       const id = target.closest("[data-entry]")?.getAttribute("data-entry") ?? "";
       const entry = /** @type {any} */ (read(list, sheet[list]).find((e) => e.id === id));
       if (!entry) return;
       return this.#changeList(list, (now) => update(list, now, id, { [field]: !read(list, now).find((e) => e.id === id)?.[field] }));
-    } else if (kind === "lifestyle") {
-      sheet.lifestyleMarks = padded(sheet.lifestyleMarks, CIRCLES.lifestyle, () => false);
-      sheet.lifestyleMarks[index] = !sheet.lifestyleMarks[index];
     } else if (kind === "box" && key) {
       sheet.boxes = { ...sheet.boxes, [key]: !sheet.boxes?.[key] };
     } else return;
@@ -1227,14 +1467,9 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
     if (game.user?.isGM) await changePartyPools((pools) => remove("pools", pools, id));
   }
 
-  /** @this {HeroSheet} */
-  static async #onPortrait() {
-    if (this.isEditable) await pickPortrait(this.document);
-  }
-
   /** @override */
   _processFormData(event, form, formData) {
-    return saidOnly(this.document, form, super._processFormData(event, form, formData));
+    return noteOwn(this.document, saidOnly(this.document, form, super._processFormData(event, form, formData)));
   }
 
   /**
@@ -1245,14 +1480,11 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
     if (!this.isEditable) return;
     const el = /** @type {HTMLInputElement} */ (event.target);
     const list = el?.dataset?.list;
+    const inPlay = effectField(/** @type {any} */ (this), el);
+    if (inPlay) return inPlay;
     if (!list) return super._onChangeForm(formConfig, event);
     const actor = /** @type {any} */ (this.document);
-    if (list === "profession") {
-      const item = occupation(actor);
-      const name = el.value.trim() || PRESET.occupationLabel;
-      if (item) return item.update({ name });
-      return actor.createEmbeddedDocuments("Item", [{ type: "personalDetail", name, system: { slotIndex: -1 } }]);
-    }
+    if (list === "profession") return typeProfession(actor, el.value);
     if (list === "groupName") {
       // a group of the hero's own, renamed: every ability in it follows
       const from = String(el.dataset.group ?? "");
@@ -1276,7 +1508,11 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       // the X / Y after a row of circles: X the pool (or the track's mark), Y the rating (or its maximum)
       const item = this.#item(el);
       if (!item) return;
-      const n = Math.trunc(Number(el.value) || 0);
+      if (field === "name") return item.update({ name: el.value.trim() || item.name });
+      const n = int(el.value);
+      // the rules' own limit is kept as none of the ability's, so it follows them
+      if (field === "cap") return item.update({ [`flags.${MODULE_ID}.cap`]: el.value.trim() === "" || n === rulesValues().investigativeCap ? null : Math.max(0, n) });
+      if (field === "min") return game.user?.isGM ? item.update({ "system.min": Math.min(0, n) }) : undefined;
       return item.update({ system: field === "rating" ? { rating: n, pool: Math.min(Number(item.system.pool), n) } : { pool: n } });
     }
     if (list === "gear") {
@@ -1286,7 +1522,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
     if (list === "partyPoolMax") {
       if (!game.user?.isGM) return;
       const id = el.closest("[data-pool]")?.getAttribute("data-pool") ?? "";
-      const max = Math.max(0, Math.trunc(Number(el.value) || 0));
+      const max = whole(el.value);
       return changePartyPools((pools) => update("pools", pools, id, { max }));
     }
     if (list === "partyPool") {
@@ -1297,22 +1533,40 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
     }
     if (isList(list)) {
       const id = el.closest("[data-entry]")?.getAttribute("data-entry") ?? "";
-      const value = el.type === "number" ? Math.trunc(Number(el.value) || 0) : el.value;
-      return this.#changeList(/** @type {any} */ (list), (now) => update(/** @type {any} */ (list), now, id, { [field]: value }));
+      const value = el.type === "number" ? int(el.value) : el.value;
+      // a faction the GM offers brings its page along
+      const uuid = list === "allegiances" && field === "name" ? factionLink(String(value)) : "";
+      return this.#changeList(/** @type {any} */ (list), (now) => update(/** @type {any} */ (list), now, id, { [field]: value, ...(uuid ? { uuid } : {}) }));
     }
   }
 
   /**
-   * A journal changed, in Foundry's own window or on another seat: the open sheets of its hero show it.
+   * Sheets whose first drawing is under way: Foundry lists a sheet only once it is on screen.
+   * @type {Set<HeroSheet>}
+   */
+  static #opening = new Set();
+
+  /**
+   * Draws the open hero sheets again, and one that is being drawn right now once it has been.
+   * @param {(actor: any) => boolean} [which]
+   */
+  static redraw(which = () => true) {
+    for (const app of new Set([...HeroSheet.#opening, ...foundry.applications.instances.values()])) if (app instanceof HeroSheet && (HeroSheet.#opening.has(app) || app.state > 0) && which(app.document)) void app.render();
+  }
+
+  /**
+   * A journal changed, in Foundry's own window or on another seat: the open sheets of its hero show it, and those with an ability that links to a page of it.
    * @param {any} entry
    */
   static showJournal(entry) {
-    for (const app of foundry.applications.instances.values()) if (app instanceof HeroSheet && app.rendered && /** @type {any} */ (app.document).getFlag(MODULE_ID, "journal") === entry?.uuid) void app.render();
+    const linked = (/** @type {any} */ i) => [i.getFlag(MODULE_ID, "ref"), talentOf(i)?.system?.ref].some((ref) => String(ref ?? "").startsWith(`${entry?.uuid}.`));
+    const shows = (/** @type {any} */ actor) => actor.getFlag(MODULE_ID, "journal") === entry?.uuid || actor.items.some(linked);
+    HeroSheet.redraw(shows);
   }
 
   /** The party pools move often and from other seats: every open sheet shows them as they are. */
   static showPartyPools() {
-    for (const app of foundry.applications.instances.values()) if (app instanceof HeroSheet && app.rendered) void app.render();
+    HeroSheet.redraw();
   }
 
   /**
@@ -1321,6 +1575,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
    * @override
    */
   async _onRender(context, options) {
+    HeroSheet.#opening.delete(this);
     await super._onRender(context, options);
     this.element.classList.toggle("is-full", fullSheet());
     // the open page: kept out of the frame's template, so turning to another redraws nothing
@@ -1330,15 +1585,31 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
     // the mini view shrinks the window to fit; leaving it gives the old size back
     if (mini && !this.#big) {
       this.#big = { width: Number(this.position.width), height: Number(this.position.height) };
-      this.setPosition({ width: scaled(380), height: "auto" });
+      this.setPosition({ width: scaled(SMALL_WIDTH), height: "auto" });
     } else if (!mini && this.#big) {
       this.setPosition(this.#big);
       this.#big = null;
     }
+    this.#holdForm();
+    this.#typeNew();
     // the window element outlives each render: bind once
     if (!options.isFirstRender) return;
-    // an ability name's right-click menu: the part it plays in the rules
-    this._createContextMenu(() => this.#abilityMenu(), "[data-item-id] > .sots-name", { hookName: "getSotsAbilityContextOptions", parentClassHooks: false, fixed: true, jQuery: false });
+    listenLife(this);
+    this.element.addEventListener("click", (event) => {
+      const button = /** @type {HTMLElement|null} */ (/** @type {HTMLElement} */ (event.target)?.closest?.(TYPED) ?? null);
+      if (button && this.editing === "character") this.#willType(button);
+    }, { capture: true });
+    // Enter on a list's line keeps it and gives the next one
+    this.element.addEventListener("keydown", (event) => {
+      const input = /** @type {HTMLInputElement} */ (event.target);
+      if (event.key !== "Enter" || event.isComposing || !input.matches?.("[data-entry] input[type=text], [data-gear] input[type=text]")) return;
+      const button = /** @type {HTMLElement|null} */ (input.closest(".sots-list")?.querySelector(TYPED) ?? null);
+      if (!button || this.editing !== "character") return;
+      event.preventDefault();
+      // leaving the field saves what it says
+      input.blur();
+      button.click();
+    });
     // a list row's grip drags the entry within its list
     this.element.addEventListener("dragstart", (event) => {
       const handle = /** @type {HTMLElement} */ (event.target)?.closest?.(".sots-entry-handle");
@@ -1365,5 +1636,5 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
 // the palette, the group colours and the bands are rules tables: an open hero sheet redraws when the GM saves them
 Hooks.on("updateSetting", (/** @type {any} */ setting) => {
   if (setting.key !== `${MODULE_ID}.${RULES_SETTING}`) return;
-  for (const app of foundry.applications.instances.values()) if (app instanceof HeroSheet && app.rendered) void app.render();
+  HeroSheet.redraw();
 });

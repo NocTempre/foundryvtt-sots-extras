@@ -1,5 +1,5 @@
 /**
- * Holds every shipped register to its schema (docs/importer-plan.md): known
+ * Holds every shipped register to its schema (scripts/importer/register.mjs): known
  * keys only, and no string over 60 characters, so no book prose ships. Run by
  * `npm run check`.
  */
@@ -9,6 +9,7 @@ import { pathToFileURL } from "node:url";
 import { CATEGORIES } from "../scripts/gumshoe/categories.mjs";
 import { RULES } from "../scripts/rules/schema.mjs";
 import { columnsOf } from "../scripts/rules/table-schema.mjs";
+import { INVESTIGATIVE } from "../scripts/sheet/layout.mjs";
 
 
 /** Each rules table's columns, by table id, from its declaration file. */
@@ -23,9 +24,9 @@ const TABLE_COLUMNS = new Map(
 
 /**
  * What a register field lands in: a rules key, or a table cell `<table>.<row>.<column>`.
- * Null where it lands nowhere; `text` where it is read as words.
+ * Null where it lands nowhere; `text` where it is read as words, `flag` where as yes or no, `keys` where as one of these.
  * @param {string} field
- * @returns {{text: boolean} | null}
+ * @returns {{text: boolean, flag?: boolean, keys?: string[]} | null}
  */
 function landing(field) {
   const [id, row, key] = field.split(".");
@@ -39,6 +40,8 @@ function landing(field) {
   if (!table || !column || !Number.isInteger(at) || at < 0 || (table.spec.fixed && at >= table.spec.fixed)) return null;
   if (table.spec.none?.[key ?? ""]?.includes(at)) return null;
   if (column.type === "string" || column.type === "text") return { text: true };
+  if (column.type === "choice") return { text: true, keys: column.choices ?? [] };
+  if (column.type === "boolean") return { text: false, flag: true };
   return column.type === "integer" || column.type === "number" ? { text: false } : null;
 }
 
@@ -112,20 +115,21 @@ for (const file of fs.existsSync(DIR) ? fs.readdirSync(DIR).filter((f) => f.ends
     if (e.kind === "equipment") {
       // a chapter of entries, each with labelled lines over its text, in one of the module's equipment categories
       only(`${where} ${key}`, e, ["kind", "page", "category", "entries"]);
-      only(`${where} ${key} entries`, e.entries, ["flow", "has"], ["labelled", "tail", "found", "shared", "marks", "boxes", "weapon", "tags"]);
+      only(`${where} ${key} entries`, e.entries, ["flow", "has"], ["labelled", "tail", "found", "shared", "marks", "boxes", "weapon", "tags", "staged"]);
+      if (e.entries.staged) only(`${where} ${key} staged`, e.entries.staged, ["from", "fields"]);
       for (const kind of e.entries.shared ?? []) only(`${where} ${key} shared`, kind, ["names", "found"]);
       only(`${where} ${key} flow`, e.entries.flow, ["pages", "split", "top", "bottom", "headings"], ["left", "right", "omit", "labels", "gap"]);
       const fields = CATEGORIES[e.category]?.fields;
       if (!fields) problems.push(`${where} ${key}: no equipment category ${e.category}`);
-      for (const field of [...Object.keys(e.entries.labelled ?? {}), ...Object.keys(e.entries.found ?? {}), ...(e.entries.shared ?? []).flatMap((/** @type {any} */ kind) => Object.keys(kind.found ?? {})), ...Object.keys(e.entries.marks ?? {})]) if (fields && !(field in fields)) problems.push(`${where} ${key}: the ${e.category} category has no field ${field}`);
+      for (const field of [...Object.keys(e.entries.labelled ?? {}), ...Object.keys(e.entries.found ?? {}), ...Object.keys(e.entries.staged?.fields ?? {}), ...(e.entries.shared ?? []).flatMap((/** @type {any} */ kind) => Object.keys(kind.found ?? {})), ...Object.keys(e.entries.marks ?? {})]) if (fields && !(field in fields)) problems.push(`${where} ${key}: the ${e.category} category has no field ${field}`);
       for (const box of e.entries.boxes ?? []) only(`${where} ${key} box`, box, ["page", ...BOX]);
     } else if (e.kind === "weapons") {
       only(`${where} ${key}`, e, ["kind", "page", "category", "table"]);
-      only(`${where} ${key} table`, e.table, ["page", "rows", "columns", "bands"]);
+      only(`${where} ${key} table`, e.table, ["page", "rows", "columns", "bands"], ["thrown"]);
       only(`${where} ${key} columns`, e.table.columns, ["name", "size", "range", "price", "modifier", "tags"]);
     } else if (e.sections) {
       // a chapter read in full, cut at its headings
-      if (e.kind !== "abilities" && e.kind !== "allegiances") problems.push(`${where} ${key}: a ${e.kind} entry has no sections`);
+      if (!["abilities", "allegiances", "professions"].includes(e.kind)) problems.push(`${where} ${key}: a ${e.kind} entry has no sections`);
       only(`${where} ${key}`, e, ["kind", "page", "sections"]);
       only(`${where} ${key} sections`, e.sections, ["flow"], ["opens", "ends", "boxes"]);
       only(`${where} ${key} flow`, e.sections.flow, ["pages", "split", "top", "bottom", "headings"], ["left", "right", "omit"]);
@@ -141,7 +145,9 @@ for (const file of fs.existsSync(DIR) ? fs.readdirSync(DIR).filter((f) => f.ends
       // stored art is named by its size; drawn art by the part of the page cut out
       only(`${where} ${key}`, e, e.cut ? ["kind", "page", "use", "cut"] : ["kind", "page", "width", "height", "use"], e.cut ? [] : ["crop", "foe", "npc", "caption"]);
       if (e.cut) only(`${where} ${key} cut`, e.cut, BOX);
-      if (e.foe && reg.entries[e.foe]?.kind !== "foe") problems.push(`${where} ${key}: foe ${e.foe} is not a foe entry`);
+      // a foe entry's key, or one foe of a bestiary by its key in the review
+      const bestiary = String(e.foe ?? "").match(/^foe:(\w+)\.[0-9a-z]+(?:-\d+)?$/)?.[1];
+      if (e.foe && (bestiary ? reg.entries[bestiary]?.kind !== "foes" : reg.entries[e.foe]?.kind !== "foe")) problems.push(`${where} ${key}: foe ${e.foe} is not a foe entry`);
       if (e.npc && reg.entries[e.npc]?.kind !== "npc") problems.push(`${where} ${key}: npc ${e.npc} is not an npc entry`);
       if (e.caption) only(`${where} ${key} caption`, e.caption, BOX);
       if (e.crop) only(`${where} ${key} crop`, e.crop, BOX);
@@ -149,7 +155,7 @@ for (const file of fs.existsSync(DIR) ? fs.readdirSync(DIR).filter((f) => f.ends
       only(`${where} ${key}`, e, ["kind", "page", "flow", "leads"], ["clues"]);
       only(`${where} ${key} flow`, e.flow, ["pages", "split", "top", "bottom", "headings"], ["left", "right", "omit"]);
       only(`${where} ${key} leads`, e.leads, ["scene", "leadIn", "leadOut"], ["kind"]);
-      if (e.clues) only(`${where} ${key} clues`, e.clues, ["scene", "general", "core", "ally", "any"], ["follow", "aliases", "wild", "revelation", "places"]);
+      if (e.clues) only(`${where} ${key} clues`, e.clues, ["scene", "general", "core", "ally", "any"], ["follow", "path", "aliases", "wild", "revelation", "places"]);
       if (e.clues?.places) only(`${where} ${key} places`, e.clues.places, ["within", "next", "name"]);
     } else if (e.kind === "chapter") {
       // a chapter kept as the GM's journal, its plot hooks as clues
@@ -166,7 +172,9 @@ for (const file of fs.existsSync(DIR) ? fs.readdirSync(DIR).filter((f) => f.ends
     } else if (e.kind === "specials") {
       // a table of special abilities, its columns measured from its heading
       only(`${where} ${key}`, e, ["kind", "page", "list"]);
-      only(`${where} ${key} list`, e.list, ["pages", "heading", "left", "cost", "text", "right", "bottom", "gap", "round"]);
+      only(`${where} ${key} list`, e.list, ["pages", "heading", "left", "cost", "text", "right", "bottom", "gap"], ["does", "uses", "or", "feat", "innate"]);
+      for (const d of e.list?.does ?? []) only(`${where} ${key} list does`, d, ["stat", "says"], ["lasts", "n"]);
+      for (const u of e.list?.uses ?? []) only(`${where} ${key} list uses`, u, ["most", "back", "says"]);
     } else if (e.kind === "rules") {
       only(`${where} ${key}`, e, ["kind", "page", "fields"]);
       for (const [field, op] of Object.entries(e.fields ?? {})) {
@@ -175,10 +183,19 @@ for (const file of fs.existsSync(DIR) ? fs.readdirSync(DIR).filter((f) => f.ends
         const text = lands?.text;
         // text is a box read whole, or the words a pattern picks out of it
         const picked = text && /** @type {any} */ (op).op === "words";
-        only(`${where} ${key}.${field}`, op, text && !picked ? ["op", "page", "box"] : ["op", "page", "box", "pattern"], picked ? [] : text ? ["part"] : ["words"]);
-        if (!picked && /** @type {any} */ (op).op !== (text ? "text" : "value")) problems.push(`${where} ${key}.${field}: a rules ${text ? "name is read with the text" : "number is read with the value"} op`);
+        only(`${where} ${key}.${field}`, op, text && !picked ? ["op", "page", "box"] : ["op", "page", "box", "pattern"], lands?.keys ? ["keys"] : picked || lands?.flag ? [] : text ? ["part"] : ["words"]);
+        for (const k of Object.values(/** @type {any} */ (op).keys ?? {})) if (!lands?.keys?.includes(k)) problems.push(`${where} ${key}.${field}: ${k} is none of the column's choices`);
+        if (lands?.keys && !(/** @type {any} */ (op).op === "words" && /** @type {any} */ (op).keys)) problems.push(`${where} ${key}.${field}: a choice is read with the words op and its keys`);
+        const want = text ? "text" : lands?.flag ? "flag" : "value";
+        if (!picked && /** @type {any} */ (op).op !== want) problems.push(`${where} ${key}.${field}: this rules cell is read with the ${want} op`);
         only(`${where} ${key}.${field} box`, /** @type {any} */ (op).box, BOX);
       }
+    } else if (e.kind === "ability") {
+      // an ability a book adds to the printed ones: its name, its text, and the printed group it stands in
+      only(`${where} ${key}`, e, ["kind", "page", "group", "fields"]);
+      only(`${where} ${key} fields`, e.fields, ["name", "text"]);
+      fieldsOk(`${where} ${key}`, e.fields);
+      if (!INVESTIGATIVE.some((g) => g.group === e.group)) problems.push(`${where} ${key}: no ability group ${e.group}`);
     } else if (e.kind === "npc" || e.kind === "readaloud") {
       // a person the book names without stats, or a line read aloud, and the scene they belong to
       only(`${where} ${key}`, e, ["kind", "page", "scene", "fields"], e.kind === "readaloud" ? ["speaker"] : []);

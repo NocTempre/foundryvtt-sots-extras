@@ -1,23 +1,49 @@
 /**
  * The books' optional rules, each a switch in Foundry's own module settings
  * and off until the GM turns it on: a maneuver resisted by a test, General
- * points added once the die is seen, and foes hard to hurt while their Mooks
- * stand.
+ * points added once the die is seen, foes hard to hurt while their Mooks
+ * stand, heroes who cannot hurt Health, and heroes without Corruption.
  */
+import { payersOf, wealthRow } from "./wealth-test.mjs";
+import { change, paidMore } from "./undo.mjs";
+import { wealthLeft } from "./spending.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
+import { limitRoles, storedRole } from "../sheet/abilities.mjs";
+import { withTerm } from "../sheet/best-thing.mjs";
+import { boardHead, pointsRow } from "../sheet/board-parts.mjs";
+import { groupOf } from "../sheet/ability-groups.mjs";
+import { esc, words } from "../text.mjs";
+import { int } from "../numbers.mjs";
+import { redrawCards } from "../chat.mjs";
 
-/** @typedef {"maneuverTest"|"pointsAfter"|"mooksGuard"} Option */
-const OPTIONS = /** @type {Option[]} */ (["maneuverTest", "pointsAfter", "mooksGuard"]);
+/** @typedef {"maneuverTest"|"pointsAfter"|"mooksGuard"|"noMelee"|"lowMagic"} Option */
+const OPTIONS = /** @type {Option[]} */ (["maneuverTest", "pointsAfter", "mooksGuard", "noMelee", "lowMagic"]);
 
-const t = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Options.${key}`, data) ?? key;
-const esc = (/** @type {string} */ s) => foundry.utils.escapeHTML(String(s));
-const num = (/** @type {unknown} */ v) => Math.trunc(Number(v) || 0);
+const t = words("Options");
 
 /** Whether the GM has turned an optional rule on. */
 export const optionOn = (/** @type {Option} */ key) => /** @type {unknown} */ (game.settings?.get(MODULE_ID, /** @type {any} */ (key))) === true;
 
+/**
+ * What a hero may do with an ability under the optional rules; a foe keeps all of its own.
+ * @param {any} item
+ * @param {import("../sheet/layout.mjs").Role} role
+ */
+const limited = (item, role) => (item?.parent?.type !== "pc" ? role : { ...role, hurts: optionOn("noMelee") ? role.hurts.filter((k) => k !== "health") : role.hurts, corruption: role.corruption && !optionOn("lowMagic") });
+
+/**
+ * Whether an optional rule takes an ability off a hero's sheet: a General one that only hurts Health, or Corruption.
+ * It stays on the hero, and is back when the rule is turned off.
+ * @param {any} item
+ */
+export function outOfPlay(item) {
+  if (item?.parent?.type !== "pc") return false;
+  const role = storedRole(item, MODULE_ID);
+  return (optionOn("noMelee") && item.type === "generalAbility" && role.hurts.length > 0 && role.hurts.every((k) => k === "health")) || (optionOn("lowMagic") && role.corruption);
+}
+
 /** The most a foe's two tracks hold: 1 for those a single hit fells. */
-const most = (/** @type {any} */ actor) => Math.max(...["health", "morale"].map((k) => num(actor?.system?.resources?.[k]?.max)));
+const most = (/** @type {any} */ actor) => Math.max(...["health", "morale"].map((k) => int(actor?.system?.resources?.[k]?.max)));
 
 /** Whether a foe is one a single hit fells. */
 export const isMook = (/** @type {any} */ actor) => actor?.type === "npc" && most(actor) === 1;
@@ -46,7 +72,7 @@ export const settling = (/** @type {string} */ id) => asking.has(id);
  */
 export function settled(message) {
   const ability = /** @type {any} */ (foundry.utils.fromUuidSync(String(message.system?.abilityUuid ?? "")));
-  if (message.type !== "abilityTest" || !message.isAuthor || !optionOn("pointsAfter") || ability?.type !== "generalAbility" || !ability.isOwner || num(ability.system.pool) < 1 || message.getFlag(MODULE_ID, "added") !== undefined) return Promise.resolve();
+  if (message.type !== "abilityTest" || !message.isAuthor || !optionOn("pointsAfter") || ability?.type !== "generalAbility" || !ability.isOwner || (int(ability.system.pool) < 1 && !wealthRow(ability)) || message.getFlag(MODULE_ID, "added") !== undefined) return Promise.resolve();
   let wait = asking.get(message.id);
   if (!wait) {
     wait = addPoints(message, ability).finally(() => asking.delete(message.id));
@@ -60,31 +86,36 @@ export function settled(message) {
  * @param {any} ability
  */
 async function addPoints(message, ability) {
-  const pool = num(ability.system.pool);
+  const pool = int(ability.system.pool);
   const { base, hidden } = message.system.difficulty ?? {};
   const roll = message.rolls[0];
   // another try at a failed test spends more than the one before it
-  const least = Math.min(pool, num(message.getFlag(MODULE_ID, "retry")?.least));
+  const least = Math.min(pool, int(message.getFlag(MODULE_ID, "retry")?.least));
   const said = typeof base === "number" && !(hidden && !game.user?.isGM) ? t("RolledAgainst", { n: roll.total, base }) : t("Rolled", { n: roll.total });
   const got = await foundry.applications.api.DialogV2.prompt(/** @type {any} */ ({
     window: { title: t("AddTitle", { name: ability.name }) },
-    classes: ["sots-extras", "sots-roll-dialog", "sots-add-dialog"],
-    content: `<p>${esc(said)}</p><div class="form-group"><label>${esc(t("Add", { pool }))}</label><input type="number" name="n" min="${least}" max="${pool}" step="1" value="${least}" autofocus></div>`,
-    ok: { label: t("AddOk"), callback: (/** @type {any} */ _e, /** @type {any} */ button) => button.form.elements.n.value },
+    classes: ["sots-extras", "sots-roll-dialog", "sots-board", "sots-add-dialog"],
+    content: `${boardHead({ name: ability.name, who: ability.parent?.name ?? "", category: groupOf(ability) })}<p>${esc(said)}</p>${pointsRow({ name: "n", label: t("Add", { pool }), value: least, min: least, max: pool, category: groupOf(ability) })}${wealthRow(ability)}`,
+    ok: { label: t("AddOk"), callback: (/** @type {any} */ _e, /** @type {any} */ button) => ({ n: button.form.elements.n.value, wealth: button.form.elements.wealth?.value }) },
     rejectClose: false,
   }));
-  const n = Math.max(least, Math.min(pool, num(got)));
-  if (n) await ability.update({ "system.pool": pool - n });
-  const { OperatorTerm, NumericTerm } = foundry.dice.terms;
-  const terms = /** @type {any[]} */ ([new OperatorTerm({ operator: "+" }), new NumericTerm({ number: n })]);
-  for (const term of terms) term._evaluated = true;
+  const { spend: n, own, wealth, row } = payersOf(ability, got?.wealth, got?.n, { pool, least });
+  const hero = ability.parent;
+  const paid = [
+    ...(own ? await change(ability, { "system.pool": pool - own }) : []),
+    ...(wealth ? await change(hero, { [`flags.${MODULE_ID}.sheet.wealth`]: wealthLeft(hero) - wealth }) : []),
+  ];
+  // the card names what Wealth paid
+  const how = message.getFlag(MODULE_ID, "how");
   await message.update({
     [`flags.${MODULE_ID}.added`]: n,
-    ...(n ? { rolls: [foundry.dice.Roll.fromTerms([...roll.terms, ...terms])], "system.spend": num(message.system.spend) + n } : {}),
+    ...(row ? { [`flags.${MODULE_ID}.how`]: { ...how, line: how?.line ?? row.text, rows: [...(how?.rows ?? []), row] } } : {}),
+    ...(n ? { rolls: [withTerm(roll, n)], "system.spend": int(message.system.spend) + n, ...paidMore(message, paid) } : {}),
   });
 }
 
 export function registerOptions() {
+  limitRoles(limited);
   Hooks.once("init", () => {
     for (const key of OPTIONS) {
       game.settings?.register(MODULE_ID, /** @type {any} */ (key), /** @type {any} */ ({
@@ -96,7 +127,9 @@ export function registerOptions() {
         default: false,
         // the cards in the log offer what the rule now says
         onChange: () => {
-          for (const message of /** @type {any[]} */ (game.messages?.contents ?? []).slice(-20)) if (message.getFlag(MODULE_ID, "card")) void /** @type {any} */ (ui).chat?.updateMessage(message);
+          redrawCards();
+          // and the open sheets, and the walk through making a hero, show the abilities it leaves
+          for (const app of /** @type {any} */ (foundry).applications.instances.values()) if ((app.document ?? app.hero)?.type === "pc") void app.render();
         },
       }));
     }

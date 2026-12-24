@@ -1,0 +1,15 @@
+{{!-- What it adds to being seen and to hiding, its notes, Edit, and the GM's Defeat. --}}
+<section class="sots-foe-line sots-foe-foot" {{#unless foot}}hidden{{/unless}}>
+  {{#if edit}}
+  <label class="sots-inline-field"><span>{{localize "SOTS-EXTRAS.Foe.Alertness"}}</span><input type="number" name="system.stats.alertness" value="{{alertness.n}}"></label>
+  <label class="sots-inline-field"><span>{{localize "SOTS-EXTRAS.Foe.Stealth"}}</span><input type="number" name="system.stats.stealth" value="{{stealth.n}}"></label>
+  <label class="sots-inline-field"><span>{{localize "SOTS-EXTRAS.FoeCard.DefeatGives"}}</span><input type="number" min="0" name="flags.sots-extras.foe.refresh" value="{{refresh}}" aria-label="{{localize 'SOTS-EXTRAS.Foe.Refresh'}}"></label>
+  {{else}}
+  <span>{{localize "SOTS-EXTRAS.Foe.Alertness"}} <b>{{alertness.said}}</b></span>
+  <span>{{localize "SOTS-EXTRAS.Foe.Stealth"}} <b>{{stealth.said}}</b></span>
+  {{#if reads}}<button type="button" class="sots-foe-button" data-action="notes" aria-pressed="{{#if notesOpen}}true{{else}}false{{/if}}">{{localize "SOTS-EXTRAS.Foe.Notes"}}</button>{{/if}}
+  {{/if}}
+  {{#if seen}}<button type="button" class="sots-foe-button sots-foe-seen" data-action="seen" data-tooltip aria-label="{{seen.label}}"><i class="fa-solid {{seen.icon}}"></i></button>{{/if}}
+  {{#if editable}}<button type="button" class="sots-foe-button sots-foe-edit {{#if edit}}is-strong{{/if}}" data-action="toggleLock" aria-pressed="{{#if edit}}true{{else}}false{{/if}}"><i class="fa-solid fa-pen"></i> {{localize "SOTS-EXTRAS.FoeCard.Edit"}}</button>{{/if}}
+  {{#if defeat}}<button type="button" class="sots-foe-button sots-foe-defeat {{#if refreshed}}is-given{{/if}}" data-action="{{#if refreshed}}resetRefresh{{else}}defeated{{/if}}" data-tooltip aria-label="{{#if refreshed}}{{localize 'SOTS-EXTRAS.Refresh.ResetHint'}}{{else}}{{localize 'SOTS-EXTRAS.FoeCard.Defeat' n=refresh}}{{/if}}"><i class="fa-solid fa-skull"></i> <i class="sots-coin {{#if refreshed}}is-gone{{/if}}" {{#if tokenColor}}style="--sots-extras-coin: {{tokenColor}}"{{/if}}>{{refresh}}</i></button>{{/if}}
+</section>

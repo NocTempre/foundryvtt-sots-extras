@@ -1009,6 +1009,7 @@
         "core": "\\[core\\]",
         "ally": "Ally",
         "follow": "»",
+        "path": "path to Scene (\\d+)(?:\\.(\\d+))?",
         "any": "Any (\\w+) ability",
         "wild": [
           "Prophecy",
@@ -1076,6 +1077,23 @@
       "kind": "rules",
       "page": 4,
       "fields": {
+        "readyPlayers": {
+          "op": "value",
+          "page": 31,
+          "box": {
+            "x0": 54,
+            "y0": 560,
+            "x1": 292,
+            "y1": 587
+          },
+          "pattern": "than (\\w+) players",
+          "words": {
+            "three": 3,
+            "four": 4,
+            "five": 5,
+            "six": 6
+          }
+        },
         "bestBonus": {
           "op": "value",
           "page": 4,
@@ -1130,6 +1148,17 @@
             "y1": 725
           },
           "pattern": "\\+(\\d+)"
+        },
+        "generalDamage": {
+          "op": "words",
+          "page": 4,
+          "box": {
+            "x0": 324,
+            "y0": 444,
+            "x1": 540,
+            "y1": 455
+          },
+          "pattern": "(\\d+d\\d+)"
         },
         "spendDice": {
           "op": "value",

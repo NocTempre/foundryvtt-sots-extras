@@ -1,0 +1,78 @@
+{
+  "SOTS-EXTRAS": {
+    "Maps": {
+      "Map": "Who is at which range from {name}",
+      "Show": "Show maps for:",
+      "Apart": "Foes start at:",
+      "With": "Attack with",
+      "OnlyOne": "Correct one range only, nobody moves",
+      "Undo": "Undo",
+      "Unplaced": "Not placed yet: drag to a range",
+      "Ends": "to {n} m",
+      "InReach": "in reach",
+      "Hard": "Threshold +{n}",
+      "OutOfReach": "out of reach",
+      "Linked": "{names} stand together. Click to open the link and drag one out.",
+      "Unlinked": "The link of {names} is open. Click to link them again.",
+      "Placing": "Say how far away the foes start, then drag anyone who stands somewhere else. Drop one foe on another to link them.",
+      "Idle": "{who} is up. Drag a coin nearer or farther, or move it with the left and right arrow keys.",
+      "IdleMany": "{who} are up and move together. Drag them nearer or farther, or use the left and right arrow keys.",
+      "Placed": "{who} is at {now} from {whom}.",
+      "PlacedMany": "{who} are at {now} from {whom}.",
+      "Toward": "{who} moves toward {whom}: {was} to {now}.",
+      "TowardMany": "{who} move toward {whom}: {was} to {now}.",
+      "Away": "{who} backs away from {whom}: {was} to {now}.",
+      "AwayMany": "{who} back away from {whom}: {was} to {now}.",
+      "Only": "{a} and {b}: now at {now}. Only that range changed.",
+      "Nearer": "{who}: now nearer to {me}, {was} to {now}. {me} is at {x} from {via}, and {via} at {y} from {who}, so {was} no longer adds up.",
+      "Farther": "{who}: now farther from {me}, {was} to {now}. {me} is at {x} from {via}, and {via} at {y} from {who}, so {was} no longer adds up.",
+      "Picked": "{who}: {was} to {now} by the same move.",
+      "Stay": "Everyone else stays where they were: every range still adds up.",
+      "Over": "Ranges moved this turn: {n}. A move is {most}. It stands unless the GM undoes it.",
+      "Shot": "{name} has a shot ready and attacks at once, out of turn.",
+      "Odd": "{names}: these three ranges don't add up. Correct one of them.",
+      "MayNearer": "The same move may also have brought {who} nearer to:",
+      "MayFarther": "The same move may also have taken {who} farther from:",
+      "MayPick": "{who}, to {now}",
+      "Later": "say it as the fight opens"
+    },
+    "Opening": {
+      "Step": {
+        "Ranges": "Ranges",
+        "First": "Who goes first",
+        "Surprise": "Surprise"
+      },
+      "Next": {
+        "First": "On to who goes first",
+        "Surprise": "On to surprise"
+      },
+      "Go": "Start: {name} goes first",
+      "GoNobody": "Start: pick who goes first",
+      "FirstWho": "Who goes first? The GM picks.",
+      "FirstIs": "{name} goes first.",
+      "FirstPaid": "{name} goes first, for a point.",
+      "Pay": "One hero can spend a point that fits to go first. The first to press it has it, and the player says how the ability helps.",
+      "PayWith": "The ability whose point is spent",
+      "PayDo": "Go first",
+      "Left": "{name} ({n} left)",
+      "Side": {
+        "none": "Nobody",
+        "heroes": "The heroes",
+        "foes": "The foes"
+      },
+      "SideSays": {
+        "none": "Could anyone be caught off guard? If the two sides saw or heard each other coming, nobody is.",
+        "heroes": "The foes were hidden. Each hero tests Stealth to notice them in time.",
+        "foes": "The heroes sneak up. One hero tests Stealth for all of them, against each foe's Alertness."
+      },
+      "Strong": "Well hidden: a Vigilance point makes the roll easier, and no longer avoids it",
+      "Lead": "Who leads the way",
+      "Roll": "Roll Stealth, Difficulty {n}",
+      "See": "{name}: not surprised",
+      "Ease": "{name}: Difficulty {n} lower",
+      "Caught": "Surprised.",
+      "Saw": "Saw it coming.",
+      "Passive": "{name} ranks: Difficulty {n}"
+    }
+  }
+}

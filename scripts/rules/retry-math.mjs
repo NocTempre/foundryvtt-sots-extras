@@ -1,6 +1,5 @@
 /** Trying a failed test again, as sums. Pure, so the unit tests check it without Foundry. */
-
-const int = (/** @type {unknown} */ v) => Math.trunc(Number(v) || 0);
+import { int } from "../numbers.mjs";
 
 /**
  * The fewest points a failed test may be tried again with: more than the try

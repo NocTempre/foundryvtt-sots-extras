@@ -16,7 +16,7 @@ const RULES = {
   tables: { healthBands: [{}, { name: "Grazed", edge: 2, penalty: 1 }, { name: "Battered", edge: 5, penalty: 2, does: "Walks with a limp, and says so." }, { name: "Felled", edge: 8 }] },
 };
 
-test("a hero's fall through the Health bands", async ({ gm }) => {
+test("a hero's fall through the Health bands", { tag: ["@core.56.14", "@core.77.14", "@core.77.16", "@core.79.2", "@core.79.4"] }, async ({ gm }) => {
   const was = await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "rules"));
   try {
     await gm.evaluate(async ([name, rules]) => {
@@ -52,8 +52,8 @@ test("a hero's fall through the Health bands", async ({ gm }) => {
     await last().screenshot({ path: "test-results/phase2-small/band-card.png" });
     await expect(health.locator(".sots-band").first()).toHaveText("Battered +2");
     await expect(health.locator(".sots-band.is-lasting")).toContainText("+1 for the adventure");
-    await hero.locator(".sots-grow-row", { hasText: "Warfare" }).locator(".sots-name").click();
-    await expect(gm.locator(".sots-roll-dialog .sots-roll-raise")).toHaveText("Difficulty rises by 2 when rolled (Battered +2).");
+    await hero.locator(".sots-grow-row", { hasText: "Warfare" }).locator(".sots-name").click({ button: "right" });
+    await expect(gm.locator(".sots-roll-dialog [name='on.band'] option:checked")).toHaveText("Battered (+2)");
     fs.mkdirSync("aia-tmp/shots", { recursive: true });
     await hero.locator(".sots-tracks").screenshot({ path: "aia-tmp/shots/bands-track.png" });
     await gm.locator(".sots-roll-dialog").screenshot({ path: "aia-tmp/shots/bands-dialog.png" });
@@ -61,28 +61,62 @@ test("a hero's fall through the Health bands", async ({ gm }) => {
     await expect(gm.locator(".sots-roll-dialog")).toHaveCount(0);
 
     // the band's own test: its Difficulty, not raised again
-    await last().locator("[data-sots-band-test]").click();
+    await last().locator("[data-sots-band-test]").click({ button: "right" });
     await expect(gm.locator(".sots-roll-dialog [name=difficulty]")).toHaveValue("3");
-    await expect(gm.locator(".sots-roll-dialog .sots-roll-raise")).toHaveCount(0);
+    await expect(gm.locator(".sots-roll-dialog [name='on.band']")).toHaveCount(0);
     await gm.locator(".sots-roll-dialog [data-action=close]").click();
     await expect(gm.locator(".sots-roll-dialog")).toHaveCount(0);
 
     // healed out of the bands, the lasting rise remains
     await setHealth(2);
     await expect(health.locator(".sots-band:not(.is-lasting)")).toHaveCount(0);
-    await hero.locator(".sots-grow-row", { hasText: "Warfare" }).locator(".sots-name").click();
-    await expect(gm.locator(".sots-roll-dialog .sots-roll-raise")).toHaveText("Difficulty rises by 1 when rolled (Health for the adventure +1).");
+    await hero.locator(".sots-grow-row", { hasText: "Warfare" }).locator(".sots-name").click({ button: "right" });
+    await expect(gm.locator(".sots-roll-dialog [name='on.band'] option:checked")).toHaveText("Health for the adventure (+1)");
     // rolled, the card says how the system's Difficulty was made
     await gm.locator(".sots-roll-dialog [name=difficulty]").fill("3");
     await gm.locator(".sots-roll-dialog button[data-action=ok]").click();
     await expect(gm.locator(".sots-roll-dialog")).toHaveCount(0);
-    await expect(last().locator(".sots-card-difficulty")).toHaveText("Difficulty 4: 3 as set, +1 from Health for the adventure +1");
+    await expect(last().locator(".sots-card-how summary")).toHaveText("Difficulty 4 = 3 + 1");
+    await expect(last().locator(".sots-card-how li", { hasText: "Health for the adventure +1" })).toHaveCount(1);
 
     // the GM clears the rise; the last band is out of the scene
     await health.locator(".sots-band.is-lasting").click();
     await expect(health.locator(".sots-band.is-lasting")).toHaveCount(0);
-    await setHealth(-9);
+    // straight past the first band: one card, one test
+    const cards = gm.locator("#sidebar .chat-message .sots-band-card");
+    const were = await cards.count();
+    await setHealth(-5);
+    await expect(last().locator(".sots-band-card")).toContainText(`${HERO} is Battered.`);
+    await expect(cards).toHaveCount(were + 1);
+    await setHealth(2);
+    await health.locator(".sots-band.is-lasting").click();
+    await expect(health.locator(".sots-band.is-lasting")).toHaveCount(0);
+    // the points spent on the band's own test lead to the next band: no second test
+    await setHealth(-3);
+    await last().locator("[data-sots-band-test]").click({ button: "right" });
+    await gm.locator(".sots-roll-dialog [name=spend]").fill("2");
+    await gm.locator(".sots-roll-dialog button[data-action=ok]").click();
+    await expect(gm.locator(".sots-roll-dialog")).toHaveCount(0);
+    const battered = gm.locator("#sidebar .chat-message .sots-band-card", { hasText: "is Battered." }).last();
+    await expect(health.locator(".sots-band").first()).toHaveText("Battered +2");
+    await expect(battered).toBeVisible();
+    await expect(battered.locator("[data-sots-band-test]")).toHaveCount(0);
+    await setHealth(2);
+    await health.locator(".sots-band.is-lasting").click();
+    await expect(health.locator(".sots-band.is-lasting")).toHaveCount(0);
+    // the track's low end is the GM's: the row and what takes points stop there
+    const track = hero.locator(".sots-track", { hasText: "Health" });
+    const low = track.locator(".sots-track-floor input");
+    await expect(low).toHaveValue("-12");
+    await expect(track.locator(".sots-tpip").first()).toHaveText("-12");
+    await gm.evaluate((name) => /** @type {any} */ (game).actors.getName(name).sheet.edit("character"), HERO);
+    await low.fill("-9");
+    await low.press("Tab");
+    await expect(track.locator(".sots-tpip").first()).toHaveText("-9");
+    await setHealth(-20);
     await expect(last().locator(".sots-band-card")).toContainText(`${HERO} is Felled, out of the scene.`);
+    await expect(track.locator("[data-field=pool]")).toHaveValue("-9");
+    await hero.locator(".sots-tracks").screenshot({ path: "aia-tmp/shots/track-low.png" });
     await expect(health.locator(".sots-band.is-out")).toHaveText("Felled");
 
     // a misclick, clicked back on the sheet: the fall's card still takes the lasting rise back

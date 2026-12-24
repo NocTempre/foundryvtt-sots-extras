@@ -1,0 +1,36 @@
+/**
+ * The words and text every screen and chat card needs: a subsystem's strings
+ * from its lang file, and any value made safe to put in HTML.
+ */
+
+/**
+ * The words of one subsystem: a function that gives the string under its
+ * part of the lang files, with any `{name}` in it filled in.
+ * @param {string} part the keys' first part, such as "Beat"
+ * @returns {(key: string, data?: Record<string, any>) => string}
+ */
+export const words = (part) => (key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.${part}.${key}`, data) ?? key;
+
+/**
+ * A value as text safe to put in HTML; nothing gives an empty string.
+ * @param {unknown} value
+ */
+export const esc = (value) => foundry.utils.escapeHTML(String(value ?? ""));
+
+/**
+ * The same for text made where Foundry may not be running, as the importer's
+ * and the unit tests' is.
+ * @param {string} text
+ */
+export const escPlain = (text) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+/** What was typed, without the space around it; anything but text gives an empty string. */
+export const trimmed = (/** @type {unknown} */ value) => (typeof value === "string" ? value.trim() : "");
+
+/**
+ * Several names as a sentence has them: a, b and c.
+ * @param {string[]} names
+ * @param {"conjunction"|"disjunction"} [type] disjunction: a, b or c
+ * @returns {string}
+ */
+export const listOf = (names, type = "conjunction") => /** @type {any} */ (game.i18n).getListFormatter({ type }).format(names);

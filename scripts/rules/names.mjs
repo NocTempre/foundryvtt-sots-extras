@@ -5,17 +5,19 @@
  * typed by hand, and the GM keeps a foe's.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { askClaim, refill } from "./refresh.mjs";
 import { rulesValues } from "./rules.mjs";
+import { boardHead } from "../sheet/board-parts.mjs";
+import { paletteColor, paletteIcon } from "./table-store.mjs";
+import { esc, words } from "../text.mjs";
+import { whole } from "../numbers.mjs";
+import { postCard } from "../chat.mjs";
 
-const t = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Names.${key}`, data) ?? key;
-const esc = (/** @type {string} */ s) => foundry.utils.escapeHTML(String(s));
-const int = (/** @type {unknown} */ v) => Math.max(0, Math.trunc(Number(v) || 0));
+const t = words("Names");
 
 /** @param {any} actor */
 export function namesOf(actor) {
   const n = actor?.getFlag(MODULE_ID, "names") ?? {};
-  return { own: String(n.own ?? ""), told: String(n.told ?? ""), known: String(n.known ?? ""), used: Boolean(n.used), tokens: int(n.tokens) };
+  return { own: String(n.own ?? ""), told: String(n.told ?? ""), known: String(n.known ?? ""), used: Boolean(n.used), tokens: whole(n.tokens) };
 }
 
 /**
@@ -36,40 +38,18 @@ export function namesView(actor) {
  */
 export async function callName(actor) {
   const names = namesOf(actor);
-  const tokens = int(rulesValues().trueNameTokens);
+  const tokens = whole(rulesValues().trueNameTokens);
   if (!names.own || names.used || !actor.isOwner) return;
   const what = String(
     (await foundry.applications.api.DialogV2.prompt(/** @type {any} */ ({
       window: { title: t("CallTitle", { name: actor.name }) },
-      classes: ["sots-extras", "sots-roll-dialog"],
-      content: `<div class="form-group"><label>${esc(t("For"))}</label><select name="what">${["tokens", "shape", "mind"].map((k) => `<option value="${k}">${esc(t(`Gives.${k}`, { n: tokens }))}</option>`).join("")}</select></div>`,
+      classes: ["sots-extras", "sots-roll-dialog", "sots-board"],
+      content: `${boardHead({ name: t("CallTitle", { name: actor.name }), color: paletteColor("ancestry"), icon: paletteIcon("ancestry") })}<div class="form-group"><label>${esc(t("For"))}</label><select name="what">${["tokens", "shape", "mind"].map((k) => `<option value="${k}">${esc(t(`Gives.${k}`, { n: tokens }))}</option>`).join("")}</select></div>`,
       ok: { label: t("Call"), callback: (/** @type {any} */ _e, /** @type {any} */ button) => button.form.elements.what.value },
       rejectClose: false,
     }))) ?? "",
   );
   if (!what) return;
   await actor.setFlag(MODULE_ID, "names", { used: true, ...(what === "tokens" ? { tokens: names.tokens + tokens } : {}) });
-  await foundry.documents.ChatMessage.create(/** @type {any} */ ({
-    speaker: foundry.documents.ChatMessage.getSpeaker({ actor }),
-    content: `<div class="sots-extras sots-refresh-card"><p>${esc(t(`Did.${what}`, { name: actor.name, n: tokens }))}</p></div>`,
-  }));
-}
-
-/**
- * Refills a General pool from the tokens a hero's own name gave.
- * @param {any} actor
- */
-export async function claimOwn(actor) {
-  const { tokens } = namesOf(actor);
-  if (!tokens || !actor.isOwner) return;
-  const got = await askClaim(actor, t("Own"), tokens);
-  const ability = got ? actor.items.find((/** @type {any} */ i) => i.uuid === got.item) : null;
-  if (!got || !ability) return;
-  const { take, points } = await refill(ability, Math.min(got.n, tokens));
-  if (!take) return;
-  await actor.setFlag(MODULE_ID, "names", { tokens: tokens - take });
-  await foundry.documents.ChatMessage.create(/** @type {any} */ ({
-    speaker: foundry.documents.ChatMessage.getSpeaker({ actor }),
-    content: `<div class="sots-extras sots-refresh-card"><p>${esc(game.i18n?.format("SOTS-EXTRAS.Refresh.Claimed", { name: actor.name, n: String(take), pool: t("Own"), ability: ability.name, points: String(points) }) ?? "")}</p></div>`,
-  }));
+  await postCard(actor, `<p>${esc(t(`Did.${what}`, { name: actor.name, n: tokens }))}</p>`, { kind: "refresh" });
 }

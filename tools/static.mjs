@@ -1,0 +1,41 @@
+/**
+ * The type check and ESLint in one run. Both read every script and all of
+ * Foundry's types, which is most of the time either takes: here the program is
+ * built once, checked, and handed to ESLint for the rules that ask about
+ * types. The same files, options and rules as `npm run types` and
+ * `npm run lint`, and like them it exits 1 on an error or a warning.
+ */
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { ESLint } from "eslint";
+import ts from "typescript";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const CONFIG = path.join(ROOT, "tsconfig.json");
+const host = { getCanonicalFileName: (/** @type {string} */ f) => f, getCurrentDirectory: () => ROOT, getNewLine: () => "\n" };
+
+const config = ts.getParsedCommandLineOfConfigFile(CONFIG, {}, {
+  ...ts.sys,
+  getCurrentDirectory: () => ROOT,
+  onUnRecoverableConfigFileDiagnostic: (d) => {
+    console.error(ts.formatDiagnostic(d, host));
+    process.exit(1);
+  },
+});
+if (!config) throw new Error(`${CONFIG} did not load`);
+
+const program = ts.createProgram({ rootNames: config.fileNames, options: config.options, projectReferences: config.projectReferences, configFileParsingDiagnostics: config.errors });
+const wrong = ts.getPreEmitDiagnostics(program);
+if (wrong.length) console.error(ts.formatDiagnostics(wrong, host));
+
+const eslint = new ESLint({
+  cwd: ROOT,
+  overrideConfig: [{ files: ["**/*.mjs"], languageOptions: { parserOptions: { projectService: false, programs: [program] } } }],
+});
+const results = await eslint.lintFiles(["."]);
+const report = await (await eslint.loadFormatter("stylish")).format(results);
+if (report) console.error(report);
+const poor = results.some((r) => r.errorCount || r.warningCount);
+
+if (wrong.length || poor) process.exit(1);
+console.log(`static: ok (${config.fileNames.length} files type checked, ${results.length} linted)`);

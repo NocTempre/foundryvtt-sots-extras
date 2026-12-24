@@ -18,18 +18,20 @@
 import { withCategories } from "./categories.mjs";
 import { sotsTheme, THEME_ID } from "./theme.mjs";
 import { otherGamePacks, PRESET, PRESET_ID, PRESET_VERSION, presetAction } from "./preset.mjs";
+import { words } from "../text.mjs";
 
 const MODULE_ID = "sots-extras";
 const SYSTEM_ID = "investigator";
 const APPLIED = "gumshoePresetVersion";
 const ART = "themeArt";
+const OFFERED = "offeredTrailOfCthulhuRules";
 const CATEGORIES_SETTING = /** @type {any} */ ("equipmentCategories");
 const FOLDER_FLAG = "otherGamesFolder";
 const WAS_FLAG = "packsWereIn";
 
 /** @returns {any} the system's module API, or null where the system offers none */
 const investigator = () => /** @type {any} */ (CONFIG).Investigator ?? null;
-const t = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Gumshoe.${key}`, data) ?? key;
+const t = words("Gumshoe");
 
 export function registerGumshoe() {
   Hooks.once("init", () => {
@@ -90,8 +92,11 @@ export async function configure({ force = false } = {}) {
     ui.notifications?.error(t("NoApi"));
     return;
   }
-  await systemFirstRunDone();
   const applied = Number(game.settings?.get(MODULE_ID, APPLIED) ?? 0);
+  // a new world starts on another game's preset, and the system would ask its GM about that game's rules:
+  // marked as asked before its first run ends. The rules stay in the system's settings
+  if (!applied && game.settings?.settings.has(`${SYSTEM_ID}.${OFFERED}`)) await game.settings.set(SYSTEM_ID, OFFERED, true);
+  await systemFirstRunDone();
   const worldPreset = String(game.settings?.get(SYSTEM_ID, "systemPreset") ?? "");
   const action = force ? "apply" : presetAction(applied, worldPreset);
   if (action === "leave") return;

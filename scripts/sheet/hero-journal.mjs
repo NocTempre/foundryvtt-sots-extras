@@ -88,6 +88,58 @@ export const changePage = (actor, kind, change) =>
     await page?.update({ "text.content": change(String(page.text.content ?? "")) });
   });
 
+/** The flag that marks the page of what a hero was given; it is an ordinary page of the journal, made with its first line. */
+const GRANTED = "granted";
+
+const grantedPage = (/** @type {any} */ entry) => entry?.pages.contents.find((/** @type {any} */ p) => p.getFlag(MODULE_ID, GRANTED)) ?? null;
+
+/**
+ * Notes in a hero's journal what the hero was given: the day, why, and what.
+ * A hero without a journal gets one where this user may make it.
+ * @param {any} actor
+ * @param {{why?: string, what: string[]}} grant in the words the page shows; what: one entry a thing
+ * @returns {Promise<string>} the line's id, for `ungranted`; "" where nothing was written
+ */
+export function granted(actor, { why = "", what }) {
+  return inTurn(actor, async () => {
+    if (!what.length) return "";
+    const uuid = String(actor.getFlag(MODULE_ID, "journal") ?? "");
+    const may = /** @type {any} */ (game.user)?.can("JOURNAL_CREATE");
+    const entry = uuid ? await /** @type {any} */ (foundry.utils.fromUuid(uuid)) : may ? await makeJournal(actor) : null;
+    if (!entry?.isOwner) return "";
+    const id = foundry.utils.randomID();
+    const day = new Date().toLocaleDateString(game.i18n?.lang, { day: "numeric", month: "long", year: "numeric" });
+    const page = grantedPage(entry);
+    const body = parse(String(page?.text.content ?? ""));
+    const list = [...body.querySelectorAll(":scope > ul")].at(-1) ?? body.appendChild(document.createElement("ul"));
+    const li = document.createElement("li");
+    const head = document.createElement("strong");
+    li.dataset.grant = id;
+    head.textContent = [day, why.trim()].filter(Boolean).join(", ");
+    li.append(head, document.createElement("br"), what.join("; "));
+    list.append(li);
+    const text = { content: body.innerHTML };
+    if (page) await page.update({ text });
+    else await entry.createEmbeddedDocuments("JournalEntryPage", [{ name: game.i18n?.localize("SOTS-EXTRAS.Sheet.Journal.Page.granted"), type: "text", sort: Math.max(0, ...entry.pages.contents.map((/** @type {any} */ p) => p.sort)) + /** @type {any} */ (CONST).SORT_INTEGER_DENSITY, text, flags: { [MODULE_ID]: { [GRANTED]: true } } }]);
+    return id;
+  });
+}
+
+/**
+ * Takes a line `granted` wrote out again, when what it says is undone.
+ * @param {any} actor
+ * @param {string} id
+ */
+export function ungranted(actor, id) {
+  return inTurn(actor, async () => {
+    const page = grantedPage(await /** @type {any} */ (foundry.utils.fromUuid(String(actor.getFlag(MODULE_ID, "journal") ?? ""))));
+    if (!page?.isOwner) return;
+    const body = parse(String(page.text.content ?? ""));
+    body.querySelector(`li[data-grant="${CSS.escape(id)}"]`)?.remove();
+    await page.update({ "text.content": body.innerHTML });
+  });
+}
+
 const parse = (/** @type {string} */ html) => new DOMParser().parseFromString(html, "text/html").body;
 
 /**

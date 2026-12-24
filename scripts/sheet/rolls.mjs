@@ -1,6 +1,7 @@
 /**
- * Phase 0 rolls from the hero and foe sheets: the roller types every number,
- * and the system's own test and spend post the result. Damage and attack
+ * Rolls from the hero and foe sheets: a click rolls with every number as it is
+ * filled in, a right click opens the window where the roller types over any of
+ * them (board.mjs), and the system's own test and spend post the result. Damage and attack
  * cards name the roller's targets, and damage can be applied (cards.mjs).
  *
  * - A General test: points to spend and a Difficulty (the system's default
@@ -11,42 +12,76 @@
  * - A foe's attack: 1d6 plus the bonus its sheet holds, posted as a plain roll.
  *
  * With the rules values imported (rules/rules.mjs), a combat test also offers
- * a best thing in life and an Investigative point as bonuses, and a hit's
- * damage roll comes prefilled: the spend as the die's floor, a critical's die.
+ * Investigative points as bonuses, and a hit's damage roll comes prefilled:
+ * the spend as the die's floor, a critical's die. Whatever the module works
+ * out, a typed modifier adds to it. Once rolled the roll stands: only a best
+ * thing in life still adds to it, on its card (best-thing.mjs).
  */
+import { abilityPage, gmBlank, limitNote, pendTold, toldField, toldOf } from "./told.mjs";
+import { putsFields, readPuts } from "./maneuver-effects.mjs";
+import { enemyFields, payEnemy, readEnemy } from "./enemy-point.mjs";
+import { payersOf, testPaid, wealthExtra } from "../rules/wealth-test.mjs";
+import { wealthLeft } from "../rules/spending.mjs";
+import { boughtHtml, buy, buyFields, followBuy, spentHtml } from "./buy.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { abilityKey, roleOf, defaultRole } from "./abilities.mjs";
 import { weaponOf, weaponsOf } from "./ability-item.mjs";
+import { affliction, ails } from "./afflictions.mjs";
+import { boardAsked, plan, planned } from "./board.mjs";
 import { hitTracks } from "./layout.mjs";
-import { pendAttack, pendDifficulty, targetDifficulty, targetsNow } from "./cards.mjs";
-import { damageFormula } from "./damage-math.mjs";
+import { damageModifierOf, pendAttack, targetDifficulty, targetsNow } from "./cards.mjs";
+import { howFlag, pendHow } from "./how.mjs";
+import { groupColor, groupOf, itemColor, placeOf } from "./ability-groups.mjs";
+import { boardHead, damageRow, extra, extras, oddsBand, pickedSum, pointsRow, refreshOdds, showFor, sumRow, switchField } from "./board-parts.mjs";
+import { drawPieces, piecesOf, readPieces } from "./pieces.mjs";
+import { followSaves, save, savePieces, saveValue } from "./board-save.mjs";
+import { finalOf, signed, split, sumLine } from "./how-math.mjs";
+import { damageFormula, THRESHOLD } from "./damage-math.mjs";
+import { addBest, bestBonus, bestPick, tryWithBest, unusedBest } from "./best-thing.mjs";
 import { read, update } from "./lists.mjs";
 import { inTurn } from "./writes.mjs";
-import { rulesValues } from "../rules/rules.mjs";
-import { getTable } from "../rules/table-store.mjs";
-import { levelOf, levelsOf } from "../rules/levels.mjs";
-import { heroPenalty } from "../rules/band-watch.mjs";
+import { castSpell, spellsOffered } from "../rules/spells.mjs";
+import { bondOf } from "../rules/bond.mjs";
+import { rulesNames, rulesValues } from "../rules/rules.mjs";
+import { getTable, paletteColor } from "../rules/table-store.mjs";
+import { comesTo, eachMakes, usedOf } from "../rules/malus-math.mjs";
+import { comparedTo, levelOf, levelsOf } from "../rules/levels.mjs";
+import { seesFoe } from "../rules/sees.mjs";
+import { bandEntries, heroPenalty, isPastLast } from "../rules/band-watch.mjs";
 import { cureFor, lent, maneuverHelp, readyFor, spendLent, spheresLent, usesOf, wornFor } from "../rules/worn.mjs";
 import { sayUse, useUp } from "../rules/uses.mjs";
 import { goBerserk, isBerserk, opened, rageOf } from "../rules/frenzy.mjs";
-import { addressCorruption, isCorruption } from "../rules/corruption.mjs";
+import { addressCorruption, corruptionWays, followWays, isCorruption, typedWays } from "../rules/corruption.mjs";
 import { buyCorruption, corruptionFields, corruptionSpend, strikeArea } from "../rules/area.mjs";
-import { castCurse, cursesOffered, drawGlyph, glyphsOffered } from "../rules/curses.mjs";
+import { castCurse, cursesOffered, drawGlyph, dying, glyphsOffered } from "../rules/curses.mjs";
 import { pendRetry } from "../rules/retry.mjs";
+import { change, noted, paidFlag, pendPaid, pendUndo, rowChange, spendPoints, tell } from "../rules/undo.mjs";
 import { blindField, blindPick } from "../rules/blind.mjs";
 import { optionOn } from "../rules/options.mjs";
-import { boostForRound, boostsOffered } from "../rules/round-boost.mjs";
-import { fieldPenalty, fight, reachOf } from "../rules/field.mjs";
+import { boostChange, boostsOn } from "../rules/boost.mjs";
+import { changeEffect, endStat, nowOf } from "../rules/effects.mjs";
+import { diceOf, pendTwice } from "../rules/twice.mjs";
+import { apartNow, damageNow, piercing, readyForRound, watchNow } from "../rules/round-boost.mjs";
+import { bandNames, bandTo, coverEntries, fieldPenalty, fight, rangeEntries, reachOf, thrownTo } from "../rules/field.mjs";
+import { affects, opensSorcery, setFree, trackChoice } from "../rules/sorcery-track.mjs";
 import { hasTag } from "../rules/fight-math.mjs";
+import { shoot, toLoad } from "../rules/loading.mjs";
+import { isFoe } from "../rules/sides.mjs";
 import { aidFor, alliesOf } from "../rules/teamwork.mjs";
+import { readyNow, unratedLoss } from "../rules/unrated.mjs";
 import { possessionBonus } from "../rules/defeat.mjs";
+import { readyOn } from "../rules/does.mjs";
 import { askForHelp, mayAsk } from "../rules/assist.mjs";
-import { healWith, healsTrack } from "../rules/healing.mjs";
+import { healWith, healsTrack, pointHeals } from "../rules/healing.mjs";
+import { esc, words } from "../text.mjs";
+import { int, whole } from "../numbers.mjs";
+import { postCard } from "../chat.mjs";
 
 const { DialogV2 } = foundry.applications.api;
 
-const t = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Roll.${key}`, data) ?? key;
-const esc = (/** @type {string} */ s) => foundry.utils.escapeHTML(String(s));
+const t = words("Roll");
+const how = words("How");
+const board = words("Board");
 
 /**
  * @param {string} label
@@ -58,34 +93,277 @@ const field = (label, name, value, attrs = {}) =>
   `<div class="form-group"><label>${esc(label)}</label><input name="${name}" value="${esc(String(value))}" ${Object.entries(attrs).map(([k, v]) => `${k}="${esc(String(v))}"`).join(" ")}></div>`;
 
 /**
- * Asks for the numbers; null when the dialog is closed.
+ * The numbers a roll goes by: as filled in, or as the roller leaves them in the window; null when that is closed.
  * @param {string} title
  * @param {string} content
  * @param {string} ok
  * @param {Record<string, string|undefined>} [others] other ways out of the dialog, each answered as `{<its key>: "true"}`
+ * @param {{board?: boolean, typed?: Record<string, string>, menu?: any[], savers?: (got: Record<string, any>) => import("./board-save.mjs").Saver[], cls?: string, follow?: (form: HTMLFormElement) => void, many?: string[], width?: number}} [how] cls: a class of its own; follow: keeps its fields in step; many: fields with several answers, each given as a list; board: whether to open the window; typed: fields filled in as if by hand, so what follows from them follows; menu: what else the window's own menu offers; savers: what "Save changes" would save as the window stands, and whether it has that button
  * @returns {Promise<Record<string, string>|null>}
  */
-async function ask(title, content, ok, others = {}) {
-  const read = (/** @type {Event} */ _event, /** @type {any} */ button) => Object.fromEntries(new FormData(/** @type {HTMLFormElement} */ (button.form)).entries());
+export async function ask(title, content, ok, others = {}, { board = true, typed = {}, menu = [], savers, cls = "", follow, many = [], width } = {}) {
+  const answers = (/** @type {HTMLFormElement} */ form) => {
+    const data = new FormData(form);
+    return { ...Object.fromEntries(data.entries()), ...Object.fromEntries(many.map((k) => [k, data.getAll(k).map(String)])) };
+  };
+  if (!board) {
+    // the same form, read as it would open
+    const form = document.createElement("form");
+    form.innerHTML = content;
+    const track = /** @type {HTMLSelectElement|null} */ (form.querySelector("select[name=track]"));
+    for (const [name, value] of Object.entries(typed)) {
+      const el = /** @type {HTMLInputElement|HTMLSelectElement|null} */ (form.querySelector(`[name="${name}"]`));
+      if (el) el.value = value;
+    }
+    if (track) pairTrack(track);
+    return /** @type {any} */ (answers(form));
+  }
+  const read = (/** @type {Event} */ _event, /** @type {any} */ button) => answers(button.form);
   const buttons = [{ action: "ok", label: ok, default: true, callback: read }];
   for (const [action, label] of Object.entries(others)) if (label) buttons.push({ action, label, default: false, callback: (event, button) => ({ ...read(event, button), [action]: "true" }) });
+  // saves what has a home of its own, and rolls nothing
+  if (savers) buttons.push({ action: "save", label: game.i18n?.localize("SOTS-EXTRAS.Save.Button") ?? "", default: false, callback: (event, button) => ({ ...read(event, button), save: "true" }) });
+  /** @type {any} */
+  let open = null;
   const result = await DialogV2.wait(/** @type {any} */ ({
-    window: { title },
-    classes: ["sots-extras", "sots-roll-dialog"],
+    // what its menu changes is what the window was filled in from: it closes, to be opened anew
+    window: { title, controls: menu.map((m) => ({ ...m, onClick: () => { void open?.close(); m.onClick(); } })) },
+    classes: ["sots-extras", "sots-roll-dialog", "sots-board", ...(cls ? [cls] : [])],
+    ...(width ? { position: { width } } : {}),
     content,
     buttons,
     rejectClose: false,
+    render: (/** @type {Event} */ _event, /** @type {any} */ dialog) => {
+      open = dialog;
+      const track = dialog.element.querySelector("select[name=track]");
+      if (track) pairTrack(track);
+      const form = dialog.element.querySelector("form");
+      if (form) refresh(form);
+      if (form) follow?.(form);
+      if (form) followBuy(form);
+      form?.querySelector(".sots-sum:has([name=difficulty]) .sots-sum-pieces")?.setAttribute("data-from", standsFor(form)?.html ?? "");
+      if (form && savers) followSaves(form, savers);
+      for (const [name, value] of Object.entries(typed)) {
+        const el = /** @type {HTMLInputElement|HTMLSelectElement|null} */ (dialog.element.querySelector(`[name="${name}"]`));
+        if (!el) continue;
+        el.value = value;
+        showFor(el);
+        for (const kind of ["input", "change"]) el.dispatchEvent(new Event(kind, { bubbles: true }));
+      }
+    },
   }));
   return /** @type {any} */ (result) ?? null;
 }
 
+/** @type {Set<string>} the abilities a click is rolling now, by uuid */
+const rolling = new Set();
+
+/** Whether a click on this ability is still being rolled: another waits for a new click. */
+export const isRolling = (/** @type {any} */ item) => rolling.has(item.uuid);
+
 /**
+ * A test of an ability: rolled at once, or from the window a right click opens.
+ * An attack with nobody to meet opens it on either click.
  * @param {any} item a General ability
- * @param {{difficulty?: number, help?: {bonus: number, raise: number}, disease?: boolean, retry?: import("../rules/retry.mjs").Retry}} [options] a Difficulty to offer instead, what the others in on it do to the test, whether it resists a disease, and the failed test it tries again
+ * @param {TestOptions} [options]
  * @returns {Promise<boolean>} whether it was rolled, or will be once the others have answered
  */
 export async function rollTest(item, options = {}) {
-  const pool = Math.max(0, Number(item.system.pool ?? 0));
+  const board = options.board ?? boardAsked();
+  if (isRolling(item)) return false;
+  const missing = typeof options.difficulty !== "number" && roleFor(item, options.any).hurts.length > 0 && noTarget();
+  const out = !item.system.linkToResource && isPastLast(item.parent);
+  if (board || missing || out) return testWith(item, { ...options, board: true, missing, out });
+  rolling.add(item.uuid);
+  try {
+    return await testWith(item, { ...options, board: false });
+  } finally {
+    rolling.delete(item.uuid);
+  }
+}
+
+/**
+ * What a hit adds to its damage: the weapon's own, and what was typed over it.
+ * @param {any} weapon
+ * @param {number} own
+ * @param {number} typed
+ * @param {{n: number, item: any}|null} [more] what an ability adds besides
+ * @returns {import("./how.mjs").Row[]}
+ */
+const damageRows = (weapon, own, typed, more = null) => [
+  ...(own ? [{ text: how("Damage", { n: signed(own), name: weapon?.name ?? how("Unranked") }), ...(weapon?.uuid ? { uuid: String(weapon.uuid) } : {}) }] : []),
+  ...(more ? [{ text: how("Damage", { n: signed(more.n), name: more.item.name }), uuid: String(more.item.uuid) }] : []),
+  ...(typed !== own + (more?.n ?? 0) ? [{ text: how("DamageTyped", { n: signed(typed), was: signed(own + (more?.n ?? 0)) }) }] : []),
+];
+
+/**
+ * The window's own choice of which ability it is for. A change closes it and opens the one for the new choice.
+ * @typedef {{items: any[], attack?: boolean, open: (id: string, attack: boolean) => void}} Any attack: whether a General ability is used as the attack
+ */
+
+/** @type {("health"|"morale")[]} */
+const EITHER = ["health", "morale"];
+
+/**
+ * An ability's part in the rules, or the one it is given for this roll: any General ability may be the attack (core p. 39).
+ * @param {any} item
+ * @param {Any} [any]
+ */
+const roleFor = (item, any) => (any ? { ...roleOf(item, MODULE_ID), choose: false, hurts: any.attack ? EITHER : [] } : roleOf(item, MODULE_ID));
+
+/**
+ * @param {any} item the ability the window is open for
+ * @param {Any} [any]
+ */
+const anyFields = (item, any) =>
+  any
+    ? `<div class="form-group"><label>${esc(t("Any.Ability"))}</label><select name="anyAbility">${any.items.map((i) => `<option value="${esc(i.id)}" ${i === item ? "selected" : ""}>${esc(t("Any.Left", { name: i.name, n: Math.max(0, Number(i.system.pool) || 0) }))}</option>`).join("")}</select></div>` +
+      (any.attack === undefined || !fight() ? "" : switchField(t("Any.For"), "anyUse", [{ id: "attack", label: t("Any.Attack") }, { id: "test", label: t("Any.Test") }], any.attack ? "attack" : "test"))
+    : "";
+
+/**
+ * @param {HTMLFormElement} form
+ * @param {Any} any
+ */
+function followAny(form, any) {
+  form.addEventListener("change", (event) => {
+    const { name } = /** @type {HTMLSelectElement} */ (event.target);
+    if (name !== "anyAbility" && name !== "anyUse") return;
+    const got = new FormData(form);
+    const closed = foundry.applications.instances.get(String(form.closest(".application")?.id))?.close();
+    void Promise.resolve(closed).then(() => any.open(String(got.get("anyAbility")), got.get("anyUse") === "attack"));
+  });
+}
+
+/**
+ * A window for any of a hero's abilities of one kind: the Investigative spend,
+ * or the General test, which in a fight may be the attack. The abilities made
+ * for attacks have buttons of their own there, so it offers them for a test alone.
+ * @param {any} actor
+ * @param {"investigativeAbility"|"generalAbility"} kind
+ * @param {string} [id] the ability it opens with; else the first with points left
+ * @param {boolean} [attack]
+ */
+export async function useAny(actor, kind, id = "", attack = Boolean(fight())) {
+  const general = kind === "generalAbility";
+  /** @type {any[]} */
+  const items = actor.items.filter((/** @type {any} */ i) => i.type === kind && !i.system.linkToResource && !(general && attack && roleOf(i, MODULE_ID).hurts.length));
+  items.sort((a, b) => String(a.name).localeCompare(String(b.name), game.i18n?.lang));
+  const item = items.find((i) => i.id === id) ?? items.find((i) => Number(i.system.pool) > 0) ?? items[0];
+  if (!item) return;
+  /** @type {Any} */
+  const any = { items, ...(general ? { attack } : {}), open: (next, as) => void useAny(actor, kind, next, as) };
+  if (general) await rollTest(item, { board: true, any });
+  else await spendInvestigative(item, { board: true, any });
+}
+
+/**
+ * Picks a pocket: a test that takes no action, once a round (core p. 38). A second one in the round opens the window, which says so.
+ * @param {any} item
+ * @param {string} name the Talent's
+ */
+export async function pickPocket(item, name) {
+  const { pocketTest, pocketSeen, pocketRange } = rulesValues();
+  const now = fight()?.started ? `${fight().id}:${fight().round}` : "";
+  const again = now !== "" && item.getFlag(MODULE_ID, "pocketAt") === now;
+  // whoever is aimed at, where the maps say they stand
+  const aim = targetsNow()[0];
+  const at = aim ? bandTo(item.parent, /** @type {any} */ (foundry.utils.fromUuidSync(aim.uuid))?.actor) : 0;
+  const far = aim && typeof pocketRange === "number" && at > pocketRange ? t("Pocket.Far", { target: aim.name, name, range: bandNames()[at - 1] ?? "" }) : "";
+  const rolled = await rollTest(item, {
+    board: again || Boolean(far) || boardAsked(),
+    ...(typeof pocketTest === "number" ? { difficulty: pocketTest } : {}),
+    on: {
+      label: name,
+      rows: [],
+      ...(typeof pocketSeen === "number" ? { offers: { seen: { label: t("Pocket.Seen"), entries: [{ id: "seen", name: t("Pocket.Notice"), n: -pocketSeen }] } } } : {}),
+      says: [again ? t("Pocket.Again", { name }) : far ? "" : t("Pocket.Hint", { name }), far].filter(Boolean).join(" "),
+    },
+  });
+  if (rolled && now) await item.setFlag(MODULE_ID, "pocketAt", now);
+}
+
+/**
+ * Hides a weapon on oneself: a Stealth test whose Difficulty the book leaves to the GM (core p. 132), so its window opens every time.
+ * @param {any} item the hero's Stealth
+ * @param {any} weapon
+ */
+export const hideWeapon = (item, weapon) =>
+  rollTest(item, { board: true, typed: { difficulty: "" }, on: { label: "", rows: [], what: { text: t("Hide", { name: weapon.name }), uuid: String(weapon.uuid) }, says: t("HideHint") } });
+
+/** An attack in a fight needs someone to meet; outside one it rolls for the table to read. */
+const noTarget = () => Boolean(fight()) && !targetsNow().length;
+
+/** What the window says of a hero who is defeated: the rules leave them nothing to do here, and the GM may let them. */
+const saysOut = (/** @type {any} */ actor, /** @type {boolean} */ out, /** @type {string} */ key) => (out ? `<p class="sots-roll-missing">${esc(game.i18n?.format(`SOTS-EXTRAS.Defeat.${key}`, { name: actor.name }) ?? key)}</p>` : "");
+
+/** What the window says where an attack has nobody to meet. */
+const saysNoTarget = (/** @type {boolean|undefined} */ missing) => (missing ? `<p class="sots-roll-missing">${esc(t("NoTarget"))}</p>` : "");
+
+/**
+ * @typedef {{difficulty?: number, help?: {bonus: number, raise: number, paid?: import("../rules/undo.mjs").Change[]}, disease?: boolean, resist?: boolean, noticed?: boolean, retry?: import("../rules/retry.mjs").Retry, spell?: {maneuver: string, point: string}, board?: boolean, menu?: any[], missing?: boolean, out?: boolean, typed?: Record<string, string>, on?: On, any?: Any}} TestOptions a Difficulty to offer instead, what the others in on it do to the test, whether it resists a disease, or anything that ails, the failed test it tries again, and the spell it casts: its words as the Maneuver, and its Corruption as the point picker names it; board: whether to open the window; menu: what else the window's menu offers; missing: nobody is targeted; out: the hero is defeated; typed: fields filled in as if by hand; on: what else it stands at; any: the window's own choice of ability
+ */
+
+/** @typedef {{label: string, rows: import("./how-math.mjs").Row[], offers?: Record<string, {label: string, entries: import("../pick-math.mjs").Entry[]}>, says?: string, what?: import("./how-math.mjs").Row}} On what: what the test is for, a line on its card; values of whoever asks for the roll, each with a key of its own: a pick on the board like any other; offers: picks that start off; says: a line of its own on the board */
+
+/** Their picks' labels, by key. */
+const labelled = (/** @type {On|undefined} */ on) => ({ ...on?.offers, ...Object.fromEntries((on?.rows ?? []).map((r) => [String(r.key), { label: String(on?.label), entries: [] }])) });
+
+/** The actor of the only target; null with none, or several. */
+const oneTarget = (at = targetsNow()) => (at.length === 1 ? (/** @type {any} */ (foundry.utils.fromUuidSync(at[0].uuid))?.actor ?? null) : null);
+
+/** @typedef {NonNullable<ReturnType<typeof targetDifficulty>>} Stood what an attack meets */
+
+/**
+ * The picks of what a target stands behind and how far off it is.
+ * @param {Stood|null} stood
+ * @param {string} ability
+ * @param {number[]} reach
+ * @param {number} most the last band it can be thrown to
+ */
+const stoodPieces = (stood, ability, reach, most) =>
+  stood
+    ? piecesOf(stood.rows, {
+        cover: { label: how("Piece.cover"), entries: coverEntries(), value: String(stood.rows.find((r) => r.key === "cover")?.n ?? 0) },
+        range: { label: how("Piece.range"), entries: rangeEntries(ability, reach, most), value: stood.at ? String(stood.at) : "" },
+      })
+    : [];
+
+/** The attacker's own cover, which is in their way too. */
+const ownCoverList = () => (coverEntries().length ? { ownCover: { label: how("Piece.ownCover"), entries: coverEntries().filter((e) => e.n > 0) } } : {});
+
+/**
+ * A target's Threshold in words, for a player who may not see the number.
+ * @param {number|undefined} n
+ * @param {"health"|"morale"} track
+ * @param {number|string} usual the Difficulty a test has when nobody sets one
+ */
+const inWords = (n, track, usual) =>
+  n === undefined || usual === "" ? "" : how("Words", { track: t(`Track.${track}`), than: how(`Than.${comparedTo(levelsOf(getTable("difficulty")), Number(usual), n)}`) });
+
+/**
+ * A Threshold typed over, for the target's own sheet. One a boost or a special stands in for is not the sheet's to write.
+ * @param {Stood|null} stood
+ * @param {"health"|"morale"} track
+ * @param {Record<string, any>} now
+ * @param {any} [target] whose sheet it is
+ */
+function saveStood(stood, track, now, target = oneTarget()) {
+  const at = `system.stats.${THRESHOLD[track]}`;
+  return target && stood && foundry.utils.getProperty(target, at) === stood.own ? saveValue(target, at, now.difficulty, board("Threshold", { track: t(`Track.${track}`) })) : [];
+}
+
+/** What a sheet says apart from its numbers, such as a range out of reach. */
+const notesOf = (/** @type {Stood|null} */ stood) => (stood?.rows ?? []).filter((r) => r.n === undefined).map((r) => r.text).join(", ");
+
+/**
+ * @param {any} item
+ * @param {TestOptions} options
+ * @returns {Promise<boolean>}
+ */
+async function testWith(item, options) {
+  // what may be spent: a hero strains Health and Morale below 0 on their own tests, down to the track's Min (core pp. 77 and 81)
+  const pool = Math.max(0, Number(item.system.pool ?? 0) - (item.system.linkToResource ? Number(item.system.min) || 0 : 0));
   // the system's own default Difficulty; blank when it has none, so the GM sets it
   /** @type {number|string} */
   let difficulty = "";
@@ -95,168 +373,357 @@ export async function rollTest(item, options = {}) {
   } catch {
     // no such setting on this system version: leave it to the GM
   }
+  const usual = difficulty;
   // a combat test against one target rolls against that target's Threshold
-  const role = roleOf(item, MODULE_ID);
+  const role = roleFor(item, options.any);
   const actor = item.parent;
   const key = abilityKey(item, MODULE_ID);
   const combat = role.hurts.length > 0;
   // each weapon the hero may attack with, and the Threshold met with it: the field's distance and cover are in it
   const weapons = combat ? weaponsOf(actor, key) : [];
-  const unloaded = (/** @type {any} */ w) => w?.getFlag(MODULE_ID, "unloaded") === true;
-  const meets = (/** @type {any} */ weapon) => (combat ? targetDifficulty(hitTracks(role), actor, { ability: key, reach: reachOf(key, weapon) }) : null);
+  const unloaded = (/** @type {any} */ w) => toLoad(w) > 0;
+  // one attack hurts Health or Morale: the hero's pick first, the other where the rules let them have it
+  const may = options.any ? { all: role.hurts, open: role.hurts, price: null, corruption: null } : trackChoice(item);
+  const ownSpheres = key === "sorcery" ? read("spheres", actor?.getFlag(MODULE_ID, "sheet")?.spheres).filter((s) => s.name) : [];
+  // the first Sphere that can do what the hero may is the one offered
+  const firstSphere = ownSpheres.find((s) => affects(s).some((x) => may.open.includes(x))) ?? ownSpheres[0];
+  const first = may.all.find((x) => !firstSphere || affects(firstSphere).includes(x)) ?? may.all[0];
+  const meets = (/** @type {any} */ weapon, /** @type {"health"|"morale"} */ track = first) => (combat ? targetDifficulty([track], actor, { ability: key, reach: reachOf(key, weapon), most: thrownTo(weapon?.system.tags) }) : null);
   const strongest = weaponOf(actor, key);
   const held = unloaded(strongest) ? (weapons.find((w) => !unloaded(w)) ?? null) : strongest;
   const met = meets(held);
-  if (met) difficulty = met.total;
+  if (met) difficulty = met.own;
   if (typeof options.difficulty === "number") difficulty = options.difficulty;
   // another try meets the same Difficulty, for more points
   if (options.retry) difficulty = options.retry.typed ?? "";
   const least = options.retry?.least ?? 0;
-  // the hero's bands raise every General test but Health's and Morale's own; the dialog says by how much
-  const none = { total: 0, parts: /** @type {string[]} */ ([]) };
-  const [bands, hinder] = item.system.linkToResource ? [none, none] : [heroPenalty(actor), fieldPenalty(actor, combat ? hitTracks(role) : [])];
-  const help = options.help ?? { bonus: 0, raise: 0 };
-  const raise = { total: bands.total + hinder.total + help.raise, parts: [...bands.parts, ...hinder.parts, ...(help.raise ? [t("Others")] : [])] };
   const rules = rulesValues();
+  // the damage a hit adds before anything typed: the weapon's, less for an ability with no rank
+  const weaponDamage = (/** @type {any} */ w) => damageModifierOf(w, ready ? 1 : rating, actor, key);
+  const rating = Number(item.system.rating ?? 0);
+  // no ranks in it: the damage that costs, until a best thing in life sets it aside for the round
+  let ready = false;
+  const loss = combat ? unratedLoss(actor, rating) : 0;
+  // a blow from hiding does more for someone skilled at it
+  const sly = key === "warfare" ? rankedIn(actor, "skulduggery") : null;
+  const ambush = sly && Number(rules.hiddenDamage) > 0 ? { item: sly, n: Number(rules.hiddenDamage) * Number(sly.system.rating) } : null;
+  const fromHiding = Boolean(ambush && nowOf(actor).hidden);
+  // the hero's bands raise every General test but Health's and Morale's own; the dialog says by how much
+  const bands = item.system.linkToResource ? [] : heroPenalty(actor);
+  const help = options.help ?? { bonus: 0, raise: 0, paid: [] };
+  // what stands before anything is picked, for the track the attack hurts
+  const standing = (/** @type {"health"|"morale"|undefined} */ track) => [...(options.on?.rows ?? []), ...bands, ...(item.system.linkToResource ? [] : fieldPenalty(actor, track ? [track] : [], key)), ...(help.raise ? [{ key: "others", n: help.raise, text: how("Eases", { n: signed(help.raise), name: t("Others") }) }] : [])];
+  // a Difficulty given beforehand is not the target's Threshold: what the target stands behind is not in it
+  const stands = (/** @type {any} */ weapon, /** @type {"health"|"morale"} */ track) => (typeof options.difficulty === "number" || options.retry ? null : meets(weapon, track));
+  /** The picks of the Difficulty: the target's cover and range, then what holds the roller back. */
+  const piecesFor = (/** @type {any} */ weapon, /** @type {"health"|"morale"} */ track) => {
+    const stood = stands(weapon, track);
+    return {
+      stood,
+      met: stoodPieces(stood, key, reachOf(key, weapon), thrownTo(weapon?.system.tags)),
+      held: piecesOf(standing(track), item.system.linkToResource ? labelled(options.on) : { ...labelled(options.on), band: { label: how("Piece.band"), entries: bandEntries() }, ...(combat ? ownCoverList() : {}) }),
+    };
+  };
+  // a Threshold the roller may not see is met all the same: the board and the card say it in words
+  const unseen = Boolean(stands(held, first)) && !seesFoe(oneTarget(), "threshold");
   const heals = healsTrack(item);
+  // an ability with no ranks may be tried by checking off a best thing in life (core p. 17), an attack with one made without its drawbacks (p. 70)
+  const tries = (combat ? loss > 0 : !item.system.linkToResource && !(rating > 0)) ? unusedBest(actor) : [];
+  // any other roll may take its bonus on the die
+  const things = tries.length ? [] : unusedBest(actor);
   // the bonuses an attack may take, each offered once its rules value is set
-  const sheet = actor?.getFlag(MODULE_ID, "sheet") ?? {};
-  const best = combat && "bestBonus" in rules ? read("best", sheet.best).filter((e) => !e.mark && e.text) : [];
   const pointBonus = combat ? rules.attackSpendBonus : rules.generalSpendBonus;
   const points = typeof pointBonus === "number" ? (actor?.items ?? []).filter((/** @type {any} */ i) => i.type === "investigativeAbility" && Number(i.system.pool) > 0) : [];
   // what the gear on the hero does here: points it lends to Sorcery, weight in the water, help with a Maneuver
   // an item that opens Spheres answers only to someone Corruption has a hold on
   const corrupted = key === "sorcery" && (actor?.items ?? []).some((/** @type {any} */ i) => isCorruption(i) && Number(i.system.rating) > 0);
+  const gives = corrupted || (actor?.items ?? []).some((/** @type {any} */ i) => opensSorcery(i) && Number(i.system.rating) > 0);
   const spheres = corrupted ? spheresLent(actor) : [];
   const lends = key === "sorcery" && typeof pointBonus === "number" ? lent(actor).filter((w) => corrupted || !actor.items.get(w.id).system.fields.spheres) : [];
   const well = key === "sorcery" ? readyFor(actor, "pool")[0] : undefined;
   const inWell = well ? (usesOf(actor.items.get(well.id))?.left ?? 0) : 0;
   const cure = options.disease ? cureFor(actor) : null;
+  // what someone's point put on for the next test of this kind: used up by it
+  const kind = key === "stealth" ? "nextStealth" : key === "preparedness" ? "nextPrepared" : item.system.linkToResource ? "nextResist" : "";
+  const next = kind && Number(nowOf(actor)[kind]) ? { kind, n: Number(nowOf(actor)[kind]), on: kind !== "nextResist" || Boolean(options.resist) } : null;
+  // in disguise all scene, but only against being recognized (core p. 135)
+  const disguise = key === "stealth" ? Number(nowOf(actor).disguise) || 0 : 0;
+  // a sense of disaster, for whoever looks for traps
+  const seer = key === "burglary" ? rankedIn(actor, "prophecy") : null;
+  const sensed = seer ? (Number(rules.trapSense) || 0) * Number(seer.system.rating) : 0;
+  const dice = diceOf(actor, key);
   const rage = combat && key === "warfare" && fight() && !isBerserk(actor) ? rageOf(actor) : null;
   const swim = key === "athletics" ? wornFor(actor, "swim")[0] : undefined;
+  // what a disease's stage adds to tests of this ability, for what its item says they are to do
+  const ills = combat ? [] : (actor?.items ?? []).filter(ails).map((/** @type {any} */ i) => ({ name: i.name, ...affliction(i).raises })).filter((/** @type {any} */ r) => r.n && r.on.toLowerCase() === item.name.toLowerCase());
   // a foe's senses against one who sneaks, its stealth against one who looks for it, and the hero's own Alertness
   const watched = key === "stealth" ? watchers(["alertness", "stealth"]) : key === "burglary" ? watchers(["stealth"]) : [];
-  const alert = combat || item.system.linkToResource ? 0 : Math.trunc(Number(rules.alertRank) || 0) * Number((actor?.items ?? []).find((/** @type {any} */ i) => abilityKey(i, MODULE_ID) === "vigilance")?.system.rating ?? 0);
+  const alert = combat || options.noticed || item.system.linkToResource ? 0 : alertOf(actor);
   const maneuvers = combat && ("maneuverLoss" in rules || optionOn("maneuverTest"));
   const aids = maneuvers ? maneuverHelp(actor, weapons) : [];
   const choose = (/** @type {string} */ label, /** @type {string} */ name, /** @type {{id: string, label: string, attrs?: string}[]} */ options, none = `<option value="">${esc(t("None"))}</option>`) =>
     options.length ? `<div class="form-group"><label>${esc(label)}</label><select name="${name}">${none}${options.map((o) => `<option value="${esc(o.id)}" ${o.attrs ?? ""}>${esc(o.label)}</option>`).join("")}</select></div>` : "";
+  // what each track and weapon meet, for the board to follow the picks
+  const mets = () => Object.fromEntries(may.all.map((track) => [track, Object.fromEntries([["", held], ...weapons.map((w) => [w.id, w])].map(([id, w]) => {
+    const { stood, met: over, held: back } = piecesFor(w, track);
+    return [id, { met: unseen ? null : (stood?.own ?? null), says: unseen ? inWords(stood?.own, track, usual) : notesOf(stood), html: drawPieces([...over, ...back]) }];
+  }))]));
+  const start = piecesFor(held, first);
+  // what a changed value is saved to: the target's own Threshold, the fight, the weapon, the GM's own lists
+  const savers = (/** @type {Record<string, any>} */ now) => {
+    const weapon = /** @type {any} */ (weapons.find((w) => w.id === now.weapon) ?? held);
+    const track = may.all.find((x) => x === now.track) ?? first;
+    const { stood, met: over, held: back } = piecesFor(weapon, track);
+    const lifted = loss && now.best ? loss : 0;
+    const added = int(now.damageModifier) - weaponDamage(weapon) - lifted - (now.hiding ? (ambush?.n ?? 0) : 0);
+    return [
+      ...(unseen ? [] : saveStood(stood, track, now)),
+      ...savePieces([...over, ...back], now, { actor, target: stood ? oneTarget() : null, track }),
+      ...(weapon && added && now.damageModifier !== undefined && now.damageModifier !== "" ? saveValue(weapon, "system.damage.modifier", Number(weapon.system.damage.modifier) + added, t("DamageModifier")) : []),
+    ];
+  };
   const got = await ask(
-    t("TestTitle", { name: item.name }),
-    // points added once the die is seen are asked for then
-    (optionOn("pointsAfter") ? "" : field(t("Spend"), "spend", least, { type: "number", min: least, max: pool, step: 1 })) +
-      field(t("Difficulty"), "difficulty", difficulty, { type: "number", min: 0, step: 1 }) +
-      levelHint(difficulty) +
+    combat && oneTarget() ? t("AttackAt", { name: item.name, at: targetsNow()[0].name }) : t(combat ? "AttackTitle" : "TestTitle", { name: item.name }),
+    boardHead({ name: item.name, who: actor?.name, category: groupOf(item), color: itemColor(item), track: first, attack: combat }) +
+      anyFields(item, options.any) +
+      (options.any?.attack ? switchField(t("Any.Hurts"), "track", EITHER.map((x) => ({ id: x, label: t(`Track.${x}`) })), first) : "") +
+      (options.on?.says ? `<p class="sots-roll-any">${esc(options.on.says)}</p>` : "") +
+      saysOut(actor, Boolean(options.out), "NoActions") +
+      saysNoTarget(options.missing) +
+      `<div class="sots-odds-row">${oddsBand()}${tries.length ? bestPick(t(combat ? "ReadyWith" : "TryWith"), tries, loss ? `data-lifts="${loss}"` : "") : bestPick(t("Best", { n: bestBonus() }), things, `data-adds="${bestBonus()}"`)}</div>` +
+      // points added once the die is seen are asked for then
+      (optionOn("pointsAfter") ? "" : pointsRow({ name: "spend", value: Math.max(least, planned(item)), min: least, max: pool, category: groupOf(item), color: itemColor(item) })) +
+      (loss ? `<p class="sots-roll-unrated">${esc(t("Unrated", { name: item.name, n: loss }))}</p>` : combat && !(rating > 0) && readyNow(actor) ? `<p class="sots-roll-unrated">${esc(t("UnratedReady"))}</p>` : "") +
+      (key === "sorcery" && !gives && typeof rules.unratedDamage === "number" ? `<p class="sots-roll-unrated">${esc(t("NoCorruption"))}</p>` : "") +
       (weapons.length > 1 || weapons.some(unloaded)
-        ? `<div class="form-group"><label>${esc(t("Weapon"))}</label><select name="weapon">${weapons.map((w) => `<option value="${esc(w.id)}" ${w === held ? "selected" : ""} ${unloaded(w) ? "disabled" : ""} ${metAs(typeof options.difficulty === "number" ? null : meets(w))}>${esc(unloaded(w) ? t("ToReload", { name: w.name }) : w.name)}</option>`).join("")}</select></div>`
+        ? `<div class="form-group"><label>${esc(t("Weapon"))}</label><select name="weapon">${weapons.map((w) => `<option value="${esc(w.id)}" ${w === held ? "selected" : ""} data-damage="${weaponDamage(w)}" ${unloaded(w) ? "disabled" : ""}>${esc(unloaded(w) ? t(toLoad(w) > 1 ? "ToReloadMore" : "ToReload", { name: w.name, n: toLoad(w) }) : w.name)}</option>`).join("")}</select></div>`
         : "") +
-      choose(t("Sphere"), "sphere", spheres.map((s, i) => ({ id: String(i), label: t(s.track ? "SphereHurts" : "SphereOf", { name: s.name, item: s.from, track: s.track ? t(`Track.${s.track}`) : "" }), attrs: `data-item="${esc(s.id)}" ${s.own ? "data-own" : ""} ${metAs(typeof options.difficulty === "number" ? null : targetDifficulty(s.track ? [s.track] : hitTracks(role), actor, { ability: key, reach: reachOf(key, held) }))}` })), `<option value="" ${metAs(met)}>${esc(t("OwnSphere"))}</option>`) +
-      (well ? field(t("Well", { item: well.name, n: inWell }), "well", 0, { type: "number", min: 0, max: inWell, step: 1 }) : "") +
-      (cure ? `<div class="form-group"><label>${esc(t("Cure", { item: cure.name, n: cure.n }))}</label><input type="checkbox" name="cure"></div>` : "") +
-      (rage ? `<div class="form-group"><label>${esc(t("Rage", { item: rage.name }))}</label><input type="checkbox" name="rage"></div>` : "") +
-      (met ? `<p class="sots-roll-met">${esc(saysMet(met))}</p>` : "") +
-      (raise.total ? `<p class="sots-roll-raise">${esc(t("Raised", { n: raise.total, why: raise.parts.join(", ") }))}</p>` : "") +
+      choose(t("Sphere"), "sphere", [
+        ...ownSpheres.map((s) => ({ id: `own:${s.id}`, label: s.name, attrs: `data-tracks="${affects(s).join(",")}" ${s === firstSphere ? "selected" : ""}` })),
+        ...spheres.map((s, i) => ({ id: String(i), label: t(s.track ? "SphereHurts" : "SphereOf", { name: s.name, item: s.from, track: s.track ? t(`Track.${s.track}`) : "" }), attrs: `data-item="${esc(s.id)}" ${s.track ? `data-tracks="${s.track}" data-free` : ""} ${s.own ? "data-own" : ""}` })),
+      ], ownSpheres.length ? "" : `<option value="">${esc(t("OwnSphere"))}</option>`) +
+      (may.all.length > 1 && !options.any
+        ? `<div class="form-group"><label>${esc(t("Hurts"))}</label><select name="track">${may.all.map((x) => `<option value="${x}" ${x === first ? "selected" : ""} ${may.open.includes(x) ? "" : may.price === null ? "data-shut" : "data-price"}>${esc(t(`Track.${x}`))}</option>`).join("")}</select></div>` +
+          (may.price === null ? "" : `<div class="form-group sots-roll-price" data-price="${may.price}" data-left="${Number(may.corruption.system.pool)}" hidden><label>${esc(t("FreeTrack", { n: may.price }))}</label><input type="checkbox" name="freeTrack" ${Number(may.corruption.system.pool) >= may.price ? "checked" : "disabled"}></div>`)
+        : "") +
+      (combat ? `<span class="sots-roll-mets" hidden data-mets="${esc(JSON.stringify(mets()))}"></span>` : "") +
+      (combat ? "" : levelPicks(difficulty)) +
+      sumRow({
+        title: board("Difficulty"),
+        start: unseen ? '<input name="difficulty" type="hidden" value="">' : start.stood ? field(board("Threshold", { track: t(`Track.${first}`) }), "difficulty", String(difficulty), { type: "number", min: 0, step: 1 }) : gmBlank({ label: board("Base"), name: "difficulty", value: difficulty, what: board("Difficulty") }),
+        pieces: drawPieces([...start.met, ...start.held]),
+        final: unseen ? "" : field(board("Meet"), "final", "", { type: "number", step: 1, "data-base": help.bonus }),
+      }) +
+      `<p class="sots-roll-met">${esc(unseen ? inWords(start.stood?.own, first, usual) : notesOf(start.stood))}</p>` +
       (help.bonus ? `<p class="sots-roll-aid">${esc(t("Helped", { n: help.bonus }))}</p>` : "") +
-      choose(t("Best", { n: rules.bestBonus }), "best", best.map((e) => ({ id: e.id, label: e.text }))) +
-      choose(t("Point", { n: pointBonus }), "point", points.flatMap((/** @type {any} */ i) => Array.from({ length: key === "sorcery" && isCorruption(i) ? Number(i.system.pool) : 1 }, (_, n) => ({ id: `${i.id}:${n + 1}`, label: n ? `${i.name} ×${n + 1} (+${(n + 1) * Number(pointBonus)})` : `${i.name} (${i.system.pool})`, attrs: isCorruption(i) ? "data-corruption" : "" }))).concat(lends.flatMap((w) => Array.from({ length: w.n }, (_, n) => ({ id: `${w.id}:${n + 1}`, label: `${w.name} ×${n + 1} (+${(n + 1) * Number(pointBonus)})`, attrs: `data-item="${esc(w.id)}"` }))))) +
-      (swim ? `<div class="form-group"><label>${esc(t("Swim", { n: swim.n, name: swim.name }))}</label><input type="checkbox" name="swim"></div>` : "") +
+      (swim ? `<div class="form-group"><label>${esc(t("Swim", { n: swim.n, name: swim.name }))}</label><input type="checkbox" name="swim" data-adds="${-swim.n}"></div>` : "") +
+      ills.map((/** @type {any} */ r, /** @type {number} */ i) => `<div class="form-group"><label>${esc(t(r.when ? "Ill" : "IllAll", r))}</label><input type="checkbox" name="ill${i}" ${r.when ? "" : "checked"} data-adds="${-r.n}"></div>`).join("") +
       (item.system.linkToResource ? "" : blindField(actor)) +
-      choose(t("Against"), "watch", watched.map((w) => ({ id: w.id, label: w.label }))) +
-      (alert ? `<div class="form-group"><label>${esc(t("Notice", { n: alert }))}</label><input type="checkbox" name="notice"></div>` : "") +
-      (maneuvers ? field(t("Maneuver"), "maneuver", "", { type: "text", placeholder: t("ManeuverHint") }) : "") +
-      choose(t("ManeuverAid"), "aid", aids.map((w) => ({ id: w.id, label: `${w.name} (+${w.n})` }))) +
-      (combat ? teamField(actor) + damageFields(actor) : ""),
-    t("Roll"),
+      choose(t("Against"), "watch", watched.map((w) => ({ id: w.id, label: w.label, attrs: `data-adds="${-w.n}"` }))) +
+      (dice ? `<div class="form-group"><label>${esc(t(dice === "best" ? "Twice" : "TwiceWorst"))}</label><input type="checkbox" name="twice" checked></div>` : "") +
+      (alert ? `<div class="form-group"><label>${esc(t("Notice", { n: alert }))}</label><input type="checkbox" name="notice" data-adds="${alert}"></div>` : "") +
+      (well ? field(t("Well", { item: well.name, n: inWell }), "well", 0, { type: "number", min: 0, max: inWell, step: 1, "data-each": 1 }) : "") +
+      (cure ? `<div class="form-group"><label>${esc(t("Cure", { item: cure.name, n: cure.n }))}</label><input type="checkbox" name="cure" data-adds="${cure.n}"></div>` : "") +
+      (next ? `<div class="form-group"><label>${esc(t(`Next.${next.kind}`, { n: signed(next.n) }))}</label><input type="checkbox" name="next" data-adds="${next.n}" ${next.on ? "checked" : ""}></div>` : "") +
+      (disguise ? `<div class="form-group"><label>${esc(t("Disguise", { n: signed(disguise) }))}</label><input type="checkbox" name="disguise" data-adds="${disguise}"></div>` : "") +
+      (key === "burglary" ? limitNote("Trap") : "") +
+      (sensed ? `<div class="form-group"><label>${esc(t("Traps", { name: seer.name, n: signed(sensed) }))}</label><input type="checkbox" name="traps" data-adds="${sensed}"></div>` : "") +
+      (ambush ? `<div class="form-group sots-roll-hurts"><label>${esc(t("Hiding", { n: signed(ambush.n) }))}</label><input type="checkbox" name="hiding" data-lifts="${ambush.n}" ${fromHiding ? "checked" : ""}></div>` : "") +
+      (rage ? `<div class="form-group"><label>${esc(t("Rage", { item: rage.name }))}</label><input type="checkbox" name="rage"></div>` : "") +
+      (combat ? `<div class="sots-roll-hurts">${damageRow((options.any ? field(t("Any.Dice"), "damageDice", ordinaryDice(), { type: "text" }) : "") + field(t("DamageModifier"), "damageModifier", weaponDamage(held) + (fromHiding ? (ambush?.n ?? 0) : 0), { type: "number", step: 1, "data-own": weaponDamage(held) + (fromHiding ? (ambush?.n ?? 0) : 0), "data-plain": weaponDamage(held) }))}</div>` : "") +
+      (options.any?.attack ? `<p class="sots-roll-any">${esc(t("Any.Hint"))}${key === "preparedness" ? ` ${esc(t("Any.Flashback"))}` : ""}</p>` : "") +
+      extras([
+        extra("point", choose(t("Point", { n: pointBonus }), "point", points.flatMap((/** @type {any} */ i) => Array.from({ length: Number(i.system.pool) }, (_, n) => ({ id: `${i.id}:${n + 1}`, label: n ? `${i.name} ×${n + 1} (+${(n + 1) * Number(pointBonus)})` : `${i.name} (${i.system.pool})`, attrs: `data-adds="${(n + 1) * Number(pointBonus)}" ${isCorruption(i) ? "data-corruption" : ""}` }))).concat(lends.flatMap((w) => Array.from({ length: w.n }, (_, n) => ({ id: `${w.id}:${n + 1}`, label: `${w.name} ×${n + 1} (+${(n + 1) * Number(pointBonus)})`, attrs: `data-adds="${(n + 1) * Number(pointBonus)}" data-item="${esc(w.id)}"` })))))),
+        optionOn("pointsAfter") ? null : wealthExtra(item),
+        extra("maneuver", (maneuvers ? field(t("Maneuver"), "maneuver", "", { type: "text", placeholder: t("ManeuverHint") }) + putsFields(key) : "") + choose(t("ManeuverAid"), "aid", aids.map((w) => ({ id: w.id, label: `${w.name} (+${w.n})` })))),
+        extra("help", combat ? teamField(actor) : "", "sots-roll-hurts"),
+        extra("bought", combat ? boughtFields(actor) : "", "sots-roll-hurts"),
+        extra("told", toldField(key === "sorcery" ? { limit: "Sorcery" } : {})),
+        extra("modifier", field(t("TestModifier"), "modifier", 0, { type: "number", step: 1, "data-each": 1 })),
+      ]),
+    board("RollOnce"),
     // Bind Wounds and Sway also spend points to restore a track: the second button
     // and others may be asked in on it, before they have been
     {
       heal: heals && !options.help && !options.retry ? game.i18n?.format("SOTS-EXTRAS.Heal.Restore", { track: game.i18n?.localize(`SOTS-EXTRAS.Heal.${heals}`) }) : undefined,
       others: !combat && !item.system.linkToResource && !options.help && !options.retry && mayAsk(actor) ? t("AskOthers") : undefined,
     },
+    { board: options.board, typed: { ...options.typed, ...options.spell }, menu: options.menu, savers, ...(options.any ? { follow: (/** @type {HTMLFormElement} */ form) => followAny(form, /** @type {Any} */ (options.any)) } : {}) },
   );
   if (!got) return false;
+  if (got.save) {
+    await save(actor, savers(got));
+    return false;
+  }
   if (got.heal) {
     await healWith(item);
     return false;
   }
   if (got.others) {
-    await askForHelp(item, Math.max(0, Math.trunc(Number(got.difficulty) || 0)));
+    await askForHelp(item, whole(got.difficulty));
     return true;
   }
-  const spend = optionOn("pointsAfter") ? 0 : Math.max(least, Math.min(pool, Math.trunc(Number(got.spend) || 0)));
-  const typed = String(got.difficulty ?? "").trim();
-  let bonus = help.bonus;
-  if (got.best && best.some((e) => e.id === got.best)) {
-    bonus += rules.bestBonus;
-    await inTurn(actor, () => actor.setFlag(MODULE_ID, "sheet", { best: update("best", actor.getFlag(MODULE_ID, "sheet")?.best, String(got.best), { mark: true }) }));
-  }
+  // a staff's Sphere hurts what it hurts; else the track picked, if it is one the hero may have
   const [pointId, pointCount] = String(got.point ?? "").split(":");
   // points an item lends go with the Spheres it opens
   const sphere = spheres[got.sphere ? Number(got.sphere) : -1] ?? spheres.find((s) => s.id === pointId) ?? null;
+  const ownSphere = sphere ? null : ownSpheres.find((s) => `own:${s.id}` === got.sphere);
+  const track = sphere?.track || (may.all.find((x) => x === got.track) ?? first);
+  const paying = optionOn("pointsAfter") ? { spend: 0, own: 0, wealth: 0, row: null } : payersOf(item, got.wealth, got.spend, { pool, least });
+  const { spend } = paying;
+  const typed = String(got.difficulty ?? "").trim();
+  // each value that moves the Difficulty; what is rolled against and what the card says are both made from these
+  const weapon = /** @type {any} */ (weapons.find((w) => w.id === got.weapon) ?? held);
+  const pieces = piecesFor(weapon, track);
+  const over = readPieces(pieces.met, got);
+  const rows = [...(options.on?.what ? [options.on.what] : []), ...readPieces(pieces.held, got)];
+  const harder = (/** @type {number} */ n, /** @type {string} */ text, foe = false) => rows.push({ n, text, ...(foe ? { foe } : {}) });
+  const eases = (/** @type {number} */ n, /** @type {string} */ name, /** @type {string} */ uuid = "") => rows.push({ n: -n, text: how("Eases", { n: signed(-n), name }), ...(uuid ? { uuid } : {}) });
+  if (help.bonus) eases(help.bonus, t("Others"));
+  // what the roller typed besides: a bonus, or what makes the test harder
+  const typedModifier = int(got.modifier);
+  if (typedModifier) eases(typedModifier, t("ByHand"));
+  let corruption = 0;
+  /** @type {import("../rules/undo.mjs").Change[]} every point this test takes, for the Undo on its card */
+  const paid = [...(help.paid ?? [])];
+  /** @type {{made: string[], ended: import("../rules/undo.mjs").Ended[]}} */
+  const came = { made: [], ended: [] };
+  // the track the hero did not pick, bought for the scene
+  if (combat && !sphere?.track && !may.open.includes(track) && may.price && got.freeTrack) {
+    corruption += may.price;
+    paid.push(...(await change(may.corruption, { "system.pool": Number(may.corruption.system.pool) - may.price })));
+    const free = await setFree(actor, true);
+    came.made.push(...free.made);
+    came.ended.push(...free.ended);
+  }
   const point = points.find((/** @type {any} */ i) => i.id === pointId && !(sphere?.own && isCorruption(i)));
   if (point) {
-    const n = Math.max(1, Number(pointCount) || 1);
-    bonus += n * /** @type {number} */ (pointBonus);
-    await point.update({ "system.pool": Number(point.system.pool) - n });
-    if (isCorruption(point)) await addressCorruption(actor, n);
+    const n = Math.min(Number(point.system.pool), Math.max(1, Number(pointCount) || 1));
+    eases(n * /** @type {number} */ (pointBonus), how("Of", { n, name: point.name }), point.uuid);
+    paid.push(...(await change(point, { "system.pool": Number(point.system.pool) - n })));
+    if (isCorruption(point)) corruption += n;
   }
   const loan = lends.find((w) => w.id === pointId);
   if (loan) {
     const n = Math.max(1, Math.min(loan.n, Number(pointCount) || 1));
-    bonus += n * /** @type {number} */ (pointBonus);
-    await spendLent(actor.items.get(loan.id), n);
-    await addressCorruption(actor, n);
+    eases(n * /** @type {number} */ (pointBonus), how("Of", { n, name: loan.name }), actor.items.get(loan.id)?.uuid);
+    paid.push(...(await noted(actor.items.get(loan.id), [`flags.${MODULE_ID}.lent`], () => spendLent(actor.items.get(loan.id), n))));
+    corruption += n;
   }
-  const drawn = Math.max(0, Math.min(inWell, Math.trunc(Number(got.well) || 0)));
+  // all of it spent on one casting is addressed at once
+  if (corruption) {
+    const choice = await addressCorruption(actor, corruption);
+    if (choice) came.made.push(choice);
+  }
+  const drawn = Math.max(0, Math.min(inWell, int(got.well)));
   if (well && drawn) {
     // each point of it is paid for with one of Morale
     const morale = actor.items.find((/** @type {any} */ i) => i.system?.linkToResource && i.system?.resourceId === "morale");
-    if (morale) await morale.update({ "system.pool": Number(morale.system.pool) - drawn });
-    await useUp(actor.items.get(well.id), drawn);
-    bonus += drawn;
+    if (morale) paid.push(...(await change(morale, { "system.pool": Number(morale.system.pool) - drawn })));
+    paid.push(...(await useUp(actor.items.get(well.id), drawn)));
+    eases(drawn, how("Of", { n: drawn, name: well.name }), actor.items.get(well.id)?.uuid);
   }
   if (cure && got.cure) {
-    bonus += cure.n;
-    await useUp(actor.items.get(cure.id));
+    eases(cure.n, cure.name, actor.items.get(cure.id)?.uuid);
+    paid.push(...(await useUp(actor.items.get(cure.id))));
     await sayUse(actor.items.get(cure.id));
   }
+  if (disguise && got.disguise) eases(disguise, t("Disguise", { n: signed(disguise) }).replace(/ [+−-]\d+$/, ""));
+  if (next && got.next) {
+    eases(next.n, t(`Next.${next.kind}`, { n: signed(next.n) }).replace(/ [+−-]\d+$/, ""));
+    await endStat(actor, next.kind);
+  }
+  if (sensed && got.traps) eases(sensed, seer.name, seer.uuid);
+  // whoever strikes from hiding is seen
+  const struck = ambush && got.hiding ? ambush : null;
+  if (struck) await endStat(actor, "hidden");
   if (rage && got.rage) await goBerserk(actor);
   for (const id of new Set([sphere?.id, loan?.id, drawn ? well?.id : undefined])) if (id) await opened(actor.items.get(id));
-  if (swim && got.swim) {
-    raise.total += swim.n;
-    raise.parts.push(t("Swimming", { n: swim.n, name: swim.name }));
-  }
+  for (const [i, r] of ills.entries()) if (got[`ill${i}`]) harder(r.n, t("Illness", r));
+  if (swim && got.swim) harder(swim.n, t("Swimming", { n: swim.n, name: swim.name }));
   const watch = watched.find((w) => w.id === got.watch);
-  if (watch) {
-    raise.total += watch.n;
-    raise.parts.push(watch.label);
-  }
+  // who the GM has the hero up against stays with the GM: a test may be asked for without its reason
+  if (watch) rows.push({ n: watch.n, text: watch.label, ...(game.user?.isGM ? { gm: true } : {}) });
   const blind = blindPick(actor, got);
-  if (blind) {
-    raise.total += blind.n;
-    raise.parts.push(blind.why);
-  }
-  if (alert && got.notice) bonus += alert;
+  if (blind) harder(blind.n, blind.why);
+  if (alert && got.notice) eases(alert, t("Notice", { n: alert }));
   const aid = aids.find((w) => w.id === got.aid);
-  if (aid && usesOf(actor.items.get(aid.id))) await useUp(actor.items.get(aid.id));
+  if (aid && usesOf(actor.items.get(aid.id))) paid.push(...(await useUp(actor.items.get(aid.id))));
   // the system rolls 1d6 plus the spend against the Difficulty; a bonus lowers
   // it and the bands raise it, so its verdict and the card's hit lines agree
-  const against = typed === "" ? null : Math.trunc(Number(typed));
-  const weapon = weapons.find((w) => w.id === got.weapon) ?? held;
+  let base = unseen ? (stands(weapon, track)?.own ?? null) : typed === "" ? null : Math.trunc(Number(typed));
+  // the Threshold as it stands for this attack: what the target has, and what it stands behind and how far off
+  const behind = split(over).up - split(over).down;
+  // a final Difficulty typed over the one worked out stands: what it differs by is one more modifier
+  if (got.finalTyped && String(got.final ?? "").trim() !== "") {
+    const final = int(got.final);
+    const { up, down } = split(rows);
+    if (base === null) base = final + down - up - behind;
+    else if (final !== finalOf(base + behind, down - up)) harder(final - (base + behind - down + up), how("Typed", { n: final, was: finalOf(base + behind, down - up) }), true);
+  }
+  const against = base === null ? null : base + behind;
+  const { up: penalty, down: bonus } = split(rows);
+  const sent = against === null ? null : finalOf(against, bonus - penalty);
+  ready = combat && tries.some((e) => e.id === got.best);
+  // a Difficulty typed over the target's Threshold is the Threshold this attack meets, on the card too
+  const stood = combat ? stands(weapon, track) : null;
+  const moved = stood && against !== null ? against - stood.total : 0;
   const allies = combat ? alliesOf(actor) : [];
-  if (combat) pendAttack(item.uuid, { ...(weapon ? { weapon: weapon.id } : {}), ...(hinder.total || blind ? { penaltyWhy: raise.parts.join(", ") } : {}), bonus, penalty: raise.total, rating: Number(item.system.rating ?? 0), help: allies.find((a) => a.id === got.help) ?? null, maneuver: String(got.maneuver ?? "").trim(), ...(aid ? { raised: aid.n } : {}), ...(sphere ? { sphere: `${sphere.name} (${sphere.from})`, modifier: sphere.modifier, ...(sphere.track ? { tracks: [sphere.track] } : {}) } : {}), ...(drawn ? { lent: drawn } : {}), extra: damageExtra(got) });
-  // (a d6 always reaches 1, so the Difficulty need not show below it)
-  const sent = against === null ? null : Math.max(Math.min(1, against), against - bonus + raise.total);
+  if (combat) pendAttack(item.uuid, { ...(weapon ? { weapon: weapon.id } : {}), ...(moved ? { moved: { [track]: moved } } : {}), ...(penalty ? { penaltyWhy: rows.filter((r) => (r.n ?? 0) > 0).map((r) => r.text).join(", ") } : {}), bonus, penalty, rating, ...(ready ? { ready } : {}), help: allies.find((a) => a.id === got.help) ?? null, maneuver: String(got.maneuver ?? "").trim(), ...readPuts(got), ...(aid ? { raised: aid.n } : {}), tracks: [track], ...(options.any ? { any: { dice: diceTyped(got.damageDice), dodgeable: track === "health" } } : {}), ...(sphere ? { sphere: `${sphere.name} (${sphere.from})`, modifier: sphere.modifier } : ownSphere ? { sphere: ownSphere.name } : {}), ...(drawn ? { lent: drawn } : {}), extra: damageExtra(got, weaponDamage(weapon)) });
+  // the points of the die, each named for who paid it
+  const dieRows = [...(paying.row ? [paying.row] : []), ...(paying.own ? [{ text: how("Die", { n: paying.own, name: item.name }), uuid: item.uuid }] : [])];
   // the card says how it was made, so the system's number and the module's line agree
-  if (against !== null && sent !== null) pendDifficulty(item.uuid, { typed: against, sent, bonus, raise: raise.total, why: raise.parts });
+  pendHow(item.uuid, against === null || sent === null ? (paying.row ? { line: paying.row.text, rows: dieRows } : null) : {
+    sent,
+    ...(stood ? { foe: { uuid: String(/** @type {any} */ (oneTarget())?.uuid ?? ""), says: inWords(stood.own + moved, track, usual) } } : {}),
+    line: how(penalty || bonus || over.some((r) => r.n) ? "Difficulty" : "Plain", { n: sent, sum: sumLine(Number(base), [...over, ...rows]) }),
+    rows: [
+      // where the Difficulty starts: the target's Threshold and what moved it, what a rule or the roller set, or the usual one
+      ...(stood && base === stood.own
+        ? [{ text: how("Threshold", { n: stood.own, name: targetsNow()[0]?.name ?? "", track: t(`Track.${track}`) }), uuid: /** @type {any} */ (foundry.utils.fromUuidSync(targetsNow()[0]?.uuid ?? ""))?.actor?.uuid, foe: true }, ...stood.rows.filter((r) => r.n === undefined).map((r) => ({ ...r, foe: true }))]
+        : [{ text: (stood ?? difficulty) === "" ? how("Set", { n: Number(base) }) : base !== (stood?.own ?? Number(difficulty)) ? how("Typed", { n: Number(base), was: stood?.own ?? difficulty }) : how(options.retry ? "Before" : typeof options.difficulty === "number" ? "Asked" : "Usual", { n: Number(base) }), foe: Boolean(stood) }]),
+      ...over,
+      ...rows,
+      ...(against - bonus + penalty < sent ? [{ text: how("Floor"), foe: true }] : []),
+      ...(got.twice ? [{ text: t(dice === "best" ? "Twice" : "TwiceWorst") }] : []),
+      ...dieRows,
+      ...(combat && !String(got.maneuver ?? "").trim() ? damageRows(weapon, weaponDamage(weapon), int(got.damageModifier), struck) : []),
+    ],
+  });
+  if (tries.some((e) => e.id === got.best)) {
+    await tryWithBest(actor, item.uuid, String(got.best), ready);
+    if (ready) await readyForRound(actor);
+  } else if (got.best) addBest(actor, item.uuid, String(got.best));
   // a test something else waits on has done what its failure does: only a plain one is tried again
   const again = !combat && !item.system.linkToResource && item.type === "generalAbility" && options.difficulty === undefined && !options.help;
-  pendRetry(item.uuid, again ? { typed: against, least } : null);
-  await item.system.testAbility(spend, [], sent);
+  pendRetry(item.uuid, again ? { typed: base, least } : null);
+  pendTold(item.uuid, toldOf(got));
+  await pendTwice(item.uuid, Boolean(got.twice), dice === "worst");
+  // what the ability paid itself, and what Wealth paid for it
+  if (paying.own) paid.push({ uuid: String(item.uuid), path: "system.pool", was: Number(item.system.pool), now: Number(item.system.pool) - paying.own });
+  if (paying.wealth) paid.push({ uuid: String(actor.uuid), path: `flags.${MODULE_ID}.sheet.wealth`, was: wealthLeft(actor), now: wealthLeft(actor) - paying.wealth });
+  pendPaid(item.uuid, paid, came.made, came.ended);
+  await testPaid(item, paying, () => item.system.testAbility(spend, [], sent));
+  // the points set for this roll are spent
+  await plan(item, 0);
   // a weapon that reloads is empty once it is shot
-  if (weapon && hasTag([...weapon.system.tags], "reload")) await weapon.setFlag(MODULE_ID, "unloaded", true);
+  if (weapon) await shoot(weapon);
   return true;
 }
+
+/**
+ * A hero's Investigative ability by its key, where they have a rank in it.
+ * @param {any} actor
+ * @param {string} key
+ */
+const rankedIn = (actor, key) => (actor?.items ?? []).find((/** @type {any} */ i) => i.type === "investigativeAbility" && abilityKey(i, MODULE_ID) === key && Number(i.system.rating) > 0) ?? null;
+
+/**
+ * What a hero's Vigilance takes off the Difficulty of noticing something: its ranks, and what a point bought for the scene.
+ * @param {any} actor
+ */
+export const alertOf = (actor) =>
+  int(rulesValues().alertRank) * Number((actor?.items ?? []).find((/** @type {any} */ i) => abilityKey(i, MODULE_ID) === "vigilance")?.system.rating ?? 0) + int(nowOf(actor).alertness);
 
 /**
  * The foes whose Alertness or Stealth a test may meet: a Stealth test sneaks
@@ -268,12 +735,10 @@ export async function rollTest(item, options = {}) {
  */
 function watchers(stats) {
   const targeted = targetsNow().map((x) => /** @type {any} */ (foundry.utils.fromUuidSync(x.uuid)));
-  const placed = /** @type {any[]} */ (!game.user?.isGM ? [] : /** @type {any} */ (game.scenes)?.viewed?.tokens?.contents ?? []).filter((x) => !x.hidden);
+  const placed = /** @type {any[]} */ (!game.user?.isGM ? [] : /** @type {any} */ (game.scenes)?.viewed?.tokens?.contents ?? []).filter((x) => !x.hidden && isFoe(x));
   const foes = new Map((targeted.length ? targeted : placed).filter((/** @type {any} */ x) => x?.actor?.type === "npc").map((/** @type {any} */ x) => [x.name, x]));
-  const signed = (/** @type {number} */ n) => (n < 0 ? `−${-n}` : `+${n}`);
   return [...foes.values()].flatMap((token) => stats.flatMap((what) => {
-    const stat = token.actor.system.stats?.[what];
-    const n = Math.trunc(Number(stat?.value ?? stat) || 0);
+    const n = watchNow(token.actor, what);
     return n ? [{ id: `${token.id}:${what}`, n, label: t(`Watch.${what}`, { name: token.name, n: signed(n) }) }] : [];
   }));
 }
@@ -294,26 +759,14 @@ function teamField(actor) {
 }
 
 /**
- * What made the Threshold an attack meets, when it is more than the sheet's.
- * @param {{total: number, parts: string[]}} met
- */
-const saysMet = (met) => (met.parts.length ? (game.i18n?.format("SOTS-EXTRAS.Field.Threshold", { n: String(met.total), why: met.parts.join(", ") }) ?? "") : "");
-
-/**
- * The Threshold a weapon meets, as its option in the dialog carries it.
- * @param {{total: number, parts: string[]}|null} met
- */
-const metAs = (met) => (met ? `data-met="${met.total}" data-says="${esc(saysMet(met))}"` : "");
-
-/**
- * The quick reference's name for the Difficulty, under its field, kept in
- * step as the roller types; nothing while the levels are unset.
+ * The quick reference's levels as buttons that set the Difficulty; none while the levels are unset.
  * @param {number|string} difficulty
  */
-function levelHint(difficulty) {
+function levelPicks(difficulty) {
   const levels = levelsOf(getTable("difficulty"));
   if (!levels.length) return "";
-  return `<p class="sots-roll-level" data-levels="${esc(JSON.stringify(levels))}">${esc(difficulty === "" ? "" : levelOf(Number(difficulty), levels))}</p>`;
+  const now = difficulty === "" ? "" : levelOf(Number(difficulty), levels);
+  return `<div class="sots-roll-levels" data-levels="${esc(JSON.stringify(levels))}">${levels.map((l) => `<button type="button" data-level="${l.n}" aria-pressed="${l.name === now}"><b>${l.n}</b> <span>${esc(l.name)}</span></button>`).join("")}</div>`;
 }
 
 /**
@@ -338,91 +791,300 @@ function pairPoints(changed) {
   if (point.selectedOptions[0]?.disabled || stray) point.value = "";
 }
 
-// another weapon or Sphere picked: the Threshold it meets goes into the Difficulty
+/**
+ * One ability's points go into an attack: picking another for the roll or for the damage picks it in the other place too.
+ * The books say so of any one attack while speaking of its damage (SotS pp. 51 and 359); that the points on the roll count too is our reading.
+ * The one that followed can be picked again by hand, and the window then says what the book holds.
+ * @param {HTMLFormElement} form
+ * @param {HTMLElement} [changed]
+ */
+function oneAbility(form, changed) {
+  const note = /** @type {HTMLElement|null} */ (form.querySelector(".sots-roll-one-ability"));
+  const point = /** @type {HTMLSelectElement|null} */ (form.querySelector("select[name=point]"));
+  const boost = /** @type {HTMLSelectElement|null} */ (form.querySelector("select[name=boost]"));
+  if (!note) return;
+  const idOf = (/** @type {HTMLSelectElement|null} */ s) => s?.value.split(":")[0] ?? "";
+  const other = changed === point ? boost : changed === boost ? point : null;
+  const picked = changed && other ? idOf(/** @type {HTMLSelectElement} */ (changed)) : "";
+  if (other?.value && picked && idOf(other) !== picked && !("followed" in /** @type {HTMLElement} */ (changed).dataset)) {
+    const same = [...other.options].find((o) => o.value.split(":")[0] === picked);
+    if (same) {
+      other.dataset.followed = "";
+      other.value = same.value;
+      other.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+  }
+  const corrupt = Number(/** @type {HTMLInputElement|null} */ (form.querySelector("[name=corruption]"))?.value) > 0;
+  const from = [point?.selectedOptions[0]?.hasAttribute("data-corruption") ? "corruption" : idOf(point), idOf(boost), corrupt ? "corruption" : ""];
+  note.hidden = new Set(from.filter(Boolean)).size < 2;
+}
+
+/**
+ * What the attack may hurt follows its Sphere: the hero's pick where the Sphere
+ * can affect it, and the other with its price. A staff's costs nothing.
+ * @param {HTMLSelectElement} changed
+ */
+function pairTrack(changed) {
+  const { form } = changed;
+  const track = /** @type {HTMLSelectElement|null} */ (form?.querySelector("select[name=track]") ?? null);
+  if (!form || !track) return;
+  const sphere = /** @type {HTMLSelectElement|null} */ (form.querySelector("select[name=sphere]"))?.selectedOptions[0]?.dataset ?? {};
+  const can = [...track.options].filter((o) => !sphere.tracks || sphere.tracks.split(",").includes(o.value));
+  // a track the rules keep shut is left out while the Sphere can do another
+  const left = can.filter((o) => "free" in sphere || !("shut" in o.dataset));
+  for (const o of track.options) o.disabled = !(left.length ? left : can).includes(o);
+  if (changed.name === "sphere" || track.selectedOptions[0]?.disabled) track.value = (left[0] ?? can[0]).value;
+  const row = /** @type {HTMLElement|null} */ (form.querySelector(".sots-roll-price"));
+  if (!row) return;
+  row.hidden = "free" in sphere || !("price" in (track.selectedOptions[0]?.dataset ?? {}));
+  // a point paid for the choice is not there for the roll
+  const paid = !row.hidden && /** @type {HTMLInputElement} */ (row.querySelector("input")).checked ? Number(row.dataset.price) : 0;
+  const point = /** @type {HTMLSelectElement|null} */ (form.querySelector("select[name=point]"));
+  for (const o of point?.options ?? []) if ("corruption" in o.dataset) o.disabled = "own" in sphere || Number(o.value.split(":")[1]) > Number(row.dataset.left) - paid;
+  if (point?.selectedOptions[0]?.disabled) point.value = "";
+}
+
+/**
+ * What the track and weapon picked on a board meet: the Threshold, what the sheet says of it, and its picks.
+ * @param {HTMLFormElement} form
+ * @returns {{met: number|null, says: string, html: string}|undefined}
+ */
+function standsFor(form) {
+  const mets = JSON.parse(/** @type {HTMLElement|null} */ (form.querySelector(".sots-roll-mets"))?.dataset.mets ?? "{}");
+  const of = (/** @type {string} */ name) => /** @type {HTMLSelectElement|null} */ (form.querySelector(`select[name=${name}]`))?.value;
+  return mets[of("track") ?? Object.keys(mets)[0]]?.[of("weapon") ?? ""];
+}
+
+// another weapon, Sphere or track picked: the Threshold it meets goes into the Difficulty
 document.addEventListener("change", (event) => {
   const select = /** @type {HTMLSelectElement} */ (event.target);
-  if (!["weapon", "sphere", "point"].includes(select?.name) || !select.closest?.(".sots-roll-dialog")) return;
+  const { form } = select ?? {};
+  if (!form || !["weapon", "sphere", "point", "track", "freeTrack"].includes(select.name) || !select.closest(".sots-roll-dialog")) return;
   pairPoints(select);
-  const { met, says } = select.selectedOptions[0]?.dataset ?? {};
-  const input = /** @type {HTMLInputElement|null} */ (select.form?.querySelector("[name=difficulty]") ?? null);
-  const line = select.form?.querySelector(".sots-roll-met");
-  if (!met || !input) return;
-  input.value = met;
+  pairTrack(select);
+  if (select.name === "point" || select.name === "freeTrack") return;
+  const now = standsFor(form);
+  if (!now) return;
+  const picks = form.querySelector(".sots-sum:has([name=difficulty]) .sots-sum-pieces");
+  // what was picked by hand stays while the values it was picked from do
+  if (picks && picks.getAttribute("data-from") !== now.html) {
+    picks.innerHTML = now.html;
+    picks.setAttribute("data-from", now.html);
+  }
+  const line = form.querySelector(".sots-roll-met");
+  if (line) line.textContent = now.says;
+  const input = /** @type {HTMLInputElement|null} */ (form.querySelector("[name=difficulty]"));
+  if (!input || now.met === null) return;
+  const caption = input.closest(".form-group")?.querySelector("label");
+  const track = /** @type {HTMLSelectElement|null} */ (form.querySelector("select[name=track]"))?.value;
+  if (caption && track) caption.textContent = board("Threshold", { track: t(`Track.${track}`) });
+  input.value = String(now.met);
   input.dispatchEvent(new Event("input", { bubbles: true }));
-  if (line) line.textContent = says ?? "";
+});
+
+document.addEventListener("click", (event) => {
+  const button = /** @type {HTMLElement|null} */ (/** @type {HTMLElement} */ (event.target)?.closest?.(".sots-roll-dialog [data-level]") ?? null);
+  const input = /** @type {HTMLInputElement|null} */ (button?.closest("form")?.querySelector("[name=difficulty]") ?? null);
+  if (!button || !input) return;
+  input.value = String(button.dataset.level);
+  input.dispatchEvent(new Event("input", { bubbles: true }));
 });
 
 document.addEventListener("input", (event) => {
   const input = /** @type {HTMLInputElement} */ (event.target);
   if (input?.name !== "difficulty" || !input.closest?.(".sots-roll-dialog")) return;
-  const hint = /** @type {HTMLElement|null} */ (input.closest("form")?.querySelector(".sots-roll-level") ?? null);
-  if (hint) hint.textContent = input.value === "" ? "" : levelOf(Number(input.value), JSON.parse(hint.dataset.levels ?? "[]"));
+  const levels = /** @type {HTMLElement|null} */ (input.closest("form")?.querySelector(".sots-roll-levels") ?? null);
+  if (!levels) return;
+  const list = JSON.parse(levels.dataset.levels ?? "[]");
+  const now = input.value === "" ? "" : levelOf(Number(input.value), list);
+  for (const [i, el] of [...levels.children].entries()) el.setAttribute("aria-pressed", String(list[i].name === now));
 });
 
-/** @param {any} item an investigative ability */
-export async function spendInvestigative(item) {
+/**
+ * Works the final Difficulty out from what the board holds, and what the die needs for it.
+ * @param {HTMLFormElement} form
+ */
+function refresh(form) {
+  const final = /** @type {HTMLInputElement|null} */ (form.querySelector("[name=final]"));
+  const base = /** @type {HTMLInputElement|null} */ (form.querySelector("[name=difficulty]"));
+  if (!final || !base) return refreshOdds(form);
+  if (base.value === "") {
+    final.value = "";
+    return refreshOdds(form);
+  }
+  let bonus = Number(final.dataset.base);
+  // the points of the ability itself go on the die, not off the Difficulty
+  for (const el of /** @type {NodeListOf<HTMLInputElement>} */ (form.querySelectorAll("[data-each]:not([name=spend])"))) bonus += int(el.value);
+  bonus -= pickedSum(form);
+  for (const el of form.querySelectorAll("option:checked[data-adds], input:checked[data-adds]")) if (!el.closest("[data-die]")) bonus += Number(/** @type {HTMLElement} */ (el).dataset.adds);
+  final.value = String(finalOf(Math.trunc(Number(base.value)), bonus));
+  refreshOdds(form);
+}
+
+/**
+ * The final Difficulty follows every choice above it until it is typed over;
+ * a choice made after that works it out again. The damage a hit adds follows the weapon.
+ */
+for (const kind of ["input", "change"]) document.addEventListener(kind, (event) => {
+  const from = /** @type {HTMLInputElement|HTMLSelectElement} */ (event.target);
+  const form = from?.closest?.(".sots-roll-dialog") ? from.form : null;
+  const final = /** @type {HTMLInputElement|null} */ (form?.querySelector("[name=final]") ?? null);
+  if (!form || !final) return;
+  const flag = /** @type {HTMLInputElement|null} */ (form.querySelector("[name=finalTyped]"));
+  if (from === final) {
+    if (!flag) final.insertAdjacentHTML("afterend", '<input type="hidden" name="finalTyped" value="1">');
+    return refreshOdds(form);
+  }
+  oneAbility(form, event.type === "change" ? from : undefined);
+  if (["spend", "maneuver", "puts", "putsBy", "putsLasts", "help", "aid", "boost", "boostPoints", "damageModifier", "effect"].includes(from.name)) return refreshOdds(form);
+  flag?.remove();
+  const damage = /** @type {HTMLInputElement|null} */ (form.querySelector("[name=damageModifier]"));
+  // a best thing in life that sets the drawbacks of no ranks aside gives their damage back; a blow from hiding adds its own
+  let lifts = 0;
+  for (const el of form.querySelectorAll("option:checked[data-lifts], input:checked[data-lifts]")) lifts += Number(/** @type {HTMLElement} */ (el).dataset.lifts);
+  const plain = /** @type {HTMLSelectElement|null} */ (form.querySelector("select[name=weapon]"))?.selectedOptions[0]?.dataset.damage ?? damage?.dataset.plain;
+  const own = plain === undefined ? undefined : String(Number(plain) + lifts);
+  if (damage && own !== undefined && own !== damage.dataset.own) {
+    damage.value = String(Number(damage.value || 0) + Number(own) - Number(damage.dataset.own));
+    damage.dataset.own = own;
+  }
+  refresh(form);
+});
+
+// a maneuver does no damage of its own and gives no ally any (core p. 72): what adds to damage goes while one is typed
+document.addEventListener("input", (event) => {
+  const input = /** @type {HTMLInputElement} */ (event.target);
+  if (input?.name !== "maneuver" || !input.closest?.(".sots-roll-dialog")) return;
+  for (const el of /** @type {NodeListOf<HTMLElement>} */ (input.form?.querySelectorAll(".sots-roll-hurts") ?? [])) el.hidden = input.value.trim() !== "";
+});
+
+/**
+ * A spend of one point at once, or of what the window says. Corruption always opens it: what it buys is the choice.
+ * @param {any} item an investigative ability
+ * @param {{menu?: any[], board?: boolean, any?: Any}} [options] what else the window's menu offers, whether to open it, and its own choice of ability
+ */
+export async function spendInvestigative(item, { menu, board: asked = boardAsked(), any } = {}) {
+  // a defeated hero spends only on pleading for their life
+  const out = groupOf(item) !== "Social" && isPastLast(item.parent);
+  const board = asked || out || isCorruption(item);
+  if (!board && isRolling(item)) return;
   const pool = Number(item.system.pool ?? 0);
-  // in combat, a point may buy Armor, Grit or a Threshold for the round
-  const boosts = pool > 0 && !isCorruption(item) ? boostsOffered() : [];
+  if (!board && pool < 1) return void ui.notifications?.warn(t("NoPoints", { name: item.name }), { console: false });
+  // in a scene of bad luck none of this one's points go (core p. 29); the GM ends the scene of it
+  if (nowOf(item.parent).badLuck && abilityKey(item, MODULE_ID) === "ridiculous-luck") return void ui.notifications?.warn(t("BadLuck", { name: item.parent.name, ability: item.name }), { console: false });
+  const buys = pool > 0 && !isCorruption(item);
   // a weapon that lets its wielder spend Social points as another ability's
-  const sight = pool > 0 && /social/i.test(String(item.system.category ?? "")) ? (item.parent?.items?.find((/** @type {any} */ i) => hasTag([...(i.system?.tags ?? [])], "social as")) ?? null) : null;
+  const sight = pool > 0 && groupOf(item) === "Social" ? (item.parent?.items?.find((/** @type {any} */ i) => hasTag([...(i.system?.tags ?? [])], "social as")) ?? null) : null;
   const as = String([...(sight?.system.tags ?? [])].find((/** @type {string} */ tag) => /^social as /i.test(tag)) ?? "").slice(10);
   const got = await ask(
     t("SpendTitle", { name: item.name }),
-    field(t("Spend"), "spend", 1, { type: "number", min: 0, max: pool, step: 1 }) +
-      (boosts.length ? `<div class="form-group"><label>${esc(t("SpendBoost"))}</label><select name="boost"><option value="">${esc(t("None"))}</option>${boosts.map((k) => `<option value="${k}">${esc(t(`BoostFor.${k}`))}</option>`).join("")}</select></div>` : "") +
+    boardHead({ name: item.name, who: item.parent?.name, category: groupOf(item), color: itemColor(item) }) +
+      anyFields(item, any) +
+      saysOut(item.parent, out, "Pleads") +
+      pointsRow({ name: "spend", value: Math.min(1, pool), min: 0, max: pool, category: groupOf(item), color: itemColor(item) }) +
+      (buys ? buyFields(item) + toldField({ limit: "Spend" }) : "") +
+      (isCorruption(item) ? corruptionWays(Math.min(1, pool)) + (pool > 0 ? toldField({ limit: "Sorcery" }) : "") : "") +
       (as ? `<div class="form-group"><label>${esc(t("SpendAs", { ability: as, item: sight.name }))}</label><input type="checkbox" name="as"></div>` : ""),
     t("SpendOk"),
     // what else Corruption is spent on
-    isCorruption(item) && pool > 0 ? { curse: cursesOffered() ? t("Curse") : undefined, glyph: glyphsOffered() ? t("Glyph") : undefined } : {},
+    {
+      curse: isCorruption(item) && cursesOffered() && (pool > 0 || dying(item.parent)) ? t("Curse") : undefined,
+      glyph: isCorruption(item) && pool > 0 && glyphsOffered() ? t("Glyph") : undefined,
+      heal: pool > 0 && pointHeals(item) ? (game.i18n?.format("SOTS-EXTRAS.Heal.Restore", { track: game.i18n.localize(`SOTS-EXTRAS.Heal.${pointHeals(item)}`) }) ?? "") : undefined,
+      spell: isCorruption(item) && pool > 0 && spellsOffered() ? game.i18n?.localize("SOTS-EXTRAS.Spells.Button") : undefined,
+    },
+    {
+      board,
+      menu,
+      follow: (form) => {
+        if (isCorruption(item)) followWays(form);
+        if (any) followAny(form, any);
+      },
+    },
   );
   if (!got) return;
   if (got.curse) return castCurse(item);
   if (got.glyph) return drawGlyph(item);
-  const boost = boosts.find((k) => k === got.boost);
-  // a boost costs one point
-  const spend = boost ? 1 : Math.max(0, Math.min(pool, Math.trunc(Number(got.spend) || 0)));
-  if (boost) await boostForRound(item.parent, boost);
-  if (spend > 0) await item.system.spendAbility(spend);
-  if (spend > 0 && isCorruption(item)) await addressCorruption(item.parent, spend);
-  if (spend > 0 && got.as) await foundry.documents.ChatMessage.create(/** @type {any} */ ({ speaker: foundry.documents.ChatMessage.getSpeaker({ actor: item.parent }), content: `<div class="sots-extras sots-special-card"><p>${esc(t("SpentAs", { name: item.parent.name, n: spend, from: item.name, ability: as, item: sight.name }))}</p></div>` }));
+  if (got.spell) return castSpell(item);
+  if (got.heal) return healWith(item);
+  const spend = Math.max(0, Math.min(pool, int(got.spend)));
+  const bought = buys ? await buy(item, got) : null;
+  const text = toldOf(got);
+  const told = { text, page: text ? abilityPage(item) : "", ...(spend && bought?.asks ? { asks: true } : {}) };
+  // no point spent, as for one the GM gives: the effect has a line of its own
+  if ((bought || text) && !spend) await tell(item.parent, bought ? boughtHtml(bought.bought) : "", { ...bought, told });
+  if (spend > 0) {
+    rolling.add(item.uuid);
+    pendUndo(item.uuid, { ...bought, told, ...(bought || text ? { says: spentHtml(item, spend) } : {}), changes: [{ uuid: item.uuid, path: "system.pool", was: pool, now: pool - spend }, ...(bought?.changes ?? [])] });
+    try {
+      await item.system.spendAbility(spend);
+    } finally {
+      rolling.delete(item.uuid);
+      pendUndo(item.uuid, null);
+    }
+  }
+  if (spend > 0 && isCorruption(item)) await addressCorruption(item.parent, spend, typedWays(got));
+  if (spend > 0 && got.as) await postCard(item.parent, `<p>${esc(t("SpentAs", { name: item.parent.name, n: spend, from: item.name, ability: as, item: sight.name }))}</p>`, { kind: "special" });
 }
 
 /**
- * A damage roll of typed dice and modifier, posted to chat for the table to apply.
- * @param {{actor: any, name: string, ability: string, modifier?: number, fixed?: number, targets?: {uuid: string, name: string}[], spent?: number, crit?: number, tracks?: ("health"|"morale")[], dodgeable?: boolean, route?: import("./layout.mjs").Route}} from who rolls, for which attack (its name and key), the modifier to offer, a foe's fixed damage (no dice, no dialog), whom it hurts (the roller's targets unless an attack card names the ones it hit), what the attack earned: points spent, a critical; and, from an attack item, the tracks it hurts and whether it can be dodged
+ * Which of the two an attack that may hurt either hurts this time; nothing to ask when it hurts one.
+ * @param {("health"|"morale")[]} tracks
  */
-export async function rollDamage({ actor, name, ability, modifier = 0, fixed = 0, targets, spent = 0, crit = 0, tracks, dodgeable, route }) {
-  const role = { ...(tracks ? { tracks } : {}), ...(dodgeable !== undefined ? { dodgeable } : {}), ...(route ? { route } : {}) };
-  if (fixed > 0) return post(actor, String(fixed), t("DamageFlavor", { name }), { kind: "damage", ability, targets, ...role });
+const hurtsField = (tracks) => (tracks.length > 1 ? `<div class="form-group"><label>${esc(t("Hurts"))}</label><select name="track">${tracks.map((x) => `<option value="${x}">${esc(t(`Track.${x}`))}</option>`).join("")}</select></div>` : "");
+
+/**
+ * @param {("health"|"morale")[]} tracks
+ * @param {any} got the dialog's answer
+ * @returns {{tracks?: ("health"|"morale")[]}} the one picked, or nothing where there was no choice
+ */
+const hurtsPicked = (tracks, got) => (tracks.length > 1 ? { tracks: [tracks.find((x) => x === got.track) ?? tracks[0]] } : {});
+
+/**
+ * A damage roll of typed dice and modifier, posted to chat for the table to apply.
+ * @param {{actor: any, item?: any, name: string, ability: string, modifier?: number, fixed?: number, targets?: {uuid: string, name: string}[], spent?: number, crit?: number, tracks?: ("health"|"morale")[], dodgeable?: boolean, route?: import("./layout.mjs").Route, board?: boolean}} from who rolls, for which attack (its name and key), the modifier to offer, a foe's fixed damage, offered to be typed over, whom it hurts (the roller's targets unless an attack card names the ones it hit), what the attack earned: points spent, a critical; and, from an attack item, the tracks it hurts and whether it can be dodged
+ */
+export async function rollDamage({ actor, item, name, ability, modifier: own = 0, fixed = 0, targets, spent = 0, crit = 0, tracks, dodgeable, route, board: asked = boardAsked() }) {
+  const both = tracks?.length ? tracks : hitTracks(defaultRole(ability));
+  const modifier = own || (bondOf(actor)?.n ?? 0);
+  const pierces = piercing(actor, route);
+  const role = { ...(tracks ? { tracks } : {}), ...(dodgeable !== undefined ? { dodgeable } : {}), ...(pierces ? { route: pierces } : {}) };
+  const savers = (/** @type {Record<string, any>} */ now) => (item ? [...saveValue(item, "system.damage.modifier", now.modifier, t("Modifier")), ...saveValue(item, "system.damage.fixed", now.fixed, board("Fixed"))] : []);
   // the dice a hit earned: the attack's spend sets the die's floor, a critical adds its dice
   const earned = damageFormula({ spent, crit, extraDice: 0, modifier: 0 });
   const got = await ask(
     t("DamageTitle", { name }),
-    field(t("Dice"), "dice", earned, { type: "text" }) +
-      field(t("Modifier"), "modifier", modifier, { type: "number", step: 1 }) +
-      boughtFields(actor),
-    t("Roll"),
+    hurtsField(both) +
+      field(t("AttackSpend"), "spent", spent, { type: "number", min: 0, step: 1 }) +
+      damageRow(fixedField(fixed) + field(t("Dice"), "dice", earned, { type: "text" }) + field(t("Modifier"), "modifier", modifier, { type: "number", step: 1 })) +
+      extras([extra("bought", boughtFields(actor))]),
+    board("RollOnce"),
+    {},
+    { board: asked, savers },
   );
   if (!got) return;
+  if (got.save) return save(actor, savers(got));
+  const effect = damageExtra(got).effect;
+  if (effect !== undefined) return post(actor, String(effect), t("DamageFlavor", { name }), { kind: "damage", ability, targets, ...role, ...hurtsPicked(both, got), net: true }, { line: how("Fixed", { n: effect }), rows: [{ text: t("ByHand") }] });
+  const set = fixedTyped(got);
+  if (set) return post(actor, String(set), t("DamageFlavor", { name }), { kind: "damage", ability, targets, ...role, ...hurtsPicked(both, got) }, { line: how("Fixed", { n: set }), rows: set === fixed || !fixed ? [] : [{ text: how("Typed", { n: set, was: fixed }) }] });
   const typed = String(got.dice).trim();
-  let dice = typed && foundry.dice.Roll.validate(typed) ? typed : earned;
+  // dice typed by hand stand as typed; the ones offered take the floor said
+  let dice = typed && typed !== earned && foundry.dice.Roll.validate(typed) ? typed : damageFormula({ spent: int(got.spent), crit, extraDice: 0, modifier: 0 });
   const { dice: more, flat, area } = await buyDice(actor, damageExtra(got));
   if (more) dice += ` + ${more}d6`;
-  const mod = Math.trunc(Number(got.modifier) || 0) + flat;
+  const mod = int(got.modifier) + flat;
   const struck = targets ?? targetsNow();
-  await post(actor, mod ? `${dice} + ${mod}` : dice, t("DamageFlavor", { name }), { kind: "damage", ability, targets: struck, ...role });
-  if (area) await strikeArea(actor, area, struck[0], tracks ?? hitTracks(defaultRole(ability)));
+  await post(actor, mod ? `${dice} + ${mod}` : dice, t("DamageFlavor", { name }), { kind: "damage", ability, targets: struck, ...role, ...hurtsPicked(both, got) }, {
+    line: how("Dice", { formula: mod ? `${dice} ${signed(mod)}` : dice }),
+    rows: [
+      ...(Number(got.spent) > 0 ? [{ text: how("Floored", { n: Math.trunc(Number(got.spent)) }) }] : []),
+      ...damageRows({ name }, modifier, mod - flat),
+      ...(flat ? [{ text: how("Damage", { n: signed(flat), name: t("ByHand") }) }] : []),
+    ],
+  });
+  if (area) await strikeArea(actor, area, struck[0], hurtsPicked(both, got).tracks ?? both);
 }
-
-/**
- * The damage a hit will add, asked with the attack so one roll does both:
- * Investigative points for more dice, and Corruption for exceptional damage,
- * each offered once its rules value is set. Spent only if the attack hits.
- * @param {any} actor
- * @returns {string}
- */
-const damageFields = (actor) => field(t("DamageModifier"), "damageModifier", 0, { type: "number", step: 1 }) + boughtFields(actor);
 
 /**
  * The points a hero may put into damage: Investigative ones for dice, when
@@ -436,34 +1098,52 @@ function boughtFields(actor) {
   return (
     (boosts.length
       ? `<div class="form-group"><label>${esc(t("Boost", { n: per }))}</label><select name="boost"><option value="">${esc(t("None"))}</option>${boosts.map((/** @type {any} */ i) => `<option value="${esc(i.id)}">${esc(i.name)} (${i.system.pool})</option>`).join("")}</select></div>` + field(t("BoostPoints"), "boostPoints", 1, { type: "number", min: 1, step: 1 })
-      : "") + corruptionFields(actor)
+      : "") + corruptionFields(actor) + `<p class="sots-roll-one-ability" hidden>${esc(t("OneAbility"))}</p>`
   );
 }
 
 /**
  * @param {Record<string, any>} got the dialog's answers
+ * @param {number} [own] what the weapon or the foe's attack adds by itself, which the field showed
  * @returns {Extra}
  */
-const damageExtra = (got) => ({ modifier: Math.trunc(Number(got.damageModifier) || 0), boost: String(got.boost ?? ""), boostPoints: Math.max(0, Math.trunc(Number(got.boostPoints) || 0)), corruption: corruptionSpend(got) });
+const damageExtra = (got, own = 0) => ({ modifier: int(got.damageModifier) - own, boost: String(got.boost ?? ""), boostPoints: whole(got.boostPoints), corruption: corruptionSpend(got), ...(String(got.effect ?? "").trim() === "" ? {} : { effect: whole(got.effect) }) });
 
 /**
  * The damage a hit does, rolled with the attack. Spends the points the
  * attacker chose for it, now that it hit.
  * @param {any} actor
- * @param {{spent: number, crit: number, modifier?: number, fixed?: number, extra?: Extra}} hit crit: the dice a critical adds
+ * @param {{spent: number, crit: number, modifier?: number, fixed?: number, dice?: string, extra?: Extra}} hit crit: the dice a critical adds; dice: in place of the ordinary die
  * @returns {Promise<Damage & {area?: import("../rules/area.mjs").Area|null}>} area: what Corruption does around the target, beside it
  */
-export async function hitDamage(actor, { spent, crit, modifier = 0, fixed = 0, extra }) {
-  if (fixed > 0) return { formula: String(fixed), total: fixed };
+export async function hitDamage(actor, { spent, crit, modifier = 0, fixed = 0, dice: base, extra }) {
+  const typed = extra?.effect;
+  if (fixed > 0 && typeof typed !== "number") return { formula: String(fixed), total: fixed };
   const bought = await buyDice(actor, extra);
-  const dice = damageFormula({ spent, crit: 0, extraDice: 0, modifier: modifier + (extra?.modifier ?? 0) }) + (bought.dice ? ` + ${bought.dice}d6` : "") + (bought.flat ? ` + ${bought.flat}` : "");
+  if (typeof typed === "number") return { formula: String(typed), total: typed, net: true, area: bought.area };
+  const dice = damageFormula({ spent, crit: 0, extraDice: 0, modifier: modifier + (extra?.modifier ?? 0), base }) + (bought.dice ? ` + ${bought.dice}d6` : "") + (bought.flat ? ` + ${bought.flat}` : "");
   const [roll, more] = await Promise.all([rollOf(dice), crit > 0 ? rollOf(`${crit}d6`) : 0]);
   // a critical's dice are kept apart: they are given up for an extra foe
-  return { formula: crit > 0 ? `${dice} + ${crit}d6` : dice, total: roll + more, ...(crit > 0 ? { crit: { formula: dice, total: roll } } : {}), area: bought.area };
+  return { formula: crit > 0 ? `${dice} + ${crit}d6` : dice, total: roll + more, ...(crit > 0 ? { crit: { formula: dice, total: roll }, critDice: crit } : {}), area: bought.area };
 }
 
-/** @typedef {{modifier: number, boost: string, boostPoints: number, corruption: import("../rules/area.mjs").Spend}} Extra */
-/** @typedef {{formula: string, total: number, crit?: {formula: string, total: number}}} Damage crit: the same damage without the critical's dice */
+/**
+ * A foe's fixed damage, to type over; blank rolls the dice instead (core p. 158: a die may be rolled for it).
+ * @param {number} fixed
+ */
+const fixedField = (fixed) => (fixed > 0 ? field(t("FixedDamage"), "fixed", fixed, { type: "number", min: 0, step: 1 }) : "");
+
+/** The damage dice of an ability that is no attack of its own: the rules value, else the ordinary die. */
+const ordinaryDice = () => String(rulesNames().generalDamage ?? damageFormula({ spent: 0, crit: 0, extraDice: 0, modifier: 0 }));
+
+/** @param {unknown} typed the damage dice as typed; what is no roll goes back to the ordinary ones */
+const diceTyped = (typed) => [String(typed ?? "").trim(), ordinaryDice()].find((x) => x && foundry.dice.Roll.validate(x));
+
+/** @param {Record<string, any>} got the dialog's answers */
+const fixedTyped = (got) => whole(got.fixed);
+
+/** @typedef {{effect?: number, dice?: number, modifier: number, boost: string, boostPoints: number, corruption: import("../rules/area.mjs").Spend}} Extra */
+/** @typedef {{net?: boolean, formula: string, total: number, crit?: {formula: string, total: number}, critDice?: number}} Damage crit: the same damage without the critical's dice; critDice: how many those are; net: a number the roller set, that no Armor or Grit is taken off */
 
 /**
  * Rolls dice and gives their total.
@@ -481,94 +1161,247 @@ export async function buyDice(actor, extra) {
   const per = rulesValues().spendDice;
   const boost = extra?.boost ? actor?.items?.get(extra.boost) : null;
   const bought = boost && typeof per === "number" ? Math.min(Number(boost.system.pool), extra?.boostPoints ?? 0) : 0;
-  if (bought) await boost.system.spendAbility(bought);
+  if (bought) await spendPoints(boost, bought);
   const corrupted = await buyCorruption(actor, extra?.corruption);
-  return { dice: bought * (per ?? 0) + corrupted.dice, flat: corrupted.flat, area: corrupted.area };
+  return { dice: bought * (per ?? 0) + corrupted.dice + Math.max(0, Number(extra?.dice) || 0), flat: corrupted.flat, area: corrupted.area };
 }
+
+/** The hero's Warfare a bonded animal attacks with (core p. 32), as one more pool, where whoever rolls may spend it. */
+const bondPool = (/** @type {any} */ actor) => {
+  const { hero, warfare } = bondOf(actor) ?? {};
+  const value = Number(warfare?.system.pool) || 0;
+  return value > 0 && warfare.isOwner ? [{ id: "bond", name: game.i18n?.format("SOTS-EXTRAS.Bond.Pool", { name: hero.name, ability: warfare.name }) ?? "", value, key: "warfare", item: warfare }] : [];
+};
+
+/** The pools a foe's roll may be paid from; a boost only on a test of the ability it is for. */
+const payable = (/** @type {any} */ actor, /** @type {"attack"|"general"} */ kind, ability = "") => /** @type {{id: string, name: string, value: number, key: string, item?: any, boost?: boolean}[]} */ ([...(kind === "attack" ? bondPool(actor) : []), ...poolsOf(actor), ...(kind === "general" ? boostsOn(actor).filter((b) => b.key === ability).map((b) => ({ id: b.id, name: b.name, value: b.n, key: b.key, boost: true })) : [])]);
+
+/** The colour of a pool's points: its ability's, or a foe's own. */
+const poolColor = (/** @type {{item?: any, boost?: boolean, key?: string}} */ { item, boost, key }) => (item ? itemColor(item) : boost ? groupColor(placeOf(key ?? "")?.group ?? "General") : paletteColor("foe"));
+
+/** The ring of points bought with Malus, or none. */
+const poolRing = (/** @type {{boost?: boolean}} */ { boost }) => (boost ? paletteColor("foe") : "");
 
 /** A foe's pools with something left in them. */
 const poolsOf = (/** @type {any} */ actor) => read("pools", actor.getFlag(MODULE_ID, "foe")?.pools).filter((p) => p.value > 0);
 
 /**
  * The fields that spend one of a foe's pools on a roll.
- * @param {ReturnType<typeof poolsOf>} pools
+ * The first is on the pile's colour and count; another is picked over it.
+ * @param {any} actor
+ * @param {"attack"|"general"} kind what the points go on
  */
-const poolFields = (pools) =>
-  pools.length ? `<div class="form-group"><label>${esc(t("FromPool"))}</label><select name="pool">${pools.map((p) => `<option value="${esc(p.id)}">${esc(p.name)} (${p.value})</option>`).join("")}</select></div>` + field(t("Spend"), "spend", 0, { type: "number", min: 0, step: 1 }) : "";
+const poolFields = (actor, kind, ability = "") => {
+  const pools = payable(actor, kind, ability);
+  if (!pools.length) return "";
+  const worth = (/** @type {typeof pools[number]} */ p) => poolWorth(p, kind);
+  const which = pools.length > 1
+    ? `<div class="form-group"><label>${esc(t("FromPool"))}</label><select name="pool">${pools.map((p) => `<option value="${esc(p.id)}" data-max="${p.value}" data-each="${worth(p)}" data-dot="${esc(poolColor(p))}" data-ring="${esc(poolRing(p))}">${esc(p.name)} (${p.value})</option>`).join("")}</select></div>`
+    : `<input type="hidden" name="pool" value="${esc(pools[0].id)}">`;
+  return which + pointsRow({ name: "spend", label: pools.length > 1 ? "" : pools[0].name, value: 0, min: 0, max: pools[0].value, color: poolColor(pools[0]), ring: poolRing(pools[0]), each: worth(pools[0]) });
+};
+
+/**
+ * How much one point of a pool adds to a roll: a point for a point, or for its own points what the rules say.
+ * @param {{key: string}} pool
+ * @param {"attack"|"general"} kind
+ */
+const poolWorth = (pool, kind) => (pool.key ? 1 : eachMakes(kind, rulesValues()));
+
+// another pool picked: the pile goes no higher than what is in it
+document.addEventListener("change", (event) => {
+  const select = /** @type {HTMLSelectElement} */ (event.target);
+  if (select?.name !== "pool" || !select.closest?.(".sots-roll-dialog")) return;
+  const input = /** @type {HTMLInputElement|null} */ (select.form?.querySelector("[name=spend]") ?? null);
+  const { max, each, dot, ring } = select.selectedOptions[0]?.dataset ?? {};
+  if (!input || !max) return;
+  input.max = max;
+  input.dataset.each = each ?? "1";
+  const row = /** @type {HTMLElement|null} */ (input.closest(".sots-points"));
+  if (dot) row?.style.setProperty("--sots-extras-dot", dot);
+  row?.classList.toggle("is-ringed", Boolean(ring));
+  if (ring) row?.style.setProperty("--sots-extras-ring", ring);
+  input.value = String(Math.min(Number(input.value) || 0, Number(max)));
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+});
 
 /**
  * Takes what those fields said out of the pool.
  * @param {any} actor
  * @param {Record<string, string>} got
- * @returns {Promise<number>} the points spent
+ * @param {"attack"|"general"} kind
+ * @returns {Promise<{spent: number, paid: import("../rules/undo.mjs").Change[]}>} spent: what the points add
  */
-async function payPool(actor, got) {
-  const pool = poolsOf(actor).find((p) => p.id === got.pool);
-  const spent = pool ? Math.max(0, Math.min(pool.value, Math.trunc(Number(got.spend) || 0))) : 0;
-  if (pool && spent) {
-    await inTurn(actor, () => {
-      const now = actor.getFlag(MODULE_ID, "foe")?.pools;
-      return actor.setFlag(MODULE_ID, "foe", { pools: update("pools", now, pool.id, { value: (read("pools", now).find((p) => p.id === pool.id)?.value ?? 0) - spent }) });
-    });
+async function payPool(actor, got, kind, ability = "") {
+  const pool = payable(actor, kind, ability).find((p) => p.id === got.pool);
+  // what buys nothing stays in the pool
+  const spent = pool ? usedOf(Math.min(pool.value, Number(got.spend) || 0), poolWorth(pool, kind)) : 0;
+  if (!pool || !spent) return { spent: 0, paid: [] };
+  if (pool.item) {
+    const paid = await inTurn(pool.item, () => change(pool.item, { "system.pool": Math.max(0, Number(pool.item.system.pool) - spent) }));
+    return { spent: comesTo(spent, 1), paid };
   }
-  return spent;
+  if (pool.boost) {
+    await changeEffect(actor, pool.id, pool.value - spent);
+    return { spent: comesTo(spent, 1), paid: [boostChange(actor, pool.key, { was: pool.value, now: pool.value - spent })] };
+  }
+  await inTurn(actor, () => {
+    const now = actor.getFlag(MODULE_ID, "foe")?.pools;
+    return actor.setFlag(MODULE_ID, "foe", { pools: update("pools", now, pool.id, { value: (read("pools", now).find((p) => p.id === pool.id)?.value ?? 0) - spent }) });
+  });
+  return { spent: comesTo(spent, poolWorth(pool, kind)), paid: [rowChange(actor, `flags.${MODULE_ID}.foe.pools`, pool.id, "value", { was: pool.value, now: pool.value - spent })] };
 }
+
+/** The die a foe rolls for an ability: two while an effect says so, the better or the worse kept. */
+const foeDie = (/** @type {any} */ actor, /** @type {string} */ ability) => ({ best: "2d6kh", worst: "2d6kl", "": "1d6" })[diceOf(actor, ability)];
 
 /**
  * A foe's test of something other than an attack: 1d6 plus what the GM types and spends.
- * @param {{actor: any, name: string, difficulty: number}} from
+ * @param {{actor: any, name: string, ability?: string, difficulty: number, on?: On, typed?: Record<string, string>, flags?: Record<string, unknown>}} from on: what counts against the die, below 0 what helps it; typed: fields filled in as if by hand; flags: what its card carries besides
  * @returns {Promise<number|null>} the result, or null when the window is closed
  */
-export async function rollFoeTest({ actor, name, difficulty }) {
-  const got = await ask(t("TestTitle", { name: `${actor.name}: ${name}` }), field(t("Bonus"), "bonus", 0, { type: "number", step: 1 }) + poolFields(poolsOf(actor)) + blindField(actor), t("Roll"));
+export async function rollFoeTest({ actor, name, ability = "", difficulty, on, typed: filled, flags = {} }) {
+  const poolsWere = payable(actor, "general", ability);
+  // what one of its specials adds to such a test, picked where it counts
+  const own = readyOn(actor, "test", name);
+  const held = piecesOf([...(on?.rows ?? []), ...fieldPenalty(actor, [], ability).filter((r) => r.key === "tactics")], { ...labelled(on), ...(own.length ? { special: { label: t("WithSpecial"), entries: own.map((x) => ({ ...x, n: -x.n })) } } : {}) });
+  const got = await ask(t("TestTitle", { name: `${actor.name}: ${name}` }), oddsBand() + `<input type="hidden" name="final" value="${difficulty}">` + poolFields(actor, "general", ability) + sumRow({ die: true, title: board("OnDie"), start: field(t("Bonus"), "bonus", 0, { type: "number", step: 1 }), pieces: drawPieces(held) + blindField(actor) }), board("RollOnce"), {}, { board: boardAsked(), typed: filled });
   if (!got) return null;
-  const b = Math.trunc(Number(got.bonus) || 0) + (await payPool(actor, got)) - (blindPick(actor, got)?.n ?? 0);
-  const roll = await new foundry.dice.Roll(b ? `1d6 + ${b}` : "1d6").evaluate();
-  await roll.toMessage(/** @type {any} */ ({ speaker: foundry.documents.ChatMessage.getSpeaker({ actor }), flavor: t("FoeTest", { name, n: difficulty }) }));
+  const [typed, { spent, paid }, blind] = [int(got.bonus), await payPool(actor, got, "general", ability), blindPick(actor, got)];
+  /** @type {import("./how-math.mjs").Row[]} */
+  const rows = [
+    ...(typed ? [{ n: typed, text: how("Own", { n: signed(typed), name: t("ByHand") }) }] : []),
+    ...(spent ? [{ n: spent, text: how("Own", { n: signed(spent), name: poolsWere.find((p) => p.id === got.pool)?.name ?? "" }), uuid: actor.uuid, spentBy: actor.uuid }] : []),
+    ...readPieces(held, got).map((r) => ({ ...r, n: -(r.n ?? 0) })),
+    ...(blind ? [{ n: -blind.n, text: how("Against", { text: blind.why }) }] : []),
+  ];
+  const b = split(rows).up - split(rows).down;
+  const roll = await new foundry.dice.Roll(b ? `${foeDie(actor, ability)} + ${b}` : foeDie(actor, ability)).evaluate();
+  await roll.toMessage(/** @type {any} */ ({ speaker: foundry.documents.ChatMessage.getSpeaker({ actor }), flavor: t("FoeTest", { name, n: difficulty }), flags: { [MODULE_ID]: { ...flags, ...paidFlag(paid), ...howFlag({ line: sumLine("1d6", rows), rows }) } } }));
   return Number(roll.total);
 }
 
 /**
  * A foe's attack: 1d6 plus the bonus the foe sheet holds, with any extra the
  * roller types; the table reads the result against the target's Threshold.
- * @param {{actor: any, name: string, ability: string, bonus: number, modifier?: number, fixed?: number, tracks?: ("health"|"morale")[], dodgeable?: boolean, ranges?: number[], route?: import("./layout.mjs").Route}} from the bonus to hit; the damage a hit's damage roll offers: a modifier, or fixed damage; the tracks a hit hurts and whether it can be dodged, as the attack item says
+ * @param {{actor: any, item?: any, name: string, ability: string, bonus: number, modifier?: number, fixed?: number, tracks?: ("health"|"morale")[], dodgeable?: boolean, ranges?: number[], route?: import("./layout.mjs").Route, possesses?: string, board?: boolean, aimed?: {uuid: string, name: string}[]}} from aimed: who it is for, where that is not everyone targeted; possesses: the Maneuver filled in, one that possesses its target; the bonus to hit; the damage a hit's damage roll offers: a modifier, or fixed damage; the tracks a hit hurts and whether it can be dodged, as the attack item says
  */
-export async function rollFoeAttack({ actor, name, ability, bonus, modifier = 0, fixed = 0, tracks, dodgeable, ranges, route }) {
-  const hinder = fieldPenalty(actor, tracks ?? []);
+export async function rollFoeAttack({ actor, item, name, ability, bonus, modifier: own = 0, fixed = 0, tracks, dodgeable, ranges, route, possesses = "", board: asked = boardAsked(), aimed }) {
+  // the one hero this is for, or whoever is targeted by the time it is rolled
+  const at = () => aimed ?? targetsNow();
+  const apart = () => at().length > 1 && apartNow(actor);
+  // each has a board, a roll and a card of their own; one closed skips that one alone
+  const forEach = async (/** @type {boolean} */ shown) => { for (const x of at()) await rollFoeAttack({ actor, item, name, ability, bonus, modifier: own, fixed, tracks, dodgeable, ranges, route, possesses, board: shown, aimed: [x] }); };
+  if (apart()) return forEach(asked);
+  const missing = noTarget();
+  const lift = damageNow(actor, ability);
+  const pierces = piercing(actor, route);
+  const both = tracks?.length ? tracks : hitTracks(defaultRole(ability));
+  const held = piecesOf(fieldPenalty(actor, tracks ?? [], ability), ownCoverList());
   const maneuvers = "maneuverLoss" in rulesValues() || optionOn("maneuverTest");
-  // a foe's pools may be spent on the attack, a point for a point, as a hero's ability is
-  const pools = poolsOf(actor);
-  const target = targetsNow().length === 1 ? /** @type {any} */ (foundry.utils.fromUuidSync(targetsNow()[0].uuid))?.actor : null;
+  const aids = maneuvers ? readyOn(actor, "maneuver") : [];
+  // a foe's pools may be spent on the attack, as a hero's ability is
+  const pools = payable(actor, "attack");
+  // a bonded animal whose sheet has no Damage Modifier has the bond's
+  const bond = own ? null : bondOf(actor);
+  const modifier = (own || (bond?.n ?? 0)) + lift;
+  const target = oneTarget(at());
   const broken = maneuvers ? possessionBonus(target) : 0;
+  const reach = ranges?.length ? ranges : reachOf(ability);
+  const most = thrownTo(route?.tags);
+  // one target's Threshold, by what the attack hurts; of several, each has its own
+  const stands = (/** @type {"health"|"morale"} */ track) => (target ? targetDifficulty([track], actor, { ability, reach, most }, at()) : null);
+  const mets = Object.fromEntries(both.map((track) => { const stood = stands(track); return [track, { "": { met: stood?.own ?? null, says: notesOf(stood), html: drawPieces(stoodPieces(stood, ability, reach, most)) } }]; }));
+  const start = stands(both[0]);
+  const trackIn = (/** @type {Record<string, any>} */ got) => both.find((x) => x === got.track) ?? both[0];
+  const savers = (/** @type {Record<string, any>} */ now) => {
+    const track = trackIn(now);
+    const stood = stands(track);
+    return [
+      ...saveStood(stood, track, now, target),
+      ...savePieces([...stoodPieces(stood, ability, reach, most), ...held], now, { actor, target, track }),
+      ...(item ? [...saveValue(item, "system.bonus", now.bonus, t("Bonus")), ...(bond && Number(now.damageModifier) === modifier ? [] : saveValue(item, "system.damage.modifier", int(now.damageModifier) - lift, t("DamageModifier"))), ...saveValue(item, "system.damage.fixed", now.fixed, board("Fixed"))] : []),
+    ];
+  };
   const got = await ask(
-    t("AttackTitle", { name }),
-    field(t("Bonus"), "bonus", bonus, { type: "number", step: 1 }) +
-      poolFields(pools) +
-      (hinder.total ? `<p class="sots-roll-raise">${esc(t("Raised", { n: hinder.total, why: hinder.parts.join(", ") }))}</p>` : "") + (maneuvers ? field(t("Maneuver"), "maneuver", "", { type: "text", placeholder: t("ManeuverHint") }) : "") +
-      (broken ? `<div class="form-group"><label>${esc(game.i18n?.format("SOTS-EXTRAS.Defeat.Possession", { n: String(rulesValues().brokenBonus), name: target.name }) ?? "")}</label><input type="checkbox" name="possess"></div>` : "") +
-      blindField(actor) +
-      field(t("DamageModifier"), "damageModifier", 0, { type: "number", step: 1 }),
-    t("Roll"),
+    target ? t("AttackAt", { name, at: at()[0].name }) : t("AttackTitle", { name }),
+    boardHead({ name, who: actor.name, track: tracks?.[0], attack: true }) +
+      saysNoTarget(missing) +
+      oddsBand() +
+      hurtsField(both) +
+      poolFields(actor, "attack") +
+      sumRow({
+        die: true,
+        title: board("OnDie"),
+        start: field(t("Bonus"), "bonus", bonus, { type: "number", step: 1 }),
+        pieces: drawPieces(held) + blindField(actor) + (broken ? `<div class="form-group"><label>${esc(game.i18n?.format("SOTS-EXTRAS.Defeat.Possession", { n: String(rulesValues().brokenBonus), name: target.name }) ?? "")}</label><input type="checkbox" name="possess" data-adds="${broken}" ${possesses ? "checked" : ""}></div>` : ""),
+      }) +
+      (start
+        ? `<span class="sots-roll-mets" hidden data-mets="${esc(JSON.stringify(mets))}"></span>` +
+          sumRow({
+            title: board("Meet"),
+            start: field(board("Threshold", { track: t(`Track.${both[0]}`) }), "difficulty", start.own, { type: "number", min: 0, step: 1 }),
+            pieces: drawPieces(stoodPieces(start, ability, reach, most)),
+            final: field(board("Meet"), "final", start.total, { type: "number", step: 1, "data-base": 0 }),
+          }) +
+          `<p class="sots-roll-met">${esc(notesOf(start))}</p>`
+        : at().length ? field(t("AgainstAll"), "metAll", 0, { type: "number", step: 1 }) : "") +
+      `<div class="sots-roll-hurts">${damageRow(fixedField(fixed) + field(t("DamageModifier"), "damageModifier", modifier, { type: "number", step: 1 }))}${bond?.n ? `<p class="hint">${esc(game.i18n?.format("SOTS-EXTRAS.Bond.Hint", { n: signed(bond.n) }) ?? "")}</p>` : ""}</div>` +
+      extras([extra("maneuver", maneuvers ? field(t("Maneuver"), "maneuver", possesses, { type: "text", placeholder: t("ManeuverHint") }) + (aids.length ? `<div class="form-group"><label>${esc(t("ManeuverAid"))}</label><select name="aid"><option value="">${esc(t("None"))}</option>${aids.map((x) => `<option value="${esc(x.id)}">${esc(`${x.name} (${signed(x.n)})`)}</option>`).join("")}</select></div>` : "") + putsFields(ability) : "", possesses ? "is-shown" : ""), extra("enemy", enemyFields(target, maneuvers ? ["raise", "die"] : ["die"]))]),
+    board("RollOnce"),
+    {},
+    { board: asked || missing, savers },
   );
   if (!got) return;
-  const spent = await payPool(actor, got);
-  const b = Math.trunc(Number(got.bonus) || 0) + spent + (got.possess ? broken : 0);
+  if (got.save) return save(actor, savers(got));
+  // several picked only once the board was open: a board for each
+  if (apart()) return forEach(true);
+  const { spent, paid } = await payPool(actor, got, "attack");
   const blind = blindPick(actor, got);
-  if (blind) {
-    hinder.total += blind.n;
-    hinder.parts.push(blind.why);
-  }
+  // an Enemy's point goes only where it does something: a Maneuver has no damage dice, a plain hit no Difficulty
+  const grudge = readEnemy(got);
+  const enemy = grudge && (grudge.use === "raise") === Boolean(String(got.maneuver ?? "").trim()) ? grudge : null;
+  if (enemy) await payEnemy(target, enemy.id);
+  const typed = int(got.bonus);
+  // what the roll adds, and apart from it what counts against it; the card's sums are both of these
+  /** @type {import("./how-math.mjs").Row[]} */
+  const adds = [
+    { n: bonus, text: how("Own", { n: signed(bonus), name }), uuid: actor.uuid },
+    ...(typed !== bonus ? [{ n: typed - bonus, text: how("Typed", { n: signed(typed), was: signed(bonus) }) }] : []),
+    ...(spent ? [{ n: spent, text: how("Own", { n: signed(spent), name: pools.find((p) => p.id === got.pool)?.name ?? "" }), ...(got.pool === "bond" ? { uuid: String(bondOf(actor)?.warfare?.uuid ?? "") } : { uuid: actor.uuid, spentBy: actor.uuid }) }] : []),
+    ...(got.possess && broken ? [{ n: broken, text: how("Own", { n: signed(broken), name: target?.name ?? "" }) }] : []),
+  ];
+  const hinder = readPieces(held, got);
+  if (blind) hinder.push({ n: blind.n, text: blind.why });
+  const b = split(adds).up - split(adds).down;
+  const penalty = split(hinder).up - split(hinder).down;
   const maneuver = String(got.maneuver ?? "").trim();
-  await post(actor, b ? `1d6 + ${b}` : "1d6", t("AttackFlavor", { name }), { kind: "attack", ability, name, modifier, fixed, ...(spent ? { spent } : {}), ...(ranges?.length ? { ranges } : {}), ...(hinder.total ? { penalty: hinder.total, penaltyWhy: hinder.parts.join(", ") } : {}), extra: damageExtra(got), ...(maneuver ? { maneuver } : {}), ...(tracks ? { tracks } : {}), ...(dodgeable !== undefined ? { dodgeable } : {}), ...(route ? { route } : {}) });
+  // what a special and an Enemy's point add to a Maneuver's Difficulty
+  const raised = maneuver ? (aids.find((x) => x.id === got.aid)?.n ?? 0) + (enemy?.use === "raise" ? enemy.n : 0) : 0;
+  // how far the Threshold on the board is from the one each target has
+  const by = start ? (got.final === "" ? 0 : Math.trunc(Number(got.final)) - Number(stands(trackIn(got))?.total)) : int(got.metAll);
+  const moved = by ? { moved: Object.fromEntries((start ? [trackIn(got)] : both).map((track) => [track, by])) } : {};
+  /** @type {import("./how.mjs").How} */
+  const made = {
+    line: sumLine("1d6", [...adds, ...hinder.map((r) => ({ ...r, n: -(r.n ?? 0) }))]),
+    rows: [
+      ...adds,
+      ...hinder.map((r) => ({ ...r, text: how("Against", { text: r.text }) })),
+      ...(maneuver || fixedTyped(got) ? [] : damageRows({ name: bond?.n ? (game.i18n?.localize("SOTS-EXTRAS.Bond.Title") ?? "") : name, uuid: actor.uuid }, modifier, int(got.damageModifier))),
+    ],
+  };
+  await post(actor, b ? `${foeDie(actor, ability)} + ${b}` : foeDie(actor, ability), t("AttackFlavor", { name }), { kind: "attack", targets: at(), ability, name, modifier, fixed: fixedTyped(got), ...moved, ...(spent ? { spent } : {}), ...(ranges?.length ? { ranges } : {}), ...(penalty ? { penalty, penaltyWhy: hinder.map((r) => r.text).join(", ") } : {}), extra: { ...damageExtra(got, modifier), ...(enemy?.use === "die" ? { dice: enemy.n } : {}) }, ...(raised ? { raised } : {}), ...(maneuver ? { maneuver, ...readPuts(got) } : {}), ...(tracks ? { tracks } : {}), ...hurtsPicked(both, got), ...(dodgeable !== undefined ? { dodgeable } : {}), ...(pierces ? { route: pierces } : {}) }, made, paid);
 }
 
 /**
  * @param {any} actor
  * @param {string} formula
  * @param {string} flavor
- * @param {{kind: "attack"|"damage", ability: string, name?: string, modifier?: number, fixed?: number, spent?: number, targets?: {uuid: string, name: string}[], maneuver?: string, extra?: any, tracks?: ("health"|"morale")[], dodgeable?: boolean, ranges?: number[], penalty?: number, penaltyWhy?: string, route?: import("./layout.mjs").Route}} card
+ * @param {{kind: "attack"|"damage", ability: string, name?: string, modifier?: number, fixed?: number, moved?: Partial<Record<"health"|"morale", number>>, spent?: number, raised?: number, targets?: {uuid: string, name: string}[], maneuver?: string, extra?: any, net?: boolean, tracks?: ("health"|"morale")[], dodgeable?: boolean, ranges?: number[], penalty?: number, penaltyWhy?: string, route?: import("./layout.mjs").Route}} card
+ * @param {import("./how.mjs").How} [made] how it was worked out
+ * @param {import("../rules/undo.mjs").Change[]} [paid] the points it took
  */
-export async function post(actor, formula, flavor, card) {
+export async function post(actor, formula, flavor, card, made, paid = []) {
   const roll = await new foundry.dice.Roll(formula).evaluate();
-  await roll.toMessage(/** @type {any} */ ({ speaker: foundry.documents.ChatMessage.getSpeaker({ actor }), flavor, flags: { "sots-extras": { card: { ...card, targets: card.targets ?? targetsNow() } } } }));
+  await roll.toMessage(/** @type {any} */ ({ speaker: foundry.documents.ChatMessage.getSpeaker({ actor }), flavor, flags: { "sots-extras": { ...(made ? howFlag(made) : {}), ...paidFlag(paid), card: { ...card, targets: card.targets ?? targetsNow() } } } }));
 }

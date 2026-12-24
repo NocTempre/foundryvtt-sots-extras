@@ -1,0 +1,304 @@
+/**
+ * The foe's card: one drawing of a foe, for its own sheet and for the fight's
+ * card of whoever is up. In play its points are pips and what it does is
+ * buttons; with Edit pressed the same places hold the fields. Where the user
+ * may not see something of the foe (rules/sees.mjs), it is left out here, so it
+ * never reaches their page.
+ */
+import { partyHeroes } from "../party.mjs";
+import { CIRCLES, TRACKS, bubbles, circles, clickValue, lacksTrack } from "./layout.mjs";
+import { ABILITIES } from "./abilities.mjs";
+import { ALT_STATS } from "../rules/foe-alt.mjs";
+import { aidFor, setAid } from "../rules/teamwork.mjs";
+import { awardRefresh, takeBackRefresh } from "../rules/refresh.mjs";
+import { bandOf, edgesOf } from "../rules/bands.mjs";
+import { bringWave, comesAgain } from "../rules/waves.mjs";
+import { change as changeWard, loreOf, wardsOf, weaveWard } from "../rules/wards.mjs";
+import { combatantOf, fight, setCover, setSurprised, standing } from "../rules/field.mjs";
+import { askFoes } from "../rules/fight-end.mjs";
+import { isFoe } from "../rules/sides.mjs";
+import { askTogether, isUp } from "../rules/initiative.mjs";
+import { onNow } from "../rules/effects.mjs";
+import { effectChoices } from "../rules/effect-form.mjs";
+import { inEffect } from "../rules/in-effect.mjs";
+import { malusOf } from "../rules/malus.mjs";
+import { boostsOn } from "../rules/boost.mjs";
+import { groupColor, placeOf } from "./ability-groups.mjs";
+import { pipsHtml } from "./pips.mjs";
+import { seenNext, seenNow, seesFoe } from "../rules/sees.mjs";
+import { getTable, paletteColor } from "../rules/table-store.mjs";
+import { damageNow, statNow, watchNow } from "../rules/round-boost.mjs";
+import { spendFoePoints } from "./malus-spend.mjs";
+import { attackOf, clickUses, isAbilityItem, sourceOf, useDots } from "./ability-item.mjs";
+import { isLit, useSpecial } from "../rules/special-use.mjs";
+import { THRESHOLD } from "./damage-math.mjs";
+import { read, update } from "./lists.mjs";
+import { MODULE_ID } from "./pack.mjs";
+import { rollDamage, rollFoeAttack } from "./rolls.mjs";
+import { inTurn } from "./writes.mjs";
+import { int } from "../numbers.mjs";
+import { signed } from "./how-math.mjs";
+
+const FOE = "foe";
+/** The effects that are someone's cover, by their keys. */
+const COVERS = ["cover", "exposed", "coverMorale", "exposedMorale"];
+/** The abilities an attack may roll with: the General ones. */
+export const GENERAL_KEYS = ABILITIES.filter((a) => a.kind === "general");
+/** What each stat that may have another number is called. */
+const STAT_NAMES = /** @type {Record<string, string>} */ (Object.fromEntries(TRACKS.flatMap((x) => [[x.threshold, `${x.name} Threshold`], [x.soak, x.soakLabel]])));
+
+const say = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.${key}`, data) ?? key;
+
+/**
+ * The foe's ability items of one kind, in their order.
+ * @param {any} actor
+ * @param {string} kind
+ * @returns {any[]}
+ */
+export const foeItems = (actor, kind) => /** @type {any[]} */ (actor.items.contents).filter((i) => isAbilityItem(i, kind)).sort((a, b) => a.sort - b.sort);
+
+/** The specials the world has a definition of, by name, each with its cost. */
+const listedSpecials = () =>
+  /** @type {any[]} */ (game.items?.contents ?? [])
+    .filter((i) => isAbilityItem(i, "special"))
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map((i) => ({ value: i.id, label: i.system.cost ? `${i.name} (${i.system.cost})` : i.name }));
+
+/**
+ * A pool's points as pips: more than its most are drawn too.
+ * @param {number} value
+ * @param {number} max
+ */
+const pipsOf = (value, max) => circles(Math.max(0, value, max), Math.max(value, max), value);
+
+/**
+ * What the fight says of the foe: its cover, surprise, wards, help and target.
+ * @param {any} c its combatant
+ */
+function liveOf(c) {
+  const combat = /** @type {any} */ (game).combat;
+  const [actor, up, gm] = [c.actor, isUp(c), Boolean(game.user?.isGM)];
+  const aimed = new Set([...(game.user?.targets ?? [])].map((/** @type {any} */ x) => x.id));
+  const threshold = (/** @type {any} */ who, /** @type {"health"|"morale"} */ k) => (lacksTrack(who, k) ? "–" : String(statNow(who, THRESHOLD[k])));
+  return {
+    up, gm,
+    says: say(up ? "FoeCard.UpNow" : "FoeCard.InFight"),
+    ...standing(combat, c),
+    wards: wardsOf(combat, c).map((w) => ({ id: w.id, left: w.left, label: say("Ward.Left", { name: w.by }) })),
+    weave: Boolean(loreOf(actor)),
+    wave: comesAgain(actor),
+    fights: gm && isFoe(c),
+    aid: aidFor(actor).map((a) => ({ id: a.id, dice: a.dice, label: say("Team.Line", { by: a.by, foe: a.foe }) })),
+    targets: combat.turns.filter((/** @type {any} */ x) => x.visible && aimed.has(x.tokenId)).map((/** @type {any} */ x) => say("Carousel.TargetLine", { name: String(x.name), h: threshold(x.actor, "health"), m: threshold(x.actor, "morale") })),
+    aim: say(gm ? "Carousel.AimGm" : "Carousel.Aim"),
+  };
+}
+
+/**
+ * The numbers the foe has only at times, and the stats that have none yet. A
+ * track it has none of has no such numbers either.
+ * @param {any} actor
+ * @param {boolean} edit
+ */
+function altsOf(actor, edit) {
+  const alt = actor.getFlag(MODULE_ID, FOE)?.alt ?? {};
+  const stats = ALT_STATS.filter((key) => !TRACKS.some((x) => (x.threshold === key || x.soak === key) && lacksTrack(actor, x.key)));
+  const free = edit ? stats.filter((key) => !alt[key]) : [];
+  return {
+    alts: stats.filter((key) => alt[key]).map((key) => {
+      const { n = null, when = "", on = false } = alt[key];
+      const name = STAT_NAMES[key];
+      return { key, name, n, when, on, nowLabel: say("Foe.Alt.Now", { name, n: String(n ?? "") }), numberLabel: say("Foe.Alt.Number", { name }) };
+    }),
+    altChoices: free.length ? Object.fromEntries(free.map((key) => [key, STAT_NAMES[key]])) : null,
+  };
+}
+
+/**
+ * The box of Thresholds, Armor and Grit, as they hold now; to edit, the foe's own.
+ * @param {any} actor
+ * @param {boolean} edit
+ */
+const boxOf = (actor, edit) => seesFoe(actor, "threshold") ? TRACKS.flatMap(({ key, threshold, soak }) => [threshold, soak].map((stat) => {
+  const [none, own, now] = [lacksTrack(actor, key), int(actor.system.stats?.[stat]), statNow(actor, stat)];
+  return { key: stat, none, label: STAT_NAMES[stat], value: none ? "" : edit ? own : now, changed: !none && now !== own ? say("FoeCard.Own", { n: own }) : "" };
+})) : null;
+
+/**
+ * The GM's Defeat: how many Refresh tokens the foe gives, and whether it has.
+ * @param {any} actor
+ */
+function defeatOf(actor) {
+  const { refresh, refreshed } = actor.getFlag(MODULE_ID, FOE) ?? {};
+  return { refresh: int(refresh), refreshed: Boolean(refreshed), tokenColor: paletteColor("refresh"), defeat: Boolean(game.user?.isGM && int(refresh)) };
+}
+
+/**
+ * Everything the card's templates draw (templates/foe-top, -live, -acts, -foot).
+ * @param {any} actor
+ * @param {{editable: boolean, edit?: boolean, notesOpen?: boolean}} as editable: whether this user plays the foe; edit: whether Edit is pressed
+ */
+export function foeCard(actor, { editable, edit = false, notesOpen = false }) {
+  const foe = actor.getFlag(MODULE_ID, FOE) ?? {};
+  const [res, stats] = [actor.system.resources ?? {}, actor.system.stats ?? {}];
+  const all = seesFoe(actor, "rest");
+  const heroes = partyHeroes().length;
+  const pools = read("pools", foe.pools);
+  const malus = malusOf(actor)?.id;
+  const color = paletteColor(FOE);
+  const poolName = (/** @type {any} */ p) => p.name || say("Sheet.NewPool");
+  const c = editable ? combatantOf(actor) : null;
+  const live = c ? liveOf(c) : null;
+  // the fight's line has the cover and the surprise to pick: they are not said twice
+  const picked = live ? [...(live.cover.length ? COVERS : []), ...(live.surprise ? ["surprised"] : [])].map((id) => `effect.${onNow(actor, id)?.id}`) : [];
+  const boosts = all ? boostsOn(actor) : [];
+  const effects = all ? inEffect(actor).filter((e) => !picked.includes(e.key)).map((e) => {
+    const boost = boosts.find((b) => `effect.${b.id}` === e.key);
+    return boost ? { ...e, pips: pipsHtml({ rating: boost.n, pool: boost.n, color: groupColor(placeOf(boost.key)?.group ?? "General"), ring: paletteColor("foe"), label: `${e.label}: ${boost.n}` }) } : e;
+  }) : [];
+  const alts = all ? altsOf(actor, edit) : { alts: [], altChoices: null };
+  const attacks = all ? foeItems(actor, "attack").map((i) => {
+    const abilityName = GENERAL_KEYS.find((a) => a.key === i.system.ability)?.name ?? "";
+    return { id: i.id, name: i.name, ability: i.system.ability, abilityName, hint: [abilityName, i.system.note].filter(Boolean).join(" · "), bonus: i.system.bonus, modifier: i.system.damage.modifier, fixed: i.system.damage.fixed, note: i.system.note, linked: Boolean(sourceOf(i) || i.system.ref) };
+  }) : [];
+  const specials = all ? foeItems(actor, "special").map((i) => ({ id: i.id, name: i.name, cost: i.system.asks ? "" : i.system.cost, says: i.system.asks ? "?" : i.system.cost, pool: i.system.pool, note: i.system.note, color: i.system.pool === malus ? color : "", linked: Boolean(sourceOf(i) || i.system.ref), lit: isLit(actor, i), dots: useDots(i) })) : [];
+  return {
+    editable, edit, notesOpen: all && (edit || notesOpen), held: !editable,
+    // its notes and its specials' pages open documents, for who may open them
+    reads: Boolean(actor.testUserPermission(game.user, "OBSERVER")),
+    isGM: Boolean(game.user?.isGM),
+    name: actor.name, img: actor.img, tagline: all ? (foe.tagline ?? "") : "",
+    tracks: TRACKS.filter(({ key }) => seesFoe(actor, /** @type {any} */ (key)) && (edit || !lacksTrack(actor, key))).map(({ name, key }) => {
+      const [value, max, min] = [int(res[key]?.value), int(res[key]?.max), Number(res[key]?.min ?? CIRCLES.foeMin)];
+      const edges = edgesOf(getTable(/** @type {any} */ (`${key}Bands`)));
+      return {
+        name, key, value, max, min, color: paletteColor(key), none: lacksTrack(actor, key),
+        pips: pipsOf(Math.max(0, value), max),
+        below: value < 0 ? bubbles(value, edges ? (n) => bandOf(n, edges) : undefined) : [],
+        // the book gives this track per Hero: the GM scales it to the table
+        perHero: Boolean(foe.perHero?.[key]),
+        scale: edit && foe.perHero?.[key] && heroes > 1 ? heroes : 0,
+      };
+    }),
+    pools: pools.filter((p) => all || (p.id === malus && seesFoe(actor, "malus"))).map((p) => ({ ...p, label: poolName(p), color: p.id === malus ? color : "", own: p.id === malus, pips: pipsOf(p.value, p.max) })),
+    box: boxOf(actor, edit),
+    live, ...alts,
+    effects, effectChoices: effectChoices(actor), inEffect: all && (editable || effects.length > 0),
+    does: all && (edit || attacks.length + specials.length > 0), attacks, specials,
+    combatChoices: Object.fromEntries(GENERAL_KEYS.map((a) => [a.key, a.name])),
+    poolChoices: Object.fromEntries(pools.map((p) => [p.id, poolName(p)])),
+    listedSpecials: edit ? listedSpecials() : [],
+    foot: all,
+    alertness: { n: int(stats.alertness), said: signed(watchNow(actor, "alertness")) },
+    stealth: { n: int(stats.stealth), said: signed(watchNow(actor, "stealth")) },
+    ...defeatOf(actor),
+    seen: seenNow(),
+  };
+}
+
+/**
+ * The colour of a track's number or token: darker in each band below the top, as its circles are.
+ * @param {string} key the track's
+ * @param {number} value
+ */
+export function trackColor(key, value) {
+  const edges = edgesOf(getTable(`${key}Bands`));
+  const band = edges ? bandOf(value, edges) : 0;
+  return (band && paletteColor(`${key}${band}`)) || paletteColor(key);
+}
+
+/**
+ * What a small card in the fight says of someone: each pool's number, and for a
+ * foe the box and the GM's Defeat.
+ * @param {any} actor
+ * @param {boolean} seen whether this user may see a hero's numbers
+ */
+export function marksOf(actor, seen) {
+  if (!actor || (actor.type !== "npc" && !seen)) return null;
+  const token = (/** @type {string} */ name, /** @type {number} */ n, /** @type {string} */ color) => ({ n, color, label: `${name} ${n}` });
+  const tokens = TRACKS.filter(({ key }) => seesFoe(actor, /** @type {any} */ (key)) && !lacksTrack(actor, key)).map(({ name, key }) => { const n = int(actor.system.resources?.[key]?.value); return token(name, n, trackColor(key, n)); });
+  if (actor.type !== "npc") return { tokens };
+  const malus = seesFoe(actor, "malus") ? malusOf(actor) : null;
+  return { ...defeatOf(actor), tokens: [...tokens, ...(malus ? [token(malus.name || say("Sheet.NewPool"), malus.value, paletteColor(FOE))] : [])], box: boxOf(actor, false) };
+}
+
+/**
+ * Sets one of the foe's tracks, never under its low end.
+ * @param {any} actor
+ * @param {string} key
+ * @param {number} n
+ */
+export async function setTrack(actor, key, n) {
+  const r = actor?.system.resources?.[key];
+  if (!r) return;
+  const min = Number(r.min ?? CIRCLES.foeMin);
+  await actor.update({ [`system.resources.${key}`]: { min, max: int(r.max), value: Math.max(min, n) } });
+}
+
+/**
+ * Changes the foe's pools, after any change before it is saved.
+ * @param {any} actor
+ * @param {(pools: any[]) => any[]} change
+ */
+export const changePools = (actor, change) => inTurn(actor, () => actor.setFlag(MODULE_ID, FOE, { pools: change(actor.getFlag(MODULE_ID, FOE)?.pools) }));
+
+const entry = (/** @type {HTMLElement} */ target) => target.closest("[data-entry]")?.getAttribute("data-entry") ?? "";
+
+/**
+ * What the card's buttons do in play, by their action.
+ * @type {Record<string, (actor: any, target: HTMLElement) => unknown>}
+ */
+const PLAY = {
+  attack: (actor, target) => {
+    const a = attackOf(actor.items.get(entry(target)));
+    return a && rollFoeAttack({ actor, ...a });
+  },
+  damage: (actor, target) => {
+    const a = attackOf(actor.items.get(entry(target)));
+    return a && rollDamage({ actor, name: a.name, ability: a.ability, modifier: a.modifier + damageNow(actor, a.ability), fixed: a.fixed, tracks: a.tracks, dodgeable: a.dodgeable, route: a.route });
+  },
+  special: (actor, target) => useSpecial(actor, entry(target)),
+  uses: (actor, target) => clickUses(actor.items.get(entry(target)), int(target.dataset.n)),
+  openItem: (actor, target) => actor.items.get(entry(target))?.sheet?.render(true),
+  // the last pip there takes its point back, as on the hero's sheet
+  track: (actor, target) => {
+    const key = target.closest("[data-what]")?.getAttribute("data-what") ?? "";
+    return setTrack(actor, key, clickValue(int(target.dataset.n), int(actor.system.resources?.[key]?.value)));
+  },
+  pool: (actor, target) => changePools(actor, (pools) => update("pools", pools, entry(target), { value: clickValue(int(target.dataset.n), int(read("pools", pools).find((p) => p.id === entry(target))?.value)) })),
+  spend: (actor) => spendFoePoints(actor),
+  defeated: (actor) => awardRefresh(actor),
+  resetRefresh: (actor) => takeBackRefresh(actor),
+  wave: (actor) => bringWave(combatantOf(actor)),
+  together: (actor) => askTogether(combatantOf(actor)),
+  askFoes: () => askFoes(fight()),
+  seen: () => seenNext(),
+  weave: (actor) => weaveWard(combatantOf(actor)),
+};
+
+/**
+ * A button of the card, pressed by someone who plays the foe.
+ * @param {any} actor
+ * @param {HTMLElement} target
+ */
+export async function playFoe(actor, target) {
+  // the button may be drawn anew under the pointer, and its hint would stay
+  /** @type {any} */ (game).tooltip?.deactivate();
+  if (actor?.isOwner) await PLAY[String(target.dataset.action)]?.(actor, target);
+}
+
+/**
+ * A field of the card in play: a track's or a pool's points typed, or what the fight's line holds.
+ * @param {any} actor
+ * @param {any} el
+ * @returns {Promise<unknown>|null} null for any other field
+ */
+export function foeField(actor, el) {
+  const { field, trackValue, track } = el?.dataset ?? {};
+  if (trackValue !== undefined) return setTrack(actor, el.closest("[data-what]")?.getAttribute("data-what") ?? "", int(el.value));
+  if (field === "cover") return Promise.resolve(setCover(actor, track, Number(el.value)));
+  if (field === "ward") return Promise.resolve(changeWard({ kind: "left", id: String(el.dataset.ward), n: Number(el.value) }));
+  if (field === "aid") return Promise.resolve(setAid(combatantOf(actor), String(el.dataset.aid), Number(el.value)));
+  if (field === "surprised") return Promise.resolve(setSurprised(actor, el.checked));
+  return null;
+}

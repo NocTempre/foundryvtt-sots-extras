@@ -12,81 +12,86 @@
  *   the Threshold, Armor or Grit it has only at times (rules/foe-alt.mjs);
  * - its specials are ability items (ability-item.mjs), each a row the GM edits like the
  *   pools: a name, a cost, the pool that pays it and a note, with a button
- *   that uses it.
+ *   that uses it;
+ * - what makes its numbers other than these right now is listed under its
+ *   tracks, to change or end (rules/in-effect.mjs).
+ *
+ * It is the foe's card (foe-card.mjs), and Edit on the card turns its fields on
+ * and off (the `locked` flag, which an import sets).
  */
-import { CIRCLES, TRACKS, lacksTrack, trackCircles } from "./layout.mjs";
-import { ABILITIES } from "./abilities.mjs";
-import { awardRefresh, takeBackRefresh } from "../rules/refresh.mjs";
+import { CIRCLES, TRACKS, lacksTrack } from "./layout.mjs";
+import { GENERAL_KEYS, changePools, foeCard, foeField, foeItems, playFoe, setTrack } from "./foe-card.mjs";
 import { rulesNames, rulesValues } from "../rules/rules.mjs";
 import { getTable } from "../rules/table-store.mjs";
 import { figuresFor } from "./foe-build.mjs";
 import { MODULE_ID } from "./pack.mjs";
-import { rollDamage, rollFoeAttack } from "./rolls.mjs";
 import { add, read, remove, update } from "./lists.mjs";
-import { ABILITY_ITEM, attackOf, copyOf, giveAttack, isAbilityItem, isSpecial, sourceOf, useSpecial } from "./ability-item.mjs";
-import { pickPortrait } from "./art-picker.mjs";
+import { ABILITY_ITEM, copyOf, costFrom, giveAttack, isAbilityItem, isSpecial } from "./ability-item.mjs";
+import { onPortrait } from "./art-picker.mjs";
 import { RedrawsParts } from "./parts.mjs";
-import { inTurn, KeepsTyping, saidOnly } from "./writes.mjs";
+import { KeepsTyping, removal, saidOnly } from "./writes.mjs";
+import { doesOf } from "../rules/does.mjs";
 import { sizeForFont } from "./scale.mjs";
-import { ALT_STATS } from "../rules/foe-alt.mjs";
 import { namesView } from "../rules/names.mjs";
-
+import { onLinkSame, openSame, sameView } from "./same-person.mjs";
+import { effectField, setEffect } from "../rules/in-effect.mjs";
+import { int } from "../numbers.mjs";
 
 const FOE = "foe";
-/** The abilities an attack may roll with: the General ones. */
-const GENERAL_KEYS = ABILITIES.filter((a) => a.kind === "general");
-const num = (/** @type {unknown} */ v) => Math.trunc(Number(v) || 0);
-/** What each stat that may have another number is called. */
-const STAT_NAMES = /** @type {Record<string, string>} */ (Object.fromEntries(TRACKS.flatMap((x) => [[x.threshold, `${x.name} Threshold`], [x.soak, x.soakLabel]])));
-
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
 
-/** The specials the world has a definition of, by name, each with its cost. */
-const listedSpecials = () =>
-  /** @type {any[]} */ (game.items?.contents ?? [])
-    .filter((i) => isAbilityItem(i, "special"))
-    .sort((a, b) => a.name.localeCompare(b.name))
-    .map((i) => ({ value: i.id, label: i.system.cost ? `${i.name} (${i.system.cost})` : i.name }));
-
 export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(ActorSheetV2))) {
   /**
-   * The window opens at a size that grows with core's Font Size, as its rem contents do.
+   * The window opens at a width that grows with core's Font Size, as its rem contents do, and as tall as they are.
    * @override
    */
   async _preFirstRender(context, options) {
     await super._preFirstRender(context, options);
-    sizeForFont(this, options, 900, 640);
+    const { height } = options.position ?? {};
+    if (sizeForFont(this, options, 700, 640)) options.position.height = height ?? "auto";
   }
 
   static DEFAULT_OPTIONS = {
     classes: ["sots-extras", "sots-hero", "sots-foe"],
-    position: { width: 900, height: 640 },
+    position: { width: 700, height: /** @type {const} */ ("auto") },
     window: { resizable: true },
     form: { submitOnChange: true },
     actions: {
-      attack: FoeSheet.#onAttack,
-      damage: FoeSheet.#onDamage,
-      track: FoeSheet.#onTrack,
-      pool: FoeSheet.#onPool,
+      attack: FoeSheet.#onPlay,
+      damage: FoeSheet.#onPlay,
+      special: FoeSheet.#onPlay,
+      uses: FoeSheet.#onPlay,
+      openItem: FoeSheet.#onPlay,
+      track: FoeSheet.#onPlay,
+      pool: FoeSheet.#onPlay,
+      spend: FoeSheet.#onPlay,
+      defeated: FoeSheet.#onPlay,
+      seen: FoeSheet.#onPlay,
+      resetRefresh: FoeSheet.#onPlay,
+      wave: FoeSheet.#onPlay,
+      together: FoeSheet.#onPlay,
+      askFoes: FoeSheet.#onPlay,
+      weave: FoeSheet.#onPlay,
+      notes: FoeSheet.#onNotes,
       addPool: FoeSheet.#onAddPool,
       removePool: FoeSheet.#onRemovePool,
       removeAlt: FoeSheet.#onRemoveAlt,
+      endEffect: FoeSheet.#onEndEffect,
       addSpecial: FoeSheet.#onAddSpecial,
       removeItem: FoeSheet.#onRemoveItem,
-      openItem: FoeSheet.#onOpenItem,
-      portrait: FoeSheet.#onPortrait,
-      defeated: FoeSheet.#onDefeated,
-      resetRefresh: FoeSheet.#onResetRefresh,
-      special: FoeSheet.#onSpecial,
+      portrait: onPortrait,
       figure: FoeSheet.#onFigure,
       scale: FoeSheet.#onScale,
+      toggleLock: FoeSheet.#onToggleLock,
+      openSame,
+      linkSame: onLinkSame,
     },
   };
 
   static PARTS = {
     sheet: { template: `modules/${MODULE_ID}/templates/foe-sheet.hbs`, scrollable: [""] },
-    ...Object.fromEntries(["pools", "build", "who", "attacks", "tracks", "notes"].map((id) => [id, { template: `modules/${MODULE_ID}/templates/foe-${id}.hbs` }])),
+    ...Object.fromEntries(["top", "build", "live", "acts", "foot", "notes"].map((id) => [id, { template: `modules/${MODULE_ID}/templates/foe-${id}.hbs` }])),
   };
 
   /** @override */
@@ -94,59 +99,13 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
     const context = await super._prepareContext(options);
     const actor = /** @type {any} */ (this.document);
     const foe = actor.getFlag(MODULE_ID, FOE) ?? {};
-    const res = actor.system.resources ?? {};
-    const stats = actor.system.stats ?? {};
-    const heroes = /** @type {any[]} */ (game.actors?.contents ?? []).filter((a) => a.type === "pc" && a.hasPlayerOwner).length;
-    return Object.assign(context, {
-      actor,
-      editable: this.isEditable,
-      isGM: Boolean(game.user?.isGM),
-      tracks: TRACKS.map(({ name, key, threshold, soak, soakLabel }) => ({
-        name, key, value: num(res[key]?.value), max: num(res[key]?.max), min: Number(res[key]?.min ?? CIRCLES.foeMin), circles: trackCircles(num(res[key]?.value), num(res[key]?.max)),
-        // the book gives this track per Hero: the GM scales it to the table
-        perHero: Boolean(foe.perHero?.[key]),
-        scale: this.isEditable && foe.perHero?.[key] && heroes > 1 ? heroes : 0,
-        none: lacksTrack(actor, key),
-        threshold, thresholdName: `${name} Threshold`, thresholdValue: num(stats[threshold]),
-        soak, soakLabel, soakValue: num(stats[soak]),
-      })),
-      ...this.#alts(foe),
-      attacks: this.#items("attack").map((i) => ({ id: i.id, name: i.name, ability: i.system.ability, bonus: i.system.bonus, modifier: i.system.damage.modifier, fixed: i.system.damage.fixed, note: i.system.note, linked: Boolean(sourceOf(i) || i.system.ref) })),
-      // the abilities a new attack may roll with, and each attack's, by key
-      combatChoices: Object.fromEntries(GENERAL_KEYS.map((a) => [a.key, a.name])),
-      abilityName: Object.fromEntries(GENERAL_KEYS.map((a) => [a.key, a.name])),
-      pools: read("pools", foe.pools),
-      poolChoices: Object.fromEntries(read("pools", foe.pools).map((p) => [p.id, p.name || game.i18n?.localize("SOTS-EXTRAS.Sheet.NewPool")])),
-      specials: this.#items("special").map((i) => ({ id: i.id, name: i.name, cost: i.system.cost, pool: i.system.pool, note: i.system.note, linked: Boolean(sourceOf(i) || i.system.ref) })),
-      build: this.isEditable && game.user?.isGM ? this.#build(foe) : null,
-      listedSpecials: this.isEditable ? listedSpecials() : [],
-      alertness: num(stats.alertness),
-      stealth: num(stats.stealth),
-      refresh: num(foe.refresh),
-      refreshed: Boolean(foe.refreshed),
-      tagline: foe.tagline ?? "",
+    return Object.assign(context, foeCard(actor, { editable: this.isEditable, edit: this.#shapes, notesOpen: this.#notes }), {
+      build: this.#shapes && game.user?.isGM ? this.#build(foe) : null,
       notes: actor.system.notes ?? "",
       gmNotes: actor.system.gmNotes ?? "",
       names: game.user?.isGM ? namesView(actor) : null,
+      same: sameView(actor),
     });
-  }
-
-  /**
-   * The numbers the foe has only at times, and the stats that have none yet. A
-   * track it has none of has no such numbers either.
-   * @param {any} foe the foe's flags
-   */
-  #alts(foe) {
-    const stats = ALT_STATS.filter((key) => !TRACKS.some((x) => (x.threshold === key || x.soak === key) && lacksTrack(this.document, x.key)));
-    const free = this.isEditable ? stats.filter((key) => !foe.alt?.[key]) : [];
-    return {
-      alts: stats.filter((key) => foe.alt?.[key]).map((key) => {
-        const { n = null, when = "", on = false } = foe.alt[key];
-        const name = STAT_NAMES[key];
-        return { key, name, n, when, on, nowLabel: game.i18n?.format("SOTS-EXTRAS.Foe.Alt.Now", { name, n: String(n ?? "") }), numberLabel: game.i18n?.format("SOTS-EXTRAS.Foe.Alt.Number", { name }) };
-      }),
-      altChoices: free.length ? Object.fromEntries(free.map((key) => [key, STAT_NAMES[key]])) : null,
-    };
   }
 
   /**
@@ -158,8 +117,8 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
     if (!rows.length) return null;
     const { resources: res = {}, stats = {} } = /** @type {any} */ (this.document).system;
     const level = rows.find((r) => r.name === foe.danger);
-    const tracks = TRACKS.map(({ key, threshold }) => ({ key, none: lacksTrack(this.document, key), max: num(res[key]?.max), threshold: num(stats[threshold]) }));
-    const attacks = this.#items("attack").map((i) => ({ id: i.id, name: i.name, bonus: num(i.system.bonus) }));
+    const tracks = TRACKS.map(({ key, threshold }) => ({ key, none: lacksTrack(this.document, key), max: int(res[key]?.max), threshold: int(stats[threshold]) }));
+    const attacks = foeItems(this.document, "attack").map((i) => ({ id: i.id, name: i.name, bonus: int(i.system.bonus) }));
     return {
       levels: Object.fromEntries(rows.map((r) => [r.name, r.name])),
       danger: level?.name ?? "",
@@ -169,15 +128,58 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
     };
   }
 
+  /** Whether the foe's sheet is locked: its stat block stays as it is while play goes on. An imported foe starts so. */
+  get locked() {
+    return Boolean(/** @type {any} */ (this.document).getFlag(MODULE_ID, FOE)?.locked);
+  }
+
+  /** Whether the foe's stat block may be changed here now. */
+  get #shapes() {
+    return this.isEditable && !this.locked;
+  }
+
+  /** @this {FoeSheet} */
+  static async #onToggleLock() {
+    if (!this.isEditable) return;
+    await /** @type {any} */ (this.document).setFlag(MODULE_ID, FOE, { locked: !this.locked });
+  }
+
+  /** Whether the notes stand open under the card in play. */
+  #notes = false;
+
+  /** @this {FoeSheet} */
+  static #onNotes() {
+    this.#notes = !this.#notes;
+    void this.render();
+  }
+
+  /**
+   * Opens the sheet with its notes, or with Edit pressed, for the fight's card.
+   * @param {"notes"|"edit"} on
+   */
+  async open(on) {
+    if (on === "notes") this.#notes = true;
+    else if (this.isEditable && this.locked) await /** @type {any} */ (this.document).setFlag(MODULE_ID, FOE, { locked: false });
+    await this.render({ force: true });
+  }
+
+  /**
+   * What the card's buttons do in play (foe-card.mjs).
+   * @this {FoeSheet}
+   */
+  static async #onPlay(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    if (this.isEditable || target.dataset.action === "openItem") await playFoe(this.document, target);
+  }
+
   /**
    * The GM takes one of the book's figures for this foe.
    * @this {FoeSheet}
    */
   static async #onFigure(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
-    if (!this.isEditable) return;
+    if (!this.#shapes) return;
     const actor = /** @type {any} */ (this.document);
     const { what, key = "" } = target.dataset;
-    const n = num(target.dataset.n);
+    const n = int(target.dataset.n);
     if (what === "bonus") await actor.items.get(key)?.update({ "system.bonus": n });
     else if (what === "track") await actor.update({ [`system.resources.${key}`]: { min: Number(actor.system.resources?.[key]?.min ?? CIRCLES.foeMin), value: n, max: n } });
     else if (what === "threshold") await actor.update({ [`system.stats.${TRACKS.find((x) => x.key === key)?.threshold}`]: n });
@@ -189,13 +191,17 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
    * @this {FoeSheet}
    */
   static async #onScale(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
-    if (!this.isEditable) return;
+    if (!this.#shapes) return;
     const actor = /** @type {any} */ (this.document);
     const { key = "" } = target.dataset;
     const r = actor.system.resources?.[key];
     if (!r || !actor.getFlag(MODULE_ID, FOE)?.perHero?.[key]) return;
-    const n = num(r.max) * num(target.dataset.n);
+    const n = int(r.max) * int(target.dataset.n);
     await actor.update({ [`system.resources.${key}`]: { min: Number(r.min ?? CIRCLES.foeMin), value: n, max: n }, [`flags.${MODULE_ID}.${FOE}.perHero.${key}`]: false });
+    // a special that heals the whole track heals the whole of the new one
+    const heals = key === "health" ? "healHealth" : "healMorale";
+    const whole = [...actor.items].filter(isSpecial).filter((i) => doesOf(i).some((d) => d.stat === heals && d.n === int(r.max)));
+    if (whole.length) await actor.updateEmbeddedDocuments("Item", whole.map((i) => ({ _id: i.id, "system.does": doesOf(i).map((d) => (d.stat === heals && d.n === int(r.max) ? { ...d, n } : d)) })));
   }
 
   /**
@@ -209,15 +215,15 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
     if (res) {
       // the low end typed on the sheet, else the one the foe keeps, else 0, where a foe is out of the fight
       const kept = /** @type {any} */ (this.document).system.resources ?? {};
-      const low = (/** @type {any} */ r, /** @type {string} */ key) => (r.min !== undefined && r.min !== "" ? Math.min(0, num(r.min)) : Number(kept[key]?.min ?? CIRCLES.foeMin));
+      const low = (/** @type {any} */ r, /** @type {string} */ key) => (r.min !== undefined && r.min !== "" ? Math.min(0, int(r.min)) : Number(kept[key]?.min ?? CIRCLES.foeMin));
       for (const [key, r] of Object.entries(res)) {
         // a track nobody has filled in stays unwritten
-        if (!kept[key] && !num(/** @type {any} */ (r).value) && !num(/** @type {any} */ (r).max) && low(r, key) === CIRCLES.foeMin) delete res[key];
+        if (!kept[key] && !int(/** @type {any} */ (r).value) && !int(/** @type {any} */ (r).max) && low(r, key) === CIRCLES.foeMin) delete res[key];
         else {
-          const max = num(/** @type {any} */ (r).max);
+          const max = int(/** @type {any} */ (r).max);
           // a track given its first maximum is full
-          const fresh = !num(kept[key]?.max) && !num(kept[key]?.value);
-          res[key] = { min: low(r, key), value: num(/** @type {any} */ (r).value) || (fresh ? max : 0), max };
+          const fresh = !int(kept[key]?.max) && !int(kept[key]?.value);
+          res[key] = { min: low(r, key), value: int(/** @type {any} */ (r).value) || (fresh ? max : 0), max };
         }
       }
     }
@@ -227,77 +233,14 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
     return resources && Object.keys(resources).length ? foundry.utils.mergeObject(said, { system: { resources } }) : said;
   }
 
-  /**
-   * The foe's ability items of one kind, in their order.
-   * @param {string} kind
-   * @returns {any[]}
-   */
-  #items(kind) {
-    return /** @type {any[]} */ (/** @type {any} */ (this.document).items.contents).filter((i) => isAbilityItem(i, kind)).sort((a, b) => a.sort - b.sort);
-  }
-
-  /**
-   * The attack item a row's button belongs to, as the rolls take it.
-   * @param {HTMLElement} target
-   */
-  #attack(target) {
-    const id = target.closest("[data-entry]")?.getAttribute("data-entry") ?? "";
-    return attackOf(/** @type {any} */ (this.document).items.get(id));
-  }
-
-  /**
-   * The GM marks the foe defeated: its Refresh tokens go to the party.
-   * @this {FoeSheet}
-   */
-  static async #onDefeated() {
-    await awardRefresh(this.document);
-  }
-
-  /**
-   * The foe uses a special: its cost comes from the pool the row names, and a
-   * card says what was paid. A special that costs nothing only posts the card.
-   * @this {FoeSheet}
-   */
-  static async #onSpecial(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
-    if (!this.isEditable) return;
-    const id = target.closest("[data-entry]")?.getAttribute("data-entry") ?? "";
-    await useSpecial(this.document, id);
-  }
-
-  /**
-   * The foe can give its tokens again (met again, or marked by mistake).
-   * @this {FoeSheet}
-   */
-  static async #onResetRefresh() {
-    await takeBackRefresh(this.document);
-  }
-
-  /** @this {FoeSheet} */
-  static async #onAttack(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
-    if (!this.isEditable) return;
-    const a = this.#attack(target);
-    if (a) await rollFoeAttack({ actor: this.document, ...a });
-  }
-
-  /** @this {FoeSheet} */
-  static async #onDamage(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
-    if (!this.isEditable) return;
-    const a = this.#attack(target);
-    if (a) await rollDamage({ actor: this.document, name: a.name, ability: a.ability, modifier: a.modifier, fixed: a.fixed, tracks: a.tracks, dodgeable: a.dodgeable, route: a.route });
-  }
-
   /** @returns {any[]} the foe's pools as stored */
   #pools() {
     return /** @type {any} */ (this.document).getFlag(MODULE_ID, FOE)?.pools;
   }
 
-  /**
-   * Changes the pools, after any change before it is saved.
-   * @param {(pools: any[]) => any[]} change
-   */
-  async #changePools(change) {
-    const actor = /** @type {any} */ (this.document);
-    await inTurn(actor, () => actor.setFlag(MODULE_ID, FOE, { pools: change(this.#pools()) }));
+  /** @param {(pools: any[]) => any[]} change */
+  #changePools(change) {
+    return changePools(this.document, change);
   }
 
   /**
@@ -305,7 +248,7 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
    * @this {FoeSheet}
    */
   static async #onAddSpecial() {
-    if (!this.isEditable) return;
+    if (!this.#shapes) return;
     const pools = read("pools", this.#pools());
     const name = game.i18n?.localize("SOTS-EXTRAS.Foe.NewSpecial") ?? "";
     await /** @type {any} */ (this.document).createEmbeddedDocuments("Item", [{ name, type: ABILITY_ITEM, sort: this.#lastSort(), system: { kind: "special", pool: pools.length === 1 ? pools[0].id : "" } }]);
@@ -323,7 +266,7 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
   /** @this {FoeSheet} */
   static async #onRemoveItem(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
     const id = target.closest("[data-entry]")?.getAttribute("data-entry") ?? "";
-    if (this.isEditable) await /** @type {any} */ (this.document).items.get(id)?.delete();
+    if (this.#shapes) await /** @type {any} */ (this.document).items.get(id)?.delete();
   }
 
   /**
@@ -347,45 +290,41 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
     return /** @type {any} */ (this.document).createEmbeddedDocuments("Item", [{ ...copyOf(item, { pool }), sort: this.#lastSort() }]);
   }
 
-  /**
-   * An ability item's own sheet: its description and the definition it came from.
-   * @this {FoeSheet}
-   */
-  static async #onOpenItem(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
-    const id = target.closest("[data-entry]")?.getAttribute("data-entry") ?? "";
-    await /** @type {any} */ (this.document).items.get(id)?.sheet?.render(true);
-  }
-
-  /**
-   * A pool steps by one: a foe spends a point, or gains one.
-   * @this {FoeSheet}
-   */
-  static async #onPool(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
-    if (!this.isEditable) return;
-    const id = target.closest("[data-entry]")?.getAttribute("data-entry") ?? "";
-    const step = num(target.dataset.step);
-    await this.#changePools((pools) => {
-      const pool = read("pools", pools).find((p) => p.id === id);
-      const value = (pool?.value ?? 0) + step;
-      return update("pools", pools, id, { value: pool?.max ? Math.min(value, pool.max) : value });
-    });
-  }
-
   /** @this {FoeSheet} */
   static async #onRemoveAlt(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
     const key = target.closest("[data-entry]")?.getAttribute("data-entry") ?? "";
-    if (this.isEditable) await /** @type {any} */ (this.document).update({ [`flags.${MODULE_ID}.${FOE}.alt.${key}`]: new (/** @type {any} */ (foundry).data.operators.ForcedDeletion)() });
+    if (this.#shapes) await /** @type {any} */ (this.document).update({ [`flags.${MODULE_ID}.${FOE}.alt.${key}`]: removal() });
+  }
+
+  /** @this {FoeSheet} */
+  static async #onEndEffect(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    if (this.isEditable) await setEffect(this.document, target.closest("[data-entry]")?.getAttribute("data-entry") ?? "", 0);
+  }
+
+  /** @type {[string, number][]} what it listens to while open: a round or the cover is kept on the fight */
+  #hooks = [];
+
+  /** @override */
+  async _onFirstRender(/** @type {any} */ context, /** @type {any} */ options) {
+    await super._onFirstRender(context, options);
+    for (const hook of ["updateCombat", "deleteCombat", "createCombatant", "deleteCombatant"]) this.#hooks.push([hook, Hooks.on(/** @type {any} */ (hook), () => void this.render())]);
+  }
+
+  /** @override */
+  _onClose(/** @type {any} */ options) {
+    super._onClose(options);
+    for (const [hook, id] of this.#hooks.splice(0)) Hooks.off(/** @type {any} */ (hook), id);
   }
 
   /** @this {FoeSheet} */
   static async #onAddPool() {
-    if (this.isEditable) await this.#changePools((pools) => add("pools", pools, foundry.utils.randomID(), { name: "" }));
+    if (this.#shapes) await this.#changePools((pools) => add("pools", pools, foundry.utils.randomID(), { name: "" }));
   }
 
   /** @this {FoeSheet} */
   static async #onRemovePool(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
     const id = target.closest("[data-entry]")?.getAttribute("data-entry") ?? "";
-    if (this.isEditable) await this.#changePools((pools) => remove("pools", pools, id));
+    if (this.#shapes) await this.#changePools((pools) => remove("pools", pools, id));
   }
 
   /**
@@ -409,15 +348,20 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
     if (el?.dataset?.addAlt !== undefined || el?.dataset?.altField) {
       const key = el.dataset.altField ? (el.closest("[data-entry]")?.getAttribute("data-entry") ?? "") : el.value;
       const part = el.dataset.altField ?? "on";
-      const value = part === "n" ? (el.value === "" ? null : Math.max(0, num(el.value))) : part === "on" ? el.checked === true : el.value;
+      const value = part === "n" ? (el.value === "" ? null : Math.max(0, int(el.value))) : part === "on" ? el.checked === true : el.value;
       if (this.isEditable && key) await /** @type {any} */ (this.document).update({ [`flags.${MODULE_ID}.${FOE}.alt.${key}.${part}`]: value });
       return;
     }
+    const inPlay = effectField(/** @type {any} */ (this), el);
+    if (inPlay) return inPlay;
+    const played = this.isEditable ? foeField(this.document, el) : null;
+    if (played) return void (await played);
     const field = el?.dataset?.poolField ?? el?.dataset?.itemField;
     if (!field) return super._onChangeForm(formConfig, event);
     if (!this.isEditable) return;
     const id = el.closest("[data-entry]")?.getAttribute("data-entry") ?? "";
-    const value = el.type === "number" ? num(el.value) : el.value;
+    if (el.dataset.itemField === "cost") return void (await /** @type {any} */ (this.document).items.get(id)?.update(costFrom(el.value)));
+    const value = el.type === "number" ? int(el.value) : el.value;
     if (el.dataset.poolField === "key") {
       // a pool picked as a General ability takes its name, unless the GM named it otherwise
       const name = GENERAL_KEYS.find((a) => a.key === value)?.name;
@@ -438,39 +382,19 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
   }
 
   /**
-   * A track circle, as on the hero sheet: a click marks the current value, a
-   * right-click fills the track to its maximum. The maximum is typed.
-   * @this {FoeSheet}
-   */
-  static async #onTrack(/** @type {PointerEvent} */ event, /** @type {HTMLElement} */ target) {
-    if (!this.isEditable) return;
-    const actor = /** @type {any} */ (this.document);
-    const what = target.closest("[data-what]")?.getAttribute("data-what") ?? "";
-    const r = actor.system.resources?.[what];
-    if (!r) return;
-    const n = num(target.dataset.n);
-    const refill = event.type === "contextmenu";
-    // the low end the GM typed stays
-    await actor.update({ [`system.resources.${what}`]: { min: Number(r.min ?? CIRCLES.foeMin), max: num(r.max), value: refill ? num(r.max) : n } });
-  }
-
-  /**
    * Right-click refills a track; Foundry's actions answer left clicks only.
    * @override
    */
   async _onRender(context, options) {
     await super._onRender(context, options);
+    this.element.classList.toggle("is-locked", !this.#shapes);
     if (!options.isFirstRender) return;
     this.element.addEventListener("contextmenu", (event) => {
       const target = /** @type {HTMLElement} */ (event.target)?.closest?.("[data-action=track]");
       if (!(target instanceof HTMLElement)) return;
       event.preventDefault();
-      void FoeSheet.#onTrack.call(this, /** @type {PointerEvent} */ (event), target);
+      const key = target.closest("[data-what]")?.getAttribute("data-what") ?? "";
+      if (this.isEditable) void setTrack(this.document, key, int(/** @type {any} */ (this.document).system.resources?.[key]?.max));
     });
-  }
-
-  /** @this {FoeSheet} */
-  static async #onPortrait() {
-    if (this.isEditable) await pickPortrait(this.document);
   }
 }

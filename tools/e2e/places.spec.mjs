@@ -9,7 +9,7 @@ import { expect, test } from "./fixtures.mjs";
 
 const NAME = "sots-extras places";
 
-test("rooms are opened in any order, and a montage goes round the table", async ({ gm }) => {
+test("rooms are opened in any order, and a montage goes round the table", { tag: ["@core.215.6"] }, async ({ gm }) => {
   const was = await gm.evaluate(() => {
     const g = /** @type {any} */ (game);
     return { dashboard: g.settings.get("sots-extras", "dashboard"), stage: g.settings.get("sots-extras", "stage"), active: g.scenes.active?.id ?? null };
@@ -32,7 +32,7 @@ test("rooms are opened in any order, and a montage goes round the table", async 
       const scene = (/** @type {string} */ title, /** @type {any} */ adventure) => F.Scene.create({ name: `${name} ${title}`, tokenVision: false, navigation: false, journal: journal.id, flags: { "sots-extras": { adventure: { journal: journal.id, book: "places", from: 0, page: "", readaloud: [], cast: [], foes: [], outs: [], ins: [], leads: false, kind: "", sections: [], ...adventure } } } });
       const beat = (/** @type {string} */ id, /** @type {any} */ more = {}) => ({ id, title: id, clues: [], note: `In ${id}`, ...more });
       const house = await scene("house", { n: 1, sections: [beat("Door"), beat("Attic", { place: true }), beat("Cellar", { place: true }), beat("Away")] });
-      const trip = await scene("trip", { n: 2, kind: "Long montage" });
+      const trip = await scene("trip", { n: 2, kind: "Long trip" });
       await g.settings.set("sots-extras", "stage", { adventure: journal.id });
       const { openScreen } = await import(new URL("/modules/sots-extras/scripts/dashboard/dashboard.mjs", location.href).href);
       await openScreen();
@@ -40,6 +40,8 @@ test("rooms are opened in any order, and a montage goes round the table", async 
     }, NAME);
     const dash = gm.locator("#sots-extras-dashboard");
     const tab = (/** @type {number} */ n) => dash.locator(".sots-screen-beats button").nth(n);
+    // a beat's note and a montage's rounds are with the scene's notes, opened from the screen itself: with no scene viewed there are no scene controls
+    await gm.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-dashboard").togglePane("notes"));
     await expect(dash.locator(".sots-montage")).toHaveCount(0);
     await expect(tab(0)).toHaveClass(/is-current/);
     await expect(dash.locator(".sots-screen-beats .fa-door-open")).toHaveCount(2);
@@ -69,7 +71,15 @@ test("rooms are opened in any order, and a montage goes round the table", async 
       return g.settings.set("sots-extras", "dashboard", { ...g.settings.get("sots-extras", "dashboard"), [journal]: { found: {}, scene: 2 } });
     }, [ids.journal]);
     const montage = dash.locator(".sots-montage");
+    // the scene's own mark makes the whole of it a montage, not the words of its type
+    await expect(montage).toHaveCount(0);
+    const pane = (/** @type {string} */ name) => gm.evaluate((n) => /** @type {any} */ (foundry).applications.instances.get("sots-extras-dashboard").togglePane(n), name);
+    await pane("cast");
+    await dash.locator(".sots-scene-montage input").check();
+    await gm.screenshot({ path: "aia-tmp/shots/montage-mark.png" });
+    await pane("notes");
     await expect(montage).toBeVisible();
+    await gm.screenshot({ path: "aia-tmp/shots/montage-scene.png" });
     await montage.locator("[data-action=montageAdd]").click();
     const who = montage.locator("fieldset").first().locator("select");
     await expect(who).toHaveCount(3);
@@ -100,6 +110,17 @@ test("rooms are opened in any order, and a montage goes round the table", async 
     await expect(montage.locator("fieldset")).toHaveCount(2);
     await montage.locator("[data-action=montageRemove]").first().click();
     await expect(montage.locator("fieldset")).toHaveCount(1);
+    // in a scene of another sort, the beat the GM marks as one has it, and the others do not
+    await gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).update({ "flags.sots-extras.adventure": { kind: "Social", montage: false, sections: [{ id: "Gate", title: "Gate", clues: [], note: "" }, { id: "Road", title: "Road", clues: [], note: "" }] } }), ids.trip);
+    await expect(montage).toHaveCount(0);
+    await tab(1).click();
+    await expect(tab(1)).toHaveClass(/is-current/);
+    await expect(montage).toHaveCount(0);
+    await dash.locator("[data-action=beatMontage]").click();
+    await expect(montage).toBeVisible();
+    await gm.screenshot({ path: "aia-tmp/shots/montage-beat.png" });
+    await tab(0).click();
+    await expect(montage).toHaveCount(0);
   } finally {
     await gm.evaluate(async (w) => {
       const g = /** @type {any} */ (game);

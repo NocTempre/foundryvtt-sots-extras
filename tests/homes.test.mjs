@@ -1,15 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addLink, advancement, dropLink, lifestyleLevels, wealthOf } from "../scripts/sheet/homes.mjs";
-
-test("only the Lifestyle levels the GM has named are offered, in order, with the hero's pick marked", () => {
-  const levels = lifestyleLevels([{ name: "Low" }, { name: null }, { name: " Middle " }, { name: "" }], 3);
-  assert.deepEqual(levels, [
-    { n: 1, name: "Low", picked: false },
-    { n: 3, name: "Middle", picked: true },
-  ]);
-  assert.deepEqual(lifestyleLevels([], 1), []);
-});
+import { addLink, advancement, dropLink, inGroups, wealthOf } from "../scripts/sheet/homes.mjs";
 
 test("Wealth is a count; an older sheet's typed text keeps its leading number", () => {
   assert.equal(wealthOf(4), 4);
@@ -22,6 +13,13 @@ test("Advancement points show what is earned, each spend and what is left", () =
   const points = advancement({ advanceEarned: 4, advances: [{ id: "a", text: "rank", cost: 3 }] });
   assert.deepEqual([points.earned, points.advances.length, points.left], [4, 1, 1]);
   assert.equal(advancement(undefined).left, 0);
+});
+
+test("points fall into groups of what one thing costs, and say how many the next is short of", () => {
+  assert.deepEqual(inGroups(11, 4), { groups: 2, over: 3, short: 1 });
+  assert.deepEqual(inGroups(8, 4), { groups: 2, over: 0, short: 4 });
+  assert.deepEqual(inGroups(0, 4), { groups: 0, over: 0, short: 4 });
+  assert.deepEqual(inGroups(5, 0), { groups: 0, over: 5, short: 0 });
 });
 
 test("a link list takes each key or uuid once and drops one by its value", () => {

@@ -10,11 +10,11 @@ import { aimAt, stageFight, strikeFight } from "./fight-stage.mjs";
 
 const RULES = {
   internalBase: 1, internalStep: 1, externalBase: 1, externalLoss: 2, refreshRate: 1, advancePoints: 1,
-  trueNameTokens: 3, trueNameEase: 2, glyphSpot: 3, glyphBypass: 5, glyphDisarm: 9,
+  trueNameTokens: 3, trueNameEase: 2, glyphLevel: 1, glyphSpot: 3, glyphBypass: 5, glyphDisarm: 9,
   tables: { curse: [{ name: "In the dark", points: -1 }, { name: "Holds a tooth", points: 2 }] },
 };
 
-test("a curse, a glyph, and a true name", async ({ gm, player }) => {
+test("a curse, a glyph, and a true name", { tag: ["@core.121.10", "@core.122.6", "@core.122.8", "@core.123.3", "@core.124.5", "@core.124.11"] }, async ({ gm, player }) => {
   fs.mkdirSync("aia-tmp/shots/names", { recursive: true });
   const ids = await stageFight(gm, player, "sots-extras names check", [
     { key: "hero", name: "Hero", type: "pc", own: true, abilities: { Sorcery: 8, Athletics: 6, Corruption: 4, "Forgotten Lore": 1 } },
@@ -44,10 +44,17 @@ test("a curse, a glyph, and a true name", async ({ gm, player }) => {
     await aimAt(player, ids.tokens.brute);
     await spend("curse");
     await expect(dialog.locator("[name=victim]")).toHaveValue("brute");
-    await expect(dialog.locator(".sots-curse-power")).toHaveText("Power 4");
+    await expect(dialog.locator(".sots-curse-power")).toHaveValue("4");
     await dialog.locator("[name=points]").fill("2");
     for (const box of await dialog.locator("[name=when]").all()) await box.check();
-    await expect(dialog.locator(".sots-curse-power")).toHaveText("Power 3");
+    await expect(dialog.locator(".sots-curse-power")).toHaveValue("3");
+    // the strength is worked out, and the caster may type another
+    await dialog.locator("[name=power]").fill("5");
+    await dialog.locator("[name=points]").fill("1");
+    await dialog.locator("[name=points]").fill("2");
+    await expect(dialog.locator("[name=power]")).toHaveValue("5");
+    await dialog.locator("[name=power]").fill("");
+    await expect(dialog.locator("[name=power]")).toHaveValue("3");
     await dialog.locator("[name=effect]").fill("Every door sticks.");
     await dialog.locator("[name=escape]").fill("Mend a door.");
     await player.screenshot({ path: "aia-tmp/shots/names/curse.png" });
@@ -63,7 +70,7 @@ test("a curse, a glyph, and a true name", async ({ gm, player }) => {
 
     // a glyph of one point, held by nothing
     await spend("glyph");
-    await expect(dialog.locator(".sots-curse-power")).toHaveText("spot 3 · pass 6 · undo 10");
+    await expect(dialog.locator(".sots-curse-power")).toHaveText("effect level 0 · spot 3 · pass 6 · undo 10");
     await dialog.locator("[name=name]").fill("Hush");
     await dialog.locator("[name=trigger]").fill("A whistle");
     await dialog.locator("button[data-action=ok]").click();
@@ -71,10 +78,10 @@ test("a curse, a glyph, and a true name", async ({ gm, player }) => {
     await open(player, "inventory");
     const sheet = player.locator(".sots-hero").filter({ hasText: /./ }).first();
     const glyphs = sheet.locator("[data-application-part=glyphs]");
-    await expect(glyphs).toContainText("spot 3 · pass 6 · undo 10");
+    await expect(glyphs).toContainText("effect level 0 · spot 3 · pass 6 · undo 10");
     await expect(glyphs).toContainText("A whistle");
     await player.screenshot({ path: "aia-tmp/shots/names/glyph.png" });
-    expect(await pool("Corruption")).toBe(1);
+    await expect.poll(() => pool("Corruption")).toBe(1);
 
     // the hero's own name, called on once
     await open(player, "journal");
@@ -86,12 +93,17 @@ test("a curse, a glyph, and a true name", async ({ gm, player }) => {
     await dialog.locator("button[data-action=ok]").click();
     await expect(names.locator("[data-action=callName]")).toBeDisabled();
     await expect(dialog).toHaveCount(0);
-    await names.locator("[data-action=claimOwn]").click();
-    await dialog.locator("[name=item]").selectOption({ label: "Athletics (1/6)" });
-    await dialog.locator("[name=n]").fill("2");
-    await dialog.locator("button[data-action=ok]").click();
-    await expect(names.locator("[data-action=claimOwn]")).toHaveText("Claim my tokens (1)");
-    expect(await pool("Athletics")).toBe(3);
+    // the tokens it gave stand beside the party's stack, and go into an ability first
+    const own = names.locator("[name='flags.sots-extras.names.tokens']");
+    const had = Number(await own.inputValue());
+    await open(player, "abilities");
+    const take = sheet.locator(".sots-grow-row", { hasText: "Athletics" }).locator("[data-action=takeToken]");
+    await take.click();
+    await expect.poll(() => pool("Athletics")).toBe(2);
+    await take.click();
+    await expect.poll(() => pool("Athletics")).toBe(3);
+    await open(player, "journal");
+    await expect(own).toHaveValue(String(had - 2));
     await player.screenshot({ path: "aia-tmp/shots/names/name.png" });
 
     // a foe whose name the hero wrote down: its Threshold is 2 lower against Sorcery, and only that
@@ -113,20 +125,20 @@ test("a curse, a glyph, and a true name", async ({ gm, player }) => {
     // the adventure ends: the glyph fades; the next begins: the name may be called on again; each Undo puts it back
     const held = () => gm.evaluate((id) => { const a = /** @type {any} */ (game).actors.get(id); return { glyphs: a.items.filter((/** @type {any} */ i) => i.system.categoryId === "glyph").length, used: Boolean(a.getFlag("sots-extras", "names")?.used) }; }, ids.actors.hero);
     const pass = async (/** @type {string} */ what) => {
-      void gm.evaluate(async () => { const { openBetween } = await import(new URL("/modules/sots-extras/scripts/rules/between.mjs", location.href).href); void openBetween(); });
-      const asked = gm.locator(".sots-between");
-      await asked.locator("[name=what]").selectOption(what);
+      void gm.evaluate(async () => { const { openGrants } = await import(new URL("/modules/sots-extras/scripts/rules/grants.mjs", location.href).href); void openGrants(); });
+      const asked = gm.locator(".sots-grants");
+      await asked.locator("[name=reason]").selectOption(what);
       await asked.locator("button[data-action=ok]").click();
       await expect(asked).toHaveCount(0);
     };
     expect(await held()).toEqual({ glyphs: 1, used: true });
     await pass("end");
     await expect.poll(held).toEqual({ glyphs: 0, used: true });
-    await gm.locator("#sidebar [data-sots-between-undo]").last().click();
+    await gm.locator("#sidebar .sots-band-card").getByRole("button", { name: "Undo" }).last().click();
     await expect.poll(held).toEqual({ glyphs: 1, used: true });
     await pass("begin");
     await expect.poll(held).toEqual({ glyphs: 1, used: false });
-    await gm.locator("#sidebar [data-sots-between-undo]").last().click();
+    await gm.locator("#sidebar .sots-band-card").getByRole("button", { name: "Undo" }).last().click();
     await expect.poll(held).toEqual({ glyphs: 1, used: true });
   } finally {
     await strikeFight(gm, player, ids);

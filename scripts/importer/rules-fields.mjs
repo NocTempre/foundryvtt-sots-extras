@@ -7,10 +7,10 @@
 /**
  * A rules value as the import writes it, or null when the book did not yield one.
  * @param {unknown} got
- * @returns {number|string|null}
+ * @returns {number|string|true|null} a yes/no cell the page does not say yes to stays blank
  */
 export function ruleValue(got) {
-  if (typeof got === "number") return got;
+  if (typeof got === "number" || got === true) return got;
   if (typeof got !== "string" || !got.trim()) return null;
   const text = got.replace(/-\n/g, "-").replace(/\s+/g, " ").trim();
   // a name printed in capitals reads as a name: "LOST AT SEA" becomes "Lost At Sea"
@@ -31,25 +31,28 @@ export function printedPages(book, fields) {
 }
 
 /**
- * The fields read, split into single values and table rows.
- * @param {Record<string, number|string>} fields
- * @returns {{values: Record<string, number|string>, tables: Record<string, Record<string, number|string>[]>}}
+ * The fields read, split into single values and table rows. A yes/no cell of a
+ * row that nothing said yes to is No, as the rules window saves an empty tick.
+ * @param {Record<string, number|string|boolean>} fields
+ * @param {Record<string, string[]>} [ticks] each table's yes/no columns
+ * @returns {{values: Record<string, number|string>, tables: Record<string, Record<string, number|string|boolean>[]>}}
  */
-export function splitFields(fields) {
+export function splitFields(fields, ticks = {}) {
   /** @type {Record<string, number|string>} */
   const values = {};
-  /** @type {Record<string, Record<string, number|string>[]>} */
+  /** @type {Record<string, Record<string, number|string|boolean>[]>} */
   const tables = {};
   for (const [key, value] of Object.entries(fields)) {
     const [table, row, column] = key.split(".");
     if (!row || !column) {
-      values[key] = value;
+      if (typeof value !== "boolean") values[key] = value; // only a table has yes/no cells
       continue;
     }
     const rows = (tables[table ?? ""] ??= []);
     const at = Number(row);
     for (let i = rows.length; i <= at; i++) rows.push({});
-    /** @type {Record<string, number|string>} */ (rows[at])[column] = value;
+    /** @type {Record<string, number|string|boolean>} */ (rows[at])[column] = value;
   }
+  for (const [id, rows] of Object.entries(tables)) for (const row of rows) for (const column of ticks[id] ?? []) row[column] ??= false;
   return { values, tables };
 }

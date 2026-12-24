@@ -1,0 +1,120 @@
+/* The sheets' lock, and the two kinds of editing on a hero sheet. */
+
+/* the bar that says what is being edited */
+.sots-extras .sots-mode {
+  display: flex;
+  position: sticky;
+  z-index: 3;
+  top: 0;
+  flex: none;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin: -0.625rem -0.875rem 0;
+  background: var(--sots-extras-ink);
+  padding: 0.25rem 0.875rem;
+  color: var(--sots-extras-paper);
+}
+
+.sots-extras .sots-mode.is-sheet {
+  background: var(--sots-extras-text);
+}
+
+.sots-extras .sots-mode button {
+  width: auto;
+  margin-left: auto;
+  border: 1px solid currentcolor;
+  background: none;
+  padding: 0 0.75rem;
+  color: inherit;
+}
+
+.sots-extras .sots-name-field {
+  min-width: 0;
+  height: 1.25rem;
+  margin-left: 0.5rem;
+  border-bottom: 1px solid var(--sots-extras-ink);
+  padding: 0;
+  font-weight: 600;
+}
+
+.sots-extras .sots-cap {
+  display: flex;
+  grid-column: 2 / -1;
+  align-items: baseline;
+  gap: 0.25rem;
+  padding-right: 1rem;
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.sots-extras .sots-cap input {
+  width: 2.6ch;
+  height: 1.0625rem;
+  border-bottom: 1px solid var(--sots-extras-ink);
+  padding: 0;
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.sots-extras .sots-xy:has(> .sots-over) {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.sots-extras .sots-over {
+  flex-basis: 100%;
+  font-size: 0.75rem;
+  text-align: right;
+}
+
+/* locked, or one kind of editing on a hero sheet: what the other sets up, adds to, takes from or reorders is away */
+.sots-extras.sots-hero.is-locked .sots-track-floor,
+.sots-extras.sots-hero.is-locked [data-action="addAbilities"],
+.sots-extras.sots-hero.is-locked [data-action="unlinkJournal"],
+.sots-extras.sots-hero.is-locked .sots-add,
+.sots-extras.sots-hero.is-locked .sots-remove:not([data-action="endEffect"]),
+.sots-extras.sots-hero.is-locked .sots-handle,
+.sots-extras.sots-hero.is-editing-sheet .sots-track-floor,
+.sots-extras.sots-hero.is-editing-sheet [data-action="unlinkJournal"],
+.sots-extras.sots-hero.is-editing-sheet .sots-add:not([data-action="addAbility"]),
+.sots-extras.sots-hero.is-editing-sheet .sots-remove[data-action="removeEntry"],
+.sots-extras.sots-hero.is-editing-sheet .sots-remove[data-action="removeGear"],
+.sots-extras.sots-hero.is-editing-sheet .sots-remove[data-action="removeOrigin"],
+.sots-extras.sots-hero.is-editing-sheet .sots-remove[data-action="removeCorruption"],
+.sots-extras.sots-hero.is-editing-sheet .sots-remove[data-action="removePartyPool"],
+.sots-extras.sots-hero.is-editing-sheet .sots-entry-handle,
+.sots-extras.sots-hero.is-editing-sheet [data-gear] .sots-handle,
+.sots-extras.sots-hero.is-editing-character [data-action="addAbility"],
+.sots-extras.sots-hero.is-editing-character [data-action="removeAbility"],
+.sots-extras.sots-hero.is-editing-character .sots-row > .sots-handle,
+.sots-extras.sots-hero.is-editing-character .sots-grow-row > .sots-handle,
+.sots-extras.sots-hero.is-playing .sots-xy > input,
+.sots-extras.sots-hero.is-playing .sots-xy > span:not(.sots-plan),
+.sots-extras.sots-hero.is-editing-sheet .sots-xy > input,
+.sots-extras.sots-hero.is-editing-sheet .sots-xy > span:not(.sots-plan) {
+  display: none;
+}
+
+/* playing: the dots say what is left, so an empty ring says nothing */
+.sots-extras.sots-hero.is-playing .sots-row .sots-pip.open,
+.sots-extras.sots-hero.is-playing .sots-grow-row .sots-pip.open,
+.sots-extras.sots-hero.is-playing .sots-line-row .sots-pip.open {
+  visibility: hidden;
+}
+
+/* editing the sheet, what shapes it stands there without a pointer over it */
+.sots-extras.sots-hero.is-editing-sheet .sots-row > .sots-handle,
+.sots-extras.sots-hero.is-editing-sheet .sots-grow-row > .sots-handle {
+  opacity: 0.8;
+}
+
+.sots-extras.sots-hero.is-editing-sheet .sots-row > .sots-remove,
+.sots-extras.sots-hero.is-editing-sheet .sots-grow-row > .sots-remove {
+  visibility: visible;
+}
+
+.sots-extras.sots-hero.is-editing-sheet .sots-group > .sots-add,
+.sots-extras.sots-hero.is-editing-sheet .sots-general > .sots-add {
+  position: static;
+  visibility: visible;
+}

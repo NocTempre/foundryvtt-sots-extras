@@ -21,7 +21,7 @@ const MADE_UP = {
   },
 };
 
-test("the quick references open as panels on both seats and follow the rules tables", async ({ gm, player }) => {
+test("the quick references open as panels on both seats and follow the rules tables", { tag: ["@core.20.1", "@core.57.1", "@core.362.1", "@lf.8.1"] }, async ({ gm, player }) => {
   const was = await gm.evaluate(() => Object.fromEntries(["rules", "rulesBooks", "art", "themeArt", "dashboard"].map((k) => [k, /** @type {any} */ (game).settings.get("sots-extras", k)])));
   const scene = await gm.evaluate(() => /** @type {any} */ (game).scenes.active?.id ?? "");
   const set = (/** @type {string} */ key, /** @type {unknown} */ value) => gm.evaluate(([k, v]) => /** @type {any} */ (game).settings.set("sots-extras", k, v), /** @type {const} */ ([key, value]));
@@ -45,6 +45,7 @@ test("the quick references open as panels on both seats and follow the rules tab
     await tool(gm, "difficulty").click();
     // with nothing imported the panel says where its rows come from
     await expect(panel(gm, "difficulty").locator(".sots-reference-body p")).toContainText("LF p.");
+    await expect(panel(gm, "difficulty").locator("a.sots-page-link")).toHaveText(/^LF p\. \d+$/);
     if (pdf) {
       await cleanup(gm);
       await importBook(gm);

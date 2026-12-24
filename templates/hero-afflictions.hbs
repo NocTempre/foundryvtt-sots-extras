@@ -15,7 +15,10 @@
           <button type="button" class="sots-step" data-action="stage" data-step="1" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Ails.Worse'}}"><i class="fa-solid fa-plus"></i></button>
         </span>
         {{/if}}
-        {{#if resist}}<button type="button" class="sots-tag" data-action="resist" data-track="{{resist.track}}" data-difficulty="{{resist.difficulty}}">{{resistLabel}}</button>{{/if}}
+        {{#if resist}}<button type="button" class="sots-tag" data-action="resist" data-board data-track="{{resist.track}}" data-difficulty="{{resist.difficulty}}">{{resistLabel}}</button>{{/if}}
+        {{#if harderLabel}}<button type="button" class="sots-tag" data-action="resist" data-board data-track="{{resist.track}}" data-difficulty="{{harder.difficulty}}" data-tooltip="{{harder.when}}">{{harderLabel}}</button>{{/if}}
+        {{#if commandLabel}}<button type="button" class="sots-tag" data-action="command">{{commandLabel}}</button>{{/if}}
+        {{#if antidotes}}<button type="button" class="sots-tag" data-action="antidote">{{localize "SOTS-EXTRAS.Sheet.Ails.Antidote" n=antidotes}}</button>{{/if}}
         {{#if effect}}<button type="button" class="sots-step" data-action="unsettle" data-tooltip="{{localize 'SOTS-EXTRAS.Sheet.Ails.Unsettle'}}" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Ails.Unsettle'}}"><i class="fa-solid fa-rotate-left"></i></button>{{/if}}
       </div>
       {{#if stageText}}<p>{{stageText}}</p>{{/if}}

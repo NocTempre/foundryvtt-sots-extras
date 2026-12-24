@@ -1,7 +1,8 @@
 /**
  * The hero sheet's dots take the colour of what they count: an ability's
  * group colour, the palette's for the tracks, and the Health circles darken
- * band by band. The GM's palette change redraws an open sheet. What it made
+ * band by band in the palette's own shades, and Corruption stands apart from
+ * its group. The GM's palette change redraws an open sheet. What it made
  * is deleted after.
  */
 import { expect, test } from "./fixtures.mjs";
@@ -50,10 +51,11 @@ test("the hero sheet's dots are coloured by what they count", async ({ gm }) => 
       const pc = /** @type {any} */ (game).actors.get(pcId);
       const item = (/** @type {string} */ n) => pc.items.find((/** @type {any} */ i) => i.name === n);
       await item("Charm").update({ "system.rating": 1, "system.pool": 1 });
+      await item("Corruption").update({ "system.rating": 1, "system.pool": 1 });
       await item("Health").update({ "system.rating": 8, "system.pool": 8 });
       const { groupColor } = await import(new URL("/modules/sots-extras/scripts/sheet/ability-groups.mjs", location.href).href);
       const { paletteColor } = await import(new URL("/modules/sots-extras/scripts/rules/table-store.mjs", location.href).href);
-      return { social: groupColor("Social"), health: paletteColor("health") };
+      return { social: groupColor("Social"), health: paletteColor("health"), corruption: paletteColor("corruption"), shades: [1, 2, 3].map((n) => paletteColor(`health${n}`)) };
     }, id);
     expect(colors.social && colors.health, "the seeds give every colour").toBeTruthy();
 
@@ -63,8 +65,8 @@ test("the hero sheet's dots are coloured by what they count", async ({ gm }) => 
     await expect.poll(() => styleOf(gm, ".sots-track .sots-tpip.current", "background-color")).toBe(rgb(colors.health));
     const bands = await sheet.locator(".sots-track").first().locator(".sots-tpip").evaluateAll((els) => els.map((e) => e.getAttribute("data-band")));
     expect(new Set(bands).size, "each band the spec set has its circles").toBe(4);
-    const deep = await sheet.locator('.sots-track .sots-tpip[data-band="3"]').first().evaluate((e) => getComputedStyle(e).color);
-    expect(deep).not.toBe(rgb(colors.health));
+    for (const [i, shade] of colors.shades.entries()) await expect.poll(() => styleOf(gm, `.sots-track .sots-tpip.held[data-band="${i + 1}"]`, "background-color")).toBe(rgb(shade));
+    await expect.poll(() => styleOf(gm, '[data-category="Sorcerer"] .sots-pip.filled', "background-color")).toBe(rgb(colors.corruption));
 
     // with the game-icons module on, the group and the track carry the icons the tables name
     if (await gm.evaluate(() => Boolean(/** @type {any} */ (game).modules.get("game-icons-net")?.active))) {

@@ -4,6 +4,33 @@
       <span class="sots-label">Name</span>
       <input type="text" name="name" value="{{actor.name}}">
     </label>
+    {{#if same}}{{> sotsSame}}{{/if}}
+    <details class="sots-cell sots-advance" data-sync="advance">
+      <summary data-tooltip="{{localize 'SOTS-EXTRAS.Homes.Advance.Hint'}}">
+        <span class="sots-label">{{localize "SOTS-EXTRAS.Homes.Advance.Short"}}</span>
+        {{{advance.pips}}}
+        <b class="sots-advance-left">{{advance.left}}</b>
+        {{#if advance.says}}<em class="sots-advance-says">{{advance.says}}</em>{{/if}}
+      </summary>
+      <div class="sots-advance-box sots-list" data-list-name="advances">
+        <div class="sots-advance-head">
+          <label>
+            <span class="sots-label">{{localize "SOTS-EXTRAS.Homes.Advance.Earned"}}</span>
+            <input type="number" min="0" name="flags.sots-extras.sheet.advanceEarned" value="{{advance.earned}}">
+          </label>
+          {{#if advance.spends}}<button type="button" class="sots-advance-spend" data-action="spendAdvance">{{localize "SOTS-EXTRAS.Homes.Advance.Spend"}}</button>{{/if}}
+        </div>
+        {{#each advance.advances}}
+        <div class="sots-advance-row" data-entry="{{id}}">
+          <span class="sots-handle sots-entry-handle" draggable="true" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Reorder'}}"><i class="fa-solid fa-grip-vertical"></i></span>
+          <input type="text" class="sots-lined" data-list="advances" data-field="text" value="{{text}}" aria-label="{{localize 'SOTS-EXTRAS.Homes.Advance.Spent'}}">
+          <input type="number" min="0" class="sots-lined" data-list="advances" data-field="cost" value="{{cost}}" aria-label="{{localize 'SOTS-EXTRAS.Homes.Advance.Cost'}}">
+          <button type="button" class="sots-remove" data-action="removeEntry" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Remove'}}"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        {{/each}}
+        <button type="button" class="sots-add" data-action="addEntry" data-list="advances" aria-label="{{localize 'SOTS-EXTRAS.Sheet.AddLine'}}"><i class="fa-solid fa-plus"></i></button>
+      </div>
+    </details>
     <div class="sots-cell sots-truename">
       <span class="sots-label">True Name?</span>
       <input type="checkbox" name="flags.sots-extras.sheet.trueName" {{checked sheet.trueName}}>
@@ -34,12 +61,12 @@
   <div class="sots-middle">
     <div class="sots-wordmark" aria-hidden="true"><span>Swords</span><span class="small">of the</span><span>Serpentine</span></div>
     <div class="sots-box sots-best">
-      <h3 class="sots-boxtitle">What is Best in Life?</h3>
+      <h3 class="sots-boxtitle">{{{sheet.bestHint}}}<span>What is Best in Life?</span></h3>
       <div class="sots-list" data-list-name="best">
       {{#each sheet.best}}
       <div class="sots-best-line" data-entry="{{id}}">
         <span class="sots-handle sots-entry-handle" draggable="true" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Reorder'}}"><i class="fa-solid fa-grip-vertical"></i></span>
-        <button type="button" class="sots-pip {{#if mark}}filled{{/if}}" data-action="mark" data-kind="best" aria-pressed="{{mark}}" aria-label="{{text}}"></button>
+        <button type="button" class="sots-pip is-use {{#if mark}}is-used{{/if}}" data-action="mark" data-kind="best" aria-pressed="{{mark}}" aria-label="{{text}}"></button>
         <textarea rows="1" data-list="best" data-field="text" aria-label="What is Best in Life?">{{text}}</textarea>
         <button type="button" class="sots-remove" data-action="removeEntry" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Remove'}}"><i class="fa-solid fa-xmark"></i></button>
       </div>

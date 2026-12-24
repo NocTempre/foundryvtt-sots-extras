@@ -16,7 +16,8 @@
 import { MODULE_ID } from "./pack.mjs";
 import { ABILITIES, ability } from "./abilities.mjs";
 import { addLink, dropLink } from "./homes.mjs";
-import { KeepsTyping } from "./writes.mjs";
+import { KeepsTyping, clearRef } from "./writes.mjs";
+import { words } from "../text.mjs";
 
 /** The item type, as Foundry names a module's own types. */
 export const ORIGIN = `${MODULE_ID}.origin`;
@@ -33,11 +34,7 @@ const LISTS = {
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 
-/**
- * @param {string} key
- * @param {Record<string, string>} [data]
- */
-const t = (key, data) => (data ? game.i18n?.format(`SOTS-EXTRAS.Origin.${key}`, data) : game.i18n?.localize(`SOTS-EXTRAS.Origin.${key}`)) ?? key;
+const t = words("Origin");
 
 /** What an origin item holds. */
 export class OriginData extends foundry.abstract.TypeDataModel {
@@ -111,7 +108,7 @@ export class OriginSheet extends KeepsTyping(HandlebarsApplicationMixin(foundry.
     position: { width: 440, height: "auto" },
     window: { resizable: true },
     form: { submitOnChange: true },
-    actions: { openLink: OriginSheet.#onOpenLink, removeLink: OriginSheet.#onRemoveLink, addKey: OriginSheet.#onAddKey, clearRef: OriginSheet.#onClearRef },
+    actions: { openLink: OriginSheet.#onOpenLink, removeLink: OriginSheet.#onRemoveLink, addKey: OriginSheet.#onAddKey, clearRef },
   });
 
   static PARTS = { body: { template: `modules/${MODULE_ID}/templates/origin-sheet.hbs` } };
@@ -191,11 +188,6 @@ export class OriginSheet extends KeepsTyping(HandlebarsApplicationMixin(foundry.
     const key = String(/** @type {HTMLSelectElement | null} */ (zone?.querySelector("select.sots-origin-key"))?.value ?? "");
     if (!this.isEditable || !key || !(list in LISTS)) return;
     await this.document.update(/** @type {any} */ ({ [`system.${list}`]: addLink(/** @type {any} */ (this.document).system[list], key) }));
-  }
-
-  /** @this {OriginSheet} */
-  static async #onClearRef() {
-    if (this.isEditable) await this.document.update(/** @type {any} */ ({ "system.ref": "" }));
   }
 }
 

@@ -1,11 +1,18 @@
-<div class="sots-page" style="{{colorStyle}}">
+<div class="sots-page">
   {{#if mini}}
-  {{> sotsHeroMini}}
+  {{> sotsHeroMini mini}}
   {{else}}
+  {{#if mode.character}}
+  <div class="sots-mode"><b>{{localize "SOTS-EXTRAS.Sheet.Edit.CharacterOn"}}</b> <span>{{localize "SOTS-EXTRAS.Sheet.Edit.CharacterWhat"}}</span> <button type="button" data-action="doneEditing">{{localize "SOTS-EXTRAS.Sheet.Edit.Done"}}</button></div>
+  {{else if mode.sheet}}
+  <div class="sots-mode is-sheet"><b>{{localize "SOTS-EXTRAS.Sheet.Edit.SheetOn"}}</b> <span>{{localize "SOTS-EXTRAS.Sheet.Edit.SheetWhat"}}</span> <button type="button" data-action="doneEditing">{{localize "SOTS-EXTRAS.Sheet.Edit.Done"}}</button></div>
+  {{/if}}
   <header class="sots-static">
       <div data-application-part="who"></div>
 
       <div data-application-part="tracks"></div>
+
+      <div data-application-part="effects"></div>
 
   </header>
 
@@ -37,7 +44,6 @@
       </section>
 
       <div data-application-part="buckets"></div>
-      <div data-application-part="advance"></div>
       <div data-application-part="build"></div>
     </section>
 
@@ -49,6 +55,10 @@
       <div data-application-part="afflictions"></div>
       <div data-application-part="glyphs"></div>
       <div data-application-part="clues"></div>
+    </section>
+
+    <section class="tab sots-tab is-lifestyle" data-tab="lifestyle" data-group="primary">
+      <div data-application-part="lifestyle"></div>
     </section>
 
     <section class="tab sots-tab is-journal" data-tab="journal" data-group="primary">

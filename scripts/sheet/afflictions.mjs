@@ -7,11 +7,12 @@
  */
 import { isCarried } from "../gumshoe/categories.mjs";
 import { MODULE_ID } from "./pack.mjs";
+import { int, whole } from "../numbers.mjs";
+import { trimmed } from "../text.mjs";
 
 /** The categories that can ail a hero. */
 const AILS = new Set(["disease", "curse", "poison"]);
 
-const text = (/** @type {unknown} */ v) => (typeof v === "string" ? v.trim() : "");
 const flag = (/** @type {any} */ item, /** @type {string} */ key) => item?.flags?.[MODULE_ID]?.[key];
 
 /** Whether an item ails its hero: a disease or a curse always, a poison once it is taken. */
@@ -29,11 +30,18 @@ export const isGear = (/** @type {any} */ item) =>
  * @returns {{track: "health"|"morale", difficulty: number}|null}
  */
 export function resistOf(said, track) {
-  const line = `${typeof said === "number" ? said || "" : text(said)} ${text(track)}`;
+  const line = `${typeof said === "number" ? said || "" : trimmed(said)} ${trimmed(track)}`;
   const difficulty = Number(line.match(/\d+/)?.[0]);
   const named = line.match(/health|morale/i)?.[0]?.toLowerCase();
   return difficulty && named ? { track: /** @type {"health"|"morale"} */ (named), difficulty } : null;
 }
+
+/**
+ * What a list gives for a stage: the numbers are one a stage, with commas between.
+ * @param {unknown} said
+ * @param {number} stage
+ */
+export const atStage = (said, stage) => whole(trimmed(said).split(",")[stage - 1]);
 
 /**
  * One affliction as the sheet shows it.
@@ -42,25 +50,40 @@ export function resistOf(said, track) {
 export function affliction(item) {
   const fields = item.system?.fields ?? {};
   const kind = String(item.system?.categoryId ?? "");
-  const stages = kind === "disease" ? ["stage1", "stage2", "stage3", "stage4", "stage5"].map((f) => text(fields[f])) : [];
+  const stages = kind === "disease" ? ["stage1", "stage2", "stage3", "stage4", "stage5"].map((f) => trimmed(fields[f])) : [];
   while (stages.length && !stages[stages.length - 1]) stages.pop();
-  const stage = Math.max(0, Math.min(stages.length, Math.trunc(Number(flag(item, "stage")) || 0)));
-  const settled = kind === "poison" ? text(flag(item, "effect")) : "";
+  const stage = Math.max(0, Math.min(stages.length, int(flag(item, "stage"))));
+  const settled = kind === "poison" ? trimmed(flag(item, "effect")) : "";
   const effect = settled === "minor" || settled === "severe" ? settled : "";
   /** the lines under the name, each the field it is and what it says; of a poison that took hold, the effect it has */
-  const lines = (kind === "poison" ? (effect ? [effect] : ["onset", "test", "minor", "severe"]) : kind === "curse" ? ["effect", "duration", "escape"] : ["special"]).map((field) => ({ field, text: text(fields[field]) })).filter((l) => l.text);
+  const lines = (kind === "poison" ? (effect ? [effect] : ["onset", "test", "minor", "severe"]) : kind === "curse" ? ["effect", "duration", "escape"] : ["moves", "special"]).map((field) => ({ field, text: trimmed(fields[field]) })).filter((l) => l.text);
+  const now = (/** @type {string} */ field) => (kind === "disease" && stage ? atStage(fields[field], stage) : 0);
+  const harder = kind === "disease" ? whole(fields.harder) : 0;
   return {
     id: item.id,
     uuid: item.uuid,
     name: String(item.name ?? ""),
     kind,
-    power: kind === "curse" ? Math.max(0, Math.trunc(Number(fields.power) || 0)) : 0,
+    power: kind === "curse" ? whole(fields.power) : 0,
     stages: stages.length,
     stage,
     stageText: stage ? stages[stage - 1] : "",
     effect,
+    antidotes: kind === "poison" ? whole(fields.antidotes) : 0,
     resist: kind === "disease" ? resistOf(Number(fields.difficulty) || 0, fields.resist) : kind === "poison" && !effect ? resistOf(fields.test) : null,
     lines,
+    /** how often it goes a stage better or worse */
+    moves: kind === "disease" ? trimmed(fields.moves) : "",
+    /** the test to resist it when that is harder, and when it is */
+    harder: harder ? { difficulty: harder, when: trimmed(fields.harderWhen) } : null,
+    /** what this stage adds to some tests: the ability's, for what they are to do */
+    raises: { n: now("raises"), on: trimmed(fields.raisesOn), when: trimmed(fields.raisesWhen) },
+    /** what it adds to tests without air, and the dice it takes as a scene starts, off which track */
+    breath: now("breath"),
+    dice: now("dice"),
+    diceOn: /** @type {"health"|"morale"} */ (/morale/i.test(trimmed(fields.diceOn)) ? "morale" : "health"),
+    /** what commands its host: the Difficulty, and the Morale that refuses it */
+    command: now("commands") ? { difficulty: now("commands"), loss: now("refuse") } : null,
   };
 }
 

@@ -1,0 +1,21 @@
+{
+  "name": "sots-extras-site",
+  "description": "The user guide's site, built from docs/guides and the README. Not part of module.zip.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "draft": "node ../tools/site.mjs --draft && astro dev",
+    "build": "node ../tools/site.mjs && astro build",
+    "build:draft": "node ../tools/site.mjs --draft && astro build",
+    "preview": "astro preview",
+    "walk": "cd .. && playwright test -c tools/e2e/guides/playwright.config.mjs"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "0.41.6",
+    "astro": "7.1.6",
+    "sharp": "0.34.5"
+  }
+}

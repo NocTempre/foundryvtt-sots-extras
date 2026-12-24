@@ -19,4 +19,5 @@
 {{else}}
 <p>{{#if none}}{{none}}{{else}}{{localize "SOTS-EXTRAS.Reference.Empty" page=page}}{{/if}}</p>
 {{/if}}
+{{#if (or rows bands parts)}}{{#if page}}<p class="sots-reference-page">{{page}}</p>{{/if}}{{/if}}
 </div>

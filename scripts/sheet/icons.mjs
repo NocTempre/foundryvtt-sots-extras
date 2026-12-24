@@ -5,6 +5,7 @@
  * full image path works too. With the module off, a name draws nothing.
  */
 import { getTable, paletteIcon } from "../rules/table-store.mjs";
+import { esc } from "../text.mjs";
 
 const ICONS = "game-icons-net";
 
@@ -28,8 +29,14 @@ export function iconSrc(icon) {
  */
 const mark = (src) => {
   const url = new URL(src, document.baseURI).href;
-  return new (hbs().SafeString)(`<span class="sots-extras-icon" style="--sots-extras-icon: url('${foundry.utils.escapeHTML(url)}')" aria-hidden="true"></span>`);
+  return new (hbs().SafeString)(`<span class="sots-extras-icon" style="--sots-extras-icon: url('${esc(url)}')" aria-hidden="true"></span>`);
 };
+
+/**
+ * The same markup for a window built from strings; empty where there is no icon.
+ * @param {unknown} icon
+ */
+export const iconHtml = (icon) => (iconSrc(icon) ? String(mark(iconSrc(icon))) : "");
 
 /** The sheet's helper: {{sotsIcon palette="health"}} or {{sotsIcon group="Social"}}. */
 export function registerIcons() {

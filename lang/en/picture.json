@@ -2,7 +2,7 @@
   "SOTS-EXTRAS": {
     "Picture": {
       "Legend": "Scene picture",
-      "Hint": "A picture for the scene screen's Map. Drag across it to box a clue spot, then pick its clue. Players see a spot once its clue is found.",
+      "Hint": "A picture for the Stage Manager's Map. Drag across it to box a clue spot, then pick its clue. Players see a spot once its clue is found.",
       "Image": "Picture",
       "Browse": "Pick a picture",
       "Clue": "Clue",

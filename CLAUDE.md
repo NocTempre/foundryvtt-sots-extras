@@ -18,6 +18,12 @@ GUMSHOE system (`investigator`), with the least code of our own:
 Not before Losing Face has been played
 on the module: a Discord bridge, generators beyond roll tables.
 
+## Screens
+
+Before any mockup or change to a sheet, card, window or style, read
+[docs/guides/style-guide.md](docs/guides/style-guide.md) and build from the
+shared parts it lists. It is the only style guide; a new rule goes there.
+
 ## Rules
 
 - A recurring mistake gets a gate or a fix, never a longer note.
@@ -36,13 +42,17 @@ on the module: a Discord bridge, generators beyond roll tables.
 
 ## Budgets
 
-- Docs under `docs/`: 1,000 lines in all. When hit, delete finished material.
+- Docs under `docs/`: 1,000 lines in all, not counting pictures and the guide
+  steps a Playwright test walks. When hit, delete finished material.
 - One plan file per open feature, deleted when it lands.
 - Changelog as fragments in `changelog.d/`, one per change.
 
 ## Checks
 
-`npm run check` runs ESLint, the type check, Stylelint, the validator and the
-unit tests. The pre-commit hook runs it. `npm run e2e` runs the Playwright
+`npm run check` runs static analysis, the convention tests and the unit tests;
+the pre-commit hook runs it on the staged files alone. A rule a machine can check goes in
+`tests/conventions/`. `npm run integration` and `npm run e2e` run the Playwright
 specs against the server `tools/e2e/env.mjs` reads from the environment;
-server names and seats never go in the repo.
+server names and seats never go in the repo. A piece of work runs the live tests
+`npm run live-for` names; the whole live suite runs once a release, on the final
+build.

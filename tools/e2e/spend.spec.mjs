@@ -4,12 +4,12 @@
  * and in combat one buys Armor or a Threshold for the round, gone when the
  * round turns. What the spec made is deleted after.
  */
-import { expect, test } from "./fixtures.mjs";
+import { bring, expect, test } from "./fixtures.mjs";
 
 const HERO = "sots-extras spend hero";
 const RULES = { alertRank: 2, generalSpendBonus: 2, spendSoak: 5, spendThreshold: 1 };
 
-test("an Investigative point helps a General test, or stands firmer for a round", async ({ gm }) => {
+test("an Investigative point helps a General test, or stands firmer for a round", { tag: ["@core.25.8", "@core.51.18", "@core.51.20", "@core.52.15", "@core.157.14", "@lf.3.12", "@lf.4.20"] }, async ({ gm, player }) => {
   const was = await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "rules"));
   /** @type {string|null} */
   let combat = null;
@@ -38,9 +38,9 @@ test("an Investigative point helps a General test, or stands firmer for a round"
       }, /** @type {const} */ ([HERO, key]));
 
     // a General test offers the point for its bonus
-    await sheet.locator(".sots-grow-row", { hasText: "Stealth" }).locator(".sots-name").click();
+    await sheet.locator(".sots-grow-row", { hasText: "Stealth" }).locator(".sots-name").click({ button: "right" });
     await expect(dialog.locator("[name=point] option").nth(1)).toHaveText("Charm (3)");
-    await expect(dialog.locator(".form-group", { has: gm.locator("[name=point]") }).locator("label")).toHaveText("Spend an Investigative point (+2)");
+    await expect(dialog.locator(".form-group", { has: gm.locator("[name=point]") }).locator("label")).toHaveText("Investigative points (+2 each)");
     await expect(dialog.locator("[name=watch], [name=notice]")).toHaveCount(0);
     await dialog.locator("[data-action=close]").click();
     await expect(dialog).toHaveCount(0);
@@ -50,7 +50,7 @@ test("an Investigative point helps a General test, or stands firmer for a round"
       const g = /** @type {any} */ (game);
       await g.actors.getName(name).items.find((/** @type {any} */ i) => i.name === "Vigilance").update({ "system.rating": 2, "system.pool": 2 });
       const foe = await /** @type {any} */ (foundry).documents.Actor.create({ name: `${name} goose`, type: "npc", system: { stats: { alertness: 3 } } });
-      const scene = await /** @type {any} */ (foundry).documents.Scene.create({ name: `${name} yard`, width: 1000, height: 1000 });
+      const scene = await /** @type {any} */ (foundry).documents.Scene.create({ name: `${name} yard`, width: 1000, height: 1000, tokenVision: false });
       await scene.createEmbeddedDocuments("Token", [{ name: "goose", actorId: foe.id, x: 100, y: 100 }]);
       return scene.id;
     }, HERO).then(async (id) => {
@@ -59,24 +59,39 @@ test("an Investigative point helps a General test, or stands firmer for a round"
       await gm.evaluate((s) => /** @type {any} */ (game).scenes.get(s).view(), id);
       await still();
     });
-    await sheet.locator(".sots-grow-row", { hasText: "Stealth" }).locator(".sots-name").click();
+    await sheet.locator(".sots-grow-row", { hasText: "Stealth" }).locator(".sots-name").click({ button: "right" });
     await dialog.locator("[name=difficulty]").fill("6");
     await dialog.locator("[name=watch]").selectOption({ label: "goose on the lookout (+3)" });
     await expect(dialog.locator(".form-group", { has: gm.locator("[name=notice]") }).locator("label")).toHaveText("Noticing something (+4 Alertness)");
     await dialog.locator("[name=notice]").check();
+    // the final Difficulty follows each choice, until it is typed over
+    const final = dialog.locator("[name=final]");
+    await expect(final).toHaveValue("5");
+    await (await bring(dialog, "modifier")).fill("-2");
+    await expect(final).toHaveValue("7");
+    await (await bring(dialog, "modifier")).fill("0");
+    await expect(final).toHaveValue("5");
+    await final.fill("8");
     await gm.screenshot({ path: "aia-tmp/shots/watched.png" });
     await dialog.locator("button[data-action=ok]").click();
     await expect(dialog).toHaveCount(0);
     const card = gm.locator("#chat .message, #chat-notifications .message", { hasText: "on the lookout" }).last();
-    await expect(card).toContainText("Difficulty 5");
+    await expect(card.locator(".sots-card-how summary")).toHaveText("Difficulty 8 = 6 + 6 − 4");
+    for (const text of [/on the lookout/, /^−4: Noticing something/, /^8: typed, was 5$/]) await expect(card.locator(".sots-card-how li", { hasText: text })).toHaveCount(1);
+    // the player's copy of the card has the same Difficulty, and nothing of who it was against
+    const id = await card.getAttribute("data-message-id");
+    const theirs = player.locator(`#chat .message[data-message-id="${id}"], #chat-notifications .message[data-message-id="${id}"]`).last();
+    await expect(theirs.locator(".sots-card-how summary")).toHaveText("Difficulty 8 = 6 + 6 − 4");
+    await expect(theirs.locator(".sots-card-how li", { hasText: /^−4: Noticing something/ })).toHaveCount(1);
+    expect(await theirs.evaluate((e) => /goose|lookout/.test(e.outerHTML))).toBe(false);
 
     // a spend for the round: Armor at least 5, the Threshold up 1
     const spend = async (/** @type {string} */ boost) => {
       await gm.evaluate(async (name) => {
         const { spendInvestigative } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
-        void spendInvestigative(/** @type {any} */ (game).actors.getName(name).items.find((/** @type {any} */ i) => i.name === "Charm"));
+        void spendInvestigative(/** @type {any} */ (game).actors.getName(name).items.find((/** @type {any} */ i) => i.name === "Charm"), { board: true });
       }, HERO);
-      await dialog.locator("[name=boost]").selectOption(boost);
+      await dialog.locator(`[name=boost][value=${boost}]`).check();
       await dialog.locator("button[data-action=ok]").click();
       await expect(dialog).toHaveCount(0);
     };

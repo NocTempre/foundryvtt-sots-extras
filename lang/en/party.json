@@ -1,0 +1,18 @@
+{
+  "SOTS-EXTRAS": {
+    "Party": {
+      "Name": "The party",
+      "SheetLabel": "Swords of the Serpentine party",
+      "Setting": "The party that plays",
+      "Hint": "With several Party actors, the one whose heroes the scene screen, hazards, contests, rests and clues take.",
+      "First": "The first one",
+      "Heroes": "Heroes",
+      "Called": "Party name",
+      "Picture": "Change the party's picture",
+      "Out": "Take {name} out of the party",
+      "Left": "{name}: {ability}, {n} of {of} left",
+      "Rated": "{name}: {ability} {n}",
+      "Empty": "Drop heroes from the Actors tab here."
+    }
+  }
+}

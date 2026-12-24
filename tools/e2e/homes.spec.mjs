@@ -8,7 +8,7 @@ import { expect, test } from "./fixtures.mjs";
 
 const NAME = "sots-extras homes check";
 
-test("the hero sheet stores Wealth, Lifestyle level, Favor, Iconic gear, Advancement points and changes", async ({ gm }) => {
+test("the hero sheet stores Wealth, Lifestyle level, Favor, Iconic gear, Advancement points and changes", { tag: ["@core.2.4", "@core.33.3", "@core.54.8", "@core.125.2", "@lf.6.11"] }, async ({ gm }) => {
   const kept = await gm.evaluate(async (name) => {
     const g = /** @type {any} */ (game);
     for (const app of [...foundry.applications.instances.values()]) if (app instanceof foundry.applications.api.DocumentSheetV2) await app.close();
@@ -27,6 +27,7 @@ test("the hero sheet stores Wealth, Lifestyle level, Favor, Iconic gear, Advance
   const flags = () => gm.evaluate((name) => /** @type {any} */ (game).actors.getName(name).getFlag("sots-extras", "sheet"), NAME);
 
   // an older sheet's typed Wealth shows its number; a new count is stored as a number
+  await sheet.locator(".sots-tabs [data-tab=lifestyle]").click();
   const wealth = sheet.locator("[name='flags.sots-extras.sheet.wealth']");
   await expect(wealth).toHaveValue("2");
   await wealth.fill("5");
@@ -36,6 +37,7 @@ test("the hero sheet stores Wealth, Lifestyle level, Favor, Iconic gear, Advance
   await sheet.locator("[name='flags.sots-extras.sheet.lifestyleLevel']").selectOption({ label: "Level two" });
   await expect.poll(async () => Number((await flags()).lifestyleLevel)).toBe(2);
 
+  await sheet.locator(".sots-tabs [data-tab=abilities]").click();
   // the dashed bubble: a click gains a Favor or spends it, a right-click adds one more
   const owed = sheet.locator(".sots-allegiances .sots-owed").first();
   const unranked = async () => (await flags()).allegiances[0].unranked;
@@ -68,13 +70,14 @@ test("the hero sheet stores Wealth, Lifestyle level, Favor, Iconic gear, Advance
   await expect.poll(async () => (await flags()).changes?.[0]?.text).toBe("A lasting change");
 
   await sheet.locator(".sots-tabs [data-tab=abilities]").click();
+  await sheet.locator(".sots-advance > summary").click();
   const build = sheet.locator("[data-list-name=advances]");
   await build.locator("[name='flags.sots-extras.sheet.advanceEarned']").fill("4");
   await build.locator("[name='flags.sots-extras.sheet.advanceEarned']").press("Tab");
   await build.locator("[data-action=addEntry]").click();
   await build.locator("[data-field=cost]").fill("3");
   await build.locator("[data-field=cost]").press("Tab");
-  await expect(build.locator(".sots-advance-left")).toHaveText("1");
+  await expect(sheet.locator(".sots-advance-left")).toHaveText("1");
 
   await sheet.screenshot({ path: "aia-tmp/shots/hero-homes.png" });
   await sheet.locator(".sots-allegiances").screenshot({ path: "aia-tmp/shots/hero-homes-allegiance.png" });

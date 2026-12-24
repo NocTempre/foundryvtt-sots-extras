@@ -79,6 +79,8 @@ test("a scene brings the foes printed within its pages", () => {
   const blocks = [
     { level: 1, text: "Scene 1: A" },
     { level: 0, text: "The Hag is gone [the Hag, the Hag, the Hag, the Hag]." },
+    // clues that speak of her do not bring her
+    { level: 0, text: `Charm: ${hag}`, bullet: "\u2022" },
     { level: 1, text: "Scene 2: B" },
     { level: 0, text: hag },
   ];
@@ -125,7 +127,7 @@ test("the rooms a scene goes round are places, past a map's headings and up to a
       { level: 0, text: "Charm: More flour.", bullet: "\u2022" },
       { level: 0, text: "Grinding Room: Loud." },
       { level: 0, text: "And hot." },
-      { level: 2, text: "1.3 Leave" },
+      { level: 2, text: "1.3 Leave by Montage" },
       { level: 0, text: "Yard: Not a room." },
     ],
     ABILITIES,
@@ -135,6 +137,30 @@ test("the rooms a scene goes round are places, past a map's headings and up to a
     ["1.2 Look Round", false, "Top down.", 0],
     ["Loft", true, "Dusty.", 2],
     ["Grinding Room", true, "Loud.\n\nAnd hot.", 0],
-    ["1.3 Leave", false, "Yard: Not a room.", 0],
+    ["1.3 Leave by Montage", false, "Yard: Not a room.", 0],
   ]);
+  assert.deepEqual(scenes[0].sections.map((x) => x.montage ?? false), [false, false, false, true]);
+});
+
+test("a clue leads where its GM note says: another scene, or a beat of its own", () => {
+  const read = (/** @type {string|undefined} */ path) =>
+    typedScenes(
+      [
+        { level: 1, text: "Scene 1: The Bakery" },
+        { level: 2, text: "1.1 The Oven" },
+        { level: 0, text: "Charm: Flour. [This is a path to Scene 2, p. 4; see p. 9]", bullet: "•" },
+        { level: 0, text: "Taunt: Ash. [Another path to Scene 1.3, p. 2]", bullet: "•" },
+        { level: 0, text: "Charm: Crumbs. [Remember this in Scene 2]", bullet: "•" },
+        { level: 0, text: "Charm: Salt. [This is a path to Scene 9]", bullet: "•" },
+        { level: 2, text: "1.3 The Cellar" },
+        { level: 0, text: "Dark." },
+        { level: 1, text: "Scene 2: The Mill" },
+        { level: 0, text: "Charm: Grain.", bullet: "•" },
+      ],
+      ABILITIES,
+      { ...PATTERNS, path },
+    )[0].sections[0].clues.map((c) => [c.scenes, c.beats]);
+  // a scene only mentioned, or one the book does not have, is no link
+  assert.deepEqual(read("path to Scene (\\d+)(?:\\.(\\d+))?"), [[[2], undefined], [undefined, ["b2"]], [undefined, undefined], [undefined, undefined]]);
+  assert.deepEqual(read(undefined), Array(4).fill([undefined, undefined]));
 });

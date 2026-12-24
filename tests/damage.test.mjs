@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { damageTaken, hits, attackOutcome, damageFormula, drainSteps } from "../scripts/sheet/damage-math.mjs";
+import { damageTaken, hits, attackOutcome, damageFormula, drainSteps, saidFormula } from "../scripts/sheet/damage-math.mjs";
 
 test("Armor or Grit takes points off the damage, never below 0", () => {
   assert.equal(damageTaken(5, 2), 3);
@@ -32,6 +32,14 @@ test("damage dice: the spend sets the first die's floor, a critical and spends a
   assert.equal(damageFormula({ spent: 0, crit: 0, extraDice: 0, modifier: 1 }), "1d6 + 1");
   assert.equal(damageFormula({ spent: 3, crit: 1, extraDice: 1, modifier: 1 }), "1d6min3 + 2d6 + 1");
   assert.equal(damageFormula({ spent: 9, crit: 0, extraDice: 0, modifier: -1 }), "1d6min6 - 1");
+  // dice typed in place of the ordinary one: the first takes the floor, a plain number has none
+  assert.equal(damageFormula({ spent: 3, crit: 0, extraDice: 0, modifier: 1, base: "2d8 + 1" }), "1d8min3 + 1d8 + 1 + 1");
+  assert.equal(damageFormula({ spent: 3, crit: 1, extraDice: 0, modifier: 0, base: "4" }), "4 + 1d6");
+});
+
+test("a die's floor is said in words", () => {
+  assert.equal(saidFormula("1d6min4 + 1d6 + 1", (n) => `(at least ${n})`), "1d6 (at least 4) + 1d6 + 1");
+  assert.equal(saidFormula("1d6 + 1", (n) => n), "1d6 + 1");
 });
 
 test("a hit drains the fullest General pool, then the named one, before the track", () => {

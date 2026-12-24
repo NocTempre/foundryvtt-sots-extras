@@ -25,6 +25,7 @@ import { chaptersOf, flowOf } from "./adventure.mjs";
  * @property {Record<string, string>} [tags] a weapon's tags by the pattern that gives each one's number, or a word that stands for none
  * @property {string} [weapon] the pattern that gives a weapon its damage modifier; an entry without it is no weapon
  * @property {Record<string, string[]>} [found] a field by patterns looked for in the entry's text, the first that matches; its groups are the value, a comma between two
+ * @property {{from: string, fields: Record<string, string[]>}} [staged] fields that hold a number for each of the numbered ones (from1, from2...), by patterns looked for in each
  * @property {{names: string, found: Record<string, string[]>}[]} [shared] fields the text over a kind of entry gives for all of them, where an entry does not say itself; names: a pattern for theirs
  * @property {Record<string, string>} [marks] a yes or no, by a pattern looked for in the entry's first paragraph, which is then not text
  * @property {({page: number} & Box)[]} [boxes] text set apart in a box, left out
@@ -89,6 +90,14 @@ export function entriesOf(pages, at) {
     }
     const whole = rest.map((b) => b.text).join(" ");
     for (const [field, patterns] of Object.entries(at.found ?? {})) fields[field] = firstOf(whole, patterns);
+    if (at.staged) {
+      const { from } = at.staged;
+      const steps = Object.keys(at.labelled ?? {}).filter((f) => f.startsWith(from)).map((_, i) => String(fields[`${from}${i + 1}`] ?? ""));
+      for (const [field, patterns] of Object.entries(at.staged.fields)) {
+        const each = steps.map((s) => firstOf(s, patterns) || "0");
+        fields[field] = each.some((n) => n !== "0") ? each.join(", ") : "";
+      }
+    }
     for (const kind of at.shared ?? []) if (new RegExp(kind.names).test(head.text)) for (const [field, patterns] of Object.entries(kind.found)) fields[field] ||= firstOf(over, patterns);
     const modifier = at.weapon ? whole.match(new RegExp(at.weapon))?.[1] : undefined;
     const tags = Object.entries(at.tags ?? {}).flatMap(([tag, pattern]) => { const said = whole.match(new RegExp(pattern))?.[1]; return said ? [Number.isInteger(numberOf(said)) ? `${tag} ${numberOf(said)}` : tag] : []; });

@@ -40,7 +40,20 @@ test("a hero's description and internalized Corruption are the first two pages o
     await expect.poll(pages).toEqual([["description", [""]], ["corruption", ["Eyes like wet slate"]]]);
 
     // their player writes the description in Foundry's own editor; a line added meanwhile leaves the half-written text alone
-    await player.evaluate((x) => /** @type {any} */ (game).actors.get(x).sheet.render({ force: true, position: { left: 10, top: 10, width: 900, height: 900 } }), id);
+    // the page changes just as the sheet first opens: it is not left with the words from before
+    await player.evaluate(async (x) => {
+      const actor = /** @type {any} */ (game).actors.get(x);
+      const entry = /** @type {any} */ (await foundry.utils.fromUuid(actor.getFlag("sots-extras", "journal")));
+      const page = entry.pages.contents.find((/** @type {any} */ p) => p.getFlag("sots-extras", "heroPage") === "corruption");
+      const now = page.text.content;
+      page.updateSource({ "text.content": now.replace("wet slate", "dry chalk") });
+      const hooks = /** @type {any} */ (globalThis).Hooks;
+      hooks.once("preRenderHeroSheet", () => {
+        page.updateSource({ "text.content": now });
+        hooks.callAll("updateJournalEntryPage", page, {}, {}, "");
+      });
+      await actor.sheet.render({ force: true, position: { left: 10, top: 10, width: 900, height: 900 } });
+    }, id);
     await hero(player).locator(".sots-tabs [data-tab=journal]").click();
     await expect(lines(player).locator("textarea")).toHaveValue("Eyes like wet slate");
     await box(player).locator("prose-mirror").hover();

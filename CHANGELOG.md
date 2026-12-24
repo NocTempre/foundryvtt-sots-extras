@@ -1,5 +1,107 @@
 # Changelog
 
+## 2026.12.23
+
+The core book's rules are in: every rule that can be counted runs from the
+sheets, the chat cards and the scene tools, each with its numbers open to
+change first. There is a
+[user guide](https://noctempre.github.io/foundryvtt-sots-extras/), with pictures.
+
+**In a world you have already**, import *Losing Face* and the core book again:
+many of the new rules wait for values the earlier import did not read. What you
+changed yourself stays, and the importer lists it with the book's value beside it.
+
+**Rolling and spending**
+
+- A click rolls at once. A right click, the menu key or a long press opens a
+  board where every number can be changed first: the Difficulty as a sum, cover,
+  range, surprise, the points, the damage. A Difficulty can be sent to the GM.
+- Points are a stack of tokens in their pool's colour. What a card says opens
+  to a row for each value that went into it.
+- Right click an Investigative ability to pick what its point buys, from the
+  book's own examples or your own words: Armor, Grit, a Threshold, healing, a
+  ward, a second turn, a way in and many more.
+- What a point or a special gives for a while is a Foundry effect: on the token,
+  on the sheet and beside the portrait, ending by itself when its time is up.
+- Every roll, spend and payment has an Undo on its card. It is the GM's alone.
+- What is Best in Life? is offered on the card once the die is seen. The GM can
+  offer success at a cost on a failed test.
+- Players see a foe's Threshold in words, and its Health and Morale. The GM can
+  show them more or less.
+
+**Heroes**
+
+- Making a hero is walked a step at a time, with a check on each step and lists
+  from your books. A ready-made hero can be copied whole.
+- The sheet opens for playing; its menu has Edit the character and Edit the
+  sheet. It has a Lifestyle tab, Languages, and pips for Advancement points.
+- One Advancement window for every ability, which can also move points between
+  abilities. The GM can list abilities for one adventure alone.
+- GUMSHOE's Party has a sheet in the book's style: every ability, a hero to a
+  column, and the rows nobody covers.
+- Actors who are one person can be linked. A dead hero can play on as a ghost,
+  or hand its Advancement points to a new one.
+- Bonded animals, allies who fight beside the heroes, and grants that take the
+  heroes to another land.
+
+**Fights**
+
+- A range map for each hero: who is near and who is far, moved by dragging a
+  coin. A fight opens in steps: ranges, who goes first, who was surprised.
+- An imported fight waits as a Foundry encounter on its scene; Start Combat
+  brings in the heroes and the right number of foes.
+- One card for a foe, on its sheet and in the fight. Its specials do what the
+  book says: tests for the heroes, more damage, healing, a second attack, a roll
+  for each hero, and more, each to change or type by hand.
+- Mooks act together, foes flee or give up, an extra foe can be struck, a blow
+  meant for someone else can be taken, and a Maneuver can leave its target held,
+  blinded or disarmed.
+- Refresh tokens are one stack on everyone's screen.
+
+**Sorcery and harm**
+
+- A Sorcery attack asks for its Sphere and hurts what that Sphere can.
+- Spending Corruption says what it asks for, inward and outward, and can cast a
+  spell of the hero's own. The spirit world turns the scene grey.
+- Corrupted places take their toll and can be cleansed.
+- Hazards, held breath, fire that keeps burning, heat and cold, diseases that
+  move between scenes, and poisons that go on hurting.
+
+**For the GM**
+
+- The scene screen is the Stage Manager. Foundry's own scene bar moves the
+  table, and players read "Scene 1" there, so no name gives the story away.
+- A clue manager: a scene's clues as rows, what each lacks, whether the heroes
+  can find a way on, and the chains between clues.
+- A clue board for the players, to tie together what they have found.
+- Chases and races have windows of their own, and a chase can end in a fight.
+- GM grants takes the place of the rest window: rests, the end of an adventure,
+  Favors and Grudges, Allies and Enemies, all to change first.
+- Two more optional rules: heroes without bloodshed, and without Corruption.
+
+**Books**
+
+- The import's review shows each value it read, to correct before it is written.
+  Importing again never loses a change of yours.
+- A book can be taken out with everything it brought. What you changed is left
+  unticked.
+- The core book brings its maps, handouts and foes' portraits.
+- Every page the module names opens your own PDF at that page.
+
+**Look**
+
+- Colours follow the core book, one for each meaning, and every one is a row of
+  the GM's table. Each user picks the game's lettering or Foundry's own.
+
+**Fixed**
+
+- Moving to another adventure's scene is no longer undone, an attack does not
+  raise a Threshold for the whole round, a fall no longer loses Armor, and a
+  hero who falls past a band makes one test.
+
+No book text or art is included: what the importer reads comes from your own
+copy and stays in your world.
+
 ## 2026.12.19.3
 
 Each adventure opens on a title scene, and the scene screen's panels share one

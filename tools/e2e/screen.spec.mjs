@@ -11,7 +11,9 @@
 import fs from "node:fs";
 import { expect, test } from "./fixtures.mjs";
 import { unreadable } from "./layout.mjs";
-import { begin, cleanup, drawer, importBook, pdf, rail } from "./lf.mjs";
+import { begin, cleanup, drawer, importBook, moveTo, pdf, rail } from "./lf.mjs";
+import { giveFirst } from "./fight-stage.mjs";
+import { savedFight } from "./play.mjs";
 
 const SHOTS = "aia-tmp/shots/session";
 
@@ -48,7 +50,9 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     const dash = gm.locator("#sots-extras-dashboard");
     // the adventure opens on its title scene, which leads to Scene 1
     await begin(gm, player);
-    // what Scene 1 reveals stands over its clues, in the drawer the GM's seat opens on
+    // whatever drawer an earlier look left open, this one is on the clues
+    await drawer(gm, "clues");
+    // what Scene 1 reveals stands with the scene's notes
     await expect(dash.locator(".sots-screen-revelation")).not.toBeEmpty();
 
     // the screen is the whole window, and its content keeps clear of the scene controls, sidebar and hotbar
@@ -71,16 +75,19 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     // the GM picks the player's hero in the cast, reveals a clue the rail offers them, and presents a picture
     const face = dash.locator(`button[data-action="look"][data-hero="${hero.id}"]`).first();
     await face.click();
-    const offered = dash.locator(".sots-dashboard-looking li[data-clue]").first();
-    const id = await offered.getAttribute("data-clue");
+    await expect(face).toHaveAttribute("aria-pressed", "true");
+    const id = await dash.locator(".sots-dashboard-section li[data-clue]:not(.is-dim):not(.is-gated):has([data-state=clue]:enabled)").first().getAttribute("data-clue");
+    const offered = dash.locator(`.sots-dashboard-section li[data-clue="${id}"]`);
+    await offered.locator("[data-action=clueRead]").click();
     const text = (await offered.locator(".sots-dashboard-text").textContent())?.trim() ?? "";
-    await offered.locator("button[data-action=found]").click();
-    await expect(dash.locator(`.sots-dashboard-looking li[data-clue="${id}"]`)).toHaveCount(0);
+    await offered.locator("[data-action=clueRead]").click();
+    await offered.locator("[data-state=clue]").click();
+    await expect(offered).toHaveClass(/is-clue/);
     // back to every clue: the one revealed carries the hero's name
     await face.click();
     const clue = dash.locator(`.sots-dashboard-section li[data-clue="${id}"]`);
     await dash.locator(`[data-action=beatTo][data-section="${await clue.evaluate((e) => e.closest("[data-section]")?.getAttribute("data-section"))}"]`).click();
-    await expect(clue.locator(".sots-dashboard-found")).toContainText(hero.name);
+    await expect(clue.locator(".sots-clue-sub")).toContainText(hero.name);
     await drawer(gm, "handouts");
     const present = dash.locator("[data-action=show]").first();
     if (await present.count()) {
@@ -97,8 +104,9 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     // what the player must never see: the clues still unfound and the book's GM notes
     const secrets = await gm.evaluate(() => {
       const g = /** @type {any} */ (game);
-      const journal = g.journal.find((/** @type {any} */ j) => j.getFlag("sots-extras", "adventure"));
-      const progress = Object.values(g.settings.get("sots-extras", "dashboard"))[0] ?? { found: {} };
+      // the adventure the table runs, and its own progress, whatever else the world holds
+      const journal = g.journal.get(g.settings.get("sots-extras", "stage").adventure);
+      const progress = g.settings.get("sots-extras", "dashboard")[journal.getFlag("sots-extras", "import")?.id ?? journal.id] ?? { found: {} };
       const first = /** @type {any} */ (game).modules.get("sots-extras").api.scenesOf(journal).find((/** @type {any} */ x) => x.n === 1);
       const clues = first.sections.flatMap((/** @type {any} */ x) => x.clues);
       return [first.revelation, ...clues.filter((/** @type {any} */ c) => !(c.id in progress.found)).map((/** @type {any} */ c) => c.text), ...clues.filter((/** @type {any} */ c) => c.gm).map((/** @type {any} */ c) => c.gm)].filter((x) => x && x.length > 12);
@@ -115,7 +123,7 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     // the scene's name is the navigation's to show; the screen holds no title or number of its own
     await expect(mine.locator(".sots-screen-title, .sots-screen[data-n]")).toHaveCount(0);
     const seen = (await mine.textContent()) ?? "";
-    for (const secret of secrets) expect(seen.includes(secret), "a player sees nothing unfound or GM-only").toBe(false);
+    expect(secrets.filter((/** @type {string} */ x) => seen.includes(x)), "a player sees nothing unfound or GM-only").toEqual([]);
     // a hidden token is not in the player's strip
     const hidden = await gm.evaluate(() => /** @type {any} */ (canvas).scene?.tokens.filter((/** @type {any} */ t) => t.hidden).map((/** @type {any} */ t) => t.name) ?? []);
     for (const name of hidden) await expect(mine.locator(".sots-screen-name", { hasText: name })).toHaveCount(0);
@@ -158,8 +166,11 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     expect(await mine.locator(".sots-screen-graph [data-sots-scene]").count()).toBeLessThan(all);
     await gm.screenshot({ path: `${SHOTS}/screen-map-gm.png` });
     await player.screenshot({ path: `${SHOTS}/screen-map-player.png` });
-    // a scene's box opens that scene in the screen, and the player's map gains it
+    // the map is a picture: a click on a box moves nothing. The table moves in Foundry's navigation, and the player's map gains the scene
     await dash.locator('.sots-screen-graph [data-sots-scene="2"]').click();
+    await expect(dash.locator(".sots-screen-graph [role=button]")).toHaveCount(0);
+    await expect(dash.locator(".sots-screen")).toHaveAttribute("data-n", "1");
+    await moveTo(gm, 2);
     await expect(dash.locator(".sots-screen")).toHaveAttribute("data-n", "2");
     await expect(mine.locator('.sots-screen-graph [data-sots-scene="2"]')).toHaveCount(1);
     // the scene's settings take a picture, and a drag across it boxes a clue spot
@@ -186,10 +197,7 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     await expect(mine.locator(".sots-screen-picture img")).toBeVisible();
     await expect(mine.locator(".sots-screen-spot")).toHaveCount(0);
     await dash.locator(".sots-screen-picture button.sots-screen-spot").click();
-    // with no hero picked, the GM says who found it
-    const give = gm.locator(".sots-give");
-    await give.locator("input[type=checkbox]:not(:disabled)").first().check();
-    await give.locator("button[data-action=ok]").click();
+    // with no hero picked, the table found it
     await expect(mine.locator(".sots-screen-spot.is-found")).toHaveCount(1);
     await expect(dash.locator(".sots-screen-spot.is-found")).toHaveCount(1);
     for (const page of [gm, player]) await page.evaluate(() => /** @type {any} */ (globalThis).ui.notifications?.clear());
@@ -204,16 +212,15 @@ test("the scene screen docks at the smallest screen and gives the player only wh
 
     // a fight on Scene 2: its foe and the heroes, who has acted, and the GM gives the first turn
     await expect(dash.locator(".sots-screen")).toHaveAttribute("data-n", "2");
-    // the GM readies it from the Cast drawer, and Foundry's own tracker begins it: the screen has no such button
+    // the import saved it, and Foundry's own tracker begins it: the screen has no such button
     await drawer(gm, "handouts");
     await dash.locator("[data-action=show]").first().click();
     await expect(mine.locator(".sots-screen-presented")).toBeVisible();
     await drawer(gm, "cast");
-    await dash.locator("[data-action=ready]").click();
-    await expect(dash.locator("[data-action=startFight], [data-action=endFight]")).toHaveCount(0);
+    await expect(dash.locator("[data-action=ready], [data-action=startFight], [data-action=endFight]")).toHaveCount(0);
     await gm.mouse.move(700, 4);
     await gm.screenshot({ path: `${SHOTS}/screen-gm-cast.png` });
-    await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).combat?.combatants.size ?? 0)).toBeGreaterThanOrEqual(2);
+    await savedFight(gm);
     await gm.evaluate(() => { const bar = /** @type {any} */ (globalThis).ui.sidebar; bar.changeTab("combat", "primary"); bar.expand(); });
     await gm.locator("#sidebar #combat").getByRole("button", { name: "Start Combat" }).click();
     await gm.evaluate(() => /** @type {any} */ (globalThis).ui.sidebar.collapse());
@@ -226,33 +233,32 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     }
     // the carousel is the only home of who is in the fight
     const row = gm.locator("#sots-extras-carousel");
-    const cards = row.locator(".sots-carousel-turn");
-    await expect.poll(() => cards.count()).toBeGreaterThanOrEqual(2);
+    // each stands there with a face, on a card of their own or on the range maps where the ranges have names
+    const [foe, fighters] = await gm.evaluate(() => { const c = /** @type {any} */ (game).combat; return [c.combatants.find((/** @type {any} */ x) => x.actor?.type !== "pc").id, c.combatants.map((/** @type {any} */ x) => x.id)]; });
+    expect(fighters.length).toBeGreaterThanOrEqual(2);
+    const portrait = (/** @type {string} */ id) => `[data-combatant-id="${id}"]:not(.is-card) .sots-carousel-face`;
+    for (const id of fighters) await expect(row.locator(portrait(id)).first()).toBeVisible();
     await expect(row.locator(".sots-carousel-round")).toContainText("Round");
     await expect(dash.locator(".sots-fight-panel, .sots-fight-foes")).toHaveCount(0);
     // before anyone is up there is no card; the GM opens the foe's with a click on its portrait
     await expect(row.locator(".is-card")).toHaveCount(0);
-    await row.locator(".is-foe .sots-carousel-face").first().click();
+    await row.locator(portrait(foe)).first().click();
     const card = row.locator(".is-card");
     await expect(card).toHaveClass(/is-foe/);
     // its Thresholds, Armor and Grit stand in the sheet's own box
     await expect(card.locator(".sots-statbox output")).toHaveText(await gm.evaluate(() => { const { stats } = /** @type {any} */ (game).combat.combatants.find((/** @type {any} */ c) => c.actor?.type !== "pc").actor.system; return [stats.hitThreshold, stats.armor, stats.moraleThreshold, stats.grit].map((n) => String(n ?? 0)); }));
     await card.screenshot({ path: "aia-tmp/shots/card-foe.png" });
-    // the GM acts for the foe from its card: an attack rolls as its sheet rolls it, and a circle or a step sets its Health
+    // the GM acts for the foe from its card: an attack rolls as its sheet rolls it, and a pip sets its Health
     const posted = () => gm.locator("#sidebar .chat-message").count();
     const was = await posted();
-    await card.locator("[data-action=act]").first().click();
+    await card.locator("[data-action=attack]").first().click({ button: "right" });
     const roll = gm.locator(".sots-roll-dialog");
     if (await roll.isVisible().catch(() => false)) await roll.locator("button[data-action=ok]").click();
     await expect.poll(posted).toBeGreaterThan(was);
     const foeHealth = () => gm.evaluate(() => /** @type {any} */ (game).combat.combatants.find((/** @type {any} */ c) => c.actor?.type !== "pc").actor.system.resources.health.value);
-    const health = await foeHealth();
-    const circle = card.locator("[data-action=pip][data-track=health][data-n='2']");
-    const circles = (await circle.count()) > 0;
-    if (circles) await circle.click();
-    else await card.locator("[data-action=pip][data-track=health][data-step='-1']").click();
-    await expect.poll(foeHealth).toBe(circles ? 2 : health - 1);
-    // the turn passes in one place, its chat card: the fight opens with the GM's, who gives the first turn to the player's hero
+    await card.locator("[data-what=health] [data-action=track][data-n='2']").click();
+    await expect.poll(foeHealth).toBe(2);
+    // the turn passes in one place, its chat card; the GM gives the first one, to the player's hero
     const heroName = String(await player.evaluate(() => /** @type {any} */ (game).user.character?.name));
     const give1 = (/** @type {string} */ name) => gm.evaluate(async (who) => {
       const { giveTurn } = await import(new URL("/modules/sots-extras/scripts/rules/initiative.mjs", location.href).href);
@@ -260,7 +266,7 @@ test("the scene screen docks at the smallest screen and gives the player only wh
       await giveTurn(c, c.turns.find((/** @type {any} */ x) => (who ? x.name === who : x.actor?.type !== "pc")).id);
     }, name);
     await gm.evaluate(() => { const bar = /** @type {any} */ (globalThis).ui.sidebar; bar.changeTab("chat", "primary"); bar.expand(); });
-    await gm.locator("#sidebar #chat .chat-message .sots-pass-card [data-sots-pass]", { hasText: heroName }).last().click();
+    await giveFirst(gm, heroName);
     await gm.evaluate(() => /** @type {any} */ (globalThis).ui.sidebar.collapse());
     await expect(row.locator(".is-now")).toHaveCount(1);
     // on their turn the player's card is their own: they aim at a foe in the row and attack; a foe's numbers stay the GM's
@@ -268,13 +274,13 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     const mycard = ours.locator(".is-card.is-now");
     await expect(mycard).toContainText(heroName);
     await expect(mycard.locator("[data-action=act]").first()).toBeVisible();
-    await expect(ours.locator(".is-foe .sots-carousel-tracks, .is-foe .sots-carousel-track")).toHaveCount(0);
-    await ours.locator(".is-foe .sots-carousel-face").first().click();
-    await expect(ours.locator(".is-foe.is-targeted")).toHaveCount(1);
+    await expect(ours.locator(".is-foe .sots-marks-box, .is-foe .sots-carousel-track")).toHaveCount(0);
+    await ours.locator(portrait(foe)).first().click();
+    await expect(ours.locator(`[data-combatant-id="${foe}"].is-targeted`).first()).toBeVisible();
     await expect(mycard.locator(".sots-carousel-aim")).toContainText("Health Threshold");
     await expect(player.locator("#chat .chat-message .sots-pass-card [data-sots-pass]:enabled").first()).toBeAttached();
     // at this smallest screen every part of the fight can be read on both seats, and the fight is inside Foundry's frame
-    const fight = ["#sots-extras-carousel .sots-carousel-turn", "#sots-extras-carousel .sots-carousel-round", ".sots-screen-beat"];
+    const fight = ["#sots-extras-carousel .sots-carousel-turn", "#sots-extras-carousel .sots-range-map", "#sots-extras-carousel .sots-carousel-round", ".sots-screen-beat"];
     const inside = (/** @type {import("@playwright/test").Page} */ page) => page.evaluate(() => {
       const r = (/** @type {string} */ q) => /** @type {DOMRect} */ (document.querySelector(q)?.getBoundingClientRect());
       const body = r("#sots-extras-carousel .sots-carousel-fight");

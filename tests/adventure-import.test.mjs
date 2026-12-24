@@ -169,3 +169,11 @@ test("a raised ordinal ending joins its number, and a left-out box still shows w
   const pages = { 1: [run(60, 100, "Up to the 2", 55), { ...run(115, 96, "nd", 6), h: 6 }, run(125, 100, "floor by", 175), run(302, 100, "a", 4), run(60, 113, "stair.", 30), ...boxed] };
   assert.deepEqual(flowOf(pages, { ...FLOW, pages: [1, 1] }, { 1: [{ x0: 308, y0: 90, x1: 500, y1: 130 }] }).map((b) => b.text), ["Up to the 2nd floor by a stair."]);
 });
+
+test("text back at the margin under a bullet's own wrapped lines is a paragraph of its own", () => {
+  const page = [
+    run(306, 100, "\u2022"), run(324, 100, "The dust on the cart is the kind that", 215), run(324, 113, "gathers where stone is cut", 120),
+    run(306, 130, "The carter works for the mason, who owes", 230), run(306, 143, "the guild money.", 80),
+  ];
+  assert.deepEqual(flowOf({ 1: page }, FLOW).map((b) => [b.text, Boolean(b.bullet)]), [["The dust on the cart is the kind that gathers where stone is cut", true], ["The carter works for the mason, who owes the guild money.", false]]);
+});

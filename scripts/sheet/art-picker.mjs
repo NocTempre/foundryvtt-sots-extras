@@ -12,6 +12,7 @@ import { library, setSheetArt, sheetArt, upload } from "./art.mjs";
 import { handoutOf } from "../adventure/handouts.mjs";
 import { firstCrop, fitCrop, resizeCrop } from "./crop-math.mjs";
 import { onRelay, relay } from "../relay.mjs";
+import { words } from "../text.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -20,11 +21,7 @@ const SIDE = 400;
 /** The largest saved portrait the GM's client accepts from a player, in bytes. */
 const MOST_BYTES = 400_000;
 
-/**
- * @param {string} key
- * @param {Record<string, string>} [data]
- */
-const t = (key, data) => (data ? game.i18n?.format(`SOTS-EXTRAS.Picker.${key}`, data) : game.i18n?.localize(`SOTS-EXTRAS.Picker.${key}`)) ?? key;
+const t = words("Picker");
 
 /**
  * Saves a cut portrait as the actor's picture.
@@ -270,6 +267,14 @@ export function pickPortrait(actor) {
     use: (path) => actor.update({ img: path }),
     cut: (blob, data) => (game.user?.can("FILES_UPLOAD") ? savePortrait(actor, blob) : relay("portrait", { actorId: actor.id, data })),
   });
+}
+
+/**
+ * The same from the portrait on an actor's sheet, for the sheet's actions.
+ * @this {any}
+ */
+export async function onPortrait() {
+  if (this.isEditable) await pickPortrait(this.document);
 }
 
 /**

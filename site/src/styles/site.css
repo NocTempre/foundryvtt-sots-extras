@@ -1,0 +1,89 @@
+/*
+ * The module's look on Starlight. Colours and fonts are the hero sheet's own,
+ * staged beside this file by tools/site.mjs; only the dark page, which the
+ * sheet has none of, is mixed here.
+ */
+:root {
+  --sots-page: var(--sots-extras-paper);
+  --sots-page-deep: var(--sots-extras-paper-deep);
+  --sots-words: var(--sots-extras-text);
+  --sots-accent: var(--sots-extras-ink);
+  --sl-font: "EB Garamond", georgia, serif;
+  --sl-text-base: 1.125rem;
+  --sl-content-width: 50rem;
+  --sl-color-accent: var(--sots-accent);
+  --sl-color-accent-low: var(--sots-page-deep);
+  --sl-color-accent-high: var(--sots-accent);
+  --sl-color-white: var(--sots-words);
+  --sl-color-black: var(--sots-page);
+  --sl-color-gray-1: var(--sots-words);
+  --sl-color-gray-2: var(--sots-words);
+  --sl-color-gray-3: color-mix(in srgb, var(--sots-words) 85%, var(--sots-page));
+  --sl-color-gray-4: color-mix(in srgb, var(--sots-words) 70%, var(--sots-page));
+  --sl-color-gray-5: color-mix(in srgb, var(--sots-words) 30%, var(--sots-page));
+  --sl-color-gray-6: var(--sots-page-deep);
+  --sl-color-gray-7: var(--sots-page-deep);
+  --sl-color-text: var(--sots-words);
+  --sl-color-text-accent: var(--sots-accent);
+  --sl-color-text-invert: var(--sots-page);
+  --sl-color-bg: var(--sots-page);
+  --sl-color-bg-nav: var(--sots-page);
+  --sl-color-bg-sidebar: var(--sots-page);
+  --sl-color-bg-inline-code: var(--sots-page-deep);
+  --sl-color-hairline: var(--sl-color-gray-5);
+  --sl-color-hairline-light: var(--sl-color-gray-5);
+}
+
+:root[data-theme="dark"] {
+  --sots-page: color-mix(in srgb, var(--sots-extras-text) 70%, #000);
+  --sots-page-deep: color-mix(in srgb, var(--sots-extras-text) 80%, var(--sots-extras-paper));
+  --sots-words: var(--sots-extras-paper);
+  --sots-accent: color-mix(in srgb, var(--sots-extras-ink) 40%, var(--sots-extras-cream));
+}
+
+.site-title,
+.hero h1,
+.content-panel h1 {
+  color: var(--sots-accent);
+  font-family: "Uncial Antiqua", "EB Garamond", serif;
+  font-weight: 400;
+}
+
+.sl-markdown-content :is(h2, h3) {
+  color: var(--sots-accent);
+}
+
+.sl-markdown-content img {
+  border: 1.5px solid var(--sots-accent);
+}
+
+.sl-markdown-content .sots-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr));
+  gap: 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.sl-markdown-content .sots-swatch {
+  margin: 0 0.75rem 0 0;
+  white-space: nowrap;
+}
+
+.sl-markdown-content .sots-swatch i {
+  display: inline-block;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0 0.35rem 0 0;
+  border-radius: 50%;
+  vertical-align: -0.3rem;
+}
+
+/* The whole title fits a phone's header. */
+@media (max-width: 30rem) {
+  .site-title {
+    font-size: 0.9rem;
+    line-height: 1.15;
+    white-space: normal;
+  }
+}

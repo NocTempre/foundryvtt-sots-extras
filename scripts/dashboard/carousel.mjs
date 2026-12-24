@@ -8,11 +8,13 @@
  * pans to it, a double click opens the sheet, as in the tracker. The module
  * adds the passing-initiative state (who is up, waiting or done), Health and
  * Morale for a seat that may see them, and a click on a token the seat
- * cannot select targets it instead, so a player picks a foe from here.
+ * cannot select targets it instead, so a player picks a foe from here. A GM,
+ * who can select them all, aims with the crosshair on each portrait.
  *
  * Over the scene screen's stage it is the fight itself: the heroes on the
  * left, the foes on the right, and between them the card of whoever is up, or
- * of one its seat plays and clicked. From the card that seat attacks, uses
+ * of one its seat plays and clicked. Once the ranges have names the range maps
+ * (range-maps.mjs) stand under the card in place of the two sides. From the card that seat attacks, uses
  * specials and sets Health and Morale. Over the map or the canvas it is a
  * small row at the top.
  */
@@ -20,37 +22,43 @@ import { MODULE_ID } from "../sheet/pack.mjs";
 import { roleOf } from "../sheet/abilities.mjs";
 import { THRESHOLD } from "../sheet/damage-math.mjs";
 import { TRACKS, lacksTrack } from "../sheet/layout.mjs";
-import { rollFoeAttack, rollTest } from "../sheet/rolls.mjs";
-import { bandNames, rangePick, setField, standing } from "../rules/field.mjs";
+import { rollTest, useAny } from "../sheet/rolls.mjs";
+import { boardAsked, planShown } from "../sheet/board.mjs";
+import { itemColor } from "../sheet/ability-groups.mjs";
+import { setCover, setSurprised, standing } from "../rules/field.mjs";
 import { aidFor, setAid } from "../rules/teamwork.mjs";
-import { bringWave, comesInWaves } from "../rules/waves.mjs";
+import { enlivenOpening } from "./opening.mjs";
+import { enlivenMaps, mapsOf, newSeat } from "./range-maps.mjs";
+import { isFoe } from "../rules/sides.mjs";
+import { isUp } from "../rules/initiative.mjs";
+import { bringWave, comesAgain } from "../rules/waves.mjs";
 import { change as changeWard, loreOf, wardsOf, weaveWard } from "../rules/wards.mjs";
-import { attackOf, isAbilityItem, useSpecial } from "../sheet/ability-item.mjs";
+import { effectField, setEffect } from "../rules/in-effect.mjs";
+import { seesFoe } from "../rules/sees.mjs";
+import { update } from "../sheet/lists.mjs";
+import { PARTY_POOLS } from "../sheet/pools.mjs";
+import { takeShown, takeToken } from "../rules/refresh.mjs";
+import { changePools, foeCard, foeField, marksOf, playFoe, trackColor } from "../sheet/foe-card.mjs";
 import { withWorn } from "../rules/worn.mjs";
+import { KeepsTyping } from "../sheet/writes.mjs";
+import { words } from "../text.mjs";
+import { int } from "../numbers.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
-const t = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Carousel.${key}`, data) ?? key;
+const t = words("Carousel");
 
-const wardSays = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Ward.${key}`, data) ?? key;
+const wardSays = words("Ward");
 
 /**
  * A combatant's place in the round: up now, still to act, or done.
  * @param {any} c
  * @param {any} now
  */
-const stateOf = (c, now) => (c === now ? "now" : Number(c.system?.passingTurnsRemaining ?? 0) > 0 ? "waiting" : "acted");
-
-/**
- * A track's points as dots, filled to its value, at most a dozen.
- * @param {any} track
- */
-const dots = (track) => Array.from({ length: Math.min(12, Math.max(0, Math.trunc(Number(track?.max) || 0))) }, (_, i) => i < Math.trunc(Number(track?.value) || 0));
+const stateOf = (c, now) => (c === now || isUp(c) ? "now" : Number(c.system?.passingTurnsRemaining ?? 0) > 0 ? "waiting" : "acted");
 
 /** Foundry's combat tracker, which builds and handles each entry */
 const tracker = () => /** @type {any} */ (globalThis).ui?.combat;
-
-const int = (/** @type {unknown} */ v) => Math.trunc(Number(v) || 0);
 
 /**
  * A combatant's card: what the seat that plays them does on their turn and
@@ -62,8 +70,9 @@ const int = (/** @type {unknown} */ v) => Math.trunc(Number(v) || 0);
 function cardOf(c, now, turns) {
   const actor = c.actor;
   const card = { img: String(actor?.img || c.img), state: c === now ? t(c.isOwner && !game.user?.isGM ? "YourTurn" : "UpNow") : "", own: Boolean(c.isOwner) };
+  // a foe's is its sheet's own card, by the name it goes by here
+  if (actor?.type === "npc") return { ...card, foe: { ...foeCard(actor, { editable: Boolean(c.isOwner) }), name: String(c.name), state: card.state } };
   if (!c.isOwner || !actor) return card;
-  const foe = actor.type !== "pc";
   const stat = (/** @type {any} */ who, /** @type {string} */ k) => withWorn(who, k);
   // a foe with no such track has no Threshold there to say
   const thresholdSaid = (/** @type {any} */ who, /** @type {"health"|"morale"} */ k) => (lacksTrack(who, k) ? "–" : String(stat(who, THRESHOLD[k])));
@@ -72,31 +81,25 @@ function cardOf(c, now, turns) {
   const tracks = /** @type {const} */ (["health", "morale"]).filter((key) => !lacksTrack(actor, key)).map((key) => {
     const { value, max } = actor.system.resources?.[key] ?? {};
     const label = t(key === "health" ? "Health" : "Morale");
-    // a foe's short track is circles, each setting it; a longer one, and a hero's, which falls below 0, steps by one
-    const circles = foe && int(max) > 0 && int(max) <= 12 ? Array.from({ length: int(max) }, (_, i) => ({ n: i + 1, on: i < int(value), label: t("Set", { track: label, n: String(i + 1) }) })) : null;
-    return { key, label, value: int(value), max: int(max), circles, down: t("Down", { track: label }), up: t("Up1", { track: label }) };
+    return { key, label, color: trackColor(key, int(value)), value: int(value), max: int(max), down: t("Down", { track: label }), up: t("Up1", { track: label }) };
   });
-  const attacks = foe
-    ? items.filter((i) => isAbilityItem(i, "attack")).sort((a, b) => a.sort - b.sort).map((i) => ({ id: i.id, name: i.name }))
-    : items.filter((i) => i.type === "generalAbility" && roleOf(i, MODULE_ID).hurts.length).map((i) => ({ id: i.id, name: i.name, pool: String(int(i.system.pool)) }));
+  const attacks = items.filter((i) => i.type === "generalAbility" && roleOf(i, MODULE_ID).hurts.length).map((i) => ({ id: i.id, name: i.name, color: itemColor(i), pool: String(int(i.system.pool)), take: takeShown(i), plan: planShown(i, `data-action="act" data-item="${i.id}"`) }));
   const targets = new Set([...(game.user?.targets ?? [])].map((/** @type {any} */ x) => x.id));
   return {
     ...card,
     ...standing(/** @type {any} */ (game).combat, c),
     wards: wardsOf(/** @type {any} */ (game).combat, c).map((w) => ({ id: w.id, left: w.left, label: wardSays("Left", { name: w.by }) })),
     weave: Boolean(loreOf(actor)),
-    wave: comesInWaves(actor),
+    wave: comesAgain(actor),
     aid: aidFor(actor).map((a) => ({ id: a.id, dice: a.dice, label: game.i18n?.format("SOTS-EXTRAS.Team.Line", { by: a.by, foe: a.foe }) })),
     gm: Boolean(game.user?.isGM),
     tracks,
     attacks,
-    specials: foe ? items.filter((i) => isAbilityItem(i, "special")).sort((a, b) => a.sort - b.sort).map((i) => ({ id: i.id, name: i.name, cost: int(i.system.cost) })) : [],
-    pools: foe ? (actor.getFlag(MODULE_ID, "foe")?.pools ?? []).map((/** @type {any} */ x) => ({ name: x.name, pips: dots(x) })) : [],
+    spends: /** @type {const} */ (["investigativeAbility", "generalAbility"]).filter((kind) => items.some((i) => i.type === kind && !i.system.linkToResource)).map((kind) => ({ kind, label: t(kind === "generalAbility" ? "SpendGeneral" : "SpendInvestigative") })),
     // the sheet's own box of Thresholds, Armor and Grit; a track the foe has none of stays blank
     stats: TRACKS.flatMap(({ name, key, threshold, soak, soakLabel }) => [[`${name} Threshold`, threshold], [soakLabel, soak]].map(([label, k]) => ({ label, value: lacksTrack(actor, key) ? "" : String(stat(actor, k)) }))),
     targets: turns.filter((x) => targets.has(x.tokenId)).map((x) => t("TargetLine", { name: String(x.name), h: thresholdSaid(x.actor, "health"), m: thresholdSaid(x.actor, "morale") })),
-    // a player aims from the row; the GM's click there selects, and Foundry's own targeting aims
-    aim: !game.user?.isGM,
+    aim: t(game.user?.isGM ? "AimGm" : "Aim"),
   };
 }
 
@@ -104,9 +107,9 @@ function cardOf(c, now, turns) {
  * What the carousel shows of a combat on this seat: the tracker's own entries,
  * those this seat may see, with the round's passing state added.
  * @param {any} combat
- * @param {{large?: boolean, open?: string}} [as] over the stage, and whose card the seat opened in place of who is up
+ * @param {{large?: boolean, open?: string, seat?: import("./range-maps.mjs").Seat}} [as] over the stage, whose card the seat opened in place of who is up, and what it picked on the range maps
  */
-export async function carouselOf(combat, { large = false, open = "" } = {}) {
+export async function carouselOf(combat, { large = false, open = "", seat = newSeat() } = {}) {
   if (!combat?.started || !tracker()) return null;
   const now = combat.combatant;
   const targets = new Set([...(game.user?.targets ?? [])].map((/** @type {any} */ x) => x.id));
@@ -118,21 +121,32 @@ export async function carouselOf(combat, { large = false, open = "" } = {}) {
     // the tracks, for a seat that may see the actor, as the tracker shows its resource
     const res = c.permission >= CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER ? c.actor?.system?.resources : null;
     const [ward] = wardsOf(combat, c);
-    turns.push({ ...turn, ward: ward ? { left: ward.left, label: wardSays("Over", { name: ward.by, n: ward.left }) } : null, foe: c.actor?.type !== "pc", state, targeted: targets.has(c.tokenId), health: res ? dots(res.health) : [], morale: res ? dots(res.morale) : [], label: t(state === "now" ? "Up" : state === "acted" ? "Acted" : "Waiting", { name: String(c.name) }) });
+    turns.push({ ...turn, ward: ward ? { left: ward.left, label: wardSays("Over", { name: ward.by, n: ward.left }) } : null, foe: isFoe(c), state, targeted: targets.has(c.tokenId), aim: game.user?.isGM && c.token?.object ? t("AimAt", { name: String(c.name) }) : "", marks: marksOf(c.actor, Boolean(res)), ...(seesFoe(c.actor, "rest") ? {} : { effects: { icons: [], tooltip: "" } }), label: t(state === "now" ? "Up" : state === "acted" ? "Acted" : "Waiting", { name: String(c.name) }) });
   }
   const round = t("Round", { n: String(combat.round || 1) });
   if (!large) return { round, turns };
   const seen = combat.turns.filter((/** @type {any} */ c) => c.visible);
   const shown = seen.find((/** @type {any} */ c) => c.id === open && c.isOwner) ?? seen.find((/** @type {any} */ c) => c === now);
-  // the others by how far they are from the one whose card is open, the nearest first
-  const rest = turns.filter((x) => x.id !== shown?.id).map((x) => ({ ...x, range: shown ? rangePick(combat, shown, combat.combatants.get(x.id)) : null }));
-  if (bandNames().length) rest.sort((a, b) => (a.range?.at || 99) - (b.range?.at || 99));
+  const rest = turns.filter((x) => x.id !== shown?.id);
   // the hidden are brought in from their own portrait
   const up = shown ? turns.filter((x) => x.id === shown.id).map((x) => ({ ...x, card: cardOf(shown, now, seen) })) : [];
-  return { round, large, heroes: rest.filter((x) => !x.foe), up, foes: rest.filter((x) => x.foe) };
+  return { round, large, maps: mapsOf(combat, turns, seat), heroes: rest.filter((x) => !x.foe), up, foes: rest.filter((x) => x.foe) };
 }
 
-export class CarouselApp extends HandlebarsApplicationMixin(ApplicationV2) {
+/**
+ * A field of a foe's card, changed: in play, or a number of what is in effect.
+ * @param {any} actor
+ * @param {any} el
+ */
+function changed(actor, el) {
+  const { poolField, altField } = el.dataset;
+  const at = el.closest("[data-entry]")?.getAttribute("data-entry") ?? "";
+  if (poolField === "value") return changePools(actor, (pools) => update("pools", pools, at, { value: Math.max(0, int(el.value)) }));
+  if (altField === "on") return actor.update({ [`flags.${MODULE_ID}.foe.alt.${at}.on`]: el.checked });
+  return effectField({ document: actor, isEditable: true }, el) ?? foeField(actor, el);
+}
+
+export class CarouselApp extends KeepsTyping(HandlebarsApplicationMixin(ApplicationV2)) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     id: "sots-extras-carousel",
     tag: "nav",
@@ -140,10 +154,28 @@ export class CarouselApp extends HandlebarsApplicationMixin(ApplicationV2) {
     window: { frame: false, positioned: false },
     actions: {
       act: CarouselApp.#onAct,
+      takeToken: CarouselApp.#onTake,
+      useAny: CarouselApp.#onUseAny,
+      aim: CarouselApp.#onAim,
       weave: CarouselApp.#onWeave,
       wave: CarouselApp.#onWave,
+      together: CarouselApp.#onFoe,
+      askFoes: CarouselApp.#onFoe,
       pip: CarouselApp.#onPip,
       bringIn: CarouselApp.#onBringIn,
+      attack: CarouselApp.#onFoe,
+      damage: CarouselApp.#onFoe,
+      special: CarouselApp.#onFoe,
+      openItem: CarouselApp.#onFoe,
+      track: CarouselApp.#onFoe,
+      pool: CarouselApp.#onFoe,
+      defeated: CarouselApp.#onFoe,
+      seen: CarouselApp.#onFoe,
+      spend: CarouselApp.#onFoe,
+      resetRefresh: CarouselApp.#onFoe,
+      endEffect: CarouselApp.#onEndEffect,
+      notes: CarouselApp.#onSheet,
+      toggleLock: CarouselApp.#onSheet,
     },
   });
 
@@ -153,14 +185,17 @@ export class CarouselApp extends HandlebarsApplicationMixin(ApplicationV2) {
   /** The combatant whose card this seat opened, while the same one is up. */
   #open = { id: "", up: "" };
 
-  static PARTS = { main: { template: `modules/${MODULE_ID}/templates/carousel.hbs`, templates: [`modules/${MODULE_ID}/templates/carousel-turn.hbs`] } };
+  /** What this seat picked on the range maps. */
+  #seat = newSeat();
+
+  static PARTS = { main: { template: `modules/${MODULE_ID}/templates/carousel.hbs`, scrollable: [""], templates: ["carousel-turn", "range-maps", "opening", "range-unit", "marks"].map((name) => `modules/${MODULE_ID}/templates/${name}.hbs`) } };
 
   /** @override */
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
     const combat = /** @type {any} */ (game).combat;
     if (this.#open.up !== String(combat?.combatant?.id ?? "")) this.#open = { id: "", up: String(combat?.combatant?.id ?? "") };
-    return Object.assign(context, { isGM: Boolean(game.user?.isGM), fight: await carouselOf(combat, { large: this.large, open: this.#open.id }) });
+    return Object.assign(context, { isGM: Boolean(game.user?.isGM), fight: await carouselOf(combat, { large: this.large, open: this.#open.id, seat: this.#seat }) });
   }
 
   /**
@@ -184,7 +219,7 @@ export class CarouselApp extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   /**
-   * An attack rolls as its sheet rolls it; a special pays its cost and posts its card.
+   * A hero's attack rolls as their sheet rolls it.
    * @param {Event} _event
    * @param {HTMLElement} target
    */
@@ -192,10 +227,64 @@ export class CarouselApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const actor = CarouselApp.#ours(target)?.actor;
     const item = actor?.items.get(String(target.dataset.item));
     if (!item) return;
-    if (actor.type === "pc") return void (await rollTest(item));
-    const attack = attackOf(item);
-    if (attack) return void (await rollFoeAttack({ actor, ...attack }));
-    await useSpecial(actor, item.id);
+    await rollTest(item);
+  }
+
+  /**
+   * A hero takes a Refresh token for an ability, as beside it on their sheet.
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  static async #onTake(_event, target) {
+    const item = CarouselApp.#ours(target)?.actor?.items.get(String(/** @type {HTMLElement|null} */ (target.closest("[data-item]"))?.dataset.item));
+    if (item) await takeToken(item, boardAsked());
+  }
+
+  /**
+   * Any other ability, picked in the window it opens.
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  static async #onUseAny(_event, target) {
+    const actor = CarouselApp.#ours(target)?.actor;
+    if (actor) await useAny(actor, target.dataset.kind === "generalAbility" ? "generalAbility" : "investigativeAbility");
+  }
+
+  /**
+   * What the foe's card does in play, as on its sheet.
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  static async #onFoe(_event, target) {
+    await playFoe(CarouselApp.#ours(target)?.actor, target);
+  }
+
+  /**
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  static async #onEndEffect(_event, target) {
+    const actor = CarouselApp.#ours(target)?.actor;
+    if (actor) await setEffect(actor, target.closest("[data-entry]")?.getAttribute("data-entry") ?? "", 0);
+  }
+
+  /**
+   * The foe's notes and its fields open in its own window.
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  static async #onSheet(_event, target) {
+    await CarouselApp.#ours(target)?.actor?.sheet?.open(target.dataset.action === "notes" ? "notes" : "edit");
+  }
+
+  /**
+   * The GM aims at a combatant, or no longer: Shift keeps the others aimed at, as Foundry's own targeting does.
+   * @param {PointerEvent} event
+   * @param {HTMLElement} target
+   */
+  static #onAim(event, target) {
+    const token = CarouselApp.#ours(target)?.token?.object;
+    token?.setTarget(!token.isTargeted, { releaseOthers: !event.shiftKey });
   }
 
   /**
@@ -248,6 +337,8 @@ export class CarouselApp extends HandlebarsApplicationMixin(ApplicationV2) {
   /** @override */
   async _onRender(context, options) {
     await super._onRender(context, options);
+    // the fight can end, and the window close, while it draws
+    if (!(/** @type {HTMLElement|null} */ (this.element))) return;
     this.element.hidden = !context.fight;
     this.element.classList.toggle("is-large", this.large);
     this.element.setAttribute("aria-label", t("Label"));
@@ -266,21 +357,27 @@ export class CarouselApp extends HandlebarsApplicationMixin(ApplicationV2) {
       this.#open.id = this.#open.id === c.id || c.id === this.#open.up ? "" : c.id;
       void this.render();
     };
-    // the field's picks: the range to another, the cover and the surprise of the one whose card it is
+    // the field's picks: the cover and the surprise of the one whose card it is
     this.element.onchange = (event) => {
       const el = /** @type {HTMLSelectElement|HTMLInputElement} */ (event.target);
       const of = (/** @type {Element|null} */ x) => String(/** @type {HTMLElement|null} */ (x?.closest("[data-combatant-id]") ?? null)?.dataset.combatantId ?? "");
       const card = of(this.element.querySelector(".is-card"));
-      if (el.dataset.field === "range") void setField({ kind: "range", a: card, b: of(el), n: Number(el.value) });
-      if (el.dataset.field === "cover") void setField({ kind: "cover", a: card, track: String(el.dataset.track), n: Number(el.value) });
+      const who = /** @type {any} */ (game).combat?.combatants.get(card)?.actor;
+      if (who?.type === "npc" && who.isOwner && !el.closest(".sots-range-maps")) return void changed(who, el);
+      if (el.dataset.field === "cover") void setCover(who, el.dataset.track, Number(el.value));
       if (el.dataset.field === "ward") void changeWard({ kind: "left", id: String(el.dataset.ward), n: Number(el.value) });
       if (el.dataset.field === "aid") void setAid(/** @type {any} */ (game).combat?.combatants.get(card), String(el.dataset.aid), Number(el.value));
-      if (el.dataset.field === "surprised") void setField({ kind: "surprised", a: card, n: /** @type {HTMLInputElement} */ (el).checked ? 1 : 0 });
+      if (el.dataset.field === "surprised") void setSurprised(who, /** @type {HTMLInputElement} */ (el).checked);
     };
+    enlivenMaps(this.element, this.#seat, () => void this.render());
+    enlivenOpening(this.element);
     this.element.onclick = pass;
     this.element.ondblclick = pass;
-    // a pointer still over the row as the fight ends: the tracker has no fight to look in
-    this.element.onpointerover = (event) => void (tracker()?.viewed && tracker()._onCombatantHoverIn(event));
+    // a pointer still over the row as the fight ends or the tracker turns to another: it looks only for whom its own fight has
+    this.element.onpointerover = (event) => {
+      const id = /** @type {HTMLElement} */ (event.target).closest?.("[data-combatant-id]")?.getAttribute("data-combatant-id");
+      if (id && tracker()?.viewed?.combatants.has(id)) tracker()._onCombatantHoverIn(event);
+    };
     this.element.onpointerout = (event) => void (tracker()?.viewed && tracker()._onCombatantHoverOut(event));
     Hooks.callAll(/** @type {any} */ (`${MODULE_ID}.carousel`), this);
   }
@@ -291,14 +388,14 @@ const carousel = () => /** @type {any} */ (foundry.applications.instances.get("s
 
 /**
  * Puts the carousel where the scene screen has room for it.
- * @param {{large: boolean, left: number, top: number, right: number}|null} box
+ * @param {{large: boolean, left: number, top: number, right: number, bottom?: number}|null} box bottom: how far down it may reach before it scrolls
  * @returns {number} its lower edge, 0 while no fight is on
  */
 export function placeCarousel(box) {
   const app = carousel();
   if (!app?.rendered || app.element.hidden) return 0;
   if (box) {
-    Object.assign(app.element.style, { left: `${box.left}px`, top: `${box.top}px`, width: `${Math.max(0, box.right - box.left)}px` });
+    Object.assign(app.element.style, { left: `${box.left}px`, top: `${box.top}px`, width: `${Math.max(0, box.right - box.left)}px`, maxHeight: box.bottom ? `${Math.max(0, box.bottom - box.top)}px` : "" });
     if (app.large !== box.large) {
       app.large = box.large;
       void app.render();
@@ -311,7 +408,9 @@ export function registerCarousel() {
   const draw = foundry.utils.debounce(() => void (carousel() ?? new CarouselApp()).render({ force: true }), 50);
   Hooks.once("ready", draw);
   // the tracker redraws on every change to the fight; the carousel follows it
-  for (const hook of ["renderCombatTracker", "updateCombat", "deleteCombat", "combatStart", "targetToken", "updateActor", "updateItem"]) Hooks.on(/** @type {any} */ (hook), draw);
+  for (const hook of ["renderCombatTracker", "updateCombat", "deleteCombat", "combatStart", "targetToken", "updateActor", "updateItem", "createActiveEffect", "updateActiveEffect", "deleteActiveEffect"]) Hooks.on(/** @type {any} */ (hook), draw);
   // so do the rules it offers range, cover and wards by
-  for (const hook of ["createSetting", "updateSetting"]) Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ setting) => void (setting?.key === `${MODULE_ID}.rules` && draw()));
+  // a token turned Friendly or Hostile changes sides
+  Hooks.on("updateToken", (/** @type {any} */ _token, /** @type {any} */ changes) => void ("disposition" in changes && draw()));
+  for (const hook of ["createSetting", "updateSetting"]) Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ setting) => void ([`${MODULE_ID}.rules`, `${MODULE_ID}.${PARTY_POOLS}`].includes(setting?.key) && draw()));
 }

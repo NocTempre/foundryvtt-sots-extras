@@ -1,148 +1,253 @@
 /**
  * Refresh tokens. A foe carries the tokens its stat block gives; when the GM
- * marks it defeated in the combat tracker (or from its sheet), they go into
- * the party's first pool, once per foe. A hero claims tokens from a party
- * pool to refill General pools one for one; a player's claim goes through
- * the GM's client, which keeps the world's pools (relay.mjs).
+ * marks it defeated in the combat tracker (or from its sheet), they go onto
+ * the party's stack, once per foe. The GM adds those for a challenge or a
+ * scene without a fight from the stack's panel (refresh-stack.mjs). A hero
+ * takes one with a click beside a spent General ability, the hero's own first;
+ * the GM's client moves them (relay.mjs), since it keeps the world's pools.
+ * Tokens earned in a chase wait until it ends; when a new scene begins, the GM
+ * says whether those left are discarded.
  */
+import { groupColor, groupOf } from "../sheet/ability-groups.mjs";
+import { boardHead, stackField } from "../sheet/board-parts.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { add } from "../sheet/lists.mjs";
-import { addTokens, changePartyPools, partyPools } from "../sheet/pools.mjs";
+import { changeRefresh, refreshPool, undoTokens } from "../sheet/pools.mjs";
+import { drawStack, leftHtml, stackHtml } from "../sheet/stack.mjs";
+import { inTurn } from "../sheet/writes.mjs";
 import { onRelay, relay } from "../relay.mjs";
 import { chasing } from "./contest.mjs";
+import { namesOf } from "./names.mjs";
+import { given, joined, refilled, released } from "./refresh-math.mjs";
 import { rulesValues } from "./rules.mjs";
+import { isFoe } from "./sides.mjs";
+import { paletteColor } from "./table-store.mjs";
+import { leaveScar } from "./scars.mjs";
+import { change, tell } from "./undo.mjs";
+import { esc, words } from "../text.mjs";
+import { whole } from "../numbers.mjs";
+import { postCard } from "../chat.mjs";
 
 const { DialogV2 } = foundry.applications.api;
-const t = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Refresh.${key}`, data) ?? key;
-const esc = (/** @type {string} */ s) => foundry.utils.escapeHTML(String(s));
-const num = (/** @type {unknown} */ v) => Math.max(0, Math.trunc(Number(v) || 0));
+const t = words("Refresh");
+const TAKES = {};
+/** Where a hero's own tokens are kept: those their true name gave (names.mjs). */
+const OWN = `flags.${MODULE_ID}.names.tokens`;
+
+/** The world's heroes with a player: those at the table. */
+export const heroes = () => /** @type {any[]} */ (game.actors?.contents ?? []).filter((a) => a.type === "pc" && a.hasPlayerOwner);
 
 /**
- * Puts a defeated foe's tokens into the party's first pool, once.
+ * Puts tokens on the party's stack: apart from the others in a chase, until it ends.
+ * @param {number} n
+ * @returns {Promise<import("./undo.mjs").Tokens>} what an Undo takes back
+ */
+async function put(n) {
+  const held = chasing();
+  await changeRefresh((pool) => given(pool, n, held));
+  return { pool: String(refreshPool()?.id), n, ...(held ? { held } : {}) };
+}
+
+/** What a line in the chat adds while tokens wait for the end of a chase. */
+const waits = (/** @type {import("./undo.mjs").Tokens} */ tokens) => (tokens.held ? `<p>${esc(t("Waits"))}</p>` : "");
+
+/**
+ * Puts a defeated foe's tokens on the party's stack, once.
  * @param {any} actor the foe (a token's own actor for an unlinked token)
  */
 export async function awardRefresh(actor) {
   const foe = actor?.getFlag?.(MODULE_ID, "foe") ?? {};
   // a weapon may make a kill worth more (powers.mjs)
-  const n = num(foe.refresh) * Math.max(1, num(foe.reward));
+  const times = Math.max(1, whole(foe.reward));
+  const n = whole(foe.refresh) * times;
   if (!game.user?.isGM || !n || foe.refreshed) return;
-  // a party whose last pool was removed gets one again, so no token is lost
-  if (!partyPools().length) await changePartyPools((pools) => (pools.length ? pools : add("pools", pools, "party", {})));
-  const pool = partyPools()[0];
+  // marked first, so a second press meanwhile gives none
+  const marked = await change(actor, { [`flags.${MODULE_ID}.foe.refreshed`]: true });
+  const tokens = await put(n);
   // what went where, so a reset can take it back
-  await actor.setFlag(MODULE_ID, "foe", { refreshed: true, given: { pool: pool.id, n } });
-  await addTokens(pool.id, n);
-  await foundry.documents.ChatMessage.create(/** @type {any} */ ({
-    speaker: foundry.documents.ChatMessage.getSpeaker({ actor }),
-    content: `<div class="sots-extras sots-refresh-card"><p>${esc(t("Awarded", { name: actor.name, n, pool: pool.name || t("Pool") }))}</p></div>`,
-  }));
+  const changes = [...marked, ...(await change(actor, { [`flags.${MODULE_ID}.foe.given`]: tokens }))];
+  await tell(actor, `<p>${esc(t("Awarded", { name: actor.name, n }))}</p>${times > 1 ? `<p>${esc(t("AwardWorks", { n: whole(foe.refresh), times }))}</p>` : ""}${waits(tokens)}`, { changes, tokens });
 }
 
 /**
- * Undoes a foe's award: its tokens leave the pool they went to (as many as
- * are still there), and the foe may be defeated again.
+ * Undoes a foe's award: its tokens leave the stack (as many as are still
+ * there), and the foe may be defeated again.
  * @param {any} actor the foe
  */
 export async function takeBackRefresh(actor) {
   const foe = actor?.getFlag?.(MODULE_ID, "foe") ?? {};
   if (!game.user?.isGM || !foe.refreshed) return;
-  const pool = partyPools().find((p) => p.id === foe.given?.pool);
-  const n = pool ? Math.min(pool.value, num(foe.given?.n)) : 0;
-  if (n && pool) await addTokens(pool.id, -n);
+  if (foe.given?.pool) await undoTokens(foe.given);
   await actor.setFlag(MODULE_ID, "foe", { refreshed: false, given: null });
-  await foundry.documents.ChatMessage.create(/** @type {any} */ ({
-    speaker: foundry.documents.ChatMessage.getSpeaker({ actor }),
-    content: `<div class="sots-extras sots-refresh-card"><p>${esc(t("TakenBack", { name: actor.name, n, pool: pool?.name || t("Pool") }))}</p></div>`,
-  }));
+  await postCard(actor, `<p>${esc(t("TakenBack", { name: actor.name, n: whole(foe.given?.n) }))}</p>`, { kind: "refresh" });
 }
 
 /**
- * Refills a General ability with up to `n` tokens, no further than its
- * rating: each restores the rules' points, and is spent whole.
- * @param {any} ability
+ * The GM's awards that no foe carries.
+ * @param {"Solved"|"Quiet"} why a challenge met, or a scene without a fight
  * @param {number} n
- * @returns {Promise<{take: number, points: number}>} the tokens it took, and what they gave
+ * @param {Record<string, unknown>} [data] for its words
  */
-export async function refill(ability, n) {
+export async function award(why, n, data = {}) {
+  if (!game.user?.isGM || !whole(n)) return;
+  const tokens = await put(whole(n));
+  await tell(null, `<p>${esc(t(why, { ...data, n: whole(n) }))}</p>${waits(tokens)}`, { tokens });
+}
+
+/** Lets the table use what a chase holds back; once it is over, or when the GM says so. */
+export async function release() {
+  const pool = refreshPool();
+  const n = whole(pool?.held);
+  if (!game.user?.isGM || !n) return;
+  await changeRefresh(released);
+  await tell(null, `<p>${esc(t("Released", { n }))}</p>`);
+}
+
+/** Tokens left on the stack and on the heroes. */
+export const unused = () => {
+  const pool = refreshPool();
+  return whole(pool?.value) + whole(pool?.held) + heroes().reduce((sum, a) => sum + namesOf(a).tokens, 0);
+};
+
+/**
+ * The scene is over: what nobody used is discarded, or kept for the next.
+ * @param {boolean} keep
+ */
+export async function endScene(keep) {
+  const pool = refreshPool();
+  if (!game.user?.isGM) return;
+  await leaveScar(game.scenes?.active);
+  if (!pool) return;
+  const n = unused();
+  if (keep || !n) return void (await changeRefresh(() => ({ ended: false })));
+  /** @type {import("./undo.mjs").Change[]} */
+  const changes = [];
+  for (const actor of heroes()) if (namesOf(actor).tokens) changes.push(...(await change(actor, { [OWN]: 0 })));
+  const gone = whole(pool.value) + whole(pool.held);
+  await changeRefresh(() => ({ value: 0, held: 0, ended: false }));
+  await tell(null, `<p>${esc(t("Discarded", { n }))}</p>`, { changes, ...(gone ? { tokens: { pool: pool.id, n: -gone } } : {}) });
+}
+
+/** How many tokens a hero may take now: their own, and the party's. */
+const there = (/** @type {any} */ actor) => namesOf(actor).tokens + whole(refreshPool()?.value);
+
+/** What an ability's pool holds, as the arithmetic reads it. */
+const poolOf = (/** @type {any} */ ability) => ({ pool: whole(ability?.system?.pool), rating: whole(ability?.system?.rating) });
+
+/** Whether tokens can refill this: a spent General pool, never Health or Morale. */
+const spent = (/** @type {any} */ ability) => ability?.type === "generalAbility" && !ability.system.linkToResource && poolOf(ability).pool < poolOf(ability).rating;
+
+/**
+ * The button beside an ability that takes a token; none where there is nothing to refill or nothing to take.
+ * @param {any} ability
+ * @returns {{points: number, color: string, label: string}|null}
+ */
+export function takeShown(ability) {
+  if (!spent(ability) || !ability.isOwner) return null;
+  const { points } = refilled(poolOf(ability), Math.min(1, there(ability.parent)), rulesValues().refreshRate);
+  return points ? { points, color: paletteColor("refresh"), label: t("Take", { ability: ability.name, points }) } : null;
+}
+
+/**
+ * A click beside an ability: one token, or a window for how many and what they give.
+ * @param {any} ability
+ * @param {boolean} asked whether the window was
+ */
+export async function takeToken(ability, asked) {
+  if (!spent(ability) || !ability.isOwner) return;
+  const got = asked ? await askTake(ability) : { n: 1 };
+  if (got) await relay("take", { item: ability.uuid, ...got });
+}
+
+/**
+ * How many tokens go into an ability, and the points they give.
+ * @param {any} ability
+ * @returns {Promise<{n: number, points?: number}|null>} points: only where they were typed over the rules'
+ */
+async function askTake(ability) {
   const rate = rulesValues().refreshRate;
-  const was = num(ability.system.pool);
-  const take = typeof rate === "number" && rate >= 1 ? Math.min(num(n), Math.ceil(Math.max(0, num(ability.system.rating) - was) / rate)) : 0;
-  if (!take) return { take: 0, points: 0 };
-  const now = Math.min(num(ability.system.rating), was + take * Number(rate));
-  await ability.update({ "system.pool": now });
-  return { take, points: now - was };
-}
-
-/**
- * Takes up to `n` tokens from a pool into a hero's General ability, no
- * further than its rating; runs on the GM's client.
- * @param {{pool: string, item: string, n: number}} claim the pool's id, the ability's uuid, how many
- */
-async function claim({ pool, item, n }) {
-  const ability = /** @type {any} */ (foundry.utils.fromUuidSync(String(item)));
-  const from = partyPools().find((p) => p.id === pool);
-  if (!ability || ability.type !== "generalAbility" || !from) return;
-  const { take, points } = await refill(ability, Math.min(num(n), from.value));
-  if (!take) return;
-  await addTokens(from.id, -take);
-  await foundry.documents.ChatMessage.create(/** @type {any} */ ({
-    speaker: foundry.documents.ChatMessage.getSpeaker({ actor: ability.parent }),
-    content: `<div class="sots-extras sots-refresh-card"><p>${esc(t("Claimed", { name: ability.parent?.name ?? "", n: take, pool: from.name || t("Pool"), ability: ability.name, points }))}</p></div>`,
-  }));
-}
-
-/**
- * Asks which General ability to refill from a party pool, and by how much.
- * @param {any} actor the hero
- * @param {string} poolId
- */
-export async function claimRefresh(actor, poolId) {
-  const pool = partyPools().find((p) => p.id === poolId);
-  const got = await askClaim(actor, pool?.name || t("Pool"), pool?.value ?? 0);
-  if (pool && got) await relay("claim", { pool: pool.id, ...got });
-}
-
-/**
- * The claim itself: which ability, and how many of the tokens there are.
- * @param {any} actor
- * @param {string} name the pool's
- * @param {number} most
- * @returns {Promise<{item: string, n: number}|null>}
- */
-export async function askClaim(actor, name, most) {
-  if (typeof rulesValues().refreshRate !== "number") {
-    ui.notifications?.info(t("NoRate"));
-    return null;
-  }
-  if (chasing()) {
-    ui.notifications?.info(t("Held"));
-    return null;
-  }
-  const abilities = (actor?.items ?? []).filter((/** @type {any} */ i) => i.type === "generalAbility" && !i.system.linkToResource && num(i.system.pool) < num(i.system.rating));
-  if (!most || !abilities.length) {
-    ui.notifications?.info(t("Nothing"));
-    return null;
-  }
+  const { pool, rating } = poolOf(ability);
+  const most = refilled(poolOf(ability), there(ability.parent), rate).take;
+  if (!most) return null;
+  const byRules = (/** @type {unknown} */ n) => refilled(poolOf(ability), whole(n), rate).points;
+  const color = paletteColor("refresh");
   const got = /** @type {any} */ (await DialogV2.prompt(/** @type {any} */ ({
-    window: { title: t("ClaimTitle", { pool: name }) },
-    classes: ["sots-extras", "sots-roll-dialog"],
-    content: `<div class="form-group"><label>${esc(t("Ability"))}</label><select name="item">${abilities.map((/** @type {any} */ i) => `<option value="${esc(i.uuid)}">${esc(i.name)} (${num(i.system.pool)}/${num(i.system.rating)})</option>`).join("")}</select></div>
-<div class="form-group"><label>${esc(t("Tokens"))}</label><input name="n" type="number" min="1" max="${most}" step="1" value="1"></div>`,
-    ok: { label: t("Claim"), callback: (/** @type {any} */ _e, /** @type {any} */ button) => Object.fromEntries(new FormData(button.form).entries()) },
+    window: { title: t("TakeTitle", { ability: ability.name }) },
+    classes: ["sots-extras", "sots-roll-dialog", "sots-board", "sots-take-board"],
+    content: `${boardHead({ name: ability.name, who: ability.parent?.name ?? "", category: groupOf(ability) })}
+<div class="sots-points"${color ? ` style="--sots-extras-dot: ${esc(color)}"` : ""}><b>${esc(t("Tokens"))}</b><span class="sots-stack-left">${leftHtml(most, 1)}</span>${stackHtml({ name: t("Tokens"), value: 1, min: 1, max: most, input: 'name="n"', pile: "data-roll-now" })}</div>
+${stackField({ name: "points", label: t("Points"), value: 0, max: rating - pool, color: groupColor(groupOf(ability)) })}<p class="hint" data-says></p>`,
+    render: (/** @type {any} */ _e, /** @type {any} */ dialog) => {
+      const form = /** @type {HTMLFormElement} */ (dialog.element.querySelector("form"));
+      const field = (/** @type {string} */ name) => /** @type {HTMLInputElement} */ (form.elements.namedItem(name));
+      let typed = false;
+      const follow = (/** @type {Event} */ event) => {
+        if (event.target === field("points")) typed = field("points").value !== "";
+        const rules = byRules(field("n").value);
+        if (!typed) { field("points").value = String(rules); drawStack(field("points")); }
+        const to = Math.min(rating, pool + whole(field("points").value));
+        const says = form.querySelector("[data-says]");
+        if (says) says.textContent = t("Works", { n: whole(field("n").value), rate: String(rate), rules, ability: ability.name, from: pool, to, rating });
+      };
+      form.addEventListener("input", follow);
+      follow(new Event("open"));
+    },
+    ok: { label: t("TakeOk"), callback: (/** @type {any} */ _e, /** @type {any} */ button) => Object.fromEntries(new FormData(button.form).entries()) },
     rejectClose: false,
   })));
-  return got ? { item: String(got.item), n: num(got.n) } : null;
+  return got ? { n: whole(got.n), ...(got.points === "" || whole(got.points) === byRules(got.n) ? {} : { points: whole(got.points) }) } : null;
+}
+
+/**
+ * Moves tokens into an ability, on the GM's client: the hero's own first, then
+ * the party's. Takes for one ability, one after another, are one line in the chat.
+ * @param {{item: string, n: number, points?: number}} asked points: where they were typed over the rules'
+ */
+async function take({ item, n, points: typed }) {
+  const ability = /** @type {any} */ (foundry.utils.fromUuidSync(String(item)));
+  const actor = ability?.parent;
+  if (!spent(ability)) return;
+  const byRules = refilled(poolOf(ability), Math.min(whole(n), there(actor)), rulesValues().refreshRate);
+  const { pool, rating } = poolOf(ability);
+  const points = typeof typed === "number" ? Math.min(whole(typed), rating - pool) : byRules.points;
+  if (!byRules.take || !points) return;
+  const own = Math.min(byRules.take, namesOf(actor).tokens);
+  const shared = byRules.take - own;
+  const changes = await change(ability, { "system.pool": pool + points });
+  if (own) changes.push(...(await change(actor, { [OWN]: namesOf(actor).tokens - own })));
+  const from = refreshPool();
+  if (shared) await changeRefresh((p) => ({ value: p.value - shared }));
+  const last = /** @type {any} */ (game.messages?.contents.at(-1));
+  const before = last?.getFlag(MODULE_ID, "took");
+  const undo = last?.getFlag(MODULE_ID, "undo");
+  const more = before?.item === ability.uuid && undo && !undo.done ? before : null;
+  const took = { item: ability.uuid, own: whole(more?.own) + own, shared: whole(more?.shared) + shared, points: whole(more?.points) + points };
+  const tokens = took.shared ? { pool: String(from?.id), n: -took.shared } : null;
+  const parts = [...(took.shared ? [t("FromStack", { n: took.shared })] : []), ...(took.own ? [t("FromOwn", { n: took.own })] : [])].join(", ");
+  const html = `<p>${esc(t("Took", { name: actor.name, n: took.own + took.shared, ability: ability.name, points: took.points, now: pool + points, rating }))}</p><p>${esc(parts)}</p>`;
+  if (!more) return void (await tell(actor, html, { changes, tokens, flags: { took } }));
+  await last.update({ content: `<div class="sots-extras sots-band-card">${html}</div>`, [`flags.${MODULE_ID}.took`]: took, [`flags.${MODULE_ID}.undo`]: { ...undo, changes: joined(undo.changes, changes), tokens } });
+}
+
+/** A new scene has begun: with tokens left from the one before, the stack's panel asks the GM about them. */
+async function sceneBegan() {
+  if (unused()) await changeRefresh(() => ({ ended: true }));
 }
 
 export function registerRefresh() {
-  onRelay("claim", (/** @type {any} */ data, /** @type {string} */ userId) => {
+  onRelay("take", (/** @type {any} */ data, /** @type {string} */ userId) => {
     const user = game.users?.get(userId);
     const ability = /** @type {any} */ (foundry.utils.fromUuidSync(String(data?.item)));
-    if (!user || !ability?.parent?.testUserPermission(user, "OWNER")) return;
-    return claim(data);
+    if (user && ability?.parent?.testUserPermission(user, "OWNER")) return inTurn(TAKES, () => take(data));
   });
-  // the GM marks a combatant defeated: its tokens go to the party
+  // the GM marks a foe defeated: its tokens go to the party. An ally who falls gives none, nor a foe who fled
   Hooks.on("updateCombatant", (/** @type {any} */ combatant, /** @type {any} */ changes, /** @type {any} */ _options, /** @type {string} */ userId) => {
-    if (changes?.defeated === true && userId === game.user?.id && combatant.actor?.type === "npc") void awardRefresh(combatant.actor);
+    if (changes?.defeated === true && combatant.getFlag(MODULE_ID, "left") !== "fled" && userId === game.user?.id && isFoe(combatant)) void awardRefresh(combatant.actor);
+  });
+  Hooks.on("updateScene", (/** @type {any} */ _scene, /** @type {any} */ changes) => {
+    if (changes.active === true && game.users?.activeGM?.isSelf) void sceneBegan();
+  });
+  // a chase that is over, or put away, holds nothing back
+  Hooks.on("updateSetting", (/** @type {any} */ setting) => {
+    if (setting.key === `${MODULE_ID}.contest` && game.users?.activeGM?.isSelf && !chasing()) void release();
   });
 }

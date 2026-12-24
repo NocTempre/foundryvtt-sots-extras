@@ -18,11 +18,15 @@ import { expect } from "./fixtures.mjs";
  */
 export async function stageFight(gm, player, name, people) {
   const playerId = await player.evaluate(() => /** @type {any} */ (game).user.id);
-  const was = await gm.evaluate(() => ({ scene: /** @type {any} */ (game).scenes.active?.id ?? null, settings: Object.fromEntries(["rules", "stage", "dashboard"].map((k) => [k, /** @type {any} */ (game).settings.get("sots-extras", k)])) }));
+  const was = await gm.evaluate(() => ({ scene: /** @type {any} */ (game).scenes.active?.id ?? null, settings: Object.fromEntries(["rules", "stage", "dashboard", "foeSeen", "partyPools"].map((k) => [k, /** @type {any} */ (game).settings.get("sots-extras", k)])) }));
   const ids = await gm.evaluate(async ([name, user, people]) => {
     const F = /** @type {any} */ (foundry);
     const g = /** @type {any} */ (game);
     await g.settings.set("sots-extras", "rules", {});
+    // what these specs read is the numbers; unseen.spec.mjs has what a player is not shown
+    await g.settings.set("sots-extras", "foeSeen", "all");
+    // a table left on its map or its board would have that over the fight
+    await g.settings.set("sots-extras", "stage", { ...g.settings.get("sots-extras", "stage"), mode: "stage" });
     const actors = /** @type {Record<string, string>} */ ({});
     for (const p of /** @type {any[]} */ (people)) {
       const actor = await F.documents.Actor.create({ name: `${name} ${p.key}`, type: p.type, system: p.system ?? {}, flags: p.flags ?? {}, ownership: { default: 0, ...(p.own ? { [String(user)]: 3 } : {}) }, items: p.type === "npc" ? p.items ?? [] : [] });
@@ -50,15 +54,51 @@ export async function stageFight(gm, player, name, people) {
     const byKey = (/** @type {any[]} */ docs, /** @type {string} */ k) => Object.fromEntries(/** @type {any[]} */ (people).map((p) => [p.key, of(docs, p.key)[k]]));
     return { scene: scene.id, book: book.id, combat: combat.id, actors, turns: byKey(turns, "id"), tokens: byKey(tokens, "uuid") };
   }, /** @type {const} */ ([name, playerId, people]));
+  const made = { ...ids, was };
+  try {
+    await seeFight(gm, player, ids.scene, people.length);
+  } catch (e) {
+    // a fight that never came on screen is not left for the next spec to find
+    await strikeFight(gm, player, made).catch(() => {});
+    throw e;
+  }
+  return made;
+}
+
+/**
+ * The GM gives a fight's first turn: from its steps, or from the card where there are none.
+ * @param {Page} gm
+ * @param {string} name
+ */
+export async function giveFirst(gm, name) {
+  const steps = gm.locator("#sots-extras-carousel .sots-opening");
+  const card = gm.locator("#sidebar #chat .chat-message .sots-pass-card [data-sots-pass]:enabled", { hasText: name }).last();
+  await expect(steps.or(card).first()).toBeAttached();
+  if (!(await steps.count())) return card.click();
+  await steps.locator("[data-open-do=step][data-n='2']").first().click();
+  await steps.locator("[data-open-do=first]", { hasText: name }).first().click();
+  await steps.locator("[data-open-do=start]").click();
+  await expect(steps).toHaveCount(0);
+}
+
+/**
+ * Both seats look at the fight, with nothing over it.
+ * @param {Page} gm
+ * @param {Page} player
+ * @param {string} scene
+ * @param {number} turns
+ */
+async function seeFight(gm, player, scene, turns) {
   for (const page of [gm, player]) {
     // what Foundry and the system ask of a new world is not over the fight
     await page.evaluate(async () => { const F = /** @type {any} */ (foundry); for (const app of [...F.applications.instances.values()]) if (app instanceof F.applications.api.DocumentSheetV2 || app instanceof F.applications.api.DialogV2) await app.close(); });
-    await page.waitForFunction((id) => /** @type {any} */ (globalThis).canvas.ready && /** @type {any} */ (globalThis).canvas.scene?.id === id, ids.scene);
-    await expect(page.locator("#sots-extras-carousel .sots-carousel-turn")).toHaveCount(people.length);
+    await page.waitForFunction((id) => /** @type {any} */ (globalThis).canvas.ready && /** @type {any} */ (globalThis).canvas.scene?.id === id, scene);
+    await expect(page.locator("#sots-extras-carousel .sots-carousel-turn")).toHaveCount(turns);
     await expect(page.locator("#sots-extras-carousel.is-large")).toBeVisible();
+    // with tokens left over, the scene's window comes after the scene: they are kept, or it asks again at the next one earned
+    if (await page.evaluate(async () => Boolean(/** @type {any} */ (game).user.isGM && (await import(new URL("/modules/sots-extras/scripts/rules/refresh.mjs", location.href).href)).unused()))) await page.locator("#sots-extras-refresh-panel").waitFor({ timeout: 3000 }).then(() => page.evaluate(async () => { await (await import(new URL("/modules/sots-extras/scripts/rules/refresh.mjs", location.href).href)).endScene(true); await /** @type {any} */ (foundry).applications.instances.get("sots-extras-refresh-panel")?.close(); })).catch(() => {});
     await page.evaluate(() => { const ui = /** @type {any} */ (globalThis).ui; ui.sidebar.expand?.(); ui.sidebar.changeTab("chat", "primary"); });
   }
-  return { ...ids, was };
 }
 
 /**
@@ -83,8 +123,33 @@ export async function strikeFight(gm, player, ids) {
     const g = /** @type {any} */ (game);
     await g.scenes.get(got.scene)?.delete();
     await g.journal.get(got.book)?.delete();
-    for (const id of Object.values(got.actors)) await g.actors.get(id)?.delete();
+    for (const id of Object.values(got.actors)) {
+      const actor = g.actors.get(id);
+      // a hero who was given something has a journal that says so
+      await g.journal.find((/** @type {any} */ j) => j.uuid === actor?.getFlag("sots-extras", "journal"))?.delete();
+      await actor?.delete();
+    }
   }, ids);
+}
+
+/**
+ * Drags a coin of the range maps onto a column or another coin.
+ * @param {Page} page
+ * @param {import("@playwright/test").Locator} coin
+ * @param {import("@playwright/test").Locator} to
+ */
+export async function dragCoin(page, coin, to) {
+  // the maps are drawn again as the rules arrive, which takes the coin from under the pointer
+  await expect(() => coin.scrollIntoViewIfNeeded({ timeout: 2000 })).toPass({ timeout: 15_000 });
+  const face = coin.locator(".sots-carousel-face");
+  await face.hover();
+  await page.mouse.down();
+  // a column by its name: whoever stands in it is a place to drop a coin too
+  const onto = to.locator((await to.getAttribute("data-map-coin")) ? ".sots-carousel-face" : "h4");
+  const box = await onto.boundingBox();
+  if (!box) throw new Error("nowhere to drop the coin");
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 6 });
+  await page.mouse.up();
 }
 
 /**
@@ -97,3 +162,20 @@ export const aimAt = async (page, uuid) => {
   await page.waitForFunction(() => /** @type {any} */ (globalThis).canvas.tokens.placeables.every((/** @type {any} */ x) => x.targetArrows));
   await page.evaluate((id) => { for (const x of /** @type {any} */ (globalThis).canvas.tokens.placeables) x.setTarget(x.document.uuid === id, { releaseOthers: false }); }, uuid);
 };
+
+/** What is Best in Life?, four made-up answers for a hero, and what one adds to a roll. */
+export const giveBest = (/** @type {import("@playwright/test").Page} */ gm, /** @type {string} */ hero) =>
+  gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).setFlag("sots-extras", "sheet", { best: ["Plum brandy", "A quiet stair", "Fresh ink", "Old maps"].map((text, i) => ({ id: `best${i}`, text, mark: false })) }), hero);
+
+/**
+ * The results a hero rolled whose card lacks the one icon for What is Best in Life?, the cards with no die that offer it, and all that were looked at.
+ * @param {import("@playwright/test").Page} page a seat that owns the hero
+ */
+export const withoutBest = (page) =>
+  page.evaluate(() => {
+    const rolled = /** @type {any} */ (game).messages.contents.filter((/** @type {any} */ m) => m.rolls[0]?.dice.length && m.isOwner && m.speakerActor?.type === "pc");
+    const bare = rolled.filter((/** @type {any} */ m) => document.querySelectorAll(`#sidebar .chat-message[data-message-id="${m.id}"] .sots-best-icon`).length !== 1);
+    const dry = /** @type {any} */ (game).messages.contents.filter((/** @type {any} */ m) => !m.rolls[0]?.dice.length && document.querySelector(`#sidebar .chat-message[data-message-id="${m.id}"] .sots-best-icon`));
+    const say = (/** @type {any} */ m) => m.system?.abilityName || m.flavor || m.id;
+    return { seen: rolled.map(say), bare: bare.map(say), dry: dry.map(say) };
+  });

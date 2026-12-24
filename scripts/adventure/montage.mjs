@@ -8,16 +8,14 @@
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { listOf } from "./beats.mjs";
 import { MONTAGE, montageTurns } from "./scene-flag.mjs";
+import { playerName } from "./scene-names.mjs";
+import { esc, words } from "../text.mjs";
 
 /** @typedef {{who: string[], said: string[]}} Round whose turn each part is, by the hero's id, empty for the GM; and what was said */
 
 const TURNS = ["threat", "worse", "solved"];
 
-/**
- * @param {string} key
- * @param {Record<string, string>} [data]
- */
-const t = (key, data) => game.i18n?.format(`SOTS-EXTRAS.Montage.${key}`, data) ?? key;
+const t = words("Montage");
 
 /**
  * @param {any} scene
@@ -82,8 +80,7 @@ export const editTurn = (scene, at, turn, key, value) => keep(scene, roundsOf(sc
 export async function askTurn(scene, at, turn) {
   const round = roundsOf(scene)[at];
   if (!round) return;
-  const esc = (/** @type {string} */ s) => foundry.utils.escapeHTML(s);
   const name = String(game.actors?.get(round.who[turn])?.name ?? t("Gm"));
   const before = round.said.slice(0, turn).filter(Boolean).map((s) => `<blockquote>${esc(s)}</blockquote>`).join("");
-  await foundry.documents.ChatMessage.create(/** @type {any} */ ({ speaker: { alias: String(scene.name) }, content: `<div class="sots-extras sots-montage-ask">${before}<p>${esc(t(`Ask.${TURNS[turn]}`, { name }))}</p></div>` }));
+  await foundry.documents.ChatMessage.create(/** @type {any} */ ({ speaker: { alias: playerName(scene) }, content: `<div class="sots-extras sots-montage-ask">${before}<p>${esc(t(`Ask.${TURNS[turn]}`, { name }))}</p></div>` }));
 }

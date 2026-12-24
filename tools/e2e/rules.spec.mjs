@@ -18,11 +18,17 @@ test("the GM sets and clears rules values from the form", async ({ gm }) => {
     });
     const app = gm.locator("#sots-extras-rules");
     await expect(app.locator("input[name=critMargin]")).toHaveValue("9");
-    await expect(app.locator("fieldset")).toHaveCount(40);
+    // a box for each group of values and for each table
+    const boxes = await gm.evaluate(async () => {
+      const { RULES } = await import(new URL("/modules/sots-extras/scripts/rules/schema.mjs", location.href).href);
+      const { TABLES } = await import(new URL("/modules/sots-extras/scripts/rules/table-store.mjs", location.href).href);
+      return new Set(RULES.map((/** @type {any} */ r) => r.group)).size + Object.keys(TABLES).length;
+    });
+    await expect(app.locator("fieldset")).toHaveCount(boxes);
     await expect(app.locator(".sots-rules-page").first()).toHaveText(/p\. \d+/);
     // a band's name, once kept, stands in its labels; a band with none is named plainly
-    await expect(app.locator("label[for=sots-rules-healthLasting]")).toContainText("Bruised");
-    await expect(app.locator("label[for=sots-rules-moraleLasting]")).toContainText("the second band");
+    await expect(app.locator(".form-group label[for=sots-rules-healthLasting]")).toContainText("Bruised");
+    await expect(app.locator(".form-group label[for=sots-rules-moraleLasting]")).toContainText("the second band");
     // a fixed table names its rows and neither adds nor removes one; a cell a row has none of is empty
     const health = app.locator(".sots-table[data-table=healthBands]");
     await expect(health.locator("tbody th")).toHaveCount(4);

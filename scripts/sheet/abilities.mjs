@@ -9,7 +9,7 @@
  * one keeper of the printed names and roles): the sheets, the rules, the
  * importer and the unit tests all read it.
  */
-import { CHOOSES_TRACK, CORRUPTION, GENERAL, INVESTIGATIVE, TRACKS, keyOf, roleFrom } from "./layout.mjs";
+import { CHOOSES_TRACK, CORRUPTION, GENERAL, INVESTIGATIVE, TEACHES, TRACKS, keyOf, roleFrom } from "./layout.mjs";
 
 /** @typedef {"health"|"morale"} Track */
 /** @typedef {"investigative"|"general"|"track"} Kind */
@@ -23,15 +23,16 @@ import { CHOOSES_TRACK, CORRUPTION, GENERAL, INVESTIGATIVE, TRACKS, keyOf, roleF
  * @property {boolean} [combat] whether it is an attack ability
  * @property {Track[]} [hurts] the tracks its attacks hurt
  * @property {Track} [heals] the track it restores
- * @property {"dodge"|"heal"} [talentUse] what using its Talent does
+ * @property {"dodge"|"heal"|"pocket"} [talentUse] what using its Talent does
  * @property {boolean} [dodgeable] whether its hits can be dodged
  * @property {boolean} [corruption] whether its pool is the hero's Corruption
+ * @property {boolean} [languages] whether its ranks bring languages
  * @property {boolean} [choose] whether its hero picks Health or Morale for it
  */
 
 /** @type {Ability[]} */
 export const ABILITIES = [
-  ...INVESTIGATIVE.flatMap((g) => g.abilities.map((name) => ({ key: keyOf(name), name, kind: /** @type {Kind} */ ("investigative"), group: g.group, ...(name === CORRUPTION ? { corruption: true } : {}), ...(CHOOSES_TRACK.includes(name) ? { choose: true } : {}) }))),
+  ...INVESTIGATIVE.flatMap((g) => g.abilities.map((name) => ({ key: keyOf(name), name, kind: /** @type {Kind} */ ("investigative"), group: g.group, ...(name === CORRUPTION ? { corruption: true } : {}), ...(TEACHES.includes(name) ? { languages: true } : {}), ...(CHOOSES_TRACK.includes(name) ? { choose: true } : {}) }))),
   ...GENERAL.map(({ name, ...roles }) => ({ key: keyOf(name), name, kind: /** @type {Kind} */ ("general"), group: "General", ...roles })),
   ...TRACKS.map(({ name, key }) => ({ key, name, kind: /** @type {Kind} */ ("track"), group: name })),
 ];
@@ -95,12 +96,31 @@ export function birthFlags(data) {
 export const defaultRole = (key) => roleFrom(ability(key) ?? {});
 
 /**
- * What an ability item does in the rules: the role it keeps in its flags,
- * set at its birth and edited by the GM. Never read from its name or key.
+ * The role an ability item keeps in its flags, set at its birth and edited by
+ * the GM. Never read from its name or key.
  * @param {any} item
  * @param {string} moduleId
  * @returns {import("./layout.mjs").Role}
  */
-export const roleOf = (item, moduleId) => roleFrom(item?.flags?.[moduleId]?.role);
+export const storedRole = (item, moduleId) => roleFrom(item?.flags?.[moduleId]?.role);
 
+/** @type {(item: any, role: import("./layout.mjs").Role) => import("./layout.mjs").Role} */
+let limit = (_item, role) => role;
 
+/** Lets the optional rules say what of its role an item may use now (options.mjs). */
+export const limitRoles = (/** @type {typeof limit} */ by) => void (limit = by);
+
+/**
+ * What an ability item does in the rules now: its stored role, less what an
+ * optional rule takes from it.
+ * @param {any} item
+ * @param {string} moduleId
+ * @returns {import("./layout.mjs").Role}
+ */
+export const roleOf = (item, moduleId) => limit(item, storedRole(item, moduleId));
+
+/** An actor's General abilities, Health and Morale aside. */
+export const generalsOf = (/** @type {any} */ actor) => /** @type {any[]} */ ([...actor.items]).filter((i) => i.type === "generalAbility" && !i.system.linkToResource);
+
+/** The same by name. */
+export const generalsByName = (/** @type {any} */ actor) => generalsOf(actor).sort((a, b) => a.name.localeCompare(b.name));

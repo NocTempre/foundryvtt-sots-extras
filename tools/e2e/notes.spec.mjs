@@ -1,7 +1,8 @@
 /**
  * An ability's note on the player's seat: a new hero's abilities link to the
  * pages of the abilities journal the importer writes (made up here, with a
- * made-up note), read on hover by a player who owns only their hero. A page
+ * made-up note), read on hover by a player who owns only their hero. The GM
+ * rewrites what an ability covers on its page, and the player reads that. A page
  * dropped on the player's own ability links that one. What the spec made is
  * deleted after.
  */
@@ -10,7 +11,7 @@ import { expect, test } from "./fixtures.mjs";
 const HERO = "sots-extras notes hero";
 const JOURNAL = "sots-extras notes journal";
 
-test("a player hovering an ability's name reads its note", async ({ gm, player }) => {
+test("a player hovering an ability's name reads its note", { tag: ["@core.224.8"] }, async ({ gm, player }) => {
   const playerId = await player.evaluate(() => String(/** @type {any} */ (game).user.id));
   try {
     await gm.evaluate(async ([hero, journal, id]) => {
@@ -36,6 +37,23 @@ test("a player hovering an ability's name reads its note", async ({ gm, player }
     }, HERO);
     await player.locator(".sots-hero .sots-row", { hasText: "Charm" }).locator(".sots-name").hover();
     await expect(player.locator("#tooltip.sots-note-tip")).toHaveText("Made-up note on charm.");
+    // the GM changes what it covers: the page is edited by hand, and the hover says so
+    await player.mouse.move(0, 0);
+    await gm.evaluate((journal) => void /** @type {any} */ (game).journal.getName(journal).pages.getName("Charm").sheet.render({ force: true }), JOURNAL);
+    const page = gm.locator(".application", { has: gm.locator("prose-mirror[name='text.content']") }).last();
+    await page.locator(".ProseMirror").click();
+    await gm.keyboard.press("Control+a");
+    await gm.keyboard.type("Charm covers made-up geese too.");
+    await page.locator("footer.form-footer button[type=submit]").click();
+    await expect.poll(() => player.evaluate((journal) => /** @type {any} */ (game).journal.getName(journal).pages.getName("Charm").text.content, JOURNAL)).toContain("made-up geese");
+    await page.locator(".window-header button[data-action=close]").click();
+    await expect(page).toHaveCount(0);
+    // the open sheet draws itself again; a hover before it has is tried once more
+    await expect(async () => {
+      await player.mouse.move(0, 0);
+      await player.locator(".sots-hero .sots-row", { hasText: "Charm" }).locator(".sots-name").hover();
+      await expect(player.locator("#tooltip.sots-note-tip")).toHaveText("Charm covers made-up geese too.", { timeout: 1500 });
+    }).toPass({ timeout: 15_000 });
     // the player's own ability takes the page dropped on its row
     await player.evaluate((hero) => /** @type {any} */ (game).actors.getName(hero).createEmbeddedDocuments("Item", [{ name: "Knife throwing", type: "generalAbility", system: { categoryId: "General", rating: 1, pool: 1 } }]), HERO);
     const knife = player.locator(".sots-hero .sots-grow-row", { hasText: "Knife throwing" });

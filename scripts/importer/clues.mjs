@@ -5,6 +5,7 @@
  * the blocks the adventure flow gives, so it needs no page positions of its
  * own. Pure, so the unit tests check it without Foundry.
  */
+import { countIn, perHeroIn } from "../rules/muster-math.mjs";
 
 /** @typedef {import("./adventure.mjs").Block} Block */
 /**
@@ -14,6 +15,7 @@
  * @property {string} core the tag that marks a core clue; a condition printed inside it is group 1
  * @property {string} ally an Allegiance that finds a clue, before its name
  * @property {string} [follow] the bullet glyph of a follow-up clue, where the book prints one of its own
+ * @property {string} [path] how a GM note says where a clue leads: the scene's number in group 1, and in group 2 the number of a beat in it
  * @property {string} any every ability of a group finds it, the group's name in group 1
  * @property {Record<string, string>} [aliases] other names the book prints for an ability, each with the sheet's name
  * @property {string[]} [wild] abilities, by name, that find a core clue in any scene
@@ -32,9 +34,19 @@
  * @property {string} [gm] the book's notes for the GM, kept out of what players see
  * @property {string} [note] a condition the book puts on finding it
  * @property {string} [after] the clue it follows from
+ * @property {string[]} [also] other clues that open it too
+ * @property {string[]} [must] those of `after` and `also` that are mandatory
+ * @property {number} [need] how many of the others open it; 1 while unset
+ * @property {string} [lead] what the table is told freely, that says there is something to ask about
+ * @property {number} [rank] the rating an ability needs to find it; 1 while unset
+ * @property {string} [fact] a name shared by clues that teach the same thing: finding one settles the others
+ * @property {number[]} [scenes] the scenes it leads to, by number
+ * @property {string[]} [beats] the beats it leads to, by id
+ * @property {boolean|null} [showSkills] whether players see what finds it; null goes by the table's setting
+ * @property {boolean|null} [showCore] whether players see it is core; null goes by the table's setting
  */
-/** @typedef {{title: string, clues: Clue[], note?: string, place?: boolean}} Section a beat: its heading, its clues and the prose under it for the GM; place: a room or the like, gone to in any order */
-/** @typedef {{n: number, title: string, from: number, sections: Section[], revelation?: string}} TypedScene the scene's number, title, first page, clues and what it reveals */
+/** @typedef {{title: string, clues: Clue[], note?: string, place?: boolean, montage?: boolean}} Section a beat: its heading, its clues and the prose under it for the GM; place: a room or the like, gone to in any order; montage: told round the table */
+/** @typedef {{n: number, title: string, from: number, sections: Section[], revelation?: string, fights?: {title: string, foes: string[]}[]}} TypedScene the scene's number, title, first page, clues and what it reveals, and the foes whose stat blocks stand in it, by the beat they stand in */
 
 /**
  * An ability's name as a pattern: case, the kind of apostrophe, a dropped
@@ -168,6 +180,11 @@ export function typedScenes(blocks, abilities, patterns, foes = []) {
     if (!current || current.n < 0) continue;
     // a sidebar's heading (below a section's level) does not split the section's clues
     if (b.level > 2 || foes.some((f) => b.text.startsWith(f))) {
+      const foe = foes.find((f) => f === b.text);
+      const title = current.sections.at(-1)?.title ?? current.title;
+      const fight = current.fights?.find((f) => f.title === title);
+      if (foe && fight) fight.foes.push(foe);
+      else if (foe) (current.fights ??= []).push({ title, foes: [foe] });
       aside = true;
       among &&= b.level > 2;
       continue;
@@ -178,7 +195,7 @@ export function typedScenes(blocks, abilities, patterns, foes = []) {
     }
     if (b.level > 0) {
       among = Boolean(places?.within.test(b.text));
-      current.sections.push({ title: b.text, clues: [] });
+      current.sections.push({ title: b.text, clues: [], ...(/\bmontage\b/i.test(b.text) ? { montage: true } : {}) });
       parent = null;
       aside = false;
       reveal = Boolean(revelation?.test(b.text));
@@ -231,7 +248,31 @@ export function typedScenes(blocks, abilities, patterns, foes = []) {
     }
   }
   for (const s of kept) for (const x of s.sections) for (const clue of x.clues) if (clue.after) clue.after = ids.get(clue.after) ?? clue.after;
+  const { path } = patterns;
+  if (path) for (const s of kept) for (const x of s.sections) for (const clue of x.clues) Object.assign(clue, pathsOf(clue, s, kept, path));
   return kept;
+}
+
+/**
+ * A beat's id as an import gives it: its place among the scene's beats.
+ * @param {number} i
+ */
+export const beatId = (i) => `b${i + 1}`;
+
+/**
+ * Where a clue's GM note says it leads, for the clue to hold as links the GM
+ * may change: another scene the book has, or a beat of the clue's own scene.
+ * @param {Clue} clue
+ * @param {TypedScene} scene the clue's scene
+ * @param {TypedScene[]} scenes
+ * @param {string} path the book's pattern
+ * @returns {{scenes?: number[], beats?: string[]}}
+ */
+function pathsOf(clue, scene, scenes, path) {
+  const said = [...(clue.gm ?? "").matchAll(new RegExp(path, "gi"))].map((m) => ({ n: Number(m[1]), beat: m[2] }));
+  const to = [...new Set(said.map((x) => x.n))].filter((n) => n !== scene.n && scenes.some((s) => s.n === n));
+  const at = said.filter((x) => x.n === scene.n && x.beat).map((x) => scene.sections.findIndex((y) => y.title.split(" ")[0] === `${x.n}.${x.beat}`)).filter((i) => i >= 0);
+  return { ...(to.length ? { scenes: to } : {}), ...(at.length ? { beats: [...new Set(at)].map(beatId) } : {}) };
 }
 
 /**
@@ -247,13 +288,57 @@ export function hash(s) {
   return h.toString(36);
 }
 
-/** A foe the scene's own text names this often (its GM notes aside) is in the scene. */
+/** A foe the scene's own prose names this often is in the scene; its GM notes and clues name people who are elsewhere. */
 const NAMED = 5;
+
+/**
+ * What each scene's own prose says, without its clues and the GM's notes.
+ * @param {Block[]} blocks the adventure's text
+ * @param {RegExp} sceneHead a chapter heading that opens a scene
+ * @returns {Record<number, string>} by scene number
+ */
+export function proseOf(blocks, sceneHead) {
+  /** @type {Record<number, string>} */
+  const text = {};
+  let n = -1;
+  for (const b of blocks) {
+    if (b.level === 1) n = Number(b.text.match(sceneHead)?.[1] ?? -1);
+    else if (n >= 0 && !b.bullet) text[n] = `${text[n] ?? ""} ${b.text.replace(/\[[^\]]*\]/g, "")}`;
+  }
+  return text;
+}
+
+/**
+ * A scene's fights: the foes whose stat blocks one beat prints stand
+ * together, and any others the scene brings have a fight of the scene's own.
+ * @param {TypedScene} scene
+ * @param {{uuid: string, name: string}[]} foes the scene's, by their printed names
+ * @param {string} text the scene's prose, which may say how many come for each hero
+ * @returns {import("../adventure/fights.mjs").Fight[]}
+ */
+export function fightsOf(scene, foes, text) {
+  const left = new Set(foes);
+  const groups = [];
+  for (const { title, foes: names } of scene.fights ?? []) {
+    const here = foes.filter((f) => left.has(f) && names.includes(f.name));
+    for (const f of here) left.delete(f);
+    if (here.length) groups.push({ title, here });
+  }
+  if (left.size) groups.push({ title: scene.title, here: [...left] });
+  return groups.map(({ title, here }) => ({
+    key: `s${scene.n}-${hash(title)}`,
+    name: title,
+    foes: here.map((f) => {
+      const { many, name } = countIn(f.name);
+      return { uuid: f.uuid, name, many: many ?? perHeroIn(text, f.name) };
+    }),
+  }));
+}
 
 /**
  * The foes each scene brings: those whose statblock is printed within the
  * scene's pages, which run to the page the next chapter starts on, and those
- * its text keeps naming, whose statblock is printed elsewhere.
+ * its prose keeps naming, whose statblock is printed elsewhere.
  * @param {TypedScene[]} scenes
  * @param {{id: string, page: number, name: string}[]} foes the name as the text calls the foe
  * @param {number} end the last page the adventure runs to
@@ -262,13 +347,7 @@ const NAMED = 5;
  * @returns {Record<number, string[]>} foe ids by scene number
  */
 export function foesByScene(scenes, foes, end, blocks, sceneHead) {
-  /** @type {Record<number, string>} */
-  const text = {};
-  let n = -1;
-  for (const b of blocks) {
-    if (b.level === 1) n = Number(b.text.match(sceneHead)?.[1] ?? -1);
-    else if (n >= 0) text[n] = `${text[n] ?? ""} ${b.text.replace(/\[[^\]]*\]/g, "")}`;
-  }
+  const text = proseOf(blocks, sceneHead);
   /** @type {Record<number, string[]>} */
   const out = {};
   scenes.forEach((s, i) => {

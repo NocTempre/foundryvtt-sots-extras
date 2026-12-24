@@ -5,7 +5,8 @@
  * order; a hero given the sheet's abilities gets each in the group a row
  * names it in. Ratings, roles and links stay on each hero's items.
  */
-import { getTable, seedTable } from "../rules/table-store.mjs";
+import { getTable, paletteColor, seedTable } from "../rules/table-store.mjs";
+import { abilityKey, roleOf } from "./abilities.mjs";
 import { CIRCLES, TRACKS, groupRows, sheetAbilities } from "./layout.mjs";
 import { MODULE_ID } from "./pack.mjs";
 
@@ -48,6 +49,16 @@ export function placeOf(key) {
   return null;
 }
 
+/** The keys of the abilities the blank sheet prints. */
+const printed = () => new Set(sheetAbilities(MODULE_ID).map((a) => a.flags[MODULE_ID].key));
+
+/** How many abilities of each kind the GM added to the game: those the table names and the blank sheet does not print. */
+export function addedAbilities() {
+  const known = printed();
+  const count = (/** @type {"investigative"|"general"} */ kind) => abilityGroups(kind).flatMap((g) => g.abilities).filter((a) => a.key && !known.has(a.key)).length;
+  return { investigative: count("investigative"), general: count("general") };
+}
+
 /**
  * Gives an actor a blank ability for each the table names that it lacks and
  * the module's compendium has none of: the GM's own additions to the sheet.
@@ -55,7 +66,7 @@ export function placeOf(key) {
  * @param {Set<string>} have the keys the actor has or is being given
  */
 export async function giveTableBlanks(actor, have) {
-  const known = new Set(sheetAbilities(MODULE_ID).map((a) => a.flags[MODULE_ID].key));
+  const known = printed();
   const data = abilityGroups()
     .flatMap((g) => g.abilities.map((a) => ({ ...a, kind: g.kind, group: g.name })))
     .filter((a) => a.key && !have.has(a.key) && !known.has(a.key))
@@ -79,8 +90,23 @@ export function registerAbilityGroups() {
 }
 
 /**
+ * The name of the group an ability stands in: every General ability is in the one.
+ * @param {any} item an ability
+ */
+export const groupOf = (item) => (item.type === "generalAbility" ? "General" : String(item.system.categoryId ?? ""));
+
+/**
  * A group's colour by its name (an ability's `system.categoryId`), or "" when
  * the table gives it none: the hero sheet sets it as a CSS variable.
  * @param {string} name
  */
 export const groupColor = (name) => abilityGroups().find((g) => g.name === name)?.color ?? "";
+
+/**
+ * The colour of an ability's points: Corruption has one of its own, every other its group's.
+ * @param {any} item an ability
+ */
+export const itemColor = (item) => (roleOf(item, MODULE_ID).corruption && paletteColor("corruption")) || groupColor(groupOf(item));
+
+/** An actor's ability by its key, whatever it is called there; null without one. */
+export const abilityOf = (/** @type {any} */ actor, /** @type {string} */ key) => actor?.items?.find((/** @type {any} */ i) => abilityKey(i, MODULE_ID) === key) ?? null;

@@ -1,0 +1,10 @@
+.astro/
+dist/
+node_modules/
+
+# Staged by tools/site.mjs from docs/guides, README.md, fonts/ and styles/.
+src/assets/shots/
+src/content/docs/guides/
+src/content/docs/start/
+src/data/
+src/styles/module/

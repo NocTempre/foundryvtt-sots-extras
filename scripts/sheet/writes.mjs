@@ -20,7 +20,7 @@ export function inTurn(on, change) {
   return done;
 }
 
-const ROWS = "[data-entry], [data-gear], [data-pool], [data-item-id], [data-attack]";
+const ROWS = "[data-entry], [data-gear], [data-pool], [data-item-id], [data-item], [data-attack], [data-question], [data-round], [data-does]";
 
 /**
  * A selector that finds a field again after a redraw: its own attributes,
@@ -36,6 +36,22 @@ function finder(el) {
   const at = row && row !== el ? of(row, (name) => ROWS.includes(`[${name}]`)) : "";
   return `${at} ${el.localName}${own}`.trim();
 }
+
+/**
+ * Where a field stands: what finds it, and which of those it is where its row has no name of its own.
+ * @param {HTMLElement} root
+ * @param {HTMLInputElement | HTMLTextAreaElement} el
+ */
+function placeOf(root, el) {
+  const at = finder(el);
+  return at ? { at, nth: [...root.querySelectorAll(at)].indexOf(el) } : null;
+}
+
+/**
+ * @param {HTMLElement} root
+ * @param {{at: string, nth: number}} place
+ */
+const fieldAt = (root, { at, nth }) => /** @type {HTMLInputElement | undefined} */ (root.querySelectorAll(at)[nth]);
 
 /**
  * Whether a field still says what the sheet was drawn with.
@@ -90,29 +106,29 @@ export const KeepsTyping = (Base) =>
       // text typed back to what it was is left without a change: only the field someone is in counts
       if ((el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) && el.matches(":focus")) {
         if (!prior.contains(el)) return;
-        const at = finder(el);
-        if (at) state.typed = { at, value: el.value, start: el.selectionStart, end: el.selectionEnd };
+        const place = placeOf(prior, el);
+        if (place) state.typed = { ...place, value: el.value, start: el.selectionStart, end: el.selectionEnd };
         return;
       }
       // a field only entered keeps what is selected in it, so the first key typed replaces it as it would have
       const entered = prior.querySelector(":focus");
       if (!(entered instanceof HTMLInputElement || entered instanceof HTMLTextAreaElement)) return;
-      const at = finder(entered);
-      if (at) state.entered = { at, start: entered.selectionStart, end: entered.selectionEnd };
+      const place = placeOf(prior, entered);
+      if (place) state.entered = { ...place, start: entered.selectionStart, end: entered.selectionEnd };
     }
 
     _syncPartState(/** @type {string} */ partId, /** @type {HTMLElement} */ next, /** @type {HTMLElement} */ prior, /** @type {any} */ state) {
       super._syncPartState(partId, next, prior, state);
       const { typed, entered } = state;
       if (entered) {
-        const field = /** @type {HTMLInputElement | null} */ (next.querySelector(entered.at));
+        const field = fieldAt(next, entered);
         field?.focus();
         // a number field does not say what is selected: entering one selects it all
         if (entered.start === null) field?.select();
         else field?.setSelectionRange(entered.start, entered.end);
         return;
       }
-      const el = /** @type {HTMLInputElement | null} */ (typed && next.querySelector(typed.at));
+      const el = typed && fieldAt(next, typed);
       if (!el) return;
       el.value = typed.value;
       el.focus();
@@ -125,3 +141,14 @@ export const KeepsTyping = (Base) =>
       }, { once: true });
     }
   };
+
+/** What an update gives a key that is to go from the document. */
+export const removal = () => new (/** @type {any} */ (foundry).data.operators.ForcedDeletion)();
+
+/**
+ * Takes away the page a sheet's document names, for a sheet's actions.
+ * @this {any}
+ */
+export async function clearRef() {
+  if (this.isEditable) await this.document.update({ "system.ref": "" });
+}

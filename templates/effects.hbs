@@ -1,0 +1,14 @@
+<div class="sots-in-effect">
+  <span class="sots-label">{{localize "SOTS-EXTRAS.InEffect.Title"}}</span>
+  {{#each effects}}
+  <span class="sots-effect" data-entry="{{key}}">
+    {{#if img}}<i class="sots-coin" {{#if color}}style="--sots-extras-coin: {{color}}"{{/if}}><img src="{{img}}" alt=""></i>{{/if}}
+    <span>{{label}}</span>
+    {{{pips}}}
+    {{#if (ne n null)}}<input type="number" step="1" {{#if (ne min null)}}min="{{min}}"{{/if}} {{#if (ne max null)}}max="{{max}}"{{/if}} data-effect value="{{n}}" aria-label="{{label}}" {{#unless ../editable}}disabled{{/unless}}>{{/if}}
+    {{#if ends}}<em>{{ends}}</em>{{/if}}
+    {{#if ../editable}}<button type="button" class="sots-remove" data-action="endEffect" aria-label="{{localize 'SOTS-EXTRAS.InEffect.End' what=label}}"><i class="fa-solid fa-xmark"></i></button>{{/if}}
+  </span>
+  {{/each}}
+  {{#if editable}}<label class="sots-effect-add" data-tooltip="{{localize 'SOTS-EXTRAS.InEffect.Add'}}"><i class="fa-solid fa-plus"></i><select data-add-effect aria-label="{{localize 'SOTS-EXTRAS.InEffect.Add'}}">{{selectOptions effectChoices blank=""}}</select></label>{{/if}}
+</div>

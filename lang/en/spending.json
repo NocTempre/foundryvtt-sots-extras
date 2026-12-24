@@ -1,0 +1,35 @@
+{
+  "SOTS-EXTRAS": {
+    "Spending": {
+      "ChargeTitle": "Charge the party points",
+      "What": "For what",
+      "Ability": "General ability",
+      "Need": "Points in all",
+      "Ask": "Ask for it",
+      "Costs": "It costs {n} {ability}, from anyone.",
+      "CostsOf": "It takes {n} points of {ability}, from anyone together.",
+      "Least": "At least {n} at a time.",
+      "Owed": "Still to pay: {n}. At least {least} at a time.",
+      "PayOf": "Spend {n} ({left} left)",
+      "Back": "It isn't paid in full any more, so what it did is undone.",
+      "PaysOf": "{name} spends {n} {ability}.",
+      "NoneOf": "{name} has no points of {ability} left.",
+      "TooFew": "{name} needs {n} points of {ability} for this.",
+      "Paid": "{name} pays {n}.",
+      "PayLeft": "Pay ({n} left)",
+      "Done": "Paid",
+      "PayTitle": "{name} pays",
+      "From": "From",
+      "Points": "Points",
+      "Pay": "Pay",
+      "NoHero": "Pick a hero: your own character, or a token you control.",
+      "NoPoints": "{name} has no General points left.",
+      "Wealth": "Wealth",
+      "NoWealth": "{name} has no Wealth to spend.",
+      "CostsWealth": "It costs {n} Wealth, from anyone.",
+      "Unpriced": "The GM says what it costs.",
+      "WealthNeed": "Wealth",
+      "SetPrice": "Set the price"
+    }
+  }
+}

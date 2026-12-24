@@ -1,0 +1,68 @@
+/**
+ * The fights an adventure brings, each saved as a Foundry encounter on its
+ * scene before play: named after the beat its foes are printed in, not
+ * started, and hidden from the players with its foes' tokens. Foundry's own
+ * Begin starts it (rules/muster.mjs). The scene notes which fights the import
+ * made, so one that was fought or deleted does not come back.
+ */
+import { fieldsOf } from "../importer/keep.mjs";
+import { MANY, placesOn } from "../rules/muster.mjs";
+import { MODULE_ID } from "../sheet/pack.mjs";
+import { scenesOf } from "./scenes.mjs";
+import { words } from "../text.mjs";
+
+/** @typedef {{key: string, name: string, foes: {uuid: string, name: string, many: import("../rules/muster-math.mjs").Many|null}[]}} Fight name of a foe: as its token has it */
+
+const t = words("Muster");
+const stampOf = (/** @type {any} */ doc) => doc.getFlag(MODULE_ID, "import") ?? {};
+
+/** The book's values of a foe's token in a fight, as a second import compares them. */
+const tokenFields = (/** @type {Fight["foes"][number]} */ foe) =>
+  foe.many ? fieldsOf({ [`flags.${MODULE_ID}.${MANY}`]: { n: foe.many.n, perHero: Boolean(foe.many.perHero) } }).map((f) => ({ ...f, show: (/** @type {any} */ v) => (v?.n ? t(v.perHero ? "ShownEach" : "Shown", { n: v.n }) : "1") })) : [];
+
+/**
+ * @param {string} book its id
+ * @param {any} journal the adventure's
+ * @param {{n: number, fights?: Fight[]}[]} typed the scenes as the importer read them
+ * @param {Set<string>} skip review keys left unchecked
+ * @param {import("../importer/keep.mjs").Keeper} keeper
+ */
+export async function writeFights(book, journal, typed, skip, keeper) {
+  const scenes = new Map(scenesOf(journal).map((s) => [s.n, /** @type {any} */ (game.scenes?.get(s.scene))]));
+  for (const { n, fights = [] } of typed) {
+    const scene = scenes.get(n);
+    if (!scene || !fights.length || skip.has(`scene:${n}`)) continue;
+    const made = new Set(/** @type {string[]} */ (scene.getFlag(MODULE_ID, "fights") ?? []));
+    for (const fight of fights) {
+      const id = `${book}.fight.${fight.key}`;
+      if (made.has(id)) {
+        const combat = /** @type {any} */ (game.combats?.find((/** @type {any} */ c) => stampOf(c).id === id));
+        // one under way is the table's
+        if (!combat || combat.started) continue;
+        await keeper.keep([{ doc: combat, fields: fieldsOf({ name: fight.name }) }]);
+        await keeper.keep(fight.foes.map((f) => ({ doc: scene.tokens.find((/** @type {any} */ x) => stampOf(x).id === id && stampOf(x).foe === f.uuid), fields: tokenFields(f) })));
+        continue;
+      }
+      const at = placesOn(scene, fight.foes.length);
+      const data = await Promise.all(fight.foes.map(async (f, i) => {
+        const actor = /** @type {any} */ (foundry.utils.fromUuidSync(f.uuid));
+        const flags = { [MODULE_ID]: { import: { id, book, foe: f.uuid }, ...(f.many ? { [MANY]: { n: f.many.n, perHero: Boolean(f.many.perHero) } } : {}) } };
+        return foundry.utils.mergeObject((await actor.getTokenDocument({ ...at[i], name: f.name, hidden: true, ...(f.many ? { actorLink: false } : {}) })).toObject(), { flags });
+      }));
+      const tokens = await scene.createEmbeddedDocuments("Token", data);
+      const combat = await /** @type {any} */ (CONFIG).Combat.documentClass.create({
+        name: fight.name,
+        scene: scene.id,
+        active: false,
+        flags: { [MODULE_ID]: { import: { id, book } } },
+      });
+      // added to the fight, not made with it: the system gives those who join the fight's own kind of turn
+      await combat.createEmbeddedDocuments("Combatant", tokens.map((/** @type {any} */ x) => ({ actorId: x.actorId, tokenId: x.id, sceneId: scene.id, hidden: true })));
+      await keeper.keep([{ doc: combat, made: true, fields: fieldsOf({ name: fight.name }) }]);
+      // Foundry gives the tokens back in any order
+      await keeper.keep(fight.foes.map((f) => ({ doc: tokens.find((/** @type {any} */ x) => stampOf(x).foe === f.uuid), made: true, fields: tokenFields(f) })));
+      made.add(id);
+      await scene.setFlag(MODULE_ID, "fights", [...made]);
+    }
+  }
+}

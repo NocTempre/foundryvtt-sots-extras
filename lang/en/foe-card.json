@@ -1,0 +1,22 @@
+{
+  "SOTS-EXTRAS": {
+    "FoeCard": {
+      "Of": "of",
+      "UpNow": "Up now",
+      "InFight": "In the fight",
+      "Own": "{n} without what is worn or in effect",
+      "Edit": "Edit",
+      "DefeatGives": "Defeat gives",
+      "Defeat": "Defeat: {n} Refresh tokens"
+    },
+    "MalusSpend": {
+      "Line": "{who} spends {n} {pool} for {gives}.",
+      "TooFew": "{n} {pool} buys nothing of that, so none is spent.",
+      "Tip": "Click: spend 1 point. Right click: choose how many, and what they buy.",
+      "general": "{n} General points",
+      "generalOne": "{n} General point",
+      "investigative": "{n} Investigative points",
+      "investigativeOne": "{n} Investigative point"
+    }
+  }
+}

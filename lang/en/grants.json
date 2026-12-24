@@ -1,0 +1,120 @@
+{
+  "SOTS-EXTRAS": {
+    "Grants": {
+      "Title": "GM grants",
+      "Give": "Give",
+      "Once": "Give once",
+      "Keep": "Save changes",
+      "Reason": "Reason",
+      "NoReason": "No reason",
+      "Said": "In your own words",
+      "More": "Another grant",
+      "What": "What is given",
+      "Instead": "What is given in place of {name}",
+      "Pick": "Pick what to give",
+      "Drop": "Leave out: {name}",
+      "All": "All heroes",
+      "Shared": "The party shares them",
+      "Group": "Group",
+      "NoParty": "There is no hero to give anything to yet.",
+      "Nothing": "There is nothing to give: add a grant with a number, and a name where it needs one.",
+      "HadIt": "Every hero already has what this button gives.",
+      "Reasons": {
+        "begin": "An adventure begins",
+        "rest": "A rest",
+        "refill": "A refill, mid-adventure",
+        "end": "An adventure ends",
+        "momentous": "A momentous adventure ends",
+        "travel": "In another land",
+        "home": "Home from another land",
+        "helped": "Helped a faction",
+        "thwarted": "Thwarted a faction",
+        "treasure": "Treasure",
+        "needs": "The adventure needs an ability",
+        "custom": "Custom..."
+      },
+      "Groups": {
+        "points": "Points",
+        "allegiances": "Allies and Enemies",
+        "time": "Rest and refills",
+        "investigativeAbility": "Investigative ranks",
+        "generalAbility": "General ranks"
+      },
+      "Kinds": {
+        "advance": "Advancement points",
+        "wealth": "Wealth",
+        "temporary": "An ability for this adventure",
+        "favor": "Favor",
+        "grudge": "Grudge",
+        "ally": "Ally rank",
+        "enemy": "Enemy rank",
+        "refill": "Refill",
+        "days": "Days of rest",
+        "tokens": "Refresh tokens",
+        "renew": "Gear, names and best things ready again",
+        "ends": "End",
+        "aside": "Allegiances set aside",
+        "back": "Allegiances back in reach"
+      },
+      "Of": {
+        "refill": "What is refilled",
+        "ends": "What ends",
+        "favor": "Faction",
+        "grudge": "Faction",
+        "ally": "Faction",
+        "enemy": "Faction",
+        "temporary": "Name of the ability",
+        "wealth": "Enough to live as",
+        "aside": "Which land"
+      },
+      "Picks": {
+        "refill": {
+          "general": "General abilities",
+          "tracks": "Health, Morale",
+          "lasting": "Lasting penalties",
+          "investigative": "Investigative abilities, Allies, Enemies"
+        },
+        "ends": {
+          "temporary": "Abilities for one adventure",
+          "glyphs": "Glyphs that fade",
+          "lifestyle": "Lifestyle and Repute",
+          "bonds": "Bonds with animals"
+        }
+      },
+      "Says": {
+        "days": "Each day gives back {n} Health and Morale; {days} days clear a lasting penalty.",
+        "investigative": "These points usually stay spent until the next adventure.",
+        "renew": "Uses, lent points, true names and effects that end with an adventure.",
+        "temporary": "Heroes take these ranks on their sheets when they need them.",
+        "tokens": "For each hero.",
+        "aside": "Allies, Enemies, Favors and Grudges are out of reach and keep their points. Each hero places as many ranks among the factions there.",
+        "back": "Whatever was set aside at home can be used again."
+      },
+      "InAll": "Wealth in all: {n}.",
+      "OfWealth": "of {n} Wealth",
+      "Did": {
+        "count": "{what}: {n}",
+        "refill": "{what} refilled",
+        "lasting": "Lasting penalties gone",
+        "ends": "{what}: over",
+        "row": "{what}. {who}.",
+        "aside": "Allegiances set aside, in: {land}"
+      },
+      "Shares": "Who assigns what",
+      "Sets": {
+        "ally": "Allies the GM assigns",
+        "enemy": "Enemies the GM assigns"
+      },
+      "Sides": {
+        "ally": "Allies",
+        "enemy": "Enemies"
+      },
+      "PlayersAssign": "Players assign",
+      "GMAssigns": "The GM assigns",
+      "Grant": "Grant",
+      "GrantHint": "Gives it to every hero who has not had it yet. Right click to set up what is given.",
+      "SharesSay": "Ranks each new hero gets. The book leaves at least one Ally rank to the player.",
+      "Abroad": "Another land"
+    }
+  }
+}

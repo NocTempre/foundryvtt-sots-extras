@@ -1,16 +1,19 @@
 /**
- * Waves of Mooks: the foes who fall to a single hit come in by so many for
- * each hero, again and again while the fight lasts. From the fight screen the
- * GM brings in another wave of the one whose card is open. Offered once the
- * rules say how many make a wave.
+ * More of a foe already in the fight: from the fight screen the GM brings in
+ * as many as they say of the one whose card is open, each with its own token
+ * and tracks. Mooks, who fall to a single hit, come in waves of so many for
+ * each hero: once the rules say how many, that is the number offered.
  */
 import { fight } from "./field.mjs";
+import { together } from "./initiative.mjs";
 import { isMook } from "./options.mjs";
 import { rulesValues } from "./rules.mjs";
+import { boardHead } from "../sheet/board-parts.mjs";
+import { paletteColor, paletteIcon } from "./table-store.mjs";
+import { esc, words } from "../text.mjs";
+import { int } from "../numbers.mjs";
 
-const t = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Wave.${key}`, data) ?? key;
-const esc = (/** @type {string} */ s) => foundry.utils.escapeHTML(String(s));
-const int = (/** @type {unknown} */ v) => Math.trunc(Number(v) || 0);
+const t = words("Wave");
 
 /**
  * Whether a foe is one a single hit fells, so that it comes in waves.
@@ -20,6 +23,9 @@ export function comesInWaves(actor) {
   return Boolean(game.user?.isGM) && int(rulesValues().waveLow) > 0 && isMook(actor);
 }
 
+/** Whether the GM may bring in more like this one. */
+export const comesAgain = (/** @type {any} */ actor) => Boolean(game.user?.isGM) && actor?.type === "npc";
+
 /**
  * Asks how many come, and brings them in: a token each, beside the first, and a place in the fight.
  * @param {any} c the combatant they are like
@@ -28,13 +34,14 @@ export async function bringWave(c) {
   const combat = fight();
   const scene = c?.token?.parent;
   const base = /** @type {any} */ (game.actors?.get(c?.actorId));
-  if (!combat || !scene || !base || !comesInWaves(c.actor)) return;
+  if (!combat || !scene || !base || !comesAgain(c.actor)) return;
   const { waveLow, waveHigh } = rulesValues();
   const heroes = Math.max(1, combat.combatants.filter((/** @type {any} */ x) => x.actor?.type === "pc").length);
+  const wave = comesInWaves(c.actor);
   const n = int(await foundry.applications.api.DialogV2.prompt(/** @type {any} */ ({
     window: { title: t("Title", { name: base.name }) },
-    classes: ["sots-extras", "sots-roll-dialog"],
-    content: `<div class="form-group"><label>${esc(t("Many"))}</label><input name="n" type="number" min="1" max="40" step="1" value="${waveLow * heroes}"></div><p>${esc(t("Hint", { low: waveLow * heroes, high: Math.max(waveLow, int(waveHigh)) * heroes, heroes }))}</p>`,
+    classes: ["sots-extras", "sots-roll-dialog", "sots-board"],
+    content: `${boardHead({ name: base.name, color: paletteColor("foe"), icon: paletteIcon("foe") || "icons/svg/skull.svg" })}<div class="form-group"><label>${esc(t("Many"))}</label><input name="n" type="number" min="1" max="40" step="1" value="${wave ? waveLow * heroes : 1}" autofocus></div>${wave ? `<p>${esc(t("Hint", { low: waveLow * heroes, high: Math.max(waveLow, int(waveHigh)) * heroes, heroes }))}</p>` : ""}`,
     ok: { label: t("Bring"), callback: (/** @type {any} */ _e, /** @type {any} */ button) => button.form.elements.n.value },
     rejectClose: false,
   })));
@@ -49,6 +56,7 @@ export async function bringWave(c) {
     name: `${base.name} ${already + i + 1}`,
   })));
   const tokens = await scene.createEmbeddedDocuments("Token", data);
-  await combat.createEmbeddedDocuments("Combatant", tokens.map((/** @type {any} */ x) => ({ actorId: base.id, tokenId: x.id, sceneId: scene.id, hidden: x.hidden })));
+  const came = await combat.createEmbeddedDocuments("Combatant", tokens.map((/** @type {any} */ x) => ({ actorId: base.id, tokenId: x.id, sceneId: scene.id, hidden: x.hidden })));
+  if (came.length > 1 && isMook(c.actor)) await together(combat, came, String(base.name));
   ui.notifications?.info(t("Came", { n: tokens.length, name: base.name }), { console: false });
 }

@@ -1,0 +1,61 @@
+{
+  "SOTS-EXTRAS": {
+    "Sheet": {
+      "Tab": {
+        "lifestyle": "Lifestyle"
+      },
+      "Does": {
+        "Lives": "Its points can pay for a Lifestyle"
+      }
+    },
+    "Board": {
+      "Shows": {
+        "wealth": "Wealth"
+      }
+    },
+    "Life": {
+      "FreeEach": "Free points each adventure",
+      "Lived": "How you lived",
+      "Cost": "Cost",
+      "Live": "Live like this",
+      "AskGM": "Ask the GM",
+      "AnAlly": "An Ally",
+      "NoAlly": "No Ally",
+      "AddsGrudge": "adds a Grudge ({n})",
+      "Has": "{name}: {n}",
+      "Pays": {
+        "free": "Free points",
+        "wealth": "Wealth",
+        "ally": "An Ally",
+        "gone": "An ability"
+      },
+      "For": "For",
+      "ToBuy": "Something to buy",
+      "What": "What",
+      "Price": "Price",
+      "PriceHint": "More than you put down asks the others for the rest.",
+      "Spend": "Spend",
+      "GrudgeOf": "A Grudge: {name} {n}",
+      "GrudgeWith": "A Grudge: {name}",
+      "Lives": "{name} lives like this: {level}",
+      "Owes": "{name} holds a Grudge for it ({n}).",
+      "Asks": "{name} asks to live like this: {level}",
+      "Allow": "Allow it",
+      "Allowed": "Allowed",
+      "Spends": "{name} spends {n} Wealth.",
+      "SpendsOn": "{name} spends {n} Wealth. {what}",
+      "PaidOff": "{name} no longer owes for it: a point of Grudge with {faction} is gone.",
+      "Test": "Wealth, {n} points each",
+      "TestHow": "{n} Wealth, for {points} points",
+      "Repute": {
+        "title": "Repute",
+        "none": "No Repute",
+        "high": "High Repute",
+        "low": "Low Repute",
+        "Kind": "Kind",
+        "Does": "What it does",
+        "Spends": "{name} spends {n} {kind}."
+      }
+    }
+  }
+}

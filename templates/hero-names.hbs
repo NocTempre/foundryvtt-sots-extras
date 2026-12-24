@@ -9,7 +9,7 @@
     <div class="sots-names-calls">
       <button type="button" data-action="callName" {{#if names.used}}disabled{{/if}}>{{localize "SOTS-EXTRAS.Names.Call"}}</button>
       <label><input type="checkbox" name="flags.sots-extras.names.used" {{checked names.used}}> {{localize "SOTS-EXTRAS.Names.Used"}}</label>
-      {{#if names.tokens}}<button type="button" data-action="claimOwn">{{localize "SOTS-EXTRAS.Names.Claim" n=names.tokens}}</button>{{/if}}
+      <label><span>{{localize "SOTS-EXTRAS.Names.Tokens"}}</span> <input type="number" min="0" step="1" class="sots-lined" name="flags.sots-extras.names.tokens" value="{{names.tokens}}"></label>
     </div>
     {{/if}}
   </div>

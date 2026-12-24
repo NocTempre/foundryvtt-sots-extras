@@ -60,7 +60,7 @@ export function tidy(flag, before = {}) {
  */
 export const kindsOf = (scenes) => [...new Set(scenes.map((s) => kindOf(s.kind)).filter(Boolean))].sort((a, b) => a.localeCompare(b));
 
-/** @typedef {{id?: string, title: string, clues: string[], note?: string, place?: boolean}} Section a scene's section (a beat): its stable id, its clues' keys in the book's order, whether it is a place gone to in any order, and whatever else it holds, kept as it is */
+/** @typedef {{id?: string, title: string, clues: string[], note?: string, place?: boolean, montage?: boolean}} Section a scene's section (a beat): its stable id, its clues' keys in the book's order, whether it is a place gone to in any order, and whatever else it holds, kept as it is */
 
 /**
  * The beats a scene's settings sent back (ids, titles and notes; the form
@@ -100,8 +100,8 @@ export function stepBeat(sections, at, by) {
 /** How many have a say in each round of a montage: one names a threat, one makes it worse, one tells how it went. */
 export const MONTAGE = 3;
 
-/** @param {unknown} kind a scene's type */
-export const isMontage = (kind) => /montage/i.test(String(kind ?? ""));
+/** Whether a mark is on, whichever way a form stored it. */
+export const isMarked = (/** @type {unknown} */ mark) => Boolean(mark) && mark !== "false";
 
 /**
  * Whose turn it is in a montage's next round: round the table, on from the last.

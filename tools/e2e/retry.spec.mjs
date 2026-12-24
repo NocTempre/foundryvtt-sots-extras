@@ -10,14 +10,14 @@ import { aimAt, stageFight, strikeFight } from "./fight-stage.mjs";
 
 const SHOTS = "test-results/phase2-small";
 
-test("a failed test is tried again for more points, and a blinded hero meets higher Difficulties", async ({ gm, player }) => {
+test("a failed test is tried again for more points, and a blinded hero meets higher Difficulties", { tag: ["@core.58.7", "@core.84.13"] }, async ({ gm, player }) => {
   fs.mkdirSync(SHOTS, { recursive: true });
   const ids = await stageFight(gm, player, "sots-extras retry check", [
     { key: "hero", name: "Hero", type: "pc", own: true, abilities: { Athletics: 5, Warfare: 4, Health: 10, Morale: 8 } },
     { key: "foe", name: "foe", type: "npc", system: { stats: { hitThreshold: 30 }, resources: { health: { min: -12, value: 20, max: 20 } } } },
   ]);
   const dialog = player.locator(".sots-roll-dialog");
-  const open = (/** @type {string} */ name) => player.evaluate(async ([id, ability]) => { const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href); void rollTest(/** @type {any} */ (game).actors.get(id).items.getName(ability)); }, /** @type {const} */ ([ids.actors.hero, name]));
+  const open = (/** @type {string} */ name) => player.evaluate(async ([id, ability]) => { const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href); void rollTest(/** @type {any} */ (game).actors.get(id).items.getName(ability), { board: true }); }, /** @type {const} */ ([ids.actors.hero, name]));
   const roll = async (/** @type {string} */ spend, /** @type {string} */ difficulty) => {
     await dialog.locator("[name=spend]").fill(spend);
     await dialog.locator("[name=difficulty]").fill(difficulty);
@@ -36,7 +36,7 @@ test("a failed test is tried again for more points, and a blinded hero meets hig
     await cards(1);
     await expect(retries).toHaveText(["Try again (at least 2 points)"]);
     await last(player).screenshot({ path: `${SHOTS}/retry-card.png` });
-    await retries.click();
+    await retries.click({ button: "right" });
     await expect(dialog.locator("[name=spend]")).toHaveValue("2");
     await expect(dialog.locator("[name=spend]")).toHaveAttribute("min", "2");
     await expect(dialog.locator("[name=difficulty]")).toHaveValue("30");
@@ -45,7 +45,7 @@ test("a failed test is tried again for more points, and a blinded hero meets hig
     await dialog.locator("[data-action=close]").first().click();
     await expect(dialog).toHaveCount(0);
     await expect(retries).toBeEnabled();
-    await retries.click();
+    await retries.click({ button: "right" });
     await roll("2", "30");
     await cards(2);
     await expect.poll(pool).toBe(2);
@@ -94,10 +94,11 @@ test("a failed test is tried again for more points, and a blinded hero meets hig
     await dialog.screenshot({ path: `${SHOTS}/blind-dialog.png` });
     await roll("0", "3");
     await cards(5);
-    await expect(last(player).locator(".sots-card-difficulty")).toHaveText("Difficulty 10: 3 as set, +7 from Blinded +7");
+    await expect(last(player).locator(".sots-card-how summary")).toHaveText("Difficulty 10 = 3 + 7");
+    await expect(last(player).locator(".sots-card-how li", { hasText: "Blinded +7" })).toHaveCount(1);
     await last(player).screenshot({ path: `${SHOTS}/blind-card.png` });
     // another try meets the Difficulty as set, and is asked again
-    await retries.click();
+    await retries.click({ button: "right" });
     await expect(dialog.locator("[name=difficulty]")).toHaveValue("3");
     await expect(dialog.locator("[name=blind]")).toHaveValue("");
     await dialog.locator("[data-action=close]").first().click();
@@ -111,12 +112,13 @@ test("a failed test is tried again for more points, and a blinded hero meets hig
 
     // a blinded foe's attack loses as much
     await aimAt(gm, ids.tokens.hero);
-    await gm.evaluate(async (uuid) => { const { rollFoeAttack } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href); void rollFoeAttack({ actor: /** @type {any} */ (foundry).utils.fromUuidSync(uuid).actor, name: "Peck", ability: "warfare", bonus: 1, tracks: ["health"] }); }, ids.tokens.foe);
+    await gm.evaluate(async (uuid) => { const { rollFoeAttack } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href); void rollFoeAttack({ board: true, actor: /** @type {any} */ (foundry).utils.fromUuidSync(uuid).actor, name: "Peck", ability: "warfare", bonus: 1, tracks: ["health"] }); }, ids.tokens.foe);
     const peck = gm.locator(".sots-roll-dialog");
     await peck.locator("[name=blind]").selectOption("blindNear");
     await peck.locator("button[data-action=ok]").click();
     await cards(6);
-    await expect(last(gm).locator(".sots-card-bonus")).toHaveText("-2 from Blinded +2");
+    await expect(last(gm).locator(".sots-card-how summary")).toHaveText("1d6 + 1 − 2");
+    await expect(last(gm).locator(".sots-card-how li", { hasText: "Blinded +2" })).toHaveCount(1);
     await set(false);
   } finally {
     await strikeFight(gm, player, ids);
@@ -132,7 +134,7 @@ test("with points added after the die, another try adds more than the last", asy
   try {
     await gm.evaluate(() => /** @type {any} */ (game).settings.set("sots-extras", "pointsAfter", true));
     await expect.poll(() => player.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "pointsAfter"))).toBe(true);
-    await player.evaluate(async (id) => { const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href); void rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Athletics")); }, ids.actors.hero);
+    await player.evaluate(async (id) => { const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href); void rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Athletics"), { board: true }); }, ids.actors.hero);
     await dialog.locator("[name=difficulty]").fill("30");
     await dialog.locator("button[data-action=ok]").click();
     // nothing is offered while the points are still being asked for
@@ -143,7 +145,7 @@ test("with points added after the die, another try adds more than the last", asy
     await expect(retry).toHaveText("Try again (at least 2 points)");
     await expect(dialog).toHaveCount(0);
     await expect(add).toHaveCount(0);
-    await retry.click();
+    await retry.click({ button: "right" });
     await expect(dialog.locator("[name=spend]")).toHaveCount(0);
     await dialog.locator("button[data-action=ok]").click();
     await expect(add.locator("[name=n]")).toHaveValue("2");

@@ -11,7 +11,7 @@ const text = (/** @type {string} */ name) => /** @type {Field} */ ({ name, type:
 const number = (/** @type {string} */ name) => /** @type {Field} */ ({ name, type: "number", default: 0, min: 0 });
 const toggle = (/** @type {string} */ name) => /** @type {Field} */ ({ name, type: "checkbox", default: false });
 
-const carried = () => ({ cost: text("Cost"), kind: text("Kind"), location: text("Location") });
+const carried = () => ({ cost: text("Cost"), kind: text("Kind"), location: text("Location"), favor: number("Favor points it lends (the GM's number)"), rolls: text("Rolls when used (such as 1-6 minutes)") });
 /** What gear gives while it is on (scripts/rules/worn.mjs). */
 const guards = () => ({ armor: number("Armor"), grit: number("Grit"), exposed: number("Lowers Health Threshold by"), swim: number("Raises tests to swim by"), meets: toggle("A dodge need only meet the attack") });
 
@@ -33,15 +33,31 @@ const powers = () => ({
   renews: toggle("Uses come back each adventure"),
 });
 
+/** What one of a poison's effects goes on doing (scripts/rules/harm.mjs). */
+const harms = (/** @type {string} */ key, /** @type {string} */ name) => ({
+  [`${key}Harm`]: text(`${name}: Health lost each round (a number or dice)`),
+  [`${key}Rounds`]: number(`${name}: for how many rounds (0: the scene)`),
+  [`${key}Long`]: toggle(`${name}: for the adventure`),
+  [`${key}More`]: number(`${name}: more from every loss of Health`),
+  [`${key}Lower`]: text(`${name}: abilities tested with the worse of two dice`),
+  [`${key}Adds`]: number(`${name}: adds to General tests' Difficulty`),
+});
+
 /** @type {Record<string, Category>} by id; `general` is the one the system starts with */
 export const CATEGORIES = {
   general: { name: "Gear", fields: carried() },
   protective: { name: "Protective Gear", fields: { ...carried(), ...guards() } },
   sorcerous: { name: "Sorcerous Gear", fields: { ...carried(), ...guards(), corruption: number("Corruption points it lends"), maneuver: number("Raises a Maneuver's Difficulty by"), ...powers() } },
-  poison: { name: "Poison", fields: { cost: text("Cost"), onset: text("Onset"), test: text("Test"), minor: text("Minor"), severe: text("Severe") } },
+  poison: { name: "Poison", fields: { cost: text("Cost"), onset: text("Onset"), test: text("Test"), minor: text("Minor"), severe: text("Severe"), ...harms("minor", "Minor"), ...harms("severe", "Severe"), severeWakes: number("Severe: Difficulty of a Morale test when it ends (0: none)"), antidotes: number("Antidotes to it at hand") } },
   disease: {
     name: "Disease",
-    fields: { difficulty: number("Difficulty"), resist: text("Resist"), stage1: text("Stage 1"), stage2: text("Stage 2"), stage3: text("Stage 3"), stage4: text("Stage 4"), stage5: text("Stage 5"), special: text("Special") },
+    fields: { difficulty: number("Difficulty"), resist: text("Resist"), stage1: text("Stage 1"), stage2: text("Stage 2"), stage3: text("Stage 3"), stage4: text("Stage 4"), stage5: text("Stage 5"), special: text("Special"),
+      moves: text("Moves a stage every (scene, day, adventure...)"), harder: number("Its harder Difficulty"), harderWhen: text("Harder when"),
+      caught: number("Difficulty not to catch it, by chance"), tainted: number("Difficulty not to catch it, when meant"),
+      raises: text("Adds to tests, stage by stage (0, 2, 4)"), raisesOn: text("The ability those tests use"), raisesWhen: text("Those tests are to"),
+      breath: text("Adds to tests without air, stage by stage"), dice: text("Dice lost as a scene starts, stage by stage"), diceOn: text("Those dice come off (Health or Morale; Health when blank)"),
+      commands: text("Difficulty of its commands, stage by stage"), refuse: text("Morale lost to refuse one, stage by stage"),
+    },
   },
   curse: { name: "Curse", fields: { power: number("Power"), effect: text("Effect"), duration: text("Duration"), escape: text("Escape clause") } },
   glyph: { name: "Glyph", fields: { trigger: text("Trigger"), effect: text("Effect"), power: number("Power"), attack: number("Sorcery result"), lasts: toggle("Outlasts the adventure") } },

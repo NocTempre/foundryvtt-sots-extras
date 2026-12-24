@@ -6,5 +6,5 @@
     <button type="button" data-action="beatNext" {{#unless beat.next}}disabled{{/unless}} aria-label="{{localize "SOTS-EXTRAS.Dashboard.BeatNext"}}" data-tooltip="{{localize "SOTS-EXTRAS.Dashboard.BeatNext"}}"><i class="fa-solid fa-chevron-right"></i></button>
   </nav>
   {{/if}}
-  {{#if prepping}}<div class="sots-scene-prep" role="status"><span>{{localize "SOTS-EXTRAS.Scene.Prepping" current=currentTitle}}</span><button type="button" class="sots-scene-current" data-action="makeCurrent">{{localize "SOTS-EXTRAS.Scene.MakeCurrent"}}</button><button type="button" data-action="leavePrep">{{localize "SOTS-EXTRAS.Scene.LeavePrep"}}</button></div>{{/if}}
+  {{#if apart}}<div class="sots-scene-prep" role="status"><span>{{localize "SOTS-EXTRAS.Scene.Prepping" current=currentTitle}}</span></div>{{/if}}
 </div>

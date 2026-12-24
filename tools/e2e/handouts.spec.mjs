@@ -16,17 +16,19 @@ test("a scene's pictures follow its page by flag; the GM picks it on the image p
   await importBook(gm);
 
   const journal = () => gm.evaluate(() => {
-    const j = /** @type {any} */ (game).journal.find((/** @type {any} */ x) => x.getFlag("sots-extras", "adventure"));
-    return { id: j.id, pages: j.pages.contents.map((/** @type {any} */ p) => ({ id: p.id, name: p.name, type: p.type, handout: Boolean(p.getFlag("sots-extras", "handout")), follows: p.getFlag("sots-extras", "follows") ?? null })) };
+    const j = /** @type {any} */ (game).journal.find((/** @type {any} */ x) => x.getFlag("sots-extras", "adventure") === "lf");
+    const scenes = /** @type {any} */ (game).scenes.filter((/** @type {any} */ s) => s.getFlag("sots-extras", "adventure")?.journal === j.id).map((/** @type {any} */ s) => s.journalEntryPage);
+    return { id: j.id, scenes, pages: j.pages.contents.map((/** @type {any} */ p) => ({ id: p.id, name: p.name, type: p.type, handout: Boolean(p.getFlag("sots-extras", "handout")), follows: p.getFlag("sots-extras", "follows") ?? null })) };
   });
-  // every imported handout names the page of the chapter it was read under
+  // every handout imported under a scene's chapter names that chapter's page; one under another chapter names none, as its sheet would show
   const first = await journal();
   const handouts = first.pages.filter((p) => p.handout);
   expect(handouts.length).toBeGreaterThan(0);
-  for (const h of handouts) expect(h.name.startsWith(`${first.pages.find((p) => p.id === h.follows)?.name}:`), h.name).toBe(true);
+  const chapterOf = (/** @type {{name: string}} */ h) => first.pages.find((p) => p.type === "text" && h.name.startsWith(`${p.name}:`))?.id;
+  for (const h of handouts) expect(h.follows, h.name).toBe(first.scenes.includes(chapterOf(h)) ? chapterOf(h) : null);
 
   // a second import finds each page by its key, however the GM renamed it: no page is doubled
-  const old = handouts[0];
+  const old = /** @type {typeof handouts[0]} */ (handouts.find((h) => h.follows));
   const chapter = /** @type {string} */ (old.follows);
   await gm.evaluate(async ([j, ids]) => {
     const journal = /** @type {any} */ (game).journal.get(j);

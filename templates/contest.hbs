@@ -7,23 +7,20 @@
     <th scope="col">{{localize "SOTS-EXTRAS.Contest.Difficulty"}}</th>
     <th scope="col">{{localize "SOTS-EXTRAS.Contest.This"}}</th>
     <th scope="col">{{localize "SOTS-EXTRAS.Contest.Last"}}</th>
-    {{#if race}}<th scope="col">{{localize "SOTS-EXTRAS.Contest.Lead"}}</th>{{/if}}
     <th scope="col"></th>
   </tr></thead>
   <tbody>
   {{#each rows}}
     <tr data-row="{{id}}" class="{{#if out}}is-out{{/if}} {{#if now}}is-now{{/if}} {{#if won}}is-won{{/if}}">
-      <td><b>{{name}}</b>{{#if @root.sided}} <i>{{side}}</i>{{/if}}</td>
+      <td><b>{{name}}</b> <i>{{side}}</i></td>
       <td>{{#if @root.gm}}<input type="number" data-field="difficulty" value="{{difficulty}}" aria-label="{{name}}: {{localize 'SOTS-EXTRAS.Contest.Difficulty'}}">{{else}}{{difficulty}}{{/if}}</td>
       <td class="sots-contest-this">
         <b>{{total}}</b>
         {{#if @root.gm}}<input type="number" data-field="extra" value="{{extra}}" aria-label="{{name}}: {{localize 'SOTS-EXTRAS.Contest.Extra'}}" data-tooltip="{{localize 'SOTS-EXTRAS.Contest.Extra'}}">{{/if}}
-        {{#if canAct}}<button type="button" data-action="act" aria-pressed="{{acts}}" data-tooltip="{{localize 'SOTS-EXTRAS.Contest.ActHint' n=perAct}}">{{localize "SOTS-EXTRAS.Contest.Act"}}</button>{{else if acts}}{{localize "SOTS-EXTRAS.Contest.Acted" n=perAct}}{{/if}}
       </td>
       <td>{{result}}</td>
-      {{#if @root.race}}<td>{{#if @root.gm}}<input type="number" data-field="lead" value="{{lead}}" aria-label="{{name}}: {{localize 'SOTS-EXTRAS.Contest.Lead'}}">{{else}}{{lead}}{{/if}}</td>{{/if}}
       <td class="sots-contest-do">
-        {{#if mine}}<button type="button" data-action="roll">{{localize "SOTS-EXTRAS.Contest.Roll"}}</button>{{/if}}
+        {{#if mine}}<button type="button" data-action="roll" data-board>{{localize "SOTS-EXTRAS.Contest.Roll"}}</button>{{/if}}
         {{#if @root.gm}}<button type="button" data-action="out">{{#if out}}{{localize "SOTS-EXTRAS.Contest.BackIn"}}{{else}}{{localize "SOTS-EXTRAS.Contest.DropOut"}}{{/if}}</button>{{else if out}}{{localize "SOTS-EXTRAS.Contest.IsOut"}}{{/if}}
       </td>
     </tr>

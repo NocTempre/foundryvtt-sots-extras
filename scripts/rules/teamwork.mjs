@@ -2,16 +2,21 @@
  * Attacks that reach past one foe. Teamwork: an attack made for an ally does
  * no damage of its own; its dice wait for that ally's next attack on the same
  * foe, until the next round ends, and are lost if it misses. They are kept on
- * the combat, so they end with the fight. Extra foes: those near enough, and
- * no harder to hit than the first, that one strong attack may also strike.
+ * the combat, so they end with the fight. Extra foes: those near enough to
+ * the first, and no harder to hit, that one strong attack may also strike.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
+import { lacksTrack } from "../sheet/layout.mjs";
 import { onRelay, relay } from "../relay.mjs";
-import { aidLasts, bandBetween } from "./fight-math.mjs";
-import { combatantOf, fight, thresholdAgainst } from "./field.mjs";
+import { aidLasts } from "./fight-math.mjs";
+import { askedFor, bandNames, combatantOf, fight, thresholdAgainst } from "./field.mjs";
+import { within } from "./range-math.mjs";
+import { aroundOf, rangesOf } from "./range-moves.mjs";
 import { rulesValues } from "./rules.mjs";
+import { isFoe } from "./sides.mjs";
+import { int } from "../numbers.mjs";
+import { removal } from "../sheet/writes.mjs";
 
-const int = (/** @type {unknown} */ v) => Math.trunc(Number(v) || 0);
 const FLAG = "aid";
 
 /** @typedef {{by: string, to: string, against: string, dice: number, round: number}} Aid by: the helper's name; to and against: combatants */
@@ -27,7 +32,7 @@ const kept = (/** @type {any} */ combat) => combat?.getFlag(MODULE_ID, FLAG) ?? 
 export function alliesOf(actor) {
   const us = combatantOf(actor);
   if (!us || int(rulesValues().teamDice) < 1) return [];
-  return fight().turns.filter((/** @type {any} */ c) => c.id !== us.id && c.visible && !c.isDefeated && c.actor?.type === actor.type).map((/** @type {any} */ c) => ({ id: String(c.id), name: String(c.name) }));
+  return fight().turns.filter((/** @type {any} */ c) => c.id !== us.id && c.visible && !c.isDefeated && c.actor && isFoe(c) === isFoe(us)).map((/** @type {any} */ c) => ({ id: String(c.id), name: String(c.name) }));
 }
 
 /**
@@ -98,39 +103,43 @@ async function write(combat, data) {
   }
   if (data.kind === "set" && kept(combat)[data.id] && int(data.dice) > 0) return void (await combat.setFlag(MODULE_ID, FLAG, { [data.id]: { dice: int(data.dice) } }));
   const gone = (Array.isArray(data.ids) ? data.ids.map(String) : []).filter((/** @type {string} */ id) => kept(combat)[id]?.to === who.id);
-  const drop = () => new (/** @type {any} */ (foundry).data.operators.ForcedDeletion)();
-  if (gone.length) await combat.update(Object.fromEntries(gone.map((/** @type {string} */ id) => [`flags.${MODULE_ID}.${FLAG}.${id}`, drop()])));
+  if (gone.length) await combat.update(Object.fromEntries(gone.map((/** @type {string} */ id) => [`flags.${MODULE_ID}.${FLAG}.${id}`, removal()])));
 }
 
 /**
  * The foes one attack may also strike: on the other side, in the scene, near
- * enough, and with a Threshold no higher than the first one's.
+ * enough to the first one struck, however far from the attacker, and with a
+ * Threshold no higher. How far two foes are from each other is never set, so
+ * those the maps only allow are said to be so, for the attacker to decide.
  * @param {any} attacker
  * @param {"health"|"morale"} track
- * @param {{ability: string, reach: number[]}} shot
- * @param {number} threshold the first foe's
+ * @param {{ability: string, reach: number[], most?: number}} shot
+ * @param {{actor: any, threshold: number}} first the one struck first, and the Threshold the attack met
  * @param {string[]} struck the uuids of the tokens the card has already
- * @returns {{uuid: string, name: string, met: {total: number, parts: string[]}}[]}
+ * @returns {{uuid: string, name: string, maybe: boolean}[]}
  */
-export function alsoNear(attacker, track, shot, threshold, struck) {
+export function alsoNear(attacker, track, shot, first, struck) {
   const combat = fight();
-  const us = combatantOf(attacker);
-  if (!us) return [];
-  const far = int(rulesValues().cleaveRange);
-  const ranges = combat.getFlag(MODULE_ID, "field")?.ranges;
+  const [us, them] = [combatantOf(attacker), combatantOf(first.actor)];
+  if (!us || !them) return [];
+  const far = bandNames().length ? int(rulesValues().cleaveRange) : 0;
+  const [field, around] = [rangesOf(combat), aroundOf(combat)];
+  // how far off the attacker is makes either harder to hit, and says nothing of how hard one is beside the other
+  const met = (/** @type {any} */ actor) => thresholdAgainst(actor, track, attacker, shot);
+  const raised = (/** @type {ReturnType<typeof met>} */ m) => m.rows.find((r) => r.key === "range")?.n ?? 0;
+  const most = first.threshold - raised(met(first.actor));
   return combat.turns
-    .filter((/** @type {any} */ c) => c.actor && c.token && c.visible && !c.isDefeated && c.actor.type !== attacker.type && !struck.includes(String(c.token.uuid)) && (!far || bandBetween(ranges, us.id, c.id) <= far))
-    .map((/** @type {any} */ c) => ({ uuid: String(c.token.uuid), name: String(c.name), met: thresholdAgainst(c.actor, track, attacker, shot) }))
-    .filter((/** @type {any} */ x) => !x.met.out && x.met.total <= threshold);
+    .filter((/** @type {any} */ c) => c.actor && c.token && c.visible && !c.isDefeated && !lacksTrack(c.actor, track) && isFoe(c) !== isFoe(us) && !struck.includes(String(c.token.uuid)) && met(c.actor).total - raised(met(c.actor)) <= most)
+    .map((/** @type {any} */ c) => ({ uuid: String(c.token.uuid), name: String(c.name), at: far ? within(field, around, String(them.id), String(c.id), far) : "near" }))
+    .filter((/** @type {any} */ x) => x.at !== "no")
+    .map((/** @type {any} */ { uuid, name, at }) => ({ uuid, name, maybe: at === "maybe" }));
 }
 
 export function registerTeamwork() {
   onRelay("aid", (/** @type {any} */ data, /** @type {string} */ userId) => {
-    const combat = fight();
-    const user = game.users?.get(userId);
-    const actor = combat?.id === data?.combat ? combat?.combatants.get(String(data?.who))?.actor : null;
     // a player helps, and is helped, only as their own hero
-    if (!user || !actor?.testUserPermission(user, "OWNER")) return;
+    const combat = askedFor(data, String(data?.who), userId);
+    if (!combat) return;
     return write(combat, { ...data, kind: data.kind === "give" ? "give" : "spend" });
   });
 }

@@ -1,6 +1,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { add, move, read, remove, unspent, update } from "../scripts/sheet/lists.mjs";
+import { marked, add, counted, move, owe, read, remove, unspent, update } from "../scripts/sheet/lists.mjs";
+
+test("a Favor or Grudge goes to the hero's line with that faction, or makes one", () => {
+  const key = (/** @type {string} */ s) => s.toLowerCase();
+  const had = [{ id: "a", name: "Rope makers", side: "for", rating: 2, pool: 1, unranked: 1 }];
+  const told = (/** @type {any[]} */ list) => list.map((e) => [e.id, e.name, e.side, e.rating, e.pool, e.unranked]);
+  assert.deepEqual(told(owe(had, "n", { name: "rope Makers", side: "for", points: 2 }, key)), [["a", "Rope makers", "for", 2, 1, 3]]);
+  assert.deepEqual(told(owe(had, "n", { name: "Rope makers", side: "against", points: 1 }, key)), [["a", "Rope makers", "for", 2, 1, 1], ["n", "Rope makers", "against", 0, 0, 1]]);
+  assert.deepEqual(told(owe(had, "n", { name: "Rope makers", side: "for", points: 1, ranks: true }, key)), [["a", "Rope makers", "for", 3, 2, 1]]);
+  assert.deepEqual(told(owe([], "n", { name: "Rope makers", side: "against", points: 2, ranks: true }, key)), [["n", "Rope makers", "against", 2, 2, 0]]);
+});
 
 test("a list starts empty and holds exactly what was kept", () => {
   assert.deepEqual(read("allegiances", undefined), []);
@@ -45,4 +55,16 @@ test("Advancement points left are those earned less what each spend cost, never 
   assert.equal(unspent(5, spends), 1);
   assert.equal(unspent(2, spends), 0);
   assert.equal(unspent(undefined, undefined), 0);
+});
+
+test("lines with a name are counted beside what the rules give, when they say", () => {
+  const list = [{ name: "One" }, { name: " " }, { name: "Two" }];
+  assert.deepEqual([counted(list, 1), counted(list, 3), counted([], 0), counted(list, null)].map((c) => [c.have, c.over, c.shown]), [[2, true, true], [2, false, true], [0, false, false], [2, false, false]]);
+});
+
+test("the tracks a hero's Spheres are marked with, each once", () => {
+  const sphere = (/** @type {boolean} */ health, /** @type {boolean} */ morale) => ({ id: "a", name: "A", uuid: "", health, morale });
+  assert.deepEqual(marked([]), []);
+  assert.deepEqual(marked([sphere(true, false), sphere(true, false)]), ["health"]);
+  assert.deepEqual(marked([sphere(true, false), sphere(false, true)]), ["health", "morale"]);
 });

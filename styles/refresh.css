@@ -1,0 +1,186 @@
+/*
+ * Refresh tokens: the stack every screen shows, the button that takes one and
+ * the GM's panel. The token itself is the shared one (sheet.css).
+ */
+.sots-extras button.sots-take {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  width: auto;
+  min-width: 0;
+  height: 1.625rem;
+  min-height: 0;
+  margin: 0;
+  padding: 0 0.25rem;
+  border: 1px solid var(--sots-extras-ink-soft);
+  border-radius: 3px;
+  background: var(--sots-extras-cream);
+  cursor: pointer;
+}
+
+.sots-extras button.sots-take:hover {
+  border-color: var(--sots-extras-ink);
+}
+
+/* the stack on the screen */
+.sots-extras.sots-refresh-stack {
+  position: fixed;
+  z-index: 65;
+  display: flex;
+  gap: 0.375rem;
+  align-items: flex-end;
+  color: #f3ece0;
+  font-family: var(--sots-extras-serif);
+  text-shadow: 0 0 3px #000, 0 1px 2px #000;
+  pointer-events: none;
+}
+
+.sots-extras.sots-refresh-stack .sots-tower-of {
+  display: flex;
+  gap: 0.375rem;
+  align-items: flex-end;
+  justify-content: center;
+  box-sizing: border-box;
+  width: auto;
+  min-width: 3.75rem;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0.125rem;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  line-height: 1;
+}
+
+.sots-extras.sots-refresh-stack button.sots-tower-of {
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.sots-extras.sots-refresh-stack button.sots-tower-of:focus-visible {
+  outline: 2px solid var(--sots-extras-focus);
+}
+
+.sots-extras.sots-refresh-stack small {
+  overflow: hidden;
+  max-width: 6rem;
+  font-size: 0.875rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sots-extras.sots-refresh-stack .sots-tower-one {
+  display: grid;
+  justify-items: center;
+}
+
+.sots-extras .sots-tower {
+  position: relative;
+  width: 2.5rem;
+  height: calc(2.5rem + var(--sots-extras-rise) * var(--sots-extras-squeeze, 1));
+  margin-bottom: 0.1875rem;
+}
+
+.sots-extras .sots-tower .sots-coin {
+  --sots-extras-coin-size: 2.5rem;
+
+  position: absolute;
+  bottom: calc(var(--sots-extras-at) * var(--sots-extras-squeeze, 1));
+  left: 0;
+  box-shadow: 0 0 0 1.5px var(--sots-extras-night);
+}
+
+/* earned in a chase that is still on */
+.sots-extras .sots-tower .sots-coin.is-held {
+  border: 1.5px dashed var(--sots-extras-coin);
+  background: var(--sots-extras-night);
+  color: var(--sots-extras-coin);
+}
+
+/* the GM's panel */
+
+/* shrunk to its title bar, it is as wide as its title, in any font */
+.sots-extras.sots-refresh-panel.minimized {
+  min-width: max-content;
+}
+
+.sots-extras.sots-refresh-panel section {
+  padding: 0.4375rem 0;
+  border-bottom: 1px solid var(--sots-extras-paper-deep);
+}
+
+.sots-extras.sots-refresh-panel .is-asking {
+  margin: -0.5rem -0.5rem 0;
+  padding: 0.5rem;
+  background: color-mix(in srgb, var(--sots-extras-c-turn, #ffd23f) 40%, white);
+}
+
+.sots-extras.sots-refresh-panel h3 {
+  margin: 0 0 0.25rem;
+  border: 0;
+  color: var(--sots-extras-text);
+  font: 700 1rem/1.2 var(--sots-extras-serif);
+}
+
+.sots-extras.sots-refresh-panel .sots-refresh-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  align-items: center;
+}
+
+.sots-extras.sots-refresh-panel .sots-refresh-row + .sots-refresh-row {
+  margin-top: 0.375rem;
+}
+
+.sots-extras.sots-refresh-panel .sots-refresh-body button {
+  width: auto;
+  min-width: 2rem;
+  min-height: 2rem;
+  border: 1px solid var(--sots-extras-ink);
+  background: var(--sots-extras-cream);
+  color: var(--sots-extras-ink);
+  font-family: var(--sots-extras-serif);
+  font-size: 1rem;
+}
+
+.sots-extras.sots-refresh-panel .sots-refresh-body button:disabled {
+  opacity: 0.45;
+}
+
+.sots-extras.sots-refresh-panel .sots-refresh-body button.is-main,
+.sots-extras.sots-refresh-panel .sots-refresh-body button[aria-pressed="true"] {
+  background: var(--sots-extras-ink);
+  color: var(--sots-extras-cream);
+}
+
+.sots-extras.sots-refresh-panel input {
+  border: 1px solid var(--sots-extras-ink);
+  background: var(--sots-extras-cream);
+  color: var(--sots-extras-text);
+  font-family: var(--sots-extras-serif);
+}
+
+.sots-extras.sots-refresh-panel input[type="number"] {
+  width: 3.5rem;
+  text-align: center;
+}
+
+.sots-extras.sots-refresh-panel .hint {
+  margin: 0.25rem 0 0;
+  color: var(--sots-extras-text);
+}
+
+.sots-extras.sots-refresh-panel .sots-refresh-name {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  padding-top: 0.4375rem;
+}
+
+.sots-extras.sots-refresh-panel .sots-refresh-name span {
+  white-space: nowrap;
+}

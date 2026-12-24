@@ -10,25 +10,28 @@
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { lacksTrack } from "../sheet/layout.mjs";
 import { roleOf } from "../sheet/abilities.mjs";
-import { inTurn } from "../sheet/writes.mjs";
+import { inTurn, removal } from "../sheet/writes.mjs";
 import { onRelay, relay } from "../relay.mjs";
+import { nowOf } from "./effects.mjs";
 import { combatantOf, fight } from "./field.mjs";
+import { isOut } from "./fight-math.mjs";
 import { takeBackRefresh } from "./refresh.mjs";
 import { myHero } from "./corruption.mjs";
-import { followTest } from "./follow.mjs";
+import { answersFor, followTest, onFollowed } from "./follow.mjs";
 import { rulesValues } from "./rules.mjs";
+import { amountBefore, amountOf, change as changeOn, tell } from "./undo.mjs";
+import { onCard, onPress, postCard } from "../chat.mjs";
+import { esc, words } from "../text.mjs";
+import { int } from "../numbers.mjs";
 
 /** @typedef {"health"|"morale"} Track */
 
-const t = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Defeat.${key}`, data) ?? key;
-const esc = (/** @type {string} */ s) => foundry.utils.escapeHTML(String(s));
-const int = (/** @type {unknown} */ v) => Math.trunc(Number(v) || 0);
+const t = words("Defeat");
 /** The combatant's flag for a mark this module made: the track that made it. */
 const FELL = "fell";
 /** The effects of a failed Health test, as Foundry names them. */
 const OUT = "unconscious";
 const BLEEDS = "bleeding";
-const gone = () => new (/** @type {any} */ (foundry).data.operators.ForcedDeletion)();
 
 /**
  * Sets or clears one of Foundry's own status effects.
@@ -47,12 +50,12 @@ export async function mark(actor, id, active) {
  */
 async function strike(c, track) {
   if (!c || Boolean(track) === Boolean(c.getFlag(MODULE_ID, FELL))) return;
-  await c.update({ defeated: Boolean(track), [`flags.${MODULE_ID}.${FELL}`]: track || gone() });
+  await c.update({ defeated: Boolean(track), [`flags.${MODULE_ID}.${FELL}`]: track || removal() });
   if (c.actor) await mark(c.actor, /** @type {any} */ (CONFIG).specialStatusEffects.DEFEATED, Boolean(track));
 }
 
 /**
- * A foe's tracks, looked at again: out of Health or Morale, it is defeated.
+ * A foe's tracks, looked at again: out of Health or Morale, it is defeated; one that lingers, out of both.
  * One look at a time, so quick changes to a foe never set or clear a mark twice.
  * @param {any} actor
  */
@@ -65,10 +68,9 @@ async function look(actor) {
   const c = combatantOf(actor);
   if (!c) return;
   // a track with no maximum was never set; a foe whose low end the GM set below 0 goes down to it
-  const out = /** @type {Track[]} */ (["health", "morale"]).find((k) => {
-    const r = actor.system.resources?.[k];
-    return !lacksTrack(actor, k) && int(r?.max) > 0 && int(r.value) <= Math.min(0, int(r.min));
-  });
+  const has = /** @type {Track[]} */ (["health", "morale"]).filter((k) => !lacksTrack(actor, k) && int(actor.system.resources?.[k]?.max) > 0);
+  const gone = has.map((k) => int(actor.system.resources[k].value) <= Math.min(0, int(actor.system.resources[k].min)));
+  const out = isOut(gone, nowOf(actor).linger === true) ? has[gone.indexOf(true)] : undefined;
   if (out && !c.defeated) await strike(c, out);
   else if (!out && c.getFlag(MODULE_ID, FELL)) {
     await strike(c, "");
@@ -83,11 +85,7 @@ async function look(actor) {
  * @param {any} [flag]
  */
 const say = (actor, body, flag) =>
-  foundry.documents.ChatMessage.create(/** @type {any} */ ({
-    speaker: foundry.documents.ChatMessage.getSpeaker({ actor }),
-    content: `<div class="sots-extras sots-band-card">${body}</div>`,
-    ...(flag ? { flags: { [MODULE_ID]: { defeat: { actor: actor.uuid, ...flag } } } } : {}),
-  }));
+  postCard(actor, body, { flags: flag ? { defeat: { actor: actor.uuid, ...flag } } : {} });
 
 /**
  * A hero failed the test a band calls for.
@@ -100,9 +98,10 @@ export async function failedBand(actor, track, band) {
   const bleeds = track === "health" && band === 2 && int(rules.bleedLoss) > 0;
   await relay("out", { actor: actor.uuid, track, bleeds });
   const buttons = bleeds
-    ? `<button type="button" data-sots-stable>${esc(t("Stabilize", { n: int(rules.stabilizeTest) }))}</button><button type="button" data-sots-bleed>${esc(t("Bleed", { n: int(rules.bleedLoss) }))}</button>`
+    ? `<button type="button" data-sots-stable data-board>${esc(t("Stabilize", { n: int(rules.stabilizeTest) }))}</button><button type="button" data-sots-bleed>${esc(t("Bleed", { n: int(rules.bleedLoss) }))}</button>`
     : "";
-  await say(actor, `<p>${esc(t(track === "health" ? "Unconscious" : "OutOfScene", { name: actor.name }))}${bleeds ? ` ${esc(t("Bleeds", { n: int(rules.bleedLoss) }))}` : ""}</p>${buttons}`, { track });
+  // a broken nerve is the player's to tell: fainted, fled or gave up (core p. 82)
+  await say(actor, `<p>${esc(t(track === "health" ? "Unconscious" : "OutOfScene", { name: actor.name }))}${bleeds ? ` ${esc(t("Bleeds", { n: int(rules.bleedLoss) }))}` : ""}</p>${buttons}`, { track, why: track === "morale" });
 }
 
 /**
@@ -112,7 +111,9 @@ export async function failedBand(actor, track, band) {
  */
 export async function pastLast(actor, track) {
   await relay("out", { actor: actor.uuid, track, bleeds: false });
-  if (track === "morale" && int(rulesValues().brokenBonus) > 0) await say(actor, `<p>${esc(t("Choose", { name: actor.name }))}</p><button type="button" data-sots-broken="yes">${esc(t("Broken"))}</button><button type="button" data-sots-broken="no">${esc(t("Traitor"))}</button>`, { track });
+  if (track !== "morale") return;
+  const buttons = int(rulesValues().brokenBonus) > 0 ? `<button type="button" data-sots-broken="yes">${esc(t("Broken"))}</button><button type="button" data-sots-broken="no">${esc(t("Traitor"))}</button>` : "";
+  await say(actor, `<p>${esc(t("Choose", { name: actor.name }))}</p>${buttons}`, { track, why: true });
 }
 
 /**
@@ -128,35 +129,53 @@ export async function recovered(actor, track, band) {
   if (bleeding || back) await relay("out", { actor: actor.uuid, track, stops: bleeding, back });
 }
 
+/**
+ * Wakes someone without healing them (core p. 27): no longer unconscious, and back in the fight.
+ * @param {any} actor
+ * @returns {Promise<{changes: import("./undo.mjs").Change[], ended: import("./undo.mjs").Ended[]}>} for the Undo
+ */
+export async function wakeUp(actor) {
+  const c = combatantOf(actor);
+  const struck = c?.getFlag(MODULE_ID, FELL) === "health";
+  const ids = [OUT, ...(struck ? [/** @type {any} */ (CONFIG).specialStatusEffects.DEFEATED] : [])];
+  const ended = [...actor.effects].filter((/** @type {any} */ e) => ids.some((id) => e.statuses.has(id))).map((/** @type {any} */ e) => ({ on: String(actor.uuid), data: e.toObject() }));
+  const changes = struck ? await changeOn(c, { defeated: false, [`flags.${MODULE_ID}.${FELL}`]: "" }) : [];
+  if (ended.length) await actor.deleteEmbeddedDocuments("ActiveEffect", ended.map((e) => e.data._id));
+  return { changes, ended };
+}
+
 /** How often a hero's Morale has been broken: what an attacker who would possess them gains. */
 export const possessionBonus = (/** @type {any} */ actor) => int(rulesValues().brokenBonus) * int(actor?.getFlag?.(MODULE_ID, "sheet")?.broken);
 
-/** @param {MouseEvent} event */
-function onClick(event) {
-  const button = /** @type {HTMLElement} */ (event.target)?.closest?.("[data-sots-stable], [data-sots-bleed], [data-sots-broken]");
-  if (!(button instanceof HTMLButtonElement) || button.disabled) return;
-  const message = /** @type {any} */ (game.messages?.get(String(button.closest("[data-message-id]")?.getAttribute("data-message-id"))));
+/**
+ * @param {HTMLButtonElement} button
+ * @param {any} message
+ */
+function onClick(button, message) {
   const actor = /** @type {any} */ (foundry.utils.fromUuidSync(String(message?.getFlag(MODULE_ID, "defeat")?.actor ?? "")));
   if (!actor) return;
   if ("sotsStable" in button.dataset) {
     const item = myHero()?.items?.find((/** @type {any} */ i) => i.type === "generalAbility" && roleOf(i, MODULE_ID).heals === "health");
     if (!item) return void ui.notifications?.warn(t("NoHealer"), { console: false });
-    return void followTest(item, int(rulesValues().stabilizeTest), ({ passed, message: test }) => (passed ? relay("stable", { actor: actor.uuid, test: test.id }) : null));
+    return void followTest(item, int(rulesValues().stabilizeTest), { kind: "stable", actor: actor.uuid });
   }
-  if ("sotsBleed" in button.dataset) return void (game.user?.isGM && bleed(actor));
+  if ("sotsBleed" in button.dataset) return void (game.user?.isGM && bleed(actor, amountOf(button, int(rulesValues().bleedLoss))));
   if (!actor.isOwner) return;
   button.disabled = true;
   void relay("broken", { message: message.id, broken: button.dataset.sotsBroken === "yes" });
 }
 
 /**
- * Half an hour without help: the bleeding hero loses what the rules say.
+ * Half an hour without help: the bleeding hero loses what the rules say, or
+ * what the GM typed over it.
  * @param {any} actor
+ * @param {number} n
  */
-async function bleed(actor) {
+async function bleed(actor, n) {
   const item = actor.items.find((/** @type {any} */ i) => i.system?.linkToResource && i.system?.resourceId === "health");
   if (!actor.statuses.has(BLEEDS) || !item) return void ui.notifications?.info(t("NotBleeding", { name: actor.name }));
-  await item.update({ "system.pool": int(item.system.pool) - int(rulesValues().bleedLoss) });
+  const changes = await changeOn(item, { "system.pool": int(item.system.pool) - n });
+  await tell(actor, `<p>${esc(t("Bled", { name: actor.name, n }))}</p>`, { changes });
 }
 
 /**
@@ -168,9 +187,18 @@ async function bleed(actor) {
 function liven(message, html) {
   const flag = message.getFlag(MODULE_ID, "defeat");
   if (!flag) return;
-  if (!game.user?.isGM) html.querySelector("[data-sots-bleed]")?.remove();
+  const bleeding = html.querySelector("[data-sots-bleed]");
+  if (!game.user?.isGM) bleeding?.remove();
+  else if (bleeding) amountBefore(bleeding, int(rulesValues().bleedLoss), t("Loss"));
   const actor = /** @type {any} */ (foundry.utils.fromUuidSync(flag.actor));
   for (const b of /** @type {NodeListOf<HTMLButtonElement>} */ (html.querySelectorAll("[data-sots-broken]"))) b.disabled = !actor?.isOwner;
+  if (!flag.why || !actor?.isOwner || message.getFlag(MODULE_ID, "told")?.text) return;
+  // the card may be the GM's own, so what the player types goes by the GM's client
+  const blank = document.createElement("input");
+  Object.assign(blank, { type: "text", placeholder: t("Why"), ariaLabel: t("Why") });
+  blank.dataset.sotsWhy = "";
+  blank.addEventListener("change", () => blank.value.trim() && void relay("why", { message: message.id, text: blank.value.trim() }));
+  html.querySelector(".sots-band-card")?.append(blank);
 }
 
 /**
@@ -193,12 +221,22 @@ async function change(actor, track, data) {
   if (data.bleeds) await mark(actor, BLEEDS, true);
 }
 
+/** A defeated hero who comes round: in the fight again, conscious, and no longer bleeding; on the GM's client. */
+export const backUp = (/** @type {any} */ actor, /** @type {Track} */ track) => inTurn(actor, async () => {
+  await change(actor, track, { stops: track === "health", back: true });
+  // the fight they fell in may be over, and its mark still on them
+  await mark(actor, /** @type {any} */ (CONFIG).specialStatusEffects.DEFEATED, false);
+});
+
 export function registerDefeat() {
+  onFollowed("stable", ({ actor }, { passed, message }) => (passed ? relay("stable", { actor, test: message.id }) : null));
   Hooks.on("updateActor", (/** @type {any} */ actor, /** @type {any} */ changes) => void (changes.system?.resources && judge(actor)));
   // a token's own actor keeps its changes on the token
   Hooks.on(/** @type {any} */ ("updateActorDelta"), (/** @type {any} */ delta, /** @type {any} */ changes) => void (changes.system?.resources && judge(delta.syntheticActor)));
-  Hooks.on("renderChatMessageHTML", (/** @type {any} */ message, /** @type {HTMLElement} */ html) => liven(message, html));
-  Hooks.once("ready", () => document.body.addEventListener("click", onClick));
+  // whether it lingers may change with its tracks as they are, by an effect or by a special of its own
+  for (const on of ["ActiveEffect", "Item"]) for (const hook of ["create", "update", "delete"]) Hooks.on(/** @type {any} */ (`${hook}${on}`), (/** @type {any} */ doc) => void (doc.parent && judge(doc.parent)));
+  onCard(liven);
+  onPress("[data-sots-stable], [data-sots-bleed], [data-sots-broken]", onClick);
   onRelay("out", async (/** @type {any} */ data, /** @type {string} */ userId) => {
     const actor = /** @type {any} */ (foundry.utils.fromUuidSync(String(data?.actor)));
     const user = game.users?.get(userId);
@@ -210,7 +248,7 @@ export function registerDefeat() {
     const actor = /** @type {any} */ (foundry.utils.fromUuidSync(String(data?.actor)));
     const test = /** @type {any} */ (game.messages?.get(String(data?.test)));
     // the GM checks the test was the asker's own, and good enough
-    if (!actor?.statuses.has(BLEEDS) || test?.author?.id !== userId || Number(test.rolls?.[0]?.total) < int(test.system?.difficulty?.base)) return;
+    if (!actor?.statuses.has(BLEEDS) || !answersFor(game.users?.get(userId), test) || Number(test.rolls?.[0]?.total) < int(test.system?.difficulty?.base)) return;
     await inTurn(actor, () => mark(actor, BLEEDS, false));
     await say(actor, `<p>${esc(t("Stable", { name: actor.name }))}</p>`);
   });
@@ -222,6 +260,14 @@ export function registerDefeat() {
     if (!user || flag.chose || !actor?.testUserPermission(user, "OWNER")) return;
     if (data.broken) await actor.setFlag(MODULE_ID, "sheet", { broken: int(actor.getFlag(MODULE_ID, "sheet")?.broken) + 1 });
     await message.update({ content: `<div class="sots-extras sots-band-card"><p>${esc(t(data.broken ? "IsBroken" : "IsTraitor", { name: actor.name, n: int(actor.getFlag(MODULE_ID, "sheet")?.broken) }))}</p></div>`, [`flags.${MODULE_ID}.defeat.chose`]: data.broken ? "broken" : "traitor" });
+  });
+  onRelay("why", async (/** @type {any} */ data, /** @type {string} */ userId) => {
+    const message = /** @type {any} */ (game.messages?.get(String(data?.message)));
+    const flag = message?.getFlag(MODULE_ID, "defeat");
+    const actor = /** @type {any} */ (flag ? foundry.utils.fromUuidSync(flag.actor) : null);
+    const user = game.users?.get(userId);
+    const text = String(data?.text ?? "").trim();
+    if (user && text && flag.why && actor?.testUserPermission(user, "OWNER")) await message.setFlag(MODULE_ID, "told", { text });
   });
   // a foe marked by hand gives its tokens too (refresh.mjs); one its own client marks is the same update
   Hooks.on("createCombatant", (/** @type {any} */ c) => void (c.actor && judge(c.actor)));

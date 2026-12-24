@@ -5,6 +5,7 @@
  * made is deleted after.
  */
 import fs from "node:fs";
+import { stageFight, strikeFight } from "./fight-stage.mjs";
 import { expect, test } from "./fixtures.mjs";
 
 const NAME = "sots-extras carousel check";
@@ -70,5 +71,67 @@ test("a running fight shows who is up across the top of every seat", async ({ gm
       await g.scenes.get(scene)?.delete();
       for (const id of actors) await g.actors.get(id)?.delete();
     }, ids);
+  }
+});
+
+test("Health and Morale darken band by band on the turn card and on the small tokens", async ({ gm, player }) => {
+  const was = await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "rules"));
+  const ids = await stageFight(gm, player, `${NAME} shades`, [
+    { key: "hero", name: "Hero", type: "pc", own: true, abilities: { Health: 10, Morale: 8 } },
+    { key: "foe", name: "Foe", type: "npc", system: { resources: { health: { min: -12, value: 5, max: 8 }, morale: { min: -12, value: -7, max: 8 } } } },
+  ]);
+  try {
+    const colors = await gm.evaluate(async (hero) => {
+      const { getTable, paletteColor } = await import(new URL("/modules/sots-extras/scripts/rules/table-store.mjs", location.href).href);
+      const { setTable } = await import(new URL("/modules/sots-extras/scripts/rules/rules.mjs", location.href).href);
+      // the bands come with the user's book, so the spec sets edges of its own
+      for (const key of ["healthBands", "moraleBands"]) await setTable(key, getTable(key).map((/** @type {any} */ r, /** @type {number} */ i) => ({ ...r, edge: [null, 1, 6, 10][i] })));
+      const items = /** @type {any} */ (game).actors.get(hero).items;
+      await items.getName("Health").update({ "system.min": -12, "system.pool": -3 });
+      await items.getName("Morale").update({ "system.min": -12, "system.pool": 4 });
+      const rgb = (/** @type {string} */ key) => `rgb(${(String(paletteColor(key)).match(/[0-9a-f]{2}/gi) ?? []).map((x) => parseInt(x, 16)).join(", ")})`;
+      return { health: rgb("health"), health1: rgb("health1"), morale: rgb("morale"), morale2: rgb("morale2") };
+    }, ids.actors.hero);
+    const card = player.locator("#sots-extras-carousel .is-card");
+    await expect(card.locator(".is-health output")).toHaveCSS("color", colors.health1);
+    await expect(card.locator(".is-morale output")).toHaveCSS("color", colors.morale);
+    const tokens = gm.locator("#sots-extras-carousel .is-foe .sots-marks .sots-coin");
+    await expect(tokens.nth(0)).toHaveCSS("background-color", colors.health);
+    await expect(tokens.nth(1)).toHaveCSS("background-color", colors.morale2);
+  } finally {
+    await gm.evaluate((rules) => /** @type {any} */ (game).settings.set("sots-extras", "rules", rules), was);
+    await strikeFight(gm, player, ids);
+  }
+});
+
+test("a spent attack ability takes a Refresh token from the turn card", async ({ gm, player }) => {
+  const was = await gm.evaluate(() => { const s = /** @type {any} */ (game).settings; return { rules: s.get("sots-extras", "rules"), pools: s.get("sots-extras", "partyPools") }; });
+  const ids = await stageFight(gm, player, `${NAME} token`, [
+    { key: "hero", name: "Hero", type: "pc", own: true, abilities: { Health: 10, Morale: 8, Warfare: 6 } },
+    { key: "foe", name: "Foe", type: "npc" },
+  ]);
+  try {
+    await gm.evaluate(async ([hero, rules]) => {
+      const g = /** @type {any} */ (game);
+      // a made-up rate: each token restores one point
+      await g.settings.set("sots-extras", "rules", { .../** @type {any} */ (rules), refreshRate: 1 });
+      await g.settings.set("sots-extras", "partyPools", [{ id: "p1", name: "Tokens", value: 0, max: 0 }]);
+      await g.actors.get(hero).items.getName("Warfare").update({ "system.pool": 2 });
+    }, /** @type {const} */ ([ids.actors.hero, was.rules]));
+    const take = player.locator("#sots-extras-carousel .is-card [data-action=takeToken]");
+    const now = () => gm.evaluate((hero) => { const g = /** @type {any} */ (game); return [g.actors.get(hero).items.getName("Warfare").system.pool, g.settings.get("sots-extras", "partyPools")[0].value]; }, ids.actors.hero);
+    // no tokens, no button; it comes with the first ones
+    await expect(player.locator("#sots-extras-carousel .is-card [data-action=act]").first()).toBeVisible();
+    await expect(take).toHaveCount(0);
+    await gm.evaluate(() => /** @type {any} */ (game).settings.set("sots-extras", "partyPools", [{ id: "p1", name: "Tokens", value: 3, max: 0 }]));
+    await expect(take).toHaveCount(1);
+    await player.screenshot({ path: "aia-tmp/shots/carousel-token.png" });
+    await take.click();
+    await expect.poll(now).toEqual([3, 2]);
+    // the Stage Manager keeps no list of its own
+    await expect(gm.locator("#sots-extras-dashboard [data-application-part=tokens]")).toHaveCount(0);
+  } finally {
+    await gm.evaluate(async (/** @type {any} */ w) => { const s = /** @type {any} */ (game).settings; await s.set("sots-extras", "rules", w.rules); await s.set("sots-extras", "partyPools", w.pools); }, was);
+    await strikeFight(gm, player, ids);
   }
 });

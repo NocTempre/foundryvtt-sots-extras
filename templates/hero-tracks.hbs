@@ -1,7 +1,7 @@
 <section class="sots-tracks">
   <div class="sots-box sots-trackbox">
     {{#each tracks}}
-    <div class="sots-track {{#if missing}}is-missing{{/if}}" data-item-id="{{id}}" style="--sots-extras-dot: var(--sots-extras-c-{{key}})">
+    <div class="sots-track {{#if missing}}is-missing{{/if}}" data-item-id="{{id}}" data-shades="{{key}}" style="--sots-extras-dot: var(--sots-extras-c-{{key}})">
       <span class="sots-label">{{sotsIcon palette=key}}{{name}}</span>
       {{#each circles}}
       <button type="button" class="sots-tpip {{#if below}}below{{/if}} {{#if held}}held{{/if}} {{#if current}}current{{/if}} {{#if max}}max{{/if}}" data-band="{{band}}" data-action="track" data-n="{{n}}" {{#if ../missing}}disabled{{/if}} aria-label="{{../name}} {{n}}">{{n}}</button>
@@ -11,6 +11,7 @@
         <span>/</span>
         <input type="number" data-list="ability" data-field="rating" value="{{rating}}" {{#if missing}}disabled{{/if}} aria-label="{{name}} {{localize 'SOTS-EXTRAS.Sheet.Max'}}">
       </span>
+      {{#if @root.isGM}}{{#unless missing}}<label class="sots-track-floor" data-tooltip="{{localize 'SOTS-EXTRAS.Foe.FloorHint'}}"><span>{{localize "SOTS-EXTRAS.Foe.Floor"}}</span><input type="number" max="0" data-list="ability" data-field="min" value="{{low}}" aria-label="{{name}} {{localize 'SOTS-EXTRAS.Foe.Floor'}}"></label>{{/unless}}{{/if}}
     </div>
     {{/each}}
     {{#if anyBand}}
@@ -29,8 +30,8 @@
   <div class="sots-statbox">
     <span class="sots-mini top-left">Threshold</span><span class="sots-mini top-right">Armor</span>
     {{#each tracks}}
-    <input type="number" name="system.stats.{{threshold}}" value="{{thresholdValue}}" aria-label="{{name}} Threshold">
-    <input type="number" name="system.stats.{{soak}}" value="{{soakValue}}" aria-label="{{soakLabel}}">
+    {{#if thresholdNow}}<input type="number" class="is-changed" value="{{thresholdNow}}" readonly aria-label="{{name}} Threshold" data-tooltip="{{localize 'SOTS-EXTRAS.InEffect.Own' n=thresholdValue}}">{{else}}<input type="number" name="system.stats.{{threshold}}" value="{{thresholdValue}}" aria-label="{{name}} Threshold">{{/if}}
+    {{#if soakNow}}<input type="number" class="is-changed" value="{{soakNow}}" readonly aria-label="{{soakLabel}}" data-tooltip="{{localize 'SOTS-EXTRAS.InEffect.Own' n=soakValue}}">{{else}}<input type="number" name="system.stats.{{soak}}" value="{{soakValue}}" aria-label="{{soakLabel}}">{{/if}}
     {{/each}}
     <span class="sots-mini bottom-left">Threshold</span><span class="sots-mini bottom-right">Grit</span>
     {{#each tracks}}{{#if thresholdWorn}}<span class="sots-mini sots-with-gear">{{name}} Threshold {{thresholdWorn}}</span>{{/if}}{{#if soakWorn}}<span class="sots-mini sots-with-gear">{{soakLabel}} {{soakWorn}}</span>{{/if}}{{/each}}

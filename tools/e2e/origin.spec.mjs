@@ -93,7 +93,7 @@ test("an origin item keeps its links and stands on the hero sheet once dropped",
   const colour = (/** @type {import("@playwright/test").Locator} */ row) => row.evaluate((el) => getComputedStyle(el).getPropertyValue("--sots-extras-dot").trim());
   const ancestry = await gm.evaluate(() => getComputedStyle(/** @type {Element} */ (document.querySelector(".sots-hero:not(.sots-foe) .sots-tracks"))).getPropertyValue("--sots-extras-c-ancestry").trim());
   expect(ancestry).not.toBe("");
-  const tinted = sheet.locator(".sots-row[style], .sots-grow-row[style]");
+  const tinted = sheet.locator(".sots-row[style], .sots-grow-row[style]").filter({ hasNotText: "Corruption" });
   await expect(tinted).toHaveCount(1);
   expect(await colour(tinted)).toBe(ancestry);
   await expect(sheet.locator("[data-category=Social] + .sots-own .sots-row")).toHaveCount(1);

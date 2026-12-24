@@ -7,16 +7,20 @@
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { abilityKey } from "../sheet/abilities.mjs";
-import { post } from "../sheet/rolls.mjs";
+import { boardHead, whoField } from "../sheet/board-parts.mjs";
+import { ask, post } from "../sheet/rolls.mjs";
 import { AREAS, formulaOf, hurtFor } from "./corruption-math.mjs";
-import { addressCorruption, isCorruption } from "./corruption.mjs";
+import { isCorruption } from "./corruption.mjs";
+import { pay } from "./curses.mjs";
+import { spendPoints } from "./undo.mjs";
 import { bandBetween } from "./fight-math.mjs";
 import { fight } from "./field.mjs";
 import { rulesValues } from "./rules.mjs";
 import { getTable } from "./table-store.mjs";
+import { esc, words } from "../text.mjs";
+import { whole } from "../numbers.mjs";
 
-const t = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Area.${key}`, data) ?? key;
-const esc = (/** @type {string} */ s) => foundry.utils.escapeHTML(String(s));
+const t = words("Area");
 const bandSays = (/** @type {number} */ band) => game.i18n?.localize(`SOTS-EXTRAS.Rules.Table.corruptionArea.${AREAS[band - 1]}`) ?? "";
 const rows = () => getTable("corruptionArea");
 const bonusOf = () => /** @type {number|undefined} */ (rulesValues().corruptionBonus);
@@ -56,7 +60,7 @@ ${bands.length ? `<div class="form-group"><label>${esc(t("On"))}</label><select 
  * @param {Record<string, any>} got
  * @returns {Spend}
  */
-export const corruptionSpend = (got) => ({ points: Math.max(0, Math.trunc(Number(got.corruption) || 0)), band: Math.max(0, Math.trunc(Number(got.corruptionOn) || 0)), spare: String(got.corruptionSpare ?? "") });
+export const corruptionSpend = (got) => ({ points: whole(got.corruption), band: whole(got.corruptionOn), spare: String(got.corruptionSpare ?? "") });
 
 /**
  * Spends what was picked, now that the attack hit, and says what it does.
@@ -78,9 +82,8 @@ export async function buyCorruption(actor, spend) {
   }
   const lore = spend.band && spend.spare === "lore" ? loreOf(actor) : null;
   const more = spend.band && spend.spare === "corruption" && pool > points ? 1 : 0;
-  if (lore) await lore.system.spendAbility(1);
-  await item.system.spendAbility(points + more);
-  await addressCorruption(actor, points + more);
+  if (lore) await spendPoints(lore, 1);
+  await pay(item, points + more);
   return spend.band ? { ...none, area: { band: spend.band, formula: formulaOf(hurt), spare: Boolean(lore || more) } } : { ...hurt, area: null };
 }
 
@@ -120,18 +123,21 @@ export async function strikeArea(actor, area, centre, tracks) {
   const where = bandSays(area.band);
   const known = people.filter((p) => p.inside);
   const got = people.length
-    ? await foundry.applications.api.DialogV2.prompt(/** @type {any} */ ({
-        window: { title: t("Title", { where }) },
-        classes: ["sots-extras", "sots-roll-dialog", "sots-ward-dialog"],
-        content: `<p>${esc(t(area.spare ? "Choose" : "Everyone", { name: centre?.name ?? t("Target") }))}</p><fieldset><legend>${esc(t("Who"))}</legend>${people.map((p) => `<label class="checkbox"><input type="checkbox" name="who" value="${esc(p.uuid)}" ${p.inside ? "checked" : ""}> ${esc(p.name)}</label>`).join("")}</fieldset>`,
-        ok: { label: t("Strike"), callback: (/** @type {any} */ _e, /** @type {any} */ button) => ({ who: new FormData(button.form).getAll("who").map(String) }) },
-        rejectClose: false,
-      }))
+    ? await ask(
+        t("Title", { where }),
+        `${boardHead({ name: t("Title", { where }), who: actor?.name, category: "Sorcerer", attack: true, track: tracks[0] })}<p>${esc(t(area.spare ? "Choose" : "Everyone", { name: centre?.name ?? t("Target") }))}</p>${whoField(t("Who"), people.map((p) => ({ id: p.uuid, name: p.name, img: /** @type {any} */ (foundry.utils.fromUuidSync(p.uuid))?.texture?.src, on: p.inside === true })))}<div class="form-group"><label>${esc(t("Damage"))}</label><input type="text" name="formula" value="${esc(area.formula)}"></div>`,
+        t("Strike"),
+        {},
+        { cls: "sots-area-dialog", many: ["who"] },
+      )
     : null;
   // closed without an answer: the points are spent, so those known to be there are hit
-  const who = /** @type {any} */ (got)?.who;
+  const { who, formula } = /** @type {any} */ (got) ?? {};
+  const typed = String(formula ?? "").trim();
+  const good = !typed || foundry.dice.Roll.validate(typed);
+  if (!good) ui.notifications?.warn(t("NoFormula", { typed, formula: area.formula }));
   const struck = who ? people.filter((p) => who.includes(p.uuid)) : known;
-  await post(actor, area.formula, t("Flavor", { where }), { kind: "damage", ability: "sorcery", tracks, targets: struck.map(({ uuid, name }) => ({ uuid, name })) });
+  await post(actor, good && typed ? typed : area.formula, t("Flavor", { where }), { kind: "damage", ability: "sorcery", tracks, targets: struck.map(({ uuid, name }) => ({ uuid, name })) });
 }
 
 export function registerArea() {

@@ -1,0 +1,493 @@
+/**
+ * The clue manager, for setting a scene up before play: its clues as rows,
+ * by beat, every cell changed where it is read, and on top whether the heroes
+ * at the table can get out of the scene. Its Chains draw the same clues, of
+ * the whole adventure, by what opens what. It keeps nothing: each cell writes
+ * the clue's own item, and a clue's beat is written on its Scene.
+ */
+import { MODULE_ID } from "../sheet/pack.mjs";
+import { KeepsTyping } from "../sheet/writes.mjs";
+import { namePickLists } from "../sheet/pick-names.mjs";
+import { allegianceName, allegianceOptions } from "../adventure/allegiances.mjs";
+import { beatsOf } from "../adventure/beats.mjs";
+import { CLUE, clueAt, clueChoices, clueName, clueOf, finderName, openClue, withUnknown } from "../adventure/clue.mjs";
+import { moveClue, withClue } from "../adventure/scene-flag.mjs";
+import { folderFor, sceneDocs } from "../adventure/scenes.mjs";
+import { allLead, finders, finds, gapsOf, halves, openers, openersFrom } from "./clue-state.mjs";
+import { chainsView, linkUp, openerRule, turn, unlink } from "./clue-chains.mjs";
+import { sceneId } from "./chain-math.mjs";
+import { exitsOf, withFacts } from "./clue-flow.mjs";
+import { abilityNames, foundIn, heroes, rowName, running, scenesOf } from "./dashboard.mjs";
+import { listOf, words } from "../text.mjs";
+
+const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
+
+const t = words("Dashboard");
+const m = (/** @type {string} */ key, data = {}) => t(`Manage.${key}`, data);
+
+const ID = "sots-extras-clue-manager";
+/** The cells of a row that open to change. */
+const CELLS = ["title", "lead", "learn", "found", "leads"];
+/** The view of the clues that are in no beat of any scene. */
+const LOOSE = "loose";
+
+/**
+ * A new clue in a beat of a scene.
+ * @param {any} journal the adventure's journal
+ * @param {any} scene its Scene
+ * @param {string} beat the beat's id; the first beat when it is none
+ * @param {Record<string, any>} [system]
+ * @param {string} [behind] the clue it comes straight after, by key
+ * @returns {Promise<any>}
+ */
+async function newClue(journal, scene, beat, system = {}, behind = "") {
+  const n = Number(scene.getFlag(MODULE_ID, "adventure").n);
+  const book = String(journal.getFlag(MODULE_ID, "adventure"));
+  const root = await folderFor("Item", book, game.i18n?.format("SOTS-EXTRAS.Clue.Folder", { book: journal.name }) ?? journal.name, { kind: "clues" });
+  const folder = await folderFor("Item", book, scene.name, { scene: n, parent: root, kind: "clues" });
+  const data = { abilities: [], allegiances: [], general: false, text: "", ...system };
+  const item = /** @type {any} */ (await foundry.documents.Item.create(/** @type {any} */ ({ name: data.text ? clueName(data, finderName) : m("New"), type: CLUE, folder: folder.id, system: { ...data, book, scene: n } })));
+  const sections = withClue(beatsOf(scene.getFlag(MODULE_ID, "adventure")), item.id, beat, scene.name, () => foundry.utils.randomID());
+  const placed = sections.map((s) => {
+    if (!behind || !s.clues.includes(item.id) || !s.clues.includes(behind)) return s;
+    const rest = s.clues.filter((k) => k !== item.id);
+    return { ...s, clues: rest.toSpliced(rest.indexOf(behind) + 1, 0, item.id) };
+  });
+  await scene.update({ [`flags.${MODULE_ID}.adventure.sections`]: placed });
+  return item;
+}
+
+export class ClueManager extends KeepsTyping(HandlebarsApplicationMixin(ApplicationV2)) {
+  static DEFAULT_OPTIONS = /** @type {any} */ ({
+    id: ID,
+    classes: ["sots-extras", "sots-frame", "sots-clue-manager"],
+    window: { title: "SOTS-EXTRAS.Dashboard.Manage.Title", icon: "fa-solid fa-list-check", resizable: true },
+    position: { width: 1200, height: 760 },
+    actions: {
+      edit: ClueManager.#onEdit,
+      done: ClueManager.#onDone,
+      core: ClueManager.#onCore,
+      show: ClueManager.#onShow,
+      only: ClueManager.#onOnly,
+      all: ClueManager.#onAll,
+      add: ClueManager.#onAdd,
+      split: ClueManager.#onSplit,
+      sheet: openClue,
+      view: ClueManager.#onView,
+      card: ClueManager.#onCard,
+      link: ClueManager.#onLink,
+      unlink: ClueManager.#onUnlink,
+      must: ClueManager.#onMust,
+      need: ClueManager.#onNeed,
+    },
+  });
+
+  static PARTS = { body: { template: `modules/${MODULE_ID}/templates/clue-manager.hbs`, scrollable: ["", ".sots-chains"] } };
+
+  /** The scene listed, by its number, or the clues in none. */
+  /** @type {number|"loose"|null} */
+  #scene = null;
+
+  /** The cell being changed. */
+  #cell = { uuid: "", field: "" };
+
+  /** Whether every cell is open to change at once. */
+  #all = false;
+
+  /** Whether the clues are drawn by what opens what, not listed. */
+  #chains = false;
+
+  /** The card picked in the Chains, whether the next one clicked is linked to it, and what the last link did. */
+  #pick = { id: "", linking: false, said: "" };
+
+  /** The card or scene the next draw brings into view. */
+  #reveal = "";
+
+  /** The cell the next draw puts the cursor in. */
+  /** @type {{uuid: string, field: string}|null} */
+  #enter = null;
+
+  /** The rows that lacked something since the list was cut down to those, so one just mended stays under the cursor. */
+  /** @type {Set<string>} */
+  #held = new Set();
+
+  /** Whether only the clues that lack something are listed. */
+  #gapsOnly = false;
+
+  /** @type {[string, number][]} */
+  #hooks = [];
+
+  /** Every clue may be edited, or play move on, while it is open. */
+  #follow = foundry.utils.debounce(() => { if (this.rendered) void this.render(); }, 150);
+
+  /** @param {number|null} n the scene to list */
+  async openAt(n) {
+    if (n !== null) this.#scene = n;
+    this.#held.clear();
+    this.#cell = { uuid: "", field: "" };
+    await this.render({ force: true });
+  }
+
+  /** @override */
+  async _prepareContext(/** @type {any} */ options) {
+    const context = await super._prepareContext(options);
+    const journal = running();
+    if (!journal) return Object.assign(context, { empty: true });
+    const book = String(journal.getFlag(MODULE_ID, "adventure"));
+    const scenes = scenesOf(journal);
+    // read from the items themselves, so a clue with nothing left to open it still says so
+    const items = /** @type {any[]} */ (game.items?.contents ?? []).filter((i) => i.type === CLUE && String(i.system.book) === book);
+    const all = new Map(items.map((i) => { const c = clueOf(i); return [c.id, c]; }));
+    const clues = [...all.values()];
+    const placed = new Set(scenes.flatMap((x) => x.sections.flatMap((/** @type {any} */ y) => y.clues.map((/** @type {any} */ c) => c.id))));
+    const loose = clues.filter((c) => !placed.has(c.id));
+    const scene = this.#scene === LOOSE ? null : (scenes.find((x) => x.n === this.#scene) ?? scenes[0]);
+    const table = heroes();
+    const names = abilityNames();
+    for (const c of clues) for (const u of c.allegiances) names[u] ??= allegianceName(u);
+    const at = { journal, scenes, scene, all, clues, table, names, beats: scene?.sections ?? [] };
+    const shared = { empty: false, adventure: journal.name, chains: false, scenes: [...scenes.map((x) => ({ value: String(x.n), label: x.title, on: x === scene })), ...(loose.length || !scene ? [{ value: LOOSE, label: m("Loose"), on: !scene }] : [])] };
+    if (this.#chains) return Object.assign(context, shared, { chains: chainsView({ scenes, loose, all, table, names, found: withFacts(clues, foundIn(journal)), sel: this.#pick.id, linking: this.#pick.linking, said: this.#pick.said }) });
+    const beatName = (/** @type {any} */ x) => (!x.title || x.title === scene?.title ? t("Opening") : x.title);
+    const groups = (scene ? scene.sections.map((/** @type {any} */ x) => ({ id: x.id, title: beatName(x), rows: x.clues.map((/** @type {any} */ c) => this.#row(all.get(c.id) ?? c, { ...at, from: beatName(x), beat: x.id })) })) : [{ id: "", title: m("Loose"), rows: loose.map((c) => this.#row(c, { ...at, from: "", beat: "" })) }]);
+    const rows = groups.flatMap((/** @type {any} */ g) => g.rows);
+    const gaps = rows.filter((/** @type {any} */ r) => r.gaps.length).length;
+    if (this.#gapsOnly && this.#all) for (const r of rows) if (r.gaps.length) this.#held.add(r.uuid);
+    return Object.assign(context, {
+      ...shared,
+      loose: !scene,
+      summary: m(gaps ? "Gaps" : "Whole", { n: gaps, total: rows.length }),
+      only: this.#gapsOnly,
+      all: this.#all,
+      canFilter: gaps > 0 || this.#gapsOnly,
+      exits: scene ? this.#exits(scene, at) : [],
+      heroless: !table.length,
+      groups: this.#gapsOnly ? groups.map((/** @type {any} */ g) => ({ ...g, rows: g.rows.filter((/** @type {any} */ r) => r.gaps.length || r.uuid === this.#cell.uuid || this.#held.has(r.uuid)) })).filter((/** @type {any} */ g) => g.rows.length) : groups,
+    });
+  }
+
+  /**
+   * One clue's row, with the fields of the cell being changed.
+   * @param {any} c
+   * @param {any} at
+   */
+  #row(c, at) {
+    const { all, clues, table, names, scenes, journal, beats } = at;
+    const { lead, learn } = halves(c);
+    const whole = allLead(c);
+    const who = finders(c, table, names);
+    const every = [...c.abilities.map((/** @type {string} */ k) => names[k] || k), ...c.allegiances.map((/** @type {string} */ k) => t("Ally", { name: names[k] || "?" }))];
+    const opened = clues.filter((/** @type {any} */ x) => openers(x).includes(c.id));
+    const waits = openers(c);
+    const titled = (/** @type {number} */ n) => scenes.find((/** @type {any} */ x) => x.n === n)?.title ?? t("SceneN", { n });
+    const beatTitle = (/** @type {any} */ x, /** @type {number} */ i) => x.title || game.i18n?.format("SOTS-EXTRAS.Clue.BeatN", { n: String(i + 1) });
+    const others = clues.filter((/** @type {any} */ x) => x.id !== c.id).map((/** @type {any} */ x) => {
+      const home = scenes.find((/** @type {any} */ s) => s.sections.some((/** @type {any} */ y) => y.clues.some((/** @type {any} */ z) => z.id === x.id)));
+      return { value: x.id, label: home ? `${home.title}: ${rowName(x)}` : rowName(x) };
+    });
+    const missing = (/** @type {string[]} */ ids) => ids.filter((k) => !all.has(k)).map((k) => ({ value: k, label: game.i18n?.localize("SOTS-EXTRAS.Clue.FollowsMissing") }));
+    const table_ = { showSkills: journal.getFlag(MODULE_ID, "hideTries") === false, showCore: Boolean(journal.getFlag(MODULE_ID, "showCore")) };
+    const sees = [...(c.general ? [] : ["showSkills"]), "showCore"].map((field) => {
+      const on = c[field] ?? table_[/** @type {"showSkills"|"showCore"} */ (field)];
+      return { field, on, label: m(field === "showSkills" ? "SeeSkill" : "SeeCore") };
+    });
+    const open = this.#all ? CELLS : this.#cell.uuid === c.uuid && this.#cell.field ? [this.#cell.field] : [];
+    return {
+      uuid: c.uuid,
+      id: c.id,
+      name: rowName(c),
+      core: c.core,
+      lead: lead || "",
+      from: m("From", { from: waits.length ? listOf(waits.map((k) => all.get(k)).filter(Boolean).map(rowName)) || at.from : at.from }),
+      learn,
+      whole,
+      gm: c.gm ?? "",
+      skills: c.general ? t("Anyone") : listOf(every, c.together ? "conjunction" : "disjunction"),
+      rank: c.rank > 1 ? m("Rank", { n: c.rank }) : "",
+      who: listOf(who.map((h) => h.name)),
+      nobody: !who.length && table.length > 0,
+      leads: [
+        ...opened.map((/** @type {any} */ x) => m("ToClue", { name: rowName(x) })),
+        ...(c.beats ?? []).map((/** @type {string} */ id) => { const i = beats.findIndex((/** @type {any} */ b) => b.id === id); return m("ToBeat", { name: i < 0 ? "?" : beatTitle(beats[i], i) }); }),
+        ...(c.scenes ?? []).map(titled),
+      ],
+      waits: waits.length ? m("Waits", { names: openerRule(c, all) }) : "",
+      note: c.note ? m("Note", { note: c.note }) : "",
+      fact: c.fact ? m("Fact", { fact: c.fact }) : "",
+      sees,
+      gaps: gapsOf(c, { all, names, placed: Boolean(at.beat), heroes: table }).map((g) => t(`Gap.${g}`)),
+      // a field's id: a redraw puts the cursor back by it, and every row has the same names
+      at: String(c.uuid).replace(/\W/g, "-"),
+      open: Object.fromEntries(open.map((k) => [k, true])),
+      editing: open.length && {
+        name: c.name,
+        text: c.text,
+        lead: c.lead ?? "",
+        gm: c.gm ?? "",
+        note: c.note ?? "",
+        fact: c.fact ?? "",
+        rank: c.rank ?? "",
+        general: c.general,
+        together: c.together,
+        abilities: c.abilities,
+        allegiances: c.allegiances,
+        abilityOptions: withUnknown(clueChoices(), c.abilities),
+        allegianceOptions: allegianceOptions(c.allegiances, (u) => names[u] || "?"),
+        beat: at.beat,
+        beatOptions: beats.map((/** @type {any} */ b, /** @type {number} */ i) => ({ value: b.id, label: beatTitle(b, i) })),
+        toBeats: c.beats ?? [],
+        toScenes: c.scenes ?? [],
+        sceneOptions: scenes.map((/** @type {any} */ x) => ({ value: x.n, label: x.title })),
+        waits,
+        opened: opened.map((/** @type {any} */ x) => x.id),
+        others: [...others, ...missing(waits)],
+      },
+    };
+  }
+
+  /**
+   * Each way out of the scene, with whether the heroes at the table can find it and where it stops.
+   * @param {any} scene
+   * @param {any} at
+   */
+  #exits(scene, { journal, scenes, all, clues, table, names }) {
+    const known = withFacts(clues, foundIn(journal));
+    const wild = /** @type {string[]} */ (journal.getFlag(MODULE_ID, "wild") ?? []);
+    const cards = table.flatMap((/** @type {any} */ h) => wild.filter((k) => finds(h, k)).map((k) => m("WildCard", { hero: h.name, ability: names[k] ?? k })));
+    const said = (/** @type {any[]} */ list) => listOf(list.map(rowName));
+    return exitsOf(scene.sections, scene.outs, all, table, known).map((x) => {
+      const stuck = x.state === "no" || x.state === "part";
+      return {
+        state: x.state,
+        good: x.state === "open" || x.state === "yes",
+        title: m(`Exit.${x.state}`, { scene: scenes.find((/** @type {any} */ y) => y.n === x.n)?.title ?? t("SceneN", { n: x.n }) }),
+        text: m(`ExitWhy.${x.state}`, { by: said(x.by), stops: said(x.stops ?? []) }) + (stuck ? ` ${x.core && cards.length ? m("ExitWild", { cards: listOf(cards) }) : m("ExitStand")}` : ""),
+      };
+    });
+  }
+
+  /** @override */
+  async _onFirstRender(/** @type {any} */ context, /** @type {any} */ options) {
+    await super._onFirstRender(context, options);
+    this.element.addEventListener("change", (/** @type {Event} */ event) => void this.#onChange(/** @type {any} */ (event.target)));
+    this.element.addEventListener("keydown", (/** @type {KeyboardEvent} */ event) => {
+      if (event.key !== "Escape") return;
+      if (this.#chains) {
+        if (!this.#pick.id) return;
+        event.stopPropagation();
+        this.#pick = { id: this.#pick.linking ? this.#pick.id : "", linking: false, said: "" };
+        return void this.render();
+      }
+      if (!(this.#cell.field || this.#all)) return;
+      event.stopPropagation();
+      if (this.#all) /** @type {HTMLElement|null} */ (document.activeElement)?.blur();
+      else void ClueManager.#onDone.call(this);
+    });
+    for (const hook of ["createItem", "updateItem", "deleteItem", "updateScene", "updateActor", "updateJournalEntry", "updateSetting"]) this.#hooks.push([hook, Hooks.on(/** @type {any} */ (hook), this.#follow)]);
+  }
+
+  /** @override */
+  async _onRender(/** @type {any} */ context, /** @type {any} */ options) {
+    await super._onRender(context, options);
+    namePickLists(this.element);
+    const { uuid, field } = this.#enter ?? {};
+    if (uuid) /** @type {HTMLElement|null} */ (this.element.querySelector(`[data-item="${uuid}"] [data-open="${field}"] :is(textarea, input, select)`))?.focus();
+    this.#enter = null;
+    if (this.#reveal && this.#chains) this.element.querySelector(`[data-band="${this.#reveal}"], [data-card="${this.#reveal}"]`)?.scrollIntoView({ block: "nearest", inline: this.element.querySelector(`[data-card="${this.#reveal}"].sots-chains-clue`) ? "nearest" : "start" });
+    this.#reveal = "";
+  }
+
+  /** @override */
+  _onClose(/** @type {any} */ options) {
+    void super._onClose(options);
+    for (const [hook, id] of this.#hooks.splice(0)) Hooks.off(/** @type {any} */ (hook), id);
+  }
+
+  /** The Scene listed. */
+  #doc() {
+    const scenes = sceneDocs(running());
+    return this.#scene === LOOSE ? null : (scenes.find((x) => Number(x.getFlag(MODULE_ID, "adventure").n) === this.#scene) ?? scenes[0] ?? null);
+  }
+
+  /**
+   * Writes what one field now says, on the clue, on the clues it opens or on the Scene.
+   * @param {any} field
+   */
+  async #onChange(field) {
+    const name = String(field.name ?? field.getAttribute?.("name") ?? "");
+    if (!name) return;
+    if (name === "scene") {
+      this.#scene = field.value === LOOSE ? LOOSE : Number(field.value);
+      this.#held.clear();
+      this.#cell = { uuid: "", field: "" };
+      this.#reveal = field.value === LOOSE ? LOOSE : sceneId(Number(field.value));
+      return void (await this.render());
+    }
+    const item = clueAt(field);
+    if (!item) return;
+    const key = String(item.system.key || item.id);
+    const scene = this.#doc();
+    if (name === "beat") return void (await scene?.update({ [`flags.${MODULE_ID}.adventure.sections`]: moveClue(beatsOf(scene.getFlag(MODULE_ID, "adventure")), key, field.value) }));
+    if (name === "home") {
+      const home = sceneDocs(running()).find((x) => String(x.getFlag(MODULE_ID, "adventure").n) === field.value);
+      if (!home) return;
+      await item.update({ "system.scene": Number(field.value) });
+      return void (await home.update({ [`flags.${MODULE_ID}.adventure.sections`]: withClue(beatsOf(home.getFlag(MODULE_ID, "adventure")), key, "", home.name, () => foundry.utils.randomID()) }));
+    }
+    if (name === "opens") {
+      return void (await item.update({ system: openersFrom([...field.value], item.system) }));
+    }
+    if (name === "opened") {
+      const want = new Set(field.value);
+      const updates = /** @type {any[]} */ (game.items?.contents ?? []).filter((i) => i.type === CLUE && i.system.book === item.system.book && i !== item).flatMap((i) => {
+        const had = openers(clueOf(i));
+        if (had.includes(key) === want.has(String(i.system.key || i.id))) return [];
+        return [{ _id: i.id, system: openersFrom(had.includes(key) ? had.filter((k) => k !== key) : [...had, key], i.system) }];
+      });
+      return void (await /** @type {any} */ (foundry.documents.Item).updateDocuments(updates));
+    }
+    // an answer written for a clue that was all lead: what it said becomes the lead
+    if (name === "answer") return void (field.value.trim() && (await item.update({ "system.lead": item.system.text, "system.text": field.value })));
+    const value = field.type === "checkbox" ? field.checked : name === "system.rank" ? (field.value ? Number(field.value) : null) : name === "system.scenes" ? [...field.value].map(Number) : field.value;
+    // a clue is never left with no name
+    if (name === "name" && !String(value).trim()) return void (await item.update({ name: clueName(clueOf(item), finderName) }));
+    await item.update({ [name]: value });
+  }
+
+  /** @this {ClueManager} */
+  static async #onEdit(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
+    this.#cell = { uuid: String(target.closest("[data-item]")?.getAttribute("data-item")), field: String(target.dataset.cell) };
+    this.#enter = this.#cell;
+    await this.render();
+  }
+
+  /** @this {ClueManager} */
+  static async #onDone() {
+    // a field still being typed in is saved as it is left
+    if (document.activeElement instanceof HTMLElement && this.element.contains(document.activeElement)) document.activeElement.blur();
+    this.#cell = { uuid: "", field: "" };
+    await this.render();
+  }
+
+  /** @this {ClueManager} */
+  static async #onCore(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
+    const item = clueAt(target);
+    await item?.update({ "system.core": !item.system.core });
+  }
+
+  /** Shows players a clue's finders or that it is core, or hides it; back at what the table's switch says, it follows the switch again. */
+  /** @this {ClueManager} */
+  static async #onShow(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
+    const item = clueAt(target);
+    const journal = running();
+    const field = target.dataset.field === "showCore" ? "showCore" : "showSkills";
+    const table = field === "showCore" ? Boolean(journal?.getFlag(MODULE_ID, "showCore")) : journal?.getFlag(MODULE_ID, "hideTries") === false;
+    const want = !(item?.system[field] ?? table);
+    await item?.update({ [`system.${field}`]: want === table ? null : want });
+  }
+
+  /** @this {ClueManager} */
+  static async #onOnly() {
+    this.#gapsOnly = !this.#gapsOnly;
+    this.#held.clear();
+    await this.render();
+  }
+
+  /** Opens every cell of the list to change, or shows them all as they read. */
+  /** @this {ClueManager} */
+  static async #onAll() {
+    this.#all = !this.#all;
+    this.#held.clear();
+    await ClueManager.#onDone.call(this);
+  }
+
+  /** @this {ClueManager} */
+  static async #onAdd(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
+    const scene = this.#doc();
+    if (!scene) return;
+    const item = await newClue(running(), scene, String(target.closest("[data-beat]")?.getAttribute("data-beat") ?? ""));
+    this.#cell = { uuid: item.uuid, field: "learn" };
+    this.#enter = this.#cell;
+    await this.render();
+  }
+
+  /** Cuts a long clue in two where the cursor stands: what follows is a clue of its own, found the same way. */
+  /** @this {ClueManager} */
+  static async #onSplit(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
+    const item = clueAt(target);
+    const scene = this.#doc();
+    const box = /** @type {HTMLTextAreaElement|null} */ (target.closest(".is-editing")?.querySelector("textarea[name='system.text']"));
+    if (!item || !scene || !box) return;
+    const [first, rest] = [box.value.slice(0, box.selectionStart).trim(), box.value.slice(box.selectionStart).trim()];
+    if (!first || !rest) return void ui.notifications?.warn(m("SplitWhere"));
+    const s = item.system.toObject();
+    const key = String(item.system.key || item.id);
+    const beat = beatsOf(scene.getFlag(MODULE_ID, "adventure")).find((b) => b.clues.includes(key))?.id ?? "";
+    await item.update({ "system.text": first });
+    await newClue(running(), scene, beat, { ...s, key: "", lead: "", gm: "", fact: "", text: rest }, key);
+    this.#cell = { uuid: "", field: "" };
+    await this.render();
+  }
+
+  /** Lists the clues, or draws them as chains from the scene listed. */
+  /** @this {ClueManager} */
+  static async #onView(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
+    this.#chains = target.dataset.view === "chains";
+    this.#pick = { id: "", linking: false, said: "" };
+    const doc = this.#doc();
+    this.#reveal = doc ? sceneId(Number(doc.getFlag(MODULE_ID, "adventure").n)) : LOOSE;
+    await ClueManager.#onDone.call(this);
+  }
+
+  /** Every clue item of the running adventure, by the id its links go by. */
+  static #items() {
+    const book = String(running()?.getFlag(MODULE_ID, "adventure"));
+    return new Map(/** @type {any[]} */ (game.items?.contents ?? []).filter((i) => i.type === CLUE && String(i.system.book) === book).map((i) => [String(i.system.key || i.id), i]));
+  }
+
+  /** Follows a card's chain, or, while linking, links the picked clue to it. */
+  /** @this {ClueManager} */
+  static async #onCard(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
+    const id = String(target.dataset.card ?? target.dataset.to ?? "");
+    const was = this.#pick;
+    if (was.linking && id && id !== was.id) {
+      const { done, said } = await linkUp(was.id, id, ClueManager.#items());
+      this.#pick = { id: was.id, linking: !done, said };
+    } else {
+      this.#pick = { id: was.linking ? was.id : was.id === id ? "" : id, linking: false, said: "" };
+      if (target.dataset.to) this.#reveal = id;
+    }
+    await this.render();
+  }
+
+  /** @this {ClueManager} */
+  static async #onLink() {
+    this.#pick = { ...this.#pick, linking: !this.#pick.linking, said: "" };
+    await this.render();
+  }
+
+  /** @this {ClueManager} */
+  static async #onUnlink(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
+    await unlink(String(target.dataset.from), String(target.dataset.to), ClueManager.#items());
+  }
+
+  /** @this {ClueManager} */
+  static async #onMust(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
+    const item = ClueManager.#items().get(this.#pick.id);
+    if (item) await turn(String(target.dataset.from), item);
+  }
+
+  /** @this {ClueManager} */
+  static async #onNeed(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
+    await ClueManager.#items().get(this.#pick.id)?.update({ "system.need": Number(target.dataset.n) });
+  }
+}
+
+/**
+ * Opens the manager on a scene.
+ * @param {number|null} n the scene's number, or null for the one it was on
+ */
+export async function openClueManager(n) {
+  if (!game.user?.isGM) return;
+  await (/** @type {any} */ (foundry.applications.instances.get(ID)) ?? new ClueManager()).openAt(n);
+}

@@ -1,0 +1,48 @@
+# The party
+
+The Party sheet is the table's group tracker: every ability down the side, and
+a column for each hero. The scene screen, hazards, contests, clues and grants
+take their heroes from it.
+
+## Make the party
+
+1. Open the **Actors** sidebar tab. Press **Create Actor**.
+2. Type `Example party` under **Name**. Pick **Party** under **Type**. Press **Create Actor**.
+3. Drag **Example hero** from the sidebar onto the window.
+4. You see **Example hero**.
+
+   ![](shots/party-sheet.png)
+
+An Investigative ability has a dot for each rank, and an empty dot is a point
+spent. A row nobody covers is shaded. The numbers stand on the heroes' own
+sheets: press a hero's name or their dots to open them.
+
+With several Party actors, **The party that plays** in the module's settings
+says which one counts.
+
+## Add an ability for one adventure
+
+The heroes may need something together that none of them knows, such as sailing a
+ship. The GM says how many ranks they have to share (SotS p. 224).
+
+1. Open the **Actors** sidebar tab. Press **Example party**. Press **Add a temporary ability**.
+2. Type `4` under **Ranks**. You see **4 of 4 left**.
+3. Type `Example rafting` under **Ability**.
+
+   ![](shots/party-temporary.png)
+
+## Take ranks of it
+
+Each hero's player takes some, until none are left. They cost no Advancement
+points.
+
+1. Open the **Actors** sidebar tab. Press **Example hero**. Press **Advancement**. Press **Spend**.
+2. Press **Example rafting: add a point**. Press **Example rafting: add a point**.
+3. Press **Spend**.
+
+[The end of the adventure](between-adventures.md#end-an-adventure) takes them away again.
+
+## Take a hero out
+
+1. Open the **Actors** sidebar tab. Press **Example party**. Press **Take Example hero out of the party**.
+2. You see **Drop heroes from the Actors tab here**.

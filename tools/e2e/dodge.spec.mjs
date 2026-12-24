@@ -10,7 +10,7 @@ const HERO = "sots-extras dodge hero";
 const FOE = "sots-extras dodge foe";
 const SCENE = "sots-extras dodge scene";
 
-test("a hero with the Athletics Talent dodges a Warfare hit", async ({ gm }) => {
+test("a hero with the Athletics Talent dodges a Warfare hit", { tag: ["@core.37.12", "@lf.6.30", "@lf.7.7"] }, async ({ gm }) => {
   const was = await gm.evaluate(() => ({ rules: /** @type {any} */ (game).settings.get("sots-extras", "rules"), scene: /** @type {any} */ (game).scenes.viewed?.id ?? null }));
   try {
     await gm.evaluate(async ([hero, foe, scene]) => {
@@ -41,7 +41,8 @@ test("a hero with the Athletics Talent dodges a Warfare hit", async ({ gm }) => 
     // the foe's Warfare attack always reaches Health Threshold 1
     await gm.evaluate((n) => /** @type {any} */ (game).actors.getName(n).sheet.render({ force: true, position: { left: 920, top: 10, width: 900, height: 680 } }), FOE);
     const count = await gm.locator("#sidebar .chat-message").count();
-    await gm.locator(".sots-foe [data-attack=warfare] [data-action=attack]").click();
+    await gm.locator(".sots-foe [data-action=toggleLock]").click();
+    await gm.locator(".sots-foe [data-attack=warfare] [data-action=attack]").click({ button: "right" });
     const dialog = gm.locator(".sots-roll-dialog");
     await dialog.locator("button[data-action=ok]").click();
     await expect(dialog).toHaveCount(0);
@@ -51,7 +52,7 @@ test("a hero with the Athletics Talent dodges a Warfare hit", async ({ gm }) => 
     const card = gm.locator(`#sidebar .chat-message[data-message-id="${id}"]`);
     const total = Number(await card.locator(".dice-total").first().textContent());
     await expect(card.locator("[data-sots-dodge]")).toHaveText(`Dodge with Athletics (Difficulty ${total + 1})`);
-    await card.locator("[data-sots-dodge]").click();
+    await card.locator("[data-sots-dodge]").click({ button: "right" });
     await expect(dialog.locator("[name=difficulty]")).toHaveValue(String(total + 1));
     // spending 6 makes it sure: at least 7 against at most 7
     await dialog.locator("[name=spend]").fill("6");

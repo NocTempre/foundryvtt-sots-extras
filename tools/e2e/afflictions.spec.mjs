@@ -8,7 +8,7 @@ import { expect, test } from "./fixtures.mjs";
 
 const NAME = "sots-extras afflictions check";
 
-test("diseases and poisons stand in their own box, and a dropped Sphere joins the list with its marks", async ({ gm, player }) => {
+test("diseases and poisons stand in their own box, and a dropped Sphere joins the list with its marks", { tag: ["@core.77.18", "@core.85.6", "@core.85.9", "@core.138.3"] }, async ({ gm, player }) => {
   fs.mkdirSync("aia-tmp/shots/afflictions", { recursive: true });
   fs.mkdirSync("test-results/phase2-small", { recursive: true });
   const playerId = await player.evaluate(() => /** @type {any} */ (game).user.id);
@@ -18,6 +18,7 @@ test("diseases and poisons stand in their own box, and a dropped Sphere joins th
     const sphere = await Item.create({ name: `${name} sphere`, type: "equipment", ownership: { default: 2 }, system: { categoryId: "sphere", fields: { health: false, morale: true } } });
     return { hero: hero.id, sphere: sphere.uuid, categories: Object.keys(/** @type {any} */ (game).settings.get("investigator", "equipmentCategories")) };
   }, /** @type {const} */ ([NAME, playerId]));
+  const rules = await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "rules"));
   try {
     expect(made.categories).toEqual(expect.arrayContaining(["general", "protective", "sorcerous", "poison", "disease", "curse", "sphere"]));
     await player.evaluate(async (id) => { const s = /** @type {any} */ (game).actors.get(id).sheet; await s.render(true); s.changeTab("inventory", "primary"); }, made.hero);
@@ -49,10 +50,10 @@ test("diseases and poisons stand in their own box, and a dropped Sphere joins th
       const track = /** @type {any} */ (game).actors.get(id).items.find((/** @type {any} */ i) => i.system.linkToResource && i.system.resourceId === "health");
       await track.update({ "system.pool": -3 });
     }, made.hero);
-    await box.locator(".sots-ail", { hasText: "The wheezes" }).locator("[data-action=resist]").click();
+    await box.locator(".sots-ail", { hasText: "The wheezes" }).locator("[data-action=resist]").click({ button: "right" });
     const dialog = player.locator(".sots-roll-dialog");
     await expect(dialog.locator("[name=difficulty]")).toHaveValue("5");
-    await expect(dialog.locator(".sots-roll-raise")).toHaveCount(0);
+    await expect(dialog.locator("[name^='on.']")).toHaveCount(0);
     // failed it would be a stage worse, but it has no worse one; passed it is a stage better
     const roll = async (/** @type {string} */ difficulty) => {
       await dialog.locator("[name=difficulty]").fill(difficulty);
@@ -65,14 +66,63 @@ test("diseases and poisons stand in their own box, and a dropped Sphere joins th
     await roll("1");
     await expect(wheezes).toContainText("Stage 1 of 2");
     await expect(said.last()).toContainText("You squeak.");
-    await wheezes.locator("[data-action=resist]").click();
+    await wheezes.locator("[data-action=resist]").click({ button: "right" });
     await roll("40");
     await expect(wheezes).toContainText("Stage 2 of 2");
     await expect(said.last()).toContainText("does not resist The wheezes");
     await said.last().screenshot({ path: "test-results/phase2-small/affliction-card.png" });
+    // a failure a best thing in life would mend does nothing yet: one use makes it a success, or it is let stand
+    await gm.evaluate(async (id) => {
+      const g = /** @type {any} */ (game);
+      await g.settings.set("sots-extras", "rules", { ...g.settings.get("sots-extras", "rules"), bestBonus: 1 });
+      await g.actors.get(id).setFlag("sots-extras", "sheet", { best: [{ id: "b1", text: "Plum brandy", mark: false }, { id: "b2", text: "A quiet stair", mark: false }] });
+    }, made.hero);
+    await expect.poll(() => player.evaluate((id) => /** @type {any} */ (game).settings.get("sots-extras", "rules").bestBonus === 1 && /** @type {any} */ (game).actors.get(id).getFlag("sots-extras", "sheet")?.best?.length, made.hero)).toBe(2);
+    const cards = () => said.count();
+    const last = player.locator("#sidebar .chat-message", { has: player.locator(".dice-total") }).last();
+    /** One short of the Difficulty, whatever the die says. */
+    const shortBy1 = async () => {
+      await wheezes.locator("[data-action=resist]").click({ button: "right" });
+      await player.evaluate(() => /** @type {any} */ (globalThis).Hooks.once("preCreateChatMessage", (/** @type {any} */ m) => void m.updateSource({ "system.difficulty.base": m.rolls[0].total + 1 })));
+      await roll("6");
+    };
+    const before = await cards();
+    await shortBy1();
+    await expect(last.locator("[data-sots-stands]")).toHaveText("Let it stand");
+    await expect(wheezes).toContainText("Stage 2 of 2");
+    expect(await cards()).toBe(before);
+    await player.mouse.move(5, 5);
+    await last.screenshot({ path: "aia-tmp/shots/afflictions/best-before.png" });
+    await last.locator("[data-sots-best]").click();
+    await player.locator("#context-menu .context-item", { hasText: "Plum brandy" }).click();
+    await expect(wheezes).toContainText("Stage 1 of 2");
+    await expect(said).toHaveCount(before + 1);
+    const mended = player.locator("#sidebar .chat-message", { has: player.locator(".sots-best-icon.is-used") }).last();
+    await expect(mended.locator("[data-sots-stands]")).toHaveCount(0);
+    await player.mouse.move(5, 5);
+    await mended.screenshot({ path: "aia-tmp/shots/afflictions/best-after.png" });
+    await shortBy1();
+    await expect(wheezes).toContainText("Stage 1 of 2");
+    // the card keeps what waits: the player reloads, and the GM lets it stand for them
+    await player.reload();
+    await player.waitForFunction(() => /** @type {any} */ (globalThis).game?.ready === true);
+    await player.evaluate(async (id) => {
+      const ui = /** @type {any} */ (globalThis).ui;
+      ui.sidebar.expand?.();
+      ui.sidebar.changeTab("chat", "primary");
+      const s = /** @type {any} */ (game).actors.get(id).sheet;
+      await s.render(true);
+      s.changeTab("inventory", "primary");
+    }, made.hero);
+    await expect(last.locator("[data-sots-stands]")).toHaveCount(1);
+    await expect(wheezes).toContainText("Stage 1 of 2");
+    await gm.evaluate(() => { const ui = /** @type {any} */ (globalThis).ui; ui.sidebar.expand?.(); ui.sidebar.changeTab("chat", "primary"); });
+    await gm.locator("#sidebar .chat-message [data-sots-stands]").click();
+    await expect(wheezes).toContainText("Stage 2 of 2");
+    await expect(player.locator("[data-sots-stands]")).toHaveCount(0);
     // a poison settles: only the effect it has is shown, until it is taken back
     const jam = box.locator(".sots-ail", { hasText: "Bad jam" });
-    await jam.locator("[data-action=resist]").click();
+    await jam.locator("[data-action=resist]").click({ button: "right" });
     await expect(dialog.locator("[name=difficulty]")).toHaveValue("4");
     await roll("40");
     await expect(jam).toContainText("Severe: Louder hiccups.");
@@ -81,7 +131,7 @@ test("diseases and poisons stand in their own box, and a dropped Sphere joins th
     await player.mouse.move(5, 5);
     await box.screenshot({ path: "test-results/phase2-small/affliction-stage.png" });
     await jam.locator("[data-action=unsettle]").click();
-    await jam.locator("[data-action=resist]").click();
+    await jam.locator("[data-action=resist]").click({ button: "right" });
     await roll("1");
     await expect(jam).toContainText("Minor: Hiccups.");
     await expect(jam).not.toContainText("Severe");
@@ -98,8 +148,9 @@ test("diseases and poisons stand in their own box, and a dropped Sphere joins th
     await expect(sphere.locator("[data-kind=health]")).toHaveAttribute("aria-pressed", "false");
     await expect(gear).toHaveCount(0);
   } finally {
-    await gm.evaluate(async (name) => {
+    await gm.evaluate(async ([name, was]) => {
+      await /** @type {any} */ (game).settings.set("sots-extras", "rules", was);
       for (const list of [/** @type {any} */ (game).actors, /** @type {any} */ (game).items]) for (const d of list.filter((/** @type {any} */ x) => x.name.startsWith(name))) await d.delete();
-    }, NAME);
+    }, /** @type {const} */ ([NAME, rules]));
   }
 });

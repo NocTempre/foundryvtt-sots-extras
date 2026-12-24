@@ -5,12 +5,15 @@
  * changes), and the key flag on
  * each sheet ability an actor gains.
  */
+import { PartySheet } from "./party-sheet.mjs";
 import { registerCards } from "./cards.mjs";
+import { registerHow } from "./how.mjs";
 import { FoeSheet } from "./foe-sheet.mjs";
 import { registerArt } from "./art.mjs";
 import { registerPicker } from "./art-picker.mjs";
 import { registerJournalArt } from "./journal-art.mjs";
-import { registerMiniSheet } from "./mini-sheet.mjs";
+import { registerMiniSheet, showMini } from "./mini-sheet.mjs";
+import { followTokens, registerRefreshStack } from "./refresh-stack.mjs";
 import { FOLDED, HeroSheet, LAYOUT, MINI } from "./hero-sheet.mjs";
 import { registerFound } from "../adventure/found.mjs";
 import { sheetAbilities } from "./layout.mjs";
@@ -19,6 +22,7 @@ import { birthFlags } from "./abilities.mjs";
 import { linkNotes, notePages } from "./notes.mjs";
 import { placeOf } from "./ability-groups.mjs";
 import { PARTY_POOLS } from "./pools.mjs";
+import { registerThresholds } from "./threshold.mjs";
 import { PRESET_ID } from "../gumshoe/preset.mjs";
 
 /** The blank sheet's reading order, as the compendium sorts it. */
@@ -33,12 +37,20 @@ function worldPreset() {
   }
 }
 
+/** Draws every open hero sheet again. */
+const redrawHeroes = () => {
+  for (const app of foundry.applications.instances.values()) if (app instanceof HeroSheet) void app.render();
+};
+
 export function registerSheets() {
+  registerThresholds();
   registerArt();
   registerPicker();
   registerJournalArt();
   registerMiniSheet();
+  registerRefreshStack();
   registerCards();
+  registerHow();
   registerFound();
   Hooks.once("init", () => {
     // each user's choice of hero sheet: page tabs under a fixed top, or the full printed page
@@ -48,9 +60,7 @@ export function registerSheets() {
       config: false,
       type: Object,
       default: {},
-      onChange: () => {
-        for (const app of foundry.applications.instances.values()) if (app instanceof HeroSheet) void app.render();
-      },
+      onChange: redrawHeroes,
     }));
     game.settings?.register(MODULE_ID, LAYOUT, /** @type {any} */ ({
       name: "SOTS-EXTRAS.Sheet.Layout.Setting",
@@ -60,9 +70,7 @@ export function registerSheets() {
       type: String,
       choices: { tabbed: "SOTS-EXTRAS.Sheet.Layout.Tabbed", full: "SOTS-EXTRAS.Sheet.Layout.Full" },
       default: "tabbed",
-      onChange: () => {
-        for (const app of foundry.applications.instances.values()) if (app instanceof HeroSheet) void app.render();
-      },
+      onChange: redrawHeroes,
     }));
     // a user's folded ability groups, kept on their own machine; every open hero sheet follows
     game.settings?.register(MODULE_ID, FOLDED, /** @type {any} */ ({
@@ -70,25 +78,40 @@ export function registerSheets() {
       config: false,
       type: Array,
       default: [],
-      onChange: () => {
-        for (const app of foundry.applications.instances.values()) if (app instanceof HeroSheet) void app.render();
-      },
+      onChange: redrawHeroes,
     }));
     game.settings?.register(MODULE_ID, PARTY_POOLS, {
       scope: "world",
       config: false,
       type: Array,
       default: [{ id: "party", name: "", value: 0, max: 0 }],
-      onChange: () => HeroSheet.showPartyPools(),
+      onChange: () => {
+        HeroSheet.showPartyPools();
+        void showMini();
+        followTokens();
+      },
     });
     const { DocumentSheetConfig } = foundry.applications.apps;
     // the system's actor types are not in fvtt-types
     DocumentSheetConfig.registerSheet(foundry.documents.Actor, MODULE_ID, HeroSheet, { types: /** @type {any} */ (["pc"]), makeDefault: true, label: "SOTS-EXTRAS.Sheet.HeroLabel" });
     DocumentSheetConfig.registerSheet(foundry.documents.Actor, MODULE_ID, FoeSheet, { types: /** @type {any} */ (["npc"]), makeDefault: true, label: "SOTS-EXTRAS.Sheet.FoeLabel" });
+    DocumentSheetConfig.registerSheet(foundry.documents.Actor, MODULE_ID, PartySheet, { types: /** @type {any} */ (["party"]), makeDefault: true, label: "SOTS-EXTRAS.Party.SheetLabel" });
     void foundry.applications.handlebars.loadTemplates({
       sotsGroup: `modules/${MODULE_ID}/templates/hero-group.hbs`,
       sotsSwords: `modules/${MODULE_ID}/templates/swords.hbs`,
+      sotsPlan: `modules/${MODULE_ID}/templates/plan.hbs`,
+      sotsTemporary: `modules/${MODULE_ID}/templates/temporary.hbs`,
+      sotsTake: `modules/${MODULE_ID}/templates/take.hbs`,
+      sotsSame: `modules/${MODULE_ID}/templates/same.hbs`,
+      sotsWalkPick: `modules/${MODULE_ID}/templates/hero-walk-pick.hbs`,
+      sotsEntry: `modules/${MODULE_ID}/templates/hero-entry.hbs`,
+      sotsCount: `modules/${MODULE_ID}/templates/hero-count.hbs`,
       sotsChanges: `modules/${MODULE_ID}/templates/hero-changes.hbs`,
+      sotsEffects: `modules/${MODULE_ID}/templates/effects.hbs`,
+      sotsFoeTop: `modules/${MODULE_ID}/templates/foe-top.hbs`,
+      sotsFoeLive: `modules/${MODULE_ID}/templates/foe-live.hbs`,
+      sotsFoeActs: `modules/${MODULE_ID}/templates/foe-acts.hbs`,
+      sotsFoeFoot: `modules/${MODULE_ID}/templates/foe-foot.hbs`,
       sotsHeroMini: `modules/${MODULE_ID}/templates/hero-mini.hbs`,
     });
   });
@@ -120,7 +143,7 @@ export function registerSheets() {
     item.updateSource({ ...(born ? { [`flags.${MODULE_ID}`]: born } : {}), ...(page ? { [`flags.${MODULE_ID}.ref`]: page } : {}), ...where });
   });
 
-  // the hero sheet shows its hero's journal: a change to it made anywhere is drawn on the sheets open on it
+  // the hero sheet shows its hero's journal and the pages its abilities link to: a change to either made anywhere is drawn on the sheets open on it
   for (const hook of ["createJournalEntryPage", "updateJournalEntryPage", "deleteJournalEntryPage"]) Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ page) => HeroSheet.showJournal(page.parent));
   for (const hook of ["updateJournalEntry", "deleteJournalEntry"]) Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ entry) => HeroSheet.showJournal(entry));
 

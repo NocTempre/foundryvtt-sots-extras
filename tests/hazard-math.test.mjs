@@ -17,4 +17,8 @@ test("a test without air is harder each round, for the active and for the Dazed"
   assert.equal(airDifficulty(rules, { round: 1, fails: 0, tested: 0 }, false), 3);
   assert.equal(airDifficulty(rules, { round: 3, fails: 0, tested: 0 }, true), 11);
   assert.equal(airDifficulty(rules, { round: 2, fails: 1, tested: 1 }, false), 10);
+  // breath still held
+  assert.equal(airDifficulty(rules, { round: -1, fails: 0, tested: 0 }, false), 3);
+  // the GM said what being Dazed adds this time
+  assert.equal(airDifficulty(rules, { round: 2, fails: 1, tested: 1, dazed: 1 }, false), 6);
 });

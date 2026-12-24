@@ -8,6 +8,7 @@
  */
 import fs from "node:fs";
 import { expect, test } from "./fixtures.mjs";
+import { runs } from "./lf.mjs";
 
 const pdf = process.env.SOTS_PDF_LF;
 
@@ -25,7 +26,7 @@ const cleanup = (gm) =>
     for (const f of g.folders.filter((/** @type {any} */ x) => x.type === "JournalEntry" && x.getFlag("sots-extras", "book") === "lf")) await f.delete();
   });
 
-test("Losing Face is named, and its foes and pregens land on their sheets; a second import updates them", async ({ gm }) => {
+test("Losing Face is named, and its foes and pregens land on their sheets; a second import updates them", { tag: ["@lf.31.1"] }, async ({ gm }) => {
   test.skip(!pdf, "SOTS_PDF_LF names the user's own Losing Face PDF");
   await cleanup(gm);
   // the art an import sets, put back afterwards
@@ -89,11 +90,23 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
       await expect(app.locator(".sots-importer-sheet img")).toBeVisible();
       await expect(app.locator(".sots-importer-box")).toBeVisible();
       if (round === 1) await gm.screenshot({ path: "aia-tmp/shots/session/importer-review.png" });
+      if (round === 1) {
+        // a reading typed over says what the page has; a blank one goes back to it
+        const name = app.locator(".sots-importer-lands [data-reading=name]");
+        const read = await name.inputValue();
+        await name.fill("Typed over");
+        await name.press("Tab");
+        await expect(app.locator(".sots-importer-reading", { has: gm.locator("[data-reading=name]") }).locator("small")).toContainText("the book reads:");
+        await gm.screenshot({ path: "aia-tmp/shots/session/importer-reading.png" });
+        await name.fill("");
+        await name.press("Tab");
+        await expect(name).toHaveValue(read);
+      }
       if (round === 2) {
         // a handout, the read-aloud and a person left unchecked: the write count drops by three
         const all = await app.locator(".sots-importer-item").count();
         await expect(app.locator("[data-action=import]")).toHaveText(`Write ${all} items to this world`);
-        await app.locator(".sots-importer-item", { hasText: /Handout, p\./ }).first().locator("[data-action=toggle]").click();
+        await app.locator(".sots-importer-item", { hasText: /^\s*Handout\b/ }).first().locator("[data-action=toggle]").click();
         const people = app.locator(".sots-importer-group", { hasText: "People" }).locator("xpath=following-sibling::li");
         await people.nth(0).locator("[data-action=toggle]").click();
         await app.locator(".sots-importer-item", { hasText: "Read aloud" }).first().locator("[data-action=toggle]").click();
@@ -104,6 +117,15 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
       await expect(app.locator(".sots-importer-misses"), `round ${round}: every field found`).toHaveCount(0);
       if (round === 1) first = await held();
       else expect(await held(), "unchecked entries keep what the world had").toEqual(first);
+      if (round === 2) {
+        // only what was changed by hand is listed, and the book's word is a click away
+        const own = app.locator(".sots-importer-kept li");
+        await gm.screenshot({ path: "aia-tmp/shots/session/importer-kept.png" });
+        await expect(own).toHaveCount(1);
+        await expect(own).toContainText("yours: Changed by hand");
+        await own.locator("[data-action=take]").click();
+        await expect(own).toContainText("now the book's:");
+      }
       await app.locator("[data-action=shelf]").click();
       await expect(app.locator(".sots-importer-book", { hasText: "Losing Face" }).locator(".sots-importer-when")).toBeVisible();
       if (round === 1) await gm.screenshot({ path: "aia-tmp/shots/session/importer.png" });
@@ -114,6 +136,8 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
           const item = hero.items.find((/** @type {any} */ i) => i.type === "generalAbility" && i.system.rating > 1);
           await item.update({ "system.pool": item.system.rating - 1 });
           await hero.setFlag("sots-extras", "spentProbe", item.id);
+          // and the GM changes a foe by hand
+          await /** @type {any} */ (game).actors.find((/** @type {any} */ a) => a.type === "npc" && a.getFlag("sots-extras", "import")?.book === "lf" && a.getFlag("sots-extras", "foe")?.tagline).update({ "flags.sots-extras.foe.tagline": "Changed by hand" });
         });
       }
     }
@@ -130,9 +154,19 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
     const out = app.locator(".sots-importer-book", { hasText: "Losing Face" }).locator("[data-action=takeOut]");
     await gm.screenshot({ path: "aia-tmp/shots/importer-take-out.png" });
     await out.click();
-    await gm.locator("dialog.sots-roll-dialog [data-action=yes]").click();
+    // everything it brought stays for the rest of this spec: only the rules values go
+    const taking = gm.locator(".sots-take-out");
+    await expect(taking.locator("li input").first()).toBeAttached();
+    for (const kind of await taking.locator("[data-sots-all]").all()) {
+      await kind.check();
+      await kind.uncheck();
+    }
+    await expect(taking.locator("li input:checked")).toHaveCount(0);
+    await gm.screenshot({ path: "aia-tmp/shots/importer-take-out-list.png" });
+    await taking.locator("button[data-action=ok]").click();
     await expect.poll(async () => (await said()).kept).toBe(false);
-    await expect(out).toHaveCount(0);
+    // the rest of it can still be taken out
+    await expect(out).toHaveCount(1);
     expect((await said()).crit).toBeNull();
     await gm.evaluate(async (/** @type {any} */ was) => { const g = /** @type {any} */ (game); await g.settings.set("sots-extras", "rules", was.rules); await g.settings.set("sots-extras", "rulesBooks", was.books); }, full);
     const foes = await gm.evaluate(() =>
@@ -143,6 +177,9 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
     // values the spec checks are the shape, not the book's numbers: they are the user's to read
     expect(foes.filter((/** @type {any} */ f) => f.type === "npc")).toHaveLength(6);
     expect(foes.filter((/** @type {any} */ f) => f.type === "pc")).toHaveLength(6);
+    // each ready-made hero keeps the Investigative ranks it came with, and the page says how many players it is made for
+    expect(await gm.evaluate(() => { const g = /** @type {any} */ (game); const heroes = g.actors.filter((/** @type {any} */ a) => a.type === "pc" && a.getFlag("sots-extras", "import")?.book === "lf"); return heroes.every((/** @type {any} */ a) => a.getFlag("sots-extras", "sheet").printed === a.items.filter((/** @type {any} */ i) => i.type === "investigativeAbility").reduce((/** @type {number} */ n, /** @type {any} */ i) => n + i.system.rating, 0) && a.getFlag("sots-extras", "sheet").printed > 0); })).toBe(true);
+    expect(await gm.evaluate(async () => Number((await import(new URL("/modules/sots-extras/scripts/rules/rules.mjs", location.href).href)).rulesValues().readyPlayers))).toBeGreaterThan(1);
     for (const foe of foes) {
       expect(foe.folder).toBe("Losing Face");
       if (foe.type !== "npc") continue;
@@ -155,6 +192,8 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
     const npcs = foes.filter((/** @type {any} */ f) => f.type === "npc");
     expect(npcs.filter((/** @type {any} */ f) => f.img.includes("/sots-extras/lf-art"))).toHaveLength(2);
     expect(npcs.filter((/** @type {any} */ f) => f.foe.tagline).length).toBe(5);
+    // the book has built it: its sheet starts locked
+    expect(npcs.every((/** @type {any} */ f) => f.foe.locked === true)).toBe(true);
     // a named foe's tokens are linked to the sheet; a sort the GM places several of keeps them apart
     expect(await gm.evaluate(() => [true, false].map((named) => /** @type {any} */ (game).actors.filter((/** @type {any} */ a) => a.type === "npc" && a.getFlag("sots-extras", "import")?.book === "lf" && !a.getFlag("sots-extras", "npc") && a.prototypeToken.actorLink === named).length))).toEqual([3, 3]);
     expect(await gm.evaluate(() => /** @type {any} */ (game).actors.filter((/** @type {any} */ a) => a.getFlag("sots-extras", "import")?.book === "lf" && a.getFlag("sots-extras", "npc")).every((/** @type {any} */ a) => a.prototypeToken.actorLink))).toBe(true);
@@ -228,7 +267,8 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
     });
     expect(docs.scenes).toBe(adventure.scenes.length);
     expect(docs.linked).toBe(true);
-    // the only adventure runs, so Foundry's scene navigation lists its scenes
+    // run, Foundry's scene navigation lists its scenes
+    await runs(gm, "lf");
     await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).scenes.filter((/** @type {any} */ x) => x.getFlag("sots-extras", "adventure")?.book === "lf").every((/** @type {any} */ x) => x.navigation))).toBe(true);
     expect(docs.clues).toBe(adventure.scenes.reduce((n, /** @type {any[]} */ x) => n + x[1], 0));
     expect(docs.named).toBe(true);
@@ -277,9 +317,8 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
     });
     await expect.poll(() => gm.locator(".sots-scene-map").first().locator("svg > path, svg g path").count()).toBeGreaterThan(paths);
     await gm.screenshot({ path: "aia-tmp/shots/session/scene-map-live.png" });
-    // a box opens the scene on the scene screen
-    await gm.locator(".sots-scene-map").first().locator('[data-sots-scene="1"]').click();
-    await expect(gm.locator("#sots-extras-dashboard .sots-scene-head .sots-dashboard-n")).toHaveText("1");
+    // the map is a picture: its boxes open nothing
+    await expect(gm.locator(".sots-scene-map [role=button]")).toHaveCount(0);
     await gm.evaluate(() => {
       const g = /** @type {any} */ (game);
       const F = /** @type {any} */ (foundry);
@@ -303,8 +342,8 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
     const rules = await gm.evaluate(async () => {
       const { RULES } = await import(new URL("/modules/sots-extras/scripts/rules/schema.mjs", location.href).href);
       const got = /** @type {any} */ (game).settings.get("sots-extras", "rules");
-      // only the values Losing Face prints: the rest come from the core book
-      const single = RULES.filter((/** @type {any} */ r) => r.page.startsWith("LF ")).filter((/** @type {any} */ r) => (r.text ? !(typeof got[r.key] === "string" && got[r.key]) : !Number.isInteger(got[r.key]))).map((/** @type {any} */ r) => r.key);
+      // only the values Losing Face prints: the rest come from the core book, and a lone player's extra is the GM's own
+      const single = RULES.filter((/** @type {any} */ r) => r.page.startsWith("LF ") && r.key !== "readySolo").filter((/** @type {any} */ r) => (r.text ? !(typeof got[r.key] === "string" && got[r.key]) : !Number.isInteger(got[r.key]))).map((/** @type {any} */ r) => r.key);
       // and every cell of the tables Losing Face prints: six Difficulty levels, four bands a track
       const cells = /** @type {[string, number, string, "n"|"s"][]} */ ([
         ...[0, 1, 2, 3, 4, 5].flatMap((r) => [["difficulty", r, "n", "n"], ["difficulty", r, "name", "s"]]),

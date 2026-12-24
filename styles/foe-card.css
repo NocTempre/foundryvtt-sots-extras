@@ -1,0 +1,454 @@
+/*
+ * The foe's card (templates/foe-*): the same on its sheet and as the fight's
+ * card of whoever is up. In the foe's own colour, with the sheet's paper.
+ */
+.sots-extras .sots-foe-card {
+  --sots-extras-ink: var(--sots-extras-c-foe, #721449);
+  --sots-extras-cream: #f8f1e4;
+  --sots-extras-text: #2b1a14;
+
+  container: sots-foe-card / inline-size;
+  color: var(--sots-extras-text);
+  font-family: var(--sots-extras-serif);
+  font-size: 0.9375rem;
+  font-variant-numeric: lining-nums;
+}
+
+.sots-extras .sots-foe-card .sots-foe-top {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  align-items: start;
+  min-height: 0;
+}
+
+.sots-extras .sots-foe-card .sots-foe-top.is-boxless {
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+}
+
+.sots-extras .sots-foe-card .sots-foe-figure {
+  display: block;
+  width: 6.5rem;
+  height: 7.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.sots-extras .sots-foe-card .sots-foe-figure img {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  object-fit: contain;
+  object-position: top center;
+}
+
+.sots-extras .sots-foe-card .sots-foe-who {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.25rem;
+}
+
+.sots-extras .sots-foe-card .sots-foe-name {
+  margin: 0;
+  border: 0;
+  color: var(--sots-extras-ink);
+  font: 700 1.625rem/1.1 var(--sots-extras-serif);
+}
+
+.sots-extras .sots-foe-card .sots-foe-tagline {
+  margin: 0;
+  color: var(--sots-extras-text);
+  font: italic 400 0.9375rem/1.2 var(--sots-extras-serif);
+}
+
+.sots-extras .sots-foe-card input.sots-foe-name,
+.sots-extras .sots-foe-card input.sots-foe-tagline {
+  height: auto;
+  padding: 0 0.25rem;
+  border-bottom: 1px solid var(--sots-extras-ink);
+}
+
+.sots-extras .sots-foe-card .sots-statbox {
+  width: 7.75rem;
+}
+
+.sots-extras .sots-foe-card .sots-statbox output,
+.sots-extras .sots-foe-card .sots-statbox input {
+  background: var(--sots-extras-cream);
+  color: var(--sots-extras-text);
+  font: 700 1rem/1.25rem var(--sots-extras-serif);
+}
+
+/* a row of points: what it is, its pips ten to a line, and the number to type over */
+.sots-extras .sots-foe-card .sots-foe-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+  align-items: center;
+  min-height: 1.375rem;
+}
+
+.sots-extras .sots-foe-card .sots-foe-row > .sots-label,
+.sots-extras .sots-foe-card .sots-foe-row > .sots-pool-name {
+  width: 4.5rem;
+  overflow: hidden;
+  color: var(--sots-extras-dot, var(--sots-extras-ink));
+  font: 700 0.9375rem/1.2 var(--sots-extras-serif);
+  text-align: left;
+  text-overflow: ellipsis;
+}
+
+.sots-extras .sots-foe-card .sots-foe-pips {
+  --sots-extras-pip: 0.8125rem;
+
+  display: grid;
+  grid-template-columns: repeat(10, auto);
+  gap: 0.1875rem;
+}
+
+/* round in the fight's card too, where Foundry gives a button a height of its own */
+.sots-extras .sots-foe-card .sots-foe-pips .sots-pip {
+  height: var(--sots-extras-pip);
+  min-height: 0;
+  padding: 0;
+}
+
+.sots-extras .sots-foe-card .sots-foe-pips:empty {
+  display: none;
+}
+
+.sots-extras .sots-foe-card .sots-foe-pips .sots-bubble {
+  width: 0.8125rem;
+  height: 0.8125rem;
+}
+
+.sots-extras .sots-foe-card .sots-foe-row > .sots-foe-spend {
+  display: block;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.sots-extras .sots-foe-card .sots-foe-row > .sots-foe-spend:disabled {
+  cursor: default;
+}
+
+.sots-extras .sots-foe-card .sots-foe-row > .sots-foe-spend:enabled:hover {
+  text-decoration: underline;
+}
+
+.sots-extras .sots-foe-card .sots-foe-row .sots-xy {
+  margin: 0;
+  color: var(--sots-extras-text);
+  font-size: 0.9375rem;
+}
+
+.sots-extras .sots-foe-card .sots-foe-of input,
+.sots-extras .sots-foe-card .sots-foe-row .sots-xy input,
+.sots-extras .sots-foe-card .sots-in-effect input[type="number"],
+.sots-extras .sots-foe-card .sots-foe-line input[type="number"] {
+  width: 3ch;
+  height: 1.25rem;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--sots-extras-ink);
+  background: none;
+  color: var(--sots-extras-text);
+  font: 700 0.9375rem/1.2 var(--sots-extras-serif);
+  text-align: center;
+}
+
+.sots-extras .sots-foe-card .sots-foe-pools {
+  display: grid;
+  gap: 0.25rem;
+  justify-items: start;
+}
+
+.sots-extras .sots-foe-card .sots-foe-pools:empty {
+  display: none;
+}
+
+.sots-extras .sots-foe-card .sots-statbox output.is-changed {
+  color: var(--sots-extras-changed, var(--sots-extras-c-good, #535f2c));
+}
+
+/* one line for each kind of thing, ruled off from the one above */
+.sots-extras .sots-foe-card .sots-foe-line,
+.sots-extras .sots-foe-card .sots-in-effect {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem 0.5rem;
+  align-items: center;
+  margin: 0;
+  padding: 0.375rem 0;
+  border-top: 1px solid color-mix(in srgb, var(--sots-extras-ink) 30%, transparent);
+}
+
+.sots-extras.sots-carousel .sots-foe-card .sots-foe-foot {
+  column-gap: 0.3125rem;
+}
+
+.sots-extras .sots-foe-card .sots-foe-line[hidden],
+.sots-extras .sots-foe-card .sots-foe-does[hidden] {
+  display: none;
+}
+
+.sots-extras .sots-foe-card .sots-foe-line > b:first-child,
+.sots-extras .sots-foe-card .sots-in-effect > .sots-label {
+  width: 4.5rem;
+  color: var(--sots-extras-ink);
+  font: 700 0.9375rem/1.2 var(--sots-extras-serif);
+}
+
+/* outside a sheet Foundry's own button would stand over the words */
+.sots-extras .sots-foe-card .sots-effect .sots-remove {
+  width: 1rem;
+  height: 1rem;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sots-extras-ink);
+}
+
+/* a list of rows has its name beside the first */
+.sots-extras .sots-foe-card .sots-foe-line:has(> .sots-foe-rows) {
+  align-items: start;
+}
+
+.sots-extras .sots-foe-card .sots-foe-line:has(> .sots-foe-rows) > b:first-child {
+  line-height: 1.75rem;
+}
+
+.sots-extras .sots-foe-card .sots-foe-live {
+  padding: 0.375rem 0.5rem;
+}
+
+.sots-extras .sots-foe-card .sots-foe-live.is-up {
+  background: color-mix(in srgb, var(--sots-extras-c-turn, #ffd23f) 40%, white);
+}
+
+.sots-extras .sots-foe-card .sots-foe-live select {
+  width: auto;
+  height: 1.5rem;
+}
+
+.sots-extras .sots-foe-card .sots-foe-rows {
+  display: grid;
+  flex: 1;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.sots-extras .sots-foe-card .sots-foe-attack,
+.sots-extras .sots-foe-card .sots-foe-rows .sots-special {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+  align-items: center;
+  min-height: 0;
+}
+
+.sots-extras .sots-foe-card .sots-attack-name,
+.sots-extras .sots-foe-card .sots-special-name {
+  flex: none;
+  width: 8.5rem;
+  border-bottom: 1px solid var(--sots-extras-ink);
+  color: var(--sots-extras-text);
+  font: 700 0.9375rem/1.2 var(--sots-extras-serif);
+}
+
+.sots-extras .sots-foe-card .sots-foe-rows .sots-lined {
+  flex: 1;
+  min-width: 5rem;
+}
+
+.sots-extras .sots-foe-card .sots-foe-button {
+  display: inline-flex;
+  gap: 0.375rem;
+  align-items: center;
+  width: auto;
+  height: auto;
+  min-height: 1.75rem;
+  margin: 0;
+  padding: 0.125rem 0.5625rem;
+  border: 1px solid var(--sots-extras-ink);
+  border-radius: 2px;
+  background: var(--sots-extras-cream);
+  color: var(--sots-extras-ink);
+  font: 700 0.9375rem/1.2 var(--sots-extras-serif);
+  cursor: pointer;
+}
+
+.sots-extras .sots-foe-card .sots-foe-button.is-strong,
+.sots-extras .sots-foe-card .sots-foe-button[aria-pressed="true"] {
+  background: var(--sots-extras-ink);
+  color: var(--sots-extras-cream);
+}
+
+.sots-extras .sots-foe-card .sots-foe-button:hover:not(:disabled) {
+  box-shadow: 0 0 0 2px var(--sots-extras-focus, #b0650a);
+}
+
+.sots-extras .sots-foe-card .sots-foe-button .sots-swords-svg {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+/* an attack and its damage, a special and its page: two buttons in one */
+.sots-extras .sots-foe-card .sots-foe-act {
+  display: inline-flex;
+  min-height: 0;
+  padding: 0;
+}
+
+.sots-extras .sots-foe-card .sots-foe-act > .sots-foe-button + .sots-foe-button {
+  padding: 0.125rem 0.375rem;
+  border-left-color: color-mix(in srgb, var(--sots-extras-cream) 50%, var(--sots-extras-ink));
+}
+
+.sots-extras .sots-foe-card .sots-foe-button .sots-coin {
+  position: static;
+  display: inline-grid;
+  place-items: center;
+  width: 1.3125rem;
+  height: 1.3125rem;
+  font: 700 0.875rem/1 var(--sots-extras-serif);
+}
+
+.sots-extras .sots-foe-card .sots-foe-seen,
+.sots-extras .sots-foe-card .sots-foe-edit {
+  margin-left: auto;
+}
+
+.sots-extras .sots-foe-card .sots-foe-seen + .sots-foe-edit {
+  margin-left: 0;
+}
+
+.sots-extras .sots-foe-card .sots-foe-defeat .fa-skull {
+  font-size: 1.125rem;
+}
+
+.sots-extras .sots-foe-card .sots-foe-defeat.is-given .fa-skull {
+  opacity: 0.45;
+}
+
+/* narrow, as at the smallest screen: the box goes under the portrait */
+@container sots-foe-card (max-width: 30rem) {
+  .sots-extras .sots-foe-card .sots-foe-top,
+  .sots-extras .sots-foe-card .sots-foe-top.is-boxless {
+    grid-template: auto 1fr / 6.25rem minmax(0, 1fr);
+    gap: 0.375rem 0.5rem;
+  }
+
+  .sots-extras .sots-foe-card .sots-foe-figure {
+    width: 6.25rem;
+    height: 6.25rem;
+  }
+
+  .sots-extras .sots-foe-card .sots-foe-who {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+  }
+
+  .sots-extras .sots-foe-card .sots-statbox {
+    grid-row: 2;
+    grid-column: 1;
+    width: 6.25rem;
+  }
+
+  .sots-extras .sots-foe-card .sots-statbox .sots-mini {
+    font-size: 0.6875rem;
+  }
+}
+
+/* as the fight's card: one page of the book, lit by the carousel */
+.sots-extras.sots-carousel .sots-carousel-turn.is-card:has(> .sots-foe-card) {
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+}
+
+.sots-extras.sots-carousel .sots-carousel-fight:not(.has-maps):has(.sots-foe-card) {
+  grid-template-columns: minmax(auto, 1fr) minmax(0, 41rem) minmax(auto, 1fr);
+}
+
+.sots-extras.sots-carousel .has-maps .sots-carousel-turn.is-card:has(> .sots-foe-card) {
+  grid-template-columns: minmax(0, 1fr);
+  width: 40rem;
+}
+
+.sots-extras.sots-carousel .is-card > .sots-foe-card {
+  padding: 0.625rem 0.75rem 0.25rem;
+}
+
+/* its window is as tall as what is on it, and scrolls where the screen ends */
+.sots-extras.sots-hero.sots-foe {
+  max-height: calc(100vh - 1rem);
+}
+
+/* a small card in the fight: a token for each pool, the box in little, and the skull */
+.sots-extras.sots-carousel .sots-marks {
+  display: flex;
+  gap: 0.1875rem;
+  justify-content: center;
+}
+
+.sots-extras.sots-carousel .sots-marks .sots-coin,
+.sots-extras.sots-carousel .sots-foe-defeat .sots-coin {
+  position: static;
+  display: inline-grid;
+  place-items: center;
+  width: 1.375rem;
+  height: 1.375rem;
+  font: 700 0.875rem/1 var(--sots-extras-serif);
+  font-variant-numeric: lining-nums;
+}
+
+/* the page's coin on a button that is lit keeps an edge of its own */
+.sots-extras .sots-foe-card .sots-foe-button[aria-pressed="true"] .sots-coin {
+  box-shadow: 0 0 0 1.5px var(--sots-extras-cream);
+}
+
+.sots-extras.sots-carousel .sots-marks-box {
+  display: grid;
+  grid-template-columns: 1.375rem 1.375rem;
+  justify-content: center;
+}
+
+.sots-extras.sots-carousel .sots-marks-box output {
+  border: 1px solid var(--sots-extras-c-foe, #721449);
+  background: #f8f1e4;
+  color: #2b1a14;
+  font: 700 0.8125rem/1.125rem var(--sots-extras-serif);
+  font-variant-numeric: lining-nums;
+  text-align: center;
+}
+
+.sots-extras.sots-carousel .sots-marks-box output:nth-child(even) {
+  border-left: 0;
+}
+
+.sots-extras.sots-carousel .sots-marks-box output:nth-child(n + 3) {
+  border-top: 0;
+}
+
+.sots-extras.sots-carousel :not(.sots-foe-foot) > .sots-foe-defeat {
+  display: inline-flex;
+  gap: 0.25rem;
+  align-items: center;
+  align-self: center;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0.0625rem 0.25rem;
+  border: 1px solid var(--sots-extras-c-foe, #721449);
+  border-radius: 2px;
+  background: #f8f1e4;
+  color: var(--sots-extras-c-foe, #721449);
+}

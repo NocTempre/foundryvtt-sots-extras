@@ -9,6 +9,32 @@
   font-size: 0.85em;
 }
 
+/* a table wider than the window scrolls inside its own box */
+.sots-extras.sots-rules fieldset.sots-table {
+  min-width: 0;
+  overflow-x: auto;
+}
+
+/* Foundry lays a dark bar behind a table's head */
+.sots-extras.sots-rules .sots-table thead tr {
+  background: var(--sots-extras-ink);
+}
+
+.sots-extras.sots-rules .sots-table thead th {
+  padding: 2px 4px;
+  color: var(--sots-extras-cream);
+  text-shadow: none;
+}
+
+.sots-extras.sots-rules .sots-table td input[type="text"] {
+  min-width: 7em;
+  field-sizing: content;
+}
+
+.sots-extras.sots-rules .sots-table td input[type="number"] {
+  min-width: 3.5em;
+}
+
 .sots-extras.sots-rules .sots-table td {
   padding: 2px;
   vertical-align: top;
@@ -25,6 +51,7 @@
   gap: 2px;
 }
 
+.sots-extras.sots-rules .sots-rules-book button,
 .sots-extras.sots-rules .sots-table-add,
 .sots-extras.sots-rules .sots-table-remove {
   width: auto;

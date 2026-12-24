@@ -1,0 +1,84 @@
+/**
+ * GUMSHOE's Party actor in the book's group tracker: dots for what is left and
+ * spent, a row nobody covers shaded, and the same party on the scene screen.
+ */
+import { expect, test } from "./fixtures.mjs";
+import { asParty, clearMade, makeAdventure } from "./made.mjs";
+
+const NAME = "sots-extras party adventure";
+const HEROES = ["Made-up Ala", "Made-up Bruna", "Made-up Corvo"];
+const LATE = "Made-up Dario";
+
+test("the Party sheet shows who covers what, and is the scene screen's party", async ({ gm, player }) => {
+  let leave = async () => {};
+  const was = await gm.evaluate(() => { const g = /** @type {any} */ (game); return { stage: g.settings.get("sots-extras", "stage"), dashboard: g.settings.get("sots-extras", "dashboard"), active: g.scenes.active?.id }; });
+  const clear = async () => { for (const who of [...HEROES, LATE]) await clearMade(gm, NAME, who); };
+  try {
+    await clear();
+    const made = await makeAdventure(gm, NAME, [{ n: 1, title: "Made-up quay", clues: [] }]);
+    const ids = await gm.evaluate(async (names) => {
+      const out = [];
+      for (const [n, name] of names.entries()) {
+        const a = await /** @type {any} */ (foundry).documents.Actor.create({ name, type: "pc", ownership: { default: 2 } });
+        for (let k = 0; k < 100 && a.items.size < 35; k++) await new Promise((r) => setTimeout(r, 100));
+        const rate = (/** @type {string} */ ability, /** @type {number} */ rating, /** @type {number} */ pool) => ({ _id: a.items.getName(ability).id, "system.rating": rating, "system.pool": pool });
+        await a.updateEmbeddedDocuments("Item", [rate("Charm", n ? 0 : 3, n ? 0 : 1), rate("Vigilance", n, 0), rate("Athletics", 4 + n, 1)]);
+        out.push(a.id);
+      }
+      return out;
+    }, [...HEROES, LATE]);
+    leave = await asParty(gm, ids.slice(0, 3));
+    await gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).activate(), made.scenes[0]);
+    await gm.evaluate(() => { const g = /** @type {any} */ (game); return g.actors.get(g.settings.get("sots-extras", "party")).sheet.render({ force: true, position: { left: 200, top: 20 } }); });
+
+    const sheet = gm.locator(".sots-party");
+    const row = (/** @type {string} */ name) => sheet.locator("tbody tr", { has: gm.locator(`th:text-is("${name}")`) });
+    await expect(sheet.locator("thead th")).toHaveCount(4);
+    const charm = row("Charm").locator("td").first();
+    await expect(charm.locator("i")).toHaveCount(3);
+    await expect(charm.locator("i.is-spent")).toHaveCount(2);
+    await expect(row("Vigilance").locator("td").nth(2).locator("i.is-spent")).toHaveCount(2);
+    await expect(row("Athletics").locator("td")).toHaveText(["4", "5", "6"]);
+    await expect(row("Charm")).not.toHaveClass(/is-uncovered/);
+    await expect(row("Taunt")).toHaveClass(/is-uncovered/);
+    await sheet.screenshot({ path: "aia-tmp/shots/party/open.png" });
+
+    // its picture is picked as a hero's is
+    await sheet.locator("[data-action=portrait]").click();
+    const picker = gm.locator("[id^=sots-extras-picker-]");
+    await expect(picker).toBeVisible();
+    await picker.locator("[data-action=close]").first().click();
+    await expect(picker).toHaveCount(0);
+
+    // a point spent on the hero's own sheet empties a dot here
+    await gm.evaluate((id) => { const a = /** @type {any} */ (game).actors.get(id); return a.items.getName("Charm").update({ "system.pool": 0 }); }, ids[0]);
+    await expect(charm.locator("i.is-spent")).toHaveCount(3);
+
+    // one drops out and another is brought in from the scene screen
+    const faces = gm.locator(".sots-dashboard .sots-screen-heroes");
+    await expect(faces.locator(".sots-screen-tile")).toHaveCount(3);
+    await sheet.locator("[data-action=dropHero]").first().click();
+    await expect(sheet.locator("thead th")).toHaveCount(3);
+    await expect(faces).not.toContainText(HEROES[0]);
+    await gm.evaluate(async (id) => (await import(new URL("/modules/sots-extras/scripts/party.mjs", location.href).href)).setMember(id, true), ids[3]);
+    await expect(sheet.locator("thead")).toContainText(LATE);
+    for (const page of [gm, player]) await expect(page.locator(".sots-dashboard .sots-screen-heroes")).toContainText(LATE);
+
+    // locked, nothing here changes who is in it
+    await gm.evaluate(() => { const g = /** @type {any} */ (game); return g.actors.get(g.settings.get("sots-extras", "party")).setFlag("sots-extras", "partyLocked", true); });
+    await expect(sheet.locator("[data-action=dropHero], [name=name]")).toHaveCount(0);
+    await gm.setViewportSize({ width: 1024, height: 768 });
+    await gm.waitForTimeout(500);
+    await gm.screenshot({ path: "aia-tmp/shots/party/small-screen.png" });
+
+    // the ability a cell shows opens from it
+    await row("Athletics").locator("button").first().click();
+    await expect.poll(() => gm.evaluate(([id]) => Boolean(/** @type {any} */ (game).actors.get(id).items.getName("Athletics").sheet.rendered), [ids[1]])).toBe(true);
+  } finally {
+    await gm.setViewportSize({ width: 1600, height: 1000 });
+    await gm.evaluate(async () => { for (const app of [.../** @type {any} */ (foundry).applications.instances.values()]) if (app instanceof /** @type {any} */ (foundry).applications.api.DocumentSheetV2) await app.close(); });
+    await leave();
+    await clear();
+    await gm.evaluate(async (w) => { const g = /** @type {any} */ (game); await g.scenes.get(w.active)?.activate(); await g.settings.set("sots-extras", "stage", w.stage); await g.settings.set("sots-extras", "dashboard", w.dashboard); }, was);
+  }
+});

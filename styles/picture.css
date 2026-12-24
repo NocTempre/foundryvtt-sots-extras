@@ -13,8 +13,8 @@
 
 .sots-extras.sots-scene-picture .sots-scene-picture-boxes span {
   position: absolute;
-  border: 2px solid #e9a03b;
-  background: #e9a03b33;
+  border: 2px solid var(--sots-extras-focus, #b0650a);
+  background: color-mix(in srgb, var(--sots-extras-focus, #b0650a) 20%, transparent);
   color: #fff;
   font-weight: 700;
   pointer-events: none;

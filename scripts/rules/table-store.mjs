@@ -7,6 +7,7 @@
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { columnsOf, rowOf } from "./table-schema.mjs";
+import { allegianceChoices } from "../adventure/allegiances.mjs";
 import abilityGroups from "./tables/abilityGroups.mjs";
 import buildPoints from "./tables/buildPoints.mjs";
 import coins from "./tables/coins.mjs";
@@ -18,17 +19,24 @@ import heroTiers from "./tables/heroTiers.mjs";
 import damageSteps from "./tables/damageSteps.mjs";
 import dangerLevels from "./tables/dangerLevels.mjs";
 import difficulty from "./tables/difficulty.mjs";
+import factions from "./tables/factions.mjs";
+import effects from "./tables/effects.mjs";
 import hazards from "./tables/hazards.mjs";
+import burns from "./tables/burns.mjs";
+import fees from "./tables/fees.mjs";
 import healthBands from "./tables/healthBands.mjs";
 import investigativeDamage from "./tables/investigativeDamage.mjs";
 import generalList from "./tables/generalList.mjs";
 import heroSteps from "./tables/heroSteps.mjs";
+import languages from "./tables/languages.mjs";
+import sorcerySources from "./tables/sorcerySources.mjs";
 import howToPlay from "./tables/howToPlay.mjs";
 import investigativeList from "./tables/investigativeList.mjs";
 import wards from "./tables/wards.mjs";
 import ranges from "./tables/ranges.mjs";
 import lifestyle from "./tables/lifestyle.mjs";
 import moraleBands from "./tables/moraleBands.mjs";
+import ownValues from "./tables/ownValues.mjs";
 import palette from "./tables/palette.mjs";
 import sorcerySteps from "./tables/sorcerySteps.mjs";
 
@@ -39,7 +47,7 @@ import sorcerySteps from "./tables/sorcerySteps.mjs";
 export const RULES_SETTING = "rules";
 
 /** Every rules table, by id. */
-export const TABLES = /** @type {Record<string, TableSpec>} */ ({ difficulty, heroTiers, heroTemplates, ranges, wards, healthBands, moraleBands, damageSteps, investigativeDamage, corruptionArea, corruptionStages, curse, howToPlay, heroSteps, investigativeList, generalList, sorcerySteps, buildPoints, dangerLevels, hazards, lifestyle, coins, abilityGroups, palette });
+export const TABLES = /** @type {Record<string, TableSpec>} */ ({ difficulty, heroTiers, heroTemplates, languages, sorcerySources, ranges, wards, healthBands, moraleBands, damageSteps, investigativeDamage, corruptionArea, corruptionStages, curse, howToPlay, heroSteps, investigativeList, generalList, sorcerySteps, buildPoints, dangerLevels, hazards, burns, lifestyle, fees, effects, coins, abilityGroups, factions, ownValues, palette });
 
 /** @type {Map<string, () => unknown[]>} */
 const SEEDS = new Map();
@@ -51,17 +59,43 @@ const SEEDS = new Map();
  */
 export const seedTable = (id, rows) => void SEEDS.set(id, rows);
 
-/** The colours and icons the module starts with: its own picks, not the book's. */
+/**
+ * The colours and icons the module starts with. A category has the colour the
+ * core book prints it or its chapter in, where there is one; the accents
+ * (Talents, the turn, headings) only stand clear of those. Health and Morale
+ * have a darker shade for each band below the top.
+ */
 const PALETTE = [
-  ["health", "#a8322b", "heart-beats"],
-  ["morale", "#2f63a8", "brain"],
-  ["wealth", "#b08a2a", "coins"],
-  ["ally", "#3d7f45", "shaking-hands"],
-  ["enemy", "#7f3d6b", "daggers"],
-  ["ancestry", "#5f5293", "family-tree"],
-  ["talent", "#8f5a1e", ""],
+  ["health", "#ba1c21", "heart-beats"],
+  ["health1", "#8e0510", ""],
+  ["health2", "#51170c", ""],
+  ["health3", "#280300", ""],
+  ["morale", "#3257a7", "brain"],
+  ["morale1", "#183a88", ""],
+  ["morale2", "#192553", ""],
+  ["morale3", "#050a36", ""],
+  ["wealth", "#c4ad2f", "coins"],
+  ["lifestyle", "#826e2c", ""],
+  ["ally", "#0c4120", "shaking-hands"],
+  ["enemy", "#864160", "daggers"],
+  ["ancestry", "#06a96f", "family-tree"],
+  ["corruption", "#5c2e84", ""],
+  ["talent", "#0e036c", ""],
+  ["refresh", "#ae9995", ""],
+  ["uses", "#6fd8ee", ""],
+  ["advance", "#656eef", ""],
+  ["spirit", "#c0c8d5", "ghost"],
+  ["temporary", "#9cc49c", "hourglass"],
+  ["foe", "#721449", ""],
+  ["hero", "#6d8139", ""],
+  ["turn", "#ffd23f", ""],
+  ["ink", "#6c1f17", ""],
+  ["good", "#535f2c", ""],
+  ["link", "#144356", ""],
 ];
 seedTable("palette", () => PALETTE.map(([key, color, icon]) => ({ key, label: game.i18n?.localize(`SOTS-EXTRAS.Rules.Palette.${key}`) ?? key, color, icon })));
+
+seedTable("factions", allegianceChoices);
 
 /**
  * A colour from the palette by its key, or empty while it has none.

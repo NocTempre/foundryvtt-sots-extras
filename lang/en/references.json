@@ -86,14 +86,101 @@
         "Title": "General abilities"
       },
       "enemies": {
-        "Title": "Enemies, Grudges and low Repute",
+        "Title": "Enemies, Grudges and Repute",
         "Faction": "Faction",
         "Enemy": "Enemies",
         "Grudge": "Grudges",
         "Repute": "Low Repute",
+        "HighRepute": "High Repute",
         "Spend": "Click to spend a point against the hero; right-click to give it back",
-        "Empty": "No hero has an Enemy, a Grudge or low Repute."
+        "Empty": "No hero has an Enemy, a Grudge or Repute."
       }
+    },
+    "Walk": {
+      "NoHero": "No hero of yours here yet: ask the GM to make one.",
+      "Zero": "Choose how to start",
+      "NoReady": "No pregens or templates here yet: import a book that has some.",
+      "Copied": "{name}, copied. This hero is ready to play.",
+      "Copy": {
+        "Copy": "Copy",
+        "Title": "Copy {name}",
+        "Sure": "This writes over all that {name} has now with what {from} has. The chat line can undo it.",
+        "Did": "{name} becomes a copy of {from}."
+      },
+      "Pick": {
+        "profession": "Profession",
+        "for": "Ally",
+        "against": "Enemy",
+        "hurts": "Hurts",
+        "sphere": "Sphere",
+        "learned": "Learned from",
+        "language": "Language",
+        "adjectives": "Adjectives",
+        "best": "Best in life",
+        "gear": "Gear",
+        "iconic": "Iconic",
+        "lifestyle": "Lifestyle",
+        "name": "Name"
+      },
+      "None": "—",
+      "Custom": "Custom",
+      "Players": "for {n} players",
+      "NoCorruption": "No rank of Corruption: nothing to pick.",
+      "Fixed": {
+        "hitThreshold": "Health Threshold",
+        "moraleThreshold": "Morale Threshold",
+        "grit": "Grit",
+        "wealth": "Wealth",
+        "repute": "Repute"
+      },
+      "Fixes": "{label}: {now} on the sheet, {book} by the rules",
+      "Fill": "Fill in",
+      "State": {
+        "empty": "empty",
+        "left": "{n} left",
+        "over": "{n} over",
+        "uneven": "uneven",
+        "fill": "to fill in",
+        "unmet": "needs ranks"
+      },
+      "Says": {
+        "done": "Done",
+        "empty": "Nothing here yet",
+        "left": "{n} points or lines left",
+        "over": "More than the rules give, or outside their limits",
+        "fill": "The sheet differs from the rules",
+        "unmet": "A language takes more ranks than this hero has"
+      },
+      "Foot": "Step {n} of {of}",
+      "Back": "Back",
+      "Next": "Next",
+      "Done": "Done",
+      "Way": {
+        "pregen": "Copy a pregen",
+        "template": "Start with a template",
+        "on": "Continue to step 1"
+      },
+      "WayHint": {
+        "pregen": "ready to play, skips the steps",
+        "template": "filled in, yours to change"
+      },
+      "WayDoes": {
+        "pregen": "Copy",
+        "template": "Fill in"
+      },
+      "Who": "Which hero are you making?",
+      "New": "A new hero",
+      "Begin": "Begin",
+      "Sheet": "Sheet",
+      "NoJournal": "This hero has no journal, and you may not make one: ask the GM, then press Done again to note what the hero starts with.",
+      "Start": "a new hero",
+      "WayList": {
+        "pregen": "Ready-made hero",
+        "template": "Quick template"
+      },
+      "Reset": "Reset this step",
+      "DidReset": "{name}: step {step} of making the hero is reset.",
+      "Missing": "Finish these steps first:"
     }
   }
 }

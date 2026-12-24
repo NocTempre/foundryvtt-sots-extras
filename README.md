@@ -3,6 +3,9 @@
 An unofficial Foundry VTT module that adds table aids for *Swords of the
 Serpentine* to the official GUMSHOE system (package `investigator`).
 
+The [user guide](https://noctempre.github.io/foundryvtt-sots-extras/) shows how
+to use it, with pictures.
+
 Free to install and play. The source is public to read, not open source: see
 [LICENSE](LICENSE).
 
@@ -10,18 +13,23 @@ Free to install and play. The source is public to read, not open source: see
 
 - **Hero and foe sheets** laid out like the game's own blank character sheet:
   circles to mark, tests, spends, attacks and damage from the sheet, Talents,
-  Allegiances, Corruption, advancement and a journal.
-- **A scene screen** over Foundry's own scenes: the GM runs an adventure scene
+  Allegiances, Corruption, advancement, Lifestyle and a journal. A click rolls;
+  a right click opens every number to change first.
+- **Making a hero** a step at a time, with a check on each step and the lists
+  from your own books to pick from.
+- **A Stage Manager** over Foundry's own scenes: the GM runs an adventure scene
   by scene, with its clues, beats, handouts and cast; players see what the GM
   presents and the leads they have found.
 - **Fights** as a row of portraits with turn passing, damage applied from chat
   cards, Health and Morale bands, and Refresh tokens. With the core book in,
-  range, cover, weapons, wards, teamwork and waves of Mooks join them.
+  a range map for each hero, cover, weapons, wards, teamwork, foes' specials and
+  waves of Mooks join them.
 - **Quick references**, opened from the left-hand controls as windows to drag
   about: Difficulty, Health, Morale and Corruption, and many more once the core
   book is in.
-- **Tools for the GM**: contests and chases, falls, fire and cold, travel
-  montages, a rest or the end of an adventure for the whole party at once.
+- **Tools for the GM**: contests, chases and races, falls, fire and cold, poisons
+  and diseases, travel montages, the spirit world, and one window for what a rest
+  or the end of an adventure gives the party.
 - **An importer** that reads your own PDFs of the core book and of the free
   adventure *Losing Face*, either one or both: rules values and tables, heroes
   and foes, scenes and clues, gear, Spheres, and journals of the books' text and

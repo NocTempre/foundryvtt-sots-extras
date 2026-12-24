@@ -9,8 +9,12 @@
     {{#each rows}}
     <div class="sots-row" data-item-id="{{id}}"{{#if color}} style="--sots-extras-dot: {{color}}"{{/if}}>
       <span class="sots-handle draggable" draggable="true" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Reorder'}}"><i class="fa-solid fa-grip-vertical"></i></span>
-      <button type="button" class="sots-name {{#if isNew}}is-new{{/if}}" data-action="test"{{#if notes}} data-tooltip-html="{{notes}}" data-tooltip-class="sots-extras sots-note-tip" data-tooltip-direction="UP"{{/if}}>{{name}}</button>
-      <span class="sots-icon">{{#if attacks}}<button type="button" class="sots-swords" data-action="damage" data-tooltip aria-label="{{localize 'SOTS-EXTRAS.Sheet.AttackWith' name=name}}">{{> sotsSwords}}</button>{{/if}}</span>
+      {{#if @root.mode.sheet}}
+      <input type="text" class="sots-name-field" data-list="ability" data-field="name" value="{{name}}" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Edit.Name' name=name}}">
+      <label class="sots-cap">{{localize "SOTS-EXTRAS.Sheet.Edit.AtMost"}} <input type="number" min="0" data-list="ability" data-field="cap" value="{{cap}}" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Edit.Cap' name=name}}"></label>
+      {{else}}
+      <button type="button" class="sots-name {{#if isNew}}is-new{{/if}}" data-action="test" data-board{{#if notes}} data-tooltip-html="{{notes}}" data-tooltip-class="sots-extras sots-note-tip" data-tooltip-direction="UP"{{/if}}>{{#if temporary}}{{> sotsTemporary}}{{/if}}{{name}}</button>
+      <span class="sots-icon">{{#if attacks}}<button type="button" class="sots-swords" data-action="damage" data-board data-tooltip aria-label="{{localize 'SOTS-EXTRAS.Sheet.AttackWith' name=name}}">{{> sotsSwords}}</button>{{/if}}</span>
       <span class="sots-pips">
         {{#each circles}}<button type="button" class="sots-pip {{state}}" data-action="pip" data-n="{{n}}" aria-label="{{n}}"></button>{{/each}}
       </span>
@@ -18,10 +22,12 @@
         <input type="number" data-list="ability" data-field="pool" value="{{pool}}" aria-label="{{name}} {{localize 'SOTS-EXTRAS.Sheet.Pool'}}">
         <span>/</span>
         <input type="number" data-list="ability" data-field="rating" value="{{rating}}" aria-label="{{name}} {{localize 'SOTS-EXTRAS.Sheet.Rating'}}">
+        {{#if over}}<em class="sots-over">{{localize 'SOTS-EXTRAS.Sheet.Edit.Over' n=cap}}</em>{{/if}}
       </span>
+      {{/if}}
       <button type="button" class="sots-remove" data-action="removeAbility" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Remove'}}"><i class="fa-solid fa-xmark"></i></button>
     </div>
     {{/each}}
   </div>
-  <button type="button" class="sots-add" data-action="addAbility" aria-label="{{localize 'SOTS-EXTRAS.Sheet.AddAbility'}}"><i class="fa-solid fa-plus"></i></button>
+  <button type="button" class="sots-add" data-action="addAbility" aria-label="{{localize 'SOTS-EXTRAS.Sheet.AddAbility'}}"><i class="fa-solid fa-plus"></i>{{#if @root.mode.sheet}} {{localize "SOTS-EXTRAS.Sheet.AddAbility"}}{{/if}}</button>
 </div>

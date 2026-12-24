@@ -37,9 +37,9 @@ test("beats have ids: clues move by id, survive a retitle, and a removed beat's 
   expect((await beats()).find((b) => b.id === picked.from)?.clues).not.toContain(picked.key);
   // and which clue of its scene it follows from, by key
   const other = (await beats()).flatMap((b) => b.clues).find((k) => k !== picked.key);
-  await sheet.locator("select[name='system.after']").selectOption(String(other));
+  await sheet.locator("multi-select[name=opens] select").selectOption(String(other));
   await expect.poll(() => gm.evaluate((id) => /** @type {any} */ (game).items.get(id).system.after, picked.clue)).toBe(other);
-  await sheet.locator("select[name='system.after']").selectOption("");
+  await sheet.locator("multi-select[name=opens] .tag .remove").first().click();
   await expect.poll(() => gm.evaluate((id) => /** @type {any} */ (game).items.get(id).system.after, picked.clue)).toBe("");
   await gm.evaluate((id) => /** @type {any} */ (game).items.get(id).sheet.close(), picked.clue);
 

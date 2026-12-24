@@ -3,6 +3,7 @@
  * and what it does, running over several pages. Pure, so the unit tests check
  * it without Foundry.
  */
+import { wholeRow } from "../rules/does-math.mjs";
 import { lineOf, rowsIn } from "./register.mjs";
 
 /** @typedef {import("./register.mjs").Run} Run */
@@ -15,10 +16,14 @@ import { lineOf, rowsIn } from "./register.mjs";
  * @property {number} text where the descriptions start
  * @property {number} right where the descriptions end
  * @property {number} bottom the page number stands below it
- * @property {{threshold: string, half: string}} [round] how a description says it raises the Thresholds, its number the group, or halves damage, for the round
+ * @property {{stat: string, lasts?: string, n?: number, says: string}[]} [does] how a description says what it does, its number the group, or n where the words give it; neither is one the GM sets
+ * @property {{most: number, back: string, says: string}[]} [uses] how a description says how often it can be used
+ * @property {string} [or] how a cost says its second price, the group
+ * @property {string} [feat] how a description says what more of it costs, the group
+ * @property {string} [innate] how a description or a cost says that the second price is for those who are not so by nature, so a foe has one of the two
  * @property {number} gap a space this tall between two lines of a description starts another row
  */
-/** @typedef {{page: number, name: string, cost: number, note: string, text: string, round: {threshold: number, half: boolean}}} Special note: the cost as printed, when it is more than a number */
+/** @typedef {{page: number, name: string, cost: number, note: string, text: string, does: import("../rules/does-math.mjs").Does[], uses: import("../rules/does-math.mjs").Allowed|null, orCost: number|null, asks: boolean}} Special note: the cost as printed, when it is more than a number; asks: whether it prints none, and is not free */
 
 const tidy = (/** @type {string} */ s) => s.replace(/\s+/g, " ").trim();
 
@@ -55,8 +60,12 @@ export function specialList(pages, at) {
       const printed = tidy(beside(costs).replace(/(\p{L})-\n(?=\p{Ll})/gu, "$1"));
       const n = printed.match(/^\d+/)?.[0] ?? "";
       const text = tidy(row.lines.join("\n").replace(/-\n(?=\p{L})/gu, "-"));
-      const round = { threshold: at.round ? Number(text.match(new RegExp(at.round.threshold, "u"))?.[1] ?? 0) : 0, half: at.round ? new RegExp(at.round.half, "u").test(text) : false };
-      if (name) out.push({ page, name, cost: Number(n), note: printed === n ? "" : printed, text, round });
+      const says = (/** @type {string|undefined} */ pattern, of = text) => (pattern ? of.match(new RegExp(pattern, "u")) : null);
+      const does = (at.does ?? []).flatMap(({ says: how, ...d }) => { const m = says(how); return m ? [wholeRow({ ...d, n: d.n ?? (m[1] === undefined ? null : Number(m[1])) })] : []; });
+      const use = (at.uses ?? []).find((u) => says(u.says));
+      const innate = does.some((d) => d.lasts === "always") || says(at.innate, `${printed} ${text}`);
+      const or = innate ? null : (says(at.or, printed) ?? says(at.feat));
+      if (name) out.push({ page, name, cost: Number(n), note: printed === n ? "" : printed, text, does, uses: use ? { most: use.most, back: use.back } : null, orCost: or ? Number(or[1]) : null, asks: Boolean(printed && !n) });
     });
   }
   return out;

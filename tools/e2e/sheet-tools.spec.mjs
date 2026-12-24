@@ -13,6 +13,8 @@ const SHOTS = "aia-tmp/shots/session";
 
 test("an unimported sheet points to the import; groups fold and stay folded, page tabs switch and scroll, and a selected hero shows the mini sheet", async ({ gm }) => {
   const was = await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "folded"));
+  /** @type {any} the world's rules, where the test set its own bands */
+  let rules = null;
   try {
     const ids = await gm.evaluate(async (name) => {
       const g = /** @type {any} */ (game);
@@ -139,7 +141,59 @@ test("an unimported sheet points to the import; groups fold and stay folded, pag
     // an ability's dots take the General group's colour, as on the sheet
     const dot = (/** @type {import("@playwright/test").Locator} */ pip) => pip.evaluate((el) => getComputedStyle(el).borderTopColor);
     await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).items.find((/** @type {any} */ i) => i.getFlag("sots-extras", "key") === "warfare").update({ system: { rating: 4, pool: 4 } }), ids.actor);
-    expect(await dot(mini.locator(".sots-mini-general .sots-pip").first())).toBe(await dot(sheet.locator(".sots-general .sots-pip").first()));
+    expect(await dot(mini.locator(".sots-mini-trained.is-general .sots-pip").first())).toBe(await dot(sheet.locator(".sots-general .sots-pip").first()));
+    // each open Talent sits on its own ability's line; Dodge, used from a hit's card, has nothing to press
+    const bands = await gm.evaluate(async () => {
+      const g = /** @type {any} */ (game);
+      const { mergeTables } = await import(new URL("/modules/sots-extras/scripts/rules/table-store.mjs", location.href).href);
+      const was = g.settings.get("sots-extras", "rules");
+      const rows = [{ name: "Fine" }, { name: "Sore", edge: 1 }, { name: "In a very bad way", edge: 6 }, { name: "Down", edge: 11 }];
+      await g.settings.set("sots-extras", "rules", { ...was, tables: mergeTables({ healthBands: rows, moraleBands: rows }) });
+      return was;
+    });
+    rules = bands;
+    const line = (/** @type {string} */ name) => mini.locator(".sots-mini-trained.is-general .sots-mini-row", { hasText: name });
+    await expect(line("Sway").locator("button.sots-mini-talent")).toHaveCount(1);
+    await expect(line("Warfare").locator(".sots-mini-talent"), "a Talent not yet open").toHaveCount(0);
+    await expect(line("Athletics").locator("span.sots-mini-talent")).toHaveText("Dodge");
+    await expect(line("Burglary").locator(".sots-mini-talent")).toHaveCount(0);
+    // the word for how Health stands comes before the steps, and no band moves them
+    const steps = () => mini.locator(".sots-mini-step").evaluateAll((all) => all.map((el) => Math.round(el.getBoundingClientRect().left)));
+    const setHealth = (/** @type {number} */ pool) => gm.evaluate(([id, n]) => /** @type {any} */ (game).actors.get(id).items.find((/** @type {any} */ i) => i.getFlag("sots-extras", "key") === "health").update({ system: { pool: n } }), /** @type {const} */ ([ids.actor, pool]));
+    await expect(mini.locator(".is-health .sots-mini-word").first()).toHaveText("Fine");
+    const still = await steps();
+    for (const pool of [-3, -8, -12, 10]) {
+      await setHealth(pool);
+      await expect(bubbles("health").last()).toHaveText(String(pool));
+      // the view is drawn again as the hero changes: a read may fall between two draws
+      await expect.poll(steps, `the steps at ${pool}`).toEqual(still);
+      await expect(mini.locator(".is-health .sots-mini-word").first()).toHaveText(pool === 10 ? "Fine" : pool === -3 ? "Sore" : pool === -8 ? "In a very bad way" : "Down");
+      if (pool === -8) await mini.screenshot({ path: `${SHOTS}/small-view-hotbar.png` });
+    }
+    const word = await mini.locator(".is-health .sots-mini-word").first().boundingBox();
+    expect(Number(word?.x)).toBeLessThan(Number(still[0]));
+    // Investigative abilities stand on the left, group by group; a circle spends and a right-click gives back, as on the sheet
+    await gm.evaluate(async (id) => {
+      const pc = /** @type {any} */ (game).actors.get(id);
+      const some = pc.items.filter((/** @type {any} */ i) => i.type === "investigativeAbility").filter((/** @type {any} */ _, /** @type {number} */ n) => n % 3 === 0);
+      await pc.updateEmbeddedDocuments("Item", some.map((/** @type {any} */ i, /** @type {number} */ n) => ({ _id: i.id, "system.rating": 1 + (n % 3), "system.pool": 1 + (n % 2) })));
+    }, ids.actor);
+    await expect(mini.locator(".is-investigative .sots-mini-row").first()).toBeVisible();
+    const sway = line("Sway").locator(".sots-pip");
+    await sway.last().click();
+    await expect(line("Sway").locator(".sots-pip.filled")).toHaveCount(7);
+    await sway.last().click({ button: "right" });
+    await expect(line("Sway").locator(".sots-pip.filled")).toHaveCount(8);
+    // every printed name is read whole
+    const cut = () => mini.locator(".sots-mini-ability, .sots-mini-talent").evaluateAll((all) => all.filter((el) => el.scrollWidth > el.clientWidth).map((el) => el.textContent));
+    await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).updateEmbeddedDocuments("Item", /** @type {any} */ (game).actors.get(id).items.filter((/** @type {any} */ i) => i.type === "investigativeAbility").map((/** @type {any} */ i) => ({ _id: i.id, "system.rating": 3, "system.pool": 2 }))), ids.actor);
+    await expect(mini.locator(".is-investigative .sots-mini-row")).toHaveCount(await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).items.filter((/** @type {any} */ i) => i.type === "investigativeAbility").length, ids.actor));
+    expect(await cut()).toEqual([]);
+    await gm.evaluate(async (id) => {
+      const pc = /** @type {any} */ (game).actors.get(id);
+      const all = pc.items.filter((/** @type {any} */ i) => i.type === "investigativeAbility");
+      await pc.updateEmbeddedDocuments("Item", all.map((/** @type {any} */ i, /** @type {number} */ n) => ({ _id: i.id, "system.rating": n % 3 ? 0 : 1 + (n % 2), "system.pool": n % 3 ? 0 : 1 })));
+    }, ids.actor);
     // nothing runs past the mini sheet's edge
     expect(await mini.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
     await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).items.find((/** @type {any} */ i) => i.getFlag("sots-extras", "key") === "health").update({ system: { pool: -3 } }), ids.actor);
@@ -153,11 +207,37 @@ test("an unimported sheet points to the import; groups fold and stay folded, pag
     if (box && hotbar) expect(box.y + box.height).toBeLessThanOrEqual(hotbar.y);
     await gm.evaluate(() => /** @type {any} */ (globalThis).ui.notifications?.clear());
     await gm.screenshot({ path: `${SHOTS}/sheet-tools.png` });
+    // the same view is what the sheet shrinks to; its arrow, there or over the hotbar, opens the whole sheet
+    await sheet.locator(".sots-tabbar [data-action=toggleMini]").click();
+    await expect(sheet).toHaveClass(/is-mini/);
+    const words = (/** @type {import("@playwright/test").Locator} */ at) => at.locator(".sots-mini-row").evaluateAll((rows) => rows.map((r) => String(r.textContent).replace(/\s+/g, " ").trim()));
+    expect(await words(sheet)).toEqual(await words(mini));
+    expect(await sheet.locator(".window-content").evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+    await sheet.screenshot({ path: `${SHOTS}/small-view-window.png` });
+    await mini.locator("[data-action=openFull]").click();
+    await expect(sheet).not.toHaveClass(/is-mini/);
+    // at Foundry's smallest window it stays on the screen
+    const size = gm.viewportSize();
+    await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).sheet.close(), ids.actor);
+    await gm.setViewportSize({ width: 1024, height: 768 });
+    await expect.poll(async () => { const b = await mini.boundingBox(); return Boolean(b && b.x >= 0 && b.x + b.width <= 1024 && b.y >= 0); }).toBe(true);
+    // once the sidebar has slid open or shut, the view is clear of it: drawn smaller where the room is narrower, whole again after
+    const slid = async (/** @type {"expand"|"collapse"} */ how) => {
+      await gm.evaluate(async (to) => { /** @type {any} */ (globalThis).ui.sidebar[to](); await new Promise((r) => setTimeout(r, 100)); await Promise.all(document.getAnimations().filter((x) => x instanceof CSSTransition && /** @type {any} */ (x.effect)?.target?.closest?.("#sidebar")).map((x) => x.finished)); }, how);
+      await expect.poll(async () => { const b = await mini.boundingBox(), s = await gm.locator("#sidebar").boundingBox(); return Boolean(b && s && b.x >= 0 && b.x + b.width <= s.x); }).toBe(true);
+      await gm.waitForTimeout(300);
+      return Number((await mini.boundingBox())?.width);
+    };
+    const narrow = await slid("expand");
+    await gm.screenshot({ path: `${SHOTS}/small-view-1024-open.png` });
+    expect(await slid("collapse")).toBeGreaterThan(narrow);
+    await gm.screenshot({ path: `${SHOTS}/small-view-1024.png` });
+    if (size) await gm.setViewportSize(size);
     // let go of the token and it goes
     await gm.evaluate(() => /** @type {any} */ (globalThis).canvas.tokens.releaseAll());
     await expect(mini).toHaveCount(0);
   } finally {
-    await gm.evaluate(async ({ name, folded }) => {
+    await gm.evaluate(async ({ name, folded, rules }) => {
       const g = /** @type {any} */ (game);
       for (const app of [...foundry.applications.instances.values()]) if (app instanceof foundry.applications.api.DocumentSheetV2) await app.close();
       const ids = new Set(g.actors.filter((/** @type {any} */ x) => x.name.startsWith(name)).map((/** @type {any} */ a) => a.id));
@@ -168,6 +248,7 @@ test("an unimported sheet points to the import; groups fold and stay folded, pag
       for (const id of ids) await g.actors.get(id).delete();
       for (const s of g.scenes.filter((/** @type {any} */ x) => x.name === "sots-extras sheet-tools scene")) await s.delete();
       await g.settings.set("sots-extras", "folded", folded);
-    }, { name: NAME, folded: was });
+      if (rules) await g.settings.set("sots-extras", "rules", rules);
+    }, { name: NAME, folded: was, rules });
   }
 });

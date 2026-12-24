@@ -9,7 +9,7 @@ import { expect, test } from "./fixtures.mjs";
 const HERO = "sots-extras weapons hero";
 const WEAPON = "sots-extras rapier";
 
-test("an attack item dropped on Warfare is the hero's weapon, and its modifier is offered", async ({ gm }) => {
+test("an attack item dropped on Warfare is the hero's weapon, and its modifier is offered", { tag: ["@core.68.8", "@core.132.8"] }, async ({ gm }) => {
   try {
     const uuid = await gm.evaluate(async ([hero, weapon]) => {
       const g = /** @type {any} */ (game);
@@ -34,7 +34,7 @@ test("an attack item dropped on Warfare is the hero's weapon, and its modifier i
     expect(await gm.evaluate((n) => /** @type {any} */ (game).actors.getName(n).items.filter((/** @type {any} */ i) => i.type === "sots-extras.ability").map((/** @type {any} */ i) => i.system.ability), HERO)).toEqual(["warfare"]);
 
     // the damage roll offers the weapon's modifier
-    await row.locator("[data-action=damage]").click();
+    await row.locator("[data-action=damage]").click({ button: "right" });
     const dialog = gm.locator(".sots-roll-dialog");
     await expect(dialog.locator("[name=modifier]")).toHaveValue("2");
     await dialog.locator("[data-action=close], button[data-action=cancel]").first().click().catch(() => gm.keyboard.press("Escape"));
@@ -46,6 +46,22 @@ test("an attack item dropped on Warfare is the hero's weapon, and its modifier i
     await sheet.locator("[name='system.damage.modifier']").fill("3");
     await sheet.locator("[name='system.damage.modifier']").press("Tab");
     await expect(row.locator(".sots-weapon")).toHaveText(`${WEAPON} +3`);
+
+    // one that is hard to hide offers the Stealth test for it, its Difficulty left to the GM
+    await hero.locator("[data-action=tab][data-tab=inventory]").first().click();
+    const gear = hero.locator("[data-gear]", { has: gm.locator(`input[value="${WEAPON}"]`) });
+    await expect(gear).toHaveCount(1);
+    await expect(gear.locator("[data-action=hide]")).toHaveCount(0);
+    await gm.evaluate(([n, w]) => /** @type {any} */ (game).actors.getName(n).items.getName(w).update({ "system.tags": ["Obvious"] }), /** @type {const} */ ([HERO, WEAPON]));
+    await gear.locator("[data-action=hide]").click();
+    await expect(dialog.locator("[name=difficulty]")).toHaveValue("");
+    await expect(dialog).toContainText("An Obvious weapon is hard to hide.");
+    await dialog.locator("[name=difficulty]").fill("6");
+    await dialog.screenshot({ path: "aia-tmp/shots/hide-weapon.png" });
+    await dialog.locator("button[data-action=ok]").click();
+    const card = gm.locator("#sidebar .chat-message").last();
+    await expect(card).toContainText("Stealth");
+    await expect(card.locator(".sots-card-how")).toContainText(`Hide ${WEAPON}`);
   } finally {
     await gm.evaluate(async ([hero, weapon]) => {
       const g = /** @type {any} */ (game);

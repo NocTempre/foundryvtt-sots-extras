@@ -4,9 +4,9 @@
  *
  * Taken from the books' design language, drawn in CSS of our own (no book
  * art ships): a night city behind a character, flat pale pages for the
- * content, slate banners with pointed ends for tabs and headings, an uncial
- * name lit like the cover's title. Body and labels are a Garamond, as in the
- * books.
+ * content, slate banners with pointed ends for tabs and headings, a
+ * name lit like the cover's title. The faces are the books' uncial and Garamond,
+ * or Foundry's own font where a user picks it (scripts/fonts.mjs).
  *
  * Book art is used only from the user's own import: `art` is an image path
  * (the module's `themeArt` setting), shown behind a character's sheet under
@@ -28,7 +28,9 @@ export const INK = {
   cream: "#efe9dc",
 };
 
-const UNCIAL = "'Uncial Antiqua', 'EB Garamond', serif";
+/** The module's two faces (scripts/fonts.mjs): the books', or Foundry's font where the user picks it. */
+const DISPLAY = "var(--sots-extras-display)";
+const TEXT = "var(--sots-extras-serif)";
 
 /** A banner's pointed ends, like the books' bracketed subhead banners. */
 const pointedEnds = "polygon(0.55em 0, calc(100% - 0.55em) 0, 100% 50%, calc(100% - 0.55em) 100%, 0.55em 100%, 0 50%)";
@@ -89,8 +91,8 @@ export function sotsTheme({ art = "" } = {}) {
     },
     fonts: {
       baseSize: "16px",
-      body: { family: "'EB Garamond', serif", scale: 1.1, lineHeight: "1.3" },
-      display: { family: "'EB Garamond', serif", weight: 600 },
+      body: { family: TEXT, scale: 1.1, lineHeight: "1.3" },
+      display: { family: TEXT, weight: 600 },
     },
     catalogue: {
       sheetRoot: {
@@ -123,10 +125,10 @@ export function sotsTheme({ art = "" } = {}) {
       // the cover's title: uncial, lantern-lit, on the night
       logo: {
         base: {
-          text: { fontFamily: UNCIAL, fontWeight: 400, fontVariantCaps: "normal", textTransform: "none" },
+          text: { fontFamily: DISPLAY, fontWeight: 400, fontVariantCaps: "normal", textTransform: "none" },
           front_wrapper: { color: INK.lantern },
           rear: { textShadow: "0 0.04em 0 #5b2a0c, 0 0 0.35em #000c" },
-          front_sub: { fontFamily: "'EB Garamond', serif", fontStyle: "italic", color: INK.cream },
+          front_sub: { fontFamily: TEXT, fontStyle: "italic", color: INK.cream },
           rear_sub: { textShadow: "0 0 0.4em #000" },
         },
       },

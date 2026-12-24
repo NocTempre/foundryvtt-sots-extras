@@ -1,36 +1,40 @@
 <section class="sots-hero-mini">
-  <div class="sots-mini-head">
-    <button type="button" class="sots-mini-toggle" data-action="toggleMini" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Mini.Grow'}}" data-tooltip="{{localize 'SOTS-EXTRAS.Sheet.Mini.Grow'}}"><i class="fa-solid fa-chevron-down"></i></button>
-    <button type="button" class="sots-portrait-img" data-action="portrait"><img src="{{actor.img}}" alt=""></button>
+  <header class="sots-mini-head">
+    <img class="sots-mini-img" src="{{actor.img}}" alt="">
     <div class="sots-mini-who">
       <b class="sots-mini-heroname">{{actor.name}}</b>
-      <span class="sots-fight-tracks" role="group" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Mini.Tracks'}}">
-        {{#each fightTracks}}
-        <span class="sots-mini-trackcell is-{{key}}" style="--sots-extras-dot: var(--sots-extras-c-{{key}})">
-          <small>{{name}}</small>
+      <div class="sots-mini-tracks" role="group" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Mini.Tracks'}}">
+        {{#each tracks}}
+        <div class="sots-mini-track is-{{key}}" data-item-id="{{id}}" data-shades="{{key}}"{{#if color}} style="--sots-extras-dot: {{color}}"{{/if}}>
+          <b class="sots-mini-name">{{name}}</b>
+          <span class="sots-mini-band"><span class="sots-mini-word">{{band}}</span>{{#each bands}}<span class="sots-mini-word" aria-hidden="true">{{this}}</span>{{/each}}</span>
+          <button type="button" class="sots-mini-step" data-action="step" data-step="-1" aria-label="{{name}} −1">−</button>
+          <button type="button" class="sots-mini-step" data-action="step" data-step="1" aria-label="{{name}} +1">+</button>
           <span class="sots-bubbles" role="img" aria-label="{{name}} {{pool}}">{{#each bubbles}}<i class="sots-bubble {{#if last}}is-last{{/if}} {{#if empty}}is-empty{{/if}}" data-band="{{band}}">{{#if last}}{{n}}{{/if}}</i>{{/each}}</span>
-        </span>
+        </div>
         {{/each}}
-      </span>
+      </div>
     </div>
+    <button type="button" class="sots-mini-toggle" data-action="openFull" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Mini.Grow'}}" data-tooltip="{{localize 'SOTS-EXTRAS.Sheet.Mini.Grow'}}"><i class="fa-solid fa-chevron-down"></i></button>
+  </header>
+  <div class="sots-mini-cols">
+    <ul class="sots-mini-trained is-investigative" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Mini.Investigative'}}">
+      {{#each investigative}}
+      <li class="sots-mini-row" data-item-id="{{id}}"{{#if color}} style="--sots-extras-dot: {{color}}"{{/if}}>
+        <button type="button" class="sots-name sots-mini-ability" data-action="test" data-board>{{#if temporary}}{{> sotsTemporary}}{{/if}}{{name}}</button>
+        <span class="sots-pips">{{#each circles}}<button type="button" class="sots-pip {{state}}" data-action="pip" data-n="{{n}}" aria-label="{{../name}} {{n}}"></button>{{/each}}</span>
+      </li>
+      {{/each}}
+    </ul>
+    <ul class="sots-mini-trained is-general" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Mini.General'}}">
+      {{#each general}}
+      <li class="sots-mini-row" data-item-id="{{id}}"{{#if color}} style="--sots-extras-dot: {{color}}"{{/if}}>
+        <button type="button" class="sots-name sots-mini-ability" data-action="test" data-board>{{#if temporary}}{{> sotsTemporary}}{{/if}}{{name}}</button>
+        <span class="sots-pips">{{#each circles}}<button type="button" class="sots-pip {{state}} {{#if ghost}}is-ringed is-ghost{{/if}}" data-action="pip" data-n="{{n}}" aria-label="{{../name}} {{n}}"></button>{{/each}}</span>
+        <span class="sots-mini-plan">{{> sotsPlan}}{{> sotsTake}}</span>
+        {{#with talent}}{{#if usable}}<button type="button" class="sots-mini-talent" data-action="talent" {{#if rolls}}data-board{{/if}} data-item-id="{{id}}" data-use="{{use}}" data-talent="{{name}}" aria-label="{{label}}" data-tooltip="{{hint}}">{{name}}</button>{{else}}<span class="sots-mini-talent" data-tooltip="{{hint}}">{{name}}</span>{{/if}}{{/with}}
+      </li>
+      {{/each}}
+    </ul>
   </div>
-  {{#if miniAbilities.length}}
-  <ul class="sots-mini-abilities sots-mini-trained" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Mini.Spends'}}">
-    {{#each miniAbilities}}
-    <li data-item-id="{{id}}"{{#if color}} style="--sots-extras-dot: {{color}}"{{/if}}>
-      <button type="button" class="sots-name" data-action="test">{{name}}</button>
-      <span class="sots-pips">{{#each circles}}<button type="button" class="sots-pip {{state}}" data-action="pip" data-n="{{n}}" aria-label="{{../name}} {{n}}"></button>{{/each}}</span>
-    </li>
-    {{/each}}
-  </ul>
-  {{/if}}
-  {{#if miniTalents.length}}
-  <ul class="sots-mini-abilities sots-mini-talents" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Talent.Title'}}">
-    {{#each miniTalents}}
-    <li><b>{{name}}</b> <small>{{ability}}</small>
-      {{#if usable}}<button type="button" data-action="talent" data-item-id="{{id}}" data-use="{{use}}" data-talent="{{name}}" aria-label="{{hint}}" data-tooltip="{{hint}}">{{localize "SOTS-EXTRAS.Sheet.Talent.Use"}}</button>{{else}}<em>{{hint}}</em>{{/if}}
-    </li>
-    {{/each}}
-  </ul>
-  {{/if}}
 </section>

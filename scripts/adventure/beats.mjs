@@ -6,14 +6,11 @@
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { mergeBeats } from "./scene-flag.mjs";
+import { esc, words } from "../text.mjs";
 
-/** @typedef {{id: string, title: string, clues: string[], note?: string, place?: boolean}} Beat a beat as a Scene stores it: its stable id, its clues by key, whether it is a place gone to in any order */
+/** @typedef {{id: string, title: string, clues: string[], note?: string, place?: boolean, montage?: boolean}} Beat a beat as a Scene stores it: its stable id, its clues by key, whether it is a place gone to in any order or a montage */
 
-/**
- * @param {string} key
- * @param {Record<string, string>} [data]
- */
-const t = (key, data) => (data ? game.i18n?.format(`SOTS-EXTRAS.Beat.${key}`, data) : game.i18n?.localize(`SOTS-EXTRAS.Beat.${key}`)) ?? key;
+const t = words("Beat");
 
 /**
  * A list as stored: an array, or the object a form's numbered names make of one.
@@ -35,6 +32,7 @@ export const beatsOf = (flag) =>
     clues: (Array.isArray(x?.clues) ? x.clues : String(x?.clues ?? "").split(",")).map(String).filter(Boolean),
     note: String(x?.note ?? ""),
     ...(x?.place && x.place !== "false" ? { place: true } : {}),
+    ...(x?.montage && x.montage !== "false" ? { montage: true } : {}),
   }));
 
 /**
@@ -44,12 +42,12 @@ export const beatsOf = (flag) =>
  * @returns {string}
  */
 function row(b, i) {
-  const esc = (/** @type {string} */ s) => foundry.utils.escapeHTML(String(s ?? ""));
   const at = `flags.${MODULE_ID}.adventure.sections.${i}`;
   return `<li class="sots-scene-beat">
     <div class="form-group"><label>${esc(t("Title", { n: String(i + 1) }))}</label><input type="text" name="${at}.title" value="${esc(b.title)}"><button type="button" class="icon fa-solid fa-trash" data-sots-beat="remove" aria-label="${esc(t("Remove"))}"></button></div>
     <div class="form-group stacked"><label>${esc(t("Note"))}</label><textarea name="${at}.note" rows="3">${esc(b.note ?? "")}</textarea></div>
     <div class="form-group"><label>${esc(t("Place"))}</label><input type="checkbox" name="${at}.place" ${b.place ? "checked" : ""}></div>
+    <div class="form-group"><label>${esc(t("Montage"))}</label><input type="checkbox" name="${at}.montage" ${b.montage ? "checked" : ""}></div>
     <input type="hidden" name="${at}.id" value="${esc(b.id)}">
   </li>`;
 }
@@ -59,8 +57,8 @@ function row(b, i) {
  * @param {HTMLElement} list
  */
 function renumber(list) {
+  inPlace(list, "sections");
   [...list.children].forEach((li, i) => {
-    for (const f of li.querySelectorAll("[name]")) f.setAttribute("name", String(f.getAttribute("name")).replace(/\.sections\.\d+\./, `.sections.${i}.`));
     const label = li.querySelector(".form-group > label");
     if (label) label.textContent = t("Title", { n: String(i + 1) });
   });
@@ -77,7 +75,6 @@ function beatFields(app, element) {
   if (!a || element.querySelector(".sots-scene-beats")) return;
   const set = document.createElement("fieldset");
   set.className = "sots-extras sots-scene-beats";
-  const esc = (/** @type {string} */ s) => foundry.utils.escapeHTML(String(s ?? ""));
   set.innerHTML = `<legend>${esc(t("Beats"))}</legend><p class="hint">${esc(t("Hint"))}</p>
     <ol class="sots-scene-beat-list">${beatsOf(a).map(row).join("")}</ol>
     <button type="button" data-sots-beat="add"><i class="fa-solid fa-plus"></i> ${esc(t("Add"))}</button>
@@ -114,4 +111,15 @@ function keepList(scene, change) {
 export function registerBeats() {
   Hooks.on("renderSceneConfig", (/** @type {any} */ app, /** @type {HTMLElement} */ element) => beatFields(app, element));
   Hooks.on("preUpdateScene", keepList);
+}
+
+/**
+ * Numbers the names of a list's fields by their place, so the form saves them in order.
+ * @param {HTMLElement} list
+ * @param {string} key the list's name in them
+ */
+export function inPlace(list, key) {
+  [...list.children].forEach((li, i) => {
+    for (const f of li.querySelectorAll("[name]")) f.setAttribute("name", String(f.getAttribute("name")).replace(new RegExp(`\\.${key}\\.\\d+\\.`), `.${key}.${i}.`));
+  });
 }

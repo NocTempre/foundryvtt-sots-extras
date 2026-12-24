@@ -47,16 +47,25 @@ export function attackOutcome(total, threshold, rating, rules) {
  * A hit's damage roll: one die whose lowest result is the points spent on the
  * attack (at most the die's size), a critical's extra dice, and the dice
  * Investigative spends add, then the modifier.
- * @param {{spent: number, crit: number, extraDice: number, modifier: number}} parts
+ * @param {{spent: number, crit: number, extraDice: number, modifier: number, base?: string}} parts base: other dice than the ordinary one; the first of them takes the floor
  */
-export function damageFormula({ spent, crit, extraDice, modifier }) {
-  const floor = Math.min(6, Math.max(0, Math.trunc(spent)));
+export function damageFormula({ spent, crit, extraDice, modifier, base = "1d6" }) {
+  const [, count, size, rest] = /^(\d*)d(\d+)(.*)$/.exec(base.trim()) ?? [];
+  const floor = Math.min(Number(size) || 0, Math.max(0, Math.trunc(spent)));
   const more = Math.max(0, crit) + Math.max(0, Math.trunc(extraDice));
-  const terms = [floor > 1 ? `1d6min${floor}` : "1d6"];
+  const others = Number(count || 1) - 1;
+  const terms = [floor > 1 ? `1d${size}min${floor}${others > 0 ? ` + ${others}d${size}` : ""}${rest}` : base.trim()];
   if (more) terms.push(`${more}d6`);
   const mod = Math.trunc(modifier);
   return terms.join(" + ") + (mod > 0 ? ` + ${mod}` : mod < 0 ? ` - ${-mod}` : "");
 }
+
+/**
+ * A damage formula as a card says it: a die's floor in words.
+ * @param {string} formula
+ * @param {(n: string) => string} floor says "at least n"
+ */
+export const saidFormula = (formula, floor) => formula.replace(/(\d*d\d+)min(\d+)/g, (_, die, n) => `${die} ${floor(n)}`);
 
 /**
  * The pools a hit's damage empties first, in the route's order, and what is

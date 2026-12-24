@@ -27,6 +27,8 @@
         "heals": "health",
         "dodgeable": false,
         "corruption": false,
+        "languages": false,
+        "opens": false,
         "talentUse": "heal",
         "choose": false,
         "track": "",

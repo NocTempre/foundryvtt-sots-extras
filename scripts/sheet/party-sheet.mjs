@@ -1,0 +1,227 @@
+/**
+ * The Party sheet: GUMSHOE's own Party actor laid out as the book's group
+ * tracker (core p. 366), every ability down the side in the table's groups and
+ * a hero to a column. An Investigative ability shows a dot for each point of
+ * its rating, empty once spent; a General one shows its rating. A row nobody
+ * covers is shaded. The heroes' sheets hold the numbers: a click opens them.
+ * Under it stand the abilities the GM adds for one adventure (temporary.mjs).
+ */
+import { groupColor, groupOf, abilityGroups } from "./ability-groups.mjs";
+import { abilityKey } from "./abilities.mjs";
+import { boardHead } from "./board-parts.mjs";
+import { TRACKS } from "./layout.mjs";
+import { lockControl } from "./lock.mjs";
+import { MODULE_ID } from "./pack.mjs";
+import { pickPortrait } from "./art-picker.mjs";
+import { add, read, remove, update } from "./lists.mjs";
+import { leftOf, TEMPORARY, temporaryOf } from "./temporary.mjs";
+import { partyActor } from "../party.mjs";
+import { sizeForFont } from "./scale.mjs";
+import { whole } from "../numbers.mjs";
+import { esc } from "../text.mjs";
+
+const { HandlebarsApplicationMixin } = foundry.applications.api;
+const { ActorSheetV2 } = foundry.applications.sheets;
+
+const LOCK = "partyLocked";
+
+export class PartySheet extends HandlebarsApplicationMixin(ActorSheetV2) {
+  static DEFAULT_OPTIONS = /** @type {any} */ ({
+    classes: ["sots-extras", "sots-frame", "sots-party"],
+    position: { width: 760, height: 850 },
+    window: { resizable: true },
+    form: { submitOnChange: true },
+    actions: {
+      openHero: PartySheet.#onOpenHero,
+      openAbility: PartySheet.#onOpenAbility,
+      dropHero: PartySheet.#onDropHero,
+      portrait: PartySheet.#onPortrait,
+      toggleLock: PartySheet.#onToggleLock,
+      addTemporary: PartySheet.#onAddTemporary,
+      removeTemporary: PartySheet.#onRemoveTemporary,
+    },
+  });
+
+  static PARTS = { sheet: { template: `modules/${MODULE_ID}/templates/party-sheet.hbs`, scrollable: [""] } };
+
+  /** @type {any[]} the heroes whose changes redraw this sheet */
+  #followed = [];
+
+  get locked() {
+    return Boolean(/** @type {any} */ (this.document).getFlag(MODULE_ID, LOCK));
+  }
+
+  /** @override */
+  get title() {
+    return String(this.document.name);
+  }
+
+  /** @returns {any[]} */
+  get #heroes() {
+    return /** @type {any} */ (this.document).system.getActors();
+  }
+
+  /** @override */
+  async _preFirstRender(context, options) {
+    await super._preFirstRender(context, options);
+    sizeForFont(this, options, 760, 850);
+  }
+
+  /** @override */
+  async _prepareContext(options) {
+    const context = await super._prepareContext(options);
+    const heroes = this.#heroes;
+    const tracks = new Set(TRACKS.map((x) => x.key));
+    const seen = new Set();
+    const items = heroes.map((h) => /** @type {any[]} */ (h.items.contents).filter((i) => /Ability$/.test(i.type) && !i.system.linkToResource && !temporaryOf(i)));
+    /** One ability's row: the table's by its key, a hero's own by its name. */
+    const line = (/** @type {string} */ name, /** @type {boolean} */ investigative, /** @type {(item: any) => boolean} */ is) => {
+      const cells = items.map((list, n) => {
+        const item = list.find(is);
+        if (item) seen.add(item);
+        const [rating, pool] = [whole(item?.system.rating), whole(item?.system.pool)];
+        return { hero: heroes[n].id, item: item?.id, name: item?.name, by: heroes[n].name, rating, pool, dots: investigative ? Array.from({ length: rating }, (_, k) => k < pool) : null };
+      });
+      return { name, cells, none: investigative && !cells.some((c) => c.rating) };
+    };
+    const groups = [...abilityGroups("investigative"), ...abilityGroups("general")].map((g) => {
+      const investigative = g.kind === "investigative";
+      return { ...g, investigative, rows: g.abilities.filter((a) => !tracks.has(a.key)).map((a) => line(a.name, investigative, (i) => abilityKey(i, MODULE_ID) === a.key)) };
+    });
+    // what a hero has beside the table's stands last in its own group
+    for (const item of items.flat()) {
+      if (seen.has(item)) continue;
+      const investigative = item.type === "investigativeAbility";
+      const group = groups.find((g) => g.name === groupOf(item) && g.investigative === investigative) ?? groups.findLast((g) => g.investigative === investigative);
+      group?.rows.push(line(item.name, investigative, (i) => i.type === item.type && i.name === item.name && !abilityGroups().some((g) => g.abilities.some((a) => a.key && a.key === abilityKey(i, MODULE_ID)))));
+    }
+    // what the GM adds for one adventure, on the party that plays
+    const plays = partyActor() === this.document;
+    const names = [...abilityGroups("investigative").map((g) => g.name), "General"];
+    const temporary = (plays ? this.#temporary : []).map((e) => {
+      const cells = heroes.map((h) => {
+        const item = h.items.find((/** @type {any} */ i) => temporaryOf(i) === e.id);
+        const [rating, pool] = [whole(item?.system.rating), whole(item?.system.pool)];
+        return { hero: h.id, item: item?.id, by: h.name, rating, pool, dots: Array.from({ length: rating }, (_, k) => k < pool) };
+      });
+      const taken = cells.some((c) => c.rating);
+      return { ...e, cells, taken, left: leftOf(e), color: groupColor(e.group), groups: [...new Set([...names, e.group])].map((name) => ({ name, picked: name === e.group })) };
+    });
+    return Object.assign(context, {
+      temporary,
+      temporaries: heroes.length > 0 && plays && (temporary.length > 0 || (this.isEditable && !this.locked)),
+      span: heroes.length + 1,
+      actor: this.document,
+      heroes: heroes.map((h) => ({ id: h.id, name: h.name, img: h.img })),
+      groups: heroes.length ? groups.filter((g) => g.rows.length) : [],
+      shapes: this.isEditable && !this.locked,
+    });
+  }
+
+  /** @returns {import("./lists.mjs").Temporary[]} */
+  get #temporary() {
+    return read(TEMPORARY, /** @type {any} */ (this.document).getFlag(MODULE_ID, TEMPORARY));
+  }
+
+  /** @override */
+  async _onFirstRender(context, options) {
+    await super._onFirstRender(context, options);
+    this.element.addEventListener("change", (event) => {
+      const input = /** @type {HTMLInputElement} */ (event.target);
+      const id = input.closest("[data-temporary]")?.getAttribute("data-temporary");
+      if (id && input.dataset.field) void this.#changeTemporary(id, { [input.dataset.field]: input.value });
+    });
+  }
+
+  /**
+   * Changes one of them, and the name of what heroes have of it.
+   * @param {string} id
+   * @param {Record<string, string>} change
+   */
+  async #changeTemporary(id, change) {
+    if (!this.isEditable) return;
+    await /** @type {any} */ (this.document).setFlag(MODULE_ID, TEMPORARY, update(TEMPORARY, this.#temporary, id, change));
+    if (!change.name) return;
+    for (const h of this.#heroes) for (const i of h.items.filter((/** @type {any} */ x) => temporaryOf(x) === id)) await i.update({ name: change.name });
+  }
+
+  /** @override */
+  async _onRender(context, options) {
+    await super._onRender(context, options);
+    // Foundry redraws the windows a document lists as its own: the heroes list this one while they are in it
+    const heroes = this.#heroes;
+    for (const h of this.#followed) if (!heroes.includes(h)) delete h.apps[this.id];
+    for (const h of heroes) h.apps[this.id] = this;
+    this.#followed = heroes;
+  }
+
+  /** @override */
+  _onClose(options) {
+    super._onClose(options);
+    for (const h of this.#followed) delete h.apps[this.id];
+    this.#followed = [];
+  }
+
+  /** @override */
+  _getHeaderControls() {
+    return [...super._getHeaderControls(), ...(this.isEditable ? [lockControl(this.locked)] : [])];
+  }
+
+  /**
+   * A hero dropped here joins the party.
+   * @override
+   */
+  async _onDropActor(event, actor) {
+    const hero = /** @type {any} */ (actor);
+    if (!this.isEditable || hero.type !== "pc" || hero.pack || hero.isToken) return null;
+    await /** @type {any} */ (this.document).system.addActorIds([hero.id]);
+    return actor;
+  }
+
+  /** @this {PartySheet} */
+  static async #onToggleLock() {
+    if (!this.isEditable) return;
+    await /** @type {any} */ (this.document).setFlag(MODULE_ID, LOCK, !this.locked);
+    void this.render({ window: { controls: true } });
+  }
+
+  /** @this {PartySheet} */
+  static async #onAddTemporary() {
+    if (!this.isEditable) return;
+    await /** @type {any} */ (this.document).setFlag(MODULE_ID, TEMPORARY, add(TEMPORARY, this.#temporary, foundry.utils.randomID(), { name: game.i18n?.localize("SOTS-EXTRAS.Temporary.New"), ranks: 1 }));
+    /** @type {HTMLInputElement|undefined} */ (Array.from(this.element.querySelectorAll("[data-temporary] [data-field=name]")).at(-1))?.select();
+  }
+
+  /** Takes one off the list, after asking where heroes have ranks of it: those go too. */
+  /** @this {PartySheet} */
+  static async #onRemoveTemporary(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    const id = target.closest("[data-temporary]")?.getAttribute("data-temporary") ?? "";
+    const entry = this.#temporary.find((e) => e.id === id);
+    if (!this.isEditable || !entry) return;
+    const held = this.#heroes.flatMap((h) => h.items.filter((/** @type {any} */ i) => temporaryOf(i) === id));
+    const say = (/** @type {string} */ key) => esc(game.i18n?.format(`SOTS-EXTRAS.Temporary.${key}`, { name: entry.name }) ?? "");
+    if (held.length && !(await foundry.applications.api.DialogV2.confirm(/** @type {any} */ ({ classes: ["sots-extras", "sots-roll-dialog", "sots-board"], window: { title: say("Remove") }, content: `${boardHead({ name: say("Remove"), color: groupColor(entry.group) })}<p>${say("Sure")}</p>`, rejectClose: false })))) return;
+    for (const i of held) await i.delete();
+    await /** @type {any} */ (this.document).setFlag(MODULE_ID, TEMPORARY, remove(TEMPORARY, this.#temporary, id));
+  }
+
+  /** @this {PartySheet} */
+  static async #onPortrait() {
+    if (this.isEditable && !this.locked) await pickPortrait(this.document);
+  }
+
+  /** @this {PartySheet} */
+  static #onOpenHero(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    void /** @type {any} */ (game.actors?.get(String(target.dataset.hero)))?.sheet.render({ force: true });
+  }
+
+  /** @this {PartySheet} */
+  static #onOpenAbility(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    void /** @type {any} */ (game.actors?.get(String(target.dataset.hero)))?.items.get(String(target.dataset.item))?.sheet.render({ force: true });
+  }
+
+  /** @this {PartySheet} */
+  static async #onDropHero(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    if (this.isEditable && !this.locked) await /** @type {any} */ (this.document).system.removeActorId(String(target.dataset.hero));
+  }
+}

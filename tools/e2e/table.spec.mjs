@@ -6,7 +6,7 @@
  * by a sorcerer's outward Corruption. The rules values are made up; the
  * book's come by import. What the spec made is deleted after.
  */
-import { expect, test } from "./fixtures.mjs";
+import { bring, expect, test } from "./fixtures.mjs";
 
 const HERO = "sots-extras table hero";
 const SORCERER = "sots-extras table sorcerer";
@@ -36,7 +36,7 @@ test("a player answers the GM's cards through the GM", async ({ gm, player }) =>
       await track(pc, "morale").update({ "system.rating": 5, "system.pool": 5 });
       await mage.items.find((/** @type {any} */ i) => i.name === "Corruption").update({ "system.rating": 2, "system.pool": 2 });
       await g.users.get(id).update({ character: pc.id });
-      const npc = await F.documents.Actor.create({ name: foe, type: "npc", items: [{ name: "Warfare", type: "sots-extras.ability", system: { kind: "attack", ability: "warfare", tracks: ["health"], dodgeable: true } }] });
+      const npc = await F.documents.Actor.create({ name: foe, type: "npc", flags: { "sots-extras": { foe: { locked: true } } }, items: [{ name: "Warfare", type: "sots-extras.ability", system: { kind: "attack", ability: "warfare", tracks: ["health"], dodgeable: true } }] });
       const s = await F.documents.Scene.create({ name: scene, width: 1000, height: 800, tokenVision: false });
       // targets left from an earlier scene animate their arrows into the new one
       for (const t of [...g.user.targets]) t.setTarget(false, { releaseOthers: false });
@@ -64,8 +64,8 @@ test("a player answers the GM's cards through the GM", async ({ gm, player }) =>
     /** The foe's Warfare attack on the hero; the card's id. */
     const attack = async (/** @type {string} */ maneuver = "") => {
       const count = await gm.locator("#sidebar .chat-message").count();
-      await gm.locator(".sots-foe [data-attack=warfare] [data-action=attack]").click();
-      if (maneuver) await gmDialog.locator("[name=maneuver]").fill(maneuver);
+      await gm.locator(".sots-foe [data-attack=warfare] [data-action=attack]").click({ button: "right" });
+      if (maneuver) await (await bring(gmDialog, "maneuver")).fill(maneuver);
       await gmDialog.locator("button[data-action=ok]").click();
       await expect(gmDialog).toHaveCount(0);
       // the new card, not the one before it
@@ -78,7 +78,7 @@ test("a player answers the GM's cards through the GM", async ({ gm, player }) =>
     const first = await attack();
     const dodge = cardOf(player, first).locator("[data-sots-dodge]");
     await expect(dodge).toBeEnabled();
-    await dodge.click();
+    await dodge.click({ button: "right" });
     await playerDialog.locator("[name=spend]").fill("6");
     await playerDialog.locator("button[data-action=ok]").click();
     await expect(cardOf(player, first).locator(".sots-card-done")).toHaveText("dodged");
@@ -109,7 +109,7 @@ test("a player answers the GM's cards through the GM", async ({ gm, player }) =>
     // outward posts the allies' own card
     const ally = player.locator("#sidebar .chat-message [data-sots-ally-test]").last();
     await expect(ally).toHaveText("Roll my Morale test (Difficulty 2, Loss 2)");
-    await ally.click();
+    await ally.click({ button: "right" });
     await playerDialog.locator("[name=spend]").fill("0");
     await playerDialog.locator("[name=difficulty]").fill("20");
     await playerDialog.locator("button[data-action=ok]").click();

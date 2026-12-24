@@ -30,12 +30,12 @@ test("a player plays their own hero and only looks at a foe", async ({ gm, playe
   }, HERO);
   const sheet = player.locator(".sots-hero:not(.sots-foe)");
   await expect(sheet.locator(".sots-name", { hasText: "Athletics" })).toBeVisible();
-  await expect(sheet.locator("[data-action=partyPool]").first()).toBeDisabled();
+  await expect(sheet.locator("[data-action=partyPool]:enabled")).toHaveCount(0);
   await expect(sheet.locator("[data-action=factionNames]")).toHaveCount(0);
 
   // mark Health at 6, roll Athletics spending 1 against Difficulty 4
   await sheet.locator(".sots-track", { hasText: "Health" }).locator(".sots-tpip", { hasText: /^6$/ }).click();
-  await sheet.locator(".sots-grow-row", { hasText: "Athletics" }).locator(".sots-name").click();
+  await sheet.locator(".sots-grow-row", { hasText: "Athletics" }).locator(".sots-name").click({ button: "right" });
   const dialog = player.locator(".sots-roll-dialog");
   await dialog.locator("[name=spend]").fill("1");
   await dialog.locator("[name=difficulty]").fill("4");
@@ -47,12 +47,13 @@ test("a player plays their own hero and only looks at a foe", async ({ gm, playe
     }, HERO))
     .toEqual([6, 3]);
 
-  // typing in Adjectives while the GM moves the party pool: the text stays, the number follows
+  await player.evaluate((name) => /** @type {any} */ (game).actors.getName(name).sheet.edit("character"), HERO);
+  // typing in Adjectives while the GM moves the Refresh tokens: the text stays, the stack follows
   const gear = sheet.locator("textarea[name='flags.sots-extras.sheet.adjectives']");
   await gear.click();
   await gear.pressSequentially("rope, lantern");
   await gm.evaluate((p) => /** @type {any} */ (game).settings.set("sots-extras", "partyPools", p.map((/** @type {any} */ x, /** @type {number} */ i) => (i ? x : { ...x, value: x.value + 1 }))), pool);
-  await expect(sheet.locator(".sots-party-value").first()).toHaveText(String(pool[0].value + 1));
+  await expect(player.locator("#sots-extras-refresh .is-party .sots-tower:not(:has(.is-held)) i >> nth=-1")).toHaveText(String(pool[0].value + 1));
   await expect(gear).toHaveValue("rope, lantern");
   await gear.blur();
 
@@ -62,8 +63,7 @@ test("a player plays their own hero and only looks at a foe", async ({ gm, playe
   }, FOE);
   const foe = player.locator(".sots-foe");
   await expect(foe).toBeVisible();
-  await expect(foe.locator("[data-what=health] .sots-tpip").first()).toBeDisabled();
-  await expect(foe.locator("[name='system.resources.health.value']")).toBeDisabled();
+  await expect(foe.locator("[data-what=health] [data-track-value]")).toBeDisabled();
 
   await gm.evaluate(async ([hero, foe, p]) => {
     const g = /** @type {any} */ (game);

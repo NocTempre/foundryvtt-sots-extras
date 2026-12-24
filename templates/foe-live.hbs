@@ -1,0 +1,33 @@
+{{!-- What holds right now: the fight's own line, what the foe has only at times, and what is in effect on it. --}}
+<section class="sots-foe-now">
+  {{#if live}}
+  <div class="sots-foe-line sots-foe-live {{#if live.up}}is-up{{/if}}">
+    <b>{{live.says}}</b>
+    {{#each live.cover}}<label>{{label}} <select data-field="cover" data-track="{{track}}">{{#each options}}<option value="{{n}}" {{#if on}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>{{/each}}
+    {{#if live.surprise}}<label><input type="checkbox" data-field="surprised" {{checked live.surprise.on}}> {{localize "SOTS-EXTRAS.Field.Surprised"}}</label>{{/if}}
+    {{#each live.wards}}<label>{{label}} <input type="number" min="0" data-field="ward" data-ward="{{id}}" value="{{left}}" {{disabled (not ../live.gm)}}></label>{{/each}}
+    {{#each live.aid}}<label>{{label}} <input type="number" min="0" data-field="aid" data-aid="{{id}}" value="{{dice}}" {{disabled (not ../live.gm)}}></label>{{/each}}
+    {{#if live.wave}}<button type="button" class="sots-foe-button" data-action="wave">{{localize "SOTS-EXTRAS.Wave.Button"}}</button>{{/if}}
+    {{#if live.fights}}<button type="button" class="sots-foe-button" data-action="together">{{localize "SOTS-EXTRAS.Initiative.Together"}}</button><button type="button" class="sots-foe-button" data-action="askFoes">{{localize "SOTS-EXTRAS.FightEnd.Ask"}}</button>{{/if}}
+    {{#if live.weave}}<button type="button" class="sots-foe-button" data-action="weave">{{localize "SOTS-EXTRAS.Ward.Button"}}</button>{{/if}}
+    {{#if live.targets.length}}<span class="sots-foe-aim">{{localize "SOTS-EXTRAS.Carousel.Target"}} {{#each live.targets}}<b>{{this}}</b>{{#unless @last}}; {{/unless}}{{/each}}</span>{{else}}<em>{{live.aim}}</em>{{/if}}
+  </div>
+  {{/if}}
+  {{#if (or alts.length altChoices)}}
+  <div class="sots-foe-line sots-foe-alts">
+    {{#each alts}}
+    <span class="sots-foe-alt" data-entry="{{key}}">
+      <input type="checkbox" data-alt-field="on" {{checked on}} aria-label="{{nowLabel}}" data-tooltip="{{nowLabel}}">
+      <span>{{name}}</span>
+      {{#if ../edit}}
+      <input type="number" min="0" data-alt-field="n" value="{{n}}" aria-label="{{numberLabel}}">
+      <input type="text" data-alt-field="when" value="{{when}}" placeholder="{{localize 'SOTS-EXTRAS.Foe.Alt.When'}}" aria-label="{{name}}: {{localize 'SOTS-EXTRAS.Foe.Alt.When'}}" data-tooltip="{{localize 'SOTS-EXTRAS.Foe.Alt.WhenHint'}}">
+      <button type="button" class="sots-remove" data-action="removeAlt" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Remove'}}"><i class="fa-solid fa-xmark"></i></button>
+      {{else}}<b>{{n}}</b>{{#if when}} <em>{{when}}</em>{{/if}}{{/if}}
+    </span>
+    {{/each}}
+    {{#if altChoices}}<label class="sots-add-attack"><i class="fa-solid fa-plus"></i> <select class="sots-add-attack-pick" data-add-alt aria-label="{{localize 'SOTS-EXTRAS.Foe.Alt.Add'}}">{{selectOptions altChoices blank=(localize "SOTS-EXTRAS.Foe.Alt.Add")}}</select></label>{{/if}}
+  </div>
+  {{/if}}
+  {{#if inEffect}}{{> sotsEffects}}{{/if}}
+</section>

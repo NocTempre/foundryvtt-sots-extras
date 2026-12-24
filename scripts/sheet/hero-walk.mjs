@@ -1,0 +1,557 @@
+/**
+ * Making a hero, walked a step at a time: the quick reference of the book's
+ * steps. The step it stands on opens in full, with the boxes it fills and the
+ * pick lists of what the world has imported for it, so a hero can be made here
+ * from end to end. The sheet is the only home of it all: what is filled in
+ * here is written there at once, what is typed there shows here, and where the
+ * sheet is open the step's boxes are marked on it. Every step says how it
+ * stands, and none holds the walk back. Step 0 is another way: a ready-made
+ * hero copied whole, or a template to start from.
+ */
+import { CUSTOM, OFF } from "../pick-math.mjs";
+import { getTable, TABLES } from "../rules/table-store.mjs";
+import { change } from "../rules/undo.mjs";
+import { pickedTracks } from "../rules/sorcery-track.mjs";
+import { buildOf, sorceryRanks, countsOf, factsOf, occupation, professionOf, sorceryOf, started, typeProfession } from "./hero-build.mjs";
+import { copyHero, readyHeroes } from "./hero-copy.mjs";
+import { fieldsOf, resetOf, resetStep, writeField } from "./hero-fields.mjs";
+import { noteStart } from "./hero-start.mjs";
+import { checkStep, stepsOf } from "./hero-steps.mjs";
+import { TRACKS } from "./layout.mjs";
+import { add, read, remove, update } from "./lists.mjs";
+import { giveOrigin, isOrigin } from "./origin.mjs";
+import { MODULE_ID } from "./pack.mjs";
+import { factionsFor } from "./factions.mjs";
+import { startFrom, templates } from "./templates.mjs";
+import { inTurn, KeepsTyping } from "./writes.mjs";
+import { words } from "../text.mjs";
+import { whole } from "../numbers.mjs";
+import { sheetOf } from "./homes.mjs";
+
+const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
+
+/** The table it walks, and so the reference it is. */
+export const WALK = "heroSteps";
+const ID = `${MODULE_ID}-reference-${WALK}`;
+const HERE = "sots-walk-here";
+/** The hero not made yet, among those to pick. */
+const NEW = "new";
+
+const t = words("Walk");
+const built = words("Homes.Build");
+
+/** Where each check's boxes stand on the sheet: its tab, and the boxes. */
+const BOXES = /** @type {Record<string, {tab?: string, at: string}>} */ ({
+  profession: { at: ".sots-cell:has(> .sots-origin)" },
+  character: { at: '.sots-cell:has(> [name$="sheet.adjectives"]), .sots-best' },
+  investigative: { tab: "abilities", at: '[data-application-part="investigative"] .sots-group' },
+  allegiances: { tab: "abilities", at: ".sots-allegiances" },
+  general: { tab: "abilities", at: '[data-application-part="general"] .sots-box' },
+  tracks: { at: ".sots-trackbox" },
+  thresholds: { at: '.sots-statbox input[name$="Threshold"]' },
+  sorcery: { tab: "inventory", at: '[data-list-name="spheres"]' },
+  gear: { tab: "inventory", at: '[data-application-part="gear"] .sots-box' },
+  grit: { at: '.sots-statbox input[name$="grit"]' },
+  start: { tab: "lifestyle", at: '[data-application-part="lifestyle"] .sots-box' },
+  heroName: { at: '.sots-cell:has(> input[name="name"])' },
+});
+
+/** The heroes this user may make, by name. */
+const heroes = () => /** @type {any[]} */ (game.actors?.contents ?? []).filter((a) => a.type === "pc" && a.isOwner).sort((a, b) => a.name.localeCompare(b.name, game.i18n?.lang));
+
+/** Whether this user may make a new one. */
+const mayMake = () => Boolean(game.user?.can("ACTOR_CREATE"));
+
+/** A hero in a few words, off the sheet: the Profession and the adjectives. */
+const toldOf = (/** @type {any} */ a) => [professionOf(a), String(sheetOf(a).adjectives ?? "").trim()].filter(Boolean).join(": ");
+
+/** The walk while it is open, or undefined. */
+const walk = () => /** @type {HeroWalk|undefined} */ (foundry.applications.instances.get(ID));
+
+/**
+ * The world's own items and the imported ones that something keeps.
+ * @param {RegExp} packs the compendiums to look in
+ * @param {(item: any) => boolean} keep
+ * @returns {Promise<{name: string, uuid: string}[]>}
+ */
+async function itemsOf(packs, keep) {
+  const lists = await Promise.all(/** @type {any[]} */ (game.packs?.contents ?? []).filter((p) => packs.test(p.collection) && p.visible).map(async (p) => [...(await p.getIndex({ fields: ["system.kind", "system.categoryId"] }))].filter(keep).map((e) => ({ name: String(e.name), uuid: String(p.getUuid(e._id)) }))));
+  const own = /** @type {any[]} */ (game.items?.contents ?? []).filter((i) => i.visible && keep(i)).map((i) => ({ name: String(i.name), uuid: String(i.uuid) }));
+  return [...lists.flat(), ...own].sort((a, b) => a.name.localeCompare(b.name, game.i18n?.lang));
+}
+const professions = () => itemsOf(/^world\.sots-.+-professions$/u, (i) => isOrigin(i) && i.system?.kind === "profession");
+const spheres = () => itemsOf(/^world\.sots-.+-equipment$/u, (i) => i.type === "equipment" && i.system?.categoryId === "sphere");
+
+/**
+ * A pick list: nothing first, what the world has, and Custom last with a name of its own.
+ * @param {{name: string, label: string, list: {name: string, uuid: string}[], uuid?: string, own?: string, rating?: number|null}} pick
+ */
+function picks({ name, label, list, uuid = "", own = "", rating = null }) {
+  // a table's value goes by its name, an item by its uuid
+  const at = uuid || own;
+  const now = at && list.some((x) => x.uuid === at) ? at : own ? CUSTOM : OFF;
+  return { name, label, rating, own, options: [{ id: OFF, name: t("None") }, ...list.map((x) => ({ id: x.uuid, name: x.name })), { id: CUSTOM, name: t("Custom") }].map((o) => ({ ...o, on: o.id === now })) };
+}
+
+/** A rules table's names to pick from. */
+const namesOf = (/** @type {string} */ table) => getTable(table).map((r) => String(r.name ?? "").trim()).filter(Boolean).map((name) => ({ name, uuid: name }));
+
+export class HeroWalk extends KeepsTyping(HandlebarsApplicationMixin(ApplicationV2)) {
+  static DEFAULT_OPTIONS = /** @type {any} */ ({
+    id: ID,
+    classes: ["sots-extras", "sots-frame", "sots-reference", "sots-walk"],
+    window: { resizable: true, minimizable: true, title: `SOTS-EXTRAS.Reference.${WALK}.Title`, icon: "fa-solid fa-list-ol" },
+    position: { width: 400, height: "auto" },
+    actions: { toStep: HeroWalk.#onStep, pickWho: HeroWalk.#onWho, startWay: HeroWalk.#onStart, openSheet: HeroWalk.#onSheet, resetStep: HeroWalk.#onReset, fillIn: HeroWalk.#onFill, endWalk: HeroWalk.#onEnd },
+  });
+
+  static PARTS = { main: { template: `modules/${MODULE_ID}/templates/hero-walk.hbs`, scrollable: [".sots-walk-steps"] } };
+
+  /** @type {string} the hero walked, by id; none while it asks for one */
+  #hero = "";
+  /** @type {string} the hero picked in that question, by id, or NEW */
+  #who = "";
+  /** @type {number} the step it stands on, 0 the ready-made heroes */
+  #at = 0;
+  /** @type {string} how the hero starts: "pregen" copied, "template" filled in, or "on" by the steps alone */
+  #way = "on";
+  /** @type {string} the pregen, by id, or the template, by name, picked to start from */
+  #start = "";
+  /** @type {string} the ready-made hero copied, while nothing else was picked since */
+  #copied = "";
+  /** the pick list where Custom waits for its name */
+  #custom = "";
+  /** @type {boolean} whether Done was pressed with steps still to finish */
+  #warned = false;
+  /** @type {boolean} until it closes */
+  on = true;
+
+  /** @param {any} [options] */
+  constructor(options) {
+    super(options);
+    // the hero whose sheet is open, or the only one there can be; else it asks first
+    const mine = heroes();
+    this.#follow(mine.find((a) => a.sheet?.rendered) ?? (mine.length === 1 && !mayMake() ? mine[0] : null));
+  }
+
+  /** @returns {any} the hero walked, or null */
+  get hero() {
+    return game.actors?.get(this.#hero) ?? null;
+  }
+
+  /** The steps, each with how it stands for the hero. */
+  #steps() {
+    const { hero } = this;
+    const facts = hero && factsOf(hero);
+    const tally = (hero && buildOf(hero)?.lines) || [];
+    return stepsOf(/** @type {Record<string, any>[]} */ (getTable(WALK))).map(({ row, under }) => ({ row, under, check: String(row.check ?? ""), stands: facts && row.check ? checkStep(String(row.check), facts, tally) : null }));
+  }
+
+  /**
+   * Turns to a hero, on the first step still open; a sheet with nothing on it starts at the ready-made ones.
+   * @param {any} hero
+   */
+  #follow(hero) {
+    this.#hero = hero?.id ?? "";
+    this.#copied = "";
+    this.#warned = false;
+    this.#at = hero && started(hero) ? this.#open() : 0;
+  }
+
+  /** The steps that still lack something, by their place. One with more than the rules give is marked, and does not hold the hero back. */
+  #missing() {
+    return this.#steps().map(({ stands }, i) => ({ n: i + 1, stands })).filter(({ stands }) => stands && (["empty", "left"].includes(stands.state) || (stands.state === "fill" && stands.fill.some((f) => Number(f.now) < Number(f.book))))).map((s) => s.n);
+  }
+
+  /** The first step not done, else the last. */
+  #open() {
+    const steps = this.#steps();
+    const first = steps.findIndex((s) => s.stands && !["done", "none"].includes(s.stands.state));
+    return first < 0 ? steps.length : first + 1;
+  }
+
+  /**
+   * A hero's sheet was opened: the walk turns to it.
+   * @param {any} actor
+   */
+  turnTo(actor) {
+    if (actor.id === this.#hero || !actor.isOwner) return;
+    this.#follow(actor);
+    void this.render();
+  }
+
+  /** Marks the step's boxes on the hero's open sheet, and takes the marks off the others. */
+  mark() {
+    for (const el of document.querySelectorAll(`.${HERE}`)) el.classList.remove(HERE);
+    const box = this.on && !this.minimized ? BOXES[String(this.#steps()[this.#at - 1]?.check ?? "")] : undefined;
+    const sheet = this.hero?.sheet;
+    if (box && sheet?.rendered) for (const el of sheet.element.querySelectorAll(box.at)) el.classList.add(HERE);
+  }
+
+  /** Shows the step's boxes where the sheet is open: on their tab, scrolled to them. */
+  async #show() {
+    const sheet = this.hero?.sheet;
+    if (!sheet?.rendered) return this.mark();
+    const box = BOXES[String(this.#steps()[this.#at - 1]?.check ?? "")];
+    if (box?.tab && sheet.element.querySelector(`[data-tab="${box.tab}"]`)) sheet.changeTab(box.tab, "primary");
+    this.mark();
+    sheet.element.querySelector(`.${HERE}`)?.scrollIntoView({ block: "nearest" });
+  }
+
+  /**
+   * What the step under way shows below its words.
+   * @param {{check: string, stands: import("./hero-steps.mjs").Checked|null}} step
+   */
+  async #inside({ check, stands }) {
+    const { hero } = this;
+    if (!hero) return {};
+    const sheet = sheetOf(hero);
+    const build = buildOf(hero);
+    const lines = (stands?.lines ?? []).map((l) => ({
+      ...l,
+      label: built(l.key),
+      over: l.both || l.top ? true : l.have > l.of && l.key !== "gear",
+      says: [
+        ...(l.least ? [built("Least", { n: l.least })] : []),
+        ...(l.top ? [built("Top", { n: l.top })] : []),
+        ...(l.both ? [built("Both")] : []),
+        ...(l.key === "investigative" && build ? [t("Players", { n: build.players })] : []),
+      ].join(" "),
+    }));
+    switch (check) {
+      case "profession": {
+        const origin = hero.items.find(isOrigin);
+        return { picks: [picks({ name: "profession", label: t("Pick.profession"), list: await professions(), uuid: String(origin?.getFlag(MODULE_ID, "source") ?? ""), own: String(origin?.name ?? "") || professionOf(hero) })] };
+      }
+      case "character":
+        return { lines, fields: fieldsOf(hero, check, lines) };
+      case "investigative": {
+        const { languages: { have, of }, short } = countsOf(hero);
+        const list = namesOf("languages");
+        const row = (/** @type {string} */ id, own = "") => picks({ name: `language.${id}`, label: t("Pick.language"), list, own });
+        return { lines, fields: fieldsOf(hero, check, lines), tiers: build?.tiers.length ? build.tiers : null, after: [...read("languages", sheet.languages).map((l) => ({ ...row(l.id, l.name), short: short[l.id] ?? "" })), ...(of !== null && have < of ? [row("new")] : [])] };
+      }
+      case "allegiances": {
+        const list = factionsFor(sheet.land);
+        const has = read("allegiances", sheet.allegiances);
+        const row = (/** @type {string} */ id, /** @type {"for"|"against"} */ side, /** @type {any} */ a) => picks({ name: `allegiance.${id}`, label: t(`Pick.${side}`), list, uuid: a?.uuid, own: a?.name, rating: a ? a.rating : null });
+        // a blank line for each side the rules still give points for
+        const more = lines.filter((l) => l.have < l.of).map((l) => (l.key === "allies" ? /** @type {const} */ ("for") : /** @type {const} */ ("against"))).map((side) => row(`new.${side}`, side, null));
+        return { picks: [...has.map((a) => row(a.id, a.side, a)), ...more].sort((a, b) => Number(a.label === t("Pick.against")) - Number(b.label === t("Pick.against"))), lines };
+      }
+      case "sorcery": {
+        const ranks = sorceryRanks(hero);
+        const has = read("spheres", sheet.spheres);
+        const sorcery = sorceryOf(hero);
+        if (!ranks && !has.length) return { note: t("NoCorruption") };
+        const list = await spheres();
+        const row = (/** @type {any} */ s, /** @type {number} */ i) => picks({ name: `sphere.${s?.id ?? `new${i}`}`, label: t("Pick.sphere"), list, uuid: s?.uuid, own: s?.name });
+        const picked = sorcery ? pickedTracks(sorcery) : [];
+        const hurts = sorcery && { name: "hurts", label: t("Pick.hurts"), options: [{ id: OFF, name: t("None"), on: picked.length !== 1 }, ...TRACKS.map(({ key, name }) => ({ id: key, name, on: picked.length === 1 && picked[0] === key }))] };
+        const { of } = countsOf(hero).spheres;
+        return { lines, picks: [...(hurts ? [hurts] : []), picks({ name: "learned", label: t("Pick.learned"), list: namesOf("sorcerySources"), own: String(sheet.learned ?? "") }), ...has.map(row), ...Array.from({ length: Math.max(0, Number(of) - has.length) }, (_, i) => row(null, i))] };
+      }
+      case "thresholds":
+      case "grit":
+      case "start":
+        return { fields: fieldsOf(hero, check, lines), fill: (stands?.fill ?? []).map((f) => ({ label: t(`Fixed.${f.key}`), now: f.now, book: f.book })) };
+      default:
+        return { lines, fields: fieldsOf(hero, check, lines) };
+    }
+  }
+
+  /** Where the book prints it: its page links go to that book. */
+  get printed() {
+    return TABLES[WALK]?.page;
+  }
+
+  /** The heroes to make one of, before the first step: a new one, or one there is already. */
+  #asks() {
+    const rows = [...(mayMake() ? [{ id: NEW, name: t("New"), told: "" }] : []), ...heroes().map((a) => ({ id: String(a.id), name: String(a.name), told: toldOf(a) }))];
+    const on = rows.find((r) => r.id === this.#who) ?? rows.find((r) => r.id === game.user?.character?.id) ?? rows[0];
+    this.#who = on?.id ?? "";
+    return { rows: rows.map((r) => ({ ...r, on: r === on })), any: rows.length > 0, told: on?.told ?? "" };
+  }
+
+  /** The ways to start a hero, the one picked open on what there is to start from. */
+  #zero() {
+    const { hero } = this;
+    /** @type {Record<string, {id: string, name: string, told: string}[]>} */
+    const from = hero ? {
+      pregen: readyHeroes().filter((a) => a.id !== hero.id).map((a) => ({ id: String(a.id), name: String(a.name), told: toldOf(a) })),
+      template: templates().map((r) => ({ id: String(r.name), name: String(r.name), told: String(r.told ?? "") })),
+    } : {};
+    const ways = Object.keys(from).filter((w) => from[w].length);
+    const way = ways.includes(this.#way) ? this.#way : "on";
+    const rows = (from[way] ?? []).map((r) => ({ ...r, on: r.id === this.#start }));
+    return {
+      ways: [...ways, "on"].map((w) => ({ way: w, on: w === way, label: t(`Way.${w}`), hint: w === "on" ? "" : t(`WayHint.${w}`), list: w === "on" ? "" : t(`WayList.${w}`), rows: w === way ? rows : [] })),
+      none: !ways.length,
+      does: this.#at || way === "on" ? "" : t(`WayDoes.${way}`),
+      picked: rows.some((r) => r.on),
+      told: rows.find((r) => r.on)?.told ?? "",
+    };
+  }
+
+  /** @override */
+  async _prepareContext(/** @type {any} */ options) {
+    const { hero } = this;
+    const steps = this.#steps();
+    this.#at = Math.min(this.#at, steps.length);
+    const at = this.#at;
+    const inside = /** @type {any} */ (at ? await this.#inside(steps[at - 1]) : {});
+    // Custom still waiting for its name stays picked, whatever else redraws the walk
+    for (const pick of [...(inside.picks ?? []), ...(inside.after ?? [])]) if (pick.name === this.#custom) for (const o of pick.options) o.on = o.id === CUSTOM;
+    const step = steps[at - 1];
+    const last = at > 0 && at === steps.length;
+    const missing = last ? this.#missing() : [];
+    const check = String(step?.row.check ?? "");
+    const who = hero ? null : this.#asks();
+    return Object.assign(await super._prepareContext(options), {
+      page: this.printed,
+      empty: !steps.length,
+      who,
+      hero: Boolean(hero),
+      zero: { here: at === 0, copied: this.#copied && t("Copied", { name: this.#copied }), ...this.#zero() },
+      done: Boolean(this.#copied),
+      last,
+      // Done names what is still to finish, until it is
+      missing: this.#warned ? missing.map((n) => ({ n, step: steps[n - 1].row.step, text: steps[n - 1].row.text })) : [],
+      reset: hero && step && !last ? { some: (({ updates, gone }) => updates.length > 0 || gone.length > 0)(resetOf(hero, check)) } : null,
+      steps: steps.map(({ row, under, stands }, i) => ({
+        n: i + 1,
+        step: row.step,
+        text: row.text,
+        here: at === i + 1,
+        under: at === i + 1 ? under.map((u) => ({ step: u.step, text: u.text })) : [],
+        inside: at === i + 1 && hero && Object.values(inside).some((v) => (Array.isArray(v) ? v.length : v)) ? inside : null,
+        mark: stands && stands.state !== "none" ? { state: stands.state, ok: stands.state === "done", bad: stands.state === "over" || stands.state === "unmet", text: stands.state === "done" ? "" : t(stands.state === "over" && !stands.n ? "State.uneven" : `State.${stands.state}`, { n: stands.n }), says: t(`Says.${stands.state}`, { n: stands.n }) } : null,
+      })),
+      foot: t("Foot", { n: at, of: steps.length }),
+      back: at > 0 || heroes().length > 1 || mayMake(),
+      backTo: at - 1,
+      next: at < steps.length,
+      nextTo: at + 1,
+    });
+  }
+
+  /**
+   * It opens beside the hero's sheet; one that leaves no room for it moves over.
+   * @override
+   */
+  _configureRenderOptions(/** @type {any} */ options) {
+    super._configureRenderOptions(options);
+    if (options.isFirstRender) options.position = { ...options.position, ...this.#beside() };
+  }
+
+  /** Where it stands beside the hero's open sheet; nothing without one. */
+  #beside() {
+    const sheet = this.hero?.sheet;
+    if (!sheet?.rendered || sheet.minimized) return {};
+    const width = Number(this.position.width) || 0;
+    const wide = sheet.element.offsetWidth;
+    const left = Math.min(sheet.position.left, Math.max(0, window.innerWidth - width - wide - 16));
+    if (left < sheet.position.left) sheet.setPosition({ left });
+    return { left: Math.min(left + wide + 8, window.innerWidth - width - 8), top: sheet.position.top };
+  }
+
+  /** @override */
+  async _onFirstRender(/** @type {any} */ context, /** @type {any} */ options) {
+    await super._onFirstRender(context, options);
+    this.element.addEventListener("change", (/** @type {Event} */ event) => void this.#onChange(/** @type {HTMLInputElement|HTMLSelectElement} */ (event.target)));
+  }
+
+  /** @override */
+  async _onRender(/** @type {any} */ context, /** @type {any} */ options) {
+    await super._onRender(context, options);
+    this.mark();
+  }
+
+  /** @override */
+  _onClose(/** @type {any} */ options) {
+    void super._onClose(options);
+    this.on = false;
+    this.mark();
+  }
+
+  /**
+   * Goes to a step; the sheet follows.
+   * @param {number} n
+   */
+  async #go(n) {
+    this.#at = n;
+    this.#custom = "";
+    this.#copied = "";
+    await this.render();
+    await this.#show();
+  }
+
+  /** @this {HeroWalk} */
+  static async #onStep(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    const n = Number(target.dataset.to);
+    if (n >= 0) return this.#go(n);
+    // back from the first line: which hero, again
+    this.#who = this.#hero;
+    this.#follow(null);
+    await this.render();
+  }
+
+  /** @this {HeroWalk} */
+  static async #onEnd() {
+    if (!this.#copied && this.#missing().length) {
+      this.#warned = true;
+      return void (await this.render());
+    }
+    if (this.hero) await noteStart(this.hero);
+    await this.close();
+  }
+
+  /**
+   * The hero picked, or a new one made, and the first line opened on it.
+   * @this {HeroWalk}
+   */
+  static async #onWho() {
+    const { Actor } = foundry.documents;
+    const hero = this.#who === NEW ? await Actor.create(/** @type {any} */ ({ name: Actor.defaultName(/** @type {any} */ ({ type: "pc" })), type: "pc" })) : game.actors?.get(this.#who);
+    if (!hero) return;
+    this.#follow(hero);
+    await this.render();
+  }
+
+  /**
+   * Opens the hero's sheet beside the steps, or brings it to the front.
+   * @this {HeroWalk}
+   */
+  static async #onSheet() {
+    const sheet = this.hero?.sheet;
+    if (!sheet) return;
+    if (sheet.rendered) sheet.bringToFront();
+    else await sheet.render({ force: true });
+    this.setPosition(this.#beside());
+    await this.#show();
+  }
+
+  /**
+   * Puts the step under way back to how a new hero has it.
+   * @this {HeroWalk}
+   */
+  static async #onReset() {
+    const { hero } = this;
+    const row = this.#steps()[this.#at - 1]?.row;
+    if (!hero || !row) return;
+    this.#custom = "";
+    await resetStep(hero, String(row.check ?? ""), t("DidReset", { name: String(hero.name), step: String(row.step).replace(/\.$/u, "") }));
+  }
+
+  /**
+   * A pregen is copied whole, and the hero is made; a template leaves the rest of the steps to walk.
+   * @this {HeroWalk}
+   */
+  static async #onStart() {
+    const { hero } = this;
+    if (!hero || !this.#start) return;
+    if (this.#way === "template") {
+      if (await startFrom(hero, this.#start)) await this.#go(this.#open());
+      return;
+    }
+    const from = game.actors?.get(this.#start);
+    if (!from || !(await copyHero(hero, from))) return;
+    this.#copied = String(from.name);
+    await this.render();
+  }
+
+  /**
+   * Writes the numbers the rules fix for this step.
+   * @this {HeroWalk}
+   */
+  static async #onFill() {
+    const { hero } = this;
+    const step = this.#steps()[this.#at - 1];
+    if (!hero || !step?.stands) return;
+    const levels = getTable("lifestyle");
+    const homes = /** @type {Record<string, (n: number) => [string, unknown]>} */ ({
+      wealth: (n) => [`flags.${MODULE_ID}.sheet.wealth`, n],
+      // no level at all is no Repute
+      repute: (n) => [`flags.${MODULE_ID}.sheet.lifestyleLevel`, n ? levels.findIndex((l) => Number(l.repute) === n) + 1 : 0],
+    });
+    await change(hero, Object.fromEntries(step.stands.fill.map((f) => homes[f.key]?.(Number(f.book)) ?? [`system.stats.${f.key}`, f.book])));
+  }
+
+  /**
+   * Something was picked or typed: it goes to the sheet.
+   * @param {HTMLInputElement|HTMLSelectElement} el
+   */
+  async #onChange(el) {
+    const { hero } = this;
+    if (el.name === "who") {
+      this.#who = el.value;
+      return void (await this.render());
+    }
+    if (el.name === "way" || el.name === "start") {
+      if (el.name === "way") [this.#way, this.#start] = [el.value, ""];
+      else this.#start = el.value;
+      return void (await this.render());
+    }
+    if (!hero || !el.name) return;
+    const wrote = writeField(hero, el.name, el.value, /** @type {HTMLInputElement} */ (el).checked);
+    if (wrote) return void (await wrote);
+    const [what, ...at] = el.name.split(".");
+    const field = ["own", "rating"].includes(String(at.at(-1))) ? String(at.pop()) : "pick";
+    const id = at.join(".");
+    // Custom waits for its name
+    this.#custom = field === "pick" && el.value === CUSTOM ? el.name : "";
+    if (this.#custom) return /** @type {HTMLElement|null} */ (el.parentElement?.querySelector(".sots-pick-own"))?.focus();
+    if (what === "tier") return void (await hero.setFlag(MODULE_ID, "sheet", { tier: el.value }));
+    if (what === "hurts") return void (await sorceryOf(hero)?.update({ [`flags.${MODULE_ID}.role.track`]: el.value }));
+    if (what === "learned") return void (await hero.setFlag(MODULE_ID, "sheet", { learned: el.value.trim() }));
+    if (what === "profession") return this.#profession(field, el.value);
+    const list = /** @type {Record<string, "allegiances"|"spheres"|"languages">} */ ({ allegiance: "allegiances", sphere: "spheres", language: "languages" })[what];
+    if (list) return this.#line(list, id, field, el);
+  }
+
+  /**
+   * @param {string} field
+   * @param {string} value
+   */
+  async #profession(field, value) {
+    const { hero } = this;
+    const def = field === "pick" && value ? /** @type {any} */ (await foundry.utils.fromUuid(value)) : null;
+    if (def) return giveOrigin(hero, def);
+    await hero.items.find(isOrigin)?.delete();
+    if (occupation(hero) || value) await typeProfession(hero, value);
+  }
+
+  /**
+   * A line of the sheet's lists picked, named, ranked or taken off; a new one is added where none stood.
+   * @param {"allegiances"|"spheres"|"languages"} list
+   * @param {string} id
+   * @param {string} field
+   * @param {HTMLInputElement|HTMLSelectElement} el
+   */
+  async #line(list, id, field, el) {
+    const { hero } = this;
+    const doc = field === "pick" && el.value && list !== "languages" ? /** @type {any} */ (await foundry.utils.fromUuid(el.value)) : null;
+    const entry = field === "own" || (list === "languages" && el.value) ? { name: el.value.trim(), uuid: "" } : doc ? { name: String(doc.name), uuid: String(doc.uuid), ...(list === "spheres" ? { health: Boolean(doc.system.fields?.health), morale: Boolean(doc.system.fields?.morale) } : {}) } : null;
+    const rating = whole(el.value);
+    await inTurn(hero, () => {
+      const now = sheetOf(hero)[list];
+      const has = read(list, now).find((e) => e.id === id);
+      if (!has) return entry?.name ? hero.setFlag(MODULE_ID, "sheet", { [list]: add(list, now, foundry.utils.randomID(), { ...entry, ...(list === "allegiances" ? { side: id.endsWith("against") ? "against" : "for", rating: 1, pool: 1 } : {}) }) }) : undefined;
+      // the points go with the rank: a new hero has spent none
+      const next = field === "rating" ? update(list, now, id, { rating, pool: Math.max(0, has.pool + rating - has.rating) }) : entry?.name ? update(list, now, id, entry) : remove(list, now, id);
+      return hero.setFlag(MODULE_ID, "sheet", { [list]: next });
+    });
+  }
+}
+
+/** Keeps the walk beside the sheets: it turns to the hero whose sheet opens, and follows every change to it. */
+export function registerHeroWalk() {
+  Hooks.on("renderApplicationV2", (/** @type {any} */ app, /** @type {HTMLElement} */ _html, /** @type {any} */ _context, /** @type {any} */ options) => {
+    const w = walk();
+    if (!w?.on || app.document?.type !== "pc" || app.document !== app.document?.sheet?.document) return;
+    if (options?.isFirstRender) w.turnTo(app.document);
+    if (app.document.id === w.hero?.id) w.mark();
+  });
+  for (const hook of ["createActor", "updateActor", "deleteActor"]) Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ actor) => void (actor.type === "pc" && walk()?.on && walk()?.render()));
+  for (const hook of ["createItem", "updateItem", "deleteItem"]) Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ item) => void (item.parent?.id === walk()?.hero?.id && item.parent && walk()?.on && walk()?.render()));
+}

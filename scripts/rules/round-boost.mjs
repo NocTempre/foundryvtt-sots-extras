@@ -1,89 +1,73 @@
 /**
- * What makes one stand firmer for a round. A hero's Investigative point: Armor
- * or Grit of at least the rules' value, or a Threshold raised by the rules'
- * value. A foe's special: its Thresholds raised by the special's own number,
- * or every hit halved. Kept on the actor with the combat and round it was spent in, so it ends when the
- * round does. Only in combat: outside one there is no round to last.
+ * What makes one stand firmer for a while: Armor or Grit of at least a
+ * number, a Threshold raised, every hit halved, the drawbacks of attacking
+ * with no ranks set aside. Each is a temporary effect (effects.mjs); here is
+ * a stat as it stands with them.
  */
-import { MODULE_ID } from "../sheet/pack.mjs";
-import { rulesValues } from "./rules.mjs";
+import { attacked, nowOf, putOn, readyOf } from "./effects.mjs";
+import { pierceTags } from "./fight-math.mjs";
 import { withWorn } from "./worn.mjs";
+import { int } from "../numbers.mjs";
 
-/** The stats a spend can raise, and the rules value each takes. */
-export const BOOSTS = /** @type {const} */ ({ armor: "spendSoak", grit: "spendSoak", hitThreshold: "spendThreshold", moraleThreshold: "spendThreshold" });
-
-/** @typedef {keyof typeof BOOSTS} Boost */
-
-const num = (/** @type {unknown} */ v) => Math.trunc(Number(v) || 0);
+const inFight = () => Boolean(game.combat?.started);
 
 /**
- * The boosts a spend can buy now: those whose rules value is set, in combat.
- * @returns {Boost[]}
- */
-export function boostsOffered() {
-  const rules = rulesValues();
-  if (!game.combat?.started) return [];
-  return /** @type {Boost[]} */ (Object.keys(BOOSTS)).filter((k) => typeof rules[BOOSTS[k]] === "number");
-}
-
-/**
- * Raises a stat for the rest of this round.
+ * Ends the raise a point gave a Threshold, once an attack met it.
  * @param {any} actor
- * @param {Boost} key
+ * @param {string} key a Threshold's stats key
  */
-export async function boostForRound(actor, key) {
-  if (key in BOOSTS) await keep(actor, { stats: { [key]: true } });
-}
+export const spendRaise = (actor, key) => attacked(actor, key);
 
 /**
- * A special's hold on the round: its Thresholds raised, or its hits halved.
+ * Sets the drawbacks of attacking with no ranks aside for the round.
  * @param {any} actor
- * @param {{threshold: number, half: boolean}} round
  */
-export async function holdForRound(actor, { threshold, half }) {
-  if (threshold || half) await keep(actor, { ...(threshold ? { threshold } : {}), ...(half ? { half } : {}) });
+export async function readyForRound(actor) {
+  const ready = inFight() ? readyOf("ready") : null;
+  if (ready) await putOn(actor, ready);
 }
 
+/** Whether every hit on an actor is halved now. */
+export const halvedNow = (/** @type {any} */ actor) => nowOf(actor).half === true;
+
+/** Whether nothing takes Health from an actor now. */
+export const untouchedNow = (/** @type {any} */ actor) => nowOf(actor).untouched === true;
+
+/** Whether an actor's attack on several rolls for each of them now. */
+export const apartNow = (/** @type {any} */ actor) => nowOf(actor).apart === true;
+
+/** What is in effect adds to an actor's Warfare damage; none for any other attack. */
+export const damageNow = (/** @type {any} */ actor, /** @type {string} */ ability) => (ability === "warfare" ? int(nowOf(actor).damage) : 0);
+
 /**
- * What an actor has for this round, or null.
+ * A foe's Alertness or Stealth Modifier, with what is in effect.
  * @param {any} actor
- * @returns {any}
+ * @param {"alertness"|"stealth"} key
  */
-function keptNow(actor) {
-  const kept = actor?.getFlag?.(MODULE_ID, "boost");
-  const combat = game.combat;
-  return kept && combat && kept.combat === combat.id && kept.round === combat.round ? kept : null;
-}
+export const watchNow = (actor, key) => int(actor?.system?.stats?.[key]?.value ?? actor?.system?.stats?.[key]) + int(nowOf(actor)[key]);
 
 /**
+ * The tags of an attack made now: what is in effect on the attacker adds the Armor and the Grit its hits ignore.
+ * They go on the card as it is rolled, so a round that ends before the hit is applied takes nothing back.
  * @param {any} actor
- * @param {{stats?: Record<string, boolean>, threshold?: number, half?: boolean}} more
+ * @param {import("../sheet/layout.mjs").Route} [route]
  */
-async function keep(actor, more) {
-  const combat = game.combat;
-  if (!combat?.started) return;
-  // a round gone by left its stats under the same flag: each is written over, not merged into
-  const now = keptNow(actor) ?? {};
-  const stats = Object.fromEntries(Object.keys(BOOSTS).map((k) => [k, Boolean(now.stats?.[k] || more.stats?.[k])]));
-  await actor.setFlag(MODULE_ID, "boost", { combat: combat.id, round: combat.round, stats, threshold: more.threshold ?? now.threshold ?? 0, half: more.half ?? now.half ?? false });
+export function piercing(actor, route) {
+  const { health, morale } = nowOf(actor).pierce ?? {};
+  const tags = pierceTags(route?.tags ?? [], int(health), int(morale));
+  return tags.length || route?.drain.length ? { drain: [...(route?.drain ?? [])], tags } : undefined;
 }
 
-/** Whether every hit on an actor is halved this round. */
-export const halvedNow = (/** @type {any} */ actor) => keptNow(actor)?.half === true;
-
 /**
- * A stat as it stands this round: the sheet's value with what is worn, raised by any boost
- * bought this round.
+ * A stat as it stands: the sheet's value with what is worn and what is in effect.
  * @param {any} actor
  * @param {string} key a stats key: hitThreshold, moraleThreshold, armor or grit
  * @param {{ability?: string, tags?: string[]}} [attack] the attack it meets, if one does
  * @returns {number}
  */
 export function statNow(actor, key, attack) {
-  const kept = keptNow(actor);
-  const base = withWorn(actor, key, attack) + (key === "hitThreshold" || key === "moraleThreshold" ? num(kept?.threshold) : 0);
-  if (!kept?.stats?.[key]) return base;
-  const by = rulesValues()[BOOSTS[/** @type {Boost} */ (key)]];
-  if (typeof by !== "number") return base;
-  return key === "armor" || key === "grit" ? Math.max(base, by) : base + by;
+  const [base, now] = [withWorn(actor, key, attack), int(nowOf(actor)[key])];
+  if (key !== "armor" && key !== "grit") return base + now;
+  // a ward stands against sorcery alone
+  return Math.max(base, now, attack?.ability === "sorcery" ? int(nowOf(actor).ward) : 0);
 }

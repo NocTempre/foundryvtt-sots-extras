@@ -7,8 +7,10 @@
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { abilityChoices } from "../sheet/ability-groups.mjs";
 import { withUnknown } from "./clue.mjs";
+import { esc, words } from "../text.mjs";
+import { boardHead } from "../sheet/board-parts.mjs";
 
-const t = (/** @type {string} */ key) => game.i18n?.localize(`SOTS-EXTRAS.Wild.${key}`) ?? key;
+const t = words("Wild");
 
 /**
  * Asks which abilities are the adventure's wild cards, and keeps the answer.
@@ -16,12 +18,11 @@ const t = (/** @type {string} */ key) => game.i18n?.localize(`SOTS-EXTRAS.Wild.$
  */
 export async function pickWild(journal) {
   const held = /** @type {string[]} */ (journal.getFlag(MODULE_ID, "wild") ?? []);
-  const esc = (/** @type {string} */ s) => foundry.utils.escapeHTML(String(s));
   const options = withUnknown(abilityChoices(), held).map((o) => `<option value="${esc(o.value)}" ${held.includes(o.value) ? "selected" : ""}>${esc(o.label)}</option>`).join("");
   const got = /** @type {any} */ (await foundry.applications.api.DialogV2.input({
     window: { title: t("Title") },
-    classes: ["sots-extras", "sots-wild-dialog"],
-    content: `<p class="hint">${esc(t("Hint"))}</p><div class="form-group stacked"><multi-select name="wild">${options}</multi-select></div>`,
+    classes: ["sots-extras", "sots-roll-dialog", "sots-board", "sots-wild-dialog"],
+    content: `${boardHead({ name: t("Title") })}<p class="hint">${esc(t("Hint"))}</p><div class="form-group stacked"><multi-select name="wild">${options}</multi-select></div>`,
     ok: { label: t("Save") },
   }));
   if (!got) return;

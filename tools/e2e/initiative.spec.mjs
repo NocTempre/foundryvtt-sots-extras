@@ -9,7 +9,7 @@ import { expect, test } from "./fixtures.mjs";
 const ONE = "sots-extras initiative one";
 const TWO = "sots-extras initiative two";
 
-test("the player whose hero has the turn passes it to another", async ({ gm, player }) => {
+test("the player whose hero has the turn passes it to another", { tag: ["@core.64.13", "@lf.3.9"] }, async ({ gm, player }) => {
   const playerId = await player.evaluate(() => String(/** @type {any} */ (game).user.id));
   /** @type {string|null} */
   let combat = null;
@@ -19,6 +19,12 @@ test("the player whose hero has the turn passes it to another", async ({ gm, pla
       for (const a of g.actors.filter((/** @type {any} */ x) => [one, two].includes(x.name))) await a.delete();
       const a = await g.actors.documentClass.create({ name: one, type: "pc", ownership: { [id]: 3 } });
       const b = await g.actors.documentClass.create({ name: two, type: "pc" });
+      // ranks to attack with: without any, the GM alone gives a hero the turn while the world has that rule (unrated.spec.mjs)
+      for (const x of [a, b]) {
+        // a hero's own items arrive after it does
+        for (let i = 0; i < 100 && !x.items.getName("Warfare"); i++) await new Promise((r) => setTimeout(r, 100));
+        await x.items.getName("Warfare").update({ "system.rating": 1 });
+      }
       const c = await /** @type {any} */ (globalThis).CONFIG.Combat.documentClass.create({ active: true });
       await c.createEmbeddedDocuments("Combatant", [{ actorId: a.id }, { actorId: b.id }]);
       await c.startCombat();

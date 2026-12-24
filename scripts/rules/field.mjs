@@ -1,6 +1,7 @@
 /**
- * The field of a fight: how far apart each two combatants are, the cover each
- * one has, and who was surprised. Kept on the combat, so it ends with it.
+ * The field of a fight: how far apart each two combatants are, kept on the
+ * combat, and the cover each one has and who was surprised, which are
+ * temporary effects on them (effects.mjs) and end with it.
  * The one who is up, or the GM, sets it from the fight screen; every attack
  * reads it here. Each part is offered once its rules are set (the ranges'
  * names, the most cover gives, what surprise costs), so a world without them
@@ -9,18 +10,23 @@
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { SOAK, THRESHOLD } from "../sheet/damage-math.mjs";
 import { onRelay, relay } from "../relay.mjs";
-import { bandBetween, coverPenalty, pairKey, shotAt, tagNumber, tooNear } from "./fight-math.mjs";
+import { kindOf, nowOf, swap } from "./effects.mjs";
+import { bandBetween, coverPenalty, shotAt, PIERCES, tagNumber, tooNear } from "./fight-math.mjs";
+import { correct, fieldOf } from "./range-math.mjs";
 import { knows } from "./name-math.mjs";
 import { altNow } from "./foe-alt.mjs";
 import { statNow } from "./round-boost.mjs";
 import { rulesValues } from "./rules.mjs";
+import { inTurn } from "../sheet/writes.mjs";
 import { getTable } from "./table-store.mjs";
+import { words } from "../text.mjs";
+import { int } from "../numbers.mjs";
+import { signed } from "../sheet/how-math.mjs";
 
 /** @typedef {"health"|"morale"} Track */
-/** @typedef {{total: number, parts: string[]}} Sum */
+/** @typedef {{total: number, parts: string[], rows: import("../sheet/how-math.mjs").Row[]}} Sum parts: what made it, in words; rows: the same with what each adds, none for a word alone */
 
-const t = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Field.${key}`, data) ?? key;
-const int = (/** @type {unknown} */ v) => Math.trunc(Number(v) || 0);
+const t = words("Field");
 const FLAG = "field";
 
 /** The fight that is on, or null. */
@@ -53,44 +59,81 @@ export function reachOf(ability, weapon) {
   return band ? [band] : [];
 }
 
+/** The band two actors in the fight stand apart, the nearest being 1; 0 while it is not set. */
+export function bandTo(/** @type {any} */ one, /** @type {any} */ other) {
+  const [us, them] = [combatantOf(one), combatantOf(other)];
+  return us && them ? bandBetween(kept(fight()).ranges, us.id, them.id) : 0;
+}
+
+/** The last band a weapon can be thrown to, by its tag: 0 for one that is not thrown. */
+export const thrownTo = (/** @type {Iterable<string>|undefined} */ tags) => tagNumber([...(tags ?? [])], "thrown");
+
 /**
  * A target's Threshold against one attack, and what made it: the sheet's, the
  * cover it has, and how far off it is.
  * @param {any} target
  * @param {Track} track
  * @param {any} attacker
- * @param {{ability: string, reach: number[]}} shot
- * @returns {Sum & {out: boolean}}
+ * @param {{ability: string, reach: number[], most?: number}} shot most: the last band it can be thrown to
+ * @returns {Sum & {own: number, out: boolean, at: number}} own: the sheet's number, before the rest; at: the band between them, 0 while it is not set
  */
-export function thresholdAgainst(target, track, attacker, { ability, reach }) {
-  let total = statNow(target, THRESHOLD[track], { ability });
-  const parts = [];
+export function thresholdAgainst(target, track, attacker, { ability, reach, most }) {
+  const own = statNow(target, THRESHOLD[track], { ability });
+  /** @type {import("../sheet/how-math.mjs").Row[]} */
+  const rows = [];
   const other = otherSays(target, THRESHOLD[track], { ability });
-  if (other) parts.push(other);
-  const combat = fight();
-  const [them, us] = [combatantOf(target), combatantOf(attacker)];
-  const cover = them ? int(kept(combat).cover?.[them.id]?.[track]) : 0;
+  if (other) rows.push({ text: other });
+  const cover = int(nowOf(target).cover?.[track]);
   if (cover) {
-    total += cover;
-    parts.push(t(cover < 0 ? "Exposed" : "Covered", { n: cover }));
+    rows.push({ key: "cover", n: cover, text: t(cover < 0 ? "Exposed" : "Covered", { n: cover }) });
   }
   // a sorcerer who knows the target's true name
   const ease = int(rulesValues().trueNameEase);
   if (ease && ability === "sorcery" && knows(attacker?.getFlag?.(MODULE_ID, "names")?.known, target.getFlag(MODULE_ID, "names")?.own)) {
-    total -= ease;
-    parts.push(t("TrueName", { n: ease }));
+    rows.push({ key: "name", n: -ease, text: t("TrueName", { n: ease }) });
   }
-  const at = them && us ? bandBetween(kept(combat).ranges, us.id, them.id) : 0;
+  const at = bandTo(attacker, target);
+  const { raise, out } = rangeAt(ability, reach, at, most);
+  if (raise) {
+    rows.push({ key: "range", n: raise, text: t("Range", { name: bandNames()[at - 1] ?? "", n: raise }) });
+  }
+  if (out) rows.push({ text: t("Out", { name: bandNames()[at - 1] ?? "" }) });
+  return { total: own + rows.reduce((n, r) => n + (r.n ?? 0), 0), own, rows, parts: rows.map((r) => r.text), out, at };
+}
+
+/**
+ * What the cover rules offer, as a pick: from no cover at all to the fullest. None while they hold no number.
+ * @returns {import("../pick-math.mjs").Entry[]}
+ */
+export function coverEntries() {
+  const rules = rulesValues();
+  const most = int(rules.coverMost);
+  const least = -int(rules.coverExposed);
+  return most ? Array.from({ length: most - least + 1 }, (_, i) => least + i).map((n) => ({ id: String(n), name: coverSays(n).replace(/\s*[+−-]\d+$/, ""), n })) : [];
+}
+
+const coverSays = (/** @type {number} */ n) => t(n < 0 ? "Exposed" : n ? "Covered" : "Partial", { n });
+
+/**
+ * What each range adds to an attack made for some of them.
+ * @param {string} ability
+ * @param {number[]} reach
+ * @param {number} [most] the last band it can be thrown to
+ * @returns {import("../pick-math.mjs").Entry[]}
+ */
+export const rangeEntries = (ability, reach, most) => bandNames().map((name, i) => ({ id: String(i + 1), name: t("AtRange", { name }), n: rangeAt(ability, reach, i + 1, most).raise }));
+
+/**
+ * What one range does to an attack made for some of them.
+ * @param {string} ability
+ * @param {number[]} reach
+ * @param {number} at
+ * @param {number} [most] the last band it can be thrown to
+ */
+export function rangeAt(ability, reach, at, most) {
   const rise = int(rulesValues().rangeRaise);
   // only a weapon is too near to use; words and sorcery are not
-  const near = !["sway", "sorcery"].includes(ability) && tooNear(reach, at);
-  const { raise, out } = near ? { raise: rise, out: false } : shotAt(reach, at, rise);
-  if (raise) {
-    total += raise;
-    parts.push(t("Range", { name: bandNames()[at - 1] ?? "", n: raise }));
-  }
-  if (out) parts.push(t("Out", { name: bandNames()[at - 1] ?? "" }));
-  return { total, parts, out };
+  return !["sway", "sorcery"].includes(ability) && tooNear(reach, at) ? { raise: rise, out: false } : shotAt(reach, at, rise, int(rulesValues().handRange), most);
 }
 
 /**
@@ -105,40 +148,38 @@ export function otherSays(target, stat, attack) {
 }
 
 /**
- * What the fight takes off a roll: being surprised, and for an attack the
- * cover it is made from.
+ * What is in effect on someone that takes off a roll: being surprised,
+ * whatever else makes their tests harder, and for an attack the cover it is
+ * made from, and what a foe's tactics cost one ability. A hero's bands and lack of air are band-watch.mjs's.
  * @param {any} actor
  * @param {Track[]} tracks what an attack hurts; none for another test
- * @returns {Sum}
+ * @param {string} [ability] the key of the one rolled
+ * @returns {import("../sheet/how-math.mjs").Row[]}
  */
-export function fieldPenalty(actor, tracks) {
-  const combat = fight();
-  const us = combatantOf(actor);
-  const parts = [];
-  let total = 0;
-  if (!us) return { total, parts };
-  const raise = int(rulesValues().surpriseRaise);
-  if (raise && kept(combat).surprised?.[us.id] === combat.round) {
-    total += raise;
-    parts.push(t("IsSurprised", { n: raise }));
-  }
-  const cover = tracks.length ? coverPenalty(kept(combat).cover?.[us.id], tracks) : 0;
-  if (cover) {
-    total += cover;
-    parts.push(t("Covered", { n: cover }));
-  }
-  return { total, parts };
+export function fieldPenalty(actor, tracks, ability = "") {
+  const { surprised, harder, harderFor, dazed, climate, cover: behind } = nowOf(actor);
+  /** @type {import("../sheet/how-math.mjs").Row[]} */
+  const rows = [];
+  if (int(surprised)) rows.push({ key: "surprised", n: int(surprised), text: t("IsSurprised", { n: signed(int(surprised)) }) });
+  if (int(harder)) rows.push({ key: "harder", n: int(harder), text: t("Harder", { n: signed(int(harder)) }) });
+  const tactics = int(harderFor?.[ability]);
+  if (tactics) rows.push({ key: "tactics", n: tactics, text: t("Tactics", { n: signed(int(tactics)) }) });
+  if (int(dazed) && actor.type !== "pc") rows.push({ key: "dazed", n: int(dazed), text: t("Dazed", { n: signed(int(dazed)) }) });
+  if (int(climate) && actor.type !== "pc") rows.push({ key: "climate", n: int(climate), text: t("AsHurt", { n: signed(int(climate)) }) });
+  const cover = tracks.length ? coverPenalty(behind, tracks) : 0;
+  if (cover) rows.push({ key: "ownCover", n: cover, text: t("Covered", { n: cover }) });
+  return rows;
 }
 
 /**
- * A target's Armor or Grit against one attack: a weapon that pierces ignores
- * some of the Armor.
+ * A target's Armor or Grit against one attack: one that pierces ignores some
+ * of it.
  * @param {any} target
  * @param {Track} track
  * @param {string[]} tags the attack's
  * @param {string} [ability] the attack's
  */
-export const soakAgainst = (target, track, tags, ability) => Math.max(0, statNow(target, SOAK[track], { ability, tags }) - (track === "health" ? tagNumber(tags, "armor-piercing") : 0));
+export const soakAgainst = (target, track, tags, ability) => Math.max(0, statNow(target, SOAK[track], { ability, tags }) - tagNumber(tags, PIERCES[track]));
 
 /**
  * What the fight screen offers to set for the combatant whose card is open:
@@ -148,36 +189,21 @@ export const soakAgainst = (target, track, tags, ability) => Math.max(0, statNow
  */
 export function standing(combat, c) {
   const rules = rulesValues();
-  const most = int(rules.coverMost);
-  const least = -int(rules.coverExposed);
   const options = (/** @type {Track} */ track) => {
-    const now = int(kept(combat).cover?.[c.id]?.[track]);
-    return Array.from({ length: most - least + 1 }, (_, i) => least + i).map((n) => ({ n, label: t(n < 0 ? "Exposed" : n ? "Covered" : "Partial", { n }), on: n === now }));
+    const now = int(nowOf(c.actor).cover?.[track]);
+    return coverEntries().map(({ n }) => ({ n, label: coverSays(n), on: n === now }));
   };
   return {
-    cover: most ? /** @type {Track[]} */ (["health", "morale"]).map((track) => ({ track, label: t(`Cover.${track}`), options: options(track) })) : [],
-    surprise: rules.surpriseRaise && int(combat.round) <= 1 ? { on: kept(combat).surprised?.[c.id] === combat.round } : null,
+    cover: int(rules.coverMost) ? /** @type {Track[]} */ (["health", "morale"]).map((track) => ({ track, label: t(`Cover.${track}`), options: options(track) })) : [],
+    surprise: rules.surpriseRaise && int(combat.round) <= 1 ? { on: int(nowOf(c.actor).surprised) > 0 } : null,
   };
 }
 
 /**
- * The band between the one whose card is open and another, as a pick.
- * @param {any} combat
- * @param {any} from
- * @param {any} to
+ * Sets the band between two, here or on the GM's client.
+ * @param {{a: string, b: string, n: number}} change
  */
-export function rangePick(combat, from, to) {
-  const names = bandNames();
-  if (!names.length || !from || from.id === to.id) return null;
-  const at = bandBetween(kept(combat).ranges, from.id, to.id);
-  return { at, label: t("From", { a: String(from.name), b: String(to.name) }), name: names[at - 1] ?? "", may: Boolean(from.isOwner), options: names.map((name, i) => ({ n: i + 1, name, on: i + 1 === at })) };
-}
-
-/**
- * Sets a part of the field, here or on the GM's client.
- * @param {{kind: "range"|"cover"|"surprised", a: string, b?: string, track?: string, n: number}} change whose it is, the other of a distance, and the band, the cover or 1 for surprised
- */
-export async function setField(change) {
+export async function setRange(change) {
   const combat = fight();
   if (!combat) return;
   if (game.user?.isGM) return write(combat, change);
@@ -185,17 +211,30 @@ export async function setField(change) {
 }
 
 /**
- * @param {any} combat
- * @param {{kind: string, a: string, b?: string, track?: string, n: number}} change
+ * Gives someone cover on a track in place of what they had, below 0 for standing in the open; 0 for neither.
+ * @param {any} actor
+ * @param {string|undefined} track
+ * @param {number} n
  */
-async function write(combat, { kind, a, b, track, n }) {
-  const field = kept(combat);
+export async function setCover(actor, track, n) {
+  const ids = track === "morale" ? ["coverMorale", "exposedMorale"] : ["cover", "exposed"];
+  return swap(actor, ids, n ? kindOf(String(ids[n < 0 ? 1 : 0]), Math.abs(n)) : null);
+}
+
+/**
+ * Says someone was surprised, for the round, or takes it off.
+ * @param {any} actor
+ * @param {boolean} on
+ */
+export const setSurprised = (actor, on) => swap(actor, ["surprised"], on ? kindOf("surprised") : null);
+
+/**
+ * @param {any} combat
+ * @param {{a: string, b: string, n: number}} change
+ */
+function write(combat, { a, b, n }) {
   const value = int(n);
-  if (!combat.combatants.has(a)) return;
-  if (kind === "range" && b && combat.combatants.has(b) && value >= 0 && value <= bandNames().length) await combat.setFlag(MODULE_ID, FLAG, { ranges: { ...field.ranges, [pairKey(a, b)]: value } });
-  else if (kind === "cover" && (track === "health" || track === "morale") && value >= -int(rulesValues().coverExposed) && value <= int(rulesValues().coverMost)) await combat.setFlag(MODULE_ID, FLAG, { cover: { ...field.cover, [a]: { ...field.cover?.[a], [track]: value } } });
-  // surprise lasts the round it is set in
-  else if (kind === "surprised") await combat.setFlag(MODULE_ID, FLAG, { surprised: { ...field.surprised, [a]: value ? combat.round : 0 } });
+  if (combat.combatants.has(a) && combat.combatants.has(b) && value >= 0 && value <= bandNames().length) return inTurn(combat, () => combat.setFlag(MODULE_ID, FLAG, correct(fieldOf(kept(combat)), a, b, value)));
 }
 
 export function registerField() {
@@ -205,6 +244,22 @@ export function registerField() {
     const c = combat?.id === data?.combat ? combat?.combatants.get(String(data?.a)) : null;
     // a player sets only what their own combatant stands in
     if (!user || !c?.actor || !(user.isGM || c.actor.testUserPermission(user, "OWNER"))) return;
-    return write(combat, { kind: String(data.kind), a: String(data.a), b: String(data.b ?? ""), track: String(data.track ?? ""), n: Number(data.n) });
+    return write(combat, { a: String(data.a), b: String(data.b), n: Number(data.n) });
   });
 }
+
+/**
+ * The fight a player's request is about, where it is the one that is on and the combatant is theirs; null for any other.
+ * @param {any} data the request, with the fight's id as `combat`
+ * @param {string} id the combatant
+ * @param {string} userId who asks
+ */
+export function askedFor(data, id, userId) {
+  const combat = fight();
+  const user = game.users?.get(userId);
+  const actor = combat?.id === data?.combat ? combat?.combatants.get(id)?.actor : null;
+  return user && actor?.testUserPermission(user, "OWNER") ? combat : null;
+}
+
+/** The uuids of the actors whose tokens this user has selected. */
+export const selectedActors = () => new Set((/** @type {any} */ (globalThis).canvas?.tokens?.controlled ?? []).map((/** @type {any} */ x) => x.actor?.uuid));

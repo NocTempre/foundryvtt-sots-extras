@@ -96,18 +96,28 @@ function widen(rgb, count) {
 const SCALE = 2;
 
 /**
+ * @param {any} doc
+ * @param {number} n the page, counted from 1
+ * @param {number} scale pixels a point
+ */
+async function drawn(doc, n, scale) {
+  const page = await doc.getPage(n);
+  const viewport = page.getViewport({ scale });
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.ceil(viewport.width);
+  canvas.height = Math.ceil(viewport.height);
+  await page.render({ canvas, viewport }).promise;
+  return { canvas, viewport };
+}
+
+/**
  * A page drawn at `SCALE` pixels a point, for the ops that read ink.
  * @param {any} doc
  * @param {number} n the page, counted from 1
  * @returns {Promise<import("./register.mjs").Picture>}
  */
 export async function pagePicture(doc, n) {
-  const page = await doc.getPage(n);
-  const viewport = page.getViewport({ scale: SCALE });
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.ceil(viewport.width);
-  canvas.height = Math.ceil(viewport.height);
-  await page.render({ canvas, viewport }).promise;
+  const { canvas } = await drawn(doc, n, SCALE);
   const context = /** @type {CanvasRenderingContext2D} */ (canvas.getContext("2d"));
   const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
   return { width: canvas.width, height: canvas.height, data, scale: SCALE };
@@ -121,12 +131,7 @@ export async function pagePicture(doc, n) {
  * @returns {Promise<{src: string, width: number, height: number}>} the page as an image's address, and its size in points
  */
 export async function pagePreview(doc, n, scale = 1.5) {
-  const page = await doc.getPage(n);
-  const viewport = page.getViewport({ scale });
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.ceil(viewport.width);
-  canvas.height = Math.ceil(viewport.height);
-  await page.render({ canvas, viewport }).promise;
+  const { canvas, viewport } = await drawn(doc, n, scale);
   return { src: canvas.toDataURL("image/jpeg", 0.85), width: viewport.width / scale, height: viewport.height / scale };
 }
 

@@ -1,0 +1,86 @@
+/**
+ * The rules values, from the store to those who read them, through Foundry's
+ * own settings: kept, read back on both seats, and left to the GM. Made-up
+ * values.
+ */
+import { call, expect, setting, test } from "./page.mjs";
+
+const RULES = "rules/rules.mjs";
+const STORE = "rules/table-store.mjs";
+
+test("a value set by the GM reaches a player, and a blank one turns its automation off", async ({ gm, player }) => {
+  const asked = ["critMargin", "bestBonus"];
+  await call(gm, RULES, "setRules", { critMargin: 9 });
+  expect(await call(gm, RULES, "needs", asked)).toBeNull();
+  await call(gm, RULES, "setRules", { bestBonus: 4 });
+  expect(await call(gm, RULES, "needs", asked)).toMatchObject({ critMargin: 9, bestBonus: 4 });
+  await expect.poll(() => call(player, RULES, "needs", asked)).toMatchObject({ critMargin: 9, bestBonus: 4 });
+  await call(gm, RULES, "setRules", { critMargin: null });
+  expect(await setting(gm, "rules")).toEqual({ bestBonus: 4 });
+  await expect.poll(() => call(player, RULES, "needs", asked)).toBeNull();
+});
+
+test("a table keeps the GM's rows, and goes back to the module's own when they are dropped", async ({ gm }) => {
+  const seed = await call(gm, STORE, "getTable", "palette");
+  expect(seed.length).toBeGreaterThan(0);
+  await call(gm, RULES, "setTable", "palette", [{ ...seed[0], color: "#123456" }]);
+  expect(await call(gm, STORE, "getTable", "palette")).toEqual([{ ...seed[0], color: "#123456" }]);
+  await call(gm, RULES, "setTable", "palette", null);
+  expect(await call(gm, STORE, "getTable", "palette")).toEqual(seed);
+  // a cell that does not fit its column is blank, and a row of blanks is no row
+  await call(gm, RULES, "setTable", "lifestyle", [{ name: "One", cost: "two", stray: 1 }, {}]);
+  expect(await call(gm, STORE, "getTable", "lifestyle")).toEqual([{ name: "One", cost: null, repute: null }]);
+});
+
+test("a second import leaves alone what the GM changed", async ({ gm }) => {
+  const said = (/** @type {number} */ crit, /** @type {number} */ best, /** @type {number} */ cost) => ({ values: { critMargin: crit, bestBonus: best }, tables: { lifestyle: [{ name: "One", cost, repute: 0 }] } });
+  await call(gm, RULES, "setBookRules", "lf", said(9, 4, 1));
+  expect(await call(gm, RULES, "rulesValues")).toEqual({ critMargin: 9, bestBonus: 4 });
+  await call(gm, RULES, "setRules", { critMargin: 7 });
+  await call(gm, RULES, "setTable", "lifestyle", [{ name: "Mine", cost: 3, repute: 1 }]);
+  await call(gm, RULES, "setBookRules", "lf", said(8, 5, 2));
+  expect(await call(gm, RULES, "rulesValues")).toEqual({ critMargin: 7, bestBonus: 5 });
+  expect(await call(gm, STORE, "getTable", "lifestyle")).toEqual([{ name: "Mine", cost: 3, repute: 1 }]);
+});
+
+test("every value and table cell of the rules has a field the GM can type in", async ({ gm }) => {
+  // one row in each list table, one entry in each list cell, so every column shows
+  const wanted = await gm.evaluate(async () => {
+    const at = (/** @type {string} */ file) => import(new URL(`/modules/sots-extras/scripts/rules/${file}`, location.href).href);
+    const [{ RULES, RulesApp, setRules }, { TABLES, getTable }, { columnsOf }] = await Promise.all([at("rules.mjs"), at("table-store.mjs"), at("table-schema.mjs")]);
+    /** @type {string[]} */
+    const names = RULES.map((/** @type {any} */ r) => r.key);
+    const value = (/** @type {any} */ c) => (c.type === "list" ? [Object.fromEntries(c.items.map((/** @type {any} */ i) => [i.key, value(i)]))] : c.type === "choice" ? c.choices[0] : c.type === "color" ? "#123456" : c.type === "boolean" ? true : c.type === "integer" || c.type === "number" ? 1 : "x");
+    /** @type {Record<string, any[]>} */
+    const tables = {};
+    for (const spec of /** @type {any[]} */ (Object.values(TABLES))) {
+      const columns = columnsOf(spec);
+      tables[spec.id] = Array.from({ length: spec.fixed ?? 1 }, () => Object.fromEntries(columns.map((/** @type {any} */ c) => [c.key, value(c)])));
+    }
+    await setRules({}, tables);
+    for (const spec of /** @type {any[]} */ (Object.values(TABLES))) {
+      for (const [r] of getTable(spec.id).entries()) {
+        for (const c of columnsOf(spec)) {
+          if (spec.none?.[c.key]?.includes(r)) continue;
+          const cell = `tables.${spec.id}.${r}.${c.key}`;
+          names.push(...(c.type === "list" ? c.items.map((/** @type {any} */ i) => `${cell}.0.${i.key}`) : [cell]));
+        }
+      }
+    }
+    await new RulesApp().render({ force: true });
+    return names;
+  });
+  try {
+    expect(wanted.length).toBeGreaterThan(100);
+    const locked = await gm.evaluate((names) => {
+      const form = /** @type {any} */ (foundry).applications.instances.get("sots-extras-rules").element;
+      return names.filter((n) => {
+        const field = form.querySelector(`[name="${n}"]`);
+        return !field || field.disabled || field.readOnly || field.type === "hidden";
+      });
+    }, wanted);
+    expect(locked).toEqual([]);
+  } finally {
+    await gm.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-rules")?.close());
+  }
+});

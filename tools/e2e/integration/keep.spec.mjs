@@ -1,0 +1,46 @@
+/**
+ * A second import leaves what the table changed, lists it with the book's
+ * word, and writes the rest. Made-up values, no book.
+ */
+import { expect, test } from "./page.mjs";
+
+const NAME = "sots-extras kept foe";
+
+test("a second import writes what nobody changed, and lists what somebody did", async ({ gm }) => {
+  try {
+    const got = await gm.evaluate(async (name) => {
+      const at = (/** @type {string} */ file) => import(new URL(`/modules/sots-extras/scripts/${file}`, location.href).href);
+      const { fieldsOf, Keeper } = await at("importer/keep.mjs");
+      const doc = await /** @type {any} */ (foundry).documents.Actor.create({ name, type: "npc" });
+      const flag = "flags.sots-extras.foe";
+      const bring = async (/** @type {string} */ tagline, /** @type {string} */ danger, fresh = false) => {
+        const keeper = new Keeper();
+        await keeper.keep([{ doc, fresh, fields: fieldsOf({ [`${flag}.tagline`]: tagline, [`${flag}.danger`]: danger }) }]);
+        return keeper.kept;
+      };
+      const foe = () => { const { tagline, danger } = doc.getFlag("sots-extras", "foe"); return { tagline, danger }; };
+      const first = await bring("one", "low", true);
+      const made = foe();
+      await doc.update({ [`${flag}.tagline`]: "by hand" });
+      const second = await bring("two", "high");
+      const after = foe();
+      const row = { yours: second[0]?.yours, book: second[0]?.book };
+      await second[0]?.take();
+      const taken = foe();
+      const third = await bring("three", "high");
+      return { first: first.length, made, second: second.length, row, after, taken, third: third.length, last: foe() };
+    }, NAME);
+    expect(got).toEqual({
+      first: 0,
+      made: { tagline: "one", danger: "low" },
+      second: 1,
+      row: { yours: "by hand", book: "two" },
+      after: { tagline: "by hand", danger: "high" },
+      taken: { tagline: "two", danger: "high" },
+      third: 0,
+      last: { tagline: "three", danger: "high" },
+    });
+  } finally {
+    await gm.evaluate(async (name) => { for (const a of /** @type {any} */ (game).actors.filter((/** @type {any} */ x) => x.name === name)) await a.delete(); }, NAME);
+  }
+});

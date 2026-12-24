@@ -1,15 +1,24 @@
 <div>
-  <h2 class="sots-banner">Sorcerous Spheres</h2>
+  <h2 class="sots-banner">Sorcerous Spheres {{> sotsCount sphereCount}}</h2>
   <div class="sots-box sots-notes sots-list" data-list-name="spheres">
-    {{#each spheres}}
-    <div class="sots-entry" data-entry="{{id}}">
-      <span class="sots-handle sots-entry-handle" draggable="true" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Reorder'}}"><i class="fa-solid fa-grip-vertical"></i></span>
-      <input type="text" data-list="spheres" data-field="name" value="{{name}}" aria-label="Sorcerous Spheres">
-      {{#if uuid}}<button type="button" class="sots-link" data-action="openLink" data-uuid="{{uuid}}" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Open'}}"><i class="fa-solid fa-book-open"></i></button>{{/if}}
-      <button type="button" class="sots-tag {{#if health}}on{{/if}}" data-action="mark" data-kind="health" aria-pressed="{{health}}">Health</button>
-      <button type="button" class="sots-tag {{#if morale}}on{{/if}}" data-action="mark" data-kind="morale" aria-pressed="{{morale}}">Morale</button>
-      <button type="button" class="sots-remove" data-action="removeEntry" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Remove'}}"><i class="fa-solid fa-xmark"></i></button>
+    {{#if sorcery}}
+    <div class="sots-sorcery-hurts" data-item-id="{{sorcery.id}}">
+      <span data-tooltip="{{localize 'SOTS-EXTRAS.Sheet.SorceryHint'}}">{{localize 'SOTS-EXTRAS.Sheet.SorceryHurts'}}</span>
+      {{#each sorcery.tracks}}<button type="button" class="sots-tag {{#if on}}on{{/if}}" data-action="pickTrack" data-track="{{key}}" aria-pressed="{{on}}">{{name}}</button>{{/each}}
+      {{#if sorcery.free}}<span class="sots-sorcery-free">{{localize 'SOTS-EXTRAS.Sheet.EitherNow'}} <button type="button" class="sots-link" data-action="endFree" aria-label="{{localize 'SOTS-EXTRAS.Sheet.EndEither'}}" data-tooltip><i class="fa-solid fa-xmark"></i></button></span>{{/if}}
     </div>
+    {{/if}}
+    {{#if learns}}
+    <label class="sots-sorcery-hurts"><span>{{localize "SOTS-EXTRAS.Sheet.Learned"}}</span>
+      <input type="text" name="flags.sots-extras.sheet.learned" value="{{sheet.learned}}" list="{{learnedId}}">
+      <datalist id="{{learnedId}}">{{#each sources}}<option value="{{this}}"></option>{{/each}}</datalist>
+    </label>
+    {{/if}}
+    {{#each spheres}}
+    {{#> sotsEntry this list="spheres" label="Sorcerous Spheres"}}
+    <button type="button" class="sots-tag {{#if health}}on{{/if}}" data-action="mark" data-kind="health" aria-pressed="{{health}}">Health</button>
+    <button type="button" class="sots-tag {{#if morale}}on{{/if}}" data-action="mark" data-kind="morale" aria-pressed="{{morale}}">Morale</button>
+    {{/sotsEntry}}
     {{/each}}
     {{#each lentSpheres}}
     <div class="sots-entry sots-lent-sphere" data-item="{{id}}">
@@ -18,6 +27,13 @@
     </div>
     {{/each}}
     <button type="button" class="sots-add" data-action="addEntry" data-list="spheres" aria-label="{{localize 'SOTS-EXTRAS.Sheet.AddLine'}}"><i class="fa-solid fa-plus"></i></button>
+  </div>
+  <h2 class="sots-banner">{{localize "SOTS-EXTRAS.Sheet.Languages"}} {{> sotsCount languageCount}}</h2>
+  <div class="sots-box sots-notes sots-list sots-languages" data-list-name="languages">
+    {{#each languages}}
+    {{#> sotsEntry this list="languages" label=(localize "SOTS-EXTRAS.Sheet.Language")}}{{#if short}}<i class="fa-solid fa-triangle-exclamation sots-short" role="img" aria-label="{{short}}" data-tooltip></i>{{/if}}{{/sotsEntry}}
+    {{/each}}
+    <button type="button" class="sots-add" data-action="addEntry" data-list="languages" aria-label="{{localize 'SOTS-EXTRAS.Sheet.AddLine'}}"><i class="fa-solid fa-plus"></i></button>
   </div>
   {{> sotsChanges}}
 </div>

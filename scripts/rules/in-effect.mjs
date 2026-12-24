@@ -1,0 +1,58 @@
+/**
+ * What makes someone's numbers other than the sheet's right now: the temporary
+ * effects on them (effects.mjs), and what a kill of them is worth. Each is read where it is kept, with its number to type over
+ * and a way to end it, so nothing changes a roll unseen.
+ */
+import { MODULE_ID } from "../sheet/pack.mjs";
+import { bareName } from "./effect-math.mjs";
+import { addEffect } from "./effect-form.mjs";
+import { changeEffect, shownOn } from "./effects.mjs";
+import { words } from "../text.mjs";
+import { int } from "../numbers.mjs";
+
+/** @typedef {{key: string, label: string, n: number|null, min: number|null, max: number|null, img?: string, color?: string, ends?: string}} Effect n: its number, where it has one to change; img, color, ends: a Foundry effect's icon, the colour of what paid for it, and how long it lasts */
+
+const t = words("InEffect");
+
+/**
+ * What is in effect on an actor now.
+ * @param {any} actor
+ * @returns {Effect[]}
+ */
+export function inEffect(actor) {
+  /** @type {Effect[]} */
+  const out = [];
+  const add = (/** @type {string} */ key, /** @type {string} */ label, /** @type {number|null} */ n = null, min = 0, /** @type {number|null} */ max = null) => out.push({ key, label, n, min, max });
+  for (const { id, name, n, ...e } of shownOn(actor)) out.push({ key: `effect.${id}`, label: n === null ? name : bareName({ name }), n, min: null, max: null, ...e });
+  const reward = int(actor.getFlag(MODULE_ID, "foe")?.reward);
+  if (reward > 1) add("reward", t("Reward"), reward, 1);
+  return out;
+}
+
+/**
+ * Changes the number of something in effect, or ends it.
+ * @param {any} actor
+ * @param {string} key
+ * @param {number} n 0 ends it
+ */
+export async function setEffect(actor, key, n) {
+  const [what, part] = key.split(".");
+  if (what === "effect") return changeEffect(actor, String(part), n);
+  if (what === "reward") await actor.update({ [`flags.${MODULE_ID}.foe.reward`]: n });
+}
+
+/**
+ * A sheet's fields for what is in effect: a number typed over, or one picked from the +.
+ * @param {{document: any, isEditable: boolean}} sheet
+ * @param {any} el the field that changed
+ * @returns {Promise<void>|null} null for any other field
+ */
+export function effectField({ document: actor, isEditable }, el) {
+  const { effect, addEffect: adds } = el?.dataset ?? {};
+  if (effect === undefined && adds === undefined) return null;
+  if (!isEditable || (adds !== undefined && !el.value)) return Promise.resolve();
+  if (effect !== undefined) return setEffect(actor, el.closest("[data-entry]")?.getAttribute("data-entry") ?? "", int(el.value));
+  const pick = el.value;
+  el.value = "";
+  return addEffect(actor, pick);
+}

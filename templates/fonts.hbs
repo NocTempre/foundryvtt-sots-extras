@@ -1,0 +1,15 @@
+<div class="standard-form">
+  {{#with all}}
+  <div class="form-group">
+    <label for="sots-font-{{kind}}">{{label}}</label>
+    <div class="form-fields"><select id="sots-font-{{kind}}" name="{{kind}}">{{#each options}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></div>
+  </div>
+  {{/with}}
+  <p class="hint">{{hint}}</p>
+  {{#each kinds}}
+  <div class="form-group">
+    <label for="sots-font-{{kind}}">{{label}}</label>
+    <div class="form-fields"><select id="sots-font-{{kind}}" name="{{kind}}">{{#each options}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></div>
+  </div>
+  {{/each}}
+</div>

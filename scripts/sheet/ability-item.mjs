@@ -14,26 +14,31 @@
  * GM's drop make copies the same way (copyOf).
  */
 import { MODULE_ID } from "./pack.mjs";
-import { read, update } from "./lists.mjs";
-import { inTurn, KeepsTyping } from "./writes.mjs";
-import { TRACKS, keyOf, routeFrom, routed } from "./layout.mjs";
+import { KeepsTyping, clearRef, inTurn } from "./writes.mjs";
+import { namePickLists } from "./pick-names.mjs";
+import { TRACKS, clickValue, keyOf, routeFrom, routed, useCircles } from "./layout.mjs";
 import { ABILITIES, ability, defaultRole } from "./abilities.mjs";
 import { getTable } from "../rules/table-store.mjs";
-import { holdForRound } from "../rules/round-boost.mjs";
+import { allowedOf, doesOf } from "../rules/does.mjs";
+import { BACK, byTheOne, DOES, doesBefore, forAbility, LASTS, lastsOf, numbered, paidFor, wholeRow } from "../rules/does-math.mjs";
+import { WEAPON_TAGS } from "../rules/weapon-tags.mjs";
+import { int } from "../numbers.mjs";
+import { words } from "../text.mjs";
 
 /** The item type, as Foundry names a module's own types. */
 export const ABILITY_ITEM = `${MODULE_ID}.ability`;
 /** What an ability item can be. */
 export const KINDS = /** @type {const} */ (["special", "attack", "talent"]);
-const FOE = "foe";
+
+/**
+ * A special's cost as it was typed: left blank, it is asked for each time.
+ * @param {string} typed
+ */
+export const costFrom = (typed) => (String(typed).trim() === "" ? { "system.cost": 0, "system.asks": true } : { "system.cost": Math.max(0, int(typed)), "system.asks": false });
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 
-/**
- * @param {string} key
- * @param {Record<string, string|number>} [data]
- */
-const t = (key, data) => (data ? game.i18n?.format(`SOTS-EXTRAS.Special.${key}`, /** @type {any} */ (data)) : game.i18n?.localize(`SOTS-EXTRAS.Special.${key}`)) ?? key;
+const t = words("Special");
 
 /** What an ability item holds. */
 export class AbilityItemData extends foundry.abstract.TypeDataModel {
@@ -46,7 +51,7 @@ export class AbilityItemData extends foundry.abstract.TypeDataModel {
       // the combat or General ability it rolls with, by its registry key
       ability: new f.StringField({ blank: true, initial: "" }),
       bonus: int(),
-      // a hit's damage: a d6 plus the modifier, or a fixed number when it is set
+      // a hit's damage: a d6 plus the modifier, or a fixed number when it is set; a special takes the fixed number alone
       damage: new f.SchemaField({ modifier: int(), fixed: int(0) }),
       // the tracks a hit hurts
       tracks: new f.ArrayField(new f.StringField({ choices: ["health", "morale"] })),
@@ -61,9 +66,23 @@ export class AbilityItemData extends foundry.abstract.TypeDataModel {
       // what using a Talent does
       use: new f.StringField({ blank: true, initial: "" }),
       cost: int(0),
+      // another price it may be used at: which, is asked each time
+      orCost: new f.NumberField({ integer: true, min: 0, initial: null, nullable: true }),
+      // how many foes with it pay the cost, each of them, to use it as one
+      together: new f.NumberField({ integer: true, min: 1, initial: 1, nullable: false }),
       // its cost depends on how it is used: asked each time
       asks: new f.BooleanField({ initial: false }),
-      // what using it does for the round: the foe's Thresholds rise, or it takes half of every hit
+      // what a special does, row by row (rules/does-math.mjs); null until a list was filled in, which is not an empty one
+      does: new f.ArrayField(new f.SchemaField({
+        stat: new f.StringField({ choices: DOES, initial: DOES[0], blank: false }),
+        // none is asked for when it is used
+        n: new f.NumberField({ integer: true, initial: null, nullable: true }),
+        lasts: new f.StringField({ choices: LASTS, initial: "", blank: true }),
+        of: new f.StringField({ blank: true, initial: "" }),
+      }), { nullable: true, initial: null }),
+      // how often it can be used, 0 for no limit and null while nobody has said, and when its uses come back; those gone are the flag `used`
+      uses: new f.SchemaField({ most: new f.NumberField({ integer: true, min: 0, initial: null, nullable: true }), back: new f.StringField({ choices: BACK, initial: "", blank: true }) }),
+      // what an older version kept of what a special does, read where it has no list
       round: new f.SchemaField({ threshold: int(0), half: new f.BooleanField({ initial: false }) }),
       // on an owner's copy: the id of the owner's pool that pays; "" while none is picked
       pool: new f.StringField({ blank: true, initial: "" }),
@@ -88,12 +107,12 @@ export const isSpecial = (item) => isAbilityItem(item, "special");
 /**
  * An attack item as a roll takes it: what the foe sheet and the fight rail both roll.
  * @param {any} item
- * @returns {{name: string, ability: string, bonus: number, modifier: number, fixed: number, tracks: ("health"|"morale")[], dodgeable: boolean, ranges: number[], route?: import("./layout.mjs").Route}|null}
+ * @returns {{item: any, name: string, ability: string, bonus: number, modifier: number, fixed: number, tracks: ("health"|"morale")[], dodgeable: boolean, ranges: number[], route?: import("./layout.mjs").Route}|null}
  */
 export function attackOf(item) {
   if (!isAbilityItem(item, "attack")) return null;
   const s = item.system;
-  return { name: item.name, ability: s.ability, bonus: s.bonus, modifier: s.damage.modifier, fixed: s.damage.fixed, tracks: [...s.tracks], dodgeable: s.dodgeable, ranges: [...s.ranges], ...routed(s) };
+  return { item, name: item.name, ability: s.ability, bonus: s.bonus, modifier: s.damage.modifier, fixed: s.damage.fixed, tracks: [...s.tracks], dodgeable: s.dodgeable, ranges: [...s.ranges], ...routed(s) };
 }
 
 /**
@@ -103,14 +122,37 @@ export function attackOf(item) {
  */
 export const sourceOf = (item) => String(item.getFlag(MODULE_ID, "source") ?? "");
 
+/** What a row of a special's list is dragged as. */
+const ROW_DRAG = "SotsExtrasDoes";
+
+/**
+ * A special's uses as dots: those left filled, those gone spent.
+ * @param {any} item
+ */
+export function useDots(item) {
+  const { most } = allowedOf(item);
+  return useCircles(most, most - int(item.getFlag(MODULE_ID, "used")));
+}
+
+/**
+ * A click on one of a special's dots: that many are left, and one less from the last there.
+ * @param {any} item
+ * @param {number} n
+ */
+export function clickUses(item, n) {
+  const { most } = allowedOf(item);
+  const left = clickValue(n, Math.max(0, most - int(item.getFlag(MODULE_ID, "used"))));
+  return item.setFlag(MODULE_ID, "used", most - left);
+}
+
 /** An ability item's sheet: its name, kind, the fields its kind uses, and the page that describes it. */
 export class AbilityItemSheet extends KeepsTyping(HandlebarsApplicationMixin(foundry.applications.sheets.ItemSheetV2)) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     classes: ["sots-extras", "sots-frame", "sots-clue", "sots-ability-sheet"],
-    position: { width: 420, height: "auto" },
+    position: { width: 540, height: "auto" },
     window: { resizable: true },
     form: { submitOnChange: true },
-    actions: { openRef: AbilityItemSheet.#onOpenRef, clearRef: AbilityItemSheet.#onClearRef, openSource: AbilityItemSheet.#onOpenSource },
+    actions: { addDoes: AbilityItemSheet.#onAddDoes, removeDoes: AbilityItemSheet.#onRemoveDoes, uses: AbilityItemSheet.#onUses, openRef: AbilityItemSheet.#onOpenRef, clearRef, openSource: AbilityItemSheet.#onOpenSource },
   });
 
   static PARTS = { body: { template: `modules/${MODULE_ID}/templates/ability-item-sheet.hbs` } };
@@ -126,6 +168,7 @@ export class AbilityItemSheet extends KeepsTyping(HandlebarsApplicationMixin(fou
       system: item.system,
       editable: this.isEditable,
       isSpecial: item.system.kind === "special",
+      special: item.system.kind === "special" ? this.#special(item) : null,
       isAttack: item.system.kind === "attack",
       kinds: Object.fromEntries(KINDS.map((k) => [k, t(`Kind.${k}`)])),
       combat: Object.fromEntries(ABILITIES.filter((a) => a.kind === "general").map((a) => [a.key, a.name])),
@@ -135,7 +178,74 @@ export class AbilityItemSheet extends KeepsTyping(HandlebarsApplicationMixin(fou
       sourceName: source ? /** @type {any} */ (source).name : sourceOf(item) ? t("Missing") : "",
       drainText: item.system.drain.join(", "),
       tagsText: item.system.tags.join(", "),
+      tagChoices: Object.fromEntries(WEAPON_TAGS.map(({ word, number }) => [number ? `${word} 1` : word, `${word}${number ? " #" : ""}: ${t(`Tag.${keyOf(word)}`)}`])),
     });
+  }
+
+  /**
+   * A special's rows, its cost and its uses, as its fields show them.
+   * @param {any} item
+   */
+  #special(item) {
+    const { most, back } = allowedOf(item);
+    const pick = (/** @type {string[]} */ list, /** @type {string} */ key) => Object.fromEntries(list.map((x) => [x, t(`${key}.${x}`)]));
+    const general = Object.fromEntries(ABILITIES.filter((a) => a.kind === "general").map((a) => [a.key, a.name]));
+    return {
+      cost: item.system.asks ? "" : item.system.cost,
+      most: most || "", back, backs: pick(BACK, "Back"),
+      dots: useDots(item),
+      kinds: pick(DOES, "Does"), general,
+      rows: doesOf(item).map((r, i) => ({ ...r, i, n: r.n ?? "", numbered: numbered(r.stat), forAbility: forAbility(r.stat), any: t(r.stat === "possess" ? "PossessAny" : "ChaseAny"), lengths: lastsOf(r.stat).length ? pick(lastsOf(r.stat), "Lasts") : null })),
+    };
+  }
+
+  /**
+   * Writes a special's list, whole: the first change to one filled in elsewhere makes it this item's own.
+   * @param {(rows: import("../rules/does-math.mjs").Does[]) => Partial<import("../rules/does-math.mjs").Does>[]} change
+   */
+  async #changeDoes(change) {
+    if (this.isEditable) await inTurn(this.document, () => this.document.update(/** @type {any} */ ({ "system.does": change(doesOf(this.document)).map(wholeRow) })));
+  }
+
+  /** @this {AbilityItemSheet} */
+  static async #onAddDoes() {
+    await this.#changeDoes((rows) => [...rows, { stat: DOES[0], lasts: "round" }]);
+  }
+
+  /** @this {AbilityItemSheet} */
+  static async #onRemoveDoes(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
+    const at = int(target.closest("[data-does]")?.getAttribute("data-does"));
+    await this.#changeDoes((rows) => rows.filter((_, i) => i !== at));
+  }
+
+  /** @this {AbilityItemSheet} */
+  static async #onUses(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
+    if (this.isEditable) await clickUses(this.document, int(target.dataset.n));
+  }
+
+  /**
+   * What is typed or picked in a special's own fields, and a tag picked from
+   * the list, which goes after the ones typed, its number to change there.
+   * @override
+   */
+  async _onChangeForm(/** @type {any} */ formConfig, /** @type {any} */ event) {
+    const el = /** @type {HTMLSelectElement} */ (event.target);
+    const { doesField, usesField, cost } = el?.dataset ?? {};
+    if (doesField) {
+      const at = int(el.closest("[data-does]")?.getAttribute("data-does"));
+      return this.#changeDoes((rows) => rows.map((r, i) => (i === at ? { ...r, [doesField]: el.value } : r)));
+    }
+    if (usesField) {
+      const typed = usesField === "most" ? Math.max(0, int(el.value)) : el.value;
+      if (this.isEditable) await inTurn(this.document, () => this.document.update(/** @type {any} */ ({ "system.uses": { ...allowedOf(this.document), [usesField]: typed } })));
+      return;
+    }
+    if (cost !== undefined) {
+      if (this.isEditable) await this.document.update(/** @type {any} */ (costFrom(el.value)));
+      return;
+    }
+    if (el?.dataset?.addTag === undefined) return super._onChangeForm(formConfig, event);
+    if (this.isEditable && el.value) await this.document.update(/** @type {any} */ ({ "system.tags": [.../** @type {any} */ (this.document).system.tags, el.value] }));
   }
 
   /**
@@ -156,9 +266,29 @@ export class AbilityItemSheet extends KeepsTyping(HandlebarsApplicationMixin(fou
    */
   async _onRender(/** @type {any} */ context, /** @type {any} */ options) {
     await super._onRender(context, options);
+    namePickLists(this.element);
+    this.#dragRows();
     const zone = this.element.querySelector(".sots-special-ref");
     zone?.addEventListener("dragover", (event) => event.preventDefault());
     zone?.addEventListener("drop", (event) => void this.#onDropRef(/** @type {DragEvent} */ (event)));
+  }
+
+  /** The rows of a special's list change places by their handles. */
+  #dragRows() {
+    const list = /** @type {HTMLElement|null} */ (this.element.querySelector(".sots-does"));
+    const rowAt = (/** @type {Event} */ event) => /** @type {HTMLElement} */ (event.target)?.closest?.("[data-does]")?.getAttribute("data-does") ?? null;
+    list?.addEventListener("dragstart", (event) => event.dataTransfer?.setData("text/plain", JSON.stringify({ type: ROW_DRAG, at: int(rowAt(event)), item: this.document.uuid })));
+    list?.addEventListener("dragover", (event) => event.preventDefault());
+    list?.addEventListener("drop", (event) => {
+      const [data, to] = [/** @type {any} */ (foundry.applications.ux.TextEditor.implementation.getDragEventData(event)), rowAt(event)];
+      if (data?.type !== ROW_DRAG || data.item !== this.document.uuid || to === null) return;
+      event.stopPropagation();
+      void this.#changeDoes((rows) => {
+        const [moved] = rows.splice(data.at, 1);
+        rows.splice(int(to), 0, moved);
+        return rows;
+      });
+    });
   }
 
   /** @param {DragEvent} event */
@@ -172,11 +302,6 @@ export class AbilityItemSheet extends KeepsTyping(HandlebarsApplicationMixin(fou
   static async #onOpenRef() {
     const doc = /** @type {any} */ (await foundry.utils.fromUuid(/** @type {any} */ (this.document).system.ref));
     doc?.parent?.sheet?.render(true, { pageId: doc.id }) ?? doc?.sheet?.render(true);
-  }
-
-  /** @this {AbilityItemSheet} */
-  static async #onClearRef() {
-    if (this.isEditable) await this.document.update(/** @type {any} */ ({ "system.ref": "" }));
   }
 
   /** @this {AbilityItemSheet} */
@@ -200,6 +325,15 @@ async function folderFor(kind, book, label) {
 }
 
 /**
+ * The definition the world already has of an ability, if any.
+ * @param {string} kind
+ * @param {string} name
+ * @param {string} [book]
+ * @returns {any}
+ */
+export const definitionOf = (kind, name, book = "") => game.items?.find((/** @type {any} */ i) => i.getFlag(MODULE_ID, "import")?.id === `${book || "world"}.${kind}.${keyOf(name)}`);
+
+/**
  * The world's definition of an ability item, by the import id the importer
  * (or the conversion of an older foe) stamps on it; made from `seed` when
  * there is none, so owners that share an ability share one item.
@@ -211,10 +345,24 @@ async function folderFor(kind, book, label) {
  */
 export async function definitionFor(kind, name, seed, book = "", label = "") {
   const id = `${book || "world"}.${kind}.${keyOf(name)}`;
-  const found = game.items?.find((/** @type {any} */ i) => i.getFlag(MODULE_ID, "import")?.id === id);
+  const found = definitionOf(kind, name, book);
   if (found) return found;
   const folder = /** @type {any} */ (await folderFor(kind, book, label));
-  return foundry.documents.Item.create(/** @type {any} */ ({ name, type: ABILITY_ITEM, folder: folder?.id, system: { ...seed, kind }, flags: { [MODULE_ID]: { import: { id, book } } } }));
+  const made = await foundry.documents.Item.create(/** @type {any} */ ({ name, type: ABILITY_ITEM, folder: folder?.id, system: { ...seed, kind }, flags: { [MODULE_ID]: { import: { id, book } } } }));
+  if (kind === "special") await linkSpecials();
+  return made;
+}
+
+/**
+ * Links the specials of a book that only names them to the same ones in the
+ * book whose list says what they do, so they do that too: by their ids, once.
+ */
+export async function linkSpecials() {
+  const all = /** @type {any[]} */ (game.items?.filter((/** @type {any} */ i) => isSpecial(i) && i.getFlag(MODULE_ID, "import")) ?? []);
+  const linked = (/** @type {any} */ i) => sourceOf(i) && foundry.utils.fromUuidSync(sourceOf(i), { strict: false });
+  const told = new Map(all.filter((i) => i.system.does && i.system.ref).map((i) => [keyOf(i.name), i.uuid]));
+  const links = all.filter((i) => !i.system.does && !linked(i) && told.has(keyOf(i.name))).map((i) => ({ _id: i.id, [`flags.${MODULE_ID}.source`]: told.get(keyOf(i.name)) }));
+  if (links.length) await foundry.documents.Item.updateDocuments(links);
 }
 
 /**
@@ -262,20 +410,17 @@ export async function giveAttack(actor, row) {
 /**
  * A hero's weapons, as the importer read them from the hero's sheet: each a
  * copy of the world's attack with its combat ability, under the weapon's own
- * name, with its damage modifier. The importer's earlier weapons go first, so
- * a second import does not double them; a weapon the GM gave by hand stays.
+ * name, with its damage modifier.
  * @param {any} actor the hero
- * @param {{ability: string, name: string, modifier: number}[]} rows
+ * @param {{ability: string, name: string, modifier: number, imported: string}[]} rows imported: the book's words for it, by which a second import knows it
  */
 export async function giveWeapons(actor, rows) {
-  const old = /** @type {any[]} */ (actor.items.contents).filter((i) => isAbilityItem(i, "attack") && i.getFlag(MODULE_ID, "imported")).map((i) => i.id);
-  if (old.length) await actor.deleteEmbeddedDocuments("Item", old);
   const items = [];
   for (const row of rows) {
     const def = /** @type {any} */ (await attackDefinition(row.ability));
     if (!def) continue;
     const copy = copyOf(def, { damage: { modifier: row.modifier, fixed: 0 } });
-    items.push({ ...copy, name: row.name || copy.name, flags: { [MODULE_ID]: { ...copy.flags[MODULE_ID], imported: true } } });
+    items.push({ ...copy, name: row.name || copy.name, flags: { [MODULE_ID]: { ...copy.flags[MODULE_ID], imported: row.imported } } });
   }
   if (items.length) await actor.createEmbeddedDocuments("Item", items);
 }
@@ -327,15 +472,16 @@ export async function attackItems(rows) {
 
 /**
  * Gives a foe its specials, each a copy of the world's definition with the
- * foe's own cost, note and paying pool. A foe that has specials keeps them:
- * a second import or the GM's load changes nothing the GM made.
+ * foe's own cost, note and paying pool. A foe that has specials keeps them;
+ * what nobody has filled in on one yet, such as what it does, is.
  * @param {any} actor the foe
- * @param {{name: string, cost: number|null, note: string, pool: string, asks?: boolean}[]} rows cost: null where the foe's own block prints none, for the definition's
+ * @param {{name: string, cost: number|null, note: string, pool: string, asks?: boolean, does?: Partial<import("../rules/does-math.mjs").Does>[], uses?: import("../rules/does-math.mjs").Allowed, together?: number, lasts?: string, besides?: boolean}[]} rows besides: one the block tells of outside its list; does: what this foe's own does, over the book's list; lasts: how long, where this foe's block says; cost: null where the foe's own block prints none, for the definition's
  * @param {string} [book] the book's id
  * @param {string} [label] the book's name
  */
 export async function giveSpecials(actor, rows, book = "", label = "") {
-  if (!actor || actor.items.some(isSpecial) || !rows.length) return;
+  if (!actor || !rows.length) return;
+  if (actor.items.some(isSpecial)) return fillSpecials(actor, rows, book, label);
   await actor.createEmbeddedDocuments("Item", await specialItems(rows, book, label));
 }
 
@@ -349,75 +495,57 @@ export async function giveSpecials(actor, rows, book = "", label = "") {
 export async function specialItems(rows, book, label) {
   const items = [];
   for (const row of rows) {
-    const { cost, ...rest } = row;
-    const own = { ...rest, ...(cost === null ? {} : { cost }) };
+    const { cost, does, lasts, ...rest } = row;
+    delete rest.besides;
     const def = /** @type {any} */ (await definitionFor("special", row.name, { cost: cost ?? 0, note: row.note }, book, label));
-    if (def) items.push({ ...copyOf(def, own), sort: (items.length + 1) * 1000 });
+    if (!def) continue;
+    const its = does?.map(wholeRow) ?? paidFor(doesOf(def), cost ?? 0).map((r) => (lasts && lastsOf(r.stat).includes(lasts) ? { ...r, lasts } : r));
+    items.push({
+      ...copyOf(def, {
+        ...rest,
+        ...(cost === null ? {} : { cost }),
+        // what no list said yet is still to be filled in; an empty list would say it does nothing
+        does: its.length || def.system.does ? its : null,
+        // a price by the point is not one to ask for, and a foe whose block prints another than the list's has that one alone
+        ...(byTheOne(its) ? { asks: false } : {}),
+        ...(cost !== null && cost !== def.system.cost ? { orCost: null } : {}),
+      }),
+      sort: (items.length + 1) * 1000,
+    });
   }
   return items;
 }
 
 /**
- * What a special costs this time, where its cost depends on how it is used.
- * @param {any} special
- * @returns {Promise<number|null>} null when the GM thinks better of it
+ * Whether an older version's fields still say what the import left there: each thing they do is one of the book's.
+ * @param {any} system
+ * @param {import("../rules/does-math.mjs").Does[]} rows the book's
  */
-async function askCost(special) {
-  const esc = (/** @type {string} */ s) => foundry.utils.escapeHTML(s);
-  // a foe's own note may be about the foe; the cost as printed is on the definition
-  const told = [...new Set([special.system.note, /** @type {any} */ (foundry.utils.fromUuidSync(sourceOf(special), { strict: false }))?.system?.note].filter(Boolean))];
-  const got = await foundry.applications.api.DialogV2.prompt(/** @type {any} */ ({
-    window: { title: special.name },
-    classes: ["sots-extras", "sots-roll-dialog"],
-    content: `<div class="form-group"><label>${esc(t("CostNow"))}</label><input type="number" name="cost" min="0" step="1" value="${Number(special.system.cost) || 0}" autofocus></div>${told.map((s) => `<p class="hint">${esc(String(s))}</p>`).join("")}`,
-    ok: { label: t("UseOk"), callback: (/** @type {any} */ _e, /** @type {any} */ button) => Math.max(0, Math.trunc(Number(button.form.elements.cost.value) || 0)) },
-    rejectClose: false,
-  }));
-  return typeof got === "number" ? got : null;
-}
+export const asImported = (system, rows) => doesBefore(system).every((r) => rows.some((x) => x.stat === r.stat && x.n === r.n));
 
 /**
- * A foe uses one of its specials: the pool the special names pays its cost,
- * and a chat card says what was paid. A special that costs nothing only
- * posts the card, and one whose cost depends on its use asks for it first. The
- * foe sheet and the fight rail both call it.
- * @param {any} actor the foe
- * @param {string} id the special item's id
- * @returns {Promise<boolean>} whether it was used
+ * Fills in what a foe's specials do where nobody has yet: on foes brought in
+ * before there was a list of it. One whose old fields the GM changed keeps those.
+ * @param {any} actor
+ * @param {Parameters<typeof giveSpecials>[1]} rows
+ * @param {string} book
+ * @param {string} label
  */
-export async function useSpecial(actor, id) {
-  const special = actor?.items?.get(id);
-  if (!isSpecial(special)) return false;
-  const foe = actor.getFlag(MODULE_ID, FOE) ?? {};
-  const name = special.name;
-  const cost = special.system.asks ? await askCost(special) : Number(special.system.cost) || 0;
-  if (cost === null) return false;
-  const pool = read("pools", foe.pools).find((p) => p.id === special.system.pool);
-  const warn = (/** @type {string} */ key) => {
-    // table feedback, not a fault: shown, not logged
-    ui.notifications?.warn(game.i18n?.format(`SOTS-EXTRAS.Foe.${key}`, { special: name, n: String(cost), pool: pool?.name ?? "" }) ?? name, { console: false });
-    return false;
-  };
-  if (cost && !pool) return warn("PickPool");
-  if (cost && pool && pool.value < cost) return warn("CannotPay");
-  if (cost && pool) {
-    await inTurn(actor, () => {
-      const pools = actor.getFlag(MODULE_ID, FOE)?.pools;
-      return actor.setFlag(MODULE_ID, FOE, { pools: update("pools", pools, pool.id, { value: (read("pools", pools).find((p) => p.id === pool.id)?.value ?? 0) - cost }) });
-    });
+async function fillSpecials(actor, rows, book, label) {
+  const wanted = await specialItems(rows, book, label);
+  const changes = [];
+  const unfilled = actor.items.filter((/** @type {any} */ i) => isSpecial(i) && !i.system.does);
+  // one an older version did not read comes along with the first filling in, and never again where the GM removes it
+  const extra = unfilled.length ? wanted.filter((w) => rows.some((r) => r.besides && r.name === w.name) && !actor.items.some((/** @type {any} */ i) => isSpecial(i) && keyOf(i.name) === keyOf(w.name))) : [];
+  for (const item of unfilled) {
+    const want = wanted.find((w) => keyOf(w.name) === keyOf(item.name))?.system;
+    if (!want?.does && !want?.uses?.most) continue;
+    if (!asImported(item.system, want.does ?? [])) continue;
+    const { does, uses, asks, orCost, together, cost } = want;
+    changes.push({ _id: item.id, system: { does, ...(item.system.uses.most === null ? { uses } : {}), ...(item.system.cost === cost ? { asks, orCost } : {}), ...(together > 1 && !item.system.cost ? { together, cost, asks, orCost } : {}) } });
   }
-  await holdForRound(actor, special.system.round);
-  const esc = (/** @type {string} */ s) => foundry.utils.escapeHTML(s);
-  const said = cost
-    ? game.i18n?.format("SOTS-EXTRAS.Foe.Used", { name: actor.name, special: name, n: String(cost), pool: pool?.name ?? "" })
-    : game.i18n?.format("SOTS-EXTRAS.Foe.UsedFree", { name: actor.name, special: name });
-  const note = special.system.note ? `<p class="sots-special-note">${esc(special.system.note)}</p>` : "";
-  const ref = special.system.ref ? `<p>@UUID[${special.system.ref}]{${esc(name)}}</p>` : "";
-  await foundry.documents.ChatMessage.create(/** @type {any} */ ({
-    speaker: foundry.documents.ChatMessage.getSpeaker({ actor }),
-    content: `<div class="sots-extras sots-special-card"><p>${esc(said ?? name)}</p>${note}${ref}</div>`,
-  }));
-  return true;
+  if (changes.length) await actor.updateEmbeddedDocuments("Item", changes);
+  if (extra.length) await actor.createEmbeddedDocuments("Item", extra);
 }
 
 export function registerAbilityItems() {

@@ -5,40 +5,55 @@
  * links. It has no bar of its own: what it shows is picked from a group in
  * Foundry's scene controls, whose lists (clues, handouts, notes) open one at a
  * time in a drawer beside them; scenes and adventures are picked and added in
- * Foundry's scene navigation, and the GM's beat sits under it. In a fight the
+ * Foundry's scene navigation, never here, and the GM's beat sits under it. In a fight the
  * carousel (carousel.mjs) takes the stage's place, and Foundry's combat
  * tracker starts and ends it.
  *
  * Seats read different things. The GM's seat reads the adventure journal and
  * the table's progress, and keeps the stage: a world setting holding only what
  * the GM put in front of the table. A player's seat reads that, the shared
- * Leads journal, the heroes and the tokens players can see, never the
+ * clue board, the heroes and the tokens players can see, never the
  * adventure journal.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { betweenOffered, openBetween } from "../rules/between.mjs";
+import { openGrants } from "../rules/grants.mjs";
+import { pursuit } from "../rules/chase.mjs";
+import { openPursuit } from "../rules/chase-app.mjs";
 import { contest, contestsOffered, openContest } from "../rules/contest.mjs";
 import { hazardsOffered, openHazards } from "../rules/hazards.mjs";
+import { rulesValues } from "../rules/rules.mjs";
 import { ABILITIES, abilityKey } from "../sheet/abilities.mjs";
+import { LOW_KEY } from "../sheet/life-math.mjs";
+import { lowChoice, lowRepute } from "../sheet/lifestyle.mjs";
 import { read } from "../sheet/lists.mjs";
 import { allegianceName } from "../adventure/allegiances.mjs";
-import { coreOwed, finders, heroOffers, linkNames, reachable, tries, visibleClues } from "./clue-state.mjs";
-import { writeLeads } from "./leads.mjs";
-import { CLUE } from "../adventure/clue.mjs";
-import { partyPools } from "../sheet/pools.mjs";
+import { coreOwed, finders, foundBy, freeLeads, halves, isOpen, linkNames, lookWith, settled, tries, visibleClues } from "./clue-state.mjs";
+import { openerRule } from "./clue-chains.mjs";
+import { boardOf, exitsOf, playersView, recordFor, stateOf as clueState, waysOut, withFacts, writtenLeads } from "./clue-flow.mjs";
+import { allThere, crossOver, isThere, lookOf, staysFor, THERE_ID } from "./spirit.mjs";
+import { ask, boardNow, boardView, flip, publish, registerBoard } from "./board.mjs";
+import { CLUE, clueName, finderName, openClue } from "../adventure/clue.mjs";
+import { threadEnds, threadKey } from "./board-math.mjs";
+import { gmHere, onRelay, relay } from "../relay.mjs";
+import { partyHeroes, setMember } from "../party.mjs";
 import { placeCarousel } from "./carousel.mjs";
-import { adventures as adventureJournals, scenesOf } from "../adventure/scenes.mjs";
+import { adventures as adventureJournals, idOf, scenesOf as storedScenes } from "../adventure/scenes.mjs";
 import { edgesOf, mapSvg } from "../importer/adventure.mjs";
 import { beatsOf } from "../adventure/beats.mjs";
 import { addRound, askTurn, dropRound, editTurn, montageView } from "../adventure/montage.mjs";
-import { dropBeat, isMontage, questionsOf, stepBeat } from "../adventure/scene-flag.mjs";
+import { dropBeat, questionsOf, stepBeat } from "../adventure/scene-flag.mjs";
 import { pictureView } from "../adventure/picture.mjs";
 import { handoutOf, shownWith } from "../adventure/handouts.mjs";
-import { opener } from "../adventure/scene-parts.mjs";
+import { playerName } from "../adventure/scene-names.mjs";
 import { newAdventure, newScene, screenParts, wire } from "../adventure/scene-edit.mjs";
 import { RedrawsParts } from "../sheet/parts.mjs";
-import { scarView, setScar } from "../rules/scars.mjs";
+import { KeepsTyping } from "../sheet/writes.mjs";
+import { shownOn } from "../rules/effects.mjs";
+import { setEffect } from "../rules/in-effect.mjs";
+import { cleanseScar, enterScar, scarView, setScar } from "../rules/scars.mjs";
 import { setQuestions } from "../adventure/title.mjs";
+import { esc, words } from "../text.mjs";
+import { int } from "../numbers.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -47,8 +62,14 @@ export const DASHBOARD = "dashboard";
 /** The world setting that holds the stage: what the GM put in front of the table. */
 export const STAGE = "stage";
 
-const t = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Dashboard.${key}`, data) ?? key;
-const s = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Screen.${key}`, data) ?? key;
+const t = words("Dashboard");
+const s = words("Screen");
+
+/**
+ * An adventure's scenes, a follow-up of a clue it lacks shown like any other.
+ * @param {any} journal
+ */
+export const scenesOf = (journal) => settled(storedScenes(journal));
 
 /**
  * @typedef {object} Progress one adventure's progress at the table
@@ -57,18 +78,21 @@ const s = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTR
  * @property {Record<string, number>} [beat] the beat each scene is on, by scene number
  * @property {Record<string, string[]>} [places] the places the heroes have been in each scene, by the beats' ids
  * @property {import("./clue-state.mjs").Found} found the clues found, by id
+ * @property {import("./clue-flow.mjs").Led} [led] the clues whose lead the table has and whose answer it does not, by id
+ * @property {string[]} [given] the free leads the table was given, by id: one the GM takes back is not given again
  */
 
 /**
  * @typedef {object} Stage what the GM put in front of the table; every seat reads it
  * @property {string} [adventure] the adventure the screen runs, by its journal's id; the world's first while unset or gone
- * @property {"stage"|"map"} [mode] the middle of the screen; a fight lays over either
+ * @property {"stage"|"map"|"board"} [mode] the middle of the screen; a fight lays over either
  * @property {string} [scene] the open scene's title
  * @property {number} [n] the open scene's number
  * @property {string|null} [presented] the journal page on the stage, by uuid
  * @property {{uuid: string, name: string, img: string, initial?: string, line: string, fight?: string}|null} [speaker] who is speaking, their line, and the fight it was said in
  * @property {string[]} [shown] the journal pages presented, in order, by uuid
  * @property {{key: string, name: string, who: string}[]} [tries] abilities that would find a clue still unfound
+ * @property {ReturnType<typeof playersView>} [leads] what the players know of the open scene, in their words only
  * @property {Record<string, string>} [hints] each hero's first such ability, by actor id
  * @property {TrailScene[]} [trail] the scenes the table has been to, for the players' map
  * @property {{src: string, spots: import("../adventure/picture.mjs").SpotView[]}|null} [picture] the open scene's picture and its found spots, for the players' map
@@ -76,6 +100,9 @@ const s = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTR
  */
 
 /** @typedef {{n: number, title: string, outs: number[], ins: number[], leads: boolean, kind: string}} TrailScene */
+
+/** What the players may read a typed scene as: its navigation name, never the printed one. */
+const told = (/** @type {{scene: string}|null|undefined} */ x) => playerName(game.scenes?.get(x?.scene ?? ""));
 
 /**
  * The scenes the table has been to, joined only by the links between them: what a player's map may show.
@@ -85,7 +112,7 @@ const s = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTR
  */
 const trailOf = (scenes, visited) => {
   const been = new Set(visited);
-  return scenes.filter((x) => been.has(x.n)).map((x) => ({ n: x.n, title: x.title, outs: x.outs.filter((/** @type {number} */ n) => been.has(n)), ins: x.ins.filter((/** @type {number} */ n) => been.has(n)), leads: true, kind: "" }));
+  return scenes.filter((x) => been.has(x.n)).map((x) => ({ n: x.n, title: told(x), outs: x.outs.filter((/** @type {number} */ n) => been.has(n)), ins: x.ins.filter((/** @type {number} */ n) => been.has(n)), leads: true, kind: "" }));
 };
 
 /**
@@ -114,8 +141,31 @@ function playerMap(stage, graph) {
   return { kind, picture, svg: trail.length ? graphOf(trail, stage.n, trail.map((x) => x.n)) : "", scene: stage.scene ?? "", beats: [], fight: Boolean(/** @type {any} */ (game).combat?.started) };
 }
 
+/** @type {Map<string, any>} each record on its way to the server, by its setting */
+const saving = new Map();
+
+/** @returns {any} a record as last saved here, though the server has yet to answer: what is saved next builds on it, never on the one before */
+const recordOf = (/** @type {string} */ key) => saving.get(key) ?? /** @type {any} */ (game.settings)?.get(MODULE_ID, key) ?? {};
+
+/** @type {Map<string, Promise<any>>} the last write of each record: the server gets them one after another, in the order they were made */
+const writes = new Map();
+
+async function saveRecord(/** @type {string} */ key, /** @type {any} */ value) {
+  saving.set(key, value);
+  const write = (writes.get(key) ?? Promise.resolve()).catch(() => {}).then(() => /** @type {any} */ (game.settings)?.set(MODULE_ID, key, value));
+  writes.set(key, write);
+  try {
+    await write;
+  } finally {
+    if (saving.get(key) === value) saving.delete(key);
+  }
+}
+
 /** @returns {Record<string, Progress>} */
-const allProgress = () => /** @type {any} */ (game.settings)?.get(MODULE_ID, DASHBOARD) ?? {};
+const allProgress = () => recordOf(DASHBOARD);
+
+/** The clues the table has found in an adventure. */
+export const foundIn = (/** @type {any} */ journal) => progressOf(idOf(journal)).found;
 
 /**
  * @param {string} id
@@ -128,7 +178,7 @@ const progressOf = (id) => ({ ...allProgress()[id], found: allProgress()[id]?.fo
  * @param {Progress} progress
  */
 async function saveProgress(id, progress) {
-  await /** @type {any} */ (game.settings)?.set(MODULE_ID, DASHBOARD, { ...allProgress(), [id]: progress });
+  await saveRecord(DASHBOARD, { ...allProgress(), [id]: progress });
 }
 
 /**
@@ -140,8 +190,41 @@ async function saveProgress(id, progress) {
  */
 const stateOf = (beat, i, at, been = []) => (i === at ? "current" : (beat.place ? been.includes(String(beat.id)) : i < at) ? "done" : "ahead");
 
+/**
+ * Where the table stands in a scene: the clues each beat shows, the beat it is
+ * on (the one the GM moved to, else the first with a clue still to find), and
+ * the beats still open: that one, and each played that has a clue to find.
+ * @param {any} scene
+ * @param {Progress} progress
+ * @returns {{shown: any[][], pick: number, open: number[]}}
+ */
+function standing(scene, progress) {
+  const shown = scene.sections.map((/** @type {any} */ x) => visibleClues(x, progress.found));
+  const kept = progress.beat?.[scene.n];
+  const left = (/** @type {any[]} */ clues) => clues.some((c) => !progress.found[c.id]);
+  const pick = kept !== undefined ? Math.min(Math.max(0, kept), Math.max(0, shown.length - 1)) : Math.max(0, shown.findIndex(left));
+  const open = shown.map((/** @type {any[]} */ _, /** @type {number} */ i) => i).filter((/** @type {number} */ i) => i === pick || (stateOf(scene.sections[i], i, pick, progress.places?.[scene.n]) === "done" && left(shown[i])));
+  return { shown, pick, open };
+}
+
+const cluesIn = (/** @type {any[]} */ scenes) => scenes.flatMap((x) => x.sections.flatMap((/** @type {any} */ y) => y.clues));
+
+/** A text cut short at a word, for a row or a name. */
+const start = (/** @type {string} */ text, most = 50) => (text.length > most ? `${text.slice(0, most).replace(/\s+\S*$/, "")}…` : text);
+
+/** A clue's name on a row: the one the GM gave it, or how it starts, since the row says who finds it. */
+export function rowName(/** @type {any} */ c) {
+  const { lead, learn } = halves(c);
+  const printed = clueName(c, finderName);
+  if (c.name && c.name !== printed) return String(c.name);
+  return start(lead || learn, 60) || t("Manage.NoText");
+}
+
+/** What the middle shows: the stage, unless told the map or the clue board. */
+const modeOf = (/** @type {string|null|undefined} */ mode) => (mode === "map" || mode === "board" ? mode : "stage");
+
 /** @returns {Stage} */
-const stageNow = () => /** @type {any} */ (game.settings)?.get(MODULE_ID, STAGE) ?? {};
+const stageNow = () => recordOf(STAGE);
 
 /**
  * Changes the stage; only the GM's seat keeps it.
@@ -149,17 +232,44 @@ const stageNow = () => /** @type {any} */ (game.settings)?.get(MODULE_ID, STAGE)
  */
 async function setStage(change) {
   if (!game.user?.isGM) return;
-  await /** @type {any} */ (game.settings)?.set(MODULE_ID, STAGE, { ...stageNow(), ...change });
+  await saveRecord(STAGE, { ...stageNow(), ...change });
 }
 
 /** @returns {any[]} the imported adventures: GM journals whose scenes are Scenes */
 const adventures = () => adventureJournals().filter((/** @type {any} */ j) => scenesOf(j).length);
 
 /** @returns {any} the adventure the screen runs: the one the GM chose, else the world's first */
-const running = () => {
+export const running = () => {
   const list = adventures();
   return list.find((/** @type {any} */ j) => j.id === stageNow().adventure) ?? list[0] ?? null;
 };
+
+/**
+ * The number of the scene the table is on: Foundry's active one while it is this
+ * adventure's, so its navigation and the screen say the same; else the one the
+ * adventure was left on.
+ * @param {any} journal
+ * @param {{scene?: number}} progress
+ * @returns {number|undefined}
+ */
+const tableOn = (journal, progress) => {
+  const a = /** @type {any} */ (game.scenes?.active)?.getFlag(MODULE_ID, "adventure");
+  return a?.journal === journal?.id ? Number(a.n) : progress.scene;
+};
+
+/**
+ * What the table is playing, for what lasts "this scene": an adventure's scene
+ * stays the same one while a battle map is up for it, whether or not the GM ever
+ * picked the adventure. With no adventure under way it is Foundry's active Scene.
+ * @returns {string}
+ */
+export function sceneInPlay() {
+  const active = /** @type {any} */ (game.scenes?.active);
+  const a = active?.getFlag(MODULE_ID, "adventure");
+  const journal = /** @type {any} */ (a ? game.journal?.get(a.journal) : running());
+  const n = journal ? tableOn(journal, progressOf(idOf(journal))) : undefined;
+  return n === undefined ? String(active?.id ?? "none") : `${journal.id}.${n}`;
+}
 
 /** @param {string} name */
 const initial = (name) => String(name ?? "").trim().charAt(0).toUpperCase();
@@ -171,34 +281,62 @@ const initial = (name) => String(name ?? "").trim().charAt(0).toUpperCase();
  */
 const art = (src) => (/^\/?(icons\/svg\/|systems\/)/.test(String(src ?? "")) ? "" : String(src ?? ""));
 
+/** What is in effect on a hero, as the tokens on their tile; who owns the hero may end it. The spirit world is their portrait's frame instead. */
+const tokensOf = (/** @type {any} */ actor) => ({ effects: shownOn(actor).filter((e) => e.id !== THERE_ID), mine: Boolean(actor?.isOwner), spirit: isThere(actor), stays: staysFor(actor) });
+
 /**
- * The heroes at the table: player characters with a player, or every player
- * character while none has one.
+ * The heroes at the table, as the clue tools read them.
  * @returns {(import("./clue-state.mjs").Hero & {img: string})[]}
  */
-function heroes() {
-  const pcs = (game.actors?.contents ?? []).filter((/** @type {any} */ a) => a.type === "pc");
-  const played = pcs.filter((/** @type {any} */ a) => a.hasPlayerOwner);
-  return (played.length ? played : pcs).map((/** @type {any} */ a) => {
+export function heroes() {
+  const general = Math.max(1, int(rulesValues().clueGeneral));
+  return partyHeroes().map((/** @type {any} */ a) => {
     /** @type {Record<string, number>} */
     const ratings = {};
+    /** @type {Record<string, number>} */
+    const least = {};
     for (const item of a.items) {
       if (item.type !== "investigativeAbility" && item.type !== "generalAbility") continue;
       const key = abilityKey(item, MODULE_ID);
-      if (key) ratings[key] = Number(item.system.rating ?? 0);
+      if (!key) continue;
+      ratings[key] = Number(item.system.rating ?? 0);
+      if (item.type === "generalAbility") least[key] = general;
     }
+    ratings[LOW_KEY] = lowRepute(a);
     const sheet = a.getFlag(MODULE_ID, "sheet") ?? {};
-    const allies = read("allegiances", sheet.allegiances)
-      .filter((e) => e.side === "for" && e.rating > 0 && e.uuid)
-      .map((e) => e.uuid);
-    return { id: String(a.id), name: String(a.name), img: art(a.img), ratings, allies };
+    const held = read("allegiances", sheet.allegiances).filter((e) => e.side === "for" && e.rating > 0 && e.uuid);
+    return { id: String(a.id), name: String(a.name), img: art(a.img), ratings, least, allies: held.map((e) => e.uuid), allyRanks: Object.fromEntries(held.map((e) => [e.uuid, e.rating])) };
   });
 }
 
+/**
+ * What a hero can look with: each Investigative ability with a rank, and each Allegiance they are for.
+ * @param {any} actor
+ * @returns {{key: string, name: string}[]}
+ */
+function looksOf(actor) {
+  const abilities = actor.items.filter((/** @type {any} */ i) => i.type === "investigativeAbility" && Number(i.system.rating) > 0).map((/** @type {any} */ i) => ({ key: abilityKey(i, MODULE_ID), name: String(i.name) }));
+  const allies = read("allegiances", actor.getFlag(MODULE_ID, "sheet")?.allegiances).filter((e) => e.side === "for" && e.rating > 0 && e.uuid).map((e) => ({ key: `ally:${e.uuid}`, name: e.name }));
+  const low = lowRepute(actor) ? [{ key: LOW_KEY, name: lowChoice().label }] : [];
+  return [...abilities.filter((/** @type {any} */ x) => x.key), ...low, ...allies].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/**
+ * Says what the table found in chat, in the players' words only; or tells the GMs alone.
+ * @param {string} head
+ * @param {{text: string}[]} clues
+ * @param {boolean} [gmOnly]
+ */
+async function say(head, clues, gmOnly = false) {
+  const list = clues.length ? `<ul>${clues.map((c) => `<li>${esc(c.text)}</li>`).join("")}</ul>` : "";
+  const whisper = gmOnly ? (game.users?.filter((/** @type {any} */ u) => u.isGM) ?? []).map((/** @type {any} */ u) => u.id) : [];
+  await foundry.documents.ChatMessage.create(/** @type {any} */ ({ content: `<div class="sots-extras sots-look"><p>${esc(head)}</p>${list}</div>`, whisper }));
+}
+
 /** Every ability's name by its sheet key: the printed one, or what a hero's own item calls it. */
-function abilityNames() {
+export function abilityNames() {
   /** @type {Record<string, string>} */
-  const names = Object.fromEntries(ABILITIES.map((a) => [a.key, a.name]));
+  const names = { ...Object.fromEntries(ABILITIES.map((a) => [a.key, a.name])), [LOW_KEY]: lowChoice().label };
   for (const a of game.actors?.contents ?? []) {
     for (const item of /** @type {any} */ (a).items) {
       const key = item.type === "investigativeAbility" || item.type === "generalAbility" ? abilityKey(item, MODULE_ID) : "";
@@ -240,7 +378,7 @@ function fit() {
  */
 const onScreen = (scene) => Boolean(scene?.getFlag?.(MODULE_ID, "adventure"));
 
-export class DashboardApp extends RedrawsParts(HandlebarsApplicationMixin(ApplicationV2)) {
+export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(ApplicationV2))) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     id: "sots-extras-dashboard",
     classes: ["sots-extras", "sots-dashboard"],
@@ -248,11 +386,11 @@ export class DashboardApp extends RedrawsParts(HandlebarsApplicationMixin(Applic
     window: { title: "SOTS-EXTRAS.Screen.Title", frame: false, resizable: false, minimizable: false },
     position: { width: 928, height: 604 },
     actions: {
-      found: DashboardApp.#onFound,
+      state: DashboardApp.#onState,
+      clueRead: DashboardApp.#onClueRead,
+      earlier: DashboardApp.#onEarlier,
+      cores: DashboardApp.#onCores,
       look: DashboardApp.#onLook,
-      unfound: DashboardApp.#onUnfound,
-      go: DashboardApp.#onGo,
-      ready: DashboardApp.#onReady,
       // never `tab`: Foundry keeps that action for its own tabs
       beatTo: DashboardApp.#onBeatTo,
       beatBack: DashboardApp.#onBeatBack,
@@ -260,11 +398,17 @@ export class DashboardApp extends RedrawsParts(HandlebarsApplicationMixin(Applic
       beatAdd: DashboardApp.#onBeatAdd,
       beatRemove: DashboardApp.#onBeatRemove,
       beatPlace: DashboardApp.#onBeatPlace,
+      beatMontage: DashboardApp.#onBeatMontage,
       beatNoteEdit: DashboardApp.#onBeatNoteEdit,
+      unseat: DashboardApp.#onUnseat,
+      endEffect: DashboardApp.#onEndEffect,
+      spirit: DashboardApp.#onSpirit,
       montageAdd: DashboardApp.#onMontage,
       montageRemove: DashboardApp.#onMontage,
       montageAsk: DashboardApp.#onMontage,
       show: DashboardApp.#onShow,
+      scarEnter: (/** @type {Event} */ _event, /** @type {HTMLElement} */ target) => void enterScar(game.scenes?.get(String(target.dataset.scene))),
+      scarCleanse: (/** @type {Event} */ _event, /** @type {HTMLElement} */ target) => void cleanseScar(game.scenes?.get(String(target.dataset.scene))),
       unshow: DashboardApp.#onUnshow,
       page: DashboardApp.#onPage,
       mapKind: DashboardApp.#onMapKind,
@@ -273,21 +417,29 @@ export class DashboardApp extends RedrawsParts(HandlebarsApplicationMixin(Applic
       speak: DashboardApp.#onSpeak,
       say: DashboardApp.#onSay,
       eye: DashboardApp.#onEye,
-      makeCurrent: DashboardApp.#onMakeCurrent,
-      leavePrep: DashboardApp.#onLeavePrep,
       newAdventure: () => void beginAdventure(),
       newScene: (/** @type {Event} */ _event, /** @type {HTMLElement} */ target) => void beginScene(target.dataset.journal),
       importer: DashboardApp.#onImporter,
       hints: DashboardApp.#onHints,
+      freeLeads: DashboardApp.#onFreeLeads,
+      lookWith: DashboardApp.#onLookWith,
+      manage: DashboardApp.#onManage,
+      clueOpen: openClue,
       questionAdd: DashboardApp.#onQuestionAdd,
       questionRemove: DashboardApp.#onQuestionRemove,
+      boardPin: DashboardApp.#onBoardPin,
+      boardThread: DashboardApp.#onBoardThread,
+      boardCut: DashboardApp.#onBoardCut,
+      boardWrite: () => void ask({ do: "write", scene: Number(stageNow().n), text: "" }),
+      boardErase: DashboardApp.#onBoardErase,
+      boardFlip: (/** @type {Event} */ _event, /** @type {HTMLElement} */ target) => void flip(target.dataset.field === "auto" ? "auto" : "give"),
     },
   });
 
   /** The frame, then the drawers and the stage's parts: a change redraws only the parts that show it (parts.mjs). */
   static PARTS = {
     main: { template: `modules/${MODULE_ID}/templates/dashboard.hbs` },
-    ...Object.fromEntries(["lead", "clues", "handouts", "cast", "pages", "notes", "tokens", "view", "speaker", "strip"].map((id) => [id, { template: `modules/${MODULE_ID}/templates/screen-${id}.hbs`, scrollable: ["clues", "handouts", "cast"].includes(id) ? [".sots-screen-scroll"] : [] }])),
+    ...Object.fromEntries(["lead", "clues", "handouts", "cast", "pages", "notes", "view", "speaker", "strip"].map((id) => [id, { template: `modules/${MODULE_ID}/templates/screen-${id}.hbs`, scrollable: ["clues", "handouts", "cast", "notes"].includes(id) ? [".sots-screen-scroll"] : [], ...(id === "view" ? { templates: [`modules/${MODULE_ID}/templates/screen-board.hbs`], scrollable: [".sots-board-wall"] } : {}) }])),
   };
 
   /** @param {any} [options] */
@@ -309,27 +461,32 @@ export class DashboardApp extends RedrawsParts(HandlebarsApplicationMixin(Applic
     // over the map or the canvas the carousel is a small row at the top; over the stage it is the stage
     const small = this.view !== "stage";
     const row = placeCarousel(small ? { large: false, left: Math.max(box.left, ...[...document.querySelectorAll(".sots-nav-tools")].map((e) => e.getBoundingClientRect().right + 8)), top: 0, right: box.right } : null);
-    const top = this.view === "map" ? Math.max(box.top, row + 8) : box.top;
+    const top = ["map", "board"].includes(this.view) ? Math.max(box.top, row + 8) : box.top;
     this.element.style.padding = `${top}px ${Math.max(0, w - box.right)}px ${Math.max(0, h - box.bottom)}px ${box.left}px`;
     const stage = this.element.querySelector(".sots-screen-stage")?.getBoundingClientRect();
     if (!small && stage) {
       // clear of the chat's pop-ups where the fight still has room beside them
       const chat = document.querySelector("#chat-notifications")?.getBoundingClientRect().left || stage.right;
       const right = chat - stage.left >= 52 * parseFloat(getComputedStyle(document.documentElement).fontSize) ? Math.min(stage.right, chat - 8) : stage.right;
-      placeCarousel({ large: true, left: stage.left, top: stage.top, right });
+      // above the small view of a hero, where one is open
+      const dock = (document.querySelector("#sots-extras-mini")?.getBoundingClientRect().top ?? Infinity) - 8;
+      // under the beats, which stay in reach during a fight
+      const beats = this.element.querySelector(".sots-screen-beats")?.getBoundingClientRect().bottom;
+      placeCarousel({ large: true, left: stage.left, top: beats ? beats + 8 : stage.top, right, bottom: Math.min(stage.bottom, dock) });
     }
   }
 
   /** What this seat looks at: the stage, the map, or the canvas with the screen stepped aside. */
   get view() {
     if (this.#board) return "canvas";
-    return (this.#mode ?? stageNow().mode) === "map" ? "map" : "stage";
+    return modeOf(this.#mode ?? stageNow().mode);
   }
 
-  /** The moment the open drawer is kept for: each has its own, so a fight opens clear and the GM's clues come back after it. */
+  /** The moment the open drawer is kept for: each has its own, and so has every fight, so one opens clear and the GM's clues come back after it. */
   get #moment() {
     if (this.#board) return "canvas";
-    if (/** @type {any} */ (game).combat?.started) return "fight";
+    const combat = /** @type {any} */ (game).combat;
+    if (combat?.started) return `fight.${combat.id}`;
     return this.#prep != null ? "prep" : "rest";
   }
 
@@ -348,13 +505,13 @@ export class DashboardApp extends RedrawsParts(HandlebarsApplicationMixin(Applic
   }
 
   /**
-   * Switches what this seat looks at. Stage and Map are the table's when the GM picks them, a player's only their own; the canvas is each seat's own.
+   * Switches what this seat looks at. Stage, Map and Clue board are the table's when the GM picks them, a player's only their own; the canvas is each seat's own.
    * @param {string} view
    */
   async setView(view) {
     await this.setBoard(view === "canvas");
     if (view === "canvas") return;
-    const mode = view === "map" ? "map" : "stage";
+    const mode = modeOf(view);
     if (game.user?.isGM) {
       this.#mode = null;
       if ((stageNow().mode ?? "stage") !== mode) await setStage({ mode });
@@ -367,24 +524,23 @@ export class DashboardApp extends RedrawsParts(HandlebarsApplicationMixin(Applic
   /** Whether the screen is stepped aside so the canvas is played on. */
   #board = !onScreen(/** @type {any} */ (globalThis).canvas?.scene) && Boolean(/** @type {any} */ (globalThis).canvas?.scene);
 
+  /** The card on the clue board whose pin this seat picked first, and the thread it picked, or "". */
+  #tie = "";
+  #thread = "";
+
   /** Whether this seat's Map shows the scenes when the open scene has a picture. */
   #graph = false;
 
   /** The hero the GM picked in the cast to see what they can find, by actor id, or "". */
   #looking = "";
 
-  /** @type {number|undefined} */
-  #disarm;
-
   /** @type {number|null} a scene the GM opened to prepare: shown here, the table's scene unmoved */
   #prep = null;
-  /** @type {Promise<void>|null} the foes being readied */
-  #readying = null;
 
   /** @type {Record<string, string>} the drawer open in each moment, where this seat picked one */
   #panes = {};
 
-  /** @type {"stage"|"map"|null} a player's own choice of middle, over the GM's */
+  /** @type {"stage"|"map"|"board"|null} a player's own choice of middle, over the GM's */
   #mode = null;
 
   /** Whether the GM is changing the beat note, shown as its box, not as read. */
@@ -417,7 +573,7 @@ export class DashboardApp extends RedrawsParts(HandlebarsApplicationMixin(Applic
     if (!game.user?.isGM || id === running()?.id || !adventures().some((/** @type {any} */ j) => j.id === id)) return;
     this.#prep = null;
     this.#looking = "";
-    await setStage({ adventure: id, presented: null, speaker: null, shown: [], trail: [], picture: null, tries: [], hints: {} });
+    await setStage({ adventure: id, presented: null, speaker: null, shown: [], trail: [], picture: null, tries: [], hints: {}, leads: { open: [], known: [] } });
     await curateNavigation();
   }
 
@@ -427,7 +583,7 @@ export class DashboardApp extends RedrawsParts(HandlebarsApplicationMixin(Applic
     const stage = stageNow();
     const combat = /** @type {any} */ (game).combat;
     // SotS has no tactical map: a running fight lays over the scene, whatever its middle shows
-    const mode = (this.#mode ?? stage.mode) === "map" ? "map" : "stage";
+    const mode = modeOf(this.#mode ?? stage.mode);
     const fight = Boolean(combat?.started);
     // in a fight the carousel is the stage: only a line said during it shows there too
     const speaker = fight && stage.speaker?.fight !== combat.id ? null : stage.speaker;
@@ -437,8 +593,10 @@ export class DashboardApp extends RedrawsParts(HandlebarsApplicationMixin(Applic
     // the GM's seat builds its map on every render, since that keeps the players' trail and picture in step
     const gmMap = game.user?.isGM ? await this.#gmMap() : null;
     const map = mode === "map" ? (game.user?.isGM ? gmMap : playerMap(stage, this.#graph)) : null;
-    const base = { mode, stage: { ...stage, presented: handoutOf(stage.presented ?? ""), shown: (stage.shown ?? []).map(handoutOf).filter(Boolean) }, speaker, backdrop, fight, map, pane: this.pane, isGM: Boolean(game.user?.isGM) };
-    return Object.assign(context, base, game.user?.isGM ? await this.#gmContext(stage) : this.#playerContext(stage));
+    const base = { mode, stage: { ...stage, presented: handoutOf(stage.presented ?? ""), shown: (stage.shown ?? []).map(handoutOf).filter(Boolean) }, speaker, backdrop, fight, map, tableNotes: boardNow().table ?? "", canNote: gmHere(), pane: this.pane, isGM: Boolean(game.user?.isGM) };
+    const seat = game.user?.isGM ? await this.#gmContext(stage) : this.#playerContext(stage);
+    // after the GM's seat has put what is found on it
+    return Object.assign(context, base, { board: mode === "board" ? boardView({ tie: this.#tie, thread: this.#thread }) : null }, seat);
   }
 
   /**
@@ -448,17 +606,22 @@ export class DashboardApp extends RedrawsParts(HandlebarsApplicationMixin(Applic
   async #gmMap() {
     const journal = this.#adventure();
     if (!journal) return null;
-    const progress = /** @type {any} */ (progressOf(String(journal.getFlag(MODULE_ID, "import")?.id ?? journal.id)));
+    const progress = /** @type {any} */ (progressOf(idOf(journal)));
     const scenes = scenesOf(journal);
-    const scene = this.#viewed(scenes, progress.scene);
+    const at = tableOn(journal, progress);
+    const scene = this.#viewed(scenes, at);
     const visited = progress.visited ?? [];
-    // the players' map follows the GM's: written only when the trail changed
-    const trail = trailOf(scenes, [...visited, scene?.n]);
+    // the players' map follows the table, never a scene the GM only looks at: written only when the trail changed
+    const table = scenes.find((x) => x.n === at) ?? scenes[0];
+    const trail = trailOf(scenes, [...visited, table?.n]);
     if (JSON.stringify(trail) !== JSON.stringify(stageNow().trail ?? [])) await setStage({ trail });
-    const doc = scene?.scene ? /** @type {any} */ (game.scenes)?.get(scene.scene) : null;
-    const picture = doc ? pictureView(doc, progress.found ?? {}, true) : null;
-    // players get the found spots only, through the stage
-    const shown = doc ? pictureView(doc, progress.found ?? {}, false) : null;
+    const pictured = (/** @type {any} */ x, /** @type {boolean} */ gm) => {
+      const doc = x?.scene ? /** @type {any} */ (game.scenes)?.get(x.scene) : null;
+      return doc ? pictureView(doc, progress.found ?? {}, gm) : null;
+    };
+    const picture = pictured(scene, true);
+    // players get the table's picture with its found spots only, through the stage
+    const shown = pictured(table, false);
     if (JSON.stringify(shown) !== JSON.stringify(stageNow().picture ?? null)) await setStage({ picture: shown });
     return {
       kind: picture && !this.#graph ? "picture" : "graph",
@@ -478,75 +641,84 @@ export class DashboardApp extends RedrawsParts(HandlebarsApplicationMixin(Applic
     // adventures begun by hand that have no scene yet, each offered its first
     const bare = adventureJournals().filter((/** @type {any} */ j) => !scenesOf(j).length).map((/** @type {any} */ j) => ({ id: j.id, name: j.name }));
     if (!journal) return { empty: true, bare };
-    const id = String(journal.getFlag(MODULE_ID, "import")?.id ?? journal.id);
+    const id = idOf(journal);
     const progress = progressOf(id);
     /** @type {any[]} */
     const scenes = scenesOf(journal);
-    const current = scenes.find((x) => x.n === progress.scene) ?? scenes[0];
+    const current = scenes.find((x) => x.n === tableOn(journal, progress)) ?? scenes[0];
     // a scene opened to prepare shows in place of the table's, which stays where it is
     const scene = scenes.find((x) => x.n === this.#prep) ?? current;
     const prepping = Boolean(scene && current && scene !== current);
+    // the table may be somewhere else altogether: in another adventure, or on a Scene of none
+    const board = game.scenes?.active;
+    const elsewhere = current?.scene && board && board.id !== current.scene ? String(board.name) : "";
     const table = heroes();
     const names = abilityNames();
     // the Allegiances the scenes' clues name, by their journal entries
     for (const c of scenes.flatMap((x) => x.sections.flatMap((/** @type {any} */ y) => y.clues))) for (const u of c.allegiances) names[u] ??= allegianceName(u);
     const byId = new Map(table.map((h) => [h.id, h.name]));
-    const owed = scene ? coreOwed(scene.sections, progress.found, table, journal.getFlag(MODULE_ID, "wild") ?? [], names) : null;
+    const all = new Map(cluesIn(scenes).map((c) => [c.id, c]));
+    // what the table knows: what it found, and every clue that teaches the same
+    const known = withFacts([...all.values()], progress.found);
+    const owed = scene ? coreOwed(scene.sections, known, table, journal.getFlag(MODULE_ID, "wild") ?? [], names) : null;
     const visited = progress.visited ?? [];
     const named = (/** @type {number} */ n) => scenes.find((x) => x.n === n)?.title ?? t("SceneN", { n });
-    const holds = (/** @type {string} */ k) => table.some((h) => (h.ratings[k] ?? 0) > 0);
-    const allied = (/** @type {string} */ k) => table.some((h) => h.allies.includes(k));
-    // the beat the scene is on: the one the GM moved to, else the first with a clue still to find
-    const shown = scene ? scene.sections.map((/** @type {any} */ x) => visibleClues(x, progress.found)) : [];
-    const kept = progress.beat?.[scene?.n];
-    const pick = kept !== undefined ? Math.min(Math.max(0, kept), Math.max(0, shown.length - 1)) : Math.max(0, shown.findIndex((/** @type {any[]} */ cs) => cs.some((c) => !progress.found[c.id])));
+    const { shown, pick } = scene ? standing(scene, { ...progress, found: known }) : { shown: [], pick: 0 };
     const active = scene?.sections[pick];
     const looker = table.find((h) => h.id === this.#looking);
-    const offerName = (/** @type {{key: string, name: string}} */ o) => (o.key === "general" ? t("Anyone") : o.key.startsWith("ally:") ? t("Ally", { name: o.name }) : o.name);
     const beatName = (/** @type {any} */ x) => (x.title === scene.title || !x.title ? t("Opening") : x.title);
     // the scene's own page and the pictures that follow it in the journal
     const sorted = journal.pages.contents.sort((/** @type {any} */ a, /** @type {any} */ b) => a.sort - b.sort);
     const own = scene ? sorted.filter((/** @type {any} */ p) => p.id === scene.page || shownWith(p, scene.page)) : [];
-    const { tries: tried, hints } = scene ? tries(scene.sections, progress.found, table, names) : { tries: [], hints: {} };
-    // the players see which abilities fit unless the GM turned that off for this adventure
-    const hideTries = Boolean(journal.getFlag(MODULE_ID, "hideTries"));
-    // the stage follows the open scene; written only when it changed, so the re-render settles
-    // the title scene's questions and answers go on the stage, for every seat to read
-    const opening = scene?.start ? { name: scene.title, questions: scene.start } : null;
-    const want = { scene: scene?.title ?? "", n: scene?.n, tries: hideTries ? [] : tried, hints: hideTries ? {} : hints, opening };
-    if (!prepping && JSON.stringify(want) !== JSON.stringify({ scene: stage.scene, n: stage.n, tries: stage.tries, hints: stage.hints, opening: stage.opening ?? null })) await setStage(want);
-    // every clue of the scene by id, to name the one a follow-up waits on
-    const clueById = new Map((scene?.sections ?? []).flatMap((/** @type {any} */ x) => x.clues).map((/** @type {any} */ c) => [c.id, c]));
-    const start = (/** @type {string} */ text) => (text.length > 50 ? `${text.slice(0, 50).replace(/\s+\S*$/, "")}…` : text);
+    // the players see what finds a clue, and that it is core, once the GM shows it: for the adventure, or for one clue
+    const showSkills = journal.getFlag(MODULE_ID, "hideTries") === false;
+    const showCore = Boolean(journal.getFlag(MODULE_ID, "showCore"));
+    const led = Object.fromEntries(Object.entries(progress.led ?? {}).filter(([k]) => !(k in known)));
+    const from = (/** @type {any} */ x) => (/** @type {any} */ _c, /** @type {string} */ title) => (title.trim() && title !== x?.title ? s("FromBeat", { beat: title }) : s("FromScene"));
+    const who = (/** @type {string} */ k) => byId.get(k) ?? String(game.actors?.get(k)?.name ?? "");
+    // what the players' seats read of a scene: its leads, what would find more, and the title scene's questions and answers
+    const seatsRead = (/** @type {any} */ x) => {
+      const at = x ? standing(x, { ...progress, found: known }).open : [];
+      const { tries: tried, hints } = tries(at.map((i) => ({ ...x.sections[i], clues: x.sections[i].clues.filter((/** @type {any} */ c) => c.showSkills ?? showSkills) })), known, table, names);
+      const leads = playersView(x?.sections ?? [], progress.found, led, { skills: showSkills, core: showCore, from: from(x), nameOf: (k) => names[k] ?? k, who });
+      return { scene: told(x), n: x?.n, tries: tried, hints, leads, opening: x?.start ? { name: told(x), questions: x.start } : null };
+    };
+    const { hints, opening } = seatsRead(scene);
+    await publish(journal.id, boardOf(scenes, progress.found, led, { from: (c, title, x) => from(x)(c, title), who }));
+    // the stage follows the table's scene, also while the GM looks at another; written only when it changed, so the re-render settles
+    const want = seatsRead(current);
+    if (JSON.stringify(want) !== JSON.stringify({ scene: stage.scene, n: stage.n, tries: stage.tries, hints: stage.hints, leads: stage.leads, opening: stage.opening ?? null })) await setStage(want);
+    const finds = foundBy(all.values(), progress.found);
+    const row = (/** @type {any} */ c) => this.#clueRow(c, { all, table, names, byId, looker, known, found: progress.found, led: progress.led ?? {} });
+    // a clue left open in a scene the table has been to can still be found
+    const earlier = scenes
+      .filter((x) => x !== scene && visited.includes(x.n))
+      .map((x) => ({ title: x.title, clues: x.sections.flatMap((/** @type {any} */ y) => y.clues).filter((/** @type {any} */ c) => !(c.id in known) && isOpen(c, known)) }))
+      .filter((x) => x.clues.length);
     return {
       empty: false,
       prepping,
-      hideTries,
-      currentTitle: current?.title ?? "",
+      apart: prepping || Boolean(elsewhere),
+      showSkills,
+      showCore,
+      holdFree: Boolean(journal.getFlag(MODULE_ID, "holdFree")),
+      currentTitle: elsewhere || (current?.title ?? ""),
       adventure: journal.name,
       scenes: scenes.map((x) => ({ n: x.n, title: x.title, current: x === scene, state: x === scene ? "current" : visited.includes(x.n) ? "visited" : "unreached" })),
-      leads: (scene?.outs ?? []).map((/** @type {number} */ n) => ({ n, title: named(n), label: t("SceneN", { n }), visited: visited.includes(n) })),
-      cast: this.#cast([...(scene?.cast ?? []), ...(scene?.foes ?? [])], stage),
+      leads: waysOut(scene?.sections ?? [], scene?.outs ?? []).map((n) => ({ n, title: named(n), visited: visited.includes(n) })),
+      cast: this.#cast(scene?.cast ?? [], scene?.foes ?? [], stage),
+      sceneId: scene?.scene ?? "",
       // the title scene: the questions the table answers before the first scene, which the GM fills in
-      opening: opening && { name: opening.name, scene: scene.scene, questions: opening.questions.map((q, i) => ({ ...q, i })) },
+      opening: opening && { name: scene.title, scene: scene.scene, questions: opening.questions.map((q, i) => ({ ...q, i })) },
       // the lines the book has read aloud, each presented with who says it
       lines: (scene?.readaloud ?? []).map((/** @type {any} */ l, /** @type {number} */ i) => {
         const who = /** @type {any} */ (foundry.utils).fromUuidSync(l.speaker);
         return { i, name: who?.name ?? "", on: stage.speaker?.line === l.text };
       }),
-      table: table.map((h) => ({ id: h.id, name: h.name, img: h.img, initial: initial(h.name), hint: hints[h.id] ?? "", looking: h.id === this.#looking })),
-      looking: looker && {
-        id: looker.id,
-        name: looker.name,
-        offers: heroOffers(looker, shown[pick] ?? [], progress.found, names).map((o) => ({
-          name: offerName(o),
-          rating: o.rating,
-          clues: o.clues.map(({ clue, needs }) => ({ id: clue.id, text: clue.text, core: clue.core, note: /** @type {any} */ (clue).note, gm: /** @type {any} */ (clue).gm, needs: needs.join(t("And")) })),
-        })),
-      },
+      table: table.map((h) => ({ id: h.id, name: h.name, img: h.img, initial: initial(h.name), hint: hints[h.id] ?? "", finds: finds[h.id] ?? 0, looking: h.id === this.#looking, ...tokensOf(game.actors?.get(h.id)) })),
+      looking: looker && { id: looker.id, name: looker.name },
       show: own.filter((/** @type {any} */ p) => p.type === "image").map((/** @type {any} */ p) => ({ id: p.id, name: p.name.slice(scene.title.length + 1).trim(), src: p.src, on: stage.presented === p.uuid })),
       pages: own.map((/** @type {any} */ p) => ({ id: p.id, name: p.name })),
-      refresh: partyPools().map((x) => ({ name: x.name || game.i18n?.localize("SOTS-EXTRAS.Refresh.Pool"), value: x.value })),
       // the scene's own data, set by hand here: number and type, links, clues, people and foes
       edit: scene ? screenParts(game.scenes?.get(scene.scene)) : null,
       // what the scene reveals, over its clues for the GM
@@ -571,11 +743,12 @@ export class DashboardApp extends RedrawsParts(HandlebarsApplicationMixin(Applic
         editing: this.#editingNote,
         step: t("BeatOf", { n: pick + 1, count: scene.sections.length }),
         place: Boolean(active.place),
+        montage: Boolean(active.montage),
         back: stepBeat(scene.sections, pick, -1) !== pick,
         next: stepBeat(scene.sections, pick, 1) !== pick,
       },
-      // a montage goes round the table: the rounds told so far
-      montage: scene && isMontage(scene.kind) ? montageView(game.scenes?.get(scene.scene), table) : null,
+      // a montage goes round the table, the whole scene or the beat it is on: the rounds told so far
+      montage: scene && (scene.montage || active?.montage) ? montageView(game.scenes?.get(scene.scene), table) : null,
       // the GM's notes live on the GM-only journal, never in a setting every seat reads
       notes: String(journal.getFlag(MODULE_ID, "notes")?.[scene?.n] ?? ""),
       // what a sorcerer left of the place
@@ -586,39 +759,138 @@ export class DashboardApp extends RedrawsParts(HandlebarsApplicationMixin(Applic
         kind: String(scene.kind ?? ""),
         page: scene.page,
         clueless: !scene.sections.some((/** @type {any} */ x) => x.clues.length),
-        // clues add up: the beat on show first, then each beat already played with a clue still to find, until the scene is left
-        sections: scene.sections
-          .map((/** @type {any} */ x, /** @type {number} */ i) => ({ x, i, state: stateOf(x, i, pick, progress.places?.[scene.n]) }))
-          .filter(({ i, state }) => i === pick || (state === "done" && shown[i].some((/** @type {any} */ c) => !progress.found[c.id])))
-          .sort((a, b) => Number(b.i === pick) - Number(a.i === pick) || a.i - b.i)
-          .map(({ x, i, state }) => ({
-          index: i,
-          open: i === pick,
-          state,
-          label: beatName(x),
-          // the GM sees a follow-up before it shows, dimmed, with the clue it waits on
-          clues: x.clues.map((/** @type {any} */ c) => {
-            const found = progress.found[c.id];
-            const who = finders(c, table, names);
-            const waits = c.after && !(c.after in progress.found) ? clueById.get(c.after) : null;
-            return {
-              ...c,
-              gated: Boolean(c.after && !(c.after in progress.found)),
-              waits: waits ? start(String(waits.text ?? "")) : "",
-              found: Boolean(found),
-              // a clue someone at the table can find, still to find
-              lit: !found && !c.general && who.length > 0,
-              by: found?.by ? byId.get(found.by) ?? "" : "",
-              unreachable: !reachable(c, table),
-              chips: c.general
-                ? [{ name: t("Anyone"), has: true }]
-                : [...c.abilities.map((/** @type {string} */ k) => ({ name: names[k] ?? k, has: holds(k) })), .../** @type {string[]} */ (c.allegiances).map((k) => ({ name: t("Ally", { name: names[k] ?? k }), has: allied(k) }))],
-            };
-          }),
-        })),
+        sections: scene.sections.map((/** @type {any} */ x, /** @type {number} */ i) => ({ index: i, open: i === pick, label: beatName(x), clues: x.clues.map(row) })).filter((/** @type {any} */ x) => x.clues.length),
       },
-      owed: owed && { count: owed.missing.length, many: owed.missing.length > 1, wild: owed.wild.map((w) => `${w.name} (${w.via})`).join(", ") },
+      way: scene ? this.#wayOut(scene, all, table, known, owed, named) : null,
+      earlier: { open: this.#earlier, count: earlier.reduce((sum, x) => sum + x.clues.length, 0), scenes: this.#earlier ? earlier.map((x) => ({ title: x.title, clues: x.clues.map(row) })) : [] },
     };
+  }
+
+  /** @type {Set<string>} the clues whose rows the GM has open to read, by id */
+  #reading = new Set();
+
+  /** Whether the drawer lists the clues still open in the scenes before. */
+  #earlier = false;
+
+  /**
+   * One clue as a row of the GM's drawer: its name, how far the table is with it, and who can find it or what it waits for.
+   * @param {any} c
+   * @param {{all: Map<string, any>, table: import("./clue-state.mjs").Hero[], names: Record<string, string>, byId: Map<string, string>, looker?: {id: string}, known: import("./clue-state.mjs").Found, found: import("./clue-state.mjs").Found, led: import("./clue-flow.mjs").Led}} at
+   */
+  #clueRow(c, { all, table, names, byId, looker, known, found, led }) {
+    const state = clueState(c, found, led);
+    const who = finders(c, table, names);
+    const { lead, learn } = halves(c);
+    const by = found[c.id]?.by;
+    const gated = !isOpen(c, known);
+    const same = c.id in known && !(c.id in found) ? [...all.values()].find((x) => x.fact === c.fact && x.id in found) : null;
+    const skills = [...c.abilities.map((/** @type {string} */ k) => names[k] ?? k), ...c.allegiances.map((/** @type {string} */ k) => t("Ally", { name: names[k] ?? k }))].join(t(c.together ? "And" : "Or"));
+    const asks = c.rank > 1 ? t("RowRank", { skills, n: c.rank }) : skills;
+    const found_by = c.general ? t("Anyone") : !skills ? t("RowNoFinder") : who.length ? asks : t("RowWho", { skills: asks, who: t("RowNobody") });
+    // each with their rank in what finds it, named where the clue names more than one: the best way, or all of those needed together
+    const several = c.abilities.length + c.allegiances.length > 1;
+    const able = c.general ? [] : who.map((h) => ({ id: h.id, name: h.name, tip: h.ways.map((w) => `${w.name} ${w.rank}`).join(", "), ways: (c.together ? h.ways : h.ways.slice(0, 1)).map((w) => ({ name: several ? w.name : "", rank: w.rank })) }));
+    const plain = !same && !by && !gated;
+    return {
+      id: c.id,
+      uuid: c.uuid,
+      name: rowName(c),
+      core: c.core,
+      state,
+      states: /** @type {const} */ ([["none", "fa-regular fa-circle"], ["lead", "fa-solid fa-magnifying-glass"], ["clue", "fa-solid fa-check"]]).map(([key, icon]) => ({ key, icon, label: t(`State.${key}`), on: key === state, off: key === "clue" && !learn })),
+      gated,
+      dim: Boolean(looker) && !who.some((h) => h.id === looker?.id),
+      sub: same ? t("RowSame", { name: rowName(same) }) : by ? t("FoundBy", { name: byId.get(by) ?? String(game.actors?.get(by)?.name ?? "") }) : gated ? t("RowWaits", { names: openerRule(c, all) }) : found_by,
+      note: state === "clue" ? "" : (c.note ?? ""),
+      reading: this.#reading.has(c.id),
+      lead,
+      learn,
+      gm: c.gm ?? "",
+      // who can find it stands in the row, or in what the row opens to while the row says something else
+      able: plain ? able : [],
+      who: plain ? "" : found_by,
+      ableRead: plain ? [] : able,
+    };
+  }
+
+  /**
+   * Whether the table can leave the scene, in one line: the scenes a clue it
+   * found leads to. One core clue is enough to move on, even while none found says where to.
+   * @param {any} scene
+   * @param {Map<string, any>} all
+   * @param {import("./clue-state.mjs").Hero[]} table
+   * @param {import("./clue-state.mjs").Found} known
+   * @param {ReturnType<typeof coreOwed>} owed
+   * @param {(n: number) => string} named
+   */
+  #wayOut(scene, all, table, known, owed, named) {
+    const wild = owed?.wild.length ? t("Wild", { heroes: owed.wild.map((w) => `${w.name} (${w.via})`).join(", ") }) : "";
+    const exits = exitsOf(scene.sections, scene.outs, all, table, known);
+    const open = exits.filter((x) => x.state === "open");
+    if (open.length) return { open: true, text: t("WayOpen", { scenes: open.map((x) => named(x.n)).join(t("AndList")) }), wild: "" };
+    const linked = exits.some((x) => x.state !== "unset");
+    if (owed) return { open: false, text: t(linked ? "WayShut" : "CoreOwed"), wild };
+    if (scene.sections.some((/** @type {any} */ x) => x.clues.some((/** @type {any} */ c) => c.core))) return { open: true, text: t(linked ? "CoreNoWay" : "CoreFound"), wild: "" };
+    return linked ? { open: false, text: t("WayShut"), wild } : null;
+  }
+
+  /** What writes the table's finds one after another: two looks at once would each forget the other. */
+  /** @type {Promise<void>} */
+  #finds = Promise.resolve();
+
+  /** @param {() => Promise<void>} work */
+  #inTurn(work) {
+    this.#finds = this.#finds.then(work, work);
+    return this.#finds;
+  }
+
+  /** The scene the table is on, once play has come to one, with where it stands there. */
+  #atTable() {
+    const journal = this.#adventure();
+    if (!journal) return null;
+    const id = idOf(journal);
+    const progress = progressOf(id);
+    const n = tableOn(journal, progress);
+    const scenes = scenesOf(journal);
+    const scene = scenes.find((x) => x.n === n);
+    if (!scene) return null;
+    const known = withFacts(cluesIn(scenes), progress.found);
+    const at = standing(scene, { ...progress, found: known });
+    return { journal, id, progress, known, scene, ...at, clues: at.open.flatMap((i) => at.shown[i]) };
+  }
+
+  /** Gives the table the leads of the beats it is at, said in chat, unless the GM keeps them back: a clue anyone finds, or the lead written on one still to find. */
+  async #giveFree() {
+    const at = this.#atTable();
+    if (!at || at.journal.getFlag(MODULE_ID, "holdFree")) return;
+    const { id, progress, known, scene, pick } = at;
+    const free = freeLeads(at.clues, known, progress.given ?? []);
+    const written = writtenLeads(at.clues, known, progress.led ?? {}, progress.given ?? []);
+    if (!free.length && !written.length) return;
+    const found = { ...progress.found, ...Object.fromEntries(free.map((c) => [c.id, {}])) };
+    // the beat stays where it is, though its free leads are found
+    await saveProgress(id, { ...progress, found, led: { ...progress.led, ...Object.fromEntries(written.map((c) => [c.id, true])) }, given: [...(progress.given ?? []), ...[...free, ...written].map((c) => c.id)], beat: { ...progress.beat, [scene.n]: pick } });
+    await say(s("LooksFree", { scene: told(scene) }), at.clues.flatMap((c) => (free.includes(c) ? { text: c.text } : written.includes(c) ? { text: String(c.lead) } : [])));
+  }
+
+  /**
+   * A player's hero looks with an ability or an Allegiance: what it reaches is found by them, said in chat;
+   * a clue with a condition on it, or that needs another's ability too, is the GM's to give.
+   * @param {string} heroId
+   * @param {string} key
+   */
+  async lookFor(heroId, key) {
+    await this.#inTurn(async () => {
+      const at = this.#atTable();
+      const hero = heroes().find((h) => h.id === heroId);
+      const name = key.startsWith("ally:") ? allegianceName(key.slice(5)) : abilityNames()[key];
+      if (!hero || !name || !(key.startsWith("ally:") ? hero.allies.includes(key.slice(5)) : (hero.ratings[key] ?? 0) > 0)) return;
+      const { gives, asks } = at ? lookWith(hero, key, at.clues, at.known) : { gives: [], asks: [] };
+      for (const c of gives) await this.#reveal(c.id, heroId);
+      const told = { name: hero.name, ability: name };
+      if (gives.length || !asks.length) await say(s(gives.length ? "LooksFound" : "LooksNothing", told), gives);
+      if (asks.length) await say(s("LooksAsk", told), asks.map((c) => ({ text: c.note ? `${c.text} (${c.note})` : c.text })), true);
+    });
   }
 
   /**
@@ -639,17 +911,22 @@ export class DashboardApp extends RedrawsParts(HandlebarsApplicationMixin(Applic
    * The scene's cast as the GM sees it: the people and foes the book puts in
    * it and any other non-hero on the viewed map, each with whether players
    * see its token.
-   * @param {string[]} foes the scene's people and foes, by uuid
+   * @param {string[]} people the scene's people, by uuid
+   * @param {string[]} foes the scene's foes, by uuid
    * @param {Stage} stage
    */
-  #cast(foes, stage) {
+  #cast(people, foes, stage) {
     const board = /** @type {any} */ (globalThis).canvas?.scene;
-    const actors = foes.map((uuid) => /** @type {any} */ (foundry.utils).fromUuidSync(uuid)).filter(Boolean);
-    const extra = (board?.tokens ?? []).map((/** @type {any} */ x) => x.actor).filter((/** @type {any} */ a) => a && a.type !== "pc" && !actors.includes(a));
-    return [...actors, ...new Set(extra)].map((/** @type {any} */ a) => {
+    const listed = [...people.map((uuid) => ({ uuid, list: "cast" })), ...foes.map((uuid) => ({ uuid, list: "foes" }))]
+      .map(({ uuid, list }) => ({ a: /** @type {any} */ (foundry.utils).fromUuidSync(uuid), list }))
+      .filter(({ a }) => a);
+    const actors = listed.map(({ a }) => a);
+    // a token on the map the scene does not list shows too, marked as only on the map
+    const extra = [...new Set((board?.tokens ?? []).map((/** @type {any} */ x) => game.actors?.get(x.actorId) ?? x.actor).filter((/** @type {any} */ a) => a && a.type !== "pc" && !actors.includes(a)))].map((a) => ({ a, list: "" }));
+    return [...listed, ...extra].map(({ a, list }) => {
       const token = board?.tokens.find((/** @type {any} */ x) => x.actorId === a.id);
       const state = !token ? "off" : token.hidden ? "hidden" : "seen";
-      return { uuid: a.uuid, name: a.name, img: art(a.img), initial: initial(a.name), state, label: t(`Eye.${state}`), eye: t(`EyeHint.${state}`, { name: a.name }), icon: { seen: "fa-eye", hidden: "fa-eye-slash", off: "fa-map-pin" }[state], speaking: stage.speaker?.uuid === a.uuid };
+      return { uuid: a.uuid, name: a.name, img: art(a.img), initial: initial(a.name), state, label: t(`Eye.${state}`), eye: t(`EyeHint.${state}`, { name: a.name }), icon: { seen: "fa-eye", hidden: "fa-eye-slash", off: "fa-map-pin" }[state], list, remove: list ? t("CastRemove", { name: a.name }) : "", mapOnly: list ? "" : t("CastMapOnly", { name: a.name }), speaking: stage.speaker?.uuid === a.uuid };
     });
   }
 
@@ -665,26 +942,21 @@ export class DashboardApp extends RedrawsParts(HandlebarsApplicationMixin(Applic
       .filter((/** @type {any} */ x) => !x.hidden && x.actor?.type !== "pc")
       .map((/** @type {any} */ x) => ({ uuid: x.actor?.uuid ?? "", name: x.name, img: art(x.actor?.img ?? x.texture?.src), initial: initial(x.name), state: "seen", speaking: Boolean(stage.speaker?.uuid) && stage.speaker?.uuid === x.actor?.uuid }));
     const mine = game.user?.character;
-    const pcs = (game.actors?.contents ?? []).filter((/** @type {any} */ a) => a.type === "pc" && a.hasPlayerOwner);
+    const pcs = partyHeroes();
     const rating = (/** @type {string} */ key) => {
       const item = mine?.items.find((/** @type {any} */ i) => abilityKey(i, MODULE_ID) === key);
       return Number(/** @type {any} */ (item)?.system.rating ?? 0);
     };
-    // the leads of the open scene, as the GM's seat wrote them
-    const notesPage = (/** @type {any} */ j) => j?.pages.find((/** @type {any} */ p) => p.getFlag(MODULE_ID, "table"));
-    const journal = (game.journal?.contents ?? []).find((/** @type {any} */ j) => j.getFlag(MODULE_ID, "leads") && j.visible);
-    const page = journal?.pages.find((/** @type {any} */ p) => Number(p.getFlag(MODULE_ID, "scene")) === stage.n);
-    const tableNotes = notesPage(journal);
     return {
       empty: false,
-      found: /** @type {{text: string, by: string}[]} */ (/** @type {any} */ (page)?.getFlag(MODULE_ID, "leads") ?? []),
-      try: (stage.tries ?? []).map((x) => ({ name: x.name, rating: rating(x.key), has: rating(x.key) > 0 })),
+      leads: { open: stage.leads?.open.map((x) => ({ ...x, skills: x.skills.join(", ") })) ?? [], known: stage.leads?.known ?? [] },
+      try: (stage.tries ?? []).map((x) => ({ key: x.key, name: x.name, rating: rating(x.key), has: rating(x.key) > 0 })),
+      // what this player's hero can look with, whether or not a clue is there
+      looks: mine && stage.n ? looksOf(mine) : [],
       look: (stage.tries ?? []).filter((x) => x.who).map((x) => ({ name: x.name, who: x.who })),
       cast,
-      table: pcs.map((/** @type {any} */ a) => ({ name: a === mine ? s("You", { name: a.name }) : a.name, img: art(a.img), initial: initial(a.name), hint: stage.hints?.[a.id] ?? "" })),
-      tableNotes: String(tableNotes?.text?.content ?? "").replace(/<[^>]*>/g, ""),
+      table: pcs.map((/** @type {any} */ a) => ({ name: a === mine ? s("You", { name: a.name }) : a.name, img: art(a.img), initial: initial(a.name), hint: stage.hints?.[a.id] ?? "", id: a.id, ...tokensOf(a) })),
       opening: stage.opening ? { ...stage.opening, questions: stage.opening.questions.map((q, i) => ({ ...q, i })) } : null,
-      canNote: Boolean(tableNotes?.isOwner),
     };
   }
 
@@ -692,10 +964,14 @@ export class DashboardApp extends RedrawsParts(HandlebarsApplicationMixin(Applic
   async _onRender(/** @type {any} */ context, /** @type {any} */ options) {
     await super._onRender(context, options);
     this.element.classList.toggle("is-tucked", this.#board);
+    const look = lookOf(game.user?.isGM ? game.actors?.get(this.#looking) : game.user?.character);
+    this.element.classList.toggle("is-spirit", look.seen);
+    this.element.classList.toggle("is-across", look.across);
     this.element.style.setProperty("--sots-extras-backdrop", context.backdrop ? `url("${context.backdrop}")` : "none");
     this.refit();
     syncRail();
     navTools();
+    if (game.users?.activeGM?.isSelf) void this.#inTurn(() => this.#giveFree());
   }
 
   /**
@@ -704,7 +980,7 @@ export class DashboardApp extends RedrawsParts(HandlebarsApplicationMixin(Applic
    */
   _attachPartListeners(/** @type {string} */ id, /** @type {HTMLElement} */ part, /** @type {any} */ options) {
     super._attachPartListeners(id, part, options);
-    const edited = part.querySelector("[data-scene-id]");
+    const edited = part.matches("[data-scene-id]") ? part : part.querySelector("[data-scene-id]");
     if (edited) wire(part, game.scenes?.get(String(edited.getAttribute("data-scene-id"))), true);
     const notes = /** @type {HTMLTextAreaElement|null} */ (part.querySelector("textarea[name=notes]"));
     notes?.addEventListener("change", () => void this.#saveNotes(notes.value));
@@ -717,12 +993,36 @@ export class DashboardApp extends RedrawsParts(HandlebarsApplicationMixin(Applic
       field.addEventListener("change", () => void this.#editOpening((list) => list.map((q, i) => (i === Number(field.closest("[data-question]")?.getAttribute("data-question")) ? { ...q, [String(field.dataset.opening)]: field.value } : q))));
     }
     const table = /** @type {HTMLTextAreaElement|null} */ (part.querySelector("textarea[name=table]"));
-    table?.addEventListener("change", () => void this.#saveTableNotes(table.value));
+    table?.addEventListener("change", () => void ask({ do: "table", text: table.value }));
+    // the clue board: a card the players wrote, and the note on a thread
+    for (const card of /** @type {NodeListOf<HTMLTextAreaElement>} */ (part.querySelectorAll("textarea[name=card]"))) {
+      card.addEventListener("change", () => void ask({ do: "edit", id: String(card.closest("[data-entry]")?.getAttribute("data-entry")), text: card.value }));
+    }
+    const thread = /** @type {HTMLInputElement|null} */ (part.querySelector("input[name=thread]"));
+    thread?.addEventListener("change", () => {
+      const [a, b] = threadEnds(String(thread.closest("[data-entry]")?.getAttribute("data-entry")));
+      void ask({ do: "say", a, b, text: thread.value });
+    });
     // the beat on show is edited where it is read
     for (const field of part.querySelectorAll("[data-beat-field]")) {
       const f = /** @type {HTMLInputElement|HTMLTextAreaElement} */ (field);
       f.addEventListener("change", () => void this.#editBeats((list, at) => list.map((b, i) => (i === at ? { ...b, [String(f.dataset.beatField)]: f.value } : b))));
     }
+    // a player character dropped on the heroes' row comes to the table
+    const seats = /** @type {HTMLElement|null} */ (part.querySelector("[data-sots-seat]"));
+    seats?.addEventListener("dragover", (e) => e.preventDefault());
+    const seat = async (/** @type {DragEvent} */ e) => {
+      const data = /** @type {any} */ (foundry.applications.ux.TextEditor.implementation.getDragEventData(e));
+      const actor = data?.uuid ? /** @type {any} */ (await foundry.utils.fromUuid(data.uuid)) : null;
+      if (actor?.documentName !== "Actor" || actor.type !== "pc") return;
+      await setMember(String(actor.id), true);
+      await this.render();
+    };
+    seats?.addEventListener("drop", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      void seat(e);
+    });
     // the split under the beat note shares the drawer: dragged, or stepped with the arrow keys, and kept through every redraw
     const note = /** @type {HTMLElement|null} */ (part.querySelector(".sots-screen-beat-note"));
     const split = /** @type {HTMLElement|null} */ (part.querySelector(".sots-screen-split"));
@@ -754,19 +1054,6 @@ export class DashboardApp extends RedrawsParts(HandlebarsApplicationMixin(Applic
     for (const tile of part.querySelectorAll(".sots-screen-tile[data-actor]")) {
       tile.addEventListener("dragstart", (event) => /** @type {DragEvent} */ (event).dataTransfer?.setData("text/plain", JSON.stringify({ type: "Actor", uuid: tile.getAttribute("data-actor") })));
     }
-    // on the GM's map a scene's box opens that scene
-    if (game.user?.isGM) {
-      for (const box of part.querySelectorAll(".sots-screen-map [data-sots-scene]")) {
-        box.setAttribute("role", "button");
-        box.setAttribute("tabindex", "0");
-        box.setAttribute("aria-label", s("MapOpen", { n: box.getAttribute("data-sots-scene") ?? "" }));
-        const open = () => void this.#setScene(Number(box.getAttribute("data-sots-scene")));
-        box.addEventListener("click", open);
-        box.addEventListener("keydown", (event) => {
-          if (/** @type {KeyboardEvent} */ (event).key === "Enter") open();
-        });
-      }
-    }
   }
 
   /**
@@ -790,24 +1077,18 @@ export class DashboardApp extends RedrawsParts(HandlebarsApplicationMixin(Applic
   }
 
   /**
-   * Opens a scene and records the visit.
+   * Records that the table is in a scene, which Foundry has made active.
+   * @param {any} journal the adventure's
    * @param {number} n
    */
-  async #setScene(n) {
-    this.#prep = null;
-    const journal = this.#adventure();
-    if (!journal) return;
-    const id = String(journal.getFlag(MODULE_ID, "import")?.id ?? journal.id);
+  async #setScene(journal, n) {
+    const id = idOf(journal);
     const progress = progressOf(id);
     // the scene being left counts as visited, the first one included
     const left = progress.scene ?? scenesOf(journal)[0]?.n;
     const visited = [...new Set([...(progress.visited ?? []), left, n].filter((x) => x !== undefined))];
-    await saveProgress(id, { ...progress, scene: n, visited });
     // a new scene starts with an empty stage, and the players' map gains it
-    await setStage({ presented: null, speaker: null, trail: trailOf(scenesOf(journal), visited) });
-    // the table's scene is Foundry's active one, so every seat's navigation and canvas follow
-    const doc = game.scenes?.get(scenesOf(journal).find((x) => x.n === n)?.scene);
-    if (doc && !doc.active) await doc.activate();
+    await Promise.all([saveProgress(id, { ...progress, scene: n, visited }), setStage({ presented: null, speaker: null, trail: trailOf(scenesOf(journal), visited) })]);
   }
 
   /**
@@ -817,20 +1098,10 @@ export class DashboardApp extends RedrawsParts(HandlebarsApplicationMixin(Applic
   async #saveNotes(text) {
     const journal = this.#adventure();
     if (!journal) return;
-    const id = String(journal.getFlag(MODULE_ID, "import")?.id ?? journal.id);
+    const id = idOf(journal);
     // the notes are the scene's on the screen, the one being prepared included
-    const n = this.#prep ?? progressOf(id).scene ?? scenesOf(journal)[0]?.n;
+    const n = this.#prep ?? tableOn(journal, progressOf(id)) ?? scenesOf(journal)[0]?.n;
     await journal.setFlag(MODULE_ID, "notes", { ...journal.getFlag(MODULE_ID, "notes"), [n]: text });
-  }
-
-  /**
-   * Keeps the table's own notes, on the Leads journal's page every player may write.
-   * @param {string} text
-   */
-  async #saveTableNotes(text) {
-    const journal = (game.journal?.contents ?? []).find((/** @type {any} */ j) => j.getFlag(MODULE_ID, "leads") && j.visible);
-    const page = journal?.pages.find((/** @type {any} */ p) => p.getFlag(MODULE_ID, "table"));
-    if (page?.isOwner) await /** @type {any} */ (page).update({ "text.content": `<p>${foundry.utils.escapeHTML(text)}</p>` });
   }
 
   /**
@@ -840,10 +1111,10 @@ export class DashboardApp extends RedrawsParts(HandlebarsApplicationMixin(Applic
   async #setBeat(to) {
     const journal = this.#adventure();
     if (!journal) return;
-    const id = String(journal.getFlag(MODULE_ID, "import")?.id ?? journal.id);
+    const id = idOf(journal);
     const progress = progressOf(id);
     const scenes = scenesOf(journal);
-    const scene = this.#viewed(scenes, progress.scene);
+    const scene = this.#viewed(scenes, tableOn(journal, progress));
     if (!scene?.sections.length) return;
     const at = Number(this.element.querySelector("[data-pane=clues][data-beat]")?.getAttribute("data-beat") ?? progress.beat?.[scene.n] ?? 0);
     const beat = Math.min(Math.max(0, to(at, scene.sections)), scene.sections.length - 1);
@@ -862,10 +1133,10 @@ export class DashboardApp extends RedrawsParts(HandlebarsApplicationMixin(Applic
   async #editBeats(change, then) {
     const journal = this.#adventure();
     if (!journal) return;
-    const id = String(journal.getFlag(MODULE_ID, "import")?.id ?? journal.id);
+    const id = idOf(journal);
     const progress = progressOf(id);
     const scenes = scenesOf(journal);
-    const open = this.#viewed(scenes, progress.scene);
+    const open = this.#viewed(scenes, tableOn(journal, progress));
     const scene = /** @type {any} */ (game.scenes?.get(open?.scene));
     if (!scene) return;
     const at = Number(this.element.querySelector("[data-pane=clues][data-beat]")?.getAttribute("data-beat") ?? 0);
@@ -929,6 +1200,14 @@ export class DashboardApp extends RedrawsParts(HandlebarsApplicationMixin(Applic
   }
 
   /**
+   * Makes the beat on show one told round the table as a montage, or not one again.
+   * @this {DashboardApp}
+   */
+  static async #onBeatMontage() {
+    await this.#editBeats((list, at) => list.map((b, i) => (i === at ? { ...b, montage: !b.montage } : b)));
+  }
+
+  /**
    * Moves the scene to the beat picked.
    * @this {DashboardApp}
    * @param {Event} _event
@@ -936,6 +1215,39 @@ export class DashboardApp extends RedrawsParts(HandlebarsApplicationMixin(Applic
    */
   static async #onBeatTo(_event, target) {
     await this.#setBeat(() => Number(target.dataset.section));
+  }
+
+  /**
+   * Takes a hero away from the table; dropped on the heroes' row, they come back.
+   * @this {DashboardApp}
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  static async #onUnseat(_event, target) {
+    await setMember(String(target.dataset.hero), false);
+    await this.render();
+  }
+
+  /**
+   * Ends what is in effect on a hero, from its token on their tile.
+   * @this {DashboardApp}
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  static async #onEndEffect(_event, target) {
+    const hero = game.actors?.get(String(target.dataset.hero));
+    if (hero?.isOwner) await setEffect(hero, `effect.${target.dataset.effect}`, 0);
+  }
+
+  /**
+   * Takes a hero into the spirit world, or brings them back, from the ghost on their portrait.
+   * @this {DashboardApp}
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  static async #onSpirit(_event, target) {
+    const hero = game.actors?.get(String(target.dataset.hero));
+    if (hero) await crossOver([hero], !isThere(hero));
   }
 
   /**
@@ -1034,6 +1346,7 @@ export class DashboardApp extends RedrawsParts(HandlebarsApplicationMixin(Applic
   static async #onSpeak(_event, target) {
     const uuid = String(target.closest("[data-actor]")?.getAttribute("data-actor") ?? "");
     if (stageNow().speaker?.uuid === uuid) return setStage({ speaker: null });
+    if (this.#prep != null) return;
     const actor = /** @type {any} */ (foundry.utils).fromUuidSync(uuid);
     if (actor) await setStage({ speaker: { uuid, name: String(actor.name), img: art(actor.img), initial: initial(actor.name), line: "", fight: fightNow() } });
   }
@@ -1047,7 +1360,7 @@ export class DashboardApp extends RedrawsParts(HandlebarsApplicationMixin(Applic
   static async #onSay(_event, target) {
     if (this.#prep != null) return;
     const journal = this.#adventure();
-    const id = String(journal?.getFlag(MODULE_ID, "import")?.id ?? journal?.id);
+    const id = idOf(journal);
     const scenes = scenesOf(journal) ?? [];
     const scene = scenes.find((/** @type {any} */ x) => x.n === progressOf(id).scene) ?? scenes[0];
     const line = scene?.readaloud?.[Number(target.dataset.line)];
@@ -1081,132 +1394,30 @@ export class DashboardApp extends RedrawsParts(HandlebarsApplicationMixin(Applic
   }
 
   /**
-   * Shows a scene on the screen to prepare, its inventory open in the rail: the table's
-   * scene, the stage and what was visited stay as they are until the GM makes
-   * it current.
+   * Shows the scene the GM views: the table's, or another to prepare, while the table's scene,
+   * the stage and what was visited stay as they are until Foundry activates it.
    * @param {number} n
    */
   async showScene(n) {
     const journal = this.#adventure();
-    const now = progressOf(String(journal?.getFlag(MODULE_ID, "import")?.id ?? journal?.id)).scene ?? scenesOf(journal)[0]?.n;
+    const now = tableOn(journal, progressOf(idOf(journal))) ?? scenesOf(journal)[0]?.n;
     this.#prep = n === now ? null : n;
     await this.render({ force: true });
-    // the GM views the scene opened, as Foundry's navigation does, so the navigation marks it
-    const doc = game.scenes?.get(scenesOf(journal).find((x) => x.n === n)?.scene);
-    if (doc && !doc.isView) await doc.view();
   }
 
   /**
    * The table moved to an adventure's scene by Foundry's own Activate: its adventure runs and the scene becomes the table's.
+   * All of it is settled before the server answers a save, so that nothing the GM opens or presents meanwhile is undone late.
    * @param {any} scene
    */
   async followActive(scene) {
     const a = scene?.getFlag(MODULE_ID, "adventure");
     if (!a) return;
-    await this.runAdventure(a.journal);
-    const journal = this.#adventure();
-    if (!journal) return;
-    const n = Number(a.n);
-    if (progressOf(String(journal.getFlag(MODULE_ID, "import")?.id ?? journal.id)).scene !== n) await this.#setScene(n);
-  }
-
-  /**
-   * The scene being prepared becomes the table's.
-   * @this {DashboardApp}
-   */
-  static async #onMakeCurrent() {
-    if (this.#prep != null) await this.#setScene(this.#prep);
-  }
-
-  /**
-   * Back to the table's scene, leaving the one being prepared.
-   * @this {DashboardApp}
-   */
-  static async #onLeavePrep() {
     this.#prep = null;
-    await this.render();
-    // back on the table's scene, as the navigation shows it
-    const active = game.scenes?.active;
-    if (active && !active.isView) await active.view();
-  }
-
-  /**
-   * Follows a lead out. While the scene still owes a core clue the first
-   * click only warns, and a second within a few seconds goes.
-   * @this {DashboardApp}
-   * @param {Event} _event
-   * @param {HTMLElement} target
-   */
-  static async #onGo(_event, target) {
-    const owed = this.element.querySelector(".sots-dashboard-owed");
-    if (owed && target.dataset.armed !== "true") {
-      target.dataset.armed = "true";
-      target.dataset.label = target.textContent ?? "";
-      target.textContent = t("GoAnyway");
-      clearTimeout(this.#disarm);
-      this.#disarm = window.setTimeout(() => {
-        target.dataset.armed = "false";
-        target.textContent = target.dataset.label ?? "";
-      }, 4000);
-      return;
-    }
-    clearTimeout(this.#disarm);
-    await this.#setScene(Number(target.dataset.scene));
-  }
-
-  /**
-   * Puts the scene's foes in the combat tracker, ready to place, once each, with the heroes at the
-   * table and any tokens the GM has selected; the tracker's own Begin starts the fight.
-   * @this {DashboardApp}
-   */
-  static async #onReady() {
-    if (this.#prep != null) return;
-    // a second click while the first still makes the combat waits for it, so a foe joins once
-    if (this.#readying) return this.#readying;
-    this.#readying = DashboardApp.#readyFoes.call(this).finally(() => {
-      this.#readying = null;
-    });
-    return this.#readying;
-  }
-
-  /**
-   * @this {DashboardApp}
-   */
-  static async #readyFoes() {
+    const run = this.runAdventure(a.journal);
     const journal = this.#adventure();
-    const id = String(journal?.getFlag(MODULE_ID, "import")?.id ?? journal?.id);
-    const scenes = scenesOf(journal) ?? [];
-    const n = progressOf(id).scene;
-    const scene = scenes.find((/** @type {any} */ x) => x.n === n) ?? scenes[0];
-    const actors = (scene?.foes ?? []).map((/** @type {string} */ uuid) => /** @type {any} */ (foundry.utils).fromUuidSync(uuid)).filter(Boolean);
-    const g = /** @type {any} */ (game);
-    // the system's own Combat class, which its tracker knows
-    const combat = g.combat ?? (await /** @type {any} */ (CONFIG).Combat.documentClass.create({ active: true }));
-    const have = new Set(combat.combatants.map((/** @type {any} */ c) => c.actorId));
-    const fresh = actors.filter((/** @type {any} */ a) => !have.has(a.id));
-    // on the scene the GM is viewing, each foe also gets a token in a row, so tracker and canvas agree
-    const board = /** @type {any} */ (globalThis).canvas?.scene;
-    /** @type {any[]} */
-    let tokens = [];
-    if (board && fresh.length) {
-      const size = board.grid?.size ?? 100;
-      const data = await Promise.all(fresh.map(async (/** @type {any} */ a, /** @type {number} */ i) => (await a.getTokenDocument({ x: size * (2 + i), y: size * 2 })).toObject()));
-      tokens = await board.createEmbeddedDocuments("Token", data);
-    }
-    const add = fresh.map((/** @type {any} */ a, /** @type {number} */ i) => (tokens[i] ? { actorId: a.id, tokenId: tokens[i].id, sceneId: board.id } : { actorId: a.id }));
-    const placed = new Set(combat.combatants.map((/** @type {any} */ c) => c.tokenId).filter(Boolean));
-    for (const h of heroes().filter((x) => !have.has(x.id))) {
-      const token = board?.tokens.find((/** @type {any} */ x) => x.actorId === h.id);
-      add.push(token ? { actorId: h.id, tokenId: token.id, sceneId: board.id } : { actorId: h.id });
-    }
-    // and the tokens the GM has selected on the map: foes placed by hand
-    for (const token of /** @type {any[]} */ (globalThis.canvas?.tokens?.controlled ?? [])) {
-      const doc = token.document;
-      if (doc?.actor && doc.actor.type !== "pc" && !placed.has(doc.id) && !add.some((x) => x.tokenId === doc.id)) add.push({ actorId: doc.actorId, tokenId: doc.id, sceneId: board.id });
-    }
-    if (add.length) await combat.createEmbeddedDocuments("Combatant", add);
-    if (actors.length) ui.notifications?.info(t("Readied", { foes: actors.map((/** @type {any} */ a) => a.name).join(", ") }));
-    await this.render();
+    const n = Number(a.n);
+    await Promise.all([run, journal?.id === a.journal && progressOf(idOf(journal)).scene !== n ? this.#setScene(journal, n) : null]);
   }
 
   /**
@@ -1216,30 +1427,59 @@ export class DashboardApp extends RedrawsParts(HandlebarsApplicationMixin(Applic
   async #mark(clue, mark) {
     const journal = this.#adventure();
     if (!journal) return;
-    const id = String(journal.getFlag(MODULE_ID, "import")?.id ?? journal.id);
+    const id = idOf(journal);
     const progress = progressOf(id);
     const found = { ...progress.found };
     if (mark) found[clue] = mark;
     else delete found[clue];
     await saveProgress(id, { ...progress, found });
-    await writeLeads(journal, scenesOf(journal), found);
   }
 
   /**
+   * Puts a clue in the state picked, for the hero looking when there is one.
    * @this {DashboardApp}
    * @param {Event} _event
    * @param {HTMLElement} target
    */
-  static async #onFound(_event, target) {
-    const by = target.dataset.by ?? "";
-    const clue = String(target.closest("[data-clue]")?.getAttribute("data-clue"));
+  static async #onState(_event, target) {
+    const id = String(target.closest("[data-clue]")?.getAttribute("data-clue"));
+    const state = /** @type {import("./clue-flow.mjs").State} */ (target.dataset.state);
+    await this.#inTurn(() => this.#setState(id, state));
+  }
+
+  /**
+   * @param {string} id
+   * @param {import("./clue-flow.mjs").State} state
+   */
+  async #setState(id, state) {
+    const journal = this.#adventure();
+    const clue = journal && cluesIn(scenesOf(journal)).find((c) => c.id === id);
+    if (!clue) return;
+    const key = idOf(journal);
+    const at = progressOf(key);
+    if (clueState(clue, at.found, at.led ?? {}) === state) return;
+    const { found, led } = recordFor(clue, state);
+    if (found) await this.#reveal(id, clue.general ? "" : this.#looking);
+    else await this.#takeBack(id);
+    const now = progressOf(key);
+    const kept = { ...now.led };
+    if (led) kept[id] = true;
+    else delete kept[id];
+    // one the GM set is not given again by itself
+    await saveProgress(key, { ...now, led: kept, given: [...new Set([...(now.given ?? []), id])] });
+  }
+
+  /**
+   * A clue found, by a hero when one is named.
+   * @param {string} clue
+   * @param {string} by
+   */
+  async #reveal(clue, by) {
     // a hero who finds a clue holds a copy of its world Clue, which marks it found here too
     const hero = by ? game.actors?.get(by) : null;
     const world = this.#worldClue(clue);
-    const { giveClue, giveDialog } = await import("../adventure/found.mjs");
+    const { giveClue } = await import("../adventure/found.mjs");
     if (world && hero && (await giveClue(world, [hero])).length) return;
-    // revealed with no hero picked: the GM says by whom, so the copies and the mark agree
-    if (world && !hero && (game.actors?.contents ?? []).some((/** @type {any} */ a) => a.type === "pc")) return giveDialog(world);
     await this.#mark(clue, by ? { by } : {});
   }
 
@@ -1275,8 +1515,101 @@ export class DashboardApp extends RedrawsParts(HandlebarsApplicationMixin(Applic
   static async #onHints() {
     const journal = this.#adventure();
     if (!game.user?.isGM || !journal) return;
-    await journal.setFlag(MODULE_ID, "hideTries", !journal.getFlag(MODULE_ID, "hideTries"));
+    await journal.setFlag(MODULE_ID, "hideTries", journal.getFlag(MODULE_ID, "hideTries") === false);
     await this.render();
+  }
+
+  /**
+   * The GM's switch for whether players see that an open lead is core. Kept on the adventure.
+   * @this {DashboardApp}
+   */
+  static async #onCores() {
+    const journal = this.#adventure();
+    if (!game.user?.isGM || !journal) return;
+    await journal.setFlag(MODULE_ID, "showCore", !journal.getFlag(MODULE_ID, "showCore"));
+    await this.render();
+  }
+
+  /** Opens a clue's row to read, or closes it. */
+  /** @this {DashboardApp} */
+  static #onClueRead(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
+    const id = String(target.closest("[data-clue]")?.getAttribute("data-clue"));
+    if (!this.#reading.delete(id)) this.#reading.add(id);
+    void this.render();
+  }
+
+  /** @this {DashboardApp} */
+  static #onEarlier() {
+    this.#earlier = !this.#earlier;
+    void this.render();
+  }
+
+  /**
+   * Whether the leads anyone finds are given to the table by themselves. Kept on the adventure.
+   * @this {DashboardApp}
+   */
+  static async #onFreeLeads() {
+    const journal = this.#adventure();
+    if (!game.user?.isGM || !journal) return;
+    await journal.setFlag(MODULE_ID, "holdFree", !journal.getFlag(MODULE_ID, "holdFree"));
+    await this.render();
+  }
+
+  /**
+   * A player looks with the ability on the chip, or the one picked.
+   * @this {DashboardApp}
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  static async #onLookWith(_event, target) {
+    const picked = /** @type {HTMLSelectElement|null} */ (this.element.querySelector("select[name=look]"));
+    const key = target.dataset.key ?? picked?.value;
+    const hero = game.user?.character;
+    if (key && hero) await relay("look", { hero: hero.id, key });
+  }
+
+  /** Picks a card's pin, then ties the next one picked to it; two already tied pick their thread. */
+  /** @this {DashboardApp} */
+  static async #onBoardPin(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
+    const id = String(target.closest("[data-entry]")?.getAttribute("data-entry"));
+    const first = this.#tie;
+    this.#tie = first ? "" : id;
+    this.#thread = "";
+    if (first && first !== id) {
+      const key = threadKey(first, id);
+      if (Object.hasOwn(boardNow().threads ?? {}, key)) this.#thread = key;
+      else await ask({ do: "tie", a: first, b: id });
+    }
+    await this.render();
+  }
+
+  /** @this {DashboardApp} */
+  static async #onBoardThread(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
+    const key = String(target.dataset.thread);
+    this.#thread = this.#thread === key ? "" : key;
+    this.#tie = "";
+    await this.render();
+  }
+
+  /** @this {DashboardApp} */
+  static async #onBoardCut() {
+    const [a, b] = threadEnds(this.#thread);
+    this.#thread = "";
+    await ask({ do: "cut", a, b });
+    await this.render();
+  }
+
+  /** @this {DashboardApp} */
+  static #onBoardErase(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
+    void ask({ do: "erase", id: String(target.closest("[data-entry]")?.getAttribute("data-entry")) });
+  }
+
+  /** @this {DashboardApp} */
+  static async #onManage() {
+    const { openClueManager } = await import("./clue-manager.mjs");
+    const journal = this.#adventure();
+    const scenes = journal ? scenesOf(journal) : [];
+    await openClueManager(journal ? (this.#viewed(scenes, tableOn(journal, progressOf(idOf(journal))))?.n ?? null) : null);
   }
 
   /** @this {DashboardApp} */
@@ -1286,12 +1619,10 @@ export class DashboardApp extends RedrawsParts(HandlebarsApplicationMixin(Applic
   }
 
   /**
-   * @this {DashboardApp}
-   * @param {Event} _event
-   * @param {HTMLElement} target
+   * A clue no longer found, by anyone.
+   * @param {string} clue
    */
-  static async #onUnfound(_event, target) {
-    const clue = String(target.closest("[data-clue]")?.getAttribute("data-clue"));
+  async #takeBack(clue) {
     // the heroes' copies go back too, so the scene's list and the screen agree
     const world = this.#worldClue(clue);
     if (world) {
@@ -1303,29 +1634,38 @@ export class DashboardApp extends RedrawsParts(HandlebarsApplicationMixin(Applic
 }
 
 /**
- * Opens a Scene of an adventure on the screen, which runs that adventure; a Scene of none opens its settings.
+ * Shows on the screen the adventure's Scene the GM views in Foundry, and runs that adventure.
  * @param {any} scene
  */
 async function openOnScreen(scene) {
   const a = scene?.getFlag(MODULE_ID, "adventure");
-  if (!a || !adventures().some((/** @type {any} */ j) => j.id === a.journal)) return void scene?.sheet?.render({ force: true });
+  if (!a || !adventures().some((/** @type {any} */ j) => j.id === a.journal)) return;
   const app = /** @type {any} */ (foundry.applications.instances.get("sots-extras-dashboard")) ?? new DashboardApp();
   await app.runAdventure(a.journal);
   await app.showScene(Number(a.n));
 }
 
+/** A scene's place on Foundry's bar by its number: one more than a step, so that a drag to the front does not land on it, and never 0, Foundry's own start. */
+const placeOf = (/** @type {number} */ n) => (n + 1) * CONST.SORT_INTEGER_DENSITY + 1;
+
+/** @type {Set<string>} the scenes this seat is deleting: the server throws at an update of one already gone */
+const leaving = new Set();
+
 /**
- * Foundry's scene navigation lists the running adventure's scenes, and no other adventure's;
- * other scenes keep their own setting. Only the active GM writes it.
+ * Foundry's scene navigation lists the running adventure's scenes, and no other adventure's, in the
+ * story's order until the GM drags one elsewhere; other scenes keep their own setting. Only the active GM writes it.
  */
 async function curateNavigation() {
   if (!game.users?.activeGM?.isSelf) return;
   const run = running()?.id;
   const updates = /** @type {any[]} */ (game.scenes?.contents ?? [])
-    .filter((s) => s.getFlag(MODULE_ID, "adventure"))
-    .map((s) => ({ _id: s.id, navigation: s.getFlag(MODULE_ID, "adventure").journal === run, was: s.navigation }))
-    .filter((u) => u.navigation !== u.was)
-    .map(({ _id, navigation }) => ({ _id, navigation }));
+    .filter((s) => s.getFlag(MODULE_ID, "adventure") && !leaving.has(s.id))
+    .map((s) => {
+      const { journal, n } = s.getFlag(MODULE_ID, "adventure");
+      return { doc: s, _id: s.id, navigation: journal === run, navOrder: s.navOrder || placeOf(Number(n)) };
+    })
+    .filter((u) => u.navigation !== u.doc.navigation || u.navOrder !== u.doc.navOrder)
+    .map(({ _id, navigation, navOrder }) => ({ _id, navigation, navOrder }));
   if (updates.length) await /** @type {any} */ (foundry.documents.Scene).updateDocuments(updates);
 }
 
@@ -1335,12 +1675,23 @@ const screen = () => /** @type {any} */ (foundry.applications.instances.get("sot
 /** The running fight's id, or "". */
 const fightNow = () => (/** @type {any} */ (game).combat?.started ? String(/** @type {any} */ (game).combat.id) : "");
 
-/** A new adventure, run at once on its first scene. */
+/**
+ * Runs an adventure by viewing, in Foundry, the scene the table left it on: the screen follows the view.
+ * @param {string} id the adventure's journal
+ */
+async function pickAdventure(id) {
+  const journal = /** @type {any} */ (game.journal?.get(id));
+  const scenes = scenesOf(journal);
+  const { scene } = progressOf(idOf(journal));
+  const doc = game.scenes?.get((scenes.find((/** @type {any} */ x) => x.n === scene) ?? scenes[0])?.scene);
+  if (doc && !doc.isView) await doc.view();
+  else await screen()?.runAdventure(id);
+}
+
+/** A new adventure, run at once on its title scene. */
 async function beginAdventure() {
   const journal = await newAdventure();
-  if (!journal) return;
-  await screen()?.runAdventure(journal.id);
-  await screen()?.render({ force: true });
+  if (journal) await pickAdventure(journal.id);
 }
 
 /**
@@ -1350,22 +1701,23 @@ async function beginAdventure() {
 async function beginScene(id) {
   const journal = id ? game.journal?.get(id) : running();
   if (!journal) return;
-  const n = await newScene(journal);
-  await screen()?.runAdventure(journal.id);
-  await screen()?.showScene(n);
+  await (await newScene(journal)).view();
 }
 
 /** The screen's group in Foundry's scene controls. */
 const RAIL = "sotsScreen";
 
 /** What the group's first tools switch between, and their icons. */
-const VIEWS = { stage: "fa-masks-theater", map: "fa-diagram-project", canvas: "fa-map" };
+const VIEWS = { stage: "fa-masks-theater", map: "fa-diagram-project", board: "fa-thumbtack", canvas: "fa-map" };
 
 /** The group's other tools, each a drawer: the GM's, then a player's. */
 const DRAWERS = /** @type {const} */ ({
-  gm: { handouts: "fa-scroll", clues: "fa-magnifying-glass", cast: "fa-users", pages: "fa-book-open", notes: "fa-pen", tokens: "fa-coins" },
+  gm: { handouts: "fa-scroll", clues: "fa-magnifying-glass", cast: "fa-users", pages: "fa-book-open", notes: "fa-pen" },
   player: { handouts: "fa-scroll", clues: "fa-magnifying-glass", notes: "fa-pen" },
 });
+
+/** What the ghost tool does next, for everyone at the table. */
+const spiritTitle = () => s(allThere() ? "Spirit.AllBack" : "Spirit.AllIn");
 
 /**
  * The scene screen's group in Foundry's scene controls: Stage, Map and Canvas, then a toggle for each drawer.
@@ -1388,9 +1740,13 @@ function railGroup(controls) {
     tools[pane] = { name: pane, title: `SOTS-EXTRAS.Screen.Tool.${label}`, icon: `fa-solid ${icon}`, order: Object.keys(tools).length, toggle: true, active: screen()?.pane === pane, onChange: () => void screen()?.togglePane(pane) };
   }
   // the scene's own tools, after its drawers: contests and chases are the GM's to start, and every seat's to look at while one runs
-  if (contest() || (gm && contestsOffered())) tools.contest = { name: "contest", title: "SOTS-EXTRAS.Contest.Title", icon: "fa-solid fa-person-running", order: Object.keys(tools).length, button: true, onChange: () => void openContest() };
-  if (gm && betweenOffered()) tools.between = { name: "between", title: "SOTS-EXTRAS.Between.Title", icon: "fa-solid fa-bed", order: Object.keys(tools).length, button: true, onChange: () => void openBetween() };
+  for (const [kind, title, icon] of /** @type {const} */ ([["chase", "Chase", "fa-person-running"], ["race", "Race", "fa-flag-checkered"]])) {
+    if (pursuit()?.kind === kind || (gm && contestsOffered())) tools[kind] = { name: kind, title: `SOTS-EXTRAS.Pursuit.${title}`, icon: `fa-solid ${icon}`, order: Object.keys(tools).length, button: true, onChange: () => void openPursuit(kind) };
+  }
+  if (contest() || (gm && contestsOffered())) tools.contest = { name: "contest", title: "SOTS-EXTRAS.Contest.Title", icon: "fa-solid fa-scale-balanced", order: Object.keys(tools).length, button: true, onChange: () => void openContest() };
+  if (gm) tools.grants = { name: "grants", title: "SOTS-EXTRAS.Grants.Title", icon: "fa-solid fa-gift", order: Object.keys(tools).length, button: true, onChange: () => void openGrants() };
   if (gm && hazardsOffered()) tools.hazards = { name: "hazards", title: "SOTS-EXTRAS.Hazard.Title", icon: "fa-solid fa-fire", order: Object.keys(tools).length, button: true, onChange: () => void openHazards() };
+  if (gm) tools.spirit = { name: "spirit", title: spiritTitle(), icon: "fa-solid fa-ghost", order: Object.keys(tools).length, toggle: true, active: allThere(), onChange: () => void crossOver(partyHeroes(), !allThere()).then(syncRail) };
   controls[RAIL] = { name: RAIL, title: "SOTS-EXTRAS.Screen.Title", icon: "fa-solid fa-masks-theater", order: 99, visible: true, activeTool: "stage", tools, onChange: () => setTimeout(syncRail) };
 }
 
@@ -1403,8 +1759,13 @@ function syncRail() {
   for (const [name, tool] of Object.entries(/** @type {Record<string, any>} */ (rail.tools))) {
     const button = rail.element?.querySelector(`button.tool[data-tool="${name}"]`);
     if (tool.toggle) {
-      tool.active = app.pane === name;
+      tool.active = name === "spirit" ? allThere() : app.pane === name;
       button?.setAttribute("aria-pressed", String(tool.active));
+    }
+    if (name === "spirit") {
+      tool.title = spiritTitle();
+      button?.setAttribute("aria-label", tool.title);
+      button?.toggleAttribute("disabled", !partyHeroes().length);
     }
     if (name === "handouts") for (const cls of [MODULE_ID, "sots-rail-waiting"]) button?.classList.toggle(cls, Boolean(stageNow().presented && fightNow()));
   }
@@ -1416,7 +1777,6 @@ function navTools() {
   if (!game.user?.isGM || !nav) return;
   const run = running()?.id;
   const list = adventures();
-  const esc = (/** @type {unknown} */ v) => foundry.utils.escapeHTML(String(v));
   const label = (/** @type {string} */ key) => `data-tooltip="${esc(t(key))}" aria-label="${esc(t(key))}"`;
   const picker = list.length > 1 ? `<select name="adventure" aria-label="${esc(t("Adventure"))}">${list.map((/** @type {any} */ j) => `<option value="${esc(j.id)}"${j.id === run ? " selected" : ""}>${esc(j.name)}</option>`).join("")}</select>` : "";
   const html = `${picker}${run ? `<button type="button" class="ui-control icon fa-solid fa-plus" data-sots-nav="scene" ${label("NewScene")}></button>` : ""}<button type="button" class="ui-control icon fa-solid fa-book-medical" data-sots-nav="adventure" ${label("NewAdventure")}></button>`;
@@ -1427,7 +1787,7 @@ function navTools() {
   row.className = `${MODULE_ID} sots-nav-tools`;
   row.dataset.sots = html;
   row.innerHTML = html;
-  row.querySelector("select")?.addEventListener("change", (event) => void screen()?.runAdventure(/** @type {HTMLSelectElement} */ (event.target).value));
+  row.querySelector("select")?.addEventListener("change", (event) => void pickAdventure(/** @type {HTMLSelectElement} */ (event.target).value));
   row.querySelector("[data-sots-nav=scene]")?.addEventListener("click", () => void beginScene());
   row.querySelector("[data-sots-nav=adventure]")?.addEventListener("click", () => void beginAdventure());
   nav.append(row);
@@ -1442,38 +1802,64 @@ export function openScreen() {
 }
 
 export function registerDashboard() {
-  opener.open = (scene) => void openOnScreen(scene);
+  onRelay("look", (/** @type {any} */ data, /** @type {string} */ userId) => {
+    const user = game.users?.get(userId);
+    const actor = /** @type {any} */ (game.actors?.get(String(data?.hero)));
+    // a player looks only as their own hero, and never says which clue
+    if (user && actor?.testUserPermission(user, "OWNER")) return screen()?.lookFor(String(actor.id), String(data.key));
+  });
   const rerender = () => void foundry.applications.instances.get("sots-extras-dashboard")?.render();
+  registerBoard(rerender);
+  // Foundry's navigation lists the running adventure's scenes: one added to it joins them, and another adventure run brings its own
+  const curate = foundry.utils.debounce(() => void curateNavigation(), 250);
   Hooks.once("init", () => {
     // every GM's open screen follows the table's progress
     game.settings?.register(MODULE_ID, DASHBOARD, /** @type {any} */ ({ scope: "world", config: false, type: Object, default: {}, onChange: rerender }));
     // every seat's open screen follows the stage
-    game.settings?.register(MODULE_ID, STAGE, /** @type {any} */ ({ scope: "world", config: false, type: Object, default: {}, onChange: rerender }));
+    game.settings?.register(MODULE_ID, STAGE, /** @type {any} */ ({ scope: "world", config: false, type: Object, default: {}, onChange: () => { rerender(); curate(); } }));
   });
   // the screen is there from the start on every seat, as the canvas is
   Hooks.once("ready", () => {
-    void openScreen().then(toRail);
+    void openScreen().then(toRail).then(() => {
+      // a scene activated while no GM's screen was up is the table's all the same, unless the GM has since picked another adventure
+      const active = /** @type {any} */ (game.scenes?.active);
+      if (game.users?.activeGM?.isSelf && active?.getFlag(MODULE_ID, "adventure")?.journal === running()?.id) return screen()?.followActive(active);
+    });
     void curateNavigation();
   });
   // the scene controls open on the screen's own group while it is the scene
   const toRail = () => {
     if (/** @type {any} */ (globalThis).canvas?.ready && screen() && screen()?.view !== "canvas") void /** @type {any} */ (ui.controls)?.activate({ control: RAIL });
   };
-  // a scene added to an adventure, by import or by hand, joins the navigation if its adventure runs
-  const curate = foundry.utils.debounce(() => void curateNavigation(), 250);
+  // Foundry activates the first scene made in a world with none active; an adventure's is the table's only once the GM takes it there
+  Hooks.on("preCreateScene", (/** @type {any} */ scene, /** @type {any} */ data) => {
+    if (onScreen(scene) && !("active" in data)) data.active = false;
+  });
   Hooks.on("createScene", (/** @type {any} */ scene) => {
     if (onScreen(scene)) curate();
+  });
+  // scenes being deleted are left alone, and the navigation waits until the last of them is gone
+  Hooks.on("preDeleteScene", (/** @type {any} */ scene) => {
+    leaving.add(scene.id);
+    curate();
+  });
+  Hooks.on("deleteScene", (/** @type {any} */ scene) => {
+    leaving.delete(scene.id);
+    curate();
   });
   // Foundry's own Activate moves the table to an adventure's scene; the active GM records it
   Hooks.on("updateScene", (/** @type {any} */ scene, /** @type {any} */ change) => {
     if (change.active === true && onScreen(scene) && game.users?.activeGM?.isSelf) void screen()?.followActive(scene);
+    // a scene given another number moves to its place in the story
+    const n = change.flags?.[MODULE_ID]?.adventure?.n;
+    if (n !== undefined && game.users?.activeGM?.isSelf) void scene.update({ navOrder: placeOf(Number(n)) });
   });
   Hooks.on("renderSceneNavigation", navTools);
   Hooks.on("renderSceneControls", syncRail);
   // the frame's tools moving or folding move the room the screen has
   // the navigation's list slides open: the screen makes room once it has
   Hooks.on("collapseSceneNavigation", () => setTimeout(() => screen()?.refit(), 300));
-  for (const hook of ["collapseSidebar", "collapseSceneNavigation", "renderSceneNavigation", "renderSceneControls", "renderHotbar", `${MODULE_ID}.carousel`]) Hooks.on(/** @type {any} */ (hook), () => screen()?.refit());
+  for (const hook of ["collapseSidebar", "collapseSceneNavigation", "renderSceneNavigation", "renderSceneControls", "renderHotbar", `${MODULE_ID}.carousel`, `${MODULE_ID}.mini`]) Hooks.on(/** @type {any} */ (hook), () => screen()?.refit());
   // a scene opened from Foundry's navigation brings its own view: the screen for an adventure's scene, the canvas for any other
   // the GM viewing an adventure's scene that is not the table's prepares it there
   Hooks.on("canvasReady", (/** @type {any} */ canvas) => {
@@ -1485,5 +1871,5 @@ export function registerDashboard() {
   });
   Hooks.on("getSceneControlButtons", railGroup);
   // tokens shown or hidden, and the leads journal written, change what a seat sees
-  for (const hook of ["updateToken", "createToken", "deleteToken", "canvasReady", "updateJournalEntryPage", "createJournalEntryPage", "deleteJournalEntryPage", "updateCombat", "deleteCombat", "updateCombatant", "createCombatant", "targetToken", "createChatMessage", "updateActor", "updateScene"]) Hooks.on(/** @type {any} */ (hook), rerender);
+  for (const hook of ["updateToken", "createToken", "deleteToken", "canvasReady", "updateJournalEntryPage", "createJournalEntryPage", "deleteJournalEntryPage", "updateCombat", "deleteCombat", "updateCombatant", "createCombatant", "targetToken", "createChatMessage", "createActor", "updateActor", "deleteActor", "sotsExtrasParty", "updateScene", "createActiveEffect", "updateActiveEffect", "deleteActiveEffect"]) Hooks.on(/** @type {any} */ (hook), rerender);
 }

@@ -27,6 +27,12 @@ test("a disease's stage stays within the stages it has", () => {
   assert.deepEqual(affliction(item("curse", { power: 3, effect: "Hops." })).lines, [{ field: "effect", text: "Hops." }]);
 });
 
+test("what a stage takes as a scene starts comes off Health, or Morale where the item says so", () => {
+  const takes = (/** @type {string|undefined} */ diceOn) => affliction(item("disease", { stage1: "Hums.", dice: "2", diceOn }, { stage: 1 }));
+  assert.deepEqual([undefined, "", "Health", "Morale"].map((on) => takes(on).diceOn), ["health", "health", "health", "morale"]);
+  assert.equal(takes("Morale").dice, 2);
+});
+
 test("the test to resist moves a disease a stage, within the stages it has", () => {
   const sick = (/** @type {number} */ stage) => affliction(item("disease", { stage1: "Sneezing.", stage2: "Barking." }, { stage }));
   assert.deepEqual([resisted(sick(1), true), resisted(sick(1), false)], [{ stage: 0 }, { stage: 2 }]);

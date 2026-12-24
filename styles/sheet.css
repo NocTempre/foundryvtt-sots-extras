@@ -1,18 +1,30 @@
 /*
  * The hero sheet, styled after the blank character sheet: maroon rules and
  * labels on a flat pale page, boxes with one cut corner, notched banners,
- * group titles in an uncial face. Colours, fonts and shapes only; the page's
+ * group titles in the display face. Colours, fonts and shapes only; the page's
  * paper texture and the title art arrive by import (docs/IP.md).
  */
 .sots-extras.sots-hero,
 .sots-extras.sots-chat,
 .sots-extras.sots-dashboard,
+.sots-extras.sots-clue-manager,
 .sots-extras.sots-rules,
 .sots-extras.sots-reference,
-.sots-extras.sots-mini {
-  --sots-extras-ink: #6e1f17;
-  --sots-extras-ink-soft: #8d3a2f;
-  --sots-extras-talent: #c0281c;
+.sots-extras.sots-mini,
+.sots-extras.sots-refresh-stack,
+.sots-extras.sots-refresh-panel,
+.sots-extras.sots-board,
+.sots-extras.sots-fonts,
+.sots-extras.sots-best-menu,
+.sots-extras.sots-party,
+.sots-extras.sots-ability-sheet,
+.sots-extras.sots-pursuit {
+  --sots-extras-ink: var(--sots-extras-c-ink, #6c1f17);
+  --sots-extras-ink-soft: color-mix(in srgb, var(--sots-extras-ink) 85%, white);
+  --sots-extras-changed: var(--sots-extras-c-good, #535f2c);
+  --sots-extras-link: var(--sots-extras-c-link, #144356);
+  --sots-extras-link-hover: color-mix(in oklab, var(--sots-extras-link) 70%, black);
+  --sots-extras-talent: var(--sots-extras-c-talent, #0e036c);
   --sots-extras-paper: #ede6da;
   --sots-extras-paper-deep: #e2d8c7;
   --sots-extras-cream: #f8f1e4;
@@ -25,15 +37,15 @@
 /* a foe's sheet in the Adversaries chapter's wine */
 .sots-extras.sots-hero.sots-foe,
 .sots-extras.sots-chat.is-foe {
-  --sots-extras-ink: #80184e;
-  --sots-extras-ink-soft: #9a3a68;
+  --sots-extras-ink: var(--sots-extras-c-foe, #721449);
+  --sots-extras-ink-soft: color-mix(in srgb, var(--sots-extras-ink) 85%, white);
 }
 
 .sots-extras.sots-hero .window-content {
   padding: 0;
   background: var(--sots-extras-paper);
   color: var(--sots-extras-text);
-  font-family: "EB Garamond", Georgia, serif;
+  font-family: var(--sots-extras-serif);
 }
 
 .sots-extras .sots-page {
@@ -50,8 +62,8 @@
   background-blend-mode: multiply;
 }
 
-/* the mini sheet's circles start bare, as the sheet's do */
-.sots-extras.sots-mini :where(.sots-pips > button) {
+/* the small view's buttons start bare, as the sheet's do */
+.sots-extras.sots-mini :where(button) {
   all: unset;
   cursor: pointer;
 }
@@ -175,7 +187,7 @@
 }
 
 .sots-extras .sots-boxtitle {
-  font-family: "EB Garamond", Georgia, serif;
+  font-family: var(--sots-extras-serif);
   margin: 0.25rem 0 0.375rem;
   border: 0;
   font-size: 1.125rem;
@@ -189,13 +201,24 @@
   border: 0;
   background: var(--sots-extras-ink);
   color: var(--sots-extras-cream);
-  font-family: "EB Garamond", Georgia, serif;
+  font-family: var(--sots-extras-serif);
   font-size: 0.9375rem;
   font-variant: small-caps;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-align: center;
   clip-path: polygon(0 0, 100% 0, calc(100% - 0.5rem) 50%, 100% 100%, 0 100%, 0.5rem 50%);
+}
+
+/* how many of a list's lines the rules give */
+.sots-extras .sots-count {
+  margin-inline-start: 0.375rem;
+  font-variant: normal;
+  letter-spacing: normal;
+}
+
+.sots-extras .sots-short {
+  color: var(--sots-extras-health);
 }
 
 .sots-extras .sots-banner-plain {
@@ -236,6 +259,36 @@
   font-size: 1rem;
 }
 
+/* the other actors who are the same person */
+.sots-extras .sots-same {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.5rem;
+  padding: 0.1875rem 0.4375rem 0.25rem;
+  border-bottom: 1px solid var(--sots-extras-ink);
+}
+
+.sots-extras .sots-same button {
+  width: auto;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+
+.sots-extras .sots-same .sots-same-name {
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.sots-extras .sots-same .sots-same-link {
+  margin-left: auto;
+  color: var(--sots-extras-ink);
+}
+
 .sots-extras .sots-truename {
   display: grid;
   grid-template-columns: auto auto 1fr;
@@ -244,7 +297,8 @@
 }
 
 .sots-extras.sots-hero .sots-truename input[type="checkbox"],
-.sots-extras.sots-hero .sots-per-hero input[type="checkbox"] {
+.sots-extras.sots-hero .sots-per-hero input[type="checkbox"],
+.sots-extras.sots-walk .sots-walk-fields input[type="checkbox"] {
   appearance: none;
   background: var(--sots-extras-paper);
   width: 0.8125rem;
@@ -256,13 +310,16 @@
 
 .sots-extras.sots-hero .sots-truename input[type="checkbox"]::before,
 .sots-extras.sots-hero .sots-per-hero input[type="checkbox"]::before,
+.sots-extras.sots-walk .sots-walk-fields input[type="checkbox"]::before,
 .sots-extras.sots-hero .sots-truename input[type="checkbox"]::after,
-.sots-extras.sots-hero .sots-per-hero input[type="checkbox"]::after {
+.sots-extras.sots-hero .sots-per-hero input[type="checkbox"]::after,
+.sots-extras.sots-walk .sots-walk-fields input[type="checkbox"]::after {
   content: none;
 }
 
 .sots-extras.sots-hero .sots-truename input[type="checkbox"]:checked,
-.sots-extras.sots-hero .sots-per-hero input[type="checkbox"]:checked {
+.sots-extras.sots-hero .sots-per-hero input[type="checkbox"]:checked,
+.sots-extras.sots-walk .sots-walk-fields input[type="checkbox"]:checked {
   background: var(--sots-extras-ink);
 }
 
@@ -294,7 +351,7 @@
   display: block;
   padding: 0 0.4375rem;
   color: var(--sots-extras-ink);
-  font: 600 0.875rem/1.1875rem "EB Garamond", serif;
+  font: 600 0.875rem/1.1875rem var(--sots-extras-serif);
 }
 
 .sots-extras .sots-gender input:hover + .sots-gender-mark {
@@ -333,7 +390,7 @@
   flex-direction: column;
   align-items: center;
   color: #d8532c;
-  font-family: "Uncial Antiqua", "EB Garamond", serif;
+  font-family: var(--sots-extras-display);
   font-size: 1.875rem;
   line-height: 0.95;
 }
@@ -356,6 +413,99 @@
 .sots-extras .sots-best {
   flex: 1;
   padding: 0 0.4375rem 0.875rem;
+}
+
+/* the one icon best things in life have, by a result, on a board and on the sheet */
+.sots-extras.sots-best-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 1.75rem;
+  height: 1.75rem;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 1.2px solid var(--sots-extras-text, #2b1a14);
+  border-radius: 50%;
+  background: var(--sots-extras-c-uses, #6fd8ee);
+  color: var(--sots-extras-text, #2b1a14);
+  font-size: 0.875rem;
+  line-height: 1;
+  vertical-align: middle;
+}
+
+/* picked for the roll on the board */
+.sots-extras.sots-best-icon.is-on {
+  outline: 2px solid var(--sots-extras-ink);
+  outline-offset: 2px;
+}
+
+/* a use left, as a pip */
+.sots-extras .sots-pip.is-use {
+  border: 1.2px solid var(--sots-extras-text, #2b1a14);
+  background: var(--sots-extras-c-uses, #6fd8ee);
+}
+
+/* a use spent, whatever shows it: a ring with one stroke through it */
+.sots-extras.sots-best-icon.is-used,
+.sots-extras .sots-pip.is-use.is-used {
+  position: relative;
+  overflow: hidden;
+  background: none;
+}
+
+.sots-extras.sots-best-icon.is-used::after,
+.sots-extras .sots-pip.is-use.is-used::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 0;
+  border-radius: 0;
+  background: linear-gradient(to top right, transparent calc(50% - 1px), var(--sots-extras-text, #2b1a14) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px));
+}
+
+.sots-extras.sots-best-icon i {
+  margin: 0;
+}
+
+/* its menu is Foundry's, on the book's paper over a board and a card alike */
+.sots-extras.sots-best-menu {
+  border: 1px solid var(--sots-extras-ink);
+  background: var(--sots-extras-paper);
+  color: var(--sots-extras-text);
+  font-family: var(--sots-extras-serif);
+  font-size: 1rem;
+}
+
+.sots-extras.sots-best-menu .context-item {
+  color: var(--sots-extras-text);
+  text-shadow: none;
+}
+
+.sots-extras.sots-best-menu .context-item:hover {
+  background: var(--sots-extras-paper-deep);
+  color: var(--sots-extras-ink);
+}
+
+.sots-extras.sots-best-menu .context-item i {
+  color: var(--sots-extras-ink);
+}
+
+.sots-extras .sots-best .sots-boxtitle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+}
+
+.sots-extras .sots-boxtitle .sots-best-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  font-size: 0.625rem;
+}
+
+.sots-extras.sots-chat .dice-total .sots-best-icon {
+  margin-left: 0.5rem;
 }
 
 .sots-extras .sots-best-line {
@@ -435,9 +585,64 @@
   background: var(--sots-extras-dot, var(--sots-extras-ink));
 }
 
+.sots-extras .sots-pip.staged {
+  border-style: dashed;
+  border-color: var(--sots-extras-dot, var(--sots-extras-ink));
+}
+
 .sots-extras .sots-pip.spent {
   border-color: var(--sots-extras-dot, var(--sots-extras-ink));
   background: radial-gradient(circle, var(--sots-extras-dot, var(--sots-extras-ink-soft)) 0 22%, transparent 26%);
+}
+
+/* how often a special can still be used */
+.sots-extras .sots-use-dots {
+  --sots-extras-pip: 0.75rem;
+
+  display: inline-flex;
+  gap: 0.1875rem;
+  align-items: center;
+}
+
+.sots-extras .sots-use-dots .sots-pip {
+  height: var(--sots-extras-pip);
+  min-height: 0;
+  padding: 0;
+}
+
+/* held back for a price: a ring round it that stays when it is spent */
+.sots-extras .sots-pip.is-ringed {
+  margin: 0 0.25rem;
+}
+
+/* on the ::after, so a pip that is a button keeps its own outline for focus */
+.sots-extras .sots-pip.is-ringed::after {
+  position: absolute;
+  inset: -1px;
+  border-radius: 50%;
+  outline: 2px solid var(--sots-extras-ring, var(--sots-extras-ink));
+  outline-offset: 1px;
+  content: "";
+  pointer-events: none;
+}
+
+/* a row of them, ten to a line, all of one size wherever it stands */
+.sots-extras .sots-pip-row {
+  --sots-extras-pip: 0.6875rem;
+
+  display: inline-flex;
+  gap: 0.375rem;
+  align-items: center;
+}
+
+.sots-extras .sots-pip-row > span {
+  display: grid;
+  grid-template-columns: repeat(10, auto);
+  gap: 0.125rem;
+}
+
+.sots-extras .sots-pip-row.is-ringed > span {
+  gap: 0.5625rem 0;
 }
 
 .sots-extras .sots-pip.talent {
@@ -496,7 +701,7 @@
   margin: 2px 0;
   border: 0;
   color: var(--sots-extras-ink);
-  font-family: "Uncial Antiqua", "EB Garamond", serif;
+  font-family: var(--sots-extras-display);
   font-size: 1.3125rem;
   font-weight: 400;
   line-height: 1.1;
@@ -610,7 +815,7 @@
   top: calc(100% + 1px);
   left: 50%;
   color: #6b625a;
-  font: italic 400 0.875rem/1.125rem "EB Garamond", serif;
+  font: italic 400 0.875rem/1.125rem var(--sots-extras-serif);
   white-space: nowrap;
   transform: translateX(-50%);
 }
@@ -625,7 +830,7 @@
   border-radius: 0;
   background: none;
   color: var(--sots-extras-c-talent, var(--sots-extras-ink));
-  font: 600 0.9375rem/1.375rem "EB Garamond", serif;
+  font: 600 0.9375rem/1.375rem var(--sots-extras-serif);
 }
 
 /* the frame alone: the shape in the colour, and the paper a line's width inside it */
@@ -690,6 +895,10 @@
   min-height: 1.3125rem;
 }
 
+.sots-extras .sots-line-row input[type="text"] {
+  padding-inline: 0.25rem;
+}
+
 .sots-extras .sots-line-row select {
   height: 1.1875rem;
   padding: 0;
@@ -697,26 +906,7 @@
   font-size: 0.8125rem;
 }
 
-.sots-extras .sots-side .sots-banner-plain {
-  margin-top: 0.5rem;
-}
-
-.sots-extras .sots-wealth {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  padding: 0.625rem 0.4375rem 1rem;
-}
-
-.sots-extras .sots-wealth-row {
-  display: grid;
-  grid-template-columns: 4.375rem 1fr auto auto;
-  align-items: center;
-  column-gap: 0.25rem;
-}
-
 .sots-extras .sots-framed {
-  grid-column: 2 / -1;
   height: 1.625rem;
   border: 1.2px solid var(--sots-extras-ink);
   border-radius: 0.375rem;
@@ -727,93 +917,34 @@
   border-bottom: 1px solid var(--sots-extras-ink);
 }
 
+/* a way to pay a price: a pip of ink, whichever it is */
+.sots-extras .sots-walk-way input[type="radio"] {
+  flex: none;
+  width: var(--sots-extras-pip, 0.875rem);
+  height: var(--sots-extras-pip, 0.875rem);
+  margin: 0;
+  border: 1.2px solid var(--sots-extras-ink);
+  border-radius: 50%;
+  background: none;
+  appearance: none;
+}
+
+.sots-extras .sots-walk-way input[type="radio"]::before,
+.sots-extras .sots-walk-way input[type="radio"]::after {
+  content: none;
+}
+
+.sots-extras .sots-walk-way input[type="radio"]:checked {
+  background: var(--sots-extras-ink);
+}
+
 /* The foe sheet: the hero sheet's page, boxes and banners */
 
-/* the card: a magenta stat head, the stat text under it, the figure standing beside, as the book lays a foe out */
-.sots-extras .sots-foe-top {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 13.125rem;
-  gap: 0.75rem;
-  align-items: start;
-  min-height: 11.875rem;
-}
 
-.sots-extras .sots-foe-stat {
-  display: grid;
-  gap: 0.375rem;
-  padding-top: 0.375rem;
-}
-
-.sots-extras .sots-foe-head {
-  display: grid;
-  padding: 0.375rem 0.75rem 0.4375rem;
-  background: #c21e6c;
-}
-
-.sots-extras .sots-foe-head input {
-  height: auto;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: #fff8f2;
-  font-family: "EB Garamond", serif;
-  font-size: 1.4375rem;
-}
-
-.sots-extras .sots-foe-head input.sots-foe-tagline {
-  font-size: 0.9375rem;
-  font-style: italic;
-}
-
-.sots-extras .sots-foe-head input::placeholder {
-  color: #fff8f2;
-  opacity: 0.6;
-}
-
-.sots-extras .sots-foe-block {
-  display: grid;
-  gap: 2px;
-  padding: 0.375rem 0.75rem;
-  background: var(--sots-extras-cream);
-}
-
-
-.sots-extras .sots-foe-figure {
-  display: block;
-  height: 13.125rem;
-  margin: -0.625rem 0 0;
-  padding: 0;
-  border: 0;
-  background: none;
-}
-
-.sots-extras .sots-foe-figure img {
-  width: 100%;
-  height: 100%;
-  border: 0;
-  object-fit: contain;
-  object-position: bottom center;
-}
-
-.sots-extras .sots-counter,
-.sots-extras .sots-foe-misc {
+.sots-extras .sots-counter {
   display: flex;
   align-items: center;
   gap: 0.3125rem;
-}
-
-.sots-extras .sots-foe-attacks {
-  display: grid;
-  gap: 0.25rem;
-  padding: 0.375rem 0.5rem 0.875rem;
-}
-
-.sots-extras .sots-foe-attack {
-  display: grid;
-  grid-template-columns: 5.75rem 1.125rem auto auto auto 1fr auto auto;
-  align-items: center;
-  column-gap: 0.75rem;
-  min-height: 1.75rem;
 }
 
 /* A field labelled in the sheet's own type, not small print */
@@ -832,11 +963,6 @@
   border-bottom: 1px solid var(--sots-extras-ink);
   font-size: 0.9375rem;
   text-align: center;
-}
-
-.sots-extras .sots-foe-misc {
-  gap: 1.5rem;
-  padding-top: 0.25rem;
 }
 
 /* Lists the player grows and shrinks, and the X / Y after a row of circles */
@@ -903,6 +1029,103 @@
   top: 50%;
   right: -0.5625rem;
   transform: translateY(-50%);
+}
+
+/* the one token: a pip large enough for a number or a picture, flat and round, in the colour of what it stands for; grey where nothing gives it one. The number is dark on a pale colour */
+.sots-extras .sots-coin {
+  --sots-extras-coin: #6b5f52;
+  --sots-extras-coin-size: 1.375rem;
+
+  box-sizing: border-box;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--sots-extras-coin-size);
+  height: var(--sots-extras-coin-size);
+  border-radius: 50%;
+  background: var(--sots-extras-coin);
+  color: oklch(from var(--sots-extras-coin) clamp(0.2, (0.62 - l) * 1000, 0.97) 0.01 80deg);
+  font: 700 calc(var(--sots-extras-coin-size) * 0.6) / 1 var(--sots-extras-serif);
+  font-variant-numeric: lining-nums;
+  text-shadow: none;
+}
+
+/* the place of a token that isn't there */
+.sots-extras .sots-coin.is-gone {
+  border: 1.2px dashed var(--sots-extras-coin);
+  background: none;
+}
+
+.sots-extras .sots-coin img {
+  width: 60%;
+  height: 60%;
+  border: 0;
+  object-fit: contain;
+}
+
+/* what is in effect, a token each on one line */
+.sots-extras .sots-in-effect {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: 0.25rem 0.5rem;
+  align-items: center;
+}
+
+.sots-extras .sots-effect {
+  position: relative;
+  display: inline-flex;
+  gap: 0.375rem;
+  align-items: center;
+  padding: 0 1.5rem 0 0.25rem;
+  border: 1px solid color-mix(in srgb, var(--sots-extras-ink) 40%, transparent);
+}
+
+.sots-extras .sots-effect input[type="number"] {
+  width: 2rem;
+  height: 1.375rem;
+  text-align: center;
+}
+
+.sots-extras .sots-effect em {
+  font-size: 0.8125rem;
+  opacity: 0.8;
+}
+
+.sots-extras .sots-effect .sots-remove {
+  position: absolute;
+  right: 0.125rem;
+  width: 1.25rem;
+  min-width: 0;
+  height: 1.25rem;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  visibility: visible;
+}
+
+/* the + is the list itself: its words show once it opens */
+.sots-extras .sots-effect-add {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 1.375rem;
+  height: 1.375rem;
+  color: var(--sots-extras-ink);
+}
+
+.sots-extras .sots-effect-add select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.sots-extras .sots-effect-add:focus-within {
+  outline: 2px solid var(--sots-extras-ink);
 }
 
 .sots-extras .sots-remove:focus-visible,
@@ -985,7 +1208,7 @@
   padding: 0 0.25rem;
   border-radius: 0.5rem;
   color: var(--sots-extras-text);
-  font-family: "EB Garamond", Georgia, serif;
+  font-family: var(--sots-extras-serif);
   font-variant-numeric: lining-nums tabular-nums;
   font-size: 0.8125rem;
 }
@@ -993,6 +1216,22 @@
 .sots-extras .sots-tag.on {
   background: var(--sots-extras-ink);
   color: var(--sots-extras-cream);
+}
+
+/* what the hero's Sorcery hurts, over their Spheres */
+.sots-extras .sots-sorcery-hurts {
+  display: flex;
+  align-items: baseline;
+  gap: 0.375rem;
+}
+
+.sots-extras .sots-sorcery-hurts > input {
+  flex: 1;
+  min-width: 0;
+}
+
+.sots-extras .sots-sorcery-free {
+  margin-inline-start: auto;
 }
 
 /* Health and Morale tracks, Thresholds, Armor and Grit */
@@ -1027,15 +1266,11 @@
   height: 1.0625rem;
   border: 1px solid var(--sots-extras-dot, var(--sots-extras-ink));
   border-radius: 50%;
-  color: var(--sots-extras-dot, #4d6b3a);
-  font-family: "EB Garamond", Georgia, serif;
+  color: var(--sots-extras-dot, var(--sots-extras-ink));
+  font-family: var(--sots-extras-serif);
   font-variant-numeric: lining-nums tabular-nums;
   font-size: 0.75rem;
   letter-spacing: -0.04em;
-}
-
-.sots-extras .sots-tpip.below {
-  color: var(--sots-extras-talent);
 }
 
 .sots-extras .sots-tpip.max {
@@ -1088,7 +1323,7 @@
 
 .sots-extras .sots-mini {
   color: var(--sots-extras-text);
-  font-family: "EB Garamond", Georgia, serif;
+  font-family: var(--sots-extras-serif);
   font-variant-numeric: lining-nums tabular-nums;
   font-size: 0.8125rem;
   text-align: center;
@@ -1116,7 +1351,7 @@
   border-radius: 0;
   background: var(--sots-extras-paper);
   color: var(--sots-extras-text);
-  font-family: "EB Garamond", Georgia, serif;
+  font-family: var(--sots-extras-serif);
   font-size: 0.9375rem;
 }
 
@@ -1256,7 +1491,7 @@
 }
 
 .sots-extras .sots-card-target .is-hit {
-  color: #3d6b2f;
+  color: var(--sots-extras-c-good, #535f2c);
   font-weight: 600;
 }
 
@@ -1337,6 +1572,16 @@
   max-width: 8em;
 }
 
+.sots-extras.sots-roll-dialog .window-content {
+  min-width: 25rem;
+  font-family: var(--sots-extras-serif);
+}
+
+/* a card the module writes into a message of Foundry's own */
+.sots-extras:where(.chat-message *) {
+  font-family: var(--sots-extras-serif);
+}
+
 .sots-extras .sots-cell .sots-origin {
   width: max-content;
   height: 1.25rem;
@@ -1349,7 +1594,7 @@
 }
 
 .sots-extras .sots-group .sots-name {
-  font-size: 0.9375rem;
+  font-size: var(--sots-extras-narrow);
   letter-spacing: -0.01em;
 }
 
@@ -1461,6 +1706,9 @@
 
 /* The importer: a shelf of books, then four steps on the warm page under a night band */
 .sots-extras.sots-importer {
+  --sots-extras-link: var(--sots-extras-c-link, #144356);
+  --sots-extras-link-hover: color-mix(in oklab, var(--sots-extras-link) 70%, black);
+
   background: #e4ddd1;
   color: #2b2622;
 }
@@ -1468,7 +1716,7 @@
 .sots-extras.sots-importer .sots-importer-body {
   display: grid;
   gap: 0.625rem;
-  font-family: "EB Garamond", serif;
+  font-family: var(--sots-extras-serif);
 }
 
 .sots-extras.sots-importer .sots-importer-band {
@@ -1485,7 +1733,7 @@
   margin: 0;
   border: 0;
   color: inherit;
-  font-family: "Uncial Antiqua", serif;
+  font-family: var(--sots-extras-display);
   font-size: 1.1875rem;
 }
 
@@ -1510,7 +1758,7 @@
   height: 6.5rem;
   background: #22234a;
   color: #f3ece0;
-  font-family: "Uncial Antiqua", serif;
+  font-family: var(--sots-extras-display);
   font-size: 0.9375rem;
 }
 
@@ -1538,7 +1786,7 @@
 }
 
 .sots-extras.sots-importer .sots-importer-when {
-  color: #4f5a27;
+  color: var(--sots-extras-c-good, #535f2c);
 }
 
 .sots-extras.sots-importer .sots-importer-go,
@@ -1552,7 +1800,7 @@
 
 .sots-extras.sots-importer .sots-importer-go {
   border: 0;
-  background: #4f5a27;
+  background: var(--sots-extras-c-good, #535f2c);
   color: #f3ece0;
 }
 
@@ -1567,12 +1815,12 @@
 
 .sots-extras.sots-importer .sots-importer-buy {
   padding: 1px 0.625rem;
-  border: 1px solid #4f5a27;
-  color: #4f5a27;
+  border: 1px solid var(--sots-extras-c-good, #535f2c);
+  color: var(--sots-extras-c-good, #535f2c);
 }
 
 .sots-extras.sots-importer .sots-importer-buy:hover {
-  background: #4f5a27;
+  background: var(--sots-extras-c-good, #535f2c);
   color: #f3ece0;
   text-shadow: none;
 }
@@ -1646,7 +1894,7 @@
 }
 
 .sots-extras.sots-importer .sots-importer-steps .is-on {
-  background: #4f5a27;
+  background: var(--sots-extras-c-good, #535f2c);
   color: #f3ece0;
 }
 
@@ -1674,7 +1922,7 @@
   padding: 2px 0.5rem;
   background: var(--sots-extras-group);
   color: #f3ece0;
-  font-family: "Uncial Antiqua", serif;
+  font-family: var(--sots-extras-display);
   font-size: 0.875rem;
 }
 
@@ -1757,10 +2005,13 @@
 
 .sots-extras.sots-importer .sots-importer-box {
   position: absolute;
-  border: 2px solid #e9a03b;
+  border: 2px solid var(--sots-extras-focus, #b0650a);
 }
 
 .sots-extras.sots-importer .sots-importer-page figcaption {
+  --sots-extras-link: color-mix(in oklab, var(--sots-extras-c-link, #144356) 40%, white);
+  --sots-extras-link-hover: color-mix(in oklab, var(--sots-extras-c-link, #144356) 30%, white);
+
   padding: 0.1875rem 0.5rem;
   color: #f3ece0;
   font-size: 0.8125rem;
@@ -1773,6 +2024,12 @@
   overflow-y: auto;
   padding: 0.375rem;
   background: #f8f5ee;
+}
+
+.sots-extras.sots-importer .sots-importer-reading {
+  display: grid;
+  gap: 0.125rem;
+  font-size: 0.8125rem;
 }
 
 .sots-extras.sots-importer .sots-importer-lands img {
@@ -1790,6 +2047,17 @@
   padding-left: 1.125rem;
 }
 
+.sots-extras.sots-importer .sots-importer-heading {
+  margin: 0;
+  color: var(--sots-extras-ink);
+}
+
+.sots-extras.sots-importer .sots-importer-results .content-link {
+  border-color: currentcolor;
+  background: none;
+  color: var(--sots-extras-ink);
+}
+
 .sots-extras.sots-importer .sots-importer-misses {
   opacity: 0.7;
   font-style: italic;
@@ -1801,9 +2069,19 @@
 
 .sots-extras .sots-band-card [data-sots-stable],
 .sots-extras .sots-band-card [data-sots-bleed],
-.sots-extras .sots-band-card [data-sots-broken] {
+.sots-extras .sots-band-card [data-sots-broken],
+.sots-extras .sots-band-card [data-sots-ending],
+.sots-extras .sots-band-card [data-sots-weave] {
   width: 100%;
   margin-top: 0.25rem;
+}
+
+.sots-extras .sots-ending-who {
+  display: grid;
+}
+
+.sots-extras [data-sots-ending-n] {
+  width: 4rem;
 }
 
 .sots-extras .sots-corruption-card [data-sots-corruption],
@@ -1812,12 +2090,6 @@
 .sots-extras .sots-corruption-card [data-sots-curse] {
   width: 100%;
   margin-top: 0.25rem;
-}
-
-.sots-extras .sots-party .sots-claim {
-  width: auto;
-  padding: 0 0.375rem;
-  font-size: 0.8em;
 }
 
 .sots-extras .sots-specials {
@@ -1831,14 +2103,9 @@
   gap: 0.375rem;
 }
 
-.sots-extras .sots-special-use {
-  flex: none;
-  width: 1.5rem;
-}
-
 .sots-extras .sots-special-name {
   flex: 0 1 14ch;
-  font-family: "EB Garamond", serif;
+  font-family: var(--sots-extras-serif);
   font-style: italic;
 }
 
@@ -1861,13 +2128,7 @@
   font-style: italic;
 }
 
-.sots-extras .sots-roll-level {
-  margin: -2px 0 0.25rem;
-  text-align: right;
-  font-style: italic;
-}
-
-.sots-extras .sots-roll-level:empty {
+.sots-extras .sots-roll-met:empty {
   display: none;
 }
 
@@ -1885,6 +2146,34 @@
 
 .sots-extras .sots-track-floor [type="number"] {
   width: 3em;
+}
+
+/* the hero's row is one line, whatever the sheet's width */
+.sots-extras.sots-hero:not(.sots-foe) .sots-trackbox {
+  container-type: inline-size;
+}
+
+.sots-extras.sots-hero:not(.sots-foe) .sots-track-floor {
+  gap: 0.25rem;
+  margin-left: 0.25rem;
+}
+
+.sots-extras.sots-hero:not(.sots-foe) .sots-track-floor [type="number"] {
+  width: 3ch;
+  height: 1.0625rem;
+  padding: 0;
+  border-bottom: 1px solid var(--sots-extras-ink);
+  text-align: center;
+}
+
+@container (width < 44rem) {
+  .sots-extras.sots-hero:not(.sots-foe) .sots-track-floor {
+    margin-left: 0;
+  }
+
+  .sots-extras.sots-hero:not(.sots-foe) .sots-track-floor span {
+    display: none;
+  }
 }
 
 /* an ability's note, hovered on the sheet */
@@ -1920,7 +2209,7 @@
   gap: 0.5rem;
   height: 100%;
   padding: 0 0.25rem 0.25rem;
-  font-family: "EB Garamond", serif;
+  font-family: var(--sots-extras-serif);
 }
 
 .sots-extras.sots-picker .sots-picker-band {
@@ -1938,7 +2227,7 @@
   margin: 0;
   border: 0;
   color: inherit;
-  font-family: "Uncial Antiqua", serif;
+  font-family: var(--sots-extras-display);
   font-size: 1.1875rem;
 }
 
@@ -1996,7 +2285,7 @@
 }
 
 .sots-extras.sots-picker .sots-picker-thumb.is-on {
-  outline-color: #e9a03b;
+  outline-color: var(--sots-extras-focus, #b0650a);
 }
 
 .sots-extras.sots-picker .sots-picker-thumb:focus-visible {
@@ -2039,7 +2328,7 @@
 
 .sots-extras.sots-picker .sots-crop-box {
   position: absolute;
-  border: 2px solid #e9a03b;
+  border: 2px solid var(--sots-extras-focus, #b0650a);
   box-shadow: 0 0 0 624.9375rem rgb(20 16 12 / 60%);
   cursor: move;
   touch-action: none;
@@ -2083,7 +2372,7 @@
 .sots-extras.sots-picker .sots-picker-use {
   margin-left: auto;
   border: 0;
-  background: #4f5a27;
+  background: var(--sots-extras-c-good, #535f2c);
   color: #f3ece0;
   font-size: 1rem;
 }
@@ -2146,84 +2435,17 @@
   display: none;
 }
 
-/* the mini sheet above the hotbar, for the selected hero's token */
-.sots-extras.sots-mini {
-  display: flex;
-  position: fixed;
-  z-index: 70;
-  gap: 0.5rem;
-  width: 35rem;
-  padding: 0.375rem 0.5rem 0.375rem 0.375rem;
-  border: 1.5px solid #6e1f17;
-  background: #ede6da;
-  color: #2b1a14;
-  font-family: "EB Garamond", serif;
-  pointer-events: auto;
+/* the shades of a track's bands, a row each in the GM's colour table */
+.sots-extras [data-shades="health"] {
+  --sots-extras-dot-1: var(--sots-extras-c-health1);
+  --sots-extras-dot-2: var(--sots-extras-c-health2);
+  --sots-extras-dot-3: var(--sots-extras-c-health3);
 }
 
-.sots-extras.sots-mini .sots-mini-btn {
-  width: auto;
-  height: auto;
-  min-height: 1.5rem;
-  padding: 0 0.375rem;
-  border: 1px solid #b7ab97;
-  border-radius: 0;
-  background: #f8f1e4;
-  color: inherit;
-  line-height: 1.375rem;
-}
-
-.sots-extras.sots-mini .sots-mini-btn:focus-visible {
-  outline: 2px solid #6e1f17;
-}
-
-.sots-extras.sots-mini .sots-mini-face {
-  flex: none;
-  padding: 0;
-  border: 0;
-}
-
-.sots-extras.sots-mini .sots-mini-img {
-  width: 4rem;
-  height: 4rem;
-  border: 0;
-  object-fit: cover;
-}
-
-.sots-extras.sots-mini h3 {
-  margin: 0;
-  border: 0;
-  color: #6e1f17;
-  font-size: 1rem;
-}
-
-.sots-extras.sots-mini .sots-mini-body {
-  flex: 1;
-  min-width: 0;
-}
-
-/* Health and Morale, each with its steps and its band's name */
-.sots-extras.sots-mini .sots-mini-tracks {
-  display: grid;
-  grid-template-columns: 4.2em auto 1fr auto 6.5em;
-  gap: 0.1875rem 0.25rem;
-  align-items: center;
-}
-
-.sots-extras.sots-mini .sots-mini-track {
-  display: contents;
-}
-
-.sots-extras.sots-mini .sots-mini-name {
-  font-size: 0.875rem;
-}
-
-.sots-extras.sots-mini .is-health .sots-mini-name {
-  color: #8c2d25;
-}
-
-.sots-extras.sots-mini .is-morale .sots-mini-name {
-  color: #3156a6;
+.sots-extras [data-shades="morale"] {
+  --sots-extras-dot-1: var(--sots-extras-c-morale1);
+  --sots-extras-dot-2: var(--sots-extras-c-morale2);
+  --sots-extras-dot-3: var(--sots-extras-c-morale3);
 }
 
 /* the quick views' tracks: a bubble a point, the last one larger with the number; below 0 they stack in the bands' darkening shades */
@@ -2246,15 +2468,15 @@
 }
 
 .sots-extras .sots-bubble[data-band="1"] {
-  --sots-extras-shade: color-mix(in srgb, var(--sots-extras-dot, var(--sots-extras-ink)) 72%, black);
+  --sots-extras-shade: var(--sots-extras-dot-1, color-mix(in srgb, var(--sots-extras-dot, var(--sots-extras-ink)) 72%, black));
 }
 
 .sots-extras .sots-bubble[data-band="2"] {
-  --sots-extras-shade: color-mix(in srgb, var(--sots-extras-dot, var(--sots-extras-ink)) 46%, black);
+  --sots-extras-shade: var(--sots-extras-dot-2, color-mix(in srgb, var(--sots-extras-dot, var(--sots-extras-ink)) 46%, black));
 }
 
 .sots-extras .sots-bubble[data-band="3"] {
-  --sots-extras-shade: color-mix(in srgb, var(--sots-extras-dot, var(--sots-extras-ink)) 20%, black);
+  --sots-extras-shade: var(--sots-extras-dot-3, color-mix(in srgb, var(--sots-extras-dot, var(--sots-extras-ink)) 20%, black));
 }
 
 .sots-extras .sots-bubble.is-last {
@@ -2263,7 +2485,7 @@
   width: 1.375rem;
   height: 1.375rem;
   color: var(--sots-extras-cream);
-  font: 700 0.875rem/1 "EB Garamond", Georgia, serif;
+  font: 700 0.875rem/1 var(--sots-extras-serif);
   letter-spacing: -0.04em;
   font-variant-numeric: lining-nums tabular-nums;
 }
@@ -2271,33 +2493,6 @@
 .sots-extras .sots-bubble.is-empty {
   background: none;
   color: var(--sots-extras-dot, var(--sots-extras-ink));
-}
-
-.sots-extras.sots-mini .sots-mini-band {
-  overflow: hidden;
-  font-size: 0.8125rem;
-  font-style: italic;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.sots-extras.sots-mini .sots-mini-general {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 0.1875rem 0.5rem;
-  align-items: center;
-  margin: 0.25rem 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-/* each trained ability a line: its button, then its circles, as the sheet draws them */
-.sots-extras.sots-mini .sots-mini-general li {
-  display: contents;
-}
-
-.sots-extras.sots-mini .sots-mini-general .sots-pips {
-  flex-wrap: wrap;
 }
 
 /* A clue's sheet: the warm page under a night band, the GM's part on wine */
@@ -2309,7 +2504,7 @@
 .sots-extras.sots-clue .sots-clue-body {
   display: grid;
   gap: 0.5rem;
-  font-family: "EB Garamond", serif;
+  font-family: var(--sots-extras-serif);
 }
 
 .sots-extras.sots-clue .sots-clue-band {
@@ -2344,7 +2539,7 @@
   border-radius: 0;
   background: #f8f5ee;
   color: #2b2622;
-  font-family: "EB Garamond", serif;
+  font-family: var(--sots-extras-serif);
   font-size: 0.9375rem;
 }
 
@@ -2355,11 +2550,11 @@
 }
 
 .sots-extras.sots-clue .sots-clue-field.is-gm span {
-  color: #80184e;
+  color: var(--sots-extras-c-foe, #721449);
 }
 
 .sots-extras.sots-clue .sots-clue-field.is-gm textarea {
-  border-left: 0.1875rem solid #80184e;
+  border-left: 0.1875rem solid var(--sots-extras-c-foe, #721449);
 }
 
 .sots-extras.sots-clue .sots-clue-who,
@@ -2382,15 +2577,6 @@
   height: auto;
 }
 
-.sots-extras.sots-scene-map [data-sots-scene][role="button"] {
-  cursor: pointer;
-}
-
-.sots-extras.sots-scene-map [data-sots-scene][role="button"]:hover rect,
-.sots-extras.sots-scene-map [data-sots-scene][role="button"]:focus-visible rect {
-  fill: #f3ece0;
-}
-
 /* A turn card: a wine band naming who acts, then whom it passes to */
 .sots-extras.sots-chat-pass {
   padding: 0;
@@ -2401,13 +2587,13 @@
 
 .sots-extras.sots-chat-pass .message-header {
   padding: 0.1875rem 0.5rem;
-  background: #80184e;
+  background: var(--sots-extras-c-foe, #721449);
   color: #f3ece0;
 }
 
 .sots-extras.sots-chat-pass .message-header .message-sender {
   color: inherit;
-  font-family: "Uncial Antiqua", serif;
+  font-family: var(--sots-extras-display);
   font-size: 0.875rem;
 }
 
@@ -2418,7 +2604,7 @@
 
 .sots-extras.sots-chat-pass .message-content {
   padding: 0.25rem 0.5rem 0.375rem;
-  font-family: "EB Garamond", serif;
+  font-family: var(--sots-extras-serif);
   font-size: 0.875rem;
 }
 
@@ -2435,13 +2621,16 @@
 .sots-extras.sots-chat-pass .sots-pass-to button {
   flex: 0 0 auto;
   width: auto;
+  max-width: 100%;
+  height: auto;
   min-height: 0;
   padding: 1px 0.5rem;
   border: 0;
   border-radius: 0;
   background: #36424c;
+  white-space: normal;
   color: #f3ece0;
-  font-family: "EB Garamond", serif;
+  font-family: var(--sots-extras-serif);
   font-size: 0.875rem;
   line-height: 1.25rem;
 }
@@ -2498,7 +2687,7 @@
   border-radius: 0.25rem 0.25rem 0 0;
   background: var(--sots-extras-paper-deep);
   color: var(--sots-extras-ink);
-  font-family: "EB Garamond", Georgia, serif;
+  font-family: var(--sots-extras-serif);
   font-size: 1rem;
   font-variant: small-caps;
   font-weight: 600;
@@ -2515,18 +2704,18 @@
   color: var(--sots-extras-cream);
 }
 
-.sots-extras .sots-tabs a:focus-visible,
-.sots-extras .sots-mini-toggle:focus-visible {
-  outline: 2px solid var(--sots-extras-focus);
-}
-
-.sots-extras .sots-page .sots-mini-toggle {
+.sots-extras .sots-mini-toggle {
   width: 1.375rem;
   height: 1.375rem;
   margin-bottom: 2px;
   border: 1px solid var(--sots-extras-ink);
   color: var(--sots-extras-ink);
   text-align: center;
+}
+
+.sots-extras .sots-tabs a:focus-visible,
+.sots-extras .sots-mini-toggle:focus-visible {
+  outline: 2px solid var(--sots-extras-focus);
 }
 
 .sots-extras .sots-tabs-body {
@@ -2587,11 +2776,30 @@
   order: 5;
 }
 
-.sots-extras.sots-hero.is-full .sots-tab.is-journal > * {
+.sots-extras.sots-hero.is-full .sots-tab.is-lifestyle > * {
   order: 6;
 }
 
-/* The mini view: portrait, Health and Morale as the fight shows them, what can still be spent */
+.sots-extras.sots-hero.is-full .sots-tab.is-journal > * {
+  order: 7;
+}
+
+/* The small view of a hero: over the hotbar for the selected token, and as the shrunk sheet */
+.sots-extras.sots-mini {
+  position: fixed;
+  z-index: 70;
+  box-sizing: border-box;
+  width: 47.5rem;
+  max-width: 100vw;
+  transform-origin: 0 100%;
+  padding: 0.5rem 0.625rem;
+  border: 1.5px solid var(--sots-extras-ink);
+  background: var(--sots-extras-paper);
+  color: var(--sots-extras-text);
+  font-family: var(--sots-extras-serif);
+  pointer-events: auto;
+}
+
 .sots-extras.sots-hero.is-mini .sots-page {
   padding: 0.5rem 0.625rem;
 }
@@ -2603,77 +2811,142 @@
 
 .sots-extras .sots-mini-head {
   display: grid;
-  grid-template-columns: auto 4rem 1fr;
+  grid-template-columns: 4rem 1fr auto;
   gap: 0.5rem;
   align-items: start;
 }
 
-.sots-extras.sots-hero .sots-mini-head .sots-portrait-img img {
+.sots-extras .sots-mini-img {
   width: 4rem;
   height: 4rem;
+  border: 0;
   object-fit: cover;
   object-position: top;
 }
 
-.sots-extras .sots-mini-who {
-  display: grid;
-  gap: 0.25rem;
-}
-
 .sots-extras .sots-mini-heroname {
-  font-family: "Uncial Antiqua", "EB Garamond", serif;
+  font-family: var(--sots-extras-display);
   font-size: 1.0625rem;
+  line-height: 1.1;
 }
 
-/* the small view's two tracks, a line each */
-.sots-extras .sots-fight-tracks {
+/* a track a line: its name, the band it is in, its steps, then its bubbles */
+.sots-extras .sots-mini-tracks {
   display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 0.125rem 0.375rem;
+  grid-template-columns: max-content max-content auto auto 1fr;
+  gap: 0.1875rem 0.375rem;
   align-items: center;
-  font-size: 0.8125rem;
+  margin-top: 0.1875rem;
+  font-size: 0.875rem;
 }
 
-.sots-extras .sots-mini-trackcell {
+.sots-extras .sots-mini-track {
   display: contents;
 }
 
-.sots-extras .sots-fight-tracks .sots-bubbles {
+.sots-extras .sots-mini-name {
+  color: var(--sots-extras-dot, inherit);
+}
+
+/* as wide as the longest of the bands' names, so the steps hold still when the band changes */
+.sots-extras .sots-mini-band {
+  display: grid;
+  font-style: italic;
+  white-space: nowrap;
+}
+
+.sots-extras .sots-mini-word {
+  grid-area: 1 / 1;
+}
+
+.sots-extras .sots-mini-word[aria-hidden] {
+  visibility: hidden;
+}
+
+.sots-extras .sots-mini-step {
+  box-sizing: border-box;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 1px solid var(--sots-extras-ink);
+  color: var(--sots-extras-ink);
+  font-weight: 700;
+  line-height: 1.125rem;
+  text-align: center;
+}
+
+.sots-extras .sots-mini-tracks .sots-bubbles {
   gap: 1px;
 }
 
-.sots-extras .sots-mini-abilities {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 0.75rem;
-  margin: 0;
-  padding: 0.25rem 0 0;
+/* what the hero is trained in: Investigative on the left, General on the right with each Talent beside its ability */
+.sots-extras .sots-mini-cols {
+  display: grid;
+  grid-template-columns: 13.5rem minmax(0, 1fr);
+  gap: 1rem;
+  padding-top: 0.375rem;
   border-top: 1px solid var(--sots-extras-paper-deep);
+}
+
+.sots-extras .sots-mini-trained {
+  display: grid;
+  gap: 0.1875rem 0.5rem;
+  align-content: start;
+  align-items: center;
+  margin: 0;
+  padding: 0;
   list-style: none;
 }
 
-/* a trained ability a line: its name, then a circle for each point of rating, filled while unspent */
-.sots-extras .sots-mini-trained {
+.sots-extras .sots-mini-trained.is-investigative {
+  grid-template-columns: 9.375rem 1fr;
+}
+
+.sots-extras .sots-mini-trained.is-general {
+  grid-template-columns: 6.5rem 9.5rem auto minmax(0, 1fr);
+  padding-left: 0.75rem;
+  border-left: 1px solid var(--sots-extras-paper-deep);
+}
+
+.sots-extras .sots-mini-row {
   display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 0.1875rem 0.625rem;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   align-items: center;
+  min-height: 1.1875rem;
+  margin: 0;
 }
 
-.sots-extras.sots-hero .sots-mini-trained li {
-  display: contents;
+.sots-extras .sots-mini-ability {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.sots-extras.sots-hero .sots-mini-trained .sots-pips {
+.sots-extras .sots-mini-trained .sots-pips {
   display: flex;
   flex-wrap: wrap;
   gap: 0.1875rem;
 }
 
-.sots-extras .sots-mini-abilities button[data-action="talent"] {
-  padding: 0 0.375rem;
+.sots-extras .sots-mini-plan .sots-plan {
+  margin: 0;
+}
+
+.sots-extras .sots-mini-talent {
+  overflow: hidden;
+  justify-self: start;
+  max-width: 100%;
+  padding: 0 0.4375rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.0625rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sots-extras button.sots-mini-talent {
   border: 1px solid var(--sots-extras-ink);
-  font-size: 0.8125rem;
+  color: var(--sots-extras-ink);
 }
 
 /* Token buckets: the party's and the hero's own, each a count against its most */
@@ -2778,9 +3051,101 @@
   gap: 0.25rem;
 }
 
+/* an attack's or a special's window: the book's paper, its fields light with a border in the ink */
+.sots-extras.sots-ability-sheet {
+  background: var(--sots-extras-paper);
+  color: var(--sots-extras-text);
+}
+
+.sots-extras.sots-clue.sots-ability-sheet .sots-clue-band {
+  background: var(--sots-extras-ink);
+  color: var(--sots-extras-cream);
+}
+
+.sots-extras.sots-ability-sheet:has(.sots-special-costs) .sots-clue-band {
+  background: var(--sots-extras-c-foe, #721449);
+}
+
+.sots-extras.sots-clue.sots-ability-sheet .sots-special-costs label > span,
+.sots-extras.sots-clue.sots-ability-sheet .sots-clue-field > span:first-child {
+  color: var(--sots-extras-ink);
+}
+
+.sots-extras.sots-clue.sots-ability-sheet .sots-clue-body select,
+.sots-extras.sots-clue.sots-ability-sheet .sots-clue-field input,
+.sots-extras.sots-clue.sots-ability-sheet .sots-clue-field textarea,
+.sots-extras.sots-clue.sots-ability-sheet .sots-special-costs input {
+  border: 1px solid var(--sots-extras-ink);
+  border-radius: 3px;
+  background: var(--sots-extras-cream);
+  color: var(--sots-extras-text);
+  font-family: var(--sots-extras-serif);
+  font-size: 0.9375rem;
+}
+
 .sots-extras.sots-ability-sheet .sots-special-hint {
   font-style: italic;
   opacity: 0.8;
+}
+
+/* a special's price and uses, and the list of what it does */
+.sots-extras.sots-ability-sheet .sots-special-costs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem 0.625rem;
+  align-items: center;
+}
+
+.sots-extras.sots-ability-sheet .sots-special-costs label {
+  display: inline-flex;
+  gap: 0.375rem;
+  align-items: center;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.sots-extras.sots-clue.sots-ability-sheet .sots-special-costs input {
+  width: 3rem;
+  text-align: center;
+}
+
+.sots-extras.sots-clue.sots-ability-sheet .sots-special-costs select {
+  width: auto;
+}
+
+.sots-extras.sots-ability-sheet .sots-does-row {
+  display: grid;
+  grid-template-columns: 0.75rem minmax(0, 1fr) 3rem 9rem 1.25rem;
+  gap: 0.375rem;
+  align-items: center;
+  padding-bottom: 0.25rem;
+  border-bottom: 1px solid var(--sots-extras-paper-deep);
+}
+
+.sots-extras.sots-clue.sots-ability-sheet .sots-does-row input {
+  text-align: center;
+}
+
+.sots-extras.sots-ability-sheet .sots-does-handle {
+  opacity: 0.6;
+  cursor: grab;
+}
+
+.sots-extras.sots-ability-sheet .sots-does-remove,
+.sots-extras.sots-ability-sheet .sots-does-add {
+  width: auto;
+  min-width: 0;
+  height: 1.25rem;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sots-extras-ink);
+  font-weight: 700;
+}
+
+.sots-extras.sots-ability-sheet .sots-does-add {
+  justify-self: start;
 }
 
 .sots-extras .sots-add-attack {
@@ -2795,25 +3160,25 @@
 
 /* a track's bands darken as the quick reference's do, from the first band below the top */
 .sots-extras .sots-tpip[data-band="1"] {
-  --sots-extras-band: color-mix(in srgb, var(--sots-extras-dot, var(--sots-extras-ink)) 78%, black);
+  --sots-extras-band: var(--sots-extras-dot-1, color-mix(in srgb, var(--sots-extras-dot, var(--sots-extras-ink)) 72%, black));
 
   background: color-mix(in srgb, var(--sots-extras-band) 14%, transparent);
 }
 
 .sots-extras .sots-tpip[data-band="2"] {
-  --sots-extras-band: color-mix(in srgb, var(--sots-extras-dot, var(--sots-extras-ink)) 56%, black);
+  --sots-extras-band: var(--sots-extras-dot-2, color-mix(in srgb, var(--sots-extras-dot, var(--sots-extras-ink)) 46%, black));
 
   background: color-mix(in srgb, var(--sots-extras-band) 24%, transparent);
 }
 
 .sots-extras .sots-tpip[data-band="3"] {
-  --sots-extras-band: color-mix(in srgb, var(--sots-extras-dot, var(--sots-extras-ink)) 36%, black);
+  --sots-extras-band: var(--sots-extras-dot-3, color-mix(in srgb, var(--sots-extras-dot, var(--sots-extras-ink)) 20%, black));
 
   background: color-mix(in srgb, var(--sots-extras-band) 34%, transparent);
 }
 
 .sots-extras .sots-tpip[data-band] {
-  color: var(--sots-extras-band, var(--sots-extras-dot, #4d6b3a));
+  color: var(--sots-extras-band, var(--sots-extras-dot, var(--sots-extras-ink)));
 }
 
 /* filled from the low end up to the pool, each circle in its own band's shade */
@@ -2891,4 +3256,14 @@
   padding: 0 0.375rem;
   border: 1px solid var(--sots-extras-ink);
   color: var(--sots-extras-ink);
+}
+
+.sots-extras .sots-statbox input.is-changed {
+  color: var(--sots-extras-changed);
+  font-weight: 700;
+}
+
+/* what a point does, in the player's own words */
+.sots-extras .sots-told {
+  font-style: italic;
 }

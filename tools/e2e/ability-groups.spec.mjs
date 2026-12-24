@@ -23,7 +23,7 @@ test("the GM reorganizes the ability groups and a new hero follows them", async 
     await grid.locator("input[name='tables.abilityGroups.4.name']").fill("Soldier");
     // each group's dots have a colour, which the GM changes here
     const color = grid.locator("color-picker[name='tables.abilityGroups.4.color']");
-    await expect(color).toHaveJSProperty("value", "#a8442b");
+    await expect(color).toHaveJSProperty("value", "#231f20");
     await color.locator("input[type=text]").fill("#112233");
     await color.locator("input[type=text]").press("Tab");
     await expect(grid.locator("input[name='tables.abilityGroups.4.icon']")).toHaveValue("crossed-swords");

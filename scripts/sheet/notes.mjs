@@ -89,6 +89,13 @@ export function refNote(ref) {
 export const noteOf = (item) => refNote(item?.getFlag?.(MODULE_ID, "ref"));
 
 /**
+ * What an ability of a book's or the table's own says of itself, in its own Notes, for its hover.
+ * @param {any} item
+ * @returns {string|null}
+ */
+export const ownNote = (item) => (item?.system?.notes ? excerpt(String(item.system.notes), String(item.name)) : null);
+
+/**
  * What the page an ability links to says under the heading that names something, such as its Talent.
  * @param {any} item
  * @param {string} name

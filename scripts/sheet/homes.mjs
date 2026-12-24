@@ -1,24 +1,10 @@
 /**
- * The hero sheet's homes for what the book adds past the blank sheet: the
- * Lifestyle level picked from the GM's rules values, Wealth as a count, and
- * Advancement points earned and spent. Pure functions over what is stored.
+ * The hero sheet's homes for what the book adds past the blank sheet:
+ * Wealth as a count, and Advancement points earned and spent. Pure functions over what is stored.
  */
 import { read, unspent } from "./lists.mjs";
-
-/**
- * The Lifestyle levels the GM has named, in the order of the rules table, the
- * hero's pick marked. A row with no name is left out.
- * @param {{name?: unknown}[]} rows the lifestyle table's rows
- * @param {unknown} picked the level stored on the hero, 1 up; anything else is none
- * @returns {{n: number, name: string, picked: boolean}[]}
- */
-export function lifestyleLevels(rows, picked) {
-  const at = Math.trunc(Number(picked) || 0);
-  return (Array.isArray(rows) ? rows : [])
-    .map((r, i) => ({ n: i + 1, name: String(r?.name ?? "").trim() }))
-    .filter((l) => l.name)
-    .map((l) => ({ ...l, picked: l.n === at }));
-}
+import { whole } from "../numbers.mjs";
+import { MODULE_ID } from "./pack.mjs";
 
 /**
  * Wealth as a count. An older sheet kept typed text: its leading number
@@ -32,8 +18,18 @@ export const wealthOf = (stored) => Math.max(0, Math.trunc(Number.parseInt(Strin
  * @param {any} sheet the hero's sheet flags
  */
 export function advancement(sheet) {
-  const earned = Math.max(0, Math.trunc(Number(sheet?.advanceEarned) || 0));
+  const earned = whole(sheet?.advanceEarned);
   return { earned, advances: read("advances", sheet?.advances), left: unspent(earned, sheet?.advances) };
+}
+
+/**
+ * Points laid out by what one thing costs: the groups that buy one, what is over, and how many that is short of the next.
+ * @param {number} n
+ * @param {number} size a cost of 0 makes no groups
+ */
+export function inGroups(n, size) {
+  if (size < 1) return { groups: 0, over: n, short: 0 };
+  return { groups: Math.floor(n / size), over: n % size, short: size - (n % size) };
 }
 
 /**
@@ -54,3 +50,6 @@ export function addLink(list, link) {
  * @returns {string[]}
  */
 export const dropLink = (list, link) => addLink(list, "").filter((v) => v !== link);
+
+/** What a hero's sheet keeps beside the system's own data. */
+export const sheetOf = (/** @type {any} */ actor) => actor?.getFlag(MODULE_ID, "sheet") ?? {};

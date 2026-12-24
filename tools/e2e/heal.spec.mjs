@@ -12,7 +12,7 @@ const PATIENT = "sots-extras heal patient";
 const SCENE = "sots-extras heal scene";
 const RULES = { healOther: 3, healSelf: 2, healDivisor: 3, talentRank: 9, tables: { healthBands: [{}, { edge: 1 }, { edge: 4 }, { edge: 8 }] } };
 
-test("Bind Wounds heals the healer and, through the GM, another", async ({ gm, player }) => {
+test("Bind Wounds heals the healer and, through the GM, another", { tag: ["@core.37.14", "@core.37.15", "@core.38.2", "@lf.7.8"] }, async ({ gm, player }) => {
   const playerId = await player.evaluate(() => String(/** @type {any} */ (game).user.id));
   const was = await gm.evaluate(() => ({ rules: /** @type {any} */ (game).settings.get("sots-extras", "rules"), scene: /** @type {any} */ (game).scenes.active?.id ?? null }));
   try {
@@ -48,7 +48,7 @@ test("Bind Wounds heals the healer and, through the GM, another", async ({ gm, p
 
     // themself: two points at 2 each
     // the test dialog's second button restores Health instead
-    await row.locator(".sots-name").click();
+    await row.locator(".sots-name").click({ button: "right" });
     await dialog.locator("button[data-action=heal]").click();
     await expect(dialog).toHaveCount(1);
     await dialog.locator("[name=points]").fill("2");
@@ -59,7 +59,7 @@ test("Bind Wounds heals the healer and, through the GM, another", async ({ gm, p
     // the GM's hero, in the second band: two points at 3 each, divided by 3
     await player.evaluate((id) => /** @type {any} */ (globalThis).canvas.tokens.get(id).setTarget(true, { releaseOthers: true }), token);
     // the test dialog's second button restores Health instead
-    await row.locator(".sots-name").click();
+    await row.locator(".sots-name").click({ button: "right" });
     await dialog.locator("button[data-action=heal]").click();
     await expect(dialog).toHaveCount(1);
     await expect(dialog).toHaveCount(1);
@@ -112,7 +112,7 @@ test("only Bind Wounds' Talent heals the healer in full, and a heal that restore
     const sheet = gm.locator(".sots-hero:not(.sots-foe)");
     const dialog = gm.locator(".sots-roll-dialog");
     const heal = async (/** @type {string} */ ability) => {
-      await sheet.locator(".sots-grow-row", { hasText: ability }).locator(".sots-name").click();
+      await sheet.locator(".sots-grow-row", { hasText: ability }).locator(".sots-name").click({ button: "right" });
       await dialog.locator("button[data-action=heal]").click();
     await expect(dialog).toHaveCount(1);
       await dialog.locator("button[data-action=ok]").click();

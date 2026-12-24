@@ -3,8 +3,8 @@
  * the sheet beside what the hero's ranks come to. Pure functions over ratings
  * and the rules as the GM has them; a part the rules say nothing of is left out.
  */
+import { int } from "../numbers.mjs";
 
-const int = (/** @type {unknown} */ v) => Math.trunc(Number(v) || 0);
 const sum = (/** @type {number[]} */ list) => list.reduce((a, b) => a + b, 0);
 const set = (/** @type {unknown} */ v) => typeof v === "number" && Number.isFinite(v);
 
@@ -27,6 +27,11 @@ export function pointsFor(rows, players) {
  * @property {{group: string, rating: number}[]} investigative each Investigative ability's printed group and rating
  * @property {number[]} allies each Ally rank
  * @property {number[]} enemies each Enemy rank
+ * @property {number} [spheres] Sorcerous Spheres written down
+ * @property {number[]} [opens] the ranks of each ability that gives Sorcery
+ * @property {number} [drives] best things in life written down
+ * @property {number} [gear] iconic items
+ * @property {number} [grit] the hero's own Grit, without what gear lends
  */
 
 /**
@@ -35,20 +40,36 @@ export function pointsFor(rows, players) {
  * @param {Record<string, any>} rules the rules values
  * @param {number|null} points the Investigative points for this many players
  * @param {Record<string, any>|undefined} tier the hero tier picked, a row of its table
- * @returns {{key: string, have: number, of: number, least: number}[]} least: what each track must have, 0 when they have it
+ * @param {{players?: number, added?: {investigative: number, general: number}, printed?: number, given?: {ally?: number, enemy?: number}}} [game] added: the abilities the GM added to the game; printed: the Investigative ranks a ready-made hero came with, 0 for a hero built at the table; given: the Ally and Enemy ranks the GM assigned
+ * @returns {{key: string, have: number, of: number, least: number, top: number, both: boolean}[]} least: what each track must have, 0 when they have it; top: what the highest General ability may have beside the next, 0 while it keeps to it; both: ranks in two abilities that rule each other out
  */
-export function tally(ranks, rules, points, tier) {
-  // one Profession's abilities and no other's earn a point more
+export function tally(ranks, rules, points, tier, { players = 0, added = { investigative: 0, general: 0 }, printed = 0, given: { ally = 0, enemy = 0 } = {} } = {}) {
+  // so many abilities added to the game bring points for all of their kind
+  const more = (/** @type {number} */ n, /** @type {unknown} */ each) => (int(rules.addedEvery) > 0 ? Math.floor(n / int(rules.addedEvery)) * int(each) : 0);
+  // abilities of no more than one Profession earn a point more
   const professions = new Set(ranks.investigative.filter((a) => a.rating > 0 && a.group !== "Social").map((a) => a.group));
-  const bonus = professions.size === 1 ? int(rules.buildBonus) : 0;
+  const bonus = professions.size <= 1 ? int(rules.buildBonus) : 0;
   const min = int(tier?.trackMin ?? rules.buildTrackMin);
+  // Ally ranks past the usual ones are bought with Investigative points
+  const usual = set(rules.buildAllies) ? int(rules.buildAllies) + (players === 1 ? int(rules.buildSolo) : 0) + int(ally) : null;
+  const lent = usual === null || points === null ? 0 : Math.max(0, sum(ranks.allies) - usual);
+  const [first = 0, next = 0] = ranks.general.toSorted((a, b) => b - a);
+  const spent = sum(ranks.general);
+  const given = tier?.general ?? rules.buildGeneral;
+  const general = set(given) ? given + more(added.general, rules.addedGeneral) : null;
+  // the first ability bought has no next one yet: it is held to it once there is one, or nothing is left to buy it with
+  const top = set(rules.buildTopTimes) && (next > 0 || (general !== null && spent >= general)) ? Math.max(1, int(rules.buildTopTimes) * next) : 0;
+  const opens = (ranks.opens ?? []).filter((n) => n > 0);
   const lines = [
-    { key: "investigative", have: sum(ranks.investigative.map((a) => a.rating)), of: points === null ? null : points + bonus - int(tier?.fewer) + int(tier?.more) },
-    { key: "general", have: sum(ranks.general), of: tier?.general ?? rules.buildGeneral },
+    { key: "investigative", have: sum(ranks.investigative.map((a) => a.rating)), of: printed ? printed + (players === 1 && set(rules.readySolo) ? int(rules.readySolo) : Math.max(0, int(rules.readyPlayers) - Math.max(1, players))) : points === null ? null : points + bonus - int(tier?.fewer) + int(tier?.more) - lent + more(added.investigative, rules.addedInvestigative) },
+    { key: "general", have: spent, of: general, top: first > top ? top : 0 },
     { key: "tracks", have: sum(ranks.tracks), of: tier?.tracks ?? rules.buildTracks, least: ranks.tracks.some((n) => n < min) ? min : 0 },
-    { key: "allies", have: sum(ranks.allies), of: rules.buildAllies },
-    // how many Enemies a tier has is the GM's to say
-    { key: "enemies", have: sum(ranks.enemies), of: tier ? null : rules.buildEnemies },
+    { key: "allies", have: sum(ranks.allies), of: usual === null ? null : usual + lent },
+    { key: "enemies", have: sum(ranks.enemies), of: set(rules.buildEnemies) ? int(rules.buildEnemies) + int(tier?.enemies) + int(tier?.newEnemies) + int(enemy) : null },
+    { key: "spheres", have: int(ranks.spheres), of: set(rules.buildSpheres) && (opens.length || int(ranks.spheres)) ? sum(opens) * int(rules.buildSpheres) : null, both: opens.length > 1 },
+    { key: "drives", have: int(ranks.drives), of: rules.buildDrives },
+    { key: "gear", have: int(ranks.gear), of: rules.buildGear },
+    { key: "grit", have: int(ranks.grit), of: rules.buildGrit },
   ];
-  return lines.filter((l) => set(l.of)).map((l) => ({ least: 0, ...l, of: int(l.of) }));
+  return lines.filter((l) => set(l.of)).map((l) => ({ least: 0, top: 0, both: false, ...l, of: int(l.of) }));
 }

@@ -3,14 +3,15 @@ import stylistic from "@stylistic/eslint-plugin";
 import jsdoc from "eslint-plugin-jsdoc";
 import globals from "globals";
 import tseslint from "typescript-eslint";
+import { STRICT } from "./tools/strict-rules.mjs";
 
 export default tseslint.config(
-  { ignores: ["node_modules/", "aia-tmp/", "packs/", "test-results/"] },
+  { ignores: ["node_modules/", "aia-tmp/", "packs/", "test-results/", "site/.astro/", "site/dist/"] },
   js.configs.recommended,
   jsdoc.configs["flat/recommended"],
   {
     files: ["**/*.mjs"],
-    plugins: { "@stylistic": stylistic },
+    plugins: { "@stylistic": stylistic, "@typescript-eslint": tseslint.plugin },
     languageOptions: {
       ecmaVersion: "latest",
       sourceType: "module",
@@ -18,14 +19,13 @@ export default tseslint.config(
       parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
     },
     rules: {
+      ...STRICT,
       eqeqeq: ["error", "always", { null: "ignore" }],
       "no-unused-vars": ["error", { args: "after-used", argsIgnorePattern: "^_" }],
       "jsdoc/require-jsdoc": "off",
       "jsdoc/require-param-description": "off",
       "jsdoc/require-returns": "off",
       "jsdoc/require-returns-description": "off",
-      "jsdoc/require-param-type": "off",
-      "jsdoc/no-undefined-types": "off",
       // Inline casts (/** @type {T} */ (x)) type parameters here, not @param tags.
       "jsdoc/require-param": "off",
       "jsdoc/reject-any-type": "off",
@@ -35,9 +35,10 @@ export default tseslint.config(
   },
   {
     files: ["scripts/**/*.mjs"],
-    plugins: { "@typescript-eslint": tseslint.plugin },
     languageOptions: { globals: { ...globals.browser, game: "readonly", Hooks: "readonly", foundry: "readonly", CONFIG: "readonly", CONST: "readonly", ui: "readonly" } },
     rules: {
+      // what the module leaves in the browser console is a message with a level; the command line tools print
+      "no-console": ["error", { allow: ["warn", "error", "info", "debug"] }],
       "@typescript-eslint/no-floating-promises": "error",
       "@typescript-eslint/no-misused-promises": "error",
       "@typescript-eslint/await-thenable": "error",

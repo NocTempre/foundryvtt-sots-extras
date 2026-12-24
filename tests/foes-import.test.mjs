@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { attacksOf, foeBlocks, foeOf, modifiersOf, oneNameEach, poolsOf, specialsIn, trackOf } from "../scripts/importer/foes.mjs";
+import { attacksOf, foeBlocks, foeOf, lossIn, modifiersOf, oneNameEach, poolsOf, specialsIn, trackOf } from "../scripts/importer/foes.mjs";
 
 const AT = { pages: /** @type {[number, number][]} */ ([[1, 1]]), split: 300, top: 60, bottom: 770, left: 30, right: 580, heading: 12.5 };
 const run = (/** @type {string} */ str, /** @type {number} */ x, /** @type {number} */ y, h = 10) => ({ str, x, y, w: str.length * 5, h });
@@ -61,6 +61,12 @@ test("a special goes by one name, and what it changes between is the foe's own n
   assert.deepEqual(specialsIn("Moult between owl and baker").specials, [{ name: "Moult", cost: null, note: "between owl and baker" }]);
   const foe = (/** @type {string} */ line) => foeOf({ page: 1, name: "", tagline: "", boxes: [], lines: [["Special Abilities", line]] });
   assert.deepEqual(oneNameEach([foe("Hoot, Dive"), foe("Hooting"), foe("Hooting (cost 2)")]).map((f) => f.specials.map((s) => s.name)), [["Hooting", "Dive"], ["Hooting"], ["Hooting"]]);
+});
+
+test("a set number a foe's own special takes is read from its notes, and nobody else's is", () => {
+  assert.deepEqual(lossIn(["When the owl uses its special Hoot ability, all who hear it take 2 points of Morale damage or leave."]), { damage: { modifier: 0, fixed: 2 }, tracks: ["morale"] });
+  assert.equal(lossIn(["If the baker falls, the owls take 1 point of Morale damage."]), null);
+  assert.equal(lossIn(["It has a special ability. A fall is 4 points of Health damage."]), null);
 });
 
 test("a trap is a foe with no tracks, read from the parts of the page it stands in", () => {

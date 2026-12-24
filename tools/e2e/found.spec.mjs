@@ -94,7 +94,7 @@ test("the GM gives a clue to one hero; their player sees it on the Inventory pag
     await hero.screenshot({ path: `${SHOTS}/player-full.png` });
     await player.evaluate(() => /** @type {any} */ (game).settings.set("sots-extras", "sheetLayout", "tabbed"));
 
-    // the mini view: portrait, Health and Morale side by side, what can still be spent
+    // the small view: portrait, Health and Morale, what the hero is trained in
     await hero.locator(".sots-tabbar [data-action=toggleMini]").click();
     await expect(hero).toHaveClass(/is-mini/);
     // a circle for each point of a trained ability, filled while unspent; untrained abilities stay off
@@ -102,13 +102,13 @@ test("the GM gives a clue to one hero; their player sees it on the Inventory pag
     await expect(athletics.locator(".sots-pip")).toHaveCount(4);
     await expect(athletics.locator(".sots-pip.filled")).toHaveCount(3);
     await expect(hero.locator(".sots-mini-trained li", { hasText: "Burglary" })).toHaveCount(0);
-    await expect(hero.locator(".sots-fight-tracks .sots-mini-trackcell")).toHaveCount(2);
+    await expect(hero.locator(".sots-mini-tracks .sots-mini-track")).toHaveCount(2);
     await hero.screenshot({ path: `${SHOTS}/player-mini.png` });
     // a right-click refills the ability to its rating and leaves the rating alone
     await athletics.locator(".sots-pip").first().click({ button: "right" });
     await expect(athletics.locator(".sots-pip.filled")).toHaveCount(4);
     expect(await player.evaluate((id) => /** @type {any} */ (game).actors.get(id).items.getName("Athletics").system.rating, ids.hero)).toBe(4);
-    await hero.locator(".sots-hero-mini [data-action=toggleMini]").click();
+    await hero.locator(".sots-hero-mini [data-action=openFull]").click();
     await expect(hero).not.toHaveClass(/is-mini/);
 
     // the GM takes it back: the copy goes, the clue is found by nobody

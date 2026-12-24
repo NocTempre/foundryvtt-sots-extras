@@ -1,4 +1,27 @@
 #!/bin/sh
-# Runs the static checks before a commit lands. Enabled by `npm install`
-# (the prepare script sets core.hooksPath=.githooks).
-exec npm run --silent check
+# Runs the full check on what is being committed, and on nothing else: the
+# staged tree is written out and checked there, so a file someone else has half
+# done in this folder neither blocks a commit nor hides a fault in it. Enabled
+# by `npm install` (the prepare script sets core.hooksPath=.githooks).
+set -e
+top=$(git rev-parse --show-toplevel)
+git_dir=$(git rev-parse --absolute-git-dir)
+# `git commit -- <paths>` commits from an index of its own, which git names here
+index=${GIT_INDEX_FILE:-$git_dir/index}
+case $index in /* | [A-Za-z]:*) ;; *) index=$PWD/$index ;; esac
+export GIT_INDEX_FILE="$index"
+
+# inside the folder, so the tools find its node_modules
+mkdir -p "$top/aia-tmp"
+tree=$(mktemp -d "$top/aia-tmp/commit-check.XXXXXX")
+trap 'cd "$top" && rm -rf "${tree:?}"' EXIT
+trap 'exit 1' HUP INT TERM
+git checkout-index --all --prefix="${tree#"$top"/}/"
+
+# the names check reads git's own list of files, and a list of names only this machine has
+export GIT_DIR="$git_dir" GIT_WORK_TREE="$tree"
+names=${SOTS_NAMES:-aia-tmp/book-names.txt}
+case $names in /* | [A-Za-z]:*) ;; *) names=$top/$names ;; esac
+export SOTS_NAMES="$names"
+cd "$tree"
+npm run --silent check

@@ -1,4 +1,5 @@
-<section class="sots-bottom">
+<section class="sots-bottom" {{#unless notesOpen}}hidden{{/unless}}>
+  {{#if notesOpen}}
   <div>
     <h2 class="sots-banner">{{localize "SOTS-EXTRAS.Foe.Notes"}}</h2>
     <div class="sots-box sots-notes"><textarea name="system.notes" aria-label="{{localize 'SOTS-EXTRAS.Foe.Notes'}}">{{notes}}</textarea></div>
@@ -14,5 +15,6 @@
     </div>
     {{/if}}
   </div>
+  {{/if}}
   {{/if}}
 </section>

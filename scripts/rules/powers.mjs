@@ -2,7 +2,7 @@
  * What one-of-a-kind gear does on an attack's card (cards.mjs draws it). A
  * weapon says it with its tags, each with its number: Surge adds to a hit,
  * Own Health trades the wielder's for the target's, Holds keeps the target in
- * place for points of Sorcery, Morale test shakes whoever is hit, Shatters
+ * place for points of Sorcery, Chokes takes the target's air, Morale test shakes whoever is hit, Shatters
  * breaks the weapon that struck, Heals and Reward pay for a kill. Runes
  * trigger when Sway hits, and tokens soften a Maneuver. Each is offered to
  * whoever may use it, once a card.
@@ -12,21 +12,29 @@ import { abilityKey } from "../sheet/abilities.mjs";
 import { actorOf, current, hitTargets, hurt, outcome, trackTest, tracksOf } from "../sheet/cards.mjs";
 import { lacksTrack } from "../sheet/layout.mjs";
 import { rollOf } from "../sheet/rolls.mjs";
+import { spentHtml } from "../sheet/buy.mjs";
+import { change, mayUndo, revert, tell } from "./undo.mjs";
 import { onRelay, relay } from "../relay.mjs";
+import { inTurn, removal } from "../sheet/writes.mjs";
 import { mark } from "./defeat.mjs";
 import { fight } from "./field.mjs";
 import { hasTag, tagNumber } from "./fight-math.mjs";
+import { onFollowed } from "./follow.mjs";
 import { injured, isBerserk } from "./frenzy.mjs";
+import { airOffered, isAirless, startAir } from "./hazards.mjs";
 import { mostOf } from "./power-math.mjs";
 import { sayUse, useUp } from "./uses.mjs";
 import { isWorn, readyFor, usesOf, wornFor } from "./worn.mjs";
+import { boardHead, pointsRow } from "../sheet/board-parts.mjs";
+import { paletteColor } from "./table-store.mjs";
+import { onCard, onPress, postCard } from "../chat.mjs";
+import { esc, words } from "../text.mjs";
+import { int } from "../numbers.mjs";
 
 /** @typedef {import("../sheet/cards.mjs").Card} Card */
 /** @typedef {"health"|"morale"} Track */
 
-const t = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Power.${key}`, data) ?? key;
-const esc = (/** @type {string} */ s) => foundry.utils.escapeHTML(String(s));
-const int = (/** @type {unknown} */ v) => Math.trunc(Number(v) || 0);
+const t = words("Power");
 const HOLDS = "holds";
 /** Foundry's own status for someone who cannot leave their place. */
 const HELD = "restrain";
@@ -40,7 +48,73 @@ const shatters = (/** @type {any} */ item) => tagNumber([...(item.system?.tags ?
 const breakerOf = (/** @type {any} */ actor) => actor?.items?.find((/** @type {any} */ i) => shatters(i) > 0 && isWorn(i) && (usesOf(i)?.left ?? 0) >= shatters(i)) ?? null;
 
 /** @typedef {{what: string, at: number, id: string, label: string, may: boolean}} Offer */
-/** @typedef {{say: string, name?: string, item?: string, n?: number}} Did */
+/** @typedef {{formula: string, total: number, crit?: {formula: string, total: number}}} Damage */
+/** @typedef {{changes: import("./undo.mjs").Change[], made?: string[], order?: number, back?: {damage?: Damage, fury?: number|null}, now?: Damage, dice?: {more: number, n: number}|null, foe?: {uuid: string, formula: string, total: number}|null}} Taken what it took and made; for what changed the hit: order: which came later; back and now: the hit before and after; dice and foe: what was rolled for it */
+/** @typedef {{say: string, name?: string, item?: string, n?: number, undo?: Taken}} Did */
+/** @typedef {{dice?: {more: number, n: number}, foes?: {uuid: string, formula: string, total: number}[]}} Kept what was rolled for something taken back: the dice stay as they fell */
+
+const same = (/** @type {Damage|undefined} */ a, /** @type {Damage|undefined} */ b) => a?.formula === b?.formula && a?.total === b?.total && a?.crit?.total === b?.crit?.total;
+
+/**
+ * What a change to the hit is taken back with.
+ * @param {Card} card the card before it
+ * @param {Damage} now the damage after it
+ * @returns {Taken}
+ */
+export const takeBack = (card, now) => ({ changes: [], order: Math.max(0, ...Object.values(card.powers ?? {}).map((d) => int(d.undo?.order))) + 1, back: { damage: card.damage, fury: card.fury ?? null }, now });
+
+/**
+ * Whether something done on a card can be taken back now: "" where it holds no
+ * Undo or is over, "first" where something that came after it stands.
+ * @param {Card} card
+ * @param {string} key
+ * @returns {""|"first"|"yes"}
+ */
+function undoable(card, key) {
+  const did = card.powers?.[key];
+  if (!did?.undo) return "";
+  const [what, at] = [key.split("-")[0], key.split("-")[1] ?? ""];
+  // a hold already let go is over
+  if (what === "hold" && !did.undo.changes.every((c) => c.now !== null && (!c.path.includes(`.${HOLDS}.`) || holdsOf(fight())[String(c.path.split(".").at(-1))]))) return "";
+  if (what === "guard") return card.choices?.[at] ? "" : "yes";
+  if (!did.undo.back) return "yes";
+  const later = Object.values(card.powers ?? {}).some((d) => int(d.undo?.order) > int(did.undo?.order));
+  const met = what === "strike" && (card.targets.length > int(at) + 1 || card.aid?.[at] || card.dodged?.[at]);
+  return later || met || Object.keys(card.applied ?? {}).length || !same(card.damage, did.undo.now) ? "first" : "yes";
+}
+
+/**
+ * Takes back what was done on a card, on the GM's client: the use or the
+ * points, what it made, and what it did to the hit.
+ * @param {any} message
+ * @param {string} key
+ */
+async function takeOff(message, key) {
+  const card = /** @type {Card} */ (cardOf(message));
+  const undo = card.powers?.[key]?.undo;
+  if (!undo) return;
+  const [actor, targets] = [attackerOf(message), card.targets.map((x) => actorOf(x.uuid))];
+  // the card is its player's to write: only what the attack was about is put back
+  const near = [actor, fight(), ...targets].filter(Boolean).map((d) => String(d.uuid));
+  const about = (/** @type {string} */ uuid) => near.some((u) => uuid === u || uuid.startsWith(`${u}.`));
+  // the line that said a use, which is about the attacker's own item
+  const said = (/** @type {string} */ uuid) => uuid.startsWith("ChatMessage.") && /** @type {any} */ (foundry.utils.fromUuidSync(uuid, { strict: false }))?.speaker?.actor === message.speaker?.actor;
+  await revert({ changes: undo.changes.filter((c) => about(c.uuid)), made: (undo.made ?? []).filter((uuid) => about(uuid) || said(uuid)) });
+  const ops = /** @type {any} */ (foundry).data.operators;
+  const path = `flags.${MODULE_ID}.card`;
+  const [what, at] = [key.split("-")[0], key.split("-")[1] ?? ""];
+  /** @type {Record<string, unknown>} */
+  const update = { [`${path}.powers.${key}`]: new ops.ForcedDeletion() };
+  if (undo.back) Object.assign(update, { [`${path}.damage`]: new ops.ForcedReplacement(undo.back.damage), [`${path}.fury`]: undo.back.fury ?? new ops.ForcedDeletion() });
+  if (what === "surge") Object.assign(update, { [`${path}.surge`]: new ops.ForcedDeletion(), ...(undo.dice ? { [`${path}.kept.dice`]: undo.dice } : {}) });
+  if (what === "guard") update[`${path}.guard.${at}`] = new ops.ForcedDeletion();
+  if (what === "strike") {
+    for (const list of /** @type {const} */ (["targets", "thresholds", "why"])) if (card[list]) update[`${path}.${list}`] = card[list]?.slice(0, int(at));
+    update[`${path}.own.${at}`] = new ops.ForcedDeletion();
+    if (undo.foe) update[`${path}.kept.foes`] = [...(card.kept?.foes ?? []).filter((x) => x.uuid !== undo.foe?.uuid), undo.foe];
+  }
+  await message.update(update);
+}
 
 /**
  * What a card still offers.
@@ -68,6 +142,7 @@ function offers(message, card) {
       continue;
     }
     if (n("morale test") && !done[`test-${at}`] && !lacksTrack(target, "morale")) add("test", at, t("Test", { name, n: n("morale test"), loss: n("loss") }), target.isOwner);
+    if (hasTag(tagsOf(card), "chokes") && airOffered() && !done[`choke-${at}`] && !isAirless(target)) add("choke", at, t("Choke", { name }), mine);
     const breaker = card.ability === "warfare" && !done[`shatter-${at}`] ? breakerOf(target) : null;
     if (breaker) add("shatter", at, t("Shatter", { item: breaker.name, n: shatters(breaker) }), target.isOwner, breaker.id);
   }
@@ -88,13 +163,16 @@ function render(message, html) {
   const card = cardOf(message);
   const box = html.querySelector(".sots-card-targets");
   if (!box || card?.kind !== "attack" || !message.rolls?.length) return;
-  const said = Object.values(card.powers ?? {}).map((p) => t(`Did.${p.say}`, p));
-  if (card.fury !== undefined) said.push(t("Did.fury", { n: card.fury }));
+  const said = Object.entries(card.powers ?? {}).map(([key, p]) => {
+    const may = mayUndo(game.user) && undoable(card, key);
+    return `<div class="sots-card-target"><span class="sots-card-done">${esc(t(`Did.${p.say}`, /** @type {any} */ (p)))}</span>${may ? ` <button type="button" class="sots-card-undo" data-sots-unpower="${esc(key)}" ${may === "first" ? `disabled data-tooltip="${esc(t("First"))}"` : ""}>${esc(t("Undo"))}</button>` : ""}</div>`;
+  });
+  if (card.fury !== undefined) said.push(`<span class="sots-card-done">${esc(t("Did.fury", { n: card.fury }))}</span>`);
   const list = offers(message, card);
   if (!said.length && !list.length) return;
   const div = document.createElement("div");
   div.className = "sots-card-powers sots-card-tags";
-  div.innerHTML = [...said.map((s) => `<span class="sots-card-done">${esc(s)}</span>`), ...list.map((o) => `<button type="button" data-sots-power="${o.what}" data-at="${o.at}" data-id="${esc(o.id)}" ${o.may ? "" : "disabled"}>${esc(o.label)}</button>`)].join(" ");
+  div.innerHTML = [...said, ...list.map((o) => `<button type="button" data-sots-power="${o.what}" data-at="${o.at}" data-id="${esc(o.id)}" ${o.may ? "" : "disabled"}>${esc(o.label)}</button>`)].join(" ");
   box.append(div);
 }
 
@@ -124,17 +202,21 @@ async function surge(message, card, weapon) {
   const more = Object.keys(card.own ?? {}).length ? 0 : critOf({ ...card, surge: n }) - critOf(card);
   let damage = card.damage;
   let fury = card.fury;
+  const changes = [];
+  let dice = null;
   if (damage && more > 0) {
-    const rolled = await rollOf(`${more}d6`);
+    const kept = card.kept?.dice;
+    const rolled = kept?.more === more ? kept.n : await rollOf(`${more}d6`);
+    dice = { more, n: rolled };
     const got = fury === undefined ? rolled : 6 * more;
     if (fury !== undefined && got > rolled) {
       fury += got - rolled;
-      await hurt(attackerOf(message), "morale", got - rolled);
+      changes.push(...(await hurt(attackerOf(message), "morale", got - rolled)));
     }
     damage = { formula: `${damage.formula} + ${more}d6`, total: damage.total + got, crit: damage.crit ?? { formula: damage.formula, total: damage.total } };
   }
-  await message.setFlag(MODULE_ID, "card", { surge: n, damage, ...(fury === undefined ? {} : { fury }), powers: { surge: { say: "surge", item: String(weapon.name), n } } });
-  await useUp(weapon);
+  changes.push(...(await useUp(weapon)));
+  await message.setFlag(MODULE_ID, "card", { surge: n, damage, ...(fury === undefined ? {} : { fury }), powers: { surge: { say: "surge", item: String(weapon.name), n, undo: { ...takeBack(card, /** @type {Damage} */ (damage)), changes, dice } } } });
 }
 
 /**
@@ -153,16 +235,16 @@ async function drink(message, card, at) {
   const most = Math.max(0, own.value - own.min);
   const got = await foundry.applications.api.DialogV2.prompt(/** @type {any} */ ({
     window: { title: String(weapon?.name ?? card.name) },
-    classes: ["sots-extras", "sots-roll-dialog"],
-    content: `<div class="form-group"><label>${esc(t(least ? "GiveLeast" : "Give"))}</label><input type="number" name="n" min="${least}" max="${most}" step="1" value="1"></div>`,
+    classes: ["sots-extras", "sots-roll-dialog", "sots-board"],
+    content: `${boardHead({ name: String(weapon?.name ?? card.name), who: actor.name, track: "health", attack: true })}${pointsRow({ name: "n", label: t(least ? "GiveLeast" : "Give"), value: Math.min(1, most), min: least, max: most, color: paletteColor("health") })}`,
     ok: { label: t("GiveOk"), callback: (/** @type {any} */ _e, /** @type {any} */ button) => button.form.elements.n.value },
     rejectClose: false,
   }));
   const n = Math.max(0, Math.min(most, int(got)));
   if (!n) return;
-  await hurt(actor, "health", n);
-  if (weapon) await weapon.setFlag(MODULE_ID, "drunk", int(weapon.getFlag(MODULE_ID, "drunk")) + n);
-  await relay("drink", { message: message.id, at, n });
+  const changes = await hurt(actor, "health", n);
+  if (weapon) changes.push(...(await change(weapon, { [`flags.${MODULE_ID}.drunk`]: int(weapon.getFlag(MODULE_ID, "drunk")) + n })));
+  await relay("drink", { message: message.id, at, n, changes });
 }
 
 /**
@@ -173,21 +255,31 @@ async function drink(message, card, at) {
  * @param {any} target
  */
 async function shake(message, card, at, target) {
-  const loss = tagNumber(tagsOf(card), "loss");
-  await trackTest(target, "morale", tagNumber(tagsOf(card), "morale test"), async (passed) => {
-    if (cardOf(message)?.powers?.[`test-${at}`]) return;
-    await keep(message, at, `test-${at}`, { say: passed ? "steady" : "shaken", name: String(card.targets[at]?.name ?? target.name), n: loss });
-    if (!passed) await hurt(target, "morale", loss);
-  });
+  await trackTest(target, "morale", tagNumber(tagsOf(card), "morale test"), { kind: "shake", card: message.id, at });
 }
 
-/** @param {MouseEvent} event */
-async function onClick(event) {
-  const button = /** @type {HTMLElement} */ (event.target)?.closest?.("[data-sots-power], [data-sots-hold]");
-  if (!(button instanceof HTMLButtonElement) || button.disabled) return;
-  const message = /** @type {any} */ (game.messages?.get(String(button.closest("[data-message-id]")?.getAttribute("data-message-id"))));
+/** The test decided: the card says how it went, and a failure costs them. */
+async function shaken(/** @type {{card: string, at: number}} */ { card: id, at }, /** @type {{passed: boolean}} */ { passed }) {
+  const message = /** @type {any} */ (game.messages?.get(id));
+  const card = message ? cardOf(message) : null;
+  const target = card ? actorOf(card.targets[at]?.uuid ?? "") : null;
+  if (!card || !target || card.powers?.[`test-${at}`]) return;
+  const loss = tagNumber(tagsOf(card), "loss");
+  await keep(message, at, `test-${at}`, { say: passed ? "steady" : "shaken", name: String(card.targets[at]?.name ?? target.name), n: loss });
+  if (!passed) await hurt(target, "morale", loss);
+}
+
+/**
+ * @param {HTMLButtonElement} button
+ * @param {any} message
+ */
+async function onClick(button, message) {
   if (!message) return;
   if (button.dataset.sotsHold) return holdOn(message, button.dataset.sotsHold);
+  if (button.dataset.sotsUnpower) {
+    button.disabled = true;
+    return relay("unpower", { message: message.id, key: button.dataset.sotsUnpower });
+  }
   const card = cardOf(message);
   const offer = card ? offers(message, card).find((o) => o.what === button.dataset.sotsPower && o.at === int(button.dataset.at) && o.id === button.dataset.id) : undefined;
   if (!card || !offer?.may) return;
@@ -201,20 +293,24 @@ async function onClick(event) {
   else if (what === "drink") await drink(message, card, at);
   else if (what === "test") await shake(message, card, at, target);
   else if (what === "hold") {
-    if (await pay(actor, tagNumber(tagsOf(card), "holds"))) await relay("hold", { message: message.id, at });
+    const changes = await pay(actor, tagNumber(tagsOf(card), "holds"));
+    if (changes) await relay("hold", { message: message.id, at, changes });
+  } else if (what === "choke") {
+    await startAir(target);
+    await keep(message, at, `choke-${at}`, { say: "choke", name });
   } else if (what === "rune") {
     const rune = actor.items.get(id);
-    await useUp(rune);
-    await keep(message, at, `rune-${id}`, { say: "rune", item: String(rune.name), name });
-    await sayUse(rune, name);
+    const changes = await useUp(rune);
+    const line = await sayUse(rune, name);
+    await keep(message, at, `rune-${id}`, { say: "rune", item: String(rune.name), name, undo: { changes, made: [String(/** @type {any} */ (line)?.uuid ?? "")] } });
   } else if (what === "guard") {
     const token = target.items.get(id);
-    await useUp(token);
-    await keep(message, at, `guard-${at}`, { say: "guard", item: String(token.name), n: wornFor(target, "eases").find((w) => w.id === id)?.n ?? 0 });
+    const changes = await useUp(token);
+    await keep(message, at, `guard-${at}`, { say: "guard", item: String(token.name), n: wornFor(target, "eases").find((w) => w.id === id)?.n ?? 0, undo: { changes } });
   } else if (what === "shatter") {
     const sword = target.items.get(id);
-    await useUp(sword, shatters(sword));
-    await keep(message, at, `shatter-${at}`, { say: "shatter", item: String(sword.name), name: String(message.speaker?.alias ?? actor?.name ?? "") });
+    const changes = await useUp(sword, shatters(sword));
+    await keep(message, at, `shatter-${at}`, { say: "shatter", item: String(sword.name), name: String(message.speaker?.alias ?? actor?.name ?? ""), undo: { changes } });
   }
   if (button.isConnected) button.disabled = false;
 }
@@ -223,16 +319,15 @@ async function onClick(event) {
  * Takes the points a hold costs from Sorcery.
  * @param {any} actor
  * @param {number} n
- * @returns {Promise<boolean>} whether they were there
+ * @returns {Promise<import("./undo.mjs").Change[]|null>} for an Undo; null when they were not there
  */
 async function pay(actor, n) {
   const item = actor?.items?.find((/** @type {any} */ i) => i.type === "generalAbility" && abilityKey(i, MODULE_ID) === "sorcery");
   if (!item || int(item.system.pool) < n) {
     ui.notifications?.info(t("NoSorcery", { n }));
-    return false;
+    return null;
   }
-  await item.update({ "system.pool": int(item.system.pool) - n });
-  return true;
+  return change(item, { "system.pool": int(item.system.pool) - n });
 }
 
 /** @typedef {{by: string, who: string, name: string, item: string, n: number, strain: number}} Hold by: the holder's uuid; who: the held one's; n: a round's price; strain: the Difficulty to move for a round */
@@ -248,8 +343,12 @@ async function holdOn(message, what) {
   const hold = holdsOf(fight())[flag?.id];
   const actor = /** @type {any} */ (hold ? foundry.utils.fromUuidSync(hold.by) : null);
   if (!hold || !actor?.isOwner || flag.done) return;
-  if (what === "pay" && !(await pay(actor, hold.n))) return;
+  const paid = what === "pay" ? await pay(actor, hold.n) : [];
+  if (!paid) return;
   await relay("held", { id: flag.id, message: message.id, go: what === "go" });
+  // taken back, the round asks for its price again
+  const item = foundry.utils.fromUuidSync(paid[0]?.uuid ?? "");
+  if (item) await tell(actor, spentHtml(item, hold.n), { changes: [...paid, { uuid: String(message.uuid), path: `flags.${MODULE_ID}.hold.done`, now: true }] });
 }
 
 /**
@@ -260,29 +359,23 @@ async function askHolds(combat) {
   for (const [id, h] of Object.entries(holdsOf(combat))) {
     const actor = /** @type {any} */ (foundry.utils.fromUuidSync(h.by));
     if (!actor) continue;
-    await foundry.documents.ChatMessage.create(/** @type {any} */ ({
-      speaker: foundry.documents.ChatMessage.getSpeaker({ actor }),
-      content: `<div class="sots-extras sots-band-card"><p>${esc(t("Holding", { name: actor.name, who: h.name, item: h.item }))}${h.strain ? ` ${esc(t("Strain", { who: h.name, n: h.strain }))}` : ""}</p><button type="button" data-sots-hold="pay">${esc(t("Pay", { n: h.n }))}</button><button type="button" data-sots-hold="go">${esc(t("LetGo"))}</button></div>`,
-      flags: { [MODULE_ID]: { hold: { id, by: h.by } } },
-    }));
+    await postCard(actor, `<p>${esc(t("Holding", { name: actor.name, who: h.name, item: h.item }))}${h.strain ? ` ${esc(t("Strain", { who: h.name, n: h.strain }))}` : ""}</p><button type="button" data-sots-hold="pay">${esc(t("Pay", { n: h.n }))}</button><button type="button" data-sots-hold="go">${esc(t("LetGo"))}</button>`, { flags: { hold: { id, by: h.by } } });
   }
 }
-
-/** @typedef {{formula: string, total: number, crit?: {formula: string, total: number}}} Damage */
 
 /**
  * A berserk hit: every die a 6, the rest of it lost from Morale.
  * @param {any} actor
  * @param {Card} card
  * @param {Damage} damage
- * @returns {Promise<{damage: Damage, fury?: number}>} fury: the Morale it cost
+ * @returns {Promise<{damage: Damage, fury?: number, changes?: import("./undo.mjs").Change[]}>} fury: the Morale it cost
  */
 export async function raged(actor, card, damage) {
   if (card.ability !== "warfare" || !isBerserk(actor)) return { damage };
   const total = mostOf(damage.formula);
   const fury = Math.max(0, total - damage.total);
-  if (fury) await hurt(actor, "morale", fury);
-  return { damage: { ...damage, total, ...(damage.crit ? { crit: { ...damage.crit, total: mostOf(damage.crit.formula) } } : {}) }, fury };
+  const changes = fury ? await hurt(actor, "morale", fury) : [];
+  return { damage: { ...damage, total, ...(damage.crit ? { crit: { ...damage.crit, total: mostOf(damage.crit.formula) } } : {}) }, fury, changes };
 }
 
 /** Whether a track at this value has taken someone down. */
@@ -365,37 +458,48 @@ function asked(data, userId, side) {
 }
 
 export function registerPowers() {
-  Hooks.on("renderChatMessageHTML", (/** @type {any} */ message, /** @type {HTMLElement} */ html) => {
+  onFollowed("shake", shaken);
+  onCard((message, html) => {
     render(message, html);
     const hold = message.getFlag(MODULE_ID, "hold");
     if (!hold) return;
     const actor = /** @type {any} */ (foundry.utils.fromUuidSync(hold.by));
     for (const b of /** @type {NodeListOf<HTMLButtonElement>} */ (html.querySelectorAll("[data-sots-hold]"))) b.disabled = Boolean(hold.done) || !actor?.isOwner;
   });
-  Hooks.once("ready", () => document.body.addEventListener("click", (event) => void onClick(event)));
+  onPress("[data-sots-power], [data-sots-hold], [data-sots-unpower]", onClick);
   // a target's owner did something about a card that is not theirs to write
   onRelay("power", async (/** @type {any} */ data, /** @type {string} */ userId) => {
     const got = asked(data, userId, "target");
     const key = String(data?.key);
     if (!got || !["test", "shatter", "guard"].some((k) => key === `${k}-${got.at}`) || got.card.powers?.[key]) return;
-    const { say, name, item, n } = data.did ?? {};
-    await keep(got.message, got.at, key, { say: String(say), name: String(name ?? ""), item: String(item ?? ""), n: Math.max(0, int(n)) });
+    const { say, name, item, n, undo } = data.did ?? {};
+    await keep(got.message, got.at, key, { say: String(say), name: String(name ?? ""), item: String(item ?? ""), n: Math.max(0, int(n)), undo: { changes: undo?.changes ?? [] } });
+  });
+  onRelay("unpower", (/** @type {any} */ data, /** @type {string} */ userId) => {
+    const message = /** @type {any} */ (game.messages?.get(String(data?.message)));
+    const key = String(data?.key);
+    if (message) return inTurn(message, async () => {
+      const card = cardOf(message);
+      if (card && mayUndo(game.users?.get(userId)) && undoable(card, key) === "yes") await takeOff(message, key);
+    });
   });
   onRelay("drink", async (/** @type {any} */ data, /** @type {string} */ userId) => {
     const got = asked(data, userId, "attacker");
     if (!got || !hasTag(tagsOf(got.card), "own health") || got.card.powers?.drink) return;
     const n = Math.max(0, int(data.n));
-    await hurt(got.target, "health", n);
-    await keep(got.message, got.at, "drink", { say: "drink", name: got.name, n });
+    const changes = [...(data.changes ?? []), ...(await hurt(got.target, "health", n))];
+    await keep(got.message, got.at, "drink", { say: "drink", name: got.name, n, undo: { changes } });
   });
   onRelay("hold", async (/** @type {any} */ data, /** @type {string} */ userId) => {
     const got = asked(data, userId, "attacker");
     const n = got ? tagNumber(tagsOf(got.card), "holds") : 0;
     if (!got || !n || !fight() || got.card.powers?.hold) return;
     const item = String(weaponIn(got.message, got.card)?.name ?? got.card.name ?? "");
-    await fight().setFlag(MODULE_ID, HOLDS, { [foundry.utils.randomID()]: { by: String(attackerOf(got.message).uuid), who: String(got.target.uuid), name: got.name, item, n, strain: tagNumber(tagsOf(got.card), "strain") } });
+    const free = !got.target.statuses.has(HELD);
+    const held = await change(fight(), { [`flags.${MODULE_ID}.${HOLDS}.${foundry.utils.randomID()}`]: { by: String(attackerOf(got.message).uuid), who: String(got.target.uuid), name: got.name, item, n, strain: tagNumber(tagsOf(got.card), "strain") } });
     await mark(got.target, HELD, true);
-    await keep(got.message, got.at, "hold", { say: "hold", name: got.name });
+    const status = free ? got.target.effects.find((/** @type {any} */ e) => e.statuses.has(HELD)) : null;
+    await keep(got.message, got.at, "hold", { say: "hold", name: got.name, n, undo: { changes: [...(data.changes ?? []), ...held], made: status ? [String(status.uuid)] : [] } });
   });
   onRelay("held", async (/** @type {any} */ data, /** @type {string} */ userId) => {
     const combat = fight();
@@ -407,7 +511,7 @@ export function registerPowers() {
     const message = /** @type {any} */ (game.messages?.get(String(data.message)));
     if (message?.getFlag(MODULE_ID, "hold")?.id === id) await message.setFlag(MODULE_ID, "hold", { done: true });
     if (!data.go) return;
-    await combat.update({ [`flags.${MODULE_ID}.${HOLDS}.${id}`]: new (/** @type {any} */ (foundry).data.operators.ForcedDeletion)() });
+    await combat.update({ [`flags.${MODULE_ID}.${HOLDS}.${id}`]: removal() });
     const held = foundry.utils.fromUuidSync(hold.who);
     if (held) await mark(held, HELD, false);
   });

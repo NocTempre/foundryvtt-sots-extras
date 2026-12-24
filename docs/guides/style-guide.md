@@ -1,0 +1,56 @@
+# Style guide
+
+How every sheet, card, board and window of the module looks and works. Read it
+before a mockup or a change to a screen, and build from the shared parts below.
+
+## Colour
+
+- Take each colour from its row in the GM's tables: `var(--sots-extras-c-foe)` in a style, `paletteColor("foe")`, `groupColor("Social")` or `itemColor(ability)` in a script. The only literal allowed is the row's own seed, as a style's fallback.
+- Give one colour one meaning, the same on every screen. A new meaning gets a new row, in the colour the core book prints it or its chapter in, and clear of every other row for colour-blind readers too.
+- Put colour on shapes: pips, tokens, icons, banners. Words are ink, text or cream; only page links and the names and numbers of Health, Morale, foes and heroes take their own colour.
+- Make every page of a book a link to that page of the PDF, underlined, in `link`, changing colour under the pointer. `scripts/importer/page-links.mjs` makes them all: write the page as text with the book's short name, as in "SotS p. 12", never in a tooltip or a button.
+- Set an icon, a label or a number beside every colour. Never write in `turn`, `refresh`, `wealth`, `uses`, `temporary` or `spirit` on paper, and write in dark text on them. On paper `uses` and `temporary` have a 1.2px outline in the text colour; a spent one is a ring with one stroke through it. `spirit` is a ring, a frame or a square tab, never a disc, with a 1px line round it on paper. `lifestyle` is a ring round a pip in the colour of what pays, never a disc: filled while reserved, a dot once spent, always at the left. A point bought with Malus keeps its ability's colour and has a ring in `foe`, spent or not, on a pip and on a token of the stack alike. Every ring round a pip is `.sots-pip.is-ringed`, its colour in `--sots-extras-ring`.
+
+| Row | What it marks |
+| --- | --- |
+| `health` `health1` `health2` `health3` | Health, and its darker shade in each band below the top |
+| `morale` `morale1` `morale2` `morale3` | Morale, the same way |
+| `hero` `ally` | Heroes; an Allegiance for them |
+| `foe` `enemy` | Foes and all their points; an Allegiance against the heroes |
+| `social` `sentinel` `thief` `sorcerer` `warrior` `general` | The ability groups, in the ability groups table |
+| `corruption` `ancestry` `talent` `advance` `temporary` `spirit` | Corruption, what an Ancestry gives, the Talent ring, Advancement points, temporary ranks and the hourglass that marks them, the spirit world and what a ghost carries |
+| `wealth` `lifestyle` `refresh` `uses` | Wealth and items; the points that pay for a Lifestyle; Refresh tokens; anything with a number of uses, What is Best in Life? included |
+| `turn` `ink` `good` `link` | Whose turn it is and what is live on the stage; headings, borders and main buttons; good news; a page of the book |
+
+## Shared parts
+
+| To show | Use | How |
+| --- | --- | --- |
+| The points of a pool | Pips: `pipsHtml` in `scripts/sheet/pips.mjs`, `.sots-pip` | Never a bar. Filled is there, dashed is about to be spent, a dot is spent, an empty ring is room to grow. One size on a screen, ten to a line, the count beside a longer row |
+| Health and Morale | `.sots-tpip` on a sheet, `.sots-bubble` on a card, with `data-shades` and `data-band`; `trackColor` in `scripts/sheet/foe-card.mjs` for a lone number | Bright at the top, darker in each band below |
+| A pool as one number, on a small card | The round token, `.sots-coin` | A flat circle with the number on it: no rim, shine, shadow or oval. What cannot be spent, such as Alertness, is a plain +1 or −1 |
+| Points to spend, a foe's included | The stack: `stackHtml` in `scripts/sheet/stack.mjs`, `pointsRow` on a board; the party's own in `scripts/sheet/refresh-stack.mjs` | Wherever a window shows or asks for points, in that pool's colour; a number box may stand beside it (`stackField` in `scripts/sheet/board-parts.mjs`), never in its place. + and − change the pile, a click on the pile rolls |
+| A value taken from a table | The pick list: `pickField` in `scripts/pick.mjs` | Off first, Custom with its own name and number last |
+| A roll | A click rolls, a right click opens the board: `scripts/sheet/board-parts.mjs` | The card shows every value that went in; the board lets each be changed, for one roll or saved |
+| Threshold, Armor and Grit | `.sots-statbox` | The sheet's box, everywhere |
+| An icon | `sotsIcon` in a template, `iconHtml` in a script | From the row's own icon in the tables |
+| Anything of a foe a player might see | `seesFoe` in `scripts/rules/sees.mjs` | Ask it before drawing |
+
+## Windows
+
+- Give a window or panel the classes `sots-extras sots-frame` and add its own class to the list at the top of `styles/sheet.css`, which sets the paper, ink and text. One that asks something is a board: the classes `sots-extras sots-roll-dialog sots-board`, with `boardHead` on top.
+- Build a sheet's page from `.sots-page`, a box with one cut corner from `.sots-box`, a section's notched head from `.sots-banner`. A chat card is `.sots-chat`; anything of a foe takes the foe colour as its ink.
+- Fill one button, the one the window is for, and outline the rest. Give each action one button and each fact one place.
+- Fill what is picked or open with ink, its words in cream: a tab, a switch, a level. Over the dark scene, fill it with the light text colour, its words dark. Never mark it with a thicker frame. A dark pip on the fill gets a cream edge.
+- Write text in `var(--sots-extras-serif)` and titles in `var(--sots-extras-display)`, never a font by name. Check a layout in both [fonts](fonts.md): Foundry's letters run wider.
+- Size in `rem`. A window fits a 1366 by 768 screen with nothing cut off, cramped or left empty.
+- Let every list be added to, removed from and reordered. Use Foundry's own tools before making one.
+
+## See the parts
+
+1. Open the **Actors** sidebar tab. Press **Example hero**. You see **General Abilities**.
+
+   ![Pips, the Health and Morale tracks, boxes and banners on a hero sheet](shots/style-sheet.png)
+2. Right-click **Athletics**. Press **+**.
+
+   ![The banner, the points and their stack, and the one filled button on a roll’s board](shots/style-board.png)

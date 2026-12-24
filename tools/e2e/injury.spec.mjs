@@ -14,7 +14,7 @@ const bands = (/** @type {string} */ a) => [{}, { name: `${a} one`, edge: 2, pen
 // a band's test nobody passes, and one to stabilize that nobody fails
 const RULES = { healthTest: 30, moraleTest: 30, stabilizeTest: 1, bleedLoss: 1, healOther: 2, healSelf: 1, healDivisor: 2, healFull: 1, brokenBonus: 1, maneuverLoss: 2, waveLow: 2, waveHigh: 3, tables: { healthBands: bands("Health"), moraleBands: bands("Morale") } };
 
-test("foes and heroes drop out of a fight and come back, and a wave comes in", async ({ gm, player }) => {
+test("foes and heroes drop out of a fight and come back, and a wave comes in", { tag: ["@core.78.4", "@core.78.7", "@core.79.3", "@core.82.3", "@core.83.9", "@core.154.8", "@core.163.1.5", "@lf.9.1", "@lf.9.2"] }, async ({ gm, player }) => {
   fs.mkdirSync("aia-tmp/shots/injury", { recursive: true });
   const ids = await stageFight(gm, player, "sots-extras injury check", [
     { key: "hero", name: "Hero", type: "pc", own: true, abilities: { Health: 10, Morale: 10 } },
@@ -37,7 +37,7 @@ test("foes and heroes drop out of a fight and come back, and a wave comes in", a
     // the first band: the player rolls the test it calls for, and fails
     const dialog = player.locator(".sots-roll-dialog");
     const fail = async (/** @type {string} */ band) => {
-      await card(player, `is ${band}.`).locator("[data-sots-band-test]").click();
+      await card(player, `is ${band}.`).locator("[data-sots-band-test]").click({ button: "right" });
       await dialog.locator("button[data-action=ok]").click();
       await expect(dialog).toHaveCount(0);
     };
@@ -58,7 +58,7 @@ test("foes and heroes drop out of a fight and come back, and a wave comes in", a
     await expect.poll(health).toBe(-7);
     await card(gm, "until stabilized").screenshot({ path: "aia-tmp/shots/injury/bleeding.png" });
     await player.evaluate((uuid) => /** @type {any} */ (foundry).utils.fromUuidSync(uuid).object.control({ releaseOthers: true }), ids.tokens.friend);
-    await bleeding.locator("[data-sots-stable]").click();
+    await bleeding.locator("[data-sots-stable]").click({ button: "right" });
     await expect(dialog.locator("[name=difficulty]")).toHaveValue("1");
     await dialog.locator("button[data-action=ok]").click();
     await expect(card(player, "is stabilized")).toBeVisible();
@@ -92,7 +92,7 @@ test("foes and heroes drop out of a fight and come back, and a wave comes in", a
     await aimAt(gm, ids.tokens.hero);
     void gm.evaluate(async (uuid) => {
       const { rollFoeAttack } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
-      void rollFoeAttack({ actor: /** @type {any} */ (foundry).utils.fromUuidSync(uuid).actor, name: "Whisper", ability: "sway", bonus: 1, tracks: ["morale"] });
+      void rollFoeAttack({ board: true, actor: /** @type {any} */ (foundry).utils.fromUuidSync(uuid).actor, name: "Whisper", ability: "sway", bonus: 1, tracks: ["morale"] });
     }, ids.tokens.boss);
     const theirs = gm.locator(".sots-roll-dialog");
     await theirs.locator("[name=spend]").fill("4");
@@ -112,6 +112,8 @@ test("foes and heroes drop out of a fight and come back, and a wave comes in", a
     await expect(theirs.locator("[name=n]")).toHaveValue("4");
     await theirs.locator("button[data-action=ok]").click();
     await expect(board.locator(".sots-carousel-turn")).toHaveCount(8);
+    // and the four who came share a turn
+    await expect.poll(() => gm.evaluate((c) => [.../** @type {any} */ (game).combats.get(c).groups].map((/** @type {any} */ g) => g.members.size), ids.combat)).toEqual([4]);
     await expect(player.locator("#sots-extras-carousel .sots-carousel-turn")).toHaveCount(8);
     await gm.waitForTimeout(800);
     await gm.screenshot({ path: "aia-tmp/shots/injury/wave.png" });

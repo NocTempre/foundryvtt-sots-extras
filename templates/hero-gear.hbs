@@ -7,11 +7,13 @@
       <input type="text" data-list="gear" value="{{name}}" aria-label="Gear">
       {{#if told}}<button type="button" class="sots-link" data-action="openLink" data-uuid="{{uuid}}" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Open'}}"><i class="fa-solid fa-book-open"></i></button>{{/if}}
       {{#if unloaded}}<button type="button" class="sots-link" data-action="reload" aria-label="{{localize 'SOTS-EXTRAS.Card.Reload' name=name}}" data-tooltip="{{localize 'SOTS-EXTRAS.Card.Reload' name=name}}"><i class="fa-solid fa-rotate-right"></i></button>{{/if}}
+      {{#if obvious}}<button type="button" class="sots-link" data-action="hide" aria-label="{{localize 'SOTS-EXTRAS.Roll.Hide' name=name}}" data-tooltip="{{localize 'SOTS-EXTRAS.Roll.Hide' name=name}}"><i class="fa-solid fa-eye-slash"></i></button>{{/if}}
       {{#if poison}}<button type="button" class="sots-link" data-action="takePoison" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Ails.Take'}}" data-tooltip="{{localize 'SOTS-EXTRAS.Sheet.Ails.Take'}}"><i class="fa-solid fa-skull-crossbones"></i></button>{{/if}}
       {{#if uses}}
-      <button type="button" class="sots-uses {{#if uses.spent}}spent{{/if}}" data-action="use" aria-label="{{uses.label}}" data-tooltip="{{uses.label}}">{{uses.left}}</button>
+      <button type="button" class="sots-use-dots {{#if uses.rests}}is-resting{{/if}}" data-action="use" aria-label="{{uses.label}}" data-tooltip="{{uses.label}}">{{#each uses.dots}}<i class="sots-pip {{state}}"></i>{{/each}}</button>
       {{#if uses.recharge}}<button type="button" class="sots-link" data-action="recharge" aria-label="{{uses.recharge}}" data-tooltip="{{uses.recharge}}"><i class="fa-solid fa-bolt"></i></button>{{/if}}
       {{/if}}
+      {{#if rolls}}<button type="button" class="sots-link" data-action="use" aria-label="{{rolls}}" data-tooltip="{{rolls}}"><i class="fa-solid fa-dice"></i></button>{{/if}}
       {{#if wearable}}<button type="button" class="sots-iconic {{#if worn}}on{{/if}}" data-action="wear" aria-pressed="{{worn}}" aria-label="{{localize 'SOTS-EXTRAS.Homes.Worn'}}" data-tooltip="{{localize 'SOTS-EXTRAS.Homes.Worn'}}"><i class="fa-solid fa-shirt"></i></button>{{/if}}
       <button type="button" class="sots-iconic {{#if iconic}}on{{/if}}" data-action="iconic" aria-pressed="{{iconic}}" aria-label="{{localize 'SOTS-EXTRAS.Homes.Iconic'}}" data-tooltip="{{localize 'SOTS-EXTRAS.Homes.Iconic'}}"><i class="fa-solid fa-star"></i></button>
       <button type="button" class="sots-remove" data-action="removeGear" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Remove'}}"><i class="fa-solid fa-xmark"></i></button>

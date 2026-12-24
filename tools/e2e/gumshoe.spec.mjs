@@ -33,6 +33,11 @@ const call = (page, verb) => page.evaluate((v) => {
   return api.gumshoe[v](v === "configure" ? { force: true } : undefined);
 }, verb);
 
+test("a new world asks its GM nothing about another game", async ({ gm }) => {
+  await expect.poll(() => gm.evaluate(() => game.settings?.get("investigator", "systemPreset"))).toBe("sotsExtrasPreset");
+  await expect(gm.locator("dialog.application[open]")).toHaveCount(0);
+});
+
 test("the world runs on the SotS preset with other games' rules off and their compendia folded away", async ({ gm, player }) => {
   await call(gm, "configure");
   const state = await gm.evaluate(readState);

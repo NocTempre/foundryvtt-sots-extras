@@ -52,6 +52,7 @@ test("clue finders are picks: Allegiances are uuids, the sheet picks and takes d
   const sheet = gm.locator(".sots-clue");
   await expect(sheet).toBeVisible();
   await expect(sheet.locator("textarea[name='system.abilities'], textarea[name='system.allies']")).toHaveCount(0);
+  for (const [list, caption] of [["abilities", "Found with these abilities"], ["allegiances", "Or by a hero for one of these Allegiances"]]) await expect(sheet.locator(`multi-select[name='system.${list}'] select`)).toHaveAccessibleName(caption);
   await sheet.locator("multi-select[name='system.abilities']").evaluate((el) => {
     /** @type {any} */ (el).value = ["charm", "vigilance"];
     el.dispatchEvent(new Event("change", { bubbles: true }));

@@ -1,12 +1,12 @@
 /*
  * The module's one window frame, shared by the quick references and every
- * panel and small sheet: a dark banner with the title in an uncial face (the
+ * panel and small sheet: a dark banner with the title in the display face (the
  * header, so it is also what drags it), the pale page under it, a scroll bar
  * when the page runs long and a drag corner to size it.
  */
 .sots-extras.sots-frame {
-  --sots-extras-head: #2f55a5;
-  --sots-extras-head-soft: #5468ab;
+  --sots-extras-head: var(--sots-extras-c-ink, #6c1f17);
+  --sots-extras-head-soft: color-mix(in srgb, var(--sots-extras-head) 85%, white);
   --sots-extras-banner: #1d252c;
 
   border: 2px solid var(--sots-extras-banner);
@@ -19,7 +19,7 @@
 }
 
 .sots-extras.sots-frame .window-title {
-  font-family: "Uncial Antiqua", "EB Garamond", serif;
+  font-family: var(--sots-extras-display);
   font-size: 1.125rem;
 }
 
@@ -28,7 +28,7 @@
   padding: 0.5rem;
   background: var(--sots-extras-paper);
   color: var(--sots-extras-text);
-  font-family: "EB Garamond", Georgia, serif;
+  font-family: var(--sots-extras-serif);
   font-size: 1rem;
   scrollbar-color: var(--sots-extras-banner) transparent;
   scrollbar-width: thin;

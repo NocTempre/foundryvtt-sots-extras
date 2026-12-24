@@ -4,8 +4,7 @@
  * foe sheet holds comes back in `left`, word for word, for the foe's notes.
  * Pure, so the unit tests check it without Foundry.
  */
-import { isBullet } from "./adventure.mjs";
-import { lineOf, rowsIn } from "./register.mjs";
+import { isBullet, lineOf, rowsIn } from "./register.mjs";
 
 /** @typedef {import("./register.mjs").Run} Run */
 /**
@@ -241,6 +240,68 @@ export function specialsIn(line) {
   }
   return { specials, left: left.join(", ") };
 }
+
+/**
+ * The set number of points a foe's own special takes, where its block says so beside its other notes.
+ * @param {string[]} notes
+ * @returns {{damage: {modifier: number, fixed: number}, tracks: string[]}|null}
+ */
+export function lossIn(notes) {
+  const m = tidy(notes.join(" ")).match(/\bspecial (?:\w+ )?ability\b[^.]*?\b(\d+) points? of (Health|Morale) damage\b/);
+  return m && { damage: { modifier: 0, fixed: Number(m[1]) }, tracks: [m[2].toLowerCase()] };
+}
+
+/** Numbers in words, as a stat block counts uses. */
+const COUNTS = ["", "one", "two", "three", "four", "five", "six"];
+const count = (/** @type {string} */ word) => (/^\d+$/.test(word) ? Number(word) : COUNTS.indexOf(word));
+
+/**
+ * What stands beside a foe's special, read as what this foe's own does: how
+ * often it can be used, what it heals by itself and how long it holds.
+ * @param {string} name
+ * @param {string} note
+ * @param {{health: number|null, morale: number|null, modifier: number}} foe the most of its tracks, null for one it has none of, and what it adds to Warfare damage
+ * @returns {{does?: Partial<import("../rules/does-math.mjs").Does>[], uses?: import("../rules/does-math.mjs").Allowed, lasts?: string, cost?: number, asks?: boolean, together?: number}}
+ */
+export function besideOf(name, note, foe) {
+  const word = `(\\d+|${COUNTS.slice(1).join("|")})`;
+  const often = /\btwice only\b/.test(note) ? 2 : count(note.match(new RegExp(`\\b${word} (?:uses?\\b|times only|times$)`))?.[1] ?? "");
+  const some = note.match(/\b(\d+) (Health|Morale) per round\b/);
+  const whole = /\bregenerates\b.*\bend of (?:each|a|the)? ?(round|scene)\b|^next (scene)$/.exec(note);
+  /** @type {Partial<import("../rules/does-math.mjs").Does>[]} */
+  const does = [];
+  if (name === "Regenerate" && some) does.push({ stat: `heal${some[2]}`, n: Number(some[1]), lasts: "each" });
+  else if (name === "Regenerate" && whole) {
+    const only = note.match(/^(Health|Morale)\b/)?.[1];
+    for (const [track, n] of /** @type {const} */ ([["Health", foe.health], ["Morale", foe.morale]])) if (n && (!only || only === track)) does.push({ stat: `heal${track}`, n, lasts: (whole[1] ?? whole[2]) === "round" ? "each" : "eachScene" });
+  }
+  if (/\bdouble Damage Modifier for 1 round\b/.test(note) && foe.modifier) does.push({ stat: "damage", n: foe.modifier, lasts: "round" });
+  const test = note.match(/\bDifficulty (\d+) (Health|Morale) test\b/);
+  if (test) {
+    const out = /\bvs unconsciousness\b/.test(note);
+    const rounds = note.match(/\beach round for (\d+) rounds\b/);
+    does.push({ stat: `test${test[2]}`, n: Number(test[1]), lasts: out ? "once" : "scene" }, ...(rounds ? [{ stat: "testRounds", n: Number(rounds[1]) }] : []), ...(out ? [{ stat: "failOut" }] : []));
+  }
+  if (note === "Daze") does.push({ stat: "dazed", lasts: "removed" });
+  const all = note.match(/\brequires (\d+) .+ each paying (\d+)\b/);
+  return { ...(all ? { together: Number(all[1]), cost: Number(all[2]), asks: false } : {}), ...(does.length ? { does } : {}), ...(often > 0 ? { uses: { most: often, back: "hand" } } : {}), ...(!does.length && /\bfor (?:one|1) round\b/.test(note) ? { lasts: "round" } : {}) };
+}
+
+/**
+ * What a block says a foe has at certain rolls, outside its list of specials:
+ * a Maneuver of its own that is harder to resist, or a test it is worse at.
+ * @param {string[]} says its attacks' notes, and its others
+ * @returns {{name: string, does: Partial<import("../rules/does-math.mjs").Does>[]}[]}
+ */
+export const besidesOf = (says) =>
+  says.flatMap((line) => {
+    const maneuver = line.match(/\bthe (\p{Lu}\w+) Maneuver at \+(\d+) Difficulty\b/u);
+    const test = line.match(/([–−-]\d+) penalty to (\w+) tests while (?:trying to )?(\w+)/u);
+    return [
+      ...(maneuver ? [{ name: maneuver[1], does: [{ stat: "maneuver", n: Number(maneuver[2]) }] }] : []),
+      ...(test ? [{ name: `${test[3][0].toUpperCase()}${test[3].slice(1)}`, does: [{ stat: "test", n: num(test[1]), of: test[2].toLowerCase() }] }] : []),
+    ];
+  });
 
 /**
  * The line of modifiers, and everything else it says.

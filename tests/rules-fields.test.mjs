@@ -9,8 +9,12 @@ test("a single value keeps its key; a table cell lands in its row and column", (
   });
 });
 
+test("a tick nothing said yes to is No, in the table that has it alone", () => {
+  assert.deepEqual(splitFields({ "a.0.name": "One", "a.1.name": "Two", "a.1.ends": true, "b.0.name": "Three" }, { a: ["ends"], b: [] }).tables, { a: [{ name: "One", ends: false }, { name: "Two", ends: true }], b: [{ name: "Three" }] });
+});
+
 test("words stay as printed, a name in capitals reads as a name, a broken line is whole", () => {
-  assert.deepEqual(["LOST AT\nSEA", "a half-\nway house,\nor two", "Very Hard", "", 4, null].map(ruleValue), ["Lost At Sea", "a half-way house, or two", "Very Hard", null, 4, null]);
+  assert.deepEqual(["LOST AT\nSEA", "a half-\nway house,\nor two", "Very Hard", "", 4, null, true, false].map(ruleValue), ["Lost At Sea", "a half-way house, or two", "Very Hard", null, 4, null, true, null]);
 });
 
 test("each value's and table's printed page, by the book's short name", () => {

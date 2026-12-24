@@ -1,14 +1,37 @@
 /**
- * The register's ops over a page's text runs (docs/importer-plan.md). Pure:
- * the runs come in already read from the user's PDF, so the unit tests feed
- * made-up runs and no book text is needed.
+ * The register's ops over a page's text runs. Pure: the runs come in already
+ * read from the user's PDF, so the unit tests feed made-up runs and no book
+ * text is needed.
+ *
+ * A register is `register/<book>.json`, one a book: where on which page the
+ * importer reads, never what it reads. Its keys, for every kind of entry, are
+ * held by tools/lint-register.mjs, and no string runs over 60 characters.
+ * - `schema`: the op set below, frozen per version.
+ * - `pdfjs`: the pdf.js the boxes were measured with, Foundry's own. Another
+ *   version is refused with a message.
+ * - `book`: its id, label and page count, and `probe`, a short title read off
+ *   one page to tell it is the right PDF.
+ * - `layouts`: a form printed on many pages, such as a hero's sheet. Where its
+ *   `anchor` label stands on a page moves every box by the same amount.
+ * - `entries`: by neutral key (`foe1`), the `kind` of document each becomes and
+ *   an op for every field it takes.
+ *
+ * An op reads the runs inside its box, in points from the page's top left:
+ * - `text`: the box's text, one line a row.
+ * - `value`: the number `pattern`'s first group matches.
+ * - `flag`: whether `pattern` matches.
+ * - `words`: the words `pattern`'s first group matches, or with `keys` the module's own key for them; words with no key are a blank.
+ * - `mark`: the number printed nearest a drawn mark, `text`, on its line.
+ * - `bullets`: a list read across `boxes` in order, an item a bullet.
+ * - `dots`: the filled dots, read off a picture of the page.
+ * A miss never writes a default: the field stays blank and the import says so.
  */
 
 export const SCHEMA = "sots-register/1";
 
 /** @typedef {{x: number, y: number, w: number, h: number, str: string}} Run a text run, in points from the page's top left; y is the baseline */
 /** @typedef {{x0: number, y0: number, x1: number, y1: number}} Box */
-/** @typedef {{op: "text", box: Box, part?: "label"|"rest"} | {op: "dots", box: Box} | {op: "value"|"flag"|"words", box: Box, pattern: string, words?: Record<string, number>} | {op: "mark", box: Box, text: string} | {op: "bullets", boxes: Box[]}} Op */
+/** @typedef {{op: "text", box: Box, part?: "label"|"rest"} | {op: "dots", box: Box} | {op: "value"|"flag"|"words", box: Box, pattern: string, words?: Record<string, number>, keys?: Record<string, string>} | {op: "mark", box: Box, text: string} | {op: "bullets", boxes: Box[]}} Op */
 /** @typedef {{width: number, height: number, data: Uint8ClampedArray, scale: number}} Picture a page drawn at `scale` pixels a point, RGBA */
 
 /** A pixel this dark in every channel is ink: a filled dot, not a red outline or the paper. */
@@ -44,13 +67,21 @@ export function rowsIn(runs, box) {
     // a faux-bold run is printed twice in the same place: read it once
     .filter((r, i, all) => all.findIndex((o) => o.str === r.str && Math.abs(o.x - r.x) < 0.5 && Math.abs(o.y - r.y) < 0.5) === i)
     .sort((a, b) => a.y - b.y || a.x - b.x);
-  /** @type {Run[][]} */
-  const rows = [];
   // a small number beside the text is a footnote's mark, not part of what it says
   const tallest = Math.max(...inside.map((r) => r.h));
   const isMark = (/** @type {Run} */ r) => r.h < tallest * 0.7 && /^\d+$/.test(r.str.trim());
-  for (const run of inside) {
-    if (isMark(run)) continue;
+  return byLine(inside.filter((r) => !isMark(r)));
+}
+
+/**
+ * Runs, from the top down, gathered into the lines they stand on, each read from the left.
+ * @param {Run[]} runs
+ * @returns {Run[][]}
+ */
+export function byLine(runs) {
+  /** @type {Run[][]} */
+  const rows = [];
+  for (const run of runs) {
     const row = rows.at(-1);
     if (row && Math.abs(row[0].y - run.y) <= SAME_LINE) row.push(run);
     else rows.push([run]);
@@ -74,7 +105,7 @@ export function lineOf(row) {
 }
 
 /** A run that is a list's bullet: one character, not a letter or a digit. */
-const isBullet = (/** @type {Run} */ r) => r.str.trim().length === 1 && !/[\p{L}\p{N}]/u.test(r.str.trim());
+export const isBullet = (/** @type {Run} */ r) => r.str.trim().length === 1 && !/[\p{L}\p{N}]/u.test(r.str.trim());
 
 /**
  * A bulleted list read across its boxes in order (a list that runs on into
@@ -172,7 +203,10 @@ export function runOp(op, runs, picture) {
   if (op.op === "flag") return Boolean(match);
   if (!match) return null;
   // words: the pattern's first group as printed, such as a name inside a sentence
-  if (op.op === "words") return String(match[1]).trim() || null;
+  if (op.op === "words") {
+    const said = String(match[1]).trim();
+    return (op.keys ? op.keys[said] : said) || null;
+  }
   // a number printed as a word ("half") reads through the op's own table
   const words = /** @type {{words?: Record<string, number>}} */ (op).words;
   const n = words && String(match[1]).toLowerCase() in words ? words[String(match[1]).toLowerCase()] : Number(match[1]);

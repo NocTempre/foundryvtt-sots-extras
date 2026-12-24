@@ -3,6 +3,7 @@
  * each, and which core clues a scene still owes. Pure, so the unit tests check
  * it without Foundry.
  */
+import { escPlain } from "../text.mjs";
 
 /** @typedef {import("../importer/clues.mjs").Clue} Clue */
 /** @typedef {import("../importer/clues.mjs").Section} Section */
@@ -11,35 +12,221 @@
  * @property {string} id the actor's id
  * @property {string} name the name the table knows them by
  * @property {Record<string, number>} ratings each ability's rating by its sheet key
+ * @property {Record<string, number>} [least] the hero's General abilities alone, by the same key: the rating each needs before it finds a clue
  * @property {string[]} allies the Allegiances the hero is for, by their journal entries' uuids
+ * @property {Record<string, number>} [allyRanks] the hero's rank in each of those Allegiances, by the same uuid
  */
 /** @typedef {Record<string, {by?: string}>} Found the clues found so far, by id */
 
+/** The rating a clue asks of an ability. */
+const rankOf = (/** @type {Clue} */ c) => Math.max(1, c.rank ?? 1);
+
+/** Whether a hero is good enough at an ability to find anything with it: a General one asks for more than a rank (core p. 52). */
+export const finds = (/** @type {Hero} */ h, /** @type {string} */ k) => (h.ratings[k] ?? 0) >= Math.max(1, h.least?.[k] ?? 1);
+
+/** Whether a hero holds an ability well enough to find a clue with it. */
+export const holds = (/** @type {Hero} */ h, /** @type {string} */ k, /** @type {Clue} */ c) => finds(h, k) && (h.ratings[k] ?? 0) >= rankOf(c);
+
 /**
- * The clues a section shows: a follow-up shows once the clue it follows is found.
+ * A clue's two halves. One anyone finds, with no lead of its own, is all
+ * lead: there is nothing more to ask.
+ * @param {Clue} clue
+ * @returns {{lead: string, learn: string}}
+ */
+export function halves(clue) {
+  const lead = (clue.lead ?? "").trim();
+  const text = clue.text.trim();
+  return clue.general && !lead ? { lead: text, learn: "" } : { lead, learn: text };
+}
+
+/** Whether a clue is all lead, so that having its lead is having found it. */
+export const allLead = (/** @type {Clue} */ clue) => clue.general && !(clue.lead ?? "").trim();
+
+/**
+ * The clues that open a clue; none for one open from the start.
+ * @param {Clue} clue
+ * @returns {string[]}
+ */
+export const openers = (clue) => [...new Set([clue.after ?? "", ...(clue.also ?? [])].filter(Boolean))];
+
+/**
+ * A clue without the openers the adventure no longer has: it waits on the
+ * rest, and shows from the start only when none are left.
+ * @template {Clue} C
+ * @param {C} clue
+ * @param {Map<string, any>} all the adventure's clues by id
+ * @returns {C}
+ */
+export function there(clue, all) {
+  const by = openers(clue);
+  return by.every((id) => all.has(id)) ? clue : { ...clue, ...openersFrom(by.filter((id) => all.has(id)), clue) };
+}
+
+/**
+ * What it takes to open a clue: every mandatory opener, and so many of the
+ * optional ones. An opener is optional and one of them is enough, unless the
+ * GM says otherwise.
+ * @param {Clue} clue
+ * @returns {{must: string[], any: string[], least: number, need: number}} least: the fewest optional ones that can be asked for
+ */
+export function gate(clue) {
+  const by = openers(clue);
+  const must = by.filter((id) => clue.must?.includes(id));
+  const any = by.filter((id) => !must.includes(id));
+  const least = must.length ? 0 : 1;
+  return { must, any, least, need: Math.min(any.length, Math.max(least, clue.need ?? 1)) };
+}
+
+/**
+ * Whether a clue opens, by a test of each clue that may open it.
+ * @param {Clue} clue
+ * @param {(id: string) => boolean} has
+ */
+export function opensBy(clue, has) {
+  const { must, any, need } = gate(clue);
+  let left = need;
+  return must.every(has) && (!left || any.some((id) => has(id) && !--left));
+}
+
+/**
+ * Whether a clue is there to be found: nothing opens it, or enough of those that do are found.
+ * @param {Clue} clue
+ * @param {Found} found
+ */
+export const isOpen = (clue, found) => opensBy(clue, (id) => id in found);
+
+/**
+ * The openers to store for the clues the GM picked: the one that was first
+ * stays first, and one no longer picked is no longer mandatory.
+ * @param {string[]} picked
+ * @param {{after?: string, must?: string[]}} was what the clue stored before
+ * @returns {{after: string, also: string[], must: string[]}}
+ */
+export function openersFrom(picked, was) {
+  const first = picked.find((id) => id === was.after) ?? picked[0] ?? "";
+  return { after: first, also: picked.filter((id) => id !== first), must: (was.must ?? []).filter((id) => picked.includes(id)) };
+}
+
+/**
+ * Why a clue could never open, if it could not: every clue that opens it is
+ * gone from the adventure, or what it needs leads only back round to itself.
+ * @param {Clue} clue
+ * @param {Map<string, Clue>} all the adventure's clues by id
+ * @returns {"gone"|"loop"|undefined}
+ */
+export function stuck(clue, all) {
+  if (!openers(clue).length) return undefined;
+  if (!openers(there(clue, all)).length) return "gone";
+  /** @type {(c: Clue, seen: Set<string>) => boolean} */
+  const starts = (c, seen) => opensBy(there(c, all), (id) => {
+    const o = all.get(id);
+    return Boolean(o) && !seen.has(id) && starts(/** @type {Clue} */ (o), new Set([...seen, id]));
+  });
+  return starts(clue, new Set([clue.id])) ? undefined : "loop";
+}
+
+/**
+ * An adventure's scenes with no follow-up waiting on a clue that is gone, and every one that could never show freed and marked.
+ * @template {{sections: {clues: any[]}[]}} S
+ * @param {S[]} scenes
+ * @returns {S[]}
+ */
+export function settled(scenes) {
+  const all = new Map(scenes.flatMap((x) => x.sections.flatMap((y) => y.clues)).map((c) => [c.id, c]));
+  return scenes.map((x) => ({ ...x, sections: x.sections.map((y) => ({ ...y, clues: y.clues.map((c) => { const broken = stuck(c, all); return broken ? { ...c, after: "", also: [], broken } : there(c, all); }) })) }));
+}
+
+/**
+ * What a clue lacks to be found in play as printed, each by the name its text has.
+ * @param {Clue & {unlinked?: string[]}} clue
+ * @param {{all: Map<string, Clue>, names: Record<string, string>, placed: boolean, heroes: Hero[]}} at
+ * @returns {string[]}
+ */
+export function gapsOf(clue, { all, names, placed, heroes }) {
+  const nobody = !clue.general && !clue.abilities.length && !clue.allegiances.length;
+  const unknown = [...clue.abilities, ...clue.allegiances].some((k) => !names[k]);
+  return [
+    !clue.text.trim() && !(clue.lead ?? "").trim() && "noText",
+    nobody && "noFinder",
+    clue.unlinked?.length && "unlinked",
+    unknown && "unknown",
+    stuck(clue, all),
+    !placed && "noBeat",
+    clue.core && !nobody && !unknown && heroes.length && !reachable(clue, heroes) && "noOne",
+  ].filter((x) => typeof x === "string");
+}
+
+/**
+ * The leads the table has for nothing: those anyone finds, with something to
+ * say and no condition on it, each given once, so one the GM takes back stays back.
+ * @param {Clue[]} clues the clues showing in the beats the table is at
+ * @param {Found} found
+ * @param {string[]} given the ids given before
+ */
+export const freeLeads = (clues, found, given) => clues.filter((c) => allLead(c) && !c.note && c.text.trim() && !(c.id in found) && !given.includes(c.id));
+
+/**
+ * What a hero's look with one ability or Allegiance finds: clues to give, and
+ * those the GM decides, with a condition on them or an ability of someone else's needed too.
+ * @param {Hero} hero
+ * @param {string} key an ability's key, or `ally:` and an Allegiance's uuid
+ * @param {Clue[]} clues the clues showing in the beats the table is at
+ * @param {Found} found
+ * @returns {{gives: Clue[], asks: Clue[]}}
+ */
+export function lookWith(hero, key, clues, found) {
+  const reached = (heroOffers(hero, clues, found, {}).find((o) => o.key === key && key !== "general")?.clues ?? []).map((x) => x.clue);
+  const free = (/** @type {Clue} */ c) => !c.note && Boolean(c.text.trim()) && (key.startsWith("ally:") || !c.together || c.abilities.every((k) => holds(hero, k, c)));
+  return { gives: reached.filter(free), asks: reached.filter((c) => !free(c)) };
+}
+
+/**
+ * The clues a section shows: a follow-up shows once enough of the clues that open it are found.
  * @param {Section} section
  * @param {Found} found
  */
 export function visibleClues(section, found) {
-  return section.clues.filter((c) => !c.after || c.after in found);
+  return section.clues.filter((c) => isOpen(c, found));
 }
 
 /**
- * Who at the table can find a clue, and by what. Anyone finds a General lead.
+ * Who at the table can find a clue, and by what: the highest rank first, of
+ * the heroes and of each one's ways, and the table's own order where they are
+ * level. A General ability, rated on a longer scale, comes after every rank.
+ * Anyone finds a General lead.
  * @param {Clue} clue
  * @param {Hero[]} heroes
  * @param {Record<string, string>} names each ability's name by its key and each Allegiance's by its uuid, to show
- * @returns {{id: string, name: string, via: string[]}[]}
+ * @returns {{id: string, name: string, ways: {key: string, name: string, rank: number, general: boolean}[]}[]}
  */
 export function finders(clue, heroes, names) {
-  if (clue.general) return heroes.map((h) => ({ id: h.id, name: h.name, via: [] }));
+  if (clue.general) return heroes.map((h) => ({ id: h.id, name: h.name, ways: [] }));
+  const way = (/** @type {Hero} */ h) => (/** @type {string} */ key) => ({ key, name: names[key] ?? key, rank: h.ratings[key] ?? h.allyRanks?.[key] ?? 1, general: key in (h.least ?? {}) });
+  const best = (/** @type {{general: boolean, rank: number}} */ a, /** @type {{general: boolean, rank: number}} */ b) => Number(a.general) - Number(b.general) || b.rank - a.rank;
   return heroes
     .map((h) => ({
       id: h.id,
       name: h.name,
-      via: [...clue.abilities.filter((k) => (h.ratings[k] ?? 0) > 0).map((k) => names[k] ?? k), ...clue.allegiances.filter((k) => h.allies.includes(k)).map((k) => names[k] ?? k)],
+      ways: [...clue.abilities.filter((k) => holds(h, k, clue)), ...clue.allegiances.filter((k) => h.allies.includes(k))].map(way(h)).sort(best),
     }))
-    .filter((f) => f.via.length);
+    .filter((f) => f.ways.length)
+    .sort((a, b) => best(a.ways[0], b.ways[0]));
+}
+
+/**
+ * How many of an adventure's clues each hero has found, by the hero's id.
+ * @param {Iterable<Clue>} clues
+ * @param {Found} found
+ * @returns {Record<string, number>}
+ */
+export function foundBy(clues, found) {
+  /** @type {Record<string, number>} */
+  const count = {};
+  for (const { id } of clues) {
+    const by = found[id]?.by;
+    if (by) count[by] = (count[by] ?? 0) + 1;
+  }
+  return count;
 }
 
 /**
@@ -50,13 +237,14 @@ export function finders(clue, heroes, names) {
  */
 export function reachable(clue, heroes) {
   if (clue.general) return heroes.length > 0;
-  if (clue.together) return clue.abilities.every((k) => heroes.some((h) => (h.ratings[k] ?? 0) > 0));
-  return clue.abilities.some((k) => heroes.some((h) => (h.ratings[k] ?? 0) > 0)) || clue.allegiances.some((k) => heroes.some((h) => h.allies.includes(k)));
+  if (clue.together) return clue.abilities.every((k) => heroes.some((h) => holds(h, k, clue)));
+  return clue.abilities.some((k) => heroes.some((h) => holds(h, k, clue))) || clue.allegiances.some((k) => heroes.some((h) => h.allies.includes(k)));
 }
 
 /**
- * The core clues a scene shows and has not given yet, and the wild cards at
- * the table that can still give one.
+ * The core clues a scene shows and has not given, while it has given none:
+ * one is enough to move on. With them, the wild cards at the table that can
+ * still give one.
  * @param {Section[]} sections
  * @param {Found} found
  * @param {Hero[]} heroes
@@ -65,9 +253,10 @@ export function reachable(clue, heroes) {
  * @returns {{missing: Clue[], wild: {name: string, via: string}[]}|null} null when nothing is owed
  */
 export function coreOwed(sections, found, heroes, wild, names) {
-  const missing = sections.flatMap((s) => visibleClues(s, found)).filter((c) => c.core && !(c.id in found));
+  if (sections.some((s) => s.clues.some((c) => c.core && c.id in found))) return null;
+  const missing = sections.flatMap((s) => visibleClues(s, found)).filter((c) => c.core);
   if (!missing.length) return null;
-  const cards = heroes.flatMap((h) => wild.filter((k) => (h.ratings[k] ?? 0) > 0).map((k) => ({ name: h.name, via: names[k] ?? k })));
+  const cards = heroes.flatMap((h) => wild.filter((k) => finds(h, k)).map((k) => ({ name: h.name, via: names[k] ?? k })));
   return { missing, wild: cards };
 }
 
@@ -83,11 +272,12 @@ export function coreOwed(sections, found, heroes, wild, names) {
  * @returns {{tries: {key: string, name: string, who: string}[], hints: Record<string, string>}}
  */
 export function tries(sections, found, heroes, names) {
-  const keys = [...new Set(sections.flatMap((x) => visibleClues(x, found)).filter((c) => !c.general && !(c.id in found)).flatMap((c) => c.abilities))];
+  const open = sections.flatMap((x) => visibleClues(x, found)).filter((c) => !c.general && !(c.id in found));
+  const keys = [...new Set(open.flatMap((c) => c.abilities))];
   /** @type {Record<string, string>} */
   const hints = {};
   const list = keys.flatMap((key) => {
-    const holders = heroes.filter((h) => (h.ratings[key] ?? 0) > 0);
+    const holders = heroes.filter((h) => open.some((c) => c.abilities.includes(key) && holds(h, key, c)));
     for (const h of holders) hints[h.id] ??= names[key] ?? key;
     return holders.length ? [{ key, name: names[key] ?? key, who: holders.map((h) => h.name).join(", ") }] : [];
   });
@@ -117,7 +307,7 @@ export function heroOffers(hero, clues, found, names) {
     if (c.general) continue;
     for (const k of c.abilities) {
       const rating = hero.ratings[k] ?? 0;
-      if (rating > 0) add(k, names[k] ?? k, rating, c, c.together ? c.abilities.filter((o) => o !== k).map((o) => names[o] ?? o) : []);
+      if (holds(hero, k, c)) add(k, names[k] ?? k, rating, c, c.together ? c.abilities.filter((o) => o !== k).map((o) => names[o] ?? o) : []);
     }
     for (const k of c.allegiances) if (hero.allies.includes(k)) add(`ally:${k}`, names[k] ?? k, null, c, []);
   }
@@ -134,19 +324,18 @@ export function heroOffers(hero, clues, found, names) {
  * @returns {string} HTML whose links Foundry's enricher turns into content links
  */
 export function linkNames(note, people) {
-  const esc = (/** @type {string} */ s) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
   const named = people.filter((p) => p.name.trim().length > 2).sort((a, b) => b.name.length - a.name.length);
   const pattern = named.length ? new RegExp(`(?<![\\p{L}\\p{N}])(${named.map((p) => p.name.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})(?![\\p{L}\\p{N}])`, "gu") : null;
   const byName = new Map(named.map((p) => [p.name.trim(), p.uuid]));
   const line = (/** @type {string} */ text) => {
-    if (!pattern) return esc(text);
+    if (!pattern) return escPlain(text);
     let out = "";
     let at = 0;
     for (const m of text.matchAll(pattern)) {
-      out += `${esc(text.slice(at, m.index))}@UUID[${byName.get(m[1])}]{${esc(m[1])}}`;
+      out += `${escPlain(text.slice(at, m.index))}@UUID[${byName.get(m[1])}]{${escPlain(m[1])}}`;
       at = (m.index ?? 0) + m[1].length;
     }
-    return out + esc(text.slice(at));
+    return out + escPlain(text.slice(at));
   };
   return note
     .split(/\n{2,}/)

@@ -8,7 +8,7 @@
  * its picker.
  */
 import { expect, test } from "./fixtures.mjs";
-import { drawer } from "./lf.mjs";
+import { drawer, moveTo } from "./lf.mjs";
 
 const JOURNAL = "sots-extras e2e adventure";
 const SCENES = ["sots-extras e2e scene one", "sots-extras e2e scene two"];
@@ -171,8 +171,8 @@ test("a scene built by hand: number, type, links and its clues", async ({ gm }) 
     expect(await gm.evaluate(async () => (await /** @type {any} */ (game).packs.get("world.sots-extras-e2e-clues").getDocuments()).map((/** @type {any} */ x) => x.system.scene))).toEqual([null]);
     await gm.evaluate((n) => /** @type {any} */ (game).scenes.getName(n).sheet.close(), SCENES[0]);
 
-    // the Scenes sidebar's right-click opens scene two on the scene screen to prepare, though the world's first adventure is
-    // the other: the screen now runs this one. The table's scene, the stage and what was visited stay; Make current moves the table
+    // scene two, viewed in Foundry, opens on the screen to prepare, though the world's first adventure is
+    // the other: the screen now runs this one. The table's scene, the stage and what was visited stay; Activate in the navigation moves the table
     const ids = await gm.evaluate((names) => names.map((n) => /** @type {any} */ (game).journal.getName(n).id), [JOURNAL, OTHER.journal]);
     expect(await gm.evaluate(() => /** @type {any} */ (game).journal.find((/** @type {any} */ x) => x.getFlag("sots-extras", "adventure") === x.id && x.name.startsWith("sots-extras e2e"))?.name)).toBe(OTHER.journal);
     {
@@ -181,7 +181,7 @@ test("a scene built by hand: number, type, links and its clues", async ({ gm }) 
         const id = g.journal.getName(j).id;
         return { scene: g.settings.get("sots-extras", "dashboard")[id]?.scene ?? null, stage: g.settings.get("sots-extras", "stage").n ?? null };
       }, JOURNAL);
-      await menu(gm, { hook: "getSceneContextOptions", label: "Open on the scene screen", id: await gm.evaluate((n) => /** @type {any} */ (game).scenes.getName(n).id, SCENES[1]) });
+      await gm.evaluate((n) => /** @type {any} */ (game).scenes.getName(n).view(), SCENES[1]);
       const screen = gm.locator("#sots-extras-dashboard");
       await expect(screen.locator(".sots-scene-head .sots-dashboard-n")).toHaveText("2");
       await expect(gm.locator("#scene-navigation select[name=adventure]")).toHaveValue(ids[0]);
@@ -189,19 +189,14 @@ test("a scene built by hand: number, type, links and its clues", async ({ gm }) 
       await expect(screen.locator(".sots-scene-rail .sots-scene-number input")).toHaveValue("2");
       await gm.screenshot({ path: "aia-tmp/shots/scene-screen-prep.png" });
       expect((await table()).scene).toBeNull();
-      await screen.locator("[data-action='makeCurrent']").click();
+      await moveTo(gm, 2);
       await expect(screen.locator(".sots-scene-prep")).toHaveCount(0);
       await expect.poll(table).toEqual({ scene: 2, stage: 2 });
       // the type typed in the cast drawer is written as it changes
       await drawer(gm, "cast");
-      await screen.locator(".sots-scene-head input").fill(" Typed  here ");
-      await screen.locator(".sots-scene-head input").blur();
+      await screen.locator(".sots-dashboard-kind").fill(" Typed  here ");
+      await screen.locator(".sots-dashboard-kind").blur();
       await expect.poll(() => gm.evaluate((n) => /** @type {any} */ (game).scenes.getName(n).getFlag("sots-extras", "adventure").kind, SCENES[1])).toBe("Typed here");
-      // a scene with no foes listed still readies a fight, with the heroes; Foundry's tracker begins and ends it
-      await screen.locator("[data-action=ready]").click();
-      await expect.poll(() => gm.evaluate(() => Boolean(/** @type {any} */ (game).combat))).toBe(true);
-      await expect(screen.locator("[data-action=startFight], [data-action=endFight]")).toHaveCount(0);
-      await gm.evaluate(() => /** @type {any} */ (game).combat.delete());
       // the picker runs the other adventure, on its own scene, and back to this one where the table left it
       await gm.locator("#scene-navigation select[name=adventure]").selectOption(ids[1]);
       await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "stage").adventure)).toBe(ids[1]);
@@ -221,8 +216,7 @@ test("a scene built by hand: number, type, links and its clues", async ({ gm }) 
       await expect(gm.locator("#scene-navigation select[name=adventure]")).toHaveValue(third);
       await expect(screen.locator(".sots-scene-head .sots-dashboard-n")).toHaveText("0");
       await expect(screen.locator(".sots-screen-opening-name")).toHaveText(THIRD);
-      await drawer(gm, "clues");
-      await screen.locator('[data-action=go][data-scene="1"]').click();
+      await moveTo(gm, 1);
       await expect(screen.locator(".sots-scene-head .sots-dashboard-n")).toHaveText("1");
       await gm.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-dashboard")?.close());
     }

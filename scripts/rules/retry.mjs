@@ -7,12 +7,15 @@
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { rollTest } from "../sheet/rolls.mjs";
 import { leastToRetry } from "./retry-math.mjs";
+import { costOf } from "./cost.mjs";
 import { settling } from "./options.mjs";
+import { onCard, onPress } from "../chat.mjs";
+import { words } from "../text.mjs";
 
 /** @typedef {{typed: number|null, least: number}} Retry typed: the Difficulty as set, before bonuses and bands; null where the GM sets it. least: what this try had to spend */
 
 const FLAG = "retry";
-const t = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Retry.${key}`, data) ?? key;
+const t = words("Retry");
 
 /** @type {Map<string, Retry>} the tests that may be tried again, by ability, until their cards are made */
 const pending = new Map();
@@ -36,17 +39,18 @@ const abilityOf = (/** @type {any} */ message) => /** @type {any} */ (foundry.ut
 function nextTry(message) {
   const flag = message?.getFlag(MODULE_ID, FLAG);
   const { base, hidden } = message?.system?.difficulty ?? {};
-  const item = flag && !flag.done && !settling(message.id) ? abilityOf(message) : null;
+  // one that succeeded at a cost is over
+  const item = flag && !flag.done && !costOf(message)?.took && !settling(message.id) ? abilityOf(message) : null;
   // a Difficulty the GM keeps hidden is not given away by a button
   if (!item?.isOwner || !message.isOwner || !message.rolls?.length || typeof base !== "number" || (hidden && !game.user?.isGM)) return 0;
   return leastToRetry({ total: Number(message.rolls[0].total), difficulty: base, spent: Number(message.system.spend), pool: Number(item.system.pool) });
 }
 
-/** @param {MouseEvent} event */
-async function onClick(event) {
-  const button = /** @type {HTMLElement} */ (event.target)?.closest?.("[data-sots-retry]");
-  if (!(button instanceof HTMLButtonElement) || button.disabled) return;
-  const message = /** @type {any} */ (game.messages?.get(String(button.closest("[data-message-id]")?.getAttribute("data-message-id"))));
+/**
+ * @param {HTMLButtonElement} button
+ * @param {any} message
+ */
+async function onClick(button, message) {
   const least = nextTry(message);
   // the points may have gone since the card was drawn
   if (!least) return void ui.notifications?.warn(t("CannotPay"), { console: false });
@@ -64,7 +68,7 @@ export function registerRetry() {
     pending.delete(uuid);
     message.updateSource({ [`flags.${MODULE_ID}.${FLAG}`]: retry });
   });
-  Hooks.on("renderChatMessageHTML", (/** @type {any} */ message, /** @type {HTMLElement} */ html) => {
+  onCard((message, html) => {
     const least = nextTry(message);
     if (!least) return;
     const row = document.createElement("div");
@@ -72,10 +76,11 @@ export function registerRetry() {
     const button = document.createElement("button");
     button.type = "button";
     button.dataset.sotsRetry = "";
+    button.dataset.board = "";
     button.dataset.tooltip = t("Hint");
     button.textContent = t("Again", { n: least });
     row.append(button);
     (html.querySelector(".message-content") ?? html).append(row);
   });
-  Hooks.once("ready", () => document.body.addEventListener("click", (event) => void onClick(event)));
+  onPress("[data-sots-retry]", onClick);
 }

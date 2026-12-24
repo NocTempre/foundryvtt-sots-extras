@@ -11,6 +11,7 @@ import { lineOf, rowsIn } from "./register.mjs";
  * @property {[number, number]} rows where the rows start and end on the page
  * @property {Record<"name"|"size"|"range"|"price"|"modifier"|"tags", [number, number]>} columns where each starts and ends across the page
  * @property {Record<string, number>} bands the bands' names as the table prints them, and which each is, the nearest 1
+ * @property {{names: string, to: string}} [thrown] which names are thrown, and the farthest band they can be thrown to
  */
 /** @typedef {{name: string, size: string, ranges: number[], price: string, modifier: number, tags: string[]}} Weapon */
 
@@ -26,13 +27,15 @@ export function weaponList(runs, at) {
     const top = i ? (ys[i - 1] + y) / 2 : at.rows[0];
     const end = i + 1 < ys.length ? (y + ys[i + 1]) / 2 : at.rows[1];
     const read = (/** @type {keyof WeaponTable["columns"]} */ key) => column(key, top, end).map(lineOf).join(" ").replace(/\s+/g, " ").trim();
+    const name = read("name");
+    const far = at.thrown && new RegExp(at.thrown.names).test(name) ? at.bands[at.thrown.to] : 0;
     return {
-      name: read("name"),
+      name,
       size: read("size"),
       ranges: read("range").split("/").map((w) => at.bands[w.trim().toLowerCase()] ?? 0).filter(Boolean),
       price: read("price"),
       modifier: Number(read("modifier").replace(/[−–]/, "-")) || 0,
-      tags: read("tags").split(";").map((w) => w.trim()).filter(Boolean),
+      tags: [...read("tags").split(";").map((w) => w.trim()).filter(Boolean), ...(far ? [`Thrown ${far}`] : [])],
     };
   });
 }

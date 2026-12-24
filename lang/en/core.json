@@ -1,8 +1,47 @@
 {
   "SOTS-EXTRAS": {
     "Title": "Swords of the Serpentine: Extras",
+    "Fonts": {
+      "Title": "Fonts",
+      "Open": "Choose fonts",
+      "Hint": "The book's lettering or Foundry's own font, for everything this module shows or for one kind of window. Only you see the change.",
+      "KindsHint": "Any kind of window can differ from the rest.",
+      "Same": "Same as everywhere",
+      "Face": {
+        "book": "Swords of the Serpentine",
+        "foundry": "Foundry"
+      },
+      "Kind": {
+        "all": "Everywhere",
+        "hero": "Hero sheets",
+        "foe": "Foe sheets",
+        "scene": "Scene screen and fights",
+        "clues": "Clue tools",
+        "rolls": "Roll windows",
+        "cards": "Chat cards",
+        "references": "Quick references"
+      }
+    },
     "Divider": {
       "Tip": "Drag to resize. Arrow keys move it; double-click resets."
+    },
+    "Undo": {
+      "Undo": "Undo",
+      "Both": "Undo: point back, effect off",
+      "Undone": "Undone.",
+      "Points": "Undo the points",
+      "PointsBack": "The points are back; the roll stays.",
+      "First": "Take its damage back to undo the points.",
+      "Deleted": "The roll is gone, and its points are back.",
+      "Stays": "The roll is gone. Its damage was applied, so its points stay spent.",
+      "Used": "What the points paid for has been used since, so they stay spent.",
+      "Accept": "Accept",
+      "Refuse": "Refuse: point back",
+      "Accepted": "The GM accepts.",
+      "Refused": "The GM refuses, and the point is back.",
+      "Waits": "The GM may accept or refuse.",
+      "Card": "a card in the chat",
+      "Left": "Undone, but for what has changed since: {names}."
     }
   }
 }

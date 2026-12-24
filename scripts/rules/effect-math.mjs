@@ -1,0 +1,145 @@
+/**
+ * What a ready-made effect does, as the changes of a Foundry Active Effect.
+ * Each change writes under one path of the actor's flags, which Foundry works
+ * out and never saves: the sheet's own numbers stay as typed, and the rules
+ * read the two together (round-boost.mjs). Pure functions.
+ */
+
+/** The path the changes write under. */
+export const NOW = "flags.sots-extras.now";
+
+/** Foundry's name for this module's "at least": its own does nothing where no number stands yet. */
+export const LEAST = "sotsextras.least";
+
+/** What each pick of the table's Changes column writes; the ones with no number are on or off. */
+const STATS = /** @type {Record<string, string[]>} */ ({
+  armor: ["armor"],
+  grit: ["grit"],
+  soak: ["armor", "grit"],
+  hitThreshold: ["hitThreshold"],
+  moraleThreshold: ["moraleThreshold"],
+  thresholds: ["hitThreshold", "moraleThreshold"],
+  coverHealth: ["cover.health"],
+  coverMorale: ["cover.morale"],
+  surprised: ["surprised"],
+  harder: ["harder"],
+  climate: ["climate"],
+  more: ["moreAny"],
+  dazed: ["dazed"],
+  ward: ["ward"],
+  alertness: ["alertness"],
+  stealth: ["stealth"],
+  damage: ["damage"],
+  pierceArmor: ["pierce.health"],
+  pierceGrit: ["pierce.morale"],
+  harderFor: ["harderFor"],
+  boost: ["boost"],
+  nextStealth: ["nextStealth"],
+  disguise: ["disguise"],
+  nextResist: ["nextResist"],
+  nextPrepared: ["nextPrepared"],
+  ignoresArmor: ["frailty.health"],
+  ignoresGrit: ["frailty.morale"],
+  ignoresSoak: ["frailty.health", "frailty.morale"],
+  move: ["move"],
+  bond: ["bond"],
+});
+const YES = ["hidden", "strangled", "talks", "solidAll", "badLuck", "half", "ready", "berserk", "possessed", "freeTrack", "spared", "untouched", "linger", "apart", "healsLess", "healsNone"];
+
+/** Whether an effect of this kind is for one General ability, whose key it names. */
+export const onAbility = (/** @type {string} */ stat) => ["twice", "harderFor", "boost"].includes(stat);
+
+/** Whether each point spent on an effect of this kind adds its number again, to what is there already too. */
+export const grows = (/** @type {string} */ stat) => ["harderFor", "nextResist", "wealth"].includes(stat);
+
+/** Whom an effect of this kind is bought for: every foe, every hero, or whoever is picked. */
+export const reaches = (/** @type {string} */ stat) => (stat === "harderFor" ? "foes" : ["nextStealth", "crossesAll"].includes(stat) ? "party" : "");
+
+/** Whether an effect of this kind holds against one foe, whose id it names. */
+export const onFoe = (/** @type {string} */ stat) => stat.startsWith("ignores");
+
+/** Whether an effect of this kind is about one person, whose id it names. */
+export const onPerson = (/** @type {string} */ stat) => stat === "knows";
+
+/** Whether an effect of this kind is put on one foe, who is picked. */
+export const takesFoe = (/** @type {string} */ stat) => ["talks", "solid", "solidAll"].includes(stat);
+
+/** Whether a point's effect is for the table to tell: nothing goes on anyone. */
+export const isTold = (/** @type {string} */ stat) => ["told", "wealth", "guard", "again", "wakes"].includes(stat);
+
+/** The effect a purchase of this kind leaves on a hero, by its key: they are in the spirit world, or only see it; "" for any other kind. */
+export const spiritSide = (/** @type {string} */ stat) => (["crosses", "crossesAll"].includes(stat) ? "spirit" : stat === "gaze" ? "spiritSeen" : "");
+
+/**
+ * The points a row of the table takes: its own, or for a kind with no number the rules value it names; null while that is blank.
+ * @param {Record<string, any>} row
+ * @param {Record<string, any>} rules
+ * @returns {number|null}
+ */
+export function costOf(row, rules) {
+  if (typeof row.points === "number") return row.points;
+  if (row.stat === "gaze") return 0;
+  const named = row.stat === "twice" ? "spendTwice" : counts(String(row.stat)) ? "" : row.rule;
+  return named ? (Number(rules[named]) || null) : 1;
+}
+
+/** Whether an effect of this kind has a number. */
+export const counts = (/** @type {string} */ stat) => stat in STATS || stat === "wealth" || stat === "hurts";
+
+/**
+ * An effect's way and number, one that takes away put as adding a number below 0.
+ * @template {{how: string, n: number|null}} T
+ * @param {T} effect
+ * @returns {T}
+ */
+export const settled = (effect) => (effect.how === "less" ? { ...effect, how: "add", n: effect.n && -effect.n } : effect);
+
+/**
+ * The changes an effect makes; one that is for a single ability names it by its key, one against a single foe by its id.
+ * @param {{stat: string, how: string, n: number|null, of?: string, harm?: {more: number, adds: number, lower: string[]}}} effect
+ * @returns {{key: string, type: string, value: number|boolean}[]}
+ */
+export function changesOf({ stat, how, n, of, harm }) {
+  if (stat === "harm") return harm ? [...(harm.adds ? [{ key: `${NOW}.harder`, type: "add", value: harm.adds }] : []), ...(harm.more ? [{ key: `${NOW}.more`, type: "add", value: harm.more }] : []), ...harm.lower.map((key) => ({ key: `${NOW}.lower.${key}`, type: "override", value: true }))] : [];
+  if (stat === "twice") return of ? [{ key: `${NOW}.twice.${of}`, type: "override", value: true }] : [];
+  // one rank of Liar's Tell, with them alone (core p. 121)
+  if (stat === "knows") return of ? [{ key: `${NOW}.knows.${of}`, type: "override", value: 1 }] : [];
+  if (stat === "solid") return of ? [{ key: `${NOW}.solid.${of}`, type: "override", value: true }] : [];
+  if (YES.includes(stat)) return [{ key: `${NOW}.${stat}`, type: "override", value: true }];
+  if (stat === "harderFor" || stat === "boost") return of && n !== null ? [{ key: `${NOW}.${stat}.${of}`, type: "add", value: n }] : [];
+  if (onFoe(stat)) return of && n !== null ? (STATS[stat] ?? []).map((key) => ({ key: `${NOW}.${key}.${of}`, type: "override", value: n })) : [];
+  return n === null ? [] : (STATS[stat] ?? []).map((key) => ({ key: `${NOW}.${key}`, type: how === "add" ? "add" : LEAST, value: n }));
+}
+
+/**
+ * What a row of the table stands for: its key, or its name where it has none, and its number, or the rules value it names.
+ * @param {Record<string, any>} row
+ * @param {Record<string, any>} rules
+ * @returns {{id: string, name: string, icon: string, stat: string, how: string, n: number|null, lasts: string}|null} null while it has no name, or no number it needs
+ */
+export function readyMade(row, rules) {
+  const name = String(row.name ?? "").trim();
+  const stat = String(row.stat ?? "note");
+  const n = row.n ?? rules[row.rule] ?? null;
+  if (!name || (counts(stat) && typeof n !== "number")) return null;
+  return settled({ id: String(row.key ?? "").trim() || name, name, icon: String(row.icon ?? ""), stat, how: String(row.how ?? "least"), n: counts(stat) ? n : null, lasts: String(row.lasts ?? "removed") });
+}
+
+/**
+ * An effect's name without the number its data puts at the end: a list shows that itself.
+ * @param {{name: string}} effect
+ */
+export const bareName = ({ name }) => name.replace(/ [+−-]?\d+$/, "");
+
+/**
+ * The id an effect always has on an actor, so the same one is never there twice, and Foundry's status icons know it.
+ * @param {string} id
+ */
+export function fixedId(id) {
+  let [a, b] = [0x811c9dc5, 0x01000193];
+  for (const c of id) {
+    a = Math.imul(a ^ Number(c.codePointAt(0)), 0x01000193) >>> 0;
+    b = Math.imul(b ^ a, 0x85ebca6b) >>> 0;
+  }
+  return `fx${a.toString(36).padStart(7, "0")}${b.toString(36).padStart(7, "0")}`;
+}

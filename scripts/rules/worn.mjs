@@ -5,8 +5,10 @@
  * it off is all it takes. The item's `worn` flag says it is on.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
+import { allowedOf } from "./does.mjs";
 import { hasTag, tagNumber } from "./fight-math.mjs";
 import { altNow } from "./foe-alt.mjs";
+import { int } from "../numbers.mjs";
 
 /** The fields that do something while the item is on. */
 const DOES = /** @type {const} */ (["armor", "grit", "exposed", "swim", "meets", "corruption", "maneuver", "spheres", "pool", "eases", "sway", "half", "recoil", "cures"]);
@@ -14,7 +16,6 @@ const DOES = /** @type {const} */ (["armor", "grit", "exposed", "swim", "meets",
 const WORDS = new Set(["spheres", "cures"]);
 /** @typedef {typeof DOES[number]} Does */
 
-const int = (/** @type {unknown} */ v) => Math.trunc(Number(v) || 0);
 const words = (/** @type {unknown} */ v) => String(v ?? "").split(/,|\band\b|\bor\b/).map((w) => w.trim()).filter(Boolean);
 
 /**
@@ -87,9 +88,14 @@ export const spendLent = (item, n) => item.setFlag(MODULE_ID, "lent", int(item.g
  * @returns {Uses|null}
  */
 export function usesOf(item) {
+  if (item?.system?.kind === "special") {
+    const { most } = allowedOf(item);
+    const used = Math.max(0, Math.min(most, int(item.getFlag(MODULE_ID, "used"))));
+    return most ? { most, used, left: most - used, ready: used < most, renews: false, price: 0, each: false } : null;
+  }
   const f = item?.type === "equipment" ? (item.system?.fields ?? {}) : null;
   const tags = f ? [] : [...(item?.system?.tags ?? [])];
-  const most = f ? Math.max(int(f.uses), words(f.cures).length, int(f.pool)) : Math.max(tagNumber(tags, "uses"), tagNumber(tags, "shatters"), Math.min(1, tagNumber(tags, "surge")));
+  const most = f ? Math.max(int(f.uses), words(f.cures).length, int(f.pool), int(f.favor)) : Math.max(tagNumber(tags, "uses"), tagNumber(tags, "shatters"), Math.min(1, tagNumber(tags, "surge")));
   if (most < 1) return null;
   const used = Math.max(0, Math.min(most, int(item.getFlag(MODULE_ID, "used"))));
   const rests = Boolean(f ? f.scene : hasTag(tags, "once a scene")) && item.getFlag(MODULE_ID, "usedScene") === true;
@@ -132,12 +138,38 @@ export const spheresLent = (actor) =>
   });
 
 /**
+ * What using an item rolls: its own words, a range such as 1-6 as the die that gives it. Null for one that rolls nothing.
+ * @param {any} item
+ * @returns {{formula: string, what: string}|null}
+ */
+export function rollsOf(item) {
+  const said = item?.type === "equipment" ? String(item.system?.fields?.rolls ?? "").trim() : "";
+  const [, low, high, what = ""] = said.match(/^(\d+)\s*[-–−]\s*(\d+)\s*(.*)$/) ?? [];
+  if (high) return int(high) < int(low) ? null : { formula: `1d${int(high) - int(low) + 1}${int(low) > 1 ? ` + ${int(low) - 1}` : ""}`, what };
+  const [, dice = "", rest = ""] = said.match(/^(\d+d\d+(?:\s*[+-]\s*\d+)?)\s*(.*)$/i) ?? [];
+  return dice ? { formula: dice, what: rest } : null;
+}
+
+/**
+ * The places on the body an item takes up, as its Location says: each hand by itself, or the words as they stand.
+ * None for one that may go in several.
+ * @param {any} item
+ * @returns {string[]}
+ */
+export function placesOf(item) {
+  const said = String(item?.system?.fields?.location ?? "").toLowerCase().replace(/[-‐‑–—\s]+/g, " ").trim();
+  if (!said || /\bany\b|\bor\b/.test(said)) return [];
+  const hands = ["primary", "off hand"].filter((h) => said.includes(h));
+  return hands.length ? hands : [said];
+}
+
+/**
  * Puts an item on or takes it off. One thing goes in one place: whatever was in the same place comes off.
  * @param {any} item
  */
 export async function wear(item) {
   const on = !isWorn(item);
-  const place = (/** @type {any} */ i) => String(i.system?.fields?.location ?? "").trim().toLowerCase();
-  const was = on && place(item) && !/any|\bor\b/.test(place(item)) ? item.parent.items.filter((/** @type {any} */ i) => i !== item && isWorn(i) && place(i) === place(item)) : [];
+  const places = placesOf(item);
+  const was = on ? item.parent.items.filter((/** @type {any} */ i) => i !== item && isWorn(i) && placesOf(i).some((p) => places.includes(p))) : [];
   await item.parent.updateEmbeddedDocuments("Item", [item, ...was].map((i) => ({ _id: i.id, [`flags.${MODULE_ID}.worn`]: i === item && on })));
 }

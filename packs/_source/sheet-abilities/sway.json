@@ -29,6 +29,8 @@
         "heals": "morale",
         "dodgeable": false,
         "corruption": false,
+        "languages": false,
+        "opens": false,
         "talentUse": "",
         "choose": false,
         "track": "",

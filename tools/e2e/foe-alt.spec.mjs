@@ -10,7 +10,7 @@ import { aimAt, stageFight, strikeFight } from "./fight-stage.mjs";
 
 const SHOTS = "test-results/phase2-small";
 
-test("a foe's other Threshold and Armor hold when the GM says so, or against the attack they name", async ({ gm, player }) => {
+test("a foe's other Threshold and Armor hold when the GM says so, or against the attack they name", { tag: ["@core.162.1", "@core.197.22", "@lf.24.1"] }, async ({ gm, player }) => {
   fs.mkdirSync(SHOTS, { recursive: true });
   const ids = await stageFight(gm, player, "sots-extras foe alt check", [
     { key: "hero", name: "Hero", type: "pc", own: true, abilities: { Warfare: 8, Sorcery: 8, Health: 10, Morale: 8 } },
@@ -21,7 +21,7 @@ test("a foe's other Threshold and Armor hold when the GM says so, or against the
   const row = (/** @type {string} */ key) => sheet.locator(`.sots-foe-alt[data-entry=${key}]`);
   const pick = sheet.locator("[data-add-alt]");
   const dialog = player.locator(".sots-roll-dialog");
-  const open = (/** @type {string} */ name) => player.evaluate(async ([id, ability]) => { const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href); void rollTest(/** @type {any} */ (game).actors.get(id).items.getName(ability)); }, /** @type {const} */ ([ids.actors.hero, name]));
+  const open = (/** @type {string} */ name) => player.evaluate(async ([id, ability]) => { const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href); void rollTest(/** @type {any} */ (game).actors.get(id).items.getName(ability), { board: true }); }, /** @type {const} */ ([ids.actors.hero, name]));
   const close = async () => {
     await dialog.locator("[data-action=close]").first().click();
     await expect(dialog).toHaveCount(0);

@@ -1,0 +1,19 @@
+/**
+ * Whose side someone is on. A hero is on the heroes' side, and so is anyone
+ * whose token has Foundry's own Friendly disposition; the rest stand against
+ * them. A token's own disposition counts before its actor's, and a bond with
+ * a hero (bond.mjs) before both.
+ */
+import { NOW } from "./effect-math.mjs";
+
+/**
+ * @param {any} who a combatant, a token's document or an actor
+ * @returns {boolean} whether they stand against the heroes
+ */
+export function isFoe(who) {
+  const actor = who?.actor ?? (who?.documentName === "Actor" ? who : null);
+  if (!actor || actor.type === "pc") return false;
+  if (foundry.utils.getProperty(actor, `${NOW}.bond`) !== undefined) return false;
+  const said = who.token?.disposition ?? who.disposition ?? actor.token?.disposition ?? actor.prototypeToken?.disposition;
+  return said !== CONST.TOKEN_DISPOSITIONS.FRIENDLY;
+}

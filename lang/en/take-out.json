@@ -1,0 +1,38 @@
+{
+  "SOTS-EXTRAS": {
+    "TakeOut": {
+      "Title": "Take out {book}",
+      "Intro": "Ticked things are deleted for good; importing the book again makes them anew. What you have worked on is not ticked.",
+      "Rules": "Its rules values (those you changed yourself stay)",
+      "All": "All of these",
+      "Count": "({n})",
+      "CountStay": "({n}, {stay} not ticked)",
+      "Stays": "Heroes, their gear and the clues they hold always stay. So do the pictures on the server and the attacks every foe shares, whichever book it is from. An adventure's clue board goes with it.",
+      "Ok": "Take these out",
+      "Cancel": "Cancel",
+      "Done": "{book} is taken out: {n} things deleted.",
+      "Left": "These stay:",
+      "Kind": {
+        "fights": "Fights",
+        "scenes": "Scenes",
+        "journals": "Journals",
+        "clues": "Clues",
+        "people": "Foes and other people",
+        "abilities": "Foes' special abilities",
+        "gear": "Gear"
+      },
+      "Why": {
+        "unknown": "imported before changes were noted, or made by hand",
+        "changed": "changed since the import",
+        "active": "the scene now in play",
+        "fight": "in a fight",
+        "used": "used by {name}, which stays",
+        "started": "under way"
+      },
+      "Note": {
+        "tokens": "its tokens go with it ({n})",
+        "answers": "the players' answers go with it"
+      }
+    }
+  }
+}

@@ -2,7 +2,7 @@
  * Static checks Foundry would only report at runtime, or never:
  * - every path module.json names exists, with the same case (Foundry's servers on Linux are case-sensitive);
  * - every JSON file in the runtime tree parses;
- * - every lang file is listed in module.json, and no lang key is both a leaf and a prefix (merged across files);
+ * - every lang file is listed in module.json, names no key twice, and no lang key is both a leaf and a prefix (merged across files);
  * - every "SOTS-EXTRAS.*" key a script or template names exists;
  * - every CSS selector is scoped under .sots-extras, so nothing restyles the GUMSHOE sheets.
  * Exits 1 with one line per finding.
@@ -74,6 +74,13 @@ const flatten = (/** @type {any} */ obj, /** @type {string} */ prefix, /** @type
     }
   }
 };
+/** Every key of an object, at any depth. */
+const keysOf = (/** @type {any} */ o) => (o && typeof o === "object" ? Object.values(o).reduce((n, v) => n + 1 + keysOf(v), 0) : 0);
+for (const f of langFiles) {
+  // a key written twice in one object: the second silently replaces the first
+  const written = [...fs.readFileSync(f, "utf8").matchAll(/"(?:[^"\\]|\\.)*"(\s*:)?/g)].filter((m) => m[1]).length;
+  if (written !== keysOf(JSON.parse(fs.readFileSync(f, "utf8").replace(BOM, "")))) findings.push(`${rel(f)}: a key stands twice in one object`);
+}
 for (const f of langFiles) {
   const data = readJson(f);
   if (data) flatten(data, "", f);

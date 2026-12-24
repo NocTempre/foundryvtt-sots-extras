@@ -4,7 +4,8 @@
  * a scene map. Pure, so the unit tests check it without Foundry.
  */
 
-import { lineOf } from "./register.mjs";
+import { byLine, isBullet, lineOf } from "./register.mjs";
+import { escPlain } from "../text.mjs";
 
 /** @typedef {import("./register.mjs").Run} Run */
 /** @typedef {import("./register.mjs").Box} Box */
@@ -67,9 +68,6 @@ function gutterOf(runs, split) {
   const best = [...starts].filter(([, n]) => n >= 3).sort((a, b) => a[0] - b[0])[0];
   return best ? best[0] - 6 : split;
 }
-
-/** A run that is a list's bullet: one character, not a letter or a digit. */
-export const isBullet = (/** @type {Run} */ r) => r.str.trim().length === 1 && !/[\p{L}\p{N}]/u.test(r.str.trim());
 
 /**
  * A page's runs with each raised ordinal ending ("nd" after a 2), and each
@@ -197,6 +195,8 @@ export function flowOf(pages, flow, skip = {}) {
   const labels = flow.labels ? new RegExp(flow.labels) : null;
   /** whether the paragraph being read opened with a label */
   let labelled = false;
+  /** whether the line before was a list item's first */
+  let first = false;
   const levelOf = (/** @type {number} */ h) => {
     // a chapter's opening page prints its titles a little smaller
     const i = flow.headings.findIndex((height, at) => Math.abs(height - h) < (at ? 0.6 : 2.1));
@@ -240,14 +240,7 @@ export function flowOf(pages, flow, skip = {}) {
         const column = runs
           .filter((r) => (typeof part === "number" ? bandOf(r) === part : bandOf(r) < 0 && (part === "left" ? r.x < gutter || opener.includes(r) : r.x >= gutter && !opener.includes(r))))
           .sort((a, b) => a.y - b.y || a.x - b.x);
-        /** @type {Run[][]} */
-        const rows = [];
-        for (const run of column) {
-          const row = rows.at(-1);
-          if (row && Math.abs(row[0].y - run.y) <= SAME_LINE) row.push(run);
-          else rows.push([run]);
-        }
-        for (const row of rows) row.sort((a, b) => a.x - b.x);
+        const rows = byLine(column);
         const body = rows.filter((row) => levelOf(heightOf(row)) === 0);
         const edge = body.length ? Math.min(...body.map((row) => row[0].x)) : 0;
         const right = body.length ? Math.max(...body.map((row) => row[row.length - 1].x + row[row.length - 1].w)) : 0;
@@ -282,9 +275,12 @@ export function flowOf(pages, flow, skip = {}) {
             const wide = last !== null && gap > leading * (flow.gap ?? GAP);
             const label = Boolean(labels?.test(text));
             const wraps = !wide && !bullet && !label && ((labelled && x - before.x > -INDENT && (x - before.x <= HANG || !ENDS.test(prev?.text ?? ""))) || (hang >= 0 && Math.abs(x - hang) <= 2) || (!bullet && prev?.level === 0 && /** @type {{level: number}|null} */ (last)?.level === 0 && Math.abs(x - before.x) <= 1.5 && before.end >= right - FULL));
-            const starts = !wraps && (bullet || label || (labelled && x - before.x <= -INDENT) || (last === null && (opener.length > 0 || typeof part === "number")) || x - (before.x >= 0 ? before.x : edge) > INDENT || !prev || prev.level > 0 || wide);
+            // text back out at the margin, under a list item's own wrapped lines or past a gap, is not the item's
+            const out = hang >= 0 && x < hang - INDENT && !/^\p{Ll}/u.test(text) && (Math.abs(before.x - hang) <= 2 && !first || gap > leading * 1.2);
+            const starts = !wraps && (bullet || label || out || (labelled && x - before.x <= -INDENT) || (last === null && (opener.length > 0 || typeof part === "number")) || x - (before.x >= 0 ? before.x : edge) > INDENT || !prev || prev.level > 0 || wide);
             if (starts) start(bullet ? { level: 0, text, page: n, bullet: row[0].str.trim() } : { level: 0, text, page: n });
             else if (prev) prev.text = prev.text.endsWith("-") ? prev.text + text : `${prev.text} ${text}`;
+            first = Boolean(bullet);
             if (bullet) hang = x;
             else if (!wraps) hang = -1;
             if (starts || !wraps) labelled = label;
@@ -317,14 +313,6 @@ function median(values) {
 }
 
 /**
- * Text made safe to put in HTML.
- * @param {string} s
- */
-export function escape(s) {
-  return s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-}
-
-/**
  * The blocks as journal pages, one a chapter (a level-1 heading). Text before
  * the first chapter heading opens a page of its own.
  * A heading that names an imported document gets a link to it after it.
@@ -344,8 +332,8 @@ export function chaptersOf(blocks, first, links = {}) {
     if (!out.length) out.push({ name: first, html: "", page: b.page ?? 0 });
     const page = out[out.length - 1];
     const mark = b.bullet ? `${b.bullet === "\u00bb" ? "\u00bb" : "\u2022"} ` : "";
-    page.html += b.level ? `<h${b.level}>${escape(b.text)}</h${b.level}>` : `<p>${mark}${escape(b.text)}</p>`;
-    if (b.level && links[b.text]) page.html += `<p>@UUID[${links[b.text]}]{${escape(b.text)}}</p>`;
+    page.html += b.level ? `<h${b.level}>${escPlain(b.text)}</h${b.level}>` : `<p>${mark}${escPlain(b.text)}</p>`;
+    if (b.level && links[b.text]) page.html += `<p>@UUID[${links[b.text]}]{${escPlain(b.text)}}</p>`;
   }
   return out;
 }
@@ -394,7 +382,8 @@ export function scenesOf(blocks, leads) {
 /**
  * The scene map's arrows. Both ends naming a link draws it solid; one end
  * only, faded. A scene with no lead lines is linked in book order and
- * flagged for the GM to check.
+ * flagged for the GM to check. Not read yet: a lead that holds only under a
+ * condition, which would be dashed, and the book's own plot map beside this one.
  * @param {Scene[]} scenes
  * @returns {Edge[]}
  */
@@ -551,24 +540,24 @@ export function mapSvg(scenes, edges, legend, title) {
     const name = s.title.replace(/^[^:]*:\s*/, "");
     const lines = wrapLine(name, 19);
     const ty = y + BH / 2 - (lines.length - 1) * 8 + 5;
-    const text = lines.map((l, i) => `<tspan x="${x + BW / 2}" dy="${i ? 16 : 0}">${escape(l)}</tspan>`).join("");
+    const text = lines.map((l, i) => `<tspan x="${x + BW / 2}" dy="${i ? 16 : 0}">${escPlain(l)}</tspan>`).join("");
     const ring = s.leads ? "" : ` stroke="${AMBER}" stroke-width="3" stroke-dasharray="6 4"`;
-    const kind = s.kind ? `<text x="${x + BW - 6}" y="${y + BH - 5}" text-anchor="end" font-family="EB Garamond, serif" font-size="10.5" font-style="italic" fill="#6b625a">${escape(s.kind)}</text>` : "";
-    return `<g data-sots-scene="${s.n}"><rect x="${x}" y="${y}" width="${BW}" height="${BH}" fill="${PALE}"${ring}/><text x="${x + 6}" y="${y + 13}" font-family="EB Garamond, serif" font-size="10.5" font-style="italic" fill="#6b625a">${s.n}</text><text y="${ty}" text-anchor="middle" font-family="EB Garamond, serif" font-size="14.5" font-weight="700" fill="${INK}">${text}</text>${kind}</g>`;
+    const kind = s.kind ? `<text x="${x + BW - 6}" y="${y + BH - 5}" text-anchor="end" font-family="var(--sots-extras-serif, serif)" font-size="10.5" font-style="italic" fill="#6b625a">${escPlain(s.kind)}</text>` : "";
+    return `<g data-sots-scene="${s.n}"><rect x="${x}" y="${y}" width="${BW}" height="${BH}" fill="${PALE}"${ring}/><text x="${x + 6}" y="${y + 13}" font-family="var(--sots-extras-serif, serif)" font-size="10.5" font-style="italic" fill="#6b625a">${s.n}</text><text y="${ty}" text-anchor="middle" font-family="var(--sots-extras-serif, serif)" font-size="14.5" font-weight="700" fill="${INK}">${text}</text>${kind}</g>`;
   });
   const cut = 18;
   const H = panelH;
   const W = width;
   const frame = `<g transform="translate(0,${top})"><polygon points="${cut},0 ${W - cut},0 ${W},${cut} ${W},${H - cut} ${W - cut},${H} ${cut},${H} 0,${H - cut} 0,${cut}" fill="${FRAME}"/><polygon points="${cut + 6},10 ${W - cut - 6},10 ${W - 10},${cut + 6} ${W - 10},${H - cut - 6} ${W - cut - 6},${H - 10} ${cut + 6},${H - 10} 10,${H - cut - 6} 10,${cut + 6}" fill="${PANEL}"/></g>`;
   const banner = title
-    ? `<path d="M0,4 H${W} V32 H0 Z" fill="#36424c"/><path d="M14,8 l-8,10 l8,10 M${W - 14},8 l8,10 l-8,10" stroke="#efe9dc" stroke-width="3" fill="none"/><text x="${W / 2}" y="24" text-anchor="middle" font-family="EB Garamond, serif" font-size="15" fill="#efe9dc">${escape(title)}</text>`
+    ? `<path d="M0,4 H${W} V32 H0 Z" fill="#36424c"/><path d="M14,8 l-8,10 l8,10 M${W - 14},8 l8,10 l-8,10" stroke="#efe9dc" stroke-width="3" fill="none"/><text x="${W / 2}" y="24" text-anchor="middle" font-family="var(--sots-extras-serif, serif)" font-size="15" fill="#efe9dc">${escPlain(title)}</text>`
     : "";
   const keyY = top + H + 22;
   const key = legend
     ? `<rect x="0" y="${top + H + 4}" width="${W}" height="34" fill="#e4ddd1"/>` + [["solid", ""], ["faded", ' stroke-opacity="0.6"'], ["dashed", ' stroke-dasharray="22 10" stroke-opacity="0.45"']]
         .map(([kind, style], i) => {
           const x = 10 + i * Math.max(220, (W - 20) / 3);
-          return `<path d="M${x},${keyY} h40" stroke="${FRAME}" stroke-width="${PATH}"${style}/><text x="${x + 48}" y="${keyY + 4}" font-family="EB Garamond, serif" font-size="12" fill="#2b2118">${escape(legend[/** @type {"solid"|"faded"|"dashed"} */ (kind)])}</text>`;
+          return `<path d="M${x},${keyY} h40" stroke="${FRAME}" stroke-width="${PATH}"${style}/><text x="${x + 48}" y="${keyY + 4}" font-family="var(--sots-extras-serif, serif)" font-size="12" fill="#2b2118">${escPlain(legend[/** @type {"solid"|"faded"|"dashed"} */ (kind)])}</text>`;
         })
         .join("")
     : "";

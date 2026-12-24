@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dropBeat, isMontage, isTitle, kindOf, kindsOf, links, mergeBeats, mergeQuestions, montageTurns, moveClue, questionsOf, stepBeat, tidy, withClue, withoutClue } from "../scripts/adventure/scene-flag.mjs";
+import { dropBeat, isMarked, isTitle, kindOf, kindsOf, links, mergeBeats, mergeQuestions, montageTurns, moveClue, questionsOf, stepBeat, tidy, withClue, withoutClue } from "../scripts/adventure/scene-flag.mjs";
 
 test("links: a list of whole numbers, each once, from a form's strings or an old flag's text", () => {
   assert.deepEqual(links([2, "3", "3", "x", 0, -1, 1.5]), [2, 3]);
@@ -86,7 +86,7 @@ test("montageTurns: round the table, on from the last to speak", () => {
   assert.deepEqual(montageTurns(["a", "b", "c", "d"], [{ who: ["a", "b", "c"] }]), ["d", "a", "b"]);
   assert.deepEqual(montageTurns(["a", "b"], [{ who: ["a", "b", ""] }]), ["a", "b", "a"]);
   assert.deepEqual(montageTurns([], []), ["", "", ""]);
-  assert.deepEqual([isMontage("Travel Montage"), isMontage("Core"), isMontage(undefined)], [true, false, false]);
+  assert.deepEqual([isMarked(true), isMarked("true"), isMarked("false"), isMarked(undefined)], [true, true, false, false]);
 });
 
 test("the title scene is scene 0 with its questions, and an import keeps what the table answered", () => {

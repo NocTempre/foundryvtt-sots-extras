@@ -5,23 +5,29 @@
  * scene begins, when the adventure does, or for Refresh tokens.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { addTokens, partyPools } from "../sheet/pools.mjs";
+import { addTokens, partyPools, refreshPool } from "../sheet/pools.mjs";
 import { onRelay, relay } from "../relay.mjs";
 import { hasTag } from "./fight-math.mjs";
-import { usesOf } from "./worn.mjs";
+import { change, noted, tell } from "./undo.mjs";
+import { rollsOf, usesOf } from "./worn.mjs";
+import { limitNote } from "../sheet/told.mjs";
+import { boardHead, pointsRow } from "../sheet/board-parts.mjs";
+import { paletteColor, paletteIcon } from "./table-store.mjs";
+import { esc, words } from "../text.mjs";
+import { int } from "../numbers.mjs";
+import { postCard } from "../chat.mjs";
 
-const t = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Uses.${key}`, data) ?? key;
-const esc = (/** @type {string} */ s) => foundry.utils.escapeHTML(String(s));
-const int = (/** @type {unknown} */ v) => Math.trunc(Number(v) || 0);
+const t = words("Uses");
 
 /**
  * Takes uses off an item.
  * @param {any} item
  * @param {number} [n]
+ * @returns {Promise<import("./undo.mjs").Change[]>} for an Undo
  */
-export async function useUp(item, n = 1) {
+export function useUp(item, n = 1) {
   const u = usesOf(item);
-  await item.update({ [`flags.${MODULE_ID}`]: { ...(u ? { used: Math.min(u.most, u.used + n) } : {}), usedScene: true, usedNow: true } });
+  return noted(item, ["used", "usedScene", "usedNow"].map((k) => `flags.${MODULE_ID}.${k}`), () => item.update({ [`flags.${MODULE_ID}`]: { ...(u ? { used: Math.min(u.most, u.used + n) } : {}), usedScene: true, usedNow: true } }));
 }
 
 /**
@@ -35,12 +41,12 @@ export const giveBack = (item, n = 1) => item.update({ [`flags.${MODULE_ID}`]: {
  * Says a hero used an item, with the item's own text a click away.
  * @param {any} item
  * @param {string} [on] whom it was used on
+ * @param {import("./undo.mjs").Change[]} [changes] what the use changed on it, for the line's Undo
  */
-export async function sayUse(item, on = "") {
-  await foundry.documents.ChatMessage.create(/** @type {any} */ ({
-    speaker: foundry.documents.ChatMessage.getSpeaker({ actor: item.parent }),
-    content: `<div class="sots-extras sots-special-card"><p>${esc(t(on ? "UsedOn" : "Used", { name: item.parent.name, item: item.name, on, n: usesOf(item)?.left ?? 0 }))}</p><p>@UUID[${item.uuid}]{${esc(item.name)}}</p></div>`,
-  }));
+export async function sayUse(item, on = "", changes = []) {
+  const [u, rolls, favor] = [usesOf(item), rollsOf(item), int(item.system?.fields?.favor) > 0];
+  const roll = rolls && (await new foundry.dice.Roll(rolls.formula).evaluate());
+  return postCard(item.parent, `<p>${esc(t(u ? (on ? "UsedOn" : "Used") : "UsedPlain", { name: item.parent.name, item: item.name, on, n: u?.left ?? 0 }))}</p>${roll ? `<p><b>${roll.total} ${esc(rolls.what)}</b></p>` : ""}${favor ? limitNote("Badge") : ""}<p>@UUID[${item.uuid}]{${esc(item.name)}}</p>`, { kind: "special", ...(roll ? { rolls: [roll] } : {}), flags: { ...(favor ? { told: { blank: true } } : {}), ...(changes.length ? { undo: { changes, made: [], tokens: null } } : {}) } });
 }
 
 /**
@@ -50,13 +56,13 @@ export async function sayUse(item, on = "") {
 export async function recharge(item) {
   const u = usesOf(item);
   if (!u || !u.used) return;
-  const pool = partyPools().find((p) => p.value >= Math.max(1, u.price));
-  if (!pool) return void ui.notifications?.info(t("NoTokens", { n: Math.max(1, u.price) }));
+  const pool = refreshPool();
+  if (!pool || pool.value < Math.max(1, u.price)) return void ui.notifications?.info(t("NoTokens", { n: Math.max(1, u.price) }));
   const most = Math.min(u.used, pool.value);
   const n = u.price || int(await foundry.applications.api.DialogV2.prompt(/** @type {any} */ ({
     window: { title: t("Recharge", { name: item.name }) },
-    classes: ["sots-extras", "sots-roll-dialog"],
-    content: `<div class="form-group"><label>${esc(t("Tokens", { pool: pool.name }))}</label><input type="number" name="n" min="1" max="${most}" step="1" value="${most}"></div>`,
+    classes: ["sots-extras", "sots-roll-dialog", "sots-board"],
+    content: `${boardHead({ name: item.name, who: item.parent?.name ?? "", color: paletteColor("wealth"), icon: paletteIcon("wealth") })}${pointsRow({ name: "n", label: t("Tokens", { pool: pool.name }), value: most, min: 1, max: most, color: paletteColor("refresh") })}`,
     ok: { label: t("Recharge", { name: item.name }), callback: (/** @type {any} */ _e, /** @type {any} */ button) => button.form.elements.n.value },
     rejectClose: false,
   })));
@@ -87,7 +93,8 @@ export function registerUses() {
     const n = u.price || Math.min(u.used, Math.max(0, int(data.n)));
     if (!n || !u.used || pool.value < n) return;
     await addTokens(pool.id, -n);
-    await giveBack(item, u.price ? u.used : n);
-    await foundry.documents.ChatMessage.create(/** @type {any} */ ({ speaker: foundry.documents.ChatMessage.getSpeaker({ actor: item.parent }), content: `<div class="sots-extras sots-refresh-card"><p>${esc(t("Recharged", { name: item.parent.name, item: item.name, n, pool: pool.name }))}</p></div>` }));
+    const at = `flags.${MODULE_ID}`;
+    const changes = await change(item, { [`${at}.used`]: Math.max(0, u.used - (u.price ? u.used : n)), [`${at}.usedScene`]: false, [`${at}.usedNow`]: false });
+    await tell(item.parent, `<p>${esc(t("Recharged", { name: item.parent.name, item: item.name, n, pool: pool.name }))}</p>`, { changes, tokens: { pool: pool.id, n: -n } });
   });
 }

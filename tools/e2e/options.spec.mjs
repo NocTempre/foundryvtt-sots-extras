@@ -1,20 +1,22 @@
 /**
  * The optional rules, each turned on for its own check: a hero and a foe
- * resist a maneuver by a test, a hero adds points once the die is seen, and a
- * villain takes half while a Mook stands. Then the tally of a hero being
+ * resist a maneuver by a test, a hero adds points once the die is seen, a
+ * villain takes half while a Mook stands, and a hero has neither bloodshed nor
+ * Corruption. Then the tally of a hero being
  * built. Made-up values; all it made is deleted and every switch is put back.
  */
 import fs from "node:fs";
-import { expect, test } from "./fixtures.mjs";
+import { bring, expect, test } from "./fixtures.mjs";
 import { aimAt, stageFight, strikeFight } from "./fight-stage.mjs";
+import { openWalk, stepRows } from "./walk.mjs";
 
-const KEYS = ["maneuverTest", "pointsAfter", "mooksGuard"];
+const KEYS = ["maneuverTest", "pointsAfter", "mooksGuard", "noMelee", "lowMagic"];
 const RULES = {
-  buildGeneral: 20, buildTracks: 12, buildTrackMin: 3, buildBonus: 1,
-  tables: { buildPoints: [{ players: "1+", points: 9 }], heroTiers: [{ name: "Green", tracks: 9, trackMin: 2, general: 15, fewer: 2 }] },
+  halfDivisor: 2, buildGeneral: 20, buildTracks: 12, buildTrackMin: 3, buildBonus: 1, buildSpheres: 1, unratedDamage: 1,
+  tables: { heroSteps: stepRows("investigative", "general", "tracks", "sorcery"), buildPoints: [{ players: "1+", points: 9 }], heroTiers: [{ name: "Green", tracks: 9, trackMin: 2, general: 15, fewer: 2 }] },
 };
 
-test("optional rules, and the tally of a new hero", async ({ gm, player }) => {
+test("optional rules, and the tally of a new hero", { tag: ["@core.11.12", "@core.11.13", "@core.14.2", "@core.219.9", "@core.219.13", "@core.220.12", "@core.221.10", "@core.225.7", "@core.226.16", "@lf.30.11"] }, async ({ gm, player }) => {
   fs.mkdirSync("aia-tmp/shots/options", { recursive: true });
   const foe = (/** @type {number} */ n) => ({ stats: { hitThreshold: 2, armor: 0 }, resources: { health: { min: -12, value: n, max: n }, morale: { min: -12, value: n, max: n } } });
   const ids = await stageFight(gm, player, "sots-extras options check", [
@@ -22,19 +24,23 @@ test("optional rules, and the tally of a new hero", async ({ gm, player }) => {
     { key: "villain", name: "villain", type: "npc", system: foe(30) },
     { key: "mook", name: "mook", type: "npc", system: foe(1) },
   ]);
-  const turn = (/** @type {string} */ key, /** @type {boolean} */ on) => gm.evaluate(([k, v]) => /** @type {any} */ (game).settings.set("sots-extras", k, v), /** @type {const} */ ([key, on]));
+  // a switch is turned once the player's own copy has it too: their next window is built from it
+  const turn = async (/** @type {string} */ key, /** @type {boolean} */ on) => {
+    await gm.evaluate(([k, v]) => /** @type {any} */ (game).settings.set("sots-extras", k, v), /** @type {const} */ ([key, on]));
+    await player.waitForFunction(([k, v]) => /** @type {any} */ (game).settings.get("sots-extras", k) === v, /** @type {const} */ ([key, on]));
+  };
   const dialog = player.locator(".sots-roll-dialog");
   const card = (/** @type {import("@playwright/test").Page} */ page) => page.locator("#sidebar .chat-message").filter({ has: page.locator(".sots-card-targets") }).last();
   const attack = async (/** @type {string} */ maneuver) => {
     await expect(dialog).toHaveCount(0);
-    void player.evaluate(async (id) => { const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href); void rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Warfare")); }, ids.actors.hero);
-    if (maneuver) await dialog.locator("[name=maneuver]").fill(maneuver);
+    void player.evaluate(async (id) => { const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href); void rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Warfare"), { board: true }); }, ids.actors.hero);
+    if (maneuver) await (await bring(dialog, "maneuver")).fill(maneuver);
     await dialog.locator("[name=difficulty]").fill("2");
   };
   try {
     await gm.evaluate((rules) => /** @type {any} */ (game).settings.set("sots-extras", "rules", rules), RULES);
     // the module's settings list each switch, off
-    expect(await gm.evaluate((keys) => keys.map((k) => { const s = /** @type {any} */ (game).settings.settings.get(`sots-extras.${k}`); return s.config && !/** @type {any} */ (game).settings.get("sots-extras", k) && !/** @type {any} */ (game).i18n.localize(s.name).startsWith("SOTS"); }), KEYS)).toEqual([true, true, true]);
+    expect(await gm.evaluate((keys) => keys.map((k) => { const s = /** @type {any} */ (game).settings.settings.get(`sots-extras.${k}`); return s.config && !/** @type {any} */ (game).settings.get("sots-extras", k) && !/** @type {any} */ (game).i18n.localize(s.name).startsWith("SOTS"); }), KEYS)).toEqual(KEYS.map(() => true));
 
     // a maneuver: the foe's GM spends enough that the test cannot fail
     await turn("maneuverTest", true);
@@ -45,7 +51,7 @@ test("optional rules, and the tally of a new hero", async ({ gm, player }) => {
     await expect(card(gm)).toContainText("into the canal");
     await expect(card(gm).locator("[data-sots-maneuver]")).toHaveCount(0);
     await expect(card(player).locator("[data-sots-resist]")).toBeDisabled();
-    await card(gm).locator("[data-sots-resist]").click();
+    await card(gm).locator("[data-sots-resist]").click({ button: "right" });
     const asked = gm.locator(".sots-roll-dialog");
     await asked.locator("[name=n]").fill("9");
     await gm.screenshot({ path: "aia-tmp/shots/options/foe-resists.png" });
@@ -61,7 +67,7 @@ test("optional rules, and the tally of a new hero", async ({ gm, player }) => {
       await post(/** @type {any} */ (foundry).utils.fromUuidSync(uuid).actor, "1d6 + 10", "shove", { kind: "attack", ability: "warfare", name: "shove", maneuver: "off the roof", tracks: ["health"] });
     }, ids.tokens.villain);
     await expect(card(player)).toContainText("off the roof");
-    await card(player).locator("[data-sots-resist]").click();
+    await card(player).locator("[data-sots-resist]").click({ button: "right" });
     await dialog.locator("button[data-action=ok]").click();
     await expect(card(player)).toContainText("accepted the effect");
     await turn("maneuverTest", false);
@@ -84,7 +90,8 @@ test("optional rules, and the tally of a new hero", async ({ gm, player }) => {
     await add.locator("button[data-action=ok]").click();
     await expect(card(player).locator(".sots-card-damage")).toHaveCount(await player.evaluate(() => (/** @type {any} */ (game).messages.contents.at(-1).rolls[0].terms[0].total + 6 >= 8 ? 1 : 0)));
     await expect.poll(pool).toBe(had - 6);
-    expect(await player.evaluate(() => { const m = /** @type {any} */ (game).messages.contents.at(-1); return [m.rolls[0].total - m.rolls[0].terms[0].total, m.system.spend]; })).toEqual([6, 6]);
+    // the points are taken first, and the card says so a moment later
+    await expect.poll(() => player.evaluate(() => { const m = /** @type {any} */ (game).messages.contents.at(-1); return [m.rolls[0].total - m.rolls[0].terms[0].total, m.system.spend]; })).toEqual([6, 6]);
     await turn("pointsAfter", false);
 
     // half on the villain while the Mook stands, and all of it once it has fallen
@@ -104,20 +111,79 @@ test("optional rules, and the tally of a new hero", async ({ gm, player }) => {
     await turn("mooksGuard", false);
 
     // a hero being built: what its ranks come to, and what they may
-    await player.evaluate(async (id) => { const s = /** @type {any} */ (game).actors.get(id).sheet; await s.render({ force: true }); s.changeTab("abilities", "primary"); s.setPosition({ left: 110, top: 20, width: 900, height: 960 }); }, ids.actors.hero);
-    const line = (/** @type {string} */ key) => player.locator(`.sots-build [data-line=${key}]`);
-    await expect(line("general")).toHaveText("General 14 / 20");
-    await expect(line("tracks")).toHaveText("Health and Morale 12 / 12 (each at least 3)");
-    await expect(line("investigative")).toHaveText("Investigative 0 / 9");
-    await player.locator(".sots-build select").selectOption("Green");
-    await expect(line("general")).toHaveText("General 14 / 15");
-    await expect(line("tracks")).toHaveText("Health and Morale 12 / 9");
-    await expect(line("tracks")).toHaveClass(/is-over/);
-    await expect(line("investigative")).toHaveText("Investigative 0 / 7");
-    await player.locator(".sots-build").scrollIntoViewIfNeeded();
+    await player.evaluate(async (id) => { const s = /** @type {any} */ (game).actors.get(id).sheet; await s.render({ force: true }); s.changeTab("abilities", "primary"); s.setPosition({ left: 110, top: 20, width: 900, height: 960 }); await s.edit("character"); }, ids.actors.hero);
+    const { walk, line, close } = await openWalk(player);
+    await expect(await line(2, "general")).toHaveText("14 / 20 General");
+    await expect(await line(3, "tracks")).toHaveText("12 / 12 Health and Morale (each at least 3)");
+    await expect(await line(1, "investigative")).toContainText("0 / 10 Investigative");
+    await walk.locator("[name=tier]").selectOption("Green");
+    await expect(await line(1, "investigative")).toContainText("0 / 8 Investigative");
+    await expect(await line(2, "general")).toHaveText("14 / 15 General");
+    await expect(await line(3, "tracks")).toHaveText("12 / 9 Health and Morale");
+    await expect(await line(3, "tracks")).toHaveClass(/is-over/);
+
+    // no bloodshed: what only hurts Health leaves the sheet and the count, and Sorcery hurts Morale; the foe keeps its own
+    const row = (/** @type {string} */ name) => player.locator(".sots-hero :is(.sots-row, .sots-grow-row)", { has: player.locator(".sots-name", { hasText: name }) });
+    const hurts = (/** @type {string} */ uuid, /** @type {string} */ name) => gm.evaluate(async ([u, n]) => {
+      const { roleOf } = await import(new URL("/modules/sots-extras/scripts/sheet/abilities.mjs", location.href).href);
+      return roleOf(/** @type {any} */ (foundry).utils.fromUuidSync(u).items.getName(n), "sots-extras").hurts;
+    }, [uuid, name]);
+    await expect(row("Warfare")).toHaveCount(1);
+    await turn("noMelee", true);
+    await expect(row("Warfare")).toHaveCount(0);
+    await expect(await line(2, "general")).toHaveText("6 / 15 General");
+    expect(await hurts(`Actor.${ids.actors.hero}`, "Sorcery")).toEqual(["morale"]);
+    await turn("noMelee", false);
+    await expect(row("Warfare")).toHaveCount(1);
+    expect(await hurts(`Actor.${ids.actors.hero}`, "Sorcery")).toEqual(["health", "morale"]);
+
+    // no Corruption, and an ability made by hand that gives Sorcery in its place
+    await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).sheet.render({ force: true, position: { left: 10, top: 10, width: 900, height: 960 } }), ids.actors.hero);
+    const mine = gm.locator(".sots-hero");
+    const group = mine.locator("[data-category=Sorcerer]");
+    const editing = (/** @type {string} */ what) => gm.evaluate(([id, w]) => /** @type {any} */ (game).actors.get(id).sheet.edit(w), [ids.actors.hero, what]);
+    await editing("sheet");
+    await group.locator("[data-action=addAbility]").click();
+    // the new ability's own sheet opens, to be named; it is put away here
+    const own = gm.locator(".application:has(.inv-sheet-root--sheet_item)");
+    await expect(own).toHaveCount(1);
+    await own.locator("header [data-action=close]").click();
+    await expect(own).toHaveCount(0);
+    await editing("character");
+    const made = group.locator(".sots-row").last();
+    await made.locator(".sots-name").click({ button: "right" });
+    await gm.locator(".sots-roll-dialog [data-action=toggleControls]").click();
+    await gm.locator("#context-menu li", { hasText: "What it does" }).click();
+    const does = gm.locator("dialog.application", { hasText: "What it does" });
+    await does.locator("[name=opens]").check();
+    await does.locator("button[data-action=ok]").click();
+    await made.locator("[data-field=rating]").fill("2");
+    await made.locator("[data-field=rating]").press("Tab");
+    await expect(await line(4, "spheres")).toHaveText("0 / 2 Sorcerous Spheres");
+    const corruption = await gm.evaluate((id) => { const i = /** @type {any} */ (game).actors.get(id).items.find((/** @type {any} */ x) => x.getFlag("sots-extras", "role")?.corruption); return i && { id: i.id, name: i.name }; }, ids.actors.hero);
+    await gm.evaluate(([a, i]) => /** @type {any} */ (game).actors.get(a).items.get(i).update({ "system.rating": 1 }), [ids.actors.hero, corruption.id]);
+    await expect(await line(4, "spheres")).toHaveText("0 / 3 Sorcerous Spheres (only one ability may give Sorcery)");
+    await turn("lowMagic", true);
+    await expect(row(corruption.name)).toHaveCount(0);
+    await expect(await line(4, "spheres")).toHaveText("0 / 2 Sorcerous Spheres");
+    // its Sorcery stands without Corruption
+    void player.evaluate(async (id) => { const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href); void rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Sorcery"), { board: true }); }, ids.actors.hero);
+    await expect(dialog).toBeVisible();
+    await expect(dialog).not.toContainText("No ranks in Corruption");
+    await player.screenshot({ path: "aia-tmp/shots/options/own-sorcery.png" });
+    await dialog.locator("[data-action=close]").click();
+    await turn("lowMagic", false);
+    await expect(row(corruption.name)).toHaveCount(1);
+    await expect(await line(1, "investigative")).toContainText("3 / 8 Investigative");
     await player.screenshot({ path: "aia-tmp/shots/options/build.png" });
+    // a ready-made hero has its own ranks, and one more for each player fewer than it is made for
+    await gm.evaluate(async ([id, rules]) => { await /** @type {any} */ (game).settings.set("sots-extras", "rules", { ...rules, readyPlayers: 4, buildPlayers: 2 }); await /** @type {any} */ (game).actors.get(id).setFlag("sots-extras", "sheet", { printed: 6 }); }, /** @type {const} */ ([ids.actors.hero, RULES]));
+    await expect(await line(1, "investigative")).toContainText("3 / 8 Investigative");
+    await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).setFlag("sots-extras", "sheet", { printed: 5 }), ids.actors.hero);
+    await expect(await line(1, "investigative")).toContainText("3 / 7 Investigative");
     await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).setFlag("sots-extras", "sheet", { advanceEarned: 1 }), ids.actors.hero);
-    await expect(player.locator(".sots-build")).toHaveCount(0);
+    await expect(walk.locator("[data-line]")).toHaveCount(0);
+    await close();
   } finally {
     for (const key of KEYS) await turn(key, false);
     await strikeFight(gm, player, ids);

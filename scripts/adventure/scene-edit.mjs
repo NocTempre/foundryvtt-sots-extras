@@ -9,27 +9,16 @@
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { CLUE } from "./clue.mjs";
-import { adventures, folderFor, sceneDocs, scenesOf } from "./scenes.mjs";
+import { adventures, besides, folderFor, sceneDocs } from "./scenes.mjs";
 import { beatsOf } from "./beats.mjs";
 import { findersOf } from "./found.mjs";
-import { kindOf, kindsOf, links, withClue, withoutClue } from "./scene-flag.mjs";
-import { adoptHtml, FLAG, linksHtml, listHtml, numberHtml, opener } from "./scene-parts.mjs";
-import { newTitle } from "./title.mjs";
+import { isMarked, kindOf, kindsOf, links, withClue, withoutClue } from "./scene-flag.mjs";
+import { adoptHtml, FLAG, linksHtml, listHtml, numberHtml } from "./scene-parts.mjs";
+import { newTitle, titleScene } from "./title.mjs";
+import { esc, words } from "../text.mjs";
+import { flagOf } from "./scene-names.mjs";
 
-/**
- * @param {string} key
- * @param {Record<string, string>} [data]
- */
-const t = (key, data) => (data ? game.i18n?.format(`SOTS-EXTRAS.Scene.${key}`, data) : game.i18n?.localize(`SOTS-EXTRAS.Scene.${key}`)) ?? key;
-
-/** @param {unknown} s */
-const esc = (s) => foundry.utils.escapeHTML(String(s ?? ""));
-
-/**
- * @param {any} scene
- * @returns {any} its adventure flag, or undefined for a Scene of no adventure
- */
-const flagOf = (scene) => scene?.getFlag(MODULE_ID, "adventure");
+const t = words("Scene");
 
 /**
  * The clues found in a scene: its book's Clue items that name its number, in
@@ -167,7 +156,7 @@ async function onRemove(scene, what, uuid) {
 export function wire(root, scene, live = false) {
   if (live) {
     for (const field of /** @type {NodeListOf<HTMLInputElement>} */ (root.querySelectorAll(`[name^="${FLAG}."]`))) {
-      field.addEventListener("change", () => void scene.update({ [field.name]: field.value }));
+      field.addEventListener("change", () => void scene.update({ [field.name]: field.type === "checkbox" ? field.checked : field.value }));
     }
   }
   for (const b of root.querySelectorAll("[data-sots-copy]")) {
@@ -197,28 +186,28 @@ export function wire(root, scene, live = false) {
 /**
  * The scene's lists as HTML.
  * @param {any} a its flag
+ * @param {string[]} [only] the lists to draw
  */
-function listsHtml(a) {
-  const rows = rowsOf(a);
-  return `${listHtml("cast", rows.cast)}${listHtml("foes", rows.foes)}${listHtml("clues", rows.clues)}`;
+function listsHtml(a, only = ["cast", "foes", "clues"]) {
+  const rows = /** @type {Record<string, any>} */ (rowsOf(a));
+  return only.map((what) => listHtml(/** @type {"cast"|"foes"|"clues"} */ (what), rows[what])).join("");
 }
 
 /**
  * The scene screen's own parts for a scene: its number and type in the
  * head, its links beside the Go buttons they make, and its Cast pane of
- * people, foes and clues. Each field writes as soon as it changes.
+ * clues; its people and foes live on the screen's bottom strip. Each field writes as soon as it changes.
  * @param {any} scene
  * @returns {{head: string, links: string, pane: string}|null}
  */
 export function screenParts(scene) {
   const a = flagOf(scene);
   if (!a) return null;
-  const all = scenesOf(game.journal?.get(a.journal));
-  const others = all.filter((x) => x.n !== Number(a.n)).map((x) => ({ n: x.n, title: x.title }));
+  const { all, others } = besides(a);
   const list = `sots-kinds-screen-${scene.id}`;
-  const head = `<span class="sots-scene-head"><b class="sots-dashboard-n" data-tooltip="${esc(t("Number"))}">${esc(a.n)}</b><input type="text" class="sots-dashboard-kind" name="${FLAG}.kind" value="${esc(kindOf(a.kind))}" list="${list}" placeholder="${esc(t("Kind"))}" aria-label="${esc(t("Kind"))}"><datalist id="${list}">${kindsOf(all).map((k) => `<option value="${esc(k)}"></option>`).join("")}</datalist></span>`;
+  const head = `<span class="sots-scene-head"><b class="sots-dashboard-n" data-tooltip="${esc(t("Number"))}">${esc(a.n)}</b><input type="text" class="sots-dashboard-kind" name="${FLAG}.kind" value="${esc(kindOf(a.kind))}" list="${list}" placeholder="${esc(t("Kind"))}" aria-label="${esc(t("Kind"))}"><datalist id="${list}">${kindsOf(all).map((k) => `<option value="${esc(k)}"></option>`).join("")}</datalist><label class="sots-scene-montage" data-tooltip="${esc(t("Montage"))}"><input type="checkbox" name="${FLAG}.montage" aria-label="${esc(t("Montage"))}" ${isMarked(a.montage) ? "checked" : ""}><i class="fa-solid fa-route"></i></label></span>`;
   const linksPart = `<details class="sots-scene-linkedit"><summary data-tooltip="${esc(t("EditLinks"))}" aria-label="${esc(t("EditLinks"))}"><i class="fa-solid fa-route"></i></summary><div class="sots-scene-linkbox">${linksHtml({ outs: links(a.outs), ins: links(a.ins) }, others)}</div></details>`;
-  return { head, links: linksPart, pane: `<div class="sots-scene-edit">${listsHtml(a)}${numberHtml(Number(a.n))}</div>` };
+  return { head, links: linksPart, pane: `<div class="sots-scene-edit">${listsHtml(a, ["clues"])}${numberHtml(Number(a.n))}</div>` };
 }
 
 /**
@@ -244,9 +233,8 @@ function extendConfig(app, element) {
   }
   const more = document.createElement("fieldset");
   more.className = "sots-extras sots-scene-more";
-  more.innerHTML = `<legend>${esc(t("Holds"))}</legend><button type="button" data-sots-screen><i class="fa-solid fa-masks-theater"></i> ${esc(t("OpenScreen"))}</button>${listsHtml(a)}`;
+  more.innerHTML = `<legend>${esc(t("Holds"))}</legend>${listsHtml(a)}`;
   basics.append(more);
-  more.querySelector("[data-sots-screen]")?.addEventListener("click", () => opener.open(scene));
   wire(element, scene);
 }
 
@@ -260,16 +248,20 @@ function extendConfig(app, element) {
 async function adopt(scene, journal) {
   const book = String(journal.getFlag(MODULE_ID, "adventure"));
   const n = Math.max(0, ...sceneDocs(journal).map((s) => Number(flagOf(s).n))) + 1;
+  const title = n === 1 ? titleScene(journal) : null;
   await scene.update({ journal: journal.id, [FLAG]: { journal: journal.id, book, n, from: 0, page: "", sections: [], readaloud: [], cast: [], foes: [], outs: [], ins: [], leads: false, kind: "" } });
+  // the title scene leads to the adventure's first scene
+  if (title) await title.update({ [`${FLAG}.outs`]: [n] });
 }
 
 /**
  * A journal made an adventure by hand: its book is the journal, and it gets
- * the scene map page the import would give it.
+ * the scene map page and the title scene the import would give it.
  * @param {any} journal
  */
 async function makeAdventure(journal) {
   await journal.setFlag(MODULE_ID, "adventure", String(journal.id));
+  await newTitle(journal);
   if (journal.pages.some((/** @type {any} */ p) => p.getFlag(MODULE_ID, "sceneMap"))) return;
   const name = game.i18n?.localize("SOTS-EXTRAS.Import.SceneMap") ?? "";
   const text = game.i18n?.localize("SOTS-EXTRAS.Import.MapLive") ?? "";
@@ -279,13 +271,13 @@ async function makeAdventure(journal) {
 /**
  * A scene added to an adventure from the scene screen: "Scene N", off the navigation bar and for the GM, like an imported one.
  * @param {any} journal the adventure's journal
- * @returns {Promise<number>} the new scene's number
+ * @returns {Promise<any>} the new Scene
  */
 export async function newScene(journal) {
   const n = Math.max(0, ...sceneDocs(journal).map((s) => Number(flagOf(s).n))) + 1;
   const scene = await foundry.documents.Scene.create(/** @type {any} */ ({ name: t("NewName", { n: String(n) }), navigation: false, tokenVision: false, ownership: { default: 0 } }));
   await adopt(scene, journal);
-  return n;
+  return scene;
 }
 
 /**
@@ -297,8 +289,6 @@ export async function newAdventure() {
   if (!journal) return null;
   await makeAdventure(journal);
   await newScene(journal);
-  // every adventure opens on its title scene, which leads to the scene just made
-  await newTitle(journal);
   return journal;
 }
 
@@ -311,16 +301,6 @@ function refresh() {
 
 export function registerSceneEdit() {
   Hooks.on("renderSceneConfig", (/** @type {any} */ app, /** @type {HTMLElement} */ element) => extendConfig(app, element));
-  // the scene on the scene screen, from its entry in the Scenes sidebar; a left click still views the scene
-  Hooks.on("getSceneContextOptions", (/** @type {any} */ _app, /** @type {any[]} */ options) => {
-    const sceneOf = (/** @type {HTMLElement} */ li) => game.scenes?.get(String(li.closest("[data-entry-id]")?.getAttribute("data-entry-id")));
-    options.push({
-      label: "SOTS-EXTRAS.Scene.OpenScreen",
-      icon: "fa-solid fa-masks-theater",
-      visible: (/** @type {HTMLElement} */ li) => Boolean(game.user?.isGM && flagOf(sceneOf(li))),
-      onClick: (/** @type {Event} */ _event, /** @type {HTMLElement} */ li) => opener.open(sceneOf(li)),
-    });
-  });
   Hooks.on("getJournalEntryContextOptions", (/** @type {any} */ _app, /** @type {any[]} */ options) => {
     const journalOf = (/** @type {HTMLElement} */ li) => /** @type {any} */ (game.journal)?.get(String(li.closest("[data-entry-id]")?.getAttribute("data-entry-id")));
     options.push({

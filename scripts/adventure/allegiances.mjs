@@ -37,3 +37,12 @@ export function allegianceName(uuid) {
   return String(/** @type {any} */ (foundry.utils.fromUuidSync(uuid, { strict: false }))?.name ?? "");
 }
 
+/**
+ * Every Allegiance a pick list offers, and any other a clue already names.
+ * @param {string[]} held uuids
+ * @param {(uuid: string) => string} nameOf what one of the others is called
+ */
+export function allegianceOptions(held, nameOf) {
+  const all = allegianceChoices().map((a) => ({ value: a.uuid, label: a.name }));
+  return [...all, ...held.filter((u) => !all.some((a) => a.value === u)).map((u) => ({ value: u, label: nameOf(u) }))];
+}

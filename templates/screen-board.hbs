@@ -1,0 +1,43 @@
+<section class="sots-board" aria-label="{{localize "SOTS-EXTRAS.Screen.Tool.board"}}">
+  <header class="sots-board-bar">
+    <p role="status">{{board.help}}</p>
+    <button type="button" data-action="boardWrite"><i class="fa-solid fa-plus"></i> {{localize "SOTS-EXTRAS.Board.Write"}}</button>
+  </header>
+  <div class="sots-board-wall">
+    {{#unless board.empty}}
+    <div class="sots-board-sheet" style="width: calc({{board.w}} * var(--sots-extras-unit)); height: calc({{board.h}} * var(--sots-extras-unit))">
+      {{#each board.bands}}<h3 class="sots-board-band" style="left: calc({{x}} * var(--sots-extras-unit)); width: calc({{w}} * var(--sots-extras-unit))">{{title}}</h3>{{/each}}
+      <svg viewBox="0 0 {{board.w}} {{board.h}}" aria-hidden="true">
+        {{#each board.threads}}<g class="{{#if mine}}is-mine{{/if}} {{#if picked}}is-picked{{/if}}"><path d="{{d}}"></path>{{#if mine}}<path class="sots-board-grab" d="{{d}}" data-action="boardThread" data-thread="{{key}}"></path>{{/if}}</g>{{/each}}
+      </svg>
+      {{#each board.cards}}
+      <article class="sots-board-card is-{{kind}}" data-entry="{{id}}" style="left: calc({{x}} * var(--sots-extras-unit)); top: calc({{y}} * var(--sots-extras-unit)); width: calc({{w}} * var(--sots-extras-unit)); height: calc({{h}} * var(--sots-extras-unit))">
+        <button type="button" class="sots-board-pin" id="sots-board-pin-{{id}}" data-action="boardPin" aria-pressed="{{armed}}" aria-label="{{pin}}" data-tooltip="{{pin}}"></button>
+        {{#if written}}
+        <textarea name="card" maxlength="{{@root.board.most.card}}" aria-label="{{localize "SOTS-EXTRAS.Board.CardText"}}" placeholder="{{localize "SOTS-EXTRAS.Board.CardText"}}">{{text}}</textarea>
+        <footer><small>{{foot}}</small><button type="button" data-action="boardErase" aria-label="{{localize "SOTS-EXTRAS.Board.Erase"}}" data-tooltip="{{localize "SOTS-EXTRAS.Board.Erase"}}"><i class="fa-solid fa-trash"></i></button></footer>
+        {{else}}
+        <p>{{text}}</p>
+        <footer><small>{{foot}}</small></footer>
+        {{/if}}
+      </article>
+      {{/each}}
+      {{#each board.threads}}{{#if mine}}<button type="button" class="sots-board-knot {{#if note}}has-note{{/if}}" data-action="boardThread" data-thread="{{key}}" aria-pressed="{{picked}}" aria-label="{{label}}" data-tooltip="{{label}}" style="left: calc({{x}} * var(--sots-extras-unit)); top: calc({{y}} * var(--sots-extras-unit))">{{note}}</button>{{/if}}{{/each}}
+    </div>
+    {{/unless}}
+  </div>
+  {{#if board.picked}}
+  <div class="sots-board-bar" data-entry="{{board.picked.key}}">
+    <p>{{board.picked.label}}</p>
+    <input type="text" name="thread" maxlength="{{board.most.thread}}" value="{{board.picked.note}}" aria-label="{{localize "SOTS-EXTRAS.Board.ThreadNote"}}" placeholder="{{localize "SOTS-EXTRAS.Board.ThreadNote"}}">
+    <button type="button" data-action="boardCut"><i class="fa-solid fa-scissors"></i> {{localize "SOTS-EXTRAS.Board.Cut"}}</button>
+  </div>
+  {{/if}}
+  {{#if isGM}}
+  <div class="sots-board-bar sots-board-switches">
+    <p>{{localize "SOTS-EXTRAS.Board.OnlyYou"}}</p>
+    <button type="button" data-action="boardFlip" data-field="give" aria-pressed="{{board.give}}" data-tooltip="{{localize "SOTS-EXTRAS.Board.GiveHint"}}">{{localize "SOTS-EXTRAS.Board.Give"}}</button>
+    <button type="button" data-action="boardFlip" data-field="auto" aria-pressed="{{board.auto}}" {{#unless board.give}}disabled{{/unless}} data-tooltip="{{localize "SOTS-EXTRAS.Board.AutoHint"}}">{{localize "SOTS-EXTRAS.Board.Auto"}}</button>
+  </div>
+  {{/if}}
+</section>

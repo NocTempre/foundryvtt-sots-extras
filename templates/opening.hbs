@@ -1,0 +1,28 @@
+{{!-- The steps before a fight's first turn (scripts/dashboard/opening.mjs). --}}
+<div class="sots-opening">
+  <p class="sots-range-tools">
+    {{#each steps}}<button type="button" data-open-do="step" data-n="{{n}}" aria-pressed="{{#if on}}true{{else}}false{{/if}}" {{#unless ../gm}}disabled{{/unless}}>{{n}}. {{name}}</button>{{/each}}
+    {{#if next}}<button type="button" class="sots-opening-next" data-open-do="step" data-n="{{next.n}}">{{next.label}} <i class="fa-solid fa-arrow-right"></i></button>{{/if}}
+    {{#if go}}<button type="button" class="sots-opening-go" data-open-do="start" {{#unless ready}}disabled{{/unless}}>{{go}}</button>{{/if}}
+  </p>
+  {{#if first}}
+  <div class="sots-opening-page">
+    <p><b>{{first.says}}</b></p>
+    {{#if first.picks.length}}<div class="sots-opening-picks">{{#each first.picks}}<button type="button" class="{{#if foe}}is-foe{{/if}}" data-open-do="first" data-id="{{id}}" aria-pressed="{{#if on}}true{{else}}false{{/if}}"><img src="{{img}}" alt="">{{name}}</button>{{/each}}</div>{{/if}}
+    {{#if first.pay.length}}
+    <p>{{localize "SOTS-EXTRAS.Opening.Pay"}}</p>
+    {{#each first.pay}}<div class="sots-opening-who"><img src="{{img}}" alt=""><b>{{name}}</b><select data-pay="{{id}}" aria-label="{{localize "SOTS-EXTRAS.Opening.PayWith"}}">{{#each items}}<option value="{{id}}" data-color="{{color}}">{{label}}</option>{{/each}}</select><button type="button" data-open-do="pay" data-id="{{id}}"><i class="sots-coin" {{#if items.0.color}}style="--sots-extras-coin: {{items.0.color}}"{{/if}}></i> {{localize "SOTS-EXTRAS.Opening.PayDo"}}</button></div>{{/each}}
+    {{/if}}
+  </div>
+  {{/if}}
+  {{#if surprise}}
+  <div class="sots-opening-page">
+    <p>{{surprise.says}}</p>
+    {{#if surprise.sides.length}}<div class="sots-opening-picks">{{#each surprise.sides}}<button type="button" data-open-do="side" data-id="{{id}}" aria-pressed="{{#if on}}true{{else}}false{{/if}}">{{label}}</button>{{/each}}</div>{{/if}}
+    {{#if surprise.strong}}<label><input type="checkbox" data-strong {{#if surprise.strong.on}}checked{{/if}}> {{localize "SOTS-EXTRAS.Opening.Strong"}}</label>{{/if}}
+    {{#with surprise.lead}}<div class="sots-opening-who"><b>{{localize "SOTS-EXTRAS.Opening.Lead"}}</b>{{#if picks.length}}<select data-lead aria-label="{{localize "SOTS-EXTRAS.Opening.Lead"}}">{{#each picks}}<option value="{{id}}" {{#if on}}selected{{/if}}>{{name}}</option>{{/each}}</select>{{else}}<span>{{name}}</span>{{/if}}{{#if roll}}<button type="button" data-open-do="roll" data-id="{{id}}">{{roll}}</button>{{#if stack}}{{> sotsPlan stack}}{{/if}}{{/if}}{{#if point}}<button type="button" data-open-do="{{point.do}}" data-id="{{id}}" data-item="{{point.item}}"><i class="sots-coin" {{#if point.color}}style="--sots-extras-coin: {{point.color}}"{{/if}}></i> {{point.label}}</button>{{/if}}</div>{{/with}}
+    {{#each surprise.heroes}}<div class="sots-opening-who"><img src="{{img}}" alt=""><b>{{name}}</b>{{#if passive}}<span class="sots-talent is-open sots-opening-passive" {{#if passive.color}}style="--sots-extras-c-talent: {{passive.color}}"{{/if}}>{{passive.label}}</span>{{/if}}{{#if roll}}<button type="button" data-open-do="roll" data-id="{{id}}">{{roll}}</button>{{#if stack}}{{> sotsPlan stack}}{{/if}}{{/if}}{{#if point}}<button type="button" data-open-do="{{point.do}}" data-id="{{id}}" data-item="{{point.item}}"><i class="sots-coin" {{#if point.color}}style="--sots-extras-coin: {{point.color}}"{{/if}}></i> {{point.label}}</button>{{/if}}{{#if says}}<em>{{says}}</em>{{/if}}{{#if caught.may}}<label><input type="checkbox" data-caught="{{caught.id}}" {{#if caught.on}}checked{{/if}}> {{localize "SOTS-EXTRAS.Field.Surprised"}}</label>{{else}}{{#if caught.on}}<em>{{localize "SOTS-EXTRAS.Opening.Caught"}}</em>{{/if}}{{/if}}</div>{{/each}}
+    {{#each surprise.others}}<div class="sots-opening-who"><img src="{{img}}" alt=""><b>{{name}}</b>{{#if says}}<em>{{says}}</em>{{/if}}<label><input type="checkbox" data-caught="{{caught.id}}" {{#if caught.on}}checked{{/if}}> {{localize "SOTS-EXTRAS.Field.Surprised"}}</label></div>{{/each}}
+  </div>
+  {{/if}}
+</div>

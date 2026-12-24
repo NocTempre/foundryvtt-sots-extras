@@ -1,0 +1,7 @@
+{{#*inline "tower"}}
+<span class="sots-tower-one"><span class="sots-tower" style="--sots-extras-rise: {{rise}}px" aria-hidden="true">{{#each coins}}<i class="sots-coin {{#if ../held}}is-held{{/if}} {{#if none}}is-gone{{/if}}" style="{{#if @root.color}}--sots-extras-coin: {{@root.color}}; {{/if}}--sots-extras-at: {{at}}px">{{#if top}}{{../count}}{{/if}}</i>{{/each}}</span>
+<small>{{label}}</small></span>
+{{/inline}}
+{{#if own}}<div class="sots-tower-of is-own" role="img" aria-label="{{own.says}}">{{> tower own}}</div>{{/if}}
+{{#if gm}}<button type="button" class="sots-tower-of is-party" aria-label="{{says}}" data-tooltip="{{localize 'SOTS-EXTRAS.Refresh.Open'}}">{{#if waits}}{{> tower waits}}{{/if}}{{> tower party}}</button>
+{{else}}<div class="sots-tower-of is-party" role="img" aria-label="{{says}}">{{#if waits}}{{> tower waits}}{{/if}}{{> tower party}}</div>{{/if}}

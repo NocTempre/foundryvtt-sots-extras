@@ -1,9 +1,6 @@
 # IP bar
 
-Owner ruling, 2026-12-17: the same strict policy as acks-extras. No book IP
-ships; the repo ships code and the instructions for loading the content from
-the user's own copy. **No rules words ship, no page values ship, and a
-reference to the page does.**
+Owner ruling, 2026-12-17: the same strict policy as acks-extras. No book IP ships; the repo ships code and the instructions for loading the content from the user's own copy. **No rules words ship, no page values ship, and a reference to the page does.**
 
 | What | Ships | Notes |
 | --- | --- | --- |
@@ -30,22 +27,9 @@ reference to the page does.**
 
 Rules:
 
-- Every imported field can also be filled by hand, so play never depends on
-  the importer alone.
-- A borderline name or value goes to the owner before it ships. Terms the
-  GUMSHOE SRD itself uses (Health, Armor, General, Investigative) are open and
-  may be named.
-- Which neutral label stands for which name is kept local-only, never in the
-  repo.
+- Every imported field can also be filled by hand, so play never depends on the importer alone.
+- A borderline name or value goes to the owner before it ships. Terms the GUMSHOE SRD itself uses (Health, Armor, General, Investigative) are open and may be named.
+- Which neutral label stands for which name is kept local-only, never in the repo.
 - The release zip is scanned for the books' names before it ships.
-- What the importer writes stays in the user's world. Do not share or upload
-  it.
-
-## Shipped today and not yet compliant
-
-None known. The phase 0 cleanup (2026-12-17) took the city name out of the
-theme, README and changelog, the faction and other book names out of the
-README, the printed Threshold and Grit defaults out of the preset (they start
-at 0), "Drives" and "Iconic Gear" out for the sheet's own labels, and the
-theme's stone texture out for a flat page colour. "Iconic gear" returns as the label of a
-mark on a Gear line under the 2026-12-18 ruling; the Gear box keeps the sheet's own label.
+- "Iconic gear" may label a mark on a Gear line (owner, 2026-12-18); the Gear box keeps the sheet's own label.
+- What the importer writes stays in the user's world. Do not share or upload it.

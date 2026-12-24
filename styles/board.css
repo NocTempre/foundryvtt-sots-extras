@@ -1,0 +1,1116 @@
+/*
+ * Rolling with a click: the points an ability's next roll spends, stacked
+ * beside its name, and the window a right click opens.
+ */
+.sots-extras .sots-plan {
+  display: inline-flex;
+  margin: 0 0.25rem;
+}
+
+.sots-extras .sots-stack {
+  --sots-extras-token: var(--sots-extras-dot, var(--sots-extras-ink, var(--sots-extras-c-ink, #6c1f17)));
+
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.1875rem;
+}
+
+.sots-extras .sots-stack button.sots-stack-step {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  box-sizing: border-box;
+  width: 1.125rem;
+  min-width: 0;
+  height: 1.125rem;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 1.2px solid var(--sots-extras-token);
+  border-radius: 50%;
+  background: none;
+  color: var(--sots-extras-token);
+  font: 700 0.875rem/1 var(--sots-extras-serif);
+}
+
+.sots-extras .sots-stack button.sots-stack-step:disabled {
+  opacity: 0.35;
+}
+
+/* the pile: each token a little above the one under it, the count on the top one */
+.sots-extras .sots-stack button.sots-pile {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  width: 1.375rem;
+  min-width: 0;
+  height: 1.625rem;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.sots-extras .sots-stack .sots-coin {
+  --sots-extras-coin: var(--sots-extras-token);
+
+  position: absolute;
+  bottom: calc(var(--sots-extras-at) * 0.1875rem);
+  left: 0;
+  box-shadow: 0 0 0 1.5px var(--sots-extras-paper, #ede6da);
+}
+
+/* nothing on it yet: a place for the first */
+.sots-extras .sots-pile:not(:has(i))::before {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  box-sizing: border-box;
+  width: 1.375rem;
+  height: 1.375rem;
+  border: 1.2px dashed var(--sots-extras-token);
+  border-radius: 50%;
+  opacity: 0.6;
+  content: "";
+}
+
+/* the number itself, for the keyboard and the form; the pile shows it */
+.sots-extras .sots-stack input.sots-stack-n {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  min-width: 0;
+  height: 1px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sots-extras .sots-stack:has(.sots-stack-n:focus-visible) .sots-pile {
+  outline: 2px solid var(--sots-extras-focus, currentcolor);
+  outline-offset: 2px;
+}
+
+.sots-extras .sots-roll-missing {
+  margin: 0 0 0.375rem;
+  padding: 0.25rem 0.5rem;
+  border-left: 3px solid var(--sots-extras-ink);
+  font-weight: 600;
+}
+
+.sots-extras.sots-card-undo {
+  margin-top: 0.25rem;
+}
+
+/* the Undo of a point and what it bought */
+.sots-extras .sots-bought ~ button {
+  width: 100%;
+}
+
+/* how a result was made, folded to one line under it */
+.sots-extras.sots-card-how {
+  margin-top: 0.25rem;
+  color: var(--sots-extras-ink-soft);
+  font-size: 0.8125rem;
+}
+
+.sots-extras.sots-card-how summary {
+  cursor: pointer;
+}
+
+.sots-extras.sots-card-how ul {
+  margin: 0.125rem 0 0;
+  padding-left: 1.125rem;
+}
+
+/* a pick list's own entry shows once Custom is picked */
+.sots-extras .sots-pick .sots-pick-own {
+  display: none;
+}
+
+.sots-extras .sots-pick:has(option[value="custom"]:checked) .sots-pick-own {
+  display: revert;
+}
+
+/* the odds, and by them the icon of best things in life */
+.sots-extras.sots-roll-dialog .sots-odds-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+/* what the die has to show */
+.sots-extras.sots-roll-dialog .sots-odds {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 4px;
+  background: color-mix(in srgb, currentcolor 8%, transparent);
+}
+
+.sots-extras.sots-roll-dialog .sots-odds strong {
+  display: block;
+  font-size: 1.125rem;
+}
+
+.sots-extras.sots-roll-dialog .sots-odds ol {
+  display: flex;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sots-extras.sots-roll-dialog .sots-odds li {
+  width: 1.5rem;
+  margin: 0;
+  border: 1px solid color-mix(in srgb, currentcolor 35%, transparent);
+  border-radius: 3px;
+  line-height: 1.5rem;
+  text-align: center;
+  opacity: 0.6;
+}
+
+.sots-extras.sots-roll-dialog .sots-odds li.is-hit {
+  border-color: transparent;
+  background: var(--sots-extras-c-good, #535f2c);
+  color: #fff;
+  font-weight: 700;
+  opacity: 1;
+}
+
+.sots-extras.sots-roll-dialog .sots-roll-levels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.sots-extras.sots-roll-dialog .sots-roll-levels button {
+  flex: none;
+  width: auto;
+  height: auto;
+  padding: 0.125rem 0.5rem;
+}
+
+.sots-extras.sots-board .form-group > label,
+.sots-extras.sots-board .form-group > .hint,
+.sots-extras.sots-board p {
+  color: var(--sots-extras-text);
+}
+
+.sots-extras.sots-board input[type="number"]:not(.sots-stack-n),
+.sots-extras.sots-board input[type="text"],
+.sots-extras.sots-board select {
+  border: 1px solid var(--sots-extras-ink-soft);
+  border-radius: 2px;
+  background: var(--sots-extras-cream);
+  color: var(--sots-extras-text);
+}
+
+/* who is in it: a portrait each, ringed when picked */
+.sots-extras.sots-board .sots-who {
+  display: flex;
+  flex-flow: row wrap;
+  gap: 0.5rem;
+  border: 0;
+  padding: 0;
+}
+
+.sots-extras.sots-board .sots-who legend {
+  color: var(--sots-extras-ink);
+  font: 400 1.0625rem/1.4 var(--sots-extras-display);
+}
+
+.sots-extras.sots-board .sots-who label {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  width: 4.5rem;
+  text-align: center;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.sots-extras.sots-board .sots-who label[hidden] {
+  display: none;
+}
+
+.sots-extras.sots-board .sots-who input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.sots-extras.sots-board .sots-who img {
+  box-sizing: border-box;
+  width: 3rem;
+  height: 3rem;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: top;
+  opacity: 0.55;
+}
+
+.sots-extras.sots-board .sots-who input:checked + img {
+  border-color: var(--sots-extras-ink);
+  opacity: 1;
+}
+
+.sots-extras.sots-board .sots-who input:disabled + img {
+  opacity: 0.2;
+}
+
+.sots-extras.sots-board .sots-who input:focus-visible + img {
+  outline: 2px solid var(--sots-extras-ink);
+  outline-offset: 2px;
+}
+
+/* what a point buys: one of a row of names, then its number, its time and whose it is */
+.sots-extras.sots-roll-dialog .sots-buys-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  width: 100%;
+}
+
+.sots-extras.sots-roll-dialog .sots-buys-list label {
+  position: relative;
+  cursor: pointer;
+}
+
+.sots-extras.sots-roll-dialog .sots-buys-list input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.sots-extras.sots-roll-dialog .sots-buys-name {
+  display: block;
+  padding: 0.125rem 0.5rem;
+  border: 1.2px solid var(--sots-extras-dot, var(--sots-extras-ink));
+  border-radius: 3px;
+  color: var(--sots-extras-dot, var(--sots-extras-ink));
+}
+
+.sots-extras.sots-roll-dialog .sots-buys select {
+  min-width: 7rem;
+}
+
+.sots-extras.sots-roll-dialog .sots-buys-list input:checked + .sots-buys-name {
+  background: var(--sots-extras-dot, var(--sots-extras-ink));
+  color: #fff;
+}
+
+.sots-extras.sots-roll-dialog .sots-buys-list input:focus-visible + .sots-buys-name {
+  outline: 2px solid var(--sots-extras-focus, currentcolor);
+  outline-offset: 2px;
+}
+
+.sots-extras.sots-roll-dialog .sots-buys .form-group {
+  flex: none;
+}
+
+.sots-extras.sots-roll-dialog .sots-buys input[type="number"] {
+  width: 4rem;
+}
+
+/* the two ways to address Corruption, side by side */
+.sots-extras.sots-board .sots-ways {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--sots-extras-paper-deep);
+}
+
+.sots-extras.sots-board .sots-ways legend {
+  padding: 0 0.5rem 0 0;
+  color: var(--sots-extras-ink);
+  font-family: var(--sots-extras-display);
+  font-size: 1.125rem;
+  font-weight: normal;
+}
+
+.sots-extras.sots-board .sots-ways > div {
+  display: grid;
+  gap: 0.25rem;
+  align-content: start;
+}
+
+.sots-extras.sots-board .sots-ways input {
+  flex: none;
+  width: 3.5rem;
+  text-align: center;
+}
+
+/* a sum, read from left to right */
+.sots-extras.sots-roll-dialog .sots-sum {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: flex-end;
+  justify-content: flex-start;
+  gap: 0.375rem 0.75rem;
+  max-width: 40rem;
+  margin: 0;
+  padding: 0.25rem 0 0;
+  border: 0;
+  border-radius: 0;
+  border-top: 1px solid color-mix(in srgb, currentcolor 25%, transparent);
+}
+
+.sots-extras.sots-roll-dialog .sots-sum legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+  font-weight: 700;
+}
+
+.sots-extras.sots-roll-dialog .sots-sum-pieces {
+  display: contents;
+}
+
+.sots-extras.sots-roll-dialog .sots-sum .form-group {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.125rem;
+  margin: 0;
+}
+
+/* each part's sign, before its field */
+.sots-extras.sots-roll-dialog .sots-sum .sots-sum-pieces .form-group,
+.sots-extras.sots-roll-dialog .sots-sum .sots-sum-final .form-group {
+  position: relative;
+  padding-left: 1.25rem;
+}
+
+.sots-extras.sots-roll-dialog .sots-sum .sots-sum-pieces .form-group::before,
+.sots-extras.sots-roll-dialog .sots-sum .sots-sum-final .form-group::before {
+  content: "+";
+  position: absolute;
+  bottom: 0.25rem;
+  left: 0.25rem;
+  font-size: 1.125rem;
+}
+
+.sots-extras.sots-roll-dialog .sots-sum .sots-sum-final .form-group::before {
+  content: "=";
+}
+
+/* so much for each story is multiplied; the least a die does is no part of the sum */
+.sots-extras.sots-hazard-dialog .sots-sum .sots-sum-pieces .form-group[data-for="each"]::before {
+  content: "×";
+}
+
+.sots-extras.sots-hazard-dialog .sots-sum .sots-sum-pieces .form-group[data-for="die"]::before {
+  content: "";
+}
+
+.sots-extras.sots-roll-dialog .sots-sum .form-group > label {
+  flex: none;
+  font-size: 0.8125rem;
+  line-height: 1.25;
+}
+
+.sots-extras.sots-roll-dialog .sots-sum .form-group > input {
+  width: 5rem;
+  text-align: center;
+}
+
+.sots-extras.sots-roll-dialog .sots-sum .sots-sum-final input {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.sots-extras.sots-roll-dialog .sots-sum .sots-pick .form-fields {
+  flex-wrap: nowrap;
+  gap: 0.25rem;
+}
+
+.sots-extras.sots-roll-dialog .sots-sum .sots-pick select {
+  width: auto;
+}
+
+.sots-extras.sots-roll-dialog .sots-sum .sots-pick-own[type="text"] {
+  width: 7rem;
+}
+
+.sots-extras.sots-roll-dialog .sots-sum .sots-pick-own[type="number"] {
+  width: 3rem;
+}
+
+/* what else a roll may take, behind its link */
+.sots-extras.sots-roll-dialog .sots-extra:not(.is-shown) {
+  display: none;
+}
+
+.sots-extras.sots-roll-dialog .sots-shows {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+}
+
+.sots-extras.sots-roll-dialog .sots-shows button {
+  flex: none;
+  width: auto;
+  border: 0;
+  background: none;
+}
+
+.sots-extras.sots-roll-dialog .sots-saves {
+  margin: 0;
+  font-style: italic;
+}
+
+.sots-extras.sots-roll-dialog .sots-saves:empty {
+  display: none;
+}
+
+/* the points on a board: the same stack, larger */
+.sots-extras.sots-roll-dialog .sots-points {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.375rem 0.75rem;
+  border: 1.2px solid var(--sots-extras-ink-soft, currentcolor);
+  border-radius: 3px;
+}
+
+.sots-extras.sots-roll-dialog .sots-stack-left > span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1875rem;
+}
+
+.sots-extras.sots-roll-dialog .sots-stack-left .sots-coin {
+  --sots-extras-coin: var(--sots-extras-dot);
+}
+
+/* bought with Malus: the same ring its pips have */
+.sots-extras.sots-roll-dialog .sots-points.is-ringed .sots-stack-left .sots-coin {
+  margin: 0.1875rem;
+  outline: 2px solid var(--sots-extras-ring);
+  outline-offset: 1px;
+}
+
+.sots-extras.sots-roll-dialog .sots-points .sots-stack {
+  margin-left: auto;
+  zoom: 1.6;
+}
+
+/* what is only there for one adventure: a pale colour, so it is outlined in the text's */
+.sots-extras .sots-temporary {
+  display: inline-block;
+  margin-right: 0.25rem;
+  color: var(--sots-extras-c-temporary, #9cc49c);
+  filter: drop-shadow(0 0 0.5px var(--sots-extras-text)) drop-shadow(0 0 0.5px var(--sots-extras-text));
+  vertical-align: middle;
+}
+
+.sots-extras .sots-temporary .sots-extras-icon {
+  display: block;
+  width: 1em;
+  height: 1em;
+  margin: 0;
+  background-color: currentcolor;
+}
+
+/* the board: the sheet's own page, under a banner in the ability's colour */
+.sots-extras.sots-board .window-content {
+  background: var(--sots-extras-paper);
+  color: var(--sots-extras-text);
+  font-family: var(--sots-extras-serif);
+  font-size: 1rem;
+}
+
+.sots-extras.sots-board .sots-board-head {
+  --sots-extras-board: var(--sots-extras-dot, var(--sots-extras-ink));
+
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 1.375rem;
+  background: var(--sots-extras-board);
+  color: var(--sots-extras-cream);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.5rem) 50%, 100% 100%, 0 100%, 0.5rem 50%);
+}
+
+.sots-extras.sots-board .sots-board-head[data-hurts="health"] {
+  --sots-extras-board: var(--sots-extras-c-health);
+}
+
+.sots-extras.sots-board .sots-board-head[data-hurts="morale"] {
+  --sots-extras-board: var(--sots-extras-c-morale);
+}
+
+.sots-extras.sots-board .sots-board-head b {
+  font: 400 1.375rem/1.4 var(--sots-extras-display);
+}
+
+.sots-extras.sots-board .sots-board-head i {
+  margin-left: auto;
+}
+
+.sots-extras.sots-board .sots-odds {
+  padding: 0;
+  background: none;
+}
+
+.sots-extras.sots-board .sots-odds strong,
+.sots-extras.sots-board .sots-sum legend,
+.sots-extras.sots-board .sots-points > b {
+  color: var(--sots-extras-ink);
+}
+
+.sots-extras.sots-board .sots-sum legend,
+.sots-extras.sots-board .sots-points > b {
+  font: 400 1.0625rem/1.4 var(--sots-extras-display);
+}
+
+.sots-extras.sots-board .sots-sum .sots-sum-final input {
+  border-color: var(--sots-extras-ink);
+  background: var(--sots-extras-ink);
+  color: var(--sots-extras-cream);
+}
+
+.sots-extras.sots-board .sots-shows button,
+.sots-extras.sots-board .sots-roll-levels button,
+.sots-extras.sots-board .sots-roll-switch button {
+  color: var(--sots-extras-ink);
+  font-family: var(--sots-extras-serif);
+}
+
+.sots-extras.sots-board .sots-roll-levels button,
+.sots-extras.sots-board .sots-roll-switch button {
+  border: 1.2px solid var(--sots-extras-ink);
+  border-radius: 2px;
+  background: none;
+}
+
+.sots-extras.sots-board .sots-roll-levels button[aria-pressed="true"],
+.sots-extras.sots-board .sots-roll-switch button[aria-pressed="true"] {
+  background: var(--sots-extras-ink);
+  color: var(--sots-extras-cream);
+}
+
+.sots-extras.sots-board .sots-roll-switch {
+  display: flex;
+  flex: 2;
+}
+
+.sots-extras.sots-board .sots-roll-switch button {
+  flex: 0 1 auto;
+  width: auto;
+  min-width: 6rem;
+  margin: 0;
+}
+
+.sots-extras.sots-board .sots-roll-any {
+  margin: 0;
+  font-style: italic;
+}
+
+.sots-extras.sots-board .sots-board-head .sots-extras-icon {
+  width: 1.625rem;
+  height: 1.625rem;
+  background-color: currentcolor;
+}
+
+.sots-extras.sots-board .form-footer button {
+  color: var(--sots-extras-ink);
+  font-family: var(--sots-extras-serif);
+  border: 1.2px solid var(--sots-extras-ink);
+  border-radius: 2px;
+  background: none;
+  font-size: 1.0625rem;
+}
+
+.sots-extras.sots-board .form-footer button:disabled {
+  opacity: 0.5;
+}
+
+.sots-extras.sots-board .form-footer button[data-action="ok"],
+.sots-extras.sots-board .form-footer button[data-action="yes"] {
+  background: var(--sots-extras-ink);
+  color: var(--sots-extras-cream);
+}
+
+.sots-extras .sots-bought {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.25rem 0;
+}
+
+.sots-extras .sots-bought small {
+  display: block;
+}
+
+/* words to write, and the table of who is in a contest, on the same paper */
+.sots-extras.sots-board textarea {
+  border: 1px solid var(--sots-extras-ink);
+  border-radius: 0;
+  background: var(--sots-extras-cream);
+  color: var(--sots-extras-text);
+  font-family: var(--sots-extras-serif);
+}
+
+.sots-extras.sots-board table,
+.sots-extras.sots-board thead,
+.sots-extras.sots-board tbody tr {
+  border: 0;
+  background: none;
+  color: var(--sots-extras-text);
+}
+
+.sots-extras.sots-board th {
+  color: var(--sots-extras-ink);
+  font: 400 1.0625rem/1.4 var(--sots-extras-display);
+  text-align: left;
+  text-shadow: none;
+}
+
+.sots-extras.sots-board tbody tr {
+  border-top: 1px solid var(--sots-extras-paper-deep);
+}
+
+/* the Advancement window: a line to each ability, its tokens in the middle */
+.sots-extras.sots-advancing .sots-rises {
+  margin: 0 0 0.5rem;
+  padding: 0.25rem 0.625rem 0.5rem;
+  border: 1.2px solid var(--sots-extras-ink);
+}
+
+.sots-extras.sots-advancing .sots-rises legend {
+  padding: 0 0.375rem;
+  color: var(--sots-extras-ink);
+  font-weight: 700;
+}
+
+.sots-extras.sots-advancing .sots-rise-points {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.sots-extras.sots-advancing .sots-rise-points > span:last-child {
+  margin-left: auto;
+}
+
+.sots-extras.sots-advancing .sots-rise-list {
+  overflow-y: auto;
+  max-height: 15rem;
+  scrollbar-gutter: stable;
+}
+
+.sots-extras.sots-advancing .sots-rise-list h4 {
+  margin: 0.375rem 0 0;
+  font-family: var(--sots-extras-serif);
+  color: var(--sots-extras-ink);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.sots-extras.sots-advancing .sots-rise {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 12.5rem 4.5rem 6.5rem;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.125rem;
+  border-top: 1px solid color-mix(in srgb, var(--sots-extras-ink) 25%, transparent);
+}
+
+.sots-extras.sots-advancing .sots-rise-have {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.375rem;
+}
+
+.sots-extras.sots-advancing .sots-rise-now {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.sots-extras.sots-advancing .sots-rise-cost {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.375rem;
+}
+
+.sots-extras.sots-advancing .sots-rises .sots-rise-cost > input {
+  flex: none;
+  width: 2.75rem;
+}
+
+.sots-extras.sots-advancing .sots-rise-left {
+  display: grid;
+  justify-items: end;
+}
+
+/* the party's own, pale: outlined, and one picked now is an outline alone */
+.sots-extras.sots-advancing .sots-rise-left .sots-pip {
+  border-color: var(--sots-extras-text);
+}
+
+/* one more line of a list in a window: outlined, since one button is filled */
+.sots-extras.sots-board .sots-more {
+  justify-self: start;
+  width: auto;
+  border: 1.2px solid var(--sots-extras-ink);
+  border-radius: 2px;
+  background: none;
+  color: var(--sots-extras-ink);
+  font-family: var(--sots-extras-serif);
+}
+
+/* ranks moved from one ability to another, a line each */
+.sots-extras.sots-board .sots-moves {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.sots-extras.sots-board .sots-moves:not([open]) {
+  display: block;
+}
+
+.sots-extras.sots-board .sots-moves > summary {
+  color: var(--sots-extras-ink);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sots-extras.sots-board .sots-move-line {
+  display: grid;
+  grid-template-columns: 1fr 1rem 1fr auto;
+  align-items: center;
+  gap: 0.25rem 0.375rem;
+  padding: 0.375rem 0;
+}
+
+/* a number the book leaves to the GM, and the button that asks for it; one outside the book's range is ringed */
+.sots-extras.sots-roll-dialog .sots-ask-gm {
+  flex: none;
+  width: auto;
+  border: 1px solid var(--sots-extras-ink);
+  background: transparent;
+  color: var(--sots-extras-ink);
+  white-space: nowrap;
+}
+
+/* what a point does, in the table's own words: room for a sentence, its limit close above */
+.sots-extras.sots-roll-dialog .sots-told-field {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.125rem;
+}
+
+.sots-extras.sots-roll-dialog .sots-told-field > [name="told"] {
+  flex: none;
+  width: 100%;
+  max-width: none;
+}
+
+.sots-extras.sots-roll-dialog .sots-limit {
+  margin: 0;
+  font-style: italic;
+}
+
+.sots-extras.sots-roll-dialog input[data-outside] {
+  outline: 2px dashed var(--sots-extras-ink);
+  outline-offset: 1px;
+}
+
+/* what a Maneuver leaves, and what goes on burning: rows under one another, not touching */
+.sots-extras.sots-roll-dialog .sots-under {
+  margin-top: 0.375rem;
+}
+
+.sots-extras.sots-roll-dialog [data-goes]:not([hidden]) {
+  display: grid;
+  gap: 0.375rem;
+}
+
+/* a use of Sway split among several: a line each */
+.sots-extras.sots-roll-dialog .sots-bolster {
+  display: grid;
+  grid-template-columns: 1fr 4.5rem 7rem;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+}
+
+/* one row of ranks a bar parts: a rank is as wide as the row lets it, so that the bar stands between two of them */
+.sots-extras.sots-board .sots-split-row {
+  --sots-extras-step: min(1.125rem, calc(19rem / var(--sots-extras-of, 1)));
+
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 1.5rem;
+}
+
+.sots-extras .sots-split-pip {
+  display: inline-block;
+  flex: none;
+  box-sizing: border-box;
+  width: 0.875rem;
+  height: 0.875rem;
+  border: 0.1875rem solid transparent;
+  border-radius: 50%;
+}
+
+.sots-extras.sots-board .sots-split-row [data-pips] {
+  display: flex;
+  padding-left: 0.375rem;
+}
+
+.sots-extras.sots-board .sots-split-row .sots-split-pip {
+  margin-right: calc(var(--sots-extras-step) - 0.875rem);
+}
+
+.sots-extras.sots-board .sots-split-row [data-pips] .sots-split-pip {
+  transform: translateX(calc((var(--sots-extras-step) - 0.875rem) / 2));
+}
+
+.sots-extras.sots-board .sots-split-row input[type="range"] {
+  position: absolute;
+  left: 0;
+  width: calc(var(--sots-extras-step) * var(--sots-extras-of) + 0.75rem);
+  max-width: none;
+  height: 1.5rem;
+  margin: 0;
+  appearance: none;
+  background: none;
+  cursor: ew-resize;
+}
+
+.sots-extras.sots-board .sots-split-row input[type="range"]::-webkit-slider-runnable-track {
+  height: 1.5rem;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.sots-extras.sots-board .sots-split-row input[type="range"]::-webkit-slider-thumb {
+  width: 0.75rem;
+  height: 1.5rem;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  appearance: none;
+  background: linear-gradient(var(--sots-extras-ink), var(--sots-extras-ink)) center / 0.1875rem 100% no-repeat;
+  box-shadow: none;
+}
+
+.sots-extras.sots-board .sots-split-row input[type="range"]::-moz-range-track {
+  background: none;
+}
+
+.sots-extras.sots-board .sots-split-row input[type="range"]::-moz-range-thumb {
+  width: 0.75rem;
+  height: 1.5rem;
+  border: 0;
+  border-radius: 0;
+  background: linear-gradient(var(--sots-extras-ink), var(--sots-extras-ink)) center / 0.1875rem 100% no-repeat;
+}
+
+.sots-extras.sots-board .sots-split-row input[type="range"]:focus-visible {
+  outline: 2px solid var(--sots-extras-focus);
+}
+
+/* room above for a tall pile */
+.sots-extras.sots-board .sots-asked {
+  margin-top: 1rem;
+}
+
+/* where the pips beside it show the points, a number box stands for the pile */
+.sots-extras.sots-board .has-box input.sots-stack-n {
+  position: static;
+  width: 2.5rem;
+  height: 1.5rem;
+  border: 1px solid var(--sots-extras-ink-soft);
+  background: var(--sots-extras-cream);
+  color: var(--sots-extras-text);
+  opacity: 1;
+  text-align: center;
+  pointer-events: auto;
+}
+
+/* points moved between abilities: both picks, and under them one row of ranks with a bar between the two */
+.sots-extras.sots-board .sots-move-tax {
+  display: grid;
+  grid-row: span 2;
+  gap: 0.25rem;
+  justify-items: center;
+  padding-left: 0.5rem;
+}
+
+.sots-extras.sots-board .sots-move-ranks {
+  display: grid;
+  grid-column: 1 / 4;
+  grid-row: 2;
+  grid-template-columns: 1.5rem 1fr 1.5rem;
+  align-items: center;
+  font-weight: 700;
+}
+
+.sots-extras.sots-board .sots-move-ranks[hidden] {
+  display: none;
+}
+
+.sots-extras.sots-board .sots-split-pip.is-from {
+  background: var(--sots-extras-from);
+}
+
+.sots-extras.sots-board .sots-split-pip.is-to {
+  background: var(--sots-extras-to);
+}
+
+.sots-extras.sots-board .sots-split-pip.is-moved {
+  border: 1.5px dashed var(--sots-extras-to);
+  background: none;
+}
+
+/* a ghost's own rank: the ordinary pip with the spirit's ring round it, wherever ranks stand; pale, so it has a thin dark edge */
+.sots-extras .sots-pip.is-ghost {
+  --sots-extras-ring: var(--sots-extras-c-spirit, #c0c8d5);
+
+  margin: 0 0.2188rem;
+}
+
+.sots-extras .sots-pip.is-ghost::after {
+  outline-width: 0.1563rem;
+  outline-offset: 0;
+  box-shadow: 0 0 0 0.2188rem color-mix(in srgb, var(--sots-extras-text) 60%, var(--sots-extras-ring));
+}
+
+/* fill that has been lost: the fill alone, faded, with no outline */
+.sots-extras .sots-pip.is-lost {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--sots-extras-dot, var(--sots-extras-ink)) 32%, transparent);
+  background-clip: border-box;
+}
+
+.sots-extras.sots-board .sots-soul,
+.sots-extras.sots-board .sots-soul-key {
+  --sots-extras-pip: 0.875rem;
+}
+
+/* ringed or not, all ranks stand equally far apart where a bar parts them */
+.sots-extras.sots-board .sots-soul .sots-split-row {
+  --sots-extras-step: min(1.375rem, calc(19rem / var(--sots-extras-of, 1)));
+}
+
+.sots-extras.sots-board .sots-soul [data-pips] > .sots-pip {
+  flex: none;
+  margin: 0 calc((var(--sots-extras-step) - 0.875rem) / 2);
+}
+
+.sots-extras.sots-board .sots-soul-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0.25rem 0;
+}
+
+.sots-extras.sots-board .sots-soul-legend .sots-soul-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.sots-extras.sots-board .sots-soul-count {
+  margin: 0.25rem 0;
+}
+
+.sots-extras.sots-board .sots-soul {
+  display: grid;
+  grid-template-columns: 9.5rem 1fr auto 3.5rem;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 1.75rem;
+}
+
+.sots-extras.sots-board .sots-soul > :last-child {
+  grid-column: 4;
+  font-weight: 700;
+  text-align: right;
+}
+
+/* no bar in a body: its ranks close up, and a long row breaks */
+.sots-extras.sots-board .sots-soul[data-own] .sots-split-row {
+  flex-wrap: wrap;
+  gap: 0.375rem 0.1875rem;
+  padding: 0.25rem 0;
+}
+
+.sots-extras.sots-board .sots-soul[data-own] .sots-split-row > .sots-pip {
+  margin: 0;
+}
+
+.sots-extras.sots-board .sots-soul[data-own] .sots-split-row > .sots-pip.is-ghost {
+  margin: 0 0.2188rem;
+}
+
+.sots-extras.sots-board .sots-soul-locked {
+  margin: 0.375rem 0;
+  border-top: 1px solid var(--sots-extras-ink-soft);
+}
+
+/* the lock stands where a slider's bar would */
+.sots-extras.sots-board .sots-soul.is-locked .fa-lock {
+  margin-left: 0.25rem;
+  color: var(--sots-extras-ink);
+  font-size: 0.75rem;
+}
+
+/* who is the same person, a row each */
+.sots-extras.sots-board .sots-same-row {
+  display: grid;
+  grid-template-columns: 2rem 1fr 11rem 1.5rem;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.25rem;
+}
+
+.sots-extras.sots-board .sots-same-row .sots-remove {
+  visibility: visible;
+  width: 1.5rem;
+  height: 1.5rem;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.sots-extras.sots-board .sots-same-face {
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--sots-extras-ink);
+  border-radius: 50%;
+  object-fit: cover;
+}

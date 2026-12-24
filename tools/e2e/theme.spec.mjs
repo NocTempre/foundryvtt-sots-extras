@@ -1,6 +1,7 @@
 /**
- * The SotS theme: the preset makes it the world's default, its fonts load from
- * the module, and the three kinds of sheet (character, item, freeform) draw in
+ * The SotS theme: the preset makes it the world's default, it follows each
+ * user's choice of the books' fonts (whose files load from the module) or
+ * Foundry's, and the three kinds of sheet (character, item, freeform) draw in
  * it without a console problem, with and without backdrop art. Screenshots go
  * to aia-tmp/e2e for a person to judge; they may hold the user's imported art,
  * so they never leave this machine.
@@ -66,21 +67,53 @@ test("the preset makes the SotS theme the default, with the module's fonts", asy
   await gm.evaluate(() => /** @type {any} */ (game.modules?.get("sots-extras"))?.api.gumshoe.configure({ force: true }));
   expect(await gm.evaluate(() => game.settings?.get("investigator", /** @type {any} */ ("defaultThemeName")))).toBe("sotsExtrasTheme");
   await openSheets(gm);
-  const fonts = await gm.evaluate(() => {
+  const face = () => gm.evaluate(() => getComputedStyle(/** @type {Element} */ (document.querySelector("[data-inv-theme]"))).fontFamily);
+  const pick = (/** @type {string} */ kind, /** @type {string} */ choice) => gm.locator(`#sots-extras-font-choice [name=${kind}]`).selectOption(choice);
+  // the books' lettering until the user picks Foundry's font
+  expect(await face()).toContain("EB Garamond");
+  const fonts = await gm.evaluate(async () => {
+    await document.fonts.ready;
     // check() is true for a family nobody declared, so look for a face that loaded
     const loaded = (/** @type {string} */ family) => [...document.fonts].some((f) => f.family.replaceAll("\"", "") === family && f.status === "loaded");
-    return {
-      uncial: loaded("Uncial Antiqua"),
-      garamond: loaded("EB Garamond"),
-      body: getComputedStyle(/** @type {Element} */ (document.querySelector("[data-inv-theme]"))).fontFamily,
-    };
+    return { uncial: loaded("Uncial Antiqua"), garamond: loaded("EB Garamond") };
   });
   expect(fonts).toMatchObject({ uncial: true, garamond: true });
-  expect(fonts.body).toContain("EB Garamond");
   await gm.screenshot({ path: `${SHOTS}/theme-night.png` });
   await gm.locator("[data-inv-theme] input").first().focus();
   await gm.screenshot({ path: `${SHOTS}/theme-focus.png`, clip: { x: 200, y: 130, width: 580, height: 200 } });
-  await cleanUp(gm);
+
+  // everywhere, then one kind of window back: open windows follow each choice at once
+  const was = await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "fonts"));
+  const hero = gm.locator(".sots-hero:not(.sots-foe) .window-content");
+  const heroFace = () => hero.evaluate((e) => getComputedStyle(e).fontFamily);
+  try {
+    await gm.evaluate(async (name) => {
+      const pc = await /** @type {any} */ (foundry).documents.Actor.create({ name: `${name} module hero`, type: "pc" });
+      await pc.sheet.render({ force: true, position: { left: 20, top: 20, width: 760, height: 820 } });
+      const { type: Fonts } = /** @type {any} */ (game).settings.menus.get("sots-extras.fonts");
+      await new Fonts().render({ force: true });
+    }, NAME);
+    await expect.poll(heroFace).toContain("EB Garamond");
+    await pick("all", "foundry");
+    await expect.poll(face).not.toContain("EB Garamond");
+    await expect.poll(heroFace).not.toContain("EB Garamond");
+    await pick("hero", "book");
+    await expect.poll(heroFace).toContain("EB Garamond");
+    expect(await face()).not.toContain("EB Garamond");
+    await pick("hero", "");
+    await expect.poll(heroFace).not.toContain("EB Garamond");
+    // a roll window follows its own choice, in the text itself
+    await hero.locator(".sots-grow-row .sots-name").first().click({ button: "right" });
+    const roll = () => gm.locator(".sots-roll-dialog label").first().evaluate((e) => getComputedStyle(e).fontFamily);
+    await expect.poll(roll).not.toContain("EB Garamond");
+    await pick("rolls", "book");
+    await expect.poll(roll).toContain("EB Garamond");
+    await gm.locator(".sots-roll-dialog [data-action=close]").click();
+    await gm.locator("#sots-extras-font-choice [data-action=close]").click();
+  } finally {
+    await gm.evaluate((v) => /** @type {any} */ (game).settings.set("sots-extras", "fonts", v), was);
+    await cleanUp(gm);
+  }
 });
 
 test("imported art goes behind a character sheet", async ({ gm }) => {

@@ -5,25 +5,12 @@
  * flag path it writes; a list control writes a list of scene numbers.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
+import { esc, words } from "../text.mjs";
 
 /** Where a control writes in the Scene's flags. */
 export const FLAG = `flags.${MODULE_ID}.adventure`;
 
-/**
- * @param {string} key
- * @param {Record<string, string>} [data]
- */
-const t = (key, data) => (data ? game.i18n?.format(`SOTS-EXTRAS.Scene.${key}`, data) : game.i18n?.localize(`SOTS-EXTRAS.Scene.${key}`)) ?? key;
-
-/** @param {unknown} s */
-const esc = (s) => foundry.utils.escapeHTML(String(s ?? ""));
-
-/**
- * Opens a scene's window; the window's module sets it once loaded, and until
- * then a scene opens its settings.
- * @type {{open: (scene: any) => void}}
- */
-export const opener = { open: (scene) => void scene?.sheet?.render({ force: true }) };
+const t = words("Scene");
 
 /**
  * The scene's number: the key its clues, the dashboard and other scenes'
@@ -47,6 +34,12 @@ export const kindHtml = (kind, kinds, id) => `<div class="form-group">
   <div class="form-fields"><input type="text" name="${FLAG}.kind" value="${esc(kind)}" list="${esc(id)}" placeholder="${esc(t("KindNone"))}"></div>
   <datalist id="${esc(id)}">${kinds.map((k) => `<option value="${esc(k)}"></option>`).join("")}</datalist>
 </div>`;
+
+/**
+ * Whether the whole scene is told round the table, as a montage.
+ * @param {boolean} on
+ */
+export const montageHtml = (on) => `<div class="form-group"><label>${esc(t("Montage"))}</label><div class="form-fields"><input type="checkbox" name="${FLAG}.montage" ${on ? "checked" : ""}></div></div>`;
 
 /**
  * The scenes this one leads to and comes from, each a box to tick.

@@ -1,11 +1,16 @@
 <div class="sots-carousel-body">
 {{#if fight}}
 {{#if fight.large}}
-<div class="sots-carousel-fight">
+<div class="sots-carousel-fight {{#if fight.maps}}has-maps{{/if}}">
   <p class="sots-carousel-round">{{fight.round}}</p>
+  {{#if fight.maps}}
+  {{#if fight.up.length}}<ol class="sots-carousel-up">{{#each fight.up}}{{> "modules/sots-extras/templates/carousel-turn.hbs" this}}{{/each}}</ol>{{/if}}
+  {{> "modules/sots-extras/templates/range-maps.hbs" fight.maps}}
+  {{else}}
   <ol class="sots-carousel-side">{{#each fight.heroes}}{{> "modules/sots-extras/templates/carousel-turn.hbs" this}}{{/each}}</ol>
   <ol class="sots-carousel-up">{{#each fight.up}}{{> "modules/sots-extras/templates/carousel-turn.hbs" this}}{{/each}}</ol>
   <ol class="sots-carousel-side">{{#each fight.foes}}{{> "modules/sots-extras/templates/carousel-turn.hbs" this}}{{/each}}</ol>
+  {{/if}}
 </div>
 {{else}}
 <p class="sots-carousel-round">{{fight.round}}</p>

@@ -4,12 +4,13 @@
  * the GM runs Scene 1 from the dashboard while a player's pregen finds a
  * clue, moves on to Scene 2 and readies its foe; the player hits the foe from
  * their sheet and applies the damage through the GM; the GM marks the foe
- * defeated, its Refresh tokens reach the party, and the player claims one
+ * defeated, its Refresh tokens reach the party, and the player takes one
  * back into Warfare. What it made is deleted and the world put back after.
  */
 import fs from "node:fs";
 import { expect, test } from "./fixtures.mjs";
-import { begin, cleanup, drawer, importBook, pdf } from "./lf.mjs";
+import { begin, cleanup, importBook, moveTo, pdf } from "./lf.mjs";
+import { savedFight } from "./play.mjs";
 
 const SCENE = "sots-extras session scene";
 // what the session looked like, surface by surface, for review beside the design (local only)
@@ -49,27 +50,26 @@ test("a session runs from the dashboard with the imported rules", async ({ gm, p
     await begin(gm, player);
 
     // a clue the player's hero can find, marked found by them
-    // hero-first: look through their hero in the cast, reveal the first clue offered, then back to every clue
+    // hero-first: pick their hero in the cast, mark found the first clue they can find, then back to every hero
     const face = dash.locator(`button[data-action="look"][data-hero="${hero.id}"]`).first();
     await face.click();
-    const id = await dash.locator(".sots-dashboard-looking li[data-clue]").first().getAttribute("data-clue");
-    await dash.locator(`.sots-dashboard-looking li[data-clue="${id}"] [data-action=found]`).click();
+    await expect(face).toHaveAttribute("aria-pressed", "true");
+    const id = await dash.locator(".sots-dashboard-section li[data-clue]:not(.is-dim):not(.is-gated):has([data-state=clue]:enabled)").first().getAttribute("data-clue");
+    await dash.locator(`.sots-dashboard-section li[data-clue="${id}"] [data-state=clue]`).click();
+    await expect(dash.locator(`.sots-dashboard-section li[data-clue="${id}"]`)).toHaveClass(/is-clue/);
     await face.click();
     const clue = dash.locator(`.sots-dashboard-section li[data-clue="${id}"]`);
     await dash.locator(`[data-action=beatTo][data-section="${await clue.evaluate((e) => e.closest("[data-section]")?.getAttribute("data-section"))}"]`).click();
-    await expect(clue.locator(".sots-dashboard-found")).toContainText(hero.name);
+    await expect(clue.locator(".sots-clue-sub")).toContainText(hero.name);
     fs.mkdirSync(SHOTS, { recursive: true });
     await dash.screenshot({ path: `${SHOTS}/dashboard.png` });
 
-    // on to Scene 2 (a second click if a core clue is still owed), and its foe readied
-    const go = dash.locator("[data-action=go][data-scene=\"2\"]");
-    await go.click();
-    if ((await dash.locator(".sots-screen").getAttribute("data-n")) === "1") await go.click();
+    // on to Scene 2, activated in Foundry's navigation, where the import saved its fight
+    await moveTo(gm, 2);
     await expect(dash.locator(".sots-screen")).toHaveAttribute("data-n", "2");
     // the table's scene is Foundry's active one: the player's canvas moves there before anything else happens
     await expect.poll(() => player.evaluate(() => { const c = /** @type {any} */ (globalThis).canvas; return c?.ready ? Number(c.scene?.getFlag("sots-extras", "adventure")?.n) : 0; }), { timeout: 30_000 }).toBe(2);
-    await drawer(gm, "cast");
-    await dash.locator("[data-action=ready]").click();
+    await savedFight(gm);
     const foe = await gm.evaluate(async ([scene, heroId]) => {
       const g = /** @type {any} */ (game);
       const F = /** @type {any} */ (foundry);
@@ -100,7 +100,7 @@ test("a session runs from the dashboard with the imported rules", async ({ gm, p
       ui.sidebar.changeTab("chat", "primary");
     }, /** @type {const} */ ([foe.token, hero.id]));
     const sheet = player.locator(".sots-hero:not(.sots-foe)");
-    await sheet.locator(".sots-grow-row", { hasText: "Warfare" }).locator(".sots-name").click();
+    await sheet.locator(".sots-grow-row", { hasText: "Warfare" }).locator(".sots-name").click({ button: "right" });
     const dialog = player.locator(".sots-roll-dialog");
     await dialog.locator("[name=spend]").fill("8");
     await dialog.locator("button[data-action=ok]").click();
@@ -118,13 +118,10 @@ test("a session runs from the dashboard with the imported rules", async ({ gm, p
     await player.locator("#sidebar #chat").screenshot({ path: `${SHOTS}/chat-cards.png` });
     await expect.poll(() => gm.evaluate(([scene, id]) => /** @type {any} */ (game).scenes.getName(scene).tokens.get(id).actor.system.resources.health.value, /** @type {const} */ ([SCENE, foe.token]))).toBeLessThan(foe.health);
 
-    // the GM marks the foe defeated: its tokens reach the party, and the player claims one
-    await gm.evaluate((id) => /** @type {any} */ (game).combat.combatants.get(id).update({ defeated: true }), foe.combatant);
+    // the GM marks the foe defeated: its tokens reach the party, and the player takes one
+    await gm.evaluate((id) => /** @type {any} */ (game).combats.find((/** @type {any} */ c) => c.combatants.has(id)).combatants.get(id).update({ defeated: true }), foe.combatant);
     await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "partyPools")[0].value)).toBe(foe.refresh);
-    await sheet.locator("[data-pool=party] [data-action=claimPool]").click();
-    await dialog.locator("[name=item]").selectOption({ label: "Warfare (0/8)" });
-    await dialog.locator("[name=n]").fill("1");
-    await dialog.locator("button[data-action=ok]").click();
+    await sheet.locator(".sots-grow-row", { hasText: "Warfare" }).locator("[data-action=takeToken]").click();
     await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "partyPools")[0].value)).toBe(foe.refresh - 1);
 
     // the foe's sheet, and the adventure journal on its scene map and first chapter

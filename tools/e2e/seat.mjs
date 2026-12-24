@@ -5,6 +5,7 @@
  *   CAPTURE_ORIGIN        the test server, such as http://localhost:30000
  *   SEAT_GM, SEAT_PLAYER  the user names of the Gamemaster's seat and a player's
  *   CAPTURE_BROWSER       a browser executable, in place of the machine's Edge
+ *   E2E_SHOTS             set to take the user guide's pictures (guide.mjs), at twice the pixels
  *
  * A run that cannot judge the surface (no world running, no such user) stops
  * with a message that opens `BLOCKED: `, which tells it from a failure.
@@ -39,7 +40,7 @@ export function machine() {
  */
 export async function openSeat(browser, { name, user }) {
   const { origin } = machine();
-  const context = await browser.newContext({ viewport: { width: 1600, height: 1000 }, serviceWorkers: "block" });
+  const context = await browser.newContext({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: process.env.E2E_SHOTS ? 2 : 1, serviceWorkers: "block" });
   /** @type {string[]} */
   const problems = [];
   const close = () => context.close();

@@ -1,0 +1,110 @@
+/** The rules CLAUDE.md sets for the code itself. */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import path from "node:path";
+import ts from "typescript";
+import { bare, breaches, filesIn, parse, read, rootOf, walk } from "./source.mjs";
+
+const SCRIPTS = filesIn("scripts", ".mjs");
+const CODE = [...SCRIPTS, ...filesIn("tools", ".mjs"), ...filesIn("tests", ".mjs"), "eslint.config.mjs"];
+const MATH = SCRIPTS.filter((f) => f.endsWith("-math.mjs"));
+const UNIT = filesIn("tests", ".test.mjs").filter((f) => !f.startsWith("tests/conventions/"));
+const FOUNDRY = ["game", "foundry", "ui", "canvas", "Hooks", "CONFIG", "CONST"];
+
+const assigns = (/** @type {ts.Node} */ node) => ts.isBinaryExpression(node) && node.operatorToken.kind >= ts.SyntaxKind.FirstAssignment && node.operatorToken.kind <= ts.SyntaxKind.LastAssignment;
+
+test("nothing tells a linter or the type check to look away", () => {
+  // in pieces, so that this file does not name what it looks for
+  const away = new RegExp(["eslint-dis" + "able", "stylelint-dis" + "able", "@ts-(?:ig" + "nore|no" + "check|expect-er" + "ror)"].join("|"));
+  assert.deepEqual([...CODE, ...filesIn("styles", ".css")].filter((f) => away.test(read(f))), []);
+});
+
+test("neither Foundry nor the system is patched", () => {
+  const patches = (/** @type {ts.Node} */ node) => {
+    if (assigns(node)) {
+      const left = bare(/** @type {ts.BinaryExpression} */ (node).left);
+      if (!ts.isPropertyAccessExpression(left) && !ts.isElementAccessExpression(left)) return false;
+      // CONFIG is Foundry's own place for a module's settings, a document's class aside
+      return /\.prototype\b/.test(left.getText()) || ["foundry", "game", "ui", "Hooks"].includes(rootOf(left)) || (rootOf(left) === "CONFIG" && /documentClass$/.test(left.getText()));
+    }
+    if (!ts.isCallExpression(node)) return false;
+    const called = node.expression.getText();
+    return rootOf(node.expression) === "libWrapper" || (/^Object\.(assign|definePropert(y|ies))$/.test(called) && /\.prototype\b/.test(node.arguments[0]?.getText() ?? ""));
+  };
+  assert.deepEqual(breaches(SCRIPTS, patches), []);
+});
+
+test("a -math file knows nothing of Foundry, and a unit test reads it", () => {
+  const named = (/** @type {ts.Node} */ node) => ts.isIdentifier(node) && FOUNDRY.includes(node.text) && !(ts.isPropertyAccessExpression(node.parent) && node.parent.name === node) && !(ts.isPropertyAssignment(node.parent) && node.parent.name === node);
+  assert.ok(MATH.length > 0);
+  assert.deepEqual(breaches(MATH, named), []);
+  const tests = UNIT.map(read).join("\n");
+  assert.deepEqual(MATH.filter((f) => !tests.includes(`/${path.posix.basename(f)}"`)), []);
+});
+
+test("a unit test stands nothing in for Foundry", () => {
+  const stands = (/** @type {ts.Node} */ node) =>
+    (assigns(node) && ["globalThis", "global"].includes(rootOf(/** @type {ts.BinaryExpression} */ (node).left))) ||
+    (ts.isCallExpression(node) && /^Object\.(assign|defineProperty)$/.test(node.expression.getText()) && /^global(This)?$/.test(node.arguments[0]?.getText() ?? ""));
+  assert.deepEqual(breaches(UNIT, stands), []);
+});
+
+test("every subsystem that registers itself is registered, once", () => {
+  /** @type {Map<string, number>} */
+  const calls = new Map();
+  /** @type {string[]} */
+  const registers = [];
+  for (const file of SCRIPTS) {
+    walk(parse(file), (node) => {
+      if (ts.isFunctionDeclaration(node) && /^register[A-Z]/.test(node.name?.text ?? "") && node.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword)) registers.push(String(node.name?.text));
+      if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) calls.set(node.expression.text, (calls.get(node.expression.text) ?? 0) + 1);
+    });
+  }
+  assert.ok(registers.length > 0);
+  assert.deepEqual(registers.filter((r) => calls.get(r) !== 1), []);
+});
+
+test("a live spec takes its seats from the fixtures, which fail it on any warning or error", () => {
+  const specs = filesIn("tools/e2e", ".spec.mjs");
+  assert.ok(specs.length > 0);
+  assert.deepEqual(specs.filter((f) => !/import \{[^}]*\btest\b[^}]*\} from "\.{1,2}\/(?:fixtures|page|party)\.mjs"/.test(read(f)) || /import \{[^}]*\btest\b[^}]*\} from "@playwright\/test"/.test(read(f))), []);
+});
+
+test("a message to the user comes from the lang files", () => {
+  const typed = (/** @type {ts.Node} */ node) => {
+    if (!ts.isCallExpression(node) || !/\bnotifications\?*\.(info|warn|error|success|notify)$/.test(node.expression.getText())) return false;
+    const said = node.arguments[0];
+    return Boolean(said) && ts.isStringLiteralLike(bare(said)) && !/^SOTS-EXTRAS\./.test(/** @type {ts.StringLiteralLike} */ (bare(said)).text);
+  };
+  assert.deepEqual(breaches(SCRIPTS, typed), []);
+});
+
+test("a window that asks something has the board's look", () => {
+  const plain = (/** @type {ts.Node} */ node) => ts.isCallExpression(node) && /\bDialogV2\)?\.(prompt|wait|input|confirm)$/.test(node.expression.getText()) && !node.arguments[0]?.getText().includes('"sots-board"');
+  assert.deepEqual(breaches(SCRIPTS, plain), []);
+});
+
+test("points are asked for with a stack of tokens, never a number box alone", () => {
+  const boxed = /<input(?=[^>]*type="number")(?=[^>]*name="(?:points|cost|amount|health|morale|spend|pool)")/;
+  assert.deepEqual(SCRIPTS.filter((f) => boxed.test(read(f))), []);
+});
+
+test("a window drawn again is scrolled back: a part that scrolls itself is named \"\", as Foundry looks for any other name inside the part", () => {
+  const wrong = SCRIPTS.flatMap((file) => [...read(file).matchAll(/templates\/([a-z-]+\.hbs)`, scrollable: \[([^\]]*)\]/gu)].flatMap(([, template, names]) => {
+    const own = /<[a-z]+ class="([^"]*)"/u.exec(read(`templates/${template}`))?.[1].split(/\s+/u) ?? [];
+    return own.filter((c) => names.includes(`".${c}"`)).map((c) => `${file}: .${c} is all of ${template}`);
+  }));
+  assert.deepEqual(wrong, []);
+});
+
+test("every button a template names an action for has one", () => {
+  // Foundry runs its own tabs
+  const known = new Set(["tab"]);
+  for (const f of SCRIPTS)
+    walk(parse(f), (node) => {
+      if (!ts.isPropertyAssignment(node) || node.name.getText() !== "actions" || !ts.isObjectLiteralExpression(node.initializer)) return;
+      for (const p of node.initializer.properties) if (p.name) known.add(p.name.getText().replace(/["']/g, ""));
+    });
+  const dead = filesIn("templates", ".hbs").flatMap((f) => [...read(f).matchAll(/data-action="(\w+)"/g)].filter((m) => !known.has(m[1])).map((m) => `${f}: ${m[1]}`));
+  assert.deepEqual(dead, []);
+});

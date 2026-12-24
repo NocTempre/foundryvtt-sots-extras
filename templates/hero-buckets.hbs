@@ -17,7 +17,6 @@
           {{#if ../isGM}}<input type="number" min="0" data-list="partyPoolMax" value="{{max}}" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Tokens.Max'}}">{{else}}{{#if max}}{{max}}{{else}}–{{/if}}{{/if}}
         </span>
         {{#if ../isGM}}{{#if max}}<button type="button" class="sots-refill" data-action="refillPartyPool" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Tokens.Refill'}}" data-tooltip="{{localize 'SOTS-EXTRAS.Sheet.Tokens.Refill'}}"><i class="fa-solid fa-rotate-right"></i></button>{{/if}}{{/if}}
-        {{#if ../editable}}<button type="button" class="sots-claim" data-action="claimPool" aria-label="{{localize 'SOTS-EXTRAS.Refresh.ClaimHint'}}">{{localize "SOTS-EXTRAS.Refresh.Claim"}}</button>{{/if}}
         {{#if ../isGM}}<button type="button" class="sots-remove" data-action="removePartyPool" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Remove'}}"><i class="fa-solid fa-xmark"></i></button>{{/if}}
       </div>
       {{/each}}

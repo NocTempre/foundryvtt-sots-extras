@@ -27,3 +27,17 @@ export function levelOf(difficulty, levels) {
   for (const level of levels) if (difficulty >= level.n) name = level.name;
   return name;
 }
+
+/**
+ * How a Difficulty compares with the usual one, in the words the core book has
+ * the GM use in place of a number (p. 56): much harder once it reaches the
+ * second of the reference's levels above the usual.
+ * @param {{n: number}[]} levels
+ * @param {number} usual
+ * @param {number} n
+ * @returns {"easier"|"normal"|"harder"|"much"}
+ */
+export function comparedTo(levels, usual, n) {
+  if (n <= usual) return n < usual ? "easier" : "normal";
+  return levels.filter((l) => l.n > usual && l.n <= n).length > 1 ? "much" : "harder";
+}

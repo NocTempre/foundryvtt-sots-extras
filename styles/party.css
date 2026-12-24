@@ -329,9 +329,3 @@
 .sots-extras .sots-party-page.tab:not(.active) {
   display: none;
 }
-
-/* writing in a temporary ability's row brings all of the row into view */
-.sots-extras .sots-party-page [data-temporary] input,
-.sots-extras .sots-party-page [data-temporary] select {
-  scroll-margin-block: 5rem;
-}

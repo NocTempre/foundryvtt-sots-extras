@@ -16,7 +16,7 @@ import { gmIds, postCard } from "../chat.mjs";
 
 const t = words("Pursuit");
 /** Where each starts, as a band of the ranges table counted from the nearest. */
-const [NEAR, OWN, MIDDLE, FAR] = [1, 2, 3, 4];
+const { NEAR, OWN, MIDDLE, FAR } = { NEAR: 1, OWN: 2, MIDDLE: 3, FAR: 4 };
 
 /**
  * Who won, who the ranges are measured from, and how far from them everyone starts.

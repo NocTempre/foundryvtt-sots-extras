@@ -8,13 +8,16 @@ import { textOf } from "../text.mjs";
 
 /** @typedef {"health"|"morale"} Track */
 
+/** The last band: out of the scene. */
+export const OUT = 3;
+
 /**
  * The band edges of a track's table, or null while any is unset: where the
  * second, third and last bands start.
  * @param {{edge?: unknown}[]|undefined} rows the track's band rows, unharmed first
  */
 export function edgesOf(rows) {
-  const [hurt, wounded, out] = [1, 2, 3].map((b) => rows?.at(b)?.edge);
+  const [hurt, wounded, out] = [1, 2, OUT].map((b) => rows?.at(b)?.edge);
   return typeof hurt === "number" && typeof wounded === "number" && typeof out === "number" ? { hurt, wounded, out } : null;
 }
 
@@ -28,7 +31,7 @@ export function bandOf(value, { hurt, wounded, out }) {
   if (value > -hurt) return 0;
   if (value > -wounded) return 1;
   if (value >= -out) return 2;
-  return 3;
+  return OUT;
 }
 
 /**

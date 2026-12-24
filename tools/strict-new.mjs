@@ -64,6 +64,8 @@ export const FULL = {
   "max-params": ["error", 5],
   "max-statements": ["error", 40],
   "no-magic-numbers": ["error", { ignore: [-1, 0, 1, 2, 10, 100, 1000], ignoreArrayIndexes: true, ignoreDefaultValues: true, enforceConst: true }],
+  // a hash mixes its bits; every other bit trick has a plain way to say it
+  "no-bitwise": ["error", { allow: ["^"] }],
   // a name the canvas library reads
   "camelcase": ["error", { properties: "never" }],
   "no-shadow": ["error", { allow: ["event", "name", "status"] }],

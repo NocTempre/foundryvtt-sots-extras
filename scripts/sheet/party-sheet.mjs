@@ -31,6 +31,10 @@ import { inTurn, KeepsTyping } from "./writes.mjs";
 import { whole } from "../numbers.mjs";
 import { esc } from "../text.mjs";
 import { closestTo } from "../find.mjs";
+import { SOON } from "../soon.mjs";
+
+/** How large it opens, at the default Font Size. */
+const OPENS = { width: 760, height: 850 };
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
@@ -117,7 +121,7 @@ export class PartySheet extends KeepsTyping(HandlebarsApplicationMixin(ActorShee
   /** @override */
   async _preFirstRender(context, options) {
     await super._preFirstRender(context, options);
-    const { height } = sizeForFont(this, options, 760, 850) ?? { height: this.#height || this.position.height };
+    const { height } = sizeForFont(this, options, OPENS.width, OPENS.height) ?? { height: this.#height || this.position.height };
     // opened on its factions it takes their height at once: Foundry sizes a new window after its first _onRender
     const factions = this.tabGroups.primary === "factions";
     this.#height = factions ? Number(height) : 0;
@@ -434,7 +438,7 @@ export async function openFactions() {
 export function registerPartySheet() {
   const redraw = foundry.utils.debounce(() => {
     for (const app of foundry.applications.instances.values()) if (app instanceof PartySheet) void app.render();
-  }, 50);
+  }, SOON);
   onRules(redraw);
   for (const hook of ["createSetting", "updateSetting"]) {
     Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ setting) => {

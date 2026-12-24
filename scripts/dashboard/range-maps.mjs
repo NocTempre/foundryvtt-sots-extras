@@ -27,6 +27,10 @@ import { listOf, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
 import { closestTo } from "../find.mjs";
 
+/** How many of its effects a coin shows, and how far a press moves, in pixels, before it is a drag. */
+const SHOWN = 3;
+const DRAG = 6;
+
 /** @typedef {{fight: string, shown: Set<string>, placing: Set<string>|null, only: boolean, arm: string}} Seat what this seat picked: whose maps show, before the first turn too; whether a drag corrects one range; the attack the columns are judged by */
 
 const t = words("Maps");
@@ -155,7 +159,7 @@ export function mapsOf(combat, turns, seat) {
         ally: around.people.find((p) => p.id === y.id)?.side === "ally",
         led: field.moved && ((field.moved.me === id && field.moved.to === y.id) || (field.moved.me === y.id && field.moved.to === id)),
         // a player sees a foe's Health and Morale, and the rest is the GM's
-        icons: [...(y.effects?.icons ?? [])].slice(0, 3),
+        icons: [...(y.effects?.icons ?? [])].slice(0, SHOWN),
         moves: mayChange(game.user, combat, { do: "move", map: id, tok: y.id, n: 1 }),
       }));
       const locked = isLocked(field, x.id);
@@ -281,7 +285,7 @@ function drag(from, coin, go) {
   };
   const moved = (/** @type {PointerEvent} */ e) => {
     if (!ghost) {
-      if (Math.hypot(e.clientX - from.clientX, e.clientY - from.clientY) < 6) return;
+      if (Math.hypot(e.clientX - from.clientX, e.clientY - from.clientY) < DRAG) return;
       ghost = document.createElement("div");
       ghost.className = "sots-extras sots-carousel sots-range-ghost";
       const copy = /** @type {HTMLElement} */ (whole.cloneNode(true));

@@ -39,6 +39,9 @@ import { addForm, dropForm, nameForm } from "../rules/foe-forms.mjs";
 import { int } from "../numbers.mjs";
 import { closestTo } from "../find.mjs";
 
+/** How large it opens, at the default Font Size. */
+const OPENS = { width: 700, height: 640 };
+
 const FOE = "foe";
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
@@ -52,7 +55,7 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
   async _preFirstRender(context, options) {
     await super._preFirstRender(context, options);
     const { height } = options.position ?? {};
-    if (sizeForFont(this, options, 700, 640)) options.position.height = height ?? "auto";
+    if (sizeForFont(this, options, OPENS.width, OPENS.height)) options.position.height = height ?? "auto";
   }
 
   static DEFAULT_OPTIONS = {

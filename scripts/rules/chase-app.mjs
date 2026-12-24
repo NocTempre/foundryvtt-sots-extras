@@ -26,8 +26,10 @@ import { FOE_SEEN, seesFoe } from "./sees.mjs";
 import { isFoe, isHostile } from "./sides.mjs";
 import { getTable, paletteColor } from "./table-store.mjs";
 import { words } from "../text.mjs";
-import { int } from "../numbers.mjs";
+import { int, FACES } from "../numbers.mjs";
 import { selectedActors } from "./field.mjs";
+import { SHOWS } from "../sheet/board-parts.mjs";
+import { SOON } from "../soon.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -42,6 +44,9 @@ const gm = () => Boolean(game.user?.isGM);
 const ROUNDS = 3;
 const LEADS = [10, 15, 20];
 const LOSSES = [3, 5];
+/** The steps between the lines of the track, and how long it is before the wider ones. */
+const STEPS = { fine: 5, middling: 10, wide: 20 };
+const LONG = { middling: 30, wide: 60 };
 const entries = (/** @type {number[]} */ list) => list.map((n) => ({ id: String(n), name: t("ByN"), n }));
 const pickOf = (/** @type {number} */ n, /** @type {number[]} */ list) => {
   if (!n) return "";
@@ -205,8 +210,8 @@ class PursuitApp extends HandlebarsApplicationMixin(ApplicationV2) {
   #scale(/** @type {Contest} */ c) {
     const top = this.#top(c);
     const whichStep = () => {
-      if (top > 60) return 20;
-      return top > 30 ? 10 : 5;
+      if (top > LONG.wide) return STEPS.wide;
+      return top > LONG.middling ? STEPS.middling : STEPS.fine;
     };
     const step = whichStep();
     return Array.from({ length: Math.floor(top / step) + 1 }, (_, i) => ({ n: i * step, at: (i * step) / top }));
@@ -260,7 +265,7 @@ class PursuitApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const r = poolHolder(c, side);
     return {
       at: n / top, says: n ? t("AheadBy", { name: names[side], n }) : t("Even"), color: (r && this.#sideColor(r, actorOf(r))) || paletteColor("ally"),
-      ticks: Array.from({ length: Math.floor(top / 5) + 1 }, (_, i) => ({ n: i * 5, at: (i * 5) / top })),
+      ticks: Array.from({ length: Math.floor(top / STEPS.fine) + 1 }, (_, i) => ({ n: i * STEPS.fine, at: (i * STEPS.fine) / top })),
       names, back: c.back, made: c.made[c.back.of], may: gm() && !c.over, shown: gm() || c.back.after > 0,
     };
   }
@@ -362,7 +367,7 @@ class PursuitApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const specials = specialsFor(r).map((s) => ({ ...s, n: signed(s.n), on: sum.special?.id === s.id, says: s.cost ? t("SpecialCosts", { name: s.name, n: s.cost, pool: s.pool }) : s.name }));
     const needSays = () => {
       if (need <= 1) return board("Any");
-      return need > 6 ? board("Never", { n: need - 6 }) : board("Needs", { n: need });
+      return need > FACES ? board("Never", { n: need - FACES }) : board("Needs", { n: need });
     };
     const doesWord = () => {
       if (c.kind === "race") return "Races";
@@ -370,7 +375,7 @@ class PursuitApp extends HandlebarsApplicationMixin(ApplicationV2) {
     };
     return {
       foe: r.foe, side: this.#sideColor(r, actor), color, icon: this.#icon(abilityOf(actor, r.key)), ability: r.ability, img: actor.img, name: r.name, does: t(doesWord()),
-      need: needSays(), faces: [1, 2, 3, 4, 5, 6].map((n) => ({ n, hit: n >= need })),
+      need: needSays(), faces: SHOWS.map((n) => ({ n, hit: n >= need })),
       stack: stackHtml({ name: r.ability, value: sum.spend, max: p.all, input: 'name="spend"', pile: 'data-action="roll" data-board' }), noPoints: !p.all, later: hero && optionOn("pointsAfter") ? t("PointsLater") : "",
       payers: payers.length ? t("PayToo", { names: nameList(payers) }) : "",
       convert: buys ? t("Convert", { pool: malus?.name ?? "", ability: r.ability, n: kept, cost: buys.cost, gives: buys.gives }) : "", cost: buys?.cost, malus: paletteColor("foe"),
@@ -866,7 +871,7 @@ function follow() {
 export function registerPursuitApps() {
   const draw = foundry.utils.debounce(() => {
     for (const kind of /** @type {const} */ (["chase", "race"])) if (shown(kind)?.rendered) void shown(kind)?.render();
-  }, 50);
+  }, SOON);
   Hooks.once("ready", () => {
     if (pursuit()) follow();
   });

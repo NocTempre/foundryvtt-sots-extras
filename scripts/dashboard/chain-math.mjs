@@ -18,8 +18,14 @@ const WORK = 30_000;
 /** A crossing is worth going this many steps round to avoid, and no further: a bump reads better than a long way round. */
 const CROSS = 14;
 
+/** How far down its side a card is met, a scene's name, and a card with both kinds of link. */
+const MEETS = { card: 30, scene: 18, must: 18, may: 54 };
+/** How far beside a card a line may first turn, and how long its arrowhead is. */
+const CLEAR = 18;
+const HEAD = 9;
+
 /** How far down its side a card is met: on the router's own lines, so none has a jog in it. */
-const side = (/** @type {Box} */ b) => (b.h > SIZE.head ? 30 : 18);
+const side = (/** @type {Box} */ b) => (b.h > SIZE.head ? MEETS.card : MEETS.scene);
 
 /** A scene's own name among the cards. */
 export const sceneId = (/** @type {number} */ n) => `scene:${n}`;
@@ -91,16 +97,16 @@ export function linesOf({ w, h, boxes }, links) {
     const b = /** @type {Box} */ (boxes.get(l.to));
     const into = links.filter((o) => o.to === l.to);
     const dropOf = () => {
-      if (into.some((o) => o.must !== l.must)) return l.must ? 18 : 54;
+      if (into.some((o) => o.must !== l.must)) return l.must ? MEETS.must : MEETS.may;
       return side(b);
     };
     const y = b.y + dropOf();
     const out = a.y + side(a);
-    return [{ at: [a.x + a.w + 18, out], tip: [a.x + a.w, out] }, { at: [b.x - 18, y], tip: [b.x - 9, y] }];
+    return [{ at: [a.x + a.w + CLEAR, out], tip: [a.x + a.w, out] }, { at: [b.x - CLEAR, y], tip: [b.x - HEAD, y] }];
   });
   return route({ w, h, top: 0 }, [...boxes.values()], links.map((_, i) => /** @type {[number, number]} */ ([2 * i, 2 * i + 1])), { pins, work: WORK, cross: CROSS, kin: (i, k) => links[i].from === links[k].from || (links[i].to === links[k].to && links[i].must === links[k].must) }).map((p, i) => {
     const [x, y] = pins[2 * i + 1].tip;
-    return { d: p.d, tip: `M${x + 9} ${y}l-10 -6v12z` };
+    return { d: p.d, tip: `M${x + HEAD} ${y}l-10 -6v12z` };
   });
 }
 

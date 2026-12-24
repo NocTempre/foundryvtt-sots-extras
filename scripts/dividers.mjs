@@ -15,6 +15,10 @@
  */
 import { MODULE_ID } from "./sheet/pack.mjs";
 
+/** The least and the most a divider gives, in pixels, where it does not say. */
+const LEAST = 80;
+const MOST = 2000;
+
 /** The client setting that holds each divider's size, in px, by name. */
 export const PANES = "panes";
 
@@ -95,8 +99,8 @@ export function bindDividers(root) {
     const prop = `--${MODULE_ID}-${name}`;
     const y = bar.dataset.axis === "y";
     const sign = bar.dataset.grow === "start" ? -1 : 1;
-    const min = Number(bar.dataset.min ?? 80);
-    const max = Number(bar.dataset.max ?? 2000);
+    const min = Number(bar.dataset.min ?? LEAST);
+    const max = Number(bar.dataset.max ?? MOST);
     if (sizes[name]) apply(root, prop, sizes[name]);
     if (bar.dataset.bound) continue;
     bar.dataset.bound = "1";

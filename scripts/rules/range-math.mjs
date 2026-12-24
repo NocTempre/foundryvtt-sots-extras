@@ -9,6 +9,9 @@
  */
 import { pairKey } from "./fight-math.mjs";
 
+/** What any change costs over the distance: of two ways as far, the one that changes less is taken. */
+const CHANGE = 0.01;
+
 /** @typedef {"hero"|"ally"|"foe"} Side */
 /** @typedef {{id: string, side: Side}} Person */
 /** @typedef {{id: string, was: number, now: number, via: string}} Along who else changed; via: the third one the old range no longer adds up with */
@@ -102,7 +105,7 @@ function along(field, around, me, to, n) {
   const tail = mine ? around.people.filter((p) => p.side !== "hero" && !with_.has(p.id) && known(me, p.id)).map((p) => p.id) : [];
   /** @type {Record<string, number>} */
   const at = { [to]: n };
-  const cost = (/** @type {string} */ id, /** @type {number} */ k) => (k === known(me, id) ? 0 : Math.abs(k - known(me, id)) + 0.01);
+  const cost = (/** @type {string} */ id, /** @type {number} */ k) => (k === known(me, id) ? 0 : Math.abs(k - known(me, id)) + CHANGE);
   const choices = (/** @type {string} */ id) => Array.from({ length: bands }, (_, i) => i + 1).sort((a, b) => cost(id, a) - cost(id, b));
   const ok = (/** @type {string} */ id, /** @type {number} */ k, /** @type {string[]} */ set) => set.every((v) => fits(metres, k, at[v] ?? 0, known(v, id)));
   let least = Infinity;

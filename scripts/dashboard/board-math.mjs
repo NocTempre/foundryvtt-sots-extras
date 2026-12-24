@@ -113,8 +113,11 @@ export function changed(board, change, { id, by }) {
   }
 }
 
+/** What a card needs over and under its text, for each line of it, and how many letters a line holds. */
+const LINES = { over: 46, each: 19, holds: 23 };
+
 /** How tall a card must be to show its text: a found one grows with it, up to a point; one the players write stays as it is while they type. */
-const tall = (/** @type {{kind?: string, text?: string}} */ { kind, text = "" }) => (kind === "note" ? SIZE.h : Math.min(SIZE.most, Math.max(SIZE.h, 46 + 19 * Math.ceil(text.length / 23))));
+const tall = (/** @type {{kind?: string, text?: string}} */ { kind, text = "" }) => (kind === "note" ? SIZE.h : Math.min(SIZE.most, Math.max(SIZE.h, LINES.over + LINES.each * Math.ceil(text.length / LINES.holds))));
 
 /**
  * Where each card sits: a band for each scene, left to right, its cards down

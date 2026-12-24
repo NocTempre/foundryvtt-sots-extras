@@ -1,5 +1,8 @@
-/** Core Font Size as a factor of the 16px default. */
-export const fontScale = () => (Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16;
+/** Core's own Font Size, in px. */
+const DEFAULT = 16;
+
+/** Core Font Size as a factor of the default. */
+export const fontScale = () => (Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || DEFAULT) / DEFAULT;
 
 /** A px length grown with core Font Size. */
 export const scaled = (px) => Math.round(px * fontScale());

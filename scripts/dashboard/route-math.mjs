@@ -12,6 +12,29 @@ const SHARE = 400;
 /** The steps looked at before the threads stay as they lie: counted, not timed, so every seat stops at the same drawing. */
 const WORK = 300_000;
 const STEP = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+/** The ways out of a cell, and the one straight back. */
+const WAYS = STEP.length;
+const BACK = 2;
+/** How a thread runs through a cell. */
+const LEVEL = 1;
+const UPRIGHT = 2;
+const CORNER = 3;
+/** The room kept free round a card: beside and under it, and over it, where its pin is. */
+const FREE = 9;
+const FREE_OVER = 3;
+/** What a thread that finds no way counts as. */
+const LOST = 9999;
+/** How often the threads are lifted and laid again. */
+const ROUNDS = 3;
+/** Two sums of fractions this close are the same. */
+const SLIP = 1e-9;
+/** How round a corner is, and a bump. */
+const ROUND = 5;
+const BUMP = 6;
+
+/** How a cell is run through once one more thread does. */
+const joined = (/** @type {number} */ had, /** @type {number} */ axis) => (had && had !== axis ? CORNER : axis);
+const half = (/** @type {number} */ n) => Math.floor(n / 2);
 
 /** A queue that gives the lowest first. */
 function heapOf() {
@@ -19,7 +42,7 @@ function heapOf() {
   const heap = [];
   const push = (/** @type {number} */ f, /** @type {number} */ s) => {
     let i = heap.push([f, s]) - 1;
-    for (let up = (i - 1) >> 1; i && heap[up][0] > f; up = (i - 1) >> 1) {
+    for (let up = half(i - 1); i && heap[up][0] > f; up = half(i - 1)) {
       heap[i] = heap[up];
       i = up;
     }
@@ -54,7 +77,7 @@ function heapOf() {
  * @returns {{d: string, bumps: number, at: number[]}[]} each thread's SVG path, how often it is bumped over another, and its middle
  */
 export function route(board, cards, pairs, how = {}) {
-  const ends = how.pins ?? cards.map((c) => ({ at: [c.x + c.w / 2, c.y - 6], tip: [c.x + c.w / 2, c.y] }));
+  const ends = how.pins ?? cards.map((c) => ({ at: [c.x + c.w / 2, c.y - CELL / 2], tip: [c.x + c.w / 2, c.y] }));
   const kin = how.kin ?? (() => false);
   const most = how.work ?? WORK;
   const cross = how.cross ?? CROSS;
@@ -67,7 +90,7 @@ export function route(board, cards, pairs, how = {}) {
     const cy = (cell - cx) / W;
     const x = cx * CELL + CELL / 2;
     const y = cy * CELL + CELL / 2;
-    if (y < board.top || cx === 0 || cx === W - 1 || cy === H - 1 || cards.some((c) => x > c.x - 9 && x < c.x + c.w + 9 && y > c.y - 3 && y < c.y + c.h + 9)) shut[cell] = 1;
+    if (y < board.top || cx === 0 || cx === W - 1 || cy === H - 1 || cards.some((c) => x > c.x - FREE && x < c.x + c.w + FREE && y > c.y - FREE_OVER && y < c.y + c.h + FREE)) shut[cell] = 1;
   }
   const pins = ends.map(({ at: [x, y] }) => /** @type {Cell} */ ([Math.floor(x / CELL), Math.floor(y / CELL)]));
   const near = (/** @type {number} */ cx, /** @type {number} */ cy, /** @type {Cell} */ [px, py]) => Math.abs(cx - px) + Math.abs(cy - py) <= 2;
@@ -78,7 +101,7 @@ export function route(board, cards, pairs, how = {}) {
   const lay = (own, laid) => {
     const pair = pairs[own];
     const [from, to] = [pins[pair[0]], pins[pair[1]]];
-    // the axes other threads run on in each cell: 1 level, 2 upright, 3 a corner
+    // how other threads run through each cell
     /** @type {Map<number, number>} */
     const used = new Map();
     laid.forEach((p, i) => p?.cells.forEach(([cx, cy], k) => {
@@ -86,55 +109,54 @@ export function route(board, cards, pairs, how = {}) {
       const a = k ? p.cells[k - 1] : null;
       const b = p.cells.at(k + 1);
       const whichAxis = () => {
-        if (!a || !b) return 3;
-        if (a[1] === b[1]) return 1;
-        return a[0] === b[0] ? 2 : 3;
+        if (!a || !b) return CORNER;
+        if (a[1] === b[1]) return LEVEL;
+        return a[0] === b[0] ? UPRIGHT : CORNER;
       };
-      const axis = whichAxis();
-      used.set(at(cx, cy), (used.get(at(cx, cy)) ?? 0) | axis);
+      used.set(at(cx, cy), joined(used.get(at(cx, cy)) ?? 0, whichAxis()));
     }));
     // where each end is its own thread's, the others keep off it
     if (how.pins) {
       pairs.forEach((p, i) => {
-        if (i !== own && !kin(own, i)) p.forEach((c) => used.set(at(...pins[c]), 3));
+        if (i !== own && !kin(own, i)) p.forEach((c) => used.set(at(...pins[c]), CORNER));
       });
     }
-    const best = new Float64Array(W * H * 4).fill(Infinity);
-    const back = new Int32Array(W * H * 4).fill(-1);
+    const best = new Float64Array(W * H * WAYS).fill(Infinity);
+    const back = new Int32Array(W * H * WAYS).fill(-1);
     const { push, pop, some } = heapOf();
     const guess = (/** @type {number} */ cx, /** @type {number} */ cy) => Math.abs(cx - to[0]) + Math.abs(cy - to[1]);
-    for (let d = 0; d < 4; d++) {
-      best[at(...from) * 4 + d] = 0;
-      push(guess(...from), at(...from) * 4 + d);
+    for (let d = 0; d < WAYS; d++) {
+      best[at(...from) * WAYS + d] = 0;
+      push(guess(...from), at(...from) * WAYS + d);
     }
     while (some()) {
       tally.work++;
       const [f, s] = pop();
-      const d = s & 3;
-      const cell = s >> 2;
+      const d = s % WAYS;
+      const cell = Math.floor(s / WAYS);
       const cx = cell % W;
       const cy = (cell - cx) / W;
-      if (f > best[s] + guess(cx, cy) + 1e-9) continue;
+      if (f > best[s] + guess(cx, cy) + SLIP) continue;
       if (cx === to[0] && cy === to[1]) {
         /** @type {Cell[]} */
         const cells = [];
-        for (let k = s; k >= 0; k = back[k]) cells.unshift([(k >> 2) % W, Math.floor((k >> 2) / W)]);
+        for (let k = s; k >= 0; k = back[k]) cells.unshift([Math.floor(k / WAYS) % W, Math.floor(k / WAYS / W)]);
         return { cells, cost: best[s] };
       }
       const here = used.get(cell) ?? 0;
-      for (let e = 0; e < 4; e++) {
-        if (e === ((d + 2) & 3)) continue;
+      for (let e = 0; e < WAYS; e++) {
+        if (e === (d + BACK) % WAYS) continue;
         const nx = cx + STEP[e][0];
         const ny = cy + STEP[e][1];
         if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
         const n = at(nx, ny);
         if (shut[n] && !(nx === to[0] && ny === to[1])) continue;
-        const axis = e % 2 ? 2 : 1;
+        const axis = e % 2 ? UPRIGHT : LEVEL;
         const there = used.get(n) ?? 0;
         let cost = best[s] + 1 + (e === d ? 0 : TURN);
         if (here && e !== d) cost += SHARE; // no corner on another thread
-        if (there) cost += there & axis || there === 3 ? SHARE : cross;
-        const t = n * 4 + e;
+        if (there) cost += there === axis || there === CORNER ? SHARE : cross;
+        const t = n * WAYS + e;
         if (cost >= best[t]) continue;
         best[t] = cost;
         back[t] = s;
@@ -149,20 +171,20 @@ export function route(board, cards, pairs, how = {}) {
     const laid = pairs.map(() => null);
     for (const i of order) laid[i] = lay(i, laid);
     // each thread in turn is lifted and laid again, while that saves a crossing
-    for (let round = 0; round < 3 && tally.work < most; round++) {
+    for (let round = 0; round < ROUNDS && tally.work < most; round++) {
       let better = false;
       for (const i of order) {
         const was = laid[i]?.cost ?? 0;
         if (was < cross || tally.work > most) continue;
         const rest = laid.map((p, k) => (k === i ? null : p));
         const next = lay(i, rest);
-        if (!next || next.cost >= was - 1e-9) continue;
+        if (!next || next.cost >= was - SLIP) continue;
         laid[i] = next;
         better = true;
       }
       if (!better) break;
     }
-    return { laid, cost: laid.reduce((sum, p) => sum + (p?.cost ?? 9999), 0) };
+    return { laid, cost: laid.reduce((sum, p) => sum + (p?.cost ?? LOST), 0) };
   };
   const far = (/** @type {[number, number]} */ [a, b]) => Math.abs(pins[a][0] - pins[b][0]) + Math.abs(pins[a][1] - pins[b][1]);
   const short = pairs.map((_, i) => i).sort((a, b) => far(pairs[a]) - far(pairs[b]));
@@ -198,12 +220,12 @@ export function route(board, cards, pairs, how = {}) {
       }
       const [dx, dy] = [p.cells[k][0] - a[0], p.cells[k][1] - a[1]];
       const [ex, ey] = [b[0] - p.cells[k][0], b[1] - p.cells[k][1]];
-      if (dx !== ex || dy !== ey) d += `L${x - dx * 5} ${y - dy * 5}Q${x} ${y} ${x + ex * 5} ${y + ey * 5}`;
+      if (dx !== ex || dy !== ey) d += `L${x - dx * ROUND} ${y - dy * ROUND}Q${x} ${y} ${x + ex * ROUND} ${y + ey * ROUND}`;
       else if (dy === 0 && upright.get(at(...p.cells[k]))?.some((o) => o !== i && !kin(i, o))) {
         bumps++;
-        d += `L${x - dx * 6} ${y}A6 6 0 0 ${dx > 0 ? 1 : 0} ${x + dx * 6} ${y}`;
+        d += `L${x - dx * BUMP} ${y}A${BUMP} ${BUMP} 0 0 ${dx > 0 ? 1 : 0} ${x + dx * BUMP} ${y}`;
       }
     }
-    return { d, bumps, at: mid(p.cells[p.cells.length >> 1]) };
+    return { d, bumps, at: mid(p.cells[half(p.cells.length)]) };
   });
 }

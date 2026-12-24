@@ -13,6 +13,10 @@ import { paletteColor, paletteIcon } from "./table-store.mjs";
 import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
 
+/** The most a wave brings, and how many stand in a row. */
+const MOST = 40;
+const ROW = 5;
+
 const t = words("Wave");
 
 /**
@@ -41,16 +45,15 @@ export async function bringWave(c) {
   const n = int(await foundry.applications.api.DialogV2.prompt(/** @type {any} */ ({
     window: { title: t("Title", { name: base.name }) },
     classes: ["sots-extras", "sots-roll-dialog", "sots-board"],
-    content: `${boardHead({ name: base.name, color: paletteColor("foe"), icon: paletteIcon("foe") || "icons/svg/skull.svg" })}<div class="form-group"><label>${esc(t("Many"))}</label><input name="n" type="number" min="1" max="40" step="1" value="${wave ? waveLow * heroes : 1}" autofocus></div>${wave ? `<p>${esc(t("Hint", { low: waveLow * heroes, high: Math.max(waveLow, waveHigh) * heroes, heroes }))}</p>` : ""}`,
+    content: `${boardHead({ name: base.name, color: paletteColor("foe"), icon: paletteIcon("foe") || "icons/svg/skull.svg" })}<div class="form-group"><label>${esc(t("Many"))}</label><input name="n" type="number" min="1" max="${MOST}" step="1" value="${wave ? waveLow * heroes : 1}" autofocus></div>${wave ? `<p>${esc(t("Hint", { low: waveLow * heroes, high: Math.max(waveLow, waveHigh) * heroes, heroes }))}</p>` : ""}`,
     ok: { label: t("Bring"), callback: (/** @type {any} */ _e, /** @type {any} */ button) => button.form.elements.n.value },
     rejectClose: false,
   })));
   if (n < 1) return;
   const size = int(scene.grid?.size) || 100;
   const already = scene.tokens.filter((/** @type {any} */ x) => x.actorId === base.id).length;
-  const row = 5;
-  const data = await Promise.all(Array.from({ length: Math.min(40, n) }, async (_, i) => ({
-    ...(await base.getTokenDocument({ x: c.token.x + size * (1 + (i % row)), y: c.token.y + size * (1 + Math.floor(i / row)) })).toObject(),
+  const data = await Promise.all(Array.from({ length: Math.min(MOST, n) }, async (_, i) => ({
+    ...(await base.getTokenDocument({ x: c.token.x + size * (1 + (i % ROW)), y: c.token.y + size * (1 + Math.floor(i / ROW)) })).toObject(),
     // each falls on its own, whether or not the foe's own token is linked
     actorLink: false,
     name: `${base.name} ${already + i + 1}`,

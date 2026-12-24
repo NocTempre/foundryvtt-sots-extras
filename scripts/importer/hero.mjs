@@ -62,7 +62,7 @@ export function heroPlan(values) {
       continue;
     }
     if (sort === "weapon") Object.assign((arms[n] ??= {}), part ? { modifier: Number(value) } : { name: flat(value) });
-    else if (field === "sorceryModifier" || field === "swayModifier") plan.weapons.push({ ability: field.slice(0, -8), name: "", modifier: Number(value) });
+    else if (field === "sorceryModifier" || field === "swayModifier") plan.weapons.push({ ability: field.replace("Modifier", ""), name: "", modifier: Number(value) });
     else if (field === "name") plan.update.name = flat(value);
     else if (field === "profession") plan.profession = flat(value);
     else if (field === "adjectives") plan.update["flags.sots-extras.sheet.adjectives"] = flat(value);
@@ -73,7 +73,7 @@ export function heroPlan(values) {
     else if (field === "best") plan.best = each(value).map((text) => ({ text }));
     else if (field === "health" || field === "morale") plan.tracks[field] = Number(value);
     else if (STATS.includes(field)) plan.update[`system.stats.${field}`] = Number(value);
-    else if (field.startsWith("ability.")) plan.ratings[field.slice(8)] = Number(value);
+    else if (field.startsWith("ability.")) plan.ratings[field.slice("ability.".length)] = Number(value);
     else plan.misses.push(field);
   }
   for (const n of Object.keys(rows).map(Number).sort((a, b) => a - b)) {

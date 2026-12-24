@@ -18,8 +18,11 @@ import { beatsOf } from "./beats.mjs";
 import { openers, openersFrom } from "../dashboard/clue-state.mjs";
 import { moveClue } from "./scene-flag.mjs";
 import { seatName } from "./scene-names.mjs";
-import { words } from "../text.mjs";
+import { words, startOf } from "../text.mjs";
 import { actorWith } from "../find.mjs";
+
+/** How much of what a clue says names it. */
+const NAME = 60;
 
 /** What may find a clue: every ability, and low Repute among the poor (core p. 127). */
 export const clueChoices = () => [...abilityChoices(), lowChoice()];
@@ -146,7 +149,7 @@ export function clueOf(item) {
 export function clueName(clue, nameOf) {
   const who = clue.general ? t("Anyone") : [...clue.abilities, ...clue.allegiances].map(nameOf).join(", ");
   const said = clue.text.replaceAll(/\s+/gu, " ").trim();
-  const start = said.length > 60 ? `${said.slice(0, 60).replace(/\s+\S*$/u, "")}…` : said;
+  const start = startOf(said, NAME);
   return who ? `${who}: ${start}` : start;
 }
 

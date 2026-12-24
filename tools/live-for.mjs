@@ -11,6 +11,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+/** The most files named one by one. */
+const NAMED = 3;
+
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 /** A name in more files than this belongs to none of them. */
 const SHARED = 3;
@@ -67,7 +70,7 @@ function testsFor(file) {
   const seen = new Set(level);
   for (let far = 0; level.length; far++) {
     const found = [...new Set(level.flatMap((f) => (f.endsWith(".spec.mjs") ? [f] : namedBy(f, text[f] ?? ""))))];
-    if (found.length) return { tests: found, how: far ? `through ${level.length > 3 ? `${level.length} files that use it` : level.join(", ")}` : "names the file" };
+    if (found.length) return { tests: found, how: far ? `through ${level.length > NAMED ? `${level.length} files that use it` : level.join(", ")}` : "names the file" };
     // every script is used by the module's entry in the end, which says nothing
     level = [...new Set(level.flatMap(usersOf))].filter((f) => f !== "scripts/module.mjs" && !seen.has(f));
     for (const f of level) seen.add(f);

@@ -10,11 +10,12 @@ import { abilityGroups } from "./ability-groups.mjs";
 import { paletteColor } from "../rules/table-store.mjs";
 import { comesTo } from "../rules/malus-math.mjs";
 import { esc, words } from "../text.mjs";
-import { int } from "../numbers.mjs";
+import { int, FACES } from "../numbers.mjs";
 import { closestTo } from "../find.mjs";
 
 const t = words("Board");
-const FACES = [1, 2, 3, 4, 5, 6];
+/** What the die can show. */
+export const SHOWS = Array.from({ length: FACES }, (_, i) => i + 1);
 
 /** @param {string} category an ability's group; one the table does not name goes with the General abilities */
 const groupRow = (category) => abilityGroups().find((g) => g.name === category) ?? abilityGroups("general").at(0);
@@ -32,7 +33,7 @@ export function boardHead({ name, who = "", category = "", track = "", attack = 
 }
 
 /** What the die has to show, kept in step with the board by `refreshOdds`. */
-export const oddsBand = () => `<div class="sots-odds" aria-live="polite"><div><strong></strong><span></span></div><ol aria-hidden="true">${FACES.map((n) => `<li>${n}</li>`).join("")}</ol></div>`;
+export const oddsBand = () => `<div class="sots-odds" aria-live="polite"><div><strong></strong><span></span></div><ol aria-hidden="true">${SHOWS.map((n) => `<li>${n}</li>`).join("")}</ol></div>`;
 
 /**
  * The points a roll spends, as a stack; a click on its pile rolls.
@@ -172,7 +173,7 @@ export function refreshOdds(form) {
   const needSays = () => {
     if (need === null) return t("Blank");
     if (need <= 1) return t("Any");
-    return need > 6 ? t("Never", { n: need - 6 }) : t("Needs", { n: need });
+    return need > FACES ? t("Never", { n: need - FACES }) : t("Needs", { n: need });
   };
   strong.textContent = needSays();
   span.textContent = spend ? t("Spend", { n: spend }) : "";

@@ -27,6 +27,8 @@ import { int } from "../numbers.mjs";
 /** @typedef {{do: "set", set: Partial<Opening>} | {do: "pay"|"see"|"ease", id: string, item: string} | {do: "rolled", id: string, total: number} | {do: "start"}} Step */
 
 const FLAG = "opening";
+/** The third step, where the book names one. */
+const SURPRISE = 3;
 const t = words("Opening");
 
 /** @returns {Opening} */
@@ -97,7 +99,7 @@ export function openingView(combat, turns) {
       picks: gm ? turns.map((x) => ({ ...x, on: x.id === o.first })) : [],
       pay: o.paid ? [] : mine.map((/** @type {any} */ c) => ({ ...entry(c), items: c.actor.items.filter((/** @type {any} */ i) => i.type === "investigativeAbility" && left(i) > 0).map((/** @type {any} */ i) => ({ id: i.id, color: itemColor(i), label: t("Left", { name: i.name, n: left(i) }) })) })).filter((/** @type {any} */ x) => x.items.length),
     },
-    surprise: step === 3 && {
+    surprise: step === SURPRISE && {
       sides: gm ? ["", "heroes", "foes"].map((id) => ({ id, label: t(`Side.${id || "none"}`), on: o.side === id })) : [],
       says: t(o.side ? `SideSays.${o.side}` : "SideSays.none"),
       strong: gm && o.side === "heroes" && eases ? { on: o.strong } : null,

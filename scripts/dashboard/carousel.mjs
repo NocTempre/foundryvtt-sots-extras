@@ -45,6 +45,7 @@ import { KeepsTyping } from "../sheet/writes.mjs";
 import { words } from "../text.mjs";
 import { int } from "../numbers.mjs";
 import { closestTo, mayHold } from "../find.mjs";
+import { SOON } from "../soon.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -433,7 +434,7 @@ export function placeCarousel(box) {
 export function registerCarousel() {
   const draw = foundry.utils.debounce(() => {
     void (carousel() ?? new CarouselApp()).render({ force: true });
-  }, 50);
+  }, SOON);
   Hooks.once("ready", draw);
   // the tracker redraws on every change to the fight; the carousel follows it
   for (const hook of ["renderCombatTracker", "updateCombat", "deleteCombat", "combatStart", "targetToken", "updateActor", "updateItem", "createActiveEffect", "updateActiveEffect", "deleteActiveEffect"]) Hooks.on(/** @type {any} */ (hook), draw);

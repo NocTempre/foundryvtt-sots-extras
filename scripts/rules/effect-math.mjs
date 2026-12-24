@@ -4,6 +4,7 @@
  * out and never saves: the sheet's own numbers stay as typed, and the rules
  * read the two together (round-boost.mjs). Pure functions.
  */
+import { LETTERS, PRIME, START, mix } from "../hash.mjs";
 
 /** The path the changes write under. */
 export const NOW = "flags.sots-extras.now";
@@ -144,15 +145,20 @@ export function readyMade(row, rules) {
  */
 export const bareName = ({ name }) => name.replace(/ [+−-]?\d+$/u, "");
 
+/** What the second half of an effect's id is mixed by, and how long each half is. */
+const SECOND = 0x85_EB_CA_6B;
+const HALF = 7;
+
 /**
  * The id an effect always has on an actor, so the same one is never there twice, and Foundry's status icons know it.
  * @param {string} id
  */
 export function fixedId(id) {
-  let [a, b] = [0x81_1C_9D_C5, 0x01_00_01_93];
+  let [a, b] = [START, PRIME];
   for (const c of id) {
-    a = Math.imul(a ^ Number(c.codePointAt(0)), 0x01_00_01_93) >>> 0;
-    b = Math.imul(b ^ a, 0x85_EB_CA_6B) >>> 0;
+    a = mix(a, Number(c.codePointAt(0)));
+    b = mix(b, a, SECOND);
   }
-  return `fx${a.toString(36).padStart(7, "0")}${b.toString(36).padStart(7, "0")}`;
+  const half = (/** @type {number} */ n) => n.toString(LETTERS).padStart(HALF, "0");
+  return `fx${half(a)}${half(b)}`;
 }

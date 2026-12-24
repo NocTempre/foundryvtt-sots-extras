@@ -11,7 +11,7 @@ import { ABILITY_ITEM, sourceOf } from "../sheet/ability-item.mjs";
 import { linkNotes } from "../sheet/notes.mjs";
 import { ORIGIN } from "../sheet/origin.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { hash } from "./clues.mjs";
+import { hash } from "../hash.mjs";
 import { print } from "./keep-math.mjs";
 import { planOf, still, wholeOf, writtenOf } from "./take-out-math.mjs";
 import { bookIn } from "./scope.mjs";

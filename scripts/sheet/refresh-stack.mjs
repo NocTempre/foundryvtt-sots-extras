@@ -19,7 +19,10 @@ const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 const ID = "sots-extras-refresh";
 const PANEL = "sots-extras-refresh-panel";
 /** How far each token stands above the one under it, the most room they all have, and the most between the chat box and the cast on a narrow screen, in pixels. */
-const [LIFT, ROOM, LOW] = [5, 100, 18];
+const { LIFT, ROOM, LOW } = { LIFT: 5, ROOM: 100, LOW: 18 };
+/** The gap beside the stack, and the one under it. */
+const GAP = 8;
+const ABOVE = 6;
 /** What a challenge is worth by its size, and what a hero's scene without a fight is: rules values. */
 const SIZES = /** @type {const} */ (["awardSmall", "awardMiddling", "awardGreat", "awardGreatest"]);
 const QUIET = /** @type {const} */ (["quietLeast", "quietMost"]);
@@ -90,13 +93,13 @@ export function placeStack() {
   const over = (/** @type {number} */ right, /** @type {string[]} */ ids) => ids.map(rect).filter((r) => r?.width && r.right > right - el.offsetWidth && r.left < right).map((r) => /** @type {DOMRect} */ (r).top);
   const low = ["hotbar", "sots-extras-mini"];
   // on a narrow screen there is no room between the hotbar and the chat's box: with no card there, the stack stands on the box
-  const onBox = beside < side && !cards?.querySelector(".chat-message") && over(beside - 8, low).length > 0;
-  const right = (onBox ? side : beside) - 8;
+  const onBox = beside < side && !cards?.querySelector(".chat-message") && over(beside - GAP, low).length > 0;
+  const right = (onBox ? side : beside) - GAP;
   // there it keeps under the scene screen's cast, its tokens closer together
   const rise = Math.max(0, ...[.../** @type {NodeListOf<HTMLElement>} */ (el.querySelectorAll(".sots-tower"))].map((x) => Number.parseFloat(x.style.getPropertyValue("--sots-extras-rise")) || 0));
   el.style.setProperty("--sots-extras-squeeze", String(onBox && rise > LOW ? LOW / rise : 1));
   el.style.left = `${Math.max(0, right - el.offsetWidth)}px`;
-  el.style.bottom = `${window.innerHeight - Math.min(window.innerHeight, ...over(right, onBox ? [...low, "chat-message"] : low)) + 6}px`;
+  el.style.bottom = `${window.innerHeight - Math.min(window.innerHeight, ...over(right, onBox ? [...low, "chat-message"] : low)) + ABOVE}px`;
 }
 
 class RefreshPanel extends HandlebarsApplicationMixin(ApplicationV2) {

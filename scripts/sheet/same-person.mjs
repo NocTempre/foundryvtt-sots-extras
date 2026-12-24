@@ -89,7 +89,7 @@ async function linkSame(actor) {
     },
   });
   if (!got) return;
-  const kinds = Object.fromEntries(Object.entries(got).filter(([k]) => k.startsWith("as.")).map(([k, as]) => [k.slice(3), String(as)]));
+  const kinds = Object.fromEntries(Object.entries(got).filter(([k]) => k.startsWith("as.")).map(([k, as]) => [k.slice("as.".length), String(as)]));
   if (!got.copy) {
     await keep(actor, kinds);
     return;

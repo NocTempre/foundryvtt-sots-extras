@@ -10,7 +10,7 @@ import { seatName } from "../adventure/scene-names.mjs";
 import { onRelay, relay } from "../relay.mjs";
 import { MOST, SIZE, changed, layout, standing, threadsOf } from "./board-math.mjs";
 import { route } from "./route-math.mjs";
-import { words } from "../text.mjs";
+import { words, startOf } from "../text.mjs";
 
 /** @typedef {import("./board-math.mjs").Board} Board */
 
@@ -74,7 +74,9 @@ const sceneAt = (/** @type {number} */ n) => (game.scenes?.contents ?? []).find(
 /** The last drawing: threads are laid again only when a card or a thread moved. */
 let last = { key: "", paths: /** @type {ReturnType<typeof route>} */ ([]) };
 
-const short = (/** @type {string} */ text) => (text.length > 40 ? `${text.slice(0, 40).replace(/\s+\S*$/u, "")}…` : text);
+/** How much of a card's text names it. */
+const NAME = 40;
+const short = (/** @type {string} */ text) => startOf(text, NAME);
 
 /**
  * The board as this seat sees it.

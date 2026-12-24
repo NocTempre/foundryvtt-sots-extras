@@ -47,7 +47,7 @@ import { weaponOf } from "./ability-item.mjs";
 import { paletteColor, paletteIcon } from "../rules/table-store.mjs";
 import { messageOf, onCard, onPress, redrawCards } from "../chat.mjs";
 import { esc, listOf, words } from "../text.mjs";
-import { int } from "../numbers.mjs";
+import { int, FACES } from "../numbers.mjs";
 import { removal } from "./writes.mjs";
 
 const t = words("Card");
@@ -1001,14 +1001,14 @@ async function damageOnHit(message, userId) {
   const spent = message.type === "abilityTest" ? int(message.system?.spend) + int(card.lent) : int(card.spent);
   const { area, ...rolled } = await hitDamage(actor, { spent, crit, modifier: card.modifier ?? 0, fixed: card.fixed ?? 0, dice: card.dice, extra: card.extra });
   const { damage, fury } = await raged(actor, card, rolled);
-  // an ally's dice are 6s too
+  // an ally's dice show their highest too
   let cost = fury;
   if (cost !== undefined) {
     for (const a of Object.values(aid)) {
-      const more = 6 * a.dice - a.n;
+      const more = FACES * a.dice - a.n;
       if (more > 0) await hurt(actor, "morale", more);
       cost += more;
-      a.n = 6 * a.dice;
+      a.n = FACES * a.dice;
     }
   }
   await message.setFlag(MODULE_ID, "card", { ...card, damage, ...(cost === undefined ? {} : { fury: cost }), ...(Object.keys(aid).length ? { aid } : {}) });

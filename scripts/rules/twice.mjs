@@ -9,6 +9,7 @@
 import { nowOf } from "./effects.mjs";
 import { isMook, optionOn } from "./options.mjs";
 import { rulesValues } from "./rules.mjs";
+import { FACES } from "../numbers.mjs";
 
 /** @typedef {{n: number, worst: boolean}} Dice how many dice a test rolls, and whether the worst of them is kept */
 
@@ -74,11 +75,11 @@ export async function pendDice(uuid, { n, worst }) {
  * @param {{others: number[], worst: boolean}} by what the other dice show, and whether the worst is kept
  */
 function withOthers(roll, { others, worst }) {
-  const at = roll.terms.findIndex((/** @type {any} */ x) => x instanceof foundry.dice.terms.Die && x.number === 1 && x.faces === 6);
+  const at = roll.terms.findIndex((/** @type {any} */ x) => x instanceof foundry.dice.terms.Die && x.number === 1 && x.faces === FACES);
   if (at < 0) return roll;
   const shown = [Number(roll.terms[at].total), ...others];
   const kept = shown.indexOf(worst ? Math.min(...shown) : Math.max(...shown));
-  const die = /** @type {any} */ (new foundry.dice.terms.Die({ number: shown.length, faces: 6, modifiers: [worst ? "kl" : "kh"], results: /** @type {any} */ (shown.map((result, i) => (i === kept ? { result, active: true } : { result, active: false, discarded: true }))) }));
+  const die = /** @type {any} */ (new foundry.dice.terms.Die({ number: shown.length, faces: FACES, modifiers: [worst ? "kl" : "kh"], results: /** @type {any} */ (shown.map((result, i) => (i === kept ? { result, active: true } : { result, active: false, discarded: true }))) }));
   die._evaluated = true;
   return foundry.dice.Roll.fromTerms(roll.terms.with(at, die));
 }

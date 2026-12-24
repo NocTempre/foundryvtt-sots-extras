@@ -8,6 +8,13 @@
 
 import { CIRCLES } from "../sheet/layout.mjs";
 
+/** Two runs this close, in points, stand in the same place, or touch. */
+const SAME_PLACE = 0.5;
+/** A figure smaller than this share of the text beside it is a footnote's mark. */
+const MARK = 0.7;
+/** The numbers a pixel has. */
+const RGBA = 4;
+
 export const SCHEMA = "sots-register/2";
 
 /** @typedef {{x: number, y: number, w: number, h: number, str: string}} Run a text run, in points from the page's top left; y is the baseline */
@@ -63,11 +70,11 @@ export function rowsIn(runs, box) {
   const inside = runs
     .filter((r) => r.str.trim() && r.x >= box.x0 && r.x < box.x1 && r.y >= box.y0 && r.y <= box.y1)
     // a faux-bold run is printed twice in the same place: read it once
-    .filter((r, i, all) => all.findIndex((o) => o.str === r.str && Math.abs(o.x - r.x) < 0.5 && Math.abs(o.y - r.y) < 0.5) === i)
+    .filter((r, i, all) => all.findIndex((o) => o.str === r.str && Math.abs(o.x - r.x) < SAME_PLACE && Math.abs(o.y - r.y) < SAME_PLACE) === i)
     .sort((a, b) => a.y - b.y || a.x - b.x);
   // a small number beside the text is a footnote's mark, not part of what it says
   const tallest = Math.max(...inside.map((r) => r.h));
-  const isMark = (/** @type {Run} */ r) => r.h < tallest * 0.7 && /^\d+$/u.test(r.str.trim());
+  const isMark = (/** @type {Run} */ r) => r.h < tallest * MARK && /^\d+$/u.test(r.str.trim());
   return byLine(inside.filter((r) => !isMark(r)));
 }
 
@@ -96,7 +103,7 @@ export function lineOf(row) {
   let line = "";
   let end = -Infinity;
   for (const run of row) {
-    line += (line && run.x - end > 0.5 ? " " : "") + run.str;
+    line += (line && run.x - end > SAME_PLACE ? " " : "") + run.str;
     end = run.x + run.w;
   }
   // a glyph the PDF cannot name after a letter or a figure is a stop, as in "1.2" and "St."
@@ -145,7 +152,7 @@ export function countDots(picture, box) {
     // one column past the box, with no ink, ends its last dot
     const last = x <= x1 ? y1 : y0 - 1;
     for (let y = y0; y <= last; y++) {
-      const i = (y * width + x) * 4;
+      const i = (y * width + x) * RGBA;
       if (data[i] < INK && data[i + 1] < INK && data[i + 2] < INK) {
         ink = true;
         break;
@@ -176,7 +183,7 @@ export function shades({ width, height, data, scale }, box, of) {
     let dark = 0;
     for (let y = y0; y < y1; y++) {
       for (let x = x0; x < x1; x++) {
-        const i = (y * width + x) * 4;
+        const i = (y * width + x) * RGBA;
         if (data[i] < SHADE && data[i + 1] < SHADE && data[i + 2] < SHADE) dark++;
       }
     }

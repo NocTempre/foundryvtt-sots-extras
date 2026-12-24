@@ -58,7 +58,7 @@ function placesOk(where, e) {
  * @returns {{text: boolean, flag?: boolean, keys?: string[]} | null}
  */
 function landing(field) {
-  const [id, row, key] = field.split(".", 3);
+  const [id, row, key] = field.split(".");
   if (!field.includes(".")) {
     const rule = RULES.find((r) => r.key === field);
     return rule ? { text: Boolean(rule.text) } : null;

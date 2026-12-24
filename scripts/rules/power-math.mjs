@@ -3,6 +3,7 @@
  * its tags (fight-math.mjs reads them).
  */
 import { tagNumber } from "./fight-math.mjs";
+import { FACES } from "../numbers.mjs";
 
 /**
  * The rules an attack is read by: a weapon with a smaller Critical step needs less for each die.
@@ -22,5 +23,5 @@ export function steppedRules(rules, tags) {
  * @param {string} formula dice and whole numbers, added or taken off
  */
 export function mostOf(formula) {
-  return [...formula.matchAll(/(?<sign>[+-]?)\s*(?<n>\d+)(?<die>d6)?(?:min\d+)?/gu)].reduce((sum, [, sign, n, die]) => sum + (sign === "-" ? -1 : 1) * Number(n) * (die ? 6 : 1), 0);
+  return [...formula.matchAll(/(?<sign>[+-]?)\s*(?<n>\d+)(?<die>d6)?(?:min\d+)?/gu)].reduce((sum, [, sign, n, die]) => sum + (sign === "-" ? -1 : 1) * Number(n) * (die ? FACES : 1), 0);
 }

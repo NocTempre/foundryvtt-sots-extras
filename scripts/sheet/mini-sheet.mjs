@@ -10,6 +10,9 @@ import { placeStack } from "./refresh-stack.mjs";
 import { onRules } from "../rules/table-store.mjs";
 import { closestTo } from "../find.mjs";
 
+/** The gap round the small view, in pixels. */
+const GAP = 6;
+
 const ID = "sots-extras-mini";
 
 /** @returns {any} the actor of the one hero token this user has selected and owns */
@@ -56,11 +59,11 @@ export async function showMini() {
 function place(el) {
   const hotbar = document.getElementById("hotbar")?.getBoundingClientRect();
   if (!hotbar) return;
-  const room = (document.getElementById("sidebar")?.getBoundingClientRect().left ?? window.innerWidth) - 6;
+  const room = (document.getElementById("sidebar")?.getBoundingClientRect().left ?? window.innerWidth) - GAP;
   const scale = Math.min(1, room / el.offsetWidth);
   el.style.scale = String(scale);
   el.style.left = `${Math.max(0, Math.min(hotbar.left, room - el.offsetWidth * scale))}px`;
-  el.style.bottom = `${window.innerHeight - hotbar.top + 6}px`;
+  el.style.bottom = `${window.innerHeight - hotbar.top + GAP}px`;
   placeStack();
   Hooks.callAll(/** @type {any} */ (`${MODULE_ID}.mini`));
 }

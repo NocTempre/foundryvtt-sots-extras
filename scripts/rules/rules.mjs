@@ -13,6 +13,7 @@ import { asRows, EDITS, gridOf, placeOf, wholeNumbers } from "./table-grid.mjs";
 import { getTable, mergeTables, rowsOf, RULES_SETTING, storedRules, storedTables, TABLES } from "./table-store.mjs";
 import { words } from "../text.mjs";
 import { mayHold } from "../find.mjs";
+import { OUT } from "./bands.mjs";
 
 export { RULES, RULES_SETTING };
 
@@ -143,7 +144,7 @@ export const ruleName = (/** @type {string} */ key) => labelOf(key, storedTables
 function labelOf(key, tables) {
   const track = key.startsWith("morale") ? "morale" : "health";
   const named = (/** @type {number} */ band) => String(tables[`${track}Bands`]?.[band]?.name ?? "").trim() || t(`Plain.band${band}`);
-  return t(`Value.${key}`, { band1: named(1), band2: named(2), band3: named(3) });
+  return t(`Value.${key}`, { band1: named(1), band2: named(2), band3: named(OUT) });
 }
 
 /**

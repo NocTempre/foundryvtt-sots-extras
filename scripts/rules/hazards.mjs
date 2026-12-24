@@ -74,7 +74,7 @@ export function people() {
 /** @typedef {import("./hazard-math.mjs").Hazard} Hazard */
 
 /** The table's row a pick stands for; none for heat or cold, blindness, no air and one made up. */
-const rowAt = (/** @type {Hazard[]} */ list, /** @type {unknown} */ what) => (String(what).startsWith("row:") ? list[Number(String(what).slice(4))] : undefined);
+const rowAt = (/** @type {Hazard[]} */ list, /** @type {unknown} */ what) => (String(what).startsWith("row:") ? list[Number(String(what).slice("row:".length))] : undefined);
 
 /**
  * What is picked decides the fields shown and what they start at, and the line says what it does.

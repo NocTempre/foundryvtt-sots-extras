@@ -10,6 +10,9 @@ import { canGet } from "./clue-flow.mjs";
 import { finders, gate, openers, openersFrom, reachable, there } from "./clue-state.mjs";
 import { listOf, words } from "../text.mjs";
 
+/** Where a clue's rule stands from its card's corner, in pixels. */
+const RULE = { x: 4, y: 14 };
+
 const localize = (/** @type {string} */ key) => game.i18n?.localize(key) ?? key;
 const w = words("Dashboard.Chains");
 
@@ -154,7 +157,7 @@ export function chainsView({ scenes, loose, all, table, names, found, sel, linki
     bands: map.bands.map((b, i) => ({ ...b, id: b.n === null ? "loose" : sceneId(b.n), title: b.n === null ? groups[i].title : "" })),
     lines: links.map((l, i) => ({ ...drawn.lines[i], mark: mark(l.from), must: l.must, dim: !lit(l) })),
     scenes: [...sceneOf.keys()].map(card),
-    clues: clues.map((c) => ({ ...card(c.id), core: c.core, who: who(c), tip: rowName(c), rule: openers(there(c, all)).length > 1 || gate(there(c, all)).must.length ? rule(c) : "", rx: (map.boxes.get(c.id)?.x ?? 0) + 4, ry: (map.boxes.get(c.id)?.y ?? 0) - 14 })),
+    clues: clues.map((c) => ({ ...card(c.id), core: c.core, who: who(c), tip: rowName(c), rule: openers(there(c, all)).length > 1 || gate(there(c, all)).must.length ? rule(c) : "", rx: (map.boxes.get(c.id)?.x ?? 0) + RULE.x, ry: (map.boxes.get(c.id)?.y ?? 0) - RULE.y })),
     panel,
     ways,
   };

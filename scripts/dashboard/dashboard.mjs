@@ -57,9 +57,24 @@ import { nameOf, ranksNow } from "../rules/ranks.mjs";
 import { hallRanks } from "../rules/sanctum.mjs";
 import { cleanseScar, enterScar, scarView, setScar } from "../rules/scars.mjs";
 import { setQuestions } from "../adventure/title.mjs";
-import { esc, words } from "../text.mjs";
+import { esc, words, startOf } from "../text.mjs";
 import { int } from "../numbers.mjs";
 import { actorWith } from "../find.mjs";
+
+/** How much of a clue's text names it. */
+const NAME = 60;
+/** What a key that stands for an ally starts with. */
+const ALLY = "ally:";
+/** The gap round what the screen draws, in pixels, and the room Foundry's own parts take where they are not there to measure. */
+const GAP = 8;
+const BARE = { controls: 88, sidebar: 48, hotbar: 144 };
+/** The room a fight needs beside the chat's pop-ups, in letters' heights. */
+const FIGHT = 52;
+/** The least height of a beat's note, in pixels. */
+const NOTE = 48;
+/** How long, in thousandths of a second, changes to the scenes settle, and Foundry's list of them slides. */
+const SETTLES = 250;
+const SLIDES = 300;
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -244,14 +259,13 @@ function standing(scene, progress) {
 const cluesIn = (/** @type {any[]} */ scenes) => scenes.flatMap((x) => x.sections.flatMap((/** @type {any} */ y) => y.clues));
 
 /** A text cut short at a word, for a row or a name. */
-const start = (/** @type {string} */ text, most = 50) => (text.length > most ? `${text.slice(0, most).replace(/\s+\S*$/u, "")}…` : text);
 
 /** A clue's name on a row: the one the GM gave it, or how it starts, since the row says who finds it. */
 export function rowName(/** @type {any} */ c) {
   const { lead, learn } = halves(c);
   const printed = clueName(c, finderName);
   if (c.name && c.name !== printed) return String(c.name);
-  return start(lead || learn, 60) || t("Manage.NoText");
+  return startOf(lead || learn, NAME) || t("Manage.NoText");
 }
 
 /** What the middle shows: the stage, unless told the map or the clue board. */
@@ -413,17 +427,16 @@ function fit() {
     const box = document.querySelector(sel)?.getBoundingClientRect();
     return box?.width ? box[side] : fallback;
   };
-  const gap = 8;
   // collapsed, the navigation is one row of scene buttons above the panels; expanded, its column is kept clear beside them
   const rows = [...document.querySelectorAll("#scene-navigation li, .sots-nav-tools")].map((li) => li.getBoundingClientRect()).filter((r) => r.width && r.height);
   const expanded = Boolean(document.querySelector("#scene-navigation.expanded"));
   const scenes = [...document.querySelectorAll("#scene-navigation li")].map((li) => li.getBoundingClientRect().right);
-  const left = Math.max(edge("#scene-controls", "right", 88), ...(expanded ? [edge("#scene-navigation", "right", 0), ...scenes] : []));
+  const left = Math.max(edge("#scene-controls", "right", BARE.controls), ...(expanded ? [edge("#scene-navigation", "right", 0), ...scenes] : []));
   return {
-    left: left + gap,
-    top: Math.max(gap, ...rows.slice(0, 1).map((r) => r.bottom), edge(".sots-nav-tools", "bottom", 0)) + gap,
-    right: edge("#sidebar", "left", window.innerWidth - 48) - gap,
-    bottom: Math.min(edge("#hotbar", "top", window.innerHeight - 144), edge("#players", "top", window.innerHeight)) - gap,
+    left: left + GAP,
+    top: Math.max(GAP, ...rows.slice(0, 1).map((r) => r.bottom), edge(".sots-nav-tools", "bottom", 0)) + GAP,
+    right: edge("#sidebar", "left", window.innerWidth - BARE.sidebar) - GAP,
+    bottom: Math.min(edge("#hotbar", "top", window.innerHeight - BARE.hotbar), edge("#players", "top", window.innerHeight)) - GAP,
   };
 }
 
@@ -534,19 +547,19 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     this.setPosition({ left: 0, top: 0, width: w, height: h });
     // over the map or the canvas the carousel is a small row at the top; over the stage it is the stage
     const small = this.view !== "stage";
-    const row = placeCarousel(small ? { large: false, left: Math.max(box.left, ...[...document.querySelectorAll(".sots-nav-tools")].map((e) => e.getBoundingClientRect().right + 8)), top: 0, right: box.right } : null);
-    const top = ["map", "board"].includes(this.view) ? Math.max(box.top, row + 8) : box.top;
+    const row = placeCarousel(small ? { large: false, left: Math.max(box.left, ...[...document.querySelectorAll(".sots-nav-tools")].map((e) => e.getBoundingClientRect().right + GAP)), top: 0, right: box.right } : null);
+    const top = ["map", "board"].includes(this.view) ? Math.max(box.top, row + GAP) : box.top;
     this.element.style.padding = `${top}px ${Math.max(0, w - box.right)}px ${Math.max(0, h - box.bottom)}px ${box.left}px`;
     const stage = this.element.querySelector(".sots-screen-stage")?.getBoundingClientRect();
     if (!small && stage) {
       // clear of the chat's pop-ups where the fight still has room beside them
       const chat = document.querySelector("#chat-notifications")?.getBoundingClientRect().left || stage.right;
-      const right = chat - stage.left >= 52 * Number.parseFloat(getComputedStyle(document.documentElement).fontSize) ? Math.min(stage.right, chat - 8) : stage.right;
+      const right = chat - stage.left >= FIGHT * Number.parseFloat(getComputedStyle(document.documentElement).fontSize) ? Math.min(stage.right, chat - GAP) : stage.right;
       // above the small view of a hero, where one is open
-      const dock = (document.querySelector("#sots-extras-mini")?.getBoundingClientRect().top ?? Infinity) - 8;
+      const dock = (document.querySelector("#sots-extras-mini")?.getBoundingClientRect().top ?? Infinity) - GAP;
       // under the beats, which stay in reach during a fight
       const beats = this.element.querySelector(".sots-screen-beats")?.getBoundingClientRect().bottom;
-      placeCarousel({ large: true, left: stage.left, top: beats ? beats + 8 : stage.top, right, bottom: Math.min(stage.bottom, dock) });
+      placeCarousel({ large: true, left: stage.left, top: beats ? beats + GAP : stage.top, right, bottom: Math.min(stage.bottom, dock) });
     }
   }
 
@@ -1004,8 +1017,8 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     await this.#inTurn(async () => {
       const at = this.#atTable();
       const hero = heroes(heroesHere(game.scenes?.get(at?.scene.scene) ?? null)).find((h) => h.id === heroId);
-      const name = key.startsWith("ally:") ? allegianceName(key.slice(5)) : abilityNames()[key];
-      if (!hero || !name || !(key.startsWith("ally:") ? hero.allies.includes(key.slice(5)) : (hero.ratings[key] ?? 0) > 0)) return;
+      const name = key.startsWith(ALLY) ? allegianceName(key.slice(ALLY.length)) : abilityNames()[key];
+      if (!hero || !name || !(key.startsWith(ALLY) ? hero.allies.includes(key.slice(ALLY.length)) : (hero.ratings[key] ?? 0) > 0)) return;
       const { gives, asks } = at ? lookWith(hero, key, at.clues, at.known) : { gives: [], asks: [] };
       for (const c of gives) await this.#reveal(c.id, heroId);
       const known = { name: hero.name, ability: name };
@@ -1135,7 +1148,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     if (note) {
       if (this.#noteHeight) note.style.height = this.#noteHeight;
       const size = (/** @type {number} */ px) => {
-        this.#noteHeight = `${Math.max(48, Math.round(px))}px`;
+        this.#noteHeight = `${Math.max(NOTE, Math.round(px))}px`;
         note.style.height = this.#noteHeight;
       };
       split?.addEventListener("pointerdown", (event) => {
@@ -2031,7 +2044,7 @@ export function registerDashboard() {
   // Foundry's navigation lists the running adventure's scenes: one added to it joins them, and another adventure run brings its own
   const curate = foundry.utils.debounce(() => {
     void curateNavigation();
-  }, 250);
+  }, SETTLES);
   Hooks.once("init", () => {
     // every GM's open screen follows the table's progress
     game.settings?.register(MODULE_ID, DASHBOARD, /** @type {any} */ ({ scope: "world", config: false, type: Object, default: {}, onChange: rerender }));
@@ -2083,7 +2096,7 @@ export function registerDashboard() {
   Hooks.on("renderSceneControls", syncRail);
   // the frame's tools moving or folding move the room the screen has
   // the navigation's list slides open: the screen makes room once it has
-  Hooks.on("collapseSceneNavigation", () => setTimeout(() => screen()?.refit(), 300));
+  Hooks.on("collapseSceneNavigation", () => setTimeout(() => screen()?.refit(), SLIDES));
   for (const hook of ["collapseSidebar", "collapseSceneNavigation", "renderSceneNavigation", "renderSceneControls", "renderHotbar", `${MODULE_ID}.carousel`, `${MODULE_ID}.mini`]) Hooks.on(/** @type {any} */ (hook), () => screen()?.refit());
   // a scene opened from Foundry's navigation brings its own view: the screen for an adventure's scene, the canvas for any other
   // the GM viewing an adventure's scene that is not the table's prepares it there

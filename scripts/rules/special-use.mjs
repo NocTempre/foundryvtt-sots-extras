@@ -37,6 +37,9 @@ import { messageOf, onCard, onPress } from "../chat.mjs";
 import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
 
+/** How often something that costs nothing may be taken at once. */
+const MOST = 99;
+
 /** @typedef {import("./does-math.mjs").Does} Does */
 /** @typedef {"health"|"morale"} Track */
 /** @typedef {{uuid: string, name: string}} Who */
@@ -171,7 +174,7 @@ async function settle(actor, item, rows, pool, board) {
     };
     parts.push(select("whom", t("Who"), people.map((p) => ({ value: p.uuid, label: `${p.name}${stands(p.who)}` }))));
   }
-  if (each) parts.push(`${pointsRow({ name: "times", value: 1, min: 1, max: Math.max(1, cost ? Math.floor(int(pool?.value) / cost) : 99), color, label: does(rows.find((r) => byTheOne([r]))?.stat ?? ""), each: 1 })}<p class="hint sots-special-works"></p>`);
+  if (each) parts.push(`${pointsRow({ name: "times", value: 1, min: 1, max: Math.max(1, cost ? Math.floor(int(pool?.value) / cost) : MOST), color, label: does(rows.find((r) => byTheOne([r]))?.stat ?? ""), each: 1 })}<p class="hint sots-special-works"></p>`);
   else if (orCost !== null) parts.push(select("cost", t("CostNow"), [cost, orCost].map((n) => ({ value: n, label: String(n) }))));
   else if (asks || board) parts.push(stackField({ name: "cost", label: t("CostNow"), value: cost, color }));
   if (open.length) parts.push(number("n", open.map((r) => does(r.stat)).join(", "), open.some((r) => r.stat === "openHealth") ? membersBesides(actor, item) : 1));

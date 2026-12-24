@@ -20,6 +20,9 @@ import { exitsOf, withFacts } from "./clue-flow.mjs";
 import { abilityNames, foundIn, heroes, rowName, running, scenesOf } from "./dashboard.mjs";
 import { listOf, words } from "../text.mjs";
 
+/** How long changes settle, in thousandths of a second, before the manager draws them. */
+const SETTLES = 150;
+
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
 const t = words("Dashboard");
@@ -119,7 +122,7 @@ export class ClueManager extends KeepsTyping(HandlebarsApplicationMixin(Applicat
   #hooks = [];
 
   /** Every clue may be edited, or play move on, while it is open. */
-  #follow = foundry.utils.debounce(() => { if (this.rendered) void this.render(); }, 150);
+  #follow = foundry.utils.debounce(() => { if (this.rendered) void this.render(); }, SETTLES);
 
   /** @param {number|null} n the scene to list */
   async openAt(n) {

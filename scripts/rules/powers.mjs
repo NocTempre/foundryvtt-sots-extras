@@ -29,7 +29,7 @@ import { boardHead, pointsRow } from "../sheet/board-parts.mjs";
 import { paletteColor } from "./table-store.mjs";
 import { onCard, onPress, postCard } from "../chat.mjs";
 import { esc, words } from "../text.mjs";
-import { int } from "../numbers.mjs";
+import { int, FACES } from "../numbers.mjs";
 
 /** @typedef {import("../sheet/cards.mjs").Card} Card */
 /** @typedef {"health"|"morale"} Track */
@@ -212,7 +212,7 @@ async function surge(message, card, weapon) {
     const kept = card.kept?.dice;
     const rolled = kept?.more === more ? kept.n : await rollOf(`${more}d6`);
     dice = { more, n: rolled };
-    const got = fury === undefined ? rolled : 6 * more;
+    const got = fury === undefined ? rolled : FACES * more;
     if (fury !== undefined && got > rolled) {
       fury += got - rolled;
       changes.push(...(await hurt(attackerOf(message), "morale", got - rolled)));

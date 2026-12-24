@@ -5,6 +5,7 @@
  * register, known by the spot its heading or paragraph stands at. Pure, so the
  * unit tests check it without Foundry.
  */
+import { hash } from "../hash.mjs";
 import { beatAsksFrom, gridFrom } from "./parts.mjs";
 import { joined, stands } from "./register.mjs";
 
@@ -209,19 +210,6 @@ export function typedScenes(blocks, rows, readerOf, abilities) {
  * @param {number} i
  */
 export const beatId = (i) => `b${i + 1}`;
-
-/**
- * A short, stable hash of a string (FNV-1a, in base 36).
- * @param {string} s
- */
-export function hash(s) {
-  let h = 0x81_1C_9D_C5;
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 0x01_00_01_93) >>> 0;
-  }
-  return h.toString(36);
-}
 
 /**
  * A scene's fights as the module keeps them: the foes whose stat blocks one

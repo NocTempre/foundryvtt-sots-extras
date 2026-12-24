@@ -12,6 +12,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+/** The byte order mark. */
+const MARK = 0xFE_FF;
+
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const RUNTIME = ["scripts", "styles", "templates", "lang", "register"];
 const KEY_PREFIX = "SOTS-EXTRAS";
@@ -36,7 +39,7 @@ function existsExact(/** @type {string} */ p) {
   return true;
 }
 
-const BOM = new RegExp(`^${String.fromCharCode(0xFE_FF)}`, "u");
+const BOM = new RegExp(`^${String.fromCharCode(MARK)}`, "u");
 
 function readJson(/** @type {string} */ file) {
   try {

@@ -37,6 +37,7 @@ export const cleanup = (gm, id = "lf") =>
     for (const p of g.packs.filter((/** @type {any} */ x) => x.collection.startsWith(`world.sots-${book}-`))) await p.deleteCompendium();
     for (const j of g.journal.filter((/** @type {any} */ x) => x.getFlag("sots-extras", "import")?.book === book)) await j.delete();
     for (const f of g.folders.filter((/** @type {any} */ x) => x.type === "JournalEntry" && x.getFlag("sots-extras", "book") === book)) await f.delete();
+    for (const x of g.tables.filter((/** @type {any} */ d) => d.getFlag("sots-extras", "import")?.book === book)) await x.delete();
     // the table's Leads journals and the stage go with the adventure
     for (const j of g.journal.filter((/** @type {any} */ x) => x.getFlag("sots-extras", "leads"))) await j.delete();
     await g.settings.set("sots-extras", "stage", {});
@@ -75,6 +76,25 @@ export async function importBook(gm, book = { id: "lf", label: "Losing Face", fi
   await expect(app.locator(".sots-importer-status")).toHaveText(/^Imported \d+\.$/, { timeout: 600_000 });
   await gm.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-importer")?.close());
   await runs(gm, book.id);
+}
+
+/**
+ * Takes a book out as a GM does, from the importer's shelf, nothing of it kept.
+ * @param {import("@playwright/test").Page} gm
+ * @param {string} book
+ */
+export async function takeOut(gm, book) {
+  await gm.evaluate(async () => {
+    const { ImporterApp } = await import(new URL("/modules/sots-extras/scripts/importer/importer.mjs", location.href).href);
+    await new ImporterApp().render({ force: true });
+  });
+  const button = gm.locator(`#sots-extras-importer [data-action=takeOut][data-book=${book}]`);
+  await button.click();
+  const list = gm.locator(".sots-take-out");
+  await expect(list.locator("li input").first()).toBeAttached();
+  await list.locator("button[data-action=ok]").click();
+  await expect(button).toHaveCount(0, { timeout: 120_000 });
+  await gm.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-importer")?.close());
 }
 
 /**

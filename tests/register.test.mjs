@@ -108,3 +108,10 @@ test("a footnote's mark beside the text is left out, a small line of its own wor
   const runs = [run(0, 10, "many"), { ...run(22, 7, "1"), h: 6 }, { ...run(0, 24, "small print"), h: 6 }];
   assert.equal(runOp({ op: "text", box: { x0: 0, y0: 0, x1: 99, y1: 99 } }, runs), "many\nsmall print");
 });
+
+test("a list's number is a word of its own where the register parts it, and a drawn stop reads as one", () => {
+  const runs = [run(0, 10, "12.Mill\ufffd", 40)];
+  const box = { x0: 0, y0: 0, x1: 99, y1: 20 };
+  assert.equal(runOp({ op: "text", box, word: [1, -1], split: true }, runs), "Mill.");
+  assert.equal(runOp({ op: "text", box, word: 0 }, runs), "12.Mill.");
+});

@@ -171,3 +171,14 @@ test("a lone bullet belongs to the right column its text starts in", () => {
   const blocks = flowOf({ 1: runs }, { pages: [1, 1], split: 297, top: 55, bottom: 770, headings: [32, 14, 13] });
   assert.deepEqual(blocks.map((b) => b.text), ["The left column goes on.", "The item wraps on and ends."]);
 });
+
+test("a paragraph starts, runs on or waits past a page of its own where the register says so", () => {
+  const long = (/** @type {number} */ y, /** @type {string} */ str) => ({ x: 54, y, w: 240, h: 10, str });
+  const first = [long(100, "The miller owes"), long(112, "the baker. She"), long(124, "Paid in flour, always.")];
+  const flow = { pages: /** @type {[number, number]} */ ([1, 3]), split: 297, top: 55, bottom: 770, headings: [32, 14, 13] };
+  assert.deepEqual(flowOf({ 1: first }, { ...flow, breaks: [{ page: 1, x: 54, y: 124 }] }).map((b) => b.text), ["The miller owes the baker. She", "Paid in flour, always."]);
+  const set = [long(100, "2. Knead the dough"), { ...long(112, "Slowly, by hand."), x: 80 }];
+  assert.deepEqual(flowOf({ 1: set }, { ...flow, joins: [{ page: 1, x: 80, y: 112 }] }).map((b) => b.text), ["2. Knead the dough Slowly, by hand."]);
+  const pages = { 1: [long(100, "The debt is owed to the")], 2: [{ ...long(100, "The Oven"), h: 14 }, long(130, "It is hot.")], 3: [long(100, "Guild. (Nobody asks.)")] };
+  assert.deepEqual(flowOf(pages, { ...flow, joins: [{ page: 3, x: 54, y: 100 }] }).map((b) => b.text), ["The debt is owed to the Guild. (Nobody asks.)", "The Oven", "It is hot."]);
+});

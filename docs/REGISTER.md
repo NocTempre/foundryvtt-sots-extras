@@ -29,7 +29,7 @@ it reads the paragraph at the row's spot.
 
 | Op | Gives |
 | --- | --- |
-| `text` | the words, one line a row; with `word`, those words as one line; `"whole": true` drops the hyphen that ends a line, for a narrow column that breaks words |
+| `text` | the words, one line a row; with `word`, those words as one line; `"whole": true` drops the hyphen that ends a line, for a narrow column that breaks words; `"split": true` also parts words at a long dash, a slash and a list number's stop |
 | `name` | the words without the punctuation or brackets round them |
 | `number` | the first number, without its sign; `"signed": true` keeps it. Number words count ("two", "half", "twice", "no") |
 | `flag` | yes where anything is printed there |
@@ -59,21 +59,13 @@ Whatever a book has many of is a list, `rows`, such as `{"key": "clue12", "page"
 | `weapons` | a table's rows | `fields`, `tags`, `ranges` (a pick a band), `thrown` (a pick of the farthest) |
 | `specials` | what foes can do | `name`, `cost`, `text`, `does`, `uses` |
 | `foes` | stat blocks | see below |
+| `standins` | foes another book prints, blank here | `of`: that book's stamp for it; `name` and `at` (its page there), ops |
+| `tables` | tables to roll on | `name`, an op; `rows`, each `from`, `to` and `text` |
 | `adventure` | scenes, beats and clues, in the order printed, told apart by `is` | see below |
 
-**A stat block** has `boxes`, the parts of the pages it fills (they leave the running text), and an op for each thing it
-prints: `fields`, then the lists `attacks`, `specials`, `pools` and `notes`. A special names its row in the `specials` entry.
-What it does is `does`: the module's own `stat` and `lasts`, with `n` an op, or the foe's own `"health"`, `"morale"` or
-`"modifier"`. `one` marks one person, not a sort; `many` how many its fight brings (`n`, `perHero`), `called` its name then.
+**A stat block** has `boxes`, the parts of the pages it fills (they leave the running text), and an op for each thing it prints: `fields`, then the lists `attacks`, `specials`, `pools` and `notes`. A special names its row in the `specials` entry. What it does is `does`: the module's own `stat` and `lasts`, with `n` an op, or the foe's own `"health"`, `"morale"` or `"modifier"`. `one` marks one person, not a sort; `many` how many its fight brings (`n`, `perHero`), `called` its name then. `forms` holds its other shapes, each a block of its own, and `as` what the first is called.
 
-**An adventure** is one entry each, however many a book has. Its rows say what they are in `is`: `scene` (`n`, `kind`,
-`ins` and `outs`, the scenes before and after it, and `foes`, those whose stat blocks stand elsewhere), `beat` (a room is a
-`place` with a `name` and `note`), `clue`, `foe` (a stat block's heading), `reveal` (what the scene reveals), `skip` (a
-sidebar or a map's lettering) and `end` (a chapter that is no scene). A clue has `finders`, each a `name` matched whole
-with an ability's, its group's or an Allegiance's name, or a `pick` of the sheet's key where the book words it another way;
-`general` where anyone finds it; `core`, `note`, `text` and `gm`, ops; `after`, the clue it follows; `to`, where it leads;
-`meant`, the `hero` entries it is for; and `costs`, dice of `health` and `morale`. An `npc` or `start` entry names its
-`adventure`, and a `start` with a `scene` holds the questions that scene opens with.
+**An adventure** is one entry each, however many a book has. Its rows say what they are in `is`: `scene` (`n`, `kind`, `ins` and `outs`, the scenes before and after it, and `foes`, those whose stat blocks stand elsewhere), `beat` (a room is a `place` with a `name` and `note`), `clue`, `foe` (a stat block's heading), `reveal` (what the scene reveals), `skip` (a sidebar or a map's lettering) and `end` (a chapter that is no scene). A clue has `finders`, each a `name` matched whole with an ability's, its group's or an Allegiance's name, or a `pick` of the sheet's key where the book words it another way; `general` where anyone finds it; `core`, `note`, `text` and `gm`, ops; `after`, the clue it follows; `to`, where it leads; `meant`, the `hero` entries it is for; and `costs`, dice of `health` and `morale`. An `npc` or `start` entry names its `adventure`, and a `start` with a `scene` holds the questions that scene opens with. A scene may also say what `starts` it with no lead, and how `many` of a foe it brings (`n`, `perHero`); a scene or a beat has the `tables` rolled in it, and a beat a `grid`, a printed table's cells. The entry itself may have `rewards` (`page`, and `rows` of a `kind`, `n`, `name` and `when`), `maps` (an `art` entry with a `cut`, its `scenes`, its `rooms`, whose `x`, `y` is where the number stands, and the `ways` between them, which may need clues) and `boxes` that are no text. Its `flow` may set right what the page's look tells wrong: `breaks`, spots where a paragraph starts, and `joins`, where one runs on.
 
 A `layout` is measured once and shared by pages that look the same: `at` is where its first label stood, and each entry's
 own `at` where that label stands on its page. What such a page sets in its own way, as a hero's gear, is the entry's `fields`.

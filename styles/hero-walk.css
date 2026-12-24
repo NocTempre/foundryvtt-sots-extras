@@ -258,3 +258,93 @@
   /* inside the box: its cut corner clips what stands out */
   outline-offset: -3px;
 }
+
+/* what quickens a start, after its own line */
+.sots-extras.sots-walk .sots-walk-quick {
+  display: flex;
+  gap: var(--sots-extras-space-8);
+  align-items: center;
+  margin: 0;
+  border: 0;
+  color: var(--sots-extras-ink);
+  font: 700 var(--sots-extras-text-16)/1.25 var(--sots-extras-serif);
+}
+
+.sots-extras.sots-walk .sots-walk-quick::before,
+.sots-extras.sots-walk .sots-walk-quick::after {
+  flex: 1;
+  height: 0;
+  border-top: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+  content: "";
+}
+
+.sots-extras.sots-walk .sots-walk-quick::before {
+  flex: 0 0 1rem;
+}
+
+/* the abilities a Profession or an Ancestry gives */
+.sots-extras.sots-walk .sots-walk-gives {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sots-extras-space-2) var(--sots-extras-space-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sots-extras.sots-walk .sots-walk-gives li {
+  display: flex;
+  gap: var(--sots-extras-space-6);
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  line-height: 1.25;
+  text-indent: 0;
+}
+
+.sots-extras.sots-walk .sots-walk-gives li::before {
+  content: none;
+}
+
+.sots-extras.sots-walk .sots-walk-gives .is-own {
+  color: var(--sots-extras-dot);
+  font-weight: 700;
+}
+
+/* who the hero is: the portrait, and the name beside it */
+.sots-extras.sots-walk .sots-walk-in.is-face {
+  grid-template-columns: 8rem 1fr;
+  gap: var(--sots-extras-space-12);
+  align-items: center;
+}
+
+.sots-extras.sots-walk .sots-walk-face {
+  display: grid;
+  gap: var(--sots-extras-space-4);
+  justify-items: center;
+  width: 100%;
+  height: auto;
+  padding: var(--sots-extras-space-4);
+  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+  background: var(--sots-extras-cream);
+  color: var(--sots-extras-ink);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.sots-extras.sots-walk .sots-walk-face img {
+  width: 100%;
+  aspect-ratio: 1;
+  border: 0;
+  object-fit: contain;
+}
+
+.sots-extras.sots-walk .is-face .sots-walk-fields label {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.sots-extras.sots-walk .is-face .sots-walk-fields:not(.is-pair) label > span,
+.sots-extras.sots-walk .is-face .sots-walk-fields input {
+  flex: none;
+}

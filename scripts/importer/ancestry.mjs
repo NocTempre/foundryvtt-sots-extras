@@ -5,6 +5,8 @@
  * (docs/REGISTER.md); the printed abilities are told by their sheet keys.
  */
 
+import { piecesAt } from "./pieces.mjs";
+
 /** @typedef {import("./article.mjs").WebOp} WebOp */
 /**
  * @typedef {object} AncestryRow
@@ -13,10 +15,12 @@
  * @property {string[]} abilities the printed abilities it grants, by their sheet keys
  * @property {string[]} [forbidden] those its heroes may not have
  * @property {{name: WebOp, text: WebOp[]}} own the ability of its own
+ * @property {WebOp[]} [stands] what its own ability and each printed one stand for in this people, in that order
+ * @property {import("./pieces.mjs").PieceRow[]} [pieces] what the designer may lend to another
  * @property {WebOp[]} note what is said of it, a paragraph each
  * @property {WebOp[]} [faction] what is said of its people as an Allegiance
  */
-/** @typedef {{key: string, name: string, ability: string, abilities: string[], forbidden: string[], text: string[], note: string, faction: string[], misses: string[]}} Ancestry */
+/** @typedef {{key: string, name: string, ability: string, abilities: string[], forbidden: string[], text: string[], stands: string[], pieces: import("./pieces.mjs").Piece[], note: string, faction: string[], misses: string[]}} Ancestry */
 
 /**
  * @param {AncestryRow} row
@@ -39,6 +43,8 @@ export function ancestryAt(row, read) {
     abilities: row.abilities,
     forbidden: row.forbidden ?? [],
     text: words(row.own.text, "ability"),
+    stands: (row.stands ?? []).map((op) => String(read(op) ?? "").trim()),
+    pieces: piecesAt(row.pieces, read),
     note: words(row.note, "note").join("\n\n"),
     faction: words(row.faction, "faction"),
     misses,

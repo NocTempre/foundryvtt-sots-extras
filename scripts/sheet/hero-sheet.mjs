@@ -56,7 +56,7 @@ import { onRules } from "../rules/table-store.mjs";
 import { spendAdvance } from "./advance.mjs";
 import { LIFE_ACTIONS, listenLife } from "./lifestyle.mjs";
 import { reload } from "../rules/loading.mjs";
-import { isOrigin } from "./origin.mjs";
+import { takeOrigin } from "./origin.mjs";
 import { takeToken } from "../rules/refresh.mjs";
 import { weaponOf } from "./ability-item.mjs";
 import { giveTableBlanks, groupOf } from "./ability-groups.mjs";
@@ -768,8 +768,8 @@ export class HeroSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplic
   }
 
   /** @this {HeroSheet} */
-  static async #onOpenOrigin() {
-    await /** @type {any} */ (this.document).items.find(isOrigin)?.sheet?.render(true);
+  static async #onOpenOrigin(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    await /** @type {any} */ (this.document).items.get(target.closest("[data-origin]")?.getAttribute("data-origin") ?? "")?.sheet?.render(true);
   }
 
   /** The hero's true name is called on, once an adventure. */
@@ -780,8 +780,9 @@ export class HeroSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplic
 
   /** Takes the origin item off; the typed Profession or Ancestry line stays. */
   /** @this {HeroSheet} */
-  static async #onRemoveOrigin() {
-    await /** @type {any} */ (this.document).items.find(isOrigin)?.delete();
+  static async #onRemoveOrigin(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    const item = /** @type {any} */ (this.document).items.get(target.closest("[data-origin]")?.getAttribute("data-origin") ?? "");
+    if (item) await takeOrigin(this.document, [item]);
   }
 
   /** @this {HeroSheet} */

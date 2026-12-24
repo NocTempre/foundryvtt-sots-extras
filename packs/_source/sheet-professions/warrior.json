@@ -1,0 +1,23 @@
+{
+  "_id": "HW9gpJou1YMcLWqA",
+  "_key": "!items!HW9gpJou1YMcLWqA",
+  "img": "icons/svg/item-bag.svg",
+  "sort": 400,
+  "name": "Warrior",
+  "type": "sots-extras.origin",
+  "system": {
+    "kind": "profession",
+    "abilities": [
+      "know-monstrosities",
+      "spot-frailty",
+      "tactics-of-death",
+      "wilderness-mastery"
+    ]
+  },
+  "flags": {
+    "sots-extras": {
+      "key": "warrior",
+      "group": "Warrior"
+    }
+  }
+}

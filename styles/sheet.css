@@ -20,6 +20,8 @@
 .sots-extras.sots-party,
 .sots-extras.sots-dressed,
 .sots-extras.sots-ability-sheet,
+.sots-extras.sots-design,
+.sots-extras.sots-options,
 .sots-extras.sots-official,
 .sots-extras.sots-ranks,
 .sots-extras.sots-importer,
@@ -271,6 +273,7 @@
 
 .sots-extras.sots-ability-sheet label input[type="checkbox"],
 .sots-extras.sots-foe .sots-foe-ends input[type="checkbox"],
+.sots-extras.sots-design .sots-design-foot input[type="checkbox"],
 .sots-extras.sots-hero .sots-truename input[type="checkbox"],
 .sots-extras.sots-hero .sots-per-hero input[type="checkbox"],
 .sots-extras.sots-official .sots-official-body input[type="checkbox"],
@@ -286,12 +289,14 @@
 
 .sots-extras.sots-ability-sheet label input[type="checkbox"]::before,
 .sots-extras.sots-foe .sots-foe-ends input[type="checkbox"]::before,
+.sots-extras.sots-design .sots-design-foot input[type="checkbox"]::before,
 .sots-extras.sots-hero .sots-truename input[type="checkbox"]::before,
 .sots-extras.sots-hero .sots-per-hero input[type="checkbox"]::before,
 .sots-extras.sots-official .sots-official-body input[type="checkbox"]::before,
 .sots-extras.sots-walk .sots-walk-fields input[type="checkbox"]::before,
 .sots-extras.sots-ability-sheet label input[type="checkbox"]::after,
 .sots-extras.sots-foe .sots-foe-ends input[type="checkbox"]::after,
+.sots-extras.sots-design .sots-design-foot input[type="checkbox"]::after,
 .sots-extras.sots-hero .sots-truename input[type="checkbox"]::after,
 .sots-extras.sots-hero .sots-per-hero input[type="checkbox"]::after,
 .sots-extras.sots-official .sots-official-body input[type="checkbox"]::after,
@@ -301,6 +306,7 @@
 
 .sots-extras.sots-ability-sheet label input[type="checkbox"]:checked,
 .sots-extras.sots-foe .sots-foe-ends input[type="checkbox"]:checked,
+.sots-extras.sots-design .sots-design-foot input[type="checkbox"]:checked,
 .sots-extras.sots-hero .sots-truename input[type="checkbox"]:checked,
 .sots-extras.sots-hero .sots-per-hero input[type="checkbox"]:checked,
 .sots-extras.sots-official .sots-official-body input[type="checkbox"]:checked,
@@ -916,7 +922,8 @@
 }
 
 /* a way to pay a price: a pip of ink, whichever it is */
-.sots-extras .sots-walk-way input[type="radio"] {
+.sots-extras .sots-walk-way input[type="radio"],
+.sots-extras .sots-give-way input[type="radio"] {
   flex: none;
   width: var(--sots-extras-pip, 0.875rem);
   height: var(--sots-extras-pip, 0.875rem);
@@ -928,11 +935,14 @@
 }
 
 .sots-extras .sots-walk-way input[type="radio"]::before,
-.sots-extras .sots-walk-way input[type="radio"]::after {
+.sots-extras .sots-give-way input[type="radio"]::before,
+.sots-extras .sots-walk-way input[type="radio"]::after,
+.sots-extras .sots-give-way input[type="radio"]::after {
   content: none;
 }
 
-.sots-extras .sots-walk-way input[type="radio"]:checked {
+.sots-extras .sots-walk-way input[type="radio"]:checked,
+.sots-extras .sots-give-way input[type="radio"]:checked {
   background: var(--sots-extras-ink);
 }
 

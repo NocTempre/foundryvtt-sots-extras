@@ -154,6 +154,9 @@
         "healFull": "Points that heal one in {band2} at the full rate for a round",
         "brokenBonus": "A possession gains this for each time Morale was broken",
         "ghostRanks": "General ranks a hero gives up to play on as a ghost, and a body lends",
+        "originAbilities": "Investigative abilities a Profession or an Ancestry opens, an Ancestry's own with them",
+        "originLeast": "Printed groups an Ancestry of your own takes its abilities from, at least",
+        "originBest": "Printed groups an Ancestry of your own takes its abilities from, better still",
         "buildPlayers": "Players at the table, for the Investigative points a new hero takes (blank: the players in this world)",
         "readyPlayers": "Players a ready-made hero is made for; each one fewer gives every such hero one more Investigative point",
         "readySolo": "Extra Investigative points for a lone player's ready-made hero, your own number (blank: one more than for two players)",
@@ -1101,65 +1104,6 @@
       "Drawn": "ward",
       "Half": "half for this round",
       "Charm": "With {item}: {n} to {track}"
-    },
-    "Options": {
-      "maneuverTest": {
-        "Name": "Optional rule: a test resists a maneuver",
-        "Hint": "A maneuver's target tests Health or Morale against the attack, and a failure takes the effect, instead of choosing between the effect and damage."
-      },
-      "pointsAfter": {
-        "Name": "Optional rule: points after the die",
-        "Hint": "A hero adds General points to a test once the die is seen, instead of before."
-      },
-      "mooksGuard": {
-        "Name": "Optional rule: Mooks guard the others",
-        "Hint": "While any foe a single hit fells still stands in a fight, every hit on the other foes is halved."
-      },
-      "noMelee": {
-        "Name": "Optional rule: heroes without bloodshed",
-        "Hint": "Heroes hurt Morale only. Abilities that hurt nothing but Health leave their sheets, and come back when this is turned off. Foes are not changed."
-      },
-      "lowMagic": {
-        "Name": "Optional rule: heroes without Corruption",
-        "Hint": "Corruption leaves the heroes' sheets, and comes back when this is turned off. A hero can still have Sorcery from an ability the GM marks for it. Foes are not changed."
-      },
-      "bestReroll": {
-        "Name": "Optional rule (online article): best things roll again",
-        "Hint": "What is Best in Life? rolls the lowest die again, once it is seen, instead of adding to it. From the high fantasy article."
-      },
-      "raiseLowest": {
-        "Name": "Optional rule (online article): points raise the lowest die",
-        "Hint": "The points spent on an attack raise whichever damage die fell lowest, a critical's included, instead of the first one. From the high fantasy article."
-      },
-      "noBandTest": {
-        "Name": "Optional rule (online article): no test when badly hurt",
-        "Hint": "A hero whose Health or Morale falls low stays in the fight without a test. The other penalties stay. From the high fantasy article."
-      },
-      "healSame": {
-        "Name": "Optional rule (online article): heal yourself as well as others",
-        "Hint": "Bind Wounds gives the healer as much for a point as it gives anyone else. From the high fantasy article."
-      },
-      "moreTokens": {
-        "Name": "Optional rule (online article): more Refresh tokens for foes",
-        "Hint": "A defeated foe gives tokens for each hero, in place of its own number. The numbers are in the Rules values, and come in with the high fantasy article."
-      },
-      "moreDice": {
-        "Name": "Optional rule (online article): more dice for heroes",
-        "Hint": "Heroes and named foes roll more dice for a General ability and keep the best, with one more or fewer for an advantage or a disadvantage. Mooks roll one. The numbers come in with the article on bigger heroes for small groups."
-      },
-      "noSorcery": {
-        "Name": "Optional rule (online article): Warfare and Sway for Sorcery",
-        "Hint": "Sorcery leaves the heroes' sheets. Warfare and Sway take the hero's Spheres in its place. From the high fantasy article."
-      },
-      "Rolled": "The roll is {n}.",
-      "RolledAgainst": "The roll is {n}, against {base}.",
-      "AddTitle": "Add to {name}",
-      "Add": "Points to add, of {pool}",
-      "AddOk": "Add",
-      "sanctum": {
-        "Name": "Optional rule (playtest): a sanctum",
-        "Hint": "The party can claim a place of its own and put shared abilities into it. The Party sheet gets a Sanctum tab, and heroes who are in the sanctum may spend its points beside their own. The numbers come in with the article on sanctums."
-      }
     },
     "Uses": {
       "Left": "Uses left: {n} of {most}. Click to use one; right-click to give one back.",

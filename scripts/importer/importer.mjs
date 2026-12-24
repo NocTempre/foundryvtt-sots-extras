@@ -19,6 +19,8 @@ import { registers, recognise } from "./book-pages.mjs";
 import { READINGS, readings } from "./book-read.mjs";
 import { printedAt, asText, nameOf, reviewBook } from "./book-review.mjs";
 import { importBook, BOOKS, books } from "./book-import.mjs";
+import { OPTION_HOOK } from "../rules/options.mjs";
+import { openOptions, rulesOf, turnOff } from "../rules/options-app.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -52,7 +54,7 @@ export class ImporterApp extends RedrawsParts(HandlebarsApplicationMixin(Applica
     classes: ["sots-extras", "sots-frame", "sots-importer"],
     window: { title: "SOTS-EXTRAS.Import.Title", resizable: true },
     position: opensAt("wide"),
-    actions: { begin: ImporterApp.#onBegin, fetch: ImporterApp.#onFetch, save: ImporterApp.#onSave, shelf: ImporterApp.#onShelf, review: ImporterApp.#onReview, select: ImporterApp.#onSelect, toggle: ImporterApp.#onToggle, toggleAll: ImporterApp.#onToggleAll, choose: ImporterApp.#onChoose, read: ImporterApp.#onRead, import: ImporterApp.#onImport, take: ImporterApp.#onTake, openPack: ImporterApp.#onOpenPack, takeOut: ImporterApp.#onTakeOut },
+    actions: { begin: ImporterApp.#onBegin, fetch: ImporterApp.#onFetch, save: ImporterApp.#onSave, shelf: ImporterApp.#onShelf, review: ImporterApp.#onReview, select: ImporterApp.#onSelect, toggle: ImporterApp.#onToggle, toggleAll: ImporterApp.#onToggleAll, choose: ImporterApp.#onChoose, read: ImporterApp.#onRead, import: ImporterApp.#onImport, take: ImporterApp.#onTake, openPack: ImporterApp.#onOpenPack, takeOut: ImporterApp.#onTakeOut, seeRules: ImporterApp.#onSeeRules },
   });
 
   static PARTS = partsOf("importer", ["shelf", "sites", "head", "steps", "pick", "status", "save", "list", "page", "lands", "own", "results", "foot"], { list: [""] });
@@ -128,7 +130,7 @@ export class ImporterApp extends RedrawsParts(HandlebarsApplicationMixin(Applica
     const selected = this.#items.find((i) => i.key === this.#selected) ?? null;
     const groups = [...new Set(this.#items.map((i) => i.group))].map((group) => {
       const items = this.#items.filter((i) => i.group === group);
-      return { group, label: items[0]?.heading ?? t(`Group.${group}`), colour: items[0]?.colour ?? "", ...this.#ticked(items), items: items.map((i) => ({ ...i, kept: !this.#skip.has(i.key), on: i.key === this.#selected })) };
+      return { group, label: items[0]?.heading ?? t(`Group.${group}`), colour: items[0]?.colour ?? "", ...this.#ticked(items), items: items.map((i) => ({ ...i, kept: !this.#skip.has(i.key), on: i.key === this.#selected, rules: choosing ? this.#rulesAt(i.key) : null })) };
     });
     const kept = this.#items.filter((i) => !this.#skip.has(i.key)).length;
     return Object.assign(context, {
@@ -162,6 +164,41 @@ export class ImporterApp extends RedrawsParts(HandlebarsApplicationMixin(Applica
       yesNo: { false: t("Kept.No"), true: t("Kept.Yes") },
       results: this.#results.map((r) => ({ ...r, misses: r.misses.join(", ") })),
     });
+  }
+
+  /** How the optional rules of an article in the list stand; null for one that brings none. */
+  #rulesAt(/** @type {string} */ key) {
+    const from = this.#articles.find((a) => a.key === key);
+    return from ? rulesOf(from) : null;
+  }
+
+  /**
+   * Opens the importer on a book, or on the list of a site's articles with one of them ticked.
+   * @param {string} book the id its import is noted under
+   * @param {string} [article]
+   */
+  static async openOn(book, article = "") {
+    const app = /** @type {ImporterApp} */ (foundry.applications.instances.get("sots-extras-importer") ?? new ImporterApp());
+    await app.render({ force: true });
+    app.bringToFront();
+    // an import under way is not dropped for it
+    if (app.#busy) return;
+    const site = app.#sites.find((s) => sourceOfSite(s).book.id === book);
+    if (!site) {
+      await app.#begin(book);
+      return;
+    }
+    await app.#choose(site);
+    if (app.#items.some((i) => i.key === article && !i.off) && app.#skip.delete(article)) await app.render();
+    app.element.querySelector(`[data-key="${article}"]`)?.scrollIntoView({ block: "center" });
+  }
+
+  /**
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  static async #onSeeRules(_event, target) {
+    await openOptions(target.dataset.from);
   }
 
   /**
@@ -279,8 +316,12 @@ export class ImporterApp extends RedrawsParts(HandlebarsApplicationMixin(Applica
    * @param {HTMLElement} target
    */
   static async #onBegin(_event, target) {
+    await this.#begin(String(target.dataset.book));
+  }
+
+  async #begin(/** @type {string} */ book) {
     await this.#release();
-    this.#book = String(target.dataset.book);
+    this.#book = book;
     this.#step = 1;
     this.#status = "";
     await this.render();
@@ -300,6 +341,8 @@ export class ImporterApp extends RedrawsParts(HandlebarsApplicationMixin(Applica
     if (left === null) return;
     // with nothing of it left, the shelf offers it as new
     if (!left) await game.settings?.set(MODULE_ID, BOOKS, Object.fromEntries(Object.entries(books()).filter(([k]) => k !== id)));
+    // a rule with nothing left to say it is no longer played by
+    await turnOff(id);
     await this.render();
   }
 
@@ -426,15 +469,21 @@ export class ImporterApp extends RedrawsParts(HandlebarsApplicationMixin(Applica
   }
 
   /**
-   * Lists a site's articles: those imported before are ticked, or the first
-   * time all but the ones marked playtest or optional.
    * @this {ImporterApp}
    * @param {Event} _event
    * @param {HTMLElement} target
    */
   static async #onChoose(_event, target) {
     const site = this.#sites.find((s) => s.site.id === target.dataset.site);
-    if (!site || this.#busy) return;
+    if (site && !this.#busy) await this.#choose(site);
+  }
+
+  /**
+   * Lists a site's articles: those imported before are ticked, or the first
+   * time all but the ones marked playtest or optional.
+   * @param {import("./article-import.mjs").Site} site
+   */
+  async #choose(site) {
     await this.#release();
     this.#book = "";
     this.#site = site;
@@ -520,6 +569,10 @@ export class ImporterApp extends RedrawsParts(HandlebarsApplicationMixin(Applica
 }
 
 export function registerImporter() {
+  // a rule turned on or off shows on its article's line
+  Hooks.on(/** @type {any} */ (OPTION_HOOK), () => {
+    void foundry.applications.instances.get("sots-extras-importer")?.render();
+  });
   Hooks.once("init", () => {
     game.settings?.registerMenu(MODULE_ID, "importer", {
       name: "SOTS-EXTRAS.Import.Title",

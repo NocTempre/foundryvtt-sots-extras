@@ -1,11 +1,13 @@
 /**
- * The sheet-abilities compendium's documents, built from the sheet layout:
- * stable ids, so a rebuild keeps links into the compendium.
+ * The module's own compendiums, built from the sheet layout: the abilities the
+ * blank sheet prints, and its Professions. Their ids are stable, so a rebuild
+ * keeps links into them.
  */
-import { sheetAbilities } from "./layout.mjs";
+import { INVESTIGATIVE, keyOf, sheetAbilities } from "./layout.mjs";
 
 export const MODULE_ID = "sots-extras";
 export const PACK = "sheet-abilities";
+export const PROFESSIONS = "sheet-professions";
 
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 
@@ -34,3 +36,15 @@ export function packDocuments() {
     return { _id, _key: `!items!${_id}`, img: "icons/svg/item-bag.svg", sort: (i + 1) * 100, ...doc };
   });
 }
+
+/** The sheet's Professions: each group of Investigative abilities it prints, but the Social one every hero shares. */
+export function professionDocuments() {
+  return INVESTIGATIVE.filter(({ group }) => group !== "Social").map(({ group, abilities }, i) => {
+    const key = keyOf(group);
+    const _id = stableId(`profession.${key}`);
+    return { _id, _key: `!items!${_id}`, img: "icons/svg/item-bag.svg", sort: (i + 1) * 100, name: group, type: `${MODULE_ID}.origin`, system: { kind: "profession", abilities: abilities.map(keyOf) }, flags: { [MODULE_ID]: { key, group } } };
+  });
+}
+
+/** What each of the module's compendiums holds, by its name. */
+export const PACKS = { [PACK]: packDocuments, [PROFESSIONS]: professionDocuments };

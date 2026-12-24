@@ -1,7 +1,7 @@
 /**
  * Writes a ready-made hero, keeping what the table has changed or spent since.
  */
-import { MODULE_ID } from "../sheet/pack.mjs";
+import { MODULE_ID, PROFESSIONS } from "../sheet/pack.mjs";
 import { keyOf, sheetAbilities, CIRCLES } from "../sheet/layout.mjs";
 import { abilityKey } from "../sheet/abilities.mjs";
 import { add, read } from "../sheet/lists.mjs";
@@ -22,12 +22,14 @@ const t = words("Import");
 /** @typedef {{origin: any, ability: any}|null} Kin the imported Ancestry a hero is of, and the ability of its own */
 
 /**
- * The imported Profession a hero's line names, looked for once, as the hero is written.
+ * The Profession a hero's line names, looked for once, as the hero is written: an imported one, else the sheet's own.
  * @param {string} name
  * @returns {Promise<any>} the item, or null for one only typed
  */
 async function professionNamed(name) {
-  for (const pack of /** @type {any[]} */ (game.packs?.contents ?? []).filter((p) => p.collection.startsWith("world.sots-") && p.collection.endsWith("-professions"))) {
+  const own = game.packs?.get(`${MODULE_ID}.${PROFESSIONS}`);
+  const imported = /** @type {any[]} */ (game.packs?.contents ?? []).filter((p) => p.collection.startsWith("world.sots-") && p.collection.endsWith("-professions"));
+  for (const pack of /** @type {any[]} */ ([...imported, ...(own ? [own] : [])])) {
     const hit = [...(await pack.getIndex())].find((/** @type {any} */ e) => keyOf(e.name) === keyOf(name));
     if (hit) return pack.getDocument(hit._id);
   }
@@ -148,7 +150,7 @@ function ancestryField(actor, { name: people, rating }, kin) {
   const name = t("AncestryAbility", { name: people });
   const isIt = (/** @type {any} */ i) => i.type === "investigativeAbility" && i.flags?.[MODULE_ID]?.imported === "ancestry";
   const have = actor.items.find((/** @type {any} */ i) => isIt(i.toObject()));
-  const make = () => actor.createEmbeddedDocuments("Item", [{ ...(kin ? /** @type {any} */ (game.items)?.fromCompendium(kin.ability) : {}), type: "investigativeAbility", name, system: { categoryId: game.i18n?.localize("SOTS-EXTRAS.Sheet.Ancestry"), rating, pool: rating, min: 0, max: CIRCLES.investigative, ...(kin ? { notes: kin.ability.system.notes } : {}) }, flags: { [MODULE_ID]: { imported: "ancestry" } } }]);
+  const make = () => actor.createEmbeddedDocuments("Item", [{ ...(kin ? /** @type {any} */ (game.items)?.fromCompendium(kin.ability) : {}), type: "investigativeAbility", name, system: { categoryId: game.i18n?.localize("SOTS-EXTRAS.Sheet.Ancestry"), rating, pool: rating, min: 0, max: CIRCLES.investigative, ...(kin ? { notes: kin.ability.system.notes } : {}) }, flags: { [MODULE_ID]: { imported: "ancestry", ...(kin ? { source: kin.ability.uuid } : {}) } } }]);
   return { key: "ancestry", label: name, book: rating, firm: true, read: (s) => s.items.find(isIt)?.system.rating ?? "", ...(have ? { items: [{ "_id": have.id, "system.rating": rating }] } : { make }) };
 }
 
@@ -163,7 +165,7 @@ function originFields(actor, plan, kin) {
   /** @type {Field[]} */
   const fields = [];
   if (plan.profession) fields.push({ key: "profession", book: plan.profession, read: (s) => s.items.find(isOccupation)?.name ?? "", make: () => giveProfession(actor, plan.profession) });
-  if (kin) fields.push({ key: "origin", book: String(kin.origin.name), read: (s) => s.items.find((/** @type {any} */ i) => i.type === ORIGIN)?.name ?? "", make: () => giveOrigin(actor, kin.origin) });
+  if (kin) fields.push({ key: "origin", book: String(kin.origin.name), read: (s) => s.items.find((/** @type {any} */ i) => i.type === ORIGIN)?.name ?? "", make: () => giveOrigin(actor, kin.origin, { opens: false }) });
   if (plan.ancestry) fields.push(ancestryField(actor, plan.ancestry, kin));
   return fields;
 }

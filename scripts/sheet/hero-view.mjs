@@ -8,6 +8,7 @@ import { affliction, ails, isGear } from "./afflictions.mjs";
 import { ghostRanksOf } from "../rules/fate.mjs";
 import { freeNow, pickedTracks } from "../rules/sorcery-track.mjs";
 import { outOfPlay } from "../rules/options.mjs";
+import { otherTalent } from "../rules/option-play.mjs";
 import { effectChoices } from "../rules/effect-form.mjs";
 import { inEffect } from "../rules/in-effect.mjs";
 import { givenBy, nameOf, ranksNow } from "../rules/ranks.mjs";
@@ -34,7 +35,7 @@ import { lifeContext } from "./lifestyle.mjs";
 import { factionsFor } from "./factions.mjs";
 import { hasTag } from "../rules/fight-math.mjs";
 import { toLoad } from "../rules/loading.mjs";
-import { isOrigin } from "./origin.mjs";
+import { changedInto, grantedBy, originOf } from "./origin.mjs";
 import { takeShown } from "../rules/refresh.mjs";
 import { noteOf as pageNote, noteUnder, ownNote, refNote } from "./notes.mjs";
 import { isAbilityItem, weaponOf } from "./ability-item.mjs";
@@ -73,12 +74,10 @@ export function abilitiesByKey(actor) {
  * @returns {(item: any, key: string) => string}
  */
 export function grantedColors(actor) {
-  const origin = actor.items.find(isOrigin);
-  const granted = new Set(origin?.system.kind === "ancestry" ? origin.system.abilities : []);
+  const granted = grantedBy([changedInto(actor), originOf(actor)].find((o) => o?.system.kind === "ancestry"));
   return (item, key) => {
     if (roleOf(item, MODULE_ID).corruption) return paletteColor("corruption");
-    const names = [key, item.getFlag(MODULE_ID, "source"), item._stats?.compendiumSource, item._stats?.duplicateSource];
-    return names.some((x) => x && granted.has(x)) ? paletteColor("ancestry") : "";
+    return granted(item, key) ? paletteColor("ancestry") : "";
   };
 }
 
@@ -130,6 +129,21 @@ function talentUse({ talentUse: use, hurts }) {
   return hurts.length > 0 ? "attack" : "announce";
 }
 
+/** What using the Talent an optional rule puts in its place does. */
+const otherUse = (/** @type {ReturnType<typeof roleOf>} */ role) => (role.heals === "health" ? "heal" : "announce");
+
+/**
+ * A Talent's name and the page or words on it: the one an optional rule puts in its place, else the system's unlock, as the GM edits it; a linked Talent item gives its page.
+ * @param {any} item the ability
+ * @param {ReturnType<typeof otherTalent>} other
+ * @param {string} gender the hero's, for a Talent named by it
+ */
+function talentTold(item, other, gender) {
+  if (other) return { name: other.name, note: `<p>${esc(other.note)}</p>` };
+  const name = talentIn(String(item.system.unlocks?.[0]?.description || ability(abilityKey(item, MODULE_ID))?.talent || ""), gender);
+  return { name, note: refNote(talentOf(item)?.system?.ref) ?? noteUnder(item, name) ?? null };
+}
+
 /**
  * The Talent of a General ability: its name, whether it is open, and what
  * using it does, which depends on the ability.
@@ -137,15 +151,16 @@ function talentUse({ talentUse: use, hurts }) {
  * @param {string} gender the hero's, for a Talent named by it
  */
 function talentView(item, gender) {
-  // the Talent's name is the system's unlock, as the GM edits it; a linked Talent item gives its page
-  const name = talentIn(String(item.system.unlocks?.[0]?.description || ability(abilityKey(item, MODULE_ID))?.talent || ""), gender);
+  const other = otherTalent(abilityKey(item, MODULE_ID));
+  const { name, note } = talentTold(item, other, gender);
   if (!name) return null;
   // the Talent's circle: the rules' rank, else the rank the ability item keeps
   const at = Number(/** @type {Partial<Record<string, number>>} */ (rulesValues()).talentRank ?? item.system.unlocks?.[0]?.rating ?? TALENT_CIRCLE);
   const open = numbers(item).rating >= at;
-  const use = talentUse(roleOf(item, MODULE_ID));
+  const role = roleOf(item, MODULE_ID);
+  const use = other ? otherUse(role) : talentUse(role);
   const hint = open ? t(`Talent.${use}`) : t("Talent.At", { ability: item.name, n: String(at) });
-  return { id: item.id, name, ability: item.name, note: refNote(talentOf(item)?.system?.ref) ?? noteUnder(item, name) ?? null, at, open, use, rolls: use === "attack" || use === "pocket", usable: open && use !== "card", hint, label: `${name}: ${hint}` };
+  return { id: item.id, name, ability: item.name, note, at, open, use, rolls: use === "attack" || use === "pocket", usable: open && use !== "card", hint, label: `${name}: ${hint}` };
 }
 
 /**
@@ -375,10 +390,9 @@ function trackRows(app, sheet) {
  * The printed boxes about who the hero is.
  * @param {any} actor
  * @param {any} sheet the sheet's own flags
- * @param {any} originItem the hero's origin item, a copy of a Profession or Ancestry the GM keeps (origin.mjs)
- * @param {boolean} ancestry whether the hero has an Ancestry
+ * @param {{originItem: any, became: any, ancestry: boolean}} origin the hero's origin item, a copy of a Profession or Ancestry the GM keeps (origin.mjs), the Ancestry they turned into in play, and whether an Ancestry stands where the Profession is printed
  */
-function printedBoxes(actor, sheet, originItem, ancestry) {
+function printedBoxes(actor, sheet, { originItem, became, ancestry }) {
   // what checking one off is worth; the GM is told while nothing says so
   const unset = game.user?.isGM ? bestIcon(t("BestUnset"), { still: true }) : "";
   return {
@@ -388,6 +402,7 @@ function printedBoxes(actor, sheet, originItem, ancestry) {
     // an Ancestry stands where the Profession is printed (the playtest Ancestry rules); an origin item decides it once there is one
     origin: ancestry ? "ancestry" : "profession",
     originItem: originItem ? { id: originItem.id, name: String(originItem.name) } : null,
+    changed: became ? { id: became.id, name: String(became.name) } : null,
     adjectives: sheet.adjectives ?? "",
     learned: sheet.learned ?? "",
     best: read("best", sheet.best),
@@ -534,11 +549,12 @@ function listsContext(app, sheet) {
 export async function heroContext(app) {
   const actor = /** @type {any} */ (app.document);
   const sheet = actor.getFlag(MODULE_ID, SHEET) ?? {};
-  const originItem = actor.items.find(isOrigin);
+  const originItem = originOf(actor);
+  const became = changedInto(actor);
   const ancestry = (originItem?.system.kind ?? sheet.origin) === "ancestry";
   const investigative = placed(actor, "investigativeAbility").map((r) => ({ ...r, notes: noteFor(r) }));
   const generalItems = placed(actor, "generalAbility");
-  const groups = investigativeGroups(app, investigative, ancestry);
+  const groups = investigativeGroups(app, investigative, ancestry || Boolean(became));
   const tracks = trackRows(app, sheet);
   const gear = actor.items.filter(isGear).sort((/** @type {any} */ a, /** @type {any} */ b) => a.sort - b.sort);
   return {
@@ -546,7 +562,7 @@ export async function heroContext(app) {
     editable: app.isEditable,
     // what the window lets its user set (`editing`): the hero, or the sheet itself
     mode: { character: app.editing === "character", sheet: app.editing === "sheet" },
-    sheet: printedBoxes(actor, sheet, originItem, ancestry),
+    sheet: printedBoxes(actor, sheet, { originItem, became, ancestry }),
     groups: { social: groups[0], sentinel: groups[1], thief: groups[2], sorcerer: groups[3], warrior: groups[4] },
     extraGroups: groups.slice(INVESTIGATIVE.length),
     general: generalRows(actor, generalItems, sheet),

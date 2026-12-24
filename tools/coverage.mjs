@@ -20,7 +20,7 @@ import ts from "typescript";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const LIST = "tests/coverage/rules.json";
 const ID = /^(btl|core|lf|pbos)\.\d+\.\d+(\.\d+)?$/;
-const STATES = new Set(["named", "built", "missing", "table", "advice", "phase3", "phase4", "phase5"]);
+const STATES = new Set(["named", "built", "missing", "table", "advice", "phase4", "phase5"]);
 /** Why a rule has nothing built, by state. */
 export const REASONS = /** @type {Record<string, string[]>} */ ({
   // the GM or the players decide; it is narrated and nothing is counted; a field takes it when typed

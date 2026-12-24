@@ -177,6 +177,8 @@ test("an unimported ability says so; groups fold and stay folded, page tabs swit
     const steps = () => mini.locator(".sots-mini-step").evaluateAll((all) => all.map((el) => Math.round(el.getBoundingClientRect().left)));
     const setHealth = (/** @type {number} */ pool) => gm.evaluate(([id, n]) => /** @type {any} */ (game).actors.get(id).items.find((/** @type {any} */ i) => i.getFlag("sots-extras", "key") === "health").update({ system: { pool: n } }), /** @type {const} */ ([ids.actor, pool]));
     await expect(mini.locator(".is-health .sots-mini-word").first()).toHaveText("Fine");
+    // a view being drawn again has them all at 0
+    await expect.poll(async () => (await steps()).every((x) => x > 0)).toBe(true);
     const still = await steps();
     for (const pool of [-3, -8, -12, 10]) {
       await setHealth(pool);

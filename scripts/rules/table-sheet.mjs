@@ -15,6 +15,7 @@ import { changeRows, docOf, rowsIn, tableOf } from "./table-docs.mjs";
 import { EDITS, gridOf, placeOf, putCell, wholeNumbers } from "./table-grid.mjs";
 import { columnsOf } from "./table-schema.mjs";
 import { rowsOf, TABLES } from "./table-store.mjs";
+import { opensAt, WIDTHS } from "../window-size.mjs";
 
 /** @typedef {import("./table-schema.mjs").TableSpec} TableSpec */
 /** @typedef {Record<string, any>} Row */
@@ -29,7 +30,7 @@ const OUT = 3;
 /** More columns than this want a wide panel. */
 const COLUMNS = 4;
 /** How wide a panel opens: to read, with bands or prose in it, and to edit. */
-const WIDTH = { plain: 440, wide: 640, edit: 820 };
+const WIDTH = { plain: WIDTHS.slim, wide: WIDTHS.form, edit: WIDTHS.wide };
 
 /** The window a quick reference stands in. */
 export const panelId = (/** @type {string} */ id) => `sots-extras-reference-${id}`;
@@ -92,7 +93,7 @@ export class TableSheet extends WithPen(KeepsTyping(HandlebarsApplicationMixin(D
     tag: "form",
     classes: ["sots-extras", "sots-frame", "sots-reference", "sots-table-sheet"],
     window: { resizable: true, minimizable: true },
-    position: { width: WIDTH.plain, height: "auto" },
+    position: opensAt("slim"),
     form: { handler: TableSheet.#onSave, submitOnChange: true, closeOnSubmit: false },
     actions: {
       askTest: TableSheet.#onAsk,

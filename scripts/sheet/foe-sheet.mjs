@@ -32,12 +32,12 @@ import { onPortrait } from "./art-picker.mjs";
 import { RedrawsParts } from "./parts.mjs";
 import { KeepsTyping, removal, saidOnly } from "./writes.mjs";
 import { doesOf } from "../rules/does.mjs";
-import { sizeForFont } from "./scale.mjs";
 import { namesView } from "../rules/names.mjs";
 import { onLinkSame, openSame, sameView } from "./same-person.mjs";
 import { effectField, setEffect } from "../rules/in-effect.mjs";
 import { addForm, dropForm, nameForm } from "../rules/foe-forms.mjs";
 import { int } from "../numbers.mjs";
+import { opensAt, sizeForFont } from "../window-size.mjs";
 
 const FOE = "foe";
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -51,12 +51,12 @@ export class FoeSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplica
   async _preFirstRender(context, options) {
     await super._preFirstRender(context, options);
     const { height } = options.position ?? {};
-    if (sizeForFont(this, options, 700, 640)) options.position.height = height ?? "auto";
+    if (sizeForFont(this, options, opensAt("page"))) options.position.height = height ?? "auto";
   }
 
   static DEFAULT_OPTIONS = {
     classes: ["sots-extras", "sots-hero", "sots-foe"],
-    position: { width: 700, height: /** @type {const} */ ("auto") },
+    position: opensAt("page"),
     window: { resizable: true },
     form: { submitOnChange: true },
     actions: {

@@ -90,20 +90,6 @@
   font-style: italic;
 }
 
-.sots-extras .sots-empty-note .sots-empty-link {
-  display: inline;
-  width: auto;
-  height: auto;
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--sots-extras-c-hint-link);
-  font: inherit;
-  line-height: inherit;
-  text-decoration: underline;
-}
-
 .sots-extras .sots-note-tip .sots-note-empty {
   font-style: italic;
 }
@@ -2883,6 +2869,22 @@
   color: var(--sots-extras-cream);
 }
 
+/* something on the tab is changed and not saved */
+.sots-extras .sots-tab-dot {
+  display: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-left: var(--sots-extras-space-7);
+  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-text);
+  border-radius: 50%;
+  background: var(--sots-extras-c-turn);
+  vertical-align: middle;
+}
+
+.sots-extras .is-dirty > .sots-tab-dot {
+  display: inline-block;
+}
+
 .sots-extras .sots-mini-toggle {
   width: 1.375rem;
   height: 1.375rem;
@@ -2934,12 +2936,11 @@
   border: 0;
 }
 
-.sots-extras.sots-hero.is-full .sots-tab.is-abilities > * {
+.sots-extras.sots-hero.is-full .sots-tab:is(.is-abilities, .is-general) > * {
   order: 3;
 }
 
-.sots-extras.sots-hero.is-full .sots-tab.is-abilities > .sots-toolbar,
-.sots-extras.sots-hero.is-full .sots-tab.is-abilities > .sots-empty-note {
+.sots-extras.sots-hero.is-full .sots-tab.is-abilities > .sots-toolbar {
   order: 1;
 }
 

@@ -44,7 +44,6 @@
   --sots-extras-c-white: #fff; /* marks on a strong colour */
   --sots-extras-c-focus: #b0650a; /* the ring round what the keyboard is on */
   --sots-extras-c-title: #d8532c; /* the wordmark while it has no picture */
-  --sots-extras-c-hint-link: oklab(from var(--sots-extras-c-link) calc(l + 0.1063) calc(a - 0.0042) calc(b - 0.0406)); /* a link in a hint */
   --sots-extras-c-swords: oklab(from var(--sots-extras-c-link) calc(l + 0.1736) calc(a + 0.0258) calc(b + 0.0033)); /* the attack button on a row */
   --sots-extras-c-talent-off: oklab(from var(--sots-extras-c-quiet) calc(l + 0.0555) calc(a + 0.0025) calc(b - 0.0045)); /* a Talent not reached yet */
   --sots-extras-c-coin: oklab(from var(--sots-extras-c-quiet) calc(l + 0.0465) calc(a + 0.004) calc(b + 0.004)); /* a token with no colour of its own */

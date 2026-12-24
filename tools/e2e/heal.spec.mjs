@@ -5,7 +5,7 @@
  * spec made is deleted after.
  */
 import fs from "node:fs";
-import { expect, test } from "./fixtures.mjs";
+import { expect, test, toTab } from "./fixtures.mjs";
 
 const HEALER = "sots-extras heal healer";
 const PATIENT = "sots-extras heal patient";
@@ -44,6 +44,7 @@ test("Bind Wounds heals the healer and, through the GM, another", { tag: ["@core
       await /** @type {any} */ (game).actors.getName(name).sheet.render({ force: true, position: { left: 10, top: 10, width: 900, height: 900 } });
     }, /** @type {const} */ ([HEALER]));
     const sheet = player.locator(".sots-hero:not(.sots-foe)");
+    await toTab(sheet, "general");
     const row = sheet.locator(".sots-grow-row", { hasText: "Bind Wounds" });
     const dialog = player.locator(".sots-roll-dialog");
 
@@ -123,6 +124,7 @@ test("only Bind Wounds' Talent heals the healer in full, and a heal that restore
     const sheet = gm.locator(".sots-hero:not(.sots-foe)");
     const dialog = gm.locator(".sots-roll-dialog");
     const heal = async (/** @type {string} */ ability) => {
+      await toTab(sheet, "general");
       await sheet.locator(".sots-grow-row", { hasText: ability }).locator(".sots-name").click({ button: "right" });
       await dialog.locator("button[data-action=heal]").click();
       await expect(dialog).toHaveCount(1);

@@ -6,9 +6,10 @@
  */
 import { itemColor } from "./sheet/ability-groups.mjs";
 import { ownFrame } from "./style/style.mjs";
+import { isSized, sizeForFont, TALLEST } from "./window-size.mjs";
 
 /** The one switch that turns a window's editing on, by its action; it stands on the title bar, filled while on. */
-const EDITS = ["toggleLock", "editTable"];
+const EDITS = ["toggleLock", "editTable", "editCharacter"];
 
 /** Whether a window is the module's and has a frame. */
 const isOurs = (/** @type {any} */ app) => Boolean(app.hasFrame && app.options.classes.includes("sots-extras"));
@@ -33,11 +34,23 @@ export const WithPen = (Base, action) =>
     }
   };
 
-/** Asks for the corner: Foundry makes it with the frame, from both of these. */
-function askCorner(/** @type {any} */ app, /** @type {any} */ _context, /** @type {any} */ options) {
+/** Asks for the corner, which Foundry makes with the frame from both of these, and gives the window the size it opens at. */
+function askFrame(/** @type {any} */ app, /** @type {any} */ _context, /** @type {any} */ options) {
   if (!options.isFirstRender || !isOurs(app)) return;
   app.options.window.resizable = true;
   if (options.window) options.window.resizable = true;
+  const { width, height } = { ...app.position, ...options.position };
+  // a sheet that keeps a second size of its own has seen to it
+  if (!isSized(app) && typeof width === "number") sizeForFont(app, options, { width, height: height ?? "auto" });
+}
+
+/** Holds a window as tall as what is in it to the most a window opens at, until its user sizes it. */
+function holdHeight(/** @type {any} */ app, /** @type {HTMLElement} */ element) {
+  if (app.position.height !== "auto" || element.style.maxHeight) return;
+  element.style.maxHeight = TALLEST;
+  element.querySelector(":scope > .window-resize-handle")?.addEventListener("pointerdown", () => {
+    element.style.maxHeight = "none";
+  }, { once: true });
 }
 
 /** Gives a window a colour of its own. */
@@ -58,10 +71,11 @@ function raiseHead(/** @type {HTMLElement} */ element) {
 
 /** Keeps every window's frame in step with what the window shows. */
 export function registerFrame() {
-  Hooks.on(/** @type {any} */ ("preRenderApplicationV2"), askCorner);
+  Hooks.on(/** @type {any} */ ("preRenderApplicationV2"), askFrame);
   Hooks.on(/** @type {any} */ ("renderApplicationV2"), (/** @type {any} */ app) => {
     if (!isOurs(app)) return;
     const element = /** @type {HTMLElement} */ (app.element);
+    holdHeight(app, element);
     if (app instanceof foundry.applications.api.DialogV2) raiseHead(element);
     if (element.matches(".sots-ability-sheet")) colour(element, itemColor(app.document));
     for (const action of EDITS) element.querySelector(`:scope > .window-header [data-action=${action}]`)?.setAttribute("aria-pressed", String(Boolean(app.editing)));

@@ -85,7 +85,7 @@ test("an Enemy's point turns a fight against a hero, and gear does what its page
     await gm.evaluate(async (id) => {
       const { sheet } = /** @type {any} */ (game).actors.get(id);
       await sheet.render(true);
-      sheet.changeTab("abilities", "primary");
+      sheet.changeTab("general", "primary");
     }, ids.actors.hero);
     await gm.locator(".sots-extras.sheet [data-entry=e1] [data-action=allegiance][data-n='1']").click();
     await expect.poll(left).toBe(0);

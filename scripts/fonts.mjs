@@ -12,6 +12,7 @@ import { MODULE_ID } from "./sheet/pack.mjs";
 import { STYLE_HOOK, styleOf } from "./style/style.mjs";
 import { faceFor } from "./style/style-math.mjs";
 import { words } from "./text.mjs";
+import { opensAt } from "./window-size.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 const FONTS = /** @type {any} */ ("fonts");
@@ -79,7 +80,7 @@ class FontsApp extends HandlebarsApplicationMixin(ApplicationV2) {
     tag: "form",
     classes: ["sots-extras", "sots-frame", "sots-fonts"],
     window: { title: "SOTS-EXTRAS.Fonts.Title" },
-    position: { width: 500, height: "auto" },
+    position: opensAt("note"),
     form: { handler: FontsApp.#onSubmit, submitOnChange: true, closeOnSubmit: false },
   });
 

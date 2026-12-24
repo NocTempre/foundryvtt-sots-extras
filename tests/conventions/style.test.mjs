@@ -37,3 +37,16 @@ void test("only styles/frame.css styles a window's frame, and no window override
   assert.deepEqual(styles.filter((f) => f !== "styles/frame.css" && frame.test(read(f))), [], "take what a window looks like to the frame");
   assert.deepEqual(filesIn("scripts", ".mjs").filter((f) => /\b_renderFrame\(|header-control/u.test(read(f))), [], "a switch goes on the title bar through _getFrameButtons");
 });
+
+void test("one place says how large a window opens, draws its tabs, and gives it the edit pen", () => {
+  const scripts = filesIn("scripts", ".mjs");
+  const own = "scripts/window-size.mjs";
+  // the scene screen has no frame and fills whatever screen there is
+  const sizes = /\b(?:width|height): ?\d{3}/u;
+  assert.deepEqual(scripts.filter((f) => ![own, "scripts/dashboard/dashboard.mjs"].includes(f) && sizes.test(read(f))), [], `take a window's size from ${own}`);
+  const windows = scripts.flatMap((f) => [...read(f).matchAll(/static DEFAULT_OPTIONS = [\s\S]*?\n {2}\}/gu)].filter(([all]) => all.includes('"sots-extras"') && !all.includes("frame: false")).map(([all]) => ({ f, all })));
+  assert.ok(windows.length > 15, "the windows were read");
+  assert.deepEqual(windows.filter(({ all }) => !/position: (?:opensAt\(|\{ \.\.\.ASKS \})/u.test(all)).map(({ f }) => f), [], "a window says what it opens at");
+  assert.deepEqual(filesIn("templates", ".hbs").filter((f) => f !== "templates/tabs.hbs" && /data-action="tab"|role="tab|sheet-tabs/u.test(read(f))), [], "draw tabs with {{> sotsTabs}}");
+  assert.deepEqual(scripts.filter((f) => f !== "scripts/frame.mjs" && read(f).includes("_getFrameButtons")), [], "the pen comes from WithPen");
+});

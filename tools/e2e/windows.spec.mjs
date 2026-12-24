@@ -98,6 +98,7 @@ function frameOf(el) {
     contrast: (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05),
     last: buttons.at(-1)?.action,
     small: buttons.filter((b) => Math.min(b.box.width, b.box.height) < 24).map((b) => b.action),
+    most: box.width <= 1180 && box.height <= Math.ceil(innerHeight * 0.92),
     grip: grip ? Math.min(grip.width, grip.height) : 0,
     fits: box.top >= 0 && box.left >= 0 && box.bottom <= innerHeight && box.right <= innerWidth,
     repeated: el.querySelectorAll(":scope > .window-content .sots-board-head").length,
@@ -134,6 +135,7 @@ test("every window wears the one frame, in the colour of what it is about", asyn
         expect.soft(frame.takes, `${name}: its colour`).toContain(subject);
         expect.soft(frame.contrast, `${name}: the title can be read`).toBeGreaterThanOrEqual(4.5);
         expect.soft([frame.last, frame.small, frame.repeated], `${name}: close is last, every button is big enough, and the head is in the bar alone`).toEqual(["close", [], 0]);
+        expect.soft(frame.most, `${name}: it opens no larger than the most a window may`).toBe(true);
         expect.soft(frame.grip, `${name}: the corner that sizes it`).toBeGreaterThanOrEqual(TARGET);
         await gm.evaluate(([k, height]) => /** @type {any} */ (foundry).applications.instances.get(k).setPosition({ height }), /** @type {const} */ ([id, SHORT]));
         await win.screenshot({ path: `${SHOTS}/${name}-short.png` });

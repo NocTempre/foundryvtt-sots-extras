@@ -18,6 +18,7 @@ import { ABILITIES, ability } from "./abilities.mjs";
 import { addLink, dropLink } from "./homes.mjs";
 import { KeepsTyping, clearRef } from "./writes.mjs";
 import { words } from "../text.mjs";
+import { opensAt } from "../window-size.mjs";
 
 /** The item type, as Foundry names a module's own types. */
 export const ORIGIN = `${MODULE_ID}.origin`;
@@ -105,7 +106,7 @@ export async function giveOrigin(actor, def) {
 export class OriginSheet extends KeepsTyping(HandlebarsApplicationMixin(foundry.applications.sheets.ItemSheetV2)) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     classes: ["sots-extras", "sots-frame", "sots-clue", "sots-origin-sheet"],
-    position: { width: 440, height: "auto" },
+    position: opensAt("slim"),
     window: { resizable: true },
     form: { submitOnChange: true },
     actions: { openLink: OriginSheet.#onOpenLink, removeLink: OriginSheet.#onRemoveLink, addKey: OriginSheet.#onAddKey, clearRef },

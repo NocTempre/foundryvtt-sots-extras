@@ -26,10 +26,10 @@ import { CLUE } from "../adventure/clue.mjs";
 import { STAGE } from "../dashboard/dashboard.mjs";
 import { CUSTOM } from "../pick-math.mjs";
 import { onRules, paletteColor } from "../rules/table-store.mjs";
-import { sizeForFont } from "./scale.mjs";
 import { inTurn, KeepsTyping } from "./writes.mjs";
 import { whole } from "../numbers.mjs";
 import { esc } from "../text.mjs";
+import { opensAt, sizeForFont } from "../window-size.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
@@ -39,7 +39,7 @@ const LOCK = "partyLocked";
 export class PartySheet extends WithPen(KeepsTyping(HandlebarsApplicationMixin(ActorSheetV2)), "toggleLock") {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     classes: ["sots-extras", "sots-frame", "sots-party"],
-    position: { width: 760, height: 850 },
+    position: opensAt("page", "full"),
     window: { resizable: true },
     form: { submitOnChange: true },
     actions: {
@@ -115,7 +115,7 @@ export class PartySheet extends WithPen(KeepsTyping(HandlebarsApplicationMixin(A
   /** @override */
   async _preFirstRender(context, options) {
     await super._preFirstRender(context, options);
-    const { height } = sizeForFont(this, options, 760, 850) ?? { height: this.#height || this.position.height };
+    const { height } = sizeForFont(this, options, opensAt("page", "full")) ?? { height: this.#height || this.position.height };
     // opened on its factions it takes their height at once: Foundry sizes a new window after its first _onRender
     const factions = this.tabGroups.primary === "factions";
     this.#height = factions ? Number(height) : 0;

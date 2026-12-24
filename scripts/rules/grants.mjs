@@ -38,6 +38,7 @@ import { wornOff } from "./wracks.mjs";
 import { usesOf } from "./worn.mjs";
 import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
+import { WIDTHS } from "../window-size.mjs";
 
 const t = words("Grants");
 
@@ -278,7 +279,7 @@ export async function openGrants({ who = [], rows = [], reason = "", side = "" }
   let form = null;
   const got = await ask(t("Title"), content, t(side ? "Once" : "Give"), side ? { keep: t("Keep") } : {}, {
     cls: "sots-grants",
-    width: 860,
+    width: WIDTHS.wide,
     follow: (/** @type {HTMLFormElement} */ drawn) => {
       form = drawn;
       follow(drawn, heroes, whose);
@@ -634,7 +635,7 @@ export async function openShares() {
   let form = null;
   const got = await ask(t("Shares"), content, t("Keep"), {}, {
     cls: "sots-grant-shares",
-    width: 520,
+    width: WIDTHS.note,
     follow: (/** @type {HTMLFormElement} */ drawn) => {
       form = drawn;
       const sideOf = (/** @type {Event} */ e) => /** @type {Side|undefined} */ (/** @type {HTMLElement|null} */ (/** @type {HTMLElement} */ (e.target).closest("[data-grant-side]"))?.dataset.grantSide);

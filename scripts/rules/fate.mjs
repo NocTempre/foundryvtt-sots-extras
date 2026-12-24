@@ -22,6 +22,7 @@ import { messageOf, onCard, onPress, postCard } from "../chat.mjs";
 import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
 import { generalsByName } from "../sheet/abilities.mjs";
+import { WIDTHS } from "../window-size.mjs";
 
 const FATES = /** @type {const} */ (["dead", "unconscious", "captured", "other"]);
 /** @typedef {typeof FATES[number]} Fate */
@@ -171,7 +172,7 @@ async function partGhost(actor) {
 <p class="sots-soul-count" aria-live="polite"></p>${rows}
 <div class="sots-soul-locked">${lockedLine(t("Investigative"), sum("rating"), own(sum("rating"), sum("pool")))}${morale ? lockedLine(morale.name, int(morale.system.rating), own(int(morale.system.rating), int(morale.system.pool)), paletteColor("morale")) : ""}${health ? lockedLine(health.name, int(health.system.rating), pips(int(health.system.rating), "hollow"), paletteColor("health")) : ""}</div>`, t("Part"), {}, {
     cls: "sots-ghost-board",
-    width: 560,
+    width: WIDTHS.form,
     follow: (form) => {
       const count = () => {
         let gone = 0;
@@ -226,7 +227,7 @@ async function takeBody(actor, was) {
 <p class="sots-soul-count" aria-live="polite"></p>${rows}
 ${stackField({ name: "health", label: t("BodyHealth"), value: Math.max(0, int(health?.system.rating)), color: paletteColor("health") })}<p class="hint">${esc(t("BodyHint"))}</p>`, t("Do"), {}, {
     cls: "sots-ghost-board",
-    width: 560,
+    width: WIDTHS.form,
     follow: (form) => {
       const count = () => {
         let lent = 0;

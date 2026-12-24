@@ -5,7 +5,7 @@
  * Sphere entered, and every value still there after a reload, with a clean
  * console on both seats.
  */
-import { expect, test } from "./fixtures.mjs";
+import { expect, test, toTab } from "./fixtures.mjs";
 
 /**
  * Types a row's most (its rating, a track's maximum) in its X / Y, waits for it
@@ -82,7 +82,9 @@ test("phase 0: enter, roll and track a hero and a foe, and it all persists", { t
     .toBe("Duelist");
   // the most is typed; a right-click refills the row to it
   const rated = (/** @type {string} */ item) => () => gm.evaluate(([name, i]) => /** @type {any} */ (game).actors.getName(name).items.getName(i).system.rating, /** @type {const} */ ([HERO, item]));
+  await toTab(hero, "general");
   await setMost(hero.locator(".sots-grow-row", { hasText: "Warfare" }), 6, rated("Warfare"));
+  await toTab(hero, "abilities");
   await setMost(hero.locator(".sots-row", { hasText: "Taunt" }), 2, rated("Taunt"));
   await setMost(hero.locator(".sots-track", { hasText: "Health" }), 10, rated("Health"));
   await setMost(hero.locator(".sots-track", { hasText: "Morale" }), 8, rated("Morale"));
@@ -113,6 +115,7 @@ test("phase 0: enter, roll and track a hero and a foe, and it all persists", { t
   await warrior.locator(".sots-row", { has: gm.locator("[data-field=name][value='Tactics of Death']") }).locator(".sots-handle").dragTo(warrior.locator(".sots-row", { has: gm.locator("[data-field=name][value='Know Monstrosities']") }));
   await expect.poll(() => warrior.locator("[data-field=name]").evaluateAll((all) => all.map((el) => /** @type {HTMLInputElement} */ (el).value))).toEqual(["Tactics of Death", "Know Monstrosities", "Spot Frailty", "New ability"]);
   await gm.evaluate(([name, what]) => /** @type {any} */ (game).actors.getName(name).sheet.edit(what), /** @type {const} */ ([HERO, "character"]));
+  await toTab(hero, "general");
   // Allegiances start empty; a faction dropped in from the sidebar becomes a line with its link
   await expect(hero.locator(".sots-line-row")).toHaveCount(0);
   const drop = await gm.evaluateHandle((uuid) => {
@@ -191,8 +194,8 @@ test("phase 0: enter, roll and track a hero and a foe, and it all persists", { t
   await expect(hero.locator(".sots-best-line textarea").first()).toHaveValue("A line long enough that it has to wrap onto the next line of the box");
   await expect.poll(() => hero.locator(".sots-best-line textarea").first().evaluate((el) => el.getBoundingClientRect().height)).toBeGreaterThan(30);
 
-  // a Warfare test spending 2 against Difficulty 4, then a damage roll, back on the Abilities page
-  await hero.locator(".sots-tabs [data-tab=abilities]").click();
+  // a Warfare test spending 2 against Difficulty 4, then a damage roll, back on the General page
+  await hero.locator(".sots-tabs [data-tab=general]").click();
   await hero.locator(".sots-grow-row", { hasText: "Warfare" }).locator(".sots-name").click({ button: "right" });
   await answer(gm, { spend: "2", difficulty: "4" });
   await hero.locator(".sots-grow-row", { hasText: "Warfare" }).locator("[data-action=damage]").click({ button: "right" });

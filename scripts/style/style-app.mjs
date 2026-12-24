@@ -13,15 +13,13 @@ import { words } from "../text.mjs";
 import { changedKeys, groupKey, saveDraft, startingDraft, worldDraft } from "./style-draft.mjs";
 import { FACE_IDS, FONT_KINDS, PAGE, PICKS, SIZES, START, isColor, styleWarnings, wholeStyle } from "./style-math.mjs";
 import { previewHtml, previewVars } from "./style-preview.mjs";
+import { opensAt } from "../window-size.mjs";
 
 /** @typedef {import("./style-draft.mjs").Draft} Draft */
 /** @typedef {{near: string}|{read: true}} Warning */
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 const t = words("Style");
-
-const TABS = /** @type {const} */ (["colours", "paper", "shapes"]);
-/** @typedef {typeof TABS[number]} Tab */
 
 /** The palette's rows in the groups the window shows; the ability groups and the tracks stand apart. */
 const MARKS = {
@@ -35,7 +33,10 @@ const ART = /** @type {const} */ (["logo", "paper", "backdrop"]);
 /** The shapes in the order the window shows them. */
 const SHAPES = { frames: ["tint", "titles", "frame", "edge", "bend", "inside", "handle", "journals"], boxes: ["box", "cut", "banner", "corner", "line"], sizes: ["pip", "gap"] };
 
-/** The tab a value is changed on. */
+/**
+ * The tab a value is changed on.
+ * @returns {string}
+ */
 function tabOf(/** @type {string} */ key) {
   if (key.startsWith("art-") || Object.values(PAGE).some((group) => key in group)) return "paper";
   return key in START ? "shapes" : "colours";
@@ -56,9 +57,8 @@ export class StyleApp extends HandlebarsApplicationMixin(ApplicationV2) {
     id: "sots-extras-style",
     classes: ["sots-extras", "sots-frame", "sots-style"],
     window: { title: "SOTS-EXTRAS.Style.Title" },
-    position: { width: 1100, height: 708 },
+    position: opensAt("broad", "tall"),
     actions: {
-      pane: StyleApp.#onPane,
       restore: StyleApp.#onRestore,
       restoreAll: StyleApp.#onRestoreAll,
       shape: StyleApp.#onShape,
@@ -71,7 +71,8 @@ export class StyleApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   static PARTS = { main: { template: `modules/${MODULE_ID}/templates/style.hbs`, scrollable: [".sots-style-pane"] } };
 
-  #tab = /** @type {Tab} */ ("colours");
+  static TABS = { primary: { initial: "colours", tabs: ["colours", "paper", "shapes"].map((id) => ({ id, label: `SOTS-EXTRAS.Style.Tab.${id}` })) } };
+
   #draft = worldDraft();
   #start = /** @type {Draft} */ (startingDraft());
   /** Foundry gives the window its height only after it is drawn. */
@@ -126,7 +127,7 @@ export class StyleApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   #tabs() {
     const unsaved = new Set(changedKeys(this.#draft, worldDraft()).map(tabOf));
-    return TABS.map((id) => ({ id, label: t(`Tab.${id}`), on: id === this.#tab, dirty: unsaved.has(id) }));
+    return Object.values(this._prepareTabs("primary")).map((tab) => ({ ...tab, dirty: unsaved.has(tab.id) }));
   }
 
   /** @override */
@@ -235,13 +236,12 @@ export class StyleApp extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   /**
-   * @this {StyleApp}
-   * @param {PointerEvent} _event
-   * @param {HTMLElement} target
+   * Only the open page is in the window.
+   * @override
    */
-  static #onPane(_event, target) {
-    this.#tab = /** @type {Tab} */ (target.dataset.tab);
-    void this.render();
+  changeTab(/** @type {any} */ tab, /** @type {any} */ group, /** @type {any} */ options) {
+    super.changeTab(tab, group, options);
+    if (this.rendered) void this.render();
   }
 
   /**

@@ -25,6 +25,10 @@
 .sots-extras.sots-options section > header button {
   flex: none;
   width: auto;
+  border: var(--sots-extras-size-line) solid var(--sots-extras-c-ink);
+  background: none;
+  color: var(--sots-extras-c-ink);
+  font-family: var(--sots-extras-serif);
 }
 
 .sots-extras.sots-options .sots-option {

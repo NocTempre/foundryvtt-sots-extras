@@ -16,14 +16,12 @@ import { MODULE_ID } from "./pack.mjs";
 import { ask } from "./rolls.mjs";
 import { stackHtml } from "./stack.mjs";
 import { temporaryOf } from "./temporary.mjs";
-import { paletteColor } from "../rules/table-store.mjs";
+import { paletteColor, paletteIcon } from "../rules/table-store.mjs";
 import { int } from "../numbers.mjs";
 import { esc, words } from "../text.mjs";
 
 const t = words("Give");
 const RANK = "rank.";
-/** The icon of an Ancestry, whose group the table of the groups does not have. */
-const ICON = "pentacle";
 
 /** The Investigative abilities ranks may move between: the Ancestry's own, which is new, then those it opens and those with ranks. */
 function movable(/** @type {any} */ actor, /** @type {any} */ def) {
@@ -55,8 +53,8 @@ export async function dropOrigin(actor, def) {
   const trade = professionOf(actor);
   const way = (/** @type {string} */ id, /** @type {string} */ says, on = false) => `<label class="sots-give-way"><input type="radio" name="way" value="${id}" ${on ? "checked" : ""}><span><b>${esc(t(`Way.${id}`))}</b> ${esc(says)}</span></label>`;
   const own = rows[0] && !rows[0].id ? rows[0].name : "";
-  const row = (/** @type {typeof rows[number]} */ r) => `<div class="sots-give-row" style="--sots-extras-dot: ${esc(r.color)}">${iconHtml(abilityGroups().find((g) => g.name === r.group)?.icon ?? ICON)}<b>${esc(r.name)}</b>${r.barred ? `<small>${esc(t("Barred", { n: r.rating }))}</small>` : ""}${stackHtml({ name: r.name, label: t("Ranks", { name: r.name }), value: r.barred ? 0 : r.rating, max: r.barred ? 0 : CIRCLES.investigative, input: `name="${RANK}${esc(r.id)}"`, pile: "disabled" })}</div>`;
-  const got = await ask(t("Title"), `${boardHead({ name: def.name, who: trade ? t("Who", { name: actor.name, trade }) : actor.name, icon: ICON, color: paletteColor("ancestry") })}
+  const row = (/** @type {typeof rows[number]} */ r) => `<div class="sots-give-row" style="--sots-extras-dot: ${esc(r.color)}">${iconHtml(abilityGroups().find((g) => g.name === r.group)?.icon ?? paletteIcon("ancestry"))}<b>${esc(r.name)}</b>${r.barred ? `<small>${esc(t("Barred", { n: r.rating }))}</small>` : ""}${stackHtml({ name: r.name, label: t("Ranks", { name: r.name }), value: r.barred ? 0 : r.rating, max: r.barred ? 0 : CIRCLES.investigative, input: `name="${RANK}${esc(r.id)}"`, pile: "disabled" })}</div>`;
+  const got = await ask(t("Title"), `${boardHead({ name: def.name, who: trade ? t("Who", { name: actor.name, trade }) : actor.name, icon: paletteIcon("ancestry"), color: paletteColor("ancestry") })}
     <div style="--sots-extras-dot: ${esc(paletteColor("ancestry"))}">${way("begin", t("Begin"))}${way("play", t(trade ? "Play" : "PlayNone", { name: actor.name, trade, own }), true)}
     <fieldset class="sots-give-ranks"><legend>${esc(t("Move"))}</legend><p aria-live="polite" data-left></p>${rows.map(row).join("")}</fieldset></div>`, t("Give"), {}, {
     cls: "sots-give",

@@ -97,7 +97,7 @@ test("articles are chosen, checked and written, and what is only to read stands 
     await gm.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-importer").close());
 
     // the Ancestry, made by hand and given to a hero of the GM's with the ability of its own
-    const { create, open, type, drop } = hands(gm);
+    const { clear, create, open, type, drop } = hands(gm);
     const brought = await originOf(gm);
     expect(brought.abilities).toHaveLength(PRINTED + 1);
     const hero = made.find((/** @type {any} */ a) => a.type === "pc");
@@ -111,6 +111,7 @@ test("articles are chosen, checked and written, and what is only to read stands 
     const origin = await create("items", COPY, "sots-extras.origin");
     await design(hands(gm), await open(origin), brought);
     await expect.poll(async () => differences(await look(gm, brought.uuid), await look(gm, origin))).toEqual([]);
+    await clear();
     // a hero may have one while the optional rule is on
     await gm.evaluate(() => /** @type {any} */ (game).settings.set("sots-extras", "ancestries", true));
 

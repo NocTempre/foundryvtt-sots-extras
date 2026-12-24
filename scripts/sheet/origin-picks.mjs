@@ -18,10 +18,10 @@ const t = words("Walk");
 /** The book whose import brings the text of the printed Professions. */
 const PRINTED = "core";
 
-/** The origins of a kind in a compendium, by its index. */
+/** The origins of a kind in a compendium, by its index, in the compendium's own order. */
 async function inPack(/** @type {any} */ pack, /** @type {string} */ kind) {
   const index = await pack.getIndex({ fields: ["system.kind", "system.abilities", `flags.${MODULE_ID}.import.book`] });
-  return [...index].filter((e) => e.type === ORIGIN && e.system?.kind === kind).map((e) => ({ name: String(e.name), uuid: String(pack.getUuid(e._id)), group: String(pack.title), abilities: [...(e.system.abilities ?? [])], book: String(e.flags?.[MODULE_ID]?.import?.book ?? "") }));
+  return [...index].filter((e) => e.type === ORIGIN && e.system?.kind === kind).toSorted((a, b) => (a.sort ?? 0) - (b.sort ?? 0)).map((e) => ({ name: String(e.name), uuid: String(pack.getUuid(e._id)), group: String(pack.title), abilities: [...(e.system.abilities ?? [])], book: String(e.flags?.[MODULE_ID]?.import?.book ?? "") }));
 }
 
 const byName = (/** @type {Choice} */ a, /** @type {Choice} */ b) => a.name.localeCompare(b.name, game.i18n?.lang);

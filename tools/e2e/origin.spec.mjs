@@ -115,7 +115,10 @@ test("an Ancestry is designed from another's pieces, and comes with an ability o
       expect(Number(box?.y) + Number(box?.height)).toBeLessThanOrEqual(768);
       const save = await form.locator("button[type=submit]").boundingBox();
       expect(Number(save?.y) + Number(save?.height)).toBeLessThanOrEqual(Number(box?.y) + Number(box?.height));
-      const wide = await form.locator(".sots-design-columns > *").evaluateAll((els) => els.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.classList.value));
+      const columns = form.locator(".window-content > :not(.sots-design-foot)");
+      const tops = await columns.evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)));
+      expect(tops, "the three stand side by side").toEqual([tops[0], tops[0], tops[0]]);
+      const wide = await columns.evaluateAll((els) => els.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.classList.value));
       expect(wide, "nothing runs out of its column").toEqual([]);
       await form.screenshot({ path: `${SHOTS}/1-designer-${font}.png` });
     }

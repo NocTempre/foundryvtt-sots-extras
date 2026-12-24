@@ -3,14 +3,7 @@
   container-type: inline-size;
 }
 
-.sots-extras.sots-design .sots-design-columns {
-  display: grid;
-  flex: 1;
-  grid-template-columns: 15rem minmax(0, 1fr) 19rem;
-  min-height: 0;
-}
-
-.sots-extras.sots-design .sots-design-columns > * {
+.sots-extras.sots-design :is(.sots-design-rules, .sots-design-made, .sots-design-shelf) {
   display: flex;
   flex-direction: column;
   gap: var(--sots-extras-space-6);
@@ -19,7 +12,7 @@
   overflow-y: auto;
 }
 
-.sots-extras.sots-design .sots-design-columns > * + * {
+.sots-extras.sots-design :is(.sots-design-made, .sots-design-shelf) {
   border-left: var(--sots-extras-size-line-thin) solid var(--sots-extras-c-desk-line);
 }
 
@@ -38,6 +31,7 @@
   justify-content: space-between;
   margin: var(--sots-extras-space-6) 0 0;
   border-bottom: var(--sots-extras-size-line) solid var(--sots-extras-dot);
+  color: var(--sots-extras-c-ink);
   font-family: var(--sots-extras-serif);
   font-size: var(--sots-extras-text-16);
   font-weight: 700;
@@ -51,9 +45,7 @@
 }
 
 .sots-extras.sots-design input:not([type="checkbox"]),
-
 .sots-extras.sots-design select,
-
 .sots-extras.sots-design textarea {
   min-width: 0;
   min-height: 1.75rem;
@@ -83,7 +75,7 @@
   text-align: center;
 }
 
-.sots-extras.sots-design button {
+.sots-extras.sots-design :where(.sots-design-rules, .sots-design-made, .sots-design-shelf, .sots-design-foot) button {
   width: auto;
   height: auto;
   min-width: 1.5rem;
@@ -98,9 +90,7 @@
 }
 
 .sots-extras.sots-design h4 button,
-
 .sots-extras.sots-design .sots-design-piece button,
-
 .sots-extras.sots-design .sots-design-link button {
   padding: 0 var(--sots-extras-space-4);
   border: 0;
@@ -142,7 +132,6 @@
 }
 
 .sots-extras.sots-design .sots-design-check small,
-
 .sots-extras.sots-design .sots-design-offer small {
   display: block;
   color: var(--sots-extras-c-quiet);
@@ -155,6 +144,10 @@
 }
 
 /* what it brings */
+.sots-extras.sots-design .sots-design-made > * {
+  flex: none;
+}
+
 .sots-extras.sots-design .sots-design-name {
   display: flex;
   gap: var(--sots-extras-space-8);
@@ -183,7 +176,6 @@
 }
 
 .sots-extras.sots-design .sots-design-links,
-
 .sots-extras.sots-design .sots-design-limits {
   display: flex;
   flex-wrap: wrap;
@@ -209,7 +201,6 @@
 }
 
 .sots-extras.sots-design .sots-design-handle,
-
 .sots-extras.sots-design .sots-design-drag {
   cursor: grab;
 }
@@ -231,9 +222,7 @@
 }
 
 .sots-extras.sots-design .sots-design-piece label,
-
 .sots-extras.sots-design .sots-design-piece a,
-
 .sots-extras.sots-design .sots-design-piece .sots-design-handle {
   flex: none;
   min-height: 1.75rem;
@@ -242,7 +231,16 @@
 }
 
 .sots-extras.sots-design .sots-design-piece select {
-  flex: 0 1 8rem;
+  flex: 1 1 11rem;
+}
+
+/* a swap names two abilities, whole, on a line of their own */
+.sots-extras.sots-design .sots-design-piece[data-is="swap"] {
+  flex-wrap: wrap;
+}
+
+.sots-extras.sots-design .sots-design-piece[data-is="swap"] textarea {
+  flex-basis: 70%;
 }
 
 .sots-extras.sots-design .sots-design-piece a {
@@ -284,6 +282,10 @@
   display: none;
 }
 
+.sots-extras.sots-design .sots-design-offer button {
+  flex: none;
+}
+
 .sots-extras.sots-design .sots-design-offer.is-in button {
   background: var(--sots-extras-c-ink);
   color: var(--sots-extras-c-cream);
@@ -296,7 +298,7 @@
 /* what can be done with it, always in view */
 .sots-extras.sots-design .sots-design-foot {
   display: flex;
-  flex: none;
+  grid-column: 1 / -1;
   gap: var(--sots-extras-space-10);
   align-items: center;
   justify-content: flex-end;
@@ -319,17 +321,18 @@
 
 /* narrowed, the three stand under one another and scroll as one page */
 @container (max-width: 56rem) {
-  .sots-extras.sots-design .sots-design-columns {
-    display: block;
-    overflow-y: auto;
-  }
-
-  .sots-extras.sots-design .sots-design-columns > * {
+  .sots-extras.sots-design :is(.sots-design-rules, .sots-design-made, .sots-design-shelf) {
     overflow: visible;
   }
 
-  .sots-extras.sots-design .sots-design-columns > * + * {
+  .sots-extras.sots-design :is(.sots-design-made, .sots-design-shelf) {
     border-left: 0;
+  }
+
+  .sots-extras.sots-design .sots-design-foot {
+    position: sticky;
+    bottom: 0;
+    background: var(--sots-extras-paper);
   }
 }
 

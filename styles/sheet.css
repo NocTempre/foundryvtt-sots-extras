@@ -21,6 +21,7 @@
 .sots-extras.sots-dressed,
 .sots-extras.sots-ability-sheet,
 .sots-extras.sots-design,
+.sots-extras.sots-options,
 .sots-extras.sots-official,
 .sots-extras.sots-ranks,
 .sots-extras.sots-pursuit {
@@ -270,6 +271,7 @@
 }
 
 .sots-extras.sots-ability-sheet label input[type="checkbox"],
+.sots-extras.sots-design .sots-design-foot input[type="checkbox"],
 .sots-extras.sots-hero .sots-truename input[type="checkbox"],
 .sots-extras.sots-hero .sots-per-hero input[type="checkbox"],
 .sots-extras.sots-official .sots-official-body input[type="checkbox"],
@@ -284,11 +286,13 @@
 }
 
 .sots-extras.sots-ability-sheet label input[type="checkbox"]::before,
+.sots-extras.sots-design .sots-design-foot input[type="checkbox"]::before,
 .sots-extras.sots-hero .sots-truename input[type="checkbox"]::before,
 .sots-extras.sots-hero .sots-per-hero input[type="checkbox"]::before,
 .sots-extras.sots-official .sots-official-body input[type="checkbox"]::before,
 .sots-extras.sots-walk .sots-walk-fields input[type="checkbox"]::before,
 .sots-extras.sots-ability-sheet label input[type="checkbox"]::after,
+.sots-extras.sots-design .sots-design-foot input[type="checkbox"]::after,
 .sots-extras.sots-hero .sots-truename input[type="checkbox"]::after,
 .sots-extras.sots-hero .sots-per-hero input[type="checkbox"]::after,
 .sots-extras.sots-official .sots-official-body input[type="checkbox"]::after,
@@ -297,6 +301,7 @@
 }
 
 .sots-extras.sots-ability-sheet label input[type="checkbox"]:checked,
+.sots-extras.sots-design .sots-design-foot input[type="checkbox"]:checked,
 .sots-extras.sots-hero .sots-truename input[type="checkbox"]:checked,
 .sots-extras.sots-hero .sots-per-hero input[type="checkbox"]:checked,
 .sots-extras.sots-official .sots-official-body input[type="checkbox"]:checked,

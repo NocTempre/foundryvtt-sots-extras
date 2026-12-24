@@ -1465,7 +1465,7 @@ export async function putHero(reg, key, plan, keeper, kin = null, art = []) {
       book: rating,
       firm: true,
       read: (s) => s.items.find(isIt)?.system.rating ?? "",
-      ...(have ? { items: [{ "_id": have.id, "system.rating": rating }] } : { make: () => actor.createEmbeddedDocuments("Item", [{ ...(kin ? /** @type {any} */ (game.items)?.fromCompendium(kin.ability) : {}), type: "investigativeAbility", name, system: { categoryId: game.i18n?.localize("SOTS-EXTRAS.Sheet.Ancestry"), rating, pool: rating, min: 0, max: CIRCLES.investigative, ...(kin ? { notes: kin.ability.system.notes } : {}) }, flags: { [MODULE_ID]: { imported: "ancestry" } } }]) }),
+      ...(have ? { items: [{ "_id": have.id, "system.rating": rating }] } : { make: () => actor.createEmbeddedDocuments("Item", [{ ...(kin ? /** @type {any} */ (game.items)?.fromCompendium(kin.ability) : {}), type: "investigativeAbility", name, system: { categoryId: game.i18n?.localize("SOTS-EXTRAS.Sheet.Ancestry"), rating, pool: rating, min: 0, max: CIRCLES.investigative, ...(kin ? { notes: kin.ability.system.notes } : {}) }, flags: { [MODULE_ID]: { imported: "ancestry", ...(kin ? { source: kin.ability.uuid } : {}) } } }]) }),
     });
   }
   // gear and weapons, each known by the book's words for it: one on the sheet stays as the

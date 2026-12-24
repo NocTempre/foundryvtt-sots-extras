@@ -7,6 +7,7 @@
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { books, ImporterApp } from "../importer/importer.mjs";
 import { listOf, words } from "../text.mjs";
+import { opensAt } from "../window-size.mjs";
 import { FROM, journalOf, OPTION_HOOK, optionOn } from "./options.mjs";
 import { itemsFor, readItems } from "./option-items.mjs";
 
@@ -59,7 +60,7 @@ class OptionsApp extends HandlebarsApplicationMixin(ApplicationV2) {
     id: ID,
     classes: ["sots-extras", "sots-frame", "sots-options"],
     window: { title: "SOTS-EXTRAS.Options.Title", icon: "fa-solid fa-toggle-on", resizable: true },
-    position: { width: 1000, height: "auto" },
+    position: opensAt("wide"),
     actions: { importIt: OptionsApp.#onImport, readIt: OptionsApp.#onRead },
   });
 

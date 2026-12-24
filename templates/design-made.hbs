@@ -10,7 +10,7 @@
   <h4>{{localize "SOTS-EXTRAS.Design.Abilities"}} <small>{{localize "SOTS-EXTRAS.Design.Stands"}}</small></h4>
   {{#if own}}
   <div class="sots-design-grant" data-own>
-    {{sotsIcon group=own.group}}
+    {{sotsIcon palette="ancestry"}}
     <input type="text" name="own.name" value="{{own.name}}" placeholder="{{own.hint}}" aria-label="{{localize 'SOTS-EXTRAS.Design.Own'}}" {{#unless editable}}disabled{{/unless}}>
     <textarea rows="1" name="own.stands" aria-label="{{localize 'SOTS-EXTRAS.Design.StandsFor' name=own.hint}}" {{#unless editable}}disabled{{/unless}}>{{own.stands}}</textarea>
   </div>

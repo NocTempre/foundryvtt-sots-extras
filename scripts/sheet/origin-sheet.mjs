@@ -19,6 +19,7 @@ import { itemsFor, readItems } from "../rules/option-items.mjs";
 import { rulesValues } from "../rules/rules.mjs";
 import { paletteColor } from "../rules/table-store.mjs";
 import { esc, listOf, words } from "../text.mjs";
+import { opensAt } from "../window-size.mjs";
 
 /** @typedef {import("./origin-math.mjs").Draft} Draft */
 /** @typedef {import("./origin-math.mjs").Offer} Offer */
@@ -86,7 +87,7 @@ function saysOf(/** @type {Offer} */ { is, text, abilities }) {
 export class OriginSheet extends KeepsTyping(HandlebarsApplicationMixin(foundry.applications.sheets.ItemSheetV2)) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     classes: ["sots-extras", "sots-frame", "sots-design"],
-    position: { width: 1120, height: 690 },
+    position: opensAt("broad", "tall"),
     window: { resizable: true, icon: "fa-solid fa-compass-drafting" },
     form: { handler: OriginSheet.#onSave, submitOnChange: false, closeOnSubmit: false },
     actions: {
@@ -101,9 +102,9 @@ export class OriginSheet extends KeepsTyping(HandlebarsApplicationMixin(foundry.
   });
 
   static PARTS = /** @type {any} */ ({
-    rules: { template: `modules/${MODULE_ID}/templates/design-rules.hbs`, container: { id: "columns", classes: ["sots-design-columns"] }, scrollable: [""] },
-    made: { template: `modules/${MODULE_ID}/templates/design-made.hbs`, container: { id: "columns", classes: ["sots-design-columns"] }, scrollable: [""] },
-    shelf: { template: `modules/${MODULE_ID}/templates/design-shelf.hbs`, container: { id: "columns", classes: ["sots-design-columns"] }, scrollable: [".sots-design-offers"] },
+    rules: { template: `modules/${MODULE_ID}/templates/design-rules.hbs`, scrollable: [""] },
+    made: { template: `modules/${MODULE_ID}/templates/design-made.hbs`, scrollable: [""] },
+    shelf: { template: `modules/${MODULE_ID}/templates/design-shelf.hbs`, scrollable: [".sots-design-offers"] },
     foot: { template: `modules/${MODULE_ID}/templates/design-foot.hbs` },
   });
 
@@ -127,7 +128,14 @@ export class OriginSheet extends KeepsTyping(HandlebarsApplicationMixin(foundry.
 
   /** @override */
   get title() {
-    return t(`Title.${/** @type {any} */ (this.document).system.kind}`);
+    return t(`Title.${(this.#draft ?? /** @type {any} */ (this.document).system).kind}`);
+  }
+
+  /** @override */
+  _configureRenderOptions(/** @type {any} */ options) {
+    super._configureRenderOptions(options);
+    // the window is called after its kind, which may change while it is open
+    options.window = Object.assign(options.window ?? {}, { title: this.title });
   }
 
   /** Whether it stands in a compendium, where it is an example to copy. */
@@ -253,6 +261,13 @@ export class OriginSheet extends KeepsTyping(HandlebarsApplicationMixin(foundry.
   /** Whether an offer's words hold what is looked for. */
   #finds(/** @type {string} */ says) {
     return says.toLocaleLowerCase().includes(this.#show.find.trim().toLocaleLowerCase());
+  }
+
+  /** @override */
+  async _onRender(/** @type {any} */ context, /** @type {any} */ options) {
+    await super._onRender(context, options);
+    // the frame takes the colour of an Ancestry
+    this.element.classList.toggle("is-ancestry", this.#now.kind === "ancestry");
   }
 
   /** @override */

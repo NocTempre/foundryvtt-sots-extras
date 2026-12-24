@@ -164,9 +164,9 @@ export class HeroWalk extends WithPen(KeepsTyping(HandlebarsApplicationMixin(App
     return this.#editing;
   }
 
-  /** The pen is always made; it shows on the steps it does something for. */
+  /** The pen is for whoever may design; it shows on the steps it does something for. */
   get mayEdit() {
-    return true;
+    return mayDesign();
   }
 
   /** @returns {any} the hero walked, or null */

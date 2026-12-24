@@ -30,10 +30,15 @@ Free to install and play. The source is public to read, not open source: see
 - **Tools for the GM**: contests, chases and races, falls, fire and cold, poisons
   and diseases, travel montages, the spirit world, and one window for what a rest
   or the end of an adventure gives the party.
-- **An importer** that reads your own PDFs of the core book and of the free
-  adventure *Losing Face*, either one or both: rules values and tables, heroes
-  and foes, scenes and clues, gear, Spheres, and journals of the books' text and
-  art. Everything it fills in can also be typed by hand.
+- **An importer** that reads your own PDFs of the core book and of three books
+  of adventures, in any combination, and the free articles online: rules values
+  and tables, heroes and foes, scenes and clues, gear, Spheres, maps, and
+  journals of the books' text and art. Everything it fills in can also be typed
+  by hand.
+- **Official character sheets**: a hero is saved on your own blank sheet, and a
+  filled-in sheet is read back.
+- **One look, yours to set**: colours, icons, paper, shapes and fonts in the
+  GM's Style window.
 - **The GUMSHOE system set up for the game**: a preset and a sheet theme,
   applied the first time a GM loads the world. To change it, pick another
   preset in the GUMSHOE system settings; the module won't override that.
@@ -65,8 +70,8 @@ your world. Do not share or upload compendia built from your book.
   [articles, adventure seeds and playtest rules](https://pelgranepress.com/category/products/swords-of-the-serpentine/)
   for the game.
 
-The importer reads *Losing Face* and the core book. It lists the others too,
-stamped Coming Soon, each with a link to buy it.
+The importer reads all of these, each on its own or together. A foe that an
+adventure only names waits blank until the core book is imported.
 
 ## Install
 
@@ -92,4 +97,4 @@ Updates arrive through **Add-on Modules**, **Update All**.
 
 - Foundry VTT 14
 - The GUMSHOE system (`investigator`) 10.133 or later
-- For importing only: your own PDF of *Losing Face*, the core book, or both
+- For importing only: your own PDF of any of the books above

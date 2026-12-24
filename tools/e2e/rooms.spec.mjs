@@ -22,7 +22,7 @@ test("a map has a menu of its rooms, and a path that waits for its clue", { tag:
   const lead = (/** @type {string} */ name) => menu.locator(".sots-room-lead", { hasText: name });
   const told = () => player.evaluate(() => {
     const r = /** @type {any} */ (game).settings.get("sots-extras", "stage").rooms;
-    return r && { here: r.list.find((/** @type {any} */ x) => x.id === r.here)?.name ?? "", names: r.list.map((/** @type {any} */ x) => x.name), ways: r.ways.length };
+    return !r ? null : { here: r.list.find((/** @type {any} */ x) => x.id === r.here)?.name ?? "", names: r.list.map((/** @type {any} */ x) => x.name), ways: r.ways.length };
   });
   try {
     await clearMade(gm, NAME);

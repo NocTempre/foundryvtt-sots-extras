@@ -257,10 +257,13 @@ test("a battle runs between two pools, with a lead and points that come back", {
     });
     for (const [who, side] of [["Made-up barges", "a"], ["Made-up raiders", "b"]]) {
       const pair = app.locator(".sots-pursuit-caught .sots-pursuit-pair", { hasText: who });
-      if (await pair.count()) {
-        await pair.click();
-        await app.locator(`[data-action=place][data-to=${side}]`).click();
-      }
+      const put = app.locator(".sots-pursuit-who", { hasText: who });
+      await (await pair.count() ? pair : put.locator("[data-action=pick]")).click();
+      await expect(app.locator(".sots-pursuit-say b")).toHaveText(who);
+      // whoever stands there already is offered the other side alone
+      const place = app.locator(`[data-action=place][data-to=${side}]`);
+      if (await place.count()) await place.click();
+      await expect(app.locator(`.sots-pursuit-list[data-side=${side}] .sots-pursuit-who`, { hasText: who })).toBeVisible();
     }
     await app.locator("select[data-pools=a]").selectOption("empty");
     await app.locator("select[data-pools=b]").selectOption("lead");

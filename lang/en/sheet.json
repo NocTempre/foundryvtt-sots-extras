@@ -604,9 +604,7 @@
       "Size": "Size",
       "Use": "Use this",
       "AllKinds": "All kinds",
-      "Pick": "Pick from your art",
       "Scene": "Scene: {name}",
-      "Reload": "The backdrop shows after the next reload.",
       "Kind": {
         "cover": "Covers",
         "handout": "Scenes",

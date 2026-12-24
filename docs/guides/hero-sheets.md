@@ -38,9 +38,8 @@ It ends by itself when its time is up, or press the cross beside it.
 
 ## Shrink a hero sheet
 
-The small view keeps what a hero needs in play: Health and Morale, the
-Investigative abilities on the left, and the General abilities on the right with
-their open Talents. The same view stands over the hotbar while your hero's token
+The small view keeps what a hero needs in play: Health, Morale, and abilities
+with their open Talents. It also stands over the hotbar while your hero's token
 is selected.
 
 1. Open the **Actors** sidebar tab. Press **Example hero**.

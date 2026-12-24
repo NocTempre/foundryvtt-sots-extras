@@ -54,12 +54,16 @@ function plain(/** @type {string} */ html) {
 /** A table's results in the order of their ranges. */
 const inOrder = (/** @type {any} */ doc) => [...doc.results.contents].sort((a, b) => (a.range?.[0] ?? 0) - (b.range?.[0] ?? 0));
 
-/** A result's row; a cell left blank holds nothing, as in any other table. */
-const rowIn = (/** @type {any} */ result, /** @type {{name: string, text: string}} */ at) => ({
-  ...result.flags?.[MODULE_ID]?.row,
-  ...(at.name ? { [at.name]: String(result.name ?? "") || null } : {}),
-  ...(at.text ? { [at.text]: plain(String(result.description ?? "")) || null } : {}),
-});
+/** A result's row, its cells in the columns' order; one left blank holds nothing, as in any other table. */
+function rowIn(/** @type {any} */ result, /** @type {TableSpec} */ spec) {
+  const at = native(spec);
+  const cells = {
+    ...result.flags?.[MODULE_ID]?.row,
+    ...(at.name ? { [at.name]: String(result.name ?? "") || null } : {}),
+    ...(at.text ? { [at.text]: plain(String(result.description ?? "")) || null } : {}),
+  };
+  return Object.fromEntries(columnsOf(spec).filter((c) => c.key in cells).map((c) => [c.key, cells[c.key]]));
+}
 
 /**
  * A Rollable Table's rows as they are kept, blank ones too.
@@ -68,8 +72,7 @@ const rowIn = (/** @type {any} */ result, /** @type {{name: string, text: string
  * @returns {Row[]}
  */
 export function rowsIn(doc, spec) {
-  const at = native(spec);
-  return inOrder(doc).map((r) => rowIn(r, at));
+  return inOrder(doc).map((r) => rowIn(r, spec));
 }
 
 /** A row as a result's data; every cell is named, so a changed row leaves nothing of the one before. */

@@ -26,7 +26,7 @@
   text-shadow: none;
 }
 
-.sots-extras.sots-frame .sots-table td input,
+.sots-extras.sots-frame .sots-table td input:not([type="checkbox"]),
 .sots-extras.sots-frame .sots-table td select,
 .sots-extras.sots-frame .sots-table td textarea {
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink-soft);

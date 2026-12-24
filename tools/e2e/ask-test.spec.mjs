@@ -125,6 +125,8 @@ test("a reference's row asks some or all of the heroes for a test", async ({ gm,
     await expect(face(2).locator("input")).not.toBeChecked();
     await board.locator("[data-who-all]").click();
     await expect(face(2).locator("input")).toBeChecked();
+    // the row's hint fades as the board opens
+    await expect(gm.locator("#tooltip")).toBeHidden();
     await board.screenshot({ path: `${SHOTS}/board.png` });
     await face(0).click();
     await board.locator("button[data-action=ok]").click();
@@ -161,7 +163,11 @@ test("a reference's row asks some or all of the heroes for a test", async ({ gm,
     await board.locator("button[data-action=ok]").click();
     await expect(card(player).locator(".sots-ask-says")).toContainText("4");
 
-    // one leads for the rest: a single hero is picked, and the call for help goes out
+    // one leads for the rest: the hero with the most points left is picked, and the call for help goes out
+    await gm.evaluate(async (hero) => {
+      const pc = /** @type {any} */ (game).actors.get(hero);
+      await pc.items.getName("Athletics").update({ "system.pool": 8 });
+    }, ids[1]);
     await setRules({ ...(await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "rules"))), piggyback: 2, helpLost: 1 });
     await sheet(gm).locator("tbody tr").first().click();
     await board.locator("[data-switch=one]").click();

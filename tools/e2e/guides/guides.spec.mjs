@@ -13,6 +13,8 @@ test("importer: open the importer", async ({ gm }) => {
 });
 
 test("rules values: type in a table", async ({ gm }) => {
+  // the factions start as every Allegiance the world has imported, by the book's names
+  await gm.evaluate(() => /** @type {any} */ (game).settings.set("sots-extras", "rules", { tables: { factions: [] } }));
   await walkGuide(gm, "rules-values", "type-in-a-table");
   await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "rules").tables?.fees)).toMatchObject([{ name: "Example", cost: 4 }]);
 });

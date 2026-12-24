@@ -76,3 +76,8 @@ test("the foes a beat prints fight together, and a scene's others in a fight of 
   const [scene] = read([[1, "Part 1", { is: "scene", n: 1, foes: ["foe9"] }], [2, "Hall", { is: "beat" }], [2, "Ogre", { is: "foe", foe: "foe1" }], [0, "Not the beat's."], [2, "Rats", { is: "foe", foe: "foe2" }]]);
   assert.deepEqual(scene.fights, [{ title: "Hall", foes: ["foe1", "foe2"] }, { title: "Part 1", foes: ["foe9"] }]);
 });
+
+test("a clue keeps whom it is for and what finding it does, and a name loses the dash before it", () => {
+  const clue = clueOf("Enemies -Bakers' Guild: Warm bread costs 1 d6.", { finders: [at("name", [1, 2])], text: at("text", [3, -1]), meant: ["hero2"], costs: { morale: at("name", [6, 7]) } });
+  assert.deepEqual([clue.allegiances, clue.meant, clue.costs], [["Bakers' Guild"], ["hero2"], { health: "", morale: "1d6" }]);
+});

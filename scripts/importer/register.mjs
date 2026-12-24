@@ -6,12 +6,14 @@
  * found by its place on the page, never by what it says.
  */
 
+import { CIRCLES } from "../sheet/layout.mjs";
+
 export const SCHEMA = "sots-register/2";
 
 /** @typedef {{x: number, y: number, w: number, h: number, str: string}} Run a text run, in points from the page's top left; y is the baseline */
 /** @typedef {{x0: number, y0: number, x1: number, y1: number}} Box */
 /** @typedef {number|[number, number]|[number, number][]} Words which words of a place, from 0: one, the first and last of a stretch, or several stretches; -1 is the last */
-/** @typedef {{op: "text"|"name"|"number"|"flag"|"pick"|"mark"|"bullets"|"dots", page?: number, box?: Box, boxes?: (Box & {page?: number})[], word?: Words, signed?: boolean, whole?: boolean, key?: string|number, text?: string}} Op whole: a hyphen that ends a line is the page's, not the word's, as in a narrow column */
+/** @typedef {{op: "text"|"name"|"number"|"flag"|"pick"|"mark"|"bullets"|"dots"|"rings"|"ring", page?: number, box?: Box, boxes?: (Box & {page?: number})[], word?: Words, signed?: boolean, whole?: boolean, key?: string|number, text?: string, of?: number}} Op of: how many rings stand in the box, side by side; whole: a hyphen that ends a line is the page's, not the word's, as in a narrow column */
 /** @typedef {{page: number, x?: number, y?: number}} Spot where the first run of a heading or paragraph starts */
 /** @typedef {{width: number, height: number, data: Uint8ClampedArray, scale: number}} Picture a page drawn at `scale` pixels a point, RGBA */
 
@@ -19,6 +21,11 @@ export const SCHEMA = "sots-register/2";
 const INK = 90;
 /** The narrowest dark span, in points, that is a filled dot and not a line or a letter stroke. */
 const DOT = 4;
+
+/** A pixel this dark in every channel is a pencil's or a brush's shade. */
+const SHADE = 110;
+/** The share of a ring's own part of the row that is shaded once it is filled in by hand; a ring left open is its outline alone. */
+const FILLED = 0.22;
 
 /** How far a run may stand from where it was measured, in points. */
 const NEAR = 2;
@@ -151,6 +158,37 @@ export function countDots(picture, box) {
 }
 
 /**
+ * How much of each ring in a row is shaded: the box cut in as many equal parts as it holds rings.
+ * @param {Picture} picture
+ * @param {Box} box
+ * @param {number} of how many rings
+ * @returns {number[]} a share of each part, from 0 to 1
+ */
+export function shades({ width, height, data, scale }, box, of) {
+  const px = (/** @type {number} */ v, /** @type {number} */ most) => Math.max(0, Math.min(most, Math.round(v * scale)));
+  const [y0, y1] = [px(box.y0, height), px(box.y1, height)];
+  const edge = (/** @type {number} */ i) => px(box.x0 + ((box.x1 - box.x0) * i) / of, width);
+  return Array.from({ length: of }, (_, n) => {
+    const [x0, x1] = [edge(n), edge(n + 1)];
+    let dark = 0;
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+      const i = (y * width + x) * 4;
+      if (data[i] < SHADE && data[i + 1] < SHADE && data[i + 2] < SHADE) dark++;
+    }
+    return dark / Math.max(1, (x1 - x0) * (y1 - y0));
+  });
+}
+
+/**
+ * Where a track is marked, from its lowest number: the ring shaded the most; none where no ring is filled.
+ * @param {number[]} rings
+ */
+function markedRing(rings) {
+  const most = Math.max(...rings);
+  return most > FILLED ? CIRCLES.trackMin + rings.indexOf(most) : null;
+}
+
+/**
  * The number printed nearest a mark (a ring drawn round a track's value, read
  * as text), on the mark's own line.
  * @param {Run[]} runs
@@ -237,7 +275,7 @@ export function numberIn(text, signed = false) {
  * ink. A miss is `null`, never a default.
  * @param {Op} op
  * @param {Run[]} runs
- * @param {Picture} [picture] needed by `dots` only
+ * @param {Picture} [picture] needed by the ops that look at ink only
  * @param {string} [own] the text of the paragraph the op's row stands at, read where the op has no box
  * @param {(page: number) => Run[]} [pageOf] another page's runs, for a text that runs on over the page
  * @returns {string|number|boolean|string[]|null}
@@ -249,6 +287,11 @@ export function runOp(op, runs, picture, own = "", pageOf = () => runs) {
     return items.length ? items : null;
   }
   if (op.op === "dots") return picture && op.box ? countDots(picture, op.box) : null;
+  if (op.op === "rings" || op.op === "ring") {
+    if (!picture || !op.box || !op.of) return null;
+    const rings = shades(picture, op.box, op.of);
+    return op.op === "ring" ? markedRing(rings) : rings.filter((x) => x > FILLED).length;
+  }
   if (op.op === "mark") return op.box ? marked(runs, op.box, String(op.text)) : null;
   const lines = boxes.length ? boxes.flatMap((box) => linesIn(box.page === undefined ? runs : pageOf(box.page), box)) : [own];
   const text = op.whole ? lines.join("\n").replace(/(\p{L})-\n(?=\p{Ll})/gu, "$1") : lines.join("\n");

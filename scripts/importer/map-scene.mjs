@@ -38,6 +38,8 @@ export async function writeMap(map, journal, notes, keeper) {
     grid: { type: CONST.GRID_TYPES.GRIDLESS },
     tokenVision: false,
     navigation: false,
+    // or Foundry makes it the one in play, in a world that has none in play
+    active: false,
     ownership: { default: 0 },
     journal: journal.id,
     flags: { [MODULE_ID]: { import: { id, book } } },

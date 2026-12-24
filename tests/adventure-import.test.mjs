@@ -152,6 +152,12 @@ test("text back at the margin under a bullet's own wrapped lines is a paragraph 
   ];
   assert.deepEqual(flowOf({ 1: page }, FLOW).map((b) => [b.text, Boolean(b.bullet)]), [["The dust on the cart is the kind that gathers where stone is cut", true], ["The carter works for the mason, who owes the guild money.", false]]);
 });
+test("a lone bullet belongs to the right column its text starts in", () => {
+  const run = (/** @type {number} */ x, /** @type {number} */ y, /** @type {string} */ str) => ({ x, y, w: str.length * 4, h: 10, str });
+  const runs = [run(54, 100, "The left column"), run(54, 112, "goes on."), run(306, 100, "\u25a0"), run(324, 100, "The item"), run(324, 112, "wraps on"), run(324, 124, "and ends.")];
+  const blocks = flowOf({ 1: runs }, { pages: [1, 1], split: 297, top: 55, bottom: 770, headings: [32, 14, 13] });
+  assert.deepEqual(blocks.map((b) => b.text), ["The left column goes on.", "The item wraps on and ends."]);
+});
 
 test("a scene no lead goes to stands under the map with what starts it", () => {
   const scene = (n, outs, ins, starts = "") => ({ n, title: `Mill ${n}`, outs, ins, leads: true, starts });

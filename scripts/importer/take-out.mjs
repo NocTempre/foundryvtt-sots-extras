@@ -12,6 +12,7 @@ import { linkNotes } from "../sheet/notes.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { hash } from "./clues.mjs";
 import { planOf, wholeOf } from "./take-out-math.mjs";
+import { bookIn } from "./scope.mjs";
 import { boardHead } from "../sheet/board-parts.mjs";
 import { esc, words } from "../text.mjs";
 import { removal } from "../sheet/writes.mjs";
@@ -24,7 +25,7 @@ const t = words("TakeOut");
 /** @typedef {{id: string, doc: any, kind: typeof KINDS[number], reasons: string[], usedBy: string[], note: string}} Row note: what play left on it, which goes with it */
 
 const fits = (/** @type {any} */ doc) => doc.getFlag(MODULE_ID, WHOLE) === hash(wholeOf(doc.toObject()));
-const bookOf = (/** @type {any} */ doc) => String(doc.getFlag(MODULE_ID, "import")?.book ?? doc.getFlag(MODULE_ID, "adventure")?.book ?? (doc.type === CLUE ? doc.system.book : "") ?? "");
+const bookOf = (/** @type {any} */ doc) => String(doc.getFlag(MODULE_ID, "import")?.book ?? bookIn(doc.getFlag(MODULE_ID, "adventure")?.book ?? (doc.type === CLUE ? doc.system.book : "")));
 
 /** @returns {any[]} the world's own compendia, where an import keeps what is not in play yet */
 const packs = () => /** @type {any[]} */ ([...(game.packs ?? [])]).filter((p) => p.metadata.packageType === "world" && ["Actor", "Item", "JournalEntry"].includes(p.documentName));
@@ -188,7 +189,7 @@ async function unlink(gone) {
 
 /** Deletes the folders the import made that nothing is in any more, the innermost first. */
 async function clearFolders(/** @type {string} */ book) {
-  const empty = () => /** @type {any[]} */ (game.folders?.contents ?? []).filter((f) => f.getFlag(MODULE_ID, "book") === book && !f.contents.length && !f.children.length);
+  const empty = () => /** @type {any[]} */ (game.folders?.contents ?? []).filter((f) => bookIn(f.getFlag(MODULE_ID, "book")) === book && !f.contents.length && !f.children.length);
   for (let gone = empty(); gone.length; gone = empty()) await foundry.documents.Folder.deleteDocuments(gone.map((f) => f.id));
 }
 

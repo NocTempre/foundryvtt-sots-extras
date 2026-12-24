@@ -6,6 +6,7 @@
  * made, so one that was fought or deleted does not come back.
  */
 import { fieldsOf } from "../importer/keep.mjs";
+import { bookIn } from "../importer/scope.mjs";
 import { MANY, placesOn } from "../rules/muster.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { scenesOf } from "./scenes.mjs";
@@ -46,7 +47,7 @@ export async function writeFights(book, journal, typed, skip, keeper) {
       const at = placesOn(scene, fight.foes.length);
       const data = await Promise.all(fight.foes.map(async (f, i) => {
         const actor = /** @type {any} */ (foundry.utils.fromUuidSync(f.uuid));
-        const flags = { [MODULE_ID]: { import: { id, book, foe: f.uuid }, ...(f.many ? { [MANY]: { n: f.many.n, perHero: Boolean(f.many.perHero) } } : {}) } };
+        const flags = { [MODULE_ID]: { import: { id, book: bookIn(book), foe: f.uuid }, ...(f.many ? { [MANY]: { n: f.many.n, perHero: Boolean(f.many.perHero) } } : {}) } };
         return foundry.utils.mergeObject((await actor.getTokenDocument({ ...at[i], name: f.name, hidden: true, ...(f.many ? { actorLink: false } : {}) })).toObject(), { flags });
       }));
       const tokens = await scene.createEmbeddedDocuments("Token", data);
@@ -54,7 +55,7 @@ export async function writeFights(book, journal, typed, skip, keeper) {
         name: fight.name,
         scene: scene.id,
         active: false,
-        flags: { [MODULE_ID]: { import: { id, book } } },
+        flags: { [MODULE_ID]: { import: { id, book: bookIn(book) } } },
       });
       // added to the fight, not made with it: the system gives those who join the fight's own kind of turn
       await combat.createEmbeddedDocuments("Combatant", tokens.map((/** @type {any} */ x) => ({ actorId: x.actorId, tokenId: x.id, sceneId: scene.id, hidden: true })));

@@ -59,7 +59,10 @@ function gutterOf(runs, split) {
   }
   // the leftmost place several lines start: the column's bullets, or its text where it has none
   const best = [...starts].filter(([, n]) => n >= 3).sort((a, b) => a[0] - b[0])[0];
-  return best ? best[0] - 6 : split;
+  if (!best) return split;
+  // a page with only a bullet or two in that column: one opens its line, not a dash inside another's
+  const bullets = runs.filter((r) => isBullet(r) && r.x >= split && r.x < best[0] && !runs.some((o) => o !== r && Math.abs(o.y - r.y) <= SAME_LINE && o.x < r.x && r.x - (o.x + o.w) < INDENT));
+  return Math.min(best[0], ...bullets.map((r) => r.x)) - 6;
 }
 
 /**

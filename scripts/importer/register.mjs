@@ -208,7 +208,7 @@ function marked(runs, box, text) {
 }
 
 /** Numbers a book writes as words, in no book's own wording. */
-const NUMBER_WORDS = /** @type {Record<string, number>} */ ({ no: 0, none: 0, zero: 0, a: 1, an: 1, another: 1, one: 1, once: 1, pair: 2, extra: 1, two: 2, twice: 2, second: 2, half: 2, halves: 2, doubled: 2, three: 3, thrice: 3, third: 3, tripled: 3, four: 4, quarter: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 });
+const NUMBER_WORDS = /** @type {Record<string, number>} */ ({ no: 0, none: 0, zero: 0, a: 1, an: 1, another: 1, one: 1, once: 1, pair: 2, extra: 1, two: 2, twice: 2, second: 2, half: 2, halves: 2, doubled: 2, three: 3, thrice: 3, third: 3, tripled: 3, four: 4, quarter: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, dozen: 12 });
 
 /**
  * Lines as one text: a word the page broke at its hyphen is whole again.
@@ -270,7 +270,11 @@ export function numberIn(text, signed = false) {
   const words = wordsIn(text);
   const figures = words.map((w) => /([+−–-]?)(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)/u.exec(w)).find(Boolean);
   if (figures) return Number(String(figures[2]).replaceAll(",", "")) * (signed && /[−–-]/u.test(String(figures[1])) ? -1 : 1);
-  return words.map((w) => NUMBER_WORDS[nameIn(w).toLowerCase()]).find((n) => n !== undefined) ?? null;
+  const said = words.map((w) => nameIn(w).toLowerCase());
+  const at = said.findIndex((w) => NUMBER_WORDS[w] !== undefined);
+  const n = NUMBER_WORDS[said[at] ?? ""] ?? null;
+  // "two dozen" is one number
+  return n !== null && said[at + 1] === "dozen" ? n * Number(NUMBER_WORDS.dozen) : n;
 }
 
 /**

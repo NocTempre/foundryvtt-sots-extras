@@ -126,12 +126,16 @@
   cursor: pointer;
 }
 
+.sots-extras .sots-party-page td {
+  padding-block: var(--sots-extras-space-3);
+}
+
 .sots-extras .sots-party-page td button {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   width: 100%;
-  gap: var(--sots-extras-space-3);
+  container-type: inline-size;
 }
 
 .sots-extras .sots-party-page thead img {
@@ -144,17 +148,17 @@
   object-position: top;
 }
 
-.sots-extras .sots-party-page td i {
-  box-sizing: border-box;
-  width: 0.8125rem;
-  height: 0.8125rem;
-  border: 2px solid var(--sots-extras-dot);
-  border-radius: 50%;
-  background: var(--sots-extras-dot);
-}
+/* a column too narrow for ten pips and their count has five to a line, and the count under them where it must */
+@container (width < 9.75rem) {
+  .sots-extras .sots-party-page .sots-pip-row {
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 0;
+  }
 
-.sots-extras .sots-party-page td i.is-spent {
-  background: none;
+  .sots-extras .sots-party-page .sots-pip-row > span {
+    grid-template-columns: repeat(5, auto);
+  }
 }
 
 .sots-extras .sots-party-page .is-uncovered > * {
@@ -228,6 +232,7 @@
 
 .sots-extras .sots-party-made input[type="number"] {
   flex: none;
+  align-self: start;
   width: 2.75rem;
 }
 

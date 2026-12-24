@@ -116,6 +116,23 @@ test("an article the site no longer has is named in the report", { tag: ["@antag
   }
 });
 
+test("the headline counts a source that failed", { tag: ["@antagonist.import-all.15"] }, async ({ gm }) => {
+  const was = await report(gm);
+  // an answer that is not what a site gives, and no error of the browser's own
+  await gm.route(POSTS, (route) => route.fulfill({ body: "closed for repairs", headers: { "access-control-allow-origin": "*" } }));
+  try {
+    const app = await openImporter(gm);
+    await app.locator(`[data-action=importOne][data-source=${SITE}]`).click();
+    await expect(app.locator(`.sots-importer-source[data-source=${SITE}]`)).toHaveAttribute("data-state", "failed");
+    await expect(app.locator(".sots-importer-progress [role=status]")).toHaveText(/^Import finished: .*, 1 failed$/u);
+  } finally {
+    await gm.unroute(POSTS);
+    await shutImporter(gm);
+    await clearSite(gm, SITE);
+    await putReport(gm, was);
+  }
+});
+
 test("a site that never answers is given up, so the import ends", { tag: ["@antagonist.import-all.12"] }, async ({ gm }) => {
   const was = await report(gm);
   const answer = await silent(gm);

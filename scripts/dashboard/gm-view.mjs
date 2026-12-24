@@ -1,0 +1,370 @@
+/**
+ * What the GM's seat of the scene screen shows, read from the adventure
+ * journal and the table's progress; the stage and the shared clue board are
+ * kept in step with it.
+ */
+import { MODULE_ID } from "../sheet/pack.mjs";
+import { allegianceName } from "../adventure/allegiances.mjs";
+import { asksHtml } from "../adventure/beat-asks.mjs";
+import { shownWith } from "../adventure/handouts.mjs";
+import { montageView } from "../adventure/montage.mjs";
+import { screenParts } from "../adventure/scene-edit.mjs";
+import { stepBeat } from "../adventure/scene-flag.mjs";
+import { adventures as adventureJournals, idOf } from "../adventure/scenes.mjs";
+import { actorWith } from "../find.mjs";
+import { heroesHere, isUnseen } from "../party.mjs";
+import { scarView } from "../rules/scars.mjs";
+import { words } from "../text.mjs";
+import { publish } from "./board.mjs";
+import { cardWords, castCards, initial, offered } from "./cast-bar.mjs";
+import { openerRule, rowName } from "./clue-chains.mjs";
+import { boardOf, exitsOf, playersView, stateOf as clueState, waysOut, withFacts } from "./clue-flow.mjs";
+import { coreOwed, finders, foundBy, halves, isOpen, linkNames, tries } from "./clue-state.mjs";
+import { told, viewedOf } from "./screen-map.mjs";
+import { cluesIn, endingOf, standing, stateOf } from "./standing.mjs";
+import { abilityNames, heroes, tokensOf } from "./table-heroes.mjs";
+import { progressOf, scenesOf, setStage, tableOn } from "./table-record.mjs";
+
+const t = words("Dashboard");
+const s = words("Screen");
+
+/** @typedef {import("./table-record.mjs").Stage} Stage */
+
+/**
+ * @typedef {object} GmSeat what this GM picked on the screen
+ * @property {number|null} prep the scene opened to prepare
+ * @property {string} looking the hero whose finds are listed, by actor id
+ * @property {boolean} graph whether the map shows the scenes when the open one has a picture
+ * @property {import("./cast-bar.mjs").Adding} adding the list the bar's plus opens
+ * @property {boolean} editingNote whether the beat note is being changed
+ * @property {boolean} earlier whether the clues of the scenes before are listed
+ * @property {Set<string>} reading the clues whose rows are open to read, by id
+ */
+
+/** The heroes in a scene, not those the GM took out of it. */
+const tableIn = (/** @type {any} */ x) => heroes(heroesHere(game.scenes?.get(x?.scene) ?? null));
+
+/** Every ability's name, and that of each Allegiance the scenes' clues name, by its journal entry. */
+function namesFor(/** @type {any[]} */ scenes) {
+  const names = abilityNames();
+  for (const c of cluesIn(scenes)) for (const u of c.allegiances) if (!(u in names)) names[u] = allegianceName(u);
+  return names;
+}
+
+/** The Scene the table is on where that is somewhere else altogether: in another adventure, or a Scene of none. */
+function elsewhereOf(/** @type {any} */ current) {
+  const board = /** @type {any} */ (game.scenes?.active);
+  // the GM on that very Scene prepares nothing: the bar would call the map in front of them another place
+  const onBoard = board === game.scenes?.viewed && !board?.getFlag(MODULE_ID, "adventure");
+  return current.scene && board && board.id !== current.scene && !onBoard ? String(board.name) : "";
+}
+
+/**
+ * Where the adventure stands: its scenes, who is there, and what they know.
+ * @param {any} journal the running adventure's; it has a scene at least
+ * @param {GmSeat} seat
+ */
+function readTable(journal, seat) {
+  const progress = progressOf(idOf(journal));
+  /** @type {any[]} */
+  const scenes = scenesOf(journal);
+  const at = tableOn(journal, progress);
+  const current = viewedOf(scenes, at, null);
+  // a scene opened to prepare shows in place of the table's, which stays where it is
+  const scene = viewedOf(scenes, at, seat.prep);
+  const table = tableIn(scene);
+  const names = namesFor(scenes);
+  const all = new Map(cluesIn(scenes).map((c) => [c.id, c]));
+  // what the table knows: what it found, and every clue that teaches the same
+  const known = withFacts([...all.values()], progress.found);
+  const { shown, pick } = standing(scene, { ...progress, found: known });
+  return {
+    journal,
+    seat,
+    progress,
+    scenes,
+    current,
+    scene,
+    doc: /** @type {any} */ (game.scenes?.get(scene.scene)),
+    prepping: scene !== current,
+    elsewhere: elsewhereOf(current),
+    table,
+    looker: table.find((h) => h.id === seat.looking),
+    names,
+    all,
+    known,
+    shown,
+    pick,
+    active: scene.sections[pick],
+    visited: progress.visited ?? [],
+    // the players see what finds a clue, and that it is core, once the GM shows it: for the adventure, or for one clue
+    showSkills: journal.getFlag(MODULE_ID, "hideTries") === false,
+    showCore: Boolean(journal.getFlag(MODULE_ID, "showCore")),
+  };
+}
+
+/** @typedef {ReturnType<typeof readTable>} Table */
+
+const sceneTitle = (/** @type {Table} */ { scenes }, /** @type {number} */ n) => scenes.find((x) => x.n === n)?.title ?? t("SceneN", { n });
+const heroName = (/** @type {Table} */ { table }, /** @type {string} */ id) => table.find((h) => h.id === id)?.name ?? String(actorWith(id)?.name ?? "");
+const beatName = (/** @type {Table} */ { scene }, /** @type {any} */ x) => (x.title === scene.title || !x.title ? t("Opening") : x.title);
+/** Where a clue came from, as the players read it. */
+const fromOf = (/** @type {any} */ x, /** @type {string} */ title) => (title.trim() && title !== x?.title ? s("FromBeat", { beat: title }) : s("FromScene"));
+
+/** What the players' seats read of a scene: its leads, what would find more, and the title scene's questions and answers. */
+function seatsRead(/** @type {Table} */ f, /** @type {any} */ x) {
+  const { progress, known, names, showSkills, showCore } = f;
+  const { open } = standing(x, { ...progress, found: known });
+  const { tries: tried, hints } = tries(open.map((i) => ({ ...x.sections[i], clues: x.sections[i].clues.filter((/** @type {any} */ c) => c.showSkills ?? showSkills) })), known, tableIn(x), names);
+  const leads = playersView(x.sections, progress.found, ledOf(f), { skills: showSkills, core: showCore, from: (/** @type {any} */ _c, /** @type {string} */ title) => fromOf(x, title), nameOf: (k) => names[k] ?? k, who: (k) => heroName(f, k) });
+  return { scene: told(x), n: x.n, sceneId: x.scene, tries: tried, hints, leads, opening: x.titled ? { name: told(x), questions: x.questions } : null, asks: x.titled ? [] : x.questions };
+}
+
+/** The leads the table has whose answer it lacks. */
+const ledOf = (/** @type {Table} */ { progress, known }) => Object.fromEntries(Object.entries(progress.led ?? {}).filter(([k]) => !(k in known)));
+
+/** The stage follows the table's scene, also while the GM looks at another; written only when it changed, so the re-render settles. */
+async function keepStage(/** @type {Table} */ f, /** @type {Stage} */ stage) {
+  const want = seatsRead(f, f.current);
+  const had = { scene: stage.scene, n: stage.n, sceneId: stage.sceneId, tries: stage.tries, hints: stage.hints, leads: stage.leads, opening: stage.opening ?? null, asks: stage.asks ?? [] };
+  if (JSON.stringify(want) !== JSON.stringify(had)) await setStage(want);
+}
+
+/** The adventure and its scenes, and which of them this seat looks at. */
+function placeView(/** @type {Table} */ f) {
+  const { journal, scenes, scene, current, visited, prepping, elsewhere } = f;
+  const stateNow = (/** @type {any} */ x) => {
+    if (x === scene) return "current";
+    return visited.includes(x.n) ? "visited" : "unreached";
+  };
+  return {
+    prepping,
+    apart: prepping || Boolean(elsewhere),
+    currentTitle: elsewhere || current.title,
+    adventure: journal.name,
+    scenes: scenes.map((x) => ({ n: x.n, title: x.title, current: x === scene, state: stateNow(x) })),
+    leads: waysOut(scene.sections, scene.outs).map((n) => ({ n, title: sceneTitle(f, n), visited: visited.includes(n) })),
+    sceneId: scene.scene ?? "",
+    // the scene's own data, set by hand here: number and type, links and clues
+    edit: screenParts(f.doc),
+    // what the scene reveals, over its clues for the GM
+    revelation: String(scene.revelation ?? ""),
+    // the GM's notes live on the GM-only journal, never in a setting every seat reads
+    notes: String(journal.getFlag(MODULE_ID, "notes")?.[scene.n] ?? ""),
+    // what a sorcerer left of the place
+    scar: scarView(f.doc),
+  };
+}
+
+/** Who is there, and the lines the book has them say. */
+function peopleView(/** @type {Table} */ f, /** @type {Stage} */ stage, /** @type {Record<string, string>} */ hints) {
+  const { seat, doc, scenes, scene, journal, table, looker, progress } = f;
+  const finds = foundBy(f.all.values(), progress.found);
+  return {
+    cast: castCards(doc, stage.speaker?.uuid, true),
+    adding: seat.adding.open ? { groups: offered(doc, peopleOf(scenes.flatMap((x) => [...x.cast, ...x.foes]), journal).map((p) => p.uuid)) } : null,
+    // the lines the book has read aloud, each presented with who says it
+    lines: (scene.readaloud ?? []).map((/** @type {any} */ l, /** @type {number} */ i) => {
+      const speaker = /** @type {any} */ (foundry.utils).fromUuidSync(l.speaker);
+      return { i, name: speaker?.name ?? "", on: stage.speaker?.line === l.text };
+    }),
+    table: table.map((h) => ({ id: h.id, uuid: `Actor.${h.id}`, name: h.name, img: h.img, initial: initial(h.name), hidden: isUnseen(doc, h.id), ...cardWords(h.name, isUnseen(doc, h.id)), hint: hints[h.id] ?? "", finds: finds[h.id] ?? 0, looking: h.id === seat.looking, ...tokensOf(game.actors?.get(h.id)) })),
+    looking: looker && { id: looker.id, name: looker.name },
+  };
+}
+
+/** The scene's own page, and the pictures that follow it in the journal. */
+function pagesView(/** @type {Table} */ { journal, scene }, /** @type {Stage} */ stage) {
+  const own = journal.pages.contents.sort((/** @type {any} */ a, /** @type {any} */ b) => a.sort - b.sort).filter((/** @type {any} */ p) => p.id === scene.page || shownWith(p, scene.page));
+  return {
+    show: own.filter((/** @type {any} */ p) => p.type === "image").map((/** @type {any} */ p) => ({ id: p.id, name: p.name.slice(scene.title.length + 1).trim(), src: p.src, on: stage.presented === p.uuid })),
+    pages: own.map((/** @type {any} */ p) => ({ id: p.id, name: p.name })),
+  };
+}
+
+/** The questions the table answers: the title scene's before the first scene, which the GM fills in; or any other scene's own, above its clues. */
+function questionsView(/** @type {any} */ scene) {
+  const questions = scene.questions.map((/** @type {any} */ q, /** @type {number} */ i) => ({ ...q, i }));
+  return {
+    opening: scene.titled ? { name: scene.title, scene: scene.scene, questions } : null,
+    asks: scene.titled ? null : { scene: scene.scene, questions },
+  };
+}
+
+/** The scene's beats are its navigation, over the scene: each a button, with its clues found so far. */
+function beatsView(/** @type {Table} */ f) {
+  const { scene, shown, pick, progress } = f;
+  return scene.sections.map((/** @type {any} */ x, /** @type {number} */ i) => ({
+    i,
+    place: Boolean(x.place),
+    // one of two or more endings: the one that happens, the others fading beside it
+    ...endingOf(scene.sections, i),
+    label: shown[i].length ? t("Section", { name: beatName(f, x), found: shown[i].filter((/** @type {any} */ c) => progress.found[c.id]).length, total: shown[i].length }) : beatName(f, x),
+    state: stateOf(x, i, pick, progress.places?.[scene.n]),
+  }));
+}
+
+/** The beat the scene is on, its note for the GM, and the steps either side. */
+async function beatView(/** @type {Table} */ f) {
+  const { active, scene, pick, journal, seat } = f;
+  if (!active) return active;
+  const note = String(active.note ?? "");
+  const stands = (/** @type {any} */ x) => !x.out;
+  return {
+    at: pick,
+    title: beatName(f, active),
+    heading: String(active.title ?? ""),
+    note,
+    // the note as read, each person it names a link to their sheet; the box to change it only while editing
+    html: await foundry.applications.ux.TextEditor.implementation.enrichHTML(linkNames(note, peopleOf([...scene.cast, ...scene.foes], journal))),
+    editing: seat.editingNote,
+    step: t("BeatOf", { n: scene.sections.slice(0, pick + 1).filter(stands).length, count: scene.sections.filter(stands).length }),
+    asks: asksHtml(active.asks, beatName(f, active), seat.editingNote),
+    first: pick === 0,
+    either: Boolean(active.either),
+    place: Boolean(active.place),
+    montage: Boolean(active.montage),
+    back: stepBeat(scene.sections, pick, -1) !== pick,
+    next: stepBeat(scene.sections, pick, 1) !== pick,
+  };
+}
+
+/** The clues' drawer: the scene's by beat, whether the table can leave it, and those left open in the scenes before. */
+function cluesView(/** @type {Table} */ f) {
+  const { scene, scenes, journal, visited, known, pick, seat } = f;
+  const row = (/** @type {any} */ c) => clueRow(f, c);
+  // a clue left open in a scene the table has been to can still be found
+  const earlier = scenes
+    .filter((x) => x !== scene && visited.includes(x.n))
+    .map((x) => ({ title: x.title, clues: cluesIn([x]).filter((c) => !(c.id in known) && isOpen(c, known)) }))
+    .filter((x) => x.clues.length);
+  return {
+    showSkills: f.showSkills,
+    showCore: f.showCore,
+    holdFree: Boolean(journal.getFlag(MODULE_ID, "holdFree")),
+    scene: {
+      id: scene.scene,
+      title: scene.title,
+      kind: String(scene.kind ?? ""),
+      page: scene.page,
+      clueless: scene.sections.every((/** @type {any} */ x) => !x.clues.length),
+      sections: scene.sections.map((/** @type {any} */ x, /** @type {number} */ i) => ({ index: i, open: i === pick, label: beatName(f, x), clues: x.clues.map(row) })).filter((/** @type {any} */ x) => x.clues.length),
+    },
+    way: wayOut(f),
+    earlier: { open: seat.earlier, count: earlier.reduce((sum, x) => sum + x.clues.length, 0), scenes: seat.earlier ? earlier.map((x) => ({ title: x.title, clues: x.clues.map(row) })) : [] },
+  };
+}
+
+/**
+ * What the GM's seat shows, and the stage and the clue board kept in step with it.
+ * @param {any} journal the running adventure's, or null
+ * @param {Stage} stage
+ * @param {GmSeat} seat
+ */
+export async function gmView(journal, stage, seat) {
+  // adventures begun by hand that have no scene yet, each offered its first
+  if (!journal) return { empty: true, bare: adventureJournals().filter((/** @type {any} */ j) => !scenesOf(j).length).map((/** @type {any} */ j) => ({ id: j.id, name: j.name })) };
+  const f = readTable(journal, seat);
+  const { hints } = seatsRead(f, f.scene);
+  await publish(journal.id, boardOf(f.scenes, f.progress.found, ledOf(f), { from: (_c, title, x) => fromOf(x, title), who: (k) => heroName(f, k) }));
+  await keepStage(f, stage);
+  return {
+    empty: false,
+    ...placeView(f),
+    ...peopleView(f, stage, hints),
+    ...pagesView(f, stage),
+    ...questionsView(f.scene),
+    beats: beatsView(f),
+    beat: await beatView(f),
+    // a montage goes round the table, the whole scene or the beat it is on: the rounds told so far
+    montage: f.scene.montage || f.active?.montage ? montageView(f.doc, f.table) : null,
+    ...cluesView(f),
+  };
+}
+
+/** The states a clue is put in, each with its button's icon. */
+const STATES = /** @type {const} */ ([["none", "fa-regular fa-circle"], ["lead", "fa-solid fa-magnifying-glass"], ["clue", "fa-solid fa-check"]]);
+
+/** What finds a clue, in words, and that nobody can where so. */
+function findersSay(/** @type {Table} */ { names }, /** @type {any} */ c, /** @type {boolean} */ held) {
+  if (c.general) return t("Anyone");
+  const skills = [...c.abilities.map((/** @type {string} */ k) => names[k] ?? k), ...c.allegiances.map((/** @type {string} */ k) => t("Ally", { name: names[k] ?? k }))].join(t(c.together ? "And" : "Or"));
+  if (!skills) return t("RowNoFinder");
+  const asks = c.rank > 1 ? t("RowRank", { skills, n: c.rank }) : skills;
+  return held ? asks : t("RowWho", { skills: asks, who: t("RowNobody") });
+}
+
+/** Each hero who can find a clue with their rank in what finds it, named where the clue names more than one: the best way, or all of those needed together. */
+function ableOf(/** @type {any} */ c, /** @type {ReturnType<typeof finders>} */ who) {
+  if (c.general) return [];
+  const several = c.abilities.length + c.allegiances.length > 1;
+  return who.map((h) => ({ id: h.id, name: h.name, tip: h.ways.map((w) => `${w.name} ${w.rank}`).join(", "), ways: (c.together ? h.ways : h.ways.slice(0, 1)).map((w) => ({ name: several ? w.name : "", rank: w.rank })) }));
+}
+
+/** What a clue's row says in place of who can find it: another clue says the same, who found it, or what it waits for; nothing while it is open to find. */
+function insteadOf(/** @type {Table} */ { all, known, table, progress: { found } }, /** @type {any} */ c) {
+  const same = c.id in known && !(c.id in found) ? [...all.values()].find((x) => x.fact === c.fact && x.id in found) : null;
+  if (same) return t("RowSame", { name: rowName(same) });
+  const by = found[c.id]?.by;
+  if (by) return t("FoundBy", { name: table.find((h) => h.id === by)?.name ?? String(actorWith(by)?.name ?? "") });
+  return isOpen(c, known) ? "" : t("RowWaits", { names: openerRule(c, all) });
+}
+
+/** One clue as a row of the drawer: its name, how far the table is with it, and who can find it or what it waits for. */
+function clueRow(/** @type {Table} */ f, /** @type {any} */ c) {
+  const { progress, table, names, looker, known, seat } = f;
+  const state = clueState(c, progress.found, progress.led ?? {});
+  const who = finders(c, table, names);
+  const { lead, learn } = halves(c);
+  const says = findersSay(f, c, who.length > 0);
+  const able = ableOf(c, who);
+  const instead = insteadOf(f, c);
+  return {
+    id: c.id,
+    uuid: c.uuid,
+    name: rowName(c),
+    core: c.core,
+    state,
+    states: STATES.map(([key, icon]) => ({ key, icon, label: t(`State.${key}`), on: key === state, off: key === "clue" && !learn })),
+    gated: !isOpen(c, known),
+    dim: Boolean(looker) && who.every((h) => h.id !== looker?.id),
+    sub: instead || says,
+    note: state === "clue" ? "" : (c.note ?? ""),
+    reading: seat.reading.has(c.id),
+    lead,
+    learn,
+    gm: c.gm ?? "",
+    // who can find it stands in the row, or in what the row opens to while the row says something else
+    able: instead ? [] : able,
+    who: instead ? says : "",
+    ableRead: instead ? able : [],
+  };
+}
+
+/** Whether the table can leave the scene, in one line: the scenes a clue it found leads to. One core clue is enough to move on, even while none found says where to. */
+function wayOut(/** @type {Table} */ f) {
+  const { scene, all, table, known, journal, names } = f;
+  const owed = coreOwed(scene.sections, known, table, journal.getFlag(MODULE_ID, "wild") ?? [], names);
+  const wild = owed?.wild.length ? t("Wild", { heroes: owed.wild.map((w) => `${w.name} (${w.via})`).join(", ") }) : "";
+  const exits = exitsOf(scene.sections, scene.outs, all, table, known);
+  const open = exits.filter((x) => x.state === "open");
+  if (open.length) return { open: true, text: t("WayOpen", { scenes: open.map((x) => sceneTitle(f, x.n)).join(t("AndList")) }), wild: "" };
+  const linked = exits.some((x) => x.state !== "unset");
+  if (owed) return { open: false, text: t(linked ? "WayShut" : "CoreOwed"), wild };
+  if (scene.sections.some((/** @type {any} */ x) => x.clues.some((/** @type {any} */ c) => c.core))) return { open: true, text: t(linked ? "CoreNoWay" : "CoreFound"), wild: "" };
+  return linked ? { open: false, text: t("WayShut"), wild } : null;
+}
+
+/**
+ * An adventure's people, for a beat's note to name and the bar to offer: those
+ * given, then every person and foe imported from the adventure's book.
+ * @param {string[]} there by uuid
+ * @param {any} journal the adventure's journal
+ * @returns {{uuid: string, name: string}[]}
+ */
+function peopleOf(there, journal) {
+  const book = journal.getFlag(MODULE_ID, "import")?.book;
+  const own = there.map((uuid) => /** @type {any} */ (foundry.utils).fromUuidSync(uuid)).filter(Boolean);
+  const imported = book ? (game.actors?.contents ?? []).filter((/** @type {any} */ a) => a.type !== "pc" && a.getFlag(MODULE_ID, "import")?.book === book) : [];
+  return [...new Set([...own, ...imported])].map((/** @type {any} */ a) => ({ uuid: String(a.uuid), name: String(a.name) }));
+}

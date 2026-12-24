@@ -169,7 +169,7 @@ test("a saved fight waits unseen, and Foundry's Begin brings everyone in", async
     };
     await unseen();
 
-    const count = await gm.evaluate(async () => (await import(/** @type {any} */ ("/modules/sots-extras/scripts/dashboard/dashboard.mjs"))).heroes().length);
+    const count = await gm.evaluate(async () => (await import(/** @type {any} */ ("/modules/sots-extras/scripts/dashboard/table-heroes.mjs"))).heroes().length);
     /** Foundry's own Begin, and what stands once everyone is there. */
     const begin = async (/** @type {string} */ id) => {
       await sidebar(gm, "combat");

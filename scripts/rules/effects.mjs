@@ -7,7 +7,7 @@
  * GUMSHOE's fights, where the turn is passed, never do. A scene is the
  * adventure's: a battle map opened for it is still the same one.
  */
-import { DASHBOARD, sceneInPlay, STAGE } from "../dashboard/dashboard.mjs";
+import { DASHBOARD, sceneInPlay, STAGE } from "../dashboard/table-record.mjs";
 import { abilityKey } from "../sheet/abilities.mjs";
 import { groupColor, placeOf } from "../sheet/ability-groups.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";

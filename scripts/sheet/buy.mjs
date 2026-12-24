@@ -5,7 +5,7 @@
  * chat, and one Undo takes both back. An effect on someone else's hero is put
  * on by the GM's client.
  */
-import { heroes } from "../dashboard/dashboard.mjs";
+import { heroes } from "../dashboard/table-heroes.mjs";
 import { gmHere, onRelay, relay } from "../relay.mjs";
 import { boughtWith, effectColumns, effectsOn, numberOf, kindOf, onNow, putOn, swap } from "../rules/effects.mjs";
 import { bondedTo, customFields, followStat, forOne, readCustom } from "../rules/effect-form.mjs";

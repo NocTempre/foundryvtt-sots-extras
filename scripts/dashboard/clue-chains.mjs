@@ -4,17 +4,27 @@
  * to another. Each change writes the clue it opens, or the clue that leads to
  * a scene; nothing is kept here.
  */
-import { rowName } from "./dashboard.mjs";
+import { clueName, finderName } from "../adventure/clue.mjs";
 import { chainOf, chart, linesOf, linksOf, sceneId } from "./chain-math.mjs";
 import { canGet } from "./clue-flow.mjs";
-import { finders, gate, openers, openersFrom, reachable, there } from "./clue-state.mjs";
-import { listOf, words } from "../text.mjs";
+import { finders, gate, halves, openers, openersFrom, reachable, there } from "./clue-state.mjs";
+import { listOf, startOf, words } from "../text.mjs";
 
 /** Where a clue's rule stands from its card's corner, in pixels. */
 const RULE = { x: 4, y: 14 };
+/** How much of a clue's text names it. */
+const NAME = 60;
 
 const localize = (/** @type {string} */ key) => game.i18n?.localize(key) ?? key;
 const w = words("Dashboard.Chains");
+
+/** A clue's name on a row: the one the GM gave it, or how it starts, since the row says who finds it. */
+export function rowName(/** @type {any} */ c) {
+  const { lead, learn } = halves(c);
+  const printed = clueName(c, finderName);
+  if (c.name && c.name !== printed) return String(c.name);
+  return startOf(lead || learn, NAME) || localize("SOTS-EXTRAS.Dashboard.Manage.NoText");
+}
 
 /**
  * What a clue waits for, by name: every mandatory clue, and so many of the others.

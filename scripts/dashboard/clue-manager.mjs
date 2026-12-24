@@ -14,10 +14,11 @@ import { CLUE, clueAt, clueChoices, clueName, clueOf, finderName, openClue, with
 import { moveClue, withClue } from "../adventure/scene-flag.mjs";
 import { folderFor, sceneDocs } from "../adventure/scenes.mjs";
 import { allLead, finders, finds, gapsOf, halves, openers, openersFrom } from "./clue-state.mjs";
-import { chainsView, linkUp, openerRule, turn, unlink } from "./clue-chains.mjs";
+import { chainsView, linkUp, openerRule, rowName, turn, unlink } from "./clue-chains.mjs";
 import { sceneId } from "./chain-math.mjs";
 import { exitsOf, withFacts } from "./clue-flow.mjs";
-import { abilityNames, foundIn, heroes, rowName, running, scenesOf } from "./dashboard.mjs";
+import { abilityNames, heroes } from "./table-heroes.mjs";
+import { foundIn, running, scenesOf } from "./table-record.mjs";
 import { listOf, words } from "../text.mjs";
 
 /** How long changes settle, in thousandths of a second, before the manager draws them. */

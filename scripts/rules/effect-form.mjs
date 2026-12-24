@@ -9,7 +9,7 @@ import { partyHeroes } from "../party.mjs";
 import { effectColumns, putOn, readyMades, readyOf } from "./effects.mjs";
 import { counts, onAbility, onFoe, onPerson, settled, spiritSide, takesFoe } from "./effect-math.mjs";
 import { foesHere } from "./frailty.mjs";
-import { heroes } from "../dashboard/dashboard.mjs";
+import { heroes } from "../dashboard/table-heroes.mjs";
 import { CUSTOM } from "../pick-math.mjs";
 import { boardHead } from "../sheet/board-parts.mjs";
 import { esc } from "../text.mjs";

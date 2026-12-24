@@ -7,7 +7,7 @@
  * track rises to no more than its rating, and the line in the chat can be undone. A patient the
  * healer's player does not own is healed through the GM (relay.mjs).
  */
-import { heroes } from "../dashboard/dashboard.mjs";
+import { heroes } from "../dashboard/table-heroes.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { roleOf } from "../sheet/abilities.mjs";
 import { optionOn } from "./options.mjs";

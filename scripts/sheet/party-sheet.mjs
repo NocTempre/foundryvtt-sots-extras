@@ -23,7 +23,7 @@ import { add, read, remove, update } from "./lists.mjs";
 import { groupPick, leftOf, TEMPORARY, temporaryOf } from "./temporary.mjs";
 import { makeParty, partyActor } from "../party.mjs";
 import { CLUE } from "../adventure/clue.mjs";
-import { STAGE } from "../dashboard/dashboard.mjs";
+import { STAGE } from "../dashboard/table-record.mjs";
 import { CUSTOM } from "../pick-math.mjs";
 import { onRules, paletteColor } from "../rules/table-store.mjs";
 import { sizeForFont } from "./scale.mjs";

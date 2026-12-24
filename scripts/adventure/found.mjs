@@ -21,7 +21,7 @@ import { partyHeroes } from "../party.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { CLUE } from "./clue.mjs";
 import { adventures, idOf } from "./scenes.mjs";
-import { DASHBOARD } from "../dashboard/dashboard.mjs";
+import { DASHBOARD } from "../dashboard/table-record.mjs";
 import { harmFormula } from "../rules/harm-math.mjs";
 import { postHarm } from "../rules/harm.mjs";
 import { esc, words } from "../text.mjs";

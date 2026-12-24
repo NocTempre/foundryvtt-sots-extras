@@ -54,7 +54,8 @@
         "low": "Low Repute",
         "Kind": "Kind",
         "Does": "What it does",
-        "Spends": "{name} spends {n} {kind}."
+        "Spends": "{name} spends {n} {kind}.",
+        "By": "By {item}, while worn"
       }
     }
   }

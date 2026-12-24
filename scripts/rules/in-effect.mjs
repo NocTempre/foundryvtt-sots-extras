@@ -7,10 +7,12 @@ import { MODULE_ID } from "../sheet/pack.mjs";
 import { bareName } from "./effect-math.mjs";
 import { addEffect } from "./effect-form.mjs";
 import { changeEffect, shownOn } from "./effects.mjs";
+import { wornSays } from "./ranks.mjs";
+import { isWorn } from "./worn.mjs";
 import { words } from "../text.mjs";
 import { int } from "../numbers.mjs";
 
-/** @typedef {{key: string, label: string, n: number|null, min: number|null, max: number|null, img?: string, color?: string, ends?: string}} Effect n: its number, where it has one to change; img, color, ends: a Foundry effect's icon, the colour of what paid for it, and how long it lasts */
+/** @typedef {{key: string, label: string, n: number|null, min: number|null, max: number|null, img?: string, color?: string, ends?: string, fixed?: boolean}} Effect fixed: it ends with something else, such as an item taken off; n: its number, where it has one to change; img, color, ends: a Foundry effect's icon, the colour of what paid for it, and how long it lasts */
 
 const t = words("InEffect");
 
@@ -24,6 +26,10 @@ export function inEffect(actor) {
   const out = [];
   const add = (/** @type {string} */ key, /** @type {string} */ label, /** @type {number|null} */ n = null, min = 0, /** @type {number|null} */ max = null) => out.push({ key, label, n, min, max });
   for (const { id, name, n, ...e } of shownOn(actor)) out.push({ key: `effect.${id}`, label: n === null ? name : bareName({ name }), n, min: null, max: null, ...e });
+  for (const item of actor.items.filter(isWorn)) {
+    const says = wornSays(item);
+    if (says) out.push({ key: `worn.${item.id}`, label: `${item.name}: ${says}`, n: null, min: null, max: null, ends: t("Worn"), fixed: true });
+  }
   const reward = int(actor.getFlag(MODULE_ID, "foe")?.reward);
   if (reward > 1) add("reward", t("Reward"), reward, 1);
   return out;

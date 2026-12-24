@@ -610,7 +610,7 @@ async function writeEquipment(reg, key, entry, pdf, cache, keeper) {
   if (!list.length) return { name: key, misses: ["entries"] };
   await ensureCategories();
   const categoryId = String(entry.category);
-  const done = await putItems(reg, categoryId, CATEGORIES[categoryId].name, list.map((e) => (e.weapon ? { name: e.name, type: ABILITY_ITEM, page: e.page, system: { ...weaponSystem(e.weapon.modifier, e.weapon.tags), price: String(e.fields.cost ?? ""), note: e.text } } : { name: e.name, type: "equipment", page: e.page, system: { categoryId, fields: e.fields, notes: e.html } })), keeper);
+  const done = await putItems(reg, categoryId, CATEGORIES[categoryId].name, list.map((e) => (e.weapon ? { name: e.name, type: ABILITY_ITEM, page: e.page, system: { ...weaponSystem(e.weapon.modifier, e.weapon.tags), price: String(e.fields.cost ?? ""), note: e.text }, ranks: e.ranks } : { name: e.name, type: "equipment", page: e.page, system: { categoryId, fields: e.fields, notes: e.html }, ranks: e.ranks })), keeper);
   return { ...done, misses: [...missing(entry, list), ...list.flatMap((e) => e.misses.map((field) => `${e.name}: ${field}`))] };
 }
 
@@ -837,7 +837,7 @@ async function itemPack(reg, alone, label, ownership = GM_ONLY) {
  * @param {Register} reg
  * @param {string} categoryId the folder's key
  * @param {string} label the folder's name
- * @param {{name: string, type: string, page: number, system: any, role?: import("../sheet/layout.mjs").Role, key?: string, id?: string}[]} list key: what a later import knows it by, where its name is not that; id: the one a new item gets
+ * @param {{name: string, type: string, page: number, system: any, role?: import("../sheet/layout.mjs").Role, ranks?: import("../rules/ranks-math.mjs").Row[], key?: string, id?: string}[]} list key: what a later import knows it by, where its name is not that; id: the one a new item gets
  * @param {Keeper} keeper
  * @param {string} [alone] a compendium of their own, by this name and the label, with no folder in it
  * @param {object} [ownership] who may see a compendium of their own: the GM only, unless it says
@@ -852,12 +852,13 @@ async function putItems(reg, categoryId, label, list, keeper, alone = "", owners
   for (const e of list) {
     const id = `${reg.book.id}.${categoryId}.${e.key ?? keyOf(e.name)}`;
     const old = had.get(id);
-    if (old) entries.push({ doc: old, fields: itemFields(e.name, e.system) });
-    else create.push({ ...(e.id ? { _id: e.id } : {}), name: e.name, system: e.system, type: e.type, folder: folder?.id, flags: { [MODULE_ID]: { import: { id, book: reg.book.id, page: e.page }, ...(e.role ? { role: e.role } : {}) } } });
+    const fields = [...itemFields(e.name, e.system), ...(e.ranks ? fieldsOf({ [`flags.${MODULE_ID}.ranks`]: e.ranks }) : [])];
+    if (old) entries.push({ doc: old, fields });
+    else create.push({ fields, ...(e.id ? { _id: e.id } : {}), name: e.name, system: e.system, type: e.type, folder: folder?.id, flags: { [MODULE_ID]: { import: { id, book: reg.book.id, page: e.page }, ...(e.role ? { role: e.role } : {}), ...(e.ranks ? { ranks: e.ranks } : {}) } } });
   }
   const { Item } = /** @type {any} */ (foundry).documents;
-  const made = create.length ? await Item.createDocuments(create, { pack: pack.collection, keepId: true }) : [];
-  await keeper.keep([...entries, ...create.map((c, i) => ({ doc: made[i], made: true, fields: itemFields(c.name, c.system) }))]);
+  const made = create.length ? await Item.createDocuments(create.map(({ fields: _, ...data }) => data), { pack: pack.collection, keepId: true }) : [];
+  await keeper.keep([...entries, ...create.map((c, i) => ({ doc: made[i], made: true, fields: c.fields }))]);
   return { name: `${label}: ${list.length}`, pack: pack.collection, misses: [] };
 }
 

@@ -4,7 +4,7 @@
  * with no ranks set aside. Each is a temporary effect (effects.mjs); here is
  * a stat as it stands with them.
  */
-import { attacked, nowOf, putOn, readyOf } from "./effects.mjs";
+import { attacked, kindOf, nowOf, putOn } from "./effects.mjs";
 import { pierceTags } from "./fight-math.mjs";
 import { withWorn } from "./worn.mjs";
 import { int } from "../numbers.mjs";
@@ -23,7 +23,7 @@ export const spendRaise = (actor, key) => attacked(actor, key);
  * @param {any} actor
  */
 export async function readyForRound(actor) {
-  const ready = inFight() ? readyOf("ready") : null;
+  const ready = inFight() ? kindOf("ready") : null;
   if (ready) await putOn(actor, ready);
 }
 

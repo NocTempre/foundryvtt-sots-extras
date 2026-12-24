@@ -7,7 +7,7 @@ import fs from "node:fs";
 import { expect, test } from "./fixtures.mjs";
 
 const NAME = "sots-extras grants check";
-const RULES = { restHeals: 3, restClears: 4, restTokens: 2, advancePoints: 5, allyLifestyle: "plain", allyGrudge: 1, advanceGeneral: 1, advanceTrack: 2, advanceAlly: 4, advanceEnemy: 90, thresholdRank: 9, thresholdHigh: 6, thresholdLow: 5, tables: { lifestyle: [{ name: "Plain", cost: 2, repute: 0 }, { name: "Grand", cost: 4, repute: 1 }] } };
+const RULES = { restHeals: 3, restClears: 4, restTokens: 2, advancePoints: 5, advanceMomentous: 2, allyLifestyle: "plain", allyGrudge: 1, advanceGeneral: 1, advanceTrack: 2, advanceAlly: 4, advanceEnemy: 90, thresholdRank: 9, thresholdHigh: 6, thresholdLow: 5, tables: { lifestyle: [{ name: "Plain", cost: 2, repute: 0 }, { name: "Grand", cost: 4, repute: 1 }] } };
 
 test("a party rests, ends an adventure and begins the next, and a hero advances", { tag: ["@core.18.9", "@core.34.13", "@core.86.19", "@core.97.17", "@core.98.7", "@core.98.8", "@core.98.14", "@core.98.15", "@core.98.17", "@core.99.7", "@core.130.5", "@core.219.2", "@core.220.9"] }, async ({ gm, player }) => {
   fs.mkdirSync("aia-tmp/shots/grants", { recursive: true });
@@ -109,6 +109,9 @@ test("a party rests, ends an adventure and begins the next, and a hero advances"
     await expect.poll(now).toEqual(before);
     expect(await noted()).toEqual([]);
     await pass("end", async () => {
+      await dialog.locator("[name=reason]").selectOption("momentous");
+      await expect(given("advance").locator("[data-g=n]")).toHaveValue("7");
+      await dialog.locator("[name=reason]").selectOption("end");
       await expect(given("advance").locator("[data-g=n]")).toHaveValue("5");
       const wealth = await more("wealth");
       await wealth.locator("[data-treasure]").selectOption({ index: 2 });

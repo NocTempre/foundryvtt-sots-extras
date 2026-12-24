@@ -7,7 +7,7 @@
 import { expect, test } from "./fixtures.mjs";
 
 const HERO = "sots-extras corruption hero";
-const RULES = { internalBase: 2, internalStep: 2, externalBase: 1, externalLoss: 3, tables: { difficulty: [{ n: 4, name: "Fair" }, { n: 6, name: "Grim" }] } };
+const RULES = { internalBase: 2, internalStep: 2, externalBase: 1, externalStep: 1, externalLoss: 3, tables: { difficulty: [{ n: 4, name: "Fair" }, { n: 6, name: "Grim" }] } };
 
 /**
  * @param {import("@playwright/test").Page} page

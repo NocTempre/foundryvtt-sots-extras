@@ -41,7 +41,7 @@ test("the GM restyles the module for everyone and puts it back", async ({ gm, pl
     await gm.evaluate(async (name) => {
       const g = /** @type {any} */ (game);
       const { Actor } = /** @type {any} */ (foundry).documents;
-      for (const k of ["rules", "style", "art"]) await g.settings.set("sots-extras", k, {});
+      for (const k of ["rules", "style", "art"]) await g.settings.set("sots-extras", k, k === "rules" ? { tables: { effects: [] } } : {});
       for (const a of g.actors.filter((/** @type {any} */ x) => x.name.startsWith(name))) await a.delete();
       const system = Object.keys(/** @type {any} */ (globalThis).CONFIG.Actor.sheetClasses.pc).find((k) => k.startsWith("investigator."));
       const pc = await Actor.create({ name, type: "pc", ownership: { default: 3 } });
@@ -126,7 +126,7 @@ test("the GM restyles the module for everyone and puts it back", async ({ gm, pl
     await expect(app.locator("[data-action=restoreAll]")).toBeDisabled();
     await app.locator("[data-action=save]").click();
     await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "style"))).toEqual({});
-    await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "rules").tables ?? {})).toEqual({});
+    await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "rules").tables)).toEqual({ effects: [] });
     await expect.poll(() => onPage(player, "c-paper")).toBe("#ede6da");
     // and a change that is not saved goes with the window
     await type("ink-code", "#1f3d5c");

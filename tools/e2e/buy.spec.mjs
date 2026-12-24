@@ -52,7 +52,7 @@ test("a point buys an effect for another hero, and one Undo takes both back", { 
 
     // the window: nothing picked, so none of its fields; then a number, a time and a hero to change
     await spend("Trustworthy");
-    await expect(dialog.locator(".sots-buys-name")).toHaveText(["Off", "Armor", "Grit", "Health Threshold", "Morale Threshold", "Grit, held longer", "Custom"]);
+    await expect(dialog.locator(".sots-buys-name")).toHaveText(["Off", "Armor", "Grit", "Health Threshold", "Morale Threshold", "Made-up calm", "Custom"]);
     for (const name of ["n", "lasts", "for", "label"]) await expect(dialog.locator(`[name=${name}]`)).toBeHidden();
     await dialog.locator("[name=boost][value=gritHeld]").check();
     await expect(dialog.locator("[name=n]")).toHaveValue("2");
@@ -62,7 +62,7 @@ test("a point buys an effect for another hero, and one Undo takes both back", { 
     await dialog.screenshot({ path: `${SHOTS}/window.png` });
     await go();
     await expect.poll(() => stands(dorran)).toBe(Math.max(plain, 2));
-    expect(await on(dorran)).toEqual(["Grit, held longer 2"]);
+    expect(await on(dorran)).toEqual(["Made-up calm 2"]);
     expect(await on(mira)).toEqual([]);
     expect(await pool("Trustworthy")).toBe(2);
     await expect(last.locator(".sots-bought")).toContainText(`on ${DORRAN}`);
@@ -75,10 +75,10 @@ test("a point buys an effect for another hero, and one Undo takes both back", { 
     await dialog.locator("[name=n]").fill("5");
     await dialog.locator("[name=for]").selectOption({ label: DORRAN });
     await go();
-    await expect.poll(() => on(dorran)).toEqual(["Grit, held longer 5"]);
+    await expect.poll(() => on(dorran)).toEqual(["Made-up calm 5"]);
     expect(await pool("Trustworthy")).toBe(1);
     await undoLine(gm, last);
-    await expect.poll(() => on(dorran)).toEqual(["Grit, held longer 2"]);
+    await expect.poll(() => on(dorran)).toEqual(["Made-up calm 2"]);
     await expect.poll(() => pool("Trustworthy")).toBe(2);
     await expect(last).toContainText("Undone.");
 
@@ -116,7 +116,7 @@ test("a point buys an effect for another hero, and one Undo takes both back", { 
     await dialog.locator("[name=of]").selectOption({ label: "Athletics" });
     await dialog.screenshot({ path: `${SHOTS}/twice.png` });
     await go();
-    await expect.poll(() => on(mira)).toContain("Best of two dice: Athletics");
+    await expect.poll(() => on(mira)).toContain("Made-up second chance: Athletics");
     expect(await pool("Prophecy")).toBe(1);
     const bought = await last.getAttribute("data-message-id");
     const test = (/** @type {string} */ name) => player.evaluate(async ([id, n]) => {
@@ -151,7 +151,7 @@ test("a point buys an effect for another hero, and one Undo takes both back", { 
       if (i === 1) await last.screenshot({ path: `${SHOTS}/twice-card.png` });
     }
     await gm.locator(`#sidebar .chat-message[data-message-id="${bought}"] button`, { hasText: "Undo" }).click();
-    await expect.poll(() => on(mira)).not.toContain("Best of two dice: Athletics");
+    await expect.poll(() => on(mira)).not.toContain("Made-up second chance: Athletics");
     await expect.poll(() => pool("Prophecy")).toBe(3);
 
     // nothing bought is a plain spend, with its own Undo

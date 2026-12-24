@@ -33,7 +33,7 @@ import { change, sync, tell } from "./undo.mjs";
 const FLAG = "groupAsk";
 const t = words("GroupAsk");
 /** The effect each thing a failure leaves is, by the effects table's key; both last until something ends them. */
-const LEAVES = { stunned: "stunned", hurt: "poisonHurt" };
+const LEAVES = { stunned: "askStunned", hurt: "askHurt" };
 
 const callOf = (/** @type {any} */ message) => /** @type {Call|undefined} */ (message?.getFlag(MODULE_ID, FLAG));
 

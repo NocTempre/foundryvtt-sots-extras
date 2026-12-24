@@ -9,7 +9,7 @@ import { expect, test } from "./fixtures.mjs";
 import { aimAt, stageFight, strikeFight } from "./fight-stage.mjs";
 
 const SHOTS = "aia-tmp/shots/sorcery";
-const RULES = { internalBase: 1, internalStep: 1, externalBase: 1, externalLoss: 2, attackSpendBonus: 3, freeTrackCost: 1 };
+const RULES = { internalBase: 1, internalStep: 1, externalBase: 1, externalStep: 1, externalLoss: 2, attackSpendBonus: 3, freeTrackCost: 1 };
 
 test("Sorcery hurts Health or Morale, never both", { tag: ["@core.11.15.2", "@core.101.8", "@core.102.8", "@core.104.1", "@lf.7.16"] }, async ({ gm, player }) => {
   fs.mkdirSync(SHOTS, { recursive: true });

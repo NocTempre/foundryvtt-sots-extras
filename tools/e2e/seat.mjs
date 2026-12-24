@@ -10,6 +10,7 @@
  * A run that cannot judge the surface (no world running, no such user) stops
  * with a message that opens `BLOCKED: `, which tells it from a failure.
  */
+import { madeEffects } from "./made-effects.mjs";
 import { wholeRules } from "./whole-rules.mjs";
 
 /** How long a world may take to load. */
@@ -46,7 +47,7 @@ export async function openSeat(browser, { name, user }) {
   const problems = [];
   const close = () => context.close();
   try {
-    await context.addInitScript(wholeRules);
+    await context.addInitScript(wholeRules, madeEffects());
     const page = await context.newPage();
     page.on("pageerror", (e) => problems.push(`pageerror: ${e.message}`) && console.error("PAGEERROR", name, e.stack));
     page.on("console", (m) => {

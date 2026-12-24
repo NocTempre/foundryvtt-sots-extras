@@ -9,7 +9,7 @@ import { expect, test } from "./fixtures.mjs";
 import { aimAt, stageFight, strikeFight } from "./fight-stage.mjs";
 
 const RULES = {
-  internalBase: 1, internalStep: 1, externalBase: 1, externalLoss: 2, refreshRate: 1, advancePoints: 1,
+  internalBase: 1, internalStep: 1, externalBase: 1, externalStep: 1, externalLoss: 2, refreshRate: 1, advancePoints: 1,
   trueNameTokens: 3, trueNameEase: 2, glyphLevel: 1, glyphSpot: 3, glyphBypass: 5, glyphDisarm: 9,
   tables: { curse: [{ name: "In the dark", points: -1 }, { name: "Holds a tooth", points: 2 }] },
 };

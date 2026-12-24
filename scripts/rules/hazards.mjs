@@ -163,7 +163,7 @@ export async function openHazards() {
   const list = rows();
   const all = people();
   const climate = hurtPenalty();
-  const stone = Math.max(0, int(rulesValues().gearNightstone));
+  const stone = Math.max(0, int(rulesValues().gearFire));
   const options = [...list.map((r, i) => [`row:${i}`, hazardName(r)]), ...(airOffered() ? [["air", t("Air")]] : []), ...(climate ? [["climate", t("Climate")]] : []), ...(blindOffered() ? [["blind", t("Blind")]] : []), ["custom", t("Custom")]];
   const number = (/** @type {string} */ name, /** @type {string} */ label, /** @type {number|string} */ value, shown = "", more = "") => `<div class="form-group" ${shown ? `data-for="${shown}"` : ""}><label>${esc(label)}</label><input name="${name}" type="number" step="1" value="${value}" ${more}></div>`;
   /** the hazard picked, with its figures as they stand on the board */
@@ -185,7 +185,7 @@ export async function openHazards() {
   const crowd = whoField(t("Who"), all.map((p) => ({ id: p.uuid, name: p.name, img: p.img, on: p.picked, data: p.hero ? "" : "data-anyone" })));
   const got = await ask(
     t("Title"),
-    `${boardHead({ name: t("Title"), track: "health", attack: true, icon: paletteIcon("health") })}${what}<div data-for="row">${damage}<label class="checkbox"><input type="checkbox" name="armor"> ${esc(t("ArmorHelps"))}</label>${stone ? `<label class="checkbox"><input type="checkbox" name="stone" data-by="${stone}"> ${esc(t("Nightstone", { n: stone }))}</label>` : ""}</div>${goes}${number("adds", t("Adds"), climate, "climate", 'min="1"')}${number("held", t("Held"), int(rulesValues().airHeld), "air", 'min="0"')}${number("dazed", t("DazedAdds"), int(rulesValues().airDazed), "air", 'min="0"')}<p class="sots-hazard-does"></p>${crowd}`,
+    `${boardHead({ name: t("Title"), track: "health", attack: true, icon: paletteIcon("health") })}${what}<div data-for="row">${damage}<label class="checkbox"><input type="checkbox" name="armor"> ${esc(t("ArmorHelps"))}</label>${stone ? `<label class="checkbox"><input type="checkbox" name="stone" data-by="${stone}"> ${esc(t("FireDamped", { n: stone }))}</label>` : ""}</div>${goes}${number("adds", t("Adds"), climate, "climate", 'min="1"')}${number("held", t("Held"), int(rulesValues().airHeld), "air", 'min="0"')}${number("dazed", t("DazedAdds"), int(rulesValues().airDazed), "air", 'min="0"')}<p class="sots-hazard-does"></p>${crowd}`,
     t("Go"),
     {},
     { cls: "sots-hazard-dialog", many: ["who"], follow: (form) => followHazard(form, { list, all, rowOf }), savers: (now) => saveHazard(now, list, rowOf(now)) },

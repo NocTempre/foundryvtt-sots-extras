@@ -8,7 +8,7 @@ import fs from "node:fs";
 import { expect, test } from "./fixtures.mjs";
 import { stageFight, strikeFight } from "./fight-stage.mjs";
 
-const RULES = { internalBase: 1, internalStep: 1, externalBase: 1, externalLoss: 2, attackSpendBonus: 3, maneuverLoss: 2 };
+const RULES = { internalBase: 1, internalStep: 1, externalBase: 1, externalStep: 1, externalLoss: 2, attackSpendBonus: 3, maneuverLoss: 2 };
 
 test("a spell of the hero's own, with nobody to resist it and against someone", { tag: ["@core.74.7", "@core.115.10", "@core.116.6", "@core.120.8"] }, async ({ gm, player }) => {
   fs.mkdirSync("aia-tmp/shots/spells", { recursive: true });

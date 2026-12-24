@@ -1,16 +1,25 @@
 /**
  * An imported adventure played scene by scene on both seats, for the specs of
  * each book: what each scene shows is shown, its people speak, its beats are
- * stepped through, its clues found and its foes fought.
+ * stepped through and what they ask is answered, its clues found, its rooms
+ * walked and its foes fought.
  */
 import { expect, test } from "./fixtures.mjs";
 import { giveFirst } from "./fight-stage.mjs";
-import { drawer, moveTo, navTo } from "./lf.mjs";
+import { drawer, moveTo, navTo, rail } from "./lf.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
-/** @typedef {{n: number, outs: number[], beats: number, places?: boolean[], clues: number, foes: number}} Played a scene as the module's own list has it */
+/** @typedef {{id: string, kind: string, ready: boolean}} Ask ready: it says all a card needs */
+/** @typedef {{place: boolean, either: boolean, out: boolean, asks: Ask[]}} Beat */
+/** @typedef {{id: string, fact: string, meant: string[]}} SceneClue meant: the heroes it is for, by id */
+/** @typedef {{n: number, beats: Beat[], clues: SceneClue[], questions: number, rooms: number, fights: number}} Played a scene as the module's own list has it */
+/** @typedef {{shots: string, bands: boolean}} FightHow shots: the folder its pictures go to; bands: the world has the Health bands to read */
 /** Points on the hero's Warfare each fight, so that no die can miss. */
 export const SURE = 8;
+/** What the table answers to a question, made up. */
+const ANSWER = "They owe the captain a favour";
+/** Rolls and payments after which an ask that is still open is stuck. */
+const MANY = 60;
 
 /**
  * @param {Page} page
@@ -34,6 +43,12 @@ export async function savedFight(gm) {
     const g = /** @type {any} */ (game);
     const scene = /** @type {any} */ (globalThis).canvas.scene;
     if (g.combat?.combatants.size) return;
+    // with the scene's first fight over, the tracker may show none of the others until one is picked
+    const saved = g.combats.find((/** @type {any} */ c) => c.scene?.id === scene.id && c.combatants.size && !c.started);
+    if (saved) {
+      await saved.activate();
+      return;
+    }
     const foes = scene.tokens.filter((/** @type {any} */ x) => x.actor?.type === "npc" && x.disposition === -1);
     await /** @type {any} */ (globalThis).CONFIG.Token.documentClass.createCombatants(foes);
   });
@@ -86,31 +101,212 @@ export async function present(gm, player) {
 }
 
 /**
- * Finds every clue of the scene, each by the hero, whichever beat it is in.
+ * Answers the first of a scene's questions, and the player reads it.
+ * @param {import("@playwright/test").Locator} asks where the GM has them
+ * @param {import("@playwright/test").Locator} seen where the player has them
+ * @param {number} count how many the scene has
+ */
+export async function answer(asks, seen, count) {
+  await expect(asks.locator(".sots-screen-questions li")).toHaveCount(count);
+  if (!count) return;
+  const field = asks.locator("[data-question='0'] textarea[data-opening=answer]");
+  await field.fill(ANSWER);
+  await field.blur();
+  await expect(seen.locator("[data-question='0'] .sots-screen-answer")).toHaveText(ANSWER);
+}
+
+/**
+ * Finds every clue of the scene, whichever beat it is in: one meant for some
+ * of the heroes by the first of them, the others by the hero.
  * @param {Page} gm
  * @param {string} hero
+ * @param {SceneClue[]} clues
  */
-export async function investigate(gm, hero) {
+export async function investigate(gm, hero, clues) {
   const dash = gm.locator("#sots-extras-dashboard");
   await drawer(gm, "clues");
   const keys = await dash.locator(".sots-dashboard-section li[data-clue]").evaluateAll((all) => all.map((e) => String(e.getAttribute("data-clue"))));
-  const face = dash.locator(`button.sots-screen-face[data-action="look"][data-hero="${hero}"]`);
-  if (keys.length) {
-    await face.click();
-    await expect(face).toHaveAttribute("aria-pressed", "true");
-    const isFound = (/** @type {string} */ key) => gm.evaluate((k) => Object.values(/** @type {Record<string, any>} */ (/** @type {any} */ (game).settings.get("sots-extras", "dashboard"))).some((x) => k in (x.found ?? {})), key);
-    for (const key of keys) {
-      if (await isFound(key)) continue;
-      // one that is all lead has no answer to find
-      const row = dash.locator(`.sots-dashboard-section li[data-clue="${key}"]`);
-      await row.locator((await row.locator("[data-state=clue]").isEnabled()) ? "[data-state=clue]" : "[data-state=lead]").click();
-      await expect.poll(() => isFound(key)).toBe(true);
+  const faceOf = (/** @type {string} */ id) => dash.locator(`button.sots-screen-face[data-action="look"][data-hero="${id}"]`);
+  let looking = "";
+  const isFound = (/** @type {string} */ key) => gm.evaluate((k) => Object.values(/** @type {Record<string, any>} */ (/** @type {any} */ (game).settings.get("sots-extras", "dashboard"))).some((x) => k in (x.found ?? {})), key);
+  for (const key of keys) {
+    if (await isFound(key)) continue;
+    const finder = clues.find((c) => c.id === key)?.meant[0] ?? hero;
+    if (finder !== looking) {
+      await faceOf(finder).click();
+      await expect(faceOf(finder)).toHaveAttribute("aria-pressed", "true");
+      looking = finder;
     }
-    await face.click();
-    await expect(face).toHaveAttribute("aria-pressed", "false");
+    // one that is all lead has no answer to find
+    const row = dash.locator(`.sots-dashboard-section li[data-clue="${key}"]`).first();
+    await row.locator((await row.locator("[data-state=clue]").isEnabled()) ? "[data-state=clue]" : "[data-state=lead]").click();
+    await expect.poll(() => isFound(key)).toBe(true);
+  }
+  if (looking) {
+    await faceOf(looking).click();
+    await expect(faceOf(looking)).toHaveAttribute("aria-pressed", "false");
   }
   await expect(dash.locator(".sots-dashboard-owed")).toHaveCount(0);
   return keys.length;
+}
+
+/**
+ * Puts what the beat on show asks to the heroes, and has them answer until the
+ * card wants nothing more: the player for their hero, the GM for the rest.
+ * What a failure left on a hero is taken off again, as a rest would.
+ * @param {Page} gm
+ * @param {Page} player
+ * @param {Ask[]} asks
+ * @param {string} shot where a picture of each card goes, without its ending
+ */
+async function answerAsks(gm, player, asks, shot) {
+  await drawer(gm, "notes");
+  for (const page of [gm, player]) await sidebar(page, "chat");
+  const effects = () => gm.evaluate(() => /** @type {any} */ (game).actors.filter((/** @type {any} */ a) => a.type === "pc").flatMap((/** @type {any} */ a) => a.effects.map((/** @type {any} */ e) => String(e.uuid))));
+  const had = await effects();
+  for (const [i, ask] of asks.entries()) {
+    const cards = () => gm.evaluate(() => /** @type {any} */ (game).messages.filter((/** @type {any} */ m) => m.getFlag("sots-extras", "groupAsk")).map((/** @type {any} */ m) => String(m.id)));
+    const before = await cards();
+    await gm.locator(`#sots-extras-dashboard [data-pane=notes] [data-ask-do=post][data-ask="${ask.id}"]`).click();
+    if (!ask.ready) {
+      // the book gives no Difficulty: the GM is told to type one, and nothing is posted
+      await expect(gm.locator("#notifications .notification").last()).toBeVisible();
+      expect(await cards()).toEqual(before);
+      continue;
+    }
+    await expect.poll(async () => (await cards()).length).toBe(before.length + 1);
+    const id = String((await cards()).find((x) => !before.includes(x)));
+    const on = (/** @type {Page} */ page) => page.locator(`#sidebar #chat .chat-message[data-message-id="${id}"]`);
+    const done = () => gm.evaluate((m) => {
+      const call = /** @type {any} */ (game).messages.get(m).getFlag("sots-extras", "groupAsk");
+      return JSON.stringify([Object.keys(call.tries ?? {}).length, Object.keys(call.paid ?? {}).length, call.round ?? 1]);
+    }, id);
+    await expect(on(player).locator("[data-sots-group-ask]").first()).toBeVisible();
+    for (let n = 0; n < MANY; n++) {
+      const open = (/** @type {Page} */ page) => on(page).locator("[data-sots-group-ask]").or(on(page).locator("[data-sots-group-round]")).first();
+      if (!(await open(gm).count())) break;
+      const was = await done();
+      // the card is drawn again after each answer, so a press on the one before is made again
+      await expect(async () => {
+        await ((await open(player).count()) ? open(player) : open(gm)).click({ timeout: 2000 });
+        await expect.poll(done, { timeout: 3000 }).not.toBe(was);
+      }).toPass({ timeout: 15_000 });
+    }
+    for (const page of [gm, player]) await expect(on(page).locator("[data-sots-group-ask]")).toHaveCount(0);
+    if (ask.kind !== "each") await expect(on(player).locator(".sots-ask-count")).toContainText("Done");
+    await on(player).screenshot({ path: `${shot}-${i}.png` });
+  }
+  const left = (await effects()).filter((/** @type {string} */ x) => !had.includes(x));
+  await gm.evaluate(async (uuids) => {
+    for (const uuid of uuids) await /** @type {any} */ (foundry).utils.fromUuidSync(uuid)?.delete();
+  }, left);
+  for (const page of [gm, player]) await collapse(page);
+}
+
+/**
+ * Steps through the scene's beats, and answers what each asks: every step in
+ * turn, each place by its name, and both of two endings.
+ * @param {Page} gm
+ * @param {Page} player
+ * @param {Played} scene
+ * @param {string} shots
+ */
+async function stepThrough(gm, player, { n, beats }, shots) {
+  if (!beats.length) return;
+  const dash = gm.locator("#sots-extras-dashboard");
+  const at = () => dash.locator("[data-pane=clues]").getAttribute("data-beat");
+  const chip = (/** @type {number} */ beat) => dash.locator(`.sots-screen-beats [data-action=beatTo][data-section="${beat}"]`);
+  const steps = beats.flatMap((b, i) => (b.place || b.out ? [] : [i]));
+  // the screen opens on the first beat with a clue to find; the run goes through them all.
+  // a scene with places steps over them, so its first beat is opened by its own button
+  if (beats.some((b) => b.place)) {
+    await chip(0).click();
+    await expect.poll(at).toBe("0");
+  }
+  while ((await at()) !== "0") {
+    const from = Number(await at());
+    await dash.locator("[data-action=beatBack]").click();
+    await expect.poll(at).toBe(String(steps[steps.indexOf(from) - 1]));
+  }
+  for (const [beat, b] of beats.entries()) {
+    if (b.out) continue;
+    // places are gone to by name; everything else is the next step
+    if (beat) await (b.place ? chip(beat) : dash.locator("[data-action=beatNext]")).click();
+    await expect.poll(at).toBe(String(beat));
+    if (b.asks.length) await answerAsks(gm, player, b.asks, `${shots}/scene-${n}-beat-${beat}-ask`);
+  }
+  // the ending that does not happen is picked, then the one the book has first again
+  const out = beats.findIndex((b) => b.out);
+  if (out < 0) return;
+  const ends = dash.locator(".sots-screen-endings [data-action=beatTo]");
+  const first = Number(await ends.and(dash.locator(":not(.is-out)")).first().getAttribute("data-section"));
+  for (const [to, other] of [[out, first], [first, out]]) {
+    await chip(to).click();
+    await expect(chip(to)).not.toHaveClass(/is-out/u);
+    await expect(chip(other)).toHaveClass(/is-out/u);
+    await expect.poll(at).toBe(String(to));
+  }
+}
+
+/**
+ * Walks the party through every room of the scene's map, by its paths where
+ * there are any: the players learn a room as the party comes to it, and
+ * nothing of a closed path before the GM opens it.
+ * @param {Page} gm
+ * @param {Page} player
+ * @param {number} count how many rooms the map has
+ * @param {string} shot the pictures of both seats, without their ending
+ */
+async function walkRooms(gm, player, count, shot) {
+  await rail(gm, "map");
+  const dash = gm.locator("#sots-extras-dashboard");
+  const menu = dash.locator(".sots-room-menu");
+  const picture = dash.locator("[data-action=mapKind][data-kind=picture]");
+  await expect(dash.locator(".sots-screen-map")).toBeVisible();
+  if ((await picture.count()) && (await picture.getAttribute("aria-pressed")) !== "true") await picture.click();
+  await expect(menu.locator("li[data-room]")).toHaveCount(count);
+  const now = () => gm.evaluate(async () => {
+    const g = /** @type {any} */ (game);
+    const { roomsOf } = await import(new URL("/modules/sots-extras/scripts/adventure/rooms.mjs", location.href).href);
+    const found = Object.assign({}, ...Object.values(g.settings.get("sots-extras", "dashboard")).map((/** @type {any} */ x) => x.found ?? {}));
+    const isFound = (/** @type {string} */ uuid) => {
+      const clue = /** @type {any} */ (foundry).utils.fromUuidSync(uuid);
+      return !clue || (clue.system.key || clue.id) in found;
+    };
+    const rooms = roomsOf(g.scenes.active);
+    return { ids: /** @type {string[]} */ (rooms.list.map((/** @type {any} */ r) => r.id)), ways: /** @type {{ends: string[], open: boolean}[]} */ (rooms.ways.map((/** @type {any} */ w) => ({ ends: [w.a, w.b], open: w.open || w.needs.every(isFound) }))) };
+  });
+  const told = () => player.evaluate(() => {
+    const r = /** @type {any} */ (game).settings.get("sots-extras", "stage").rooms;
+    return { here: String(r?.here ?? ""), known: Number(r?.list.length ?? 0), ways: /** @type {string[][]} */ ((r?.ways ?? []).map((/** @type {any} */ w) => [w.a, w.b])) };
+  });
+  const joins = (/** @type {string[]} */ ends, /** @type {string} */ a, /** @type {string} */ b) => a !== b && ends.includes(a) && ends.includes(b);
+  const { ids } = await now();
+  const been = /** @type {string[]} */ ([]);
+  let here = "";
+  while (been.length < ids.length) {
+    const from = here;
+    const { ways } = await now();
+    const left = ids.filter((id) => !been.includes(id));
+    const next = left.find((id) => ways.some((w) => joins(w.ends, from, id))) ?? left[0];
+    const way = ways.find((w) => joins(w.ends, from, next));
+    const row = menu.locator(`li[data-room="${next}"]`);
+    if (way && !way.open) {
+      await expect(row).toHaveClass(/is-closed/u);
+      expect((await told()).ways.some((ends) => joins(ends, from, next)), "a player is told nothing of a closed path").toBe(false);
+      await row.locator("[data-room-do=open]").click();
+    }
+    if (way) await expect(row).not.toHaveClass(/is-closed/u);
+    await row.locator("[data-room-do=go]").click();
+    been.push(next);
+    await expect.poll(told).toMatchObject({ here: next, known: been.length });
+    if (way) expect((await told()).ways.some((ends) => joins(ends, from, next)), "the path just walked is on the player's map").toBe(true);
+    here = next;
+  }
+  await expect(player.locator("#sots-extras-dashboard .sots-room-menu")).toBeVisible();
+  for (const [page, who] of /** @type {const} */ ([[gm, "gm"], [player, "player"]])) await page.screenshot({ path: `${shot}-${who}.png` });
+  await rail(gm, "stage");
+  for (const page of [gm, player]) await expect(page.locator("#sots-extras-dashboard .sots-screen-map")).toHaveCount(0);
 }
 
 /**
@@ -119,16 +315,26 @@ export async function investigate(gm, hero) {
  * @param {Page} player
  * @param {string} heroName
  * @param {number} n
- * @param {string} shots the folder its pictures go to
+ * @param {FightHow} how
  */
-export async function fight(gm, player, heroName, n, shots) {
+export async function fight(gm, player, heroName, n, { shots, bands }) {
   await savedFight(gm);
-  const foe = await gm.evaluate(() => {
-    // the last foe of the row, which goes by name: the quick reference opened below covers the row's first ones
-    const c = /** @type {any} */ (game).combat.combatants.filter((/** @type {any} */ x) => x.actor?.type !== "pc").sort((/** @type {any} */ a, /** @type {any} */ b) => b.name.localeCompare(a.name))[0];
-    return { fight: c.parent.id, combatant: c.id, token: c.tokenId, name: c.name, health: c.actor.system.resources.health.value, least: Number(c.actor.system.resources.health.min ?? 0), refresh: Number(c.actor.getFlag("sots-extras", "foe")?.refresh ?? 0) };
+  const picked = await gm.evaluate(async () => {
+    const foes = /** @type {any} */ (game).combat.combatants.filter((/** @type {any} */ x) => x.actor?.type !== "pc");
+    // one who fell in an earlier scene stands here whole again, as the GM sets it
+    for (const { actor } of foes) {
+      const down = /** @type {any} */ (globalThis).CONFIG.specialStatusEffects.DEFEATED;
+      if (actor.statuses.has(down)) await actor.toggleStatusEffect(down, { active: false });
+      const { value, max } = actor.system.resources.health;
+      if (value < max) await actor.update({ "system.resources.health.value": max });
+    }
+    const does = (/** @type {any} */ { actor }) => Number(Boolean(actor.system.stats.hitThreshold)) * 4 + Number(actor.items.some((/** @type {any} */ i) => i.system.kind === "attack")) * 2 + Number(Boolean(Object.keys(actor.getFlag("sots-extras", "foe")?.forms ?? {}).length));
+    // one that can be hit and hits back, and has a second form if any has; the last of the row, which goes by name: the quick reference opened below covers the row's first ones
+    const c = foes.sort((/** @type {any} */ a, /** @type {any} */ b) => does(b) - does(a) || b.name.localeCompare(a.name))[0];
+    // a foe the core book prints is blank without it, and the GM fights it on paper
+    return { fight: c.parent.id, combatant: c.id, token: c.tokenId, name: c.name, blank: !c.actor.system.stats.hitThreshold };
   });
-  const health = () => gm.evaluate((id) => /** @type {any} */ (game).combat.combatants.get(id).actor.system.resources.health.value, foe.combatant);
+  const health = () => gm.evaluate((id) => /** @type {any} */ (game).combat.combatants.get(id).actor.system.resources.health.value, picked.combatant);
   const pool = await party(gm);
   // the Refresh tokens window that a new scene opens is put away, as a GM would
   const tokens = gm.locator("#sots-extras-refresh-panel");
@@ -157,44 +363,69 @@ export async function fight(gm, player, heroName, n, shots) {
   await giveFirst(gm, heroName);
   await collapse(gm);
   const ours = player.locator("#sots-extras-carousel");
+  // as it is now that the heroes are there: a book may give its Health per Hero, and its tokens go to the party once
+  const foe = { ...picked, ...(await gm.evaluate((id) => {
+    const { actor } = /** @type {any} */ (game).combat.combatants.get(id);
+    const { value, min } = actor.system.resources.health;
+    const { refresh, refreshed } = actor.getFlag("sots-extras", "foe") ?? {};
+    return { health: value, least: Number(min ?? 0), refresh: refreshed ? 0 : Number(refresh ?? 0) };
+  }, picked.combatant)) };
   const card = ours.locator(".is-card.is-now");
   await expect(card).toContainText(heroName);
   // drawn, not only listed: the canvas may still be drawing the token just placed
   await expect.poll(() => player.evaluate((id) => Boolean(/** @type {any} */ (globalThis).canvas?.tokens?.get(id)?.targetArrows), foe.token)).toBe(true);
   // a quick reference read, its tools still picked: the row still aims
-  await player.locator('#scene-controls [data-control="sotsReferences"]').click();
-  await player.locator('#scene-controls-tools [data-tool="healthBands"]').click();
-  const reference = player.locator("#sots-extras-reference-healthBands");
-  await expect(reference.locator(".sots-reference-names th")).toHaveCount(4);
-  await reference.locator("[data-action=close]").click();
-  await expect(reference).toHaveCount(0);
+  if (bands) {
+    await player.locator('#scene-controls [data-control="sotsReferences"]').click();
+    await player.locator('#scene-controls-tools [data-tool="healthBands"]').click();
+    const reference = player.locator("#sots-extras-reference-healthBands");
+    await expect(reference.locator(".sots-reference-names th")).toHaveCount(4);
+    await reference.locator("[data-action=close]").click();
+    await expect(reference).toHaveCount(0);
+  }
   await ours.locator(`[data-combatant-id="${foe.combatant}"]:not(.is-card) .sots-carousel-face`).click();
-  await expect(card.locator(".sots-carousel-aim")).toContainText("Health Threshold");
+  await expect(card.locator(".sots-carousel-aim")).toContainText(foe.blank ? foe.name : "Health Threshold");
   await player.screenshot({ path: `${shots}/scene-${n}-fight-player.png` });
   await gm.screenshot({ path: `${shots}/scene-${n}-fight-gm.png` });
-  await card.locator("[data-action=act]", { hasText: "Warfare" }).click({ button: "right" });
-  const dialog = player.locator(".sots-roll-dialog");
-  await dialog.locator("[name=spend]").fill(String(SURE));
-  await dialog.locator("button[data-action=ok]").click();
-  await expect(dialog).toHaveCount(0);
-  await sidebar(player, "chat");
-  const attack = player.locator("#sidebar .chat-message").filter({ has: player.locator(".sots-card-target") }).last();
-  await expect(attack.locator(".is-hit")).toHaveCount(1);
-  await attack.locator("[data-sots-apply=health]:not([data-plain])").click();
-  await expect(attack.locator(".sots-card-done")).toBeVisible();
-  // what its Armor left of the damage, which can be nothing
-  const took = await gm.evaluate((id) => Number(/** @type {any} */ (game).messages.get(id).getFlag("sots-extras", "card").applied["0-health"]), String(await attack.getAttribute("data-message-id")));
-  await expect.poll(health).toBe(Math.max(foe.least, foe.health - took));
+  if (!foe.blank) {
+    await card.locator("[data-action=act]", { hasText: "Warfare" }).click({ button: "right" });
+    const dialog = player.locator(".sots-roll-dialog");
+    await dialog.locator("[name=spend]").fill(String(SURE));
+    await dialog.locator("button[data-action=ok]").click();
+    await expect(dialog).toHaveCount(0);
+    await sidebar(player, "chat");
+    const attack = player.locator("#sidebar .chat-message").filter({ has: player.locator(".sots-card-target") }).last();
+    await expect(attack.locator(".is-hit")).toHaveCount(1);
+    await attack.locator("[data-sots-apply=health]:not([data-plain])").click();
+    await expect(attack.locator(".sots-card-done")).toBeVisible();
+    // what its Armor left of the damage, which can be nothing
+    const took = await gm.evaluate((id) => Number(/** @type {any} */ (game).messages.get(id).getFlag("sots-extras", "card").applied["0-health"]), String(await attack.getAttribute("data-message-id")));
+    await expect.poll(health).toBe(Math.max(foe.least, foe.health - took));
+  }
 
   // the turn passes to the foe, which attacks from its card, and the last to act opens the next round
   await pass(player, foe.name);
   const theirs = gm.locator("#sots-extras-carousel .is-card.is-now.is-foe");
   await expect(theirs).toHaveCount(1);
+  // a foe with a second form turns to it on its card, and back
+  const forms = theirs.locator(".sots-foe-forms [data-action=form]");
+  if (await forms.count()) {
+    const ids = await forms.evaluateAll((all) => all.sort((a, b) => Number(a.getAttribute("aria-pressed") === "true") - Number(b.getAttribute("aria-pressed") === "true")).map((b) => String(b.getAttribute("data-form"))));
+    for (const id of ids) {
+      const form = theirs.locator(`.sots-foe-forms [data-form="${id}"]`);
+      await form.click();
+      await expect(form).toHaveAttribute("aria-pressed", "true");
+    }
+  }
   const posted = () => gm.evaluate(() => /** @type {any} */ (game).messages.size);
   const was = await posted();
-  await theirs.locator("[data-action=attack]").first().click({ button: "right" });
-  await gm.locator(".sots-roll-dialog button[data-action=ok]").click();
-  await expect.poll(posted).toBeGreaterThan(was);
+  const attacks = theirs.locator("[data-action=attack]");
+  if (!foe.blank) await expect(attacks.first()).toBeVisible();
+  if (await attacks.count()) {
+    await attacks.first().click({ button: "right" });
+    await gm.locator(".sots-roll-dialog button[data-action=ok]").click();
+    await expect.poll(posted).toBeGreaterThan(was);
+  }
   // the foes after it pass on in turn, and the last to act opens the next round with the hero
   const round = () => gm.evaluate(() => /** @type {any} */ (game).combat.round);
   const turn = () => gm.evaluate(() => /** @type {any} */ (game).combat.combatant?.id ?? "");
@@ -234,9 +465,9 @@ export async function fight(gm, player, heroName, n, shots) {
  * @param {Page} player
  * @param {{id: string, name: string}} hero
  * @param {Played[]} scenes
- * @param {{opening: (gm: Page, player: Page) => Promise<void>, shots: string}} how what the book's title scene asks, and the folder for pictures
+ * @param {FightHow & {opening: (gm: Page, player: Page, questions: number) => Promise<void>}} how opening: what the book's title scene asks
  */
-export async function playScenes(gm, player, hero, scenes, { opening, shots }) {
+export async function playScenes(gm, player, hero, scenes, { opening, shots, bands }) {
   const played = { clues: 0, shown: 0, fights: 0, refresh: 0 };
   const dash = gm.locator("#sots-extras-dashboard");
 
@@ -256,43 +487,33 @@ export async function playScenes(gm, player, hero, scenes, { opening, shots }) {
           }), { timeout: 30_000 }).toBe(scene.n);
         }
       }
-      await expect(player.locator("#sots-extras-dashboard .sots-screen")).toBeVisible();
+      const theirs = player.locator("#sots-extras-dashboard");
+      await expect(theirs.locator(".sots-screen")).toBeVisible();
       if (scene.n === 0) {
-        await opening(gm, player);
+        await opening(gm, player, scene.questions);
         return;
       }
 
       played.shown += await present(gm, player);
-      // the screen opens on the first beat with a clue to find; the run goes through them all
-      const back = dash.locator("[data-action=beatBack]");
-      const at = () => dash.locator("[data-pane=clues]").getAttribute("data-beat");
-      // a scene with rooms steps over them, so its first beat is opened by its own button
-      if (scene.places?.some(Boolean)) {
-        await dash.locator(".sots-screen-beats button").first().click();
-        await expect.poll(at).toBe("0");
+      if (scene.questions) {
+        for (const page of [gm, player]) await drawer(page, "clues");
+        await answer(dash.locator(".sots-screen-asks"), theirs.locator(".sots-screen-asks"), scene.questions);
       }
-      while (scene.beats && !scene.places?.some(Boolean) && (await at()) !== "0") {
-        const from = Number(await at());
-        await back.click();
-        await expect.poll(at).toBe(String(from - 1));
-      }
-      for (let beat = 1; beat < scene.beats; beat++) {
-        // rooms are gone to by name; everything else is the next step
-        if (scene.places?.[beat]) await dash.locator(".sots-screen-beats button").nth(beat).click();
-        else await dash.locator("[data-action=beatNext]").click();
-        await expect.poll(at).toBe(String(beat));
-      }
-      const found = await investigate(gm, hero.id);
-      expect(found, "every clue the book gives the scene is on the screen").toBe(scene.clues);
+      await stepThrough(gm, player, scene, shots);
+      const found = await investigate(gm, hero.id, scene.clues);
+      expect(found, "every clue the book gives the scene is on the screen").toBe(scene.clues.length);
       played.clues += found;
       await drawer(player, "clues");
-      if (found) await expect.poll(() => player.locator("#sots-extras-dashboard .sots-screen-leads li:not(.sots-dashboard-sub)").count()).toBeGreaterThanOrEqual(found);
+      // one meant for some of the heroes is on their own sheets, and a thing two clues tell is learned once
+      const shared = new Set(scene.clues.filter((c) => !c.meant.length).map((c) => c.fact || c.id)).size;
+      if (shared) await expect.poll(() => theirs.locator(".sots-screen-leads li:not(.sots-dashboard-sub)").count()).toBeGreaterThanOrEqual(shared);
       for (const [page, who] of /** @type {const} */ ([[gm, "gm"], [player, "player"]])) {
         await page.evaluate(() => /** @type {any} */ (globalThis).ui.notifications?.clear());
         await page.screenshot({ path: `${shots}/scene-${scene.n}-${who}.png` });
       }
-      if (scene.foes) {
-        played.refresh += await fight(gm, player, hero.name, scene.n, shots);
+      if (scene.rooms) await walkRooms(gm, player, scene.rooms, `${shots}/scene-${scene.n}-rooms`);
+      for (let k = 0; k < scene.fights; k++) {
+        played.refresh += await fight(gm, player, hero.name, scene.n, { shots, bands });
         played.fights++;
       }
     });

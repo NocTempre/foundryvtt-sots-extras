@@ -40,7 +40,7 @@ import { changedRules, hasBookRules, ruleName, RULES, setBookRules, setTable } f
 import { printedPages, ruleValue, splitFields } from "./rules-fields.mjs";
 import { SCHEMA, isBook, linesIn, runOp, stands } from "./register.mjs";
 import { stampBook, takeOut, workedOn } from "./take-out.mjs";
-import { getTable, storedRules, TABLES } from "../rules/table-store.mjs";
+import { getTable, storedTables, TABLES } from "../rules/table-store.mjs";
 import { columnsOf } from "../rules/table-schema.mjs";
 import { esc, words } from "../text.mjs";
 
@@ -461,7 +461,7 @@ async function writeFactions(reg, key, list, keeper) {
   await keeper.keep(entries);
   // the GM's own list of factions gets the new ones; without one, every Allegiance is on it
   const fresh = entries.filter((e) => e.made).map(({ doc }) => ({ name: doc.name, uuid: doc.uuid }));
-  if (fresh.length && storedRules().tables?.factions) await setTable("factions", [...getTable("factions"), ...fresh]);
+  if (fresh.length && storedTables().factions) await setTable("factions", [...getTable("factions"), ...fresh]);
   return { name: t("AllegiancesPack", { book: reg.book.label }), pack: pack.collection, misses: [] };
 }
 

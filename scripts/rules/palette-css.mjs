@@ -3,8 +3,7 @@
  * style that marks one follows the GM's edit. A blank one, or a row taken out,
  * leaves the styles their own.
  */
-import { MODULE_ID } from "../sheet/pack.mjs";
-import { RULES_SETTING, getTable } from "./table-store.mjs";
+import { getTable, onRules } from "./table-store.mjs";
 
 /** @type {string[]} the properties set last time */
 let given = [];
@@ -19,5 +18,5 @@ function apply() {
 
 export function registerPalette() {
   Hooks.once("ready", apply);
-  for (const hook of ["createSetting", "updateSetting", "deleteSetting"]) Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ setting) => void (setting.key === `${MODULE_ID}.${RULES_SETTING}` && apply()));
+  onRules(apply);
 }

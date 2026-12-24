@@ -177,7 +177,7 @@ function changed() {
 export function onRules(run) {
   if (!watching.length) {
     const on = (/** @type {string[]} */ hooks, /** @type {(doc: any) => boolean} */ ours) => hooks.forEach((hook) => Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ doc) => void (ours(doc) && changed())));
-    on(["createSetting", "updateSetting"], (setting) => setting.key === `${MODULE_ID}.${RULES_SETTING}`);
+    on(["createSetting", "updateSetting", "deleteSetting"], (setting) => setting.key === `${MODULE_ID}.${RULES_SETTING}`);
     on(["createRollTable", "updateRollTable", "deleteRollTable"], (doc) => Boolean(tableOf(doc)));
     on(["createTableResult", "updateTableResult", "deleteTableResult"], (result) => Boolean(tableOf(result.parent)));
   }

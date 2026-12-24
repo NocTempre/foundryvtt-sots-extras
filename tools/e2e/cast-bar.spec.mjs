@@ -75,7 +75,7 @@ test("anyone leaves the scene by the cross and comes in by the plus, is hidden b
     const offers = bar.locator("[data-action=castAdd]:visible");
     await expect(find).toBeFocused();
     await gm.keyboard.type("sots-extras bar");
-    await expect(offers).toHaveText([HEROES[1], GUARD]);
+    await expect(offers.locator(".sots-screen-add-name")).toHaveText([HEROES[1], GUARD]);
     await gm.screenshot({ path: "aia-tmp/shots/cast-bar-add.png" });
     await gm.keyboard.press("Enter");
     await expect(heroes(gm)).toHaveText(HEROES);

@@ -161,7 +161,7 @@ function wireList(list, adding, close) {
   const input = /** @type {HTMLInputElement} */ (list.querySelector("input[name=who]"));
   const narrow = () => {
     const find = adding.find.trim().toLocaleLowerCase();
-    for (const row of /** @type {NodeListOf<HTMLElement>} */ (list.querySelectorAll("[data-action=castAdd]"))) row.hidden = !row.textContent.toLocaleLowerCase().includes(find);
+    for (const row of /** @type {NodeListOf<HTMLElement>} */ (list.querySelectorAll("[data-action=castAdd]"))) row.hidden = !row.querySelector(".sots-screen-add-name")?.textContent.toLocaleLowerCase().includes(find);
     for (const group of /** @type {NodeListOf<HTMLElement>} */ (list.querySelectorAll("section"))) group.hidden = !group.querySelector("[data-action=castAdd]:not([hidden])");
     /** @type {HTMLElement} */ (list.querySelector(".sots-screen-none")).hidden = Boolean(list.querySelector("section:not([hidden])"));
   };
@@ -187,14 +187,14 @@ function wireList(list, adding, close) {
 
 /**
  * Wires the GM's bar as it is drawn.
- * @param {HTMLElement} part
+ * @param {HTMLElement} bar its part, whole
  * @param {Adding} adding
  * @param {() => void} close closes the plus's list
  */
-export function wireBar(part, adding, close) {
-  const bar = /** @type {HTMLElement|null} */ (part.querySelector(".sots-screen-foot[data-scene]"));
-  if (!bar) return;
-  wireDrags(bar, game.scenes?.get(String(bar.dataset.scene)));
+export function wireBar(bar, adding, close) {
+  // only the GM's names its Scene
+  if (!bar.dataset.scene) return;
+  wireDrags(bar, game.scenes?.get(bar.dataset.scene));
   const list = /** @type {HTMLElement|null} */ (bar.querySelector(".sots-screen-add-list"));
   if (list) wireList(list, adding, close);
 }

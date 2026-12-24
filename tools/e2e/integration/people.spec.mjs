@@ -12,8 +12,15 @@ test("an import's people stand in a scene as those added by hand do, and leave f
       const g = /** @type {any} */ (game);
       for (const d of [...g.scenes.contents, ...g.actors.contents]) if (d.name.startsWith(name)) await d.delete();
     }, NAME);
+  const was = await gm.evaluate(() => /** @type {any} */ (game).scenes.viewed?.id ?? "");
   try {
     await clear();
+    // another scene stays in view: Foundry logs an error when a token goes while it is still drawn
+    await gm.evaluate(async (name) => (await /** @type {any} */ (foundry).documents.Scene.create({ name: `${name} in view`, tokenVision: false, navigation: false })).view(), NAME);
+    await gm.waitForFunction((name) => {
+      const c = /** @type {any} */ (globalThis).canvas;
+      return c.ready && !c.loading && c.scene?.name === `${name} in view`;
+    }, NAME);
     const got = await gm.evaluate(async (name) => {
       const at = (/** @type {string} */ file) => import(new URL(`/modules/sots-extras/scripts/${file}`, location.href).href);
       const { bringIn, peopleIn, writePeople } = await at("adventure/who.mjs");
@@ -45,6 +52,7 @@ test("an import's people stand in a scene as those added by hand do, and leave f
     expect(got.same[0]).toEqual([expect.objectContaining({ hidden: true, foe: true, many: 1 }), expect.objectContaining({ hidden: true, foe: false, many: 1 })]);
     expect(got).toMatchObject({ twice: 2, out: [true], several: [[false, 1, true], [true, 3, false]], left: 1 });
   } finally {
+    await gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id)?.view(), was);
     await clear();
   }
 });

@@ -53,7 +53,7 @@
       {{#each adding}}
       <section>
         <h5>{{label}}</h5>
-        {{#each people}}<button type="button" data-action="castAdd" data-uuid="{{uuid}}">{{#if img}}<img class="sots-screen-add-face" src="{{img}}" alt="" loading="lazy">{{else}}<span class="sots-screen-initial sots-screen-add-face" aria-hidden="true">{{initial}}</span>{{/if}}<span>{{name}}</span></button>{{/each}}
+        {{#each people}}<button type="button" data-action="castAdd" data-uuid="{{uuid}}">{{#if img}}<img class="sots-screen-add-face" src="{{img}}" alt="" loading="lazy">{{else}}<span class="sots-screen-initial sots-screen-add-face" aria-hidden="true">{{initial}}</span>{{/if}}<span class="sots-screen-add-name">{{name}}</span></button>{{/each}}
       </section>
       {{/each}}
       <p class="sots-screen-none" hidden>{{localize "SOTS-EXTRAS.Dashboard.Cast.None"}}</p>

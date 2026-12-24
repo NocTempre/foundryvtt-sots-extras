@@ -3,7 +3,10 @@ import stylistic from "@stylistic/eslint-plugin";
 import jsdoc from "eslint-plugin-jsdoc";
 import globals from "globals";
 import tseslint from "typescript-eslint";
+import { FULL, oldFiles, TESTS } from "./tools/strict-new.mjs";
 import { STRICT } from "./tools/strict-rules.mjs";
+
+const old = oldFiles();
 
 export default tseslint.config(
   { ignores: ["node_modules/", "aia-tmp/", "lib/", "packs/", "test-results/", "site/.astro/", "site/dist/"] },
@@ -53,4 +56,10 @@ export default tseslint.config(
     files: ["tools/e2e/**/*.mjs"],
     languageOptions: { globals: { ...globals.node, ...globals.browser, game: "readonly", CONST: "readonly", foundry: "readonly", canvas: "readonly" } },
   },
+  // files written since the last release keep every strict rule; what this file and STRICT set above stays as they set it
+  { files: ["**/*.mjs"], ignores: old, rules: { ...FULL, ...STRICT } },
+  { files: ["scripts/**/*.mjs"], ignores: old, rules: { "no-console": ["error", { allow: ["warn", "error", "info", "debug"] }] } },
+  { files: ["tools/**/*.mjs", "tests/**/*.mjs", "*.mjs"], ignores: old, rules: { "no-console": "off" } },
+  // so are a rule's own limits
+  { files: ["tests/**/*.mjs", "tools/e2e/**/*.mjs", "tools/strict-new.mjs"], ignores: old, rules: TESTS },
 );

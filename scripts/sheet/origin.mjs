@@ -140,8 +140,12 @@ export class OriginSheet extends KeepsTyping(HandlebarsApplicationMixin(foundry.
   async _onRender(/** @type {any} */ context, /** @type {any} */ options) {
     await super._onRender(context, options);
     for (const zone of this.element.querySelectorAll("[data-drop]")) {
-      zone.addEventListener("dragover", (event) => event.preventDefault());
-      zone.addEventListener("drop", (event) => void this.#onDrop(/** @type {DragEvent} */ (event), String(/** @type {HTMLElement} */ (zone).dataset.drop)));
+      zone.addEventListener("dragover", (event) => {
+        event.preventDefault();
+      });
+      zone.addEventListener("drop", (event) => {
+        void this.#onDrop(/** @type {DragEvent} */ (event), String(/** @type {HTMLElement} */ (zone).dataset.drop));
+      });
     }
   }
 
@@ -161,7 +165,10 @@ export class OriginSheet extends KeepsTyping(HandlebarsApplicationMixin(foundry.
     }
     const fits = /** @type {Record<string, (doc: any) => boolean>} */ (LISTS)[where];
     // a document of the wrong kind is refused, not stored: say so, as table feedback
-    if (!fits?.(await foundry.utils.fromUuid(data.uuid))) return void ui.notifications?.warn(t(`Refused.${where}`), { console: false });
+    if (!fits?.(await foundry.utils.fromUuid(data.uuid))) {
+      void ui.notifications?.warn(t(`Refused.${where}`), { console: false });
+      return;
+    }
     await this.document.update(/** @type {any} */ ({ [`system.${where}`]: addLink(/** @type {any} */ (this.document).system[where], data.uuid) }));
   }
 
@@ -170,7 +177,8 @@ export class OriginSheet extends KeepsTyping(HandlebarsApplicationMixin(foundry.
     const link = String(target.dataset.link ?? "");
     if (ability(link)) return;
     const doc = /** @type {any} */ (await foundry.utils.fromUuid(link));
-    doc?.parent?.sheet?.render(true, { pageId: doc.id }) ?? doc?.sheet?.render(true);
+    if (doc?.parent?.sheet) doc.parent.sheet.render(true, { pageId: doc.id });
+    else doc?.sheet?.render(true);
   }
 
   /** @this {OriginSheet} */

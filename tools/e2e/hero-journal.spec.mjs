@@ -27,7 +27,10 @@ test("a hero's description and internalized Corruption are the first two pages o
     const pages = () => gm.evaluate(async (x) => {
       const entry = /** @type {any} */ (await foundry.utils.fromUuid(/** @type {any} */ (game).actors.get(x).getFlag("sots-extras", "journal") ?? ""));
       const el = document.createElement("div");
-      return (entry?.pages.contents ?? []).sort((/** @type {any} */ a, /** @type {any} */ b) => a.sort - b.sort).map((/** @type {any} */ p) => { el.innerHTML = p.text.content ?? ""; return [p.getFlag("sots-extras", "heroPage") ?? p.name, [...(el.querySelector("li") ? el.querySelectorAll("li") : [el])].map((e) => (e.textContent ?? "").trim())]; });
+      return (entry?.pages.contents ?? []).sort((/** @type {any} */ a, /** @type {any} */ b) => a.sort - b.sort).map((/** @type {any} */ p) => {
+        el.innerHTML = p.text.content ?? "";
+        return [p.getFlag("sots-extras", "heroPage") ?? p.name, [...(el.querySelector("li") ? el.querySelectorAll("li") : [el])].map((e) => (e.textContent ?? "").trim())];
+      });
     }, id);
 
     // no journal yet: the first line added makes it, with both pages
@@ -77,7 +80,7 @@ test("a hero's description and internalized Corruption are the first two pages o
     // changed in the journal itself: the sheet shows it, and a line's edit keeps what else the page says
     await gm.evaluate(async (x) => {
       const entry = /** @type {any} */ (await foundry.utils.fromUuid(/** @type {any} */ (game).actors.get(x).getFlag("sots-extras", "journal")));
-      await entry.pages.contents.find((/** @type {any} */ p) => p.getFlag("sots-extras", "heroPage") === "corruption").update({ name: "Renamed", "text.content": "<p>Since the flood:</p><ul><li><p>One</p></li><li><p>Two</p></li></ul>" });
+      await entry.pages.contents.find((/** @type {any} */ p) => p.getFlag("sots-extras", "heroPage") === "corruption").update({ "name": "Renamed", "text.content": "<p>Since the flood:</p><ul><li><p>One</p></li><li><p>Two</p></li></ul>" });
     }, id);
     await expect(lines(player).locator("textarea")).toHaveCount(2);
     await expect(lines(player).locator("textarea").first()).toHaveValue("One");
@@ -108,7 +111,12 @@ test("a hero's description and internalized Corruption are the first two pages o
   } finally {
     await gm.evaluate(async (name) => {
       const g = /** @type {any} */ (game);
-      for (const docs of [g.actors, g.journal]) for (const d of docs.filter((/** @type {any} */ x) => x.name.startsWith(name))) { await d.sheet?.close(); await d.delete(); }
+      for (const docs of [g.actors, g.journal]) {
+        for (const d of docs.filter((/** @type {any} */ x) => x.name.startsWith(name))) {
+          await d.sheet?.close();
+          await d.delete();
+        }
+      }
     }, NAME);
   }
 });

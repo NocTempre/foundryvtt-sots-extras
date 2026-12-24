@@ -33,7 +33,7 @@ export const wholeOf = (/** @type {any} */ source) => print(still(source));
  */
 export function planOf(rows) {
   const plan = new Map(rows.map((r) => [r.id, { goes: !r.reasons.length, by: "" }]));
-  for (let moved = true; moved; ) {
+  for (let moved = true; moved;) {
     moved = false;
     for (const r of rows) {
       const own = /** @type {{goes: boolean, by: string}} */ (plan.get(r.id));

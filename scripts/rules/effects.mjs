@@ -222,10 +222,16 @@ export const onNow = (/** @type {any} */ actor, /** @type {string} */ id) => act
  * @param {any} effect
  * @returns {number|null}
  */
-export const numberOf = (effect) => { const n = effect.system.changes.find((/** @type {any} */ c) => c.key.startsWith(`${NOW}.`))?.value; return n === undefined || n === true || n === "true" ? null : Number(n); };
+export const numberOf = (effect) => {
+  const n = effect.system.changes.find((/** @type {any} */ c) => c.key.startsWith(`${NOW}.`))?.value;
+  return n === undefined || n === true || n === "true" ? null : Number(n);
+};
 
 /** How long an effect lasts, in words; empty for one Foundry counts itself. */
-export const endOf = (/** @type {any} */ effect) => { const lasts = Object.keys(ENDS).find((k) => ENDS[k] === (effect.duration.expiry ?? null)); return lasts ? (game.i18n?.localize(`SOTS-EXTRAS.Effects.Lasts.${lasts}`) ?? lasts) : ""; };
+export const endOf = (/** @type {any} */ effect) => {
+  const lasts = Object.keys(ENDS).find((k) => ENDS[k] === (effect.duration.expiry ?? null));
+  return lasts ? (game.i18n?.localize(`SOTS-EXTRAS.Effects.Lasts.${lasts}`) ?? lasts) : "";
+};
 
 /**
  * Types over an effect's number, its name following; 0 ends it.
@@ -235,10 +241,13 @@ export const endOf = (/** @type {any} */ effect) => { const lasts = Object.keys(
  */
 export async function changeEffect(actor, id, n) {
   const effect = actor.effects.get(id);
-  if (!effect || !n) return void (await effect?.delete());
+  if (!effect || !n) {
+    await effect?.delete();
+    return;
+  }
   const was = numberOf(effect);
   if (was === null) return;
-  await effect.update({ name: `${bareName(effect)} ${/ [+]\d+$/.test(effect.name) && n > 0 ? "+" : ""}${n}`, system: { changes: effect.system.toObject().changes.map((/** @type {any} */ c) => (c.key.startsWith(`${NOW}.`) && Number(c.value) === was ? { ...c, value: n } : c)) } });
+  await effect.update({ name: `${bareName(effect)} ${/ [+]\d+$/u.test(effect.name) && n > 0 ? "+" : ""}${n}`, system: { changes: effect.system.toObject().changes.map((/** @type {any} */ c) => (c.key.startsWith(`${NOW}.`) && Number(c.value) === was ? { ...c, value: n } : c)) } });
 }
 
 /**
@@ -272,7 +281,7 @@ function listStatuses() {
   // what a maneuver leaves is Foundry's own to show, or on the card
   const left = new Set(boughtFor("maneuver").map((r) => r.id));
   const made = readyMades().filter((r) => !left.has(r.id) && r.stat !== "bond" && !spiritSide(r.stat) && !onAbility(r.stat) && !onFoe(r.stat) && !onPerson(r.stat)).map((r, i, all) => ({ ...dataOf(r), id: STATUS + r.id, order: i - all.length, hud: { actorTypes: ["pc", "npc"] } }));
-  for (const { id } of [...list]) if (String(id).startsWith(STATUS) && !made.some((e) => e.id === id)) delete list[id];
+  for (const { id } of [...list]) if (String(id).startsWith(STATUS) && made.every((e) => e.id !== id)) Reflect.deleteProperty(list, id);
   for (const e of made) list[e.id] = e;
 }
 
@@ -295,7 +304,7 @@ async function over(lasts, combat) {
 async function comeUp(combat) {
   if (!game.users?.activeGM?.isSelf) return;
   for (const actor of new Set(combat.combatants.map((/** @type {any} */ c) => c.actor).filter(Boolean))) {
-    const updates = effectsOn(actor).filter((e) => e.duration.expiry === ENDS.next).map((e) => ({ _id: e.id, "duration.expiry": ENDS.round }));
+    const updates = effectsOn(actor).filter((e) => e.duration.expiry === ENDS.next).map((e) => ({ "_id": e.id, "duration.expiry": ENDS.round }));
     if (updates.length) await /** @type {any} */ (actor).updateEmbeddedDocuments("ActiveEffect", updates);
   }
 }
@@ -316,9 +325,9 @@ export function registerEffects() {
     config.changeTypes[LEAST] = {
       label: "SOTS-EXTRAS.Effects.Least",
       defaultPriority: 40,
-      handler: (/** @type {any} */ actor, /** @type {any} */ change) => {
+      handler: (/** @type {any} */ actor, /** @type {any} */ changes) => {
         const { getProperty, setProperty } = foundry.utils;
-        setProperty(actor, change.key, Math.max(Number(getProperty(actor, change.key)) || 0, Number(change.value) || 0));
+        setProperty(actor, changes.key, Math.max(Number(getProperty(actor, changes.key)) || 0, Number(changes.value) || 0));
       },
     };
   });
@@ -343,15 +352,27 @@ export function registerEffects() {
     // what else a new scene brings (diseases.mjs)
     if (now) Hooks.callAll(/** @type {any} */ (`${MODULE_ID}.scene`));
   };
-  Hooks.once("ready", () => { scene = sceneInPlay(); });
-  Hooks.on("updateScene", (/** @type {any} */ _scene, /** @type {any} */ changed) => { if (changed.active === true) moved(); });
-  for (const hook of ["createSetting", "updateSetting"]) Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ setting) => { if ([DASHBOARD, STAGE].some((k) => setting.key === `${MODULE_ID}.${k}`)) moved(); });
+  Hooks.once("ready", () => {
+    scene = sceneInPlay();
+  });
+  Hooks.on("updateScene", (/** @type {any} */ _scene, /** @type {any} */ changed) => {
+    if (changed.active === true) moved();
+  });
+  for (const hook of ["createSetting", "updateSetting"]) {
+    Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ setting) => {
+      if ([DASHBOARD, STAGE].some((k) => setting.key === `${MODULE_ID}.${k}`)) moved();
+    });
+  }
   // Foundry's list keeps the effects of a token that went with its scene, and would write to them at the next moment
   const forget = (/** @type {(token: any) => boolean} */ gone) => {
     for (const effect of [...waiting()]) if (effect.actor?.token && gone(effect.actor.token)) waiting().delete(effect);
   };
-  Hooks.on("deleteScene", (/** @type {any} */ scene) => forget((token) => token.parent?.id === scene.id));
-  Hooks.on("deleteToken", (/** @type {any} */ token) => forget((x) => x.uuid === token.uuid));
+  Hooks.on("deleteScene", (/** @type {any} */ gone) => {
+    forget((token) => token.parent?.id === gone.id);
+  });
+  Hooks.on("deleteToken", (/** @type {any} */ token) => {
+    forget((x) => x.uuid === token.uuid);
+  });
   // Foundry leaves an effect that is over on the actor, turned off
   Hooks.on("updateActiveEffect", (/** @type {any} */ effect, /** @type {any} */ changed) => {
     if (changed.duration?.expired && effect.getFlag(MODULE_ID, "effect") && game.users?.activeGM?.isSelf) void effect.delete().then(() => makesUp(effect));

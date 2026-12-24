@@ -25,7 +25,9 @@ const waiting = new Map();
  * @param {string} kind
  * @param {(what: any, result: Result) => unknown} run
  */
-export const onFollowed = (kind, run) => void kinds.set(kind, run);
+export const onFollowed = (kind, run) => {
+  void kinds.set(kind, run);
+};
 
 /** Does what a result decides. */
 export const follow = (/** @type {Follows} */ what, /** @type {Result} */ result) => kinds.get(what.kind)?.(what, result);
@@ -49,7 +51,10 @@ export async function followTest(item, difficulty, what, options = {}) {
   // a second click while the first is rolled: that one's result is the one waited for
   if (isRolling(item)) return;
   // nor is a failure escaped by rolling again before it stands
-  if (game.messages?.some((/** @type {any} */ m) => m.system?.abilityUuid === item.uuid && isWaiting(m))) return void ui.notifications?.info(game.i18n?.localize("SOTS-EXTRAS.Card.BestFirst") ?? "", { console: false });
+  if (game.messages?.some((/** @type {any} */ m) => m.system?.abilityUuid === item.uuid && isWaiting(m))) {
+    void ui.notifications?.info(game.i18n?.localize("SOTS-EXTRAS.Card.BestFirst") ?? "", { console: false });
+    return;
+  }
   waiting.set(item.uuid, what);
   if (!(await rollTest(item, { ...options, difficulty })) && waiting.get(item.uuid) === what) waiting.delete(item.uuid);
 }
@@ -58,16 +63,18 @@ export async function followTest(item, difficulty, what, options = {}) {
 export const isFollowed = (/** @type {any} */ item) => waiting.has(item.uuid);
 
 export function registerFollow() {
-  Hooks.on("createChatMessage", (/** @type {any} */ message, /** @type {any} */ _options, /** @type {string} */ userId) => void (async () => {
-    const uuid = String(message.system?.abilityUuid ?? "");
-    const what = waiting.get(uuid);
-    if (!what || userId !== game.user?.id || !message.rolls?.length) return;
-    waiting.delete(uuid);
-    if (typeof message.system?.difficulty?.base !== "number") return;
-    await settled(message);
-    if (mendable(message)) await message.setFlag(MODULE_ID, WAITS, { ...what, done: false });
-    else await decide(message, what);
-  })());
+  Hooks.on("createChatMessage", (/** @type {any} */ message, /** @type {any} */ _options, /** @type {string} */ userId) => {
+    void (async () => {
+      const uuid = String(message.system?.abilityUuid ?? "");
+      const what = waiting.get(uuid);
+      if (!what || userId !== game.user?.id || !message.rolls?.length) return;
+      waiting.delete(uuid);
+      if (typeof message.system?.difficulty?.base !== "number") return;
+      await settled(message);
+      if (mendable(message)) await message.setFlag(MODULE_ID, WAITS, { ...what, done: false });
+      else await decide(message, what);
+    })();
+  });
   // whoever used a best thing on it, or let it stand, does what it decides
   Hooks.on("updateChatMessage", (/** @type {any} */ message, /** @type {any} */ change, /** @type {any} */ _options, /** @type {string} */ userId) => {
     if (userId === game.user?.id && change.flags?.[MODULE_ID]?.[WAITS]?.done) void decide(message, message.getFlag(MODULE_ID, WAITS));

@@ -22,7 +22,10 @@ test("a hero with no ranks attacks at a loss, and goes when the GM says", { tag:
     const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
     void rollTest(/** @type {any} */ (game).actors.get(id).items.getName(name), { board: true });
   }, /** @type {const} */ ([ids.actors.green, ability]));
-  const go = async () => { await dialog.locator("button[data-action=ok]").click(); await expect(dialog).toHaveCount(0); };
+  const go = async () => {
+    await dialog.locator("button[data-action=ok]").click();
+    await expect(dialog).toHaveCount(0);
+  };
   const card = () => gm.evaluate(() => /** @type {any} */ (game).messages.contents.at(-1)?.getFlag("sots-extras", "card") ?? {});
   try {
     await gm.evaluate(async ([ids_, value]) => {

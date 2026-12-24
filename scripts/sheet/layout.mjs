@@ -9,7 +9,6 @@
  * all read it.
  */
 
-
 /** The investigative groups, in the sheet's reading order (three columns, two stacked). */
 export const INVESTIGATIVE = [
   { group: "Social", abilities: ["Charm", "Command", "Intimidation", "Liar’s Tell", "Nobility", "Servility", "Taunt", "Trustworthy"] },
@@ -180,10 +179,10 @@ export const TALENT_CIRCLE = 8;
 export function keyOf(name) {
   return name
     .normalize("NFKD")
-    .replace(/[’']/g, "")
-    .replace(/&/g, "and")
-    .replace(/[^A-Za-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "")
+    .replaceAll(/[’']/gu, "")
+    .replaceAll("&", "and")
+    .replaceAll(/[^A-Za-z0-9]+/gu, "-")
+    .replaceAll(/^-|-$/gu, "")
     .toLowerCase();
 }
 

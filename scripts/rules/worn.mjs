@@ -10,6 +10,7 @@ import { hasTag, tagNumber } from "./fight-math.mjs";
 import { altNow } from "./foe-alt.mjs";
 import { complete, wholeRow } from "./ranks-math.mjs";
 import { int } from "../numbers.mjs";
+import { textOf } from "../text.mjs";
 
 /** The fields that do something while the item is on. */
 const DOES = /** @type {const} */ (["armor", "grit", "exposed", "swim", "meets", "corruption", "maneuver", "spheres", "pool", "eases", "sway", "half", "recoil", "cures"]);
@@ -17,7 +18,7 @@ const DOES = /** @type {const} */ (["armor", "grit", "exposed", "swim", "meets",
 const WORDS = new Set(["spheres", "cures"]);
 /** @typedef {typeof DOES[number]} Does */
 
-const words = (/** @type {unknown} */ v) => String(v ?? "").split(/,|\band\b|\bor\b/).map((w) => w.trim()).filter(Boolean);
+const words = (/** @type {unknown} */ v) => textOf(v).split(/,|\band\b|\bor\b/u).map((w) => w.trim()).filter(Boolean);
 
 /**
  * What an item gives of one kind: a number, or 1 for a yes.
@@ -140,7 +141,7 @@ export const cureFor = (/** @type {any} */ actor) => {
 export const spheresLent = (actor) =>
   wornFor(actor, "spheres").flatMap((w) => {
     const f = actor.items.get(w.id).system.fields;
-    const track = /morale/i.test(f.hurts ?? "") ? "morale" : /health/i.test(f.hurts ?? "") ? "health" : "";
+    const track = /morale/iu.test(f.hurts ?? "") ? "morale" : /health/iu.test(f.hurts ?? "") ? "health" : "";
     return words(f.spheres).map((name) => ({ id: w.id, name, from: w.name, track, modifier: int(f.modifier), own: int(f.corruption) > 0 }));
   });
 
@@ -151,9 +152,9 @@ export const spheresLent = (actor) =>
  */
 export function rollsOf(item) {
   const said = item?.type === "equipment" ? String(item.system?.fields?.rolls ?? "").trim() : "";
-  const [, low, high, what = ""] = said.match(/^(\d+)\s*[-–−]\s*(\d+)\s*(.*)$/) ?? [];
+  const [, low, high, what = ""] = (/^(\d+)\s*[-–−]\s*(\d+)\s*(.*)$/u.exec(said)) ?? [];
   if (high) return int(high) < int(low) ? null : { formula: `1d${int(high) - int(low) + 1}${int(low) > 1 ? ` + ${int(low) - 1}` : ""}`, what };
-  const [, dice = "", rest = ""] = said.match(/^(\d+d\d+(?:\s*[+-]\s*\d+)?)\s*(.*)$/i) ?? [];
+  const [, dice = "", rest = ""] = (/^(\d+d\d+(?:\s*[+-]\s*\d+)?)\s*(.*)$/iu.exec(said)) ?? [];
   return dice ? { formula: dice, what: rest } : null;
 }
 
@@ -164,8 +165,8 @@ export function rollsOf(item) {
  * @returns {string[]}
  */
 export function placesOf(item) {
-  const said = String(item?.system?.fields?.location ?? "").toLowerCase().replace(/[-‐‑–—\s]+/g, " ").trim();
-  if (!said || /\bany\b|\bor\b/.test(said)) return [];
+  const said = String(item?.system?.fields?.location ?? "").toLowerCase().replaceAll(/[-‐‑–—\s]+/gu, " ").trim();
+  if (!said || /\bany\b|\bor\b/u.test(said)) return [];
   const hands = ["primary", "off hand"].filter((h) => said.includes(h));
   return hands.length ? hands : [said];
 }

@@ -28,7 +28,10 @@ test("what is in effect on a foe counts where the book says", { tag: ["@core.160
       const form = gm.locator("dialog.sots-roll-dialog, .application.sots-roll-dialog").last();
       await form.locator("[name=label]").fill(label);
       await form.locator("[name=stat]").selectOption(stat);
-      if (n !== null) { await form.locator("[name=how]").selectOption(how); await form.locator("[name=n]").fill(String(n)); }
+      if (n !== null) {
+        await form.locator("[name=how]").selectOption(how);
+        await form.locator("[name=n]").fill(String(n));
+      }
       await form.locator("[name=lasts]").selectOption("removed");
       await form.locator("button[data-action=ok]").click();
       await expect(card.locator(".sots-effect", { hasText: label })).toBeVisible();
@@ -44,15 +47,21 @@ test("what is in effect on a foe counts where the book says", { tag: ["@core.160
     await put("Made-up strength", "damage", 2);
 
     // the foe's hit ignores 3 of the hero's 4 Armor, and does 2 more
-    await gm.evaluate((u) => { for (const x of [.../** @type {any} */ (game).user.targets]) x.setTarget(false, { releaseOthers: false }); /** @type {any} */ (globalThis).fromUuidSync(u).object.setTarget(true); }, got.tokens.hero);
+    await gm.evaluate((u) => {
+      for (const x of [.../** @type {any} */ (game).user.targets]) x.setTarget(false, { releaseOthers: false });
+      /** @type {any} */ (globalThis).fromUuidSync(u).object.setTarget(true);
+    }, got.tokens.hero);
     await card.locator("[data-action=attack]", { hasText: "Claw" }).click();
     const hit = gm.locator("#sidebar #chat .chat-message", { hasText: "Claw" }).last();
-    await expect(hit).toContainText(/− Armor 1\)/);
-    const kept = await gm.evaluate(() => { const c = /** @type {any} */ (game).messages.contents.findLast((/** @type {any} */ m) => m.getFlag("sots-extras", "card")?.kind === "attack").getFlag("sots-extras", "card"); return { tags: c.route?.tags, modifier: c.modifier }; });
+    await expect(hit).toContainText(/− Armor 1\)/u);
+    const kept = await gm.evaluate(() => {
+      const c = /** @type {any} */ (game).messages.contents.findLast((/** @type {any} */ m) => m.getFlag("sots-extras", "card")?.kind === "attack").getFlag("sots-extras", "card");
+      return { tags: c.route?.tags, modifier: c.modifier };
+    });
     expect(kept).toEqual({ tags: ["Armor-piercing 3"], modifier: 3 });
     // ended before it is applied, the hit still ignores what it did when it was made
     await end("Made-up edge");
-    await expect(hit).toContainText(/− Armor 1\)/);
+    await expect(hit).toContainText(/− Armor 1\)/u);
     await gm.screenshot({ path: `${SHOTS}/gm-hit.png` });
 
     // nothing takes its Health
@@ -67,13 +76,20 @@ test("what is in effect on a foe counts where the book says", { tag: ["@core.160
     const blow = gm.locator("#sidebar #chat .chat-message", { hasText: "Made-up blow" }).last();
     await expect(blow).toContainText("nothing takes its Health now");
     await blow.locator("[data-sots-apply=health]").click();
-    const foe = () => gm.evaluate(([u, c, t]) => { const a = /** @type {any} */ (globalThis).fromUuidSync(u).actor; return { health: a.system.resources.health.value, out: /** @type {any} */ (game).combats.get(c).combatants.get(t).isDefeated }; }, /** @type {const} */ ([got.tokens.foe, got.combat, got.turns.foe]));
+    const foe = () => gm.evaluate(([u, c, t]) => {
+      const a = /** @type {any} */ (globalThis).fromUuidSync(u).actor;
+      return { health: a.system.resources.health.value, out: /** @type {any} */ (game).combats.get(c).combatants.get(t).isDefeated };
+    }, /** @type {const} */ ([got.tokens.foe, got.combat, got.turns.foe]));
     await expect(blow.locator(".sots-card-done")).toBeVisible();
     expect(await foe()).toEqual({ health: 6, out: false });
 
     // one that lingers falls only with both tracks out; without it, one is enough
     await put("Made-up unlife", "linger", null);
-    const type = async (/** @type {string} */ track, /** @type {number} */ n) => { const f = card.locator(`[data-what=${track}] [data-track-value]`); await f.fill(String(n)); await f.press("Tab"); };
+    const type = async (/** @type {string} */ track, /** @type {number} */ n) => {
+      const f = card.locator(`[data-what=${track}] [data-track-value]`);
+      await f.fill(String(n));
+      await f.press("Tab");
+    };
     await type("health", 0);
     await expect.poll(async () => (await foe()).health).toBe(0);
     await gm.waitForTimeout(800);
@@ -116,7 +132,9 @@ test("a special has the attack roll for each hero, and any other makes one roll"
     const cards = () => gm.evaluate(() => /** @type {any} */ (game).messages.contents.filter((/** @type {any} */ m) => m.getFlag("sots-extras", "card")?.name === "Claw").map((/** @type {any} */ m) => ({ id: m.id, dice: m.rolls[0].dice.length, at: m.getFlag("sots-extras", "card").targets.map((/** @type {any} */ x) => x.name) })));
     const health = () => gm.evaluate((ids) => ids.map((id) => /** @type {any} */ (globalThis).fromUuidSync(id).actor.items.getName("Health").system.pool), [got.tokens.hero, got.tokens.second]);
     const malus = () => gm.evaluate((u) => /** @type {any} */ (globalThis).fromUuidSync(u).actor.getFlag("sots-extras", "foe").pools[0].value, got.tokens.foe);
-    const aimBoth = () => gm.evaluate((ids) => { for (const x of /** @type {any} */ (globalThis).canvas.tokens.placeables) x.setTarget(ids.includes(x.document.uuid), { releaseOthers: false }); }, [got.tokens.hero, got.tokens.second]);
+    const aimBoth = () => gm.evaluate((ids) => {
+      for (const x of /** @type {any} */ (globalThis).canvas.tokens.placeables) x.setTarget(ids.includes(x.document.uuid), { releaseOthers: false });
+    }, [got.tokens.hero, got.tokens.second]);
     await aimAt(gm, got.tokens.hero);
     await aimBoth();
 
@@ -125,7 +143,9 @@ test("a special has the attack roll for each hero, and any other makes one roll"
     await expect.poll(async () => (await cards()).map((x) => x.at)).toEqual([["Hero", "Second"]]);
 
     // the GM writes it on the special by hand
-    await gm.evaluate((u) => { /** @type {any} */ (globalThis).fromUuidSync(u).actor.items.getName("Made-up whirl").sheet.render(true); }, got.tokens.foe);
+    await gm.evaluate((u) => {
+      /** @type {any} */ (globalThis).fromUuidSync(u).actor.items.getName("Made-up whirl").sheet.render(true);
+    }, got.tokens.foe);
     const sheet = gm.locator(".application", { hasText: "Something it does" }).last();
     await sheet.getByText("Something it does").click();
     const row = sheet.locator("select", { has: gm.locator("option[value=apart]") }).last();

@@ -172,7 +172,10 @@ async function onFall(item, from) {
   const to = Number(item.system.pool ?? 0);
   const actor = item.parent;
   // a ghost is out of the body it was in, and the wounds stay with that
-  if (inBody(actor) && from >= 0 && to < 0) return leaveBody(actor);
+  if (inBody(actor) && from >= 0 && to < 0) {
+    await leaveBody(actor);
+    return;
+  }
   const entered = bandsEntered(from, to, edges);
   const deepest = entered.at(-1);
   if (!deepest) return;
@@ -237,7 +240,7 @@ async function undoFall(message) {
   const gone = removal();
   await actor.update({ [`flags.${MODULE_ID}.lasting.${flag.track}`]: flag.undo.was || gone, [`flags.${MODULE_ID}.lastingUndo.${flag.track}`]: gone });
   if (now !== flag.undo.from) await item.update({ "system.pool": flag.undo.from });
-  if (message.isOwner) await message.update({ content: String(message.content).replace(/<button[^>]*data-sots-band-undo[^>]*>.*?<\/button>/, ""), [`flags.${MODULE_ID}.band.undo`]: gone });
+  if (message.isOwner) await message.update({ content: String(message.content).replace(/<button[^>]*data-sots-band-undo[^>]*>.*?<\/button>/u, ""), [`flags.${MODULE_ID}.band.undo`]: gone });
   await postCard(actor, `<p>${esc(t("Undone", { name: actor.name, track: t(flag.track), n: flag.undo.from }))}</p>`);
 }
 
@@ -265,7 +268,7 @@ export function registerBands() {
   onFollowed("band", (what, { passed }) => {
     const item = /** @type {any} */ (foundry.utils.fromUuidSync(what.item));
     const track = item ? trackOf(item) : null;
-    if (passed || !track) return;
+    if (passed || !track) return undefined;
     const edges = edgesOf(bandRows(track));
     const band = Math.max(what.band, edges ? bandOf(Number(item.system.pool ?? 0), edges) : 0);
     return band >= 3 ? null : failedBand(item.parent, track, band);

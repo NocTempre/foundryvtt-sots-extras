@@ -33,7 +33,7 @@ export async function startFrom(actor, name) {
   if (!row) return false;
   const [ranks, sides] = [[...ranksIn(row.tracks), ...ranksIn(row.abilities)], sidesIn(row.allies).filter((x) => x.rating > 0)];
   // a hero with none of them yet has nothing to lose
-  const has = actor.items.some((/** @type {any} */ i) => /Ability$/u.test(i.type) && Number(i.system.rating) > 0) || read("allegiances", actor.getFlag(MODULE_ID, "sheet")?.allegiances).length > 0;
+  const has = actor.items.some((/** @type {any} */ i) => i.type.endsWith("Ability") && Number(i.system.rating) > 0) || read("allegiances", actor.getFlag(MODULE_ID, "sheet")?.allegiances).length > 0;
   const title = t("Title", { name });
   if (has && !(await ask(title, `${boardHead({ name: title, who: actor.name, icon: "icons/svg/mystery-man.svg", color: "var(--sots-extras-ink)" })}<p>${esc(t("Sure", { name: actor.name }))}</p>`, t("Start")))) return false;
   const of = new Map(ranks.map((r) => [keyOf(r.name), r.rank]));
@@ -42,7 +42,7 @@ export async function startFrom(actor, name) {
     const track = i.system.linkToResource ? TRACKS.find((x) => x.key === i.system.resourceId) : null;
     const key = track ? track.key : [abilityKey(i, MODULE_ID), keyOf(i.name)].find((k) => of.has(k)) ?? "";
     known.add(key);
-    return { _id: i.id, "system.rating": of.get(key) ?? 0, "system.pool": of.get(key) ?? 0 };
+    return { "_id": i.id, "system.rating": of.get(key) ?? 0, "system.pool": of.get(key) ?? 0 };
   });
   // every rank changes in one write; each is noted before it, to put back
   /** @type {import("../rules/undo.mjs").Change[]} */

@@ -80,7 +80,7 @@ const takeBack = (/** @type {any} */ effect) => inTurn(effect.parent, async () =
   if (!mine.length) return;
   const ownership = { ...actor.ownership };
   for (const [id, was] of mine) {
-    if (was === null) delete ownership[id];
+    if (was === null) Reflect.deleteProperty(ownership, id);
     else ownership[id] = was;
   }
   await allow(actor, ownership);
@@ -88,6 +88,10 @@ const takeBack = (/** @type {any} */ effect) => inTurn(effect.parent, async () =
 
 export function registerBond() {
   const mine = (/** @type {any} */ effect) => effect.parent?.type === "npc" && bonds(effect) && game.users?.activeGM?.isSelf;
-  Hooks.on("createActiveEffect", (/** @type {any} */ effect) => void (mine(effect) && lend(effect)));
-  Hooks.on("deleteActiveEffect", (/** @type {any} */ effect) => void (mine(effect) && takeBack(effect)));
+  Hooks.on("createActiveEffect", (/** @type {any} */ effect) => {
+    if (mine(effect)) void lend(effect);
+  });
+  Hooks.on("deleteActiveEffect", (/** @type {any} */ effect) => {
+    if (mine(effect)) void takeBack(effect);
+  });
 }

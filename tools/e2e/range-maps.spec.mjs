@@ -16,7 +16,7 @@ const SHOTS = "aia-tmp/shots/range-maps";
 test("everyone's range from each hero is seen and moved on the maps", { tag: ["@core.29.4", "@core.32.13", "@core.63.5", "@core.63.22"] }, async ({ gm, player }) => {
   fs.mkdirSync(SHOTS, { recursive: true });
   const ids = await stageFight(gm, player, NAME, [
-    { key: "hero", name: "Bram", type: "pc", own: true, abilities: { Warfare: 8, Burglary: 6, "City’s Secrets": 1 }, system: tracks },
+    { key: "hero", name: "Bram", type: "pc", own: true, abilities: { "Warfare": 8, "Burglary": 6, "City’s Secrets": 1 }, system: tracks },
     { key: "second", name: "Isolde", type: "pc", abilities: { Warfare: 4 }, system: tracks },
     { key: "ally", name: "Ferryman", type: "npc", system: tracks },
     { key: "one", name: "Cutpurse", type: "npc", system: tracks },
@@ -52,7 +52,7 @@ test("everyone's range from each hero is seen and moved on the maps", { tag: ["@
     await dragCoin(gm, coin(gm, "hero", "two"), coin(gm, "hero", "one"));
     await expect(map(gm, "hero").locator(".sots-range-unit.is-locked .sots-range-coin")).toHaveCount(2);
     await step("hero");
-    await expect(map(gm, "hero")).toHaveClass(/is-big/);
+    await expect(map(gm, "hero")).toHaveClass(/is-big/u);
     await dragCoin(player, coin(player, "hero", "one"), map(player, "hero").locator("[data-map-zone][data-n='2']"));
     await at("hero", "one", 2);
     await at("hero", "two", 2);
@@ -134,8 +134,8 @@ test("everyone's range from each hero is seen and moved on the maps", { tag: ["@
     await expect(map(gm, "second")).toBeVisible();
     await expect(map(player, "second")).toHaveCount(0);
     await player.locator(`[data-range-do=show][data-id="${turns.second}"]`).click();
-    await expect(coin(player, "second", "one")).not.toHaveClass(/is-movable/);
-    await expect(coin(player, "second", "hero")).toHaveClass(/is-movable/);
+    await expect(coin(player, "second", "one")).not.toHaveClass(/is-movable/u);
+    await expect(coin(player, "second", "hero")).toHaveClass(/is-movable/u);
 
     // a small laptop's window
     for (const [page, name] of /** @type {const} */ ([[gm, "gm"], [player, "player"]])) {
@@ -146,7 +146,7 @@ test("everyone's range from each hero is seen and moved on the maps", { tag: ["@
       if (was) await page.setViewportSize(was);
     }
     await step("three");
-    await expect(gm.locator(".sots-range-map").first()).toHaveClass(/is-big/);
+    await expect(gm.locator(".sots-range-map").first()).toHaveClass(/is-big/u);
     await gm.screenshot({ path: `${SHOTS}/foe.png` });
   } finally {
     await strikeFight(gm, player, ids);

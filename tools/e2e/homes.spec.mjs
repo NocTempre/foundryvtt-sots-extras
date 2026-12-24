@@ -17,7 +17,11 @@ test("the hero sheet stores Wealth, Lifestyle level, Favor, Iconic gear, Advance
     // two Lifestyle levels named by hand, as the GM types them in the rules values
     await g.settings.set("sots-extras", "rules", { ...before, tables: { ...before?.tables, lifestyle: [{ name: "Level one" }, { name: "Level two" }] } });
     const pc = await /** @type {any} */ (foundry.documents.Actor).create({ name, type: "pc", flags: { "sots-extras": { sheet: { wealth: "2 coins", allegiances: [{ id: "al1", name: "A faction", side: "for", rating: 1, pool: 1 }] } } } });
-    for (let i = 0; i < 100 && pc.items.size < 35; i++) await new Promise((r) => setTimeout(r, 100));
+    for (let i = 0; i < 100 && pc.items.size < 35; i++) {
+      await new Promise((r) => {
+        setTimeout(r, 100);
+      });
+    }
     await pc.createEmbeddedDocuments("Item", [{ type: "equipment", name: "A blade", system: { categoryId: "general" } }]);
     await pc.sheet.render({ force: true, position: { left: 10, top: 10, width: 900, height: 1160 } });
     return before;
@@ -41,10 +45,10 @@ test("the hero sheet stores Wealth, Lifestyle level, Favor, Iconic gear, Advance
   // the dashed bubble: a click gains a Favor or spends it, a right-click adds one more
   const owed = sheet.locator(".sots-allegiances .sots-owed").first();
   const unranked = async () => (await flags()).allegiances[0].unranked;
-  await expect(owed).not.toHaveClass(/filled/);
+  await expect(owed).not.toHaveClass(/filled/u);
   await owed.click();
   await expect.poll(unranked).toBe(1);
-  await expect(owed).toHaveClass(/filled/);
+  await expect(owed).toHaveClass(/filled/u);
   await owed.click({ button: "right" });
   await expect.poll(unranked).toBe(2);
   await expect(owed).toHaveText("2");

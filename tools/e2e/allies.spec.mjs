@@ -28,7 +28,7 @@ test("a Friendly token fights on the heroes' side", async ({ gm, player }) => {
     const { alliesOf, alsoNear } = await import(new URL("/modules/sots-extras/scripts/rules/teamwork.mjs", location.href).href);
     const g = /** @type {any} */ (game);
     const F = /** @type {any} */ (foundry).utils;
-    const names = (/** @type {any[]} */ list) => list.map((x) => x.name).sort();
+    const names = (/** @type {any[]} */ list) => list.map((x) => x.name).sort((x, y) => (x < y ? -1 : Number(x > y)));
     const shot = { ability: "warfare", reach: [] };
     return { helps: names(alliesOf(g.actors.get(hero))), helpsAlly: names(alliesOf(F.fromUuidSync(ally).actor)), swept: names(alsoNear(g.actors.get(hero), "health", shot, { actor: F.fromUuidSync(foe).actor, threshold: 99 }, [foe])), foeSweeps: names(alsoNear(F.fromUuidSync(foe).actor, "health", shot, { actor: g.actors.get(hero), threshold: 99 }, [])) };
   }, /** @type {const} */ ([ids.actors.hero, ids.tokens.ally, ids.tokens.foe]));
@@ -44,10 +44,10 @@ test("a Friendly token fights on the heroes' side", async ({ gm, player }) => {
     await expect(side(1).locator("[data-combatant-id]")).toHaveCount(3);
     await disposition("ally", "FRIENDLY");
     // the fight screen draws itself again: no click, no reload
-    for (const page of [gm, player]) await expect(turn(page, "ally")).not.toHaveClass(/is-foe/);
+    for (const page of [gm, player]) await expect(turn(page, "ally")).not.toHaveClass(/is-foe/u);
     await expect(side(0).locator(`[data-combatant-id="${ids.turns.ally}"]`)).toHaveCount(1);
     await expect(side(1).locator("[data-combatant-id]")).toHaveCount(2);
-    for (const page of [gm, player]) await expect(turn(page, "foe")).toHaveClass(/is-foe/);
+    for (const page of [gm, player]) await expect(turn(page, "foe")).toHaveClass(/is-foe/u);
     await gm.screenshot({ path: "aia-tmp/shots/allies/gm.png" });
     await player.screenshot({ path: "aia-tmp/shots/allies/player.png" });
     expect(await said()).toEqual({ helps: ["Ally"], helpsAlly: ["Hero"], swept: ["Other foe"], foeSweeps: ["Ally", "Hero"] });
@@ -56,7 +56,7 @@ test("a Friendly token fights on the heroes' side", async ({ gm, player }) => {
     await expect.poll(tokens).toBe(3);
     await disposition("other", "FRIENDLY");
     await disposition("other", "HOSTILE");
-    await expect(turn(gm, "other")).toHaveClass(/is-foe/);
+    await expect(turn(gm, "other")).toHaveClass(/is-foe/u);
   } finally {
     await strikeFight(gm, player, ids);
     await gm.evaluate((was) => /** @type {any} */ (game).settings.set("sots-extras", "partyPools", was), pools);

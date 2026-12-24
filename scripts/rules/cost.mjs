@@ -61,7 +61,10 @@ function draw(message, html) {
  */
 function onClick(button, message) {
   if (!message) return;
-  if (button.dataset.sotsCost === "offer") return void offer(message);
+  if (button.dataset.sotsCost === "offer") {
+    void offer(message);
+    return;
+  }
   void relay("cost", { message: message.id, took: button.dataset.sotsCost === "take" });
 }
 
@@ -72,5 +75,7 @@ export function registerCost() {
     const message = /** @type {any} */ (game.messages?.get(String(data?.message)));
     const cost = costOf(message);
     if (cost && cost.took === undefined && answers(game.users?.get(userId), message)) return message.setFlag(MODULE_ID, FLAG, { took: Boolean(data.took) });
+
+    return undefined;
   });
 }

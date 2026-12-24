@@ -159,7 +159,9 @@ export class ArtPicker extends HandlebarsApplicationMixin(ApplicationV2) {
         this.#draw();
       };
       box.addEventListener("pointermove", move);
-      box.addEventListener("pointerup", () => box.removeEventListener("pointermove", move), { once: true });
+      box.addEventListener("pointerup", () => {
+        box.removeEventListener("pointermove", move);
+      }, { once: true });
     });
   }
 
@@ -171,7 +173,8 @@ export class ArtPicker extends HandlebarsApplicationMixin(ApplicationV2) {
     const scale = img.clientWidth / this.#natural.width;
     box.style.left = `${img.offsetLeft + this.#crop.x * scale}px`;
     box.style.top = `${img.offsetTop + this.#crop.y * scale}px`;
-    box.style.width = box.style.height = `${this.#crop.size * scale}px`;
+    const side = `${this.#crop.size * scale}px`;
+    Object.assign(box.style, { width: side, height: side });
   }
 
   /**
@@ -204,7 +207,9 @@ export class ArtPicker extends HandlebarsApplicationMixin(ApplicationV2) {
   static async #onBrowse() {
     const slot = this.#slot;
     const FP = foundry.applications.apps.FilePicker.implementation;
-    await new FP({ type: "image", current: slot.browse ?? slot.current ?? "", callback: (/** @type {string} */ path) => void slot.use(path) }).browse();
+    await new FP({ type: "image", current: slot.browse ?? slot.current ?? "", callback: (/** @type {string} */ path) => {
+      void slot.use(path);
+    } }).browse();
     void this.close();
   }
 
@@ -218,7 +223,8 @@ export class ArtPicker extends HandlebarsApplicationMixin(ApplicationV2) {
     if (this.#slot.square) {
       this.#picked = picked;
       this.#crop = null;
-      return void this.render();
+      void this.render();
+      return;
     }
     await this.#slot.use(picked.path);
     void this.close();
@@ -233,9 +239,12 @@ export class ArtPicker extends HandlebarsApplicationMixin(ApplicationV2) {
     const crop = this.#crop;
     if (!img || !crop) return;
     const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = SIDE;
+    canvas.width = SIDE;
+    canvas.height = SIDE;
     canvas.getContext("2d")?.drawImage(img, crop.x, crop.y, crop.size, crop.size, 0, 0, SIDE, SIDE);
-    const blob = await new Promise((done) => canvas.toBlob(done, "image/webp", 0.9));
+    const blob = await new Promise((done) => {
+      canvas.toBlob(done, "image/webp", 0.9);
+    });
     if (!blob) return;
     await this.#slot.cut?.(/** @type {Blob} */ (blob), canvas.toDataURL("image/webp", 0.9));
     void this.close();
@@ -247,8 +256,8 @@ export class ArtPicker extends HandlebarsApplicationMixin(ApplicationV2) {
  * @param {Slot} slot
  */
 function openPicker(slot) {
-  const open = /** @type {any} */ (foundry.applications.instances.get(slot.id));
-  if (open) return open.bringToFront();
+  const window = /** @type {any} */ (foundry.applications.instances.get(slot.id));
+  if (window) return window.bringToFront();
   return new ArtPicker(slot).render({ force: true });
 }
 
@@ -313,7 +322,7 @@ export function registerPicker() {
     const actor = game.actors?.get(String(data?.actorId));
     const user = game.users?.get(userId);
     const url = String(data?.data ?? "");
-    if (!actor || !user || !actor.testUserPermission(user, "OWNER")) return;
+    if (!actor || !user || !actor.testUserPermission(/** @type {any} */ (user), "OWNER")) return;
     if (!url.startsWith("data:image/webp;base64,") || url.length > MOST_BYTES * 1.4) return;
     await savePortrait(actor, await (await fetch(url)).blob());
   });

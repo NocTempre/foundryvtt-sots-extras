@@ -20,7 +20,11 @@ test("a chase takes any ability, other things done count, and leads add up", { t
     const heroes = [];
     for (const [who, rank, points] of /** @type {[string, number, number][]} */ ([["Ada", 8, 5], ["Bo", 3, 0]])) {
       const actor = await F.documents.Actor.create({ name: who, type: "pc" });
-      for (let i = 0; i < 100 && actor.items.size < 35; i++) await new Promise((r) => setTimeout(r, 100));
+      for (let i = 0; i < 100 && actor.items.size < 35; i++) {
+        await new Promise((r) => {
+          setTimeout(r, 100);
+        });
+      }
       await actor.items.getName("Burglary").update({ "system.rating": rank, "system.pool": points });
       heroes.push(actor.id);
     }
@@ -33,7 +37,10 @@ test("a chase takes any ability, other things done count, and leads add up", { t
   const back = await asParty(gm, ids.heroes);
   const kept = () => gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "contest"));
   const who = async (/** @type {string} */ name) => (await kept()).rows.find((/** @type {any} */ r) => r.name === name);
-  const open = (/** @type {"chase"|"race"} */ kind) => gm.evaluate(async (k) => { const { openPursuit } = await import(new URL("/modules/sots-extras/scripts/rules/chase-app.mjs", location.href).href); await openPursuit(k); }, kind);
+  const open = (/** @type {"chase"|"race"} */ kind) => gm.evaluate(async (k) => {
+    const { openPursuit } = await import(new URL("/modules/sots-extras/scripts/rules/chase-app.mjs", location.href).href);
+    await openPursuit(k);
+  }, kind);
   const app = gm.locator(".sots-pursuit");
   const line = (/** @type {string} */ name) => app.locator(".sots-pursuit-who", { has: gm.locator(".sots-pursuit-name", { hasText: name }) });
   const turn = app.locator(".sots-pursuit-turn");
@@ -46,12 +53,18 @@ test("a chase takes any ability, other things done count, and leads add up", { t
     await turn.locator("[name=difficulty]").press("Tab");
     await expect.poll(async () => (await who(name)).difficulty).toBe(from);
     await turn.locator(".sots-odds [data-action=roll]").click();
-    await expect.poll(async () => { const now = await kept(); return now.up !== c.up || now.round !== c.round || Boolean(now.over); }).toBe(true);
+    await expect.poll(async () => {
+      const now = await kept();
+      return now.up !== c.up || now.round !== c.round || Boolean(now.over);
+    }).toBe(true);
     return gm.evaluate(() => Number(/** @type {any} */ (game).messages.contents.findLast((/** @type {any} */ m) => m.rolls.length).rolls[0].total));
   };
   /** Ada does something else on her turn, and it works. */
   const besides = async () => {
-    void gm.evaluate(async (id) => { const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href); void rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Stealth"), { board: true }); }, ids.heroes[0]);
+    void gm.evaluate(async (id) => {
+      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      void rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Stealth"), { board: true });
+    }, ids.heroes[0]);
     const board = gm.locator("dialog.sots-roll-dialog, .application.sots-roll-dialog").last();
     await board.locator("[name=difficulty]").fill("1");
     await board.locator("button[data-action=ok]").click();
@@ -163,7 +176,9 @@ test("a chase takes any ability, other things done count, and leads add up", { t
       for (const c of g.combats.filter((/** @type {any} */ x) => x.scene?.id === got.scene)) await c.delete();
       if (got.was.scene) await g.scenes.get(got.was.scene)?.activate();
       else await g.scenes.active?.update({ active: false });
-      await new Promise((r) => setTimeout(r, 1000));
+      await new Promise((r) => {
+        setTimeout(r, 1000);
+      });
       await g.scenes.get(got.scene)?.delete();
       for (const id of [...got.heroes, got.foe]) await g.actors.get(id)?.delete();
     }, ids);

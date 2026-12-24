@@ -56,10 +56,16 @@ export async function sayUse(item, on = "", changes = []) {
  */
 export async function recharge(item) {
   const u = usesOf(item);
-  if (!u || !u.used) return;
-  if (u.wealth) return rechargeByWealth(item, u.wealth);
+  if (!u?.used) return;
+  if (u.wealth) {
+    await rechargeByWealth(item, u.wealth);
+    return;
+  }
   const pool = refreshPool();
-  if (!pool || pool.value < Math.max(1, u.price)) return void ui.notifications?.info(t("NoTokens", { n: Math.max(1, u.price) }));
+  if (!pool || pool.value < Math.max(1, u.price)) {
+    void ui.notifications?.info(t("NoTokens", { n: Math.max(1, u.price) }));
+    return;
+  }
   const most = Math.min(u.used, pool.value);
   const n = u.price || int(await foundry.applications.api.DialogV2.prompt(/** @type {any} */ ({
     window: { title: t("Recharge", { name: item.name }) },
@@ -78,7 +84,10 @@ export async function recharge(item) {
 async function rechargeByWealth(item, n) {
   const actor = item.parent;
   const has = wealthOf(actor?.getFlag(MODULE_ID, "sheet")?.wealth);
-  if (has < n) return void ui.notifications?.info(t("NoWealth", { name: actor?.name, n }));
+  if (has < n) {
+    void ui.notifications?.info(t("NoWealth", { name: actor?.name, n }));
+    return;
+  }
   const at = `flags.${MODULE_ID}`;
   const changes = [...(await change(actor, { [`${at}.sheet.wealth`]: has - n })), ...(await change(item, { [`${at}.used`]: 0, [`${at}.usedScene`]: false, [`${at}.usedNow`]: false }))];
   await tell(actor, `<p>${esc(t("RechargedWealth", { name: actor.name, item: item.name, n }))}</p>`, { changes });

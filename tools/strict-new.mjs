@@ -1,6 +1,6 @@
 /**
- * The full strict lint rules, for the files written since BASE was released. Older files keep the rules in
- * strict-rules.mjs alone until they are brought up to these; then BASE goes, and this holds for every file.
+ * The full strict lint rules, for every file. The files BASE was released with leave out those in LATER until they
+ * are brought up to them; then BASE and LATER go.
  */
 import { execFileSync } from "node:child_process";
 import js from "@eslint/js";
@@ -46,7 +46,7 @@ const OFF = [
   "no-undefined", "prefer-destructuring", "sort-imports", "sort-keys", "sort-vars", "@stylistic/list-style", "@stylistic/multiline-ternary",
   // Foundry's documents are untyped here until they have types of their own
   "@typescript-eslint/no-unsafe-argument", "@typescript-eslint/no-unsafe-assignment", "@typescript-eslint/no-unsafe-call",
-  "@typescript-eslint/no-unsafe-member-access", "@typescript-eslint/no-unsafe-return",
+  "@typescript-eslint/no-unsafe-member-access", "@typescript-eslint/no-unsafe-return", "@typescript-eslint/no-unsafe-class-instance-assignment",
 ];
 
 /** @type {import("eslint").Linter.RulesRecord} */
@@ -64,16 +64,32 @@ export const FULL = {
   "max-params": ["error", 5],
   "max-statements": ["error", 40],
   "no-magic-numbers": ["error", { ignore: [-1, 0, 1, 2, 10, 100, 1000], ignoreArrayIndexes: true, ignoreDefaultValues: true, enforceConst: true }],
+  // a name the canvas library reads
+  "camelcase": ["error", { properties: "never" }],
   "no-shadow": ["error", { allow: ["event", "name", "status"] }],
   "no-void": ["error", { allowAsStatement: true }],
   "one-var": ["error", { initialized: "never" }],
   "@stylistic/quote-props": ["error", "consistent-as-needed"],
   "@stylistic/quotes": ["error", "double", { avoidEscape: true, allowTemplateLiterals: "always" }],
+  // an empty text or a 0 gives way on purpose
+  "@typescript-eslint/prefer-nullish-coalescing": ["error", { ignorePrimitives: true }],
+  "@typescript-eslint/restrict-plus-operands": ["error", { allowAny: true }],
   "jsdoc/require-jsdoc": ["error", { publicOnly: true, require: { ClassDeclaration: true, FunctionDeclaration: true } }],
 };
 
 /**
- * A test's own figures are its data, and it runs long.
+ * What a file of BASE still breaks: size and shape, the named parts of a pattern, a word on every export, and guards the
+ * types call needless while Foundry's documents have no types to prove it. A rule leaves the list once every file keeps it.
  * @type {import("eslint").Linter.RulesRecord}
  */
-export const TESTS = Object.fromEntries(["no-magic-numbers", "max-lines-per-function", "max-statements", "max-lines", "complexity"].map((rule) => [rule, "off"]));
+export const LATER = Object.fromEntries([
+  "@typescript-eslint/no-unnecessary-condition", "@typescript-eslint/no-unnecessary-type-conversion",
+  "complexity", "jsdoc/require-jsdoc", "max-classes-per-file", "max-depth", "max-lines", "max-lines-per-function", "max-params",
+  "max-statements", "no-bitwise", "no-magic-numbers", "no-nested-ternary", "prefer-named-capture-group",
+].map((rule) => [rule, "off"]));
+
+/**
+ * A test's own figures are its data, and it runs long. What it hands the page keeps its name there.
+ * @type {import("eslint").Linter.RulesRecord}
+ */
+export const TESTS = Object.fromEntries(["no-magic-numbers", "max-lines-per-function", "max-statements", "max-lines", "complexity", "no-shadow"].map((rule) => [rule, "off"]));

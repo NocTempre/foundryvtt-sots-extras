@@ -12,7 +12,7 @@ const RUNS = [
   run(10, 140, "outside the box"),
 ];
 
-test("runs become lines: by baseline, a double printed once, no space before punctuation", () => {
+void test("runs become lines: by baseline, a double printed once, no space before punctuation", () => {
   assert.deepEqual(linesIn(RUNS, BOX), ["Name Here", "Guard - Body: Mark 4, Pad 1", "(note), Body 7 each"]);
 });
 
@@ -20,7 +20,7 @@ test("runs become lines: by baseline, a double printed once, no space before pun
 const LINE = { x0: 0, y0: 35, x1: 300, y1: 45 };
 const at = (/** @type {any} */ op) => runOp({ box: LINE, ...op }, RUNS);
 
-test("a value is what stands at its place, and a miss is null, never a default", () => {
+void test("a value is what stands at its place, and a miss is null, never a default", () => {
   assert.equal(at({ op: "text" }), "Guard - Body: Mark 4, Pad 1");
   assert.equal(at({ op: "text", word: [2, 4] }), "Body: Mark 4");
   assert.equal(at({ op: "text", word: [[0, 0], [3, 3]] }), "Guard Mark");
@@ -31,14 +31,14 @@ test("a value is what stands at its place, and a miss is null, never a default",
   assert.equal(runOp({ op: "text", box: { x0: 0, y0: 200, x1: 1, y1: 201 } }, RUNS), null);
 });
 
-test("a number keeps its sign only where that is asked, and may be a word", () => {
+void test("a number keeps its sign only where that is asked, and may be a word", () => {
   assert.deepEqual([numberIn("takes \u20132 to hit"), numberIn("takes \u20132 to hit", true), numberIn("+3", true)], [2, -2, 3]);
   assert.deepEqual([numberIn("twice a day"), numberIn("two of 5"), numberIn("1,200 coins"), numberIn("many")], [2, 5, 1200, null]);
   assert.deepEqual([numberIn("two dozen guards"), numberIn("a dozen"), numberIn("dozen")], [24, 12, 12]);
   assert.deepEqual(wordsIn("lose 4-6 half-eaten pies"), ["lose", "4", "6", "half-eaten", "pies"]);
 });
 
-test("a text runs on from box to box and page to page, and a narrow column's hyphens can go", () => {
+void test("a text runs on from box to box and page to page, and a narrow column's hyphens can go", () => {
   const pages = { 1: [run(0, 10, "It runs"), run(0, 22, "well-")], 2: [run(0, 10, "known")] };
   const boxes = [{ x0: 0, y0: 0, x1: 99, y1: 99 }, { x0: 0, y0: 0, x1: 99, y1: 99, page: 2 }];
   assert.equal(runOp({ op: "text", boxes, word: [0, -1] }, pages[1], undefined, "", (n) => pages[n]), "It runs well-known");
@@ -46,14 +46,14 @@ test("a text runs on from box to box and page to page, and a narrow column's hyp
   assert.equal(runOp({ op: "text", word: 1 }, [], undefined, "own words here"), "words");
 });
 
-test("a thing stands at a spot within two points", () => {
+void test("a thing stands at a spot within two points", () => {
   const spot = { page: 3, x: 50, y: 100 };
   assert.deepEqual([{ ...spot, x: 51.5 }, { ...spot, y: 97 }, { ...spot, page: 4 }, {}].map((b) => stands(b, spot)), [true, false, false, false]);
 });
 
-test("a book is known by its page count and the title in its probe box", async () => {
+void test("a book is known by its page count and the title in its probe box", async () => {
   const book = { pages: 3, probe: { page: 1, box: { x0: 0, y0: 0, x1: 300, y1: 25 }, text: "Name Here" } };
-  const read = async () => RUNS;
+  const read = () => Promise.resolve(RUNS);
   assert.equal(await isBook(book, 3, read), true);
   assert.equal(await isBook(book, 4, read), false);
   assert.equal(await isBook({ ...book, probe: { ...book.probe, text: "Other" } }, 3, read), false);
@@ -66,9 +66,11 @@ function picture(inked, rings) {
   const height = 40;
   const data = new Uint8ClampedArray(width * height * 4).fill(240);
   const paint = (cx, cy, r, rgb, ring) => {
-    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
-      const d = Math.hypot(x - cx * scale, y - cy * scale);
-      if (ring ? Math.abs(d - r * scale) < 1 : d <= r * scale) data.set([...rgb, 255], (y * width + x) * 4);
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const d = Math.hypot(x - cx * scale, y - cy * scale);
+        if (ring ? Math.abs(d - r * scale) < 1 : d <= r * scale) data.set([...rgb, 255], (y * width + x) * 4);
+      }
     }
   };
   for (const cx of inked) paint(cx, 10, 4.5, [40, 40, 40], false);
@@ -76,7 +78,7 @@ function picture(inked, rings) {
   return { width, height, data, scale };
 }
 
-test("filled dots are counted; red rings, paper and thin strokes are not", () => {
+void test("filled dots are counted; red rings, paper and thin strokes are not", () => {
   const box = { x0: 0, y0: 6, x1: 99, y1: 13 };
   assert.equal(countDots(picture([10, 23, 36], [49, 62]), box), 3);
   assert.equal(countDots(picture([], [10, 23]), box), 0);
@@ -84,7 +86,7 @@ test("filled dots are counted; red rings, paper and thin strokes are not", () =>
   assert.equal(runOp({ op: "dots", box }, []), null);
 });
 
-test("rings shaded by hand are counted, and a track's one is read from its lowest", () => {
+void test("rings shaded by hand are counted, and a track's one is read from its lowest", () => {
   const box = { x0: 0, y0: 5, x1: 78, y1: 15 };
   const row = picture([6.5, 19.5, 32.5], [45.5, 58.5]);
   assert.equal(runOp({ op: "rings", of: 6, box }, [], row), 3);
@@ -93,24 +95,24 @@ test("rings shaded by hand are counted, and a track's one is read from its lowes
   assert.equal(runOp({ op: "rings", of: 6, box }, []), null);
 });
 
-test("a mark reads the number printed nearest it on its line", () => {
+void test("a mark reads the number printed nearest it on its line", () => {
   const runs = [run(100, 50, "9", 3), run(110, 50, "10", 6), run(124, 50, "11", 6), run(109, 52, "O", 11)];
   assert.equal(runOp({ op: "mark", box: { x0: 0, y0: 45, x1: 200, y1: 55 }, text: "O" }, runs), 10);
   assert.equal(runOp({ op: "mark", box: { x0: 0, y0: 45, x1: 200, y1: 55 }, text: "X" }, runs), null);
 });
 
-test("a bulleted list runs on across its boxes, one item a bullet", () => {
-  const runs = [run(10, 10, "\u2022", 4), run(20, 10, "First item runs", 60), run(20, 22, "on, well-", 40), run(20, 34, "known", 20), run(110, 10, "and on.", 30), run(100, 22, "\u2022", 4), run(110, 22, "Second", 30)];
+void test("a bulleted list runs on across its boxes, one item a bullet", () => {
+  const runs = [run(10, 10, "\u{2022}", 4), run(20, 10, "First item runs", 60), run(20, 22, "on, well-", 40), run(20, 34, "known", 20), run(110, 10, "and on.", 30), run(100, 22, "\u{2022}", 4), run(110, 22, "Second", 30)];
   assert.deepEqual(bulletsIn(runs, [{ x0: 0, y0: 0, x1: 90, y1: 50 }, { x0: 95, y0: 0, x1: 200, y1: 50 }]), ["First item runs on, well-known and on.", "Second"]);
   assert.equal(runOp({ op: "bullets", boxes: [{ x0: 0, y0: 60, x1: 9, y1: 70 }] }, runs), null);
 });
 
-test("a footnote's mark beside the text is left out, a small line of its own words is not", () => {
+void test("a footnote's mark beside the text is left out, a small line of its own words is not", () => {
   const runs = [run(0, 10, "many"), { ...run(22, 7, "1"), h: 6 }, { ...run(0, 24, "small print"), h: 6 }];
   assert.equal(runOp({ op: "text", box: { x0: 0, y0: 0, x1: 99, y1: 99 } }, runs), "many\nsmall print");
 });
 
-test("a list's number is a word of its own where the register parts it, and a drawn stop reads as one", () => {
+void test("a list's number is a word of its own where the register parts it, and a drawn stop reads as one", () => {
   const runs = [run(0, 10, "12.Mill\ufffd", 40)];
   const box = { x0: 0, y0: 0, x1: 99, y1: 20 };
   assert.equal(runOp({ op: "text", box, word: [1, -1], split: true }, runs), "Mill.");

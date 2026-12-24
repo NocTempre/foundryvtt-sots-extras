@@ -50,7 +50,10 @@ export function corruptionFields(actor) {
   const pool = poolWith(item);
   const bands = AREAS.map((_, i) => i + 1).filter((band) => Array.from({ length: pool }, (_, i) => hurtFor(rows(), undefined, i + 1, band)).some(Boolean));
   /** what every pick does, for the line under them: by band, then by points */
-  const says = [0, ...bands].map((band) => [band, Array.from({ length: pool }, (_, i) => { const hurt = hurtFor(rows(), bonusOf(), i + 1, band); return hurt ? formulaOf(hurt) : ""; })]);
+  const says = [0, ...bands].map((band) => [band, Array.from({ length: pool }, (_, i) => {
+    const hurt = hurtFor(rows(), bonusOf(), i + 1, band);
+    return hurt ? formulaOf(hurt) : "";
+  })]);
   const lore = loreOf(actor);
   return `<div class="form-group"><label>${esc(t("Points"))}</label><input name="corruption" type="number" min="0" max="${pool}" step="1" value="0"></div>${hallNote(item)}
 ${bands.length ? `<div class="form-group"><label>${esc(t("On"))}</label><select name="corruptionOn"><option value="0">${esc(t("Target"))}</option>${bands.map((b) => `<option value="${b}">${esc(bandSays(b))}</option>`).join("")}</select></div>

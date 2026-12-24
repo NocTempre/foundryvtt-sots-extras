@@ -51,8 +51,12 @@ async function begin(gm, player, book) {
     for (const [i, name] of names.entries()) {
       const owner = i ? g.users.find((/** @type {any} */ u) => !u.isGM && u.id !== id) : g.users.get(id);
       const pc = await /** @type {any} */ (foundry).documents.Actor.create({ name, type: "pc", ownership: { default: 0, [owner.id]: 3 } });
-      for (let n = 0; n < 100 && pc.items.size < 35; n++) await new Promise((r) => setTimeout(r, 100));
-      await pc.updateEmbeddedDocuments("Item", Object.entries(ranks).map(([k, v]) => ({ _id: pc.items.getName(k).id, "system.rating": v, "system.pool": v })));
+      for (let n = 0; n < 100 && pc.items.size < 35; n++) {
+        await new Promise((r) => {
+          setTimeout(r, 100);
+        });
+      }
+      await pc.updateEmbeddedDocuments("Item", Object.entries(ranks).map(([k, v]) => ({ "_id": pc.items.getName(k).id, "system.rating": v, "system.pool": v })));
       await owner.update({ character: pc.id });
       ids.push(String(pc.id));
     }
@@ -75,7 +79,9 @@ async function end(gm, book) {
     await g.settings.set("sots-extras", "contest", {});
     for (const c of [...g.combats]) await c.delete();
     // each seat draws its tokens again without their turn marks: core breaks if the scene goes first
-    await new Promise((r) => setTimeout(r, 1000));
+    await new Promise((r) => {
+      setTimeout(r, 1000);
+    });
     for (const a of g.actors.filter((/** @type {any} */ x) => names.includes(x.name))) await a.delete();
     await /** @type {any} */ (foundry).documents.ChatMessage.deleteDocuments([], { deleteAll: true });
   }, [ONE, TWO]);
@@ -87,7 +93,12 @@ async function to(/** @type {Page} */ gm, /** @type {Page} */ player, /** @type 
   await moveTo(gm, n);
   await expect(gm.locator("#sots-extras-dashboard .sots-screen")).toHaveAttribute("data-n", String(n));
   // Foundry draws its scene tools again once the scene is up, on the GM's seat as well: a click before that is lost
-  for (const page of [gm, player]) await expect.poll(() => page.evaluate(() => { const c = /** @type {any} */ (globalThis).canvas; return c.ready && !c.loading ? c.scene?.getFlag("sots-extras", "adventure")?.n : 0; })).toBe(n);
+  for (const page of [gm, player]) {
+    await expect.poll(() => page.evaluate(() => {
+      const c = /** @type {any} */ (globalThis).canvas;
+      return c.ready && !c.loading ? c.scene?.getFlag("sots-extras", "adventure")?.n : 0;
+    })).toBe(n);
+  }
 }
 
 const holds = (/** @type {Page} */ gm) => gm.evaluate(() => /** @type {any} */ (game).journal.some((/** @type {any} */ j) => j.getFlag("sots-extras", "adventure")));
@@ -108,7 +119,7 @@ test("the core book's adventure: what its scenes ask beside clues and fights", {
       await gm.locator("#sidebar #combat").getByRole("button", { name: "Start Combat" }).click();
       await expect(steps).toBeVisible();
       // three Mooks for each of the two heroes
-      await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).combat.combatants.filter((/** @type {any} */ c) => /\(Mooks?\)/.test(c.name)).length)).toBe(6);
+      await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).combat.combatants.filter((/** @type {any} */ c) => /\(Mooks?\)/u.test(c.name)).length)).toBe(6);
       await gm.waitForTimeout(1500);
       await expect(gm.locator("#sidebar .sots-pass-card"), "the first turn is given in one place").toHaveCount(0);
       await shot(gm, player, "core-1-start");
@@ -118,7 +129,7 @@ test("the core book's adventure: what its scenes ask beside clues and fights", {
       // near enough for one strong hit to take more than one of them
       await gm.locator("[data-range-do=apart]", { hasText: "Close" }).click();
       const map = bar.locator("[data-map]").first();
-      const foe = await gm.evaluate(() => String(/** @type {any} */ (game).combat.combatants.find((/** @type {any} */ c) => c.actor.type === "npc" && !/\(Mooks?\)/.test(c.name)).id));
+      const foe = await gm.evaluate(() => String(/** @type {any} */ (game).combat.combatants.find((/** @type {any} */ c) => c.actor.type === "npc" && !/\(Mooks?\)/u.test(c.name)).id));
       const coin = (/** @type {number} */ n) => map.locator(`[data-map-zone][data-n='${n}'] [data-map-coin]`).filter({ has: gm.locator(`[data-combatant-id="${foe}"]`) }).or(map.locator(`[data-map-zone][data-n='${n}'] [data-map-coin][data-combatant-id="${foe}"]`));
       await expect(coin(2)).toHaveCount(1);
       await dragCoin(gm, coin(2), map.locator("[data-map-zone][data-n='3']"));
@@ -140,7 +151,7 @@ test("the core book's adventure: what its scenes ask beside clues and fights", {
       await giveFirst(gm, ONE);
       await collapse(gm);
       const had = await tokens();
-      const mooks = () => gm.evaluate(() => /** @type {any} */ (game).combat.combatants.filter((/** @type {any} */ c) => /\(Mooks?\)/.test(c.name) && !c.defeated).map((/** @type {any} */ c) => String(c.id)));
+      const mooks = () => gm.evaluate(() => /** @type {any} */ (game).combat.combatants.filter((/** @type {any} */ c) => /\(Mooks?\)/u.test(c.name) && !c.defeated).map((/** @type {any} */ c) => String(c.id)));
       const theirs = player.locator("#sots-extras-carousel");
       await expect(theirs.locator(".is-card.is-now")).toContainText(ONE);
       await theirs.locator(`[data-combatant-id="${(await mooks())[0]}"]:not(.is-card) .sots-carousel-face`).first().click();
@@ -170,7 +181,10 @@ test("the core book's adventure: what its scenes ask beside clues and fights", {
       await gm.waitForTimeout(1200);
     });
     await test.step("before scene 3: a refill leaves spent Investigative points spent", async () => {
-      await gm.evaluate((id) => { const a = /** @type {any} */ (game).actors.get(id); return a.updateEmbeddedDocuments("Item", [["Charm", 1], ["Health", 3]].map(([k, n]) => ({ _id: a.items.getName(k).id, "system.pool": n }))); }, one);
+      await gm.evaluate((id) => {
+        const a = /** @type {any} */ (game).actors.get(id);
+        return a.updateEmbeddedDocuments("Item", [["Charm", 1], ["Health", 3]].map(([k, n]) => ({ "_id": a.items.getName(k).id, "system.pool": n })));
+      }, one);
       await press(gm, "GM grants");
       const window = gm.locator(".sots-grants");
       await window.locator("[name=reason]").selectOption("refill");
@@ -228,7 +242,9 @@ test("the core book's adventure: what its scenes ask beside clues and fights", {
         const a = g.actors.find((/** @type {any} */ x) => x.type === "npc" && x.items.some(takes));
         const scene = /** @type {any} */ (globalThis).canvas.scene;
         const made = await scene.createEmbeddedDocuments("Token", heroes.map((id, i) => ({ actorId: id, actorLink: true, name: g.actors.get(id).name, x: 200 + 150 * i, y: 200 })));
-        await new Promise((r) => setTimeout(r, 500));
+        await new Promise((r) => {
+          setTimeout(r, 500);
+        });
         /** @type {any} */ (globalThis).canvas.tokens.setTargets(made.map((/** @type {any} */ t) => t.id));
         await a.sheet.render({ force: true });
         const special = a.items.find(takes);
@@ -279,7 +295,7 @@ test("Losing Face: what its scenes ask beside clues and fights", { tag: ["@lf.14
       await test.step(`scene ${n}: its travel beat is a montage`, async () => {
         await to(gm, player, n);
         const dash = gm.locator("#sots-extras-dashboard");
-        await dash.locator("button", { hasText: new RegExp(`^\\W*${n}\\.2 `) }).first().click();
+        await dash.locator("button", { hasText: new RegExp(`^\\W*${n}\\.2 `, "u") }).first().click();
         const add = dash.getByRole("button", { name: "Add a round" });
         if (await dash.locator("[data-pane=notes].is-folded").count()) await press(gm, "Notes"); // it may still be open from the scene before
         await add.click();
@@ -293,7 +309,7 @@ test("Losing Face: what its scenes ask beside clues and fights", { tag: ["@lf.14
       const leader = await gm.evaluate(async (heroes) => {
         const g = /** @type {any} */ (game);
         const scene = /** @type {any} */ (globalThis).canvas.scene;
-        const free = g.actors.filter((/** @type {any} */ a) => a.type === "npc" && a.getFlag("sots-extras", "import")?.book === "lf" && /\(GM.s choice\)/.test(a.name));
+        const free = g.actors.filter((/** @type {any} */ a) => a.type === "npc" && a.getFlag("sots-extras", "import")?.book === "lf" && /\(GM.s choice\)/u.test(a.name));
         const made = await scene.createEmbeddedDocuments("Token", [...free.map((/** @type {any} */ a) => a.id), ...heroes].map((id, i) => ({ ...g.actors.get(id).prototypeToken.toObject(), actorId: id, x: 200 + 130 * i, y: 200 })));
         // a new encounter: the scene may hold one of its own
         const combat = await /** @type {any} */ (foundry).documents.Combat.implementation.create({ scene: scene.id });
@@ -340,14 +356,21 @@ test("Losing Face: what its scenes ask beside clues and fights", { tag: ["@lf.14
         await start.press("Tab");
         await expect.poll(async () => (await kept()).rows.find((/** @type {any} */ r) => r.id === now.up).difficulty).toBe(passes ? 1 : 40);
         await chase.locator(".sots-odds [data-action=roll]").click();
-        await expect.poll(async () => { const then = await kept(); return then.up !== now.up || then.round !== now.round || Boolean(then.ask) || Boolean(then.over); }).toBe(true);
+        await expect.poll(async () => {
+          const then = await kept();
+          return then.up !== now.up || then.round !== now.round || Boolean(then.ask) || Boolean(then.over);
+        }).toBe(true);
       }
       if (await chase.locator("[data-action=stay]").count()) await chase.locator("[data-action=stay]").first().click();
       await expect(chase.locator(".sots-pursuit-sheet h3")).toContainText("Caught");
       await chase.locator("[data-action=choose][data-k=fight]").click();
       await chase.locator("[data-action=fight]").click();
       // one fight in the scene, with all three in it, and the GM looks at it
-      const seen = () => gm.evaluate(() => { const g = /** @type {any} */ (game); const here = g.combats.filter((/** @type {any} */ c) => c.scene?.id === /** @type {any} */ (globalThis).canvas.scene.id); return [here.length, here[0] === g.combat, g.combat?.combatants.size]; });
+      const seen = () => gm.evaluate(() => {
+        const g = /** @type {any} */ (game);
+        const here = g.combats.filter((/** @type {any} */ c) => c.scene?.id === /** @type {any} */ (globalThis).canvas.scene.id);
+        return [here.length, here[0] === g.combat, g.combat?.combatants.size];
+      });
       await expect.poll(seen).toEqual([1, true, 3]);
       await shot(gm, player, "lf-4-fight");
     });

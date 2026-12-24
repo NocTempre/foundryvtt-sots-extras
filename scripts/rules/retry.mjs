@@ -53,7 +53,10 @@ function nextTry(message) {
 async function onClick(button, message) {
   const least = nextTry(message);
   // the points may have gone since the card was drawn
-  if (!least) return void ui.notifications?.warn(t("CannotPay"), { console: false });
+  if (!least) {
+    void ui.notifications?.warn(t("CannotPay"), { console: false });
+    return;
+  }
   button.disabled = true;
   const rolled = await rollTest(abilityOf(message), { retry: { typed: message.getFlag(MODULE_ID, FLAG).typed, least } });
   if (rolled) await message.setFlag(MODULE_ID, FLAG, { done: true });

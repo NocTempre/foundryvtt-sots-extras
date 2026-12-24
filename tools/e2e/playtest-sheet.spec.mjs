@@ -20,7 +20,11 @@ test("a hero sheet is played, or its character or itself is edited, and takes li
       // made-up numbers: the book's come by import
       await g.settings.set("sots-extras", "rules", { buildPlayers: 7, investigativeCap: 4, tables: { heroSteps, buildPoints: [{ players: "1", points: 3 }, { players: "6", points: 9 }] } });
       const pc = await /** @type {any} */ (foundry).documents.Actor.create({ name, type: "pc" });
-      for (let i = 0; i < 100 && pc.items.size < 35; i++) await new Promise((r) => setTimeout(r, 100));
+      for (let i = 0; i < 100 && pc.items.size < 35; i++) {
+        await new Promise((r) => {
+          setTimeout(r, 100);
+        });
+      }
       await pc.items.find((/** @type {any} */ i) => i.name === "Stealth").update({ "system.rating": 2, "system.pool": 2 });
       await pc.sheet.render({ force: true, position: { left: 10, top: 10, width: 900, height: 900 } });
       await pc.sheet.edit("character");
@@ -66,7 +70,7 @@ test("a hero sheet is played, or its character or itself is edited, and takes li
     await expect(sheet.locator(".sots-mode")).toContainText("Editing the character");
     await sheet.locator("[data-action=doneEditing]").click();
     await expect(sheet.locator(".sots-mode")).toHaveCount(0);
-    await expect(sheet).toHaveClass(/is-locked/);
+    await expect(sheet).toHaveClass(/is-locked/u);
     await expect(sheet.locator(".sots-add:visible, .sots-remove:visible, .sots-handle:visible")).toHaveCount(0);
     await expect(gear.first()).toHaveJSProperty("readOnly", true);
     await sheet.locator("[data-group=primary][data-tab=abilities]").first().click();
@@ -92,11 +96,14 @@ test("a hero sheet is played, or its character or itself is edited, and takes li
     await expect.poll(() => gm.evaluate((n) => /** @type {any} */ (game).actors.getName(n).items.find((/** @type {any} */ i) => i.name === "Stealth").system.pool, HERO)).toBe(1);
     await gm.screenshot({ path: "aia-tmp/shots/sheet/playing.png" });
     await turn("Edit the character");
-    await expect(sheet).not.toHaveClass(/is-locked/);
+    await expect(sheet).not.toHaveClass(/is-locked/u);
     await expect(setup.filter({ visible: true })).toHaveCount(2);
     await expect(row.locator("[data-field=rating]")).toHaveJSProperty("readOnly", false);
     const taunt = sheet.locator(".sots-row", { hasText: "Taunt" });
-    const item = (/** @type {string} */ name) => gm.evaluate(([n, i]) => { const x = /** @type {any} */ (game).actors.getName(n).items.getName(i); return x ? [x.system.rating, x.getFlag("sots-extras", "cap") ?? null] : null; }, /** @type {const} */ ([HERO, name]));
+    const item = (/** @type {string} */ name) => gm.evaluate(([n, i]) => {
+      const x = /** @type {any} */ (game).actors.getName(n).items.getName(i);
+      return x ? [x.system.rating, x.getFlag("sots-extras", "cap") ?? null] : null;
+    }, /** @type {const} */ ([HERO, name]));
     await taunt.locator("[data-field=rating]").fill("6");
     await taunt.locator("[data-field=rating]").press("Tab");
     await expect(taunt.locator(".sots-over")).toHaveText("over 4");
@@ -125,11 +132,15 @@ test("a hero sheet is played, or its character or itself is edited, and takes li
     await named.press("Tab");
     await expect.poll(() => item("Made-up jibe")).toEqual([6, null]);
     await sheet.locator("[data-action=doneEditing]").click();
-    await expect(sheet).toHaveClass(/is-playing/);
+    await expect(sheet).toHaveClass(/is-playing/u);
     // each window opens for playing once the hero has a rank
     await turn("Edit the character");
-    await gm.evaluate(async (n) => { const s = /** @type {any} */ (game).actors.getName(n).sheet; await s.close(); await s.render({ force: true }); }, HERO);
-    await expect(sheet).toHaveClass(/is-playing/);
+    await gm.evaluate(async (n) => {
+      const s = /** @type {any} */ (game).actors.getName(n).sheet;
+      await s.close();
+      await s.render({ force: true });
+    }, HERO);
+    await expect(sheet).toHaveClass(/is-playing/u);
   } finally {
     await gm.evaluate(async ([name, rules]) => {
       const g = /** @type {any} */ (game);

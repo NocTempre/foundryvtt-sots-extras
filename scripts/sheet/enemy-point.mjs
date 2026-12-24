@@ -41,7 +41,7 @@ export function enemyFields(hero, uses) {
  * @returns {{id: string, use: Use, n: number}|null}
  */
 export function readEnemy(got) {
-  const [id, use] = String(got.enemy ?? "").split("|");
+  const [id, use] = String(got.enemy ?? "").split("|", 2);
   const n = Math.max(0, int(got.enemyBy));
   return id && use && n ? { id, use: /** @type {Use} */ (use), n } : null;
 }

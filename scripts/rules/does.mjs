@@ -12,7 +12,10 @@ import { BACK, doesBefore, paidFor, standing, wholeRow } from "./does-math.mjs";
 
 const isSpecial = (/** @type {any} */ item) => item?.type === `${MODULE_ID}.ability` && item.system.kind === "special";
 /** The special an item was copied from, while the world has it. */
-const madeFrom = (/** @type {any} */ item) => { const from = /** @type {any} */ (foundry.utils.fromUuidSync(String(item.getFlag?.(MODULE_ID, "source") ?? ""), { strict: false })); return isSpecial(from) && from !== item ? from : null; };
+const madeFrom = (/** @type {any} */ item) => {
+  const from = /** @type {any} */ (foundry.utils.fromUuidSync(String(item.getFlag?.(MODULE_ID, "source") ?? ""), { strict: false }));
+  return isSpecial(from) && from !== item ? from : null;
+};
 
 /**
  * What a special does, row by row.

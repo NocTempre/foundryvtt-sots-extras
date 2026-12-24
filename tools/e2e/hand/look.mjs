@@ -21,10 +21,17 @@ async function read([uuid, marks]) {
   const M = "sots-extras";
   const Item = F.documents.Item.implementation;
   const { doesBefore } = await import(new URL("/modules/sots-extras/scripts/rules/does-math.mjs", location.href).href);
-  const name = (/** @type {string} */ u) => { const d = u ? F.utils.fromUuidSync(u, { strict: false }) : null; return d ? `[${d.name}]` : ""; };
+  const name = (/** @type {string} */ u) => {
+    const d = u ? F.utils.fromUuidSync(u, { strict: false }) : null;
+    return d ? `[${d.name}]` : "";
+  };
   const without = (/** @type {any} */ o, /** @type {string[]} */ ...keys) => Object.fromEntries(Object.entries(o).filter(([k]) => !keys.includes(k)));
   const list = (/** @type {any} */ x) => (Array.isArray(x) ? x : Object.values(x ?? {}));
-  const html = (/** @type {string} */ s) => { const box = document.createElement("div"); box.innerHTML = String(s ?? "").replace(/@UUID\[([^\]]+)\]/g, (_m, u) => `@UUID${name(u)}`); return box.innerHTML; };
+  const html = (/** @type {string} */ s) => {
+    const box = document.createElement("div");
+    box.innerHTML = String(s ?? "").replace(/@UUID\[([^\]]+)\]/gu, (_m, u) => `@UUID${name(u)}`);
+    return box.innerHTML;
+  };
   const sorted = (/** @type {any[]} */ items) => items.map((i) => JSON.stringify(i)).sort().map((s) => JSON.parse(s));
   const plain = (/** @type {any} */ doc, /** @type {any} */ pools) => {
     const whole = doc.toObject();

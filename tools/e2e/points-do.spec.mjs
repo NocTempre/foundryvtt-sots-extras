@@ -25,11 +25,11 @@ test("points, poisons, fires and luck do what the book says", { tag: ["@core.24.
   test.setTimeout(300_000);
   fs.mkdirSync(SHOTS, { recursive: true });
   const ids = await stageFight(gm, player, "sots-extras points check", [
-    { key: "hero", name: "Mira", type: "pc", own: true, abilities: { "Spirit Sight": 4, Skulduggery: 3, "Ridiculous Luck": 2, Sway: 8, Preparedness: 6, Athletics: 6, Health: 12, Morale: 10 }, flags: { "sots-extras": { sheet: { wealth: 5, allegiances: [{ id: "f1", name: "The Porters", side: "for", rating: 2, pool: 2 }] } } } },
+    { key: "hero", name: "Mira", type: "pc", own: true, abilities: { "Spirit Sight": 4, "Skulduggery": 3, "Ridiculous Luck": 2, "Sway": 8, "Preparedness": 6, "Athletics": 6, "Health": 12, "Morale": 10 }, flags: { "sots-extras": { sheet: { wealth: 5, allegiances: [{ id: "f1", name: "The Porters", side: "for", rating: 2, pool: 2 }] } } } },
     { key: "pal", name: "Oren", type: "pc", own: true, abilities: { Health: 12, Morale: 10 } },
     { key: "foe", name: "Shade", type: "npc", system: { resources: { health: { min: -12, value: 20, max: 20 } } } },
   ]);
-  let leave = async () => {};
+  let leave = () => Promise.resolve();
   try {
     leave = await asParty(gm, [ids.actors.hero, ids.actors.pal]);
     await gm.evaluate((rules) => /** @type {any} */ (game).settings.set("sots-extras", "rules", rules), RULES);
@@ -38,11 +38,17 @@ test("points, poisons, fires and luck do what the book says", { tag: ["@core.24.
     const dialog = player.locator(".sots-roll-dialog");
     const last = player.locator("#sidebar .chat-message").last();
     const gmLast = gm.locator("#sidebar .chat-message").last();
-    const go = async () => { await dialog.locator("button[data-action=ok]").click(); await expect(dialog).toHaveCount(0); };
+    const go = async () => {
+      await dialog.locator("button[data-action=ok]").click();
+      await expect(dialog).toHaveCount(0);
+    };
     const pool = (/** @type {string} */ name, who = "hero") => gm.evaluate(([id, n]) => /** @type {any} */ (game).actors.get(id).items.getName(n).system.pool, [ids.actors[who], name]);
     const setPool = (/** @type {string} */ name, /** @type {number} */ n, who = "hero") => gm.evaluate(([id, item, to]) => /** @type {any} */ (game).actors.get(id).items.getName(item).update({ "system.pool": to }), /** @type {const} */ ([ids.actors[who], name, n]));
     const wealth = () => gm.evaluate((id) => Number(/** @type {any} */ (game).actors.get(id).getFlag("sots-extras", "sheet").wealth), ids.actors.hero);
-    const on = (who = "hero") => gm.evaluate((uuid) => { const d = /** @type {any} */ (foundry).utils.fromUuidSync(uuid); return [...(d.actor ?? d).effects].map((e) => e.getFlag("sots-extras", "effect")).filter(Boolean).sort(); }, who === "foe" ? ids.tokens.foe : `Actor.${ids.actors[who]}`);
+    const on = (who = "hero") => gm.evaluate((uuid) => {
+      const d = /** @type {any} */ (foundry).utils.fromUuidSync(uuid);
+      return [...(d.actor ?? d).effects].map((e) => e.getFlag("sots-extras", "effect")).filter(Boolean).sort((x, y) => (x < y ? -1 : Number(x > y)));
+    }, who === "foe" ? ids.tokens.foe : `Actor.${ids.actors[who]}`);
     const open = (/** @type {string} */ name) => player.evaluate(async ([id, n]) => {
       const rolls = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
       void rolls.spendInvestigative(/** @type {any} */ (game).actors.get(id).items.getName(n), { board: true });
@@ -70,12 +76,14 @@ test("points, poisons, fires and luck do what the book says", { tag: ["@core.24.
     await dialog.locator("[name=gaze]").fill("4");
     await dialog.screenshot({ path: `${SHOTS}/gaze.png` });
     await go();
-    await player.locator("#sidebar .chat-message").getByRole("button", { name: /Apply 4 to Morale/ }).last().click();
+    await player.locator("#sidebar .chat-message").getByRole("button", { name: /Apply 4 to Morale/u }).last().click();
     await expect.poll(() => pool("Morale")).toBe(6);
     await expect.poll(() => pool("Spirit Sight")).toBe(4);
     // the hero sees the spirit world till the scene ends; ended here, the rest reads a bare hero
     await expect.poll(on).toEqual(["spiritSeen"]);
-    await gm.evaluate(async (id) => { for (const e of [.../** @type {any} */ (game).actors.get(id).effects]) await e.delete(); }, ids.actors.hero);
+    await gm.evaluate(async (id) => {
+      for (const e of [.../** @type {any} */ (game).actors.get(id).effects]) await e.delete();
+    }, ids.actors.hero);
 
     // blackmail pays for each point, and the Undo takes the Wealth back too
     await open("Skulduggery");
@@ -122,9 +130,13 @@ test("points, poisons, fires and luck do what the book says", { tag: ["@core.24.
     }, ids.actors.hero);
     await gm.evaluate((id) => /** @type {any} */ (game).combats.get(id).nextRound(), ids.combat);
     // two a round, and one more from every loss of Health
-    await gm.locator("#sidebar .chat-message", { hasText: "Bog Tea" }).last().getByRole("button", { name: /Apply 3 to Health/ }).first().click();
+    await gm.locator("#sidebar .chat-message", { hasText: "Bog Tea" }).last().getByRole("button", { name: /Apply 3 to Health/u }).first().click();
     await expect.poll(() => pool("Health")).toBe(9);
-    await player.evaluate(async (id) => { const s = /** @type {any} */ (game).actors.get(id).sheet; await s.render(true); s.changeTab("inventory", "primary"); }, ids.actors.hero);
+    await player.evaluate(async (id) => {
+      const s = /** @type {any} */ (game).actors.get(id).sheet;
+      await s.render(true);
+      s.changeTab("inventory", "primary");
+    }, ids.actors.hero);
     await player.locator("[data-action=antidote]").first().click();
     await expect.poll(on).toEqual([]);
     await player.locator(".sots-extras.sheet").first().screenshot({ path: `${SHOTS}/sheet.png` });
@@ -149,7 +161,9 @@ test("points, poisons, fires and luck do what the book says", { tag: ["@core.24.
     await player.evaluate((id) => /** @type {any} */ (game).actors.get(id).sheet.close(), ids.actors.hero);
 
     // what burns goes on until the test puts it out
-    await gm.evaluate(() => { /** @type {any} */ (globalThis).ui.controls.controls.sotsScreen.tools.hazards.onChange(new Event("x")); });
+    await gm.evaluate(() => {
+      /** @type {any} */ (globalThis).ui.controls.controls.sotsScreen.tools.hazards.onChange(new Event("x"));
+    });
     const hazard = gm.locator(".sots-hazard-dialog");
     await hazard.locator("[name=fixed]").fill("2");
     await hazard.locator("[name=goes]").selectOption({ index: 1 });
@@ -170,7 +184,9 @@ test("points, poisons, fires and luck do what the book says", { tag: ["@core.24.
       const rolls = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
       void rolls.rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Preparedness"), { board: true, difficulty: 1 });
     }, ids.actors.hero);
-    await dialog.locator("[name=told]").evaluate((el) => { /** @type {HTMLInputElement} */ (el).value = "A coil of rope"; });
+    await dialog.locator("[name=told]").evaluate((el) => {
+      /** @type {HTMLInputElement} */ (el).value = "A coil of rope";
+    });
     await go();
     await player.locator("[data-sots-to-gear]").last().click();
     await expect.poll(() => gm.evaluate((id) => Boolean(/** @type {any} */ (game).actors.get(id).items.getName("A coil of rope")), ids.actors.hero)).toBe(true);
@@ -189,7 +205,9 @@ test("points, poisons, fires and luck do what the book says", { tag: ["@core.24.
     const next = await gm.evaluate(async ([combat, from]) => {
       const g = /** @type {any} */ (game);
       await g.combats.get(combat).delete();
-      await new Promise((r) => setTimeout(r, 1000));
+      await new Promise((r) => {
+        setTimeout(r, 1000);
+      });
       const adventure = g.scenes.get(from).toObject().flags["sots-extras"].adventure;
       const scene = await /** @type {any} */ (foundry).documents.Scene.create({ name: "sots-extras points check next", tokenVision: false, flags: { "sots-extras": { adventure: { ...adventure, n: 2 } } } });
       await scene.activate();
@@ -197,7 +215,13 @@ test("points, poisons, fires and luck do what the book says", { tag: ["@core.24.
     }, [ids.combat, ids.scene]);
     await expect.poll(() => pool("Ridiculous Luck")).toBe(3);
     await expect.poll(() => pool("Morale", "pal")).toBe(-10);
-    await gm.evaluate(async ([id, back]) => { await /** @type {any} */ (game).scenes.get(back)?.activate(); /* what lasted the scene is taken off its foes first */ await new Promise((r) => setTimeout(r, 1500)); await /** @type {any} */ (game).scenes.get(id).delete(); }, [next, ids.scene]);
+    await gm.evaluate(async ([id, back]) => {
+      await /** @type {any} */ (game).scenes.get(back)?.activate();
+      /* what lasted the scene is taken off its foes first */ await new Promise((r) => {
+        setTimeout(r, 1500);
+      });
+      await /** @type {any} */ (game).scenes.get(id).delete();
+    }, [next, ids.scene]);
   } finally {
     await leave();
     await strikeFight(gm, player, ids);

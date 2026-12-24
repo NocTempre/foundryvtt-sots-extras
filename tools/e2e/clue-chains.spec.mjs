@@ -17,18 +17,31 @@ const SCENES = [
 ];
 
 test("clues are linked from the picture, and open at the table by the links' rule", async ({ gm }) => {
-  const was = await gm.evaluate(() => { const g = /** @type {any} */ (game); return { stage: g.settings.get("sots-extras", "stage"), active: g.scenes.active?.id }; });
+  const was = await gm.evaluate(() => {
+    const g = /** @type {any} */ (game);
+    return { stage: g.settings.get("sots-extras", "stage"), active: g.scenes.active?.id };
+  });
   try {
     await clearMade(gm, NAME, HERO);
     const made = await makeAdventure(gm, NAME, SCENES);
     await gm.evaluate(async ([name, id]) => {
       const pc = await /** @type {any} */ (foundry).documents.Actor.create({ name, type: "pc" });
-      for (let i = 0; i < 100 && pc.items.size < 35; i++) await new Promise((r) => setTimeout(r, 100));
+      for (let i = 0; i < 100 && pc.items.size < 35; i++) {
+        await new Promise((r) => {
+          setTimeout(r, 100);
+        });
+      }
       await pc.items.find((/** @type {any} */ i) => i.name === "Charm").update({ "system.rating": 2, "system.pool": 2 });
       await /** @type {any} */ (game).scenes.get(id).activate();
     }, /** @type {const} */ ([HERO, made.scenes[0]]));
-    const held = (/** @type {string} */ key) => gm.evaluate((k) => { const s = /** @type {any} */ (game).items.find((/** @type {any} */ i) => i.system.key === k).system; return { by: [s.after, ...s.also].filter(Boolean), must: [...s.must], need: s.need, scenes: [...s.scenes] }; }, key);
-    await gm.evaluate(async () => { const s = /** @type {any} */ (foundry).applications.instances.get("sots-extras-dashboard"); if (s.pane !== "clues") await s.togglePane("clues"); });
+    const held = (/** @type {string} */ key) => gm.evaluate((k) => {
+      const s = /** @type {any} */ (game).items.find((/** @type {any} */ i) => i.system.key === k).system;
+      return { by: [s.after, ...s.also].filter(Boolean), must: [...s.must], need: s.need, scenes: [...s.scenes] };
+    }, key);
+    await gm.evaluate(async () => {
+      const s = /** @type {any} */ (foundry).applications.instances.get("sots-extras-dashboard");
+      if (s.pane !== "clues") await s.togglePane("clues");
+    });
     const pane = gm.locator(".sots-dashboard [data-pane=clues]");
     await pane.locator("[data-action=manage]").click();
     const manager = gm.locator("#sots-extras-clue-manager");
@@ -73,32 +86,32 @@ test("clues are linked from the picture, and open at the table by the links' rul
     await expect.poll(async () => (await held("captain")).must).toEqual(["ledger"]);
     await expect(manager.locator(".sots-chains-rule")).toHaveText("1 mandatory + both optional");
     // one of those needs an ability no hero has, so the party cannot get there, nor to the attic
-    await expect(card("captain")).toHaveClass(/is-cut/);
+    await expect(card("captain")).toHaveClass(/is-cut/u);
     await expect(manager.locator(".sots-chains-panel")).toContainText("It stops at");
     await gm.screenshot({ path: "aia-tmp/shots/chains-cut.png" });
     // the chart scrolls by itself: the view's buttons and the panel stay on screen
     for (const part of ["[data-view=list]", "[data-action=link]", "[data-action=need]:last-of-type"]) await expect(manager.locator(part).last()).toBeInViewport({ ratio: 1 });
     await manager.locator("[data-action=need][aria-label='One fewer']").click();
     await expect.poll(async () => (await held("captain")).need).toBe(1);
-    await expect(card("captain")).toHaveClass(/is-good/);
-    await expect(card("scene:2")).toHaveClass(/is-good/);
+    await expect(card("captain")).toHaveClass(/is-good/u);
+    await expect(card("scene:2")).toHaveClass(/is-good/u);
 
     // the drawer goes by the same rule: an optional one alone does not open it, the mandatory one with it does
     const line = pane.locator("li[data-clue=captain]");
-    await expect(line).toHaveClass(/is-gated/);
+    await expect(line).toHaveClass(/is-gated/u);
     await expect(line).toContainText("ledger");
     await pane.locator("li[data-clue=rope] [data-state=clue]").click();
     await expect(card("rope")).toContainText("Found");
-    await expect(line).toHaveClass(/is-gated/);
+    await expect(line).toHaveClass(/is-gated/u);
     await pane.locator("li[data-clue=ledger] [data-state=clue]").click();
-    await expect(line).not.toHaveClass(/is-gated/);
+    await expect(line).not.toHaveClass(/is-gated/u);
 
     // a deleted mandatory clue is not waited for, and does not count as found
     await pane.locator("li[data-clue=rope] [data-state=none]").click();
-    await expect(line).toHaveClass(/is-gated/);
+    await expect(line).toHaveClass(/is-gated/u);
     await gm.evaluate(() => /** @type {any} */ (game).items.find((/** @type {any} */ i) => i.system.key === "ledger").delete());
     await expect(manager.locator(".sots-chains-clue")).toHaveCount(4);
-    await expect(line).toHaveClass(/is-gated/);
+    await expect(line).toHaveClass(/is-gated/u);
     await expect(line).not.toContainText("ledger");
     // links are taken away where they are listed
     await row("ledger").locator("[data-action=unlink]").click();
@@ -119,16 +132,25 @@ test("clues are linked from the picture, and open at the table by the links' rul
     await gm.locator(".sots-clue multi-select[name='system.must'] select").selectOption("knife");
     await expect.poll(async () => (await held("captain")).must).toEqual(["knife"]);
     // what players see still goes by the table's setting, until the GM says otherwise for this clue, and again after
-    const shown = () => gm.evaluate(() => { const s = /** @type {any} */ (game).items.find((/** @type {any} */ i) => i.system.key === "captain")._source.system; return [s.showSkills, s.showCore]; });
+    const shown = () => gm.evaluate(() => {
+      const s = /** @type {any} */ (game).items.find((/** @type {any} */ i) => i.system.key === "captain")._source.system;
+      return [s.showSkills, s.showCore];
+    });
     expect(await shown()).toEqual([null, null]);
     for (const [pick, want] of /** @type {const} */ ([["false", false], ["true", true], ["", null]])) {
       await gm.locator(".sots-clue select[name='system.showSkills']").selectOption(pick);
       await expect.poll(shown).toEqual([want, null]);
     }
     await gm.screenshot({ path: "aia-tmp/shots/chains-sheet.png" });
-    await gm.evaluate(async () => { for (const a of /** @type {any} */ (foundry).applications.instances.values()) if (a.id === "sots-extras-clue-manager" || a.document?.system?.key === "captain") await a.close(); });
+    await gm.evaluate(async () => {
+      for (const a of /** @type {any} */ (foundry).applications.instances.values()) if (a.id === "sots-extras-clue-manager" || a.document?.system?.key === "captain") await a.close();
+    });
   } finally {
     await clearMade(gm, NAME, HERO);
-    await gm.evaluate(async (w) => { const g = /** @type {any} */ (game); await g.scenes.get(w.active)?.activate(); await g.settings.set("sots-extras", "stage", w.stage); }, was);
+    await gm.evaluate(async (w) => {
+      const g = /** @type {any} */ (game);
+      await g.scenes.get(w.active)?.activate();
+      await g.settings.set("sots-extras", "stage", w.stage);
+    }, was);
   }
 });

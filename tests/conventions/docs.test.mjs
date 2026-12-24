@@ -6,25 +6,25 @@ import path from "node:path";
 import { ROOT, filesIn, read } from "./source.mjs";
 
 /** A line a test walks, or a picture: a numbered step in a guide and what hangs under it. */
-const WALKED = /^(?:\d+\. | {3,}\S|\s*!\[)/;
+const WALKED = /^(?:\d+\. | {3,}\S|\s*!\[)/u;
 const lines = (/** @type {string} */ file) => read(file).trimEnd().split("\n").filter((l) => !(file.startsWith("docs/guides/") && WALKED.test(l))).length;
 
-test("the docs stay within 1,000 lines, the steps a test walks and pictures aside", () => {
+void test("the docs stay within 1,000 lines, the steps a test walks and pictures aside", () => {
   const all = filesIn("docs", ".md").reduce((sum, f) => sum + lines(f), 0);
   assert.ok(all <= 1000, `${all} lines`);
 });
 
-test("the style guide names every colour row, and only files and classes that exist", () => {
+void test("the style guide names every colour row, and only files and classes that exist", () => {
   const guide = read("docs/guides/style-guide.md");
   const rows = [
-    ...read("scripts/rules/table-store.mjs").matchAll(/^ {2}\["(\w+)", "#/gm),
-    ...(/GROUP_COLORS = .*/.exec(read("scripts/sheet/layout.mjs"))?.[0] ?? "").matchAll(/(\w+): "#/g),
+    ...read("scripts/rules/table-store.mjs").matchAll(/^ {2}\["(\w+)", "#/gmu),
+    ...(/GROUP_COLORS = .*/u.exec(read("scripts/sheet/layout.mjs"))?.[0] ?? "").matchAll(/(\w+): "#/gu),
   ].map((m) => m[1]);
   assert.ok(rows.length > 20, "the colour rows were read");
   assert.deepEqual(rows.filter((key) => !guide.includes(`\`${key}\``)), [], "colour rows it leaves out");
-  const files = [...guide.matchAll(/`((?:scripts|styles)\/[\w./-]+)`/g)].map((m) => m[1]);
+  const files = [...guide.matchAll(/`((?:scripts|styles)\/[\w./-]+)`/gu)].map((m) => m[1]);
   assert.deepEqual(files.filter((f) => !fs.existsSync(path.join(ROOT, f))), [], "files that are gone");
   const styles = filesIn("styles", ".css").map(read).join("\n");
-  const classes = [...guide.matchAll(/`\.(sots-[\w-]+)`/g)].map((m) => m[1]);
-  assert.deepEqual(classes.filter((c) => !new RegExp(String.raw`\.${c}(?![\w-])`).test(styles)), [], "classes no style has");
+  const classes = [...guide.matchAll(/`\.(sots-[\w-]+)`/gu)].map((m) => m[1]);
+  assert.deepEqual(classes.filter((c) => !new RegExp(String.raw`\.${c}(?![\w-])`, "u").test(styles)), [], "classes no style has");
 });

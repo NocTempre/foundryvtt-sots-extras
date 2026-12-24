@@ -106,7 +106,7 @@ function topOf(/** @type {any} */ combat, /** @type {any[]} */ heroes) {
   if (heroes.includes(now)) return now;
   const { ranges } = rangesOf(combat);
   const off = (/** @type {any} */ h) => ranges[pairKey(String(h.id), String(now.id))] || Infinity;
-  return heroes.reduce((a, b) => (off(b) < off(a) ? b : a));
+  return heroes.reduce((a, b) => (off(b) < off(a) ? b : a), heroes[0]);
 }
 
 /**
@@ -203,7 +203,9 @@ export function enlivenMaps(root, seat, draw) {
    * @param {string} tok
    * @param {number} n
    */
-  const go = (map, tok, n) => void changeRanges({ do: "move", map, tok, n, only: seat.only });
+  const go = (map, tok, n) => {
+    void changeRanges({ do: "move", map, tok, n, only: seat.only });
+  };
   maps.addEventListener("pointerdown", (event) => {
     const coin = coinOf(event.target);
     if (!coin?.classList.contains("is-movable") || event.button !== 0 || /** @type {HTMLElement} */ (event.target).closest("button")) return;
@@ -291,9 +293,13 @@ function drag(from, coin, go) {
     ghost.remove();
     whole.classList.remove("is-dragged");
     // the click that follows the drop is part of it
-    const quiet = (/** @type {Event} */ x) => x.stopPropagation();
+    const quiet = (/** @type {Event} */ x) => {
+      x.stopPropagation();
+    };
     window.addEventListener("click", quiet, { capture: true, once: true });
-    setTimeout(() => window.removeEventListener("click", quiet, { capture: true }), 0);
+    setTimeout(() => {
+      window.removeEventListener("click", quiet, { capture: true });
+    }, 0);
     if (e.type !== "pointerup") return;
     const { zone, onto } = over(e);
     if (onto) void changeRanges({ do: "meet", map, tok, onto: String(onto.dataset.combatantId) });

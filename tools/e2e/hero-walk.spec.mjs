@@ -37,7 +37,11 @@ test("a hero is made a step at a time beside its sheet", { tag: ["@core.11.3", "
     await s.activate();
     const full = async (/** @type {any} */ data) => {
       const a = await Actor.create({ type: "pc", ...data });
-      for (let i = 0; i < 100 && a.items.size < 35; i++) await new Promise((r) => setTimeout(r, 100));
+      for (let i = 0; i < 100 && a.items.size < 35; i++) {
+        await new Promise((r) => {
+          setTimeout(r, 100);
+        });
+      }
       return a;
     };
     const hero = await full({ name, ownership: { default: 0, [String(owner)]: 3 } });
@@ -63,7 +67,7 @@ test("a hero is made a step at a time beside its sheet", { tag: ["@core.11.3", "
       languages: (sheet.languages ?? []).map((/** @type {any} */ x) => x.name),
       learned: sheet.learned ?? "",
       best: (sheet.best ?? []).map((/** @type {any} */ x) => [x.text, x.mark]),
-      ranks: Object.fromEntries(items.filter((/** @type {any} */ i) => /Ability$/u.test(i.type) && i.system.rating > 0).map((/** @type {any} */ i) => [i.name, [i.system.rating, i.system.pool]])),
+      ranks: Object.fromEntries(items.filter((/** @type {any} */ i) => i.type.endsWith("Ability") && i.system.rating > 0).map((/** @type {any} */ i) => [i.name, [i.system.rating, i.system.pool]])),
       trade: items.find((/** @type {any} */ i) => i.type === "personalDetail" && i.system.slotIndex === -1)?.name,
       origin: items.find((/** @type {any} */ i) => i.type === "sots-extras.origin")?.name ?? "",
       gear: items.filter((/** @type {any} */ i) => i.type === "equipment").map((/** @type {any} */ i) => i.name),
@@ -71,18 +75,26 @@ test("a hero is made a step at a time beside its sheet", { tag: ["@core.11.3", "
   }, id);
   const rank = (/** @type {Record<string, number>} */ ranks) => gm.evaluate(async ([a, all]) => {
     const hero = /** @type {any} */ (game).actors.get(a);
-    await hero.updateEmbeddedDocuments("Item", Object.entries(all).map(([n, r]) => ({ _id: hero.items.getName(n).id, "system.rating": r, "system.pool": r })));
+    await hero.updateEmbeddedDocuments("Item", Object.entries(all).map(([n, r]) => ({ "_id": hero.items.getName(n).id, "system.rating": r, "system.pool": r })));
   }, /** @type {const} */ ([made.hero, ranks]));
   const walk = player.locator("#sots-extras-reference-heroSteps");
   const here = walk.locator("tr.is-here");
   const mark = (/** @type {number} */ n) => walk.locator(`tr[data-step="${n}"] .sots-walk-mark [data-state]`);
   const state = (/** @type {number} */ n, /** @type {string} */ says) => expect(mark(n)).toHaveAttribute("data-state", says);
-  const to = async (/** @type {number} */ n) => { if (await here.getAttribute("data-step") !== String(n)) await walk.locator(`tr[data-step="${n}"] .sots-walk-line`).click(); await expect(here).toHaveAttribute("data-step", String(n)); };
+  const to = async (/** @type {number} */ n) => {
+    if (await here.getAttribute("data-step") !== String(n)) await walk.locator(`tr[data-step="${n}"] .sots-walk-line`).click();
+    await expect(here).toHaveAttribute("data-step", String(n));
+  };
   try {
-    await expect.poll(() => player.evaluate((name) => { const c = /** @type {any} */ (globalThis).canvas; return Boolean(c.ready && !c.loading && c.scene?.name === name); }, SCENE), { timeout: 30_000 }).toBe(true);
+    await expect.poll(() => player.evaluate((name) => {
+      const c = /** @type {any} */ (globalThis).canvas;
+      return Boolean(c.ready && !c.loading && c.scene?.name === name);
+    }, SCENE), { timeout: 30_000 }).toBe(true);
     await player.evaluate((a) => /** @type {any} */ (game).actors.get(a).sheet.render({ force: true, position: { left: 130, top: 80, width: 900, height: 800 } }), made.hero);
     // Foundry's own window for a player with no character
-    await player.evaluate(() => { for (const app of /** @type {any} */ (foundry).applications.instances.values()) if (app instanceof /** @type {any} */ (foundry).applications.sheets.UserConfig) void app.close({ animate: false }); });
+    await player.evaluate(() => {
+      for (const app of /** @type {any} */ (foundry).applications.instances.values()) if (app instanceof /** @type {any} */ (foundry).applications.sheets.UserConfig) void app.close({ animate: false });
+    });
     const sheet = player.locator(".sots-hero").first();
     // the counts and the templates live in the walk alone
     await expect(sheet.locator("[data-line]")).toHaveCount(0);
@@ -119,7 +131,11 @@ test("a hero is made a step at a time beside its sheet", { tag: ["@core.11.3", "
       await player.evaluate((f) => /** @type {any} */ (game).settings.set("sots-extras", "fonts", { all: f }), font);
       await tool.dispatchEvent("click");
       await expect(walk).toHaveCount(0);
-      await player.evaluate((a) => { const s = /** @type {any} */ (game).actors.get(a).sheet; s.setPosition({ left: 130, top: 4, height: 760 }); s.bringToFront(); }, made.hero);
+      await player.evaluate((a) => {
+        const s = /** @type {any} */ (game).actors.get(a).sheet;
+        s.setPosition({ left: 130, top: 4, height: 760 });
+        s.bringToFront();
+      }, made.hero);
       await tool.dispatchEvent("click");
       await expect(walk).toBeVisible();
       const [s, w] = [await sheet.boundingBox(), await walk.boundingBox()];
@@ -207,9 +223,15 @@ test("a hero is made a step at a time beside its sheet", { tag: ["@core.11.3", "
     await expect(here.locator(".sots-short")).toHaveAttribute("aria-label", "Takes 2 ranks in Forgotten Lore + Lamp Wardens; this hero has 1");
     await expect(sheet.locator("[data-list-name=languages] .sots-short")).toHaveCount(1);
     await player.screenshot({ path: `${SHOTS}/3-unmet.png` });
-    await gm.evaluate(async (a) => { const h = /** @type {any} */ (game).actors.get(a); await h.setFlag("sots-extras", "sheet", { allegiances: [{ id: "w", name: "The Lamp Wardens", side: "for", rating: 1, pool: 1 }] }); }, made.hero);
+    await gm.evaluate(async (a) => {
+      const h = /** @type {any} */ (game).actors.get(a);
+      await h.setFlag("sots-extras", "sheet", { allegiances: [{ id: "w", name: "The Lamp Wardens", side: "for", rating: 1, pool: 1 }] });
+    }, made.hero);
     await expect(sheet.locator("[data-list-name=languages] .sots-short")).toHaveCount(0);
-    await gm.evaluate(async (a) => { const h = /** @type {any} */ (game).actors.get(a); await h.setFlag("sots-extras", "sheet", { allegiances: [] }); }, made.hero);
+    await gm.evaluate(async (a) => {
+      const h = /** @type {any} */ (game).actors.get(a);
+      await h.setFlag("sots-extras", "sheet", { allegiances: [] });
+    }, made.hero);
     await here.locator('[name^="language."]').nth(0).selectOption({ label: "Example cant" });
     await expect(here.locator(".sots-short")).toHaveCount(0);
     await rank({ "Forgotten Lore": 0 });
@@ -251,7 +273,10 @@ test("a hero is made a step at a time beside its sheet", { tag: ["@core.11.3", "
     await player.screenshot({ path: `${SHOTS}/4-allegiances.png` });
 
     // the ranks have brought the Thresholds, and one typed on the sheet stays
-    await expect.poll(async () => { const { hitThreshold, moraleThreshold } = (await of(made.hero)).stats; return [hitThreshold, moraleThreshold]; }).toEqual([6, 5]);
+    await expect.poll(async () => {
+      const { hitThreshold, moraleThreshold } = (await of(made.hero)).stats;
+      return [hitThreshold, moraleThreshold];
+    }).toEqual([6, 5]);
     await to(7);
     await state(7, "done");
     const typed = sheet.locator('[name="system.stats.moraleThreshold"]');
@@ -270,7 +295,10 @@ test("a hero is made a step at a time beside its sheet", { tag: ["@core.11.3", "
       await here.locator("[data-action=fillIn]").click();
       await state(n, "done");
     }
-    await expect.poll(async () => { const { stats, wealth } = await of(made.hero); return { ...stats, wealth }; }).toEqual({ hitThreshold: 6, moraleThreshold: 5, grit: 2, wealth: 1 });
+    await expect.poll(async () => {
+      const { stats, wealth } = await of(made.hero);
+      return { ...stats, wealth };
+    }).toEqual({ hitThreshold: 6, moraleThreshold: 5, grit: 2, wealth: 1 });
 
     // Sorcery asks only a hero with Corruption
     await to(8);
@@ -309,12 +337,20 @@ test("a hero is made a step at a time beside its sheet", { tag: ["@core.11.3", "
     await walk.locator("[data-action=startWay]").click();
     await player.locator(".sots-roll-dialog button[data-action=ok]").click();
     await expect(walk.locator(".sots-walk-body")).toHaveClass(/is-done/u);
-    await expect.poll(async () => { const { trade, origin, ...all } = await of(made.hero); return [Boolean(trade || origin), all][1]; })
+    await expect.poll(async () => {
+      const { trade, origin, ...all } = await of(made.hero);
+      return [Boolean(trade || origin), all][1];
+    })
       .toEqual({ name: READY, adjectives: "Bright, brisk", sides: [["Lamp Wardens", "for", 2, 2]], best: [["Dry matches", false]], ranks: { Charm: [3, 3] }, gear: ["A brass lamp"], spheres: [], languages: [], learned: "", stats: { hitThreshold: 5, moraleThreshold: 5, grit: 0 }, wealth: 0 });
     expect(await of(made.ready)).toEqual(pre);
     await player.screenshot({ path: `${SHOTS}/0-copied.png` });
     // the chat line puts the hero back as it was
-    await gm.evaluate(() => { const m = /** @type {any} */ (game).messages.contents.findLast((/** @type {any} */ x) => x.getFlag("sots-extras", "undo")); /** @type {any} */ (globalThis).ui.sidebar.expand(); /** @type {any} */ (globalThis).ui.sidebar.changeTab("chat", "primary"); return m.id; });
+    await gm.evaluate(() => {
+      const m = /** @type {any} */ (game).messages.contents.findLast((/** @type {any} */ x) => x.getFlag("sots-extras", "undo"));
+      /** @type {any} */ (globalThis).ui.sidebar.expand();
+      /** @type {any} */ (globalThis).ui.sidebar.changeTab("chat", "primary");
+      return m.id;
+    });
     await gm.locator("#sidebar .chat-message .sots-band-card button").last().click();
     await expect.poll(() => of(made.hero)).toEqual(before);
 
@@ -351,7 +387,10 @@ test("a hero is made in the walk from end to end, with no sheet open", async ({ 
   }, /** @type {const} */ ([SCENE, RULES]));
   const walk = gm.locator("#sots-extras-reference-heroSteps");
   try {
-    await expect.poll(() => gm.evaluate((name) => { const c = /** @type {any} */ (globalThis).canvas; return Boolean(c.ready && !c.loading && c.scene?.name === name); }, SCENE), { timeout: 30_000 }).toBe(true);
+    await expect.poll(() => gm.evaluate((name) => {
+      const c = /** @type {any} */ (globalThis).canvas;
+      return Boolean(c.ready && !c.loading && c.scene?.name === name);
+    }, SCENE), { timeout: 30_000 }).toBe(true);
     const group = gm.locator('#scene-controls [data-control="sotsReferences"]');
     if (await group.getAttribute("aria-pressed") !== "true") await group.click();
     const tool = gm.locator('#scene-controls-tools [data-tool="heroSteps"]');
@@ -369,14 +408,20 @@ test("a hero is made in the walk from end to end, with no sheet open", async ({ 
       const a = /** @type {any} */ (game).actors.find((/** @type {any} */ x) => x.type === "pc" && !ids.includes(x.id));
       const sheet = a.getFlag("sots-extras", "sheet") ?? {};
       const page = /** @type {any} */ (foundry).utils.fromUuidSync(a.getFlag("sots-extras", "journal") ?? "")?.pages.contents.find((/** @type {any} */ p) => p.getFlag("sots-extras", "granted"));
-      return { name: a.name, items: a.items.size, adjectives: sheet.adjectives ?? "", best: (sheet.best ?? []).map((/** @type {any} */ b) => b.text), ranks: Object.fromEntries(a.items.filter((/** @type {any} */ i) => /Ability$/u.test(i.type) && i.system.rating > 0).map((/** @type {any} */ i) => [i.name, [i.system.rating, i.system.pool]])), gear: a.items.filter((/** @type {any} */ i) => i.type === "equipment").map((/** @type {any} */ i) => [i.name, Boolean(i.getFlag("sots-extras", "iconic"))]), noted: page?.text.content.match(/<li/gu)?.length ?? 0 };
+      return { name: a.name, items: a.items.size, adjectives: sheet.adjectives ?? "", best: (sheet.best ?? []).map((/** @type {any} */ b) => b.text), ranks: Object.fromEntries(a.items.filter((/** @type {any} */ i) => i.type.endsWith("Ability") && i.system.rating > 0).map((/** @type {any} */ i) => [i.name, [i.system.rating, i.system.pool]])), gear: a.items.filter((/** @type {any} */ i) => i.type === "equipment").map((/** @type {any} */ i) => [i.name, Boolean(i.getFlag("sots-extras", "iconic"))]), noted: page?.text.content.match(/<li/gu)?.length ?? 0 };
     }, was.actors);
     await expect.poll(async () => (await hero()).items).toBeGreaterThan(30);
 
     // the whole hero is made here, with no sheet open
-    const to = async (/** @type {number} */ n) => { if (await here.getAttribute("data-step") !== String(n)) await walk.locator(`tr[data-step="${n}"] .sots-walk-line`).click(); await expect(here).toHaveAttribute("data-step", String(n)); };
+    const to = async (/** @type {number} */ n) => {
+      if (await here.getAttribute("data-step") !== String(n)) await walk.locator(`tr[data-step="${n}"] .sots-walk-line`).click();
+      await expect(here).toHaveAttribute("data-step", String(n));
+    };
     const done = (/** @type {number} */ n) => expect(walk.locator(`tr[data-step="${n}"] .sots-walk-mark [data-state]`)).toHaveAttribute("data-state", "done");
-    const fill = async (/** @type {import("@playwright/test").Locator} */ box, /** @type {string} */ value) => { await box.fill(value); await gm.keyboard.press("Tab"); };
+    const fill = async (/** @type {import("@playwright/test").Locator} */ box, /** @type {string} */ value) => {
+      await box.fill(value);
+      await gm.keyboard.press("Tab");
+    };
     const rank = (/** @type {string} */ name, /** @type {number} */ n) => fill(here.locator("label", { has: gm.locator("span", { hasText: new RegExp(`^${name}$`, "u") }) }).locator("input"), String(n));
     await to(1);
     await here.locator("[name=profession]").selectOption({ label: "Custom" });
@@ -452,11 +497,17 @@ test("a hero is made in the walk from end to end, with no sheet open", async ({ 
       await expect(reset).toBeDisabled();
       if (n === "3") await gm.screenshot({ path: `${SHOTS}/3-reset.png` });
       const before = await undone();
-      await gm.evaluate(() => { /** @type {any} */ (globalThis).ui.sidebar.expand(); /** @type {any} */ (globalThis).ui.sidebar.changeTab("chat", "primary"); });
+      await gm.evaluate(() => {
+        /** @type {any} */ (globalThis).ui.sidebar.expand();
+        /** @type {any} */ (globalThis).ui.sidebar.changeTab("chat", "primary");
+      });
       // the walk stands over the chat
       await gm.locator("#sidebar .chat-message .sots-band-card button").last().dispatchEvent("click");
       await expect.poll(undone).toBe(before + 1);
-      await expect.poll(async () => { const h = await hero(); return { ...h, gear: h.gear.toSorted() }; }).toEqual({ ...whole, gear: whole.gear.toSorted() });
+      await expect.poll(async () => {
+        const h = await hero();
+        return { ...h, gear: h.gear.toSorted() };
+      }).toEqual({ ...whole, gear: whole.gear.toSorted() });
       await expect(reset).toBeEnabled();
     }
     for (const n of [1, 4, 10]) {
@@ -473,7 +524,10 @@ test("a hero is made in the walk from end to end, with no sheet open", async ({ 
     await gm.evaluate(async ([before, name]) => {
       const g = /** @type {any} */ (game);
       for (const app of [.../** @type {any} */ (foundry).applications.instances.values()]) if (app.hasFrame) await app.close({ animate: false });
-      for (const a of g.actors.filter((/** @type {any} */ x) => !before.actors.includes(x.id))) { await /** @type {any} */ (foundry).utils.fromUuidSync(a.getFlag("sots-extras", "journal") ?? "")?.delete(); await a.delete(); }
+      for (const a of g.actors.filter((/** @type {any} */ x) => !before.actors.includes(x.id))) {
+        await /** @type {any} */ (foundry).utils.fromUuidSync(a.getFlag("sots-extras", "journal") ?? "")?.delete();
+        await a.delete();
+      }
       if (before.scene) await g.scenes.get(before.scene)?.activate();
       for (const x of g.scenes.filter((/** @type {any} */ y) => y.name === name)) await x.delete();
       await g.settings.set("sots-extras", "rules", before.rules);

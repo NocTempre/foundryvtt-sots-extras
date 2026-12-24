@@ -15,10 +15,12 @@ import { CIRCLES, keyOf, TRACKS } from "../sheet/layout.mjs";
  */
 export function foeFields(foe) {
   const misses = [...foe.misses];
-  const miss = (/** @type {string} */ field) => { if (!misses.includes(field)) misses.push(field); };
+  const miss = (/** @type {string} */ field) => {
+    if (!misses.includes(field)) misses.push(field);
+  };
   /** @type {Record<string, unknown>} */
   const update = {
-    name: foe.name,
+    "name": foe.name,
     "system.stats.alertness": foe.alertness,
     "system.stats.stealth": foe.stealth,
     "system.notes": foe.notes.join("\n\n"),

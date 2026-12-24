@@ -43,11 +43,11 @@ function draw(message, html) {
   if (!how || !content || message.isContentVisible === false) return;
   // a foe's Threshold this seat may not see is in words, and the rows it could be read from are left out
   const sees = (/** @type {string} */ uuid, /** @type {import("../rules/sees.mjs").FoeStat} */ stat) => seesFoe(/** @type {any} */ (foundry.utils.fromUuidSync(uuid, { strict: false })), stat);
-  const words = how.foe && !sees(how.foe.uuid, "threshold") ? how.foe.says : how.words && !game.user?.isGM ? how.words : null;
-  if (hidden && !game.user?.isGM && words === null) return;
-  const rows = how.rows.filter((r) => (words === null || !r.foe) && (!r.gm || game.user?.isGM) && (!r.spentBy || sees(r.spentBy, "malus")));
+  const label = how.foe && !sees(how.foe.uuid, "threshold") ? how.foe.says : how.words && !game.user?.isGM ? how.words : null;
+  if (hidden && !game.user?.isGM && label === null) return;
+  const rows = how.rows.filter((r) => (label === null || !r.foe) && (!r.gm || game.user?.isGM) && (!r.spentBy || sees(r.spentBy, "malus")));
   // the GM may pick another Difficulty on the system's card
-  if (words === null && typeof how.sent === "number" && typeof base === "number" && base !== how.sent) rows.push({ text: t("Changed", { n: base }) });
+  if (label === null && typeof how.sent === "number" && typeof base === "number" && base !== how.sent) rows.push({ text: t("Changed", { n: base }) });
   const box = document.createElement("details");
   box.className = "sots-extras sots-card-how";
   const row = (/** @type {Row} */ r) => {
@@ -56,7 +56,7 @@ function draw(message, html) {
     // Foundry opens a content link's document itself
     return `<li>${may ? `<a class="content-link" data-link data-uuid="${esc(String(r.uuid))}">${esc(r.text)}</a>` : esc(r.text)}</li>`;
   };
-  box.innerHTML = `<summary>${esc(words ?? how.line)}</summary><ul>${rows.map(row).join("")}</ul>`;
+  box.innerHTML = `<summary>${esc(label ?? how.line)}</summary><ul>${rows.map(row).join("")}</ul>`;
   content.append(box);
 }
 

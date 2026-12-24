@@ -167,7 +167,9 @@ function tickKinds(/** @type {HTMLElement} */ element) {
       all.checked = n === own.length;
       all.indeterminate = n > 0 && n < own.length;
     };
-    all.addEventListener("change", () => { for (const x of own) x.checked = all.checked; });
+    all.addEventListener("change", () => {
+      for (const x of own) x.checked = all.checked;
+    });
     group.addEventListener("change", show);
     show();
   }
@@ -180,7 +182,7 @@ function tickKinds(/** @type {HTMLElement} */ element) {
  * @param {Set<string>} gone their uuids
  */
 async function unlink(gone) {
-  const dead = (/** @type {any} */ item, /** @type {string} */ flag) => gone.has(String(item.getFlag(MODULE_ID, flag) ?? "").split(".JournalEntryPage.")[0] ?? "");
+  const dead = (/** @type {any} */ item, /** @type {string} */ flag) => gone.has(String(item.getFlag(MODULE_ID, flag) ?? "").split(".JournalEntryPage.", 1)[0] ?? "");
   const cleared = (/** @type {any[]} */ items, /** @type {string} */ flag) => items.filter((i) => dead(i, flag)).map((i) => ({ _id: i.id, [`flags.${MODULE_ID}.${flag}`]: removal() }));
   const links = cleared(/** @type {any[]} */ (game.items?.contents ?? []), "source");
   if (links.length) await foundry.documents.Item.updateDocuments(links);
@@ -229,7 +231,7 @@ export async function takeOut(book, label) {
       { action: "ok", icon: "fa-solid fa-trash", label: t("Ok"), callback: (/** @type {Event} */ _e, /** @type {any} */ button) => Object.fromEntries(new FormData(button.form).entries()) },
       { action: "cancel", label: t("Cancel"), default: true, callback: () => null },
     ],
-    render: (/** @type {Event} */ _e, /** @type {any} */ dialog) => tickKinds(dialog.element),
+    render: (/** @type {Event} */ _e, /** @type {any} */ dialog) => { tickKinds(dialog.element); },
     rejectClose: false,
   })));
   if (!got) return null;

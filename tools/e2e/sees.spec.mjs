@@ -8,7 +8,10 @@ import { expect, test } from "./fixtures.mjs";
 const FOE = "Sees test foe";
 
 test("the GM picks what players see of a foe", async ({ gm, player }) => {
-  const was = await gm.evaluate(() => { const s = /** @type {any} */ (game).settings; return { seen: s.get("sots-extras", "foeSeen"), rules: s.get("sots-extras", "rules") }; });
+  const was = await gm.evaluate(() => {
+    const s = /** @type {any} */ (game).settings;
+    return { seen: s.get("sots-extras", "foeSeen"), rules: s.get("sots-extras", "rules") };
+  });
   try {
     await gm.evaluate(async (name) => {
       for (const a of /** @type {any} */ (game).actors.filter((/** @type {any} */ x) => x.name === name)) await a.delete();

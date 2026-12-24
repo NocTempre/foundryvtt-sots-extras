@@ -9,7 +9,7 @@
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { hash } from "./clues.mjs";
 import { blank, judge, print } from "./keep-math.mjs";
-import { words } from "../text.mjs";
+import { words, textOf } from "../text.mjs";
 
 const SAID = "said";
 const t = words("Import");
@@ -32,7 +32,7 @@ const t = words("Import");
 /** @typedef {{field: Field, how: "same"|"write"|"keep", now: unknown, book: unknown}} Judged */
 
 /** The words of a value that may be HTML. */
-const plain = (/** @type {unknown} */ v) => (typeof v === "string" && /[<&]/.test(v) ? (new DOMParser().parseFromString(v.replace(/<(br|\/p|\/li|\/h\d)\b/g, " <$1"), "text/html").body.textContent ?? "") : String(v ?? "")).replace(/\s+/g, " ").trim();
+const plain = (/** @type {unknown} */ v) => (typeof v === "string" && /[<&]/u.test(v) ? (new DOMParser().parseFromString(v.replaceAll(/<(br|\/p|\/li|\/h\d)\b/gu, " <$1"), "text/html").body.textContent ?? "") : textOf(v)).replaceAll(/\s+/gu, " ").trim();
 const mark = (/** @type {unknown} */ v) => hash(print(v));
 const marksOf = (/** @type {any} */ doc) => new Map(/** @type {[string, string][]} */ (doc.getFlag(MODULE_ID, SAID) ?? []));
 /** Which entry of which book a document came from. */
@@ -40,7 +40,10 @@ export const importOf = (/** @type {any} */ doc) => /** @type {{id?: string, boo
 /** The values imports have written to a document, by their own names. */
 export const markedKeys = (/** @type {any} */ doc) => [...marksOf(doc).keys()];
 /** Whether a value an import wrote was changed since; not known for one with no mark. */
-export const changedSince = (/** @type {any} */ doc, /** @type {string} */ key) => { const left = marksOf(doc).get(key); return left !== undefined && left !== mark(foundry.utils.getProperty(doc.toObject(), key)); };
+export const changedSince = (/** @type {any} */ doc, /** @type {string} */ key) => {
+  const left = marksOf(doc).get(key);
+  return left !== undefined && left !== mark(foundry.utils.getProperty(doc.toObject(), key));
+};
 const isEmpty = (/** @type {unknown} */ v) => blank(v) || (typeof v === "string" && v === /** @type {any} */ (CONST).DEFAULT_TOKEN);
 
 /** The documents a value may link to. */
@@ -52,7 +55,7 @@ export function shown(/** @type {any} */ v) {
   if (typeof v === "boolean") return t(v ? "Kept.Yes" : "Kept.No");
   if (Array.isArray(v)) return v.map(shown).join(", ");
   if (typeof v === "object") return shown(v.name ?? v.title ?? v.text ?? Object.values(v).filter((x) => !blank(x)));
-  const said = typeof v === "string" && UUIDS.some((type) => `.${v.split(/[^\w.]/)[0]}`.includes(`.${type}.`)) ? (/** @type {any} */ (foundry.utils.fromUuidSync(v, { strict: false }))?.name ?? v) : plain(v);
+  const said = typeof v === "string" && UUIDS.some((type) => `.${v.split(/[^\w.]/u)[0]}`.includes(`.${type}.`)) ? (/** @type {any} */ (foundry.utils.fromUuidSync(v, { strict: false }))?.name ?? v) : plain(v);
   return String(said).length > 160 ? `${String(said).slice(0, 160)}…` : String(said);
 }
 
@@ -60,7 +63,7 @@ export function shown(/** @type {any} */ v) {
 export function labelOf(/** @type {string} */ key) {
   const under = ["system.", `flags.${MODULE_ID}.`].find((path) => key.startsWith(path)) ?? "";
   const id = `SOTS-EXTRAS.Import.Field.${key.slice(under.length)}`;
-  return game.i18n?.has(id) ? game.i18n.localize(id) : (key.split(".").pop() ?? key).replace(/([A-Z\d]+)/g, " $1").toLowerCase().replace(/^./, (c) => c.toUpperCase());
+  return game.i18n?.has(id) ? game.i18n.localize(id) : (key.split(".").pop() ?? key).replace(/([A-Z\d]+)/gu, " $1").toLowerCase().replace(/^./u, (c) => c.toUpperCase());
 }
 
 /** The pools a foe pays from, without what play has spent. */
@@ -161,7 +164,10 @@ export class Keeper {
    */
   add({ take, yours, book, ...row }) {
     /** @type {Kept} */
-    const kept = { ...row, yours: shown(yours), book: shown(book), taken: false, take: async () => { await take(); kept.taken = true; } };
+    const kept = { ...row, yours: shown(yours), book: shown(book), taken: false, take: async () => {
+      await take();
+      kept.taken = true;
+    } };
     this.kept.push(kept);
   }
 }

@@ -4,7 +4,7 @@ import { CUSTOM, OFF, picked } from "../scripts/pick-math.mjs";
 
 const entries = [{ id: "low", name: "Low wall", n: 1 }, { id: "open", name: "In the open", n: -1 }];
 
-test("a pick is off, one of the table's, or one of the user's own", () => {
+void test("a pick is off, one of the table's, or one of the user's own", () => {
   assert.equal(picked({ pick: OFF }, entries, "Custom"), null);
   assert.equal(picked({ pick: "gone" }, entries, "Custom"), null);
   assert.deepEqual(picked({ pick: "open", label: "x", n: 9 }, entries, "Custom"), entries[1]);

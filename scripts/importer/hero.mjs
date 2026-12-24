@@ -25,7 +25,7 @@ import { joined } from "./register.mjs";
 const STATS = ["hitThreshold", "armor", "moraleThreshold", "grit"];
 
 /** A box's text on one line: a word the page broke with a hyphen is whole again. */
-const flat = (/** @type {unknown} */ v) => joined([String(v ?? "")]);
+const flat = (/** @type {unknown} */ v) => joined([String(/** @type {string|number|null|undefined} */ (v) ?? "")]);
 /** A list's entries, each on one line. */
 const each = (/** @type {unknown} */ v) => [v].flat().map(flat).filter(Boolean);
 
@@ -41,7 +41,7 @@ export function heroPlan(values) {
   /** @type {Record<number, {name?: string, modifier?: number}>} */
   const arms = {};
   for (const [field, value] of Object.entries(values)) {
-    const [, sort, digits, part] = field.match(/^([a-z]+)(\d+)(\w*)$/) ?? [];
+    const [, sort, digits, part] = /^([a-z]+)(\d+)(\w*)$/u.exec(field) ?? [];
     const n = Number(digits);
     if (sort === "allegiance") {
       // an empty line on the sheet is no Allegiance, not a miss

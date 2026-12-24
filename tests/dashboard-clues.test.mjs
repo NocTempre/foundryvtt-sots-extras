@@ -13,19 +13,19 @@ const HEROES = [
 /** @type {Record<string, string>} */
 const NAMES = { charm: "Charm", taunt: "Taunt", luck: "Luck" };
 
-test("a follow-up shows once its clue is found", () => {
+void test("a follow-up shows once its clue is found", () => {
   const section = { title: "", clues: [clue({ id: "1" }), clue({ id: "2", after: "1" })] };
   assert.deepEqual(visibleClues(section, {}).map((c) => c.id), ["1"]);
   assert.deepEqual(visibleClues(section, { 1: {} }).map((c) => c.id), ["1", "2"]);
 });
 
-test("finders are the heroes with a rating or the Allegiance", () => {
+void test("finders are the heroes with a rating or the Allegiance", () => {
   assert.deepEqual(finders(clue({ abilities: ["charm"], allegiances: ["bakers"] }), HEROES, NAMES), [{ id: "a", name: "Ada", ways: [{ key: "charm", name: "Charm", rank: 2, general: false }, { key: "bakers", name: "bakers", rank: 1, general: false }] }]);
   assert.deepEqual(finders(clue({ abilities: ["charm"] }), HEROES, NAMES).map((f) => f.id), ["a"]);
   assert.equal(finders(clue({ general: true }), HEROES, NAMES).length, 2);
 });
 
-test("a General ability finds nothing below the rating the rules ask for, whatever the clue asks", () => {
+void test("a General ability finds nothing below the rating the rules ask for, whatever the clue asks", () => {
   const sneak = (/** @type {number} */ rating) => [{ id: "a", name: "Ada", ratings: { sneak: rating }, least: { sneak: 4 }, allies: [] }];
   const by = (/** @type {number} */ rating, rank = 1) => finders(clue({ abilities: ["sneak"], rank }), sneak(rating), {}).length;
   assert.deepEqual([by(3), by(4), by(4, 5), by(5, 5)], [0, 1, 0, 1]);
@@ -33,7 +33,7 @@ test("a General ability finds nothing below the rating the rules ask for, whatev
   assert.deepEqual([3, 4].map((n) => coreOwed(core, {}, sneak(n), ["sneak"], {})?.wild.length), [0, 1]);
 });
 
-test("finders come highest rank first, a General ability after every rank, and the table's order where they are level", () => {
+void test("finders come highest rank first, a General ability after every rank, and the table's order where they are level", () => {
   /** @type {(id: string, points: Record<string, number>, general?: string[]) => import("../scripts/dashboard/clue-state.mjs").Hero} */
   const hero = (id, points, general = []) => ({ id, name: id, ratings: points, least: Object.fromEntries(general.map((k) => [k, 4])), allies: "bakers" in points ? ["bakers"] : [], allyRanks: points });
   const table = [hero("low", { charm: 1 }), hero("sneak", { stealth: 8 }, ["stealth"]), hero("high", { charm: 1, bakers: 3 }), hero("level", { charm: 1 })];
@@ -42,17 +42,17 @@ test("finders come highest rank first, a General ability after every rank, and t
   assert.deepEqual(who[0].ways.map((w) => w.key), ["bakers", "charm"]);
 });
 
-test("each hero's finds are counted among the adventure's own clues", () => {
+void test("each hero's finds are counted among the adventure's own clues", () => {
   assert.deepEqual(foundBy([clue({ id: "1" }), clue({ id: "2" }), clue({ id: "3" })], { 1: { by: "a" }, 2: { by: "a" }, 3: {}, 9: { by: "b" } }), { a: 2 });
 });
 
-test("abilities used together need each at the table", () => {
+void test("abilities used together need each at the table", () => {
   assert.equal(reachable(clue({ abilities: ["charm", "taunt"], together: true }), HEROES), true);
   assert.equal(reachable(clue({ abilities: ["charm", "sneak"], together: true }), HEROES), false);
   assert.equal(reachable(clue({ abilities: ["sneak"], allegiances: ["bakers"] }), HEROES), true);
 });
 
-test("a scene owes its visible core clues, and the wild cards say who can give one", () => {
+void test("a scene owes its visible core clues, and the wild cards say who can give one", () => {
   const sections = [{ title: "", clues: [clue({ id: "1", core: true }), clue({ id: "2", core: true, after: "9" }), clue({ id: "3" })] }];
   const owed = coreOwed(sections, {}, HEROES, ["luck"], NAMES);
   assert.deepEqual(owed?.missing.map((c) => c.id), ["1"]);
@@ -60,7 +60,7 @@ test("a scene owes its visible core clues, and the wild cards say who can give o
   assert.equal(coreOwed(sections, { 1: {} }, HEROES, ["luck"], NAMES), null);
 });
 
-test("players may try the abilities someone holds of clues still unfound, and each hero's first one is their hint", () => {
+void test("players may try the abilities someone holds of clues still unfound, and each hero's first one is their hint", () => {
   const sections = [{ title: "S", clues: [
     clue({ id: "a", abilities: ["charm"], core: true }),
     clue({ id: "b", abilities: ["vigilance", "charm"] }),
@@ -75,7 +75,7 @@ test("players may try the abilities someone holds of clues still unfound, and ea
   assert.deepEqual(got.hints, { h2: "Charm" });
 });
 
-test("a hero's offers are the clues each of their abilities and Allegiances reaches, then the General leads", () => {
+void test("a hero's offers are the clues each of their abilities and Allegiances reaches, then the General leads", () => {
   const clues = [
     clue({ id: "1", abilities: ["charm"] }),
     clue({ id: "2", abilities: ["charm", "taunt"], together: true }),
@@ -90,7 +90,7 @@ test("a hero's offers are the clues each of their abilities and Allegiances reac
   assert.deepEqual(heroOffers(HEROES[1], clues, {}, NAMES).map((o) => o.key), ["taunt", "general"]);
 });
 
-test("a beat note links the people it names, longest name first, whole words only", () => {
+void test("a beat note links the people it names, longest name first, whole words only", () => {
   const people = [
     { uuid: "Actor.a", name: "Mara Venn" },
     { uuid: "Actor.b", name: "Captain Mara Venn" },
@@ -102,12 +102,12 @@ test("a beat note links the people it names, longest name first, whole words onl
   assert.equal(linkNames("Plain.", []), "<p>Plain.</p>");
 });
 
-test("a follow-up of a clue that is gone, or that leads round to itself, waits on nothing", () => {
+void test("a follow-up of a clue that is gone, or that leads round to itself, waits on nothing", () => {
   const scenes = [{ sections: [{ clues: [clue({ id: "1" }), clue({ id: "2", after: "1" }), clue({ id: "3", after: "x" }), clue({ id: "4", after: "5" }), clue({ id: "5", after: "4" })] }] }];
   assert.deepEqual(settled(scenes)[0].sections[0].clues.map((/** @type {any} */ c) => [c.after, c.broken]), [[undefined, undefined], ["1", undefined], ["", "gone"], ["", "loop"], ["", "loop"]]);
 });
 
-test("a clue says what it lacks", () => {
+void test("a clue says what it lacks", () => {
   const at = { all: new Map(), names: NAMES, placed: true, heroes: HEROES };
   assert.deepEqual(gapsOf(clue({ text: "a", abilities: ["charm"] }), at), []);
   assert.deepEqual(gapsOf(clue({}), { ...at, placed: false }), ["noText", "noFinder", "noBeat"]);
@@ -115,13 +115,13 @@ test("a clue says what it lacks", () => {
   assert.deepEqual(gapsOf(clue({ text: "a", abilities: ["luck", "taunt"], core: true }), { ...at, heroes: [{ ...HEROES[1], ratings: {} }] }), ["noOne"]);
 });
 
-test("free leads are given once, and never with a condition or nothing to say", () => {
+void test("free leads are given once, and never with a condition or nothing to say", () => {
   const clues = [clue({ id: "1", general: true, text: "a" }), clue({ id: "2", general: true, text: "a", note: "after dark" }), clue({ id: "3", general: true }), clue({ id: "4", text: "a" }), clue({ id: "5", general: true, text: "a" })];
   assert.deepEqual(freeLeads(clues, {}, ["5"]).map((c) => c.id), ["1"]);
   assert.deepEqual(freeLeads(clues, { 1: {} }, []).map((c) => c.id), ["5"]);
 });
 
-test("a look gives what the hero reaches alone, and leaves the rest to the GM", () => {
+void test("a look gives what the hero reaches alone, and leaves the rest to the GM", () => {
   const clues = [clue({ id: "1", abilities: ["charm"], text: "a" }), clue({ id: "2", abilities: ["charm", "taunt"], together: true, text: "a" }), clue({ id: "3", abilities: ["charm"], note: "after dark", text: "a" }), clue({ id: "4", general: true, text: "a" })];
   const got = lookWith(HEROES[0], "charm", clues, {});
   assert.deepEqual([got.gives.map((c) => c.id), got.asks.map((c) => c.id)], [["1"], ["2", "3"]]);
@@ -129,7 +129,7 @@ test("a look gives what the hero reaches alone, and leaves the rest to the GM", 
   assert.deepEqual(lookWith(HEROES[0], "general", clues, {}).gives, []);
 });
 
-test("a clue meant for one hero is theirs alone to find, and stays off what the table shares", () => {
+void test("a clue meant for one hero is theirs alone to find, and stays off what the table shares", () => {
   const own = clue({ id: "1", abilities: ["charm", "taunt"], text: "seen", lead: "a hint", meant: ["b"] });
   assert.deepEqual(finders(own, HEROES, NAMES).map((f) => f.id), ["b"]);
   assert.deepEqual(finders({ ...own, general: true }, HEROES, NAMES).map((f) => f.id), ["b"]);

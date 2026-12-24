@@ -73,9 +73,9 @@ export const takeBack = (card, now) => ({ changes: [], order: Math.max(0, ...Obj
 function undoable(card, key) {
   const did = card.powers?.[key];
   if (!did?.undo) return "";
-  const [what, at] = [key.split("-")[0], key.split("-")[1] ?? ""];
+  const [what, at] = [key.split("-", 1)[0], key.split("-", 2)[1] ?? ""];
   // a hold already let go is over
-  if (what === "hold" && !did.undo.changes.every((c) => c.now !== null && (!c.path.includes(`.${HOLDS}.`) || holdsOf(fight())[String(c.path.split(".").at(-1))]))) return "";
+  if (what === "hold" && did.undo.changes.some((c) => !(c.now !== null && (!c.path.includes(`.${HOLDS}.`) || holdsOf(fight())[String(c.path.split(".").at(-1))])))) return "";
   if (what === "guard") return card.choices?.[at] ? "" : "yes";
   if (!did.undo.back) return "yes";
   const later = Object.values(card.powers ?? {}).some((d) => int(d.undo?.order) > int(did.undo?.order));
@@ -102,7 +102,7 @@ async function takeOff(message, key) {
   await revert({ changes: undo.changes.filter((c) => about(c.uuid)), made: (undo.made ?? []).filter((uuid) => about(uuid) || said(uuid)) });
   const ops = /** @type {any} */ (foundry).data.operators;
   const path = `flags.${MODULE_ID}.card`;
-  const [what, at] = [key.split("-")[0], key.split("-")[1] ?? ""];
+  const [what, at] = [key.split("-", 1)[0], key.split("-", 2)[1] ?? ""];
   /** @type {Record<string, unknown>} */
   const update = { [`${path}.powers.${key}`]: new ops.ForcedDeletion() };
   if (undo.back) Object.assign(update, { [`${path}.damage`]: new ops.ForcedReplacement(undo.back.damage), [`${path}.fury`]: undo.back.fury ?? new ops.ForcedDeletion() });
@@ -275,10 +275,14 @@ async function shaken(/** @type {{card: string, at: number}} */ { card: id, at }
  */
 async function onClick(button, message) {
   if (!message) return;
-  if (button.dataset.sotsHold) return holdOn(message, button.dataset.sotsHold);
+  if (button.dataset.sotsHold) {
+    await holdOn(message, button.dataset.sotsHold);
+    return;
+  }
   if (button.dataset.sotsUnpower) {
     button.disabled = true;
-    return relay("unpower", { message: message.id, key: button.dataset.sotsUnpower });
+    await relay("unpower", { message: message.id, key: button.dataset.sotsUnpower });
+    return;
   }
   const card = cardOf(message);
   const offer = card ? offers(message, card).find((o) => o.what === button.dataset.sotsPower && o.at === int(button.dataset.at) && o.id === button.dataset.id) : undefined;
@@ -471,17 +475,21 @@ export function registerPowers() {
   onRelay("power", async (/** @type {any} */ data, /** @type {string} */ userId) => {
     const got = asked(data, userId, "target");
     const key = String(data?.key);
-    if (!got || !["test", "shatter", "guard"].some((k) => key === `${k}-${got.at}`) || got.card.powers?.[key]) return;
+    if (!got || ["test", "shatter", "guard"].every((k) => key !== `${k}-${got.at}`) || got.card.powers?.[key]) return;
     const { say, name, item, n, undo } = data.did ?? {};
     await keep(got.message, got.at, key, { say: String(say), name: String(name ?? ""), item: String(item ?? ""), n: Math.max(0, int(n)), undo: { changes: undo?.changes ?? [] } });
   });
   onRelay("unpower", (/** @type {any} */ data, /** @type {string} */ userId) => {
     const message = /** @type {any} */ (game.messages?.get(String(data?.message)));
     const key = String(data?.key);
-    if (message) return inTurn(message, async () => {
-      const card = cardOf(message);
-      if (card && mayUndo(game.users?.get(userId)) && undoable(card, key) === "yes") await takeOff(message, key);
-    });
+    if (message) {
+      return inTurn(message, async () => {
+        const card = cardOf(message);
+        if (card && mayUndo(game.users?.get(userId)) && undoable(card, key) === "yes") await takeOff(message, key);
+      });
+    }
+
+    return undefined;
   });
   onRelay("drink", async (/** @type {any} */ data, /** @type {string} */ userId) => {
     const got = asked(data, userId, "attacker");

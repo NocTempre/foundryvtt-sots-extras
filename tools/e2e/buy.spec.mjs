@@ -20,7 +20,7 @@ test("a point buys an effect for another hero, and one Undo takes both back", { 
   const was = await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "rules"));
   /** @type {string[]} */
   let ids = [];
-  let leave = async () => {};
+  let leave = () => Promise.resolve();
   try {
     ids = await gm.evaluate(async ([rules, user, names]) => {
       const g = /** @type {any} */ (game);
@@ -28,8 +28,12 @@ test("a point buys an effect for another hero, and one Undo takes both back", { 
       const made = [];
       for (const [i, name] of names.entries()) {
         const a = await /** @type {any} */ (foundry).documents.Actor.create({ name, type: "pc", ownership: { default: 0, ...(i ? {} : { [String(user)]: 3 }) } });
-        for (let k = 0; k < 100 && a.items.size < 35; k++) await new Promise((r) => setTimeout(r, 100));
-        await a.updateEmbeddedDocuments("Item", ["Trustworthy", "Spirit Sight", "Vigilance", "Prophecy", "Athletics", "Stealth"].map((n) => ({ _id: a.items.getName(n).id, "system.rating": 3, "system.pool": 3 })));
+        for (let k = 0; k < 100 && a.items.size < 35; k++) {
+          await new Promise((r) => {
+            setTimeout(r, 100);
+          });
+        }
+        await a.updateEmbeddedDocuments("Item", ["Trustworthy", "Spirit Sight", "Vigilance", "Prophecy", "Athletics", "Stealth"].map((n) => ({ "_id": a.items.getName(n).id, "system.rating": 3, "system.pool": 3 })));
         made.push(a.id);
       }
       return made;
@@ -46,8 +50,15 @@ test("a point buys an effect for another hero, and one Undo takes both back", { 
     const on = (/** @type {string} */ id) => gm.evaluate((a) => /** @type {any} */ (game).actors.get(a).effects.map((/** @type {any} */ e) => e.name).sort(), id);
     const dialog = player.locator(".sots-roll-dialog");
     const last = player.locator("#sidebar .chat-message").last();
-    const go = async () => { await dialog.locator("button[data-action=ok]").click(); await expect(dialog).toHaveCount(0); };
-    await player.evaluate(() => { const ui = /** @type {any} */ (globalThis).ui; ui.sidebar.expand?.(); ui.sidebar.changeTab("chat", "primary"); });
+    const go = async () => {
+      await dialog.locator("button[data-action=ok]").click();
+      await expect(dialog).toHaveCount(0);
+    };
+    await player.evaluate(() => {
+      const ui = /** @type {any} */ (globalThis).ui;
+      ui.sidebar.expand?.();
+      ui.sidebar.changeTab("chat", "primary");
+    });
     const plain = await stands(dorran);
 
     // the window: nothing picked, so none of its fields; then a number, a time and a hero to change
@@ -137,7 +148,9 @@ test("a point buys an effect for another hero, and one Undo takes both back", { 
       await test("Athletics");
       await expect(dialog.locator("[name=twice]")).toBeChecked();
       await dialog.locator("[name=difficulty]").fill("4");
-      await dialog.locator("[name=spend]").evaluate((el) => { /** @type {HTMLInputElement} */ (el).value = "0"; });
+      await dialog.locator("[name=spend]").evaluate((el) => {
+        /** @type {HTMLInputElement} */ (el).value = "0";
+      });
       if (i === 1) await dialog.screenshot({ path: `${SHOTS}/twice-board.png` });
       // unticked, the last is rolled with one die
       if (i === 4) await dialog.locator("[name=twice]").uncheck();
@@ -145,7 +158,7 @@ test("a point buys an effect for another hero, and one Undo takes both back", { 
       await expect.poll(async () => (await rolled()).count).toBe(i);
       const { total, dice } = await rolled();
       const faces = dice.map((/** @type {any[]} */ r) => r[0]);
-      expect(faces.length).toBe(i === 4 ? 1 : 2);
+      expect(faces).toHaveLength(i === 4 ? 1 : 2);
       expect(dice.filter((/** @type {any[]} */ r) => r[1]).map((/** @type {any[]} */ r) => r[0])).toEqual([Math.max(...faces)]);
       expect(total).toBe(Math.max(...faces));
       if (i === 1) await last.screenshot({ path: `${SHOTS}/twice-card.png` });
@@ -163,7 +176,9 @@ test("a point buys an effect for another hero, and one Undo takes both back", { 
     await leave();
     await gm.evaluate(async ([rules, all]) => {
       const g = /** @type {any} */ (game);
-      await new Promise((r) => setTimeout(r, 600));
+      await new Promise((r) => {
+        setTimeout(r, 600);
+      });
       for (const m of g.messages.filter((/** @type {any} */ x) => all.includes(x.speaker?.actor))) await m.delete();
       for (const id of all) await g.actors.get(id)?.delete();
       await g.settings.set("sots-extras", "rules", rules);

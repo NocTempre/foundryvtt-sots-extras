@@ -115,7 +115,10 @@ async function bolster(item, patients, { pool, skill, cost, work }) {
   ));
   if (!got) return;
   const rows = lines(got).filter((r) => r.patient && r.points);
-  if (total(rows) > pool) return void ui.notifications?.warn(t("TooMany", { n: total(rows), pool }));
+  if (total(rows) > pool) {
+    void ui.notifications?.warn(t("TooMany", { n: total(rows), pool }));
+    return;
+  }
   /** @type {import("./undo.mjs").Change[]} */
   let once = [];
   if (rows.some((r) => r.full)) {
@@ -156,7 +159,10 @@ export async function healWith(item, as = "") {
   const choking = track === "health" && isSuffocating(healer);
   const all = [{ uuid: healer.uuid, name: healer.name }, ...[...(game.user?.targets ?? [])].map((/** @type {any} */ tok) => ({ uuid: tok.actor?.uuid, name: tok.name || tok.actor?.name })), ...heroes().map((/** @type {any} */ h) => ({ uuid: `Actor.${h.id}`, name: h.name }))];
   const patients = all.filter((p, i) => p.uuid && !(choking && p.uuid === healer.uuid) && all.findIndex((o) => o.uuid === p.uuid) === i);
-  if (!patients.length) return void ui.notifications?.info(t("NoAir", { name: healer.name }));
+  if (!patients.length) {
+    void ui.notifications?.info(t("NoAir", { name: healer.name }));
+    return;
+  }
   // a point of the right Investigative ability heals the badly hurt at the full rate
   const cost = int(rulesValues().healFull);
   const inSecond = (/** @type {any} */ p) => heroBands(/** @type {any} */ (foundry.utils.fromUuidSync(String(p.uuid)))).find((b) => b.track === track)?.band === 2;
@@ -182,7 +188,10 @@ export async function healWith(item, as = "") {
     if (healsLess && by > 1) return { patient, points, full, sum: { ...sum, n: Math.floor(sum.n / by) }, says: `${says}. ${t("PoisonCut", { by, n: Math.floor(sum.n / by) })}` };
     return { patient, points, full, sum, says };
   };
-  if (track === "morale" && !byPoint && patients.length > 1) return bolster(item, patients, { pool, skill, cost, work });
+  if (track === "morale" && !byPoint && patients.length > 1) {
+    await bolster(item, patients, { pool, skill, cost, work });
+    return;
+  }
   const got = /** @type {any} */ (await DialogV2.prompt(/** @type {any} */ ({
     window: { title: t("Title", { name: item.name }) },
     classes: ["sots-extras", "sots-roll-dialog", "sots-board"],
@@ -197,7 +206,10 @@ ${stackField({ name: "amount", label: t("Amount", { track: t(track) }), value: 0
       const follow = (/** @type {Event} */ event) => {
         if (event.target === amount) typed = amount.value !== "";
         const { sum, says } = work(Object.fromEntries(new FormData(form).entries()));
-        if (!typed) { amount.value = String(sum.n); drawStack(amount); }
+        if (!typed) {
+          amount.value = String(sum.n);
+          drawStack(amount);
+        }
         const line = form.querySelector(".sots-heal-works");
         if (line) line.textContent = says;
       };
@@ -237,7 +249,7 @@ export function registerHealing() {
     const healer = /** @type {any} */ (foundry.utils.fromUuidSync(String(data?.healer)));
     const patient = /** @type {any} */ (foundry.utils.fromUuidSync(String(data?.patient)));
     const track = data?.track === "morale" ? "morale" : "health";
-    if (!user || !healer || !patient || !healer.testUserPermission(user, "OWNER")) return;
+    if (!user || !healer || !patient || !healer.testUserPermission(user, "OWNER")) return undefined;
     // an Undo gives back only what the healer's own abilities paid
     const shared = [data?.spent].flat().filter(isHallChange).map((c) => hallChange(partyActor(), { entry: String(c.row), n: int(c.was) }, int(c.was) - int(c.now)));
     const paid = [data?.spent].flat().filter((c) => c?.path === "system.pool" && healer.items.some((/** @type {any} */ i) => i.uuid === c.uuid)).map((c) => ({ uuid: String(c.uuid), path: "system.pool", was: int(c.was), now: int(c.now) }));

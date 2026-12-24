@@ -26,9 +26,15 @@ test("the GM's list says which factions the sheet suggests", { tag: ["@core.220.
     await expect.poll(offers).toContain("Lamp Guild");
 
     // the GM's own list: one renamed that keeps its page, and one of another land
-    await gm.evaluate(async (uuid) => { const { setTable } = await import(new URL("/modules/sots-extras/scripts/rules/rules.mjs", location.href).href); await setTable("factions", [{ name: "Lamplighters", uuid }, { name: "Reef folk", land: "Far shore" }]); }, page);
+    await gm.evaluate(async (uuid) => {
+      const { setTable } = await import(new URL("/modules/sots-extras/scripts/rules/rules.mjs", location.href).href);
+      await setTable("factions", [{ name: "Lamplighters", uuid }, { name: "Reef folk", land: "Far shore" }]);
+    }, page);
     await expect.poll(offers).toEqual(["Lamplighters"]);
-    await gm.evaluate(async () => { const { RulesApp } = await import(new URL("/modules/sots-extras/scripts/rules/rules.mjs", location.href).href); await new RulesApp().render(true); });
+    await gm.evaluate(async () => {
+      const { RulesApp } = await import(new URL("/modules/sots-extras/scripts/rules/rules.mjs", location.href).href);
+      await new RulesApp().render(true);
+    });
     const table = gm.locator("fieldset[data-table=factions]");
     await table.scrollIntoViewIfNeeded();
     await expect(table.locator("select").first().locator("option:checked")).toHaveText("Lamp Guild");
@@ -55,6 +61,10 @@ test("the GM's list says which factions the sheet suggests", { tag: ["@core.220.
     await gm.evaluate((a) => /** @type {any} */ (game).actors.get(a).update({ "flags.sots-extras.sheet.land": "Far shore" }), id);
     await expect.poll(offers).toEqual(["Reef folk"]);
   } finally {
-    await gm.evaluate(async ([a, p, rules]) => { await /** @type {any} */ (game).actors.get(a)?.delete(); await /** @type {any} */ (game).settings.set("sots-extras", "rules", rules); await /** @type {any} */ (game).packs.get(p)?.deleteCompendium(); }, /** @type {const} */ ([id, pack, was]));
+    await gm.evaluate(async ([a, p, rules]) => {
+      await /** @type {any} */ (game).actors.get(a)?.delete();
+      await /** @type {any} */ (game).settings.set("sots-extras", "rules", rules);
+      await /** @type {any} */ (game).packs.get(p)?.deleteCompendium();
+    }, /** @type {const} */ ([id, pack, was]));
   }
 });

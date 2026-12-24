@@ -19,13 +19,19 @@ test("a number half typed in the second row stays there when the window redraws"
     await gm.keyboard.press("Control+a");
     await gm.keyboard.type("7");
     // someone else's change redraws the window with the number not yet saved
-    await gm.evaluate(async (name) => { const item = /** @type {any} */ (game).items.getName(name); await item.update({ "system.note": "redrawn" }); await item.sheet.render(); }, NAME);
+    await gm.evaluate(async (name) => {
+      const item = /** @type {any} */ (game).items.getName(name);
+      await item.update({ "system.note": "redrawn" });
+      await item.sheet.render();
+    }, NAME);
     await expect(gm.locator("[name='system.note']")).toHaveValue("redrawn");
     await expect(field.nth(0)).toHaveValue("1");
     await expect(field.nth(1)).toHaveValue("7");
     await field.nth(1).blur();
     await expect.poll(() => gm.evaluate((name) => /** @type {any} */ (game).items.getName(name).system.does.map((/** @type {any} */ d) => d.n), NAME)).toEqual([1, 7]);
   } finally {
-    await gm.evaluate(async (name) => { for (const i of /** @type {any} */ (game).items.filter((/** @type {any} */ x) => x.name === name)) await i.delete(); }, NAME);
+    await gm.evaluate(async (name) => {
+      for (const i of /** @type {any} */ (game).items.filter((/** @type {any} */ x) => x.name === name)) await i.delete();
+    }, NAME);
   }
 });

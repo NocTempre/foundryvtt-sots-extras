@@ -19,10 +19,12 @@ test("a spell of the hero's own, with nobody to resist it and against someone", 
   try {
     await gm.evaluate((rules) => /** @type {any} */ (game).settings.set("sots-extras", "rules", rules), RULES);
     const pool = () => gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).items.getName("Corruption").system.pool, ids.actors.hero);
-    const spend = () => void player.evaluate(async (id) => {
-      const { spendInvestigative } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
-      void spendInvestigative(/** @type {any} */ (game).actors.get(id).items.getName("Corruption"));
-    }, ids.actors.hero);
+    const spend = () => {
+      void player.evaluate(async (id) => {
+        const { spendInvestigative } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+        void spendInvestigative(/** @type {any} */ (game).actors.get(id).items.getName("Corruption"));
+      }, ids.actors.hero);
+    };
     const dialog = player.locator(".sots-roll-dialog").last();
 
     spend();
@@ -49,8 +51,8 @@ test("a spell of the hero's own, with nobody to resist it and against someone", 
     await player.screenshot({ path: "aia-tmp/shots/spells/spell.png" });
     await dialog.locator("button[data-action=ok]").click();
     // the test opens with the spell filled in, and nothing is paid yet
-    await expect(dialog.locator("[name=maneuver]")).toHaveValue(/Their boots root to the floor\..*They stumble\./);
-    await expect(dialog.locator("[name=point] option:checked")).toHaveText(/Corruption ×2/);
+    await expect(dialog.locator("[name=maneuver]")).toHaveValue(/Their boots root to the floor\..*They stumble\./u);
+    await expect(dialog.locator("[name=point] option:checked")).toHaveText(/Corruption ×2/u);
     const [difficulty, final] = [Number(await dialog.locator("[name=difficulty]").inputValue()), Number(await dialog.locator("[name=final]").inputValue())];
     expect(difficulty).toBeGreaterThan(1);
     // two points at three each, and never below 1

@@ -29,7 +29,7 @@ const FATES = /** @type {const} */ (["dead", "unconscious", "captured", "other"]
 
 const t = words("Fate");
 const card = (/** @type {string} */ body) => `<div class="sots-extras sots-band-card">${body}</div>`;
-const button = (/** @type {string} */ what, /** @type {string} */ words) => `<button type="button" data-sots-fate="${what}">${esc(words)}</button>`;
+const button = (/** @type {string} */ what, /** @type {string} */ label) => `<button type="button" data-sots-fate="${what}">${esc(label)}</button>`;
 /** What the card asks the GM of a hero. */
 const asked = (/** @type {any} */ actor) => `<p>${esc(t("Ask", { name: actor.name }))}</p>${FATES.map((k) => button(k, t(k))).join("")}`;
 const ghostOf = (/** @type {any} */ actor) => /** @type {Ghost|undefined} */ (actor?.getFlag?.(MODULE_ID, "ghost"));
@@ -37,13 +37,16 @@ const ghostOf = (/** @type {any} */ actor) => /** @type {Ghost|undefined} */ (ac
 const ghostRanks = () => /** @type {unknown} */ (rulesValues().ghostRanks);
 
 /** Whether the GM is offered to play this hero as a ghost, in its first body or its next. */
-export const ghostOffered = (/** @type {any} */ actor) => Boolean(game.user?.isGM && typeof ghostRanks() === "number" && (ghostOf(actor) || actor?.statuses?.has(/** @type {any} */ (CONFIG).specialStatusEffects.DEFEATED)));
+export const ghostOffered = (/** @type {any} */ actor) => Boolean(game.user?.isGM && typeof ghostRanks() === "number" && (Boolean(ghostOf(actor)) || actor?.statuses?.has(/** @type {any} */ (CONFIG).specialStatusEffects.DEFEATED)));
 
 /**
  * How many ranks of an ability are a ghost's own: 0 for the living.
  * @param {any} item
  */
-export const ghostRanksOf = (item) => { const r = ghostOf(item.actor)?.ranks[item.id]; return r ? Math.max(0, r.life - r.given) : 0; };
+export const ghostRanksOf = (item) => {
+  const r = ghostOf(item.actor)?.ranks[item.id];
+  return r ? Math.max(0, r.life - r.given) : 0;
+};
 
 /** Whether a hero is a ghost in someone's body. */
 export const inBody = (/** @type {any} */ actor) => Boolean(ghostOf(actor)?.body);
@@ -91,7 +94,10 @@ async function settle(message, actor, fate) {
  */
 async function handOn(actor) {
   const heroes = (game.actors?.filter((/** @type {any} */ a) => a.type === "pc" && a.id !== actor.id) ?? []).sort((/** @type {any} */ a, /** @type {any} */ b) => a.name.localeCompare(b.name));
-  if (!heroes.length) return void ui.notifications?.info(t("NoHeir"));
+  if (!heroes.length) {
+    void ui.notifications?.info(t("NoHeir"));
+    return;
+  }
   const { earned } = advancement(actor.getFlag(MODULE_ID, "sheet"));
   const got = await ask(t("Heir"), `${boardHead({ name: t("Heir"), who: actor.name })}
 <div class="form-group"><label>${esc(t("Who"))}</label><select name="heir">${heroes.map((/** @type {any} */ a) => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join("")}</select></div>
@@ -149,7 +155,10 @@ async function partGhost(actor) {
   const items = generalsByName(actor);
   const having = items.filter((item) => int(item.system.rating) > 0);
   const track = (/** @type {string} */ id) => actor.items.find((/** @type {any} */ i) => i.system?.linkToResource && i.system?.resourceId === id);
-  const own = (/** @type {number} */ rating, /** @type {number} */ pool) => { const there = Math.min(rating, Math.max(0, pool)); return pips(there, "ghost") + pips(rating - there, "spent"); };
+  const own = (/** @type {number} */ rating, /** @type {number} */ pool) => {
+    const there = Math.min(rating, Math.max(0, pool));
+    return pips(there, "ghost") + pips(rating - there, "spent");
+  };
   const investigative = [...actor.items].filter((i) => i.type === "investigativeAbility");
   const sum = (/** @type {"rating"|"pool"} */ field) => investigative.reduce((all, i) => all + Math.max(0, int(i.system[field])), 0);
   const [health, morale] = [track("health"), track("morale")];
@@ -183,7 +192,10 @@ async function partGhost(actor) {
   });
   if (!got) return;
   /** @type {Ghost} */
-  const ghost = { body: false, ranks: Object.fromEntries(items.map((item) => { const life = int(item.system.rating); return [item.id, { life, given: Math.max(0, life - int(got[`stays.${item.id}`])) }]; })) };
+  const ghost = { body: false, ranks: Object.fromEntries(items.map((item) => {
+    const life = int(item.system.rating);
+    return [item.id, { life, given: Math.max(0, life - int(got[`stays.${item.id}`])) }];
+  })) };
   const changes = await inTurn(actor, async () => {
     const made = await writeRanks(actor, ghost, {});
     for (const id of [/** @type {any} */ (CONFIG).specialStatusEffects.DEFEATED, "unconscious", "bleeding"]) await mark(actor, id, false);
@@ -203,8 +215,11 @@ async function takeBody(actor, was) {
   const n = int(ghostRanks());
   const items = generalsByName(actor);
   const health = actor.items.find((/** @type {any} */ i) => i.system?.linkToResource && i.system?.resourceId === "health");
-  const own = (/** @type {any} */ item) => { const r = was.ranks[item.id]; return r ? hostRank({ ...r, body: 0, pool: 0 }).rating : 0; };
-  const step = (/** @type {number} */ by, /** @type {string} */ words) => `<button type="button" class="sots-stack-step" data-stack="${by}" aria-label="${esc(words)}">${by > 0 ? "+" : "−"}</button>`;
+  const own = (/** @type {any} */ item) => {
+    const r = was.ranks[item.id];
+    return r ? hostRank({ ...r, body: 0, pool: 0 }).rating : 0;
+  };
+  const step = (/** @type {number} */ by, /** @type {string} */ tip) => `<button type="button" class="sots-stack-step" data-stack="${by}" aria-label="${esc(tip)}">${by > 0 ? "+" : "−"}</button>`;
   const rows = items.map((item) => `<div class="sots-soul" data-own="${own(item)}" style="--sots-extras-dot: ${esc(itemColor(item))}"><span>${esc(item.name)}</span><span class="sots-split-row" data-bodies></span><span class="sots-stack has-box">${step(-1, t("LessOf", { name: item.name }))}<input class="sots-stack-n" name="body.${esc(item.id)}" type="number" min="0" step="1" value="0" aria-label="${esc(t("bodyOf", { name: item.name }))}">${step(1, t("MoreOf", { name: item.name }))}</span><output></output></div>`).join("");
   const title = t("NextBody");
   const got = await ask(title, `${boardHead({ name: title, who: actor.name, color: "var(--sots-extras-ink)", icon: "icons/svg/mystery-man.svg" })}${legend({ GhostOwn: "ghost", BodyLends: "body" })}${was.taken ? `<p class="sots-roll-missing">${esc(t("BodyTwice", { name: actor.name }))}</p>` : ""}
@@ -269,9 +284,18 @@ function onClick(clicked) {
   const actor = /** @type {any} */ (foundry.utils.fromUuidSync(String(message?.getFlag(MODULE_ID, "fate")?.actor ?? "")));
   if (!actor) return;
   const what = pressed.dataset.sotsFate;
-  if (what === "heir") return void handOn(actor);
-  if (what === "ghost") return void playGhost(actor);
-  if (what === "again") return void message.update({ content: card(asked(actor)) });
+  if (what === "heir") {
+    void handOn(actor);
+    return;
+  }
+  if (what === "ghost") {
+    void playGhost(actor);
+    return;
+  }
+  if (what === "again") {
+    void message.update({ content: card(asked(actor)) });
+    return;
+  }
   void settle(message, actor, /** @type {Fate} */ (what));
 }
 

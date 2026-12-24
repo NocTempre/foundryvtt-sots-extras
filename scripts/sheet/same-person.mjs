@@ -15,7 +15,10 @@ const SELF = "self";
 const KINDS = ["now", "younger", "older", "ghost", "body", "form"];
 const t = words("Same");
 const selfOf = (/** @type {any} */ actor) => /** @type {{id?: string, as?: string}} */ (actor?.getFlag(MODULE_ID, SELF) ?? {});
-const kindOf = (/** @type {any} */ actor) => { const as = String(selfOf(actor).as ?? ""); return KINDS.includes(as) ? as : "now"; };
+const kindOf = (/** @type {any} */ actor) => {
+  const as = String(selfOf(actor).as ?? "");
+  return KINDS.includes(as) ? as : "now";
+};
 
 /**
  * The other actors who are the same person, whoever may see them.
@@ -68,7 +71,9 @@ async function linkSame(actor) {
     follow: (form) => {
       const rows = /** @type {HTMLElement} */ (form.querySelector("[data-same]"));
       const add = /** @type {HTMLSelectElement} */ (form.querySelector("[data-same-add]"));
-      const show = () => { for (const o of add.options) o.hidden = Boolean(o.value && rows.querySelector(`[data-who="${CSS.escape(o.value)}"]`)); };
+      const show = () => {
+        for (const o of add.options) o.hidden = Boolean(o.value && rows.querySelector(`[data-who="${CSS.escape(o.value)}"]`));
+      };
       add.addEventListener("change", () => {
         const one = game.actors?.get(add.value);
         if (one) rows.insertAdjacentHTML("beforeend", row(one, kindOf(one), false));
@@ -85,7 +90,10 @@ async function linkSame(actor) {
   });
   if (!got) return;
   const kinds = Object.fromEntries(Object.entries(got).filter(([k]) => k.startsWith("as.")).map(([k, as]) => [k.slice(3), String(as)]));
-  if (!got.copy) return keep(actor, kinds);
+  if (!got.copy) {
+    await keep(actor, kinds);
+    return;
+  }
   // a copy is a ghost in nobody's body, whatever the first one is
   const first = actor.toObject();
   delete first._id;
@@ -95,17 +103,21 @@ async function linkSame(actor) {
   if (!made) return;
   await keep(actor, { ...kinds, [made.id]: "form" });
   // what the copy is, is still to be said
-  return linkSame(actor);
+  await linkSame(actor);
 }
 
 /** Opens the other one's sheet, from the line. */
-export const openSame = (/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) => void /** @type {any} */ (game.actors?.get(String(target.dataset.who)))?.sheet.render({ force: true });
+export const openSame = (/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) => {
+  void /** @type {any} */ (game.actors?.get(String(target.dataset.who)))?.sheet.render({ force: true });
+};
 
 /**
  * Opens the GM's window for the sheet it is pressed on.
  * @this {any}
  */
-export function onLinkSame() { void linkSame(this.document); }
+export function onLinkSame() {
+  void linkSame(this.document);
+}
 
 export function registerSamePerson() {
   Hooks.on(/** @type {any} */ ("getHeaderControlsActorSheetV2"), (/** @type {any} */ app, /** @type {any[]} */ controls) => {
@@ -120,11 +132,16 @@ export function registerSamePerson() {
   };
   /** @type {Map<string, string>} whose person each actor was, for one that is unlinked */
   const were = new Map();
-  Hooks.on("preUpdateActor", (/** @type {any} */ actor) => { were.set(actor.id, selfOf(actor).id ?? ""); });
+  Hooks.on("preUpdateActor", (/** @type {any} */ actor) => {
+    were.set(actor.id, selfOf(actor).id ?? "");
+  });
   Hooks.on("updateActor", (/** @type {any} */ actor, /** @type {any} */ changes) => {
     const flags = changes.flags?.[MODULE_ID];
     if (!("name" in changes) && !(flags && (SELF in flags || `-=${SELF}` in flags))) return;
     for (const id of new Set([selfOf(actor).id, were.get(actor.id)])) if (id) draw(id);
   });
-  Hooks.on("deleteActor", (/** @type {any} */ actor) => { const { id } = selfOf(actor); if (id) draw(id); });
+  Hooks.on("deleteActor", (/** @type {any} */ actor) => {
+    const { id } = selfOf(actor);
+    if (id) draw(id);
+  });
 }

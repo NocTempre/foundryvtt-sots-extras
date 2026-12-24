@@ -49,7 +49,7 @@ test("an Enemy's point turns a fight against a hero, and gear does what its page
     await (await bring(board, "enemy")).selectOption("e1|die");
     await board.locator("button[data-action=ok]").click();
     await expect(board).toHaveCount(0);
-    await expect.poll(async () => (await card())?.damage?.formula).toMatch(/\+ 2d6/);
+    await expect.poll(async () => (await card())?.damage?.formula).toMatch(/\+ 2d6/u);
     await expect.poll(left).toBe(1);
     const line = gm.locator("#sidebar .chat-message", { hasText: "The Porters" }).last();
     await line.locator("button", { hasText: "Undo" }).click();
@@ -69,7 +69,7 @@ test("an Enemy's point turns a fight against a hero, and gear does what its page
     // the hero's own card, not the foe's above it
     await expect(gm.locator("#sidebar .chat-message").last().locator("[data-sots-grudge]")).toBeVisible();
     const take = gm.locator("#sidebar [data-sots-maneuver=take]").last();
-    const n = Number((await take.textContent())?.match(/\d+/)?.[0]);
+    const n = Number((await take.textContent())?.match(/\d+/u)?.[0]);
     await gm.locator("#sidebar [data-sots-grudge]").last().click();
     await board.locator("[name=enemy]").selectOption("e1|ease");
     await board.locator("button[data-action=ok]").click();
@@ -82,7 +82,11 @@ test("an Enemy's point turns a fight against a hero, and gear does what its page
     // the GM spends the last point from the hero's sheet: the card is the GMs' alone
     const told = (/** @type {import("@playwright/test").Page} */ page) => page.locator("#sidebar .chat-message", { hasText: "The Porters" });
     const seen = [await told(gm).count(), await told(player).count()];
-    await gm.evaluate(async (id) => { const { sheet } = /** @type {any} */ (game).actors.get(id); await sheet.render(true); sheet.changeTab("abilities", "primary"); }, ids.actors.hero);
+    await gm.evaluate(async (id) => {
+      const { sheet } = /** @type {any} */ (game).actors.get(id);
+      await sheet.render(true);
+      sheet.changeTab("abilities", "primary");
+    }, ids.actors.hero);
     await gm.locator(".sots-extras.sheet [data-entry=e1] [data-action=allegiance][data-n='1']").click();
     await expect.poll(left).toBe(0);
     await expect(told(gm)).toHaveCount(seen[0] + 1);
@@ -103,7 +107,10 @@ test("an Enemy's point turns a fight against a hero, and gear does what its page
       const by = (/** @type {string} */ name) => made.find((/** @type {any} */ i) => i.name === name);
       const on = () => actor.items.filter((/** @type {any} */ i) => i.getFlag("sots-extras", "worn")).map((/** @type {any} */ i) => i.name);
       const seen = [];
-      for (const name of ["Buckler", "Lantern shield", "Great cloak"]) { await wear(by(name)); seen.push(on()); }
+      for (const name of ["Buckler", "Lantern shield", "Great cloak"]) {
+        await wear(by(name));
+        seen.push(on());
+      }
       await actor.sheet.render(true);
       actor.sheet.changeTab("inventory", "primary");
       return seen;
@@ -116,7 +123,7 @@ test("an Enemy's point turns a fight against a hero, and gear does what its page
     await expect(last).toContainText("SotS p. 134");
     await last.screenshot({ path: `${SHOTS}/badge.png` });
     await row("Tin whistle").locator("[data-action=use]").click();
-    await expect(last).toContainText(/[1-6] minutes/);
+    await expect(last).toContainText(/[1-6] minutes/u);
     await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).sheet.close(), ids.actors.hero);
 
     // a true name is kept by the id of whose it is
@@ -148,7 +155,9 @@ test("an Enemy's point turns a fight against a hero, and gear does what its page
     }
 
     // a damped fire takes its number off the fire
-    await gm.evaluate(() => { /** @type {any} */ (globalThis).ui.controls.controls.sotsScreen.tools.hazards.onChange(new Event("x")); });
+    await gm.evaluate(() => {
+      /** @type {any} */ (globalThis).ui.controls.controls.sotsScreen.tools.hazards.onChange(new Event("x"));
+    });
     const hazard = gm.locator(".sots-hazard-dialog");
     await hazard.locator("[name=stone]").check();
     await expect(hazard.locator("[name=change]")).toHaveValue("-2");

@@ -92,6 +92,7 @@
 /* a board's head: its icon before the title, whose it is after it */
 .sots-extras.application > .window-header > .sots-board-head {
   display: contents;
+  color: inherit;
 }
 
 .sots-extras .sots-style-bar i,
@@ -106,6 +107,11 @@
 .sots-extras .sots-style-bar i,
 .sots-extras.application > .window-header > .sots-board-head > i {
   font-style: italic;
+}
+
+/* where the bar is short, whose it is gives way before what it is */
+.sots-extras.application > .window-header > .sots-board-head > i {
+  flex-shrink: 9999;
 }
 
 .sots-extras .sots-style-bar .sots-extras-icon,

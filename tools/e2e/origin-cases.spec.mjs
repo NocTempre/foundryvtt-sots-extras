@@ -20,7 +20,13 @@ let was = null;
 /** Closes what is open and deletes what the checks made. */
 const clean = (/** @type {Page} */ gm, kinds = ["actors", "items"]) => gm.evaluate(async ([name, of]) => {
   const g = /** @type {any} */ (game);
-  for (const app of [...foundry.applications.instances.values()]) if (app instanceof foundry.applications.api.DocumentSheetV2) await app.close(/** @type {any} */ ({ animate: false }));
+  for (const app of [...foundry.applications.instances.values()]) {
+    if (!(app instanceof foundry.applications.api.DocumentSheetV2)) continue;
+    // a design a failed test left changed asks first: nothing of it is kept
+    const answer = setInterval(() => /** @type {HTMLElement|null} */ (document.querySelector(".sots-roll-dialog button[data-action=drop]"))?.click(), 50);
+    await app.close(/** @type {any} */ ({ animate: false }));
+    clearInterval(answer);
+  }
   await /** @type {any} */ (foundry.applications.instances.get("sots-extras-reference-heroSteps"))?.close();
   for (const kind of of) for (const d of g[kind].filter((/** @type {any} */ x) => x.name.includes(name))) await d.delete();
 }, /** @type {const} */ ([NAME, kinds]));
@@ -83,6 +89,12 @@ const held = (/** @type {Page} */ gm, /** @type {string} */ id) => gm.evaluate(a
   };
 }, /** @type {const} */ ([id, NAME]));
 
+/** Its origins and ranks, and nothing beside them. */
+const whole = async (/** @type {Page} */ gm, /** @type {string} */ id) => {
+  const { origins, ranks } = await held(gm, id);
+  return { origins, ranks };
+};
+
 /** Puts ranks in an ability a hero has, by a part of its name. */
 const rank = (/** @type {Page} */ gm, /** @type {string} */ id, /** @type {string} */ part, /** @type {number} */ n) => gm.evaluate(([a, p, to]) => /** @type {any} */ (game).actors.get(a).items.find((/** @type {any} */ i) => i.type === "investigativeAbility" && i.name.includes(p)).update({ "system.rating": to, "system.pool": to }), /** @type {const} */ ([id, part, n]));
 
@@ -92,7 +104,8 @@ const show = (/** @type {Page} */ page, /** @type {string} */ id) => page.evalua
 async function walkAt(/** @type {Page} */ page, /** @type {string} */ id, /** @type {number} */ step) {
   await show(page, id);
   const { walk } = await openWalk(page);
-  await walk.locator(`tr[data-step="${step}"] .sots-walk-line`).click();
+  // the step it stands on has no line to press
+  if (await walk.locator("tr.is-here").getAttribute("data-step") !== String(step)) await walk.locator(`tr[data-step="${step}"] .sots-walk-line`).click();
   return walk;
 }
 
@@ -132,10 +145,10 @@ test("Human again, or another Ancestry, leaves nothing of the first on a new her
   await expect(walk.locator(".sots-walk-gives li")).toHaveCount(4);
   await rank(gm, id, "owl", 2);
   await pick.selectOption(cat);
-  await expect.poll(() => held(gm, id)).toMatchObject({ origins: ["cat"], ranks: { Vigilance: 1 } });
+  await expect.poll(() => whole(gm, id)).toEqual({ origins: ["cat"], ranks: { Vigilance: 1 } });
   await rank(gm, id, "cat", 2);
   await pick.selectOption("");
-  await expect.poll(() => held(gm, id)).toMatchObject({ origins: [], ranks: { Vigilance: 1 } });
+  await expect.poll(() => whole(gm, id)).toEqual({ origins: [], ranks: { Vigilance: 1 } });
   await walk.locator('tr[data-step="1"] .sots-walk-line').click();
   await expect(walk.locator("[name=profession]"), "it asks for a Profession again").toHaveValue("");
 });
@@ -234,7 +247,7 @@ test("a hero has one Ancestry, also when another comes over them in play", { tag
   const board = gm.locator(".sots-give");
   for (const [who, by] of [["owl", "-1"], ["cat", "1"]]) for (let i = 0; i < 2; i++) await board.locator(".sots-give-row", { hasText: who }).locator(`[data-stack='${by}']`).click();
   await board.locator("button[data-action=ok]").click();
-  await expect.poll(() => held(gm, id)).toMatchObject({ origins: ["cat"], ranks: { "Ancestry (cat)": 2 } });
+  await expect.poll(() => whole(gm, id)).toEqual({ origins: ["cat"], ranks: { "Ancestry (cat)": 2 } });
   await expect(gm.locator(".sots-hero:not(.sots-foe) [data-category=Ancestry] .sots-row"), "the first one's own ability is gone").toHaveCount(1);
 });
 
@@ -248,23 +261,23 @@ test("a rule turned off, a new name and a deleted design leave a hero whole", as
   const row = gm.locator(".sots-hero:not(.sots-foe) [data-category=Ancestry] .sots-row");
   await expect(row).toHaveCount(1);
   await rank(gm, id, "owl", 2);
-  const whole = { origins: ["owl"], ranks: { "Ancestry (owl)": 2 }, points: [2, 5] };
-  await expect.poll(() => held(gm, id)).toEqual(whole);
+  const made = { origins: ["owl"], ranks: { "Ancestry (owl)": 2 }, points: [2, 5] };
+  await expect.poll(() => held(gm, id)).toEqual(made);
   await gm.evaluate(() => /** @type {any} */ (game).settings.set("sots-extras", "ancestries", false));
   await expect(walk.locator("[name=ancestry]")).toBeDisabled();
   await expect(walk.locator("[name=ancestry]")).toHaveValue(owl);
-  expect(await held(gm, id)).toEqual(whole);
+  expect(await held(gm, id)).toEqual(made);
   // the design is called something else, its own ability with it, and then both are gone
   const { open, type } = hands(gm);
   const form = await open(owl);
   await type(form.locator("[name=name]"), `${NAME} heron`);
   await form.locator("button[type=submit]").click();
   await expect(gm.locator("#notifications .notification").last()).toContainText("is saved");
-  expect(await held(gm, id)).toEqual(whole);
+  expect(await held(gm, id)).toEqual(made);
   await clean(gm, ["items"]);
   await show(gm, id);
   await expect(row).toHaveCount(1);
-  expect(await held(gm, id)).toEqual(whole);
+  expect(await held(gm, id)).toEqual(made);
 });
 
 test("an example changed in the window is dragged only once it is saved as a copy", { tag: ["@antagonist.designers.14"] }, async ({ gm }) => {

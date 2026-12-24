@@ -219,6 +219,8 @@ test("a new hero begins with an Ancestry in the walk, and one in play turns into
     await drop(sheet.locator(".sots-tracks").first(), { type: "Item", uuid });
     const board = gm.locator(".sots-give");
     await expect(board).toContainText("Changed in play");
+    const bar = await board.locator(".window-header").evaluate((el) => [...el.querySelectorAll(".window-title, .sots-board-head > *")].map((part) => getComputedStyle(part).color));
+    expect(new Set(bar).size, "everything on the title bar is of the one colour that reads on it").toBe(1);
     const ok = board.locator("button[data-action=ok]");
     await expect(board.locator("[data-left]")).toHaveText("2 left to place");
     await expect(ok).toBeDisabled();

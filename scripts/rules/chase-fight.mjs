@@ -27,7 +27,7 @@ function plan(c) {
   const late = (/** @type {Row} */ r) => Boolean(r.out && ["behind", "lost", "left"].includes(r.out.why));
   const winners = c.fight === "none" ? [] : c.fight ? c.rows.filter((r) => !r.out && r.side === c.fight) : c.rows.filter((r) => (caught.length ? r.side === "b" && !late(r) : r.side === "a" && r.out?.why !== "caught"));
   const inIt = c.rows.filter((r) => r.out?.why !== "away" || !caught.length);
-  const from = [...winners, ...inIt].find((r) => actorOf(r)?.type === "pc") ?? winners[0] ?? inIt[0];
+  const from = [...winners, ...inIt].find((r) => actorOf(r)?.type === "pc") ?? winners.at(0) ?? inIt.at(0);
   const start = (/** @type {Row} */ r) => (r.side === from?.side ? (late(r) ? FAR : OWN) : c.fight ? (r.out ? FAR : MIDDLE) : late(r) ? FAR : NEAR);
   return { winners, from, rows: inIt.map((r) => ({ ...r, at: r.id === from?.id ? 0 : start(r) })) };
 }

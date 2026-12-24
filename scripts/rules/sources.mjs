@@ -4,6 +4,7 @@
  * undo each other, and a value the GM changed since stays the GM's. Pure, so
  * the unit tests check it without Foundry.
  */
+import { mayHold } from "../find.mjs";
 
 /** @typedef {{values: Record<string, number|string>, tables: Record<string, Record<string, unknown>[]>, pages?: Record<string, string>}} Said what a book says: its values, its tables' rows, and the page of each by key */
 
@@ -34,7 +35,7 @@ export function saidBy(books, fixed) {
   for (const said of ranked(books)) {
     for (const [key, value] of Object.entries(said.values)) if (!(key in values)) values[key] = value;
     for (const [id, rows] of Object.entries(said.tables)) {
-      const have = tables[id];
+      const have = mayHold(tables, id);
       if (!have) tables[id] = rows.map((r) => ({ ...r }));
       else if (fixed(id)) rows.forEach((row, i) => (have[i] = { ...row, ...have[i] }));
     }

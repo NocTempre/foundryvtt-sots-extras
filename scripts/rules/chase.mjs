@@ -275,7 +275,7 @@ async function giveExtra(id, key, n) {
   await save((c) => ({ ...c, rows: c.rows.map((r) => {
     if (r.id !== id) return r;
     if (r.key === key) return { ...r, extra: r.extra + n };
-    return r.kept[key] ? { ...r, kept: { ...r.kept, [key]: { ...r.kept[key], extra: r.kept[key].extra + n } } } : r;
+    return key in r.kept ? { ...r, kept: { ...r.kept, [key]: { ...r.kept[key], extra: r.kept[key].extra + n } } } : r;
   }) }));
   return true;
 }
@@ -399,7 +399,7 @@ export function registerPursuit() {
   Hooks.on("updateChatMessage", (/** @type {any} */ message, /** @type {any} */ changed) => {
     if (!changed.flags?.[MODULE_ID]?.undo?.done || !game.users?.activeGM?.isSelf) return;
     for (const { uuid, boost: key, was, now } of message.getFlag(MODULE_ID, "undo").changes ?? []) {
-      if (key && now > was) void save((c) => ({ ...c, rows: c.rows.map((x) => (x.uuid !== uuid ? x : x.key === key ? { ...x, had: Math.max(0, x.had - (now - was)) } : x.kept[key] ? { ...x, kept: { ...x.kept, [key]: { ...x.kept[key], had: Math.max(0, x.kept[key].had - (now - was)) } } } : x)) }));
+      if (key && now > was) void save((c) => ({ ...c, rows: c.rows.map((x) => (x.uuid !== uuid ? x : x.key === key ? { ...x, had: Math.max(0, x.had - (now - was)) } : key in x.kept ? { ...x, kept: { ...x.kept, [key]: { ...x.kept[key], had: Math.max(0, x.kept[key].had - (now - was)) } } } : x)) }));
     }
   });
   // a best thing in life used on a test that had counted

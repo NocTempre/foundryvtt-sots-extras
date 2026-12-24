@@ -8,6 +8,7 @@ import { MODULE_ID } from "./pack.mjs";
 import { HeroSheet, smallView } from "./hero-sheet.mjs";
 import { placeStack } from "./refresh-stack.mjs";
 import { onRules } from "../rules/table-store.mjs";
+import { closestTo } from "../find.mjs";
 
 const ID = "sots-extras-mini";
 
@@ -41,7 +42,7 @@ export async function showMini() {
     el.addEventListener("click", act);
     // a right-click on an ability's circles refills it to its rating
     el.addEventListener("contextmenu", (event) => {
-      if (/** @type {HTMLElement} */ (event.target)?.closest?.("[data-action=pip]")) act(event);
+      if (closestTo(event.target, "[data-action=pip]")) act(event);
     });
   }
   place(el);

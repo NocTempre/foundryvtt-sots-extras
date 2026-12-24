@@ -16,7 +16,7 @@ const KINDS = ["now", "younger", "older", "ghost", "body", "form"];
 const t = words("Same");
 const selfOf = (/** @type {any} */ actor) => /** @type {{id?: string, as?: string}} */ (actor?.getFlag(MODULE_ID, SELF) ?? {});
 const kindOf = (/** @type {any} */ actor) => {
-  const as = String(selfOf(actor).as ?? "");
+  const as = (selfOf(actor).as ?? "");
   return KINDS.includes(as) ? as : "now";
 };
 

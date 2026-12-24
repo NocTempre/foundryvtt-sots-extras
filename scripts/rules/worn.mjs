@@ -125,10 +125,10 @@ export const charmOver = (actor) => (wornFor(actor, "half").some((w) => actor.it
 
 /** The bonus the next use gives to resist a disease, and the item it is from. */
 export const cureFor = (/** @type {any} */ actor) => {
-  const w = readyFor(actor, "cures")[0];
+  const w = readyFor(actor, "cures").at(0);
   const item = w && actor.items.get(w.id);
-  const n = item ? int(words(item.system.fields.cures)[usesOf(item)?.used ?? 0]?.replace("+", "")) : 0;
-  return n > 0 ? { id: w.id, name: w.name, n } : null;
+  const n = w && item ? int(words(item.system.fields.cures)[usesOf(item)?.used ?? 0]?.replace("+", "")) : 0;
+  return w && n > 0 ? { id: w.id, name: w.name, n } : null;
 };
 
 /** @typedef {{id: string, name: string, from: string, track: "health"|"morale"|"", modifier: number, own: boolean}} LentSphere id: the item's; track: "" where the hero's own Sorcery says; own: only the item's own Corruption points go with it */

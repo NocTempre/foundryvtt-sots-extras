@@ -37,6 +37,7 @@ import { onLinkSame, openSame, sameView } from "./same-person.mjs";
 import { effectField, setEffect } from "../rules/in-effect.mjs";
 import { addForm, dropForm, nameForm } from "../rules/foe-forms.mjs";
 import { int } from "../numbers.mjs";
+import { closestTo } from "../find.mjs";
 
 const FOE = "foe";
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -129,7 +130,7 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
       levels: Object.fromEntries(rows.map((r) => [r.name, r.name])),
       danger: level?.name ?? "",
       level,
-      tokens: rulesNames().refreshTokens ?? "",
+      tokens: rulesNames().refreshTokens,
       figures: figuresFor(level, { tracks, attacks }, rulesValues()).map((f) => ({ ...f, label: game.i18n?.format(`SOTS-EXTRAS.Foe.Build.${f.what}`, { name: f.name, n: String(f.n) }) })),
     };
   }
@@ -353,22 +354,22 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
   async _onChangeForm(formConfig, event) {
     const el = /** @type {HTMLInputElement} */ (event.target);
     // a new attack, with the combat ability picked: a copy of the world's attack with it
-    if (el?.dataset?.addAttack !== undefined) {
+    if (el.dataset.addAttack !== undefined) {
       if (this.isEditable && el.value) await giveAttack(this.document, { ability: el.value, bonus: 0, modifier: 0, fixed: 0 });
       return;
     }
-    if (el?.dataset?.formName !== undefined) {
+    if (el.dataset.formName !== undefined) {
       if (this.isEditable) await nameForm(this.document, el.dataset.formName, el.value);
       return;
     }
     // a special picked from the world's definitions lands as one dropped on the sheet does
-    if (el?.dataset?.addSpecial !== undefined) {
+    if (el.dataset.addSpecial !== undefined) {
       const def = el.value ? game.items?.get(el.value) : null;
       if (def) await this.#takeItem(def);
       return;
     }
     // a number the foe has only at times: a stat picked for one, or a part of one
-    if (el?.dataset?.addAlt !== undefined || el?.dataset?.altField) {
+    if (el.dataset.addAlt !== undefined || el.dataset.altField) {
       const key = el.dataset.altField ? (el.closest("[data-entry]")?.getAttribute("data-entry") ?? "") : el.value;
       const part = el.dataset.altField ?? "on";
       // the list a stat is picked in has no tick: its row starts off
@@ -386,7 +387,7 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
       await played;
       return;
     }
-    const field = el?.dataset?.poolField ?? el?.dataset?.itemField;
+    const field = el.dataset.poolField ?? el.dataset.itemField;
     if (!field) {
       await super._onChangeForm(formConfig, event);
       return;
@@ -425,7 +426,7 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
     this.element.classList.toggle("is-locked", !this.#shapes);
     if (!options.isFirstRender) return;
     this.element.addEventListener("contextmenu", (event) => {
-      const target = /** @type {HTMLElement} */ (event.target)?.closest?.("[data-action=track]");
+      const target = closestTo(event.target, "[data-action=track]");
       if (!(target instanceof HTMLElement)) return;
       event.preventDefault();
       const key = target.closest("[data-what]")?.getAttribute("data-what") ?? "";

@@ -25,6 +25,7 @@ import { mayUndo } from "../rules/undo.mjs";
 import { getTable } from "../rules/table-store.mjs";
 import { listOf, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
+import { closestTo } from "../find.mjs";
 
 /** @typedef {{fight: string, shown: Set<string>, placing: Set<string>|null, only: boolean, arm: string}} Seat what this seat picked: whose maps show, before the first turn too; whether a drag corrects one range; the attack the columns are judged by */
 
@@ -79,7 +80,7 @@ function said(combat, seen) {
       if (!seen.has(o.id) || !seen.has(o.via)) continue;
       lines.push({ text: t(o.now < o.was ? "Nearer" : "Farther", { who: all(o.id), was: band(o.was), now: band(o.now), me: all(m.me), x: at(m.me, o.via), via: one(o.via), y: at(o.via, o.id) }) });
     }
-    for (const o of m.picked) if (seen.has(String(o.ids[0]))) lines.push({ text: t("Picked", { who: all(String(o.ids[0])), was: band(o.was), now: band(o.now) }) });
+    for (const o of m.picked) if (seen.has(o.ids[0])) lines.push({ text: t("Picked", { who: all(o.ids[0]), was: band(o.was), now: band(o.now) }) });
     if (!m.placed && !m.also.length && !m.picked.length && around.metres.length) lines.push({ text: t("Stay") });
     const allowed = int(rulesValues().moveRanges);
     const most = allowed && allowed + int(nowOf(combat.combatants.get(m.me)?.actor).move);
@@ -91,10 +92,10 @@ function said(combat, seen) {
   }
   const three = odd(field, around);
   if (three?.every((id) => seen.has(id))) lines.push({ text: t("Odd", { names: listOf(three.map(one)) }), warn: true });
-  const may = m && mayChange(game.user, combat, { do: "along", id: "" }) ? maybe(field, around).filter((o) => seen.has(String(o.ids[0]))) : [];
+  const may = m && mayChange(game.user, combat, { do: "along", id: "" }) ? maybe(field, around).filter((o) => seen.has(o.ids[0])) : [];
   return {
     lines,
-    may: may.length && m ? { says: t(m.n < m.was ? "MayNearer" : "MayFarther", { who: all(m.me) }), picks: may.map((o) => ({ id: o.ids[0], label: t("MayPick", { who: all(String(o.ids[0])), now: band(o.now) }) })) } : null,
+    may: may.length && m ? { says: t(m.n < m.was ? "MayNearer" : "MayFarther", { who: all(m.me) }), picks: may.map((o) => ({ id: o.ids[0], label: t("MayPick", { who: all(o.ids[0]), now: band(o.now) }) })) } : null,
     undo: field.past.length > 0 && mayUndo(game.user),
   };
 }
@@ -130,7 +131,7 @@ export function mapsOf(combat, turns, seat) {
   if (placing) seat.placing ??= new Set(heroes.map((/** @type {any} */ c) => String(c.id)));
   const shown = placing ? /** @type {Set<string>} */ (seat.placing) : seat.shown;
   const arms = top && top === combat.combatant && top.isOwner ? armsOf(top.actor) : [];
-  const arm = arms.find((a) => a.id === seat.arm) ?? arms[0];
+  const arm = arms.find((a) => a.id === seat.arm) ?? arms.at(0);
   const distances = getTable("ranges").map((r) => int(r.distance));
 
   const mapOf = (/** @type {any} */ hero) => {
@@ -185,7 +186,7 @@ export function mapsOf(combat, turns, seat) {
   };
 }
 
-const coinOf = (/** @type {EventTarget|null} */ el) => /** @type {HTMLElement|null} */ (/** @type {HTMLElement|null} */ (el)?.closest?.("[data-map-coin]") ?? null);
+const coinOf = (/** @type {EventTarget|null} */ el) => closestTo(el, "[data-map-coin]");
 const zoneOf = (/** @type {Element|null} */ el, /** @type {string} */ map) => /** @type {HTMLElement|null} */ (el?.closest(`[data-map-zone="${CSS.escape(map)}"]`) ?? null);
 
 /**

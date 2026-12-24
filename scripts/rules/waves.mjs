@@ -35,13 +35,13 @@ export async function bringWave(c) {
   const scene = c?.token?.parent;
   const base = /** @type {any} */ (game.actors?.get(c?.actorId));
   if (!combat || !scene || !base || !comesAgain(c.actor)) return;
-  const { waveLow, waveHigh } = rulesValues();
+  const [waveLow, waveHigh] = [int(rulesValues().waveLow), int(rulesValues().waveHigh)];
   const heroes = Math.max(1, combat.combatants.filter((/** @type {any} */ x) => x.actor?.type === "pc").length);
   const wave = comesInWaves(c.actor);
   const n = int(await foundry.applications.api.DialogV2.prompt(/** @type {any} */ ({
     window: { title: t("Title", { name: base.name }) },
     classes: ["sots-extras", "sots-roll-dialog", "sots-board"],
-    content: `${boardHead({ name: base.name, color: paletteColor("foe"), icon: paletteIcon("foe") || "icons/svg/skull.svg" })}<div class="form-group"><label>${esc(t("Many"))}</label><input name="n" type="number" min="1" max="40" step="1" value="${wave ? waveLow * heroes : 1}" autofocus></div>${wave ? `<p>${esc(t("Hint", { low: waveLow * heroes, high: Math.max(waveLow, int(waveHigh)) * heroes, heroes }))}</p>` : ""}`,
+    content: `${boardHead({ name: base.name, color: paletteColor("foe"), icon: paletteIcon("foe") || "icons/svg/skull.svg" })}<div class="form-group"><label>${esc(t("Many"))}</label><input name="n" type="number" min="1" max="40" step="1" value="${wave ? waveLow * heroes : 1}" autofocus></div>${wave ? `<p>${esc(t("Hint", { low: waveLow * heroes, high: Math.max(waveLow, waveHigh) * heroes, heroes }))}</p>` : ""}`,
     ok: { label: t("Bring"), callback: (/** @type {any} */ _e, /** @type {any} */ button) => button.form.elements.n.value },
     rejectClose: false,
   })));

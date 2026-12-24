@@ -91,7 +91,7 @@ export async function catching() {
     const f = i.system?.fields ?? {};
     if (i.type === "equipment" && i.system?.categoryId === "disease" && (int(f.caught) || int(f.tainted)) && !all.has(i.name)) all.set(i.name, { uuid, name: i.name, caught: int(f.caught), tainted: int(f.tainted) });
   };
-  for (const i of game.items ?? []) add(i, String(i.uuid));
+  for (const i of game.items ?? []) add(i, i.uuid);
   for (const p of /** @type {any[]} */ (game.packs?.contents ?? []).filter((x) => x.documentName === "Item")) for (const e of await p.getIndex({ fields: ["system.categoryId", "system.fields.caught", "system.fields.tainted"] })) add(e, String(p.getUuid(e._id)));
   return [...all.values()];
 }

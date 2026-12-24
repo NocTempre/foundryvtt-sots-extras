@@ -254,7 +254,7 @@ const entry = (/** @type {HTMLElement} */ target) => target.closest("[data-entry
 
 /**
  * What the card's buttons do in play, by their action.
- * @type {Record<string, (actor: any, target: HTMLElement) => unknown>}
+ * @type {Partial<Record<string, (actor: any, target: HTMLElement) => unknown>>}
  */
 const PLAY = {
   attack: (actor, target) => {

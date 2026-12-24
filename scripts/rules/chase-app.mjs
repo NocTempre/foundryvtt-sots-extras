@@ -332,7 +332,7 @@ class PursuitApp extends HandlebarsApplicationMixin(ApplicationV2) {
       hero: hero && Boolean(bonus), bonus: signed(bonus), used: used ? t("PointUsed", { name: used }) : "", points, noPoint: !this.#turn.point,
       specials, noSpecial: !sum.special, blank: gm() && !hero ? specialsBlank(r).map((s) => ({ id: s.id, name: s.cost ? t("SpecialCosts", { name: s.name, n: s.cost, pool: s.pool }) : s.name, on: this.#turn.other === s.id })) : [], other: Boolean(this.#turn.other),
       start: r.difficulty, meet: sum.meet - (point ? bonus : 0), per: c.act, acts: otherActs(c), actsIn: c.where === "test" && Boolean(c.act),
-      parts: [...[...sum.parts.filter((x) => !["acts", "mod"].includes(x.part)), ...sum.held].map((x) => ({ n: signed(int(x.n)), text: String(x.text).replace(/\s*[+−-]\d+$/u, "") })), ...(point ? [{ n: signed(-bonus), text: point.name }] : [])],
+      parts: [...[...sum.parts.filter((x) => !["acts", "mod"].includes(x.part)), ...sum.held].map((x) => ({ n: signed(int(x.n)), text: x.text.replace(/\s*[+−-]\d+$/u, "") })), ...(point ? [{ n: signed(-bonus), text: point.name }] : [])],
       mod: r.mod, showMod: Boolean(r.mod) || this.#turn.mod, gm: gm(),
       cannot: crew.filter((x) => x.id !== r.id && !pays(x)).map((x) => ({ id: x.id, says: t(r.side === "a" && c.kind === "chase" ? "Abandon" : "LeaveBehind", { name: x.name }) })),
       did: c.acts.map((a) => ({ ...a, says: t(a.won ? "Works" : "Fails", { what: a.text }), choices: { "": t("Does.none"), "harder": t("Does.harder"), "own": t("Does.own") } })),
@@ -488,8 +488,8 @@ class PursuitApp extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   async #onChange(/** @type {HTMLInputElement|HTMLSelectElement} */ el) {
-    const name = el.name || String(el.dataset.field ?? "");
-    const id = String(el.closest("[data-row]")?.getAttribute("data-row") ?? "");
+    const name = el.name || (el.dataset.field ?? "");
+    const id = (el.closest("[data-row]")?.getAttribute("data-row") ?? "");
     const n = int(el.value);
     if (name === "spend") {
       this.#turn.spend = n;
@@ -518,7 +518,7 @@ class PursuitApp extends HandlebarsApplicationMixin(ApplicationV2) {
       return;
     }
     const row = (/** @type {Partial<Row>} */ change, /** @type {string} */ of = id) => save((c) => settle({ ...c, rows: c.rows.map((r) => (r.id === of ? { ...r, ...change } : r)) }));
-    const up = String(pursuit()?.up ?? "");
+    const up = (pursuit()?.up ?? "");
     if (name === "difficulty") await row({ difficulty: Math.max(0, n) }, id || up);
     else if (name === "mod") await row({ mod: n }, up);
     else if (name === "next") await row({ next: n });
@@ -584,7 +584,7 @@ class PursuitApp extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   static #who(/** @type {HTMLElement} */ target) {
-    return String(target.dataset.id ?? target.closest("[data-row]")?.getAttribute("data-row") ?? "");
+    return (target.dataset.id ?? target.closest("[data-row]")?.getAttribute("data-row") ?? "");
   }
 
   /** @this {PursuitApp} */
@@ -627,13 +627,13 @@ class PursuitApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** @this {PursuitApp} */
   static async #onPoint(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
-    this.#turn.point = String(target.dataset.id ?? "");
+    this.#turn.point = (target.dataset.id ?? "");
     await this.render();
   }
 
   /** @this {PursuitApp} */
   static async #onSpecial(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
-    this.#turn.special = String(target.dataset.id ?? "");
+    this.#turn.special = (target.dataset.id ?? "");
     await this.render();
   }
 
@@ -650,7 +650,7 @@ class PursuitApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** @this {PursuitApp} */
   static async #onOther(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
-    this.#turn.other = String(target.dataset.id ?? "");
+    this.#turn.other = (target.dataset.id ?? "");
     await this.render();
     /** @type {HTMLElement|null} */ (this.element.querySelector("[name=adds]"))?.focus();
   }
@@ -671,7 +671,7 @@ class PursuitApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const id = PursuitApp.#who(target);
     this.#picked = "";
     if (this.draft) {
-      await this.#move(id, String(target.dataset.to ?? ""));
+      await this.#move(id, (target.dataset.to ?? ""));
       return;
     }
     await save((c) => placed(c, id, /** @type {import("./chase-math.mjs").Why|""} */ (target.dataset.why ?? "")));
@@ -702,7 +702,7 @@ class PursuitApp extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   static async #onStay(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
-    if (gm()) await save((c) => stays(c, String(target.dataset.id ?? "")));
+    if (gm()) await save((c) => stays(c, (target.dataset.id ?? "")));
   }
 
   static async #onAsk(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {

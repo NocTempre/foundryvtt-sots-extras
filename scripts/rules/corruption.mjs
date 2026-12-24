@@ -48,7 +48,7 @@ const trackItem = (actor, track) => actor?.items?.find((/** @type {any} */ i) =>
  */
 function waysOf(n) {
   const r = values();
-  return r ? { inward: r.internalBase + r.internalStep * n, outward: r.externalBase + r.externalStep * n, loss: r.externalLoss } : null;
+  return r ? { inward: int(r.internalBase) + int(r.internalStep) * n, outward: int(r.externalBase) + int(r.externalStep) * n, loss: int(r.externalLoss) } : null;
 }
 
 const WAYS = /** @type {const} */ (["inward", "outward", "loss"]);
@@ -80,7 +80,7 @@ export function followWays(form) {
   for (const kind of ["input", "change"]) {
     form.addEventListener(kind, (event) => {
       const el = /** @type {HTMLInputElement} */ (event.target);
-      if (el.name?.startsWith("way.")) el.dataset.typed = "1";
+      if (el.name.startsWith("way.")) el.dataset.typed = "1";
       else look();
     });
   }
@@ -188,7 +188,7 @@ async function writeChange(message) {
   if (!actor?.isOwner || flag.done) return;
   const label = t(flag.shows ? "Shows" : "Small");
   const got = await ask(t("Changed"), `${boardHead({ name: t("Changed"), who: actor.name, category: "Sorcerer" })}<div class="form-group"><label>${esc(label)}</label><input name="text" type="text"></div>`, t("Write"));
-  const text = String(got?.text ?? "").trim();
+  const text = (got?.text ?? "").trim();
   if (!text) return;
   const says = flag.shows ? t("Noticeable", { text }) : text;
   const at = `flags.${MODULE_ID}.sheet.changes`;

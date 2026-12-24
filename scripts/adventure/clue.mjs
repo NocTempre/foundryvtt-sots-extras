@@ -19,6 +19,7 @@ import { openers, openersFrom } from "../dashboard/clue-state.mjs";
 import { moveClue } from "./scene-flag.mjs";
 import { seatName } from "./scene-names.mjs";
 import { words } from "../text.mjs";
+import { actorWith } from "../find.mjs";
 
 /** What may find a clue: every ability, and low Repute among the poor (core p. 127). */
 export const clueChoices = () => [...abilityChoices(), lowChoice()];
@@ -304,7 +305,7 @@ export const withUnknown = (picks, held) => [...picks, ...held.filter((k) => pic
  */
 function meantOptions(held) {
   const party = partyHeroes().map((/** @type {any} */ a) => ({ value: String(a.id), label: String(a.name) }));
-  return [...party, ...held.filter((id) => !party.some((p) => p.value === id)).map((id) => ({ value: id, label: String(game.actors?.get(id)?.name ?? t("MeantGone")) }))];
+  return [...party, ...held.filter((id) => !party.some((p) => p.value === id)).map((id) => ({ value: id, label: String(actorWith(id)?.name ?? t("MeantGone")) }))];
 }
 
 /** @param {any} item a clue */
@@ -332,7 +333,7 @@ export function registerClues() {
  * @param {Element} el
  * @returns {any}
  */
-export const clueAt = (el) => foundry.utils.fromUuidSync(String(el.closest("[data-item]")?.getAttribute("data-item") ?? ""));
+export const clueAt = (el) => foundry.utils.fromUuidSync((el.closest("[data-item]")?.getAttribute("data-item") ?? ""));
 
 /** Opens the sheet of that clue, for a window's actions. */
 export const openClue = (/** @type {Event} */ _event, /** @type {HTMLElement} */ target) => {

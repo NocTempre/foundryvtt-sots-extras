@@ -75,7 +75,7 @@ function undoable(card, key) {
   if (!did?.undo) return "";
   const [what, at] = [key.split("-", 1)[0], key.split("-", 2)[1] ?? ""];
   // a hold already let go is over
-  if (what === "hold" && did.undo.changes.some((c) => !(c.now !== null && (!c.path.includes(`.${HOLDS}.`) || holdsOf(fight())[String(c.path.split(".").at(-1))])))) return "";
+  if (what === "hold" && did.undo.changes.some((c) => !(c.now !== null && (!c.path.includes(`.${HOLDS}.`) || String(c.path.split(".").at(-1)) in holdsOf(fight()))))) return "";
   if (what === "guard") return card.choices?.[at] ? "" : "yes";
   if (!did.undo.back) return "yes";
   const later = Object.values(card.powers ?? {}).some((d) => int(d.undo?.order) > int(did.undo?.order));
@@ -109,7 +109,10 @@ async function takeOff(message, key) {
   if (what === "surge") Object.assign(update, { [`${path}.surge`]: new ops.ForcedDeletion(), ...(undo.dice ? { [`${path}.kept.dice`]: undo.dice } : {}) });
   if (what === "guard") update[`${path}.guard.${at}`] = new ops.ForcedDeletion();
   if (what === "strike") {
-    for (const list of /** @type {const} */ (["targets", "thresholds", "why"])) if (card[list]) update[`${path}.${list}`] = card[list]?.slice(0, int(at));
+    for (const list of /** @type {const} */ (["targets", "thresholds", "why"])) {
+      const all = card[list];
+      if (all) update[`${path}.${list}`] = all.slice(0, int(at));
+    }
     update[`${path}.own.${at}`] = new ops.ForcedDeletion();
     if (undo.foe) update[`${path}.kept.foes`] = [...(card.kept?.foes ?? []).filter((x) => x.uuid !== undo.foe?.uuid), undo.foe];
   }
@@ -125,6 +128,7 @@ async function takeOff(message, key) {
 function offers(message, card) {
   const actor = attackerOf(message);
   const weapon = weaponIn(message, card);
+  /** @type {Partial<NonNullable<Card["powers"]>>} */
   const done = card.powers ?? {};
   const hit = hitTargets(message, card).map((x) => card.targets.indexOf(x));
   /** @type {Offer[]} */
@@ -265,7 +269,7 @@ async function shaken(/** @type {{card: string, at: number}} */ { card: id, at }
   const target = card ? actorOf(card.targets[at]?.uuid ?? "") : null;
   if (!card || !target || card.powers?.[`test-${at}`]) return;
   const loss = tagNumber(tagsOf(card), "loss");
-  await keep(message, at, `test-${at}`, { say: passed ? "steady" : "shaken", name: String(card.targets[at]?.name ?? target.name), n: loss });
+  await keep(message, at, `test-${at}`, { say: passed ? "steady" : "shaken", name: (card.targets[at]?.name ?? target.name), n: loss });
   if (!passed) await hurt(target, "morale", loss);
 }
 
@@ -344,7 +348,7 @@ const holdsOf = (/** @type {any} */ combat) => /** @type {Record<string, Hold>} 
  */
 async function holdOn(message, what) {
   const flag = message.getFlag(MODULE_ID, "hold");
-  const hold = holdsOf(fight())[flag?.id];
+  const hold = /** @type {Hold|undefined} */ (holdsOf(fight())[flag?.id]);
   const actor = /** @type {any} */ (hold ? foundry.utils.fromUuidSync(hold.by) : null);
   if (!hold || !actor?.isOwner || flag.done) return;
   const paid = what === "pay" ? await pay(actor, hold.n) : [];
@@ -512,7 +516,7 @@ export function registerPowers() {
   onRelay("held", async (/** @type {any} */ data, /** @type {string} */ userId) => {
     const combat = fight();
     const id = String(data?.id);
-    const hold = holdsOf(combat)[id];
+    const hold = /** @type {Hold|undefined} */ (holdsOf(combat)[id]);
     const user = game.users?.get(userId);
     const by = /** @type {any} */ (hold ? foundry.utils.fromUuidSync(hold.by) : null);
     if (!hold || !user || !by?.testUserPermission(user, "OWNER")) return;

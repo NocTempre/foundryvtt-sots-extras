@@ -180,10 +180,11 @@ async function onFall(item, from) {
   const deepest = entered.at(-1);
   if (!deepest) return;
   const was = Number(actor.getFlag(MODULE_ID, "lasting")?.[track]) || 0;
-  if (entered.includes(2) && rules[`${track}Lasting`]) {
+  const least = int(rules[`${track}Lasting`]);
+  if (entered.includes(2) && least) {
     // what it was, so a fall put right in the same round takes the rise back
     const undo = { was, to, ...momentNow() };
-    await actor.update({ [`flags.${MODULE_ID}.lasting.${track}`]: Math.max(was, rules[`${track}Lasting`]), [`flags.${MODULE_ID}.lastingUndo.${track}`]: undo });
+    await actor.update({ [`flags.${MODULE_ID}.lasting.${track}`]: Math.max(was, least), [`flags.${MODULE_ID}.lastingUndo.${track}`]: undo });
   }
   await announce(actor, track, deepest, { from, to, was }, tested);
   if (deepest < 3) return;
@@ -192,7 +193,7 @@ async function onFall(item, from) {
 }
 
 /** The fight round a change happens in; none outside a fight, or before a saved one begins. */
-const momentNow = () => (game.combat?.started ? { combat: String(game.combat.id), round: Number(game.combat.round) } : { combat: "", round: 0 });
+const momentNow = () => (game.combat?.started ? { combat: String(game.combat.id), round: game.combat.round } : { combat: "", round: 0 });
 
 /**
  * A track put back above the second band in the same round of a fight, with
@@ -297,7 +298,7 @@ export function registerBands() {
   // new band values: the GM's client restores every hero's bands
   onRules(() => {
     if (!game.users?.activeGM?.isSelf) return;
-    for (const actor of game.actors ?? []) void keepBands(actor);
+    for (const actor of game.actors) void keepBands(actor);
   });
   onPress("[data-sots-band-undo], [data-sots-band-test]", onClick);
 }

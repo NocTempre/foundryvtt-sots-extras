@@ -72,14 +72,14 @@ function placeOf(worldClue) {
 async function markFound(worldClue, by) {
   const place = placeOf(worldClue);
   if (!place || !game.user?.isGM) return;
-  const all = /** @type {Record<string, any>} */ (game.settings?.get(MODULE_ID, DASHBOARD) ?? {});
+  const all = /** @type {Record<string, any>} */ ({ ...game.settings.get(MODULE_ID, DASHBOARD) });
   const progress = { ...all[place.id], found: { ...all[place.id]?.found } };
   if (by === null) {
     if (!(place.key in progress.found)) return;
     Reflect.deleteProperty(progress.found, place.key);
   } else if (place.key in progress.found) return;
   else progress.found[place.key] = { by };
-  await game.settings?.set(MODULE_ID, DASHBOARD, { ...all, [place.id]: progress });
+  await game.settings.set(MODULE_ID, DASHBOARD, { ...all, [place.id]: progress });
 }
 
 /**

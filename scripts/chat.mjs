@@ -3,6 +3,7 @@
  * A card is drawn anew on every seat, in the log, a popout or a notification.
  */
 import { MODULE_ID } from "./sheet/pack.mjs";
+import { closestTo } from "./find.mjs";
 
 /** @typedef {(message: any, html: HTMLElement) => unknown} Draw */
 /** @typedef {(button: HTMLButtonElement, message: any) => unknown} Press */
@@ -60,7 +61,7 @@ export function onPress(selector, press) {
 /** @param {MouseEvent} event */
 function pressed(event) {
   for (const [selector, press] of presses) {
-    const button = /** @type {HTMLButtonElement|null} */ (/** @type {Element|null} */ (event.target)?.closest?.(selector) ?? null);
+    const button = /** @type {HTMLButtonElement|null} */ (closestTo(event.target, selector));
     if (button && !button.disabled) safely(() => press(button, messageOf(button)));
   }
 }

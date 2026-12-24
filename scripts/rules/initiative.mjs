@@ -254,7 +254,8 @@ export function registerInitiative() {
     const pass = message?.getFlag(MODULE_ID, "pass");
     const combat = pass ? game.combats?.get(pass.combat) : null;
     if (!combat || !mayPass(game.users?.get(userId), combat, pass)) return undefined;
-    if (!game.users?.get(userId)?.isGM && placedByGM(combat.combatants.get(String(data?.to))?.actor)) return undefined;
+    const user = /** @type {any} */ (game.users?.get(userId));
+    if (!user?.isGM && placedByGM(combat.combatants.get(String(data?.to))?.actor)) return undefined;
     // a next round only from the card of a round's last turn
     const round = Boolean(data?.round) && !canAct(combat).length;
     return giveTurn(combat, String(data?.to), round);

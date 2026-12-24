@@ -148,7 +148,7 @@ export function ungranted(actor, id) {
 function words(li) {
   const own = /** @type {Element} */ (li.cloneNode(true));
   for (const inner of own.querySelectorAll("ul, ol")) inner.remove();
-  return (own.textContent ?? "").replaceAll(/\s+/gu, " ").trim();
+  return (own.textContent).replaceAll(/\s+/gu, " ").trim();
 }
 
 /**
@@ -177,7 +177,7 @@ export function addLine(html) {
  */
 export function setLine(html, n, text) {
   const body = bodyOf(html);
-  const li = body.querySelectorAll("li")[n];
+  const li = [...body.querySelectorAll("li")].find((_, i) => i === n);
   li?.replaceChildren(text.replaceAll(/\s+/gu, " ").trim(), ...li.querySelectorAll(":scope > ul, :scope > ol"));
   return body.innerHTML;
 }
@@ -189,7 +189,7 @@ export function setLine(html, n, text) {
  */
 export function removeLine(html, n) {
   const body = bodyOf(html);
-  const li = body.querySelectorAll("li")[n];
+  const li = [...body.querySelectorAll("li")].find((_, i) => i === n);
   const list = li?.parentElement;
   li?.replaceWith(...[...li.querySelectorAll(":scope > ul, :scope > ol")].flatMap((l) => [...l.children]));
   if (list && !list.children.length) list.remove();

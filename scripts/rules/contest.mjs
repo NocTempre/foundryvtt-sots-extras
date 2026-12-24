@@ -189,7 +189,7 @@ class ContestApp extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   static async #onEnd() {
-    if (game.user?.isGM) await game.settings?.set(MODULE_ID, /** @type {any} */ (SETTING), /** @type {any} */ ({}));
+    if (game.user?.isGM) await game.settings.set(MODULE_ID, /** @type {any} */ (SETTING), /** @type {any} */ ({}));
   }
 }
 

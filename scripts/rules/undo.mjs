@@ -380,7 +380,8 @@ export function registerUndo() {
   });
   onRelay("answer", (/** @type {any} */ data, /** @type {string} */ userId) => {
     const message = /** @type {any} */ (game.messages?.get(String(data?.message)));
-    if (game.users?.get(userId)?.isGM && message?.getFlag(MODULE_ID, "told")?.asks) return message.update({ [`flags.${MODULE_ID}.told.answer`]: "yes" });
+    const user = /** @type {any} */ (game.users?.get(userId));
+    if (user?.isGM && message?.getFlag(MODULE_ID, "told")?.asks) return message.update({ [`flags.${MODULE_ID}.told.answer`]: "yes" });
 
     return undefined;
   });

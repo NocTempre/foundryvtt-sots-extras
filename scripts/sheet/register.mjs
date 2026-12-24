@@ -32,7 +32,7 @@ const PRINT_ORDER = new Map(sheetAbilities(MODULE_ID).map((a, i) => [a.flags[MOD
 /** @returns {string} the GUMSHOE preset the world uses, or "" before the system registers it */
 function worldPreset() {
   try {
-    return String(game.settings?.get("investigator", "systemPreset") ?? "");
+    return (game.settings?.get("investigator", "systemPreset") ?? "");
   } catch {
     return "";
   }

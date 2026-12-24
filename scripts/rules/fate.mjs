@@ -22,6 +22,7 @@ import { messageOf, onCard, onPress, postCard } from "../chat.mjs";
 import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
 import { generalsByName } from "../sheet/abilities.mjs";
+import { mayHold } from "../find.mjs";
 
 const FATES = /** @type {const} */ (["dead", "unconscious", "captured", "other"]);
 /** @typedef {typeof FATES[number]} Fate */
@@ -71,8 +72,9 @@ async function settle(message, actor, fate) {
   let says = fate === "other" ? "" : t(`Is.${fate}`, { name: actor.name });
   if (fate === "other") {
     const got = await ask(t("Title"), `${boardHead({ name: t("Title"), who: actor.name, track: "health", attack: true })}<div class="form-group"><label>${esc(t("What"))}</label><input name="what" type="text"></div>`, t("Say"));
-    if (!got?.what?.trim()) return;
-    says = `${actor.name}: ${got.what.trim()}`;
+    const what = got?.what?.trim();
+    if (!what) return;
+    says = `${actor.name}: ${what}`;
   }
   const dead = fate === "dead";
   await inTurn(actor, async () => {
@@ -104,7 +106,7 @@ async function handOn(actor) {
 ${stackField({ name: "points", label: t("Points"), value: earned, color: paletteColor("advance") })}<p class="hint">${esc(t("HeirHint"))}</p>`, t("Do"));
   const heir = /** @type {any} */ (got && game.actors?.get(String(got.heir)));
   if (!heir) return;
-  const n = Math.max(0, int(got?.points));
+  const n = Math.max(0, int(got.points));
   const at = `flags.${MODULE_ID}.sheet.advanceEarned`;
   const changes = await inTurn(heir, () => change(heir, { [at]: advancement(heir.getFlag(MODULE_ID, "sheet")).earned + n }));
   await tell(heir, `<p>${esc(t("HeirDid", { name: heir.name, old: actor.name, n }))}</p>`, { changes });
@@ -120,7 +122,7 @@ async function writeRanks(actor, ghost, lent) {
   // first, so that an Undo that lowers the Health it brought finds no ghost to put out
   const changes = await change(actor, { [`flags.${MODULE_ID}.ghost`]: ghost });
   for (const item of generalsByName(actor)) {
-    const kept = ghost.ranks[item.id];
+    const kept = mayHold(ghost.ranks, item.id);
     if (!kept) continue;
     const { rating, pool } = hostRank({ ...kept, body: lent[item.id], pool: int(item.system.pool) });
     changes.push(...(await change(item, { "system.rating": rating, "system.pool": pool, ...(int(item.system.max) > 0 && int(item.system.max) < rating ? { "system.max": rating } : {}) })));
@@ -216,7 +218,7 @@ async function takeBody(actor, was) {
   const items = generalsByName(actor);
   const health = actor.items.find((/** @type {any} */ i) => i.system?.linkToResource && i.system?.resourceId === "health");
   const own = (/** @type {any} */ item) => {
-    const r = was.ranks[item.id];
+    const r = mayHold(was.ranks, item.id);
     return r ? hostRank({ ...r, body: 0, pool: 0 }).rating : 0;
   };
   const step = (/** @type {number} */ by, /** @type {string} */ tip) => `<button type="button" class="sots-stack-step" data-stack="${by}" aria-label="${esc(tip)}">${by > 0 ? "+" : "−"}</button>`;
@@ -303,7 +305,7 @@ export function registerFate() {
   onPress("[data-sots-fate]", onClick);
   // a new scene, and a ghost may take a new body
   Hooks.on("updateScene", (/** @type {any} */ _scene, /** @type {any} */ changes) => {
-    if (changes.active === true && game.users?.activeGM?.isSelf) for (const actor of game.actors?.contents ?? []) if (ghostOf(actor)?.taken) void /** @type {any} */ (actor).update({ [`flags.${MODULE_ID}.ghost.taken`]: false });
+    if (changes.active === true && game.users?.activeGM?.isSelf) for (const actor of game.actors.contents) if (ghostOf(actor)?.taken) void /** @type {any} */ (actor).update({ [`flags.${MODULE_ID}.ghost.taken`]: false });
   });
   // what became of a hero is the GM's to say
   onCard((message, html) => {

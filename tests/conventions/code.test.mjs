@@ -29,7 +29,7 @@ void test("neither Foundry nor the system is patched", () => {
     }
     if (!ts.isCallExpression(node)) return false;
     const called = node.expression.getText();
-    return rootOf(node.expression) === "libWrapper" || (/^Object\.(?:assign|definePropert(?:y|ies))$/u.test(called) && /\.prototype\b/u.test(node.arguments[0]?.getText() ?? ""));
+    return rootOf(node.expression) === "libWrapper" || (/^Object\.(?:assign|definePropert(?:y|ies))$/u.test(called) && /\.prototype\b/u.test(node.arguments.at(0)?.getText() ?? ""));
   };
   assert.deepEqual(breaches(SCRIPTS, patches), []);
 });
@@ -45,7 +45,7 @@ void test("a -math file knows nothing of Foundry, and a unit test reads it", () 
 void test("a unit test stands nothing in for Foundry", () => {
   const stands = (/** @type {ts.Node} */ node) =>
     (assigns(node) && ["globalThis", "global"].includes(rootOf(/** @type {ts.BinaryExpression} */ (node).left)))
-    || (ts.isCallExpression(node) && /^Object\.(?:assign|defineProperty)$/u.test(node.expression.getText()) && /^global(?:This)?$/u.test(node.arguments[0]?.getText() ?? ""));
+    || (ts.isCallExpression(node) && /^Object\.(?:assign|defineProperty)$/u.test(node.expression.getText()) && /^global(?:This)?$/u.test(node.arguments.at(0)?.getText() ?? ""));
   assert.deepEqual(breaches(UNIT, stands), []);
 });
 
@@ -73,7 +73,7 @@ void test("a live spec takes its seats from the fixtures, which fail it on any w
 void test("a message to the user comes from the lang files", () => {
   const typed = (/** @type {ts.Node} */ node) => {
     if (!ts.isCallExpression(node) || !/\bnotifications\?*\.(?:info|warn|error|success|notify)$/u.test(node.expression.getText())) return false;
-    const said = node.arguments[0];
+    const said = node.arguments.at(0);
     const literal = /** @type {any} */ (said && bare(said));
     return Boolean(said) && ts.isStringLiteralLike(literal) && !literal.text.startsWith("SOTS-EXTRAS.");
   };
@@ -81,7 +81,7 @@ void test("a message to the user comes from the lang files", () => {
 });
 
 void test("a window that asks something has the board's look", () => {
-  const plain = (/** @type {ts.Node} */ node) => ts.isCallExpression(node) && /\bDialogV2\)?\.(?:prompt|wait|input|confirm)$/u.test(node.expression.getText()) && !node.arguments[0]?.getText().includes('"sots-board"');
+  const plain = (/** @type {ts.Node} */ node) => ts.isCallExpression(node) && /\bDialogV2\)?\.(?:prompt|wait|input|confirm)$/u.test(node.expression.getText()) && !node.arguments.at(0)?.getText().includes('"sots-board"');
   assert.deepEqual(breaches(SCRIPTS, plain), []);
 });
 

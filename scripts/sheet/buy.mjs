@@ -26,6 +26,7 @@ import { nameOf, waysOf } from "../rules/ranks.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { esc, words } from "../text.mjs";
 import { int, whole } from "../numbers.mjs";
+import { actorWith } from "../find.mjs";
 
 /** @typedef {import("../rules/effects.mjs").Ready} Ready */
 /** @typedef {import("../rules/ranks.mjs").Way} Way */
@@ -35,7 +36,7 @@ import { int, whole } from "../numbers.mjs";
 const t = words("Buy");
 
 /** The other heroes at the table; a player's point reaches someone else's only while a GM is here to write it. */
-const others = (/** @type {any} */ actor) => heroes().filter((h) => h.id !== actor?.id && (gmHere() || game.actors?.get(h.id)?.isOwner));
+const others = (/** @type {any} */ actor) => heroes().filter((h) => h.id !== actor?.id && (gmHere() || actorWith(h.id)?.isOwner));
 
 /**
  * A point spent of an Ally or an Enemy, a Favor or a Grudge: a line that says so, with a blank for what it does.
@@ -124,7 +125,7 @@ export function followBuy(form, fill = false) {
   }
   // what is lent against a foe is for someone else
   const whose = /** @type {HTMLSelectElement|null} */ (form.elements.namedItem("for"));
-  if (fill && whose && onFoe(stat.value) && !whose.value) whose.value = whose.options[1]?.value ?? "";
+  if (fill && whose && onFoe(stat.value) && !whose.value) whose.value = whose.options.item(1)?.value ?? "";
   if (fill && points && grows(stat.value)) n.value = String((Number(picked.dataset.n) || 1) * Number(points.value));
   followStat(form);
   const onOne = "foe" in picked.dataset;
@@ -287,7 +288,7 @@ export function registerBuy() {
   onRelay("effect", async (/** @type {any} */ data, /** @type {string} */ userId) => {
     const [target, from] = [data?.on, data?.paid?.from].map((uuid) => /** @type {any} */ (foundry.utils.fromUuidSync(String(uuid ?? ""), { strict: false })));
     const user = game.users?.get(userId);
-    const { stat, how, lasts } = effectColumns();
+    const { stat, how, lasts } = /** @type {Partial<ReturnType<typeof effectColumns>>} */ (effectColumns());
     const ready = data?.ready ?? {};
     // a player buys for another hero, or an animal they see, from a hero of their own, and only what the window could have said
     const fits = ready.stat === "bond" ? target?.type === "npc" && user && target.testUserPermission(user, "LIMITED") : target?.type === (reaches(ready.stat) === "foes" || takesFoe(ready.stat) || forFoe(String(ready.id)) ? "npc" : "pc");
@@ -303,13 +304,13 @@ export function registerBuy() {
   // the points spent, where each adds as much again
   document.addEventListener("input", (event) => {
     const el = /** @type {HTMLInputElement} */ (event.target);
-    const picked = /** @type {HTMLInputElement|null} */ (el?.name === "spend" ? (el.form?.querySelector(".sots-buys [name=boost]:checked") ?? null) : null);
+    const picked = /** @type {HTMLInputElement|null} */ (el.name === "spend" ? (el.form?.querySelector(".sots-buys [name=boost]:checked") ?? null) : null);
     const n = /** @type {HTMLInputElement|null} */ (picked?.form?.elements.namedItem("n") ?? null);
     if (n && grows(picked?.dataset.stat ?? "")) n.value = String((Number(picked?.dataset.n) || 1) * Math.max(1, Number(el.value) || 0));
   });
   document.addEventListener("change", (event) => {
     const el = /** @type {HTMLInputElement} */ (event.target);
-    if (!el?.form?.elements.namedItem("of") || !["boost", "stat"].includes(el.name)) return;
+    if (!el.form?.elements.namedItem("of") || !["boost", "stat"].includes(el.name)) return;
     if (el.form.querySelector(".sots-buys")) followBuy(el.form, el.name === "boost");
     else followStat(el.form);
   });

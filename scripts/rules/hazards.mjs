@@ -85,7 +85,7 @@ function followHazard(form, { list, all, rowOf }) {
   const input = (/** @type {string} */ name) => /** @type {HTMLInputElement} */ (form.elements.namedItem(name));
   const boxes = /** @type {HTMLInputElement[]} */ ([...form.querySelectorAll("[name=who]")]);
   const follow = (/** @type {Event} */ event) => {
-    const from = /** @type {HTMLInputElement} */ (event.target)?.name ?? "what";
+    const from = /** @type {HTMLInputElement|null} */ (event.target)?.name ?? "what";
     const what = input("what").value;
     const custom = what === "custom";
     if (from === "what" || event.type === "open") {
@@ -110,7 +110,7 @@ function followHazard(form, { list, all, rowOf }) {
     if (from === "fixed") input("fixed").dataset.typed = "1";
     if (from === "goes") {
       const pick = /** @type {HTMLSelectElement} */ (/** @type {unknown} */ (input("goes")));
-      const { out = "", rounds = "" } = pick.selectedOptions[0]?.dataset ?? {};
+      const { out = "", rounds = "" } = pick.selectedOptions.item(0)?.dataset ?? {};
       [input("goesOut").value, input("goesRounds").value] = [out, rounds];
       form.querySelector("[data-goes]")?.toggleAttribute("hidden", !pick.value);
     }
@@ -195,7 +195,7 @@ export async function openHazards() {
   });
   // a fire that is not put out goes on, for as long as what burns does
   const burns = burnsOf(getTable("burns"));
-  const goes = `<div data-for="row"><div class="form-group"><label>${esc(t("Goes"))}</label><select name="goes"><option value="">${esc(game.i18n?.localize("SOTS-EXTRAS.Pick.Off") ?? "")}</option>${burns.map((b, i) => `<option value="${i}" data-out="${b.difficulty}" data-rounds="${esc(b.rounds)}">${esc(b.name)} (${esc(staysSays(b.rounds))})</option>`).join("")}<option value="custom" data-out="" data-rounds="">${esc(t("Custom"))}</option></select></div>`
+  const goes = `<div data-for="row"><div class="form-group"><label>${esc(t("Goes"))}</label><select name="goes"><option value="">${esc(game.i18n.localize("SOTS-EXTRAS.Pick.Off"))}</option>${burns.map((b, i) => `<option value="${i}" data-out="${b.difficulty}" data-rounds="${esc(b.rounds)}">${esc(b.name)} (${esc(staysSays(b.rounds))})</option>`).join("")}<option value="custom" data-out="" data-rounds="">${esc(t("Custom"))}</option></select></div>`
     + `<div data-goes hidden>${number("goesOut", t("GoesOut"), "", "", 'min="0"')}<div class="form-group"><label>${esc(t("GoesRounds"))}</label><input name="goesRounds" type="text" value="" placeholder="${esc(t("GoesUntil"))}"></div></div></div>`;
   const crowd = whoField(t("Who"), all.map((p) => ({ id: p.uuid, name: p.name, img: p.img, on: p.picked, data: p.hero ? "" : "data-anyone" })));
   const got = await ask(
@@ -238,7 +238,7 @@ export async function openHazards() {
   await roll.toMessage(/** @type {any} */ ({ speaker: { alias: name }, flavor: t("Flavor", { name }), flags: { [MODULE_ID]: { card: { kind: "damage", ability: "", tracks: [hazardTrack(row)], net: !row.armor, targets: who.map(({ uuid, name: n }) => ({ uuid, name: n })) } } } }));
   if (!answers.goes) return;
   // the hit was the first of its rounds
-  const [ruled, burn, out] = [harmFormula(answers.goesRounds), burnsOf(getTable("burns"))[Number(answers.goes)], Math.max(0, int(answers.goesOut))];
+  const [ruled, burn, out] = [harmFormula(answers.goesRounds), burnsOf(getTable("burns")).find((_, i) => String(i) === answers.goes), Math.max(0, int(answers.goesOut))];
   const lasts = ruled ? int((await new foundry.dice.Roll(ruled).evaluate()).total) - 1 : null;
   if (lasts !== null && lasts < 1) return;
   for (const p of who) {

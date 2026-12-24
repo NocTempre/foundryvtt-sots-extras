@@ -91,7 +91,7 @@ function followMoves(part, { cost, abilities }) {
     const to = /** @type {HTMLSelectElement|null} */ (field.name === "moveFrom" ? field.parentElement?.querySelector("[name=moveTo]") : null);
     const kind = abilities.find((a) => a.id === field.value)?.kind;
     for (const g of to?.querySelectorAll("optgroup") ?? []) g.disabled = Boolean(kind) && g.dataset.kind !== kind;
-    if (to?.selectedOptions[0]?.closest("optgroup")?.disabled) to.value = "";
+    if (to?.selectedOptions.item(0)?.closest("optgroup")?.disabled) to.value = "";
     const line = /** @type {HTMLElement|null} */ (/^move(?:From|To)$/u.test(field.name) ? field.closest(".sots-move-line") : null);
     if (line) drawMove(line, abilities, true);
     // the first line picked brings the price, and each line its tax, for the GM to type over
@@ -129,7 +129,7 @@ export async function askRises({ name, left, lines, move }) {
       /** @type {Map<string, number>} */
       const drawn = new Map();
       const follow = (/** @type {Event} */ event) => {
-        const at = /** @type {HTMLInputElement} */ (event.target).name ?? "";
+        const at = /** @type {Partial<HTMLInputElement>} */ (event.target).name ?? "";
         const moved = lines.find((x) => at === `n:${x.key}`);
         // a cost typed over stays until the line's own ranks move
         if (moved && !moved.temporary && drawn.get(moved.key) !== whole(field("n", moved).value)) field("c", moved).value = String(whole(field("n", moved).value) * moved.price);

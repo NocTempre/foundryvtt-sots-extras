@@ -24,6 +24,7 @@ import { BACK, byTheOne, DOES, doesBefore, forAbility, LASTS, lastsOf, numbered,
 import { WEAPON_TAGS } from "../rules/weapon-tags.mjs";
 import { int } from "../numbers.mjs";
 import { words } from "../text.mjs";
+import { closestTo } from "../find.mjs";
 
 /** The item type, as Foundry names a module's own types. */
 export const ABILITY_ITEM = `${MODULE_ID}.ability`;
@@ -32,7 +33,7 @@ export const KINDS = /** @type {const} */ (["special", "attack", "talent"]);
 
 /**
  * A special's cost as it was typed: left blank, it is asked for each time.
- * @param {string} typed
+ * @param {string|number} typed
  */
 export const costFrom = (typed) => (String(typed).trim() === "" ? { "system.cost": 0, "system.asks": true } : { "system.cost": Math.max(0, int(typed)), "system.asks": false });
 
@@ -231,7 +232,7 @@ export class AbilityItemSheet extends KeepsTyping(HandlebarsApplicationMixin(fou
    */
   async _onChangeForm(/** @type {any} */ formConfig, /** @type {any} */ event) {
     const el = /** @type {HTMLSelectElement} */ (event.target);
-    const { doesField, usesField, cost, asks } = el?.dataset ?? {};
+    const { doesField, usesField, cost, asks } = el.dataset;
     if (doesField) {
       const at = int(el.closest("[data-does]")?.getAttribute("data-does"));
       await this.#changeDoes((rows) => rows.map((r, i) => (i === at ? { ...r, [doesField]: el.value } : r)));
@@ -252,7 +253,7 @@ export class AbilityItemSheet extends KeepsTyping(HandlebarsApplicationMixin(fou
       if (this.isEditable) await this.document.update(/** @type {any} */ ({ "system.asks": /** @type {any} */ (el).checked === true }));
       return;
     }
-    if (el?.dataset?.addTag === undefined) {
+    if (el.dataset.addTag === undefined) {
       await super._onChangeForm(formConfig, event);
       return;
     }
@@ -291,7 +292,7 @@ export class AbilityItemSheet extends KeepsTyping(HandlebarsApplicationMixin(fou
   /** The rows of a special's list change places by their handles. */
   #dragRows() {
     const list = /** @type {HTMLElement|null} */ (this.element.querySelector(".sots-does"));
-    const rowAt = (/** @type {Event} */ event) => /** @type {HTMLElement} */ (event.target)?.closest?.("[data-does]")?.getAttribute("data-does") ?? null;
+    const rowAt = (/** @type {Event} */ event) => closestTo(event.target, "[data-does]")?.getAttribute("data-does") ?? null;
     list?.addEventListener("dragstart", (event) => event.dataTransfer?.setData("text/plain", JSON.stringify({ type: ROW_DRAG, at: int(rowAt(event)), item: this.document.uuid })));
     list?.addEventListener("dragover", (event) => {
       event.preventDefault();

@@ -43,7 +43,7 @@ const change = (make, run) => inTurn(DESK, async () => {
   const kept = Object.fromEntries(Object.entries(was.boards ?? {}).filter(([id]) => game.journal?.has(id)));
   const boards = { ...kept, [at]: next };
   if (at === was.run && JSON.stringify(boards) === JSON.stringify(was.boards)) return;
-  await /** @type {any} */ (game.settings)?.set(MODULE_ID, BOARD, { run: at, boards });
+  await /** @type {any} */ (game.settings).set(MODULE_ID, BOARD, { run: at, boards });
 });
 
 /**

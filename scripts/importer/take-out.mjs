@@ -278,7 +278,7 @@ export async function takeOut(book, label) {
   if (got.rules) await setBookRules(book, null);
   for (const kind of KINDS) {
     for (const list of groupsOf(going.filter((r) => r.kind === kind), (r) => String(r.doc.pack ?? ""))) {
-      const [first] = list;
+      const first = list.at(0);
       if (first && kind === "fights") await deleteFights(list.map((r) => r.doc));
       else if (first) await first.doc.constructor.deleteDocuments(list.map((r) => r.doc.id), { pack: first.doc.pack ?? undefined });
     }

@@ -11,10 +11,10 @@ import { textOf } from "../text.mjs";
 /**
  * The band edges of a track's table, or null while any is unset: where the
  * second, third and last bands start.
- * @param {{edge?: unknown}[]} rows the track's band rows, unharmed first
+ * @param {{edge?: unknown}[]|undefined} rows the track's band rows, unharmed first
  */
 export function edgesOf(rows) {
-  const [hurt, wounded, out] = [1, 2, 3].map((b) => rows?.[b]?.edge);
+  const [hurt, wounded, out] = [1, 2, 3].map((b) => rows?.at(b)?.edge);
   return typeof hurt === "number" && typeof wounded === "number" && typeof out === "number" ? { hurt, wounded, out } : null;
 }
 
@@ -49,10 +49,10 @@ export function bandsEntered(from, to, edges) {
 /**
  * How much a band raises General test Difficulties: its row's, else nothing.
  * @param {number} band
- * @param {{penalty?: unknown}[]} rows the track's band rows
+ * @param {{penalty?: unknown}[]|undefined} rows the track's band rows
  */
 export function bandPenalty(band, rows) {
-  const n = rows?.[band]?.penalty;
+  const n = rows?.at(band)?.penalty;
   return typeof n === "number" ? n : 0;
 }
 

@@ -224,7 +224,7 @@ export async function setRange(change) {
  */
 export async function setCover(actor, track, n) {
   const ids = track === "morale" ? ["coverMorale", "exposedMorale"] : ["cover", "exposed"];
-  return swap(actor, ids, n ? kindOf(String(ids[n < 0 ? 1 : 0]), Math.abs(n)) : null);
+  return swap(actor, ids, n ? kindOf(ids[n < 0 ? 1 : 0], Math.abs(n)) : null);
 }
 
 /**

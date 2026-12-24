@@ -48,8 +48,8 @@ export function splitFields(fields, ticks = {}) {
       if (typeof value !== "boolean") values[key] = value; // only a table has yes/no cells
       continue;
     }
-    tables[table ?? ""] ??= [];
-    const rows = tables[table ?? ""];
+    tables[table] ??= [];
+    const rows = tables[table];
     const at = Number(row);
     for (let i = rows.length; i <= at; i++) {
       rows.push({});

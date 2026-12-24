@@ -63,11 +63,11 @@ function landing(field) {
     const rule = RULES.find((r) => r.key === field);
     return rule ? { text: Boolean(rule.text) } : null;
   }
-  const table = TABLE_COLUMNS.get(id ?? "");
+  const table = TABLE_COLUMNS.get(id);
   const column = table?.columns.find((c) => c.key === key);
   const at = Number(row);
   if (!table || !column || !Number.isInteger(at) || at < 0 || (table.spec.fixed && at >= table.spec.fixed)) return null;
-  if (table.spec.none?.[key ?? ""]?.includes(at)) return null;
+  if (table.spec.none?.[key]?.includes(at)) return null;
   if (column.type === "string" || column.type === "text") return { text: true };
   if (column.type === "choice") return { text: true, keys: column.choices ?? [] };
   if (column.type === "boolean") return { text: false, flag: true };
@@ -85,9 +85,11 @@ const BOOK = ["id", "label", "short", "folio", "pages", "probe"];
 const PROBE = ["page", "box", "text"];
 const LAYOUT = ["at", "fields"];
 const AT = ["x", "y"];
+/** The equipment categories, by a name that may be none of them. */
+const CATEGORY = /** @type {Partial<Record<string, {fields: Partial<Record<string, {type?: string}>>}>>} */ (CATEGORIES);
 const BOX = ["x0", "y0", "x1", "y1"];
 /** What each op may hold besides its place. */
-const OPS = /** @type {Record<string, string[]>} */ ({ text: ["word", "whole", "split"], name: ["word", "split"], number: ["word", "signed", "split"], flag: ["word"], pick: ["word", "key"], bullets: [], dots: [], rings: ["of"], ring: ["of"], mark: ["text"] });
+const OPS = /** @type {Partial<Record<string, string[]>>} */ ({ text: ["word", "whole", "split"], name: ["word", "split"], number: ["word", "signed", "split"], flag: ["word"], pick: ["word", "key"], bullets: [], dots: [], rings: ["of"], ring: ["of"], mark: ["text"] });
 
 /** @type {string[]} */
 const problems = [];
@@ -131,7 +133,7 @@ const ownOk = (/** @type {string} */ where, /** @type {any} */ op, /** @type {st
 };
 /**
  * @param {string} where
- * @param {Record<string, any>} fields
+ * @param {Record<string, any>|undefined} fields
  */
 const fieldsOk = (where, fields) => {
   for (const [field, op] of Object.entries(fields ?? {})) opOk(`${where}.${field}`, op);
@@ -247,7 +249,7 @@ const askOk = (where, ask) => {
   for (const op of [ask.difficulty, ask.need, ask.most, ask.ends?.n, ask.or?.n].filter(Boolean)) opOk(where, op, ["number"]);
 };
 /** What each sort of an adventure's rows holds besides its spot: what it must, then what it may. */
-const TELLINGS = /** @type {Record<string, [string[], string[]]>} */ ({
+const TELLINGS = /** @type {Partial<Record<string, [string[], string[]]>>} */ ({
   scene: [["n"], ["kind", "starts", "montage", "ins", "outs", "foes", "many", "tables"]],
   beat: [[], ["montage", "place", "name", "note", "tables", "grid", "either", "asks"]],
   clue: [["text"], ["id", "finders", "general", "together", "core", "note", "gm", "after", "to", "meant", "costs"]],
@@ -339,9 +341,9 @@ const thingOk = (where, row, e) => {
   if (row.ability && !ABILITIES.some((a) => a.key === row.ability)) problems.push(`${where}: no ability ${row.ability}`);
   if (row.group && !INVESTIGATIVE.some((g) => g.group === row.group)) problems.push(`${where}: no ability group ${row.group}`);
   for (const spot of row.labels ?? []) only(`${where} label`, spot, ["x", "y"], ["page"]);
-  if (!e.flow) only(`${where} fields`, row.fields, ["name", "text"], Object.keys(CATEGORIES[e.category]?.fields ?? {}));
+  if (!e.flow) only(`${where} fields`, row.fields, ["name", "text"], Object.keys(CATEGORY[e.category]?.fields ?? {}));
   for (const [field, value] of Object.entries(row.fields ?? {})) {
-    const type = CATEGORIES[e.category]?.fields[field]?.type;
+    const type = CATEGORY[e.category]?.fields[field]?.type;
     if (e.flow && !type) problems.push(`${where}: the ${e.category} category has no field ${field}`);
     for (const op of [value].flat()) if (op !== 0) opOk(`${where}.${field}`, op, type === "number" ? ["number"] : type === "checkbox" ? ["flag"] : [...TEXT, "number"]);
   }
@@ -354,7 +356,7 @@ const thingOk = (where, row, e) => {
     for (const op of [row.weapon.modifier, ...Object.values(row.weapon.tags ?? {})]) opOk(`${where} weapon`, op, ["number", "flag"]);
   }
   for (const r of row.ranks ?? []) {
-    const needs = NEEDS[/** @type {import("../scripts/rules/ranks-math.mjs").Kind} */ (r.kind)];
+    const needs = /** @type {Partial<Record<string, string[]>>} */ (NEEDS)[r.kind];
     if (!needs) {
       problems.push(`${where} ranks: no kind ${r.kind}`);
       continue;
@@ -398,7 +400,7 @@ const partsOk = (where, e, entryOf) => {
 };
 /** Whether a stamp is one a foe of some register has. */
 const isPrinted = (/** @type {string} */ stamp) => {
-  const [book, ...own] = String(stamp).split(".");
+  const [book, ...own] = stamp.split(".");
   const file = path.join(DIR, `${book}.json`);
   const other = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : { entries: {} };
   return Object.values(other.entries).some((e) => /** @type {any} */ (e).kind === "foes" && /** @type {any} */ (e).rows.some((/** @type {any} */ r) => (r.id ?? r.key) === own.join(".")));
@@ -496,7 +498,7 @@ for (const file of fs.existsSync(DIR) ? fs.readdirSync(DIR).filter((f) => f.ends
       // things told one after another: a chapter cut at their headings, or a list's items
       only(`${where} ${key}`, e, ["kind", "page", "rows", ...(e.kind === "equipment" ? ["category"] : [])], ["flow", "boxes"]);
       if (e.flow) only(`${where} ${key} flow`, e.flow, FLOW, ["left", "right", "omit", "gap"]);
-      if (e.kind === "equipment" && !CATEGORIES[e.category]) problems.push(`${where} ${key}: no equipment category ${e.category}`);
+      if (e.kind === "equipment" && !CATEGORY[e.category]) problems.push(`${where} ${key}: no equipment category ${e.category}`);
       for (const box of e.boxes ?? []) {
         only(`${where} ${key} box`, box, ["page", ...BOX], ["row"]);
         if (box.row && !e.rows.some((/** @type {any} */ r) => r.key === box.row)) problems.push(`${where} ${key}: a box of ${box.row}, which is no row here`);

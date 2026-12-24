@@ -145,7 +145,7 @@ export function groupRows() {
   const entry = (/** @type {string} */ name) => ({ key: keyOf(name), name });
   return [
     ...INVESTIGATIVE.map((g) => ({ key: keyOf(g.group), name: g.group, kind: /** @type {const} */ ("investigative"), color: GROUP_COLORS[keyOf(g.group)] ?? "", icon: GROUP_ICONS[keyOf(g.group)] ?? "", abilities: g.abilities.map(entry) })),
-    { key: "general", name: "General", kind: /** @type {const} */ ("general"), color: GROUP_COLORS.general ?? "", icon: GROUP_ICONS.general ?? "", abilities: GENERAL.map((g) => entry(g.name)) },
+    { key: "general", name: "General", kind: /** @type {const} */ ("general"), color: GROUP_COLORS.general, icon: GROUP_ICONS.general, abilities: GENERAL.map((g) => entry(g.name)) },
   ];
 }
 

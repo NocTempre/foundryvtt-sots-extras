@@ -35,7 +35,7 @@ export const RedrawsParts = (Base) =>
       const parts = /** @type {any} */ (this.constructor).PARTS;
       const first = Object.keys(parts)[0];
       const find = (/** @type {HTMLElement} */ root, /** @type {string} */ id) => /** @type {HTMLElement | null} */ (root.querySelector(`[data-application-part="${id}"]`));
-      /** @type {Record<string, HTMLElement>} */
+      /** @type {Partial<Record<string, HTMLElement>>} */
       const next = {};
       for (const [id, fresh] of Object.entries(result)) {
         const now = { inner: `${fresh.localName} ${this.isEditable} ${fresh.innerHTML}`, attributes: [...fresh.attributes].map((a) => /** @type {[string, string]} */ ([a.name, a.value])) };

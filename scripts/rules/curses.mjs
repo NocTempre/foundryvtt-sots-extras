@@ -182,7 +182,7 @@ async function onClick(button, message) {
   if (!game.user?.isGM) return;
   const curse = message?.getFlag(MODULE_ID, "curse");
   if (!curse || curse.laid) return;
-  const actor = /** @type {any} */ (curse.uuid ? foundry.utils.fromUuidSync(curse.uuid) : null)?.actor ?? game.actors?.getName(curse.victim);
+  const actor = /** @type {any} */ (curse.uuid ? foundry.utils.fromUuidSync(curse.uuid) : null)?.actor ?? game.actors.getName(curse.victim);
   if (!actor) {
     void ui.notifications?.warn(t("NoVictim", { name: curse.victim }));
     return;

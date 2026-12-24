@@ -86,7 +86,7 @@ function adventureNow() {
 
 /**
  * The rows the rules give for each reason, with the page that says so.
- * @type {Record<string, {page: string, rows: (heroes: any[]) => Grant[]}>}
+ * @type {Partial<Record<string, {page: string, rows: (heroes: any[]) => Grant[]}>>}
  */
 const REASONS = {
   begin: { page: "SotS p. 97", rows: (heroes) => [{ kind: "refill", pick: "investigative" }, ...(sanctumOf() ? [{ kind: "refill", pick: "sanctum" }] : []), { kind: "renew" }, ...unbinding(heroes)] },
@@ -201,7 +201,7 @@ function rowHtml(g, heroes, given = false) {
   const kinds = `${kind ? "" : `<option value="">${esc(t("Pick"))}</option>`}${Object.entries(KINDS).map(([group, list]) => `<optgroup label="${esc(t(`Groups.${group}`))}">${options(list, "Kinds", kind)}</optgroup>`).join("")}${["investigativeAbility", "generalAbility"].map((type) => `<optgroup label="${esc(t(`Groups.${type}`))}">${known(type)}</optgroup>`).join("")}`;
   const shares = kind === "temporary" ? `<select data-g="each" aria-label="${esc(t("Whose"))}"><option value="">${esc(t("Shared"))}</option><option value="each" ${each ? "selected" : ""}>${esc(t("Each"))}</option></select>` : "";
   const line = (/** @type {string} */ key, /** @type {string} */ label, /** @type {string} */ value) => `<label class="sots-grant-line"><b>${esc(t(label))}</b> <input type="text" data-g="${key}" value="${esc(value)}"></label>`;
-  const lines = `${reward ? line("when", "If", String(when)) : ""}${kind === "temporary" ? line("good", "Good", good) : ""}`;
+  const lines = `${reward ? line("when", "If", when) : ""}${kind === "temporary" ? line("good", "Good", good) : ""}`;
   const people = isHall(g) ? "" : shares && !each
     ? shares
     : `${shares}<label class="sots-grant-all"><input type="checkbox" data-g="all" ${all ? "checked" : ""}> ${esc(t("All"))}</label><span class="sots-grant-who">${heroes.map((a) => `<label><input type="checkbox" data-g="who" value="${esc(a.id)}" ${all || who.includes(a.id) ? "checked" : ""} ${all ? "disabled" : ""}> ${esc(a.name)}</label>`).join("")}</span>`;
@@ -274,24 +274,24 @@ export async function openGrants({ who = [], rows = [], reason = "", side = "" }
   const known = !reason || reason in REASONS;
   const content = `${boardHead({ name: t("Title"), who: side ? t(`Sets.${side}`) : "" })}<div class="sots-grant-top"><label for="sots-grant-reason">${esc(t("Reason"))}</label><select id="sots-grant-reason" name="reason"><option value="">${esc(t("NoReason"))}</option>${options([...Object.keys(REASONS), "custom"], "Reasons", known ? reason : "custom")}</select><input type="text" name="said" aria-label="${esc(t("Said"))}" placeholder="${esc(t("Said"))}" value="${esc(known ? "" : reason)}">${side || !adventures().length ? "" : `<select name="adventure" aria-label="${esc(t("Which"))}" data-tooltip><option value="">${esc(t("NoAdventure"))}</option>${adventures().map((j) => `<option value="${esc(j.id)}">${esc(j.name)}</option>`).join("")}</select>`}<small class="sots-grant-page"></small>${side ? "" : `<button type="button" class="sots-more" data-grant-keep data-tooltip="${esc(t("KeepRewards"))}">${esc(t("Keep"))}</button>`}${side ? "" : `<button type="button" class="sots-more" data-grant-shares>${esc(t("Shares"))}</button>`}</div>
 <div class="sots-grant-list">${rows.map((g) => rowHtml(g, heroes)).join("")}</div><button type="button" class="sots-more" data-grant-more><i class="fa-solid fa-plus" inert></i> ${esc(t("More"))}</button>${list("sots-grant-factions", factions)}${list("sots-grant-lands", lands)}`;
-  /** @type {HTMLFormElement|null} */
-  let form = null;
+  /** @type {{form?: HTMLFormElement}} */
+  const shown = {};
   const got = await ask(t("Title"), content, t(side ? "Once" : "Give"), side ? { keep: t("Keep") } : {}, {
     cls: "sots-grants",
     width: 860,
     follow: (/** @type {HTMLFormElement} */ drawn) => {
-      form = drawn;
+      shown.form = drawn;
       follow(drawn, heroes, whose);
     },
   });
-  if (!got || !form) return;
-  const given = rowsIn(form);
+  if (!got || !shown.form) return;
+  const given = rowsIn(shown.form);
   const said = got.reason === "custom" ? String(got.said).trim() : String(got.reason);
   if (side && got.keep) {
     await keepSetup(side, { reason: said, rows: given });
     return;
   }
-  await give({ rows: given.filter((g) => g.on !== false), heroes, reason: said, side, adventure: ENDS.includes(said) ? (/** @type {any} */ (game.journal)?.get(String(got.adventure ?? ""))?.name ?? "") : "" });
+  await give({ rows: given.filter((g) => g.on !== false), heroes, reason: said, side, adventure: ENDS.includes(said) ? (/** @type {any} */ (game.journal)?.get((got.adventure ?? ""))?.name ?? "") : "" });
 }
 
 /**
@@ -323,7 +323,7 @@ function follow(form, heroes, whose) {
     for (const row of list.querySelectorAll("[data-given], [data-reward]")) row.remove();
     const own = rewardsOf(picked()).rows ?? [];
     const rows = (REASONS[reason.value]?.rows(heroes) ?? []).filter((g) => g.kind !== "advance" || !own.some((r) => r.kind === "advance"));
-    list.insertAdjacentHTML("afterbegin", [...rows.map((g) => rowHtml({ ...g, ...whose }, heroes, true)), ...own.map((g) => rowHtml({ ...g, when: String(g.when ?? "") }, heroes))].join(""));
+    list.insertAdjacentHTML("afterbegin", [...rows.map((g) => rowHtml({ ...g, ...whose }, heroes, true)), ...own.map((g) => rowHtml({ ...g, when: (g.when ?? "") }, heroes))].join(""));
     shown();
   };
   const announce = (/** @type {HTMLElement} */ row) => {
@@ -407,7 +407,7 @@ async function giveTo(actor, rows, side) {
     sheet[key] = value;
     flags[`flags.${MODULE_ID}.sheet.${key}`] = value;
   };
-  /** @type {Record<string, Record<string, unknown>>} */
+  /** @type {Partial<Record<string, Record<string, unknown>>>} */
   const items = {};
   const set = (/** @type {any} */ item, /** @type {Record<string, unknown>} */ values) => {
     items[item.id] = { ...items[item.id], ...values };
@@ -569,7 +569,7 @@ async function give({ rows, heroes, reason = "", side = "", adventure = "" }) {
   for (const g of kept.filter((x) => x.kind === "days")) await askResist(reached.filter((a) => forHero(g, a)), "day", int(g.n));
 }
 
-/** @returns {Record<string, {reason: string, rows: Grant[]}>} what each Grant button gives */
+/** @returns {Partial<Record<string, {reason: string, rows: Grant[]}>>} what each Grant button gives */
 const setups = () => /** @type {any} */ (game.settings)?.get(MODULE_ID, SETUPS) ?? {};
 
 /** The GM's share of each side, by the rules value that holds it. */
@@ -630,13 +630,13 @@ export async function openShares() {
     const typed = Object.fromEntries(keys.map((k) => [k, /** @type {HTMLInputElement} */ (form.elements.namedItem(k)).value]).filter(([, v]) => v !== "").map(([k, v]) => [k, Math.max(0, int(v))]));
     if (Object.keys(typed).length) await setRules(typed);
   };
-  /** @type {HTMLFormElement|null} */
-  let form = null;
+  /** @type {{form?: HTMLFormElement}} */
+  const shown = {};
   const got = await ask(t("Shares"), content, t("Keep"), {}, {
     cls: "sots-grant-shares",
     width: 520,
     follow: (/** @type {HTMLFormElement} */ drawn) => {
-      form = drawn;
+      shown.form = drawn;
       const sideOf = (/** @type {Event} */ e) => /** @type {Side|undefined} */ (/** @type {HTMLElement|null} */ (/** @type {HTMLElement} */ (e.target).closest("[data-grant-side]"))?.dataset.grantSide);
       drawn.addEventListener("click", (e) => {
         const side = sideOf(e);
@@ -650,7 +650,7 @@ export async function openShares() {
       });
     },
   });
-  if (got && form) await save(form);
+  if (got && shown.form) await save(shown.form);
 }
 
 export function registerGrants() {

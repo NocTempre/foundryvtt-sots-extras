@@ -44,6 +44,7 @@ import { withWorn } from "../rules/worn.mjs";
 import { KeepsTyping } from "../sheet/writes.mjs";
 import { words } from "../text.mjs";
 import { int } from "../numbers.mjs";
+import { closestTo, mayHold } from "../find.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -121,7 +122,7 @@ export async function carouselOf(combat, { large = false, open = "", seat = newS
     const state = stateOf(c, now);
     // the tracks, for a seat that may see the actor, as the tracker shows its resource
     const res = c.permission >= CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER ? c.actor?.system?.resources : null;
-    const [ward] = wardsOf(combat, c);
+    const ward = wardsOf(combat, c).at(0);
     turns.push({ ...turn, ward: ward ? { left: ward.left, label: wardSays("Over", { name: ward.by, n: ward.left }) } : null, foe: isFoe(c), state, targeted: targets.has(c.tokenId), aim: game.user?.isGM && c.token?.object ? t("AimAt", { name: String(c.name) }) : "", marks: marksOf(c.actor, Boolean(res)), ...(seesFoe(c.actor, "rest") ? {} : { effects: { icons: [], tooltip: "" } }), label: t(state === "now" ? "Up" : state === "acted" ? "Acted" : "Waiting", { name: String(c.name) }) });
   }
   const round = t("Round", { n: String(combat.round || 1) });
@@ -342,12 +343,12 @@ export class CarouselApp extends KeepsTyping(HandlebarsApplicationMixin(Applicat
   async _onRender(context, options) {
     await super._onRender(context, options);
     // the fight can end, and the window close, while it draws
-    if (!(/** @type {HTMLElement|null} */ (this.element))) return;
+    if (!mayHold(this, "element")) return;
     this.element.hidden = !context.fight;
     this.element.classList.toggle("is-large", this.large);
     this.element.setAttribute("aria-label", t("Label"));
     // the tracker's own handlers: a hover lights the token, a click selects and pans to it, a double click opens the sheet
-    const entry = (/** @type {Event} */ event) => /** @type {HTMLElement|null} */ (/** @type {HTMLElement} */ (event.target)?.closest?.(".combatant[data-combatant-id]"));
+    const entry = (/** @type {Event} */ event) => closestTo(event.target, ".combatant[data-combatant-id]");
     const pass = (/** @type {MouseEvent} */ event) => {
       const target = entry(event);
       if (!target || /** @type {HTMLElement} */ (event.target).closest("[data-action], [data-field]")) return;
@@ -367,7 +368,7 @@ export class CarouselApp extends KeepsTyping(HandlebarsApplicationMixin(Applicat
     // the field's picks: the cover and the surprise of the one whose card it is
     this.element.onchange = (event) => {
       const el = /** @type {HTMLSelectElement|HTMLInputElement} */ (event.target);
-      const of = (/** @type {Element|null} */ x) => String(/** @type {HTMLElement|null} */ (x?.closest("[data-combatant-id]") ?? null)?.dataset.combatantId ?? "");
+      const of = (/** @type {Element|null} */ x) => (x?.closest("[data-combatant-id]")?.getAttribute("data-combatant-id") ?? "");
       const card = of(this.element.querySelector(".is-card"));
       const who = /** @type {any} */ (game).combat?.combatants.get(card)?.actor;
       if (who?.type === "npc" && who.isOwner && !el.closest(".sots-range-maps")) {
@@ -387,7 +388,7 @@ export class CarouselApp extends KeepsTyping(HandlebarsApplicationMixin(Applicat
     this.element.ondblclick = pass;
     // a pointer still over the row as the fight ends or the tracker turns to another: it looks only for whom its own fight has
     this.element.onpointerover = (event) => {
-      const id = /** @type {HTMLElement} */ (event.target).closest?.("[data-combatant-id]")?.getAttribute("data-combatant-id");
+      const id = closestTo(event.target, "[data-combatant-id]")?.getAttribute("data-combatant-id");
       if (id && tracker()?.viewed?.combatants.has(id)) tracker()._onCombatantHoverIn(event);
     };
     this.element.onpointerout = (event) => {

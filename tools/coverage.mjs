@@ -39,7 +39,7 @@ export function tagsOf(name, text) {
   const found = /** @type {Set<string>} */ (new Set());
   const visit = (/** @type {ts.Node} */ node) => {
     if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === "test") {
-      const [, details] = node.arguments;
+      const details = node.arguments.at(1);
       const tag = details && ts.isObjectLiteralExpression(details) ? details.properties.find((p) => ts.isPropertyAssignment(p) && p.name.getText() === "tag") : undefined;
       const value = tag && ts.isPropertyAssignment(tag) ? tag.initializer : undefined;
       for (const e of value && ts.isArrayLiteralExpression(value) ? value.elements : value ? [value] : []) {
@@ -63,20 +63,20 @@ export function faults(rows, tags) {
   const out = [];
   const ids = new Set(rows.map((r) => r.id));
   const seen = new Set();
-  for (const r of rows) {
+  for (const r of /** @type {(Omit<Rule, "id"|"pages"> & Partial<Pick<Rule, "id"|"pages">>)[]} */ (rows)) {
     const say = (/** @type {string} */ what) => out.push(`${r.id || JSON.stringify(r)}: ${what}`);
     if (!ID.test(r.id ?? "")) say("no id of a book, a page and a paragraph");
     if (seen.has(r.id)) say("two rows have this id");
     seen.add(r.id);
     if (!r.pages?.length || r.pages.some((p) => !(Number.isInteger(p) && p >= 0))) say("no page");
     if (!STATES.has(r.state)) say(`no known state (${r.state})`);
-    const reasons = REASONS[r.state];
+    const reasons = r.state in REASONS ? REASONS[r.state] : null;
     if (reasons && !reasons.includes(r.reason ?? "")) say(`no reason it is left ${r.state === "table" ? "to the table" : "as advice"} (${reasons.join(", ")})`);
     if (r.state === "named" && !r.tests?.length) say("no test");
     for (const file of r.tests ?? []) {
       const has = tags.get(file);
       if (!has) say(`${file} does not exist`);
-      else if (!has.has(r.id)) say(`no test in ${file} is tagged @${r.id}`);
+      else if (!has.has(String(r.id))) say(`no test in ${file} is tagged @${r.id}`);
     }
   }
   for (const [file, has] of tags) {

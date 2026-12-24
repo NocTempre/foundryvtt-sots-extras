@@ -83,8 +83,8 @@ export function route(board, cards, pairs, how = {}) {
     const used = new Map();
     laid.forEach((p, i) => p?.cells.forEach(([cx, cy], k) => {
       if (kin(own, i) || pairs[i].some((c) => pair.includes(c) && near(cx, cy, pins[c]))) return;
-      const a = p.cells[k - 1];
-      const b = p.cells[k + 1];
+      const a = k ? p.cells[k - 1] : null;
+      const b = p.cells.at(k + 1);
       const axis = !a || !b ? 3 : a[1] === b[1] ? 1 : a[0] === b[0] ? 2 : 3;
       used.set(at(cx, cy), (used.get(at(cx, cy)) ?? 0) | axis);
     }));
@@ -186,7 +186,7 @@ export function route(board, cards, pairs, how = {}) {
     for (let k = 1; k < p.cells.length; k++) {
       const [x, y] = mid(p.cells[k]);
       const a = p.cells[k - 1];
-      const b = p.cells[k + 1];
+      const b = p.cells.at(k + 1);
       if (!b) {
         d += `L${x} ${y}L${to}`;
         continue;

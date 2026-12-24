@@ -59,6 +59,7 @@ import { cleanseScar, enterScar, scarView, setScar } from "../rules/scars.mjs";
 import { setQuestions } from "../adventure/title.mjs";
 import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
+import { actorWith } from "../find.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -171,7 +172,7 @@ async function saveRecord(/** @type {string} */ key, /** @type {any} */ value) {
   }
 }
 
-/** @returns {Record<string, Progress>} */
+/** @returns {Partial<Record<string, Progress>>} */
 const allProgress = () => recordOf(DASHBOARD);
 
 /** The clues the table has found in an adventure. */
@@ -507,7 +508,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
    */
   refit() {
     // a screen another has replaced still hears the window resize: only the one in the page lays out
-    if (!this.rendered || !this.element?.isConnected) return;
+    if (!this.rendered || !this.element.isConnected) return;
     const { innerWidth: w, innerHeight: h } = window;
     const box = fit();
     this.setPosition({ left: 0, top: 0, width: w, height: h });
@@ -724,7 +725,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     const table = tableIn(scene);
     const names = abilityNames();
     // the Allegiances the scenes' clues name, by their journal entries
-    for (const c of scenes.flatMap((x) => x.sections.flatMap((/** @type {any} */ y) => y.clues))) for (const u of c.allegiances) names[u] ??= allegianceName(u);
+    for (const c of scenes.flatMap((x) => x.sections.flatMap((/** @type {any} */ y) => y.clues))) for (const u of c.allegiances) if (!(u in names)) names[u] = allegianceName(u);
     const byId = new Map(table.map((h) => [h.id, h.name]));
     const all = new Map(cluesIn(scenes).map((c) => [c.id, c]));
     // what the table knows: what it found, and every clue that teaches the same
@@ -744,7 +745,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     const showCore = Boolean(journal.getFlag(MODULE_ID, "showCore"));
     const led = Object.fromEntries(Object.entries(progress.led ?? {}).filter(([k]) => !(k in known)));
     const from = (/** @type {any} */ x) => (/** @type {any} */ _c, /** @type {string} */ title) => (title.trim() && title !== x?.title ? s("FromBeat", { beat: title }) : s("FromScene"));
-    const who = (/** @type {string} */ k) => byId.get(k) ?? String(game.actors?.get(k)?.name ?? "");
+    const who = (/** @type {string} */ k) => byId.get(k) ?? String(actorWith(k)?.name ?? "");
     // what the players' seats read of a scene: its leads, what would find more, and the title scene's questions and answers
     const seatsRead = (/** @type {any} */ x) => {
       const open = x ? standing(x, { ...progress, found: known }).open : [];
@@ -877,7 +878,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
       states: /** @type {const} */ ([["none", "fa-regular fa-circle"], ["lead", "fa-solid fa-magnifying-glass"], ["clue", "fa-solid fa-check"]]).map(([key, icon]) => ({ key, icon, label: t(`State.${key}`), on: key === state, off: key === "clue" && !learn })),
       gated,
       dim: Boolean(looker) && who.every((h) => h.id !== looker?.id),
-      sub: same ? t("RowSame", { name: rowName(same) }) : by ? t("FoundBy", { name: byId.get(by) ?? String(game.actors?.get(by)?.name ?? "") }) : gated ? t("RowWaits", { names: openerRule(c, all) }) : findersSay,
+      sub: same ? t("RowSame", { name: rowName(same) }) : by ? t("FoundBy", { name: byId.get(by) ?? String(actorWith(by)?.name ?? "") }) : gated ? t("RowWaits", { names: openerRule(c, all) }) : findersSay,
       note: state === "clue" ? "" : (c.note ?? ""),
       reading: this.#reading.has(c.id),
       lead,
@@ -1020,7 +1021,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
   async _onRender(/** @type {any} */ context, /** @type {any} */ options) {
     await super._onRender(context, options);
     this.element.classList.toggle("is-tucked", this.#board);
-    const look = lookOf(game.user?.isGM ? game.actors?.get(this.#looking) : game.user?.character);
+    const look = lookOf(game.user?.isGM ? game.actors.get(this.#looking) : game.user?.character);
     this.element.classList.toggle("is-spirit", look.seen);
     this.element.classList.toggle("is-across", look.across);
     this.element.style.setProperty("--sots-extras-backdrop", context.backdrop ? `url("${context.backdrop}")` : "none");
@@ -1304,7 +1305,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
    * @param {HTMLElement} target
    */
   #cardOf(target) {
-    const at = (/** @type {string} */ name) => String(target.closest(`[${name}]`)?.getAttribute(name) ?? "");
+    const at = (/** @type {string} */ name) => (target.closest(`[${name}]`)?.getAttribute(name) ?? "");
     return { scene: /** @type {any} */ (game.scenes?.get(at("data-scene"))), actor: /** @type {any} */ (game.actors?.get(at("data-id"))) };
   }
 
@@ -1481,7 +1482,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
    * @param {HTMLElement} target
    */
   static async #onSpeak(_event, target) {
-    const uuid = String(target.closest("[data-actor]")?.getAttribute("data-actor") ?? "");
+    const uuid = (target.closest("[data-actor]")?.getAttribute("data-actor") ?? "");
     if (stageNow().speaker?.uuid === uuid) {
       await setStage({ speaker: null });
       return;
@@ -1501,7 +1502,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     if (this.#prep != null) return;
     const journal = this.#adventure();
     const id = idOf(journal);
-    const scenes = scenesOf(journal) ?? [];
+    const scenes = scenesOf(journal);
     const scene = scenes.find((/** @type {any} */ x) => x.n === progressOf(id).scene) ?? scenes[0];
     const line = scene?.readaloud?.[Number(target.dataset.line)];
     if (!line) return;
@@ -1638,7 +1639,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
    * @param {HTMLElement} target
    */
   static #onLook(_event, target) {
-    const id = String(target.dataset.hero ?? "");
+    const id = (target.dataset.hero ?? "");
     this.#looking = this.#looking === id ? "" : id;
     // what they can find is listed with the clues
     if (this.#looking) this.#panes[this.#moment] = "clues";
@@ -1796,7 +1797,7 @@ const leaving = new Set();
 async function curateNavigation() {
   if (!game.users?.activeGM?.isSelf) return;
   const run = running()?.id;
-  const updates = /** @type {any[]} */ (game.scenes?.contents ?? [])
+  const updates = /** @type {any[]} */ (game.scenes.contents)
     .filter((scene) => scene.getFlag(MODULE_ID, "adventure") && !leaving.has(scene.id))
     .map((scene) => {
       const { journal, n } = scene.getFlag(MODULE_ID, "adventure");
@@ -1867,8 +1868,8 @@ function railGroup(controls) {
   const tools = {};
   for (const [view, icon] of Object.entries(VIEWS)) {
     // a switch the GM or a scene change made is followed by syncRail; only a click here makes one
-    const onChange = (/** @type {Event} */ event, /** @type {boolean} */ active) => {
-      if (active && /** @type {HTMLElement|null} */ (event?.target)?.dataset?.tool === view) void screen()?.setView(view);
+    const onChange = (/** @type {Event|undefined} */ event, /** @type {boolean} */ active) => {
+      if (active && event?.target instanceof HTMLElement && event.target.dataset.tool === view) void screen()?.setView(view);
     };
     // Foundry lets a seat select tokens under a tool that says so: a click on the carousel does
     tools[view] = { name: view, title: `SOTS-EXTRAS.Screen.Tool.${view}`, icon: `fa-solid ${icon}`, order: Object.keys(tools).length, interaction: true, control: true, onChange };
@@ -2042,7 +2043,7 @@ export function registerDashboard() {
   Hooks.on("canvasReady", (/** @type {any} */ canvas) => {
     void screen()?.setBoard(Boolean(canvas.scene) && !onScreen(canvas.scene));
     // the first draw comes before the world is ready; the ready hook opens the screen then
-    if (game.ready && game.user?.isGM && onScreen(canvas.scene)) void openOnScreen(canvas.scene);
+    if (game.ready && game.user.isGM && onScreen(canvas.scene)) void openOnScreen(canvas.scene);
     // Foundry goes back to the tokens' tools on every canvas it draws
     setTimeout(toRail);
   });

@@ -189,7 +189,7 @@ test("an unimported sheet points to the import; groups fold and stay folded, pag
       if (pool === -8) await mini.screenshot({ path: `${SHOTS}/small-view-hotbar.png` });
     }
     const word = await mini.locator(".is-health .sots-mini-word").first().boundingBox();
-    expect(Number(word?.x)).toBeLessThan(Number(still[0]));
+    expect(Number(word?.x)).toBeLessThan(still[0]);
     // Investigative abilities stand on the left, group by group; a circle spends and a right-click gives back, as on the sheet
     await gm.evaluate(async (id) => {
       const pc = /** @type {any} */ (game).actors.get(id);
@@ -228,7 +228,7 @@ test("an unimported sheet points to the import; groups fold and stay folded, pag
     // the same view is what the sheet shrinks to; its arrow, there or over the hotbar, opens the whole sheet
     await sheet.locator(".sots-tabbar [data-action=toggleMini]").click();
     await expect(sheet).toHaveClass(/is-mini/u);
-    const words = (/** @type {import("@playwright/test").Locator} */ at) => at.locator(".sots-mini-row").evaluateAll((rows) => rows.map((r) => String(r.textContent).replaceAll(/\s+/gu, " ").trim()));
+    const words = (/** @type {import("@playwright/test").Locator} */ at) => at.locator(".sots-mini-row").evaluateAll((rows) => rows.map((r) => r.textContent.replaceAll(/\s+/gu, " ").trim()));
     expect(await words(sheet)).toEqual(await words(mini));
     expect(await sheet.locator(".window-content").evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
     await sheet.screenshot({ path: `${SHOTS}/small-view-window.png` });

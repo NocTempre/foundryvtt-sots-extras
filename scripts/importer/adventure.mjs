@@ -65,7 +65,7 @@ function gutterOf(runs, split) {
     if (x >= split && x <= split + 40) starts.set(x, (starts.get(x) ?? 0) + 1);
   }
   // the leftmost place several lines start: the column's bullets, or its text where it has none
-  const best = [...starts].filter(([, n]) => n >= 3).sort((a, b) => a[0] - b[0])[0];
+  const best = [...starts].filter(([, n]) => n >= 3).sort((a, b) => a[0] - b[0]).at(0);
   if (!best) return split;
   // a page with only a bullet or two in that column: one opens its line, not a dash inside another's
   const bullets = runs.filter((r) => isBullet(r) && r.x >= split && r.x < best[0] && !runs.some((o) => o !== r && Math.abs(o.y - r.y) <= SAME_LINE && o.x < r.x && r.x - (o.x + o.w) < INDENT));
@@ -283,13 +283,13 @@ export function flowOf(pages, flow, skip = {}) {
             const label = Boolean(flow.labels?.some((spot) => stands({ page: n, x: row[0].x, y: row[0].y }, spot)));
             const breaks = Boolean(flow.breaks?.some((spot) => stands({ page: n, x: row[0].x, y: row[0].y }, spot)));
             const joins = Boolean(flow.joins?.some((spot) => stands({ page: n, x: row[0].x, y: row[0].y }, spot)));
-            const wraps = joins || (!wide && !bullet && !label && !breaks && ((labelled && x - before.x > -INDENT && (x - before.x <= HANG || !ENDS.test(prev?.text ?? ""))) || (hang >= 0 && Math.abs(x - hang) <= 2) || (!bullet && prev?.level === 0 && /** @type {{level: number}|null} */ (last)?.level === 0 && Math.abs(x - before.x) <= 1.5 && before.end >= right - FULL)));
+            const wraps = joins || (!wide && !bullet && !label && !breaks && ((labelled && x - before.x > -INDENT && (x - before.x <= HANG || !ENDS.test(prev?.text ?? ""))) || (hang >= 0 && Math.abs(x - hang) <= 2) || (prev?.level === 0 && /** @type {{level: number}|null} */ (last)?.level === 0 && Math.abs(x - before.x) <= 1.5 && before.end >= right - FULL)));
             // text back out at the margin, under a list item's own wrapped lines or past a gap, is not the item's
             const out = hang >= 0 && x < hang - INDENT && !/^\p{Ll}/u.test(text) && ((Math.abs(before.x - hang) <= 2 && !first) || gap > leading * 1.2);
             const starts = !wraps && (bullet || label || breaks || out || (labelled && x - before.x <= -INDENT) || (last === null && (opener.length > 0 || typeof part === "number")) || x - (before.x >= 0 ? before.x : edge) > INDENT || !prev || prev.level > 0 || wide);
             if (starts) start({ level: 0, text, page: n, x: row[0].x, y: row[0].y, ...(bullet ? { bullet: row[0].str.trim() } : {}) });
             else if (prev) prev.text = prev.text.endsWith("-") ? prev.text + text : `${prev.text} ${text}`;
-            first = Boolean(bullet);
+            first = bullet;
             if (bullet || joins) hang = x;
             else if (!wraps) hang = -1;
             if (starts || !wraps) labelled = label;

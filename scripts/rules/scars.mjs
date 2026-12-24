@@ -146,7 +146,7 @@ export async function enterScar(scene) {
       follow: (f) => {
         const field = (/** @type {string} */ name) => /** @type {HTMLInputElement} */ (f.elements.namedItem(name));
         const look = (/** @type {Event} */ event) => {
-          const from = /** @type {HTMLInputElement} */ (event.target)?.name ?? "";
+          const from = /** @type {HTMLInputElement|null} */ (event.target)?.name ?? "";
           const { row } = spotOf({ at: field("at").value });
           if (from === "at") field("grit").checked = Boolean(row.grit);
           if (from === "at" || from === "dark") field("loss").value = String(lossOf(row, field("dark").checked));
@@ -268,7 +268,7 @@ export const scarButton = (n) => (stages().length ? `<button type="button" data-
 async function onClick(button) {
   if (!game.user?.isGM) return;
   // the table's scene is Foundry's active one
-  const scene = game.scenes?.active;
+  const scene = game.scenes.active;
   if (!scene) {
     void ui.notifications?.warn(t("NoScene"));
     return;

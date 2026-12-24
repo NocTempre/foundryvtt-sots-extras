@@ -13,6 +13,7 @@ import { handoutOf } from "../adventure/handouts.mjs";
 import { firstCrop, fitCrop, resizeCrop } from "./crop-math.mjs";
 import { onRelay, relay } from "../relay.mjs";
 import { words } from "../text.mjs";
+import { mayHold } from "../find.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -131,7 +132,7 @@ export class ArtPicker extends HandlebarsApplicationMixin(ApplicationV2) {
     if (!img) return;
     const ready = () => {
       // a picture that loads after the window closed has nothing to draw on
-      if (!this.element) return;
+      if (!mayHold(this, "element")) return;
       this.#natural = { width: img.naturalWidth, height: img.naturalHeight };
       this.#crop = this.#crop ? fitCrop(this.#crop, img.naturalWidth, img.naturalHeight) : firstCrop(img.naturalWidth, img.naturalHeight);
       const size = /** @type {HTMLInputElement|null} */ (this.element.querySelector("input[name=size]"));
@@ -314,7 +315,7 @@ const WORLD_ART = /** @type {const} */ ({ logo: ["Logo", "logo"], paper: ["Paper
  */
 export function pickWorldArt(where, current, use) {
   const [slot, kind] = WORLD_ART[where];
-  return openPicker({ id: `sots-extras-picker-${where}`, title: t(`Slot.${slot}`), target: String(game.world?.title ?? ""), kind, current, note: t(`Note.${slot}`), use });
+  return openPicker({ id: `sots-extras-picker-${where}`, title: t(`Slot.${slot}`), target: (game.world?.title ?? ""), kind, current, note: t(`Note.${slot}`), use });
 }
 
 export function registerPicker() {

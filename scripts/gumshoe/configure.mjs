@@ -21,6 +21,7 @@ import { otherGamePacks, PRESET, PRESET_ID, PRESET_VERSION, presetAction } from 
 import { paletteColor } from "../rules/table-store.mjs";
 import { STYLE_HOOK, styleOf } from "../style/style.mjs";
 import { words } from "../text.mjs";
+import { mayHold } from "../find.mjs";
 
 const MODULE_ID = "sots-extras";
 const SYSTEM_ID = "investigator";
@@ -38,13 +39,13 @@ const t = words("Gumshoe");
 /** Hands the system the theme in the world's style. */
 function dress() {
   const style = styleOf();
-  investigator()?.installTheme?.(THEME_ID, sotsTheme({ art: String(game.settings?.get(MODULE_ID, ART) ?? ""), color: (key) => String(paletteColor(key) || style[key] || style.text) }));
+  investigator()?.installTheme?.(THEME_ID, sotsTheme({ art: (game.settings?.get(MODULE_ID, ART) ?? ""), color: (key) => String(paletteColor(key) || style[key] || style.text) }));
 }
 
 /** The same once the style changes, with the system's open sheets drawn again in it. */
 function redress() {
   dress();
-  for (const app of foundry.applications.instances.values()) if (app.element?.querySelector("[data-inv-theme]")) void app.render();
+  for (const app of foundry.applications.instances.values()) if (mayHold(app, "element")?.querySelector("[data-inv-theme]")) void app.render();
 }
 
 export function registerGumshoe() {
@@ -97,12 +98,12 @@ export async function configure({ force = false } = {}) {
     ui.notifications?.error(t("NoApi"));
     return;
   }
-  const applied = Number(game.settings?.get(MODULE_ID, APPLIED) ?? 0);
+  const applied = (game.settings?.get(MODULE_ID, APPLIED) ?? 0);
   // a new world starts on another game's preset, and the system would ask its GM about that game's rules:
   // marked as asked before its first run ends. The rules stay in the system's settings
   if (!applied && game.settings?.settings.has(`${SYSTEM_ID}.${OFFERED}`)) await game.settings.set(SYSTEM_ID, OFFERED, true);
   await systemFirstRunDone();
-  const worldPreset = String(game.settings?.get(SYSTEM_ID, "systemPreset") ?? "");
+  const worldPreset = (game.settings?.get(SYSTEM_ID, "systemPreset") ?? "");
   const action = force ? "apply" : presetAction(applied, worldPreset);
   if (action === "leave") return;
   if (action === "categories") {
@@ -160,7 +161,7 @@ export async function restore() {
   const folder = ourFolder();
   if (!folder) return;
   /** @type {Record<string, string|null>} */
-  const was = folder.getFlag(MODULE_ID, WAS_FLAG) ?? {};
+  const was = folder.flags[MODULE_ID]?.[WAS_FLAG] ?? {};
   for (const pack of game.packs ?? []) {
     if (pack.folder?.id !== folder.id) continue;
     const back = was[pack.collection];

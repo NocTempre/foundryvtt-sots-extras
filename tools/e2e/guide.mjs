@@ -27,7 +27,7 @@ async function front(/** @type {Page} */ page) {
   const dialog = page.locator("dialog[open]:not(.minimizing)").last();
   if (await dialog.count()) return dialog;
   const windows = await page.locator(".application:not(.minimizing):has(> .window-header)").evaluateAll((all) => all.map((el) => ({ id: el.id, z: Number(getComputedStyle(el).zIndex) })));
-  const top = windows.toSorted((a, b) => b.z - a.z)[0];
+  const top = windows.toSorted((a, b) => b.z - a.z).at(0);
   if (top) return page.locator(`[id="${top.id}"]`);
   const board = page.locator(".sots-board").filter({ visible: true });
   if (await board.count()) return board;

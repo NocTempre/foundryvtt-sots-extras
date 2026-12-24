@@ -52,7 +52,7 @@ export async function followTest(item, difficulty, what, options = {}) {
   if (isRolling(item)) return;
   // nor is a failure escaped by rolling again before it stands
   if (game.messages?.some((/** @type {any} */ m) => m.system?.abilityUuid === item.uuid && isWaiting(m))) {
-    void ui.notifications?.info(game.i18n?.localize("SOTS-EXTRAS.Card.BestFirst") ?? "", { console: false });
+    void ui.notifications?.info(game.i18n.localize("SOTS-EXTRAS.Card.BestFirst"), { console: false });
     return;
   }
   waiting.set(item.uuid, what);

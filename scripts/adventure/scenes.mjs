@@ -24,12 +24,12 @@ const t = words("Scene");
  * @typedef {object} SceneFlag what a Foundry Scene holds of its adventure scene
  * @property {string} journal the adventure journal's id
  * @property {string} book the book's id
- * @property {number} n the scene's number in the book
- * @property {number} from its first page
+ * @property {number|string} n the scene's number in the book
+ * @property {number|string} from its first page
  * @property {string} page the journal page it is told on
  * @property {string} [revelation] what the scene reveals, for the GM
  * @property {import("./beats.mjs").Beat[]|Record<string, import("./beats.mjs").Beat>} sections the scene's beats, in the book's order
- * @property {{text: string, speaker: string, key?: string}[]|Record<string, {text: string, speaker: string, key?: string}>} readaloud lines read aloud; the scene's settings save them keyed by place
+ * @property {{text: string, speaker: string, key?: string}[]|Record<string, {text: string, speaker: string, key?: string}>|undefined} readaloud lines read aloud; the scene's settings save them keyed by place
  * @property {number[]} outs the scenes it leads to
  * @property {number[]} [ins] the scenes that lead to it
  * @property {boolean} [leads] whether its links were given, by the book or by hand; without them the map links it in book order
@@ -78,9 +78,9 @@ export function scenesOf(journal) {
       // the Scene's own journal page, which its settings choose; the import sets both
       page: String(scene.journalEntryPage || a.page || ""),
       scene: String(scene.id),
-      ...(a.revelation ? { revelation: String(a.revelation) } : {}),
+      ...(a.revelation ? { revelation: a.revelation } : {}),
       sections: beatsOf(a).map((x) => ({ id: x.id, title: x.title, note: x.note ?? "", place: Boolean(x.place), montage: Boolean(x.montage), either: Boolean(x.either), out: Boolean(x.out), asks: x.asks ?? [], clues: x.out ? [] : x.clues.map((k) => clues.get(k)).filter(Boolean).map(clueOf) })),
-      readaloud: lines.filter((l) => l?.text),
+      readaloud: lines.filter((l) => l.text),
       // whoever stands on the Scene: its people, and those of them who are foes
       cast: people.filter((p) => !p.foe).map((p) => p.uuid),
       foes: people.filter((p) => p.foe).map((p) => p.uuid),
@@ -172,7 +172,7 @@ export async function writeScenes(book, journal, typed, skip, keeper = new Keepe
     // a line left unchecked keeps what the last import gave it
     const old = before ? (Array.isArray(before.readaloud) ? before.readaloud : Object.values(before.readaloud ?? {})) : [];
     // and a line the GM added by hand stays, after the book's
-    flag.readaloud = [...s.readaloud.map((/** @type {any} */ l) => (l.kept ? old.find((o) => o.key === l.key) : l)).filter(Boolean), ...old.filter((o) => o?.text && s.readaloud.every((/** @type {any} */ l) => l.key !== o.key))];
+    flag.readaloud = [...s.readaloud.map((/** @type {any} */ l) => (l.kept ? old.find((o) => o.key === l.key) : l)).filter(Boolean), ...old.filter((o) => o.text && s.readaloud.every((/** @type {any} */ l) => l.key !== o.key))];
     // a scene of the story, not a map: off the navigation bar, for the GM, and seen whole by the players, with no token of their own needed (the GM can turn vision on in its settings)
     const scene = was ?? (await foundry.documents.Scene.create(/** @type {any} */ ({ name: s.title, tokenVision: false, folder: folder.id, navigation: false, ownership: { default: 0 }, journal: journal.id, journalEntryPage: s.page || null, flags: { [MODULE_ID]: { adventure: flag } } })));
     sceneEntries.push({ doc: scene, made: !was, fields: sceneBook(flag, s.title, new Set(s.readaloud.map((/** @type {any} */ l) => String(l.key)))) });
@@ -225,7 +225,7 @@ function sceneFields(app, element) {
   if (!a || element.querySelector(".sots-scene-fields")) return;
   const lines = listOf(a.readaloud);
   // who may speak a line: whoever is in the scene, and whoever a line already names
-  const cast = [...new Set([...peopleIn(scene).map((p) => p.uuid), ...lines.map((l) => String(l?.speaker ?? "")).filter(Boolean)])];
+  const cast = [...new Set([...peopleIn(scene).map((p) => p.uuid), ...lines.map((l) => l.speaker).filter(Boolean)])];
   const people = cast.map((uuid) => ({ uuid, name: String(/** @type {any} */ (foundry.utils.fromUuidSync(uuid, { strict: false }))?.name ?? t("Missing")) }));
   const set = document.createElement("fieldset");
   set.className = "sots-extras sots-scene-fields";
@@ -253,7 +253,7 @@ function sceneFields(app, element) {
 /**
  * One read-aloud line in the scene's settings: its words, who speaks it
  * (the narrator when no one), and a button to remove it.
- * @param {{text: string, speaker: string, key?: string}} l
+ * @param {{text: string, speaker?: string, key?: string}} l
  * @param {number} i
  * @param {{uuid: string, name: string}[]} people
  * @returns {string}

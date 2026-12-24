@@ -428,7 +428,7 @@ export class ClueManager extends KeepsTyping(HandlebarsApplicationMixin(Applicat
   static async #onAdd(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
     const scene = this.#doc();
     if (!scene) return;
-    const item = await newClue(running(), scene, String(target.closest("[data-beat]")?.getAttribute("data-beat") ?? ""));
+    const item = await newClue(running(), scene, (target.closest("[data-beat]")?.getAttribute("data-beat") ?? ""));
     this.#cell = { uuid: item.uuid, field: "learn" };
     this.#enter = this.#cell;
     await this.render();
@@ -474,7 +474,7 @@ export class ClueManager extends KeepsTyping(HandlebarsApplicationMixin(Applicat
   /** Follows a card's chain, or, while linking, links the picked clue to it. */
   /** @this {ClueManager} */
   static async #onCard(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
-    const id = String(target.dataset.card ?? target.dataset.to ?? "");
+    const id = (target.dataset.card ?? target.dataset.to ?? "");
     const was = this.#pick;
     if (was.linking && id && id !== was.id) {
       const { done, said } = await linkUp(was.id, id, ClueManager.#items());

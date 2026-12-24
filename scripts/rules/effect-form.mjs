@@ -33,7 +33,7 @@ const ofField = (/** @type {any} */ actor, on = false) => row("Effects.Form.Of",
 const foeField = (on = false) => row("Effects.Form.Foe", `<select name="foe">${foesHere().map((f) => `<option value="${esc(f.id)}">${esc(f.name)}</option>`).join("")}</select>`, on);
 
 /** The people an effect may be about: the other heroes, and the foes here. */
-const peopleFor = (/** @type {any} */ actor) => [...heroes().map(({ id, name }) => ({ id: String(id), name: String(name) })), ...foesHere()].filter((p) => p.id !== actor.id);
+const peopleFor = (/** @type {any} */ actor) => [...heroes().map(({ id, name }) => ({ id, name })), ...foesHere()].filter((p) => p.id !== actor.id);
 
 /** Which person an effect is about. */
 const personField = (/** @type {any} */ actor, on = false) => row("Effects.Form.Person", `<select name="person">${peopleFor(actor).map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("")}</select>`, on);

@@ -123,7 +123,7 @@ async function take(combat, step, user) {
     await giveTurn(combat, o.first);
     return combat.unsetFlag(MODULE_ID, FLAG);
   }
-  const c = combat.combatants.get(String(step.id));
+  const c = combat.combatants.get(step.id);
   if (!c?.actor?.testUserPermission(user, "OWNER")) return undefined;
   if (step.do === "rolled") {
     if (o.side === "heroes") await setSurprised(c.actor, step.total < wanted(combat, o, c.id));
@@ -138,7 +138,7 @@ async function take(combat, step, user) {
     return save({ rolled: [...new Set([...o.rolled, ...(o.side === "heroes" ? [c.id] : foesOf(combat).map((/** @type {any} */ f) => f.id))])] });
   }
   if (step.do === "pay" ? o.paid : step.do === "ease" && o.eased.includes(c.id)) return undefined;
-  const item = c.actor.items.get(String(step.item));
+  const item = c.actor.items.get(step.item);
   const had = left(item);
   if (item?.type !== "investigativeAbility" || had < 1) return undefined;
   await spendInvestigative(item, { board: false, ...(step.do === "pay" ? {} : { as: o.side === "foes" ? "skulduggery" : "vigilance" }) });
@@ -182,13 +182,13 @@ export function enlivenOpening(root) {
     else if (what === "side") void ask({ do: "set", set: { side: id, rolled: [], eased: [] } });
     else if (what === "start") void ask({ do: "start" });
     else if (what === "roll") void roll(id);
-    else if (what === "pay") void ask({ do: "pay", id, item: String(/** @type {HTMLSelectElement|null} */ (el.querySelector(`select[data-pay="${CSS.escape(id)}"]`))?.value ?? "") });
+    else if (what === "pay") void ask({ do: "pay", id, item: (/** @type {HTMLSelectElement|null} */ (el.querySelector(`select[data-pay="${CSS.escape(id)}"]`))?.value ?? "") });
     else if (what === "see" || what === "ease") void ask({ do: what, id, item });
   });
   el.addEventListener("change", (event) => {
     const input = /** @type {HTMLInputElement} */ (event.target);
     // the token on the button is the picked ability's
-    if (input.dataset.pay) /** @type {HTMLElement|null} */ (input.parentElement?.querySelector(".sots-coin") ?? null)?.style.setProperty("--sots-extras-coin", /** @type {any} */ (input).selectedOptions[0]?.dataset.color ?? "");
+    if (input.dataset.pay) /** @type {HTMLElement|null} */ (input.parentElement?.querySelector(".sots-coin") ?? null)?.style.setProperty("--sots-extras-coin", /** @type {any} */ (input).selectedOptions.item(0)?.dataset.color ?? "");
     else if (input.dataset.caught) void setSurprised(fight()?.combatants.get(input.dataset.caught)?.actor, input.checked);
     else if ("strong" in input.dataset) void ask({ do: "set", set: { strong: input.checked } });
     else if ("lead" in input.dataset) void ask({ do: "set", set: { lead: input.value, eased: [] } });

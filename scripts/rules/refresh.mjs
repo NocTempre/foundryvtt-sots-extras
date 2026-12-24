@@ -138,7 +138,7 @@ export const unused = () => {
 export async function endScene(keep) {
   const pool = refreshPool();
   if (!game.user?.isGM) return;
-  await leaveScar(game.scenes?.active);
+  await leaveScar(game.scenes.active);
   if (!pool) return;
   const n = unused();
   if (keep || !n) {
@@ -232,7 +232,7 @@ ${stackField({ name: "points", label: t("Points"), value: 0, max: rating - pool,
  * @param {{item: string, n: number, points?: number}} asked points: where they were typed over the rules'
  */
 async function take({ item, n, points: typed }) {
-  const ability = /** @type {any} */ (foundry.utils.fromUuidSync(String(item)));
+  const ability = /** @type {any} */ (foundry.utils.fromUuidSync(item));
   const actor = ability?.parent;
   if (!spent(ability)) return;
   const byRules = refilled(poolOf(ability), Math.min(whole(n), there(actor)), rulesValues().refreshRate);

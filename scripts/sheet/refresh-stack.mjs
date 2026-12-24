@@ -13,6 +13,7 @@ import { rulesValues } from "../rules/rules.mjs";
 import { onRules, paletteColor } from "../rules/table-store.mjs";
 import { words } from "../text.mjs";
 import { whole } from "../numbers.mjs";
+import { closestTo } from "../find.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 const ID = "sots-extras-refresh";
@@ -56,12 +57,12 @@ export async function showStack() {
   const hero = heroHere();
   const own = hero ? namesOf(hero).tokens : 0;
   const html = await foundry.applications.handlebars.renderTemplate(`modules/${MODULE_ID}/templates/refresh-stack.hbs`, {
-    gm: game.user?.isGM,
+    gm: game.user.isGM,
     color: paletteColor("refresh"),
     says: held ? t("SaysHeld", { n, held }) : t("Says", { n }),
     party: tower(n, { label: t("Stack") }),
     waits: held ? tower(held, { label: t("HeldToo"), held: true }) : null,
-    own: own ? tower(own, { label: game.user?.isGM ? hero.name : t("Yours"), says: t("SaysOwn", { name: hero.name, n: own }) }) : null,
+    own: own ? tower(own, { label: game.user.isGM ? hero.name : t("Yours"), says: t("SaysOwn", { name: hero.name, n: own }) }) : null,
   });
   if (mine !== draw) return;
   const was = document.getElementById(ID);
@@ -71,7 +72,7 @@ export async function showStack() {
   if (!was) {
     document.getElementById("interface")?.append(el);
     el.addEventListener("click", (event) => {
-      if (/** @type {HTMLElement} */ (event.target)?.closest?.("button")) void openPanel();
+      if (closestTo(event.target, "button")) void openPanel();
     });
   }
   if (focused) el.querySelector("button")?.focus();

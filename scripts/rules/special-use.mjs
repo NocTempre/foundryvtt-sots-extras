@@ -161,7 +161,7 @@ async function settle(actor, item, rows, pool, board) {
     const stands = (/** @type {any} */ who) => {
       if (aims(row.stat) || row.stat === "guard" || lentOf(row.stat)) return "";
       const now = row.stat === "giveMalus" ? malusOf(who) : trackOf(who, TRACK[row.stat]);
-      return now ? ` (${t("Stands", { what: row.stat === "giveMalus" ? String(malusOf(who)?.name ?? "") : t(`Track.${TRACK[row.stat]}`), n: now.value, max: now.max })})` : "";
+      return now ? ` (${t("Stands", { what: row.stat === "giveMalus" ? (malusOf(who)?.name ?? "") : t(`Track.${TRACK[row.stat]}`), n: now.value, max: now.max })})` : "";
     };
     parts.push(select("whom", t("Who"), people.map((p) => ({ value: p.uuid, label: `${p.name}${stands(p.who)}` }))));
   }
@@ -192,12 +192,12 @@ async function settle(actor, item, rows, pool, board) {
       })
     : {};
   if (!got) return null;
-  const answers = /** @type {Record<string, string>} */ (got);
+  const answers = /** @type {Partial<Record<string, string>>} */ (got);
   const times = each ? Math.max(1, int(answers.times ?? 1)) : 1;
   return {
     cost: each ? cost * times : Math.max(0, answers.cost === undefined ? cost : int(answers.cost)),
     times,
-    whom: String(answers.whom ?? ""),
+    whom: (answers.whom ?? ""),
     told: toldOf(answers),
     rows: rows.map((r, i) => ({ ...r, n: r.n === null ? (open.includes(r) ? int(answers.n) : null) : answers[`n${i}`] === undefined ? r.n : int(answers[`n${i}`]) })),
   };
@@ -317,7 +317,7 @@ export async function useSpecial(actor, id, board = boardAsked()) {
     if (whomOf(r.stat) === "ally" && r.stat !== "guard" && !lent && whom) {
       const up = r.stat === "giveMalus" ? await refill(whom, int(r.n) * times) : await raise(whom, TRACK[r.stat], int(r.n) * times);
       changes.push(...up.changes);
-      lines.push(t("Gave", { name: whom.name, n: up.n, what: r.stat === "giveMalus" ? String(malusOf(whom)?.name ?? "") : t(`Track.${TRACK[r.stat]}`) }));
+      lines.push(t("Gave", { name: whom.name, n: up.n, what: r.stat === "giveMalus" ? (malusOf(whom)?.name ?? "") : t(`Track.${TRACK[r.stat]}`) }));
     }
     if (r.stat === "dice" && hit) {
       const card = hit.getFlag(MODULE_ID, "card");

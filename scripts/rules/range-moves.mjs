@@ -107,7 +107,7 @@ function startsField(/** @type {any} */ app, /** @type {HTMLElement} */ element)
   const now = Number(combat.getFlag(MODULE_ID, STARTS)) || 0;
   const label = document.createElement("label");
   label.className = "sots-extras sots-fight-range";
-  label.innerHTML = `${esc(game.i18n?.localize("SOTS-EXTRAS.Maps.Apart") ?? "")} <select><option value="0">${esc(game.i18n?.localize("SOTS-EXTRAS.Maps.Later") ?? "")}</option>${names.map((name, i) => (name ? `<option value="${i + 1}" ${now === i + 1 ? "selected" : ""}>${esc(name)}</option>` : "")).join("")}</select>`;
+  label.innerHTML = `${esc(game.i18n.localize("SOTS-EXTRAS.Maps.Apart"))} <select><option value="0">${esc(game.i18n.localize("SOTS-EXTRAS.Maps.Later"))}</option>${names.map((name, i) => (name ? `<option value="${i + 1}" ${now === i + 1 ? "selected" : ""}>${esc(name)}</option>` : "")).join("")}</select>`;
   label.querySelector("select")?.addEventListener("change", (event) => {
     void combat.setFlag(MODULE_ID, STARTS, Number(/** @type {HTMLSelectElement} */ (event.target).value));
   });

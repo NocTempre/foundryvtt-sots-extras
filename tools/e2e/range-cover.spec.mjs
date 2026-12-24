@@ -79,7 +79,7 @@ test("each attack has its range and its cost past it, and cover helps and hinder
         const { setCover } = await import(new URL("/modules/sots-extras/scripts/rules/field.mjs", location.href).href);
         await setCover(/** @type {any} */ (foundry).utils.fromUuidSync(uuid).actor, t, x);
       }, /** @type {const} */ ([who, track, n]));
-      await expect.poll(() => player.evaluate(([uuid, t]) => /** @type {any} */ (foundry).utils.fromUuidSync(uuid).actor.flags["sots-extras"]?.now?.cover?.[String(t)] ?? 0, /** @type {const} */ ([who, track]))).toBe(n);
+      await expect.poll(() => player.evaluate(([uuid, t]) => /** @type {any} */ (foundry).utils.fromUuidSync(uuid).actor.flags["sots-extras"]?.now?.cover?.[t] ?? 0, /** @type {const} */ ([who, track]))).toBe(n);
     };
     const { hero, foe } = ids.tokens;
     await cover(foe, "health", -1);

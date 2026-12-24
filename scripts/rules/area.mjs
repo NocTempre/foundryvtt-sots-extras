@@ -150,7 +150,7 @@ export function registerArea() {
   // the line under the fields keeps step with the points and the range picked
   const follow = (/** @type {Event} */ event) => {
     const input = /** @type {HTMLInputElement|HTMLSelectElement} */ (event.target);
-    if (!["corruption", "corruptionOn"].includes(input?.name) || !input.closest?.(".sots-roll-dialog")) return;
+    if (!["corruption", "corruptionOn"].includes(input.name) || !input.closest(".sots-roll-dialog")) return;
     const line = /** @type {HTMLElement|null} */ (input.form?.querySelector(".sots-roll-corruption") ?? null);
     if (!line || !input.form) return;
     const { points, band } = corruptionSpend(Object.fromEntries(new FormData(input.form).entries()));

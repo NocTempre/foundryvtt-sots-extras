@@ -116,7 +116,7 @@ export function heroAt(row, read) {
     return got;
   };
   const words = (/** @type {Op[]|undefined} */ ops, /** @type {string} */ field) => (ops ?? []).map((op) => flat(get(op, field))).filter(Boolean);
-  const { name, profession, adjectives, health, morale, ...stats } = row.fields;
+  const { name, profession, adjectives, health, morale, ...stats } = /** @type {Partial<Record<string, Op>>} */ (row.fields);
   /** @type {HeroPlan["tracks"]} */
   const tracks = {};
   for (const [track, op] of /** @type {const} */ ([["health", health], ["morale", morale]])) {
@@ -128,7 +128,7 @@ export function heroAt(row, read) {
   if (name) update.name = flat(get(name, "name"));
   if (adjectives) update["flags.sots-extras.sheet.adjectives"] = flat(get(adjectives, "adjectives"));
   for (const [stat, op] of Object.entries(stats)) {
-    const n = get(op, stat);
+    const n = op ? get(op, stat) : null;
     if (n !== null) update[`system.stats.${stat}`] = Number(n);
   }
   return {

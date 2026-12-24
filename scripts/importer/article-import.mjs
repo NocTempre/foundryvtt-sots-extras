@@ -8,6 +8,7 @@ import { abilityName } from "../adventure/clue.mjs";
 import { newTitle } from "../adventure/title.mjs";
 import { CIRCLES, roleFrom } from "../sheet/layout.mjs";
 import { ORIGIN } from "../sheet/origin.mjs";
+import { folderFor } from "../adventure/scenes.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { esc, words } from "../text.mjs";
 import { ruleName, saidRules, setBookRules } from "../rules/rules.mjs";
@@ -17,6 +18,7 @@ import { ancestryValues, typedAncestry } from "./ancestry.mjs";
 import { articleAt, fetchPosts, reachOf, readerOf, WEB_SCHEMA } from "./article.mjs";
 import { reviewKey } from "./scope.mjs";
 import { storyAt } from "./story.mjs";
+import { writeTable } from "./roll-table.mjs";
 import { extraValues, numbersKey, pageOf, typedExtra, typedNumbers } from "./extras.mjs";
 import { foeFields } from "./foe.mjs";
 import { heroValues, typedHero } from "./hero.mjs";
@@ -59,7 +61,7 @@ export async function readArticles({ site, articles }) {
   return Object.entries(articles).flatMap(([key, article]) => {
     const got = found.get(article.post);
     if (!got) return [];
-    const read = articleAt(article, got.blocks);
+    const read = articleAt(article, got.blocks, got.title);
     const by = article.by ? readerOf(got.blocks, { block: 0 })(article.by) : null;
     return [{ key, ...got, article, by: String(by ?? site.by ?? site.label), read, story: read && article.adventure ? storyAt(article.adventure, got.blocks, SHEET_ABILITIES) : null }];
   });
@@ -317,6 +319,26 @@ async function putExtras(source, list, keeper) {
 }
 
 /**
+ * The articles' lists to roll on, as Foundry's own tables: a result a paragraph, in the article's order.
+ * @param {Site} site
+ * @param {ReturnType<typeof sourceOfSite>} source
+ * @param {Read[]} articles
+ * @param {(key: string) => boolean} picked
+ * @param {Keeper} keeper
+ */
+async function putTables(site, source, articles, picked, keeper) {
+  const results = [];
+  for (const [a, read] of articles.flatMap((from) => (from.read?.extras ?? []).filter((x) => x.kind === "table" && picked(x.key)).map((x) => /** @type {const} */ ([from, x])))) {
+    const x = typedExtra(read, typedFor(source, read.key));
+    const folder = await folderFor("RollTable", source.book.id, source.book.label);
+    const rows = x.text.split(/\n\n+/u).map((text, i) => ({ key: `row${i + 1}`, from: i + 1, html: paragraph(text) }));
+    const table = await writeTable(source.book, x.key, { name: x.name, rows, folder: String(folder.id), description: creditOf(site, a) }, keeper);
+    results.push({ name: String(table.name), uuid: table.uuid, misses: x.misses });
+  }
+  return results;
+}
+
+/**
  * The numbers of the picked articles, as one more book's word on the rules: a
  * number a printed book gives too stays that book's.
  * @param {Source} source
@@ -385,6 +407,7 @@ export async function writeArticles(site, articles, skip = new Set(), keeper = n
   const picked = (/** @type {string} */ key) => !skip.has(key);
   results.push(...(await putNumbers(source, articles.filter((a) => picked(numbersKey(a.key))), keeper)));
   results.push(...(await putExtras(source, articles.flatMap((a) => a.read?.extras ?? []).filter((x) => picked(x.key)).map((x) => typedExtra(x, typedFor(source, x.key))), keeper)));
+  results.push(...(await putTables(site, source, articles, picked, keeper)));
   for (const a of articles.filter((x) => x.read && x.article.journal && picked(x.key))) {
     const credit = creditOf(site, a);
     await writeJournal(source, a.key, a.title, [{ name: a.title, type: "text", text: { content: credit + pageOf(a.blocks, esc) }, flags: { [MODULE_ID]: { article: a.key } } }], "article", keeper);

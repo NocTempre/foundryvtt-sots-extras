@@ -330,18 +330,20 @@ const ancestryOk = (where, row) => {
   for (const op of [row.own?.name, ...(row.own?.text ?? []), ...(row.note ?? []), ...(row.faction ?? [])]) opOk(`${where} text`, op, TEXT);
 };
 /**
- * A Profession, an ability or a Talent an article brings.
+ * A Profession, an ability, a Talent or a table an article brings.
  * @param {string} where
  * @param {any} row
  * @param {string[]} own the abilities the article brings, by key
  */
 const extraOk = (where, row, own) => {
-  only(where, row, ["key", "kind", "block", "name", "text"], ["abilities", "own", "does"]);
-  if (!["profession", "ability", "talent"].includes(row.kind)) problems.push(`${where}: no kind ${row.kind}`);
+  only(where, row, ["key", "kind", "block", "text"], ["name", "abilities", "own", "does"]);
+  // only a table may go by the article's title
+  if (!row.name && row.kind !== "table") problems.push(`${where}: no name`);
+  if (!["profession", "ability", "talent", "table"].includes(row.kind)) problems.push(`${where}: no kind ${row.kind}`);
   for (const key of row.abilities ?? []) if (!ABILITIES.some((a) => a.key === key)) problems.push(`${where}: no ability ${key}`);
   for (const key of row.own ?? []) if (!own.includes(key)) problems.push(`${where}: the article brings no ${key}`);
   for (const flag of row.does ?? []) if (!["opens", "wracks", "choose"].includes(flag)) problems.push(`${where}: an ability does no ${flag}`);
-  for (const op of [row.name, ...(row.text ?? [])]) opOk(`${where} text`, op, TEXT);
+  for (const op of [...(row.name ? [row.name] : []), ...(row.text ?? [])]) opOk(`${where} text`, op, TEXT);
 };
 /**
  * @param {string} where

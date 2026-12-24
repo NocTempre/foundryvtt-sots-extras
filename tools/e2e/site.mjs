@@ -7,7 +7,7 @@
 export const clearSite = (gm, source) => gm.evaluate(async (book) => {
   const g = /** @type {any} */ (game);
   const ours = (/** @type {any} */ d) => d.getFlag("sots-extras", "import")?.book === book;
-  for (const kind of ["actors", "items", "journal"]) for (const d of g[kind].filter(ours)) await d.delete();
+  for (const kind of ["actors", "items", "journal", "tables"]) for (const d of g[kind].filter(ours)) await d.delete();
   for (const f of g.folders.filter((/** @type {any} */ x) => x.getFlag("sots-extras", "book") === book)) await f.delete();
   for (const p of g.packs.filter((/** @type {any} */ x) => x.collection.startsWith(`world.sots-${book}-`))) await p.deleteCompendium();
   const { [book]: _said, ...others } = g.settings.get("sots-extras", "rulesBooks");

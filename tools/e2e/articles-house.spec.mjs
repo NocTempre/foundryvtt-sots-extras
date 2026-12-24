@@ -1,6 +1,7 @@
 /**
  * What the articles of house rules bring from their own site: numbers in the
- * rules values, Professions, abilities, Talents and a journal of the text, each
+ * rules values, Professions, abilities, Talents and a journal of the text, and
+ * a list of encounters as a table to roll on, each
  * the same as one made by hand. Nothing of an article stands here, only its key.
  */
 import { expect, test } from "./fixtures.mjs";
@@ -11,7 +12,8 @@ import { clearSite } from "./site.mjs";
 const COPY = "By hand";
 const SITE = "web-pelgrane";
 /** One on starting ranks, one with Professions and abilities, one on dice. */
-const PICKED = ["article27", "article31", "article32"];
+const HOUSE = ["article27", "article31", "article32"];
+const PICKED = [...HOUSE, "article40"];
 /** The rules values the three name between them. */
 const NUMBERS = ["buildAllies", "buildEnemies", "foeMook", "foeNamed", "foeBoss", "foeLegend", "heroDice", "heroDiceMore"];
 const BROUGHT = { profession: 12, houseAbility: 2, houseTalent: 2 };
@@ -46,14 +48,15 @@ test("articles of house rules bring numbers, Professions, abilities, Talents and
       const said = g.settings.get("sots-extras", "rulesBooks")[book]?.values ?? {};
       const packed = (await Promise.all(g.packs.filter((/** @type {any} */ p) => p.collection.startsWith(`world.sots-${book}-`)).map((/** @type {any} */ p) => p.getDocuments()))).flat();
       const items = [...packed, ...g.items].filter(ours).map((/** @type {any} */ d) => ({ uuid: d.uuid, type: d.type, name: d.name, kind: d.getFlag("sots-extras", "imported"), system: d.toObject().system }));
-      return { unsaid: keys.filter((k) => !(said[k] > 0)), items, journals: g.journal.filter(ours).map((/** @type {any} */ j) => ({ uuid: j.uuid, pages: j.pages.map((/** @type {any} */ p) => ({ name: p.name, html: p.text.content })) })) };
+      const tables = g.tables.filter(ours).map((/** @type {any} */ x) => ({ uuid: x.uuid, formula: x.formula, hidden: x.ownership.default === 0, credited: x.description.includes("https://"), description: x.description, results: x.results.contents.map((/** @type {any} */ r) => r.description) }));
+      return { tables, unsaid: keys.filter((k) => !(said[k] > 0)), items, journals: g.journal.filter(ours).map((/** @type {any} */ j) => ({ uuid: j.uuid, pages: j.pages.map((/** @type {any} */ p) => ({ name: p.name, html: p.text.content })) })) };
     }, /** @type {const} */ ([SITE, NUMBERS]));
     expect(got.unsaid, "every number is found").toEqual([]);
-    expect(got.journals).toHaveLength(PICKED.length);
+    expect(got.journals).toHaveLength(HOUSE.length);
     const of = (/** @type {string} */ kind) => got.items.filter((/** @type {any} */ i) => i.kind === kind);
     for (const [kind, n] of Object.entries(BROUGHT)) expect(of(kind), kind).toHaveLength(n);
 
-    const { create, open, type, drop, page } = hands(gm);
+    const { create, open, type, drop, paste, page } = hands(gm);
     // a Profession with an ability of the article's own among its four
     const one = of("profession").find((/** @type {any} */ i) => i.system.abilities[0].includes("."));
     if (!one) throw new Error("no Profession brings an ability of the article's own");
@@ -84,12 +87,35 @@ test("articles of house rules bring numbers, Professions, abilities, Talents and
     const book = await open(journal);
     for (const p of text.pages) await page(book, journal, p);
     expect(differences(await look(gm, text.uuid), await look(gm, journal))).toEqual([]);
+
+    const [table] = got.tables;
+    expect([got.tables.length, table.results.length, table.formula, table.hidden, table.credited]).toEqual([1, 8, "1d8", true, true]);
+    const rolled = await create("tables", COPY);
+    const sheet = await open(rolled);
+    await sheet.locator("[data-action=tab][data-tab=summary]").click();
+    await type(sheet.locator("[name=formula]"), table.formula);
+    await paste(sheet.locator("prose-mirror[name=description]"), table.description);
+    await sheet.locator("[data-action=tab][data-tab=results]").click();
+    const held = () => gm.evaluate(async (u) => (await /** @type {any} */ (foundry).utils.fromUuid(u)).results.map((/** @type {any} */ r) => r.uuid), rolled);
+    for (const [n, html] of table.results.entries()) {
+      const had = await held();
+      await sheet.locator("[data-action=createResult]").first().click();
+      await expect.poll(async () => (await held()).length).toBe(Number(n) + 1);
+      const result = await open((await held()).find((/** @type {string} */ u) => !had.includes(u)) ?? "");
+      for (const end of [0, 1]) await type(result.locator(`[name="range.${end}"]`), Number(n) + 1);
+      await paste(result.locator("prose-mirror[name=description]"), html);
+      await result.locator("footer.form-footer button[type=submit]").click();
+      await expect(result).toHaveCount(0);
+    }
+    await sheet.locator("footer.form-footer button[type=submit]").click();
+    await expect.poll(async () => differences(await look(gm, table.uuid), await look(gm, rolled))).toEqual([]);
+    await sheet.screenshot({ path: info.outputPath("4-table.png") });
   } finally {
     await gm.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-importer")?.close());
     await clearSite(gm, SITE);
     await gm.evaluate(async ([name, rules]) => {
       const g = /** @type {any} */ (game);
-      for (const kind of ["items", "journal"]) for (const d of g[kind].filter((/** @type {any} */ x) => x.name === name)) await d.delete();
+      for (const kind of ["items", "journal", "tables"]) for (const d of g[kind].filter((/** @type {any} */ x) => x.name === name)) await d.delete();
       await g.settings.set("sots-extras", "rules", rules);
     }, /** @type {const} */ ([COPY, was]));
   }

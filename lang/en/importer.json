@@ -149,7 +149,8 @@
         "Kind": {
           "profession": "Profession",
           "ability": "Investigative ability",
-          "talent": "Talent"
+          "talent": "Talent",
+          "table": "Table to roll on"
         },
         "OwnAbilities": "Abilities from the articles",
         "Talents": "Talents from the articles",

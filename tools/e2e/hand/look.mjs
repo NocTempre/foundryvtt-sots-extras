@@ -39,6 +39,8 @@ async function read([uuid, marks]) {
     if (o.system?.ref) o.system.ref = name(o.system.ref);
     if (o.system?.pool && actor) o.system.pool = list(actor.getFlag(M, "foe")?.pools).find((p) => p.id === o.system.pool)?.name ?? "[missing]";
     if (typeof o.system?.notes === "string" && doc.documentName === "Item") o.system.notes = html(o.system.notes);
+    // a table's results, as its die finds them
+    if (Array.isArray(o.results)) o.results = o.results.map((/** @type {any} */ r) => ({ ...without(r, "_id", "_stats", "flags"), description: html(r.description) })).sort((/** @type {any} */ a, /** @type {any} */ b) => a.range[0] - b.range[0]);
     if (o.text) o.text = { content: html(o.text.content) };
     if (doc.documentName === "JournalEntryPage") delete o.title;
     return { ...o, ...(Object.keys(own).length ? { own } : {}) };

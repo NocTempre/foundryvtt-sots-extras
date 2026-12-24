@@ -21,17 +21,18 @@ export const dieOf = (rows) => `1d${Math.max(1, ...rows.map((r) => r.to ?? r.fro
  * row the GM changed or added stays, and so does one they took out.
  * @param {{id: string}} book
  * @param {string} key the table's own, after the book's
- * @param {{name: string, rows: Row[], folder?: string|null}} what
+ * @param {{name: string, rows: Row[], folder?: string|null, description?: string}} what
  * @param {import("./keep.mjs").Keeper} keeper
  * @returns {Promise<any>} the RollTable
  */
-export async function writeTable(book, key, { name, rows, folder = null }, keeper) {
+export async function writeTable(book, key, { name, rows, folder = null, description = "" }, keeper) {
   const id = `${book.id}.${key}`;
   const dataOf = (/** @type {Row} */ r) => ({ description: r.html, range: [r.from, r.to ?? r.from] });
   const was = /** @type {any} */ (game).tables.find((/** @type {any} */ x) => importOf(x).id === id);
   const table = was ?? await foundry.documents.RollTable.create(/** @type {any} */ ({
     name,
     folder,
+    description,
     formula: dieOf(rows),
     replacement: true,
     // the GM's until they show it: a result says what is coming

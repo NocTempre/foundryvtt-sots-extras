@@ -3473,7 +3473,19 @@
   "article37":{"post":43606,"shape":"rk7bv","sort":"setting","by":{"op":"text","block":0,"word":[1,-1]},"journal":true},
   "article38":{"post":90197939,"shape":"1va0lfe","sort":"setting","by":{"op":"text","block":0,"word":[1,-1]},"journal":true},
   "article39":{"post":90198368,"shape":"l5ohho","sort":"setting","by":{"op":"text","block":0,"word":[1,-1]},"journal":true},
-  "article40":{"post":90199388,"shape":"aa2nwz","sort":"setting","journal":true},
+  "article40":{
+   "post":90199388,
+   "shape":"aa2nwz",
+   "sort":"setting",
+   "extras":[
+    {
+     "key":"table1",
+     "kind":"table",
+     "block":4,
+     "text":[{"op":"text","block":4},{"op":"text","block":5},{"op":"text","block":6},{"op":"text","block":7},{"op":"text","block":8},{"op":"text","block":9},{"op":"text","block":10},{"op":"text","block":11}]
+    }
+   ]
+  },
   "article41":{
    "post":90206615,
    "shape":"1q7gbmf",

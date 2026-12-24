@@ -75,7 +75,7 @@
   grid-template-columns: 1.375rem 1.5rem minmax(0, 1fr) 4.375rem 1rem;
   align-items: center;
   gap: 0 var(--sots-extras-space-6);
-  min-height: 1.75rem;
+  min-height: 1.6875rem;
   line-height: 1.1;
 }
 
@@ -516,6 +516,7 @@
   display: grid;
   flex: 1;
   grid-template-columns: repeat(auto-fill, minmax(5.75rem, 1fr));
+  grid-auto-rows: max-content;
   gap: var(--sots-extras-space-6);
   align-content: start;
   overflow-y: auto;

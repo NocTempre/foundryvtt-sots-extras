@@ -13,7 +13,7 @@ GUMSHOE's own sheets with it.
    ![](shots/style-window.png)
 5. Press **Save for everyone**.
 
-The preview shows each change at once; closing the window without saving drops
-it. A warning about colours too alike or words hard to read never stops you.
-The arrow beside a value puts the original back, and **Restore the original
-look** does it for all but your pictures.
+The preview shows each change at once; closing without saving drops it. Press an
+icon to pick another by name. A warning (colours too alike, one icon twice,
+words hard to read) never stops you. The arrow beside a value puts the original
+back, and **Restore the original look** does it for all but your pictures.

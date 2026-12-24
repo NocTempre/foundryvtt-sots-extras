@@ -4,6 +4,7 @@
  * out and never saves: the sheet's own numbers stay as typed, and the rules
  * read the two together (round-boost.mjs). Pure functions.
  */
+import { mayHold } from "../find.mjs";
 import { LETTERS, PRIME, START, mix } from "../hash.mjs";
 
 /** The path the changes write under. */
@@ -108,21 +109,35 @@ export const counts = (/** @type {string} */ stat) => stat in STATS || stat === 
  */
 export const settled = (effect) => (effect.how === "less" ? { ...effect, how: "add", n: effect.n && -effect.n } : effect);
 
+/** One change: what the effect sets, or adds to. */
+const change = (/** @type {string} */ key, /** @type {string} */ type, /** @type {number|boolean} */ value) => ({ key: `${NOW}.${key}`, type, value });
+
+/** What each kind of effect about one thing sets for it. */
+const ABOUT = /** @type {Partial<Record<string, number|boolean>>} */ ({
+  twice: true,
+  // one rank of Liar's Tell, with them alone (core p. 121)
+  knows: 1,
+  solid: true,
+});
+
 /**
  * The changes an effect makes; one that is for a single ability names it by its key, one against a single foe by its id.
  * @param {{stat: string, how: string, n: number|null, of?: string, harm?: {more: number, adds: number, lower: string[]}}} effect
  * @returns {{key: string, type: string, value: number|boolean}[]}
  */
 export function changesOf({ stat, how, n, of, harm }) {
-  if (stat === "harm") return harm ? [...(harm.adds ? [{ key: `${NOW}.harder`, type: "add", value: harm.adds }] : []), ...(harm.more ? [{ key: `${NOW}.more`, type: "add", value: harm.more }] : []), ...harm.lower.map((key) => ({ key: `${NOW}.lower.${key}`, type: "override", value: true }))] : [];
-  if (stat === "twice") return of ? [{ key: `${NOW}.twice.${of}`, type: "override", value: true }] : [];
-  // one rank of Liar's Tell, with them alone (core p. 121)
-  if (stat === "knows") return of ? [{ key: `${NOW}.knows.${of}`, type: "override", value: 1 }] : [];
-  if (stat === "solid") return of ? [{ key: `${NOW}.solid.${of}`, type: "override", value: true }] : [];
-  if (YES.includes(stat)) return [{ key: `${NOW}.${stat}`, type: "override", value: true }];
-  if (stat === "harderFor" || stat === "boost") return of && n !== null ? [{ key: `${NOW}.${stat}.${of}`, type: "add", value: n }] : [];
-  if (onFoe(stat)) return of && n !== null ? (STATS[stat] ?? []).map((key) => ({ key: `${NOW}.${key}.${of}`, type: "override", value: n })) : [];
-  return n === null ? [] : (STATS[stat] ?? []).map((key) => ({ key: `${NOW}.${key}`, type: how === "add" ? "add" : LEAST, value: n }));
+  if (stat === "harm") {
+    const { more = 0, adds = 0, lower = [] } = harm ?? {};
+    return [...(adds ? [change("harder", "add", adds)] : []), ...(more ? [change("more", "add", more)] : []), ...lower.map((key) => change(`lower.${key}`, "override", true))];
+  }
+  const about = mayHold(ABOUT, stat);
+  if (about !== undefined) return of ? [change(`${stat}.${of}`, "override", about)] : [];
+  if (YES.includes(stat)) return [change(stat, "override", true)];
+  if (n === null) return [];
+  const keys = mayHold(STATS, stat) ?? [];
+  if (["harderFor", "boost"].includes(stat)) return of ? [change(`${stat}.${of}`, "add", n)] : [];
+  if (onFoe(stat)) return of ? keys.map((key) => change(`${key}.${of}`, "override", n)) : [];
+  return keys.map((key) => change(key, how === "add" ? "add" : LEAST, n));
 }
 
 /**

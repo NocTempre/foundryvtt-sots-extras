@@ -292,6 +292,28 @@ export function numberIn(text, signed = false) {
   return n !== null && said[at + 1] === "dozen" ? n * Number(NUMBER_WORDS.dozen) : n;
 }
 
+/** What an op makes of a text it read; one with a key of its own gives that where there is any text. */
+const READS = /** @type {Partial<Record<string, (said: string, op: Op) => string|number|boolean|null>>} */ ({
+  text: (said, op) => (op.word === undefined ? said : paired(said.replace(JOINTS, ""))) || null,
+  name: (said) => nameIn(said.replace(/\s+/gu, " ")) || null,
+  number: (said, op) => numberIn(said, op.signed),
+  flag: Boolean,
+});
+
+/**
+ * What an op that looks at ink finds; undefined for any other.
+ * @param {Op} op
+ * @param {Picture|undefined} picture
+ */
+function inked(op, picture) {
+  if (!["dots", "rings", "ring"].includes(op.op)) return undefined;
+  if (!picture || !op.box) return null;
+  if (op.op === "dots") return countDots(picture, op.box);
+  if (!op.of) return null;
+  const rings = shades(picture, op.box, op.of);
+  return op.op === "ring" ? markedRing(rings) : rings.filter((x) => x > FILLED).length;
+}
+
 /**
  * Runs one op over a page's runs, and its picture for the ops that look at
  * ink. A miss is `null`, never a default.
@@ -308,23 +330,15 @@ export function runOp(op, runs, picture, own = "", pageOf = () => runs) {
     const items = bulletsIn(runs, boxes);
     return items.length ? items : null;
   }
-  if (op.op === "dots") return picture && op.box ? countDots(picture, op.box) : null;
-  if (op.op === "rings" || op.op === "ring") {
-    if (!picture || !op.box || !op.of) return null;
-    const rings = shades(picture, op.box, op.of);
-    return op.op === "ring" ? markedRing(rings) : rings.filter((x) => x > FILLED).length;
-  }
+  const ink = inked(op, picture);
+  if (ink !== undefined) return ink;
   if (op.op === "mark") return op.box ? marked(runs, op.box, String(op.text)) : null;
   const lines = boxes.length ? boxes.flatMap((box) => linesIn(box.page === undefined ? runs : pageOf(box.page), box)) : [own];
   const text = op.whole ? lines.join("\n").replace(/(?<letter>\p{L})-\n(?=\p{Ll})/gu, "$1") : lines.join("\n");
   const said = op.word === undefined ? text : wordsAt(joined([text]), op.word, op.split);
-  switch (op.op) {
-    case "text": return (op.word === undefined ? said : paired(said.replace(JOINTS, ""))) || null;
-    case "name": return nameIn(said.replace(/\s+/gu, " ")) || null;
-    case "number": return numberIn(said, op.signed);
-    case "flag": return Boolean(said);
-    default: return said ? (op.key ?? null) : null;
-  }
+  const read = Object.hasOwn(READS, op.op) ? READS[op.op] : null;
+  if (read) return read(said, op);
+  return said ? (op.key ?? null) : null;
 }
 
 /**

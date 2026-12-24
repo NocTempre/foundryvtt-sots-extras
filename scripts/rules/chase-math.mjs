@@ -236,6 +236,25 @@ const failure = (/** @type {Contest} */ c, /** @type {Row} */ r) => {
 export const namesOf = (/** @type {Row[]} */ rows) => rows.map((r) => r.name).join(", ");
 
 /**
+ * What the boosts a test won do: for the one who tested, or against the other side.
+ * @param {Contest} c as it stood before the test
+ * @param {Contest} after
+ * @param {Row} row whose test it was
+ * @returns {Contest}
+ */
+function acted(c, after, row) {
+  let now = after;
+  for (const act of c.acts) {
+    if (!act.won || !act.does || !act.by) continue;
+    const own = act.does === "own";
+    if (own) now = each(now, (r) => r.id === row.id, (r) => ({ own: r.own + act.by }));
+    else now = each(now, (r) => !r.out && !r.ride && partyOf(c, r.id) !== partyOf(c, row.id), (r) => ({ next: r.next + act.by }));
+    now = say(now, own ? "Eased" : "Hindered", { name: row.name, n: act.by, what: act.text });
+  }
+  return now;
+}
+
+/**
  * The test of whoever is up: by how much it beat its Difficulty, below 0 a failure.
  * @param {Contest} c
  * @param {string} id
@@ -246,27 +265,27 @@ export const namesOf = (/** @type {Row[]} */ rows) => rows.map((r) => r.name).jo
 export function tested(c, id, by, { test = "", point = "", extra = 0, dry = "" } = {}) {
   const row = rowOf(c, id);
   if (!row || c.over || c.ask || c.up !== id) return c;
+  const failed = by < 0;
   const crew = namesOf(crewOf(c, id));
   /** @type {Contest} */
   let now = { ...c, begun: true, dry, made: { ...c.made, [row.side]: c.made[row.side] + 1 }, said: [], used: point ? { ...c.used, [partyOf(c, id)]: point } : c.used };
-  now = each(now, (r) => r.id === id, (r) => ({ done: true, last: by, test, next: 0, own: 0, mod: 0, extra: Math.max(0, r.extra - extra), hist: by < 0 ? r.hist : { ...r.hist, [c.round]: by } }));
-  now = say(now, by < 0 ? "Failed" : "Beat", { names: crew, n: Math.abs(by) });
-  for (const act of c.acts) {
-    if (!act.won || !act.does || !act.by) continue;
-    if (act.does === "own") now = each(now, (r) => r.id === id, (r) => ({ own: r.own + act.by }));
-    else now = each(now, (r) => !r.out && !r.ride && partyOf(c, r.id) !== partyOf(c, id), (r) => ({ next: r.next + act.by }));
-    now = say(now, act.does === "own" ? "Eased" : "Hindered", { name: row.name, n: act.by, what: act.text });
-  }
-  if (by < 0 && !isPooled(c)) {
+  now = each(now, (r) => r.id === id, (r) => ({ done: true, last: by, test, next: 0, own: 0, mod: 0, extra: Math.max(0, r.extra - extra), hist: failed ? r.hist : { ...r.hist, [c.round]: by } }));
+  now = acted(c, say(now, failed ? "Failed" : "Beat", { names: crew, n: Math.abs(by) }), row);
+  if (isPooled(c)) return settle(now);
+  if (failed) {
     const why = failure(now, row);
     now = say(drop(now, id, why), `Now.${why}`, { names: crew });
     // others still run, and someone may stay with the one who was caught
     if (why === "caught" && left(now, "a").length && left(now, "b").length) return { ...turn(now, null), ask: { what: "stay", id } };
-  } else if (c.kind === "chase" && !isPooled(c) && c.trail && row.side === "b") {
-    const ahead = left(now, "a");
-    if (ahead.length && ahead.every((r) => r.last !== null && r.last - by >= c.trail)) now = say(drop(now, id, "lost"), "Now.lost", { names: crew });
-  }
+  } else if (losesTrail(now, row, by)) now = say(drop(now, id, "lost"), "Now.lost", { names: crew });
   return settle(now);
+}
+
+/** Whether a pursuer falls so far behind everyone ahead that the trail is lost. */
+function losesTrail(/** @type {Contest} */ c, /** @type {Row} */ row, /** @type {number} */ by) {
+  if (c.kind !== "chase" || !c.trail || row.side !== "b") return false;
+  const ahead = left(c, "a");
+  return ahead.length > 0 && ahead.every((r) => r.last !== null && r.last - by >= c.trail);
 }
 
 /**

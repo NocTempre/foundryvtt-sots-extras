@@ -91,24 +91,32 @@ export const spendLent = (item, n) => item.setFlag(MODULE_ID, "lent", int(item.g
 /** @typedef {{most: number, used: number, left: number, ready: boolean, renews: boolean, price: number, each: boolean, wealth: number}} Uses ready: it can be used now; price: the tokens that recharge it whole; wealth: the Wealth given away that does; each: a token gives back one */
 
 /**
+ * What an item's own numbers say of its uses: gear's fields, or a weapon's tags.
+ * @param {any} item
+ */
+function limitsOf(item) {
+  if (item?.type === "equipment") {
+    const f = item.system?.fields ?? {};
+    const wealth = int(f.wealth);
+    return { most: Math.max(int(f.uses), words(f.cures).length, int(f.pool), int(f.favor), Math.min(1, wealth)), rests: Boolean(f.scene), renews: Boolean(f.renews), price: 0, each: int(f.pool) > 0, wealth: Math.max(0, wealth) };
+  }
+  const tags = [...(item?.system?.tags ?? [])];
+  return { most: Math.max(tagNumber(tags, "uses"), tagNumber(tags, "shatters"), Math.min(1, tagNumber(tags, "surge"))), rests: hasTag(tags, "once a scene"), renews: hasTag(tags, "renews"), price: tagNumber(tags, "recharge"), each: false, wealth: 0 };
+}
+
+/**
  * How often an item can be used, and how often it still can: a number of its
  * own, a bonus a use, points it lends, or a weapon's tags. Null for what never runs out.
  * @param {any} item
  * @returns {Uses|null}
  */
 export function usesOf(item) {
-  if (item?.system?.kind === "special") {
-    const { most } = allowedOf(item);
-    const used = Math.max(0, Math.min(most, int(item.getFlag(MODULE_ID, "used"))));
-    return most ? { most, used, left: most - used, ready: used < most, renews: false, price: 0, each: false, wealth: 0 } : null;
-  }
-  const f = item?.type === "equipment" ? (item.system?.fields ?? {}) : null;
-  const tags = f ? [] : [...(item?.system?.tags ?? [])];
-  const most = f ? Math.max(int(f.uses), words(f.cures).length, int(f.pool), int(f.favor), Math.min(1, int(f.wealth))) : Math.max(tagNumber(tags, "uses"), tagNumber(tags, "shatters"), Math.min(1, tagNumber(tags, "surge")));
+  const isSpecial = item?.system?.kind === "special";
+  const { most, rests, ...limits } = isSpecial ? { most: allowedOf(item).most, rests: false, renews: false, price: 0, each: false, wealth: 0 } : limitsOf(item);
   if (most < 1) return null;
   const used = Math.max(0, Math.min(most, int(item.getFlag(MODULE_ID, "used"))));
-  const rests = Boolean(f ? f.scene : hasTag(tags, "once a scene")) && item.getFlag(MODULE_ID, "usedScene") === true;
-  return { most, used, left: most - used, ready: used < most && !rests, renews: Boolean(f ? f.renews : hasTag(tags, "renews")), price: tagNumber(tags, "recharge"), each: int(f?.pool) > 0, wealth: Math.max(0, int(f?.wealth)) };
+  const resting = rests && item.getFlag(MODULE_ID, "usedScene") === true;
+  return { most, used, left: most - used, ready: used < most && !resting, ...limits };
 }
 
 /**

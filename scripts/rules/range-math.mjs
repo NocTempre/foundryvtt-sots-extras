@@ -172,21 +172,35 @@ export function move(field, around, { map, tok, n, only = false }) {
   const next = kept(field);
   const turns = around.placing || acts(field, around, tok);
   if (alone) next.groups = without(next.groups, [tok]);
-  if (n === was) return { ...next, moved: null };
+  return n === was ? { ...next, moved: null } : dragged(next, around, { map, tok, n, only, was, turns });
+}
+
+/**
+ * A field once someone is dragged to another band.
+ * @param {Field} next a copy to write on
+ * @param {Around} around
+ * @param {{map: string, tok: string, n: number, only: boolean, was: number, turns: boolean}} drag was: the band before; turns: whether the one dragged is the one who moves
+ * @returns {Field}
+ */
+function dragged(next, around, { map, tok, n, only, was, turns }) {
   const [me, to] = turns ? [tok, map] : [map, tok];
   const right = only || (!turns && around.up !== map);
   const placed = around.placing || !was;
   const also = right ? [] : along(next, around, me, to, n);
-  for (const id of groupOf(next, to)) next.ranges[pairKey(me, id)] = n;
-  for (const o of also) for (const id of groupOf(next, o.id)) next.ranges[pairKey(me, id)] = o.now;
+  for (const o of [{ id: to, now: n }, ...also]) for (const id of groupOf(next, o.id)) next.ranges[pairKey(me, id)] = o.now;
   if (!right || !isHero(around, tok)) together(next, around, me);
-  if (!right && !placed) {
-    const far = around.far > 1 && (was === around.bands) !== (n === around.bands) ? around.far - 1 : 0;
-    // each of those who act together has a move of its own
-    const same = next.used?.at === around.at && (next.used.me === undefined || groupOf(next, me).includes(next.used.me));
-    next.used = { at: around.at, me, n: (same ? next.used?.n ?? 0 : 0) + Math.abs(n - was) + far };
-  }
+  if (!right && !placed) next.used = usedBy(next, around, me, { was, n });
   return { ...next, moved: { at: around.at, me, to, was, n, only: right, placed, also, picked: [] } };
+}
+
+/** What a move uses up: its bands, and what the last one costs more, on top of what its group has moved this turn. */
+function usedBy(/** @type {Field} */ field, /** @type {Around} */ around, /** @type {string} */ me, /** @type {{was: number, n: number}} */ { was, n }) {
+  const { far: most, bands, at } = around;
+  const far = most > 1 && (was === bands) !== (n === bands) ? most - 1 : 0;
+  const { used } = field;
+  // each of those who act together has a move of its own
+  const same = used?.at === at && (used.me === undefined || groupOf(field, me).includes(used.me));
+  return { at, me, n: (same ? used.n : 0) + Math.abs(n - was) + far };
 }
 
 /** Whether someone is acting now: whoever is up, those who act with them, and those linked to any of them. */

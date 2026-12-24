@@ -18,7 +18,7 @@ import { ask as board } from "../sheet/rolls.mjs";
 import { inTurn } from "../sheet/writes.mjs";
 import { waysOf } from "./ranks.mjs";
 import { change, revert, tell } from "./undo.mjs";
-import { paletteColor } from "./table-store.mjs";
+import { paletteColor, paletteIcon } from "./table-store.mjs";
 import { messageOf, onCard, onPress, postCard } from "../chat.mjs";
 import { esc, words } from "../text.mjs";
 import { whole } from "../numbers.mjs";
@@ -195,7 +195,7 @@ async function payWealth(message, hero) {
   }
   const max = Math.min(has, owed(charge));
   const color = paletteColor("wealth");
-  const got = await board(t("PayTitle", { name: hero.name }), `${boardHead({ name: t("Wealth"), who: hero.name, color })}<p>${esc(charge.what)}</p>${pointsRow({ name: "n", value: max, min: 1, max, color })}`, t("Pay"), {}, { board: true });
+  const got = await board(t("PayTitle", { name: hero.name }), `${boardHead({ name: t("Wealth"), who: hero.name, color, icon: paletteIcon("wealth") })}<p>${esc(charge.what)}</p>${pointsRow({ name: "n", value: max, min: 1, max, color })}`, t("Pay"), {}, { board: true });
   if (got) await relay("charge", { message: message.id, item: hero.uuid, n: whole(got.n) });
 }
 

@@ -113,6 +113,7 @@
 /* a board's head: its icon before the title, whose it is after it */
 .sots-extras.application > .window-header > .sots-board-head {
   display: contents;
+  color: inherit;
 }
 
 .sots-extras .sots-style-bar i,

@@ -150,7 +150,7 @@ export function groupRows() {
 }
 
 /** Each printed group's starting colour, by its key; the GM changes them in the ability groups table. */
-const GROUP_COLORS = /** @type {Record<string, string>} */ ({ social: "#9e66ab", sentinel: "#2ba7d0", thief: "#0f6d7f", sorcerer: "#be7129", warrior: "#231f20", general: "#7c4606" });
+const GROUP_COLORS = /** @type {Record<string, string>} */ ({ social: "#a16cab", sentinel: "#189dc5", thief: "#0f6d7f", sorcerer: "#be7129", warrior: "#231f20", general: "#7c4606" });
 
 /** Each printed group's starting icon, a game-icons name, by its key. */
 const GROUP_ICONS = /** @type {Record<string, string>} */ ({ social: "drama-masks", sentinel: "shield-reflect", thief: "lock-picking", sorcerer: "pentacle", warrior: "crossed-swords", general: "battle-gear" });

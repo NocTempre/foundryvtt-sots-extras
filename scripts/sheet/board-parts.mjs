@@ -7,7 +7,7 @@ import { needs } from "./how-math.mjs";
 import { leftHtml, stackHtml } from "./stack.mjs";
 import { iconHtml } from "./icons.mjs";
 import { abilityGroups } from "./ability-groups.mjs";
-import { paletteColor } from "../rules/table-store.mjs";
+import { paletteColor, paletteIcon } from "../rules/table-store.mjs";
 import { comesTo } from "../rules/malus-math.mjs";
 import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
@@ -28,9 +28,9 @@ export function boardHead({ name, who = "", category = "", track = "", attack = 
   const group = groupRow(category);
   const own = color || group?.color || "var(--sots-extras-ink)";
   const hurts = attack ? ["health", "morale"].map((x) => `--sots-extras-c-${x}: ${paletteColor(x) || own}`).join("; ") : "";
-  // with nothing of its own it is a tool's: its frame stays neutral
+  // with nothing of its own it is a tool's: its frame stays neutral, with the icon of its track or the tools'
   const about = color || category ? "data-about" : "";
-  return `<header class="sots-board-head" ${about} data-hurts="${esc(attack ? track : "")}" style="--sots-extras-dot: ${esc(own)}; ${esc(hurts)}">${iconHtml(icon || group?.icon)}<b>${esc(name)}</b><i>${esc(who)}</i></header>`;
+  return `<header class="sots-board-head" ${about} data-hurts="${esc(attack ? track : "")}" style="--sots-extras-dot: ${esc(own)}; ${esc(hurts)}">${iconHtml(icon || (about ? group?.icon : paletteIcon(track || "bar")))}<b>${esc(name)}</b><i>${esc(who)}</i></header>`;
 }
 
 /** What the die has to show, kept in step with the board by `refreshOdds`. */

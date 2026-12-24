@@ -3,7 +3,7 @@
  * takes ranks in the Advancement window, and the end of the adventure clears
  * them, with an Undo.
  */
-import { expect, test } from "./fixtures.mjs";
+import { expect, test, toTab } from "./fixtures.mjs";
 import { asParty } from "./made.mjs";
 
 const NAMES = ["Made-up Ana", "Made-up Berin"];
@@ -97,6 +97,9 @@ test("the party shares temporary ranks for one adventure", { tag: ["@core.224.3"
     await sheet.locator(".sots-advance summary").click();
     await sheet.locator("[data-action=spendAdvance]").click();
     const board = player.locator(".sots-roll-dialog");
+    // its icon in the title bar is as light or dark as the title
+    const title = await board.locator(".window-title").evaluate((el) => getComputedStyle(el).color);
+    await expect(board.locator(".window-header .sots-board-head > .sots-extras-icon")).toHaveCSS("background-color", title);
     const more = (/** @type {string} */ name) => board.locator(".sots-rise", { hasText: name }).locator("[data-stack='1']");
     await more("Athletics").click();
     for (let n = 0; n < 2; n++) await more("Raft steering").click();
@@ -115,7 +118,9 @@ test("the party shares temporary ranks for one adventure", { tag: ["@core.224.3"
     await expect.poll(has).toEqual(taken);
     await expect(sheet.locator(".sots-advance-left")).toHaveText("3");
     // the hourglass marks them, and the party sees who has what
+    await toTab(sheet, "general");
     await expect(sheet.locator(".sots-name", { hasText: "Raft steering" }).locator(".sots-temporary")).toBeVisible();
+    await toTab(sheet, "abilities");
     await expect(sheet.locator("[data-category=Sentinel] .sots-name", { hasText: "Tide lore" }).locator(".sots-temporary")).toBeVisible();
     // it takes the colour of temporary ranks from the GM's table
     const glass = await player.evaluate(async () => {

@@ -25,6 +25,8 @@ test("a number half typed in the second row stays there when the window redraws"
       await item.sheet.render();
     }, NAME);
     await expect(gm.locator("[name='system.note']")).toHaveValue("redrawn");
+    // the field the redraw took away saves nothing on its way out
+    expect(await gm.evaluate((name) => /** @type {any} */ (game).items.getName(name).system.does[1].n, NAME)).toBe(2);
     await expect(field.nth(0)).toHaveValue("1");
     await expect(field.nth(1)).toHaveValue("7");
     await field.nth(1).blur();

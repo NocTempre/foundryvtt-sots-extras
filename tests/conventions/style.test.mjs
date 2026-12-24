@@ -21,8 +21,8 @@ void test("what the Style window sets starts with the same value there and in th
   assert.deepEqual([...values.keys()].filter((name) => name?.startsWith("space-")).map((name) => Number(name?.slice(6))).filter((n) => n > 3), [...SPACES]);
 });
 
-void test("every shared value a style names is there, and every one but a palette row's is used", () => {
-  const named = new Set([...styles, VALUES].flatMap((f) => [...read(f).matchAll(/var\(--sots-extras-(?<name>(?:c|space|corner|text|size|shape)-[\w-]+)/gu)].map(({ groups }) => groups?.name)));
+void test("every shared value a style or script names is there, and every one but a palette row's is used", () => {
+  const named = new Set([...styles, VALUES, ...filesIn("scripts", ".mjs")].flatMap((f) => [...read(f).matchAll(/var\(--sots-extras-(?<name>(?:c|space|corner|text|size|shape)-[\w-]+)/gu)].map(({ groups }) => groups?.name)));
   assert.deepEqual([...named].filter((name) => !values.has(name)), [], "no value");
   const ofRows = new Set(rows.map(({ name }) => name));
   assert.deepEqual([...values.keys()].filter((name) => !ofRows.has(String(name)) && !named.has(name)), [], "never used");
@@ -30,4 +30,17 @@ void test("every shared value a style names is there, and every one but a palett
 
 void test("a style names a colour without a value of its own beside it", () => {
   assert.deepEqual(styles.filter((f) => /var\(--sots-extras-c-[\w-]+,/u.test(read(f))), []);
+});
+
+void test("a script takes a colour by its name, but for the tables the GM's own colours start in", () => {
+  const homes = new Set(["scripts/rules/table-store.mjs", "scripts/sheet/layout.mjs", "scripts/style/style-math.mjs"]);
+  assert.deepEqual(filesIn("scripts", ".mjs").filter((f) => !homes.has(f)).flatMap((f) => [...read(f).matchAll(/["'` ]#[\da-f]{6}\b/gu)].map(([said]) => `${f}: ${said}`)), []);
+});
+
+void test("every class a style names is on something", () => {
+  const written = [...filesIn("scripts", ".mjs"), ...filesIn("templates", ".hbs")].map(read).join("\n");
+  // a name a script ends itself, as in `sots-screen-${id}`
+  const begun = [...new Set([...written.matchAll(/(?<start>sots-[\w-]*-)(?:\$\{|\{\{)/gu)].map(({ groups }) => groups?.start ?? ""))].filter((start) => start !== "sots-extras-");
+  const styled = new Set(styles.flatMap((f) => [...read(f).matchAll(/\.(?<name>sots-[\w-]+)/gu)].map(({ groups }) => groups?.name ?? "")));
+  assert.deepEqual([...styled].filter((name) => !written.includes(name) && !begun.some((start) => name.startsWith(start))), []);
 });

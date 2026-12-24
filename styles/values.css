@@ -82,6 +82,19 @@
   --sots-extras-c-ribbon: oklab(from var(--sots-extras-c-night) calc(l - 0.0268) calc(a - 0.0032) calc(b + 0.0007)); /* behind a journal's header */
   --sots-extras-c-handout: oklab(from var(--sots-extras-c-text) calc(l + 0.0332) calc(a - 0.0003) calc(b - 0.0023)); /* behind a handout */
 
+  /* The scene map */
+  --sots-extras-c-map: oklab(from var(--sots-extras-c-paper-deep) calc(l - 0.0091) calc(a - 0.0034) calc(b - 0.0192)); /* a scene's box and the paths */
+  --sots-extras-c-map-panel: oklab(from var(--sots-extras-c-night) calc(l + 0.017) calc(a + 0.0017) calc(b + 0.0045)); /* behind them */
+  --sots-extras-c-map-frame: oklab(from var(--sots-extras-c-night-soft) calc(l - 0.0049) calc(a + 0.0044) calc(b + 0.0084)); /* its edge, and the paths in the key */
+  --sots-extras-c-map-quiet: oklab(from var(--sots-extras-c-quiet) calc(l + 0.0555) calc(a + 0.0025) calc(b - 0.0045)); /* a scene's number and kind */
+
+  /* The importer's groups, in the colours of the book's chapters */
+  --sots-extras-c-group-notes: oklab(from var(--sots-extras-c-good) calc(l - 0.017) calc(a + 0.001) calc(b + 0.0002));
+  --sots-extras-c-group-people: oklab(from var(--sots-extras-c-good) calc(l - 0.0178) calc(a - 0.012) calc(b - 0.0739));
+  --sots-extras-c-group-rules: oklab(from var(--sots-extras-c-corruption) calc(l - 0.0611) calc(a - 0.0059) calc(b + 0.0432));
+  --sots-extras-c-group-items: oklab(from var(--sots-extras-c-focus) calc(l - 0.1242) calc(a - 0.022) calc(b - 0.0308));
+  --sots-extras-c-group-scenes: oklab(from var(--sots-extras-c-morale2) calc(l - 0.0049) calc(a + 0.0128) calc(b + 0.0155));
+
   /* Frames and shadows */
   --sots-extras-c-bar: #1d252c; /* a window's title bar and frame */
   --sots-extras-c-party-bar: oklab(from var(--sots-extras-c-ink) calc(l - 0.0754) calc(a - 0.0263) calc(b - 0.0194)); /* the Party sheet's */

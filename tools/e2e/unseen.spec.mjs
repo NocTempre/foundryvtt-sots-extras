@@ -34,7 +34,7 @@ test("a player attacks a foe without being told its Threshold or Armor", { tag: 
 
     // the board says it in words, and holds the number nowhere in the page
     await open();
-    await expect(board.locator(".sots-roll-met")).toHaveText(/^Health Threshold: (easier than normal|normal|harder than normal|much harder than normal)$/u);
+    await expect(board.locator(".sots-roll-met")).toHaveText(/^Health Threshold: (?<verdict>easier than normal|normal|harder than normal|much harder than normal)$/u);
     await expect(board.locator("[name=final]")).toHaveCount(0);
     await expect(board.locator("[name=difficulty]")).toHaveValue("");
     expect(await board.locator(".sots-roll-mets").getAttribute("data-mets")).not.toMatch(/"met":\d/u);

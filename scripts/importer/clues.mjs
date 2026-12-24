@@ -89,7 +89,7 @@ import { joined, stands } from "./register.mjs";
 /** @typedef {{key: string, name: string, group?: string}} Ability */
 
 /** A note without the brackets the page sets round it. */
-const inside = (/** @type {unknown} */ note) => String(/** @type {string|number|null|undefined} */ (note) ?? "").replace(/^[([](.*)[)\]][.,;:]?$/u, "$1");
+const inside = (/** @type {unknown} */ note) => String(/** @type {string|number|null|undefined} */ (note) ?? "").replace(/^[([](?<inside>.*)[)\]][.,;:]?$/u, "$1");
 
 /**
  * Dice as Foundry rolls them, however the page spaced them ("1 d6").

@@ -14,7 +14,7 @@ export function ruleValue(got) {
   if (typeof got !== "string" || !got.trim()) return null;
   const text = got.replaceAll("-\n", "-").replaceAll(/\s+/gu, " ").trim();
   // a name printed in capitals reads as a name: "LOST AT SEA" becomes "Lost At Sea"
-  return /\p{Ll}/u.test(text) ? text : text.toLowerCase().replaceAll(/(^|[\s-])(\p{L})/gu, (_m, a, b) => a + b.toUpperCase());
+  return /\p{Ll}/u.test(text) ? text : text.toLowerCase().replaceAll(/(?<before>^|[\s-])(?<letter>\p{L})/gu, (_m, a, b) => a + b.toUpperCase());
 }
 
 /**

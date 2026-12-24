@@ -59,9 +59,9 @@ export function stepsOf(markdown) {
   /** @type {Step|null} */
   let step = null;
   for (const line of markdown.replaceAll("\r\n", "\n").split("\n")) {
-    const heading = /^#{1,6} (.+)$/u.exec(line)?.[1];
-    const opens = /^(\d+)\. (.+)$/u.exec(line);
-    const picture = /^ {3}!\[[^\]]*\]\(([^)]+)\)/u.exec(line)?.[1];
+    const heading = /^#{1,6} (?<title>.+)$/u.exec(line)?.[1];
+    const opens = /^(?<n>\d+)\. (?<title>.+)$/u.exec(line);
+    const picture = /^ {3}!\[[^\]]*\]\((?<picture>[^)]+)\)/u.exec(line)?.[1];
     if (heading) anchor = anchorOf(heading);
     if (opens) {
       step = { n: Number(opens[1]), text: opens[2], shots: [], acts: [], unread: [] };

@@ -64,7 +64,7 @@ void test("the GM's links show only while they are switched on, and not over a p
 
 /** Every point of a path, a cell apart, with the way it runs there. */
 function stretches(/** @type {string} */ d) {
-  const nums = [...d.matchAll(/[MLQ]([\d. -]+)|A6 6 0 0 \d ([\d. -]+)/gu)].map((m) => (m[1] ?? m[2]).trim().split(/ /u).map(Number).slice(-2));
+  const nums = [...d.matchAll(/[MLQ](?<line>[\d. -]+)|A6 6 0 0 \d (?<arc>[\d. -]+)/gu)].map((m) => (m[1] ?? m[2]).trim().split(/ /u).map(Number).slice(-2));
   return nums.slice(1).map((p, i) => [nums[i], p]);
 }
 const full = (/** @type {number} */ n, /** @type {number} */ scenes) => layout(Array.from({ length: n }, (_, i) => ({ id: String(i), scene: 1 + (i % scenes) })));

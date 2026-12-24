@@ -133,7 +133,7 @@ async function holdsNoBook(where) {
     const styled = [document.body, ...seen].flatMap((el) => [null, "::before", "::after"].map((part) => getComputedStyle(el, part).backgroundImage));
     const drawn = seen.flatMap((el) => (el instanceof HTMLImageElement && el.currentSrc ? [el.currentSrc] : []));
     const typed = seen.flatMap((el) => (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement ? [el.value] : []));
-    const urls = styled.flatMap((s) => [...s.matchAll(/url\("([^"]+)"\)/gu)].map((m) => m[1]));
+    const urls = styled.flatMap((s) => [...s.matchAll(/url\("(?<url>[^"]+)"\)/gu)].map((m) => m[1]));
     return { text: [/** @type {HTMLElement} */ (root).innerText, ...typed].join("\n"), images: [...drawn, ...urls].map((u) => new URL(u, location.href).pathname) };
   });
   expect(images.filter((i) => !OWN.test(i)), "images in the picture from outside Foundry, the system and the module").toEqual([]);

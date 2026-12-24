@@ -42,6 +42,7 @@ const FOE = "foe";
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
 
+/** The sheet of an `npc` actor. */
 export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(ActorSheetV2))) {
   /**
    * The window opens at a width that grows with core's Font Size, as its rem contents do, and as tall as they are.

@@ -74,18 +74,19 @@ export const FULL = {
   // an empty text or a 0 gives way on purpose
   "@typescript-eslint/prefer-nullish-coalescing": ["error", { ignorePrimitives: true }],
   "@typescript-eslint/restrict-plus-operands": ["error", { allowAny: true }],
-  "jsdoc/require-jsdoc": ["error", { publicOnly: true, require: { ClassDeclaration: true, FunctionDeclaration: true } }],
+  // a subsystem's `register…` is all its file's first words describe
+  "jsdoc/require-jsdoc": ["error", { publicOnly: true, require: { ClassDeclaration: true, FunctionDeclaration: false }, contexts: ["FunctionDeclaration[id.name!=/^register/]"] }],
 };
 
 /**
- * What a file of BASE still breaks: size and shape, the named parts of a pattern, a word on every export, and guards the
+ * What a file of BASE still breaks: size and shape, and guards the
  * types call needless while Foundry's documents have no types to prove it. A rule leaves the list once every file keeps it.
  * @type {import("eslint").Linter.RulesRecord}
  */
 export const LATER = Object.fromEntries([
   "@typescript-eslint/no-unnecessary-condition", "@typescript-eslint/no-unnecessary-type-conversion",
-  "complexity", "jsdoc/require-jsdoc", "max-classes-per-file", "max-depth", "max-lines", "max-lines-per-function", "max-params",
-  "max-statements", "no-bitwise", "no-magic-numbers", "no-nested-ternary", "prefer-named-capture-group",
+  "complexity", "max-classes-per-file", "max-depth", "max-lines", "max-lines-per-function", "max-params",
+  "max-statements", "no-bitwise", "no-magic-numbers", "no-nested-ternary",
 ].map((rule) => [rule, "off"]));
 
 /**

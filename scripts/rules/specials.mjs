@@ -31,23 +31,10 @@ export function specialsOf(text) {
       const open = item.indexOf("(");
       const name = (open === -1 ? item : item.slice(0, open)).trim();
       const inside = open === -1 ? "" : item.slice(open + 1, item.lastIndexOf(")") > open ? item.lastIndexOf(")") : undefined);
-      const cost = /cost\s*(\d+)/iu.exec(inside);
+      const cost = /cost\s*(?<n>\d+)/iu.exec(inside);
       const note = cost ? inside.slice(inside.indexOf(cost[0]) + cost[0].length).replace(/^\s*[-–—:;,]\s*/u, "").trim() : inside.trim();
       return { name, cost: cost ? Number(cost[1]) : null, note };
     });
-}
-
-/**
- * A stat block's specials as the foe's special items take them: each with
- * the pool that pays it. The importer and the conversion of foes typed before
- * the items use it; from then on the GM edits the items, and nothing reads
- * the text again.
- * @param {string} text the list, as printed or typed
- * @param {string} pool the id of the foe's pool that pays, or "" when it has none
- * @returns {{name: string, cost: number, pool: string, note: string}[]}
- */
-export function specialRows(text, pool) {
-  return specialsOf(text).map((s) => ({ name: s.name, cost: s.cost ?? 0, pool, note: s.note }));
 }
 
 /**
@@ -56,6 +43,6 @@ export function specialRows(text, pool) {
  * @returns {{name: string, value: number}|null}
  */
 export function poolOf(text) {
-  const m = /(?::\s*)?([A-Za-z][A-Za-z' ]*?)\s+(\d+)\s*$/u.exec(String(text ?? "").replaceAll(/\s+/gu, " "));
+  const m = /(?::\s*)?(?<name>[A-Za-z][A-Za-z' ]*?)\s+(?<n>\d+)\s*$/u.exec(String(text ?? "").replaceAll(/\s+/gu, " "));
   return m ? { name: m[1].trim(), value: Number(m[2]) } : null;
 }

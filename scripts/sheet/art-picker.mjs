@@ -69,6 +69,7 @@ function open() {
  * @property {(blob: Blob, data: string) => Promise<unknown>} [cut] saves a cut square
  */
 
+/** The picker's window. */
 export class ArtPicker extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     classes: ["sots-extras", "sots-frame", "sots-picker"],

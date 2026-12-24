@@ -1,0 +1,1 @@
+- Making a hero begins at a starting point: the Ancestry first (Human, unless the optional rule is on), then a new hero, a ready-made one or a template. The sheet's four Professions are items now, the ones to pick in step 1 beside those of your own.

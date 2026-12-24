@@ -145,9 +145,9 @@ export async function giveOrigin(actor, def, { opens = true } = {}) {
 /**
  * Takes a hero's origins off, with the abilities they opened that hold no ranks.
  * @param {any} actor
+ * @param {any[]} [old] some of them; all, unless it says
  */
-export async function takeOrigin(actor) {
-  const old = actor.items.filter(isOrigin);
+export async function takeOrigin(actor, old = actor.items.filter(isOrigin)) {
   const opened = new Set(old.filter((/** @type {any} */ o) => o.system.kind === "ancestry").flatMap((/** @type {any} */ o) => o.system.abilities.filter((/** @type {string} */ link) => !ability(link))));
   const empty = actor.items.filter((/** @type {any} */ i) => opened.has(i.getFlag(MODULE_ID, "source")) && !i.system.rating);
   if (old.length) await actor.deleteEmbeddedDocuments("Item", [...old, ...empty].map((i) => i.id));
@@ -162,7 +162,7 @@ export async function takeOrigin(actor) {
  */
 export async function changeInto(actor, def, ranks) {
   const old = changedInto(actor);
-  if (old) await old.delete();
+  if (old) await takeOrigin(actor, [old]);
   const copy = originCopy(def);
   await actor.createEmbeddedDocuments("Item", [{ ...copy, flags: { [MODULE_ID]: { ...copy.flags[MODULE_ID], inPlay: true } } }]);
   await openOwn(actor, def);

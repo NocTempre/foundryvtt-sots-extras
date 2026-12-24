@@ -44,12 +44,18 @@
         <option value="ancestry" {{#if (eq sheet.origin "ancestry")}}selected{{/if}}>{{localize "SOTS-EXTRAS.Sheet.Ancestry"}}</option>
       </select>
       {{#if sheet.originItem}}
-      <span class="sots-origin-item">
+      <span class="sots-origin-item" data-origin="{{sheet.originItem.id}}">
         <button type="button" class="sots-link" data-action="openOrigin" aria-label="{{localize 'SOTS-EXTRAS.Origin.Open'}}">{{sheet.originItem.name}}</button>
         {{#if editable}}<button type="button" class="sots-remove" data-action="removeOrigin" aria-label="{{localize 'SOTS-EXTRAS.Origin.Remove'}}"><i class="fa-solid fa-xmark"></i></button>{{/if}}
       </span>
       {{else}}
       <input type="text" data-list="profession" value="{{sheet.profession}}" aria-label="{{#if (eq sheet.origin 'ancestry')}}{{localize 'SOTS-EXTRAS.Sheet.Ancestry'}}{{else}}Profession{{/if}}" data-tooltip="{{localize 'SOTS-EXTRAS.Origin.DropHint'}}">
+      {{/if}}
+      {{#if sheet.changed}}
+      <span class="sots-origin-item is-changed" data-tooltip="{{localize 'SOTS-EXTRAS.Origin.Changed'}}" data-origin="{{sheet.changed.id}}">
+        <button type="button" class="sots-link" data-action="openOrigin" aria-label="{{localize 'SOTS-EXTRAS.Origin.Open'}}">{{sheet.changed.name}}</button>
+        {{#if editable}}<button type="button" class="sots-remove" data-action="removeOrigin" aria-label="{{localize 'SOTS-EXTRAS.Origin.Remove'}}"><i class="fa-solid fa-xmark"></i></button>{{/if}}
+      </span>
       {{/if}}
     </div>
     <label class="sots-cell sots-grow">

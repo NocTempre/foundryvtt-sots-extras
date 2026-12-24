@@ -1,0 +1,1 @@
+- An Ancestry dropped on a hero in play asks whether the hero began with it or changed in play. Changed in play, the Profession stays and Investigative ranks may move.

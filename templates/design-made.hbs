@@ -51,6 +51,7 @@
     {{#if ../../editable}}<span class="sots-design-handle" draggable="true" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Reorder'}}"><i class="fa-solid fa-grip-vertical"></i></span>{{/if}}
     <textarea rows="1" name="piece.{{at}}.text" aria-label="{{../title}}" {{#unless ../../editable}}disabled{{/unless}}>{{text}}</textarea>
     {{#if spend}}<label><input type="number" min="0" step="1" name="piece.{{at}}.cost" value="{{cost}}" {{#unless ../../editable}}disabled{{/unless}}> {{localize "SOTS-EXTRAS.Design.Cost"}}</label>{{/if}}
+    {{#each swaps}}<select name="piece.{{../at}}.{{field}}" aria-label="{{label}}" data-tooltip {{#unless ../../../editable}}disabled{{/unless}}><option value="">{{label}}…</option>{{#each picks}}<option value="{{id}}" {{#if on}}selected{{/if}}>{{name}}</option>{{/each}}</select>{{/each}}
     {{#if home}}<a data-action="openLink" data-link="{{from}}">{{home}}</a>{{/if}}
     {{#if ../../editable}}<button type="button" data-action="removePiece" aria-label="{{localize 'SOTS-EXTRAS.Design.RemovePiece'}}"><i class="fa-solid fa-xmark"></i></button>{{/if}}
   </div>

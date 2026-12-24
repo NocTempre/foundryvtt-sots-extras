@@ -5,7 +5,7 @@
  * world's documents, stamped with the entry's key so a second import updates
  * them in place.
  */
-import { MODULE_ID } from "../sheet/pack.mjs";
+import { MODULE_ID, PROFESSIONS } from "../sheet/pack.mjs";
 import { keyOf, sheetAbilities, CIRCLES, roleFrom } from "../sheet/layout.mjs";
 import { ABILITIES, abilityKey, defaultRole } from "../sheet/abilities.mjs";
 import { linkHandouts } from "../adventure/handouts.mjs";
@@ -652,12 +652,13 @@ async function writeProfessions(reg, key, list, keeper) {
 }
 
 /**
- * The imported Profession a hero's line names, looked for once, as the hero is written.
+ * The Profession a hero's line names, looked for once, as the hero is written: an imported one, else the sheet's own.
  * @param {string} name
  * @returns {Promise<any>} the item, or null for one only typed
  */
 async function professionNamed(name) {
-  for (const pack of /** @type {any[]} */ (game.packs?.contents ?? []).filter((p) => p.collection.startsWith("world.sots-") && p.collection.endsWith("-professions"))) {
+  const own = game.packs?.get(`${MODULE_ID}.${PROFESSIONS}`);
+  for (const pack of /** @type {any[]} */ ([...(game.packs?.contents ?? []).filter((p) => p.collection.startsWith("world.sots-") && p.collection.endsWith("-professions")), ...(own ? [own] : [])])) {
     const hit = [...(await pack.getIndex())].find((/** @type {any} */ e) => keyOf(e.name) === keyOf(name));
     if (hit) return pack.getDocument(hit._id);
   }

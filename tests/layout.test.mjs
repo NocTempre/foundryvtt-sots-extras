@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { circles, clickValue, keyOf, trackCircles, routeFrom, routed } from "../scripts/sheet/layout.mjs";
-import { PACK, packDocuments } from "../scripts/sheet/pack.mjs";
+import { packDocuments, PACKS } from "../scripts/sheet/pack.mjs";
 
 void test("circles show the pool filled and the rest of the rating spent", () => {
   assert.deepEqual(circles(5, 3, 1).map((c) => c.state), ["filled", "spent", "spent", "open", "open"]);
@@ -37,10 +37,12 @@ void test("keys are plain and unique", () => {
 });
 
 void test("the committed pack source matches the layout (run tools/sheet-pack.mjs)", () => {
-  const dir = new URL(`../packs/_source/${PACK}/`, import.meta.url);
-  const docs = packDocuments();
-  assert.equal(fs.readdirSync(dir).length, docs.length);
-  for (const doc of docs) assert.deepEqual(JSON.parse(fs.readFileSync(new URL(`${doc.flags["sots-extras"].key}.json`, dir), "utf8")), doc);
+  for (const [pack, documents] of Object.entries(PACKS)) {
+    const dir = new URL(`../packs/_source/${pack}/`, import.meta.url);
+    const docs = documents();
+    assert.equal(fs.readdirSync(dir).length, docs.length);
+    for (const doc of docs) assert.deepEqual(JSON.parse(fs.readFileSync(new URL(`${doc.flags["sots-extras"].key}.json`, dir), "utf8")), doc);
+  }
 });
 
 void test("a route is read from words or lists, and kept off a card when it does nothing", () => {

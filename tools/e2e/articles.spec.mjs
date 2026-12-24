@@ -6,6 +6,7 @@
  * ability of its own on a hero, are as the same made by hand.
  */
 import { expect, test } from "./fixtures.mjs";
+import { design } from "./hand/design.mjs";
 import { hands } from "./hand/hands.mjs";
 import { differences, look } from "./hand/look.mjs";
 import { clearSite } from "./site.mjs";
@@ -107,29 +108,17 @@ test("articles are chosen, checked and written, and what is only to read stands 
     const sheet = gm.locator(".sots-hero:not(.sots-foe)");
     await expect(sheet.locator(".sots-origin-item")).toContainText(brought.name);
     await sheet.screenshot({ path: info.outputPath("5-hero.png") });
-    const [ability, ...printedKeys] = brought.abilities;
     const origin = await create("items", COPY, "sots-extras.origin");
-    const form = await open(origin);
-    await type(form.locator("[name='system.kind']"), "ancestry");
-    await drop(form.locator("[data-drop=abilities]"), { type: "Item", uuid: ability });
-    // the sheet draws the drop before a pick can be made on it
-    await expect(form.locator("[data-drop=abilities] .sots-origin-link")).toHaveCount(1);
-    for (const [n, key] of printedKeys.entries()) {
-      await form.locator("[data-drop=abilities] select.sots-origin-key").selectOption(key);
-      await form.locator("[data-drop=abilities] [data-action=addKey]").click();
-      await expect(form.locator("[data-drop=abilities] .sots-origin-link")).toHaveCount(Number(n) + 2);
-    }
-    await drop(form.locator("[data-drop=factions]"), { type: "JournalEntry", uuid: brought.factions[0] });
-    await expect(form.locator("[data-drop=factions] .sots-origin-link")).toHaveCount(1);
-    await type(form.locator("[name='system.note']"), brought.note);
-    expect(differences(await look(gm, brought.uuid), await look(gm, origin))).toEqual([]);
+    await design(hands(gm), await open(origin), brought);
+    await expect.poll(async () => differences(await look(gm, brought.uuid), await look(gm, origin))).toEqual([]);
+    // a hero may have one while the optional rule is on
+    await gm.evaluate(() => /** @type {any} */ (game).settings.set("sots-extras", "ancestries", true));
 
     const copy = await create("actors", COPY, "pc");
     const win = await open(copy);
     await drop(win.locator(".sots-tracks").first(), { type: "Item", uuid: origin });
     await expect(win.locator("select.sots-origin")).toHaveValue("ancestry");
     const group = win.locator('[data-category="Ancestry"]');
-    await drop(group, { type: "Item", uuid: ability });
     const typed = () => abilityOf(gm, copy);
     const own = await abilityOf(gm, hero.uuid);
     await expect.poll(async () => (await typed()).name).toBe(own.name);
@@ -140,7 +129,10 @@ test("articles are chosen, checked and written, and what is only to read stands 
     await row.locator(".sots-pip").first().click({ button: "right" });
     await expect.poll(async () => differences(await look(gm, own.uuid), await look(gm, (await typed()).uuid))).toEqual([]);
   } finally {
-    await gm.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-importer")?.close());
+    await gm.evaluate(async () => {
+      await /** @type {any} */ (game).settings.set("sots-extras", "ancestries", false);
+      await /** @type {any} */ (foundry).applications.instances.get("sots-extras-importer")?.close();
+    });
     await clearSite(gm, SITE);
     await gm.evaluate(async (name) => {
       for (const kind of ["actors", "items"]) for (const d of /** @type {any} */ (game)[kind].filter((/** @type {any} */ x) => x.name === name)) await d.delete();

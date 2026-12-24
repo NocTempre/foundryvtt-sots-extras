@@ -63,6 +63,19 @@ async function examplesOf(kind) {
   return [...found.flat(), ...own].filter((i) => i.type === ORIGIN && i.system.kind === kind).map((i) => ({ uuid: String(i.uuid), name: String(i.name), system: i.system })).toSorted((a, b) => a.name.localeCompare(b.name, game.i18n?.lang));
 }
 
+/**
+ * A piece with a field of its row filled in.
+ * @param {Draft["pieces"][number]} piece
+ * @param {string} field
+ * @param {string} value
+ */
+function typedIn(piece, field, value) {
+  if (field === "cost") return { ...piece, cost: whole(value) };
+  if (field === "text") return { ...piece, text: value };
+  const [gone = "", taken = ""] = piece.abilities;
+  return { ...piece, abilities: field === "gone" ? [value, taken] : [gone, value] };
+}
+
 /** What an offer says of itself: its words, or the names of what it links to. */
 function saysOf(/** @type {Offer} */ { is, text, abilities }) {
   if (is === "swap") return t("Swap", { gone: linkName(abilities[0]), taken: linkName(abilities[1]) });
@@ -192,7 +205,8 @@ export class OriginSheet extends KeepsTyping(HandlebarsApplicationMixin(foundry.
   /** What it brings. */
   #madeContext(/** @type {Draft} */ draft) {
     const printed = ABILITIES.filter((a) => a.kind === "investigative" && (draft.kind === "ancestry" || a.group !== "Social"));
-    const house = draft.kind === "profession" ? itemsFor("divineMagic").map((i) => ({ key: i.uuid, name: i.name })) : [];
+    const profession = draft.kind === "profession";
+    const house = profession ? itemsFor("divineMagic").map((i) => ({ key: i.uuid, name: i.name })) : [];
     const picksOf = (/** @type {string} */ now) => {
       const all = [...printed, ...house];
       if (now && !all.some((a) => a.key === now)) all.push({ key: now, name: linkName(now) });
@@ -200,9 +214,10 @@ export class OriginSheet extends KeepsTyping(HandlebarsApplicationMixin(foundry.
     };
     const linked = (/** @type {string[]} */ links) => links.map((link) => ({ link, name: linkName(link), opens: !isPrinted(link) }));
     const want = whole(/** @type {any} */ (rulesValues()).originAbilities) - (draft.own ? 1 : 0);
-    const pieces = draft.pieces.map((p, at) => ({ ...p, at, spend: p.is === "spend", home: p.from ? linkName(p.from) : "" }));
+    const swapped = (/** @type {string} */ now, /** @type {string} */ field, /** @type {string} */ label) => ({ field, label: t(label), picks: [...ABILITIES.filter((a) => a.kind === "investigative" && a.key !== now), ...house, ...(now ? [{ key: now, name: linkName(now) }] : [])].map((a) => ({ id: a.key, name: a.name, on: a.key === now })) });
+    const pieces = draft.pieces.map((p, at) => ({ ...p, at, spend: p.is === "spend", home: p.from ? linkName(p.from) : "", swaps: p.is === "swap" ? [swapped(p.abilities[0], "gone", "Given"), swapped(p.abilities[1], "taken", "Taken")] : [] }));
     const ref = draft.ref ? /** @type {any} */ (foundry.utils.fromUuidSync(draft.ref)) : null;
-    const sections = PIECES.filter((is) => is !== "swap" && (is !== "gear" || draft.kind === "profession")).map((is) => ({ is, title: t(`Section.${is}`), pieces: pieces.filter((p) => p.is === is), list: { always: "attacks", ally: "factions" }[/** @type {string} */ (is)] ?? "" }));
+    const sections = PIECES.filter((is) => profession || !["gear", "swap"].includes(is)).map((is) => ({ is, title: t(`Section.${is}`), pieces: pieces.filter((p) => p.is === is), list: { always: "attacks", ally: "factions" }[/** @type {string} */ (is)] ?? "" }));
     return {
       kinds: ORIGIN_KINDS.map((k) => ({ id: k, name: t(`Kind.${k}`), on: k === draft.kind })),
       starts: this.#examples.map((x) => ({ id: x.uuid, name: x.name })),
@@ -215,7 +230,7 @@ export class OriginSheet extends KeepsTyping(HandlebarsApplicationMixin(foundry.
       sections: sections.map((s) => ({ ...s, links: s.list ? linked(draft[/** @type {"attacks"|"factions"} */ (s.list)]) : [], hint: s.list ? t(`Drop.${s.list}`) : "" })),
       never: linked(draft.forbidden),
       others: ABILITIES.filter((a) => a.kind !== "track" && !draft.forbidden.includes(a.key) && !draft.grants.some((g) => g.link === a.key)),
-      page: draft.ref ? String(ref?.name ?? t("Gone")) : "",
+      page: draft.ref ? String(ref?.name ?? t("Missing")) : "",
     };
   }
 
@@ -302,6 +317,8 @@ export class OriginSheet extends KeepsTyping(HandlebarsApplicationMixin(foundry.
     const rated = ["investigativeAbility", "generalAbility"].includes(doc.type);
     if (forbids && rated) await this.#set({ forbidden: addLink(draft.forbidden, link) });
     else if (doc.type === ABILITY_ITEM && doc.system.kind === "attack") await this.#set({ attacks: addLink(draft.attacks, uuid) });
+    // an ability that is not printed is the one an Ancestry has of its own
+    else if (doc.type === "investigativeAbility" && draft.own && link === uuid) await this.#set({ own: { ...draft.own, link, name: String(doc.name) } });
     else if (doc.type === "investigativeAbility" && !draft.grants.some((g) => g.link === link)) await this.#set({ grants: [...draft.grants, { link, stands: "" }] });
     else if (doc.documentName === "JournalEntry") await this.#set({ factions: addLink(draft.factions, uuid) });
     else if (doc.documentName === "JournalEntryPage") await this.#set({ ref: uuid });
@@ -332,7 +349,7 @@ export class OriginSheet extends KeepsTyping(HandlebarsApplicationMixin(foundry.
     if (what === "name" || what === "note") await this.#set({ [what]: value });
     if (what === "armor" || what === "lifestyle") await this.#set({ [what]: whole(value) });
     if ((what === "social" || what === "forbidden") && value) await this.#set({ [what]: addLink(draft[what], value) });
-    if (what === "piece") await this.#set({ pieces: draft.pieces.map((p, i) => (i === int(a) ? { ...p, [b]: b === "cost" ? whole(value) : value } : p)) });
+    if (what === "piece") await this.#set({ pieces: draft.pieces.map((p, i) => (i === int(a) ? typedIn(p, b, value) : p)) });
     if (what === "grant") await this.#set({ grants: this.#granted(a, b, value) });
   }
 

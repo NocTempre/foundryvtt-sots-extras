@@ -70,7 +70,8 @@ import { LIFE_ACTIONS, lifeContext, listenLife } from "./lifestyle.mjs";
 import { factionLink, factionsFor } from "./factions.mjs";
 import { hasTag } from "../rules/fight-math.mjs";
 import { reload, toLoad } from "../rules/loading.mjs";
-import { giveOrigin, grantedBy, isOrigin, originOf, takeOrigin } from "./origin.mjs";
+import { changedInto, grantedBy, isOrigin, originOf, takeOrigin } from "./origin.mjs";
+import { dropOrigin } from "./origin-give.mjs";
 import { takeShown, takeToken } from "../rules/refresh.mjs";
 import { noteOf as pageNote, noteUnder, ownNote, refNote } from "./notes.mjs";
 import { copyOf, isAbilityItem, weaponOf } from "./ability-item.mjs";
@@ -115,8 +116,7 @@ export function abilitiesByKey(actor) {
  * @returns {(item: any, key: string) => string}
  */
 export function grantedColors(actor) {
-  const origin = originOf(actor);
-  const granted = grantedBy(origin?.system.kind === "ancestry" ? origin : null);
+  const granted = grantedBy([changedInto(actor), originOf(actor)].find((o) => o?.system.kind === "ancestry"));
   return (item, key) => (roleOf(item, MODULE_ID).corruption ? paletteColor("corruption") : granted(item, key) ? paletteColor("ancestry") : "");
 }
 
@@ -535,6 +535,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
     const sheet = actor.getFlag(MODULE_ID, SHEET) ?? {};
     // the hero's origin item, a copy of a Profession or Ancestry the GM keeps (origin.mjs)
     const originItem = originOf(actor);
+    const became = changedInto(actor);
     // what an Ancestry grants stays in its own group, its dots in the Ancestry's colour
     const grantedOf = grantedColors(actor);
     const grantedColor = (/** @type {any} */ r) => grantedOf(r.item, r.key);
@@ -549,7 +550,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
     const placedIn = /** @type {{group: string, printed: boolean, rows: any[]}[]} */ (groupAbilities(investigative, abilityGroups("investigative").map((g) => g.name)));
     // a hero with an Ancestry has a box for its own ability, empty until it is added or dropped in
     const ancestry = (originItem?.system.kind ?? sheet.origin) === "ancestry";
-    if (ancestry && placedIn.every((g) => g.printed)) placedIn.push({ group: t("Ancestry"), printed: false, rows: [] });
+    if ((ancestry || became) && placedIn.every((g) => g.printed)) placedIn.push({ group: t("Ancestry"), printed: false, rows: [] });
     const ranks = ranksNow(actor);
     const groups = placedIn.map((g) => ({
       ...g,
@@ -617,6 +618,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
         // an Ancestry stands where the Profession is printed (the playtest Ancestry rules); an origin item decides it once there is one
         origin: ancestry ? "ancestry" : "profession",
         originItem: originItem ? { id: originItem.id, name: String(originItem.name) } : null,
+        changed: became ? { id: became.id, name: String(became.name) } : null,
         adjectives: sheet.adjectives ?? "",
         learned: sheet.learned ?? "",
         best: read("best", sheet.best),
@@ -1139,8 +1141,8 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       return null;
     }
     if (isOrigin(item)) {
-      // an origin dropped anywhere on the sheet becomes the hero's, in place of any other
-      if (this.isEditable && /** @type {any} */ (item).parent?.uuid !== this.document.uuid) await giveOrigin(this.document, item);
+      // an origin dropped anywhere on the sheet becomes the hero's; an Ancestry asks how, once in play
+      if (this.isEditable && /** @type {any} */ (item).parent?.uuid !== this.document.uuid) await dropOrigin(this.document, item);
       return null;
     }
     const onTalent = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (event.target)?.closest?.("[data-talent-drop]"));
@@ -1293,8 +1295,8 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
   }
 
   /** @this {HeroSheet} */
-  static async #onOpenOrigin() {
-    await originOf(this.document)?.sheet?.render(true);
+  static async #onOpenOrigin(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    await /** @type {any} */ (this.document).items.get(target.closest("[data-origin]")?.getAttribute("data-origin") ?? "")?.sheet?.render(true);
   }
 
   /** The hero's true name is called on, once an adventure. */
@@ -1305,8 +1307,9 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
 
   /** Takes the origin item off; the typed Profession or Ancestry line stays. */
   /** @this {HeroSheet} */
-  static async #onRemoveOrigin() {
-    await takeOrigin(this.document);
+  static async #onRemoveOrigin(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    const item = /** @type {any} */ (this.document).items.get(target.closest("[data-origin]")?.getAttribute("data-origin") ?? "");
+    if (item) await takeOrigin(this.document, [item]);
   }
 
   /** @this {HeroSheet} */

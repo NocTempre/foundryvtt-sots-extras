@@ -55,6 +55,8 @@ test("origins: make an origin", async ({ gm }) => {
 test("origins: give it to a hero", async ({ gm }) => {
   await gm.evaluate(async () => {
     const { Actor, Item } = /** @type {any} */ (foundry).documents;
+    // a Profession of one's own takes its optional rule
+    await /** @type {any} */ (game).settings.set("sots-extras", "ownProfessions", true);
     await Item.create({ name: "Example origin", type: "sots-extras.origin", system: { kind: "profession" } });
     await Actor.create({ name: "Example hero", type: "pc" });
   });

@@ -106,6 +106,8 @@ export function registerSheets() {
       sotsTemporary: `modules/${MODULE_ID}/templates/temporary.hbs`,
       sotsTake: `modules/${MODULE_ID}/templates/take.hbs`,
       sotsSame: `modules/${MODULE_ID}/templates/same.hbs`,
+      sotsWalkRuns: `modules/${MODULE_ID}/templates/hero-walk-runs.hbs`,
+      sotsWalkGives: `modules/${MODULE_ID}/templates/hero-walk-gives.hbs`,
       sotsWalkPick: `modules/${MODULE_ID}/templates/hero-walk-pick.hbs`,
       sotsEntry: `modules/${MODULE_ID}/templates/hero-entry.hbs`,
       sotsCount: `modules/${MODULE_ID}/templates/hero-count.hbs`,

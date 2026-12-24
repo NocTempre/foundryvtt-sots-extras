@@ -109,6 +109,9 @@ test("a hero is made a step at a time beside its sheet", { tag: ["@core.11.3", "
     await expect(walk.locator("[name=who]")).toHaveCount(0);
     // three ways to start: a pregen and a template each open on their own list, and the one picked is told of below it
     await expect(walk.locator("[name=way]")).toHaveCount(3);
+    // the Ancestry stands first, and is Human while the optional rule is off
+    await expect(walk.locator("[name=ancestry]")).toBeDisabled();
+    await expect(walk.locator("[name=ancestry]")).toHaveValue("");
     await expect(walk.locator("[name=way][value=on]")).toBeChecked();
     await expect(walk.locator("[name=start]")).toHaveCount(0);
     await walk.locator("[name=way][value=template]").check();
@@ -153,6 +156,14 @@ test("a hero is made a step at a time beside its sheet", { tag: ["@core.11.3", "
     await expect(here.locator("li")).toHaveCount(1);
     await state(1, "empty");
     await expect(sheet.locator(".sots-walk-here .sots-origin")).toHaveCount(1);
+    // the sheet's own four are there from the start, each with its abilities below it; one's own come with the optional rule
+    await expect(here.locator("optgroup").first().locator("option")).toHaveText(["Sentinel", "Thief", "Sorcerer", "Warrior"]);
+    await expect(here.locator("option", { hasText: `${NAME} trade` })).toHaveCount(0);
+    await here.locator("[name=profession]").selectOption({ label: "Thief" });
+    await expect(sheet.locator(".sots-origin-item")).toContainText("Thief");
+    await expect(here.locator(".sots-walk-gives li")).toHaveCount(4);
+    await player.screenshot({ path: `${SHOTS}/1-printed.png` });
+    await gm.evaluate(() => /** @type {any} */ (game).settings.set("sots-extras", "ownProfessions", true));
     await here.locator("[name=profession]").selectOption({ label: `${NAME} trade` });
     await expect(sheet.locator(".sots-origin-item")).toContainText(`${NAME} trade`);
     await state(1, "done");
@@ -372,6 +383,7 @@ test("a hero is made a step at a time beside its sheet", { tag: ["@core.11.3", "
       if (before.scene) await g.scenes.get(before.scene)?.activate();
       for (const s of g.scenes.filter((/** @type {any} */ x) => x.name === name)) await s.delete();
       await g.settings.set("sots-extras", "rules", before.rules);
+      await g.settings.set("sots-extras", "ownProfessions", false);
     }, /** @type {const} */ ([made, was, SCENE]));
   }
 });

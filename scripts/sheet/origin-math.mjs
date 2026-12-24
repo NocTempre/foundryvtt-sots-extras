@@ -53,11 +53,11 @@ export function draftOf(name, system, isPrinted, nameOf) {
   };
 }
 
-/** What an origin item stores of a draft; an Ancestry's own ability stands first, once it has an item. */
+/** What an origin item stores of a draft; an Ancestry's own ability stands first, once it has an item, and a swap waits for both its abilities. */
 export function systemOf(/** @type {Draft} */ draft) {
   const all = [...(draft.own?.link ? [draft.own] : []), ...draft.grants.filter((g) => g.link)];
   const { kind, forbidden, attacks, factions, social, armor, lifestyle, note, ref } = draft;
-  return { kind, abilities: all.map((g) => g.link), stands: all.map((g) => g.stands), forbidden, attacks, factions, social, pieces: draft.pieces, armor, lifestyle, note, ref };
+  return { kind, abilities: all.map((g) => g.link), stands: all.map((g) => g.stands), forbidden, attacks, factions, social, pieces: draft.pieces.map((p) => ({ ...p, abilities: p.abilities.every(Boolean) ? p.abilities : [] })), armor, lifestyle, note, ref };
 }
 
 /**

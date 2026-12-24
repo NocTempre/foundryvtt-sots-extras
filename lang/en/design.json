@@ -1,15 +1,29 @@
 {
   "SOTS-EXTRAS": {
     "Design": {
-      "Title": { "ancestry": "Design an Ancestry", "profession": "Design a Profession" },
-      "Kind": { "ancestry": "Ancestry", "profession": "Profession" },
-      "New": { "ancestry": "New Ancestry", "profession": "New Profession" },
+      "Title": {
+        "ancestry": "Design an Ancestry",
+        "profession": "Design a Profession"
+      },
+      "Kind": {
+        "ancestry": "Ancestry",
+        "profession": "Profession"
+      },
+      "New": {
+        "ancestry": "New Ancestry",
+        "profession": "New Profession"
+      },
       "Name": "Name",
       "KindLabel": "Ancestry or Profession",
       "Start": "Start from…",
       "Rules": "The rules",
       "Read": "Read the article’s rules",
-      "Mark": { "ok": "Kept", "bad": "Not kept", "ask": "Ask the GM", "open": "Nothing yet" },
+      "Mark": {
+        "ok": "Kept",
+        "bad": "Not kept",
+        "ask": "Ask the GM",
+        "open": "Nothing yet"
+      },
       "Check": {
         "Own": "One ability of its own",
         "Printed": "Abilities from several professions",
@@ -58,15 +72,25 @@
         "faction": "Factions"
       },
       "Swap": "{taken} in place of {gone}",
-      "Offer": { "social": "{names}", "attack": "{names}", "forbid": "No {names}", "faction": "{names}" },
-      "Drop": { "attacks": "Drop an attack here for a natural weapon.", "factions": "Drop a faction’s journal entry here." },
+      "Offer": {
+        "social": "{names}",
+        "attack": "{names}",
+        "forbid": "No {names}",
+        "faction": "{names}"
+      },
+      "Drop": {
+        "attacks": "Drop an attack here for a natural weapon.",
+        "factions": "Drop a faction’s journal entry here."
+      },
       "Cost": "points",
       "Points": "{n} points:",
       "Limits": "Numbers and limits",
       "Never": "Its heroes may not have",
       "Remove": "Remove {name}",
       "RemovePiece": "Remove this piece",
-      "Gone": "(missing)",
+      "Missing": "(missing)",
+      "Given": "In place of",
+      "Taken": "this one",
       "Refused": "{name} has no place on an Ancestry or a Profession.",
       "Shelf": "Pieces of the others",
       "NoShelf": "Import the articles about heroes who are not human, or the high fantasy one, and their pieces stand here to borrow. Until then, add your own.",
@@ -85,6 +109,23 @@
       "Saved": "{name} is saved.",
       "Unsaved": "{name} has changes that are not saved.",
       "DontSave": "Close without saving"
+    },
+    "Give": {
+      "Title": "Give an Ancestry",
+      "Give": "Give it",
+      "Who": "{name}, {trade}",
+      "Way": {
+        "begin": "Begin with it",
+        "play": "Changed in play"
+      },
+      "Begin": "A new hero: it takes the place of the Profession.",
+      "Play": "{name} stays {trade}. {own} opens on the sheet, and points may move.",
+      "PlayNone": "{own} opens on {name}’s sheet, and points may move.",
+      "Move": "Move Investigative ranks",
+      "Left": "{n} left to place",
+      "Over": "{n} too many",
+      "Ranks": "Ranks of {name}",
+      "Barred": "not allowed, place its {n}"
     }
   }
 }

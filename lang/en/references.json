@@ -93,7 +93,13 @@
     },
     "Walk": {
       "NoHero": "No hero of yours here yet: ask the GM to make one.",
-      "Zero": "Choose how to start",
+      "Zero": "Choose a starting point",
+      "Human": "Human",
+      "Quick": "Quick start",
+      "Design": "Design a new one",
+      "Own": "Your own",
+      "Printed": "On the character sheet",
+      "InPlace": "{name} stands in place of a Profession.",
       "NoReady": "No pregens or templates here yet: import a book that has some.",
       "Copied": "{name}, copied. This hero is ready to play.",
       "Copy": {
@@ -151,13 +157,14 @@
       "Next": "Next",
       "Done": "Done",
       "Way": {
-        "pregen": "Copy a pregen",
-        "template": "Start with a template",
-        "on": "Continue to step 1"
+        "pregen": "Copy a ready-made hero",
+        "template": "Fill in a template",
+        "on": "Start a new hero"
       },
       "WayHint": {
-        "pregen": "ready to play, skips the steps",
-        "template": "filled in, yours to change"
+        "pregen": "Everything filled in",
+        "template": "The rest is yours",
+        "on": "Go by the steps"
       },
       "WayDoes": {
         "pregen": "Copy",

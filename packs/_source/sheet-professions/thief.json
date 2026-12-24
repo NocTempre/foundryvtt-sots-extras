@@ -1,0 +1,23 @@
+{
+  "_id": "HW9gpJou1YMLlBgX",
+  "_key": "!items!HW9gpJou1YMLlBgX",
+  "img": "icons/svg/item-bag.svg",
+  "sort": 200,
+  "name": "Thief",
+  "type": "sots-extras.origin",
+  "system": {
+    "kind": "profession",
+    "abilities": [
+      "citys-secrets",
+      "ridiculous-luck",
+      "scurrilous-rumors",
+      "skulduggery"
+    ]
+  },
+  "flags": {
+    "sots-extras": {
+      "key": "thief",
+      "group": "Thief"
+    }
+  }
+}

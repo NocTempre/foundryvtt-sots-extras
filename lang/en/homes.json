@@ -101,6 +101,7 @@
       "Missing": "(missing)",
       "Open": "Open origin",
       "Remove": "Take the origin off",
+      "Changed": "Changed in play",
       "DropHint": "Drop an origin item here, or type"
     }
   }

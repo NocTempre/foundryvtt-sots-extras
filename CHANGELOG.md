@@ -12,14 +12,11 @@ What you changed yourself stays, and the importer lists it with the book's
 value beside it. Colours and icons you had changed among the rules values are
 set in the Style window now.
 
-If you imported the core book before, first delete three things it brought: the
-compendium *Plot hooks* and the journals *The city* and *The world*. Their
-entries have new places, and the old ones would stay beside the new. Copy out
-anything you wrote there.
-
-To take out a book that an earlier version imported, tick the box beside each
-kind of thing yourself: the window can say of entries nobody touched that they
-changed since the import.
+If you imported the core book before, take it out first: press **Take this book
+out** in the import window, then import it again. Otherwise its old plot hooks
+and some pages on the city and the world stay beside the new ones. In the
+middle of its adventure, delete only the compendium *Plot hooks* and the
+journals *The city* and *The world* instead, and your scenes stay as they are.
 
 **Books and articles**
 
@@ -89,6 +86,8 @@ changed since the import.
 - What you type in a scene's settings is kept when something else changes the
   scene before you save.
 - Long choices and buttons in GM grants are no longer cut short.
+- Taking a book out tells what you have worked on from what a new version of the
+  module added, so what nobody touched goes with its book.
 
 No book text or art is included: what the importer reads comes from your own
 copy and stays in your world.

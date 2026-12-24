@@ -2,7 +2,7 @@
   "SOTS-EXTRAS": {
     "TakeOut": {
       "Title": "Take out {book}",
-      "Intro": "Ticked things are deleted for good; importing the book again makes them anew. What you have worked on is not ticked.",
+      "Intro": "Ticked things are deleted for good; importing again makes them anew. What you have worked on is not ticked.",
       "Rules": "Its rules values (those you changed yourself stay)",
       "All": "All of these",
       "Count": "({n})",
@@ -19,7 +19,8 @@
         "tables": "Roll tables",
         "clues": "Clues",
         "people": "Foes and other people",
-        "abilities": "Foes' special abilities",
+        "origins": "Professions and Ancestries",
+        "abilities": "Abilities, Talents and foes' specials",
         "gear": "Gear"
       },
       "Why": {

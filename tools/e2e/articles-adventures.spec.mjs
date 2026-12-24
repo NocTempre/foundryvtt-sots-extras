@@ -6,7 +6,7 @@
  * make-adventure). Nothing of an article stands here, only its key.
  */
 import { expect, test } from "./fixtures.mjs";
-import { cleanup } from "./lf.mjs";
+import { cleanup, takeOut } from "./lf.mjs";
 import { clearSite } from "./site.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
@@ -96,6 +96,11 @@ test("the online articles' adventures come in as scenes, clues, foes and people"
 
     await importArticles(gm, (name) => info.outputPath(`again-${name}`));
     expect(await held(gm), "a second import makes nothing twice").toEqual(first);
+
+    // the GM takes them out, once Foundry has drawn the scene in view
+    await gm.waitForFunction(() => !(/** @type {any} */ (globalThis).canvas.loading));
+    await takeOut(gm, SITE, (name) => info.outputPath(name));
+    expect(await held(gm)).toEqual({ adventures: [], ids: [] });
   } finally {
     await gm.evaluate(async (was) => {
       /** @type {any} */ (foundry).applications.instances.get("sots-extras-importer")?.close();

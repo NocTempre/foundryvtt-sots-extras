@@ -39,7 +39,12 @@ const held = (/** @type {Page} */ gm) =>
         strangers: clues.flatMap((/** @type {any} */ c) => [...(c.system.meant ?? [])]).filter((/** @type {string} */ x) => !heroes.some((/** @type {any} */ h) => h.id === x)).length,
         costs: clues.filter((/** @type {any} */ c) => [c.system.costs?.health, c.system.costs?.morale].some(Boolean)).length,
         asks: scenes.filter((/** @type {any} */ s) => Object.values(flag(s).start ?? {}).length).map((/** @type {any} */ s) => flag(s).n),
+        // who stands in each scene: the book's people, and how many of its foes
         cast: scenes.flatMap((/** @type {any} */ s) => peopleIn(s).filter((/** @type {any} */ x) => x.actor.getFlag("sots-extras", "npc"))).length,
+        foes: scenes.map((/** @type {any} */ s) => peopleIn(s).filter((/** @type {any} */ x) => !x.actor.getFlag("sots-extras", "npc")).length),
+        shown: scenes.flatMap((/** @type {any} */ s) => peopleIn(s, false)).length,
+        twice: scenes.flatMap((/** @type {any} */ s) => peopleIn(s).filter((/** @type {any} */ x) => x.tokens.length > 1)).length,
+        most: Math.max(...scenes.flatMap((/** @type {any} */ s) => peopleIn(s).map((/** @type {any} */ x) => x.many))),
         fights: g.combats.filter((/** @type {any} */ c) => ours(c) && flag(g.scenes.get(c.scene?.id))?.journal === j.id).length,
         handouts: j.pages.filter((/** @type {any} */ p) => p.getFlag("sots-extras", "handout")).length,
         hidden: j.ownership.default === 0,
@@ -48,6 +53,11 @@ const held = (/** @type {Page} */ gm) =>
     return {
       adventures,
       foes: actors.filter((/** @type {any} */ a) => a.type === "npc" && !a.getFlag("sots-extras", "npc")).length,
+      // named here, printed in the core book; and one with a second shape
+      blank: actors.filter((/** @type {any} */ a) => a.getFlag("sots-extras", "standIn")).length,
+      shapes: actors.filter((/** @type {any} */ a) => Object.keys(a.getFlag("sots-extras", "foe")?.forms ?? {}).length).length,
+      // no Threshold: nobody has filled it in
+      bare: actors.filter((/** @type {any} */ a) => a.type === "npc" && !a.getFlag("sots-extras", "npc") && !a.system.stats.hitThreshold).length,
       people: actors.filter((/** @type {any} */ a) => a.getFlag("sots-extras", "npc")).length,
       heroes: heroes.length,
       pictured: heroes.filter((/** @type {any} */ a) => a.img.includes(`${id}-art`)).length,
@@ -64,6 +74,7 @@ test("Brought to Light brings four adventures, each on its own, and leaves with 
   test.setTimeout(1_800_000);
   fs.mkdirSync(SHOTS, { recursive: true });
   const was = await gm.evaluate(() => Object.fromEntries(["stage", "art", "themeArt", "rules"].map((k) => [k, /** @type {any} */ (game).settings.get("sots-extras", k)])));
+  const core = await gm.evaluate(() => /** @type {any} */ (game).packs.has("world.sots-core-foes"));
   try {
     await importBook(gm, BOOK);
     const first = await held(gm);
@@ -75,12 +86,46 @@ test("Brought to Light brings four adventures, each on its own, and leaves with 
       expect(first.adventures.map((/** @type {any} */ a) => a.loose)).toEqual([[], [], [], []]);
       expect(first.adventures.every((/** @type {any} */ a) => a.hidden && !a.adrift)).toBe(true);
       expect([first.foes, first.people, first.heroes, first.pictured, first.gear, first.turners]).toEqual([30, 4, 24, 24, 2, 2]);
+      expect(first.shapes).toBe(1);
+      // with the core book imported, the foe only it prints comes filled in
+      expect([first.blank, first.bare]).toEqual(core ? [0, 0] : [1, 1]);
     });
 
     await test.step("clues meant for a hero, their costs, and the opening questions", () => {
       expect(first.adventures.map((/** @type {any} */ a) => [a.meant, a.strangers, a.costs])).toEqual([[0, 0, 0], [0, 0, 1], [0, 0, 0], [24, 0, 1]]);
       expect(first.adventures.map((/** @type {any} */ a) => a.asks)).toEqual([[0, 1], [0], [0], [0]]);
+    });
+
+    await test.step("everyone stands in their scene, one card each, and the players see none of them yet", () => {
       expect(first.adventures.map((/** @type {any} */ a) => a.cast)).toEqual([0, 0, 4, 0]);
+      expect(first.adventures.map((/** @type {any} */ a) => a.foes)).toEqual([[0, 1, 0, 3, 0, 4, 2], [0, 0, 0, 0, 2], [0, 0, 0, 0, 0, 2, 0, 0, 3, 4, 0], [0, 0, 0, 2, 0, 2, 2]]);
+      expect(first.adventures.map((/** @type {any} */ a) => [a.shown, a.twice])).toEqual([[0, 0], [0, 0], [0, 0], [0, 0]]);
+      expect(first.adventures[0].most).toBe(24);
+    });
+
+    await test.step("the foe with a second shape turns to it and back", async () => {
+      const at = await gm.evaluate(async (id) => {
+        const { formsOf, turnTo } = await import(new URL("/modules/sots-extras/scripts/rules/foe-forms.mjs", location.href).href);
+        const foe = /** @type {any} */ (game).actors.find((/** @type {any} */ a) => a.getFlag("sots-extras", "import")?.book === id && formsOf(a).length);
+        const now = () => ({ health: foe.system.resources.health.max, morale: foe.system.resources.morale.max, specials: foe.items.filter((/** @type {any} */ i) => i.system.kind === "special").length });
+        const seen = [now()];
+        await turnTo(foe);
+        seen.push(now());
+        await turnTo(foe);
+        return { uuid: foe.uuid, named: formsOf(foe).every((/** @type {any} */ f) => f.name), seen: [...seen, now()] };
+      }, BOOK.id);
+      const [whole, turned, back] = at.seen;
+      expect([at.named, back]).toEqual([true, whole]);
+      expect([turned.health < whole.health, turned.morale < whole.morale, Number(turned.specials) - Number(whole.specials)]).toEqual([true, true, 2]);
+      const open = (/** @type {boolean} */ on) => gm.evaluate(async ([uuid, show]) => {
+        const { sheet: own } = /** @type {any} */ (await /** @type {any} */ (foundry).utils.fromUuid(uuid));
+        await (show ? own.render({ force: true }) : own.close());
+      }, /** @type {const} */ ([at.uuid, on]));
+      await open(true);
+      const sheet = gm.locator(`[id*="${at.uuid.split(".").pop()}"]`).first();
+      await expect(sheet).toBeVisible();
+      await sheet.screenshot({ path: `${SHOTS}/two-shapes.png` });
+      await open(false);
     });
 
     await test.step("each adventure runs on the scene screen", async () => {

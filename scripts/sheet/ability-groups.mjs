@@ -97,10 +97,11 @@ export const groupOf = (item) => (item.type === "generalAbility" ? "General" : S
 
 /**
  * A group's colour by its name (an ability's `system.categoryId`), or "" when
- * the table gives it none: the hero sheet sets it as a CSS variable.
+ * the table gives it none: the hero sheet sets it as a CSS variable. A group
+ * the table does not have, an Ancestry's or one made up, has the Ancestry's.
  * @param {string} name
  */
-export const groupColor = (name) => abilityGroups().find((g) => g.name === name)?.color ?? "";
+export const groupColor = (name) => abilityGroups().find((g) => g.name === name)?.color ?? (name && name !== "General" ? paletteColor("ancestry") : "");
 
 /**
  * The colour of an ability's points: Corruption has one of its own, every other its group's.

@@ -26,7 +26,7 @@ before a mockup or a change to a screen, and build from the shared parts below.
 
 | To show | Use | How |
 | --- | --- | --- |
-| The points of a pool | Pips: `pipsHtml` in `scripts/sheet/pips.mjs`, `.sots-pip` | Never a bar. Filled is there, dashed is about to be spent, a dot is spent, an empty ring is room to grow. One size on a screen, ten to a line, the count beside a longer row |
+| The points of a pool | Pips: `pipsHtml` in `scripts/sheet/pips.mjs`, `.sots-pip` | Never a bar. Filled is there, dashed is about to be spent, a dot is spent, an empty ring is room to grow. One size on a screen, ten to a line, five where a column is too narrow for ten, the count beside a row of more than ten |
 | Health and Morale | `.sots-tpip` on a sheet, `.sots-bubble` on a card, with `data-shades` and `data-band`; `trackColor` in `scripts/sheet/foe-card.mjs` for a lone number | Bright at the top, darker in each band below |
 | A pool as one number, on a small card | The round token, `.sots-coin` | A flat circle with the number on it: no rim, shine, shadow or oval. What cannot be spent, such as Alertness, is a plain +1 or −1 |
 | Points to spend, a foe's included | The stack: `stackHtml` in `scripts/sheet/stack.mjs`, `pointsRow` on a board; the party's own in `scripts/sheet/refresh-stack.mjs` | Wherever a window shows or asks for points, in that pool's colour; a number box may stand beside it (`stackField` in `scripts/sheet/board-parts.mjs`), never in its place. + and − change the pile, a click on the pile rolls |

@@ -374,20 +374,25 @@
   font: 600 var(--sots-extras-text-14)/1.15 var(--sots-extras-serif);
 }
 
+/* the GM's crosshair, a ward and what is in effect: a line of their own under the face */
+.sots-extras.sots-carousel .sots-range-extras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--sots-extras-space-3);
+  justify-content: center;
+  align-items: center;
+  margin-top: var(--sots-extras-space-4);
+}
+
 .sots-extras.sots-carousel .sots-range-unit .sots-carousel-ward {
-  position: absolute;
-  top: 0;
-  left: 0;
   padding: 0 var(--sots-extras-space-3);
   border-radius: var(--sots-extras-corner-8);
   background: var(--sots-extras-night);
 }
 
 .sots-extras.sots-carousel .sots-range-effects {
-  position: absolute;
-  top: -0.125rem;
-  right: 0;
   display: flex;
+  padding-left: var(--sots-extras-space-4);
 }
 
 .sots-extras.sots-carousel .sots-range-effects img {
@@ -400,26 +405,23 @@
   background: var(--sots-extras-night);
 }
 
-/* the GM's crosshair, on the coin's edge, while the pointer or the keys are on it or it is aimed at */
 .sots-extras.sots-carousel .sots-range-coin .sots-carousel-target {
-  position: absolute;
-  z-index: 1;
-  top: 1.5rem;
-  left: 0;
-  width: 1.5rem;
-  height: 1.5rem;
+  width: 1.375rem;
+  height: 1.375rem;
   margin: 0;
+  border-color: var(--sots-extras-c-ink);
   border-radius: 50%;
-  opacity: 0;
+  background: var(--sots-extras-c-card-field);
+  color: var(--sots-extras-c-ink);
 }
 
-.sots-extras.sots-carousel .sots-range-coin:hover .sots-carousel-target,
-.sots-extras.sots-carousel .sots-range-coin:focus-within .sots-carousel-target,
-.sots-extras.sots-carousel .sots-range-coin.is-targeted .sots-carousel-target {
-  opacity: 1;
+.sots-extras.sots-carousel .sots-range-coin .sots-carousel-target:hover,
+.sots-extras.sots-carousel .sots-range-coin .sots-carousel-target[aria-pressed="true"] {
+  background: var(--sots-extras-c-ink);
+  color: var(--sots-extras-c-cream);
 }
 
-/* a group: its coins overlap, and the link sits where they do */
+/* a group: its coins overlap, and the link stands by its name */
 .sots-extras.sots-carousel .sots-range-unit {
   text-align: center;
 }
@@ -438,12 +440,17 @@
   width: 2.625rem;
 }
 
+.sots-extras.sots-carousel .sots-range-group {
+  display: flex;
+  gap: var(--sots-extras-space-4);
+  justify-content: center;
+  align-items: center;
+  margin-top: var(--sots-extras-space-2);
+}
+
 .sots-extras.sots-carousel .sots-range-link {
-  position: absolute;
-  z-index: 2;
-  top: 2rem;
-  left: 50%;
   display: grid;
+  flex: none;
   place-items: center;
   width: 1.5rem;
   height: 1.5rem;
@@ -455,7 +462,6 @@
   background: var(--sots-extras-c-card-field);
   color: var(--sots-extras-c-ink);
   font-size: var(--sots-extras-text-11);
-  translate: -50% 0;
 }
 
 .sots-extras.sots-carousel .sots-opening-page button:where(:not(.sots-stack *)) {
@@ -480,10 +486,6 @@
   outline: 2px solid var(--sots-extras-focus, var(--sots-extras-c-focus));
   outline-offset: 1px;
   box-shadow: none;
-}
-
-.sots-extras.sots-carousel .is-big .sots-range-link {
-  top: 2.5rem;
 }
 
 .sots-extras.sots-carousel .is-locked .sots-range-link {

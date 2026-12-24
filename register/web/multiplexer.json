@@ -5,6 +5,7 @@
  "articles":{
   "article1":{
    "post":2469,
+   "journal":true,
    "shape":"gxwtlx",
    "foes":[
     {
@@ -50,6 +51,7 @@
   },
   "article2":{
    "post":2477,
+   "journal":true,
    "shape":"13eiix4",
    "foes":[
     {
@@ -82,6 +84,7 @@
   },
   "article3":{
    "post":2530,
+   "journal":true,
    "shape":"1b5oi19",
    "foes":[
     {
@@ -187,6 +190,7 @@
   },
   "article4":{
    "post":2541,
+   "journal":true,
    "shape":"1oduohq",
    "foes":[
     {
@@ -255,6 +259,7 @@
   },
   "article5":{
    "post":2551,
+   "journal":true,
    "shape":"1xevrrj",
    "foes":[
     {
@@ -294,6 +299,7 @@
   },
   "article6":{
    "post":2553,
+   "journal":true,
    "shape":"897gfc",
    "foes":[
     {
@@ -357,6 +363,7 @@
   },
   "article7":{
    "post":2556,
+   "journal":true,
    "shape":"1ayix86",
    "foes":[
     {
@@ -434,6 +441,7 @@
   },
   "article8":{
    "post":2561,
+   "journal":true,
    "shape":"17oqtl",
    "foes":[
     {
@@ -485,6 +493,7 @@
   },
   "article9":{
    "post":2567,
+   "journal":true,
    "shape":"ugvs6q",
    "foes":[
     {

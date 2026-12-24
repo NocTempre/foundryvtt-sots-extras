@@ -29,9 +29,9 @@
   display: flex;
   gap: 0.375rem;
   align-items: flex-end;
-  color: #f3ece0;
+  color: var(--sots-extras-c-on-night);
   font-family: var(--sots-extras-serif);
-  text-shadow: 0 0 3px #000, 0 1px 2px #000;
+  text-shadow: 0 0 3px var(--sots-extras-c-shadow-text), 0 1px 2px var(--sots-extras-c-shadow-text);
   pointer-events: none;
 }
 
@@ -115,7 +115,7 @@
 .sots-extras.sots-refresh-panel .is-asking {
   margin: -0.5rem -0.5rem 0;
   padding: 0.5rem;
-  background: color-mix(in srgb, var(--sots-extras-c-turn, #ffd23f) 40%, white);
+  background: color-mix(in srgb, var(--sots-extras-c-turn) 40%, white);
 }
 
 .sots-extras.sots-refresh-panel h3 {

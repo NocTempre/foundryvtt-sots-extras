@@ -41,6 +41,7 @@
   ],
   "styles": [
     "styles/fonts.css",
+    "styles/values.css",
     "styles/sots-extras.css",
     "styles/frame.css",
     "styles/sheet.css",

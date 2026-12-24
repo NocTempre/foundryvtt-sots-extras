@@ -5,9 +5,9 @@
  * when the page runs long and a drag corner to size it.
  */
 .sots-extras.sots-frame {
-  --sots-extras-head: var(--sots-extras-c-ink, #6c1f17);
+  --sots-extras-head: var(--sots-extras-c-ink);
   --sots-extras-head-soft: color-mix(in srgb, var(--sots-extras-head) 85%, white);
-  --sots-extras-banner: #1d252c;
+  --sots-extras-banner: var(--sots-extras-c-bar);
 
   border: 2px solid var(--sots-extras-banner);
 }

@@ -13,7 +13,7 @@
 .sots-extras.sots-scene-beats .sots-scene-beat {
   margin-bottom: 6px;
   padding-bottom: 4px;
-  border-bottom: 1px solid var(--sots-extras-rule, color-mix(in srgb, var(--sots-extras-c-ink, #6c1f17) 22%, transparent));
+  border-bottom: 1px solid var(--sots-extras-rule, color-mix(in srgb, var(--sots-extras-c-ink) 22%, transparent));
 }
 
 .sots-extras.sots-scene-beats .sots-scene-beat button {
@@ -30,7 +30,7 @@
   width: 8px;
   cursor: col-resize;
   touch-action: none;
-  background: linear-gradient(90deg, transparent calc(50% - 0.5px), color-mix(in srgb, var(--sots-extras-ink, var(--sots-extras-c-ink, #6c1f17)) 30%, transparent) calc(50% - 0.5px) calc(50% + 0.5px), transparent calc(50% + 0.5px));
+  background: linear-gradient(90deg, transparent calc(50% - 0.5px), color-mix(in srgb, var(--sots-extras-ink, var(--sots-extras-c-ink)) 30%, transparent) calc(50% - 0.5px) calc(50% + 0.5px), transparent calc(50% + 0.5px));
   transition: background-color 0.12s;
 }
 
@@ -39,14 +39,14 @@
   width: auto;
   height: 8px;
   cursor: row-resize;
-  background: linear-gradient(180deg, transparent calc(50% - 0.5px), color-mix(in srgb, var(--sots-extras-ink, var(--sots-extras-c-ink, #6c1f17)) 30%, transparent) calc(50% - 0.5px) calc(50% + 0.5px), transparent calc(50% + 0.5px));
+  background: linear-gradient(180deg, transparent calc(50% - 0.5px), color-mix(in srgb, var(--sots-extras-ink, var(--sots-extras-c-ink)) 30%, transparent) calc(50% - 0.5px) calc(50% + 0.5px), transparent calc(50% + 0.5px));
 }
 
 .sots-extras .sots-divider:hover,
 .sots-extras .sots-divider:focus-visible,
 .sots-extras .sots-divider.is-dragging {
   outline: none;
-  background: color-mix(in srgb, var(--sots-extras-ink, var(--sots-extras-c-ink, #6c1f17)) 60%, transparent);
+  background: color-mix(in srgb, var(--sots-extras-ink, var(--sots-extras-c-ink)) 60%, transparent);
 }
 
 /* The importer's review: its columns and height follow its bars. One step

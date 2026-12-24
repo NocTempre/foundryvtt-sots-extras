@@ -171,7 +171,7 @@
   border: 0;
   border-radius: 2px;
   background: var(--sots-extras-live);
-  color: #2b1a14;
+  color: var(--sots-extras-c-text);
   font: 600 0.8125rem/1.4 var(--sots-extras-serif);
   white-space: nowrap;
 }
@@ -244,8 +244,8 @@
   width: 32rem;
   max-width: 100%;
   opacity: 1;
-  background: #f0e7d9;
-  color: #2b1a14;
+  background: var(--sots-extras-c-card);
+  color: var(--sots-extras-c-text);
   box-shadow: 0 0.5rem 2rem var(--sots-extras-shadow);
   cursor: default;
 }
@@ -282,7 +282,7 @@
   align-items: baseline;
   margin: 0;
   border: 0;
-  color: var(--sots-extras-c-hero, #6d8139);
+  color: var(--sots-extras-c-hero);
 }
 
 .sots-extras.sots-carousel .is-foe .sots-carousel-sheet h3 {
@@ -311,7 +311,7 @@
 
 .sots-extras.sots-carousel .sots-carousel-sheet p > b {
   min-width: 4.25rem;
-  color: var(--sots-extras-c-ink, #6c1f17);
+  color: var(--sots-extras-c-ink);
 }
 
 /* what they can do wraps beside its label */
@@ -331,8 +331,8 @@
 
 /* the tracks, and beside them the sheet's box of Thresholds, Armor and Grit */
 .sots-extras.sots-carousel .sots-carousel-vitals {
-  --sots-extras-ink: var(--sots-extras-c-ink, #6c1f17);
-  --sots-extras-text: #2b1a14;
+  --sots-extras-ink: var(--sots-extras-c-ink);
+  --sots-extras-text: var(--sots-extras-c-text);
 
   display: grid;
   grid-template-columns: minmax(0, 1fr) 6.75rem;
@@ -355,32 +355,32 @@
   min-height: 0;
   margin: 0;
   padding: 0.1875rem 0.5625rem;
-  border: 1px solid color-mix(in srgb, var(--sots-extras-c-ink, #6c1f17) 35%, transparent);
+  border: 1px solid color-mix(in srgb, var(--sots-extras-c-ink) 35%, transparent);
   border-radius: 2px;
-  background: #fbf6ec;
-  color: #2b1a14;
+  background: var(--sots-extras-c-card-field);
+  color: var(--sots-extras-c-text);
   font: 600 0.9375rem/1.3 var(--sots-extras-serif);
 }
 
 .sots-extras.sots-carousel .sots-carousel-sheet button:where(:not(.sots-stack *)):hover {
-  border-color: var(--sots-extras-c-ink, #6c1f17);
-  background: #e4d8c6;
+  border-color: var(--sots-extras-c-ink);
+  background: var(--sots-extras-c-card-hover);
 }
 
 .sots-extras.sots-carousel .sots-carousel-sheet .sots-screen-go {
-  border-color: var(--sots-extras-c-ink, #6c1f17);
-  background: var(--sots-extras-c-ink, #6c1f17);
-  color: #f8f1e4;
+  border-color: var(--sots-extras-c-ink);
+  background: var(--sots-extras-c-ink);
+  color: var(--sots-extras-c-cream);
 }
 
 .sots-extras.sots-carousel .sots-carousel-sheet .sots-screen-go:hover {
-  background: #8c3a30;
+  background: var(--sots-extras-c-ink-hover);
 }
 
 .sots-extras.sots-carousel .sots-carousel-sheet button:focus-visible,
 .sots-extras.sots-carousel .sots-carousel-in:focus-visible,
 .sots-extras.sots-carousel .sots-carousel-turn:focus-visible {
-  outline: 2px solid var(--sots-extras-focus, #b0650a);
+  outline: 2px solid var(--sots-extras-focus, var(--sots-extras-c-focus));
   outline-offset: 1px;
   box-shadow: none;
 }
@@ -407,7 +407,7 @@
 }
 
 .sots-extras.sots-carousel .sots-carousel-vitals .sots-statbox output {
-  background: #f8f1e4;
+  background: var(--sots-extras-c-field);
   color: var(--sots-extras-text);
   font-weight: 700;
   line-height: 1.25rem;
@@ -425,10 +425,10 @@
   max-width: 100%;
   height: 1.25rem;
   padding: 0 0.25rem;
-  border: 1px solid var(--sots-extras-c-ink, #6c1f17);
+  border: 1px solid var(--sots-extras-c-ink);
   border-radius: 2px;
-  background: #f8f1e4;
-  color: #2b1a14;
+  background: var(--sots-extras-c-field);
+  color: var(--sots-extras-c-text);
   font-size: 0.75rem;
   line-height: 1.125rem;
 }
@@ -438,7 +438,7 @@
 }
 
 .sots-extras.sots-carousel .sots-carousel-ward {
-  color: var(--sots-extras-c-uses, #6fd8ee);
+  color: var(--sots-extras-c-uses);
   font-size: 0.75rem;
   text-shadow: 0 1px 4px var(--sots-extras-night);
 }

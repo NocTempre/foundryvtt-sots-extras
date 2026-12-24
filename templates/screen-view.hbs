@@ -7,14 +7,19 @@
 {{#if board}}
 {{> "modules/sots-extras/templates/screen-board.hbs"}}
 {{else if map}}
-<section class="sots-screen-map is-{{map.kind}}" aria-label="{{localize "SOTS-EXTRAS.Screen.Map"}}">
-  {{#if map.picture}}
+<section class="sots-screen-map is-{{map.kind}}" {{#if isGM}}data-rooms-of="{{#if map.rooms}}{{map.rooms.scene}}{{else}}{{map.addTo}}{{/if}}"{{/if}} aria-label="{{localize "SOTS-EXTRAS.Screen.Map"}}">
+  {{#if (or map.drawn map.addTo)}}
   <div class="sots-screen-mapkind" role="group">
+    {{#if map.drawn}}
     <button type="button" data-action="mapKind" data-kind="picture" aria-pressed="{{#if (eq map.kind "picture")}}true{{else}}false{{/if}}">{{localize "SOTS-EXTRAS.Picture.Show"}}</button>
     <button type="button" data-action="mapKind" data-kind="graph" aria-pressed="{{#if (eq map.kind "graph")}}true{{else}}false{{/if}}">{{localize "SOTS-EXTRAS.Picture.Scenes"}}</button>
+    {{/if}}
+    {{#if map.addTo}}<button type="button" data-room-do="add"><i class="fa-solid fa-plus"></i> {{localize "SOTS-EXTRAS.Rooms.Make"}}</button>{{/if}}
   </div>
   {{/if}}
   {{#if (eq map.kind "picture")}}
+  <div class="sots-screen-rooms {{#unless map.picture}}is-bare{{/unless}} {{#if map.rooms.edit}}is-editing{{/if}}">
+  {{#if map.picture}}
   <div class="sots-screen-picture">
     <div class="sots-screen-picture-frame">
     <img src="{{map.picture.src}}" alt="{{map.scene}}">
@@ -25,7 +30,17 @@
     <span class="sots-screen-spot is-found" data-clue="{{clue}}" style="left: {{x}}%; top: {{y}}%; width: {{w}}%; height: {{h}}%" data-tooltip="{{localize "SOTS-EXTRAS.Picture.Found" clue=label}}"></span>
     {{/if}}
     {{/each}}
+    {{#if map.rooms}}
+    <svg class="sots-room-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">{{#each map.rooms.lines}}<line x1="{{x1}}" y1="{{y1}}" x2="{{x2}}" y2="{{y2}}" {{#unless plain}}class="is-secret"{{/unless}} />{{/each}}</svg>
+    {{#each map.rooms.pins}}
+    {{#if @root.isGM}}<button type="button" class="sots-room-pin {{#if here}}is-here{{/if}} {{#unless shown}}is-secret{{/unless}}" data-room="{{id}}" data-room-do="look" style="left: {{x}}%; top: {{y}}%" data-tooltip="{{title}}" aria-label="{{title}}">{{n}}</button>
+    {{else}}<span class="sots-room-pin {{#if here}}is-here{{/if}}" style="left: {{x}}%; top: {{y}}%" data-tooltip="{{title}}">{{n}}</span>{{/if}}
+    {{/each}}
+    {{/if}}
     </div>
+  </div>
+  {{/if}}
+  {{#if map.rooms}}{{> "modules/sots-extras/templates/screen-rooms.hbs"}}{{/if}}
   </div>
   {{/if}}
   {{#if (eq map.kind "graph")}}<div class="sots-screen-graph">{{{map.svg}}}</div>{{/if}}

@@ -60,12 +60,14 @@ test("a table to roll on is Foundry's own, and a second import leaves what the G
       const rows = (/** @type {string} */ said) => [{ key: "r1", from: 1, html: `<p>${said} one</p>` }, { key: "r2", from: 2, to: 5, html: `<p>${said} two</p>` }, { key: "r3", from: 6, html: `<p>${said} three</p>` }];
       const table = await writeTable({ id: book }, "t1", { name: "Perils", rows: rows("first") }, new Keeper());
       const drawn = await table.draw({ displayChat: false, roll: await new /** @type {any} */ (foundry).dice.Roll("5").evaluate() });
+      // read now: the second import changes the same rows
+      const drew = drawn.results.map((/** @type {any} */ r) => r.description);
       const [one, , three] = table.results.contents;
       await one.update({ description: "<p>by hand</p>" });
       await three.delete();
       const keeper = new Keeper();
       const same = await writeTable({ id: book }, "t1", { name: "Perils", rows: rows("second") }, keeper);
-      return { formula: table.formula, drew: drawn.results.map((/** @type {any} */ r) => r.description), same: same === table, left: table.results.contents.map((/** @type {any} */ r) => r.description), kept: keeper.kept.length };
+      return { formula: table.formula, drew, same: same === table, left: table.results.contents.map((/** @type {any} */ r) => r.description), kept: keeper.kept.length };
     }, BOOK);
     expect(got).toEqual({ formula: "1d6", drew: ["<p>first two</p>"], same: true, left: ["<p>by hand</p>", "<p>second two</p>"], kept: 1 });
   } finally {

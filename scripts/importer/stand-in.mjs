@@ -31,7 +31,8 @@ function blankOf(book, { key, name, of, page }) {
   return {
     name,
     type: "npc",
-    system: { notes: t("Note", { page, book: sold?.label ?? "" }) },
+    // a new foe has no Threshold (register.mjs), where the system's own data starts at one: said here, both start alike
+    system: { notes: t("Note", { page, book: sold?.label ?? "" }), stats: { hitThreshold: 0 } },
     flags: { [MODULE_ID]: { import: { id: `${book.id}.${key}`, book: book.id }, standIn: { of, page } } },
   };
 }

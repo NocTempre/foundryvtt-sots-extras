@@ -264,7 +264,7 @@ export class ClueSheet extends KeepsTyping(HandlebarsApplicationMixin(foundry.ap
 export const withUnknown = (picks, held) => [...picks, ...held.filter((k) => !picks.some((p) => p.value === k)).map((k) => ({ value: k, label: t("UnknownAbility", { key: k }) }))];
 
 /** @param {any} item a clue */
-const keyOf = (item) => String(item.system.key || item.id);
+export const keyOf = (item) => String(item.system.key || item.id);
 
 /**
  * The Scene a clue is found in: its book's scene of its number.

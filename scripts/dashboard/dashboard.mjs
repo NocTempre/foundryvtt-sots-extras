@@ -43,6 +43,7 @@ import { beatsOf } from "../adventure/beats.mjs";
 import { addRound, askTurn, dropRound, editTurn, montageView } from "../adventure/montage.mjs";
 import { dropBeat, questionsOf, stepBeat } from "../adventure/scene-flag.mjs";
 import { pictureView } from "../adventure/picture.mjs";
+import { roomsSeen, roomsTold, roomsView, wireRooms } from "../adventure/rooms.mjs";
 import { handoutOf, shownWith } from "../adventure/handouts.mjs";
 import { playerName } from "../adventure/scene-names.mjs";
 import { newAdventure, newScene, screenParts, wire } from "../adventure/scene-edit.mjs";
@@ -96,6 +97,7 @@ export const scenesOf = (journal) => settled(storedScenes(journal));
  * @property {Record<string, string>} [hints] each hero's first such ability, by actor id
  * @property {TrailScene[]} [trail] the scenes the table has been to, for the players' map
  * @property {{src: string, spots: import("../adventure/picture.mjs").SpotView[]}|null} [picture] the open scene's picture and its found spots, for the players' map
+ * @property {import("../adventure/room-math.mjs").Rooms|null} [rooms] what the players know of the open scene's rooms, for their map
  * @property {{name: string, questions: import("../adventure/scene-flag.mjs").Question[]}|null} [opening] the title scene's name and its questions with the table's answers, while it is open
  */
 
@@ -136,9 +138,11 @@ const graphOf = (scenes, current, visited, key = false) =>
 function playerMap(stage, graph) {
   const trail = stage.trail?.length ? stage.trail : stage.n ? [{ n: stage.n, title: stage.scene ?? "", outs: [], ins: [], leads: true, kind: "" }] : [];
   const picture = stage.picture ?? null;
-  if (!trail.length && !picture) return null;
-  const kind = picture && !graph ? "picture" : "graph";
-  return { kind, picture, svg: trail.length ? graphOf(trail, stage.n, trail.map((x) => x.n)) : "", scene: stage.scene ?? "", beats: [], fight: Boolean(/** @type {any} */ (game).combat?.started) };
+  const rooms = roomsSeen(stage.rooms);
+  const drawn = Boolean(picture ?? rooms);
+  if (!trail.length && !drawn) return null;
+  const kind = drawn && !graph ? "picture" : "graph";
+  return { kind, drawn, rooms, picture, svg: trail.length ? graphOf(trail, stage.n, trail.map((x) => x.n)) : "", scene: stage.scene ?? "", beats: [], fight: Boolean(/** @type {any} */ (game).combat?.started) };
 }
 
 /** @type {Map<string, any>} each record on its way to the server, by its setting */
@@ -439,7 +443,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
   /** The frame, then the drawers and the stage's parts: a change redraws only the parts that show it (parts.mjs). */
   static PARTS = {
     main: { template: `modules/${MODULE_ID}/templates/dashboard.hbs` },
-    ...Object.fromEntries(["lead", "clues", "handouts", "cast", "pages", "notes", "view", "speaker", "strip"].map((id) => [id, { template: `modules/${MODULE_ID}/templates/screen-${id}.hbs`, scrollable: ["clues", "handouts", "cast", "notes"].includes(id) ? [".sots-screen-scroll"] : [], ...(id === "view" ? { templates: [`modules/${MODULE_ID}/templates/screen-board.hbs`], scrollable: [".sots-board-wall"] } : {}) }])),
+    ...Object.fromEntries(["lead", "clues", "handouts", "cast", "pages", "notes", "view", "speaker", "strip"].map((id) => [id, { template: `modules/${MODULE_ID}/templates/screen-${id}.hbs`, scrollable: ["clues", "handouts", "cast", "notes"].includes(id) ? [".sots-screen-scroll"] : [], ...(id === "view" ? { templates: [`modules/${MODULE_ID}/templates/screen-board.hbs`, `modules/${MODULE_ID}/templates/screen-rooms.hbs`], scrollable: [".sots-board-wall", ".sots-room-menu"] } : {}) }])),
   };
 
   /** @param {any} [options] */
@@ -573,7 +577,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     if (!game.user?.isGM || id === running()?.id || !adventures().some((/** @type {any} */ j) => j.id === id)) return;
     this.#prep = null;
     this.#looking = "";
-    await setStage({ adventure: id, presented: null, speaker: null, shown: [], trail: [], picture: null, tries: [], hints: {}, leads: { open: [], known: [] } });
+    await setStage({ adventure: id, presented: null, speaker: null, shown: [], trail: [], picture: null, rooms: null, tries: [], hints: {}, leads: { open: [], known: [] } });
     await curateNavigation();
   }
 
@@ -615,16 +619,24 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     const table = scenes.find((x) => x.n === at) ?? scenes[0];
     const trail = trailOf(scenes, [...visited, table?.n]);
     if (JSON.stringify(trail) !== JSON.stringify(stageNow().trail ?? [])) await setStage({ trail });
+    const docIn = (/** @type {any} */ x) => (x?.scene ? /** @type {any} */ (game.scenes)?.get(x.scene) : null);
     const pictured = (/** @type {any} */ x, /** @type {boolean} */ gm) => {
-      const doc = x?.scene ? /** @type {any} */ (game.scenes)?.get(x.scene) : null;
+      const doc = docIn(x);
       return doc ? pictureView(doc, progress.found ?? {}, gm) : null;
     };
     const picture = pictured(scene, true);
     // players get the table's picture with its found spots only, through the stage
     const shown = pictured(table, false);
     if (JSON.stringify(shown) !== JSON.stringify(stageNow().picture ?? null)) await setStage({ picture: shown });
+    const told = roomsTold(docIn(table), progress.found ?? {});
+    if (JSON.stringify(told) !== JSON.stringify(stageNow().rooms ?? null)) await setStage({ rooms: told });
+    const rooms = roomsView(docIn(scene), progress.found ?? {});
+    const drawn = Boolean(picture ?? rooms);
     return {
-      kind: picture && !this.#graph ? "picture" : "graph",
+      kind: drawn && !this.#graph ? "picture" : "graph",
+      drawn,
+      rooms,
+      addTo: rooms ? "" : scene?.scene ?? "",
       picture,
       svg: graphOf(scenes, scene?.n, visited, true),
       scene: scene?.title ?? "",
@@ -982,6 +994,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     super._attachPartListeners(id, part, options);
     const edited = part.matches("[data-scene-id]") ? part : part.querySelector("[data-scene-id]");
     if (edited) wire(part, game.scenes?.get(String(edited.getAttribute("data-scene-id"))), true);
+    if (id === "view") wireRooms(part, () => this.render());
     const notes = /** @type {HTMLTextAreaElement|null} */ (part.querySelector("textarea[name=notes]"));
     notes?.addEventListener("change", () => void this.#saveNotes(notes.value));
     const scar = /** @type {HTMLInputElement|null} */ (part.querySelector("input[name=scar]"));

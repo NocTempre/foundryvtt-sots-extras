@@ -53,6 +53,7 @@
     "styles/clue-manager.css",
     "styles/clue-board.css",
     "styles/picture.css",
+    "styles/rooms.css",
     "styles/scene.css",
     "styles/homes.css",
     "styles/editing.css",
@@ -117,6 +118,11 @@
       "lang": "en",
       "name": "English",
       "path": "lang/en/picture.json"
+    },
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en/rooms.json"
     },
     {
       "lang": "en",

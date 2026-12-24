@@ -110,6 +110,8 @@ test("articles are chosen, checked and written, and what is only to read stands 
     const form = await open(origin);
     await type(form.locator("[name='system.kind']"), "ancestry");
     await drop(form.locator("[data-drop=abilities]"), { type: "Item", uuid: ability });
+    // the sheet draws the drop before a pick can be made on it
+    await expect(form.locator("[data-drop=abilities] .sots-origin-link")).toHaveCount(1);
     for (const [n, key] of printedKeys.entries()) {
       await form.locator("[data-drop=abilities] select.sots-origin-key").selectOption(key);
       await form.locator("[data-drop=abilities] [data-action=addKey]").click();

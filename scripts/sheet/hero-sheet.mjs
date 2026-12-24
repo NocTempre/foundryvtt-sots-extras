@@ -26,7 +26,7 @@
  */
 import { CIRCLES, GENDERS, INVESTIGATIVE, TALENT_CIRCLE, TRACKS, bubbles, circles, clickValue, routeFrom, routed, talentIn, trackCircles, useCircles } from "./layout.mjs";
 import { ability, abilityKey, defaultRole, keysFor, roleOf, storedRole } from "./abilities.mjs";
-import { affliction, ails, isGear } from "./afflictions.mjs";
+import { affliction, ails, asPlayer, isGear } from "./afflictions.mjs";
 import { ghostOffered, ghostRanksOf, playGhost } from "../rules/fate.mjs";
 import { openGrants } from "../rules/grants.mjs";
 import { freeNow, pickedTracks, setFree, trackChoice } from "../rules/sorcery-track.mjs";
@@ -479,6 +479,7 @@ export class HeroSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplic
       iconic: HeroSheet.shape(HeroSheet.#onIconic),
       openOrigin: HeroSheet.#onOpenOrigin,
       stage: HeroSheet.guard(HeroSheet.#onStage),
+      showCurse: HeroSheet.guard(HeroSheet.#onShowCurse),
       takePoison: HeroSheet.guard(HeroSheet.#onTakePoison),
       resist: HeroSheet.#onResist,
       command: HeroSheet.#onCommand,
@@ -627,14 +628,15 @@ export class HeroSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplic
       // the colours the sheet marks things with, from the rules' palette and the ability groups
       colors: { general: groupColor("General") },
       gear: actor.items.filter(isGear).sort((/** @type {any} */ a, /** @type {any} */ b) => a.sort - b.sort).map((/** @type {any} */ i) => ({ id: i.id, name: i.name, uuid: i.uuid, unloaded: toLoad(i) > 0, obvious: isAbilityItem(i, "attack") && hasTag([...i.system.tags], "obvious") && Boolean(stealthOf(actor)), wearable: wearable(i) || isWorn(i), worn: isWorn(i), told: Boolean(isAbilityItem(i, "attack") || i.system.notes || Object.values(i.system.fields ?? {}).some(Boolean)), poison: i.system.categoryId === "poison", uses: usesView(i), rolls: !usesOf(i) && (rollsOf(i) || givenBy(i).length) ? game.i18n?.format(`SOTS-EXTRAS.Uses.${rollsOf(i) ? "Rolls" : "Plain"}`, { item: i.name }) : "", iconic: Boolean(i.getFlag(MODULE_ID, "iconic")) })),
-      afflictions: actor.items.filter(ails).map(affliction).map((/** @type {any} */ a) => ({
+      afflictions: actor.items.filter(ails).map(affliction).map((/** @type {any} */ a) => (game.user?.isGM ? a : asPlayer(a))).map((/** @type {any} */ a) => ({
         ...a,
+        eye: a.kind === "curse" && game.user?.isGM ? { icon: a.shows.stages ? "fa-eye" : "fa-eye-slash", label: t(a.shows.stages ? "Ails.HideStages" : "Ails.ShowStages") } : null,
         // how a curse goes on is the GM's alone to say (core p. 123)
         steps: a.kind !== "curse" || game.user?.isGM,
         resistLabel: a.resist ? t("Ails.Resist", { track: tracks.find((r) => r.key === a.resist.track)?.name ?? "", n: String(a.resist.difficulty) }) : "",
         harderLabel: a.resist && a.harder ? t("Ails.Harder", { n: a.harder.difficulty }) : "",
         commandLabel: a.command && game.user?.isGM ? t("Ails.Command", { n: a.command.difficulty }) : "",
-        lines: a.lines.map((/** @type {any} */ l) => ({ ...l, label: t(`Ails.Field.${l.field}`) })),
+        lines: a.lines.map((/** @type {any} */ l) => ({ ...l, label: t(`Ails.Field.${l.field}`), eye: l.field === "escape" && game.user?.isGM ? { icon: a.shows.escape ? "fa-eye" : "fa-eye-slash", label: t(a.shows.escape ? "Ails.HideEscape" : "Ails.ShowEscape") } : null })),
       })),
       glyphs: glyphsOf(actor),
       names: namesView(actor),
@@ -1299,6 +1301,14 @@ export class HeroSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplic
     const { kind, stage, stages } = affliction(item);
     if (kind === "curse" && !game.user?.isGM) return;
     await item.setFlag(MODULE_ID, "stage", Math.max(0, Math.min(stages, stage + Number(target.dataset.step))));
+  }
+
+  /** The GM shows the players a curse's stages or its escape clause, or hides them again. */
+  /** @this {HeroSheet} */
+  static async #onShowCurse(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    const item = /** @type {any} */ (this.document).items.get(target.closest("[data-gear]")?.getAttribute("data-gear") ?? "");
+    const field = target.dataset.shows === "escape" ? "showsEscape" : "showsStages";
+    if (item && game.user?.isGM) await item.update({ [`system.fields.${field}`]: item.system.fields[field] !== true });
   }
 
   /** A carried poison is taken: it leaves the Gear list for what ails the hero. */

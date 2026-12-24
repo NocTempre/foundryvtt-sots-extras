@@ -72,6 +72,8 @@ export function affliction(item) {
     stage,
     /** whether passing its test only keeps it from getting worse */
     holds: kind === "disease" && fields.holds === true,
+    /** what the GM lets the players read of a curse */
+    shows: { stages: kind !== "curse" || fields.showsStages === true, escape: kind !== "curse" || fields.showsEscape === true },
     stageText: stage ? stages[stage - 1] : "",
     effect,
     antidotes: kind === "poison" ? whole(fields.antidotes) : 0,
@@ -90,6 +92,30 @@ export function affliction(item) {
     /** what commands its host: the Difficulty, and the Morale that refuses it */
     command: now("commands") ? { difficulty: now("commands"), loss: now("refuse") } : null,
   };
+}
+
+/**
+ * An affliction as a player reads it: a curse's stages and its escape clause
+ * are learned in play (SotS p. 123-124), so they are there once the GM shows them.
+ * @param {ReturnType<typeof affliction>} ail
+ */
+export const asPlayer = (ail) => ({
+  ...ail,
+  ...(ail.shows.stages ? {} : { stage: 0, stages: 0, stageText: "" }),
+  lines: ail.lines.filter((l) => l.field !== "escape" || ail.shows.escape),
+});
+
+/**
+ * The fields of an item's own window that a player does not see: of a curse,
+ * what is not shown yet, the stages it has not come to, and the GM's two switches.
+ * @param {any} item
+ * @returns {string[]}
+ */
+export function hiddenFields(item) {
+  if (item?.type !== "equipment" || item.system?.categoryId !== "curse") return [];
+  const { shows, stage } = affliction(item);
+  const later = [1, 2, 3, 4, 5].filter((n) => !shows.stages || n > stage).map((n) => `stage${n}`);
+  return [...later, ...(shows.escape ? [] : ["escape"]), "showsStages", "showsEscape"];
 }
 
 /**

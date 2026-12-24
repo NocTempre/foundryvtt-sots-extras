@@ -9,7 +9,7 @@ import { expect, test } from "./fixtures.mjs";
 
 const NAME = "sots-extras afflictions check";
 
-test("diseases and poisons stand in their own box, and a dropped Sphere joins the list with its marks", { tag: ["@core.77.18", "@core.85.6", "@core.85.9", "@core.138.3"] }, async ({ gm, player }) => {
+test("diseases and poisons stand in their own box, and a dropped Sphere joins the list with its marks", { tag: ["@core.77.18", "@core.85.6", "@core.85.9", "@core.138.3", "@antagonist.sanctums.11"] }, async ({ gm, player }) => {
   fs.mkdirSync("aia-tmp/shots/afflictions", { recursive: true });
   fs.mkdirSync("test-results/phase2-small", { recursive: true });
   const playerId = await player.evaluate(() => /** @type {any} */ (game).user.id);
@@ -161,9 +161,18 @@ test("diseases and poisons stand in their own box, and a dropped Sphere joins th
     await roll("1");
     await expect(said.last()).toContainText("It gets no worse: still stage 1 of 2.");
     await expect(wheezes).toContainText("Stage 1 of 2");
-    // a curse gets worse as the GM says, and its hero only reads where it stands
+    // a curse gets worse as the GM says, and its hero reads its stages and its way out once they are shown
     const hops = box.locator(".sots-ail", { hasText: "The hops" });
-    await expect(hops).toContainText("Stage 0 of 2");
+    await expect(hops).toContainText("You hop.");
+    await expect(hops).not.toContainText("Stage");
+    await expect(hops).not.toContainText("Apologize to a frog.");
+    // nor does its own window say
+    await hops.locator("[data-action=openLink]").click();
+    const own = player.locator(".application.sheet.item", { hasText: "The hops" });
+    const field = (/** @type {string} */ name) => own.locator(`label[title="${name}"]`);
+    await expect(field("Effect")).toBeVisible();
+    for (const name of ["Stage 1", "Stage 2", "Escape clause", "Players see its escape clause"]) await expect(field(name)).toBeHidden();
+    await own.screenshot({ path: "test-results/phase2-small/curse-window-hidden.png" });
     await expect(hops.locator("[data-action=stage]")).toHaveCount(0);
     await gm.evaluate(async (id) => {
       const s = /** @type {any} */ (game).actors.get(id).sheet;
@@ -171,8 +180,18 @@ test("diseases and poisons stand in their own box, and a dropped Sphere joins th
       s.changeTab("inventory", "primary");
     }, made.hero);
     const theirs = gm.locator(".sots-hero:not(.sots-foe) .sots-ail", { hasText: "The hops" });
+    await gm.locator(".sots-hero:not(.sots-foe) [data-application-part=afflictions]").screenshot({ path: "test-results/phase2-small/curse-hidden.png" });
     await theirs.locator("[data-action=stage][data-step='1']").click();
+    await expect(theirs).toContainText("You hop higher.");
+    await expect(hops).not.toContainText("You hop higher.");
+    await theirs.locator("[data-shows=stages]").click();
     await expect(hops).toContainText("You hop higher.");
+    await expect(field("Stage 1")).toBeVisible();
+    await expect(field("Stage 2"), "a stage to come stays the GM's").toBeHidden();
+    await theirs.locator("[data-shows=escape]").click();
+    await expect(hops).toContainText("Apologize to a frog.");
+    await expect(field("Escape clause")).toBeVisible();
+    await expect(hops.locator("[data-action=showCurse]")).toHaveCount(0);
     await theirs.locator("[data-action=stage][data-step='1']").click();
     await expect(hops).toContainText("You never land.");
     await theirs.locator("[data-action=stage][data-step='-1']").click();

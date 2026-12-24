@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { affliction, ails, isGear, resistOf, resisted } from "../scripts/sheet/afflictions.mjs";
+import { affliction, ails, asPlayer, hiddenFields, isGear, resistOf, resisted } from "../scripts/sheet/afflictions.mjs";
 
 const item = (/** @type {string} */ categoryId, fields = {}, flags = {}) => ({ id: "x", uuid: "u", name: "Thing", type: "equipment", system: { categoryId, fields }, flags: { "sots-extras": flags } });
 
@@ -49,6 +49,20 @@ void test("a curse has stages, and no test moves it", () => {
   const curse = affliction(item("curse", { effect: "Hops.", stage1: "Hops higher.", stage2: "Never lands.", holds: true }, { stage: 2 }));
   assert.deepEqual([curse.stages, curse.stageText, curse.holds, curse.resist], [2, "Never lands.", false, null]);
   assert.deepEqual([resisted(curse, true), resisted(curse, false)], [null, null]);
+});
+
+void test("a player reads a curse's stages and escape clause once the GM shows them, and no stage to come", () => {
+  const curse = (/** @type {Record<string, unknown>} */ shows) => item("curse", { effect: "Hops.", stage1: "Hops higher.", stage2: "Never lands.", stage3: "Gone.", escape: "Apologize.", ...shows }, { stage: 2 });
+  const read = (/** @type {Record<string, unknown>} */ shows) => {
+    const { stages, stageText, lines } = asPlayer(affliction(curse(shows)));
+    return [stages, stageText, lines.map((l) => l.field)];
+  };
+  assert.deepEqual(read({}), [0, "", ["effect"]]);
+  assert.deepEqual(read({ showsStages: true, showsEscape: true }), [3, "Never lands.", ["effect", "escape"]]);
+  assert.deepEqual(hiddenFields(curse({})), ["stage1", "stage2", "stage3", "stage4", "stage5", "escape", "showsStages", "showsEscape"]);
+  assert.deepEqual(hiddenFields(curse({ showsStages: true, showsEscape: true })), ["stage3", "stage4", "stage5", "showsStages", "showsEscape"]);
+  const sick = item("disease", { stage1: "Sneezing." }, { stage: 1 });
+  assert.deepEqual([asPlayer(affliction(sick)).stages, hiddenFields(sick)], [1, []]);
 });
 
 void test("a poison settles into one effect, and shows only that", () => {

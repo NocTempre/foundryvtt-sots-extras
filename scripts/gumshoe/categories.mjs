@@ -63,7 +63,7 @@ export const CATEGORIES = {
       commands: text("Difficulty of its commands, stage by stage"), refuse: text("Morale lost to refuse one, stage by stage"),
     },
   },
-  curse: { name: "Curse", fields: { power: number("Power"), effect: text("Effect"), ...stages(), duration: text("Duration"), escape: text("Escape clause") } },
+  curse: { name: "Curse", fields: { power: number("Power"), effect: text("Effect"), ...stages(), duration: text("Duration"), escape: text("Escape clause"), showsStages: toggle("Players see its stages so far"), showsEscape: toggle("Players see its escape clause") } },
   glyph: { name: "Glyph", fields: { trigger: text("Trigger"), effect: text("Effect"), power: number("Power"), attack: number("Sorcery result"), lasts: toggle("Outlasts the adventure") } },
   sphere: { name: "Sphere", fields: { health: toggle("Health"), morale: toggle("Morale") } },
 };

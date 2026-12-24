@@ -85,6 +85,7 @@ import { registerHandouts } from "./adventure/handouts.mjs";
 import { registerAbilityItems } from "./sheet/ability-item.mjs";
 import { registerAbilityGroups } from "./sheet/ability-groups.mjs";
 import { registerItemRanks } from "./sheet/item-ranks.mjs";
+import { registerCurseWindow } from "./sheet/curse-window.mjs";
 import { registerOrigins } from "./sheet/origin.mjs";
 
 /** The module's id, its flags scope and its settings namespace. */
@@ -161,6 +162,7 @@ registerUndo();
 registerMuster();
 registerInitiative();
 registerItemRanks();
+registerCurseWindow();
 registerClues();
 registerScenes();
 registerBeats();

@@ -117,6 +117,7 @@
   text-align: left;
 }
 
+.sots-extras .sots-party-sanctum td button[data-entry],
 .sots-extras .sots-party-sanctum td .sots-pip-row {
   justify-content: start;
 }

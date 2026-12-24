@@ -6,8 +6,23 @@
     {{#if edit}}
     <input type="text" class="sots-foe-name" name="name" value="{{name}}" aria-label="{{localize 'SOTS-EXTRAS.Foe.Name'}}">
     <input type="text" class="sots-foe-tagline" name="flags.sots-extras.foe.tagline" value="{{tagline}}" placeholder="{{localize 'SOTS-EXTRAS.Foe.Tagline'}}" aria-label="{{localize 'SOTS-EXTRAS.Foe.Tagline'}}">
+    {{#if isGM}}
+    <div class="sots-foe-forms" role="group" aria-label="{{localize 'SOTS-EXTRAS.Forms.Title'}}">
+      {{#each forms}}
+      <span class="sots-foe-form">
+        <button type="button" data-action="form" data-form="{{id}}" aria-pressed="{{on}}" aria-label="{{localize 'SOTS-EXTRAS.Forms.Turn' name=name}}" data-tooltip><i class="fa-solid fa-repeat" inert></i></button>
+        <input type="text" data-form-name="{{id}}" value="{{typed}}" placeholder="{{name}}" aria-label="{{localize 'SOTS-EXTRAS.Forms.Name'}}">
+        <button type="button" class="sots-remove" data-action="dropForm" data-form="{{id}}" aria-label="{{localize 'SOTS-EXTRAS.Forms.Remove' name=name}}"><i class="fa-solid fa-xmark" inert></i></button>
+      </span>
+      {{/each}}
+      <button type="button" class="sots-add" data-action="addForm"><i class="fa-solid fa-plus" inert></i> {{localize "SOTS-EXTRAS.Forms.Add"}}</button>
+    </div>
+    {{/if}}
     {{else}}
-    <h2 class="sots-foe-name">{{name}}</h2>
+    <div class="sots-foe-head">
+      <h2 class="sots-foe-name">{{name}}</h2>
+      {{#if forms.length}}<div class="sots-foe-forms" role="group" aria-label="{{localize 'SOTS-EXTRAS.Forms.Title'}}">{{#each forms}}<button type="button" class="sots-foe-button" data-action="form" data-form="{{id}}" aria-pressed="{{on}}">{{name}}</button>{{/each}}</div>{{/if}}
+    </div>
     {{#if tagline}}<p class="sots-foe-tagline">{{tagline}}</p>{{/if}}
     {{/if}}
     {{#if same}}{{> sotsSame}}{{/if}}

@@ -28,7 +28,8 @@ test("looking ahead at a scene shows the players nothing of it, and their own sc
       const g = /** @type {any} */ (game);
       const actor = await d.Actor.create({ name: "sots-extras lurker", type: "npc" });
       await g.scenes.get(a).update({ "flags.sots-extras.picture": { src: "icons/svg/house.svg", spots: [] }, "flags.sots-extras.adventure.outs": [2] });
-      await g.scenes.get(b).update({ "flags.sots-extras.picture": { src: "icons/svg/ruins.svg", spots: [] }, "flags.sots-extras.adventure.ins": [1], "flags.sots-extras.adventure.cast": [actor.uuid] });
+      await g.scenes.get(b).update({ "flags.sots-extras.picture": { src: "icons/svg/ruins.svg", spots: [] }, "flags.sots-extras.adventure.ins": [1] });
+      await g.scenes.get(b).createEmbeddedDocuments("Token", [(await actor.getTokenDocument({ hidden: true })).toObject()]);
       return actor.id;
     }, made.scenes);
     await gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).activate(), made.scenes[0]);

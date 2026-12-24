@@ -35,6 +35,7 @@ import { sizeForFont } from "./scale.mjs";
 import { namesView } from "../rules/names.mjs";
 import { onLinkSame, openSame, sameView } from "./same-person.mjs";
 import { effectField, setEffect } from "../rules/in-effect.mjs";
+import { addForm, dropForm, nameForm } from "../rules/foe-forms.mjs";
 import { int } from "../numbers.mjs";
 
 const FOE = "foe";
@@ -73,6 +74,9 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
       together: FoeSheet.#onPlay,
       askFoes: FoeSheet.#onPlay,
       weave: FoeSheet.#onPlay,
+      form: FoeSheet.#onPlay,
+      addForm: FoeSheet.#onAddForm,
+      dropForm: FoeSheet.#onDropForm,
       notes: FoeSheet.#onNotes,
       addPool: FoeSheet.#onAddPool,
       removePool: FoeSheet.#onRemovePool,
@@ -317,6 +321,16 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
   }
 
   /** @this {FoeSheet} */
+  static async #onAddForm() {
+    if (this.#shapes) await addForm(this.document);
+  }
+
+  /** @this {FoeSheet} */
+  static async #onDropForm(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    if (this.#shapes) await dropForm(this.document, String(target.dataset.form));
+  }
+
+  /** @this {FoeSheet} */
   static async #onAddPool() {
     if (this.#shapes) await this.#changePools((pools) => add("pools", pools, foundry.utils.randomID(), { name: "" }));
   }
@@ -338,6 +352,7 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
       if (this.isEditable && el.value) await giveAttack(this.document, { ability: el.value, bonus: 0, modifier: 0, fixed: 0 });
       return;
     }
+    if (el?.dataset?.formName !== undefined) return void (this.isEditable && (await nameForm(this.document, el.dataset.formName, el.value)));
     // a special picked from the world's definitions lands as one dropped on the sheet does
     if (el?.dataset?.addSpecial !== undefined) {
       const def = el.value ? game.items?.get(el.value) : null;

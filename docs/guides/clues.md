@@ -91,7 +91,7 @@ core, stay hidden until you show them, or choose for one clue in the manager.
 1. Open the **Stage Manager** scene controls. You see **Clues**.
 2. Press **Leads anyone finds go to the players by themselves: click to keep them back**.
 
-Leads then wait until you set them.
+Leads then wait until you set them. To say where a clue belongs, drag a journal page onto **The place it is about** on its sheet; only you see that link.
 
 ## Look for clues as a player
 

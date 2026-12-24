@@ -2683,6 +2683,25 @@
   font-weight: 700;
 }
 
+/* the page a clue is about: its link in ink, and what takes it off beside it */
+.sots-extras.sots-clue .sots-clue-place p {
+  display: flex;
+  align-items: center;
+  gap: var(--sots-extras-space-6);
+  margin: 0;
+}
+
+.sots-extras.sots-clue .sots-clue-place a.content-link {
+  border-color: var(--sots-extras-c-desk-line);
+  background: var(--sots-extras-c-leaf);
+  color: var(--sots-extras-ink);
+}
+
+.sots-extras.sots-clue .sots-clue-place button {
+  flex: none;
+  width: auto;
+}
+
 .sots-extras.sots-clue .sots-clue-field.is-gm span {
   color: var(--sots-extras-c-foe);
 }

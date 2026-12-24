@@ -73,6 +73,10 @@
     </label>
   </div>
   {{#if isGM}}
+  <div class="sots-clue-field sots-clue-place">
+    <span>{{localize "SOTS-EXTRAS.Clue.Place"}}</span>
+    {{#if placeLink}}<p>{{{placeLink}}}{{#if editable}} <button type="button" data-action="noPlace" aria-label="{{localize 'SOTS-EXTRAS.Clue.NoPlace'}}"><i class="fa-solid fa-xmark"></i></button>{{/if}}</p>{{else}}<p class="hint">{{localize "SOTS-EXTRAS.Clue.PlaceHint"}}</p>{{/if}}
+  </div>
   <div class="sots-clue-field">
     <span>{{localize "SOTS-EXTRAS.Clue.Follows"}}</span>
     <multi-select name="opens" {{#unless editable}}disabled{{/unless}}>{{selectOptions openerOptions selected=opens valueAttr="value" labelAttr="label"}}</multi-select>

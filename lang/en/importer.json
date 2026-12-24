@@ -1,7 +1,7 @@
 {
   "SOTS-EXTRAS": {
     "Import": {
-      "Title": "Import your books",
+      "Title": "Import books and articles",
       "Open": "Import books",
       "Hint": "Read your own PDF of a Swords of the Serpentine book into this world.",
       "Pick": "Your PDF",
@@ -23,6 +23,7 @@
       },
       "OwnAbilities": "Abilities",
       "ItemsPack": "Gear and hazards: {book}",
+      "AncestryAbility": "Ancestry ({name})",
       "FoesRead": "Foes: {n}",
       "SceneMap": "Scene map",
       "MapSolid": "Both scenes name the link",
@@ -85,6 +86,8 @@
       "ToShelf": "Back to your books",
       "Checked": "Review, {n} of {of} kept",
       "Keep": "Keep {name}",
+      "All": "Select all",
+      "AllOf": "Select all: {name}",
       "Low": "(low match)",
       "NoPdf": "The server has no PDF of this book yet. Click to add yours, and its pages open from here.",
       "FrontPage": "Front page {n}",
@@ -103,7 +106,55 @@
         "items": "Gear, Spheres and hazards",
         "adventure": "Adventure",
         "other": "Other",
-        "scenes": "Scenes and clues"
+        "scenes": "Scenes and clues",
+        "ancestry": "Ancestries",
+        "folk": "Heroes and foes"
+      },
+      "Web": {
+        "Title": "Online articles",
+        "Free": "Free to read on their own sites",
+        "Note": "Foundry reads each article from its own site when you import it, for this world only.",
+        "About": {
+          "pelgrane": "From the publisher",
+          "multiplexer": "Co-author Emily Dresner's blog",
+          "critical-hits": "By co-author Emily Dresner"
+        },
+        "Imported": "{n} of {of} articles imported",
+        "Count": "{n} to import",
+        "ToRead": "{n} only to read",
+        "Reading": "Only to read, on their own site",
+        "Choose": "Choose articles",
+        "Visit": "Visit the site",
+        "Listing": "Reading the articles of {site}…",
+        "Failed": "{site} did not answer. Try again later.",
+        "Picked": "{n} of {of} picked",
+        "Step": {
+          "1": "Choose articles",
+          "2": "Read them",
+          "3": "Review",
+          "4": "Done"
+        },
+        "Foes": "{n} foes",
+        "FoesOne": "1 foe",
+        "Heroes": "{n} heroes",
+        "HeroesOne": "1 hero",
+        "Ancestry": "1 Ancestry",
+        "Forbids": "Not {name}",
+        "AncestriesPack": "Ancestries, in playtest ({site})",
+        "AncestryAbilities": "Abilities of the Ancestries",
+        "Tag": {
+          "playtest": "Playtest",
+          "optional": "Optional"
+        },
+        "Changed": "changed on the site, cannot be read yet",
+        "PlaytestNote": "A playtest or optional article is never picked for you. What it brings goes in a folder marked so.",
+        "Read": "Read {n} articles",
+        "ReadOne": "Read 1 article",
+        "From": "From",
+        "By": "by {name}, {host}",
+        "for": "Ally",
+        "against": "Enemy",
+        "EditAfter": "A value typed over here is written in place of the article's, and used again the next time you import. A blank one goes back to the article's."
       },
       "Allegiances": "Allegiances, {n}",
       "Professions": "Professions, {n}",
@@ -142,6 +193,8 @@
         "gear": "Gear",
         "weapon": "Weapon",
         "profession": "Profession",
+        "origin": "Ancestry",
+        "ability": "Ability of its own",
         "text.content": "Text",
         "src": "Picture",
         "image.caption": "Caption",

@@ -4,7 +4,7 @@
  * a scene map. Pure, so the unit tests check it without Foundry.
  */
 
-import { byLine, isBullet, lineOf } from "./register.mjs";
+import { byLine, isBullet, lineOf, stands } from "./register.mjs";
 import { escPlain } from "../text.mjs";
 
 /** @typedef {import("./register.mjs").Run} Run */
@@ -19,7 +19,7 @@ import { escPlain } from "../text.mjs";
  * @property {number} [left] a side tab stands before this x
  * @property {number} [right] a side tab stands after this one
  * @property {number[]} [omit] pages with no prose to read, such as a map's
- * @property {string} [labels] a pattern for the labelled lines over an entry's text, each a paragraph of its own with the lines it wraps onto
+ * @property {import("./register.mjs").Spot[]} [labels] where the labelled lines start over an entry's text, each a paragraph of its own with the lines it wraps onto
  * @property {({page: number} & Box)[]} [asides] sidebars set inside one column: read after the page's columns, whose text runs on past them
  * @property {number} [notes] the height of a footnote's text, read after the page's columns
  * @property {number} [gap] a space this many times the usual leading starts a paragraph, where it is not the usual one
@@ -192,7 +192,6 @@ export function flowOf(pages, flow, skip = {}) {
   /** @type {Block|undefined} */
   let current;
   const start = (/** @type {Block} */ block) => blocks.push((current = block));
-  const labels = flow.labels ? new RegExp(flow.labels) : null;
   /** whether the paragraph being read opened with a label */
   let labelled = false;
   /** whether the line before was a list item's first */
@@ -273,7 +272,7 @@ export function flowOf(pages, flow, skip = {}) {
             labelled = false;
           } else {
             const wide = last !== null && gap > leading * (flow.gap ?? GAP);
-            const label = Boolean(labels?.test(text));
+            const label = Boolean(flow.labels?.some((spot) => stands({ page: n, x: row[0].x, y: row[0].y }, spot)));
             const wraps = !wide && !bullet && !label && ((labelled && x - before.x > -INDENT && (x - before.x <= HANG || !ENDS.test(prev?.text ?? ""))) || (hang >= 0 && Math.abs(x - hang) <= 2) || (!bullet && prev?.level === 0 && /** @type {{level: number}|null} */ (last)?.level === 0 && Math.abs(x - before.x) <= 1.5 && before.end >= right - FULL));
             // text back out at the margin, under a list item's own wrapped lines or past a gap, is not the item's
             const out = hang >= 0 && x < hang - INDENT && !/^\p{Ll}/u.test(text) && (Math.abs(before.x - hang) <= 2 && !first || gap > leading * 1.2);

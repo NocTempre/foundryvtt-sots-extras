@@ -12,7 +12,7 @@ export const SCHEMA = "sots-register/2";
 /** @typedef {{x0: number, y0: number, x1: number, y1: number}} Box */
 /** @typedef {number|[number, number]|[number, number][]} Words which words of a place, from 0: one, the first and last of a stretch, or several stretches; -1 is the last */
 /** @typedef {{op: "text"|"name"|"number"|"flag"|"pick"|"mark"|"bullets"|"dots", page?: number, box?: Box, boxes?: (Box & {page?: number})[], word?: Words, signed?: boolean, whole?: boolean, key?: string|number, text?: string}} Op whole: a hyphen that ends a line is the page's, not the word's, as in a narrow column */
-/** @typedef {{page: number, x: number, y: number}} Spot where the first run of a heading or paragraph starts */
+/** @typedef {{page: number, x?: number, y?: number}} Spot where the first run of a heading or paragraph starts */
 /** @typedef {{width: number, height: number, data: Uint8ClampedArray, scale: number}} Picture a page drawn at `scale` pixels a point, RGBA */
 
 /** A pixel this dark in every channel is ink: a filled dot, not a red outline or the paper. */
@@ -28,7 +28,7 @@ const NEAR = 2;
  * @param {{page?: number, x?: number, y?: number}} thing
  * @param {Spot} spot
  */
-export const stands = (thing, spot) => thing.page === spot.page && Math.abs((thing.x ?? Infinity) - spot.x) <= NEAR && Math.abs((thing.y ?? Infinity) - spot.y) <= NEAR;
+export const stands = (thing, spot) => thing.page === spot.page && Math.abs((thing.x ?? Infinity) - (spot.x ?? 0)) <= NEAR && Math.abs((thing.y ?? Infinity) - (spot.y ?? 0)) <= NEAR;
 
 /** Runs whose baselines are this close (in points) sit on one line. */
 const SAME_LINE = 2;
@@ -191,9 +191,11 @@ export const wordsIn = (text) => text.split(/\s+|(?<=\d)[–−-](?=\d)/u).filte
  */
 function wordsAt(text, word) {
   if (word === undefined) return text;
-  const all = wordsIn(text);
+  let end = 0;
+  const all = wordsIn(text).map((w) => ({ from: (end = text.indexOf(w, end)), to: (end += w.length) }));
   const stretches = typeof word === "number" ? [[word, word]] : /** @type {[number, number][]} */ (Array.isArray(word[0]) ? word : [word]);
-  return stretches.map(([from, to]) => all.slice(from, to < 0 ? undefined : to + 1).join(" ")).filter(Boolean).join(" ");
+  // cut from the text itself, so the dash between two numbers stays
+  return stretches.map(([from, to]) => text.slice((from < 0 ? all.at(-1) : all[from])?.from ?? text.length, (to < 0 ? all.at(-1) : (all[to] ?? all.at(-1)))?.to)).filter(Boolean).join(" ");
 }
 
 /** What joins a text to what stands before or after it, at its ends. */

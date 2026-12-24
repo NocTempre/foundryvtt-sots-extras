@@ -3,12 +3,15 @@
  * blank sheet prints, and its Professions. Their ids are stable, so a rebuild
  * keeps links into them.
  */
+import { mix, START } from "../hash.mjs";
 import { INVESTIGATIVE, keyOf, sheetAbilities } from "./layout.mjs";
 
 export const MODULE_ID = "sots-extras";
 export const PACK = "sheet-abilities";
 export const PROFESSIONS = "sheet-professions";
 
+/** How long Foundry has a document's id. */
+const ID_LENGTH = 16;
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 
 /**
@@ -17,14 +20,11 @@ const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789
  * @returns {string}
  */
 export function stableId(key) {
-  let h = 0x81_1C_9D_C5;
+  let mark = START;
   let id = "";
-  let i = 0;
-  while (id.length < 16) {
-    h ^= key.charCodeAt(i % key.length) + i;
-    h = Math.imul(h, 0x01_00_01_93) >>> 0;
-    id += ALPHABET[h % ALPHABET.length];
-    i++;
+  for (let i = 0; i < ID_LENGTH; i++) {
+    mark = mix(mark, key.charCodeAt(i % key.length) + i);
+    id += ALPHABET[mark % ALPHABET.length];
   }
   return id;
 }

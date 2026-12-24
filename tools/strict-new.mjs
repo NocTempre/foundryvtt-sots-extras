@@ -11,20 +11,11 @@ export const LEFT = [
   "scripts/dashboard/clue-manager.mjs",
   "scripts/importer/importer.mjs",
   "scripts/rules/chase-app.mjs",
-  "scripts/rules/healing.mjs",
   "scripts/rules/references.mjs",
   "scripts/rules/table-store.mjs",
-  "scripts/sheet/build.mjs",
   "scripts/sheet/foe-sheet.mjs",
-  "scripts/sheet/hero-build.mjs",
   "scripts/sheet/hero-sheet.mjs",
   "scripts/sheet/hero-walk.mjs",
-  "scripts/sheet/lifestyle.mjs",
-  "scripts/sheet/origin.mjs",
-  "scripts/sheet/pack.mjs",
-  "scripts/sheet/register.mjs",
-  "tests/conventions/rules.test.mjs",
-  "tools/lint-register.mjs",
 ];
 
 /**

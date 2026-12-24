@@ -59,7 +59,7 @@ import { hideWeapon, pickPocket, rollDamage, rollTest, spendInvestigative, usePo
 import { healWith } from "../rules/healing.mjs";
 import { bandName, heroBands } from "../rules/band-watch.mjs";
 import { rulesValues } from "../rules/rules.mjs";
-import { getTable, paletteColor, RULES_SETTING } from "../rules/table-store.mjs";
+import { getTable, onRules, paletteColor } from "../rules/table-store.mjs";
 import { bandOf, edgesOf } from "../rules/bands.mjs";
 import { advanceRow, spendAdvance, spendsOffered } from "./advance.mjs";
 import { goodFor, temporaryOf } from "./temporary.mjs";
@@ -1654,7 +1654,4 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
 }
 
 // the palette, the group colours and the bands are rules tables: an open hero sheet redraws when the GM saves them
-Hooks.on("updateSetting", (/** @type {any} */ setting) => {
-  if (setting.key !== `${MODULE_ID}.${RULES_SETTING}`) return;
-  HeroSheet.redraw();
-});
+onRules(() => HeroSheet.redraw());

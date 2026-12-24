@@ -5,7 +5,7 @@
  * only what differs from the start. The Style window (style-app.mjs) edits it.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { RULES_SETTING, getTable } from "../rules/table-store.mjs";
+import { getTable, onRules } from "../rules/table-store.mjs";
 import { changedStyle, styleVars, wholeStyle } from "./style-math.mjs";
 
 /** The world setting that holds it. */
@@ -41,12 +41,14 @@ export function registerStyle() {
     /** @type {any} */ (game.settings)?.register(MODULE_ID, STYLE, { scope: "world", config: false, type: Object, default: {} });
   });
   Hooks.once("ready", apply);
-  const kept = new Set([STYLE, RULES_SETTING].map((key) => `${MODULE_ID}.${key}`));
+  const changed = () => {
+    apply();
+    Hooks.callAll(/** @type {any} */ (STYLE_HOOK));
+  };
+  onRules(changed);
   for (const hook of ["createSetting", "updateSetting", "deleteSetting"]) {
     Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ setting) => {
-      if (!kept.has(setting.key)) return;
-      apply();
-      Hooks.callAll(/** @type {any} */ (STYLE_HOOK));
+      if (setting.key === `${MODULE_ID}.${STYLE}`) changed();
     });
   }
 }

@@ -1,0 +1,263 @@
+/**
+ * The sheet of a rules table kept as a Rollable Table: the quick reference's
+ * own page to read, on every seat, and for the GM the same rows as a grid to
+ * type in, put in order, add to and take from. It opens from the quick
+ * references' tools, from Foundry's own list of tables or by a link.
+ */
+import { MODULE_ID } from "../sheet/pack.mjs";
+import { KeepsTyping } from "../sheet/writes.mjs";
+import { words } from "../text.mjs";
+import { openAskTest } from "./ask-test.mjs";
+import { bandColumns } from "./bands.mjs";
+import { bookWord, pageOf, rulesValues, sameRows, setTable } from "./rules.mjs";
+import { changeRows, docOf, rowsIn, tableOf } from "./table-docs.mjs";
+import { asRows, EDITS, gridOf, placeOf, wholeNumbers } from "./table-grid.mjs";
+import { columnsOf } from "./table-schema.mjs";
+import { rowsOf, TABLES } from "./table-store.mjs";
+
+/** @typedef {import("./table-schema.mjs").TableSpec} TableSpec */
+/** @typedef {Record<string, any>} Row */
+/** @typedef {{page: string, none?: string, heads?: string[], rows?: {cells: {text: string, prose?: boolean, asks?: boolean}[], asks?: number}[], bands?: object[], parts?: object[]}} Content what a panel shows; asks: the Difficulty a click on the row asks a test of */
+
+const { DocumentSheetV2, HandlebarsApplicationMixin } = foundry.applications.api;
+
+const t = words("Reference");
+const DRAG = "SotsExtrasTableRow";
+/** The band past a track's last: out of the fight. */
+const OUT = 3;
+/** More columns than this want a wide panel. */
+const COLUMNS = 4;
+/** How wide a panel opens: to read, with bands or prose in it, and to edit. */
+const WIDTH = { plain: 440, wide: 640, edit: 820 };
+
+/** The window a quick reference stands in. */
+export const panelId = (/** @type {string} */ id) => `sots-extras-reference-${id}`;
+
+/**
+ * What each band of a track does: in the table's own words, else as the rules values say it.
+ * @param {"health"|"morale"} track
+ * @param {Row[]} rows
+ */
+function bandLines(track, rows) {
+  const v = /** @type {Partial<Record<string, number>>} */ (rulesValues());
+  const rangeOf = (/** @type {number|null} */ from, /** @type {number|null} */ to) => {
+    if (from === null) return t("Range.up", { to: String(to) });
+    return to === null ? t("Range.below", { from: String(from) }) : t("Range.span", { from: String(from), to: String(to) });
+  };
+  return bandColumns(rows).map(({ name, from, to }, band) => {
+    const penalty = rows[band]?.penalty;
+    const says = [];
+    if ((band === 1 || band === 2) && v[`${track}Test`] !== undefined) says.push(t(`Band.test.${track}`, { n: String(v[`${track}Test`]) }));
+    if (penalty) says.push(t("Band.penalty", { n: String(penalty) }));
+    if (band === 2 && v.healDivisor !== undefined) says.push(t("Band.heal", { n: String(v.healDivisor) }));
+    if (band === 2 && v[`${track}Lasting`] !== undefined) says.push(t("Band.lasting", { n: String(v[`${track}Lasting`]) }));
+    if (band === OUT) says.push(t("Band.out"));
+    const does = String(rows[band]?.does ?? "");
+    return { name, range: rangeOf(from, to), says: does ? [does] : says };
+  });
+}
+
+/**
+ * A table as its quick reference shows it.
+ * @param {TableSpec} spec
+ * @param {Row[]} rows
+ * @returns {Content} no rows and no bands while it holds none
+ */
+function contentOf(spec, rows) {
+  const page = pageOf(spec.id);
+  const none = t(game.user?.isGM ? "EmptyTable" : "NoneYet", { page, name: t(`${spec.id}.Title`) });
+  if (spec.reference?.layout === "bands") {
+    const bands = bandLines(spec.id === "moraleBands" ? "morale" : "health", rows);
+    return bands.length ? { page, bands } : { page, none };
+  }
+  if (!rows.length) return { page, none };
+  // a column no row fills is left out: not every book prints it
+  const columns = columnsOf(spec).filter((c) => (spec.reference?.shows?.includes(c.key) ?? true) && rows.some((r) => (r[c.key] ?? "") !== ""));
+  // a level of Difficulty asks the heroes for a test of it
+  const asks = (/** @type {Row} */ r) => (spec.id === "difficulty" && game.user?.isGM && typeof r.n === "number" ? { asks: r.n } : {});
+  return {
+    page,
+    heads: columns.map((c) => game.i18n?.localize(`SOTS-EXTRAS.Rules.Table.${spec.id}.${c.key}`) ?? c.key),
+    rows: rows.map((r) => ({ ...asks(r), cells: columns.map((c) => ({ text: String(r[c.key] ?? ""), prose: c.type === "text", asks: c.key === "n" && "asks" in asks(r) })) })),
+  };
+}
+
+/** Whether a panel wants the room: bands side by side, rows with prose in them, or many columns. */
+export const isWide = (/** @type {Content} */ content) => Boolean(content.bands) || Boolean(content.rows?.[0]?.cells.some((c, _i, row) => Boolean(c.prose) || row.length > COLUMNS));
+
+/** A rules table's sheet: its quick reference to read, its grid to edit. */
+export class TableSheet extends KeepsTyping(HandlebarsApplicationMixin(DocumentSheetV2)) {
+  static DEFAULT_OPTIONS = /** @type {any} */ ({
+    tag: "form",
+    classes: ["sots-extras", "sots-frame", "sots-reference", "sots-table-sheet"],
+    window: { resizable: true, minimizable: true },
+    position: { width: WIDTH.plain, height: "auto" },
+    form: { handler: TableSheet.#onSave, submitOnChange: true, closeOnSubmit: false },
+    actions: {
+      askTest: TableSheet.#onAsk,
+      editTable: TableSheet.#onEdit,
+      useBook: TableSheet.#onUseBook,
+      addRow: TableSheet.#onChange,
+      removeRow: TableSheet.#onChange,
+      addEntry: TableSheet.#onChange,
+      removeEntry: TableSheet.#onChange,
+    },
+  });
+
+  static PARTS = { main: { template: `modules/${MODULE_ID}/templates/table-sheet.hbs` } };
+
+  /** Whether the GM has the grid out. */
+  #editing = false;
+
+  /** The table it shows. */
+  get spec() {
+    return /** @type {TableSpec} */ (TABLES[tableOf(this.document)]);
+  }
+
+  /** @returns {string} */
+  get title() {
+    return String(/** @type {any} */ (this.document).name);
+  }
+
+  /** Where the book prints it. */
+  get printed() {
+    return pageOf(this.spec.id);
+  }
+
+  /** @override */
+  _initializeApplicationOptions(/** @type {any} */ options) {
+    const all = super._initializeApplicationOptions(options);
+    const id = tableOf(options.document);
+    // the world's own table of a reference stands in that reference's window; a copy, or the steps the walk shows, in one of its own
+    if (docOf(id) === options.document) all.id = id === "heroSteps" ? `sots-extras-table-${id}` : panelId(id);
+    const spec = /** @type {TableSpec|undefined} */ (TABLES[id]);
+    all.window = { ...all.window, icon: `fa-solid ${spec?.reference?.icon ?? "fa-table-list"}` };
+    return all;
+  }
+
+  /** @override */
+  _configureRenderOptions(/** @type {any} */ options) {
+    super._configureRenderOptions(options);
+    if (options.isFirstRender) {
+      this.#editing = false;
+      options.position = { width: this.#width(), height: "auto", ...options.position };
+    }
+  }
+
+  /** @override */
+  async _renderFrame(/** @type {any} */ options) {
+    const frame = await super._renderFrame(options);
+    if (!this.#mayEdit) return frame;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "header-control icon fa-solid fa-pen";
+    button.dataset.action = "editTable";
+    button.dataset.tooltip = t("Edit");
+    button.setAttribute("aria-label", t("Edit"));
+    this.window.close?.before(button);
+    return frame;
+  }
+
+  get #mayEdit() {
+    return Boolean(game.user?.isGM && this.isEditable);
+  }
+
+  /** How wide it stands, for what it shows now. */
+  #width() {
+    if (this.#editing) return columnsOf(this.spec).length < COLUMNS ? WIDTH.wide : WIDTH.edit;
+    return isWide(this.#content()) ? WIDTH.wide : WIDTH.plain;
+  }
+
+  #content() {
+    return contentOf(this.spec, rowsOf(this.spec.id, rowsIn(this.document, this.spec)));
+  }
+
+  /** @override */
+  async _prepareContext(/** @type {any} */ options) {
+    const context = await super._prepareContext(options);
+    if (!this.#editing) return Object.assign(context, this.#content());
+    const { spec } = this;
+    const rows = rowsIn(this.document, spec);
+    const book = bookWord().tables[spec.id];
+    return Object.assign(context, { editing: true, changed: Boolean(book) && docOf(spec.id) === this.document && !sameRows(spec.id, rows, book), grid: { ...gridOf(spec, rows, pageOf(spec.id)), moves: !spec.fixed } });
+  }
+
+  /** @override */
+  async _onFirstRender(/** @type {any} */ context, /** @type {any} */ options) {
+    await super._onFirstRender(context, options);
+    const rowAt = (/** @type {Event} */ event) => /** @type {HTMLElement|null} */ (/** @type {HTMLElement} */ (event.target).closest("[data-table-row]"))?.dataset.tableRow;
+    // a row changes places by its grip
+    this.element.addEventListener("dragstart", (/** @type {DragEvent} */ event) => {
+      if (/** @type {HTMLElement} */ (event.target).closest(".sots-table-grip")) event.dataTransfer?.setData("text/plain", JSON.stringify({ type: DRAG, row: Number(rowAt(event)), table: this.document.uuid }));
+    });
+    this.element.addEventListener("dragover", (/** @type {DragEvent} */ event) => {
+      event.preventDefault();
+    });
+    this.element.addEventListener("drop", (/** @type {DragEvent} */ event) => {
+      const data = /** @type {any} */ (foundry.applications.ux.TextEditor.implementation.getDragEventData(event));
+      const to = rowAt(event);
+      if (data?.type !== DRAG || data.table !== this.document.uuid || to === undefined) return;
+      event.stopPropagation();
+      void changeRows(this.document, this.spec, (rows) => rows.toSpliced(data.row, 1).toSpliced(Number(to), 0, rows[data.row] ?? {}));
+    });
+  }
+
+  /** @override */
+  async _onRender(/** @type {any} */ context, /** @type {any} */ options) {
+    await super._onRender(context, options);
+    this.element.querySelector("[data-action=editTable]")?.setAttribute("aria-pressed", String(this.#editing));
+  }
+
+  /** The rows as they stand on the grid. */
+  #typed() {
+    const form = /** @type {HTMLFormElement} */ (this.element);
+    const all = /** @type {any} */ (foundry.utils.expandObject(new foundry.applications.ux.FormDataExtended(form).object));
+    return asRows(all.tables?.[this.spec.id]);
+  }
+
+  /**
+   * What was typed goes into the table as each field is left.
+   * @this {TableSheet}
+   */
+  static async #onSave() {
+    if (!this.#editing || !this.#mayEdit || !wholeNumbers(/** @type {HTMLFormElement} */ (this.element))) return;
+    const rows = this.#typed();
+    await changeRows(this.document, this.spec, () => rows);
+  }
+
+  /**
+   * A button of the grid adds or takes away.
+   * @this {TableSheet}
+   * @param {PointerEvent} _event
+   * @param {HTMLElement} target
+   */
+  static async #onChange(_event, target) {
+    if (!this.#mayEdit) return;
+    const rows = this.#typed();
+    EDITS[/** @type {keyof typeof EDITS} */ (target.dataset.action)](rows, placeOf(target));
+    await changeRows(this.document, this.spec, () => rows);
+  }
+
+  /** @this {TableSheet} */
+  static async #onUseBook() {
+    if (this.#mayEdit) await setTable(this.spec.id, bookWord().tables[this.spec.id] ?? null);
+  }
+
+  /** @this {TableSheet} */
+  static async #onEdit() {
+    if (!this.#mayEdit) return;
+    this.#editing = !this.#editing;
+    await this.render();
+    this.setPosition({ width: this.#width(), height: "auto" });
+  }
+
+  /**
+   * @param {PointerEvent} _event
+   * @param {HTMLElement} target
+   */
+  static #onAsk(_event, target) {
+    // the row's own hint would stand over the board
+    game.tooltip?.deactivate();
+    void openAskTest(Number(target.closest("tr")?.dataset.asks));
+  }
+}

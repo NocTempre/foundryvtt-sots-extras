@@ -1,0 +1,13 @@
+<div class="sots-table-sheet-body">
+{{#if editing}}
+{{#with grid}}
+{{#if ../changed}}<p class="sots-rules-book">{{localize "SOTS-EXTRAS.Rules.TableChanged"}} <button type="button" data-action="useBook">{{localize "SOTS-EXTRAS.Rules.UseBook"}}</button></p>{{/if}}
+<div class="sots-table" data-table="{{id}}">
+{{> sotsTableGrid}}
+</div>
+{{#if page}}<p class="sots-reference-page">{{page}}</p>{{/if}}
+{{/with}}
+{{else}}
+{{> sotsReference}}
+{{/if}}
+</div>

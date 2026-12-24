@@ -1,0 +1,129 @@
+/**
+ * A rules table as a grid to type in: what the template draws, the typed cells
+ * back as rows, and the changes its buttons make. The Rules values form and a
+ * quick reference's own sheet show the same one.
+ */
+import { allegianceChoices } from "../adventure/allegiances.mjs";
+import { words } from "../text.mjs";
+import { columnsOf } from "./table-schema.mjs";
+
+const t = words("Rules");
+
+/**
+ * A form's typed cells back as rows: the form names a cell
+ * `tables.<id>.<row>.<key>`, and a list entry's `.<key>.<entry>.<item key>`.
+ * @param {unknown} branch an expanded form branch: an object keyed by place
+ * @returns {any[]}
+ */
+export const asRows = (branch) =>
+  Object.entries(branch && typeof branch === "object" ? branch : {})
+    .sort(([a], [b]) => Number(a) - Number(b))
+    .map(([, row]) => (row && typeof row === "object" ? Object.fromEntries(Object.entries(row).map(([k, v]) => [k, typedOf(v)])) : row));
+
+/** One typed cell: a list's entries as rows, a blank box as nothing. */
+function typedOf(/** @type {unknown} */ value) {
+  if (value && typeof value === "object" && !Array.isArray(value)) return asRows(value);
+  return value === "" ? null : value;
+}
+
+/**
+ * What a cell picks from, or null for one that is typed: a choice column's values, or the Allegiances.
+ * @param {import("./table-schema.mjs").Column} column
+ * @param {unknown} value
+ */
+function picksOf(column, value) {
+  if (column.type === "choice") return (column.choices ?? []).map((c) => ({ value: c, label: t(`Choice.${c}`), selected: c === value }));
+  return column.type === "link" ? allegianceChoices().map((a) => ({ value: a.uuid, label: a.name, selected: a.uuid === value })) : null;
+}
+
+/**
+ * One cell as the grid shows it.
+ * @param {import("./table-schema.mjs").Column} column
+ * @param {unknown} value
+ * @param {string} name the form name
+ * @param {string} label
+ */
+const cellOf = (column, value, name, label) => ({
+  name,
+  label,
+  value: value ?? "",
+  number: column.type === "integer" || column.type === "number",
+  text: column.type === "text",
+  step: column.type === "integer" ? 1 : "any",
+  boolean: column.type === "boolean",
+  color: column.type === "color",
+  choices: picksOf(column, value),
+});
+
+/**
+ * The grid of a table: its columns' labels and every row's cells, but for the
+ * columns the Style window edits; a list cell holds its entries, each a line of item cells.
+ * @param {import("./table-schema.mjs").TableSpec} table
+ * @param {any[]} drafts its rows
+ * @param {string} page where the book prints it
+ */
+export function gridOf(table, drafts, page) {
+  const columns = columnsOf(table).filter((c) => !table.styled?.includes(c.key));
+  const label = (/** @type {string} */ key) => t(`Table.${table.id}.${key}`);
+  return {
+    id: table.id,
+    title: t(`Table.${table.id}.Title`),
+    page,
+    heads: columns.map((c) => label(c.type === "list" ? `${c.key}.Title` : c.key)),
+    // a fixed table's rows each mean something of their own: named, never added or removed
+    fixed: Boolean(table.fixed),
+    rows: (table.fixed ? Array.from({ length: table.fixed }, (_, r) => drafts[r] ?? {}) : drafts).map((row, r) => ({
+      r,
+      table: table.id,
+      head: table.fixed ? label(`Row${r}`) : "",
+      cells: columns.map((c) => {
+        const name = `tables.${table.id}.${r}.${c.key}`;
+        if (table.none?.[c.key]?.includes(r)) return { none: true };
+        if (c.type !== "list") return cellOf(c, row?.[c.key], name, label(c.key));
+        const entries = Array.isArray(row?.[c.key]) ? row[c.key] : [];
+        return {
+          list: true,
+          table: table.id,
+          row: r,
+          key: c.key,
+          // a list column's own label sits beside its item columns' labels
+          label: label(`${c.key}.Title`),
+          entries: entries.map((/** @type {any} */ e, /** @type {number} */ n) => ({ n, table: table.id, row: r, key: c.key, cells: (c.items ?? []).map((i) => cellOf(i, e?.[i.key], `${name}.${n}.${i.key}`, label(`${c.key}.${i.key}`))) })),
+        };
+      }),
+    })),
+  };
+}
+
+/** @typedef {(rows: any[], at: {row: number, key: string, entry: number}) => void} Edit */
+
+/** What each button of the grid does to its rows. */
+export const EDITS = {
+  /** @type {Edit} */
+  addRow: (rows) => { rows.push({}); },
+  /** @type {Edit} */
+  removeRow: (rows, { row }) => { rows.splice(row, 1); },
+  /** @type {Edit} */
+  addEntry: (rows, { row, key }) => {
+    const now = rows[row] ?? {};
+    rows[row] = { ...now, [key]: [...(Array.isArray(now[key]) ? now[key] : []), {}] };
+  },
+  /** @type {Edit} */
+  removeEntry: (rows, { row, key, entry }) => { rows[row]?.[key]?.splice(entry, 1); },
+};
+
+/** Where in the grid a button stands. */
+export const placeOf = (/** @type {HTMLElement} */ target) => ({ row: Number(target.dataset.row), key: String(target.dataset.key), entry: Number(target.dataset.entry) });
+
+/**
+ * Whether every whole number typed is one: a part of a number is refused and
+ * named, never cut down in silence.
+ * @param {HTMLFormElement} form
+ */
+export function wholeNumbers(form) {
+  const part = [.../** @type {NodeListOf<HTMLInputElement>} */ (form.querySelectorAll("input[type=number][step='1']"))].find((i) => i.validity.badInput || (i.value !== "" && !Number.isInteger(Number(i.value))));
+  if (!part) return true;
+  ui.notifications?.warn(t("Whole", { label: part.labels?.[0]?.textContent ?? part.getAttribute("aria-label") ?? part.name }), { console: false });
+  part.focus();
+  return false;
+}

@@ -304,7 +304,7 @@ const saysGood = (/** @type {any} */ item) => (goodFor(item) ? `<p>${esc(game.i1
 const saysNoTarget = (/** @type {boolean|undefined} */ missing) => (missing ? `<p class="sots-roll-missing">${esc(t("NoTarget"))}</p>` : "");
 
 /**
- * @typedef {{difficulty?: number, help?: {bonus: number, raise: number, paid?: import("../rules/undo.mjs").Change[]}, disease?: boolean, resist?: boolean, noticed?: boolean, retry?: import("../rules/retry.mjs").Retry, spell?: {maneuver: string, point: string}, board?: boolean, menu?: any[], missing?: boolean, out?: boolean, typed?: Record<string, string>, on?: On, any?: Any}} TestOptions a Difficulty to offer instead, what the others in on it do to the test, whether it resists a disease, or anything that ails, the failed test it tries again, and the spell it casts: its words as the Maneuver, and its Corruption as the point picker names it; board: whether to open the window; menu: what else the window's menu offers; missing: nobody is targeted; out: the hero is defeated; typed: fields filled in as if by hand; on: what else it stands at; any: the window's own choice of ability
+ * @typedef {{difficulty?: number, help?: {bonus: number, raise: number, paid?: import("../rules/undo.mjs").Change[]}, disease?: boolean, resist?: boolean, noticed?: boolean, retry?: import("../rules/retry.mjs").Retry, spell?: {maneuver: string, point: string}, board?: boolean, menu?: any[], missing?: boolean, out?: boolean, typed?: Record<string, string>, on?: On, any?: Any, words?: string}} TestOptions a Difficulty to offer instead, what the others in on it do to the test, whether it resists a disease, or anything that ails, the failed test it tries again, and the spell it casts: its words as the Maneuver, and its Corruption as the point picker names it; board: whether to open the window; menu: what else the window's menu offers; missing: nobody is targeted; out: the hero is defeated; typed: fields filled in as if by hand; on: what else it stands at; any: the window's own choice of ability; words: all a player is told of the Difficulty given, where the GM keeps the number
  */
 
 /** @typedef {{label: string, rows: import("./how-math.mjs").Row[], offers?: Record<string, {label: string, entries: import("../pick-math.mjs").Entry[]}>, says?: string, what?: import("./how-math.mjs").Row}} On what: what the test is for, a line on its card; values of whoever asks for the roll, each with a key of its own: a pick on the board like any other; offers: picks that start off; says: a line of its own on the board */
@@ -335,6 +335,20 @@ const stoodPieces = (stood, ability, reach, most) =>
 /** The attacker's own cover, which is in their way too. */
 const ownCoverList = () => (coverEntries().length ? { ownCover: { label: how("Piece.ownCover"), entries: coverEntries().filter((e) => e.n > 0) } } : {});
 
+/** The Difficulty a test has when nobody sets one; blank while the system has none. */
+export function usualDifficulty() {
+  try {
+    const usual = game.settings?.get("investigator", "defaultTestDifficulty");
+    return usual === null || usual === undefined ? "" : Number(usual);
+  } catch {
+    // no such setting on this system version: leave it to the GM
+    return "";
+  }
+}
+
+/** How a Difficulty stands to the usual one, in words. */
+export const thanUsual = (/** @type {number} */ n, /** @type {number|string} */ usual = usualDifficulty()) => (usual === "" ? "" : how(`Than.${comparedTo(levelsOf(getTable("difficulty")), Number(usual), n)}`));
+
 /**
  * A target's Threshold in words, for a player who may not see the number.
  * @param {number|undefined} n
@@ -342,7 +356,7 @@ const ownCoverList = () => (coverEntries().length ? { ownCover: { label: how("Pi
  * @param {number|string} usual the Difficulty a test has when nobody sets one
  */
 const inWords = (n, track, usual) =>
-  n === undefined || usual === "" ? "" : how("Words", { track: t(`Track.${track}`), than: how(`Than.${comparedTo(levelsOf(getTable("difficulty")), Number(usual), n)}`) });
+  n === undefined || usual === "" ? "" : how("Words", { track: t(`Track.${track}`), than: thanUsual(n, usual) });
 
 /**
  * A Threshold typed over, for the target's own sheet. One a boost or a special stands in for is not the sheet's to write.
@@ -369,13 +383,7 @@ async function testWith(item, options) {
   const pool = Math.max(0, Number(item.system.pool ?? 0) - (item.system.linkToResource ? Number(item.system.min) || 0 : 0));
   // the system's own default Difficulty; blank when it has none, so the GM sets it
   /** @type {number|string} */
-  let difficulty = "";
-  try {
-    const d = game.settings?.get("investigator", "defaultTestDifficulty");
-    if (d != null) difficulty = Number(d);
-  } catch {
-    // no such setting on this system version: leave it to the GM
-  }
+  let difficulty = usualDifficulty();
   const usual = difficulty;
   // a combat test against one target rolls against that target's Threshold
   const role = roleFor(item, options.any);
@@ -428,7 +436,10 @@ async function testWith(item, options) {
     };
   };
   // a Threshold the roller may not see is met all the same: the board and the card say it in words
-  const unseen = Boolean(stands(held, first)) && !seesFoe(oneTarget(), "threshold");
+  // so is a Difficulty the GM asked for in words
+  const asked = options.words && !game.user?.isGM ? how("InWords", { than: options.words }) : "";
+  const unseen = Boolean(asked) || (Boolean(stands(held, first)) && !seesFoe(oneTarget(), "threshold"));
+  const says = (/** @type {Stood|null} */ stood, /** @type {"health"|"morale"} */ track) => asked || inWords(stood?.own, track, usual);
   const heals = healsTrack(item);
   // an ability with no ranks may be tried by checking off a best thing in life (core p. 17), an attack with one made without its drawbacks (p. 70)
   const tries = (combat ? loss > 0 : !item.system.linkToResource && !(rating > 0)) ? unusedBest(actor) : [];
@@ -469,7 +480,7 @@ async function testWith(item, options) {
   // what each track and weapon meet, for the board to follow the picks
   const mets = () => Object.fromEntries(may.all.map((track) => [track, Object.fromEntries([["", held], ...weapons.map((w) => [w.id, w])].map(([id, w]) => {
     const { stood, met: over, held: back } = piecesFor(w, track);
-    return [id, { met: unseen ? null : (stood?.own ?? null), says: unseen ? inWords(stood?.own, track, usual) : notesOf(stood), html: drawPieces([...over, ...back]) }];
+    return [id, { met: unseen ? null : (stood?.own ?? null), says: unseen ? says(stood, track) : notesOf(stood), html: drawPieces([...over, ...back]) }];
   }))]));
   const start = piecesFor(held, first);
   // what a changed value is saved to: the target's own Threshold, the fight, the weapon, the GM's own lists
@@ -511,14 +522,14 @@ async function testWith(item, options) {
           (may.price === null ? "" : `<div class="form-group sots-roll-price" data-price="${may.price}" data-left="${Number(may.corruption.system.pool)}" hidden><label>${esc(t("FreeTrack", { n: may.price }))}</label><input type="checkbox" name="freeTrack" ${Number(may.corruption.system.pool) >= may.price ? "checked" : "disabled"}></div>`)
         : "") +
       (combat ? `<span class="sots-roll-mets" hidden data-mets="${esc(JSON.stringify(mets()))}"></span>` : "") +
-      (combat ? "" : levelPicks(difficulty)) +
+      (combat || asked ? "" : levelPicks(difficulty)) +
       sumRow({
         title: board("Difficulty"),
         start: unseen ? '<input name="difficulty" type="hidden" value="">' : start.stood ? field(board("Threshold", { track: t(`Track.${first}`) }), "difficulty", String(difficulty), { type: "number", min: 0, step: 1 }) : gmBlank({ label: board("Base"), name: "difficulty", value: difficulty, what: board("Difficulty") }),
         pieces: drawPieces([...start.met, ...start.held]),
         final: unseen ? "" : field(board("Meet"), "final", "", { type: "number", step: 1, "data-base": help.bonus }),
       }) +
-      `<p class="sots-roll-met">${esc(unseen ? inWords(start.stood?.own, first, usual) : notesOf(start.stood))}</p>` +
+      `<p class="sots-roll-met">${esc(unseen ? says(start.stood, first) : notesOf(start.stood))}</p>` +
       (help.bonus ? `<p class="sots-roll-aid">${esc(t("Helped", { n: help.bonus }))}</p>` : "") +
       (swim ? `<div class="form-group"><label>${esc(t("Swim", { n: swim.n, name: swim.name }))}</label><input type="checkbox" name="swim" data-adds="${-swim.n}"></div>` : "") +
       ills.map((/** @type {any} */ r, /** @type {number} */ i) => `<div class="form-group"><label>${esc(t(r.when ? "Ill" : "IllAll", r))}</label><input type="checkbox" name="ill${i}" ${r.when ? "" : "checked"} data-adds="${-r.n}"></div>`).join("") +
@@ -550,7 +561,7 @@ async function testWith(item, options) {
     // and others may be asked in on it, before they have been
     {
       heal: heals && !options.help && !options.retry ? game.i18n?.format("SOTS-EXTRAS.Heal.Restore", { track: game.i18n?.localize(`SOTS-EXTRAS.Heal.${heals}`) }) : undefined,
-      others: !combat && !item.system.linkToResource && !options.help && !options.retry && mayAsk(actor) ? t("AskOthers") : undefined,
+      others: !combat && !item.system.linkToResource && !options.help && !options.retry && !options.words && mayAsk(actor) ? t("AskOthers") : undefined,
     },
     { board: options.board, typed: { ...options.typed, ...options.spell }, menu: options.menu, savers, ...(options.any ? { follow: (/** @type {HTMLFormElement} */ form) => followAny(form, /** @type {Any} */ (options.any)) } : {}) },
   );
@@ -655,7 +666,7 @@ async function testWith(item, options) {
   if (aid && usesOf(actor.items.get(aid.id))) paid.push(...(await useUp(actor.items.get(aid.id))));
   // the system rolls 1d6 plus the spend against the Difficulty; a bonus lowers
   // it and the bands raise it, so its verdict and the card's hit lines agree
-  let base = unseen ? (stands(weapon, track)?.own ?? null) : typed === "" ? null : Math.trunc(Number(typed));
+  let base = asked ? Number(options.difficulty) : unseen ? (stands(weapon, track)?.own ?? null) : typed === "" ? null : Math.trunc(Number(typed));
   // the Threshold as it stands for this attack: what the target has, and what it stands behind and how far off
   const behind = split(over).up - split(over).down;
   // a final Difficulty typed over the one worked out stands: what it differs by is one more modifier
@@ -679,13 +690,14 @@ async function testWith(item, options) {
   // the card says how it was made, so the system's number and the module's line agree
   pendHow(item.uuid, against === null || sent === null ? (paying.row ? { line: paying.row.text, rows: dieRows } : null) : {
     sent,
+    ...(options.words ? { words: how("InWords", { than: options.words }) } : {}),
     ...(stood ? { foe: { uuid: String(/** @type {any} */ (oneTarget())?.uuid ?? ""), says: inWords(stood.own + moved, track, usual) } } : {}),
     line: how(penalty || bonus || over.some((r) => r.n) ? "Difficulty" : "Plain", { n: sent, sum: sumLine(Number(base), [...over, ...rows]) }),
     rows: [
       // where the Difficulty starts: the target's Threshold and what moved it, what a rule or the roller set, or the usual one
       ...(stood && base === stood.own
         ? [{ text: how("Threshold", { n: stood.own, name: targetsNow()[0]?.name ?? "", track: t(`Track.${track}`) }), uuid: /** @type {any} */ (foundry.utils.fromUuidSync(targetsNow()[0]?.uuid ?? ""))?.actor?.uuid, foe: true }, ...stood.rows.filter((r) => r.n === undefined).map((r) => ({ ...r, foe: true }))]
-        : [{ text: (stood ?? difficulty) === "" ? how("Set", { n: Number(base) }) : base !== (stood?.own ?? Number(difficulty)) ? how("Typed", { n: Number(base), was: stood?.own ?? difficulty }) : how(options.retry ? "Before" : typeof options.difficulty === "number" ? "Asked" : "Usual", { n: Number(base) }), foe: Boolean(stood) }]),
+        : [{ text: (stood ?? difficulty) === "" ? how("Set", { n: Number(base) }) : base !== (stood?.own ?? Number(difficulty)) ? how("Typed", { n: Number(base), was: stood?.own ?? difficulty }) : how(options.retry ? "Before" : typeof options.difficulty === "number" ? "Asked" : "Usual", { n: Number(base) }), foe: Boolean(stood ?? options.words) }]),
       ...over,
       ...rows,
       ...(against - bonus + penalty < sent ? [{ text: how("Floor"), foe: true }] : []),
@@ -769,7 +781,7 @@ function teamField(actor) {
  * The quick reference's levels as buttons that set the Difficulty; none while the levels are unset.
  * @param {number|string} difficulty
  */
-function levelPicks(difficulty) {
+export function levelPicks(difficulty) {
   const levels = levelsOf(getTable("difficulty"));
   if (!levels.length) return "";
   const now = difficulty === "" ? "" : levelOf(Number(difficulty), levels);

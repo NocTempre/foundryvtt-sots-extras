@@ -3,6 +3,11 @@
     "Reference": {
       "Title": "Quick references",
       "Empty": "Nothing here yet: import it, or type it in Rules values ({page}).",
+      "EmptyTable": "Nothing here yet: import it, or press Edit above to type it ({page}).",
+      "NoneYet": "{name}: nothing here yet.",
+      "Edit": "Edit",
+      "Ask": "Ask heroes for a test of this Difficulty",
+      "Sheet": "Quick reference",
       "difficulty": {
         "Title": "Difficulty quick reference"
       },

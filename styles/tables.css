@@ -1,9 +1,9 @@
-.sots-extras.sots-rules .sots-table table {
+.sots-extras.sots-frame .sots-table table {
   width: 100%;
   border-collapse: collapse;
 }
 
-.sots-extras.sots-rules .sots-table th {
+.sots-extras.sots-frame .sots-table th {
   font-weight: normal;
   text-align: left;
   font-size: 0.85em;
@@ -16,44 +16,103 @@
 }
 
 /* Foundry lays a dark bar behind a table's head */
-.sots-extras.sots-rules .sots-table thead tr {
+.sots-extras.sots-frame .sots-table thead tr {
   background: var(--sots-extras-ink);
 }
 
-.sots-extras.sots-rules .sots-table thead th {
+.sots-extras.sots-frame .sots-table thead th {
   padding: var(--sots-extras-space-2) var(--sots-extras-space-4);
   color: var(--sots-extras-cream);
   text-shadow: none;
 }
 
-.sots-extras.sots-rules .sots-table td input[type="text"] {
+.sots-extras.sots-frame .sots-table td input:not([type="checkbox"]),
+.sots-extras.sots-frame .sots-table td select,
+.sots-extras.sots-frame .sots-table td textarea {
+  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink-soft);
+  background: var(--sots-extras-cream);
+  color: var(--sots-extras-text);
+  font-family: inherit;
+}
+
+.sots-extras.sots-frame .sots-table td input[type="text"] {
   min-width: 7em;
   field-sizing: content;
 }
 
-.sots-extras.sots-rules .sots-table td input[type="number"] {
+.sots-extras.sots-frame .sots-table td input[type="number"] {
   min-width: 3.5em;
 }
 
-.sots-extras.sots-rules .sots-table td {
+.sots-extras.sots-frame .sots-table td {
   padding: var(--sots-extras-space-2);
   vertical-align: top;
 }
 
-.sots-extras.sots-rules .sots-table-list {
+.sots-extras.sots-frame .sots-table-list {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.sots-extras.sots-rules .sots-table-list li {
+.sots-extras.sots-frame .sots-table-list li {
   display: flex;
   gap: var(--sots-extras-space-2);
 }
 
-.sots-extras.sots-rules .sots-rules-book button,
-.sots-extras.sots-rules .sots-table-add,
-.sots-extras.sots-rules .sots-table-remove {
+.sots-extras.sots-frame .sots-rules-book button,
+.sots-extras.sots-frame .sots-rules-sheets button,
+.sots-extras.sots-frame .sots-table-add,
+.sots-extras.sots-frame .sots-table-remove {
   width: auto;
   flex: none;
+  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+  background: none;
+  color: var(--sots-extras-ink);
+}
+
+.sots-extras.sots-frame .sots-rules-book button:hover,
+.sots-extras.sots-frame .sots-rules-sheets button:hover,
+.sots-extras.sots-frame .sots-table-add:hover,
+.sots-extras.sots-frame .sots-table-remove:hover {
+  background: var(--sots-extras-ink);
+  color: var(--sots-extras-cream);
+}
+
+/* a table's own sheet scrolls sideways and down inside its window; a grip moves a row */
+.sots-extras.sots-table-sheet .sots-table {
+  max-height: 32rem;
+  overflow: auto;
+}
+
+.sots-extras.sots-table-sheet .sots-table .sots-table-grip {
+  border: 0;
+  color: var(--sots-extras-ink);
+  cursor: grab;
+}
+
+.sots-extras.sots-table-sheet .sots-table td {
+  border: 0;
+  text-align: start;
+}
+
+/* a number's column is as narrow as its head, and a button's as the button; the words share the rest */
+.sots-extras.sots-table-sheet .sots-table td.sots-table-grip,
+.sots-extras.sots-table-sheet .sots-table td:has(> .sots-table-remove),
+.sots-extras.sots-table-sheet .sots-table td:has(> input[type="number"]) {
+  width: 1%;
+}
+
+.sots-extras.sots-table-sheet .sots-table td > input[type="text"],
+.sots-extras.sots-table-sheet .sots-table td > textarea {
+  width: 100%;
+}
+
+.sots-extras.sots-rules .sots-rules-sheets ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sots-extras-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }

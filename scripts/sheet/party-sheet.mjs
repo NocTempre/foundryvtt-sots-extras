@@ -21,7 +21,7 @@ import { makeParty, partyActor } from "../party.mjs";
 import { CLUE } from "../adventure/clue.mjs";
 import { STAGE } from "../dashboard/dashboard.mjs";
 import { CUSTOM } from "../pick-math.mjs";
-import { paletteColor, RULES_SETTING } from "../rules/table-store.mjs";
+import { onRules, paletteColor } from "../rules/table-store.mjs";
 import { sizeForFont } from "./scale.mjs";
 import { whole } from "../numbers.mjs";
 import { esc } from "../text.mjs";
@@ -332,7 +332,8 @@ export function registerPartySheet() {
   const redraw = foundry.utils.debounce(() => {
     for (const app of foundry.applications.instances.values()) if (app instanceof PartySheet) void app.render();
   }, 50);
-  for (const hook of ["createSetting", "updateSetting"]) Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ setting) => void ([RULES_SETTING, STAGE].some((k) => setting.key === `${MODULE_ID}.${k}`) && redraw()));
+  onRules(redraw);
+  for (const hook of ["createSetting", "updateSetting"]) Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ setting) => void (setting.key === `${MODULE_ID}.${STAGE}` && redraw()));
   for (const hook of ["createItem", "updateItem", "deleteItem"]) Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ item) => void (item.type === CLUE && redraw()));
   for (const hook of ["createJournalEntry", "updateJournalEntry", "deleteJournalEntry", "createScene", "updateScene", "deleteScene"]) Hooks.on(/** @type {any} */ (hook), redraw);
 }

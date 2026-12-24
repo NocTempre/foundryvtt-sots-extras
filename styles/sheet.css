@@ -2064,6 +2064,15 @@
   font-size: var(--sots-extras-text-13);
 }
 
+.sots-extras.sots-importer .sots-importer-reading input,
+.sots-extras.sots-importer .sots-importer-reading textarea,
+.sots-extras.sots-importer .sots-importer-reading select {
+  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink-soft);
+  border-radius: var(--sots-extras-corner-2);
+  background: var(--sots-extras-cream);
+  color: var(--sots-extras-text);
+}
+
 .sots-extras.sots-importer .sots-importer-lands img {
   width: 100%;
   border: 0;

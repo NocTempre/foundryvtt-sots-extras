@@ -41,6 +41,15 @@ function tabOf(/** @type {string} */ key) {
   return key in START ? "shapes" : "colours";
 }
 
+/** Draws the whole preview smaller when wide spacing or a tall wordmark would cut off its end. */
+function fitPreview(/** @type {Element} */ room) {
+  const fit = /** @type {HTMLElement|null} */ (room.querySelector(".sots-style-fit"));
+  if (!fit) return;
+  fit.style.zoom = "1";
+  const { paddingTop, paddingBottom } = getComputedStyle(room);
+  fit.style.zoom = String(Math.min(1, (room.clientHeight - parseFloat(paddingTop) - parseFloat(paddingBottom)) / fit.offsetHeight));
+}
+
 /** The window, for the GM. */
 export class StyleApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
@@ -66,8 +75,8 @@ export class StyleApp extends HandlebarsApplicationMixin(ApplicationV2) {
   #draft = worldDraft();
   #start = /** @type {Draft} */ (startingDraft());
   /** Foundry gives the window its height only after it is drawn. */
-  #sized = new ResizeObserver(() => {
-    this.#fitPreview();
+  #sized = new ResizeObserver((entries) => {
+    for (const { target } of entries) if (target.isConnected) fitPreview(target);
   });
 
   /** The ability groups as the table orders them, by their keys in the draft. */
@@ -178,18 +187,9 @@ export class StyleApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const vars = Object.entries(previewVars(this.#draft, seedOf("palette").map((r) => String(r.key))));
     for (const el of /** @type {NodeListOf<HTMLElement>} */ (this.element.querySelectorAll(".sots-style-preview, .sots-style-pictures"))) for (const [name, value] of vars) el.style.setProperty(name, value);
     const fit = this.element.querySelector(".sots-style-fit");
-    if (fit) fit.innerHTML = previewHtml(this.#draft, { groups: this.#groups(), health: t("Row.health"), morale: t("Row.morale") });
-    this.#fitPreview();
-  }
-
-  /** Draws the whole preview smaller when wide spacing or a tall wordmark would cut off its end. */
-  #fitPreview() {
-    const fit = /** @type {HTMLElement|null} */ (this.element.querySelector(".sots-style-fit"));
-    const room = fit?.parentElement;
-    if (!fit || !room) return;
-    fit.style.zoom = "1";
-    const { paddingTop, paddingBottom } = getComputedStyle(room);
-    fit.style.zoom = String(Math.min(1, (room.clientHeight - parseFloat(paddingTop) - parseFloat(paddingBottom)) / fit.offsetHeight));
+    if (!fit?.parentElement) return;
+    fit.innerHTML = previewHtml(this.#draft, { groups: this.#groups(), health: t("Row.health"), morale: t("Row.morale") });
+    fitPreview(fit.parentElement);
   }
 
   /** Follows a colour, a slider or a list while it is being changed, without drawing its field again. */

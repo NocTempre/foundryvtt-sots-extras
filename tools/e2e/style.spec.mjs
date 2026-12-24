@@ -130,7 +130,8 @@ test("the GM restyles the module for everyone and puts it back", async ({ gm, pl
     // and a change that is not saved goes with the window
     await type("ink-code", "#1f3d5c");
     await expect(app.locator("[data-action=save]")).toBeEnabled();
-    await app.locator("[data-action=close]").first().click();
+    // closed at once, without Foundry's animation, as other code may
+    await gm.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-style").close({ animate: false }));
     await expect(app).toHaveCount(0);
     expect(await onPage(gm, "c-ink")).toBe("#6c1f17");
   } finally {

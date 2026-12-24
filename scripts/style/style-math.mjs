@@ -22,6 +22,7 @@ export const PICKS = /** @type {const} */ ({
   titles: ["display", "text"],
   frame: ["double", "single", "none"],
   handle: ["lines", "dots"],
+  journals: ["every", "module", "none"],
 });
 
 /** The shapes that are a number of pixels, at Foundry's usual font size. */
@@ -163,6 +164,13 @@ const AXES = {
   green: { l: 1.977_998_495_1, m: -2.428_592_205, s: 0.450_593_709_9 },
   blue: { l: 0.025_904_037_1, m: 0.782_771_766_2, s: -0.808_675_766 },
 };
+/** How a colour's code counts. */
+const HEX = 16;
+/** One channel's light, as its two letters in a colour's code. */
+const codeOf = (/** @type {number} */ v) => {
+  const value = v * LIGHT.slope <= LIGHT.straight ? v * LIGHT.slope : (1 + LIGHT.shift) * v ** (1 / LIGHT.power) - LIGHT.shift;
+  return Math.round(LIGHT.most * value).toString(HEX).padStart(2, "0");
+};
 /** Each channel's share of how bright a colour is, and the glare WCAG adds. */
 const BRIGHT = { r: 0.2126, g: 0.7152, b: 0.0722 };
 const GLARE = 0.05;
@@ -190,19 +198,55 @@ export function apart(/** @type {string} */ a, /** @type {string} */ b) {
   return Math.hypot(...oklab(a).map((v, i) => v - (other[i] ?? 0)));
 }
 
+/** How bright a colour is, 0 to 1. */
+function brightness(/** @type {string} */ hex) {
+  const { r, g, b } = channels(hex);
+  return BRIGHT.r * r + BRIGHT.g * g + BRIGHT.b * b;
+}
+
 /** The contrast of two colours, 1 to 21 (WCAG). */
 export function contrast(/** @type {string} */ a, /** @type {string} */ b) {
-  const light = (/** @type {string} */ hex) => {
-    const { r, g, b: blue } = channels(hex);
-    return BRIGHT.r * r + BRIGHT.g * g + BRIGHT.b * blue;
-  };
-  const [x, y] = [light(a), light(b)];
+  const [x, y] = [brightness(a), brightness(b)];
   return (Math.max(x, y) + GLARE) / (Math.min(x, y) + GLARE);
 }
 
 /** The contrast small words need, and how much nearer than at the start two marks may come. */
 const READABLE = 4.5;
 const SLACK = 0.97;
+/** A little over what is needed, for what rounding to a code takes. */
+const ROUNDING = 1.02;
+
+/**
+ * A window's frame in a colour, and its title on it: the light words or the
+ * dark ones, whichever can be read. Where neither can, the colour is brought
+ * just far enough, dark or light, whichever is nearer.
+ * @param {string} color
+ * @param {string} light
+ * @param {string} dark
+ * @returns {{frame: string, title: string}}
+ */
+export function framed(color, light, dark) {
+  const title = [light, dark].toSorted((a, b) => contrast(color, b) - contrast(color, a))[0] ?? light;
+  if (contrast(color, title) >= READABLE) return { frame: color, title };
+  const is = brightness(color);
+  const need = READABLE * ROUNDING;
+  const [low, high] = [(brightness(light) + GLARE) / need - GLARE, (brightness(dark) + GLARE) * need - GLARE];
+  const lights = Object.values(channels(color));
+  // darker keeps the shares of the channels; lighter goes toward white
+  if (high > 1 || (low > 0 && Math.cbrt(is) - Math.cbrt(low) <= Math.cbrt(high) - Math.cbrt(is))) return { frame: `#${lights.map((v) => codeOf((v * Math.max(low, 0)) / is)).join("")}`, title: light };
+  return { frame: `#${lights.map((v) => codeOf(v + ((1 - v) * (high - is)) / (1 - is))).join("")}`, title: dark };
+}
+
+/**
+ * The frame and the title each colour that marks something gives a window, as custom properties.
+ * @param {Record<string, string>} marks the colours, by key
+ * @param {Style} style a whole style
+ */
+export const frameVars = (marks, style) => Object.fromEntries(Object.entries(marks).filter(([, color]) => isColor(color)).flatMap(([key, color]) => {
+  const { frame, title } = framed(color, String(style["on-bar"]), String(style.text));
+  return [[`--sots-extras-frame-${key}`, frame], [`--sots-extras-title-${key}`, title]];
+}));
+
 /** Words, and what they stand on. */
 const ON = /** @type {Record<string, string>} */ ({ "text": "paper", "quiet": "paper", "cream": "ink", "on-night": "night", "on-bar": "bar" });
 

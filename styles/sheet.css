@@ -18,6 +18,7 @@
 .sots-extras.sots-style,
 .sots-extras.sots-best-menu,
 .sots-extras.sots-party,
+.sots-extras.sots-dressed,
 .sots-extras.sots-ability-sheet,
 .sots-extras.sots-official,
 .sots-extras.sots-ranks,
@@ -2531,7 +2532,7 @@
 }
 
 /* imported journals: the adventure's ribbon on top, handouts on the city's umber */
-.sots-extras.sots-journal .sots-journal-ribbon {
+.sots-extras-journal .sots-journal-ribbon {
   display: block;
   width: 100%;
   max-height: 10rem;
@@ -2541,19 +2542,19 @@
   object-fit: contain;
 }
 
-.sots-extras.sots-journal .sots-journal-pick {
+.sots-extras-journal .sots-journal-pick {
   width: auto;
   margin-top: var(--sots-extras-space-5);
   font-size: var(--sots-extras-text-13);
 }
 
-.sots-extras.sots-journal .journal-entry-page.sots-handout {
+.sots-extras-journal .journal-entry-page.sots-handout {
   padding: var(--sots-extras-space-24);
   background: var(--sots-extras-c-handout);
   color: var(--sots-extras-c-desk);
 }
 
-.sots-extras.sots-journal .journal-entry-page.sots-handout img {
+.sots-extras-journal .journal-entry-page.sots-handout img {
   max-width: 94%;
   border: 0;
   box-shadow: 0 0.4rem 1rem var(--sots-extras-c-shadow-deep);

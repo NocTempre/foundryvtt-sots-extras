@@ -1,0 +1,129 @@
+/*
+ * Foundry's journal in the module's look (scripts/style/journal-look.mjs):
+ * colours, letters and lines alone. What stands where, folding, searching and
+ * editing stay Foundry's. The frame is styles/frame.css, as for every window.
+ */
+.sots-extras.sots-dressed {
+  /* the names Foundry's own rules read */
+  --sidebar-width-expanded: 16.25rem;
+  --background: var(--sots-extras-paper);
+  --color-text-primary: var(--sots-extras-text);
+  --color-text-secondary: var(--sots-extras-text);
+  --color-text-emphatic: var(--sots-extras-text);
+  --color-text-subtle: var(--sots-extras-c-quiet);
+  --color-form-label: var(--sots-extras-text);
+  --button-text-color: var(--sots-extras-ink);
+  --button-border-color: var(--sots-extras-ink);
+  --button-background-color: transparent;
+  --button-hover-text-color: var(--sots-extras-cream);
+  --button-hover-border-color: var(--sots-extras-ink);
+  --button-hover-background-color: var(--sots-extras-ink);
+  --input-background-color: var(--sots-extras-c-field);
+  --input-text-color: var(--sots-extras-text);
+  --input-border-color: var(--sots-extras-ink);
+  --input-placeholder-color: var(--sots-extras-c-quiet);
+
+  color-scheme: light;
+}
+
+/* The page list */
+.sots-extras.sots-dressed .journal-sidebar {
+  border-right: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+  background: var(--sots-extras-paper-deep);
+  color: var(--sots-extras-text);
+}
+
+.sots-extras.sots-dressed .toc .category > strong {
+  color: var(--sots-extras-ink);
+  font: 400 var(--sots-extras-text-17)/1.6 var(--sots-extras-display);
+}
+
+.sots-extras.sots-dressed .toc .page > .page-heading {
+  color: inherit;
+  text-shadow: none;
+}
+
+.sots-extras.sots-dressed .toc .page > .page-heading:hover {
+  background: color-mix(in srgb, var(--sots-extras-ink) 15%, transparent);
+}
+
+/* the open page, filled like any open tab */
+.sots-extras.sots-dressed .toc .page.active > .page-heading {
+  background: var(--sots-extras-ink);
+  color: var(--sots-extras-cream);
+}
+
+.sots-extras.sots-dressed .toc .page.active > .page-heading > * {
+  color: inherit;
+}
+
+.sots-extras.sots-dressed .toc .heading-link {
+  color: var(--sots-extras-c-quiet);
+}
+
+.sots-extras.sots-dressed .journal-sidebar > .action-buttons {
+  border-top: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+}
+
+/* The open pages */
+.sots-extras.sots-dressed .journal-entry-content {
+  border-radius: 0;
+  background: var(--sots-extras-art-paper) center / cover, var(--sots-extras-paper);
+  color: var(--sots-extras-text);
+}
+
+.sots-extras.sots-dressed .journal-header .title {
+  color: var(--sots-extras-ink);
+  font-family: var(--sots-extras-display);
+}
+
+.sots-extras.sots-dressed :is(.journal-page-header, .journal-page-content) :is(h1, h2, h3, h4, h5, h6) {
+  border-color: var(--sots-extras-ink);
+  color: var(--sots-extras-ink);
+  font-family: var(--sots-extras-display);
+  font-weight: 400;
+  text-shadow: none;
+}
+
+.sots-extras.sots-dressed .journal-page-content > h2 {
+  border-bottom: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+}
+
+/* no line longer than reads well: about 75 letters */
+.sots-extras.sots-dressed .journal-page-content > :is(p, ul, ol, blockquote, dl) {
+  max-width: 32em;
+}
+
+.sots-extras.sots-dressed .journal-page-content table {
+  border: 0;
+  background: none;
+}
+
+.sots-extras.sots-dressed .journal-page-content table :is(th, td) {
+  padding: var(--sots-extras-space-4) var(--sots-extras-space-10);
+  border: 0;
+}
+
+.sots-extras.sots-dressed .journal-page-content thead {
+  background: var(--sots-extras-ink);
+  color: var(--sots-extras-cream);
+  text-align: left;
+  text-shadow: none;
+}
+
+.sots-extras.sots-dressed .journal-page-content tbody tr:nth-child(odd) {
+  background: var(--sots-extras-paper-deep);
+}
+
+.sots-extras.sots-dressed .journal-page-content tbody tr:nth-child(even) {
+  background: none;
+}
+
+.sots-extras.sots-dressed .journal-page-content a {
+  color: var(--sots-extras-link);
+}
+
+.sots-extras.sots-dressed .journal-page-content a.content-link {
+  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-rule, var(--sots-extras-ink));
+  background: var(--sots-extras-c-field);
+}

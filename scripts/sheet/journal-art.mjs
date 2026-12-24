@@ -15,7 +15,7 @@ import { sceneOfPicture } from "../adventure/handouts.mjs";
 function dress(app, element) {
   const entry = app.document;
   if (!entry?.getFlag(MODULE_ID, "import") && !entry?.getFlag(MODULE_ID, "adventure")) return;
-  element.classList.add("sots-extras", "sots-journal");
+  element.classList.add("sots-extras-journal", "sots-journal");
   const ribbon = String(entry.getFlag(MODULE_ID, "ribbon") ?? "");
   const header = element.querySelector(".journal-header");
   if (ribbon && header) {

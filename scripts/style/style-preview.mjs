@@ -8,7 +8,7 @@ import { iconHtml } from "../sheet/icons.mjs";
 import { pipsHtml } from "../sheet/pips.mjs";
 import { faceVars } from "../fonts.mjs";
 import { esc, words } from "../text.mjs";
-import { faceFor, isColor, styleVars, wholeStyle } from "./style-math.mjs";
+import { faceFor, frameVars, isColor, styleVars, wholeStyle } from "./style-math.mjs";
 
 /** @typedef {import("./style-draft.mjs").Draft} Draft */
 /** @typedef {{key: string, name: string, abilities: {key: string, name: string}[]}} Group an ability group: its key in the draft, its name, and what is in it */
@@ -64,6 +64,7 @@ export function previewVars(draft, marks) {
   return {
     ...Object.fromEntries(marks.filter((key) => isColor(draft[key])).map((key) => [`--sots-extras-c-${key}`, String(draft[key])])),
     ...styleVars(wholeStyle(draft)),
+    ...frameVars(Object.fromEntries(marks.map((key) => [key, String(draft[key])])), wholeStyle(draft)),
     "--sots-extras-art-logo": url(draft["art-logo"]),
     "--sots-extras-art-paper": url(draft["art-paper"]),
   };
@@ -96,7 +97,7 @@ export function previewHtml(draft, { groups, health, morale }) {
         <div class="sots-style-pair">${shown.map((g) => groupBox(draft, g)).join("")}</div>
       </div>
     </div>
-    <div class="sots-extras sots-roll-dialog sots-board sots-style-window" style="${lettered(draft, "rolls")}; --sots-extras-own: ${esc(color)}">
+    <div class="sots-extras sots-roll-dialog sots-board sots-style-window" style="${lettered(draft, "rolls")}; ${styled(frameVars({ own: color }, wholeStyle(draft)))}">
       ${bar(general?.abilities[0]?.name ?? "", { who: t("hero"), icon: String(draft[`icon-${general?.key}`] ?? "") })}
       <div class="sots-page">
         <div class="sots-odds"><strong>${esc(t("needs"))}</strong><ol>${hits}</ol></div>

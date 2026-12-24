@@ -10,6 +10,7 @@ import { stageFight, strikeFight } from "./fight-stage.mjs";
 
 const SHOTS = "aia-tmp/shots/windows";
 const NAME = "sots-extras windows check";
+const JOURNAL = `${NAME} journal`;
 /** Foundry's smallest screen, a window made as short as a user may drag it, and the smallest target. */
 const SCREEN = { width: 1366, height: 768 };
 const SHORT = 360;
@@ -18,8 +19,8 @@ const TARGET = 24;
 /** @typedef {{hero: string, foe: string}} Ids */
 /** What opens each window, in the GM's page, and the colour its frame takes: a name in styles/values.css. */
 const WINDOWS = /** @type {Record<string, {subject: string, open: (ids: Ids) => unknown}>} */ ({
-  hero: { subject: "c-hero", open: ({ hero }) => /** @type {any} */ (game).actors.get(hero).sheet.render({ force: true }) },
-  foe: { subject: "c-foe", open: ({ foe }) => /** @type {any} */ (game).actors.get(foe).sheet.render({ force: true }) },
+  hero: { subject: "frame-hero", open: ({ hero }) => /** @type {any} */ (game).actors.get(hero).sheet.render({ force: true }) },
+  foe: { subject: "frame-foe", open: ({ foe }) => /** @type {any} */ (game).actors.get(foe).sheet.render({ force: true }) },
   fonts: { subject: "c-bar", open: () => {
     const { type: Window } = /** @type {any} */ (game).settings.menus.get("sots-extras.fonts");
     return new Window().render({ force: true });
@@ -34,11 +35,11 @@ const WINDOWS = /** @type {Record<string, {subject: string, open: (ids: Ids) => 
     const it = await import(/** @type {string} */ ("/modules/sots-extras/scripts/sheet/rolls.mjs"));
     void it.rollTest(/** @type {any} */ (game).actors.get(hero).items.getName("Athletics"), { board: true });
   } },
-  attack: { subject: "c-health", open: async ({ hero }) => {
+  attack: { subject: "frame-health", open: async ({ hero }) => {
     const it = await import(/** @type {string} */ ("/modules/sots-extras/scripts/sheet/rolls.mjs"));
     void it.rollTest(/** @type {any} */ (game).actors.get(hero).items.getName("Warfare"), { board: true });
   } },
-  hazards: { subject: "c-health", open: async () => {
+  hazards: { subject: "frame-health", open: async () => {
     const it = await import(/** @type {string} */ ("/modules/sots-extras/scripts/rules/hazards.mjs"));
     void it.openHazards();
   } },
@@ -79,13 +80,13 @@ function frameOf(el) {
   const probe = document.createElement("i");
   el.append(probe);
   const asked = (/** @type {string} */ name) => {
-    probe.style.color = `oklab(from var(--sots-extras-${name}) min(l, 0.43) a b)`;
+    probe.style.color = `var(--sots-extras-${name})`;
     return seen(getComputedStyle(probe).color);
   };
   const bar = seen(backgroundColor);
   const near = (/** @type {string} */ name) => asked(name).every((v, i) => Math.abs(v - (bar[i] ?? 0)) <= 2);
-  const takes = ["c-hero", "c-foe", "c-bar", "c-health", "c-ink"].filter((name) => near(name));
-  const own = getComputedStyle(el).getPropertyValue("--sots-extras-own") !== "" && near("own") ? ["group"] : [];
+  const takes = ["frame-hero", "frame-foe", "c-bar", "frame-health"].filter((name) => near(name));
+  const own = getComputedStyle(el).getPropertyValue("--sots-extras-frame-own") !== "" && near("frame-own") ? ["group"] : [];
   probe.remove();
   const box = el.getBoundingClientRect();
   const buttons = [...head.querySelectorAll("button")].map((b) => ({ action: b.dataset.action, box: b.getBoundingClientRect() })).filter((b) => b.box.width > 0).toSorted((a, b) => a.box.x - b.box.x);
@@ -113,6 +114,10 @@ test("every window wears the one frame, in the colour of what it is about", asyn
   const actors = { hero: ids.actors.hero, foe: ids.actors.foe };
   try {
     await gm.evaluate(() => /** @type {any} */ (game).settings.set("sots-extras", "rules", { chaseTest: 4, airTest: 4, airHeld: 3, airDazed: 2, tables: { difficulty: [{ n: 3, name: "Mild" }, { n: 4, name: "Fair" }] } }));
+    await gm.evaluate(async (name) => {
+      const said = Array.from({ length: 30 }, () => "words of an example").join(" ");
+      await /** @type {any} */ (foundry).documents.JournalEntry.createDocuments([{ name, categories: [{ name: "Places" }], pages: ["Harbour", "Market"].map((page) => ({ name: `Example ${page}`, type: "text", text: { content: `<p>${said}</p><h2>Example heading</h2><table><thead><tr><th>Who</th><th>Rank</th></tr></thead><tbody><tr><td>Porter</td><td>2</td></tr><tr><td>Clerk</td><td>3</td></tr></tbody></table>` } })) }]);
+    }, JOURNAL);
     for (const [name, { subject, open }] of Object.entries(WINDOWS)) {
       await test.step(name, async () => {
         const before = await gm.evaluate(() => [.../** @type {any} */ (foundry).applications.instances.keys()]);
@@ -135,6 +140,9 @@ test("every window wears the one frame, in the colour of what it is about", asyn
       });
     }
   } finally {
+    await gm.evaluate(async (name) => {
+      for (const entry of /** @type {any} */ (game).journal.filter((/** @type {any} */ x) => x.name === name)) await entry.delete();
+    }, JOURNAL);
     await strikeFight(gm, player, ids);
   }
 });

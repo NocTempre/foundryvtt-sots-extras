@@ -9,12 +9,13 @@
   --sots-extras-head: var(--sots-extras-c-ink);
   --sots-extras-head-soft: color-mix(in srgb, var(--sots-extras-head) 85%, white);
 
-  /* what it is about: its own colour (scripts/frame.mjs), its kind's below, or none, as for a tool */
-  --sots-extras-subject: var(--sots-extras-own, var(--sots-extras-c-bar));
+  /* what it is about: its own colour (scripts/frame.mjs), its kind's below, or none, as for a tool; with each the title that can be read on it (`framed` in scripts/style/style-math.mjs) */
+  --sots-extras-subject: var(--sots-extras-frame-own, var(--sots-extras-c-bar));
+  --sots-extras-subject-title: var(--sots-extras-title-own, var(--sots-extras-c-on-bar));
 
-  /* that colour, dark enough for the title to be read on, or the neutral one */
-  --sots-extras-tinted: oklab(from var(--sots-extras-subject) min(l, 0.43) a b);
-  --sots-extras-banner: color-mix(in oklab, var(--sots-extras-tinted) var(--sots-extras-shape-tint), var(--sots-extras-c-bar));
+  /* that, or the neutral one, as the Style window has it */
+  --sots-extras-banner: color-mix(in oklab, var(--sots-extras-subject) var(--sots-extras-shape-tint), var(--sots-extras-c-bar));
+  --sots-extras-on-banner: color-mix(in oklab, var(--sots-extras-subject-title) var(--sots-extras-shape-tint), var(--sots-extras-c-on-bar));
   --sots-extras-title-face: var(--sots-extras-shape-title) var(--sots-extras-serif);
 
   border: var(--sots-extras-size-edge) solid var(--sots-extras-banner);
@@ -24,29 +25,36 @@
 .sots-extras.sots-hero,
 .sots-extras.sots-party,
 .sots-extras.sots-official,
-.sots-extras.sots-walk {
-  --sots-extras-subject: var(--sots-extras-c-hero);
+.sots-extras.sots-walk,
+.sots-extras.sots-dressed.is-heroes {
+  --sots-extras-subject: var(--sots-extras-frame-hero, var(--sots-extras-c-bar));
+  --sots-extras-subject-title: var(--sots-extras-title-hero, var(--sots-extras-c-on-bar));
 }
 
 .sots-extras.sots-hero.sots-foe {
-  --sots-extras-subject: var(--sots-extras-c-foe);
+  --sots-extras-subject: var(--sots-extras-frame-foe, var(--sots-extras-c-bar));
+  --sots-extras-subject-title: var(--sots-extras-title-foe, var(--sots-extras-c-on-bar));
 }
 
 .sots-extras.sots-origin-sheet {
-  --sots-extras-subject: var(--sots-extras-c-ancestry);
+  --sots-extras-subject: var(--sots-extras-frame-ancestry, var(--sots-extras-c-bar));
+  --sots-extras-subject-title: var(--sots-extras-title-ancestry, var(--sots-extras-c-on-bar));
 }
 
 .sots-extras.sots-refresh-panel {
-  --sots-extras-subject: var(--sots-extras-c-refresh);
+  --sots-extras-subject: var(--sots-extras-frame-refresh, var(--sots-extras-c-bar));
+  --sots-extras-subject-title: var(--sots-extras-title-refresh, var(--sots-extras-c-on-bar));
 }
 
 /* what an attack hurts, as it is picked */
 .sots-extras.application:has(> .window-header > [data-hurts="health"]) {
-  --sots-extras-subject: var(--sots-extras-c-health);
+  --sots-extras-subject: var(--sots-extras-frame-health, var(--sots-extras-c-bar));
+  --sots-extras-subject-title: var(--sots-extras-title-health, var(--sots-extras-c-on-bar));
 }
 
 .sots-extras.application:has(> .window-header > [data-hurts="morale"]) {
-  --sots-extras-subject: var(--sots-extras-c-morale);
+  --sots-extras-subject: var(--sots-extras-frame-morale, var(--sots-extras-c-bar));
+  --sots-extras-subject-title: var(--sots-extras-title-morale, var(--sots-extras-c-on-bar));
 }
 
 /* no smaller than what always stays in sight */
@@ -70,7 +78,7 @@
   gap: var(--sots-extras-space-4);
   border-bottom: var(--sots-extras-shape-frame) var(--sots-extras-paper-deep);
   background: var(--sots-extras-banner);
-  color: var(--sots-extras-c-on-bar);
+  color: var(--sots-extras-on-banner);
 }
 
 .sots-extras.application > .window-header::after {
@@ -131,7 +139,7 @@
 
 .sots-extras.application > .window-header > .header-control[aria-pressed="true"] {
   border-radius: var(--sots-extras-corner-2);
-  background: var(--sots-extras-c-on-bar);
+  background: var(--sots-extras-on-banner);
   color: var(--sots-extras-banner);
 }
 
@@ -152,7 +160,7 @@
 }
 
 /* one whose page brings its own room to the edge */
-.sots-extras.application:is(.sots-hero, .sots-party, .sots-style) > .window-content {
+.sots-extras.application:is(.sots-hero, .sots-party, .sots-style, .sots-dressed) > .window-content {
   padding: 0;
 }
 
@@ -172,7 +180,7 @@
 }
 
 /* one that keeps a head or its buttons in sight: a part of it scrolls, never the whole */
-.sots-extras.application:is(.sots-party, .sots-style, .sots-walk, .sots-roll-dialog) > .window-content,
+.sots-extras.application:is(.sots-party, .sots-style, .sots-walk, .sots-roll-dialog, .sots-dressed) > .window-content,
 .sots-extras.application.sots-hero:not(.sots-foe) > .window-content {
   overflow: hidden;
 }
@@ -205,7 +213,7 @@
   width: 1.5rem;
   height: 1.5rem;
   background: var(--sots-extras-shape-handle);
-  color: var(--sots-extras-banner);
+  color: oklab(from var(--sots-extras-banner) min(l, 0.5) a b);
   filter: none;
 }
 

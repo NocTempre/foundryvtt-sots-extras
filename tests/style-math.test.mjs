@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { PICKS, SIZES, START, apart, changedStyle, contrast, faceFor, fitsStyle, styleVars, styleWarnings, wholeStyle } from "../scripts/style/style-math.mjs";
+import { PICKS, SIZES, START, apart, changedStyle, contrast, faceFor, fitsStyle, framed, styleVars, styleWarnings, wholeStyle } from "../scripts/style/style-math.mjs";
 
 void test("a style keeps only what fits and differs from the start", () => {
   assert.deepEqual(changedStyle({ ...START }), {});
@@ -40,6 +40,19 @@ void test("a player's lettering stands over the world's start", () => {
   assert.equal(faceFor("hero", { all: "foundry" }, world), "foundry");
   assert.equal(faceFor("foe", { all: "foundry", foe: "book" }, world), "book");
   assert.equal(faceFor("foe", {}, START), "book");
+});
+
+void test("a frame keeps its colour wherever a title can be read on it, and moves just enough where none can", () => {
+  const [light, dark] = ["#f8f1e4", "#2b1a14"];
+  assert.deepEqual(framed("#721449", light, dark), { frame: "#721449", title: light });
+  assert.deepEqual(framed("#e0b040", light, dark), { frame: "#e0b040", title: dark });
+  for (const [color, title] of /** @type {const} */ ([["#747474", light], ["#808080", dark], ["#6d8139", light], ["#9e66ab", dark]])) {
+    const got = framed(color, light, dark);
+    const reads = contrast(got.frame, got.title);
+    assert.equal(got.title, title, color);
+    assert.ok(reads >= 4.5 && reads < 4.75, `${color} ${got.frame} ${reads}`);
+    assert.ok(apart(color, got.frame) < 0.1, `${color} moved little`);
+  }
 });
 
 void test("contrast and distance", () => {

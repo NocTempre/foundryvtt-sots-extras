@@ -69,6 +69,7 @@
     "styles/party.css",
     "styles/sanctum.css",
     "styles/take-out.css",
+    "styles/options.css",
     "styles/lifestyle.css",
     "styles/item-ranks.css",
     "styles/style.css",
@@ -109,6 +110,11 @@
       "lang": "en",
       "name": "English",
       "path": "lang/en/rules.json"
+    },
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en/options.json"
     },
     {
       "lang": "en",

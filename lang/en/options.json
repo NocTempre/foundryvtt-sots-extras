@@ -1,0 +1,128 @@
+{
+  "SOTS-EXTRAS": {
+    "Options": {
+      "maneuverTest": {
+        "Name": "A test resists a maneuver",
+        "Hint": "The target tests Health or Morale instead of choosing",
+        "More": "A maneuver's target tests Health or Morale against the attack, and a failure takes the effect, instead of choosing between the effect and damage."
+      },
+      "pointsAfter": {
+        "Name": "Points after the die",
+        "Hint": "General points are added once the die is seen",
+        "More": "A hero adds General points to a test once the die is seen, instead of before."
+      },
+      "mooksGuard": {
+        "Name": "Mooks guard the others",
+        "Hint": "Hits on other foes are halved while a Mook stands",
+        "More": "While any foe a single hit fells still stands in a fight, every hit on the other foes is halved."
+      },
+      "noMelee": {
+        "Name": "Heroes without bloodshed",
+        "Hint": "Heroes hurt Morale only",
+        "More": "Heroes hurt Morale only. Abilities that hurt nothing but Health leave their sheets, and come back when this is turned off. Foes are not changed."
+      },
+      "lowMagic": {
+        "Name": "Heroes without Corruption",
+        "Hint": "Corruption leaves the heroes' sheets",
+        "More": "Corruption leaves the heroes' sheets, and comes back when this is turned off. A hero can still have Sorcery from an ability the GM marks for it. Foes are not changed."
+      },
+      "bestReroll": {
+        "Name": "Best things roll again",
+        "Hint": "A die is rolled again instead of a bonus",
+        "More": "What is Best in Life? rolls the lowest die again, once it is seen, instead of adding to it."
+      },
+      "raiseLowest": {
+        "Name": "Points raise the lowest die",
+        "Hint": "Whichever damage die fell lowest",
+        "More": "The points spent on an attack raise whichever damage die fell lowest, a critical's included, instead of the first one."
+      },
+      "noBandTest": {
+        "Name": "No test when badly hurt",
+        "Hint": "The other penalties stay",
+        "More": "A hero whose Health or Morale falls low stays in the fight without a test. The other penalties stay."
+      },
+      "healSame": {
+        "Name": "Heal yourself as well as others",
+        "Hint": "Bind Wounds gives the healer as much",
+        "More": "Bind Wounds gives the healer as much for a point as it gives anyone else."
+      },
+      "moreTokens": {
+        "Name": "More Refresh tokens",
+        "Hint": "For each hero, by how big the foe was",
+        "More": "A defeated foe gives tokens for each hero, in place of its own number. The numbers are in the Rules values."
+      },
+      "moreDice": {
+        "Name": "More dice for heroes",
+        "Hint": "Heroes and named foes keep the best of more dice",
+        "More": "Heroes and named foes roll more dice for a General ability and keep the best, with one more or fewer for an advantage or a disadvantage. Mooks roll one."
+      },
+      "noSorcery": {
+        "Name": "Warfare and Sway for Sorcery",
+        "Hint": "Sorcery leaves the heroes' sheets",
+        "More": "Sorcery leaves the heroes' sheets. Warfare and Sway take the hero's Spheres in its place."
+      },
+      "Rolled": "The roll is {n}.",
+      "RolledAgainst": "The roll is {n}, against {base}.",
+      "AddTitle": "Add to {name}",
+      "Add": "Points to add, of {pool}",
+      "AddOk": "Add",
+      "sanctum": {
+        "Name": "A sanctum",
+        "Hint": "A shared base on the Party sheet",
+        "More": "The party can claim a place of its own and put shared abilities into it. The Party sheet gets a Sanctum tab, and heroes who are in the sanctum may spend its points beside their own."
+      },
+      "Title": "Optional rules",
+      "Open": "Open optional rules",
+      "Hint": "Every rule a book or an online article offers, each on or off.",
+      "Read": "Read it",
+      "ImportFirst": "Import it first",
+      "Turn": "Turn {name} on or off",
+      "On": "Rule is on",
+      "Off": "Rule is off",
+      "OnOf": "{n} of {of} rules on",
+      "From": {
+        "core": "The core book",
+        "ancestries": "Non-human heroes, playtest",
+        "sanctum": "Sanctums, playtest",
+        "bigger": "Bigger heroes for small groups",
+        "fantasy": "High fantasy"
+      },
+      "firearms": {
+        "Name": "Firearms",
+        "Hint": "The book's guns can be given to heroes"
+      },
+      "ancestries": {
+        "Name": "Heroes who are not human",
+        "Hint": "Ancestries, and the window to design one"
+      },
+      "ownProfessions": {
+        "Name": "Professions of your own",
+        "Hint": "More Professions, and the window to design one"
+      },
+      "divineMagic": {
+        "Name": "Two more kinds of magic",
+        "Hint": "Two abilities that work magic, on every hero"
+      },
+      "sightSpheres": {
+        "Name": "Spirit Sight by Spheres",
+        "Hint": "A Sphere for each rank"
+      },
+      "dangerSense": {
+        "Name": "Another name for Felonious Intent",
+        "Hint": "And more that it warns of"
+      },
+      "otherTalents": {
+        "Name": "Two other Talents",
+        "Hint": "For Bind Wounds and Burglary"
+      },
+      "roadWealth": {
+        "Name": "Wealth on the road",
+        "Hint": "Repute works as resources in the wild"
+      },
+      "rareGoods": {
+        "Name": "Rare goods by Allegiance",
+        "Hint": "A Favor or an Ally's point buys the right"
+      }
+    }
+  }
+}

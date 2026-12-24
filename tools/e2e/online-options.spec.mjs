@@ -41,7 +41,7 @@ test("the optional rules of the online articles", async ({ gm, player }, info) =
     expect(await gm.evaluate((keys) => keys.map((k) => {
       const g = /** @type {any} */ (game);
       const { config, name } = g.settings.settings.get(`sots-extras.${k}`);
-      return config && !g.settings.get("sots-extras", k) && !g.i18n.localize(name).startsWith("SOTS");
+      return !config && !g.settings.get("sots-extras", k) && !g.i18n.localize(name).startsWith("SOTS");
     }), KEYS), "each is listed, and off").toEqual(KEYS.map(() => true));
 
     // the usual dice are three and the best counts; Advantage makes them four

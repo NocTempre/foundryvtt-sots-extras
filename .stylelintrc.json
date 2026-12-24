@@ -3,13 +3,31 @@
   "rules": {
     "selector-max-compound-selectors": null,
     "custom-property-pattern": "^sots-extras-[a-z0-9-]+$",
-    "selector-class-pattern": null
+    "selector-class-pattern": null,
+    "color-no-hex": true,
+    "color-named": [
+      "never",
+      {
+        "ignore": ["inside-function"]
+      }
+    ],
+    "declaration-property-value-disallowed-list": [
+      { "/.*/": ["/\\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\\((?!from )/"] },
+      { "message": "Name the colour in styles/values.css" }
+    ]
   },
   "overrides": [
     {
       "files": ["styles/**/*.css"],
       "rules": {
         "selector-nested-pattern": null
+      }
+    },
+    {
+      "files": ["styles/values.css"],
+      "rules": {
+        "color-no-hex": null,
+        "declaration-property-value-disallowed-list": null
       }
     }
   ]

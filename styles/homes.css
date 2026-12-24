@@ -177,10 +177,10 @@
 
 /* selects on the warm page, as its inputs are */
 .sots-extras.sots-origin-sheet select {
-  border: 1px solid #b7ab97;
+  border: 1px solid var(--sots-extras-c-desk-line);
   border-radius: 0;
-  background: #f8f5ee;
-  color: #2b2622;
+  background: var(--sots-extras-c-leaf);
+  color: var(--sots-extras-c-desk-text);
   font-family: var(--sots-extras-serif);
 }
 

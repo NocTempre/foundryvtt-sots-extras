@@ -4,7 +4,8 @@
  * - every JSON file in the runtime tree parses;
  * - every lang file is listed in module.json, names no key twice, and no lang key is both a leaf and a prefix (merged across files);
  * - every "SOTS-EXTRAS.*" key a script or template names exists;
- * - every CSS selector is scoped under .sots-extras, so nothing restyles the GUMSHOE sheets.
+ * - every CSS selector is scoped under .sots-extras, so nothing restyles the GUMSHOE sheets;
+ *   styles/values.css alone stands on :root, and holds only the module's own properties.
  * Exits 1 with one line per finding.
  */
 import fs from "node:fs";
@@ -96,6 +97,7 @@ for (const f of runtimeFiles.filter((f) => /\.(mjs|hbs|html)$/.test(f))) {
 }
 
 // CSS scope
+const VALUES = "styles/values.css";
 for (const f of runtimeFiles.filter((f) => f.endsWith(".css"))) {
   const css = fs.readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
   let depth = 0;
@@ -105,7 +107,7 @@ for (const f of runtimeFiles.filter((f) => f.endsWith(".css"))) {
       const selector = buf.trim();
       if (depth === 0 && !selector.startsWith("@")) {
         for (const s of selector.split(",").map((x) => x.trim())) {
-          if (!s.startsWith(SCOPE)) findings.push(`${rel(f)}: selector "${s}" is not scoped under ${SCOPE}`);
+          if (!s.startsWith(SCOPE) && !(rel(f) === VALUES && s === ":root")) findings.push(`${rel(f)}: selector "${s}" is not scoped under ${SCOPE}`);
         }
       }
       if (!selector.startsWith("@")) depth++;
@@ -116,6 +118,8 @@ for (const f of runtimeFiles.filter((f) => f.endsWith(".css"))) {
     } else buf += ch;
   }
 }
+
+for (const [, name] of fs.readFileSync(path.join(ROOT, VALUES), "utf8").matchAll(/^\s*([\w-]+):/gm)) if (!name.startsWith("--sots-extras-")) findings.push(`${VALUES}: ${name} is no value of the module's own`);
 
 if (findings.length) {
   for (const line of findings) console.error(line);

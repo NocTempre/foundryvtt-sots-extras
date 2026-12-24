@@ -77,66 +77,117 @@ export function people() {
 const rowAt = (/** @type {Hazard[]} */ list, /** @type {unknown} */ what) => (String(what).startsWith("row:") ? list[Number(String(what).slice("row:".length))] : undefined);
 
 /**
+ * @typedef {{list: Hazard[], all: ReturnType<typeof people>, rowOf: (got: Record<string, any>) => Hazard|null}} From the table's hazards, who may be in it, and the hazard picked with its figures as they stand on the board
+ */
+
+const inputOf = (/** @type {HTMLFormElement} */ form, /** @type {string} */ name) => /** @type {HTMLInputElement} */ (form.elements.namedItem(name));
+const boxesOf = (/** @type {HTMLFormElement} */ form) => /** @type {HTMLInputElement[]} */ ([...form.querySelectorAll("[name=who]")]);
+
+/**
+ * Fills the fields in from the hazard picked.
+ * @param {HTMLFormElement} form
+ * @param {Hazard|undefined} row
+ */
+function fillHazard(form, row) {
+  for (const k of /** @type {const} */ (["each", "modifier", "least"])) inputOf(form, k).value = String(int(row?.[k]));
+  inputOf(form, "change").step = String(int(row?.step) || 1);
+  inputOf(form, "track").value = hazardTrack(row);
+  inputOf(form, "armor").checked = Boolean(row?.armor);
+  delete inputOf(form, "fixed").dataset.typed;
+}
+
+/**
+ * Ticks who is in it: heat or cold, and blindness, show who is now, to add to or take off.
+ * @param {HTMLFormElement} form
+ * @param {ReturnType<typeof people>} all
+ */
+function tickThose(form, all) {
+  const what = inputOf(form, "what").value;
+  const isPicked = (/** @type {ReturnType<typeof people>[number]} */ p) => {
+    if (what === "climate") return climateOn(p.hero) > 0;
+    return what === "blind" ? isBlind(p.actor) : p.picked;
+  };
+  for (const [i, box] of boxesOf(form).entries()) box.checked = isPicked(all[i]);
+}
+
+/** What one field changes in the others when it is typed or picked. */
+const FOLLOWS = /** @type {Record<string, (form: HTMLFormElement, event: Event) => void>} */ ({
+  // what keeps Armor out of it is written of Health alone (p. 75)
+  track: (form) => {
+    inputOf(form, "armor").checked = inputOf(form, "track").value === "morale";
+  },
+  // thrown once into a fire, it is that much weaker for the scene
+  stone: (form, event) => {
+    if (event.type !== "change") return;
+    const [stone, moved] = [inputOf(form, "stone"), inputOf(form, "change")];
+    moved.value = String(int(moved.value) + int(stone.dataset.by) * (stone.checked ? -1 : 1));
+  },
+  fixed: (form) => {
+    inputOf(form, "fixed").dataset.typed = "1";
+  },
+  goes: (form) => {
+    const pick = /** @type {HTMLSelectElement} */ (/** @type {unknown} */ (inputOf(form, "goes")));
+    const { out = "", rounds = "" } = pick.selectedOptions.item(0)?.dataset ?? {};
+    [inputOf(form, "goesOut").value, inputOf(form, "goesRounds").value] = [out, rounds];
+    form.querySelector("[data-goes]")?.toggleAttribute("hidden", !pick.value);
+  },
+});
+
+/**
+ * The fields a hazard needs are shown, the rest hidden.
+ * @param {HTMLFormElement} form
+ * @param {{row: boolean, each: boolean}} has whether it is one that does damage, and whether its dice go by how many times
+ */
+function showFields(form, { row, each }) {
+  const what = inputOf(form, "what").value;
+  const shown = { row, each: row && each, die: row && !each, custom: what === "custom", climate: what === "climate", air: what === "air" };
+  for (const el of /** @type {NodeListOf<HTMLElement>} */ (form.querySelectorAll("[data-for]"))) el.hidden = !shown[/** @type {keyof typeof shown} */ (el.dataset.for)];
+  // heat and cold are for the heroes
+  for (const box of boxesOf(form)) if (box.parentElement) box.parentElement.hidden = "anyone" in box.dataset && !row && what === "climate";
+}
+
+/**
+ * What it does, in a line; the damage it deals is filled in until it is typed over.
+ * @param {HTMLFormElement} form
+ * @param {Hazard|null} row
+ * @param {boolean} each
+ */
+function sayHazard(form, row, each) {
+  const what = inputOf(form, "what").value;
+  const ruled = row ? hazardFormula(row, int(inputOf(form, "times").value), int(inputOf(form, "change").value)) : "";
+  const fixed = inputOf(form, "fixed");
+  if (!fixed.dataset.typed) fixed.value = each ? ruled || "0" : "";
+  const says = fixed.value === "" ? ruled : String(int(fixed.value) || "");
+  const doesSays = () => {
+    if (row) return says ? t("Does", { formula: says }) : t("Nothing");
+    const held = int(inputOf(form, "held").value);
+    if (what === "air") return t(held > 0 ? "AirHeld" : "AirDoes", { n: int(rulesValues().airTest), held });
+    return what === "blind" ? t("BlindDoes") : t("ClimateDoes", { n: int(inputOf(form, "adds").value) });
+  };
+  const line = form.querySelector(".sots-hazard-does");
+  if (line) line.textContent = doesSays();
+}
+
+/**
  * What is picked decides the fields shown and what they start at, and the line says what it does.
  * @param {HTMLFormElement} form
- * @param {{list: Hazard[], all: ReturnType<typeof people>, rowOf: (got: Record<string, any>) => Hazard|null}} from
+ * @param {From} from
  */
 function followHazard(form, { list, all, rowOf }) {
-  const input = (/** @type {string} */ name) => /** @type {HTMLInputElement} */ (form.elements.namedItem(name));
-  const boxes = /** @type {HTMLInputElement[]} */ ([...form.querySelectorAll("[name=who]")]);
   const follow = (/** @type {Event} */ event) => {
     const from = /** @type {HTMLInputElement|null} */ (event.target)?.name ?? "what";
-    const what = input("what").value;
-    const custom = what === "custom";
+    const picked = rowAt(list, inputOf(form, "what").value);
     if (from === "what" || event.type === "open") {
-      const row = rowAt(list, what);
-      for (const k of /** @type {const} */ (["each", "modifier", "least"])) input(k).value = String(int(row?.[k]));
-      input("change").step = String(int(row?.step) || 1);
-      input("track").value = hazardTrack(row);
-      input("armor").checked = Boolean(row?.armor);
-      delete input("fixed").dataset.typed;
-      // heat or cold, and blindness, show who is in it now, to add to or take off
-      if (event.type === "change") {
-        for (const [i, box] of boxes.entries()) {
-          const p = all[i];
-          const isPicked = () => {
-            if (what === "climate") return climateOn(p.hero) > 0;
-            return what === "blind" ? isBlind(p.actor) : p.picked;
-          };
-          box.checked = isPicked();
-        }
-      }
+      fillHazard(form, picked);
+      if (event.type === "change") tickThose(form, all);
     }
-    // what keeps Armor out of it is written of Health alone (p. 75)
-    if (from === "track") input("armor").checked = input("track").value === "morale";
-    // thrown once into a fire, it is that much weaker for the scene
-    if (from === "stone" && event.type === "change") input("change").value = String(int(input("change").value) + int(input("stone").dataset.by) * (input("stone").checked ? -1 : 1));
-    if (from === "fixed") input("fixed").dataset.typed = "1";
-    if (from === "goes") {
-      const pick = /** @type {HTMLSelectElement} */ (/** @type {unknown} */ (input("goes")));
-      const { out = "", rounds = "" } = pick.selectedOptions.item(0)?.dataset ?? {};
-      [input("goesOut").value, input("goesRounds").value] = [out, rounds];
-      form.querySelector("[data-goes]")?.toggleAttribute("hidden", !pick.value);
-    }
+    if (Object.hasOwn(FOLLOWS, from)) FOLLOWS[from](form, event);
     // the board takes the colour of what is hurt
-    form.querySelector(".sots-board-head")?.setAttribute("data-hurts", input("track").value);
+    form.querySelector(".sots-board-head")?.setAttribute("data-hurts", inputOf(form, "track").value);
     const row = rowOf(Object.fromEntries(new FormData(form).entries()));
-    const each = Boolean(int(rowAt(list, what)?.each));
-    const shown = { row: Boolean(row), each: Boolean(row) && each, die: Boolean(row) && !each, custom, climate: what === "climate", air: what === "air" };
-    for (const el of /** @type {NodeListOf<HTMLElement>} */ (form.querySelectorAll("[data-for]"))) el.hidden = !shown[/** @type {keyof typeof shown} */ (el.dataset.for)];
-    // heat and cold are for the heroes
-    for (const box of boxes) if (box.parentElement) box.parentElement.hidden = "anyone" in box.dataset && !row && what === "climate";
-    const ruled = row ? hazardFormula(row, int(input("times").value), int(input("change").value)) : "";
-    const fixed = input("fixed");
-    if (!fixed.dataset.typed) fixed.value = each ? ruled || "0" : "";
-    const says = fixed.value === "" ? ruled : String(int(fixed.value) || "");
-    const line = form.querySelector(".sots-hazard-does");
-    const doesSays = () => {
-      if (row) return says ? t("Does", { formula: says }) : t("Nothing");
-      if (what === "air") return t(int(input("held").value) > 0 ? "AirHeld" : "AirDoes", { n: int(rulesValues().airTest), held: int(input("held").value) });
-      return what === "blind" ? t("BlindDoes") : t("ClimateDoes", { n: int(input("adds").value) });
-    };
-    if (line) line.textContent = doesSays();
+    const each = Boolean(int(picked?.each));
+    showFields(form, { row: Boolean(row), each });
+    sayHazard(form, row, each);
   };
   form.addEventListener("input", follow);
   form.addEventListener("change", follow);
@@ -181,80 +232,151 @@ function saveHazard(got, list, row) {
   }];
 }
 
-/** The GM picks a hazard and who is in it. */
-export async function openHazards() {
-  if (!game.user?.isGM || !hazardsOffered()) return;
-  const list = rows();
-  const all = people();
-  const climate = hurtPenalty();
+const number = (/** @type {string} */ name, /** @type {string} */ label, /** @type {number|string} */ value, shown = "", more = "") => `<div class="form-group" ${shown ? `data-for="${shown}"` : ""}><label>${esc(label)}</label><input name="${name}" type="number" step="1" value="${value}" ${more}></div>`;
+
+/**
+ * The hazards to pick from, and the name and track of the one picked.
+ * @param {Hazard[]} list
+ */
+function whatFields(list) {
+  const options = [...list.map((r, i) => [`row:${i}`, hazardName(r)]), ...(airOffered() ? [["air", t("Air")]] : []), ...(hurtPenalty() ? [["climate", t("Climate")]] : []), ...(blindOffered() ? [["blind", t("Blind")]] : []), ["custom", t("Custom")]];
+  return `<div class="form-group"><label>${esc(t("What"))}</label><select name="what">${options.map(([k, n]) => `<option value="${esc(k)}">${esc(n)}</option>`).join("")}</select></div><div class="form-group" data-for="custom"><label>${esc(t("Name"))}</label><input name="name" type="text"></div><div class="form-group" data-for="row"><label>${esc(t("Track"))}</label><select name="track">${["health", "morale"].map((k) => `<option value="${k}">${esc(trackName(k))}</option>`).join("")}</select></div>`;
+}
+
+/** The damage it deals, and what makes it more or less. */
+function damageFields() {
   const stone = Math.max(0, int(rulesValues().gearFire));
-  const options = [...list.map((r, i) => [`row:${i}`, hazardName(r)]), ...(airOffered() ? [["air", t("Air")]] : []), ...(climate ? [["climate", t("Climate")]] : []), ...(blindOffered() ? [["blind", t("Blind")]] : []), ["custom", t("Custom")]];
-  const number = (/** @type {string} */ name, /** @type {string} */ label, /** @type {number|string} */ value, shown = "", more = "") => `<div class="form-group" ${shown ? `data-for="${shown}"` : ""}><label>${esc(label)}</label><input name="${name}" type="number" step="1" value="${value}" ${more}></div>`;
-  /** the hazard picked, with its figures as they stand on the board */
-  const rowOf = (/** @type {Record<string, any>} */ got) => {
-    const row = got.what === "custom" ? { kind: String(got.name ?? "").trim() || t("Custom") } : rowAt(list, got.what);
-    if (!row) return null;
-    return int(row.each) ? { ...row, track: got.track, armor: Boolean(got.armor), each: int(got.each) } : { ...row, track: got.track, armor: Boolean(got.armor), modifier: int(got.modifier), least: int(got.least) };
-  };
-  const what = `<div class="form-group"><label>${esc(t("What"))}</label><select name="what">${options.map(([k, n]) => `<option value="${esc(k)}">${esc(n)}</option>`).join("")}</select></div><div class="form-group" data-for="custom"><label>${esc(t("Name"))}</label><input name="name" type="text"></div><div class="form-group" data-for="row"><label>${esc(t("Track"))}</label><select name="track">${["health", "morale"].map((k) => `<option value="${k}">${esc(trackName(k))}</option>`).join("")}</select></div>`;
-  const damage = sumRow({
+  const sum = sumRow({
     title: t("Damage"),
     start: number("each", t("Each"), 0, "each", 'min="1"') + number("modifier", t("Modifier"), 0, "die"),
     pieces: number("times", t("Times"), 1, "each", 'min="1"') + number("change", t("Change"), 0) + number("least", t("Least"), 0, "die", 'min="0"'),
     final: number("fixed", t("Deals"), "", "", `min="0" placeholder="${esc(t("AsRolled"))}"`),
   });
-  // a fire that is not put out goes on, for as long as what burns does
+  return `<div data-for="row">${sum}<label class="checkbox"><input type="checkbox" name="armor"> ${esc(t("ArmorHelps"))}</label>${stone ? `<label class="checkbox"><input type="checkbox" name="stone" data-by="${stone}"> ${esc(t("FireDamped", { n: stone }))}</label>` : ""}</div>`;
+}
+
+/** Whether it goes on: a fire that is not put out does, for as long as what burns does. */
+function goesFields() {
   const burns = burnsOf(getTable("burns"));
-  const goes = `<div data-for="row"><div class="form-group"><label>${esc(t("Goes"))}</label><select name="goes"><option value="">${esc(game.i18n.localize("SOTS-EXTRAS.Pick.Off"))}</option>${burns.map((b, i) => `<option value="${i}" data-out="${b.difficulty}" data-rounds="${esc(b.rounds)}">${esc(b.name)} (${esc(staysSays(b.rounds))})</option>`).join("")}<option value="custom" data-out="" data-rounds="">${esc(t("Custom"))}</option></select></div>`
+  return `<div data-for="row"><div class="form-group"><label>${esc(t("Goes"))}</label><select name="goes"><option value="">${esc(game.i18n?.localize("SOTS-EXTRAS.Pick.Off") ?? "")}</option>${burns.map((b, i) => `<option value="${i}" data-out="${b.difficulty}" data-rounds="${esc(b.rounds)}">${esc(b.name)} (${esc(staysSays(b.rounds))})</option>`).join("")}<option value="custom" data-out="" data-rounds="">${esc(t("Custom"))}</option></select></div>`
     + `<div data-goes hidden>${number("goesOut", t("GoesOut"), "", "", 'min="0"')}<div class="form-group"><label>${esc(t("GoesRounds"))}</label><input name="goesRounds" type="text" value="" placeholder="${esc(t("GoesUntil"))}"></div></div></div>`;
-  const crowd = whoField(t("Who"), all.map((p) => ({ id: p.uuid, name: p.name, img: p.img, on: p.picked, data: p.hero ? "" : "data-anyone" })));
-  const got = await ask(
-    t("Title"),
-    `${boardHead({ name: t("Title"), track: "health", attack: true, icon: paletteIcon("health") })}${what}<div data-for="row">${damage}<label class="checkbox"><input type="checkbox" name="armor"> ${esc(t("ArmorHelps"))}</label>${stone ? `<label class="checkbox"><input type="checkbox" name="stone" data-by="${stone}"> ${esc(t("FireDamped", { n: stone }))}</label>` : ""}</div>${goes}${number("adds", t("Adds"), climate, "climate", 'min="1"')}${number("held", t("Held"), int(rulesValues().airHeld), "air", 'min="0"')}${number("dazed", t("DazedAdds"), int(rulesValues().airDazed), "air", 'min="0"')}<p class="sots-hazard-does"></p>${crowd}`,
-    t("Go"),
-    {},
-    { cls: "sots-hazard-dialog", many: ["who"], follow: (form) => { followHazard(form, { list, all, rowOf }); }, savers: (now) => saveHazard(now, list, rowOf(now)) },
-  );
-  if (!got) return;
-  const answers = /** @type {any} */ (got);
-  if (answers.save) {
-    await save(null, saveHazard(answers, list, rowOf(answers)));
-    return;
+}
+
+/**
+ * The GM's window for a hazard.
+ * @param {Hazard[]} list
+ * @param {ReturnType<typeof people>} all
+ */
+const hazardBoard = (list, all) =>
+  `${boardHead({ name: t("Title"), track: "health", attack: true, icon: paletteIcon("health") })
+  + whatFields(list)
+  + damageFields()
+  + goesFields()
+  + number("adds", t("Adds"), hurtPenalty(), "climate", 'min="1"')
+  + number("held", t("Held"), int(rulesValues().airHeld), "air", 'min="0"')
+  + number("dazed", t("DazedAdds"), int(rulesValues().airDazed), "air", 'min="0"')
+  }<p class="sots-hazard-does"></p>${
+    whoField(t("Who"), all.map((p) => ({ id: p.uuid, name: p.name, img: p.img, on: p.picked, data: p.hero ? "" : "data-anyone" })))}`;
+
+/** @typedef {ReturnType<typeof people>} People */
+
+/**
+ * Heat or cold comes over the heroes picked, and leaves the others.
+ * @param {People} all
+ * @param {People} who
+ * @param {number} adds
+ */
+async function putClimate(all, who, adds) {
+  for (const p of all) {
+    const n = who.includes(p) ? adds : 0;
+    if (!p.hero || climateOn(p.hero) === n) continue;
+    const done = await swap(p.hero, ["climate"], n ? kindOf("climate", n) : null);
+    await tell(p.hero, `<p>${esc(t(n ? "ClimateOn" : "ClimateOff", { name: p.hero.name, n }))}</p>${n ? spares() : ""}`, { ...done, flags: { climate: { actor: p.hero.uuid } } });
   }
-  const who = all.filter((p) => answers.who.includes(p.uuid));
-  if (answers.what === "climate") {
-    for (const p of all) {
-      const n = who.includes(p) ? Math.max(0, int(answers.adds)) : 0;
-      if (!p.hero || climateOn(p.hero) === n) continue;
-      const done = await swap(p.hero, ["climate"], n ? kindOf("climate", n) : null);
-      await tell(p.hero, `<p>${esc(t(n ? "ClimateOn" : "ClimateOff", { name: p.hero.name, n }))}</p>${n ? spares() : ""}`, { ...done, flags: { climate: { actor: p.hero.uuid } } });
-    }
-    return;
-  }
-  if (answers.what === "blind") {
+}
+
+/** What each pick that is no damage does. */
+const BESIDES = /** @type {Record<string, (all: People, who: People, got: any) => Promise<void>>} */ ({
+  climate: (all, who, got) => putClimate(all, who, Math.max(0, int(got.adds))),
+  blind: async (all, who) => {
     for (const p of all) if (isBlind(p.actor) !== who.includes(p)) await mark(p.actor, blindStatus(), who.includes(p));
-    return;
-  }
-  if (answers.what === "air") {
-    for (const p of who) await begin(p.actor, Math.max(0, int(answers.held)), Math.max(0, int(answers.dazed)));
-    return;
-  }
-  const row = rowOf(answers);
-  if (!row) return;
-  const formula = answers.fixed !== "" ? String(Math.max(0, int(answers.fixed)) || "") : hazardFormula(row, int(answers.times), int(answers.change));
-  if (!formula || !who.length) return;
+  },
+  air: async (_all, who, got) => {
+    for (const p of who) await begin(p.actor, Math.max(0, int(got.held)), Math.max(0, int(got.dazed)));
+  },
+});
+
+/**
+ * Rolls a hazard's damage for whoever is in it, for the table to apply.
+ * @param {Hazard} row
+ * @param {string} formula
+ * @param {People} who
+ */
+async function rollHazard(row, formula, who) {
   const roll = await new foundry.dice.Roll(formula).evaluate();
   const name = hazardName(row);
   await roll.toMessage(/** @type {any} */ ({ speaker: { alias: name }, flavor: t("Flavor", { name }), flags: { [MODULE_ID]: { card: { kind: "damage", ability: "", tracks: [hazardTrack(row)], net: !row.armor, targets: who.map(({ uuid, name: n }) => ({ uuid, name: n })) } } } }));
-  if (!answers.goes) return;
+}
+
+/**
+ * A hazard that goes on: its harm is put on whoever is in it, for the rounds left after the first.
+ * @param {Hazard} row
+ * @param {string} formula
+ * @param {People} who
+ * @param {any} got
+ */
+async function goOn(row, formula, who, got) {
   // the hit was the first of its rounds
-  const [ruled, burn, out] = [harmFormula(answers.goesRounds), burnsOf(getTable("burns")).find((_, i) => String(i) === answers.goes), Math.max(0, int(answers.goesOut))];
+  const ruled = harmFormula(got.goesRounds);
   const lasts = ruled ? int((await new foundry.dice.Roll(ruled).evaluate()).total) - 1 : null;
   if (lasts !== null && lasts < 1) return;
+  const what = burnsOf(getTable("burns")).find((_, i) => String(i) === got.goes)?.name ?? hazardName(row);
+  const out = Math.max(0, int(got.goesOut));
   for (const p of who) {
-    const on = await putHarm(p.actor, { from: "burns", name: burn?.name ?? name, icon: "icons/svg/fire.svg", harm: { formula, rounds: lasts, more: 0, lower: [], adds: 0, long: false }, track: hazardTrack(row), bare: !row.armor, ...(out ? { out: { difficulty: out, ability: "athletics" } } : {}) });
-    await tell(p.actor, `<p>${esc(t(lasts === null ? "GoesOn" : "GoesOnFor", { name: p.name, what: burn?.name ?? name, n: lasts ?? 0 }))}</p>`, { made: [on.uuid], flags: { harm: { on: p.actor.uuid, id: on.id } } });
+    const on = await putHarm(p.actor, { from: "burns", name: what, icon: "icons/svg/fire.svg", harm: { formula, rounds: lasts, more: 0, lower: [], adds: 0, long: false }, track: hazardTrack(row), bare: !row.armor, ...(out ? { out: { difficulty: out, ability: "athletics" } } : {}) });
+    await tell(p.actor, `<p>${esc(t(lasts === null ? "GoesOn" : "GoesOnFor", { name: p.name, what, n: lasts ?? 0 }))}</p>`, { made: [on.uuid], flags: { harm: { on: p.actor.uuid, id: on.id } } });
   }
+}
+
+/**
+ * The hazard picked, with its figures as they stand on the board; null for what does no damage.
+ * @param {Hazard[]} list
+ * @param {Record<string, any>} got
+ * @returns {Hazard|null}
+ */
+function hazardOn(list, got) {
+  const row = got.what === "custom" ? { kind: String(got.name ?? "").trim() || t("Custom") } : rowAt(list, got.what);
+  if (!row) return null;
+  const hurts = { ...row, track: got.track, armor: Boolean(got.armor) };
+  return int(row.each) ? { ...hurts, each: int(got.each) } : { ...hurts, modifier: int(got.modifier), least: int(got.least) };
+}
+
+/** The GM picks a hazard and who is in it. */
+export async function openHazards() {
+  if (!game.user?.isGM || !hazardsOffered()) return;
+  const list = rows();
+  const all = people();
+  const rowOf = (/** @type {Record<string, any>} */ got) => hazardOn(list, got);
+  const follow = (/** @type {HTMLFormElement} */ form) => {
+    followHazard(form, { list, all, rowOf });
+  };
+  const got = /** @type {any} */ (await ask(t("Title"), hazardBoard(list, all), t("Go"), {}, { cls: "sots-hazard-dialog", many: ["who"], follow, savers: (now) => saveHazard(now, list, rowOf(now)) }));
+  if (!got) return;
+  if (got.save) {
+    await save(null, saveHazard(got, list, rowOf(got)));
+    return;
+  }
+  const who = all.filter((p) => got.who.includes(p.uuid));
+  if (Object.hasOwn(BESIDES, got.what)) {
+    await BESIDES[got.what](all, who, got);
+    return;
+  }
+  const row = rowOf(got);
+  if (!row) return;
+  const formula = got.fixed === "" ? hazardFormula(row, int(got.times), int(got.change)) : String(Math.max(0, int(got.fixed)) || "");
+  if (!formula || !who.length) return;
+  await rollHazard(row, formula, who);
+  if (got.goes) await goOn(row, formula, who, got);
 }
 
 /** The ability that keeps heat and cold off, as the sheet prints it. */
@@ -366,6 +488,40 @@ async function airRound(actor, air) {
   await say(actor, `<p>${esc(t("Dying", { name: actor.name, n: int(roll.total) }))}</p>${await roll.render()}${next()}`, air.round, { changes, rolls: [roll] });
 }
 
+/** The buttons that run the rounds, which are the GM's. */
+const RUNS = /** @type {Record<string, (actor: any, air: Air) => Promise<void>>} */ ({
+  next: (actor, air) => inTurn(actor, () => airRound(actor, { ...air, round: air.round + 1 })),
+  breathe: (actor) => breathe(actor),
+});
+
+/**
+ * A press on a card about someone without air.
+ * @param {string} what
+ * @param {{actor: string, round: number}|undefined} flag the card's
+ */
+function onAir(what, flag) {
+  const actor = /** @type {any} */ (flag ? foundry.utils.fromUuidSync(flag.actor) : null);
+  if (what === "expose") {
+    if (game.user?.isGM) void expose(actor);
+    return;
+  }
+  const air = airOf(actor);
+  // a card from a round gone by, or after the hero breathes, does nothing
+  if (!actor?.isOwner || !air || air.round !== flag?.round) {
+    if (flag) ui.notifications?.info(t("Past"));
+    return;
+  }
+  if (Object.hasOwn(RUNS, what)) {
+    if (game.user?.isGM) void RUNS[what](actor, air);
+    return;
+  }
+  if (isOut(air.fails) || air.tested === air.round) {
+    void ui.notifications?.info(t("Tested"));
+    return;
+  }
+  void trackTest(actor, "health", airTestOf(actor, air, what === "active"), { kind: "air", actor: actor.uuid, round: air.round });
+}
+
 /**
  * @param {HTMLButtonElement} pressed
  */
@@ -378,34 +534,7 @@ function onClick(pressed) {
     return;
   }
   const button = pressed.closest("[data-sots-air]");
-  if (!(button instanceof HTMLButtonElement) || button.disabled) return;
-  const flag = messageOf(button)?.getFlag(MODULE_ID, "air");
-  const actor = /** @type {any} */ (flag ? foundry.utils.fromUuidSync(flag.actor) : null);
-  const air = airOf(actor);
-  if (button.dataset.sotsAir === "expose") {
-    if (game.user?.isGM) void expose(actor);
-    return;
-  }
-  // a card from a round gone by, or after the hero breathes, does nothing
-  if (!actor?.isOwner || !air || air.round !== flag.round) {
-    if (flag) ui.notifications?.info(t("Past"));
-    return;
-  }
-  const what = button.dataset.sotsAir;
-  if (what === "next" || what === "breathe") {
-    if (!game.user?.isGM) return;
-    if (what === "next") {
-      void inTurn(actor, () => airRound(actor, { ...air, round: air.round + 1 }));
-      return;
-    }
-    void breathe(actor);
-    return;
-  }
-  if (isOut(air.fails) || air.tested === air.round) {
-    void ui.notifications?.info(t("Tested"));
-    return;
-  }
-  void trackTest(actor, "health", airTestOf(actor, air, what === "active"), { kind: "air", actor: actor.uuid, round: air.round });
+  if (button instanceof HTMLButtonElement && !button.disabled) onAir(button.dataset.sotsAir ?? "", messageOf(button)?.getFlag(MODULE_ID, "air"));
 }
 
 /** A test for air decided: its fails count up, and dazed or out follow. */

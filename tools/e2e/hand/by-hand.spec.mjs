@@ -466,21 +466,14 @@ test("foes and people", async ({ gm }) => {
         if (more.length) {
           const sheet = await open(id);
           if (i.name !== mine.name) await type(sheet.locator("[name=name]"), i.name);
-          if (attack) {
-            for (const track of mine.system.tracks) {
-              if (!i.system.tracks.includes(track)) {
-                await sheet.locator(`multi-select[name="system.tracks"] [data-key=${track}] .remove`).click();
-                await expect.poll(async () => (await look(gm, id)).system.tracks).not.toContain(track);
-              }
-            }
+          const tracks = attack ? { off: mine.system.tracks.filter((/** @type {string} */ x) => !i.system.tracks.includes(x)), on: i.system.tracks.filter((/** @type {string} */ x) => !mine.system.tracks.includes(x)) } : { off: [], on: [] };
+          for (const track of tracks.off) {
+            await sheet.locator(`multi-select[name="system.tracks"] [data-key=${track}] .remove`).click();
+            await expect.poll(async () => (await look(gm, id)).system.tracks).not.toContain(track);
           }
-          if (attack) {
-            for (const track of i.system.tracks) {
-              if (!mine.system.tracks.includes(track)) {
-                await sheet.locator('multi-select[name="system.tracks"] select').selectOption(track);
-                await expect.poll(async () => (await look(gm, id)).system.tracks).toContain(track);
-              }
-            }
+          for (const track of tracks.on) {
+            await sheet.locator('multi-select[name="system.tracks"] select').selectOption(track);
+            await expect.poll(async () => (await look(gm, id)).system.tracks).toContain(track);
           }
           if (attack) await type(sheet.locator("[name='system.dodgeable']"), i.system.dodgeable);
           else await typeSpecial(sheet, i.system, type);

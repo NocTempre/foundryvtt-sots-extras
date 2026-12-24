@@ -101,6 +101,7 @@ for (const f of runtimeFiles.filter((file) => /\.(?:mjs|hbs|html)$/u.test(file))
 
 // CSS scope
 const VALUES = "styles/values.css";
+const inScope = (/** @type {string} */ file, /** @type {string} */ selector) => selector.startsWith(SCOPE) || (file === VALUES && selector === ":root");
 for (const f of runtimeFiles.filter((file) => file.endsWith(".css"))) {
   const css = fs.readFileSync(f, "utf8").replaceAll(/\/\*[\s\S]*?\*\//gu, "");
   let depth = 0;
@@ -109,9 +110,7 @@ for (const f of runtimeFiles.filter((file) => file.endsWith(".css"))) {
     if (ch === "{") {
       const selector = buf.trim();
       if (depth === 0 && !selector.startsWith("@")) {
-        for (const s of selector.split(",").map((x) => x.trim())) {
-          if (!s.startsWith(SCOPE) && !(rel(f) === VALUES && s === ":root")) findings.push(`${rel(f)}: selector "${s}" is not scoped under ${SCOPE}`);
-        }
+        findings.push(...selector.split(",").map((x) => x.trim()).filter((s) => !inScope(rel(f), s)).map((s) => `${rel(f)}: selector "${s}" is not scoped under ${SCOPE}`));
       }
       if (!selector.startsWith("@")) depth++;
       buf = "";

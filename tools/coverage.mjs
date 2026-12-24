@@ -58,34 +58,50 @@ export function tagsOf(name, text) {
 }
 
 /**
+ * What is wrong with one row by itself: its id, its pages, its state and why it is left.
+ * @param {Partial<Rule>} r
+ * @returns {string[]}
+ */
+function rowFaults({ id = "", pages, state = "", reason = "", tests }) {
+  const reasons = state in REASONS ? REASONS[state] : null;
+  const noPage = !pages?.length || pages.some((p) => !(Number.isInteger(p) && p >= 0));
+  return [
+    ID.test(id) ? "" : "no id of a book, a page and a paragraph",
+    noPage ? "no page" : "",
+    STATES.has(state) ? "" : `no known state (${state})`,
+    reasons && !reasons.includes(reason) ? `no reason it is left ${state === "table" ? "to the table" : "as advice"} (${reasons.join(", ")})` : "",
+    state === "named" && !tests?.length ? "no test" : "",
+  ].filter(Boolean);
+}
+
+/**
+ * The tests a row names that are not there, or do not carry its id.
+ * @param {Partial<Rule>} r
+ * @param {Tags} tags
+ * @returns {string[]}
+ */
+const testFaults = ({ id, tests = [] }, tags) => tests.flatMap((file) => {
+  const has = tags.get(file);
+  if (!has) return [`${file} does not exist`];
+  return has.has(String(id)) ? [] : [`no test in ${file} is tagged @${id}`];
+});
+
+/**
  * What is wrong with the list, whatever is still to be built.
  * @param {Rule[]} rows
  * @param {Tags} tags
  * @returns {string[]}
  */
 export function faults(rows, tags) {
-  const out = [];
-  const ids = new Set(rows.map((r) => r.id));
   const seen = new Set();
-  for (const r of /** @type {(Omit<Rule, "id"|"pages"> & Partial<Pick<Rule, "id"|"pages">>)[]} */ (rows)) {
-    const say = (/** @type {string} */ what) => out.push(`${r.id || JSON.stringify(r)}: ${what}`);
-    if (!ID.test(r.id ?? "")) say("no id of a book, a page and a paragraph");
-    if (seen.has(r.id)) say("two rows have this id");
+  const out = /** @type {Partial<Rule>[]} */ (rows).flatMap((r) => {
+    const twice = seen.has(r.id) ? ["two rows have this id"] : [];
     seen.add(r.id);
-    if (!r.pages?.length || r.pages.some((p) => !(Number.isInteger(p) && p >= 0))) say("no page");
-    if (!STATES.has(r.state)) say(`no known state (${r.state})`);
-    const reasons = r.state in REASONS ? REASONS[r.state] : null;
-    if (reasons && !reasons.includes(r.reason ?? "")) say(`no reason it is left ${r.state === "table" ? "to the table" : "as advice"} (${reasons.join(", ")})`);
-    if (r.state === "named" && !r.tests?.length) say("no test");
-    for (const file of r.tests ?? []) {
-      const has = tags.get(file);
-      if (!has) say(`${file} does not exist`);
-      else if (!has.has(String(r.id))) say(`no test in ${file} is tagged @${r.id}`);
-    }
-  }
+    return [...twice, ...rowFaults(r), ...testFaults(r, tags)].map((what) => `${r.id || JSON.stringify(r)}: ${what}`);
+  });
   for (const [file, has] of tags) {
     for (const id of has) {
-      if (!ids.has(id)) out.push(`${file}: @${id} is no rule on the list`);
+      if (!seen.has(id)) out.push(`${file}: @${id} is no rule on the list`);
       else if (!rows.find((r) => r.id === id)?.tests?.includes(file)) out.push(`${file}: @${id} is tagged here, and its row does not say so`);
     }
   }

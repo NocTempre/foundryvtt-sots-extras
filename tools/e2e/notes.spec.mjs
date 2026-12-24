@@ -12,6 +12,7 @@ const HERO = "sots-extras notes hero";
 const JOURNAL = "sots-extras notes journal";
 
 test("a player hovering an ability's name reads its note", { tag: ["@core.224.8"] }, async ({ gm, player }) => {
+  test.skip(await gm.evaluate(() => /** @type {any} */ (game).journal.some((/** @type {any} */ j) => j.getFlag("sots-extras", "abilities"))), "the world holds a book, whose own notes the hero reads first");
   const playerId = await player.evaluate(() => String(/** @type {any} */ (game).user.id));
   try {
     await gm.evaluate(async ([hero, journal, id]) => {

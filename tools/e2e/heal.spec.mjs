@@ -95,7 +95,8 @@ test("only Bind Wounds' Talent heals the healer in full, and a heal that restore
       const F = /** @type {any} */ (foundry);
       for (const a of g.actors.filter((/** @type {any} */ x) => x.name === name)) await a.delete();
       await g.settings.set("sots-extras", "rules", { healOther: 3, healSelf: 2, talentRank: 3 });
-      const pc = await F.documents.Actor.create({ name, type: "pc" });
+      // a player's hero, so that heroes a book brought are not taken for the party
+      const pc = await F.documents.Actor.create({ name, type: "pc", ownership: { [g.users.find((/** @type {any} */ u) => !u.isGM).id]: 3 } });
       for (let i = 0; i < 100 && pc.items.size < 35; i++) await new Promise((r) => setTimeout(r, 100));
       const track = (/** @type {string} */ id) => pc.items.find((/** @type {any} */ i) => i.system.linkToResource && i.system.resourceId === id);
       for (const n of ["Bind Wounds", "Sway"]) await pc.items.find((/** @type {any} */ i) => i.name === n).update({ "system.rating": 4, "system.pool": 4 });

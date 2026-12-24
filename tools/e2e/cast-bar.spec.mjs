@@ -61,14 +61,6 @@ test("anyone leaves the scene by the cross and comes in by the plus, is hidden b
     await tile(PERSON).locator("[data-action=speak]").click();
     await expect.poll(gold).toEqual([]);
 
-    // the anchor the GM gives a prototype token cuts that person's picture on every card, on both seats
-    const cut = (/** @type {import("@playwright/test").Page} */ page) => page.locator("#sots-extras-dashboard .sots-screen-tile", { hasText: HEROES[0] }).locator(".sots-screen-face img").evaluate((el) => getComputedStyle(el).objectPosition);
-    const anchor = (/** @type {Record<string, unknown>} */ change) => gm.evaluate(([id, data]) => /** @type {any} */ (game).actors.get(id).update(data), /** @type {const} */ ([ids[0], change]));
-    await anchor({ img: "icons/magic/death/skull-humanoid-crown-white.webp" });
-    await expect.poll(() => cut(player)).toBe("50% 0%");
-    await anchor({ "prototypeToken.texture.anchorY": 0.6 });
-    for (const page of [gm, player]) await expect.poll(() => cut(page)).toBe("50% 80%");
-
     // the cross, which only the GM has, takes Bo out of the scene on both seats; Bo stays in the party
     const partyOf = () => gm.evaluate(async () => { const { partyHeroes } = await import(new URL("/modules/sots-extras/scripts/party.mjs", location.href).href); return partyHeroes().map((/** @type {any} */ a) => a.name); });
     await expect(player.locator("#sots-extras-dashboard .sots-screen-foot :is([data-action=unseat], [data-action=eye], [data-action=castOpen])")).toHaveCount(0);

@@ -4,22 +4,18 @@
  * play. A table joins by saying so in its own file (`reference`: an icon, and
  * whether its rows are lines or bands side by side): it is then a Rollable
  * Table of the world, and its panel is that table's own sheet
- * (table-sheet.mjs). Values that are no table join through VALUES, and one is
- * read off the hero sheets, for the GM: those keep nothing. Every one is a
- * toggle in a group of its own in Foundry's scene controls, on every seat.
+ * (table-sheet.mjs). Values that are no table join through VALUES, and keep
+ * nothing. Every one is a toggle in a group of its own in Foundry's scene
+ * controls, on every seat; the GM's also opens the Party sheet's Factions tab.
  */
-import { partyHeroes } from "../party.mjs";
 import { HeroWalk, registerHeroWalk, WALK } from "../sheet/hero-walk.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { inTurn } from "../sheet/writes.mjs";
-import { againstHeroes, stepAgainst } from "./against.mjs";
-import { heroRepute, keepRepute } from "../sheet/lifestyle.mjs";
+import { openFactions } from "../sheet/party-sheet.mjs";
 import { needs, pageOf } from "./rules.mjs";
 import { docOf, writeDocs } from "./table-docs.mjs";
 import { isWide, panelId, TableSheet } from "./table-sheet.mjs";
 import { onRules, TABLES } from "./table-store.mjs";
 import { words } from "../text.mjs";
-import { int } from "../numbers.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -37,13 +33,10 @@ const VALUES = /** @type {Record<string, {icon: string, parts: Record<string, Re
   },
 });
 
-/** The GM's reference read off the hero sheets: who stands against whom. */
-const AGAINST = "enemies";
-
 const t = words("Reference");
 
 /** Every reference's icon this seat has, by id, in the order the controls list them. */
-const icons = () => ({ ...Object.fromEntries(Object.values(TABLES).flatMap((x) => (x.reference && (!x.reference.gm || game.user?.isGM) ? [[x.id, x.reference.icon]] : []))), ...Object.fromEntries(Object.entries(VALUES).map(([id, v]) => [id, v.icon])), ...(game.user?.isGM ? { [AGAINST]: "fa-people-arrows" } : {}) });
+const icons = () => ({ ...Object.fromEntries(Object.values(TABLES).flatMap((x) => (x.reference && (!x.reference.gm || game.user?.isGM) ? [[x.id, x.reference.icon]] : []))), ...Object.fromEntries(Object.entries(VALUES).map(([id, v]) => [id, v.icon])) });
 
 const panel = (/** @type {string} */ id) => /** @type {any} */ (foundry.applications.instances.get(panelId(id)));
 
@@ -53,12 +46,6 @@ const panel = (/** @type {string} */ id) => /** @type {any} */ (foundry.applicat
  * @returns {import("./table-sheet.mjs").Content}
  */
 function contentOf(id) {
-  if (id === AGAINST) {
-    const heroes = partyHeroes().map((a) => ({ id: a.id, name: a.name, allegiances: a.getFlag(MODULE_ID, "sheet")?.allegiances, repute: heroRepute(a) }));
-    const lines = againstHeroes(heroes);
-    const cell = (/** @type {string} */ text) => ({ text, prose: false });
-    return { page: "", none: t(`${id}.Empty`), ...(lines.length ? { heads: ["", t(`${id}.Faction`), ...heroes.map((h) => h.name), t(`${id}.All`)], rows: lines.map((l, i) => ({ cells: [cell(l.kind === lines[i - 1]?.kind ? "" : t(`${id}.${l.kind}`)), cell(l.faction), ...l.cells.map((text, h) => ({ ...cell(text), ...(l.entries[h] ? { spend: { actor: heroes[h].id, kind: l.kind, entry: l.entries[h] } } : {}) })), { ...cell(l.all), sum: true }] })) } : {}) };
-  }
   const values = VALUES[id]?.parts ?? {};
   const parts = Object.entries(values).map(([part, lines]) => ({
     title: t(`${id}.${part}.Title`),
@@ -116,26 +103,7 @@ class ReferenceApp extends Toggled(HandlebarsApplicationMixin(ApplicationV2)) {
     classes: ["sots-extras", "sots-frame", "sots-reference"],
     window: { resizable: true, minimizable: true },
     position: { height: "auto" },
-    actions: { spend: { handler: ReferenceApp.#onSpend, buttons: [0, 2] } },
   });
-
-  /**
-   * The GM spends a point against a hero; a right-click gives it back.
-   * @param {PointerEvent} event
-   * @param {HTMLElement} target
-   */
-  static async #onSpend(event, target) {
-    event.preventDefault();
-    const { actor: id = "", kind, entry = "" } = target.dataset;
-    const actor = /** @type {any} */ (game.actors?.get(id));
-    if (!actor || !game.user?.isGM) return;
-    await inTurn(actor, () => {
-      const sheet = actor.getFlag(MODULE_ID, "sheet") ?? {};
-      const change = stepAgainst(sheet, /** @type {import("./against.mjs").Line["kind"]} */ (kind), entry, event.button === 2 ? 1 : -1, heroRepute(actor));
-      if (change && "repute" in change) return keepRepute(actor, int(/** @type {any} */ (change.repute).now));
-      return change ? actor.setFlag(MODULE_ID, "sheet", change) : undefined;
-    });
-  }
 
   static PARTS = { main: { template: `modules/${MODULE_ID}/templates/reference.hbs` } };
 
@@ -175,18 +143,17 @@ const open = (/** @type {string} */ id) => (id === WALK ? new Walk().render({ fo
  * @param {any} controls
  */
 function group(controls) {
-  const tools = Object.fromEntries(Object.entries(icons()).map(([id, icon], order) => [id, {
+  const tools = /** @type {Record<string, any>} */ (Object.fromEntries(Object.entries(icons()).map(([id, icon], order) => [id, {
     name: id, title: `SOTS-EXTRAS.Reference.${id}.Title`, icon: `fa-solid ${icon}`, order, toggle: true, active: Boolean(panel(id)?.rendered),
     onChange: (/** @type {Event} */ _event, /** @type {boolean} */ active) => void (active ? open(id) : panel(id)?.close()),
-  }]));
+  }])));
+  if (game.user?.isGM) tools.factions = { name: "factions", title: "SOTS-EXTRAS.Party.Factions.Tool", icon: "fa-solid fa-people-arrows", order: Object.keys(tools).length, button: true, onChange: () => void openFactions() };
   controls[GROUP] = { name: GROUP, title: "SOTS-EXTRAS.Reference.Title", icon: "fa-solid fa-table-list", order: 100, visible: true, tools };
 }
 
 export function registerReferences() {
   registerHeroWalk();
   Hooks.on("getSceneControlButtons", group);
-  // the one panel read off the heroes follows their sheets
-  for (const hook of ["createActor", "updateActor", "deleteActor"]) Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ actor) => void (["pc", "party"].includes(actor.type) && panel(AGAINST)?.render()));
   onRules(() => {
     if (ui.controls) void /** @type {any} */ (ui.controls).render({ reset: true });
     for (const id of Object.keys(icons())) void panel(id)?.render();

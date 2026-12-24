@@ -86,7 +86,7 @@
   height: 100%;
   border: 0;
   object-fit: cover;
-  object-position: var(--sots-extras-shape-face);
+  object-position: top;
 }
 
 .sots-extras.sots-carousel .sots-carousel-name {

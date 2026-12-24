@@ -13,8 +13,8 @@ const SHOTS = "aia-tmp/shots/session";
 
 test("an unimported sheet points to the import; groups fold and stay folded, page tabs switch and scroll, and a selected hero shows the mini sheet", async ({ gm }) => {
   const was = await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "folded"));
-  /** @type {any} the world's rules, where the test set its own bands */
-  let rules = null;
+  /** @type {any} the world's bands, where the test set its own */
+  let bands = null;
   try {
     const ids = await gm.evaluate(async (name) => {
       const g = /** @type {any} */ (game);
@@ -143,15 +143,14 @@ test("an unimported sheet points to the import; groups fold and stay folded, pag
     await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).items.find((/** @type {any} */ i) => i.getFlag("sots-extras", "key") === "warfare").update({ system: { rating: 4, pool: 4 } }), ids.actor);
     expect(await dot(mini.locator(".sots-mini-trained.is-general .sots-pip").first())).toBe(await dot(sheet.locator(".sots-general .sots-pip").first()));
     // each open Talent sits on its own ability's line; Dodge, used from a hit's card, has nothing to press
-    const bands = await gm.evaluate(async () => {
-      const g = /** @type {any} */ (game);
-      const { mergeTables } = await import(new URL("/modules/sots-extras/scripts/rules/table-store.mjs", location.href).href);
-      const was = g.settings.get("sots-extras", "rules");
+    bands = await gm.evaluate(async () => {
+      const { setTable } = await import(new URL("/modules/sots-extras/scripts/rules/rules.mjs", location.href).href);
+      const { getTable } = await import(new URL("/modules/sots-extras/scripts/rules/table-store.mjs", location.href).href);
+      const was = { healthBands: getTable("healthBands"), moraleBands: getTable("moraleBands") };
       const rows = [{ name: "Fine" }, { name: "Sore", edge: 1 }, { name: "In a very bad way", edge: 6 }, { name: "Down", edge: 11 }];
-      await g.settings.set("sots-extras", "rules", { ...was, tables: mergeTables({ healthBands: rows, moraleBands: rows }) });
+      for (const key of Object.keys(was)) await setTable(key, rows);
       return was;
     });
-    rules = bands;
     const line = (/** @type {string} */ name) => mini.locator(".sots-mini-trained.is-general .sots-mini-row", { hasText: name });
     await expect(line("Sway").locator("button.sots-mini-talent")).toHaveCount(1);
     await expect(line("Warfare").locator(".sots-mini-talent"), "a Talent not yet open").toHaveCount(0);
@@ -237,7 +236,7 @@ test("an unimported sheet points to the import; groups fold and stay folded, pag
     await gm.evaluate(() => /** @type {any} */ (globalThis).canvas.tokens.releaseAll());
     await expect(mini).toHaveCount(0);
   } finally {
-    await gm.evaluate(async ({ name, folded, rules }) => {
+    await gm.evaluate(async ({ name, folded, was }) => {
       const g = /** @type {any} */ (game);
       for (const app of [...foundry.applications.instances.values()]) if (app instanceof foundry.applications.api.DocumentSheetV2) await app.close();
       const ids = new Set(g.actors.filter((/** @type {any} */ x) => x.name.startsWith(name)).map((/** @type {any} */ a) => a.id));
@@ -248,7 +247,8 @@ test("an unimported sheet points to the import; groups fold and stay folded, pag
       for (const id of ids) await g.actors.get(id).delete();
       for (const s of g.scenes.filter((/** @type {any} */ x) => x.name === "sots-extras sheet-tools scene")) await s.delete();
       await g.settings.set("sots-extras", "folded", folded);
-      if (rules) await g.settings.set("sots-extras", "rules", rules);
-    }, { name: NAME, folded: was, rules });
+      const { setTable } = await import(new URL("/modules/sots-extras/scripts/rules/rules.mjs", location.href).href);
+      for (const [key, rows] of Object.entries(was ?? {})) await setTable(key, rows);
+    }, { name: NAME, folded: was, was: bands });
   }
 });

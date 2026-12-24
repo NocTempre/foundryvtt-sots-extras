@@ -144,9 +144,6 @@
   --sots-extras-text-32: 2rem;
   --sots-extras-text-38: 2.4rem;
 
-  /* What a cut picture keeps in sight; faces.mjs says it for one whose actor does */
-  --sots-extras-shape-face: top;
-
   /* The corner of a box, a pip, and the lines: a thin one, the usual, and a box's */
   --sots-extras-size-cut: 0.875rem;
   --sots-extras-size-pip: 0.875rem;

@@ -61,8 +61,6 @@ const held = (/** @type {Page} */ gm) =>
       people: actors.filter((/** @type {any} */ a) => a.getFlag("sots-extras", "npc")).length,
       heroes: heroes.length,
       pictured: heroes.filter((/** @type {any} */ a) => a.img.includes(`${id}-art`)).length,
-      // whose cards are cut lower than the top: the picture's own anchor, which their token shares
-      faced: heroes.filter((/** @type {any} */ a) => a.prototypeToken.texture.src === a.img && a.prototypeToken.texture.anchorY > 0.5).length,
       // hits a foe's own Armor and Grit turn back on whoever dealt them
       turners: actors.filter((/** @type {any} */ a) => a.items.some((/** @type {any} */ i) => ["turnsArmor", "turnsGrit"].every((stat) => Object.values(i.system.does ?? {}).some((/** @type {any} */ d) => d.stat === stat)))).length,
       gear: gear.flat().filter((/** @type {any} */ i) => i.type === "equipment").length,
@@ -87,7 +85,7 @@ test("Brought to Light brings four adventures, each on its own, and leaves with 
       expect(first.adventures.map((/** @type {any} */ a) => a.clues)).toEqual([24, 38, 55, 28]);
       expect(first.adventures.map((/** @type {any} */ a) => a.loose)).toEqual([[], [], [], []]);
       expect(first.adventures.every((/** @type {any} */ a) => a.hidden && !a.adrift)).toBe(true);
-      expect([first.foes, first.people, first.heroes, first.pictured, first.faced, first.gear, first.turners]).toEqual([30, 4, 24, 24, 2, 2, 2]);
+      expect([first.foes, first.people, first.heroes, first.pictured, first.gear, first.turners]).toEqual([30, 4, 24, 24, 2, 2]);
       expect(first.shapes).toBe(1);
       // with the core book imported, the foe only it prints comes filled in
       expect([first.blank, first.bare]).toEqual(core ? [0, 0] : [1, 1]);

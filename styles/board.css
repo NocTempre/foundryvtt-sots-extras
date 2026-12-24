@@ -274,7 +274,7 @@
   border: 2px solid transparent;
   border-radius: 50%;
   object-fit: cover;
-  object-position: var(--sots-extras-shape-face);
+  object-position: top;
   opacity: 0.55;
 }
 

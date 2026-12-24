@@ -1,1 +1,0 @@
-- A card that cut a face can be put right: the Anchor in the actor's Prototype Token says which part of the picture every card keeps in sight.

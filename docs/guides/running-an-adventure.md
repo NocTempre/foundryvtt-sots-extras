@@ -23,7 +23,6 @@ The title scene asks the table a few questions, and every seat reads the answers
 
 Drag a card at the bottom of the screen to move it. A hero taken out sits out this
 scene alone. Whoever else you add starts hidden, until you press the eye on their card.
-If a card cuts a face, move the **Anchor** in the actor's Prototype Token, under **Appearance**.
 
 1. Press **Add someone to this scene, or drop an actor on this row** in the row of cards. Type `Example guard` under **Find by name**. Press **Example guard**.
 2. Press **Add someone to this scene, or drop an actor on this row** in the row of cards. Press **Example guard is hidden from the players: click to show them** in the row of cards.

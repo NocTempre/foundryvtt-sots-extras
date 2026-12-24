@@ -145,7 +145,7 @@
   margin: 0 auto var(--sots-extras-space-3);
   border: 0;
   object-fit: cover;
-  object-position: var(--sots-extras-shape-face);
+  object-position: top;
 }
 
 /* a column too narrow for ten pips and their count has five to a line, and the count under them where it must */
@@ -188,6 +188,82 @@
 .sots-extras .sots-party-page thead th:first-child {
   padding-left: var(--sots-extras-space-12);
   text-transform: uppercase;
+}
+
+/* the factions: all of a hero's points with one in a cell */
+.sots-extras .sots-party-factions .sots-standing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sots-extras-space-3);
+}
+
+.sots-extras .sots-party-factions .sots-standing > * {
+  display: flex;
+  width: auto;
+  container-type: normal;
+}
+
+.sots-extras .sots-party-factions .sots-pip-row > span {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.sots-extras .sots-party-factions .sots-pip-row.is-ringed > span {
+  gap: var(--sots-extras-space-5) 0;
+}
+
+.sots-extras .sots-party-page .sots-party-legend {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: start;
+  gap: var(--sots-extras-space-6) var(--sots-extras-space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-weight: 400;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+.sots-extras .sots-party-legend li {
+  display: flex;
+  align-items: center;
+  gap: var(--sots-extras-space-6);
+  margin: 0;
+}
+
+.sots-extras .sots-party-legend .sots-pip-row {
+  justify-content: center;
+  width: 1.25rem;
+}
+
+.sots-extras .sots-party-page .sots-party-group th[colspan] {
+  color: var(--sots-extras-ink);
+}
+
+.sots-extras .sots-party-faction {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--sots-extras-space-6);
+  line-height: 1.1;
+}
+
+.sots-extras .sots-party-faction button:hover {
+  text-decoration: underline;
+}
+
+.sots-extras .sots-party-faction .sots-handle {
+  left: -0.75rem;
+}
+
+.sots-extras .sots-party-page .sots-party-off {
+  margin-left: auto;
+  color: var(--sots-extras-ink);
+  font-size: var(--sots-extras-text-12);
 }
 
 .sots-extras .sots-party-page tbody:first-of-type .sots-party-group > * {
@@ -239,4 +315,17 @@
 .sots-extras .sots-party-page .sots-party-more {
   color: var(--sots-extras-ink);
   font-weight: 700;
+}
+
+/* the page tabs, over whichever grid is open */
+.sots-extras.sots-party .sots-party-top {
+  flex: none;
+}
+
+.sots-extras.sots-party .sots-tabbar {
+  padding: var(--sots-extras-space-6) var(--sots-extras-space-12) 0;
+}
+
+.sots-extras .sots-party-page.tab:not(.active) {
+  display: none;
 }

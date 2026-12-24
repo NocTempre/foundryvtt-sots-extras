@@ -110,6 +110,8 @@ test("articles are chosen, checked and written, and what is only to read stands 
     const form = await open(origin);
     await type(form.locator("[name='system.kind']"), "ancestry");
     await drop(form.locator("[data-drop=abilities]"), { type: "Item", uuid: ability });
+    // the sheet draws the drop before a pick can be made on it
+    await expect(form.locator("[data-drop=abilities] .sots-origin-link")).toHaveCount(1);
     for (const [n, key] of printedKeys.entries()) {
       await form.locator("[data-drop=abilities] select.sots-origin-key").selectOption(key);
       await form.locator("[data-drop=abilities] [data-action=addKey]").click();
@@ -129,9 +131,12 @@ test("articles are chosen, checked and written, and what is only to read stands 
     const typed = () => abilityOf(gm, copy);
     const own = await abilityOf(gm, hero.uuid);
     await expect.poll(async () => (await typed()).name).toBe(own.name);
-    await group.locator(".sots-row").last().locator(".sots-pip").nth(Number(own.rating) - 1).click();
+    // the rating is typed; a right click on a pip fills the points to it
+    const row = group.locator(".sots-row").last();
+    await type(row.locator("[data-field=rating]"), own.rating);
     await expect.poll(async () => (await typed()).rating).toBe(own.rating);
-    expect(differences(await look(gm, own.uuid), await look(gm, (await typed()).uuid))).toEqual([]);
+    await row.locator(".sots-pip").first().click({ button: "right" });
+    await expect.poll(async () => differences(await look(gm, own.uuid), await look(gm, (await typed()).uuid))).toEqual([]);
   } finally {
     await gm.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-importer")?.close());
     await clearSite(gm, SITE);

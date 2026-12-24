@@ -26,6 +26,8 @@ entry stands beside the page it came from. An entry whose box is clear is not
 written, and one marked **(low match)** needs a closer look. A value you type
 over there is written in place of the book's.
 
+The core book's setting comes as journals, a page a place, and its two maps as scenes whose pins open the pages. Players see a page, and its pins, once you show it to them; the people there and the plot hooks at its foot stay yours. By hand, drag a page onto a map for a pin, or a clue or character into a page.
+
 **Save to server** keeps the PDF on your server for the next import, in any world.
 
 ## Bring in an online article

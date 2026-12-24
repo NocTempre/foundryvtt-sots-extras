@@ -1,7 +1,7 @@
 /** What puts a world back after a guide walk, worked out apart from Foundry (page.mjs reads and writes). */
 import { isDeepStrictEqual } from "node:util";
 
-export const EMPTY = { rules: {}, rulesBooks: {}, books: {}, readings: [], library: [], art: {}, themeArt: "", dashboard: {}, stage: {}, board: {}, fonts: {}, style: {}, contest: {}, grantSetups: {}, party: "" };
+export const EMPTY = { rules: {}, rulesBooks: {}, books: {}, readings: [], library: [], art: {}, themeArt: "", dashboard: {}, stage: {}, board: {}, fonts: {}, style: {}, officialSheets: { shared: false, list: [] }, contest: {}, grantSetups: {}, party: "" };
 
 /** An example's name. */
 const MADE = /^Example /u;

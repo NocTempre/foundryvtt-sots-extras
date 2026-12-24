@@ -19,6 +19,7 @@
 .sots-extras.sots-best-menu,
 .sots-extras.sots-party,
 .sots-extras.sots-ability-sheet,
+.sots-extras.sots-official,
 .sots-extras.sots-ranks,
 .sots-extras.sots-pursuit {
   --sots-extras-ink: var(--sots-extras-c-ink);
@@ -2064,6 +2065,15 @@
   font-size: var(--sots-extras-text-13);
 }
 
+.sots-extras.sots-importer .sots-importer-reading input,
+.sots-extras.sots-importer .sots-importer-reading textarea,
+.sots-extras.sots-importer .sots-importer-reading select {
+  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink-soft);
+  border-radius: var(--sots-extras-corner-2);
+  background: var(--sots-extras-cream);
+  color: var(--sots-extras-text);
+}
+
 .sots-extras.sots-importer .sots-importer-lands img {
   width: 100%;
   border: 0;
@@ -2681,6 +2691,25 @@
   color: var(--sots-extras-c-slate);
   font-size: var(--sots-extras-text-13);
   font-weight: 700;
+}
+
+/* the page a clue is about: its link in ink, and what takes it off beside it */
+.sots-extras.sots-clue .sots-clue-place p {
+  display: flex;
+  align-items: center;
+  gap: var(--sots-extras-space-6);
+  margin: 0;
+}
+
+.sots-extras.sots-clue .sots-clue-place a.content-link {
+  border-color: var(--sots-extras-c-desk-line);
+  background: var(--sots-extras-c-leaf);
+  color: var(--sots-extras-ink);
+}
+
+.sots-extras.sots-clue .sots-clue-place button {
+  flex: none;
+  width: auto;
 }
 
 .sots-extras.sots-clue .sots-clue-field.is-gm span {

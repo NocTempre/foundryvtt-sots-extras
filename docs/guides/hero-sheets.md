@@ -47,9 +47,8 @@ is selected.
 
    ![](shots/small-view.png)
 
-A click on an ability [rolls it](rolls.md), as on the whole sheet. With
-the bands filled in under Rules values, a word beside Health and Morale says how
-the hero stands.
+A click on an ability [rolls it](rolls.md). With the bands filled in under Rules
+values, a word beside Health and Morale says how the hero stands.
 
 ## Open the whole sheet again
 

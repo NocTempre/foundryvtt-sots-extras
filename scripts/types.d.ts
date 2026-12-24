@@ -17,6 +17,7 @@ declare module "@league-of-foundry-developers/foundry-vtt-types/configuration" {
     "sots-extras.sheetLayout": string;
     "sots-extras.sheetMini": Record<string, boolean>;
     "sots-extras.books": Record<string, { at: number; art: number; foes: number; heroes: number }>;
+    "sots-extras.officialSheets": import("./importer/sheet-keep.mjs").Listed;
     "sots-extras.library": { path: string; book: string; label: string; use: string }[];
     "investigator.defaultTestDifficulty": number | null;
     "investigator.firstRun": boolean;

@@ -98,25 +98,26 @@ export async function configure({ force = false } = {}) {
     ui.notifications?.error(t("NoApi"));
     return;
   }
-  const applied = (game.settings?.get(MODULE_ID, APPLIED) ?? 0);
+  const { settings } = game;
+  if (!settings) return;
+  const applied = settings.get(MODULE_ID, APPLIED);
   // a new world starts on another game's preset, and the system would ask its GM about that game's rules:
   // marked as asked before its first run ends. The rules stay in the system's settings
-  if (!applied && game.settings?.settings.has(`${SYSTEM_ID}.${OFFERED}`)) await game.settings.set(SYSTEM_ID, OFFERED, true);
+  if (!applied && settings.settings.has(`${SYSTEM_ID}.${OFFERED}`)) await settings.set(SYSTEM_ID, OFFERED, true);
   await systemFirstRunDone();
-  const worldPreset = (game.settings?.get(SYSTEM_ID, "systemPreset") ?? "");
-  const action = force ? "apply" : presetAction(applied, worldPreset);
+  const action = force ? "apply" : presetAction(applied, settings.get(SYSTEM_ID, "systemPreset"));
   if (action === "leave") return;
   if (action === "categories") {
     await ensureCategories();
-    await game.settings?.set(MODULE_ID, APPLIED, PRESET_VERSION);
+    await settings.set(MODULE_ID, APPLIED, PRESET_VERSION);
     return;
   }
   const had = applied ? equipmentCategories() : null;
   await api.applyPreset(PRESET_ID);
   // a newer preset adds equipment categories; the ones the GM has made or renamed stay
-  if (had) await game.settings?.set(SYSTEM_ID, CATEGORIES_SETTING, /** @type {any} */ (withCategories(had)));
+  if (had) await settings.set(SYSTEM_ID, CATEGORIES_SETTING, /** @type {any} */ (withCategories(had)));
   await foldOtherGames();
-  await game.settings?.set(MODULE_ID, APPLIED, PRESET_VERSION);
+  await settings.set(MODULE_ID, APPLIED, PRESET_VERSION);
   ui.notifications?.info(t("Applied", { preset: PRESET.displayName }));
 }
 

@@ -56,6 +56,33 @@ export function openFight(c, what, at = {}) {
 }
 
 /**
+ * Sets how far everyone is from everyone else.
+ * @param {any} combat
+ * @param {Row|undefined} from the one the ranges are measured from
+ * @param {(Row & {at: number})[]} rows
+ */
+async function setRanges(combat, from, rows) {
+  const top = bandNames().length;
+  if (!top) return;
+  const inFight = (/** @type {Row} */ r) => combat.combatants.find((/** @type {any} */ x) => x.actor?.uuid === r.uuid);
+  // from the one they are measured from, as picked; two others on one side together, else as far as the farther
+  const bandOf = (/** @type {Row & {at: number}} */ a, /** @type {Row & {at: number}} */ b) => {
+    if (a.id === from?.id) return b.at;
+    if (b.id === from?.id) return a.at;
+    return a.side === b.side && a.at === b.at ? OWN : Math.max(a.at, b.at);
+  };
+  /** @type {Record<string, number>} */
+  const ranges = { ...combat.getFlag(MODULE_ID, "field")?.ranges };
+  for (const [i, a] of rows.entries()) {
+    for (const b of rows.slice(i + 1)) {
+      const [x, y] = [inFight(a), inFight(b)];
+      if (x && y) ranges[pairKey(x.id, y.id)] = Math.min(top, Math.max(1, bandOf(a, b)));
+    }
+  }
+  await combat.setFlag(MODULE_ID, "field", { ...combat.getFlag(MODULE_ID, "field"), ranges });
+}
+
+/**
  * Puts them into the scene's fight, with the ranges set: the one under way, or
  * one saved for a foe of the chase, or a new one.
  * @param {Contest} c
@@ -78,25 +105,7 @@ async function open(c, from, rows, winners) {
   // a saved fight nobody has seen yet stays so until its first round shows all of it
   const unseen = !combat.started && combat.combatants.some(isFoe) && combat.combatants.filter(isFoe).every((/** @type {any} */ x) => x.hidden);
   if (missing.length) await combat.createEmbeddedDocuments("Combatant", missing.map((r) => ({ actorId: actorOf(r)?.id, ...(tokenOf(r) ? { tokenId: tokenOf(r).id, sceneId: scene.id } : {}), name: r.name, hidden: unseen && actorOf(r)?.type !== "pc" })));
-  const top = bandNames().length;
-  if (top) {
-    /** @type {Record<string, number>} */
-    const ranges = { ...combat.getFlag(MODULE_ID, "field")?.ranges };
-    for (const [i, a] of rows.entries()) {
-      for (const b of rows.slice(i + 1)) {
-        const whichBand = () => {
-          if (a.id === from?.id) return b.at;
-          if (b.id === from?.id) return a.at;
-          return a.side === b.side && a.at === b.at ? OWN : Math.max(a.at, b.at);
-        };
-        // from the one they are measured from, as picked; two others on one side together, else as far as the farther
-        const band = whichBand();
-        const [x, y] = [inFight(a), inFight(b)];
-        if (x && y) ranges[pairKey(x.id, y.id)] = Math.min(top, Math.max(1, band));
-      }
-    }
-    await combat.setFlag(MODULE_ID, "field", { ...combat.getFlag(MODULE_ID, "field"), ranges });
-  }
+  await setRanges(combat, from, rows);
   if (winners.length) await postCard(null, `<p>${esc(t(winners.length > 1 ? "FirstOf" : "First", { names: nameList(winners) }))}</p>`, { whisper: gmIds() });
   /** @type {any} */ (ui).sidebar?.changeTab("combat", "primary");
   return true;

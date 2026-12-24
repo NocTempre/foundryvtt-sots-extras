@@ -47,6 +47,60 @@ const most = (/** @type {any[]} */ of, /** @type {"alertness"|"stealth"} */ key)
 const wanted = (/** @type {any} */ combat, /** @type {Opening} */ o, /** @type {string} */ id) =>
   int(rulesValues().surpriseTest) + (o.side === "heroes" ? most(foesOf(combat), "stealth") - alertOf(combat.combatants.get(id)?.actor) : most(foesOf(combat), "alertness")) - (o.eased.includes(id) ? int(rulesValues().surpriseSpend) : 0);
 
+/** @typedef {{combat: any, o: Opening, gm: boolean, entry: (c: any) => any, test: boolean, eases: boolean}} At what the steps are drawn from; entry: the carousel's, for those this seat may see; test, eases: whether the rules say what a roll has to reach, and what a point takes off it */
+
+/** What one point of an ability buys here: not to be surprised at all, or an easier roll. */
+function pointFor(/** @type {At} */ { o, test, eases }, /** @type {any} */ c, /** @type {string} */ key, /** @type {boolean} */ ease) {
+  const item = c.isOwner ? payerOf(c.actor, key) : null;
+  if (!left(item) || (ease && (!eases || !test || o.eased.includes(c.id)))) return null;
+  return { do: ease ? "ease" : "see", item: item.id, color: itemColor(item), label: t(ease ? "Ease" : "See", { name: item.name, n: int(rulesValues().surpriseSpend) }) };
+}
+
+/** A hero's Stealth roll: what it has to reach, and the points of Stealth it will spend, as the stack beside every ability shows them. */
+function rollOf(/** @type {At} */ { combat, o, test }, /** @type {any} */ c) {
+  const item = test && c.isOwner ? abilityOf(c.actor, "stealth") : null;
+  return { roll: item ? t("Roll", { n: wanted(combat, o, c.id) }) : "", stack: item ? { color: itemColor(item), plan: planShown(item, `data-open-do="roll" data-id="${c.id}"`) } : null };
+}
+
+/** What Vigilance gives for nothing, already in the Difficulty. */
+function passiveOf(/** @type {any} */ c) {
+  const item = abilityOf(c.actor, "vigilance");
+  const n = alertOf(c.actor);
+  return n ? { color: item ? itemColor(item) : "", label: t("Passive", { name: item?.name ?? "", n: `−${n}` }) } : null;
+}
+
+/** The second step: who goes first, and who may pay for it. */
+function firstStep(/** @type {At} */ { combat, o, gm, entry }, /** @type {any[]} */ turns) {
+  const first = combat.combatants.get(o.first);
+  const mine = heroesOf(combat).filter((/** @type {any} */ c) => c.isOwner && entry(c));
+  const items = (/** @type {any} */ c) => c.actor.items.filter((/** @type {any} */ i) => i.type === "investigativeAbility" && left(i) > 0).map((/** @type {any} */ i) => ({ id: i.id, color: itemColor(i), label: t("Left", { name: i.name, n: left(i) }) }));
+  return {
+    says: first && entry(first) ? t(o.paid ? "FirstPaid" : "FirstIs", { name: String(first.name) }) : t("FirstWho"),
+    picks: gm ? turns.map((x) => ({ ...x, on: x.id === o.first })) : [],
+    pay: o.paid ? [] : mine.map((/** @type {any} */ c) => ({ ...entry(c), items: items(c) })).filter((/** @type {any} */ x) => x.items.length),
+  };
+}
+
+/** The third step: who may be surprised, and what stops it. */
+function surpriseStep(/** @type {At} */ at) {
+  const { combat, o, gm, entry, test, eases } = at;
+  const caught = (/** @type {any} */ c) => ({ id: c.id, on: int(nowOf(c.actor).surprised) > 0, may: gm });
+  const says = (/** @type {any} */ c) => (o.rolled.includes(c.id) && !caught(c).on ? t("Saw") : "");
+  const heroes = heroesOf(combat);
+  const lead = combat.combatants.get(o.lead) ?? heroes[0];
+  const leads = o.side === "foes" && lead && (gm || lead.isOwner);
+  const seen = o.side === "heroes" ? heroes.filter((/** @type {any} */ c) => entry(c) && (gm || c.isOwner)) : [];
+  const others = gm && o.side ? combat.turns.filter((/** @type {any} */ c) => entry(c) && c.actor?.type !== "pc" && isFoe(c) === (o.side === "foes")) : [];
+  return {
+    sides: gm ? ["", "heroes", "foes"].map((id) => ({ id, label: t(`Side.${id || "none"}`), on: o.side === id })) : [],
+    says: t(o.side ? `SideSays.${o.side}` : "SideSays.none"),
+    strong: gm && o.side === "heroes" && eases ? { on: o.strong } : null,
+    heroes: seen.map((/** @type {any} */ c) => ({ ...entry(c), ...rollOf(at, c), passive: test ? passiveOf(c) : null, point: pointFor(at, c, "vigilance", o.strong), says: says(c), caught: caught(c) })),
+    lead: leads ? { id: lead.id, name: String(lead.name), picks: gm ? heroes.map((/** @type {any} */ c) => ({ id: c.id, name: String(c.name), on: c === lead })) : [], ...rollOf(at, lead), point: pointFor(at, lead, "skulduggery", true) } : null,
+    others: others.map((/** @type {any} */ c) => ({ ...entry(c), says: says(c), caught: caught(c) })),
+  };
+}
+
 /**
  * What the steps show on this seat.
  * @param {any} combat
@@ -60,32 +114,9 @@ export function openingView(combat, turns) {
   // without what being surprised does there is no third step
   const names = ["Ranges", "First", ...(rules.surpriseRaise ? ["Surprise"] : [])];
   const step = Math.min(o.step, names.length);
-  const entry = (/** @type {any} */ c) => turns.find((x) => x.id === c.id);
-  const mine = heroesOf(combat).filter((/** @type {any} */ c) => c.isOwner && entry(c));
   const first = combat.combatants.get(o.first);
-  const caught = (/** @type {any} */ c) => ({ id: c.id, on: int(nowOf(c.actor).surprised) > 0, may: gm });
-  const says = (/** @type {any} */ c) => (o.rolled.includes(c.id) && !caught(c).on ? t("Saw") : "");
-  const test = typeof rules.surpriseTest === "number";
-  const eases = typeof rules.surpriseSpend === "number";
-  const lead = combat.combatants.get(o.lead) ?? heroesOf(combat)[0];
-  const rollSays = (/** @type {any} */ c) => (test && c.isOwner && abilityOf(c.actor, "stealth") ? t("Roll", { n: wanted(combat, o, c.id) }) : "");
-  /** What one point of an ability buys here: not to be surprised at all, or an easier roll. */
-  const point = (/** @type {any} */ c, /** @type {string} */ key, /** @type {boolean} */ ease) => {
-    const item = c.isOwner ? payerOf(c.actor, key) : null;
-    if (!left(item) || (ease && (!eases || !test || o.eased.includes(c.id)))) return null;
-    return { do: ease ? "ease" : "see", item: item.id, color: itemColor(item), label: t(ease ? "Ease" : "See", { name: item.name, n: int(rules.surpriseSpend) }) };
-  };
-  /** The points of Stealth the roll will spend, as the stack beside every ability shows them. */
-  const plan = (/** @type {any} */ c) => {
-    const item = c.isOwner ? abilityOf(c.actor, "stealth") : null;
-    return test && item ? { color: itemColor(item), plan: planShown(item, `data-open-do="roll" data-id="${c.id}"`) } : null;
-  };
-  /** What Vigilance gives for nothing, already in the Difficulty. */
-  const passive = (/** @type {any} */ c) => {
-    const item = abilityOf(c.actor, "vigilance");
-    const n = alertOf(c.actor);
-    return test && n ? { color: item ? itemColor(item) : "", label: t("Passive", { name: item?.name ?? "", n: `−${n}` }) } : null;
-  };
+  /** @type {At} */
+  const at = { combat, o, gm, entry: (c) => turns.find((x) => x.id === c.id), test: typeof rules.surpriseTest === "number", eases: typeof rules.surpriseSpend === "number" };
   return {
     gm,
     step,
@@ -94,20 +125,46 @@ export function openingView(combat, turns) {
     ready: Boolean(first),
     go: gm ? t(first ? "Go" : "GoNobody", { name: String(first?.name ?? "") }) : "",
     ranges: step === 1,
-    first: step === 2 && {
-      says: first && entry(first) ? t(o.paid ? "FirstPaid" : "FirstIs", { name: String(first.name) }) : t("FirstWho"),
-      picks: gm ? turns.map((x) => ({ ...x, on: x.id === o.first })) : [],
-      pay: o.paid ? [] : mine.map((/** @type {any} */ c) => ({ ...entry(c), items: c.actor.items.filter((/** @type {any} */ i) => i.type === "investigativeAbility" && left(i) > 0).map((/** @type {any} */ i) => ({ id: i.id, color: itemColor(i), label: t("Left", { name: i.name, n: left(i) }) })) })).filter((/** @type {any} */ x) => x.items.length),
-    },
-    surprise: step === SURPRISE && {
-      sides: gm ? ["", "heroes", "foes"].map((id) => ({ id, label: t(`Side.${id || "none"}`), on: o.side === id })) : [],
-      says: t(o.side ? `SideSays.${o.side}` : "SideSays.none"),
-      strong: gm && o.side === "heroes" && eases ? { on: o.strong } : null,
-      heroes: o.side === "heroes" ? heroesOf(combat).filter((/** @type {any} */ c) => entry(c) && (gm || c.isOwner)).map((/** @type {any} */ c) => ({ ...entry(c), roll: rollSays(c), stack: plan(c), passive: passive(c), point: point(c, "vigilance", o.strong), says: says(c), caught: caught(c) })) : [],
-      lead: o.side === "foes" && lead && (gm || lead.isOwner) ? { id: lead.id, name: String(lead.name), picks: gm ? heroesOf(combat).map((/** @type {any} */ c) => ({ id: c.id, name: String(c.name), on: c === lead })) : [], roll: rollSays(lead), stack: plan(lead), point: point(lead, "skulduggery", true) } : null,
-      others: gm && o.side ? combat.turns.filter((/** @type {any} */ c) => entry(c) && c.actor?.type !== "pc" && isFoe(c) === (o.side === "foes")).map((/** @type {any} */ c) => ({ ...entry(c), says: says(c), caught: caught(c) })) : [],
-    },
+    first: step === 2 && firstStep(at, turns),
+    surprise: step === SURPRISE && surpriseStep(at),
   };
+}
+
+/** Saves some of the opening's fields. */
+const save = (/** @type {any} */ combat, /** @type {Partial<Opening>} */ set) => combat.setFlag(MODULE_ID, FLAG, set);
+/** Those whose roll is made, with some more. */
+const rolledToo = (/** @type {Opening} */ o, /** @type {string[]} */ ids) => ({ rolled: [...new Set([...o.rolled, ...ids])] });
+
+/** A Stealth roll came in: a hero's own against surprise, or the lead's against every foe's Alertness. */
+async function rolledIn(/** @type {any} */ combat, /** @type {Opening} */ o, /** @type {any} */ c, /** @type {number} */ total) {
+  const foes = foesOf(combat);
+  if (o.side === "heroes") {
+    await setSurprised(c.actor, total < wanted(combat, o, c.id));
+    return save(combat, rolledToo(o, [c.id]));
+  }
+  if (o.side === "foes") {
+    // each foe against its own Alertness
+    const caught = foes.map((/** @type {any} */ foe) => ({ foe, on: total >= wanted(combat, o, c.id) - most(foes, "alertness") + statOf(foe, "alertness") }));
+    for (const { foe, on } of caught) await setSurprised(foe.actor, on);
+    // who crept up on them is still unseen for the first blow
+    const unseen = kindOf("hidden");
+    if (unseen && caught.some((/** @type {any} */ x) => x.on)) await putOn(c.actor, unseen);
+  }
+  return save(combat, rolledToo(o, foes.map((/** @type {any} */ f) => f.id)));
+}
+
+/** A point paid: for the first turn, for an easier roll, or not to be surprised. */
+async function paidFor(/** @type {any} */ combat, /** @type {Opening} */ o, /** @type {any} */ c, /** @type {{do: "pay"|"see"|"ease", item: string}} */ step) {
+  if (step.do === "pay" ? o.paid : step.do === "ease" && o.eased.includes(c.id)) return undefined;
+  const item = c.actor.items.get(step.item);
+  const had = left(item);
+  if (item?.type !== "investigativeAbility" || had < 1) return undefined;
+  await spendInvestigative(item, { board: false, ...(step.do === "pay" ? {} : { as: o.side === "foes" ? "skulduggery" : "vigilance" }) });
+  if (left(item) >= had) return undefined;
+  if (step.do === "pay") return save(combat, { first: c.id, paid: c.id });
+  if (step.do === "ease") return save(combat, { eased: [...o.eased, c.id] });
+  await setSurprised(c.actor, false);
+  return save(combat, rolledToo(o, [c.id]));
 }
 
 /**
@@ -118,8 +175,7 @@ export function openingView(combat, turns) {
 async function take(combat, step, user) {
   if (!isOpening(combat)) return undefined;
   const o = openingOf(combat);
-  const save = (/** @type {Partial<Opening>} */ set) => combat.setFlag(MODULE_ID, FLAG, set);
-  if (step.do === "set") return user.isGM ? save(step.set) : undefined;
+  if (step.do === "set") return user.isGM ? save(combat, step.set) : undefined;
   if (step.do === "start") {
     if (!user.isGM || !combat.combatants.has(o.first)) return undefined;
     await giveTurn(combat, o.first);
@@ -127,30 +183,7 @@ async function take(combat, step, user) {
   }
   const c = combat.combatants.get(step.id);
   if (!c?.actor?.testUserPermission(user, "OWNER")) return undefined;
-  if (step.do === "rolled") {
-    if (o.side === "heroes") await setSurprised(c.actor, step.total < wanted(combat, o, c.id));
-    // each foe against its own Alertness
-    else if (o.side === "foes") {
-      const caught = foesOf(combat).map((/** @type {any} */ foe) => ({ foe, on: step.total >= wanted(combat, o, c.id) - most(foesOf(combat), "alertness") + statOf(foe, "alertness") }));
-      for (const { foe, on } of caught) await setSurprised(foe.actor, on);
-      // who crept up on them is still unseen for the first blow
-      const unseen = kindOf("hidden");
-      if (unseen && caught.some((/** @type {any} */ x) => x.on)) await putOn(c.actor, unseen);
-    }
-    return save({ rolled: [...new Set([...o.rolled, ...(o.side === "heroes" ? [c.id] : foesOf(combat).map((/** @type {any} */ f) => f.id))])] });
-  }
-  if (step.do === "pay" ? o.paid : step.do === "ease" && o.eased.includes(c.id)) return undefined;
-  const item = c.actor.items.get(step.item);
-  const had = left(item);
-  if (item?.type !== "investigativeAbility" || had < 1) return undefined;
-  await spendInvestigative(item, { board: false, ...(step.do === "pay" ? {} : { as: o.side === "foes" ? "skulduggery" : "vigilance" }) });
-  if (left(item) >= had) return undefined;
-  if (step.do === "pay") return save({ first: c.id, paid: c.id });
-  if (step.do === "ease") return save({ eased: [...o.eased, c.id] });
-  await setSurprised(c.actor, false);
-  await save({ rolled: [...new Set([...o.rolled, c.id])] });
-
-  return undefined;
+  return step.do === "rolled" ? rolledIn(combat, o, c, step.total) : paidFor(combat, o, c, step);
 }
 
 const ask = async (/** @type {Step} */ step) => {

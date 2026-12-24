@@ -113,24 +113,21 @@ async function refund(/** @type {any} */ actor, /** @type {string} */ key, /** @
 /** A hero's own of the ability the test is of. */
 const abilityOf = (/** @type {any} */ actor, /** @type {string} */ key) => actor?.items.find((/** @type {any} */ i) => i.type === "generalAbility" && abilityKey(i, MODULE_ID) === key);
 
+/** The leader's roll, with what was given: it counts those who answered in time. */
+async function rollWithHelp(/** @type {Call} */ call, /** @type {any} */ message) {
+  const item = /** @type {any} */ (foundry.utils.fromUuidSync(call.item));
+  if (!item?.parent?.isOwner) return;
+  if (await rollTest(item, { difficulty: call.difficulty, words: call.words, help: sum(call) })) await relay("assist", { message: message.id, how: "rolled", counted: standing(call).map(([id]) => id) });
+}
+
 /**
+ * A hero's own answer: they come along for a point, or help with more.
  * @param {HTMLButtonElement} button
  * @param {any} message
+ * @param {Call} call
  */
-async function onClick(button, message) {
-  const call = /** @type {Call|undefined} */ (message?.getFlag(MODULE_ID, "assist"));
-  if (!call || call.rolled) return;
+async function answer(button, message, call) {
   const how = button.dataset.sotsAssist;
-  if (how === "roll") {
-    const item = /** @type {any} */ (foundry.utils.fromUuidSync(call.item));
-    if (item?.parent?.isOwner && (await rollTest(item, { difficulty: call.difficulty, words: call.words, help: sum(call) }))) await relay("assist", { message: message.id, how: "rolled", counted: standing(call).map(([id]) => id) });
-    return;
-  }
-  if (how === "undo") {
-    button.disabled = true;
-    await relay("assist", { message: message.id, how, hero: actorWith(button.dataset.hero)?.uuid });
-    return;
-  }
   const hero = myHero();
   if (hero?.type !== "pc" || hero.uuid === call.leader) {
     void ui.notifications?.warn(t("NoHero"), { console: false });
@@ -143,18 +140,33 @@ async function onClick(button, message) {
   const item = abilityOf(hero, call.key);
   const pool = Math.max(0, int(item?.system.pool));
   const typed = int(/** @type {HTMLInputElement|null} */ (button.parentElement?.querySelector("input"))?.value);
-  const n = how === "along" ? Math.min(1, pool) : Math.min(pool, typed);
+  const n = Math.min(pool, how === "along" ? 1 : typed);
   if (how === "help" && n < least()) {
     void ui.notifications?.warn(t("TooFew", { n: least(), lost: least() - 1 }), { console: false });
     return;
   }
   button.disabled = true;
   if (n) await item.update({ "system.pool": pool - n });
-  const whichHow = () => {
+  const said = () => {
     if (how === "help") return "help";
     return n ? "along" : "cannot";
   };
-  await relay("assist", { message: message.id, how: whichHow(), hero: hero.uuid, n });
+  await relay("assist", { message: message.id, how: said(), hero: hero.uuid, n });
+}
+
+/**
+ * @param {HTMLButtonElement} button
+ * @param {any} message
+ */
+async function onClick(button, message) {
+  const call = /** @type {Call|undefined} */ (message?.getFlag(MODULE_ID, "assist"));
+  if (!call || call.rolled) return;
+  const how = button.dataset.sotsAssist;
+  if (how === "roll") await rollWithHelp(call, message);
+  else if (how === "undo") {
+    button.disabled = true;
+    await relay("assist", { message: message.id, how, hero: actorWith(button.dataset.hero)?.uuid });
+  } else await answer(button, message, call);
 }
 
 export function registerAssist() {

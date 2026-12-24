@@ -109,6 +109,35 @@ function cardOf(c, now, turns) {
   };
 }
 
+/** What a click on a portrait does, said by its place in the round. */
+const TURNS = /** @type {const} */ ({ now: "Up", acted: "Acted", waiting: "Waiting" });
+
+/**
+ * One portrait: the tracker's own entry, with the round's passing state added.
+ * @param {any} combat
+ * @param {any} c
+ * @param {number} i its place in the tracker
+ * @param {Set<string>} targets the tokens this seat aims at
+ */
+async function portraitOf(combat, c, i, targets) {
+  const turn = await tracker()._prepareTurnContext(combat, c, i);
+  const state = stateOf(c, combat.combatant);
+  // the tracks, for a seat that may see the actor, as the tracker shows its resource
+  const res = c.permission >= CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER ? c.actor?.system?.resources : null;
+  const ward = wardsOf(combat, c).at(0);
+  return {
+    ...turn,
+    ward: ward ? { left: ward.left, label: wardSays("Over", { name: ward.by, n: ward.left }) } : null,
+    foe: isFoe(c),
+    state,
+    targeted: targets.has(c.tokenId),
+    aim: game.user?.isGM && c.token?.object ? t("AimAt", { name: String(c.name) }) : "",
+    marks: marksOf(c.actor, Boolean(res)),
+    ...(seesFoe(c.actor, "rest") ? {} : { effects: { icons: [], tooltip: "" } }),
+    label: t(TURNS[state], { name: String(c.name) }),
+  };
+}
+
 /**
  * What the carousel shows of a combat on this seat: the tracker's own entries,
  * those this seat may see, with the round's passing state added.
@@ -121,17 +150,7 @@ export async function carouselOf(combat, { large = false, open = "", seat = newS
   const targets = new Set([...(game.user?.targets ?? [])].map((/** @type {any} */ x) => x.id));
   const turns = [];
   for (const [i, c] of /** @type {any[]} */ (combat.turns).entries()) {
-    if (!c.visible) continue;
-    const turn = await tracker()._prepareTurnContext(combat, c, i);
-    const state = stateOf(c, now);
-    // the tracks, for a seat that may see the actor, as the tracker shows its resource
-    const res = c.permission >= CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER ? c.actor?.system?.resources : null;
-    const ward = wardsOf(combat, c).at(0);
-    const turnWord = () => {
-      if (state === "now") return "Up";
-      return state === "acted" ? "Acted" : "Waiting";
-    };
-    turns.push({ ...turn, ward: ward ? { left: ward.left, label: wardSays("Over", { name: ward.by, n: ward.left }) } : null, foe: isFoe(c), state, targeted: targets.has(c.tokenId), aim: game.user?.isGM && c.token?.object ? t("AimAt", { name: String(c.name) }) : "", marks: marksOf(c.actor, Boolean(res)), ...(seesFoe(c.actor, "rest") ? {} : { effects: { icons: [], tooltip: "" } }), label: t(turnWord(), { name: String(c.name) }) });
+    if (c.visible) turns.push(await portraitOf(combat, c, i, targets));
   }
   const round = t("Round", { n: String(combat.round || 1) });
   if (!large) return { round, turns };

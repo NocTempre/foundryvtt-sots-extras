@@ -56,53 +56,90 @@ const armsOf = (actor) =>
 const hasShot = (/** @type {any} */ actor) =>
   (actor?.items?.contents ?? []).some((/** @type {any} */ i) => isAbilityItem(i, "attack") && i.system.ability === "warfare" && tooNear([...(i.system.ranges ?? [])], 1) && !toLoad(i));
 
+/** @typedef {{text: string, warn?: boolean}} Told a line; warn: something to look at */
+
+/**
+ * The words for who and where, for a seat that sees some of the fight.
+ * @param {any} combat
+ * @param {Set<string>} seen
+ */
+function wordsFor(combat, seen) {
+  const [field, bands] = [rangesOf(combat), bandNames()];
+  const band = (/** @type {number} */ n) => bands[n - 1] ?? "";
+  const one = (/** @type {string} */ id) => String(combat.combatants.get(id)?.name ?? "");
+  const group = (/** @type {string} */ id) => groupOf(field, id).filter((x) => seen.has(x));
+  return {
+    band, one,
+    all: (/** @type {string} */ id) => listOf(group(id).map(one)),
+    many: (/** @type {string} */ id) => (group(id).length > 1 ? "Many" : ""),
+    at: (/** @type {string} */ a, /** @type {string} */ b) => band(field.ranges[pairKey(a, b)] ?? 0),
+  };
+}
+
+/**
+ * What to look at after a move: more bands than a turn allows, and the foes or heroes with a shot ready where it ended.
+ * @param {any} combat
+ * @param {import("../rules/range-math.mjs").Moved} m
+ * @param {Set<string>} seen
+ * @returns {Told[]}
+ */
+function warnings(combat, m, seen) {
+  const [field, around] = [rangesOf(combat), aroundOf(combat)];
+  const allowed = int(rulesValues().moveRanges);
+  const most = allowed && allowed + int(nowOf(combat.combatants.get(m.me)?.actor).move);
+  /** @type {Told[]} */
+  const lines = [];
+  if (most && field.used?.at === around.at && field.used.n > most) lines.push({ text: t("Over", { n: field.used.n, most }), warn: true });
+  if (m.placed || m.was <= 1 || m.n !== 1) return lines;
+  const foe = (/** @type {string} */ id) => around.people.find((p) => p.id === id)?.side === "foe";
+  const shots = groupOf(field, m.to).filter((id) => seen.has(id) && foe(m.me) !== foe(id) && hasShot(combat.combatants.get(id)?.actor));
+  return [...lines, ...shots.map((id) => ({ text: t("Shot", { name: String(combat.combatants.get(id)?.name ?? "") }), warn: true }))];
+}
+
+/**
+ * The lines on a move this seat sees whole.
+ * @param {any} combat
+ * @param {import("../rules/range-math.mjs").Moved} m
+ * @param {Set<string>} seen
+ * @returns {Told[]}
+ */
+function moveLines(combat, m, seen) {
+  const { band, one, all, many, at } = wordsFor(combat, seen);
+  if (m.only) return [{ text: t("Only", { a: one(m.me), b: all(m.to), now: band(m.n) }) }];
+  const movedWord = () => {
+    if (m.placed) return "Placed";
+    return m.n < m.was ? "Toward" : "Away";
+  };
+  const alone = !m.placed && !m.also.length && !m.picked.length && aroundOf(combat).metres.length > 0;
+  return [
+    { text: t(`${movedWord()}${many(m.me)}`, { who: all(m.me), whom: all(m.to), was: band(m.was), now: band(m.n) }) },
+    ...m.also.filter((o) => seen.has(o.id) && seen.has(o.via)).map((o) => ({ text: t(o.now < o.was ? "Nearer" : "Farther", { who: all(o.id), was: band(o.was), now: band(o.now), me: all(m.me), x: at(m.me, o.via), via: one(o.via), y: at(o.via, o.id) }) })),
+    ...m.picked.filter((o) => seen.has(o.ids[0])).map((o) => ({ text: t("Picked", { who: all(o.ids[0]), was: band(o.was), now: band(o.now) }) })),
+    ...(alone ? [{ text: t("Stay") }] : []),
+    ...warnings(combat, m, seen),
+  ];
+}
+
 /**
  * What the last change did, in words, for whoever may see those it names.
  * @param {any} combat
  * @param {Set<string>} seen
  */
 function said(combat, seen) {
-  const [field, around, bands] = [rangesOf(combat), aroundOf(combat), bandNames()];
-  const band = (/** @type {number} */ n) => bands[n - 1] ?? "";
-  const one = (/** @type {string} */ id) => String(combat.combatants.get(id)?.name ?? "");
-  const all = (/** @type {string} */ id) => listOf(groupOf(field, id).filter((x) => seen.has(x)).map(one));
-  const many = (/** @type {string} */ id) => (groupOf(field, id).filter((x) => seen.has(x)).length > 1 ? "Many" : "");
-  const at = (/** @type {string} */ a, /** @type {string} */ b) => band(field.ranges[pairKey(a, b)] ?? 0);
-  /** @type {{text: string, warn?: boolean}[]} */
-  const lines = [];
+  const [field, around] = [rangesOf(combat), aroundOf(combat)];
+  const { band, one, all, many } = wordsFor(combat, seen);
   // a move of an earlier turn is no longer news
   const m = field.moved?.at === around.at ? field.moved : null;
-  const up = around.up;
-  if (!m || !seen.has(m.me) || !seen.has(m.to)) {
-    if (up && seen.has(up)) lines.push({ text: t(`Idle${many(up)}`, { who: all(up) }) });
-    else if (around.placing) lines.push({ text: t("Placing") });
-  } else if (m.only) {
-    lines.push({ text: t("Only", { a: one(m.me), b: all(m.to), now: band(m.n) }) });
-  } else {
-    const movedWord = () => {
-      if (m.placed) return "Placed";
-      return m.n < m.was ? "Toward" : "Away";
-    };
-    lines.push({ text: t(`${movedWord()}${many(m.me)}`, { who: all(m.me), whom: all(m.to), was: band(m.was), now: band(m.n) }) });
-    for (const o of m.also) {
-      if (!seen.has(o.id) || !seen.has(o.via)) continue;
-      lines.push({ text: t(o.now < o.was ? "Nearer" : "Farther", { who: all(o.id), was: band(o.was), now: band(o.now), me: all(m.me), x: at(m.me, o.via), via: one(o.via), y: at(o.via, o.id) }) });
-    }
-    for (const o of m.picked) if (seen.has(o.ids[0])) lines.push({ text: t("Picked", { who: all(o.ids[0]), was: band(o.was), now: band(o.now) }) });
-    if (!m.placed && !m.also.length && !m.picked.length && around.metres.length) lines.push({ text: t("Stay") });
-    const allowed = int(rulesValues().moveRanges);
-    const most = allowed && allowed + int(nowOf(combat.combatants.get(m.me)?.actor).move);
-    if (most && field.used?.at === around.at && field.used.n > most) lines.push({ text: t("Over", { n: field.used.n, most }), warn: true });
-    if (!m.placed && m.was > 1 && m.n === 1) {
-      const mine = around.people.find((p) => p.id === m.me)?.side === "foe";
-      for (const id of groupOf(field, m.to)) if (seen.has(id) && mine !== (around.people.find((p) => p.id === id)?.side === "foe") && hasShot(combat.combatants.get(id)?.actor)) lines.push({ text: t("Shot", { name: one(id) }), warn: true });
-    }
-  }
+  const linesNow = () => {
+    if (m && seen.has(m.me) && seen.has(m.to)) return moveLines(combat, m, seen);
+    if (around.up && seen.has(around.up)) return [{ text: t(`Idle${many(around.up)}`, { who: all(around.up) }) }];
+    return around.placing ? [{ text: t("Placing") }] : [];
+  };
   const three = odd(field, around);
-  if (three?.every((id) => seen.has(id))) lines.push({ text: t("Odd", { names: listOf(three.map(one)) }), warn: true });
+  const warn = three?.every((id) => seen.has(id)) ? [{ text: t("Odd", { names: listOf(three.map(one)) }), warn: true }] : [];
   const may = m && mayChange(game.user, combat, { do: "along", id: "" }) ? maybe(field, around).filter((o) => seen.has(o.ids[0])) : [];
   return {
-    lines,
+    lines: [...linesNow(), ...warn],
     may: may.length && m ? { says: t(m.n < m.was ? "MayNearer" : "MayFarther", { who: all(m.me) }), picks: may.map((o) => ({ id: o.ids[0], label: t("MayPick", { who: all(o.ids[0]), now: band(o.now) }) })) } : null,
     undo: field.past.length > 0 && mayUndo(game.user),
   };
@@ -124,6 +161,12 @@ const reachSays = (/** @type {{out?: boolean, raise: number}} */ { out, raise })
   return t(raise ? "Hard" : "InReach", { n: raise });
 };
 
+/** What the hero whose turn it is may shoot with, at the top of the maps: nothing on another's turn. */
+const armsAt = (/** @type {any} */ combat, /** @type {any} */ top) => (top && top === combat.combatant && top.isOwner ? armsOf(top.actor) : []);
+
+/** The heroes whose maps this seat may show or put away: none to pick from where there is one. */
+const picksOf = (/** @type {any[]} */ heroes, /** @type {any[]} */ turns, /** @type {any} */ top, /** @type {Set<string>} */ shown) => (heroes.length > 1 ? heroes.map((c) => ({ ...turns.find((x) => x.id === c.id), shown: c === top || shown.has(String(c.id)), fixed: c === top })) : []);
+
 /**
  * The maps this seat sees, or null in a fight with no hero, or while the ranges have no names.
  * @param {any} combat
@@ -144,7 +187,7 @@ export function mapsOf(combat, turns, seat) {
   const placing = around.placing;
   if (placing) seat.placing ??= new Set(heroes.map((/** @type {any} */ c) => String(c.id)));
   const shown = placing ? /** @type {Set<string>} */ (seat.placing) : seat.shown;
-  const arms = top && top === combat.combatant && top.isOwner ? armsOf(top.actor) : [];
+  const arms = armsAt(combat, top);
   const arm = arms.find((a) => a.id === seat.arm) ?? arms.at(0);
   const distances = getTable("ranges").map((r) => int(r.distance));
 
@@ -192,7 +235,7 @@ export function mapsOf(combat, turns, seat) {
     tools: !opening || opening.ranges,
     placing,
     gm: Boolean(game.user?.isGM),
-    picks: heroes.length > 1 ? heroes.map((/** @type {any} */ c) => ({ ...turns.find((x) => x.id === c.id), shown: c === top || shown.has(String(c.id)), fixed: c === top })) : [],
+    picks: picksOf(heroes, turns, top, shown),
     apart: placing && game.user?.isGM ? bands.map((name, i) => ({ n: i + 1, name, on: level(field, around) === i + 1 })) : [],
     said: said(combat, seen),
     only: !placing && { on: seat.only },

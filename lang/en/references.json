@@ -88,6 +88,7 @@
       "enemies": {
         "Title": "Enemies, Grudges and Repute",
         "Faction": "Faction",
+        "All": "All",
         "Enemy": "Enemies",
         "Grudge": "Grudges",
         "Repute": "Low Repute",

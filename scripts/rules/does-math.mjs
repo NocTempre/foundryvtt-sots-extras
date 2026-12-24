@@ -13,6 +13,8 @@ import { NOW, changesOf } from "./effect-math.mjs";
 const HOLDS = ["always", "round", "fight", "scene", "adventure", "removed"];
 const AFTER = ["once", "scene", "adventure", "removed"];
 const NEXT = ["each", "eachScene"];
+/** How long what is lent to another may last: also through the round after this one. */
+const LENT = ["round", "next", "fight", "scene", "removed"];
 
 /** What a row may do. stands: it holds without being used, whatever its length; how: the temporary effect it is; lasts: the lengths it may have, none where it is done at once; plain: it has no number; whom: who it is done to, where that is not the foe. */
 const KINDS = /** @type {Record<string, {how?: string, lasts?: string[], plain?: boolean, stands?: boolean, whom?: "hero"|"ally"}>} */ ({
@@ -29,6 +31,8 @@ const KINDS = /** @type {Record<string, {how?: string, lasts?: string[], plain?:
   pierceGrit: { how: "add", lasts: HOLDS },
   half: { how: "least", lasts: HOLDS, plain: true },
   untouched: { how: "least", lasts: HOLDS, plain: true },
+  turnsArmor: { how: "least", lasts: HOLDS, plain: true },
+  turnsGrit: { how: "least", lasts: HOLDS, plain: true },
   linger: { how: "least", lasts: HOLDS, plain: true },
   apart: { how: "least", lasts: HOLDS, plain: true },
   healHealth: { lasts: NEXT },
@@ -36,6 +40,8 @@ const KINDS = /** @type {Record<string, {how?: string, lasts?: string[], plain?:
   giveHealth: { whom: "ally" },
   giveMorale: { whom: "ally" },
   giveMalus: { whom: "ally" },
+  giveArmor: { whom: "ally", lasts: LENT },
+  giveGrit: { whom: "ally", lasts: LENT },
   loseHealth: { whom: "hero" },
   loseMorale: { whom: "hero" },
   openHealth: { whom: "hero", lasts: ["round", "fight", "scene", "removed"] },
@@ -56,7 +62,7 @@ const KINDS = /** @type {Record<string, {how?: string, lasts?: string[], plain?:
 
 export const DOES = Object.keys(KINDS);
 /** Every length a row may have. */
-export const LASTS = [...new Set(["", ...HOLDS, ...AFTER, ...NEXT])];
+export const LASTS = [...new Set(["", ...HOLDS, ...AFTER, ...NEXT, ...LENT])];
 /** When uses come back. */
 export const BACK = ["hand", "round", "fight", "scene", "adventure"];
 
@@ -69,6 +75,8 @@ export const forAbility = (/** @type {string} */ stat) => ["chase", "test", "pos
 export const whomOf = (/** @type {string} */ stat) => kind(stat).whom ?? "";
 /** How an effect's number counts: added, or at least that much. */
 export const howOf = (/** @type {string} */ stat) => kind(stat).how ?? "add";
+/** What an ally is lent for a while, and the effect it is; "" for any other kind. */
+export const lentOf = (/** @type {string} */ stat) => (stat === "giveArmor" ? "armor" : stat === "giveGrit" ? "grit" : "");
 export const isEffect = (/** @type {string} */ stat) => Boolean(kind(stat).how);
 
 /**

@@ -113,7 +113,7 @@ export function exitsOf(sections, outs, all, heroes, found) {
  * @param {Led} led
  * @param {string[]} given the ids given before
  */
-export const writtenLeads = (clues, found, led, given) => clues.filter((c) => (c.lead ?? "").trim() && !c.note && !(c.id in found) && !(c.id in led) && !given.includes(c.id));
+export const writtenLeads = (clues, found, led, given) => clues.filter((c) => (c.lead ?? "").trim() && !c.meant?.length && !c.note && !(c.id in found) && !(c.id in led) && !given.includes(c.id));
 
 /**
  * What the players have of a scene, each line once: a lead still open, or a
@@ -132,6 +132,8 @@ export function playersLines(sections, found, led, from) {
   const lines = [];
   for (const x of sections) {
     for (const c of x.clues) {
+      // one meant for some of the heroes is on their own sheets, never on the shared list
+      if (c.meant?.length) continue;
       const { lead, learn } = halves(c);
       if (c.id in found) lines.push({ text: learn || lead, known: true, clues: [c] });
       else if (c.id in led) {

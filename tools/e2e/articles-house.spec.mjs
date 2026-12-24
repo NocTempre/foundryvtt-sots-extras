@@ -123,6 +123,7 @@ test("articles of house rules bring numbers, Professions, abilities, Talents and
 
     // a Profession of the GM's own links to one of the articles' abilities, which stays with it
     await clear();
+    await gm.locator('#sidebar-tabs button[data-tab="compendium"]').click();
     await gm.locator(".sots-importer-open").click();
     await app.locator(`[data-action=takeOut][data-book=${SITE}]`).click();
     const list = gm.locator(".sots-take-out");

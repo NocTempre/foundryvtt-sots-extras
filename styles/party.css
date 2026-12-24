@@ -12,7 +12,7 @@
 .sots-extras.sots-party .window-title {
   /* as wide as the header's buttons on the other side */
   padding-left: 5.25rem;
-  font-size: 1.5rem;
+  font-size: var(--sots-extras-text-24);
   text-align: center;
 }
 
@@ -32,8 +32,8 @@
 .sots-extras .sots-party-shape {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0.375rem 0.75rem;
+  gap: var(--sots-extras-space-12);
+  padding: var(--sots-extras-space-6) var(--sots-extras-space-12);
 }
 
 .sots-extras .sots-party-shape img {
@@ -48,13 +48,13 @@
   display: flex;
   flex: 1;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--sots-extras-space-8);
 }
 
 .sots-extras .sots-party-shape input {
   flex: 1;
-  border: 1px solid var(--sots-extras-rule);
-  border-radius: 2px;
+  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-rule);
+  border-radius: var(--sots-extras-corner-2);
   background: var(--sots-extras-cream);
   color: var(--sots-extras-text);
 }
@@ -62,12 +62,12 @@
 .sots-extras .sots-party-group .sots-extras-icon {
   width: 1.125rem;
   height: 1.125rem;
-  margin-right: 0.375rem;
+  margin-right: var(--sots-extras-space-6);
   vertical-align: -0.1875rem;
 }
 
 .sots-extras .sots-party-empty {
-  margin: 2rem 1rem;
+  margin: 2rem var(--sots-extras-space-16);
   text-align: center;
 }
 
@@ -92,10 +92,10 @@
 .sots-extras .sots-party-page th,
 .sots-extras .sots-party-page td {
   height: 1.4375rem;
-  padding: 0 0.375rem;
+  padding: 0 var(--sots-extras-space-6);
   border: 0;
-  border-bottom: 1px solid var(--sots-extras-rule);
-  border-left: 1px solid var(--sots-extras-rule);
+  border-bottom: var(--sots-extras-size-line-thin) solid var(--sots-extras-rule);
+  border-left: var(--sots-extras-size-line-thin) solid var(--sots-extras-rule);
   font-weight: 400;
   text-align: center;
   vertical-align: middle;
@@ -106,7 +106,7 @@
   z-index: 2;
   top: 0;
   height: auto;
-  padding: 0.3125rem 0.25rem;
+  padding: var(--sots-extras-space-5) var(--sots-extras-space-4);
   border-bottom: 3px solid var(--sots-extras-banner);
   background: var(--sots-extras-head-paper);
   font-weight: 700;
@@ -116,7 +116,7 @@
 
 .sots-extras .sots-party-page th:first-child {
   width: 11.5rem;
-  padding-left: 0.75rem;
+  padding-left: var(--sots-extras-space-12);
   border-left: 0;
   text-align: left;
 }
@@ -127,7 +127,7 @@
 }
 
 .sots-extras .sots-party-page td {
-  padding-block: 0.1875rem;
+  padding-block: var(--sots-extras-space-3);
 }
 
 .sots-extras .sots-party-page td button {
@@ -142,7 +142,7 @@
   display: block;
   width: 3rem;
   height: 3rem;
-  margin: 0 auto 0.1875rem;
+  margin: 0 auto var(--sots-extras-space-3);
   border: 0;
   object-fit: cover;
   object-position: top;
@@ -170,7 +170,7 @@
   top: 0.125rem;
   right: 0.25rem;
   color: var(--sots-extras-ink);
-  font-size: 0.75rem;
+  font-size: var(--sots-extras-text-12);
 }
 
 .sots-extras .sots-party-page .sots-party-group > * {
@@ -186,7 +186,7 @@
 }
 
 .sots-extras .sots-party-page thead th:first-child {
-  padding-left: 0.75rem;
+  padding-left: var(--sots-extras-space-12);
   text-transform: uppercase;
 }
 
@@ -196,7 +196,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 0.1875rem;
+  gap: var(--sots-extras-space-3);
 }
 
 .sots-extras .sots-party-factions .sots-standing > * {
@@ -212,14 +212,14 @@
 }
 
 .sots-extras .sots-party-factions .sots-pip-row.is-ringed > span {
-  gap: 0.3125rem 0;
+  gap: var(--sots-extras-space-5) 0;
 }
 
 .sots-extras .sots-party-page .sots-party-legend {
   display: grid;
   grid-template-columns: auto auto;
   justify-content: start;
-  gap: 0.375rem 0.5rem;
+  gap: var(--sots-extras-space-6) var(--sots-extras-space-8);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -231,7 +231,7 @@
 .sots-extras .sots-party-legend li {
   display: flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: var(--sots-extras-space-6);
   margin: 0;
 }
 
@@ -247,7 +247,7 @@
 .sots-extras .sots-party-faction {
   display: flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: var(--sots-extras-space-6);
   line-height: 1.1;
 }
 
@@ -263,7 +263,7 @@
 .sots-extras .sots-party-page .sots-party-off {
   margin-left: auto;
   color: var(--sots-extras-ink);
-  font-size: 0.75rem;
+  font-size: var(--sots-extras-text-12);
 }
 
 .sots-extras .sots-party-page tbody:first-of-type .sots-party-group > * {
@@ -278,7 +278,7 @@
 
 /* abilities for one adventure: what each is, over what is left of it */
 .sots-extras .sots-party-page .sots-party-temporary tr th {
-  padding: 0.25rem 0.375rem 0.25rem 0.75rem;
+  padding: var(--sots-extras-space-4) var(--sots-extras-space-6) var(--sots-extras-space-4) var(--sots-extras-space-12);
   overflow-wrap: anywhere;
 }
 
@@ -289,8 +289,8 @@
 .sots-extras .sots-party-made {
   display: flex;
   align-items: center;
-  gap: 0.25rem;
-  margin-bottom: 0.1875rem;
+  gap: var(--sots-extras-space-4);
+  margin-bottom: var(--sots-extras-space-3);
 }
 
 .sots-extras .sots-party-made input[type="text"],
@@ -301,7 +301,7 @@
 
 .sots-extras .sots-party-made input,
 .sots-extras .sots-party-made select {
-  border: 1px solid var(--sots-extras-rule);
+  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-rule);
   background: var(--sots-extras-cream);
   color: var(--sots-extras-text);
 }
@@ -323,7 +323,7 @@
 }
 
 .sots-extras.sots-party .sots-tabbar {
-  padding: 0.375rem 0.75rem 0;
+  padding: var(--sots-extras-space-6) var(--sots-extras-space-12) 0;
 }
 
 .sots-extras .sots-party-page.tab:not(.active) {

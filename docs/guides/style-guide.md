@@ -5,7 +5,7 @@ before a mockup or a change to a screen, and build from the shared parts below.
 
 ## Colour
 
-- Take each colour from its row in the GM's tables: `var(--sots-extras-c-foe)` in a style, `paletteColor("foe")`, `groupColor("Social")` or `itemColor(ability)` in a script. A colour no row marks, such as the paper, has a name in `styles/values.css`, the one file a colour is written in; add a new one there only when none fits.
+- Take each colour from its row in the [Style window](style-window.md): `var(--sots-extras-c-foe)` in a style, `paletteColor("foe")`, `groupColor("Social")` or `itemColor(ability)` in a script. A colour no row marks, such as the paper, has a name in `styles/values.css`, the one file a colour is written in; add a new one there only when none fits, and work it out from the row it goes with, so it follows that row's change.
 - Give one colour one meaning, the same on every screen. A new meaning gets a new row, in the colour the core book prints it or its chapter in, and clear of every other row for colour-blind readers too.
 - Put colour on shapes: pips, tokens, icons, banners. Words are ink, text or cream; only page links and the names and numbers of Health, Morale, foes and heroes take their own colour.
 - Make every page of a book a link to that page of the PDF, underlined, in `link`, changing colour under the pointer. `scripts/importer/page-links.mjs` makes them all: write the page as text with the book's short name, as in "SotS p. 12", never in a tooltip or a button.
@@ -43,7 +43,7 @@ before a mockup or a change to a screen, and build from the shared parts below.
 - Fill one button, the one the window is for, and outline the rest. Give each action one button and each fact one place.
 - Fill what is picked or open with ink, its words in cream: a tab, a switch, a level. Over the dark scene, fill it with the light text colour, its words dark. Never mark it with a thicker frame. A dark pip on the fill gets a cream edge.
 - Write text in `var(--sots-extras-serif)` and titles in `var(--sots-extras-display)`, never a font by name. Check a layout in both [fonts](fonts.md): Foundry's letters run wider.
-- Size in `rem`. A window fits a 1366 by 768 screen with nothing cut off, cramped or left empty.
+- Take space, corners, lines, banners and sizes of lettering from `styles/values.css`, by the name nearest in size; size anything else in `rem`. A window fits a 1366 by 768 screen with nothing cut off, cramped or left empty.
 - Let every list be added to, removed from and reordered. Use Foundry's own tools before making one.
 
 ## See the parts

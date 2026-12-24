@@ -23,15 +23,15 @@
 .sots-extras.sots-scene-picture .sots-scene-spot-list {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  margin: 6px 0 0;
-  padding: 0 0 0 20px;
+  gap: var(--sots-extras-space-4);
+  margin: var(--sots-extras-space-6) 0 0;
+  padding: 0 0 0 var(--sots-extras-space-20);
 }
 
 .sots-extras.sots-scene-picture .sots-scene-spot {
   display: grid;
   grid-template-columns: minmax(0, 1fr) repeat(4, 56px) 28px;
-  gap: 4px;
+  gap: var(--sots-extras-space-4);
 }
 
 /* the picture fits the room left above the stage foot; the frame shrinks to it, so the spots keep its proportions */
@@ -75,7 +75,7 @@
 
 .sots-extras.sots-dashboard .sots-screen-mapkind {
   display: flex;
-  gap: 0.25rem;
+  gap: var(--sots-extras-space-4);
 }
 
 .sots-extras.sots-dashboard .sots-screen-mapkind button[aria-pressed="true"] {

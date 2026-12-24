@@ -6,7 +6,8 @@
  * damage is a card of its own, applied like any other.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { abilityKey } from "../sheet/abilities.mjs";
+import { spentHtml } from "../sheet/buy.mjs";
+import { payerOf, wayTo } from "./ranks.mjs";
 import { boardHead, whoField } from "../sheet/board-parts.mjs";
 import { ask, post } from "../sheet/rolls.mjs";
 import { AREAS, formulaOf, hurtFor } from "./corruption-math.mjs";
@@ -34,7 +35,8 @@ function corruptionOf(/** @type {any} */ actor) {
   return actor?.items?.find((/** @type {any} */ i) => isCorruption(i) && Number(i.system.pool) > 0) ?? null;
 }
 
-const loreOf = (/** @type {any} */ actor) => actor?.items?.find((/** @type {any} */ i) => i.type === "investigativeAbility" && abilityKey(i, MODULE_ID) === "forgotten-lore" && Number(i.system.pool) > 0) ?? null;
+const LORE = "forgotten-lore";
+const loreOf = (/** @type {any} */ actor) => payerOf(actor, LORE);
 
 /**
  * The dialog's fields for it, and a line that says what the points picked do.
@@ -82,7 +84,7 @@ export async function buyCorruption(actor, spend) {
   }
   const lore = spend.band && spend.spare === "lore" ? loreOf(actor) : null;
   const more = spend.band && spend.spare === "corruption" && pool > points ? 1 : 0;
-  if (lore) await spendPoints(lore, 1);
+  if (lore) await spendPoints(lore, 1, wayTo(lore, LORE).by ? { says: spentHtml(lore, 1, wayTo(lore, LORE)) } : {});
   await pay(item, points + more);
   return spend.band ? { ...none, area: { band: spend.band, formula: formulaOf(hurt), spare: Boolean(lore || more) } } : { ...hurt, area: null };
 }

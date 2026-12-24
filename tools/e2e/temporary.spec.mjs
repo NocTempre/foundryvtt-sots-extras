@@ -42,6 +42,27 @@ test("the party shares temporary ranks for one adventure", { tag: ["@core.224.3"
       await expect(rows.nth(i).locator("small")).toHaveText(`${ranks} of ${ranks} left`);
     }
 
+    // the list has every group and the Ancestry's, and Custom takes a name of its own
+    const list = rows.nth(1).locator("[data-field=group]");
+    const own = rows.nth(1).locator("[data-field=own]");
+    const stored = () => gm.evaluate(() => { const g = /** @type {any} */ (game); return g.actors.get(g.settings.get("sots-extras", "party")).getFlag("sots-extras", "temporary")[1].group; });
+    expect(await list.locator("option").allTextContents()).toEqual(["Social", "Sentinel", "Thief", "Sorcerer", "Warrior", "General", "Ancestry", "Custom"]);
+    await expect(own).toBeHidden();
+    await list.selectOption({ label: "Custom" });
+    await expect(own).toBeFocused();
+    expect(await stored()).toBe("Sentinel");
+    await own.fill("Made-up crew");
+    await own.press("Tab");
+    await expect.poll(stored).toBe("Made-up crew");
+    await expect(list).toHaveValue("custom");
+    await expect(own).toHaveValue("Made-up crew");
+    await party.screenshot({ path: "aia-tmp/shots/temporary/custom.png" });
+    for (const group of ["Ancestry", "Sentinel"]) {
+      await list.selectOption(group);
+      await expect.poll(stored).toBe(group);
+      await expect(own).toBeHidden();
+    }
+
     // a player takes ranks with them, and one with an Advancement point beside
     await player.evaluate((id) => /** @type {any} */ (game).actors.get(id).sheet.render({ force: true, position: { left: 20, top: 20, width: 900, height: 900 } }), ids[0]);
     const sheet = player.locator(".sots-hero");
@@ -69,7 +90,7 @@ test("the party shares temporary ranks for one adventure", { tag: ["@core.224.3"
     const glass = await player.evaluate(async () => { const { paletteColor } = await import(new URL("/modules/sots-extras/scripts/rules/table-store.mjs", location.href).href); const c = /** @type {any} */ (foundry).utils.Color.from(paletteColor("temporary")); return `rgb(${c.rgb.map((/** @type {number} */ x) => Math.round(x * 255)).join(", ")})`; });
     for (const icon of await sheet.locator(".sots-temporary .sots-extras-icon").all()) await expect(icon).toHaveCSS("background-color", glass);
     await expect(rows.nth(0).locator("small")).toHaveText("5 of 7 left");
-    await expect(rows.nth(1).locator("td").first().locator("i")).toHaveCount(2);
+    await expect(rows.nth(1).locator("td").first().locator(".sots-pip")).toHaveCount(2);
     await expect(rows.nth(1).locator("[data-field=group]")).toBeDisabled();
     await sheet.screenshot({ path: "aia-tmp/shots/temporary/hero.png" });
     await rows.last().scrollIntoViewIfNeeded();

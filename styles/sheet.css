@@ -21,6 +21,7 @@
 .sots-extras.sots-ability-sheet,
 .sots-extras.sots-official,
 .sots-extras.sots-ranks,
+.sots-extras.sots-importer,
 .sots-extras.sots-pursuit {
   --sots-extras-ink: var(--sots-extras-c-ink);
   --sots-extras-ink-soft: color-mix(in srgb, var(--sots-extras-ink) 85%, white);
@@ -2678,7 +2679,7 @@
 .sots-extras.sots-clue .sots-clue-place a.content-link {
   border-color: var(--sots-extras-c-desk-line);
   background: var(--sots-extras-c-leaf);
-  color: var(--sots-extras-ink);
+  color: var(--sots-extras-c-ink);
 }
 
 .sots-extras.sots-clue .sots-clue-place button {
@@ -2822,7 +2823,7 @@
 }
 
 .sots-extras.sots-clue .sots-clue-body > .sots-tabs {
-  border-bottom: var(--sots-extras-size-line) solid var(--sots-extras-ink);
+  border-bottom: var(--sots-extras-size-line) solid var(--sots-extras-c-ink);
 }
 
 /* page tabs in the book's banner idiom: paper with an ink rule, the open one solid ink */

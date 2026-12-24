@@ -4,7 +4,7 @@
       "Title": "Rules values",
       "Open": "Edit rules values",
       "Hint": "The numbers the automations use. Import fills them from your book; a blank one turns its automation off.",
-      "Intro": "Each value comes from the page shown. Leave one blank to turn off what uses it.",
+      "Intro": "Each value comes from the page shown. A blank one only turns off what uses it, so an optional rule you don't play can stay blank. Press a line to go to it.",
       "Save": "Save values",
       "Group": {
         "attack": "Attacks",

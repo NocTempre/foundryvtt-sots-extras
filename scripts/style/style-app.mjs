@@ -15,6 +15,7 @@ import { FACE_IDS, FONT_KINDS, PAGE, PICKS, SIZES, START, isColor, styleWarnings
 import { previewHtml, previewVars } from "./style-preview.mjs";
 import { opensAt } from "../window-size.mjs";
 import { partsOf, RedrawsParts } from "../sheet/parts.mjs";
+import { AsksToClose } from "../sheet/writes.mjs";
 
 /** @typedef {import("./style-draft.mjs").Draft} Draft */
 /** @typedef {{near: string}|{read: true}} Warning */
@@ -32,7 +33,7 @@ const TRACKS = /** @type {const} */ (["health", "morale"]);
 const BANDS = ["", "1", "2", "3"];
 const ART = /** @type {const} */ (["logo", "paper", "backdrop"]);
 /** The shapes in the order the window shows them, in two columns; the fonts end the second. */
-const SHAPES = [{ frames: ["tint", "titles", "frame", "edge", "bend", "inside", "handle", "journals"], sizes: ["pip", "gap"] }, { boxes: ["box", "cut", "banner", "corner", "line"] }];
+const SHAPES = [{ frames: ["tint", "titles", "frame", "edge", "bend", "inside", "handle", "journals"], sizes: ["corner", "line", "pip", "gap"] }, { boxes: ["box", "cut", "banner"] }];
 
 /**
  * The tab a value is changed on.
@@ -53,7 +54,7 @@ function fitPreview(/** @type {Element} */ room) {
 }
 
 /** The window, for the GM. */
-export class StyleApp extends RedrawsParts(HandlebarsApplicationMixin(ApplicationV2)) {
+export class StyleApp extends AsksToClose(RedrawsParts(HandlebarsApplicationMixin(ApplicationV2))) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     id: "sots-extras-style",
     classes: ["sots-extras", "sots-frame", "sots-style"],
@@ -111,9 +112,14 @@ export class StyleApp extends RedrawsParts(HandlebarsApplicationMixin(Applicatio
     return [key, `icon-${key}`].some((k) => k in this.#start && this.#draft[k] !== this.#start[k]);
   }
 
+  /** How many changes wait for the Save button. */
+  get unsaved() {
+    return changedKeys(this.#draft, worldDraft()).length;
+  }
+
   /** What the foot says of the unsaved changes, and the first of the warnings. */
   #foot() {
-    const n = changedKeys(this.#draft, worldDraft()).length;
+    const n = this.unsaved;
     const warned = Object.entries(this.#warnings()).map(([key, warning]) => t("Warned", { name: this.#nameOf(key), warning: this.#says(warning, true) }));
     const [first = "", ...more] = warned;
     const says = n === 1 ? t("One") : t("Many", { n });

@@ -22,7 +22,7 @@ const SCENES = [
   { n: 2, title: "Made-up attic", clues: [{ key: "chest", text: "Made-up chest.", abilities: ["charm"], after: "gone", also: ["scent"] }] },
 ];
 
-test("a clue goes from not found to lead to found, and players read only what they have", async ({ gm, player }) => {
+test("a clue goes from not found to lead to found, and players read only what they have", { tag: ["@antagonist.window-pages.10"] }, async ({ gm, player }) => {
   const was = await gm.evaluate(() => {
     const g = /** @type {any} */ (game);
     return { stage: g.settings.get("sots-extras", "stage"), active: g.scenes.active?.id };
@@ -93,6 +93,8 @@ test("a clue goes from not found to lead to found, and players read only what th
     await toPageOf(picks);
     await picks.click();
     await expect(picks).toHaveAttribute("aria-pressed", "true");
+    // what picking a hero does is said where it is done
+    await expect(picks).toHaveAttribute("data-tooltip-text", /a clue marked found goes to them/u);
     await expect.poll(fill, "a hero picked looks picked").not.toBe(pale);
     await expect(row("twin")).toHaveClass(/is-dim/u);
     await expect(row("rank")).toHaveClass(/is-dim/u);

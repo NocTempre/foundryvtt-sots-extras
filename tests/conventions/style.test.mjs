@@ -40,6 +40,15 @@ void test("only styles/frame.css styles a window's frame, and no window override
   assert.deepEqual(filesIn("scripts", ".mjs").filter((f) => /\b_renderFrame\(|header-control/u.test(read(f))), [], "a switch goes on the title bar through _getFrameButtons");
 });
 
+void test("a window whose styles use the sheet's ink, paper or lettering is one that has them", () => {
+  const rules = styles.flatMap((f) => [...read(f).matchAll(/(?<names>[^{}]*)\{(?<body>[^{}]*)\}/gu)].map(({ groups }) => ({ names: groups?.names ?? "", body: groups?.body ?? "" })));
+  const has = new Set(rules.filter(({ body }) => body.includes("--sots-extras-ink:")).flatMap(({ names }) => [...names.matchAll(/\.(?<name>sots-(?!extras\b)[\w-]+)/gu)].map((m) => m[1])));
+  const uses = rules.filter(({ body }) => /var\(--sots-extras-(?:ink|paper|cream|text)\)/u.test(body)).flatMap(({ names }) => names.split(",").map((one) => [...one.matchAll(/\.(?<name>sots-(?!extras\b)[\w-]+)/gu)].map((m) => m[1])));
+  const windows = new Set(filesIn("scripts", ".mjs").flatMap((f) => [...read(f).matchAll(/classes: \["sots-extras", "sots-frame", "(?<name>[^"]+)"/gu)].map((m) => m[1])));
+  assert.ok(windows.size > 10, "the windows were read");
+  assert.deepEqual([...windows].filter((name) => !has.has(name) && uses.some((names) => names.includes(name) && !names.some((n) => has.has(n)))), [], "name it at the top of styles/sheet.css");
+});
+
 void test("one place says how large a window opens, draws its tabs, and gives it the edit pen", () => {
   const scripts = filesIn("scripts", ".mjs");
   const own = "scripts/window-size.mjs";

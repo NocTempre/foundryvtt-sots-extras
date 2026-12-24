@@ -7,10 +7,9 @@
  * began keeps every value that differs from the book.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { hash } from "./clues.mjs";
 import { blank, judge, print } from "./keep-math.mjs";
 import { runMake } from "./makers.mjs";
-import { updateOf, wayBack } from "./report-math.mjs";
+import { mark, untouched, updateOf, wayBack } from "./report-math.mjs";
 import { rulesNames, rulesValues, setRules } from "../rules/rules.mjs";
 import { storedTables } from "../rules/table-store.mjs";
 import { removal } from "../sheet/writes.mjs";
@@ -36,12 +35,11 @@ const t = words("Import");
 /** @typedef {{values?: Record<string, any>, tables?: Record<string, any[]|null>}} Rules rules values and tables; null for one that goes */
 /** @typedef {{change?: [string, unknown][], items?: any[], make?: import("./makers.mjs").Make, key?: string, mark?: string, rules?: Rules}} Way how the book's value gets there: a field's way by its key, with the mark it leaves, or rules values */
 /** @typedef {import("./report-math.mjs").Back & {mark: string|null}} DocBack a document's way back; mark: what `said` had for the value */
-/** @typedef {{id: string, uuid: string, name: string, label: string, yours: string, book: string, way: Way, back?: {doc?: DocBack, rules?: Rules}}} Kept plain data, so the report is still there after a reload; back is there while the book's value is in use */
+/** @typedef {{id: string, uuid: string, name: string, label: string, yours: string, book: string, way: Way, back?: {doc?: DocBack, rules?: Rules, is?: {values: Record<string, string>, tables: Record<string, string>}}}} Kept plain data, so the report is still there after a reload; back is there while the book's value is in use, `is` a mark of each rules value then */
 /** @typedef {{field: Field, how: "same"|"write"|"keep", now: unknown, book: unknown}} Judged */
 
 /** The words of a value that may be HTML. */
 const plain = (/** @type {unknown} */ v) => (typeof v === "string" && /[<&]/u.test(v) ? (new DOMParser().parseFromString(v.replaceAll(/<(?<tag>br|\/p|\/li|\/h\d)\b/gu, " <$1"), "text/html").body.textContent ?? "") : textOf(v)).replaceAll(/\s+/gu, " ").trim();
-const mark = (/** @type {unknown} */ v) => hash(print(v));
 const marksOf = (/** @type {any} */ doc) => new Map(/** @type {[string, string][]} */ (doc.getFlag(MODULE_ID, SAID) ?? []));
 /** Which entry of which book a document came from. */
 export const importOf = (/** @type {any} */ doc) => /** @type {{id?: string, book?: string}} */ (doc.getFlag(MODULE_ID, "import") ?? {});
@@ -176,7 +174,10 @@ export class Keeper {
 export async function useBook(row) {
   const { way } = row;
   if (row.back) return row;
-  if (way.rules) return { ...row, back: { rules: await swapRules(way.rules) } };
+  if (way.rules) {
+    const rules = await swapRules(way.rules);
+    return { ...row, back: { rules, is: marksIn(rulesAt(way.rules)) } };
+  }
   const doc = /** @type {any} */ (await foundry.utils.fromUuid(row.uuid));
   if (!doc || !way.key) return row;
   const before = doc.toObject();
@@ -188,24 +189,30 @@ export async function useBook(row) {
 }
 
 /**
- * Puts back what the table had before the book's word went over it.
+ * Puts back what the table had before the book's word went over it. What was
+ * changed again since is the table's own by now, and stays.
  * @param {Kept} row
  * @returns {Promise<Kept>}
  */
 export async function putBack({ back, ...row }) {
-  if (back?.rules) await swapRules(back.rules);
+  if (back?.rules) {
+    const { is } = back;
+    const now = marksIn(rulesAt(back.rules));
+    const [values, tables] = /** @type {const} */ (["values", "tables"]).map((kind) => Object.fromEntries(Object.entries(back.rules?.[kind] ?? {}).filter(([key]) => !is || now[kind][key] === is[kind][key])));
+    await swapRules({ values, tables });
+    return row;
+  }
   const doc = back?.doc && /** @type {any} */ (await foundry.utils.fromUuid(row.uuid));
   if (!back?.doc || !doc) return row;
-  const { set, items, made, gone, mark: left } = back.doc;
+  const key = String(row.way.key);
+  const { set, items, made, gone } = untouched(back.doc, doc.toObject());
   if (set.length) await doc.update(updateOf(set, removal));
-  const there = items.filter((i) => doc.items.has(i.id));
-  if (there.length) await doc.updateEmbeddedDocuments("Item", there.map((i) => ({ _id: i.id, ...updateOf(i.set, removal) })));
-  const extra = made.filter((id) => doc.items.has(id));
-  if (extra.length) await doc.deleteEmbeddedDocuments("Item", extra);
-  const lost = gone.filter((i) => !doc.items.has(String(i._id)));
-  if (lost.length) await doc.createEmbeddedDocuments("Item", lost, { keepId: true });
-  await noteMark(doc, String(row.way.key), left);
-  return row;
+  if (items.length) await doc.updateEmbeddedDocuments("Item", items.map((i) => ({ _id: i.id, ...updateOf(i.set, removal) })));
+  if (made.length) await doc.deleteEmbeddedDocuments("Item", made.map((i) => i.id));
+  if (gone.length) await doc.createEmbeddedDocuments("Item", gone, { keepId: true });
+  await noteMark(doc, key, back.doc.mark);
+  // typed again since: that is the table's word now
+  return set.length < back.doc.set.length && row.way.change?.some(([path]) => path === key) ? { ...row, yours: shown(foundry.utils.getProperty(doc.toObject(), key)) } : row;
 }
 
 /**
@@ -214,10 +221,27 @@ export async function putBack({ back, ...row }) {
  * @returns {Promise<Rules>} what stood there
  */
 async function swapRules({ values = {}, tables = {} }) {
-  const [now, stored] = [/** @type {Record<string, unknown>} */ ({ ...rulesValues(), ...rulesNames() }), /** @type {Record<string, any[]>} */ (storedTables())];
-  const was = { values: Object.fromEntries(Object.keys(values).map((k) => [k, now[k] ?? null])), tables: Object.fromEntries(Object.keys(tables).map((id) => [id, stored[id] ?? null])) };
+  const was = rulesAt({ values, tables });
   await setRules(values, tables);
   return was;
+}
+
+/**
+ * What the rules values and tables of the same names say now.
+ * @param {Rules} rules
+ */
+function rulesAt({ values = {}, tables = {} }) {
+  const [now, stored] = [/** @type {Record<string, unknown>} */ ({ ...rulesValues(), ...rulesNames() }), /** @type {Record<string, any[]>} */ (storedTables())];
+  return { values: Object.fromEntries(Object.keys(values).map((k) => [k, now[k] ?? null])), tables: Object.fromEntries(Object.keys(tables).map((id) => [id, stored[id] ?? null])) };
+}
+
+/**
+ * A mark of each of them.
+ * @param {ReturnType<typeof rulesAt>} rules
+ */
+function marksIn({ values, tables }) {
+  const marked = (/** @type {Record<string, unknown>} */ of) => Object.fromEntries(Object.entries(of).map(([key, v]) => [key, mark(v)]));
+  return { values: marked(values), tables: marked(tables) };
 }
 
 /**

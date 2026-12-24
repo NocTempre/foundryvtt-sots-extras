@@ -10,7 +10,7 @@ import { sites, sourceOfSite } from "./article-import.mjs";
 import { BOOKS, books } from "./book-import.mjs";
 import { recognise, registers } from "./book-pages.mjs";
 import { READINGS } from "./book-read.mjs";
-import { everything, goOn, importEverything, picked, runImport, running, stopRun, unwatch, watch } from "./import-run.mjs";
+import { elsewhere, everything, goOn, importEverything, picked, registerRun, runImport, running, stopRun, unwatch, watch } from "./import-run.mjs";
 import { Inspection } from "./inspection.mjs";
 import { SCHEMA } from "./register.mjs";
 import { dropSource, registerReport, report, swapKept } from "./report.mjs";
@@ -28,6 +28,8 @@ const t = words("Import");
 
 /** @typedef {Awaited<ReturnType<typeof readShelf>>} Shelf */
 
+/** How long a swap keeps its buttons off, in milliseconds: the second click of a double one must not undo the first. */
+const DOUBLE = 500;
 /** How long the window waits before it draws an import's next steps, in milliseconds. */
 const PACE = 100;
 
@@ -104,11 +106,15 @@ function reportView() {
   const named = (/** @type {{source: string}} */ row) => names.get(row.source) ?? "";
   const kept = said.kept.filter((k) => stands(k.uuid)).map((k) => ({ ...k, from: named(k), used: Boolean(k.back) }));
   const mine = kept.filter((k) => !k.used).length;
-  const stopped = !run && sources.some((s) => s.state === "wait");
+  const other = !run && elsewhere();
+  const stopped = !run && !other && sources.some((s) => s.state === "wait");
+  const failed = sources.filter((s) => s.state === "failed").length;
   const brought = sources.reduce((sum, s) => sum + s.n, 0);
   const headline = () => {
     if (run) return t("Run.Now", { name: sources[run.at]?.label ?? "", n: String(run.at + 1), of: String(sources.filter((s) => s.state !== "skipped").length) });
-    return stopped ? t("Run.Stopped") : t("Run.Finished", { n: String(brought), kept: String(mine), left: String(said.left.length) });
+    if (other) return t("Run.Elsewhere");
+    if (stopped) return t("Run.Stopped");
+    return `${t("Run.Finished", { n: String(brought), kept: String(mine), left: String(said.left.length) })}${failed ? t("Run.AndFailed", { n: String(failed) }) : ""}`;
   };
   return {
     running: Boolean(run),
@@ -116,7 +122,7 @@ function reportView() {
     percent: run?.percent ?? 0,
     stopped,
     headline: headline(),
-    sources: sources.map((s) => ({ ...s, says: saysOf(s, run), again: !run && s.state === "failed" })),
+    sources: sources.map((s) => ({ ...s, says: saysOf(s, run), again: !run && !other && s.state === "failed" })),
     kept: run ? [] : kept,
     swapAll: mine ? t("Kept.TakeAll", { n: String(mine) }) : t("Kept.BackAll", { n: String(kept.length) }),
     swapTo: mine > 0,
@@ -211,7 +217,7 @@ export class ImporterApp extends RedrawsParts(HandlebarsApplicationMixin(Applica
     const tabs = Object.values(this._prepareTabs("primary")).map((tab) => ({ ...tab, off: tab.id === "report" && nothing }));
     const open = String(this.tabGroups.primary);
     const { job } = this.#inspection;
-    Object.assign(context, { tabs, on: { [open]: true }, busy: this.#busy, running: Boolean(run) });
+    Object.assign(context, { tabs, on: { [open]: true }, busy: this.#busy, running: Boolean(run) || elsewhere() });
     if (open === "report") return Object.assign(context, { report: reportView() });
     if (open === "inspect") return Object.assign(context, { looks: this.#looks, ready: this.#inspection.ready, ...this.#inspection.view(), jobs: shelf.jobs.map((j) => ({ ...j, on: j.id === job?.id })) });
     const webs = shelf.jobs.filter((j) => j.site);
@@ -345,7 +351,7 @@ export class ImporterApp extends RedrawsParts(HandlebarsApplicationMixin(Applica
    * @param {() => Promise<void>} start
    */
   async #run(start) {
-    if (this.#busy || running()) return;
+    if (this.#busy || running() || elsewhere()) return;
     this.#follows = true;
     await start();
     // one over before the window drew it still ends on its report
@@ -401,7 +407,7 @@ export class ImporterApp extends RedrawsParts(HandlebarsApplicationMixin(Applica
    * @param {HTMLElement} target
    */
   static async #onTakeOut(_event, target) {
-    if (running()) return;
+    if (running() || elsewhere()) return;
     const id = String(target.dataset.source);
     const label = this.#shelf?.jobs.find((j) => j.id === id)?.label ?? BOOKS_SOLD.find((b) => b.id === id)?.label ?? id;
     const left = await takeOut(id, label);
@@ -418,11 +424,13 @@ export class ImporterApp extends RedrawsParts(HandlebarsApplicationMixin(Applica
    * @param {string} [id] one row; without it, all of them
    */
   async #swap(book, id) {
-    if (this.#busy || running()) return;
+    if (this.#busy || running() || elsewhere()) return;
     this.#busy = true;
     await this.render();
     try {
-      await swapKept(book, id);
+      await Promise.all([swapKept(book, id), new Promise((go) => {
+        setTimeout(go, DOUBLE);
+      })]);
     } finally {
       this.#busy = false;
       await this.render();
@@ -498,6 +506,7 @@ export class ImporterApp extends RedrawsParts(HandlebarsApplicationMixin(Applica
 
 export function registerImporter() {
   registerReport();
+  registerRun();
   Hooks.once("init", () => {
     game.settings?.registerMenu(MODULE_ID, "importer", {
       name: "SOTS-EXTRAS.Import.Title",

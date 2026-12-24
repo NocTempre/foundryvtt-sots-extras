@@ -125,6 +125,7 @@
           "optional": "Optional"
         },
         "Changed": "It has changed on the site and cannot be read yet",
+        "Gone": "The site no longer has it",
         "From": "From",
         "By": "by {name}, {host}",
         "for": "Ally",
@@ -271,6 +272,8 @@
         "Again": "Try again",
         "Stopped": "Stopped. What came in stays.",
         "Finished": "Import finished: {n} brought in, {kept} kept as you have them, {left} left out",
+        "AndFailed": ", {n} failed",
+        "Elsewhere": "Another GM is importing now.",
         "Reading": "Reading the PDF",
         "Asking": "Reading the articles",
         "Doing": "Bringing in {what}",

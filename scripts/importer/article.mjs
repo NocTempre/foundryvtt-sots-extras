@@ -118,6 +118,9 @@ export function reachOf(row) {
 
 /** @typedef {{title: string, link: string}} Post an article's name and its address */
 
+/** How long a site may take to answer, in milliseconds: one that never does must not hold up the rest. */
+const PATIENCE = 30_000;
+
 /**
  * A site's posts as it has them now, in one request. The three sites run
  * WordPress, which hands any browser its public posts as data.
@@ -128,7 +131,7 @@ export function reachOf(row) {
  */
 export async function fetchPosts(host, posts, whole) {
   if (!posts.length) return new Map();
-  const answer = await fetch(`https://${host}/wp-json/wp/v2/posts?include=${posts.join(",")}&per_page=${posts.length}&_fields=id,link,title${whole ? ",content" : ""}`, { credentials: "omit" });
+  const answer = await fetch(`https://${host}/wp-json/wp/v2/posts?include=${posts.join(",")}&per_page=${posts.length}&_fields=id,link,title${whole ? ",content" : ""}`, { credentials: "omit", signal: AbortSignal.timeout(PATIENCE) });
   if (!answer.ok) throw new Error(`${host}: ${answer.status}`);
   const list = /** @type {{id: number, link: string, title: {rendered: string}, content?: {rendered: string}}[]} */ (await answer.json());
   return new Map(list.map(({ id, link, title, content }) => [id, { title: bodyOf(title.rendered).textContent.trim(), link, blocks: content ? blocksOf(/** @type {any} */ (bodyOf(content.rendered))) : [] }]));

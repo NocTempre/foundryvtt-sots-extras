@@ -12,6 +12,7 @@ import { held } from "./shelf.mjs";
 import { Keeper } from "./keep.mjs";
 import { percentOf } from "./report-math.mjs";
 import { noteReport, report } from "./report.mjs";
+import { MODULE_ID } from "../sheet/pack.mjs";
 import { words } from "../text.mjs";
 
 const t = words("Import");
@@ -47,6 +48,41 @@ const tell = () => {
 
 /** How the import now running stands; null when none is. */
 export const running = () => now.run && { sources: now.run.sources, at: now.run.at, doing: now.run.doing, stopping: now.run.stop, percent: percentOf(now.run.jobs.map((j) => j.size), now.run.at, now.run.part) };
+
+/** The world setting that says which GM's page imports now, for the others. */
+const UNDER_WAY = "importUnderWay";
+/** This page's own name there. */
+const PAGE = foundry.utils.randomID();
+/** How often it says it still runs, and how long its word holds: a page behind another may speak once a minute. */
+const BEAT = 15_000;
+const HOLDS = 90_000;
+const clock = () => game.time?.serverTime ?? Date.now();
+const wait = { timer: 0 };
+
+/** Whether another page imports into this world now. */
+export function elsewhere() {
+  const { page = "", at = 0 } = /** @type {{page?: string, at?: number}} */ (game.settings?.get(MODULE_ID, UNDER_WAY) ?? {});
+  return page !== "" && page !== PAGE && clock() - at < HOLDS;
+}
+
+/** Tells the windows how another page's import stands, and once more when its word has run out. */
+function heard() {
+  clearTimeout(wait.timer);
+  if (elsewhere()) wait.timer = window.setTimeout(heard, HOLDS);
+  tell();
+}
+
+const say = (/** @type {{page?: string, at?: number}} */ value) => game.settings?.set(MODULE_ID, UNDER_WAY, value);
+const speak = () => say({ page: PAGE, at: clock() });
+const leaving = () => {
+  void say({});
+};
+
+export function registerRun() {
+  Hooks.once("init", () => {
+    game.settings?.register(MODULE_ID, UNDER_WAY, /** @type {any} */ ({ scope: "world", config: false, type: Object, default: {}, onChange: heard }));
+  });
+}
 
 /** Stops the import after the entry it is on; what came in stays. */
 export function stopRun() {
@@ -130,6 +166,9 @@ async function bringSite({ site, label, skip }, keeper, step) {
   });
   /** @type {Brought["left"]} */
   const left = all.filter((a) => !a.read).map((a) => ({ key: "", name: a.title, uuid: "", why: t("Web.Changed") }));
+  // what one the site has taken down was called is not known here
+  const there = new Set(all.map((a) => a.key));
+  left.push(...Object.entries(site.articles).filter(([key]) => !there.has(key)).map(([, { post }]) => ({ key: "", name: `${site.site.host}/?p=${post}`, uuid: "", why: t("Web.Gone") })));
   const readable = all.filter((a) => a.read);
   const low = entryItems(site, readable).filter((i) => i.low);
   const out = skip ?? new Set(low.map((i) => i.key));
@@ -191,7 +230,7 @@ async function bring(run, at) {
  * @param {SourceRow[]} [others] sources the report goes on listing: those done before, and those skipped
  */
 export async function runImport(jobs, others = []) {
-  if (now.run || !jobs.length) return;
+  if (now.run || elsewhere() || !jobs.length) return;
   /** @type {SourceRow[]} */
   const fresh = jobs.map((j) => ({ id: j.id, label: j.label, state: "wait", n: 0, why: "" }));
   const before = others.filter((o) => o.state === "done");
@@ -201,10 +240,19 @@ export async function runImport(jobs, others = []) {
   const run = { jobs: [...before.map((o) => ({ id: o.id, label: o.label, size: 0 })), ...jobs], sources: [...before, ...fresh, ...after], at: before.length, part: 0, doing: "", stop: false };
   now.run = run;
   tell();
+  const beat = setInterval(() => {
+    void speak();
+  }, BEAT);
+  // a page closed or reloaded halfway holds nobody up
+  window.addEventListener("pagehide", leaving);
   try {
+    await speak();
     await noteReport(run.sources, jobs.map((j) => j.id), { kept: [], left: [] });
     for (let at = before.length; at < run.jobs.length && !run.stop; at++) await bring(run, at);
   } finally {
+    clearInterval(beat);
+    window.removeEventListener("pagehide", leaving);
+    await say({});
     now.run = null;
     tell();
   }

@@ -34,7 +34,7 @@
 .sots-extras.sots-design h4 {
   display: flex;
   gap: var(--sots-extras-space-8);
-  align-items: baseline;
+  align-items: end;
   justify-content: space-between;
   margin: var(--sots-extras-space-6) 0 0;
   border-bottom: var(--sots-extras-size-line) solid var(--sots-extras-dot);
@@ -64,9 +64,15 @@
   font-size: var(--sots-extras-text-15);
 }
 
+.sots-extras.sots-design input:not([type="checkbox"]),
+.sots-extras.sots-design select {
+  height: 1.75rem;
+}
+
 /* a field of one line grows with what is written in it */
 .sots-extras.sots-design textarea {
   padding: var(--sots-extras-space-3) var(--sots-extras-space-6);
+  height: auto;
   line-height: 1.25;
   resize: none;
   field-sizing: content;
@@ -163,7 +169,6 @@
 
 .sots-extras.sots-design .sots-design-name select {
   flex: 0 1 10rem;
-  height: auto;
 }
 
 .sots-extras.sots-design .sots-design-grant {

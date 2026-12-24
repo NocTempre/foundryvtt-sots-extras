@@ -300,7 +300,14 @@
   display: flex;
   gap: var(--sots-extras-space-6);
   align-items: center;
+  margin: 0;
+  padding: 0;
   line-height: 1.25;
+  text-indent: 0;
+}
+
+.sots-extras.sots-walk .sots-walk-gives li::before {
+  content: none;
 }
 
 .sots-extras.sots-walk .sots-walk-gives .is-own {

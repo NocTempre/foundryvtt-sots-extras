@@ -19,7 +19,7 @@ import { noteStart } from "./hero-start.mjs";
 import { checkStep, stepsOf } from "./hero-steps.mjs";
 import { TRACKS } from "./layout.mjs";
 import { add, read, remove, update } from "./lists.mjs";
-import { giveOrigin, isOrigin } from "./origin.mjs";
+import { giveOrigin, isOrigin, originOf, takeOrigin } from "./origin.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { factionsFor } from "./factions.mjs";
 import { startFrom, templates } from "./templates.mjs";
@@ -220,7 +220,7 @@ export class HeroWalk extends KeepsTyping(HandlebarsApplicationMixin(Application
     }));
     switch (check) {
       case "profession": {
-        const origin = hero.items.find(isOrigin);
+        const origin = originOf(hero);
         return { picks: [picks({ name: "profession", label: t("Pick.profession"), list: await professions(), uuid: String(origin?.getFlag(MODULE_ID, "source") ?? ""), own: String(origin?.name ?? "") || professionOf(hero) })] };
       }
       case "character":
@@ -517,7 +517,7 @@ export class HeroWalk extends KeepsTyping(HandlebarsApplicationMixin(Application
     const { hero } = this;
     const def = field === "pick" && value ? /** @type {any} */ (await foundry.utils.fromUuid(value)) : null;
     if (def) return giveOrigin(hero, def);
-    await hero.items.find(isOrigin)?.delete();
+    await takeOrigin(hero);
     if (occupation(hero) || value) await typeProfession(hero, value);
   }
 

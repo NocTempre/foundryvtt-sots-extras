@@ -7,7 +7,7 @@
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { books, ImporterApp } from "../importer/importer.mjs";
 import { listOf, words } from "../text.mjs";
-import { FROM, OPTION_HOOK, optionOn } from "./options.mjs";
+import { FROM, journalOf, OPTION_HOOK, optionOn } from "./options.mjs";
 import { itemsFor, readItems } from "./option-items.mjs";
 
 /** @typedef {import("./options.mjs").Option} Option */
@@ -25,9 +25,6 @@ const here = (/** @type {From} */ { book, article }) => {
 
 /** What a rule comes from, by the article or the book the importer has it under. */
 const fromOf = (/** @type {string} */ article) => FROM.find((f) => f.article === article);
-
-/** The journal an article came in as. */
-const journalOf = (/** @type {From} */ { book, article }) => (article ? game.journal?.find((/** @type {any} */ j) => j.getFlag(MODULE_ID, "import")?.id === `${book}.${article}`) : null);
 
 /** A rule's name: what its import calls it, where the module does not say. */
 function nameOf(/** @type {Option} */ key) {

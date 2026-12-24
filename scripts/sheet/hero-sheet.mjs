@@ -70,7 +70,7 @@ import { LIFE_ACTIONS, lifeContext, listenLife } from "./lifestyle.mjs";
 import { factionLink, factionsFor } from "./factions.mjs";
 import { hasTag } from "../rules/fight-math.mjs";
 import { reload, toLoad } from "../rules/loading.mjs";
-import { giveOrigin, grantedBy, isOrigin } from "./origin.mjs";
+import { giveOrigin, grantedBy, isOrigin, originOf, takeOrigin } from "./origin.mjs";
 import { takeShown, takeToken } from "../rules/refresh.mjs";
 import { noteOf as pageNote, noteUnder, ownNote, refNote } from "./notes.mjs";
 import { copyOf, isAbilityItem, weaponOf } from "./ability-item.mjs";
@@ -115,7 +115,7 @@ export function abilitiesByKey(actor) {
  * @returns {(item: any, key: string) => string}
  */
 export function grantedColors(actor) {
-  const origin = actor.items.find(isOrigin);
+  const origin = originOf(actor);
   const granted = grantedBy(origin?.system.kind === "ancestry" ? origin : null);
   return (item, key) => (roleOf(item, MODULE_ID).corruption ? paletteColor("corruption") : granted(item, key) ? paletteColor("ancestry") : "");
 }
@@ -534,7 +534,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
     const byKey = abilitiesByKey(actor);
     const sheet = actor.getFlag(MODULE_ID, SHEET) ?? {};
     // the hero's origin item, a copy of a Profession or Ancestry the GM keeps (origin.mjs)
-    const originItem = actor.items.find(isOrigin);
+    const originItem = originOf(actor);
     // what an Ancestry grants stays in its own group, its dots in the Ancestry's colour
     const grantedOf = grantedColors(actor);
     const grantedColor = (/** @type {any} */ r) => grantedOf(r.item, r.key);
@@ -1277,7 +1277,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
 
   /** @this {HeroSheet} */
   static async #onOpenOrigin() {
-    await /** @type {any} */ (this.document).items.find(isOrigin)?.sheet?.render(true);
+    await originOf(this.document)?.sheet?.render(true);
   }
 
   /** The hero's true name is called on, once an adventure. */
@@ -1289,7 +1289,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
   /** Takes the origin item off; the typed Profession or Ancestry line stays. */
   /** @this {HeroSheet} */
   static async #onRemoveOrigin() {
-    await /** @type {any} */ (this.document).items.find(isOrigin)?.delete();
+    await takeOrigin(this.document);
   }
 
   /** @this {HeroSheet} */

@@ -32,6 +32,11 @@ export const FROM = /** @type {From[]} */ ([
   { key: "bigger", book: "web-pelgrane", article: "article32", options: ["moreDice"] },
   { key: "fantasy", book: "web-pelgrane", article: "article31", options: ["ownProfessions", "divineMagic", "noSorcery", "sightSpheres", "dangerSense", "otherTalents", "bestReroll", "raiseLowest", "noBandTest", "healSame", "moreTokens", "roadWealth", "rareGoods"] },
 ]);
+/**
+ * The journal an article came in as.
+ * @param {From} from
+ */
+export const journalOf = ({ book, article }) => (article ? game.journal?.find((/** @type {any} */ j) => j.getFlag(MODULE_ID, "import")?.id === `${book}.${article}`) : null);
 /** Called with a switch's key once it is turned, on every seat. */
 export const OPTION_HOOK = `${MODULE_ID}.option`;
 

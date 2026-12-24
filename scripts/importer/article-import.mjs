@@ -287,7 +287,7 @@ async function putAncestries(source, list, keeper) {
   for (const a of list) {
     const own = await stampedItem(source, KIN.ability, a.key);
     const people = a.faction.length ? await allegianceUuid(source, a.name) : "";
-    rows.push({ key: a.key, name: a.name, type: ORIGIN, page: 0, system: { kind: "ancestry", abilities: [...(own ? [own.uuid] : []), ...a.abilities], forbidden: a.forbidden, factions: people ? [people] : [], note: a.note } });
+    rows.push({ key: a.key, name: a.name, type: ORIGIN, page: 0, system: { kind: "ancestry", abilities: [...(own ? [own.uuid] : []), ...a.abilities], forbidden: a.forbidden, factions: people ? [people] : [], stands: a.stands, pieces: a.pieces, note: a.note } });
   }
   return [abilities, ...factions, await putItems(source, KIN.origin, t("Web.AncestriesPack", { site: label }), rows, keeper, "ancestries", {})];
 }
@@ -317,7 +317,9 @@ async function putExtras(source, list, keeper) {
   const rows = [];
   for (const x of of("profession")) {
     const own = await Promise.all(x.own.map((key) => stampedItem(source, EXTRA.ability, key)));
-    rows.push({ key: x.key, name: x.name, type: ORIGIN, page: 0, system: { kind: "profession", abilities: [...own.filter(Boolean).map((i) => i.uuid), ...x.abilities], note: x.text } });
+    // an ability the article brings itself goes by its item, a printed one by its key
+    const linked = (/** @type {string} */ key) => own[x.own.indexOf(key)]?.uuid ?? key;
+    rows.push({ key: x.key, name: x.name, type: ORIGIN, page: 0, system: { kind: "profession", abilities: [...own.filter(Boolean).map((i) => i.uuid), ...x.abilities], social: x.social, pieces: x.pieces.map((piece) => ({ ...piece, abilities: piece.abilities.map(linked) })), note: x.text } });
   }
   if (rows.length) results.push(await putItems(source, EXTRA.profession, t("ProfessionsPack", { book: source.book.label }), rows, keeper, "professions", {}));
   return results;

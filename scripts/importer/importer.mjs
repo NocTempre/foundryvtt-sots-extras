@@ -1439,7 +1439,7 @@ export async function putHero(reg, key, plan, keeper, kin = null, art = []) {
     key: "origin",
     book: String(kin.origin.name),
     read: (s) => s.items.find((/** @type {any} */ i) => i.type === ORIGIN)?.name ?? "",
-    make: () => giveOrigin(actor, kin.origin),
+    make: () => giveOrigin(actor, kin.origin, { opens: false }),
   });
   // the ability an Ancestry has of its own, in the box the sheet keeps for it
   if (plan.ancestry) {

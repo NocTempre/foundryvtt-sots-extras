@@ -14,25 +14,15 @@
  * Nothing here applies the origin's rules: it is where they are kept.
  */
 import { MODULE_ID } from "./pack.mjs";
-import { ABILITIES, ability } from "./abilities.mjs";
-import { addLink, dropLink } from "./homes.mjs";
-import { KeepsTyping, clearRef } from "./writes.mjs";
+import { ability } from "./abilities.mjs";
 import { words } from "../text.mjs";
 
 /** The item type, as Foundry names a module's own types. */
 export const ORIGIN = `${MODULE_ID}.origin`;
 /** What an origin can be. */
 export const ORIGIN_KINDS = /** @type {const} */ (["profession", "ancestry"]);
-const ABILITY_TYPES = new Set(["generalAbility", "investigativeAbility", `${MODULE_ID}.ability`]);
-/** The link lists an origin keeps, and whether a dropped document may join each. */
-const LISTS = {
-  abilities: (/** @type {any} */ doc) => doc?.documentName === "Item" && ABILITY_TYPES.has(doc.type),
-  forbidden: (/** @type {any} */ doc) => doc?.documentName === "Item" && ABILITY_TYPES.has(doc.type),
-  attacks: (/** @type {any} */ doc) => doc?.documentName === "Item" && doc.type === `${MODULE_ID}.ability` && doc.system?.kind === "attack",
-  factions: (/** @type {any} */ doc) => doc?.documentName === "JournalEntry",
-};
-
-const { HandlebarsApplicationMixin } = foundry.applications.api;
+/** What a piece of an origin is: always so, for a spend, its gear, its Allegiances, or two abilities it may swap. */
+export const PIECES = /** @type {const} */ (["always", "spend", "gear", "ally", "swap"]);
 
 const t = words("Origin");
 
@@ -47,6 +37,18 @@ export class OriginData extends foundry.abstract.TypeDataModel {
       // abilities it grants and forbids: registry keys, or ability item uuids
       abilities: links(),
       forbidden: links(),
+      // what each ability it grants stands for, in the same order
+      stands: new f.ArrayField(new f.StringField({ blank: true })),
+      // the Social abilities that suit it
+      social: links(),
+      // what else it brings, in words: a swap names two abilities, the one given up first; `from` is the origin a piece was borrowed from
+      pieces: new f.ArrayField(new f.SchemaField({
+        is: new f.StringField({ choices: [...PIECES], initial: "always", blank: false }),
+        text: new f.StringField({ blank: true, initial: "" }),
+        cost: new f.NumberField({ integer: true, min: 0, initial: 1, nullable: false }),
+        abilities: links(),
+        from: new f.StringField({ blank: true, initial: "" }),
+      })),
       // natural weapons: attack ability item uuids
       attacks: links(),
       // its factions: journal entry uuids
@@ -63,6 +65,18 @@ export class OriginData extends foundry.abstract.TypeDataModel {
 
 /** @param {any} item */
 export const isOrigin = (item) => item?.type === ORIGIN;
+
+/**
+ * The origin a hero began with; one that came over them in play stands beside it.
+ * @param {any} actor
+ */
+export const originOf = (actor) => actor.items.find((/** @type {any} */ i) => isOrigin(i) && !i.getFlag(MODULE_ID, "inPlay"));
+
+/**
+ * The Ancestry that came over a hero in play, if one did.
+ * @param {any} actor
+ */
+export const changedInto = (actor) => actor.items.find((/** @type {any} */ i) => isOrigin(i) && i.getFlag(MODULE_ID, "inPlay"));
 
 /**
  * Tells which abilities a hero's origin grants it.
@@ -95,115 +109,75 @@ export function originCopy(def) {
   return { name: def.name, type: ORIGIN, img: def.img, system: def.toObject().system, flags: { [MODULE_ID]: { source } } };
 }
 
+/** Whether a hero has an ability by the item it was copied from. */
+const hasFrom = (/** @type {any} */ actor, /** @type {string} */ uuid) => actor.items.some((/** @type {any} */ i) => [i.getFlag(MODULE_ID, "source"), i._stats?.compendiumSource, i._stats?.duplicateSource].includes(uuid));
+
 /**
- * Gives a hero an origin: its copy replaces any it had, and the system's
- * occupation takes the origin's name. The hero sheet's drop calls it.
+ * Opens on a hero the ability an Ancestry has of its own, at no ranks, where the hero does not have it.
  * @param {any} actor
  * @param {any} def
  */
-export async function giveOrigin(actor, def) {
-  const old = actor.items.filter(isOrigin).map((/** @type {any} */ i) => i.id);
-  if (old.length) await actor.deleteEmbeddedDocuments("Item", old);
+async function openOwn(actor, def) {
+  if (def.system.kind !== "ancestry") return;
+  const links = def.system.abilities.filter((/** @type {string} */ link) => !ability(link) && !hasFrom(actor, link));
+  const docs = /** @type {any[]} */ (await Promise.all(links.map((/** @type {string} */ link) => foundry.utils.fromUuid(link)))).filter((d) => d?.type === "investigativeAbility");
+  if (docs.length) await actor.createEmbeddedDocuments("Item", docs.map((d) => ({ name: d.name, type: d.type, img: d.img, system: { ...d.toObject().system, rating: 0, pool: 0 }, flags: { [MODULE_ID]: { source: d.uuid } } })));
+}
+
+/**
+ * Gives a hero an origin: its copy replaces any it had, the system's
+ * occupation takes the origin's name, and the ability an Ancestry has of its
+ * own is there to put ranks in. The hero sheet's drop calls it.
+ * @param {any} actor
+ * @param {any} def
+ * @param {{opens?: boolean}} [how] opens: whether to add an Ancestry's own ability; an import brings it with its ranks
+ */
+export async function giveOrigin(actor, def, { opens = true } = {}) {
+  await takeOrigin(actor);
   await actor.createEmbeddedDocuments("Item", [originCopy(def)]);
+  if (opens) await openOwn(actor, def);
   const occupation = actor.items.find((/** @type {any} */ i) => i.type === "personalDetail" && i.system.slotIndex === -1);
   if (occupation) await occupation.update({ name: def.name });
   else await actor.createEmbeddedDocuments("Item", [{ type: "personalDetail", name: def.name, system: { slotIndex: -1 } }]);
   await actor.setFlag(MODULE_ID, "sheet", { origin: def.system.kind });
 }
 
-/** An origin's sheet: its kind, links, numbers, note and page. */
-export class OriginSheet extends KeepsTyping(HandlebarsApplicationMixin(foundry.applications.sheets.ItemSheetV2)) {
-  static DEFAULT_OPTIONS = /** @type {any} */ ({
-    classes: ["sots-extras", "sots-frame", "sots-clue", "sots-origin-sheet"],
-    position: { width: 440, height: "auto" },
-    window: { resizable: true },
-    form: { submitOnChange: true },
-    actions: { openLink: OriginSheet.#onOpenLink, removeLink: OriginSheet.#onRemoveLink, addKey: OriginSheet.#onAddKey, clearRef },
-  });
-
-  static PARTS = { body: { template: `modules/${MODULE_ID}/templates/origin-sheet.hbs` } };
-
-  /** @override */
-  async _prepareContext(/** @type {any} */ options) {
-    const context = await super._prepareContext(options);
-    const item = /** @type {any} */ (this.document);
-    const rows = (/** @type {keyof typeof LISTS} */ list) => ({ list, title: t(`List.${list}`), hint: t(`Hint.${list}`), keys: list === "abilities" || list === "forbidden", links: /** @type {string[]} */ (item.system[list]).map((link) => ({ link, name: linkName(link) })) });
-    const ref = item.system.ref ? /** @type {any} */ (foundry.utils.fromUuidSync(item.system.ref)) : null;
-    const source = String(item.getFlag(MODULE_ID, "source") ?? "");
-    return Object.assign(context, {
-      item,
-      system: item.system,
-      editable: this.isEditable,
-      kinds: Object.fromEntries(ORIGIN_KINDS.map((k) => [k, t(`Kind.${k}`)])),
-      lists: Object.keys(LISTS).map((l) => rows(/** @type {any} */ (l))),
-      registry: Object.fromEntries(ABILITIES.map((a) => [a.key, a.name])),
-      refName: ref ? String(ref.name) : item.system.ref ? t("Missing") : "",
-      source,
-      sourceName: source ? linkName(source) : "",
-    });
-  }
-
-  /**
-   * Each list takes its documents dropped on it; the description takes a journal page or entry.
-   * @override
-   */
-  async _onRender(/** @type {any} */ context, /** @type {any} */ options) {
-    await super._onRender(context, options);
-    for (const zone of this.element.querySelectorAll("[data-drop]")) {
-      zone.addEventListener("dragover", (event) => event.preventDefault());
-      zone.addEventListener("drop", (event) => void this.#onDrop(/** @type {DragEvent} */ (event), String(/** @type {HTMLElement} */ (zone).dataset.drop)));
-    }
-  }
-
-  /**
-   * @param {DragEvent} event
-   * @param {string} where
-   */
-  async #onDrop(event, where) {
-    event.preventDefault();
-    event.stopPropagation();
-    if (!this.isEditable) return;
-    const data = /** @type {any} */ (foundry.applications.ux.TextEditor.implementation.getDragEventData(event));
-    if (!data?.uuid) return;
-    if (where === "ref") {
-      if (["JournalEntryPage", "JournalEntry"].includes(data.type)) await this.document.update(/** @type {any} */ ({ "system.ref": data.uuid }));
-      return;
-    }
-    const fits = /** @type {Record<string, (doc: any) => boolean>} */ (LISTS)[where];
-    // a document of the wrong kind is refused, not stored: say so, as table feedback
-    if (!fits?.(await foundry.utils.fromUuid(data.uuid))) return void ui.notifications?.warn(t(`Refused.${where}`), { console: false });
-    await this.document.update(/** @type {any} */ ({ [`system.${where}`]: addLink(/** @type {any} */ (this.document).system[where], data.uuid) }));
-  }
-
-  /** @this {OriginSheet} */
-  static async #onOpenLink(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
-    const link = String(target.dataset.link ?? "");
-    if (ability(link)) return;
-    const doc = /** @type {any} */ (await foundry.utils.fromUuid(link));
-    doc?.parent?.sheet?.render(true, { pageId: doc.id }) ?? doc?.sheet?.render(true);
-  }
-
-  /** @this {OriginSheet} */
-  static async #onRemoveLink(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
-    const list = String(target.closest("[data-drop]")?.getAttribute("data-drop") ?? "");
-    if (!this.isEditable || !(list in LISTS)) return;
-    await this.document.update(/** @type {any} */ ({ [`system.${list}`]: dropLink(/** @type {any} */ (this.document).system[list], String(target.dataset.link)) }));
-  }
-
-  /** A printed ability picked from the registry joins the list beside the picker. */
-  /** @this {OriginSheet} */
-  static async #onAddKey(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
-    const zone = target.closest("[data-drop]");
-    const list = String(zone?.getAttribute("data-drop") ?? "");
-    const key = String(/** @type {HTMLSelectElement | null} */ (zone?.querySelector("select.sots-origin-key"))?.value ?? "");
-    if (!this.isEditable || !key || !(list in LISTS)) return;
-    await this.document.update(/** @type {any} */ ({ [`system.${list}`]: addLink(/** @type {any} */ (this.document).system[list], key) }));
-  }
+/**
+ * Takes a hero's origins off, with the abilities they opened that hold no ranks.
+ * @param {any} actor
+ */
+export async function takeOrigin(actor) {
+  const old = actor.items.filter(isOrigin);
+  const opened = new Set(old.filter((/** @type {any} */ o) => o.system.kind === "ancestry").flatMap((/** @type {any} */ o) => o.system.abilities.filter((/** @type {string} */ link) => !ability(link))));
+  const empty = actor.items.filter((/** @type {any} */ i) => opened.has(i.getFlag(MODULE_ID, "source")) && !i.system.rating);
+  if (old.length) await actor.deleteEmbeddedDocuments("Item", [...old, ...empty].map((i) => i.id));
 }
 
+/**
+ * A hero turns into something else in play: the Ancestry stands beside the
+ * Profession they began with, its own ability opens, and ranks move as said.
+ * @param {any} actor
+ * @param {any} def
+ * @param {Record<string, number>} ranks what each ability's rating becomes, by the item's id; the new ability's by ""
+ */
+export async function changeInto(actor, def, ranks) {
+  const old = changedInto(actor);
+  if (old) await old.delete();
+  const copy = originCopy(def);
+  await actor.createEmbeddedDocuments("Item", [{ ...copy, flags: { [MODULE_ID]: { ...copy.flags[MODULE_ID], inPlay: true } } }]);
+  await openOwn(actor, def);
+  const own = actor.items.find((/** @type {any} */ i) => i.type === "investigativeAbility" && def.system.abilities.includes(i.getFlag(MODULE_ID, "source")));
+  const updates = Object.entries(ranks).flatMap(([id, rating]) => {
+    const item = id ? actor.items.get(id) : own;
+    // what a rank adds or takes, its pool gains or loses with it
+    return item && rating !== item.system.rating ? [{ "_id": item.id, "system.rating": rating, "system.pool": Math.max(0, item.system.pool + rating - item.system.rating) }] : [];
+  });
+  if (updates.length) await actor.updateEmbeddedDocuments("Item", updates);
+}
+
+/** Makes the item type known; its sheet is the designer (origin-sheet.mjs). */
 export function registerOrigins() {
   Hooks.once("init", () => {
     Object.assign(CONFIG.Item.dataModels, { [ORIGIN]: OriginData });
-    foundry.applications.apps.DocumentSheetConfig.registerSheet(foundry.documents.Item, MODULE_ID, OriginSheet, { types: /** @type {any} */ ([ORIGIN]), makeDefault: true, label: "SOTS-EXTRAS.Origin.Sheet" });
   });
 }

@@ -11,7 +11,7 @@ import { thresholdFor } from "./foe-build.mjs";
 import { advancement, sheetOf, wealthOf } from "./homes.mjs";
 import { TRACKS, keyOf } from "./layout.mjs";
 import { counted, read } from "./lists.mjs";
-import { grantedBy, isOrigin } from "./origin.mjs";
+import { grantedBy, originOf } from "./origin.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { allegianceKey } from "../importer/allegiance.mjs";
 import { temporaryOf } from "./temporary.mjs";
@@ -126,7 +126,7 @@ export function buildOf(actor) {
   if (earned || advances.length) return null;
   const items = /** @type {any[]} */ (actor.items.contents).filter((i) => !temporaryOf(i) && !outOfPlay(i));
   const sides = read("allegiances", sheet.allegiances);
-  const origin = actor.items.find(isOrigin);
+  const origin = originOf(actor);
   const granted = grantedBy(origin);
   const ranks = {
     ancestry: origin?.system.kind === "ancestry",

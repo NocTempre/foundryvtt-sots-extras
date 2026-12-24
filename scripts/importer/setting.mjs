@@ -5,6 +5,7 @@
  * own. Pure, so the unit tests check it without Foundry.
  */
 import { chaptersOf } from "./adventure.mjs";
+import { stands } from "./register.mjs";
 
 /** @typedef {import("./adventure.mjs").Block & {x?: number, y?: number}} Block a block and where its first line starts, in points from the page's top left */
 /** @typedef {[number, number, number]} Pin the number printed on the map (0 for none), and where it stands on it */
@@ -18,26 +19,24 @@ import { chaptersOf } from "./adventure.mjs";
  * @property {string} [of] the heading opens the plot hooks of this row, and is no page of its own
  * @property {Pin[]} [pins] where the place is on the chapter's map
  */
-/** @typedef {{key: string, group: string, name: string, page: number, html: string, pins: Pin[]}} Place group: the name its page is listed under */
+/** @typedef {{key: string, name: string}} Group what pages are listed under: the key and name of the place that heads them */
+/** @typedef {{key: string, group: Group, name: string, page: number, html: string, pins: Pin[]}} Place */
 /** @typedef {{key: string, of: string, text: string, page: number}} Hook of: the place it belongs to */
 
-/** How far a heading may stand from where it was measured, in points. */
-const NEAR = 2;
-
-const stands = (/** @type {Block} */ b, /** @type {Row} */ r) => b.level > 0 && b.page === r.page && Math.abs((b.x ?? Infinity) - r.x) <= NEAR && Math.abs((b.y ?? Infinity) - r.y) <= NEAR;
-
 /**
- * The name of the group a row's page is listed under: the highest row above
+ * The group a row's page is listed under: the highest row above
  * it that is not the chapter's own division, or its own where it heads one.
  * @param {Row} row
  * @param {Map<string, Row>} rows
  * @param {Map<string, string>} names
+ * @returns {Group}
  */
 function groupOf(row, rows, names) {
   const parent = row.under ? rows.get(row.under) : undefined;
   // a place under a district is listed with the district, which stands under the chapter's division
   const heads = [...rows.values()].some((r) => r.under === row.key);
-  return names.get(parent && !heads ? parent.key : row.key) ?? "";
+  const head = parent && !heads ? parent.key : row.key;
+  return { key: head, name: names.get(head) ?? "" };
 }
 
 /**
@@ -82,7 +81,7 @@ export function placesOf(blocks, rows, title) {
   }
   const names = new Map(cut.flatMap((c) => (c.row ? [[c.row.key, c.name]] : [])));
   return {
-    places: cut.map(({ row, name, page, blocks: own }) => ({ key: row?.key ?? "intro", group: row ? groupOf(row, byKey, names) : title, name, page, html: chaptersOf(own, name)[0]?.html ?? "", pins: row?.pins ?? [] })),
+    places: cut.map(({ row, name, page, blocks: own }) => ({ key: row?.key ?? "intro", group: row ? groupOf(row, byKey, names) : { key: "intro", name: title }, name, page, html: chaptersOf(own, name)[0]?.html ?? "", pins: row?.pins ?? [] })),
     hooks,
     misses: rows.filter((r) => !found.has(r.key)).map((r) => r.key),
   };

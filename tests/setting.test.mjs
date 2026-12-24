@@ -28,7 +28,7 @@ const BLOCKS = [
 
 test("a chapter is cut at the headings listed, by where they stand", () => {
   const { places, misses } = placesOf(BLOCKS, ROWS, "The town");
-  assert.deepEqual(places.map((p) => [p.key, p.name, p.group, p.page]), [["intro", "The town", "The town", 5], ["p1", "Parts of Town", "Parts of Town", 5], ["p2", "Low Town", "Low Town", 5], ["p3", "The Mill", "Low Town", 6]]);
+  assert.deepEqual(places.map((p) => [p.key, p.name, p.group.key, p.group.name, p.page]), [["intro", "The town", "intro", "The town", 5], ["p1", "Parts of Town", "p1", "Parts of Town", 5], ["p2", "Low Town", "p2", "Low Town", 5], ["p3", "The Mill", "p2", "Low Town", 6]]);
   assert.equal(places[3].html, "<p>It grinds.</p><p>The miller sleeps.</p><h3>An aside</h3><p>\u2022 Not a hook.</p>");
   // a heading that has moved is said, not guessed at
   assert.deepEqual(misses, ["p5"]);

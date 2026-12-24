@@ -2626,6 +2626,15 @@
      "page":128,
      "fields":{"name":{"op":"name","box":{"x0":0,"y0":375.9,"x1":303,"y1":377.9},"word":[8,-1]},"text":{"op":"text","box":{"x0":0,"y0":399.9,"x1":303,"y1":437.9},"word":[1,-1]}},
      "weapon":{"modifier":{"op":"number","signed":true,"box":{"x0":0,"y0":423.9,"x1":303,"y1":425.9},"word":7}}
+    },
+    {
+     "key":"item4",
+     "page":165,
+     "fields":{
+      "name":{"op":"name","box":{"x0":303,"y0":693.5,"x1":612,"y1":695.5},"word":[0,1]},
+      "text":{"op":"text","page":166,"box":{"x0":0,"y0":113.9,"x1":303,"y1":163.9},"word":[5,-1]},
+      "corruption":{"op":"number","page":166,"box":{"x0":0,"y0":125.9,"x1":303,"y1":127.9},"word":2}
+     }
     }
    ]
   },

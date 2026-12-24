@@ -32,6 +32,11 @@ function agree(fresh, live) {
  */
 export const partsOf = (name, ids, scrollable = {}, partials = []) => Object.fromEntries(["frame", ...ids].map((id) => [id, { template: `modules/${MODULE_ID}/templates/${name}${id === "frame" ? "" : `-${id}`}.hbs`, scrollable: scrollable[id] ?? [], templates: partials.map((partial) => `modules/${MODULE_ID}/templates/${partial}.hbs`) }]));
 
+/** Shows the open pages of a window whose frame does not say which they are, so that turning to another redraws nothing. */
+export function showPages(/** @type {any} */ { element, tabGroups }) {
+  for (const el of element.querySelectorAll("[data-group][data-tab]")) el.classList.toggle("active", tabGroups[el.dataset.group] === el.dataset.tab);
+}
+
 /**
  * @template {new (...args: any[]) => any} T
  * @param {T} Base a Handlebars application

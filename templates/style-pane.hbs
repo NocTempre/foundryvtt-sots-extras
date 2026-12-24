@@ -48,8 +48,9 @@
   </fieldset>
   {{else}}
   <div class="sots-style-two">
+    {{#each ../shapes}}
     <div>
-      {{#each ../shapes}}
+      {{#each groups}}
       <fieldset>
         <legend>{{title}}</legend>
         {{#each rows}}
@@ -65,18 +66,21 @@
         {{/each}}
       </fieldset>
       {{/each}}
+      {{#if fonts}}
+      <fieldset>
+        <legend>{{localize "SOTS-EXTRAS.Style.Group.fonts"}}</legend>
+        <p class="hint">{{localize "SOTS-EXTRAS.Style.FontsNote"}}</p>
+        {{#each ../../fonts}}
+        <div class="sots-style-line {{#if changed}}is-changed{{/if}}" data-row="{{key}}">
+          <label for="sots-style-{{key}}">{{name}}</label>
+          <select id="sots-style-{{key}}" data-key="{{key}}">{{#each options}}<option value="{{id}}" {{#if on}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+          {{> restore}}
+        </div>
+        {{/each}}
+      </fieldset>
+      {{/if}}
     </div>
-    <fieldset>
-      <legend>{{localize "SOTS-EXTRAS.Style.Group.fonts"}}</legend>
-      <p class="hint">{{localize "SOTS-EXTRAS.Style.FontsNote"}}</p>
-      {{#each ../fonts}}
-      <div class="sots-style-line {{#if changed}}is-changed{{/if}}" data-row="{{key}}">
-        <label for="sots-style-{{key}}">{{name}}</label>
-        <select id="sots-style-{{key}}" data-key="{{key}}">{{#each options}}<option value="{{id}}" {{#if on}}selected{{/if}}>{{label}}</option>{{/each}}</select>
-        {{> restore}}
-      </div>
-      {{/each}}
-    </fieldset>
+    {{/each}}
   </div>
   {{/if}}
 </div>

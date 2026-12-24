@@ -20,7 +20,7 @@ import { moveClue } from "./scene-flag.mjs";
 import { seatName } from "./scene-names.mjs";
 import { words } from "../text.mjs";
 import { opensAt } from "../window-size.mjs";
-import { partsOf, RedrawsParts } from "../sheet/parts.mjs";
+import { partsOf, RedrawsParts, showPages } from "../sheet/parts.mjs";
 
 /** What may find a clue: every ability, and low Repute among the poor (core p. 127). */
 export const clueChoices = () => [...abilityChoices(), lowChoice()];
@@ -163,6 +163,8 @@ export class ClueSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
 
   static PARTS = partsOf("clue-sheet", ["words", "who", "meant", "marks", "where", "place", "follows", "leads"]);
 
+  static TABS = { primary: { initial: "says", tabs: ["says", "finds", "leads"].map((id) => ({ id, label: `SOTS-EXTRAS.Clue.Page.${id}` })) } };
+
   /** A world clue's "Give to…", for the GM: a copy on each hero chosen (found.mjs). */
   /** @override */
   _getHeaderControls() {
@@ -196,6 +198,7 @@ export class ClueSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
    */
   async _onRender(/** @type {any} */ context, /** @type {any} */ options) {
     await super._onRender(context, options);
+    showPages(this);
     namePickLists(this.element);
     const drawn = (/** @type {string} */ id, /** @type {string} */ at) => (options.parts.includes(id) ? this.element.querySelector(at) : null);
     const zone = drawn("who", ".sots-clue-allies");
@@ -246,6 +249,8 @@ export class ClueSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       system: s,
       editable: this.isEditable,
       isGM: Boolean(game.user?.isGM),
+      // where it leads is the GM's to know
+      pages: Object.values(context.tabs ?? {}).filter((tab) => tab.id !== "leads" || game.user?.isGM),
       // every ability the sheet prints, and any key the clue holds that the registry does not
       // every ability the GM's ability groups name, and any key the clue holds that they do not
       abilityOptions: withUnknown(clueChoices(), s.abilities),

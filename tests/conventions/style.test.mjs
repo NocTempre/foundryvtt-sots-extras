@@ -111,7 +111,13 @@ void test("a window's frame has a place for each of its parts, and no other", ()
     const { name = "", ids = "" } = groups ?? {};
     const named = [...ids.matchAll(/"(?<id>\w+)"/gu)].map((m) => String(m.groups?.id)).toSorted();
     const places = [...new Set([...read(`templates/${name}.hbs`).matchAll(/data-application-part="(?<id>\w+)"/gu)].map((m) => String(m.groups?.id)))].toSorted();
-    return JSON.stringify(named) === JSON.stringify(places) ? [] : [`${name}: ${named.join(" ")} / ${places.join(" ")}`];
+    // a frame that takes its places from a list has one for each part by its make
+    return read(`templates/${name}.hbs`).includes('data-application-part="{{') || JSON.stringify(named) === JSON.stringify(places) ? [] : [`${name}: ${named.join(" ")} / ${places.join(" ")}`];
   }));
   assert.deepEqual(wrong, []);
+});
+
+void test("a button that can't be pressed is dimmed by the one value for it", () => {
+  const own = filesIn("styles", ".css").flatMap((f) => [...read(f).matchAll(/(?<selector>[^{}]*):disabled[^{}]*\{[^{}]*opacity: 0?\.\d/gu)].map((m) => `${f}: ${String(m.groups?.selector).trim()}`));
+  assert.deepEqual(own, [], "opacity: var(--sots-extras-shape-off) (styles/values.css)");
 });

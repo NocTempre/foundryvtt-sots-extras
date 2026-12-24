@@ -242,7 +242,7 @@
 
 .sots-extras.sots-walk button:disabled {
   cursor: default;
-  opacity: 0.45;
+  opacity: var(--sots-extras-shape-off);
 }
 
 /* right across the foot: the hero is made, or the step put back */

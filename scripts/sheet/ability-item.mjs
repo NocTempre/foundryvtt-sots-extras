@@ -25,7 +25,7 @@ import { WEAPON_TAGS } from "../rules/weapon-tags.mjs";
 import { int } from "../numbers.mjs";
 import { words } from "../text.mjs";
 import { opensAt } from "../window-size.mjs";
-import { partsOf, RedrawsParts } from "./parts.mjs";
+import { partsOf, RedrawsParts, showPages } from "./parts.mjs";
 
 /** The item type, as Foundry names a module's own types. */
 export const ABILITY_ITEM = `${MODULE_ID}.ability`;
@@ -159,6 +159,9 @@ export class AbilityItemSheet extends KeepsTyping(RedrawsParts(HandlebarsApplica
 
   static PARTS = partsOf("ability-item-sheet", ["top", "does", "attack", "note", "ref"]);
 
+  /** An attack's two pages: any other kind has only the first, and no tabs. */
+  static TABS = { primary: { initial: "does", tabs: ["does", "attack"].map((id) => ({ id, label: `SOTS-EXTRAS.Special.Page.${id}` })) } };
+
   /** @override */
   async _prepareContext(/** @type {any} */ options) {
     const context = await super._prepareContext(options);
@@ -279,6 +282,7 @@ export class AbilityItemSheet extends KeepsTyping(RedrawsParts(HandlebarsApplica
    */
   async _onRender(/** @type {any} */ context, /** @type {any} */ options) {
     await super._onRender(context, options);
+    showPages(this);
     namePickLists(this.element);
     if (options.parts.includes("does")) this.#dragRows();
     if (!options.parts.includes("ref")) return;

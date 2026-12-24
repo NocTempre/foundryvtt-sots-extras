@@ -4,7 +4,7 @@
  * holds a linked copy, the system's occupation takes its name, and the sheet
  * shows it where the Profession is printed.
  */
-import { expect, test } from "./fixtures.mjs";
+import { expect, test, toPageOf } from "./fixtures.mjs";
 
 const NAME = "sots-extras origin check";
 
@@ -108,6 +108,7 @@ test("an origin item keeps its links and stands on the hero sheet once dropped",
   expect(await colour(sheet.locator(".sots-own .sots-group"))).toBe(ancestry);
   await sheet.screenshot({ path: "aia-tmp/shots/hero-ancestry.png" });
 
+  await toPageOf(sheet.locator(".sots-origin-item"));
   await sheet.locator(".sots-origin-item").hover();
   await sheet.locator("[data-action=removeOrigin]").click();
   await expect(sheet.locator(".sots-origin-item")).toHaveCount(0);

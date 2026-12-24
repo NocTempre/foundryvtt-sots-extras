@@ -4,6 +4,7 @@
  */
 import fs from "node:fs";
 import { call, expect, test } from "./page.mjs";
+import { toPageOf } from "../fixtures.mjs";
 import { undoLine } from "../undo-line.mjs";
 
 const HERO = "sots-extras effects hero";
@@ -147,14 +148,16 @@ test("the rules form shows the book's word, refuses a part of a number, and a pl
     await open(gm);
     const app = gm.locator("#sots-extras-rules");
     await expect(app.locator(".sots-rules-book")).toContainText("The book: 9");
-    await expect(app.locator(".sots-rules-off")).toBeVisible();
+    await expect(app.locator(".sots-rules-off li")).not.toHaveCount(0);
     await app.screenshot({ path: `${SHOTS}/rules-form.png` });
-    await app.locator("fieldset[data-table=heroTiers]").scrollIntoViewIfNeeded();
+    await toPageOf(app.locator("fieldset[data-table=heroTiers]"));
     await app.screenshot({ path: `${SHOTS}/rules-form-tables.png` });
     await app.locator("[name=critMargin]").fill("7.5");
     await app.locator("button[type=submit]").click();
     await expect(app).toBeVisible();
     expect(await kept()).toEqual({ critMargin: 7 });
+    // it opens the page of what it refuses
+    await expect(app.locator("[name=critMargin]")).toBeFocused();
     await app.locator("[name=critMargin]").fill("7");
     await app.locator("[data-action=useBook]").first().click();
     await expect(app.locator("[name=critMargin]")).toHaveValue("9");

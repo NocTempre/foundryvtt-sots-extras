@@ -44,8 +44,8 @@ const built = words("Homes.Build");
 
 /** Where each check's boxes stand on the sheet: its tab, and the boxes. */
 const BOXES = /** @type {Record<string, {tab?: string, at: string}>} */ ({
-  profession: { at: ".sots-cell:has(> .sots-origin)" },
-  character: { at: '.sots-cell:has(> [name$="sheet.adjectives"]), .sots-best' },
+  profession: { tab: "hero", at: ".sots-cell:has(> .sots-origin)" },
+  character: { tab: "hero", at: '.sots-cell:has(> [name$="sheet.adjectives"]), .sots-best' },
   investigative: { tab: "abilities", at: '[data-application-part="investigative"] .sots-group' },
   allegiances: { tab: "general", at: ".sots-allegiances" },
   general: { tab: "general", at: '[data-application-part="general"] .sots-box' },
@@ -55,7 +55,7 @@ const BOXES = /** @type {Record<string, {tab?: string, at: string}>} */ ({
   gear: { tab: "inventory", at: '[data-application-part="gear"] .sots-box' },
   grit: { at: '.sots-statbox input[name$="grit"]' },
   start: { tab: "lifestyle", at: '[data-application-part="lifestyle"] .sots-box' },
-  heroName: { at: '.sots-cell:has(> input[name="name"])' },
+  heroName: { tab: "hero", at: '.sots-cell:has(> input[name="name"])' },
 });
 
 /** The heroes this user may make, by name. */

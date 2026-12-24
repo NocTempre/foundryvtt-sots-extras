@@ -24,6 +24,7 @@
       "NoCast": "No foes are printed in this scene.",
       "Heroes": "Heroes here",
       "Clues": "Clues",
+      "ForTable": "Table",
       "Section": "{name} ({found} of {total} found)",
       "Opening": "Opening",
       "BeatNoteEdit": "Edit the beat note",

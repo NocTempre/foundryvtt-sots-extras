@@ -49,7 +49,7 @@ import { roomsSeen, roomsTold, roomsView, wireRooms } from "../adventure/rooms.m
 import { handoutOf, shownWith } from "../adventure/handouts.mjs";
 import { playerName } from "../adventure/scene-names.mjs";
 import { newAdventure, newScene, screenParts, wire } from "../adventure/scene-edit.mjs";
-import { RedrawsParts } from "../sheet/parts.mjs";
+import { RedrawsParts, showPages } from "../sheet/parts.mjs";
 import { KeepsTyping } from "../sheet/writes.mjs";
 import { shownOn } from "../rules/effects.mjs";
 import { setEffect } from "../rules/in-effect.mjs";
@@ -495,6 +495,9 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     }])),
   };
 
+  /** The clue drawer's open page. */
+  tabGroups = /** @type {Record<string, string>} */ ({ drawer: "clues" });
+
   /** @param {any} [options] */
   constructor(options = {}) {
     super(options);
@@ -772,6 +775,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
       apart: prepping || Boolean(elsewhere),
       showSkills,
       showCore,
+      drawerPages: [{ id: "clues", group: "drawer", label: "SOTS-EXTRAS.Dashboard.Clues" }, { id: "table", group: "drawer", label: "SOTS-EXTRAS.Dashboard.ForTable" }],
       holdFree: Boolean(journal.getFlag(MODULE_ID, "holdFree")),
       currentTitle: elsewhere || (current?.title ?? ""),
       adventure: journal.name,
@@ -1021,6 +1025,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
   /** @override */
   async _onRender(/** @type {any} */ context, /** @type {any} */ options) {
     await super._onRender(context, options);
+    showPages(this);
     this.element.classList.toggle("is-tucked", this.#board);
     const look = lookOf(game.user?.isGM ? game.actors?.get(this.#looking) : game.user?.character);
     this.element.classList.toggle("is-spirit", look.seen);

@@ -1,14 +1,21 @@
 <div class="sots-clue-body">
-  <div data-application-part="words"></div>
-  <div data-application-part="who"></div>
+  {{> sotsTabs tabs=pages still=true}}
+  <div class="tab" data-group="primary" data-tab="says">
+    <div data-application-part="words"></div>
+    <div data-application-part="marks"></div>
+  </div>
+  <div class="tab" data-group="primary" data-tab="finds">
+    <div data-application-part="who"></div>
+    <div data-application-part="where"></div>
+    {{#if isGM}}
+    <div data-application-part="meant"></div>
+    {{/if}}
+  </div>
   {{#if isGM}}
-  <div data-application-part="meant"></div>
-  {{/if}}
-  <div data-application-part="marks"></div>
-  <div data-application-part="where"></div>
-  {{#if isGM}}
-  <div data-application-part="place"></div>
-  <div data-application-part="follows"></div>
-  <div data-application-part="leads"></div>
+  <div class="tab" data-group="primary" data-tab="leads">
+    <div data-application-part="place"></div>
+    <div data-application-part="follows"></div>
+    <div data-application-part="leads"></div>
+  </div>
   {{/if}}
 </div>

@@ -3,7 +3,7 @@
  * control on the screen. `evaluate` is used here only to read, to open or
  * close a window, and to drop one document on another.
  */
-import { expect } from "../fixtures.mjs";
+import { expect, toPageOf } from "../fixtures.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 /** @typedef {import("@playwright/test").Locator} Locator */
@@ -62,6 +62,7 @@ export function hands(/** @type {Page} */ gm) {
 
   /** Puts a value in a field of any kind and leaves it, as a Tab does; typed again when a redraw took it. */
   const type = async (/** @type {Locator} */ field, /** @type {unknown} */ value) => {
+    await toPageOf(field);
     const tag = await field.evaluate((el) => (el instanceof HTMLInputElement ? el.type : el.localName));
     if (tag === "checkbox") {
       await field.setChecked(Boolean(value));

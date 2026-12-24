@@ -1,12 +1,14 @@
 <div class="sots-rules-body">
-  <p class="sots-rules-hint">{{localize "SOTS-EXTRAS.Rules.Intro"}}</p>
-  {{#if off}}
-  <div data-application-part="off"></div>
-  {{/if}}
-  <div data-application-part="values"></div>
-  <div data-application-part="tables"></div>
-  {{#if sheets}}
-  <div data-application-part="sheets"></div>
-  {{/if}}
-  {{#if gm}}<footer class="form-footer"><button type="submit">{{localize "SOTS-EXTRAS.Rules.Save"}}</button></footer>{{/if}}
+  <div class="sots-sided">
+    {{> sotsTabs tabs=sides still=true side=true}}
+    <div class="sots-rules-sides">
+      {{#each sides}}
+      <section class="tab sots-tab sots-rules-side" data-group="{{group}}" data-tab="{{id}}">
+        {{#if pages}}{{> sotsTabs tabs=pages still=true}}{{/if}}
+        <div data-application-part="{{id}}"></div>
+      </section>
+      {{/each}}
+    </div>
+  </div>
+  {{#if gm}}<footer class="form-footer"><span role="status"></span><button type="submit">{{localize "SOTS-EXTRAS.Rules.Save"}}</button></footer>{{/if}}
 </div>

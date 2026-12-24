@@ -6,7 +6,7 @@
  * tested without being told against whom, has a bonus against a disease,
  * carries too much, and meets a hazard the GM added. Made-up names and numbers; all it made is deleted.
  */
-import { expect, test } from "./fixtures.mjs";
+import { expect, test, toPageOf } from "./fixtures.mjs";
 import { aimAt, stageFight, strikeFight } from "./fight-stage.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
@@ -160,6 +160,7 @@ test("what a foe's list and the GM's boards do by the book", { tag: ["@core.42.2
         await new RulesApp().render({ force: true });
       });
       const form = gm.locator("#sots-extras-rules");
+      await toPageOf(form.locator("[data-action=addRow][data-table=hazards]"));
       await form.locator("[data-action=addRow][data-table=hazards]").click();
       await form.locator("[name='tables.hazards.0.kind']").fill("Made-up lava");
       await form.locator("[name='tables.hazards.0.each']").fill("5");

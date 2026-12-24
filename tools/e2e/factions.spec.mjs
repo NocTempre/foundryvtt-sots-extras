@@ -3,7 +3,7 @@
  * GM's list says otherwise; the sheet suggests them, a name picked brings its
  * page, and any other name may still be typed. Invented names.
  */
-import { test, expect, toTab } from "./fixtures.mjs";
+import { test, expect, toPageOf, toTab } from "./fixtures.mjs";
 
 const NAME = "Made-up Ana";
 
@@ -36,7 +36,7 @@ test("the GM's list says which factions the sheet suggests", { tag: ["@core.220.
       await new RulesApp().render(true);
     });
     const table = gm.locator("fieldset[data-table=factions]");
-    await table.scrollIntoViewIfNeeded();
+    await toPageOf(table);
     await expect(table.locator("select").first().locator("option:checked")).toHaveText("Lamp Guild");
     await table.screenshot({ path: "aia-tmp/shots/between/factions.png" });
     // saving the form as it stands changes nothing

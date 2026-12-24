@@ -5,7 +5,7 @@
  * Sphere entered, and every value still there after a reload, with a clean
  * console on both seats.
  */
-import { expect, test, toTab } from "./fixtures.mjs";
+import { expect, test, toTab, toPageOf } from "./fixtures.mjs";
 
 /**
  * Types a row's most (its rating, a track's maximum) in its X / Y, waits for it
@@ -75,6 +75,7 @@ test("phase 0: enter, roll and track a hero and a foe, and it all persists", { t
   await expect(hero.locator(".is-missing")).toHaveCount(0);
 
   // enter: a profession, ratings, maxima, an Ally line
+  await toPageOf(hero.locator("[data-list=profession]"));
   await hero.locator("[data-list=profession]").fill("Duelist");
   await hero.locator("[data-list=profession]").press("Tab");
   await expect
@@ -90,6 +91,7 @@ test("phase 0: enter, roll and track a hero and a foe, and it all persists", { t
   await setMost(hero.locator(".sots-track", { hasText: "Morale" }), 8, rated("Morale"));
   // the printed Profession box can hold an Ancestry instead
   await expect(hero.locator(".sots-own")).toHaveCount(0);
+  await toPageOf(hero.locator(".sots-origin"));
   await hero.locator(".sots-origin").selectOption("ancestry");
   await expect(hero.locator(".sots-origin")).toHaveValue("ancestry");
   await gm.evaluate(([name, what]) => /** @type {any} */ (game).actors.getName(name).sheet.edit(what), /** @type {const} */ ([HERO, "sheet"]));
@@ -187,6 +189,7 @@ test("phase 0: enter, roll and track a hero and a foe, and it all persists", { t
   await expect.poll(() => gm.evaluate((n) => /** @type {any} */ (game).actors.getName(n).getFlag("sots-extras", "sheet")?.spheres?.[0]?.name, HERO)).toBe("Typed sphere");
   await hero.locator("[data-list-name=spheres] [data-entry]").first().locator("[data-kind=morale]").click();
   // a long What is Best in Life? entry wraps onto a second line, as the printed lines do
+  await toPageOf(hero.locator("[data-action=addEntry][data-list=best]"));
   await hero.locator("[data-action=addEntry][data-list=best]").click();
   const best = hero.locator(".sots-best-line textarea").first();
   await best.fill("A line long enough that it has to wrap onto the next line of the box");

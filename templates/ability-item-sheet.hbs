@@ -1,9 +1,19 @@
 <div class="sots-clue-body">
+  {{#if isAttack}}
+  {{> sotsTabs still=true}}
+  <div class="tab" data-group="primary" data-tab="does">
+    <div data-application-part="top"></div>
+    <div data-application-part="does"></div>
+    <div data-application-part="note"></div>
+    <div data-application-part="ref"></div>
+  </div>
+  <div class="tab" data-group="primary" data-tab="attack">
+    <div data-application-part="attack"></div>
+  </div>
+  {{else}}
   <div data-application-part="top"></div>
   <div data-application-part="does"></div>
-  {{#if isAttack}}
-  <div data-application-part="attack"></div>
-  {{/if}}
   <div data-application-part="note"></div>
   <div data-application-part="ref"></div>
+  {{/if}}
 </div>

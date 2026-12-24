@@ -163,6 +163,9 @@
   --sots-extras-size-line: 1.2px;
   --sots-extras-size-line-strong: 1.5px;
 
+  /* A button that can't be pressed now: quieter, and still read */
+  --sots-extras-shape-off: 0.7;
+
   /* A window: how thick the line round it is, how round its corners, and the space inside */
   --sots-extras-size-edge: 2px;
   --sots-extras-size-bend: 4px;

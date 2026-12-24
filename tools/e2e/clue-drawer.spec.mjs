@@ -6,7 +6,7 @@
  * Everything the spec made is deleted after.
  */
 import fs from "node:fs";
-import { expect, test } from "./fixtures.mjs";
+import { expect, test, toPageOf } from "./fixtures.mjs";
 import { drawer } from "./lf.mjs";
 import { clearMade, makeAdventure } from "./made.mjs";
 
@@ -69,16 +69,28 @@ test("a clue goes from not found to lead to found, and players read only what th
     await expect(open).not.toContainText("Charm");
     await gm.screenshot({ path: "aia-tmp/shots/clue-drawer-start.png" });
     await player.screenshot({ path: "aia-tmp/shots/clue-drawer-player-start.png" });
+    await toPageOf(pane.locator("[data-action=hints]"));
     await pane.locator("[data-action=hints]").click();
     await expect(open).toContainText("Try Charm");
     await expect(open).not.toContainText("Core");
     await pane.locator("[data-action=cores]").click();
     await expect(open).toContainText("Core");
 
+    // the drawer's first page is the clues': at Foundry's smallest screen three of them show whole
+    await toPageOf(row("scent"));
+    const size = gm.viewportSize();
+    await gm.setViewportSize({ width: 1366, height: 768 });
+    await expect.poll(() => pane.evaluate((el) => {
+      const { bottom } = /** @type {Element} */ (el.querySelector(".sots-screen-scroll")).getBoundingClientRect();
+      return [...el.querySelectorAll("li[data-clue]")].filter((li) => li.getBoundingClientRect().bottom <= bottom + 1).length;
+    })).toBeGreaterThanOrEqual(3);
+    if (size) await gm.setViewportSize(size);
+
     // a hero picked dims what they cannot find, a rating too low included, and gets the credit
     const picks = pane.locator(`[data-action=look][data-hero="${hero}"]`);
     const fill = () => picks.evaluate((e) => getComputedStyle(e).backgroundColor);
     const pale = await fill();
+    await toPageOf(picks);
     await picks.click();
     await expect(picks).toHaveAttribute("aria-pressed", "true");
     await expect.poll(fill, "a hero picked looks picked").not.toBe(pale);

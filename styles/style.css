@@ -205,7 +205,7 @@
   grid-template-columns: 6.5rem minmax(0, 1fr) var(--sots-extras-size-tap);
   align-items: center;
   gap: 0 var(--sots-extras-space-8);
-  min-height: 2.625rem;
+  min-height: 2.25rem;
   line-height: 1.1;
 }
 
@@ -321,7 +321,7 @@
 }
 
 .sots-extras.sots-style button:disabled {
-  opacity: 0.45;
+  opacity: var(--sots-extras-shape-off);
 }
 
 .sots-extras.sots-style button:focus-visible,

@@ -86,7 +86,7 @@
 }
 
 .sots-extras.sots-grants .sots-grant-who label:has(:disabled) {
-  opacity: 0.6;
+  opacity: var(--sots-extras-shape-off);
 }
 
 .sots-extras.sots-grants .sots-grant-drop {

@@ -44,7 +44,7 @@ import { addLine, changePage, makeJournal, removeLine } from "./hero-journal.mjs
 import { add, isList, read, remove, update } from "./lists.mjs";
 import { sortAfter } from "./groups.mjs";
 import { addTokens, changePartyPools, partyPools } from "./pools.mjs";
-import { RedrawsParts } from "./parts.mjs";
+import { RedrawsParts, showPages } from "./parts.mjs";
 import { noteOwn } from "./threshold.mjs";
 import { inTurn, KeepsTyping, saidOnly } from "./writes.mjs";
 import { MODULE_ID, PACK } from "./pack.mjs";
@@ -319,6 +319,7 @@ export class HeroSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplic
     primary: {
       initial: "abilities",
       tabs: [
+        { id: "hero", label: "SOTS-EXTRAS.Sheet.Tab.hero" },
         { id: "abilities", label: "SOTS-EXTRAS.Sheet.Tab.abilities" },
         { id: "general", label: "SOTS-EXTRAS.Sheet.Tab.general" },
         { id: "inventory", label: "SOTS-EXTRAS.Sheet.Tab.inventory" },
@@ -1015,8 +1016,7 @@ export class HeroSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplic
     HeroSheet.#opening.delete(this);
     await super._onRender(context, options);
     this.element.classList.toggle("is-full", fullSheet());
-    // the open page: kept out of the frame's template, so turning to another redraws nothing
-    for (const el of this.element.querySelectorAll('[data-group="primary"][data-tab]')) el.classList.toggle("active", el.getAttribute("data-tab") === this.tabGroups.primary);
+    showPages(this);
     const mini = Boolean(/** @type {any} */ (context).mini);
     this.element.classList.toggle("is-mini", mini);
     // the mini view shrinks the window to fit; leaving it gives the old size back

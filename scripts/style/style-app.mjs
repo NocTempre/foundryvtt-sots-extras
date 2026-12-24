@@ -31,8 +31,8 @@ const MARKS = {
 const TRACKS = /** @type {const} */ (["health", "morale"]);
 const BANDS = ["", "1", "2", "3"];
 const ART = /** @type {const} */ (["logo", "paper", "backdrop"]);
-/** The shapes in the order the window shows them. */
-const SHAPES = { frames: ["tint", "titles", "frame", "edge", "bend", "inside", "handle", "journals"], boxes: ["box", "cut", "banner", "corner", "line"], sizes: ["pip", "gap"] };
+/** The shapes in the order the window shows them, in two columns; the fonts end the second. */
+const SHAPES = [{ frames: ["tint", "titles", "frame", "edge", "bend", "inside", "handle", "journals"], sizes: ["pip", "gap"] }, { boxes: ["box", "cut", "banner", "corner", "line"] }];
 
 /**
  * The tab a value is changed on.
@@ -156,7 +156,7 @@ export class StyleApp extends RedrawsParts(HandlebarsApplicationMixin(Applicatio
       pages: [["pages", "words"], ["screen", "windows"]].map((side) => side.map((id) => group(id, Object.keys(PAGE[id] ?? {}), false))),
       title: row("title", false),
       art: ART.map((id) => ({ id, name: t(`Art.${id}`), hint: t(`Art.${id}Hint`), path: draft[`art-${id}`] })),
-      shapes: Object.entries(SHAPES).map(([id, keys]) => ({ title: t(`Group.${id}`), rows: keys.map((key) => shape(key)) })),
+      shapes: SHAPES.map((side, i) => ({ groups: Object.entries(side).map(([id, keys]) => ({ title: t(`Group.${id}`), rows: keys.map((key) => shape(key)) })), fonts: i === SHAPES.length - 1 })),
       fonts: FONT_KINDS.map((kind) => ({
         ...base(`font-${kind}`, fonts(`Kind.${kind}`)),
         options: [...(kind === "all" ? [] : [{ id: "", label: fonts("Same") }]), ...FACE_IDS.map((id) => ({ id, label: fonts(`Face.${id}`) }))].map((o) => ({ ...o, on: o.id === draft[`font-${kind}`] })),

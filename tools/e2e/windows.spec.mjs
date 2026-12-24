@@ -23,6 +23,10 @@ const WINDOWS = /** @type {Record<string, {subject: string, open: (ids: Ids) => 
   hero: { subject: "frame-hero", open: ({ hero }) => /** @type {any} */ (game).actors.get(hero).sheet.render({ force: true }) },
   foe: { subject: "frame-foe", open: ({ foe }) => /** @type {any} */ (game).actors.get(foe).sheet.render({ force: true }) },
   journal: { subject: "c-bar", open: () => /** @type {any} */ (game).journal.getName("sots-extras windows check journal").sheet.render({ force: true }) },
+  rules: { subject: "c-bar", open: () => {
+    const { type: Window } = /** @type {any} */ (game).settings.menus.get("sots-extras.rules");
+    return new Window().render({ force: true });
+  } },
   fonts: { subject: "c-bar", open: () => {
     const { type: Window } = /** @type {any} */ (game).settings.menus.get("sots-extras.fonts");
     return new Window().render({ force: true });
@@ -154,6 +158,57 @@ function easyToMiss(el) {
   const small = seen.filter(({ box }) => Math.min(box.width, box.height) < 23.5);
   return [...new Set(small.filter((one) => seen.some((other) => near(one, other))).map(({ at, box }) => `${at.tagName.toLowerCase()}.${at.className} ${Math.round(box.width)}x${Math.round(box.height)}`))];
 }
+
+/**
+ * The pages of a window that make its user scroll through controls: more
+ * than the page shows, with a control past its end.
+ * @param {Element} el
+ */
+function scrollsThrough(el) {
+  const content = /** @type {HTMLElement} */ (el.querySelector(":scope > .window-content"));
+  const controls = [...content.querySelectorAll("button, input, select, textarea, multi-select")].filter((at) => at.checkVisibility());
+  const past = (/** @type {Element} */ at) => {
+    for (let up = at.parentElement; up && up !== el; up = up.parentElement) {
+      if (["auto", "scroll"].includes(getComputedStyle(up).overflowY) && at.getBoundingClientRect().bottom > up.getBoundingClientRect().bottom + 1) return true;
+    }
+    return false;
+  };
+  return controls.filter((at) => past(at)).map((at) => at.getAttribute("name") ?? at.id);
+}
+
+test("a window's form fits its pages, with nothing to scroll through", async ({ gm }) => {
+  await gm.setViewportSize(SCREEN);
+  try {
+    await gm.evaluate(async (name) => {
+      const Items = /** @type {any} */ (foundry).documents.Item;
+      await Items.createDocuments([{ name: `${name} clue`, type: "sots-extras.clue" }, { name: `${name} attack`, type: "sots-extras.ability", system: { kind: "attack" } }]);
+    }, NAME);
+    for (const [what, tabs] of Object.entries({ clue: 3, attack: 2, style: 1 })) {
+      const id = await gm.evaluate(async ([name, kind]) => {
+        const { type: Window } = /** @type {any} */ (game).settings.menus.get("sots-extras.style");
+        const app = kind === "style" ? new Window() : /** @type {any} */ (game).items.getName(`${name} ${kind}`).sheet;
+        await app.render({ force: true });
+        return app.id;
+      }, /** @type {const} */ ([NAME, what]));
+      const win = gm.locator(`[id="${id}"]`);
+      const pages = win.locator(".sots-tabs a");
+      // of the Style window's pages only the shapes are a form: the others are lists of colours
+      const turned = what === "style" ? [win.locator(".sots-tabs [data-tab=shapes]")] : await pages.all();
+      expect(turned).toHaveLength(tabs);
+      for (const [n, page] of turned.entries()) {
+        await page.click();
+        await expect(page).toHaveClass(/active/u);
+        await win.screenshot({ path: `${SHOTS}/${what}-page-${n + 1}.png` });
+        expect.soft(await win.evaluate(scrollsThrough), `${what}, page ${n + 1}`).toEqual([]);
+      }
+      await gm.evaluate((k) => /** @type {any} */ (foundry).applications.instances.get(k)?.close({ animate: false }), id);
+    }
+  } finally {
+    await gm.evaluate(async (name) => {
+      for (const item of /** @type {any} */ (game).items.filter((/** @type {any} */ x) => x.name.startsWith(name))) await item.delete();
+    }, NAME);
+  }
+});
 
 test("every window wears the one frame, in the colour of what it is about", async ({ gm, player }) => {
   test.setTimeout(600_000);

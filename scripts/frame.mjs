@@ -6,7 +6,7 @@
  */
 import { itemColor } from "./sheet/ability-groups.mjs";
 import { ownFrame } from "./style/style.mjs";
-import { isSized, sizeForFont, TALLEST } from "./window-size.mjs";
+import { isSized, sizeForFont, TALLEST, WIDTHS } from "./window-size.mjs";
 
 /** The one switch that turns a window's editing on, by its action; it stands on the title bar, filled while on. */
 const EDITS = ["toggleLock", "editTable", "editCharacter"];
@@ -39,7 +39,9 @@ function askFrame(/** @type {any} */ app, /** @type {any} */ _context, /** @type
   if (!options.isFirstRender || !isOurs(app)) return;
   app.options.window.resizable = true;
   if (options.window) options.window.resizable = true;
-  const { width, height } = { ...app.position, ...options.position };
+  const { width: asked, height } = { ...app.position, ...options.position };
+  // a question that names no size takes the smallest, not Foundry's own
+  const width = app instanceof foundry.applications.api.DialogV2 && !Object.values(WIDTHS).includes(asked) ? WIDTHS.slim : asked;
   // a sheet that keeps a second size of its own has seen to it
   if (!isSized(app) && typeof width === "number") sizeForFont(app, options, { width, height: height ?? "auto" });
 }

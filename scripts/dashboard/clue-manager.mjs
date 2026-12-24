@@ -58,6 +58,7 @@ async function newClue(journal, scene, beat, system = {}, behind = "") {
   return item;
 }
 
+/** The manager's window: the rows, and the Chains. */
 export class ClueManager extends KeepsTyping(HandlebarsApplicationMixin(ApplicationV2)) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     id: ID,

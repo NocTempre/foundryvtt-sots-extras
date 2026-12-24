@@ -100,7 +100,7 @@ export function lineOf(row) {
     end = run.x + run.w;
   }
   // a glyph the PDF cannot name after a letter or a figure is a stop, as in "1.2" and "St."
-  return line.replace(/(?<=[\p{L}\d])\ufffd/gu, ".").replace(/\s+/gu, " ").replace(/ ([:;,.)])/gu, "$1").trim();
+  return line.replace(/(?<=[\p{L}\d])\ufffd/gu, ".").replace(/\s+/gu, " ").replace(/ (?<mark>[:;,.)])/gu, "$1").trim();
 }
 
 /** A run that is a list's bullet: one character, not a letter, a digit or what opens a quote or a remark. */
@@ -125,7 +125,7 @@ export function bulletsIn(runs, boxes) {
       else if (line) items.at(-1)?.push(line);
     }
   }
-  return items.map((lines) => lines.join("\n").replaceAll("-\n", "-").replaceAll("\n", " ").replaceAll(/ ([:;,.)])/gu, "$1"));
+  return items.map((lines) => lines.join("\n").replaceAll("-\n", "-").replaceAll("\n", " ").replaceAll(/ (?<mark>[:;,.)])/gu, "$1"));
 }
 
 /**
@@ -242,7 +242,7 @@ function wordsAt(text, word, split = false) {
   // cut from the text itself, so the dash between two numbers stays
   const cuts = stretches.map(([from, to]) => ({ from: (from < 0 ? all.at(-1) : all[from])?.from ?? text.length, to: (to < 0 ? all.at(-1) : (all[to] ?? all.at(-1)))?.to ?? 0 })).filter((c) => c.from < c.to);
   // a note in brackets left out between two stretches leaves the comma or stop after it
-  return cuts.map((c, i) => (i ? `${/[\])]([.,;:])\s*$/u.exec(text.slice(cuts[i - 1].to, c.from))?.[1] ?? ""} ` : "") + text.slice(c.from, c.to)).join("");
+  return cuts.map((c, i) => (i ? `${/[\])](?<mark>[.,;:])\s*$/u.exec(text.slice(cuts[i - 1].to, c.from))?.[1] ?? ""} ` : "") + text.slice(c.from, c.to)).join("");
 }
 
 /** What joins a text to what stands before or after it, at its ends. */
@@ -272,7 +272,7 @@ const nameIn = (/** @type {string} */ text) => text.replace(/^[^\p{L}\p{N}+−�
  */
 export function numberIn(text, signed = false) {
   const words = wordsIn(text);
-  const figures = words.map((w) => /([+−–-]?)(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)/u.exec(w)).find(Boolean);
+  const figures = words.map((w) => /(?<sign>[+−–-]?)(?<figure>\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)/u.exec(w)).find(Boolean);
   if (figures) return Number(String(figures[2]).replaceAll(",", "")) * (signed && /[−–-]/u.test(String(figures[1])) ? -1 : 1);
   const said = words.map((w) => nameIn(w).toLowerCase());
   const at = said.findIndex((w) => NUMBER_WORDS[w] !== undefined);
@@ -305,7 +305,7 @@ export function runOp(op, runs, picture, own = "", pageOf = () => runs) {
   }
   if (op.op === "mark") return op.box ? marked(runs, op.box, String(op.text)) : null;
   const lines = boxes.length ? boxes.flatMap((box) => linesIn(box.page === undefined ? runs : pageOf(box.page), box)) : [own];
-  const text = op.whole ? lines.join("\n").replace(/(\p{L})-\n(?=\p{Ll})/gu, "$1") : lines.join("\n");
+  const text = op.whole ? lines.join("\n").replace(/(?<letter>\p{L})-\n(?=\p{Ll})/gu, "$1") : lines.join("\n");
   const said = op.word === undefined ? text : wordsAt(joined([text]), op.word, op.split);
   switch (op.op) {
     case "text": return (op.word === undefined ? said : paired(said.replace(JOINTS, ""))) || null;

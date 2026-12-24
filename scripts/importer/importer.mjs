@@ -1699,23 +1699,23 @@ function books() {
 
 /** Each kind of entry's group in the review, in the book's chapter colours. */
 const GROUPS = /** @type {Record<string, {group: string, colour: string}>} */ ({
-  foes: { group: "foes", colour: "var(--sots-extras-c-foe, #721449)" },
-  standins: { group: "foes", colour: "var(--sots-extras-c-foe, #721449)" },
-  tables: { group: "notes", colour: "#4f5a27" },
-  specials: { group: "notes", colour: "#4f5a27" },
-  hero: { group: "heroes", colour: "var(--sots-extras-c-ink, #6c1f17)" },
-  npc: { group: "people", colour: "#2f5d5a" },
-  readaloud: { group: "people", colour: "#2f5d5a" },
-  art: { group: "art", colour: "#36424c" },
-  rules: { group: "rules", colour: "#4e245c" },
-  abilities: { group: "notes", colour: "#4f5a27" },
-  chapter: { group: "notes", colour: "#4f5a27" },
-  allegiances: { group: "notes", colour: "#4f5a27" },
-  professions: { group: "notes", colour: "#4f5a27" },
-  equipment: { group: "items", colour: "#7a4a12" },
-  ability: { group: "items", colour: "#7a4a12" },
-  weapons: { group: "items", colour: "#7a4a12" },
-  adventure: { group: "adventure", colour: "#33221d" },
+  foes: { group: "foes", colour: "var(--sots-extras-c-foe)" },
+  standins: { group: "foes", colour: "var(--sots-extras-c-foe)" },
+  tables: { group: "notes", colour: "var(--sots-extras-c-group-notes)" },
+  specials: { group: "notes", colour: "var(--sots-extras-c-group-notes)" },
+  hero: { group: "heroes", colour: "var(--sots-extras-c-ink)" },
+  npc: { group: "people", colour: "var(--sots-extras-c-group-people)" },
+  readaloud: { group: "people", colour: "var(--sots-extras-c-group-people)" },
+  art: { group: "art", colour: "var(--sots-extras-c-slate)" },
+  rules: { group: "rules", colour: "var(--sots-extras-c-group-rules)" },
+  abilities: { group: "notes", colour: "var(--sots-extras-c-group-notes)" },
+  chapter: { group: "notes", colour: "var(--sots-extras-c-group-notes)" },
+  allegiances: { group: "notes", colour: "var(--sots-extras-c-group-notes)" },
+  professions: { group: "notes", colour: "var(--sots-extras-c-group-notes)" },
+  equipment: { group: "items", colour: "var(--sots-extras-c-group-items)" },
+  ability: { group: "items", colour: "var(--sots-extras-c-group-items)" },
+  weapons: { group: "items", colour: "var(--sots-extras-c-group-items)" },
+  adventure: { group: "adventure", colour: "var(--sots-extras-c-handout)" },
 });
 
 /** @typedef {{name: string, misses: string[], uuid?: string, pack?: string}} Result uuid, pack: what was written, to open from the list */
@@ -1764,7 +1764,7 @@ export const foeReview = ({ update, read: found, specials, attacks, misses }) =>
  */
 export const tellingItems = (reg, key, scenes) => scenes.flatMap((scene) => {
   const clues = scene.sections.flatMap((x) => x.clues);
-  const line = { group: "scenes", colour: "#22234a", page: scene.from, box: null, thumb: "" };
+  const line = { group: "scenes", colour: "var(--sots-extras-c-group-scenes)", page: scene.from, box: null, thumb: "" };
   return [
     { ...line, key: reviewKey(reg, key, `scene:${scene.n}`), label: scene.title, lines: [t("Clues", { n: String(clues.length) }), ...(scene.revelation ? [scene.revelation] : [])], misses: [], low: false },
     ...clues.map((c) => {
@@ -1792,7 +1792,7 @@ export async function reviewBook(reg, pdf) {
   /** @type {ReviewItem[]} the adventure's scenes and clues, listed after the rest */
   const sceneItems = [];
   for (const [key, entry] of Object.entries(reg.entries).sort(([, a], [, b]) => rank(a) - rank(b))) {
-    const { group, colour } = GROUPS[entry.kind] ?? { group: "other", colour: "#36424c" };
+    const { group, colour } = GROUPS[entry.kind] ?? { group: "other", colour: "var(--sots-extras-c-slate)" };
     if (entry.kind === "foes") {
       // a bestiary: each foe to check and keep on its own
       const readIn = await readFoes(reg, key, entry, pdf, pages);

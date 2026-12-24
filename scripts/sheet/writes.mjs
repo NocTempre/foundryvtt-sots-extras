@@ -93,14 +93,18 @@ export const KeepsTyping = (Base) =>
   class extends Base {
     /** @type {EventTarget | null} the field with text not yet saved */
     #typing = null;
+    /** @type {EventTarget | null} the field a redraw takes away with text half typed in it, which its next one holds */
+    #leaving = null;
 
     async _onFirstRender(/** @type {any} */ context, /** @type {any} */ options) {
       await super._onFirstRender(context, options);
       this.element.addEventListener("input", (/** @type {Event} */ event) => {
         this.#typing = event.target;
       }, true);
-      this.element.addEventListener("change", () => {
-        this.#typing = null;
+      this.element.addEventListener("change", (/** @type {Event} */ event) => {
+        // the browser calls a field taken away changed: half a number, or an emptied box as 0, is not to be saved
+        if (event.target === this.#leaving) event.stopImmediatePropagation();
+        else this.#typing = null;
       }, true);
     }
 
@@ -111,7 +115,10 @@ export const KeepsTyping = (Base) =>
       if ((el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) && el.matches(":focus")) {
         if (!prior.contains(el)) return;
         const place = placeOf(prior, el);
-        if (place) state.typed = { ...place, value: el.value, start: el.selectionStart, end: el.selectionEnd };
+        if (!place) return;
+        state.typed = { ...place, value: el.value, start: el.selectionStart, end: el.selectionEnd };
+        // where the new draw has no such field, the browser's word saves what was typed
+        if (fieldAt(next, place)) this.#leaving = el;
         return;
       }
       // a field only entered keeps what is selected in it, so the first key typed replaces it as it would have
@@ -141,7 +148,7 @@ export const KeepsTyping = (Base) =>
       this.#typing = el;
       // the browser sees no change in a field filled by code, so leaving it says so
       el.addEventListener("blur", () => {
-        if (this.#typing === el) el.dispatchEvent(new Event("change", { bubbles: true }));
+        if (this.#typing === el && this.#leaving !== el) el.dispatchEvent(new Event("change", { bubbles: true }));
       }, { once: true });
     }
   };

@@ -14,7 +14,7 @@ import { textOf } from "../text.mjs";
  */
 export function harmFormula(said) {
   const text = String(/** @type {string|number|null|undefined} */ (said) ?? "").trim();
-  const dice = /^(\d*)\s*d(?:ie|ice)?\s*([+-]\s*\d+)?$/iu.exec(text);
+  const dice = /^(?<n>\d*)\s*d(?:ie|ice)?\s*(?<more>[+-]\s*\d+)?$/iu.exec(text);
   if (dice) return `${Number(dice[1]) || 1}d6${dice[2] ? ` ${dice[2]}` : ""}`;
   return /^\d+$|^\d*d\d+(?:\s*[+-]\s*\d+)?$/iu.test(text) ? text : "";
 }

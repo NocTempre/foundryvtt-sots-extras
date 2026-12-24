@@ -304,6 +304,7 @@ const stealthOf = (/** @type {any} */ actor) => actor.items.find((/** @type {any
 /** The lists whose rows are typed in place: their + and Enter give a new line to type on. */
 const TYPED = "[data-action=addEntry], [data-action=addGear], [data-action=addCorruption]";
 
+/** The sheet of a `pc` actor. */
 export class HeroSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(ActorSheetV2))), "editCharacter") {
   /**
    * Wraps an action so a sheet the user may only view does nothing.

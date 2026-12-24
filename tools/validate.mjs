@@ -79,7 +79,7 @@ const flatten = (/** @type {any} */ obj, /** @type {string} */ prefix, /** @type
 const keysOf = (/** @type {any} */ o) => (o && typeof o === "object" ? Object.values(o).reduce((n, v) => n + 1 + keysOf(v), 0) : 0);
 for (const f of langFiles) {
   // a key written twice in one object: the second silently replaces the first
-  const written = [...fs.readFileSync(f, "utf8").matchAll(/"(?:[^"\\]|\\.)*"(\s*:)?/gu)].filter((m) => m[1]).length;
+  const written = [...fs.readFileSync(f, "utf8").matchAll(/"(?:[^"\\]|\\.)*"(?<colon>\s*:)?/gu)].filter((m) => m[1]).length;
   if (written !== keysOf(JSON.parse(fs.readFileSync(f, "utf8").replace(BOM, "")))) findings.push(`${rel(f)}: a key stands twice in one object`);
 }
 for (const f of langFiles) {
@@ -122,7 +122,7 @@ for (const f of runtimeFiles.filter((file) => file.endsWith(".css"))) {
   }
 }
 
-for (const [, name] of fs.readFileSync(path.join(ROOT, VALUES), "utf8").matchAll(/^\s*([\w-]+):/gmu)) if (!name.startsWith("--sots-extras-")) findings.push(`${VALUES}: ${name} is no value of the module's own`);
+for (const [, name] of fs.readFileSync(path.join(ROOT, VALUES), "utf8").matchAll(/^\s*(?<name>[\w-]+):/gmu)) if (!name.startsWith("--sots-extras-")) findings.push(`${VALUES}: ${name} is no value of the module's own`);
 
 if (findings.length) {
   for (const line of findings) console.error(line);

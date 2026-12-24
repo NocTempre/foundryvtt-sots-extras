@@ -36,6 +36,7 @@ const { ActorSheetV2 } = foundry.applications.sheets;
 
 const LOCK = "partyLocked";
 
+/** The sheet of the Party actor. */
 export class PartySheet extends WithPen(KeepsTyping(HandlebarsApplicationMixin(ActorSheetV2)), "toggleLock") {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     classes: ["sots-extras", "sots-frame", "sots-party"],

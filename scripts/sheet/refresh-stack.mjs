@@ -48,6 +48,7 @@ function heroHere() {
 /** the draw asked for last: an earlier one still rendering is dropped */
 let draw = 0;
 
+/** Draws the stack as the pool stands now, or takes it away. */
 export async function showStack() {
   if (!game.ready) return;
   const mine = ++draw;
@@ -203,8 +204,9 @@ async function openPanel() {
   if (panel.minimized) await panel.maximize();
 }
 
-/** The tokens changed: the stack and an open panel follow, and a scene that ended opens the panel for the GM. */
 let asked = false;
+
+/** The tokens changed: the stack and an open panel follow, and a scene that ended opens the panel for the GM. */
 export function followTokens() {
   void showStack();
   const [asks, before] = [Boolean(refreshPool()?.ended), asked];

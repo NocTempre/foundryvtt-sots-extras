@@ -37,8 +37,8 @@ void test("a register says where, never what is printed there: every text in its
 
 /** A pattern as it stands in code, after what can come before one. */
 const PATTERN = /(?<=[(,=&|!?:;{]\s*)\/(?![*/])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n])+\/[a-z]*/gu;
-/** What in a pattern is no word of a book: classes, escapes and sets. */
-const SIGNS = /\\[pP]\{\w+\}|\\u[\da-fA-F]{4}|\\.|\[(?:\\.|[^\]\\])*\]/gu;
+/** What in a pattern is no word of a book: classes, escapes, sets and the names of its parts. */
+const SIGNS = /\(\?<\w+>|\\[pP]\{\w+\}|\\u[\da-fA-F]{4}|\\.|\[(?:\\.|[^\]\\])*\]/gu;
 /** Two words or more, looked for in a text or compared with one. */
 const PHRASE = /(?:\.(?:startsWith|endsWith|includes|indexOf|lastIndexOf|split|replace|replaceAll|search|match)\(\s*|[=!]==\s*)(?<quote>["'`])[^"'`\n]*\p{L}\s+\p{L}[^"'`\n]*\k<quote>/gu;
 

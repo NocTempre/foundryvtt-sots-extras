@@ -97,6 +97,7 @@ function picks({ name, label, list, uuid = "", own = "", rating = null }) {
 /** A rules table's names to pick from. */
 const namesOf = (/** @type {string} */ table) => getTable(table).map((r) => String(r.name ?? "").trim()).filter(Boolean).map((name) => ({ name, uuid: name }));
 
+/** The walk's window. */
 export class HeroWalk extends KeepsTyping(HandlebarsApplicationMixin(ApplicationV2)) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     id: ID,

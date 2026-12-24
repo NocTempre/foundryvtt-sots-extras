@@ -33,6 +33,9 @@ test("quick references: open a reference", async ({ gm }) => {
   });
   await walkGuide(gm, "quick-references", "ask-for-a-test");
   await expect(gm.locator("#sidebar .chat-message [data-sots-asked]")).toHaveCount(1);
+  // the picture of the board shut every other window
+  await gm.evaluate(() => /** @type {any} */ (game).tables.find((/** @type {any} */ x) => x.getFlag("sots-extras", "table") === "difficulty").sheet.render({ force: true }));
+  await expect(gm.locator("#sots-extras-reference-difficulty")).toBeVisible();
   await walkGuide(gm, "quick-references", "close-a-reference");
   await expect(gm.locator("#sots-extras-reference-difficulty")).toHaveCount(0);
 });

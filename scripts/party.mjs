@@ -34,9 +34,16 @@ export function partyHeroes() {
 export async function setMember(id, on) {
   const party = partyActor();
   const ids = [...(party ? party.system.actorIds : partyHeroes().map((a) => a.id)).filter((/** @type {string} */ x) => x !== id), ...(on ? [id] : [])];
-  if (party) return void (await party.update({ system: { actorIds: ids } }));
-  await foundry.documents.Actor.create(/** @type {any} */ ({ name: game.i18n?.localize("SOTS-EXTRAS.Party.Name"), type: "party", system: { actorIds: ids } }));
+  if (party) await party.update({ system: { actorIds: ids } });
+  else await makeParty(ids);
 }
+
+/**
+ * Makes the world's Party.
+ * @param {string[]} [actorIds] the heroes in it
+ * @returns {Promise<any>}
+ */
+export const makeParty = (actorIds = partyHeroes().map((a) => a.id)) => foundry.documents.Actor.create(/** @type {any} */ ({ name: game.i18n?.localize("SOTS-EXTRAS.Party.Name"), type: "party", system: { actorIds } }));
 
 export function registerParty() {
   Hooks.once("init", () => {

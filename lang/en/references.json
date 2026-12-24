@@ -84,17 +84,6 @@
       },
       "generalList": {
         "Title": "General abilities"
-      },
-      "enemies": {
-        "Title": "Enemies, Grudges and Repute",
-        "Faction": "Faction",
-        "All": "All",
-        "Enemy": "Enemies",
-        "Grudge": "Grudges",
-        "Repute": "Low Repute",
-        "HighRepute": "High Repute",
-        "Spend": "Click to spend a point against the hero; right-click to give it back",
-        "Empty": "No hero has an Enemy, a Grudge or Repute."
       }
     },
     "Walk": {

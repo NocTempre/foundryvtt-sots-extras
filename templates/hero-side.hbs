@@ -20,9 +20,9 @@
         <input type="text" data-list="allegiances" data-field="name" list="{{../actor.id}}-factions" value="{{name}}" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Faction'}}">
         {{#if uuid}}<button type="button" class="sots-link" data-action="openLink" data-uuid="{{uuid}}" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Open'}}"><i class="fa-solid fa-book-open"></i></button>{{/if}}
       </span>
-      <span class="sots-pips">
+      <span class="sots-pips{{#if (eq side "against")}} is-against{{/if}}">
         {{#each circles}}<button type="button" class="sots-pip {{state}}" data-action="allegiance" data-n="{{n}}" aria-label="{{n}}"></button>{{/each}}
-        <button type="button" class="sots-pip sots-owed {{#if unranked}}filled{{/if}}" data-action="owed" aria-label="{{owedLabel}}" data-tooltip="{{owedHint}}">{{#if owedMany}}{{unranked}}{{/if}}</button>
+        <button type="button" class="sots-pip sots-owed {{#if unranked}}is-use is-ringed filled{{/if}}{{#if owedMany}} is-many{{/if}}" data-action="owed" aria-label="{{owedLabel}}" data-tooltip="{{owedHint}}">{{#if owedMany}}{{unranked}}{{/if}}</button>
       </span>
       <span class="sots-xy">
         <input type="number" min="0" data-list="allegiances" data-field="pool" value="{{pool}}" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Pool'}}">

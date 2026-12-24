@@ -9,15 +9,15 @@ import { esc } from "../text.mjs";
 const LINE = 10;
 
 /**
- * @param {{rating: number, pool: number, picked?: number, color?: string, ring?: string, label: string}} row pool: what is there, the picked among them; color: from the rules' tables, the ink where there is none; ring: the colour of what paid for them, round each one, spent or not; label: what a screen reader says
+ * @param {{rating: number, pool: number, picked?: number, color?: string, ring?: string, against?: boolean, once?: boolean, label: string}} row pool: what is there, the picked among them; color: from the rules' tables, the ink where there is none; ring: the colour of what paid for them, round each one, spent or not; against: points held against the heroes, each with a minus on it; once: gone when used, in the colour of a use; label: what a screen reader says
  */
-export function pipsHtml({ rating, pool, picked = 0, color = "", ring = "", label }) {
+export function pipsHtml({ rating, pool, picked = 0, color = "", ring = "", against = false, once = false, label }) {
   const there = Math.max(0, Math.trunc(pool) || 0);
   const all = Math.max(there, Math.trunc(rating) || 0);
   const kept = there - Math.min(there, Math.max(0, Math.trunc(picked) || 0));
-  const pips = Array.from({ length: all }, (_, i) => `<i class="sots-pip ${ring ? "is-ringed " : ""}${i < kept ? "filled" : i < there ? "staged" : "spent"}"></i>`).join("");
+  const pips = Array.from({ length: all }, (_, i) => `<i class="sots-pip ${ring ? "is-ringed " : ""}${once ? "is-use " : ""}${i < kept ? "filled" : i < there ? "staged" : "spent"}"></i>`).join("");
   const style = [color && `--sots-extras-dot: ${esc(color)}`, ring && `--sots-extras-ring: ${esc(ring)}`].filter(Boolean).join("; ");
-  return `<span class="sots-pip-row${ring ? " is-ringed" : ""}" role="img" aria-label="${esc(label)}" ${style ? `style="${style}"` : ""}><span>${pips}</span>${all > LINE ? `<b>${kept}</b>` : ""}</span>`;
+  return `<span class="sots-pip-row${ring ? " is-ringed" : ""}${against ? " is-against" : ""}" role="img" aria-label="${esc(label)}" ${style ? `style="${style}"` : ""}><span>${pips}</span>${all > LINE ? `<b>${kept}</b>` : ""}</span>`;
 }
 
 /**

@@ -94,11 +94,11 @@
   font-style: italic;
 }
 
-/* A Favor or Grudge is owed, not ranked: one dashed bubble after the row's circles, with its number from two up */
+/* A Favor or Grudge is owed, not ranked: after the row's circles an empty dashed place, or one use in a ring of its side's colour, with its number from two up */
 .sots-extras .sots-pip.sots-owed {
   display: inline-grid;
   place-items: center;
-  margin-left: 0.25rem;
+  margin: 0 0.25rem;
   padding: 0;
   border-style: dashed;
   border-color: var(--sots-extras-dot, var(--sots-extras-ink));
@@ -107,9 +107,11 @@
   line-height: 1;
 }
 
-.sots-extras .sots-pip.sots-owed.filled {
-  background: color-mix(in srgb, var(--sots-extras-dot, var(--sots-extras-ink)) 35%, transparent);
-  color: var(--sots-extras-ink);
+.sots-extras .sots-pip.sots-owed.is-use {
+  --sots-extras-ring: var(--sots-extras-dot);
+
+  border: 1.2px solid var(--sots-extras-text);
+  color: var(--sots-extras-text);
 }
 
 /* The origin item's sheet: lists of links, each with its pick or drop */

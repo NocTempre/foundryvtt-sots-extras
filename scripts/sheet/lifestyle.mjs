@@ -152,7 +152,7 @@ export function lifeContext(app) {
     open,
     levels: all.map((l) => {
       const gives = reputeFrom(l.repute);
-      return { ...l, on: l.n === at, says: reputeName(gives.kind), pips: gives.most ? pipsHtml({ rating: gives.most, pool: gives.most, color: reputeColor(gives.kind), label: `${reputeName(gives.kind)} ${gives.most}` }) : "" };
+      return { ...l, on: l.n === at, says: reputeName(gives.kind), pips: gives.most ? pipsHtml({ rating: gives.most, pool: gives.most, color: reputeColor(gives.kind), against: gives.kind === "low", label: `${reputeName(gives.kind)} ${gives.most}` }) : "" };
     }),
     own: own && !pick ? String(sheet.lifestyleOwn ?? "") : "",
     ownPicked: own,
@@ -386,6 +386,17 @@ async function spendRepute(/** @type {any} */ app) {
     if (!n) return;
     await tell(actor, `<p>${esc(t("Repute.Spends", { name: actor.name, n, kind: reputeName(now.kind) }))}${does ? ` ${esc(does)}` : ""}</p>`, { changes: await useRepute(actor, n) });
   });
+}
+
+/**
+ * One point of a hero's Repute spent from the party's grid, with its line in the chat, or given back.
+ * @param {any} actor
+ * @param {1|-1} step -1 spends
+ */
+export async function stepRepute(actor, step) {
+  const now = heroRepute(actor);
+  const changes = await useRepute(actor, -step);
+  if (step < 0 && changes.length) await tell(actor, `<p>${esc(t("Repute.Spends", { name: actor.name, n: 1, kind: reputeName(now.kind) }))}</p>`, { changes, told: { blank: true } });
 }
 
 /**

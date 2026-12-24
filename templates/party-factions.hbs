@@ -1,0 +1,41 @@
+<div class="tab sots-party-page sots-party-factions {{tabs.factions.cssClass}}" data-group="primary" data-tab="factions">
+  {{#if heroes.length}}
+  <table>
+    <thead>
+      <tr>
+        <th scope="col"><ul class="sots-party-legend">{{#each factions.legend}}<li>{{{pips}}}{{name}}</li>{{/each}}</ul></th>
+        {{#each heroes}}
+        <th scope="col">
+          {{#if ../shapes}}<button type="button" class="sots-party-out" data-action="dropHero" data-hero="{{id}}" aria-label="{{localize 'SOTS-EXTRAS.Party.Out' name=name}}" data-tooltip><i class="fa-solid fa-xmark" inert></i></button>{{/if}}
+          <button type="button" data-action="openHero" data-hero="{{id}}"><img src="{{img}}" alt="">{{name}}</button>
+        </th>
+        {{/each}}
+      </tr>
+    </thead>
+    {{#each factions.parts}}
+    <tbody data-part="{{part}}">
+      {{#if title}}<tr class="sots-party-group"><th scope="rowgroup" colspan="{{../span}}">{{title}}</th></tr>{{/if}}
+      {{#each rows}}
+      <tr {{#if none}}class="is-uncovered"{{/if}} {{#if id}}data-faction="{{id}}"{{/if}}>
+        <th scope="row">
+          <span class="sots-party-faction">
+            {{#if id}}<span class="sots-handle" draggable="true" aria-label="{{localize 'SOTS-EXTRAS.Party.Factions.Reorder'}}" data-tooltip><i class="fa-solid fa-grip-vertical" inert></i></span>{{/if}}
+            {{#if uuid}}<button type="button" data-action="openFaction" data-uuid="{{uuid}}" data-tooltip="{{localize 'SOTS-EXTRAS.Party.Factions.Open' name=name}}">{{name}}</button>{{else}}<span>{{name}}</span>{{/if}}
+            {{#if id}}<button type="button" class="sots-party-off" data-action="dropFaction" aria-label="{{localize 'SOTS-EXTRAS.Party.Factions.OutOf' name=name}}" data-tooltip><i class="fa-solid fa-xmark" inert></i></button>{{/if}}
+          </span>
+        </th>
+        {{#each cells}}
+        <td><span class="sots-standing">{{#each this}}{{#if may}}<button type="button" data-action="stepPoint" data-hero="{{hero}}" data-kind="{{kind}}" data-entry="{{entry}}" data-faction-name="{{faction}}" aria-label="{{label}}" data-tooltip="{{hint}}">{{{pips}}}</button>{{else}}<span data-kind="{{kind}}" data-tooltip="{{label}}">{{{pips}}}</span>{{/if}}{{/each}}</span></td>
+        {{/each}}
+      </tr>
+      {{/each}}
+      {{#if add}}<tr><th colspan="{{../span}}"><span class="sots-party-made sots-pick">{{{add}}}</span></th></tr>{{/if}}
+    </tbody>
+    {{else}}
+    <tbody><tr><th colspan="{{span}}">{{localize "SOTS-EXTRAS.Party.Factions.None"}}</th></tr></tbody>
+    {{/each}}
+  </table>
+  {{else}}
+  <p class="sots-party-empty">{{localize "SOTS-EXTRAS.Party.Empty"}}</p>
+  {{/if}}
+</div>

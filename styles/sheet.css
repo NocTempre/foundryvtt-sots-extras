@@ -595,6 +595,33 @@
   background: radial-gradient(circle, var(--sots-extras-dot, var(--sots-extras-ink-soft)) 0 22%, transparent 26%);
 }
 
+/* one use of something: glass, whatever kind of row it stands in */
+.sots-extras .sots-pip.is-use.filled {
+  border-color: var(--sots-extras-text, var(--sots-extras-c-text));
+  background: var(--sots-extras-c-uses);
+}
+
+/* a point held against the heroes has a minus on it, as the book writes it: cream on a full one, its own colour on a spent one */
+.sots-extras .is-against > .sots-pip.filled,
+.sots-extras .is-against > span > .sots-pip.filled {
+  background: linear-gradient(var(--sots-extras-cream) 0 0) center / 56% 2px no-repeat var(--sots-extras-dot);
+}
+
+.sots-extras .is-against > .sots-pip.spent,
+.sots-extras .is-against > span > .sots-pip.spent {
+  background: linear-gradient(var(--sots-extras-dot) 0 0) center / 56% 2px no-repeat;
+}
+
+.sots-extras .is-against > .sots-pip.is-use.filled,
+.sots-extras .is-against > span > .sots-pip.is-use.filled {
+  background: linear-gradient(var(--sots-extras-text) 0 0) center / 56% 2px no-repeat var(--sots-extras-c-uses);
+}
+
+/* its number stands in its place */
+.sots-extras .is-against > .sots-pip.is-use.is-many {
+  background: var(--sots-extras-c-uses);
+}
+
 /* how often a special can still be used */
 .sots-extras .sots-use-dots {
   --sots-extras-pip: 0.75rem;

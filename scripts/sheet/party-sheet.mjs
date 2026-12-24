@@ -4,6 +4,7 @@
  * a hero to a column, their points as pips. A row nobody covers is shaded.
  * The heroes' sheets hold the numbers: a click opens them.
  * Under it stand the abilities the GM adds for one adventure (temporary.mjs).
+ * A second tab has the same grid for the factions (party-factions.mjs).
  */
 import { groupColor, groupOf, abilityGroups } from "./ability-groups.mjs";
 import { abilityKey } from "./abilities.mjs";
@@ -13,11 +14,14 @@ import { lockControl } from "./lock.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { pickPortrait } from "./art-picker.mjs";
 import { pipsHtml } from "./pips.mjs";
+import { addFaction, dropFaction, factionsContext, FACTION_DRAG, moveFaction, onStepPoint } from "./party-factions.mjs";
 import { add, read, remove, update } from "./lists.mjs";
 import { groupPick, leftOf, TEMPORARY, temporaryOf } from "./temporary.mjs";
-import { partyActor } from "../party.mjs";
+import { makeParty, partyActor } from "../party.mjs";
+import { CLUE } from "../adventure/clue.mjs";
+import { STAGE } from "../dashboard/dashboard.mjs";
 import { CUSTOM } from "../pick-math.mjs";
-import { paletteColor } from "../rules/table-store.mjs";
+import { paletteColor, RULES_SETTING } from "../rules/table-store.mjs";
 import { sizeForFont } from "./scale.mjs";
 import { whole } from "../numbers.mjs";
 import { esc } from "../text.mjs";
@@ -41,13 +45,33 @@ export class PartySheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       toggleLock: PartySheet.#onToggleLock,
       addTemporary: PartySheet.#onAddTemporary,
       removeTemporary: PartySheet.#onRemoveTemporary,
+      stepPoint: { handler: onStepPoint, buttons: [0, 2] },
+      openFaction: PartySheet.#onOpenFaction,
+      dropFaction: PartySheet.#onDropFaction,
     },
   });
 
-  static PARTS = { sheet: { template: `modules/${MODULE_ID}/templates/party-sheet.hbs`, scrollable: [""] } };
+  static PARTS = {
+    top: { template: `modules/${MODULE_ID}/templates/party-top.hbs` },
+    sheet: { template: `modules/${MODULE_ID}/templates/party-sheet.hbs`, scrollable: [""] },
+    factions: { template: `modules/${MODULE_ID}/templates/party-factions.hbs`, scrollable: [""] },
+  };
+
+  static TABS = {
+    primary: {
+      initial: "abilities",
+      tabs: [
+        { id: "abilities", label: "SOTS-EXTRAS.Party.Tab.abilities" },
+        { id: "factions", label: "SOTS-EXTRAS.Party.Tab.factions" },
+      ],
+    },
+  };
 
   /** @type {any[]} the heroes whose changes redraw this sheet */
   #followed = [];
+
+  /** The Abilities tab's height while the Factions tab, as tall as its rows, is open; 0 otherwise. */
+  #height = 0;
 
   /** The temporary ability whose Custom group waits for its name. */
   #custom = "";
@@ -59,6 +83,11 @@ export class PartySheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   /** @override */
   get title() {
     return String(this.document.name);
+  }
+
+  /** Whether what shapes the party shows: unlocked, for whoever may change it. */
+  get #shapes() {
+    return this.isEditable && !this.locked;
   }
 
   /** @returns {any[]} */
@@ -124,8 +153,24 @@ export class PartySheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       actor: this.document,
       heroes: heroes.map((h) => ({ id: h.id, name: h.name, img: h.img })),
       groups: heroes.length ? groups.filter((g) => g.rows.length) : [],
-      shapes: this.isEditable && !this.locked,
+      shapes: this.#shapes,
+      factions: factionsContext(heroes, this.#shapes),
     });
+  }
+
+  /** @override */
+  changeTab(tab, group, options) {
+    super.changeTab(tab, group, options);
+    this.#fit();
+  }
+
+  /** Makes the window as tall as the factions while they are open, and as it was when they are not. */
+  #fit() {
+    const factions = this.tabGroups.primary === "factions";
+    if (factions === Boolean(this.#height)) return;
+    const height = this.#height || "auto";
+    this.#height = factions ? Number(this.position.height) || this.element.offsetHeight : 0;
+    this.setPosition({ height });
   }
 
   /** @returns {import("./lists.mjs").Temporary[]} */
@@ -138,6 +183,7 @@ export class PartySheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     await super._onFirstRender(context, options);
     this.element.addEventListener("change", (event) => {
       const input = /** @type {HTMLInputElement} */ (event.target);
+      if (input.dataset.addFaction) return void addFaction(input);
       const id = input.closest("[data-temporary]")?.getAttribute("data-temporary");
       const field = input.dataset.field;
       if (!id || !field) return;
@@ -147,6 +193,21 @@ export class PartySheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       if (field !== "own") void this.#changeTemporary(id, { [field]: input.value });
       else if (input.value.trim()) void this.#changeTemporary(id, { group: input.value.trim() });
     });
+    this.element.addEventListener("dragstart", (event) => {
+      const id = /** @type {HTMLElement} */ (event.target)?.closest?.(".sots-handle")?.closest("[data-faction]")?.getAttribute("data-faction");
+      if (id) event.dataTransfer?.setData("text/plain", JSON.stringify({ type: FACTION_DRAG, id }));
+    });
+  }
+
+  /**
+   * A faction dragged onto another takes its place in the adventure's list.
+   * @override
+   */
+  async _onDrop(event) {
+    const data = /** @type {any} */ (foundry.applications.ux.TextEditor.implementation.getDragEventData(event));
+    if (data?.type !== FACTION_DRAG) return super._onDrop(event);
+    const onto = /** @type {HTMLElement} */ (event.target)?.closest?.("[data-faction]")?.getAttribute("data-faction");
+    if (onto && this.#shapes) await moveFaction(String(data.id), onto);
   }
 
   /**
@@ -169,6 +230,9 @@ export class PartySheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     for (const h of this.#followed) if (!heroes.includes(h)) delete h.apps[this.id];
     for (const h of heroes) h.apps[this.id] = this;
     this.#followed = heroes;
+    // whoever may only look at the party may still open what it shows, and spend their own hero's points
+    for (const el of /** @type {NodeListOf<HTMLButtonElement>} */ (this.element.querySelectorAll(".sots-party-page button"))) el.disabled = false;
+    this.#fit();
   }
 
   /** @override */
@@ -192,6 +256,18 @@ export class PartySheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     if (!this.isEditable || hero.type !== "pc" || hero.pack || hero.isToken) return null;
     await /** @type {any} */ (this.document).system.addActorIds([hero.id]);
     return actor;
+  }
+
+  /** @this {PartySheet} */
+  static async #onOpenFaction(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    const doc = /** @type {any} */ (await foundry.utils.fromUuid(String(target.dataset.uuid)));
+    await doc?.sheet?.render({ force: true });
+  }
+
+  /** @this {PartySheet} */
+  static async #onDropFaction(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    const id = target.closest("[data-faction]")?.getAttribute("data-faction");
+    if (id && this.#shapes) await dropFaction(id);
   }
 
   /** @this {PartySheet} */
@@ -240,4 +316,23 @@ export class PartySheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   static async #onDropHero(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
     if (this.isEditable && !this.locked) await /** @type {any} */ (this.document).system.removeActorId(String(target.dataset.hero));
   }
+}
+
+/** Opens the party that plays on its Factions tab; a world without a Party gets one of its heroes. */
+export async function openFactions() {
+  const sheet = (partyActor() ?? (await makeParty()))?.sheet;
+  if (!sheet) return;
+  if (sheet.rendered) sheet.changeTab("factions", "primary");
+  else sheet.tabGroups.primary = "factions";
+  await sheet.render({ force: true });
+}
+
+/** Follows what the sheet shows beside the party and its heroes: the rules' tables, and the running adventure with its clues and its own list. */
+export function registerPartySheet() {
+  const redraw = foundry.utils.debounce(() => {
+    for (const app of foundry.applications.instances.values()) if (app instanceof PartySheet) void app.render();
+  }, 50);
+  for (const hook of ["createSetting", "updateSetting"]) Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ setting) => void ([RULES_SETTING, STAGE].some((k) => setting.key === `${MODULE_ID}.${k}`) && redraw()));
+  for (const hook of ["createItem", "updateItem", "deleteItem"]) Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ item) => void (item.type === CLUE && redraw()));
+  for (const hook of ["createJournalEntry", "updateJournalEntry", "deleteJournalEntry", "createScene", "updateScene", "deleteScene"]) Hooks.on(/** @type {any} */ (hook), redraw);
 }

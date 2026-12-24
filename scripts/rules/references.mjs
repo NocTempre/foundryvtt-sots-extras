@@ -4,16 +4,13 @@
  * play. They keep nothing: each reads the rules tables and values as they
  * stand and follows an edit or an import. A table joins by saying so in its
  * own file (`reference`: an icon, and whether its rows are lines or bands side
- * by side); values that are no table join through VALUES. One is read off
- * the hero sheets, for the GM. Every one is a
- * toggle in a group of its own in Foundry's scene controls, on every seat.
+ * by side); values that are no table join through VALUES. Every one is a
+ * toggle in a group of its own in Foundry's scene controls, on every seat; the
+ * GM's also opens the Party sheet on where the heroes stand with the factions.
  */
-import { partyHeroes } from "../party.mjs";
 import { HeroWalk, registerHeroWalk, WALK } from "../sheet/hero-walk.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { inTurn } from "../sheet/writes.mjs";
-import { againstHeroes, stepAgainst } from "./against.mjs";
-import { heroRepute } from "../sheet/lifestyle.mjs";
+import { openFactions } from "../sheet/party-sheet.mjs";
 import { bandColumns } from "./bands.mjs";
 import { needs, pageOf, rulesValues } from "./rules.mjs";
 import { columnsOf } from "./table-schema.mjs";
@@ -36,13 +33,10 @@ const VALUES = /** @type {Record<string, {icon: string, parts: Record<string, Re
   },
 });
 
-/** The GM's reference read off the hero sheets: who stands against whom. */
-const AGAINST = "enemies";
-
 const t = words("Reference");
 
 /** Every reference's icon this seat has, by id, in the order the controls list them. */
-const icons = () => ({ ...Object.fromEntries(Object.values(TABLES).flatMap((x) => (x.reference && (!x.reference.gm || game.user?.isGM) ? [[x.id, x.reference.icon]] : []))), ...Object.fromEntries(Object.entries(VALUES).map(([id, v]) => [id, v.icon])), ...(game.user?.isGM ? { [AGAINST]: "fa-people-arrows" } : {}) });
+const icons = () => ({ ...Object.fromEntries(Object.values(TABLES).flatMap((x) => (x.reference && (!x.reference.gm || game.user?.isGM) ? [[x.id, x.reference.icon]] : []))), ...Object.fromEntries(Object.entries(VALUES).map(([id, v]) => [id, v.icon])) });
 
 const panelId = (/** @type {string} */ id) => `sots-extras-reference-${id}`;
 const panel = (/** @type {string} */ id) => /** @type {any} */ (foundry.applications.instances.get(panelId(id)));
@@ -71,15 +65,9 @@ function bandLines(track, rows) {
 /**
  * What a reference shows now; empty while the world holds none of it.
  * @param {string} id
- * @returns {{page: string, none?: string, heads?: string[], rows?: {text: string, prose: boolean, sum?: boolean, spend?: {actor: string, kind: string, entry: string}}[][], bands?: object[], parts?: object[]}}
+ * @returns {{page: string, heads?: string[], rows?: {text: string, prose: boolean}[][], bands?: object[], parts?: object[]}}
  */
 function contentOf(id) {
-  if (id === AGAINST) {
-    const heroes = partyHeroes().map((a) => ({ id: a.id, name: a.name, allegiances: a.getFlag(MODULE_ID, "sheet")?.allegiances, repute: heroRepute(a) }));
-    const lines = againstHeroes(heroes);
-    const cell = (/** @type {string} */ text) => ({ text, prose: false });
-    return { page: "", none: t(`${id}.Empty`), ...(lines.length ? { heads: ["", t(`${id}.Faction`), ...heroes.map((h) => h.name), t(`${id}.All`)], rows: lines.map((l, i) => [cell(l.kind === lines[i - 1]?.kind ? "" : t(`${id}.${l.kind}`)), cell(l.faction), ...l.cells.map((text, h) => ({ ...cell(text), ...(l.entries[h] ? { spend: { actor: heroes[h].id, kind: l.kind, entry: l.entries[h] } } : {}) })), { ...cell(l.all), sum: true }]) } : {}) };
-  }
   const values = VALUES[id];
   if (values) {
     const parts = Object.entries(values.parts).map(([part, lines]) => ({
@@ -104,8 +92,8 @@ function contentOf(id) {
   return rows.length ? { page, heads: columns.map((c) => game.i18n?.localize(`SOTS-EXTRAS.Rules.Table.${id}.${c.key}`) ?? c.key), rows: rows.map((r) => columns.map((c) => ({ text: String(r[c.key] ?? ""), prose: c.type === "text" }))) } : { page };
 }
 
-/** Bands side by side, rows with prose in them, and a column for each of several heroes open wider; a prose column no row fills is not shown and takes no room. */
-const wide = (/** @type {string} */ id) => TABLES[id]?.reference?.layout === "bands" || Boolean(contentOf(id).rows?.[0]?.some((c, _i, row) => c.prose || row.length > 4));
+/** Bands side by side, rows with prose in them open wider; a prose column no row fills is not shown and takes no room. */
+const wide = (/** @type {string} */ id) => TABLES[id]?.reference?.layout === "bands" || Boolean(contentOf(id).rows?.[0]?.some((c) => c.prose));
 
 /**
  * A panel the scene controls keep a toggle for.
@@ -135,25 +123,7 @@ class ReferenceApp extends Toggled(HandlebarsApplicationMixin(ApplicationV2)) {
     classes: ["sots-extras", "sots-frame", "sots-reference"],
     window: { resizable: true, minimizable: true },
     position: { height: "auto" },
-    actions: { spend: { handler: ReferenceApp.#onSpend, buttons: [0, 2] } },
   });
-
-  /**
-   * The GM spends a point against a hero; a right-click gives it back.
-   * @param {PointerEvent} event
-   * @param {HTMLElement} target
-   */
-  static async #onSpend(event, target) {
-    event.preventDefault();
-    const { actor: id = "", kind, entry = "" } = target.dataset;
-    const actor = /** @type {any} */ (game.actors?.get(id));
-    if (!actor || !game.user?.isGM) return;
-    await inTurn(actor, () => {
-      const sheet = actor.getFlag(MODULE_ID, "sheet") ?? {};
-      const change = stepAgainst(sheet, /** @type {import("./against.mjs").Line["kind"]} */ (kind), entry, event.button === 2 ? 1 : -1, heroRepute(actor));
-      return change ? actor.setFlag(MODULE_ID, "sheet", change) : undefined;
-    });
-  }
 
   static PARTS = { main: { template: `modules/${MODULE_ID}/templates/reference.hbs` } };
 
@@ -190,18 +160,17 @@ function syncGroup() {
  * @param {any} controls
  */
 function group(controls) {
-  const tools = Object.fromEntries(Object.entries(icons()).map(([id, icon], order) => [id, {
+  const tools = /** @type {Record<string, any>} */ (Object.fromEntries(Object.entries(icons()).map(([id, icon], order) => [id, {
     name: id, title: `SOTS-EXTRAS.Reference.${id}.Title`, icon: `fa-solid ${icon}`, order, toggle: true, active: Boolean(panel(id)?.rendered),
     onChange: (/** @type {Event} */ _event, /** @type {boolean} */ active) => void (active ? (id === WALK ? new Walk() : new ReferenceApp(id)).render({ force: true }) : panel(id)?.close()),
-  }]));
+  }])));
+  if (game.user?.isGM) tools.factions = { name: "factions", title: "SOTS-EXTRAS.Party.Factions.Tool", icon: "fa-solid fa-people-arrows", order: Object.keys(tools).length, button: true, onChange: () => void openFactions() };
   controls[GROUP] = { name: GROUP, title: "SOTS-EXTRAS.Reference.Title", icon: "fa-solid fa-table-list", order: 100, visible: true, tools };
 }
 
 export function registerReferences() {
   registerHeroWalk();
   Hooks.on("getSceneControlButtons", group);
-  // the one panel read off the heroes follows their sheets
-  for (const hook of ["createActor", "updateActor", "deleteActor"]) Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ actor) => void (["pc", "party"].includes(actor.type) && panel(AGAINST)?.render()));
   for (const hook of ["createSetting", "updateSetting"]) {
     Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ setting) => {
       if (setting.key === `${MODULE_ID}.${RULES_SETTING}` && ui.controls) void /** @type {any} */ (ui.controls).render({ reset: true });

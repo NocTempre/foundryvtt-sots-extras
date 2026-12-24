@@ -19,6 +19,19 @@ covers is shaded. Press a hero's name or their pips to open their sheets.
 With several Party actors, **The party that plays** in the module's settings
 says which one counts.
 
+## See where the heroes stand
+
+Each row is a faction (SotS p. 366). The GM sees the running adventure's first:
+those its clues link to, until the GM adds, moves or takes out one.
+
+1. Open the **Actors** sidebar tab. Press **Example party**. Open the **Factions** tab.
+2. Press **Example hero: Ally with Example guild, 2 of 2 left**.
+
+   ![](shots/party-factions.png)
+
+A right-click gives the point back. Players spend their own hero's Allies and
+Favors, the GM any point. The **Quick references** controls open this tab too.
+
 ## Add an ability for one adventure
 
 The heroes may need something together that none of them knows, such as sailing a

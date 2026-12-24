@@ -1,0 +1,13 @@
+<div class="sots-party-top">
+  {{#if shapes}}
+  <div class="sots-party-shape">
+    <button type="button" data-action="portrait" aria-label="{{localize 'SOTS-EXTRAS.Party.Picture'}}" data-tooltip><img src="{{actor.img}}" alt=""></button>
+    <label>{{localize "SOTS-EXTRAS.Party.Called"}}<input type="text" name="name" value="{{actor.name}}"></label>
+  </div>
+  {{/if}}
+  <div class="sots-tabbar">
+    <nav class="sheet-tabs tabs sots-tabs" aria-roledescription="{{localize 'SHEETS.FormNavLabel'}}">
+      {{#each tabs}}<a class="{{cssClass}}" data-action="tab" data-group="{{group}}" data-tab="{{id}}">{{localize label}}</a>{{/each}}
+    </nav>
+  </div>
+</div>

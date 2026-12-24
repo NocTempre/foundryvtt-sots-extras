@@ -11,7 +11,33 @@
       "Picture": "Change the party's picture",
       "Out": "Take {name} out of the party",
       "Left": "{name}: {ability}, {n} of {of} left",
-      "Empty": "Drop heroes from the Actors tab here."
+      "Empty": "Drop heroes from the Actors tab here.",
+      "Tab": {
+        "abilities": "Abilities",
+        "factions": "Factions"
+      },
+      "Factions": {
+        "In": "In {adventure}",
+        "World": "Elsewhere in the world",
+        "Repute": "Repute",
+        "HighLow": "High and low Repute",
+        "ally": "Ally",
+        "enemy": "Enemy",
+        "favor": "Favor",
+        "grudge": "Grudge",
+        "high": "High Repute",
+        "low": "Low Repute",
+        "Points": "{name}: {kind} with {faction}, {n} of {of} left",
+        "ReputePoints": "{name}: {kind}, {n} of {of} left",
+        "Spend": "Click to spend a point; right-click to give it back",
+        "SpendOnce": "Click to use one up",
+        "Open": "Open the page on {name}",
+        "Add": "Add a faction",
+        "OutOf": "Take {name} out of this adventure",
+        "Reorder": "Drag to reorder",
+        "Tool": "Factions and the heroes",
+        "None": "No factions here yet. Import a book that lists them, or type them in the rules values."
+      }
     }
   }
 }

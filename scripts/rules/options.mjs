@@ -153,8 +153,8 @@ export function registerOptions() {
         onChange: () => {
           Hooks.callAll(/** @type {any} */ (OPTION_HOOK), key);
           redrawCards();
-          // and the open sheets, and the walk through making a hero, show the abilities it leaves
-          for (const app of /** @type {any} */ (foundry).applications.instances.values()) if ((app.document ?? app.hero)?.type === "pc" || app.document?.type === "party") void app.render();
+          // and the open sheets, and the walk through making a hero, show the abilities it leaves; a foe's, the villain's mark
+          for (const app of /** @type {any} */ (foundry).applications.instances.values()) if (["pc", "npc", "party"].includes((app.document ?? app.hero)?.type)) void app.render();
         },
       }));
     }

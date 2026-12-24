@@ -12,8 +12,6 @@ Foundry shows its scene controls while a scene is open.
 
    ![](shots/quick-reference.png)
 
-*A reference showing three rows typed by hand.*
-
 When the GM changes a row, every open window changes too. **Nothing here yet**
 means the table has no rows: import them, or
 [type them in](rules-values.md#type-in-a-table).

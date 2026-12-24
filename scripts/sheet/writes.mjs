@@ -83,6 +83,9 @@ export function saidOnly(document, form, data) {
   return foundry.utils.expandObject(Object.fromEntries(said));
 }
 
+/** Whether what a sheet shows was deleted; a compendium's own is asked for no lookup, which finds only what is loaded. */
+const isGone = (/** @type {any} */ document) => Boolean(document?.uuid && !document.pack && !foundry.utils.fromUuidSync(document.uuid, { strict: false }));
+
 /**
  * A sheet that redraws while someone types puts the text back, with the
  * cursor, and saves it when they leave the field. Foundry keeps only the focus.
@@ -102,8 +105,8 @@ export const KeepsTyping = (Base) =>
         this.#typing = event.target;
       }, true);
       this.element.addEventListener("change", (/** @type {Event} */ event) => {
-        // the browser calls a field taken away changed: half a number, or an emptied box as 0, is not to be saved
-        if (event.target === this.#leaving) event.stopImmediatePropagation();
+        // the browser calls a field taken away changed: half a number, or an emptied box as 0, is not to be saved; nor is anything to what was deleted
+        if (event.target === this.#leaving || isGone(this.document)) event.stopImmediatePropagation();
         else this.#typing = null;
       }, true);
     }

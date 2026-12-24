@@ -1,166 +1,78 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { clueHead, foesByScene, typedScenes } from "../scripts/importer/clues.mjs";
+import { typedScenes } from "../scripts/importer/clues.mjs";
+import { runOp } from "../scripts/importer/register.mjs";
 
 const ABILITIES = [
   { key: "charm", name: "Charm", group: "Social" },
   { key: "taunt", name: "Taunt", group: "Social" },
-  { key: "citys-secrets", name: "City’s Secrets", group: "Thief" },
+  { key: "citys-secrets", name: "City\u2019s Secrets", group: "Thief" },
   { key: "laws", name: "Laws & Traditions", group: "Sentinel" },
   { key: "know", name: "Know Monstrosities", group: "Warrior" },
-  { key: "know-x", name: "Know", group: "Warrior" },
 ];
-const PATTERNS = { scene: "^Scene (\\d+)", general: "General Lead(?: \\([^)]*\\))?", core: "\\[core\\]", ally: "Ally", follow: "»", any: "Any (\\w+) ability" };
+/** @typedef {import("../scripts/importer/clues.mjs").Row} Row */
+/** @typedef {[level: number, text: string, row?: Partial<Row>, bullet?: boolean]} Line */
 
-test("a clue's head names who finds it", () => {
-  assert.deepEqual(clueHead("Charm or Ally: Bakers [core]: The bread is warm.", ABILITIES, PATTERNS), { abilities: ["charm"], allegiances: ["Bakers"], general: false, core: true, together: false, text: "The bread is warm." });
-  // the longest name wins, a dropped possessive and "and" still match
-  assert.deepEqual(clueHead("Know Monstrosities, City Secrets, or Laws and Traditions: Owls.", ABILITIES, PATTERNS)?.abilities, ["know", "citys-secrets", "laws"]);
-  assert.deepEqual(clueHead("Any Social ability: Gossip.", ABILITIES, PATTERNS)?.abilities, ["charm", "taunt"]);
-  assert.equal(clueHead("Taunt (only if asked): A name.", ABILITIES, PATTERNS)?.note, "only if asked");
-  assert.deepEqual(clueHead("General Lead (anyone) [core]: Mud on the stairs.", ABILITIES, PATTERNS), { abilities: [], allegiances: [], general: true, core: true, together: false, text: "Mud on the stairs." });
-  // the book's notes for the GM come apart from what players may see
-  assert.deepEqual(clueHead("Taunt: He blinks [he lies]. Twice [see p. 3].", ABILITIES, PATTERNS), { abilities: ["taunt"], allegiances: [], general: false, core: false, together: false, text: "He blinks. Twice.", gm: "he lies; see p. 3" });
-  assert.equal(clueHead("Charm and Taunt [core]: Both at once.", ABILITIES, PATTERNS)?.together, true);
-  assert.equal(clueHead("Charming people always smile.", ABILITIES, PATTERNS), null);
-  assert.equal(clueHead("Flight: the beast flies.", ABILITIES, PATTERNS), null);
-});
-
-test("scenes gather clues by section, follow-ups under their clue", () => {
-  const scenes = typedScenes(
-    [
-      { level: 1, text: "Before" },
-      { level: 0, text: "Charm: not in a scene.", bullet: "•" },
-      { level: 1, text: "Scene 1: The Bakery" },
-      { level: 2, text: "Clues" },
-      { level: 0, text: "Some prose." },
-      { level: 0, text: "Charm [core]: The baker lies.", bullet: "•" },
-      { level: 3, text: "A sidebar" },
-      { level: 2, text: "Ogre, a Brute" },
-      { level: 0, text: "Taunt: He shouts.", bullet: "»" },
-      { level: 2, text: "Empty" },
-      { level: 1, text: "Scene 2: The Mill" },
-      { level: 0, text: "General Lead: Flour.", bullet: "•" },
-      { level: 1, text: "Afterword" },
-      { level: 0, text: "Charm: after the scenes.", bullet: "•" },
-    ],
+/**
+ * The scenes of a made-up adventure, a line each, with the row that stands at it.
+ * @param {Line[]} lines
+ */
+const read = (lines) =>
+  typedScenes(
+    lines.map(([level, text, , bullet], i) => ({ level, text, page: 1, x: 50, y: i * 20, ...(bullet ? { bullet: "\u2022" } : {}) })),
+    lines.flatMap(([, , row], i) => (row ? [/** @type {Row} */ ({ key: `row${i}`, page: 1, x: 50, y: i * 20, ...row })] : [])),
+    (_row, own) => (op) => runOp(op, [], undefined, own),
     ABILITIES,
-    PATTERNS,
-    ["Ogre"],
   );
-  assert.deepEqual(scenes.map((s) => [s.n, s.sections.map((x) => x.title)]), [[1, ["Clues"]], [2, ["Scene 2: The Mill"]]]);
-  const [lies, shouts] = scenes[0].sections[0].clues;
-  assert.equal(lies.core, true);
-  assert.equal(shouts.after, lies.id);
-  assert.equal(scenes[1].sections[0].clues[0].general, true);
-  // a book with one bullet for every clue has no follow-ups
-  const plain = { ...PATTERNS, follow: undefined };
-  const even = typedScenes([{ level: 1, text: "Scene 1: X" }, { level: 0, text: "Charm [core]: One.", bullet: "•" }, { level: 0, text: "Taunt: Two.", bullet: "•" }], ABILITIES, plain);
-  assert.deepEqual(even[0].sections[0].clues.map((c) => c.after), [undefined, undefined]);
-  // an id comes from the clue itself, so text read better elsewhere does not move it
-  assert.match(lies.id, /^s1-[0-9a-z]+$/);
-  const again = typedScenes([{ level: 1, text: "Scene 1: X" }, { level: 0, text: "Prose that the reader now catches." }, { level: 0, text: "Charm [core]: The baker lies.", bullet: "\u2022" }], ABILITIES, PATTERNS);
-  assert.equal(again[0].sections[0].clues[0].id, lies.id);
+/** @type {(op: "text"|"name"|"flag"|"pick", word?: import("../scripts/importer/register.mjs").Words, key?: string) => import("../scripts/importer/register.mjs").Op} */
+const at = (op, word, key) => ({ op, ...(word === undefined ? {} : { word }), ...(key ? { key } : {}) });
+/** @type {Line} */
+const SCENE = [1, "Part 1: The Bakery", { is: "scene", n: 1 }];
+const clueOf = (/** @type {string} */ text, /** @type {Partial<Row>} */ row) => read([SCENE, [0, text, { is: "clue", ...row }, true]])[0].sections[0].clues[0];
+
+test("who finds a clue is matched whole with an ability, a group or else an Allegiance", () => {
+  const found = clueOf("Charm or Ally: Bakers' Guild, and City Secrets [core]: Warm bread.", { finders: [at("name", 0), at("name", [3, 4]), at("name", [6, 7])], core: at("flag", 8), text: at("text", [9, -1]) });
+  assert.deepEqual([found.abilities, found.allegiances, found.core, found.text], [["charm", "citys-secrets"], ["Bakers' Guild"], true, "Warm bread."]);
+  assert.deepEqual(clueOf("Any Social ability: Gossip.", { finders: [at("name", 1)], text: at("text", 3) }).abilities, ["charm", "taunt"]);
+  assert.deepEqual(clueOf("Laws and Traditions: Owls.", { finders: [at("name", [0, 2])], text: at("text", 3) }).abilities, ["laws"]);
+  // a name the sheet has another word for is picked by the sheet's key, and only where something is printed
+  assert.deepEqual(clueOf("Old Tales: Owls.", { finders: [at("pick", [0, 1], "know"), at("pick", 30, "charm")], text: at("text", 2) }).abilities, ["know"]);
+  assert.equal(clueOf("Know: Owls.", { finders: [at("name", 0)], text: at("text", 1) }).abilities.length, 0);
 });
 
-test("a scene brings the foes printed within its pages", () => {
-  const scenes = [
-    { n: 1, title: "", from: 5, sections: [] },
-    { n: 2, title: "", from: 8, sections: [] },
-  ];
-  const foes = [
-    { id: "early", page: 3, name: "Hag" },
-    { id: "ogre", page: 6, name: "Ogre" },
-    { id: "troll", page: 9, name: "Troll" },
-    { id: "last", page: 12, name: "Imp" },
-  ];
-  // the hag's statblock is printed before the scenes, and Scene 2 keeps naming her
-  const hag = "The Hag waits. The Hag smiles. The Hag sings. The Hag laughs. The Hag leaves.";
-  const blocks = [
-    { level: 1, text: "Scene 1: A" },
-    { level: 0, text: "The Hag is gone [the Hag, the Hag, the Hag, the Hag]." },
-    // clues that speak of her do not bring her
-    { level: 0, text: `Charm: ${hag}`, bullet: "\u2022" },
-    { level: 1, text: "Scene 2: B" },
-    { level: 0, text: hag },
-  ];
-  assert.deepEqual(foesByScene(scenes, foes, 12, blocks, /^Scene (\d+)/), { 1: ["ogre"], 2: ["early", "troll", "last"] });
+test("a note loses its brackets, and one left out of the text leaves the comma after it", () => {
+  const clue = clueOf("Taunt (only if asked): He blinks [he lies], twice [see p. 3].", { finders: [at("name", 0)], note: at("text", [1, 3]), text: at("text", [[4, 5], [8, 8]]), gm: [at("text", [6, 7]), at("text", [9, 11])] });
+  assert.deepEqual([clue.note, clue.text, clue.gm], ["only if asked", "He blinks, twice", "he lies; see p. 3"]);
 });
 
-test("a scene's revelation is the first paragraph under the heading the book gives it", () => {
-  const scenes = typedScenes(
-    [
-      { level: 1, text: "Scene 1: The Bakery" },
-      { level: 2, text: "Reveals?" },
-      { level: 0, text: "The bread is stale." },
-      { level: 0, text: "A second paragraph." },
-      { level: 0, text: "Charm: The baker lies.", bullet: "\u2022" },
-      { level: 1, text: "Scene 2: The Mill" },
-      { level: 0, text: "Charm: Flour.", bullet: "\u2022" },
-    ],
-    ABILITIES,
-    { ...PATTERNS, revelation: "Reveals\\?" },
-  );
-  assert.equal(scenes[0].revelation, "The bread is stale.");
-  assert.equal(scenes[1].revelation, undefined);
-});
-
-test("a core tag in brackets is not read as a condition", () => {
-  const patterns = { ...PATTERNS, core: "\\(core lead(?:,\\s*([^)]*))?\\)" };
-  const read = (line) => { const c = clueHead(line, ABILITIES, patterns); return [c?.core, c?.note]; };
-  assert.deepEqual(read("Charm (core lead): Bread."), [true, undefined]);
-  assert.deepEqual(read("Charm (core lead, at night): Bread."), [true, "at night"]);
-  assert.deepEqual(read("Charm (at night): Bread."), [false, "at night"]);
-  assert.deepEqual(clueHead("Charm or Ally: Bakers (core lead): Bread.", ABILITIES, patterns)?.allegiances, ["Bakers"]);
-});
-
-test("the rooms a scene goes round are places, past a map's headings and up to a statblock", () => {
-  const scenes = typedScenes(
-    [
-      { level: 1, text: "Scene 1: The Mill" },
-      { level: 2, text: "1.2 Look Round" },
-      { level: 0, text: "Top down." },
-      { level: 0, text: "Loft: Dusty." },
-      { level: 0, text: "Charm: Flour.", bullet: "\u2022" },
-      { level: 2, text: "A Map" },
-      { level: 0, text: "KEY 1. Sack" },
-      { level: 0, text: "Charm: More flour.", bullet: "\u2022" },
-      { level: 0, text: "Grinding Room: Loud." },
-      { level: 0, text: "And hot." },
-      { level: 2, text: "1.3 Leave by Montage" },
-      { level: 0, text: "Yard: Not a room." },
-    ],
-    ABILITIES,
-    { ...PATTERNS, places: { within: "^1\\.2 ", next: "^\\d+\\.\\d", name: "^(\\p{Lu}[\\p{L}-]+(?: \\p{Lu}\\p{L}+)?): " } },
-  );
-  assert.deepEqual(scenes[0].sections.map((x) => [x.title, x.place ?? false, x.note, x.clues.length]), [
-    ["1.2 Look Round", false, "Top down.", 0],
-    ["Loft", true, "Dusty.", 2],
-    ["Grinding Room", true, "Loud.\n\nAnd hot.", 0],
-    ["1.3 Leave by Montage", false, "Yard: Not a room.", 0],
+test("a scene has the beats that say something, with their clues, notes and rooms", () => {
+  const clue = (/** @type {Partial<Row>} */ more = {}) => /** @type {Partial<Row>} */ ({ is: "clue", finders: [at("name", 0)], text: at("text", [1, -1]), ...more });
+  const [bakery, mill] = read([
+    [1, "Before"], [0, "Not in a scene."],
+    [1, "Part 1: The Bakery", { is: "scene", n: 1, key: "s1", outs: ["s2"] }],
+    [2, "1.1 Clues", { is: "beat", key: "b1" }], [0, "Some prose."], [0, "Charm: The baker lies.", clue({ key: "c1", id: "old-1", to: ["s2", "b4"] }), true],
+    [3, "A sidebar", { is: "skip" }], [0, "Not the beat's."], [0, "Taunt: He shouts.", clue({ key: "c2", after: "c1" }), true],
+    [2, "Empty", { is: "beat" }],
+    [0, "Loft: Dusty.", { is: "beat", place: true, name: at("name", 0), note: at("text", [1, -1]) }], [0, "And hot."],
+    [2, "Reveals?", { is: "beat" }], [0, "The bread is stale.", { is: "reveal" }],
+    [2, "By cart", { is: "beat", key: "b4", montage: true }], [0, "Bumpy."],
+    [1, "Part 2: The Mill", { is: "scene", n: 2, key: "s2", kind: at("text", [2, -1]) }], [0, "Flour."],
+    [1, "Afterword", { is: "end" }], [0, "Nobody's note."],
   ]);
-  assert.deepEqual(scenes[0].sections.map((x) => x.montage ?? false), [false, false, false, true]);
+  assert.deepEqual(bakery.sections.map(({ clues, ...x }) => ({ ...x, clues: clues.length })), [
+    { title: "1.1 Clues", note: "Some prose.", clues: 2 },
+    { title: "Loft", place: true, note: "Dusty.\n\nAnd hot.", clues: 0 },
+    { title: "By cart", montage: true, note: "Bumpy.", clues: 0 },
+  ]);
+  const [lies, shouts] = bakery.sections[0].clues;
+  // an older release's id is kept; a new clue goes by its row's key
+  assert.deepEqual([lies.id, shouts.id, shouts.after], ["old-1", "c2", "old-1"]);
+  assert.deepEqual([lies.scenes, lies.beats, shouts.scenes], [[2], ["b3"], undefined]);
+  assert.deepEqual([bakery.revelation, bakery.ins, bakery.outs, bakery.leads], ["The bread is stale.", [], [2], true]);
+  assert.deepEqual([mill.leads, mill.kind, mill.sections.map((x) => x.note)], [false, "The Mill", ["Flour."]]);
 });
 
-test("a clue leads where its GM note says: another scene, or a beat of its own", () => {
-  const read = (/** @type {string|undefined} */ path) =>
-    typedScenes(
-      [
-        { level: 1, text: "Scene 1: The Bakery" },
-        { level: 2, text: "1.1 The Oven" },
-        { level: 0, text: "Charm: Flour. [This is a path to Scene 2, p. 4; see p. 9]", bullet: "•" },
-        { level: 0, text: "Taunt: Ash. [Another path to Scene 1.3, p. 2]", bullet: "•" },
-        { level: 0, text: "Charm: Crumbs. [Remember this in Scene 2]", bullet: "•" },
-        { level: 0, text: "Charm: Salt. [This is a path to Scene 9]", bullet: "•" },
-        { level: 2, text: "1.3 The Cellar" },
-        { level: 0, text: "Dark." },
-        { level: 1, text: "Scene 2: The Mill" },
-        { level: 0, text: "Charm: Grain.", bullet: "•" },
-      ],
-      ABILITIES,
-      { ...PATTERNS, path },
-    )[0].sections[0].clues.map((c) => [c.scenes, c.beats]);
-  // a scene only mentioned, or one the book does not have, is no link
-  assert.deepEqual(read("path to Scene (\\d+)(?:\\.(\\d+))?"), [[[2], undefined], [undefined, ["b2"]], [undefined, undefined], [undefined, undefined]]);
-  assert.deepEqual(read(undefined), Array(4).fill([undefined, undefined]));
+test("the foes a beat prints fight together, and a scene's others in a fight of its own", () => {
+  const [scene] = read([[1, "Part 1", { is: "scene", n: 1, foes: ["foe9"] }], [2, "Hall", { is: "beat" }], [2, "Ogre", { is: "foe", foe: "foe1" }], [0, "Not the beat's."], [2, "Rats", { is: "foe", foe: "foe2" }]]);
+  assert.deepEqual(scene.fights, [{ title: "Hall", foes: ["foe1", "foe2"] }, { title: "Part 1", foes: ["foe9"] }]);
 });

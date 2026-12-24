@@ -203,6 +203,35 @@ export function sumOf(c, r, turn) {
   return { parts, held, special, point, spend, extra, own: spend - extra, meet, need: meet - adds };
 }
 
+/** Whose test it is, on the roll's card. */
+const labelFor = (/** @type {Contest} */ c) => t(c.kind === "race" ? "Race" : "Chase");
+
+/** What is left of a boost, as a line of the roll; none where none of it goes. */
+const extraLine = (/** @type {number} */ extra) => (extra ? [{ key: "pursuitExtra", n: -extra, text: t("Part.extra", { n: signed(-extra) }) }] : []);
+
+/** A hero's test, on its own card; the player's client tells the GM's how it went. */
+async function rollHero(/** @type {any} */ actor, /** @type {Row} */ r, /** @type {ReturnType<typeof sumOf>} */ sum, /** @type {string} */ label) {
+  const item = abilityOf(actor, r.key);
+  if (!item) {
+    void ui.notifications?.warn(t("NoAbility", { name: r.name, ability: abilityName(r.key) }), { console: false });
+    return;
+  }
+  rolled.set(item.uuid, r.id);
+  await followTest(item, r.difficulty, { kind: KIND, row: r.id, extra: sum.extra }, { on: { label, rows: [...sum.parts, ...extraLine(sum.extra)] }, typed: { spend: String(sum.own), ...(sum.point ? { point: `${sum.point.id}:1` } : {}) } });
+}
+
+/** A foe's test, with the special picked for it, which is then paid for and used. */
+async function rollFoe(/** @type {any} */ actor, /** @type {Row} */ r, /** @type {ReturnType<typeof sumOf>} */ sum, /** @type {string} */ label) {
+  const { special } = sum;
+  const rows = [...extraLine(sum.extra), ...(special ? [{ key: "pursuitSpecial", n: -special.n, text: `${special.name} ${signed(special.n)}`, uuid: special.uuid }] : [])];
+  const total = await rollFoeTest({ actor, name: abilityName(r.key), ability: r.key, difficulty: sum.meet, on: { label, rows }, flags: { [KIND]: r.id }, typed: { pool: poolOf(actor, r.key)?.id ?? "", spend: String(sum.own) } });
+  if (total === null) return;
+  const paid = special?.cost ? await payPool(actor, special.poolId, special.cost) : [];
+  const used = special ? actor.items.get(special.id) : null;
+  if (usesOf(used)) await useUp(used);
+  await count(r.id, total - sum.meet, { extra: sum.extra }, paid);
+}
+
 /**
  * Rolls for whoever is up, with what is meant to be spent.
  * @param {string} id
@@ -213,26 +242,8 @@ export async function rollFor(id, turn) {
   const r = c?.rows.find((x) => x.id === id);
   const actor = r ? actorOf(r) : null;
   if (!c || !r || !actor?.isOwner || c.up !== id) return;
-  const sum = sumOf(c, r, turn);
-  const extra = sum.extra ? [{ key: "pursuitExtra", n: -sum.extra, text: t("Part.extra", { n: signed(-sum.extra) }) }] : [];
-  if (actor.type === "pc") {
-    const item = abilityOf(actor, r.key);
-    if (!item) {
-      void ui.notifications?.warn(t("NoAbility", { name: r.name, ability: abilityName(r.key) }), { console: false });
-      return;
-    }
-    rolled.set(item.uuid, id);
-    await followTest(item, r.difficulty, { kind: KIND, row: id, extra: sum.extra }, { on: { label: t(c.kind === "race" ? "Race" : "Chase"), rows: [...sum.parts, ...extra] }, typed: { spend: String(sum.own), ...(sum.point ? { point: `${sum.point.id}:1` } : {}) } });
-    return;
-  }
-  if (!game.user?.isGM) return;
-  const helps = [...extra, ...(sum.special ? [{ key: "pursuitSpecial", n: -sum.special.n, text: `${sum.special.name} ${signed(sum.special.n)}`, uuid: sum.special.uuid }] : [])];
-  const total = await rollFoeTest({ actor, name: abilityName(r.key), ability: r.key, difficulty: sum.meet, on: { label: t(c.kind === "race" ? "Race" : "Chase"), rows: helps }, flags: { [KIND]: id }, typed: { pool: poolOf(actor, r.key)?.id ?? "", spend: String(sum.own) } });
-  if (total === null) return;
-  const special = sum.special?.cost ? await payPool(actor, sum.special.poolId, sum.special.cost) : [];
-  const used = sum.special ? actor.items.get(sum.special.id) : null;
-  if (usesOf(used)) await useUp(used);
-  await count(id, total - sum.meet, { extra: sum.extra }, special);
+  if (actor.type === "pc") await rollHero(actor, r, sumOf(c, r, turn), labelFor(c));
+  else if (game.user?.isGM) await rollFoe(actor, r, sumOf(c, r, turn), labelFor(c));
 }
 
 /** @type {Map<string, string>} the abilities this seat rolls for it, by uuid, each with the row it is for */
@@ -280,6 +291,49 @@ async function giveExtra(id, key, n) {
   return true;
 }
 
+/** @typedef {{r: Row, n: number, changes: import("./undo.mjs").Change[]}} Paid what a test took of someone */
+
+/** Between two pools, points come back to the other side before anyone's is looked at. */
+async function comesBack(/** @type {Contest} */ now, /** @type {string} */ id) {
+  const side = now.rows.find((r) => r.id === id)?.side ?? "a";
+  const holder = givesBack(now, side) ? poolHolder(now, now.back.to) : null;
+  if (!holder) return;
+  const actor = actorOf(holder);
+  const { n, changes } = await refill(actor, now.back.n);
+  if (n) await tell(actor, `<p>${esc(t("GotBack", { name: holder.name, n, pool: malusOf(actor)?.name ?? "" }))}</p>`, { changes, gm: playersSee("malus") ? "" : holder.name });
+}
+
+/** The side whose pool has run dry, or "". */
+const dryOf = (/** @type {Contest} */ c) => (isPooled(c) ? (/** @type {const} */ (["a", "b"])).find((side) => {
+  const r = poolHolder(c, side);
+  return r && int(malusOf(actorOf(r))?.value) <= 0;
+}) ?? "" : "");
+
+/** A point from one who goes along: of a boost first, else of their ability or their pool. */
+async function pointFrom(/** @type {Row} */ r, /** @type {boolean} */ lent) {
+  if (lent) return [extraChange(r, 1)];
+  const actor = actorOf(r);
+  const item = abilityOf(actor, r.key);
+  if (item) return change(item, { "system.pool": int(item.system.pool) - 1 });
+  const pool = poolOf(actor, r.key);
+  return pool ? payPool(actor, String(pool.id), 1) : [];
+}
+
+/** What a test took of the one who rolled it: of a boost, and for a special. */
+function leadPaid(/** @type {Row|undefined} */ lead, /** @type {number} */ extra, /** @type {import("./undo.mjs").Change[]} */ special) {
+  if (!lead) return [];
+  const off = Math.min(extra, lead.extra);
+  return [...(off > 0 ? [{ r: lead, n: off, changes: [extraChange(lead, off)] }] : []), ...special.map((c) => ({ r: lead, n: Number(c.was) - Number(c.now), changes: [c] }))];
+}
+
+/** Says what a test took: the heroes' line is for everyone, a foe's for those who may see its points. */
+async function sayPaid(/** @type {Paid[]} */ paid) {
+  for (const foes of [false, true]) {
+    const on = paid.filter(({ r }) => boosted(r) === foes);
+    if (on.length) await tell(actorOf(on[0].r), `<p>${esc(t("Paid", { names: on.map(({ r, n }) => `${r.name} (${n})`).join(", ") }))}</p>`, { changes: on.flatMap((x) => x.changes), gm: foes && !playersSee("malus") ? on[0].r.name : "" });
+  }
+}
+
 /**
  * Writes a test down, and takes a point from each who goes along and has one,
  * with an Undo for those and for what the test took of a boost.
@@ -293,41 +347,19 @@ async function count(id, by, more, special = []) {
   if (now?.up !== id) return;
   const along = crewOf(now, id).filter((r) => r.id !== id && pays(r));
   const fromExtra = new Set(along.filter((r) => r.extra > 0).map((r) => r.id));
-  const side = now.rows.find((r) => r.id === id)?.side ?? "a";
-  // between two pools, points come back before anyone's is looked at
-  const back = givesBack(now, side) ? poolHolder(now, now.back.to) : null;
-  const up = back ? await refill(actorOf(back), now.back.n) : null;
-  if (back && up?.n) await tell(actorOf(back), `<p>${esc(t("GotBack", { name: back.name, n: up.n, pool: malusOf(actorOf(back))?.name ?? "" }))}</p>`, { changes: up.changes, gm: playersSee("malus") ? "" : back.name });
-  const dry = isPooled(now) ? (/** @type {const} */ (["a", "b"]).find((s) => {
-    const r = poolHolder(now, s);
-    return r && int(malusOf(actorOf(r))?.value) <= 0;
-  }) ?? "") : "";
+  await comesBack(now, id);
+  const dry = dryOf(now);
   await save((c) => {
     const next = tested(c, id, by, { ...more, dry });
     return next === c ? c : { ...next, rows: next.rows.map((r) => (fromExtra.has(r.id) ? { ...r, extra: Math.max(0, r.extra - 1) } : r)) };
   });
-  /** @type {{r: Row, n: number, changes: import("./undo.mjs").Change[]}[]} */
-  const paid = [];
-  const lead = now.rows.find((r) => r.id === id);
-  const off = Math.min(int(more.extra), lead?.extra ?? 0);
-  if (lead && off > 0) paid.push({ r: lead, n: off, changes: [extraChange(lead, off)] });
-  if (lead) for (const c of special) paid.push({ r: lead, n: Number(c.was) - Number(c.now), changes: [c] });
+  /** @type {Paid[]} */
+  const paid = leadPaid(now.rows.find((r) => r.id === id), int(more.extra), special);
   for (const r of along) {
-    const actor = actorOf(r);
-    const item = abilityOf(actor, r.key);
-    const payPoint = async () => {
-      if (fromExtra.has(r.id)) return [extraChange(r, 1)];
-      if (item) return await change(item, { "system.pool": int(item.system.pool) - 1 });
-      return poolOf(actor, r.key) ? await payPool(actor, String(poolOf(actor, r.key)?.id), 1) : [];
-    };
-    const changes = await payPoint();
+    const changes = await pointFrom(r, fromExtra.has(r.id));
     if (changes.length) paid.push({ r, n: 1, changes });
   }
-  // the heroes' line is for everyone, a foe's for those who may see its points
-  for (const foes of [false, true]) {
-    const on = paid.filter(({ r }) => boosted(r) === foes);
-    if (on.length) await tell(actorOf(on[0].r), `<p>${esc(t("Paid", { names: on.map(({ r, n }) => `${r.name} (${n})`).join(", ") }))}</p>`, { changes: on.flatMap((x) => x.changes), gm: foes && !playersSee("malus") ? on[0].r.name : "" });
-  }
+  await sayPaid(paid);
 }
 
 /** The fewest of a foe's own points that buy a point of an ability, and how many they buy; null if it has too few. */
@@ -367,6 +399,15 @@ export async function convert(id, n) {
 /** Someone who goes along is left behind, or abandoned to those who pursue: by the one they went with. */
 export const leaveBehind = (/** @type {string} */ id) => relay(KIND, { do: "leave", row: id });
 
+/** What someone rolled in the chat: with which ability, or as an attack; null where it is not theirs. */
+function rolledBy(/** @type {any} */ message, /** @type {any} */ actor) {
+  const item = /** @type {any} */ (message.system?.abilityUuid ? foundry.utils.fromUuidSync(message.system.abilityUuid, { strict: false }) : null);
+  if (item) return item.parent?.uuid === actor.uuid ? { name: item.name } : null;
+  const card = message.getFlag(MODULE_ID, "card");
+  if (card?.kind !== "attack" || foundry.documents.ChatMessage.getSpeakerActor(message.speaker)?.uuid !== actor.uuid) return null;
+  return { name: card.name ?? registered(card.ability)?.name };
+}
+
 /**
  * Anything else whoever is up rolls on their turn, which the board counts.
  * @param {any} message
@@ -375,14 +416,44 @@ function otherThing(message) {
   const c = pursuit();
   const r = c?.rows.find((x) => x.id === c.up);
   const actor = r ? actorOf(r) : null;
-  if (!c || !r || !actor || message.getFlag(MODULE_ID, KIND) || !message.rolls?.length) return;
-  const item = /** @type {any} */ (message.system?.abilityUuid ? foundry.utils.fromUuidSync(message.system.abilityUuid, { strict: false }) : null);
-  const card = message.getFlag(MODULE_ID, "card");
-  if (item ? item.parent?.uuid !== actor.uuid : !(card?.kind === "attack" && foundry.documents.ChatMessage.getSpeakerActor(message.speaker)?.uuid === actor.uuid)) return;
+  if (!r || !actor || message.getFlag(MODULE_ID, KIND) || !message.rolls?.length) return;
+  const by = rolledBy(message, actor);
+  if (!by) return;
   const base = message.system?.difficulty?.base;
-  const act = { id: String(message.id), text: String(item?.name ?? card?.name ?? registered(card?.ability)?.name ?? r.name), won: typeof base === "number" ? int(message.rolls[0].total) >= base : true, does: /** @type {const} */ ("harder"), by: int(rulesValues().chaseAction) };
+  const act = { id: String(message.id), text: String(by.name ?? r.name), won: typeof base === "number" ? int(message.rolls[0].total) >= base : true, does: /** @type {const} */ ("harder"), by: int(rulesValues().chaseAction) };
   void save((now) => (now.up === r.id && now.acts.every((a) => a.id !== act.id) ? { ...now, acts: [...now.acts, act] } : now));
 }
+
+/** @typedef {{c: Contest, r: Row, user: any, data: any}} Asked what a player asks of a row, on the GM's client */
+
+const owns = (/** @type {any} */ user, /** @type {Row|undefined} */ r) => Boolean(r && user && actorOf(r)?.testUserPermission(user, "OWNER"));
+
+/** What becomes of one left behind by those they went with. */
+const whyLeft = (/** @type {Contest} */ c, /** @type {Row} */ r) => {
+  if (c.kind === "race") return "out";
+  return r.side === "a" ? "caught" : "left";
+};
+
+/** The Investigative point on a test is the side's for the round, whether it was picked here or on the roll's board. */
+const pointOn = (/** @type {any} */ test) =>
+  /** @type {any[]} */ (test.getFlag(MODULE_ID, "how")?.rows ?? []).map((x) => (x.uuid ? /** @type {any} */ (foundry.utils.fromUuidSync(x.uuid, { strict: false })) : null)).find((x) => x?.type === "investigativeAbility");
+
+/**
+ * What the GM's client does for each thing asked.
+ * @type {Partial<Record<string, (asked: Asked) => Promise<void>|undefined>>}
+ */
+const ASKED = {
+  leave: ({ c, r, user }) => (r.ride && owns(user, c.rows.find((x) => x.id === r.ride)) ? save((now) => placed(now, r.id, whyLeft(now, r))) : undefined),
+  ability: ({ r, user, data }) => (actorOf(r)?.type === "pc" && owns(user, r) ? switchTo(r.id, String(data.key)) : undefined),
+  // the test is the player's own, rolled for this hero
+  test: ({ r, user, data }) => {
+    const test = /** @type {any} */ (game.messages?.get(String(data.test)));
+    const base = test?.system?.difficulty?.base;
+    const item = /** @type {any} */ (foundry.utils.fromUuidSync(String(test?.system?.abilityUuid ?? "")));
+    if (!owns(user, r) || !answersFor(user, test) || item?.parent?.uuid !== actorOf(r)?.uuid || typeof base !== "number") return undefined;
+    return count(r.id, int(test.rolls[0]?.total) - base, { test: test.id, point: pointOn(test)?.name ?? "", extra: Math.max(0, Math.min(r.extra, int(data.extra))) });
+  },
+};
 
 export function registerPursuit() {
   onChaseGives(giveExtra);
@@ -417,30 +488,7 @@ export function registerPursuit() {
   });
   onRelay(KIND, (/** @type {any} */ data, /** @type {string} */ userId) => {
     const c = pursuit();
-    const user = game.users?.get(userId);
     const r = c?.rows.find((x) => x.id === data?.row);
-    const owns = (/** @type {Row|undefined} */ x) => Boolean(x && user && actorOf(x)?.testUserPermission(user, "OWNER"));
-    if (!c || !r) return undefined;
-    if (data.do === "leave") {
-      if (r.ride && owns(c.rows.find((x) => x.id === r.ride))) {
-        return save((now) => {
-          const whyLeft = () => {
-            if (now.kind === "race") return "out";
-            return r.side === "a" ? "caught" : "left";
-          };
-          return placed(now, r.id, whyLeft());
-        });
-      }
-      return undefined;
-    }
-    if (data.do === "ability") return actorOf(r)?.type === "pc" && owns(r) ? switchTo(r.id, String(data.key)) : undefined;
-    // the test is the player's own, rolled for this hero
-    const test = /** @type {any} */ (game.messages?.get(String(data.test)));
-    const base = test?.system?.difficulty?.base;
-    const item = /** @type {any} */ (foundry.utils.fromUuidSync(String(test?.system?.abilityUuid ?? "")));
-    if (data.do !== "test" || !owns(r) || !answersFor(user, test) || item?.parent?.uuid !== actorOf(r)?.uuid || typeof base !== "number") return undefined;
-    // the Investigative point is the side's for the round, whether it was picked here or on the roll's board
-    const spent = /** @type {any[]} */ (test.getFlag(MODULE_ID, "how")?.rows ?? []).map((x) => (x.uuid ? /** @type {any} */ (foundry.utils.fromUuidSync(x.uuid, { strict: false })) : null)).find((x) => x?.type === "investigativeAbility");
-    return count(r.id, int(test.rolls[0]?.total) - base, { test: test.id, point: spent?.name ?? "", extra: Math.max(0, Math.min(r.extra, int(data.extra))) });
+    return c && r ? ASKED[String(data.do)]?.({ c, r, user: game.users?.get(userId), data }) : undefined;
   });
 }

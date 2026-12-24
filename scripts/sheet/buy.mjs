@@ -110,57 +110,164 @@ ${ally.length ? `<div class="form-group"><label>${esc(t("For"))}</label><div cla
 }
 
 /**
+ * Fills the fields in from a new pick, and takes what it costs as far as the pool goes.
+ * @param {HTMLFormElement} form
+ * @param {HTMLInputElement} picked
+ * @param {{stat: HTMLInputElement, how: HTMLInputElement, n: HTMLInputElement, lasts: HTMLInputElement}} fields
+ */
+function fillBuy(form, picked, { stat, how, n, lasts }) {
+  if (picked.value !== OFF && picked.value !== CUSTOM) {
+    [stat.value, how.value, n.value, lasts.value] = [picked.dataset.stat ?? "", picked.dataset.how ?? "", picked.dataset.n ?? "", picked.dataset.lasts ?? ""];
+  }
+  const points = /** @type {HTMLInputElement|null} */ (form.elements.namedItem("spend"));
+  if (points) {
+    points.value = String(Math.min(Number(points.max), Number(picked.dataset.points ?? 1)));
+    points.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  // what is lent against a foe is for someone else
+  const whose = /** @type {HTMLSelectElement|null} */ (form.elements.namedItem("for"));
+  if (whose && onFoe(stat.value) && !whose.value) whose.value = whose.options.item(1)?.value ?? "";
+  if (points && grows(stat.value)) n.value = String((Number(picked.dataset.n) || 1) * Number(points.value));
+}
+
+/** The book's range as a hint beside the number, as for any the GM settles. */
+function hintAt(/** @type {HTMLInputElement} */ n, /** @type {string} */ stat) {
+  const { poisonMoreLow, poisonMoreHigh } = rulesValues();
+  for (const [key, edge] of /** @type {const} */ ([["low", poisonMoreLow], ["high", poisonMoreHigh]])) {
+    if (stat === "more" && typeof edge === "number") n.dataset[key] = String(edge);
+    else Reflect.deleteProperty(n.dataset, key);
+  }
+  n.removeAttribute("data-outside");
+}
+
+/**
  * Shows the fields what is picked has, filled in from it.
  * @param {HTMLFormElement} form
  * @param {boolean} [fill] a new pick brings its own numbers
  */
 export function followBuy(form, fill = false) {
   const picked = /** @type {HTMLInputElement|null} */ (form.querySelector("[name=boost]:checked"));
-  if (!picked) return;
   const field = (/** @type {string} */ name) => /** @type {HTMLInputElement|null} */ (form.elements.namedItem(name));
-  const [off, own] = [picked.value === OFF, picked.value === CUSTOM];
   const [stat, how, n, lasts] = ["stat", "how", "n", "lasts"].map(field);
-  if (!stat || !how || !n || !lasts) return;
-  if (fill && !own && !off) {
-    [stat.value, how.value, n.value, lasts.value] = [picked.dataset.stat ?? "", picked.dataset.how ?? "", picked.dataset.n ?? "", picked.dataset.lasts ?? ""];
-  }
-  const points = field("spend");
-  if (fill && points) {
-    // what the pick takes, as far as the pool goes
-    points.value = String(Math.min(Number(points.max), Number(picked.dataset.points ?? 1)));
-    points.dispatchEvent(new Event("input", { bubbles: true }));
-  }
-  // what is lent against a foe is for someone else
-  const whose = /** @type {HTMLSelectElement|null} */ (form.elements.namedItem("for"));
-  if (fill && whose && onFoe(stat.value) && !whose.value) whose.value = whose.options.item(1)?.value ?? "";
-  if (fill && points && grows(stat.value)) n.value = String((Number(picked.dataset.n) || 1) * Number(points.value));
+  if (!picked || !stat || !how || !n || !lasts) return;
+  const [off, own] = [picked.value === OFF, picked.value === CUSTOM];
+  if (fill) fillBuy(form, picked, { stat, how, n, lasts });
   followStat(form);
   const onOne = "foe" in picked.dataset;
   if (onOne) field("foe")?.closest(".form-group")?.toggleAttribute("hidden", false);
-  // the book's range is a hint beside the number, as for any the GM settles
-  const { poisonMoreLow, poisonMoreHigh } = rulesValues();
-  for (const [key, edge] of /** @type {const} */ ([["low", poisonMoreLow], ["high", poisonMoreHigh]])) {
-    if (stat.value === "more" && typeof edge === "number") n.dataset[key] = String(edge);
-    else Reflect.deleteProperty(n.dataset, key);
-  }
-  n.removeAttribute("data-outside");
-  const show = (/** @type {string} */ name, /** @type {boolean} */ on) => field(name)?.closest(".form-group")?.toggleAttribute("hidden", !on);
-  for (const name of ["label", "stat"]) show(name, own);
-  if (off) for (const name of ["n", "of", "foe"]) show(name, false);
+  hintAt(n, stat.value);
+  showBuy(form, stat.value, { off, own, onOne, open: "open" in picked.dataset });
   how.hidden = !own;
-  const bond = !own && !off && stat.value === "bond";
-  form.querySelector(".sots-buys-open")?.toggleAttribute("hidden", !("open" in picked.dataset));
-  form.querySelector("[data-gaze]")?.toggleAttribute("hidden", stat.value !== "gaze" || off);
-  form.querySelector("[data-stage]")?.toggleAttribute("hidden", !spiritSide(stat.value) || off);
-  form.querySelector("[data-cures]")?.toggleAttribute("hidden", stat.value !== "cures" || off);
-  form.querySelector("[data-wakes]")?.toggleAttribute("hidden", stat.value !== "wakes" || off);
-  form.querySelector("[data-each-round]")?.toggleAttribute("hidden", stat.value !== "hurts" || off);
-  show("lasts", !off && stat.value !== "hurts" && stat.value !== "cures" && !isTold(stat.value));
-  show("for", !off && stat.value !== "cures" && !isTold(stat.value) && !reaches(stat.value) && !takesFoe(stat.value) && !spiritSide(stat.value) && !bond && !onOne);
-  show("animal", bond);
-  show("blow", !own && !off && stat.value === "guard");
   const label = n.closest(".form-group")?.querySelector("label");
   if (label) label.textContent = own ? (game.i18n?.localize("SOTS-EXTRAS.Effects.Form.By") ?? "") : t(how.value === "least" ? "Least" : "Add", { what: game.i18n?.localize(`SOTS-EXTRAS.Rules.Choice.${stat.value}`) ?? "" });
+}
+
+/** What the pick decides on its own: it has no length to pick, and no one to pick it for. */
+const settled = (/** @type {string} */ stat) => stat === "cures" || isTold(stat);
+
+/** Whether what is picked can be for another hero: not what reaches many, a foe, an animal or the spirit world. */
+const forAnother = (/** @type {string} */ stat) => !settled(stat) && !reaches(stat) && !takesFoe(stat) && !spiritSide(stat);
+
+/**
+ * Shows each field where the pick has a use for it.
+ * @param {HTMLFormElement} form
+ * @param {string} stat
+ * @param {{off: boolean, own: boolean, onOne: boolean, open: boolean}} picked off: nothing; own: made up by the table; onOne: put on one foe; open: the table settles what it does
+ */
+function showBuy(form, stat, { off, own, onOne, open }) {
+  const show = (/** @type {string} */ name, /** @type {boolean} */ on) => /** @type {HTMLElement|null} */ (form.elements.namedItem(name))?.closest(".form-group")?.toggleAttribute("hidden", !on);
+  const part = (/** @type {string} */ at, /** @type {boolean} */ on) => form.querySelector(at)?.toggleAttribute("hidden", !on);
+  for (const name of ["label", "stat"]) show(name, own);
+  if (off) for (const name of ["n", "of", "foe"]) show(name, false);
+  const ready = !own && !off;
+  part(".sots-buys-open", open);
+  part("[data-stage]", !off && Boolean(spiritSide(stat)));
+  for (const [at, is] of [["gaze", "gaze"], ["cures", "cures"], ["wakes", "wakes"], ["each-round", "hurts"]]) part(`[data-${at}]`, !off && stat === is);
+  show("lasts", !off && stat !== "hurts" && !settled(stat));
+  show("for", !off && forAnother(stat) && !(ready && stat === "bond") && !onOne);
+  show("animal", ready && stat === "bond");
+  show("blow", ready && stat === "guard");
+}
+
+/** @typedef {{changes?: import("../rules/undo.mjs").Change[], made?: string[], ended?: import("../rules/undo.mjs").Ended[], name?: string, on?: string}} Done what a purchase did: name: as its card says it; on: whom, in words */
+/** @typedef {{ready: Ready, actor: any, got: Record<string, any>}} Deal what is bought, by whom, and the window's values */
+
+/** Ends what goes on hurting someone; another player's hero is the GM's to write to, and its card has the Undo. */
+async function cure(/** @type {Deal} */ { actor, got }) {
+  const [who, id] = String(got.cures ?? "").split("|", 2);
+  const sick = harmed(actor).find((h) => h.actor.id === who && h.id === id);
+  if (!sick) return {};
+  if (sick.actor.isOwner) return { ...(await swap(sick.actor, [id])), on: sick.name };
+  await relay("cured", { on: sick.actor.uuid, id, from: actor.uuid });
+  return { on: sick.name };
+}
+
+/** Wakes someone; the tracker is the GM's to write to, and its card has the Undo. */
+async function wake(/** @type {Deal} */ { actor, got }) {
+  const who = asleep(actor).find((/** @type {any} */ a) => a.uuid === got.wakes);
+  if (!who) return {};
+  if (game.user?.isGM) return { ...(await wakeUp(who)), on: who.name };
+  await relay("woken", { on: who.uuid, from: actor.uuid });
+  return { on: who.name };
+}
+
+/**
+ * What is done at once, and leaves no effect on anyone.
+ * @type {Partial<Record<string, (deal: Deal) => Promise<Done>>>}
+ */
+const AT_ONCE = {
+  wealth: async ({ ready, actor }) => ({ changes: await change(actor, { [`flags.${MODULE_ID}.sheet.wealth`]: wealthOf(actor.getFlag(MODULE_ID, "sheet")?.wealth) + Math.max(0, Number(ready.n) || 0) }), name: titled(ready) }),
+  guard: async ({ actor, got }) => {
+    const { changes, whom } = await guard(actor, String(got.blow ?? ""));
+    return { changes, on: whom };
+  },
+  again: async ({ actor }) => ({ changes: await actAgain(actor) }),
+  cures: cure,
+  wakes: wake,
+};
+
+/** What is picked, as the window has it; null for nothing. */
+function pickedBuy(/** @type {ReturnType<typeof offered>[number]|null|undefined} */ row, /** @type {Record<string, any>} */ got) {
+  if (got.boost === CUSTOM) return readCustom(got);
+  return row ? { ...row, n: row.n === null ? null : int(got.n), lasts: String(got.lasts) } : null;
+}
+
+/** Whom an effect goes on. */
+function reached(/** @type {Deal} */ { ready, actor, got }, /** @type {boolean} */ onOne) {
+  const foes = (/** @type {{uuid: string}[]} */ list) => list.map((f) => foundry.utils.fromUuidSync(f.uuid));
+  const reach = reaches(ready.stat);
+  if (ready.stat === "bond") return animals().filter((a) => a.id === got.animal);
+  if (reach === "foes") return foes(foesHere());
+  if (takesFoe(ready.stat) || onOne) return foes(foesHere().filter((f) => f.id === got.foe));
+  return reach === "party" ? [actor, ...others(actor).map((h) => game.actors?.get(h.id))] : [got.for ? game.actors?.get(String(got.for)) : actor];
+}
+
+/** What hurts someone each round, as the window has it; nothing for any other effect. */
+const goesOn = (/** @type {{stat: string, n: unknown}} */ { stat, n }, /** @type {unknown} */ rounds, /** @type {unknown} */ track) => (stat === "hurts" ? { goes: { formula: String(whole(n)), left: whole(rounds) || null, track: /** @type {"health"|"morale"} */ (track === "morale" ? "morale" : "health"), bare: true } } : {});
+
+/** Puts an effect on each of these, by the GM's client on those that are not this user's; what stood there before is for the Undo. */
+async function putOnEach(/** @type {any[]} */ targets, /** @type {Ready} */ puts, /** @type {any} */ actor, /** @type {Record<string, any>} */ how) {
+  const ended = [];
+  for (const target of targets) {
+    const paid = /** @type {any} */ ({ ...how, ...(target === actor ? {} : { from: String(actor.uuid) }) });
+    if (!target.isOwner) {
+      await relay("effect", { on: target.uuid, ready: puts, paid });
+      continue;
+    }
+    const before = onNow(target, puts.id);
+    if (before) ended.push({ on: String(target.uuid), data: before.toObject() });
+    await putOn(target, grown(puts, before), paid);
+  }
+  return ended;
+}
+
+/** What is put on whoever it is for: the stage follows the effect of being in the spirit world, or of seeing it, for as long as this says. */
+function effectFor(/** @type {Ready} */ ready, /** @type {boolean} */ stage) {
+  if (isTold(ready.stat)) return null;
+  const side = spiritSide(ready.stat);
+  if (!side) return ready;
+  const spirit = stage ? kindOf(side) : null;
+  return spirit ? { ...spirit, lasts: ready.lasts } : null;
 }
 
 /**
@@ -173,93 +280,43 @@ export function followBuy(form, fill = false) {
 export async function buy(item, got, way = waysOf(item)[0]) {
   if (!got.boost) return null;
   const row = got.boost === CUSTOM ? null : offered(item, way).find((r) => r.id === got.boost);
-  const n = int(got.n);
-  const pickedEffect = () => {
-    if (got.boost === CUSTOM) return readCustom(got);
-    return row ? { ...row, n: row.n === null ? null : n, lasts: String(got.lasts) } : null;
-  };
-  const picked = pickedEffect();
+  const picked = pickedBuy(row, got);
   if (!picked) return null;
-  const actor = item.parent;
-  const bond = picked.stat === "bond";
-  const made = bond ? bondedTo(picked, actor) : forOne(picked, actor, got);
+  const [actor, onOne] = [item.parent, Boolean(row?.foe)];
+  const made = picked.stat === "bond" ? bondedTo(picked, actor) : forOne(picked, actor, got);
   if (!made) return null;
   // solid for the one who paid alone
   const ready = made.stat === "solid" ? { ...made, id: `${made.id}-${actor.id}`, of: String(actor.id) } : made;
-  const asks = row?.asks === true;
-  // the table tells the rest: nothing goes on anyone
+  const deal = { ready, actor, got };
+  const bought = { name: ready.name, img: ready.icon || "icons/svg/aura.svg", color: colorFor(item, way), on: "", ends: "" };
   /** a purchase nothing of which stays on anyone */
-  const done = (what = {}, name = ready.name, on = "") => ({ made: [], ended: [], asks, bought: { name, img: ready.icon || "icons/svg/aura.svg", color: colorFor(item, way), on, ends: "" }, ...what });
-  if (ready.stat === "wealth") return done({ changes: await change(actor, { [`flags.${MODULE_ID}.sheet.wealth`]: wealthOf(actor.getFlag(MODULE_ID, "sheet")?.wealth) + Math.max(0, Number(ready.n) || 0) }) }, titled(ready));
-  if (ready.stat === "guard") {
-    const { changes, whom } = await guard(actor, String(got.blow ?? ""));
-    return done({ changes }, ready.name, whom);
-  }
-  if (ready.stat === "again") return done({ changes: await actAgain(actor) });
-  if (ready.stat === "cures") {
-    const [who, id] = String(got.cures ?? "").split("|", 2);
-    const sick = harmed(actor).find((h) => h.actor.id === who && h.id === id);
-    if (!sick) return done();
-    // someone else's hero is the GM's to write to; its card has the Undo
-    if (!sick.actor.isOwner) {
-      await relay("cured", { on: sick.actor.uuid, id, from: actor.uuid });
-      return done({}, ready.name, sick.name);
-    }
-    return done(await swap(sick.actor, [id]), ready.name, sick.name);
-  }
-  if (ready.stat === "wakes") {
-    const who = asleep(actor).find((/** @type {any} */ a) => a.uuid === got.wakes);
-    if (!who) return done();
-    // the tracker is the GM's to write to; its card has the Undo
-    if (!game.user?.isGM) {
-      await relay("woken", { on: who.uuid, from: actor.uuid });
-      return done({}, ready.name, who.name);
-    }
-    return done(await wakeUp(who), ready.name, who.name);
-  }
-  const loss = ready.stat === "gaze" ? whole(got.gaze) : 0;
+  const done = (/** @type {Done} */ { name = ready.name, on = "", ...what }) => ({ made: [], ended: [], asks: row?.asks === true, bought: { ...bought, name, on }, ...what });
+  const atOnce = AT_ONCE[ready.stat];
+  if (atOnce) return done(await atOnce(deal));
+  const loss = ready.stat === "gaze" && whole(got.gaze);
   if (loss) await postHarm({ name: ready.name, formula: String(loss), on: actor, track: "morale" });
-  const side = spiritSide(ready.stat);
-  if (isTold(ready.stat) || (side && !got.stage)) return done();
-  // the stage follows the effect of being there, or of seeing it, for as long as this says
-  const spirit = side ? kindOf(side) : null;
-  if (side && !spirit) return done();
-  const puts = spirit ? { ...spirit, lasts: ready.lasts } : ready;
-  const reach = reaches(ready.stat);
-  const reached = () => {
-    if (bond) return animals().filter((a) => a.id === got.animal);
-    if (reach === "foes") return foesHere().map((f) => foundry.utils.fromUuidSync(f.uuid));
-    if (takesFoe(ready.stat) || row?.foe) return foesHere().filter((f) => f.id === got.foe).map((f) => foundry.utils.fromUuidSync(f.uuid));
-    return reach === "party" ? [actor, ...others(actor).map((h) => game.actors?.get(h.id))] : [got.for ? game.actors?.get(String(got.for)) : actor];
-  };
+  const puts = effectFor(ready, Boolean(got.stage));
+  // the table tells the rest: nothing goes on anyone
+  if (!puts) return done({});
   /** @type {any[]} */
-  const targets = [...new Set(reached())].filter(Boolean);
+  const targets = [...new Set(reached(deal, onOne))].filter(Boolean);
   if (!targets.length) return null;
-  const ability = way.key;
-  const ended = [];
   // what it does, where only the table says: its name on the target tells
-  if (row?.foe && ready.stat === "note" && toldOf(got)) ready.name = `${ready.name}: ${toldOf(got)}`;
-  const goes = ready.stat === "hurts" ? { goes: { formula: String(Math.max(0, Number(ready.n) || 0)), left: whole(got.rounds) || null, track: /** @type {"health"|"morale"} */ (got.hurtTrack === "morale" ? "morale" : "health"), bare: true } } : {};
-  for (const target of targets) {
-    const paid = { ability, ...goes, ...(target === actor ? {} : { from: String(actor.uuid) }) };
-    if (!target.isOwner) {
-      await relay("effect", { on: target.uuid, ready: puts, paid });
-      continue;
-    }
-    const before = onNow(target, puts.id);
-    if (before) ended.push({ on: String(target.uuid), data: before.toObject() });
-    await putOn(target, grown(puts, before), paid);
-  }
-  const onWhom = () => {
-    if (reach) return t(`All.${reach}`);
-    return targets[0] === actor ? "" : String(targets[0].name);
-  };
+  if (onOne && ready.stat === "note" && toldOf(got)) ready.name = `${ready.name}: ${toldOf(got)}`;
+  const ended = await putOnEach(targets, puts, actor, { ability: way.key, ...goesOn(ready, got.rounds, got.hurtTrack) });
   return {
     made: targets.map((x) => `${x.uuid}.ActiveEffect.${fixedId(puts.id)}`),
     ended,
-    asks,
-    bought: { name: titled(ready), img: ready.icon || "icons/svg/aura.svg", color: colorFor(item, way), on: onWhom(), ends: ready.lasts },
+    asks: row?.asks === true,
+    bought: { ...bought, name: titled(ready), on: whomSays(ready.stat, targets[0], actor), ends: ready.lasts },
   };
+}
+
+/** Whom it went on, in words; "" for the one who paid. */
+function whomSays(/** @type {string} */ stat, /** @type {any} */ first, /** @type {any} */ actor) {
+  const reach = reaches(stat);
+  if (reach) return t(`All.${reach}`);
+  return first === actor ? "" : String(first.name);
 }
 
 /** An effect as it goes on: one whose points add up has what was there already on top. */
@@ -286,6 +343,19 @@ export const boughtHtml = ({ name, img, color, on, ends }) => `<p class="sots-bo
 /** Whether the table has this effect put on a foe. */
 const forFoe = (/** @type {string} */ id) => getTable("effects").some((r) => r.foe === true && String(r.key ?? r.name) === id);
 
+/** Whether an effect asked for is one for such a target: an animal the user sees for a bond, else a foe or a hero. */
+function isFor(/** @type {any} */ { stat, id }, /** @type {any} */ target, /** @type {any} */ user) {
+  if (stat === "bond") return target?.type === "npc" && target.testUserPermission(user, "LIMITED");
+  return target?.type === (reaches(stat) === "foes" || takesFoe(stat) || forFoe(String(id)) ? "npc" : "pc");
+}
+
+/** Whether the window could have said this of an effect. */
+function couldSay(/** @type {any} */ ready) {
+  const { stat, how, lasts } = /** @type {Partial<ReturnType<typeof effectColumns>>} */ (effectColumns());
+  if (!stat?.includes(ready.stat) || !how?.includes(ready.how) || !lasts?.includes(ready.lasts)) return false;
+  return (ready.n === null || Number.isInteger(ready.n)) && (ready.of === undefined || /^[\w-]+$/u.test(ready.of));
+}
+
 export function registerBuy() {
   // another hero's poison ended: by the GM, for whoever paid from a hero of their own
   onRelay("cured", async (/** @type {any} */ data, /** @type {string} */ userId) => {
@@ -306,18 +376,14 @@ export function registerBuy() {
   onRelay("effect", async (/** @type {any} */ data, /** @type {string} */ userId) => {
     const [target, from] = [data?.on, data?.paid?.from].map((uuid) => /** @type {any} */ (foundry.utils.fromUuidSync(String(uuid ?? ""), { strict: false })));
     const user = game.users?.get(userId);
-    const { stat, how, lasts } = /** @type {Partial<ReturnType<typeof effectColumns>>} */ (effectColumns());
     const ready = data?.ready ?? {};
     // a player buys for another hero, or an animal they see, from a hero of their own, and only what the window could have said
-    const fits = ready.stat === "bond" ? target?.type === "npc" && user && target.testUserPermission(user, "LIMITED") : target?.type === (reaches(ready.stat) === "foes" || takesFoe(ready.stat) || forFoe(String(ready.id)) ? "npc" : "pc");
-    if (!user || !fits || !from?.testUserPermission(user, "OWNER")) return;
-    if (!stat?.includes(ready.stat) || !how?.includes(ready.how) || !lasts?.includes(ready.lasts) || !(ready.n === null || Number.isInteger(ready.n)) || (ready.of !== undefined && !/^[\w-]+$/u.test(ready.of))) return;
+    if (!user || !isFor(ready, target, user) || !from?.testUserPermission(user, "OWNER") || !couldSay(ready)) return;
     // what it stands in for comes back with the buyer's Undo
     const had = onNow(target, String(ready.id));
     const before = had?.toObject();
     const said = data.paid.goes;
-    const goes = ready.stat === "hurts" && said ? { goes: { formula: String(whole(ready.n)), left: whole(said.left) || null, track: /** @type {"health"|"morale"} */ (said.track === "morale" ? "morale" : "health"), bare: true } } : {};
-    await putOn(target, { id: String(ready.id), name: String(ready.name), icon: String(ready.icon ?? ""), stat: ready.stat, how: ready.how, n: grown(ready, had).n, lasts: ready.lasts, ...(ready.of ? { of: ready.of } : {}) }, { ability: String(data.paid.ability ?? ""), ...goes, from: String(from.uuid), ...(before ? { before } : {}) });
+    await putOn(target, { id: String(ready.id), name: String(ready.name), icon: String(ready.icon ?? ""), stat: ready.stat, how: ready.how, n: grown(ready, had).n, lasts: ready.lasts, ...(ready.of ? { of: ready.of } : {}) }, { ability: String(data.paid.ability ?? ""), ...(said ? goesOn(ready, said.left, said.track) : {}), from: String(from.uuid), ...(before ? { before } : {}) });
   });
   // the points spent, where each adds as much again
   document.addEventListener("input", (event) => {

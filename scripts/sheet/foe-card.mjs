@@ -140,66 +140,100 @@ function defeatOf(actor) {
 }
 
 /**
+ * The effects the card lists: a boost with its points as pips; those the fight's line has to pick are not said twice.
+ * @param {any} actor
+ * @param {ReturnType<typeof liveOf>|null} live
+ */
+function effectsNow(actor, live) {
+  const shown = live ? [...(live.cover.length ? COVERS : []), ...(live.surprise ? ["surprised"] : [])].map((id) => `effect.${onNow(actor, id)?.id}`) : [];
+  const boosts = boostsOn(actor);
+  return inEffect(actor).filter((e) => !shown.includes(e.key)).map((e) => {
+    const boost = boosts.find((b) => `effect.${b.id}` === e.key);
+    return boost ? { ...e, pips: pipsHtml({ rating: boost.n, pool: boost.n, color: groupColor(placeOf(boost.key)?.group ?? "General"), ring: paletteColor("foe"), label: `${e.label}: ${boost.n}` }) } : e;
+  });
+}
+
+/** Whether an attack or a special was made from one the world or a page has. */
+const isLinked = (/** @type {any} */ item) => Boolean(sourceOf(item) || item.system.ref);
+
+const attacksOf = (/** @type {any} */ actor) => foeItems(actor, "attack").map((i) => {
+  const { ability, bonus, note, damage } = i.system;
+  const abilityName = GENERAL_KEYS.find((a) => a.key === ability)?.name ?? "";
+  return { id: i.id, name: i.name, ability, abilityName, hint: [abilityName, note].filter(Boolean).join(" · "), bonus, modifier: damage.modifier, fixed: damage.fixed, note, linked: isLinked(i) };
+});
+
+/** The foe's specials; one paid from its own pool has the foe's colour. */
+const specialsOf = (/** @type {any} */ actor, /** @type {string|undefined} */ malus) => foeItems(actor, "special").map((i) => {
+  const { asks, cost, pool, note } = i.system;
+  return { id: i.id, name: i.name, cost: asks ? "" : cost, says: asks ? "?" : cost, pool, note, color: pool === malus ? paletteColor(FOE) : "", linked: isLinked(i), lit: isLit(actor, i), dots: useDots(i) };
+});
+
+/** The box of what the foe does; empty, it shows only to edit. */
+function doesNow(/** @type {any} */ actor, /** @type {string|undefined} */ malus, /** @type {boolean} */ edit) {
+  const [attacks, specials] = [attacksOf(actor), specialsOf(actor, malus)];
+  return { does: edit || attacks.length + specials.length > 0, attacks, specials };
+}
+
+/** The foe's Health and Morale, those this user may see. */
+function tracksOf(/** @type {any} */ actor, /** @type {boolean} */ edit) {
+  const [res, perHero] = [actor.system.resources ?? {}, actor.getFlag(MODULE_ID, FOE)?.perHero ?? {}];
+  const heroes = partyHeroes().length;
+  return TRACKS.filter(({ key }) => seesFoe(actor, /** @type {any} */ (key)) && (edit || !lacksTrack(actor, key))).map(({ name, key }) => {
+    const [value, max, min] = [int(res[key]?.value), int(res[key]?.max), Number(res[key]?.min ?? CIRCLES.foeMin)];
+    const edges = edgesOf(getTable(/** @type {any} */ (`${key}Bands`)));
+    return {
+      name, key, value, max, min, color: paletteColor(key), none: lacksTrack(actor, key),
+      pips: pipsOf(Math.max(0, value), max),
+      below: value < 0 ? bubbles(value, edges ? (n) => bandOf(n, edges) : undefined) : [],
+      // the book gives this track per Hero: the GM scales it to the table
+      perHero: Boolean(perHero[key]),
+      scale: edit && perHero[key] && heroes > 1 ? heroes : 0,
+    };
+  });
+}
+
+const poolName = (/** @type {any} */ p) => p.name || say("Sheet.NewPool");
+
+/** Those of the foe's pools this user may see; its own points are in the foe's colour. */
+const poolsOf = (/** @type {any} */ actor, /** @type {any[]} */ pools, /** @type {string|undefined} */ malus) =>
+  pools.filter((p) => seesFoe(actor, "rest") || (p.id === malus && seesFoe(actor, "malus"))).map((p) => ({ ...p, label: poolName(p), color: p.id === malus ? paletteColor(FOE) : "", own: p.id === malus, pips: pipsOf(p.value, p.max) }));
+
+/**
  * Everything the card's templates draw (templates/foe-top, -live, -acts, -foot).
  * @param {any} actor
  * @param {{editable: boolean, edit?: boolean, notesOpen?: boolean}} as editable: whether this user plays the foe; edit: whether Edit is pressed
  */
 export function foeCard(actor, { editable, edit = false, notesOpen = false }) {
   const foe = actor.getFlag(MODULE_ID, FOE) ?? {};
-  const [res, stats] = [actor.system.resources ?? {}, actor.system.stats ?? {}];
   const all = seesFoe(actor, "rest");
-  const heroes = partyHeroes().length;
   const pools = read("pools", foe.pools);
   const malus = malusOf(actor)?.id;
-  const color = paletteColor(FOE);
-  const poolName = (/** @type {any} */ p) => p.name || say("Sheet.NewPool");
   const c = editable ? combatantOf(actor) : null;
   const live = c ? liveOf(c) : null;
-  // the fight's line has the cover and the surprise to pick: they are not said twice
-  const picked = live ? [...(live.cover.length ? COVERS : []), ...(live.surprise ? ["surprised"] : [])].map((id) => `effect.${onNow(actor, id)?.id}`) : [];
-  const boosts = all ? boostsOn(actor) : [];
-  const effects = all ? inEffect(actor).filter((e) => !picked.includes(e.key)).map((e) => {
-    const boost = boosts.find((b) => `effect.${b.id}` === e.key);
-    return boost ? { ...e, pips: pipsHtml({ rating: boost.n, pool: boost.n, color: groupColor(placeOf(boost.key)?.group ?? "General"), ring: paletteColor("foe"), label: `${e.label}: ${boost.n}` }) } : e;
-  }) : [];
-  const alts = all ? altsOf(actor, edit) : { alts: [], altChoices: null };
-  const attacks = all ? foeItems(actor, "attack").map((i) => {
-    const abilityName = GENERAL_KEYS.find((a) => a.key === i.system.ability)?.name ?? "";
-    return { id: i.id, name: i.name, ability: i.system.ability, abilityName, hint: [abilityName, i.system.note].filter(Boolean).join(" · "), bonus: i.system.bonus, modifier: i.system.damage.modifier, fixed: i.system.damage.fixed, note: i.system.note, linked: Boolean(sourceOf(i) || i.system.ref) };
-  }) : [];
-  const specials = all ? foeItems(actor, "special").map((i) => ({ id: i.id, name: i.name, cost: i.system.asks ? "" : i.system.cost, says: i.system.asks ? "?" : i.system.cost, pool: i.system.pool, note: i.system.note, color: i.system.pool === malus ? color : "", linked: Boolean(sourceOf(i) || i.system.ref), lit: isLit(actor, i), dots: useDots(i) })) : [];
+  const effects = all ? effectsNow(actor, live) : [];
+  const isGM = Boolean(game.user?.isGM);
+  const watch = (/** @type {"alertness"|"stealth"} */ stat) => ({ n: int(actor.system.stats?.[stat]), said: signed(watchNow(actor, stat)) });
   return {
     editable, edit, notesOpen: all && (edit || notesOpen), held: !editable,
     // its notes and its specials' pages open documents, for who may open them
     reads: Boolean(actor.testUserPermission(game.user, "OBSERVER")),
-    isGM: Boolean(game.user?.isGM),
+    isGM,
     // that it has another form at all is for the GM
-    forms: game.user?.isGM && editable ? formsView(actor) : [],
+    forms: isGM && editable ? formsView(actor) : [],
     ends: endsView(actor, edit),
     name: actor.name, img: actor.img, tagline: all ? (foe.tagline ?? "") : "",
-    tracks: TRACKS.filter(({ key }) => seesFoe(actor, /** @type {any} */ (key)) && (edit || !lacksTrack(actor, key))).map(({ name, key }) => {
-      const [value, max, min] = [int(res[key]?.value), int(res[key]?.max), Number(res[key]?.min ?? CIRCLES.foeMin)];
-      const edges = edgesOf(getTable(/** @type {any} */ (`${key}Bands`)));
-      return {
-        name, key, value, max, min, color: paletteColor(key), none: lacksTrack(actor, key),
-        pips: pipsOf(Math.max(0, value), max),
-        below: value < 0 ? bubbles(value, edges ? (n) => bandOf(n, edges) : undefined) : [],
-        // the book gives this track per Hero: the GM scales it to the table
-        perHero: Boolean(foe.perHero?.[key]),
-        scale: edit && foe.perHero?.[key] && heroes > 1 ? heroes : 0,
-      };
-    }),
-    pools: pools.filter((p) => all || (p.id === malus && seesFoe(actor, "malus"))).map((p) => ({ ...p, label: poolName(p), color: p.id === malus ? color : "", own: p.id === malus, pips: pipsOf(p.value, p.max) })),
+    tracks: tracksOf(actor, edit),
+    pools: poolsOf(actor, pools, malus),
     box: boxOf(actor, edit),
-    live, ...alts,
+    live, ...(all ? altsOf(actor, edit) : { alts: [], altChoices: null }),
     effects, effectChoices: effectChoices(actor), inEffect: all && (editable || effects.length > 0),
-    does: all && (edit || attacks.length + specials.length > 0), attacks, specials,
+    ...(all ? doesNow(actor, malus, edit) : { does: false, attacks: [], specials: [] }),
     combatChoices: Object.fromEntries(GENERAL_KEYS.map((a) => [a.key, a.name])),
     poolChoices: Object.fromEntries(pools.map((p) => [p.id, poolName(p)])),
     listedSpecials: edit ? listedSpecials() : [],
     foot: all,
-    alertness: { n: int(stats.alertness), said: signed(watchNow(actor, "alertness")) },
-    stealth: { n: int(stats.stealth), said: signed(watchNow(actor, "stealth")) },
+    alertness: watch("alertness"),
+    stealth: watch("stealth"),
     ...defeatOf(actor),
     seen: seenNow(),
   };

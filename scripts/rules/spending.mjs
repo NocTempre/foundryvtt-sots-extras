@@ -138,22 +138,29 @@ async function payCharge(message) {
     void ui.notifications?.warn(t(charge.only ? "NoneOf" : "NoPoints", { name: hero.name, ability: charge.ability }), { console: false });
     return;
   }
-  if (charge.only) {
-    await payOnly(message, hero, items[0], asked);
-    return;
-  }
-  const same = items.find((/** @type {any} */ i) => i.name.toLowerCase() === charge.ability.toLowerCase());
+  if (charge.only) await payOnly(message, hero, items[0], asked);
+  else await payAny(message, hero, items);
+}
+
+/**
+ * Pays a charge from any General ability: which, and how much, is asked.
+ * @param {any} message
+ * @param {any} hero
+ * @param {any[]} items what they have points in
+ */
+async function payAny(message, hero, items) {
+  const charge = /** @type {Charge} */ (chargeOf(message));
+  const same = items.find((i) => i.name.toLowerCase() === charge.ability.toLowerCase());
   const got = await ask(
     t("PayTitle", { name: hero.name }),
-    `<div class="form-group"><label>${esc(t("From"))}</label><select name="item">${items.map((/** @type {any} */ i) => `<option value="${esc(i.id)}" ${i === same ? "selected" : ""}>${esc(i.name)} (${whole(i.system.pool)})</option>`).join("")}</select></div>${number(t("Points"), "n", Math.min(owed(charge), whole((same ?? items[0]).system.pool)), 1)}`,
+    `<div class="form-group"><label>${esc(t("From"))}</label><select name="item">${items.map((i) => `<option value="${esc(i.id)}" ${i === same ? "selected" : ""}>${esc(i.name)} (${whole(i.system.pool)})</option>`).join("")}</select></div>${number(t("Points"), "n", Math.min(owed(charge), whole((same ?? items[0]).system.pool)), 1)}`,
     t("Pay"),
     undefined,
     "General",
   );
   const item = got ? hero.items.get(got.item) : null;
   const n = Math.min(whole(got?.n), whole(item?.system.pool), owed(chargeOf(message) ?? charge));
-  if (!item || !n) return;
-  await relay("charge", { message: message.id, item: item.uuid, n });
+  if (item && n) await relay("charge", { message: message.id, item: item.uuid, n });
 }
 
 /**

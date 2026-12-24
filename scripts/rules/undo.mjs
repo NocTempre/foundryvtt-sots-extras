@@ -70,19 +70,27 @@ export async function changeItems(actor, updates) {
  */
 export const rowChange = (doc, path, row, field, { was, now }) => ({ uuid: String(doc.uuid), path, row, field, was, now });
 
+/** @typedef {{changes?: Change[], made?: string[], ended?: Ended[], tokens?: Tokens|null, lines?: {on: string, id: string}[], needs?: string, whole?: boolean}} Did whole: nothing goes back once any of it has been used */
+
+/** The flags that let a line in the chat be undone; none where it changed nothing. */
+const undoFlag = (/** @type {Did} */ { changes = [], made = [], ended = [], tokens = null, lines = [], needs = "", whole = false }) =>
+  (changes.length || made.length || ended.length || tokens ? { undo: { changes, made, ended, tokens, ...(lines.length ? { lines } : {}), ...(needs ? { needs } : {}), ...(whole ? { whole } : {}) } } : {});
+
+/** The flags that carry what the table says a line does; none where nobody said or is asked. */
+const toldFlag = (/** @type {Told|null} */ told) => (told?.text || told?.asks || told?.blank ? { told } : {});
+
 /**
  * Says in the chat what happened to someone, with an Undo for the GM of what it changed.
  * @param {any} actor who speaks
  * @param {string} html
- * @param {{changes?: Change[], made?: string[], ended?: Ended[], tokens?: Tokens|null, told?: Told|null, flags?: Record<string, unknown>, rolls?: any[], gm?: string, by?: string, lines?: {on: string, id: string}[], needs?: string, whole?: boolean}} [what] whole: nothing goes back once any of it has been used; gm: the name it goes by where nobody speaks, for the GMs alone; by: the same, for everyone
+ * @param {Did & {told?: Told|null, flags?: Record<string, unknown>, rolls?: any[], gm?: string, by?: string}} [what] gm: the name it goes by where nobody speaks, for the GMs alone; by: the same, for everyone
  */
-export function tell(actor, html, { changes = [], made = [], ended = [], tokens = null, told = null, flags = {}, rolls = [], gm = "", by = "", lines = [], needs = "", whole = false } = {}) {
-  const undo = changes.length || made.length || ended.length || tokens ? { undo: { changes, made, ended, tokens, ...(lines.length ? { lines } : {}), ...(needs ? { needs } : {}), ...(whole ? { whole } : {}) } } : {};
+export function tell(actor, html, { told = null, flags = {}, rolls = [], gm = "", by = "", ...did } = {}) {
   return postCard(actor ?? undefined, html, {
     ...(gm || by ? { speaker: { alias: gm || by } } : {}),
     ...(rolls.length ? { rolls } : {}),
     ...(gm ? { whisper: gmIds() } : {}),
-    flags: { ...flags, ...undo, ...(told?.text || told?.asks || told?.blank ? { told } : {}) },
+    flags: { ...flags, ...undoFlag(did), ...toldFlag(told) },
   });
 }
 
@@ -146,6 +154,52 @@ export const onChaseGives = (/** @type {typeof chaseGives} */ give) => {
 };
 
 /**
+ * One value put back into what its document is about to be updated with.
+ * @param {any} doc
+ * @param {Change} change
+ * @param {Record<string, unknown>} update what the document is updated with so far, by path
+ * @returns {boolean} whether it could be: false where it has changed since
+ */
+function valueBack(doc, { path, was, now }, update) {
+  const at = update[path] ?? valueOf(doc, path);
+  if (typeof was === "number" && typeof now === "number" && typeof at === "number") {
+    // points spent since they came are gone: a pool goes no lower than it can
+    const next = at - now + was;
+    update[path] = within(doc, path, at, was, path === "system.pool" ? Math.max(Math.min(at, Number(doc.system.min) || 0), next) : next);
+    return true;
+  }
+  if (print(at) !== print(now)) return false;
+  update[path] = was === undefined ? removal() : was;
+  return true;
+}
+
+/** The same for a number in one entry of a list: false where the entry is gone. */
+function rowBack(/** @type {any} */ doc, /** @type {Change} */ { path, was, now, row, field = "" }, /** @type {Record<string, unknown>} */ update) {
+  const at = update[path] ?? valueOf(doc, path);
+  const list = /** @type {any[]} */ (Array.isArray(at) ? at : []);
+  if (list.every((e) => e.id !== row)) return false;
+  update[path] = list.map((e) => (e.id === row ? { ...e, [field]: (Number(e[field]) || 0) + Number(was) - Number(now) } : e));
+  return true;
+}
+
+/** The same for an ability's boost, written at once: false where it was given in a chase that is over. */
+async function boostBack(/** @type {any} */ doc, /** @type {string} */ boost, /** @type {Change} */ { was, now, chase }) {
+  const n = Number(was) - Number(now);
+  if (chase) return chaseGives(chase, boost, n);
+  await setBoost(doc, boost, boostOf(doc, boost) + n);
+  return true;
+}
+
+/** Takes away a document a line made, and puts back the effect it replaced. */
+async function unmake(/** @type {any} */ doc) {
+  // what Corruption did once its sorcerer chose has an Undo of its own
+  if (doc?.getFlag?.(MODULE_ID, "corruption")?.chose) return;
+  const [on, before] = [doc?.parent, doc?.getFlag?.(MODULE_ID, "before")];
+  await doc?.delete({ sotsReplaced: true });
+  if (before) await on.createEmbeddedDocuments("ActiveEffect", [before], { keepId: true });
+}
+
+/**
  * Puts values back, and takes away what was made; runs on the GM's client.
  * @param {{changes: Change[], made: string[]}} undo
  * @returns {Promise<Set<string>>} what had changed since, and stayed
@@ -155,42 +209,20 @@ export async function revert(undo) {
   const updates = new Map();
   /** @type {Set<string>} */
   const left = new Set();
-  for (const { uuid, path, was, now, row, field, boost, chase } of undo.changes) {
-    const doc = sync(uuid);
+  for (const one of undo.changes) {
+    const doc = sync(one.uuid);
     if (!doc) continue;
-    if (boost && chase) {
-      if (!(await chaseGives(chase, boost, Number(was) - Number(now)))) left.add(String(doc.name));
+    if (one.boost) {
+      if (!(await boostBack(doc, one.boost, one))) left.add(String(doc.name));
       continue;
     }
-    if (boost) {
-      await setBoost(doc, boost, boostOf(doc, boost) + Number(was) - Number(now));
-      continue;
-    }
-    const at = updates.get(doc)?.[path] ?? valueOf(doc, path);
-    if (row && field) {
-      const list = /** @type {any[]} */ (Array.isArray(at) ? at : []);
-      if (list.every((e) => e.id !== row)) left.add(String(doc.name ?? t("Card")));
-      else updates.set(doc, { ...updates.get(doc), [path]: list.map((e) => (e.id === row ? { ...e, [field]: (Number(e[field]) || 0) + Number(was) - Number(now) } : e)) });
-      continue;
-    }
-    const counted = typeof was === "number" && typeof now === "number" && typeof at === "number";
-    const valueBack = () => {
-      if (counted) return within(doc, path, at, was, path === "system.pool" ? Math.max(Math.min(at, Number(doc.system.min) || 0), at - now + was) : at - now + was);
-      return was === undefined ? removal() : was;
-    };
-    if (!counted && print(at) !== print(now)) left.add(String(doc.name ?? t("Card")));
-    // points spent since they came are gone: a pool goes no lower than it can
-    else updates.set(doc, { ...updates.get(doc), [path]: valueBack() });
+    const update = updates.get(doc) ?? {};
+    const back = one.row && one.field ? rowBack : valueBack;
+    if (back(doc, one, update)) updates.set(doc, update);
+    else left.add(String(doc.name ?? t("Card")));
   }
   for (const [doc, update] of updates) await doc.update(update);
-  for (const uuid of undo.made) {
-    const doc = sync(uuid);
-    // what Corruption did once its sorcerer chose has an Undo of its own
-    if (doc?.getFlag?.(MODULE_ID, "corruption")?.chose) continue;
-    const [on, before] = [doc?.parent, doc?.getFlag?.(MODULE_ID, "before")];
-    await doc?.delete({ sotsReplaced: true });
-    if (before) await on.createEmbeddedDocuments("ActiveEffect", [before], { keepId: true });
-  }
+  for (const uuid of undo.made) await unmake(sync(uuid));
   return left;
 }
 
@@ -288,95 +320,129 @@ export const pendPaid = (uuid, changes, made, ended) => {
   void paid.set(uuid, paidFlag(changes, made, ended));
 };
 
-export function registerUndo() {
-  Hooks.on("preCreateChatMessage", (/** @type {any} */ message) => {
-    const uuid = String(message.system?.abilityUuid ?? "");
-    const flag = message.type === "abilityTest" ? paid.get(uuid) : null;
-    paid.delete(uuid);
-    if (flag?.undo) message.updateSource({ [`flags.${MODULE_ID}.undo`]: flag.undo });
+/** Puts what a test was paid with on the card the system is about to post for it. */
+function stampPaid(/** @type {any} */ message) {
+  const uuid = String(message.system?.abilityUuid ?? "");
+  const flag = message.type === "abilityTest" ? paid.get(uuid) : null;
+  paid.delete(uuid);
+  if (flag?.undo) message.updateSource({ [`flags.${MODULE_ID}.undo`]: flag.undo });
+}
+
+/** Puts what a spend changes and buys on the card the system is about to post for it. */
+function stampSpend(/** @type {any} */ message) {
+  // the system's spend card has no type of its own: the ability it is for stands in its content, by id
+  const uuid = [...pending.keys()].find((x) => String(message.content).includes(String(x.split(".").at(-1))));
+  const spend = uuid && pending.get(uuid);
+  if (!spend) return;
+  pending.delete(uuid);
+  const { changes, made = [], ended = [], bought = null, says = "", told = null, whole = false } = spend;
+  message.updateSource({
+    ...(says ? { content: `<div class="sots-extras sots-band-card">${says}</div>` } : {}),
+    [`flags.${MODULE_ID}.undo`]: { changes, made, ended, tokens: null, ...(whole ? { whole } : {}) },
+    ...(bought ? { [`flags.${MODULE_ID}.bought`]: bought } : {}),
+    ...(told?.text || told?.asks ? { [`flags.${MODULE_ID}.told`]: told } : {}),
   });
+}
+
+/** Gives back the points of a roll the GM deleted. */
+function rollDeleted(/** @type {any} */ message, /** @type {any} */ options) {
+  const undo = message.getFlag(MODULE_ID, "undo");
+  // many lines cleared at once are not a roll taken back
+  if (options?.sotsTogether > 1 || !undo?.roll || undo.done || !game.users?.activeGM?.isSelf) return;
+  if (landed(message)) {
+    void ui.notifications?.info(t("Stays"), { console: false });
+    return;
+  }
+  void putBack(message, true);
+}
+
+/** Our part of a card in the chat, made where it has none. A roll's card has other parts of ours, some folded away: this one stands below them. */
+function partOf(/** @type {HTMLElement} */ html, /** @type {boolean} */ roll) {
+  const had = roll ? null : html.querySelector(".sots-extras");
+  if (had) return had;
+  const card = document.createElement("div");
+  card.className = "sots-extras sots-card-undo";
+  (html.querySelector(".message-content") ?? html).append(card);
+  return card;
+}
+
+/** A button on a card that sends one thing to the GM's client, once. */
+function onceButton(/** @type {string} */ label, /** @type {() => unknown} */ send) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = t(label);
+  button.addEventListener("click", () => {
+    button.disabled = true;
+    void send();
+  });
+  return button;
+}
+
+/** How a line stands that has been undone, or cannot be yet; nothing while it can. */
+function settledWord(/** @type {any} */ message, /** @type {Undo} */ undo, /** @type {Told|undefined} */ told) {
+  if (undo.done && told?.answer === "no") return t("Refused");
+  if (undo.done && undo.left?.length) return t("Left", { names: undo.left.join(", ") });
+  if (undo.done) return t(undo.roll ? "PointsBack" : "Undone");
+  return landed(message) ? t("First") : "";
+}
+
+/** The buttons that undo a line, or let the GM accept or refuse what a player says it does. */
+function undoButtons(/** @type {any} */ message, /** @type {Undo} */ undo, /** @type {Told|undefined} */ told) {
+  const asked = Boolean(told?.asks && !told.answer);
+  const word = () => {
+    if (asked) return "Refuse";
+    if (message.getFlag(MODULE_ID, "bought")) return "Both";
+    return undo.roll ? "Points" : "Undo";
+  };
+  const accept = asked ? [onceButton("Accept", () => relay("answer", { message: message.id }))] : [];
+  return [...accept, onceButton(word(), () => relay("undo", { message: message.id, refused: asked }))];
+}
+
+/** Puts on a card what a spend bought, and what the table says the line does. */
+function drawTold(/** @type {any} */ message, /** @type {Element} */ card, /** @type {Told|undefined} */ told) {
+  const bought = message.getFlag(MODULE_ID, "bought");
+  if (bought) card.insertAdjacentHTML("beforeend", boughtHtml(bought));
+  if (told?.blank && !told.text && message.isAuthor) card.append(toldBlank(message));
+  if (told?.text) card.insertAdjacentHTML("beforeend", toldHtml(told.text, told.page));
+}
+
+/** Puts on a card how its line stands, and its Undo while it has one. */
+function drawStanding(/** @type {any} */ message, /** @type {Element} */ card, /** @type {Undo} */ undo, /** @type {Told|undefined} */ told) {
+  const says = (/** @type {string} */ text) => {
+    card.insertAdjacentHTML("beforeend", `<p>${esc(text)}</p>`);
+  };
+  const settled = settledWord(message, undo, told);
+  if (settled) {
+    says(settled);
+    return;
+  }
+  if (told?.asks) says(t(told.answer ? "Accepted" : "Waits"));
+  if (mayUndo(game.user) && stands(undo)) card.append(...undoButtons(message, undo, told));
+}
+
+/** Whether this seat hears of an Undo: what a roll took is the GM's to give back; its player hears that it was, and nobody else hears of a foe's. */
+const hears = (/** @type {Undo} */ undo) => !undo.roll || mayUndo(game.user) || (undo.done && own(undo, game.user));
+
+/** Puts on a card what the module did with it. */
+function drawUndo(/** @type {any} */ message, /** @type {HTMLElement} */ html) {
+  const undo = /** @type {Undo|undefined} */ (message.getFlag(MODULE_ID, "undo"));
+  const told = /** @type {Told|undefined} */ (message.getFlag(MODULE_ID, "told"));
+  const shown = undo && hears(undo);
+  if (!shown && !told) return;
+  const card = partOf(html, Boolean(undo?.roll));
+  drawTold(message, card, told);
+  if (shown) drawStanding(message, card, undo, told);
+}
+
+export function registerUndo() {
+  Hooks.on("preCreateChatMessage", stampPaid);
   // the options of a deletion are shared by all it takes, and Foundry does not say in them that the chat was cleared
   Hooks.on("preDeleteChatMessage", (/** @type {any} */ _message, /** @type {any} */ options) => {
     options.sotsTogether = (options.sotsTogether ?? 0) + 1;
   });
-  Hooks.on("deleteChatMessage", (/** @type {any} */ message, /** @type {any} */ options) => {
-    // many lines cleared at once are not a roll taken back
-    if (options?.sotsTogether > 1 || !message.getFlag(MODULE_ID, "undo")?.roll || message.getFlag(MODULE_ID, "undo").done || !game.users?.activeGM?.isSelf) return;
-    if (landed(message)) {
-      void ui.notifications?.info(t("Stays"), { console: false });
-      return;
-    }
-    void putBack(message, true);
-  });
-  Hooks.on("preCreateChatMessage", (/** @type {any} */ message) => {
-    // the system's spend card has no type of its own: the ability it is for stands in its content, by id
-    const uuid = [...pending.keys()].find((x) => String(message.content).includes(String(x.split(".").at(-1))));
-    if (!uuid) return;
-    const { changes = [], made = [], ended = [], bought = null, says = "", told = null, whole = false } = pending.get(uuid) ?? {};
-    pending.delete(uuid);
-    message.updateSource({ ...(says ? { content: `<div class="sots-extras sots-band-card">${says}</div>` } : {}), [`flags.${MODULE_ID}.undo`]: { changes, made, ended, tokens: null, ...(whole ? { whole } : {}) }, ...(bought ? { [`flags.${MODULE_ID}.bought`]: bought } : {}), ...(told?.text || told?.asks ? { [`flags.${MODULE_ID}.told`]: told } : {}) });
-  });
-  onCard((message, html) => {
-    const undo = /** @type {Undo|undefined} */ (message.getFlag(MODULE_ID, "undo"));
-    const told = /** @type {Told|undefined} */ (message.getFlag(MODULE_ID, "told"));
-    if (!undo && !told) return;
-    // what a roll took is the GM's to give back; its player hears that it was, and nobody else hears of a foe's
-    const shown = undo && (!undo.roll || mayUndo(game.user) || (undo.done && own(undo, game.user)));
-    if (!shown && !told) return;
-    // a roll's card has other parts of ours, some folded away: this one stands below them
-    let card = undo?.roll ? null : html.querySelector(".sots-extras");
-    if (!card) {
-      card = document.createElement("div");
-      card.className = "sots-extras sots-card-undo";
-      (html.querySelector(".message-content") ?? html).append(card);
-    }
-    const bought = message.getFlag(MODULE_ID, "bought");
-    if (bought) card.insertAdjacentHTML("beforeend", boughtHtml(bought));
-    if (told?.blank && !told.text && message.isAuthor) card.append(toldBlank(message));
-    if (told?.text) card.insertAdjacentHTML("beforeend", toldHtml(told.text, told.page));
-    if (!undo || !shown) return;
-    const says = (/** @type {string} */ key) => {
-      card.insertAdjacentHTML("beforeend", `<p>${esc(t(key))}</p>`);
-    };
-    if (undo.done && told?.answer === "no") {
-      says("Refused");
-      return;
-    }
-    if (undo.done) {
-      card.insertAdjacentHTML("beforeend", `<p>${esc(undo.left?.length ? t("Left", { names: undo.left.join(", ") }) : t(undo.roll ? "PointsBack" : "Undone"))}</p>`);
-      return;
-    }
-    if (landed(message)) {
-      says("First");
-      return;
-    }
-    if (told?.asks) says(told.answer ? "Accepted" : "Waits");
-    if (!mayUndo(game.user) || !stands(undo)) return;
-    const asked = Boolean(told?.asks && !told.answer);
-    if (asked) {
-      const yes = document.createElement("button");
-      yes.type = "button";
-      yes.textContent = t("Accept");
-      yes.addEventListener("click", () => {
-        yes.disabled = true;
-        void relay("answer", { message: message.id });
-      });
-      card.append(yes);
-    }
-    const button = document.createElement("button");
-    button.type = "button";
-    const buttonWord = () => {
-      if (asked) return "Refuse";
-      if (bought) return "Both";
-      return undo.roll ? "Points" : "Undo";
-    };
-    button.textContent = t(buttonWord());
-    button.addEventListener("click", () => {
-      button.disabled = true;
-      void relay("undo", { message: message.id, refused: asked });
-    });
-    card.append(button);
-  });
+  Hooks.on("deleteChatMessage", rollDeleted);
+  Hooks.on("preCreateChatMessage", stampSpend);
+  onCard(drawUndo);
   onRelay("undo", (/** @type {any} */ data, /** @type {string} */ userId) => {
     const message = /** @type {any} */ (game.messages?.get(String(data?.message)));
     const undo = message?.getFlag(MODULE_ID, "undo");

@@ -71,6 +71,17 @@ function drawMove(line, abilities, fresh) {
   /** @type {HTMLElement} */ (row.querySelector("[data-to]")).textContent = String(all - stays);
 }
 
+/** Works out what moving ranks costs from the lines picked, unless the GM typed a price since. */
+function drawPrice(/** @type {HTMLElement} */ part, /** @type {HTMLInputElement} */ price, /** @type {string} */ changed, /** @type {number} */ cost) {
+  if (changed === "moveTax") delete price.dataset.typed;
+  if (changed === "moveCost") price.dataset.typed = "true";
+  if (price.dataset.typed) return;
+  const picked = [...part.querySelectorAll(".sots-move-line")].some((x) => [...x.querySelectorAll("select")].every((pick) => pick.value));
+  const taxes = [.../** @type {NodeListOf<HTMLInputElement>} */ (part.querySelectorAll("[name=moveTax]"))].reduce((sum, el) => sum + whole(el.value), 0);
+  price.value = String(picked ? cost + taxes : 0);
+  price.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
 /**
  * Keeps the part that moves ranks in step.
  * @param {HTMLElement} part
@@ -96,14 +107,7 @@ function followMoves(part, { cost, abilities }) {
     if (line) drawMove(line, abilities, true);
     // the first line picked brings the price, and each line its tax, for the GM to type over
     const price = /** @type {HTMLInputElement|null} */ (part.querySelector("[name=moveCost]"));
-    if (price && field.name === "moveTax") delete price.dataset.typed;
-    if (price && field.name === "moveCost") price.dataset.typed = "true";
-    else if (price && !price.dataset.typed) {
-      const picked = [...part.querySelectorAll(".sots-move-line")].some((x) => [...x.querySelectorAll("select")].every((pick) => pick.value));
-      const taxes = [.../** @type {NodeListOf<HTMLInputElement>} */ (part.querySelectorAll("[name=moveTax]"))].reduce((sum, el) => sum + whole(el.value), 0);
-      price.value = String(picked ? cost + taxes : 0);
-      price.dispatchEvent(new Event("input", { bubbles: true }));
-    }
+    if (price) drawPrice(part, price, field.name, cost);
   });
 }
 

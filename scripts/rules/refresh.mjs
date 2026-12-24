@@ -226,6 +226,19 @@ ${stackField({ name: "points", label: t("Points"), value: 0, max: rating - pool,
   return got ? { n: whole(got.n), ...(got.points === "" || whole(got.points) === byRules(got.n) ? {} : { points: whole(got.points) }) } : null;
 }
 
+/** @typedef {{item: string, own: number, shared: number, points: number}} Took what one line in the chat says went into an ability */
+
+/** The last line in the chat, where it is one for this ability that still stands. */
+function lineBefore(/** @type {any} */ ability) {
+  const message = /** @type {any} */ (game.messages?.contents.at(-1));
+  const took = /** @type {Took|undefined} */ (message?.getFlag(MODULE_ID, "took"));
+  const undo = message?.getFlag(MODULE_ID, "undo");
+  return took && took.item === ability.uuid && undo && !undo.done ? { message, took, undo } : null;
+}
+
+/** Where tokens came from, in words. */
+const fromSays = (/** @type {Took} */ { own, shared }) => [...(shared ? [t("FromStack", { n: shared })] : []), ...(own ? [t("FromOwn", { n: own })] : [])].join(", ");
+
 /**
  * Moves tokens into an ability, on the GM's client: the hero's own first, then
  * the party's. Takes for one ability, one after another, are one line in the chat.
@@ -245,19 +258,15 @@ async function take({ item, n, points: typed }) {
   if (own) changes.push(...(await change(actor, { [OWN]: namesOf(actor).tokens - own })));
   const from = refreshPool();
   if (shared) await changeRefresh((p) => ({ value: p.value - shared }));
-  const last = /** @type {any} */ (game.messages?.contents.at(-1));
-  const before = last?.getFlag(MODULE_ID, "took");
-  const undo = last?.getFlag(MODULE_ID, "undo");
-  const more = before?.item === ability.uuid && undo && !undo.done ? before : null;
-  const took = { item: ability.uuid, own: whole(more?.own) + own, shared: whole(more?.shared) + shared, points: whole(more?.points) + points };
+  const before = lineBefore(ability);
+  const took = { item: ability.uuid, own: whole(before?.took.own) + own, shared: whole(before?.took.shared) + shared, points: whole(before?.took.points) + points };
   const tokens = took.shared ? { pool: String(from?.id), n: -took.shared } : null;
-  const parts = [...(took.shared ? [t("FromStack", { n: took.shared })] : []), ...(took.own ? [t("FromOwn", { n: took.own })] : [])].join(", ");
-  const html = `<p>${esc(t("Took", { name: actor.name, n: took.own + took.shared, ability: ability.name, points: took.points, now: pool + points, rating }))}</p><p>${esc(parts)}</p>`;
-  if (!more) {
+  const html = `<p>${esc(t("Took", { name: actor.name, n: took.own + took.shared, ability: ability.name, points: took.points, now: pool + points, rating }))}</p><p>${esc(fromSays(took))}</p>`;
+  if (!before) {
     await tell(actor, html, { changes, tokens, flags: { took } });
     return;
   }
-  await last.update({ content: `<div class="sots-extras sots-band-card">${html}</div>`, [`flags.${MODULE_ID}.took`]: took, [`flags.${MODULE_ID}.undo`]: { ...undo, changes: joined(undo.changes, changes), tokens } });
+  await before.message.update({ content: `<div class="sots-extras sots-band-card">${html}</div>`, [`flags.${MODULE_ID}.took`]: took, [`flags.${MODULE_ID}.undo`]: { ...before.undo, changes: joined(before.undo.changes, changes), tokens } });
 }
 
 /** A new scene has begun: with tokens left from the one before, the stack's panel asks the GM about them. */

@@ -20,14 +20,15 @@ import { change, tell } from "../rules/undo.mjs";
 import { wealthOf } from "./homes.mjs";
 import { rulesValues } from "../rules/rules.mjs";
 import { getTable } from "../rules/table-store.mjs";
-import { abilityKey } from "./abilities.mjs";
 import { askButton, gmBlank, toldOf } from "./told.mjs";
 import { groupColor, itemColor, placeOf } from "./ability-groups.mjs";
+import { nameOf, waysOf } from "../rules/ranks.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { esc, words } from "../text.mjs";
 import { int, whole } from "../numbers.mjs";
 
 /** @typedef {import("../rules/effects.mjs").Ready} Ready */
+/** @typedef {import("../rules/ranks.mjs").Way} Way */
 /** @typedef {{made: string[], ended: import("../rules/undo.mjs").Ended[], bought: Bought, asks: boolean, changes?: import("../rules/undo.mjs").Change[]}} Buy changes: what else it changed; asks: whether the GM may refuse it */
 /** @typedef {{name: string, img: string, color: string, on: string, ends: string}} Bought what the card shows of it; on: whose it is, when it is not the spender */
 
@@ -50,8 +51,8 @@ const harmed = (/** @type {any} */ actor) => [actor, ...others(actor).map((h) =>
 /** Who is unconscious and may be woken: another hero, or a foe while a GM is here to do it. */
 const asleep = (/** @type {any} */ actor) => /** @type {any[]} */ ([...others(actor).map((h) => game.actors?.get(h.id)), ...(gmHere() ? foesHere().map((f) => foundry.utils.fromUuidSync(f.uuid)) : [])]).filter((/** @type {any} */ a) => a && a !== actor && a.statuses.has("unconscious"));
 
-/** The colour of an ability's group. */
-const colorFor = (/** @type {any} */ item) => groupColor(placeOf(abilityKey(item, MODULE_ID))?.group ?? "") || itemColor(item);
+/** The colour of the group of what a point is spent as. */
+const colorFor = (/** @type {any} */ item, /** @type {Way} */ way) => groupColor(placeOf(way.key)?.group ?? "") || itemColor(item);
 
 /** A colour as a style of its own, where there is one. */
 const coin = (/** @type {string} */ name, /** @type {string} */ color) => (/^#[\da-f]{6}$/i.test(color) ? `style="--sots-extras-${name}: ${color}"` : "");
@@ -60,30 +61,32 @@ const coin = (/** @type {string} */ name, /** @type {string} */ color) => (/^#[\
  * What a point of an ability buys here: what is lent against a foe only while
  * there is one, and only on the tracks the spender's own ranks ignore; a bond while an animal is in sight.
  * @param {any} item
+ * @param {Way} way what the point is spent as
  */
-function offered(item) {
-  const [foes, own] = [foesHere().length > 0, isFrailty(item) ? ignoredBy(item) : null];
+function offered(item, way) {
+  const [foes, own] = [foesHere().length > 0, isFrailty(way.key) ? ignoredBy(item.parent) : null];
   const stat = (/** @type {string} */ now) => (now !== "ignoresSoak" || !own || (own.health && own.morale) ? now : own.morale ? "ignoresGrit" : "ignoresArmor");
   const may = (/** @type {string} */ now) => (now === "bond" ? gmHere() && animals().length > 0 : reaches(now) === "foes" ? foes && gmHere() : takesFoe(now) ? foes && gmHere() : foes || !onFoe(now));
-  return boughtWith(item).filter((r) => may(r.stat) && (!r.foe || (foes && gmHere()))).map((r) => ({ ...r, stat: stat(r.stat) }));
+  return boughtWith(way).filter((r) => may(r.stat) && (!r.foe || (foes && gmHere()))).map((r) => ({ ...r, stat: stat(r.stat) }));
 }
 
 /**
  * The part of the spend window that says what the point buys.
- * @param {any} item the ability it comes from
+ * @param {any} item the ability it comes from, or the item that gives it
+ * @param {Way} [way] what it is spent as
  */
-export function buyFields(item) {
+export function buyFields(item, way = waysOf(item)[0]) {
   const chip = (/** @type {string} */ value, /** @type {string} */ name, /** @type {(Ready & {points: number, open: boolean, foe: boolean})|null} */ r = null) =>
     `<label><input type="radio" name="boost" value="${esc(value)}" ${value === OFF ? "checked" : ""} ${r ? `data-stat="${r.stat}" data-how="${r.how}" data-n="${r.n ?? ""}" data-lasts="${r.lasts}" data-points="${r.points}" ${r.open ? "data-open" : ""} ${r.foe ? "data-foe" : ""}` : ""}><span class="sots-buys-name">${esc(name)}</span></label>`;
   const pick = words("Pick");
   const ally = others(item.parent);
   const near = animals();
-  const buys = offered(item);
+  const buys = offered(item, way);
   const blows = buys.some((r) => r.stat === "guard") ? blowsFor(item.parent) : [];
   const guards = words("Guard");
   const { gazeLow = null, gazeHigh = null } = rulesValues();
   const track = (/** @type {string} */ id) => `<option value="${id}">${esc(game.i18n?.localize(`SOTS-EXTRAS.Heal.${id}`))}</option>`;
-  return `<fieldset class="sots-sum sots-buys" ${coin("dot", colorFor(item))}><legend>${esc(t("Title"))}</legend>
+  return `<fieldset class="sots-sum sots-buys" ${coin("dot", colorFor(item, way))}><legend>${esc(t("Title"))}</legend>
 <div class="sots-buys-list">${chip(OFF, pick("Off"))}${buys.map((r) => chip(r.id, r.name, r)).join("")}${chip(CUSTOM, pick("Custom"))}</div>
 <p class="sots-buys-open" hidden>${esc(t("Open"))} ${askButton("spend", t("OpenAsk"))}</p>
 <div class="form-group" data-cures hidden><label>${esc(t("Cures"))}</label><div class="form-fields"><select name="cures">${harmed(item.parent).map((h) => `<option value="${esc(h.actor.id)}|${esc(h.id)}">${esc(h.name)}</option>`).join("") || `<option value="">${esc(t("NoneToCure"))}</option>`}</select></div></div>
@@ -153,13 +156,14 @@ export function followBuy(form, fill = false) {
 
 /**
  * Puts on what the window says the point buys.
- * @param {any} item the ability it comes from
+ * @param {any} item the ability it comes from, or the item that gives it
  * @param {Record<string, any>} got the window's values
+ * @param {Way} [way] what it is spent as
  * @returns {Promise<Buy|null>} null when it buys nothing
  */
-export async function buy(item, got) {
+export async function buy(item, got, way = waysOf(item)[0]) {
   if (!got.boost) return null;
-  const row = got.boost === CUSTOM ? null : offered(item).find((r) => r.id === got.boost);
+  const row = got.boost === CUSTOM ? null : offered(item, way).find((r) => r.id === got.boost);
   const n = int(got.n);
   const picked = got.boost === CUSTOM ? readCustom(got) : row ? { ...row, n: row.n === null ? null : n, lasts: String(got.lasts) } : null;
   if (!picked) return null;
@@ -172,7 +176,7 @@ export async function buy(item, got) {
   const asks = row?.asks === true;
   // the table tells the rest: nothing goes on anyone
   /** a purchase nothing of which stays on anyone */
-  const done = (what = {}, name = ready.name, on = "") => ({ made: [], ended: [], asks, bought: { name, img: ready.icon || "icons/svg/aura.svg", color: colorFor(item), on, ends: "" }, ...what });
+  const done = (what = {}, name = ready.name, on = "") => ({ made: [], ended: [], asks, bought: { name, img: ready.icon || "icons/svg/aura.svg", color: colorFor(item, way), on, ends: "" }, ...what });
   if (ready.stat === "wealth") return done({ changes: await change(actor, { [`flags.${MODULE_ID}.sheet.wealth`]: wealthOf(actor.getFlag(MODULE_ID, "sheet")?.wealth) + Math.max(0, Number(ready.n) || 0) }) }, titled(ready));
   if (ready.stat === "guard") {
     const { changes, whom } = await guard(actor, String(got.blow ?? ""));
@@ -209,7 +213,7 @@ export async function buy(item, got) {
     : takesFoe(ready.stat) || row?.foe ? foesHere().filter((f) => f.id === got.foe).map((f) => foundry.utils.fromUuidSync(f.uuid))
     : reach === "party" ? [actor, ...others(actor).map((h) => game.actors?.get(h.id))] : [got.for ? game.actors?.get(String(got.for)) : actor])].filter(Boolean);
   if (!targets.length) return null;
-  const ability = abilityKey(item, MODULE_ID);
+  const ability = way.key;
   const ended = [];
   // what it does, where only the table says: its name on the target tells
   if (row?.foe && ready.stat === "note" && toldOf(got)) ready.name = `${ready.name}: ${toldOf(got)}`;
@@ -228,7 +232,7 @@ export async function buy(item, got) {
     made: targets.map((x) => `${x.uuid}.ActiveEffect.${fixedId(puts.id)}`),
     ended,
     asks,
-    bought: { name: titled(ready), img: ready.icon || "icons/svg/aura.svg", color: colorFor(item), on: reach ? t(`All.${reach}`) : targets[0] === actor ? "" : String(targets[0].name), ends: ready.lasts },
+    bought: { name: titled(ready), img: ready.icon || "icons/svg/aura.svg", color: colorFor(item, way), on: reach ? t(`All.${reach}`) : targets[0] === actor ? "" : String(targets[0].name), ends: ready.lasts },
   };
 }
 
@@ -241,8 +245,10 @@ const titled = (/** @type {Ready} */ { name, n, how }) => (n === null ? name : `
  * Who spent what, in words.
  * @param {any} item
  * @param {number} n
+ * @param {Way} [way] what they are spent as, where an item lets them be another's
  */
-export const spentHtml = (item, n) => `<p>${t(n === 1 ? "SpentOne" : "Spent", { who: `<b>${esc(item.parent?.name)}</b>`, n, ability: `<b>${esc(item.name)}</b>` })}</p>`;
+export const spentHtml = (item, n, way) =>
+  `<p>${t(`${n === 1 ? "SpentOne" : "Spent"}${way?.by ? "As" : ""}`, { who: `<b>${esc(item.parent?.name)}</b>`, n, ability: `<b>${esc(item.name)}</b>`, ...(way?.by ? { as: `<b>${esc(nameOf(item.parent, way.key))}</b>`, item: esc(way.by) } : {}) })}</p>`;
 
 /**
  * What was bought, as a line of the card.

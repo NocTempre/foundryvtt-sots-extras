@@ -6,7 +6,7 @@
  * values), so a world without them shows nothing.
  */
 import { heroesHere, partyHeroes } from "../party.mjs";
-import { abilityKey } from "../sheet/abilities.mjs";
+import { payerOf } from "./ranks.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { inTurn, removal } from "../sheet/writes.mjs";
 import { onRelay, relay } from "../relay.mjs";
@@ -239,7 +239,7 @@ const spares = () => /** @type {const} */ ([["one", "SpareOne", "climateOne"], [
 async function spare(/** @type {any} */ actor, /** @type {string|undefined} */ what) {
   if (what === "all") return void (openFor((x) => x.kind === "climate") ?? (await askFor({ ability: SPARES, need: int(rulesValues().climateAll), what: t("ToSpare"), then: { kind: "climate" } })));
   const n = int(rulesValues().climateOne);
-  const item = actor.items.find((/** @type {any} */ i) => i.type === "investigativeAbility" && abilityKey(i, MODULE_ID) === "wilderness-mastery");
+  const item = payerOf(actor, "wilderness-mastery");
   const none = () => ui.notifications?.info(t("NoneOf", { name: actor.name, ability: SPARES }));
   if (!item) return void none();
   // the ability's turn: putting the effect on takes the hero's own

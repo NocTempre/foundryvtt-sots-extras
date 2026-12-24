@@ -2,8 +2,8 @@
  * Tailors the GUMSHOE system for Swords of the Serpentine through the system's
  * own extension points, and nothing else:
  *
- * - init: installs the SotS theme (CONFIG.Investigator.installTheme), with the
- *   backdrop art the world names, and the SotS preset
+ * - init: installs the SotS theme (CONFIG.Investigator.installTheme), in the
+ *   world's style with the backdrop art it names, and the SotS preset
  *   (CONFIG.Investigator.installPreset), so both are listed in the system's own
  *   settings window beside the built-in ones;
  * - ready, on the active GM only: applies it (CONFIG.Investigator.applyPreset)
@@ -18,6 +18,8 @@
 import { withCategories } from "./categories.mjs";
 import { sotsTheme, THEME_ID } from "./theme.mjs";
 import { otherGamePacks, PRESET, PRESET_ID, PRESET_VERSION, presetAction } from "./preset.mjs";
+import { paletteColor } from "../rules/table-store.mjs";
+import { STYLE_HOOK, styleOf } from "../style/style.mjs";
 import { words } from "../text.mjs";
 
 const MODULE_ID = "sots-extras";
@@ -33,24 +35,27 @@ const WAS_FLAG = "packsWereIn";
 const investigator = () => /** @type {any} */ (CONFIG).Investigator ?? null;
 const t = words("Gumshoe");
 
+/** Hands the system the theme in the world's style. */
+function dress() {
+  const style = styleOf();
+  investigator()?.installTheme?.(THEME_ID, sotsTheme({ art: String(game.settings?.get(MODULE_ID, ART) ?? ""), color: (key) => String(paletteColor(key) || style[key] || style.text) }));
+}
+
+/** The same once the style changes, with the system's open sheets drawn again in it. */
+function redress() {
+  dress();
+  for (const app of foundry.applications.instances.values()) if (app.element?.querySelector("[data-inv-theme]")) void app.render();
+}
+
 export function registerGumshoe() {
+  Hooks.on(/** @type {any} */ (STYLE_HOOK), redress);
   Hooks.once("init", () => {
     game.settings?.register(MODULE_ID, APPLIED, { scope: "world", config: false, type: Number, default: 0 });
-    // filePicker is honoured by the v14 settings window (applications/settings/config.mjs) but missing from the types
-    game.settings?.register(MODULE_ID, ART, /** @type {any} */ ({
-      name: "SOTS-EXTRAS.Gumshoe.ThemeArt.Name",
-      hint: "SOTS-EXTRAS.Gumshoe.ThemeArt.Hint",
-      scope: "world",
-      // set from the picker's backdrop slot, in the module's settings
-      config: false,
-      type: String,
-      default: "",
-      filePicker: "image",
-      requiresReload: true,
-    }));
+    // set in the Style window
+    game.settings?.register(MODULE_ID, ART, /** @type {any} */ ({ scope: "world", config: false, type: String, default: "", onChange: redress }));
     const api = investigator();
     if (!api?.installPreset) return;
-    api.installTheme?.(THEME_ID, sotsTheme({ art: String(game.settings?.get(MODULE_ID, ART) ?? "") }));
+    dress();
     api.installPreset(PRESET_ID, PRESET);
   });
   Hooks.once("ready", () => {

@@ -1,0 +1,100 @@
+/*
+ * Asking heroes for a test: the clickable rows of the Difficulty quick
+ * reference, the board they open, and the card with a line for each hero.
+ */
+.sots-extras.sots-reference tr[data-action="askTest"] {
+  cursor: pointer;
+}
+
+.sots-extras.sots-reference tr[data-action="askTest"]:hover,
+.sots-extras.sots-reference tr[data-action="askTest"]:focus-within {
+  background: var(--sots-extras-ink);
+  color: var(--sots-extras-cream);
+}
+
+.sots-extras.sots-reference td:has(> .sots-reference-ask) {
+  width: 1%;
+}
+
+.sots-extras.sots-reference .sots-reference-ask {
+  display: inline;
+  width: auto;
+  min-height: 0;
+  padding: 0 var(--sots-extras-space-6);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.sots-extras.sots-ask-dialog .sots-who legend {
+  float: left;
+  width: 100%;
+}
+
+.sots-extras.sots-ask-dialog [data-who-all] {
+  position: absolute;
+  inset: 0 0 auto auto;
+  width: auto;
+  min-height: 0;
+  padding: 0 var(--sots-extras-space-8);
+  border: var(--sots-extras-size-line) solid var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-2);
+  background: none;
+  color: var(--sots-extras-ink);
+  line-height: 1.5;
+}
+
+.sots-extras.sots-ask-dialog .sots-who {
+  position: relative;
+}
+
+.sots-extras.sots-ask-dialog .sots-who small {
+  display: flex;
+  justify-content: center;
+  min-height: 1rem;
+}
+
+.sots-extras.sots-ask-dialog .sots-ask-reads {
+  margin: 0;
+  font-style: italic;
+  text-align: end;
+}
+
+.sots-extras.sots-ask-card .sots-ask-head {
+  --sots-extras-ink: var(--sots-extras-c-ink);
+  --sots-extras-cream: var(--sots-extras-c-cream);
+}
+
+.sots-extras.sots-ask-card .sots-ask-says {
+  margin: var(--sots-extras-space-4) 0;
+}
+
+.sots-extras.sots-ask-card ul {
+  display: grid;
+  gap: var(--sots-extras-space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sots-extras.sots-ask-card li {
+  display: flex;
+  align-items: center;
+  gap: var(--sots-extras-space-8);
+  min-height: 1.75rem;
+}
+
+.sots-extras.sots-ask-card li b {
+  flex: 1;
+}
+
+.sots-extras.sots-ask-card li button {
+  width: auto;
+  min-height: 0;
+}
+
+.sots-extras.sots-ask-card em[data-passed] {
+  font-weight: 700;
+}

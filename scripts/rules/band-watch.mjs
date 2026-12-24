@@ -9,7 +9,7 @@
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { rulesValues } from "./rules.mjs";
 import { mayUndo } from "./undo.mjs";
-import { getTable } from "./table-store.mjs";
+import { getTable, onRules } from "./table-store.mjs";
 import { bandOf, bandPenalty, bandsEntered, edgesOf } from "./bands.mjs";
 import { failedBand, pastLast, recovered } from "./defeat.mjs";
 import { askFate, inBody, leaveBody } from "./fate.mjs";
@@ -288,12 +288,10 @@ export function registerBands() {
     if (userId === game.user?.id && trackOf(item)) void keepBands(item.parent);
   });
   // new band values: the GM's client restores every hero's bands
-  const rekeep = (/** @type {any} */ setting) => {
-    if (setting?.key !== `${MODULE_ID}.rules` || !game.users?.activeGM?.isSelf) return;
+  onRules(() => {
+    if (!game.users?.activeGM?.isSelf) return;
     for (const actor of game.actors ?? []) void keepBands(actor);
-  };
-  Hooks.on("updateSetting", rekeep);
-  Hooks.on("createSetting", rekeep);
+  });
   onPress("[data-sots-band-undo], [data-sots-band-test]", onClick);
 }
 

@@ -7,7 +7,7 @@
 import { MODULE_ID } from "./pack.mjs";
 import { HeroSheet, smallView } from "./hero-sheet.mjs";
 import { placeStack } from "./refresh-stack.mjs";
-import { RULES_SETTING } from "../rules/table-store.mjs";
+import { onRules } from "../rules/table-store.mjs";
 
 const ID = "sots-extras-mini";
 
@@ -92,7 +92,7 @@ export function registerMiniSheet() {
   Hooks.on("updateItem", (/** @type {any} */ doc) => ours(doc) && void showMini());
   Hooks.on("deleteToken", () => void showMini());
   // the bands and the colours are rules tables
-  Hooks.on("updateSetting", (/** @type {any} */ setting) => setting.key === `${MODULE_ID}.${RULES_SETTING}` && void showMini());
+  onRules(() => void showMini());
   const again = () => {
     const el = document.getElementById(ID);
     if (el) place(el);

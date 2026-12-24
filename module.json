@@ -66,6 +66,7 @@
     "styles/range-maps.css",
     "styles/icons.css",
     "styles/party.css",
+    "styles/sanctum.css",
     "styles/take-out.css",
     "styles/lifestyle.css",
     "styles/item-ranks.css",
@@ -172,6 +173,11 @@
       "lang": "en",
       "name": "English",
       "path": "lang/en/party.json"
+    },
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en/sanctum.json"
     },
     {
       "lang": "en",

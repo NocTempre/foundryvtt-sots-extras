@@ -15,7 +15,7 @@ import { toldBlank, toldHtml } from "../sheet/told.mjs";
 import { boughtHtml } from "../sheet/buy.mjs";
 import { ungranted } from "../sheet/hero-journal.mjs";
 import { undoTokens } from "../sheet/pools.mjs";
-import { inTurn, removal } from "../sheet/writes.mjs";
+import { inTurn, lending, removal } from "../sheet/writes.mjs";
 import { onRelay, relay } from "../relay.mjs";
 import { boostOf, setBoost } from "./boost.mjs";
 import { gmIds, onCard, postCard } from "../chat.mjs";
@@ -238,13 +238,13 @@ export function pendUndo(uuid, spend) {
  * Spends points on the system's own card, with an Undo for them and for what they paid for.
  * @param {any} item an Investigative ability
  * @param {number} n
- * @param {Partial<Spend>} [what]
+ * @param {Partial<Spend> & {lent?: number}} [what] lent: how many of them something else has paid
  */
-export async function spendPoints(item, n, { changes = [], ...what } = {}) {
+export async function spendPoints(item, n, { changes = [], lent = 0, ...what } = {}) {
   const pool = Number(item.system.pool) || 0;
-  pendUndo(item.uuid, { ...what, changes: [{ uuid: item.uuid, path: "system.pool", was: pool, now: pool - n }, ...changes] });
+  pendUndo(item.uuid, { ...what, changes: [{ uuid: item.uuid, path: "system.pool", was: pool, now: pool - n + lent }, ...changes] });
   try {
-    await item.system.spendAbility(n);
+    await lending(item, lent, () => item.system.spendAbility(n));
   } finally {
     pendUndo(item.uuid, null);
   }

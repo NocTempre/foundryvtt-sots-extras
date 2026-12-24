@@ -38,7 +38,7 @@ export const oddsBand = () => `<div class="sots-odds" aria-live="polite"><div><s
  * @param {{name: string, value: number, min: number, max: number, category?: string, color?: string, ring?: string, label?: string, each?: number}} points category: the ability's group, for the tokens' colour; color: one of their own instead; ring: the colour of what paid for them; label: whose points, where the board's head does not say; each: how much one adds to the roll
  */
 export const pointsRow = ({ name, value, min, max, category = "", color = "", ring = "", label = "", each = 1 }) =>
-  `<div class="sots-points${ring ? " is-ringed" : ""}" style="--sots-extras-dot: ${esc(color || groupRow(category)?.color || "var(--sots-extras-ink)")}${ring ? `; --sots-extras-ring: ${esc(ring)}` : ""}"><b>${esc(label || t("Points"))}</b><span class="sots-stack-left">${leftHtml(max, value)}</span>${stackHtml({ name: t("Points"), value, min, max, input: `name="${name}" data-each="${each}"`, pile: "data-roll-now" })}</div>`;
+  `<div class="sots-points${ring ? " is-ringed" : ""}" style="--sots-extras-dot: ${esc(color || groupRow(category)?.color || "var(--sots-extras-ink)")}${ring ? `; --sots-extras-ring: ${esc(ring)}` : ""}"><b>${esc(label || t("Points"))}</b><span class="sots-stack-left">${leftHtml(max, value)}</span>${stackHtml({ name: (ring && label) || t("Points"), value, min, max, input: `name="${name}" data-each="${each}"`, pile: "data-roll-now" })}</div>`;
 
 /**
  * Points a window asks for that no pool on it holds, as a stack, with a box beside it to type the number.
@@ -164,7 +164,7 @@ export function refreshOdds(form) {
   /** @type {HTMLElement} */ (band).hidden = !form.querySelector("[name=final]");
   const value = (/** @type {string} */ name) => /** @type {HTMLInputElement|null} */ (form.querySelector(`[name=${name}]`))?.value ?? "";
   const final = value("final");
-  const spend = comesTo(Number(value("spend")), Number(/** @type {HTMLInputElement|null} */ (form.querySelector("[name=spend]"))?.dataset.each ?? 1));
+  const spend = comesTo(Number(value("spend")) + Number(value("sanctum")), Number(/** @type {HTMLInputElement|null} */ (form.querySelector("[name=spend]"))?.dataset.each ?? 1));
   const need = final === "" ? null : needs(Number(final), spend + onDie(form));
   strong.textContent = need === null ? t("Blank") : need <= 1 ? t("Any") : need > 6 ? t("Never", { n: need - 6 }) : t("Needs", { n: need });
   span.textContent = spend ? t("Spend", { n: spend }) : "";

@@ -11,8 +11,8 @@ const SCRIPTS = filesIn("scripts", ".mjs");
 const TABLE_FILES = filesIn("scripts/rules/tables", ".mjs");
 const KEYS = new Set(RULES.map((r) => r.key));
 const WORDS = LANG["SOTS-EXTRAS"].Rules;
-/** A page of a book, or the blank sheet; the module's own colours have none. */
-const PAGE = /^(?:(?:LF|SotS) p\. \d+|blank sheet)$/;
+/** A page of a book, an online article, or the blank sheet; the module's own colours have none. */
+const PAGE = /^(?:(?:LF|SotS) p\. \d+|blank sheet|online article)$/;
 
 /** @returns {boolean} whether an expression is written out: no names, no sums */
 const literal = (/** @type {ts.Expression} */ node) => {

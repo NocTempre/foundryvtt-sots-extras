@@ -14,7 +14,8 @@
       "Empty": "Drop heroes from the Actors tab here.",
       "Tab": {
         "abilities": "Abilities",
-        "factions": "Factions"
+        "factions": "Factions",
+        "sanctum": "Sanctum"
       },
       "Factions": {
         "In": "In {adventure}",

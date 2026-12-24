@@ -301,10 +301,10 @@
   column-gap: var(--sots-extras-space-6);
 }
 
+.sots-extras.sots-ability-sheet label input[type="checkbox"],
 .sots-extras.sots-hero .sots-truename input[type="checkbox"],
 .sots-extras.sots-hero .sots-per-hero input[type="checkbox"],
 .sots-extras.sots-official .sots-official-body input[type="checkbox"],
-.sots-extras.sots-ability-sheet .sots-special-costs input[type="checkbox"],
 .sots-extras.sots-walk .sots-walk-fields input[type="checkbox"] {
   appearance: none;
   background: var(--sots-extras-paper);
@@ -315,23 +315,23 @@
   accent-color: var(--sots-extras-ink);
 }
 
+.sots-extras.sots-ability-sheet label input[type="checkbox"]::before,
 .sots-extras.sots-hero .sots-truename input[type="checkbox"]::before,
 .sots-extras.sots-hero .sots-per-hero input[type="checkbox"]::before,
 .sots-extras.sots-official .sots-official-body input[type="checkbox"]::before,
-.sots-extras.sots-ability-sheet .sots-special-costs input[type="checkbox"]::before,
 .sots-extras.sots-walk .sots-walk-fields input[type="checkbox"]::before,
+.sots-extras.sots-ability-sheet label input[type="checkbox"]::after,
 .sots-extras.sots-hero .sots-truename input[type="checkbox"]::after,
 .sots-extras.sots-hero .sots-per-hero input[type="checkbox"]::after,
 .sots-extras.sots-official .sots-official-body input[type="checkbox"]::after,
-.sots-extras.sots-ability-sheet .sots-special-costs input[type="checkbox"]::after,
 .sots-extras.sots-walk .sots-walk-fields input[type="checkbox"]::after {
   content: none;
 }
 
+.sots-extras.sots-ability-sheet label input[type="checkbox"]:checked,
 .sots-extras.sots-hero .sots-truename input[type="checkbox"]:checked,
 .sots-extras.sots-hero .sots-per-hero input[type="checkbox"]:checked,
 .sots-extras.sots-official .sots-official-body input[type="checkbox"]:checked,
-.sots-extras.sots-ability-sheet .sots-special-costs input[type="checkbox"]:checked,
 .sots-extras.sots-walk .sots-walk-fields input[type="checkbox"]:checked {
   background: var(--sots-extras-ink);
 }
@@ -2084,6 +2084,15 @@
   display: grid;
   gap: var(--sots-extras-space-2);
   font-size: var(--sots-extras-text-13);
+}
+
+.sots-extras.sots-importer .sots-importer-reading input,
+.sots-extras.sots-importer .sots-importer-reading textarea,
+.sots-extras.sots-importer .sots-importer-reading select {
+  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink-soft);
+  border-radius: var(--sots-extras-corner-2);
+  background: var(--sots-extras-cream);
+  color: var(--sots-extras-text);
 }
 
 .sots-extras.sots-importer .sots-importer-lands img {

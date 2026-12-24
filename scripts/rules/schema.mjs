@@ -1,6 +1,6 @@
 /**
  * The rules values table's schema (docs/TABLES.md): each value's key, the
- * group the form shows it in, the printed page it comes from, and whether it
+ * group the form shows it in, the printed page it comes from, or that an online article says it, and whether it
  * is a name rather than a number. Literal only: no values ship (docs/IP.md).
  */
 
@@ -25,6 +25,8 @@ export const RULES = [
   { key: "frailtyBoth", group: "attack", page: "SotS p. 31" },
   { key: "hiddenDamage", group: "attack", page: "SotS p. 30" },
   { key: "unratedDamage", group: "attack", page: "SotS p. 70" },
+  { key: "heroDice", group: "attack", page: "online article" },
+  { key: "heroDiceMore", group: "attack", page: "online article" },
   { key: "rangeRaise", group: "field", page: "SotS p. 64" },
   { key: "moveRanges", group: "field", page: "SotS p. 63" },
   { key: "moveFar", group: "field", page: "SotS p. 63" },
@@ -106,6 +108,10 @@ export const RULES = [
   { key: "awardMiddling", group: "refresh", page: "SotS p. 98" },
   { key: "awardGreat", group: "refresh", page: "SotS p. 98" },
   { key: "awardGreatest", group: "refresh", page: "SotS p. 98" },
+  { key: "foeMook", group: "refresh", page: "online article" },
+  { key: "foeNamed", group: "refresh", page: "online article" },
+  { key: "foeBoss", group: "refresh", page: "online article" },
+  { key: "foeLegend", group: "refresh", page: "online article" },
   { key: "quietLeast", group: "refresh", page: "SotS p. 98" },
   { key: "quietMost", group: "refresh", page: "SotS p. 98" },
   { key: "restHeals", group: "rest", page: "SotS p. 79" },
@@ -116,6 +122,14 @@ export const RULES = [
   { key: "bleedLoss", group: "defeat", page: "SotS p. 79" },
   { key: "climateOne", group: "hazard", page: "SotS p. 89" },
   { key: "climateAll", group: "hazard", page: "SotS p. 89" },
+  { key: "sanctumAdventure", group: "sanctum", page: "online article" },
+  { key: "sanctumLife", group: "sanctum", page: "online article" },
+  { key: "sanctumWealth", group: "sanctum", page: "online article" },
+  { key: "sanctumGeneral", group: "sanctum", page: "online article" },
+  { key: "sanctumGeneralMost", group: "sanctum", page: "online article" },
+  { key: "sanctumRank", group: "sanctum", page: "online article" },
+  { key: "sanctumRankMost", group: "sanctum", page: "online article" },
+  { key: "sanctumRaise", group: "sanctum", page: "online article" },
   { key: "airHeld", group: "hazard", page: "SotS p. 88" },
   { key: "airTest", group: "hazard", page: "SotS p. 88" },
   { key: "airRise", group: "hazard", page: "SotS p. 88" },

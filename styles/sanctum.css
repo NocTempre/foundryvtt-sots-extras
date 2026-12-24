@@ -1,0 +1,166 @@
+/*
+ * The Party sheet's Sanctum tab, the board that puts points into it, and the
+ * sanctum's own row of points on the boards that spend them.
+ */
+.sots-extras .sots-claim {
+  display: grid;
+  gap: var(--sots-extras-space-8);
+  justify-items: center;
+  width: min(100%, 28rem);
+  margin: 0 auto 2rem;
+  padding: 0 var(--sots-extras-space-16);
+}
+
+.sots-extras .sots-claim label {
+  display: grid;
+  grid-template-columns: 10rem 1fr;
+  align-items: center;
+  width: 100%;
+  font-weight: 700;
+}
+
+.sots-extras .sots-claim input {
+  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-rule);
+  background: var(--sots-extras-cream);
+  color: var(--sots-extras-text);
+}
+
+.sots-extras .sots-party-sanctum .sots-hall-top,
+.sots-extras .sots-party-sanctum .sots-hall-here,
+.sots-extras .sots-party-sanctum .sots-hall-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sots-extras-space-6) var(--sots-extras-space-16);
+  padding: var(--sots-extras-space-8) var(--sots-extras-space-12);
+}
+
+.sots-extras .sots-party-sanctum .sots-hall-top {
+  border-bottom: 3px solid var(--sots-extras-banner);
+  background: var(--sots-extras-head-paper);
+}
+
+.sots-extras .sots-party-sanctum .sots-hall-here {
+  border-bottom: var(--sots-extras-size-line-thin) solid var(--sots-extras-rule);
+}
+
+.sots-extras .sots-party-sanctum .sots-hall-foot {
+  border-top: 3px solid var(--sots-extras-banner);
+}
+
+.sots-extras .sots-party-sanctum .sots-hall-top > b,
+.sots-extras .sots-party-sanctum .sots-hall-top > input {
+  flex: 1 1 10rem;
+  min-width: 0;
+  color: var(--sots-extras-ink);
+  font: 400 var(--sots-extras-text-20)/1.3 var(--sots-extras-display);
+}
+
+.sots-extras .sots-party-sanctum .sots-hall-top > input {
+  height: 2rem;
+  border-color: transparent;
+  background: none;
+}
+
+.sots-extras .sots-party-sanctum .sots-hall-points,
+.sots-extras .sots-party-sanctum .sots-hall-here label,
+.sots-extras .sots-party-sanctum .sots-hall-place {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sots-extras-space-6);
+}
+
+.sots-extras .sots-party-sanctum .sots-hall-place {
+  margin-right: var(--sots-extras-space-12);
+}
+
+.sots-extras .sots-party-sanctum .sots-hall-main,
+.sots-extras .sots-party-sanctum .sots-hall-more,
+.sots-extras .sots-party-sanctum .sots-hall-plan {
+  padding: var(--sots-extras-space-4) var(--sots-extras-space-12);
+  border: var(--sots-extras-size-line) solid var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-2);
+  color: var(--sots-extras-ink);
+  font-weight: 700;
+}
+
+.sots-extras .sots-party-sanctum .sots-hall-plan {
+  border-color: var(--sots-extras-rule);
+  background: var(--sots-extras-cream);
+  color: var(--sots-extras-text);
+  font-weight: 400;
+}
+
+.sots-extras .sots-party-sanctum .sots-hall-main {
+  background: var(--sots-extras-ink);
+  color: var(--sots-extras-cream);
+}
+
+.sots-extras .sots-party-sanctum .sots-hall-more:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.sots-extras .sots-party-sanctum .sots-hall-off {
+  color: var(--sots-extras-ink);
+}
+
+/* beside its name, not across the cell as a cell's points are */
+.sots-extras .sots-party-sanctum td .sots-hall-off {
+  width: auto;
+  container-type: normal;
+}
+
+.sots-extras .sots-party-sanctum td,
+.sots-extras .sots-party-sanctum thead th {
+  padding-inline: var(--sots-extras-space-8);
+  text-align: left;
+}
+
+.sots-extras .sots-party-sanctum td .sots-pip-row {
+  justify-content: start;
+}
+
+.sots-extras .sots-party-sanctum thead th:nth-child(2) {
+  width: 11rem;
+}
+
+.sots-extras .sots-party-sanctum th small {
+  display: block;
+}
+
+/* the boards */
+.sots-extras.sots-roll-dialog .sots-hall {
+  margin: 0;
+  font-style: italic;
+}
+
+.sots-extras.sots-roll-dialog .sots-hall-sum {
+  margin: 0;
+  font-weight: 700;
+}
+
+.sots-extras.sots-put .sots-kept {
+  justify-content: start;
+  gap: var(--sots-extras-space-16);
+}
+
+.sots-extras.sots-put .sots-kept label {
+  color: var(--sots-extras-text);
+}
+
+.sots-extras.sots-put .sots-hall-cost {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sots-extras-space-10);
+}
+
+.sots-extras.sots-put .sots-hall-limits {
+  margin: 0;
+}
+
+.sots-extras.sots-put .sots-hall-limits .is-past {
+  color: var(--sots-extras-ink);
+  font-weight: 700;
+}

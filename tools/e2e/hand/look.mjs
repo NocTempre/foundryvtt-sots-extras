@@ -9,7 +9,7 @@
  */
 
 /** The importer's own marks: how a second import finds and keeps what it wrote. Nothing at the table reads them. */
-const MARKS = ["import", "imported", "said", "whole", "page", "handout", "ability", "special", "npc", "abilities"];
+const MARKS = ["import", "imported", "said", "whole", "page", "article", "handout", "ability", "special", "npc", "abilities"];
 
 /**
  * A document as plain data: without ids, dates, order, folder, owner and name.
@@ -45,6 +45,8 @@ async function read([uuid, marks]) {
     if (o.system?.ref) o.system.ref = name(o.system.ref);
     if (o.system?.pool && pools) o.system.pool = pools.find((/** @type {any} */ p) => p.id === o.system.pool)?.name ?? "[missing]";
     if (typeof o.system?.notes === "string" && doc.documentName === "Item") o.system.notes = html(o.system.notes);
+    // a table's results, as its die finds them; one with no picture shows as Foundry's own icon, which a result made by hand is given
+    if (Array.isArray(o.results)) o.results = o.results.map((/** @type {any} */ r) => ({ ...without(r, "_id", "_stats", "flags"), img: r.img ?? /** @type {any} */ (globalThis).CONFIG.RollTable.resultIcon, description: html(r.description) })).sort((/** @type {any} */ a, /** @type {any} */ b) => a.range[0] - b.range[0]);
     if (o.text) o.text = { content: html(o.text.content) };
     // a page's heading in the list is its journal's own, as its place there is
     if (doc.documentName === "JournalEntryPage") o = without(o, "title", "category");

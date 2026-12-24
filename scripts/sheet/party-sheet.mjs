@@ -4,7 +4,8 @@
  * a hero to a column, their points as pips. A row nobody covers is shaded.
  * The heroes' sheets hold the numbers: a click opens them.
  * Under it stand the abilities the GM adds for one adventure (temporary.mjs).
- * A second tab has the same grid for the factions (party-factions.mjs).
+ * A second tab has the same grid for the factions (party-factions.mjs), and a
+ * third the sanctum, while its optional rule is on (party-sanctum.mjs).
  */
 import { groupColor, groupOf, abilityGroups } from "./ability-groups.mjs";
 import { abilityKey } from "./abilities.mjs";
@@ -15,6 +16,9 @@ import { MODULE_ID } from "./pack.mjs";
 import { pickPortrait } from "./art-picker.mjs";
 import { pipsHtml } from "./pips.mjs";
 import { addFaction, dropFaction, factionsContext, FACTION_DRAG, moveFaction, onStepPoint } from "./party-factions.mjs";
+import { claimSanctum, dropPlace, floorPlan, moveSanctum, putPoints, sanctumContext, setGuest, setHere, stepPoints } from "./party-sanctum.mjs";
+import { optionOn } from "../rules/options.mjs";
+import { askSanctum } from "../rules/sanctum.mjs";
 import { add, read, remove, update } from "./lists.mjs";
 import { groupPick, leftOf, TEMPORARY, temporaryOf } from "./temporary.mjs";
 import { makeParty, partyActor } from "../party.mjs";
@@ -49,6 +53,13 @@ export class PartySheet extends KeepsTyping(HandlebarsApplicationMixin(ActorShee
       stepPoint: { handler: onStepPoint, buttons: [0, 2] },
       openFaction: PartySheet.#onOpenFaction,
       dropFaction: PartySheet.#onDropFaction,
+      claimSanctum: PartySheet.#onSanctum,
+      putPoints: PartySheet.#onSanctum,
+      moveSanctum: PartySheet.#onSanctum,
+      dropPlace: PartySheet.#onSanctum,
+      dropGuest: PartySheet.#onSanctum,
+      stepSanctum: { handler: PartySheet.#onSanctum, buttons: [0, 2] },
+      floorPlan: { handler: PartySheet.#onSanctum, buttons: [0, 2] },
     },
   });
 
@@ -56,6 +67,7 @@ export class PartySheet extends KeepsTyping(HandlebarsApplicationMixin(ActorShee
     top: { template: `modules/${MODULE_ID}/templates/party-top.hbs` },
     sheet: { template: `modules/${MODULE_ID}/templates/party-sheet.hbs`, scrollable: [""] },
     factions: { template: `modules/${MODULE_ID}/templates/party-factions.hbs`, scrollable: [""] },
+    sanctum: { template: `modules/${MODULE_ID}/templates/party-sanctum.hbs`, scrollable: [""] },
   };
 
   static TABS = {
@@ -64,6 +76,7 @@ export class PartySheet extends KeepsTyping(HandlebarsApplicationMixin(ActorShee
       tabs: [
         { id: "abilities", label: "SOTS-EXTRAS.Party.Tab.abilities" },
         { id: "factions", label: "SOTS-EXTRAS.Party.Tab.factions" },
+        { id: "sanctum", label: "SOTS-EXTRAS.Party.Tab.sanctum" },
       ],
     },
   };
@@ -71,7 +84,7 @@ export class PartySheet extends KeepsTyping(HandlebarsApplicationMixin(ActorShee
   /** @type {any[]} the heroes whose changes redraw this sheet */
   #followed = [];
 
-  /** The Abilities tab's height while the Factions tab, as tall as its rows, is open; 0 otherwise. */
+  /** The Abilities tab's height while another, as tall as its rows, is open; 0 otherwise. */
   #height = 0;
 
   /** The temporary ability whose Custom group waits for its name. */
@@ -163,7 +176,26 @@ export class PartySheet extends KeepsTyping(HandlebarsApplicationMixin(ActorShee
       groups: heroes.length ? groups.filter((g) => g.rows.length) : [],
       shapes: this.#shapes,
       factions: factionsContext(heroes, this.#shapes),
+      sanctum: optionOn("sanctum") ? { ...sanctumContext(this.document, heroes, this.#shapes), editable: this.isEditable } : null,
     });
+  }
+
+  /**
+   * The Sanctum tab is there while its rule is on.
+   * @override
+   */
+  _configureRenderParts(options) {
+    const parts = super._configureRenderParts(options);
+    if (!optionOn("sanctum")) delete parts.sanctum;
+    return parts;
+  }
+
+  /** @override */
+  _prepareTabs(group) {
+    if (!optionOn("sanctum") && this.tabGroups[group] === "sanctum") this.tabGroups[group] = "abilities";
+    const tabs = super._prepareTabs(group);
+    if (!optionOn("sanctum")) delete tabs.sanctum;
+    return tabs;
   }
 
   /** @override */
@@ -172,12 +204,12 @@ export class PartySheet extends KeepsTyping(HandlebarsApplicationMixin(ActorShee
     this.#fit();
   }
 
-  /** Makes the window as tall as the factions while they are open, and as it was when they are not. */
+  /** Makes the window as tall as the factions or the sanctum while they are open, and as it was when they are not. */
   #fit() {
-    const factions = this.tabGroups.primary === "factions";
-    if (factions === Boolean(this.#height)) return;
+    const short = this.tabGroups.primary !== "abilities";
+    if (short === Boolean(this.#height)) return;
     const height = this.#height || "auto";
-    this.#height = factions ? Number(this.position.height) || this.element.offsetHeight : 0;
+    this.#height = short ? Number(this.position.height) || this.element.offsetHeight : 0;
     this.setPosition({ height });
   }
 
@@ -192,6 +224,8 @@ export class PartySheet extends KeepsTyping(HandlebarsApplicationMixin(ActorShee
     this.element.addEventListener("change", (event) => {
       const input = /** @type {HTMLInputElement} */ (event.target);
       if (input.dataset.addFaction) return void addFaction(input);
+      if (input.dataset.hall === "here") return void (this.isEditable && setHere(this.document, input.value, input.checked));
+      if (input.dataset.hall === "name") return void (this.#shapes && input.value.trim() && askSanctum(this.document, "set", { set: { name: input.value } }));
       const id = input.closest("[data-temporary]")?.getAttribute("data-temporary");
       const field = input.dataset.field;
       if (!id || !field) return;
@@ -241,13 +275,14 @@ export class PartySheet extends KeepsTyping(HandlebarsApplicationMixin(ActorShee
   /** @override */
   async _onRender(context, options) {
     await super._onRender(context, options);
+    if (!optionOn("sanctum")) this.element.querySelector(".sots-party-sanctum")?.remove();
     // Foundry redraws the windows a document lists as its own: the heroes list this one while they are in it
     const heroes = this.#heroes;
     for (const h of this.#followed) if (!heroes.includes(h)) delete h.apps[this.id];
     for (const h of heroes) h.apps[this.id] = this;
     this.#followed = heroes;
     // whoever may only look at the party may still open what it shows, and spend their own hero's points
-    for (const el of /** @type {NodeListOf<HTMLButtonElement>} */ (this.element.querySelectorAll(".sots-party-page button"))) el.disabled = false;
+    for (const el of /** @type {NodeListOf<HTMLButtonElement>} */ (this.element.querySelectorAll(".sots-party-page button:not([data-action=moveSanctum])"))) el.disabled = false;
     this.#fit();
     // one just added comes whole into view, its name ready to be typed over
     const added = this.#added && this.element.querySelector(`[data-temporary="${this.#added}"]`);
@@ -270,11 +305,15 @@ export class PartySheet extends KeepsTyping(HandlebarsApplicationMixin(ActorShee
   }
 
   /**
-   * A hero dropped here joins the party.
+   * A hero dropped here joins the party; on the Sanctum tab a Supporting Character is let into the sanctum.
    * @override
    */
   async _onDropActor(event, actor) {
     const hero = /** @type {any} */ (actor);
+    if (this.isEditable && hero.type === "npc" && this.tabGroups.primary === "sanctum" && !hero.pack && !hero.isToken) {
+      await setGuest(this.document, hero.id, true);
+      return actor;
+    }
     if (!this.isEditable || hero.type !== "pc" || hero.pack || hero.isToken) return null;
     await /** @type {any} */ (this.document).system.addActorIds([hero.id]);
     return actor;
@@ -290,6 +329,25 @@ export class PartySheet extends KeepsTyping(HandlebarsApplicationMixin(ActorShee
   static async #onDropFaction(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
     const id = target.closest("[data-faction]")?.getAttribute("data-faction");
     if (id && this.#shapes) await dropFaction(id);
+  }
+
+  /**
+   * What the Sanctum tab's buttons do, for whoever may.
+   * @this {PartySheet}
+   */
+  static async #onSanctum(/** @type {PointerEvent} */ event, /** @type {HTMLElement} */ target) {
+    event.preventDefault();
+    const [party, back] = [this.document, event.button === 2];
+    const { action, entry, place = "", guest = "" } = target.dataset;
+    if (action === "floorPlan") return floorPlan(party, back, this.#shapes);
+    if (!this.isEditable) return;
+    if (action === "stepSanctum") return void (await (entry ? askSanctum(party, "step", { entry, by: back ? 1 : -1 }) : stepPoints(party, back ? 1 : -1)));
+    if (!this.#shapes) return;
+    if (action === "claimSanctum") await claimSanctum(party, target);
+    else if (action === "putPoints") await putPoints(party, this.#heroes);
+    else if (action === "moveSanctum") await moveSanctum(party);
+    else if (action === "dropPlace") await dropPlace(party, place);
+    else await setGuest(party, guest, false);
   }
 
   /** @this {PartySheet} */

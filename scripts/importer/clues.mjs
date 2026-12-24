@@ -160,7 +160,7 @@ export function typedScenes(blocks, rows, readerOf, abilities) {
       const note = [row.note ? String(read(row.note) ?? "") : "", row.grid ? gridFrom(row.grid, read).note : ""].filter(Boolean).join("\n\n");
       scene.beats.push({ key: row.key, title: row.name ? String(read(row.name) ?? "") : b.text, clues: [], ...(row.montage ? { montage: true } : {}), ...(note ? { note } : {}), ...(row.place ? { place: true } : {}), ...(row.tables ? { tables: row.tables } : {}) });
       aside = false;
-    } else if (row?.is === "reveal") scene.revelation = b.text;
+    } else if (row?.is === "reveal") scene.revelation = scene.revelation ? `${scene.revelation}\n${b.text}` : b.text;
     else if (row?.is === "foe" && row.foe) {
       const fight = scene.fights.find((f) => f.title === beat.title);
       if (fight) fight.foes.push(row.foe);

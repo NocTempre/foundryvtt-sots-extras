@@ -129,3 +129,65 @@ export function heroPlan(values) {
   plan.weapons = weapons(plan.gear, sorcery);
   return plan;
 }
+
+/** @typedef {import("./register.mjs").Op} Op */
+/**
+ * @typedef {object} HeroRow
+ * @property {string} [key] neutral, one of a kind in its source
+ * @property {Record<string, Op>} fields name, profession, adjectives, and each track's numbers
+ * @property {Record<string, Op>} [ratings] each ability's rating, by its sheet key
+ * @property {{name: Op, n: Op}} [ancestry] the ranks it has in an Ancestry's own ability
+ * @property {{side: "for"|"against", name: Op, n: Op}[]} [allegiances] each Allegiance, its side and rank
+ * @property {Op[]} [best] What is Best in Life?
+ * @property {Op[]} [gear] each item
+ * @property {Op[]} [spheres] each Sorcerous Sphere
+ * @property {("health"|"morale")[]} [affects] which tracks its Sorcery harms
+ * @property {{ability: string, name?: Op, modifier: Op}[]} [weapons] each Damage Modifier, and what it is with
+ */
+
+/**
+ * A hero printed as lines of text, not as a filled sheet: each thing on it
+ * has a place of its own, so nothing is split or looked for here.
+ * @param {HeroRow} row
+ * @param {(op: Op) => any} read what an op gives
+ * @returns {HeroPlan & {ancestry: {name: string, rating: number}|null}}
+ */
+export function heroAt(row, read) {
+  /** @type {string[]} */
+  const misses = [];
+  const get = (/** @type {Op} */ op, /** @type {string} */ field) => {
+    const got = read(op);
+    if (got === null && !misses.includes(field)) misses.push(field);
+    return got;
+  };
+  const words = (/** @type {Op[]|undefined} */ ops, /** @type {string} */ field) => (ops ?? []).map((op) => flat(get(op, field))).filter(Boolean);
+  const { name, profession, adjectives, health, morale, ...stats } = row.fields;
+  /** @type {HeroPlan["tracks"]} */
+  const tracks = {};
+  for (const [track, op] of /** @type {const} */ ([["health", health], ["morale", morale]])) {
+    const n = op ? get(op, track) : null;
+    if (n !== null) tracks[track] = Number(n);
+  }
+  /** @type {Record<string, unknown>} */
+  const update = {};
+  if (name) update.name = flat(get(name, "name"));
+  if (adjectives) update["flags.sots-extras.sheet.adjectives"] = flat(get(adjectives, "adjectives"));
+  for (const [stat, op] of Object.entries(stats)) {
+    const n = get(op, stat);
+    if (n !== null) update[`system.stats.${stat}`] = Number(n);
+  }
+  return {
+    update,
+    profession: profession ? flat(get(profession, "profession")) : "",
+    ratings: Object.fromEntries(Object.entries(row.ratings ?? {}).map(([key, op]) => [key, Number(get(op, `ability.${key}`) ?? 0)])),
+    tracks,
+    best: words(row.best, "best").map((text) => ({ text })),
+    allegiances: (row.allegiances ?? []).map((a) => ({ name: flat(get(a.name, "allegiances")), side: a.side, rating: Number(get(a.n, "allegiances") ?? 0) })),
+    gear: words(row.gear, "gear"),
+    spheres: words(row.spheres, "spheres"),
+    weapons: (row.weapons ?? []).map((w) => ({ ability: w.ability, name: w.name ? flat(get(w.name, "weapons")) : "", modifier: Number(get(w.modifier, "weapons") ?? 0) })),
+    affects: { health: Boolean(row.affects?.includes("health")), morale: Boolean(row.affects?.includes("morale")) },
+    ancestry: row.ancestry ? { name: flat(get(row.ancestry.name, "ancestry")), rating: Number(get(row.ancestry.n, "ancestry") ?? 0) } : null,
+    misses,
+  };
+}

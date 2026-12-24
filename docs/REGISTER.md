@@ -78,4 +78,5 @@ A `layout` is measured once and shared by pages that look the same: `at` is wher
 own `at` where that label stands on its page.
 
 Measure with the pdf.js named in `pdfjs`, Foundry's own. `npm run register:format` writes one row or op a line, so two
-people's changes merge.
+people's changes merge. `register/web/` holds online articles so, a place being a `"block"` of text counted from 0
+(`scripts/importer/article.mjs`).

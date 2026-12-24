@@ -1,17 +1,20 @@
 /**
  * Holds every shipped register to its schema (scripts/importer/register.mjs): known
  * keys only, every value read at a place (docs/REGISTER.md), and no string over
- * 60 characters, so no book prose ships. Run by
- * `npm run check`.
+ * 60 characters, so no book prose ships. The online articles' registers
+ * (register/web/) are held to the same rows, their places told in blocks. Run
+ * by `npm run check`.
  */
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { CATEGORIES } from "../scripts/gumshoe/categories.mjs";
+import { WEB_SCHEMA } from "../scripts/importer/article.mjs";
 import { SCHEMA } from "../scripts/importer/register.mjs";
 import { DOES } from "../scripts/rules/does-math.mjs";
 import { RULES } from "../scripts/rules/schema.mjs";
 import { columnsOf } from "../scripts/rules/table-schema.mjs";
+import { ABILITIES } from "../scripts/sheet/abilities.mjs";
 import { INVESTIGATIVE, TRACKS } from "../scripts/sheet/layout.mjs";
 
 
@@ -65,6 +68,8 @@ const OPS = /** @type {Record<string, string[]>} */ ({ text: ["word", "whole"], 
 
 /** @type {string[]} */
 const problems = [];
+/** Whether the register being checked is an online article's: a place is a block, and there is no page. */
+let online = false;
 /**
  * @param {string} where
  * @param {any} obj
@@ -83,9 +88,10 @@ const only = (where, obj, keys, optional = /** @type {string[]} */ ([])) => {
 const opOk = (where, op, kinds = Object.keys(OPS)) => {
   const extra = OPS[op?.op];
   if (!extra || !kinds.includes(op.op)) return void problems.push(`${where}: read with the ${op?.op} op, not ${kinds.join(" or ")}`);
-  only(where, op, ["op", op.boxes ? "boxes" : "box"], ["page", ...extra]);
+  only(where, op, online ? ["op"] : ["op", op.boxes ? "boxes" : "box"], [online ? "block" : "page", ...extra]);
   if (op.op === "pick" && op.key === undefined) problems.push(`${where}: a pick with no key`);
-  for (const box of op.boxes ?? [op.box]) only(`${where} box`, box, BOX, op.boxes ? ["page"] : []);
+  if (online && op.block !== undefined && !(Number.isInteger(op.block) && op.block >= 0)) problems.push(`${where}: a block is counted from 0`);
+  if (!online) for (const box of op.boxes ?? [op.box]) only(`${where} box`, box, BOX, op.boxes ? ["page"] : []);
   const n = (/** @type {any} */ v) => Number.isInteger(v) && v >= -1;
   const stretch = (/** @type {any} */ v) => Array.isArray(v) && v.length === 2 && v.every(n);
   if (op.word !== undefined && !n(op.word) && !stretch(op.word) && !(Array.isArray(op.word) && op.word.length && op.word.every(stretch))) problems.push(`${where}: word is a number, a stretch or a list of stretches`);
@@ -125,7 +131,7 @@ const FOE_NUMBERS = [...STATS, "alertness", "stealth", "refresh"];
  * @param {(key: string) => boolean} isSpecial whether a key is one of the book's list of specials
  */
 const foeOk = (where, row, isSpecial) => {
-  only(where, row, ["key", "page", "boxes", "fields"], ["id", "one", "many", "none", "alt", "attacks", "specials", "pools", "notes"]);
+  only(where, row, ["key", ...(online ? ["block"] : ["page", "boxes"]), "fields"], ["id", "one", "many", "none", "alt", "attacks", "specials", "pools", "notes"]);
   for (const box of row.boxes ?? []) only(`${where} box`, box, BOX, ["page"]);
   only(`${where} fields`, row.fields, ["name"], ["called", "tagline", "healthPerHero", "moralePerHero", ...FOE_NUMBERS]);
   for (const [field, op] of Object.entries(row.fields ?? {})) opOk(`${where}.${field}`, op, FOE_NUMBERS.includes(field) ? ["number"] : field.endsWith("PerHero") ? ["flag"] : TEXT);
@@ -155,6 +161,33 @@ const foeOk = (where, row, isSpecial) => {
     opOk(`${where} pool`, p.n, ["number"]);
   }
   for (const op of (row.notes ?? []).flat()) opOk(`${where} note`, op, TEXT);
+};
+/**
+ * A ready-made hero printed as lines of text.
+ * @param {string} where
+ * @param {any} row
+ */
+const heroOk = (where, row) => {
+  only(where, row, ["key", "block", "fields"], ["ratings", "ancestry", "allegiances", "best", "gear", "spheres", "affects", "weapons"]);
+  only(`${where} fields`, row.fields, ["name", "adjectives", "health", "morale"], ["profession", ...STATS]);
+  for (const [field, op] of Object.entries(row.fields ?? {})) opOk(`${where}.${field}`, op, STATS.includes(field) ? ["number"] : TEXT);
+  for (const [key, op] of Object.entries(row.ratings ?? {})) {
+    if (!ABILITIES.some((a) => a.key === key)) problems.push(`${where}: no ability ${key}`);
+    opOk(`${where} rating ${key}`, op, ["number"]);
+  }
+  for (const a of [...(row.allegiances ?? []), ...(row.ancestry ? [{ side: "for", ...row.ancestry }] : [])]) {
+    only(`${where} line`, a, ["side", "name", "n"]);
+    if (!["for", "against"].includes(a.side)) problems.push(`${where}: no side ${a.side}`);
+    opOk(`${where} line`, a.name, TEXT);
+    opOk(`${where} line`, a.n, ["number"]);
+  }
+  for (const op of [...(row.best ?? []), ...(row.gear ?? []), ...(row.spheres ?? [])]) opOk(`${where} list`, op, TEXT);
+  for (const track of row.affects ?? []) if (!TRACKS.some((x) => x.key === track)) problems.push(`${where}: no track ${track}`);
+  for (const w of row.weapons ?? []) {
+    only(`${where} weapon`, w, ["ability", "modifier"], ["name"]);
+    opOk(`${where} weapon`, w.modifier, ["number"]);
+    if (w.name) opOk(`${where} weapon`, w.name, TEXT);
+  }
 };
 /**
  * @param {string} where
@@ -287,6 +320,29 @@ for (const file of fs.existsSync(DIR) ? fs.readdirSync(DIR).filter((f) => f.ends
       fieldsOk(`${where} ${key}`, e.fields);
     }
   }
+  short(where, reg);
+}
+
+online = true;
+const sites = JSON.parse(fs.readFileSync(path.join(DIR, "web", "index.json"), "utf8"));
+for (const file of fs.readdirSync(path.join(DIR, "web")).filter((f) => f !== "index.json")) {
+  const where = path.join(DIR, "web", file);
+  const reg = JSON.parse(fs.readFileSync(where, "utf8"));
+  if (!sites.includes(path.basename(file, ".json"))) problems.push(`${where}: not in the list of sites`);
+  only(where, reg, ["schema", "site", "articles"]);
+  if (reg.schema !== WEB_SCHEMA) problems.push(`${where}: schema ${reg.schema}`);
+  only(`${where} site`, reg.site, ["id", "label", "host"]);
+  /** @type {string[]} every key in the site's register: neutral, and one of a kind */
+  const keys = [];
+  for (const [key, article] of /** @type {[string, any][]} */ (Object.entries(reg.articles ?? {}))) {
+    only(`${where} ${key}`, article, ["post", "shape"], ["foes", "heroes"]);
+    if (!/^[0-9a-f]{8}$/.test(article.shape)) problems.push(`${where} ${key}: ${article.shape} is no mark of an article's shape`);
+    keys.push(key, ...[...(article.foes ?? []), ...(article.heroes ?? [])].map((r) => r.key));
+    for (const row of article.foes ?? []) foeOk(`${where} ${row.key}`, row, () => false);
+    for (const row of article.heroes ?? []) heroOk(`${where} ${row.key}`, row);
+  }
+  for (const key of keys) if (!/^[a-z]+\d+$/.test(key)) problems.push(`${where}: key ${key} is not neutral`);
+  if (new Set(keys).size !== keys.length) problems.push(`${where}: a key is used twice`);
   short(where, reg);
 }
 

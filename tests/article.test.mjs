@@ -1,0 +1,69 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { articleAt, blocksOf, readerOf, shapeOf } from "../scripts/importer/article.mjs";
+
+// made-up text, in the shapes the articles take
+const text = (nodeValue) => ({ nodeType: 3, nodeName: "#text", nodeValue, childNodes: [] });
+const el = (nodeName, ...children) => ({ nodeType: 1, nodeName: nodeName.toUpperCase(), nodeValue: null, childNodes: children.map((c) => (typeof c === "string" ? text(c) : c)) });
+const PAGE = el("body",
+  el("h2", "The Example"),
+  el("p", el("strong", "Guard:"), " Mark\u00a04, Pad 1", el("br"), el("strong", "Mind:"), " Mark 3"),
+  "\n",
+  el("ul", el("li", "one ", el("em", "thing")), el("li", el("p", "another"))),
+  el("script", "not text"),
+  el("p", " "),
+  "loose words",
+);
+const BLOCKS = blocksOf(PAGE);
+
+test("an article is cut into blocks in reading order, a line break starting one", () => {
+  assert.deepEqual(BLOCKS, [
+    { kind: "h2", text: "The Example" },
+    { kind: "p", text: "Guard: Mark 4, Pad 1" },
+    { kind: "p", text: "Mind: Mark 3" },
+    { kind: "li", text: "one thing" },
+    { kind: "p", text: "another" },
+    { kind: "", text: "loose words" },
+  ]);
+});
+
+test("a shape changes with a block's kind or length, not with its words", () => {
+  const with2 = (block) => shapeOf(BLOCKS.with(1, block));
+  assert.match(shapeOf(BLOCKS), /^[\da-f]{8}$/);
+  assert.equal(with2({ kind: "p", text: "Other words, as many here" }), shapeOf(BLOCKS));
+  assert.notEqual(with2({ kind: "p", text: "Fewer words" }), shapeOf(BLOCKS));
+  assert.notEqual(with2({ kind: "h3", text: "Guard: Mark 4, Pad 1" }), shapeOf(BLOCKS));
+});
+
+test("an op reads its own block, or its row's, and a place that is gone is a miss", () => {
+  const read = readerOf(BLOCKS, { block: 1 });
+  assert.equal(read({ op: "number", word: 2 }), 4);
+  assert.equal(read({ op: "number", block: 2, word: 2 }), 3);
+  assert.equal(read({ op: "name", block: 0, word: 1 }), "Example");
+  assert.equal(read({ op: "number", block: 99 }), null);
+});
+
+test("an article gives its heroes and foes, and nothing once it has changed", () => {
+  const op = (kind, block, word, more = {}) => ({ op: kind, block, word, ...more });
+  const article = {
+    shape: shapeOf(BLOCKS),
+    foes: [{ key: "foe1", block: 0, fields: { name: { op: "name" }, hitThreshold: op("number", 1, 2), armor: op("number", 1, 4) }, none: ["morale"] }],
+    heroes: [{
+      key: "hero1", block: 0,
+      fields: { name: { op: "name", word: 1 }, health: op("number", 1, 2), grit: op("number", 1, 4), morale: op("number", 99) },
+      ratings: { charm: op("number", 2, 2) },
+      ancestry: { name: op("name", 3, 1), n: op("number", 1, 4) },
+      allegiances: [{ side: "against", name: op("name", 4, 0), n: op("number", 1, 4) }],
+      best: [op("text", 5)], gear: [op("name", 3, [0, 1]), op("name", 4, 0)],
+      affects: ["morale"], weapons: [{ ability: "sway", modifier: op("number", 2, 2, { signed: true }) }],
+    }],
+  };
+  const got = articleAt(article, BLOCKS);
+  assert.partialDeepStrictEqual(got?.foes[0], { key: "foe1", name: "The Example", health: { threshold: 4, soak: 1 }, morale: { none: true } });
+  assert.deepEqual(got?.heroes[0], {
+    key: "hero1", update: { name: "Example", "system.stats.grit": 1 }, profession: "", ratings: { charm: 3 }, tracks: { health: 4 },
+    best: [{ text: "loose words" }], allegiances: [{ name: "another", side: "against", rating: 1 }], gear: ["one thing", "another"], spheres: [],
+    weapons: [{ ability: "sway", name: "", modifier: 3 }], affects: { health: false, morale: true }, ancestry: { name: "thing", rating: 1 }, misses: ["morale"],
+  });
+  assert.equal(articleAt(article, BLOCKS.slice(1)), null);
+});

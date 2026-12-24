@@ -5,7 +5,9 @@
  * what is left is always counted and never stored.
  */
 import { partyActor, partyHeroes } from "../party.mjs";
+import { CUSTOM } from "../pick-math.mjs";
 import { paletteIcon } from "../rules/table-store.mjs";
+import { abilityGroups, groupOf } from "./ability-groups.mjs";
 import { sortAfter } from "./groups.mjs";
 import { iconHtml } from "./icons.mjs";
 import { CIRCLES } from "./layout.mjs";
@@ -34,6 +36,23 @@ export const leftOf = (entry) =>
 /** The hourglass that marks one, as templates/temporary.hbs draws it. */
 export const temporaryIcon = () => `<span class="sots-temporary" role="img" aria-label="${esc(game.i18n?.localize("SOTS-EXTRAS.Temporary.Title") ?? "")}">${iconHtml(paletteIcon(TEMPORARY))}</span>`;
 
+/** Whether a group's abilities are General ones: the table says, and any other group's are Investigative. */
+const isGeneral = (/** @type {string} */ group) => group === "General" || abilityGroups("general").some((g) => g.name === group);
+
+/**
+ * The pick list for the group one stands in: every group of the table, the
+ * Ancestry's, any other the party's heroes have, and Custom with a name of its own.
+ * @param {{group: string, field: string, own: string, custom?: boolean, disabled?: boolean, label: string}} pick field and own: the attributes that mark the list and the box for a name; custom: Custom is picked and waits for its name
+ */
+export function groupPick({ group, field, own, custom = false, disabled = false, label }) {
+  const theirs = partyHeroes().flatMap((/** @type {any} */ a) => a.items.filter((/** @type {any} */ i) => i.type === "investigativeAbility").map(groupOf));
+  const names = [...new Set([...abilityGroups().map((g) => g.name), "General", game.i18n?.localize("SOTS-EXTRAS.Sheet.Ancestry") ?? "", ...theirs])].filter(Boolean);
+  const now = custom || (group && !names.includes(group)) ? CUSTOM : group;
+  const option = (/** @type {string} */ id, /** @type {string} */ text) => `<option value="${esc(id)}" ${id === now ? "selected" : ""}>${esc(text)}</option>`;
+  const name = esc(game.i18n?.localize("SOTS-EXTRAS.Pick.Name") ?? "");
+  return `<span class="sots-pick sots-group-pick"><select ${field} aria-label="${esc(label)}" ${disabled ? "disabled" : ""}>${names.map((n) => option(n, n)).join("")}${option(CUSTOM, game.i18n?.localize("SOTS-EXTRAS.Pick.Custom") ?? "")}</select><input type="text" class="sots-pick-own" ${own} value="${now === CUSTOM && !custom ? esc(group) : ""}" placeholder="${name}" aria-label="${name}" ${disabled ? "disabled" : ""}></span>`;
+}
+
 /** What a temporary ability's points are good for, in the GM's words, or "". */
 export const goodFor = (/** @type {any} */ item) => (temporaryOf(item) && temporaries().find((e) => e.id === temporaryOf(item))?.good) || "";
 
@@ -44,7 +63,7 @@ export const goodFor = (/** @type {any} */ item) => (temporaryOf(item) && tempor
  * @param {number} ranks
  */
 export function temporaryItem(actor, entry, ranks) {
-  const investigative = entry.group !== "General";
+  const investigative = !isGeneral(entry.group);
   const type = investigative ? "investigativeAbility" : "generalAbility";
   return {
     type,

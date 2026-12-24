@@ -1,9 +1,8 @@
 /**
  * The Party sheet: GUMSHOE's own Party actor laid out as the book's group
  * tracker (core p. 366), every ability down the side in the table's groups and
- * a hero to a column. An Investigative ability shows a dot for each point of
- * its rating, empty once spent; a General one shows its rating. A row nobody
- * covers is shaded. The heroes' sheets hold the numbers: a click opens them.
+ * a hero to a column, their points as pips. A row nobody covers is shaded.
+ * The heroes' sheets hold the numbers: a click opens them.
  * Under it stand the abilities the GM adds for one adventure (temporary.mjs).
  */
 import { groupColor, groupOf, abilityGroups } from "./ability-groups.mjs";
@@ -13,9 +12,12 @@ import { TRACKS } from "./layout.mjs";
 import { lockControl } from "./lock.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { pickPortrait } from "./art-picker.mjs";
+import { pipsHtml } from "./pips.mjs";
 import { add, read, remove, update } from "./lists.mjs";
-import { leftOf, TEMPORARY, temporaryOf } from "./temporary.mjs";
+import { groupPick, leftOf, TEMPORARY, temporaryOf } from "./temporary.mjs";
 import { partyActor } from "../party.mjs";
+import { CUSTOM } from "../pick-math.mjs";
+import { paletteColor } from "../rules/table-store.mjs";
 import { sizeForFont } from "./scale.mjs";
 import { whole } from "../numbers.mjs";
 import { esc } from "../text.mjs";
@@ -46,6 +48,9 @@ export class PartySheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
   /** @type {any[]} the heroes whose changes redraw this sheet */
   #followed = [];
+
+  /** The temporary ability whose Custom group waits for its name. */
+  #custom = "";
 
   get locked() {
     return Boolean(/** @type {any} */ (this.document).getFlag(MODULE_ID, LOCK));
@@ -80,32 +85,37 @@ export class PartySheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         const item = list.find(is);
         if (item) seen.add(item);
         const [rating, pool] = [whole(item?.system.rating), whole(item?.system.pool)];
-        return { hero: heroes[n].id, item: item?.id, name: item?.name, by: heroes[n].name, rating, pool, dots: investigative ? Array.from({ length: rating }, (_, k) => k < pool) : null };
+        return { hero: heroes[n].id, item: item?.id, name: item?.name, by: heroes[n].name, rating, pool, pips: pipsHtml({ rating, pool, label: name }) };
       });
       return { name, cells, none: investigative && !cells.some((c) => c.rating) };
     };
     const groups = [...abilityGroups("investigative"), ...abilityGroups("general")].map((g) => {
       const investigative = g.kind === "investigative";
-      return { ...g, investigative, rows: g.abilities.filter((a) => !tracks.has(a.key)).map((a) => line(a.name, investigative, (i) => abilityKey(i, MODULE_ID) === a.key)) };
+      return { name: g.name, color: g.color, own: false, investigative, rows: g.abilities.filter((a) => !tracks.has(a.key)).map((a) => line(a.name, investigative, (i) => abilityKey(i, MODULE_ID) === a.key)) };
     });
-    // what a hero has beside the table's stands last in its own group
+    // what a hero has beside the table's stands last in its own group, an Ancestry's or one made up after the table's
     for (const item of items.flat()) {
       if (seen.has(item)) continue;
       const investigative = item.type === "investigativeAbility";
-      const group = groups.find((g) => g.name === groupOf(item) && g.investigative === investigative) ?? groups.findLast((g) => g.investigative === investigative);
+      const name = groupOf(item);
+      let group = groups.find((g) => g.name === name && g.investigative === investigative);
+      if (!group && investigative && name) {
+        group = { name, color: paletteColor("ancestry"), own: true, investigative, rows: [] };
+        groups.splice(groups.findLastIndex((g) => g.investigative) + 1, 0, group);
+      }
+      group ??= groups.findLast((g) => g.investigative === investigative);
       group?.rows.push(line(item.name, investigative, (i) => i.type === item.type && i.name === item.name && !abilityGroups().some((g) => g.abilities.some((a) => a.key && a.key === abilityKey(i, MODULE_ID)))));
     }
     // what the GM adds for one adventure, on the party that plays
     const plays = partyActor() === this.document;
-    const names = [...abilityGroups("investigative").map((g) => g.name), "General"];
     const temporary = (plays ? this.#temporary : []).map((e) => {
       const cells = heroes.map((h) => {
         const item = h.items.find((/** @type {any} */ i) => temporaryOf(i) === e.id);
         const [rating, pool] = [whole(item?.system.rating), whole(item?.system.pool)];
-        return { hero: h.id, item: item?.id, by: h.name, rating, pool, dots: Array.from({ length: rating }, (_, k) => k < pool) };
+        return { hero: h.id, item: item?.id, by: h.name, rating, pool, pips: pipsHtml({ rating, pool, label: e.name }) };
       });
       const taken = cells.some((c) => c.rating);
-      return { ...e, cells, taken, left: leftOf(e), color: groupColor(e.group), groups: [...new Set([...names, e.group])].map((name) => ({ name, picked: name === e.group })) };
+      return { ...e, cells, taken, left: leftOf(e), color: groupColor(e.group), pick: groupPick({ group: e.group, field: 'data-field="group"', own: 'data-field="own"', custom: this.#custom === e.id, disabled: taken, label: game.i18n?.localize("SOTS-EXTRAS.Temporary.Group") ?? "" }) };
     });
     return Object.assign(context, {
       temporary,
@@ -129,7 +139,13 @@ export class PartySheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     this.element.addEventListener("change", (event) => {
       const input = /** @type {HTMLInputElement} */ (event.target);
       const id = input.closest("[data-temporary]")?.getAttribute("data-temporary");
-      if (id && input.dataset.field) void this.#changeTemporary(id, { [input.dataset.field]: input.value });
+      const field = input.dataset.field;
+      if (!id || !field) return;
+      // Custom waits for its name
+      this.#custom = field === "group" && input.value === CUSTOM ? id : "";
+      if (this.#custom) return /** @type {HTMLElement|null} */ (input.parentElement?.querySelector(".sots-pick-own"))?.focus();
+      if (field !== "own") void this.#changeTemporary(id, { [field]: input.value });
+      else if (input.value.trim()) void this.#changeTemporary(id, { group: input.value.trim() });
     });
   }
 

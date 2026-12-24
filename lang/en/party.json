@@ -11,7 +11,6 @@
       "Picture": "Change the party's picture",
       "Out": "Take {name} out of the party",
       "Left": "{name}: {ability}, {n} of {of} left",
-      "Rated": "{name}: {ability} {n}",
       "Empty": "Drop heroes from the Actors tab here."
     }
   }

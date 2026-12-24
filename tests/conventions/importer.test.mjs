@@ -6,7 +6,7 @@ import { formatted } from "../../tools/register-format.mjs";
 
 const registers = fs.readdirSync("register").filter((f) => f.endsWith(".json"));
 
-test("a register has one row or op a line, so two people's changes merge", () => {
+void test("a register has one row or op a line, so two people's changes merge", () => {
   for (const file of registers) {
     const text = fs.readFileSync(`register/${file}`, "utf8");
     assert.ok(text === `${formatted(JSON.parse(text))}\n`, `register/${file}: run npm run register:format`);

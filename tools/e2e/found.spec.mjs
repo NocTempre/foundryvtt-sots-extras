@@ -64,7 +64,7 @@ test("the GM gives a clue to one hero; their player sees it on the Inventory pag
       const g = /** @type {any} */ (game);
       await g.settings.set("sots-extras", "sheetLayout", "tabbed");
       await g.settings.set("sots-extras", "sheetMini", {});
-      await g.actors.get(id).sheet.render({ force: true, position: { left: 10, top: 10, width: 900, height: 760 } });
+      await g.actors.get(id).sheet.render({ force: true, position: { left: 10, top: 10, width: 900, height: 560 } });
     }, ids.hero);
     // the other hero, as the player's world has it: no clue on it
     expect(await player.evaluate((id) => (/** @type {any} */ (game).actors.get(id)?.items.filter((/** @type {any} */ i) => i.type === "sots-extras.clue") ?? []).length, ids.other)).toBe(0);

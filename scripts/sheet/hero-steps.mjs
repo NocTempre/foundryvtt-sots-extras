@@ -57,7 +57,7 @@ function linesFor(check, facts, tally) {
   const count = (/** @type {string} */ key, /** @type {Count} */ { have, of }) => (of === null ? [] : [{ key, have, of }]);
   return [
     ...(mayHold(LINES, check) ?? []).flatMap((key) => tally.filter((l) => l.key === key)),
-    ...(check === "sorcery" && facts.sorcery.ranks ? count("spheres", facts.sorcery.spheres).map((l) => ({ ...l, both: facts.sorcery.both })) : []),
+    ...(check === "sorcery" && (facts.sorcery.ranks || facts.sorcery.spheres.of) ? count("spheres", facts.sorcery.spheres).map((l) => ({ ...l, both: facts.sorcery.both })) : []),
     ...(check === "investigative" ? count("languages", facts.languages) : []),
   ];
 }
@@ -80,11 +80,11 @@ function fixedStand(fixed) {
  * @returns {Stands}
  */
 function sorceryStands({ ranks, both, spheres, aimed, learned }) {
-  if (!ranks) return { state: "done" };
+  if (!ranks && !spheres.of) return { state: "done" };
   if (both) return { state: "over" };
   const more = spheres.of === null ? 0 : spheres.of - spheres.have;
   if (more) return { state: more < 0 ? "over" : "left", n: Math.abs(more) };
-  return { state: aimed && learned ? "done" : "empty" };
+  return { state: !ranks || (aimed && learned) ? "done" : "empty" };
 }
 
 /**

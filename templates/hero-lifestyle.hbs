@@ -100,6 +100,15 @@
           <input type="text" class="sots-lined" data-life="what" value="{{wealth.what}}" list="{{../rootId}}-fees">
           <datalist id="{{../rootId}}-fees">{{#each wealth.fees}}<option value="{{name}}">{{cost}}</option>{{/each}}</datalist>
         </label>
+        {{#if wealth.rights.length}}
+        <label class="sots-life-row">
+          <b>{{localize "SOTS-EXTRAS.Life.Right"}}</b>
+          <select data-life="by">
+            <option value="">{{localize "SOTS-EXTRAS.Life.NoRight"}}</option>
+            {{#each wealth.rights}}<option value="{{id}}" {{#if on}}selected{{/if}}>{{name}}</option>{{/each}}
+          </select>
+        </label>
+        {{/if}}
         {{/unless}}
         <div class="sots-life-row">
           <label for="{{../rootId}}-price"><b>{{localize "SOTS-EXTRAS.Life.Price"}}</b></label>
@@ -124,6 +133,7 @@
           {{else}}{{{repute.stack}}}{{/if}}
         </div>
         {{#if repute.by}}<p class="hint">{{repute.by}}</p>{{/if}}
+        {{#if repute.road}}<p class="hint">{{repute.road}}</p>{{/if}}
         {{#if typed}}
         <label class="sots-life-row">
           <b>{{localize "SOTS-EXTRAS.Life.Repute.Kind"}}</b>

@@ -9,7 +9,7 @@ import { ownFrame } from "./style/style.mjs";
 import { isSized, LEAST, scaled, sizeForFont, TALLEST, WIDTHS } from "./window-size.mjs";
 
 /** The one switch that turns a window's editing on, by its action; it stands on the title bar, filled while on. */
-const EDITS = ["toggleLock", "editTable", "editCharacter"];
+const EDITS = ["toggleLock", "editTable", "editCharacter", "editWalk"];
 
 /** Whether a window is the module's and has a frame. */
 const isOurs = (/** @type {any} */ app) => Boolean(app.hasFrame && app.options.classes.includes("sots-extras"));

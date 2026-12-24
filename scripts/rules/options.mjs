@@ -1,6 +1,6 @@
 /**
- * The optional rules, each a switch in Foundry's own module settings and off
- * until the GM turns it on. The books': a maneuver resisted by a test, General
+ * The optional rules, each a switch that is off until the GM turns it on in
+ * their one window (options-app.mjs), opened from the module settings. The books': a maneuver resisted by a test, General
  * points added once the die is seen, a villain hard to hurt while the
  * Mooks stand, heroes who cannot hurt Health, and heroes without Corruption. The
  * online articles': a best thing in life rolls a die again, an attack's points
@@ -8,6 +8,7 @@
  * well as others, more Refresh tokens a foe, more dice for heroes and named
  * foes, and Warfare and Sway in Sorcery's place.
  */
+import { HOUSE_ABILITIES } from "./option-items.mjs";
 import { payersOf, wealthRow } from "./wealth-test.mjs";
 import { change, paidMore } from "./undo.mjs";
 import { wealthLeft } from "./spending.mjs";
@@ -20,8 +21,24 @@ import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
 import { redrawCards } from "../chat.mjs";
 
-/** @typedef {"maneuverTest"|"pointsAfter"|"mooksGuard"|"noMelee"|"lowMagic"|"bestReroll"|"raiseLowest"|"noBandTest"|"healSame"|"moreTokens"|"moreDice"|"noSorcery"|"sanctum"} Option */
-const OPTIONS = /** @type {Option[]} */ (["maneuverTest", "pointsAfter", "mooksGuard", "noMelee", "lowMagic", "bestReroll", "raiseLowest", "noBandTest", "healSame", "moreTokens", "moreDice", "noSorcery", "sanctum"]);
+/** @typedef {"maneuverTest"|"pointsAfter"|"mooksGuard"|"noMelee"|"lowMagic"|"firearms"|"ancestries"|"sanctum"|"moreDice"|"ownProfessions"|"divineMagic"|"noSorcery"|"sightSpheres"|"dangerSense"|"otherTalents"|"bestReroll"|"raiseLowest"|"noBandTest"|"healSame"|"moreTokens"|"roadWealth"|"rareGoods"} Option */
+/** @typedef {{key: string, book: string, article?: string, options: Option[]}} From where rules come from: the book or the site an import is noted under, and the article there */
+
+/** Every optional rule, under the book or the online article that brings it. */
+export const FROM = /** @type {From[]} */ ([
+  { key: "core", book: "core", options: ["maneuverTest", "pointsAfter", "mooksGuard", "noMelee", "lowMagic", "firearms"] },
+  { key: "ancestries", book: "web-pelgrane", article: "article29", options: ["ancestries"] },
+  { key: "sanctum", book: "web-pelgrane", article: "article30", options: ["sanctum"] },
+  { key: "bigger", book: "web-pelgrane", article: "article32", options: ["moreDice"] },
+  { key: "fantasy", book: "web-pelgrane", article: "article31", options: ["ownProfessions", "divineMagic", "noSorcery", "sightSpheres", "dangerSense", "otherTalents", "bestReroll", "raiseLowest", "noBandTest", "healSame", "moreTokens", "roadWealth", "rareGoods"] },
+]);
+/**
+ * The journal an article came in as.
+ * @param {From} from
+ */
+export const journalOf = ({ book, article }) => (article ? game.journal?.find((/** @type {any} */ j) => j.getFlag(MODULE_ID, "import")?.id === `${book}.${article}`) : null);
+/** Called with a switch's key once it is turned, on every seat. */
+export const OPTION_HOOK = `${MODULE_ID}.option`;
 
 const t = words("Options");
 
@@ -43,6 +60,7 @@ const limited = (item, role) => (item?.parent?.type !== "pc" ? role : { ...role,
 export function outOfPlay(item) {
   if (item?.parent?.type !== "pc") return false;
   const role = storedRole(item, MODULE_ID);
+  if (!optionOn("divineMagic") && HOUSE_ABILITIES.includes(abilityKey(item, MODULE_ID))) return true;
   if (optionOn("noSorcery") && abilityKey(item, MODULE_ID) === "sorcery") return true;
   return (optionOn("noMelee") && item.type === "generalAbility" && role.hurts.length > 0 && role.hurts.every((k) => k === "health")) || (optionOn("lowMagic") && role.corruption);
 }
@@ -123,16 +141,17 @@ async function addPoints(message, ability) {
 export function registerOptions() {
   limitRoles(limited);
   Hooks.once("init", () => {
-    for (const key of OPTIONS) {
+    for (const key of FROM.flatMap((f) => f.options)) {
       game.settings?.register(MODULE_ID, /** @type {any} */ (key), /** @type {any} */ ({
         name: `SOTS-EXTRAS.Options.${key}.Name`,
-        hint: `SOTS-EXTRAS.Options.${key}.Hint`,
         scope: "world",
-        config: true,
+        // turned in the window of the optional rules (options-app.mjs)
+        config: false,
         type: Boolean,
         default: false,
         // the cards in the log offer what the rule now says
         onChange: () => {
+          Hooks.callAll(/** @type {any} */ (OPTION_HOOK), key);
           redrawCards();
           // and the open sheets, and the walk through making a hero, show the abilities it leaves
           for (const app of /** @type {any} */ (foundry).applications.instances.values()) if ((app.document ?? app.hero)?.type === "pc" || app.document?.type === "party") void app.render();

@@ -1,0 +1,23 @@
+{
+  "_id": "HW9gpJou1YMaVEiO",
+  "_key": "!items!HW9gpJou1YMaVEiO",
+  "img": "icons/svg/item-bag.svg",
+  "sort": 100,
+  "name": "Sentinel",
+  "type": "sots-extras.origin",
+  "system": {
+    "kind": "profession",
+    "abilities": [
+      "felonious-intent",
+      "laws-and-traditions",
+      "spirit-sight",
+      "vigilance"
+    ]
+  },
+  "flags": {
+    "sots-extras": {
+      "key": "sentinel",
+      "group": "Sentinel"
+    }
+  }
+}

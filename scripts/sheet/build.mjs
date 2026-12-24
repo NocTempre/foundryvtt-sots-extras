@@ -25,11 +25,13 @@ export function pointsFor(rows, players) {
  * @typedef {object} Ranks what a hero's sheet comes to
  * @property {number[]} general each General ability's rating
  * @property {number[]} tracks Health's and Morale's
- * @property {{group: string, rating: number}[]} investigative each Investigative ability's printed group and rating
+ * @property {{group: string, rating: number, granted?: boolean}[]} investigative each Investigative ability's printed group and rating, and whether the hero's Profession or Ancestry grants it
+ * @property {boolean} [ancestry] whether the hero has an Ancestry in a Profession's place
  * @property {number[]} allies each Ally rank
  * @property {number[]} enemies each Enemy rank
  * @property {number} [spheres] Sorcerous Spheres written down
  * @property {number[]} [opens] the ranks of each ability that gives Sorcery
+ * @property {number} [sight] the ranks that give a Sphere without Sorcery, under an optional rule
  * @property {number} [drives] best things in life written down
  * @property {number} [gear] iconic items
  * @property {number} [grit] the hero's own Grit, without what gear lends
@@ -47,9 +49,10 @@ export function pointsFor(rows, players) {
 export function tally(ranks, rules, points, tier, { players = 0, added = { investigative: 0, general: 0 }, printed = 0, given: { ally = 0, enemy = 0 } = {} } = {}) {
   // so many abilities added to the game bring points for all of their kind
   const more = (/** @type {number} */ n, /** @type {unknown} */ each) => (int(rules.addedEvery) > 0 ? Math.floor(n / int(rules.addedEvery)) * int(each) : 0);
-  // abilities of no more than one Profession earn a point more
-  const professions = new Set(ranks.investigative.filter((a) => a.rating > 0 && a.group !== "Social").map((a) => a.group));
-  const bonus = professions.size <= 1 ? int(rules.buildBonus) : 0;
+  // abilities of no more than one Profession earn a point more; so do those an origin grants, whichever Professions print them
+  const bought = ranks.investigative.filter((a) => a.rating > 0 && a.group !== "Social");
+  const keeps = bought.every((a) => a.granted) || (!ranks.ancestry && new Set(bought.map((a) => a.group)).size <= 1);
+  const bonus = keeps ? int(rules.buildBonus) : 0;
   const min = int(tier?.trackMin ?? rules.buildTrackMin);
   // Ally ranks past the usual ones are bought with Investigative points
   const usual = set(rules.buildAllies) ? int(rules.buildAllies) + (players === 1 ? int(rules.buildSolo) : 0) + int(ally) : null;
@@ -67,7 +70,7 @@ export function tally(ranks, rules, points, tier, { players = 0, added = { inves
     { key: "tracks", have: sum(ranks.tracks), of: tier?.tracks ?? rules.buildTracks, least: ranks.tracks.some((n) => n < min) ? min : 0 },
     { key: "allies", have: sum(ranks.allies), of: usual === null ? null : usual + lent },
     { key: "enemies", have: sum(ranks.enemies), of: set(rules.buildEnemies) ? int(rules.buildEnemies) + int(tier?.enemies) + int(tier?.newEnemies) + int(enemy) : null },
-    { key: "spheres", have: int(ranks.spheres), of: set(rules.buildSpheres) && (opens.length || int(ranks.spheres)) ? sum(opens) * int(rules.buildSpheres) : null, both: opens.length > 1 },
+    { key: "spheres", have: int(ranks.spheres), of: set(rules.buildSpheres) && (opens.length || int(ranks.sight) || int(ranks.spheres)) ? (sum(opens) + int(ranks.sight)) * int(rules.buildSpheres) : null, both: opens.length > 1 },
     { key: "drives", have: int(ranks.drives), of: rules.buildDrives },
     { key: "gear", have: int(ranks.gear), of: rules.buildGear },
     { key: "grit", have: int(ranks.grit), of: rules.buildGrit },

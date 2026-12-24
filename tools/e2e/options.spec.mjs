@@ -42,11 +42,11 @@ test("optional rules, and the tally of a new hero", { tag: ["@core.11.12", "@cor
   };
   try {
     await gm.evaluate((rules) => /** @type {any} */ (game).settings.set("sots-extras", "rules", rules), RULES);
-    // the module's settings list each switch, off
+    // each switch stands in the window of the optional rules, off
     expect(await gm.evaluate((keys) => keys.map((k) => {
       const g = /** @type {any} */ (game);
       const s = g.settings.settings.get(`sots-extras.${k}`);
-      return s.config && !g.settings.get("sots-extras", k) && !g.i18n.localize(s.name).startsWith("SOTS");
+      return !s.config && !g.settings.get("sots-extras", k) && !g.i18n.localize(s.name).startsWith("SOTS");
     }), KEYS)).toEqual(KEYS.map(() => true));
 
     // a maneuver: the foe's GM spends enough that the test cannot fail

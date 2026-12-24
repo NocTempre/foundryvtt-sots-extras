@@ -64,6 +64,18 @@ test("the GM's form has words for every value, table, column and choice", () => 
   assert.deepEqual([...new Set(missing)], []);
 });
 
+test("every ready-made effect has a name", () => {
+  /** @type {string[]} */
+  const keys = [];
+  walk(parse("scripts/rules/effects.mjs"), (node) => {
+    if (!ts.isVariableDeclaration(node) || node.name.getText() !== "SEED" || !node.initializer || !ts.isArrayLiteralExpression(node.initializer)) return;
+    for (const row of node.initializer.elements) if (ts.isArrayLiteralExpression(row) && row.elements[0] && ts.isStringLiteral(row.elements[0])) keys.push(row.elements[0].text);
+  });
+  assert.ok(keys.length, "the list of ready-made effects was not found");
+  const names = LANG["SOTS-EXTRAS"].Effects;
+  assert.deepEqual(keys.filter((k) => typeof names[k] !== "string" || !names[k]), []);
+});
+
 test("a value the GM can type is one something reads", () => {
   /** @type {Set<string>} */
   const named = new Set();

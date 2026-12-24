@@ -51,6 +51,7 @@ void test("one place says how large a window opens, draws its tabs, and gives it
   assert.ok(windows.length > 15, "the windows were read");
   assert.deepEqual(windows.filter(({ all }) => !/position: (?:opensAt\(|\{ \.\.\.ASKS \})/u.test(all)).map(({ f }) => f), [], "a window says what it opens at");
   assert.deepEqual(filesIn("templates", ".hbs").filter((f) => f !== "templates/tabs.hbs" && /data-action="tab"|role="tab|sheet-tabs/u.test(read(f))), [], "draw tabs with {{> sotsTabs}}");
+  assert.deepEqual(filesIn("templates", ".hbs").filter((f) => read(f).includes("data-application-part=") && read(f).includes("{{> sotsTabs}}")), [], "a frame that says which page is open redraws all it holds: {{> sotsTabs still=true}}");
   assert.deepEqual(scripts.filter((f) => f !== "scripts/frame.mjs" && read(f).includes("_getFrameButtons")), [], "the pen comes from WithPen");
 });
 

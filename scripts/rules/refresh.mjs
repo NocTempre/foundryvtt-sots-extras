@@ -18,6 +18,7 @@ import { onRelay, relay } from "../relay.mjs";
 import { chasing } from "./contest.mjs";
 import { namesOf } from "./names.mjs";
 import { given, joined, refilled, released } from "./refresh-math.mjs";
+import { isMook, optionOn } from "./options.mjs";
 import { rulesValues } from "./rules.mjs";
 import { isFoe } from "./sides.mjs";
 import { paletteColor } from "./table-store.mjs";
@@ -51,6 +52,27 @@ async function put(n) {
 const waits = (/** @type {import("./undo.mjs").Tokens} */ tokens) => (tokens.held ? `<p>${esc(t("Waits"))}</p>` : "");
 
 /**
+ * What a foe is worth: the number it carries, or by the optional rule one for a Mook and one a hero for anyone else.
+ * @param {any} foe
+ */
+export function worthOf(foe) {
+  const { foeMook, foeNamed } = rulesValues();
+  if (!optionOn("moreTokens") || !foeMook || !foeNamed) return whole(foe?.getFlag?.(MODULE_ID, "foe")?.refresh);
+  return isMook(foe) ? foeMook : foeNamed * heroes().length;
+}
+
+/**
+ * What a villain is worth by the optional rule beyond any other foe, for the GM to add.
+ * @returns {{key: "foeBoss"|"foeLegend", n: number}[]}
+ */
+export function worthMore() {
+  const rules = rulesValues();
+  const plain = rules.foeNamed;
+  if (!optionOn("moreTokens") || !plain) return [];
+  return /** @type {const} */ (["foeBoss", "foeLegend"]).map((key) => ({ key, n: Math.max(0, whole(rules[key]) - plain) * heroes().length })).filter((x) => x.n);
+}
+
+/**
  * Puts a defeated foe's tokens on the party's stack, once.
  * @param {any} actor the foe (a token's own actor for an unlinked token)
  */
@@ -58,14 +80,15 @@ export async function awardRefresh(actor) {
   const foe = actor?.getFlag?.(MODULE_ID, "foe") ?? {};
   // a weapon may make a kill worth more (powers.mjs)
   const times = Math.max(1, whole(foe.reward));
-  const n = whole(foe.refresh) * times;
+  const worth = worthOf(actor);
+  const n = worth * times;
   if (!game.user?.isGM || !n || foe.refreshed) return;
   // marked first, so a second press meanwhile gives none
   const marked = await change(actor, { [`flags.${MODULE_ID}.foe.refreshed`]: true });
   const tokens = await put(n);
   // what went where, so a reset can take it back
   const changes = [...marked, ...(await change(actor, { [`flags.${MODULE_ID}.foe.given`]: tokens }))];
-  await tell(actor, `<p>${esc(t("Awarded", { name: actor.name, n }))}</p>${times > 1 ? `<p>${esc(t("AwardWorks", { n: whole(foe.refresh), times }))}</p>` : ""}${waits(tokens)}`, { changes, tokens });
+  await tell(actor, `<p>${esc(t("Awarded", { name: actor.name, n }))}</p>${times > 1 ? `<p>${esc(t("AwardWorks", { n: worth, times }))}</p>` : ""}${waits(tokens)}`, { changes, tokens });
 }
 
 /**

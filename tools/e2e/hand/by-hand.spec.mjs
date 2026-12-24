@@ -167,8 +167,11 @@ test("rules values and tables", async ({ gm }) => {
   const put = async (/** @type {import("@playwright/test").Locator} */ field, /** @type {any} */ value) => {
     const tag = await field.evaluate((el) => (el instanceof HTMLInputElement ? el.type : el.localName));
     if (tag === "checkbox") await field.setChecked(Boolean(value));
-    else if (tag === "select") await field.selectOption(String(value));
-    else await field.fill(String(value));
+    else if (tag === "select") {
+      // a person leaves the box before it first, which saves what was typed there
+      await field.focus();
+      await field.selectOption(String(value));
+    } else await field.fill(String(value));
   };
   /** @type {any} */
   const want = { ...all, tables: {} };

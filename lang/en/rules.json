@@ -29,6 +29,8 @@
         "critMargin": "A hit by this much or more is a critical: one extra damage die",
         "critStep": "and another die for every this much more",
         "bestBonus": "Checking off a best thing in life adds this to the die",
+        "heroDice": "Optional rule, more dice: heroes and named foes roll this many, the best kept",
+        "heroDiceMore": "Optional rule, more dice: and this many with an advantage",
         "attackSpendBonus": "An Investigative point spent on an attack adds this",
         "cleaveRank": "An attack ability rated this high can hit extra foes",
         "cleaveStep": "One extra foe for every this much the attack beats the target by",
@@ -89,6 +91,10 @@
         "awardMiddling": "Refresh tokens for a middling challenge",
         "awardGreat": "Refresh tokens for a great challenge",
         "awardGreatest": "Refresh tokens for the greatest challenge",
+        "foeMook": "Optional rule, more Refresh tokens: for a Mook",
+        "foeNamed": "Optional rule, more Refresh tokens: a hero, for any other foe",
+        "foeBoss": "Optional rule, more Refresh tokens: a hero, for a major villain",
+        "foeLegend": "Optional rule, more Refresh tokens: a hero, for a foe nobody forgets",
         "quietLeast": "Refresh tokens for each hero active in a scene without a fight, at least",
         "quietMost": "Refresh tokens for each hero active in a scene without a fight, at most",
         "restTokens": "Refresh tokens for each hero who rests",
@@ -1118,6 +1124,34 @@
       "lowMagic": {
         "Name": "Optional rule: heroes without Corruption",
         "Hint": "Corruption leaves the heroes' sheets, and comes back when this is turned off. A hero can still have Sorcery from an ability the GM marks for it. Foes are not changed."
+      },
+      "bestReroll": {
+        "Name": "Optional rule (online article): best things roll again",
+        "Hint": "What is Best in Life? rolls the lowest die again, once it is seen, instead of adding to it. From the high fantasy article."
+      },
+      "raiseLowest": {
+        "Name": "Optional rule (online article): points raise the lowest die",
+        "Hint": "The points spent on an attack raise whichever damage die fell lowest, a critical's included, instead of the first one. From the high fantasy article."
+      },
+      "noBandTest": {
+        "Name": "Optional rule (online article): no test when badly hurt",
+        "Hint": "A hero whose Health or Morale falls low stays in the fight without a test. The other penalties stay. From the high fantasy article."
+      },
+      "healSame": {
+        "Name": "Optional rule (online article): heal yourself as well as others",
+        "Hint": "Bind Wounds gives the healer as much for a point as it gives anyone else. From the high fantasy article."
+      },
+      "moreTokens": {
+        "Name": "Optional rule (online article): more Refresh tokens for foes",
+        "Hint": "A defeated foe gives tokens for each hero, in place of its own number. The numbers are in the Rules values, and come in with the high fantasy article."
+      },
+      "moreDice": {
+        "Name": "Optional rule (online article): more dice for heroes",
+        "Hint": "Heroes and named foes roll more dice for a General ability and keep the best, with one more or fewer for an advantage or a disadvantage. Mooks roll one. The numbers come in with the article on bigger heroes for small groups."
+      },
+      "noSorcery": {
+        "Name": "Optional rule (online article): Warfare and Sway for Sorcery",
+        "Hint": "Sorcery leaves the heroes' sheets. Warfare and Sway take the hero's Spheres in its place. From the high fantasy article."
       },
       "Rolled": "The roll is {n}.",
       "RolledAgainst": "The roll is {n}, against {base}.",

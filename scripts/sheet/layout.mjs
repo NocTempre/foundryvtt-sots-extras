@@ -64,13 +64,14 @@ export const CHOOSES_TRACK = ["Spot Frailty"];
  * What an ability does in the module's rules, as its item keeps it
  * (`flags.<module>.role`): the tracks its attacks hurt, the track it heals,
  * whether its hits can be dodged, whether its pool is the hero's Corruption,
- * whether its points can pay for a Lifestyle (`lives`),
+ * whether its points can pay for a Lifestyle (`lives`), whether each spent
+ * takes a rank off the track its hero picked (`wracks`),
  * what using its Talent does, and, for an ability the hero picks Health or
  * Morale for at creation (`choose`), the pick (`track`). How a hit's damage
  * lands: the pools it drains before the track takes the rest (`drain`, DRAINS
  * or an ability key), and the tags it carries (`tags`, for rules to check).
  * The GM edits it on the hero sheet; the printed abilities start with the role below.
- * @typedef {{hurts: ("health"|"morale")[], heals: ""|"health"|"morale", dodgeable: boolean, corruption: boolean, languages: boolean, opens: boolean, lives?: boolean, talentUse: ""|"dodge"|"heal"|"pocket", choose: boolean, track: ""|"health"|"morale"} & Route} Role
+ * @typedef {{hurts: ("health"|"morale")[], heals: ""|"health"|"morale", dodgeable: boolean, corruption: boolean, languages: boolean, opens: boolean, lives?: boolean, wracks?: boolean, talentUse: ""|"dodge"|"heal"|"pocket", choose: boolean, track: ""|"health"|"morale"} & Route} Role
  */
 
 /**
@@ -106,6 +107,7 @@ export function roleFrom(r) {
     languages: Boolean(r?.languages),
     opens: Boolean(r?.opens),
     ...(r?.lives ? { lives: true } : {}),
+    ...(r?.wracks ? { wracks: true } : {}),
     talentUse: ["dodge", "heal", "pocket"].includes(r?.talentUse) ? r.talentUse : "",
     choose: Boolean(r?.choose),
     track: track(r?.track),

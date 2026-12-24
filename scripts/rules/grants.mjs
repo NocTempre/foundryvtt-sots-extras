@@ -33,6 +33,7 @@ import { namesOf } from "./names.mjs";
 import { rulesValues, setRules } from "./rules.mjs";
 import { getTable, paletteColor } from "./table-store.mjs";
 import { change, changeItems, tell } from "./undo.mjs";
+import { wornOff } from "./wracks.mjs";
 import { usesOf } from "./worn.mjs";
 import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
@@ -376,7 +377,9 @@ async function giveTo(actor, rows, side) {
   const items = {};
   const set = (/** @type {any} */ item, /** @type {Record<string, unknown>} */ values) => { items[item.id] = { ...items[item.id], ...values }; };
   const at = (/** @type {any} */ item, /** @type {string} */ path) => int(items[item.id]?.[path] ?? foundry.utils.getProperty(item, path));
-  const fill = (/** @type {(i: any) => boolean} */ which) => { for (const i of actor.items.filter((/** @type {any} */ x) => /Ability$/.test(x.type) && which(x))) set(i, { "system.pool": Math.max(at(i, "system.pool"), at(i, "system.rating")) }); };
+  const fill = (/** @type {(i: any) => boolean} */ which) => { for (const i of actor.items.filter((/** @type {any} */ x) => /Ability$/.test(x.type) && which(x))) set(i, { "system.pool": Math.max(at(i, "system.pool"), at(i, "system.rating") + (back ? wornOff(i) : 0)) }); };
+  // the ranks spent points wore off come back with those points
+  const back = rows.some((r) => r.kind === "refill" && r.pick === "investigative");
   const track = (/** @type {any} */ i) => Boolean(i.system.linkToResource) && ["health", "morale"].includes(i.system.resourceId);
   const heal = () => { for (const k of ["health", "morale"]) if (int(actor.getFlag(MODULE_ID, "lasting")?.[k])) flags[`flags.${MODULE_ID}.lasting.${k}`] = 0; };
   const owes = (/** @type {{name: string, side: "for"|"against", points: number, ranks: boolean, uuid: string}} */ o) => put("allegiances", owe(sheet.allegiances, foundry.utils.randomID(), o, allegianceKey));

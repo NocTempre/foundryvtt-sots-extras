@@ -283,6 +283,21 @@ export function sceneInPlay() {
 const tokensOf = (/** @type {any} */ actor) => ({ effects: shownOn(actor).filter((e) => e.id !== THERE_ID), mine: Boolean(actor?.isOwner), spirit: isThere(actor), stays: staysFor(actor) });
 
 /**
+ * The factions a hero knows things about, by uuid: a rank as an Ally or as an
+ * Enemy finds clues alike, a Favor or a Grudge does not (the online article on
+ * politics). One on both sides is held at its higher rank.
+ * @param {any} actor
+ * @returns {Map<string, {name: string, rank: number}>}
+ */
+function factionsOf(actor) {
+  const held = new Map();
+  for (const e of read("allegiances", actor.getFlag(MODULE_ID, "sheet")?.allegiances)) {
+    if (e.uuid && e.rating > (held.get(e.uuid)?.rank ?? 0)) held.set(e.uuid, { name: e.name, rank: e.rating });
+  }
+  return held;
+}
+
+/**
  * The heroes at the table, as the clue tools read them.
  * @param {any[]} [actors] the party's, or those of it in a scene
  * @returns {(import("./clue-state.mjs").Hero & {img: string})[]}
@@ -304,20 +319,19 @@ export function heroes(actors = partyHeroes()) {
     }
     for (const [key, r] of Object.entries(ranksNow(a))) ratings[key] = r?.n ?? 0;
     ratings[LOW_KEY] = lowRepute(a);
-    const sheet = a.getFlag(MODULE_ID, "sheet") ?? {};
-    const held = read("allegiances", sheet.allegiances).filter((e) => e.side === "for" && e.rating > 0 && e.uuid);
-    return { id: String(a.id), name: String(a.name), img: art(a.img), ratings, least, allies: held.map((e) => e.uuid), allyRanks: Object.fromEntries(held.map((e) => [e.uuid, e.rating])) };
+    const held = [...factionsOf(a)];
+    return { id: String(a.id), name: String(a.name), img: art(a.img), ratings, least, allies: held.map(([uuid]) => uuid), allyRanks: Object.fromEntries(held.map(([uuid, { rank }]) => [uuid, rank])) };
   });
 }
 
 /**
- * What a hero can look with: each Investigative ability with a rank, and each Allegiance they are for.
+ * What a hero can look with: each Investigative ability with a rank, and each Allegiance with one, for or against them.
  * @param {any} actor
  * @returns {{key: string, name: string}[]}
  */
 function looksOf(actor) {
   const abilities = Object.entries(ranksNow(actor)).filter(([, r]) => (r?.n ?? 0) > 0).map(([key]) => ({ key, name: nameOf(actor, key) }));
-  const allies = read("allegiances", actor.getFlag(MODULE_ID, "sheet")?.allegiances).filter((e) => e.side === "for" && e.rating > 0 && e.uuid).map((e) => ({ key: `ally:${e.uuid}`, name: e.name }));
+  const allies = [...factionsOf(actor)].map(([uuid, { name }]) => ({ key: `ally:${uuid}`, name }));
   const low = lowRepute(actor) ? [{ key: LOW_KEY, name: lowChoice().label }] : [];
   return [...abilities, ...low, ...allies].sort((a, b) => a.name.localeCompare(b.name));
 }

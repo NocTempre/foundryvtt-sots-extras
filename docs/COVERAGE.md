@@ -9,9 +9,8 @@
 | `missing` | Not built yet |
 | `table` | Left to the GM or the players, with a reason |
 | `advice` | No rule: guidance, an example, a repeat or the setting |
-| `phase3` | Setting material for a later release |
 
-- A live test carries the ids of the rules it shows as tags: `{ tag: ["@core.24.10"] }`. Write them out; nothing runs the test to read them.
+- A live test carries the ids of the rules it shows as tags: `{ tag: ["@core.24.10"] }`. Write them out; nothing runs the test to read them. `tests/coverage/setting.json` names what each paragraph of the setting lands on, and `setting.spec.mjs` checks each one.
 - `npm run check` fails when a row and the tags disagree, or a row has no page, state, test or reason.
 - `npm run coverage:rules -- <report.json>...` is for a release. It reads the reports of the whole live suite, and fails while a rule is missing, has no test, or has none that passed.
 - `npm run live-for` uses the same tags to name the tests a change needs ([DEVELOPMENT.md](DEVELOPMENT.md)).

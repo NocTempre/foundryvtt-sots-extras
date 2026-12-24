@@ -40,8 +40,7 @@ it reads the paragraph at the row's spot.
 | `dots` | how many dots are filled, by the ink |
 | `mark` | the number nearest a drawn mark |
 
-An op that finds nothing leaves its field blank and the import says so. It never writes a default. A number is always
-read off the page, never written in the register; only a special's `does` may say 1 where the book says "one a use".
+An op that finds nothing leaves its field blank, with no default, and the import says so. A number is always read off the page, never written in the register; only a special's `does` may say 1 where the book says "one a use".
 
 ## Rows
 

@@ -233,7 +233,8 @@ export function fightsOf(scene, foes) {
     .map(({ title, foes: keys, many }) => ({
       key: `s${scene.n}-${hash(title)}`,
       name: title,
-      foes: keys.flatMap((key) => {
+      // one with two blocks, such as a person and what they turn into, stands there once
+      foes: [...new Set(keys)].flatMap((key) => {
         const foe = foes.get(key);
         return foe ? { ...foe, many: many?.[key] ?? foe.many } : [];
       }),

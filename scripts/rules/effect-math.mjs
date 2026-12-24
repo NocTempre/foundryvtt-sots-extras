@@ -25,6 +25,8 @@ const STATS = /** @type {Record<string, string[]>} */ ({
   harder: ["harder"],
   climate: ["climate"],
   more: ["moreAny"],
+  moreHealth: ["moreOn.health"],
+  moreMorale: ["moreOn.morale"],
   dazed: ["dazed"],
   ward: ["ward"],
   alertness: ["alertness"],

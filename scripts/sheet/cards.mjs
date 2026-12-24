@@ -255,9 +255,9 @@ function takenBy(message, card, actor, track, total, by = "") {
   const through = damageTaken(total, soak);
   if (track === "health" && untouchedNow(actor)) return { soak: 0, ignored: { n: 0, name: "" }, half: false, untouched: true, more: 0, n: 0 };
   const kept = half || by === "charm" ? halved(through) : by ? warded(through) : through;
-  // a poison that makes every loss of Health worse, or any loss but its own
+  // a poison that makes every loss of Health worse, or any loss but its own; a place that makes every loss of one track worse
   const now = nowOf(actor);
-  const more = kept > 0 ? (track === "health" ? int(now.more) : 0) + (message.getFlag(MODULE_ID, "harm") ? 0 : int(now.moreAny)) : 0;
+  const more = kept > 0 ? (track === "health" ? int(now.more) : 0) + int(now.moreOn?.[track]) + (message.getFlag(MODULE_ID, "harm") ? 0 : int(now.moreAny)) : 0;
   return { soak, ignored, half, untouched: false, more, n: kept + more };
 }
 

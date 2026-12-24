@@ -558,6 +558,8 @@
         "wakes": "Wakes someone",
         "hurts": "Damage each round",
         "more": "Damage from anything else",
+        "moreHealth": "Health damage from anything",
+        "moreMorale": "Morale damage from anything",
         "healsLess": "Healing halved",
         "healsNone": "No healing",
         "poisonRound": "Poison: damage each round",

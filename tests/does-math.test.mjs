@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { byTheOne, doesBefore, held, losses, paidFor, rowChanges, standing, wholeRow, withStanding } from "../scripts/rules/does-math.mjs";
+import { byTheOne, doesBefore, held, lentOf, losses, paidFor, rowChanges, standing, wholeRow, withStanding } from "../scripts/rules/does-math.mjs";
 import { foeUpdate } from "../scripts/importer/foe.mjs";
 import { besideOf, besidesOf } from "../scripts/importer/foes.mjs";
 
@@ -10,6 +10,12 @@ test("a row is made whole: a length its kind has, a number only where it takes o
   assert.deepEqual(wholeRow({ stat: "armor", n: 4, lasts: "each" }), { stat: "armor", n: 4, lasts: "round", of: "" });
   assert.deepEqual(wholeRow({ stat: "linger", n: 4, lasts: "always" }), { stat: "linger", n: null, lasts: "always", of: "" });
   assert.deepEqual(wholeRow({ stat: "chase", n: /** @type {any} */ (""), of: "athletics" }), { stat: "chase", n: null, lasts: "", of: "athletics" });
+});
+
+test("what is lent to an ally is theirs, not the foe's", () => {
+  const lent = row("giveArmor", 6, "next");
+  assert.deepEqual([lent.lasts, lentOf(lent.stat), held([lent]).length, byTheOne([lent])], ["next", "armor", 0, false]);
+  assert.equal(lentOf("giveHealth"), "");
 });
 
 test("an older version's fields become rows", () => {

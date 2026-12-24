@@ -79,6 +79,33 @@
   color: var(--sots-extras-cream);
 }
 
+.sots-extras .sots-foe-card .sots-foe-ends {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sots-extras-space-4) var(--sots-extras-space-8);
+  align-items: center;
+}
+
+.sots-extras .sots-foe-card .sots-foe-ends small {
+  flex: 0 0 100%;
+  color: var(--sots-extras-muted);
+}
+
+.sots-extras .sots-foe-card .sots-foe-ends label {
+  display: flex;
+  gap: var(--sots-extras-space-6);
+  align-items: center;
+}
+
+.sots-extras .sots-foe-card .sots-foe-ends input[type="text"] {
+  flex: 1 1 10rem;
+  width: auto;
+}
+
+.sots-extras .sots-foe-card .sots-foe-ends input[type="number"] {
+  width: 3rem;
+}
+
 .sots-extras .sots-foe-card .sots-foe-form {
   display: flex;
   align-items: center;

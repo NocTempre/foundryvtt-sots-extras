@@ -1,0 +1,117 @@
+/*
+ * What a beat asks of the heroes: the buttons and fields on the GM's drawer,
+ * the card's lines and pips, and the endings of which one happens on the bar.
+ */
+.sots-extras.sots-ask-card li:has(> select) b,
+.sots-extras.sots-ask-card li:has(> span) b {
+  flex: 0 0 25%;
+  min-width: 0;
+}
+
+.sots-extras.sots-ask-card li > span,
+.sots-extras.sots-ask-card li > select {
+  flex: 1;
+  min-width: 0;
+}
+
+.sots-extras.sots-ask-card .sots-ask-count,
+.sots-extras.sots-ask-card .sots-ask-round {
+  display: flex;
+  gap: var(--sots-extras-space-8);
+  align-items: center;
+  margin: var(--sots-extras-space-4) 0;
+}
+
+.sots-extras.sots-ask-card .sots-ask-round span {
+  flex: 1;
+}
+
+.sots-extras.sots-ask-card .sots-ask-round button {
+  width: auto;
+  min-height: 0;
+}
+
+.sots-extras.sots-dashboard .sots-beat-asks {
+  display: flex;
+  flex: 0 0 100%;
+  flex-wrap: wrap;
+  gap: var(--sots-extras-space-6);
+  justify-content: end;
+}
+
+.sots-extras.sots-dashboard .sots-beat-asks button {
+  width: auto;
+  height: auto;
+  padding: var(--sots-extras-space-2) var(--sots-extras-space-10);
+  line-height: 1.5;
+}
+
+.sots-extras.sots-dashboard .sots-beat-asks.is-editing {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.sots-extras.sots-dashboard .sots-beat-ask {
+  display: grid;
+  gap: var(--sots-extras-space-6);
+  margin: 0;
+  padding: var(--sots-extras-space-8) 0;
+  border: 0;
+  border-top: var(--sots-extras-size-line-thin) solid var(--sots-extras-rule);
+}
+
+.sots-extras.sots-dashboard .sots-ask-line {
+  display: grid;
+  grid-template-columns: 5rem minmax(0, 1fr);
+  gap: var(--sots-extras-space-8);
+  align-items: center;
+}
+
+.sots-extras.sots-dashboard .sots-ask-line > b {
+  color: var(--sots-extras-ink);
+}
+
+.sots-extras.sots-dashboard .sots-ask-line > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sots-extras-space-6);
+  align-items: center;
+}
+
+.sots-extras.sots-dashboard .sots-ask-line select {
+  flex: 0 1 auto;
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.sots-extras.sots-dashboard .sots-ask-line input[type="number"] {
+  flex: none;
+  width: 3rem;
+  text-align: center;
+}
+
+.sots-extras.sots-dashboard .sots-ask-line input[type="text"] {
+  flex: 1 1 5rem;
+  min-width: 0;
+}
+
+.sots-extras.sots-dashboard .sots-screen-endings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sots-extras-space-4);
+  align-items: center;
+  padding: var(--sots-extras-space-2) var(--sots-extras-space-6);
+  border: var(--sots-extras-size-line-thin) dashed var(--sots-extras-on-night);
+  color: var(--sots-extras-on-night);
+}
+
+.sots-extras.sots-dashboard .sots-screen-endings button.is-out {
+  outline: var(--sots-extras-size-line-thin) dashed var(--sots-extras-on-night);
+  background: transparent;
+  opacity: 0.65;
+}
+
+.sots-extras.sots-dashboard .sots-screen-endings button.is-out::before {
+  content: none;
+}

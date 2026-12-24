@@ -17,6 +17,19 @@
       "generalOne": "{n} General point",
       "investigative": "{n} Investigative points",
       "investigativeOne": "{n} Investigative point"
+    },
+    "Ends": {
+      "Title": "Ends with",
+      "What": "What binds it",
+      "OneHit": "One hit of",
+      "OrMore": "or more",
+      "OrManeuver": "or a Maneuver",
+      "Hit": "one hit of {n} or more",
+      "Maneuver": "a Maneuver",
+      "Found": "Found",
+      "Broken": "Broken",
+      "Break": "It struck {what}: broken",
+      "Breaks": "{what} is broken, and that is the end of {name}."
     }
   }
 }

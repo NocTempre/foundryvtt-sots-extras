@@ -3,7 +3,7 @@
  * chase run with another ability than usual, one left behind who cannot pay,
  * something else done on the run that hinders the others or helps oneself, a
  * fight the winner starts, and a race whose leads add up from Difficulties
- * that differ. All it made is deleted.
+ * that differ, and a pursuer who loses the trail. All it made is deleted.
  */
 import { expect, test } from "./fixtures.mjs";
 import { asParty } from "./made.mjs";
@@ -11,7 +11,7 @@ import { asParty } from "./made.mjs";
 const NAME = "sots-extras chase rules check";
 const RULES = { piggyback: 3, chaseTest: 4, chaseAction: 2, generalSpendBonus: 3 };
 
-test("a chase takes any ability, other things done count, and leads add up", { tag: ["@core.59.8", "@core.59.12", "@core.59.16", "@core.62.2", "@core.62.7"] }, async ({ gm }) => {
+test("a chase takes any ability, other things done count, and leads add up", { tag: ["@core.59.8", "@core.59.12", "@core.59.16", "@core.62.2", "@core.62.7", "@pbos.56.16"] }, async ({ gm }) => {
   const ids = await gm.evaluate(async ([name, rules]) => {
     const F = /** @type {any} */ (foundry);
     const g = /** @type {any} */ (game);
@@ -135,6 +135,23 @@ test("a chase takes any ability, other things done count, and leads add up", { t
     }
     const [runner, ada] = [Number(leads.Runner), Number(leads.Ada)];
     await expect(app.locator(".sots-pursuit-sheet h3")).toContainText(runner === ada ? "tie" : `${runner > ada ? "Runner" : "Ada"} won the race`);
+    await app.locator("[data-action=putAway]").click();
+    await expect(app).toHaveCount(0);
+
+    // a pursuer who passes, but whom the one ahead beats by enough, loses the trail
+    await open("chase");
+    for (const name of ["Runner", "Ada"]) await line(name).locator("select[name=key]").selectOption("burglary");
+    await line("Bo").locator("[data-action=pick]").click();
+    await app.getByRole("button", { name: "Leave out" }).click();
+    await app.locator("select[name=trail]").selectOption("3");
+    await app.locator("[data-action=begin]").click();
+    await expect.poll(async () => (await kept()).trail).toBe(3);
+    await ease(30);
+    await goes("Runner", 1);
+    await ease(5);
+    await goes("Ada", 1);
+    expect((await who("Ada")).out?.why).toBe("lost");
+    await expect(app.locator(".sots-pursuit-sheet")).toContainText("Lost the trail: Ada.");
     await app.locator("[data-action=putAway]").click();
     await expect(app).toHaveCount(0);
   } finally {

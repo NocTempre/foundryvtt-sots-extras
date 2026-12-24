@@ -1,0 +1,41 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { askFrom, asksFrom, countOf, isMet, leftIn, mayTry, pricesOf, triesOf } from "../scripts/rules/group-ask-math.mjs";
+
+/** @typedef {import("../scripts/rules/group-ask-math.mjs").Call} Call */
+
+const heroes = [{ uuid: "a", name: "Ada" }, { uuid: "b", name: "Bo" }];
+const call = (/** @type {Record<string, unknown>} */ ask, more = {}) => /** @type {Call} */ ({ ask: askFrom(ask), title: "A made-up floor", heroes, ...more });
+const tried = (/** @type {number} */ at, /** @type {number} */ order, /** @type {boolean} */ passed) => ({ at, order, passed, name: "Athletics", total: 5 });
+const paid = (/** @type {number} */ order, /** @type {string} */ round) => ({ at: 0, order, round, name: "Spirit Sight", n: 1 });
+
+void test("askFrom: a value for everything, from whatever a form stored", () => {
+  const ask = askFrom({ kind: "nonsense", keys: { 0: "athletics", 1: "" }, difficulty: "6", track: "morale", need: "0", leaves: "asleep" });
+  assert.deepEqual([ask.kind, ask.keys, ask.difficulty, ask.track, ask.need, ask.leaves], ["each", ["athletics"], 6, "morale", 1, ""]);
+  assert.deepEqual(asksFrom(undefined), []);
+  assert.equal(asksFrom({ 0: { id: "one" } })[0].id, "one");
+});
+
+void test("a test from each hero is rolled once", () => {
+  const each = call({ kind: "each" }, { tries: { x: tried(0, 0, false) } });
+  assert.deepEqual([mayTry(each, 0), mayTry(each, 1), isMet(each)], [false, true, false]);
+});
+
+void test("tests that add up go round the table until enough have passed", () => {
+  const ask = { kind: "sum", need: 2 };
+  const once = call(ask, { tries: { x: tried(0, 0, true) } });
+  assert.deepEqual([countOf(once), mayTry(once, 0), mayTry(once, 1)], [1, false, true]);
+  const round = call(ask, { tries: { y: tried(1, 1, false), x: tried(0, 0, true) } });
+  assert.deepEqual([mayTry(round, 0), mayTry(round, 1), triesOf(round).map((x) => x.at)], [true, true, [0, 1]]);
+  const done = call(ask, { tries: { x: tried(0, 0, true), y: tried(1, 1, true) } });
+  assert.deepEqual([isMet(done), mayTry(done, 0)], [true, false]);
+});
+
+void test("points: so many a round, and another ability at a worse rate", () => {
+  const ask = { kind: "points", keys: ["spirit-sight"], need: 4, most: 1, orCount: 3, orKey: "bind-wounds" };
+  const one = call(ask, { paid: { x: paid(0, "r1") } });
+  assert.deepEqual([countOf(one), leftIn(one, "r1"), leftIn(one, "r2")], [1, 0, 1]);
+  assert.equal(leftIn(call({ ...ask, most: 0 }), "r1"), 4);
+  assert.deepEqual(pricesOf(one.ask), [{ key: "spirit-sight", n: 1 }, { key: "bind-wounds", n: 3 }]);
+  assert.equal(pricesOf(askFrom({ ...ask, orCount: 0 })).length, 1);
+});

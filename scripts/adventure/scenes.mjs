@@ -11,6 +11,7 @@ import { CLUE, clueName, clueOf, finderName } from "./clue.mjs";
 import { edgesOf, mapSvg } from "../importer/adventure.mjs";
 import { beatId } from "../importer/clues.mjs";
 import { fieldsOf, itemFields, Keeper } from "../importer/keep.mjs";
+import { asksFrom } from "../rules/group-ask-math.mjs";
 import { beatsOf, inPlace, listOf } from "./beats.mjs";
 import { isMarked, isTitle, kindOf, kindsOf, links, questionsOf, tidy } from "./scene-flag.mjs";
 import { kindHtml, linksHtml, montageHtml, numberHtml, startsHtml } from "./scene-parts.mjs";
@@ -78,7 +79,7 @@ export function scenesOf(journal) {
       page: String(scene.journalEntryPage || a.page || ""),
       scene: String(scene.id),
       ...(a.revelation ? { revelation: String(a.revelation) } : {}),
-      sections: beatsOf(a).map((x) => ({ id: x.id, title: x.title, note: x.note ?? "", place: Boolean(x.place), montage: Boolean(x.montage), clues: x.clues.map((k) => clues.get(k)).filter(Boolean).map(clueOf) })),
+      sections: beatsOf(a).map((x) => ({ id: x.id, title: x.title, note: x.note ?? "", place: Boolean(x.place), montage: Boolean(x.montage), either: Boolean(x.either), out: Boolean(x.out), asks: x.asks ?? [], clues: x.out ? [] : x.clues.map((k) => clues.get(k)).filter(Boolean).map(clueOf) })),
       readaloud: lines.filter((l) => l?.text),
       // whoever stands on the Scene: its people, and those of them who are foes
       cast: people.filter((p) => !p.foe).map((p) => p.uuid),
@@ -148,6 +149,8 @@ export async function writeScenes(book, journal, typed, skip, keeper = new Keepe
     if (skip.has(`scene:${s.n}`)) continue;
     const was = had.get(s.n);
     const before = /** @type {SceneFlag|undefined} */ (was?.getFlag(MODULE_ID, "adventure"));
+    // the ending the GM picked stays the one that happens
+    const went = new Set(beatsOf(before).filter((b) => b.out).map((b) => b.id));
     /** @type {SceneFlag} */
     const flag = {
       journal: journal.id,
@@ -157,7 +160,7 @@ export async function writeScenes(book, journal, typed, skip, keeper = new Keepe
       page: s.page,
       ...(s.revelation ? { revelation: s.revelation } : {}),
       // each beat's id stays the same on a second import: the book's order numbers it
-      sections: s.sections.map((/** @type {any} */ x, /** @type {number} */ i) => ({ id: beatId(i), title: x.title, clues: x.clues.map((/** @type {any} */ c) => c.id), note: String(x.note ?? ""), ...(x.place ? { place: true } : {}), ...(x.montage ? { montage: true } : {}) })),
+      sections: s.sections.map((/** @type {any} */ x, /** @type {number} */ i) => ({ id: beatId(i), title: x.title, clues: x.clues.map((/** @type {any} */ c) => c.id), note: String(x.note ?? ""), ...(x.place ? { place: true } : {}), ...(x.montage ? { montage: true } : {}), ...(x.either ? { either: true } : {}), ...(x.asks?.length ? { asks: asksFrom(x.asks) } : {}), ...(went.has(beatId(i)) ? { out: true } : {}) })),
       readaloud: s.readaloud,
       outs: s.outs,
       ins: s.ins ?? [],
@@ -192,7 +195,7 @@ function sceneBook(flag, title, own) {
   const parts = {
     revelation: (a) => String(a.revelation ?? ""),
     // a beat's id only holds its place
-    sections: (a) => beatsOf(a).map((b) => ({ title: b.title, clues: b.clues, note: b.note ?? "", place: Boolean(b.place), montage: Boolean(b.montage) })),
+    sections: (a) => beatsOf(a).map((b) => ({ title: b.title, clues: b.clues, note: b.note ?? "", place: Boolean(b.place), montage: Boolean(b.montage), either: Boolean(b.either), asks: b.asks ?? [] })),
     // a line the GM added is theirs, and stays whatever the book says
     readaloud: (a) => listOf(a.readaloud).filter((l) => own.has(String(l?.key))).map((l) => ({ text: String(l.text ?? ""), speaker: String(l.speaker ?? ""), key: String(l.key) })),
     outs: (a) => links(a.outs),

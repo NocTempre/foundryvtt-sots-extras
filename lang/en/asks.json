@@ -1,0 +1,73 @@
+{
+  "SOTS-EXTRAS": {
+    "GroupAsk": {
+      "Name": "Name",
+      "AskFor": "Ask for",
+      "Kind": {
+        "each": "A test from each hero",
+        "sum": "Tests that add up",
+        "points": "Points from everyone"
+      },
+      "With": "With",
+      "Pick": "Pick an ability",
+      "OrAnother": "+ Or another",
+      "None": "Nothing",
+      "Difficulty": "Difficulty",
+      "Fails": "If it fails",
+      "Damage": "Damage",
+      "DamageHint": "such as d+3",
+      "Track": "Off",
+      "LeavesWith": "What else it does",
+      "Leaves": {
+        "stunned": "and stunned until",
+        "hurt": "and counts as Hurt until"
+      },
+      "Ends": "What ends it",
+      "EndsAt": "Its Difficulty",
+      "Rest": "a rest",
+      "Needs": "Needs",
+      "Need": "Points needed",
+      "NeedPassed": "Tests that have to pass",
+      "PassedAt": "passed, at Difficulty",
+      "AtMost": "at most",
+      "Most": "At most this many a round; empty for any number",
+      "ARound": "a round",
+      "Or": "Or",
+      "OrCount": "Points that count as one",
+      "OrWith": "The other ability",
+      "CountAsOne": "count as 1",
+      "Add": "Ask the heroes for something",
+      "Remove": "Remove this",
+      "AskHeroes": "Ask the heroes: {what}",
+      "PointsOf": "{n} {ability}",
+      "Unsaid": "Say first what it is tested or paid with, and the Difficulty: the pen opens its fields.",
+      "NoHeroes": "There are no heroes to ask: add them to the party first.",
+      "Needed": "{abilities}, Difficulty {n}",
+      "Points": "{n} points of {ability}.",
+      "PointsMost": "{n} points of {ability}, at most {most} a round.",
+      "OrPoints": "{n} of {ability} count as 1.",
+      "OfPassed": "{n}/{need} passed",
+      "OfPaid": "{n}/{need} paid",
+      "Met": "Done",
+      "Round": "Round {round}: {n} can still be paid",
+      "NextRound": "Next round",
+      "Roll": "Roll",
+      "Pay": "Pay",
+      "PayWith": "{n} {ability}",
+      "NothingFor": "nothing to do it with",
+      "Safe": "Rolled {n}: safe",
+      "Rolled": "Rolled {n}: {what}",
+      "Failed": "failed",
+      "Lost": "{n} {track}",
+      "Now": {
+        "stunned": "stunned",
+        "hurt": "counts as Hurt"
+      },
+      "Over": "over it now",
+      "SumPassed": "{ability} {n}: passed",
+      "SumFailed": "{ability} {n}: failed",
+      "PaidLine": "{n} {ability}, round {round}",
+      "Pays": "{name} pays {n} {ability}: {what}."
+    }
+  }
+}

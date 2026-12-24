@@ -25,3 +25,6 @@ export function isFoe(who) {
  * @returns {boolean}
  */
 export const isHostile = (token) => isFoe(token) && token.disposition !== CONST.TOKEN_DISPOSITIONS.NEUTRAL;
+
+/** What a foe is told apart by in an effect: its token's id where it is one of several alike. */
+export const foeId = (/** @type {any} */ actor) => String(actor?.token?.id ?? actor?.id ?? "");

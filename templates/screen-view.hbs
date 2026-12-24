@@ -1,7 +1,7 @@
 <div class="sots-screen-view">
 {{#if beats.length}}
 <nav class="sots-screen-beats" aria-label="{{localize "SOTS-EXTRAS.Screen.MapBeats" scene=scene.title}}">
-  {{#each beats}}<button type="button" class="is-{{state}}" data-action="beatTo" data-section="{{i}}" {{#if (eq state "current")}}aria-current="step"{{/if}}>{{#if place}}<i class="fa-solid fa-door-open" data-tooltip="{{localize "SOTS-EXTRAS.Beat.Place"}}"></i> {{/if}}{{label}}</button>{{/each}}
+  {{#each beats}}{{#if opens}}<span class="sots-screen-endings"><b>{{localize "SOTS-EXTRAS.Beat.OneOf"}}</b>{{/if}}<button type="button" class="is-{{state}}{{#if out}} is-out{{/if}}" {{#if ending}}aria-pressed="{{#if out}}false{{else}}true{{/if}}"{{/if}} data-action="beatTo" data-section="{{i}}" {{#if (eq state "current")}}aria-current="step"{{/if}}>{{#if place}}<i class="fa-solid fa-door-open" data-tooltip="{{localize "SOTS-EXTRAS.Beat.Place"}}"></i> {{/if}}{{label}}</button>{{#if closes}}</span>{{/if}}{{/each}}
 </nav>
 {{/if}}
 {{#if board}}

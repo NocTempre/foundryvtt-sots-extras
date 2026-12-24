@@ -43,6 +43,7 @@ const goesOf = (/** @type {any} */ effect) => /** @type {Goes|null} */ (effect.g
 /**
  * Posts damage that is no attack's, for the table to apply.
  * @param {{name: string, formula: string, on: any, track: "health"|"morale", bare?: boolean, flavor?: string, flags?: Record<string, unknown>}} what bare: Armor and Grit do nothing against it
+ * @returns {Promise<number>} what it came to
  */
 export async function postHarm({ name, formula, on, track, bare = false, flavor, flags = {} }) {
   const token = game.combat?.combatants.find((/** @type {any} */ c) => c.actor === on)?.token;
@@ -53,6 +54,7 @@ export async function postHarm({ name, formula, on, track, bare = false, flavor,
     flavor: flavor ?? t("Hurts", { what: name, name: who }),
     flags: { [MODULE_ID]: { ...flags, card: { kind: "damage", ability: "", tracks: [track], net: bare, targets: [{ uuid: String(token?.uuid ?? on.uuid), name: who }] } } },
   }));
+  return int(roll.total);
 }
 
 /**

@@ -32,13 +32,13 @@ const FLAG = "askedTest";
 const t = words("AskTest");
 
 /** What an ability goes by on every hero's sheet. */
-const idOf = (/** @type {any} */ item) => abilityKey(item, MODULE_ID) || keyOf(String(item.name));
+export const idOf = (/** @type {any} */ item) => abilityKey(item, MODULE_ID) || keyOf(String(item.name));
 
 /** A hero's abilities a test is made of, Health and Morale among them. */
-const testsOf = (/** @type {any} */ actor) => [...actor.items].filter((/** @type {any} */ i) => i.type === "generalAbility");
+export const testsOf = (/** @type {any} */ actor) => [...actor.items].filter((/** @type {any} */ i) => i.type === "generalAbility");
 
 /** Whether a hero has something to roll it with: a rank, or a track of their own. */
-const able = (/** @type {any} */ item) => Boolean(item) && (Boolean(item.system.linkToResource) || int(item.system.rating) > 0);
+export const able = (/** @type {any} */ item) => Boolean(item) && (Boolean(item.system.linkToResource) || int(item.system.rating) > 0);
 
 const levelNow = (/** @type {number} */ n) => levelOf(n, levelsOf(getTable("difficulty")));
 
@@ -157,6 +157,22 @@ function draw(/** @type {any} */ message, /** @type {HTMLElement} */ html) {
   }
 }
 
+/**
+ * A test a player says they rolled, checked: it is theirs, on a hero of theirs, with a Difficulty.
+ * @param {string} userId
+ * @param {string} test its message's id
+ * @returns {{item: any, total: number, passed: boolean}|null}
+ */
+export function rolledBy(userId, test) {
+  const message = /** @type {any} */ (game.messages?.get(test));
+  const user = game.users?.get(userId);
+  const base = message?.system?.difficulty?.base;
+  const item = sync(String(message?.system?.abilityUuid ?? ""));
+  if (!user || typeof base !== "number" || !answersFor(user, message) || !item?.parent?.testUserPermission(user, "OWNER")) return null;
+  const total = int(message.rolls[0]?.total);
+  return { item, total, passed: total >= base };
+}
+
 /** The board's card and its buttons, on every seat. */
 export function registerAskTest() {
   onPress("[data-sots-asked]", (button, message) => {
@@ -169,15 +185,13 @@ export function registerAskTest() {
   onFollowed(FLAG, ({ card, at }, { message }) => relay(FLAG, { card, at, test: message?.id ?? "" }));
   onRelay(FLAG, (/** @type {any} */ data, /** @type {string} */ userId) => {
     const card = /** @type {any} */ (game.messages?.get(String(data?.card)));
-    const test = /** @type {any} */ (game.messages?.get(String(data?.test)));
-    const user = game.users?.get(userId);
     const at = int(data?.at);
     const asked = /** @type {Call|undefined} */ (card?.getFlag(MODULE_ID, FLAG))?.targets[at];
-    const base = test?.system?.difficulty?.base;
     // a player's word is checked against the test they rolled: this ability, on this hero of theirs
-    if (!asked || !user || typeof base !== "number" || !answersFor(user, test) || test.system.abilityUuid !== asked.item || !sync(asked.item)?.parent?.testUserPermission(user, "OWNER")) return undefined;
+    const rolled = rolledBy(userId, String(data?.test));
+    if (!asked || rolled?.item.uuid !== asked.item) return undefined;
     return inTurn(card, async () => {
-      if (card.getFlag(MODULE_ID, FLAG).done?.[at] === undefined) await card.setFlag(MODULE_ID, FLAG, { done: { [at]: int(test.rolls[0]?.total) >= base } });
+      if (card.getFlag(MODULE_ID, FLAG).done?.[at] === undefined) await card.setFlag(MODULE_ID, FLAG, { done: { [at]: rolled.passed } });
     });
   });
 }

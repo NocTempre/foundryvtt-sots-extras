@@ -38,6 +38,8 @@ export function foeFields(foe) {
     if (track.max !== null) Object.assign(update, { [`system.resources.${key}.min`]: CIRCLES.foeMin, [`system.resources.${key}.max`]: track.max, [`system.resources.${key}.value`]: track.max });
     else if (!track.none) miss(key);
   }
+  // whether it is found or broken yet is play's to say
+  if (foe.ends) Object.assign(update, { "flags.sots-extras.foe.ends.name": foe.ends.name, "flags.sots-extras.foe.ends.hit": foe.ends.hit, "flags.sots-extras.foe.ends.maneuver": foe.ends.maneuver });
   if (foe.refresh === null) miss("refresh");
   else update["flags.sots-extras.foe.refresh"] = foe.refresh;
   const pools = foe.pools.map(({ name, n }, i) => {

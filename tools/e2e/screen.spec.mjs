@@ -234,6 +234,8 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     // the carousel is the only home of who is in the fight
     const row = gm.locator("#sots-extras-carousel");
     // each stands there with a face, on a card of their own or on the range maps where the ranges have names
+    // the heroes join a moment after the fight starts, and it is brought together once it says so
+    await expect.poll(() => gm.evaluate(() => { const c = /** @type {any} */ (game).combat; return Boolean(c?.getFlag("sots-extras", "begun") && c.combatants.some((/** @type {any} */ x) => x.actor?.type === "pc")); })).toBe(true);
     const [foe, fighters] = await gm.evaluate(() => { const c = /** @type {any} */ (game).combat; return [c.combatants.find((/** @type {any} */ x) => x.actor?.type !== "pc").id, c.combatants.map((/** @type {any} */ x) => x.id)]; });
     expect(fighters.length).toBeGreaterThanOrEqual(2);
     const portrait = (/** @type {string} */ id) => `[data-combatant-id="${id}"]:not(.is-card) .sots-carousel-face`;

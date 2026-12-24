@@ -31,8 +31,8 @@ const isThere = (/** @type {any} */ actor) => on(actor, THERE);
 /** Whether someone is a spirit, and the GM keeps it to themself. */
 const isSecret = (/** @type {any} */ actor) => on(actor, IS) && isQuiet(onNow(actor, IS));
 
-/** Whether this seat is told what the GM keeps: the GM's own, and one whose hero looks into the spirit world (core p. 24). */
-const isTold = () => Boolean(game.user?.isGM) || on(game.user?.character, SEES);
+/** Whether this seat is told what the GM keeps: the GM's own, and one whose hero looks into the spirit world (core p. 24) or is in it. */
+const isTold = () => Boolean(game.user?.isGM) || [SEES, THERE].some((key) => on(game.user?.character, key));
 
 /**
  * What someone's card says to this seat of spirits and their world.

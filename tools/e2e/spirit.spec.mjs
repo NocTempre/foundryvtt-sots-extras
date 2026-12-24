@@ -93,12 +93,14 @@ test("heroes cross into the spirit world and back, and each seat sees its own he
     await expect(card(player, "Example one")).not.toHaveClass(/is-spirit/);
     await ghost("Example two").click();
 
-    // anyone else can be one, and secretly: no frame and no words on the player's own screen
+    // anyone else can be one, and secretly, while the player's hero is on this side: no frame and no words on the player's own screen
     await gm.evaluate(async (id) => {
       const clerk = await /** @type {any} */ (foundry).documents.Actor.create({ name: "Example clerk", type: "npc" });
       await /** @type {any} */ (game).scenes.get(id).createEmbeddedDocuments("Token", [(await clerk.getTokenDocument({ disposition: 0 })).toObject()]);
     }, scenes[0]);
     await expect(card(player, "Example clerk")).toBeVisible();
+    await tile(gm, "Example one").getByRole("button", { name: "Bring Example one back" }).click();
+    await expect(tile(player, "Example one")).not.toHaveClass(/is-over/);
     await ghost("Example clerk").click({ button: "right" });
     await expect(card(gm, "Example clerk")).toHaveClass(/is-spirit is-secret/);
     await expect(ghost("Example clerk")).toHaveAttribute("aria-label", /only you know/);
@@ -122,6 +124,10 @@ test("heroes cross into the spirit world and back, and each seat sees its own he
     await shoot("sight");
     await sees();
     await expect(card(player, "Example clerk")).not.toHaveClass(/is-spirit/);
+    // nor is it kept from one who walks in
+    await tile(gm, "Example one").getByRole("button", { name: "Take Example one into the spirit world" }).click();
+    await expect(card(player, "Example clerk")).toHaveClass(/is-spirit is-secret/);
+    await shoot("walked-in");
     // shown to all, and then none any more
     await ghost("Example clerk").click();
     await expect(card(gm, "Example clerk")).not.toHaveClass(/is-secret/);

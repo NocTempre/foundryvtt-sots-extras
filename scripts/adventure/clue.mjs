@@ -19,6 +19,7 @@ import { openers, openersFrom } from "../dashboard/clue-state.mjs";
 import { moveClue } from "./scene-flag.mjs";
 import { seatName } from "./scene-names.mjs";
 import { words } from "../text.mjs";
+import { opensAt } from "../window-size.mjs";
 
 /** What may find a clue: every ability, and low Repute among the poor (core p. 127). */
 export const clueChoices = () => [...abilityChoices(), lowChoice()];
@@ -153,7 +154,7 @@ export function clueName(clue, nameOf) {
 export class ClueSheet extends KeepsTyping(HandlebarsApplicationMixin(foundry.applications.sheets.ItemSheetV2)) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     classes: ["sots-extras", "sots-frame", "sots-clue"],
-    position: { width: 480, height: "auto" },
+    position: opensAt("note"),
     window: { resizable: true },
     form: { submitOnChange: true },
     actions: { giveTo: ClueSheet.#onGiveTo, unlink: ClueSheet.#onUnlink, noPlace: ClueSheet.#onNoPlace },

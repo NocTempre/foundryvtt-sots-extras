@@ -9,9 +9,9 @@ import { foeFields } from "./foe.mjs";
 import { foeIn } from "./foe-text.mjs";
 import { labelOf } from "./keep.mjs";
 import { PasteApp } from "./paste-app.mjs";
+import { opensAt } from "../window-size.mjs";
 
 const t = words("WebTools");
-const WIDTH = 520;
 
 /** Where the stat block is pasted; one that can be read becomes a foe at once. */
 export class FoeTextApp extends PasteApp {
@@ -19,7 +19,7 @@ export class FoeTextApp extends PasteApp {
     id: `${MODULE_ID}-foe-text`,
     classes: ["sots-extras", "sots-frame", "sots-official", "sots-foe-text"],
     window: { title: "SOTS-EXTRAS.WebTools.Bring.foe", icon: "fa-solid fa-skull", resizable: true },
-    position: { width: WIDTH, height: "auto" },
+    position: opensAt("note"),
   });
 
   static PARTS = { body: { template: `modules/${MODULE_ID}/templates/foe-text.hbs` } };

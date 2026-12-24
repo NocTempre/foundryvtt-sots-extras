@@ -6,7 +6,7 @@
  * of the scene. What the spec made is deleted after.
  */
 import fs from "node:fs";
-import { expect, test } from "./fixtures.mjs";
+import { expect, test, toTab } from "./fixtures.mjs";
 
 const FIGHT = "sots-extras bands fight";
 const HERO = "sots-extras bands hero";
@@ -56,6 +56,7 @@ test("a hero's fall through the Health bands", { tag: ["@core.56.14", "@core.77.
     await last().screenshot({ path: "test-results/phase2-small/band-card.png" });
     await expect(health.locator(".sots-band").first()).toHaveText("Battered +2");
     await expect(health.locator(".sots-band.is-lasting")).toContainText("+1 for the adventure");
+    await toTab(hero, "general");
     await hero.locator(".sots-grow-row", { hasText: "Warfare" }).locator(".sots-name").click({ button: "right" });
     await expect(gm.locator(".sots-roll-dialog [name='on.band'] option:checked")).toHaveText("Battered (+2)");
     fs.mkdirSync("aia-tmp/shots", { recursive: true });

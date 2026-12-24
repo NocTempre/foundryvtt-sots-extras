@@ -3,7 +3,7 @@
  * GM's list says otherwise; the sheet suggests them, a name picked brings its
  * page, and any other name may still be typed. Invented names.
  */
-import { test, expect } from "./fixtures.mjs";
+import { test, expect, toTab } from "./fixtures.mjs";
 
 const NAME = "Made-up Ana";
 
@@ -44,6 +44,7 @@ test("the GM's list says which factions the sheet suggests", { tag: ["@core.220.
     await expect(table).toHaveCount(0);
     await expect.poll(offers).toEqual(["Lamplighters"]);
 
+    await toTab(sheet, "general");
     const box = sheet.locator(".sots-allegiances");
     await box.locator("[data-action=addEntry]").click();
     const field = box.locator("[data-field=name]");

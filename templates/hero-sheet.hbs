@@ -2,11 +2,6 @@
   {{#if mini}}
   {{> sotsHeroMini mini}}
   {{else}}
-  {{#if mode.character}}
-  <div class="sots-mode"><b>{{localize "SOTS-EXTRAS.Sheet.Edit.CharacterOn"}}</b> <span>{{localize "SOTS-EXTRAS.Sheet.Edit.CharacterWhat"}}</span> <button type="button" data-action="doneEditing">{{localize "SOTS-EXTRAS.Sheet.Edit.Done"}}</button></div>
-  {{else if mode.sheet}}
-  <div class="sots-mode is-sheet"><b>{{localize "SOTS-EXTRAS.Sheet.Edit.SheetOn"}}</b> <span>{{localize "SOTS-EXTRAS.Sheet.Edit.SheetWhat"}}</span> <button type="button" data-action="doneEditing">{{localize "SOTS-EXTRAS.Sheet.Edit.Done"}}</button></div>
-  {{/if}}
   <header class="sots-static">
       <div data-application-part="who"></div>
 
@@ -18,9 +13,8 @@
 
   <div class="sots-tabbar">
     <button type="button" class="sots-mini-toggle" data-action="toggleMini" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Mini.Shrink'}}" data-tooltip="{{localize 'SOTS-EXTRAS.Sheet.Mini.Shrink'}}"><i class="fa-solid fa-chevron-up"></i></button>
-    <nav class="sheet-tabs tabs sots-tabs" aria-roledescription="{{localize 'SHEETS.FormNavLabel'}}">
-      {{#each tabs}}<a data-action="tab" data-group="{{group}}" data-tab="{{id}}">{{localize label}}</a>{{/each}}
-    </nav>
+    {{!-- the frame does not say which page is open: turning to another would redraw everything in it --}}
+    {{> sotsTabs still=true}}
   </div>
 
   <div class="sots-tabs-body">
@@ -30,13 +24,11 @@
         <button type="button" data-action="addAbilities"><i class="fa-solid fa-plus"></i> {{localize "SOTS-EXTRAS.Sheet.AddAbilities"}}</button>
       </div>
       {{/if}}
-      {{#if unimported}}
-      <p class="sots-empty-note">{{localize "SOTS-EXTRAS.Sheet.Unimported"}}{{#if isGM}} <button type="button" class="sots-empty-link" data-action="openImporter">{{localize "SOTS-EXTRAS.Sheet.ImportIt"}}</button> {{localize "SOTS-EXTRAS.Sheet.Or"}} <button type="button" class="sots-empty-link" data-action="openRules">{{localize "SOTS-EXTRAS.Sheet.TypeIt"}}</button>.{{/if}}</p>
-      {{/if}}
-
       <h2 class="sots-banner">Investigative Abilities</h2>
       <div data-application-part="investigative"></div>
+    </section>
 
+    <section class="tab sots-tab is-general" data-tab="general" data-group="primary">
       <section class="sots-mid">
         <div data-application-part="general"></div>
 

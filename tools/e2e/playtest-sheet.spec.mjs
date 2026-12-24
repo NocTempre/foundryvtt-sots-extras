@@ -6,7 +6,7 @@
  * next one with the focus on it, and the players counted for a new hero's
  * points are the GM's rules value. What the spec made is deleted after.
  */
-import { expect, test } from "./fixtures.mjs";
+import { expect, test, toTab } from "./fixtures.mjs";
 import { openWalk, stepRows } from "./walk.mjs";
 
 const HERO = "sots-extras lock hero";
@@ -63,17 +63,14 @@ test("a hero sheet is played, or its character or itself is edited, and takes li
     await gm.screenshot({ path: "aia-tmp/shots/sheet/keyboard.png" });
 
     // Done: nothing to add or take off, ratings hold still, points are still spent
-    const turn = async (/** @type {string} */ what) => {
-      await sheet.locator(".window-header [data-action=toggleControls]").click();
-      await gm.locator("#context-menu li", { hasText: what }).click();
-    };
-    await expect(sheet.locator(".sots-mode")).toContainText("Editing the character");
-    await sheet.locator("[data-action=doneEditing]").click();
-    await expect(sheet.locator(".sots-mode")).toHaveCount(0);
+    const pen = sheet.locator(".window-header [data-action=editCharacter]");
+    await expect(pen).toHaveAttribute("aria-pressed", "true");
+    await pen.click();
+    await expect(pen).toHaveAttribute("aria-pressed", "false");
     await expect(sheet).toHaveClass(/is-locked/u);
     await expect(sheet.locator(".sots-add:visible, .sots-remove:visible, .sots-handle:visible")).toHaveCount(0);
     await expect(gear.first()).toHaveJSProperty("readOnly", true);
-    await sheet.locator("[data-group=primary][data-tab=abilities]").first().click();
+    await toTab(sheet, "general");
     // what sets the sheet up shows only while the character is edited
     const setup = sheet.locator(".sots-track-floor");
     await expect(setup).toHaveCount(2);
@@ -95,10 +92,11 @@ test("a hero sheet is played, or its character or itself is edited, and takes li
     await row.locator(".sots-pip").nth(1).click();
     await expect.poll(() => gm.evaluate((n) => /** @type {any} */ (game).actors.getName(n).items.find((/** @type {any} */ i) => i.name === "Stealth").system.pool, HERO)).toBe(1);
     await gm.screenshot({ path: "aia-tmp/shots/sheet/playing.png" });
-    await turn("Edit the character");
+    await pen.click();
     await expect(sheet).not.toHaveClass(/is-locked/u);
     await expect(setup.filter({ visible: true })).toHaveCount(2);
     await expect(row.locator("[data-field=rating]")).toHaveJSProperty("readOnly", false);
+    await toTab(sheet, "abilities");
     const taunt = sheet.locator(".sots-row", { hasText: "Taunt" });
     const item = (/** @type {string} */ name) => gm.evaluate(([n, i]) => {
       const x = /** @type {any} */ (game).actors.getName(n).items.getName(i);
@@ -112,8 +110,10 @@ test("a hero sheet is played, or its character or itself is edited, and takes li
     await gm.screenshot({ path: "aia-tmp/shots/sheet/character.png" });
 
     // turning to the sheet turns the character off: abilities are named and limited, and have no ranks
-    await turn("Edit the sheet");
-    await expect(sheet.locator(".sots-mode")).toContainText("Editing the sheet");
+    await sheet.locator(".window-header [data-action=toggleControls]").click();
+    await gm.locator("#context-menu li", { hasText: "Edit the sheet" }).click();
+    await expect(sheet).toHaveClass(/is-editing-sheet/u);
+    await expect(pen).toHaveAttribute("aria-pressed", "true");
     await expect(sheet.locator("[data-field=rating]:visible, .sots-row .sots-pip")).toHaveCount(0);
     await expect(setup.filter({ visible: true })).toHaveCount(0);
     const cap = sheet.getByLabel("Taunt: at most this many ranks");
@@ -131,10 +131,10 @@ test("a hero sheet is played, or its character or itself is edited, and takes li
     await named.fill("Made-up jibe");
     await named.press("Tab");
     await expect.poll(() => item("Made-up jibe")).toEqual([6, null]);
-    await sheet.locator("[data-action=doneEditing]").click();
+    await pen.click();
     await expect(sheet).toHaveClass(/is-playing/u);
     // each window opens for playing once the hero has a rank
-    await turn("Edit the character");
+    await pen.click();
     await gm.evaluate(async (n) => {
       const s = /** @type {any} */ (game).actors.getName(n).sheet;
       await s.close();

@@ -29,6 +29,6 @@ this step** puts one back. **Done**, on the last step, names what is still to
 finish, then notes in the hero's journal what the hero starts with.
 
 1. Open the **Actors** sidebar tab. Press **Example hero**.
-2. Press **Toggle Controls**. Choose **Edit the character** in the menu.
-3. Type `9` under **Health maximum**. Type `12` under **Athletics rating**.
+2. Press **Edit**.
+3. Type `9` under **Health maximum**. Open the **General** tab. Type `12` under **Athletics rating**.
 4. Open the **Quick references** scene controls. Press the **Making a hero** tool. Press **Example step: spend…**. You see **(highest at most 8)**.

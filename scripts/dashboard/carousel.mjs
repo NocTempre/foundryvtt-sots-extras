@@ -72,7 +72,7 @@ function cardOf(c, now, turns) {
   const actor = c.actor;
   const card = { img: String(actor?.img || c.img), state: c === now ? t(c.isOwner && !game.user?.isGM ? "YourTurn" : "UpNow") : "", own: Boolean(c.isOwner) };
   // a foe's is its sheet's own card, by the name it goes by here
-  if (actor?.type === "npc") return { ...card, foe: { ...foeCard(actor, { editable: Boolean(c.isOwner) }), name: String(c.name), state: card.state } };
+  if (actor?.type === "npc") return { ...card, foe: { ...foeCard(actor, { editable: Boolean(c.isOwner) }), opens: Boolean(c.isOwner), name: String(c.name), state: card.state } };
   if (!c.isOwner || !actor) return card;
   const stat = (/** @type {any} */ who, /** @type {string} */ k) => withWorn(who, k);
   // a foe with no such track has no Threshold there to say

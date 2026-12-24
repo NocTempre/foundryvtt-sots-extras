@@ -50,7 +50,7 @@ export async function spendFoePoints(actor) {
   const color = paletteColor("foe");
   const chip = (/** @type {typeof KINDS[number]} */ kind) => `<label><input type="radio" name="buys" value="${kind}" ${kind === "general" ? "checked" : ""}><span class="sots-buys-name">${esc(gives(kind, 1))}</span></label>`;
   const got = await ask(
-    game.i18n?.format("SOTS-EXTRAS.Roll.SpendTitle", { name: pool.name }) ?? pool.name,
+    pool.name,
     `${boardHead({ name: pool.name, who: actor.name, color, icon: paletteIcon("foe") || "icons/svg/skull.svg" })
     + pointsRow({ name: "spend", value: 1, min: 0, max: pool.value, color })
     }<fieldset class="sots-sum sots-buys" style="--sots-extras-dot: ${esc(color)}"><legend>${esc(game.i18n?.localize("SOTS-EXTRAS.Buy.Title"))}</legend><div class="sots-buys-list">${KINDS.map(chip).join("")}</div></fieldset>`,

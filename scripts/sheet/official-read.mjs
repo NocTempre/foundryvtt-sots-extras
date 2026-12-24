@@ -18,6 +18,7 @@ import { review } from "../importer/sheet-review.mjs";
 import { paletteColor } from "../rules/table-store.mjs";
 import { esc, listOf, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
+import { opensAt } from "../window-size.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -88,11 +89,11 @@ const shown = (/** @type {any} */ v) => (typeof v === "boolean" ? t(v ? "Yes" : 
 /** @typedef {import("../importer/sheet-read.mjs").Read|TextRead} AnyRead */
 /** @typedef {{width: number, height: number|"auto"}} Size */
 /** @type {Size} the window's while it asks for a file */
-const ASKS = { width: 520, height: "auto" };
+const ASKS = opensAt("note");
 /** The same with a sheet to check in it. */
-const SHOWS = { width: 1080, height: 700 };
+const SHOWS = opensAt("broad", "tall");
 /** The same with no page to show beside the list. */
-const SHOWS_TEXT = { width: 720, height: 700 };
+const SHOWS_TEXT = opensAt("page", "tall");
 /** The hero not made yet, among those to pick. */
 const NEW = "new";
 /** A file of a spreadsheet's cells. */
@@ -116,7 +117,7 @@ export class OfficialRead extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     classes: ["sots-extras", "sots-frame", "sots-official"],
     window: { title: "SOTS-EXTRAS.Official.ReadTitle", resizable: true },
-    position: { width: ASKS.width, height: ASKS.height },
+    position: { ...ASKS },
     actions: { another: OfficialRead.#onAnother, change: OfficialRead.#onChange },
   });
 

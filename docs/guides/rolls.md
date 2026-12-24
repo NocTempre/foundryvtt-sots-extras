@@ -11,7 +11,7 @@ puts a point on, and **−** takes one back. The stack is empty again once the
 roll is made. A click on the stack rolls too.
 
 1. Open the **Actors** sidebar tab. Press **Example hero**.
-2. Press **+** on **Athletics**. Press **+** on **Athletics**. Press **Athletics**.
+2. Open the **General** tab. Press **+** on **Athletics**. Press **+** on **Athletics**. Press **Athletics**.
 3. Open the **Chat Messages** sidebar tab. Press **Difficulty** on the last card.
 
    ![](shots/roll-card.png)
@@ -28,7 +28,7 @@ So does a long press on a touch screen, or the menu key. The top says what the
 die has to show.
 
 1. Open the **Actors** sidebar tab. Press **Example hero**.
-2. Right-click **Athletics**. Type `5` under **To start**. Press **+**. You see **Needs 4 or more**.
+2. Open the **General** tab. Right-click **Athletics**. Type `5` under **To start**. Press **+**. You see **Needs 4 or more**.
 
    ![](shots/roll-board.png)
 3. Press **Roll once**.
@@ -72,7 +72,7 @@ The GM has two buttons on the player's card. **Accept** keeps the point spent.
 Where only the GM knows a number, a player's board has a button beside it.
 
 1. Open the **Actors** sidebar tab. Press **Example hero**.
-2. Right-click **Athletics**. Press **Ask the GM**.
+2. Open the **General** tab. Right-click **Athletics**. Press **Ask the GM**.
 
 ## Answer with a number
 

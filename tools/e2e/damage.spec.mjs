@@ -6,7 +6,7 @@
  * Sway attack names the targeted hero and says whether it reached the hero's
  * Morale Threshold. Everything the spec made is deleted after.
  */
-import { bring, expect, test } from "./fixtures.mjs";
+import { bring, expect, test, toTab } from "./fixtures.mjs";
 
 const HERO = "sots-extras damage hero";
 const FOE = "sots-extras damage foe";
@@ -84,6 +84,7 @@ test("damage names its target and applies itself less Armor; an attack reads the
     await target(FOE);
     await gm.evaluate((name) => /** @type {any} */ (game).actors.getName(name).sheet.render({ force: true, position: { left: 10, top: 10, width: 900, height: 980 } }), HERO);
     const hero = gm.locator(".sots-hero:not(.sots-foe)");
+    await toTab(hero, "general");
     await hero.locator(".sots-grow-row", { hasText: "Warfare" }).locator("[data-action=damage]").click({ button: "right" });
     await answer(gm, { dice: "1d6", modifier: "2" });
     const card = gm.locator("#sidebar .chat-message").last();
@@ -234,6 +235,7 @@ test("damage names its target and applies itself less Armor; an attack reads the
       const group = actor.items.find((/** @type {any} */ i) => i.type === "investigativeAbility").system.categoryId;
       return actor.createEmbeddedDocuments("Item", [{ name: "Dragon ancestry", type: "investigativeAbility", system: { categoryId: group, rating: 2, pool: 2 } }]);
     }, HERO);
+    await toTab(hero, "abilities");
     const dragon = hero.locator("[data-item-id]", { hasText: "Dragon ancestry" });
     await dragon.locator(".sots-name").click({ button: "right" });
     await expect(dragon.locator(".sots-swords")).toHaveCount(0);
@@ -255,6 +257,7 @@ test("damage names its target and applies itself less Armor; an attack reads the
     await cards.last().screenshot({ path: "aia-tmp/shots/dragon-breath-card.png" });
 
     // Sorcery hurts Health or Morale, as its hero picked at creation: its damage offers only the pick
+    await toTab(hero, "general");
     const sorcery = hero.locator(".sots-grow-row", { hasText: "Sorcery" });
     await sorcery.locator(".sots-name").click({ button: "right" });
     await gm.locator(".sots-roll-dialog [data-action=toggleControls]").click();

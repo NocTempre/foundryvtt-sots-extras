@@ -12,13 +12,13 @@ import { esc, trimmed, words } from "../text.mjs";
 import { FoeTextApp } from "./foe-window.mjs";
 import { canGrow, grown, linesOf } from "./lines.mjs";
 import { PasteApp } from "./paste-app.mjs";
+import { opensAt } from "../window-size.mjs";
 
 const t = words("WebTools");
 /** The table not made yet, among those to pick. */
 const NEW = "new";
 /** A journal not made yet, for what is read and not rolled. */
 const JOURNAL = "journal";
-const WIDTH = 520;
 
 /** The GM's own Rollable Tables that can take another line. */
 const tables = () => /** @type {any[]} */ (game.tables?.contents ?? []).filter((x) => !tableOf(x) && x.isOwner && canGrow(String(x.formula), x.results.contents)).sort((a, b) => a.name.localeCompare(b.name, game.i18n?.lang));
@@ -29,7 +29,7 @@ class LinesApp extends PasteApp {
     id: `${MODULE_ID}-lines`,
     classes: ["sots-extras", "sots-frame", "sots-official", "sots-lines"],
     window: { title: "SOTS-EXTRAS.WebTools.LinesTitle", icon: "fa-solid fa-table-list", resizable: true },
-    position: { width: WIDTH, height: "auto" },
+    position: opensAt("note"),
     actions: { another: LinesApp.#onAnother, add: LinesApp.#onAdd },
   });
 

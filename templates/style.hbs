@@ -19,11 +19,9 @@
 <div class="sots-style-all">
 <div class="sots-style-body">
   <div class="sots-style-edit">
-    <div class="sots-style-tabs" role="tablist">
-      {{#each tabs}}<button type="button" role="tab" id="sots-style-tab-{{id}}" class="{{#if dirty}}is-dirty{{/if}}" data-action="pane" data-tab="{{id}}" aria-selected="{{on}}">{{label}}<span class="sots-style-dot" data-tooltip aria-label="{{localize 'SOTS-EXTRAS.Style.Unsaved'}}"></span></button>{{/each}}
-    </div>
-    {{#each tabs}}{{#if on}}
-    <div class="sots-style-pane" role="tabpanel" aria-labelledby="sots-style-tab-{{id}}" data-pane="{{id}}">
+    {{> sotsTabs}}
+    {{#each tabs}}{{#if active}}
+    <div class="sots-style-pane" data-pane="{{id}}">
       {{#if (eq id "colours")}}
       <div class="sots-style-bands">
         <span></span><span></span>{{#each ../bands}}<span class="sots-style-band">{{this}}</span>{{/each}}

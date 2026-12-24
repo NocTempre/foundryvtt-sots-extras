@@ -17,6 +17,7 @@ import { docOf, writeDocs } from "./table-docs.mjs";
 import { isWide, panelId, tableContent, TableSheet } from "./table-sheet.mjs";
 import { getTable, onRules, seedOf, TABLES } from "./table-store.mjs";
 import { words } from "../text.mjs";
+import { opensAt } from "../window-size.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -111,7 +112,7 @@ class ReferenceApp extends Toggled(HandlebarsApplicationMixin(ApplicationV2)) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     classes: ["sots-extras", "sots-frame", "sots-reference"],
     window: { resizable: true, minimizable: true },
-    position: { height: "auto" },
+    position: opensAt("slim"),
     actions: { bringIn },
   });
 
@@ -119,7 +120,7 @@ class ReferenceApp extends Toggled(HandlebarsApplicationMixin(ApplicationV2)) {
 
   /** @param {string} key */
   constructor(key) {
-    super(/** @type {any} */ ({ id: panelId(key), window: { title: `SOTS-EXTRAS.Reference.${key}.Title`, icon: `fa-solid ${icons()[key]}` }, position: { width: isWide(contentOf(key)) ? 640 : 400 } }));
+    super(/** @type {any} */ ({ id: panelId(key), window: { title: `SOTS-EXTRAS.Reference.${key}.Title`, icon: `fa-solid ${icons()[key]}` }, position: opensAt(isWide(contentOf(key)) ? "form" : "slim") }));
     this.key = key;
   }
 

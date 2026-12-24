@@ -512,7 +512,7 @@ async function testWith(item, options) {
     ];
   };
   const got = await ask(
-    combat && oneTarget() ? t("AttackAt", { name: item.name, at: targetsNow()[0].name }) : t(combat ? "AttackTitle" : "TestTitle", { name: item.name }),
+    combat && oneTarget() ? t("AttackAt", { name: item.name, at: targetsNow()[0].name }) : item.name,
     `${boardHead({ name: item.name, who: actor?.name, category: groupOf(item), color: itemColor(item), track: first, attack: combat })
     + anyFields(item, options.any)
     + saysGood(item)
@@ -1088,7 +1088,7 @@ export async function spendInvestigative(item, { menu, board: asked = boardAsked
     return track ? (game.i18n?.format("SOTS-EXTRAS.Heal.Restore", { track: game.i18n.localize(`SOTS-EXTRAS.Heal.${track}`) }) ?? "") : "";
   };
   const got = await ask(
-    t("SpendTitle", { name: item.name }),
+    item.name,
     boardHead({ name: item.name, who: item.parent?.name, category: groupOf(item), color: itemColor(item) })
     + anyFields(item, any)
     + saysGood(item)
@@ -1465,7 +1465,7 @@ export async function rollFoeTest({ actor, name, ability = "", difficulty, on, t
   // what one of its specials adds to such a test, picked where it counts
   const own = readyOn(actor, "test", name);
   const held = piecesOf([...(on?.rows ?? []), ...fieldPenalty(actor, [], ability).filter((r) => r.key === "tactics")], { ...labelled(on), ...(own.length ? { special: { label: t("WithSpecial"), entries: own.map((x) => ({ ...x, n: -x.n })) } } : {}) });
-  const got = await ask(t("TestTitle", { name: `${actor.name}: ${name}` }), `${oddsBand()}<input type="hidden" name="final" value="${difficulty}">${poolFields(actor, "general", ability)}${sumRow({ die: true, title: board("OnDie"), start: field(t("Bonus"), "bonus", 0, { type: "number", step: 1 }), pieces: drawPieces(held) + blindField(actor) })}`, board("RollOnce"), {}, { board: boardAsked(), typed: filled });
+  const got = await ask(`${actor.name}: ${name}`, `${oddsBand()}<input type="hidden" name="final" value="${difficulty}">${poolFields(actor, "general", ability)}${sumRow({ die: true, title: board("OnDie"), start: field(t("Bonus"), "bonus", 0, { type: "number", step: 1 }), pieces: drawPieces(held) + blindField(actor) })}`, board("RollOnce"), {}, { board: boardAsked(), typed: filled });
   if (!got) return null;
   const [typed, { spent, paid }, blind] = [int(got.bonus), await payPool(actor, got, "general", ability), blindPick(actor, got)];
   /** @type {import("./how-math.mjs").Row[]} */
@@ -1532,7 +1532,7 @@ export async function rollFoeAttack({ actor, item, name, ability, bonus, modifie
     ];
   };
   const got = await ask(
-    target ? t("AttackAt", { name, at: at()[0].name }) : t("AttackTitle", { name }),
+    target ? t("AttackAt", { name, at: at()[0].name }) : name,
     `${boardHead({ name, who: actor.name, track: tracks?.[0], attack: true })
     + saysNoTarget(missing)
     + oddsBand()

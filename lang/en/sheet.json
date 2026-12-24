@@ -43,10 +43,6 @@
       "Fold": "Fold or open {group}",
       "NoteRest": "The rest is on the journal page {page}.",
       "NoNote": "No reminder until imported. Import it, or type it on an ability page.",
-      "Unimported": "Reminders and band names arrive with an import.",
-      "ImportIt": "Import",
-      "Or": "or",
-      "TypeIt": "type them",
       "Gender": {
         "Title": "Male or female",
         "m": "M",
@@ -66,7 +62,8 @@
         "Used": "{name} uses {talent} ({ability})."
       },
       "Tab": {
-        "abilities": "Abilities",
+        "abilities": "Investigative",
+        "general": "General",
         "inventory": "Inventory",
         "journal": "Journal"
       },
@@ -195,28 +192,16 @@
         }
       },
       "Edit": {
-        "Character": "Edit the character",
         "Sheet": "Edit the sheet",
-        "CharacterOn": "Editing the character",
-        "CharacterWhat": "ranks, points, gear",
-        "SheetOn": "Editing the sheet",
-        "SheetWhat": "abilities, order, limits",
-        "Done": "Done",
         "AtMost": "at most",
         "Cap": "{name}: at most this many ranks",
         "Over": "over {n}",
         "Name": "Name of {name}"
       },
-      "Lock": {
-        "Close": "Lock the sheet's form",
-        "Open": "Unlock the sheet's form"
-      },
       "ByItem": "By {item}, while worn",
       "CountsAs": "as {ability}"
     },
     "Roll": {
-      "TestTitle": "Test: {name}",
-      "SpendTitle": "Spend: {name}",
       "DamageTitle": "Damage: {name}",
       "Spend": "Points to spend",
       "Difficulty": "Difficulty (blank: the GM sets it)",
@@ -229,7 +214,6 @@
       "Modifier": "Modifier",
       "DamageFlavor": "Damage: {name}",
       "AttackAt": "{name} at {at}",
-      "AttackTitle": "Attack: {name}",
       "AttackFlavor": "Attack: {name}",
       "Bonus": "Bonus",
       "None": "None",

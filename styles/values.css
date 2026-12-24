@@ -15,8 +15,8 @@
   --sots-extras-c-morale2: #192553;
   --sots-extras-c-morale3: #050a36;
   --sots-extras-c-wealth: #c4ad2f;
-  --sots-extras-c-lifestyle: #826e2c;
-  --sots-extras-c-ally: #0c4120;
+  --sots-extras-c-lifestyle: #716641;
+  --sots-extras-c-ally: #215b3e;
   --sots-extras-c-enemy: #864160;
   --sots-extras-c-ancestry: #06a96f;
   --sots-extras-c-corruption: #5c2e84;
@@ -26,12 +26,12 @@
   --sots-extras-c-advance: #656eef;
   --sots-extras-c-spirit: #c0c8d5;
   --sots-extras-c-temporary: #9cc49c;
-  --sots-extras-c-sanctum: #5d6b78;
+  --sots-extras-c-sanctum: #667482;
   --sots-extras-c-foe: #721449;
-  --sots-extras-c-hero: #6d8139;
+  --sots-extras-c-hero: #535f2c;
   --sots-extras-c-turn: #ffd23f;
   --sots-extras-c-ink: #6c1f17;
-  --sots-extras-c-good: #535f2c;
+  --sots-extras-c-good: #526e57;
   --sots-extras-c-link: #144356;
 
   /* Paper, and the words on it */
@@ -71,7 +71,7 @@
   --sots-extras-c-desk-deep: oklab(from var(--sots-extras-c-paper-deep) calc(l - 0.0255) calc(a - 0.0009) calc(b - 0.0043)); /* a step not reached */
   --sots-extras-c-desk-dim: oklab(from var(--sots-extras-c-paper-deep) calc(l - 0.0774) calc(a + 0.0001) calc(b + 0.0005)); /* a filter at rest */
   --sots-extras-c-leaf: oklab(from var(--sots-extras-c-field) calc(l + 0.0105) calc(a - 0.0018) calc(b - 0.0088)); /* lists and boxes to type in */
-  --sots-extras-c-indigo: oklab(from var(--sots-extras-c-bar) calc(l + 0.018) calc(a + 0.0192) calc(b - 0.0538)); /* the band on top */
+  --sots-extras-c-indigo: oklab(from var(--sots-extras-c-bar) calc(l - 0.0432) calc(a + 0.023) calc(b - 0.0645)); /* the band on top */
   --sots-extras-c-slate: oklab(from var(--sots-extras-c-night-soft) calc(l - 0.0092) calc(a - 0.0024) calc(b - 0.0008)); /* what is done or picked */
   --sots-extras-c-slate-deep: oklab(from var(--sots-extras-c-night) calc(l + 0.0266) calc(a - 0.002) calc(b - 0.0022)); /* behind a page of the book */
   --sots-extras-c-good-dim: oklab(from var(--sots-extras-c-good) calc(l + 0.1958) calc(a + 0.0161) calc(b - 0.0228)); /* a button not ready yet */
@@ -95,7 +95,7 @@
   --sots-extras-c-group-scenes: oklab(from var(--sots-extras-c-morale2) calc(l - 0.0049) calc(a + 0.0128) calc(b + 0.0155));
 
   /* Frames and shadows */
-  --sots-extras-c-bar: #1d252c; /* a window's title bar and frame, where nothing it is about gives them a colour */
+  --sots-extras-c-bar: #2c3536; /* a window's title bar and frame, where nothing it is about gives them a colour */
   --sots-extras-c-on-bar: #f8f1e4; /* its title and icons */
   --sots-extras-c-party-rule: oklab(from var(--sots-extras-c-ink) calc(l + 0.081) calc(a - 0.0587) calc(b - 0.0237)); /* the Party sheet's rules */
   --sots-extras-c-party-head: oklab(from var(--sots-extras-c-paper-deep) calc(l - 0.0488) calc(a + 0.0007) calc(b + 0.002)); /* its table's head */

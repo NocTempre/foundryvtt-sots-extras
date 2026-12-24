@@ -1,7 +1,9 @@
 /** The styles take every value the GM may change from its one home, styles/values.css. Stylelint refuses a colour, a space, a corner, a line or a size of lettering written anywhere else. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { SPACES, START, styleVars } from "../../scripts/style/style-math.mjs";
+import { APART } from "../../scripts/style/color-math.mjs";
+import { SPACES, START, apart, contrast, styleVars } from "../../scripts/style/style-math.mjs";
+import { groupRows } from "../../scripts/sheet/layout.mjs";
 import { filesIn, read } from "./source.mjs";
 
 const VALUES = "styles/values.css";
@@ -62,4 +64,29 @@ void test("every class a style names is on something", () => {
   const begun = [...new Set([...written.matchAll(/(?<start>sots-[\w-]*-)(?:\$\{|\{\{)/gu)].map(({ groups }) => groups?.start ?? ""))].filter((start) => start !== "sots-extras-");
   const styled = new Set(styles.flatMap((f) => [...read(f).matchAll(/\.(?<name>sots-[\w-]+)/gu)].map(({ groups }) => groups?.name ?? "")));
   assert.deepEqual([...styled].filter((name) => !written.includes(name) && !begun.some((start) => name.startsWith(start))), []);
+});
+
+/** The darker states of the two tracks: shades of one meaning, only ever on their own track, so the rule leaves them out. */
+const SHADE = /^c-(?:health|morale)\d$/u;
+const groups = groupRows().map(({ key, color }) => ({ name: key, color }));
+const marks = [...rows.filter(({ name }) => !SHADE.test(name)).map(({ name, color }) => ({ name: name.slice(2), color: String(color) })), ...groups];
+
+void test("no two colours that mean something look alike, as marks or as window frames, to any reader", () => {
+  const all = [...marks, { name: "bar", color: String(START.bar) }];
+  assert.ok(all.length > 27, "the colours were read");
+  const pairs = all.flatMap((one, i) => all.slice(i + 1).map((two) => ({ who: `${one.name} and ${two.name}`, ...apart(one.color, two.color, START) })));
+  assert.deepEqual(pairs.filter((p) => p.all < APART.all || p.blind < APART.blind), [], `at least ${APART.all} apart, ${APART.blind} for colour-blind readers: move the one the book backs less (docs/guides/style-guide.md)`);
+});
+
+/** What WCAG 2.2, AA asks of an icon and of words. */
+const CLEAR = { icon: 3, words: 4.5 };
+/** Colours that stand on paper with a dark outline of their own. */
+const OUTLINED = new Set(["uses", "temporary", "spirit"]);
+/** Too pale on paper, and known: a list to empty, never to add to. */
+const PALE = { icons: ["wealth", "ancestry", "refresh", "turn", "sentinel"], names: ["social", "sentinel", "sorcerer"] };
+
+void test("icons and the names of the ability groups stand out from the paper, but for those known", () => {
+  const pale = (/** @type {{name: string, color: string}[]} */ list, /** @type {number} */ least) => list.filter(({ color }) => contrast(color, String(START.paper)) < least).map(({ name }) => name);
+  assert.deepEqual(pale(marks.filter(({ name }) => !OUTLINED.has(name)), CLEAR.icon), PALE.icons);
+  assert.deepEqual(pale(groups, CLEAR.words), PALE.names);
 });

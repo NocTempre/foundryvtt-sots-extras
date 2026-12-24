@@ -107,9 +107,6 @@ export async function setBookRules(id, said) {
   await /** @type {any} */ (game.settings)?.set(MODULE_ID, BOOKS_SETTING, after);
 }
 
-/** The tables this form holds: one a quick reference shows is edited on its own sheet. */
-const HERE = Object.keys(TABLES).filter((id) => !isDoc(TABLES[id]));
-
 /** What the imported books say together of the values and tables. */
 export const bookWord = () => saidBy(bookRules(), (table) => Boolean(TABLES[table]?.fixed));
 
@@ -164,6 +161,26 @@ function rowPicks(rows, now) {
   return [...new Set([...names, ...(same ? [same] : [])])].map((name) => ({ name, on: name === same }));
 }
 
+/** The tables the form shows: one a quick reference shows is edited on its own sheet, and one whose every column the Style window edits is left to it. */
+const FORM_TABLES = Object.values(TABLES).filter((x) => !isDoc(x) && x.columns.length > (x.styled?.length ?? 0)).map((x) => x.id);
+
+/**
+ * A form's rows with the cells the Style window edits put back: as they are
+ * kept now, found by the row's key before it was typed over, else as they were.
+ * @param {string} id the table's
+ * @param {any[]} typed
+ * @param {any[]} before the rows the form was drawn from
+ */
+function withStyled(id, typed, before) {
+  const styled = TABLES[id]?.styled;
+  if (!styled) return typed;
+  const kept = getTable(id);
+  return typed.map((row, i) => {
+    const from = kept.find((r) => r.key && r.key === before[i]?.key) ?? before[i];
+    return { ...row, ...Object.fromEntries(styled.map((key) => [key, from?.[key] ?? null])) };
+  });
+}
+
 /**
  * The table as a form: each value, what it does, its page, and the book's
  * word where the table's differs; blank turns its automation off. A player
@@ -194,12 +211,13 @@ export class RulesApp extends HandlebarsApplicationMixin(ApplicationV2) {
   #capture() {
     const form = /** @type {HTMLFormElement|null} */ (this.element instanceof HTMLFormElement ? this.element : null);
     if (!form) {
-      this.#draft ??= { values: { ...rulesValues(), ...rulesNames() }, tables: Object.fromEntries(HERE.map((id) => [id, getTable(id)])) };
+      this.#draft ??= { values: { ...rulesValues(), ...rulesNames() }, tables: Object.fromEntries(FORM_TABLES.map((id) => [id, getTable(id)])) };
       return this.#draft;
     }
     const object = /** @type {any} */ (foundry.utils.expandObject(new foundry.applications.ux.FormDataExtended(form).object));
     const { tables = {}, ...values } = object;
-    this.#draft = { values, tables: Object.fromEntries(HERE.map((id) => [id, asRows(tables[id])])) };
+    const before = this.#draft?.tables ?? {};
+    this.#draft = { values, tables: Object.fromEntries(FORM_TABLES.map((id) => [id, withStyled(id, asRows(tables[id]), before[id] ?? [])])) };
     return this.#draft;
   }
 
@@ -261,7 +279,7 @@ export class RulesApp extends HandlebarsApplicationMixin(ApplicationV2) {
       (groups[r.group] ??= []).push({ key: r.key, page: pageOf(r.key), text: Boolean(r.text), picks: r.row ? rowPicks(all[r.row], String(value)) : null, label: labelOf(r.key, all), value, book: book !== undefined && String(book) !== String(value) ? t("BookSays", { value: String(book) }) : "" });
     }
     const off = Object.values(groups).flat().filter((r) => r.value === "").map(({ key, label }) => ({ key, label }));
-    const tables = HERE.map((id) => ({ ...gridOf(/** @type {import("./table-store.mjs").TableSpec} */ (TABLES[id]), draft.tables[id] ?? [], pageOf(id)), changed: Boolean(said.tables[id]) && !sameRows(id, draft.tables[id], said.tables[id]) }));
+    const tables = FORM_TABLES.map((id) => ({ ...gridOf(/** @type {import("./table-store.mjs").TableSpec} */ (TABLES[id]), draft.tables[id] ?? [], pageOf(id)), changed: Boolean(said.tables[id]) && !sameRows(id, draft.tables[id], said.tables[id]) }));
     const sheets = gm ? Object.keys(TABLES).filter((id) => isDoc(TABLES[id])).map((id) => ({ id, title: t(`Table.${id}.Title`), changed: Boolean(said.tables[id]) && !sameRows(id, all[id], said.tables[id]) })) : [];
     return Object.assign(context, { gm, off, offSays: t("Off", { n: off.length }), groups: Object.entries(groups).map(([g, rows]) => ({ title: t(`Group.${g}`), rows })), tables, sheets });
   }
@@ -289,8 +307,7 @@ export class RulesApp extends HandlebarsApplicationMixin(ApplicationV2) {
       const raw = String(data.object[key] ?? "").trim();
       values[key] = raw === "" ? null : text ? raw : Number(raw);
     }
-    const tables = /** @type {any} */ (foundry.utils.expandObject(data.object)).tables ?? {};
-    await setRules(values, Object.fromEntries(HERE.map((id) => [id, asRows(tables[id])])));
+    await setRules(values, this.#capture().tables);
     await this.close();
   }
 }

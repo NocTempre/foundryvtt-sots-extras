@@ -56,14 +56,14 @@ const cellOf = (column, value, name, label) => ({
 });
 
 /**
- * The grid of a table: its columns' labels and every row's cells; a list
- * cell holds its entries, each a line of item cells.
+ * The grid of a table: its columns' labels and every row's cells, but for the
+ * columns the Style window edits; a list cell holds its entries, each a line of item cells.
  * @param {import("./table-schema.mjs").TableSpec} table
  * @param {any[]} drafts its rows
  * @param {string} page where the book prints it
  */
 export function gridOf(table, drafts, page) {
-  const columns = columnsOf(table);
+  const columns = columnsOf(table).filter((c) => !table.styled?.includes(c.key));
   const label = (/** @type {string} */ key) => t(`Table.${table.id}.${key}`);
   return {
     id: table.id,

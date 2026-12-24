@@ -23,7 +23,7 @@ test("the GM sets and clears rules values from the form", async ({ gm }) => {
       const { RULES } = await import(new URL("/modules/sots-extras/scripts/rules/schema.mjs", location.href).href);
       const { TABLES } = await import(new URL("/modules/sots-extras/scripts/rules/table-store.mjs", location.href).href);
       const { isDoc } = await import(new URL("/modules/sots-extras/scripts/rules/table-docs.mjs", location.href).href);
-      return new Set(RULES.map((/** @type {any} */ r) => r.group)).size + Object.values(TABLES).filter((x) => !isDoc(x)).length + 1;
+      return new Set(RULES.map((/** @type {any} */ r) => r.group)).size + Object.values(TABLES).filter((/** @type {any} */ x) => !isDoc(x) && x.columns.length > (x.styled?.length ?? 0)).length + 1;
     });
     await expect(app.locator("fieldset")).toHaveCount(boxes);
     await expect(app.locator(".sots-rules-page").first()).toHaveText(/p\. \d+/);
@@ -36,8 +36,8 @@ test("the GM sets and clears rules values from the form", async ({ gm }) => {
     await expect(ranges.locator("[data-action=addRow], [data-action=removeRow]")).toHaveCount(0);
     await expect(ranges.locator("[name='tables.ranges.2.name']")).toHaveValue("Room");
     await ranges.locator("[name='tables.ranges.3.distance']").fill("8");
-    // a colour cell keeps a colour
-    await expect(app.locator("color-picker[name='tables.palette.0.color']")).toHaveCount(1);
+    // colours have their one home in the Style window
+    await expect(app.locator("color-picker")).toHaveCount(0);
     fs.mkdirSync("aia-tmp/shots", { recursive: true });
     await app.screenshot({ path: "aia-tmp/shots/rules.png" });
     await app.locator("input[name=critMargin]").fill("7");

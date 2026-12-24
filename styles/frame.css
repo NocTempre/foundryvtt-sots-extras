@@ -15,21 +15,21 @@
 .sots-extras.sots-frame .window-header {
   background: var(--sots-extras-banner);
   color: var(--sots-extras-cream);
-  border-bottom: 3px double var(--sots-extras-paper-deep);
+  border-bottom: var(--sots-extras-shape-frame) var(--sots-extras-paper-deep);
 }
 
 .sots-extras.sots-frame .window-title {
   font-family: var(--sots-extras-display);
-  font-size: 1.125rem;
+  font-size: var(--sots-extras-text-18);
 }
 
 .sots-extras.sots-frame .window-content {
   overflow-y: auto;
-  padding: 0.5rem;
+  padding: var(--sots-extras-space-8);
   background: var(--sots-extras-paper);
   color: var(--sots-extras-text);
   font-family: var(--sots-extras-serif);
-  font-size: 1rem;
+  font-size: var(--sots-extras-text-16);
   scrollbar-color: var(--sots-extras-banner) transparent;
   scrollbar-width: thin;
 }

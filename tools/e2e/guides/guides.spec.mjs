@@ -61,6 +61,12 @@ test("fonts: choose your fonts", async ({ gm }) => {
   await expect.poll(face).not.toContain("EB Garamond");
 });
 
+test("style window: change the look", async ({ gm }) => {
+  await walkGuide(gm, "style-window", "change-the-look");
+  await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "style"))).toEqual({ box: "round", banner: "pointed" });
+  await expect.poll(() => gm.evaluate(() => getComputedStyle(document.body).getPropertyValue("--sots-extras-c-ink"))).toBe("#1f3d5c");
+});
+
 test("hero sheets: link the actors of one person", { tag: ["@core.217.2"] }, async ({ gm }) => {
   await gm.evaluate(() => /** @type {any} */ (foundry).documents.Actor.create({ name: "Example hero", type: "pc" }));
   await walkGuide(gm, "hero-sheets", "link-the-actors-of-one-person");

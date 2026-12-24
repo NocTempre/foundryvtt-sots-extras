@@ -15,7 +15,7 @@
 .sots-extras.sots-reference .sots-reference-ask {
   width: auto;
   min-height: 0;
-  padding: 0 0.375rem;
+  padding: 0 var(--sots-extras-space-6);
   border: 0;
   background: none;
   color: inherit;
@@ -33,7 +33,7 @@
   inset: 0 0 auto auto;
   width: auto;
   min-height: 0;
-  padding: 0 0.5rem;
+  padding: 0 var(--sots-extras-space-8);
   line-height: 1.5;
 }
 
@@ -59,7 +59,7 @@
 }
 
 .sots-extras.sots-ask-card .sots-ask-says {
-  margin: 0.25rem 0;
+  margin: var(--sots-extras-space-4) 0;
 }
 
 .sots-extras.sots-ask-card ul {
@@ -71,7 +71,7 @@
 .sots-extras.sots-ask-card li {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--sots-extras-space-8);
   min-height: 1.75rem;
 }
 

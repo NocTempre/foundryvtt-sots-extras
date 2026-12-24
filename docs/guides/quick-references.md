@@ -23,8 +23,7 @@ Foundry shows its scene controls while a scene is open.
    ![](shots/ask-for-a-test.png)
 2. Press **Ask**.
 
-Everyone with a rank is picked; press a portrait to leave one out. The card has
-a button for each hero, and says who passed.
+Everyone with a rank is picked; press a portrait to leave one out.
 
 ## Close a reference
 

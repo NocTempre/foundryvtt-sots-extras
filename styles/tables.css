@@ -21,7 +21,7 @@
 }
 
 .sots-extras.sots-frame .sots-table thead th {
-  padding: 2px 4px;
+  padding: var(--sots-extras-space-2) var(--sots-extras-space-4);
   color: var(--sots-extras-cream);
   text-shadow: none;
 }
@@ -36,7 +36,7 @@
 }
 
 .sots-extras.sots-frame .sots-table td {
-  padding: 2px;
+  padding: var(--sots-extras-space-2);
   vertical-align: top;
 }
 
@@ -48,7 +48,7 @@
 
 .sots-extras.sots-frame .sots-table-list li {
   display: flex;
-  gap: 2px;
+  gap: var(--sots-extras-space-2);
 }
 
 .sots-extras.sots-frame .sots-rules-book button,
@@ -78,7 +78,7 @@
 .sots-extras.sots-table-sheet .sots-table td input,
 .sots-extras.sots-table-sheet .sots-table td select,
 .sots-extras.sots-table-sheet .sots-table td textarea {
-  border: 1px solid var(--sots-extras-ink-soft);
+  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink-soft);
   background: var(--sots-extras-cream);
   color: var(--sots-extras-text);
 }
@@ -86,7 +86,7 @@
 .sots-extras.sots-rules .sots-rules-sheets ul {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem;
+  gap: var(--sots-extras-space-4);
   margin: 0;
   padding: 0;
   list-style: none;

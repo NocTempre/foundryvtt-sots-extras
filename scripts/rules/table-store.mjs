@@ -185,13 +185,19 @@ export function onRules(run) {
 }
 
 /**
+ * The rows a table starts with, before the GM saves any.
+ * @param {string} id
+ */
+export const seedOf = (id) => rowsOf(id, SEEDS.get(id)?.() ?? []);
+
+/**
  * A table's rows: the GM's, else its seed, else none.
  * @param {string} id
  * @returns {Record<string, any>[]}
  */
 export function getTable(id) {
   const own = kept(id);
-  return rowsOf(id, Array.isArray(own) ? own : (SEEDS.get(id)?.() ?? []));
+  return Array.isArray(own) ? rowsOf(id, own) : seedOf(id);
 }
 
 /**

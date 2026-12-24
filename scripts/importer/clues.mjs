@@ -19,6 +19,7 @@ import { joined, stands } from "./register.mjs";
  * @property {string} [id] what an older release stamped it
  * @property {number} [n] a scene's number
  * @property {Op} [kind] a scene's type, as printed
+ * @property {Op} [starts] what starts a scene no lead goes to
  * @property {string[]} [ins] the scenes before a scene; none where the book does not say
  * @property {string[]} [outs] and after it
  * @property {string[]} [foes] the foes a scene brings whose stat blocks stand elsewhere
@@ -76,6 +77,7 @@ import { joined, stands } from "./register.mjs";
  * @property {number[]} outs and after it
  * @property {boolean} leads whether the book says which
  * @property {string} [kind] its type, as printed
+ * @property {string} [starts] what starts it, where no lead goes to it
  * @property {boolean} [montage] told round the table
  */
 /** @typedef {{key: string, name: string, group?: string}} Ability */
@@ -139,7 +141,8 @@ export function typedScenes(blocks, rows, readerOf, abilities) {
     if (row?.is === "scene") {
       const read = readerOf(row, b.text);
       const kind = row.kind ? String(read(row.kind) ?? "") : "";
-      scenes.push({ row, n: Number(row.n), title: b.text, from: b.page ?? 0, sections: [], beats: [{ key: row.key, title: b.text, clues: [] }], fights: [], ins: numbers(row.ins), outs: numbers(row.outs), leads: Boolean(row.ins || row.outs), ...(kind ? { kind } : {}), ...(row.montage ? { montage: true } : {}) });
+      const starts = row.starts ? String(read(row.starts) ?? "") : "";
+      scenes.push({ row, n: Number(row.n), title: b.text, from: b.page ?? 0, sections: [], beats: [{ key: row.key, title: b.text, clues: [] }], fights: [], ins: numbers(row.ins), outs: numbers(row.outs), leads: Boolean(row.ins || row.outs), ...(kind ? { kind } : {}), ...(starts ? { starts } : {}), ...(row.montage ? { montage: true } : {}) });
       open = true;
       aside = false;
       continue;

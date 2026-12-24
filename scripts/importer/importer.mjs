@@ -17,6 +17,7 @@ import { allegianceKey } from "./allegiance.mjs";
 import { linkNotes } from "../sheet/notes.mjs";
 import { foeFields } from "./foe.mjs";
 import { foeAt } from "./foes.mjs";
+import { formsFrom } from "./forms.mjs";
 import { listItem, sectionsOf, valuesOf } from "./sections.mjs";
 import { hooksOf } from "./chapter.mjs";
 import { CATEGORIES } from "../gumshoe/categories.mjs";
@@ -40,6 +41,7 @@ import { addToLibrary, library, setSheetArt, sheetArt, upload } from "../sheet/a
 import { changedRules, hasBookRules, ruleName, RULES, setBookRules, setTable } from "../rules/rules.mjs";
 import { printedPages, ruleValue, splitFields } from "./rules-fields.mjs";
 import { SCHEMA, isBook, linesIn, runOp, stands } from "./register.mjs";
+import { formsOf } from "../rules/foe-forms.mjs";
 import { fillStandIns, missingBooks } from "./stand-in.mjs";
 import { stampBook, takeOut, workedOn } from "./take-out.mjs";
 import { getTable, storedRules, TABLES } from "../rules/table-store.mjs";
@@ -331,7 +333,11 @@ async function readFoes(reg, key, entry, pdf, cache) {
     const own = String(row.id ?? row.key);
     const { page } = row;
     const inWorld = (entry.world ?? []).some(([a, b]) => page >= a && page <= b);
-    out.push({ key: `foe:${own}`, row: String(row.key), id: `${reg.book.id}.${own}`, page, boxes: row.boxes.map((b) => ({ page, ...b })), inWorld, one: Boolean(row.one), name: foe.called, many: foe.many, fields: typedFoe(foeFields(foe), typedFor(reg, `foe:${own}`)) });
+    const forms = [];
+    for (const form of row.forms ?? []) forms.push(foeFields(foeAt(form, await readerOf(form, pdf, cache), (special) => listed.get(special) ?? "")));
+    const as = row.as ? String((await readerOf(row, pdf, cache))(row.as) ?? "") : "";
+    const boxes = [row, ...(row.forms ?? [])].flatMap((r) => r.boxes.map((b) => ({ page: r.page, ...b })));
+    out.push({ key: `foe:${own}`, row: String(row.key), id: `${reg.book.id}.${own}`, page, as, forms, boxes, inWorld, one: Boolean(row.one), name: foe.called, many: foe.many, fields: typedFoe(foeFields(foe), typedFor(reg, `foe:${own}`)) });
   }
   return out;
 }
@@ -350,6 +356,13 @@ const typedFoe = (fields, typed) => ({ ...fields, read: fields.update, update: {
  * @param {boolean} one whether it is one person
  */
 const linkOf = (inWorld, one) => (inWorld && one ? { "prototypeToken.actorLink": true } : {});
+
+/**
+ * A foe's specials and attacks, as items to create.
+ * @param {Register} reg
+ * @param {ReturnType<typeof foeFields>} fields
+ */
+const foeItems = async (reg, fields) => [...(await specialItems(fields.specials, reg.book.id, reg.book.label)), ...(await attackItems(fields.attacks))];
 
 const foePackName = (/** @type {Register} */ reg) => `sots-${reg.book.id}-foes`;
 
@@ -382,17 +395,21 @@ async function writeFoes(reg, key, entry, pdf, cache, skip, art, keeper) {
     const create = [];
     /** @type {import("./keep.mjs").Entry[]} */
     const entries = [];
-    for (const { row, id, one, fields } of foes.filter((f) => f.inWorld === !place.pack)) {
+    for (const { row, id, one, fields, as, forms } of foes.filter((f) => f.inWorld === !place.pack)) {
       const actor = had.get(id);
+      // what its first form's numbers are written over is that form: turned to another, it is left as it stands
+      if (actor && formsOf(actor)[0]?.kept) continue;
+      const shapes = forms.length && !(actor && formsOf(actor).length) ? { [`flags.${MODULE_ID}.foe.forms`]: formsFrom(id, as, await Promise.all(forms.map(async (f) => ({ name: String(f.update.name), update: f.update, items: await foeItems(reg, f) })))) } : {};
       const update = { ...fields.update, ...figureOf(art, row, actor), ...linkOf(!place.pack, one) };
       if (actor) {
+        if (forms.length && Object.keys(shapes).length) await actor.update(shapes);
         entries.push({ doc: actor, fields: fieldsOf(update) });
         await giveSpecials(actor, fields.specials, reg.book.id, reg.book.label);
         await giveAttacks(actor, fields.attacks);
         continue;
       }
-      const data = /** @type {any} */ (foundry.utils.expandObject({ ...update, [`flags.${MODULE_ID}.import`]: { id, book: reg.book.id }, ...BUILT }));
-      const items = [...(await specialItems(fields.specials, reg.book.id, reg.book.label)), ...(await attackItems(fields.attacks))];
+      const data = /** @type {any} */ (foundry.utils.expandObject({ ...update, ...shapes, [`flags.${MODULE_ID}.import`]: { id, book: reg.book.id }, ...BUILT }));
+      const items = await foeItems(reg, fields);
       create.push({ data: { ...data, type: "npc", items, ...(place.pack ? {} : { folder: folder?.id }) }, fields: fieldsOf(update) });
     }
     const made = create.length ? await foundry.documents.Actor.createDocuments(create.map((c) => c.data), place.pack ? { pack: place.pack.collection } : {}) : [];

@@ -20,6 +20,7 @@ import { escPlain } from "../text.mjs";
  * @property {number} [right] a side tab stands after this one
  * @property {number[]} [omit] pages with no prose to read, such as a map's
  * @property {import("./register.mjs").Spot[]} [labels] where the labelled lines start over an entry's text, each a paragraph of its own with the lines it wraps onto
+ * @property {import("./register.mjs").Spot[]} [breaks] where a paragraph starts that is set as if it ran on from the one before
  * @property {({page: number} & Box)[]} [asides] sidebars set inside one column: read after the page's columns, whose text runs on past them
  * @property {number} [notes] the height of a footnote's text, read after the page's columns
  * @property {number} [gap] a space this many times the usual leading starts a paragraph, where it is not the usual one
@@ -251,7 +252,7 @@ export function flowOf(pages, flow, skip = {}) {
           const gap = last ? row[0].y - last.y : Infinity;
           const x = bullet ? (row[1]?.x ?? row[0].x) : row[0].x;
           // the first line of a column finishing the sentence the last column left open
-          if (!level && !bullet && last === null && typeof part === "string" && open) {
+          if (!level && !bullet && last === null && typeof part === "string" && open && !flow.breaks?.some((spot) => stands({ page: n, x: row[0].x, y: row[0].y }, spot))) {
             current = open;
             open.text = open.text.endsWith("-") ? open.text + text : `${open.text} ${text}`;
             hang = x;
@@ -269,10 +270,11 @@ export function flowOf(pages, flow, skip = {}) {
           } else {
             const wide = last !== null && gap > leading * (flow.gap ?? GAP);
             const label = Boolean(flow.labels?.some((spot) => stands({ page: n, x: row[0].x, y: row[0].y }, spot)));
-            const wraps = !wide && !bullet && !label && ((labelled && x - before.x > -INDENT && (x - before.x <= HANG || !ENDS.test(prev?.text ?? ""))) || (hang >= 0 && Math.abs(x - hang) <= 2) || (!bullet && prev?.level === 0 && /** @type {{level: number}|null} */ (last)?.level === 0 && Math.abs(x - before.x) <= 1.5 && before.end >= right - FULL));
+            const breaks = Boolean(flow.breaks?.some((spot) => stands({ page: n, x: row[0].x, y: row[0].y }, spot)));
+            const wraps = !wide && !bullet && !label && !breaks && ((labelled && x - before.x > -INDENT && (x - before.x <= HANG || !ENDS.test(prev?.text ?? ""))) || (hang >= 0 && Math.abs(x - hang) <= 2) || (!bullet && prev?.level === 0 && /** @type {{level: number}|null} */ (last)?.level === 0 && Math.abs(x - before.x) <= 1.5 && before.end >= right - FULL));
             // text back out at the margin, under a list item's own wrapped lines or past a gap, is not the item's
             const out = hang >= 0 && x < hang - INDENT && !/^\p{Ll}/u.test(text) && (Math.abs(before.x - hang) <= 2 && !first || gap > leading * 1.2);
-            const starts = !wraps && (bullet || label || out || (labelled && x - before.x <= -INDENT) || (last === null && (opener.length > 0 || typeof part === "number")) || x - (before.x >= 0 ? before.x : edge) > INDENT || !prev || prev.level > 0 || wide);
+            const starts = !wraps && (bullet || label || breaks || out || (labelled && x - before.x <= -INDENT) || (last === null && (opener.length > 0 || typeof part === "number")) || x - (before.x >= 0 ? before.x : edge) > INDENT || !prev || prev.level > 0 || wide);
             if (starts) start({ level: 0, text, page: n, x: row[0].x, y: row[0].y, ...(bullet ? { bullet: row[0].str.trim() } : {}) });
             else if (prev) prev.text = prev.text.endsWith("-") ? prev.text + text : `${prev.text} ${text}`;
             first = Boolean(bullet);

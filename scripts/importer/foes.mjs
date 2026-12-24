@@ -38,6 +38,8 @@ import { TRACKS } from "../sheet/layout.mjs";
  * @property {string} [id] what an older import stamped it with, where that was not its key
  * @property {boolean} [one] one person, not a sort of which several stand on the map
  * @property {{n: Op, perHero?: boolean}} [many] how many its fight brings
+ * @property {Op} [as] what the form its own numbers are for is called, where it has others
+ * @property {FoeRow[]} [forms] its other forms, each a block of its own whose name is the form's
  */
 /** @typedef {{n: number, when: string}} Alt */
 /** @typedef {{none: boolean, threshold: number|null, soak: number, max: number|null, perHero: boolean, alt: {threshold?: Alt, soak?: Alt}}} Track */

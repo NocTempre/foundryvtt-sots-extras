@@ -1,0 +1,80 @@
+/**
+ * What an adventure brings besides its text: tables to roll on, foes another
+ * book prints, its own rewards, and maps with rooms. Pure, so the unit tests
+ * check it without Foundry.
+ */
+import { escPlain } from "../text.mjs";
+
+/** @typedef {import("./register.mjs").Op} Op */
+/** @typedef {import("./register.mjs").Box} Box */
+/** @typedef {(op: Op) => any} Read */
+/** @typedef {{key: string, page: number, name: Op, rows: {from: number, to?: number, text: Op}[]}} TableRow a table to roll on, and what each number brings */
+/** @typedef {{key: string, page: number, of: string, name: Op, at: Op}} AwayRow a foe another book prints: of: its stamp where that book is imported; at: the page this book says it is on */
+/** @typedef {{kind: string, n: Op, name?: Op, when?: Op}} RewardRow */
+/** @typedef {{key: string, name: Op, n?: Op, x: number, y: number}} RoomRow x, y: where its number stands on the page */
+/** @typedef {{a: string, b: string, needs?: string[]}} WayRow needs: the clues that open it, by their rows' keys */
+/** @typedef {{art: string, scenes: string[], rooms: RoomRow[], ways: WayRow[]}} MapRow art: the entry its picture is; scenes: those played on it */
+
+const WHOLE = 100;
+
+/** A reader for what one page prints, where an op names no page of its own. */
+export const onPage = (/** @type {Read} */ read, /** @type {number} */ page) => (/** @type {Op} */ op) => read({ page, ...op });
+
+const said = (/** @type {Read} */ read, /** @type {Op|undefined} */ op) => (op ? String(read(op) ?? "").replace(/\s*\n\s*/gu, " ") : "");
+
+/**
+ * The tables, as the world's roll tables take them.
+ * @param {TableRow[]} rows
+ * @param {Read} read
+ */
+export const tablesFrom = (rows, read) => rows.map((table) => ({
+  key: table.key,
+  name: said(onPage(read, table.page), table.name),
+  rows: table.rows.map(({ from, to, text }) => ({ key: `r${from}`, from, ...(to === undefined ? {} : { to }), html: `<p>${escPlain(said(onPage(read, table.page), text))}</p>` })),
+}));
+
+/**
+ * The foes another book prints, as they come in while that book is missing.
+ * @param {AwayRow[]} rows
+ * @param {Read} read
+ * @param {(book: string) => string} shortOf how a book is named beside a page
+ */
+export const awayFrom = (rows, read, shortOf) => rows.map(({ key, page, of, name, at }) => ({ key, of, name: said(onPage(read, page), name), page: `${shortOf(of.split(".")[0] ?? "")} p. ${said(onPage(read, page), at)}` }));
+
+/**
+ * What an adventure gives at its end, as its journal keeps it. What has no
+ * condition printed goes to every hero.
+ * @param {RewardRow[]} rows
+ * @param {Read} read
+ */
+export const rewardsFrom = (rows, read) => rows.map(({ kind, n, name, when }) => ({ kind, all: true, n: Number(read(n) ?? 0), ...(name ? { name: said(read, name) } : {}), when: said(read, when) }));
+
+/**
+ * A map's rooms and the ways between them, their places in percent of the picture.
+ * @param {MapRow} map
+ * @param {Box} cut the part of the page the picture is
+ * @param {Read} read
+ * @param {{holds: string[], clue: (key: string) => string|undefined}} world what every room opens, and a clue's uuid by its row's key
+ * @returns {import("../adventure/room-math.mjs").Rooms}
+ */
+export function roomsOn(map, cut, read, { holds, clue }) {
+  const part = (/** @type {number} */ at, /** @type {number} */ from, /** @type {number} */ to) => Math.round(((at - from) / (to - from)) * WHOLE * 10) / 10;
+  return {
+    here: "",
+    list: map.rooms.map((r) => ({ id: r.key, n: said(read, r.n).replace(/\W/gu, ""), name: said(read, r.name), x: part(r.x, cut.x0, cut.x1), y: part(r.y, cut.y0, cut.y1), shown: false, holds })),
+    ways: map.ways.map(({ a, b, needs = [] }) => ({ a, b, note: "", needs: needs.flatMap((key) => clue(key) ?? []), open: false })),
+  };
+}
+
+/**
+ * A printed table that is no roll table, for a beat's note and for its journal page.
+ * @param {Op[][]} grid the ops of its cells, a row each
+ * @param {Read} read
+ */
+export function gridFrom(grid, read) {
+  const cells = grid.map((row) => row.map((op) => said(read, op)));
+  return {
+    note: cells.map((row) => row.filter(Boolean).join(" \u00b7 ")).join("\n\n"),
+    html: `<table>${cells.map((row, i) => `<tr>${row.map((cell) => (i ? `<td>${escPlain(cell)}</td>` : `<th>${escPlain(cell)}</th>`)).join("")}</tr>`).join("")}</table>`,
+  };
+}

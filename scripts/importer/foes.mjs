@@ -38,6 +38,8 @@ import { TRACKS } from "../sheet/layout.mjs";
  * @property {string} [id] what an older import stamped it with, where that was not its key
  * @property {boolean} [one] one person, not a sort of which several stand on the map
  * @property {{n: Op, perHero?: boolean}} [many] how many its fight brings
+ * @property {Op} [as] what the form its own numbers are for is called, where it has others
+ * @property {FoeRow[]} [forms] its other forms, each a block of its own whose name is the form's
  */
 /** @typedef {{n: number, when: string}} Alt */
 /** @typedef {{none: boolean, threshold: number|null, soak: number, max: number|null, perHero: boolean, alt: {threshold?: Alt, soak?: Alt}}} Track */
@@ -45,7 +47,7 @@ import { TRACKS } from "../sheet/layout.mjs";
 /** @typedef {{ability: string, bonus: number, modifier: number, fixed: number, tracks: string[], note: string}} Attack */
 
 /** A name taken out of a sentence, with a capital. */
-const opened = (/** @type {string} */ name) => name.charAt(0).toUpperCase() + name.slice(1);
+export const opened = (/** @type {string} */ name) => name.charAt(0).toUpperCase() + name.slice(1);
 
 /**
  * @param {FoeRow} row
@@ -87,7 +89,7 @@ export function foeAt(row, read, nameOf = () => "") {
   }));
   return {
     name: line(fields.name, "name"),
-    called: line(fields.called, "name"),
+    called: opened(line(fields.called, "name")),
     many: row.many ? { n: Number(get(row.many.n, "name")), ...(row.many.perHero ? { perHero: true } : {}) } : null,
     page: row.page,
     tagline: line(fields.tagline, "tagline"),

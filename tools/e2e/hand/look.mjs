@@ -19,35 +19,41 @@ const MARKS = ["import", "imported", "said", "whole", "page", "handout", "abilit
 async function read([uuid, marks]) {
   const F = /** @type {any} */ (foundry);
   const M = "sots-extras";
+  const Item = F.documents.Item.implementation;
   const name = (/** @type {string} */ u) => { const d = u ? F.utils.fromUuidSync(u, { strict: false }) : null; return d ? `[${d.name}]` : ""; };
   const without = (/** @type {any} */ o, /** @type {string[]} */ ...keys) => Object.fromEntries(Object.entries(o).filter(([k]) => !keys.includes(k)));
   const list = (/** @type {any} */ x) => (Array.isArray(x) ? x : Object.values(x ?? {}));
   const html = (/** @type {string} */ s) => { const box = document.createElement("div"); box.innerHTML = String(s ?? "").replace(/@UUID\[([^\]]+)\]/g, (_m, u) => `@UUID${name(u)}`); return box.innerHTML; };
-  const plain = (/** @type {any} */ doc, /** @type {any} */ actor) => {
+  const sorted = (/** @type {any[]} */ items) => items.map((i) => JSON.stringify(i)).sort().map((s) => JSON.parse(s));
+  const plain = (/** @type {any} */ doc, /** @type {any} */ pools) => {
     const whole = doc.toObject();
-    const o = without(whole, "_id", "_stats", "sort", "folder", "ownership", "items", "pages", "effects", "flags");
+    let o = without(whole, "_id", "_stats", "sort", "folder", "ownership", "items", "pages", "effects", "flags");
     const own = without(whole.flags?.[M] ?? {}, ...marks);
     if (own.source) own.source = name(own.source);
-    if (own.foe) own.foe = { ...own.foe, pools: list(own.foe.pools).map((/** @type {any} */ p) => without(p, "id")) };
+    const poolsOf = (/** @type {any} */ x) => list(x).map((/** @type {any} */ p) => without(p, "id"));
+    if (own.foe) own.foe = { ...own.foe, pools: poolsOf(own.foe.pools) };
+    // another form keeps its attacks and specials as data: made whole, they read as items do
+    if (own.foe?.forms) own.foe.forms = list(own.foe.forms).map((/** @type {any} */ f) => ({ name: f.name, ...(f.kept ? { kept: { ...f.kept, pools: poolsOf(f.kept.pools), items: sorted(f.kept.items.map((/** @type {any} */ i) => plain(new Item(i), list(f.kept.pools)))) } } : {}) }));
     // a list nobody filled in says no more than an empty one
     if (o.system?.kind === "special") {
       o.system.does ??= [];
       // its list stands in for an older version's fields, and a book's own special only links to its namesake's list
       if (o.system.does.length) o.system = without(o.system, "round", "bonus", "damage", "tracks");
-      if (!doc.parent) delete own.source;
+      if (!pools) delete own.source;
     }
     if (o.system?.ref) o.system.ref = name(o.system.ref);
-    if (o.system?.pool && actor) o.system.pool = list(actor.getFlag(M, "foe")?.pools).find((p) => p.id === o.system.pool)?.name ?? "[missing]";
+    if (o.system?.pool && pools) o.system.pool = pools.find((/** @type {any} */ p) => p.id === o.system.pool)?.name ?? "[missing]";
     if (typeof o.system?.notes === "string" && doc.documentName === "Item") o.system.notes = html(o.system.notes);
     // a table's results, as its die finds them
     if (Array.isArray(o.results)) o.results = o.results.map((/** @type {any} */ r) => ({ ...without(r, "_id", "_stats", "flags"), description: html(r.description) })).sort((/** @type {any} */ a, /** @type {any} */ b) => a.range[0] - b.range[0]);
     if (o.text) o.text = { content: html(o.text.content) };
-    if (doc.documentName === "JournalEntryPage") delete o.title;
+    // a page's heading in the list is its journal's own, as its place there is
+    if (doc.documentName === "JournalEntryPage") o = without(o, "title", "category");
     return { ...o, ...(Object.keys(own).length ? { own } : {}) };
   };
   const doc = await F.utils.fromUuid(uuid);
   const top = without(plain(doc, null), "name");
-  const items = [...(doc.items ?? [])].map((i) => plain(i, doc)).map((i) => JSON.stringify(i)).sort().map((s) => JSON.parse(s));
+  const items = sorted([...(doc.items ?? [])].map((i) => plain(i, list(doc.getFlag(M, "foe")?.pools))));
   return { ...top, ...(doc.items ? { items } : {}), ...(doc.documentName === "JournalEntry" ? { pages: doc.pages.contents.map((/** @type {any} */ p) => plain(p, null)) } : {}) };
 }
 

@@ -745,7 +745,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
       scenes: scenes.map((x) => ({ n: x.n, title: x.title, current: x === scene, state: x === scene ? "current" : visited.includes(x.n) ? "visited" : "unreached" })),
       leads: waysOut(scene?.sections ?? [], scene?.outs ?? []).map((n) => ({ n, title: named(n), visited: visited.includes(n) })),
       cast: castCards(at, stage.speaker?.uuid, true),
-      adding: this.#adding.open ? offered(at, this.#people(scenes.flatMap((x) => [...x.cast, ...x.foes]), journal).map((p) => p.uuid)) : null,
+      adding: this.#adding.open ? { groups: offered(at, this.#people(scenes.flatMap((x) => [...x.cast, ...x.foes]), journal).map((p) => p.uuid)) } : null,
       sceneId: scene?.scene ?? "",
       // the title scene: the questions the table answers before the first scene, which the GM fills in
       opening: opening && { name: scene.title, scene: scene.scene, questions: opening.questions.map((q, i) => ({ ...q, i })) },

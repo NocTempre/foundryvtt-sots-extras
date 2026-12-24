@@ -303,6 +303,7 @@
 
 .sots-extras.sots-hero .sots-truename input[type="checkbox"],
 .sots-extras.sots-hero .sots-per-hero input[type="checkbox"],
+.sots-extras.sots-official .sots-official-body input[type="checkbox"],
 .sots-extras.sots-walk .sots-walk-fields input[type="checkbox"] {
   appearance: none;
   background: var(--sots-extras-paper);
@@ -315,15 +316,18 @@
 
 .sots-extras.sots-hero .sots-truename input[type="checkbox"]::before,
 .sots-extras.sots-hero .sots-per-hero input[type="checkbox"]::before,
+.sots-extras.sots-official .sots-official-body input[type="checkbox"]::before,
 .sots-extras.sots-walk .sots-walk-fields input[type="checkbox"]::before,
 .sots-extras.sots-hero .sots-truename input[type="checkbox"]::after,
 .sots-extras.sots-hero .sots-per-hero input[type="checkbox"]::after,
+.sots-extras.sots-official .sots-official-body input[type="checkbox"]::after,
 .sots-extras.sots-walk .sots-walk-fields input[type="checkbox"]::after {
   content: none;
 }
 
 .sots-extras.sots-hero .sots-truename input[type="checkbox"]:checked,
 .sots-extras.sots-hero .sots-per-hero input[type="checkbox"]:checked,
+.sots-extras.sots-official .sots-official-body input[type="checkbox"]:checked,
 .sots-extras.sots-walk .sots-walk-fields input[type="checkbox"]:checked {
   background: var(--sots-extras-ink);
 }

@@ -66,8 +66,7 @@ function points(/** @type {any} */ actor, /** @type {Row} */ row, /** @type {num
   if (what === "said") return "";
   const of = what === "allegiances" || ability(id)?.kind === "investigative" ? CIRCLES.investigative : 0;
   const color = colorOf(actor, row);
-  const open = `<i class="sots-pip"></i>`.repeat(Math.max(0, of - n));
-  return `${pipsHtml({ rating: n, pool: n, color, label: String(n) })}${open ? `<span class="sots-pip-row" aria-hidden="true" style="--sots-extras-dot: ${esc(color)}"><span>${open}</span></span>` : ""}`;
+  return Math.max(n, of) > 0 ? pipsHtml({ rating: n, pool: n, room: of - n, color, label: String(n) }) : "";
 }
 
 /** What the hero has now, as the row shows it. */

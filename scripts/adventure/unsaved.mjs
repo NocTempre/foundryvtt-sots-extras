@@ -28,10 +28,11 @@ function watch(element) {
   element.addEventListener("focusin", (event) => {
     kept.at = /** @type {HTMLElement} */ (event.target);
   });
-  // a field that loses the focus because it was drawn over is still the one the GM is in
+  // a field that loses the focus because it was drawn over is still the one the GM is in, also once it is back
   element.addEventListener("focusout", (event) => {
     queueMicrotask(() => {
-      if (/** @type {HTMLElement} */ (event.target).isConnected && kept.at === event.target) kept.at = null;
+      const el = /** @type {HTMLElement} */ (event.target);
+      if (el.isConnected && kept.at === el && el.ownerDocument.activeElement !== el) kept.at = null;
     });
   });
   typed.set(element, kept);

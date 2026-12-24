@@ -44,10 +44,11 @@
           </span>
           <span class="sots-party-made">
             <select data-field="group" aria-label="{{localize 'SOTS-EXTRAS.Temporary.Group'}}" {{#if taken}}disabled{{/if}}>{{#each groups}}<option {{#if picked}}selected{{/if}}>{{name}}</option>{{/each}}</select>
-            <input type="number" min="0" step="1" data-field="ranks" value="{{ranks}}" aria-label="{{localize 'SOTS-EXTRAS.Temporary.Ranks'}}">
+            <input type="number" min="0" step="1" data-field="ranks" value="{{ranks}}" aria-label="{{localize 'SOTS-EXTRAS.Temporary.Ranks'}}" {{#if each}}disabled{{/if}}>
           </span>
+          <span class="sots-party-made"><input type="text" data-field="good" value="{{good}}" placeholder="{{localize 'SOTS-EXTRAS.Temporary.Good'}}" aria-label="{{localize 'SOTS-EXTRAS.Temporary.Good'}}"></span>
           {{else}}{{> sotsTemporary}}{{name}}{{/if}}
-          <small>{{localize "SOTS-EXTRAS.Temporary.LeftOf" n=left of=ranks}}</small>
+          <small>{{#if each}}{{localize "SOTS-EXTRAS.Temporary.Each" n=ranks}}{{else}}{{localize "SOTS-EXTRAS.Temporary.LeftOf" n=left of=ranks}}{{/if}}{{#unless ../shapes}}{{#if good}} {{localize "SOTS-EXTRAS.Temporary.GoodFor" what=good}}{{/if}}{{/unless}}</small>
         </th>
         {{#each cells}}
         <td>{{#if rating}}<button type="button" data-action="openAbility" data-hero="{{hero}}" data-item="{{item}}" aria-label="{{localize 'SOTS-EXTRAS.Party.Left' name=by ability=../name n=pool of=rating}}">{{#each dots}}<i {{#unless this}}class="is-spent"{{/unless}}></i>{{/each}}</button>{{/if}}</td>

@@ -25,7 +25,7 @@ Drag a card at the bottom of the screen to move it. A hero taken out sits out th
 scene alone. Whoever else you add starts hidden, until you press the eye on their card.
 
 1. Press **Add someone to this scene, or drop an actor on this row** in the row of cards. Type `Example guard` under **Find by name**. Press **Example guard**.
-2. Press **Example guard is hidden from the players: click to show them** in the row of cards.
+2. Press **Add someone to this scene, or drop an actor on this row** in the row of cards. Press **Example guard is hidden from the players: click to show them** in the row of cards.
 
    ![](shots/adventure-cast.png)
 3. Press **Take Example porter out of this scene** in the row of cards.

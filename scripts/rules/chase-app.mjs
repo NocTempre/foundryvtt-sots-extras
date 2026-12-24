@@ -13,10 +13,10 @@ import { iconHtml } from "../sheet/icons.mjs";
 import { signed } from "../sheet/how-math.mjs";
 import { pipsHtml } from "../sheet/pips.mjs";
 import { stackHtml } from "../sheet/stack.mjs";
-import { alone, contestFrom, crewOf, ended, goesNow, inOrder, isBolting, isFresh, isLocked, leadBy, leadOf, leadSet, locking, oneMore, otherActs, partyOf, placed, scattered, settle, started, startsOf, stays, together, toRace } from "./chase-math.mjs";
+import { alone, contestFrom, crewOf, ended, goesNow, inOrder, isBolting, isFresh, isLocked, isPooled, leadBy, leadOf, leadSet, locking, oneMore, otherActs, partyOf, placed, scattered, settle, sideLead, started, startsOf, stays, together, toRace } from "./chase-math.mjs";
 import { doesOf } from "./does.mjs";
 import { wholeRow } from "./does-math.mjs";
-import { SETTING, abilityName, abilityOf, actorOf, boost, boosted, convert, endingOf, keep, leastFor, leaveBehind, nameList, pays, pointsOf, pursuit, rankIn, rollFor, save, specialsBlank, specialsFor, sumOf, testWith, testing, testsWith } from "./chase.mjs";
+import { SETTING, abilityName, abilityOf, actorOf, boost, boosted, convert, endingOf, keep, leastFor, leaveBehind, nameList, pays, pointsOf, poolHolder, pursuit, rankIn, rollFor, save, specialsBlank, specialsFor, sumOf, testWith, testing, testsWith } from "./chase.mjs";
 import { openFight } from "./chase-fight.mjs";
 import { boostOf, setBoost } from "./boost.mjs";
 import { malusGives, malusOf, malusUsed } from "./malus.mjs";
@@ -151,7 +151,7 @@ class PursuitApp extends HandlebarsApplicationMixin(ApplicationV2) {
       extra: seen && p.had ? pipsHtml({ rating: p.had, pool: p.extra, picked: extra, color, ring: paletteColor("foe"), label: t("Boosted", { ability: r.ability, n: p.extra - extra, all: p.had }) }) : "",
       extraSays: t("Boosted", { ability: r.ability, n: p.extra - extra, all: p.had }),
       none: seen && !p.rating && !p.pool && !p.had,
-      malus: seen && malus?.max ? pipsHtml({ rating: malus.max, pool: malus.value, picked: kept, color: paletteColor("foe"), label: t("Kept", { pool: malus.name, n: malus.value - kept, all: malus.max }) }) : "",
+      malus: seen && malus?.max && !(isPooled(c) && poolHolder(c, r.side)?.id === r.id) ? pipsHtml({ rating: malus.max, pool: malus.value, picked: kept, color: paletteColor("foe"), label: t("Kept", { pool: malus.name, n: malus.value - kept, all: malus.max }) }) : "",
       malusSays: malus ? t("Kept", { pool: malus.name, n: malus.value - kept, all: malus.max }) : "",
       bolts: first && isBolting(c, r.id),
       next: first && r.next ? signed(r.next) : "", nextSays: t("NextHarder", { n: r.next }),
@@ -206,7 +206,38 @@ class PursuitApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const used = c.used[side];
     const heroes = c.rows.some((r) => r.side === side && !r.out && actorOf(r)?.type === "pc");
     const up = c.rows.find((r) => r.id === c.up);
-    return { title: t(`Side.${side}`), turn: up?.side === side, point: !heroes || c.over || !int(rulesValues().generalSpendBonus) ? "" : used ? t("PointUsed", { name: used }) : t("PointLeft"), used: Boolean(used) };
+    const pool = isPooled(c) ? this.#pool(c, side) : null;
+    return { side, title: pool?.name ?? t(`Side.${side}`), pool, wins: this.#wins(c, side), turn: up?.side === side, point: !heroes || c.over || !int(rulesValues().generalSpendBonus) ? "" : used ? t("PointUsed", { name: used }) : t("PointLeft"), used: Boolean(used) };
+  }
+
+  /** A side's own pool, between two of them. */
+  #pool(/** @type {Contest} */ c, /** @type {"a"|"b"} */ side) {
+    const r = poolHolder(c, side);
+    if (!r) return null;
+    const { name = "", value = 0, max = 0 } = malusOf(actorOf(r)) ?? {};
+    const says = `${value}/${max}`;
+    return { name: r.name, says: sees(r) ? says : "", pips: sees(r) ? pipsHtml({ rating: Math.max(value, max), pool: value, color: this.#sideColor(r, actorOf(r)) || paletteColor("ally"), label: `${name}: ${says}` }) : "" };
+  }
+
+  /** How a side wins: picked by the GM, and said to the rest where it is not the usual way. */
+  #wins(/** @type {Contest} */ c, /** @type {"a"|"b"} */ side) {
+    const { wins, at } = c.wins[side];
+    return { side, wins, at, lead: wins === "lead", may: gm() && !c.over, ways: { "": t("Wins.usual"), empty: t("Wins.empty"), lead: t("Wins.lead") }, says: wins ? `${t(`Wins.${wins}`)}${wins === "lead" ? ` ${at}` : ""}` : "" };
+  }
+
+  /** Between two pools: who is ahead, and the tests that bring points back. */
+  #between(/** @type {Contest} */ c) {
+    if (!isPooled(c)) return null;
+    const names = Object.fromEntries(/** @type {const} */ (["b", "a"]).map((s) => [s, poolHolder(c, s)?.name ?? t(`Side.${s}`)]));
+    const side = sideLead(c, "a") >= 0 ? "a" : "b";
+    const n = sideLead(c, side);
+    const top = Math.max(LEADS[0], n, ...Object.values(c.wins).filter((w) => w.wins === "lead").map((w) => w.at));
+    const r = poolHolder(c, side);
+    return {
+      at: n / top, says: n ? t("AheadBy", { name: names[side], n }) : t("Even"), color: (r && this.#sideColor(r, actorOf(r))) || paletteColor("ally"),
+      ticks: Array.from({ length: Math.floor(top / 5) + 1 }, (_, i) => ({ n: i * 5, at: (i * 5) / top })),
+      names, back: c.back, made: c.made[c.back.of], may: gm() && !c.over, shown: gm() || c.back.after > 0,
+    };
   }
 
   /** @override */
@@ -234,6 +265,7 @@ class PursuitApp extends HandlebarsApplicationMixin(ApplicationV2) {
       every: gm() && !c.over ? this.#every(c.rows.filter((r) => !r.out), isFresh(c)) : null,
       heads: chase ? { b: this.#head(c, "b"), a: this.#head(c, "a") } : null, ranks: chase ? ranks : [],
       units: chase ? [] : units.map((u) => u.unit), scale: chase ? [] : this.#scale(c),
+      between: this.#between(c),
       out: this.#outOf(c), said: this.#said(c),
       picked: picked && gm() && !c.over ? this.#options(c, picked) : null,
       canScatter: chase && !c.over && !c.ask && runners.length > 1, canAsk: chase && !c.over && !c.ask,
@@ -267,7 +299,7 @@ class PursuitApp extends HandlebarsApplicationMixin(ApplicationV2) {
     return {
       id: r.id, name: r.name, out: Boolean(r.out), runs: chase && r.side === "a", why: chase ? (r.side === "a" ? "caught" : "behind") : "out", whySays: t(chase ? (r.side === "a" ? "IsCaught" : "FallsBehind") : "IsOut"),
       mates: r.out ? [] : inOrder(c).filter((x) => x.id !== lead.id && (!chase || x.side === r.side)).map((x) => ({ id: x.id, says: t("GoesWith", { names: nameList(crewOf(c, x.id)) }) })),
-      crewed: !r.out && crew.length > 1, now: !r.out && !lead.done && lead.id !== c.up && !c.ask, next: r.next, rank: r.rank ?? "", extra: r.extra, difficulty: r.difficulty, race: !chase && !r.out, only: t("Boost"), lead: leadBy(lead), leadId: lead.id,
+      crewed: !r.out && crew.length > 1, now: !r.out && !lead.done && lead.id !== c.up && !c.ask, next: r.next, rank: r.rank ?? "", extra: r.extra, difficulty: r.difficulty, race: (!chase || isPooled(c)) && !r.out, only: t("Boost"), lead: leadBy(lead), leadId: lead.id,
     };
   }
 
@@ -318,6 +350,7 @@ class PursuitApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   #ending(/** @type {Contest} */ c) {
     if (c.kind === "race") return { title: endingOf(c), tie: gm() && new Set(c.over?.map((id) => leadOf(c, id))).size > 1 };
+    if (isPooled(c)) return { title: endingOf(c) };
     const caught = c.rows.filter((r) => r.side === "a" && r.out?.why === "caught");
     const losers = caught.length ? caught : c.rows.filter((r) => r.side === "b");
     const fights = gm() && (Boolean(c.fight) || c.choice === "fight");
@@ -346,7 +379,7 @@ class PursuitApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const [b, a] = [list("b"), list("a")];
     const picked = d.rows.find((r) => r.id === this.#picked);
     return {
-      race, every: this.#every(inside.rows, true), only: t("Boost"), drag: t(race ? "DragRace" : "DragChase"), lists: race ? [{ side: "a", title: t("Racers"), units: a }] : [{ side: "b", title: t("Side.b"), units: b }, { side: "a", title: t("Side.a"), units: a, bolts: { "": game.i18n?.localize("SOTS-EXTRAS.Pick.Off"), ...Object.fromEntries(inside.rows.filter((/** @type {Row} */ r) => r.side === "a").map((/** @type {Row} */ r) => [r.id, r.name])) } }],
+      race, every: this.#every(inside.rows, true), only: t("Boost"), drag: t(race ? "DragRace" : "DragChase"), lists: race ? [{ side: "a", title: t("Racers"), units: a }] : [{ side: "b", title: t("Side.b"), units: b, wins: this.#wins(d, "b") }, { side: "a", title: t("Side.a"), units: a, wins: this.#wins(d, "a"), bolts: { "": game.i18n?.localize("SOTS-EXTRAS.Pick.Off"), ...Object.fromEntries(inside.rows.filter((/** @type {Row} */ r) => r.side === "a").map((/** @type {Row} */ r) => [r.id, r.name])) } }],
       bolt: d.bolt, rounds: d.rounds, act: d.act, where: d.where, wheres: { test: t(race ? "Where.race" : "Where.chase"), act: t("Where.act"), "": t("Where.none") },
       goal: race ? pickField({ label: t("WinsAt"), name: "goal", entries: entries(LEADS), value: pickOf(d.goal, LEADS) }) : "",
       trail: race ? "" : pickField({ label: t("LosesAt"), name: "trail", entries: entries(LOSSES), value: pickOf(d.trail, LOSSES) }),
@@ -446,6 +479,7 @@ class PursuitApp extends HandlebarsApplicationMixin(ApplicationV2) {
     }
     if (!this.draft && (name === "key" || (name === "every" && el.value))) return void (await testWith(id, el.value));
     if (!gm()) return;
+    if (el.dataset.pools) return this.#onPools(el.dataset.pools, name, el.value);
     if (this.draft) return this.#onDraft(name, id, el.value);
     if (name === "other") return void (this.#turn.other = el.value);
     if (name === "adds") return this.#onAdds(n);
@@ -459,6 +493,19 @@ class PursuitApp extends HandlebarsApplicationMixin(ApplicationV2) {
     else if (name === "lead") await save((c) => leadSet(c, id, n));
     else if (name === "rounds") await save((c) => ({ ...c, rounds: Math.max(c.round, n) }));
     else if (name === "does" || name === "by") await save((c) => ({ ...c, acts: c.acts.map((a) => (a.id === el.dataset.act ? { ...a, [name]: name === "by" ? n : el.value } : a)) }));
+  }
+
+  /** How a side wins, or what the count of tests between two pools does. */
+  #onPools(/** @type {string} */ what, /** @type {string} */ name, /** @type {string} */ value) {
+    const n = Math.max(0, int(value));
+    return this.#change((c) => {
+      const next = what === "back"
+        ? { ...c, back: { ...c.back, [name]: ["of", "to"].includes(name) ? value : n } }
+        : what === "made"
+          ? { ...c, made: { ...c.made, [c.back.of]: n } }
+          : { ...c, wins: { ...c.wins, [what]: { ...c.wins[what], ...(name === "wins" ? { wins: value, at: c.wins[what].at || LEADS[1] } : { at: n }) } } };
+      return this.draft ? next : settle(next);
+    });
   }
 
   /** What a special adds goes on the foe's own special, which is offered from then on. */

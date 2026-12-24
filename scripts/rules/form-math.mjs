@@ -1,0 +1,29 @@
+/**
+ * A foe with more than one form: what carries over from the form it leaves to
+ * the one it takes. What it has lost and paid stays lost and paid, against the
+ * other form's most. Pure functions.
+ */
+
+/** @typedef {{value: number, max: number, min?: number}} Track */
+
+/**
+ * A track of the form it takes, with the damage it has taken.
+ * @param {Track|undefined} was the same track in the form it leaves
+ * @param {Track} next
+ * @returns {Track}
+ */
+export const carried = (was, next) => ({ ...next, value: was ? Math.max(next.min ?? 0, next.max - (was.max - was.value)) : next.value });
+
+/**
+ * The pools of the form it takes, each with what the same pool of the other has paid.
+ * @template {{id: string, value: number, max: number}} P
+ * @param {P[]} was
+ * @param {P[]} next
+ * @returns {P[]}
+ */
+export const paidOn = (was, next) => next.map((p) => {
+  const old = was.find((x) => x.id === p.id);
+  if (!old) return p;
+  // a pool with no most has only what it holds
+  return { ...p, value: Math.max(0, p.max && old.max ? p.max - (old.max - old.value) : old.value) };
+});

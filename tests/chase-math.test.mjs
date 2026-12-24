@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { alone, contestFrom, crewOf, ended, goesNow, inOrder, isFresh, leadBy, leadSet, oneMore, partsOf, placed, raised, scattered, startsOf, started, stays, switched, tested, toRace, together } from "../scripts/rules/chase-math.mjs";
+import { alone, contestFrom, crewOf, ended, givesBack, goesNow, inOrder, isFresh, leadBy, leadSet, oneMore, partsOf, placed, raised, scattered, sideLead, startsOf, started, stays, switched, tested, toRace, together } from "../scripts/rules/chase-math.mjs";
 
 const row = (/** @type {string} */ id, /** @type {string} */ side, /** @type {number|null} */ rank, more = {}) => ({ id, name: id, uuid: id, side, rank, foe: rank === null, difficulty: 5, ...more });
 const start = (/** @type {any} */ kind, /** @type {any[]} */ rows, more = {}) => started(contestFrom({ kind, rows, act: 2, ...more }));
@@ -134,4 +134,22 @@ test("the GM puts someone back in, and a chase that was over goes on", () => {
   c = placed(c, "run", "");
   assert.deepEqual([c.over, c.up], [null, "p"]);
   assert.deepEqual(ended(c, "b").over, ["p"]);
+});
+
+test("between two pools a lead or an empty pool wins, and nobody falls out by failing", () => {
+  const wins = { a: { wins: "empty", at: 0 }, b: { wins: "lead", at: 15 } };
+  const back = { of: "b", after: 2, to: "b", n: 10 };
+  const c = start("chase", [{ id: "fleet", side: "a", rank: 1 }, { id: "pirates", side: "b", rank: 2 }], { wins, back });
+  const failed = tested(c, "fleet", -3);
+  assert.equal(failed.over, null);
+  assert.equal(failed.rows[0].out, null);
+  assert.equal(givesBack(failed, "b"), false);
+  const ahead = tested(tested(tested(failed, "pirates", 9), "fleet", 2), "pirates", 7);
+  assert.equal(sideLead(ahead, "b"), 14);
+  assert.equal(ahead.over, null);
+  assert.deepEqual(ahead.made, { a: 2, b: 2 });
+  assert.equal(givesBack({ ...ahead, made: { a: 2, b: 1 } }, "b"), true);
+  assert.deepEqual(tested(tested(ahead, "fleet", 0), "pirates", 1).over, ["pirates"]);
+  assert.deepEqual(tested(ahead, "fleet", 0, { dry: "b" }).over, ["fleet"]);
+  assert.equal(tested(ahead, "fleet", 0, { dry: "a" }).over, null);
 });

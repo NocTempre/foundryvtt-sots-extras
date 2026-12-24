@@ -158,3 +158,15 @@ test("a lone bullet belongs to the right column its text starts in", () => {
   const blocks = flowOf({ 1: runs }, { pages: [1, 1], split: 297, top: 55, bottom: 770, headings: [32, 14, 13] });
   assert.deepEqual(blocks.map((b) => b.text), ["The left column goes on.", "The item wraps on and ends."]);
 });
+
+test("a scene no lead goes to stands under the map with what starts it", () => {
+  const scene = (n, outs, ins, starts = "") => ({ n, title: `Mill ${n}`, outs, ins, leads: true, starts });
+  const scenes = [scene(1, [2], []), scene(2, [], [1]), { ...scene(3, [2], [], "The miller <wakes>"), leads: false }, scene(4, [], [2], "Dusk falls")];
+  const svg = mapSvg(scenes, edgesOf(scenes), { solid: "S", faded: "F", dashed: "D", waiting: "Later" });
+  // scene 4 has a lead to it and keeps its place on the map
+  assert.equal((svg.match(/stroke-linejoin="miter"/g) ?? []).length, 2);
+  assert.equal((svg.match(/stroke-dasharray="2 3"/g) ?? []).length, 1);
+  assert.match(svg, />Later<\/text><g data-sots-scene="3">/);
+  assert.match(svg, /The miller &#60;wakes&#62;/);
+  assert.match(svg, />\u2192 2</);
+});

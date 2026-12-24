@@ -11,7 +11,7 @@
 <div class="sots-pursuit-track-top">
 {{#if every}}{{> "modules/sots-extras/templates/pursuit-every.hbs"}}{{/if}}
 <div class="sots-pursuit-board">
-  {{#each heads}}<header class="sots-pursuit-head is-{{@key}} {{#if turn}}is-turn{{/if}}"><b class="sots-pursuit-title">{{title}}</b>{{#if point}}<small class="{{#if used}}is-used{{/if}}" data-tooltip="{{localize 'SOTS-EXTRAS.Pursuit.PointSays'}}">{{point}}</small>{{/if}}</header>{{/each}}
+  {{#each heads}}<header class="sots-pursuit-head is-{{@key}} {{#if turn}}is-turn{{/if}}"><b class="sots-pursuit-title">{{title}}</b>{{#if point}}<small class="{{#if used}}is-used{{/if}}" data-tooltip="{{localize 'SOTS-EXTRAS.Pursuit.PointSays'}}">{{point}}</small>{{/if}}{{#if pool.pips}}<span class="sots-pursuit-pool">{{{pool.pips}}}<b>{{pool.says}}</b></span>{{/if}}{{#if ../between}}{{#if wins.may}}<span class="sots-pursuit-wins"><b>{{localize "SOTS-EXTRAS.Pursuit.Wins.Title"}}</b> <select name="wins" data-pools="{{wins.side}}" aria-label="{{localize 'SOTS-EXTRAS.Pursuit.Wins.Title'}}">{{selectOptions wins.ways selected=wins.wins}}</select>{{#if wins.lead}}<input type="number" min="1" step="1" name="at" data-pools="{{wins.side}}" value="{{wins.at}}" aria-label="{{localize 'SOTS-EXTRAS.Pursuit.Lead'}}">{{/if}}</span>{{else if wins.says}}<span class="sots-pursuit-wins"><b>{{localize "SOTS-EXTRAS.Pursuit.Wins.Title"}}</b> {{wins.says}}</span>{{/if}}{{/if}}</header>{{/each}}
   <span class="sots-pursuit-rank is-head">{{localize "SOTS-EXTRAS.Pursuit.Rank"}}</span>
   {{#each ranks}}
   <div class="sots-pursuit-side is-b {{#if @last}}is-last{{/if}}">{{#each b}}{{> "modules/sots-extras/templates/pursuit-who.hbs"}}{{/each}}</div>
@@ -22,6 +22,17 @@
   {{#if turn}}<div class="sots-pursuit-band"></div>{{/if}}
 </div>
 </div>
+{{#with between}}
+<div class="sots-pursuit-between" style="--sots-extras-side: {{color}}">
+  <div class="sots-pursuit-ahead"><b>{{localize "SOTS-EXTRAS.Pursuit.Lead"}}</b><span class="sots-pursuit-meter" style="--sots-extras-at: {{at}}">{{#each ticks}}<small style="--sots-extras-at: {{at}}">{{n}}</small>{{/each}}</span><b>{{says}}</b></div>
+  {{#if shown}}{{#if may}}
+  <div class="sots-pursuit-row"><label><select name="of" data-pools="back" aria-label="{{localize 'SOTS-EXTRAS.Pursuit.Tests'}}">{{selectOptions names selected=back.of}}</select> <b>{{localize "SOTS-EXTRAS.Pursuit.Tests"}}</b> <input type="number" min="0" step="1" name="made" data-pools="made" value="{{made}}"></label>
+    <label>{{localize "SOTS-EXTRAS.Pursuit.After"}} <input type="number" min="0" step="1" name="after" data-pools="back" value="{{back.after}}"> {{localize "SOTS-EXTRAS.Pursuit.OfThem"}}</label>
+    <select name="to" data-pools="back" aria-label="{{localize 'SOTS-EXTRAS.Pursuit.WhoGets'}}">{{selectOptions names selected=back.to}}</select>
+    <label>{{localize "SOTS-EXTRAS.Pursuit.Get"}} <input type="number" min="0" step="1" name="n" data-pools="back" value="{{back.n}}"> {{localize "SOTS-EXTRAS.Pursuit.PointsBack"}}</label></div>
+  {{else}}<div class="sots-pursuit-row"><b>{{lookup names back.of}}</b> {{localize "SOTS-EXTRAS.Pursuit.Tests"}} {{made}}</div>{{/if}}{{/if}}
+</div>
+{{/with}}
 {{> "modules/sots-extras/templates/pursuit-foot.hbs"}}
 {{> "modules/sots-extras/templates/pursuit-turn.hbs"}}
 {{/if}}

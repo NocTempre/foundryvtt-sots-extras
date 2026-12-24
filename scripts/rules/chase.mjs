@@ -15,7 +15,7 @@ import { signed } from "../sheet/how-math.mjs";
 import { inTurn } from "../sheet/writes.mjs";
 import { onRelay, relay } from "../relay.mjs";
 import { heroPenalty } from "./band-watch.mjs";
-import { contestFrom, crewOf, namesOf, partsOf, placed, raised, switched, tested } from "./chase-math.mjs";
+import { contestFrom, crewOf, givesBack, isPooled, namesOf, partsOf, placed, raised, switched, tested } from "./chase-math.mjs";
 import { fieldPenalty } from "./field.mjs";
 import { answersFor, followTest, isFollowed, onFollowed } from "./follow.mjs";
 import { doesOf } from "./does.mjs";
@@ -26,6 +26,7 @@ import { playersSee } from "./sees.mjs";
 import { getTable } from "./table-store.mjs";
 import { boostChange, boostOf, setBoost } from "./boost.mjs";
 import { change, onChaseGives, rowChange, tell } from "./undo.mjs";
+import { refill } from "./special-use.mjs";
 import { useUp } from "./uses.mjs";
 import { hasFlashback } from "./wards.mjs";
 import { usesOf } from "./worn.mjs";
@@ -58,6 +59,13 @@ export function pursuit() {
   return { ...c, rows: c.rows.map((r) => (boosted(r) ? { ...r, extra: boostOf(actorOf(r), r.key) } : r)) };
 }
 
+/**
+ * Whose pool is a side's: the first of it with one.
+ * @param {Contest} c
+ * @param {import("./chase-math.mjs").Side} side
+ */
+export const poolHolder = (c, side) => c.rows.find((r) => r.side === side && !r.out && malusOf(actorOf(r))) ?? null;
+
 /** Whether what someone has only for this is a boost on them: a foe's, or an ally's the GM plays. */
 export const boosted = (/** @type {Row} */ r) => actorOf(r)?.type === "npc";
 
@@ -76,6 +84,7 @@ export function endingOf(c) {
   const won = c.rows.filter((r) => c.over?.includes(r.id));
   if (c.kind === "race") return won.length ? t(won.length > 1 && new Set(won.map((r) => r.ride || r.id)).size > 1 ? "End.tie" : "End.won", { names: namesOf(won) }) : t("End.nobody");
   if (c.fight) return t("End.fight");
+  if (isPooled(c)) return new Set(won.map((r) => r.side)).size === 1 ? t("End.battle", { names: namesOf(won) }) : t("End.stopped");
   const caught = c.rows.filter((r) => r.side === "a" && r.out?.why === "caught");
   const away = c.rows.filter((r) => r.side === "a" && (!r.out || r.out.why === "away"));
   return [caught.length ? t("End.caught", { names: namesOf(caught) }) : "", away.length ? t("End.away", { names: namesOf(away) }) : ""].filter(Boolean).join(" ");
@@ -281,8 +290,14 @@ async function count(id, by, more, special = []) {
   if (!now || now.up !== id) return;
   const along = crewOf(now, id).filter((r) => r.id !== id && pays(r));
   const fromExtra = new Set(along.filter((r) => r.extra > 0).map((r) => r.id));
+  const side = now.rows.find((r) => r.id === id)?.side ?? "a";
+  // between two pools, points come back before anyone's is looked at
+  const back = givesBack(now, side) ? poolHolder(now, now.back.to) : null;
+  const up = back ? await refill(actorOf(back), now.back.n) : null;
+  if (back && up?.n) await tell(actorOf(back), `<p>${esc(t("GotBack", { name: back.name, n: up.n, pool: malusOf(actorOf(back))?.name ?? "" }))}</p>`, { changes: up.changes, gm: playersSee("malus") ? "" : back.name });
+  const dry = isPooled(now) ? (/** @type {const} */ (["a", "b"]).find((s) => { const r = poolHolder(now, s); return r && int(malusOf(actorOf(r))?.value) <= 0; }) ?? "") : "";
   await save((c) => {
-    const next = tested(c, id, by, more);
+    const next = tested(c, id, by, { ...more, dry });
     return next === c ? c : { ...next, rows: next.rows.map((r) => (fromExtra.has(r.id) ? { ...r, extra: Math.max(0, r.extra - 1) } : r)) };
   });
   /** @type {{r: Row, n: number, changes: import("./undo.mjs").Change[]}[]} */

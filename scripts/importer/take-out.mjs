@@ -19,7 +19,7 @@ import { removal } from "../sheet/writes.mjs";
 
 const WHOLE = "whole";
 /** The order the list shows them in, and they are deleted in: what uses others goes before what it uses. */
-const KINDS = /** @type {const} */ (["fights", "scenes", "journals", "clues", "people", "abilities", "gear"]);
+const KINDS = /** @type {const} */ (["fights", "scenes", "journals", "tables", "clues", "people", "abilities", "gear"]);
 const t = words("TakeOut");
 
 /** @typedef {{id: string, doc: any, kind: typeof KINDS[number], reasons: string[], usedBy: string[], note: string}} Row note: what play left on it, which goes with it */
@@ -36,7 +36,7 @@ const packs = () => /** @type {any[]} */ ([...(game.packs ?? [])]).filter((p) =>
  * @returns {Promise<any[]>}
  */
 async function broughtBy(book) {
-  const world = [game.combats, game.scenes, game.journal, game.items, game.actors].flatMap((c) => /** @type {any[]} */ (c?.contents ?? []));
+  const world = [game.combats, game.scenes, game.journal, game.tables, game.items, game.actors].flatMap((c) => /** @type {any[]} */ (c?.contents ?? []));
   const stored = [];
   for (const pack of packs()) {
     const index = await pack.getIndex({ fields: [`flags.${MODULE_ID}.import`] });
@@ -92,6 +92,7 @@ function kindOf(doc) {
   if (doc.documentName === "Combat") return "fights";
   if (doc.documentName === "Scene") return "scenes";
   if (doc.documentName === "JournalEntry") return "journals";
+  if (doc.documentName === "RollTable") return "tables";
   if (doc.documentName === "Actor") return "people";
   if (doc.type === CLUE) return "clues";
   return doc.pack ? "gear" : "abilities";

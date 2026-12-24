@@ -116,6 +116,21 @@
       "Rounds": "Rounds",
       "WinsAt": "Wins at once with a lead of",
       "LosesAt": "A pursuer beaten by this much is lost",
+      "Wins": {
+        "Title": "Wins",
+        "usual": "when nobody is left on the other side",
+        "empty": "when the other pool is empty",
+        "lead": "at a lead of"
+      },
+      "AheadBy": "{name} by {n}",
+      "Even": "Even",
+      "Tests": "tests",
+      "After": "After",
+      "OfThem": "of them,",
+      "WhoGets": "Who gets points back",
+      "Get": "get",
+      "PointsBack": "points back",
+      "GotBack": "{name} gets {n} {pool} back.",
       "ActAdds": "Doing something else adds",
       "ActTo": "to",
       "Where": {
@@ -167,6 +182,8 @@
       "End": {
         "caught": "Caught: {names}.",
         "away": "Got away: {names}.",
+        "battle": "{names} won.",
+        "stopped": "It ends with no winner.",
         "fight": "A fight breaks out",
         "won": "{names} won the race.",
         "tie": "The race is a tie: {names}.",

@@ -23,7 +23,8 @@
         "contest": "Working together, contests and chases",
         "build": "Building a hero",
         "advance": "Advancement points",
-        "foes": "Building foes and bringing them in"
+        "foes": "Building foes and bringing them in",
+        "sanctum": "Sanctum (optional rule)"
       },
       "Value": {
         "critMargin": "A hit by this much or more is a critical: one extra damage die",
@@ -194,7 +195,15 @@
         "pocketSeen": "Taken off it when the target may notice",
         "guardRange": "The farthest range for taking an attack meant for another, the nearest range being 1",
         "pocketRange": "The farthest range for picking a pocket, the nearest range being 1",
-        "bondDamage": "A bonded animal's Damage Modifier"
+        "bondDamage": "A bonded animal's Damage Modifier",
+        "sanctumAdventure": "Sanctum points at the end of an adventure",
+        "sanctumLife": "Sanctum points for each hero with a rich enough Lifestyle",
+        "sanctumWealth": "A rich enough Lifestyle costs this much Wealth",
+        "sanctumGeneral": "Sanctum points for a General rank",
+        "sanctumGeneralMost": "A sanctum's General abilities go no higher than",
+        "sanctumRank": "Sanctum points for an Investigative rank",
+        "sanctumRankMost": "A sanctum's Investigative abilities go no higher than",
+        "sanctumRaise": "Ranks one Investigative ability may rise in an adventure"
       },
       "Plain": {
         "band1": "the first band",
@@ -597,7 +606,8 @@
         "turn": "Whose turn it is, and what is live on the stage",
         "ink": "Headings, borders and main buttons",
         "good": "Good news: a die that makes it, a found clue, a raised number",
-        "link": "Links to a page of the book"
+        "link": "Links to a page of the book",
+        "sanctum": "The party's sanctum"
       },
       "BookSays": "Changed. The book: {value}.",
       "TableChanged": "Changed from the book.",
@@ -1157,7 +1167,11 @@
       "RolledAgainst": "The roll is {n}, against {base}.",
       "AddTitle": "Add to {name}",
       "Add": "Points to add, of {pool}",
-      "AddOk": "Add"
+      "AddOk": "Add",
+      "sanctum": {
+        "Name": "Optional rule (playtest): a sanctum",
+        "Hint": "The party can claim a place of its own and put shared abilities into it. The Party sheet gets a Sanctum tab, and heroes who are in the sanctum may spend its points beside their own. The numbers come in with the article on sanctums."
+      }
     },
     "Uses": {
       "Left": "Uses left: {n} of {most}. Click to use one; right-click to give one back.",

@@ -50,6 +50,12 @@ points.
 
 [The end of the adventure](between-adventures.md#end-an-adventure) takes them away again.
 
+## Hold a sanctum
+
+An optional rule from an online article, off to start with, gives the party a place of its own. Turn it on
+in the module's settings, and claim the place on the Party sheet's **Sanctum** tab. Heroes ticked as in it
+may spend its points: right-click an ability for the board, and its points stand under the hero's own.
+
 ## Take a hero out
 
 1. Open the **Actors** sidebar tab. Press **Example party**. Press **Take Example hero out of the party**.

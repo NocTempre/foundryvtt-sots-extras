@@ -31,6 +31,7 @@ import { askResist } from "./diseases.mjs";
 import { endingAnew } from "./effects.mjs";
 import { namesOf } from "./names.mjs";
 import { rulesValues, setRules } from "./rules.mjs";
+import { gain, givePoints, renewHall, richLife, rulesNow, sanctumOf } from "./sanctum.mjs";
 import { getTable, paletteColor } from "./table-store.mjs";
 import { change, changeItems, tell } from "./undo.mjs";
 import { wornOff } from "./wracks.mjs";
@@ -54,16 +55,16 @@ const REWARDS = "rewards";
 const ENDS = ["end", "momentous"];
 
 /** What has a number, and the colour of its tokens. */
-const COUNTED = /** @type {Record<string, string>} */ ({ advance: "advance", wealth: "wealth", tokens: "refresh", days: "ink", favor: "ally", grudge: "enemy", ally: "ally", enemy: "enemy", temporary: "temporary" });
+const COUNTED = /** @type {Record<string, string>} */ ({ advance: "advance", wealth: "wealth", tokens: "refresh", days: "ink", favor: "ally", grudge: "enemy", ally: "ally", enemy: "enemy", temporary: "temporary", sanctum: "sanctum" });
 
 /** An Allegiance's kinds: the side each is on, and whether it is a rank that lasts. */
 const OWES = /** @type {const} */ ({ favor: { side: "for", ranks: false }, grudge: { side: "against", ranks: false }, ally: { side: "for", ranks: true }, enemy: { side: "against", ranks: true } });
 
 /** What some kinds are of. */
-const PICKS = /** @type {Record<string, string[]>} */ ({ refill: ["general", "tracks", "lasting", "investigative"], ends: ["temporary", "glyphs", "lifestyle", "bonds"] });
+const PICKS = /** @type {Record<string, string[]>} */ ({ refill: ["general", "tracks", "lasting", "investigative", "sanctum"], ends: ["temporary", "glyphs", "lifestyle", "bonds"] });
 
 /** The kinds as the list groups them; the abilities follow. */
-const KINDS = /** @type {Record<string, string[]>} */ ({ points: ["advance", "wealth", "temporary"], allegiances: Object.keys(OWES), time: ["refill", "days", "tokens", "renew", "ends", "aside", "back"] });
+const KINDS = /** @type {Record<string, string[]>} */ ({ points: ["advance", "wealth", "temporary", "sanctum"], allegiances: Object.keys(OWES), time: ["refill", "days", "tokens", "renew", "ends", "aside", "back"] });
 
 /** The kinds that say more of themselves. */
 const OF = new Set([...Object.keys(PICKS), ...Object.keys(OWES), "aside", "temporary", "wealth"]);
@@ -88,7 +89,7 @@ function adventureNow() {
  * @type {Record<string, {page: string, rows: (heroes: any[]) => Grant[]}>}
  */
 const REASONS = {
-  begin: { page: "SotS p. 97", rows: (heroes) => [{ kind: "refill", pick: "investigative" }, { kind: "renew" }, ...unbinding(heroes)] },
+  begin: { page: "SotS p. 97", rows: (heroes) => [{ kind: "refill", pick: "investigative" }, ...(sanctumOf() ? [{ kind: "refill", pick: "sanctum" }] : []), { kind: "renew" }, ...unbinding(heroes)] },
   rest: { page: "SotS p. 79, 98", rows: () => [{ kind: "days", n: 1 }, ...(int(rulesValues().restTokens) > 0 ? [{ kind: "tokens", n: int(rulesValues().restTokens) }] : [])] },
   refill: { page: "SotS p. 97", rows: () => [{ kind: "refill", pick: "general" }, { kind: "refill", pick: "tracks" }, { kind: "days", n: 1 }] },
   end: { page: "SotS p. 98, 127", rows: (heroes) => ending(heroes, int(rulesValues().advancePoints)) },
@@ -126,6 +127,7 @@ const ending = (heroes, points) => [
   ...(heroes.some(livesNow) ? [{ kind: "ends", pick: "lifestyle" }] : []),
   ...unbinding(heroes),
   { kind: "advance", n: points },
+  ...(sanctumOf() ? [{ kind: "sanctum", n: gain(heroes).n }] : []),
 ];
 
 /**
@@ -152,6 +154,16 @@ const colorOf = (kind, abilities) => {
  * @param {string} picked
  */
 const options = (keys, at, picked) => keys.map((k) => `<option value="${esc(k)}" ${k === picked ? "selected" : ""}>${esc(t(`${at}.${k}`))}</option>`).join("");
+
+/** Whether a row is the sanctum's, which no hero is given. */
+const isHall = (/** @type {Grant} */ { kind, pick }) => kind === "sanctum" || (kind === "refill" && pick === "sanctum");
+
+/** What an adventure's end gives the sanctum, and for whom. */
+function hallSays(/** @type {any[]} */ heroes) {
+  const { rich } = gain(heroes);
+  const { adventure, life } = rulesNow();
+  return [t("Says.sanctum", { n: adventure }), ...rich.map((name) => t("Says.sanctumLife", { n: life, name, life: richLife() }))].join(", ");
+}
 
 /**
  * What a row says of its kind: which refill, whose Favor, how rich a life.
@@ -190,7 +202,7 @@ function rowHtml(g, heroes, given = false) {
   const shares = kind === "temporary" ? `<select data-g="each" aria-label="${esc(t("Whose"))}"><option value="">${esc(t("Shared"))}</option><option value="each" ${each ? "selected" : ""}>${esc(t("Each"))}</option></select>` : "";
   const line = (/** @type {string} */ key, /** @type {string} */ label, /** @type {string} */ value) => `<label class="sots-grant-line"><b>${esc(t(label))}</b> <input type="text" data-g="${key}" value="${esc(value)}"></label>`;
   const lines = `${reward ? line("when", "If", String(when)) : ""}${kind === "temporary" ? line("good", "Good", good) : ""}`;
-  const people = shares && !each
+  const people = isHall(g) ? "" : shares && !each
     ? shares
     : `${shares}<label class="sots-grant-all"><input type="checkbox" data-g="all" ${all ? "checked" : ""}> ${esc(t("All"))}</label><span class="sots-grant-who">${heroes.map((a) => `<label><input type="checkbox" data-g="who" value="${esc(a.id)}" ${all || who.includes(a.id) ? "checked" : ""} ${all ? "disabled" : ""}> ${esc(a.name)}</label>`).join("")}</span>`;
   return `<div class="sots-grant" data-kind="${esc(kind)}" ${given ? "data-given" : ""} ${reward ? "data-reward" : ""} style="--sots-extras-dot: ${esc(colorOf(kind, abilities))}">${reward ? `<input type="checkbox" class="sots-grant-on" data-g="on" ${on ? "checked" : ""} aria-label="${esc(t("Happened", { name }))}" data-tooltip>` : ""}<div class="sots-grant-what"><select data-g="kind" aria-label="${esc(kind ? t("Instead", { name }) : t("What"))}">${kinds}</select>${detail(g)}</div><div class="sots-grant-n">${counted ? stackHtml({ name, value: Math.max(0, int(n)), max: 99, input: 'data-g="n"', pile: "disabled" }) : ""}</div><div class="sots-grant-people">${people}</div><button type="button" class="sots-grant-drop" data-grant-drop aria-label="${esc(t("Drop", { name }))}"><i class="fa-solid fa-xmark" inert></i></button>${lines}<small class="sots-grant-says">${esc(says(g, heroes))}</small></div>`;
@@ -205,6 +217,7 @@ function says({ kind, pick = "", n = 0, all, who, each }, heroes) {
   const rules = rulesValues();
   if (kind === "days") return t("Says.days", { n: int(rules.restHeals), days: int(rules.restClears) });
   if (kind === "wealth" && int(n)) return t("InAll", { n: int(n) * (all || !who ? heroes.length : who.length) });
+  if (kind === "sanctum") return hallSays(heroes);
   if (kind === "refill" && pick === "investigative") return t("Says.investigative");
   if (kind === "temporary" && each) return t("Says.each");
   return ["renew", "aside", "back", "temporary", "tokens"].includes(kind) ? t(`Says.${kind}`) : "";
@@ -331,9 +344,9 @@ function follow(form, heroes, whose) {
     if (!row) return;
     // a row the GM changed is the GM's: another reason leaves it
     delete row.dataset.given;
-    if (field.dataset.g === "kind" || field.dataset.g === "each") {
+    if (field.dataset.g === "kind" || field.dataset.g === "each" || (field.dataset.g === "pick" && rowIn(row).kind === "refill")) {
       const g = rowIn(row);
-      const same = field.dataset.g === "each" ? {} : { pick: "", name: "" };
+      const same = field.dataset.g !== "kind" ? {} : { pick: "", name: "" };
       row.outerHTML = rowHtml({ ...g, ...same, n: g.n || 1 }, heroes);
       return void fit();
     }
@@ -468,7 +481,7 @@ function wordsOf({ kind, pick = "", name = "", n = 0 }) {
 }
 
 /** Whether a row is points in one pile, for the party to take from. */
-const shared = (/** @type {Grant} */ g) => g.kind === "temporary" && !g.each;
+const shared = (/** @type {Grant} */ g) => isHall(g) || (g.kind === "temporary" && !g.each);
 
 /** Whether a row gives anything at all: a kind picked, a number that is not 0, a faction with a name. */
 const counts = (/** @type {Grant} */ { kind, n, name }) => Boolean(kind) && (kind in COUNTED || kind.startsWith(ABILITY) ? int(n) > 0 : true) && (kind in OWES || kind === "temporary" ? Boolean(name) : true);
@@ -507,11 +520,14 @@ async function give({ rows, heroes, reason = "", side = "", adventure = "" }) {
   const over = kept.some((g) => g.kind === "ends" && g.pick === "temporary");
   const now = added.reduce((list, g) => add(TEMPORARY, list, String(g.id), { name: g.name, group: g.pick, ranks: int(g.n), each: g.each, good: g.good }), over ? had.filter((e) => heroes.some((a) => temporariesOf(a).some((/** @type {any} */ i) => temporaryOf(i) === e.id))) : had);
   if (party && (added.length || now.length !== had.length)) changes.push(...(await change(party, { [`flags.${MODULE_ID}.${TEMPORARY}`]: now })));
+  const points = kept.filter((g) => g.kind === "sanctum").reduce((sum, g) => sum + int(g.n), 0);
+  if (points) changes.push(...(await givePoints(points)));
+  if (kept.some((g) => isHall(g) && g.kind === "refill")) changes.push(...(await renewHall()));
   // a rest's tokens come once, however long it lasts
   const n = kept.filter((g) => g.kind === "tokens").reduce((sum, g) => sum + int(g.n) * reached.filter((a) => forHero(g, a)).length, 0);
   if (n) await changeRefresh((pool) => ({ value: pool.value + n }));
   const pool = refreshPool();
-  const whom = (/** @type {Grant} */ g) => (shared(g) ? t("Shared") : g.all ? t("All") : reached.filter((a) => forHero(g, a)).map((a) => a.name).join(", "));
+  const whom = (/** @type {Grant} */ g) => (isHall(g) ? (sanctumOf()?.name ?? "") : shared(g) ? t("Shared") : g.all ? t("All") : reached.filter((a) => forHero(g, a)).map((a) => a.name).join(", "));
   const says = [
     ...kept.map((g) => t("Did.row", { what: wordsOf(g), who: whom(g) })),
   ];

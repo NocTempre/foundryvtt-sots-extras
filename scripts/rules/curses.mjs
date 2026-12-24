@@ -11,6 +11,7 @@ import { limitLine } from "../sheet/told.mjs";
 import { spentHtml } from "../sheet/buy.mjs";
 import { payerOf, wayTo } from "./ranks.mjs";
 import { addressCorruption, isCorruption } from "./corruption.mjs";
+import { hallFor, hallNote, hallPays, poolWith } from "./sanctum.mjs";
 import { spendPoints } from "./undo.mjs";
 import { mark } from "./defeat.mjs";
 import { glyphTests } from "./name-math.mjs";
@@ -68,7 +69,10 @@ export const ask = (title, content, ok, follow = () => {}, category = "Sorcerer"
 export async function pay(item, n, made = []) {
   if (n < 1) return;
   const id = foundry.utils.randomID();
-  await spendPoints(item, n, { made: [...made, `ChatMessage.${id}`], whole: true });
+  // what the hero's own points are short of is the sanctum's
+  const [lent, hall] = [Math.max(0, n - int(item.system.pool)), hallFor(item)];
+  const changes = await hallPays(item.parent, hall, lent);
+  await spendPoints(item, n, { lent, changes, made: [...made, `ChatMessage.${id}`], whole: true, ...(hall && lent ? { says: spentHtml(item, n, undefined, { n: lent, name: hall.name }) } : {}) });
   await addressCorruption(item.parent, n, {}, id);
 }
 
@@ -90,7 +94,7 @@ export const dying = (actor) =>
  * @param {any} item the hero's Corruption
  */
 export async function castCurse(item) {
-  const pool = int(item?.system.pool);
+  const pool = poolWith(item);
   const last = dying(item?.parent);
   if (!isCorruption(item) || (pool < 1 && !last)) return;
   const rows = getTable("curse");
@@ -102,7 +106,7 @@ export async function castCurse(item) {
   const got = await ask(
     t("Title", { name }),
     `<div class="form-group"><label>${esc(t("Victim"))}</label><input type="text" name="victim" value="${esc(aimed?.name ?? "")}" list="sots-curse-victims"><datalist id="sots-curse-victims">${[...new Set(tokens.map((x) => String(x.name)))].map((n) => `<option value="${esc(n)}"></option>`).join("")}</datalist></div>
-${stack(pool, pool)}
+${stack(pool, pool)}${hallNote(item)}
 <fieldset><legend>${esc(t("When"))}</legend>${rows.map((r, i) => (r.dies && !last ? "" : `<label class="checkbox"><input type="checkbox" name="when" value="${i}"> ${esc(String(r.name ?? ""))} <small>${signed(int(r.points))}</small></label>`)).join("")}</fieldset>
 <div class="form-group"><label>${esc(t("Strength"))}</label><input type="number" class="sots-curse-power" name="power" min="0" step="1"></div>${wordsField(t("Words"), "effect")}${limitLine("Curse", "effect", "escape")}${wordsField(t("Escape"), "escape")}`,
     t("Cast"),
@@ -133,13 +137,13 @@ const glyphSays = (/** @type {number} */ power) => glyphTests(power, rulesValues
  * @param {any} item the hero's Corruption
  */
 export async function drawGlyph(item) {
-  const pool = int(item?.system.pool);
+  const pool = poolWith(item);
   const actor = item?.parent;
   if (!isCorruption(item) || pool < 1) return;
   const lore = payerOf(actor, LORE);
   const got = await ask(
     t("GlyphTitle", { name: actor.name }),
-    `<div class="form-group"><label>${esc(t("GlyphName"))}</label><input type="text" name="name" value="${esc(t("Glyph"))}"></div>${stack(1, pool)}${wordsField(t("Trigger"), "trigger")}${wordsField(t("Does"), "effect")}${number(t("Attack"), "attack", 0, 0)}${lore ? `<label class="checkbox"><input type="checkbox" name="lasts" value="1"> ${esc(t("Lasts", { name: lore.name }))}</label>` : ""}<p class="sots-curse-power"></p>`,
+    `<div class="form-group"><label>${esc(t("GlyphName"))}</label><input type="text" name="name" value="${esc(t("Glyph"))}"></div>${stack(1, pool)}${hallNote(item)}${wordsField(t("Trigger"), "trigger")}${wordsField(t("Does"), "effect")}${number(t("Attack"), "attack", 0, 0)}${lore ? `<label class="checkbox"><input type="checkbox" name="lasts" value="1"> ${esc(t("Lasts", { name: lore.name }))}</label>` : ""}<p class="sots-curse-power"></p>`,
     t("Draw"),
     (form) => {
       const line = form.querySelector(".sots-curse-power");

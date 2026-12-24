@@ -53,6 +53,7 @@ import { KeepsTyping } from "../sheet/writes.mjs";
 import { shownOn } from "../rules/effects.mjs";
 import { setEffect } from "../rules/in-effect.mjs";
 import { nameOf, ranksNow } from "../rules/ranks.mjs";
+import { hallRanks } from "../rules/sanctum.mjs";
 import { cleanseScar, enterScar, scarView, setScar } from "../rules/scars.mjs";
 import { setQuestions } from "../adventure/title.mjs";
 import { esc, words } from "../text.mjs";
@@ -319,8 +320,17 @@ export function heroes(actors = partyHeroes()) {
     }
     for (const [key, r] of Object.entries(ranksNow(a))) ratings[key] = r?.n ?? 0;
     ratings[LOW_KEY] = lowRepute(a);
-    const held = [...factionsOf(a)];
-    return { id: String(a.id), name: String(a.name), img: art(a.img), ratings, least, allies: held.map(([uuid]) => uuid), allyRanks: Object.fromEntries(held.map(([uuid, { rank }]) => [uuid, rank])) };
+    const held = factionsOf(a);
+    /** @type {Record<string, string>} what the sanctum the hero is in finds a clue by, and where in it */
+    const halls = {};
+    for (const h of hallRanks(a)) {
+      const own = h.uuid ? (held.get(h.uuid)?.rank ?? 0) : (ratings[h.key] ?? 0);
+      if (h.rank <= own) continue;
+      halls[h.uuid || h.key] = h.where;
+      if (h.uuid) held.set(h.uuid, { name: h.where, rank: h.rank });
+      else ratings[h.key] = h.rank;
+    }
+    return { id: String(a.id), name: String(a.name), img: art(a.img), ratings, least, allies: [...held.keys()], allyRanks: Object.fromEntries([...held].map(([uuid, { rank }]) => [uuid, rank])), halls };
   });
 }
 
@@ -331,9 +341,11 @@ export function heroes(actors = partyHeroes()) {
  */
 function looksOf(actor) {
   const abilities = Object.entries(ranksNow(actor)).filter(([, r]) => (r?.n ?? 0) > 0).map(([key]) => ({ key, name: nameOf(actor, key) }));
+  const own = new Set(abilities.map((a) => a.key));
+  const halls = hallRanks(actor).filter((h) => !h.uuid && !own.has(h.key)).map((h) => ({ key: h.key, name: h.where }));
   const allies = [...factionsOf(actor)].map(([uuid, { name }]) => ({ key: `ally:${uuid}`, name }));
   const low = lowRepute(actor) ? [{ key: LOW_KEY, name: lowChoice().label }] : [];
-  return [...abilities, ...low, ...allies].sort((a, b) => a.name.localeCompare(b.name));
+  return [...abilities, ...halls, ...low, ...allies].sort((a, b) => a.name.localeCompare(b.name));
 }
 
 /**

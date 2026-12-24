@@ -20,8 +20,8 @@ import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
 import { redrawCards } from "../chat.mjs";
 
-/** @typedef {"maneuverTest"|"pointsAfter"|"mooksGuard"|"noMelee"|"lowMagic"|"bestReroll"|"raiseLowest"|"noBandTest"|"healSame"|"moreTokens"|"moreDice"|"noSorcery"} Option */
-const OPTIONS = /** @type {Option[]} */ (["maneuverTest", "pointsAfter", "mooksGuard", "noMelee", "lowMagic", "bestReroll", "raiseLowest", "noBandTest", "healSame", "moreTokens", "moreDice", "noSorcery"]);
+/** @typedef {"maneuverTest"|"pointsAfter"|"mooksGuard"|"noMelee"|"lowMagic"|"bestReroll"|"raiseLowest"|"noBandTest"|"healSame"|"moreTokens"|"moreDice"|"noSorcery"|"sanctum"} Option */
+const OPTIONS = /** @type {Option[]} */ (["maneuverTest", "pointsAfter", "mooksGuard", "noMelee", "lowMagic", "bestReroll", "raiseLowest", "noBandTest", "healSame", "moreTokens", "moreDice", "noSorcery", "sanctum"]);
 
 const t = words("Options");
 
@@ -134,7 +134,7 @@ export function registerOptions() {
         onChange: () => {
           redrawCards();
           // and the open sheets, and the walk through making a hero, show the abilities it leaves
-          for (const app of /** @type {any} */ (foundry).applications.instances.values()) if ((app.document ?? app.hero)?.type === "pc") void app.render();
+          for (const app of /** @type {any} */ (foundry).applications.instances.values()) if ((app.document ?? app.hero)?.type === "pc" || app.document?.type === "party") void app.render();
         },
       }));
     }

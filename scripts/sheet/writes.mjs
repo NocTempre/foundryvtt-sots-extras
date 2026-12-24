@@ -152,3 +152,22 @@ export const removal = () => new (/** @type {any} */ (foundry).data.operators.Fo
 export async function clearRef() {
   if (this.isEditable) await this.document.update({ "system.ref": "" });
 }
+
+/**
+ * Lets the system spend points that are not the ability's own: they pass
+ * through its pool, and go back out of it where the system fails.
+ * @param {any} item
+ * @param {number} lent
+ * @param {() => Promise<unknown>} run
+ */
+export async function lending(item, lent, run) {
+  if (!lent) return void (await run());
+  await item.update({ "system.pool": Number(item.system.pool) + lent });
+  try {
+    await run();
+  } catch (error) {
+    // the system has put back what it took: only what passed through is left to take out
+    await item.update({ "system.pool": Number(item.system.pool) - lent });
+    throw error;
+  }
+}

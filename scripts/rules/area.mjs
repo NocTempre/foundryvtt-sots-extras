@@ -17,6 +17,7 @@ import { spendPoints } from "./undo.mjs";
 import { bandBetween } from "./fight-math.mjs";
 import { fight } from "./field.mjs";
 import { rulesValues } from "./rules.mjs";
+import { hallNote, poolWith } from "./sanctum.mjs";
 import { getTable } from "./table-store.mjs";
 import { esc, words } from "../text.mjs";
 import { whole } from "../numbers.mjs";
@@ -32,7 +33,7 @@ const bonusOf = () => /** @type {number|undefined} */ (rulesValues().corruptionB
 /** A hero's Corruption, while it has points and the rules say what they do to damage. */
 function corruptionOf(/** @type {any} */ actor) {
   if (typeof bonusOf() !== "number" && !rows().length) return null;
-  return actor?.items?.find((/** @type {any} */ i) => isCorruption(i) && Number(i.system.pool) > 0) ?? null;
+  return actor?.items?.find((/** @type {any} */ i) => isCorruption(i) && poolWith(i) > 0) ?? null;
 }
 
 const LORE = "forgotten-lore";
@@ -46,12 +47,12 @@ const loreOf = (/** @type {any} */ actor) => payerOf(actor, LORE);
 export function corruptionFields(actor) {
   const item = corruptionOf(actor);
   if (!item) return "";
-  const pool = Number(item.system.pool);
+  const pool = poolWith(item);
   const bands = AREAS.map((_, i) => i + 1).filter((band) => Array.from({ length: pool }, (_, i) => hurtFor(rows(), undefined, i + 1, band)).some(Boolean));
   /** what every pick does, for the line under them: by band, then by points */
   const says = [0, ...bands].map((band) => [band, Array.from({ length: pool }, (_, i) => { const hurt = hurtFor(rows(), bonusOf(), i + 1, band); return hurt ? formulaOf(hurt) : ""; })]);
   const lore = loreOf(actor);
-  return `<div class="form-group"><label>${esc(t("Points"))}</label><input name="corruption" type="number" min="0" max="${pool}" step="1" value="0"></div>
+  return `<div class="form-group"><label>${esc(t("Points"))}</label><input name="corruption" type="number" min="0" max="${pool}" step="1" value="0"></div>${hallNote(item)}
 ${bands.length ? `<div class="form-group"><label>${esc(t("On"))}</label><select name="corruptionOn"><option value="0">${esc(t("Target"))}</option>${bands.map((b) => `<option value="${b}">${esc(bandSays(b))}</option>`).join("")}</select></div>
 <div class="form-group"><label>${esc(t("Spare"))}</label><select name="corruptionSpare"><option value="">${esc(t("SpareNone"))}</option><option value="corruption">${esc(t("SpareBy", { name: item.name }))}</option>${lore ? `<option value="lore">${esc(t("SpareBy", { name: lore.name }))}</option>` : ""}</select></div>` : ""}
 <p class="sots-roll-corruption" data-says="${esc(JSON.stringify(Object.fromEntries(says)))}"></p>`;
@@ -75,7 +76,7 @@ export async function buyCorruption(actor, spend) {
   const none = { dice: 0, flat: 0, area: null };
   const item = spend?.points ? corruptionOf(actor) : null;
   if (!item || !spend) return none;
-  const pool = Number(item.system.pool);
+  const pool = poolWith(item);
   const points = Math.min(pool, spend.points);
   const hurt = hurtFor(rows(), bonusOf(), points, spend.band);
   if (!hurt) {

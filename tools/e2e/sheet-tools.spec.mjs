@@ -12,6 +12,7 @@ const NAME = "sots-extras tools check";
 const SHOTS = "aia-tmp/shots/session";
 
 test("an unimported sheet points to the import; groups fold and stay folded, page tabs switch and scroll, and a selected hero shows the mini sheet", async ({ gm }) => {
+  test.skip(await gm.evaluate(() => /** @type {any} */ (game).journal.some((/** @type {any} */ j) => j.getFlag("sots-extras", "abilities"))), "the world holds a book: this reads a sheet nothing was imported for");
   const was = await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "folded"));
   /** @type {any} the world's bands, where the test set its own */
   let bands = null;

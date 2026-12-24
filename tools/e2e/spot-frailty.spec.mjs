@@ -89,7 +89,7 @@ test("Spot Frailty ignores Armor and Grit by its ranks, and a point lends it aga
     await dialog.screenshot({ path: `${SHOTS}/lend.png` });
     await dialog.locator("button[data-action=ok]").click();
     await expect(dialog).toHaveCount(0);
-    await expect(card.locator(".sots-bought")).toContainText("Spot Frailty: thug");
+    await expect(card.locator(".sots-bought")).toContainText("Made-up weak spot: thug");
     await card.screenshot({ path: `${SHOTS}/lent-card.png` });
     const bought = await card.getAttribute("data-message-id");
     await strike("friend", "Warfare");

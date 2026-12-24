@@ -63,6 +63,7 @@ test("a hit drains a General pool first, and the GM can take it back", async ({ 
     await dialog.locator("[name=drain]").fill("highest-general");
     await dialog.locator("[name=tags]").fill("steel");
     await dialog.locator("button[data-action=ok]").click();
+    await expect(dialog).toHaveCount(0);
     await expect
       .poll(() => gm.evaluate((n) => /** @type {any} */ (game).actors.getName(n).items.getName("Warfare").getFlag("sots-extras", "role"), HERO))
       .toMatchObject({ drain: ["highest-general"], tags: ["steel"] });

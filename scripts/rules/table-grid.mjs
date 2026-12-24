@@ -95,6 +95,27 @@ export function gridOf(table, drafts, page) {
   };
 }
 
+/**
+ * One cell as it was typed, put into rows that may have changed since the grid
+ * was drawn: every other cell stays as the rows have it.
+ * @param {any[]} rows
+ * @param {string} name the cell's form name
+ * @param {unknown} value
+ */
+export function putCell(rows, name, value) {
+  const [row, key = "", entry, item] = name.split(".").slice(2);
+  const at = Number(row);
+  while (rows.length <= at) rows.push({});
+  if (!item) {
+    rows[at][key] = typedOf(value);
+    return;
+  }
+  rows[at][key] ??= [];
+  const entries = rows[at][key];
+  while (entries.length <= Number(entry)) entries.push({});
+  entries[Number(entry)][item] = typedOf(value);
+}
+
 /** @typedef {(rows: any[], at: {row: number, key: string, entry: number}) => void} Edit */
 
 /** What each button of the grid does to its rows. */
@@ -119,9 +140,10 @@ export const placeOf = (/** @type {HTMLElement} */ target) => ({ row: Number(tar
  * Whether every whole number typed is one: a part of a number is refused and
  * named, never cut down in silence.
  * @param {HTMLFormElement} form
+ * @param {string} [name] the one field to look at, by its form name
  */
-export function wholeNumbers(form) {
-  const part = [.../** @type {NodeListOf<HTMLInputElement>} */ (form.querySelectorAll("input[type=number][step='1']"))].find((i) => i.validity.badInput || (i.value !== "" && !Number.isInteger(Number(i.value))));
+export function wholeNumbers(form, name) {
+  const part = [.../** @type {NodeListOf<HTMLInputElement>} */ (form.querySelectorAll("input[type=number][step='1']"))].find((i) => (!name || i.name === name) && (i.validity.badInput || (i.value !== "" && !Number.isInteger(Number(i.value)))));
   if (!part) return true;
   ui.notifications?.warn(t("Whole", { label: part.labels?.[0]?.textContent ?? part.getAttribute("aria-label") ?? part.name }), { console: false });
   part.focus();

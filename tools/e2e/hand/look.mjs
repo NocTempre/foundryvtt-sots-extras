@@ -20,6 +20,7 @@ async function read([uuid, marks]) {
   const F = /** @type {any} */ (foundry);
   const M = "sots-extras";
   const Item = F.documents.Item.implementation;
+  const { doesBefore } = await import(new URL("/modules/sots-extras/scripts/rules/does-math.mjs", location.href).href);
   const name = (/** @type {string} */ u) => { const d = u ? F.utils.fromUuidSync(u, { strict: false }) : null; return d ? `[${d.name}]` : ""; };
   const without = (/** @type {any} */ o, /** @type {string[]} */ ...keys) => Object.fromEntries(Object.entries(o).filter(([k]) => !keys.includes(k)));
   const list = (/** @type {any} */ x) => (Array.isArray(x) ? x : Object.values(x ?? {}));
@@ -34,9 +35,9 @@ async function read([uuid, marks]) {
     if (own.foe) own.foe = { ...own.foe, pools: poolsOf(own.foe.pools) };
     // another form keeps its attacks and specials as data: made whole, they read as items do
     if (own.foe?.forms) own.foe.forms = list(own.foe.forms).map((/** @type {any} */ f) => ({ name: f.name, ...(f.kept ? { kept: { ...f.kept, pools: poolsOf(f.kept.pools), items: sorted(f.kept.items.map((/** @type {any} */ i) => plain(new Item(i), list(f.kept.pools)))) } } : {}) }));
-    // a list nobody filled in says no more than an empty one
+    // a list nobody filled in shows what an older version kept, or nothing
     if (o.system?.kind === "special") {
-      o.system.does ??= [];
+      o.system.does ??= doesBefore(o.system);
       // its list stands in for an older version's fields, and a book's own special only links to its namesake's list
       if (o.system.does.length) o.system = without(o.system, "round", "bonus", "damage", "tracks");
       if (!pools) delete own.source;

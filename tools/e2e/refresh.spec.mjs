@@ -137,6 +137,8 @@ test("a defeated foe's tokens reach the party, a player takes them, and the GM a
     await expect.poll(pool).toBe(0);
     const own = () => gm.evaluate((name) => /** @type {any} */ (game).actors.getName(name).getFlag("sots-extras", "names").tokens, HERO);
     expect(await own()).toBe(0);
+    // its card is posted after the tokens are gone
+    await expect.poll(() => gm.evaluate(() => Number(/** @type {any} */ (game).messages.contents.at(-1).getFlag("sots-extras", "undo")?.tokens?.n))).toBeLessThan(0);
     await gm.evaluate(async () => { const { relay } = await import(new URL("/modules/sots-extras/scripts/relay.mjs", location.href).href); await relay("undo", { message: /** @type {any} */ (game).messages.contents.at(-1).id }); });
     await expect.poll(pool).toBe(10);
     await expect.poll(own).toBe(2);

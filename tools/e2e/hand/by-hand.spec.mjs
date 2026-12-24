@@ -63,7 +63,8 @@ const features = (/** @type {any} */ held) => [...filled(held), ...[held, ...(he
  * @param {ReturnType<typeof hands>["type"]} type
  */
 async function typeSpecial(win, s, type) {
-  await type(win.locator("[data-cost]"), s.asks ? "" : s.cost);
+  await type(win.locator("[data-asks]"), s.asks);
+  await type(win.locator("[data-cost]"), s.asks && !s.cost ? "" : s.cost);
   await type(win.locator("[name='system.orCost']"), s.orCost ?? "");
   await type(win.locator("[name='system.together']"), s.together);
   const most = win.locator("[data-uses-field=most]");
@@ -430,7 +431,7 @@ test("foes and people", async ({ gm }) => {
         // what the row has no box for is on the item's own window
         const id = `${uuid}.Item.${await row.getAttribute("data-entry")}`;
         const mine = await look(gm, id);
-        const more = differences(i, mine).filter((d) => /^\.(name|system\.(tracks|dodgeable|asks|orCost|does|uses|ability|bonus|tags|size|ranges))/.test(d));
+        const more = differences(i, mine).filter((d) => /^\.(name|system\.(tracks|dodgeable|cost|asks|orCost|does|uses|ability|bonus|tags|size|ranges))/.test(d));
         if (more.length) {
           const sheet = await open(id);
           if (i.name !== mine.name) await type(sheet.locator("[name=name]"), i.name);

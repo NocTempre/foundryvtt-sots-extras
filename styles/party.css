@@ -257,7 +257,7 @@
 }
 
 .sots-extras .sots-party-faction .sots-handle {
-  left: -0.6875rem;
+  left: -0.75rem;
 }
 
 .sots-extras .sots-party-page .sots-party-off {
@@ -269,6 +269,12 @@
 .sots-extras .sots-party-page tbody:first-of-type .sots-party-group > * {
   height: 1.75rem;
   border-top: 0;
+}
+
+/* writing in a temporary ability's row brings all of the row into view */
+.sots-extras .sots-party-page [data-temporary] input,
+.sots-extras .sots-party-page [data-temporary] select {
+  scroll-margin-block: 5rem;
 }
 
 .sots-extras .sots-party-page button:focus-visible {

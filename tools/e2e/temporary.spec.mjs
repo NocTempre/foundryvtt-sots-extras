@@ -38,6 +38,7 @@ test("the party shares temporary ranks for one adventure", { tag: ["@core.224.3"
       await set("name", async (l) => { await l.fill(name); await l.press("Tab"); });
       await expect.poll(() => gm.evaluate((n) => { const g = /** @type {any} */ (game); return g.actors.get(g.settings.get("sots-extras", "party")).getFlag("sots-extras", "temporary")[n].name; }, i)).toBe(name);
       await set("group", (l) => l.selectOption(group));
+      // typed while the group is still being saved, the ranks outlive the redraw
       await set("ranks", async (l) => { await l.fill(String(ranks)); await l.press("Tab"); });
       await expect(rows.nth(i).locator("small")).toHaveText(`${ranks} of ${ranks} left`);
     }

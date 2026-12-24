@@ -23,6 +23,7 @@ import { STAGE } from "../dashboard/dashboard.mjs";
 import { CUSTOM } from "../pick-math.mjs";
 import { onRules, paletteColor } from "../rules/table-store.mjs";
 import { sizeForFont } from "./scale.mjs";
+import { inTurn, KeepsTyping } from "./writes.mjs";
 import { whole } from "../numbers.mjs";
 import { esc } from "../text.mjs";
 
@@ -31,7 +32,7 @@ const { ActorSheetV2 } = foundry.applications.sheets;
 
 const LOCK = "partyLocked";
 
-export class PartySheet extends HandlebarsApplicationMixin(ActorSheetV2) {
+export class PartySheet extends KeepsTyping(HandlebarsApplicationMixin(ActorSheetV2)) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     classes: ["sots-extras", "sots-frame", "sots-party"],
     position: { width: 760, height: 850 },
@@ -72,9 +73,6 @@ export class PartySheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
   /** The Abilities tab's height while the Factions tab, as tall as its rows, is open; 0 otherwise. */
   #height = 0;
-
-  /** The last change to the temporary abilities, which the next one waits for: each rewrites the whole list. */
-  #saving = Promise.resolve();
 
   /** The temporary ability whose Custom group waits for its name. */
   #custom = "";
@@ -223,9 +221,7 @@ export class PartySheet extends HandlebarsApplicationMixin(ActorSheetV2) {
    * @param {Record<string, string>} change
    */
   #changeTemporary(id, change) {
-    const next = this.#saving.then(() => this.#saveTemporary(id, change));
-    this.#saving = next.catch(() => undefined);
-    return next;
+    return inTurn(this.document, () => this.#saveTemporary(id, change));
   }
 
   /**

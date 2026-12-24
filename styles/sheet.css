@@ -304,6 +304,7 @@
 .sots-extras.sots-hero .sots-truename input[type="checkbox"],
 .sots-extras.sots-hero .sots-per-hero input[type="checkbox"],
 .sots-extras.sots-official .sots-official-body input[type="checkbox"],
+.sots-extras.sots-ability-sheet .sots-special-costs input[type="checkbox"],
 .sots-extras.sots-walk .sots-walk-fields input[type="checkbox"] {
   appearance: none;
   background: var(--sots-extras-paper);
@@ -317,10 +318,12 @@
 .sots-extras.sots-hero .sots-truename input[type="checkbox"]::before,
 .sots-extras.sots-hero .sots-per-hero input[type="checkbox"]::before,
 .sots-extras.sots-official .sots-official-body input[type="checkbox"]::before,
+.sots-extras.sots-ability-sheet .sots-special-costs input[type="checkbox"]::before,
 .sots-extras.sots-walk .sots-walk-fields input[type="checkbox"]::before,
 .sots-extras.sots-hero .sots-truename input[type="checkbox"]::after,
 .sots-extras.sots-hero .sots-per-hero input[type="checkbox"]::after,
 .sots-extras.sots-official .sots-official-body input[type="checkbox"]::after,
+.sots-extras.sots-ability-sheet .sots-special-costs input[type="checkbox"]::after,
 .sots-extras.sots-walk .sots-walk-fields input[type="checkbox"]::after {
   content: none;
 }
@@ -328,6 +331,7 @@
 .sots-extras.sots-hero .sots-truename input[type="checkbox"]:checked,
 .sots-extras.sots-hero .sots-per-hero input[type="checkbox"]:checked,
 .sots-extras.sots-official .sots-official-body input[type="checkbox"]:checked,
+.sots-extras.sots-ability-sheet .sots-special-costs input[type="checkbox"]:checked,
 .sots-extras.sots-walk .sots-walk-fields input[type="checkbox"]:checked {
   background: var(--sots-extras-ink);
 }
@@ -3250,7 +3254,7 @@
 .sots-extras.sots-clue.sots-ability-sheet .sots-clue-body select,
 .sots-extras.sots-clue.sots-ability-sheet .sots-clue-field input,
 .sots-extras.sots-clue.sots-ability-sheet .sots-clue-field textarea,
-.sots-extras.sots-clue.sots-ability-sheet .sots-special-costs input {
+.sots-extras.sots-clue.sots-ability-sheet .sots-special-costs input[type="number"] {
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
   border-radius: var(--sots-extras-corner-3);
   background: var(--sots-extras-cream);
@@ -3280,7 +3284,7 @@
   font-weight: 700;
 }
 
-.sots-extras.sots-clue.sots-ability-sheet .sots-special-costs input {
+.sots-extras.sots-clue.sots-ability-sheet .sots-special-costs input[type="number"] {
   width: 3rem;
   text-align: center;
 }

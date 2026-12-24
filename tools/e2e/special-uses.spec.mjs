@@ -326,6 +326,12 @@ test("every row of a special's list is typed in its own window", async ({ gm }) 
     await win.locator("[data-cost]").fill("");
     await win.locator("[data-cost]").press("Tab");
     await expect.poll(async () => (await held()).asks).toBe(true);
+    // a cost typed beside the tick is where the asking starts
+    await expect(win.locator("[data-asks]")).toBeChecked();
+    await win.locator("[data-cost]").fill("3");
+    await win.locator("[data-cost]").press("Tab");
+    await expect.poll(async () => { const s = await held(); return [s.cost, s.asks]; }).toEqual([3, true]);
+    await expect(win.locator("[data-cost]")).toHaveValue("3");
     await win.locator("[name='system.orCost']").fill("6");
     await win.locator("[name='system.orCost']").press("Tab");
     await win.locator("[data-uses-field=most]").fill("3");

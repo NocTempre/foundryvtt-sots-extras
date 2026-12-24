@@ -137,6 +137,24 @@ function hardToRead(el) {
   return [...new Set(out)];
 }
 
+/**
+ * The controls in a window that are easy to miss: smaller than the least a
+ * target may be, and so close to another that a press meant for one lands on
+ * its neighbour. A link in running text is as tall as its line.
+ * @param {Element} el
+ */
+function easyToMiss(el) {
+  const seen = [...el.querySelectorAll(":scope > .window-content :is(button, input, select, textarea, summary, a[data-action])")]
+    .filter((at) => at.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && !at.matches(":disabled, p a"))
+    .map((at) => ({ at, box: at.getBoundingClientRect() }))
+    .filter(({ box }) => box.width > 0 && box.height > 0);
+  /** How far a point is from a box. */
+  const off = (/** @type {number} */ x, /** @type {number} */ y, /** @type {DOMRect} */ b) => Math.hypot(Math.max(b.left - x, 0, x - b.right), Math.max(b.top - y, 0, y - b.bottom));
+  const near = (/** @type {{at: Element, box: DOMRect}} */ one, /** @type {{at: Element, box: DOMRect}} */ other) => other.at !== one.at && !other.at.contains(one.at) && !one.at.contains(other.at) && off(one.box.x + one.box.width / 2, one.box.y + one.box.height / 2, other.box) < 12;
+  const small = seen.filter(({ box }) => Math.min(box.width, box.height) < 23.5);
+  return [...new Set(small.filter((one) => seen.some((other) => near(one, other))).map(({ at, box }) => `${at.tagName.toLowerCase()}.${at.className} ${Math.round(box.width)}x${Math.round(box.height)}`))];
+}
+
 test("every window wears the one frame, in the colour of what it is about", async ({ gm, player }) => {
   test.setTimeout(600_000);
   fs.mkdirSync(SHOTS, { recursive: true });
@@ -164,6 +182,7 @@ test("every window wears the one frame, in the colour of what it is about", asyn
         const frame = await win.evaluate(frameOf);
         await win.screenshot({ path: `${SHOTS}/${name}.png` });
         expect.soft(await win.evaluate(hardToRead), `${name}: every word and icon can be read`).toEqual([]);
+        expect.soft(await win.evaluate(easyToMiss), `${name}: every control is big enough, or stands clear of the next`).toEqual([]);
         expect.soft(frame.takes, `${name}: its colour`).toContain(subject);
         expect.soft(frame.contrast, `${name}: the title can be read`).toBeGreaterThanOrEqual(4.5);
         expect.soft([frame.last, frame.small, frame.repeated], `${name}: close is last, every button is big enough, and the head is in the bar alone`).toEqual(["close", [], 0]);

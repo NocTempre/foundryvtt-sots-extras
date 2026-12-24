@@ -8,7 +8,7 @@
  */
 import { onCard, onPress, postCard } from "../chat.mjs";
 import { int } from "../numbers.mjs";
-import { partyHeroes } from "../party.mjs";
+import { heroesHere } from "../party.mjs";
 import { onRelay, relay } from "../relay.mjs";
 import { abilityKey } from "../sheet/abilities.mjs";
 import { boardHead, switchField, whoField } from "../sheet/board-parts.mjs";
@@ -98,7 +98,7 @@ function follow(form, heroes) {
  */
 export async function openAskTest(difficulty) {
   if (!game.user?.isGM) return;
-  const heroes = partyHeroes();
+  const heroes = heroesHere();
   const abilities = new Map(heroes.flatMap((h) => testsOf(h).map((i) => /** @type {[string, string]} */ ([idOf(i), String(i.name)]))));
   if (!abilities.size) {
     ui.notifications?.info(t("NoHeroes"));

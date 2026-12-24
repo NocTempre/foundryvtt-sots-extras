@@ -17,7 +17,7 @@ export const makeAdventure = (gm, name, scenes) =>
     const ids = [];
     for (const x of list) {
       await d.Item.createDocuments(x.clues.map((c) => ({ name: `${title} ${c.key}`, type: "sots-extras.clue", system: { book: journal.id, scene: x.n, ...c } })));
-      const flag = { journal: journal.id, book: journal.id, n: x.n, from: 0, page: "", sections: [{ id: `beat${x.n}`, title: x.title, clues: x.clues.map((c) => c.key), note: "" }], readaloud: [], cast: [], foes: [], outs: [], ins: [], leads: false, kind: "" };
+      const flag = { journal: journal.id, book: journal.id, n: x.n, from: 0, page: "", sections: [{ id: `beat${x.n}`, title: x.title, clues: x.clues.map((c) => c.key), note: "" }], readaloud: [], outs: [], ins: [], leads: false, kind: "" };
       ids.push((await d.Scene.create({ name: x.title, tokenVision: false, journal: journal.id, flags: { "sots-extras": { adventure: flag } } })).id);
     }
     return { journal: journal.id, scenes: ids };

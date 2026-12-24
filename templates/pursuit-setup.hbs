@@ -17,7 +17,7 @@
 <div class="sots-pursuit-lists {{#if race}}is-one{{/if}}">
 {{#each lists}}
 <section class="sots-pursuit-list" data-side="{{side}}">
-  <header><b class="sots-pursuit-title">{{title}}</b>{{#if bolts}}<label>{{localize "SOTS-EXTRAS.Pursuit.BoltsFirst"}} <select name="bolt">{{selectOptions bolts selected=../bolt}}</select></label>{{/if}}</header>
+  <header><b class="sots-pursuit-title">{{title}}</b>{{#if bolts}}<label>{{localize "SOTS-EXTRAS.Pursuit.BoltsFirst"}} <select name="bolt">{{selectOptions bolts selected=../bolt}}</select></label>{{/if}}{{#if wins.may}}<span class="sots-pursuit-wins"><b>{{localize "SOTS-EXTRAS.Pursuit.Wins.Title"}}</b> <select name="wins" data-pools="{{wins.side}}" aria-label="{{localize 'SOTS-EXTRAS.Pursuit.Wins.Title'}}">{{selectOptions wins.ways selected=wins.wins}}</select>{{#if wins.lead}}<input type="number" min="1" step="1" name="at" data-pools="{{wins.side}}" value="{{wins.at}}" aria-label="{{localize 'SOTS-EXTRAS.Pursuit.Lead'}}">{{/if}}</span>{{else if wins.says}}<span class="sots-pursuit-wins"><b>{{localize "SOTS-EXTRAS.Pursuit.Wins.Title"}}</b> {{wins.says}}</span>{{/if}}</header>
   {{#each units}}
   <div class="sots-pursuit-unit">
     {{#each rows}}

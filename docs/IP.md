@@ -14,6 +14,8 @@ Owner ruling, 2026-12-17: the same strict policy as acks-extras. No book IP ship
 | Generic nouns for mechanics past the blank sheet: Favor, Grudge, Advancement points, Iconic gear, Repute | Yes, as lang labels, with no import needed | Owner's ruling, 2026-12-18: generic nouns, fine to ship in code. Labels for fields and mechanics only, never book items (the neutral-keys row still holds). Only these five; any other term (Drives, band names, Difficulty level names) still goes to the owner |
 | The game's name, in the title, the README and the licence's notice | Yes | Says what the module works with; nothing of the books ships, so no licence is claimed (owner, 2026-12-18) |
 | Fonts (Uncial Antiqua, EB Garamond) with their OFL text | Yes | SIL OFL 1.1, via @fontsource |
+| pdf-lib (`lib/`), which lays form fields on the user's own blank sheet, with its licence | Yes | MIT, @cantoo/pdf-lib |
+| Where the blank sheet keeps each box and circle (`sheets/places.json`) | Yes | Positions and the sheet's own field names; the blank itself never ships |
 | Any other printed name: factions, people, places, foes, scenes | Never | Except the five nouns above; Neutral label plus a locator (a key number or a hash of the folded letters); the words arrive at import |
 | Any value read off a page (default Thresholds, Grit, band edges, costs) | Never | Imported, editable by hand, blank with its page reference until then |
 | Rules prose, paraphrase, descriptions, stat blocks, option tables | Never | Imported from the user's copy |

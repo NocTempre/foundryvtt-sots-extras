@@ -53,9 +53,9 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
     // the server's book folder may hold the PDF from an earlier run: Foundry offers no delete
     const saved = await gm.evaluate(() => /** @type {any} */ (foundry).applications.apps.FilePicker.implementation.browse("data", "sots-extras-books").then((/** @type {any} */ r) => r.files.filter((/** @type {string} */ p) => p.endsWith(".pdf")), () => /** @type {string[]} */ ([])));
     const wasHeld = saved.some((/** @type {string} */ p) => p.endsWith("/lf.pdf"));
-    // every book stands on the shelf: two can be imported, the rest are stamped, and each not saved on the server says where to buy it
+    // every book stands on the shelf: three can be imported, the last is stamped, and each not saved on the server says where to buy it
     await expect(app.locator(".sots-importer-book")).toHaveCount(4);
-    await expect(app.locator(".sots-importer-soon")).toHaveText([/Coming Soon/, /Coming Soon/]);
+    await expect(app.locator(".sots-importer-soon")).toHaveText([/Coming Soon/]);
     for (const b of await app.locator(".sots-importer-soon button").all()) await expect(b).toBeDisabled();
     await expect(app.locator(".sots-importer-book .sots-importer-buy")).toHaveText(Array.from({ length: 4 - saved.length }, () => "Buy here"));
     for (const a of await app.locator(".sots-importer-book .sots-importer-buy").all()) expect(await a.getAttribute("href")).toMatch(/^https:\/\/pelgranepress\.com\//);
@@ -167,7 +167,8 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
     await expect.poll(async () => (await said()).kept).toBe(false);
     // the rest of it can still be taken out
     await expect(out).toHaveCount(1);
-    expect((await said()).crit).toBeNull();
+    // a value another book gave the world too stays
+    expect((await said()).crit).toBe(art.rules.critMargin ?? null);
     await gm.evaluate(async (/** @type {any} */ was) => { const g = /** @type {any} */ (game); await g.settings.set("sots-extras", "rules", was.rules); await g.settings.set("sots-extras", "rulesBooks", was.books); }, full);
     const foes = await gm.evaluate(() =>
       /** @type {any} */ (game).actors

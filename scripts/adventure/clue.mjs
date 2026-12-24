@@ -301,7 +301,7 @@ function meantOptions(held) {
 }
 
 /** @param {any} item a clue */
-const keyOf = (item) => String(item.system.key || item.id);
+export const keyOf = (item) => String(item.system.key || item.id);
 
 /**
  * The Scene a clue is found in: its book's scene of its number.

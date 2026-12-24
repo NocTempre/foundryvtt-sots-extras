@@ -175,6 +175,7 @@ export class CarouselApp extends KeepsTyping(HandlebarsApplicationMixin(Applicat
       spend: CarouselApp.#onFoe,
       resetRefresh: CarouselApp.#onFoe,
       endEffect: CarouselApp.#onEndEffect,
+      form: CarouselApp.#onFoe,
       notes: CarouselApp.#onSheet,
       toggleLock: CarouselApp.#onSheet,
     },

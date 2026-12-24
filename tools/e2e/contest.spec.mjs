@@ -54,14 +54,14 @@ test("heroes work together on a test, and a contest runs on both seats", { tag: 
     // taken back by the GM before the roll, the points are there again
     await undoLine(gm, card);
     await expect(card.locator("li")).toHaveCount(0);
-    expect(await pool(1)).toBe(6);
+    await expect.poll(() => pool(1)).toBe(6);
     await card.locator("input").fill("3");
     await card.locator("[data-sots-assist=help]").click();
     await expect(card.locator("li")).toHaveCount(1);
     expect(await pool(1)).toBe(3);
     await gm.locator("#sidebar .sots-assist-card").last().locator("li button", { hasText: "Undo" }).click();
     await expect(card.locator("li")).toHaveCount(0);
-    expect(await pool(1)).toBe(6);
+    await expect.poll(() => pool(1)).toBe(6);
     await card.locator("input").fill("4");
     await card.locator("[data-sots-assist=help]").click();
     await expect(card.locator("li")).toHaveCount(1);

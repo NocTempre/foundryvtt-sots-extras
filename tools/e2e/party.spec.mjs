@@ -55,14 +55,14 @@ test("the Party sheet shows who covers what, and is the scene screen's party", a
     await expect(charm.locator("i.is-spent")).toHaveCount(3);
 
     // one drops out and another is brought in from the scene screen
-    const faces = gm.locator(".sots-dashboard .sots-screen-heroes");
+    const faces = gm.locator(".sots-dashboard .sots-screen-foot");
     await expect(faces.locator(".sots-screen-tile")).toHaveCount(3);
     await sheet.locator("[data-action=dropHero]").first().click();
     await expect(sheet.locator("thead th")).toHaveCount(3);
     await expect(faces).not.toContainText(HEROES[0]);
     await gm.evaluate(async (id) => (await import(new URL("/modules/sots-extras/scripts/party.mjs", location.href).href)).setMember(id, true), ids[3]);
     await expect(sheet.locator("thead")).toContainText(LATE);
-    for (const page of [gm, player]) await expect(page.locator(".sots-dashboard .sots-screen-heroes")).toContainText(LATE);
+    for (const page of [gm, player]) await expect(page.locator(".sots-dashboard .sots-screen-foot")).toContainText(LATE);
 
     // locked, nothing here changes who is in it
     await gm.evaluate(() => { const g = /** @type {any} */ (game); return g.actors.get(g.settings.get("sots-extras", "party")).setFlag("sots-extras", "partyLocked", true); });

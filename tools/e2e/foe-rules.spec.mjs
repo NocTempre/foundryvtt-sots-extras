@@ -173,7 +173,7 @@ test("what a foe's list and the GM's boards do by the book", { tag: ["@core.42.2
       // from here its token has a number of its own
       await gm.evaluate((u) => /** @type {any} */ (globalThis).fromUuidSync(u).actor.update({ "system.resources.health.value": 6 }), ids.tokens.foe);
       expect((await at("foe")).health).toBe(6);
-      await gm.evaluate(async ([name, book]) => { const s = await /** @type {any} */ (foundry).documents.Scene.create({ name: `${name} next`, tokenVision: false, flags: { "sots-extras": { adventure: { journal: book, book, n: 2, title: `${name} next`, kind: "", ins: [], outs: [], cast: [], foes: [], clues: [], lines: [], sections: {} } } } }); await s.activate(); }, /** @type {const} */ ([NAME, ids.book]));
+      await gm.evaluate(async ([name, book]) => { const s = await /** @type {any} */ (foundry).documents.Scene.create({ name: `${name} next`, tokenVision: false, flags: { "sots-extras": { adventure: { journal: book, book, n: 2, title: `${name} next`, kind: "", ins: [], outs: [], clues: [], lines: [], sections: {} } } } }); await s.activate(); }, /** @type {const} */ ([NAME, ids.book]));
       await expect.poll(async () => [await entry(), (await at("foe")).health]).toEqual([12, 9]);
       await expect(said(gm, "Haunt regains 3 Health")).toBeVisible();
     });

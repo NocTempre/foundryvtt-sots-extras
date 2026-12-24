@@ -62,7 +62,7 @@ import { rulesValues } from "../rules/rules.mjs";
 import { getTable, onRules, paletteColor } from "../rules/table-store.mjs";
 import { bandOf, edgesOf } from "../rules/bands.mjs";
 import { advanceRow, spendAdvance, spendsOffered } from "./advance.mjs";
-import { temporaryOf } from "./temporary.mjs";
+import { goodFor, temporaryOf } from "./temporary.mjs";
 import { advancement } from "./homes.mjs";
 import { sorceryRanks, countsOf, professionOf, typeProfession } from "./hero-build.mjs";
 import { LIFE_ACTIONS, lifeContext, listenLife } from "./lifestyle.mjs";
@@ -161,7 +161,7 @@ function talentOf(item) {
 const placed = (actor, type) =>
   actor.items
     .filter((/** @type {any} */ i) => i.type === type && !i.system.linkToResource && !outOfPlay(i))
-    .map((/** @type {any} */ item) => ({ id: item.id, name: item.name, category: groupOf(item), sort: Number(item.sort ?? 0), key: abilityKey(item, MODULE_ID) || item.id, isNew: item.name === t("NewAbility"), temporary: Boolean(temporaryOf(item)), item, ...numbers(item) }));
+    .map((/** @type {any} */ item) => ({ id: item.id, name: item.name, category: groupOf(item), sort: Number(item.sort ?? 0), key: abilityKey(item, MODULE_ID) || item.id, isNew: item.name === t("NewAbility"), temporary: Boolean(temporaryOf(item)), good: goodFor(item), item, ...numbers(item) }));
 
 /**
  * The Talent of a General ability: its name, whether it is open, and what

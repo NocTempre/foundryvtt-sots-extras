@@ -14,13 +14,23 @@ test("importer: open the importer", async ({ gm }) => {
 
 test("rules values: type in a table", async ({ gm }) => {
   await walkGuide(gm, "rules-values", "type-in-a-table");
-  await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "rules").tables?.difficulty)).toMatchObject([{ n: 4, name: "Example" }]);
+  await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "rules").tables?.fees)).toMatchObject([{ name: "Example", cost: 4 }]);
 });
 
 test("quick references: open a reference", async ({ gm }) => {
   await gm.evaluate((rows) => /** @type {any} */ (game).settings.set("sots-extras", "rules", { tables: { difficulty: rows } }), DIFFICULTIES);
   await walkGuide(gm, "quick-references", "open-a-reference");
   await expect(gm.locator("#sots-extras-reference-difficulty tbody tr")).toHaveCount(DIFFICULTIES.length);
+  await walkGuide(gm, "quick-references", "change-a-reference");
+  await expect(gm.locator("#sots-extras-reference-difficulty tbody tr")).toHaveCount(DIFFICULTIES.length + 1);
+  await gm.evaluate(async () => {
+    const made = await /** @type {any} */ (foundry).documents.Actor.create({ name: "Example hero", type: "pc" });
+    await /** @type {any} */ (foundry).documents.Actor.create({ name: "Example party", type: "party", system: { actorIds: [made.id] } }).then((/** @type {any} */ p) => /** @type {any} */ (game).settings.set("sots-extras", "party", p.id));
+    for (let i = 0; i < 100 && made.items.size < 35; i++) await new Promise((r) => { setTimeout(r, 100); });
+    await made.items.getName("Athletics").update({ "system.rating": 5, "system.pool": 5 });
+  });
+  await walkGuide(gm, "quick-references", "ask-for-a-test");
+  await expect(gm.locator("#sidebar .chat-message [data-sots-asked]")).toHaveCount(1);
   await walkGuide(gm, "quick-references", "close-a-reference");
   await expect(gm.locator("#sots-extras-reference-difficulty")).toHaveCount(0);
 });

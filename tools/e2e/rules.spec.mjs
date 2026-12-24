@@ -12,17 +12,18 @@ test("the GM sets and clears rules values from the form", async ({ gm }) => {
   const was = await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "rules"));
   try {
     await gm.evaluate(async () => {
-      await /** @type {any} */ (game).settings.set("sots-extras", "rules", { critMargin: 9, cleaveRank: 9, tables: { healthBands: [{}, {}, { name: "Bruised" }, {}] } });
+      await /** @type {any} */ (game).settings.set("sots-extras", "rules", { critMargin: 9, cleaveRank: 9, tables: { healthBands: [{}, {}, { name: "Bruised" }, {}], ranges: [{}, {}, { name: "Room" }, {}, {}] } });
       const { RulesApp } = await import(new URL("/modules/sots-extras/scripts/rules/rules.mjs", location.href).href);
       await new RulesApp().render({ force: true });
     });
     const app = gm.locator("#sots-extras-rules");
     await expect(app.locator("input[name=critMargin]")).toHaveValue("9");
-    // a box for each group of values and for each table
+    // a box for each group of values, for each table no quick reference shows, and one for those that have a sheet of their own
     const boxes = await gm.evaluate(async () => {
       const { RULES } = await import(new URL("/modules/sots-extras/scripts/rules/schema.mjs", location.href).href);
       const { TABLES } = await import(new URL("/modules/sots-extras/scripts/rules/table-store.mjs", location.href).href);
-      return new Set(RULES.map((/** @type {any} */ r) => r.group)).size + Object.keys(TABLES).length;
+      const { isDoc } = await import(new URL("/modules/sots-extras/scripts/rules/table-docs.mjs", location.href).href);
+      return new Set(RULES.map((/** @type {any} */ r) => r.group)).size + Object.values(TABLES).filter((x) => !isDoc(x)).length + 1;
     });
     await expect(app.locator("fieldset")).toHaveCount(boxes);
     await expect(app.locator(".sots-rules-page").first()).toHaveText(/p\. \d+/);
@@ -30,12 +31,11 @@ test("the GM sets and clears rules values from the form", async ({ gm }) => {
     await expect(app.locator(".form-group label[for=sots-rules-healthLasting]")).toContainText("Bruised");
     await expect(app.locator(".form-group label[for=sots-rules-moraleLasting]")).toContainText("the second band");
     // a fixed table names its rows and neither adds nor removes one; a cell a row has none of is empty
-    const health = app.locator(".sots-table[data-table=healthBands]");
-    await expect(health.locator("tbody th")).toHaveCount(4);
-    await expect(health.locator("[data-action=addRow], [data-action=removeRow]")).toHaveCount(0);
-    await expect(health.locator("[name='tables.healthBands.0.edge']")).toHaveCount(0);
-    await expect(health.locator("[name='tables.healthBands.2.name']")).toHaveValue("Bruised");
-    await health.locator("[name='tables.healthBands.3.edge']").fill("8");
+    const ranges = app.locator(".sots-table[data-table=ranges]");
+    await expect(ranges.locator("tbody th")).toHaveCount(5);
+    await expect(ranges.locator("[data-action=addRow], [data-action=removeRow]")).toHaveCount(0);
+    await expect(ranges.locator("[name='tables.ranges.2.name']")).toHaveValue("Room");
+    await ranges.locator("[name='tables.ranges.3.distance']").fill("8");
     // a colour cell keeps a colour
     await expect(app.locator("color-picker[name='tables.palette.0.color']")).toHaveCount(1);
     fs.mkdirSync("aia-tmp/shots", { recursive: true });
@@ -43,19 +43,19 @@ test("the GM sets and clears rules values from the form", async ({ gm }) => {
     await app.locator("input[name=critMargin]").fill("7");
     await app.locator("input[name=cleaveRank]").fill("");
     // a table grows a row at a time, and what is typed survives the redraw
-    const lifestyle = app.locator(".sots-table[data-table=lifestyle]");
-    await lifestyle.locator("[data-action=addRow]").click();
-    await lifestyle.locator("input[name='tables.lifestyle.0.name']").fill("Level one");
-    await lifestyle.locator("input[name='tables.lifestyle.0.cost']").fill("2");
-    await lifestyle.locator("[data-action=addRow]").click();
-    await expect(lifestyle.locator("input[name='tables.lifestyle.0.name']")).toHaveValue("Level one");
+    const fees = app.locator(".sots-table[data-table=fees]");
+    await fees.locator("[data-action=addRow]").click();
+    await fees.locator("input[name='tables.fees.0.name']").fill("Level one");
+    await fees.locator("input[name='tables.fees.0.cost']").fill("2");
+    await fees.locator("[data-action=addRow]").click();
+    await expect(fees.locator("input[name='tables.fees.0.name']")).toHaveValue("Level one");
     await expect(app.locator("input[name=critMargin]")).toHaveValue("7");
-    await lifestyle.locator("input[name='tables.lifestyle.1.name']").fill("Level two");
-    await lifestyle.locator("[data-action=addRow]").click();
-    await lifestyle.locator("input[name='tables.lifestyle.2.name']").fill("Gone");
-    await lifestyle.locator("[data-action=removeRow][data-row='2']").click();
-    await expect(lifestyle.locator("tbody tr")).toHaveCount(2);
-    await lifestyle.screenshot({ path: "aia-tmp/shots/rules-table.png" });
+    await fees.locator("input[name='tables.fees.1.name']").fill("Level two");
+    await fees.locator("[data-action=addRow]").click();
+    await fees.locator("input[name='tables.fees.2.name']").fill("Gone");
+    await fees.locator("[data-action=removeRow][data-row='2']").click();
+    await expect(fees.locator("tbody tr")).toHaveCount(2);
+    await fees.screenshot({ path: "aia-tmp/shots/rules-table.png" });
     await app.locator("button[type=submit]").click();
     await expect(app).toHaveCount(0);
     expect(await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "rules"))).toEqual({
@@ -65,9 +65,16 @@ test("the GM sets and clears rules values from the form", async ({ gm }) => {
           { name: null, edge: null, penalty: null, does: null },
           { name: null, edge: null, penalty: null, does: null },
           { name: "Bruised", edge: null, penalty: null, does: null },
-          { name: null, edge: 8, penalty: null, does: null },
+          { name: null, edge: null, penalty: null, does: null },
         ],
-        lifestyle: [{ name: "Level one", cost: 2, repute: null }, { name: "Level two", cost: null, repute: null }],
+        ranges: [
+          { name: null, distance: null },
+          { name: null, distance: null },
+          { name: "Room", distance: null },
+          { name: null, distance: 8 },
+          { name: null, distance: null },
+        ],
+        fees: [{ name: "Level one", cost: 2 }, { name: "Level two", cost: null }],
       },
     });
   } finally {

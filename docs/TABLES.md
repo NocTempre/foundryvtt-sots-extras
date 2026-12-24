@@ -6,7 +6,7 @@ Decided before the first feature reads one. Values come from the user's book; on
 - A feature declares, as data, which tables an update reads. The table loads at the start of that update; a missing table refuses once with a clear message.
 - An object at rest stores what it needs (a foe's thresholds, a hero's band). One keeper recomputes stored values when their table changes. Sheets read stored values only.
 
-A table whose file says `reference` also shows as a quick reference panel (scripts/rules/references.mjs), opened from its own group in the scene controls; the panel reads the table and keeps nothing.
+A table whose file says `reference` is kept as a Foundry Rollable Table, one result a row (scripts/rules/table-docs.mjs); its sheet is the quick reference panel, with a grid for the GM to edit, opened from the scene controls or the sidebar (scripts/rules/table-sheet.mjs). The other tables are in the `rules` world setting. Everyone reads through `getTable`, writes through `setTable` or `setRules`, and hears of a change through `onRules` (scripts/rules/table-store.mjs). Where the last column says Rules values form of a table that is a quick reference, it is edited on that sheet, which the form opens.
 
 Every value lives where the GM can edit it in play (the last column); a value with no editable home is a bug. Every value arrives by import from the user's copy, or typed by hand; the module ships only the schema and a page reference. Off-sheet tables go by a neutral key (docs/IP.md).
 

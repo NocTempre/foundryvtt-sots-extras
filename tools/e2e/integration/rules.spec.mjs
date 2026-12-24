@@ -47,7 +47,7 @@ test("every value and table cell of the rules has a field the GM can type in", a
   // one row in each list table, one entry in each list cell, so every column shows
   const wanted = await gm.evaluate(async () => {
     const at = (/** @type {string} */ file) => import(new URL(`/modules/sots-extras/scripts/rules/${file}`, location.href).href);
-    const [{ RULES, RulesApp, setRules }, { TABLES, getTable }, { columnsOf }] = await Promise.all([at("rules.mjs"), at("table-store.mjs"), at("table-schema.mjs")]);
+    const [{ RULES, RulesApp, setRules }, { TABLES, getTable }, { columnsOf }, { docOf, isDoc }] = await Promise.all([at("rules.mjs"), at("table-store.mjs"), at("table-schema.mjs"), at("table-docs.mjs")]);
     /** @type {string[]} */
     const names = RULES.map((/** @type {any} */ r) => r.key);
     const value = (/** @type {any} */ c) => (c.type === "list" ? [Object.fromEntries(c.items.map((/** @type {any} */ i) => [i.key, value(i)]))] : c.type === "choice" ? c.choices[0] : c.type === "color" ? "#123456" : c.type === "boolean" ? true : c.type === "integer" || c.type === "number" ? 1 : "x");
@@ -68,19 +68,24 @@ test("every value and table cell of the rules has a field the GM can type in", a
       }
     }
     await new RulesApp().render({ force: true });
+    // a table a quick reference shows is typed on its own sheet
+    for (const { id } of Object.values(TABLES).filter((x) => isDoc(x))) {
+      const { sheet } = docOf(id);
+      await sheet.render({ force: true });
+      sheet.element.querySelector("[data-action=editTable]").click();
+    }
     return names;
   });
   try {
     expect(wanted.length).toBeGreaterThan(100);
-    const locked = await gm.evaluate((names) => {
-      const form = /** @type {any} */ (foundry).applications.instances.get("sots-extras-rules").element;
-      return names.filter((n) => {
-        const field = form.querySelector(`[name="${n}"]`);
-        return !field || field.disabled || field.readOnly || field.type === "hidden";
-      });
-    }, wanted);
-    expect(locked).toEqual([]);
+    const locked = () => gm.evaluate((names) => names.filter((n) => {
+      const field = /** @type {any} */ (document.querySelector(`:is(#sots-extras-rules, .sots-table-sheet) [name="${n}"]`));
+      return !field || field.disabled || field.readOnly || field.type === "hidden";
+    }), wanted);
+    await expect.poll(locked).toEqual([]);
   } finally {
-    await gm.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-rules")?.close());
+    await gm.evaluate(async () => {
+      for (const app of [.../** @type {any} */ (foundry).applications.instances.values()]) if (app.id === "sots-extras-rules" || app.element?.matches(".sots-table-sheet")) await app.close();
+    });
   }
 });

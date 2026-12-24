@@ -923,6 +923,7 @@
     },
     "How": {
       "Words": "{track} Threshold: {than}",
+      "InWords": "Difficulty: {than}",
       "Than": {
         "easier": "easier than normal",
         "normal": "normal",

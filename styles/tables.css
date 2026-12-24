@@ -1,9 +1,9 @@
-.sots-extras.sots-rules .sots-table table {
+.sots-extras.sots-frame .sots-table table {
   width: 100%;
   border-collapse: collapse;
 }
 
-.sots-extras.sots-rules .sots-table th {
+.sots-extras.sots-frame .sots-table th {
   font-weight: normal;
   text-align: left;
   font-size: 0.85em;
@@ -16,44 +16,82 @@
 }
 
 /* Foundry lays a dark bar behind a table's head */
-.sots-extras.sots-rules .sots-table thead tr {
+.sots-extras.sots-frame .sots-table thead tr {
   background: var(--sots-extras-ink);
 }
 
-.sots-extras.sots-rules .sots-table thead th {
+.sots-extras.sots-frame .sots-table thead th {
   padding: 2px 4px;
   color: var(--sots-extras-cream);
   text-shadow: none;
 }
 
-.sots-extras.sots-rules .sots-table td input[type="text"] {
+.sots-extras.sots-frame .sots-table td input[type="text"] {
   min-width: 7em;
   field-sizing: content;
 }
 
-.sots-extras.sots-rules .sots-table td input[type="number"] {
+.sots-extras.sots-frame .sots-table td input[type="number"] {
   min-width: 3.5em;
 }
 
-.sots-extras.sots-rules .sots-table td {
+.sots-extras.sots-frame .sots-table td {
   padding: 2px;
   vertical-align: top;
 }
 
-.sots-extras.sots-rules .sots-table-list {
+.sots-extras.sots-frame .sots-table-list {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.sots-extras.sots-rules .sots-table-list li {
+.sots-extras.sots-frame .sots-table-list li {
   display: flex;
   gap: 2px;
 }
 
-.sots-extras.sots-rules .sots-rules-book button,
-.sots-extras.sots-rules .sots-table-add,
-.sots-extras.sots-rules .sots-table-remove {
+.sots-extras.sots-frame .sots-rules-book button,
+.sots-extras.sots-frame .sots-table-add,
+.sots-extras.sots-frame .sots-table-remove {
   width: auto;
   flex: none;
+}
+
+/* a table's own sheet scrolls sideways and down inside its window; a grip moves a row */
+.sots-extras.sots-table-sheet .sots-table {
+  max-height: 32rem;
+  overflow: auto;
+}
+
+.sots-extras.sots-table-sheet .sots-table .sots-table-grip {
+  border: 0;
+  color: var(--sots-extras-ink);
+  cursor: grab;
+}
+
+.sots-extras.sots-table-sheet .sots-table td {
+  border: 0;
+  text-align: start;
+}
+
+.sots-extras.sots-table-sheet .sots-table td input,
+.sots-extras.sots-table-sheet .sots-table td select,
+.sots-extras.sots-table-sheet .sots-table td textarea {
+  border: 1px solid var(--sots-extras-ink-soft);
+  background: var(--sots-extras-cream);
+  color: var(--sots-extras-text);
+}
+
+.sots-extras.sots-rules .sots-rules-sheets ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sots-extras.sots-rules .sots-rules-sheets button {
+  width: auto;
 }

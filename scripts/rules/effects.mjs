@@ -19,7 +19,7 @@ import { blindStatus } from "./blind.mjs";
 import { bareName, changesOf, costOf, fixedId, LEAST, NOW, onAbility, onFoe, onPerson, readyMade, spiritSide } from "./effect-math.mjs";
 import { rulesValues } from "./rules.mjs";
 import { seesFoe } from "./sees.mjs";
-import { getTable, RULES_SETTING, seedTable } from "./table-store.mjs";
+import { getTable, onRules, seedTable } from "./table-store.mjs";
 import { columnsOf } from "./table-schema.mjs";
 import { change, tell } from "./undo.mjs";
 import table from "./tables/effects.mjs";
@@ -368,7 +368,7 @@ export function registerEffects() {
     };
   });
   Hooks.once("setup", listStatuses);
-  Hooks.on("updateSetting", (/** @type {any} */ setting) => setting.key === `${MODULE_ID}.${RULES_SETTING}` && listStatuses());
+  onRules(listStatuses);
   Hooks.on("updateCombat", (/** @type {any} */ combat, /** @type {any} */ changed) => {
     if (changed.round > 1 && changed.round > (combat.previous?.round ?? 0)) void over(["attack", "round"], combat).then(() => comeUp(combat));
   });

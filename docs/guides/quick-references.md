@@ -1,7 +1,7 @@
 # Quick references
 
-Small windows that show the tables your world holds, for you and your players,
-beside whatever else is open.
+Small windows that show the tables your world holds, for you and your players.
+Each is a Foundry rollable table, filled by an import or by hand.
 
 ## Open a reference
 
@@ -12,16 +12,20 @@ Foundry shows its scene controls while a scene is open.
 
    ![](shots/quick-reference.png)
 
-*A reference showing three rows typed by hand.*
+## Change a reference
 
-A reference follows its table: when the GM changes a row, every open window
-changes too.
+1. Press **Edit**. Press **Add a row**. Type `8` under **Difficulty**. Type `Example` under **Name**. Press **Edit**.
 
-A reference that says **Nothing here yet** has no rows in this world. Import
-them, or [type them in](rules-values.md#type-in-a-table).
+## Ask for a test
+
+1. Press **4**. Pick **Athletics** under **Ability**.
+
+   ![](shots/ask-for-a-test.png)
+2. Press **Ask**.
+
+Everyone with a rank is picked; press a portrait to leave one out. The card has
+a button for each hero, and says who passed.
 
 ## Close a reference
-
-The tool that opened a reference also closes it.
 
 1. Press the **Difficulty quick reference** tool.

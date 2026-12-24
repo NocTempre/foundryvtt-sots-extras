@@ -8,9 +8,9 @@
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { RULES } from "./schema.mjs";
 import { changesOf, pageIn, saidBy } from "./sources.mjs";
-import { columnsOf } from "./table-schema.mjs";
-import { allegianceChoices } from "../adventure/allegiances.mjs";
-import { getTable, mergeTables, rowsOf, RULES_SETTING, storedRules, TABLES } from "./table-store.mjs";
+import { isDoc, writeDocs } from "./table-docs.mjs";
+import { asRows, EDITS, gridOf, placeOf, wholeNumbers } from "./table-grid.mjs";
+import { getTable, mergeTables, rowsOf, RULES_SETTING, storedRules, storedTables, TABLES } from "./table-store.mjs";
 import { words } from "../text.mjs";
 
 export { RULES, RULES_SETTING };
@@ -60,8 +60,8 @@ export function needs(keys) {
 export async function setRules(values, tables = {}) {
   /** @type {Record<string, any>} */
   const next = { ...rulesValues(), ...rulesNames() };
-  const kept = mergeTables(tables);
-  if (Object.keys(kept).length) next.tables = kept;
+  const { setting, docs } = mergeTables(tables);
+  if (Object.keys(setting).length) next.tables = setting;
   for (const [k, v] of Object.entries(values)) {
     const rule = RULES.find((r) => r.key === k);
     if (!rule) continue;
@@ -69,6 +69,7 @@ export async function setRules(values, tables = {}) {
     if (ok) next[k] = rule.text ? String(v).trim() : /** @type {number} */ (v);
     else delete next[k];
   }
+  if (docs.length) await writeDocs(docs);
   await /** @type {any} */ (game.settings)?.set(MODULE_ID, RULES_SETTING, next);
 }
 
@@ -101,16 +102,19 @@ export async function setBookRules(id, said) {
   if (said) after[id] = { ...said, tables: Object.fromEntries(Object.entries(said.tables).map(([table, rows]) => [table, rowsOf(table, rows)])) };
   else delete after[id];
   const same = (/** @type {unknown} */ a, /** @type {unknown} */ b, /** @type {string} */ table) => foundry.utils.equals(rowsOf(table, a), rowsOf(table, b));
-  const { values, tables } = changesOf({ values: { ...rulesValues(), ...rulesNames() }, tables: storedRules().tables ?? {} }, before, after, (table) => Boolean(TABLES[table]?.fixed), same);
+  const { values, tables } = changesOf({ values: { ...rulesValues(), ...rulesNames() }, tables: storedTables() }, before, after, (table) => Boolean(TABLES[table]?.fixed), same);
   await setRules(values, tables);
   await /** @type {any} */ (game.settings)?.set(MODULE_ID, BOOKS_SETTING, after);
 }
 
+/** The tables this form holds: one a quick reference shows is edited on its own sheet. */
+const HERE = Object.keys(TABLES).filter((id) => !isDoc(TABLES[id]));
+
 /** What the imported books say together of the values and tables. */
-const bookWord = () => saidBy(bookRules(), (table) => Boolean(TABLES[table]?.fixed));
+export const bookWord = () => saidBy(bookRules(), (table) => Boolean(TABLES[table]?.fixed));
 
 /** Whether a table's rows are the same once read by its columns. */
-const sameRows = (/** @type {string} */ id, /** @type {unknown} */ a, /** @type {unknown} */ b) => foundry.utils.equals(rowsOf(id, a), rowsOf(id, b));
+export const sameRows = (/** @type {string} */ id, /** @type {unknown} */ a, /** @type {unknown} */ b) => foundry.utils.equals(rowsOf(id, a), rowsOf(id, b));
 
 /**
  * The rules values and tables that differ from what the imported books say,
@@ -120,7 +124,7 @@ const sameRows = (/** @type {string} */ id, /** @type {unknown} */ a, /** @type 
 export function changedRules() {
   const said = bookWord();
   const now = /** @type {Record<string, unknown>} */ ({ ...rulesValues(), ...rulesNames() });
-  const tables = storedRules().tables ?? {};
+  const tables = storedTables();
   return [
     ...RULES.filter(({ key }) => key in said.values && now[key] !== said.values[key]).map(({ key }) => ({ key, label: labelOf(key, tables), now: now[key], book: said.values[key], take: () => setRules({ [key]: said.values[key] ?? null }) })),
     ...Object.keys(said.tables).filter((id) => id in TABLES && !sameRows(id, tables[id], said.tables[id])).map((id) => ({ key: `tables.${id}`, label: t(`Table.${id}.Title`), now: rowsOf(id, tables[id]), book: rowsOf(id, said.tables[id]), take: () => setTable(id, said.tables[id] ?? null) })),
@@ -128,7 +132,7 @@ export function changedRules() {
 }
 
 /** What a value does, as the form names it. */
-export const ruleName = (/** @type {string} */ key) => labelOf(key, storedRules().tables ?? {});
+export const ruleName = (/** @type {string} */ key) => labelOf(key, storedTables());
 
 /**
  * What a value does, with the book's own terms for the bands once a table
@@ -148,17 +152,6 @@ function labelOf(key, tables) {
  * @param {string} key a rules key or a table's id
  */
 export const pageOf = (key) => pageIn(bookRules(), key) || (RULES.find((r) => r.key === key)?.page ?? TABLES[key]?.page ?? "");
-
-/**
- * A form's typed cells back as rows: the form names a cell
- * `tables.<id>.<row>.<key>`, and a list entry's `.<key>.<entry>.<item key>`.
- * @param {unknown} branch an expanded form branch: an object keyed by place
- * @returns {any[]}
- */
-const asRows = (branch) =>
-  Object.entries(branch && typeof branch === "object" ? branch : {})
-    .sort(([a], [b]) => Number(a) - Number(b))
-    .map(([, row]) => (row && typeof row === "object" ? Object.fromEntries(Object.entries(row).map(([k, v]) => [k, v && typeof v === "object" && !Array.isArray(v) ? asRows(v) : v === "" ? null : v])) : row));
 
 /**
  * A table's rows by name, for a value that is one of them; one picked that the table no longer names is still shown.
@@ -186,10 +179,11 @@ export class RulesApp extends HandlebarsApplicationMixin(ApplicationV2) {
     form: { handler: RulesApp.#onSubmit },
     actions: {
       useBook: RulesApp.#onUseBook,
-      addRow: RulesApp.#onAddRow,
-      removeRow: RulesApp.#onRemoveRow,
-      addEntry: RulesApp.#onAddEntry,
-      removeEntry: RulesApp.#onRemoveEntry,
+      addRow: RulesApp.#onEdit,
+      removeRow: RulesApp.#onEdit,
+      addEntry: RulesApp.#onEdit,
+      removeEntry: RulesApp.#onEdit,
+      openTable: RulesApp.#onOpenTable,
     },
   });
 
@@ -200,65 +194,35 @@ export class RulesApp extends HandlebarsApplicationMixin(ApplicationV2) {
   #capture() {
     const form = /** @type {HTMLFormElement|null} */ (this.element instanceof HTMLFormElement ? this.element : null);
     if (!form) {
-      this.#draft ??= { values: { ...rulesValues(), ...rulesNames() }, tables: Object.fromEntries(Object.keys(TABLES).map((id) => [id, getTable(id)])) };
+      this.#draft ??= { values: { ...rulesValues(), ...rulesNames() }, tables: Object.fromEntries(HERE.map((id) => [id, getTable(id)])) };
       return this.#draft;
     }
     const object = /** @type {any} */ (foundry.utils.expandObject(new foundry.applications.ux.FormDataExtended(form).object));
     const { tables = {}, ...values } = object;
-    this.#draft = { values, tables: Object.fromEntries(Object.keys(TABLES).map((id) => [id, asRows(tables[id])])) };
+    this.#draft = { values, tables: Object.fromEntries(HERE.map((id) => [id, asRows(tables[id])])) };
     return this.#draft;
   }
 
   /**
    * Changes the draft's rows of the table a button names, then shows them.
+   * @this {RulesApp}
+   * @param {PointerEvent} _e
    * @param {HTMLElement} target
-   * @param {(rows: any[], row: number, key: string, entry: number) => void} change
    */
-  #edit(target, change) {
+  static #onEdit(_e, target) {
     const draft = this.#capture();
-    const id = String(target.dataset.table);
-    const rows = (draft.tables[id] ??= []);
-    change(rows, Number(target.dataset.row), String(target.dataset.key), Number(target.dataset.entry));
+    EDITS[/** @type {keyof typeof EDITS} */ (target.dataset.action)]((draft.tables[String(target.dataset.table)] ??= []), placeOf(target));
     void this.render();
   }
 
   /**
-   * @this {RulesApp}
+   * Opens a table a quick reference shows, which has its own sheet to edit it on.
    * @param {PointerEvent} _e
    * @param {HTMLElement} target
    */
-  static #onAddRow(_e, target) {
-    this.#edit(target, (rows) => void rows.push({}));
-  }
-
-  /**
-   * @this {RulesApp}
-   * @param {PointerEvent} _e
-   * @param {HTMLElement} target
-   */
-  static #onRemoveRow(_e, target) {
-    this.#edit(target, (rows, row) => void rows.splice(row, 1));
-  }
-
-  /**
-   * @this {RulesApp}
-   * @param {PointerEvent} _e
-   * @param {HTMLElement} target
-   */
-  static #onAddEntry(_e, target) {
-    this.#edit(target, (rows, row, key) => {
-      const r = (rows[row] ??= {});
-      r[key] = [...(Array.isArray(r[key]) ? r[key] : []), {}];
-    });
-  }
-
-  /**
-   * @this {RulesApp}
-   * @param {PointerEvent} _e
-   * @param {HTMLElement} target
-   */
-  static #onRemoveEntry(_e, target) {
-    this.#edit(target, (rows, row, key, entry) => void rows[row]?.[key]?.splice(entry, 1));
+  static async #onOpenTable(_e, target) {
+    const { openTable } = await import("./references.mjs");
+    await openTable(String(target.dataset.table));
   }
 
   /**
@@ -287,19 +251,19 @@ export class RulesApp extends HandlebarsApplicationMixin(ApplicationV2) {
     /** @type {Record<string, any[]>} */
     const groups = {};
     const said = bookWord();
+    const all = { ...storedTables(), ...draft.tables };
     const gm = Boolean(game.user?.isGM);
     // what the GM builds and runs foes by is the GM's to read
     const shown = RULES.filter((r) => gm || r.group !== "foes");
     for (const r of shown) {
       const value = values[r.key] ?? "";
       const book = said.values[r.key];
-      (groups[r.group] ??= []).push({ key: r.key, page: pageOf(r.key), text: Boolean(r.text), picks: r.row ? rowPicks(draft.tables[r.row], String(value)) : null, label: labelOf(r.key, draft.tables), value, book: book !== undefined && String(book) !== String(value) ? t("BookSays", { value: String(book) }) : "" });
+      (groups[r.group] ??= []).push({ key: r.key, page: pageOf(r.key), text: Boolean(r.text), picks: r.row ? rowPicks(all[r.row], String(value)) : null, label: labelOf(r.key, all), value, book: book !== undefined && String(book) !== String(value) ? t("BookSays", { value: String(book) }) : "" });
     }
     const off = Object.values(groups).flat().filter((r) => r.value === "").map(({ key, label }) => ({ key, label }));
-    const tables = tablesContext(draft.tables)
-      .filter(({ id }) => gm || !TABLES[id]?.reference?.gm)
-      .map((x) => ({ ...x, changed: Boolean(said.tables[x.id]) && !sameRows(x.id, draft.tables[x.id], said.tables[x.id]) }));
-    return Object.assign(context, { gm, off, offSays: t("Off", { n: off.length }), groups: Object.entries(groups).map(([g, rows]) => ({ title: t(`Group.${g}`), rows })), tables });
+    const tables = HERE.map((id) => ({ ...gridOf(/** @type {import("./table-store.mjs").TableSpec} */ (TABLES[id]), draft.tables[id] ?? [], pageOf(id)), changed: Boolean(said.tables[id]) && !sameRows(id, draft.tables[id], said.tables[id]) }));
+    const sheets = gm ? Object.keys(TABLES).filter((id) => isDoc(TABLES[id])).map((id) => ({ id, title: t(`Table.${id}.Title`), changed: Boolean(said.tables[id]) && !sameRows(id, all[id], said.tables[id]) })) : [];
+    return Object.assign(context, { gm, off, offSays: t("Off", { n: off.length }), groups: Object.entries(groups).map(([g, rows]) => ({ title: t(`Group.${g}`), rows })), tables, sheets });
   }
 
   /** @override */
@@ -318,13 +282,7 @@ export class RulesApp extends HandlebarsApplicationMixin(ApplicationV2) {
    */
   static async #onSubmit(_event, form, data) {
     if (!game.user?.isGM) return;
-    // a part of a number is refused, never cut down to a whole one in silence
-    const part = [.../** @type {NodeListOf<HTMLInputElement>} */ (form.querySelectorAll("input[type=number][step='1']"))].find((i) => i.validity.badInput || (i.value !== "" && !Number.isInteger(Number(i.value))));
-    if (part) {
-      ui.notifications?.warn(t("Whole", { label: part.labels?.[0]?.textContent ?? part.getAttribute("aria-label") ?? part.name }), { console: false });
-      part.focus();
-      return;
-    }
+    if (!wholeNumbers(form)) return;
     /** @type {Record<string, number|string|null>} */
     const values = {};
     for (const { key, text } of RULES) {
@@ -332,73 +290,14 @@ export class RulesApp extends HandlebarsApplicationMixin(ApplicationV2) {
       values[key] = raw === "" ? null : text ? raw : Number(raw);
     }
     const tables = /** @type {any} */ (foundry.utils.expandObject(data.object)).tables ?? {};
-    await setRules(values, Object.fromEntries(Object.keys(TABLES).map((id) => [id, asRows(tables[id])])));
+    await setRules(values, Object.fromEntries(HERE.map((id) => [id, asRows(tables[id])])));
     await this.close();
   }
 }
 
-/**
- * One cell as the grid shows it.
- * @param {import("./table-schema.mjs").Column} column
- * @param {unknown} value
- * @param {string} name the form name
- * @param {string} label
- */
-const cellOf = (column, value, name, label) => ({
-  name,
-  label,
-  value: value ?? "",
-  number: column.type === "integer" || column.type === "number",
-  text: column.type === "text",
-  step: column.type === "integer" ? 1 : "any",
-  boolean: column.type === "boolean",
-  color: column.type === "color",
-  choices: column.type === "choice" ? (column.choices ?? []).map((c) => ({ value: c, label: t(`Choice.${c}`), selected: c === value })) : column.type === "link" ? allegianceChoices().map((a) => ({ value: a.uuid, label: a.name, selected: a.uuid === value })) : null,
-});
-
-/**
- * The grid of each table: its columns' labels and every row's cells; a list
- * cell holds its entries, each a line of item cells.
- * @param {Record<string, any[]>} drafts
- */
-function tablesContext(drafts) {
-  return Object.values(TABLES).map((table) => {
-    const columns = columnsOf(table);
-    const label = (/** @type {string} */ key) => t(`Table.${table.id}.${key}`);
-    return {
-      id: table.id,
-      title: t(`Table.${table.id}.Title`),
-      page: pageOf(table.id),
-      heads: columns.map((c) => label(c.type === "list" ? `${c.key}.Title` : c.key)),
-      // a fixed table's rows each mean something of their own: named, never added or removed
-      fixed: Boolean(table.fixed),
-      rows: (table.fixed ? Array.from({ length: table.fixed }, (_, r) => drafts[table.id]?.[r] ?? {}) : (drafts[table.id] ?? [])).map((row, r) => ({
-        r,
-        table: table.id,
-        head: table.fixed ? label(`Row${r}`) : "",
-        cells: columns.map((c) => {
-          const name = `tables.${table.id}.${r}.${c.key}`;
-          if (table.none?.[c.key]?.includes(r)) return { none: true };
-          if (c.type !== "list") return cellOf(c, row?.[c.key], name, label(c.key));
-          const entries = Array.isArray(row?.[c.key]) ? row[c.key] : [];
-          return {
-            list: true,
-            table: table.id,
-            row: r,
-            key: c.key,
-            // a list column's own label sits beside its item columns' labels
-            label: label(`${c.key}.Title`),
-            entries: entries.map((/** @type {any} */ e, /** @type {number} */ n) => ({ n, table: table.id, row: r, key: c.key, cells: (c.items ?? []).map((i) => cellOf(i, e?.[i.key], `${name}.${n}.${i.key}`, label(`${c.key}.${i.key}`))) })),
-          };
-        }),
-      })),
-    };
-  });
-}
-
 export function registerRules() {
   Hooks.once("init", () => {
-    void foundry.applications.handlebars.loadTemplates({ sotsTableCell: `modules/${MODULE_ID}/templates/table-cell.hbs` });
+    void foundry.applications.handlebars.loadTemplates({ sotsTableCell: `modules/${MODULE_ID}/templates/table-cell.hbs`, sotsTableGrid: `modules/${MODULE_ID}/templates/table-grid.hbs` });
     game.settings?.register(MODULE_ID, RULES_SETTING, /** @type {any} */ ({ scope: "world", config: false, type: Object, default: {} }));
     game.settings?.register(MODULE_ID, BOOKS_SETTING, /** @type {any} */ ({ scope: "world", config: false, type: Object, default: {} }));
     game.settings?.registerMenu(MODULE_ID, "rules", {

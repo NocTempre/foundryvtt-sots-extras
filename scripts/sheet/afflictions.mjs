@@ -13,6 +13,9 @@ import { trimmed } from "../text.mjs";
 /** The categories that can ail a hero. */
 const AILS = new Set(["disease", "curse", "poison"]);
 
+/** Those that get worse stage by stage: a disease by its test, a curse as the GM says. */
+const STAGED = new Set(["disease", "curse"]);
+
 const flag = (/** @type {any} */ item, /** @type {string} */ key) => item?.flags?.[MODULE_ID]?.[key];
 
 /** Whether an item ails its hero: a disease or a curse always, a poison once it is taken. */
@@ -50,7 +53,7 @@ export const atStage = (said, stage) => whole(trimmed(said).split(",")[stage - 1
 export function affliction(item) {
   const fields = item.system?.fields ?? {};
   const kind = String(item.system?.categoryId ?? "");
-  const stages = kind === "disease" ? ["stage1", "stage2", "stage3", "stage4", "stage5"].map((f) => trimmed(fields[f])) : [];
+  const stages = STAGED.has(kind) ? ["stage1", "stage2", "stage3", "stage4", "stage5"].map((f) => trimmed(fields[f])) : [];
   while (stages.length && !stages.at(-1)) stages.pop();
   const stage = Math.max(0, Math.min(stages.length, int(flag(item, "stage"))));
   const settled = kind === "poison" ? trimmed(flag(item, "effect")) : "";
@@ -67,6 +70,8 @@ export function affliction(item) {
     power: kind === "curse" ? whole(fields.power) : 0,
     stages: stages.length,
     stage,
+    /** whether passing its test only keeps it from getting worse */
+    holds: kind === "disease" && fields.holds === true,
     stageText: stage ? stages[stage - 1] : "",
     effect,
     antidotes: kind === "poison" ? whole(fields.antidotes) : 0,
@@ -89,18 +94,19 @@ export function affliction(item) {
 
 /**
  * What the test to resist does, as the flags it changes: a disease a stage
- * better or worse, within the stages it has; a poison its minor effect when
+ * better or worse, within the stages it has, and never better where a passed
+ * test only holds it; a poison its minor effect when
  * resisted and its severe one when not. Null for nothing: no such words on the
  * item, or no stage left to go to.
  * @param {ReturnType<typeof affliction>} ail
  * @param {boolean} passed
  * @returns {{stage: number}|{effect: "minor"|"severe"}|null}
  */
-export function resisted({ kind, stage, stages, effect, lines }, passed) {
+export function resisted({ kind, stage, stages, holds, effect, lines }, passed) {
   if (kind === "poison") {
     const takes = passed ? "minor" : "severe";
     return !effect && lines.some((l) => l.field === takes) ? { effect: takes } : null;
   }
-  const next = Math.max(0, Math.min(stages, stage + (passed ? -1 : 1)));
+  const next = Math.max(0, Math.min(stages, stage + (passed ? -Number(!holds) : 1)));
   return kind === "disease" && next !== stage ? { stage: next } : null;
 }

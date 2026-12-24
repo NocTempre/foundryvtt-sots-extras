@@ -1,5 +1,5 @@
 /**
- * The party's sanctum, an online article's optional rule: a place of their own
+ * The party's sanctums, an online article's optional rule: places of their own
  * whose shared abilities whoever is in it may use beside theirs. The Party
  * actor keeps it (sanctum-math.mjs), its tab on the Party sheet shapes it, and
  * the boards that spend points ask here what it adds. Every change is made by
@@ -18,11 +18,13 @@ import { esc, listOf, words } from "../text.mjs";
 import { int, whole } from "../numbers.mjs";
 import { optionOn } from "./options.mjs";
 import { rulesValues } from "./rules.mjs";
-import { claimed, earned, moved, putIn, putSoFar, renewed, sanctumFrom, sanctumRules, stepped, weigh, without } from "./sanctum-math.mjs";
+import { claimed, earned, givenUp, holdFrom, holdWith, putIn, putSoFar, renewed, reordered, sanctumIn, sanctumRules, stepped, takenOut, weigh, without } from "./sanctum-math.mjs";
 import { getTable, paletteColor } from "./table-store.mjs";
 import { change, rowChange, tell } from "./undo.mjs";
 
 /** @typedef {import("./sanctum-math.mjs").Entry} Entry */
+/** @typedef {import("./sanctum-math.mjs").Hold} Hold */
+/** @typedef {import("./sanctum-math.mjs").Sanctum} Sanctum */
 /** @typedef {import("./undo.mjs").Change} Change */
 
 const t = words("Sanctum");
@@ -30,8 +32,11 @@ const SANCTUM = "sanctum";
 const AT = `flags.${MODULE_ID}.${SANCTUM}`;
 const ABILITIES = `${AT}.abilities`;
 
-/** The sanctum of a Party; null while the rule is off or it has none. */
-export const sanctumOf = (/** @type {any} */ party = partyActor()) => (optionOn("sanctum") ? sanctumFrom(party?.getFlag(MODULE_ID, SANCTUM)) : null);
+/** All a Party holds, its sanctums in their order; none while the rule is off. */
+export const holdOf = (/** @type {any} */ party = partyActor()) => holdFrom(optionOn("sanctum") ? party?.getFlag(MODULE_ID, SANCTUM) : null);
+
+/** One sanctum of a Party, the first unless told another; null while the rule is off or it has none. */
+export const sanctumOf = (/** @type {any} */ party = partyActor(), id = "") => sanctumIn(holdOf(party), id);
 
 /** The numbers of the rule. */
 export const rulesNow = () => sanctumRules(rulesValues());
@@ -39,10 +44,11 @@ export const rulesNow = () => sanctumRules(rulesValues());
 /** What an ability goes by in a sanctum: its key, or its name where it has none. */
 export const sanctumKey = (/** @type {any} */ item) => abilityKey(item, MODULE_ID) || `name:${String(item.name).trim().toLowerCase()}`;
 
-/** The abilities an actor has at hand by being in the sanctum. */
+/** The sanctum an actor is in. */
 const at = (/** @type {any} */ actor) => {
-  const s = sanctumOf();
-  return s && actor?.id && s.here.includes(String(actor.id)) ? s : null;
+  const hold = holdOf();
+  const site = actor?.id ? hold.sites.find((x) => x.here.includes(String(actor.id))) : null;
+  return site ? sanctumIn(hold, site.id) : null;
 };
 
 /** The colour of an entry's points. */
@@ -140,7 +146,7 @@ export const hallNote = (/** @type {any} */ item) => {
 export const hallChange = (/** @type {any} */ party, /** @type {Pick<Hall, "entry"|"n">} */ hall, /** @type {number} */ n) => rowChange(party, ABILITIES, hall.entry, "pool", { was: hall.n, now: hall.n - n });
 
 /** Whether a change an Undo is to take back is points of the sanctum that plays. */
-export const isHallChange = (/** @type {any} */ c) => c?.path === ABILITIES && c.field === "pool" && c.uuid === partyActor()?.uuid && Boolean(sanctumOf()?.abilities.some((e) => e.id === c.row));
+export const isHallChange = (/** @type {any} */ c) => c?.path === ABILITIES && c.field === "pool" && c.uuid === partyActor()?.uuid && holdOf().abilities.some((e) => e.id === c.row);
 
 /** What a hero's Lifestyle costs: the level led, or what was paid for a life of their own. */
 function lifeCost(/** @type {any} */ actor) {
@@ -161,15 +167,29 @@ export const gain = (/** @type {any[]} */ heroes = partyHeroes()) => earned(hero
 
 /** The Party's changes for points given at an adventure's end. */
 export const givePoints = (/** @type {number} */ n) => {
-  const s = sanctumOf();
-  return s ? change(partyActor(), { [`${AT}.points`]: s.points + n }) : [];
+  const hold = holdOf();
+  return hold.sites.length ? change(partyActor(), { [`${AT}.points`]: hold.points + n }) : [];
 };
 
 /** The Party's changes for a new adventure. */
 export const renewHall = () => {
-  const s = sanctumOf();
-  return s ? change(partyActor(), { [ABILITIES]: renewed(s) }) : [];
+  const hold = holdOf();
+  return hold.sites.length ? change(partyActor(), { [ABILITIES]: renewed(hold) }) : [];
 };
+
+/** The names of the party's sanctums. */
+export const sanctumNames = () => holdOf().sites.map((s) => s.name);
+
+/**
+ * What the rule says of claiming another sanctum, and of the points that would come back.
+ * @param {number} count the sanctums there would be
+ * @param {number} back the points a sanctum gives back
+ */
+export function claimLimits(count, back) {
+  const { most, wealth } = rulesNow();
+  const { rich } = gain();
+  return { count, most, rich, many: most > 0 && count > most, poor: back > 0 && wealth > 0 && !rich.length };
+}
 
 /** Asks the GM's client for a change to the sanctum. */
 export const askSanctum = (/** @type {any} */ party, /** @type {string} */ act, /** @type {Record<string, unknown>} */ data = {}) => relay(SANCTUM, { ...data, act, party: party.uuid });
@@ -197,56 +217,92 @@ async function pay(party, n) {
 
 /** @typedef {{party: any, data: any, isGM: boolean}} Ask */
 
+const outOf = (/** @type {any} */ said) => ({ ranks: /** @type {Record<string, number>} */ (said?.ranks ?? {}), places: [said?.places ?? []].flat().map(String) });
+
+/**
+ * What a claim leaves of the sanctum it is made from: nothing where the party moves out of it, else all but what is taken out.
+ * @param {Hold} hold
+ * @param {Sanctum|null} old
+ * @param {any} data
+ * @returns {{hold: Hold, back: number}}
+ */
+function leaving(hold, old, data) {
+  if (!old) return { hold, back: 0 };
+  if (!data.keep) return { hold: givenUp(hold, old), back: putSoFar(old) };
+  const { back, sanctum } = takenOut(old, outOf(data.out));
+  return { hold: holdWith(hold, sanctum), back };
+}
+
+/** Which words say that a sanctum was claimed. */
+const claimSaid = (/** @type {boolean} */ moved, /** @type {boolean} */ more) => {
+  if (moved) return "Moved";
+  return more ? "ClaimedToo" : "Claimed";
+};
+
 /** @type {Record<string, (ask: Ask) => Promise<unknown>|unknown>} what whoever owns the party may do, on the GM's client */
 const ACTS = {
-  /** A first sanctum, or a new one in place of the old. */
-  async claim({ party, data }) {
-    const old = sanctumOf(party);
-    const name = String(data.name ?? "").trim();
-    if (!name) return;
+  /** A first sanctum, a new one in place of an old, or one beside it. */
+  async claim({ party, data, isGM }) {
+    const was = holdOf(party);
+    const old = sanctumIn(was, String(data.id ?? ""));
+    const [name, made] = [String(data.name ?? "").trim(), String(data.made ?? "")];
+    if (!name || !made || was.sites.some((s) => s.id === made)) return;
+    const { hold, back } = leaving(was, old, data);
+    const { many, poor } = claimLimits(hold.sites.length + 1, back);
+    // the limits are the rules' for the players, and the GM's to pass
+    if (!isGM && (many || poor)) return;
     const paid = await pay(party, whole(data.wealth));
     if (!paid) return;
-    const back = old ? putSoFar(old) : 0;
-    const made = await change(party, { [AT]: old ? moved(old, name) : claimed(name) });
-    await say(party, old ? "Moved" : "Claimed", { party: party.name, name, n: back, wealth: whole(data.wealth) }, [...paid, ...made]);
+    const changes = await change(party, { [AT]: claimed(hold, made, name, old?.guests) });
+    await say(party, claimSaid(Boolean(old && !data.keep), Boolean(old)), { party: party.name, name, n: back, wealth: whole(data.wealth) }, [...paid, ...changes]);
+  },
+  /** One of several given up, its points back. */
+  async giveUp({ party, data, isGM }) {
+    const hold = holdOf(party);
+    const s = hold.sites.some((x) => x.id === data.id) ? sanctumIn(hold, String(data.id)) : null;
+    if (!s || (!isGM && claimLimits(0, putSoFar(s)).poor)) return;
+    await say(party, "GivenUp", { party: party.name, name: s.name, n: putSoFar(s) }, await change(party, { [AT]: givenUp(hold, s) }));
   },
   async put({ party, data, isGM }) {
-    const s = sanctumOf(party);
+    const hold = holdOf(party);
+    const s = sanctumIn(hold, String(data.id ?? ""));
     const kind = ["investigative", "ally"].includes(data.kind) ? data.kind : "general";
     const put = { key: String(data.key), name: String(data.name), kind, uuid: String(data.uuid ?? ""), ranks: Math.max(1, int(data.ranks)), place: String(data.place ?? ""), person: Boolean(data.person), sphere: String(data.sphere ?? "") };
     if (!s) return;
     const w = weigh(s, put, rulesNow());
-    // the limits are the rules' for the players, and the GM's to pass
     if (!isGM && (w.over || w.fast || w.short)) return;
     const next = putIn(s, put, rulesNow(), () => foundry.utils.randomID());
-    const changes = await change(party, { [`${AT}.points`]: next.points, [`${AT}.free`]: next.free, [ABILITIES]: next.abilities });
+    const changes = await change(party, { [`${AT}.points`]: next.points, [`${AT}.free`]: next.free, [ABILITIES]: holdWith(hold, next).abilities });
     const kept = put.person ? "PutPerson" : "PutRoom";
     await say(party, kind === "general" ? "PutGeneral" : kept, { ability: put.name, rank: w.to, place: put.place, n: s.points - next.points, name: s.name }, changes);
   },
   async drop({ party, data }) {
-    const s = sanctumOf(party);
-    const e = s?.abilities.find((x) => x.places.some((p) => p.id === data.place));
+    const hold = holdOf(party);
+    const e = hold.abilities.find((x) => x.places.some((p) => p.id === data.place));
+    const s = e ? sanctumIn(hold, e.at) : null;
     if (!s || !e) return;
     const name = e.places.find((p) => p.id === data.place)?.name ?? "";
-    await say(party, "Lost", { name, ability: e.name }, await change(party, { [ABILITIES]: without(s, String(data.place)).abilities }));
+    await say(party, "Lost", { sanctum: s.name, name, ability: e.name }, await change(party, { [ABILITIES]: holdWith(hold, without(s, String(data.place))).abilities }));
   },
   /** A point of one ability spent from the tab, which the chat says, or put back by hand. */
   async step({ party, data }) {
-    const s = sanctumOf(party);
-    const to = s ? stepped(s, String(data.entry), data.by > 0 ? 1 : -1) : null;
-    if (!s || !to) return;
+    const hold = holdOf(party);
+    const e = hold.abilities.find((x) => x.id === data.entry);
+    const to = stepped(hold, String(data.entry), data.by > 0 ? 1 : -1);
+    if (!e || !to) return;
     await party.update({ [ABILITIES]: to.abilities });
     if (to.now > to.was) return;
-    const e = /** @type {Entry} */ (s.abilities.find((x) => x.id === data.entry));
-    await tell(party, `<p>${esc(t("Spent", { ability: e.name, name: s.name }))}</p>`, { changes: [rowChange(party, ABILITIES, e.id, "pool", to)], told: { blank: true } });
+    await tell(party, `<p>${esc(t("Spent", { ability: e.name, name: sanctumIn(hold, e.at)?.name ?? "" }))}</p>`, { changes: [rowChange(party, ABILITIES, e.id, "pool", to)], told: { blank: true } });
   },
-  /** The name, the floor plan, who is in it, and for the GM its points. */
+  /** The name, the floor plan, who is in it, and for the GM the party's points. */
   set({ party, data, isGM }) {
-    const s = sanctumOf(party);
+    const hold = holdOf(party);
+    const s = sanctumIn(hold, String(data.id ?? ""));
     const may = ["name", "scene", "here", "guests", ...(isGM ? ["points"] : [])];
-    const next = sanctumFrom({ ...s, ...Object.fromEntries(Object.entries(data.set ?? {}).filter(([k]) => may.includes(k))) });
-    return s && next ? party.update({ [AT]: next }) : undefined;
+    return s ? party.update({ [AT]: holdFrom(holdWith(hold, { ...s, ...Object.fromEntries(Object.entries(data.set ?? {}).filter(([k]) => may.includes(k))) })) }) : undefined;
   },
+  /** Their order, as the tab shows them. */
+  sort: ({ party, data }) => party.update({ [`${AT}.sites`]: reordered(holdOf(party), String(data.id), String(data.onto)).sites }),
 };
 
 /** Lets the GM's client make the changes the others ask for. */
@@ -259,8 +315,7 @@ export function registerSanctum() {
       const actor = /** @type {any} */ (foundry.utils.fromUuidSync(String(data.actor ?? ""), { strict: false }));
       if (!actor?.testUserPermission(user, "OWNER") || !at(actor)) return undefined;
       return inTurn(party, async () => {
-        const s = sanctumOf(party);
-        const to = s ? stepped(s, String(data.entry), -whole(data.n)) : null;
+        const to = stepped(holdOf(party), String(data.entry), -whole(data.n));
         if (to) await party.update({ [ABILITIES]: to.abilities });
       });
     }

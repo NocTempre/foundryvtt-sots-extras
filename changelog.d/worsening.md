@@ -1,0 +1,1 @@
+- A curse can get worse stage by stage, which the GM moves on the hero sheet, and a disease can say that passing its test only keeps it from getting worse.

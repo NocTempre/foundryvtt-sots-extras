@@ -10,9 +10,9 @@
         {{#if power}}<span>{{localize "SOTS-EXTRAS.Sheet.Ails.Power" n=power}}</span>{{/if}}
         {{#if stages}}
         <span class="sots-ail-stage">
-          <button type="button" class="sots-step" data-action="stage" data-step="-1" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Ails.Better'}}"><i class="fa-solid fa-minus"></i></button>
+          {{#if steps}}<button type="button" class="sots-step" data-action="stage" data-step="-1" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Ails.Better'}}"><i class="fa-solid fa-minus"></i></button>{{/if}}
           <span>{{localize "SOTS-EXTRAS.Sheet.Ails.Stage" n=stage most=stages}}</span>
-          <button type="button" class="sots-step" data-action="stage" data-step="1" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Ails.Worse'}}"><i class="fa-solid fa-plus"></i></button>
+          {{#if steps}}<button type="button" class="sots-step" data-action="stage" data-step="1" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Ails.Worse'}}"><i class="fa-solid fa-plus"></i></button>{{/if}}
         </span>
         {{/if}}
         {{#if resist}}<button type="button" class="sots-tag" data-action="resist" data-board data-track="{{resist.track}}" data-difficulty="{{resist.difficulty}}">{{resistLabel}}</button>{{/if}}
@@ -23,6 +23,7 @@
       </div>
       {{#if stageText}}<p>{{stageText}}</p>{{/if}}
       {{#each lines}}<p><strong>{{label}}:</strong> {{text}}</p>{{/each}}
+      {{#if holds}}<p><strong>{{localize "SOTS-EXTRAS.Sheet.Ails.Field.holds"}}:</strong> {{localize "SOTS-EXTRAS.Sheet.Ails.Holds"}}</p>{{/if}}
       <button type="button" class="sots-remove" data-action="removeGear" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Remove'}}"><i class="fa-solid fa-xmark"></i></button>
     </div>
     {{/each}}

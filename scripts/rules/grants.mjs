@@ -31,12 +31,12 @@ import { askResist } from "./diseases.mjs";
 import { endingAnew } from "./effects.mjs";
 import { namesOf } from "./names.mjs";
 import { rulesValues, setRules } from "./rules.mjs";
-import { gain, givePoints, renewHall, richLife, rulesNow, sanctumOf } from "./sanctum.mjs";
+import { gain, givePoints, renewHall, richLife, rulesNow, sanctumNames, sanctumOf } from "./sanctum.mjs";
 import { getTable, paletteColor } from "./table-store.mjs";
 import { change, changeItems, tell } from "./undo.mjs";
 import { wornOff } from "./wracks.mjs";
 import { usesOf } from "./worn.mjs";
-import { esc, words } from "../text.mjs";
+import { esc, listOf, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
 import { WIDTHS } from "../window-size.mjs";
 
@@ -560,7 +560,7 @@ async function give({ rows, heroes, reason = "", side = "", adventure = "" }) {
   const n = kept.filter((g) => g.kind === "tokens").reduce((sum, g) => sum + int(g.n) * reached.filter((a) => forHero(g, a)).length, 0);
   if (n) await changeRefresh((pool) => ({ value: pool.value + n }));
   const pool = refreshPool();
-  const whom = (/** @type {Grant} */ g) => (isHall(g) ? (sanctumOf()?.name ?? "") : shared(g) ? t("Shared") : g.all ? t("All") : reached.filter((a) => forHero(g, a)).map((a) => a.name).join(", "));
+  const whom = (/** @type {Grant} */ g) => (isHall(g) ? listOf(sanctumNames()) : shared(g) ? t("Shared") : g.all ? t("All") : reached.filter((a) => forHero(g, a)).map((a) => a.name).join(", "));
   const sayings = [
     ...kept.map((g) => t("Did.row", { what: wordsOf(g), who: whom(g) })),
   ];

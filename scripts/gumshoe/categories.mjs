@@ -34,6 +34,9 @@ const powers = () => ({
   wealth: number("Wealth given away that recharges it (one use, unless Uses says more)"),
 });
 
+/** What a disease or a curse does as it gets worse, a stage a field. */
+const stages = () => Object.fromEntries([1, 2, 3, 4, 5].map((n) => [`stage${n}`, text(`Stage ${n}`)]));
+
 /** What one of a poison's effects goes on doing (scripts/rules/harm.mjs). */
 const harms = (/** @type {string} */ key, /** @type {string} */ name) => ({
   [`${key}Harm`]: text(`${name}: Health lost each round (a number or dice)`),
@@ -52,15 +55,15 @@ export const CATEGORIES = {
   poison: { name: "Poison", fields: { cost: text("Cost"), onset: text("Onset"), test: text("Test"), minor: text("Minor"), severe: text("Severe"), ...harms("minor", "Minor"), ...harms("severe", "Severe"), severeWakes: number("Severe: Difficulty of a Morale test when it ends (0: none)"), antidotes: number("Antidotes to it at hand") } },
   disease: {
     name: "Disease",
-    fields: { difficulty: number("Difficulty"), resist: text("Resist"), stage1: text("Stage 1"), stage2: text("Stage 2"), stage3: text("Stage 3"), stage4: text("Stage 4"), stage5: text("Stage 5"), special: text("Special"),
-      moves: text("Moves a stage every (scene, day, adventure...)"), harder: number("Its harder Difficulty"), harderWhen: text("Harder when"),
+    fields: { difficulty: number("Difficulty"), resist: text("Resist"), ...stages(), special: text("Special"),
+      moves: text("Moves a stage every (scene, day, adventure...)"), harder: number("Its harder Difficulty"), harderWhen: text("Harder when"), holds: toggle("Never better by its test: passing only holds it"),
       caught: number("Difficulty not to catch it, by chance"), tainted: number("Difficulty not to catch it, when meant"),
       raises: text("Adds to tests, stage by stage (0, 2, 4)"), raisesOn: text("The ability those tests use"), raisesWhen: text("Those tests are to"),
       breath: text("Adds to tests without air, stage by stage"), dice: text("Dice lost as a scene starts, stage by stage"), diceOn: text("Those dice come off (Health or Morale; Health when blank)"),
       commands: text("Difficulty of its commands, stage by stage"), refuse: text("Morale lost to refuse one, stage by stage"),
     },
   },
-  curse: { name: "Curse", fields: { power: number("Power"), effect: text("Effect"), duration: text("Duration"), escape: text("Escape clause") } },
+  curse: { name: "Curse", fields: { power: number("Power"), effect: text("Effect"), ...stages(), duration: text("Duration"), escape: text("Escape clause") } },
   glyph: { name: "Glyph", fields: { trigger: text("Trigger"), effect: text("Effect"), power: number("Power"), attack: number("Sorcery result"), lasts: toggle("Outlasts the adventure") } },
   sphere: { name: "Sphere", fields: { health: toggle("Health"), morale: toggle("Morale") } },
 };

@@ -57,7 +57,7 @@ test("a sanctum has a floor plan, guests, Allegiances and Spheres, and its rooms
       const g = /** @type {any} */ (game);
       await g.scenes.get(id).activate();
       const party = g.actors.get(g.settings.get("sots-extras", "party"));
-      await party.setFlag("sots-extras", "sanctum", { name: "The Dry Cistern", points: 12, here: [here] });
+      await party.setFlag("sots-extras", "sanctum", { points: 12, sites: [{ id: "cistern", name: "The Dry Cistern", here: [here] }] });
       await party.sheet.render({ force: true });
     }, /** @type {const} */ ([made.scenes[0], ids[0]]));
     await gm.locator('.sots-party [data-action=tab][data-tab="sanctum"]').click();
@@ -69,7 +69,7 @@ test("a sanctum has a floor plan, guests, Allegiances and Spheres, and its rooms
     await tab.locator("[data-action=floorPlan]").click();
     await dialog.locator("[name=scene]").selectOption({ label: `${NAME} plan` });
     await ok.click();
-    await expect.poll(async () => (await flag()).scene).toBe(`Scene.${made.scenes[1]}`);
+    await expect.poll(async () => (await flag()).sites[0].scene).toBe(`Scene.${made.scenes[1]}`);
     await tab.locator("[data-action=floorPlan]").click();
     const viewed = () => gm.evaluate(() => /** @type {any} */ (game).scenes.viewed?.id);
     await expect.poll(viewed).toBe(made.scenes[1]);
@@ -131,7 +131,7 @@ test("a sanctum has a floor plan, guests, Allegiances and Spheres, and its rooms
     await gm.locator("#sots-extras-dashboard").screenshot({ path: info.outputPath("clue.png") });
     await gm.evaluate(() => {
       const g = /** @type {any} */ (game);
-      return g.actors.get(g.settings.get("sots-extras", "party")).setFlag("sots-extras", "sanctum", { here: [] });
+      return g.actors.get(g.settings.get("sots-extras", "party")).setFlag("sots-extras", "sanctum", { sites: [{ id: "cistern", name: "The Dry Cistern", here: [] }] });
     });
     await expect(found).not.toContainText(HEROES[0]);
   } finally {

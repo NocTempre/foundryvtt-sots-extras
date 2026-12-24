@@ -2,6 +2,7 @@
  * What ails a hero, on the Inventory tab: a disease with its stage and the
  * test that resists it, a poison once it is taken, and a Sphere dropped on the
  * sheet. The box is not there while nothing ails the hero. Invented names.
+ * A disease whose test only holds it, and a curse the GM alone moves by stages.
  */
 import fs from "node:fs";
 import { expect, test } from "./fixtures.mjs";
@@ -149,6 +150,35 @@ test("diseases and poisons stand in their own box, and a dropped Sphere joins th
     await roll("1");
     await expect(jam).toContainText("Minor: Hiccups.");
     await expect(jam).not.toContainText("Severe");
+    // passing the test of a disease that says so only holds it where it is
+    await gm.evaluate(async (id) => {
+      const actor = /** @type {any} */ (game).actors.get(id);
+      await actor.items.getName("The wheezes").update({ "system.fields.holds": true, "flags.sots-extras.stage": 1 });
+      await actor.createEmbeddedDocuments("Item", [{ name: "The hops", type: "equipment", system: { categoryId: "curse", fields: { power: 2, effect: "You hop.", stage1: "You hop higher.", stage2: "You never land.", escape: "Apologize to a frog." } } }]);
+    }, made.hero);
+    await expect(wheezes).toContainText("Passing its test: holds it at this stage");
+    await wheezes.locator("[data-action=resist]").click({ button: "right" });
+    await roll("1");
+    await expect(said.last()).toContainText("It gets no worse: still stage 1 of 2.");
+    await expect(wheezes).toContainText("Stage 1 of 2");
+    // a curse gets worse as the GM says, and its hero only reads where it stands
+    const hops = box.locator(".sots-ail", { hasText: "The hops" });
+    await expect(hops).toContainText("Stage 0 of 2");
+    await expect(hops.locator("[data-action=stage]")).toHaveCount(0);
+    await gm.evaluate(async (id) => {
+      const s = /** @type {any} */ (game).actors.get(id).sheet;
+      await s.render(true);
+      s.changeTab("inventory", "primary");
+    }, made.hero);
+    const theirs = gm.locator(".sots-hero:not(.sots-foe) .sots-ail", { hasText: "The hops" });
+    await theirs.locator("[data-action=stage][data-step='1']").click();
+    await expect(hops).toContainText("You hop higher.");
+    await theirs.locator("[data-action=stage][data-step='1']").click();
+    await expect(hops).toContainText("You never land.");
+    await theirs.locator("[data-action=stage][data-step='-1']").click();
+    await expect(hops).toContainText("Stage 1 of 2");
+    await gm.mouse.move(5, 5);
+    await gm.locator(".sots-hero:not(.sots-foe) [data-application-part=afflictions]").screenshot({ path: "test-results/phase2-small/affliction-curse.png" });
     // a Sphere dropped away from its list
     await player.evaluate(([id, uuid]) => {
       const el = /** @type {HTMLElement} */ (/** @type {any} */ (game).actors.get(id).sheet.element.querySelector("[data-application-part=gear]"));

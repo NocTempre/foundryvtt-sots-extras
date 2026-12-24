@@ -16,7 +16,7 @@ import { MODULE_ID } from "./pack.mjs";
 import { pickPortrait } from "./art-picker.mjs";
 import { pipsHtml } from "./pips.mjs";
 import { addFaction, dropFaction, factionsContext, FACTION_DRAG, moveFaction, onStepPoint } from "./party-factions.mjs";
-import { claimSanctum, dropPlace, floorPlan, moveSanctum, putPoints, sanctumContext, setGuest, setHere, stepPoints } from "./party-sanctum.mjs";
+import { claimSanctum, dropPlace, floorPlan, giveUpSanctum, moveSanctum, putPoints, sanctumContext, SANCTUM_DRAG, setGuest, setHere, stepPoints } from "./party-sanctum.mjs";
 import { optionOn } from "../rules/options.mjs";
 import { askSanctum } from "../rules/sanctum.mjs";
 import { add, read, remove, update } from "./lists.mjs";
@@ -58,6 +58,8 @@ export class PartySheet extends WithPen(KeepsTyping(HandlebarsApplicationMixin(A
       putPoints: PartySheet.#onSanctum,
       moveSanctum: PartySheet.#onSanctum,
       dropPlace: PartySheet.#onSanctum,
+      giveUpSanctum: PartySheet.#onSanctum,
+      openSanctum: PartySheet.#onSanctum,
       dropGuest: PartySheet.#onSanctum,
       stepSanctum: { handler: PartySheet.#onSanctum, buttons: [0, 2] },
       floorPlan: { handler: PartySheet.#onSanctum, buttons: [0, 2] },
@@ -93,6 +95,8 @@ export class PartySheet extends WithPen(KeepsTyping(HandlebarsApplicationMixin(A
 
   /** The temporary ability just added, until it is drawn. */
   #added = "";
+  /** The sanctum this seat has open, by id; none for the first. */
+  #sanctum = "";
 
   get locked() {
     return Boolean(/** @type {any} */ (this.document).getFlag(MODULE_ID, LOCK));
@@ -177,7 +181,7 @@ export class PartySheet extends WithPen(KeepsTyping(HandlebarsApplicationMixin(A
       groups: heroes.length ? groups.filter((g) => g.rows.length) : [],
       shapes: this.editing,
       factions: factionsContext(heroes, this.editing),
-      sanctum: optionOn("sanctum") ? { ...sanctumContext(this.document, heroes, this.editing), editable: this.isEditable } : null,
+      sanctum: optionOn("sanctum") ? { ...sanctumContext(this.document, heroes, this.editing, this.#sanctum), editable: this.isEditable } : null,
     });
   }
 
@@ -229,11 +233,11 @@ export class PartySheet extends WithPen(KeepsTyping(HandlebarsApplicationMixin(A
         return;
       }
       if (input.dataset.hall === "here") {
-        if (this.isEditable) void setHere(this.document, input.value, input.checked);
+        if (this.isEditable) void setHere(this.document, this.#sanctum, input.value, input.checked);
         return;
       }
       if (input.dataset.hall === "name") {
-        if (this.editing && input.value.trim()) void askSanctum(this.document, "set", { set: { name: input.value } });
+        if (this.editing && input.value.trim()) void askSanctum(this.document, "set", { id: this.#sanctum, set: { name: input.value } });
         return;
       }
       const id = input.closest("[data-temporary]")?.getAttribute("data-temporary");
@@ -249,6 +253,8 @@ export class PartySheet extends WithPen(KeepsTyping(HandlebarsApplicationMixin(A
       else if (input.value.trim()) void this.#changeTemporary(id, { group: input.value.trim() });
     });
     this.element.addEventListener("dragstart", (event) => {
+      const sanctum = /** @type {HTMLElement} */ (event.target)?.closest?.("[draggable][data-sanctum]")?.getAttribute("data-sanctum");
+      if (sanctum) event.dataTransfer?.setData("text/plain", JSON.stringify({ type: SANCTUM_DRAG, id: sanctum }));
       const id = /** @type {HTMLElement} */ (event.target)?.closest?.(".sots-handle")?.closest("[data-faction]")?.getAttribute("data-faction");
       if (id) event.dataTransfer?.setData("text/plain", JSON.stringify({ type: FACTION_DRAG, id }));
     });
@@ -260,6 +266,11 @@ export class PartySheet extends WithPen(KeepsTyping(HandlebarsApplicationMixin(A
    */
   async _onDrop(event) {
     const data = /** @type {any} */ (foundry.applications.ux.TextEditor.implementation.getDragEventData(event));
+    const beside = /** @type {HTMLElement} */ (event.target)?.closest?.("[data-sanctum]")?.getAttribute("data-sanctum");
+    if (data?.type === SANCTUM_DRAG) {
+      if (beside && this.editing) await askSanctum(this.document, "sort", { id: data.id, onto: beside });
+      return;
+    }
     if (data?.type !== FACTION_DRAG) {
       await super._onDrop(event);
       return;
@@ -298,7 +309,7 @@ export class PartySheet extends WithPen(KeepsTyping(HandlebarsApplicationMixin(A
     for (const h of heroes) h.apps[this.id] = this;
     this.#followed = heroes;
     // whoever may only look at the party may still open what it shows, and spend their own hero's points
-    for (const el of /** @type {NodeListOf<HTMLButtonElement>} */ (this.element.querySelectorAll(".sots-party-page button:not([data-action=moveSanctum])"))) el.disabled = false;
+    for (const el of /** @type {NodeListOf<HTMLButtonElement>} */ (this.element.querySelectorAll(".sots-party-page button:not([data-action=moveSanctum], [data-action=giveUpSanctum])"))) el.disabled = false;
     this.#fit();
     // one just added comes whole into view, its name ready to be typed over
     const added = this.#added && this.element.querySelector(`[data-temporary="${this.#added}"]`);
@@ -322,7 +333,7 @@ export class PartySheet extends WithPen(KeepsTyping(HandlebarsApplicationMixin(A
   async _onDropActor(event, actor) {
     const hero = /** @type {any} */ (actor);
     if (this.isEditable && hero.type === "npc" && this.tabGroups.primary === "sanctum" && !hero.pack && !hero.isToken) {
-      await setGuest(this.document, hero.id, true);
+      await setGuest(this.document, this.#sanctum, hero.id, true);
       return actor;
     }
     if (!this.isEditable || hero.type !== "pc" || hero.pack || hero.isToken) return null;
@@ -351,7 +362,11 @@ export class PartySheet extends WithPen(KeepsTyping(HandlebarsApplicationMixin(A
     const [party, back] = [this.document, event.button === 2];
     const { action, entry, place = "", guest = "" } = target.dataset;
     if (action === "floorPlan") {
-      await floorPlan(party, back, this.editing);
+      await floorPlan(party, this.#sanctum, { pick: back, shapes: this.editing });
+      return;
+    }
+    if (action === "openSanctum") {
+      this.#showSanctum(target.dataset.sanctum ?? "");
       return;
     }
     if (!this.isEditable) return;
@@ -361,10 +376,17 @@ export class PartySheet extends WithPen(KeepsTyping(HandlebarsApplicationMixin(A
     }
     if (!this.editing) return;
     if (action === "claimSanctum") await claimSanctum(party, target);
-    else if (action === "putPoints") await putPoints(party, this.#heroes);
-    else if (action === "moveSanctum") await moveSanctum(party);
+    else if (action === "putPoints") await putPoints(party, this.#sanctum, this.#heroes);
+    else if (action === "moveSanctum") this.#showSanctum((await moveSanctum(party, this.#sanctum)) || this.#sanctum);
+    else if (action === "giveUpSanctum") await giveUpSanctum(party, this.#sanctum);
     else if (action === "dropPlace") await dropPlace(party, place);
-    else await setGuest(party, guest, false);
+    else await setGuest(party, this.#sanctum, guest, false);
+  }
+
+  /** Opens one of the party's sanctums on this seat. */
+  #showSanctum(/** @type {string} */ id) {
+    this.#sanctum = id;
+    void this.render();
   }
 
   /** @this {PartySheet} */

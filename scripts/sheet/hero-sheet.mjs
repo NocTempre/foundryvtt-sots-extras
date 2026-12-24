@@ -629,6 +629,8 @@ export class HeroSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplic
       gear: actor.items.filter(isGear).sort((/** @type {any} */ a, /** @type {any} */ b) => a.sort - b.sort).map((/** @type {any} */ i) => ({ id: i.id, name: i.name, uuid: i.uuid, unloaded: toLoad(i) > 0, obvious: isAbilityItem(i, "attack") && hasTag([...i.system.tags], "obvious") && Boolean(stealthOf(actor)), wearable: wearable(i) || isWorn(i), worn: isWorn(i), told: Boolean(isAbilityItem(i, "attack") || i.system.notes || Object.values(i.system.fields ?? {}).some(Boolean)), poison: i.system.categoryId === "poison", uses: usesView(i), rolls: !usesOf(i) && (rollsOf(i) || givenBy(i).length) ? game.i18n?.format(`SOTS-EXTRAS.Uses.${rollsOf(i) ? "Rolls" : "Plain"}`, { item: i.name }) : "", iconic: Boolean(i.getFlag(MODULE_ID, "iconic")) })),
       afflictions: actor.items.filter(ails).map(affliction).map((/** @type {any} */ a) => ({
         ...a,
+        // how a curse goes on is the GM's alone to say (core p. 123)
+        steps: a.kind !== "curse" || game.user?.isGM,
         resistLabel: a.resist ? t("Ails.Resist", { track: tracks.find((r) => r.key === a.resist.track)?.name ?? "", n: String(a.resist.difficulty) }) : "",
         harderLabel: a.resist && a.harder ? t("Ails.Harder", { n: a.harder.difficulty }) : "",
         commandLabel: a.command && game.user?.isGM ? t("Ails.Command", { n: a.command.difficulty }) : "",
@@ -1289,12 +1291,13 @@ export class HeroSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplic
     if (id) await /** @type {any} */ (this.document).items.get(id)?.delete();
   }
 
-  /** A disease a stage worse or better: a flag on the hero's copy. */
+  /** A disease or a curse a stage worse or better: a flag on the hero's copy. */
   /** @this {HeroSheet} */
   static async #onStage(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
     const item = /** @type {any} */ (this.document).items.get(target.closest("[data-gear]")?.getAttribute("data-gear") ?? "");
     if (!item) return;
-    const { stage, stages } = affliction(item);
+    const { kind, stage, stages } = affliction(item);
+    if (kind === "curse" && !game.user?.isGM) return;
     await item.setFlag(MODULE_ID, "stage", Math.max(0, Math.min(stages, stage + Number(target.dataset.step))));
   }
 

@@ -169,6 +169,7 @@
         "Title": "Afflictions",
         "Power": "Power {n}",
         "Stage": "Stage {n} of {most}",
+        "Stays": "It gets no worse: still stage {n} of {most}.",
         "Better": "A stage better",
         "Worse": "A stage worse",
         "Resist": "{track} test, Difficulty {n}",
@@ -178,6 +179,7 @@
         "Held": "{name} resists {item}.",
         "Gave": "{name} does not resist {item}.",
         "Clear": "No stage of it is left.",
+        "Holds": "holds it at this stage",
         "Unsettle": "Not yet tested",
         "Field": {
           "onset": "Onset",
@@ -188,6 +190,7 @@
           "duration": "Duration",
           "escape": "Escape clause",
           "moves": "Moves a stage every",
+          "holds": "Passing its test",
           "special": "Special"
         }
       },

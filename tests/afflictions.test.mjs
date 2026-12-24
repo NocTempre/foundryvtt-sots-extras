@@ -40,6 +40,17 @@ void test("the test to resist moves a disease a stage, within the stages it has"
   assert.equal(resisted(affliction(item("disease")), false), null);
 });
 
+void test("a passed test only holds a disease that says so", () => {
+  const fog = affliction(item("disease", { stage1: "Sneezing.", stage2: "Barking.", holds: true }, { stage: 1 }));
+  assert.deepEqual([fog.holds, resisted(fog, true), resisted(fog, false)], [true, null, { stage: 2 }]);
+});
+
+void test("a curse has stages, and no test moves it", () => {
+  const curse = affliction(item("curse", { effect: "Hops.", stage1: "Hops higher.", stage2: "Never lands.", holds: true }, { stage: 2 }));
+  assert.deepEqual([curse.stages, curse.stageText, curse.holds, curse.resist], [2, "Never lands.", false, null]);
+  assert.deepEqual([resisted(curse, true), resisted(curse, false)], [null, null]);
+});
+
 void test("a poison settles into one effect, and shows only that", () => {
   const fields = { onset: "At once", test: "Difficulty 4 Morale", minor: "Hiccups.", severe: "Louder hiccups." };
   const taken = affliction(item("poison", fields));

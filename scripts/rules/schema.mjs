@@ -132,6 +132,7 @@ export const RULES = [
   { key: "sanctumRank", group: "sanctum", page: "online article" },
   { key: "sanctumRankMost", group: "sanctum", page: "online article" },
   { key: "sanctumRaise", group: "sanctum", page: "online article" },
+  { key: "sanctumMost", group: "sanctum", page: "online article" },
   { key: "airHeld", group: "hazard", page: "SotS p. 88" },
   { key: "airTest", group: "hazard", page: "SotS p. 88" },
   { key: "airRise", group: "hazard", page: "SotS p. 88" },

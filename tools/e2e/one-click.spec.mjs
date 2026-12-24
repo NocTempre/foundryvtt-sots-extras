@@ -148,6 +148,7 @@ test("a click rolls, and a right click opens the window", { tag: ["@core.2.11", 
     await expect.poll(() => pool("Charm")).toBe(2);
 
     // an attack with nobody targeted has no Threshold to meet: the click opens the window and says so
+    await toTab(sheet, "general");
     await row("Warfare").locator(".sots-name").click();
     await expect(window.locator(".sots-roll-missing")).toBeVisible();
     await player.screenshot({ path: `${SHOTS}/no-target.png` });

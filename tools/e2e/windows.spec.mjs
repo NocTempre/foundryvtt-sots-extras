@@ -126,7 +126,7 @@ function hardToRead(el) {
   for (const at of /** @type {NodeListOf<HTMLElement>} */ (el.querySelectorAll("*"))) {
     const icon = at.matches("i[class*=fa-], .icon, .inline-control");
     const says = at instanceof HTMLInputElement ? at.value : [...at.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent?.trim()).join("");
-    if ((!icon && !says) || !at.checkVisibility({ opacityProperty: true, visibilityProperty: true }) || at.matches(":disabled, :disabled *")) continue;
+    if ((!icon && !says) || !at.checkVisibility({ opacityProperty: true, visibilityProperty: true }) || at.matches(":disabled, :disabled *, input[type=color]")) continue;
     const { color, fontSize } = getComputedStyle(at);
     const behind = ["white"];
     for (let up = /** @type {Element|null} */ (at); up; up = up === el ? null : up.parentElement) behind.splice(1, 0, getComputedStyle(up).backgroundColor);
@@ -163,9 +163,7 @@ test("every window wears the one frame, in the colour of what it is about", asyn
         await expect.poll(async () => (await win.evaluate(frameOf)).fits, "it opens inside the screen").toBe(true);
         const frame = await win.evaluate(frameOf);
         await win.screenshot({ path: `${SHOTS}/${name}.png` });
-        const hard = await win.evaluate(hardToRead);
-        fs.writeFileSync(`${SHOTS}/${name}-hard-to-read.txt`, hard.join("\n"));
-        if (name === "journal") expect.soft(hard, "journal: every word and icon can be read").toEqual([]);
+        expect.soft(await win.evaluate(hardToRead), `${name}: every word and icon can be read`).toEqual([]);
         expect.soft(frame.takes, `${name}: its colour`).toContain(subject);
         expect.soft(frame.contrast, `${name}: the title can be read`).toBeGreaterThanOrEqual(4.5);
         expect.soft([frame.last, frame.small, frame.repeated], `${name}: close is last, every button is big enough, and the head is in the bar alone`).toEqual(["close", [], 0]);

@@ -1452,7 +1452,7 @@ export async function reviewBook(reg, pdf) {
         item.fields = Object.entries(ops).map(([k, op]) => fieldFor(k, Array.isArray(op) ? "list" : kindOfOp(op.op), read.read[k], values[k]));
         item.judge = () => missesOf(entry, { ...read.read, ...typedFor(reg, key) });
         // the part of the page the entry reads, to show against it
-        const boxes = Object.values(ops).filter((op) => Number(op.page ?? entry.page) === entry.page).flatMap((op) => op.boxes ?? [op.box]);
+        const boxes = Object.values(ops).flat().flatMap((op) => (op.boxes ?? [op.box]).map((b) => ({ page: op.page ?? entry.page, ...b }))).filter((b) => Number(b.page) === entry.page);
         if (boxes.length) item.box = { x0: Math.min(...boxes.map((b) => b.x0)), y0: Math.min(...boxes.map((b) => b.y0)), x1: Math.max(...boxes.map((b) => b.x1)), y1: Math.max(...boxes.map((b) => b.y1)) };
       }
     }

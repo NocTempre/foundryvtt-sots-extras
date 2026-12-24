@@ -8,6 +8,7 @@
  */
 import fs from "node:fs";
 import { numbered } from "../../../scripts/rules/does-math.mjs";
+import { NEEDS } from "../../../scripts/rules/ranks-math.mjs";
 import { expect, test } from "../fixtures.mjs";
 import { cover, differences, filled, look } from "./look.mjs";
 import { hands } from "./hands.mjs";
@@ -103,7 +104,8 @@ async function typeRanks(win, rows, type) {
     await win.locator("[data-ranks-add]").click();
     const cell = (/** @type {string} */ key) => win.locator(`[data-ranks-row="${i}"] [data-ranks-field="${key}"]`);
     await type(cell("kind"), row.kind);
-    for (const key of ["from", "to", "n"]) if (row[key]) await type(cell(key), row[key]);
+    // a row shows only the fields its kind needs
+    for (const key of NEEDS[/** @type {keyof typeof NEEDS} */ (row.kind)]) if (row[key]) await type(cell(key), row[key]);
   }
 }
 

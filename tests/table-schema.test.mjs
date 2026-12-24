@@ -9,20 +9,20 @@ const GROUPS = {
   items: { abilities: ["key:string", "talent:string"] },
 };
 
-test("columnsOf: specs become columns; choices and item columns attach by key", () => {
+void test("columnsOf: specs become columns; choices and item columns attach by key", () => {
   const [key, kind, abilities] = columnsOf(GROUPS);
   assert.deepEqual(key, { key: "key", type: "string" });
   assert.deepEqual(kind, { key: "kind", type: "choice", choices: ["investigative", "general"] });
   assert.deepEqual(abilities?.items, [{ key: "key", type: "string" }, { key: "talent", type: "string" }]);
 });
 
-test("columnProblems: a sound set has none; bad keys, types, choices and nesting are named", () => {
+void test("columnProblems: a sound set has none; bad keys, types, choices and nesting are named", () => {
   assert.deepEqual(columnProblems(columnsOf(GROUPS)), []);
   assert.deepEqual(columnProblems(columnsOf({ id: "x", columns: ["a.b:string", "c:string", "c:string", "d:words", "e:choice", "f:list"] })), ["key", "dupe", "type", "choices", "items"]);
   assert.deepEqual(columnProblems([{ key: "l", type: "list", items: [{ key: "m", type: "list" }] }]), ["items"]);
 });
 
-test("fits: blank always fits; each type checks its own; a list checks every entry", () => {
+void test("fits: blank always fits; each type checks its own; a list checks every entry", () => {
   const [key, kind, abilities] = columnsOf(GROUPS);
   assert.ok(key && kind && abilities);
   assert.ok(fits(key, "") && fits(kind, null) && fits(abilities, undefined));
@@ -32,7 +32,7 @@ test("fits: blank always fits; each type checks its own; a list checks every ent
   assert.ok(!fits(abilities, [{ key: "a", extra: 1 }]) && !fits(abilities, [{ key: 2 }]) && !fits(abilities, "a"));
 });
 
-test("rowOf: every column present, what does not fit blank, stray keys dropped, list entries made whole", () => {
+void test("rowOf: every column present, what does not fit blank, stray keys dropped, list entries made whole", () => {
   const columns = columnsOf(GROUPS);
   assert.deepEqual(rowOf(columns, { key: "k", kind: "nope", stray: 1, abilities: [{ key: "a", extra: 1 }, "junk"] }), {
     key: "k",

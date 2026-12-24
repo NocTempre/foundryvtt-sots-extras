@@ -35,7 +35,10 @@ test("the dashboard shows who can find each clue, owes core clues and keeps what
       // a core clue in Scene 1 that another clue follows
       const followed = clues.find((/** @type {any} */ c) => c.core && clues.some((/** @type {any} */ f) => f.after === c.id)).id;
       const follower = clues.find((/** @type {any} */ f) => f.after === followed).id;
-      const foe = (/** @type {string} */ uuid) => { const a = /** @type {any} */ (foundry.utils.fromUuidSync(uuid)); return { id: a.id, name: a.name, page: pages[a.getFlag("sots-extras", "import")?.id] }; };
+      const foe = (/** @type {string} */ uuid) => {
+        const a = /** @type {any} */ (foundry.utils.fromUuidSync(uuid));
+        return { id: a.id, name: a.name, page: pages[a.getFlag("sots-extras", "import")?.id] };
+      };
       const second = foe(scene(2).foes[0]);
       // a foe whose statblock is printed before the scenes, offered in a later one
       const later = scenes.flatMap((/** @type {any} */ x) => (x.foes ?? []).map((/** @type {string} */ u) => ({ n: x.n, ...foe(u) }))).find((/** @type {any} */ f) => f.page < scene(1).from);
@@ -60,21 +63,22 @@ test("the dashboard shows who can find each clue, owes core clues and keeps what
     await expect(followed.locator(".sots-clue-sub"), "someone at the table can find it").not.toContainText("no one here");
     // the GM sees its follow-up already, dimmed, saying what it waits on
     const follower = dash.locator(`[data-clue="${book.follower}"]`);
-    await expect(follower).toHaveClass(/is-gated/);
+    await expect(follower).toHaveClass(/is-gated/u);
     await expect(follower.locator(".sots-clue-sub")).toContainText("Waits for");
     // hero-first: look through each hero in the cast until one is not dimmed there, and mark it found by them
     let revealed = false;
     for (const face of await dash.locator("button.sots-screen-face[data-action=look]").all()) {
       await face.click();
       await expect(face).toHaveAttribute("aria-pressed", "true");
-      if ((revealed = !(await followed.getAttribute("class"))?.includes("is-dim"))) await followed.locator("[data-state=clue]").click();
+      revealed = !(await followed.getAttribute("class"))?.includes("is-dim");
+      if (revealed) await followed.locator("[data-state=clue]").click();
       await face.click();
       if (revealed) break;
     }
     expect(revealed, "a hero in the cast is offered it").toBe(true);
     await expect(clues).toHaveCount(before);
     await expect(followed.locator(".sots-clue-sub")).toContainText("Found by");
-    await expect(follower).not.toHaveClass(/is-gated/);
+    await expect(follower).not.toHaveClass(/is-gated/u);
     // Not found takes the heroes' copies back too, so no list still says who found it
     const holders = () => gm.evaluate((key) => {
       const g = /** @type {any} */ (game);
@@ -84,10 +88,10 @@ test("the dashboard shows who can find each clue, owes core clues and keeps what
     await expect.poll(holders).toBe(1);
     await followed.locator("[data-state=none]").click();
     await expect.poll(holders).toBe(0);
-    await expect(follower).toHaveClass(/is-gated/);
+    await expect(follower).toHaveClass(/is-gated/u);
     // with no hero picked one click finds it for the table: one core clue is enough to move on, and one that leads to a scene names it
     await followed.locator("[data-state=clue]").click();
-    await expect(followed).toHaveClass(/is-clue/);
+    await expect(followed).toHaveClass(/is-clue/u);
     await expect(dash.locator(".sots-dashboard-clear")).toContainText("No clue found yet says where to");
     expect(await holders()).toBe(0);
     const path = dash.locator(`[data-clue="${book.path}"]`);
@@ -104,7 +108,7 @@ test("the dashboard shows who can find each clue, owes core clues and keeps what
     await dash.screenshot({ path: "aia-tmp/shots/dashboard.png" });
     // what players may see keeps the book's GM notes out
     const texts = await dash.locator(".sots-dashboard-text").allTextContents();
-    expect(texts.length).toBe(1);
+    expect(texts).toHaveLength(1);
     expect(texts.some((x) => x.includes("["))).toBe(false);
     // the players see which abilities would find a clue only once the GM shows it
     const tries = () => gm.evaluate(() => (/** @type {any} */ (game).settings.get("sots-extras", "stage").tries ?? []).length);
@@ -143,7 +147,7 @@ test("the dashboard shows who can find each clue, owes core clues and keeps what
     // a re-import rewrites the scenes and keeps what was found
     await navTo(gm, 1);
     await followed.locator("[data-state=clue]").click();
-    await expect(followed).toHaveClass(/is-clue/);
+    await expect(followed).toHaveClass(/is-clue/u);
     // the GM's own wild cards and a line read aloud added by hand
     const handMade = () => gm.evaluate(() => {
       const g = /** @type {any} */ (game);
@@ -161,9 +165,9 @@ test("the dashboard shows who can find each clue, owes core clues and keeps what
     });
     expect(await handMade()).toEqual({ wild: ["sway"], line: true });
     // a clue whose GM note says where it leads holds the link; one the GM emptied stays empty
-    const paths = () => gm.evaluate(() => /** @type {any} */ (game).items.filter((/** @type {any} */ i) => i.type === "sots-extras.clue" && i.system.book === "lf" && /path to Scene \d/i.test(i.system.gm)).map((/** @type {any} */ i) => ({ id: i.id, links: i.system.scenes.length + i.system.beats.length })));
+    const paths = () => gm.evaluate(() => /** @type {any} */ (game).items.filter((/** @type {any} */ i) => i.type === "sots-extras.clue" && i.system.book === "lf" && /path to Scene \d/iu.test(i.system.gm)).map((/** @type {any} */ i) => ({ id: i.id, links: i.system.scenes.length + i.system.beats.length })));
     const linked = await paths();
-    expect(linked.length).toBe(5);
+    expect(linked).toHaveLength(5);
     expect(linked.every((/** @type {any} */ x) => x.links === 1), "each path the book prints is a link").toBe(true);
     await gm.evaluate((id) => /** @type {any} */ (game).items.get(id).update({ "system.scenes": [], "system.beats": [] }), linked[0].id);
     await importBook(gm);

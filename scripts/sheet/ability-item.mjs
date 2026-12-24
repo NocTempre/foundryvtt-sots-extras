@@ -45,14 +45,14 @@ export class AbilityItemData extends foundry.abstract.TypeDataModel {
   /** @override */
   static defineSchema() {
     const f = foundry.data.fields;
-    const int = (min = -99) => new f.NumberField({ integer: true, min, initial: 0, nullable: false });
+    const wholeField = (min = -99) => new f.NumberField({ integer: true, min, initial: 0, nullable: false });
     return {
       kind: new f.StringField({ choices: [...KINDS], initial: "special", blank: false }),
       // the combat or General ability it rolls with, by its registry key
       ability: new f.StringField({ blank: true, initial: "" }),
-      bonus: int(),
+      bonus: wholeField(),
       // a hit's damage: a d6 plus the modifier, or a fixed number when it is set; a special takes the fixed number alone
-      damage: new f.SchemaField({ modifier: int(), fixed: int(0) }),
+      damage: new f.SchemaField({ modifier: wholeField(), fixed: wholeField(0) }),
       // the tracks a hit hurts
       tracks: new f.ArrayField(new f.StringField({ choices: ["health", "morale"] })),
       dodgeable: new f.BooleanField({ initial: false }),
@@ -65,7 +65,7 @@ export class AbilityItemData extends foundry.abstract.TypeDataModel {
       tags: new f.ArrayField(new f.StringField({ blank: false })),
       // what using a Talent does
       use: new f.StringField({ blank: true, initial: "" }),
-      cost: int(0),
+      cost: wholeField(0),
       // another price it may be used at: which, is asked each time
       orCost: new f.NumberField({ integer: true, min: 0, initial: null, nullable: true }),
       // how many foes with it pay the cost, each of them, to use it as one
@@ -83,7 +83,7 @@ export class AbilityItemData extends foundry.abstract.TypeDataModel {
       // how often it can be used, 0 for no limit and null while nobody has said, and when its uses come back; those gone are the flag `used`
       uses: new f.SchemaField({ most: new f.NumberField({ integer: true, min: 0, initial: null, nullable: true }), back: new f.StringField({ choices: BACK, initial: "", blank: true }) }),
       // what an older version kept of what a special does, read where it has no list
-      round: new f.SchemaField({ threshold: int(0), half: new f.BooleanField({ initial: false }) }),
+      round: new f.SchemaField({ threshold: wholeField(0), half: new f.BooleanField({ initial: false }) }),
       // on an owner's copy: the id of the owner's pool that pays; "" while none is picked
       pool: new f.StringField({ blank: true, initial: "" }),
       note: new f.StringField({ blank: true, initial: "" }),
@@ -234,7 +234,8 @@ export class AbilityItemSheet extends KeepsTyping(HandlebarsApplicationMixin(fou
     const { doesField, usesField, cost, asks } = el?.dataset ?? {};
     if (doesField) {
       const at = int(el.closest("[data-does]")?.getAttribute("data-does"));
-      return this.#changeDoes((rows) => rows.map((r, i) => (i === at ? { ...r, [doesField]: el.value } : r)));
+      await this.#changeDoes((rows) => rows.map((r, i) => (i === at ? { ...r, [doesField]: el.value } : r)));
+      return;
     }
     if (usesField) {
       const typed = usesField === "most" ? Math.max(0, int(el.value)) : el.value;
@@ -251,7 +252,10 @@ export class AbilityItemSheet extends KeepsTyping(HandlebarsApplicationMixin(fou
       if (this.isEditable) await this.document.update(/** @type {any} */ ({ "system.asks": /** @type {any} */ (el).checked === true }));
       return;
     }
-    if (el?.dataset?.addTag === undefined) return super._onChangeForm(formConfig, event);
+    if (el?.dataset?.addTag === undefined) {
+      await super._onChangeForm(formConfig, event);
+      return;
+    }
     if (this.isEditable && el.value) await this.document.update(/** @type {any} */ ({ "system.tags": [.../** @type {any} */ (this.document).system.tags, el.value] }));
   }
 
@@ -276,8 +280,12 @@ export class AbilityItemSheet extends KeepsTyping(HandlebarsApplicationMixin(fou
     namePickLists(this.element);
     this.#dragRows();
     const zone = this.element.querySelector(".sots-special-ref");
-    zone?.addEventListener("dragover", (event) => event.preventDefault());
-    zone?.addEventListener("drop", (event) => void this.#onDropRef(/** @type {DragEvent} */ (event)));
+    zone?.addEventListener("dragover", (event) => {
+      event.preventDefault();
+    });
+    zone?.addEventListener("drop", (event) => {
+      void this.#onDropRef(/** @type {DragEvent} */ (event));
+    });
   }
 
   /** The rows of a special's list change places by their handles. */
@@ -285,7 +293,9 @@ export class AbilityItemSheet extends KeepsTyping(HandlebarsApplicationMixin(fou
     const list = /** @type {HTMLElement|null} */ (this.element.querySelector(".sots-does"));
     const rowAt = (/** @type {Event} */ event) => /** @type {HTMLElement} */ (event.target)?.closest?.("[data-does]")?.getAttribute("data-does") ?? null;
     list?.addEventListener("dragstart", (event) => event.dataTransfer?.setData("text/plain", JSON.stringify({ type: ROW_DRAG, at: int(rowAt(event)), item: this.document.uuid })));
-    list?.addEventListener("dragover", (event) => event.preventDefault());
+    list?.addEventListener("dragover", (event) => {
+      event.preventDefault();
+    });
     list?.addEventListener("drop", (event) => {
       const [data, to] = [/** @type {any} */ (foundry.applications.ux.TextEditor.implementation.getDragEventData(event)), rowAt(event)];
       if (data?.type !== ROW_DRAG || data.item !== this.document.uuid || to === null) return;
@@ -308,7 +318,8 @@ export class AbilityItemSheet extends KeepsTyping(HandlebarsApplicationMixin(fou
   /** @this {AbilityItemSheet} */
   static async #onOpenRef() {
     const doc = /** @type {any} */ (await foundry.utils.fromUuid(/** @type {any} */ (this.document).system.ref));
-    doc?.parent?.sheet?.render(true, { pageId: doc.id }) ?? doc?.sheet?.render(true);
+    if (doc?.parent?.sheet) doc.parent.sheet.render(true, { pageId: doc.id });
+    else doc?.sheet?.render(true);
   }
 
   /** @this {AbilityItemSheet} */
@@ -490,7 +501,10 @@ export async function attackItems(rows) {
  */
 export async function giveSpecials(actor, rows, book = "", label = "") {
   if (!actor || !rows.length) return;
-  if (actor.items.some(isSpecial)) return fillSpecials(actor, rows, book, label);
+  if (actor.items.some(isSpecial)) {
+    await fillSpecials(actor, rows, book, label);
+    return;
+  }
   await actor.createEmbeddedDocuments("Item", await specialItems(rows, book, label));
 }
 
@@ -545,7 +559,7 @@ async function fillSpecials(actor, rows, book, label) {
   const changes = [];
   const unfilled = actor.items.filter((/** @type {any} */ i) => isSpecial(i) && !i.system.does);
   // one an older version did not read comes along with the first filling in, and never again where the GM removes it
-  const extra = unfilled.length ? wanted.filter((w) => rows.some((r) => r.besides && r.name === w.name) && !actor.items.some((/** @type {any} */ i) => isSpecial(i) && keyOf(i.name) === keyOf(w.name))) : [];
+  const extra = unfilled.length ? wanted.filter((w) => rows.some((r) => r.besides && r.name === w.name) && actor.items.every((/** @type {any} */ i) => !(isSpecial(i) && keyOf(i.name) === keyOf(w.name)))) : [];
   for (const item of unfilled) {
     const want = wanted.find((w) => keyOf(w.name) === keyOf(item.name))?.system;
     if (!want?.does && !want?.uses?.most) continue;

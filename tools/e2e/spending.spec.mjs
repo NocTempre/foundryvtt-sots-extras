@@ -29,12 +29,14 @@ test("a charge is paid between heroes, and a death curse ends its caster", { tag
       const a = /** @type {any} */ (game).actors.get(id);
       return { athletics: a.items.getName("Athletics").system.pool, wealth: Number(a.getFlag("sots-extras", "sheet").wealth), dead: a.statuses.has(/** @type {any} */ (globalThis).CONFIG.specialStatusEffects.DEFEATED) };
     }, ids.actors.hero);
-    const load = (/** @type {import("@playwright/test").Page} */ page, /** @type {string} */ call) => void page.evaluate(async ([c, id]) => {
-      const m = await import(new URL("/modules/sots-extras/scripts/rules/spending.mjs", location.href).href);
-      const curses = await import(new URL("/modules/sots-extras/scripts/rules/curses.mjs", location.href).href);
-      if (c === "charge") void m.openCharge();
-      else void curses.castCurse(/** @type {any} */ (game).actors.get(id).items.getName("Corruption"));
-    }, /** @type {const} */ ([call, ids.actors.hero]));
+    const load = (/** @type {import("@playwright/test").Page} */ page, /** @type {string} */ call) => {
+      void page.evaluate(async ([c, id]) => {
+        const m = await import(new URL("/modules/sots-extras/scripts/rules/spending.mjs", location.href).href);
+        const curses = await import(new URL("/modules/sots-extras/scripts/rules/curses.mjs", location.href).href);
+        if (c === "charge") void m.openCharge();
+        else void curses.castCurse(/** @type {any} */ (game).actors.get(id).items.getName("Corruption"));
+      }, /** @type {const} */ ([call, ids.actors.hero]));
+    };
 
     // the tool is on the GM's rail, not the player's
     const tools = (/** @type {import("@playwright/test").Page} */ page) => page.evaluate(() => Object.keys(/** @type {any} */ (globalThis).ui.controls.controls.sotsScreen.tools));

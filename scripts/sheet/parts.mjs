@@ -44,7 +44,7 @@ export const RedrawsParts = (Base) =>
         if (id !== first && !find(next[first] ?? content, id)) continue;
         const was = live && this.#drawn.get(live);
         // a new frame comes with empty places: every part in it is drawn
-        if (live && was && was.inner === now.inner && (id === first || !next[first]) && agree(fresh, live)) {
+        if (live && was?.inner === now.inner && (id === first || !next[first]) && agree(fresh, live)) {
           // its own element may have changed, as a drawer folding does: that needs no redraw
           if (JSON.stringify(was.attributes) !== JSON.stringify(now.attributes)) {
             for (const [name] of was.attributes) if (!fresh.hasAttribute(name)) live.removeAttribute(name);

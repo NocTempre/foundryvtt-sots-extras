@@ -132,7 +132,7 @@ const trailOf = (scenes, visited) => {
  */
 const graphOf = (scenes, current, visited, key = false) =>
   mapSvg(scenes, edgesOf(scenes), key ? { solid: game.i18n?.localize("SOTS-EXTRAS.Scene.MapSolid") ?? "", faded: game.i18n?.localize("SOTS-EXTRAS.Scene.MapFaded") ?? "", dashed: game.i18n?.localize("SOTS-EXTRAS.Scene.MapDashed") ?? "", waiting: game.i18n?.localize("SOTS-EXTRAS.Scene.MapWaiting") ?? "", starts: game.i18n?.localize("SOTS-EXTRAS.Scene.Starts") ?? "" } : undefined).replace(
-    /<g data-sots-scene="(\d+)">/g,
+    /<g data-sots-scene="(\d+)">/gu,
     (_m, n) => `<g data-sots-scene="${n}" class="is-${Number(n) === current ? "current" : visited.includes(Number(n)) ? "visited" : "unreached"}">`,
   );
 
@@ -162,7 +162,7 @@ const writes = new Map();
 
 async function saveRecord(/** @type {string} */ key, /** @type {any} */ value) {
   saving.set(key, value);
-  const write = (writes.get(key) ?? Promise.resolve()).catch(() => {}).then(() => /** @type {any} */ (game.settings)?.set(MODULE_ID, key, value));
+  const write = (writes.get(key) ?? Promise.resolve()).catch(() => undefined).then(() => /** @type {any} */ (game.settings)?.set(MODULE_ID, key, value));
   writes.set(key, write);
   try {
     await write;
@@ -230,7 +230,7 @@ function standing(scene, progress) {
 const cluesIn = (/** @type {any[]} */ scenes) => scenes.flatMap((x) => x.sections.flatMap((/** @type {any} */ y) => y.clues));
 
 /** A text cut short at a word, for a row or a name. */
-const start = (/** @type {string} */ text, most = 50) => (text.length > most ? `${text.slice(0, most).replace(/\s+\S*$/, "")}…` : text);
+const start = (/** @type {string} */ text, most = 50) => (text.length > most ? `${text.slice(0, most).replace(/\s+\S*$/u, "")}…` : text);
 
 /** A clue's name on a row: the one the GM gave it, or how it starts, since the row says who finds it. */
 export function rowName(/** @type {any} */ c) {
@@ -397,7 +397,7 @@ export function abilityNames() {
 function fit() {
   const edge = (/** @type {string} */ sel, /** @type {"right"|"left"|"top"|"bottom"} */ side, /** @type {number} */ fallback) => {
     const box = document.querySelector(sel)?.getBoundingClientRect();
-    return box && box.width ? box[side] : fallback;
+    return box?.width ? box[side] : fallback;
   };
   const gap = 8;
   // collapsed, the navigation is one row of scene buttons above the panels; expanded, its column is kept clear beside them
@@ -453,8 +453,8 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
       montageRemove: DashboardApp.#onMontage,
       montageAsk: DashboardApp.#onMontage,
       show: DashboardApp.#onShow,
-      scarEnter: (/** @type {Event} */ _event, /** @type {HTMLElement} */ target) => void enterScar(game.scenes?.get(String(target.dataset.scene))),
-      scarCleanse: (/** @type {Event} */ _event, /** @type {HTMLElement} */ target) => void cleanseScar(game.scenes?.get(String(target.dataset.scene))),
+      scarEnter: (/** @type {Event} */ _event, /** @type {HTMLElement} */ target) => { void enterScar(game.scenes?.get(String(target.dataset.scene))); },
+      scarCleanse: (/** @type {Event} */ _event, /** @type {HTMLElement} */ target) => { void cleanseScar(game.scenes?.get(String(target.dataset.scene))); },
       unshow: DashboardApp.#onUnshow,
       page: DashboardApp.#onPage,
       mapKind: DashboardApp.#onMapKind,
@@ -463,8 +463,8 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
       speak: DashboardApp.#onSpeak,
       say: DashboardApp.#onSay,
       eye: DashboardApp.#onEye,
-      newAdventure: () => void beginAdventure(),
-      newScene: (/** @type {Event} */ _event, /** @type {HTMLElement} */ target) => void beginScene(target.dataset.journal),
+      newAdventure: () => { void beginAdventure(); },
+      newScene: (/** @type {Event} */ _event, /** @type {HTMLElement} */ target) => { void beginScene(target.dataset.journal); },
       importer: DashboardApp.#onImporter,
       hints: DashboardApp.#onHints,
       freeLeads: DashboardApp.#onFreeLeads,
@@ -476,9 +476,9 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
       boardPin: DashboardApp.#onBoardPin,
       boardThread: DashboardApp.#onBoardThread,
       boardCut: DashboardApp.#onBoardCut,
-      boardWrite: () => void ask({ do: "write", scene: Number(stageNow().n), text: "" }),
+      boardWrite: () => { void ask({ do: "write", scene: Number(stageNow().n), text: "" }); },
       boardErase: DashboardApp.#onBoardErase,
-      boardFlip: (/** @type {Event} */ _event, /** @type {HTMLElement} */ target) => void flip(target.dataset.field === "auto" ? "auto" : "give"),
+      boardFlip: (/** @type {Event} */ _event, /** @type {HTMLElement} */ target) => { void flip(target.dataset.field === "auto" ? "auto" : "give"); },
     },
   });
 
@@ -495,7 +495,9 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
   /** @param {any} [options] */
   constructor(options = {}) {
     super(options);
-    window.addEventListener("resize", () => this.refit());
+    window.addEventListener("resize", () => {
+      this.refit();
+    });
   }
 
   /**
@@ -517,7 +519,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     if (!small && stage) {
       // clear of the chat's pop-ups where the fight still has room beside them
       const chat = document.querySelector("#chat-notifications")?.getBoundingClientRect().left || stage.right;
-      const right = chat - stage.left >= 52 * parseFloat(getComputedStyle(document.documentElement).fontSize) ? Math.min(stage.right, chat - 8) : stage.right;
+      const right = chat - stage.left >= 52 * Number.parseFloat(getComputedStyle(document.documentElement).fontSize) ? Math.min(stage.right, chat - 8) : stage.right;
       // above the small view of a hero, where one is open
       const dock = (document.querySelector("#sots-extras-mini")?.getBoundingClientRect().top ?? Infinity) - 8;
       // under the beats, which stay in reach during a fight
@@ -623,7 +625,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
    * @param {string} id the adventure journal's id
    */
   async runAdventure(id) {
-    if (!game.user?.isGM || id === running()?.id || !adventures().some((/** @type {any} */ j) => j.id === id)) return;
+    if (!game.user?.isGM || id === running()?.id || adventures().every((/** @type {any} */ j) => j.id !== id)) return;
     this.#prep = null;
     this.#looking = "";
     await setStage({ adventure: id, presented: null, speaker: null, shown: [], trail: [], picture: null, rooms: null, tries: [], hints: {}, leads: { open: [], known: [] } });
@@ -677,8 +679,8 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     // players get the table's picture with its found spots only, through the stage
     const shown = pictured(table, false);
     if (JSON.stringify(shown) !== JSON.stringify(stageNow().picture ?? null)) await setStage({ picture: shown });
-    const told = roomsTold(docIn(table), progress.found ?? {});
-    if (JSON.stringify(told) !== JSON.stringify(stageNow().rooms ?? null)) await setStage({ rooms: told });
+    const known = roomsTold(docIn(table), progress.found ?? {});
+    if (JSON.stringify(known) !== JSON.stringify(stageNow().rooms ?? null)) await setStage({ rooms: known });
     const rooms = roomsView(docIn(scene), progress.found ?? {});
     const drawn = Boolean(picture ?? rooms);
     return {
@@ -781,8 +783,8 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
       asks: scene && !opening ? { scene: scene.scene, questions: asks.map((q, i) => ({ ...q, i })) } : null,
       // the lines the book has read aloud, each presented with who says it
       lines: (scene?.readaloud ?? []).map((/** @type {any} */ l, /** @type {number} */ i) => {
-        const who = /** @type {any} */ (foundry.utils).fromUuidSync(l.speaker);
-        return { i, name: who?.name ?? "", on: stage.speaker?.line === l.text };
+        const speaker = /** @type {any} */ (foundry.utils).fromUuidSync(l.speaker);
+        return { i, name: speaker?.name ?? "", on: stage.speaker?.line === l.text };
       }),
       table: table.map((h) => ({ id: h.id, uuid: `Actor.${h.id}`, name: h.name, img: h.img, initial: initial(h.name), hidden: isUnseen(at, h.id), ...cardWords(h.name, isUnseen(at, h.id)), hint: hints[h.id] ?? "", finds: finds[h.id] ?? 0, looking: h.id === this.#looking, ...tokensOf(game.actors?.get(h.id)) })),
       looking: looker && { id: looker.id, name: looker.name },
@@ -832,7 +834,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
         title: scene.title,
         kind: String(scene.kind ?? ""),
         page: scene.page,
-        clueless: !scene.sections.some((/** @type {any} */ x) => x.clues.length),
+        clueless: scene.sections.every((/** @type {any} */ x) => !x.clues.length),
         sections: scene.sections.map((/** @type {any} */ x, /** @type {number} */ i) => ({ index: i, open: i === pick, label: beatName(x), clues: x.clues.map(row) })).filter((/** @type {any} */ x) => x.clues.length),
       },
       way: scene ? this.#wayOut(scene, all, table, known, owed, named) : null,
@@ -860,7 +862,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     const same = c.id in known && !(c.id in found) ? [...all.values()].find((x) => x.fact === c.fact && x.id in found) : null;
     const skills = [...c.abilities.map((/** @type {string} */ k) => names[k] ?? k), ...c.allegiances.map((/** @type {string} */ k) => t("Ally", { name: names[k] ?? k }))].join(t(c.together ? "And" : "Or"));
     const asks = c.rank > 1 ? t("RowRank", { skills, n: c.rank }) : skills;
-    const found_by = c.general ? t("Anyone") : !skills ? t("RowNoFinder") : who.length ? asks : t("RowWho", { skills: asks, who: t("RowNobody") });
+    const findersSay = c.general ? t("Anyone") : !skills ? t("RowNoFinder") : who.length ? asks : t("RowWho", { skills: asks, who: t("RowNobody") });
     // each with their rank in what finds it, named where the clue names more than one: the best way, or all of those needed together
     const several = c.abilities.length + c.allegiances.length > 1;
     const able = c.general ? [] : who.map((h) => ({ id: h.id, name: h.name, tip: h.ways.map((w) => `${w.name} ${w.rank}`).join(", "), ways: (c.together ? h.ways : h.ways.slice(0, 1)).map((w) => ({ name: several ? w.name : "", rank: w.rank })) }));
@@ -873,8 +875,8 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
       state,
       states: /** @type {const} */ ([["none", "fa-regular fa-circle"], ["lead", "fa-solid fa-magnifying-glass"], ["clue", "fa-solid fa-check"]]).map(([key, icon]) => ({ key, icon, label: t(`State.${key}`), on: key === state, off: key === "clue" && !learn })),
       gated,
-      dim: Boolean(looker) && !who.some((h) => h.id === looker?.id),
-      sub: same ? t("RowSame", { name: rowName(same) }) : by ? t("FoundBy", { name: byId.get(by) ?? String(game.actors?.get(by)?.name ?? "") }) : gated ? t("RowWaits", { names: openerRule(c, all) }) : found_by,
+      dim: Boolean(looker) && who.every((h) => h.id !== looker?.id),
+      sub: same ? t("RowSame", { name: rowName(same) }) : by ? t("FoundBy", { name: byId.get(by) ?? String(game.actors?.get(by)?.name ?? "") }) : gated ? t("RowWaits", { names: openerRule(c, all) }) : findersSay,
       note: state === "clue" ? "" : (c.note ?? ""),
       reading: this.#reading.has(c.id),
       lead,
@@ -882,7 +884,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
       gm: c.gm ?? "",
       // who can find it stands in the row, or in what the row opens to while the row says something else
       able: plain ? able : [],
-      who: plain ? "" : found_by,
+      who: plain ? "" : findersSay,
       ableRead: plain ? [] : able,
     };
   }
@@ -961,13 +963,13 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
       if (!hero || !name || !(key.startsWith("ally:") ? hero.allies.includes(key.slice(5)) : (hero.ratings[key] ?? 0) > 0)) return;
       const { gives, asks } = at ? lookWith(hero, key, at.clues, at.known) : { gives: [], asks: [] };
       for (const c of gives) await this.#reveal(c.id, heroId);
-      const told = { name: hero.name, ability: name };
+      const known = { name: hero.name, ability: name };
       // one meant for some of the heroes is told to its finder alone
       const own = gives.filter((c) => c.meant?.length);
       const open = gives.filter((c) => !own.includes(c));
-      if (own.length) await say(s("LooksFound", told), own, true, game.actors?.get(heroId));
-      if (open.length || !(own.length || asks.length)) await say(s(open.length ? "LooksFound" : "LooksNothing", told), open);
-      if (asks.length) await say(s("LooksAsk", told), asks.map((c) => ({ text: c.note ? `${c.text} (${c.note})` : c.text })), true);
+      if (own.length) await say(s("LooksFound", known), own, true, game.actors?.get(heroId));
+      if (open.length || !(own.length || asks.length)) await say(s(open.length ? "LooksFound" : "LooksNothing", known), open);
+      if (asks.length) await say(s("LooksAsk", known), asks.map((c) => ({ text: c.note ? `${c.text} (${c.note})` : c.text })), true);
     });
   }
 
@@ -1038,20 +1040,32 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     if (id === "view") wireRooms(part, () => this.render());
     wireAsks(part, () => this.#asksNow(), (change) => this.#editBeats((list, at) => list.map((b, i) => (i === at ? { ...b, asks: change(b.asks ?? []) } : b))));
     const notes = /** @type {HTMLTextAreaElement|null} */ (part.querySelector("textarea[name=notes]"));
-    notes?.addEventListener("change", () => void this.#saveNotes(notes.value));
+    notes?.addEventListener("change", () => {
+      void this.#saveNotes(notes.value);
+    });
     const scar = /** @type {HTMLInputElement|null} */ (part.querySelector("input[name=scar]"));
-    scar?.addEventListener("change", () => void setScar(game.scenes?.get(String(scar.dataset.scene)), Number(scar.value)));
+    scar?.addEventListener("change", () => {
+      void setScar(game.scenes?.get(String(scar.dataset.scene)), Number(scar.value));
+    });
     const line = /** @type {HTMLTextAreaElement|null} */ (part.querySelector("textarea[name=line]"));
-    line?.addEventListener("change", () => void setStage({ speaker: { ...(/** @type {any} */ (stageNow().speaker)), line: line.value } }));
+    line?.addEventListener("change", () => {
+      void setStage({ speaker: { ...(/** @type {any} */ (stageNow().speaker)), line: line.value } });
+    });
     // a scene's questions and the table's answers, written as the GM types them
     for (const field of /** @type {NodeListOf<HTMLInputElement|HTMLTextAreaElement>} */ (part.querySelectorAll("[data-opening]"))) {
-      field.addEventListener("change", () => void this.#editOpening((list) => list.map((q, i) => (i === Number(field.closest("[data-question]")?.getAttribute("data-question")) ? { ...q, [String(field.dataset.opening)]: field.value } : q))));
+      field.addEventListener("change", () => {
+        void this.#editOpening((list) => list.map((q, i) => (i === Number(field.closest("[data-question]")?.getAttribute("data-question")) ? { ...q, [String(field.dataset.opening)]: field.value } : q)));
+      });
     }
     const table = /** @type {HTMLTextAreaElement|null} */ (part.querySelector("textarea[name=table]"));
-    table?.addEventListener("change", () => void ask({ do: "table", text: table.value }));
+    table?.addEventListener("change", () => {
+      void ask({ do: "table", text: table.value });
+    });
     // the clue board: a card the players wrote, and the note on a thread
     for (const card of /** @type {NodeListOf<HTMLTextAreaElement>} */ (part.querySelectorAll("textarea[name=card]"))) {
-      card.addEventListener("change", () => void ask({ do: "edit", id: String(card.closest("[data-entry]")?.getAttribute("data-entry")), text: card.value }));
+      card.addEventListener("change", () => {
+        void ask({ do: "edit", id: String(card.closest("[data-entry]")?.getAttribute("data-entry")), text: card.value });
+      });
     }
     const thread = /** @type {HTMLInputElement|null} */ (part.querySelector("input[name=thread]"));
     thread?.addEventListener("change", () => {
@@ -1061,9 +1075,15 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     // the beat on show is edited where it is read
     for (const field of part.querySelectorAll("[data-beat-field]")) {
       const f = /** @type {HTMLInputElement|HTMLTextAreaElement} */ (field);
-      f.addEventListener("change", () => void this.#editBeats((list, at) => list.map((b, i) => (i === at ? { ...b, [String(f.dataset.beatField)]: f.value } : b))));
+      f.addEventListener("change", () => {
+        void this.#editBeats((list, at) => list.map((b, i) => (i === at ? { ...b, [String(f.dataset.beatField)]: f.value } : b)));
+      });
     }
-    if (id === "strip") wireBar(part, this.#adding, () => void this.#openAdding(false));
+    if (id === "strip") {
+      wireBar(part, this.#adding, () => {
+        void this.#openAdding(false);
+      });
+    }
     // the split under the beat note shares the drawer: dragged, or stepped with the arrow keys, and kept through every redraw
     const note = /** @type {HTMLElement|null} */ (part.querySelector(".sots-screen-beat-note"));
     const split = /** @type {HTMLElement|null} */ (part.querySelector(".sots-screen-split"));
@@ -1075,11 +1095,15 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
       };
       split?.addEventListener("pointerdown", (event) => {
         const from = event.clientY;
-        const start = note.getBoundingClientRect().height;
+        const height = note.getBoundingClientRect().height;
         split.setPointerCapture(event.pointerId);
-        const move = (/** @type {PointerEvent} */ e) => size(start + e.clientY - from);
+        const move = (/** @type {PointerEvent} */ e) => {
+          size(height + e.clientY - from);
+        };
         split.addEventListener("pointermove", move);
-        split.addEventListener("pointerup", () => split.removeEventListener("pointermove", move), { once: true });
+        split.addEventListener("pointerup", () => {
+          split.removeEventListener("pointermove", move);
+        }, { once: true });
       });
       split?.addEventListener("keydown", (event) => {
         const step = { ArrowUp: -16, ArrowDown: 16 }[event.key];
@@ -1089,7 +1113,9 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
       });
     }
     for (const field of /** @type {NodeListOf<HTMLInputElement>} */ (part.querySelectorAll("[data-montage]"))) {
-      field.addEventListener("change", () => void editTurn(game.scenes?.get(String(field.closest("[data-montage-scene]")?.getAttribute("data-montage-scene"))), Number(field.closest("[data-round]")?.getAttribute("data-round")), Number(field.dataset.turn), /** @type {"who"|"said"} */ (field.dataset.montage), field.value));
+      field.addEventListener("change", () => {
+        void editTurn(game.scenes?.get(String(field.closest("[data-montage-scene]")?.getAttribute("data-montage-scene"))), Number(field.closest("[data-round]")?.getAttribute("data-round")), Number(field.dataset.turn), /** @type {"who"|"said"} */ (field.dataset.montage), field.value);
+      });
     }
   }
 
@@ -1098,8 +1124,8 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
    * @override
    * @param {any} [_options]
    */
-  async close(_options) {
-    return this;
+  close(_options) {
+    return Promise.resolve(this);
   }
 
   /**
@@ -1455,7 +1481,10 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
    */
   static async #onSpeak(_event, target) {
     const uuid = String(target.closest("[data-actor]")?.getAttribute("data-actor") ?? "");
-    if (stageNow().speaker?.uuid === uuid) return setStage({ speaker: null });
+    if (stageNow().speaker?.uuid === uuid) {
+      await setStage({ speaker: null });
+      return;
+    }
     if (this.#prep != null) return;
     const actor = /** @type {any} */ (foundry.utils).fromUuidSync(uuid);
     if (actor) await setStage({ speaker: { uuid, name: String(actor.name), img: art(actor.img), initial: initial(actor.name), line: "", fight: fightNow() } });
@@ -1497,7 +1526,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
    * @param {Event} _event
    * @param {HTMLElement} target
    */
-  static async #onPage(_event, target) {
+  static #onPage(_event, target) {
     this.#adventure()?.sheet?.render({ force: true, pageId: target.dataset.page });
   }
 
@@ -1539,7 +1568,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     const progress = progressOf(id);
     const found = { ...progress.found };
     if (mark) found[clue] = mark;
-    else delete found[clue];
+    else Reflect.deleteProperty(found, clue);
     await saveProgress(id, { ...progress, found });
   }
 
@@ -1572,7 +1601,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     const now = progressOf(key);
     const kept = { ...now.led };
     if (led) kept[id] = true;
-    else delete kept[id];
+    else Reflect.deleteProperty(kept, id);
     // one the GM set is not given again by itself
     await saveProgress(key, { ...now, led: kept, given: [...new Set([...(now.given ?? []), id])] });
   }
@@ -1747,7 +1776,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
  */
 async function openOnScreen(scene) {
   const a = scene?.getFlag(MODULE_ID, "adventure");
-  if (!a || !adventures().some((/** @type {any} */ j) => j.id === a.journal)) return;
+  if (!a || adventures().every((/** @type {any} */ j) => j.id !== a.journal)) return;
   const app = /** @type {any} */ (foundry.applications.instances.get("sots-extras-dashboard")) ?? new DashboardApp();
   await app.runAdventure(a.journal);
   await app.showScene(Number(a.n));
@@ -1767,10 +1796,10 @@ async function curateNavigation() {
   if (!game.users?.activeGM?.isSelf) return;
   const run = running()?.id;
   const updates = /** @type {any[]} */ (game.scenes?.contents ?? [])
-    .filter((s) => s.getFlag(MODULE_ID, "adventure") && !leaving.has(s.id))
-    .map((s) => {
-      const { journal, n } = s.getFlag(MODULE_ID, "adventure");
-      return { doc: s, _id: s.id, navigation: journal === run, navOrder: s.navOrder || placeOf(Number(n)) };
+    .filter((scene) => scene.getFlag(MODULE_ID, "adventure") && !leaving.has(scene.id))
+    .map((scene) => {
+      const { journal, n } = scene.getFlag(MODULE_ID, "adventure");
+      return { doc: scene, _id: scene.id, navigation: journal === run, navOrder: scene.navOrder || placeOf(Number(n)) };
     })
     .filter((u) => u.navigation !== u.doc.navigation || u.navOrder !== u.doc.navOrder)
     .map(({ _id, navigation, navOrder }) => ({ _id, navigation, navOrder }));
@@ -1845,16 +1874,38 @@ function railGroup(controls) {
   }
   for (const [pane, icon] of Object.entries(gm ? DRAWERS.gm : DRAWERS.player)) {
     const label = !gm && pane === "clues" ? "leads" : pane;
-    tools[pane] = { name: pane, title: `SOTS-EXTRAS.Screen.Tool.${label}`, icon: `fa-solid ${icon}`, order: Object.keys(tools).length, toggle: true, active: screen()?.pane === pane, onChange: () => void screen()?.togglePane(pane) };
+    tools[pane] = { name: pane, title: `SOTS-EXTRAS.Screen.Tool.${label}`, icon: `fa-solid ${icon}`, order: Object.keys(tools).length, toggle: true, active: screen()?.pane === pane, onChange: () => {
+      void screen()?.togglePane(pane);
+    } };
   }
   // the scene's own tools, after its drawers: contests and chases are the GM's to start, and every seat's to look at while one runs
   for (const [kind, title, icon] of /** @type {const} */ ([["chase", "Chase", "fa-person-running"], ["race", "Race", "fa-flag-checkered"]])) {
-    if (pursuit()?.kind === kind || (gm && contestsOffered())) tools[kind] = { name: kind, title: `SOTS-EXTRAS.Pursuit.${title}`, icon: `fa-solid ${icon}`, order: Object.keys(tools).length, button: true, onChange: () => void openPursuit(kind) };
+    if (pursuit()?.kind === kind || (gm && contestsOffered())) {
+      tools[kind] = { name: kind, title: `SOTS-EXTRAS.Pursuit.${title}`, icon: `fa-solid ${icon}`, order: Object.keys(tools).length, button: true, onChange: () => {
+        void openPursuit(kind);
+      } };
+    }
   }
-  if (contest() || (gm && contestsOffered())) tools.contest = { name: "contest", title: "SOTS-EXTRAS.Contest.Title", icon: "fa-solid fa-scale-balanced", order: Object.keys(tools).length, button: true, onChange: () => void openContest() };
-  if (gm) tools.grants = { name: "grants", title: "SOTS-EXTRAS.Grants.Title", icon: "fa-solid fa-gift", order: Object.keys(tools).length, button: true, onChange: () => void openGrants() };
-  if (gm && hazardsOffered()) tools.hazards = { name: "hazards", title: "SOTS-EXTRAS.Hazard.Title", icon: "fa-solid fa-fire", order: Object.keys(tools).length, button: true, onChange: () => void openHazards() };
-  if (gm) tools.spirit = { name: "spirit", title: spiritTitle(), icon: "fa-solid fa-smog", order: Object.keys(tools).length, toggle: true, active: allThere(), onChange: () => void crossOver(partyHeroes(), !allThere()).then(syncRail) };
+  if (contest() || (gm && contestsOffered())) {
+    tools.contest = { name: "contest", title: "SOTS-EXTRAS.Contest.Title", icon: "fa-solid fa-scale-balanced", order: Object.keys(tools).length, button: true, onChange: () => {
+      void openContest();
+    } };
+  }
+  if (gm) {
+    tools.grants = { name: "grants", title: "SOTS-EXTRAS.Grants.Title", icon: "fa-solid fa-gift", order: Object.keys(tools).length, button: true, onChange: () => {
+      void openGrants();
+    } };
+  }
+  if (gm && hazardsOffered()) {
+    tools.hazards = { name: "hazards", title: "SOTS-EXTRAS.Hazard.Title", icon: "fa-solid fa-fire", order: Object.keys(tools).length, button: true, onChange: () => {
+      void openHazards();
+    } };
+  }
+  if (gm) {
+    tools.spirit = { name: "spirit", title: spiritTitle(), icon: "fa-solid fa-smog", order: Object.keys(tools).length, toggle: true, active: allThere(), onChange: () => {
+      void crossOver(partyHeroes(), !allThere()).then(syncRail);
+    } };
+  }
   controls[RAIL] = { name: RAIL, title: "SOTS-EXTRAS.Screen.Title", icon: "fa-solid fa-masks-theater", order: 99, visible: true, activeTool: "stage", tools, onChange: () => setTimeout(syncRail) };
 }
 
@@ -1895,9 +1946,15 @@ function navTools() {
   row.className = `${MODULE_ID} sots-nav-tools`;
   row.dataset.sots = html;
   row.innerHTML = html;
-  row.querySelector("select")?.addEventListener("change", (event) => void pickAdventure(/** @type {HTMLSelectElement} */ (event.target).value));
-  row.querySelector("[data-sots-nav=scene]")?.addEventListener("click", () => void beginScene());
-  row.querySelector("[data-sots-nav=adventure]")?.addEventListener("click", () => void beginAdventure());
+  row.querySelector("select")?.addEventListener("change", (event) => {
+    void pickAdventure(/** @type {HTMLSelectElement} */ (event.target).value);
+  });
+  row.querySelector("[data-sots-nav=scene]")?.addEventListener("click", () => {
+    void beginScene();
+  });
+  row.querySelector("[data-sots-nav=adventure]")?.addEventListener("click", () => {
+    void beginAdventure();
+  });
   nav.append(row);
   screen()?.refit();
 }
@@ -1914,24 +1971,35 @@ export function registerDashboard() {
     const user = game.users?.get(userId);
     const actor = /** @type {any} */ (game.actors?.get(String(data?.hero)));
     // a player looks only as their own hero, and never says which clue
-    if (user && actor?.testUserPermission(user, "OWNER")) return screen()?.lookFor(String(actor.id), String(data.key));
+    if (user && actor?.testUserPermission(user, "OWNER")) {
+      void screen()?.lookFor(String(actor.id), String(data.key));
+    }
   });
-  const rerender = () => void foundry.applications.instances.get("sots-extras-dashboard")?.render();
+  const rerender = () => {
+    void foundry.applications.instances.get("sots-extras-dashboard")?.render();
+  };
   registerBoard(rerender);
   // Foundry's navigation lists the running adventure's scenes: one added to it joins them, and another adventure run brings its own
-  const curate = foundry.utils.debounce(() => void curateNavigation(), 250);
+  const curate = foundry.utils.debounce(() => {
+    void curateNavigation();
+  }, 250);
   Hooks.once("init", () => {
     // every GM's open screen follows the table's progress
     game.settings?.register(MODULE_ID, DASHBOARD, /** @type {any} */ ({ scope: "world", config: false, type: Object, default: {}, onChange: rerender }));
     // every seat's open screen follows the stage
-    game.settings?.register(MODULE_ID, STAGE, /** @type {any} */ ({ scope: "world", config: false, type: Object, default: {}, onChange: () => { rerender(); curate(); } }));
+    game.settings?.register(MODULE_ID, STAGE, /** @type {any} */ ({ scope: "world", config: false, type: Object, default: {}, onChange: () => {
+      rerender();
+      curate();
+    } }));
   });
   // the screen is there from the start on every seat, as the canvas is
   Hooks.once("ready", () => {
     void openScreen().then(toRail).then(() => {
       // a scene activated while no GM's screen was up is the table's all the same, unless the GM has since picked another adventure
       const active = /** @type {any} */ (game.scenes?.active);
-      if (game.users?.activeGM?.isSelf && active?.getFlag(MODULE_ID, "adventure")?.journal === running()?.id) return screen()?.followActive(active);
+      if (game.users?.activeGM?.isSelf && active?.getFlag(MODULE_ID, "adventure")?.journal === running()?.id) {
+        void screen()?.followActive(active);
+      }
     });
     void curateNavigation();
   });

@@ -260,10 +260,16 @@ function rowIn(row) {
 export async function openGrants({ who = [], rows = [], reason = "", side = "" } = {}) {
   const party = partyHeroes();
   const heroes = [...party, ...who.filter((a) => !party.includes(a))];
-  if (!heroes.length) return void ui.notifications?.info(t("NoParty"));
+  if (!heroes.length) {
+    void ui.notifications?.info(t("NoParty"));
+    return;
+  }
   const whose = who.length ? { all: false, who: who.map((a) => String(a.id)) } : { all: true };
   const factions = new Set([...heroes.flatMap((a) => factionsFor(a.getFlag(MODULE_ID, "sheet")?.land)).map((f) => f.name), ...heroes.flatMap((a) => read("allegiances", a.getFlag(MODULE_ID, "sheet")?.allegiances).map((x) => x.name))].filter(Boolean));
-  const lands = new Set(heroes.flatMap((a) => { const sheet = a.getFlag(MODULE_ID, "sheet"); return [sheet?.land, ...(landsOf(sheet)?.aside ?? []).map((x) => x.land)]; }).filter(Boolean));
+  const lands = new Set(heroes.flatMap((a) => {
+    const sheet = a.getFlag(MODULE_ID, "sheet");
+    return [sheet?.land, ...(landsOf(sheet)?.aside ?? []).map((x) => x.land)];
+  }).filter(Boolean));
   const list = (/** @type {string} */ id, /** @type {Set<string>} */ names) => `<datalist id="${id}">${[...names].sort((a, b) => a.localeCompare(b)).map((n) => `<option value="${esc(n)}"></option>`).join("")}</datalist>`;
   const known = !reason || reason in REASONS;
   const content = `${boardHead({ name: t("Title"), who: side ? t(`Sets.${side}`) : "" })}<div class="sots-grant-top"><label for="sots-grant-reason">${esc(t("Reason"))}</label><select id="sots-grant-reason" name="reason"><option value="">${esc(t("NoReason"))}</option>${options([...Object.keys(REASONS), "custom"], "Reasons", known ? reason : "custom")}</select><input type="text" name="said" aria-label="${esc(t("Said"))}" placeholder="${esc(t("Said"))}" value="${esc(known ? "" : reason)}">${side || !adventures().length ? "" : `<select name="adventure" aria-label="${esc(t("Which"))}" data-tooltip><option value="">${esc(t("NoAdventure"))}</option>${adventures().map((j) => `<option value="${esc(j.id)}">${esc(j.name)}</option>`).join("")}</select>`}<small class="sots-grant-page"></small>${side ? "" : `<button type="button" class="sots-more" data-grant-keep data-tooltip="${esc(t("KeepRewards"))}">${esc(t("Keep"))}</button>`}${side ? "" : `<button type="button" class="sots-more" data-grant-shares>${esc(t("Shares"))}</button>`}</div>
@@ -281,7 +287,10 @@ export async function openGrants({ who = [], rows = [], reason = "", side = "" }
   if (!got || !form) return;
   const given = rowsIn(form);
   const said = got.reason === "custom" ? String(got.said).trim() : String(got.reason);
-  if (side && got.keep) return keepSetup(side, { reason: said, rows: given });
+  if (side && got.keep) {
+    await keepSetup(side, { reason: said, rows: given });
+    return;
+  }
   await give({ rows: given.filter((g) => g.on !== false), heroes, reason: said, side, adventure: ENDS.includes(said) ? (/** @type {any} */ (game.journal)?.get(String(got.adventure ?? ""))?.name ?? "") : "" });
 }
 
@@ -317,7 +326,7 @@ function follow(form, heroes, whose) {
     list.insertAdjacentHTML("afterbegin", [...rows.map((g) => rowHtml({ ...g, ...whose }, heroes, true)), ...own.map((g) => rowHtml({ ...g, when: String(g.when ?? "") }, heroes))].join(""));
     shown();
   };
-  const tell = (/** @type {HTMLElement} */ row) => {
+  const announce = (/** @type {HTMLElement} */ row) => {
     const line = row.querySelector(".sots-grant-says");
     if (line) line.textContent = says(rowIn(row), heroes);
   };
@@ -334,12 +343,15 @@ function follow(form, heroes, whose) {
   });
   form.addEventListener("input", (e) => {
     const row = /** @type {HTMLElement|null} */ (/** @type {HTMLElement} */ (e.target).closest(".sots-grant"));
-    if (row) tell(row);
+    if (row) announce(row);
   });
   form.addEventListener("change", (e) => {
     const field = /** @type {HTMLSelectElement & HTMLInputElement} */ (e.target);
     if (field === reason && adventure && ENDS.includes(reason.value) && !adventure.value) adventure.value = adventureNow();
-    if (field === reason || field === adventure) return fill();
+    if (field === reason || field === adventure) {
+      fill();
+      return;
+    }
     const row = /** @type {HTMLElement|null} */ (field.closest(".sots-grant"));
     if (!row) return;
     // a row the GM changed is the GM's: another reason leaves it
@@ -348,15 +360,21 @@ function follow(form, heroes, whose) {
       const g = rowIn(row);
       const same = field.dataset.g !== "kind" ? {} : { pick: "", name: "" };
       row.outerHTML = rowHtml({ ...g, ...same, n: g.n || 1 }, heroes);
-      return void fit();
+      void fit();
+      return;
     }
-    if (field.dataset.g === "all") for (const box of /** @type {NodeListOf<HTMLInputElement>} */ (row.querySelectorAll('[data-g="who"]'))) { box.checked = field.checked; box.disabled = field.checked; }
+    if (field.dataset.g === "all") {
+      for (const box of /** @type {NodeListOf<HTMLInputElement>} */ (row.querySelectorAll('[data-g="who"]'))) {
+        box.checked = field.checked;
+        box.disabled = field.checked;
+      }
+    }
     if (field.dataset.treasure !== undefined) {
       const n = /** @type {HTMLInputElement|null} */ (row.querySelector('[data-g="n"]'));
       if (n) n.value = field.value || "0";
       n?.dispatchEvent(new Event("input", { bubbles: true }));
     }
-    tell(row);
+    announce(row);
   });
   shown();
 }
@@ -385,17 +403,28 @@ async function giveTo(actor, rows, side) {
   const sheet = foundry.utils.deepClone(actor.getFlag(MODULE_ID, "sheet") ?? {});
   /** @type {Record<string, unknown>} */
   const flags = {};
-  const put = (/** @type {string} */ key, /** @type {unknown} */ value) => { sheet[key] = value; flags[`flags.${MODULE_ID}.sheet.${key}`] = value; };
+  const put = (/** @type {string} */ key, /** @type {unknown} */ value) => {
+    sheet[key] = value;
+    flags[`flags.${MODULE_ID}.sheet.${key}`] = value;
+  };
   /** @type {Record<string, Record<string, unknown>>} */
   const items = {};
-  const set = (/** @type {any} */ item, /** @type {Record<string, unknown>} */ values) => { items[item.id] = { ...items[item.id], ...values }; };
+  const set = (/** @type {any} */ item, /** @type {Record<string, unknown>} */ values) => {
+    items[item.id] = { ...items[item.id], ...values };
+  };
   const at = (/** @type {any} */ item, /** @type {string} */ path) => int(items[item.id]?.[path] ?? foundry.utils.getProperty(item, path));
-  const fill = (/** @type {(i: any) => boolean} */ which) => { for (const i of actor.items.filter((/** @type {any} */ x) => /Ability$/.test(x.type) && which(x))) set(i, { "system.pool": Math.max(at(i, "system.pool"), at(i, "system.rating") + (back ? wornOff(i) : 0)) }); };
+  const fill = (/** @type {(i: any) => boolean} */ which) => {
+    for (const i of actor.items.filter((/** @type {any} */ x) => String(x.type).endsWith("Ability") && which(x))) set(i, { "system.pool": Math.max(at(i, "system.pool"), at(i, "system.rating") + (back ? wornOff(i) : 0)) });
+  };
   // the ranks spent points wore off come back with those points
   const back = rows.some((r) => r.kind === "refill" && r.pick === "investigative");
   const track = (/** @type {any} */ i) => Boolean(i.system.linkToResource) && ["health", "morale"].includes(i.system.resourceId);
-  const heal = () => { for (const k of ["health", "morale"]) if (int(actor.getFlag(MODULE_ID, "lasting")?.[k])) flags[`flags.${MODULE_ID}.lasting.${k}`] = 0; };
-  const owes = (/** @type {{name: string, side: "for"|"against", points: number, ranks: boolean, uuid: string}} */ o) => put("allegiances", owe(sheet.allegiances, foundry.utils.randomID(), o, allegianceKey));
+  const heal = () => {
+    for (const k of ["health", "morale"]) if (int(actor.getFlag(MODULE_ID, "lasting")?.[k])) flags[`flags.${MODULE_ID}.lasting.${k}`] = 0;
+  };
+  const owes = (/** @type {{name: string, side: "for"|"against", points: number, ranks: boolean, uuid: string}} */ o) => {
+    put("allegiances", owe(sheet.allegiances, foundry.utils.randomID(), o, allegianceKey));
+  };
   /** @type {any[]} */
   const gone = [];
   /** @type {any[]} */
@@ -425,8 +454,8 @@ async function giveTo(actor, rows, side) {
     } else if (kind === "renew") {
       // what gear lends comes back with the hero's own points
       for (const i of actor.items) {
-        const back = USED.filter((k) => i.getFlag(MODULE_ID, k) && (k !== "used" || usesOf(i)?.renews));
-        if (back.length) set(i, Object.fromEntries(back.map((k) => [`flags.${MODULE_ID}.${k}`, ["lent", "used", "reputeUsed"].includes(k) ? 0 : false])));
+        const givenBack = USED.filter((k) => i.getFlag(MODULE_ID, k) && (k !== "used" || usesOf(i)?.renews));
+        if (givenBack.length) set(i, Object.fromEntries(givenBack.map((k) => [`flags.${MODULE_ID}.${k}`, ["lent", "used", "reputeUsed"].includes(k) ? 0 : false])));
       }
       over = endingAnew(actor);
       if (namesOf(actor).used) flags[`flags.${MODULE_ID}.names.used`] = false;
@@ -441,7 +470,7 @@ async function giveTo(actor, rows, side) {
     else if (kind === "wealth" && n) put("wealth", wealthOf(sheet.wealth) + n);
     else if (kind in OWES && n && name) owes({ name, ...OWES[/** @type {keyof typeof OWES} */ (kind)], points: n, uuid: factionLink(name) });
     else if (kind.startsWith(ABILITY) && n) {
-      const has = actor.items.find((/** @type {any} */ i) => i.name === kind.slice(ABILITY.length) && /Ability$/.test(i.type) && !temporaryOf(i));
+      const has = actor.items.find((/** @type {any} */ i) => i.name === kind.slice(ABILITY.length) && i.type.endsWith("Ability") && !temporaryOf(i));
       if (has) {
         const [to, max] = [at(has, "system.rating") + n, int(has.system.max)];
         set(has, { "system.rating": to, "system.pool": at(has, "system.pool") + n, ...(max > 0 && max < to ? { "system.max": to } : {}) });
@@ -455,7 +484,7 @@ async function giveTo(actor, rows, side) {
   }
   // the GM's own share, so that a Grant button gives it once
   if (side) put("given", { ...sheet.given, [side]: int(sheet.given?.[side]) + rows.reduce((sum, g) => sum + (g.kind === side ? int(g.n) : 0), 0) });
-  const changes = [...(Object.keys(flags).length ? await change(actor, flags) : []), ...(await changeItems(actor, Object.entries(items).filter(([id]) => !gone.some((i) => i.id === id)).map(([id, u]) => ({ _id: id, ...u }))))];
+  const changes = [...(Object.keys(flags).length ? await change(actor, flags) : []), ...(await changeItems(actor, Object.entries(items).filter(([id]) => gone.every((i) => i.id !== id)).map(([id, u]) => ({ _id: id, ...u }))))];
   const ended = [...gone.map((i) => ({ on: String(actor.uuid), type: "Item", data: i.toObject() })), ...over.map((e) => ({ on: String(actor.uuid), data: e.toObject() })), ...bound];
   await endBonds(bound);
   if (gone.length) await actor.deleteEmbeddedDocuments("Item", gone.map((i) => i.id));
@@ -492,7 +521,10 @@ const counts = (/** @type {Grant} */ { kind, n, name }) => Boolean(kind) && (kin
  */
 async function give({ rows, heroes, reason = "", side = "", adventure = "" }) {
   const kept = rows.filter(counts).map((g) => (g.kind === "temporary" ? { ...g, id: foundry.utils.randomID() } : g)).filter((g) => shared(g) || g.all || g.who?.some((id) => heroes.some((a) => a.id === id)));
-  if (!kept.length) return void ui.notifications?.info(t("Nothing"));
+  if (!kept.length) {
+    void ui.notifications?.info(t("Nothing"));
+    return;
+  }
   const why = [reason in REASONS ? t(`Reasons.${reason}`) : reason, adventure].filter(Boolean).join(": ");
   const forHero = (/** @type {Grant} */ g, /** @type {any} */ a) => !shared(g) && (g.all || Boolean(g.who?.includes(String(a.id))));
   /** @type {import("./undo.mjs").Change[]} */
@@ -528,10 +560,10 @@ async function give({ rows, heroes, reason = "", side = "", adventure = "" }) {
   if (n) await changeRefresh((pool) => ({ value: pool.value + n }));
   const pool = refreshPool();
   const whom = (/** @type {Grant} */ g) => (isHall(g) ? (sanctumOf()?.name ?? "") : shared(g) ? t("Shared") : g.all ? t("All") : reached.filter((a) => forHero(g, a)).map((a) => a.name).join(", "));
-  const says = [
+  const sayings = [
     ...kept.map((g) => t("Did.row", { what: wordsOf(g), who: whom(g) })),
   ];
-  await tell(null, `${why ? `<p><b>${esc(why)}</b></p>` : ""}${says.map((s) => `<p>${esc(s)}</p>`).join("")}`, { changes, made, ended, lines, tokens: n && pool ? { pool: pool.id, n } : null, by: t("Title") });
+  await tell(null, `${why ? `<p><b>${esc(why)}</b></p>` : ""}${sayings.map((s) => `<p>${esc(s)}</p>`).join("")}`, { changes, made, ended, lines, tokens: n && pool ? { pool: pool.id, n } : null, by: t("Title") });
   // a disease that moves in the time gone by asks for its test
   if (["end", "momentous"].includes(reason)) await askResist(reached, "adventure");
   for (const g of kept.filter((x) => x.kind === "days")) await askResist(reached.filter((a) => forHero(g, a)), "day", int(g.n));
@@ -572,10 +604,16 @@ function shareRows(side) {
  */
 async function giveShare(side) {
   const setup = setups()[side];
-  if (!setup?.rows.some((g) => g.kind === side && g.name)) return openGrants({ side, rows: shareRows(side) });
+  if (!setup?.rows.some((g) => g.kind === side && g.name)) {
+    await openGrants({ side, rows: shareRows(side) });
+    return;
+  }
   const rows = shareRows(side);
   const heroes = partyHeroes().filter((a) => !int(a.getFlag(MODULE_ID, "sheet")?.given?.[side]) && rows.some((g) => g.all || (g.who ?? []).includes(String(a.id))));
-  if (!heroes.length) return void ui.notifications?.info(t("HadIt"));
+  if (!heroes.length) {
+    void ui.notifications?.info(t("HadIt"));
+    return;
+  }
   await give({ rows, heroes, reason: setup.reason, side });
 }
 
@@ -583,7 +621,10 @@ async function giveShare(side) {
 export async function openShares() {
   const rules = rulesValues();
   const box = (/** @type {string} */ key, /** @type {string} */ label) => `<input type="number" name="${key}" min="0" step="1" value="${rules[key] === undefined ? "" : int(rules[key])}" placeholder="0" aria-label="${esc(label)}">`;
-  const content = `${boardHead({ name: t("Shares") })}<table class="sots-shares"><thead><tr><th></th><th scope="col">${esc(t("PlayersAssign"))}</th><th scope="col">${esc(t("GMAssigns"))}</th><th></th></tr></thead><tbody>${SIDES.map((side) => { const name = t(`Sides.${side}`); return `<tr><th scope="row">${esc(name)}</th><td>${box(SHARES[side].players, `${name}: ${t("PlayersAssign")}`)}</td><td>${box(SHARES[side].gm, `${name}: ${t("GMAssigns")}`)}</td><td><button type="button" class="sots-more" data-grant-side="${side}" data-tooltip="${esc(t("GrantHint"))}">${esc(t("Grant"))}</button></td></tr>`; }).join("")}</tbody></table><p>${esc(t("SharesSay"))} SotS p. 34</p>`;
+  const content = `${boardHead({ name: t("Shares") })}<table class="sots-shares"><thead><tr><th></th><th scope="col">${esc(t("PlayersAssign"))}</th><th scope="col">${esc(t("GMAssigns"))}</th><th></th></tr></thead><tbody>${SIDES.map((side) => {
+    const name = t(`Sides.${side}`);
+    return `<tr><th scope="row">${esc(name)}</th><td>${box(SHARES[side].players, `${name}: ${t("PlayersAssign")}`)}</td><td>${box(SHARES[side].gm, `${name}: ${t("GMAssigns")}`)}</td><td><button type="button" class="sots-more" data-grant-side="${side}" data-tooltip="${esc(t("GrantHint"))}">${esc(t("Grant"))}</button></td></tr>`;
+  }).join("")}</tbody></table><p>${esc(t("SharesSay"))} SotS p. 34</p>`;
   const save = async (/** @type {HTMLFormElement} */ form) => {
     const keys = SIDES.flatMap((side) => Object.values(SHARES[side]));
     const typed = Object.fromEntries(keys.map((k) => [k, /** @type {HTMLInputElement} */ (form.elements.namedItem(k)).value]).filter(([, v]) => v !== "").map(([k, v]) => [k, Math.max(0, int(v))]));
@@ -597,7 +638,10 @@ export async function openShares() {
     follow: (/** @type {HTMLFormElement} */ drawn) => {
       form = drawn;
       const sideOf = (/** @type {Event} */ e) => /** @type {Side|undefined} */ (/** @type {HTMLElement|null} */ (/** @type {HTMLElement} */ (e.target).closest("[data-grant-side]"))?.dataset.grantSide);
-      drawn.addEventListener("click", (e) => { const side = sideOf(e); if (side) void save(drawn).then(() => giveShare(side)); });
+      drawn.addEventListener("click", (e) => {
+        const side = sideOf(e);
+        if (side) void save(drawn).then(() => giveShare(side));
+      });
       drawn.addEventListener("contextmenu", (e) => {
         const side = sideOf(e);
         if (!side) return;

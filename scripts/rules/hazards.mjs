@@ -96,7 +96,12 @@ function followHazard(form, { list, all, rowOf }) {
       input("armor").checked = Boolean(row?.armor);
       delete input("fixed").dataset.typed;
       // heat or cold, and blindness, show who is in it now, to add to or take off
-      if (event.type === "change") for (const [i, box] of boxes.entries()) { const p = all[i]; box.checked = what === "climate" ? climateOn(p.hero) > 0 : what === "blind" ? isBlind(p.actor) : p.picked; }
+      if (event.type === "change") {
+        for (const [i, box] of boxes.entries()) {
+          const p = all[i];
+          box.checked = what === "climate" ? climateOn(p.hero) > 0 : what === "blind" ? isBlind(p.actor) : p.picked;
+        }
+      }
     }
     // what keeps Armor out of it is written of Health alone (p. 75)
     if (from === "track") input("armor").checked = input("track").value === "morale";
@@ -138,9 +143,19 @@ function followHazard(form, { list, all, rowOf }) {
  */
 function saveHazard(got, list, row) {
   const dazed = Math.max(0, int(got.dazed));
-  if (got.what === "air") return dazed === int(rulesValues().airDazed) ? [] : [{ says: `${t("DazedAdds")} ${dazed}`, run: async () => { await setRules({ airDazed: dazed }); return {}; } }];
+  if (got.what === "air") {
+    return dazed === int(rulesValues().airDazed) ? [] : [{ says: `${t("DazedAdds")} ${dazed}`, run: async () => {
+      await setRules({ airDazed: dazed });
+      return {};
+    } }];
+  }
   if (!row) return [];
-  if (got.what === "custom") return String(got.name ?? "").trim() ? [{ says: t("SaveNew", { name: hazardName(row) }), run: async () => { await setTable("hazards", [...getTable("hazards"), row]); return {}; } }] : [];
+  if (got.what === "custom") {
+    return String(got.name ?? "").trim() ? [{ says: t("SaveNew", { name: hazardName(row) }), run: async () => {
+      await setTable("hazards", [...getTable("hazards"), row]);
+      return {};
+    } }] : [];
+  }
   const was = rowAt(list, got.what);
   if (!was) return [];
   const changed = /** @type {const} */ (["each", "modifier", "least"]).filter((k) => int(was[k]) !== int(row[k]));
@@ -188,11 +203,14 @@ export async function openHazards() {
     `${boardHead({ name: t("Title"), track: "health", attack: true, icon: paletteIcon("health") })}${what}<div data-for="row">${damage}<label class="checkbox"><input type="checkbox" name="armor"> ${esc(t("ArmorHelps"))}</label>${stone ? `<label class="checkbox"><input type="checkbox" name="stone" data-by="${stone}"> ${esc(t("FireDamped", { n: stone }))}</label>` : ""}</div>${goes}${number("adds", t("Adds"), climate, "climate", 'min="1"')}${number("held", t("Held"), int(rulesValues().airHeld), "air", 'min="0"')}${number("dazed", t("DazedAdds"), int(rulesValues().airDazed), "air", 'min="0"')}<p class="sots-hazard-does"></p>${crowd}`,
     t("Go"),
     {},
-    { cls: "sots-hazard-dialog", many: ["who"], follow: (form) => followHazard(form, { list, all, rowOf }), savers: (now) => saveHazard(now, list, rowOf(now)) },
+    { cls: "sots-hazard-dialog", many: ["who"], follow: (form) => { followHazard(form, { list, all, rowOf }); }, savers: (now) => saveHazard(now, list, rowOf(now)) },
   );
   if (!got) return;
   const answers = /** @type {any} */ (got);
-  if (answers.save) return save(null, saveHazard(answers, list, rowOf(answers)));
+  if (answers.save) {
+    await save(null, saveHazard(answers, list, rowOf(answers)));
+    return;
+  }
   const who = all.filter((p) => answers.who.includes(p.uuid));
   if (answers.what === "climate") {
     for (const p of all) {
@@ -237,15 +255,24 @@ const spares = () => /** @type {const} */ ([["one", "SpareOne", "climateOne"], [
 
 /** A click on one of them: the hero pays for themselves at once, and everyone's share is asked of the table. */
 async function spare(/** @type {any} */ actor, /** @type {string|undefined} */ what) {
-  if (what === "all") return void (openFor((x) => x.kind === "climate") ?? (await askFor({ ability: SPARES, need: int(rulesValues().climateAll), what: t("ToSpare"), then: { kind: "climate" } })));
+  if (what === "all") {
+    if (!openFor((x) => x.kind === "climate")) await askFor({ ability: SPARES, need: int(rulesValues().climateAll), what: t("ToSpare"), then: { kind: "climate" } });
+    return;
+  }
   const n = int(rulesValues().climateOne);
   const item = payerOf(actor, "wilderness-mastery");
   const none = () => ui.notifications?.info(t("NoneOf", { name: actor.name, ability: SPARES }));
-  if (!item) return void none();
+  if (!item) {
+    void none();
+    return;
+  }
   // the ability's turn: putting the effect on takes the hero's own
   await inTurn(item, async () => {
     if (!climateOn(actor) || nowOf(actor).spared) return;
-    if (int(item.system.pool) < n) return void none();
+    if (int(item.system.pool) < n) {
+      void none();
+      return;
+    }
     const changes = await change(item, { "system.pool": int(item.system.pool) - n });
     await tell(actor, `<p>${esc(t("Spared", { name: actor.name }))}</p>`, { changes, ...(await swap(actor, [], kindOf("spared"))) });
   });
@@ -314,10 +341,14 @@ export const stopAir = (/** @type {any} */ actor) => relay("breathe", { actor: S
 async function airRound(actor, air) {
   const rules = rulesValues();
   const changes = await change(actor, { [`flags.${MODULE_ID}.${FLAG}.air`]: { ...air, dazed: int(air.dazed ?? rules.airDazed) } });
-  if (air.round < 1) return void (await say(actor, `<p>${esc(t("Holds", { name: actor.name, n: 1 - air.round }))}</p>${next()}`, air.round, { changes }));
+  if (air.round < 1) {
+    await say(actor, `<p>${esc(t("Holds", { name: actor.name, n: 1 - air.round }))}</p>${next()}`, air.round, { changes });
+    return;
+  }
   if (!isOut(air.fails)) {
     const button = (/** @type {boolean} */ active) => `<button type="button" data-sots-air="${active ? "active" : "still"}" data-board>${esc(t(active ? "TestActive" : "Test", { n: airTestOf(actor, air, active) }))}</button>`;
-    return void (await say(actor, `<p>${esc(t("Round", { name: actor.name, n: air.round }))}</p>${button(false)}${int(rules.airActive) ? button(true) : ""}${next()}`, air.round, { changes }));
+    await say(actor, `<p>${esc(t("Round", { name: actor.name, n: air.round }))}</p>${button(false)}${int(rules.airActive) ? button(true) : ""}${next()}`, air.round, { changes });
+    return;
   }
   const { item, value } = current(actor, "health");
   const roll = await new foundry.dice.Roll(`${Math.max(0, int(rules.airLoss))}d6`).evaluate();
@@ -341,16 +372,29 @@ function onClick(pressed) {
   const flag = messageOf(button)?.getFlag(MODULE_ID, "air");
   const actor = /** @type {any} */ (flag ? foundry.utils.fromUuidSync(flag.actor) : null);
   const air = airOf(actor);
-  if (button.dataset.sotsAir === "expose") return void (game.user?.isGM && expose(actor));
+  if (button.dataset.sotsAir === "expose") {
+    if (game.user?.isGM) void expose(actor);
+    return;
+  }
   // a card from a round gone by, or after the hero breathes, does nothing
-  if (!actor?.isOwner || !air || air.round !== flag.round) return void (flag && ui.notifications?.info(t("Past")));
+  if (!actor?.isOwner || !air || air.round !== flag.round) {
+    if (flag) ui.notifications?.info(t("Past"));
+    return;
+  }
   const what = button.dataset.sotsAir;
   if (what === "next" || what === "breathe") {
     if (!game.user?.isGM) return;
-    if (what === "next") return void inTurn(actor, () => airRound(actor, { ...air, round: air.round + 1 }));
-    return void breathe(actor);
+    if (what === "next") {
+      void inTurn(actor, () => airRound(actor, { ...air, round: air.round + 1 }));
+      return;
+    }
+    void breathe(actor);
+    return;
   }
-  if (isOut(air.fails) || air.tested === air.round) return void ui.notifications?.info(t("Tested"));
+  if (isOut(air.fails) || air.tested === air.round) {
+    void ui.notifications?.info(t("Tested"));
+    return;
+  }
   void trackTest(actor, "health", airTestOf(actor, air, what === "active"), { kind: "air", actor: actor.uuid, round: air.round });
 }
 
@@ -358,7 +402,7 @@ function onClick(pressed) {
 async function breathed(/** @type {{actor: string, round: number}} */ what, /** @type {{passed: boolean}} */ { passed }) {
   const actor = /** @type {any} */ (foundry.utils.fromUuidSync(what.actor));
   const now = airOf(actor);
-  if (!now || now.round !== what.round || now.tested === what.round) return;
+  if (now?.round !== what.round || now.tested === what.round) return;
   const fails = now.fails + (passed ? 0 : 1);
   const changes = await change(actor, { [`flags.${MODULE_ID}.${FLAG}.air`]: { ...now, fails, tested: what.round } });
   if (passed) return;
@@ -377,13 +421,29 @@ export function registerHazards() {
     return { changes: [], made, says: t("AllSpared") };
   });
   const from = (/** @type {any} */ data) => /** @type {any} */ (foundry.utils.fromUuidSync(String(data?.actor)));
-  onRelay("airless", (/** @type {any} */ data) => { const actor = from(data); if (actor && airOffered()) return begin(actor, data.held ? Math.max(0, int(rulesValues().airHeld)) : 0); });
-  onRelay("breathe", (/** @type {any} */ data) => { const actor = from(data); if (actor) return breathe(actor); });
+  onRelay("airless", (/** @type {any} */ data) => {
+    const actor = from(data);
+    if (actor && airOffered()) return begin(actor, data.held ? Math.max(0, int(rulesValues().airHeld)) : 0);
+
+    return undefined;
+  });
+  onRelay("breathe", (/** @type {any} */ data) => {
+    const actor = from(data);
+    if (actor) return breathe(actor);
+
+    return undefined;
+  });
   onPress("[data-sots-spare], [data-sots-air]", onClick);
   // a hand at someone's throat takes the air at once, and gives it back
   const throttled = (/** @type {any} */ effect) => (effect.getFlag(MODULE_ID, "effect") === "strangled" && game.users?.activeGM?.isSelf ? effect.parent : null);
-  Hooks.on("createActiveEffect", (/** @type {any} */ effect) => { const who = throttled(effect); if (who && airOffered() && !airOf(who)) void begin(who, 0); });
-  Hooks.on("deleteActiveEffect", (/** @type {any} */ effect) => { const who = throttled(effect); if (who && airOf(who)) void breathe(who); });
+  Hooks.on("createActiveEffect", (/** @type {any} */ effect) => {
+    const who = throttled(effect);
+    if (who && airOffered() && !airOf(who)) void begin(who, 0);
+  });
+  Hooks.on("deleteActiveEffect", (/** @type {any} */ effect) => {
+    const who = throttled(effect);
+    if (who && airOf(who)) void breathe(who);
+  });
   // the rounds are the GM's to run
   onCard((message, html) => {
     const flag = message.getFlag(MODULE_ID, "air");

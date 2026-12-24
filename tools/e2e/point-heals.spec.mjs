@@ -19,7 +19,7 @@ test("a point of Leechcraft or Trustworthy heals", { tag: ["@core.23.11", "@core
   const was = await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "rules"));
   /** @type {string[]} */
   let ids = [];
-  let leave = async () => {};
+  let leave = () => Promise.resolve();
   try {
     ids = await gm.evaluate(async ([rules, user, names]) => {
       const g = /** @type {any} */ (game);
@@ -27,12 +27,16 @@ test("a point of Leechcraft or Trustworthy heals", { tag: ["@core.23.11", "@core
       const made = [];
       for (const [i, name] of names.entries()) {
         const a = await /** @type {any} */ (foundry).documents.Actor.create({ name, type: "pc", ownership: { default: 0, ...(i ? {} : { [String(user)]: 3 }) } });
-        for (let k = 0; k < 100 && a.items.size < 35; k++) await new Promise((r) => setTimeout(r, 100));
+        for (let k = 0; k < 100 && a.items.size < 35; k++) {
+          await new Promise((r) => {
+            setTimeout(r, 100);
+          });
+        }
         const track = (/** @type {string} */ id) => a.items.find((/** @type {any} */ x) => x.system.linkToResource && x.system.resourceId === id).id;
         await a.updateEmbeddedDocuments("Item", [
-          ...["Leechcraft", "Trustworthy"].map((n) => ({ _id: a.items.getName(n).id, "system.rating": 4, "system.pool": 4 })),
-          ...["Bind Wounds", "Sway"].map((n) => ({ _id: a.items.getName(n).id, "system.rating": n === "Sway" ? 0 : 2, "system.pool": n === "Sway" ? 0 : 2 })),
-          ...["health", "morale"].map((id) => ({ _id: track(id), "system.rating": 20, "system.pool": 2 })),
+          ...["Leechcraft", "Trustworthy"].map((n) => ({ "_id": a.items.getName(n).id, "system.rating": 4, "system.pool": 4 })),
+          ...["Bind Wounds", "Sway"].map((n) => ({ "_id": a.items.getName(n).id, "system.rating": n === "Sway" ? 0 : 2, "system.pool": n === "Sway" ? 0 : 2 })),
+          ...["health", "morale"].map((id) => ({ "_id": track(id), "system.rating": 20, "system.pool": 2 })),
         ]);
         made.push(a.id);
       }
@@ -41,7 +45,13 @@ test("a point of Leechcraft or Trustworthy heals", { tag: ["@core.23.11", "@core
     leave = await asParty(gm, ids);
     const [mira, dorran] = ids;
     await player.waitForFunction((all) => all.every((id) => /** @type {any} */ (game).actors.get(id)?.items.getName("Trustworthy")?.system.pool === 4), ids);
-    for (const page of [gm, player]) await page.evaluate(() => { const ui = /** @type {any} */ (globalThis).ui; ui.sidebar.expand?.(); ui.sidebar.changeTab("chat", "primary"); });
+    for (const page of [gm, player]) {
+      await page.evaluate(() => {
+        const ui = /** @type {any} */ (globalThis).ui;
+        ui.sidebar.expand?.();
+        ui.sidebar.changeTab("chat", "primary");
+      });
+    }
     const dialog = player.locator(".sots-roll-dialog");
     const last = player.locator("#sidebar .chat-message").last();
     const track = (/** @type {string} */ id, /** @type {string} */ key) => gm.evaluate(([a, k]) => /** @type {any} */ (game).actors.get(a).items.find((/** @type {any} */ x) => x.system.linkToResource && x.system.resourceId === k).system.pool, [id, key]);
@@ -55,7 +65,10 @@ test("a point of Leechcraft or Trustworthy heals", { tag: ["@core.23.11", "@core
       await expect(dialog.locator("[name=patient]")).toBeVisible();
       await expect(dialog).toHaveCount(1);
     };
-    const go = async () => { await dialog.locator("button[data-action=ok]").click(); await expect(dialog).toHaveCount(0); };
+    const go = async () => {
+      await dialog.locator("button[data-action=ok]").click();
+      await expect(dialog).toHaveCount(0);
+    };
 
     // an ally, with a rank of Bind Wounds: the higher rate, from a point of the Investigative ability alone
     await open("Leechcraft", "Restore Health instead");
@@ -93,7 +106,7 @@ test("a point of Leechcraft or Trustworthy heals", { tag: ["@core.23.11", "@core
 
     // with the values blank the window offers no healing
     await gm.evaluate(() => /** @type {any} */ (game).settings.set("sots-extras", "rules", {}));
-    await player.waitForFunction(() => !/** @type {any} */ (game).settings.get("sots-extras", "rules").spendHeal);
+    await player.waitForFunction(() => !(/** @type {any} */ (game).settings.get("sots-extras", "rules").spendHeal));
     await player.evaluate(async (id) => {
       const { spendInvestigative } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
       void spendInvestigative(/** @type {any} */ (game).actors.get(id).items.getName("Leechcraft"), { board: true });

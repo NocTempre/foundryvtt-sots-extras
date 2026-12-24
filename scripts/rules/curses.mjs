@@ -45,7 +45,7 @@ export const wordsField = (/** @type {string} */ label, /** @type {string} */ na
  * @param {string} [category] the ability group whose icon and colour its banner has
  * @returns {Promise<Record<string, any>|null>}
  */
-export const ask = (title, content, ok, follow = () => {}, category = "Sorcerer") =>
+export const ask = (title, content, ok, follow = () => undefined, category = "Sorcerer") =>
   board(title, boardHead({ name: title, category }) + content, ok, {}, {
     width: 480,
     many: ["when"],
@@ -88,7 +88,7 @@ export const spent = (/** @type {number} */ pool, /** @type {unknown} */ said) =
  * @param {any} actor
  */
 export const dying = (actor) =>
-  Number(actor?.system.resources?.health?.value) < 0 && !["unconscious", /** @type {any} */ (CONFIG).specialStatusEffects.DEFEATED].some((id) => actor.statuses.has(id)) && getTable("curse").some((r) => r.dies);
+  Number(actor?.system.resources?.health?.value) < 0 && ["unconscious", /** @type {any} */ (CONFIG).specialStatusEffects.DEFEATED].every((id) => !actor.statuses.has(id)) && getTable("curse").some((r) => r.dies);
 
 /**
  * @param {any} item the hero's Corruption
@@ -183,7 +183,10 @@ async function onClick(button, message) {
   const curse = message?.getFlag(MODULE_ID, "curse");
   if (!curse || curse.laid) return;
   const actor = /** @type {any} */ (curse.uuid ? foundry.utils.fromUuidSync(curse.uuid) : null)?.actor ?? game.actors?.getName(curse.victim);
-  if (!actor) return void ui.notifications?.warn(t("NoVictim", { name: curse.victim }));
+  if (!actor) {
+    void ui.notifications?.warn(t("NoVictim", { name: curse.victim }));
+    return;
+  }
   button.disabled = true;
   await actor.createEmbeddedDocuments("Item", [{ name: curse.name, type: "equipment", system: { categoryId: "curse", fields: { power: curse.power, effect: curse.effect, duration: "", escape: curse.escape } } }]);
   await message.setFlag(MODULE_ID, "curse", { laid: true });

@@ -19,7 +19,10 @@ const foe = (/** @type {import("@playwright/test").Page} */ page, change = "") =
 }, change);
 
 /** How many documents of the book the world holds, heroes aside. */
-const brought = (/** @type {import("@playwright/test").Page} */ page) => page.evaluate(() => { const g = /** @type {any} */ (game); return [...g.actors, ...g.journal, ...g.scenes, ...g.items].filter((/** @type {any} */ d) => d.type !== "pc" && [d.getFlag("sots-extras", "import")?.book, d.getFlag("sots-extras", "adventure")?.book, d.system?.book].includes("lf")).length; });
+const brought = (/** @type {import("@playwright/test").Page} */ page) => page.evaluate(() => {
+  const g = /** @type {any} */ (game);
+  return [...g.actors, ...g.journal, ...g.scenes, ...g.items].filter((/** @type {any} */ d) => d.type !== "pc" && [d.getFlag("sots-extras", "import")?.book, d.getFlag("sots-extras", "adventure")?.book, d.system?.book].includes("lf")).length;
+});
 
 /** The shared definitions of the attacks foes use and their folder: an import makes them where there are none, for no book, so taking the book out leaves them. */
 const shared = (/** @type {import("@playwright/test").Page} */ page, /** @type {string[] | null} */ keep) => page.evaluate(async (kept) => {
@@ -45,7 +48,10 @@ test("importer: bring in an online article", async ({ gm }) => {
 test("importer: bring in a book, then again, and take it out", async ({ gm }) => {
   test.setTimeout(1_800_000);
   test.skip(!pdf, "SOTS_PDF_LF names the user's own Losing Face PDF");
-  const held = await gm.evaluate(() => { const g = /** @type {any} */ (game); return [...g.actors, ...g.journal, ...g.scenes].some((/** @type {any} */ d) => d.getFlag("sots-extras", "import")?.book === "lf" || d.getFlag("sots-extras", "adventure")?.book === "lf"); });
+  const held = await gm.evaluate(() => {
+    const g = /** @type {any} */ (game);
+    return [...g.actors, ...g.journal, ...g.scenes].some((/** @type {any} */ d) => d.getFlag("sots-extras", "import")?.book === "lf" || d.getFlag("sots-extras", "adventure")?.book === "lf");
+  });
   test.skip(held, "this world holds the book already, and the walk would write over it");
   const before = await shared(gm, null);
   try {

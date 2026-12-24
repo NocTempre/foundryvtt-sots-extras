@@ -94,8 +94,14 @@ export async function openTable(id) {
   if (!spec) return;
   if (!docOf(id) && game.user?.isGM) await writeDocs([{ spec, rows: seedOf(id).length ? seedOf(id) : Array.from({ length: spec.fixed ?? 0 }, () => ({})) }]);
   const doc = docOf(id);
-  if (doc) return void (await doc.sheet.render({ force: true }));
-  if (seedOf(id).length) return void (await new ReferenceApp(id).render({ force: true }));
+  if (doc) {
+    await doc.sheet.render({ force: true });
+    return;
+  }
+  if (seedOf(id).length) {
+    await new ReferenceApp(id).render({ force: true });
+    return;
+  }
   ui.notifications?.info(t("NoneYet", { name: t(`${id}.Title`) }));
   syncGroup();
 }
@@ -149,9 +155,16 @@ const open = (/** @type {string} */ id) => (id === WALK ? new Walk().render({ fo
 function group(controls) {
   const tools = /** @type {Record<string, any>} */ (Object.fromEntries(Object.entries(icons()).map(([id, icon], order) => [id, {
     name: id, title: `SOTS-EXTRAS.Reference.${id}.Title`, icon: `fa-solid ${icon}`, order, toggle: true, active: Boolean(panel(id)?.rendered),
-    onChange: (/** @type {Event} */ _event, /** @type {boolean} */ active) => void (active ? open(id) : panel(id)?.close()),
+    onChange: (/** @type {Event} */ _event, /** @type {boolean} */ active) => {
+      if (active) void open(id);
+      else void panel(id)?.close();
+    },
   }])));
-  if (game.user?.isGM) tools.factions = { name: "factions", title: "SOTS-EXTRAS.Party.Factions.Tool", icon: "fa-solid fa-people-arrows", order: Object.keys(tools).length, button: true, onChange: () => void openFactions() };
+  if (game.user?.isGM) {
+    tools.factions = { name: "factions", title: "SOTS-EXTRAS.Party.Factions.Tool", icon: "fa-solid fa-people-arrows", order: Object.keys(tools).length, button: true, onChange: () => {
+      void openFactions();
+    } };
+  }
   controls[GROUP] = { name: GROUP, title: "SOTS-EXTRAS.Reference.Title", icon: "fa-solid fa-table-list", order: 100, visible: true, tools };
 }
 

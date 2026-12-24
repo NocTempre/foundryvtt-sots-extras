@@ -18,7 +18,6 @@ const t = words("Pursuit");
 /** Where each starts, as a band of the ranges table counted from the nearest. */
 const [NEAR, OWN, MIDDLE, FAR] = [1, 2, 3, 4];
 
-
 /**
  * Who won, who the ranges are measured from, and how far from them everyone starts.
  * @param {Contest} c

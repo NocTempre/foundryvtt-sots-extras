@@ -313,7 +313,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
    * @returns {(this: HeroSheet, event: PointerEvent, target: HTMLElement) => Promise<void>}
    */
   static guard(fn) {
-    return async function (event, target) {
+    return async function guarded(event, target) {
       if (this.isEditable) await fn.call(this, event, target);
     };
   }
@@ -323,7 +323,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
    * @param {(this: HeroSheet, event: PointerEvent, target: HTMLElement) => Promise<void>} fn
    */
   static shape(fn) {
-    return HeroSheet.guard(async function (event, target) {
+    return HeroSheet.guard(async function shaped(event, target) {
       if (this.editing === "character") await fn.call(this, event, target);
     });
   }
@@ -333,7 +333,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
    * @param {(this: HeroSheet, event: PointerEvent, target: HTMLElement) => Promise<void>} fn
    */
   static layout(fn) {
-    return HeroSheet.guard(async function (event, target) {
+    return HeroSheet.guard(async function laid(event, target) {
       if (this.editing === "sheet") await fn.call(this, event, target);
     });
   }
@@ -343,7 +343,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
    * @param {keyof typeof LIFE_ACTIONS} name
    */
   static life(name) {
-    return HeroSheet.guard(async function (_event, target) {
+    return HeroSheet.guard(async function lived(_event, target) {
       await LIFE_ACTIONS[name](this, target);
     });
   }
@@ -471,9 +471,9 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       unlinkJournal: HeroSheet.shape(HeroSheet.#onUnlinkJournal),
       makeJournal: HeroSheet.guard(HeroSheet.#onMakeJournal),
       toggleLayout: HeroSheet.#onToggleLayout,
-      doneEditing: HeroSheet.guard(async function () { await this.edit(""); }),
-      editCharacter: HeroSheet.guard(async function () { await this.edit("character"); }),
-      editSheet: HeroSheet.guard(async function () { await this.edit("sheet"); }),
+      doneEditing: HeroSheet.guard(async function doneEditing() { await this.edit(""); }),
+      editCharacter: HeroSheet.guard(async function editCharacter() { await this.edit("character"); }),
+      editSheet: HeroSheet.guard(async function editSheet() { await this.edit("sheet"); }),
       toggleMini: HeroSheet.#onToggleMini,
       openFull: HeroSheet.#onOpenFull,
       step: HeroSheet.guard(HeroSheet.#onStep),
@@ -607,7 +607,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       // what the window lets its user set (`editing`): the hero, or the sheet itself
       mode: { character: this.editing === "character", sheet: this.editing === "sheet" },
       // nothing imported this user can read: the sheet says where its reminders and names come from
-      unimported: !actor.items.some((/** @type {any} */ i) => pageNote(i)),
+      unimported: actor.items.every((/** @type {any} */ i) => !pageNote(i)),
       sheet: {
         trueName: Boolean(sheet.trueName),
         genders: GENDERS.map((value) => ({ value, label: t(`Gender.${value}`), name: t(`Gender.${value}Name`), on: value === (sheet.gender === "m" ? "m" : "f") })),
@@ -777,7 +777,9 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
     const answer = await /** @type {any} */ (foundry.applications.api.DialogV2).input({ window: { title: t("Does.Title", { name: item.name }) }, classes: ["sots-extras", "sots-roll-dialog", "sots-board"], position: { width: 560 }, render: (/** @type {Event} */ _event, /** @type {any} */ dialog) => {
       // the track is asked for once its points wear one down
       const wracks = dialog.element.querySelector("[name=wracks]");
-      wracks?.addEventListener("change", () => { dialog.element.querySelector("[data-track-pick]").hidden = !role.choose && !wracks.checked; });
+      wracks?.addEventListener("change", () => {
+        dialog.element.querySelector("[data-track-pick]").hidden = !role.choose && !wracks.checked;
+      });
     }, content: `${boardHead({ name: item.name, who: item.parent?.name ?? "", category: groupOf(item) })}${content}<p class="hint">${esc(t("Does.Hint"))}</p>` });
     if (!answer) return;
     const attack = { hurts: /** @type {("health"|"morale")[]} */ (answer.attacks ? ["health", "morale"].filter((k) => answer.hurts === k || answer.hurts === "either") : []), dodgeable: Boolean(answer.dodgeable), track: answer.track ?? role.track, ...routeFrom(answer) };
@@ -832,7 +834,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
    */
   static async #onClearLasting(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
     const actor = /** @type {any} */ (this.document);
-    await actor.setFlag(MODULE_ID, "lasting", { ...(actor.getFlag(MODULE_ID, "lasting") ?? {}), [String(target.dataset.track)]: 0 });
+    await actor.setFlag(MODULE_ID, "lasting", { ...actor.getFlag(MODULE_ID, "lasting"), [String(target.dataset.track)]: 0 });
   }
 
   /**
@@ -855,9 +857,18 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
     const item = /** @type {any} */ (this.document).items.get(String(target.dataset.itemId));
     const use = String(target.dataset.use);
     if (!item) return;
-    if (use === "attack") return void (await rollTest(item));
-    if (use === "heal") return healWith(item);
-    if (use === "pocket") return pickPocket(item, String(target.dataset.talent));
+    if (use === "attack") {
+      await rollTest(item);
+      return;
+    }
+    if (use === "heal") {
+      await healWith(item);
+      return;
+    }
+    if (use === "pocket") {
+      await pickPocket(item, String(target.dataset.talent));
+      return;
+    }
     if (use !== "announce") return;
     await postCard(/** @type {any} */ (this.document), `<p>${esc(t("Talent.Used", { name: String(this.document.name), talent: String(target.dataset.talent), ability: String(item.name) }))}</p>`, { kind: "special" });
   }
@@ -1021,7 +1032,10 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
     const item = this.#item(target);
     if (!item) return;
     // a click on an Investigative ability's name spends it, so its swords make the attack itself; a hit rolls the damage
-    if (item.type === "investigativeAbility") return void (await rollTest(item));
+    if (item.type === "investigativeAbility") {
+      await rollTest(item);
+      return;
+    }
     const role = roleOf(item, MODULE_ID);
     // the hero's weapon for this ability offers its damage modifier
     const weapon = weaponOf(this.document, abilityKey(item, MODULE_ID));
@@ -1102,7 +1116,10 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
     const handle = /** @type {HTMLElement} */ (event.currentTarget);
     const id = handle?.classList?.contains("sots-handle") ? handle.closest("[data-item-id]")?.getAttribute("data-item-id") : null;
     const item = id ? /** @type {any} */ (this.document).items.get(id) : null;
-    if (!item) return super._onDragStart(event);
+    if (!item) {
+      await super._onDragStart(event);
+      return;
+    }
     event.dataTransfer?.setData("text/plain", JSON.stringify(item.toDragData()));
   }
 
@@ -1130,7 +1147,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       }
       const ref = doc.parent ? String(doc.getFlag(MODULE_ID, "source") ?? doc.uuid) : doc.uuid;
       const unlocks = [...(owner?.system.unlocks ?? [])];
-      unlocks[0] = { ...(unlocks[0] ?? {}), description: doc.name };
+      unlocks[0] = { ...unlocks[0], description: doc.name };
       if (owner) await owner.update({ [`flags.${MODULE_ID}.talent`]: ref, "system.unlocks": unlocks });
       return null;
     }
@@ -1159,7 +1176,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
     const category = String(box.dataset.category);
     const rows = actor.items.filter((/** @type {any} */ i) => i.type === doc.type && i.system.categoryId === category && i.id !== doc.id);
     if (doc.parent?.uuid === actor.uuid) {
-      if (doc.system.categoryId !== category) await doc.update({ "system.categoryId": category, sort: sortAfter(rows) });
+      if (doc.system.categoryId !== category) await doc.update({ "system.categoryId": category, "sort": sortAfter(rows) });
       // a new hero's abilities arrive unsorted (all 0): number them as shown first, so a drop lands where it is dropped
       const shown = [...box.querySelectorAll("[data-item-id]")].map((el) => el.getAttribute("data-item-id"));
       const sorts = shown.map((id) => actor.items.get(id)?.sort ?? 0);
@@ -1318,10 +1335,23 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
     const item = /** @type {any} */ (this.document).items.get(target.closest("[data-gear]")?.getAttribute("data-gear") ?? "");
     const u = usesOf(item);
     const gives = item && givenBy(item).length > 0;
-    if (!u) return void (gives ? await usePoints(item) : rollsOf(item) && (await sayUse(item)));
-    if (refill(event)) return void (await giveBack(item));
-    if (!u.ready) return void ui.notifications?.info(game.i18n?.format(`SOTS-EXTRAS.Uses.${u.left ? "Rests" : "Spent"}`, { item: item.name }) ?? "");
-    if (gives) return void (await usePoints(item));
+    if (!u) {
+      if (gives) await usePoints(item);
+      else if (rollsOf(item)) await sayUse(item);
+      return;
+    }
+    if (refill(event)) {
+      await giveBack(item);
+      return;
+    }
+    if (!u.ready) {
+      void ui.notifications?.info(game.i18n?.format(`SOTS-EXTRAS.Uses.${u.left ? "Rests" : "Spent"}`, { item: item.name }) ?? "");
+      return;
+    }
+    if (gives) {
+      await usePoints(item);
+      return;
+    }
     await sayUse(item, "", await useUp(item));
   }
 
@@ -1403,7 +1433,8 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       // a list row dragged by its grip, dropped on another row of the same list
       const target = /** @type {HTMLElement} */ (event.target)?.closest?.("[data-entry]")?.getAttribute("data-entry");
       if (!this.isEditable || data.actor !== this.document.uuid || data.list !== list || !target || !isList(list)) return;
-      return this.#changeList(list, (now) => move(list, now, data.id, target));
+      await this.#changeList(list, (now) => move(list, now, data.id, target));
+      return;
     }
     // a page dropped on an ability's row: the page is what the ability does, shown on its hover
     const row = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (event.target)?.closest?.(".sots-row[data-item-id], .sots-grow-row[data-item-id], .sots-track[data-item-id]"));
@@ -1421,21 +1452,33 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
     const dropped = data?.type === "Item" && this.isEditable ? /** @type {any} */ (await foundry.utils.fromUuid(data.uuid)) : null;
     // a Sphere goes on the Spheres list wherever it is dropped, marked for what it affects
     const sphere = dropped?.type === "equipment" && dropped.system.categoryId === "sphere" ? { health: Boolean(dropped.system.fields?.health), morale: Boolean(dropped.system.fields?.morale) } : null;
-    if (sphere && list !== "spheres") return this.#changeList("spheres", (now) => add("spheres", now, foundry.utils.randomID(), { name: dropped.name, uuid: dropped.uuid, ...sphere }));
-    if (list !== "allegiances" && list !== "spheres" && list !== "languages") return super._onDrop(event);
+    if (sphere && list !== "spheres") {
+      await this.#changeList("spheres", (now) => add("spheres", now, foundry.utils.randomID(), { name: dropped.name, uuid: dropped.uuid, ...sphere }));
+      return;
+    }
+    if (list !== "allegiances" && list !== "spheres" && list !== "languages") {
+      await super._onDrop(event);
+      return;
+    }
     if (!this.isEditable) return;
     const doc = dropped ?? (data?.uuid ? /** @type {any} */ (await foundry.utils.fromUuid(data.uuid)) : null);
     if (!doc?.name) return;
     // dropped on a line already there: that line links to it, keeping its side and rating
     const onto = /** @type {HTMLElement} */ (event.target)?.closest?.("[data-entry]")?.getAttribute("data-entry");
-    if (onto) return this.#changeList(list, (now) => update(list, now, onto, { name: doc.name, uuid: doc.uuid, ...sphere }));
+    if (onto) {
+      await this.#changeList(list, (now) => update(list, now, onto, { name: doc.name, uuid: doc.uuid, ...sphere }));
+      return;
+    }
     await this.#changeList(list, (now) => add(list, now, foundry.utils.randomID(), { name: doc.name, uuid: doc.uuid, ...sphere }));
   }
 
   /** What the hero's Sorcery hurts, for the Spheres box; null without an ability that has the choice. */
   #sorceryHurts() {
     const actor = /** @type {any} */ (this.document);
-    const item = actor.items.find((/** @type {any} */ i) => { const r = roleOf(i, MODULE_ID); return r.choose && r.hurts.length > 1; });
+    const item = actor.items.find((/** @type {any} */ i) => {
+      const r = roleOf(i, MODULE_ID);
+      return r.choose && r.hurts.length > 1;
+    });
     if (!item) return null;
     const picked = pickedTracks(item);
     return { id: item.id, free: freeNow(actor), tracks: TRACKS.map(({ key, name }) => ({ key, name, on: picked.length === 1 && picked[0] === key })) };
@@ -1467,7 +1510,8 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       const id = target.closest("[data-entry]")?.getAttribute("data-entry") ?? "";
       const entry = /** @type {any} */ (read(list, sheet[list]).find((e) => e.id === id));
       if (!entry) return;
-      return this.#changeList(list, (now) => update(list, now, id, { [field]: !read(list, now).find((e) => e.id === id)?.[field] }));
+      await this.#changeList(list, (now) => update(list, now, id, { [field]: !read(list, now).find((e) => e.id === id)?.[field] }));
+      return;
     } else if (kind === "box" && key) {
       sheet.boxes = { ...sheet.boxes, [key]: !sheet.boxes?.[key] };
     } else return;
@@ -1501,7 +1545,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
    * @override
    */
   async _onChangeForm(formConfig, event) {
-    if (!this.isEditable) return;
+    if (!this.isEditable) return undefined;
     const el = /** @type {HTMLInputElement} */ (event.target);
     const list = el?.dataset?.list;
     const inPlay = effectField(/** @type {any} */ (this), el);
@@ -1518,7 +1562,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       // a group this user keeps folded stays folded under its new name
       const folded = foldedGroups();
       if (folded.includes(from)) await game.settings?.set(MODULE_ID, FOLDED, folded.map((g) => (g === from ? to : g)));
-      return actor.updateEmbeddedDocuments("Item", moved.map((/** @type {any} */ i) => ({ _id: i.id, "system.categoryId": to })));
+      return actor.updateEmbeddedDocuments("Item", moved.map((/** @type {any} */ i) => ({ "_id": i.id, "system.categoryId": to })));
     }
     // the hero's journal is the only home of these two: what is typed goes to its pages
     if (list === "description") return changePage(actor, "description", () => el.value);
@@ -1531,7 +1575,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
     if (list === "ability") {
       // the X / Y after a row of circles: X the pool (or the track's mark), Y the rating (or its maximum)
       const item = this.#item(el);
-      if (!item) return;
+      if (!item) return undefined;
       if (field === "name") return item.update({ name: el.value.trim() || item.name });
       const n = int(el.value);
       // the rules' own limit is kept as none of the ability's, so it follows them
@@ -1544,13 +1588,13 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       return item?.update({ name: el.value.trim() || t("NewGear") });
     }
     if (list === "partyPoolMax") {
-      if (!game.user?.isGM) return;
+      if (!game.user?.isGM) return undefined;
       const id = el.closest("[data-pool]")?.getAttribute("data-pool") ?? "";
       const max = whole(el.value);
       return changePartyPools((pools) => update("pools", pools, id, { max }));
     }
     if (list === "partyPool") {
-      if (!game.user?.isGM) return;
+      if (!game.user?.isGM) return undefined;
       const id = el.closest("[data-pool]")?.getAttribute("data-pool") ?? "";
       const name = el.value;
       return changePartyPools((pools) => update("pools", pools, id, { name }));
@@ -1562,6 +1606,8 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       const uuid = list === "allegiances" && field === "name" ? factionLink(String(value)) : "";
       return this.#changeList(/** @type {any} */ (list), (now) => update(/** @type {any} */ (list), now, id, { [field]: value, ...(uuid ? { uuid } : {}) }));
     }
+
+    return undefined;
   }
 
   /**
@@ -1658,4 +1704,6 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
 }
 
 // the palette, the group colours and the bands are rules tables: an open hero sheet redraws when the GM saves them
-onRules(() => HeroSheet.redraw());
+onRules(() => {
+  HeroSheet.redraw();
+});

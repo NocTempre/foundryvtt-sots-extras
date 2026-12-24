@@ -3,15 +3,16 @@
  * so the unit tests check it without Foundry.
  */
 import { int } from "../numbers.mjs";
+import { textOf } from "../text.mjs";
 
 /** @typedef {{kind?: unknown, name?: unknown, each?: unknown, modifier?: unknown, least?: unknown, step?: unknown, track?: unknown, armor?: unknown}} Hazard a row of the hazards table */
 /** @typedef {{round: number, fails: number, tested: number, dazed?: number}} Air rounds without air (below 1 with breath still held), tests failed, the last round tested, and what being Dazed adds where the GM said */
 
 /** A hazard's name, after what it is part of. */
-export const hazardName = (/** @type {Hazard} */ row) => [row.kind, row.name].map((x) => String(x ?? "").trim()).filter(Boolean).join(": ");
+export const hazardName = (/** @type {Hazard} */ row) => [row.kind, row.name].map((x) => textOf(x).trim()).filter(Boolean).join(": ");
 
 /** The track a hazard hurts: Morale where its row says so, else Health. */
-export const hazardTrack = (/** @type {Hazard|null|undefined} */ row) => (/^morale$/i.test(String(row?.track ?? "").trim()) ? "morale" : "health");
+export const hazardTrack = (/** @type {Hazard|null|undefined} */ row) => (/^morale$/iu.test(textOf(row?.track).trim()) ? "morale" : "health");
 
 /**
  * A hazard's damage: so much for each story or the like, or a die with its

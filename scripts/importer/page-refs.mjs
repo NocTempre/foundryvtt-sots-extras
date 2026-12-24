@@ -19,7 +19,7 @@ export function pageRefs(text, own, shorts) {
     const named = shorts[m[1] ?? ""];
     const book = named ?? own;
     if (!book) continue;
-    const start = m.index + (named ? 0 : m[0].search(/pp?\./));
+    const start = m.index + (named ? 0 : m[0].search(/pp?\./u));
     refs.push({ start, end: m.index + m[0].length, book, page: Number(m[2]) });
   }
   return refs;

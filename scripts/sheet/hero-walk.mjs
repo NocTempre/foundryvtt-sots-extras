@@ -162,7 +162,7 @@ export class HeroWalk extends KeepsTyping(HandlebarsApplicationMixin(Application
   #open() {
     const steps = this.#steps();
     const first = steps.findIndex((s) => s.stands && !["done", "none"].includes(s.stands.state));
-    return first < 0 ? steps.length : first + 1;
+    return first === -1 ? steps.length : first + 1;
   }
 
   /**
@@ -184,9 +184,12 @@ export class HeroWalk extends KeepsTyping(HandlebarsApplicationMixin(Application
   }
 
   /** Shows the step's boxes where the sheet is open: on their tab, scrolled to them. */
-  async #show() {
+  #show() {
     const sheet = this.hero?.sheet;
-    if (!sheet?.rendered) return this.mark();
+    if (!sheet?.rendered) {
+      this.mark();
+      return;
+    }
     const box = BOXES[String(this.#steps()[this.#at - 1]?.check ?? "")];
     if (box?.tab && sheet.element.querySelector(`[data-tab="${box.tab}"]`)) sheet.changeTab(box.tab, "primary");
     this.mark();
@@ -353,7 +356,9 @@ export class HeroWalk extends KeepsTyping(HandlebarsApplicationMixin(Application
   /** @override */
   async _onFirstRender(/** @type {any} */ context, /** @type {any} */ options) {
     await super._onFirstRender(context, options);
-    this.element.addEventListener("change", (/** @type {Event} */ event) => void this.#onChange(/** @type {HTMLInputElement|HTMLSelectElement} */ (event.target)));
+    this.element.addEventListener("change", (/** @type {Event} */ event) => {
+      void this.#onChange(/** @type {HTMLInputElement|HTMLSelectElement} */ (event.target));
+    });
   }
 
   /** @override */
@@ -378,13 +383,16 @@ export class HeroWalk extends KeepsTyping(HandlebarsApplicationMixin(Application
     this.#custom = "";
     this.#copied = "";
     await this.render();
-    await this.#show();
+    this.#show();
   }
 
   /** @this {HeroWalk} */
   static async #onStep(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
     const n = Number(target.dataset.to);
-    if (n >= 0) return this.#go(n);
+    if (n >= 0) {
+      await this.#go(n);
+      return;
+    }
     // back from the first line: which hero, again
     this.#who = this.#hero;
     this.#follow(null);
@@ -395,7 +403,8 @@ export class HeroWalk extends KeepsTyping(HandlebarsApplicationMixin(Application
   static async #onEnd() {
     if (!this.#copied && this.#missing().length) {
       this.#warned = true;
-      return void (await this.render());
+      await this.render();
+      return;
     }
     if (this.hero) await noteStart(this.hero);
     await this.close();
@@ -422,7 +431,7 @@ export class HeroWalk extends KeepsTyping(HandlebarsApplicationMixin(Application
     if (sheet.rendered) sheet.bringToFront();
     else await sheet.render({ force: true });
     this.setPosition(this.#beside());
-    await this.#show();
+    this.#show();
   }
 
   /**
@@ -479,28 +488,50 @@ export class HeroWalk extends KeepsTyping(HandlebarsApplicationMixin(Application
     const { hero } = this;
     if (el.name === "who") {
       this.#who = el.value;
-      return void (await this.render());
+      await this.render();
+      return;
     }
     if (el.name === "way" || el.name === "start") {
       if (el.name === "way") [this.#way, this.#start] = [el.value, ""];
       else this.#start = el.value;
-      return void (await this.render());
+      await this.render();
+      return;
     }
     if (!hero || !el.name) return;
     const wrote = writeField(hero, el.name, el.value, /** @type {HTMLInputElement} */ (el).checked);
-    if (wrote) return void (await wrote);
+    if (wrote) {
+      await wrote;
+      return;
+    }
     const [what, ...at] = el.name.split(".");
     const field = ["own", "rating"].includes(String(at.at(-1))) ? String(at.pop()) : "pick";
     const id = at.join(".");
     // Custom waits for its name
     this.#custom = field === "pick" && el.value === CUSTOM ? el.name : "";
-    if (this.#custom) return /** @type {HTMLElement|null} */ (el.parentElement?.querySelector(".sots-pick-own"))?.focus();
-    if (what === "tier") return void (await hero.setFlag(MODULE_ID, "sheet", { tier: el.value }));
-    if (what === "hurts") return void (await sorceryOf(hero)?.update({ [`flags.${MODULE_ID}.role.track`]: el.value }));
-    if (what === "learned") return void (await hero.setFlag(MODULE_ID, "sheet", { learned: el.value.trim() }));
-    if (what === "profession") return this.#profession(field, el.value);
+    if (this.#custom) {
+      /** @type {HTMLElement|null} */ (el.parentElement?.querySelector(".sots-pick-own"))?.focus();
+      return;
+    }
+    if (what === "tier") {
+      await hero.setFlag(MODULE_ID, "sheet", { tier: el.value });
+      return;
+    }
+    if (what === "hurts") {
+      await sorceryOf(hero)?.update({ [`flags.${MODULE_ID}.role.track`]: el.value });
+      return;
+    }
+    if (what === "learned") {
+      await hero.setFlag(MODULE_ID, "sheet", { learned: el.value.trim() });
+      return;
+    }
+    if (what === "profession") {
+      await this.#profession(field, el.value);
+      return;
+    }
     const list = /** @type {Record<string, "allegiances"|"spheres"|"languages">} */ ({ allegiance: "allegiances", sphere: "spheres", language: "languages" })[what];
-    if (list) return this.#line(list, id, field, el);
+    if (list) {
+      await this.#line(list, id, field, el);
+    }
   }
 
   /**
@@ -510,7 +541,10 @@ export class HeroWalk extends KeepsTyping(HandlebarsApplicationMixin(Application
   async #profession(field, value) {
     const { hero } = this;
     const def = field === "pick" && value ? /** @type {any} */ (await foundry.utils.fromUuid(value)) : null;
-    if (def) return giveOrigin(hero, def);
+    if (def) {
+      await giveOrigin(hero, def);
+      return;
+    }
     await hero.items.find(isOrigin)?.delete();
     if (occupation(hero) || value) await typeProfession(hero, value);
   }
@@ -546,6 +580,14 @@ export function registerHeroWalk() {
     if (options?.isFirstRender) w.turnTo(app.document);
     if (app.document.id === w.hero?.id) w.mark();
   });
-  for (const hook of ["createActor", "updateActor", "deleteActor"]) Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ actor) => void (actor.type === "pc" && walk()?.on && walk()?.render()));
-  for (const hook of ["createItem", "updateItem", "deleteItem"]) Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ item) => void (item.parent?.id === walk()?.hero?.id && item.parent && walk()?.on && walk()?.render()));
+  for (const hook of ["createActor", "updateActor", "deleteActor"]) {
+    Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ actor) => {
+      if (actor.type === "pc" && walk()?.on) void walk()?.render();
+    });
+  }
+  for (const hook of ["createItem", "updateItem", "deleteItem"]) {
+    Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ item) => {
+      if (item.parent?.id === walk()?.hero?.id && item.parent && walk()?.on) void walk()?.render();
+    });
+  }
 }

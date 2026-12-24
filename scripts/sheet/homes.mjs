@@ -5,13 +5,14 @@
 import { read, unspent } from "./lists.mjs";
 import { whole } from "../numbers.mjs";
 import { MODULE_ID } from "./pack.mjs";
+import { textOf } from "../text.mjs";
 
 /**
  * Wealth as a count. An older sheet kept typed text: its leading number
  * stands, and text with none reads as 0.
  * @param {unknown} stored
  */
-export const wealthOf = (stored) => Math.max(0, Math.trunc(Number.parseInt(String(stored ?? ""), 10) || 0));
+export const wealthOf = (stored) => Math.max(0, Math.trunc(Number.parseInt(textOf(stored), 10) || 0));
 
 /**
  * Advancement points as the sheet shows them: earned, each spend, and what is left.

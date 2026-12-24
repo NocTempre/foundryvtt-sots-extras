@@ -23,7 +23,10 @@ const SCENES = [
 ];
 
 test("a clue goes from not found to lead to found, and players read only what they have", async ({ gm, player }) => {
-  const was = await gm.evaluate(() => { const g = /** @type {any} */ (game); return { stage: g.settings.get("sots-extras", "stage"), active: g.scenes.active?.id }; });
+  const was = await gm.evaluate(() => {
+    const g = /** @type {any} */ (game);
+    return { stage: g.settings.get("sots-extras", "stage"), active: g.scenes.active?.id };
+  });
   const playerId = await player.evaluate(() => /** @type {any} */ (game).user.id);
   fs.mkdirSync("aia-tmp/shots", { recursive: true });
   try {
@@ -31,7 +34,11 @@ test("a clue goes from not found to lead to found, and players read only what th
     const made = await makeAdventure(gm, NAME, SCENES);
     const hero = await gm.evaluate(async ([name, id]) => {
       const pc = await /** @type {any} */ (foundry).documents.Actor.create({ name, type: "pc", ownership: { default: 0, [id]: 3 } });
-      for (let i = 0; i < 100 && pc.items.size < 35; i++) await new Promise((r) => setTimeout(r, 100));
+      for (let i = 0; i < 100 && pc.items.size < 35; i++) {
+        await new Promise((r) => {
+          setTimeout(r, 100);
+        });
+      }
       await pc.items.find((/** @type {any} */ i) => i.name === "Charm").update({ "system.rating": 2, "system.pool": 2 });
       await /** @type {any} */ (game).users.get(id).update({ character: pc.id });
       return pc.id;
@@ -44,12 +51,15 @@ test("a clue goes from not found to lead to found, and players read only what th
     const row = (/** @type {string} */ key) => pane.locator(`li[data-clue=${key}]`);
     const open = mine.locator("[data-leads=open]");
     const known = mine.locator("[data-leads=known]");
-    const seat = () => player.evaluate(() => { const g = /** @type {any} */ (game); return JSON.stringify([g.settings.get("sots-extras", "stage"), g.journal.contents.filter((/** @type {any} */ j) => j.visible), g.user.character]); });
+    const seat = () => player.evaluate(() => {
+      const g = /** @type {any} */ (game);
+      return JSON.stringify([g.settings.get("sots-extras", "stage"), g.journal.contents.filter((/** @type {any} */ j) => j.visible), g.user.character]);
+    });
 
     // a lead the GM wrote gives itself; nothing else does
     await expect(open).toContainText("A made-up scent.");
-    await expect(row("scent")).toHaveClass(/is-lead/);
-    await expect(row("body")).toHaveClass(/is-none/);
+    await expect(row("scent")).toHaveClass(/is-lead/u);
+    await expect(row("body")).toHaveClass(/is-none/u);
     await expect(pane.locator(".sots-dashboard-owed")).toContainText("No way out");
     // a lead with no words of its own tells the players only that there is more
     await row("body").locator("[data-state=lead]").click();
@@ -72,9 +82,9 @@ test("a clue goes from not found to lead to found, and players read only what th
     await picks.click();
     await expect(picks).toHaveAttribute("aria-pressed", "true");
     await expect.poll(fill, "a hero picked looks picked").not.toBe(pale);
-    await expect(row("twin")).toHaveClass(/is-dim/);
-    await expect(row("rank")).toHaveClass(/is-dim/);
-    await expect(row("scent")).not.toHaveClass(/is-dim/);
+    await expect(row("twin")).toHaveClass(/is-dim/u);
+    await expect(row("rank")).toHaveClass(/is-dim/u);
+    await expect(row("scent")).not.toHaveClass(/is-dim/u);
     await row("scent").locator("[data-state=clue]").click();
     await expect(row("scent").locator(".sots-clue-sub")).toContainText(`Found by ${HERO}`);
     await expect(known).toContainText("Made-up rare oil.");
@@ -94,7 +104,7 @@ test("a clue goes from not found to lead to found, and players read only what th
 
     // the clue in the next scene, which waited for it, is open there; what was left behind stays in reach
     await gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).activate(), made.scenes[1]);
-    await expect(row("chest")).not.toHaveClass(/is-gated/);
+    await expect(row("chest")).not.toHaveClass(/is-gated/u);
     await pane.locator("[data-action=earlier]").click();
     await expect(row("body")).toBeVisible();
     await expect(row("scent")).toHaveCount(0);
@@ -107,12 +117,16 @@ test("a clue goes from not found to lead to found, and players read only what th
     await expect(open).toContainText("A made-up scent.");
     await expect.poll(copies).toEqual([]);
     await gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).activate(), made.scenes[1]);
-    await expect(row("chest")).toHaveClass(/is-gated/);
+    await expect(row("chest")).toHaveClass(/is-gated/u);
     await expect(row("chest").locator(".sots-clue-sub")).toContainText("Waits for");
     expect(await seat()).not.toContain("SECRET");
   } finally {
     await gm.evaluate((id) => /** @type {any} */ (game).users.get(id).update({ character: null }), playerId);
     await clearMade(gm, NAME, HERO);
-    await gm.evaluate(async (w) => { const g = /** @type {any} */ (game); await g.scenes.get(w.active)?.activate(); await g.settings.set("sots-extras", "stage", w.stage); }, was);
+    await gm.evaluate(async (w) => {
+      const g = /** @type {any} */ (game);
+      await g.scenes.get(w.active)?.activate();
+      await g.settings.set("sots-extras", "stage", w.stage);
+    }, was);
   }
 });

@@ -70,7 +70,10 @@ function listen(page) {
     }, LONG_PRESS) };
     press = now;
   }, { capture: true });
-  for (const end of ["pointerup", "pointercancel"]) page.addEventListener(end, () => press && window.clearTimeout(press.timer), { capture: true });
+  const lifted = () => {
+    if (press) window.clearTimeout(press.timer);
+  };
+  for (const end of ["pointerup", "pointercancel"]) page.addEventListener(end, lifted, { capture: true });
   page.addEventListener("click", (event) => {
     const button = event.isTrusted ? rollButton(event) : null;
     if (!button) return;
@@ -137,4 +140,6 @@ export async function plan(item, n) {
 }
 
 listen(document);
-Hooks.on("openDetachedWindow", (/** @type {string} */ _id, /** @type {Window} */ win) => listen(win.document));
+Hooks.on("openDetachedWindow", (/** @type {string} */ _id, /** @type {Window} */ win) => {
+  listen(win.document);
+});

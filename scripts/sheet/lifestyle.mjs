@@ -264,7 +264,7 @@ const lead = (actor, pick, level) =>
 function pickLevel(app, n) {
   const draft = draftOf(app);
   const level = levels().find((l) => l.n === n);
-  if (!level || app.editing) return;
+  if (!level || app.editing) return undefined;
   // the level being picked, clicked again, puts it away
   if (draft.pick?.level === n) draft.pick = null;
   else {
@@ -304,12 +304,15 @@ function follow(app, field) {
     if (!fee?.cost) return;
     draft.price = fee.cost;
     draft.wealth = Math.min(fee.cost, wealthLeft(actor));
-  }
-  else if (kind === "repute") draft.repute = whole(field.value);
-  else if (kind === "does") return void (draft.does = field.value);
-  else if (!pick) return;
-  else if (kind === "lived") return void (pick.lived = field.value);
-  else if (kind === "ally") {
+  } else if (kind === "repute") draft.repute = whole(field.value);
+  else if (kind === "does") {
+    draft.does = field.value;
+    return;
+  } else if (!pick) return;
+  else if (kind === "lived") {
+    pick.lived = field.value;
+    return;
+  } else if (kind === "ally") {
     pick.ally = field.value;
     Object.assign(pick, fill(actor, pick, costOf()));
   } else {
@@ -383,7 +386,10 @@ async function spend(/** @type {any} */ app) {
   const what = on ? t("GrudgeWith", { name: on.name }) : draft.what.trim();
   const then = on ? { kind: "grudge", actor: actor.uuid, entry: on.id } : undefined;
   drafts.set(app, { ...none(), pick: draft.pick });
-  if (price > n) return askWealth({ actor, what, need: price, then, n });
+  if (price > n) {
+    await askWealth({ actor, what, need: price, then, n });
+    return;
+  }
   await inTurn(actor, async () => {
     const changes = await change(actor, { [`${SHEET}.wealth`]: wealthLeft(actor) - n });
     const paid = then ? await payGrudge(then) : null;

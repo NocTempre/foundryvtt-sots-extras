@@ -92,23 +92,23 @@ export function endingOf(c) {
 
 /**
  * Changes it, one change at a time; a GM's client only.
- * @param {(now: Contest) => Contest} change
+ * @param {(now: Contest) => Contest} changes
  */
-export const save = (change) =>
+export const save = (changes) =>
   inTurn(pursuit, async () => {
     const now = pursuit();
-    const next = now && change(now);
+    const next = now && changes(now);
     if (!now || !next || next === now) return;
     for (const r of next.rows) {
       const was = now.rows.find((x) => x.id === r.id);
-      if (was && was.key === r.key && was.extra !== r.extra && boosted(r)) await setBoost(actorOf(r), r.key, r.extra);
+      if (was?.key === r.key && was.extra !== r.extra && boosted(r)) await setBoost(actorOf(r), r.key, r.extra);
     }
     await write(next);
     if (next.over && !now.over) await say(esc(endingOf(next)));
   });
 
 /** Changes one row of it. */
-export const row = (/** @type {string} */ id, /** @type {Partial<Row>} */ change) => save((c) => ({ ...c, rows: c.rows.map((r) => (r.id === id ? { ...r, ...change } : r)) }));
+export const row = (/** @type {string} */ id, /** @type {Partial<Row>} */ changes) => save((c) => ({ ...c, rows: c.rows.map((r) => (r.id === id ? { ...r, ...changes } : r)) }));
 
 /** The hero's ability it turns on. */
 export const abilityOf = (/** @type {any} */ actor, /** @type {string} */ key) => (actor?.type === "pc" ? actor.items.find((/** @type {any} */ i) => i.type === "generalAbility" && abilityKey(i, MODULE_ID) === key) : null) ?? null;
@@ -217,7 +217,10 @@ export async function rollFor(id, turn) {
   const extra = sum.extra ? [{ key: "pursuitExtra", n: -sum.extra, text: t("Part.extra", { n: signed(-sum.extra) }) }] : [];
   if (actor.type === "pc") {
     const item = abilityOf(actor, r.key);
-    if (!item) return void ui.notifications?.warn(t("NoAbility", { name: r.name, ability: abilityName(r.key) }), { console: false });
+    if (!item) {
+      void ui.notifications?.warn(t("NoAbility", { name: r.name, ability: abilityName(r.key) }), { console: false });
+      return;
+    }
     rolled.set(item.uuid, id);
     await followTest(item, r.difficulty, { kind: KIND, row: id, extra: sum.extra }, { on: { label: t(c.kind === "race" ? "Race" : "Chase"), rows: [...sum.parts, ...extra] }, typed: { spend: String(sum.own), ...(sum.point ? { point: `${sum.point.id}:1` } : {}) } });
     return;
@@ -287,7 +290,7 @@ async function giveExtra(id, key, n) {
  */
 async function count(id, by, more, special = []) {
   const now = pursuit();
-  if (!now || now.up !== id) return;
+  if (now?.up !== id) return;
   const along = crewOf(now, id).filter((r) => r.id !== id && pays(r));
   const fromExtra = new Set(along.filter((r) => r.extra > 0).map((r) => r.id));
   const side = now.rows.find((r) => r.id === id)?.side ?? "a";
@@ -295,7 +298,10 @@ async function count(id, by, more, special = []) {
   const back = givesBack(now, side) ? poolHolder(now, now.back.to) : null;
   const up = back ? await refill(actorOf(back), now.back.n) : null;
   if (back && up?.n) await tell(actorOf(back), `<p>${esc(t("GotBack", { name: back.name, n: up.n, pool: malusOf(actorOf(back))?.name ?? "" }))}</p>`, { changes: up.changes, gm: playersSee("malus") ? "" : back.name });
-  const dry = isPooled(now) ? (/** @type {const} */ (["a", "b"]).find((s) => { const r = poolHolder(now, s); return r && int(malusOf(actorOf(r))?.value) <= 0; }) ?? "") : "";
+  const dry = isPooled(now) ? (/** @type {const} */ (["a", "b"]).find((s) => {
+    const r = poolHolder(now, s);
+    return r && int(malusOf(actorOf(r))?.value) <= 0;
+  }) ?? "") : "";
   await save((c) => {
     const next = tested(c, id, by, { ...more, dry });
     return next === c ? c : { ...next, rows: next.rows.map((r) => (fromExtra.has(r.id) ? { ...r, extra: Math.max(0, r.extra - 1) } : r)) };
@@ -372,7 +378,7 @@ function otherThing(message) {
   if (item ? item.parent?.uuid !== actor.uuid : !(card?.kind === "attack" && foundry.documents.ChatMessage.getSpeakerActor(message.speaker)?.uuid === actor.uuid)) return;
   const base = message.system?.difficulty?.base;
   const act = { id: String(message.id), text: String(item?.name ?? card?.name ?? registered(card?.ability)?.name ?? r.name), won: typeof base === "number" ? int(message.rolls[0].total) >= base : true, does: /** @type {const} */ ("harder"), by: int(rulesValues().chaseAction) };
-  void save((now) => (now.up === r.id && !now.acts.some((a) => a.id === act.id) ? { ...now, acts: [...now.acts, act] } : now));
+  void save((now) => (now.up === r.id && now.acts.every((a) => a.id !== act.id) ? { ...now, acts: [...now.acts, act] } : now));
 }
 
 export function registerPursuit() {
@@ -397,23 +403,25 @@ export function registerPursuit() {
     }
   });
   // a best thing in life used on a test that had counted
-  onBest((test, n) => void save((now) => raised(now, test, n)));
+  onBest((test, n) => {
+    void save((now) => raised(now, test, n));
+  });
   onRelay(KIND, (/** @type {any} */ data, /** @type {string} */ userId) => {
     const c = pursuit();
     const user = game.users?.get(userId);
     const r = c?.rows.find((x) => x.id === data?.row);
     const owns = (/** @type {Row|undefined} */ x) => Boolean(x && user && actorOf(x)?.testUserPermission(user, "OWNER"));
-    if (!c || !r) return;
+    if (!c || !r) return undefined;
     if (data.do === "leave") {
       if (r.ride && owns(c.rows.find((x) => x.id === r.ride))) return save((now) => placed(now, r.id, now.kind === "race" ? "out" : r.side === "a" ? "caught" : "left"));
-      return;
+      return undefined;
     }
     if (data.do === "ability") return actorOf(r)?.type === "pc" && owns(r) ? switchTo(r.id, String(data.key)) : undefined;
     // the test is the player's own, rolled for this hero
     const test = /** @type {any} */ (game.messages?.get(String(data.test)));
     const base = test?.system?.difficulty?.base;
     const item = /** @type {any} */ (foundry.utils.fromUuidSync(String(test?.system?.abilityUuid ?? "")));
-    if (data.do !== "test" || !owns(r) || !answersFor(user, test) || item?.parent?.uuid !== actorOf(r)?.uuid || typeof base !== "number") return;
+    if (data.do !== "test" || !owns(r) || !answersFor(user, test) || item?.parent?.uuid !== actorOf(r)?.uuid || typeof base !== "number") return undefined;
     // the Investigative point is the side's for the round, whether it was picked here or on the roll's board
     const spent = /** @type {any[]} */ (test.getFlag(MODULE_ID, "how")?.rows ?? []).map((x) => (x.uuid ? /** @type {any} */ (foundry.utils.fromUuidSync(x.uuid, { strict: false })) : null)).find((x) => x?.type === "investigativeAbility");
     return count(r.id, int(test.rolls[0]?.total) - base, { test: test.id, point: spent?.name ?? "", extra: Math.max(0, Math.min(r.extra, int(data.extra))) });

@@ -21,8 +21,8 @@ test("clue finders are picks: Allegiances are uuids, the sheet picks and takes d
     const clues = g.items.filter((/** @type {any} */ i) => i.type === "sots-extras.clue" && i.system.book === "lf");
     const named = clues.flatMap((/** @type {any} */ i) => i.system.allegiances);
     // the pregens' Allegiance lines carry the same uuids, so the scene screen matches them
-    const held = g.actors.filter((/** @type {any} */ a) => a.type === "pc").flatMap((/** @type {any} */ a) => (a.getFlag("sots-extras", "sheet")?.allegiances ?? []).map((/** @type {any} */ e) => e.uuid));
-    return { named, shared: named.filter((/** @type {string} */ u) => held.includes(u)).length, unknown: clues.flatMap((/** @type {any} */ i) => i.system.abilities).filter((/** @type {string} */ k) => !/^[a-z0-9-]+$/.test(k)) };
+    const held = new Set(g.actors.filter((/** @type {any} */ a) => a.type === "pc").flatMap((/** @type {any} */ a) => (a.getFlag("sots-extras", "sheet")?.allegiances ?? []).map((/** @type {any} */ e) => e.uuid)));
+    return { named, shared: named.filter((/** @type {string} */ u) => held.has(u)).length, unknown: clues.flatMap((/** @type {any} */ i) => i.system.abilities).filter((/** @type {string} */ k) => !/^[a-z0-9-]+$/u.test(k)) };
   });
   expect(imported.named.length).toBeGreaterThan(0);
   expect(imported.named.every((/** @type {string} */ u) => u.startsWith("Compendium.world.sots-lf-allegiances."))).toBe(true);
@@ -57,7 +57,10 @@ test("clue finders are picks: Allegiances are uuids, the sheet picks and takes d
     /** @type {any} */ (el).value = ["charm", "vigilance"];
     el.dispatchEvent(new Event("change", { bubbles: true }));
   });
-  const system = () => gm.evaluate((n) => { const s = /** @type {any} */ (game).items.getName(n).system; return { abilities: [...s.abilities], allegiances: [...s.allegiances], unlinked: [...s.unlinked] }; }, OLD);
+  const system = () => gm.evaluate((n) => {
+    const s = /** @type {any} */ (game).items.getName(n).system;
+    return { abilities: [...s.abilities], allegiances: [...s.allegiances], unlinked: [...s.unlinked] };
+  }, OLD);
   await expect.poll(async () => (await system()).abilities).toEqual(["charm", "vigilance"]);
   const drop = await gm.evaluateHandle((uuid) => {
     const dt = new DataTransfer();
@@ -87,7 +90,11 @@ test("clue finders are picks: Allegiances are uuids, the sheet picks and takes d
   }, factionUuid);
   await line.dispatchEvent("drop", { dataTransfer: onLine });
   await expect.poll(() => gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).getFlag("sots-extras", "sheet").allegiances.map((/** @type {any} */ e) => [e.id, e.name, e.uuid, e.side, e.rating]), hero)).toEqual([["line1", FACTION, factionUuid, "against", 2]]);
-  await gm.evaluate(async (id) => { const a = /** @type {any} */ (game).actors.get(id); await a.sheet.close(); await a.delete(); }, hero);
+  await gm.evaluate(async (id) => {
+    const a = /** @type {any} */ (game).actors.get(id);
+    await a.sheet.close();
+    await a.delete();
+  }, hero);
 
   await gm.evaluate(async ([name, clue]) => {
     const g = /** @type {any} */ (game);

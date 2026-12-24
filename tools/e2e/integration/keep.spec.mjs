@@ -18,7 +18,10 @@ test("a second import writes what nobody changed, and lists what somebody did", 
         await keeper.keep([{ doc, fresh, fields: fieldsOf({ [`${flag}.tagline`]: tagline, [`${flag}.danger`]: danger }) }]);
         return keeper.kept;
       };
-      const foe = () => { const { tagline, danger } = doc.getFlag("sots-extras", "foe"); return { tagline, danger }; };
+      const foe = () => {
+        const { tagline, danger } = doc.getFlag("sots-extras", "foe");
+        return { tagline, danger };
+      };
       const first = await bring("one", "low", true);
       const made = foe();
       await doc.update({ [`${flag}.tagline`]: "by hand" });
@@ -41,6 +44,8 @@ test("a second import writes what nobody changed, and lists what somebody did", 
       last: { tagline: "three", danger: "high" },
     });
   } finally {
-    await gm.evaluate(async (name) => { for (const a of /** @type {any} */ (game).actors.filter((/** @type {any} */ x) => x.name === name)) await a.delete(); }, NAME);
+    await gm.evaluate(async (name) => {
+      for (const a of /** @type {any} */ (game).actors.filter((/** @type {any} */ x) => x.name === name)) await a.delete();
+    }, NAME);
   }
 });

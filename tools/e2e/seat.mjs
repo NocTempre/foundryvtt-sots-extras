@@ -30,7 +30,7 @@ export function blocked(reason) {
 export function machine() {
   const origin = process.env.CAPTURE_ORIGIN;
   if (!origin) blocked("CAPTURE_ORIGIN is not set");
-  return { origin: origin.replace(/\/$/, ""), gm: process.env.SEAT_GM || "Gamemaster", player: process.env.SEAT_PLAYER || "Player" };
+  return { origin: origin.replace(/\/$/u, ""), gm: process.env.SEAT_GM || "Gamemaster", player: process.env.SEAT_PLAYER || "Player" };
 }
 
 /**
@@ -49,14 +49,18 @@ export async function openSeat(browser, { name, user }) {
   try {
     await context.addInitScript(wholeRules, madeEffects());
     const page = await context.newPage();
-    page.on("pageerror", (e) => problems.push(`pageerror: ${e.message}`) && console.error("PAGEERROR", name, e.stack));
+    page.on("pageerror", (e) => {
+      if (problems.push(`pageerror: ${e.message}`)) console.error("PAGEERROR", name, e.stack);
+    });
     page.on("console", (m) => {
       if (m.type() === "error" || m.type() === "warning") problems.push(`${m.type()}: ${m.text()}`);
       if (process.env.SOTS_SEAT_LOG) console.error("CONSOLE", name, m.type(), m.text().slice(0, 200));
     });
     await page.goto(`${origin}/join`);
     // A new world starts Foundry's welcome tours, whose overlay takes every click: mark them done first.
-    await page.evaluate(async (tours) => localStorage.setItem("core.tourProgress", JSON.stringify({ core: Object.fromEntries(await Promise.all(Object.entries(tours).map(async ([id, file]) => [id, (await (await fetch(`tours/${file}.json`)).json()).steps.length]))) })), { welcome: "welcome", uiOverview: "ui-overview", sidebar: "sidebar", canvasControls: "canvas-controls" });
+    await page.evaluate(async (tours) => {
+      localStorage.setItem("core.tourProgress", JSON.stringify({ core: Object.fromEntries(await Promise.all(Object.entries(tours).map(async ([id, file]) => [id, (await (await fetch(`tours/${file}.json`)).json()).steps.length]))) }));
+    }, { welcome: "welcome", uiOverview: "ui-overview", sidebar: "sidebar", canvasControls: "canvas-controls" });
     const form = page.locator("select[name=userId]");
     await form.locator("option[value]:not([value=''])").first().waitFor({ state: "attached", timeout: 30_000 })
       .catch(() => blocked("the join form lists no user: is a world running"));

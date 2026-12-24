@@ -21,7 +21,7 @@ const foe = (/** @type {string} */ key) => ({ key, name: key, type: /** @type {c
 test("Corruption on a hit hurts everyone near the target, and scars the place", { tag: ["@core.26.11", "@core.41.4", "@core.113.2", "@core.114.1", "@core.115.4", "@core.118.10", "@lf.3.7", "@lf.8.13"] }, async ({ gm, player }) => {
   fs.mkdirSync("aia-tmp/shots/area", { recursive: true });
   const ids = await stageFight(gm, player, "sots-extras area check", [
-    { key: "hero", name: "Hero", type: "pc", own: true, abilities: { Sorcery: 12, Corruption: 3, "Forgotten Lore": 1 } },
+    { key: "hero", name: "Hero", type: "pc", own: true, abilities: { "Sorcery": 12, "Corruption": 3, "Forgotten Lore": 1 } },
     foe("brute"), foe("thug"), foe("archer"),
   ]);
   try {
@@ -32,13 +32,16 @@ test("Corruption on a hit hurts everyone near the target, and scars the place", 
       await sorcery.setFlag("sots-extras", "role", { ...sorcery.getFlag("sots-extras", "role"), track: "health" });
     }, /** @type {const} */ ([RULES, ids.actors.hero]));
     // the archer is too far from the brute to be in it; nobody said how far the thug is
-    await gm.evaluate(([combat, a, b]) => /** @type {any} */ (game).combats.get(combat).setFlag("sots-extras", "field", { ranges: { [[a, b].sort().join("-")]: 4 } }), [ids.combat, ids.turns.brute, ids.turns.archer]);
+    await gm.evaluate(([combat, a, b]) => /** @type {any} */ (game).combats.get(combat).setFlag("sots-extras", "field", { ranges: { [[a, b].sort((x, y) => (x < y ? -1 : Number(x > y))).join("-")]: 4 } }), [ids.combat, ids.turns.brute, ids.turns.archer]);
     const dialog = player.locator(".sots-roll-dialog");
     const pool = (/** @type {string} */ name) => gm.evaluate(([id, n]) => /** @type {any} */ (game).actors.get(id).items.getName(n).system.pool, [ids.actors.hero, name]);
     // a player's test names the foe they targeted, and tells them of nobody else on the scene
     await gm.evaluate((uuid) => /** @type {any} */ (foundry).utils.fromUuidSync(uuid).actor.update({ "system.stats.alertness": 2, "system.stats.stealth": -1 }), ids.tokens.brute);
     const watched = async (/** @type {string} */ name) => {
-      void player.evaluate(async ([id, n]) => { const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href); void rollTest(/** @type {any} */ (game).actors.get(id).items.getName(n), { board: true }); }, /** @type {const} */ ([ids.actors.hero, name]));
+      void player.evaluate(async ([id, n]) => {
+        const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+        void rollTest(/** @type {any} */ (game).actors.get(id).items.getName(n), { board: true });
+      }, /** @type {const} */ ([ids.actors.hero, name]));
       await expect(dialog.locator("[name=difficulty]")).toBeVisible();
       const said = await dialog.locator("[name=watch] option").allTextContents();
       await dialog.locator("[data-action=close]").click();
@@ -50,7 +53,10 @@ test("Corruption on a hit hurts everyone near the target, and scars the place", 
     expect(await watched("Stealth")).toEqual(["brute on the lookout (+2)", "brute in hiding (−1)"]);
     expect(await watched("Burglary")).toEqual(["brute in hiding (−1)"]);
     expect(await watched("Athletics")).toEqual([]);
-    void player.evaluate(async (id) => { const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href); void rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Sorcery"), { board: true }); }, ids.actors.hero);
+    void player.evaluate(async (id) => {
+      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      void rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Sorcery"), { board: true });
+    }, ids.actors.hero);
     await dialog.locator("[name=spend]").fill("12");
     // a Sorcery attack takes more than one point for its roll
     await expect(dialog.locator("[name=point] option", { hasText: "Corruption" })).toHaveText(["Corruption (3)", "Corruption ×2 (+6)", "Corruption ×3 (+9)"]);
@@ -74,7 +80,10 @@ test("Corruption on a hit hurts everyone near the target, and scars the place", 
     await dialog.locator("label", { hasText: "thug" }).locator("input").check();
     await player.screenshot({ path: "aia-tmp/shots/area/who.png" });
     await dialog.locator("button[data-action=ok]").click();
-    const last = () => player.evaluate(() => { const m = /** @type {any} */ (game).messages.contents.at(-1); return { total: m.rolls[0]?.total, card: m.getFlag("sots-extras", "card") }; });
+    const last = () => player.evaluate(() => {
+      const m = /** @type {any} */ (game).messages.contents.at(-1);
+      return { total: m.rolls[0]?.total, card: m.getFlag("sots-extras", "card") };
+    });
     await expect.poll(async () => (await last()).card?.kind).toBe("damage");
     expect(await last()).toMatchObject({ total: 4, card: { tracks: ["health"], targets: [{ name: "brute" }, { name: "thug" }] } });
     const card = player.locator("#sidebar .chat-message").last();
@@ -103,7 +112,9 @@ test("Corruption on a hit hurts everyone near the target, and scars the place", 
     await expect.poll(stage).toBe(1);
     await expect(dash.locator(".sots-screen-scar")).toContainText("The milk turns.");
     // and in the scene's own settings
-    await gm.evaluate((id) => void /** @type {any} */ (game).scenes.get(id).sheet.render({ force: true }), ids.scene);
+    await gm.evaluate((id) => {
+      void /** @type {any} */ (game).scenes.get(id).sheet.render({ force: true });
+    }, ids.scene);
     await expect(gm.locator(".sots-scene-scar input")).toHaveValue("1");
     await gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).sheet.close(), ids.scene);
   } finally {
@@ -115,8 +126,8 @@ test("a corrupted place takes Morale once a scene, may possess, and is cleansed 
   fs.mkdirSync("aia-tmp/shots/area", { recursive: true });
   const NAME = "sots-extras scar check";
   const ids = await stageFight(gm, player, NAME, [
-    { key: "hero", name: "Hero", type: "pc", own: true, abilities: { Morale: 9, "Forgotten Lore": 5 } },
-    { key: "friend", name: "Friend", type: "pc", own: true, abilities: { Morale: 9, "Forgotten Lore": 4 } },
+    { key: "hero", name: "Hero", type: "pc", own: true, abilities: { "Morale": 9, "Forgotten Lore": 5 } },
+    { key: "friend", name: "Friend", type: "pc", own: true, abilities: { "Morale": 9, "Forgotten Lore": 4 } },
     foe("thug"),
   ]);
   // made-up numbers: the third stage takes more after dark, the first possesses and lets Grit count
@@ -169,7 +180,11 @@ test("a corrupted place takes Morale once a scene, may possess, and is cleansed 
     await dialog.screenshot({ path: "aia-tmp/shots/area/scar-board.png" });
     await dialog.locator("button[data-action=ok]").click();
     await expect.poll(async () => (await now()).morale).toEqual([4, 9]);
-    await gm.evaluate(() => { const bar = /** @type {any} */ (globalThis).ui.sidebar; bar.changeTab("chat", "primary"); bar.expand(); });
+    await gm.evaluate(() => {
+      const bar = /** @type {any} */ (globalThis).ui.sidebar;
+      bar.changeTab("chat", "primary");
+      bar.expand();
+    });
     await expect(chat(gm).last()).toContainText("Hero loses 5 Morale.");
     await expect(chat(gm).last()).toContainText("stage 3");
     await expect(chat(gm).last()).toContainText("After dark");
@@ -204,7 +219,11 @@ test("a corrupted place takes Morale once a scene, may possess, and is cleansed 
     await pick(["Hero", "Friend"]);
     await dialog.locator("button[data-action=ok]").click();
     await expect.poll(hurt).toBe(2);
-    await player.evaluate(() => { const bar = /** @type {any} */ (globalThis).ui.sidebar; bar.changeTab("chat", "primary"); bar.expand(); });
+    await player.evaluate(() => {
+      const bar = /** @type {any} */ (globalThis).ui.sidebar;
+      bar.changeTab("chat", "primary");
+      bar.expand();
+    });
     const choice = (/** @type {string} */ who) => chat(player).filter({ hasText: `reaches for ${NAME} ${who}` });
     await expect(choice("hero").locator("[data-sots-frenzy=take]")).toHaveText("Lose 2 Morale");
     await expect(choice("friend").locator("[data-sots-frenzy=take]")).toHaveText("Lose 3 Morale");

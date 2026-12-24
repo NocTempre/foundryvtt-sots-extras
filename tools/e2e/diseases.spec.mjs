@@ -31,7 +31,13 @@ test("a disease does what its numbers say", { tag: ["@core.86.5", "@core.86.12",
     await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).items.getName("The earworm").setFlag("sots-extras", "stage", 1), ids.actors.hero);
 
     // the sheet: how often it moves, the harder test beside the usual one, and what commands it for the GM alone
-    for (const page of [gm, player]) await page.evaluate(async (id) => { const s = /** @type {any} */ (game).actors.get(id).sheet; await s.render(true); s.changeTab("inventory", "primary"); }, ids.actors.hero);
+    for (const page of [gm, player]) {
+      await page.evaluate(async (id) => {
+        const s = /** @type {any} */ (game).actors.get(id).sheet;
+        await s.render(true);
+        s.changeTab("inventory", "primary");
+      }, ids.actors.hero);
+    }
     const box = (/** @type {import("@playwright/test").Page} */ page) => page.locator(".sots-hero:not(.sots-foe) .sots-ail", { hasText: "The wheezes" });
     await expect(box(player)).toContainText("scene");
     await expect(box(player).locator("[data-action=resist]")).toHaveCount(2);
@@ -56,7 +62,10 @@ test("a disease does what its numbers say", { tag: ["@core.86.5", "@core.86.12",
     for (const page of [gm, player]) await page.evaluate((id) => /** @type {any} */ (game).actors.get(id).sheet.close(), ids.actors.hero);
 
     // what the stage adds to a test, offered on the board of that ability's alone
-    const board = (/** @type {string} */ name) => player.evaluate(async ([id, n]) => { const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href); void rollTest(/** @type {any} */ (game).actors.get(id).items.getName(n), { board: true, difficulty: 4 }); }, /** @type {const} */ ([ids.actors.hero, name]));
+    const board = (/** @type {string} */ name) => player.evaluate(async ([id, n]) => {
+      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      void rollTest(/** @type {any} */ (game).actors.get(id).items.getName(n), { board: true, difficulty: 4 });
+    }, /** @type {const} */ ([ids.actors.hero, name]));
     await board("Athletics");
     await expect(dialog(player)).toContainText("To sing: The wheezes (+3)");
     await dialog(player).locator("[name=ill0]").check();
@@ -71,7 +80,10 @@ test("a disease does what its numbers say", { tag: ["@core.86.5", "@core.86.12",
     await expect(dialog(player)).toHaveCount(0);
 
     // and to the tests without air, after which the GM may ask what the water held
-    await gm.evaluate(async (id) => { const { startAir } = await import(new URL("/modules/sots-extras/scripts/rules/hazards.mjs", location.href).href); await startAir(/** @type {any} */ (game).actors.get(id)); }, ids.actors.hero);
+    await gm.evaluate(async (id) => {
+      const { startAir } = await import(new URL("/modules/sots-extras/scripts/rules/hazards.mjs", location.href).href);
+      await startAir(/** @type {any} */ (game).actors.get(id));
+    }, ids.actors.hero);
     await expect(card(gm, "has no air: round 1.").locator("[data-sots-air=still]")).toHaveText("Health test (Difficulty 7)");
     await card(gm, "has no air: round 1.").locator("[data-sots-air=breathe]").click();
     await expect(card(player, "breathes again.").locator("[data-sots-air]")).toHaveCount(0);
@@ -90,7 +102,10 @@ test("a disease does what its numbers say", { tag: ["@core.86.5", "@core.86.12",
 
     // a scene starts: the test falls due, and the stage takes its Health where the GM says so
     // the GM opens the adventure's next scene (one of no adventure would be a battle map for this one); the heroes of the table are its players', where there is no Party
-    await gm.evaluate(async ([name, book]) => { const s = await /** @type {any} */ (foundry).documents.Scene.create({ name: `${name} next`, tokenVision: false, flags: { "sots-extras": { adventure: { journal: book, book, n: 2, title: `${name} next`, kind: "", ins: [], outs: [], clues: [], lines: [], sections: {} } } } }); await s.activate(); }, /** @type {const} */ ([NAME, ids.book]));
+    await gm.evaluate(async ([name, book]) => {
+      const s = await /** @type {any} */ (foundry).documents.Scene.create({ name: `${name} next`, tokenVision: false, flags: { "sots-extras": { adventure: { journal: book, book, n: 2, title: `${name} next`, kind: "", ins: [], outs: [], clues: [], lines: [], sections: {} } } } });
+      await s.activate();
+    }, /** @type {const} */ ([NAME, ids.book]));
     const toll = card(player, "The wheezes takes its toll on");
     await expect(toll).toContainText("You whistle.");
     await toll.screenshot({ path: "aia-tmp/shots/diseases/toll.png" });
@@ -112,7 +127,10 @@ test("a disease does what its numbers say", { tag: ["@core.86.5", "@core.86.12",
     await expect(dialog(player)).toHaveCount(0);
     await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).items.getName("Health").update({ "system.pool": 12 }), ids.actors.hero);
     await expect(card(player, "tests to resist The wheezes.").locator("[data-sots-disease]")).toHaveText(["Health test (Difficulty 5)", "Health test (Difficulty 11): it rains"]);
-    await gm.evaluate(async (id) => { const { askResist } = await import(new URL("/modules/sots-extras/scripts/rules/diseases.mjs", location.href).href); await askResist([/** @type {any} */ (game).actors.get(id)], "scene", 2); }, ids.actors.hero);
+    await gm.evaluate(async (id) => {
+      const { askResist } = await import(new URL("/modules/sots-extras/scripts/rules/diseases.mjs", location.href).href);
+      await askResist([/** @type {any} */ (game).actors.get(id)], "scene", 2);
+    }, ids.actors.hero);
     const due = card(player, "tests to resist The wheezes, 2 times");
     await due.screenshot({ path: "aia-tmp/shots/diseases/due.png" });
     await due.locator("[data-sots-disease=test]").click({ button: "right" });
@@ -127,8 +145,15 @@ test("a disease does what its numbers say", { tag: ["@core.86.5", "@core.86.12",
       await g.items.get(id)?.delete();
       await g.scenes.get(scene)?.activate();
     }, /** @type {const} */ ([kept, ids.scene]));
-    for (const page of [gm, player]) await page.waitForFunction((id) => { const c = /** @type {any} */ (globalThis).canvas; return c.ready && c.scene?.id === id; }, ids.scene);
-    await gm.evaluate(async (name) => { for (const s of /** @type {any} */ (game).scenes.filter((/** @type {any} */ x) => x.name === `${name} next`)) await s.delete(); }, NAME);
+    for (const page of [gm, player]) {
+      await page.waitForFunction((id) => {
+        const c = /** @type {any} */ (globalThis).canvas;
+        return c.ready && c.scene?.id === id;
+      }, ids.scene);
+    }
+    await gm.evaluate(async (name) => {
+      for (const s of /** @type {any} */ (game).scenes.filter((/** @type {any} */ x) => x.name === `${name} next`)) await s.delete();
+    }, NAME);
     await strikeFight(gm, player, ids);
   }
 });

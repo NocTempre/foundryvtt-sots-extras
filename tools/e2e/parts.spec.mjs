@@ -14,7 +14,9 @@ const NAME = "sots-extras parts check";
  * @param {Page} page
  * @param {string} id
  */
-const mark = (page, id) => page.evaluate((i) => { for (const el of document.getElementById(i)?.querySelectorAll("[data-application-part]") ?? []) /** @type {any} */ (el).sotsSeen = true; }, id);
+const mark = (page, id) => page.evaluate((i) => {
+  for (const el of document.getElementById(i)?.querySelectorAll("[data-application-part]") ?? []) /** @type {any} */ (el).sotsSeen = true;
+}, id);
 
 /**
  * The parts drawn since they were marked.
@@ -30,7 +32,11 @@ const redrawn = (page, id) =>
  * @param {string} uuid
  * @returns {Promise<string>} the window's id
  */
-const open = (page, uuid) => page.evaluate(async (u) => { const { sheet } = /** @type {any} */ (await foundry.utils.fromUuid(/** @type {any} */ (u))); await sheet.render({ force: true }); return sheet.element.id; }, uuid);
+const open = (page, uuid) => page.evaluate(async (u) => {
+  const { sheet } = /** @type {any} */ (await foundry.utils.fromUuid(/** @type {any} */ (u)));
+  await sheet.render({ force: true });
+  return sheet.element.id;
+}, uuid);
 
 test("a change redraws only the parts that show it", async ({ gm }) => {
   const made = await gm.evaluate(async (name) => {
@@ -84,12 +90,16 @@ test("a change redraws only the parts that show it", async ({ gm }) => {
     await other.locator("[name='system.resources.health.value']").press("Tab");
     await expect.poll(() => gm.evaluate(async (u) => /** @type {any} */ (await foundry.utils.fromUuid(/** @type {any} */ (u))).system.resources.health.value, made.foe)).toBe(5);
     await expect.poll(() => redrawn(gm, foe)).toEqual(["top"]);
-    await other.locator("[name='system.notes']").evaluate((el) => { /** @type {HTMLTextAreaElement} */ (el).value = "never saved"; });
+    await other.locator("[name='system.notes']").evaluate((el) => {
+      /** @type {HTMLTextAreaElement} */ (el).value = "never saved";
+    });
     await gm.evaluate(async (u) => /** @type {any} */ (await foundry.utils.fromUuid(/** @type {any} */ (u))).sheet.render(), made.foe);
     await expect(other.locator("[name='system.notes']")).toHaveValue("");
     expect(await redrawn(gm, foe)).toEqual(["top", "notes"]);
   } finally {
-    await gm.evaluate(async (uuids) => { for (const u of uuids) await /** @type {any} */ (await foundry.utils.fromUuid(/** @type {any} */ (u))).delete(); }, Object.values(made));
+    await gm.evaluate(async (uuids) => {
+      for (const u of uuids) await /** @type {any} */ (await foundry.utils.fromUuid(/** @type {any} */ (u))).delete();
+    }, Object.values(made));
   }
 });
 
@@ -128,10 +138,17 @@ test("the scene screen redraws a drawer alone, or what an edit shows in", async 
     for (const part of ["notes", "view"]) expect(drawn).toContain(part);
     for (const still of ["main", "speaker", "strip", "clues", "handouts"]) expect(drawn).not.toContain(still);
     // a drawer opened in one fight is that fight's: the next one opens clear, and the scene's own comes back after
-    const fight = () => gm.evaluate(async () => { const c = await /** @type {any} */ (globalThis).CONFIG.Combat.documentClass.create({ active: true }); await c.startCombat(); return c.id; });
+    const fight = () => gm.evaluate(async () => {
+      const c = await /** @type {any} */ (globalThis).CONFIG.Combat.documentClass.create({ active: true });
+      await c.startCombat();
+      return c.id;
+    });
     // whoever Begin brings is in, and the system is done writing to them: it writes to a fight deleted before, too
     const over = async (/** @type {string} */ c) => {
-      await expect.poll(() => gm.evaluate((x) => { const f = /** @type {any} */ (game).combats.get(x); return f.getFlag("sots-extras", "begun") && f.combatants.every((/** @type {any} */ y) => y.system.passingTurnsRemaining > 0); }, c)).toBe(true);
+      await expect.poll(() => gm.evaluate((x) => {
+        const f = /** @type {any} */ (game).combats.get(x);
+        return f.getFlag("sots-extras", "begun") && f.combatants.every((/** @type {any} */ y) => y.system.passingTurnsRemaining > 0);
+      }, c)).toBe(true);
       await gm.evaluate((x) => /** @type {any} */ (game).combats.get(x).delete(), c);
     };
     const first = await fight();
@@ -152,7 +169,14 @@ test("the scene screen redraws a drawer alone, or what an edit shows in", async 
       await g.settings.set("sots-extras", "stage", m.was.stage);
       await g.settings.set("sots-extras", "dashboard", m.was.dashboard);
     }, made);
-    for (const page of [gm, player]) await page.waitForFunction(([u, was]) => { const c = /** @type {any} */ (globalThis).canvas; return was ? c.ready && c.scene?.uuid !== u : !c.ready && !c.scene; }, [made.scene, made.was.scene]);
-    await gm.evaluate(async (us) => { for (const u of us) await /** @type {any} */ (await foundry.utils.fromUuid(/** @type {any} */ (u)))?.delete(); }, [made.scene, made.book]);
+    for (const page of [gm, player]) {
+      await page.waitForFunction(([u, was]) => {
+        const c = /** @type {any} */ (globalThis).canvas;
+        return was ? c.ready && c.scene?.uuid !== u : !c.ready && !c.scene;
+      }, [made.scene, made.was.scene]);
+    }
+    await gm.evaluate(async (us) => {
+      for (const u of us) await /** @type {any} */ (await foundry.utils.fromUuid(/** @type {any} */ (u)))?.delete();
+    }, [made.scene, made.book]);
   }
 });

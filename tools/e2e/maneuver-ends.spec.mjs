@@ -17,17 +17,23 @@ test("a maneuver leaves something behind, and points change the rolls after them
   test.setTimeout(240_000);
   fs.mkdirSync(SHOTS, { recursive: true });
   const ids = await stageFight(gm, player, "sots-extras maneuver check", [
-    { key: "hero", name: "Mira", type: "pc", own: true, abilities: { Warfare: 8, Athletics: 12, Stealth: 6, Skulduggery: 2, Prophecy: 2, Leechcraft: 2, "Tactics of Death": 2, Health: 12 } },
+    { key: "hero", name: "Mira", type: "pc", own: true, abilities: { "Warfare": 8, "Athletics": 12, "Stealth": 6, "Skulduggery": 2, "Prophecy": 2, "Leechcraft": 2, "Tactics of Death": 2, "Health": 12 } },
     { key: "pal", name: "Oren", type: "pc", own: true, abilities: { Stealth: 6, Health: 12 } },
     { key: "foe", name: "Bruiser", type: "npc", system: { stats: { hitThreshold: 3 }, resources: { health: { min: -12, value: 30, max: 30 } } } },
   ]);
-  let leave = async () => {};
+  let leave = () => Promise.resolve();
   try {
     leave = await asParty(gm, [ids.actors.hero, ids.actors.pal]);
     await gm.evaluate((rules) => /** @type {any} */ (game).settings.set("sots-extras", "rules", rules), RULES);
     const dialog = player.locator(".sots-roll-dialog");
-    const on = (/** @type {string} */ who) => gm.evaluate((uuid) => { const d = /** @type {any} */ (foundry).utils.fromUuidSync(uuid); return [...(d.actor ?? d).effects].map((e) => String(e.getFlag("sots-extras", "effect") ?? "")).filter(Boolean).sort(); }, who === "foe" ? ids.tokens.foe : `Actor.${ids.actors[who]}`);
-    const go = async () => { await dialog.locator("button[data-action=ok]").click(); await expect(dialog).toHaveCount(0); };
+    const on = (/** @type {string} */ who) => gm.evaluate((uuid) => {
+      const d = /** @type {any} */ (foundry).utils.fromUuidSync(uuid);
+      return [...(d.actor ?? d).effects].map((e) => String(e.getFlag("sots-extras", "effect") ?? "")).filter(Boolean).sort((x, y) => (x < y ? -1 : Number(x > y)));
+    }, who === "foe" ? ids.tokens.foe : `Actor.${ids.actors[who]}`);
+    const go = async () => {
+      await dialog.locator("button[data-action=ok]").click();
+      await expect(dialog).toHaveCount(0);
+    };
     const nextRound = () => gm.evaluate((id) => /** @type {any} */ (game).combats.get(id).nextRound(), ids.combat);
 
     /** the foe's maneuver at the hero, accepted from its card */
@@ -104,7 +110,11 @@ test("a maneuver leaves something behind, and points change the rolls after them
     }, [ids.actors[who], name]);
 
     // two points take twice as much off every foe
-    await buy("Tactics of Death", "tactics", async () => { await dialog.locator("[name=of]").selectOption({ label: "Warfare" }); await dialog.locator("[name=spend]").fill("2"); await expect(dialog.locator("[name=n]")).toHaveValue("4"); });
+    await buy("Tactics of Death", "tactics", async () => {
+      await dialog.locator("[name=of]").selectOption({ label: "Warfare" });
+      await dialog.locator("[name=spend]").fill("2");
+      await expect(dialog.locator("[name=n]")).toHaveValue("4");
+    });
     await expect.poll(() => gm.evaluate((uuid) => /** @type {any} */ (foundry).utils.fromUuidSync(uuid).actor.flags["sots-extras"]?.now?.harderFor?.warfare, ids.tokens.foe)).toBe(4);
 
     // the whole party's next Stealth test, once each
@@ -121,7 +131,9 @@ test("a maneuver leaves something behind, and points change the rolls after them
       const m = await import(new URL("/modules/sots-extras/scripts/rules/effects.mjs", location.href).href);
       await m.putOn(/** @type {any} */ (game).actors.get(id), m.readyOf("hidden"));
     }, ids.actors.hero);
-    await player.evaluate((uuid) => { for (const x of /** @type {any} */ (globalThis).canvas.tokens.placeables) x.setTarget(x.document.uuid === uuid, { releaseOthers: false }); }, ids.tokens.foe);
+    await player.evaluate((uuid) => {
+      for (const x of /** @type {any} */ (globalThis).canvas.tokens.placeables) x.setTarget(x.document.uuid === uuid, { releaseOthers: false });
+    }, ids.tokens.foe);
     await tests("hero", "Warfare");
     await expect(dialog.locator("[name=hiding]")).toBeChecked();
     await expect(dialog.locator("[name=damageModifier]")).toHaveValue("6");

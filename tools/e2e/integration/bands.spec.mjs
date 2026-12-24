@@ -11,7 +11,7 @@ test("a hero's stored band follows their Health and the band table", async ({ gm
   const id = await gm.evaluate(async (name) => (await /** @type {any} */ (foundry).documents.Actor.create({ name, type: "pc", ownership: { default: 3 } })).id, NAME);
   // the system adds a hero's abilities a moment after the hero
   const health = () => gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).items.find((/** @type {any} */ i) => i.system.linkToResource && i.system.resourceId === "health")?.id ?? null, id);
-  const pool = async (/** @type {number} */ n) => gm.evaluate(([id, item, n]) => /** @type {any} */ (game).actors.get(id).items.get(item).update({ "system.pool": n }).then(() => {}), /** @type {const} */ ([id, await health(), n]));
+  const pool = async (/** @type {number} */ n) => gm.evaluate(([id, item, n]) => /** @type {any} */ (game).actors.get(id).items.get(item).update({ "system.pool": n }).then(() => undefined), /** @type {const} */ ([id, await health(), n]));
   const stored = (/** @type {import("@playwright/test").Page} */ page) => page.evaluate((id) => {
     const band = /** @type {any} */ (game).actors.get(id)?.getFlag("sots-extras", "bands")?.find((/** @type {any} */ b) => b.track === "health");
     return band ? { band: band.band, name: band.name, penalty: band.penalty } : null;

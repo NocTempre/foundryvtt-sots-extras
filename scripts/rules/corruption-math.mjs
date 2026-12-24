@@ -3,6 +3,7 @@
  * GM or the import wrote them ("+2 dice +3", "4 damage", "1d6+2"). Pure, so
  * the unit tests check it without Foundry.
  */
+import { textOf } from "../text.mjs";
 
 /** The table's columns for everyone within a band, nearest first: the band is the place, counted from 1. */
 export const AREAS = ["point", "close", "medium", "long"];
@@ -15,10 +16,10 @@ export const AREAS = ["point", "close", "medium", "long"];
  * @returns {Hurt|null}
  */
 export function hurtIn(cell) {
-  const said = String(cell ?? "").toLowerCase().replace(/[–−—]/g, "-");
-  const dice = said.match(/(\d+)\s*(?:d6|dice|die)/);
+  const said = textOf(cell).toLowerCase().replaceAll(/[–−—]/gu, "-");
+  const dice = /(\d+)\s*(?:d6|dice|die)/u.exec(said);
   const rest = said.replace(dice?.[0] ?? "", " ");
-  const flat = rest.match(/(-\s*)?(\d+)/);
+  const flat = /(-\s*)?(\d+)/u.exec(rest);
   if (!dice && !flat) return null;
   return { dice: Number(dice?.[1] ?? 0), flat: flat ? Number(flat[2]) * (flat[1] && dice ? -1 : 1) : 0 };
 }

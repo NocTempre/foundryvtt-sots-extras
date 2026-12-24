@@ -1,5 +1,5 @@
 /** Core Font Size as a factor of the 16px default. */
-export const fontScale = () => (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16;
+export const fontScale = () => (Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16;
 
 /** A px length grown with core Font Size. */
 export const scaled = (px) => Math.round(px * fontScale());
@@ -11,7 +11,7 @@ const given = new WeakMap();
  * Size a window for the current Font Size as it opens, unless the user resized it since.
  * Width alone tells: core trims a tall window's height to the screen, rarely its width.
  * Call from _preFirstRender: the size takes effect on the render's own setPosition.
- * @param {foundry.applications.api.ApplicationV2} app
+ * @param {{position: any}} app  The window.
  * @param {object} options  The render options.
  * @param {number} width    Width at the default Font Size, in px.
  * @param {number} height   Height at the default Font Size, in px.

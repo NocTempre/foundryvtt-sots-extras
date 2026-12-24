@@ -28,7 +28,11 @@ test("quick references: open a reference", async ({ gm }) => {
   await gm.evaluate(async () => {
     const made = await /** @type {any} */ (foundry).documents.Actor.create({ name: "Example hero", type: "pc" });
     await /** @type {any} */ (foundry).documents.Actor.create({ name: "Example party", type: "party", system: { actorIds: [made.id] } }).then((/** @type {any} */ p) => /** @type {any} */ (game).settings.set("sots-extras", "party", p.id));
-    for (let i = 0; i < 100 && made.items.size < 35; i++) await new Promise((r) => { setTimeout(r, 100); });
+    for (let i = 0; i < 100 && made.items.size < 35; i++) {
+      await new Promise((r) => {
+        setTimeout(r, 100);
+      });
+    }
     await made.items.getName("Athletics").update({ "system.rating": 5, "system.pool": 5 });
   });
   await walkGuide(gm, "quick-references", "ask-for-a-test");

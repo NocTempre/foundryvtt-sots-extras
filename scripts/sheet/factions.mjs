@@ -5,6 +5,7 @@
  */
 import { allegianceKey } from "../importer/allegiance.mjs";
 import { getTable } from "../rules/table-store.mjs";
+import { textOf } from "../text.mjs";
 
 /** @returns {{name: string, uuid: string, land: string}[]} */
 const offered = () => getTable("factions").filter((r) => r.name).map((r) => ({ name: String(r.name), uuid: String(r.uuid ?? ""), land: String(r.land ?? "").trim() }));
@@ -15,7 +16,7 @@ const offered = () => getTable("factions").filter((r) => r.name).map((r) => ({ n
  */
 export function factionsFor(land) {
   const all = offered();
-  const here = all.filter((f) => f.land === String(land ?? "").trim());
+  const here = all.filter((f) => f.land === textOf(land).trim());
   return here.length ? here : all;
 }
 

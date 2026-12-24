@@ -16,7 +16,7 @@ import { int } from "../numbers.mjs";
 const how = words("How");
 
 /** A value's name without the number its words end in: the list shows that itself. */
-const bare = (/** @type {string} */ text) => text.replace(/^[+−-]\d+: /, "").replace(/\s*[+−-]\s?\d+$/, "");
+const bare = (/** @type {string} */ text) => text.replace(/^[+−-]\d+: /u, "").replace(/\s*[+−-]\s?\d+$/u, "");
 
 /**
  * The GM's own entries for a list.

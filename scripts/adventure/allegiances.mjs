@@ -6,13 +6,13 @@
  */
 
 /** The compendium each book's Allegiances are imported to: `sots-<book>-allegiances`. */
-const PACK = /^sots-.+-allegiances$/;
+const PACK = /^sots-.+-allegiances$/u;
 
 /**
  * A stored value that is a document's uuid, not an old name.
  * @param {string} value
  */
-export const isUuid = (value) => /^(Compendium|JournalEntry)\./.test(value);
+export const isUuid = (value) => /^(?:Compendium|JournalEntry)\./u.test(value);
 
 /** The imported Allegiance compendia. */
 const packs = () => /** @type {any[]} */ ([...(game.packs ?? [])]).filter((p) => p.documentName === "JournalEntry" && PACK.test(String(p.metadata?.name ?? "")));
@@ -44,5 +44,5 @@ export function allegianceName(uuid) {
  */
 export function allegianceOptions(held, nameOf) {
   const all = allegianceChoices().map((a) => ({ value: a.uuid, label: a.name }));
-  return [...all, ...held.filter((u) => !all.some((a) => a.value === u)).map((u) => ({ value: u, label: nameOf(u) }))];
+  return [...all, ...held.filter((u) => all.every((a) => a.value !== u)).map((u) => ({ value: u, label: nameOf(u) }))];
 }

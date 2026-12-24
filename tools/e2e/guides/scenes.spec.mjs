@@ -21,7 +21,10 @@ const test = base.extend(/** @type {import("@playwright/test").Fixtures<{table: 
     await use();
     // back to the table's scene: a scene still looked at when it is deleted stays the one being prepared
     await gm.evaluate(() => /** @type {any} */ (game).scenes.active.view());
-    await expect.poll(async () => { const at = await where(gm); return at.seen === at.table; }).toBe(true);
+    await expect.poll(async () => {
+      const at = await where(gm);
+      return at.seen === at.table;
+    }).toBe(true);
     await expect(gm.locator(".sots-scene-prep")).toHaveCount(0);
   }, { auto: true }],
 }));

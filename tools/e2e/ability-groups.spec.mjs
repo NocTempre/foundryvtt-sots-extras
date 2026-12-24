@@ -47,7 +47,11 @@ test("the GM reorganizes the ability groups and a new hero follows them", async 
       const g = /** @type {any} */ (game);
       for (const a of g.actors.filter((/** @type {any} */ x) => x.name === name)) await a.delete();
       const pc = await /** @type {any} */ (foundry).documents.Actor.create({ name, type: "pc" });
-      for (let i = 0; i < 100 && pc.items.size < 36; i++) await new Promise((r) => setTimeout(r, 100));
+      for (let i = 0; i < 100 && pc.items.size < 36; i++) {
+        await new Promise((r) => {
+          setTimeout(r, 100);
+        });
+      }
       await pc.sheet.render({ force: true, position: { left: 10, top: 10, width: 900, height: 900 } });
     }, HERO);
     const sheet = gm.locator(".sots-hero:not(.sots-foe)");

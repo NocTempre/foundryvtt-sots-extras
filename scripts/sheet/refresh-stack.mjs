@@ -69,7 +69,9 @@ export async function showStack() {
   el.innerHTML = html;
   if (!was) {
     document.getElementById("interface")?.append(el);
-    el.addEventListener("click", (event) => /** @type {HTMLElement} */ (event.target)?.closest?.("button") && void openPanel());
+    el.addEventListener("click", (event) => {
+      if (/** @type {HTMLElement} */ (event.target)?.closest?.("button")) void openPanel();
+    });
   }
   if (focused) el.querySelector("button")?.focus();
   placeStack();
@@ -83,13 +85,13 @@ export function placeStack() {
   const cards = document.getElementById("chat-notifications");
   const side = rect("sidebar")?.left ?? window.innerWidth;
   const beside = cards?.childElementCount && cards.offsetWidth ? Math.min(side, cards.getBoundingClientRect().left) : side;
-  const over = (/** @type {number} */ right, /** @type {string[]} */ ids) => ids.map(rect).filter((r) => r && r.width && r.right > right - el.offsetWidth && r.left < right).map((r) => /** @type {DOMRect} */ (r).top);
+  const over = (/** @type {number} */ right, /** @type {string[]} */ ids) => ids.map(rect).filter((r) => r?.width && r.right > right - el.offsetWidth && r.left < right).map((r) => /** @type {DOMRect} */ (r).top);
   const low = ["hotbar", "sots-extras-mini"];
   // on a narrow screen there is no room between the hotbar and the chat's box: with no card there, the stack stands on the box
   const onBox = beside < side && !cards?.querySelector(".chat-message") && over(beside - 8, low).length > 0;
   const right = (onBox ? side : beside) - 8;
   // there it keeps under the scene screen's cast, its tokens closer together
-  const rise = Math.max(0, ...[.../** @type {NodeListOf<HTMLElement>} */ (el.querySelectorAll(".sots-tower"))].map((x) => parseFloat(x.style.getPropertyValue("--sots-extras-rise")) || 0));
+  const rise = Math.max(0, ...[.../** @type {NodeListOf<HTMLElement>} */ (el.querySelectorAll(".sots-tower"))].map((x) => Number.parseFloat(x.style.getPropertyValue("--sots-extras-rise")) || 0));
   el.style.setProperty("--sots-extras-squeeze", String(onBox && rise > LOW ? LOW / rise : 1));
   el.style.left = `${Math.max(0, right - el.offsetWidth)}px`;
   el.style.bottom = `${window.innerHeight - Math.min(window.innerHeight, ...over(right, onBox ? [...low, "chat-message"] : low)) + 6}px`;
@@ -149,7 +151,8 @@ class RefreshPanel extends HandlebarsApplicationMixin(ApplicationV2) {
       el.addEventListener("change", () => {
         if (el.dataset.field === "each") {
           this.#each = whole(el.value);
-          return void this.render();
+          void this.render();
+          return;
         }
         void changeRefresh(() => (el.dataset.field === "name" ? { name: el.value.trim() } : { value: whole(el.value) }));
       });
@@ -205,7 +208,10 @@ export function followTokens() {
   void showStack();
   const [asks, before] = [Boolean(refreshPool()?.ended), asked];
   asked = asks;
-  if (!asks || before || !game.users?.activeGM?.isSelf) return void shown()?.render();
+  if (!asks || before || !game.users?.activeGM?.isSelf) {
+    void shown()?.render();
+    return;
+  }
   // over a fight it waits as its title bar, clear of the cards and maps
   void openPanel().then(() => (game.combat?.started ? shown()?.minimize() : null));
 }
@@ -213,16 +219,24 @@ export function followTokens() {
 export function registerRefreshStack() {
   Hooks.once("ready", followTokens);
   // the fight it waited for is over
-  Hooks.on("deleteCombat", () => { if (refreshPool()?.ended && shown()?.minimized && !game.combat?.started) void openPanel(); });
-  Hooks.on("controlToken", () => void showStack());
+  Hooks.on("deleteCombat", () => {
+    if (refreshPool()?.ended && shown()?.minimized && !game.combat?.started) void openPanel();
+  });
+  Hooks.on("controlToken", () => {
+    void showStack();
+  });
   Hooks.on("updateActor", (/** @type {any} */ actor) => {
     if (actor.type === "pc") followTokens();
   });
-  Hooks.on("updateUser", (/** @type {any} */ user) => user.isSelf && void showStack());
+  Hooks.on("updateUser", (/** @type {any} */ user) => {
+    if (user.isSelf) void showStack();
+  });
   onRules(followTokens);
   window.addEventListener("resize", placeStack);
   Hooks.on("collapseSidebar", placeStack);
-  document.addEventListener("transitionend", (event) => /** @type {HTMLElement} */ (event.target).id === "sidebar-content" && placeStack());
+  document.addEventListener("transitionend", (event) => {
+    if (/** @type {HTMLElement} */ (event.target).id === "sidebar-content") placeStack();
+  });
   // the cards that slide in beside the sidebar push it aside, and it comes back when they go
   Hooks.once("ready", () => {
     const cards = document.getElementById("chat-notifications");

@@ -24,8 +24,15 @@ test("one card plays a foe, edits it, and shows players only what the GM allows"
       flags: { "sots-extras": { foe: { locked: true, tagline: "Runs a made-up gang", refresh: 5, pools: [{ id: "m", name: "Dread", value: 17, max: 20 }] } } },
       items: [attack("Cutlass"), attack("Threaten"), special("Call the gang", 3), special("Vanish", 2)] },
   ]);
-  const foe = () => gm.evaluate((u) => { const a = /** @type {any} */ (globalThis).fromUuidSync(u).actor; const f = a.getFlag("sots-extras", "foe"); return { health: a.system.resources.health.value, dread: f.pools[0].value, given: Boolean(f.refreshed), locked: Boolean(f.locked), hit: a.system.stats.hitThreshold }; }, got.tokens.foe);
-  const fits = (/** @type {import("@playwright/test").Locator} */ card) => card.evaluate((el) => { const edge = el.getBoundingClientRect().right; return [...el.querySelectorAll("*")].filter((x) => x.getBoundingClientRect().right > edge + 1).map((x) => x.className || x.localName); });
+  const foe = () => gm.evaluate((u) => {
+    const a = /** @type {any} */ (globalThis).fromUuidSync(u).actor;
+    const f = a.getFlag("sots-extras", "foe");
+    return { health: a.system.resources.health.value, dread: f.pools[0].value, given: Boolean(f.refreshed), locked: Boolean(f.locked), hit: a.system.stats.hitThreshold };
+  }, got.tokens.foe);
+  const fits = (/** @type {import("@playwright/test").Locator} */ card) => card.evaluate((el) => {
+    const edge = el.getBoundingClientRect().right;
+    return [...el.querySelectorAll("*")].filter((x) => x.getBoundingClientRect().right > edge + 1).map((x) => x.className || x.localName);
+  });
   try {
     await gm.evaluate(([combat, turn]) => import(new URL("/modules/sots-extras/scripts/rules/initiative.mjs", location.href).href).then(({ giveTurn }) => giveTurn(/** @type {any} */ (game).combats.get(combat), turn)), /** @type {const} */ ([got.combat, got.turns.foe]));
     const live = gm.locator("#sots-extras-carousel .is-card .sots-foe-card");
@@ -49,7 +56,7 @@ test("one card plays a foe, edits it, and shows players only what the GM allows"
     // players hear its name; its cost, its pool and what it does are the GM's
     await expect(gm.locator("#chat .chat-message").last()).toContainText("Call the gang: 3 from Dread");
     await expect(player.locator("#chat .chat-message").last()).toContainText("uses Call the gang.");
-    await expect(player.locator("#chat .chat-message", { hasText: /Dread|what Call the gang does/ })).toHaveCount(0);
+    await expect(player.locator("#chat .chat-message", { hasText: /Dread|what Call the gang does/u })).toHaveCount(0);
 
     // one that takes a set number of points offers it on each hero in the fight, less their Grit; the GM's click says who loses them
     const takes = (/** @type {any} */ system) => gm.evaluate(([u, s]) => /** @type {any} */ (globalThis).fromUuidSync(u).actor.items.getName("Vanish").update({ system: s }), /** @type {const} */ ([got.tokens.foe, system]));
@@ -66,7 +73,10 @@ test("one card plays a foe, edits it, and shows players only what the GM allows"
     // its own points spend as an Investigative Ability's: a click for one, a right click for the window
     const row = live.locator("[data-action=spend]");
     const [general, investigative] = [1, 2];
-    await gm.evaluate(([g, i]) => { const s = /** @type {any} */ (game).settings; return s.set("sots-extras", "rules", { ...s.get("sots-extras", "rules"), malusGeneral: g, malusInvestigative: i }); }, /** @type {const} */ ([general, investigative]));
+    await gm.evaluate(([g, i]) => {
+      const s = /** @type {any} */ (game).settings;
+      return s.set("sots-extras", "rules", { ...s.get("sots-extras", "rules"), malusGeneral: g, malusInvestigative: i });
+    }, /** @type {const} */ ([general, investigative]));
     await gm.evaluate(() => /** @type {any} */ (game).settings.set("sots-extras", "foeSeen", "tracks"));
     await row.click();
     await expect.poll(async () => (await foe()).dread).toBe(13);
@@ -139,7 +149,7 @@ test("one card plays a foe, edits it, and shows players only what the GM allows"
       await expect(theirs.locator(".sots-statbox")).toHaveCount(more ? 1 : 0);
       await expect(theirs.locator("[data-action=special]")).toHaveCount(more ? 2 : 0);
       await expect(theirs.locator("button:enabled, input:enabled, select:enabled").filter({ visible: true })).toHaveCount(0);
-      if (!more) expect(await theirs.innerHTML()).not.toMatch(/Dread|Cutlass|Vanish|made-up/);
+      if (!more) expect(await theirs.innerHTML()).not.toMatch(/Dread|Cutlass|Vanish|made-up/u);
       await player.screenshot({ path: `${SHOTS}/player-${v}.png` });
     }
 
@@ -155,7 +165,12 @@ test("one card plays a foe, edits it, and shows players only what the GM allows"
     await expect(small(gm).locator(".sots-marks-box output")).toHaveText(["5", "2", "4", "1"]);
     await expect(small(gm).locator(".sots-foe-defeat")).toBeVisible();
     // it stands on the screen whole, clear of Foundry's own tabs
-    for (const page of [gm, player]) expect(await page.evaluate(() => { const right = (/** @type {string} */ q) => /** @type {Element} */ (document.querySelector(q)).getBoundingClientRect(); return right("#sots-extras-carousel .is-foe:not(.is-card)").right <= right("#sidebar").left; })).toBe(true);
+    for (const page of [gm, player]) {
+      expect(await page.evaluate(() => {
+        const right = (/** @type {string} */ q) => /** @type {Element} */ (document.querySelector(q)).getBoundingClientRect();
+        return right("#sots-extras-carousel .is-foe:not(.is-card)").right <= right("#sidebar").left;
+      })).toBe(true);
+    }
     await gm.screenshot({ path: `${SHOTS}/gm-small.png` });
     await player.screenshot({ path: `${SHOTS}/player-small.png` });
   } finally {

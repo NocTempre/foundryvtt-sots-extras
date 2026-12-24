@@ -2,18 +2,18 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { damageTaken, hits, attackOutcome, damageFormula, drainSteps, liftOf, saidFormula } from "../scripts/sheet/damage-math.mjs";
 
-test("Armor or Grit takes points off the damage, never below 0", () => {
+void test("Armor or Grit takes points off the damage, never below 0", () => {
   assert.equal(damageTaken(5, 2), 3);
   assert.equal(damageTaken(1, 3), 0);
   assert.equal(damageTaken(4, Number.NaN), 4);
 });
 
-test("an attack that reaches the Threshold hits", () => {
+void test("an attack that reaches the Threshold hits", () => {
   assert.equal(hits(4, 4), true);
   assert.equal(hits(3, 4), false);
 });
 
-test("a critical and extra targets come from the margin, as the rules values set them", () => {
+void test("a critical and extra targets come from the margin, as the rules values set them", () => {
   // made-up values; the book's come by import
   const rules = { critMargin: 4, cleaveRank: 6, cleaveStep: 2 };
   assert.deepEqual(attackOutcome(3, 4, 9, rules), { hit: false, crit: 0, extra: 0 });
@@ -28,7 +28,7 @@ test("a critical and extra targets come from the margin, as the rules values set
   assert.deepEqual(attackOutcome(20, 4, 9, {}), { hit: true, crit: 0, extra: 0 });
 });
 
-test("damage dice: the spend sets the first die's floor, a critical and spends add dice", () => {
+void test("damage dice: the spend sets the first die's floor, a critical and spends add dice", () => {
   assert.equal(damageFormula({ spent: 0, crit: 0, extraDice: 0, modifier: 1 }), "1d6 + 1");
   assert.equal(damageFormula({ spent: 3, crit: 1, extraDice: 1, modifier: 1 }), "1d6min3 + 2d6 + 1");
   assert.equal(damageFormula({ spent: 9, crit: 0, extraDice: 0, modifier: -1 }), "1d6min6 - 1");
@@ -37,12 +37,12 @@ test("damage dice: the spend sets the first die's floor, a critical and spends a
   assert.equal(damageFormula({ spent: 3, crit: 1, extraDice: 0, modifier: 0, base: "4" }), "4 + 1d6");
 });
 
-test("a die's floor is said in words", () => {
+void test("a die's floor is said in words", () => {
   assert.equal(saidFormula("1d6min4 + 1d6 + 1", (n) => `(at least ${n})`), "1d6 (at least 4) + 1d6 + 1");
   assert.equal(saidFormula("1d6 + 1", (n) => n), "1d6 + 1");
 });
 
-test("a hit drains the fullest General pool, then the named one, before the track", () => {
+void test("a hit drains the fullest General pool, then the named one, before the track", () => {
   const pools = [
     { id: "a", key: "athletics", pool: 2, general: true },
     { id: "f", key: "fighting", pool: 3, general: true },
@@ -55,7 +55,7 @@ test("a hit drains the fullest General pool, then the named one, before the trac
   assert.deepEqual(drainSteps(3, ["nothing"], pools), { steps: [], rest: 3 });
 });
 
-test("points spent raise the lowest die, never past its highest side", () => {
+void test("points spent raise the lowest die, never past its highest side", () => {
   const dice = [{ shows: 5, faces: 6 }, { shows: 2, faces: 6 }];
   assert.equal(liftOf(dice, 4), 2);
   assert.equal(liftOf(dice, 9), 4);

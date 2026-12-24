@@ -16,18 +16,31 @@ const RULES = {
 
 test("points add dice, cold and poor sight cost, and the larger scar stands", { tag: ["@core.27.11", "@core.31.5", "@core.83.5", "@core.84.12", "@core.89.7", "@core.118.9"] }, async ({ gm, player }) => {
   const ids = await stageFight(gm, player, "sots-extras harm rules check", [
-    { key: "hero", name: "Hero", type: "pc", own: true, abilities: { Warfare: 6, Burglary: 3, Leechcraft: 2, "Know Monstrosities": 2, Health: 10, Morale: 9 } },
+    { key: "hero", name: "Hero", type: "pc", own: true, abilities: { "Warfare": 6, "Burglary": 3, "Leechcraft": 2, "Know Monstrosities": 2, "Health": 10, "Morale": 9 } },
     { key: "foe", name: "brute", type: "npc", system: { stats: { hitThreshold: 1, armor: 0 }, resources: { health: { min: -12, value: 30, max: 30 } } } },
   ]);
-  const hero = () => gm.evaluate((id) => { const a = /** @type {any} */ (game).actors.get(id); const of = (/** @type {string} */ n) => a.items.getName(n).system.pool; return { health: of("Health"), leech: of("Leechcraft"), monsters: of("Know Monstrosities"), climate: a.flags["sots-extras"]?.now?.climate ?? 0, broken: a.getFlag("sots-extras", "sheet")?.broken ?? 0 }; }, ids.actors.hero);
+  const hero = () => gm.evaluate((id) => {
+    const a = /** @type {any} */ (game).actors.get(id);
+    const of = (/** @type {string} */ n) => a.items.getName(n).system.pool;
+    return { health: of("Health"), leech: of("Leechcraft"), monsters: of("Know Monstrosities"), climate: a.flags["sots-extras"]?.now?.climate ?? 0, broken: a.getFlag("sots-extras", "sheet")?.broken ?? 0 };
+  }, ids.actors.hero);
   const dialog = player.locator(".sots-roll-dialog").last();
   const ask = async (/** @type {string} */ ability) => {
-    void player.evaluate(async ([id, name]) => { const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href); void rollTest(/** @type {any} */ (game).actors.get(id).items.getName(name), { board: true }); }, /** @type {const} */ ([ids.actors.hero, ability]));
+    void player.evaluate(async ([id, name]) => {
+      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      void rollTest(/** @type {any} */ (game).actors.get(id).items.getName(name), { board: true });
+    }, /** @type {const} */ ([ids.actors.hero, ability]));
     await expect(dialog.locator("[name=final]")).toBeVisible();
   };
-  const go = async () => { await dialog.locator("button[data-action=ok]").click(); await expect(player.locator(".sots-roll-dialog")).toHaveCount(0); };
+  const go = async () => {
+    await dialog.locator("button[data-action=ok]").click();
+    await expect(player.locator(".sots-roll-dialog")).toHaveCount(0);
+  };
   const card = (/** @type {import("@playwright/test").Page} */ page, /** @type {string} */ text) => page.locator("#sidebar .chat-message", { hasText: text }).last();
-  const damage = () => player.evaluate(() => { const m = /** @type {any} */ (game).messages.contents.findLast((/** @type {any} */ m) => m.getFlag("sots-extras", "card")?.damage); return { id: m?.id ?? "", dice: String(m?.getFlag("sots-extras", "card").damage.formula ?? "") }; });
+  const damage = () => player.evaluate(() => {
+    const m = /** @type {any} */ (game).messages.contents.findLast((/** @type {any} */ m) => m.getFlag("sots-extras", "card")?.damage);
+    return { id: m?.id ?? "", dice: String(m?.getFlag("sots-extras", "card").damage.formula ?? "") };
+  });
   try {
     await gm.evaluate((rules) => /** @type {any} */ (game).settings.set("sots-extras", "rules", rules), RULES);
 
@@ -41,7 +54,7 @@ test("points add dice, cold and poor sight cost, and the larger scar stands", { 
       await dialog.locator("[name=boostPoints]").fill("2");
       await go();
       await expect.poll(async () => (await damage()).id).not.toBe(was);
-      expect.soft((await damage()).dice, name).toMatch(/^1d6(?:min\d)? \+ 2d6$/);
+      expect.soft((await damage()).dice, name).toMatch(/^1d6(?:min\d)? \+ 2d6$/u);
       await expect.poll(async () => (await hero())[key]).toBe(0);
     }
 
@@ -56,7 +69,9 @@ test("points add dice, cold and poor sight cost, and the larger scar stands", { 
     const board = gm.locator(".sots-hazard-dialog");
     const hazard = async (/** @type {string} */ what, /** @type {() => Promise<void>} */ fill = () => Promise.resolve()) => {
       await expect(board).toHaveCount(0);
-      await gm.evaluate(() => { /** @type {any} */ (globalThis).ui.controls.controls.sotsScreen.tools.hazards.onChange(new Event("x")); });
+      await gm.evaluate(() => {
+        /** @type {any} */ (globalThis).ui.controls.controls.sotsScreen.tools.hazards.onChange(new Event("x"));
+      });
       await board.locator("[name=what]").selectOption(what);
       await fill();
       const box = board.locator("label.checkbox", { hasText: "Hero" }).locator("input");
@@ -70,7 +85,7 @@ test("points add dice, cold and poor sight cost, and the larger scar stands", { 
         await board.locator("[name=name]").fill("Bitter cold");
         await board.locator("[name=fixed]").fill("2");
       });
-      await card(gm, "Damage: Bitter cold").getByRole("button", { name: /to Health/ }).first().click();
+      await card(gm, "Damage: Bitter cold").getByRole("button", { name: /to Health/u }).first().click();
       await expect.poll(async () => (await hero()).health).toBe(left);
     }
     expect((await hero()).climate).toBe(7);

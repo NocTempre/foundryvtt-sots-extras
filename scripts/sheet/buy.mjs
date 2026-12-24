@@ -56,7 +56,7 @@ const asleep = (/** @type {any} */ actor) => /** @type {any[]} */ ([...others(ac
 const colorFor = (/** @type {any} */ item, /** @type {Way} */ way) => groupColor(placeOf(way.key)?.group ?? "") || itemColor(item);
 
 /** A colour as a style of its own, where there is one. */
-const coin = (/** @type {string} */ name, /** @type {string} */ color) => (/^#[\da-f]{6}$/i.test(color) ? `style="--sots-extras-${name}: ${color}"` : "");
+const coin = (/** @type {string} */ name, /** @type {string} */ color) => (/^#[\da-f]{6}$/iu.test(color) ? `style="--sots-extras-${name}: ${color}"` : "");
 
 /**
  * What a point of an ability buys here: what is lent against a foe only while
@@ -133,7 +133,7 @@ export function followBuy(form, fill = false) {
   const { poisonMoreLow, poisonMoreHigh } = rulesValues();
   for (const [key, edge] of /** @type {const} */ ([["low", poisonMoreLow], ["high", poisonMoreHigh]])) {
     if (stat.value === "more" && typeof edge === "number") n.dataset[key] = String(edge);
-    else delete n.dataset[key];
+    else Reflect.deleteProperty(n.dataset, key);
   }
   n.removeAttribute("data-outside");
   const show = (/** @type {string} */ name, /** @type {boolean} */ on) => field(name)?.closest(".form-group")?.toggleAttribute("hidden", !on);
@@ -185,18 +185,24 @@ export async function buy(item, got, way = waysOf(item)[0]) {
   }
   if (ready.stat === "again") return done({ changes: await actAgain(actor) });
   if (ready.stat === "cures") {
-    const [who, id] = String(got.cures ?? "").split("|");
+    const [who, id] = String(got.cures ?? "").split("|", 2);
     const sick = harmed(actor).find((h) => h.actor.id === who && h.id === id);
     if (!sick) return done();
     // someone else's hero is the GM's to write to; its card has the Undo
-    if (!sick.actor.isOwner) { await relay("cured", { on: sick.actor.uuid, id, from: actor.uuid }); return done({}, ready.name, sick.name); }
+    if (!sick.actor.isOwner) {
+      await relay("cured", { on: sick.actor.uuid, id, from: actor.uuid });
+      return done({}, ready.name, sick.name);
+    }
     return done(await swap(sick.actor, [id]), ready.name, sick.name);
   }
   if (ready.stat === "wakes") {
     const who = asleep(actor).find((/** @type {any} */ a) => a.uuid === got.wakes);
     if (!who) return done();
     // the tracker is the GM's to write to; its card has the Undo
-    if (!game.user?.isGM) { await relay("woken", { on: who.uuid, from: actor.uuid }); return done({}, ready.name, who.name); }
+    if (!game.user?.isGM) {
+      await relay("woken", { on: who.uuid, from: actor.uuid });
+      return done({}, ready.name, who.name);
+    }
     return done(await wakeUp(who), ready.name, who.name);
   }
   const loss = ready.stat === "gaze" ? whole(got.gaze) : 0;
@@ -212,7 +218,7 @@ export async function buy(item, got, way = waysOf(item)[0]) {
   const targets = [...new Set(bond ? animals().filter((a) => a.id === got.animal) : reach === "foes"
     ? foesHere().map((f) => foundry.utils.fromUuidSync(f.uuid))
     : takesFoe(ready.stat) || row?.foe ? foesHere().filter((f) => f.id === got.foe).map((f) => foundry.utils.fromUuidSync(f.uuid))
-    : reach === "party" ? [actor, ...others(actor).map((h) => game.actors?.get(h.id))] : [got.for ? game.actors?.get(String(got.for)) : actor])].filter(Boolean);
+      : reach === "party" ? [actor, ...others(actor).map((h) => game.actors?.get(h.id))] : [got.for ? game.actors?.get(String(got.for)) : actor])].filter(Boolean);
   if (!targets.length) return null;
   const ability = way.key;
   const ended = [];
@@ -286,7 +292,7 @@ export function registerBuy() {
     // a player buys for another hero, or an animal they see, from a hero of their own, and only what the window could have said
     const fits = ready.stat === "bond" ? target?.type === "npc" && user && target.testUserPermission(user, "LIMITED") : target?.type === (reaches(ready.stat) === "foes" || takesFoe(ready.stat) || forFoe(String(ready.id)) ? "npc" : "pc");
     if (!user || !fits || !from?.testUserPermission(user, "OWNER")) return;
-    if (!stat?.includes(ready.stat) || !how?.includes(ready.how) || !lasts?.includes(ready.lasts) || !(ready.n === null || Number.isInteger(ready.n)) || (ready.of !== undefined && !/^[\w-]+$/.test(ready.of))) return;
+    if (!stat?.includes(ready.stat) || !how?.includes(ready.how) || !lasts?.includes(ready.lasts) || !(ready.n === null || Number.isInteger(ready.n)) || (ready.of !== undefined && !/^[\w-]+$/u.test(ready.of))) return;
     // what it stands in for comes back with the buyer's Undo
     const had = onNow(target, String(ready.id));
     const before = had?.toObject();

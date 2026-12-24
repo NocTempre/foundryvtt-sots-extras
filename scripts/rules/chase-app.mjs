@@ -222,7 +222,7 @@ class PursuitApp extends HandlebarsApplicationMixin(ApplicationV2) {
   /** How a side wins: picked by the GM, and said to the rest where it is not the usual way. */
   #wins(/** @type {Contest} */ c, /** @type {"a"|"b"} */ side) {
     const { wins, at } = c.wins[side];
-    return { side, wins, at, lead: wins === "lead", may: gm() && !c.over, ways: { "": t("Wins.usual"), empty: t("Wins.empty"), lead: t("Wins.lead") }, says: wins ? `${t(`Wins.${wins}`)}${wins === "lead" ? ` ${at}` : ""}` : "" };
+    return { side, wins, at, lead: wins === "lead", may: gm() && !c.over, ways: { "": t("Wins.usual"), "empty": t("Wins.empty"), "lead": t("Wins.lead") }, says: wins ? `${t(`Wins.${wins}`)}${wins === "lead" ? ` ${at}` : ""}` : "" };
   }
 
   /** Between two pools: who is ahead, and the tests that bring points back. */
@@ -257,7 +257,7 @@ class PursuitApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const chase = c.kind === "chase";
     const ranks = [...new Set(units.map((u) => u.rank))].sort((x, y) => (x ?? -1) - (y ?? -1)).map((rank) => {
       const at = units.filter((u) => u.rank === rank);
-      return { rank: !at.some((u) => u.seen) ? "?" : (rank ?? "–"), says: rank === null && at.some((u) => u.seen) ? t("NoRank") : "", now: Boolean(up && at.some((u) => u.unit.up)), b: at.filter((u) => u.side === "b").map((u) => u.unit), a: at.filter((u) => u.side === "a").map((u) => u.unit) };
+      return { rank: at.every((u) => !u.seen) ? "?" : (rank ?? "–"), says: rank === null && at.some((u) => u.seen) ? t("NoRank") : "", now: Boolean(up && at.some((u) => u.unit.up)), b: at.filter((u) => u.side === "b").map((u) => u.unit), a: at.filter((u) => u.side === "a").map((u) => u.unit) };
     });
     return Object.assign(base, {
       play: true, gm: gm(), chase, c, over: Boolean(c.over),
@@ -332,10 +332,10 @@ class PursuitApp extends HandlebarsApplicationMixin(ApplicationV2) {
       hero: hero && Boolean(bonus), bonus: signed(bonus), used: used ? t("PointUsed", { name: used }) : "", points, noPoint: !this.#turn.point,
       specials, noSpecial: !sum.special, blank: gm() && !hero ? specialsBlank(r).map((s) => ({ id: s.id, name: s.cost ? t("SpecialCosts", { name: s.name, n: s.cost, pool: s.pool }) : s.name, on: this.#turn.other === s.id })) : [], other: Boolean(this.#turn.other),
       start: r.difficulty, meet: sum.meet - (point ? bonus : 0), per: c.act, acts: otherActs(c), actsIn: c.where === "test" && Boolean(c.act),
-      parts: [...[...sum.parts.filter((x) => !["acts", "mod"].includes(x.part)), ...sum.held].map((x) => ({ n: signed(int(x.n)), text: String(x.text).replace(/\s*[+−-]\d+$/, "") })), ...(point ? [{ n: signed(-bonus), text: point.name }] : [])],
+      parts: [...[...sum.parts.filter((x) => !["acts", "mod"].includes(x.part)), ...sum.held].map((x) => ({ n: signed(int(x.n)), text: String(x.text).replace(/\s*[+−-]\d+$/u, "") })), ...(point ? [{ n: signed(-bonus), text: point.name }] : [])],
       mod: r.mod, showMod: Boolean(r.mod) || this.#turn.mod, gm: gm(),
       cannot: crew.filter((x) => x.id !== r.id && !pays(x)).map((x) => ({ id: x.id, says: t(r.side === "a" && c.kind === "chase" ? "Abandon" : "LeaveBehind", { name: x.name }) })),
-      did: c.acts.map((a) => ({ ...a, says: t(a.won ? "Works" : "Fails", { what: a.text }), choices: { "": t("Does.none"), harder: t("Does.harder"), own: t("Does.own") } })),
+      did: c.acts.map((a) => ({ ...a, says: t(a.won ? "Works" : "Fails", { what: a.text }), choices: { "": t("Does.none"), "harder": t("Does.harder"), "own": t("Does.own") } })),
     };
   }
 
@@ -380,7 +380,7 @@ class PursuitApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const picked = d.rows.find((r) => r.id === this.#picked);
     return {
       race, every: this.#every(inside.rows, true), only: t("Boost"), drag: t(race ? "DragRace" : "DragChase"), lists: race ? [{ side: "a", title: t("Racers"), units: a }] : [{ side: "b", title: t("Side.b"), units: b, wins: this.#wins(d, "b") }, { side: "a", title: t("Side.a"), units: a, wins: this.#wins(d, "a"), bolts: { "": game.i18n?.localize("SOTS-EXTRAS.Pick.Off"), ...Object.fromEntries(inside.rows.filter((/** @type {Row} */ r) => r.side === "a").map((/** @type {Row} */ r) => [r.id, r.name])) } }],
-      bolt: d.bolt, rounds: d.rounds, act: d.act, where: d.where, wheres: { test: t(race ? "Where.race" : "Where.chase"), act: t("Where.act"), "": t("Where.none") },
+      bolt: d.bolt, rounds: d.rounds, act: d.act, where: d.where, wheres: { "test": t(race ? "Where.race" : "Where.chase"), "act": t("Where.act"), "": t("Where.none") },
       goal: race ? pickField({ label: t("WinsAt"), name: "goal", entries: entries(LEADS), value: pickOf(d.goal, LEADS) }) : "",
       trail: race ? "" : pickField({ label: t("LosesAt"), name: "trail", entries: entries(LOSSES), value: pickOf(d.trail, LOSSES) }),
       rest: d.rows.filter((r) => !r.in).map((r) => ({ id: r.id, name: r.name, img: actorOf(r)?.img, side: this.#sideColor(r, actorOf(r)), picked: r.id === this.#picked })),
@@ -397,14 +397,24 @@ class PursuitApp extends HandlebarsApplicationMixin(ApplicationV2) {
       const above = /** @type {HTMLElement|undefined} */ (link.parentElement?.querySelectorAll(".sots-pursuit-who")[Number(link.style.getPropertyValue("--sots-extras-n"))]);
       if (above) link.style.top = `${above.offsetTop + above.offsetHeight - link.offsetHeight / 2}px`;
     }
-    this.element.onchange = (/** @type {Event} */ event) => void this.#onChange(/** @type {HTMLInputElement|HTMLSelectElement} */ (event.target));
+    this.element.onchange = (/** @type {Event} */ event) => {
+      void this.#onChange(/** @type {HTMLInputElement|HTMLSelectElement} */ (event.target));
+    };
     for (const el of /** @type {NodeListOf<HTMLElement>} */ (this.element.querySelectorAll("[data-who][draggable=true]"))) el.ondragstart = (event) => event.dataTransfer?.setData("text/plain", JSON.stringify({ pursuit: el.dataset.who }));
     const over = (/** @type {DragEvent} */ event) => /** @type {HTMLElement|null} */ (/** @type {HTMLElement} */ (event.target).closest("[data-who], [data-side], .sots-pursuit-board"));
     const main = /** @type {HTMLElement|null} */ (this.element.querySelector(".sots-pursuit-body"));
     if (main && gm()) {
-      const mark = (/** @type {HTMLElement|null} */ on) => { for (const el of main.querySelectorAll(".is-over")) el.classList.toggle("is-over", el === on); on?.classList.add("is-over"); };
-      main.ondragover = (event) => { event.preventDefault(); mark(over(event)); };
-      main.ondragleave = (event) => { if (!main.contains(/** @type {Node|null} */ (event.relatedTarget))) mark(null); };
+      const mark = (/** @type {HTMLElement|null} */ on) => {
+        for (const el of main.querySelectorAll(".is-over")) el.classList.toggle("is-over", el === on);
+        on?.classList.add("is-over");
+      };
+      main.ondragover = (event) => {
+        event.preventDefault();
+        mark(over(event));
+      };
+      main.ondragleave = (event) => {
+        if (!main.contains(/** @type {Node|null} */ (event.relatedTarget))) mark(null);
+      };
       main.ondrop = (event) => {
         event.preventDefault();
         const on = over(event);
@@ -420,7 +430,10 @@ class PursuitApp extends HandlebarsApplicationMixin(ApplicationV2) {
   #moveBand() {
     const band = /** @type {HTMLElement|null} */ (this.element.querySelector(".sots-pursuit-band"));
     const at = /** @type {HTMLElement|null} */ (this.element.querySelector(".sots-pursuit-rank.is-now, .sots-pursuit-race .sots-pursuit-unit.is-up"));
-    if (!band || !at) return void (this.#band = null);
+    if (!band || !at) {
+      this.#band = null;
+      return;
+    }
     const list = /** @type {HTMLElement} */ (band.parentElement);
     const head = /** @type {HTMLElement|null} */ (list.querySelector(".sots-pursuit-scale"))?.offsetHeight ?? 0;
     if (at.offsetTop - head < list.scrollTop) list.scrollTop = at.offsetTop - head;
@@ -433,18 +446,23 @@ class PursuitApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** Changes who goes where, in what is set up or what is under way. */
   async #change(/** @type {(c: any) => any} */ change) {
-    if (!this.draft) return save(change);
+    if (!this.draft) {
+      await save(change);
+      return;
+    }
     this.draft = change(this.draft);
     await this.render();
   }
 
   #dropped(/** @type {string} */ id, /** @type {HTMLElement} */ on) {
     const to = on.dataset.who;
-    if (to === id) return;
+    if (to === id) return undefined;
     if (to && (!this.draft || this.draft.rows.find((r) => r.id === to)?.in)) return this.#along(id, to);
     const side = on.closest("[data-side]")?.getAttribute("data-side");
     if (this.draft && side !== null && side !== undefined) return this.#move(id, side);
     if (!this.draft) return this.#change((c) => (isLocked(c, id) ? c : settle(alone(c, id))));
+
+    return undefined;
   }
 
   /** Puts someone on a side while it is set up, with all who are locked to them; "" takes them out. */
@@ -475,14 +493,30 @@ class PursuitApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const n = int(el.value);
     if (name === "spend") {
       this.#turn.spend = n;
-      return void (await this.render());
+      await this.render();
+      return;
     }
-    if (!this.draft && (name === "key" || (name === "every" && el.value))) return void (await testWith(id, el.value));
+    if (!this.draft && (name === "key" || (name === "every" && el.value))) {
+      await testWith(id, el.value);
+      return;
+    }
     if (!gm()) return;
-    if (el.dataset.pools) return this.#onPools(el.dataset.pools, name, el.value);
-    if (this.draft) return this.#onDraft(name, id, el.value);
-    if (name === "other") return void (this.#turn.other = el.value);
-    if (name === "adds") return this.#onAdds(n);
+    if (el.dataset.pools) {
+      await this.#onPools(el.dataset.pools, name, el.value);
+      return;
+    }
+    if (this.draft) {
+      await this.#onDraft(name, id, el.value);
+      return;
+    }
+    if (name === "other") {
+      this.#turn.other = el.value;
+      return;
+    }
+    if (name === "adds") {
+      await this.#onAdds(n);
+      return;
+    }
     const row = (/** @type {Partial<Row>} */ change, /** @type {string} */ of = id) => save((c) => settle({ ...c, rows: c.rows.map((r) => (r.id === of ? { ...r, ...change } : r)) }));
     const up = String(pursuit()?.up ?? "");
     if (name === "difficulty") await row({ difficulty: Math.max(0, n) }, id || up);
@@ -518,7 +552,7 @@ class PursuitApp extends HandlebarsApplicationMixin(ApplicationV2) {
     // a row for it that says no number takes it, else a new one
     const rows = item ? doesOf(item) : [];
     const at = rows.findIndex((d) => d.stat === "chase" && !d.n);
-    await item?.update({ "system.does": at < 0 ? [...rows, wholeRow({ stat: "chase", n })] : rows.map((d, i) => (i === at ? { ...d, n } : d)) });
+    await item?.update({ "system.does": at === -1 ? [...rows, wholeRow({ stat: "chase", n })] : rows.map((d, i) => (i === at ? { ...d, n } : d)) });
     Object.assign(this.#turn, { special: id, other: "" });
     await this.render();
   }
@@ -537,8 +571,8 @@ class PursuitApp extends HandlebarsApplicationMixin(ApplicationV2) {
         if (name === "give") return { ...r, give: Math.min(n, malusOf(actor)?.value ?? 0) };
         return ["difficulty", "extra"].includes(name) ? { ...r, [name]: n } : r;
       });
-    } else if (/^(goal|trail)/.test(name)) {
-      const [key] = name.split(".");
+    } else if (/^(?:goal|trail)/u.test(name)) {
+      const [key] = name.split(".", 1);
       const got = Object.fromEntries([.../** @type {NodeListOf<HTMLInputElement|HTMLSelectElement>} */ (this.element.querySelectorAll(`[name^="${key}"]`))].map((x) => [x.name, x.value]));
       const pick = readPick(got, key, entries(key === "goal" ? LEADS : LOSSES));
       // a custom number is typed next
@@ -636,7 +670,10 @@ class PursuitApp extends HandlebarsApplicationMixin(ApplicationV2) {
     if (!gm()) return;
     const id = PursuitApp.#who(target);
     this.#picked = "";
-    if (this.draft) return void (await this.#move(id, String(target.dataset.to ?? "")));
+    if (this.draft) {
+      await this.#move(id, String(target.dataset.to ?? ""));
+      return;
+    }
     await save((c) => placed(c, id, /** @type {import("./chase-math.mjs").Why|""} */ (target.dataset.why ?? "")));
   }
 
@@ -747,7 +784,10 @@ export async function openPursuit(kind) {
   let app = shown(kind);
   if (!app?.now && !app?.draft && pursuit()?.kind !== kind) {
     if (!gm()) return;
-    if (pursuit()) return void ui.notifications?.info(t("OneAtATime"));
+    if (pursuit()) {
+      void ui.notifications?.info(t("OneAtATime"));
+      return;
+    }
     // the window of one just ended may still be closing, and would take the new one with it
     await app?.close();
     app = new APPS[kind]();
@@ -777,12 +817,18 @@ function follow() {
 }
 
 export function registerPursuitApps() {
-  const draw = foundry.utils.debounce(() => { for (const kind of /** @type {const} */ (["chase", "race"])) if (shown(kind)?.rendered) void shown(kind)?.render(); }, 50);
-  Hooks.once("ready", () => void (pursuit() && follow()));
-  for (const hook of ["createSetting", "updateSetting"]) Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ setting) => {
-    if (setting.key === `${MODULE_ID}.${SETTING}`) follow();
-    else if (setting.key === `${MODULE_ID}.${FOE_SEEN}`) draw();
+  const draw = foundry.utils.debounce(() => {
+    for (const kind of /** @type {const} */ (["chase", "race"])) if (shown(kind)?.rendered) void shown(kind)?.render();
+  }, 50);
+  Hooks.once("ready", () => {
+    if (pursuit()) follow();
   });
+  for (const hook of ["createSetting", "updateSetting"]) {
+    Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ setting) => {
+      if (setting.key === `${MODULE_ID}.${SETTING}`) follow();
+      else if (setting.key === `${MODULE_ID}.${FOE_SEEN}`) draw();
+    });
+  }
   // points spent on a sheet show here too
   for (const hook of ["updateActor", "updateItem", "createItem", "deleteItem", "createActiveEffect", "updateActiveEffect", "deleteActiveEffect"]) Hooks.on(/** @type {any} */ (hook), draw);
 }

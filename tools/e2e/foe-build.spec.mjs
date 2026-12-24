@@ -29,8 +29,15 @@ test("a foe is built from the danger levels the world holds, one figure at a tim
     }, NAME);
     const sheet = gm.locator(".sots-foe");
     const build = sheet.locator(".sots-foe-build");
-    const foe = () => gm.evaluate((x) => { const a = /** @type {any} */ (game).actors.get(x); return { health: a.system.resources?.health?.max ?? 0, threshold: a.system.stats.hitThreshold, bonus: a.items.contents.find((/** @type {any} */ i) => i.name === "Bite").system.bonus }; }, id);
-    const reopen = () => gm.evaluate(async (x) => { const s = /** @type {any} */ (game).actors.get(x).sheet; await s.close(); await s.render({ force: true, position: { left: 120, top: 10 } }); }, id);
+    const foe = () => gm.evaluate((x) => {
+      const a = /** @type {any} */ (game).actors.get(x);
+      return { health: a.system.resources?.health?.max ?? 0, threshold: a.system.stats.hitThreshold, bonus: a.items.contents.find((/** @type {any} */ i) => i.name === "Bite").system.bonus };
+    }, id);
+    const reopen = () => gm.evaluate(async (x) => {
+      const s = /** @type {any} */ (game).actors.get(x).sheet;
+      await s.close();
+      await s.render({ force: true, position: { left: 120, top: 10 } });
+    }, id);
     // nothing imported: no builder, and nothing said about it
     await expect(sheet.locator(".sots-foe-top")).toBeVisible();
     await expect(build).toBeHidden();
@@ -65,7 +72,12 @@ test("a foe is built from the danger levels the world holds, one figure at a tim
   } finally {
     await gm.evaluate(async (name) => {
       const g = /** @type {any} */ (game);
-      for (const docs of [g.actors, g.items]) for (const d of docs.filter((/** @type {any} */ x) => x.name.startsWith(name))) { await d.sheet?.close(); await d.delete(); }
+      for (const docs of [g.actors, g.items]) {
+        for (const d of docs.filter((/** @type {any} */ x) => x.name.startsWith(name))) {
+          await d.sheet?.close();
+          await d.delete();
+        }
+      }
     }, NAME);
     await set(was);
   }

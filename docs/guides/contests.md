@@ -23,8 +23,7 @@ and the rest pay a point each. A click on a picture offers the same.
 ability. A foe can spend its Malus on that boost before it starts (SotS p. 158).
 The boost lasts until the scene ends: it is an effect on the foe's card, where
 you can change it or take it off, and the foe's other tests of that ability
-can spend it. The Malus stays spent, unless the GM presses **Undo** on the chat card. A
-boost you give a hero ends with the chase.
+can spend it, but the Malus stays spent. A boost you give a hero ends with the chase.
 **Bolts first** names who fled, and so tests first every round.
 
 ## Play a round

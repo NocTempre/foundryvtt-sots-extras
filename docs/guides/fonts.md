@@ -12,7 +12,5 @@ font, everywhere or for one kind of window. Nobody else sees your choice.
 
    ![](shots/fonts.png)
 
-*Foundry's font everywhere except on hero sheets.*
-
 Each choice shows at once, in the windows already open too. A kind of window
 left on **Same as everywhere** follows the first choice.

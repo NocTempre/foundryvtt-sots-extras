@@ -213,3 +213,8 @@
 .sots-extras.application.sots-pursuit > .window-resize-handle {
   color: var(--sots-extras-cream);
 }
+
+/* a part's own element, where what is in it is laid out by the window round it */
+.sots-extras .sots-part {
+  display: contents;
+}

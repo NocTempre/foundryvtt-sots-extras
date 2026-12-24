@@ -1,0 +1,15 @@
+<div class="sots-part">
+  {{#each groups}}
+  <fieldset>
+    <legend>{{title}}</legend>
+    {{#each rows}}
+    <div class="form-group {{#if book}}is-changed{{/if}}">
+      <label for="sots-rules-{{key}}">{{label}}</label>
+      <span class="sots-rules-page">{{page}}</span>
+      {{#if picks}}<select id="sots-rules-{{key}}" name="{{key}}"><option value="">{{localize "SOTS-EXTRAS.Pick.Off"}}</option>{{#each picks}}<option value="{{name}}" {{#if on}}selected{{/if}}>{{name}}</option>{{/each}}</select>{{else if text}}<input id="sots-rules-{{key}}" type="text" name="{{key}}" value="{{value}}">{{else}}<input id="sots-rules-{{key}}" type="number" step="1" name="{{key}}" value="{{value}}">{{/if}}
+      {{#if book}}<p class="sots-rules-book">{{book}} <button type="button" data-action="useBook" data-key="{{key}}">{{localize "SOTS-EXTRAS.Rules.UseBook"}}</button></p>{{/if}}
+    </div>
+    {{/each}}
+  </fieldset>
+  {{/each}}
+</div>

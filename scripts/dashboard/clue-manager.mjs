@@ -20,6 +20,7 @@ import { exitsOf, withFacts } from "./clue-flow.mjs";
 import { abilityNames, foundIn, heroes, rowName, running, scenesOf } from "./dashboard.mjs";
 import { listOf, words } from "../text.mjs";
 import { opensAt } from "../window-size.mjs";
+import { partsOf, RedrawsParts } from "../sheet/parts.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -59,7 +60,7 @@ async function newClue(journal, scene, beat, system = {}, behind = "") {
 }
 
 /** The manager's window: the rows, and the Chains. */
-export class ClueManager extends KeepsTyping(HandlebarsApplicationMixin(ApplicationV2)) {
+export class ClueManager extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(ApplicationV2))) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     id: ID,
     classes: ["sots-extras", "sots-frame", "sots-clue-manager"],
@@ -84,7 +85,7 @@ export class ClueManager extends KeepsTyping(HandlebarsApplicationMixin(Applicat
     },
   });
 
-  static PARTS = { body: { template: `modules/${MODULE_ID}/templates/clue-manager.hbs`, scrollable: ["", ".sots-chains"] } };
+  static PARTS = partsOf("clue-manager", ["head", "chains", "panel", "exits", "groups"], { frame: [""], chains: [".sots-chains"] });
 
   /** The scene listed, by its number, or the clues in none. */
   /** @type {number|"loose"|null} */

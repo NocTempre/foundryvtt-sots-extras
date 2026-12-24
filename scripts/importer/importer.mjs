@@ -55,6 +55,7 @@ import { getTable, storedTables, TABLES } from "../rules/table-store.mjs";
 import { columnsOf } from "../rules/table-schema.mjs";
 import { esc, words, textOf } from "../text.mjs";
 import { opensAt } from "../window-size.mjs";
+import { partsOf, RedrawsParts } from "../sheet/parts.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -1932,7 +1933,7 @@ export async function held() {
  * the PDF, check it is the edition the importer measured, review every entry
  * against its page, and write what was kept to the world.
  */
-export class ImporterApp extends HandlebarsApplicationMixin(ApplicationV2) {
+export class ImporterApp extends RedrawsParts(HandlebarsApplicationMixin(ApplicationV2)) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     id: "sots-extras-importer",
     classes: ["sots-extras", "sots-frame", "sots-importer"],
@@ -1941,7 +1942,7 @@ export class ImporterApp extends HandlebarsApplicationMixin(ApplicationV2) {
     actions: { begin: ImporterApp.#onBegin, fetch: ImporterApp.#onFetch, save: ImporterApp.#onSave, shelf: ImporterApp.#onShelf, review: ImporterApp.#onReview, select: ImporterApp.#onSelect, toggle: ImporterApp.#onToggle, toggleAll: ImporterApp.#onToggleAll, choose: ImporterApp.#onChoose, read: ImporterApp.#onRead, import: ImporterApp.#onImport, take: ImporterApp.#onTake, openPack: ImporterApp.#onOpenPack, takeOut: ImporterApp.#onTakeOut },
   });
 
-  static PARTS = { main: { template: `modules/${MODULE_ID}/templates/importer.hbs`, scrollable: [".sots-importer-list"] } };
+  static PARTS = partsOf("importer", ["shelf", "sites", "head", "steps", "pick", "status", "save", "list", "page", "lands", "own", "results", "foot"], { list: [""] });
 
   /** @type {Register[]} */
   #registers = [];
@@ -2061,17 +2062,23 @@ export class ImporterApp extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   /** @override */
-  async _onRender(/** @type {any} */ context, /** @type {any} */ options) {
-    await super._onRender(context, options);
-    const input = /** @type {HTMLInputElement|null} */ (this.element.querySelector("input[type=file]"));
+  _attachPartListeners(/** @type {string} */ id, /** @type {HTMLElement} */ part, /** @type {any} */ options) {
+    super._attachPartListeners(id, part, options);
+    const input = /** @type {HTMLInputElement|null} */ (part.querySelector("input[type=file]"));
     input?.addEventListener("change", () => {
       void this.#pick(input.files?.[0]);
     });
-    for (const el of /** @type {NodeListOf<HTMLInputElement>} */ (this.element.querySelectorAll("[data-reading]"))) {
+    for (const el of /** @type {NodeListOf<HTMLInputElement>} */ (part.querySelectorAll("[data-reading]"))) {
       el.addEventListener("change", () => {
         void this.#type(el);
       });
     }
+  }
+
+  /** @override */
+  async _onRender(/** @type {any} */ context, /** @type {any} */ options) {
+    await super._onRender(context, options);
+    if (!options.parts.includes("page")) return;
     // the box the entry reads, in view on its page
     this.element.querySelector(".sots-importer-box")?.scrollIntoView({ block: "center" });
     this.element.querySelector(".sots-importer-read")?.scrollIntoView({ block: "start" });
@@ -2401,7 +2408,6 @@ export class ImporterApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
 export function registerImporter() {
   Hooks.once("init", () => {
-    void foundry.applications.handlebars.loadTemplates({ sotsImportList: `modules/${MODULE_ID}/templates/importer-list.hbs` });
     game.settings?.registerMenu(MODULE_ID, "importer", {
       name: "SOTS-EXTRAS.Import.Title",
       label: "SOTS-EXTRAS.Import.Open",

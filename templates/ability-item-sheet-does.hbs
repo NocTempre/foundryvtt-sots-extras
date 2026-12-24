@@ -1,0 +1,27 @@
+<div class="sots-part">
+  {{#with special}}
+  <div class="sots-special-costs">
+    <label><span>{{localize "SOTS-EXTRAS.Foe.Cost"}}</span> <input type="number" min="0" data-cost value="{{cost}}" placeholder="?" {{#unless ../editable}}disabled{{/unless}}></label>
+    <label data-tooltip="{{localize 'SOTS-EXTRAS.Special.AsksHint'}}"><input type="checkbox" data-asks {{checked asks}} {{#unless ../editable}}disabled{{/unless}}> <span>{{localize "SOTS-EXTRAS.Special.AsksLabel"}}</span></label>
+    <label><span>{{localize "SOTS-EXTRAS.Special.Or"}}</span> <input type="number" min="0" name="system.orCost" value="{{../system.orCost}}" data-tooltip="{{localize 'SOTS-EXTRAS.Special.OrHint'}}" {{#unless ../editable}}disabled{{/unless}}></label>
+    <label><span>{{localize "SOTS-EXTRAS.Special.TogetherLabel"}}</span> <input type="number" min="1" name="system.together" value="{{../system.together}}" data-tooltip="{{localize 'SOTS-EXTRAS.Special.TogetherHint'}}" {{#unless ../editable}}disabled{{/unless}}></label>
+    <label class="sots-special-uses"><span>{{localize "SOTS-EXTRAS.Special.Uses"}}</span> {{#if dots}}<span class="sots-use-dots">{{#each dots}}<button type="button" class="sots-pip {{state}}" data-action="uses" data-n="{{n}}" {{#unless ../../editable}}disabled{{/unless}} aria-label="{{localize 'SOTS-EXTRAS.Special.Uses'}} {{n}}"></button>{{/each}}</span> <span>{{localize "SOTS-EXTRAS.FoeCard.Of"}}</span>{{/if}} <input type="number" min="0" data-uses-field="most" value="{{most}}" placeholder="∞" {{#unless ../editable}}disabled{{/unless}}></label>
+    {{#if most}}<label><span>{{localize "SOTS-EXTRAS.Special.BackLabel"}}</span> <select data-uses-field="back" {{#unless ../editable}}disabled{{/unless}}>{{selectOptions backs selected=back}}</select></label>{{/if}}
+  </div>
+  <div class="sots-clue-field sots-does">
+    <span>{{localize "SOTS-EXTRAS.Special.WhatItDoes"}}</span>
+    {{#each rows}}
+    <div class="sots-does-row" data-does="{{i}}">
+      {{#if ../../editable}}<span class="sots-does-handle" draggable="true" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Reorder'}}"><i class="fa-solid fa-grip-vertical"></i></span>{{else}}<span></span>{{/if}}
+      <select data-does-field="stat" aria-label="{{localize 'SOTS-EXTRAS.Special.WhatItDoes'}}" {{#unless ../../editable}}disabled{{/unless}}>{{selectOptions ../kinds selected=stat}}</select>
+      {{#if numbered}}<input type="number" data-does-field="n" value="{{n}}" placeholder="?" aria-label="{{localize 'SOTS-EXTRAS.Effects.Form.Number'}}" {{#unless ../../editable}}disabled{{/unless}}>{{else}}<span></span>{{/if}}
+      {{#if lengths}}<select data-does-field="lasts" aria-label="{{localize 'SOTS-EXTRAS.Effects.Form.Lasts'}}" {{#unless ../../editable}}disabled{{/unless}}>{{selectOptions lengths selected=lasts}}</select>
+      {{else if forAbility}}<select data-does-field="of" aria-label="{{localize 'SOTS-EXTRAS.Effects.Form.Of'}}" {{#unless ../../editable}}disabled{{/unless}}>{{selectOptions ../general selected=of blank=any}}</select>{{else}}<span></span>{{/if}}
+      {{#if ../../editable}}<button type="button" class="sots-does-remove" data-action="removeDoes" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Remove'}}"><i class="fa-solid fa-xmark"></i></button>{{/if}}
+    </div>
+    {{/each}}
+    {{#if ../editable}}<button type="button" class="sots-does-add" data-action="addDoes"><i class="fa-solid fa-plus"></i> {{localize "SOTS-EXTRAS.Special.AddDoes"}}</button>
+    <span class="sots-special-hint">{{localize "SOTS-EXTRAS.Special.DoesHint"}}</span>{{/if}}
+  </div>
+  {{/with}}
+</div>

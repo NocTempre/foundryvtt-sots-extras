@@ -1711,6 +1711,7 @@
   color: var(--sots-extras-c-desk-text);
 }
 
+.sots-extras.sots-importer .sots-importer-file,
 .sots-extras.sots-importer .sots-importer-body {
   display: grid;
   gap: var(--sots-extras-space-10);

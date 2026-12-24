@@ -19,6 +19,7 @@ import { addLink, dropLink } from "./homes.mjs";
 import { KeepsTyping, clearRef } from "./writes.mjs";
 import { words } from "../text.mjs";
 import { opensAt } from "../window-size.mjs";
+import { partsOf, RedrawsParts } from "./parts.mjs";
 
 /** The item type, as Foundry names a module's own types. */
 export const ORIGIN = `${MODULE_ID}.origin`;
@@ -103,7 +104,7 @@ export async function giveOrigin(actor, def) {
 }
 
 /** An origin's sheet: its kind, links, numbers, note and page. */
-export class OriginSheet extends KeepsTyping(HandlebarsApplicationMixin(foundry.applications.sheets.ItemSheetV2)) {
+export class OriginSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(foundry.applications.sheets.ItemSheetV2))) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     classes: ["sots-extras", "sots-frame", "sots-clue", "sots-origin-sheet"],
     position: opensAt("slim"),
@@ -112,7 +113,7 @@ export class OriginSheet extends KeepsTyping(HandlebarsApplicationMixin(foundry.
     actions: { openLink: OriginSheet.#onOpenLink, removeLink: OriginSheet.#onRemoveLink, addKey: OriginSheet.#onAddKey, clearRef },
   });
 
-  static PARTS = { body: { template: `modules/${MODULE_ID}/templates/origin-sheet.hbs` } };
+  static PARTS = partsOf("origin-sheet", ["top", "lists", "numbers", "note", "ref"]);
 
   /** @override */
   async _prepareContext(/** @type {any} */ options) {
@@ -138,9 +139,9 @@ export class OriginSheet extends KeepsTyping(HandlebarsApplicationMixin(foundry.
    * Each list takes its documents dropped on it; the description takes a journal page or entry.
    * @override
    */
-  async _onRender(/** @type {any} */ context, /** @type {any} */ options) {
-    await super._onRender(context, options);
-    for (const zone of this.element.querySelectorAll("[data-drop]")) {
+  _attachPartListeners(/** @type {string} */ id, /** @type {HTMLElement} */ part, /** @type {any} */ options) {
+    super._attachPartListeners(id, part, options);
+    for (const zone of part.querySelectorAll("[data-drop]")) {
       zone.addEventListener("dragover", (event) => {
         event.preventDefault();
       });

@@ -1,3 +1,4 @@
+<div class="sots-part">
 {{#with setup}}
 <div class="sots-pursuit-row sots-pursuit-bar">
   {{#if race}}<label>{{localize "SOTS-EXTRAS.Pursuit.Rounds"}} <input type="number" min="1" step="1" name="rounds" value="{{rounds}}"></label>{{{goal}}}{{else}}{{{trail}}}{{/if}}
@@ -47,3 +48,4 @@
   {{#each rest}}<button type="button" class="sots-pursuit-pair {{#if picked}}is-picked{{/if}}" data-action="pick" data-id="{{id}}" data-who="{{id}}" draggable="true"><span class="sots-pursuit-face" {{#if side}}style="--sots-extras-side: {{side}}"{{/if}}><img src="{{img}}" alt="" draggable="false"></span><b>{{name}}</b></button>{{else}}<span>{{localize "SOTS-EXTRAS.Pursuit.DragOut"}}</span>{{/each}}
 </div>
 {{/with}}
+</div>

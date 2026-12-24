@@ -13,6 +13,8 @@ import { asRows, EDITS, gridOf, placeOf, wholeNumbers } from "./table-grid.mjs";
 import { getTable, mergeTables, rowsOf, RULES_SETTING, storedRules, storedTables, TABLES } from "./table-store.mjs";
 import { words } from "../text.mjs";
 import { opensAt } from "../window-size.mjs";
+import { partsOf, RedrawsParts } from "../sheet/parts.mjs";
+import { KeepsTyping } from "../sheet/writes.mjs";
 
 export { RULES, RULES_SETTING };
 
@@ -189,7 +191,7 @@ function withStyled(id, typed, before) {
  * word where the table's differs; blank turns its automation off. A player
  * reads it and changes nothing.
  */
-export class RulesApp extends HandlebarsApplicationMixin(ApplicationV2) {
+export class RulesApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(ApplicationV2))) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     id: "sots-extras-rules",
     tag: "form",
@@ -261,7 +263,7 @@ export class RulesApp extends HandlebarsApplicationMixin(ApplicationV2) {
     void this.render();
   }
 
-  static PARTS = { main: { template: `modules/${MODULE_ID}/templates/rules.hbs` } };
+  static PARTS = partsOf("rules", ["off", "values", "tables", "sheets"]);
 
   /** @override */
   async _prepareContext(options) {

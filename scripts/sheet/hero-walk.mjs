@@ -28,6 +28,7 @@ import { words } from "../text.mjs";
 import { whole } from "../numbers.mjs";
 import { sheetOf } from "./homes.mjs";
 import { opensAt } from "../window-size.mjs";
+import { partsOf, RedrawsParts } from "./parts.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -98,7 +99,7 @@ function picks({ name, label, list, uuid = "", own = "", rating = null }) {
 const namesOf = (/** @type {string} */ table) => getTable(table).map((r) => String(r.name ?? "").trim()).filter(Boolean).map((name) => ({ name, uuid: name }));
 
 /** The walk's window. */
-export class HeroWalk extends KeepsTyping(HandlebarsApplicationMixin(ApplicationV2)) {
+export class HeroWalk extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(ApplicationV2))) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     id: ID,
     classes: ["sots-extras", "sots-frame", "sots-reference", "sots-walk"],
@@ -107,7 +108,7 @@ export class HeroWalk extends KeepsTyping(HandlebarsApplicationMixin(Application
     actions: { toStep: HeroWalk.#onStep, pickWho: HeroWalk.#onWho, startWay: HeroWalk.#onStart, openSheet: HeroWalk.#onSheet, resetStep: HeroWalk.#onReset, fillIn: HeroWalk.#onFill, endWalk: HeroWalk.#onEnd },
   });
 
-  static PARTS = { main: { template: `modules/${MODULE_ID}/templates/hero-walk.hbs`, scrollable: [".sots-walk-steps"] } };
+  static PARTS = partsOf("hero-walk", ["who", "nav", "steps", "missing", "end"], { steps: [""] });
 
   /** @type {string} the hero walked, by id; none while it asks for one */
   #hero = "";

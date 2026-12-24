@@ -1,0 +1,53 @@
+<div class="sots-part">
+  <label class="sots-clue-field">
+    <span>{{localize "SOTS-EXTRAS.Special.RollsWith"}}</span>
+    <select name="system.ability" {{#unless editable}}disabled{{/unless}}>{{selectOptions combat selected=system.ability blank=""}}</select>
+  </label>
+  <label class="sots-clue-field">
+    <span>{{localize "SOTS-EXTRAS.Foe.Bonus"}}</span>
+    <input type="number" name="system.bonus" value="{{system.bonus}}" {{#unless editable}}disabled{{/unless}}>
+  </label>
+  <label class="sots-clue-field">
+    <span>{{localize "SOTS-EXTRAS.Foe.DamageModifier"}} d6 +</span>
+    <input type="number" name="system.damage.modifier" value="{{system.damage.modifier}}" {{#unless editable}}disabled{{/unless}}>
+  </label>
+  <label class="sots-clue-field">
+    <span>{{localize "SOTS-EXTRAS.Foe.Fixed"}}</span>
+    <input type="number" min="0" name="system.damage.fixed" value="{{#if system.damage.fixed}}{{system.damage.fixed}}{{/if}}" {{#unless editable}}disabled{{/unless}}>
+  </label>
+  <div class="sots-clue-field">
+    <span>{{localize "SOTS-EXTRAS.Special.Hurts"}}</span>
+    <multi-select name="system.tracks" {{#unless editable}}disabled{{/unless}}>{{selectOptions tracks selected=system.tracks}}</multi-select>
+  </div>
+  <div class="sots-clue-marks">
+    <label><input type="checkbox" name="system.dodgeable" {{checked system.dodgeable}} {{#unless editable}}disabled{{/unless}}> {{localize "SOTS-EXTRAS.Special.Dodgeable"}}</label>
+  </div>
+  <label class="sots-clue-field">
+    <span>{{localize "SOTS-EXTRAS.Special.Size"}}</span>
+    <input type="text" name="system.size" value="{{system.size}}" {{#unless editable}}disabled{{/unless}}>
+  </label>
+  <label class="sots-clue-field">
+    <span>{{localize "SOTS-EXTRAS.Special.Price"}}</span>
+    <input type="text" name="system.price" value="{{system.price}}" {{#unless editable}}disabled{{/unless}}>
+  </label>
+  {{#if bands}}
+  <div class="sots-clue-field">
+    <span>{{localize "SOTS-EXTRAS.Special.Ranges"}}</span>
+    <multi-select name="system.ranges" {{#unless editable}}disabled{{/unless}}>{{selectOptions bands selected=system.ranges}}</multi-select>
+  </div>
+  {{/if}}
+  <label class="sots-clue-field">
+    <span>{{localize "SOTS-EXTRAS.Sheet.Does.Drain"}}</span>
+    <input type="text" name="system.drain" value="{{drainText}}" placeholder="highest-general" {{#unless editable}}disabled{{/unless}}>
+  </label>
+  <label class="sots-clue-field">
+    <span>{{localize "SOTS-EXTRAS.Sheet.Does.Tags"}}</span>
+    <input type="text" name="system.tags" value="{{tagsText}}" {{#unless editable}}disabled{{/unless}}>
+  </label>
+  {{#if editable}}
+  <label class="sots-clue-field">
+    <span>{{localize "SOTS-EXTRAS.Special.AddTag"}}</span>
+    <select data-add-tag>{{selectOptions tagChoices blank=""}}</select>
+  </label>
+  {{/if}}
+</div>

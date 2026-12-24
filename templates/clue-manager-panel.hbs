@@ -1,0 +1,35 @@
+<div class="sots-part">
+{{#with chains}}
+{{#if panel}}
+{{#with panel}}
+<section class="sots-chains-panel" {{#if uuid}}data-item="{{uuid}}"{{/if}}>
+  <div>
+    <h2>{{title}}</h2>
+    {{#if story}}<p>{{story}}</p>{{/if}}
+    <div class="sots-chains-do">{{#unless scene}}<button type="button" data-action="link" aria-pressed="{{../linking}}">{{#if ../linking}}{{localize "SOTS-EXTRAS.Dashboard.Chains.Stop"}}{{else}}{{localize "SOTS-EXTRAS.Dashboard.Chains.Link"}}{{/if}}</button>
+    <button type="button" data-action="sheet">{{localize "SOTS-EXTRAS.Dashboard.Manage.Open"}}</button>{{/unless}}
+    <button type="button" data-action="card">{{localize "SOTS-EXTRAS.Dashboard.Chains.Whole"}}</button></div>
+  </div>
+  <div>
+    <h3>{{byTitle}}</h3>
+    {{#each by}}<div class="sots-chains-row">{{#if there}}<button type="button" class="sots-chains-go" data-action="card" data-to="{{id}}">{{name}}</button>{{else}}<em>{{name}}</em>{{/if}}<span class="sots-chains-note">{{note}}</span>{{#if turns}}<button type="button" data-action="must" data-from="{{id}}" aria-pressed="{{must}}" data-tooltip="{{localize "SOTS-EXTRAS.Dashboard.Chains.MustHint"}}">{{kind}}</button>{{/if}}<button type="button" class="sots-chains-cut" data-action="unlink" data-from="{{from}}" data-to="{{to}}" aria-label="{{cut}}" data-tooltip-text="{{cut}}"><i class="fa-solid fa-xmark"></i></button></div>{{else}}<p>{{noBy}}</p>{{/each}}
+    {{#if count}}<div class="sots-chains-row"><span>{{localize "SOTS-EXTRAS.Dashboard.Chains.Needed"}}</span><button type="button" data-action="need" data-n="{{count.less}}" aria-label="{{localize "SOTS-EXTRAS.Dashboard.Chains.Less"}}" {{#if (eq count.less null)}}disabled{{/if}}><i class="fa-solid fa-minus"></i></button><strong role="status">{{count.text}}</strong><button type="button" data-action="need" data-n="{{count.more}}" aria-label="{{localize "SOTS-EXTRAS.Dashboard.Chains.More"}}" {{#if (eq count.more null)}}disabled{{/if}}><i class="fa-solid fa-plus"></i></button></div>{{/if}}
+  </div>
+  <div>
+    <h3>{{localize "SOTS-EXTRAS.Dashboard.Manage.ColLeads"}}</h3>
+    {{#each to}}<div class="sots-chains-row"><button type="button" class="sots-chains-go" data-action="card" data-to="{{id}}">{{name}}</button><span class="sots-chains-note">{{note}}</span><button type="button" class="sots-chains-cut" data-action="unlink" data-from="{{from}}" data-to="{{to}}" aria-label="{{cut}}" data-tooltip-text="{{cut}}"><i class="fa-solid fa-xmark"></i></button></div>{{else}}<p>{{localize "SOTS-EXTRAS.Dashboard.Manage.Nowhere"}}</p>{{/each}}
+    {{#if beats}}<p>{{localize "SOTS-EXTRAS.Dashboard.Chains.Beats"}}</p>{{/if}}
+  </div>
+</section>
+{{/with}}
+{{else}}
+<section class="sots-chains-panel">
+  <div>
+    <h2>{{localize "SOTS-EXTRAS.Dashboard.Chains.CanReach"}}</h2>
+    {{#if none}}<p>{{localize "SOTS-EXTRAS.Dashboard.Manage.NoHeroes"}}</p>{{/if}}
+    {{#each ways}}<p><button type="button" class="sots-chains-go {{mark}}" data-action="card" data-to="{{id}}">{{name}}</button> {{text}}</p>{{/each}}
+  </div>
+</section>
+{{/if}}
+{{/with}}
+</div>

@@ -1,0 +1,9 @@
+<nav class="sots-picker-kinds">
+  {{#each kinds}}<button type="button" class="sots-picker-kind {{#if on}}is-on{{/if}}" data-action="kind" data-use="{{use}}">{{label}}</button>{{/each}}
+  {{#if books.length}}
+  <select name="book" aria-label="{{localize "SOTS-EXTRAS.Picker.Book"}}">
+    <option value="">{{localize "SOTS-EXTRAS.Picker.AllBooks"}}</option>
+    {{#each books}}<option value="{{id}}" {{#if on}}selected{{/if}}>{{label}}</option>{{/each}}
+  </select>
+  {{/if}}
+</nav>

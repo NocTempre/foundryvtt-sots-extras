@@ -1,0 +1,83 @@
+{{#*inline "color"}}<input type="color" id="sots-style-{{key}}" data-key="{{key}}" value="{{value}}" aria-label="{{name}}">{{/inline}}
+{{#*inline "code"}}<input type="text" id="sots-style-{{key}}-code" class="sots-style-code" data-key="{{key}}" value="{{value}}" maxlength="7" spellcheck="false" aria-label="{{localize 'SOTS-EXTRAS.Style.Code' name=name}}">{{/inline}}
+{{#*inline "restore"}}<button type="button" class="sots-style-restore" data-action="restore" data-restore="{{key}}" data-tooltip aria-label="{{localize 'SOTS-EXTRAS.Style.Restore'}}"><i class="fa-solid fa-rotate-left"></i></button>{{/inline}}
+{{#*inline "icon"}}<button type="button" class="sots-style-icon" id="sots-style-{{key}}-icon" data-action="icon" data-icon="{{key}}" data-tooltip aria-label="{{localize 'SOTS-EXTRAS.Style.PickIcon' name=name}}">{{#if icon}}{{{icon}}}{{else}}<span class="sots-style-noicon"></span>{{/if}}</button>{{/inline}}
+{{#*inline "row"}}
+<div class="sots-style-row {{#unless icons}}is-plain{{/unless}} {{#if changed}}is-changed{{/if}}" data-row="{{key}}" style="--sots-extras-dot: {{value}}">
+  {{> color}}{{#if icons}}{{> icon}}{{/if}}
+  <span>{{name}}{{#if warning}} <i class="fa-solid fa-triangle-exclamation" data-tooltip aria-label="{{warning}}"></i>{{/if}}</span>
+  {{> code}}{{> restore}}
+</div>
+{{/inline}}
+{{#*inline "sides"}}
+<div class="sots-style-two">
+  {{#each this}}
+  <div>{{#each this}}<fieldset><legend>{{title}}</legend>{{#each rows}}{{> row}}{{/each}}</fieldset>{{/each}}</div>
+  {{/each}}
+</div>
+{{/inline}}
+{{#each tabs}}{{#if active}}
+<div class="sots-style-pane" data-pane="{{id}}">
+  {{#if (eq id "colours")}}
+  <div class="sots-style-bands">
+    <span></span><span></span>{{#each ../bands}}<span class="sots-style-band">{{this}}</span>{{/each}}
+    {{#each ../tracks}}
+    <div class="sots-style-track" data-row="{{key}}" style="--sots-extras-dot: {{value}}">
+      {{> icon}}<span>{{name}}</span>
+      {{#each shades}}<div class="sots-style-shade {{#if changed}}is-changed{{/if}}" data-row="{{key}}">{{> color}}{{> code}}{{> restore}}</div>{{/each}}
+    </div>
+    {{/each}}
+  </div>
+  {{> sides ../marks}}
+  {{else if (eq id "paper")}}
+  {{> sides ../pages}}
+  <fieldset>
+    <legend>{{localize "SOTS-EXTRAS.Style.Group.pictures"}}</legend>
+    <div class="sots-style-pictures">
+      {{#each ../art}}
+      <div data-picture="{{id}}">
+        <div class="sots-style-thumb">{{#if path}}<img src="{{path}}" alt="">{{else if (eq id "logo")}}<div class="sots-style-title">Swords<br>of the<br>Serpentine</div>{{/if}}</div>
+        <b>{{name}}</b>
+        <p>{{hint}}</p>
+        <button type="button" data-action="art" data-art="{{id}}">{{localize "SOTS-EXTRAS.Style.Art.Pick"}}</button>
+        <button type="button" data-action="artOff" data-art="{{id}}" {{#unless path}}disabled{{/unless}}>{{localize "SOTS-EXTRAS.Style.Art.Off"}}</button>
+      </div>
+      {{/each}}
+    </div>
+    {{#with ../title}}{{> row}}{{/with}}
+  </fieldset>
+  {{else}}
+  <div class="sots-style-two">
+    <div>
+      {{#each ../shapes}}
+      <fieldset>
+        <legend>{{title}}</legend>
+        {{#each rows}}
+        <div class="sots-style-line {{#if changed}}is-changed{{/if}}" data-row="{{key}}">
+          <span>{{name}}</span>
+          {{#if options}}
+          <div class="sots-style-switch" role="group" aria-label="{{name}}">{{#each options}}<button type="button" id="sots-style-{{../key}}-{{id}}" data-action="shape" data-shape="{{../key}}" data-value="{{id}}" aria-pressed="{{on}}">{{label}}</button>{{/each}}</div>
+          {{else}}
+          <div class="sots-style-size"><input type="range" id="sots-style-{{key}}" data-key="{{key}}" min="{{min}}" max="{{max}}" step="{{step}}" value="{{value}}" aria-label="{{name}}"><input type="number" id="sots-style-{{key}}-n" class="sots-style-code" data-key="{{key}}" min="{{min}}" max="{{max}}" step="{{step}}" value="{{value}}" aria-label="{{localize 'SOTS-EXTRAS.Style.Number' name=name}}"></div>
+          {{/if}}
+          {{> restore}}
+        </div>
+        {{/each}}
+      </fieldset>
+      {{/each}}
+    </div>
+    <fieldset>
+      <legend>{{localize "SOTS-EXTRAS.Style.Group.fonts"}}</legend>
+      <p class="hint">{{localize "SOTS-EXTRAS.Style.FontsNote"}}</p>
+      {{#each ../fonts}}
+      <div class="sots-style-line {{#if changed}}is-changed{{/if}}" data-row="{{key}}">
+        <label for="sots-style-{{key}}">{{name}}</label>
+        <select id="sots-style-{{key}}" data-key="{{key}}">{{#each options}}<option value="{{id}}" {{#if on}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+        {{> restore}}
+      </div>
+      {{/each}}
+    </fieldset>
+  </div>
+  {{/if}}
+</div>
+{{/if}}{{/each}}

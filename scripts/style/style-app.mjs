@@ -14,6 +14,7 @@ import { changedKeys, groupKey, saveDraft, startingDraft, worldDraft } from "./s
 import { FACE_IDS, FONT_KINDS, PAGE, PICKS, SIZES, START, isColor, styleWarnings, wholeStyle } from "./style-math.mjs";
 import { previewHtml, previewVars } from "./style-preview.mjs";
 import { opensAt } from "../window-size.mjs";
+import { partsOf, RedrawsParts } from "../sheet/parts.mjs";
 
 /** @typedef {import("./style-draft.mjs").Draft} Draft */
 /** @typedef {{near: string}|{read: true}} Warning */
@@ -52,7 +53,7 @@ function fitPreview(/** @type {Element} */ room) {
 }
 
 /** The window, for the GM. */
-export class StyleApp extends HandlebarsApplicationMixin(ApplicationV2) {
+export class StyleApp extends RedrawsParts(HandlebarsApplicationMixin(ApplicationV2)) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     id: "sots-extras-style",
     classes: ["sots-extras", "sots-frame", "sots-style"],
@@ -69,7 +70,7 @@ export class StyleApp extends HandlebarsApplicationMixin(ApplicationV2) {
     },
   });
 
-  static PARTS = { main: { template: `modules/${MODULE_ID}/templates/style.hbs`, scrollable: [".sots-style-pane"] } };
+  static PARTS = partsOf("style", ["tabs", "pane", "foot"], { pane: [""] });
 
   static TABS = { primary: { initial: "colours", tabs: ["colours", "paper", "shapes"].map((id) => ({ id, label: `SOTS-EXTRAS.Style.Tab.${id}` })) } };
 
@@ -178,6 +179,8 @@ export class StyleApp extends HandlebarsApplicationMixin(ApplicationV2) {
   /** @override */
   async _onRender(/** @type {any} */ context, /** @type {any} */ options) {
     await super._onRender(context, options);
+    // what was said in place may stand in a part left alone
+    this.#showFoot();
     this.#showPreview();
     this.#sized.disconnect();
     const room = this.element.querySelector(".sots-style-preview");

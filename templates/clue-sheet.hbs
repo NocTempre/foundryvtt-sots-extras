@@ -1,114 +1,14 @@
 <div class="sots-clue-body">
-  <header class="sots-clue-band">
-    <input type="text" name="name" value="{{item.name}}" aria-label="{{localize "SOTS-EXTRAS.Clue.Name"}}" {{#unless editable}}disabled{{/unless}}>
-    {{#if system.scene}}<span>{{localize "SOTS-EXTRAS.Clue.InScene" n=system.scene}}</span>{{/if}}
-  </header>
-  <label class="sots-clue-field">
-    <span>{{localize "SOTS-EXTRAS.Clue.Lead"}}</span>
-    <textarea name="system.lead" rows="2" {{#unless editable}}disabled{{/unless}}>{{system.lead}}</textarea>
-  </label>
-  <label class="sots-clue-field">
-    <span>{{localize "SOTS-EXTRAS.Clue.Text"}}</span>
-    <textarea name="system.text" rows="4" {{#unless editable}}disabled{{/unless}}>{{system.text}}</textarea>
-  </label>
+  <div data-application-part="words"></div>
+  <div data-application-part="who"></div>
   {{#if isGM}}
-  <label class="sots-clue-field is-gm">
-    <span>{{localize "SOTS-EXTRAS.Clue.Gm"}}</span>
-    <textarea name="system.gm" rows="3" {{#unless editable}}disabled{{/unless}}>{{system.gm}}</textarea>
-  </label>
+  <div data-application-part="meant"></div>
   {{/if}}
-  <div class="sots-clue-who">
-    <div class="sots-clue-field">
-      <span>{{localize "SOTS-EXTRAS.Clue.Abilities"}}</span>
-      <multi-select name="system.abilities" {{#unless editable}}disabled{{/unless}}>{{selectOptions abilityOptions selected=system.abilities valueAttr="value" labelAttr="label"}}</multi-select>
-    </div>
-    <div class="sots-clue-field sots-clue-allies">
-      <span>{{localize "SOTS-EXTRAS.Clue.Allegiances"}}</span>
-      <multi-select name="system.allegiances" {{#unless editable}}disabled{{/unless}}>{{selectOptions allegianceOptions selected=system.allegiances valueAttr="value" labelAttr="label"}}</multi-select>
-      <p class="hint">{{localize "SOTS-EXTRAS.Clue.AllegiancesHint"}}</p>
-      {{#each unlinked}}
-      <p class="sots-clue-unlinked">{{localize "SOTS-EXTRAS.Clue.Unlinked" name=this}}{{#if ../editable}} <button type="button" data-action="unlink" data-name="{{this}}" aria-label="{{localize 'SOTS-EXTRAS.Clue.Dismiss'}}"><i class="fa-solid fa-xmark"></i></button>{{/if}}</p>
-      {{/each}}
-    </div>
-  </div>
+  <div data-application-part="marks"></div>
+  <div data-application-part="where"></div>
   {{#if isGM}}
-  <div class="sots-clue-where">
-    <div class="sots-clue-field">
-      <span>{{localize "SOTS-EXTRAS.Clue.Meant"}}</span>
-      <multi-select name="system.meant" {{#unless editable}}disabled{{/unless}}>{{selectOptions meantOptions selected=system.meant valueAttr="value" labelAttr="label"}}</multi-select>
-      <p class="hint">{{localize "SOTS-EXTRAS.Clue.MeantHint"}}</p>
-    </div>
-    <div class="sots-clue-field">
-      <span>{{localize "SOTS-EXTRAS.Clue.Costs"}}</span>
-      <div class="sots-clue-costs">{{#each costs}}<label><input type="text" name="{{name}}" value="{{value}}" {{#unless ../editable}}disabled{{/unless}}> {{label}}</label>{{/each}}</div>
-      <p class="hint">{{localize "SOTS-EXTRAS.Clue.CostsHint"}}</p>
-    </div>
-  </div>
-  {{/if}}
-  <div class="sots-clue-marks">
-    <label><input type="checkbox" name="system.core" {{checked system.core}} {{#unless editable}}disabled{{/unless}}> {{localize "SOTS-EXTRAS.Clue.Core"}}</label>
-    <label><input type="checkbox" name="system.general" {{checked system.general}} {{#unless editable}}disabled{{/unless}}> {{localize "SOTS-EXTRAS.Clue.General"}}</label>
-    <label><input type="checkbox" name="system.together" {{checked system.together}} {{#unless editable}}disabled{{/unless}}> {{localize "SOTS-EXTRAS.Clue.Together"}}</label>
-  </div>
-  <div class="sots-clue-where">
-    <label class="sots-clue-field">
-      <span>{{localize "SOTS-EXTRAS.Clue.Rank"}}</span>
-      <input type="number" name="system.rank" value="{{system.rank}}" min="1" step="1" placeholder="1" {{#unless editable}}disabled{{/unless}}>
-    </label>
-    <label class="sots-clue-field">
-      <span>{{localize "SOTS-EXTRAS.Clue.Note"}}</span>
-      <input type="text" name="system.note" value="{{system.note}}" {{#unless editable}}disabled{{/unless}}>
-    </label>
-  </div>
-  <div class="sots-clue-where">
-    <label class="sots-clue-field">
-      <span>{{localize "SOTS-EXTRAS.Clue.Scene"}}</span>
-      <input type="number" name="system.scene" value="{{system.scene}}" step="1" {{#unless editable}}disabled{{/unless}}>
-    </label>
-    <label class="sots-clue-field">
-      <span>{{localize "SOTS-EXTRAS.Clue.Section"}}</span>
-      <select name="beat" {{#unless (and editable beats.length)}}disabled{{/unless}}>
-        {{#each beats}}<option value="{{id}}" {{#if chosen}}selected{{/if}}>{{label}}</option>{{else}}<option value="">{{localize "SOTS-EXTRAS.Clue.NoBeats"}}</option>{{/each}}
-      </select>
-    </label>
-  </div>
-  {{#if isGM}}
-  <div class="sots-clue-field sots-clue-place">
-    <span>{{localize "SOTS-EXTRAS.Clue.Place"}}</span>
-    {{#if placeLink}}<p>{{{placeLink}}}{{#if editable}} <button type="button" data-action="noPlace" aria-label="{{localize 'SOTS-EXTRAS.Clue.NoPlace'}}"><i class="fa-solid fa-xmark"></i></button>{{/if}}</p>{{else}}<p class="hint">{{localize "SOTS-EXTRAS.Clue.PlaceHint"}}</p>{{/if}}
-  </div>
-  <div class="sots-clue-field">
-    <span>{{localize "SOTS-EXTRAS.Clue.Follows"}}</span>
-    <multi-select name="opens" {{#unless editable}}disabled{{/unless}}>{{selectOptions openerOptions selected=opens valueAttr="value" labelAttr="label"}}</multi-select>
-    <p class="hint">{{localize "SOTS-EXTRAS.Clue.FollowsHint"}}</p>
-  </div>
-  {{#if several}}
-  <div class="sots-clue-field">
-    <span>{{localize "SOTS-EXTRAS.Clue.Must"}}</span>
-    <multi-select name="system.must" {{#unless editable}}disabled{{/unless}}>{{selectOptions mustOptions selected=system.must valueAttr="value" labelAttr="label"}}</multi-select>
-  </div>
-  <label class="sots-clue-field"><span>{{localize "SOTS-EXTRAS.Clue.Need"}}</span><input type="number" name="system.need" min="0" step="1" placeholder="1" value="{{system.need}}" {{#unless editable}}disabled{{/unless}}></label>
-  {{/if}}
-  <div class="sots-clue-where">
-    <div class="sots-clue-field">
-      <span>{{localize "SOTS-EXTRAS.Clue.LeadsScenes"}}</span>
-      <multi-select name="system.scenes" {{#unless editable}}disabled{{/unless}}>{{selectOptions sceneOptions selected=system.scenes valueAttr="value" labelAttr="label"}}</multi-select>
-    </div>
-    <div class="sots-clue-field">
-      <span>{{localize "SOTS-EXTRAS.Clue.LeadsBeats"}}</span>
-      <multi-select name="system.beats" {{#unless editable}}disabled{{/unless}}>{{selectOptions beatOptions selected=system.beats valueAttr="value" labelAttr="label"}}</multi-select>
-    </div>
-    {{#each shows}}
-    <label class="sots-clue-field">
-      <span>{{label}}</span>
-      <select name="{{name}}" {{#unless ../editable}}disabled{{/unless}}>{{selectOptions options selected=value valueAttr="value" labelAttr="label"}}</select>
-    </label>
-    {{/each}}
-  </div>
-  <label class="sots-clue-field">
-    <span>{{localize "SOTS-EXTRAS.Clue.Fact"}}</span>
-    <input type="text" name="system.fact" value="{{system.fact}}" {{#unless editable}}disabled{{/unless}}>
-    <p class="hint">{{localize "SOTS-EXTRAS.Clue.FactHint"}}</p>
-  </label>
+  <div data-application-part="place"></div>
+  <div data-application-part="follows"></div>
+  <div data-application-part="leads"></div>
   {{/if}}
 </div>

@@ -20,6 +20,7 @@ import { moveClue } from "./scene-flag.mjs";
 import { seatName } from "./scene-names.mjs";
 import { words } from "../text.mjs";
 import { opensAt } from "../window-size.mjs";
+import { partsOf, RedrawsParts } from "../sheet/parts.mjs";
 
 /** What may find a clue: every ability, and low Repute among the poor (core p. 127). */
 export const clueChoices = () => [...abilityChoices(), lowChoice()];
@@ -151,7 +152,7 @@ export function clueName(clue, nameOf) {
 }
 
 /** The clue's sheet: every field the GM may change, the lists one name a line. */
-export class ClueSheet extends KeepsTyping(HandlebarsApplicationMixin(foundry.applications.sheets.ItemSheetV2)) {
+export class ClueSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(foundry.applications.sheets.ItemSheetV2))) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     classes: ["sots-extras", "sots-frame", "sots-clue"],
     position: opensAt("note"),
@@ -160,7 +161,7 @@ export class ClueSheet extends KeepsTyping(HandlebarsApplicationMixin(foundry.ap
     actions: { giveTo: ClueSheet.#onGiveTo, unlink: ClueSheet.#onUnlink, noPlace: ClueSheet.#onNoPlace },
   });
 
-  static PARTS = { body: { template: `modules/${MODULE_ID}/templates/clue-sheet.hbs` } };
+  static PARTS = partsOf("clue-sheet", ["words", "who", "meant", "marks", "where", "place", "follows", "leads"]);
 
   /** A world clue's "Give to…", for the GM: a copy on each hero chosen (found.mjs). */
   /** @override */
@@ -196,14 +197,15 @@ export class ClueSheet extends KeepsTyping(HandlebarsApplicationMixin(foundry.ap
   async _onRender(/** @type {any} */ context, /** @type {any} */ options) {
     await super._onRender(context, options);
     namePickLists(this.element);
-    const zone = this.element.querySelector(".sots-clue-allies");
+    const drawn = (/** @type {string} */ id, /** @type {string} */ at) => (options.parts.includes(id) ? this.element.querySelector(at) : null);
+    const zone = drawn("who", ".sots-clue-allies");
     zone?.addEventListener("dragover", (event) => {
       event.preventDefault();
     });
     zone?.addEventListener("drop", (event) => {
       void this.#onDropAllegiance(/** @type {DragEvent} */ (event));
     });
-    const place = this.element.querySelector(".sots-clue-place");
+    const place = drawn("place", ".sots-clue-place");
     place?.addEventListener("dragover", (event) => {
       event.preventDefault();
     });

@@ -1,0 +1,10 @@
+<section>
+  <div class="sots-refresh-row">
+    <button type="button" data-action="step" data-step="-1" aria-label="{{localize 'SOTS-EXTRAS.Refresh.Fewer'}}" {{#unless value}}disabled{{/unless}}>−</button>
+    <i class="sots-coin" {{#if color}}style="--sots-extras-coin: {{color}}"{{/if}} aria-hidden="true"></i>
+    <input type="number" min="0" step="1" data-field="value" value="{{value}}" aria-label="{{localize 'SOTS-EXTRAS.Refresh.OnStack'}}">
+    <button type="button" data-action="step" data-step="1" aria-label="{{localize 'SOTS-EXTRAS.Refresh.More'}}">+</button>
+    <span>{{localize "SOTS-EXTRAS.Refresh.OnStack"}}</span>
+  </div>
+  {{#unless rate}}<p class="hint">{{localize "SOTS-EXTRAS.Refresh.NoRate"}}</p>{{/unless}}
+</section>

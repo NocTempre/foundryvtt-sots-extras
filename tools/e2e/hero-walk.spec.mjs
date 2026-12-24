@@ -479,6 +479,14 @@ test("a hero is made in the walk from end to end, with no sheet open", async ({ 
       await done(n);
     }
     await to(12);
+    // the portrait stands beside the name, and opens the picker of every portrait
+    await here.locator("[data-action=portrait]").click();
+    const picker = gm.locator(".sots-picker");
+    await expect(picker).toBeVisible();
+    await gm.screenshot({ path: `${SHOTS}/12-portrait-picker.png` });
+    await picker.locator(".window-header [data-action=close]").click();
+    await gm.evaluate((ids) => /** @type {any} */ (game).actors.find((/** @type {any} */ x) => x.type === "pc" && !ids.includes(x.id)).update({ img: "icons/svg/angel.svg" }), was.actors);
+    await expect(here.locator("[data-action=portrait] img")).toHaveAttribute("src", "icons/svg/angel.svg");
     await fill(here.locator("[name=name]"), `${NAME} made here`);
     await done(12);
     expect(await hero()).toMatchObject({ name: `${NAME} made here`, adjectives: "Bright", best: ["Dry matches", "A long night"], ranks: { Charm: [5, 5], Sway: [2, 2], Athletics: [4, 4], Health: [8, 8], Morale: [4, 4] }, gear: [["A brass lamp", true], ["A long wick", true]], noted: 0 });

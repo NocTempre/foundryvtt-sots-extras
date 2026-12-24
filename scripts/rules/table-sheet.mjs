@@ -6,6 +6,7 @@
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { KeepsTyping } from "../sheet/writes.mjs";
+import { addPen } from "../sheet/pen.mjs";
 import { words } from "../text.mjs";
 import { openAskTest } from "./ask-test.mjs";
 import { bandColumns } from "./bands.mjs";
@@ -147,14 +148,7 @@ export class TableSheet extends KeepsTyping(HandlebarsApplicationMixin(DocumentS
   /** @override */
   async _renderFrame(/** @type {any} */ options) {
     const frame = await super._renderFrame(options);
-    if (!this.#mayEdit) return frame;
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "header-control icon fa-solid fa-pen";
-    button.dataset.action = "editTable";
-    button.dataset.tooltip = t("Edit");
-    button.setAttribute("aria-label", t("Edit"));
-    this.window.close?.before(button);
+    if (this.#mayEdit) addPen(this, "editTable");
     return frame;
   }
 

@@ -166,6 +166,7 @@ test("a new hero begins with an Ancestry in the walk, and one in play turns into
     const { walk, close } = await openWalk(gm);
     const pick = walk.locator("[name=ancestry]");
     await expect(pick).toBeDisabled();
+    await expect(walk.locator("[data-action=editWalk]"), "nothing here to add to").toBeHidden();
     await gm.screenshot({ path: `${SHOTS}/2-start-human.png` });
     // the switch turned on, the walk offers them at once
     await gm.evaluate(() => /** @type {any} */ (game).settings.set("sots-extras", "ancestries", true));
@@ -186,6 +187,9 @@ test("a new hero begins with an Ancestry in the walk, and one in play turns into
     await expect(sheet.locator(".sots-origin-item")).toHaveCount(0);
     await expect(sheet.locator('[data-category="Ancestry"]')).toHaveCount(0);
     // a new one is designed from here
+    await expect(walk.locator("[data-action=design]")).toHaveCount(0);
+    await walk.locator("[data-action=editWalk]").click();
+    await gm.screenshot({ path: `${SHOTS}/3b-start-editing.png` });
     await walk.locator("[data-action=design]").click();
     await expect(gm.locator(".sots-design")).toBeVisible();
     await gm.evaluate(async () => {

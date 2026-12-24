@@ -27,6 +27,8 @@ import { designNew, mayDesign } from "./origin-sheet.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { factionsFor } from "./factions.mjs";
 import { startFrom, templates } from "./templates.mjs";
+import { pickPortrait } from "./art-picker.mjs";
+import { addPen } from "./pen.mjs";
 import { inTurn, KeepsTyping } from "./writes.mjs";
 import { words } from "../text.mjs";
 import { whole } from "../numbers.mjs";
@@ -57,7 +59,7 @@ const BOXES = /** @type {Record<string, {tab?: string, at: string}>} */ ({
   gear: { tab: "inventory", at: '[data-application-part="gear"] .sots-box' },
   grit: { at: '.sots-statbox input[name$="grit"]' },
   start: { tab: "lifestyle", at: '[data-application-part="lifestyle"] .sots-box' },
-  heroName: { at: '.sots-cell:has(> input[name="name"])' },
+  heroName: { at: '.sots-cell:has(> input[name="name"]), .sots-portrait' },
 });
 
 /** The heroes this user may make, by name. */
@@ -122,7 +124,7 @@ export class HeroWalk extends KeepsTyping(HandlebarsApplicationMixin(Application
     classes: ["sots-extras", "sots-frame", "sots-reference", "sots-walk"],
     window: { resizable: true, minimizable: true, title: `SOTS-EXTRAS.Reference.${WALK}.Title`, icon: "fa-solid fa-list-ol" },
     position: { width: 400, height: "auto" },
-    actions: { toStep: HeroWalk.#onStep, pickWho: HeroWalk.#onWho, startWay: HeroWalk.#onStart, openSheet: HeroWalk.#onSheet, resetStep: HeroWalk.#onReset, fillIn: HeroWalk.#onFill, endWalk: HeroWalk.#onEnd, design: HeroWalk.#onDesign },
+    actions: { toStep: HeroWalk.#onStep, pickWho: HeroWalk.#onWho, startWay: HeroWalk.#onStart, openSheet: HeroWalk.#onSheet, resetStep: HeroWalk.#onReset, fillIn: HeroWalk.#onFill, endWalk: HeroWalk.#onEnd, design: HeroWalk.#onDesign, editWalk: HeroWalk.#onEdit, portrait: HeroWalk.#onPortrait },
   });
 
   static PARTS = { main: { template: `modules/${MODULE_ID}/templates/hero-walk.hbs`, scrollable: [".sots-walk-steps"] } };
@@ -143,6 +145,8 @@ export class HeroWalk extends KeepsTyping(HandlebarsApplicationMixin(Application
   #custom = "";
   /** @type {boolean} whether Done was pressed with steps still to finish */
   #warned = false;
+  /** @type {boolean} whether its pen is down: what a step picks from can be added to */
+  #editing = false;
   /** @type {boolean} until it closes */
   on = true;
 
@@ -249,7 +253,7 @@ export class HeroWalk extends KeepsTyping(HandlebarsApplicationMixin(Application
         const list = await originChoices("profession");
         const source = String(origin?.getFlag(MODULE_ID, "source") ?? "");
         const uuid = list.find((x) => x.stands === source)?.uuid ?? source;
-        return { picks: [picks({ name: "profession", label: t("Pick.profession"), list, uuid, own: String(origin?.name ?? "") || professionOf(hero) })], gives: givenBy(origin?.system.abilities ?? [], false), design: optionOn("ownProfessions") && mayDesign() ? "profession" : "" };
+        return { picks: [picks({ name: "profession", label: t("Pick.profession"), list, uuid, own: String(origin?.name ?? "") || professionOf(hero) })], gives: givenBy(origin?.system.abilities ?? [], false), design: this.#editing && this.#designs() ? "profession" : "" };
       }
       case "character":
         return { lines, fields: fieldsOf(hero, check, lines) };
@@ -279,6 +283,8 @@ export class HeroWalk extends KeepsTyping(HandlebarsApplicationMixin(Application
         const { of } = countsOf(hero).spheres;
         return { lines, picks: [...(hurts && ranks ? [hurts] : []), ...(ranks || sheet.learned ? [picks({ name: "learned", label: t("Pick.learned"), list: namesOf("sorcerySources"), own: String(sheet.learned ?? "") })] : []), ...has.map(row), ...Array.from({ length: Math.max(0, Number(of) - has.length) }, (_, i) => row(null, i))] };
       }
+      case "heroName":
+        return { face: String(hero.img), fields: fieldsOf(hero, check, lines) };
       case "thresholds":
       case "grit":
       case "start":
@@ -301,6 +307,13 @@ export class HeroWalk extends KeepsTyping(HandlebarsApplicationMixin(Application
     return { rows: rows.map((r) => ({ ...r, on: r === on })), any: rows.length > 0, told: on?.told ?? "" };
   }
 
+  /** Whether the step under way picks from a list this user may add to. */
+  #designs() {
+    const step = this.#steps()[this.#at - 1]?.check;
+    const rule = this.#at ? /** @type {const} */ ("ownProfessions") : /** @type {const} */ ("ancestries");
+    return Boolean(this.hero && !this.#copied && (!this.#at || (step === "profession" && originOf(this.hero)?.system.kind !== "ancestry")) && optionOn(rule) && mayDesign());
+  }
+
   /** The hero's Ancestry, and those there are to pick; Human alone while the optional rule is off. */
   async #ancestry() {
     const { hero } = this;
@@ -311,7 +324,7 @@ export class HeroWalk extends KeepsTyping(HandlebarsApplicationMixin(Application
     // the hero keeps one that is not to be picked any more
     const gone = now && !list.some((x) => x.uuid === source) ? [{ uuid: source || String(now.uuid), name: String(now.name), group: "" }] : [];
     const options = [{ uuid: OFF, name: t("Human"), group: "" }, ...gone, ...list].map((x) => ({ id: x.uuid, name: x.name, group: x.group, on: now ? x.uuid === (source || String(now.uuid)) : x.uuid === OFF }));
-    return { runs: runsOf(options), locked: !optionOn("ancestries"), gives: now ? givenBy(now.system.abilities, true) : [], design: optionOn("ancestries") && mayDesign() };
+    return { runs: runsOf(options), locked: !optionOn("ancestries"), gives: now ? givenBy(now.system.abilities, true) : [], design: this.#editing && this.#designs() };
   }
 
   /** The ways to start a hero, the one picked open on what there is to start from. */
@@ -397,6 +410,13 @@ export class HeroWalk extends KeepsTyping(HandlebarsApplicationMixin(Application
   }
 
   /** @override */
+  async _renderFrame(/** @type {any} */ options) {
+    const frame = await super._renderFrame(options);
+    addPen(this, "editWalk");
+    return frame;
+  }
+
+  /** @override */
   async _onFirstRender(/** @type {any} */ context, /** @type {any} */ options) {
     await super._onFirstRender(context, options);
     this.element.addEventListener("change", (/** @type {Event} */ event) => {
@@ -407,6 +427,9 @@ export class HeroWalk extends KeepsTyping(HandlebarsApplicationMixin(Application
   /** @override */
   async _onRender(/** @type {any} */ context, /** @type {any} */ options) {
     await super._onRender(context, options);
+    const pen = /** @type {HTMLElement|null} */ (this.element.querySelector("[data-action=editWalk]"));
+    if (pen) pen.hidden = !this.#designs();
+    pen?.setAttribute("aria-pressed", String(this.#editing));
     this.mark();
   }
 
@@ -488,6 +511,17 @@ export class HeroWalk extends KeepsTyping(HandlebarsApplicationMixin(Application
     if (!hero || !row) return;
     this.#custom = "";
     await resetStep(hero, String(row.check ?? ""), t("DidReset", { name: String(hero.name), step: String(row.step).replace(/\.$/u, "") }));
+  }
+
+  /** @this {HeroWalk} */
+  static async #onPortrait() {
+    if (this.hero) await pickPortrait(this.hero);
+  }
+
+  /** @this {HeroWalk} */
+  static async #onEdit() {
+    this.#editing = !this.#editing;
+    await this.render();
   }
 
   /**

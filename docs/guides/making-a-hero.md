@@ -2,7 +2,7 @@
 
 The **Making a hero** reference walks the book's steps and says how each stands.
 You can fill in the whole hero there: it all goes on the sheet, and what you type
-on the sheet shows in it. With no sheet open it first asks which hero to make. The lists hold what the world
+on the sheet shows in it. With no sheet open it first asks which hero to make. The last step picks the portrait and the name. The lists hold what the world
 has imported, and [origins you make](origins.md).
 
 ## Walk the steps

@@ -56,7 +56,8 @@
     <td class="sots-walk-text">
       {{#if here}}<div>{{text}}</div>
       {{#if under}}<ul>{{#each under}}<li><b>{{step}}</b> {{text}}</li>{{/each}}</ul>{{/if}}
-      {{#if inside}}<div class="sots-walk-in">
+      {{#if inside}}<div class="sots-walk-in {{#if inside.face}}is-face{{/if}}">
+        {{#if inside.face}}<button type="button" class="sots-walk-face" data-action="portrait"><img src="{{inside.face}}" alt=""><span>{{localize "SOTS-EXTRAS.Walk.Portrait"}}</span></button>{{/if}}
         {{#if inside.tiers}}<label class="sots-walk-pick"><span>{{localize "SOTS-EXTRAS.Homes.Build.Tier"}}</span>
           <select name="tier"><option value="">{{localize "SOTS-EXTRAS.Homes.Build.Usual"}}</option>{{#each inside.tiers}}<option value="{{name}}" {{#if picked}}selected{{/if}}>{{name}}</option>{{/each}}</select></label>{{/if}}
         {{#each inside.picks}}{{> sotsWalkPick}}{{/each}}

@@ -314,3 +314,41 @@
   color: var(--sots-extras-dot);
   font-weight: 700;
 }
+
+/* who the hero is: the portrait, and the name beside it */
+.sots-extras.sots-walk .sots-walk-in.is-face {
+  grid-template-columns: 8rem 1fr;
+  gap: var(--sots-extras-space-12);
+  align-items: center;
+}
+
+.sots-extras.sots-walk .sots-walk-face {
+  display: grid;
+  gap: var(--sots-extras-space-4);
+  justify-items: center;
+  width: 100%;
+  height: auto;
+  padding: var(--sots-extras-space-4);
+  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+  background: var(--sots-extras-cream);
+  color: var(--sots-extras-ink);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.sots-extras.sots-walk .sots-walk-face img {
+  width: 100%;
+  aspect-ratio: 1;
+  border: 0;
+  object-fit: contain;
+}
+
+.sots-extras.sots-walk .is-face .sots-walk-fields label {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.sots-extras.sots-walk .is-face .sots-walk-fields:not(.is-pair) label > span,
+.sots-extras.sots-walk .is-face .sots-walk-fields input {
+  flex: none;
+}

@@ -1,0 +1,1 @@
+- The scenes, clues and fights of an adventure are read by place, and the import names any it could not find.

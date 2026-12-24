@@ -7,6 +7,7 @@
   <li class="sots-importer-group" style="--sots-extras-group: {{colour}}">
     <button type="button" class="sots-importer-check {{#if every}}is-kept{{/if}} {{#if some}}is-some{{/if}}" data-action="toggleAll" data-group="{{group}}" aria-pressed="{{state}}" aria-label="{{localize "SOTS-EXTRAS.Import.AllOf" name=label}}"></button>
     <span data-tooltip-overflow>{{label}}</span>
+    {{#if rules}}<button type="button" class="sots-importer-rules {{#if rules.on}}is-on{{/if}}" data-action="seeRules" data-from="{{rules.from}}">{{#if rules.on}}<i class="fa-solid fa-check" aria-hidden="true"></i> {{/if}}{{rules.text}}</button>{{/if}}
   </li>
   {{#each items}}
   <li class="sots-importer-item {{#if low}}is-low{{/if}} {{#if on}}is-on{{/if}} {{#if sub}}is-sub{{/if}}" data-key="{{key}}">

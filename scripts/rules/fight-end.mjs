@@ -107,8 +107,8 @@ function draw(message, html) {
 async function onClick(button) {
   if (!game.user?.isGM) return;
   const html = button.closest("[data-message-id]");
-  const message = /** @type {any} */ (game.messages?.get(String(html?.getAttribute("data-message-id"))));
-  const combat = /** @type {any} */ (game.combats?.get(String(message?.getFlag(MODULE_ID, FLAG)?.combat)));
+  const message = /** @type {any} */ (game.messages.get(String(html?.getAttribute("data-message-id"))));
+  const combat = /** @type {any} */ (game.combats.get(String(message?.getFlag(MODULE_ID, FLAG)?.combat)));
   if (!html || !combat) return;
   const what = String(button.dataset.sotsEnding);
   // the fight on screen may be another one: this ends its own
@@ -141,7 +141,7 @@ async function onClick(button) {
     how = "gave";
   }
   await leave(combat, who, how);
-  if (game.messages?.has(message.id)) await message.setFlag(MODULE_ID, FLAG, { done: !sideOf(combat, true).up.length });
+  if (game.messages.has(message.id)) await message.setFlag(MODULE_ID, FLAG, { done: !sideOf(combat, true).up.length });
   /** @type {any} */ (ui).chat?.updateMessage(message);
 }
 

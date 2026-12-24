@@ -3,7 +3,7 @@
  * new one replaces, and what a document held before the book's word went over
  * it. Pure, so the unit tests check it without Foundry.
  */
-import { hash } from "./clues.mjs";
+import { hash } from "../hash.mjs";
 import { print } from "./keep-math.mjs";
 import { isObject } from "./take-out-math.mjs";
 

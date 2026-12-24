@@ -13,6 +13,8 @@ import { handoutOf } from "../adventure/handouts.mjs";
 import { firstCrop, fitCrop, resizeCrop } from "./crop-math.mjs";
 import { onRelay, relay } from "../relay.mjs";
 import { words } from "../text.mjs";
+import { mayHold } from "../find.mjs";
+import { blobOf, urlOf } from "../picture.mjs";
 import { opensAt } from "../window-size.mjs";
 import { partsOf, RedrawsParts } from "./parts.mjs";
 
@@ -22,6 +24,8 @@ const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 const SIDE = 400;
 /** The largest saved portrait the GM's client accepts from a player, in bytes. */
 const MOST_BYTES = 400_000;
+/** How much longer a file is when it is sent as text. */
+const AS_TEXT = 1.4;
 
 const t = words("Picker");
 
@@ -139,7 +143,7 @@ export class ArtPicker extends RedrawsParts(HandlebarsApplicationMixin(Applicati
     if (!img) return;
     const ready = () => {
       // a picture that loads after the window closed has nothing to draw on
-      if (!this.element) return;
+      if (!mayHold(this, "element")) return;
       this.#natural = { width: img.naturalWidth, height: img.naturalHeight };
       this.#crop = this.#crop ? fitCrop(this.#crop, img.naturalWidth, img.naturalHeight) : firstCrop(img.naturalWidth, img.naturalHeight);
       const size = /** @type {HTMLInputElement|null} */ (this.element.querySelector("input[name=size]"));
@@ -251,11 +255,9 @@ export class ArtPicker extends RedrawsParts(HandlebarsApplicationMixin(Applicati
     canvas.width = SIDE;
     canvas.height = SIDE;
     canvas.getContext("2d")?.drawImage(img, crop.x, crop.y, crop.size, crop.size, 0, 0, SIDE, SIDE);
-    const blob = await new Promise((done) => {
-      canvas.toBlob(done, "image/webp", 0.9);
-    });
+    const blob = await blobOf(canvas);
     if (!blob) return;
-    await this.#slot.cut?.(/** @type {Blob} */ (blob), canvas.toDataURL("image/webp", 0.9));
+    await this.#slot.cut?.(blob, urlOf(canvas));
     void this.close();
   }
 }
@@ -322,7 +324,7 @@ const WORLD_ART = /** @type {const} */ ({ logo: ["Logo", "logo"], paper: ["Paper
  */
 export function pickWorldArt(where, current, use) {
   const [slot, kind] = WORLD_ART[where];
-  return openPicker({ id: `sots-extras-picker-${where}`, title: t(`Slot.${slot}`), target: String(game.world?.title ?? ""), kind, current, note: t(`Note.${slot}`), use });
+  return openPicker({ id: `sots-extras-picker-${where}`, title: t(`Slot.${slot}`), target: (game.world?.title ?? ""), kind, current, note: t(`Note.${slot}`), use });
 }
 
 export function registerPicker() {
@@ -332,7 +334,7 @@ export function registerPicker() {
     const user = game.users?.get(userId);
     const url = String(data?.data ?? "");
     if (!actor || !user || !actor.testUserPermission(/** @type {any} */ (user), "OWNER")) return;
-    if (!url.startsWith("data:image/webp;base64,") || url.length > MOST_BYTES * 1.4) return;
+    if (!url.startsWith("data:image/webp;base64,") || url.length > MOST_BYTES * AS_TEXT) return;
     await savePortrait(actor, await (await fetch(url)).blob());
   });
 }

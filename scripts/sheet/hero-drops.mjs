@@ -6,7 +6,9 @@ import { abilityKey } from "./abilities.mjs";
 import { add, isList, move, update } from "./lists.mjs";
 import { sortAfter } from "./groups.mjs";
 import { MODULE_ID } from "./pack.mjs";
-import { giveOrigin, isOrigin } from "./origin.mjs";
+import { isOrigin } from "./origin.mjs";
+import { dropOrigin } from "./origin-give.mjs";
+import { barredBy } from "../rules/option-play.mjs";
 import { copyOf, isAbilityItem } from "./ability-item.mjs";
 import { CLUE } from "../adventure/clue.mjs";
 import { giveClue } from "../adventure/found.mjs";
@@ -104,6 +106,16 @@ async function dropAbility(app, event, doc, usual) {
 }
 
 /**
+ * Whether an item from elsewhere is kept off the hero, its optional rule being off; it says so.
+ * @param {any} item
+ */
+function keptOff(item) {
+  const rule = barredBy(item);
+  if (rule) ui.notifications?.warn(game.i18n?.format("SOTS-EXTRAS.Options.Barred", { name: String(item.name), rule: game.i18n.localize(`SOTS-EXTRAS.Options.${rule}.Name`) }) ?? "", { console: false });
+  return Boolean(rule);
+}
+
+/**
  * An item dropped on the sheet.
  * @param {HeroSheet} app
  * @param {DragEvent} event
@@ -111,9 +123,12 @@ async function dropAbility(app, event, doc, usual) {
  * @param {() => Promise<any>} usual Foundry's own drop
  */
 export async function dropItem(app, event, item, usual) {
+  // what an optional rule brings takes that rule; what a hero has already may be moved about
+  const here = item.parent?.uuid === app.document.uuid;
+  if (!here && keptOff(item)) return null;
   if (isOrigin(item)) {
-    // an origin dropped anywhere on the sheet becomes the hero's, in place of any other
-    if (app.isEditable && item.parent?.uuid !== app.document.uuid) await giveOrigin(app.document, item);
+    // an origin dropped anywhere on the sheet becomes the hero's; an Ancestry asks how, once in play
+    if (app.isEditable && !here) await dropOrigin(app.document, item);
     return null;
   }
   const talent = landedIn(event, "[data-talent-drop]");

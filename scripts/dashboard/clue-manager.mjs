@@ -14,13 +14,17 @@ import { CLUE, clueAt, clueChoices, clueName, clueOf, finderName, keyOf, openClu
 import { moveClue, withClue } from "../adventure/scene-flag.mjs";
 import { folderFor, sceneDocs } from "../adventure/scenes.mjs";
 import { allLead, finders, finds, gapsOf, halves, openers, openersFrom } from "./clue-state.mjs";
-import { chainsView, linkUp, openerRule, turn, unlink } from "./clue-chains.mjs";
+import { chainsView, linkUp, openerRule, rowName, turn, unlink } from "./clue-chains.mjs";
 import { sceneId } from "./chain-math.mjs";
 import { exitsOf, withFacts } from "./clue-flow.mjs";
-import { abilityNames, foundIn, heroes, rowName, running, scenesOf } from "./dashboard.mjs";
+import { abilityNames, heroes } from "./table-heroes.mjs";
+import { foundIn, running, scenesOf } from "./table-record.mjs";
 import { listOf, words } from "../text.mjs";
 import { opensAt } from "../window-size.mjs";
 import { partsOf, RedrawsParts } from "../sheet/parts.mjs";
+
+/** How long changes settle, in thousandths of a second, before the manager draws them. */
+const SETTLES = 150;
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -246,7 +250,7 @@ export class ClueManager extends KeepsTyping(RedrawsParts(HandlebarsApplicationM
   #hooks = [];
 
   /** Every clue may be edited, or play move on, while it is open. */
-  #follow = foundry.utils.debounce(() => { if (this.rendered) void this.render(); }, 150);
+  #follow = foundry.utils.debounce(() => { if (this.rendered) void this.render(); }, SETTLES);
 
   /** @param {number|null} n the scene to list */
   async openAt(n) {
@@ -268,7 +272,7 @@ export class ClueManager extends KeepsTyping(RedrawsParts(HandlebarsApplicationM
     const loose = clues.filter((c) => !placed.has(c.id));
     const scene = this.#scene === LOOSE ? null : (scenes.find((x) => x.n === this.#scene) ?? scenes[0]);
     const names = abilityNames();
-    for (const c of clues) for (const u of c.allegiances) names[u] ??= allegianceName(u);
+    for (const c of clues) for (const u of c.allegiances) if (!(u in names)) names[u] = allegianceName(u);
     const at = { journal, scenes, scene, all, clues, loose, table: heroes(), names, beats: scene?.sections ?? [] };
     const picks = [...scenes.map((x) => ({ value: String(x.n), label: x.title, on: x === scene })), ...(loose.length || !scene ? [{ value: LOOSE, label: m("Loose"), on: !scene }] : [])];
     const shown = this.#chains ? { chains: chainsView({ scenes, loose, all, table: at.table, names, found: withFacts(clues, foundIn(journal)), sel: this.#pick.id, linking: this.#pick.linking, said: this.#pick.said }) } : this.#listed(at);
@@ -491,7 +495,7 @@ export class ClueManager extends KeepsTyping(RedrawsParts(HandlebarsApplicationM
   static async #onAdd(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
     const scene = this.#doc();
     if (!scene) return;
-    const item = await newClue(running(), scene, String(target.closest("[data-beat]")?.getAttribute("data-beat") ?? ""));
+    const item = await newClue(running(), scene, (target.closest("[data-beat]")?.getAttribute("data-beat") ?? ""));
     this.#cell = { uuid: item.uuid, field: "learn" };
     this.#enter = this.#cell;
     await this.render();
@@ -537,13 +541,17 @@ export class ClueManager extends KeepsTyping(RedrawsParts(HandlebarsApplicationM
   /** Follows a card's chain, or, while linking, links the picked clue to it. */
   /** @this {ClueManager} */
   static async #onCard(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
-    const id = String(target.dataset.card ?? target.dataset.to ?? "");
+    const id = (target.dataset.card ?? target.dataset.to ?? "");
     const was = this.#pick;
     if (was.linking && id && id !== was.id) {
       const { done, said } = await linkUp(was.id, id, ClueManager.#items());
       this.#pick = { id: was.id, linking: !done, said };
     } else {
-      this.#pick = { id: was.linking ? was.id : was.id === id ? "" : id, linking: false, said: "" };
+      const pickedId = () => {
+        if (was.linking) return was.id;
+        return was.id === id ? "" : id;
+      };
+      this.#pick = { id: pickedId(), linking: false, said: "" };
       if (target.dataset.to) this.#reveal = id;
     }
     await this.render();

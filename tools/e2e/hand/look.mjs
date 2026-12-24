@@ -27,9 +27,9 @@ async function read([uuid, marks]) {
   };
   const without = (/** @type {any} */ o, /** @type {string[]} */ ...keys) => Object.fromEntries(Object.entries(o).filter(([k]) => !keys.includes(k)));
   const list = (/** @type {any} */ x) => (Array.isArray(x) ? x : Object.values(x ?? {}));
-  const html = (/** @type {string} */ s) => {
+  const html = (/** @type {string|undefined} */ s) => {
     const box = document.createElement("div");
-    box.innerHTML = String(s ?? "").replace(/@UUID\[(?<id>[^\]]+)\]/gu, (_m, u) => `@UUID${name(u)}`);
+    box.innerHTML = (s ?? "").replace(/@UUID\[(?<id>[^\]]+)\]/gu, (_m, u) => `@UUID${name(u)}`);
     return box.innerHTML;
   };
   const sorted = (/** @type {any[]} */ items) => items.map((i) => JSON.stringify(i)).sort().map((s) => JSON.parse(s));
@@ -75,6 +75,9 @@ export function filled(/** @type {any} */ value, at = "") {
   return [...new Set(Object.entries(value).flatMap(([k, v]) => filled(v, Array.isArray(value) ? `${at}[]` : `${at}.${k}`)))];
 }
 
+/** The start of a value as JSON, which has nothing for one that is not there. */
+const said = (/** @type {unknown} */ x) => (x === undefined ? "nothing" : JSON.stringify(x).slice(0, 160));
+
 /** Each place two of them differ, as `path: import, hand`. */
 export function differences(/** @type {any} */ want, /** @type {any} */ got, at = "") {
   // a field left out reads as its blank, 0 or false; null and false are two answers
@@ -84,7 +87,7 @@ export function differences(/** @type {any} */ want, /** @type {any} */ got, at 
   const object = (/** @type {unknown} */ x) => x !== null && typeof x === "object";
   if (want === undefined && object(got)) return differences({}, got, at);
   if (got === undefined && object(want)) return differences(want, {}, at);
-  if (!object(want) || !object(got)) return [`${at}: ${JSON.stringify(want)?.slice(0, 160)} | ${JSON.stringify(got)?.slice(0, 160)}`];
+  if (!object(want) || !object(got)) return [`${at}: ${said(want)} | ${said(got)}`];
   return [...new Set([...Object.keys(want), ...Object.keys(got)])].flatMap((k) => differences(want[k], got[k], `${at}.${k}`));
 }
 

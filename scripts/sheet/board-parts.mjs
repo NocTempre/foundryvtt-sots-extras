@@ -10,13 +10,15 @@ import { abilityGroups } from "./ability-groups.mjs";
 import { paletteColor } from "../rules/table-store.mjs";
 import { comesTo } from "../rules/malus-math.mjs";
 import { esc, words } from "../text.mjs";
-import { int } from "../numbers.mjs";
+import { int, FACES } from "../numbers.mjs";
+import { closestTo } from "../find.mjs";
 
 const t = words("Board");
-const FACES = [1, 2, 3, 4, 5, 6];
+/** What the die can show. */
+export const SHOWS = Array.from({ length: FACES }, (_, i) => i + 1);
 
 /** @param {string} category an ability's group; one the table does not name goes with the General abilities */
-const groupRow = (category) => abilityGroups().find((g) => g.name === category) ?? abilityGroups("general")[0];
+const groupRow = (category) => abilityGroups().find((g) => g.name === category) ?? abilityGroups("general").at(0);
 
 /**
  * The board's head: the ability with its group's icon and colour, both the
@@ -34,7 +36,7 @@ export function boardHead({ name, who = "", category = "", track = "", attack = 
 }
 
 /** What the die has to show, kept in step with the board by `refreshOdds`. */
-export const oddsBand = () => `<div class="sots-odds" aria-live="polite"><div><strong></strong><span></span></div><ol aria-hidden="true">${FACES.map((n) => `<li>${n}</li>`).join("")}</ol></div>`;
+export const oddsBand = () => `<div class="sots-odds" aria-live="polite"><div><strong></strong><span></span></div><ol aria-hidden="true">${SHOWS.map((n) => `<li>${n}</li>`).join("")}</ol></div>`;
 
 /**
  * The points a roll spends, as a stack; a click on its pile rolls.
@@ -67,7 +69,7 @@ export const switchField = (label, name, options, value) =>
   `<div class="form-group"><label>${esc(label)}</label><select name="${name}" hidden>${options.map((o) => `<option value="${esc(o.id)}" ${o.id === value ? "selected" : ""}>${esc(o.label)}</option>`).join("")}</select><div class="sots-roll-switch" role="group" aria-label="${esc(label)}">${options.map((o) => `<button type="button" data-switch="${esc(o.id)}" aria-pressed="${o.id === value}">${esc(o.label)}</button>`).join("")}</div></div>`;
 
 document.addEventListener("click", (event) => {
-  const button = /** @type {HTMLElement|null} */ (/** @type {HTMLElement} */ (event.target)?.closest?.(".sots-roll-switch [data-switch]") ?? null);
+  const button = closestTo(event.target, ".sots-roll-switch [data-switch]");
   const select = /** @type {HTMLSelectElement|null} */ (button?.closest(".form-group")?.querySelector("select") ?? null);
   if (!button || !select || select.value === button.dataset.switch) return;
   select.value = String(button.dataset.switch);
@@ -88,7 +90,7 @@ export const whoField = (title, people, { all = "" } = {}) =>
   `<fieldset class="sots-who"><legend>${esc(title)}</legend>${all ? `<button type="button" data-who-all>${esc(all)}</button>` : ""}${people.map((p) => `<label class="checkbox"><input type="checkbox" name="who" value="${esc(p.id)}" ${p.data ?? ""} ${p.on ? "checked" : ""}><img src="${esc(p.img || "icons/svg/mystery-man.svg")}" alt=""><span>${esc(p.name)}</span>${p.note ? `<small>${esc(p.note)}</small>` : ""}</label>`).join("")}</fieldset>`;
 
 document.addEventListener("click", (event) => {
-  const field = /** @type {HTMLElement|null} */ (/** @type {HTMLElement} */ (event.target)?.closest?.(".sots-who [data-who-all]"))?.closest(".sots-who");
+  const field = closestTo(event.target, ".sots-who [data-who-all]")?.closest(".sots-who");
   if (!field) return;
   const boxes = [.../** @type {NodeListOf<HTMLInputElement>} */ (field.querySelectorAll("input[name=who]:enabled"))].filter((b) => !b.closest("label")?.hidden);
   const on = !boxes.every((b) => b.checked);
@@ -140,7 +142,7 @@ export function pickedSum(form, die = false) {
   let sum = 0;
   for (const el of /** @type {NodeListOf<HTMLSelectElement>} */ (form.querySelectorAll(`.sots-sum${die ? "[data-die]" : ":not([data-die])"} .sots-pick select`))) {
     const own = /** @type {HTMLInputElement|null} */ (el.value === "custom" ? form.querySelector(`[name="${el.name}.n"]`) : null);
-    sum += int(own ? own.value : el.selectedOptions[0]?.dataset.n);
+    sum += int(own ? own.value : el.selectedOptions.item(0)?.dataset.n);
   }
   return sum;
 }
@@ -171,13 +173,18 @@ export function refreshOdds(form) {
   const final = value("final");
   const spend = comesTo(Number(value("spend")) + Number(value("sanctum")), Number(/** @type {HTMLInputElement|null} */ (form.querySelector("[name=spend]"))?.dataset.each ?? 1));
   const need = final === "" ? null : needs(Number(final), spend + onDie(form));
-  strong.textContent = need === null ? t("Blank") : need <= 1 ? t("Any") : need > 6 ? t("Never", { n: need - 6 }) : t("Needs", { n: need });
+  const needSays = () => {
+    if (need === null) return t("Blank");
+    if (need <= 1) return t("Any");
+    return need > FACES ? t("Never", { n: need - FACES }) : t("Needs", { n: need });
+  };
+  strong.textContent = needSays();
   span.textContent = spend ? t("Spend", { n: spend }) : "";
   for (const [i, li] of [...band.querySelectorAll("li")].entries()) li.classList.toggle("is-hit", need !== null && i + 1 >= need);
 }
 
 document.addEventListener("click", (event) => {
-  const button = /** @type {HTMLElement|null} */ (/** @type {HTMLElement} */ (event.target)?.closest?.(".sots-roll-dialog :is([data-roll-now], [data-shows])") ?? null);
+  const button = closestTo(event.target, ".sots-roll-dialog :is([data-roll-now], [data-shows])");
   if (!button) return;
   const form = button.closest("form");
   // the pile rolls as the board's own button does

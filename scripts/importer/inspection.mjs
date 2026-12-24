@@ -10,6 +10,7 @@ import { asText, missedOf, printedAt, reviewBook } from "./book-review.mjs";
 import { pdfOf } from "./import-run.mjs";
 import { pagePreview } from "./pdf.mjs";
 import { valueOf, withReading } from "./readings.mjs";
+import { rulesOf } from "../rules/options-app.mjs";
 import { words } from "../text.mjs";
 
 const t = words("Import");
@@ -108,6 +109,14 @@ export class Inspection {
     if (this.#found && !this.#previews.has(item.page)) this.#previews.set(item.page, await pagePreview(this.#found.pdf.doc, item.page, PREVIEW));
   }
 
+  /** Ticks one article's entries and nothing else, and shows its first. */
+  async only(/** @type {string} */ article) {
+    const own = this.#items.filter((i) => i.article === article);
+    if (!own.length) return;
+    this.skip = new Set(this.#items.filter((i) => i.article !== article || i.low).map((i) => i.key));
+    await this.show(own[0].key);
+  }
+
   toggle(/** @type {string} */ key) {
     if (!this.skip.delete(key)) this.skip.add(key);
   }
@@ -163,13 +172,19 @@ export class Inspection {
     };
   }
 
+  /** How the optional rules of an article stand; null for one that brings none, and in a book. */
+  #rulesAt(/** @type {string} */ key) {
+    const from = this.#articles.find((a) => a.key === key);
+    return from ? rulesOf(from) : null;
+  }
+
   /** What the window's parts draw. */
   view() {
     const kept = this.#items.filter((i) => !this.skip.has(i.key)).length;
     return {
       groups: [...new Set(this.#items.map((i) => i.group))].map((group) => {
         const items = this.#items.filter((i) => i.group === group);
-        return { group, label: items[0]?.heading ?? t(`Group.${group}`), colour: items[0]?.colour ?? "", ...this.#ticked(items), items: items.map((i) => ({ ...i, kept: !this.skip.has(i.key), on: i.key === this.#selected })) };
+        return { group, label: items[0]?.heading ?? t(`Group.${group}`), colour: items[0]?.colour ?? "", ...this.#ticked(items), rules: this.#rulesAt(group), items: items.map((i) => ({ ...i, kept: !this.skip.has(i.key), on: i.key === this.#selected })) };
       }),
       all: this.#ticked(this.#items),
       reading: this.#reading,

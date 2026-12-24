@@ -4,7 +4,7 @@
  * the unit tests check it without Foundry.
  */
 import { TRACKS } from "../sheet/layout.mjs";
-import { hash } from "./clues.mjs";
+import { hash } from "../hash.mjs";
 
 /** @typedef {import("../rules/foe-forms.mjs").Form} Form */
 /** @typedef {import("../rules/foe-forms.mjs").Kept} Kept */

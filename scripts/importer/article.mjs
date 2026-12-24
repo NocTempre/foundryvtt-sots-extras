@@ -7,7 +7,7 @@
  */
 import { bodyOf } from "../html.mjs";
 import { ancestryAt } from "./ancestry.mjs";
-import { hash } from "./clues.mjs";
+import { hash } from "../hash.mjs";
 import { extraAt } from "./extras.mjs";
 import { foeAt } from "./foes.mjs";
 import { heroAt } from "./hero.mjs";

@@ -54,7 +54,7 @@ const control = (/** @type {Locator} */ where, /** @type {string} */ text) =>
 
 /** The field under the label `text`, or named so where a table's head is all that shows. */
 const field = (/** @type {Locator} */ where, /** @type {string} */ text) =>
-  where.locator("label").filter({ hasText: exactly(text) }).or(where.locator("label:has(input, select, textarea)").filter({ hasText: text })).filter({ visible: true }).first()
+  where.locator("label").filter({ hasText: exactly(text) }).or(where.locator("label:has(input:not([type=radio], [type=checkbox]), select, textarea)").filter({ hasText: text })).filter({ visible: true }).first()
     .locator("xpath=(descendant::*|following::*)[self::input or self::select or self::textarea][1]")
     .or(where.locator("input, select, textarea").and(where.locator(`[aria-label=${JSON.stringify(text)}]`)));
 

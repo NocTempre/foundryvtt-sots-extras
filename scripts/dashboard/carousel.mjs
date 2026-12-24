@@ -45,6 +45,8 @@ import { KeepsTyping } from "../sheet/writes.mjs";
 import { words } from "../text.mjs";
 import { int } from "../numbers.mjs";
 import { partsOf, RedrawsParts } from "../sheet/parts.mjs";
+import { closestTo, mayHold } from "../find.mjs";
+import { SOON } from "../soon.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -57,7 +59,10 @@ const wardSays = words("Ward");
  * @param {any} c
  * @param {any} now
  */
-const stateOf = (c, now) => (c === now || isUp(c) ? "now" : Number(c.system?.passingTurnsRemaining ?? 0) > 0 ? "waiting" : "acted");
+const stateOf = (c, now) => {
+  if (c === now || isUp(c)) return "now";
+  return Number(c.system?.passingTurnsRemaining ?? 0) > 0 ? "waiting" : "acted";
+};
 
 /** Foundry's combat tracker, which builds and handles each entry */
 const tracker = () => /** @type {any} */ (globalThis).ui?.combat;
@@ -105,6 +110,35 @@ function cardOf(c, now, turns) {
   };
 }
 
+/** What a click on a portrait does, said by its place in the round. */
+const TURNS = /** @type {const} */ ({ now: "Up", acted: "Acted", waiting: "Waiting" });
+
+/**
+ * One portrait: the tracker's own entry, with the round's passing state added.
+ * @param {any} combat
+ * @param {any} c
+ * @param {number} i its place in the tracker
+ * @param {Set<string>} targets the tokens this seat aims at
+ */
+async function portraitOf(combat, c, i, targets) {
+  const turn = await tracker()._prepareTurnContext(combat, c, i);
+  const state = stateOf(c, combat.combatant);
+  // the tracks, for a seat that may see the actor, as the tracker shows its resource
+  const res = c.permission >= CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER ? c.actor?.system?.resources : null;
+  const ward = wardsOf(combat, c).at(0);
+  return {
+    ...turn,
+    ward: ward ? { left: ward.left, label: wardSays("Over", { name: ward.by, n: ward.left }) } : null,
+    foe: isFoe(c),
+    state,
+    targeted: targets.has(c.tokenId),
+    aim: game.user?.isGM && c.token?.object ? t("AimAt", { name: String(c.name) }) : "",
+    marks: marksOf(c.actor, Boolean(res)),
+    ...(seesFoe(c.actor, "rest") ? {} : { effects: { icons: [], tooltip: "" } }),
+    label: t(TURNS[state], { name: String(c.name) }),
+  };
+}
+
 /**
  * What the carousel shows of a combat on this seat: the tracker's own entries,
  * those this seat may see, with the round's passing state added.
@@ -117,13 +151,7 @@ export async function carouselOf(combat, { large = false, open = "", seat = newS
   const targets = new Set([...(game.user?.targets ?? [])].map((/** @type {any} */ x) => x.id));
   const turns = [];
   for (const [i, c] of /** @type {any[]} */ (combat.turns).entries()) {
-    if (!c.visible) continue;
-    const turn = await tracker()._prepareTurnContext(combat, c, i);
-    const state = stateOf(c, now);
-    // the tracks, for a seat that may see the actor, as the tracker shows its resource
-    const res = c.permission >= CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER ? c.actor?.system?.resources : null;
-    const [ward] = wardsOf(combat, c);
-    turns.push({ ...turn, ward: ward ? { left: ward.left, label: wardSays("Over", { name: ward.by, n: ward.left }) } : null, foe: isFoe(c), state, targeted: targets.has(c.tokenId), aim: game.user?.isGM && c.token?.object ? t("AimAt", { name: String(c.name) }) : "", marks: marksOf(c.actor, Boolean(res)), ...(seesFoe(c.actor, "rest") ? {} : { effects: { icons: [], tooltip: "" } }), label: t(state === "now" ? "Up" : state === "acted" ? "Acted" : "Waiting", { name: String(c.name) }) });
+    if (c.visible) turns.push(await portraitOf(combat, c, i, targets));
   }
   const round = t("Round", { n: String(combat.round || 1) });
   if (!large) return { round, turns };
@@ -323,7 +351,11 @@ export class CarouselApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationM
     if (!actor) return;
     const now = int(actor.system.resources[track]?.value);
     const n = Number(target.dataset.n);
-    const to = target.dataset.step ? Math.min(now + Number(target.dataset.step), int(actor.system.resources[track]?.max)) : n === now ? n - 1 : n;
+    const nextValue = () => {
+      if (target.dataset.step) return Math.min(now + Number(target.dataset.step), int(actor.system.resources[track]?.max));
+      return n === now ? n - 1 : n;
+    };
+    const to = nextValue();
     await actor.update({ [`system.resources.${track}.value`]: to });
   }
 
@@ -343,12 +375,12 @@ export class CarouselApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationM
   async _onRender(context, options) {
     await super._onRender(context, options);
     // the fight can end, and the window close, while it draws
-    if (!(/** @type {HTMLElement|null} */ (this.element))) return;
+    if (!mayHold(this, "element")) return;
     this.element.hidden = !context.fight;
     this.element.classList.toggle("is-large", this.large);
     this.element.setAttribute("aria-label", t("Label"));
     // the tracker's own handlers: a hover lights the token, a click selects and pans to it, a double click opens the sheet
-    const entry = (/** @type {Event} */ event) => /** @type {HTMLElement|null} */ (/** @type {HTMLElement} */ (event.target)?.closest?.(".combatant[data-combatant-id]"));
+    const entry = (/** @type {Event} */ event) => closestTo(event.target, ".combatant[data-combatant-id]");
     const pass = (/** @type {MouseEvent} */ event) => {
       const target = entry(event);
       if (!target || /** @type {HTMLElement} */ (event.target).closest("[data-action], [data-field]")) return;
@@ -368,7 +400,7 @@ export class CarouselApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationM
     // the field's picks: the cover and the surprise of the one whose card it is
     this.element.onchange = (event) => {
       const el = /** @type {HTMLSelectElement|HTMLInputElement} */ (event.target);
-      const of = (/** @type {Element|null} */ x) => String(/** @type {HTMLElement|null} */ (x?.closest("[data-combatant-id]") ?? null)?.dataset.combatantId ?? "");
+      const of = (/** @type {Element|null} */ x) => (x?.closest("[data-combatant-id]")?.getAttribute("data-combatant-id") ?? "");
       const card = of(this.element.querySelector(".is-card"));
       const who = /** @type {any} */ (game).combat?.combatants.get(card)?.actor;
       if (who?.type === "npc" && who.isOwner && !el.closest(".sots-range-maps")) {
@@ -390,7 +422,7 @@ export class CarouselApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationM
     this.element.ondblclick = pass;
     // a pointer still over the row as the fight ends or the tracker turns to another: it looks only for whom its own fight has
     this.element.onpointerover = (event) => {
-      const id = /** @type {HTMLElement} */ (event.target).closest?.("[data-combatant-id]")?.getAttribute("data-combatant-id");
+      const id = closestTo(event.target, "[data-combatant-id]")?.getAttribute("data-combatant-id");
       if (id && tracker()?.viewed?.combatants.has(id)) tracker()._onCombatantHoverIn(event);
     };
     this.element.onpointerout = (event) => {
@@ -424,7 +456,7 @@ export function placeCarousel(box) {
 export function registerCarousel() {
   const draw = foundry.utils.debounce(() => {
     void (carousel() ?? new CarouselApp()).render({ force: true });
-  }, 50);
+  }, SOON);
   Hooks.once("ready", draw);
   // the tracker redraws on every change to the fight; the carousel follows it
   for (const hook of ["renderCombatTracker", "updateCombat", "deleteCombat", "combatStart", "targetToken", "updateActor", "updateItem", "createActiveEffect", "updateActiveEffect", "deleteActiveEffect"]) Hooks.on(/** @type {any} */ (hook), draw);

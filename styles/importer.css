@@ -112,6 +112,12 @@
   list-style: none;
 }
 
+/* Foundry sets every list entry but the last apart, which would leave the last card taller */
+.sots-extras.sots-importer .sots-importer-shelf > li,
+.sots-extras.sots-importer .sots-importer-sites > li {
+  margin: 0;
+}
+
 .sots-extras.sots-importer .sots-importer-book {
   display: flex;
   flex-direction: column;

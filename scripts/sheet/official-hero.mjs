@@ -12,7 +12,7 @@ import { professionOf, sorceryOf, typeProfession } from "./hero-build.mjs";
 import { advancement, sheetOf, wealthOf } from "./homes.mjs";
 import { add, marked, read } from "./lists.mjs";
 import { noteOwn } from "./threshold.mjs";
-import { isOrigin } from "./origin.mjs";
+import { originOf } from "./origin.mjs";
 import { temporaryOf } from "./temporary.mjs";
 import { inTurn } from "./writes.mjs";
 import { getTable } from "../rules/table-store.mjs";
@@ -36,7 +36,7 @@ const keyOn = (/** @type {any} */ item) => (item.system.linkToResource ? String(
 const abilitiesOn = (/** @type {any} */ actor) => /** @type {any[]} */ (actor.items.filter((/** @type {any} */ i) => String(i.type).endsWith("Ability") && !temporaryOf(i)));
 const named = (/** @type {any} */ actor, /** @type {string} */ name) => abilitiesOn(actor).find((i) => plain(i.name) === plain(name));
 const gearOn = (/** @type {any} */ actor) => /** @type {any[]} */ (actor.items.filter(isGear)).sort((a, b) => a.sort - b.sort);
-const isAncestry = (/** @type {any} */ actor) => (actor.items.find(isOrigin)?.system.kind ?? sheetOf(actor).origin) === "ancestry";
+const isAncestry = (/** @type {any} */ actor) => (originOf(actor)?.system.kind ?? sheetOf(actor).origin) === "ancestry";
 
 /** The Lifestyle level of a name or a number, counted from 1; 0 for none the table has. */
 export const levelOf = (/** @type {any} */ said) => {

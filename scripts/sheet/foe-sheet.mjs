@@ -37,6 +37,7 @@ import { onLinkSame, openSame, sameView } from "./same-person.mjs";
 import { effectField, setEffect } from "../rules/in-effect.mjs";
 import { addForm, dropForm, nameForm } from "../rules/foe-forms.mjs";
 import { int } from "../numbers.mjs";
+import { closestTo } from "../find.mjs";
 import { opensAt, sizeForFont } from "../window-size.mjs";
 
 const FOE = "foe";
@@ -141,7 +142,7 @@ export class FoeSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplica
       levels: Object.fromEntries(rows.map((r) => [r.name, r.name])),
       danger: level?.name ?? "",
       level,
-      tokens: rulesNames().refreshTokens ?? "",
+      tokens: rulesNames().refreshTokens,
       figures: figuresFor(level, { tracks, attacks }, rulesValues()).map((f) => ({ ...f, label: game.i18n?.format(`SOTS-EXTRAS.Foe.Build.${f.what}`, { name: f.name, n: String(f.n) }) })),
     };
   }
@@ -434,7 +435,7 @@ export class FoeSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplica
     this.element.classList.toggle("is-locked", !this.editing);
     if (!options.isFirstRender) return;
     this.element.addEventListener("contextmenu", (event) => {
-      const target = /** @type {HTMLElement} */ (event.target)?.closest?.("[data-action=track]");
+      const target = closestTo(event.target, "[data-action=track]");
       if (!(target instanceof HTMLElement)) return;
       event.preventDefault();
       const key = target.closest("[data-what]")?.getAttribute("data-what") ?? "";

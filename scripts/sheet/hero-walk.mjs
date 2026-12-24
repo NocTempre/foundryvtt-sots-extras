@@ -5,25 +5,32 @@
  * from end to end. The sheet is the only home of it all: what is filled in
  * here is written there at once, what is typed there shows here, and where the
  * sheet is open the step's boxes are marked on it. Every step says how it
- * stands, and none holds the walk back. Step 0 is another way: a ready-made
- * hero copied whole, or a template to start from.
+ * stands, and none holds the walk back. Step 0 is the starting point: the
+ * hero's Ancestry, and whether to go by the steps, copy a ready-made hero whole
+ * or fill in a template.
  */
 import { CUSTOM, OFF } from "../pick-math.mjs";
 import { getTable, TABLES } from "../rules/table-store.mjs";
 import { change } from "../rules/undo.mjs";
+import { OPTION_HOOK, optionOn } from "../rules/options.mjs";
 import { pickedTracks } from "../rules/sorcery-track.mjs";
-import { buildOf, sorceryRanks, countsOf, factsOf, occupation, professionOf, sorceryOf, started, typeProfession } from "./hero-build.mjs";
+import { advanced, buildOf, sorceryRanks, sphereRanks, countsOf, factsOf, occupation, professionOf, sorceryOf, started, typeProfession } from "./hero-build.mjs";
 import { copyHero, readyHeroes } from "./hero-copy.mjs";
 import { fieldsOf, resetOf, resetStep, writeField } from "./hero-fields.mjs";
 import { noteStart } from "./hero-start.mjs";
 import { checkStep, stepsOf } from "./hero-steps.mjs";
 import { TRACKS } from "./layout.mjs";
 import { add, read, remove, update } from "./lists.mjs";
-import { giveOrigin, isOrigin } from "./origin.mjs";
+import { giveOrigin, isOrigin, originOf, takeOrigin } from "./origin.mjs";
+import { givenBy, originChoices } from "./origin-picks.mjs";
+import { designNew, mayDesign } from "./origin-sheet.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { factionsFor } from "./factions.mjs";
 import { startFrom, templates } from "./templates.mjs";
+import { pickPortrait } from "./art-picker.mjs";
 import { inTurn, KeepsTyping } from "./writes.mjs";
+import { WithPen } from "../frame.mjs";
+import { mayHold } from "../find.mjs";
 import { words } from "../text.mjs";
 import { whole } from "../numbers.mjs";
 import { sheetOf } from "./homes.mjs";
@@ -55,8 +62,11 @@ const BOXES = /** @type {Record<string, {tab?: string, at: string}>} */ ({
   gear: { tab: "inventory", at: '[data-application-part="gear"] .sots-box' },
   grit: { at: '.sots-statbox input[name$="grit"]' },
   start: { tab: "lifestyle", at: '[data-application-part="lifestyle"] .sots-box' },
-  heroName: { tab: "hero", at: '.sots-cell:has(> input[name="name"])' },
+  heroName: { tab: "hero", at: '.sots-cell:has(> input[name="name"]), .sots-portrait' },
 });
+
+/** The gap between the walk and the sheet, in pixels. */
+const GAP = 8;
 
 /** The heroes this user may make, by name. */
 const heroes = () => /** @type {any[]} */ (game.actors?.contents ?? []).filter((a) => a.type === "pc" && a.isOwner).sort((a, b) => a.name.localeCompare(b.name, game.i18n?.lang));
@@ -81,18 +91,34 @@ async function itemsOf(packs, keep) {
   const own = /** @type {any[]} */ (game.items?.contents ?? []).filter((i) => i.visible && keep(i)).map((i) => ({ name: String(i.name), uuid: String(i.uuid) }));
   return [...lists.flat(), ...own].sort((a, b) => a.name.localeCompare(b.name, game.i18n?.lang));
 }
-const professions = () => itemsOf(/^world\.sots-.+-professions$/u, (i) => isOrigin(i) && i.system?.kind === "profession");
 const spheres = () => itemsOf(/^world\.sots-.+-equipment$/u, (i) => i.type === "equipment" && i.system?.categoryId === "sphere");
 
 /**
  * A pick list: nothing first, what the world has, and Custom last with a name of its own.
- * @param {{name: string, label: string, list: {name: string, uuid: string}[], uuid?: string, own?: string, rating?: number|null}} pick
+ * @param {{name: string, label: string, list: {name: string, uuid: string, group?: string}[], uuid?: string, own?: string, rating?: number|null}} pick group: the heading it stands under
  */
 function picks({ name, label, list, uuid = "", own = "", rating = null }) {
   // a table's value goes by its name, an item by its uuid
   const at = uuid || own;
-  const now = at && list.some((x) => x.uuid === at) ? at : own ? CUSTOM : OFF;
-  return { name, label, rating, own, options: [{ id: OFF, name: t("None") }, ...list.map((x) => ({ id: x.uuid, name: x.name })), { id: CUSTOM, name: t("Custom") }].map((o) => ({ ...o, on: o.id === now })) };
+  const typed = own ? CUSTOM : OFF;
+  const now = at && list.some((x) => x.uuid === at) ? at : typed;
+  const options = [{ id: OFF, name: t("None"), group: "" }, ...list.map((x) => ({ id: x.uuid, name: x.name, group: x.group ?? "" })), { id: CUSTOM, name: t("Custom"), group: "" }].map((o) => ({ ...o, on: o.id === now }));
+  return { name, label, rating, own, options, runs: runsOf(options) };
+}
+
+/**
+ * Options in runs, each under its own heading, as a select shows them.
+ * @template {{group: string}} T
+ * @param {T[]} options
+ */
+function runsOf(options) {
+  /** @type {{group: string, options: T[]}[]} */
+  const runs = [];
+  for (const o of options) {
+    if (runs.at(-1)?.group === o.group) runs.at(-1)?.options.push(o);
+    else runs.push({ group: o.group, options: [o] });
+  }
+  return runs;
 }
 
 /** A rules table's names to pick from. */
@@ -125,8 +151,13 @@ function lineShown(l, players) {
  * @param {any} hero
  */
 async function professionStep(hero) {
-  const origin = hero.items.find(isOrigin);
-  return { picks: [picks({ name: "profession", label: t("Pick.profession"), list: await professions(), uuid: String(origin?.getFlag(MODULE_ID, "source") ?? ""), own: String(origin?.name ?? "") || professionOf(hero) })] };
+  const origin = originOf(hero);
+  // an Ancestry stands in its place, picked in the step before
+  if (origin?.system.kind === "ancestry") return { note: t("InPlace", { name: String(origin.name) }), gives: givenBy(origin.system) };
+  const list = await originChoices("profession");
+  const source = String(origin?.getFlag(MODULE_ID, "source") ?? "");
+  const uuid = list.find((x) => x.stands === source)?.uuid ?? source;
+  return { picks: [picks({ name: "profession", label: t("Pick.profession"), list, uuid, own: String(origin?.name ?? "") || professionOf(hero) })], gives: origin ? givenBy(origin.system) : [] };
 }
 
 /**
@@ -139,7 +170,7 @@ function investigativeStep(hero, lines) {
   const tiers = buildOf(hero)?.tiers ?? [];
   const list = namesOf("languages");
   const row = (/** @type {string} */ id, own = "") => picks({ name: `language.${id}`, label: t("Pick.language"), list, own });
-  const known = read("languages", sheetOf(hero).languages).map((l) => ({ ...row(l.id, l.name), short: short[l.id] ?? "" }));
+  const known = read("languages", sheetOf(hero).languages).map((l) => ({ ...row(l.id, l.name), short: mayHold(short, l.id) ?? "" }));
   return { lines, fields: fieldsOf(hero, "investigative", lines), tiers: tiers.length ? tiers : null, after: [...known, ...(of !== null && have < of ? [row("new")] : [])] };
 }
 
@@ -166,15 +197,16 @@ function allegiancesStep(hero, lines) {
 async function sorceryStep(hero, lines) {
   const sheet = sheetOf(hero);
   const has = read("spheres", sheet.spheres);
-  if (!sorceryRanks(hero) && !has.length) return { note: t("NoCorruption") };
+  const ranks = sorceryRanks(hero);
+  if (!sphereRanks(hero) && !has.length) return { note: t("NoCorruption") };
   const list = await spheres();
   const row = (/** @type {any} */ s, /** @type {number} */ i) => picks({ name: `sphere.${s?.id ?? `new${i}`}`, label: t("Pick.sphere"), list, uuid: s?.uuid, own: s?.name });
   const sorcery = sorceryOf(hero);
   const picked = sorcery ? pickedTracks(sorcery) : [];
   const hurts = sorcery && { name: "hurts", label: t("Pick.hurts"), options: [{ id: OFF, name: t("None"), on: picked.length !== 1 }, ...TRACKS.map(({ key, name }) => ({ id: key, name, on: picked.length === 1 && picked[0] === key }))] };
-  const learned = picks({ name: "learned", label: t("Pick.learned"), list: namesOf("sorcerySources"), own: String(sheet.learned ?? "") });
+  const learned = ranks || sheet.learned ? [picks({ name: "learned", label: t("Pick.learned"), list: namesOf("sorcerySources"), own: String(sheet.learned ?? "") })] : [];
   const blank = Array.from({ length: Math.max(0, Number(countsOf(hero).spheres.of) - has.length) }, (_, i) => row(null, i));
-  return { lines, picks: [...(hurts ? [hurts] : []), learned, ...has.map(row), ...blank] };
+  return { lines, picks: [...(hurts && ranks ? [hurts] : []), ...learned, ...has.map(row), ...blank] };
 }
 
 /**
@@ -184,13 +216,13 @@ async function sorceryStep(hero, lines) {
 const INSIDE = { profession: professionStep, investigative: investigativeStep, allegiances: allegiancesStep, sorcery: sorceryStep };
 
 /** The walk's window. */
-export class HeroWalk extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(ApplicationV2))) {
+export class HeroWalk extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(ApplicationV2))), "editWalk") {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     id: ID,
     classes: ["sots-extras", "sots-frame", "sots-reference", "sots-walk"],
     window: { resizable: true, minimizable: true, title: `SOTS-EXTRAS.Reference.${WALK}.Title`, icon: "fa-solid fa-list-ol" },
     position: opensAt("slim"),
-    actions: { toStep: HeroWalk.#onStep, pickWho: HeroWalk.#onWho, startWay: HeroWalk.#onStart, openSheet: HeroWalk.#onSheet, resetStep: HeroWalk.#onReset, fillIn: HeroWalk.#onFill, endWalk: HeroWalk.#onEnd },
+    actions: { toStep: HeroWalk.#onStep, pickWho: HeroWalk.#onWho, startWay: HeroWalk.#onStart, openSheet: HeroWalk.#onSheet, resetStep: HeroWalk.#onReset, fillIn: HeroWalk.#onFill, endWalk: HeroWalk.#onEnd, design: HeroWalk.#onDesign, editWalk: HeroWalk.#onEdit, portrait: HeroWalk.#onPortrait },
   });
 
   static PARTS = partsOf("hero-walk", ["who", "nav", "steps", "missing", "end"], { steps: [""] });
@@ -211,6 +243,8 @@ export class HeroWalk extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
   #custom = "";
   /** @type {boolean} whether Done was pressed with steps still to finish */
   #warned = false;
+  /** @type {boolean} whether its pen is down: what a step picks from can be added to */
+  #editing = false;
   /** @type {boolean} until it closes */
   on = true;
 
@@ -220,6 +254,16 @@ export class HeroWalk extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
     // the hero whose sheet is open, or the only one there can be; else it asks first
     const mine = heroes();
     this.#follow(mine.find((a) => a.sheet?.rendered) ?? (mine.length === 1 && !mayMake() ? mine[0] : null));
+  }
+
+  /** Whether its pen is down, for the title bar. */
+  get editing() {
+    return this.#editing;
+  }
+
+  /** The pen is for whoever may design; it shows on the steps it does something for. */
+  get mayEdit() {
+    return mayDesign();
   }
 
   /** @returns {any} the hero walked, or null */
@@ -248,7 +292,7 @@ export class HeroWalk extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
 
   /** The steps that still lack something, by their place. One with more than the rules give is marked, and does not hold the hero back. */
   #missing() {
-    return this.#steps().map(({ stands }, i) => ({ n: i + 1, stands })).filter(({ stands }) => stands && (["empty", "left"].includes(stands.state) || (stands.state === "fill" && stands.fill.some((f) => Number(f.now) < Number(f.book))))).map((s) => s.n);
+    return this.#steps().map(({ stands }, i) => ({ n: i + 1, stands })).filter(({ stands }) => stands && (["empty", "left"].includes(stands.state) || (stands.state === "fill" && stands.fill.some((f) => f.now < Number(f.book))))).map((s) => s.n);
   }
 
   /** The first step not done, else the last. */
@@ -268,10 +312,20 @@ export class HeroWalk extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
     void this.render();
   }
 
+  /** The step under way; none before the first. */
+  #step() {
+    return this.#at ? this.#steps().at(this.#at - 1) : undefined;
+  }
+
+  /** Where the sheet has the boxes of the step under way. */
+  #box() {
+    return mayHold(BOXES, this.#step()?.check ?? "");
+  }
+
   /** Marks the step's boxes on the hero's open sheet, and takes the marks off the others. */
   mark() {
     for (const el of document.querySelectorAll(`.${HERE}`)) el.classList.remove(HERE);
-    const box = this.on && !this.minimized ? BOXES[String(this.#steps()[this.#at - 1]?.check ?? "")] : undefined;
+    const box = this.on && !this.minimized ? this.#box() : undefined;
     const sheet = this.hero?.sheet;
     if (box && sheet?.rendered) for (const el of sheet.element.querySelectorAll(box.at)) el.classList.add(HERE);
   }
@@ -283,7 +337,7 @@ export class HeroWalk extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
       this.mark();
       return;
     }
-    const box = BOXES[String(this.#steps()[this.#at - 1]?.check ?? "")];
+    const box = this.#box();
     if (box?.tab && sheet.element.querySelector(`[data-tab="${box.tab}"]`)) sheet.changeTab(box.tab, "primary");
     this.mark();
     sheet.element.querySelector(`.${HERE}`)?.scrollIntoView({ block: "nearest" });
@@ -298,27 +352,55 @@ export class HeroWalk extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
     if (!hero) return {};
     const lines = (stands?.lines ?? []).map((l) => lineShown(l, buildOf(hero)?.players ?? null));
     const inside = INSIDE[check];
-    if (inside) return await inside(hero, lines);
+    // what a step picks from can be added to while the pen is down
+    if (inside) return { ...(await inside(hero, lines)), design: check === "profession" && this.#editing && this.#designs() ? check : "" };
     const fields = fieldsOf(hero, check, lines);
+    if (check === "heroName") return { face: String(hero.img), fields };
     return FILLED.includes(check) ? { fields, fill: (stands?.fill ?? []).map((f) => ({ label: t(`Fixed.${f.key}`), now: f.now, book: f.book })) } : { lines, fields };
   }
 
   /** Where the book prints it: its page links go to that book. */
   get printed() {
-    return TABLES[WALK]?.page;
+    return mayHold(TABLES, WALK)?.page;
   }
 
   /** The heroes to make one of, before the first step: a new one, or one there is already. */
   #asks() {
     const rows = [...(mayMake() ? [{ id: NEW, name: t("New"), told: "" }] : []), ...heroes().map((a) => ({ id: String(a.id), name: String(a.name), told: toldOf(a) }))];
-    const on = rows.find((r) => r.id === this.#who) ?? rows.find((r) => r.id === game.user?.character?.id) ?? rows[0];
+    const on = rows.find((r) => r.id === this.#who) ?? rows.find((r) => r.id === game.user?.character?.id) ?? rows.at(0);
     this.#who = on?.id ?? "";
     return { rows: rows.map((r) => ({ ...r, on: r === on })), any: rows.length > 0, told: on?.told ?? "" };
   }
 
-  /** The ways to start a hero, the one picked open on what there is to start from. */
-  #zero() {
+  /** Whether the step under way picks from a list this user may add to. */
+  #designs() {
+    const step = this.#steps()[this.#at - 1]?.check;
+    const rule = this.#at ? /** @type {const} */ ("ownProfessions") : /** @type {const} */ ("ancestries");
+    return Boolean(this.hero && !this.#copied && (!this.#at || (step === "profession" && originOf(this.hero)?.system.kind !== "ancestry")) && optionOn(rule) && mayDesign());
+  }
+
+  /** Whether an Ancestry may be picked: once the hero is in play, by the GM alone. */
+  #picksAncestry() {
+    return optionOn("ancestries") && (!this.hero || Boolean(game.user?.isGM) || !advanced(this.hero));
+  }
+
+  /** The hero's Ancestry, and those there are to pick; Human alone while the optional rule is off. */
+  async #ancestry() {
     const { hero } = this;
+    const origin = hero && originOf(hero);
+    const now = origin?.system.kind === "ancestry" ? origin : null;
+    const list = await originChoices("ancestry");
+    const source = String(now?.getFlag(MODULE_ID, "source") ?? "");
+    // the hero keeps one that is not to be picked any more
+    const gone = now && !list.some((x) => x.uuid === source) ? [{ uuid: source || String(now.uuid), name: String(now.name), group: "" }] : [];
+    const options = [{ uuid: OFF, name: t("Human"), group: "" }, ...gone, ...list].map((x) => ({ id: x.uuid, name: x.name, group: x.group, on: now ? x.uuid === (source || String(now.uuid)) : x.uuid === OFF }));
+    return { runs: runsOf(options), locked: !this.#picksAncestry(), gives: now ? givenBy(now.system) : [], design: this.#editing && this.#designs() };
+  }
+
+  /** The step before the first: the hero's Ancestry, and the ways to start, the one picked open on what there is to start from. */
+  async #zero() {
+    const { hero } = this;
+    const at = this.#at;
     /** @type {Record<string, {id: string, name: string, told: string}[]>} */
     const from = hero ? {
       pregen: readyHeroes().filter((a) => a.id !== hero.id).map((a) => ({ id: String(a.id), name: String(a.name), told: toldOf(a) })),
@@ -328,9 +410,13 @@ export class HeroWalk extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
     const way = ways.includes(this.#way) ? this.#way : "on";
     const rows = (from[way] ?? []).map((r) => ({ ...r, on: r.id === this.#start }));
     return {
-      ways: [...ways, "on"].map((w) => ({ way: w, on: w === way, label: t(`Way.${w}`), hint: w === "on" ? "" : t(`WayHint.${w}`), list: w === "on" ? "" : t(`WayList.${w}`), rows: w === way ? rows : [] })),
+      here: at === 0,
+      done: at > 0 || Boolean(this.#copied),
+      copied: this.#copied && t("Copied", { name: this.#copied }),
+      ancestry: hero && at === 0 ? await this.#ancestry() : null,
+      ways: ["on", ...ways].map((w, i) => ({ way: w, quick: i === 1, on: w === way, label: t(`Way.${w}`), hint: t(`WayHint.${w}`), list: w === "on" ? "" : t(`WayList.${w}`), rows: w === way ? rows : [] })),
       none: !ways.length,
-      does: this.#at || way === "on" ? "" : t(`WayDoes.${way}`),
+      does: at || way === "on" ? "" : t(`WayDoes.${way}`),
       picked: rows.some((r) => r.on),
       told: rows.find((r) => r.on)?.told ?? "",
     };
@@ -345,7 +431,7 @@ export class HeroWalk extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
     const inside = /** @type {any} */ (at ? await this.#inside(steps[at - 1]) : {});
     // Custom still waiting for its name stays picked, whatever else redraws the walk
     for (const pick of [...(inside.picks ?? []), ...(inside.after ?? [])]) if (pick.name === this.#custom) for (const o of pick.options) o.on = o.id === CUSTOM;
-    const step = steps[at - 1];
+    const step = at ? steps.at(at - 1) : undefined;
     const last = at > 0 && at === steps.length;
     const missing = last ? this.#missing() : [];
     const check = String(step?.row.check ?? "");
@@ -355,12 +441,12 @@ export class HeroWalk extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
       empty: !steps.length,
       who,
       hero: Boolean(hero),
-      zero: { here: at === 0, copied: this.#copied && t("Copied", { name: this.#copied }), ...this.#zero() },
+      zero: await this.#zero(),
       done: Boolean(this.#copied),
       last,
       // Done names what is still to finish, until it is
       missing: this.#warned ? missing.map((n) => ({ n, step: steps[n - 1].row.step, text: steps[n - 1].row.text })) : [],
-      reset: hero && step && !last ? { some: (({ updates, gone }) => updates.length > 0 || gone.length > 0)(resetOf(hero, check)) } : null,
+      reset: hero && step && !last ? { some: Object.values(resetOf(hero, check)).some((x) => x.length > 0) } : null,
       steps: steps.map(({ row, under, stands }, i) => ({
         n: i + 1,
         step: row.step,
@@ -393,9 +479,9 @@ export class HeroWalk extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
     if (!sheet?.rendered || sheet.minimized) return {};
     const width = Number(this.position.width) || 0;
     const wide = sheet.element.offsetWidth;
-    const left = Math.min(sheet.position.left, Math.max(0, window.innerWidth - width - wide - 16));
+    const left = Math.min(sheet.position.left, Math.max(0, window.innerWidth - width - wide - 2 * GAP));
     if (left < sheet.position.left) sheet.setPosition({ left });
-    return { left: Math.min(left + wide + 8, window.innerWidth - width - 8), top: sheet.position.top };
+    return { left: Math.min(left + wide + GAP, window.innerWidth - width - GAP), top: sheet.position.top };
   }
 
   /** @override */
@@ -409,6 +495,8 @@ export class HeroWalk extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
   /** @override */
   async _onRender(/** @type {any} */ context, /** @type {any} */ options) {
     await super._onRender(context, options);
+    const pen = /** @type {HTMLElement|null} */ (this.element.querySelector("[data-action=editWalk]"));
+    if (pen) pen.hidden = !this.#designs();
     this.mark();
   }
 
@@ -486,10 +574,29 @@ export class HeroWalk extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
    */
   static async #onReset() {
     const { hero } = this;
-    const row = this.#steps()[this.#at - 1]?.row;
+    const row = this.#step()?.row;
     if (!hero || !row) return;
     this.#custom = "";
     await resetStep(hero, String(row.check ?? ""), t("DidReset", { name: String(hero.name), step: String(row.step).replace(/\.$/u, "") }));
+  }
+
+  /** @this {HeroWalk} */
+  static async #onPortrait() {
+    if (this.hero) await pickPortrait(this.hero);
+  }
+
+  /** @this {HeroWalk} */
+  static async #onEdit() {
+    this.#editing = !this.#editing;
+    await this.render();
+  }
+
+  /**
+   * The designer, on a new Ancestry or Profession: once it is saved it stands in the list.
+   * @this {HeroWalk}
+   */
+  static async #onDesign(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    await designNew(/** @type {"profession"|"ancestry"} */ (target.dataset.kind));
   }
 
   /**
@@ -505,7 +612,7 @@ export class HeroWalk extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
     }
     const from = game.actors?.get(this.#start);
     if (!from || !(await copyHero(hero, from))) return;
-    this.#copied = String(from.name);
+    this.#copied = from.name;
     await this.render();
   }
 
@@ -515,7 +622,7 @@ export class HeroWalk extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
    */
   static async #onFill() {
     const { hero } = this;
-    const step = this.#steps()[this.#at - 1];
+    const step = this.#step();
     if (!hero || !step?.stands) return;
     const levels = getTable("lifestyle");
     const homes = /** @type {Record<string, (n: number) => [string, unknown]>} */ ({
@@ -523,7 +630,7 @@ export class HeroWalk extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
       // no level at all is no Repute
       repute: (n) => [`flags.${MODULE_ID}.sheet.lifestyleLevel`, n ? levels.findIndex((l) => Number(l.repute) === n) + 1 : 0],
     });
-    await change(hero, Object.fromEntries(step.stands.fill.map((f) => homes[f.key]?.(Number(f.book)) ?? [`system.stats.${f.key}`, f.book])));
+    await change(hero, Object.fromEntries(step.stands.fill.map((f) => mayHold(homes, f.key)?.(Number(f.book)) ?? [`system.stats.${f.key}`, f.book])));
   }
 
   /**
@@ -532,13 +639,9 @@ export class HeroWalk extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
    */
   async #onChange(el) {
     const { hero } = this;
-    if (el.name === "who") {
-      this.#who = el.value;
-      await this.render();
-      return;
-    }
-    if (el.name === "way" || el.name === "start") {
-      if (el.name === "way") [this.#way, this.#start] = [el.value, ""];
+    if (["who", "way", "start"].includes(el.name)) {
+      if (el.name === "who") this.#who = el.value;
+      else if (el.name === "way") [this.#way, this.#start] = [el.value, ""];
       else this.#start = el.value;
       await this.render();
       return;
@@ -570,28 +673,31 @@ export class HeroWalk extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
       await hero.setFlag(MODULE_ID, "sheet", { learned: el.value.trim() });
       return;
     }
-    if (what === "profession") {
-      await this.#profession(field, el.value);
+    if (what === "profession" || what === "ancestry") {
+      await this.#origin(field, el.value);
       return;
     }
-    const list = /** @type {Record<string, "allegiances"|"spheres"|"languages">} */ ({ allegiance: "allegiances", sphere: "spheres", language: "languages" })[what];
+    const list = /** @type {Partial<Record<string, "allegiances"|"spheres"|"languages">>} */ ({ allegiance: "allegiances", sphere: "spheres", language: "languages" })[what];
     if (list) {
       await this.#line(list, id, field, el);
     }
   }
 
   /**
+   * An Ancestry or a Profession picked, typed, or taken off.
    * @param {string} field
    * @param {string} value
    */
-  async #profession(field, value) {
+  async #origin(field, value) {
     const { hero } = this;
     const def = field === "pick" && value ? /** @type {any} */ (await foundry.utils.fromUuid(value)) : null;
     if (def) {
-      await giveOrigin(hero, def);
+      await giveOrigin(hero, def, { fresh: !advanced(hero) });
       return;
     }
-    await hero.items.find(isOrigin)?.delete();
+    const origin = originOf(hero);
+    if (origin) await takeOrigin(hero, [origin], !advanced(hero));
+    await hero.setFlag(MODULE_ID, "sheet", { origin: "profession" });
     if (occupation(hero) || value) await typeProfession(hero, value);
   }
 
@@ -605,14 +711,16 @@ export class HeroWalk extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
   async #line(list, id, field, el) {
     const { hero } = this;
     const doc = field === "pick" && el.value && list !== "languages" ? /** @type {any} */ (await foundry.utils.fromUuid(el.value)) : null;
-    const entry = field === "own" || (list === "languages" && el.value) ? { name: el.value.trim(), uuid: "" } : doc ? { name: String(doc.name), uuid: String(doc.uuid), ...(list === "spheres" ? { health: Boolean(doc.system.fields?.health), morale: Boolean(doc.system.fields?.morale) } : {}) } : null;
+    const linked = doc && { name: String(doc.name), uuid: String(doc.uuid), ...(list === "spheres" ? { health: Boolean(doc.system.fields?.health), morale: Boolean(doc.system.fields?.morale) } : {}) };
+    const entry = field === "own" || (list === "languages" && el.value) ? { name: el.value.trim(), uuid: "" } : linked;
     const rating = whole(el.value);
     await inTurn(hero, () => {
       const now = sheetOf(hero)[list];
       const has = read(list, now).find((e) => e.id === id);
       if (!has) return entry?.name ? hero.setFlag(MODULE_ID, "sheet", { [list]: add(list, now, foundry.utils.randomID(), { ...entry, ...(list === "allegiances" ? { side: id.endsWith("against") ? "against" : "for", rating: 1, pool: 1 } : {}) }) }) : undefined;
       // the points go with the rank: a new hero has spent none
-      const next = field === "rating" ? update(list, now, id, { rating, pool: Math.max(0, has.pool + rating - has.rating) }) : entry?.name ? update(list, now, id, entry) : remove(list, now, id);
+      const said = field === "rating" ? { rating, pool: Math.max(0, has.pool + rating - has.rating) } : entry;
+      const next = field === "rating" || entry?.name ? update(list, now, id, said) : remove(list, now, id);
       return hero.setFlag(MODULE_ID, "sheet", { [list]: next });
     });
   }
@@ -633,7 +741,11 @@ export function registerHeroWalk() {
   }
   for (const hook of ["createItem", "updateItem", "deleteItem"]) {
     Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ item) => {
-      if (item.parent?.id === walk()?.hero?.id && item.parent && walk()?.on) void walk()?.render();
+      // the hero's own, or an origin to pick
+      if (walk()?.on && (item.parent ? item.parent.id === walk()?.hero?.id : isOrigin(item))) void walk()?.render();
     });
   }
+  Hooks.on(/** @type {any} */ (OPTION_HOOK), () => {
+    if (walk()?.on) void walk()?.render();
+  });
 }

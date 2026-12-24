@@ -25,10 +25,22 @@ const imports = (/** @type {Page} */ gm) => gm.evaluate(async ([id]) => {
   /** @type {{group: string, uuid: string, name: string}[]} */
   const out = [];
   const add = (/** @type {string} */ group, /** @type {any} */ d) => out.push({ group, uuid: d.uuid, name: d.name });
+  const groupOf = (/** @type {any} */ d) => {
+    if (d.documentName === "JournalEntry") return "allegiance";
+    if (d.type === "equipment") return `gear: ${d.system.categoryId}`;
+    if (d.type === "npc") return "foe";
+    if (d.type === `${id}.clue`) return "plot hook";
+    if (d.type === "investigativeAbility") return "own ability";
+    return d.type === `${id}.origin` ? "origin" : `item: ${d.system.kind}`;
+  };
+  const pageKind = (/** @type {any} */ j, /** @type {any} */ p) => {
+    if (p.type === "image") return "chapter picture";
+    return j.getFlag(id, "abilities") ? "ability page" : "chapter page";
+  };
   for (const p of g.packs.filter((/** @type {any} */ x) => x.metadata.packageType === "world")) {
-    for (const d of await p.getDocuments()) add(d.documentName === "JournalEntry" ? "allegiance" : d.type === "equipment" ? `gear: ${d.system.categoryId}` : d.type === "npc" ? "foe" : d.type === `${id}.clue` ? "plot hook" : d.type === "investigativeAbility" ? "own ability" : d.type === `${id}.origin` ? "origin" : `item: ${d.system.kind}`, d);
+    for (const d of await p.getDocuments()) add(groupOf(d), d);
   }
-  for (const j of g.journal.filter((/** @type {any} */ x) => x.getFlag(id, "import") && !x.getFlag(id, "adventure"))) for (const p of j.pages) add(p.type === "image" ? "chapter picture" : j.getFlag(id, "abilities") ? "ability page" : "chapter page", p);
+  for (const j of g.journal.filter((/** @type {any} */ x) => x.getFlag(id, "import") && !x.getFlag(id, "adventure"))) for (const p of j.pages) add(pageKind(j, p), p);
   for (const a of g.actors.filter((/** @type {any} */ x) => x.type === "npc" && x.getFlag(id, "import"))) add("foe", a);
   for (const i of g.items.filter((/** @type {any} */ x) => x.type === `${id}.ability` && x.system.kind === "special" && x.getFlag(id, "import"))) add("item: special", i);
   return out;
@@ -454,22 +466,15 @@ test("foes and people", async ({ gm }) => {
         if (more.length) {
           const sheet = await open(id);
           if (i.name !== mine.name) await type(sheet.locator("[name=name]"), i.name);
-          if (attack) {
-            await toPageOf(sheet.locator('multi-select[name="system.tracks"]'));
-            for (const track of mine.system.tracks) {
-              if (!i.system.tracks.includes(track)) {
-                await sheet.locator(`multi-select[name="system.tracks"] [data-key=${track}] .remove`).click();
-                await expect.poll(async () => (await look(gm, id)).system.tracks).not.toContain(track);
-              }
-            }
+          const tracks = attack ? { off: mine.system.tracks.filter((/** @type {string} */ x) => !i.system.tracks.includes(x)), on: i.system.tracks.filter((/** @type {string} */ x) => !mine.system.tracks.includes(x)) } : { off: [], on: [] };
+          if (attack) await toPageOf(sheet.locator('multi-select[name="system.tracks"]'));
+          for (const track of tracks.off) {
+            await sheet.locator(`multi-select[name="system.tracks"] [data-key=${track}] .remove`).click();
+            await expect.poll(async () => (await look(gm, id)).system.tracks).not.toContain(track);
           }
-          if (attack) {
-            for (const track of i.system.tracks) {
-              if (!mine.system.tracks.includes(track)) {
-                await sheet.locator('multi-select[name="system.tracks"] select').selectOption(track);
-                await expect.poll(async () => (await look(gm, id)).system.tracks).toContain(track);
-              }
-            }
+          for (const track of tracks.on) {
+            await sheet.locator('multi-select[name="system.tracks"] select').selectOption(track);
+            await expect.poll(async () => (await look(gm, id)).system.tracks).toContain(track);
           }
           if (attack) await type(sheet.locator("[name='system.dodgeable']"), i.system.dodgeable);
           else await typeSpecial(sheet, i.system, type);

@@ -33,14 +33,14 @@ export const FLAG = "wards";
 /** The effect a point of Prophecy puts on: the Talent, for a scene. */
 const FLASHBACK = "flashback";
 
-/** @typedef {{by: string, left: number, who: string[]}} Ward by: the name of who wove it; who: the combatants it covers */
+/** @typedef {{by: string, left: number, who?: string[]}} Ward by: the name of who wove it; who: the combatants it covers */
 /** @typedef {{points: number, uses: number, band: number, most: number}} Weave what so many points give: the farthest band, 0 for any, and the most people, 0 for everyone */
 
 /** @returns {Weave[]} */
 const weaves = () =>
   int(rulesValues().wardDivisor) > 1 ? getTable("wards").map((r, i) => ({ points: i + 1, uses: int(r.uses), band: int(r.band), most: int(r.most) })).filter((w) => w.uses > 0) : [];
 
-/** @returns {Record<string, Ward>} */
+/** @returns {Partial<Record<string, Ward>>} */
 const kept = (/** @type {any} */ combat) => combat?.getFlag(MODULE_ID, FLAG) ?? {};
 
 /**
@@ -61,8 +61,7 @@ export function wardOver(actor) {
  */
 export const wardsOf = (combat, c) =>
   Object.entries(kept(combat))
-    .filter(([, w]) => int(w?.left) > 0 && w.who?.includes(c.id))
-    .map(([id, w]) => ({ id, ...w }));
+    .flatMap(([id, w]) => (w && int(w.left) > 0 && w.who?.includes(c.id) ? [{ id, ...w }] : []));
 
 /** Whether a hero has the Flashback Talent: by rank, or for a scene. */
 export const hasFlashback = (/** @type {any} */ actor) => {
@@ -152,7 +151,7 @@ function reach(element) {
   const points = /** @type {HTMLSelectElement|null} */ (element.querySelector("[name=points]"));
   const boxes = /** @type {HTMLInputElement[]} */ ([...element.querySelectorAll("[name=who]")]);
   const fit = (/** @type {HTMLInputElement|null} */ last, /** @type {boolean} */ fresh) => {
-    const { band, most } = points?.selectedOptions[0]?.dataset ?? {};
+    const { band, most } = points?.selectedOptions.item(0)?.dataset ?? {};
     for (const box of boxes) {
       box.disabled = int(band) > 0 && int(box.dataset.at) > int(band);
       if (fresh) box.checked = Boolean(box.dataset.ours);

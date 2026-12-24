@@ -3,7 +3,7 @@
  * empty element marked `data-application-part` where each of its other parts
  * goes. Foundry draws every part on a render; the ones that came out as they
  * already stand are left alone in the page, with their focus, their scroll
- * and whatever is half typed in them. Parts with no frame, one to a tab, stand side by side.
+ * and whatever is half typed in them. A window whose parts stand side by side, one to a tab, says so in `FRAMED`.
  */
 import { MODULE_ID } from "./pack.mjs";
 
@@ -21,6 +21,13 @@ function agree(fresh, live) {
   const own = (/** @type {HTMLElement} */ root) => /** @type {HTMLInputElement[]} */ ([...root.querySelectorAll(CONTROLS)].filter((el) => el.closest("[data-application-part]") === root));
   const [a, b] = [own(fresh), own(live)];
   return a.length === b.length && a.every((el, i) => b[i].matches(":focus") || (el.type === "checkbox" || el.type === "radio" ? el.checked === b[i].checked : el.value === b[i].value));
+}
+
+/** Gives an element these attributes, and no other it was drawn with. */
+function setAttributes(/** @type {HTMLElement} */ el, /** @type {[string, string][]} */ was, /** @type {[string, string][]} */ now) {
+  const names = new Set(now.map(([name]) => name));
+  for (const [name] of was) if (!names.has(name)) el.removeAttribute(name);
+  for (const [name, value] of now) el.setAttribute(name, value);
 }
 
 /**
@@ -49,6 +56,9 @@ export function showPages(/** @type {any} */ { element, tabGroups }) {
  */
 export const RedrawsParts = (Base) =>
   class extends Base {
+    /** Whether the first part holds the places of the others, none of them at times; else the parts stand side by side. */
+    static FRAMED = true;
+
     /** @type {WeakMap<HTMLElement, Drawn>} what each part in the page was drawn as, before anything else touched it */
     #drawn = new WeakMap();
 
@@ -73,10 +83,9 @@ export const RedrawsParts = (Base) =>
       const parts = /** @type {any} */ (this.constructor).PARTS;
       const first = Object.keys(parts)[0];
       const find = (/** @type {HTMLElement} */ root, /** @type {string} */ id) => /** @type {HTMLElement | null} */ (root.querySelector(`[data-application-part="${id}"]`));
-      /** @type {Record<string, HTMLElement>} */
+      /** @type {Partial<Record<string, HTMLElement>>} */
       const next = {};
-      // a first part with no places in it is no frame: the parts stand side by side
-      const framed = !result[first] || Boolean(result[first].querySelector("[data-application-part]"));
+      const framed = /** @type {any} */ (this.constructor).FRAMED;
       for (const [id, fresh] of Object.entries(result)) {
         const now = { inner: `${fresh.localName} ${this.isEditable} ${fresh.innerHTML}`, attributes: [...fresh.attributes].map((a) => /** @type {[string, string]} */ ([a.name, a.value])) };
         const live = find(content, id);
@@ -87,8 +96,7 @@ export const RedrawsParts = (Base) =>
         if (live && was?.inner === now.inner && (!framed || id === first || !next[first]) && agree(fresh, live)) {
           // its own element may have changed, as a drawer folding does: that needs no redraw
           if (JSON.stringify(was.attributes) !== JSON.stringify(now.attributes)) {
-            for (const [name] of was.attributes) if (!fresh.hasAttribute(name)) live.removeAttribute(name);
-            for (const [name, value] of now.attributes) live.setAttribute(name, value);
+            setAttributes(live, was.attributes, now.attributes);
             this.#drawn.set(live, now);
           }
           continue;

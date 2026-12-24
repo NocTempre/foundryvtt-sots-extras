@@ -41,7 +41,7 @@ const held = (/** @type {Page} */ gm) =>
 /** How many documents of each kind one has that the other has not. */
 function added(/** @type {Held} */ before, /** @type {Held} */ after) {
   const n = /** @type {Record<string, number>} */ ({});
-  for (const [id, d] of Object.entries(after.docs)) if (!before.docs[id]) n[d.kind] = (n[d.kind] ?? 0) + 1;
+  for (const [id, d] of Object.entries(after.docs)) if (!(id in before.docs)) n[d.kind] = (n[d.kind] ?? 0) + 1;
   return n;
 }
 
@@ -82,9 +82,9 @@ test("the core book taken out leaves the world as Losing Face alone had it", asy
 
     const after = await held(gm);
     await test.step("every document is Losing Face's, as it was", () => {
-      expect(Object.values(after.docs).filter((d, i) => !alone.docs[Object.keys(after.docs)[i] ?? ""]).map((d) => `${d.kind}: ${d.name}`), "left over from the core book").toEqual([]);
-      expect(Object.entries(alone.docs).filter(([id]) => !after.docs[id]).map(([, d]) => `${d.kind}: ${d.name}`), "lost from Losing Face").toEqual([]);
-      expect(Object.entries(alone.docs).filter(([id, d]) => after.docs[id] && after.docs[id].data !== d.data).map(([, d]) => `${d.kind}: ${d.name}`), "changed in Losing Face").toEqual([]);
+      expect(Object.values(after.docs).filter((d, i) => !((Object.keys(after.docs)[i] ?? "") in alone.docs)).map((d) => `${d.kind}: ${d.name}`), "left over from the core book").toEqual([]);
+      expect(Object.entries(alone.docs).filter(([id]) => !(id in after.docs)).map(([, d]) => `${d.kind}: ${d.name}`), "lost from Losing Face").toEqual([]);
+      expect(Object.entries(alone.docs).filter(([id, d]) => id in after.docs && after.docs[id].data !== d.data).map(([, d]) => `${d.kind}: ${d.name}`), "changed in Losing Face").toEqual([]);
       expect(after.packs).toEqual(alone.packs);
       expect(after.shelf).toEqual(alone.shelf);
       expect(after.readings).toEqual(alone.readings);

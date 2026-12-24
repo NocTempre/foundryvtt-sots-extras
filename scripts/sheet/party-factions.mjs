@@ -7,7 +7,7 @@
  */
 import { adventureFactions, setAdventureFactions } from "../adventure/factions.mjs";
 import { titleScene } from "../adventure/title.mjs";
-import { running } from "../dashboard/dashboard.mjs";
+import { running } from "../dashboard/table-record.mjs";
 import { allegianceKey } from "../importer/allegiance.mjs";
 import { CUSTOM } from "../pick-math.mjs";
 import { paletteColor } from "../rules/table-store.mjs";

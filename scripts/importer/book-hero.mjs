@@ -119,7 +119,7 @@ function ancestryField(actor, { name: people, rating }, kin) {
   const isIt = (/** @type {any} */ i) => i.type === "investigativeAbility" && i.flags?.[MODULE_ID]?.imported === "ancestry";
   const have = actor.items.find((/** @type {any} */ i) => isIt(i.toObject()));
   /** @type {import("./makers.mjs").Make} */
-  const make = ["items", [{ ...(kin ? /** @type {any} */ (game.items)?.fromCompendium(kin.ability) : {}), type: "investigativeAbility", name, system: { categoryId: game.i18n?.localize("SOTS-EXTRAS.Sheet.Ancestry"), rating, pool: rating, min: 0, max: CIRCLES.investigative, ...(kin ? { notes: kin.ability.system.notes } : {}) }, flags: { [MODULE_ID]: { imported: "ancestry" } } }]];
+  const make = ["items", [{ ...(kin ? /** @type {any} */ (game.items)?.fromCompendium(kin.ability) : {}), type: "investigativeAbility", name, system: { categoryId: game.i18n?.localize("SOTS-EXTRAS.Sheet.Ancestry"), rating, pool: rating, min: 0, max: CIRCLES.investigative, ...(kin ? { notes: kin.ability.system.notes } : {}) }, flags: { [MODULE_ID]: { imported: "ancestry", ...(kin ? { source: kin.ability.uuid } : {}) } } }]];
   return { key: "ancestry", label: name, book: rating, firm: true, read: (s) => s.items.find(isIt)?.system.rating ?? "", ...(have ? { items: [{ "_id": have.id, "system.rating": rating }] } : { make }) };
 }
 

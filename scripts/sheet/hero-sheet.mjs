@@ -56,12 +56,13 @@ import { onRules } from "../rules/table-store.mjs";
 import { spendAdvance } from "./advance.mjs";
 import { LIFE_ACTIONS, listenLife } from "./lifestyle.mjs";
 import { reload } from "../rules/loading.mjs";
-import { isOrigin } from "./origin.mjs";
+import { takeOrigin } from "./origin.mjs";
 import { takeToken } from "../rules/refresh.mjs";
 import { weaponOf } from "./ability-item.mjs";
 import { giveTableBlanks, groupOf } from "./ability-groups.mjs";
 import { onPortrait } from "./art-picker.mjs";
 import { takeClue } from "../adventure/found.mjs";
+import { closestTo } from "../find.mjs";
 import { holdForm } from "./lock.mjs";
 import { WithPen } from "../frame.mjs";
 import { boardHead } from "./board-parts.mjs";
@@ -370,7 +371,7 @@ export class HeroSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplic
     if (next === pool) return;
     await item.system.setPool(next);
     // a line in chat for the table: what was spent, or what the pool is back to
-    const line = next < pool ? t("Pip.Spent", { name: String(this.document.name), n: pool - next, ability: String(item.name) }) : t("Pip.Back", { name: String(this.document.name), n: next, ability: String(item.name) });
+    const line = next < pool ? t("Pip.Spent", { name: this.document.name, n: pool - next, ability: item.name }) : t("Pip.Back", { name: this.document.name, n: next, ability: item.name });
     await postCard(/** @type {any} */ (this.document), `<p>${esc(line)}</p>`, { kind: "pip" });
   }
 
@@ -429,7 +430,7 @@ export class HeroSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplic
       return;
     }
     if (use !== "announce") return;
-    await postCard(/** @type {any} */ (this.document), `<p>${esc(t("Talent.Used", { name: String(this.document.name), talent: String(target.dataset.talent), ability: String(item.name) }))}</p>`, { kind: "special" });
+    await postCard(/** @type {any} */ (this.document), `<p>${esc(t("Talent.Used", { name: this.document.name, talent: String(target.dataset.talent), ability: item.name }))}</p>`, { kind: "special" });
   }
 
   /** @this {HeroSheet} */
@@ -660,7 +661,7 @@ export class HeroSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplic
    */
   async _onDragStart(event) {
     const handle = /** @type {HTMLElement} */ (event.currentTarget);
-    const id = handle?.classList?.contains("sots-handle") ? handle.closest("[data-item-id]")?.getAttribute("data-item-id") : null;
+    const id = handle.classList.contains("sots-handle") ? handle.closest("[data-item-id]")?.getAttribute("data-item-id") : null;
     const item = id ? /** @type {any} */ (this.document).items.get(id) : null;
     if (!item) {
       await super._onDragStart(event);
@@ -768,8 +769,8 @@ export class HeroSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplic
   }
 
   /** @this {HeroSheet} */
-  static async #onOpenOrigin() {
-    await /** @type {any} */ (this.document).items.find(isOrigin)?.sheet?.render(true);
+  static async #onOpenOrigin(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    await /** @type {any} */ (this.document).items.get(target.closest("[data-origin]")?.getAttribute("data-origin") ?? "")?.sheet?.render(true);
   }
 
   /** The hero's true name is called on, once an adventure. */
@@ -780,8 +781,9 @@ export class HeroSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplic
 
   /** Takes the origin item off; the typed Profession or Ancestry line stays. */
   /** @this {HeroSheet} */
-  static async #onRemoveOrigin() {
-    await /** @type {any} */ (this.document).items.find(isOrigin)?.delete();
+  static async #onRemoveOrigin(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
+    const item = /** @type {any} */ (this.document).items.get(target.closest("[data-origin]")?.getAttribute("data-origin") ?? "");
+    if (item) await takeOrigin(this.document, [item]);
   }
 
   /** @this {HeroSheet} */
@@ -975,7 +977,7 @@ export class HeroSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplic
       await inPlay;
       return undefined;
     }
-    return await (el?.dataset?.list ? typed(this, el) : super._onChangeForm(formConfig, event));
+    return await (el.dataset.list ? typed(this, el) : super._onChangeForm(formConfig, event));
   }
 
   /**
@@ -1033,13 +1035,13 @@ export class HeroSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplic
     if (!options.isFirstRender) return;
     listenLife(this);
     this.element.addEventListener("click", (event) => {
-      const button = /** @type {HTMLElement|null} */ (/** @type {HTMLElement} */ (event.target)?.closest?.(TYPED) ?? null);
+      const button = closestTo(event.target, TYPED);
       if (button && this.editing === "character") this.#willType(button);
     }, { capture: true });
     // Enter on a list's line keeps it and gives the next one
     this.element.addEventListener("keydown", (event) => {
       const input = /** @type {HTMLInputElement} */ (event.target);
-      if (event.key !== "Enter" || event.isComposing || !input.matches?.("[data-entry] input[type=text], [data-gear] input[type=text]")) return;
+      if (event.key !== "Enter" || event.isComposing || !input.matches("[data-entry] input[type=text], [data-gear] input[type=text]")) return;
       const button = /** @type {HTMLElement|null} */ (input.closest(".sots-list")?.querySelector(TYPED) ?? null);
       if (!button || this.editing !== "character") return;
       event.preventDefault();
@@ -1049,14 +1051,14 @@ export class HeroSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplic
     });
     // a list row's grip drags the entry within its list
     this.element.addEventListener("dragstart", (event) => {
-      const handle = /** @type {HTMLElement} */ (event.target)?.closest?.(".sots-entry-handle");
+      const handle = closestTo(event.target, ".sots-entry-handle");
       const row = handle?.closest("[data-entry]");
       const list = row?.closest("[data-list-name]")?.getAttribute("data-list-name");
       if (!row || !list || !event.dataTransfer) return;
       event.dataTransfer.setData("text/plain", JSON.stringify({ type: ENTRY_DRAG, list, id: row.getAttribute("data-entry"), actor: this.document.uuid }));
     });
     this.element.addEventListener("contextmenu", (event) => {
-      const target = /** @type {HTMLElement} */ (event.target)?.closest?.("[data-action=pip], [data-action=track], [data-action=allegiance], [data-action=owed], [data-action=use]");
+      const target = closestTo(event.target, "[data-action=pip], [data-action=track], [data-action=allegiance], [data-action=owed], [data-action=use]");
       if (!(target instanceof HTMLElement) || /** @type {HTMLButtonElement} */ (target).disabled) return;
       event.preventDefault();
       const handler = { pip: HeroSheet.#onPip, track: HeroSheet.#onTrack, allegiance: HeroSheet.#onAllegiance, owed: HeroSheet.#onOwed, use: HeroSheet.#onUse }[String(target.dataset.action)];

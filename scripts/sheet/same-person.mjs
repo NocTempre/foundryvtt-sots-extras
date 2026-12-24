@@ -17,7 +17,7 @@ const KINDS = ["now", "younger", "older", "ghost", "body", "form"];
 const t = words("Same");
 const selfOf = (/** @type {any} */ actor) => /** @type {{id?: string, as?: string}} */ (actor?.getFlag(MODULE_ID, SELF) ?? {});
 const kindOf = (/** @type {any} */ actor) => {
-  const as = String(selfOf(actor).as ?? "");
+  const as = (selfOf(actor).as ?? "");
   return KINDS.includes(as) ? as : "now";
 };
 
@@ -90,7 +90,7 @@ async function linkSame(actor) {
     },
   });
   if (!got) return;
-  const kinds = Object.fromEntries(Object.entries(got).filter(([k]) => k.startsWith("as.")).map(([k, as]) => [k.slice(3), String(as)]));
+  const kinds = Object.fromEntries(Object.entries(got).filter(([k]) => k.startsWith("as.")).map(([k, as]) => [k.slice("as.".length), String(as)]));
   if (!got.copy) {
     await keep(actor, kinds);
     return;

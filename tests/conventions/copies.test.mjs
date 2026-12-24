@@ -4,6 +4,9 @@ import assert from "node:assert/strict";
 import ts from "typescript";
 import { filesIn } from "./source.mjs";
 
+/** Whether a set of flags holds one of them. */
+const has = (/** @type {number} */ flags, /** @type {number} */ one) => Math.floor(flags / one) % 2 === 1;
+
 /** Fewer words and signs than this is a phrase, not a function worth a home of its own. */
 const SHORT = 10;
 
@@ -16,7 +19,7 @@ const isOurs = (/** @type {ts.Node} */ node) => ts.isFunctionDeclaration(node) |
 function meaningOf(name) {
   const shorthand = ts.isShorthandPropertyAssignment(name.parent) ? checker.getShorthandAssignmentValueSymbol(name.parent) : undefined;
   const found = shorthand ?? checker.getSymbolAtLocation(name);
-  return found && found.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(found) : found;
+  return found && has(found.flags, ts.SymbolFlags.Alias) ? checker.getAliasedSymbol(found) : found;
 }
 
 /**
@@ -52,8 +55,12 @@ function reading(root, within = []) {
       void words.push(String(own.get(symbol)));
       return;
     }
+    const whichValue = () => {
+      if (ts.isVariableDeclaration(from) && has(from.parent.flags, ts.NodeFlags.Const)) return from.initializer;
+      return ts.isFunctionDeclaration(from) ? from : undefined;
+    };
     // a constant that is only a value, or a function, is what it says; anything else is the one thing of its file
-    const value = ts.isVariableDeclaration(from) && from.parent.flags & ts.NodeFlags.Const ? from.initializer : ts.isFunctionDeclaration(from) ? from : undefined;
+    const value = whichValue();
     const isPlain = value && (ts.isStringLiteral(value) || ts.isNumericLiteral(value) || isOurs(value) || (ts.isCallExpression(value) && value.expression.getText() === "words"));
     if (isPlain && from.getSourceFile() === root.getSourceFile() && within.length < 2 && value !== root) words.push("(", ...reading(value, [...within, value]), ")");
     else words.push(`${from.getSourceFile().fileName}:${from.pos}`);

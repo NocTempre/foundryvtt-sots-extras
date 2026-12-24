@@ -23,7 +23,7 @@ import { wholeRow } from "../rules/does-math.mjs";
  * @returns {Special}
  */
 export function specialAt(row, read) {
-  const { fields } = row;
+  const fields = /** @type {Partial<Record<string, Op>>} */ (row.fields);
   const line = (/** @type {Op|undefined} */ op) => String((op && read(op)) ?? "").replace(/-\n/gu, "-").replace(/\s+/gu, " ").trim();
   return {
     page: row.page,

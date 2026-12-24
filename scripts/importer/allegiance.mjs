@@ -11,5 +11,5 @@
  */
 export function allegianceKey(name) {
   const plain = name.toLowerCase().replace(/[\u2018\u2019]/gu, "'").replace(/\s+/gu, " ").trim();
-  return (plain.startsWith("the ") ? plain.slice(4) : plain).replace(/s$/u, "");
+  return ((plain.startsWith("the ") ? plain.slice("the ".length) : plain)).replace(/s$/u, "");
 }

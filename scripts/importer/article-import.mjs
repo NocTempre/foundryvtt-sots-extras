@@ -4,6 +4,7 @@
  * the site and the entry's key so a second import updates them in place. The
  * importer's window (importer.mjs) shows the lists made here.
  */
+import { CATEGORIES } from "../gumshoe/categories.mjs";
 import { abilityName } from "../adventure/clue.mjs";
 import { newTitle } from "../adventure/title.mjs";
 import { CIRCLES, roleFrom } from "../sheet/layout.mjs";
@@ -274,13 +275,13 @@ async function putAncestries(source, list, keeper) {
   for (const a of list) {
     const own = await stampedItem(source, KIN.ability, a.key);
     const people = a.faction.length ? await allegianceUuid(source, a.name) : "";
-    rows.push({ key: a.key, name: a.name, type: ORIGIN, page: 0, system: { kind: "ancestry", abilities: [...(own ? [own.uuid] : []), ...a.abilities], forbidden: a.forbidden, factions: people ? [people] : [], note: a.note } });
+    rows.push({ key: a.key, name: a.name, type: ORIGIN, page: 0, system: { kind: "ancestry", abilities: [...(own ? [own.uuid] : []), ...a.abilities], forbidden: a.forbidden, factions: people ? [people] : [], stands: a.stands, pieces: a.pieces, note: a.note } });
   }
   return [abilities, ...factions, await putItems({ reg: source, keeper }, { id: KIN.origin, label: t("Web.AncestriesPack", { site: label }), alone: "ancestries", ownership: {} }, rows)];
 }
 
 /** The kinds the other entries are stamped with. */
-const EXTRA = { profession: "profession", ability: "houseAbility", talent: "houseTalent" };
+const EXTRA = { profession: "profession", ability: "houseAbility", talent: "houseTalent", sphere: "sphere", name: "houseName" };
 
 /**
  * Professions, abilities and Talents as a table keeps them: the abilities
@@ -298,10 +299,16 @@ async function putExtras(source, list, keeper) {
   if (abilities.length) results.push(await putItems(job, { id: EXTRA.ability, label: t("Web.OwnAbilities") }, abilities));
   const talents = of("talent").map((x) => ({ key: x.key, name: x.name, type: ABILITY_ITEM, page: 0, system: { kind: "talent", note: x.text } }));
   if (talents.length) results.push(await putItems(job, { id: EXTRA.talent, label: t("Web.Talents") }, talents));
+  const spheres = of("sphere").map((x) => ({ key: x.key, name: x.name, type: "equipment", page: 0, system: { categoryId: "sphere", fields: {}, notes: paragraph(x.text) } }));
+  if (spheres.length) results.push(await putItems(job, { id: EXTRA.sphere, label: CATEGORIES.sphere.name }, spheres));
+  const names = of("name").map((x) => ({ key: x.key, name: x.name, type: ABILITY_ITEM, page: 0, system: { kind: "talent", ability: x.abilities[0], note: x.text } }));
+  if (names.length) results.push(await putItems(job, { id: EXTRA.name, label: t("Web.Names") }, names));
   const rows = [];
   for (const x of of("profession")) {
     const own = await Promise.all(x.own.map((key) => stampedItem(source, EXTRA.ability, key)));
-    rows.push({ key: x.key, name: x.name, type: ORIGIN, page: 0, system: { kind: "profession", abilities: [...own.filter(Boolean).map((i) => i.uuid), ...x.abilities], note: x.text } });
+    // an ability the article brings itself goes by its item, a printed one by its key
+    const linked = (/** @type {string} */ key) => own[x.own.indexOf(key)]?.uuid ?? key;
+    rows.push({ key: x.key, name: x.name, type: ORIGIN, page: 0, system: { kind: "profession", abilities: [...own.filter(Boolean).map((i) => i.uuid), ...x.abilities], social: x.social, pieces: x.pieces.map((piece) => ({ ...piece, abilities: piece.abilities.map(linked) })), note: x.text } });
   }
   if (rows.length) results.push(await putItems(job, { id: EXTRA.profession, label: t("ProfessionsPack", { book: source.book.label }), alone: "professions", ownership: {} }, rows));
   return results;

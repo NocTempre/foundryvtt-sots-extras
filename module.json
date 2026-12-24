@@ -71,6 +71,8 @@
     "styles/party.css",
     "styles/sanctum.css",
     "styles/take-out.css",
+    "styles/options.css",
+    "styles/design.css",
     "styles/lifestyle.css",
     "styles/item-ranks.css",
     "styles/style.css",
@@ -111,6 +113,16 @@
       "lang": "en",
       "name": "English",
       "path": "lang/en/rules.json"
+    },
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en/options.json"
+    },
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en/design.json"
     },
     {
       "lang": "en",
@@ -219,6 +231,17 @@
         "PLAYER": "OBSERVER",
         "ASSISTANT": "OWNER"
       }
+    },
+    {
+      "name": "sheet-professions",
+      "label": "Character sheet Professions",
+      "path": "packs/sheet-professions",
+      "type": "Item",
+      "system": "investigator",
+      "ownership": {
+        "PLAYER": "OBSERVER",
+        "ASSISTANT": "OWNER"
+      }
     }
   ],
   "packFolders": [
@@ -226,7 +249,8 @@
       "name": "Swords of the Serpentine",
       "sorting": "a",
       "packs": [
-        "sheet-abilities"
+        "sheet-abilities",
+        "sheet-professions"
       ]
     }
   ],

@@ -5,6 +5,7 @@
  * Its number is an input under the pile, so the keyboard and a form still have it.
  */
 import { esc, words } from "../text.mjs";
+import { closestTo } from "../find.mjs";
 
 const TALLEST = 6;
 
@@ -57,7 +58,7 @@ export function drawStack(input) {
 /** @param {Document} page the game's own, or a detached window's */
 export function listenStacks(page) {
   page.addEventListener("click", (event) => {
-    const button = /** @type {HTMLElement|null} */ (/** @type {HTMLElement} */ (event.target)?.closest?.(".sots-extras [data-stack]") ?? null);
+    const button = closestTo(event.target, ".sots-extras [data-stack]");
     const input = /** @type {HTMLInputElement|null} */ (button?.closest(".sots-stack")?.querySelector(".sots-stack-n") ?? null);
     if (!button || !input) return;
     event.preventDefault();
@@ -68,6 +69,6 @@ export function listenStacks(page) {
   }, { capture: true });
   page.addEventListener("input", (event) => {
     const input = /** @type {HTMLInputElement} */ (event.target);
-    if (input?.classList?.contains("sots-stack-n")) drawStack(input);
+    if (input.classList.contains("sots-stack-n")) drawStack(input);
   }, { capture: true });
 }

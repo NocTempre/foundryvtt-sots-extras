@@ -17,6 +17,8 @@ import { dropSource, registerReport, report, swapKept } from "./report.mjs";
 import { held, keepPdf } from "./shelf.mjs";
 import { takeOut } from "./take-out.mjs";
 import { library } from "../sheet/art.mjs";
+import { OPTION_HOOK } from "../rules/options.mjs";
+import { openOptions, turnOff } from "../rules/options-app.mjs";
 import { hasBookRules } from "../rules/rules.mjs";
 import { partsOf, RedrawsParts } from "../sheet/parts.mjs";
 import { opensAt } from "../window-size.mjs";
@@ -48,6 +50,12 @@ function coverOf(/** @type {string} */ id) {
   return (art.find((e) => e.use === "ribbon") ?? art.find((e) => e.use === "cover"))?.path ?? "";
 }
 
+/** Where a book's PDF is, in words. */
+function placeOf(/** @type {Shelf} */ shelf, /** @type {string} */ id) {
+  if (shelf.held.has(id)) return t("Held");
+  return t(picked.has(id) ? "Added" : "NeedsPdf");
+}
+
 /** Every book the game has, each with where to get it until its PDF is there. */
 function booksOn(/** @type {Shelf} */ shelf) {
   const done = /** @type {Partial<ReturnType<typeof books>>} */ (books());
@@ -58,7 +66,7 @@ function booksOn(/** @type {Shelf} */ shelf) {
       id,
       label,
       pdf,
-      state: t(shelf.held.has(id) ? "Held" : pdf ? "Added" : "NeedsPdf"),
+      state: placeOf(shelf, id),
       cover: last ? coverOf(id) : "",
       summary: last ? t("Summary", { art: String(last.art), foes: String(last.foes), heroes: String(last.heroes) }) : "",
       when: last ? t("When", { date: new Date(last.at).toLocaleDateString() }) : "",
@@ -151,6 +159,7 @@ export class ImporterApp extends RedrawsParts(HandlebarsApplicationMixin(Applica
       toggle: ImporterApp.#onToggle,
       toggleAll: ImporterApp.#onToggleAll,
       importTicked: ImporterApp.#onImportTicked,
+      seeRules: ImporterApp.#onSeeRules,
     },
   });
 
@@ -297,11 +306,33 @@ export class ImporterApp extends RedrawsParts(HandlebarsApplicationMixin(Applica
       else await this.#inspection.close();
       this.#looks = "";
     } catch (error) {
-      this.#looks = job?.site ? t("Web.Failed", { site: job.label }) : String(/** @type {Error} */ (error).message);
+      this.#looks = job?.site ? t("Web.Failed", { site: job.label }) : /** @type {Error} */ (error).message;
     } finally {
       this.#busy = false;
       await this.render();
     }
+  }
+
+  /**
+   * Opens the importer where a rule can be had: at its book, or on its article with nothing else ticked.
+   * @param {string} source the id its import is noted under
+   * @param {string} [article]
+   */
+  static async openOn(source, article = "") {
+    const app = /** @type {ImporterApp} */ (foundry.applications.instances.get("sots-extras-importer") ?? new ImporterApp());
+    await app.render({ force: true });
+    app.bringToFront();
+    // an import under way is not left for it
+    if (app.#busy || running() || elsewhere()) return;
+    if (article) {
+      await app.inspect(source);
+      await app.#inspection.only(article);
+      await app.render();
+      app.element.querySelector(".sots-importer-item.is-on")?.scrollIntoView({ block: "center" });
+      return;
+    }
+    if (app.tabGroups.primary !== "books") app.changeTab("books", "primary");
+    app.element.querySelector(`[data-book="${source}"]`)?.scrollIntoView({ block: "center" });
   }
 
   async #type(/** @type {HTMLInputElement} */ el) {
@@ -355,6 +386,11 @@ export class ImporterApp extends RedrawsParts(HandlebarsApplicationMixin(Applica
     this.#follows = true;
     await start();
     // one over before the window drew it still ends on its report
+    this.#follow();
+  }
+
+  /** Turns to the report of the import just asked for, once. */
+  #follow() {
     if (this.#follows && this.rendered) this.changeTab("report", "primary");
     this.#follows = false;
   }
@@ -383,6 +419,14 @@ export class ImporterApp extends RedrawsParts(HandlebarsApplicationMixin(Applica
   static async #onImportTicked() {
     const { job, skip } = this.#inspection;
     if (job) await this.#run(() => runImport([{ ...job, skip: new Set(skip) }]));
+  }
+
+  /**
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  static async #onSeeRules(_event, target) {
+    await openOptions(target.dataset.from);
   }
 
   static #onStop() {
@@ -415,6 +459,8 @@ export class ImporterApp extends RedrawsParts(HandlebarsApplicationMixin(Applica
     await dropSource(id);
     // with nothing of it left, the shelf offers it as new
     if (!left) await game.settings?.set(MODULE_ID, BOOKS, Object.fromEntries(Object.entries(books()).filter(([k]) => k !== id)));
+    // a rule with nothing left to say it is no longer played by
+    await turnOff(id);
     await this.render();
   }
 
@@ -507,6 +553,10 @@ export class ImporterApp extends RedrawsParts(HandlebarsApplicationMixin(Applica
 export function registerImporter() {
   registerReport();
   registerRun();
+  // a rule turned on or off shows on its article's line
+  Hooks.on(/** @type {any} */ (OPTION_HOOK), () => {
+    void foundry.applications.instances.get("sots-extras-importer")?.render();
+  });
   Hooks.once("init", () => {
     game.settings?.registerMenu(MODULE_ID, "importer", {
       name: "SOTS-EXTRAS.Import.Title",

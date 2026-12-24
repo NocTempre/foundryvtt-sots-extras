@@ -61,7 +61,7 @@ test("every field on the Stage Manager reads against its own box", async ({ gm }
       const said = [];
       for (const el of /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll("#sots-extras-dashboard :is(textarea, select, input:not([type=checkbox]))"))) {
         const own = getComputedStyle(el);
-        const name = `${el.closest("[data-pane]")?.getAttribute("data-pane") ?? "stage"} ${el.getAttribute("name") ?? el.className ?? ""}${el.dataset.montage ?? ""}`;
+        const name = `${el.closest("[data-pane]")?.getAttribute("data-pane") ?? "stage"} ${el.getAttribute("name") ?? el.className}${el.dataset.montage ?? ""}`;
         // a box left clear shows the page behind it, which the eye judges
         if (rgb(own.backgroundColor)[3] === 0) continue;
         if (ratio(own.color, own.backgroundColor) < 4.5) said.push(`${name}: its words`);

@@ -9,6 +9,10 @@ import { HeroSheet } from "./hero-sheet.mjs";
 import { smallView } from "./hero-view.mjs";
 import { placeStack } from "./refresh-stack.mjs";
 import { onRules } from "../rules/table-store.mjs";
+import { closestTo } from "../find.mjs";
+
+/** The gap round the small view, in pixels. */
+const GAP = 6;
 
 const ID = "sots-extras-mini";
 
@@ -42,7 +46,7 @@ export async function showMini() {
     el.addEventListener("click", act);
     // a right-click on an ability's circles refills it to its rating
     el.addEventListener("contextmenu", (event) => {
-      if (/** @type {HTMLElement} */ (event.target)?.closest?.("[data-action=pip]")) act(event);
+      if (closestTo(event.target, "[data-action=pip]")) act(event);
     });
   }
   place(el);
@@ -56,11 +60,11 @@ export async function showMini() {
 function place(el) {
   const hotbar = document.getElementById("hotbar")?.getBoundingClientRect();
   if (!hotbar) return;
-  const room = (document.getElementById("sidebar")?.getBoundingClientRect().left ?? window.innerWidth) - 6;
+  const room = (document.getElementById("sidebar")?.getBoundingClientRect().left ?? window.innerWidth) - GAP;
   const scale = Math.min(1, room / el.offsetWidth);
   el.style.scale = String(scale);
   el.style.left = `${Math.max(0, Math.min(hotbar.left, room - el.offsetWidth * scale))}px`;
-  el.style.bottom = `${window.innerHeight - hotbar.top + 6}px`;
+  el.style.bottom = `${window.innerHeight - hotbar.top + GAP}px`;
   placeStack();
   Hooks.callAll(/** @type {any} */ (`${MODULE_ID}.mini`));
 }

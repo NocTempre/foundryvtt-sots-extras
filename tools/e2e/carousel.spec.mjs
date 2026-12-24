@@ -7,6 +7,7 @@
 import fs from "node:fs";
 import { stageFight, strikeFight } from "./fight-stage.mjs";
 import { expect, test } from "./fixtures.mjs";
+import { setPools, tokensNow } from "./pools.mjs";
 
 const NAME = "sots-extras carousel check";
 
@@ -113,31 +114,25 @@ test("Health and Morale darken band by band on the turn card and on the small to
 });
 
 test("a spent attack ability takes a Refresh token from the turn card", async ({ gm, player }) => {
-  const was = await gm.evaluate(() => {
-    const s = /** @type {any} */ (game).settings;
-    return { rules: s.get("sots-extras", "rules"), pools: s.get("sots-extras", "partyPools") };
-  });
+  const rules = await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "rules"));
   const ids = await stageFight(gm, player, `${NAME} token`, [
     { key: "hero", name: "Hero", type: "pc", own: true, abilities: { Health: 10, Morale: 8, Warfare: 6 } },
     { key: "foe", name: "Foe", type: "npc" },
   ]);
   try {
-    await gm.evaluate(async ([hero, rules]) => {
+    await setPools(gm, [{ id: "p1", value: 0 }]);
+    await gm.evaluate(async ([hero, had]) => {
       const g = /** @type {any} */ (game);
       // a made-up rate: each token restores one point
-      await g.settings.set("sots-extras", "rules", { .../** @type {any} */ (rules), refreshRate: 1 });
-      await g.settings.set("sots-extras", "partyPools", [{ id: "p1", name: "Tokens", value: 0, max: 0 }]);
+      await g.settings.set("sots-extras", "rules", { .../** @type {any} */ (had), refreshRate: 1 });
       await g.actors.get(hero).items.getName("Warfare").update({ "system.pool": 2 });
-    }, /** @type {const} */ ([ids.actors.hero, was.rules]));
+    }, /** @type {const} */ ([ids.actors.hero, rules]));
     const take = player.locator("#sots-extras-carousel .is-card [data-action=takeToken]");
-    const now = () => gm.evaluate((hero) => {
-      const g = /** @type {any} */ (game);
-      return [g.actors.get(hero).items.getName("Warfare").system.pool, g.settings.get("sots-extras", "partyPools")[0].value];
-    }, ids.actors.hero);
+    const now = async () => [await gm.evaluate((hero) => /** @type {any} */ (game).actors.get(hero).items.getName("Warfare").system.pool, ids.actors.hero), await tokensNow(gm)];
     // no tokens, no button; it comes with the first ones
     await expect(player.locator("#sots-extras-carousel .is-card [data-action=act]").first()).toBeVisible();
     await expect(take).toHaveCount(0);
-    await gm.evaluate(() => /** @type {any} */ (game).settings.set("sots-extras", "partyPools", [{ id: "p1", name: "Tokens", value: 3, max: 0 }]));
+    await setPools(gm, [{ id: "p1", value: 3 }]);
     await expect(take).toHaveCount(1);
     await player.screenshot({ path: "aia-tmp/shots/carousel-token.png" });
     await take.click();
@@ -145,11 +140,7 @@ test("a spent attack ability takes a Refresh token from the turn card", async ({
     // the Stage Manager keeps no list of its own
     await expect(gm.locator("#sots-extras-dashboard [data-application-part=tokens]")).toHaveCount(0);
   } finally {
-    await gm.evaluate(async (/** @type {any} */ w) => {
-      const s = /** @type {any} */ (game).settings;
-      await s.set("sots-extras", "rules", w.rules);
-      await s.set("sots-extras", "partyPools", w.pools);
-    }, was);
+    await gm.evaluate((had) => /** @type {any} */ (game).settings.set("sots-extras", "rules", had), rules);
     await strikeFight(gm, player, ids);
   }
 });

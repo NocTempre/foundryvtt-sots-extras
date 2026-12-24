@@ -37,7 +37,6 @@ import { change as changeWard, loreOf, wardsOf, weaveWard } from "../rules/wards
 import { effectField, setEffect } from "../rules/in-effect.mjs";
 import { seesFoe } from "../rules/sees.mjs";
 import { update } from "../sheet/lists.mjs";
-import { PARTY_POOLS } from "../sheet/pools.mjs";
 import { takeShown, takeToken } from "../rules/refresh.mjs";
 import { changePools, foeCard, foeField, marksOf, playFoe, trackColor } from "../sheet/foe-card.mjs";
 import { withWorn } from "../rules/worn.mjs";
@@ -433,10 +432,5 @@ export function registerCarousel() {
   Hooks.on("updateToken", (/** @type {any} */ _token, /** @type {any} */ changes) => {
     if ("disposition" in changes) draw();
   });
-  for (const hook of ["createSetting", "updateSetting"]) {
-    Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ setting) => {
-      if (setting?.key === `${MODULE_ID}.${PARTY_POOLS}`) draw();
-    });
-  }
   onRules(draw);
 }

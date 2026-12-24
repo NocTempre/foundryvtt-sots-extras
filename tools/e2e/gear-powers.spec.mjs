@@ -6,6 +6,7 @@
 import fs from "node:fs";
 import { bring, expect, test } from "./fixtures.mjs";
 import { stageFight, strikeFight } from "./fight-stage.mjs";
+import { setPools, tokensNow } from "./pools.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 const SHOTS = "aia-tmp/shots/powers";
@@ -221,10 +222,9 @@ test("what a weapon's tags do on its card", { tag: ["@core.88.10", "@core.147.17
     await go();
     await expect.poll(async () => Boolean((await card())?.damage)).toBe(true);
   };
-  const pools = await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "partyPools"));
   try {
     await gm.evaluate((r) => /** @type {any} */ (game).settings.set("sots-extras", "rules", r), rules);
-    await gm.evaluate(() => /** @type {any} */ (game).settings.set("sots-extras", "partyPools", [{ id: "jar", name: "Jar", value: 5 }]));
+    await setPools(gm, [{ id: "jar", name: "Jar", value: 5 }]);
 
     // the surge makes the critical harder, once, until tokens recharge it
     await swing("Loud spade");
@@ -254,7 +254,7 @@ test("what a weapon's tags do on its card", { tag: ["@core.88.10", "@core.147.17
     await expect.poll(() => flag("Loud spade", "used")).toBe(1);
     await player.evaluate(async (id) => (await import(new URL("/modules/sots-extras/scripts/rules/uses.mjs", location.href).href)).recharge(/** @type {any} */ (game).actors.get(id).items.getName("Loud spade")), ids.actors.hero);
     await expect.poll(() => flag("Loud spade", "used")).toBe(0);
-    const jar = () => gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "partyPools")[0].value);
+    const jar = () => tokensNow(gm);
     await expect.poll(jar).toBe(3);
     // Undo puts the tokens back and uses the spade up again
     await gm.locator("#sidebar .chat-message").last().getByRole("button", { name: "Undo" }).click();
@@ -344,7 +344,6 @@ test("what a weapon's tags do on its card", { tag: ["@core.88.10", "@core.147.17
     expect(raging.damage.total).toBe([...raging.damage.formula.matchAll(/(?<n>\d+)d6/gu)].reduce((sum, m) => sum + 6 * Number(m[1]), 0));
     expect(await pool("Morale")).toBe(steady - raging.fury);
   } finally {
-    await gm.evaluate((was) => /** @type {any} */ (game).settings.set("sots-extras", "partyPools", was), pools);
     await strikeFight(gm, player, ids);
   }
 });

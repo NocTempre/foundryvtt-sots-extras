@@ -12,7 +12,6 @@
 .sots-extras.sots-reference,
 .sots-extras.sots-mini,
 .sots-extras.sots-refresh-stack,
-.sots-extras.sots-refresh-panel,
 .sots-extras.sots-board,
 .sots-extras.sots-fonts,
 .sots-extras.sots-style,
@@ -121,17 +120,6 @@
   height: 1.125rem;
   border-bottom: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
   text-align: right;
-}
-
-.sots-extras .sots-party button {
-  width: 1.125rem;
-  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
-  text-align: center;
-}
-
-.sots-extras .sots-party-value {
-  min-width: 2ch;
-  text-align: center;
 }
 
 /* Boxes: a maroon rule with the bottom-right corner cut */
@@ -3168,9 +3156,6 @@
 
 /* Token buckets: the party's and the hero's own, each a count against its most */
 .sots-extras .sots-bucket-box {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--sots-extras-space-4) var(--sots-extras-space-16);
   padding: var(--sots-extras-space-6) var(--sots-extras-space-7) var(--sots-extras-space-12);
 }
 
@@ -3180,11 +3165,6 @@
   gap: var(--sots-extras-space-4);
 }
 
-.sots-extras .sots-bucket-head {
-  color: var(--sots-extras-ink);
-  font-size: var(--sots-extras-text-16);
-}
-
 .sots-extras .sots-bucket {
   display: flex;
   align-items: center;
@@ -3192,7 +3172,6 @@
   color: var(--sots-extras-ink);
 }
 
-.sots-extras.sots-hero .sots-bucket > button[data-action="partyPool"],
 .sots-extras.sots-hero .sots-bucket > button[data-action="bucket"],
 .sots-extras.sots-hero .sots-bucket .sots-refill {
   width: 1.125rem;

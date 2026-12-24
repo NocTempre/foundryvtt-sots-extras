@@ -27,6 +27,19 @@ Rows are factions (SotS p. 366), for the GM the adventure's own first: change th
 
 Right-click gives it back. Players spend their own hero's Allies and Favors only.
 
+## Keep the party's pools
+
+The table shares one bowl of Refresh tokens (SotS p. 97). The GM adds to it on the **Pools** tab, which the
+stack at the foot of the screen opens too. A player takes a token beside a spent General ability.
+
+1. Open the **Actors** sidebar tab. Press **Example party**. Open the **Pools** tab.
+2. Press **One token more**. Press **One token more**.
+3. Press **Add a pool**. Type `Example lamp oil` under **Pool name**.
+
+   ![](shots/party-pools.png)
+
+A new scene asks whether to discard the tokens left. Those earned in a chase are held until it ends.
+
 ## Add an ability for one adventure
 
 The heroes may need something together that none of them knows, such as sailing a

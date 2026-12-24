@@ -41,11 +41,6 @@
   --sots-extras-subject-title: var(--sots-extras-title-ancestry, var(--sots-extras-c-on-bar));
 }
 
-.sots-extras.sots-refresh-panel {
-  --sots-extras-subject: var(--sots-extras-frame-refresh, var(--sots-extras-c-bar));
-  --sots-extras-subject-title: var(--sots-extras-title-refresh, var(--sots-extras-c-on-bar));
-}
-
 /* no smaller than what always stays in sight (scripts/window-size.mjs) */
 .sots-extras.application:not(.minimized, .minimizing) {
   min-width: var(--sots-extras-least-width, 0);

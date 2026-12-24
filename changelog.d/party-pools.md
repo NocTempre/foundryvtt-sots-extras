@@ -1,0 +1,1 @@
+- The party's Refresh tokens and its other pools are on a new Pools tab of the Party sheet, which the stack of tokens opens for the GM; the Refresh window and the list of pools on each hero sheet are gone. The counts are not carried over: type in what was left.

@@ -1,0 +1,77 @@
+<div class="tab sots-party-page sots-party-pools {{tabs.pools.cssClass}}" data-group="primary" data-tab="pools">
+  {{#with pools}}
+  {{#if ended}}
+  <div class="sots-pools-strip is-asking">
+    <b>{{localize "SOTS-EXTRAS.Refresh.Ended" n=unused}}</b>
+    <button type="button" class="is-main" data-action="pools" data-do="endScene">{{localize "SOTS-EXTRAS.Refresh.Discard" n=unused}}</button>
+    <button type="button" data-action="pools" data-do="endScene" data-keep="true">{{localize "SOTS-EXTRAS.Refresh.Keep"}}</button>
+  </div>
+  {{/if}}
+  {{#if held}}
+  <div class="sots-pools-strip is-waiting">
+    <i class="sots-coin is-held" {{#if color}}style="--sots-extras-coin: {{color}}"{{/if}} aria-hidden="true">{{held}}</i>
+    <b>{{localize "SOTS-EXTRAS.Refresh.HeldNow" n=held}}</b>
+    {{#if gm}}<button type="button" data-action="pools" data-do="release">{{localize "SOTS-EXTRAS.Refresh.Release"}}</button>{{/if}}
+  </div>
+  {{/if}}
+  {{#if gm}}{{#unless rate}}<p class="sots-pools-strip">{{localize "SOTS-EXTRAS.Refresh.NoRate"}}</p>{{/unless}}{{/if}}
+  <div class="sots-pools-top">
+    <section class="sots-pools-pile">
+      {{#if edits}}<input type="text" data-pool-field="name" value="{{name}}" placeholder="{{localize 'SOTS-EXTRAS.Refresh.Title'}}" aria-label="{{localize 'SOTS-EXTRAS.Refresh.Title'}}">
+      {{else}}<h3>{{#if name}}{{name}}{{else}}{{localize "SOTS-EXTRAS.Refresh.Title"}}{{/if}}</h3>{{/if}}
+      <span role="img" aria-label="{{says}}">{{> sotsTower pile color=color}}</span>
+      {{#if gm}}
+      <div class="sots-pools-row">
+        <button type="button" data-action="pools" data-do="step" data-step="-1" aria-label="{{localize 'SOTS-EXTRAS.Refresh.Fewer'}}" {{#unless value}}disabled{{/unless}}>−</button>
+        {{#if edits}}<input type="number" min="0" step="1" data-pool-field="value" value="{{value}}" aria-label="{{localize 'SOTS-EXTRAS.Refresh.OnStack'}}">{{/if}}
+        <button type="button" data-action="pools" data-do="step" data-step="1" aria-label="{{localize 'SOTS-EXTRAS.Refresh.More'}}">+</button>
+      </div>
+      {{/if}}
+    </section>
+    {{#if gm}}
+    <section>
+      <h3>{{localize "SOTS-EXTRAS.Refresh.SolvedTitle"}}</h3>
+      {{#if sizes.length}}<div class="sots-pools-row">{{#each sizes}}<button type="button" data-action="pools" data-do="solve" data-n="{{n}}" data-tooltip="{{label}}" aria-label="{{label}}: {{n}}">+{{n}}</button>{{/each}}</div>{{/if}}
+      <div class="sots-pools-row">
+        <input type="number" min="1" step="1" value="1" aria-label="{{localize 'SOTS-EXTRAS.Refresh.Other'}}">
+        <button type="button" data-action="pools" data-do="solve">{{localize "SOTS-EXTRAS.Refresh.Add"}}</button>
+      </div>
+    </section>
+    {{#if heroes.length}}
+    <section>
+      <h3>{{localize "SOTS-EXTRAS.Refresh.QuietTitle"}}</h3>
+      <div class="sots-pools-row">{{#each heroes}}<button type="button" data-action="idleHero" data-id="{{id}}" aria-pressed="{{on}}" data-tooltip="{{#if on}}{{localize 'SOTS-EXTRAS.Refresh.Counted'}}{{else}}{{localize 'SOTS-EXTRAS.Refresh.LeftOut'}}{{/if}}">{{name}}</button>{{/each}}</div>
+      {{#if rates.length}}<div class="sots-pools-row">{{#each rates}}<button type="button" data-action="pools" data-do="quiet" data-n="{{each}}" {{disabled (not n)}}>{{localize "SOTS-EXTRAS.Refresh.AddEach" n=n each=each}}</button>{{/each}}</div>{{/if}}
+      <div class="sots-pools-row">
+        <input type="number" min="1" step="1" value="1" aria-label="{{localize 'SOTS-EXTRAS.Refresh.EachOther'}}">
+        <button type="button" data-action="pools" data-do="quiet" {{disabled (not active)}}>{{localize "SOTS-EXTRAS.Refresh.AddForEach"}}</button>
+      </div>
+    </section>
+    {{/if}}
+    {{/if}}
+  </div>
+  {{#if lists}}
+  <table>
+    <tbody>
+      <tr class="sots-party-group"><th scope="rowgroup" colspan="2">{{localize "SOTS-EXTRAS.Party.Pools.Others"}}</th></tr>
+      {{#each others}}
+      <tr data-pool="{{id}}">
+        <th scope="row">{{#if ../edits}}<span class="sots-party-faction"><span class="sots-handle" draggable="true" aria-label="{{localize 'SOTS-EXTRAS.Party.Factions.Reorder'}}" data-tooltip><i class="fa-solid fa-grip-vertical" inert></i></span><input type="text" data-pool-field="name" value="{{name}}" aria-label="{{localize 'SOTS-EXTRAS.Sheet.PoolName'}}"></span>{{else}}{{name}}{{/if}}</th>
+        <td>
+          <div class="sots-pools-row">
+            {{#if ../gm}}<button type="button" class="sots-pools-pips" data-action="pools" data-do="spend" data-tooltip="{{localize 'SOTS-EXTRAS.Party.Factions.Spend'}}">{{#if points}}{{{pips}}}{{else}}0{{/if}}</button>{{else if points}}{{{pips}}}{{else}}0{{/if}}
+            {{#if ../edits}}
+            <input type="number" min="0" step="1" data-pool-field="value" value="{{value}}" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Tokens.Value'}}"> {{localize "SOTS-EXTRAS.Party.Pools.Of"}}
+            <input type="number" min="0" step="1" data-pool-field="max" value="{{#if max}}{{max}}{{/if}}" placeholder="∞" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Tokens.Max'}}" data-tooltip>
+            <button type="button" class="sots-party-off" data-action="pools" data-do="remove" aria-label="{{localize 'SOTS-EXTRAS.Party.Pools.Remove' name=name}}" data-tooltip><i class="fa-solid fa-xmark" inert></i></button>
+            {{/if}}
+          </div>
+        </td>
+      </tr>
+      {{/each}}
+      {{#if edits}}<tr><th colspan="2"><button type="button" class="sots-party-more" data-action="addPool"><i class="fa-solid fa-plus" inert></i> {{localize "SOTS-EXTRAS.Sheet.AddPool"}}</button></th></tr>{{/if}}
+    </tbody>
+  </table>
+  {{/if}}
+  {{/with}}
+</div>

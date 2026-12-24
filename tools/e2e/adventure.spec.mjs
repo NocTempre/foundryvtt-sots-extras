@@ -13,7 +13,8 @@
 import fs from "node:fs";
 import { expect, test } from "./fixtures.mjs";
 import { cleanup, importBook, pdf } from "./lf.mjs";
-import { SURE, party, playScenes } from "./play.mjs";
+import { SURE, playScenes } from "./play.mjs";
+import { poolsBack, poolsNow, setPools, tokensNow } from "./pools.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 // each scene on both seats, for review beside the design (local only)
@@ -58,9 +59,10 @@ test("Losing Face plays from its first scene to its last", { tag: ["@lf.10.1", "
   await cleanup(gm);
   fs.mkdirSync(SHOTS, { recursive: true });
   const playerId = await player.evaluate(() => String(/** @type {any} */ (game).user.id));
+  const pools = await poolsNow(gm);
   const was = await gm.evaluate((id) => {
     const g = /** @type {any} */ (game);
-    const kept = Object.fromEntries(["dashboard", "stage", "art", "themeArt", "rules", "partyPools"].map((k) => [k, g.settings.get("sots-extras", k)]));
+    const kept = Object.fromEntries(["dashboard", "stage", "art", "themeArt", "rules"].map((k) => [k, g.settings.get("sots-extras", k)]));
     const ids = (/** @type {any} */ c) => c.map((/** @type {any} */ x) => x.id);
     return { kept, scene: g.scenes.active?.id ?? null, character: g.users.get(id).character?.id ?? null, combats: ids(g.combats), left: ids(g.combats.filter((/** @type {any} */ c) => c.started || !c.getFlag("sots-extras", "import"))), messages: ids(g.messages) };
   }, playerId);
@@ -71,8 +73,8 @@ test("Losing Face plays from its first scene to its last", { tag: ["@lf.10.1", "
     await gm.evaluate(async () => {
       const g = /** @type {any} */ (game);
       await g.settings.set("sots-extras", "dashboard", {});
-      await g.settings.set("sots-extras", "partyPools", [{ id: "party", name: "Tokens", value: 0, max: 0 }]);
     });
+    await setPools(gm, [{ id: "party", value: 0 }]);
     await importBook(gm);
     const { hero, scenes } = await gm.evaluate(async ([id, sure]) => {
       const g = /** @type {any} */ (game);
@@ -104,7 +106,7 @@ test("Losing Face plays from its first scene to its last", { tag: ["@lf.10.1", "
     expect(end.free).toBeGreaterThan(0);
     expect(played.fights).toBe(scenes.filter((s) => s.foes).length);
     expect(played.shown).toBeGreaterThan(0);
-    expect(await party(gm)).toBe(played.refresh);
+    expect(await tokensNow(gm)).toBe(played.refresh);
   } finally {
     await player.evaluate(async () => {
       const F = /** @type {any} */ (foundry);
@@ -125,6 +127,7 @@ test("Losing Face plays from its first scene to its last", { tag: ["@lf.10.1", "
       for (const m of g.messages.filter((/** @type {any} */ x) => !before.messages.includes(x.id))) await m.delete();
       for (const [k, v] of Object.entries(before.kept)) await g.settings.set("sots-extras", k, v);
     }, /** @type {const} */ ([was, playerId]));
+    await poolsBack(gm, pools);
     await cleanup(gm);
   }
 });

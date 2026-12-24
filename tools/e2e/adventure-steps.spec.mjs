@@ -13,6 +13,7 @@ import { dragCoin, giveFirst } from "./fight-stage.mjs";
 import { expect, test } from "./fixtures.mjs";
 import { cleanup, importBook, moveTo } from "./lf.mjs";
 import { collapse, sidebar } from "./play.mjs";
+import { setPools, tokensNow } from "./pools.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 const PDF = { core: process.env.SOTS_PDF_CORE, lf: process.env.SOTS_PDF_LF };
@@ -44,9 +45,9 @@ async function begin(gm, player, book) {
   await player.evaluate(() => Promise.all([.../** @type {any} */ (foundry).applications.instances.values()].filter((app) => app.document?.documentName === "User").map((app) => app.close())));
   await importBook(gm, { id: book, label: LABEL[book], file: String(PDF[book]) });
   const user = await player.evaluate(() => String(/** @type {any} */ (game).user.id));
+  await setPools(gm, [{ id: "party", value: 0 }]);
   return gm.evaluate(async ([id, key, names, ranks]) => {
     const g = /** @type {any} */ (game);
-    await g.settings.set("sots-extras", "partyPools", [{ id: "party", name: "Tokens", value: 0, max: 0 }]);
     const ids = [];
     for (const [i, name] of names.entries()) {
       const owner = i ? g.users.find((/** @type {any} */ u) => !u.isGM && u.id !== id) : g.users.get(id);
@@ -111,7 +112,7 @@ test("the core book's adventure: what its scenes ask beside clues and fights", {
   const bar = gm.locator("#sots-extras-carousel");
   const steps = bar.locator(".sots-opening");
   const dialog = player.locator(".sots-roll-dialog");
-  const tokens = () => gm.evaluate(() => Number(/** @type {any} */ (game).settings.get("sots-extras", "partyPools")[0]?.value ?? 0));
+  const tokens = () => tokensNow(gm);
   try {
     await test.step("scene 1: a saved fight starts with its steps, and with them alone", async () => {
       await to(gm, player, 1);

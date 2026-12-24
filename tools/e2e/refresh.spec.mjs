@@ -1,34 +1,37 @@
 /**
  * Foe pools in play. Refresh tokens: the GM marks a foe defeated in the combat tracker and its
  * tokens go on the party's stack, once; a click beside a General ability takes
- * one, through the GM, whose panel holds the rest. What the spec made is deleted
- * and the party's pools put back after. A foe's special is a row the GM edits,
+ * one, through the GM, whose Party sheet has the rest on its Pools tab. What the
+ * spec made is deleted, its Party too. A foe's special is a row the GM edits,
  * and pays its cost from the pool it names.
  */
 import fs from "node:fs";
 import { expect, test, toTab } from "./fixtures.mjs";
+import { asParty } from "./made.mjs";
+import { closeParty, poolsNow, setPools, tokensNow } from "./pools.mjs";
 import { undoLine } from "./undo-line.mjs";
 
 const FOE = "sots-extras refresh foe";
 const HERO = "sots-extras refresh hero";
+const OTHER = "sots-extras refresh other";
 const SCENE = "sots-extras refresh scene";
 const SHOTS = "aia-tmp/shots/refresh";
 
 test("a defeated foe's tokens reach the party, a player takes them, and the GM adds, holds and discards them", { tag: ["@core.59.13", "@core.94.9", "@core.98.2", "@core.98.4", "@core.98.5", "@lf.7.4"] }, async ({ gm, player }) => {
-  const was = await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "partyPools"));
   const rulesWas = await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "rules"));
   const sceneWas = await gm.evaluate(() => /** @type {any} */ (game).scenes.active?.id ?? null);
   /** @type {string|null} */
   let combat = null;
+  /** @type {null | (() => Promise<void>)} */
+  let leave = null;
   try {
-    combat = await gm.evaluate(async ([foe, hero, playerId]) => {
+    const ids = await gm.evaluate(async ([foe, hero, other, playerId]) => {
       const g = /** @type {any} */ (game);
       const F = /** @type {any} */ (foundry);
-      for (const a of g.actors.filter((/** @type {any} */ x) => [foe, hero].includes(x.name))) await a.delete();
-      await g.settings.set("sots-extras", "partyPools", [{ id: "p1", name: "Tokens", value: 0, max: 0 }]);
+      for (const a of g.actors.filter((/** @type {any} */ x) => [foe, hero, other].includes(x.name))) await a.delete();
       // a made-up rate: each token restores one point
       await g.settings.set("sots-extras", "rules", { refreshRate: 1, awardSmall: 4, quietLeast: 2, quietMost: 3 });
-      const npc = await F.documents.Actor.create({ name: foe, type: "npc", flags: { "sots-extras": { foe: { refresh: 3 } } } });
+      await F.documents.Actor.create({ name: foe, type: "npc", flags: { "sots-extras": { foe: { refresh: 3 } } } });
       const pc = await F.documents.Actor.create({ name: hero, type: "pc", ownership: { [playerId]: 3 } });
       for (let i = 0; i < 100 && pc.items.size < 35; i++) {
         await new Promise((r) => {
@@ -36,14 +39,19 @@ test("a defeated foe's tokens reach the party, a player takes them, and the GM a
         });
       }
       await pc.items.find((/** @type {any} */ i) => i.name === "Athletics").update({ "system.rating": 4, "system.pool": 1 });
+      return [pc.id, (await F.documents.Actor.create({ name: other, type: "pc" })).id];
+    }, /** @type {const} */ ([FOE, HERO, OTHER, await player.evaluate(() => String(/** @type {any} */ (game).user.id))]));
+    leave = await asParty(gm, ids);
+    combat = await gm.evaluate(async (foe) => {
+      const npc = /** @type {any} */ (game).actors.getName(foe);
       const c = await /** @type {any} */ (globalThis).CONFIG.Combat.documentClass.create({ active: true });
       const [one] = await c.createEmbeddedDocuments("Combatant", [{ actorId: npc.id }]);
       await one.update({ defeated: true });
       await one.update({ defeated: false });
       await one.update({ defeated: true });
-      return c.id;
-    }, /** @type {const} */ ([FOE, HERO, await player.evaluate(() => String(/** @type {any} */ (game).user.id))]));
-    const pool = () => gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "partyPools")[0].value);
+      return String(c.id);
+    }, FOE);
+    const pool = () => tokensNow(gm);
     await expect.poll(pool).toBe(3);
 
     fs.mkdirSync(SHOTS, { recursive: true });
@@ -97,24 +105,72 @@ test("a defeated foe's tokens reach the party, a player takes them, and the GM a
     await expect.poll(pool).toBe(1);
     await expect(take).toHaveCount(0);
 
-    // the GM's panel: a challenge, a scene without a fight, and a number by hand
+    // the GM's stack opens the Party sheet's Pools tab: a challenge, a scene without a fight, and a number by hand
     await stack(gm).click();
-    const panel = gm.locator("#sots-extras-refresh-panel");
-    await panel.locator("[data-action=solve][data-n='4']").click();
+    const sheet = gm.locator(".sots-party");
+    const tab = sheet.locator(".sots-party-pools");
+    await expect(tab).toBeVisible();
+    await tab.locator("[data-do=solve][data-n='4']").click();
     await expect.poll(pool).toBe(5);
-    const table = await gm.evaluate(() => /** @type {any} */ (game).actors.filter((/** @type {any} */ a) => a.type === "pc" && a.hasPlayerOwner).length);
-    await expect(panel.locator("[data-action=hero]")).toHaveCount(table);
-    await panel.locator("[data-action=each][data-n='3']").click();
-    await expect(panel.locator("[data-action=quiet]")).toHaveText(`Add ${table * 3}`);
-    await gm.screenshot({ path: `${SHOTS}/gm-panel.png` });
-    await panel.locator("[data-action=quiet]").click();
-    await expect.poll(pool).toBe(5 + table * 3);
-    await panel.locator("[data-field=value]").fill("6");
-    await panel.locator("[data-field=value]").press("Tab");
+    await expect(tab.locator("[data-action=idleHero][aria-pressed=true]")).toHaveCount(2);
+    const three = tab.locator("[data-do=quiet][data-n='3']");
+    await expect(three).toHaveText("+6, 3 each");
+    // a hero left out of the scene is not counted
+    await tab.locator("[data-action=idleHero]", { hasText: OTHER }).click();
+    await expect(three).toHaveText("+3, 3 each");
+    await three.click();
+    await expect.poll(pool).toBe(8);
+    await tab.locator("[data-pool-field=value]").first().fill("6");
+    await tab.locator("[data-pool-field=value]").first().press("Tab");
+    await expect.poll(pool).toBe(6);
+    await tab.locator("[data-do=step][data-step='1']").click();
+    await expect.poll(pool).toBe(7);
+    await tab.locator("[data-do=step][data-step='-1']").click();
     await expect.poll(pool).toBe(6);
 
+    // another pool of the party's: named, filled and reordered, its points spent by a click and given back by a right click
+    const pools = async () => (await poolsNow(gm)).pools.slice(1).map((p) => [p.name, p.value, p.max]);
+    for (const [i, name] of ["Lamp oil", "Rope"].entries()) {
+      await tab.locator(".sots-party-more").click();
+      const row = tab.locator("[data-pool]").nth(i);
+      for (const [field, value] of [["name", name], ["max", "3"], ["value", "2"]]) {
+        await row.locator(`[data-pool-field=${field}]`).fill(value);
+        await row.locator(`[data-pool-field=${field}]`).press("Tab");
+      }
+      await expect.poll(async () => (await pools())[i]).toEqual([name, 2, 3]);
+    }
+    const oil = tab.locator("[data-pool]").first().locator("[data-do=spend]");
+    await oil.click();
+    await expect.poll(pools).toEqual([["Lamp oil", 1, 3], ["Rope", 2, 3]]);
+    await oil.click({ button: "right" });
+    await expect.poll(pools).toEqual([["Lamp oil", 2, 3], ["Rope", 2, 3]]);
+    await gm.screenshot({ path: `${SHOTS}/gm-pen.png` });
+    await tab.locator("[data-pool]").nth(1).locator(".sots-handle").dragTo(tab.locator("[data-pool]").first());
+    await expect.poll(pools).toEqual([["Rope", 2, 3], ["Lamp oil", 2, 3]]);
+    await tab.locator("[data-pool]").nth(1).locator("[data-do=remove]").click();
+    await expect.poll(pools).toEqual([["Rope", 2, 3]]);
+    // locked, the numbers and names are no fields, and the points still spend
+    await sheet.locator("[data-action=toggleLock]").click();
+    await expect(tab.locator("[data-pool-field]")).toHaveCount(0);
+    await expect(tab.locator(".sots-party-more")).toHaveCount(0);
+    await gm.screenshot({ path: `${SHOTS}/gm-pools.png` });
+
+    // a player sees the same pools, and no button
+    await player.evaluate((name) => {
+      const g = /** @type {any} */ (game);
+      g.actors.getName(name).sheet.close();
+      return g.actors.get(g.settings.get("sots-extras", "party")).sheet.render({ force: true });
+    }, HERO);
+    await player.locator('.sots-party [data-action=tab][data-tab="pools"]').click();
+    const theirs = player.locator(".sots-party .sots-party-pools");
+    await expect(theirs.locator(".sots-tower i")).toHaveCount(6);
+    await expect(theirs.locator("[data-pool]")).toHaveCount(1);
+    await expect(theirs.locator("button, input")).toHaveCount(0);
+    await player.screenshot({ path: `${SHOTS}/player-pools.png` });
+    await closeParty(player);
+
     // in a chase what is earned waits, and is let go when it is over
-    const held = () => gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "partyPools")[0].held ?? 0);
+    const held = async () => (await poolsNow(gm)).pools[0].held ?? 0;
     await gm.evaluate(async (names) => {
       const g = /** @type {any} */ (game);
       const [a, b] = names.map((n) => g.actors.getName(n));
@@ -123,7 +179,7 @@ test("a defeated foe's tokens reach the party, a player takes them, and the GM a
     }, [FOE, HERO]);
     await expect(gm.locator("#sots-extras-chase")).toBeVisible();
     await gm.locator("#sots-extras-chase .window-header [data-action=close]").click();
-    await panel.locator("[data-action=solve][data-n='4']").click();
+    await tab.locator("[data-do=solve][data-n='4']").click();
     await expect.poll(held).toBe(4);
     expect(await pool()).toBe(6);
     await expect(stack(player).locator(".sots-tower i.is-held")).toHaveCount(4);
@@ -133,16 +189,16 @@ test("a defeated foe's tokens reach the party, a player takes them, and the GM a
     await expect.poll(pool).toBe(10);
 
     // a new scene: the GM is asked, and a discard can be undone
-    await panel.locator("[data-action=close]").click();
+    await closeParty(gm);
     await gm.evaluate(async (name) => {
       const g = /** @type {any} */ (game);
       const scene = await /** @type {any} */ (foundry).documents.Scene.create({ name, active: false, tokenVision: false });
       await g.actors.getName("sots-extras refresh hero").setFlag("sots-extras", "names", { tokens: 2 });
       await scene.update({ active: true });
     }, SCENE);
-    await expect(panel.locator(".is-asking")).toContainText("Unused tokens: 12");
+    await expect(tab.locator(".is-asking")).toContainText("Unused tokens: 12");
     await gm.screenshot({ path: `${SHOTS}/gm-ended.png` });
-    await panel.locator("[data-action=endScene]").first().click();
+    await tab.locator("[data-do=endScene]").first().click();
     await expect.poll(pool).toBe(0);
     const own = () => gm.evaluate((name) => /** @type {any} */ (game).actors.getName(name).getFlag("sots-extras", "names").tokens, HERO);
     expect(await own()).toBe(0);
@@ -156,52 +212,52 @@ test("a defeated foe's tokens reach the party, a player takes them, and the GM a
     await expect.poll(own).toBe(2);
 
     // a party with no pool left gets one for the next foe's tokens
+    await setPools(gm, []);
     await gm.evaluate(async (name) => {
       const g = /** @type {any} */ (game);
-      await g.settings.set("sots-extras", "partyPools", []);
       const npc = g.actors.getName(name);
       await npc.setFlag("sots-extras", "foe", { refreshed: false });
       const [one] = g.combat.combatants.contents;
       await one.update({ defeated: false });
       await one.update({ defeated: true });
     }, FOE);
-    await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "partyPools")[0]?.value ?? 0)).toBe(3);
+    await expect.poll(pool).toBe(3);
 
     // over a fight that is on, the question waits as a title bar, and opens when the fight is over
-    if (await panel.count()) await panel.locator("[data-action=close]").click();
+    await closeParty(gm);
     await gm.evaluate(async (name) => {
       await /** @type {any} */ (game).combat.startCombat();
       const scene = await /** @type {any} */ (foundry).documents.Scene.create({ name, active: false, tokenVision: false });
       await scene.update({ active: true });
     }, SCENE);
-    await expect(panel).toHaveClass(/minimized/u);
+    await expect(sheet).toHaveClass(/minimized/u);
     await gm.screenshot({ path: `${SHOTS}/gm-fight.png` });
     await gm.evaluate(async () => {
       await /** @type {any} */ (game).combat.delete();
     });
-    await expect(panel).not.toHaveClass(/minimiz/u);
-    await expect(panel.locator(".is-asking")).toBeVisible();
+    await expect(sheet).not.toHaveClass(/minimiz/u);
+    await expect(tab.locator(".is-asking")).toBeVisible();
   } finally {
     await player.evaluate(async () => {
       const F = /** @type {any} */ (foundry);
       for (const app of [...F.applications.instances.values()]) if (app instanceof F.applications.api.DocumentSheetV2) await app.close();
     });
-    await gm.evaluate(async ([foe, hero, pools, id, rules, scene, sceneId]) => {
+    await gm.evaluate(async ([foe, hero, other, id, rules, scene, sceneId]) => {
       const g = /** @type {any} */ (game);
       if (id) await g.combats.get(id)?.delete();
       await g.settings.set("sots-extras", "contest", {});
       if (sceneId) await g.scenes.get(sceneId)?.update({ active: true });
       for (const s of g.scenes.filter((/** @type {any} */ x) => x.name === scene)) await s.delete();
-      await /** @type {any} */ (foundry).applications.instances.get("sots-extras-refresh-panel")?.close();
       // a card deleted while another seat still slides it in breaks core's notification
       await new Promise((r) => {
         setTimeout(r, 600);
       });
       for (const m of g.messages.filter((/** @type {any} */ x) => x.speaker?.alias === foe)) await m.delete();
-      for (const a of g.actors.filter((/** @type {any} */ x) => [foe, hero].includes(x.name))) await a.delete();
-      await g.settings.set("sots-extras", "partyPools", pools);
+      for (const a of g.actors.filter((/** @type {any} */ x) => [foe, hero, other].includes(x.name))) await a.delete();
       await g.settings.set("sots-extras", "rules", rules);
-    }, /** @type {const} */ ([FOE, HERO, was, combat, rulesWas, SCENE, sceneWas]));
+    }, /** @type {const} */ ([FOE, HERO, OTHER, combat, rulesWas, SCENE, sceneWas]));
+    await closeParty(gm);
+    await leave?.();
   }
 });
 

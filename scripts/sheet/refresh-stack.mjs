@@ -2,40 +2,25 @@
  * The Refresh tokens on every screen: a stack with a token for each one there,
  * beside it those a chase holds back, drawn hollow, and the hero's own.
  * It only shows them; a hero takes one beside an ability (refresh.mjs). The GM
- * clicks it for a panel with everything that adds tokens or discards them.
+ * clicks it for the Party sheet's Pools tab, with everything that adds tokens or discards them.
  */
 import { MODULE_ID } from "./pack.mjs";
+import { partyActor } from "../party.mjs";
 import { selectedHero } from "./mini-sheet.mjs";
-import { changeRefresh, refreshPool } from "./pools.mjs";
+import { openParty } from "./party-sheet.mjs";
+import { refreshPool } from "./pools.mjs";
+import { tower } from "./tower.mjs";
 import { namesOf } from "../rules/names.mjs";
-import { award, endScene, heroes, release, unused, worthMore } from "../rules/refresh.mjs";
-import { rulesValues } from "../rules/rules.mjs";
+import { asking } from "../rules/refresh.mjs";
 import { onRules, paletteColor } from "../rules/table-store.mjs";
 import { words } from "../text.mjs";
 import { whole } from "../numbers.mjs";
-import { opensAt } from "../window-size.mjs";
-import { partsOf, RedrawsParts } from "./parts.mjs";
 
-const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 const ID = "sots-extras-refresh";
-const PANEL = "sots-extras-refresh-panel";
-/** How far each token stands above the one under it, the most room they all have, and the most between the chat box and the cast on a narrow screen, in pixels. */
-const [LIFT, ROOM, LOW] = [5, 100, 18];
-/** What a challenge is worth by its size, and what a hero's scene without a fight is: rules values. */
-const SIZES = /** @type {const} */ (["awardSmall", "awardMiddling", "awardGreat", "awardGreatest"]);
-const QUIET = /** @type {const} */ (["quietLeast", "quietMost"]);
+/** The most room the tokens have between the chat box and the cast on a narrow screen, in pixels. */
+const LOW = 18;
 
 const t = words("Refresh");
-
-/**
- * A pile with a token for each there, the count on the top one; an empty one shows where they go.
- * @param {number} n
- * @param {{label: string, says?: string, held?: boolean}} as
- */
-function tower(n, as) {
-  const lift = Math.min(LIFT, ROOM / Math.max(1, n));
-  return { ...as, count: n, rise: Math.max(0, n - 1) * lift, coins: Array.from({ length: Math.max(1, n) }, (_, i) => ({ at: i * lift, top: i === Math.max(1, n) - 1, none: !n })) };
-}
 
 /**
  * The hero whose own tokens stand beside the party's: the selected one, or the user's.
@@ -73,7 +58,7 @@ export async function showStack() {
   if (!was) {
     document.getElementById("interface")?.append(el);
     el.addEventListener("click", (event) => {
-      if (/** @type {HTMLElement} */ (event.target)?.closest?.("button")) void openPanel();
+      if (/** @type {HTMLElement} */ (event.target)?.closest?.("button")) void openParty("pools");
     });
   }
   if (focused) el.querySelector("button")?.focus();
@@ -100,132 +85,26 @@ export function placeStack() {
   el.style.bottom = `${window.innerHeight - Math.min(window.innerHeight, ...over(right, onBox ? [...low, "chat-message"] : low)) + 6}px`;
 }
 
-class RefreshPanel extends RedrawsParts(HandlebarsApplicationMixin(ApplicationV2)) {
-  static DEFAULT_OPTIONS = /** @type {any} */ ({
-    id: PANEL,
-    classes: ["sots-extras", "sots-frame", "sots-refresh-panel"],
-    window: { title: "SOTS-EXTRAS.Refresh.Title", icon: "fa-solid fa-coins", minimizable: true },
-    position: opensAt("slim"),
-    actions: { step: RefreshPanel.#onStep, solve: RefreshPanel.#onSolve, hero: RefreshPanel.#onHero, each: RefreshPanel.#onEach, quiet: RefreshPanel.#onQuiet, release: () => release(), endScene: RefreshPanel.#onEndScene },
-  });
-
-  static PARTS = partsOf("refresh-panel", ["ended", "value", "held", "solved", "quiet", "name"]);
-
-  /** Heroes left out of the scene without a fight, by id. */
-  /** @type {Set<string>} */
-  #idle = new Set();
-
-  /** @type {number|null} tokens for each, once the GM has said */
-  #each = null;
-
-  get #active() {
-    return heroes().filter((a) => !this.#idle.has(a.id));
-  }
-
-  get #rate() {
-    return this.#each ?? whole(rulesValues().quietLeast);
-  }
-
-  /** @override */
-  async _prepareContext(/** @type {any} */ options) {
-    const rules = /** @type {Record<string, unknown>} */ (rulesValues());
-    const pool = refreshPool();
-    const label = words("Rules.Value");
-    return Object.assign(await super._prepareContext(options), {
-      color: paletteColor("refresh"),
-      value: whole(pool?.value),
-      held: whole(pool?.held),
-      name: pool?.name ?? "",
-      ended: Boolean(pool?.ended),
-      unused: unused(),
-      rate: whole(rules.refreshRate) > 0,
-      sizes: SIZES.filter((k) => whole(rules[k])).map((k) => ({ n: rules[k], label: label(k) })).concat(worthMore().map(({ key, n }) => ({ n, label: t(`Villain.${key}`) }))),
-      heroes: heroes().map((a) => ({ id: a.id, name: a.name, on: !this.#idle.has(a.id) })),
-      rates: [...new Set(QUIET.map((k) => whole(rules[k])).filter(Boolean))].map((n) => ({ n, on: n === this.#rate })),
-      perHero: this.#rate || "",
-      quiet: this.#active.length * this.#rate,
-    });
-  }
-
-  /** @override */
-  _attachPartListeners(/** @type {string} */ id, /** @type {HTMLElement} */ part, /** @type {any} */ options) {
-    super._attachPartListeners(id, part, options);
-    // the name is all of its part
-    for (const el of /** @type {NodeListOf<HTMLInputElement>} */ (part.querySelectorAll("input[data-field]"))) {
-      el.addEventListener("change", () => {
-        if (el.dataset.field === "each") {
-          this.#each = whole(el.value);
-          void this.render();
-          return;
-        }
-        void changeRefresh(() => (el.dataset.field === "name" ? { name: el.value.trim() } : { value: whole(el.value) }));
-      });
-    }
-  }
-
-  static async #onStep(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
-    await changeRefresh((pool) => ({ value: whole(pool.value + Number(target.dataset.step)) }));
-  }
-
-  /** @this {RefreshPanel} */
-  static async #onSolve(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
-    const typed = /** @type {HTMLInputElement|null} */ (this.element.querySelector("[name=solved]"));
-    await award("Solved", whole(target.dataset.n ?? typed?.value));
-  }
-
-  /** @this {RefreshPanel} */
-  static async #onHero(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
-    const id = String(target.dataset.id);
-    if (!this.#idle.delete(id)) this.#idle.add(id);
-    await this.render();
-  }
-
-  /** @this {RefreshPanel} */
-  static async #onEach(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
-    this.#each = whole(target.dataset.n);
-    await this.render();
-  }
-
-  /** @this {RefreshPanel} */
-  static async #onQuiet() {
-    const [many, each] = [this.#active.length, this.#rate];
-    await award("Quiet", many * each, { many, each });
-  }
-
-  static async #onEndScene(/** @type {Event} */ _event, /** @type {HTMLElement} */ target) {
-    await endScene(Boolean(target.dataset.keep));
-  }
-}
-
-const shown = () => /** @type {any} */ (foundry.applications.instances.get(PANEL));
-
-async function openPanel() {
-  if (!game.user?.isGM) return;
-  const panel = shown() ?? new RefreshPanel();
-  await panel.render({ force: true });
-  if (panel.minimized) await panel.maximize();
-}
-
 let asked = false;
 
-/** The tokens changed: the stack and an open panel follow, and a scene that ended opens the panel for the GM. */
+/** The tokens changed: the stack and an open Party sheet follow, and a scene that ended opens the sheet's Pools tab for the GM. */
 export function followTokens() {
   void showStack();
-  const [asks, before] = [Boolean(refreshPool()?.ended), asked];
+  const [asks, before] = [asking(), asked];
   asked = asks;
-  if (!asks || before || !game.users?.activeGM?.isSelf) {
-    void shown()?.render();
-    return;
-  }
-  // over a fight it waits as its title bar, clear of the cards and maps
-  void openPanel().then(() => (game.combat?.started ? shown()?.minimize() : null));
+  if (!asks || before || !game.users?.activeGM?.isSelf) return;
+  // over a fight it waits as its title bar, clear of the cards and maps; a sheet the GM has open already stays as it is
+  const sheet = /** @type {any} */ (partyActor()?.sheet);
+  const waits = game.combat?.started && !sheet?.rendered;
+  void openParty("pools").then(() => (waits ? sheet?.minimize() : null));
 }
 
 export function registerRefreshStack() {
   Hooks.once("ready", followTokens);
   // the fight it waited for is over
   Hooks.on("deleteCombat", () => {
-    if (refreshPool()?.ended && shown()?.minimized && !game.combat?.started) void openPanel();
+    const sheet = /** @type {any} */ (partyActor()?.sheet);
+    if (asking() && sheet?.minimized && !game.combat?.started) void openParty("pools");
   });
   Hooks.on("controlToken", () => {
     void showStack();

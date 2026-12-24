@@ -38,7 +38,7 @@ journals *The city* and *The world* instead, and your scenes stay as they are.
 - Everyone in a scene stands in one row of cards. Drag to move, press × to take
   someone out of that scene, the eye to hide them, and + to add anyone.
 - Anyone can be a spirit, in the spirit world, or both. The GM can keep a spirit
-  secret until a hero looks into the spirit world.
+  secret until a hero looks into the spirit world or walks into it.
 - A scene's beat can ask the heroes for a test or for points, on a card they
   answer in chat, and can have another ending for the GM to pick.
 - A scene's Map can have rooms, with paths that stay closed until a clue is

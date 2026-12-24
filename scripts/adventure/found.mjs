@@ -31,7 +31,7 @@ const t = words("Found");
 export const SOURCE = "sourceClue";
 
 /** What a copy leaves out: the GM's own fields, which the hero's owner could read. */
-const GM_ONLY = { gm: "", note: "", after: "", also: [], must: [], need: null, fact: "", scenes: [], beats: [], showSkills: null, showCore: null };
+const GM_ONLY = { gm: "", note: "", after: "", also: [], must: [], need: null, fact: "", scenes: [], beats: [], place: "", showSkills: null, showCore: null };
 
 /**
  * @param {any} actor

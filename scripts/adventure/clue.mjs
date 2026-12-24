@@ -87,6 +87,8 @@ export class ClueData extends foundry.abstract.TypeDataModel {
       // where it leads: scenes by number, and beats of its own scene by id
       scenes: new f.ArrayField(new f.NumberField({ integer: true, nullable: false })),
       beats: names(),
+      // the place it is about: a journal page, or an entry, by uuid
+      place: new f.StringField({ blank: true, initial: "" }),
       // whether players see what finds it and that it is core; null goes by the table's setting
       showSkills: new TableBooleanField(),
       showCore: new TableBooleanField(),
@@ -147,7 +149,7 @@ export class ClueSheet extends KeepsTyping(HandlebarsApplicationMixin(foundry.ap
     position: { width: 480, height: "auto" },
     window: { resizable: true },
     form: { submitOnChange: true },
-    actions: { giveTo: ClueSheet.#onGiveTo, unlink: ClueSheet.#onUnlink },
+    actions: { giveTo: ClueSheet.#onGiveTo, unlink: ClueSheet.#onUnlink, noPlace: ClueSheet.#onNoPlace },
   });
 
   static PARTS = { body: { template: `modules/${MODULE_ID}/templates/clue-sheet.hbs` } };
@@ -174,6 +176,11 @@ export class ClueSheet extends KeepsTyping(HandlebarsApplicationMixin(foundry.ap
     await item.update({ "system.unlinked": item.system.unlinked.filter((/** @type {string} */ n) => n !== name) });
   }
 
+  /** @this {ClueSheet} */
+  static async #onNoPlace() {
+    await this.document.update(/** @type {any} */ ({ "system.place": "" }));
+  }
+
   /**
    * A journal entry dropped on the Allegiances adds it as one that finds the clue.
    * @override
@@ -184,6 +191,16 @@ export class ClueSheet extends KeepsTyping(HandlebarsApplicationMixin(foundry.ap
     const zone = this.element.querySelector(".sots-clue-allies");
     zone?.addEventListener("dragover", (event) => event.preventDefault());
     zone?.addEventListener("drop", (event) => void this.#onDropAllegiance(/** @type {DragEvent} */ (event)));
+    const place = this.element.querySelector(".sots-clue-place");
+    place?.addEventListener("dragover", (event) => event.preventDefault());
+    place?.addEventListener("drop", (event) => void this.#onDropPlace(/** @type {DragEvent} */ (event)));
+  }
+
+  /** @param {DragEvent} event */
+  async #onDropPlace(event) {
+    const data = /** @type {any} */ (foundry.applications.ux.TextEditor.implementation.getDragEventData(event));
+    if (!["JournalEntry", "JournalEntryPage"].includes(data?.type) || !data.uuid || !this.isEditable) return;
+    await this.document.update(/** @type {any} */ ({ "system.place": data.uuid }));
   }
 
   /** @param {DragEvent} event */
@@ -217,6 +234,7 @@ export class ClueSheet extends KeepsTyping(HandlebarsApplicationMixin(foundry.ap
       // every imported Allegiance, and any other journal entry the GM dropped in
       allegianceOptions: allegianceOptions(s.allegiances, (u) => allegianceName(u) || t("MissingAllegiance")),
       unlinked: s.unlinked,
+      placeLink: s.place ? await foundry.applications.ux.TextEditor.implementation.enrichHTML(`@UUID[${s.place}]`) : "",
       // the beats of the clue's scene, the one it is in chosen
       beats: beats.map((b, i) => ({ id: b.id, label: b.title || t("BeatN", { n: String(i + 1) }), chosen: b.clues.includes(keyOf(item)) })),
       // shown once enough of the clues picked are found; a key no clue of the adventure has stays listed, marked

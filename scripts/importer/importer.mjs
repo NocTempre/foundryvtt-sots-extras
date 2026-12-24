@@ -46,6 +46,7 @@ import { changedRules, hasBookRules, ruleName, RULES, setBookRules, setTable } f
 import { printedPages, ruleValue, splitFields } from "./rules-fields.mjs";
 import { SCHEMA, isBook, linesIn, runOp, stands } from "./register.mjs";
 import { formsOf } from "../rules/foe-forms.mjs";
+import { SHELF, picker } from "./shelf.mjs";
 import { fillStandIns, missingBooks, writeStandIns } from "./stand-in.mjs";
 import { stampBook, takeOut, workedOn } from "./take-out.mjs";
 import { getTable, storedRules, TABLES } from "../rules/table-store.mjs";
@@ -1304,7 +1305,7 @@ const writeHero = (reg, key, values, art, keeper) => putHero(reg, key, heroPlan(
  * @param {import("./hero.mjs").HeroPlan} plan
  * @param {Keeper} keeper
  * @param {{origin: any, ability: any}|null} [kin] the imported Ancestry it is of, and the ability of its own
- * @param {Art[]} [art]
+ * @param {Art[]} [art] the pictures taken so far: a hero's becomes its portrait
  * @returns {Promise<Result>}
  */
 export async function putHero(reg, key, plan, keeper, kin = null, art = []) {
@@ -1809,10 +1810,6 @@ export async function reviewBook(reg, pdf) {
 
 /** Pixels a point in the review's page preview. */
 const PREVIEW = 1.5;
-
-/** The server folder a GM keeps their book PDFs in, for every world: `<book id>.pdf` is the whole record. */
-const SHELF = "sots-extras-books";
-const picker = () => /** @type {any} */ (foundry).applications.apps.FilePicker.implementation;
 
 /** @returns {Promise<Map<string, string>>} the server's path of each book PDF it holds, by book id */
 export async function held() {

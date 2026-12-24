@@ -1,1 +1,0 @@
-Three more numbers are rules values you can edit, filled by the import: what each point of externalized Corruption adds to the Difficulty, the extra Advancement of a momentous adventure, and what a poison divides healing by.

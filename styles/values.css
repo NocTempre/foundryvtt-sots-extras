@@ -1,0 +1,95 @@
+/*
+ * Every colour the module's styles use, each under its name: the one place a
+ * colour is written. The rows of the GM's palette (scripts/rules/table-store.mjs)
+ * stand here with the colour they start with; scripts/rules/palette-css.mjs puts
+ * the GM's own over it. A style names the colour, never its value.
+ */
+:root {
+  /* the palette's rows */
+  --sots-extras-c-health: #ba1c21;
+  --sots-extras-c-health1: #8e0510;
+  --sots-extras-c-health2: #51170c;
+  --sots-extras-c-health3: #280300;
+  --sots-extras-c-morale: #3257a7;
+  --sots-extras-c-morale1: #183a88;
+  --sots-extras-c-morale2: #192553;
+  --sots-extras-c-morale3: #050a36;
+  --sots-extras-c-wealth: #c4ad2f;
+  --sots-extras-c-lifestyle: #826e2c;
+  --sots-extras-c-ally: #0c4120;
+  --sots-extras-c-enemy: #864160;
+  --sots-extras-c-ancestry: #06a96f;
+  --sots-extras-c-corruption: #5c2e84;
+  --sots-extras-c-talent: #0e036c;
+  --sots-extras-c-refresh: #ae9995;
+  --sots-extras-c-uses: #6fd8ee;
+  --sots-extras-c-advance: #656eef;
+  --sots-extras-c-spirit: #c0c8d5;
+  --sots-extras-c-temporary: #9cc49c;
+  --sots-extras-c-foe: #721449;
+  --sots-extras-c-hero: #6d8139;
+  --sots-extras-c-turn: #ffd23f;
+  --sots-extras-c-ink: #6c1f17;
+  --sots-extras-c-good: #535f2c;
+  --sots-extras-c-link: #144356;
+
+  /* Paper, and the words on it */
+  --sots-extras-c-paper: #ede6da; /* sheets and boards */
+  --sots-extras-c-paper-deep: #e2d8c7; /* tabs at rest, thin lines */
+  --sots-extras-c-text: #2b1a14; /* words on paper */
+  --sots-extras-c-quiet: #5b5348; /* quiet words on paper */
+  --sots-extras-c-cream: #f8f1e4; /* words on a colour */
+  --sots-extras-c-field: #f8f1e4; /* boxes to type in */
+  --sots-extras-c-white: #fff; /* marks on a strong colour */
+  --sots-extras-c-focus: #b0650a; /* the ring round what the keyboard is on */
+  --sots-extras-c-title: #d8532c; /* the wordmark while it has no picture */
+  --sots-extras-c-hint-link: #1f5f8b; /* a link in a hint */
+  --sots-extras-c-swords: #5b6f86; /* the attack button on a row */
+  --sots-extras-c-talent-off: #6b625a; /* a Talent not reached yet */
+  --sots-extras-c-coin: #6b5f52; /* a token with no colour of its own */
+  --sots-extras-c-miss: #a3271c; /* a target that was missed */
+  --sots-extras-c-hair: rgb(0 0 0 / 12%); /* the line between two ailments */
+
+  /* Cards and tools over the scene */
+  --sots-extras-c-night: #262c33; /* behind the scene */
+  --sots-extras-c-night-soft: #3a444e; /* panels over it */
+  --sots-extras-c-on-night: #f3ece0; /* words over it */
+  --sots-extras-c-muted: #5e4b40; /* quiet words on a card */
+  --sots-extras-c-empty: #9a948a; /* a place with nobody in it */
+  --sots-extras-c-card: #f0e7d9; /* a card or tool */
+  --sots-extras-c-card-field: #fbf6ec; /* its buttons */
+  --sots-extras-c-card-hover: #e4d8c6; /* a button under the pointer */
+  --sots-extras-c-card-out: #e3d7c2; /* a range out of reach */
+  --sots-extras-c-ink-hover: #8c3a30; /* the main button under the pointer */
+  --sots-extras-c-hard: #8f4400; /* a range that is harder */
+  --sots-extras-c-warn: #8a1c10; /* a warning */
+
+  /* Desk windows: importer, picker, clue sheet */
+  --sots-extras-c-desk: #e4ddd1; /* the window */
+  --sots-extras-c-desk-text: #2b2622; /* its words */
+  --sots-extras-c-desk-line: #b7ab97; /* its thin lines */
+  --sots-extras-c-desk-deep: #d8d0c2; /* a step not reached */
+  --sots-extras-c-desk-dim: #c9bfae; /* a filter at rest */
+  --sots-extras-c-leaf: #f8f5ee; /* lists and boxes to type in */
+  --sots-extras-c-indigo: #22234a; /* the band on top */
+  --sots-extras-c-slate: #36424c; /* what is done or picked */
+  --sots-extras-c-slate-deep: #2b333b; /* behind a page of the book */
+  --sots-extras-c-good-dim: #8f9675; /* a button not ready yet */
+  --sots-extras-c-stamp: #8c2d25; /* the stamp on a book to come */
+  --sots-extras-c-doubt: #e9a03b; /* a reading to check */
+  --sots-extras-c-doubt-soft: #f6dcae; /* its box */
+  --sots-extras-c-ribbon: #1e262c; /* behind a journal's header */
+  --sots-extras-c-handout: #33221d; /* behind a handout */
+
+  /* Frames and shadows */
+  --sots-extras-c-bar: #1d252c; /* a window's title bar and frame */
+  --sots-extras-c-party-bar: #4a1714; /* the Party sheet's */
+  --sots-extras-c-party-rule: #6b4a3f; /* its rules */
+  --sots-extras-c-party-head: #d3c8b6; /* its table's head */
+  --sots-extras-c-party-line: #e0d9cc; /* its table's lines */
+  --sots-extras-c-shadow: rgb(0 0 0 / 45%); /* under a panel */
+  --sots-extras-c-shadow-soft: rgb(0 0 0 / 35%); /* under a small one */
+  --sots-extras-c-shadow-deep: #000a; /* under a handout's picture */
+  --sots-extras-c-shadow-text: #000; /* behind words over the scene */
+  --sots-extras-c-veil: rgb(20 16 12 / 60%); /* over what a cut leaves out */
+}

@@ -784,11 +784,14 @@ async function writeChapter(reg, key, entry, pdf, cache, keeper) {
     id: String(had.get(`${reg.book.id}.hooks.${h.key}`) ?? foundry.utils.randomID()),
     name: `${placeName.get(h.of) ?? name}: ${clueName({ text: h.text, abilities: [], allegiances: [], general: false }, abilityName)}`,
   }));
+  // one group is no grouping: its pages are listed plainly
+  const every = [...new Map(places.map((p) => [p.group.key, p.group])).values()];
+  const groups = every.length > 1 ? every : [];
   /** @type {{page: number, data: any}[]} */
   const wanted = places.map((p) => {
     const people = chapter.people.filter((x) => x.of === p.key).map((x) => ({ uuid: String(actors.get(x.key).uuid), name: x.name }));
     const own = clues.filter((c) => c.of === p.key).map((c) => ({ uuid: `Compendium.${pack.collection}.Item.${c.id}`, name: c.text.length > 80 ? `${c.text.slice(0, 80).replace(/\s+\S*$/, "")}\u2026` : c.text }));
-    return { page: p.page, data: { name: p.name, type: "text", text: { content: p.html + secretOf(p.key, people, own) }, ...(p.group.key ? { category: p.group.key } : {}), flags: { [MODULE_ID]: { page: p.key } } } };
+    return { page: p.page, data: { name: p.name, type: "text", text: { content: p.html + secretOf(p.key, people, own) }, ...(groups.length ? { category: p.group.key } : {}), flags: { [MODULE_ID]: { page: p.key } } } };
   });
   for (const { page, spread, ...box } of entry.pictures ?? []) {
     const blob = spread ? await spreadCut(pdf.doc, page, box) : await pageCut(pdf.doc, page, box, 2);
@@ -803,8 +806,7 @@ async function writeChapter(reg, key, entry, pdf, cache, keeper) {
     wanted.splice(at < 0 ? wanted.length : at, 0, { page, data });
   }
   wanted.forEach((w, i) => (w.data.sort = (i + 1) * 1000));
-  const groups = [...new Map(places.map((p) => [p.group.key, p.group])).values()];
-  const journal = await writeJournal(reg, key, name, wanted.map((w) => w.data), "page", keeper, groups.length > 1 ? { groups } : {});
+  const journal = await writeJournal(reg, key, name, wanted.map((w) => w.data), "page", keeper, { groups });
   /** @type {Result[]} */
   const results = [{ name, uuid: journal.uuid, misses }, ...[...actors.values()].map((a) => ({ name: String(a.name), uuid: a.uuid, misses: [] }))];
   results.push(...(await writeChapterMap(reg, key, entry, chapter, journal, pdf, keeper)));

@@ -1,0 +1,1 @@
+- The importer finds rules numbers, stat blocks and foes' special abilities by where they stand on the page, not by the words around them.

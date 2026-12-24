@@ -12,18 +12,18 @@ import { linkHandouts } from "../adventure/handouts.mjs";
 import { add, read } from "../sheet/lists.mjs";
 import { BOOKS_SOLD } from "./books.mjs";
 import { chaptersOf, flowOf, scenesOf } from "./adventure.mjs";
-import { fightsOf, foesByScene, hash, proseOf, typedScenes } from "./clues.mjs";
+import { fightsOf, foesByScene, proseOf, typedScenes } from "./clues.mjs";
 import { allegianceKey, allegiancesOf } from "./allegiance.mjs";
 import { abilityNotesOf } from "./ability-notes.mjs";
 import { linkNotes } from "../sheet/notes.mjs";
-import { foeFields, foeUpdate, oneOfAKind } from "./foe.mjs";
-import { foeBlocks, foeOf, oneNameEach } from "./foes.mjs";
+import { foeFields } from "./foe.mjs";
+import { foeAt } from "./foes.mjs";
 import { entriesOf, numberOf, sectionsOf } from "./sections.mjs";
 import { hooksOf } from "./chapter.mjs";
 import { CATEGORIES } from "../gumshoe/categories.mjs";
 import { weaponList } from "./weapon-list.mjs";
 import { ensureCategories } from "../gumshoe/configure.mjs";
-import { specialList } from "./special-list.mjs";
+import { specialAt } from "./special-list.mjs";
 import { giveOrigin, ORIGIN } from "../sheet/origin.mjs";
 import { doesBefore } from "../rules/does-math.mjs";
 import { ABILITY_ITEM, asImported, attackItems, definitionFor, definitionOf, giveAttacks, giveSpecials, giveWeapons, linkSpecials, specialItems } from "../sheet/ability-item.mjs";
@@ -38,7 +38,7 @@ import { openPdf, pageCut, pageImages, pagePicture, pagePreview, pageRuns, sprea
 import { addToLibrary, library, setSheetArt, sheetArt, upload } from "../sheet/art.mjs";
 import { changedRules, hasBookRules, ruleName, RULES, setBookRules, setTable } from "../rules/rules.mjs";
 import { printedPages, ruleValue, splitFields } from "./rules-fields.mjs";
-import { SCHEMA, isBook, linesIn, runOp } from "./register.mjs";
+import { SCHEMA, isBook, linesIn, runOp, stands } from "./register.mjs";
 import { stampBook, takeOut, workedOn } from "./take-out.mjs";
 import { getTable, storedRules, TABLES } from "../rules/table-store.mjs";
 import { columnsOf } from "../rules/table-schema.mjs";
@@ -48,7 +48,7 @@ const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
 const t = words("Import");
 
-/** @typedef {{kind: string, page: number, group?: string, fields?: Record<string, any>, layout?: string, flow?: import("./adventure.mjs").Flow, leads?: import("./adventure.mjs").Leads, clues?: import("./clues.mjs").CluePatterns, width?: number, height?: number, use?: string, crop?: import("./register.mjs").Box, foe?: string, npc?: string, caption?: import("./register.mjs").Box, cut?: import("./register.mjs").Box, scene?: number, speaker?: string, at?: import("./foes.mjs").FoePages, list?: import("./special-list.mjs").ListPages, sections?: import("./sections.mjs").Sections, category?: string, table?: import("./weapon-list.mjs").WeaponTable, entries?: import("./sections.mjs").Entries, world?: [number, number][], title?: string, adventure?: string, hooks?: string, pictures?: import("./chapter.mjs").Picture[], boxes?: (import("./register.mjs").Box & {page: number})[]}} Entry */
+/** @typedef {{kind: string, page: number, group?: string, fields?: Record<string, any>, layout?: string, flow?: import("./adventure.mjs").Flow, leads?: import("./adventure.mjs").Leads, clues?: import("./clues.mjs").CluePatterns, width?: number, height?: number, use?: string, crop?: import("./register.mjs").Box, foe?: string, npc?: string, caption?: import("./register.mjs").Box, cut?: import("./register.mjs").Box, scene?: number, speaker?: string, at?: {x: number, y: number}, rows?: any[], sections?: import("./sections.mjs").Sections, category?: string, table?: import("./weapon-list.mjs").WeaponTable, entries?: import("./sections.mjs").Entries, world?: [number, number][], title?: string, adventure?: string, hooks?: string, pictures?: import("./chapter.mjs").Picture[], boxes?: (import("./register.mjs").Box & {page: number})[]}} Entry */
 /** @typedef {{use: string, page: number, path: string, foe?: string, npc?: string, caption?: string}} Art a picture the importer took from the book */
 /** @typedef {{scene: number, key: string, text: string, speaker: string, kept?: boolean}} Line a line read aloud; kept: left as the world has it */
 
@@ -59,8 +59,8 @@ const GM_ONLY = { PLAYER: "NONE", TRUSTED: "NONE", ASSISTANT: "OWNER" };
 const TICKS = Object.fromEntries(Object.entries(TABLES).map(([id, table]) => [id, columnsOf(table).filter((c) => c.type === "boolean").map((c) => c.key)]));
 
 /** The order kinds are written in: what a later kind links to is there first. */
-const ORDER = ["rules", "abilities", "allegiances", "ability", "professions", "equipment", "weapons", "art", "specials", "chapter", "foe", "foes", "hero", "npc", "readaloud", "adventure", "start"];
-/** @typedef {{anchor: {text: string, x: number, y: number}, fields: Record<string, any>}} Layout */
+const ORDER = ["rules", "abilities", "allegiances", "ability", "professions", "equipment", "weapons", "art", "specials", "chapter", "foes", "hero", "npc", "readaloud", "adventure", "start"];
+/** @typedef {{at: {x: number, y: number}, fields: Record<string, any>}} Layout */
 /** @typedef {{schema: string, pdfjs: string, book: {id: string, label: string, short?: string, folio?: number, pages: number, probe: any}, layouts?: Record<string, Layout>, entries: Record<string, Entry>}} Register */
 
 /** @param {string} path a path under the module */
@@ -101,12 +101,6 @@ async function foeFolder(reg) {
   return found ?? foundry.documents.Folder.create(/** @type {any} */ ({ name: reg.book.label, type: "Actor", flags: { [MODULE_ID]: { book: reg.book.id } } }));
 }
 
-/**
- * @param {Register} reg
- * @param {string} key
- * @param {Record<string, string|number|boolean|null>} values
- * @param {Art[]} art the pictures taken so far: a foe's figure becomes its portrait
- */
 /**
  * A person the book names without stats: a plain NPC actor, its scene noted,
  * the prose that brings them in as its notes, and its picture where the book has one.
@@ -182,25 +176,6 @@ function figureOf(art, key, actor) {
 }
 
 /**
- * @param {Register} reg
- * @param {string} key
- * @param {Record<string, string|number|boolean|null>} values
- * @param {Art[]} art the pictures taken so far: a foe's figure becomes its portrait
- * @param {Keeper} keeper
- */
-async function writeFoe(reg, key, values, art, keeper) {
-  const { update: read, specials, attacks, misses } = foeUpdate(values);
-  /** @type {Record<string, any>} */
-  const update = { ...read, ...linkOf(true, read) };
-  const { actor, fresh } = await stamped(`${reg.book.id}.${key}`, reg, "npc", String(update.name ?? key));
-  await keeper.keep([{ doc: actor, fresh, fields: fieldsOf({ ...update, ...figureOf(art, key, actor) }) }]);
-  // the foe's specials and attacks as items linked to their definitions; a foe that has them keeps the GM's
-  await giveSpecials(actor, specials, reg.book.id, reg.book.label);
-  await giveAttacks(actor, attacks);
-  return { name: String(actor?.name ?? key), uuid: actor?.uuid, misses };
-}
-
-/**
  * The runs of every page in some page ranges.
  * @param {[number, number][]} ranges
  * @param {any} pdf
@@ -221,12 +196,30 @@ async function pagesOf(ranges, pdf, cache) {
 const LEGACY = ["system.round.threshold", "system.round.half", "system.bonus"];
 
 /**
- * The special abilities of a `specials` entry's table.
+ * What reads a row's ops: every page the row names is read first.
+ * @param {any} row
+ * @param {any} pdf
+ * @param {Map<number, import("./register.mjs").Run[]>} cache
+ * @returns {Promise<(op: import("./register.mjs").Op) => any>}
+ */
+async function readerOf(row, pdf, cache) {
+  const named = (/** @type {any} */ at) => (at && typeof at === "object" ? /** @type {number[]} */ (Object.entries(at).flatMap(([key, v]) => (key === "page" ? [Number(v)] : named(v)))) : []);
+  for (const n of new Set(named(row))) await runsOf(pdf, cache, n);
+  const runs = (/** @type {number} */ n) => cache.get(n) ?? [];
+  return (op) => runOp(op, runs(op.page ?? row.page), undefined, "", runs);
+}
+
+/**
+ * The special abilities of a `specials` entry, by their keys.
  * @param {Entry} entry
  * @param {any} pdf
  * @param {Map<number, import("./register.mjs").Run[]>} cache
  */
-const readSpecials = async (entry, pdf, cache) => (entry.list ? specialList(await pagesOf([entry.list.pages], pdf, cache), entry.list) : []);
+async function readSpecials(entry, pdf, cache) {
+  const list = [];
+  for (const row of entry.rows ?? []) list.push({ key: String(row.key), ...specialAt(row, await readerOf(row, pdf, cache)) });
+  return list.filter((s) => s.name);
+}
 
 /**
  * The book's list of special abilities: a journal page for what each does, and
@@ -309,33 +302,29 @@ async function writePages(journal, printed, keyOfPage, keeper) {
 }
 
 /**
- * The stat blocks of a `foes` entry, read whole: each foe with its stamp, what
- * the foe sheet takes of it, and the parts of the pages it stands on. A foe is
- * known by its name's hash, so a second import finds it and no name ships.
+ * The stat blocks of a `foes` entry: each foe with its stamp, what the foe
+ * sheet takes of it, and the parts of the pages it stands on.
  * @param {Register} reg
  * @param {string} key
  * @param {Entry} entry
  * @param {any} pdf
  * @param {Map<number, import("./register.mjs").Run[]>} cache
- * @returns {Promise<{key: string, id: string, page: number, boxes: import("./foes.mjs").Block["boxes"], inWorld: boolean, fields: ReturnType<typeof foeFields> & {read: Record<string, unknown>}}[]>} key: the foe's own in the review
+ * @returns {Promise<{key: string, row: string, id: string, page: number, boxes: (import("./register.mjs").Box & {page: number})[], inWorld: boolean, one: boolean, fields: ReturnType<typeof foeFields> & {read: Record<string, unknown>}}[]>} key: the foe's own in the review; row: its row's
  */
 async function readFoes(reg, key, entry, pdf, cache) {
-  if (!entry.at) return [];
-  const blocks = foeBlocks(await pagesOf(entry.at.pages, pdf, cache), entry.at);
   // the book's own list of specials has the last word on what one is called
-  const listed = [];
-  for (const e of Object.values(reg.entries)) if (e.kind === "specials") listed.push(...(await readSpecials(e, pdf, cache)).map((s) => s.name));
-  const foes = oneNameEach(blocks.map(foeOf), listed);
-  /** @type {Map<string, number>} */
-  const seen = new Map();
-  return foes.map((foe, i) => {
-    const name = hash(keyOf(foe.name));
-    const n = (seen.get(name) ?? 0) + 1;
-    seen.set(name, n);
-    const own = `${key}.${name}${n > 1 ? `-${n}` : ""}`;
-    const { page, boxes } = blocks[i];
-    return { key: `foe:${own}`, id: `${reg.book.id}.${own}`, page, boxes, inWorld: (entry.world ?? []).some(([a, b]) => page >= a && page <= b), fields: typedFoe(foeFields(foe), typedFor(reg, `foe:${own}`)) };
-  });
+  /** @type {Map<string, string>} */
+  const listed = new Map();
+  for (const e of Object.values(reg.entries)) if (e.kind === "specials") for (const s of await readSpecials(e, pdf, cache)) listed.set(s.key, s.name);
+  const out = [];
+  for (const row of /** @type {import("./foes.mjs").FoeRow[]} */ (entry.rows ?? [])) {
+    const foe = foeAt(row, await readerOf(row, pdf, cache), (special) => listed.get(special) ?? "");
+    const own = String(row.id ?? row.key);
+    const { page } = row;
+    const inWorld = (entry.world ?? []).some(([a, b]) => page >= a && page <= b);
+    out.push({ key: `foe:${own}`, row: String(row.key), id: `${reg.book.id}.${own}`, page, boxes: row.boxes.map((b) => ({ page, ...b })), inWorld, one: Boolean(row.one), fields: typedFoe(foeFields(foe), typedFor(reg, `foe:${own}`)) });
+  }
+  return out;
 }
 
 /**
@@ -349,9 +338,9 @@ const typedFoe = (fields, typed) => ({ ...fields, read: fields.update, update: {
  * A named person's tokens are linked, so what happens to one shows on the
  * sheet; any other foe's stay apart, each with a Health of its own.
  * @param {boolean} inWorld an adventure's foe, not one of a bestiary's
- * @param {Record<string, any>} update the fields the book gave the foe
+ * @param {boolean} one whether it is one person
  */
-const linkOf = (inWorld, update) => (inWorld && oneOfAKind(update) ? { "prototypeToken.actorLink": true } : {});
+const linkOf = (inWorld, one) => (inWorld && one ? { "prototypeToken.actorLink": true } : {});
 
 const foePackName = (/** @type {Register} */ reg) => `sots-${reg.book.id}-foes`;
 
@@ -384,9 +373,9 @@ async function writeFoes(reg, key, entry, pdf, cache, skip, art, keeper) {
     const create = [];
     /** @type {import("./keep.mjs").Entry[]} */
     const entries = [];
-    for (const { key: own, id, fields } of foes.filter((f) => f.inWorld === !place.pack)) {
+    for (const { row, id, one, fields } of foes.filter((f) => f.inWorld === !place.pack)) {
       const actor = had.get(id);
-      const update = { ...fields.update, ...figureOf(art, own, actor), ...linkOf(!place.pack, fields.update) };
+      const update = { ...fields.update, ...figureOf(art, row, actor), ...linkOf(!place.pack, one) };
       if (actor) {
         entries.push({ doc: actor, fields: fieldsOf(update) });
         await giveSpecials(actor, fields.specials, reg.book.id, reg.book.label);
@@ -507,7 +496,6 @@ async function journalFolder(reg) {
  * @returns {string[]}
  */
 function missesOf(entry, values) {
-  if (entry.kind === "foe") return foeUpdate(values).misses;
   if (entry.kind === "hero") return heroPlan(values).misses;
   if (entry.kind === "allegiances") return allegiancesOf(/** @type {string[]} */ (values.list ?? [])).length ? [] : ["list"];
   if (entry.kind === "npc") return values.name ? (values.biography ? [] : ["biography"]) : ["name"];
@@ -955,17 +943,6 @@ async function writeAdventure(reg, key, entry, pdf, cache, art, lines, unchecked
   /** @type {{id: string, page: number, name: string}[]} */
   const foes = [];
   for (const [k, e] of Object.entries(reg.entries)) {
-    if (e.kind !== "foe") continue;
-    // the statblock's lines leave the text; its name stays as the heading the foe's link follows
-    for (const [field, op] of Object.entries(e.fields ?? {})) if (field !== "name") (skip[e.page] ??= []).push(op.box);
-    const foe = game.actors?.find((/** @type {any} */ a) => a.getFlag(MODULE_ID, "import")?.id === `${reg.book.id}.${k}`);
-    if (foe) {
-      links[String(foe.name)] = foe.uuid;
-      // the text calls a foe by its name's first part: "Ogre" for "Ogre, a Brute (GM's choice)"
-      foes.push({ id: String(foe.uuid), page: e.page, name: String(foe.name).split(/[,(]/)[0].trim() });
-    }
-  }
-  for (const [k, e] of Object.entries(reg.entries)) {
     if (e.kind !== "foes") continue;
     for (const { id, page, boxes, fields } of await readFoes(reg, k, e, pdf, cache)) {
       for (const { page: n, ...box } of boxes) (skip[n] ??= []).push(box);
@@ -1155,19 +1132,19 @@ async function writeHero(reg, key, values, keeper) {
 
 /**
  * An entry's ops: its own, or its layout's, every box moved by how far the
- * layout's anchor label sits from where it was measured.
+ * page's print sits from where the layout was measured.
  * @param {Register} reg
  * @param {Entry} entry
  * @param {import("./register.mjs").Run[]} runs
- * @returns {Record<string, any>|null} null when the anchor is not on the page
+ * @returns {Record<string, any>|null} null when nothing is printed where the page's layout starts
  */
 function opsOf(reg, entry, runs) {
   if (!entry.layout) return entry.fields ?? {};
   const layout = reg.layouts?.[entry.layout];
-  const anchor = layout && runs.find((r) => r.str.trim() === layout.anchor.text);
-  if (!layout || !anchor) return null;
-  const dx = anchor.x - layout.anchor.x;
-  const dy = anchor.y - layout.anchor.y;
+  const { page, at } = entry;
+  if (!layout || !at || !runs.some((r) => stands({ page, x: r.x, y: r.y }, { page, ...at }))) return null;
+  const dx = at.x - layout.at.x;
+  const dy = at.y - layout.at.y;
   return Object.fromEntries(Object.entries(layout.fields).map(([field, op]) => [field, { ...op, box: { x0: op.box.x0 + dx, x1: op.box.x1 + dx, y0: op.box.y0 + dy, y1: op.box.y1 + dy } }]));
 }
 
@@ -1249,8 +1226,7 @@ export async function importBook(reg, pdf, skip = new Set(), keeper = new Keeper
       continue;
     }
     const { values } = read;
-    if (entry.kind === "foe") results.push(await writeFoe(reg, key, values, art, keeper));
-    else if (entry.kind === "hero") results.push(await writeHero(reg, key, values, keeper));
+    if (entry.kind === "hero") results.push(await writeHero(reg, key, values, keeper));
     else if (entry.kind === "allegiances") results.push(await writeAllegiances(reg, key, values, keeper));
     else if (entry.kind === "npc") results.push(await writeNpc(reg, key, entry, values, art, keeper));
     else if (entry.kind === "ability") results.push(await writeAbility(reg, key, entry, values, keeper));
@@ -1319,7 +1295,6 @@ function books() {
 
 /** Each kind of entry's group in the review, in the book's chapter colours. */
 const GROUPS = /** @type {Record<string, {group: string, colour: string}>} */ ({
-  foe: { group: "foes", colour: "var(--sots-extras-c-foe, #721449)" },
   foes: { group: "foes", colour: "var(--sots-extras-c-foe, #721449)" },
   specials: { group: "notes", colour: "#4f5a27" },
   hero: { group: "heroes", colour: "var(--sots-extras-c-ink, #6c1f17)" },
@@ -1338,7 +1313,7 @@ const GROUPS = /** @type {Record<string, {group: string, colour: string}>} */ ({
 });
 
 /** @typedef {{name: string, misses: string[], uuid?: string, pack?: string}} Result uuid, pack: what was written, to open from the list */
-/** @typedef {{key: string, group: string, colour: string, label: string, page: number, box: import("./register.mjs").Box|null, thumb: string, lines: string[], misses: string[], low: boolean, sub?: boolean, at?: string, fields?: ReviewField[], judge?: () => string[]}} ReviewItem at: the printed page, where the label needs one to tell it apart; fields: the readings the GM may type over; judge: what is still missed after they did */
+/** @typedef {{key: string, group: string, colour: string, label: string, page: number, box: import("./register.mjs").Box|null, thumb: string, lines: string[], misses: string[], low: boolean, sub?: boolean, figure?: string, at?: string, fields?: ReviewField[], judge?: () => string[]}} ReviewItem figure: the row whose picture it shows; at: the printed page, where the label needs one to tell it apart; fields: the readings the GM may type over; judge: what is still missed after they did */
 /** @typedef {{key: string, label: string, kind: import("./readings.mjs").Kind, read: string, said: string, flag: boolean, long: boolean, type: string}} ReviewField read: the book's reading as text; said: the one the import will write */
 
 /** What a page of the PDF is called: by the number printed on it, or, before page 1, by its place. */
@@ -1374,7 +1349,7 @@ export async function reviewBook(reg, pdf) {
   /** @type {Map<number, import("./register.mjs").Run[]>} */
   const pages = new Map();
   // the review leads with what the GM checks most: the book's people and foes, then its art
-  const REVIEW = ["foe", "foes", "hero", "npc", "readaloud", "art", "rules", "abilities", "specials", "allegiances", "chapter", "adventure"];
+  const REVIEW = ["foes", "hero", "npc", "readaloud", "art", "rules", "abilities", "specials", "allegiances", "chapter", "adventure"];
   const rank = (/** @type {Entry} */ e) => (REVIEW.indexOf(e.kind) + REVIEW.length + 1) % (REVIEW.length + 1);
   /** @type {ReviewItem[]} */
   const items = [];
@@ -1386,12 +1361,12 @@ export async function reviewBook(reg, pdf) {
       // a bestiary: each foe to check and keep on its own
       const read = await readFoes(reg, key, entry, pdf, pages);
       if (!read.length) items.push({ key, group, colour, label: key, page: entry.page, box: null, thumb: "", lines: [], misses: ["foes"], low: true });
-      for (const { key: own, page, boxes, fields } of read) {
+      for (const { key: own, row, page, boxes, fields } of read) {
         const { update, specials, attacks, misses } = fields;
         const told = Object.entries(update).filter(([, v]) => typeof v === "string" || typeof v === "number").map(([k, v]) => fieldFor(k, typeof v === "number" ? "number" : "text", fields.read[k], v));
         const did = [...attacks.map((a) => `${a.ability}: +${a.bonus}`), ...specials.map((s) => s.name + (s.cost ? ` (${s.cost})` : ""))];
         const box = boxes.find((b) => b.page === page);
-        items.push({ key: own, group, colour, label: String(update.name), page, box: box ? { x0: box.x0, y0: box.y0, x1: box.x1, y1: box.y1 } : null, thumb: "", lines: did, fields: told, misses, low: misses.length > 0 });
+        items.push({ key: own, group, colour, label: String(update.name), page, box: box ? { x0: box.x0, y0: box.y0, x1: box.x1, y1: box.y1 } : null, thumb: "", lines: did, fields: told, misses, low: misses.length > 0, figure: row });
       }
       continue;
     }
@@ -1499,7 +1474,7 @@ export async function reviewBook(reg, pdf) {
   items.push(...sceneItems);
   // a foe or person shows the figure the book draws them with
   for (const item of items) {
-    const figure = Object.entries(reg.entries).find(([, e]) => e.kind === "art" && (e.foe === item.key || e.npc === item.key));
+    const figure = Object.entries(reg.entries).find(([, e]) => e.kind === "art" && (item.figure ? e.foe === item.figure : e.npc === item.key));
     if (figure) item.thumb = items.find((i) => i.key === figure[0])?.thumb ?? "";
   }
   return items;

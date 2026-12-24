@@ -1,43 +1,34 @@
 /**
  * The register's ops over a page's text runs. Pure: the runs come in already
  * read from the user's PDF, so the unit tests feed made-up runs and no book
- * text is needed.
- *
- * A register is `register/<book>.json`, one a book: where on which page the
- * importer reads, never what it reads. Its keys, for every kind of entry, are
- * held by tools/lint-register.mjs, and no string runs over 60 characters.
- * - `schema`: the op set below, frozen per version.
- * - `pdfjs`: the pdf.js the boxes were measured with, Foundry's own. Another
- *   version is refused with a message.
- * - `book`: its id, label and page count, and `probe`, a short title read off
- *   one page to tell it is the right PDF.
- * - `layouts`: a form printed on many pages, such as a hero's sheet. Where its
- *   `anchor` label stands on a page moves every box by the same amount.
- * - `entries`: by neutral key (`foe1`), the `kind` of document each becomes and
- *   an op for every field it takes.
- *
- * An op reads the runs inside its box, in points from the page's top left:
- * - `text`: the box's text, one line a row.
- * - `value`: the number `pattern`'s first group matches.
- * - `flag`: whether `pattern` matches.
- * - `words`: the words `pattern`'s first group matches, or with `keys` the module's own key for them; words with no key are a blank.
- * - `mark`: the number printed nearest a drawn mark, `text`, on its line.
- * - `bullets`: a list read across `boxes` in order, an item a bullet.
- * - `dots`: the filled dots, read off a picture of the page.
- * A miss never writes a default: the field stays blank and the import says so.
+ * text is needed. docs/REGISTER.md says what a register holds and what each op
+ * gives; tools/lint-register.mjs holds every register to it. Everything is
+ * found by its place on the page, never by what it says.
  */
 
-export const SCHEMA = "sots-register/1";
+export const SCHEMA = "sots-register/2";
 
 /** @typedef {{x: number, y: number, w: number, h: number, str: string}} Run a text run, in points from the page's top left; y is the baseline */
 /** @typedef {{x0: number, y0: number, x1: number, y1: number}} Box */
-/** @typedef {{op: "text", box: Box, part?: "label"|"rest"} | {op: "dots", box: Box} | {op: "value"|"flag"|"words", box: Box, pattern: string, words?: Record<string, number>, keys?: Record<string, string>} | {op: "mark", box: Box, text: string} | {op: "bullets", boxes: Box[]}} Op */
+/** @typedef {number|[number, number]|[number, number][]} Words which words of a place, from 0: one, the first and last of a stretch, or several stretches; -1 is the last */
+/** @typedef {{op: "text"|"name"|"number"|"flag"|"pick"|"mark"|"bullets"|"dots", page?: number, box?: Box, boxes?: (Box & {page?: number})[], word?: Words, signed?: boolean, whole?: boolean, key?: string|number, text?: string}} Op whole: a hyphen that ends a line is the page's, not the word's, as in a narrow column */
+/** @typedef {{page: number, x: number, y: number}} Spot where the first run of a heading or paragraph starts */
 /** @typedef {{width: number, height: number, data: Uint8ClampedArray, scale: number}} Picture a page drawn at `scale` pixels a point, RGBA */
 
 /** A pixel this dark in every channel is ink: a filled dot, not a red outline or the paper. */
 const INK = 90;
 /** The narrowest dark span, in points, that is a filled dot and not a line or a letter stroke. */
 const DOT = 4;
+
+/** How far a run may stand from where it was measured, in points. */
+const NEAR = 2;
+
+/**
+ * Whether something stands at a spot.
+ * @param {{page?: number, x?: number, y?: number}} thing
+ * @param {Spot} spot
+ */
+export const stands = (thing, spot) => thing.page === spot.page && Math.abs((thing.x ?? Infinity) - spot.x) <= NEAR && Math.abs((thing.y ?? Infinity) - spot.y) <= NEAR;
 
 /** Runs whose baselines are this close (in points) sit on one line. */
 const SAME_LINE = 2;
@@ -177,40 +168,94 @@ function marked(runs, box, text) {
   return Number(near.str.trim());
 }
 
+/** Numbers a book writes as words, in no book's own wording. */
+const NUMBER_WORDS = /** @type {Record<string, number>} */ ({ no: 0, none: 0, zero: 0, a: 1, an: 1, one: 1, once: 1, extra: 1, two: 2, twice: 2, second: 2, half: 2, halves: 2, doubled: 2, three: 3, thrice: 3, third: 3, tripled: 3, four: 4, quarter: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 });
+
+/**
+ * Lines as one text: a word the page broke at its hyphen is whole again.
+ * @param {string[]} lines
+ */
+export const joined = (lines) => lines.join("\n").replace(/-\n/g, "-").replace(/\s+/g, " ").trim();
+
+/**
+ * The words of a text, two numbers a dash joins counted as two.
+ * @param {string} text
+ */
+export const wordsIn = (text) => text.split(/\s+|(?<=\d)[–−-](?=\d)/u).filter(Boolean);
+
+/**
+ * The words a place names, as stretches of the text.
+ * @param {string} text
+ * @param {Words|undefined} word
+ * @returns {string}
+ */
+function wordsAt(text, word) {
+  if (word === undefined) return text;
+  const all = wordsIn(text);
+  const stretches = typeof word === "number" ? [[word, word]] : /** @type {[number, number][]} */ (Array.isArray(word[0]) ? word : [word]);
+  return stretches.map(([from, to]) => all.slice(from, to < 0 ? undefined : to + 1).join(" ")).filter(Boolean).join(" ");
+}
+
+/** What joins a text to what stands before or after it, at its ends. */
+const JOINTS = /^[\s,;:]+|[\s,;:]+$/g;
+
+/**
+ * A text without a bracket or quote at one end that has no partner in it.
+ * @param {string} text
+ */
+function paired(text) {
+  let out = text;
+  for (const [open, close] of ["()", "[]", "“”"]) {
+    if (out.startsWith(open) && !out.includes(close)) out = out.slice(1);
+    if (/** @type {string} */ (out).endsWith(close) && !out.includes(open)) out = out.slice(0, -1);
+  }
+  return out;
+}
+
+/** A name without the punctuation, brackets or quotes round it. */
+const nameIn = (/** @type {string} */ text) => text.replace(/^[^\p{L}\p{N}+−–-]+|[^\p{L}\p{N}]+$/gu, "");
+
+/**
+ * The first number a text holds, in figures, or as a word where it has no figures.
+ * @param {string} text
+ * @param {boolean} [signed] whether its sign counts
+ * @returns {number|null}
+ */
+export function numberIn(text, signed = false) {
+  const words = wordsIn(text);
+  const figures = words.map((w) => /([+−–-]?)(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)/u.exec(w)).find(Boolean);
+  if (figures) return Number(String(figures[2]).replaceAll(",", "")) * (signed && /[−–-]/u.test(String(figures[1])) ? -1 : 1);
+  return words.map((w) => NUMBER_WORDS[nameIn(w).toLowerCase()]).find((n) => n !== undefined) ?? null;
+}
+
 /**
  * Runs one op over a page's runs, and its picture for the ops that look at
  * ink. A miss is `null`, never a default.
  * @param {Op} op
  * @param {Run[]} runs
  * @param {Picture} [picture] needed by `dots` only
+ * @param {string} [own] the text of the paragraph the op's row stands at, read where the op has no box
+ * @param {(page: number) => Run[]} [pageOf] another page's runs, for a text that runs on over the page
  * @returns {string|number|boolean|string[]|null}
  */
-export function runOp(op, runs, picture) {
+export function runOp(op, runs, picture, own = "", pageOf = () => runs) {
+  const boxes = /** @type {(Box & {page?: number})[]} */ (op.boxes ?? (op.box ? [op.box] : []));
   if (op.op === "bullets") {
-    const items = bulletsIn(runs, op.boxes);
+    const items = bulletsIn(runs, boxes);
     return items.length ? items : null;
   }
-  if (op.op === "dots") return picture ? countDots(picture, op.box) : null;
-  if (op.op === "mark") return marked(runs, op.box, op.text);
-  const lines = linesIn(runs, op.box);
-  if (op.op === "text") {
-    const said = lines.join("\n");
-    // a paragraph that opens with its own name and a colon: the name, or what follows it
-    const colon = said.indexOf(":");
-    return (op.part && colon > 0 ? (op.part === "label" ? said.slice(0, colon) : said.slice(colon + 1)).trim() : said) || null;
+  if (op.op === "dots") return picture && op.box ? countDots(picture, op.box) : null;
+  if (op.op === "mark") return op.box ? marked(runs, op.box, String(op.text)) : null;
+  const lines = boxes.length ? boxes.flatMap((box) => linesIn(box.page === undefined ? runs : pageOf(box.page), box)) : [own];
+  const text = op.whole ? lines.join("\n").replace(/(\p{L})-\n(?=\p{Ll})/gu, "$1") : lines.join("\n");
+  const said = op.word === undefined ? text : wordsAt(joined([text]), op.word);
+  switch (op.op) {
+    case "text": return (op.word === undefined ? said : paired(said.replace(JOINTS, ""))) || null;
+    case "name": return nameIn(said.replace(/\s+/g, " ")) || null;
+    case "number": return numberIn(said, op.signed);
+    case "flag": return Boolean(said);
+    default: return said ? (op.key ?? null) : null;
   }
-  const match = lines.join(" ").match(new RegExp(/** @type {{pattern: string}} */ (op).pattern));
-  if (op.op === "flag") return Boolean(match);
-  if (!match) return null;
-  // words: the pattern's first group as printed, such as a name inside a sentence
-  if (op.op === "words") {
-    const said = String(match[1]).trim();
-    return (op.keys ? op.keys[said] : said) || null;
-  }
-  // a number printed as a word ("half") reads through the op's own table
-  const words = /** @type {{words?: Record<string, number>}} */ (op).words;
-  const n = words && String(match[1]).toLowerCase() in words ? words[String(match[1]).toLowerCase()] : Number(match[1]);
-  return Number.isFinite(n) ? n : null;
 }
 
 /**

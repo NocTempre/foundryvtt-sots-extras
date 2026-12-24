@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { coreOwed, finders, foundBy, freeLeads, gapsOf, heroOffers, linkNames, lookWith, reachable, settled, tries, visibleClues } from "../scripts/dashboard/clue-state.mjs";
+import { playersLines, writtenLeads } from "../scripts/dashboard/clue-flow.mjs";
 
 /** @param {Partial<import("../scripts/importer/clues.mjs").Clue & {unlinked: string[]}>} c */
 const clue = (c) => ({ id: "x", abilities: [], allegiances: [], general: false, core: false, together: false, text: "", ...c });
@@ -126,4 +127,17 @@ test("a look gives what the hero reaches alone, and leaves the rest to the GM", 
   assert.deepEqual([got.gives.map((c) => c.id), got.asks.map((c) => c.id)], [["1"], ["2", "3"]]);
   assert.deepEqual(lookWith(HEROES[1], "charm", clues, {}), { gives: [], asks: [] });
   assert.deepEqual(lookWith(HEROES[0], "general", clues, {}).gives, []);
+});
+
+test("a clue meant for one hero is theirs alone to find, and stays off what the table shares", () => {
+  const own = clue({ id: "1", abilities: ["charm", "taunt"], text: "seen", lead: "a hint", meant: ["b"] });
+  assert.deepEqual(finders(own, HEROES, NAMES).map((f) => f.id), ["b"]);
+  assert.deepEqual(finders({ ...own, general: true }, HEROES, NAMES).map((f) => f.id), ["b"]);
+  assert.deepEqual(HEROES.map((h) => heroOffers(h, [own], {}, NAMES).length), [0, 1]);
+  assert.equal(reachable({ ...own, meant: ["a"], abilities: ["taunt"] }, HEROES), false);
+  assert.equal(reachable({ ...own, meant: ["b"], abilities: [], allegiances: ["bakers"] }, HEROES), false);
+  assert.deepEqual(tries([{ title: "", clues: [own] }], {}, HEROES, NAMES).tries.map((x) => x.who), ["Bo"]);
+  assert.deepEqual(freeLeads([clue({ id: "2", general: true, text: "x", meant: ["b"] })], {}, []), []);
+  assert.deepEqual(writtenLeads([own], {}, {}, []), []);
+  assert.deepEqual(playersLines([{ title: "", clues: [own] }], { 1: {} }, {}, () => ""), []);
 });

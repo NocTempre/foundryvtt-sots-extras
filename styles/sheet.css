@@ -1489,6 +1489,23 @@
   line-height: 1.7;
 }
 
+/* what the target's Armor or Grit turned back on the attacker, on a line of its own */
+.sots-extras .sots-card-turned {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.sots-extras .sots-card-turned [data-hurts="health"] {
+  color: var(--sots-extras-c-health);
+}
+
+.sots-extras .sots-card-turned [data-hurts="morale"] {
+  color: var(--sots-extras-c-morale);
+}
+
 .sots-extras .sots-card-target button:disabled {
   opacity: 0.5;
 }
@@ -2565,6 +2582,18 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--sots-extras-space-8);
+}
+
+.sots-extras.sots-clue .sots-clue-costs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.sots-extras.sots-clue .sots-clue-costs label {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
 }
 
 .sots-extras.sots-clue .sots-clue-marks {

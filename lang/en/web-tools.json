@@ -23,14 +23,9 @@
       "AddOne": "Add 1 line",
       "AddNone": "Nothing is ticked",
       "FoeHead": "Onto a foe sheet",
-      "FoeHint": "On the foe builder's page, select the whole stat block and copy it. You check every value before the foe is made.",
-      "FoeHas": "What it has",
+      "FoeHint": "On the foe builder's page, select the whole stat block and copy it. Paste it, and the foe's sheet opens.",
       "NoFoe": "No stat block from the foe builder was found in this text.",
-      "Missed": "Not in this text: {list}.",
-      "Attack": "{name} {bonus}, damage {n}",
-      "AttackFixed": "{name} {bonus}, always {n} damage",
-      "MakeFoe": "Make this foe",
-      "NewFoe": "New foe",
+      "Missed": "Not in what you pasted, so blank on the sheet: {list}.",
       "heroes": {
         "Name": "Hero generator",
         "Does": "Builds a hero by hand or at random. Its code can be read onto a hero."

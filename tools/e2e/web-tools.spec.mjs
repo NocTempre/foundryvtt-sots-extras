@@ -147,13 +147,7 @@ test("a foe pasted from the foe builder is the same as one typed on a foe sheet"
     await shot(app, "foe-ask");
     await app.locator("[name=pasted]").fill("A shopping list");
     await expect(gm.locator("#notifications")).toContainText("No stat block");
-    await app.locator("[name=pasted]").fill(MADE_FOE);
-    await expect(app.locator("[data-part]")).toHaveCount(8);
-    await app.locator("[data-field=name]").fill(NAME);
-    await app.locator("[data-field='system.resources.health.max']").fill("11");
-    await app.locator("[data-part]").last().uncheck();
-    await shot(app, "foe-check");
-    await app.locator("[data-action=make]").click();
+    await app.locator("[name=pasted]").fill(MADE_FOE.replace("Jam Golem", NAME));
     await expect(app).toHaveCount(0);
     await expect.poll(() => uuidOf(NAME)).not.toBe("");
     const read = await uuidOf(NAME);
@@ -163,7 +157,7 @@ test("a foe pasted from the foe builder is the same as one typed on a foe sheet"
     const uuid = await create("actors", `${NAME} by hand`, "npc");
     const win = await openSheet(uuid);
     const field = (/** @type {string} */ name) => win.locator(`[name="${name}"]`);
-    const fields = { "flags.sots-extras.foe.tagline": want.own.foe.tagline, "flags.sots-extras.foe.refresh": 5, "system.notes": want.system.notes, "system.resources.health.max": 11, "system.resources.health.value": 11, "system.resources.morale.max": 6, "system.resources.morale.value": 6, "flags.sots-extras.foe.perHero.health": true };
+    const fields = { "flags.sots-extras.foe.tagline": want.own.foe.tagline, "flags.sots-extras.foe.refresh": 5, "system.notes": want.system.notes, "system.resources.health.max": 10, "system.resources.health.value": 10, "system.resources.morale.max": 6, "system.resources.morale.value": 6, "flags.sots-extras.foe.perHero.health": true };
     for (const [name, value] of Object.entries(fields)) await type(field(name), value);
     for (const [stat, value] of Object.entries(want.system.stats)) if (value) await type(field(`system.stats.${stat}`), value);
     for (const [stat, alt] of Object.entries(want.own.foe.alt)) {

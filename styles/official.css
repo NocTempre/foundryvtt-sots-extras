@@ -181,44 +181,6 @@
   --sots-extras-ink: var(--sots-extras-c-foe);
 }
 
-/* a foe read from text: each value in its own box, the long ones across */
-.sots-extras .sots-foe-text-fields {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--sots-extras-space-6) var(--sots-extras-space-12);
-  max-height: 28rem;
-  overflow-y: auto;
-}
-
-.sots-extras .sots-foe-text-fields > label {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: var(--sots-extras-space-8);
-  align-items: center;
-}
-
-.sots-extras .sots-foe-text-fields > .is-long,
-.sots-extras .sots-foe-text-fields > h3,
-.sots-extras .sots-foe-text-fields > ul {
-  grid-column: 1 / -1;
-}
-
-.sots-extras .sots-foe-text-fields > .is-long {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
-}
-
-.sots-extras .sots-foe-text-fields > ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.sots-extras .sots-foe-text-fields li label {
-  display: flex;
-  gap: var(--sots-extras-space-8);
-  align-items: baseline;
-}
-
 .sots-extras.sots-official label:has(input[type="file"]:focus-visible) {
   outline: 2px solid var(--sots-extras-c-focus);
 }

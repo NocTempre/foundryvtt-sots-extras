@@ -3,7 +3,7 @@
  * label. Its page gives nothing else, so this reads the labels, the one place
  * in the importer that does (the owner's choice, 2026-12-24). In a line the
  * values are found by their place between the commas and semicolons outside
- * brackets, and the GM checks every one before a foe is made. Pure.
+ * brackets, and all of them can be changed on the foe's sheet. Pure.
  */
 import { TRACKS } from "../sheet/layout.mjs";
 import { opened } from "./foes.mjs";

@@ -6,19 +6,23 @@
  * a table, a paragraph a result.
  */
 
+import { piecesAt } from "./pieces.mjs";
+
 /** @typedef {import("./article.mjs").WebOp} WebOp */
 /**
  * @typedef {object} ExtraRow
  * @property {string} key neutral, one of a kind in its site
- * @property {"profession"|"ability"|"talent"|"table"} kind what it becomes
+ * @property {"profession"|"ability"|"talent"|"sphere"|"name"|"table"} kind what it becomes; a name is what an optional rule calls the printed ability in `abilities`
  * @property {number} block where it stands
  * @property {WebOp} [name] what it is called; by the article's title where it has no name of its own
  * @property {WebOp[]} text what is said of it, a paragraph each
  * @property {string[]} [abilities] a Profession's, by their sheet keys
  * @property {string[]} [own] a Profession's abilities that the article brings itself, by their keys here
+ * @property {string[]} [social] the Social abilities a Profession is told to take, by their sheet keys
+ * @property {import("./pieces.mjs").PieceRow[]} [pieces] what the designer may lend to another
  * @property {string[]} [does] what an ability does in the rules: flags of its role (layout.mjs)
  */
-/** @typedef {{key: string, kind: ExtraRow["kind"], name: string, text: string, abilities: string[], own: string[], does: string[], misses: string[]}} Extra */
+/** @typedef {{key: string, kind: ExtraRow["kind"], name: string, text: string, abilities: string[], own: string[], social: string[], pieces: import("./pieces.mjs").Piece[], does: string[], misses: string[]}} Extra */
 
 /**
  * @param {ExtraRow} row
@@ -37,6 +41,8 @@ export function extraAt(row, read, title) {
     text: parts.filter(Boolean).join("\n\n"),
     abilities: row.abilities ?? [],
     own: row.own ?? [],
+    social: row.social ?? [],
+    pieces: piecesAt(row.pieces, read),
     does: row.does ?? [],
     misses: [...(name ? [] : ["name"]), ...(parts.every(Boolean) ? [] : ["text"])],
   };

@@ -155,10 +155,13 @@
           "profession": "Profession",
           "ability": "Investigative ability",
           "talent": "Talent",
+          "sphere": "Sphere",
+          "name": "Another name for an ability",
           "table": "Table to roll on"
         },
         "OwnAbilities": "Abilities from the articles",
         "Talents": "Talents from the articles",
+        "Names": "Other names for abilities",
         "Forbids": "Not {name}",
         "AncestriesPack": "Ancestries, in playtest ({site})",
         "AncestryAbilities": "Abilities of the Ancestries",

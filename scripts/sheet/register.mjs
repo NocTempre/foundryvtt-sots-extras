@@ -17,6 +17,7 @@ import { followTokens, registerRefreshStack } from "./refresh-stack.mjs";
 import { FOLDED, HeroSheet, LAYOUT, MINI } from "./hero-sheet.mjs";
 import { registerFound } from "../adventure/found.mjs";
 import { sheetAbilities } from "./layout.mjs";
+import { calledNow } from "../rules/option-play.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { birthFlags } from "./abilities.mjs";
 import { linkNotes, notePages } from "./notes.mjs";
@@ -106,6 +107,8 @@ export function registerSheets() {
       sotsTemporary: `modules/${MODULE_ID}/templates/temporary.hbs`,
       sotsTake: `modules/${MODULE_ID}/templates/take.hbs`,
       sotsSame: `modules/${MODULE_ID}/templates/same.hbs`,
+      sotsWalkRuns: `modules/${MODULE_ID}/templates/hero-walk-runs.hbs`,
+      sotsWalkGives: `modules/${MODULE_ID}/templates/hero-walk-gives.hbs`,
       sotsWalkPick: `modules/${MODULE_ID}/templates/hero-walk-pick.hbs`,
       sotsEntry: `modules/${MODULE_ID}/templates/hero-entry.hbs`,
       sotsCount: `modules/${MODULE_ID}/templates/hero-count.hbs`,
@@ -147,7 +150,7 @@ export function registerSheets() {
       return place ? { "sort": place.sort, "system.categoryId": place.group } : { sort: PRINT_ORDER.get(key) ?? 0 };
     };
     const where = whichWhere();
-    item.updateSource({ ...(born ? { [`flags.${MODULE_ID}`]: born } : {}), ...(page ? { [`flags.${MODULE_ID}.ref`]: page } : {}), ...where });
+    item.updateSource({ ...calledNow(key), ...(born ? { [`flags.${MODULE_ID}`]: born } : {}), ...(page ? { [`flags.${MODULE_ID}.ref`]: page } : {}), ...where });
   });
 
   // the hero sheet shows its hero's journal and the pages its abilities link to: a change to either made anywhere is drawn on the sheets open on it

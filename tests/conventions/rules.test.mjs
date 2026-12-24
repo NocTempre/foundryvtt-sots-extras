@@ -32,6 +32,19 @@ test("a table's file, named after it, is its declaration, written out, and holds
   assert.deepEqual(Object.values(TABLES).flatMap((spec) => Object.keys(spec).filter((k) => !known.includes(k)).map((k) => `${spec.id}.${k}`)), []);
 });
 
+test("the rules setting, which holds only some of the tables, is read, written and watched by its two owners alone", () => {
+  const owners = ["scripts/rules/table-store.mjs", "scripts/rules/rules.mjs"];
+  const reaches = (/** @type {ts.Node} */ node) => {
+    if (ts.isIdentifier(node)) return ["RULES_SETTING", "storedRules"].includes(node.text);
+    if (ts.isTemplateTail(node)) return node.text === ".rules";
+    if (ts.isStringLiteralLike(node)) return node.text === "sots-extras.rules";
+    if (!ts.isCallExpression(node)) return false;
+    const [, key] = node.arguments;
+    return Boolean(key) && ts.isStringLiteralLike(key) && key.text === "rules";
+  };
+  assert.deepEqual(breaches(SCRIPTS.filter((f) => !owners.includes(f)), reaches), [], "use getTable, setTable, setRules, needs or onRules");
+});
+
 test("the schema says what each value is and where it is printed, never the value", () => {
   assert.equal(KEYS.size, RULES.length, "a key is declared twice");
   assert.deepEqual(RULES.flatMap((r) => Object.keys(r).filter((k) => !["key", "group", "page", "text", "row"].includes(k)).map((k) => `${r.key}.${k}`)), []);

@@ -172,21 +172,38 @@ test("rules values and tables", async ({ gm }) => {
   /** @type {any} */
   const want = { ...all, tables: {} };
   for (const [key, value] of Object.entries(all)) if (key !== "tables" && value !== null) await put(form.locator(`[name="${key}"]`), value);
-  for (const [id, rows] of Object.entries(all.tables)) {
-    const add = form.locator(`button[data-action=addRow][data-table="${id}"]`);
+  const typeTable = async (/** @type {import("@playwright/test").Locator} */ win, /** @type {string} */ id, /** @type {any[]} */ rows) => {
+    const add = win.locator(`button[data-action=addRow][data-table="${id}"]`);
     // a table whose rows are given is typed whole; of any other, the rows that between them fill every column
     const chosen = process.env.HAND === "all" || !(await add.count()) ? rows : cover(/** @type {{row: any, features: string[]}[]} */ (rows.map((/** @type {any} */ row) => ({ row, features: filled(row) })))).map((x) => x.row);
     want.tables[id] = chosen;
     for (const [r, row] of chosen.entries()) {
-      const cell = (/** @type {string} */ key) => form.locator(`[name="tables.${id}.${r}.${key}"]`);
+      const cell = (/** @type {string} */ key) => win.locator(`[name="tables.${id}.${r}.${key}"]`);
       if ((await add.count()) && !(await cell(Object.keys(row)[0]).count())) await add.click();
+      await expect(cell(Object.keys(row)[0])).toBeAttached();
       for (const [key, value] of Object.entries(row)) {
         if (value !== null) await put(cell(key), value);
       }
     }
-  }
+  };
+  const own = await form.locator("button[data-action=openTable]").evaluateAll((all) => all.map((el) => String(/** @type {HTMLElement} */ (el).dataset.table)));
+  for (const [id, rows] of Object.entries(all.tables)) if (!own.includes(id)) await typeTable(form, id, rows);
   await form.locator("button[type=submit]").click();
   await expect(form).toHaveCount(0);
+  // a table a quick reference shows is typed on its own sheet, which the form opens
+  for (const [id, rows] of Object.entries(all.tables)) {
+    if (!own.includes(id)) continue;
+    await setting("rules");
+    await form.locator(`button[data-action=openTable][data-table="${id}"]`).click();
+    const sheet = gm.locator(".sots-table-sheet").filter({ visible: true });
+    await sheet.locator("[data-action=editTable]").click();
+    await form.locator(".window-header [data-action=close]").click();
+    await typeTable(sheet, id, rows);
+    await gm.keyboard.press("Tab");
+    await expect.poll(async () => differences(want.tables[id], (await rules()).tables?.[id]), { message: id }).toEqual([]);
+    await sheet.locator(".window-header [data-action=close]").click();
+    await expect(sheet).toHaveCount(0);
+  }
   expect(differences(want, await rules())).toEqual([]);
 });
 

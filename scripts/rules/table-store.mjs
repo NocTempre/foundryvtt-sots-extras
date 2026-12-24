@@ -1,11 +1,13 @@
 /**
- * The rules tables at rest: blocks of rows in the rules world setting, under
- * `tables`, beside the single values. Each table is declared in its own
+ * The rules tables at rest: those a quick reference shows as Foundry's own
+ * Rollable Tables (table-docs.mjs), the rest as blocks of rows in the rules
+ * world setting, under `tables`, beside the single values. Each table is declared in its own
  * literal file under tables/ (docs/TABLES.md); a table may have a seed the
  * module ships (generic nouns only, docs/IP.md), which stands until the GM
  * saves rows of their own.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
+import { docOf, isDoc, rowsIn, tableOf } from "./table-docs.mjs";
 import { columnsOf, rowOf } from "./table-schema.mjs";
 import { allegianceChoices } from "../adventure/allegiances.mjs";
 import abilityGroups from "./tables/abilityGroups.mjs";
@@ -43,7 +45,7 @@ import sorcerySteps from "./tables/sorcerySteps.mjs";
 /** @typedef {import("./table-schema.mjs").TableSpec} TableSpec */
 /** @typedef {import("./table-schema.mjs").Column} Column */
 
-/** The world setting holding the values and the tables. */
+/** The world setting holding the values, and the tables no quick reference shows. */
 export const RULES_SETTING = "rules";
 
 /** Every rules table, by id. */
@@ -113,10 +115,10 @@ export const paletteIcon = (key) => String(getTable("palette").find((r) => r.key
 export const storedRules = () => /** @type {any} */ (game.settings)?.get(MODULE_ID, RULES_SETTING) ?? {};
 
 /**
- * Whether a row holds anything: a row of blanks is left out.
+ * Whether a row holds anything: a row of blanks and boxes not ticked is left out.
  * @param {Record<string, unknown>} row
  */
-const filled = (row) => Object.values(row).some((v) => (Array.isArray(v) ? v.length > 0 : v !== null));
+const filled = (row) => Object.values(row).some((v) => (Array.isArray(v) ? v.length > 0 : v !== null && v !== false));
 
 /**
  * A table's rows made whole, blank rows left out; a fixed table keeps its
@@ -137,6 +139,51 @@ export function rowsOf(id, rows) {
   });
 }
 
+/** A table's rows as they are kept, or undefined while the world has none. */
+function kept(/** @type {string} */ id) {
+  const spec = TABLES[id];
+  if (!spec || !isDoc(spec)) return storedRules().tables?.[id];
+  const doc = docOf(id);
+  return doc ? rowsIn(doc, spec) : undefined;
+}
+
+/**
+ * Every table the world has rows for, wherever it is kept.
+ * @returns {Record<string, Record<string, any>[]>}
+ */
+export function storedTables() {
+  const rows = Object.keys(TABLES).map((id) => /** @type {[string, any]} */ ([id, kept(id)]));
+  return Object.fromEntries(rows.filter(([id, own]) => own !== undefined && (!isDoc(TABLES[id]) || rowsOf(id, own).some(filled))).map(([id, own]) => [id, rowsOf(id, own)]));
+}
+
+/** @type {(() => unknown)[]} */
+const watching = [];
+let due = false;
+
+/** Tells everyone who reads the rules that they have changed: once for all that is written together. */
+function changed() {
+  if (due) return;
+  due = true;
+  setTimeout(() => {
+    due = false;
+    for (const run of watching) run();
+  });
+}
+
+/**
+ * Runs whenever a rules value or a row of any table has changed, on every seat.
+ * @param {() => unknown} run
+ */
+export function onRules(run) {
+  if (!watching.length) {
+    const on = (/** @type {string[]} */ hooks, /** @type {(doc: any) => boolean} */ ours) => hooks.forEach((hook) => Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ doc) => void (ours(doc) && changed())));
+    on(["createSetting", "updateSetting", "deleteSetting"], (setting) => setting.key === `${MODULE_ID}.${RULES_SETTING}`);
+    on(["createRollTable", "updateRollTable", "deleteRollTable"], (doc) => Boolean(tableOf(doc)));
+    on(["createTableResult", "updateTableResult", "deleteTableResult"], (result) => Boolean(tableOf(result.parent)));
+  }
+  watching.push(run);
+}
+
 /**
  * The rows a table starts with, before the GM saves any.
  * @param {string} id
@@ -149,27 +196,32 @@ export const seedOf = (id) => rowsOf(id, SEEDS.get(id)?.() ?? []);
  * @returns {Record<string, any>[]}
  */
 export function getTable(id) {
-  const own = storedRules().tables?.[id];
+  const own = kept(id);
   return Array.isArray(own) ? rowsOf(id, own) : seedOf(id);
 }
 
 /**
- * The stored tables with some replaced; null, or rows equal to the seed,
- * drop a table back to its seed.
+ * What is to be written where for some tables replaced; null, or rows equal to
+ * the seed, drop a table back to its seed.
  * @param {Record<string, unknown[]|null>} tables
- * @returns {Record<string, Record<string, any>[]>}
+ * @returns {{setting: Record<string, Record<string, any>[]>, docs: {spec: TableSpec, rows: Record<string, any>[]|null}[]}} setting: all the setting is to hold; docs: the Rollable Tables that change
  */
 export function mergeTables(tables) {
   /** @type {Record<string, any>} */
-  const next = { ...storedRules().tables };
+  const setting = { ...storedRules().tables };
+  /** @type {{spec: TableSpec, rows: Record<string, any>[]|null}[]} */
+  const docs = [];
   for (const [id, rows] of Object.entries(tables)) {
-    if (!TABLES[id]) continue;
-    const kept = rows === null ? null : rowsOf(id, rows);
+    const spec = TABLES[id];
+    if (!spec) continue;
+    const next = rows === null ? null : rowsOf(id, rows);
     // rows the same as the seed stay the seed, so a later module seed still reaches the world
     const seed = SEEDS.get(id);
     // a table of blank rows holds nothing: a fixed one keeps its count even then
-    if (!kept?.some(filled) || (seed && foundry.utils.equals(kept, rowsOf(id, seed())))) delete next[id];
-    else next[id] = kept;
+    const none = !next?.some(filled) || (seed && foundry.utils.equals(next, rowsOf(id, seed())));
+    if (isDoc(spec)) docs.push({ spec, rows: none ? null : next });
+    else if (none) delete setting[id];
+    else setting[id] = next;
   }
-  return next;
+  return { setting, docs };
 }

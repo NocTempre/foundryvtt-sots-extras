@@ -116,7 +116,8 @@ export function fits(column, value) {
 
 /**
  * A cell made whole: a value that fits stays, anything else is blank (null,
- * or an empty list); a list keeps its fitting entries, each made whole.
+ * an empty list, or a box not ticked); a list keeps its fitting entries, each
+ * made whole.
  * @param {Column} column
  * @param {unknown} value
  * @returns {unknown}
@@ -126,6 +127,7 @@ function cellOf(column, value) {
     const items = column.items ?? [];
     return Array.isArray(value) ? value.filter(isRecord).map((e) => rowOf(items, e)) : [];
   }
+  if (column.type === "boolean") return value === true;
   return value !== undefined && value !== "" && fits(column, value) ? value : null;
 }
 

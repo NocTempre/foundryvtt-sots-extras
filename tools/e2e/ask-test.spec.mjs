@@ -11,6 +11,7 @@ import { asParty, clearMade } from "./made.mjs";
 /** @typedef {import("@playwright/test").Page} Page */
 
 const SHOTS = "aia-tmp/shots/ask-test";
+const SCENE = "sots-extras asking scene";
 const NAMES = ["sots-extras asked Ada", "sots-extras asked Bo", "sots-extras asked Cy"];
 const ROWS = [{ n: 2, name: "Breezy" }, { n: 4, name: "Fair", example: "A made-up wall in the rain" }, { n: 7, name: "Grim" }];
 
@@ -18,6 +19,7 @@ test("a reference's row asks some or all of the heroes for a test", async ({ gm,
   test.setTimeout(240_000);
   fs.mkdirSync(SHOTS, { recursive: true });
   const was = await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "rules"));
+  const active = await gm.evaluate(() => /** @type {any} */ (game).scenes.active?.id ?? "");
   const user = await player.evaluate(() => /** @type {any} */ (game).user.id);
   const setRules = (/** @type {unknown} */ to) => gm.evaluate((v) => /** @type {any} */ (game).settings.set("sots-extras", "rules", v), to);
   const table = () => gm.evaluate(() => {
@@ -48,6 +50,17 @@ test("a reference's row asks some or all of the heroes for a test", async ({ gm,
       return made;
     }, /** @type {const} */ ([NAMES, user]));
     back = await asParty(gm, ids);
+    // a plain scene, so that no imported adventure shows through a window's bar
+    await gm.evaluate(async (name) => {
+      const made = await /** @type {any} */ (foundry).documents.Scene.create({ name, width: 1000, height: 800, tokenVision: false });
+      await made.activate();
+    }, SCENE);
+    for (const page of [gm, player]) {
+      await expect.poll(() => page.evaluate((name) => {
+        const c = /** @type {any} */ (globalThis).canvas;
+        return Boolean(c.ready && !c.loading && c.scene?.name === name);
+      }, SCENE), { timeout: 30_000 }).toBe(true);
+    }
 
     // typed by hand on the table's own sheet, opened from Foundry's sidebar, it is what an import of the same rows writes
     await setRules({ tables: { difficulty: ROWS } });
@@ -123,8 +136,8 @@ test("a reference's row asks some or all of the heroes for a test", async ({ gm,
     await card(gm).screenshot({ path: `${SHOTS}/card-gm.png` });
     await card(player).screenshot({ path: `${SHOTS}/card-player.png` });
 
-    // the player rolls on their own board, which does not tell the number, and the card says how it went
-    await card(player).locator("[data-sots-asked]").first().click();
+    // a click rolls at once; a right-click opens the player's own board, which does not tell the number, and the card says how it went
+    await card(player).locator("[data-sots-asked]").first().click({ button: "right" });
     const mine = player.locator(".sots-roll-dialog");
     await expect(mine).toHaveCount(1);
     await expect(mine.locator("[name=difficulty]:visible")).toHaveCount(0);
@@ -165,6 +178,11 @@ test("a reference's row asks some or all of the heroes for a test", async ({ gm,
       });
     }
     await back?.();
+    await gm.evaluate(async ([name, before]) => {
+      const { scenes } = /** @type {any} */ (game);
+      await scenes.get(before)?.activate();
+      for (const s of scenes.filter((/** @type {any} */ x) => x.name === name)) await s.delete();
+    }, /** @type {const} */ ([SCENE, active]));
     for (const h of NAMES) await clearMade(gm, "sots-extras no such adventure", h);
     await setRules(was);
   }

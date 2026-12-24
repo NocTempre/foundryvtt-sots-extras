@@ -54,10 +54,11 @@ function plain(/** @type {string} */ html) {
 /** A table's results in the order of their ranges. */
 const inOrder = (/** @type {any} */ doc) => [...doc.results.contents].sort((a, b) => (a.range?.[0] ?? 0) - (b.range?.[0] ?? 0));
 
+/** A result's row; a cell left blank holds nothing, as in any other table. */
 const rowIn = (/** @type {any} */ result, /** @type {{name: string, text: string}} */ at) => ({
   ...result.flags?.[MODULE_ID]?.row,
-  ...(at.name ? { [at.name]: String(result.name ?? "") } : {}),
-  ...(at.text ? { [at.text]: plain(String(result.description ?? "")) } : {}),
+  ...(at.name ? { [at.name]: String(result.name ?? "") || null } : {}),
+  ...(at.text ? { [at.text]: plain(String(result.description ?? "")) || null } : {}),
 });
 
 /**

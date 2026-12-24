@@ -256,6 +256,8 @@ export class TableSheet extends KeepsTyping(HandlebarsApplicationMixin(DocumentS
    * @param {HTMLElement} target
    */
   static #onAsk(_event, target) {
+    // the row's own hint would stand over the board
+    game.tooltip?.deactivate();
     void openAskTest(Number(target.closest("tr")?.dataset.asks));
   }
 }

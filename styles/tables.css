@@ -93,9 +93,12 @@
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink-soft);
   background: var(--sots-extras-cream);
   color: var(--sots-extras-text);
+  font-family: inherit;
 }
 
-/* a number's column is as narrow as its head; the words share the rest */
+/* a number's column is as narrow as its head, and a button's as the button; the words share the rest */
+.sots-extras.sots-table-sheet .sots-table td.sots-table-grip,
+.sots-extras.sots-table-sheet .sots-table td:has(> .sots-table-remove),
 .sots-extras.sots-table-sheet .sots-table td:has(> input[type="number"]) {
   width: 1%;
 }

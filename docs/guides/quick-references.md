@@ -12,7 +12,7 @@ Each is a Foundry rollable table, filled by an import or by hand.
 
 ## Change a reference
 
-1. Press **Edit**. Press **Add a row**. Type `8` under **Difficulty**. Type `Example` under **Name**. Press **Edit**.
+1. Press **Edit**. Type `Example` under **Name**. Press **Edit**.
 
 ## Ask for a test
 

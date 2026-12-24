@@ -12,6 +12,10 @@
   color: var(--sots-extras-cream);
 }
 
+.sots-extras.sots-reference td:has(> .sots-reference-ask) {
+  width: 1%;
+}
+
 .sots-extras.sots-reference .sots-reference-ask {
   display: inline;
   width: auto;

@@ -1,0 +1,137 @@
+/* What an item does to ranks and points: a list above the item's own fields (scripts/sheet/item-ranks.mjs). */
+.sots-extras.sots-ranks {
+  container-type: inline-size;
+  display: grid;
+  flex: 0 0 auto;
+  gap: 0.375rem;
+  padding: 0.5rem 0.875rem;
+  border-bottom: 1px solid var(--sots-extras-ink);
+  background: var(--sots-extras-paper);
+  color: var(--sots-extras-text);
+  font-family: var(--sots-extras-serif);
+  font-size: 0.875rem;
+}
+
+.sots-extras.sots-ranks h3 {
+  margin: 0;
+  border: 0;
+  color: var(--sots-extras-ink);
+  font-family: var(--sots-extras-serif);
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.sots-extras.sots-ranks .sots-ranks-row {
+  display: grid;
+  grid-template-columns: 0.75rem minmax(0, 1fr) minmax(0, 1fr) 3rem 1.25rem;
+  gap: 0.375rem;
+  align-items: center;
+  padding-bottom: 0.25rem;
+  border-bottom: 1px solid var(--sots-extras-paper-deep);
+}
+
+/* what a row does, how much, and its button on one line; the abilities below it, or beside it where the window is wide */
+.sots-extras.sots-ranks .sots-ranks-row [data-ranks-field="kind"] {
+  grid-area: 1 / 2 / auto / span 2;
+}
+
+.sots-extras.sots-ranks .sots-ranks-row [data-ranks-field="n"] {
+  grid-area: 1 / -3;
+}
+
+.sots-extras.sots-ranks .sots-ranks-row [data-ranks-remove] {
+  grid-area: 1 / -2;
+}
+
+.sots-extras.sots-ranks .sots-ranks-row [data-ranks-field="from"] {
+  grid-area: 2 / 2;
+}
+
+.sots-extras.sots-ranks .sots-ranks-row [data-ranks-field="to"] {
+  grid-area: 2 / 3;
+}
+
+.sots-extras.sots-ranks .sots-ranks-row [data-ranks-field="kind"] + [data-ranks-field="to"] {
+  grid-area: 2 / 2 / auto / span 2;
+}
+
+@container (min-width: 36rem) {
+  .sots-extras.sots-ranks .sots-ranks-row {
+    grid-template-columns: 0.75rem minmax(11rem, 1.3fr) minmax(0, 1fr) minmax(0, 1fr) 3rem 1.25rem;
+  }
+
+  .sots-extras.sots-ranks .sots-ranks-row [data-ranks-field="kind"] {
+    grid-area: 1 / 2;
+  }
+
+  .sots-extras.sots-ranks .sots-ranks-row [data-ranks-field="from"] {
+    grid-area: 1 / 3;
+  }
+
+  .sots-extras.sots-ranks .sots-ranks-row [data-ranks-field="to"],
+  .sots-extras.sots-ranks .sots-ranks-row [data-ranks-field="kind"] + [data-ranks-field="to"] {
+    grid-area: 1 / 4;
+  }
+}
+
+.sots-extras.sots-ranks select,
+.sots-extras.sots-ranks input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 1.625rem;
+  border: 1px solid var(--sots-extras-ink);
+  border-radius: 0;
+  background: var(--sots-extras-cream);
+  color: var(--sots-extras-text);
+  font-family: inherit;
+  font-size: inherit;
+}
+
+.sots-extras.sots-ranks input {
+  text-align: center;
+}
+
+.sots-extras.sots-ranks .sots-ranks-handle {
+  opacity: 0.6;
+  cursor: grab;
+}
+
+.sots-extras.sots-ranks button {
+  justify-self: start;
+  width: auto;
+  min-width: 0;
+  height: 1.25rem;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sots-extras-ink);
+  font-family: inherit;
+  font-weight: 700;
+}
+
+/* GUMSHOE's window lays its title bar and its fields over the whole frame: the list's title shares the bar's line, and the fields start below the list */
+.sots-extras.sots-ranks:has(+ .inv-app-frame__content--layout_full-frame) {
+  padding-top: 0;
+}
+
+.sots-extras.sots-ranks:has(+ .inv-app-frame__content--layout_full-frame) h3 {
+  line-height: 2.25rem;
+}
+
+.sots-extras.sots-ranks + .inv-app-frame__content--layout_full-frame {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+/* a rank an item lends, which has no point of its own */
+.sots-extras .sots-pip.is-lent {
+  border: 0.1875rem solid var(--sots-extras-c-temporary);
+}
+
+.sots-extras .sots-as {
+  color: var(--sots-extras-text);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}

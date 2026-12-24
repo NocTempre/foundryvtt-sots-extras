@@ -44,10 +44,9 @@ export const toldHtml = (/** @type {string} */ told, page = "") => (told ? `<p c
 
 /**
  * The page an ability is described on, as page-links.mjs reads one; empty where the list of abilities has none.
- * @param {any} item
+ * @param {string} key
  */
-export function abilityPage(item) {
-  const key = abilityKey(item, MODULE_ID);
+export function abilityPage(key) {
   const row = getTable("investigativeList").find((r) => keyOf(String(r.name ?? "")) === key);
   return row?.page && ABILITIES.some((a) => a.key === key) ? String(TABLES.investigativeList?.page ?? "").replace(/\d+$/, String(row.page)) : "";
 }

@@ -9,7 +9,8 @@
  */
 import { heroes } from "../dashboard/dashboard.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { abilityKey, roleOf } from "../sheet/abilities.mjs";
+import { roleOf } from "../sheet/abilities.mjs";
+import { payerOf, waysOf } from "./ranks.mjs";
 import { rulesValues } from "./rules.mjs";
 import { heroBands } from "./band-watch.mjs";
 import { boardHead, pointsRow, stackField } from "../sheet/board-parts.mjs";
@@ -32,13 +33,12 @@ const FULL = { health: "leechcraft", morale: "trustworthy" };
 
 /**
  * The track an Investigative point heals by itself, while the values for it are set.
- * @param {any} item
+ * @param {string} key of the ability it is spent as
  * @returns {"health"|"morale"|null}
  */
-export function pointHeals(item) {
+export function pointHeals(key) {
   const rules = rulesValues();
-  if (typeof rules.spendHeal !== "number" || typeof rules.spendHealLow !== "number" || item?.type !== "investigativeAbility") return null;
-  const key = abilityKey(item, MODULE_ID);
+  if (typeof rules.spendHeal !== "number" || typeof rules.spendHealLow !== "number") return null;
   return key === FULL.health ? "health" : key === FULL.morale ? "morale" : null;
 }
 
@@ -137,9 +137,10 @@ async function bolster(item, patients, { pool, skill, cost, work }) {
 /**
  * Asks whom to heal and with how many points, then heals.
  * @param {any} item Bind Wounds or Sway, or the Investigative ability a point of which heals
+ * @param {string} [as] the key of the ability the point is spent as
  */
-export async function healWith(item) {
-  const byPoint = pointHeals(item);
+export async function healWith(item, as = "") {
+  const byPoint = item?.type === "investigativeAbility" ? pointHeals(as || waysOf(item)[0].key) : null;
   const track = byPoint ?? healsTrack(item);
   const healer = item?.parent;
   const pool = int(item?.system?.pool);
@@ -156,7 +157,7 @@ export async function healWith(item) {
   // a point of the right Investigative ability heals the badly hurt at the full rate
   const cost = int(rulesValues().healFull);
   const inSecond = (/** @type {any} */ p) => heroBands(/** @type {any} */ (foundry.utils.fromUuidSync(String(p.uuid)))).find((b) => b.track === track)?.band === 2;
-  const skill = !byPoint && cost > 0 && patients.some(inSecond) ? healer.items.find((/** @type {any} */ i) => i.type === "investigativeAbility" && abilityKey(i, MODULE_ID) === FULL[track] && int(i.system.pool) >= cost) : null;
+  const skill = !byPoint && cost > 0 && patients.some(inSecond) ? payerOf(healer, FULL[track], cost) : null;
   // only Bind Wounds' Talent heals the healer at the full rate
   const rank = rulesValues().talentRank;
   const talent = track === "health" && typeof rank === "number" && int(item.system.rating) >= rank;

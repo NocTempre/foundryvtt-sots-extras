@@ -126,7 +126,7 @@ test("a reference's row asks some or all of the heroes for a test", async ({ gm,
     await board.locator("[data-who-all]").click();
     await expect(face(2).locator("input")).toBeChecked();
     // the row's hint fades as the board opens
-    await expect(gm.locator("#tooltip")).toBeHidden();
+    await expect.poll(() => gm.locator("#tooltip").evaluate((el) => !el.checkVisibility() || getComputedStyle(el).opacity === "0")).toBe(true);
     await board.screenshot({ path: `${SHOTS}/board.png` });
     await face(0).click();
     await board.locator("button[data-action=ok]").click();

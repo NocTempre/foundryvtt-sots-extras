@@ -29,7 +29,7 @@ test("rooms are opened in any order, and a montage goes round the table", { tag:
         const a = await F.Actor.create({ name: `${name} ${hero}`, type: "pc" });
         for (let i = 0; i < 100 && a.items.size < 35; i++) await new Promise((r) => setTimeout(r, 100));
       }
-      const scene = (/** @type {string} */ title, /** @type {any} */ adventure) => F.Scene.create({ name: `${name} ${title}`, tokenVision: false, navigation: false, journal: journal.id, flags: { "sots-extras": { adventure: { journal: journal.id, book: "places", from: 0, page: "", readaloud: [], cast: [], foes: [], outs: [], ins: [], leads: false, kind: "", sections: [], ...adventure } } } });
+      const scene = (/** @type {string} */ title, /** @type {any} */ adventure) => F.Scene.create({ name: `${name} ${title}`, tokenVision: false, navigation: false, journal: journal.id, flags: { "sots-extras": { adventure: { journal: journal.id, book: "places", from: 0, page: "", readaloud: [], outs: [], ins: [], leads: false, kind: "", sections: [], ...adventure } } } });
       const beat = (/** @type {string} */ id, /** @type {any} */ more = {}) => ({ id, title: id, clues: [], note: `In ${id}`, ...more });
       const house = await scene("house", { n: 1, sections: [beat("Door"), beat("Attic", { place: true }), beat("Cellar", { place: true }), beat("Away")] });
       const trip = await scene("trip", { n: 2, kind: "Long trip" });

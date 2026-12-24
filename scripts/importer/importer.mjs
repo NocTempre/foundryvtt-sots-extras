@@ -43,6 +43,7 @@ import { changedRules, hasBookRules, ruleName, RULES, setBookRules, setTable } f
 import { printedPages, ruleValue, splitFields } from "./rules-fields.mjs";
 import { SCHEMA, isBook, linesIn, runOp, stands } from "./register.mjs";
 import { SHELF, picker } from "./shelf.mjs";
+import { fillStandIns, missingBooks } from "./stand-in.mjs";
 import { stampBook, takeOut, workedOn } from "./take-out.mjs";
 import { getTable, storedRules, TABLES } from "../rules/table-store.mjs";
 import { columnsOf } from "../rules/table-schema.mjs";
@@ -1430,6 +1431,9 @@ export async function importBook(reg, pdf, skip = new Set(), keeper = new Keeper
     else if (entry.kind === "start") results.push(await writeStart(reg, entry, values, art, keeper));
   }
   await noteImport(reg, worked, art.length);
+  // a foe another book only named takes its numbers from this one
+  const { blank } = await fillStandIns(keeper);
+  results.push(...missingBooks(blank.filter((a) => a.getFlag(MODULE_ID, "import")?.book === reg.book.id)).map((name) => ({ name, misses: [] })));
   return results;
 }
 

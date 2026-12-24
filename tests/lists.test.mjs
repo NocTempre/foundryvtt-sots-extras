@@ -68,3 +68,10 @@ test("the tracks a hero's Spheres are marked with, each once", () => {
   assert.deepEqual(marked([sphere(true, false), sphere(true, false)]), ["health"]);
   assert.deepEqual(marked([sphere(true, false), sphere(false, true)]), ["health", "morale"]);
 });
+
+test("an ability for one adventure keeps whether each hero has it and what it is good for, and says nothing where it has neither", () => {
+  assert.deepEqual(read("temporary", [{ id: "a", name: "Old songs", group: "Bard", ranks: 3, each: true, good: "Wards" }, { id: "b", name: "Rowing", ranks: 2 }]), [
+    { id: "a", name: "Old songs", group: "Bard", ranks: 3, each: true, good: "Wards" },
+    { id: "b", name: "Rowing", group: "General", ranks: 2 },
+  ]);
+});

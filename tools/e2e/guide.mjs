@@ -21,7 +21,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", ".
 /** A control's whole text, with the count a tab may carry after it and anything where the guide says …. */
 const exactly = (/** @type {string} */ text) => new RegExp(String.raw`^\s*${text.replaceAll(/[$()*+./?[\\\]^{|}]/gu, String.raw`\$&`).replaceAll("…", ".+").replaceAll("'", String.raw`\x27`)}(?:\s*[([]\d+[)\]])?\s*$`, "u");
 
-/** Where a step's words are looked for, never in a window on its way out: the open dialog, else the window in front, else the clue board, else the title scene's questions, else a fight's range maps, else the Stage Manager's open drawer, else the sidebar. */
+/** Where a step's words are looked for, never in a window on its way out: the open dialog, else the window in front, else the clue board, else the title scene's questions, else a fight's range maps, else the list the row of cards adds from, else the Stage Manager's open drawer, else the sidebar. */
 async function front(/** @type {Page} */ page) {
   const dialog = page.locator("dialog[open]:not(.minimizing)").last();
   if (await dialog.count()) return dialog;
@@ -34,6 +34,8 @@ async function front(/** @type {Page} */ page) {
   if (await questions.count()) return questions;
   const fight = page.locator("#sots-extras-carousel.is-large:has(.sots-range-maps)");
   if (await fight.count()) return fight;
+  const adding = page.locator(".sots-screen-add-list");
+  if (await adding.count()) return adding;
   const drawer = page.locator(".sots-dashboard [data-pane]:not(.is-folded)").filter({ visible: true }).first();
   return await drawer.count() ? drawer : page.locator("#sidebar");
 }
@@ -63,6 +65,9 @@ const rail = (/** @type {Page} */ page, /** @type {string} */ part, /** @type {s
 /** A scene on Foundry's scene bar, by the name this seat reads there. */
 const onBar = (/** @type {Page} */ page, /** @type {string} */ name) => page.locator("#scene-navigation .scene").filter({ hasText: name });
 
+/** The row of cards of whoever is in the scene. */
+const castBar = (/** @type {Page} */ page) => page.locator(".sots-dashboard .sots-screen-foot");
+
 /** The newest card in the chat tab. */
 const lastCard = (/** @type {Page} */ page) => page.locator("#sidebar .chat-message").last();
 
@@ -73,6 +78,7 @@ const ACTS = {
   tool: [(_where, { what }, page) => rail(page, "tools", what), (at) => at.click()],
   tab: [(where, { what }) => where.locator('[data-action="tab"], [role="tab"]').filter({ hasText: exactly(what) }), (at) => at.click()],
   press: [(where, { what }) => control(where, what), (at) => at.click()],
+  cast: [(_where, { what }, page) => control(castBar(page), what), (at) => at.click()],
   card: [(_where, { what }, page) => lastCard(page).locator("button, summary").filter({ hasText: what.includes("…") ? exactly(what) : what }), (at) => at.click()],
   right: [(where, { what }) => control(where, what), (at) => at.click({ button: "right" })],
   bar: [(_where, { what }, page) => onBar(page, what), (at) => at.click()],
@@ -133,13 +139,13 @@ async function holdsNoBook(where) {
 }
 
 /**
- * A picture of the window in front, or of the card just pressed, every other window closed and the notices cleared.
+ * A picture of the window in front, or of the card or row just pressed, every other window closed and the notices cleared.
  * @param {Page} page
  * @param {string} file
- * @param {boolean} card
+ * @param {Locator} [at] the card or row
  */
-async function shot(page, file, card) {
-  const where = card ? lastCard(page) : await front(page);
+async function shot(page, file, at) {
+  const where = at ?? (await front(page));
   await where.evaluate(async (el) => {
     const F = /** @type {any} */ (foundry);
     for (const app of [...F.applications.instances.values()]) if (app.hasFrame && app.id !== el.id) await app.close({ animate: false });
@@ -173,6 +179,6 @@ export async function walkGuide(page, slug, anchor, { wait, pdf = String(process
         throw new Error(`${name} (${act.does} ${act.what}): ${String(error)}`, { cause: error });
       });
     }
-    for (const named of shots) await shot(page, process.env.E2E_SHOTS ? path.resolve(path.dirname(guide), named) : path.join(ROOT, "aia-tmp", "guide-shots", path.basename(named)), acts.at(-1)?.does === "card");
+    for (const named of shots) await shot(page, process.env.E2E_SHOTS ? path.resolve(path.dirname(guide), named) : path.join(ROOT, "aia-tmp", "guide-shots", path.basename(named)), { card: lastCard, cast: castBar }[acts.at(-1)?.does ?? ""]?.(page));
   }
 }

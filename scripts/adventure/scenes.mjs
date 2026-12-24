@@ -13,7 +13,8 @@ import { beatId } from "../importer/clues.mjs";
 import { fieldsOf, itemFields, Keeper } from "../importer/keep.mjs";
 import { beatsOf, inPlace, listOf } from "./beats.mjs";
 import { isMarked, isTitle, kindOf, kindsOf, links, questionsOf, tidy } from "./scene-flag.mjs";
-import { kindHtml, linksHtml, montageHtml, numberHtml } from "./scene-parts.mjs";
+import { kindHtml, linksHtml, montageHtml, numberHtml, startsHtml } from "./scene-parts.mjs";
+import { peopleIn } from "./who.mjs";
 import { esc, words } from "../text.mjs";
 
 const t = words("Scene");
@@ -28,11 +29,10 @@ const t = words("Scene");
  * @property {string} [revelation] what the scene reveals, for the GM
  * @property {import("./beats.mjs").Beat[]|Record<string, import("./beats.mjs").Beat>} sections the scene's beats, in the book's order
  * @property {{text: string, speaker: string, key?: string}[]|Record<string, {text: string, speaker: string, key?: string}>} readaloud lines read aloud; the scene's settings save them keyed by place
- * @property {string[]} cast the people's actor uuids
- * @property {any[]} foes the foes it brings
  * @property {number[]} outs the scenes it leads to
  * @property {number[]} [ins] the scenes that lead to it
  * @property {boolean} [leads] whether its links were given, by the book or by hand; without them the map links it in book order
+ * @property {string} [starts] what starts a scene no lead goes to, for the GM
  * @property {string} kind its type, shown on the map and the scene screen
  * @property {boolean|string} [montage] whether the whole scene is told round the table
  * @property {import("./scene-flag.mjs").Question[]} [start] the title scene's questions (scene 0 only)
@@ -69,6 +69,7 @@ export function scenesOf(journal) {
   return sceneDocs(journal).map((scene) => {
     const a = /** @type {SceneFlag} */ (scene.getFlag(MODULE_ID, "adventure"));
     const lines = Array.isArray(a.readaloud) ? a.readaloud : Object.values(a.readaloud ?? {});
+    const people = peopleIn(scene);
     return {
       n: Number(a.n),
       title: String(scene.name),
@@ -79,12 +80,14 @@ export function scenesOf(journal) {
       ...(a.revelation ? { revelation: String(a.revelation) } : {}),
       sections: beatsOf(a).map((x) => ({ id: x.id, title: x.title, note: x.note ?? "", place: Boolean(x.place), montage: Boolean(x.montage), clues: x.clues.map((k) => clues.get(k)).filter(Boolean).map(clueOf) })),
       readaloud: lines.filter((l) => l?.text),
-      cast: a.cast ?? [],
-      foes: a.foes ?? [],
+      // whoever stands on the Scene: its people, and those of them who are foes
+      cast: people.filter((p) => !p.foe).map((p) => p.uuid),
+      foes: people.filter((p) => p.foe).map((p) => p.uuid),
       outs: links(a.outs),
       ins: links(a.ins),
       leads: a.leads !== false,
       kind: kindOf(a.kind),
+      starts: kindOf(a.starts),
       montage: isMarked(a.montage),
       // the questions for the table, and what it answered: the title scene shows its own on the stage
       titled: isTitle(a),
@@ -156,12 +159,11 @@ export async function writeScenes(book, journal, typed, skip, keeper = new Keepe
       // each beat's id stays the same on a second import: the book's order numbers it
       sections: s.sections.map((/** @type {any} */ x, /** @type {number} */ i) => ({ id: beatId(i), title: x.title, clues: x.clues.map((/** @type {any} */ c) => c.id), note: String(x.note ?? ""), ...(x.place ? { place: true } : {}), ...(x.montage ? { montage: true } : {}) })),
       readaloud: s.readaloud,
-      cast: s.cast,
-      foes: s.foes,
       outs: s.outs,
       ins: s.ins ?? [],
       leads: Boolean(s.leads),
       kind: s.kind,
+      starts: String(s.starts ?? ""),
       montage: Boolean(s.montage),
     };
     // a line left unchecked keeps what the last import gave it
@@ -193,12 +195,11 @@ function sceneBook(flag, title, own) {
     sections: (a) => beatsOf(a).map((b) => ({ title: b.title, clues: b.clues, note: b.note ?? "", place: Boolean(b.place), montage: Boolean(b.montage) })),
     // a line the GM added is theirs, and stays whatever the book says
     readaloud: (a) => listOf(a.readaloud).filter((l) => own.has(String(l?.key))).map((l) => ({ text: String(l.text ?? ""), speaker: String(l.speaker ?? ""), key: String(l.key) })),
-    cast: (a) => a.cast ?? [],
-    foes: (a) => a.foes ?? [],
     outs: (a) => links(a.outs),
     ins: (a) => links(a.ins),
     leads: (a) => a.leads !== false,
     kind: (a) => kindOf(a.kind),
+    starts: (a) => kindOf(a.starts),
     montage: (a) => isMarked(a.montage),
   };
   const values = /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (flag));
@@ -220,14 +221,14 @@ function sceneFields(app, element) {
   const a = /** @type {SceneFlag|undefined} */ (scene?.getFlag(MODULE_ID, "adventure"));
   if (!a || element.querySelector(".sots-scene-fields")) return;
   const lines = listOf(a.readaloud);
-  // who may speak a line: the scene's cast, and whoever a line already names
-  const cast = [...new Set([...(a.cast ?? []), ...lines.map((l) => String(l?.speaker ?? "")).filter(Boolean)])];
+  // who may speak a line: whoever is in the scene, and whoever a line already names
+  const cast = [...new Set([...peopleIn(scene).map((p) => p.uuid), ...lines.map((l) => String(l?.speaker ?? "")).filter(Boolean)])];
   const people = cast.map((uuid) => ({ uuid, name: String(/** @type {any} */ (foundry.utils.fromUuidSync(uuid, { strict: false }))?.name ?? t("Missing")) }));
   const set = document.createElement("fieldset");
   set.className = "sots-extras sots-scene-fields";
   const { all, others } = besides(a);
   set.innerHTML = `<legend>${esc(t("Adventure"))}</legend>
-    ${numberHtml(Number(a.n))}${kindHtml(kindOf(a.kind), kindsOf(all), `sots-kinds-${scene.id}`)}${montageHtml(isMarked(a.montage))}${linksHtml({ outs: links(a.outs), ins: links(a.ins) }, others)}
+    ${numberHtml(Number(a.n))}${kindHtml(kindOf(a.kind), kindsOf(all), `sots-kinds-${scene.id}`)}${startsHtml(kindOf(a.starts))}${montageHtml(isMarked(a.montage))}${linksHtml({ outs: links(a.outs), ins: links(a.ins) }, others)}
     <div class="form-group stacked"><label>${esc(t("Revelation"))}</label><textarea name="flags.${MODULE_ID}.adventure.revelation" rows="3">${esc(a.revelation ?? "")}</textarea></div>
     <ol class="sots-scene-lines">${lines.map((l, i) => lineRow(l, i, people)).join("")}</ol>
     <button type="button" data-sots-line="add"><i class="fa-solid fa-plus"></i> ${esc(t("AddLine"))}</button>
@@ -273,7 +274,7 @@ function lineRow(l, i, people) {
 export function liveMap(journal) {
   const scenes = scenesOf(journal);
   const book = game.i18n?.format("SOTS-EXTRAS.Scene.Map", { book: String(journal.name) }) ?? "";
-  return mapSvg(scenes, edgesOf(scenes), { solid: t("MapSolid"), faded: t("MapFaded"), dashed: t("MapDashed") }, book);
+  return mapSvg(scenes, edgesOf(scenes), { solid: t("MapSolid"), faded: t("MapFaded"), dashed: t("MapDashed"), waiting: t("MapWaiting"), starts: t("Starts") }, book);
 }
 
 /**

@@ -34,20 +34,18 @@
       "Pages": "Pages",
       "Notes": "GM notes",
       "NotesHint": "Notes for this scene, kept with the table's progress.",
-      "Eye": {
-        "seen": "seen",
-        "hidden": "hidden",
-        "off": "off the map"
-      },
-      "SeatDrop": "Drop a player character here to bring them into the party",
-      "Unseat": "Take {name} out of the party",
-      "CastDrop": "Drop an actor here to add them to this scene",
-      "CastRemove": "Take {name} out of this scene",
-      "CastMapOnly": "{name} has a token on the map but is not in this scene's list. Drag the portrait along this row and drop it to add them.",
-      "EyeHint": {
-        "seen": "Players see {name}. Click to hide the token from them.",
-        "hidden": "{name} is hidden from players. Click to reveal the token.",
-        "off": "{name} has no token here. Drag the portrait onto the canvas to place one."
+      "Cast": {
+        "Add": "Add someone to this scene, or drop an actor on this row",
+        "Find": "Find by name",
+        "None": "No one by that name.",
+        "Leave": "Take {name} out of this scene",
+        "Hide": "Players see {name}: click to hide them",
+        "Reveal": "{name} is hidden from the players: click to show them",
+        "Group": {
+          "adventure": "This adventure",
+          "party": "Party",
+          "all": "All actors"
+        }
       },
       "BeatOf": "Beat {n} of {count}",
       "BeatBack": "Back a beat",

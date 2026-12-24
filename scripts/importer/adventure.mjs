@@ -4,7 +4,7 @@
  * a scene map. Pure, so the unit tests check it without Foundry.
  */
 
-import { byLine, isBullet, lineOf } from "./register.mjs";
+import { byLine, isBullet, lineOf, stands } from "./register.mjs";
 import { escPlain } from "../text.mjs";
 
 /** @typedef {import("./register.mjs").Run} Run */
@@ -19,19 +19,12 @@ import { escPlain } from "../text.mjs";
  * @property {number} [left] a side tab stands before this x
  * @property {number} [right] a side tab stands after this one
  * @property {number[]} [omit] pages with no prose to read, such as a map's
- * @property {string} [labels] a pattern for the labelled lines over an entry's text, each a paragraph of its own with the lines it wraps onto
+ * @property {import("./register.mjs").Spot[]} [labels] where the labelled lines start over an entry's text, each a paragraph of its own with the lines it wraps onto
  * @property {({page: number} & Box)[]} [asides] sidebars set inside one column: read after the page's columns, whose text runs on past them
  * @property {number} [notes] the height of a footnote's text, read after the page's columns
  * @property {number} [gap] a space this many times the usual leading starts a paragraph, where it is not the usual one
  */
 /** @typedef {{level: number, text: string, page?: number, x?: number, y?: number, bullet?: string}} Block a heading (level 1 up) or a paragraph (level 0), the page it starts on and where on it its first run starts, and the glyph of a bulleted one */
-/**
- * @typedef {object} Leads the patterns a scene's header lines follow
- * @property {string} scene a chapter heading that opens a scene, its number in group 1
- * @property {string} leadIn a lead-in line, the scenes it names after it
- * @property {string} leadOut a lead-out line, the same way
- * @property {string} [kind] a scene type line, the type after it
- */
 /** @typedef {{n: number, title: string, ins: number[], outs: number[], leads: boolean, kind?: string, starts?: string}} Scene starts: what starts a scene no lead goes to */
 /** @typedef {{from: number, to: number, style: "solid"|"faded"|"dashed", check: boolean}} Edge */
 
@@ -192,7 +185,6 @@ export function flowOf(pages, flow, skip = {}) {
   /** @type {Block|undefined} */
   let current;
   const start = (/** @type {Block} */ block) => blocks.push((current = block));
-  const labels = flow.labels ? new RegExp(flow.labels) : null;
   /** whether the paragraph being read opened with a label */
   let labelled = false;
   /** whether the line before was a list item's first */
@@ -273,7 +265,7 @@ export function flowOf(pages, flow, skip = {}) {
             labelled = false;
           } else {
             const wide = last !== null && gap > leading * (flow.gap ?? GAP);
-            const label = Boolean(labels?.test(text));
+            const label = Boolean(flow.labels?.some((spot) => stands({ page: n, x: row[0].x, y: row[0].y }, spot)));
             const wraps = !wide && !bullet && !label && ((labelled && x - before.x > -INDENT && (x - before.x <= HANG || !ENDS.test(prev?.text ?? ""))) || (hang >= 0 && Math.abs(x - hang) <= 2) || (!bullet && prev?.level === 0 && /** @type {{level: number}|null} */ (last)?.level === 0 && Math.abs(x - before.x) <= 1.5 && before.end >= right - FULL));
             // text back out at the margin, under a list item's own wrapped lines or past a gap, is not the item's
             const out = hang >= 0 && x < hang - INDENT && !/^\p{Ll}/u.test(text) && (Math.abs(before.x - hang) <= 2 && !first || gap > leading * 1.2);
@@ -318,10 +310,10 @@ function median(values) {
  * A heading that names an imported document gets a link to it after it.
  * @param {Block[]} blocks
  * @param {string} first the name of a page with no heading of its own
- * @param {Record<string, string>} [links] a document's uuid, by its name
+ * @param {(import("./register.mjs").Spot & {uuid: string})[]} [links] where a heading that names an imported document stands
  * @returns {{name: string, html: string, page: number}[]} each with the page it starts on
  */
-export function chaptersOf(blocks, first, links = {}) {
+export function chaptersOf(blocks, first, links = []) {
   /** @type {{name: string, html: string, page: number}[]} */
   const out = [];
   for (const b of blocks) {
@@ -333,50 +325,10 @@ export function chaptersOf(blocks, first, links = {}) {
     const page = out[out.length - 1];
     const mark = b.bullet ? `${b.bullet === "\u00bb" ? "\u00bb" : "\u2022"} ` : "";
     page.html += b.level ? `<h${b.level}>${escPlain(b.text)}</h${b.level}>` : `<p>${mark}${escPlain(b.text)}</p>`;
-    if (b.level && links[b.text]) page.html += `<p>@UUID[${links[b.text]}]{${escPlain(b.text)}}</p>`;
+    const link = b.level ? links.find((spot) => stands(b, spot)) : undefined;
+    if (link) page.html += `<p>@UUID[${link.uuid}]{${escPlain(b.text)}}</p>`;
   }
   return out;
-}
-
-/**
- * The scenes, from their chapter headings and the lead lines under them.
- * @param {Block[]} blocks
- * @param {Leads} leads
- * @returns {Scene[]}
- */
-export function scenesOf(blocks, leads) {
-  const scene = new RegExp(leads.scene);
-  const leadIn = new RegExp(leads.leadIn);
-  const leadOut = new RegExp(leads.leadOut);
-  const kind = leads.kind ? new RegExp(leads.kind) : null;
-  /** @type {Scene[]} */
-  const scenes = [];
-  for (const b of blocks) {
-    const m = b.level === 1 ? b.text.match(scene) : null;
-    if (m) {
-      scenes.push({ n: Number(m[1]), title: b.text, ins: [], outs: [], leads: false });
-      continue;
-    }
-    const current = scenes.at(-1);
-    if (!current || b.level !== 0) continue;
-    // one paragraph may hold several header lines run together
-    const parts = b.text.split(new RegExp(`(?=${[leads.leadIn, leads.leadOut, leads.kind].filter(Boolean).join("|")})`));
-    for (const part of parts) {
-      const type = kind ? part.match(kind) : null;
-      if (type) {
-        current.kind = part.slice(type[0].length).trim();
-        continue;
-      }
-      const into = part.match(leadIn);
-      const out = part.match(leadOut);
-      if (!into && !out) continue;
-      current.leads = true;
-      const named = [...part.slice((into ?? out)?.[0].length ?? 0).matchAll(/\d+/g)].map((d) => Number(d[0]));
-      if (into) current.ins.push(...named);
-      else current.outs.push(...named);
-    }
-  }
-  return scenes;
 }
 
 /**

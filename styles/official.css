@@ -1,0 +1,339 @@
+/* the two windows for the official character sheet: the page at the left, what there is to choose at the right */
+.sots-extras.sots-official .window-content {
+  display: flex;
+  overflow: hidden;
+}
+
+.sots-extras .sots-official-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-height: 0;
+  min-width: 0;
+}
+
+.sots-extras .sots-official-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.25rem 1.5rem;
+  font-variant: normal;
+  letter-spacing: normal;
+}
+
+.sots-extras .sots-official-head h2 {
+  margin: 0;
+  border: 0;
+  color: inherit;
+  font: 400 1.375rem var(--sots-extras-display);
+}
+
+.sots-extras .sots-official-head span {
+  font-style: italic;
+  font-weight: 400;
+}
+
+.sots-extras .sots-official-columns {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 1rem;
+  min-height: 0;
+}
+
+.sots-extras .sots-official-page {
+  position: relative;
+  align-self: start;
+  max-height: 100%;
+  margin: 0;
+  overflow: auto;
+}
+
+.sots-extras .sots-official-page img {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--sots-extras-c-quiet);
+}
+
+.sots-extras .sots-official-page.is-drawing {
+  opacity: 0.5;
+}
+
+.sots-extras .sots-official-spot {
+  position: absolute;
+  border: 2px solid var(--sots-extras-c-focus);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--sots-extras-c-focus) 14%, transparent);
+  pointer-events: none;
+}
+
+.sots-extras .sots-official-side {
+  min-height: 0;
+  padding-right: 0.5rem;
+  overflow-y: auto;
+}
+
+.sots-extras.sots-official h3 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0.625rem 0 0.375rem;
+  border: 0;
+  border-bottom: 1px solid var(--sots-extras-ink);
+  color: var(--sots-extras-ink);
+  font: 400 1.125rem var(--sots-extras-display);
+}
+
+.sots-extras .sots-official-side > :first-child {
+  margin-top: 0;
+}
+
+.sots-extras.sots-official h3 small,
+.sots-extras .sots-official-how {
+  color: var(--sots-extras-c-quiet);
+  font: 0.875rem var(--sots-extras-serif);
+}
+
+.sots-extras .sots-official-how {
+  margin: 0;
+}
+
+.sots-extras .sots-official-how select {
+  width: auto;
+}
+
+.sots-extras .sots-official-sheets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sots-extras .sots-official-sheets li {
+  position: relative;
+  margin: 0;
+}
+
+.sots-extras.sots-official .sots-official-sheet {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.25rem;
+  width: 6.5rem;
+  height: 9rem;
+  padding: 0.3125rem;
+  overflow: hidden;
+  border: 1px solid var(--sots-extras-ink);
+  border-radius: 4px;
+  background: none;
+  color: var(--sots-extras-text);
+  font: 0.8125rem/1.15 var(--sots-extras-serif);
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.sots-extras.sots-official .sots-official-sheet.is-on {
+  background: var(--sots-extras-ink);
+  color: var(--sots-extras-cream);
+}
+
+.sots-extras .sots-official-sheet img {
+  height: 6rem;
+  border: 0;
+}
+
+.sots-extras.sots-official .sots-official-add {
+  justify-content: center;
+  color: var(--sots-extras-ink);
+}
+
+.sots-extras.sots-official .sots-official-forget {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 1.375rem;
+  min-height: 0;
+  height: 1.375rem;
+  padding: 0;
+  border: 1px solid var(--sots-extras-ink);
+  border-radius: 0 4px;
+  background: var(--sots-extras-paper);
+  color: var(--sots-extras-ink);
+}
+
+/* a file field answers for its label: it takes the keyboard, and is not seen */
+.sots-extras.sots-official input[type="file"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.sots-extras.sots-official label:has(input[type="file"]:focus-visible) {
+  outline: 2px solid var(--sots-extras-c-focus);
+}
+
+.sots-extras .sots-official-share {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 0.375rem;
+}
+
+.sots-extras .sots-official-switch {
+  display: inline-flex;
+  overflow: hidden;
+  border: 1px solid var(--sots-extras-ink);
+  border-radius: 4px;
+}
+
+.sots-extras.sots-official .sots-official-switch button {
+  width: auto;
+  padding: 0.25rem 0.875rem;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--sots-extras-ink);
+}
+
+.sots-extras.sots-official .sots-official-switch [aria-pressed="true"] {
+  background: var(--sots-extras-ink);
+  color: var(--sots-extras-cream);
+}
+
+.sots-extras .sots-official-more {
+  display: grid;
+  grid-template-columns: 1.25rem 10.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 1.75rem;
+}
+
+.sots-extras .sots-official-more span {
+  overflow: hidden;
+  color: var(--sots-extras-c-quiet);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sots-extras .sots-official-row {
+  display: grid;
+  grid-template-columns: 1.25rem 8.5rem minmax(0, 1fr) 1rem minmax(0, 1.25fr);
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2rem;
+  border-radius: 3px;
+}
+
+.sots-extras .sots-official-row.sots-official-names {
+  min-height: 0;
+  color: var(--sots-extras-c-quiet);
+}
+
+.sots-extras .sots-official-row > b {
+  overflow-wrap: anywhere;
+}
+
+.sots-extras .sots-official-row > i {
+  color: var(--sots-extras-c-quiet);
+  font-size: 0.75rem;
+}
+
+.sots-extras .sots-official-row.is-doubt,
+.sots-extras .sots-official-row.is-shown {
+  outline: 1px solid var(--sots-extras-c-focus);
+  background: color-mix(in srgb, var(--sots-extras-c-focus) 12%, transparent);
+}
+
+.sots-extras .sots-official-was {
+  overflow-wrap: anywhere;
+}
+
+.sots-extras .sots-official-now {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.sots-extras.sots-official .sots-official-now input[type="number"],
+.sots-extras.sots-official .sots-official-now select {
+  flex: none;
+  width: 4rem;
+}
+
+.sots-extras.sots-official .sots-official-body input[type="text"],
+.sots-extras.sots-official .sots-official-body input[type="number"],
+.sots-extras.sots-official .sots-official-body select {
+  border: 1px solid var(--sots-extras-ink);
+  background: var(--sots-extras-c-field);
+  color: var(--sots-extras-text);
+}
+
+.sots-extras.sots-official input[type="checkbox"] {
+  margin: 0;
+  accent-color: var(--sots-extras-ink);
+}
+
+.sots-extras .sots-official-same summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.sots-extras .sots-official-same[open] summary i {
+  rotate: 90deg;
+}
+
+.sots-extras .sots-official-same ul {
+  margin: 0;
+  padding: 0;
+  columns: 2;
+  list-style: none;
+}
+
+.sots-extras .sots-official-drop {
+  display: grid;
+  place-items: center;
+  min-height: 6.5rem;
+  border: 1px dashed var(--sots-extras-ink);
+  border-radius: 4px;
+  background: var(--sots-extras-c-field);
+  cursor: pointer;
+}
+
+.sots-extras .sots-official-drop.is-busy {
+  opacity: 0.5;
+}
+
+.sots-extras .sots-official-note {
+  margin: 0.5rem 0 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--sots-extras-c-focus);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--sots-extras-c-focus) 12%, transparent);
+}
+
+.sots-extras .sots-official-foot {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: auto;
+}
+
+.sots-extras.sots-official .sots-official-foot button {
+  flex: 1;
+  padding: 0.5rem;
+  border: 1px solid var(--sots-extras-ink);
+  background: none;
+  color: var(--sots-extras-ink);
+  font: 1rem var(--sots-extras-serif);
+}
+
+.sots-extras.sots-official .sots-official-foot .is-main:not(:disabled) {
+  background: var(--sots-extras-ink);
+  color: var(--sots-extras-cream);
+}

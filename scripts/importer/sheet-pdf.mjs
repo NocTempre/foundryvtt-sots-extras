@@ -133,6 +133,20 @@ function pageAfter(doc, fields, title, more) {
 }
 
 /**
+ * One page of a PDF as a PDF of its own.
+ * @param {ArrayBuffer} pdf
+ * @param {number} n the page, counted from 1
+ * @returns {Promise<Uint8Array<ArrayBuffer>>}
+ */
+export async function onePage(pdf, n) {
+  const lib = await import("../../lib/pdf-lib.mjs");
+  const doc = await lib.PDFDocument.create();
+  const [page] = await doc.copyPages(await lib.PDFDocument.load(pdf, { ignoreEncryption: false, password: "", updateMetadata: false }), [n - 1]);
+  doc.addPage(page);
+  return new Uint8Array(await doc.save({ updateFieldAppearances: false }));
+}
+
+/**
  * One page of a blank with its form fields, still empty.
  * @param {ArrayBuffer|Uint8Array} blank the user's PDF
  * @param {number} n the blank sheet's page, counted from 1

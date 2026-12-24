@@ -11,9 +11,6 @@ with the module, and all of it stays in your world.
 
    ![](shots/importer-shelf.png)
 
-*The shelf: each book the importer knows, whether it is in this world, and
-where to buy it.*
-
 A book marked **Coming Soon** can't be read yet. **Buy here** opens the
 publisher's page for it.
 

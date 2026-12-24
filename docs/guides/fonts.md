@@ -12,7 +12,5 @@ choice is yours alone: every player makes their own, and nobody else sees it.
 
    ![](shots/fonts.png)
 
-*Foundry's font everywhere except on hero sheets.*
-
 Each choice shows at once, in the windows already open too. A kind of window
 left on **Same as everywhere** follows the first choice.

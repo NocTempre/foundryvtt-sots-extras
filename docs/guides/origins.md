@@ -11,8 +11,6 @@ the origin brings: abilities, natural weapons, factions and natural Armor.
 
    ![](shots/origin-sheet.png)
 
-*An origin's own sheet, filled in by hand.*
-
 Pick a printed ability under **Abilities it grants** or **Abilities it
 forbids**, or drop an ability item there. Drop an attack ability on **Natural
 weapons**, and a journal entry on **Its factions**.

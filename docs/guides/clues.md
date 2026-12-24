@@ -5,10 +5,6 @@ what asking about it teaches. A clue can open others, in any scene, and lead to
 the next scene. An import writes one for every clue of the book, and you can
 add your own.
 
-You set them up in the Clue manager before play, and follow them in the Clues
-drawer at the table. Use a scene, a hero and clues of your own in place of the
-examples here.
-
 ## Add a clue
 
 1. Open the **Stage Manager** scene controls. Press **Clue manager**.
@@ -19,9 +15,6 @@ examples here.
 6. You see **Example attic: yes**.
 
    ![](shots/clue-manager.png)
-
-*Each row is a clue. The top says whether the heroes at the table can find a
-way to the next scene, and where it stops if they can't.*
 
 Every cell opens where you read it. **Core** marks a clue the adventure moves on
 through; finding one of a scene's is enough.

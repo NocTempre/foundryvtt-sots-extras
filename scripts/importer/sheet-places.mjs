@@ -53,6 +53,8 @@ export function findLayout(layouts, runs) {
 const PEN = 140;
 /** The part of a circle's middle that is ink when it is filled. */
 const FILLED = 0.5;
+/** The part that is ink when it may be: a light pencil's, or a mark that misses the middle. */
+const FAINT = 0.3;
 /** The part of a box to cross that is ink when it is crossed. */
 const CROSSED = 0.05;
 /** How much more ink than its row a ringed number has round it, as a part of the ring. */
@@ -151,7 +153,9 @@ export function readPlaces(layout, shift, runs, picture) {
   for (const [key, place] of Object.entries(layout.fields)) {
     if (place.dots) {
       const { at, r } = place.dots;
-      Object.assign(out, note(out, key, at.flatMap((p, i) => (inkIn(picture, moved(p), 0, r * MIDDLE) >= FILLED ? [i + 1] : []))));
+      const ink = at.map((p) => inkIn(picture, moved(p), 0, r * MIDDLE));
+      const reach = (/** @type {number} */ least) => ink.flatMap((n, i) => (n >= least ? [i + 1] : []));
+      Object.assign(out, note(out, key, reach(FILLED), reach(FAINT)));
     } else if (place.track) {
       const found = ringed(picture, { ...place.track, at: place.track.at.map(moved) });
       out.values[key] = found[0] ?? null;
@@ -179,10 +183,12 @@ export function readPlaces(layout, shift, runs, picture) {
  * @param {Reading} out
  * @param {string} key
  * @param {number[]} filled the circles, counted from 1
+ * @param {number[]} [maybe] those and the ones that may be
  */
-function note(out, key, filled) {
+function note(out, key, filled, maybe = filled) {
   const top = Math.max(0, ...filled);
-  return { values: { ...out.values, [key]: top }, unsure: filled.length === top ? out.unsure : { ...out.unsure, [key]: [top, filled.length] } };
+  const may = [...new Set([top, filled.length, Math.max(0, ...maybe)])];
+  return { values: { ...out.values, [key]: top }, unsure: may.length === 1 ? out.unsure : { ...out.unsure, [key]: may } };
 }
 
 const typed = (/** @type {unknown} */ value) => (typeof value === "string" ? value : "").replace(/\r\n?/gu, "\n").trim() || null;

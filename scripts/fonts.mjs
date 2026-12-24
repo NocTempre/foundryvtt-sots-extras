@@ -29,7 +29,7 @@ const FACES = {
  * @type {Record<string, string>}
  */
 const KINDS = {
-  hero: ".sots-hero:not(.sots-foe)",
+  hero: ".sots-hero:not(.sots-foe), .sots-official",
   foe: ".sots-foe",
   scene: ".sots-dashboard, .sots-carousel, .sots-nav-tools",
   clues: ".sots-clue-manager, .sots-clue:not(.sots-ability-sheet, .sots-origin-sheet), .sots-give, .sots-dashboard [data-pane=\"clues\"], .sots-board",

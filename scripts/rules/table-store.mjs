@@ -41,6 +41,7 @@ import moraleBands from "./tables/moraleBands.mjs";
 import ownValues from "./tables/ownValues.mjs";
 import palette from "./tables/palette.mjs";
 import sorcerySteps from "./tables/sorcerySteps.mjs";
+import webTools from "./tables/webTools.mjs";
 
 /** @typedef {import("./table-schema.mjs").TableSpec} TableSpec */
 /** @typedef {import("./table-schema.mjs").Column} Column */
@@ -49,7 +50,7 @@ import sorcerySteps from "./tables/sorcerySteps.mjs";
 export const RULES_SETTING = "rules";
 
 /** Every rules table, by id. */
-export const TABLES = /** @type {Record<string, TableSpec>} */ ({ difficulty, heroTiers, heroTemplates, languages, sorcerySources, ranges, wards, healthBands, moraleBands, damageSteps, investigativeDamage, corruptionArea, corruptionStages, curse, howToPlay, heroSteps, investigativeList, generalList, sorcerySteps, buildPoints, dangerLevels, hazards, burns, lifestyle, fees, effects, coins, abilityGroups, factions, ownValues, palette });
+export const TABLES = /** @type {Record<string, TableSpec>} */ ({ difficulty, heroTiers, heroTemplates, languages, sorcerySources, ranges, wards, healthBands, moraleBands, damageSteps, investigativeDamage, corruptionArea, corruptionStages, curse, howToPlay, heroSteps, investigativeList, generalList, sorcerySteps, buildPoints, dangerLevels, hazards, burns, lifestyle, fees, effects, coins, abilityGroups, factions, ownValues, palette, webTools });
 
 /** @type {Map<string, () => unknown[]>} */
 const SEEDS = new Map();
@@ -99,6 +100,21 @@ const PALETTE = [
 seedTable("palette", () => PALETTE.map(([key, color, icon]) => ({ key, label: game.i18n?.localize(`SOTS-EXTRAS.Rules.Palette.${key}`) ?? key, color, icon })));
 
 seedTable("factions", allegianceChoices);
+
+/** The tools the module starts with: the key of each one's words, its address, and what it gives that can be brought in. */
+const TOOLS = [
+  ["heroes", "https://monstar.co.nz/matt/sotsgen/", "hero"],
+  ["keeper", "https://docs.google.com/spreadsheets/d/1Z-UJbCFExXa_zUqKxmbQYb5pu_Nf1zYGAIZIcaJfXdw/edit?usp=sharing", "hero"],
+  ["names", "https://monstar.co.nz/matt/sotsgen/guilds/", "lines"],
+  ["hooks", "https://monstar.co.nz/matt/sotsgen/hooks/", "lines"],
+  ["politics", "https://monstar.co.nz/matt/sotstools/", "lines"],
+  ["foes", "https://monstar.co.nz/matt/sotsgen/adversary/", ""],
+  ["book", "https://theblackbook.io/", ""],
+];
+seedTable("webTools", () => TOOLS.map(([key, url, gives]) => {
+  const said = (/** @type {string} */ what) => game.i18n?.localize(`SOTS-EXTRAS.WebTools.${key}.${what}`) ?? key;
+  return { name: said("Name"), does: said("Does"), url, gives };
+}));
 
 /**
  * A colour from the palette by its key, or empty while it has none.

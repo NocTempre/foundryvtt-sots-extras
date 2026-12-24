@@ -89,7 +89,11 @@
       },
       "generalList": {
         "Title": "General abilities"
-      }
+      },
+      "webTools": {
+        "Title": "Tools on the web"
+      },
+      "EmptyOwn": "Nothing here yet: press Edit above to type it."
     },
     "Walk": {
       "NoHero": "No hero of yours here yet: ask the GM to make one.",

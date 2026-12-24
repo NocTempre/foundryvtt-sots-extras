@@ -44,6 +44,10 @@
   min-width: 3.5em;
 }
 
+.sots-extras.sots-frame .sots-table td input[type="url"] {
+  min-width: 16em;
+}
+
 .sots-extras.sots-frame .sots-table td {
   padding: var(--sots-extras-space-2);
   vertical-align: top;

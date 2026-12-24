@@ -339,3 +339,44 @@
   background: var(--sots-extras-ink);
   color: var(--sots-extras-cream);
 }
+
+/* a hero given as text has no page: the list has the window to itself */
+.sots-extras .sots-official-columns.is-alone {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.sots-extras .sots-official-onto,
+.sots-extras .sots-lines-into {
+  display: flex;
+  align-items: center;
+  gap: var(--sots-extras-space-8);
+}
+
+.sots-extras.sots-official .sots-official-body textarea {
+  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+  background: var(--sots-extras-c-field);
+  color: var(--sots-extras-text);
+  font-family: inherit;
+}
+
+.sots-extras .sots-lines-list {
+  max-height: 22rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.sots-extras .sots-lines-list li {
+  display: flex;
+  align-items: center;
+  gap: var(--sots-extras-space-8);
+  margin: 0 0 var(--sots-extras-space-4);
+}
+
+.sots-extras.sots-official .sots-lines-list textarea {
+  flex: 1;
+  min-height: 0;
+  field-sizing: content;
+  resize: none;
+}

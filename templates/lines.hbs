@@ -1,0 +1,23 @@
+<div class="sots-official-body">
+  <header class="sots-banner sots-official-head"><h2>{{localize "SOTS-EXTRAS.WebTools.LinesHead"}}</h2></header>
+  {{#if lines.length}}
+  <h3 id="sots-lines-into">{{localize "SOTS-EXTRAS.WebTools.Into"}}</h3>
+  <div class="sots-lines-into">
+    <select name="table" aria-labelledby="sots-lines-into">{{#each tables}}<option value="{{id}}" {{#if on}}selected{{/if}}>{{name}}</option>{{/each}}</select>
+    {{#if fresh}}<input type="text" name="name" value="{{name}}" aria-label="{{localize "SOTS-EXTRAS.WebTools.TableName"}}">{{/if}}
+  </div>
+  <h3>{{localize "SOTS-EXTRAS.WebTools.Lines"}}</h3>
+  <ul class="sots-lines-list">
+    {{#each lines}}<li><input type="checkbox" name="on.{{i}}" {{#if on}}checked{{/if}} aria-label="{{localize "SOTS-EXTRAS.WebTools.Take" line=text}}"><textarea rows="1" name="line.{{i}}" aria-label="{{localize "SOTS-EXTRAS.WebTools.Line"}}">{{text}}</textarea></li>{{/each}}
+  </ul>
+  <footer class="sots-official-foot">
+    <button type="button" data-action="another">{{localize "SOTS-EXTRAS.WebTools.Again"}}</button>
+    <button type="button" class="is-main" data-action="add" {{#unless count}}disabled{{/unless}}>{{add}}</button>
+  </footer>
+  {{else}}
+  <h3 id="sots-lines-pasted">{{localize "SOTS-EXTRAS.WebTools.Copied"}}</h3>
+  <textarea class="sots-official-code" name="pasted" rows="6" placeholder="{{localize "SOTS-EXTRAS.WebTools.Paste"}}" aria-labelledby="sots-lines-pasted"></textarea>
+  <p class="sots-official-how">{{localize "SOTS-EXTRAS.WebTools.LinesHint"}}</p>
+  <footer class="sots-official-foot"><button type="button" data-action="close">{{localize "SOTS-EXTRAS.Official.Cancel"}}</button></footer>
+  {{/if}}
+</div>

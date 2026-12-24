@@ -9,15 +9,16 @@ import { KeepsTyping } from "../sheet/writes.mjs";
 import { words } from "../text.mjs";
 import { openAskTest } from "./ask-test.mjs";
 import { bandColumns } from "./bands.mjs";
+import { bringIn, mayBring } from "../importer/bring-in.mjs";
 import { bookWord, pageOf, rulesValues, sameRows, setTable } from "./rules.mjs";
 import { changeRows, docOf, rowsIn, tableOf } from "./table-docs.mjs";
-import { EDITS, gridOf, placeOf, putCell, wholeNumbers } from "./table-grid.mjs";
+import { EDITS, gridOf, placeOf, putCell, webAddress, wholeNumbers } from "./table-grid.mjs";
 import { columnsOf } from "./table-schema.mjs";
 import { rowsOf, TABLES } from "./table-store.mjs";
 
 /** @typedef {import("./table-schema.mjs").TableSpec} TableSpec */
 /** @typedef {Record<string, any>} Row */
-/** @typedef {{page: string, none?: string, heads?: string[], rows?: {cells: {text: string, prose?: boolean, asks?: boolean}[], asks?: number}[], bands?: object[], parts?: object[]}} Content what a panel shows; asks: the Difficulty a click on the row asks a test of */
+/** @typedef {{page: string, none?: string, heads?: string[], brings?: boolean, rows?: {cells: {text: string, prose?: boolean, asks?: boolean, href?: string}[], asks?: number, brings?: string}[], bands?: object[], parts?: object[]}} Content what a panel shows; asks: the Difficulty a click on the row asks a test of; brings: what a tool on the web gives that this seat can bring in */
 
 const { DocumentSheetV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -58,14 +59,15 @@ function bandLines(track, rows) {
 }
 
 /**
- * A table as its quick reference shows it.
+ * A table as its quick reference shows it. A row with an address is a link to it.
  * @param {TableSpec} spec
  * @param {Row[]} rows
  * @returns {Content} no rows and no bands while it holds none
  */
-function contentOf(spec, rows) {
+export function tableContent(spec, rows) {
   const page = pageOf(spec.id);
-  const none = t(game.user?.isGM ? "EmptyTable" : "NoneYet", { page, name: t(`${spec.id}.Title`) });
+  const empty = page ? "EmptyTable" : "EmptyOwn";
+  const none = t(game.user?.isGM ? empty : "NoneYet", { page, name: t(`${spec.id}.Title`) });
   if (spec.reference?.layout === "bands") {
     const bands = bandLines(spec.id === "moraleBands" ? "morale" : "health", rows);
     return bands.length ? { page, bands } : { page, none };
@@ -75,10 +77,13 @@ function contentOf(spec, rows) {
   const columns = columnsOf(spec).filter((c) => (spec.reference?.shows?.includes(c.key) ?? true) && rows.some((r) => (r[c.key] ?? "") !== ""));
   // a level of Difficulty asks the heroes for a test of it
   const asks = (/** @type {Row} */ r) => (spec.id === "difficulty" && game.user?.isGM && typeof r.n === "number" ? { asks: r.n } : {});
+  const address = columnsOf(spec).find((c) => c.type === "url")?.key ?? "";
+  const brings = rows.some((r) => mayBring(r.gives));
   return {
     page,
+    brings,
     heads: columns.map((c) => game.i18n?.localize(`SOTS-EXTRAS.Rules.Table.${spec.id}.${c.key}`) ?? c.key),
-    rows: rows.map((r) => ({ ...asks(r), cells: columns.map((c) => ({ text: String(r[c.key] ?? ""), prose: c.type === "text", asks: c.key === "n" && "asks" in asks(r) })) })),
+    rows: rows.map((r) => ({ ...asks(r), ...(mayBring(r.gives) ? { brings: r.gives } : {}), cells: columns.map((c, i) => ({ ...(i === 0 && r[address] ? { href: r[address] } : {}), text: String(r[c.key] ?? ""), prose: c.type === "text", asks: c.key === "n" && "asks" in asks(r) })) })),
   };
 }
 
@@ -95,6 +100,7 @@ export class TableSheet extends KeepsTyping(HandlebarsApplicationMixin(DocumentS
     form: { handler: TableSheet.#onSave, submitOnChange: true, closeOnSubmit: false },
     actions: {
       askTest: TableSheet.#onAsk,
+      bringIn,
       editTable: TableSheet.#onEdit,
       useBook: TableSheet.#onUseBook,
       addRow: TableSheet.#onChange,
@@ -169,7 +175,7 @@ export class TableSheet extends KeepsTyping(HandlebarsApplicationMixin(DocumentS
   }
 
   #content() {
-    return contentOf(this.spec, rowsOf(this.spec.id, rowsIn(this.document, this.spec)));
+    return tableContent(this.spec, rowsOf(this.spec.id, rowsIn(this.document, this.spec)));
   }
 
   /** @override */
@@ -219,7 +225,7 @@ export class TableSheet extends KeepsTyping(HandlebarsApplicationMixin(DocumentS
   static async #onSave(event, form, formData) {
     const field = event.type === "submit" ? document.activeElement : /** @type {Element|null} */ (event.target);
     const name = field?.closest("[name]")?.getAttribute("name") ?? "";
-    if (!this.#editing || !this.#mayEdit || !(name in formData.object) || !wholeNumbers(form, name)) return;
+    if (!this.#editing || !this.#mayEdit || !(name in formData.object) || !wholeNumbers(form, name) || !webAddress(form, name)) return;
     await changeRows(this.document, this.spec, (rows) => {
       putCell(rows, name, formData.object[name]);
       return rows;

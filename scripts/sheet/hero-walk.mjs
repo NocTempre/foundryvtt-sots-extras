@@ -22,6 +22,7 @@ import { add, read, remove, update } from "./lists.mjs";
 import { giveOrigin, isOrigin } from "./origin.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { factionsFor } from "./factions.mjs";
+import { heroes, mayMake, newHeroData } from "./own-heroes.mjs";
 import { startFrom, templates } from "./templates.mjs";
 import { inTurn, KeepsTyping } from "./writes.mjs";
 import { words } from "../text.mjs";
@@ -55,12 +56,6 @@ const BOXES = /** @type {Record<string, {tab?: string, at: string}>} */ ({
   start: { tab: "lifestyle", at: '[data-application-part="lifestyle"] .sots-box' },
   heroName: { at: '.sots-cell:has(> input[name="name"])' },
 });
-
-/** The heroes this user may make, by name. */
-const heroes = () => /** @type {any[]} */ (game.actors?.contents ?? []).filter((a) => a.type === "pc" && a.isOwner).sort((a, b) => a.name.localeCompare(b.name, game.i18n?.lang));
-
-/** Whether this user may make a new one. */
-const mayMake = () => Boolean(game.user?.can("ACTOR_CREATE"));
 
 /** A hero in a few words, off the sheet: the Profession and the adjectives. */
 const toldOf = (/** @type {any} */ a) => [professionOf(a), String(sheetOf(a).adjectives ?? "").trim()].filter(Boolean).join(": ");
@@ -411,8 +406,7 @@ export class HeroWalk extends KeepsTyping(HandlebarsApplicationMixin(Application
    * @this {HeroWalk}
    */
   static async #onWho() {
-    const { Actor } = foundry.documents;
-    const hero = this.#who === NEW ? await Actor.create(/** @type {any} */ ({ name: Actor.defaultName(/** @type {any} */ ({ type: "pc" })), type: "pc" })) : game.actors?.get(this.#who);
+    const hero = this.#who === NEW ? await foundry.documents.Actor.create(newHeroData()) : game.actors?.get(this.#who);
     if (!hero) return;
     this.#follow(hero);
     await this.render();

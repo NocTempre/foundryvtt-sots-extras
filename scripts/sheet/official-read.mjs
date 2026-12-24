@@ -1,7 +1,8 @@
 /**
- * The window that reads an official sheet onto a hero: it lists what the sheet
- * says and the hero has not, each to tick and change, and nothing is written
- * until the button is pressed.
+ * The window that reads an official sheet onto a hero, or the text a tool on
+ * the web gives one as: the hero generator's code, the character keeper's
+ * cells. It lists what that says and the hero has not, each to tick and
+ * change, and nothing is written until the button is pressed.
  */
 import { MODULE_ID } from "./pack.mjs";
 import { ability } from "./abilities.mjs";
@@ -9,6 +10,9 @@ import { abilityOf, groupColor, itemColor } from "./ability-groups.mjs";
 import { applySheet, heroOnSheet, levelOf } from "./official-hero.mjs";
 import { pipsHtml } from "./pips.mjs";
 import { CIRCLES } from "./layout.mjs";
+import { heroes, makeHero, mayMake, newHeroData } from "./own-heroes.mjs";
+import { readCode } from "../importer/hero-code.mjs";
+import { cellsOf, readKeeper } from "../importer/hero-keeper.mjs";
 import { openSheets } from "../importer/sheet-read.mjs";
 import { review } from "../importer/sheet-review.mjs";
 import { paletteColor } from "../rules/table-store.mjs";
@@ -80,11 +84,30 @@ function wasHtml(/** @type {any} */ actor, /** @type {Row} */ row) {
 
 const shown = (/** @type {any} */ v) => (typeof v === "boolean" ? t(v ? "Yes" : "No") : String(v === "" ? t("Blank") : v ?? ""));
 
+/** @typedef {{how: string, values: Record<string, any>, unsure: Record<string, number[]>, layout: import("../importer/sheet-places.mjs").Layout}} TextRead */
+/** @typedef {import("../importer/sheet-read.mjs").Read|TextRead} AnyRead */
 /** @typedef {{width: number, height: number|"auto"}} Size */
 /** @type {Size} the window's while it asks for a file */
 const ASKS = { width: 520, height: "auto" };
 /** The same with a sheet to check in it. */
 const SHOWS = { width: 1080, height: 700 };
+/** The same with no page to show beside the list. */
+const SHOWS_TEXT = { width: 720, height: 700 };
+/** The hero not made yet, among those to pick. */
+const NEW = "new";
+/** A file of a spreadsheet's cells. */
+const CELLS = /\.csv$/iu;
+
+/**
+ * A hero given as text, as if read off a sheet with no page.
+ * @param {string} text
+ * @returns {TextRead|null}
+ */
+function readText(text) {
+  const code = readCode(text);
+  const values = code ?? readKeeper(cellsOf(text));
+  return values && { how: code ? "code" : "keeper", values, unsure: {}, layout: /** @type {any} */ ({ fields: {} }) };
+}
 
 /**
  *
@@ -99,11 +122,14 @@ export class OfficialRead extends HandlebarsApplicationMixin(ApplicationV2) {
 
   static PARTS = { body: { template: `modules/${MODULE_ID}/templates/official-read.hbs`, scrollable: [".sots-official-side", ".sots-official-page"] } };
 
-  /** @type {any} */
+  /** @type {any} the hero read onto; one not made yet is not in the world */
   #actor;
+  /** Whether the hero is picked here. */
+  #picks;
+  #code = "";
   /** @type {import("../importer/sheet-read.mjs").Opened|null} */
   #file = null;
-  /** @type {import("../importer/sheet-read.mjs").Read|null} */
+  /** @type {AnyRead|null} */
   #read = null;
   #n = 0;
   /** @type {import("../importer/sheet-review.mjs").Review} */
@@ -111,10 +137,30 @@ export class OfficialRead extends HandlebarsApplicationMixin(ApplicationV2) {
   #status = "";
   #busy = false;
 
-  /** @param {any} actor */
+  /** @param {any} actor null to pick one in the window */
   constructor(actor) {
-    super({ id: `sots-extras-official-read-${actor.id}` });
+    super({ id: `sots-extras-official-read-${actor?.id ?? NEW}` });
+    this.#picks = !actor;
     this.#actor = actor;
+    if (this.#picks) this.#pick(String(game.user?.character?.id ?? (mayMake() ? NEW : heroes()[0]?.id)));
+  }
+
+  /** Takes the hero to read onto. */
+  #pick(/** @type {string} */ id) {
+    const { implementation: Hero } = foundry.documents.Actor;
+    this.#actor = heroes().find((a) => a.id === id) ?? new Hero(newHeroData());
+  }
+
+  /** The heroes to pick from. */
+  #heroes() {
+    if (!this.#picks) return [];
+    const list = heroes().map((a) => ({ id: String(a.id), name: String(a.name), on: a === this.#actor }));
+    return mayMake() ? [{ id: NEW, name: t("NewHero"), on: !this.#actor.id }, ...list] : list;
+  }
+
+  /** The page shown, where what was read has one. */
+  get #page() {
+    return this.#read && "page" in this.#read ? this.#read.page : undefined;
   }
 
   /** The rows that change something: ticked, and not what the hero has already. */
@@ -139,6 +185,7 @@ export class OfficialRead extends HandlebarsApplicationMixin(ApplicationV2) {
   async _prepareContext(/** @type {any} */ options) {
     const context = await super._prepareContext(options);
     const { rows, same, absent } = this.#review;
+    const code = this.#read?.how === "code";
     const view = (/** @type {Row} */ row) => {
       const n = numberIn(row.key, row.now);
       return { id: rows.indexOf(row), key: row.key, on: row.on, doubt: row.doubt, label: labelOf(this.#actor, row), was: wasHtml(this.#actor, row), gone: row.now === undefined, tick: typeof row.now === "boolean", number: n !== null, now: n ?? shown(row.now), pips: n === null ? "" : points(this.#actor, row, n), choices: row.choices.map((c) => ({ n: c, on: c === n })) };
@@ -146,10 +193,15 @@ export class OfficialRead extends HandlebarsApplicationMixin(ApplicationV2) {
     const [doubt, sure] = [rows.filter((r) => r.doubt), rows.filter((r) => !r.doubt)];
     return {
       ...context,
-      name: this.#actor.name,
+      name: this.#picks && !this.#read ? "" : this.#actor.name,
+      heroes: this.#heroes(),
+      code: this.#code,
+      read: Boolean(this.#read),
+      head: this.#read ? t(code ? "CodeHead" : "ReadHead") : t("ReadOnto"),
+      says: t(code ? "CodeSays" : "SheetSays"),
       busy: this.#busy,
       status: this.#status,
-      page: this.#read?.page,
+      page: this.#page,
       how: this.#read ? t(`How.${this.#read.how}`) : "",
       pages: this.#file && this.#file.pages.length > 1 ? this.#file.pages.map((n) => ({ n, on: n === this.#n })) : [],
       groups: [
@@ -179,6 +231,10 @@ export class OfficialRead extends HandlebarsApplicationMixin(ApplicationV2) {
     root.addEventListener("change", (/** @type {Event} */ event) => {
       this.#changed(/** @type {HTMLInputElement} */ (event.target));
     });
+    root.addEventListener("input", (/** @type {Event} */ event) => {
+      const field = /** @type {HTMLTextAreaElement} */ (event.target);
+      if (field.name === "code") void this.#take(field.value);
+    });
     for (const kind of ["click", "focusin"]) {
       root.addEventListener(kind, (/** @type {Event} */ event) => {
         this.#spot(/** @type {Element} */ (event.target).closest("[data-row]"));
@@ -205,6 +261,7 @@ export class OfficialRead extends HandlebarsApplicationMixin(ApplicationV2) {
   /** Takes a tick or a typed value, and says what the button does now. The window is not drawn anew: the click that ends the typing may be on that button. */
   #changed(/** @type {HTMLInputElement} */ field) {
     if (field.name === "sheet" && field.files?.[0]) void this.#open(field.files[0]);
+    if (field.name === "hero") this.#pick(field.value);
     if (field.name === "page") void this.#show(Number(field.value));
     const [what, id = ""] = field.name.split(".");
     if (!["on", "now"].includes(what)) return;
@@ -230,10 +287,11 @@ export class OfficialRead extends HandlebarsApplicationMixin(ApplicationV2) {
   /** Frames a row's place on the page. */
   #spot(/** @type {HTMLElement|null} */ line) {
     const frame = /** @type {HTMLElement|null} */ (this.element.querySelector(".sots-official-spot"));
-    if (!line || !frame || !this.#read) return;
+    const page = this.#page;
+    if (!line || !frame || !this.#read || !page || !("shift" in this.#read)) return;
     for (const other of this.element.querySelectorAll(".is-shown")) other.classList.remove("is-shown");
     line.classList.add("is-shown");
-    const { layout, shift, page } = this.#read;
+    const { layout, shift } = this.#read;
     const row = this.#review.rows[Number(line.dataset.row)];
     const rects = Object.entries(layout.fields).filter(([key]) => key === row.place || (["best", "allegiances"].includes(row.place) && key.startsWith(row.place.replace(/s$/u, "")))).flatMap(([, { box, loop, dots, track }]) => {
       const circles = dots ?? track;
@@ -248,8 +306,21 @@ export class OfficialRead extends HandlebarsApplicationMixin(ApplicationV2) {
     Object.assign(frame.style, { left: part(x0 + shift.x, page.width), top: part(y0 + shift.y, page.height), width: part(x1 - x0, page.width), height: part(y1 - y0, page.height) });
   }
 
+  /** Reads a hero given as text. */
+  async #take(/** @type {string} */ text) {
+    this.#code = text;
+    const read = text.trim() ? readText(text) : null;
+    this.#status = text.trim() && !read ? t("NotWhole") : "";
+    if (read) await this.#list(read, SHOWS_TEXT);
+    else await this.render();
+  }
+
   /** Reads a file. */
   async #open(/** @type {File} */ file) {
+    if (CELLS.test(file.name)) {
+      await this.#take(await file.text());
+      return;
+    }
     [this.#busy, this.#status] = [true, t("Reading")];
     await this.render();
     // lets the line be drawn: a photo keeps the browser busy
@@ -272,15 +343,22 @@ export class OfficialRead extends HandlebarsApplicationMixin(ApplicationV2) {
   async #show(/** @type {number} */ n) {
     const read = await this.#file?.read(n);
     if (!read) return;
+    this.#n = n;
+    await this.#list(read, SHOWS);
+  }
+
+  /** Lists what was read beside the hero. */
+  async #list(/** @type {AnyRead} */ read, /** @type {Size} */ size) {
     const asked = !this.#read;
-    [this.#n, this.#read] = [n, read];
+    this.#read = read;
     this.#review = review(heroOnSheet(this.#actor), read, { layout: read.layout, drawn: read.how === "scan", isLevel: (said) => levelOf(said) > 0 });
-    await (asked ? this.#redraw(SHOWS) : this.render());
+    await (asked ? this.#redraw(size) : this.render());
   }
 
   /** @this {OfficialRead} */
   static async #onAnother() {
     await this.#file?.release();
+    [this.#code, this.#status] = ["", ""];
     [this.#file, this.#read, this.#review] = [null, null, { rows: [], same: [], absent: [] }];
     await this.#redraw(ASKS);
   }
@@ -290,6 +368,7 @@ export class OfficialRead extends HandlebarsApplicationMixin(ApplicationV2) {
     const changes = this.#ticked();
     if (this.#busy || !changes.length) return;
     this.#busy = true;
+    if (!this.#actor.id) this.#actor = await makeHero();
     await applySheet(this.#actor, changes, t("Did", { name: this.#actor.name, n: changes.length }));
     await this.close();
   }

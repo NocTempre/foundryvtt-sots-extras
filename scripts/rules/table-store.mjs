@@ -70,7 +70,7 @@ export const seedTable = (id, rows) => {
  * have a darker shade for each band below the top.
  */
 const PALETTE = [
-  ["health", "#ba1c21", "heart-beats"],
+  ["health", "#ba1c21", "hearts"],
   ["health1", "#8e0510", ""],
   ["health2", "#51170c", ""],
   ["health3", "#280300", ""],
@@ -86,7 +86,7 @@ const PALETTE = [
   ["corruption", "#5c2e84", "vortex"],
   ["talent", "#0e036c", "round-star"],
   ["refresh", "#ae9995", "cycle"],
-  ["uses", "#6fd8ee", "vial"],
+  ["uses", "#6fd8ee", "potion-ball"],
   ["advance", "#656eef", "upgrade"],
   ["spirit", "#c0c8d5", "ghost"],
   ["temporary", "#9cc49c", "hourglass"],

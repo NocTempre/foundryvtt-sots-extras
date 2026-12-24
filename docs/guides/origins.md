@@ -17,8 +17,6 @@ weapons**, and a journal entry on **Its factions**.
 
 ## Give it to a hero
 
-Use a hero of your own in place of **Example hero**.
-
 1. Open the **Actors** sidebar tab. Press **Example hero**.
 2. Open the **Items** sidebar tab. Drag **Example origin** from the sidebar onto the window.
 3. You see **Example origin**.

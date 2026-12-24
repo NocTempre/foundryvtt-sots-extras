@@ -89,7 +89,7 @@ async function type(/** @type {Page} */ gm, /** @type {string} */ name) {
     await expect.poll(() => field.inputValue()).toBe(value);
   };
   const add = async (/** @type {string} */ list, /** @type {string} */ value) => {
-    const rows = sheet.locator(`input[data-list=${list}]:not([type=number], [type=checkbox])`);
+    const rows = sheet.locator(`:is(input, textarea)[data-list=${list}]:not([type=number], [type=checkbox])`);
     const n = await rows.count();
     await sheet.locator(`[data-action=addEntry][data-list=${list}]`).filter({ visible: true }).first().click();
     await expect(rows).toHaveCount(n + 1);

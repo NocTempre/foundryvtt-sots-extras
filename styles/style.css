@@ -3,11 +3,6 @@
  * of screen in the draft's own values on the right, the unsaved count and the
  * two buttons under both.
  */
-.sots-extras.sots-style .window-content {
-  overflow: hidden;
-  padding: 0;
-}
-
 .sots-extras.sots-style .sots-style-all {
   display: flex;
   flex-direction: column;
@@ -383,7 +378,6 @@
 }
 
 .sots-extras .sots-style-window {
-  border: 2px solid var(--sots-extras-c-bar);
   color: var(--sots-extras-text);
   font-family: var(--sots-extras-serif);
 }
@@ -405,11 +399,7 @@
 }
 
 .sots-extras .sots-style-bar {
-  padding: 0 var(--sots-extras-space-10);
-  border-bottom: var(--sots-extras-shape-frame) var(--sots-extras-paper-deep);
-  background: var(--sots-extras-c-bar);
-  color: var(--sots-extras-cream);
-  font: 400 var(--sots-extras-text-17)/1.65 var(--sots-extras-display);
+  padding: var(--sots-extras-space-2) var(--sots-extras-space-10);
 }
 
 .sots-extras .sots-style-title {

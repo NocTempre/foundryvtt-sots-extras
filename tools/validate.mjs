@@ -106,7 +106,10 @@ for (const f of runtimeFiles.filter((file) => file.endsWith(".css"))) {
     if (ch === "{") {
       const selector = buf.trim();
       if (depth === 0 && !selector.startsWith("@")) {
-        for (const s of selector.split(",").map((x) => x.trim())) {
+        // a comma inside brackets parts no selectors
+        let outer = selector;
+        while (/\([^()]*\)/u.test(outer)) outer = outer.replaceAll(/\([^()]*\)/gu, "");
+        for (const s of outer.split(",").map((x) => x.trim())) {
           if (!s.startsWith(SCOPE) && !(rel(f) === VALUES && s === ":root")) findings.push(`${rel(f)}: selector "${s}" is not scoped under ${SCOPE}`);
         }
       }

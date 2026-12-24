@@ -73,7 +73,7 @@ function follow(form, heroes) {
     const n = int(value("difficulty"));
     const level = levelNow(n);
     const than = thanUsual(n);
-    const [name, line] = [form.querySelector(".sots-board-head i"), form.querySelector(".sots-ask-reads")];
+    const [name, line] = [form.closest(".application")?.querySelector(".sots-board-head i"), form.querySelector(".sots-ask-reads")];
     if (name) name.textContent = level;
     if (line) line.textContent = t("Reads", { words: value("see") === "words" && than ? than : numberSays(n, level) });
     form.querySelector("[data-who-all]")?.toggleAttribute("hidden", leads());

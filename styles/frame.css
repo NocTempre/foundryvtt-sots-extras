@@ -1,31 +1,148 @@
 /*
- * The module's one window frame, shared by the quick references and every
- * panel and small sheet: a dark banner with the title in the display face (the
- * header, so it is also what drags it), the pale page under it, a scroll bar
- * when the page runs long and a drag corner to size it.
+ * The one frame of every window the module opens, a sheet, a tool or a
+ * question alike: the title bar, which also drags it, the line round it, the
+ * page inside and the corner that sizes it. Nothing else styles these; what a
+ * window is about gives the frame its colour, and the Style window the rest.
  */
-.sots-extras.sots-frame {
+.sots-extras.application,
+.sots-extras .sots-style-window {
   --sots-extras-head: var(--sots-extras-c-ink);
   --sots-extras-head-soft: color-mix(in srgb, var(--sots-extras-head) 85%, white);
-  --sots-extras-banner: var(--sots-extras-c-bar);
 
-  border: 2px solid var(--sots-extras-banner);
+  /* what it is about: its own colour (scripts/frame.mjs), its kind's below, or none, as for a tool */
+  --sots-extras-subject: var(--sots-extras-own, var(--sots-extras-c-bar));
+
+  /* that colour, dark enough for the title to be read on, or the neutral one */
+  --sots-extras-tinted: oklab(from var(--sots-extras-subject) min(l, 0.43) a b);
+  --sots-extras-banner: color-mix(in oklab, var(--sots-extras-tinted) var(--sots-extras-shape-tint), var(--sots-extras-c-bar));
+  --sots-extras-title-face: var(--sots-extras-shape-title) var(--sots-extras-serif);
+
+  border: var(--sots-extras-size-edge) solid var(--sots-extras-banner);
+  border-radius: var(--sots-extras-size-bend);
 }
 
-.sots-extras.sots-frame .window-header {
-  background: var(--sots-extras-banner);
-  color: var(--sots-extras-cream);
+.sots-extras.sots-hero,
+.sots-extras.sots-party,
+.sots-extras.sots-official,
+.sots-extras.sots-walk {
+  --sots-extras-subject: var(--sots-extras-c-hero);
+}
+
+.sots-extras.sots-hero.sots-foe {
+  --sots-extras-subject: var(--sots-extras-c-foe);
+}
+
+.sots-extras.sots-origin-sheet {
+  --sots-extras-subject: var(--sots-extras-c-ancestry);
+}
+
+.sots-extras.sots-refresh-panel {
+  --sots-extras-subject: var(--sots-extras-c-refresh);
+}
+
+/* what an attack hurts, as it is picked */
+.sots-extras.application:has(> .window-header > [data-hurts="health"]) {
+  --sots-extras-subject: var(--sots-extras-c-health);
+}
+
+.sots-extras.application:has(> .window-header > [data-hurts="morale"]) {
+  --sots-extras-subject: var(--sots-extras-c-morale);
+}
+
+/* no smaller than what always stays in sight */
+.sots-extras.application.sots-roll-dialog:not(.minimized, .minimizing) {
+  min-width: 26rem;
+}
+
+.sots-extras.application.sots-hero:not(.minimized, .minimizing) {
+  min-width: 30rem;
+}
+
+.sots-extras.application.sots-hero:not(.sots-foe, .minimized, .minimizing) {
+  min-height: 32rem;
+}
+
+/* The title bar: what it is at the left, then the edit switch, Foundry's menu and close */
+.sots-extras .sots-style-bar,
+.sots-extras.application > .window-header {
+  display: flex;
+  align-items: center;
+  gap: var(--sots-extras-space-4);
   border-bottom: var(--sots-extras-shape-frame) var(--sots-extras-paper-deep);
+  background: var(--sots-extras-banner);
+  color: var(--sots-extras-c-on-bar);
 }
 
-.sots-extras.sots-frame .window-title {
-  font-family: var(--sots-extras-display);
-  font-size: var(--sots-extras-text-18);
+.sots-extras.application > .window-header::after {
+  flex: 1;
+  content: "";
 }
 
-.sots-extras.sots-frame .window-content {
+.sots-extras .sots-style-bar b,
+.sots-extras.application > .window-header > .window-title {
+  flex: 0 1 auto;
+  overflow: hidden;
+  color: inherit;
+  font: 400 var(--sots-extras-text-18)/1.4 var(--sots-extras-title-face, var(--sots-extras-display));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* a board's head: its icon before the title, whose it is after it */
+.sots-extras.application > .window-header > .sots-board-head {
+  display: contents;
+}
+
+.sots-extras .sots-style-bar i,
+.sots-extras.application > .window-header > .sots-board-head > :is(b, i) {
+  overflow: hidden;
+  margin: 0;
+  font: 400 var(--sots-extras-text-16)/1.4 var(--sots-extras-serif);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sots-extras .sots-style-bar i,
+.sots-extras.application > .window-header > .sots-board-head > i {
+  font-style: italic;
+}
+
+.sots-extras .sots-style-bar .sots-extras-icon,
+.sots-extras.application > .window-header > .sots-board-head > .sots-extras-icon {
+  flex: none;
+  order: -1;
+  width: 1.375rem;
+  height: 1.375rem;
+  background-color: currentcolor;
+}
+
+.sots-extras.application > .window-header > .header-control {
+  flex: none;
+  order: 2;
+  min-width: 1.5rem;
+  min-height: 1.5rem;
+  color: inherit;
+}
+
+/* the one switch that turns editing on: filled while it is */
+.sots-extras.application > .window-header > .header-control[aria-pressed] {
+  order: 1;
+}
+
+.sots-extras.application > .window-header > .header-control[aria-pressed="true"] {
+  border-radius: var(--sots-extras-corner-2);
+  background: var(--sots-extras-c-on-bar);
+  color: var(--sots-extras-banner);
+}
+
+.sots-extras.application > .window-header > .header-control:focus-visible {
+  outline: 2px solid currentcolor;
+}
+
+/* The page */
+.sots-extras.application > .window-content {
   overflow-y: auto;
-  padding: var(--sots-extras-space-8);
+  padding: var(--sots-extras-size-inside);
   background: var(--sots-extras-paper);
   color: var(--sots-extras-text);
   font-family: var(--sots-extras-serif);
@@ -34,8 +151,64 @@
   scrollbar-width: thin;
 }
 
-/* the drag corner, in ink over the page so it shows */
-.sots-extras.sots-frame .window-resize-handle {
+/* one whose page brings its own room to the edge */
+.sots-extras.application:is(.sots-hero, .sots-party, .sots-style) > .window-content {
+  padding: 0;
+}
+
+.sots-extras.application.sots-party > .window-content {
+  background: var(--sots-extras-lines);
+}
+
+/* a dark table with the lists on it as pages */
+.sots-extras.application.sots-pursuit > .window-content {
+  background: var(--sots-extras-banner);
+  color: var(--sots-extras-cream);
+}
+
+.sots-extras.application.sots-official > .window-content {
+  display: flex;
+  flex-direction: row;
+}
+
+/* one that keeps a head or its buttons in sight: a part of it scrolls, never the whole */
+.sots-extras.application:is(.sots-party, .sots-style, .sots-walk, .sots-roll-dialog) > .window-content,
+.sots-extras.application.sots-hero:not(.sots-foe) > .window-content {
+  overflow: hidden;
+}
+
+.sots-extras.application.sots-roll-dialog > .window-content > .dialog-form {
+  flex: 1;
+  min-height: 0;
+}
+
+.sots-extras.application.sots-roll-dialog > .window-content > .dialog-form > .dialog-content {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.sots-extras.application.sots-roll-dialog > .window-content > .dialog-form > .form-footer {
+  flex: none;
+}
+
+/* what the window is for stands at the right end */
+.sots-extras.application.sots-roll-dialog > .window-content > .dialog-form > .form-footer > [data-action="ok"] {
+  order: 1;
+}
+
+/* The corner that sizes it, over the page so it shows, and big enough to catch */
+.sots-extras.application > .window-resize-handle {
   z-index: 1;
+  right: 0;
+  bottom: 0;
+  width: 1.5rem;
+  height: 1.5rem;
+  background: var(--sots-extras-shape-handle);
   color: var(--sots-extras-banner);
+  filter: none;
+}
+
+.sots-extras.application.sots-pursuit > .window-resize-handle {
+  color: var(--sots-extras-cream);
 }

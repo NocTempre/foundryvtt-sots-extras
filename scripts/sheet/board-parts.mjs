@@ -19,8 +19,9 @@ const FACES = [1, 2, 3, 4, 5, 6];
 const groupRow = (category) => abilityGroups().find((g) => g.name === category) ?? abilityGroups("general")[0];
 
 /**
- * The board's banner: the ability with its group's icon and colour, both the
- * GM's to change. An attack takes the colour of the track it hurts.
+ * The board's head: the ability with its group's icon and colour, both the
+ * GM's to change. An attack takes the colour of the track it hurts. In a
+ * window it goes in the title bar (scripts/frame.mjs).
  * @param {{name: string, who?: string, category?: string, track?: string, attack?: boolean, icon?: string, color?: string}} head icon, color: its own, over the group's
  */
 export function boardHead({ name, who = "", category = "", track = "", attack = false, icon = "", color = "" }) {
@@ -155,7 +156,7 @@ function onDie(form) {
 /** @param {HTMLFormElement} form */
 export function refreshOdds(form) {
   const band = form.querySelector(".sots-odds");
-  const head = /** @type {HTMLElement|null} */ (form.querySelector(".sots-board-head"));
+  const head = /** @type {HTMLElement|null} */ ((form.closest(".application") ?? form).querySelector(".sots-board-head"));
   const track = /** @type {HTMLSelectElement|null} */ (form.querySelector("select[name=track]"))?.value;
   if (head?.dataset.hurts && track) head.dataset.hurts = track;
   const [strong, span] = [band?.querySelector("strong"), band?.querySelector("span")];

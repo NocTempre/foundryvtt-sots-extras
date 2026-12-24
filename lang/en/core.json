@@ -23,6 +23,9 @@
         "references": "Quick references"
       }
     },
+    "Frame": {
+      "Edit": "Edit"
+    },
     "Divider": {
       "Tip": "Drag to resize. Arrow keys move it; double-click resets."
     },

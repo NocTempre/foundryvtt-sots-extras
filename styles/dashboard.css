@@ -47,16 +47,6 @@
   z-index: 2;
 }
 
-.sots-extras.sots-dashboard > .window-header {
-  display: none;
-}
-
-.sots-extras.sots-dashboard > .window-content {
-  padding: 0;
-  overflow: hidden;
-  background: none;
-}
-
 .sots-extras.sots-dashboard .sots-screen {
   width: 100%;
   height: 100%;
@@ -1493,6 +1483,15 @@
   display: flex;
   flex-direction: column;
   gap: var(--sots-extras-space-8);
+}
+
+/* the button that saves stays in sight under the long page */
+.sots-extras.sots-rules .form-footer {
+  position: sticky;
+  z-index: 1;
+  bottom: calc(-1 * var(--sots-extras-size-inside));
+  padding: var(--sots-extras-space-6) 0;
+  background: var(--sots-extras-paper);
 }
 
 .sots-extras.sots-rules .sots-rules-page {

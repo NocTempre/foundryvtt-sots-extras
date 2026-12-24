@@ -31,3 +31,9 @@ void test("every shared value a style names is there, and every one but a palett
 void test("a style names a colour without a value of its own beside it", () => {
   assert.deepEqual(styles.filter((f) => /var\(--sots-extras-c-[\w-]+,/u.test(read(f))), []);
 });
+
+void test("only styles/frame.css styles a window's frame, and no window overrides how Foundry makes it", () => {
+  const frame = /\.sots-extras(?![\w-])[^{},]*\.window-|--sots-extras-(?:banner|own|subject):/u;
+  assert.deepEqual(styles.filter((f) => f !== "styles/frame.css" && frame.test(read(f))), [], "take what a window looks like to the frame");
+  assert.deepEqual(filesIn("scripts", ".mjs").filter((f) => /\b_renderFrame\(|header-control/u.test(read(f))), [], "a switch goes on the title bar through _getFrameButtons");
+});

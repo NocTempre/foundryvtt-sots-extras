@@ -1,14 +1,6 @@
 /* what the GM gives: a row each, and who it is for */
-.sots-extras.sots-grants {
-  max-height: 100vh;
-}
-
 .sots-extras.sots-grant-shares td input {
   width: 3.5rem;
-}
-
-.sots-extras.sots-grants .window-content {
-  overflow-y: auto;
 }
 
 .sots-extras.sots-grants .sots-grant-top {

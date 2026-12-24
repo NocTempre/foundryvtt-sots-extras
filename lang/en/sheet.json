@@ -207,16 +207,10 @@
         "Over": "over {n}",
         "Name": "Name of {name}"
       },
-      "Lock": {
-        "Close": "Lock the sheet's form",
-        "Open": "Unlock the sheet's form"
-      },
       "ByItem": "By {item}, while worn",
       "CountsAs": "as {ability}"
     },
     "Roll": {
-      "TestTitle": "Test: {name}",
-      "SpendTitle": "Spend: {name}",
       "DamageTitle": "Damage: {name}",
       "Spend": "Points to spend",
       "Difficulty": "Difficulty (blank: the GM sets it)",
@@ -229,7 +223,6 @@
       "Modifier": "Modifier",
       "DamageFlavor": "Damage: {name}",
       "AttackAt": "{name} at {at}",
-      "AttackTitle": "Attack: {name}",
       "AttackFlavor": "Attack: {name}",
       "Bonus": "Bonus",
       "None": "None",

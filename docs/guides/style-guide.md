@@ -38,7 +38,7 @@ before a mockup or a change to a screen, and build from the shared parts below.
 
 ## Windows
 
-- Give a window or panel the classes `sots-extras sots-frame` and add its own class to the list at the top of `styles/sheet.css`, which sets the paper, ink and text. One that asks something is a board: the classes `sots-extras sots-roll-dialog sots-board`, with `boardHead` on top.
+- Give a window the class `sots-extras` and its own, added to the list at the top of `styles/sheet.css`, which sets the paper, ink and text. Its frame is `styles/frame.css` alone: the colour of what the window is about, neutral for a tool, one edit pen (`WithPen` in `scripts/frame.mjs`), close last, a corner to size it by. One that asks something is a board: the classes `sots-extras sots-roll-dialog sots-board`, with `boardHead` for its title bar.
 - Build a sheet's page from `.sots-page`, a box with one cut corner from `.sots-box`, a section's notched head from `.sots-banner`. A chat card is `.sots-chat`; anything of a foe takes the foe colour as its ink.
 - Fill one button, the one the window is for, and outline the rest. Give each action one button and each fact one place.
 - Fill what is picked or open with ink, its words in cream: a tab, a switch, a level. Over the dark scene, fill it with the light text colour, its words dark. Never mark it with a thicker frame. A dashed frame is what the players do not know. A dark pip on the fill gets a cream edge.

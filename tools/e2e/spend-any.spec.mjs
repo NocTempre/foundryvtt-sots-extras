@@ -36,7 +36,7 @@ test("any ability is spent from the fight card, a General one as the attack too"
     const ability = dialog.locator("[name=anyAbility]");
     await expect(ability.locator("option", { hasText: "Warfare" })).toHaveCount(0);
     await ability.selectOption({ label: "Athletics (9 left)" });
-    await expect(dialog.locator(".sots-board-head b")).toHaveText("Athletics");
+    await expect(dialog.locator(".window-title")).toContainText("Athletics");
     await expect(dialog).toHaveCount(1);
     await expect(dialog.locator("[name=difficulty]")).toHaveValue("3");
     await expect(dialog.locator("[name=damageDice]")).toHaveValue("1d8");
@@ -58,7 +58,7 @@ test("any ability is spent from the fight card, a General one as the attack too"
     // against Morale, with the damage typed over
     await general.click();
     await ability.selectOption({ label: "Athletics (5 left)" });
-    await expect(dialog.locator(".sots-board-head b")).toHaveText("Athletics");
+    await expect(dialog.locator(".window-title")).toContainText("Athletics");
     await dialog.locator("[data-switch=morale]").click();
     await dialog.locator("[name=damageDice]").fill("2d4");
     await dialog.locator("[name=spend]").fill("3");
@@ -73,7 +73,7 @@ test("any ability is spent from the fight card, a General one as the attack too"
     await expect(dialog.locator("[name=damageDice]")).toHaveCount(0);
     await expect(ability.locator("option", { hasText: "Warfare" })).toHaveCount(1);
     await ability.selectOption({ label: "Preparedness (5 left)" });
-    await expect(dialog.locator(".sots-board-head b")).toHaveText("Preparedness");
+    await expect(dialog.locator(".window-title")).toContainText("Preparedness");
     await expect(dialog).toHaveCount(1);
     await dialog.locator("[name=spend]").fill("1");
     await shoot(dialog, "test");
@@ -85,7 +85,7 @@ test("any ability is spent from the fight card, a General one as the attack too"
     // an Investigative point
     await bar.locator(".is-card [data-action=useAny][data-kind=investigativeAbility]").click();
     await ability.selectOption({ label: "Charm (2 left)" });
-    await expect(dialog.locator(".sots-board-head b")).toHaveText("Charm");
+    await expect(dialog.locator(".window-title")).toContainText("Charm");
     await shoot(dialog, "investigative");
     await dialog.locator("button[data-action=ok]").click();
     await expect(dialog).toHaveCount(0);
@@ -122,7 +122,7 @@ test("any ability is spent from the fight card, a General one as the attack too"
     await expect(dialog).toHaveCount(0);
     await bar.locator(".is-card [data-action=useAny][data-kind=investigativeAbility]").click();
     await ability.selectOption({ label: "Charm (1 left)" });
-    await expect(dialog.locator(".sots-board-head b")).toHaveText("Charm");
+    await expect(dialog.locator(".window-title")).toContainText("Charm");
     await expect(dialog).not.toContainText("is defeated");
     // any but a Social one or an Allegiance says so
     await ability.selectOption({ label: "Spot Frailty (1 left)" });

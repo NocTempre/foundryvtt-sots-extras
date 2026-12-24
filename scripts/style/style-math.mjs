@@ -10,7 +10,7 @@ export const PAGE = /** @type {Record<string, Record<string, string>>} */ ({
   pages: { "paper": "#ede6da", "paper-deep": "#e2d8c7", "field": "#f8f1e4" },
   words: { text: "#2b1a14", quiet: "#5b5348", cream: "#f8f1e4" },
   screen: { "night": "#262c33", "night-soft": "#3a444e", "on-night": "#f3ece0" },
-  windows: { bar: "#1d252c", focus: "#b0650a" },
+  windows: { "bar": "#1d252c", "on-bar": "#f8f1e4", "focus": "#b0650a" },
   wordmark: { title: "#d8532c" },
 });
 
@@ -18,7 +18,10 @@ export const PAGE = /** @type {Record<string, Record<string, string>>} */ ({
 export const PICKS = /** @type {const} */ ({
   box: ["cut", "round", "square"],
   banner: ["notched", "pointed", "straight"],
+  tint: ["subject", "neutral"],
+  titles: ["display", "text"],
   frame: ["double", "single", "none"],
+  handle: ["lines", "dots"],
 });
 
 /** The shapes that are a number of pixels, at Foundry's usual font size. */
@@ -26,6 +29,9 @@ export const SIZES = /** @type {const} */ ({
   cut: { start: 14, min: 0, max: 24, step: 1 },
   corner: { start: 2, min: 0, max: 12, step: 1 },
   line: { start: 1.2, min: 1, max: 3, step: 0.1 },
+  edge: { start: 2, min: 1, max: 4, step: 1 },
+  bend: { start: 4, min: 0, max: 12, step: 1 },
+  inside: { start: 8, min: 4, max: 20, step: 1 },
   pip: { start: 14, min: 10, max: 20, step: 1 },
   gap: { start: 8, min: 4, max: 12, step: 1 },
 });
@@ -79,6 +85,12 @@ const BANNERS = /** @type {Record<string, string>} */ ({
 });
 const FRAMES = /** @type {Record<string, string>} */ ({ double: "3px double", single: "2px solid", none: "0 none" });
 
+/** The corner that sizes a window, drawn at the bottom right of its handle in the frame's colour. */
+const HANDLES = /** @type {Record<string, string>} */ ({
+  lines: "linear-gradient(135deg, transparent 52%, currentcolor 52% 60%, transparent 60% 70%, currentcolor 70% 78%, transparent 78% 88%, currentcolor 88% 96%, transparent 96%) right 3px bottom 3px / 0.75rem 0.75rem no-repeat",
+  dots: ["3px bottom 3px", "9px bottom 3px", "3px bottom 9px"].map((at) => `radial-gradient(circle, currentcolor 1.5px, transparent 2px) right ${at} / 5px 5px no-repeat`).join(", "),
+});
+
 /** How many pixels a rem is at Foundry's usual font size. */
 const REM = 16;
 /** A number without the tail that dividing leaves. */
@@ -103,6 +115,13 @@ const SHAPED = /** @type {Record<string, (style: Style) => Record<string, string
   banner: ({ banner }) => ({ "shape-banner": BANNERS[banner] ?? "none" }),
   line: ({ line }) => ({ "size-line-thin": `${neat(Number(line) / SIZES.line.start)}px`, "size-line": `${line}px`, "size-line-strong": `${neat(Number(line) * NEXT.strong)}px` }),
   frame: ({ frame }) => ({ "shape-frame": FRAMES[frame] ?? "0 none" }),
+  tint: ({ tint }) => ({ "shape-tint": tint === "neutral" ? "0%" : "100%" }),
+  // empty lets the letters of the text through, `initial` makes the title fall back to the display face (styles/frame.css)
+  titles: ({ titles }) => ({ "shape-title": titles === "text" ? " " : "initial" }),
+  handle: ({ handle }) => ({ "shape-handle": HANDLES[handle] ?? "none" }),
+  edge: ({ edge }) => ({ "size-edge": `${edge}px` }),
+  bend: ({ bend }) => ({ "size-bend": `${bend}px` }),
+  inside: ({ inside }) => ({ "size-inside": rem(Number(inside)) }),
   pip: ({ pip }) => ({ "size-pip": rem(Number(pip)) }),
   gap: ({ gap }) => Object.fromEntries(SPACES.map((n) => [`space-${n}`, rem((n * Number(gap)) / SIZES.gap.start)])),
 });
@@ -185,7 +204,7 @@ export function contrast(/** @type {string} */ a, /** @type {string} */ b) {
 const READABLE = 4.5;
 const SLACK = 0.97;
 /** Words, and what they stand on. */
-const ON = /** @type {Record<string, string>} */ ({ "text": "paper", "quiet": "paper", "cream": "ink", "on-night": "night" });
+const ON = /** @type {Record<string, string>} */ ({ "text": "paper", "quiet": "paper", "cream": "ink", "on-night": "night", "on-bar": "bar" });
 
 /**
  * The mark a colour is nearest to.
@@ -224,5 +243,6 @@ export function styleWarnings(marks, started, style) {
   for (const words of Object.keys(ON)) if (style[words] !== START[words] && hard(words)) out[words] = { read: true };
   if (style.paper !== START.paper && hard("text")) out.paper = { read: true };
   if (style.night !== START.night && hard("on-night")) out.night = { read: true };
+  if (style.bar !== START.bar && hard("on-bar")) out.bar = { read: true };
   return out;
 }

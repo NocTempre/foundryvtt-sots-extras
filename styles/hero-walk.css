@@ -2,10 +2,6 @@
  * Making a hero, a step at a time (hero-walk.mjs): the quick reference of its
  * steps beside the hero's sheet, and the marks it sets on the sheet's boxes.
  */
-.sots-extras.sots-walk .window-content {
-  overflow: hidden;
-}
-
 .sots-extras .sots-walk-body {
   display: flex;
   flex-direction: column;

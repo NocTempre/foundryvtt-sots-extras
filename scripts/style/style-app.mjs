@@ -33,7 +33,7 @@ const TRACKS = /** @type {const} */ (["health", "morale"]);
 const BANDS = ["", "1", "2", "3"];
 const ART = /** @type {const} */ (["logo", "paper", "backdrop"]);
 /** The shapes in the order the window shows them. */
-const SHAPES = { boxes: ["box", "cut", "banner", "corner", "line", "frame"], sizes: ["pip", "gap"] };
+const SHAPES = { frames: ["tint", "titles", "frame", "edge", "bend", "inside", "handle"], boxes: ["box", "cut", "banner", "corner", "line"], sizes: ["pip", "gap"] };
 
 /** The tab a value is changed on. */
 function tabOf(/** @type {string} */ key) {

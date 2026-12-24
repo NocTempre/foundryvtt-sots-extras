@@ -713,9 +713,9 @@ async function readChapter(reg, entry, pdf, cache) {
  */
 async function writePeople(reg, people, keeper) {
   const actors = new Map();
-  for (const { key, name, text } of people) {
+  for (const { key, of, name, text } of people) {
     const { actor, fresh } = await stamped(`${reg.book.id}.${key}`, reg, "npc", name);
-    await keeper.keep([{ doc: actor, fresh, fields: fieldsOf({ name, "system.notes": text, "prototypeToken.actorLink": true }) }]);
+    await keeper.keep([{ doc: actor, fresh, fields: fieldsOf({ name, "system.notes": text, "prototypeToken.actorLink": true, [`flags.${MODULE_ID}.npc.of`]: of }) }]);
     actors.set(key, actor);
   }
   return actors;

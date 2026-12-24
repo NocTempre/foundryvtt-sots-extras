@@ -56,7 +56,7 @@ export const typedExtra = (read, typed) => ({
 });
 
 /** What tells an article's own numbers from the entries it brings, in the list to check. */
-export const numbersKey = (/** @type {string} */ article) => `${article}.rules`;
+export const numbersKey = (/** @type {string} */ article) => `${article}.numbers`;
 
 /**
  * The numbers an article gives, with the GM's over them; one it did not yield is left out.

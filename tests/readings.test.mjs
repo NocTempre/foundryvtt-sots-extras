@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { kindOfOp, typedIn, valueOf, withReading } from "../scripts/importer/readings.mjs";
 
 test("a typed reading is a value of the kind its op reads", () => {
-  assert.equal(valueOf(kindOfOp("value"), " 7 "), 7);
+  assert.equal(valueOf(kindOfOp("number"), " 7 "), 7);
   assert.equal(valueOf(kindOfOp("dots"), "seven"), null);
   assert.equal(valueOf(kindOfOp("flag"), "false"), false);
   assert.deepEqual(valueOf(kindOfOp("bullets"), "one\n\n two "), ["one", "two"]);

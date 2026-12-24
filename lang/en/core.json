@@ -24,7 +24,9 @@
       }
     },
     "Frame": {
-      "Edit": "Edit"
+      "Edit": "Edit",
+      "Leave": "Close without saving?",
+      "LeaveSure": "What you changed in this window is not saved yet. Close it and lose the changes?"
     },
     "Divider": {
       "Tip": "Drag to resize. Arrow keys move it; double-click resets."

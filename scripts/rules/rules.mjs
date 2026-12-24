@@ -14,7 +14,7 @@ import { getTable, mergeTables, rowsOf, RULES_SETTING, storedRules, storedTables
 import { words } from "../text.mjs";
 import { opensAt } from "../window-size.mjs";
 import { partsOf, RedrawsParts, showPages } from "../sheet/parts.mjs";
-import { KeepsTyping } from "../sheet/writes.mjs";
+import { AsksToClose, KeepsTyping } from "../sheet/writes.mjs";
 
 export { RULES, RULES_SETTING };
 
@@ -195,7 +195,7 @@ const LAST = ["sheets", "off"];
  * word where the table's differs; blank turns its automation off. A player
  * reads it and changes nothing.
  */
-export class RulesApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(ApplicationV2))) {
+export class RulesApp extends AsksToClose(KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(ApplicationV2)))) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     id: "sots-extras-rules",
     tag: "form",
@@ -213,6 +213,9 @@ export class RulesApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
     },
   });
 
+  /** The values and rows as the window opened on them: what differs from them is this GM's own change. */
+  #start = /** @type {{values: Record<string, any>, tables: Record<string, any[]>}} */ ({ values: {}, tables: {} });
+
   /** What the GM has typed and not saved, kept over a re-render: the values, and each table's rows. */
   #draft = /** @type {{values: Record<string, any>, tables: Record<string, any[]>} | null} */ (null);
 
@@ -220,7 +223,10 @@ export class RulesApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
   #capture() {
     const form = /** @type {HTMLFormElement|null} */ (this.element instanceof HTMLFormElement ? this.element : null);
     if (!form) {
-      this.#draft ??= { values: { ...rulesValues(), ...rulesNames() }, tables: Object.fromEntries(FORM_TABLES.map((id) => [id, getTable(id)])) };
+      if (!this.#draft) {
+        this.#draft = { values: { ...rulesValues(), ...rulesNames() }, tables: Object.fromEntries(FORM_TABLES.map((id) => [id, getTable(id)])) };
+        this.#start = foundry.utils.deepClone(this.#draft);
+      }
       return this.#draft;
     }
     const object = /** @type {any} */ (foundry.utils.expandObject(new foundry.applications.ux.FormDataExtended(form).object));
@@ -303,7 +309,7 @@ export class RulesApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
       }),
       ...LAST.filter((id) => gm || id !== "sheets").map((id) => nav[id]),
     ];
-    const off = sides.flatMap((/** @type {any} */ side) => side.pages ?? []).flatMap((page) => page.groups).flatMap((g) => g.rows).filter((r) => r.value === "").map(({ key, label }) => ({ key, label }));
+    const off = sides.flatMap((/** @type {any} */ side) => (side.pages ?? []).flatMap((/** @type {any} */ page) => page.groups.flatMap((/** @type {any} */ g) => g.rows).filter((/** @type {any} */ r) => r.value === "").map(({ key, label }) => ({ key, label, on: `${game.i18n?.localize(side.label)}, ${game.i18n?.localize(page.label)}` }))));
     const sheets = Object.keys(TABLES).filter((id) => isDoc(TABLES[id])).map((id) => ({ id, title: t(`Table.${id}.Title`), changed: isChanged(id) }));
     return Object.assign(context, { gm, sides, off, offSays: t("Off", { n: off.length }), sheets });
   }
@@ -344,13 +350,26 @@ export class RulesApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
     for (const b of this.element.querySelectorAll(".sots-rules-body button")) b.remove();
   }
 
+  /** What this GM changed since the window opened: the values, and the tables. */
+  #changes() {
+    const { values, tables } = this.#capture();
+    return {
+      typed: new Set(RULES.filter(({ key }) => String(values[key] ?? "") !== String(this.#start.values[key] ?? "")).map((r) => r.key)),
+      changed: new Set(FORM_TABLES.filter((id) => !sameRows(id, tables[id], this.#start.tables[id]))),
+    };
+  }
+
+  /** How many changes wait for the Save button. */
+  get unsaved() {
+    if (!game.user?.isGM) return 0;
+    const { typed, changed } = this.#changes();
+    return typed.size + changed.size;
+  }
+
   /** Says how much is typed and not saved, with a dot on the pages it is on. */
   #showUnsaved() {
     if (!game.user?.isGM) return;
-    const { values, tables } = this.#capture();
-    const kept = /** @type {Record<string, string|number>} */ ({ ...rulesValues(), ...rulesNames() });
-    const typed = new Set(RULES.filter(({ key }) => String(values[key] ?? "") !== String(kept[key] ?? "")).map((r) => r.key));
-    const changed = new Set(FORM_TABLES.filter((id) => !sameRows(id, tables[id], getTable(id))));
+    const { typed, changed } = this.#changes();
     const n = typed.size + changed.size;
     const says = this.element.querySelector(".form-footer [role=status]");
     if (says) says.textContent = n === 0 ? "" : n === 1 ? tStyle("One") : tStyle("Many", { n });
@@ -372,13 +391,16 @@ export class RulesApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
     if (!game.user?.isGM) return;
     this.#turnTo(partNumber(form) ?? null);
     if (!wholeNumbers(form)) return;
+    // only what this GM changed: another may have saved since the window opened
+    const { typed, changed } = this.#changes();
     /** @type {Record<string, number|string|null>} */
     const values = {};
-    for (const { key, text } of RULES) {
+    for (const { key, text } of RULES.filter((r) => typed.has(r.key))) {
       const raw = String(data.object[key] ?? "").trim();
       values[key] = raw === "" ? null : text ? raw : Number(raw);
     }
-    await setRules(values, this.#capture().tables);
+    const { tables } = this.#capture();
+    await setRules(values, Object.fromEntries([...changed].map((id) => [id, tables[id]])));
     await this.close();
   }
 }

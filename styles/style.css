@@ -34,7 +34,7 @@
   border-bottom: 2px solid var(--sots-extras-ink);
 }
 
-.sots-extras.sots-style button {
+.sots-extras.sots-style :where(.sots-style-all) button {
   width: auto;
   height: auto;
   min-height: 0;
@@ -370,14 +370,16 @@
 
 /* The preview: a dark desk, so the paper's own edge shows */
 .sots-extras.sots-style .sots-style-preview {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sots-extras-space-8);
-  overflow-y: auto;
+  overflow: hidden;
   padding: var(--sots-extras-space-10) var(--sots-extras-space-12);
   background: var(--sots-extras-c-slate-deep);
   color: var(--sots-extras-c-text);
-  scrollbar-width: thin;
+}
+
+.sots-extras.sots-style .sots-style-fit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sots-extras-space-8);
 }
 
 .sots-extras .sots-style-window {

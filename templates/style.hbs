@@ -20,7 +20,7 @@
 <div class="sots-style-body">
   <div class="sots-style-edit">
     <div class="sots-style-tabs" role="tablist">
-      {{#each tabs}}<button type="button" role="tab" id="sots-style-tab-{{id}}" class="{{#if dirty}}is-dirty{{/if}}" data-action="tab" data-tab="{{id}}" aria-selected="{{on}}">{{label}}<span class="sots-style-dot" data-tooltip aria-label="{{localize 'SOTS-EXTRAS.Style.Unsaved'}}"></span></button>{{/each}}
+      {{#each tabs}}<button type="button" role="tab" id="sots-style-tab-{{id}}" class="{{#if dirty}}is-dirty{{/if}}" data-action="pane" data-tab="{{id}}" aria-selected="{{on}}">{{label}}<span class="sots-style-dot" data-tooltip aria-label="{{localize 'SOTS-EXTRAS.Style.Unsaved'}}"></span></button>{{/each}}
     </div>
     {{#each tabs}}{{#if on}}
     <div class="sots-style-pane" role="tabpanel" aria-labelledby="sots-style-tab-{{id}}" data-pane="{{id}}">
@@ -88,7 +88,7 @@
     </div>
     {{/if}}{{/each}}
   </div>
-  <div class="sots-style-preview" inert></div>
+  <div class="sots-style-preview" inert><div class="sots-style-fit"></div></div>
 </div>
 <footer class="sots-style-foot">
   <span><span class="sots-style-count" role="status">{{foot.says}}</span> <em class="sots-style-warns">{{foot.warns}}</em></span>

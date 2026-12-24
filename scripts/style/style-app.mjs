@@ -49,7 +49,7 @@ export class StyleApp extends HandlebarsApplicationMixin(ApplicationV2) {
     window: { title: "SOTS-EXTRAS.Style.Title" },
     position: { width: 1100, height: 708 },
     actions: {
-      tab: StyleApp.#onTab,
+      pane: StyleApp.#onPane,
       restore: StyleApp.#onRestore,
       restoreAll: StyleApp.#onRestoreAll,
       shape: StyleApp.#onShape,
@@ -60,7 +60,7 @@ export class StyleApp extends HandlebarsApplicationMixin(ApplicationV2) {
     },
   });
 
-  static PARTS = { main: { template: `modules/${MODULE_ID}/templates/style.hbs`, scrollable: [".sots-style-pane", ".sots-style-preview"] } };
+  static PARTS = { main: { template: `modules/${MODULE_ID}/templates/style.hbs`, scrollable: [".sots-style-pane"] } };
 
   #tab = /** @type {Tab} */ ("colours");
   #draft = worldDraft();
@@ -170,8 +170,14 @@ export class StyleApp extends HandlebarsApplicationMixin(ApplicationV2) {
   #showPreview() {
     const vars = Object.entries(previewVars(this.#draft, seedOf("palette").map((r) => String(r.key))));
     for (const el of /** @type {NodeListOf<HTMLElement>} */ (this.element.querySelectorAll(".sots-style-preview, .sots-style-pictures"))) for (const [name, value] of vars) el.style.setProperty(name, value);
-    const preview = this.element.querySelector(".sots-style-preview");
-    if (preview) preview.innerHTML = previewHtml(this.#draft, { groups: this.#groups(), health: t("Row.health"), morale: t("Row.morale") });
+    const fit = /** @type {HTMLElement|null} */ (this.element.querySelector(".sots-style-fit"));
+    const room = fit?.parentElement;
+    if (!fit || !room) return;
+    fit.innerHTML = previewHtml(this.#draft, { groups: this.#groups(), health: t("Row.health"), morale: t("Row.morale") });
+    // wide spacing or a tall wordmark draws the whole preview smaller, so its end is never cut off
+    fit.style.zoom = "1";
+    const { paddingTop, paddingBottom } = getComputedStyle(room);
+    fit.style.zoom = String(Math.min(1, (room.clientHeight - parseFloat(paddingTop) - parseFloat(paddingBottom)) / fit.offsetHeight));
   }
 
   /** Follows a colour, a slider or a list while it is being changed, without drawing its field again. */
@@ -221,7 +227,7 @@ export class StyleApp extends HandlebarsApplicationMixin(ApplicationV2) {
    * @param {PointerEvent} _event
    * @param {HTMLElement} target
    */
-  static #onTab(_event, target) {
+  static #onPane(_event, target) {
     this.#tab = /** @type {Tab} */ (target.dataset.tab);
     void this.render();
   }

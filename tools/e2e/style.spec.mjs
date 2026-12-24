@@ -63,7 +63,10 @@ test("the GM restyles the module for everyone and puts it back", async ({ gm, pl
     // the whole window fits Foundry's smallest screen, and nothing on its first tab needs a scroll
     const box = await app.boundingBox();
     expect(box && box.y >= 0 && box.y + box.height <= 768).toBe(true);
-    for (const part of [".sots-style-pane", ".sots-style-preview"]) expect(await app.locator(part).evaluate((el) => el.scrollHeight - el.clientHeight), part).toBeLessThanOrEqual(0);
+    const cutOff = (/** @type {string} */ part) => app.locator(part).evaluate((el) => el.scrollHeight - el.clientHeight);
+    for (const part of [".sots-style-pane", ".sots-style-preview"]) expect(await cutOff(part), part).toBeLessThanOrEqual(0);
+    // the window's own buttons leave the title bar's icons alone
+    expect(await app.locator(".window-header [data-action=close]").evaluate((el) => getComputedStyle(el).fontFamily)).toContain("Font Awesome");
     await gm.screenshot({ path: `${SHOTS}/style-colours.png` });
     await expect(app.locator("[data-action=save]")).toBeDisabled();
 
@@ -85,6 +88,7 @@ test("the GM restyles the module for everyone and puts it back", async ({ gm, pl
     await type("gap-n", "10");
     await app.locator("#sots-style-font-hero").selectOption("foundry");
     await expect(app.locator("[data-row=font-hero] [data-action=restore]")).toBeVisible();
+    expect(await cutOff(".sots-style-preview")).toBeLessThanOrEqual(0);
     for (const id of ["colours", "paper", "shapes"]) await expect(app.locator(`[data-tab=${id}]`)).toHaveClass(/is-dirty/u);
     await gm.screenshot({ path: `${SHOTS}/style-shapes.png` });
     expect(await onPage(player, "c-paper")).toBe("#ede6da");

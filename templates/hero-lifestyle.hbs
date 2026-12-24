@@ -123,6 +123,7 @@
           <input type="number" min="0" step="1" class="sots-framed" name="flags.sots-extras.sheet.repute.most" value="{{repute.most}}" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Rating'}}">
           {{else}}{{{repute.stack}}}{{/if}}
         </div>
+        {{#if repute.by}}<p class="hint">{{repute.by}}</p>{{/if}}
         {{#if typed}}
         <label class="sots-life-row">
           <b>{{localize "SOTS-EXTRAS.Life.Repute.Kind"}}</b>

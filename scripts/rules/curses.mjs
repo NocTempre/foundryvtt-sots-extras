@@ -8,7 +8,8 @@
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { limitLine } from "../sheet/told.mjs";
-import { abilityKey } from "../sheet/abilities.mjs";
+import { spentHtml } from "../sheet/buy.mjs";
+import { payerOf, wayTo } from "./ranks.mjs";
 import { addressCorruption, isCorruption } from "./corruption.mjs";
 import { spendPoints } from "./undo.mjs";
 import { mark } from "./defeat.mjs";
@@ -23,6 +24,8 @@ import { int } from "../numbers.mjs";
 import { signed } from "../sheet/how-math.mjs";
 
 const t = words("Curse");
+/** The ability a point of which makes a glyph last. */
+const LORE = "forgotten-lore";
 
 /** Whether the rules have curses, and glyphs. */
 export const cursesOffered = () => getTable("curse").length > 0;
@@ -133,7 +136,7 @@ export async function drawGlyph(item) {
   const pool = int(item?.system.pool);
   const actor = item?.parent;
   if (!isCorruption(item) || pool < 1) return;
-  const lore = actor.items.find((/** @type {any} */ i) => i.type === "investigativeAbility" && abilityKey(i, MODULE_ID) === "forgotten-lore" && int(i.system.pool) > 0);
+  const lore = payerOf(actor, LORE);
   const got = await ask(
     t("GlyphTitle", { name: actor.name }),
     `<div class="form-group"><label>${esc(t("GlyphName"))}</label><input type="text" name="name" value="${esc(t("Glyph"))}"></div>${stack(1, pool)}${wordsField(t("Trigger"), "trigger")}${wordsField(t("Does"), "effect")}${number(t("Attack"), "attack", 0, 0)}${lore ? `<label class="checkbox"><input type="checkbox" name="lasts" value="1"> ${esc(t("Lasts", { name: lore.name }))}</label>` : ""}<p class="sots-curse-power"></p>`,
@@ -147,7 +150,7 @@ export async function drawGlyph(item) {
   const power = spent(pool, got.points);
   const lasts = Boolean(got.lasts && lore);
   const [glyph] = await actor.createEmbeddedDocuments("Item", [{ name: String(got.name ?? "").trim() || t("Glyph"), type: "equipment", system: { categoryId: "glyph", fields: { trigger: String(got.trigger ?? ""), effect: String(got.effect ?? ""), power, attack: Math.max(0, int(got.attack)), lasts } } }]);
-  if (lasts) await spendPoints(lore, 1, { changes: [{ uuid: glyph.uuid, path: "system.fields.lasts", was: false, now: true }] });
+  if (lasts) await spendPoints(lore, 1, { ...(wayTo(lore, LORE).by ? { says: spentHtml(lore, 1, wayTo(lore, LORE)) } : {}), changes: [{ uuid: glyph.uuid, path: "system.fields.lasts", was: false, now: true }] });
   await pay(item, power, [glyph.uuid]);
 }
 

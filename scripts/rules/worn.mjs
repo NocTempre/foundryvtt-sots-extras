@@ -8,6 +8,7 @@ import { MODULE_ID } from "../sheet/pack.mjs";
 import { allowedOf } from "./does.mjs";
 import { hasTag, tagNumber } from "./fight-math.mjs";
 import { altNow } from "./foe-alt.mjs";
+import { complete, wholeRow } from "./ranks-math.mjs";
 import { int } from "../numbers.mjs";
 
 /** The fields that do something while the item is on. */
@@ -34,8 +35,14 @@ function gives(item, key) {
   return key === "exposed" ? tagNumber(tags, "exposed") : key === "maneuver" && hasTag(tags, "stun") ? tagNumber(tags, "stun") : 0;
 }
 
+/** What an item does to ranks and points: the rows the GM filled in on it, whole ones alone (ranks-math.mjs). */
+export const ranksOn = (/** @type {any} */ item) => {
+  const rows = item?.getFlag?.(MODULE_ID, "ranks");
+  return (Array.isArray(rows) ? rows : []).map(wholeRow).filter(complete);
+};
+
 /** Whether an item does anything while it is on, so the sheet offers to put it on. */
-export const wearable = (/** @type {any} */ item) => (item?.type === "equipment" ? DOES : /** @type {Does[]} */ (["exposed"])).some((key) => gives(item, /** @type {Does} */ (key)) > 0);
+export const wearable = (/** @type {any} */ item) => ranksOn(item).some((r) => r.kind !== "points") || (item?.type === "equipment" ? DOES : /** @type {Does[]} */ (["exposed"])).some((key) => gives(item, /** @type {Does} */ (key)) > 0);
 
 export const isWorn = (/** @type {any} */ item) => item?.getFlag?.(MODULE_ID, "worn") === true;
 
@@ -79,7 +86,7 @@ export const lent = (/** @type {any} */ actor) => wornFor(actor, "corruption").m
  */
 export const spendLent = (item, n) => item.setFlag(MODULE_ID, "lent", int(item.getFlag(MODULE_ID, "lent")) + n);
 
-/** @typedef {{most: number, used: number, left: number, ready: boolean, renews: boolean, price: number, each: boolean}} Uses ready: it can be used now; price: the tokens that recharge it whole; each: a token gives back one */
+/** @typedef {{most: number, used: number, left: number, ready: boolean, renews: boolean, price: number, each: boolean, wealth: number}} Uses ready: it can be used now; price: the tokens that recharge it whole; wealth: the Wealth given away that does; each: a token gives back one */
 
 /**
  * How often an item can be used, and how often it still can: a number of its
@@ -91,15 +98,15 @@ export function usesOf(item) {
   if (item?.system?.kind === "special") {
     const { most } = allowedOf(item);
     const used = Math.max(0, Math.min(most, int(item.getFlag(MODULE_ID, "used"))));
-    return most ? { most, used, left: most - used, ready: used < most, renews: false, price: 0, each: false } : null;
+    return most ? { most, used, left: most - used, ready: used < most, renews: false, price: 0, each: false, wealth: 0 } : null;
   }
   const f = item?.type === "equipment" ? (item.system?.fields ?? {}) : null;
   const tags = f ? [] : [...(item?.system?.tags ?? [])];
-  const most = f ? Math.max(int(f.uses), words(f.cures).length, int(f.pool), int(f.favor)) : Math.max(tagNumber(tags, "uses"), tagNumber(tags, "shatters"), Math.min(1, tagNumber(tags, "surge")));
+  const most = f ? Math.max(int(f.uses), words(f.cures).length, int(f.pool), int(f.favor), Math.min(1, int(f.wealth))) : Math.max(tagNumber(tags, "uses"), tagNumber(tags, "shatters"), Math.min(1, tagNumber(tags, "surge")));
   if (most < 1) return null;
   const used = Math.max(0, Math.min(most, int(item.getFlag(MODULE_ID, "used"))));
   const rests = Boolean(f ? f.scene : hasTag(tags, "once a scene")) && item.getFlag(MODULE_ID, "usedScene") === true;
-  return { most, used, left: most - used, ready: used < most && !rests, renews: Boolean(f ? f.renews : hasTag(tags, "renews")), price: tagNumber(tags, "recharge"), each: int(f?.pool) > 0 };
+  return { most, used, left: most - used, ready: used < most && !rests, renews: Boolean(f ? f.renews : hasTag(tags, "renews")), price: tagNumber(tags, "recharge"), each: int(f?.pool) > 0, wealth: Math.max(0, int(f?.wealth)) };
 }
 
 /**

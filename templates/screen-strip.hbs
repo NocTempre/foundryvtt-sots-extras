@@ -8,7 +8,7 @@
       <button type="button" class="sots-screen-face" data-action="speak" {{#unless (and ../isGM (or speaking (not ../prepping)))}}disabled{{/unless}} aria-label="{{localize "SOTS-EXTRAS.Screen.Speak" name=name}}">{{#if img}}<img src="{{img}}" alt="">{{else}}<span class="sots-screen-initial">{{initial}}</span>{{/if}}</button>
       {{#if ../isGM}}<button type="button" class="sots-screen-eye" data-action="eye" {{#if (eq state "off")}}disabled{{/if}} aria-pressed="{{#if (eq state "seen")}}true{{else}}false{{/if}}" aria-label="{{eye}}" data-tooltip="{{eye}}"><i class="fa-solid {{icon}}"></i> {{label}}</button>{{/if}}
       {{#if (and ../isGM list)}}<button type="button" class="sots-screen-unlist" data-sots-remove="{{list}}" data-uuid="{{uuid}}" aria-label="{{remove}}" data-tooltip="{{remove}}"><i class="fa-solid fa-xmark"></i></button>{{/if}}
-      <span class="sots-screen-name">{{name}}</span>
+      <span class="sots-screen-name" data-tooltip="{{name}}">{{name}}</span>
     </li>
     {{/each}}
   </ul>
@@ -23,7 +23,7 @@
       {{#if ../isGM}}<button type="button" class="sots-screen-unlist" data-action="unseat" data-hero="{{id}}" aria-label="{{localize "SOTS-EXTRAS.Dashboard.Unseat" name=name}}" data-tooltip="{{localize "SOTS-EXTRAS.Dashboard.Unseat" name=name}}"><i class="fa-solid fa-xmark"></i></button>
       <button type="button" class="sots-screen-spirit" data-action="spirit" data-hero="{{id}}" aria-pressed="{{#if spirit}}true{{else}}false{{/if}}" aria-label="{{#if spirit}}{{localize "SOTS-EXTRAS.Screen.Spirit.Back" name=name ends=stays}}{{else}}{{localize "SOTS-EXTRAS.Screen.Spirit.In" name=name}}{{/if}}" data-tooltip>{{sotsIcon palette="spirit"}}</button>
       {{else if spirit}}<span class="sots-screen-spirit" role="img" aria-label="{{localize "SOTS-EXTRAS.Screen.Spirit.There" ends=stays}}" data-tooltip>{{sotsIcon palette="spirit"}}</span>{{/if}}
-      <span class="sots-screen-name">{{name}}</span>
+      <span class="sots-screen-name" data-tooltip="{{name}}">{{name}}</span>
       {{#if hint}}<span class="sots-screen-hint">{{hint}}</span>{{/if}}
       {{#if effects.length}}
       <span class="sots-screen-effects">

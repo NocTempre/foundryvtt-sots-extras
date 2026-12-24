@@ -10,7 +10,8 @@ import { asParty, clearMade, makeAdventure } from "./made.mjs";
 
 const NAME = "sots-extras bar adventure";
 const HEROES = ["sots-extras bar Ada", "sots-extras bar Bo"];
-const PERSON = "sots-extras bar keeper";
+// longer than a card is wide
+const PERSON = "sots-extras bar keeper of a made-up background";
 
 test("a hero leaves the bar by the cross and comes back by a drop, and gold marks who is on", async ({ gm, player }) => {
   const was = await gm.evaluate(() => { const g = /** @type {any} */ (game); return { stage: g.settings.get("sots-extras", "stage"), dashboard: g.settings.get("sots-extras", "dashboard"), rules: g.settings.get("sots-extras", "rules"), active: g.scenes.active?.id }; });
@@ -40,6 +41,11 @@ test("a hero leaves the bar by the cross and comes back by a drop, and gold mark
     const tile = (/** @type {string} */ name) => bar.locator(".sots-screen-tile", { hasText: name });
     await expect(heroes(gm)).toHaveText(HEROES);
     await expect(heroes(player)).toHaveText(HEROES);
+
+    // a long name leaves its card the size of the others
+    const widths = await bar.locator(".sots-screen-tile").evaluateAll((all) => all.map((el) => Math.round(el.getBoundingClientRect().width)));
+    expect(new Set(widths).size, `card widths ${widths.join(", ")}`).toBe(1);
+    await bar.screenshot({ path: "aia-tmp/shots/cast-bar-sizes.png" });
 
     // gold is for who is on: nobody yet, though Ada has something to try
     const gold = () => bar.locator(".sots-screen-tile").evaluateAll((all) => all.filter((el) => { const s = getComputedStyle(el); return s.outlineStyle !== "none" && Number.parseFloat(s.outlineWidth) > 0; }).map((el) => String(el.querySelector(".sots-screen-name")?.textContent)));

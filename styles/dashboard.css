@@ -832,6 +832,7 @@
 .sots-extras.sots-dashboard .sots-screen-tile {
   position: relative;
   flex: 0 0 5.25rem;
+  min-width: 0;
   margin: 0;
   border: 1px solid color-mix(in srgb, var(--sots-extras-on-night) 20%, transparent);
   background: var(--sots-extras-night);
@@ -858,14 +859,17 @@
   object-position: top;
 }
 
+/* a name takes two lines, never a wider card */
 .sots-extras.sots-dashboard .sots-screen-name {
-  display: block;
+  display: -webkit-box;
+  max-height: 2.275rem;
   padding: 0.125rem 0.3125rem;
   overflow: hidden;
   font-size: 0.8125rem;
-  line-height: 1.3;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .sots-extras.sots-dashboard .sots-screen-hint {

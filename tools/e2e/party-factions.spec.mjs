@@ -147,6 +147,18 @@ test("the party's Factions tab shows where every hero stands, and spends from th
       return b ? b.y >= 0 && b.y + b.height <= 768 : false;
     }).toBe(true);
     await gm.screenshot({ path: `${SHOTS}/small-screen.png` });
+    // in a window too low for its rows the heroes' names stay over them
+    await gm.evaluate(() => {
+      const g = /** @type {any} */ (game);
+      g.actors.get(g.settings.get("sots-extras", "party")).sheet.setPosition({ height: 300 });
+    });
+    const page = sheet.locator("[data-tab=factions].tab");
+    await expect.poll(() => page.evaluate((e) => {
+      e.scrollTop = e.scrollHeight;
+      return e.scrollTop;
+    })).toBeGreaterThan(20);
+    expect(await page.evaluate((e) => Math.round(/** @type {HTMLElement} */ (e.querySelector("thead th")).getBoundingClientRect().top - e.getBoundingClientRect().top))).toBe(0);
+    await sheet.screenshot({ path: `${SHOTS}/scrolled.png` });
   } finally {
     await gm.setViewportSize({ width: 1600, height: 1000 });
     for (const page of [gm, player]) {

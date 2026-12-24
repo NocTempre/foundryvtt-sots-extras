@@ -1,6 +1,6 @@
 # Rules coverage
 
-`tests/coverage/rules.json` has a row for every rule in the core book and the Losing Face primer, by its page and paragraph (`core.24.10` is page 24, paragraph 10). It holds no word of either book.
+`tests/coverage/rules.json` has a row for every rule in the core book, the Losing Face primer and Brought to Light, by its page and paragraph (`core.24.10` is page 24, paragraph 10; `lf` and `btl` are the other two). It holds no word of any of them. For an adventure it also has a row for each scene, stat block, hero and handout to import.
 
 | State | What it means |
 | --- | --- |

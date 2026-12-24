@@ -20,7 +20,7 @@ import { toldField, toldOf } from "../sheet/told.mjs";
 import { inTurn } from "../sheet/writes.mjs";
 import { allowedOf, doesOf, isOff, standingOn } from "./does.mjs";
 import { CALLED as FLAG, postCalled } from "./called-test.mjs";
-import { byTheOne, held, howOf, losses, numbered, rowChanges, standing, whomOf } from "./does-math.mjs";
+import { byTheOne, held, howOf, lentOf, losses, numbered, rowChanges, standing, whomOf } from "./does-math.mjs";
 import { effectsOn, kindOf, OVER, putOn } from "./effects.mjs";
 import { combatantOf, fight } from "./field.mjs";
 import { answersFor, onFollowed } from "./follow.mjs";
@@ -152,7 +152,7 @@ async function settle(actor, item, rows, pool, board) {
       return null;
     }
     const stands = (/** @type {any} */ who) => {
-      if (aims(row.stat) || row.stat === "guard") return "";
+      if (aims(row.stat) || row.stat === "guard" || lentOf(row.stat)) return "";
       const now = row.stat === "giveMalus" ? malusOf(who) : trackOf(who, TRACK[row.stat]);
       return now ? ` (${t("Stands", { what: row.stat === "giveMalus" ? String(malusOf(who)?.name ?? "") : t(`Track.${TRACK[row.stat]}`), n: now.value, max: now.max })})` : "";
     };
@@ -291,7 +291,12 @@ export async function useSpecial(actor, id, board = boardAsked()) {
       if (blow) changes.push(...(await standIn(blow.message, blow.at, me)));
       lines.push(t("Guards", { name: whom.name }));
     }
-    if (whomOf(r.stat) === "ally" && r.stat !== "guard" && whom) {
+    const lent = lentOf(r.stat);
+    if (lent && whom && r.n) {
+      made.push(String((await putOn(whom, { id: `special-${keyOf(item.name)}-${lent}`, name: item.name, icon: "icons/svg/shield.svg", stat: lent, how: "least", n: r.n, lasts: r.lasts })).uuid));
+      lines.push(t(lent === "armor" ? "LentArmor" : "LentGrit", { name: whom.name, n: r.n }));
+    }
+    if (whomOf(r.stat) === "ally" && r.stat !== "guard" && !lent && whom) {
       const up = r.stat === "giveMalus" ? await refill(whom, int(r.n) * times) : await raise(whom, TRACK[r.stat], int(r.n) * times);
       changes.push(...up.changes);
       lines.push(t("Gave", { name: whom.name, n: up.n, what: r.stat === "giveMalus" ? String(malusOf(whom)?.name ?? "") : t(`Track.${TRACK[r.stat]}`) }));

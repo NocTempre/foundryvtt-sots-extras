@@ -8,7 +8,7 @@ import { expect, test } from "./fixtures.mjs";
 
 const NAME = "sots-extras enemies check";
 
-test("the GM sees every hero's Enemies, Grudges and low Repute side by side", { tag: ["@core.54.12", "@core.210.8"] }, async ({ gm, player }) => {
+test("the GM sees every hero's Enemies, Grudges and low Repute side by side", { tag: ["@core.54.12", "@core.210.8", "@btl.10.1"] }, async ({ gm, player }) => {
   fs.mkdirSync("aia-tmp/shots/enemies", { recursive: true });
   const playerId = await player.evaluate(() => /** @type {any} */ (game).user.id);
   const was = await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "rules"));
@@ -36,6 +36,15 @@ test("the GM sees every hero's Enemies, Grudges and low Repute side by side", { 
     expect(await cell("Rope makers", "one")).toBe("1 / 2");
     expect(await cell("Rope makers", "two")).toBe("");
     expect(await cell("Low Repute", "one")).toBe("2 / 2");
+    // the last column adds up what the whole party faces
+    const all = (/** @type {string} */ name) => row(name).locator("td").last();
+    await expect(panel.locator("th").last()).toHaveText("All");
+    await expect(all("Rope makers")).toHaveText("1 / 2");
+    await gm.evaluate((x) => /** @type {any} */ (game).actors.get(x).setFlag("sots-extras", "sheet", { allegiances: [{ id: "a", name: "Rope makers", side: "against", rating: 3, pool: 3 }] }), id);
+    await expect(all("Rope makers")).toHaveText("4 / 5");
+    await panel.screenshot({ path: "aia-tmp/shots/enemies/totals.png" });
+    await gm.evaluate((x) => /** @type {any} */ (game).actors.get(x).setFlag("sots-extras", "sheet", { allegiances: [{ id: "a", name: "Rope makers", side: "for", rating: 1, pool: 1 }] }), id);
+    await expect(all("Rope makers")).toHaveText("1 / 2");
     // a click spends a point against the hero, a right-click gives it back, and an empty cell is no button
     const spend = async (/** @type {string} */ name, /** @type {string} */ who) => row(name).locator("td").nth(await at(who)).locator("button");
     await (await spend("Rope makers", "one")).click();

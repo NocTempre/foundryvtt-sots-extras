@@ -30,8 +30,7 @@ it reads the paragraph at the row's spot.
 
 | Op | Gives |
 | --- | --- |
-| `text` | the words, one line a row; with `word`, those words as one line |
-| | `"whole": true` drops the hyphen that ends a line, for a narrow column that breaks words |
+| `text` | the words, one line a row; with `word`, those words as one line; `"whole": true` drops the hyphen that ends a line, for a narrow column that breaks words |
 | `name` | the words without the punctuation or brackets round them |
 | `number` | the first number, without its sign; `"signed": true` keeps it. Number words count ("two", "half", "twice", "no") |
 | `flag` | yes where anything is printed there |
@@ -78,5 +77,5 @@ with an ability's, its group's or an Allegiance's name, or a `pick` of the sheet
 A `layout` is measured once and shared by pages that look the same: `at` is where its first label stood, and each entry's
 own `at` where that label stands on its page. What such a page sets in its own way, as a hero's gear, is the entry's `fields`.
 
-Measure with the pdf.js named in `pdfjs`, Foundry's own. `npm run register:format` writes one row or op a line, so two
-people's changes merge. `register/web/` holds online articles, a place being a `"block"` of text counted from 0.
+Measure with the pdf.js named in `pdfjs`. `npm run register:format` writes one row or op a line, so changes merge.
+`register/web/` holds online articles, a place being a `"block"` of text counted from 0.

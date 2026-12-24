@@ -345,3 +345,52 @@ test("every row of a special's list is typed in its own window", async ({ gm }) 
     await gm.evaluate(async (x) => { const i = /** @type {any} */ (game).items.get(x); await i.sheet.close(); await i.delete(); }, id);
   }
 });
+
+test("a foe lends an ally Armor for a while, and a place makes every loss of Morale worse", { tag: ["@btl.73.31", "@btl.100.5"] }, async ({ gm, player }) => {
+  test.setTimeout(120_000);
+  fs.mkdirSync(SHOTS, { recursive: true });
+  const got = await stageFight(gm, player, "sots-extras special lends", [
+    { key: "hero", name: "Hero", type: "pc", own: true, abilities: { Warfare: 6, Health: 10, Morale: 8 }, system: { stats: { hitThreshold: 4, moraleThreshold: 3, armor: 0, grit: 0 } } },
+    foe("foe", "Haunt", [special("Made-up shell", { does: [{ stat: "giveArmor", n: 6, lasts: "next" }] })]),
+    foe("ally", "Captain", []),
+  ]);
+  const card = gm.locator("#sots-extras-carousel .is-card .sots-foe-card");
+  const dialog = gm.locator(".application.sots-roll-dialog").last();
+  const last = (/** @type {string} */ text) => gm.locator("#sidebar #chat .chat-message", { hasText: text }).last();
+  const now = (/** @type {string} */ key) => gm.evaluate((u) => { const a = /** @type {any} */ (globalThis).fromUuidSync(u).actor; return a.flags["sots-extras"]?.now ?? {}; }, got.tokens[key]);
+  try {
+    await gm.evaluate(([combat, turn]) => import(new URL("/modules/sots-extras/scripts/rules/initiative.mjs", location.href).href).then(({ giveTurn }) => giveTurn(/** @type {any} */ (game).combats.get(combat), turn)), /** @type {const} */ ([got.combat, got.turns.foe]));
+    await card.locator("[data-action=special]", { hasText: "Made-up shell" }).click();
+    await expect(dialog.locator("[name=whom] option")).toHaveText(["Captain"]);
+    await dialog.locator("button[data-action=ok]").click();
+    await expect.poll(async () => (await now("ally")).armor).toBe(6);
+    expect((await now("foe")).armor).toBeUndefined();
+    await expect(last("Made-up shell")).toContainText("Captain: Armor of at least 6.");
+    await gm.screenshot({ path: `${SHOTS}/lent.png` });
+    // it holds through the round after this one
+    const round = () => gm.evaluate((id) => /** @type {any} */ (game).combats.get(id).nextRound(), got.combat);
+    await round();
+    await gm.waitForTimeout(500);
+    expect((await now("ally")).armor).toBe(6);
+    await round();
+    await expect.poll(async () => (await now("ally")).armor).toBeUndefined();
+
+    // the place: 2 more on a loss of Morale, none on a loss of Health
+    const morale = () => gm.evaluate((u) => { const a = /** @type {any} */ (globalThis).fromUuidSync(u).actor; return a.items.getName("Morale").system.pool; }, got.tokens.hero);
+    const before = await morale();
+    await gm.evaluate(async (u) => {
+      const load = (/** @type {string} */ path) => import(new URL(`/modules/sots-extras/scripts/${path}`, location.href).href);
+      const [{ putOn }, { rollDamage }] = await Promise.all([load("rules/effects.mjs"), load("sheet/rolls.mjs")]);
+      const who = /** @type {any} */ (globalThis).fromUuidSync(u);
+      await putOn(who.actor, { id: "made-up-place", name: "Made-up place", icon: "", stat: "moreMorale", how: "add", n: 2, lasts: "scene" });
+      for (const track of ["morale", "health"]) await rollDamage({ actor: who.actor, name: `Made-up ${track}`, ability: "", fixed: 3, tracks: [track], targets: [{ uuid: u, name: who.name }], board: false });
+    }, got.tokens.hero);
+    await last("Made-up morale").locator("[data-sots-apply=morale]").click();
+    await expect.poll(morale).toBe(before - 5);
+    await gm.screenshot({ path: `${SHOTS}/place.png` });
+    await last("Made-up health").locator("[data-sots-apply=health]").click();
+    await expect(last("Made-up health").locator(".sots-card-done")).toContainText("3");
+  } finally {
+    await strikeFight(gm, player, got);
+  }
+});

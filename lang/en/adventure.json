@@ -34,6 +34,12 @@
       "Must": "Mandatory ones",
       "Need": "How many of the others it needs",
       "Lead": "The lead: what everyone is told freely",
+      "Meant": "Meant for",
+      "MeantHint": "Empty: any hero. The others see it only when the GM gives it to them.",
+      "MeantGone": "A hero who is gone",
+      "Costs": "Finding it costs",
+      "CostsHint": "Posts a damage card for the finder.",
+      "Cost": "Finding “{what}” hurts {name}",
       "Rank": "Rating needed",
       "OpenerIn": "{scene}: {name}",
       "BeatMissing": "A beat this scene no longer has",
@@ -138,6 +144,7 @@
       "Save": "Save"
     },
     "Opening": {
+      "Ask": "Ask the table",
       "Start": "Starting the game",
       "Hint": "Go round the table with these before the first scene. Answers show here for everyone.",
       "Empty": "No questions yet. Add the ones you want the table to answer before the first scene.",

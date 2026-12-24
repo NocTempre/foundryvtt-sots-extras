@@ -25,7 +25,7 @@ const STATS = ["hitThreshold", "armor", "moraleThreshold", "grit"];
 /** A box's text on one line: a word the page broke with a hyphen is whole again. */
 const flat = (/** @type {unknown} */ v) => String(v ?? "").replace(/-\s*\n\s*/g, "-").replace(/\s*\n\s*/g, " ");
 /** Lines of a box's text, as the page wrapped them. */
-const lines = (/** @type {unknown} */ v) => String(v ?? "").split("\n").map((s) => s.trim()).filter(Boolean);
+export const lines = (/** @type {unknown} */ v) => String(v ?? "").split("\n").map((s) => s.trim()).filter(Boolean);
 /**
  * A box's text as one run of words, split where the writer put a semicolon,
  * except inside brackets: "(old; Damage +1)" stays with its item.

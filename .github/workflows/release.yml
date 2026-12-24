@@ -30,7 +30,7 @@ jobs:
       - name: Zip what Foundry loads, and nothing else
         run: |
           test -f packs/sheet-abilities/CURRENT
-          zip -r module.zip module.json README.md CHANGELOG.md LICENSE scripts styles templates lang fonts register packs -x 'packs/_source/*'
+          zip -r module.zip module.json README.md CHANGELOG.md LICENSE scripts styles templates lang fonts lib register sheets packs -x 'packs/_source/*'
       - name: Notes from the changelog
         run: |
           awk -v v="$(node -p "require('./module.json').version")" '/^## /{on=index($0,v)>0;next} on' CHANGELOG.md > notes.md

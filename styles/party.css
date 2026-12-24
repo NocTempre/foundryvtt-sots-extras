@@ -3,10 +3,10 @@
  * rules between the groups, a column to each hero under a head that stays.
  */
 .sots-extras.sots-party {
-  --sots-extras-banner: #4a1714;
-  --sots-extras-rule: #6b4a3f;
-  --sots-extras-head-paper: #d3c8b6;
-  --sots-extras-lines: #e0d9cc;
+  --sots-extras-banner: var(--sots-extras-c-party-bar);
+  --sots-extras-rule: var(--sots-extras-c-party-rule);
+  --sots-extras-head-paper: var(--sots-extras-c-party-head);
+  --sots-extras-lines: var(--sots-extras-c-party-line);
 }
 
 .sots-extras.sots-party .window-title {
@@ -158,7 +158,7 @@
 }
 
 .sots-extras .sots-party-page .is-uncovered > * {
-  background: rgb(140 45 37 / 13%);
+  background: color-mix(in srgb, var(--sots-extras-c-stamp) 13%, transparent);
 }
 
 .sots-extras .sots-party-page .sots-party-out {

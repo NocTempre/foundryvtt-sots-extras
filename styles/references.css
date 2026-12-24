@@ -188,7 +188,7 @@
 
 /* a printed page that opens the table's own PDF: on the module's paper in the colour itself, elsewhere to suit the window's theme */
 .sots-extras.sots-page-link {
-  --sots-extras-link-seed: var(--sots-extras-c-link, #144356);
+  --sots-extras-link-seed: var(--sots-extras-c-link);
 
   color: var(--sots-extras-link, light-dark(var(--sots-extras-link-seed), color-mix(in oklab, var(--sots-extras-link-seed) 40%, white)));
   text-decoration: underline;

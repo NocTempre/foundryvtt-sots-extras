@@ -26,7 +26,7 @@
 }
 
 .sots-extras .sots-life button.sots-life-level {
-  --sots-extras-token: var(--sots-extras-c-wealth, var(--sots-extras-ink));
+  --sots-extras-token: var(--sots-extras-c-wealth);
 
   display: flex;
   flex-direction: column;
@@ -136,7 +136,7 @@
 
 /* what the life costs stays under the levels, paid or not */
 .sots-extras .sots-life-cost {
-  --sots-extras-ring: var(--sots-extras-c-lifestyle, #826e2c);
+  --sots-extras-ring: var(--sots-extras-c-lifestyle);
 }
 
 /* the points of a pile in a row as they are on a board */

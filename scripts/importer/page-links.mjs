@@ -11,6 +11,7 @@
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { held, ImporterApp, registers } from "./importer.mjs";
 import { pageRefs } from "./page-refs.mjs";
+import { bookIn } from "./scope.mjs";
 import { onCard } from "../chat.mjs";
 
 const IMPORTER = `${MODULE_ID}-importer`;
@@ -57,7 +58,7 @@ function aim(/** @type {HTMLAnchorElement} */ link) {
 function bookOf(doc) {
   for (let d = doc; d; d = d.parent) {
     const flags = d.flags?.[MODULE_ID];
-    const id = flags?.import?.book ?? flags?.adventure?.book ?? d.system?.book;
+    const id = flags?.import?.book ?? bookIn(flags?.adventure?.book ?? d.system?.book);
     if (typeof id === "string" && id) return id;
   }
   return "";

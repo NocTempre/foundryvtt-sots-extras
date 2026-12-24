@@ -65,7 +65,7 @@ const LAYOUT = ["at", "fields"];
 const AT = ["x", "y"];
 const BOX = ["x0", "y0", "x1", "y1"];
 /** What each op may hold besides its place. */
-const OPS = /** @type {Record<string, string[]>} */ ({ text: ["word", "whole"], name: ["word"], number: ["word", "signed"], flag: ["word"], pick: ["word", "key"], bullets: [], dots: [], mark: ["text"] });
+const OPS = /** @type {Record<string, string[]>} */ ({ text: ["word", "whole"], name: ["word"], number: ["word", "signed"], flag: ["word"], pick: ["word", "key"], bullets: [], dots: [], rings: ["of"], ring: ["of"], mark: ["text"] });
 
 /** @type {string[]} */
 const problems = [];
@@ -92,6 +92,7 @@ const opOk = (where, op, kinds = Object.keys(OPS), own = false) => {
   if (!extra || !kinds.includes(op.op)) return void problems.push(`${where}: read with the ${op?.op} op, not ${kinds.join(" or ")}`);
   const placed = Boolean(op.box || op.boxes);
   only(where, op, online || (own && !placed) ? ["op"] : ["op", op.boxes ? "boxes" : "box"], [online ? "block" : "page", ...extra]);
+  if (["rings", "ring"].includes(op.op) && !(Number.isInteger(op.of) && op.of > 0 && op.box)) problems.push(`${where}: a row of rings with no box, or no count of them`);
   if (op.op === "pick" && op.key === undefined) problems.push(`${where}: a pick with no key`);
   if (online && op.block !== undefined && !(Number.isInteger(op.block) && op.block >= 0)) problems.push(`${where}: a block is counted from 0`);
   if (!online) for (const box of op.boxes ?? (op.box || !own ? [op.box] : [])) only(`${where} box`, box, BOX, op.boxes ? ["page"] : []);
@@ -171,7 +172,7 @@ const foeOk = (where, row, isSpecial) => {
 const TELLINGS = /** @type {Record<string, [string[], string[]]>} */ ({
   scene: [["n"], ["kind", "montage", "ins", "outs", "foes"]],
   beat: [[], ["montage", "place", "name", "note"]],
-  clue: [["text"], ["id", "finders", "general", "together", "core", "note", "gm", "after", "to"]],
+  clue: [["text"], ["id", "finders", "general", "together", "core", "note", "gm", "after", "to", "meant", "costs"]],
   foe: [["foe"], []],
   reveal: [[], []],
   skip: [[], []],
@@ -183,16 +184,18 @@ const TELLINGS = /** @type {Record<string, [string[], string[]]>} */ ({
  * @param {any} row
  * @param {any[]} rows the adventure's
  * @param {(key: string) => boolean} isFoe whether a key is a stat block's
+ * @param {(key: string) => boolean} isHero whether a key is a ready-made hero's entry
  */
-const tellingOk = (where, row, rows, isFoe) => {
+const tellingOk = (where, row, rows, isFoe, isHero) => {
   const holds = TELLINGS[row.is];
   if (!holds) return void problems.push(`${where}: a row is ${Object.keys(TELLINGS).join(", ")}, not ${row.is}`);
-  only(where, row, ["key", "is", "page", "x", "y", ...holds[0]], holds[1]);
+  only(where, row, ["key", "is", ...(online ? ["block"] : ["page", "x", "y"]), ...holds[0]], holds[1]);
   const names = (/** @type {string[]} */ keys, /** @type {string[]} */ kinds) => { for (const k of keys) if (!rows.some((r) => r.key === k && kinds.includes(r.is))) problems.push(`${where}: ${k} is no ${kinds.join(" or ")}`); };
   names([...(row.ins ?? []), ...(row.outs ?? [])], ["scene"]);
   names(row.to ?? [], ["scene", "beat"]);
   names(row.after ? [row.after] : [], ["clue"]);
   for (const k of [...(row.foes ?? []), ...(row.foe ? [row.foe] : [])]) if (!isFoe(k)) problems.push(`${where}: ${k} is no stat block`);
+  for (const k of row.meant ?? []) if (!isHero(k)) problems.push(`${where}: ${k} is no hero`);
   if (row.is === "clue" && !row.general && !row.finders?.length) problems.push(`${where}: a clue nobody finds`);
   for (const op of [row.kind, row.name, row.note, row.text, ...(row.gm ?? [])]) if (op) ownOk(where, op, TEXT);
   for (const op of row.finders ?? []) {
@@ -200,6 +203,31 @@ const tellingOk = (where, row, rows, isFoe) => {
     if (op.op === "pick" && !ABILITIES.some((a) => a.key === op.key)) problems.push(`${where}: no ability ${op.key}`);
   }
   if (row.core) ownOk(where, row.core, ["flag"]);
+  if (row.costs) only(`${where} costs`, row.costs, [], ["health", "morale"]);
+  for (const op of Object.values(row.costs ?? {})) ownOk(where, op, TEXT);
+};
+/**
+ * An adventure an article tells: its rows and people, all within the blocks of its text.
+ * @param {string} where
+ * @param {any} story
+ * @param {any[]} foes the article's
+ */
+const storyOk = (where, story, foes) => {
+  only(where, story, ["key", "text", "rows"], ["omit", "people"]);
+  const [from, to] = story.text ?? [];
+  if (!(from <= to)) problems.push(`${where}: its text ends before it starts`);
+  const rows = story.rows ?? [];
+  if (new Set(rows.map((/** @type {any} */ r) => r.key)).size !== rows.length) problems.push(`${where}: two rows with one key`);
+  for (const row of rows) {
+    tellingOk(`${where} ${row.key}`, row, rows, (k) => foes.some((f) => f.key === k), () => false);
+    if (!(row.block >= from && row.block <= to)) problems.push(`${where} ${row.key}: outside its text`);
+  }
+  for (const p of story.people ?? []) {
+    only(`${where} ${p.key}`, p, ["key", "scene", "block", "fields"]);
+    only(`${where} ${p.key} fields`, p.fields, ["name", "biography"]);
+    if (!rows.some((/** @type {any} */ r) => r.is === "scene" && r.n === p.scene)) problems.push(`${where} ${p.key}: no scene ${p.scene}`);
+    for (const op of [p.fields?.name, p.fields?.biography].flat()) opOk(`${where} ${p.key}`, op, TEXT);
+  }
 };
 /** How a chapter's pages are laid out. */
 const FLOW = ["pages", "split", "top", "bottom", "headings"];
@@ -216,7 +244,7 @@ const thingOk = (where, row, e) => {
   if (row.ability && !ABILITIES.some((a) => a.key === row.ability)) problems.push(`${where}: no ability ${row.ability}`);
   if (row.group && !INVESTIGATIVE.some((g) => g.group === row.group)) problems.push(`${where}: no ability group ${row.group}`);
   for (const spot of row.labels ?? []) only(`${where} label`, spot, ["x", "y"], ["page"]);
-  if (!e.flow) only(`${where} fields`, row.fields, ["name", "text"]);
+  if (!e.flow) only(`${where} fields`, row.fields, ["name", "text"], Object.keys(CATEGORIES[e.category]?.fields ?? {}));
   for (const [field, value] of Object.entries(row.fields ?? {})) {
     const type = CATEGORIES[e.category]?.fields[field]?.type;
     if (e.flow && !type) problems.push(`${where}: the ${e.category} category has no field ${field}`);
@@ -349,17 +377,18 @@ for (const file of fs.existsSync(DIR) ? fs.readdirSync(DIR).filter((f) => f.ends
       }
     } else if (e.kind === "art") {
       // stored art is named by its size; drawn art by the part of the page cut out
-      only(`${where} ${key}`, e, e.cut ? ["kind", "page", "use", "cut"] : ["kind", "page", "width", "height", "use"], e.cut ? [] : ["crop", "foe", "npc", "caption"]);
+      only(`${where} ${key}`, e, e.cut ? ["kind", "page", "use", "cut"] : ["kind", "page", "width", "height", "use"], e.cut ? [] : ["crop", "foe", "npc", "hero", "caption"]);
       if (e.cut) only(`${where} ${key} cut`, e.cut, BOX);
       if (e.foe && !rowsOf("foes").some((r) => r.key === e.foe)) problems.push(`${where} ${key}: foe ${e.foe} is no foe's row`);
       if (e.npc && reg.entries[e.npc]?.kind !== "npc") problems.push(`${where} ${key}: npc ${e.npc} is not an npc entry`);
+      if (e.hero && reg.entries[e.hero]?.kind !== "hero") problems.push(`${where} ${key}: hero ${e.hero} is not a hero entry`);
       if (e.caption) only(`${where} ${key} caption`, e.caption, BOX);
       if (e.crop) only(`${where} ${key} crop`, e.crop, BOX);
     } else if (e.kind === "adventure") {
       only(`${where} ${key}`, e, ["kind", "page", "flow", "rows"], ["wild"]);
       only(`${where} ${key} flow`, e.flow, FLOW, ["left", "right", "omit"]);
       for (const wild of e.wild ?? []) if (!ABILITIES.some((a) => a.key === wild)) problems.push(`${where} ${key}: no ability ${wild}`);
-      for (const row of e.rows ?? []) tellingOk(`${where} ${row.key}`, row, e.rows, (k) => rowsOf("foes").some((f) => f.key === k));
+      for (const row of e.rows ?? []) tellingOk(`${where} ${row.key}`, row, e.rows, (k) => rowsOf("foes").some((f) => f.key === k), (k) => reg.entries[k]?.kind === "hero");
     } else if (e.kind === "chapter") {
       // a chapter kept as the GM's journal, its plot hooks as clues
       only(`${where} ${key}`, e, ["kind", "page", "title", "flow"], ["hooks", "pictures", "boxes"]);
@@ -397,14 +426,15 @@ for (const file of fs.existsSync(DIR) ? fs.readdirSync(DIR).filter((f) => f.ends
       if (!INVESTIGATIVE.some((g) => g.group === e.group)) problems.push(`${where} ${key}: no ability group ${e.group}`);
     } else if (e.kind === "npc" || e.kind === "readaloud") {
       // a person the book names without stats, or a line read aloud, and the scene they belong to
-      only(`${where} ${key}`, e, ["kind", "page", "scene", "fields"], e.kind === "readaloud" ? ["speaker"] : []);
+      only(`${where} ${key}`, e, ["kind", "page", "scene", "fields"], e.kind === "readaloud" ? ["speaker"] : ["adventure"]);
+      if (e.adventure && reg.entries[e.adventure]?.kind !== "adventure") problems.push(`${where} ${key}: adventure ${e.adventure} is not an adventure entry`);
       fieldsOk(`${where} ${key}`, e.fields);
       const want = e.kind === "npc" ? ["name"] : ["text"];
       for (const f of want) if (!e.fields?.[f]) problems.push(`${where} ${key}: missing field ${f}`);
       if (e.speaker && reg.entries[e.speaker]?.kind !== "npc") problems.push(`${where} ${key}: speaker ${e.speaker} is not an npc entry`);
     } else if (e.kind === "start") {
-      // an adventure's title scene: the questions the table answers first, and the adventure's own title where it is not the book's
-      only(`${where} ${key}`, e, ["kind", "page", "adventure", "fields"]);
+      // an adventure's title scene: the questions the table answers first, and the adventure's own title where it is not the book's; or the questions a later scene opens with
+      only(`${where} ${key}`, e, ["kind", "page", "adventure", "fields"], ["scene"]);
       fieldsOk(`${where} ${key}`, e.fields);
       only(`${where} ${key} fields`, e.fields, ["questions"], ["title"]);
       if (e.fields?.questions?.op !== "bullets") problems.push(`${where} ${key}.questions: the questions are read with the bullets op`);
@@ -412,6 +442,7 @@ for (const file of fs.existsSync(DIR) ? fs.readdirSync(DIR).filter((f) => f.ends
     } else if (e.layout) {
       only(`${where} ${key}`, e, ["kind", "page", "layout", "at"], ["fields"]);
       for (const [field, op] of Object.entries(e.fields ?? {})) for (const one of [op].flat()) opOk(`${where} ${key}.${field}`, one);
+
       only(`${where} ${key} at`, e.at, AT);
       if (!reg.layouts?.[e.layout]) problems.push(`${where} ${key}: no layout ${e.layout}`);
     } else {
@@ -436,12 +467,12 @@ for (const file of fs.readdirSync(path.join(DIR, "web")).filter((f) => f !== "in
   /** @type {string[]} every key in the site's register: neutral, and one of a kind */
   const keys = [];
   for (const [key, article] of /** @type {[string, any][]} */ (Object.entries(reg.articles ?? {}))) {
-    only(`${where} ${key}`, article, ["post", "shape"], ["sort", "tag", "by", "foes", "heroes", "ancestry", "extras", "rules", "journal"]);
+    only(`${where} ${key}`, article, ["post", "shape"], ["sort", "tag", "by", "foes", "heroes", "ancestry", "extras", "rules", "journal", "adventure"]);
     if (article.sort && !["adventure", "ancestry", "house", "setting"].includes(article.sort)) problems.push(`${where} ${key}: no list of ${article.sort}`);
     if (article.tag && !["playtest", "optional"].includes(article.tag)) problems.push(`${where} ${key}: no tag ${article.tag}`);
     if (article.by) opOk(`${where} ${key} by`, article.by);
     if (!/^[0-9a-z]+$/.test(article.shape)) problems.push(`${where} ${key}: ${article.shape} is no mark of an article's shape`);
-    keys.push(key, ...[...(article.foes ?? []), ...(article.heroes ?? []), ...(article.ancestry ? [article.ancestry] : []), ...(article.extras ?? [])].map((r) => r.key));
+    keys.push(key, ...[...(article.foes ?? []), ...(article.heroes ?? []), ...(article.ancestry ? [article.ancestry] : []), ...(article.extras ?? []), ...(article.adventure ? [article.adventure, ...(article.adventure.people ?? [])] : [])].map((r) => r.key));
     for (const row of article.foes ?? []) foeOk(`${where} ${row.key}`, row, () => false);
     for (const row of article.heroes ?? []) heroOk(`${where} ${row.key}`, row);
     const own = (article.extras ?? []).filter((/** @type {any} */ x) => x.kind === "ability").map((/** @type {any} */ x) => x.key);
@@ -450,6 +481,7 @@ for (const file of fs.readdirSync(path.join(DIR, "web")).filter((f) => f !== "in
       if (!landing(field) || landing(field)?.text) problems.push(`${where} ${key}: ${field} is no number of the rules values`);
       opOk(`${where} ${key} ${field}`, op);
     }
+    if (article.adventure) storyOk(`${where} ${article.adventure.key}`, article.adventure, article.foes ?? []);
     if (article.ancestry) ancestryOk(`${where} ${article.ancestry.key}`, article.ancestry);
   }
   for (const key of keys) if (!/^[a-z]+\d+$/.test(key)) problems.push(`${where}: key ${key} is not neutral`);

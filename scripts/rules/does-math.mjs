@@ -48,6 +48,7 @@ const KINDS = /** @type {Record<string, {how?: string, lasts?: string[], plain?:
   both: { plain: true },
   turn: { plain: true },
   guard: { whom: "ally", plain: true },
+  form: { plain: true },
   maneuver: { stands: true },
   test: { stands: true },
   dice: {},

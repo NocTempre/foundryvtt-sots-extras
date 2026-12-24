@@ -48,6 +48,7 @@ import { comesTo, eachMakes, usedOf } from "../rules/malus-math.mjs";
 import { comparedTo, levelOf, levelsOf } from "../rules/levels.mjs";
 import { seesFoe } from "../rules/sees.mjs";
 import { bandEntries, heroPenalty, isPastLast } from "../rules/band-watch.mjs";
+import { goodFor } from "./temporary.mjs";
 import { cureFor, lent, maneuverHelp, readyFor, spendLent, spheresLent, usesOf, wornFor } from "../rules/worn.mjs";
 import { sayUse, useUp } from "../rules/uses.mjs";
 import { goBerserk, isBerserk, opened, rageOf } from "../rules/frenzy.mjs";
@@ -297,6 +298,9 @@ const noTarget = () => Boolean(fight()) && !targetsNow().length;
 /** What the window says of a hero who is defeated: the rules leave them nothing to do here, and the GM may let them. */
 const saysOut = (/** @type {any} */ actor, /** @type {boolean} */ out, /** @type {string} */ key) => (out ? `<p class="sots-roll-missing">${esc(game.i18n?.format(`SOTS-EXTRAS.Defeat.${key}`, { name: actor.name }) ?? key)}</p>` : "");
 
+/** What the window says of points lent for one use: the GM judges whether it fits. */
+const saysGood = (/** @type {any} */ item) => (goodFor(item) ? `<p>${esc(game.i18n?.format("SOTS-EXTRAS.Temporary.GoodFor", { what: goodFor(item) }) ?? "")}</p>` : "");
+
 /** What the window says where an attack has nobody to meet. */
 const saysNoTarget = (/** @type {boolean|undefined} */ missing) => (missing ? `<p class="sots-roll-missing">${esc(t("NoTarget"))}</p>` : "");
 
@@ -486,6 +490,7 @@ async function testWith(item, options) {
     combat && oneTarget() ? t("AttackAt", { name: item.name, at: targetsNow()[0].name }) : t(combat ? "AttackTitle" : "TestTitle", { name: item.name }),
     boardHead({ name: item.name, who: actor?.name, category: groupOf(item), color: itemColor(item), track: first, attack: combat }) +
       anyFields(item, options.any) +
+      saysGood(item) +
       (options.any?.attack ? switchField(t("Any.Hurts"), "track", EITHER.map((x) => ({ id: x, label: t(`Track.${x}`) })), first) : "") +
       (options.on?.says ? `<p class="sots-roll-any">${esc(options.on.says)}</p>` : "") +
       saysOut(actor, Boolean(options.out), "NoActions") +
@@ -980,6 +985,7 @@ export async function spendInvestigative(item, { menu, board: asked = boardAsked
     t("SpendTitle", { name: item.name }),
     boardHead({ name: item.name, who: item.parent?.name, category: groupOf(item), color: itemColor(item) }) +
       anyFields(item, any) +
+      saysGood(item) +
       saysOut(item.parent, out, "Pleads") +
       pointsRow({ name: "spend", value: Math.min(1, pool), min: 0, max: pool, category: groupOf(item), color: itemColor(item) }) +
       (buys ? buyFields(item) + toldField({ limit: "Spend" }) : "") +

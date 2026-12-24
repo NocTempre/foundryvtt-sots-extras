@@ -36,6 +36,12 @@ export const kindHtml = (kind, kinds, id) => `<div class="form-group">
 </div>`;
 
 /**
+ * What starts a scene no lead goes to: a time, a thing the heroes did, a lull.
+ * @param {string} starts
+ */
+export const startsHtml = (starts) => `<div class="form-group"><label>${esc(t("Starts"))}</label><div class="form-fields"><input type="text" name="${FLAG}.starts" value="${esc(starts)}"></div><p class="hint">${esc(t("StartsHint"))}</p></div>`;
+
+/**
  * Whether the whole scene is told round the table, as a montage.
  * @param {boolean} on
  */

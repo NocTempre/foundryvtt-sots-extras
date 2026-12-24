@@ -6,6 +6,7 @@
  * gained is noted in the hero's journal.
  */
 import { linkPages } from "../importer/page-links.mjs";
+import { adventures } from "../adventure/scenes.mjs";
 import { partyActor, partyHeroes, setMember } from "../party.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { allegianceKey } from "../importer/allegiance.mjs";
@@ -20,7 +21,7 @@ import { wealthOf } from "../sheet/homes.mjs";
 import { reputeFrom } from "../sheet/life-math.mjs";
 import { heroRepute } from "../sheet/lifestyle.mjs";
 import { stackHtml } from "../sheet/stack.mjs";
-import { TEMPORARY, temporaries, temporariesOf, temporaryOf } from "../sheet/temporary.mjs";
+import { TEMPORARY, temporaries, temporariesOf, temporaryItem, temporaryOf } from "../sheet/temporary.mjs";
 import { changeRefresh, refreshPool } from "../sheet/pools.mjs";
 import { inTurn } from "../sheet/writes.mjs";
 import { bondsOf, endBonds } from "./bond.mjs";
@@ -37,11 +38,18 @@ import { int } from "../numbers.mjs";
 
 const t = words("Grants");
 
-/** @typedef {{kind: string, pick?: string, name?: string, n?: number, all?: boolean, who?: string[]}} Grant a row: pick: which refill, end or group; name: a faction, the land the heroes are in or a new ability; who: the heroes' ids, while not all */
+/** @typedef {{kind: string, pick?: string, name?: string, n?: number, all?: boolean, who?: string[], each?: boolean, good?: string, id?: string, when?: string, on?: boolean}} Grant a row: pick: which refill, end or group; name: a faction, the land the heroes are in or a new ability; who: the heroes' ids, while not all; each, good and id: of an ability for one adventure, whether each hero gets the points, what they are good for and its place in the party's list; when: only on a row of an adventure's own rewards, what has to have happened, or ""; on: whether it did */
+/** @typedef {{page?: string, rows?: Grant[]}} Rewards what an adventure gives at its end, on its journal, and the page that says so */
 /** @typedef {"ally"|"enemy"} Side */
 
 /** The world setting that keeps what each Grant button gives. */
 const SETUPS = "grantSetups";
+
+/** The flag of an adventure's journal that keeps its rewards. */
+const REWARDS = "rewards";
+
+/** The reasons an adventure's own rewards belong to. */
+const ENDS = ["end", "momentous"];
 
 /** What has a number, and the colour of its tokens. */
 const COUNTED = /** @type {Record<string, string>} */ ({ advance: "advance", wealth: "wealth", tokens: "refresh", days: "ink", favor: "ally", grudge: "enemy", ally: "ally", enemy: "enemy", temporary: "temporary" });
@@ -62,6 +70,16 @@ const ABILITY = "ability:";
 
 /** What gear keeps of its use: points lent, uses gone, worked this scene or adventure. */
 const USED = ["lent", "used", "usedScene", "usedNow"];
+
+/** @returns {Rewards} what an adventure gives at its end */
+const rewardsOf = (/** @type {string} */ id) => /** @type {any} */ (game.journal)?.get(id)?.getFlag(MODULE_ID, REWARDS) ?? {};
+
+/** The adventure of the scene on screen, or the only one there is. */
+function adventureNow() {
+  const all = adventures();
+  const of = /** @type {any} */ (game.scenes)?.viewed?.getFlag(MODULE_ID, "adventure")?.journal;
+  return String((all.find((j) => j.id === of) ?? (all.length === 1 ? all[0] : null))?.id ?? "");
+}
 
 /**
  * The rows the rules give for each reason, with the page that says so.
@@ -137,7 +155,7 @@ const options = (keys, at, picked) => keys.map((k) => `<option value="${esc(k)}"
  * What a row says of its kind: which refill, whose Favor, how rich a life.
  * @param {Grant} g
  */
-function detail({ kind, pick = "", name = "" }) {
+function detail({ kind, pick = "", name = "", when }) {
   if (!kind || !OF.has(kind)) return "";
   const label = esc(t(`Of.${kind}`));
   const text = (/** @type {string} */ list) => `<input type="text" data-g="name" ${list ? `list="${list}"` : ""} value="${esc(name)}" placeholder="${label}" aria-label="${label}">`;
@@ -145,6 +163,8 @@ function detail({ kind, pick = "", name = "" }) {
   if (kind in OWES) return text("sots-grant-factions");
   if (kind === "aside") return text("sots-grant-lands");
   if (kind === "temporary") return `${text("")}<select data-g="pick" aria-label="${esc(t("Group"))}">${abilityGroups().map((x) => `<option value="${esc(x.name)}" ${x.name === pick ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>`;
+  // a reward says what it is pay for
+  if (kind === "wealth" && when !== undefined) return text("");
   const levels = getTable("lifestyle");
   // treasure for a life of one kind: its cost for each hero
   if (kind === "wealth" && levels.length) return `<select data-treasure aria-label="${label}"><option value="">${label}</option>${levels.map((l) => `<option value="${int(l.cost)}">${esc(l.name ?? "")} (${int(l.cost)})</option>`).join("")}</select>`;
@@ -159,15 +179,19 @@ function detail({ kind, pick = "", name = "" }) {
  */
 function rowHtml(g, heroes, given = false) {
   const abilities = abilitiesOf(heroes);
-  const { kind, n = 1, all = !g.who, who = [] } = g;
+  const { kind, n = 1, all = !g.who, who = [], each = false, good = "", when, on = !when } = g;
+  const reward = when !== undefined;
   const counted = kind in COUNTED || kind.startsWith(ABILITY);
   const name = kind.startsWith(ABILITY) ? kind.slice(ABILITY.length) : kind ? t(`Kinds.${kind}`) : t("More");
   const known = (/** @type {string} */ type) => abilities.filter((i) => i.type === type).map((i) => `<option value="${esc(ABILITY + i.name)}" ${kind === ABILITY + i.name ? "selected" : ""}>${esc(i.name)}</option>`).join("");
   const kinds = `${kind ? "" : `<option value="">${esc(t("Pick"))}</option>`}${Object.entries(KINDS).map(([group, list]) => `<optgroup label="${esc(t(`Groups.${group}`))}">${options(list, "Kinds", kind)}</optgroup>`).join("")}${["investigativeAbility", "generalAbility"].map((type) => `<optgroup label="${esc(t(`Groups.${type}`))}">${known(type)}</optgroup>`).join("")}`;
-  const people = kind === "temporary"
-    ? `<em class="sots-grant-shared">${esc(t("Shared"))}</em>`
-    : `<label class="sots-grant-all"><input type="checkbox" data-g="all" ${all ? "checked" : ""}> ${esc(t("All"))}</label><span class="sots-grant-who">${heroes.map((a) => `<label><input type="checkbox" data-g="who" value="${esc(a.id)}" ${all || who.includes(a.id) ? "checked" : ""} ${all ? "disabled" : ""}> ${esc(a.name)}</label>`).join("")}</span>`;
-  return `<div class="sots-grant" data-kind="${esc(kind)}" ${given ? "data-given" : ""} style="--sots-extras-dot: ${esc(colorOf(kind, abilities))}"><div class="sots-grant-what"><select data-g="kind" aria-label="${esc(kind ? t("Instead", { name }) : t("What"))}">${kinds}</select>${detail(g)}</div><div class="sots-grant-n">${counted ? stackHtml({ name, value: Math.max(0, int(n)), max: 99, input: 'data-g="n"', pile: "disabled" }) : ""}</div><div class="sots-grant-people">${people}</div><button type="button" class="sots-grant-drop" data-grant-drop aria-label="${esc(t("Drop", { name }))}"><i class="fa-solid fa-xmark" inert></i></button><small class="sots-grant-says">${esc(says(g, heroes))}</small></div>`;
+  const shares = kind === "temporary" ? `<select data-g="each" aria-label="${esc(t("Whose"))}"><option value="">${esc(t("Shared"))}</option><option value="each" ${each ? "selected" : ""}>${esc(t("Each"))}</option></select>` : "";
+  const line = (/** @type {string} */ key, /** @type {string} */ label, /** @type {string} */ value) => `<label class="sots-grant-line"><b>${esc(t(label))}</b> <input type="text" data-g="${key}" value="${esc(value)}"></label>`;
+  const lines = `${reward ? line("when", "If", String(when)) : ""}${kind === "temporary" ? line("good", "Good", good) : ""}`;
+  const people = shares && !each
+    ? shares
+    : `${shares}<label class="sots-grant-all"><input type="checkbox" data-g="all" ${all ? "checked" : ""}> ${esc(t("All"))}</label><span class="sots-grant-who">${heroes.map((a) => `<label><input type="checkbox" data-g="who" value="${esc(a.id)}" ${all || who.includes(a.id) ? "checked" : ""} ${all ? "disabled" : ""}> ${esc(a.name)}</label>`).join("")}</span>`;
+  return `<div class="sots-grant" data-kind="${esc(kind)}" ${given ? "data-given" : ""} ${reward ? "data-reward" : ""} style="--sots-extras-dot: ${esc(colorOf(kind, abilities))}">${reward ? `<input type="checkbox" class="sots-grant-on" data-g="on" ${on ? "checked" : ""} aria-label="${esc(t("Happened", { name }))}" data-tooltip>` : ""}<div class="sots-grant-what"><select data-g="kind" aria-label="${esc(kind ? t("Instead", { name }) : t("What"))}">${kinds}</select>${detail(g)}</div><div class="sots-grant-n">${counted ? stackHtml({ name, value: Math.max(0, int(n)), max: 99, input: 'data-g="n"', pile: "disabled" }) : ""}</div><div class="sots-grant-people">${people}</div><button type="button" class="sots-grant-drop" data-grant-drop aria-label="${esc(t("Drop", { name }))}"><i class="fa-solid fa-xmark" inert></i></button>${lines}<small class="sots-grant-says">${esc(says(g, heroes))}</small></div>`;
 }
 
 /**
@@ -175,11 +199,12 @@ function rowHtml(g, heroes, given = false) {
  * @param {Grant} g
  * @param {any[]} heroes
  */
-function says({ kind, pick = "", n = 0, all, who }, heroes) {
+function says({ kind, pick = "", n = 0, all, who, each }, heroes) {
   const rules = rulesValues();
   if (kind === "days") return t("Says.days", { n: int(rules.restHeals), days: int(rules.restClears) });
   if (kind === "wealth" && int(n)) return t("InAll", { n: int(n) * (all || !who ? heroes.length : who.length) });
   if (kind === "refill" && pick === "investigative") return t("Says.investigative");
+  if (kind === "temporary" && each) return t("Says.each");
   return ["renew", "aside", "back", "temporary", "tokens"].includes(kind) ? t(`Says.${kind}`) : "";
 }
 
@@ -198,7 +223,18 @@ function rowIn(row) {
   const value = (/** @type {string} */ key) => /** @type {HTMLInputElement|HTMLSelectElement|null} */ (row.querySelector(`[data-g="${key}"]`))?.value ?? "";
   const all = /** @type {HTMLInputElement|null} */ (row.querySelector('[data-g="all"]'))?.checked ?? true;
   const who = /** @type {HTMLInputElement[]} */ ([...row.querySelectorAll('[data-g="who"]:checked')]).map((el) => el.value);
-  return { kind: value("kind"), pick: value("pick"), name: value("name").trim(), n: Math.max(0, int(value("n"))), all, ...(all ? {} : { who }) };
+  const kind = value("kind");
+  const on = /** @type {HTMLInputElement|null} */ (row.querySelector('[data-g="on"]'));
+  return {
+    kind,
+    pick: value("pick"),
+    name: value("name").trim(),
+    n: Math.max(0, int(value("n"))),
+    all,
+    ...(all ? {} : { who }),
+    ...(kind === "temporary" ? { each: value("each") === "each", good: value("good").trim() } : {}),
+    ...(on ? { when: value("when").trim(), on: on.checked } : {}),
+  };
 }
 
 /**
@@ -214,7 +250,7 @@ export async function openGrants({ who = [], rows = [], reason = "", side = "" }
   const lands = new Set(heroes.flatMap((a) => { const sheet = a.getFlag(MODULE_ID, "sheet"); return [sheet?.land, ...(landsOf(sheet)?.aside ?? []).map((x) => x.land)]; }).filter(Boolean));
   const list = (/** @type {string} */ id, /** @type {Set<string>} */ names) => `<datalist id="${id}">${[...names].sort((a, b) => a.localeCompare(b)).map((n) => `<option value="${esc(n)}"></option>`).join("")}</datalist>`;
   const known = !reason || reason in REASONS;
-  const content = `${boardHead({ name: t("Title"), who: side ? t(`Sets.${side}`) : "" })}<div class="sots-grant-top"><label for="sots-grant-reason">${esc(t("Reason"))}</label><select id="sots-grant-reason" name="reason"><option value="">${esc(t("NoReason"))}</option>${options([...Object.keys(REASONS), "custom"], "Reasons", known ? reason : "custom")}</select><input type="text" name="said" aria-label="${esc(t("Said"))}" placeholder="${esc(t("Said"))}" value="${esc(known ? "" : reason)}"><small class="sots-grant-page"></small>${side ? "" : `<button type="button" class="sots-more" data-grant-shares>${esc(t("Shares"))}</button>`}</div>
+  const content = `${boardHead({ name: t("Title"), who: side ? t(`Sets.${side}`) : "" })}<div class="sots-grant-top"><label for="sots-grant-reason">${esc(t("Reason"))}</label><select id="sots-grant-reason" name="reason"><option value="">${esc(t("NoReason"))}</option>${options([...Object.keys(REASONS), "custom"], "Reasons", known ? reason : "custom")}</select><input type="text" name="said" aria-label="${esc(t("Said"))}" placeholder="${esc(t("Said"))}" value="${esc(known ? "" : reason)}">${side || !adventures().length ? "" : `<select name="adventure" aria-label="${esc(t("Which"))}" data-tooltip><option value="">${esc(t("NoAdventure"))}</option>${adventures().map((j) => `<option value="${esc(j.id)}">${esc(j.name)}</option>`).join("")}</select>`}<small class="sots-grant-page"></small>${side ? "" : `<button type="button" class="sots-more" data-grant-keep data-tooltip="${esc(t("KeepRewards"))}">${esc(t("Keep"))}</button>`}${side ? "" : `<button type="button" class="sots-more" data-grant-shares>${esc(t("Shares"))}</button>`}</div>
 <div class="sots-grant-list">${rows.map((g) => rowHtml(g, heroes)).join("")}</div><button type="button" class="sots-more" data-grant-more><i class="fa-solid fa-plus" inert></i> ${esc(t("More"))}</button>${list("sots-grant-factions", factions)}${list("sots-grant-lands", lands)}`;
   /** @type {HTMLFormElement|null} */
   let form = null;
@@ -230,7 +266,7 @@ export async function openGrants({ who = [], rows = [], reason = "", side = "" }
   const given = rowsIn(form);
   const said = got.reason === "custom" ? String(got.said).trim() : String(got.reason);
   if (side && got.keep) return keepSetup(side, { reason: said, rows: given });
-  await give({ rows: given, heroes, reason: said, side });
+  await give({ rows: given.filter((g) => g.on !== false), heroes, reason: said, side, adventure: ENDS.includes(said) ? (/** @type {any} */ (game.journal)?.get(String(got.adventure ?? ""))?.name ?? "") : "" });
 }
 
 /**
@@ -243,14 +279,27 @@ function follow(form, heroes, whose) {
   const list = /** @type {HTMLElement} */ (form.querySelector(".sots-grant-list"));
   const fit = () => /** @type {any} */ (foundry.applications.instances.get(String(form.closest(".application")?.id)))?.setPosition({ height: "auto" });
   const reason = /** @type {HTMLSelectElement} */ (form.elements.namedItem("reason"));
+  const adventure = /** @type {HTMLSelectElement|null} */ (form.elements.namedItem("adventure"));
+  const keep = /** @type {HTMLElement|null} */ (form.querySelector("[data-grant-keep]"));
+  const picked = () => (adventure && ENDS.includes(reason.value) ? adventure.value : "");
   const shown = () => {
+    if (adventure) adventure.hidden = !ENDS.includes(reason.value);
+    if (keep) keep.hidden = !picked();
     /** @type {HTMLElement} */ (form.elements.namedItem("said")).hidden = reason.value !== "custom";
     const page = /** @type {HTMLElement|null} */ (form.querySelector(".sots-grant-page"));
     if (page) {
-      page.textContent = REASONS[reason.value]?.page ?? "";
+      page.textContent = [REASONS[reason.value]?.page, rewardsOf(picked()).page].filter(Boolean).join("; ");
       linkPages(page);
     }
     fit();
+  };
+  // the rows the reason gives, then the adventure's own; its Advancement stands in for the rules'
+  const fill = () => {
+    for (const row of list.querySelectorAll("[data-given], [data-reward]")) row.remove();
+    const own = rewardsOf(picked()).rows ?? [];
+    const rows = (REASONS[reason.value]?.rows(heroes) ?? []).filter((g) => g.kind !== "advance" || !own.some((r) => r.kind === "advance"));
+    list.insertAdjacentHTML("afterbegin", [...rows.map((g) => rowHtml({ ...g, ...whose }, heroes, true)), ...own.map((g) => rowHtml({ ...g, when: String(g.when ?? "") }, heroes))].join(""));
+    shown();
   };
   const tell = (/** @type {HTMLElement} */ row) => {
     const line = row.querySelector(".sots-grant-says");
@@ -260,9 +309,10 @@ function follow(form, heroes, whose) {
     const button = /** @type {HTMLElement|null} */ (/** @type {HTMLElement} */ (e.target).closest("button"));
     if (button?.dataset.grantDrop !== undefined) button.closest(".sots-grant")?.remove();
     else if (button?.dataset.grantMore !== undefined) {
-      list.insertAdjacentHTML("beforeend", rowHtml({ kind: "", ...whose }, heroes));
+      list.insertAdjacentHTML("beforeend", rowHtml({ kind: "", ...whose, ...(picked() ? { when: "" } : {}) }, heroes));
       /** @type {HTMLElement|null} */ (list.lastElementChild?.querySelector("select"))?.focus();
-    } else if (button?.dataset.grantShares !== undefined) void openShares();
+    } else if (button?.dataset.grantKeep !== undefined) void keepRewards(picked(), rowsIn(form));
+    else if (button?.dataset.grantShares !== undefined) void openShares();
     else return;
     fit();
   });
@@ -272,18 +322,16 @@ function follow(form, heroes, whose) {
   });
   form.addEventListener("change", (e) => {
     const field = /** @type {HTMLSelectElement & HTMLInputElement} */ (e.target);
-    if (field === reason) {
-      for (const row of list.querySelectorAll("[data-given]")) row.remove();
-      list.insertAdjacentHTML("afterbegin", (REASONS[reason.value]?.rows(heroes) ?? []).map((g) => rowHtml({ ...g, ...whose }, heroes, true)).join(""));
-      return shown();
-    }
+    if (field === reason && adventure && ENDS.includes(reason.value) && !adventure.value) adventure.value = adventureNow();
+    if (field === reason || field === adventure) return fill();
     const row = /** @type {HTMLElement|null} */ (field.closest(".sots-grant"));
     if (!row) return;
     // a row the GM changed is the GM's: another reason leaves it
     delete row.dataset.given;
-    if (field.dataset.g === "kind") {
-      const { kind, n, all, who } = rowIn(row);
-      row.outerHTML = rowHtml({ kind, n: n || 1, all, ...(all ? {} : { who }) }, heroes);
+    if (field.dataset.g === "kind" || field.dataset.g === "each") {
+      const g = rowIn(row);
+      const same = field.dataset.g === "each" ? {} : { pick: "", name: "" };
+      row.outerHTML = rowHtml({ ...g, ...same, n: g.n || 1 }, heroes);
       return void fit();
     }
     if (field.dataset.g === "all") for (const box of /** @type {NodeListOf<HTMLInputElement>} */ (row.querySelectorAll('[data-g="who"]'))) { box.checked = field.checked; box.disabled = field.checked; }
@@ -295,6 +343,19 @@ function follow(form, heroes, whose) {
     tell(row);
   });
   shown();
+}
+
+/**
+ * Keeps the rows of an adventure's own rewards on its journal, as the window has them.
+ * @param {string} id
+ * @param {Grant[]} rows
+ */
+async function keepRewards(id, rows) {
+  const journal = /** @type {any} */ (game.journal)?.get(id);
+  if (!journal) return;
+  const own = rows.filter((g) => g.kind && g.when !== undefined).map(({ on: _on, ...g }) => g);
+  await journal.setFlag(MODULE_ID, REWARDS, { ...rewardsOf(id), rows: own });
+  ui.notifications?.info(t("Kept", { name: journal.name }));
 }
 
 /**
@@ -358,6 +419,7 @@ async function giveTo(actor, rows, side) {
     // the ranks stay whole under the land they are of; home is the one with no name
     else if (kind === "aside" || kind === "back") for (const [k, v] of Object.entries(comeTo(sheet, kind === "back" ? "" : name || t("Abroad")))) put(k, v);
     else if (kind === "advance" && n) put("advanceEarned", Math.max(0, int(sheet.advanceEarned)) + n);
+    else if (kind === "temporary") news.push(temporaryItem(actor, { id: String(g.id), name, group: String(pick), ranks: n }, n));
     else if (kind === "wealth" && n) put("wealth", wealthOf(sheet.wealth) + n);
     else if (kind in OWES && n && name) owes({ name, ...OWES[/** @type {keyof typeof OWES} */ (kind)], points: n, uuid: factionLink(name) });
     else if (kind.startsWith(ABILITY) && n) {
@@ -400,18 +462,21 @@ function wordsOf({ kind, pick = "", name = "", n = 0 }) {
   return kind in COUNTED ? t("Did.count", { what, n }) : what;
 }
 
+/** Whether a row is points in one pile, for the party to take from. */
+const shared = (/** @type {Grant} */ g) => g.kind === "temporary" && !g.each;
+
 /** Whether a row gives anything at all: a kind picked, a number that is not 0, a faction with a name. */
 const counts = (/** @type {Grant} */ { kind, n, name }) => Boolean(kind) && (kind in COUNTED || kind.startsWith(ABILITY) ? int(n) > 0 : true) && (kind in OWES || kind === "temporary" ? Boolean(name) : true);
 
 /**
  * Gives what the rows say, and says so on a card.
- * @param {{rows: Grant[], heroes: any[], reason?: string, side?: Side|""}} what reason: one of the rules' own, or words
+ * @param {{rows: Grant[], heroes: any[], reason?: string, side?: Side|"", adventure?: string}} what reason: one of the rules' own, or words; adventure: the name of the one that ends
  */
-async function give({ rows, heroes, reason = "", side = "" }) {
-  const kept = rows.filter(counts).filter((g) => g.kind === "temporary" || g.all || g.who?.some((id) => heroes.some((a) => a.id === id)));
+async function give({ rows, heroes, reason = "", side = "", adventure = "" }) {
+  const kept = rows.filter(counts).map((g) => (g.kind === "temporary" ? { ...g, id: foundry.utils.randomID() } : g)).filter((g) => shared(g) || g.all || g.who?.some((id) => heroes.some((a) => a.id === id)));
   if (!kept.length) return void ui.notifications?.info(t("Nothing"));
-  const why = reason in REASONS ? t(`Reasons.${reason}`) : reason;
-  const forHero = (/** @type {Grant} */ g, /** @type {any} */ a) => g.kind !== "temporary" && (g.all || Boolean(g.who?.includes(String(a.id))));
+  const why = [reason in REASONS ? t(`Reasons.${reason}`) : reason, adventure].filter(Boolean).join(": ");
+  const forHero = (/** @type {Grant} */ g, /** @type {any} */ a) => !shared(g) && (g.all || Boolean(g.who?.includes(String(a.id))));
   /** @type {import("./undo.mjs").Change[]} */
   const changes = [];
   /** @type {import("./undo.mjs").Ended[]} */
@@ -435,13 +500,13 @@ async function give({ rows, heroes, reason = "", side = "" }) {
   if (added.length && !partyActor() && heroes[0]) await setMember(String(heroes[0].id), true);
   const party = partyActor();
   const over = kept.some((g) => g.kind === "ends" && g.pick === "temporary");
-  const now = added.reduce((list, g) => add(TEMPORARY, list, foundry.utils.randomID(), { name: g.name, group: g.pick, ranks: int(g.n) }), over ? had.filter((e) => heroes.some((a) => temporariesOf(a).some((/** @type {any} */ i) => temporaryOf(i) === e.id))) : had);
+  const now = added.reduce((list, g) => add(TEMPORARY, list, String(g.id), { name: g.name, group: g.pick, ranks: int(g.n), each: g.each, good: g.good }), over ? had.filter((e) => heroes.some((a) => temporariesOf(a).some((/** @type {any} */ i) => temporaryOf(i) === e.id))) : had);
   if (party && (added.length || now.length !== had.length)) changes.push(...(await change(party, { [`flags.${MODULE_ID}.${TEMPORARY}`]: now })));
   // a rest's tokens come once, however long it lasts
   const n = kept.filter((g) => g.kind === "tokens").reduce((sum, g) => sum + int(g.n) * reached.filter((a) => forHero(g, a)).length, 0);
   if (n) await changeRefresh((pool) => ({ value: pool.value + n }));
   const pool = refreshPool();
-  const whom = (/** @type {Grant} */ g) => (g.kind === "temporary" ? t("Shared") : g.all ? t("All") : reached.filter((a) => forHero(g, a)).map((a) => a.name).join(", "));
+  const whom = (/** @type {Grant} */ g) => (shared(g) ? t("Shared") : g.all ? t("All") : reached.filter((a) => forHero(g, a)).map((a) => a.name).join(", "));
   const says = [
     ...kept.map((g) => t("Did.row", { what: wordsOf(g), who: whom(g) })),
   ];

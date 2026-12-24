@@ -321,6 +321,14 @@
         "Flashback": "Preparedness makes its Flashback test first."
       }
     },
+    "Forms": {
+      "Title": "Form",
+      "Name": "Name of the form",
+      "Add": "Another form",
+      "Remove": "Remove the form: {name}",
+      "Turn": "Turn to {name}",
+      "Unnamed": "Unnamed form"
+    },
     "Foe": {
       "Max": "Most",
       "Attacks": "Attacks",
@@ -722,6 +730,7 @@
         "both": "A Warfare and a Sway attack at once",
         "turn": "A second turn this round",
         "guard": "Takes a Health hit or Maneuver for an ally",
+        "form": "Turns to its other form",
         "maneuver": "Its Maneuvers are harder to resist by",
         "test": "Adds, where it counts, to a test of",
         "dice": "Dice of damage, each",
@@ -764,6 +773,8 @@
       "TogetherHint": "How many foes with this special pay the cost, each of them, to use it as one",
       "Dazed": "{name} is Dazed.",
       "Again": "{name} has another turn this round.",
+      "OneForm": "{special} turns {name} to another form, and it has only one. Edit adds a form.",
+      "Turned": "{name} is now: {form}.",
       "Guards": "Takes the blow for {name}.",
       "Test": "{track}, Difficulty {n}",
       "Roll": "Roll",
@@ -976,6 +987,9 @@
       "Group": "Group",
       "Ranks": "Ranks",
       "LeftOf": "{n} of {of} left",
+      "Each": "{n} for each hero",
+      "Good": "Good for",
+      "GoodFor": "Good for: {what}.",
       "Add": "Add a temporary ability",
       "Remove": "Remove {name}",
       "Sure": "Heroes have ranks of {name}. They lose them.",

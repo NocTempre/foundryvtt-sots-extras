@@ -32,7 +32,7 @@ import { escPlain } from "../text.mjs";
  * @property {string} leadOut a lead-out line, the same way
  * @property {string} [kind] a scene type line, the type after it
  */
-/** @typedef {{n: number, title: string, ins: number[], outs: number[], leads: boolean, kind?: string}} Scene */
+/** @typedef {{n: number, title: string, ins: number[], outs: number[], leads: boolean, kind?: string, starts?: string}} Scene starts: what starts a scene no lead goes to */
 /** @typedef {{from: number, to: number, style: "solid"|"faded"|"dashed", check: boolean}} Edge */
 
 /** Runs whose baselines are this close (in points) sit on one line. */
@@ -400,7 +400,7 @@ export function edgesOf(scenes) {
     for (const from of s.ins) put({ from, to: s.n, style: by.get(from)?.outs.includes(s.n) ? "solid" : "faded", check: false });
   }
   scenes.forEach((s, i) => {
-    if (s.leads || i === 0) return;
+    if (s.leads || s.starts || i === 0) return;
     put({ from: scenes[i - 1].n, to: s.n, style: "dashed", check: true });
   });
   return [...edges.values()];
@@ -413,14 +413,18 @@ export function edgesOf(scenes) {
  * on one corridor, save a hub: its spokes sit in the row under it, each on a
  * path of its own; a path skipping rows runs down a lane at the side. A path
  * one end names is faded, one assumed from book order is dashed, and a scene
- * with no lead lines is ringed for the GM to check.
- * @param {Scene[]} scenes
- * @param {Edge[]} edges
- * @param {{solid: string, faded: string, dashed: string}} [legend] what each kind of path means, drawn under the map
+ * with no lead lines is ringed for the GM to check. A scene that something
+ * else starts, and no lead goes to, stands under the others with what starts it.
+ * @param {Scene[]} all
+ * @param {Edge[]} links
+ * @param {{solid: string, faded: string, dashed: string, waiting?: string, starts?: string}} [legend] what each kind of path means, drawn under the map; waiting: the heading over the scenes no lead goes to; starts: the words before what starts one
  * @param {string} [title] the banner over the map
  * @returns {string}
  */
-export function mapSvg(scenes, edges, legend, title) {
+export function mapSvg(all, links, legend, title) {
+  const waiting = all.filter((s) => s.starts && !links.some((e) => e.to === s.n));
+  const scenes = all.filter((s) => !waiting.includes(s));
+  const edges = links.filter((e) => !waiting.some((s) => s.n === e.from));
   const PALE = "#d8d6d2";
   const PANEL = "#2c3035";
   const FRAME = "#3d4248";
@@ -546,8 +550,9 @@ export function mapSvg(scenes, edges, legend, title) {
     return `<g data-sots-scene="${s.n}"><rect x="${x}" y="${y}" width="${BW}" height="${BH}" fill="${PALE}"${ring}/><text x="${x + 6}" y="${y + 13}" font-family="var(--sots-extras-serif, serif)" font-size="10.5" font-style="italic" fill="#6b625a">${s.n}</text><text y="${ty}" text-anchor="middle" font-family="var(--sots-extras-serif, serif)" font-size="14.5" font-weight="700" fill="${INK}">${text}</text>${kind}</g>`;
   });
   const cut = 18;
-  const H = panelH;
   const W = width;
+  const below = waitingBand(waiting, links, { x: pad, y: top + panelH - pad / 2, width: W - 2 * pad, heading: legend?.waiting ?? "", starts: legend?.starts ?? "", pale: PALE, ink: INK });
+  const H = panelH + below.height;
   const frame = `<g transform="translate(0,${top})"><polygon points="${cut},0 ${W - cut},0 ${W},${cut} ${W},${H - cut} ${W - cut},${H} ${cut},${H} 0,${H - cut} 0,${cut}" fill="${FRAME}"/><polygon points="${cut + 6},10 ${W - cut - 6},10 ${W - 10},${cut + 6} ${W - 10},${H - cut - 6} ${W - cut - 6},${H - 10} ${cut + 6},${H - 10} 10,${H - cut - 6} 10,${cut + 6}" fill="${PANEL}"/></g>`;
   const banner = title
     ? `<path d="M0,4 H${W} V32 H0 Z" fill="#36424c"/><path d="M14,8 l-8,10 l8,10 M${W - 14},8 l8,10 l-8,10" stroke="#efe9dc" stroke-width="3" fill="none"/><text x="${W / 2}" y="24" text-anchor="middle" font-family="var(--sots-extras-serif, serif)" font-size="15" fill="#efe9dc">${escPlain(title)}</text>`
@@ -562,7 +567,35 @@ export function mapSvg(scenes, edges, legend, title) {
         .join("")
     : "";
   const height = top + H + (legend ? 40 : 0);
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${height}" viewBox="0 0 ${W} ${height}">${banner}${frame}${paths.join("")}${boxes.join("")}${key}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${height}" viewBox="0 0 ${W} ${height}">${banner}${frame}${paths.join("")}${boxes.join("")}${below.svg}${key}</svg>`;
+}
+
+/**
+ * The scenes no lead goes to, side by side under the map: what starts each, and where it leads.
+ * @param {Scene[]} scenes
+ * @param {Edge[]} edges
+ * @param {{x: number, y: number, width: number, heading: string, starts: string, pale: string, ink: string}} at
+ */
+function waitingBand(scenes, edges, { x, y, width, heading, starts, pale, ink }) {
+  if (!scenes.length) return { svg: "", height: 0 };
+  const GAP_X = 16;
+  const across = Math.min(scenes.length, Math.max(1, Math.floor((width + GAP_X) / 236)));
+  const w = (width - GAP_X * (across - 1)) / across;
+  const words = (/** @type {string} */ s, /** @type {number} */ size) => wrapLine(s, Math.floor((w - 20) / (size * 0.46)));
+  const font = 'font-family="var(--sots-extras-serif, serif)"';
+  let [svg, at] = [`<text x="${x}" y="${y + 14}" ${font} font-size="15" font-weight="700" fill="${pale}">${escPlain(heading)}</text>`, y + 26];
+  for (let i = 0; i < scenes.length; i += across) {
+    const row = scenes.slice(i, i + across).map((s) => ({ s, title: words(s.title.replace(/^[^:]*:\s*/, ""), 14.5), when: words([starts, String(s.starts)].filter(Boolean).join(": "), 12.5), to: edges.filter((e) => e.from === s.n).map((e) => e.to) }));
+    const high = 26 + Math.max(...row.map((r) => r.title.length * 16 + r.when.length * 15 + (r.to.length ? 15 : 0)));
+    row.forEach(({ s, title, when, to }, k) => {
+      const left = x + k * (w + GAP_X);
+      const line = (/** @type {string} */ text, /** @type {number} */ ty, /** @type {string} */ as) => `<text x="${left + w / 2}" y="${ty}" text-anchor="middle" ${font} fill="${ink}" ${as}>${escPlain(text)}</text>`;
+      const from = at + 26 + title.length * 16;
+      svg += `<g data-sots-scene="${s.n}"><rect x="${left}" y="${at}" width="${w}" height="${high}" fill="${pale}" stroke="${ink}" stroke-width="2" stroke-dasharray="2 3"/><text x="${left + 6}" y="${at + 13}" ${font} font-size="10.5" font-style="italic" fill="${ink}">${s.n}</text>${title.map((l, n) => line(l, at + 22 + n * 16, 'font-size="14.5" font-weight="700"')).join("")}${when.map((l, n) => line(l, from + n * 15, 'font-size="12.5" font-style="italic"')).join("")}${to.length ? line(`\u2192 ${to.join(", ")}`, from + when.length * 15, 'font-size="12.5"') : ""}</g>`;
+    });
+    at += high + 12;
+  }
+  return { svg, height: at - y };
 }
 
 /**

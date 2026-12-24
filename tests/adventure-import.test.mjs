@@ -177,3 +177,15 @@ test("text back at the margin under a bullet's own wrapped lines is a paragraph 
   ];
   assert.deepEqual(flowOf({ 1: page }, FLOW).map((b) => [b.text, Boolean(b.bullet)]), [["The dust on the cart is the kind that gathers where stone is cut", true], ["The carter works for the mason, who owes the guild money.", false]]);
 });
+
+test("a scene no lead goes to stands under the map with what starts it", () => {
+  const scene = (n, outs, ins, starts = "") => ({ n, title: `Mill ${n}`, outs, ins, leads: true, starts });
+  const scenes = [scene(1, [2], []), scene(2, [], [1]), { ...scene(3, [2], [], "The miller <wakes>"), leads: false }, scene(4, [], [2], "Dusk falls")];
+  const svg = mapSvg(scenes, edgesOf(scenes), { solid: "S", faded: "F", dashed: "D", waiting: "Later" });
+  // scene 4 has a lead to it and keeps its place on the map
+  assert.equal((svg.match(/stroke-linejoin="miter"/g) ?? []).length, 2);
+  assert.equal((svg.match(/stroke-dasharray="2 3"/g) ?? []).length, 1);
+  assert.match(svg, />Later<\/text><g data-sots-scene="3">/);
+  assert.match(svg, /The miller &#60;wakes&#62;/);
+  assert.match(svg, />\u2192 2</);
+});

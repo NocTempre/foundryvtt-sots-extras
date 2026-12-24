@@ -57,6 +57,38 @@
   font: 700 1.625rem/1.1 var(--sots-extras-serif);
 }
 
+/* the switch between its forms: beside its name in play, their names to type with Edit pressed */
+.sots-extras .sots-foe-card .sots-foe-head,
+.sots-extras .sots-foe-card .sots-foe-forms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+  align-items: center;
+}
+
+.sots-extras .sots-foe-card .sots-foe-head {
+  justify-content: space-between;
+}
+
+.sots-extras .sots-foe-card .sots-foe-head .sots-foe-forms {
+  gap: 0;
+}
+
+.sots-extras .sots-foe-card .sots-foe-forms button[aria-pressed="true"] {
+  background: var(--sots-extras-c-foe);
+  color: var(--sots-extras-cream);
+}
+
+.sots-extras .sots-foe-card .sots-foe-form {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.sots-extras .sots-foe-card .sots-foe-form input {
+  width: 8rem;
+}
+
 .sots-extras .sots-foe-card .sots-foe-tagline {
   margin: 0;
   color: var(--sots-extras-text);

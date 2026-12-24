@@ -722,6 +722,12 @@
   field-sizing: content;
 }
 
+.sots-extras .sots-rows > .sots-good {
+  display: block;
+  padding-left: 1.25rem;
+  overflow-wrap: anywhere;
+}
+
 .sots-extras .sots-row {
   display: grid;
   position: relative;

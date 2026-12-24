@@ -116,3 +116,39 @@
   color: var(--sots-extras-ink);
   text-align: left;
 }
+
+/* a line to type under a row */
+.sots-extras.sots-grants .sots-grant-line {
+  display: flex;
+  grid-column: 1 / -2;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+/* an adventure's own rewards: a tick for what happened, and what has to have */
+.sots-extras.sots-grants .sots-grant-list:has([data-reward]) .sots-grant {
+  grid-template-columns: 1.25rem 19rem 7.5rem minmax(0, 1fr) 1.5rem;
+}
+
+.sots-extras.sots-grants .sots-grant-list:has([data-reward]) .sots-grant-what,
+.sots-extras.sots-grants .sots-grant-list:has([data-reward]) .sots-grant-line {
+  grid-column-start: 2;
+}
+
+.sots-extras.sots-grants .sots-grant-on {
+  grid-column: 1;
+  margin: 0;
+}
+
+.sots-extras.sots-grants [data-reward]:has(.sots-grant-on:not(:checked)) > :not(.sots-grant-on) {
+  opacity: 0.6;
+}
+
+.sots-extras.sots-grants .sots-grant-line input {
+  flex: 1;
+}
+
+.sots-extras.sots-grants .sots-grant-list:has([data-reward]) .sots-grant-says {
+  grid-column: 2 / -2;
+}

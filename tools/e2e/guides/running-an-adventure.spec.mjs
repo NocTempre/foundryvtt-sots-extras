@@ -7,7 +7,10 @@ import { HERO, expect, test as base, walkGuide } from "./party.mjs";
 const LINE = "Example words, spoken.";
 
 /** Folds the Stage Manager's open drawer, whose tool would else shut it. */
-const shut = (/** @type {Page} */ page) => page.evaluate(async () => { const s = /** @type {any} */ (foundry).applications.instances.get("sots-extras-dashboard"); if (s?.pane) await s.togglePane(s.pane); });
+const shut = (/** @type {Page} */ page) => page.evaluate(async () => {
+  const s = /** @type {any} */ (foundry).applications.instances.get("sots-extras-dashboard");
+  if (s?.pane) await s.togglePane(s.pane);
+});
 
 const test = base.extend(/** @type {import("@playwright/test").Fixtures<{adventure: void}, Record<never, never>, {gm: Page, player: Page, party: void}>} */ ({
   adventure: [async ({ gm, party: _party }, use) => {
@@ -24,7 +27,10 @@ const test = base.extend(/** @type {import("@playwright/test").Fixtures<{adventu
       await g.scenes.get(ids[2]).update({ [`${at}.montage`]: true });
       await g.scenes.get(ids[1]).activate();
     }, { id: journal, ids: scenes, line: LINE });
-    await gm.waitForFunction((id) => { const c = /** @type {any} */ (globalThis).canvas; return c.ready && !c.loading && c.scene?.id === id; }, scenes[1]);
+    await gm.waitForFunction((id) => {
+      const c = /** @type {any} */ (globalThis).canvas;
+      return c.ready && !c.loading && c.scene?.id === id;
+    }, scenes[1]);
     await expect.poll(async () => {
       if (await gm.locator("#scene-navigation .scene", { hasText: "Example road" }).isVisible()) return true;
       await gm.locator("#scene-navigation [data-action=toggleExpand]").click();
@@ -51,7 +57,9 @@ test("running an adventure: start the game with questions", async ({ gm, player 
 });
 
 test("running an adventure: choose who is in the scene", async ({ gm, player }) => {
-  await gm.evaluate(async () => { if (!(/** @type {any} */ (game).actors.getName("Example guard"))) await /** @type {any} */ (foundry).documents.Actor.create({ name: "Example guard", type: "npc" }); });
+  await gm.evaluate(async () => {
+    if (!(/** @type {any} */ (game).actors.getName("Example guard"))) await /** @type {any} */ (foundry).documents.Actor.create({ name: "Example guard", type: "npc" });
+  });
   await walkGuide(gm, "running-an-adventure", "choose-who-is-in-the-scene");
   const card = (/** @type {Page} */ page, /** @type {string} */ name) => page.locator("#sots-extras-dashboard .sots-screen-tile", { hasText: name });
   await expect(card(player, "Example guard")).toBeVisible();

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { byScene } from "../scripts/adventure/found-list.mjs";
 
-test("found clues group by scene, in scene order, unplaced last", () => {
+void test("found clues group by scene, in scene order, unplaced last", () => {
   const got = byScene([
     { scene: 3, name: "b" },
     { scene: null, name: "z" },
@@ -17,6 +17,6 @@ test("found clues group by scene, in scene order, unplaced last", () => {
   ]);
 });
 
-test("no clues, no groups", () => {
+void test("no clues, no groups", () => {
   assert.deepEqual(byScene([]), []);
 });

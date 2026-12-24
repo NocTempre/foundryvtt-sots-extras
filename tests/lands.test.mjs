@@ -5,7 +5,7 @@ import { comeTo, landsOf } from "../scripts/sheet/lands.mjs";
 const ally = { id: "a", name: "Rope makers", side: "for", rating: 2, pool: 1 };
 const enemy = { id: "b", name: "Bell ringers", side: "against", rating: 1, pool: 1 };
 
-test("Allegiances wait at home while the hero is away, and come back as they were", () => {
+void test("Allegiances wait at home while the hero is away, and come back as they were", () => {
   const home = { allegiances: [ally, enemy] };
   assert.equal(landsOf(home), null);
   assert.deepEqual(comeTo(home, " "), {});

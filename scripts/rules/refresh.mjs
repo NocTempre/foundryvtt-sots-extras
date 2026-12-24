@@ -141,7 +141,10 @@ export async function endScene(keep) {
   await leaveScar(game.scenes?.active);
   if (!pool) return;
   const n = unused();
-  if (keep || !n) return void (await changeRefresh(() => ({ ended: false })));
+  if (keep || !n) {
+    await changeRefresh(() => ({ ended: false }));
+    return;
+  }
   /** @type {import("./undo.mjs").Change[]} */
   const changes = [];
   for (const actor of heroes()) if (namesOf(actor).tokens) changes.push(...(await change(actor, { [OWN]: 0 })));
@@ -206,7 +209,10 @@ ${stackField({ name: "points", label: t("Points"), value: 0, max: rating - pool,
       const follow = (/** @type {Event} */ event) => {
         if (event.target === field("points")) typed = field("points").value !== "";
         const rules = byRules(field("n").value);
-        if (!typed) { field("points").value = String(rules); drawStack(field("points")); }
+        if (!typed) {
+          field("points").value = String(rules);
+          drawStack(field("points"));
+        }
         const to = Math.min(rating, pool + whole(field("points").value));
         const says = form.querySelector("[data-says]");
         if (says) says.textContent = t("Works", { n: whole(field("n").value), rate: String(rate), rules, ability: ability.name, from: pool, to, rating });
@@ -247,7 +253,10 @@ async function take({ item, n, points: typed }) {
   const tokens = took.shared ? { pool: String(from?.id), n: -took.shared } : null;
   const parts = [...(took.shared ? [t("FromStack", { n: took.shared })] : []), ...(took.own ? [t("FromOwn", { n: took.own })] : [])].join(", ");
   const html = `<p>${esc(t("Took", { name: actor.name, n: took.own + took.shared, ability: ability.name, points: took.points, now: pool + points, rating }))}</p><p>${esc(parts)}</p>`;
-  if (!more) return void (await tell(actor, html, { changes, tokens, flags: { took } }));
+  if (!more) {
+    await tell(actor, html, { changes, tokens, flags: { took } });
+    return;
+  }
   await last.update({ content: `<div class="sots-extras sots-band-card">${html}</div>`, [`flags.${MODULE_ID}.took`]: took, [`flags.${MODULE_ID}.undo`]: { ...undo, changes: joined(undo.changes, changes), tokens } });
 }
 
@@ -261,6 +270,8 @@ export function registerRefresh() {
     const user = game.users?.get(userId);
     const ability = /** @type {any} */ (foundry.utils.fromUuidSync(String(data?.item)));
     if (user && ability?.parent?.testUserPermission(user, "OWNER")) return inTurn(TAKES, () => take(data));
+
+    return undefined;
   });
   // the GM marks a foe defeated: its tokens go to the party. An ally who falls gives none, nor a foe who fled
   Hooks.on("updateCombatant", (/** @type {any} */ combatant, /** @type {any} */ changes, /** @type {any} */ _options, /** @type {string} */ userId) => {

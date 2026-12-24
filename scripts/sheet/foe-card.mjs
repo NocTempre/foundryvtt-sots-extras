@@ -104,7 +104,7 @@ function liveOf(c) {
  */
 function altsOf(actor, edit) {
   const alt = actor.getFlag(MODULE_ID, FOE)?.alt ?? {};
-  const stats = ALT_STATS.filter((key) => !TRACKS.some((x) => (x.threshold === key || x.soak === key) && lacksTrack(actor, x.key)));
+  const stats = ALT_STATS.filter((key) => TRACKS.every((x) => !((x.threshold === key || x.soak === key) && lacksTrack(actor, x.key))));
   const free = edit ? stats.filter((key) => !alt[key]) : [];
   return {
     alts: stats.filter((key) => alt[key]).map((key) => {
@@ -221,7 +221,10 @@ export function trackColor(key, value) {
 export function marksOf(actor, seen) {
   if (!actor || (actor.type !== "npc" && !seen)) return null;
   const token = (/** @type {string} */ name, /** @type {number} */ n, /** @type {string} */ color) => ({ n, color, label: `${name} ${n}` });
-  const tokens = TRACKS.filter(({ key }) => seesFoe(actor, /** @type {any} */ (key)) && !lacksTrack(actor, key)).map(({ name, key }) => { const n = int(actor.system.resources?.[key]?.value); return token(name, n, trackColor(key, n)); });
+  const tokens = TRACKS.filter(({ key }) => seesFoe(actor, /** @type {any} */ (key)) && !lacksTrack(actor, key)).map(({ name, key }) => {
+    const n = int(actor.system.resources?.[key]?.value);
+    return token(name, n, trackColor(key, n));
+  });
   if (actor.type !== "npc") return { tokens };
   const malus = seesFoe(actor, "malus") ? malusOf(actor) : null;
   return { ...defeatOf(actor), tokens: [...tokens, ...(malus ? [token(malus.name || say("Sheet.NewPool"), malus.value, paletteColor(FOE))] : [])], box: boxOf(actor, false) };

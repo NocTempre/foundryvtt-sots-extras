@@ -14,12 +14,17 @@ const FACTION = "sots-extras ways faction";
 const RIVALS = "sots-extras ways rivals";
 
 test("Spirit Sight, a General ability of 4, an Ally and an Enemy each find a clue, with no roll", { tag: ["@core.2.7", "@core.24.15", "@core.52.9", "@core.54.2", "@core.103.5", "@lf.3.1"] }, async ({ gm }) => {
-  const was = await gm.evaluate(() => { const g = /** @type {any} */ (game); return { stage: g.settings.get("sots-extras", "stage"), dashboard: g.settings.get("sots-extras", "dashboard"), rules: g.settings.get("sots-extras", "rules"), active: g.scenes.active?.id }; });
+  const was = await gm.evaluate(() => {
+    const g = /** @type {any} */ (game);
+    return { stage: g.settings.get("sots-extras", "stage"), dashboard: g.settings.get("sots-extras", "dashboard"), rules: g.settings.get("sots-extras", "rules"), active: g.scenes.active?.id };
+  });
   const clean = async () => {
     for (const h of HEROES) await clearMade(gm, NAME, h);
-    await gm.evaluate(async (names) => { for (const j of /** @type {any} */ (game).journal.filter((/** @type {any} */ x) => names.includes(x.name))) await j.delete(); }, [FACTION, RIVALS]);
+    await gm.evaluate(async (names) => {
+      for (const j of /** @type {any} */ (game).journal.filter((/** @type {any} */ x) => names.includes(x.name))) await j.delete();
+    }, [FACTION, RIVALS]);
   };
-  let unparty = async () => {};
+  let unparty = () => Promise.resolve();
   try {
     await clean();
     await gm.evaluate(() => /** @type {any} */ (game).settings.set("sots-extras", "rules", { clueGeneral: 4 }));
@@ -36,7 +41,11 @@ test("Spirit Sight, a General ability of 4, an Ally and an Enemy each find a clu
       const out = [];
       for (const [i, name] of /** @type {string[]} */ (names).entries()) {
         const pc = await /** @type {any} */ (foundry).documents.Actor.create({ name, type: "pc" });
-        for (let n = 0; n < 100 && pc.items.size < 35; n++) await new Promise((r) => setTimeout(r, 100));
+        for (let n = 0; n < 100 && pc.items.size < 35; n++) {
+          await new Promise((r) => {
+            setTimeout(r, 100);
+          });
+        }
         await pc.items.getName("Spirit Sight").update({ "system.rating": i ? 0 : 1, "system.pool": 0 });
         await pc.items.getName("Stealth").update({ "system.rating": i ? 3 : 4, "system.pool": 0 });
         await pc.setFlag("sots-extras", "sheet", { allegiances: [{ id: "a", name: "faction", uuid, side: "for", rating: i ? 0 : 1, pool: 0, unranked: i ? 1 : 0 }, ...(i ? [] : [{ id: "b", name: "rivals", uuid: against, side: "against", rating: 1, pool: 0, unranked: 0 }])] });

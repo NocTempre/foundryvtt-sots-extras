@@ -36,12 +36,18 @@ const inFight = party.extend(/** @type {import("@playwright/test").Fixtures<{fig
       for (const page of [gm, player]) await expect(page.locator("#sots-extras-carousel.is-large .sots-opening")).toBeVisible();
       await use(fight);
     } finally {
-      for (const page of [gm, player]) await page.evaluate(() => { for (const x of [.../** @type {any} */ (game).user.targets]) x.setTarget(false, { releaseOthers: false }); });
+      for (const page of [gm, player]) {
+        await page.evaluate(() => {
+          for (const x of [.../** @type {any} */ (game).user.targets]) x.setTarget(false, { releaseOthers: false });
+        });
+      }
       await gm.mouse.move(700, 4);
       await gm.evaluate(async (id) => {
         await /** @type {any} */ (game).combats.get(id)?.delete();
         // each seat draws its tokens again without their turn marks before the scene goes
-        await new Promise((r) => setTimeout(r, 1000));
+        await new Promise((r) => {
+          setTimeout(r, 1000);
+        });
       }, fight.combat);
     }
   },
@@ -119,7 +125,10 @@ test("fights: start a fight", async ({ gm, player }) => {
   }, pid);
   try {
     await walkGuide(gm, "fights", "start-a-fight");
-    const names = (/** @type {import("@playwright/test").Page} */ page) => page.evaluate((x) => { const c = /** @type {any} */ (game).combats.get(x); return c.getFlag("sots-extras", "begun") ? c.combatants.filter((/** @type {any} */ y) => y.visible).map((/** @type {any} */ y) => y.name).sort() : []; }, id);
+    const names = (/** @type {import("@playwright/test").Page} */ page) => page.evaluate((x) => {
+      const c = /** @type {any} */ (game).combats.get(x);
+      return c.getFlag("sots-extras", "begun") ? c.combatants.filter((/** @type {any} */ y) => y.visible).map((/** @type {any} */ y) => y.name).sort() : [];
+    }, id);
     const all = ["Example hero", "Example thug 1", "Example thug 2", "Example thug 3"];
     await expect.poll(() => names(gm)).toEqual(all);
     await expect.poll(() => names(player)).toEqual(all);

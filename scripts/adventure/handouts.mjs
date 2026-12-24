@@ -93,5 +93,7 @@ export async function linkHandouts(journal, handouts, keeper = new Keeper()) {
 }
 
 export function registerHandouts() {
-  Hooks.on("renderJournalEntryPageSheet", (/** @type {any} */ app, /** @type {HTMLElement} */ element) => sceneField(app, element));
+  Hooks.on("renderJournalEntryPageSheet", (/** @type {any} */ app, /** @type {HTMLElement} */ element) => {
+    sceneField(app, element);
+  });
 }

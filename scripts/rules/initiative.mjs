@@ -109,9 +109,9 @@ async function spendWith(/** @type {any} */ combat) {
  */
 function mayPass(user, combat, pass) {
   const now = combat?.combatant;
-  if (!combat || combat.id !== pass.combat || combat.round !== pass.round || againOf(combat) !== (pass.again ?? 0)) return false;
+  if (combat?.id !== pass.combat || combat.round !== pass.round || againOf(combat) !== (pass.again ?? 0)) return false;
   if (!pass.from) return Boolean(user?.isGM && !now);
-  if (!now || now.id !== pass.from) return false;
+  if (now?.id !== pass.from) return false;
   return Boolean(user?.isGM || now.actor?.testUserPermission(user, "OWNER"));
 }
 
@@ -125,7 +125,7 @@ export async function giveTurn(combat, to, round = false) {
   if (round) await combat.nextRound();
   const next = combat.combatants.get(to);
   const turn = combat.turns.findIndex((/** @type {any} */ c) => c.id === to);
-  if (!next || turn < 0 || Number(next.system?.passingTurnsRemaining ?? 0) <= 0) return;
+  if (!next || turn === -1 || Number(next.system?.passingTurnsRemaining ?? 0) <= 0) return;
   passing.add(combat.id);
   await next.system.removePassingTurn();
   // a second turn right after the first is no other place in the order: the count tells the two apart
@@ -253,8 +253,8 @@ export function registerInitiative() {
     const message = /** @type {any} */ (game.messages?.get(String(data?.message)));
     const pass = message?.getFlag(MODULE_ID, "pass");
     const combat = pass ? game.combats?.get(pass.combat) : null;
-    if (!combat || !mayPass(game.users?.get(userId), combat, pass)) return;
-    if (!game.users?.get(userId)?.isGM && placedByGM(combat.combatants.get(String(data?.to))?.actor)) return;
+    if (!combat || !mayPass(game.users?.get(userId), combat, pass)) return undefined;
+    if (!game.users?.get(userId)?.isGM && placedByGM(combat.combatants.get(String(data?.to))?.actor)) return undefined;
     // a next round only from the card of a round's last turn
     const round = Boolean(data?.round) && !canAct(combat).length;
     return giveTurn(combat, String(data?.to), round);

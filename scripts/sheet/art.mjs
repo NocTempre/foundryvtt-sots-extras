@@ -64,7 +64,7 @@ function apply(art) {
     if (path) root.setProperty(`--sots-extras-art-${use}`, `url("${foundry.utils.getRoute(path)}")`);
     else root.removeProperty(`--sots-extras-art-${use}`);
     if (path) document.body.dataset[`sotsExtrasArt${use[0].toUpperCase()}${use.slice(1)}`] = "1";
-    else delete document.body.dataset[`sotsExtrasArt${use[0].toUpperCase()}${use.slice(1)}`];
+    else Reflect.deleteProperty(document.body.dataset, `sotsExtrasArt${use[0].toUpperCase()}${use.slice(1)}`);
   }
 }
 
@@ -84,8 +84,12 @@ export async function setSheetArt(art) {
 
 export function registerArt() {
   Hooks.once("init", () => {
-    game.settings?.register(MODULE_ID, ART, { scope: "world", config: false, type: Object, default: {}, onChange: (v) => apply(/** @type {any} */ (v)) });
+    game.settings?.register(MODULE_ID, ART, { scope: "world", config: false, type: Object, default: {}, onChange: (v) => {
+      apply(/** @type {any} */ (v));
+    } });
     game.settings?.register(MODULE_ID, LIBRARY, /** @type {any} */ ({ scope: "world", config: false, type: Array, default: [] }));
   });
-  Hooks.once("ready", () => apply(sheetArt()));
+  Hooks.once("ready", () => {
+    apply(sheetArt());
+  });
 }

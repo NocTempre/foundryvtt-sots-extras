@@ -45,20 +45,24 @@ const illnesses = (/** @type {any} */ actor) => [...actor.items].filter((i) => a
  * @param {number} [times] how often it went by
  */
 export async function askResist(actors, time, times = 1) {
-  for (const actor of actors) for (const { item, ail } of illnesses(actor)) {
-    if (!ail.resist || ail.moves.toLowerCase() !== time) continue;
-    const label = (/** @type {number} */ n) => t("Resist", { track: trackName(String(ail.resist?.track)), n });
-    /** @type {[string, string][]} */
-    const buttons = [["test", label(ail.resist.difficulty)]];
-    if (ail.harder) buttons.push(["harder", `${label(ail.harder.difficulty)}: ${ail.harder.when}`]);
-    await post(actor, t(times > 1 ? "DueTimes" : "Due", { name: actor.name, item: item.name, n: times }), buttons, { kind: "resist", actor: actor.uuid, item: item.uuid, n: times });
+  for (const actor of actors) {
+    for (const { item, ail } of illnesses(actor)) {
+      if (!ail.resist || ail.moves.toLowerCase() !== time) continue;
+      const label = (/** @type {number} */ n) => t("Resist", { track: trackName(String(ail.resist?.track)), n });
+      /** @type {[string, string][]} */
+      const buttons = [["test", label(ail.resist.difficulty)]];
+      if (ail.harder) buttons.push(["harder", `${label(ail.harder.difficulty)}: ${ail.harder.when}`]);
+      await post(actor, t(times > 1 ? "DueTimes" : "Due", { name: actor.name, item: item.name, n: times }), buttons, { kind: "resist", actor: actor.uuid, item: item.uuid, n: times });
+    }
   }
 }
 
 /** A scene starts: what the stage takes of each hero's Health or Morale, where its text says so. */
 async function askLosses(/** @type {any[]} */ actors) {
-  for (const actor of actors) for (const { item, ail } of illnesses(actor)) {
-    if (ail.dice) await post(actor, t("Takes", { name: actor.name, item: item.name, stage: ail.stage, text: ail.stageText }), [["lose", t("Lose", { track: trackName(ail.diceOn), n: ail.dice })]], { kind: "loss", actor: actor.uuid, item: item.uuid, n: ail.dice, track: ail.diceOn });
+  for (const actor of actors) {
+    for (const { item, ail } of illnesses(actor)) {
+      if (ail.dice) await post(actor, t("Takes", { name: actor.name, item: item.name, stage: ail.stage, text: ail.stageText }), [["lose", t("Lose", { track: trackName(ail.diceOn), n: ail.dice })]], { kind: "loss", actor: actor.uuid, item: item.uuid, n: ail.dice, track: ail.diceOn });
+    }
   }
 }
 
@@ -101,8 +105,13 @@ export async function expose(actor) {
   if (!game.user?.isGM || !actor || !list.length) return;
   const follow = (/** @type {HTMLFormElement} */ form) => {
     const at = (/** @type {string} */ name) => /** @type {HTMLInputElement} */ (form.elements.namedItem(name));
-    const set = () => { const d = list[Number(at("which").value)]; at("n").value = String((at("meant").checked ? d.tainted : d.caught) || d.caught || d.tainted); };
-    form.addEventListener("change", (event) => { if (/** @type {HTMLInputElement} */ (event.target).name !== "n") set(); });
+    const set = () => {
+      const d = list[Number(at("which").value)];
+      at("n").value = String((at("meant").checked ? d.tainted : d.caught) || d.caught || d.tainted);
+    };
+    form.addEventListener("change", (event) => {
+      if (/** @type {HTMLInputElement} */ (event.target).name !== "n") set();
+    });
     set();
   };
   const got = /** @type {any} */ (await ask(t("Expose"), `${boardHead({ name: t("Expose"), who: actor.name, track: "health" })}<div class="form-group"><label>${esc(t("Which"))}</label><select name="which">${list.map((d, i) => `<option value="${i}">${esc(d.name)}</option>`).join("")}</select></div><div class="form-group"><label>${esc(t("Meant"))}</label><input name="meant" type="checkbox"></div><div class="form-group"><label>${esc(t("Difficulty"))}</label><input name="n" type="number" min="0" step="1"></div>`, t("Go"), {}, { follow }));
@@ -138,9 +147,15 @@ async function onClick(button, message) {
   if (!card || !actor?.isOwner || card.done) return;
   const what = button.dataset.sotsDisease;
   const asked = boardAsked();
-  if (card.kind === "catch") return void trackTest(actor, "health", int(card.n), { kind: "catch", card: message.id }, { resist: true, disease: true });
+  if (card.kind === "catch") {
+    void trackTest(actor, "health", int(card.n), { kind: "catch", card: message.id }, { resist: true, disease: true });
+    return;
+  }
   const item = sync(card.item);
-  if (!item) return void ui.notifications?.info(t("Over"));
+  if (!item) {
+    void ui.notifications?.info(t("Over"));
+    return;
+  }
   if (card.kind === "resist") {
     const { resist, harder } = affliction(item);
     const { item: track } = current(actor, resist?.track ?? "health");
@@ -154,13 +169,21 @@ async function onClick(button, message) {
   const got = what === "lose" ? await ask(item.name, `${boardHead({ name: item.name, who: actor.name, track: off })}${number("dice", t("Dice", { track: trackName(off) }), int(card.n))}`, t("Go"), {}, { board: asked }) : {};
   if (!got) return;
   await close(message);
-  if (what === "obey") return void (await tell(actor, `<p>${esc(t("Obeys", { name: actor.name, item: item.name }))}</p>`));
-  if (what === "refuse") return void (await tell(actor, `<p>${esc(t("Refuses", { name: actor.name, item: item.name, n: int(card.loss) }))}</p>`, { changes: await loseMorale(actor, int(card.loss)) }));
-  if (what === "lose") await inTurn(actor, async () => {
-    const roll = await new foundry.dice.Roll(`${Math.max(0, int(got.dice))}d6`).evaluate();
-    const { item: pool, value } = current(actor, off);
-    if (pool) await tell(actor, `<p>${esc(t("Lost", { name: actor.name, item: item.name, track: trackName(off), n: int(roll.total) }))}</p>${await roll.render()}`, { rolls: [roll], changes: await change(pool, { "system.pool": value - int(roll.total) }) });
-  });
+  if (what === "obey") {
+    await tell(actor, `<p>${esc(t("Obeys", { name: actor.name, item: item.name }))}</p>`);
+    return;
+  }
+  if (what === "refuse") {
+    await tell(actor, `<p>${esc(t("Refuses", { name: actor.name, item: item.name, n: int(card.loss) }))}</p>`, { changes: await loseMorale(actor, int(card.loss)) });
+    return;
+  }
+  if (what === "lose") {
+    await inTurn(actor, async () => {
+      const roll = await new foundry.dice.Roll(`${Math.max(0, int(got.dice))}d6`).evaluate();
+      const { item: pool, value } = current(actor, off);
+      if (pool) await tell(actor, `<p>${esc(t("Lost", { name: actor.name, item: item.name, track: trackName(off), n: int(roll.total) }))}</p>${await roll.render()}`, { rolls: [roll], changes: await change(pool, { "system.pool": value - int(roll.total) }) });
+    });
+  }
 }
 
 export function registerDiseases() {
@@ -168,7 +191,7 @@ export function registerDiseases() {
     const said = /** @type {any} */ (game.messages?.get(card));
     const asked = /** @type {Card|undefined} */ (said?.getFlag(MODULE_ID, FLAG));
     const actor = asked ? sync(asked.actor) : null;
-    if (!asked || asked.done || !actor) return;
+    if (!asked || asked.done || !actor) return undefined;
     if (passed) {
       await close(said);
       return tell(actor, `<p>${esc(t("Escapes", { name: actor.name }))}</p>`);
@@ -180,7 +203,7 @@ export function registerDiseases() {
     const card = /** @type {Card|undefined} */ (message?.getFlag(MODULE_ID, FLAG));
     const actor = card ? sync(card.actor) : null;
     const user = game.users?.get(userId);
-    if (!card || card.kind !== "catch" || card.done || !actor || !(user?.isGM || answersFor(user, game.messages?.get(String(data?.test))))) return;
+    if (card?.kind !== "catch" || card.done || !actor || !(user?.isGM || answersFor(user, game.messages?.get(String(data?.test))))) return;
     await message.setFlag(MODULE_ID, FLAG, { done: true });
     await infect(actor, card.item);
   });
@@ -188,6 +211,8 @@ export function registerDiseases() {
     const message = /** @type {any} */ (game.messages?.get(String(data?.message)));
     const actor = sync(String(message?.getFlag(MODULE_ID, FLAG)?.actor));
     if (actor?.testUserPermission(game.users?.get(userId), "OWNER")) return message.setFlag(MODULE_ID, FLAG, answered(message.getFlag(MODULE_ID, FLAG)));
+
+    return undefined;
   });
   // one GM's client asks, as the next scene starts
   Hooks.on(/** @type {any} */ (`${MODULE_ID}.scene`), async () => {

@@ -25,14 +25,14 @@ export function specialsOf(text) {
   }
   items.push(at);
   return items
-    .map((item) => item.replace(/\s+/g, " ").trim())
+    .map((item) => item.replaceAll(/\s+/gu, " ").trim())
     .filter(Boolean)
     .map((item) => {
       const open = item.indexOf("(");
-      const name = (open < 0 ? item : item.slice(0, open)).trim();
-      const inside = open < 0 ? "" : item.slice(open + 1, item.lastIndexOf(")") > open ? item.lastIndexOf(")") : undefined);
-      const cost = inside.match(/cost\s*(\d+)/i);
-      const note = cost ? inside.slice(inside.indexOf(cost[0]) + cost[0].length).replace(/^\s*[-–—:;,]\s*/, "").trim() : inside.trim();
+      const name = (open === -1 ? item : item.slice(0, open)).trim();
+      const inside = open === -1 ? "" : item.slice(open + 1, item.lastIndexOf(")") > open ? item.lastIndexOf(")") : undefined);
+      const cost = /cost\s*(\d+)/iu.exec(inside);
+      const note = cost ? inside.slice(inside.indexOf(cost[0]) + cost[0].length).replace(/^\s*[-–—:;,]\s*/u, "").trim() : inside.trim();
       return { name, cost: cost ? Number(cost[1]) : null, note };
     });
 }
@@ -56,6 +56,6 @@ export function specialRows(text, pool) {
  * @returns {{name: string, value: number}|null}
  */
 export function poolOf(text) {
-  const m = String(text ?? "").replace(/\s+/g, " ").match(/(?::\s*)?([A-Za-z][A-Za-z' ]*?)\s+(\d+)\s*$/);
+  const m = /(?::\s*)?([A-Za-z][A-Za-z' ]*?)\s+(\d+)\s*$/u.exec(String(text ?? "").replaceAll(/\s+/gu, " "));
   return m ? { name: m[1].trim(), value: Number(m[2]) } : null;
 }

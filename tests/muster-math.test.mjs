@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { fightsOf } from "../scripts/importer/clues.mjs";
 import { countFor, freeSquares } from "../scripts/rules/muster-math.mjs";
 
-test("how many come: one unless said, by the heroes there, and never a crowd past the most", () => {
+void test("how many come: one unless said, by the heroes there, and never a crowd past the most", () => {
   assert.equal(countFor(null, 4), 1);
   assert.equal(countFor({ n: 3 }, 4), 3);
   assert.equal(countFor({ n: 3, perHero: true }, 4), 12);
@@ -11,11 +11,11 @@ test("how many come: one unless said, by the heroes there, and never a crowd pas
   assert.equal(countFor({ n: 30, perHero: true }, 4), 40);
 });
 
-test("tokens take the squares nobody is on", () => {
+void test("tokens take the squares nobody is on", () => {
   assert.deepEqual(freeSquares([{ x: 3, y: 2 }], 3, { x: 2, y: 2, wide: 2 }), [{ x: 2, y: 2 }, { x: 2, y: 3 }, { x: 3, y: 3 }]);
 });
 
-test("a fight is of the foes the world has, each as many as its row says", () => {
+void test("a fight is of the foes the world has, each as many as its row says", () => {
   const scene = /** @type {any} */ ({ n: 5, fights: [{ title: "Hall", foes: ["foe1", "foe2"] }, { title: "Attic", foes: ["foe3"] }] });
   const got = fightsOf(scene, new Map([["foe1", { uuid: "a", name: "Ogre", many: null }], ["foe2", { uuid: "b", name: "Rats", many: { n: 3 } }]]));
   assert.deepEqual(got.map((f) => [f.name, f.foes]), [["Hall", [{ uuid: "a", name: "Ogre", many: null }, { uuid: "b", name: "Rats", many: { n: 3 } }]]]);

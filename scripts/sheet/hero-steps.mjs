@@ -37,7 +37,7 @@ const LINES = /** @type {Record<string, string[]>} */ ({ investigative: ["invest
 export function stepsOf(rows) {
   /** @type {{row: R, under: R[]}[]} */
   const steps = [];
-  const none = !rows.some((r) => r.check);
+  const none = rows.every((r) => !r.check);
   for (const row of rows) {
     if (none || row.check) steps.push({ row, under: [] });
     else steps.at(-1)?.under.push(row);

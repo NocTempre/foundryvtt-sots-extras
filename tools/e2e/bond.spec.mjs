@@ -16,13 +16,16 @@ test("a point bonds an animal that attacks with the hero's Warfare, until the ad
   fs.mkdirSync(SHOTS, { recursive: true });
   const track = { min: -12, value: 30, max: 30 };
   const ids = await stageFight(gm, player, "sots-extras bond check", [
-    { key: "hero", name: "Hero", type: "pc", own: true, abilities: { Warfare: 8, "Wilderness Mastery": 3 } },
+    { key: "hero", name: "Hero", type: "pc", own: true, abilities: { "Warfare": 8, "Wilderness Mastery": 3 } },
     { key: "wolf", name: "Wolf", type: "npc", system: { resources: { health: track, morale: track } } },
     { key: "brute", name: "brute", type: "npc", system: { stats: { hitThreshold: 3, armor: 0 }, resources: { health: track, morale: track } } },
   ]);
   const pid = await player.evaluate(() => /** @type {any} */ (game).user.id);
   const dialog = player.locator(".sots-roll-dialog");
-  const go = async () => { await dialog.locator("button[data-action=ok]").click(); await expect(dialog).toHaveCount(0); };
+  const go = async () => {
+    await dialog.locator("button[data-action=ok]").click();
+    await expect(dialog).toHaveCount(0);
+  };
   const pool = (/** @type {string} */ name) => gm.evaluate(([id, n]) => /** @type {any} */ (game).actors.get(id).items.getName(n).system.pool, [ids.actors.hero, name]);
   /** What the bond makes of the animal: its effects, what the player may do, and whose side it is on. */
   const wolf = () => gm.evaluate(async ([id, uuid, user]) => {
@@ -73,9 +76,12 @@ test("a point bonds an animal that attacks with the hero's Warfare, until the ad
 
     // on its own turn, on the heroes' side, its player attacks with the hero's Warfare
     const bar = player.locator("#sots-extras-carousel");
-    await gm.evaluate(async ([combat, turn]) => { const { giveTurn } = await import(new URL("/modules/sots-extras/scripts/rules/initiative.mjs", location.href).href); await giveTurn(/** @type {any} */ (game).combats.get(combat), turn); }, [ids.combat, ids.turns.wolf]);
+    await gm.evaluate(async ([combat, turn]) => {
+      const { giveTurn } = await import(new URL("/modules/sots-extras/scripts/rules/initiative.mjs", location.href).href);
+      await giveTurn(/** @type {any} */ (game).combats.get(combat), turn);
+    }, [ids.combat, ids.turns.wolf]);
     const card = bar.locator(`[data-combatant-id="${ids.turns.wolf}"]`);
-    await expect(card).not.toHaveClass(/is-foe/);
+    await expect(card).not.toHaveClass(/is-foe/u);
     await expect(card).toContainText("Bonded to");
     await player.screenshot({ path: `${SHOTS}/turn.png` });
     await aimAt(player, ids.tokens.brute);
@@ -92,7 +98,10 @@ test("a point bonds an animal that attacks with the hero's Warfare, until the ad
     await last.screenshot({ path: `${SHOTS}/hit.png` });
 
     // the adventure ends, and the Undo brings the bond back
-    await gm.evaluate(async () => { const { openGrants } = await import(new URL("/modules/sots-extras/scripts/rules/grants.mjs", location.href).href); void openGrants(); });
+    await gm.evaluate(async () => {
+      const { openGrants } = await import(new URL("/modules/sots-extras/scripts/rules/grants.mjs", location.href).href);
+      void openGrants();
+    });
     const grants = gm.locator(".sots-grants");
     await grants.locator("[name=reason]").selectOption("end");
     await expect(grants.locator('[data-g=pick] option[value="bonds"]:checked')).toHaveCount(1);
@@ -103,7 +112,10 @@ test("a point bonds an animal that attacks with the hero's Warfare, until the ad
     await expect.poll(wolf).toEqual(bonded);
 
     // by hand: ended with its x, and put on again from the +, it is the same bond
-    const facts = () => gm.evaluate((id) => { const [e] = /** @type {any} */ (game).actors.get(id).effects.contents; return e && { name: e.name, changes: e.toObject().system.changes, expiry: e.duration.expiry, from: e.getFlag("sots-extras", "from"), statuses: [...e.statuses] }; }, ids.actors.wolf);
+    const facts = () => gm.evaluate((id) => {
+      const [e] = /** @type {any} */ (game).actors.get(id).effects.contents;
+      return e && { name: e.name, changes: e.toObject().system.changes, expiry: e.duration.expiry, from: e.getFlag("sots-extras", "from"), statuses: [...e.statuses] };
+    }, ids.actors.wolf);
     const bought = await facts();
     await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).sheet.render({ force: true }), ids.actors.wolf);
     const sheet = gm.locator(".sots-foe.application, .application.sots-foe");

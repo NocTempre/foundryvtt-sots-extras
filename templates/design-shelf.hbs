@@ -1,0 +1,20 @@
+<section class="sots-design-shelf">
+  <h3>{{localize "SOTS-EXTRAS.Design.Shelf"}}</h3>
+  {{#if lends}}
+  <div class="sots-design-filters">
+    <select name="show.is" aria-label="{{localize 'SOTS-EXTRAS.Design.ShowKind'}}">{{#each shows}}<option value="{{id}}" {{#if on}}selected{{/if}}>{{name}}</option>{{/each}}</select>
+    <select name="show.from" aria-label="{{localize 'SOTS-EXTRAS.Design.ShowFrom'}}">{{#each homes}}<option value="{{id}}" {{#if on}}selected{{/if}}>{{name}}</option>{{/each}}</select>
+    <input type="search" name="show.find" value="{{find}}" placeholder="{{localize 'SOTS-EXTRAS.Design.Find'}}" aria-label="{{localize 'SOTS-EXTRAS.Design.Find'}}">
+  </div>
+  <div class="sots-design-offers">
+    {{#each offers}}
+    <div class="sots-design-offer {{#if has}}is-in{{/if}}" data-offer="{{at}}" data-says="{{says}}" {{#if hidden}}hidden{{/if}}>
+      <span>{{says}}<small>{{kind}} · <a data-action="openLink" data-link="{{from}}">{{home}}</a></small></span>
+      {{#if ../editable}}<button type="button" data-action="offer" data-at="{{at}}" aria-pressed="{{#if has}}true{{else}}false{{/if}}" aria-label="{{#if has}}{{localize 'SOTS-EXTRAS.Design.TakeOut' name=says}}{{else}}{{localize 'SOTS-EXTRAS.Design.PutIn' name=says}}{{/if}}" {{#unless fits}}disabled{{/unless}}><i class="fa-solid {{#if has}}fa-check{{else}}fa-plus{{/if}}"></i></button>{{/if}}
+    </div>
+    {{/each}}
+  </div>
+  {{else}}
+  <p>{{localize "SOTS-EXTRAS.Design.NoShelf"}}</p>
+  {{/if}}
+</section>

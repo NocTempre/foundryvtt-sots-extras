@@ -138,7 +138,11 @@ export async function tryWithBest(actor, uuid, id, ready = false) {
  */
 export function addBest(actor, uuid, id) {
   const thing = unusedBest(actor).find((e) => e.id === id);
-  if (thing) tried.set(uuid, { text: thing.text, n: bestBonus(), check: () => void checkOff(actor, id) });
+  if (thing) {
+    tried.set(uuid, { text: thing.text, n: bestBonus(), check: () => {
+      void checkOff(actor, id);
+    } });
+  }
 }
 
 /** The flag a test's card keeps while its failure waits to stand: what it decides (follow.mjs), `done` once it has. */
@@ -186,7 +190,10 @@ export function registerBest() {
     const { check, ...kept } = thing;
     const n = kept.n ?? 0;
     // the GM rolls this one later: the thing is still unused, and that card offers it
-    if (n && !message.rolls.length) return void ui.notifications?.info(t("BestLater"));
+    if (n && !message.rolls.length) {
+      void ui.notifications?.info(t("BestLater"));
+      return;
+    }
     message.updateSource({ [`flags.${MODULE_ID}.best`]: { ...kept, n }, ...(n ? { rolls: [withTerm(message.rolls[0], n), ...message.rolls.slice(1)].map((r) => JSON.stringify(r)) } : {}) });
     check?.();
   });
@@ -218,12 +225,16 @@ let menu = null;
 const offers = (/** @type {HTMLElement} */ target) => {
   const item = (/** @type {string} */ label, /** @type {boolean} */ on, /** @type {() => void} */ onClick) => ({ label, icon: on ? "fa-solid fa-circle" : "fa-regular fa-circle", onClick });
   const select = /** @type {HTMLSelectElement|null|undefined} */ (target.closest(".sots-best-pick")?.querySelector("select"));
-  if (select) return [...select.options].map((o) => item(o.text, o.selected, () => {
-    select.value = o.value;
-    select.dispatchEvent(new Event("change", { bubbles: true }));
-  }));
+  if (select) {
+    return [...select.options].map((o) => item(o.text, o.selected, () => {
+      select.value = o.value;
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    }));
+  }
   const message = messageOf(target);
-  return message?.isOwner ? unusedBest(rollerOf(message)).map((e) => item(e.text, false, () => void useBest(message, e.id))) : [];
+  return message?.isOwner ? unusedBest(rollerOf(message)).map((e) => item(e.text, false, () => {
+    void useBest(message, e.id);
+  })) : [];
 };
 
 /** Foundry's own menu, filled as it opens. */
@@ -239,8 +250,9 @@ const bestMenu = () => class extends foundry.applications.ux.ContextMenu.impleme
  * What the GM's client does once a best thing in life has changed a test already rolled.
  * @param {(test: string, n: number) => unknown} run test: the message's id; n: what it added, below 0 where a die rolled again came out lower
  */
-export const onBest = (run) =>
+export const onBest = (run) => {
   void Hooks.on("updateChatMessage", (/** @type {any} */ message, /** @type {any} */ change) => {
     const best = change.flags?.[MODULE_ID]?.best;
     if (best?.n && game.users?.activeGM?.isSelf) run(message.id, int(best.n));
   });
+};

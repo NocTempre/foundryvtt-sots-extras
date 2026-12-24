@@ -35,7 +35,7 @@ const KINDS = {
   hero: ".sots-hero:not(.sots-foe), .sots-official",
   foe: ".sots-foe",
   scene: ".sots-dashboard, .sots-carousel, .sots-nav-tools",
-  clues: ".sots-clue-manager, .sots-clue:not(.sots-ability-sheet, .sots-origin-sheet), .sots-give, .sots-dashboard [data-pane=\"clues\"], .sots-board",
+  clues: ".sots-clue-manager, .sots-clue:not(.sots-ability-sheet), .sots-give, .sots-dashboard [data-pane=\"clues\"], .sots-board",
   rolls: ".sots-roll-dialog, .sots-contest, .sots-pursuit",
   cards: ".chat-message",
   references: ".sots-reference:not(.sots-contest)",
@@ -85,16 +85,16 @@ class FontsApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   static PARTS = { body: { template: `modules/${MODULE_ID}/templates/fonts.hbs` } };
 
-  async _prepareContext() {
+  _prepareContext() {
     const picked = chosen();
     const t = words("Fonts");
     const faces = Object.keys(FACES).map((id) => ({ id, label: t(`Face.${id}`) }));
     const row = (/** @type {string} */ kind, /** @type {{id: string, label: string}[]} */ options, /** @type {string} */ now) => ({ kind, label: t(`Kind.${kind}`), options: options.map((o) => ({ ...o, selected: o.id === now })) });
-    return /** @type {any} */ ({
+    return Promise.resolve(/** @type {any} */ ({
       hint: t("KindsHint"),
       all: row("all", [{ id: "", label: t("Start") }, ...faces], picked.all ?? ""),
       kinds: Object.keys(KINDS).map((kind) => row(kind, [{ id: "", label: t("Same") }, ...faces], picked[kind] ?? "")),
-    });
+    }));
   }
 
   /**

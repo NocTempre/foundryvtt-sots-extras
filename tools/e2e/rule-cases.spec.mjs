@@ -21,7 +21,7 @@ test("what several heroes, a sorcerer, a relative, a true name, dogs and a poiso
     { key: "dog", name: "Watchdog", type: "npc", system: { stats: { alertness: 3 }, resources: { health: { min: -12, value: 20, max: 20 }, morale: { min: -12, value: 20, max: 20 } } } },
     { key: "guard", name: "Guard", type: "npc", system: { stats: { alertness: 1 }, resources: { health: { min: -12, value: 20, max: 20 } } } },
   ]);
-  let leave = async () => {};
+  let leave = () => Promise.resolve();
   try {
     leave = await asParty(gm, [ids.actors.mira, ids.actors.karla]);
     await gm.evaluate(async ([rules, id]) => {
@@ -32,8 +32,14 @@ test("what several heroes, a sorcerer, a relative, a true name, dogs and a poiso
     }, /** @type {const} */ ([RULES, ids.actors.mira]));
     const dialog = player.locator(".sots-roll-dialog");
     const last = player.locator("#sidebar .chat-message").last();
-    const go = async () => { await dialog.locator("button[data-action=ok]").click(); await expect(dialog).toHaveCount(0); };
-    const shut = async () => { await dialog.locator("[data-action=close]").click(); await expect(dialog).toHaveCount(0); };
+    const go = async () => {
+      await dialog.locator("button[data-action=ok]").click();
+      await expect(dialog).toHaveCount(0);
+    };
+    const shut = async () => {
+      await dialog.locator("[data-action=close]").click();
+      await expect(dialog).toHaveCount(0);
+    };
     const pool = (/** @type {string} */ who, /** @type {string} */ name) => gm.evaluate(([id, n]) => /** @type {any} */ (game).actors.get(id).items.getName(n).system.pool, [ids.actors[who], name]);
     const spend = (/** @type {string} */ who, /** @type {string} */ name) => player.evaluate(async ([id, n]) => {
       const rolls = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
@@ -61,7 +67,10 @@ test("what several heroes, a sorcerer, a relative, a true name, dogs and a poiso
       await go();
       await expect(last).toContainText(words);
     };
-    const on = (/** @type {string} */ uuid) => gm.evaluate((u) => { const d = /** @type {any} */ (foundry).utils.fromUuidSync(u); return [...(d.actor ?? d).effects].map((/** @type {any} */ e) => e.getFlag("sots-extras", "effect")); }, uuid);
+    const on = (/** @type {string} */ uuid) => gm.evaluate((u) => {
+      const d = /** @type {any} */ (foundry).utils.fromUuidSync(u);
+      return [...(d.actor ?? d).effects].map((/** @type {any} */ e) => e.getFlag("sots-extras", "effect"));
+    }, uuid);
 
     await test.step("39.16, 39.19 and 91.1: one hero's Flashback, another's test and points, and the foe is already poisoned", async () => {
       const had = await pool("mira", "Preparedness");
@@ -119,7 +128,11 @@ test("what several heroes, a sorcerer, a relative, a true name, dogs and a poiso
     await test.step("121.6, 121.7 and 122.1: a true name is divined for someone else, who says who knows it, or bargained for", async () => {
       await says("mira", "Prophecy", "Divines Karla's true name");
       const names = async (/** @type {string} */ who, /** @type {Record<string, string>} */ typed) => {
-        await player.evaluate(async (id) => { const s = /** @type {any} */ (game).actors.get(id).sheet; await s.render({ force: true }); s.changeTab("journal", "primary"); }, ids.actors[who]);
+        await player.evaluate(async (id) => {
+          const s = /** @type {any} */ (game).actors.get(id).sheet;
+          await s.render({ force: true });
+          s.changeTab("journal", "primary");
+        }, ids.actors[who]);
         const box = player.locator(".sots-hero [data-application-part=names]");
         for (const [key, value] of Object.entries(typed)) {
           await box.locator(`[name='flags.sots-extras.names.${key}']`).fill(value);
@@ -182,7 +195,9 @@ test("what several heroes, a sorcerer, a relative, a true name, dogs and a poiso
         await roll("mira", "Athletics");
         await expect(dialog.locator("[name=twice]")).toBeChecked();
         await expect(dialog.locator(".form-group", { has: player.locator("[name=twice]") })).toContainText("the worse kept");
-        await dialog.locator("[name=spend]").evaluate((el) => { /** @type {HTMLInputElement} */ (el).value = "0"; });
+        await dialog.locator("[name=spend]").evaluate((el) => {
+          /** @type {HTMLInputElement} */ (el).value = "0";
+        });
         if (i === 1) await dialog.screenshot({ path: `${SHOTS}/lower.png` });
         // unticked, the last is rolled with one die
         if (i === 4) await dialog.locator("[name=twice]").uncheck();

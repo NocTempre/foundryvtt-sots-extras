@@ -17,7 +17,11 @@ test("an attack item dropped on Warfare is the hero's weapon, and its modifier i
       for (const a of g.actors.filter((/** @type {any} */ x) => x.name === hero)) await a.delete();
       for (const i of g.items.filter((/** @type {any} */ x) => x.name === weapon)) await i.delete();
       const pc = await F.documents.Actor.create({ name: hero, type: "pc" });
-      for (let i = 0; i < 100 && pc.items.size < 35; i++) await new Promise((r) => setTimeout(r, 100));
+      for (let i = 0; i < 100 && pc.items.size < 35; i++) {
+        await new Promise((r) => {
+          setTimeout(r, 100);
+        });
+      }
       // ranked, so the core book's loss for an ability with no ranks does not count against the weapon
       await pc.items.getName("Warfare").update({ "system.rating": 1, "system.pool": 1 });
       const item = await F.documents.Item.create({ name: weapon, type: "sots-extras.ability", system: { kind: "attack", ability: "", damage: { modifier: 2, fixed: 0 }, tracks: ["health"] } });

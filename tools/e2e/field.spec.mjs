@@ -20,7 +20,7 @@ test("range, cover and surprise are set on the fight screen and met by the attac
   fs.mkdirSync("aia-tmp/shots/field", { recursive: true });
   const weapon = { kind: "attack", ability: "warfare", tracks: ["health"] };
   const got = await stageFight(gm, player, NAME, [
-    { key: "hero", name: "Hero", type: "pc", own: true, system: { stats: { armor: 1 } }, abilities: { Warfare: 12, "Forgotten Lore": 3 }, items: [
+    { key: "hero", name: "Hero", type: "pc", own: true, system: { stats: { armor: 1 } }, abilities: { "Warfare": 12, "Forgotten Lore": 3 }, items: [
       { name: "Bolt thrower", type: "sots-extras.ability", system: { ...weapon, damage: { modifier: 2, fixed: 0 }, ranges: [4], tags: ["Armor-piercing 1", "Reload 2"] } },
       { name: "Letter opener", type: "sots-extras.ability", system: { ...weapon, damage: { modifier: 0, fixed: 0 }, ranges: [1] } },
     ] },
@@ -60,7 +60,10 @@ test("range, cover and surprise are set on the fight screen and met by the attac
     await aimAt(player, ids.tokens.foe);
     const attack = () => bar(player).locator(".is-card [data-action=act]", { hasText: "Warfare" }).click({ button: "right" });
     const dialog = player.locator(".sots-roll-dialog");
-    const dismiss = async () => { await dialog.locator("[data-action=close]").first().click(); await expect(dialog).toHaveCount(0); };
+    const dismiss = async () => {
+      await dialog.locator("[data-action=close]").first().click();
+      await expect(dialog).toHaveCount(0);
+    };
     await attack();
     const on = (/** @type {string} */ key) => dialog.locator(`[name="on.${key}"] option:checked`);
     await expect(dialog.locator("[name=difficulty]")).toHaveValue("4");
@@ -114,10 +117,10 @@ test("range, cover and surprise are set on the fight screen and met by the attac
     // a blow of 7 at the hero's Armor 1: 6, or 3 with the ward
     const blow = async (/** @type {string} */ from, /** @type {string} */ at) => {
       await gm.evaluate(async ([id, to, scene]) => {
-      const { rollDamage } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
-      const g = /** @type {any} */ (game);
-      const token = g.scenes.get(scene).tokens.find((/** @type {any} */ x) => x.actorId === to);
-      void rollDamage({ board: true, actor: g.actors.get(id), name: "A blow", ability: "warfare", fixed: 7, tracks: ["health"], targets: [{ uuid: token.uuid, name: token.name }] });
+        const { rollDamage } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+        const g = /** @type {any} */ (game);
+        const token = g.scenes.get(scene).tokens.find((/** @type {any} */ x) => x.actorId === to);
+        void rollDamage({ board: true, actor: g.actors.get(id), name: "A blow", ability: "warfare", fixed: 7, tracks: ["health"], targets: [{ uuid: token.uuid, name: token.name }] });
       }, /** @type {const} */ ([from, at, ids.scene]));
       // the fixed damage is offered to change, and left as it is
       const asked = gm.locator(".sots-roll-dialog");

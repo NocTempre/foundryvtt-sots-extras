@@ -51,7 +51,7 @@ export function tested(c, id, by, test = "") {
  * @returns {Contest}
  */
 export function raised(c, test, n) {
-  if (!test || !c.rows.some((r) => r.test === test && !r.out)) return c;
+  if (!test || c.rows.every((r) => !(r.test === test && !r.out))) return c;
   return { ...c, rows: c.rows.map((r) => (r.test === test && !r.out ? { ...r, last: Number(r.last) + n } : r)) };
 }
 

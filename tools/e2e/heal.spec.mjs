@@ -23,7 +23,11 @@ test("Bind Wounds heals the healer and, through the GM, another", { tag: ["@core
       await g.settings.set("sots-extras", "rules", rules);
       const one = await F.documents.Actor.create({ name: healer, type: "pc", ownership: { [id]: 3 } });
       const two = await F.documents.Actor.create({ name: patient, type: "pc" });
-      for (let i = 0; i < 100 && (one.items.size < 35 || two.items.size < 35); i++) await new Promise((r) => setTimeout(r, 100));
+      for (let i = 0; i < 100 && (one.items.size < 35 || two.items.size < 35); i++) {
+        await new Promise((r) => {
+          setTimeout(r, 100);
+        });
+      }
       const health = (/** @type {any} */ a) => a.items.find((/** @type {any} */ i) => i.system.linkToResource && i.system.resourceId === "health");
       await one.items.find((/** @type {any} */ i) => i.name === "Bind Wounds").update({ "system.rating": 4, "system.pool": 4 });
       await health(one).update({ "system.rating": 10, "system.pool": 5 });
@@ -79,7 +83,9 @@ test("Bind Wounds heals the healer and, through the GM, another", { tag: ["@core
       if (before.scene) await g.scenes.get(before.scene)?.activate();
       for (const s of g.scenes.filter((/** @type {any} */ x) => x.name === scene)) await s.delete();
       // a card deleted while another seat still slides it in breaks core's notification
-      await new Promise((r) => setTimeout(r, 600));
+      await new Promise((r) => {
+        setTimeout(r, 600);
+      });
       for (const m of g.messages.filter((/** @type {any} */ x) => [healer, patient].includes(x.speaker?.alias))) await m.delete();
       for (const a of g.actors.filter((/** @type {any} */ x) => [healer, patient].includes(x.name))) await a.delete();
       await g.settings.set("sots-extras", "rules", before.rules);
@@ -97,7 +103,11 @@ test("only Bind Wounds' Talent heals the healer in full, and a heal that restore
       await g.settings.set("sots-extras", "rules", { healOther: 3, healSelf: 2, talentRank: 3 });
       // a player's hero, so that heroes a book brought are not taken for the party
       const pc = await F.documents.Actor.create({ name, type: "pc", ownership: { [g.users.find((/** @type {any} */ u) => !u.isGM).id]: 3 } });
-      for (let i = 0; i < 100 && pc.items.size < 35; i++) await new Promise((r) => setTimeout(r, 100));
+      for (let i = 0; i < 100 && pc.items.size < 35; i++) {
+        await new Promise((r) => {
+          setTimeout(r, 100);
+        });
+      }
       const track = (/** @type {string} */ id) => pc.items.find((/** @type {any} */ i) => i.system.linkToResource && i.system.resourceId === id);
       for (const n of ["Bind Wounds", "Sway"]) await pc.items.find((/** @type {any} */ i) => i.name === n).update({ "system.rating": 4, "system.pool": 4 });
       await track("health").update({ "system.rating": 10, "system.pool": 4 });
@@ -115,7 +125,7 @@ test("only Bind Wounds' Talent heals the healer in full, and a heal that restore
     const heal = async (/** @type {string} */ ability) => {
       await sheet.locator(".sots-grow-row", { hasText: ability }).locator(".sots-name").click({ button: "right" });
       await dialog.locator("button[data-action=heal]").click();
-    await expect(dialog).toHaveCount(1);
+      await expect(dialog).toHaveCount(1);
       await dialog.locator("button[data-action=ok]").click();
       await expect(dialog).toHaveCount(0);
     };

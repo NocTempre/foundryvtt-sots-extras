@@ -15,7 +15,11 @@ test("a player plays their own hero and only looks at a foe", async ({ gm, playe
     for (const a of g.actors.filter((/** @type {any} */ x) => x.name === hero || x.name === foe)) await a.delete();
     const Actor = /** @type {any} */ (foundry.documents.Actor);
     const pc = await Actor.create({ name: hero, type: "pc", ownership: { default: 0, [id]: 3 } });
-    for (let i = 0; i < 100 && pc.items.size < 35; i++) await new Promise((r) => setTimeout(r, 100));
+    for (let i = 0; i < 100 && pc.items.size < 35; i++) {
+      await new Promise((r) => {
+        setTimeout(r, 100);
+      });
+    }
     const health = pc.items.find((/** @type {any} */ x) => x.name === "Health");
     await health.update({ system: { rating: 10, pool: 10 } });
     const athletics = pc.items.find((/** @type {any} */ x) => x.name === "Athletics");
@@ -34,7 +38,7 @@ test("a player plays their own hero and only looks at a foe", async ({ gm, playe
   await expect(sheet.locator("[data-action=factionNames]")).toHaveCount(0);
 
   // mark Health at 6, roll Athletics spending 1 against Difficulty 4
-  await sheet.locator(".sots-track", { hasText: "Health" }).locator(".sots-tpip", { hasText: /^6$/ }).click();
+  await sheet.locator(".sots-track", { hasText: "Health" }).locator(".sots-tpip", { hasText: /^6$/u }).click();
   await sheet.locator(".sots-grow-row", { hasText: "Athletics" }).locator(".sots-name").click({ button: "right" });
   const dialog = player.locator(".sots-roll-dialog");
   await dialog.locator("[name=spend]").fill("1");
@@ -68,7 +72,9 @@ test("a player plays their own hero and only looks at a foe", async ({ gm, playe
   await gm.evaluate(async ([hero, foe, p]) => {
     const g = /** @type {any} */ (game);
     // a card deleted while another seat still slides it in breaks core's notification
-    await new Promise((r) => setTimeout(r, 600));
+    await new Promise((r) => {
+      setTimeout(r, 600);
+    });
     for (const m of g.messages.filter((/** @type {any} */ x) => x.speaker?.alias === hero)) await m.delete();
     for (const a of g.actors.filter((/** @type {any} */ x) => x.name === hero || x.name === foe)) await a.delete();
     await g.settings.set("sots-extras", "partyPools", p);

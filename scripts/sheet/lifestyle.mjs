@@ -273,7 +273,7 @@ const lead = (actor, pick, level) =>
 function pickLevel(app, n) {
   const draft = draftOf(app);
   const level = levels().find((l) => l.n === n);
-  if (!level || app.editing) return;
+  if (!level || app.editing) return undefined;
   // the level being picked, clicked again, puts it away
   if (draft.pick?.level === n) draft.pick = null;
   else {
@@ -314,12 +314,15 @@ function follow(app, field) {
     if (!fee?.cost) return;
     draft.price = fee.cost;
     draft.wealth = Math.min(fee.cost, wealthLeft(actor));
-  }
-  else if (kind === "repute") draft.repute = whole(field.value);
-  else if (kind === "does") return void (draft.does = field.value);
-  else if (!pick) return;
-  else if (kind === "lived") return void (pick.lived = field.value);
-  else if (kind === "ally") {
+  } else if (kind === "repute") draft.repute = whole(field.value);
+  else if (kind === "does") {
+    draft.does = field.value;
+    return;
+  } else if (!pick) return;
+  else if (kind === "lived") {
+    pick.lived = field.value;
+    return;
+  } else if (kind === "ally") {
     pick.ally = field.value;
     Object.assign(pick, fill(actor, pick, costOf()));
   } else {
@@ -404,7 +407,8 @@ async function spend(/** @type {any} */ app) {
   if (price > n) {
     // the right to it is the hero's own to give up, whoever pays the rest
     if (right) await inTurn(actor, async () => tell(actor, `<p>${esc(t("Rights", { name: actor.name, right: rightName(right), what }))}</p>`, { changes: await useRight(actor, right) }));
-    return askWealth({ actor, what, need: price, then, n });
+    await askWealth({ actor, what, need: price, then, n });
+    return;
   }
   await inTurn(actor, async () => {
     const changes = await change(actor, { [`${SHEET}.wealth`]: wealthLeft(actor) - n });

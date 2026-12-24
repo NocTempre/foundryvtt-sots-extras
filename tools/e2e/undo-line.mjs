@@ -9,6 +9,10 @@ import { expect } from "./fixtures.mjs";
 export async function undoLine(gm, line, name = "Undo") {
   const id = await line.evaluate((el) => el.closest("[data-message-id]")?.getAttribute("data-message-id"));
   await expect(line.getByRole("button", { name })).toHaveCount(0);
-  await gm.evaluate(() => { const bar = /** @type {any} */ (globalThis).ui.sidebar; bar.expand(); bar.changeTab("chat", "primary"); });
+  await gm.evaluate(() => {
+    const bar = /** @type {any} */ (globalThis).ui.sidebar;
+    bar.expand();
+    bar.changeTab("chat", "primary");
+  });
   await gm.locator(`#sidebar .chat-message[data-message-id="${id}"]`).getByRole("button", { name }).click();
 }

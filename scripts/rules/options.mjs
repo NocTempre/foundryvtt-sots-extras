@@ -43,7 +43,7 @@ export const OPTION_HOOK = `${MODULE_ID}.option`;
 const t = words("Options");
 
 /** Whether the GM has turned an optional rule on. */
-export const optionOn = (/** @type {Option} */ key) => /** @type {unknown} */ (game.settings?.get(MODULE_ID, /** @type {any} */ (key))) === true;
+export const optionOn = (/** @type {Option} */ key) => Boolean(game.settings?.get(MODULE_ID, /** @type {any} */ (key)));
 
 /**
  * What a hero may do with an ability under the optional rules; a foe keeps all of its own.
@@ -133,7 +133,7 @@ async function addPoints(message, ability) {
   await message.update({
     [`flags.${MODULE_ID}.added`]: n,
     ...(row ? { [`flags.${MODULE_ID}.how`]: { ...how, line: how?.line ?? row.text, rows: [...(how?.rows ?? []), row] } } : {}),
-    ...(n ? { rolls: [withTerm(roll, n)], "system.spend": int(message.system.spend) + n, ...paidMore(message, paid) } : {}),
+    ...(n ? { "rolls": [withTerm(roll, n)], "system.spend": int(message.system.spend) + n, ...paidMore(message, paid) } : {}),
   });
 }
 
@@ -159,7 +159,7 @@ export function registerOptions() {
     }
   });
   // a test the GM rolled for its asker, who adds to it now
-  Hooks.on("updateChatMessage", (/** @type {any} */ message, /** @type {any} */ change, /** @type {any} */ _options, /** @type {string} */ userId) => {
-    if (change.rolls && userId !== game.user?.id) void settled(message);
+  Hooks.on("updateChatMessage", (/** @type {any} */ message, /** @type {any} */ changes, /** @type {any} */ _options, /** @type {string} */ userId) => {
+    if (changes.rolls && userId !== game.user?.id) void settled(message);
   });
 }

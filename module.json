@@ -70,6 +70,7 @@
     "styles/sanctum.css",
     "styles/take-out.css",
     "styles/options.css",
+    "styles/design.css",
     "styles/lifestyle.css",
     "styles/item-ranks.css",
     "styles/style.css",
@@ -115,6 +116,11 @@
       "lang": "en",
       "name": "English",
       "path": "lang/en/options.json"
+    },
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en/design.json"
     },
     {
       "lang": "en",

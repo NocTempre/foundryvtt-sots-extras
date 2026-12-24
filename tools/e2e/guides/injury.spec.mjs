@@ -24,7 +24,11 @@ test("injury: stabilize a hero", async ({ gm, player }) => {
   // the player's own hero is another, who can bind wounds
   await gm.evaluate(async (user) => {
     const pc = await /** @type {any} */ (foundry).documents.Actor.create({ name: "Example healer", type: "pc", ownership: { default: 0, [String(user)]: 3 } });
-    for (let i = 0; i < 100 && pc.items.size < 35; i++) await new Promise((r) => setTimeout(r, 100));
+    for (let i = 0; i < 100 && pc.items.size < 35; i++) {
+      await new Promise((r) => {
+        setTimeout(r, 100);
+      });
+    }
     // unhurt, or their own wounds raise the Difficulty above what any die makes
     await pc.items.getName("Health").update({ "system.rating": 8, "system.pool": 8 });
     await pc.items.getName("Bind Wounds").update({ "system.rating": 4, "system.pool": 4 });
@@ -41,7 +45,10 @@ test("injury: heal with points", async ({ gm, player }) => {
 });
 
 test("a hazard hurts a hero who has no token on the scene, whom its window offers", async ({ gm }) => {
-  await gm.evaluate(async (name) => { const scene = /** @type {any} */ (game).scenes.active; await scene.tokens.getName(name).delete(); }, HERO);
+  await gm.evaluate(async (name) => {
+    const scene = /** @type {any} */ (game).scenes.active;
+    await scene.tokens.getName(name).delete();
+  }, HERO);
   await gm.locator('#scene-controls-layers button[aria-label="Stage Manager"]').click();
   await gm.locator('#scene-controls-tools button[aria-label="Hazards"]').click();
   const window = gm.locator(".sots-hazard-dialog");
@@ -54,7 +61,14 @@ test("a hazard hurts a hero who has no token on the scene, whom its window offer
 
 test("injury: say what became of a defeated hero", { tag: ["@core.80.14", "@core.226.4"] }, async ({ gm, player }) => {
   const set = (/** @type {number} */ n) => gm.evaluate(([name, to]) => /** @type {any} */ (game).actors.getName(name).items.getName("Health").update({ "system.pool": to }), /** @type {const} */ ([HERO, n]));
-  const now = () => gm.evaluate((name) => { const a = /** @type {any} */ (game).actors.getName(name), of = (/** @type {string} */ n) => { const s = a.items.getName(n).system; return [s.rating, s.pool]; }; return { athletics: of("Athletics"), stealth: of("Stealth"), health: of("Health"), dead: a.statuses.has("dead") }; }, HERO);
+  const now = () => gm.evaluate((name) => {
+    const a = /** @type {any} */ (game).actors.getName(name);
+    const of = (/** @type {string} */ n) => {
+      const s = a.items.getName(n).system;
+      return [s.rating, s.pool];
+    };
+    return { athletics: of("Athletics"), stealth: of("Stealth"), health: of("Health"), dead: a.statuses.has("dead") };
+  }, HERO);
   await set(-12);
   await gm.locator('#sidebar-tabs [data-tab="chat"]').click();
   await expect(gm.locator("#sidebar .chat-message").filter({ hasText: "Example defeated" })).toBeVisible();
@@ -107,7 +121,10 @@ test("a new hero takes a dead one's Advancement points, and none of the Wealth (
   await expect(window.locator("[name=points]")).toHaveValue("6");
   await gm.screenshot({ path: "aia-tmp/shots/fate-heir.png" });
   await window.locator("button[data-action=ok]").click();
-  await expect.poll(() => gm.evaluate(() => { const s = /** @type {any} */ (game).actors.getName("Example heir").getFlag("sots-extras", "sheet"); return [s.advanceEarned, s.wealth]; })).toEqual([7, 2]);
+  await expect.poll(() => gm.evaluate(() => {
+    const s = /** @type {any} */ (game).actors.getName("Example heir").getFlag("sots-extras", "sheet");
+    return [s.advanceEarned, s.wealth];
+  })).toEqual([7, 2]);
 });
 
 /** What is in effect on a hero, by the table's keys. */

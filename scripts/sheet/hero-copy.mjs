@@ -48,7 +48,6 @@ const differing = (at, from, to) => {
  */
 function fresh(item) {
   const { _id, folder, ownership, _stats, ...data } = item.toObject();
-  void [_id, folder, ownership, _stats];
   if (isAbility(item)) data.system.pool = data.system.rating;
   return data;
 }
@@ -98,7 +97,7 @@ export async function copyHero(actor, from) {
   }
   // an ability the ready-made hero does not have goes to none; anything else it does not have goes
   const rest = actor.items.contents.filter((/** @type {any} */ i) => !kept.has(i.id));
-  updates.push(...rest.filter(isAbility).map((/** @type {any} */ i) => ({ _id: i.id, "system.rating": 0, "system.pool": 0 })));
+  updates.push(...rest.filter(isAbility).map((/** @type {any} */ i) => ({ "_id": i.id, "system.rating": 0, "system.pool": 0 })));
   // a Profession the other does not have goes blank, as a new hero has it
   updates.push(...rest.filter((/** @type {any} */ i) => i.type === "personalDetail" && i.system.slotIndex === -1).map((/** @type {any} */ i) => ({ _id: i.id, name: PRESET.occupationLabel })));
   const off = rest.filter((/** @type {any} */ i) => !isAbility(i) && i.type !== "personalDetail" && i.type !== CLUE);
@@ -126,8 +125,8 @@ export async function copyHero(actor, from) {
     // what only the hero it is copied onto has goes
     const only = (/** @type {string} */ at, /** @type {any} */ has, /** @type {any} */ like) => Object.keys(has ?? {}).filter((k) => !(k in (like ?? {}))).map((k) => [`${at}.${k}`, removal()]);
     changes.push(...(await change(actor, {
-      name: from.name,
-      img: from.img,
+      "name": from.name,
+      "img": from.img,
       "prototypeToken.name": from.name,
       "prototypeToken.texture.src": from.prototypeToken.texture.src,
       ...differing("system", system, now.system),

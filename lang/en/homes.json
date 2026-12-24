@@ -93,41 +93,15 @@
     },
     "Origin": {
       "Sheet": "Origin (Profession or Ancestry)",
-      "Name": "Origin name",
-      "KindLabel": "Stands where the sheet prints",
-      "Kind": {
-        "profession": "Profession",
-        "ancestry": "Ancestry"
-      },
-      "List": {
-        "abilities": "Abilities it grants",
-        "forbidden": "Abilities it forbids",
-        "attacks": "Natural weapons",
-        "factions": "Its factions"
-      },
-      "Hint": {
-        "abilities": "Pick a printed ability, or drop an ability item here",
-        "forbidden": "Pick a printed ability, or drop an ability item here",
-        "attacks": "Drop an attack ability item here",
-        "factions": "Drop an Allegiance journal entry here"
-      },
-      "Add": "Add",
       "Armor": "Natural Armor",
       "Lifestyle": "Least Lifestyle level it needs (0 for none)",
       "Note": "Note",
       "Ref": "Description",
       "RefHint": "Drop a journal page here",
-      "Source": "Copied from",
       "Missing": "(missing)",
       "Open": "Open origin",
       "Remove": "Take the origin off",
-      "DropHint": "Drop an origin item here, or type",
-      "Refused": {
-        "abilities": "Only an ability item can be granted.",
-        "forbidden": "Only an ability item can be forbidden.",
-        "attacks": "Only an attack ability item can be a natural weapon.",
-        "factions": "Only a journal entry can be a faction."
-      }
+      "DropHint": "Drop an origin item here, or type"
     }
   }
 }

@@ -33,14 +33,21 @@ test("optional rules, and the tally of a new hero", { tag: ["@core.11.12", "@cor
   const card = (/** @type {import("@playwright/test").Page} */ page) => page.locator("#sidebar .chat-message").filter({ has: page.locator(".sots-card-targets") }).last();
   const attack = async (/** @type {string} */ maneuver) => {
     await expect(dialog).toHaveCount(0);
-    void player.evaluate(async (id) => { const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href); void rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Warfare"), { board: true }); }, ids.actors.hero);
+    void player.evaluate(async (id) => {
+      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      void rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Warfare"), { board: true });
+    }, ids.actors.hero);
     if (maneuver) await (await bring(dialog, "maneuver")).fill(maneuver);
     await dialog.locator("[name=difficulty]").fill("2");
   };
   try {
     await gm.evaluate((rules) => /** @type {any} */ (game).settings.set("sots-extras", "rules", rules), RULES);
     // each switch stands in the window of the optional rules, off
-    expect(await gm.evaluate((keys) => keys.map((k) => { const s = /** @type {any} */ (game).settings.settings.get(`sots-extras.${k}`); return !s.config && !/** @type {any} */ (game).settings.get("sots-extras", k) && !/** @type {any} */ (game).i18n.localize(s.name).startsWith("SOTS"); }), KEYS)).toEqual(KEYS.map(() => true));
+    expect(await gm.evaluate((keys) => keys.map((k) => {
+      const g = /** @type {any} */ (game);
+      const s = g.settings.settings.get(`sots-extras.${k}`);
+      return !s.config && !g.settings.get("sots-extras", k) && !g.i18n.localize(s.name).startsWith("SOTS");
+    }), KEYS)).toEqual(KEYS.map(() => true));
 
     // a maneuver: the foe's GM spends enough that the test cannot fail
     await turn("maneuverTest", true);
@@ -91,7 +98,10 @@ test("optional rules, and the tally of a new hero", { tag: ["@core.11.12", "@cor
     await expect(card(player).locator(".sots-card-damage")).toHaveCount(await player.evaluate(() => (/** @type {any} */ (game).messages.contents.at(-1).rolls[0].terms[0].total + 6 >= 8 ? 1 : 0)));
     await expect.poll(pool).toBe(had - 6);
     // the points are taken first, and the card says so a moment later
-    await expect.poll(() => player.evaluate(() => { const m = /** @type {any} */ (game).messages.contents.at(-1); return [m.rolls[0].total - m.rolls[0].terms[0].total, m.system.spend]; })).toEqual([6, 6]);
+    await expect.poll(() => player.evaluate(() => {
+      const m = /** @type {any} */ (game).messages.contents.at(-1);
+      return [m.rolls[0].total - m.rolls[0].terms[0].total, m.system.spend];
+    })).toEqual([6, 6]);
     await turn("pointsAfter", false);
 
     // half on the villain while the Mook stands, and all of it once it has fallen
@@ -111,7 +121,13 @@ test("optional rules, and the tally of a new hero", { tag: ["@core.11.12", "@cor
     await turn("mooksGuard", false);
 
     // a hero being built: what its ranks come to, and what they may
-    await player.evaluate(async (id) => { const s = /** @type {any} */ (game).actors.get(id).sheet; await s.render({ force: true }); s.changeTab("abilities", "primary"); s.setPosition({ left: 110, top: 20, width: 900, height: 960 }); await s.edit("character"); }, ids.actors.hero);
+    await player.evaluate(async (id) => {
+      const s = /** @type {any} */ (game).actors.get(id).sheet;
+      await s.render({ force: true });
+      s.changeTab("abilities", "primary");
+      s.setPosition({ left: 110, top: 20, width: 900, height: 960 });
+      await s.edit("character");
+    }, ids.actors.hero);
     const { walk, line, close } = await openWalk(player);
     await expect(await line(2, "general")).toHaveText("14 / 20 General");
     await expect(await line(3, "tracks")).toHaveText("12 / 12 Health and Morale (each at least 3)");
@@ -120,7 +136,7 @@ test("optional rules, and the tally of a new hero", { tag: ["@core.11.12", "@cor
     await expect(await line(1, "investigative")).toContainText("0 / 8 Investigative");
     await expect(await line(2, "general")).toHaveText("14 / 15 General");
     await expect(await line(3, "tracks")).toHaveText("12 / 9 Health and Morale");
-    await expect(await line(3, "tracks")).toHaveClass(/is-over/);
+    await expect(await line(3, "tracks")).toHaveClass(/is-over/u);
 
     // no bloodshed: what only hurts Health leaves the sheet and the count, and Sorcery hurts Morale; the foe keeps its own
     const row = (/** @type {string} */ name) => player.locator(".sots-hero :is(.sots-row, .sots-grow-row)", { has: player.locator(".sots-name", { hasText: name }) });
@@ -160,14 +176,20 @@ test("optional rules, and the tally of a new hero", { tag: ["@core.11.12", "@cor
     await made.locator("[data-field=rating]").fill("2");
     await made.locator("[data-field=rating]").press("Tab");
     await expect(await line(4, "spheres")).toHaveText("0 / 2 Sorcerous Spheres");
-    const corruption = await gm.evaluate((id) => { const i = /** @type {any} */ (game).actors.get(id).items.find((/** @type {any} */ x) => x.getFlag("sots-extras", "role")?.corruption); return i && { id: i.id, name: i.name }; }, ids.actors.hero);
+    const corruption = await gm.evaluate((id) => {
+      const i = /** @type {any} */ (game).actors.get(id).items.find((/** @type {any} */ x) => x.getFlag("sots-extras", "role")?.corruption);
+      return i && { id: i.id, name: i.name };
+    }, ids.actors.hero);
     await gm.evaluate(([a, i]) => /** @type {any} */ (game).actors.get(a).items.get(i).update({ "system.rating": 1 }), [ids.actors.hero, corruption.id]);
     await expect(await line(4, "spheres")).toHaveText("0 / 3 Sorcerous Spheres (only one ability may give Sorcery)");
     await turn("lowMagic", true);
     await expect(row(corruption.name)).toHaveCount(0);
     await expect(await line(4, "spheres")).toHaveText("0 / 2 Sorcerous Spheres");
     // its Sorcery stands without Corruption
-    void player.evaluate(async (id) => { const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href); void rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Sorcery"), { board: true }); }, ids.actors.hero);
+    void player.evaluate(async (id) => {
+      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      void rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Sorcery"), { board: true });
+    }, ids.actors.hero);
     await expect(dialog).toBeVisible();
     await expect(dialog).not.toContainText("No ranks in Corruption");
     await player.screenshot({ path: "aia-tmp/shots/options/own-sorcery.png" });
@@ -177,7 +199,10 @@ test("optional rules, and the tally of a new hero", { tag: ["@core.11.12", "@cor
     await expect(await line(1, "investigative")).toContainText("3 / 8 Investigative");
     await player.screenshot({ path: "aia-tmp/shots/options/build.png" });
     // a ready-made hero has its own ranks, and one more for each player fewer than it is made for
-    await gm.evaluate(async ([id, rules]) => { await /** @type {any} */ (game).settings.set("sots-extras", "rules", { ...rules, readyPlayers: 4, buildPlayers: 2 }); await /** @type {any} */ (game).actors.get(id).setFlag("sots-extras", "sheet", { printed: 6 }); }, /** @type {const} */ ([ids.actors.hero, RULES]));
+    await gm.evaluate(async ([id, rules]) => {
+      await /** @type {any} */ (game).settings.set("sots-extras", "rules", { ...rules, readyPlayers: 4, buildPlayers: 2 });
+      await /** @type {any} */ (game).actors.get(id).setFlag("sots-extras", "sheet", { printed: 6 });
+    }, /** @type {const} */ ([ids.actors.hero, RULES]));
     await expect(await line(1, "investigative")).toContainText("3 / 8 Investigative");
     await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).setFlag("sots-extras", "sheet", { printed: 5 }), ids.actors.hero);
     await expect(await line(1, "investigative")).toContainText("3 / 7 Investigative");

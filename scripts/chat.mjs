@@ -26,7 +26,13 @@ const safely = (/** @type {() => unknown} */ run) => {
  * @param {Draw} draw
  */
 export function onCard(draw) {
-  if (!draws.length) Hooks.on("renderChatMessageHTML", (/** @type {any} */ message, /** @type {HTMLElement} */ html) => draws.forEach((one) => safely(() => one(message, html))));
+  if (!draws.length) {
+    Hooks.on("renderChatMessageHTML", (/** @type {any} */ message, /** @type {HTMLElement} */ html) => {
+      draws.forEach((one) => {
+        safely(() => one(message, html));
+      });
+    });
+  }
   draws.push(draw);
 }
 
@@ -43,7 +49,11 @@ export const messageOf = (element) => game.messages?.get(String(element?.closest
  * @param {Press} press
  */
 export function onPress(selector, press) {
-  if (!presses.length) Hooks.once("ready", () => document.body.addEventListener("click", pressed));
+  if (!presses.length) {
+    Hooks.once("ready", () => {
+      document.body.addEventListener("click", pressed);
+    });
+  }
   presses.push([selector, press]);
 }
 

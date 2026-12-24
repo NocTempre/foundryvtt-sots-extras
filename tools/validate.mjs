@@ -36,13 +36,13 @@ function existsExact(/** @type {string} */ p) {
   return true;
 }
 
-const BOM = new RegExp(`^${String.fromCharCode(0xfeff)}`);
+const BOM = new RegExp(`^${String.fromCharCode(0xFE_FF)}`, "u");
 
 function readJson(/** @type {string} */ file) {
   try {
     return JSON.parse(fs.readFileSync(file, "utf8").replace(BOM, ""));
-  } catch (e) {
-    findings.push(`${rel(file)}: does not parse: ${/** @type {Error} */ (e).message}`);
+  } catch (error) {
+    findings.push(`${rel(file)}: does not parse: ${/** @type {Error} */ (error).message}`);
     return null;
   }
 }
@@ -57,7 +57,7 @@ if (!String(manifest.download).endsWith(`/releases/download/v${manifest.version}
 
 // JSON
 const runtimeFiles = RUNTIME.flatMap((d) => walk(path.join(ROOT, d)));
-for (const f of runtimeFiles.filter((f) => f.endsWith(".json"))) readJson(f);
+for (const f of runtimeFiles.filter((file) => file.endsWith(".json"))) readJson(f);
 
 // Lang
 const langFiles = walk(path.join(ROOT, "lang")).filter((f) => f.endsWith(".json"));
@@ -79,7 +79,7 @@ const flatten = (/** @type {any} */ obj, /** @type {string} */ prefix, /** @type
 const keysOf = (/** @type {any} */ o) => (o && typeof o === "object" ? Object.values(o).reduce((n, v) => n + 1 + keysOf(v), 0) : 0);
 for (const f of langFiles) {
   // a key written twice in one object: the second silently replaces the first
-  const written = [...fs.readFileSync(f, "utf8").matchAll(/"(?:[^"\\]|\\.)*"(\s*:)?/g)].filter((m) => m[1]).length;
+  const written = [...fs.readFileSync(f, "utf8").matchAll(/"(?:[^"\\]|\\.)*"(\s*:)?/gu)].filter((m) => m[1]).length;
   if (written !== keysOf(JSON.parse(fs.readFileSync(f, "utf8").replace(BOM, "")))) findings.push(`${rel(f)}: a key stands twice in one object`);
 }
 for (const f of langFiles) {
@@ -89,8 +89,8 @@ for (const f of langFiles) {
 for (const key of leaves.keys()) {
   if ([...leaves.keys()].some((k) => k.startsWith(`${key}.`))) findings.push(`lang: ${key} is both a leaf and a prefix`);
 }
-const keyPattern = new RegExp(`["'\`](${KEY_PREFIX}\\.[A-Za-z0-9_.-]+)["'\`]`, "g");
-for (const f of runtimeFiles.filter((f) => /\.(mjs|hbs|html)$/.test(f))) {
+const keyPattern = new RegExp(`["'\`](${KEY_PREFIX}\\.[A-Za-z0-9_.-]+)["'\`]`, "gu");
+for (const f of runtimeFiles.filter((file) => /\.(?:mjs|hbs|html)$/u.test(file))) {
   for (const m of fs.readFileSync(f, "utf8").matchAll(keyPattern)) {
     if (!leaves.has(m[1]) && !m[1].endsWith(".")) findings.push(`${rel(f)}: names lang key ${m[1]}, which no lang file defines`);
   }
@@ -98,8 +98,8 @@ for (const f of runtimeFiles.filter((f) => /\.(mjs|hbs|html)$/.test(f))) {
 
 // CSS scope
 const VALUES = "styles/values.css";
-for (const f of runtimeFiles.filter((f) => f.endsWith(".css"))) {
-  const css = fs.readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+for (const f of runtimeFiles.filter((file) => file.endsWith(".css"))) {
+  const css = fs.readFileSync(f, "utf8").replaceAll(/\/\*[\s\S]*?\*\//gu, "");
   let depth = 0;
   let buf = "";
   for (const ch of css) {
@@ -119,7 +119,7 @@ for (const f of runtimeFiles.filter((f) => f.endsWith(".css"))) {
   }
 }
 
-for (const [, name] of fs.readFileSync(path.join(ROOT, VALUES), "utf8").matchAll(/^\s*([\w-]+):/gm)) if (!name.startsWith("--sots-extras-")) findings.push(`${VALUES}: ${name} is no value of the module's own`);
+for (const [, name] of fs.readFileSync(path.join(ROOT, VALUES), "utf8").matchAll(/^\s*([\w-]+):/gmu)) if (!name.startsWith("--sots-extras-")) findings.push(`${VALUES}: ${name} is no value of the module's own`);
 
 if (findings.length) {
   for (const line of findings) console.error(line);

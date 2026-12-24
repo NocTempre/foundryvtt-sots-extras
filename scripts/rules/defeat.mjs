@@ -159,10 +159,17 @@ function onClick(button, message) {
   if (!actor) return;
   if ("sotsStable" in button.dataset) {
     const item = myHero()?.items?.find((/** @type {any} */ i) => i.type === "generalAbility" && roleOf(i, MODULE_ID).heals === "health");
-    if (!item) return void ui.notifications?.warn(t("NoHealer"), { console: false });
-    return void followTest(item, int(rulesValues().stabilizeTest), { kind: "stable", actor: actor.uuid });
+    if (!item) {
+      void ui.notifications?.warn(t("NoHealer"), { console: false });
+      return;
+    }
+    void followTest(item, int(rulesValues().stabilizeTest), { kind: "stable", actor: actor.uuid });
+    return;
   }
-  if ("sotsBleed" in button.dataset) return void (game.user?.isGM && bleed(actor, amountOf(button, int(rulesValues().bleedLoss))));
+  if ("sotsBleed" in button.dataset) {
+    if (game.user?.isGM) void bleed(actor, amountOf(button, int(rulesValues().bleedLoss)));
+    return;
+  }
   if (!actor.isOwner) return;
   button.disabled = true;
   void relay("broken", { message: message.id, broken: button.dataset.sotsBroken === "yes" });
@@ -176,7 +183,10 @@ function onClick(button, message) {
  */
 async function bleed(actor, n) {
   const item = actor.items.find((/** @type {any} */ i) => i.system?.linkToResource && i.system?.resourceId === "health");
-  if (!actor.statuses.has(BLEEDS) || !item) return void ui.notifications?.info(t("NotBleeding", { name: actor.name }));
+  if (!actor.statuses.has(BLEEDS) || !item) {
+    void ui.notifications?.info(t("NotBleeding", { name: actor.name }));
+    return;
+  }
   const changes = await changeOn(item, { "system.pool": int(item.system.pool) - n });
   await tell(actor, `<p>${esc(t("Bled", { name: actor.name, n }))}</p>`, { changes });
 }
@@ -200,7 +210,9 @@ function liven(message, html) {
   const blank = document.createElement("input");
   Object.assign(blank, { type: "text", placeholder: t("Why"), ariaLabel: t("Why") });
   blank.dataset.sotsWhy = "";
-  blank.addEventListener("change", () => blank.value.trim() && void relay("why", { message: message.id, text: blank.value.trim() }));
+  blank.addEventListener("change", () => {
+    if (blank.value.trim()) void relay("why", { message: message.id, text: blank.value.trim() });
+  });
   html.querySelector(".sots-band-card")?.append(blank);
 }
 
@@ -233,11 +245,21 @@ export const backUp = (/** @type {any} */ actor, /** @type {Track} */ track) => 
 
 export function registerDefeat() {
   onFollowed("stable", ({ actor }, { passed, message }) => (passed ? relay("stable", { actor, test: message.id }) : null));
-  Hooks.on("updateActor", (/** @type {any} */ actor, /** @type {any} */ changes) => void ((changes.system?.resources ?? changes.flags?.[MODULE_ID]?.foe?.ends) && judge(actor)));
+  Hooks.on("updateActor", (/** @type {any} */ actor, /** @type {any} */ changes) => {
+    if (changes.system?.resources ?? changes.flags?.[MODULE_ID]?.foe?.ends) judge(actor);
+  });
   // a token's own actor keeps its changes on the token
-  Hooks.on(/** @type {any} */ ("updateActorDelta"), (/** @type {any} */ delta, /** @type {any} */ changes) => void ((changes.system?.resources ?? changes.flags?.[MODULE_ID]?.foe?.ends) && judge(delta.syntheticActor)));
+  Hooks.on(/** @type {any} */ ("updateActorDelta"), (/** @type {any} */ delta, /** @type {any} */ changes) => {
+    if (changes.system?.resources ?? changes.flags?.[MODULE_ID]?.foe?.ends) judge(delta.syntheticActor);
+  });
   // whether it lingers may change with its tracks as they are, by an effect or by a special of its own
-  for (const on of ["ActiveEffect", "Item"]) for (const hook of ["create", "update", "delete"]) Hooks.on(/** @type {any} */ (`${hook}${on}`), (/** @type {any} */ doc) => void (doc.parent && judge(doc.parent)));
+  for (const on of ["ActiveEffect", "Item"]) {
+    for (const hook of ["create", "update", "delete"]) {
+      Hooks.on(/** @type {any} */ (`${hook}${on}`), (/** @type {any} */ doc) => {
+        if (doc.parent) judge(doc.parent);
+      });
+    }
+  }
   onCard(liven);
   onPress("[data-sots-stable], [data-sots-bleed], [data-sots-broken]", onClick);
   onRelay("out", async (/** @type {any} */ data, /** @type {string} */ userId) => {
@@ -273,5 +295,7 @@ export function registerDefeat() {
     if (user && text && flag.why && actor?.testUserPermission(user, "OWNER")) await message.setFlag(MODULE_ID, "told", { text });
   });
   // a foe marked by hand gives its tokens too (refresh.mjs); one its own client marks is the same update
-  Hooks.on("createCombatant", (/** @type {any} */ c) => void (c.actor && judge(c.actor)));
+  Hooks.on("createCombatant", (/** @type {any} */ c) => {
+    if (c.actor) judge(c.actor);
+  });
 }

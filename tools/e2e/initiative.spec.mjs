@@ -22,7 +22,11 @@ test("the player whose hero has the turn passes it to another", { tag: ["@core.6
       // ranks to attack with: without any, the GM alone gives a hero the turn while the world has that rule (unrated.spec.mjs)
       for (const x of [a, b]) {
         // a hero's own items arrive after it does
-        for (let i = 0; i < 100 && !x.items.getName("Warfare"); i++) await new Promise((r) => setTimeout(r, 100));
+        for (let i = 0; i < 100 && !x.items.getName("Warfare"); i++) {
+          await new Promise((r) => {
+            setTimeout(r, 100);
+          });
+        }
         await x.items.getName("Warfare").update({ "system.rating": 1 });
       }
       const c = await /** @type {any} */ (globalThis).CONFIG.Combat.documentClass.create({ active: true });
@@ -33,12 +37,13 @@ test("the player whose hero has the turn passes it to another", { tag: ["@core.6
     expect(await gm.evaluate((id) => /** @type {any} */ (game).combats.get(id).type, combat)).toBe("turnPassing");
     const row = (/** @type {import("@playwright/test").Page} */ page, /** @type {string} */ name) => page.locator("#combat li.combatant", { hasText: name }).locator("button[title=Turn]");
     const onTurn = () => gm.evaluate((id) => /** @type {any} */ (game).combats.get(id).combatant?.name ?? null, combat);
-    for (const page of [gm, player])
+    for (const page of [gm, player]) {
       await page.evaluate(() => {
         const bar = /** @type {any} */ (globalThis).ui.sidebar;
         bar.changeTab("combat", "primary");
         bar.toggleExpanded(true);
       });
+    }
     // pass cards earlier specs' fights left in the log
     const earlier = await player.locator("#chat .chat-message", { has: player.locator(".sots-pass-card") }).count();
     // the GM gives the player's hero the first turn; the player passes it on
@@ -74,7 +79,9 @@ test("the player whose hero has the turn passes it to another", { tag: ["@core.6
       const g = /** @type {any} */ (game);
       if (id) await g.combats.get(id)?.delete();
       // a card deleted while another seat still slides it in breaks core's notification
-      await new Promise((r) => setTimeout(r, 600));
+      await new Promise((r) => {
+        setTimeout(r, 600);
+      });
       for (const m of g.messages.filter((/** @type {any} */ x) => x.getFlag("sots-extras", "pass")?.combat === id)) await m.delete();
       for (const a of g.actors.filter((/** @type {any} */ x) => [one, two].includes(x.name))) await a.delete();
     }, /** @type {const} */ ([ONE, TWO, combat]));

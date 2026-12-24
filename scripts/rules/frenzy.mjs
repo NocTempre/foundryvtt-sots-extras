@@ -121,18 +121,23 @@ export const reaches = (actor, place, loss) => say(actor, t("Place", { name: act
  * @param {boolean} held whether the hero stayed, or got back, their own master
  */
 async function settle(actor, asks, held) {
-  if (asks.what === "calm" && !held) return goBerserk(actor);
+  if (asks.what === "calm" && !held) {
+    await goBerserk(actor);
+    return;
+  }
   if (asks.what === "leave" && held) {
     await swap(actor, ["berserk"]);
-    return say(actor, t("Calm", { name: actor.name }));
+    await say(actor, t("Calm", { name: actor.name }));
+    return;
   }
   if (asks.what === "possess" && !held) {
     await put(actor, "possessed", { item: asks.item, difficulty: asks.n });
-    return say(actor, t("Possessed", { name: actor.name, item: asks.item }));
+    await say(actor, t("Possessed", { name: actor.name, item: asks.item }));
+    return;
   }
   if (asks.what === "free" && held) {
     await swap(actor, ["possessed"]);
-    return say(actor, t("Free", { name: actor.name, item: asks.item }));
+    await say(actor, t("Free", { name: actor.name, item: asks.item }));
   }
 }
 
@@ -161,13 +166,15 @@ async function onClick(button, message) {
   const asks = message?.getFlag(MODULE_ID, FLAG);
   const actor = /** @type {any} */ (asks ? foundry.utils.fromUuidSync(asks.actor) : null);
   if (!actor?.isOwner || asks.done) return;
-  if (button.dataset.sotsFrenzy === "test") return followTest(moraleOf(actor), asks.n, { kind: "frenzy", card: message.id });
+  if (button.dataset.sotsFrenzy === "test") {
+    await followTest(moraleOf(actor), asks.n, { kind: "frenzy", card: message.id });
+    return;
+  }
   await close(message);
   if (button.dataset.sotsFrenzy === "take") {
     const changes = await loseMorale(actor, int(asks.loss));
     await tell(actor, `<p>${esc(t("Took", { name: actor.name, n: int(asks.loss) }))}</p>`, { changes });
-  }
-  else await settle(actor, asks, false);
+  } else await settle(actor, asks, false);
 }
 
 export function registerFrenzy() {

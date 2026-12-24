@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { formulaOf, hurtFor, hurtIn } from "../scripts/rules/corruption-math.mjs";
 
-test("a cell is dice, a number, or nothing", () => {
+void test("a cell is dice, a number, or nothing", () => {
   assert.deepEqual(hurtIn("+2 dice +7 damage"), { dice: 2, flat: 7 });
   assert.deepEqual(hurtIn("1 die – 1"), { dice: 1, flat: -1 });
   assert.deepEqual(hurtIn("3d6+2"), { dice: 3, flat: 2 });
@@ -11,7 +11,7 @@ test("a cell is dice, a number, or nothing", () => {
   assert.deepEqual([{ dice: 2, flat: 7 }, { dice: 1, flat: -1 }, { dice: 0, flat: 5 }].map(formulaOf), ["2d6 + 7", "1d6 - 1", "5"]);
 });
 
-test("the row for the points counts, its last past the end, and a die a point without one", () => {
+void test("the row for the points counts, its last past the end, and a die a point without one", () => {
   const rows = [{ spend: 1, single: "1 die +7", point: "5", close: "-" }, { spend: 2, single: "2 dice +7", point: "1 die", close: "4" }];
   assert.deepEqual(hurtFor(rows, 2, 2, 0), { dice: 2, flat: 7 });
   assert.deepEqual(hurtFor(rows, 2, 9, 2), { dice: 0, flat: 4 });

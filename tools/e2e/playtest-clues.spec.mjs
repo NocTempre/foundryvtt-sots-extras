@@ -22,14 +22,21 @@ const SCENES = [{ n: 1, title: "Made-up quay", clues: [
 ] }, { n: 2, title: "Made-up attic", clues: [clue("later", { general: true })] }];
 
 test("free leads are given, a look finds what it reaches, and the GM's list mends the rest", async ({ gm, player }) => {
-  const was = await gm.evaluate(() => { const g = /** @type {any} */ (game); return { stage: g.settings.get("sots-extras", "stage"), active: g.scenes.active?.id }; });
+  const was = await gm.evaluate(() => {
+    const g = /** @type {any} */ (game);
+    return { stage: g.settings.get("sots-extras", "stage"), active: g.scenes.active?.id };
+  });
   const playerId = await player.evaluate(() => /** @type {any} */ (game).user.id);
   try {
     await clearMade(gm, NAME, HERO);
     const made = await makeAdventure(gm, NAME, SCENES);
     await gm.evaluate(async ([name, id]) => {
       const pc = await /** @type {any} */ (foundry).documents.Actor.create({ name, type: "pc", ownership: { default: 0, [id]: 3 } });
-      for (let i = 0; i < 100 && pc.items.size < 35; i++) await new Promise((r) => setTimeout(r, 100));
+      for (let i = 0; i < 100 && pc.items.size < 35; i++) {
+        await new Promise((r) => {
+          setTimeout(r, 100);
+        });
+      }
       await pc.items.find((/** @type {any} */ i) => i.name === "Charm").update({ "system.rating": 2, "system.pool": 2 });
       await /** @type {any} */ (game).users.get(id).update({ character: pc.id });
     }, /** @type {const} */ ([HERO, playerId]));
@@ -39,12 +46,18 @@ test("free leads are given, a look finds what it reaches, and the GM's list mend
     await gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).activate(), made.scenes[0]);
     await expect.poll(async () => (await said("Made-up open")).length).toBe(1);
     const leads = player.locator(".sots-dashboard [data-pane=clues]");
-    await player.evaluate(async () => { const s = /** @type {any} */ (foundry).applications.instances.get("sots-extras-dashboard"); if (s.pane !== "clues") await s.togglePane("clues"); });
+    await player.evaluate(async () => {
+      const s = /** @type {any} */ (foundry).applications.instances.get("sots-extras-dashboard");
+      if (s.pane !== "clues") await s.togglePane("clues");
+    });
     await expect(leads.locator(".sots-screen-leads")).toContainText("Made-up open.");
     await expect(leads).not.toContainText("Made-up hidden");
     // what finds a clue is shown to the players once the GM says so
     await expect(leads.locator("button[data-action=lookWith][data-key=charm]")).toHaveCount(0);
-    await gm.evaluate(async () => { const s = /** @type {any} */ (foundry).applications.instances.get("sots-extras-dashboard"); if (s.pane !== "clues") await s.togglePane("clues"); });
+    await gm.evaluate(async () => {
+      const s = /** @type {any} */ (foundry).applications.instances.get("sots-extras-dashboard");
+      if (s.pane !== "clues") await s.togglePane("clues");
+    });
     await gm.locator(".sots-dashboard [data-action=hints]").click();
     await player.screenshot({ path: "aia-tmp/shots/clues-player-before.png" });
 
@@ -59,19 +72,25 @@ test("free leads are given, a look finds what it reaches, and the GM's list mend
     await player.screenshot({ path: "aia-tmp/shots/clues-player-after.png" });
     // the GM's words reach neither chat, nor the leads, nor what the player's seat holds of the clue
     expect(await said("SECRET")).toEqual([]);
-    expect(await player.evaluate(() => { const g = /** @type {any} */ (game); return JSON.stringify([g.settings.get("sots-extras", "stage"), g.journal.contents.filter((/** @type {any} */ j) => j.visible), g.user.character]); })).not.toContain("SECRET");
+    expect(await player.evaluate(() => {
+      const g = /** @type {any} */ (game);
+      return JSON.stringify([g.settings.get("sots-extras", "stage"), g.journal.contents.filter((/** @type {any} */ j) => j.visible), g.user.character]);
+    })).not.toContain("SECRET");
     // looking again with nothing left to give says so to the GM only
     await expect(leads.locator("select[name=look]")).toBeVisible();
 
     // a lead the GM takes back stays back
     const pane = gm.locator(".sots-dashboard [data-pane=clues]");
-    await gm.evaluate(async () => { const s = /** @type {any} */ (foundry).applications.instances.get("sots-extras-dashboard"); if (s.pane !== "clues") await s.togglePane("clues"); });
+    await gm.evaluate(async () => {
+      const s = /** @type {any} */ (foundry).applications.instances.get("sots-extras-dashboard");
+      if (s.pane !== "clues") await s.togglePane("clues");
+    });
     await pane.locator("li[data-clue=open] [data-state=none]").click();
     await expect(leads.locator(".sots-screen-leads")).not.toContainText("Made-up open.");
     await gm.waitForTimeout(1500);
     await expect(leads.locator(".sots-screen-leads")).not.toContainText("Made-up open.");
     // the clue that follows one the adventure lacks shows, not dimmed
-    await expect(pane.locator("li[data-clue=stray]")).not.toHaveClass(/is-gated/);
+    await expect(pane.locator("li[data-clue=stray]")).not.toHaveClass(/is-gated/u);
 
     // the manager lists the scene's clues as rows, saying what each lacks
     await pane.locator("[data-action=manage]").click();
@@ -102,7 +121,11 @@ test("free leads are given, a look finds what it reaches, and the GM's list mend
     await expect(line("strict")).toContainText("Waits:");
     // a long clue is cut in two at the cursor, the second straight after the first
     await line("hidden").locator("[data-cell=learn]").click();
-    await line("hidden").locator("textarea[name='system.text']").evaluate((el) => { const box = /** @type {HTMLTextAreaElement} */ (el); box.focus(); box.setSelectionRange(7, 7); });
+    await line("hidden").locator("textarea[name='system.text']").evaluate((el) => {
+      const box = /** @type {HTMLTextAreaElement} */ (el);
+      box.focus();
+      box.setSelectionRange(7, 7);
+    });
     await line("hidden").locator("[data-action=split]").click();
     await expect(manager.locator("tr[data-clue]")).toHaveCount(7);
     await expect(line("hidden").locator("[data-cell=learn]")).toContainText("Made-up");
@@ -143,6 +166,10 @@ test("free leads are given, a look finds what it reaches, and the GM's list mend
   } finally {
     await gm.evaluate((id) => /** @type {any} */ (game).users.get(id).update({ character: null }), playerId);
     await clearMade(gm, NAME, HERO);
-    await gm.evaluate(async (w) => { const g = /** @type {any} */ (game); await g.scenes.get(w.active)?.activate(); await g.settings.set("sots-extras", "stage", w.stage); }, was);
+    await gm.evaluate(async (w) => {
+      const g = /** @type {any} */ (game);
+      await g.scenes.get(w.active)?.activate();
+      await g.settings.set("sots-extras", "stage", w.stage);
+    }, was);
   }
 });

@@ -27,7 +27,12 @@ const SHOTS = "aia-tmp/shots/adventure";
 async function opening(gm, player) {
   // the GM activates it, as at the start of a session: both seats see the cover behind it
   await gm.evaluate(() => /** @type {any} */ (game).scenes.find((/** @type {any} */ s) => s.getFlag("sots-extras", "adventure")?.book === "lf" && s.getFlag("sots-extras", "adventure")?.n === 0).activate());
-  for (const page of [gm, player]) await expect.poll(() => page.evaluate(() => { const c = /** @type {any} */ (globalThis).canvas; return c?.ready && !c.loading ? String(c.level?.background?.src ?? "") : ""; }), { timeout: 30_000 }).toMatch(/lf-art1\.webp/);
+  for (const page of [gm, player]) {
+    await expect.poll(() => page.evaluate(() => {
+      const c = /** @type {any} */ (globalThis).canvas;
+      return c?.ready && !c.loading ? String(c.level?.background?.src ?? "") : "";
+    }), { timeout: 30_000 }).toMatch(/lf-art1\.webp/u);
+  }
   // the table answers the book's questions before the first scene: the GM writes the answer, every seat reads it
   const card = gm.locator("#sots-extras-dashboard .sots-screen-opening");
   await expect(card.locator(".sots-screen-questions li")).toHaveCount(8);
@@ -35,7 +40,7 @@ async function opening(gm, player) {
   await card.locator("[data-question='0'] textarea[data-opening=answer]").blur();
   const seen = player.locator("#sots-extras-dashboard .sots-screen-opening");
   await expect(seen.locator("[data-question='0'] .sots-screen-answer")).toHaveText("Late autumn, the canals half frozen");
-  await expect(seen.locator("[data-question='1'] .sots-screen-answer")).toHaveClass(/is-open/);
+  await expect(seen.locator("[data-question='1'] .sots-screen-answer")).toHaveClass(/is-open/u);
   await expect(seen.locator("textarea, input")).toHaveCount(0);
   // the heroes line up along its foot, as portraits
   await expect(player.locator("#sots-extras-dashboard .sots-screen-foot.is-opening .sots-screen-tile.is-hero").first()).toBeVisible();
@@ -93,7 +98,7 @@ test("Losing Face plays from its first scene to its last", { tag: ["@lf.10.1", "
     const end = await gm.evaluate((id) => {
       const g = /** @type {any} */ (game);
       const progress = /** @type {any} */ (Object.values(g.settings.get("sots-extras", "dashboard")).find((/** @type {any} */ x) => x?.visited));
-      return { visited: [...progress.visited].sort(), clues: Object.keys(progress.found).length, free: g.items.filter((/** @type {any} */ x) => x.type === "sots-extras.clue" && x.system.general && (x.system.key || x.id) in progress.found).length, own: g.actors.get(id).items.filter((/** @type {any} */ x) => x.type === "sots-extras.clue").length };
+      return { visited: [...progress.visited].sort((x, y) => (x < y ? -1 : Number(x > y))), clues: Object.keys(progress.found).length, free: g.items.filter((/** @type {any} */ x) => x.type === "sots-extras.clue" && x.system.general && (x.system.key || x.id) in progress.found).length, own: g.actors.get(id).items.filter((/** @type {any} */ x) => x.type === "sots-extras.clue").length };
     }, hero.id);
     expect(end).toEqual({ visited: scenes.map((s) => s.n), clues: played.clues, free: end.free, own: played.clues - end.free });
     expect(end.free).toBeGreaterThan(0);
@@ -114,7 +119,9 @@ test("Losing Face plays from its first scene to its last", { tag: ["@lf.10.1", "
       for (const c of [...g.combats]) if (!before.combats.includes(c.id)) await c.delete();
       if (before.scene) await g.scenes.get(before.scene)?.activate();
       // a card deleted while another seat still slides it in breaks core's notification
-      await new Promise((r) => setTimeout(r, 600));
+      await new Promise((r) => {
+        setTimeout(r, 600);
+      });
       for (const m of g.messages.filter((/** @type {any} */ x) => !before.messages.includes(x.id))) await m.delete();
       for (const [k, v] of Object.entries(before.kept)) await g.settings.set("sots-extras", k, v);
     }, /** @type {const} */ ([was, playerId]));

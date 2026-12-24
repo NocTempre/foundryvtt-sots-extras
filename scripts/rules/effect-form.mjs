@@ -120,10 +120,13 @@ export async function addEffect(actor, pick) {
     const got = /** @type {any} */ (await foundry.applications.api.DialogV2.input(/** @type {any} */ ({ classes: ["sots-extras", "sots-roll-dialog", "sots-board"], window: { title: ready.name }, content: head(ready.name, actor) + field, ok: { label: t("Effects.Form.Put") } })));
     ready = got ? forOne(ready, actor, got) : null;
   } else if (ready?.stat === "bond") {
-    const heroes = partyHeroes();
-    if (!heroes.length) return void ui.notifications?.info(t("Grants.NoParty"));
-    const got = /** @type {any} */ (await foundry.applications.api.DialogV2.input(/** @type {any} */ ({ classes: ["sots-extras", "sots-roll-dialog", "sots-board"], window: { title: ready.name }, content: head(ready.name, actor) + row("Bond.Hero", `<select name="hero">${heroes.map((/** @type {any} */ h) => `<option value="${esc(h.uuid)}">${esc(h.name)}</option>`).join("")}</select>`), ok: { label: t("Effects.Form.Put") } })));
-    const hero = heroes.find((/** @type {any} */ h) => h.uuid === got?.hero);
+    const here = partyHeroes();
+    if (!here.length) {
+      void ui.notifications?.info(t("Grants.NoParty"));
+      return;
+    }
+    const got = /** @type {any} */ (await foundry.applications.api.DialogV2.input(/** @type {any} */ ({ classes: ["sots-extras", "sots-roll-dialog", "sots-board"], window: { title: ready.name }, content: head(ready.name, actor) + row("Bond.Hero", `<select name="hero">${here.map((/** @type {any} */ h) => `<option value="${esc(h.uuid)}">${esc(h.name)}</option>`).join("")}</select>`), ok: { label: t("Effects.Form.Put") } })));
+    const hero = here.find((/** @type {any} */ h) => h.uuid === got?.hero);
     if (hero) await putOn(actor, bondedTo(ready, hero), { from: String(hero.uuid) });
     return;
   }

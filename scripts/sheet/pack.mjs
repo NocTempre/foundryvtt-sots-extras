@@ -15,12 +15,14 @@ const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789
  * @returns {string}
  */
 export function stableId(key) {
-  let h = 0x811c9dc5;
+  let h = 0x81_1C_9D_C5;
   let id = "";
-  for (let i = 0; id.length < 16; i++) {
+  let i = 0;
+  while (id.length < 16) {
     h ^= key.charCodeAt(i % key.length) + i;
-    h = Math.imul(h, 0x01000193) >>> 0;
+    h = Math.imul(h, 0x01_00_01_93) >>> 0;
     id += ALPHABET[h % ALPHABET.length];
+    i++;
   }
   return id;
 }

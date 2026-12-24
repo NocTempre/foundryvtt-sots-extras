@@ -4,6 +4,7 @@
  * name, and its sections list the keys of the clues found in it. Pure, so
  * the unit tests check it without Foundry.
  */
+import { textOf } from "../text.mjs";
 
 /**
  * Scene numbers as stored: whole numbers above zero, each once, in the order
@@ -13,7 +14,7 @@
  * @returns {number[]}
  */
 export function links(v) {
-  const list = Array.isArray(v) ? v : typeof v === "string" ? v.split(/[^0-9]+/) : v == null ? [] : [v];
+  const list = Array.isArray(v) ? v : typeof v === "string" ? v.split(/[^0-9]+/u) : v == null ? [] : [v];
   return [...new Set(list.map(Number).filter((n) => Number.isInteger(n) && n > 0))];
 }
 
@@ -21,7 +22,7 @@ export function links(v) {
  * A scene type as stored: the name, trimmed and single-spaced.
  * @param {unknown} v
  */
-export const kindOf = (v) => String(v ?? "").replace(/\s+/g, " ").trim();
+export const kindOf = (v) => textOf(v).replaceAll(/\s+/gu, " ").trim();
 
 /**
  * An update to a scene's flag, made data: links become lists of numbers and
@@ -35,7 +36,7 @@ export const kindOf = (v) => String(v ?? "").replace(/\s+/g, " ").trim();
  */
 export function tidy(flag, before = {}) {
   const nested = /** @type {Record<string, unknown>|undefined} */ (flag.adventure && typeof flag.adventure === "object" ? flag.adventure : undefined);
-  const same = (/** @type {number[]} */ a, /** @type {unknown} */ b) => String([...a].sort()) === String(links(b).sort());
+  const same = (/** @type {number[]} */ a, /** @type {unknown} */ b) => String([...a].sort((x, y) => (x < y ? -1 : Number(x > y)))) === String(links(b).sort((x, y) => (x < y ? -1 : Number(x > y))));
   let changed = false;
   for (const k of /** @type {const} */ (["outs", "ins"])) {
     if (nested && k in nested) {
@@ -79,10 +80,10 @@ export function mergeBeats(sent, before) {
   });
   if (!out.length) return out;
   before.forEach((b, i) => {
-    if (out.some((s) => s.id === b.id)) return;
+    if (!out.length || out.some((s) => s.id === b.id)) return;
     // the nearest beat before it that the GM kept
     const kept = before.slice(0, i).reverse().map((x) => out.find((s) => s.id === x.id)).find(Boolean) ?? out[0];
-    for (const k of b.clues) if (!out.some((s) => s.clues.includes(k))) kept.clues.push(k);
+    for (const k of b.clues) if (out.every((s) => !s.clues.includes(k))) kept.clues.push(k);
   });
   return out;
 }

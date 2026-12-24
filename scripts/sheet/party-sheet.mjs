@@ -128,7 +128,7 @@ export class PartySheet extends KeepsTyping(HandlebarsApplicationMixin(ActorShee
     const heroes = this.#heroes;
     const tracks = new Set(TRACKS.map((x) => x.key));
     const seen = new Set();
-    const items = heroes.map((h) => /** @type {any[]} */ (h.items.contents).filter((i) => /Ability$/.test(i.type) && !i.system.linkToResource && !temporaryOf(i)));
+    const items = heroes.map((h) => /** @type {any[]} */ (h.items.contents).filter((i) => i.type.endsWith("Ability") && !i.system.linkToResource && !temporaryOf(i)));
     /** One ability's row: the table's by its key, a hero's own by its name. */
     const line = (/** @type {string} */ name, /** @type {boolean} */ investigative, /** @type {(item: any) => boolean} */ is) => {
       const cells = items.map((list, n) => {
@@ -137,7 +137,7 @@ export class PartySheet extends KeepsTyping(HandlebarsApplicationMixin(ActorShee
         const [rating, pool] = [whole(item?.system.rating), whole(item?.system.pool)];
         return { hero: heroes[n].id, item: item?.id, name: item?.name, by: heroes[n].name, rating, pool, pips: pipsHtml({ rating, pool, label: name }) };
       });
-      return { name, cells, none: investigative && !cells.some((c) => c.rating) };
+      return { name, cells, none: investigative && cells.every((c) => !c.rating) };
     };
     const groups = [...abilityGroups("investigative"), ...abilityGroups("general")].map((g) => {
       const investigative = g.kind === "investigative";
@@ -223,15 +223,27 @@ export class PartySheet extends KeepsTyping(HandlebarsApplicationMixin(ActorShee
     await super._onFirstRender(context, options);
     this.element.addEventListener("change", (event) => {
       const input = /** @type {HTMLInputElement} */ (event.target);
-      if (input.dataset.addFaction) return void addFaction(input);
-      if (input.dataset.hall === "here") return void (this.isEditable && setHere(this.document, input.value, input.checked));
-      if (input.dataset.hall === "name") return void (this.#shapes && input.value.trim() && askSanctum(this.document, "set", { set: { name: input.value } }));
+      if (input.dataset.addFaction) {
+        void addFaction(input);
+        return;
+      }
+      if (input.dataset.hall === "here") {
+        if (this.isEditable) void setHere(this.document, input.value, input.checked);
+        return;
+      }
+      if (input.dataset.hall === "name") {
+        if (this.#shapes && input.value.trim()) void askSanctum(this.document, "set", { set: { name: input.value } });
+        return;
+      }
       const id = input.closest("[data-temporary]")?.getAttribute("data-temporary");
       const field = input.dataset.field;
       if (!id || !field) return;
       // Custom waits for its name
       this.#custom = field === "group" && input.value === CUSTOM ? id : "";
-      if (this.#custom) return /** @type {HTMLElement|null} */ (input.parentElement?.querySelector(".sots-pick-own"))?.focus();
+      if (this.#custom) {
+        /** @type {HTMLElement|null} */ (input.parentElement?.querySelector(".sots-pick-own"))?.focus();
+        return;
+      }
       if (field !== "own") void this.#changeTemporary(id, { [field]: input.value });
       else if (input.value.trim()) void this.#changeTemporary(id, { group: input.value.trim() });
     });
@@ -247,7 +259,10 @@ export class PartySheet extends KeepsTyping(HandlebarsApplicationMixin(ActorShee
    */
   async _onDrop(event) {
     const data = /** @type {any} */ (foundry.applications.ux.TextEditor.implementation.getDragEventData(event));
-    if (data?.type !== FACTION_DRAG) return super._onDrop(event);
+    if (data?.type !== FACTION_DRAG) {
+      await super._onDrop(event);
+      return;
+    }
     const onto = /** @type {HTMLElement} */ (event.target)?.closest?.("[data-faction]")?.getAttribute("data-faction");
     if (onto && this.#shapes) await moveFaction(String(data.id), onto);
   }
@@ -278,7 +293,7 @@ export class PartySheet extends KeepsTyping(HandlebarsApplicationMixin(ActorShee
     if (!optionOn("sanctum")) this.element.querySelector(".sots-party-sanctum")?.remove();
     // Foundry redraws the windows a document lists as its own: the heroes list this one while they are in it
     const heroes = this.#heroes;
-    for (const h of this.#followed) if (!heroes.includes(h)) delete h.apps[this.id];
+    for (const h of this.#followed) if (!heroes.includes(h)) Reflect.deleteProperty(h.apps, this.id);
     for (const h of heroes) h.apps[this.id] = this;
     this.#followed = heroes;
     // whoever may only look at the party may still open what it shows, and spend their own hero's points
@@ -295,7 +310,7 @@ export class PartySheet extends KeepsTyping(HandlebarsApplicationMixin(ActorShee
   /** @override */
   _onClose(options) {
     super._onClose(options);
-    for (const h of this.#followed) delete h.apps[this.id];
+    for (const h of this.#followed) Reflect.deleteProperty(h.apps, this.id);
     this.#followed = [];
   }
 
@@ -339,9 +354,15 @@ export class PartySheet extends KeepsTyping(HandlebarsApplicationMixin(ActorShee
     event.preventDefault();
     const [party, back] = [this.document, event.button === 2];
     const { action, entry, place = "", guest = "" } = target.dataset;
-    if (action === "floorPlan") return floorPlan(party, back, this.#shapes);
+    if (action === "floorPlan") {
+      await floorPlan(party, back, this.#shapes);
+      return;
+    }
     if (!this.isEditable) return;
-    if (action === "stepSanctum") return void (await (entry ? askSanctum(party, "step", { entry, by: back ? 1 : -1 }) : stepPoints(party, back ? 1 : -1)));
+    if (action === "stepSanctum") {
+      await (entry ? askSanctum(party, "step", { entry, by: back ? 1 : -1 }) : stepPoints(party, back ? 1 : -1));
+      return;
+    }
     if (!this.#shapes) return;
     if (action === "claimSanctum") await claimSanctum(party, target);
     else if (action === "putPoints") await putPoints(party, this.#heroes);
@@ -413,7 +434,15 @@ export function registerPartySheet() {
     for (const app of foundry.applications.instances.values()) if (app instanceof PartySheet) void app.render();
   }, 50);
   onRules(redraw);
-  for (const hook of ["createSetting", "updateSetting"]) Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ setting) => void (setting.key === `${MODULE_ID}.${STAGE}` && redraw()));
-  for (const hook of ["createItem", "updateItem", "deleteItem"]) Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ item) => void (item.type === CLUE && redraw()));
+  for (const hook of ["createSetting", "updateSetting"]) {
+    Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ setting) => {
+      if (setting.key === `${MODULE_ID}.${STAGE}`) redraw();
+    });
+  }
+  for (const hook of ["createItem", "updateItem", "deleteItem"]) {
+    Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ item) => {
+      if (item.type === CLUE) redraw();
+    });
+  }
   for (const hook of ["createJournalEntry", "updateJournalEntry", "deleteJournalEntry", "createScene", "updateScene", "deleteScene"]) Hooks.on(/** @type {any} */ (hook), redraw);
 }

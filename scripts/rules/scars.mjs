@@ -38,7 +38,7 @@ export const scarOf = (/** @type {any} */ scene) => int(scene?.getFlag(MODULE_ID
  * The table's row for a stage, its last for a stage past it.
  * @param {number} n
  */
-const rowOf = (n) => /** @type {Record<string, any>|undefined} */ (stages().filter((r) => int(String(r.stage).match(/\d+/)?.[0]) <= n).at(-1));
+const rowOf = (n) => /** @type {Record<string, any>|undefined} */ (stages().findLast((r) => int((/\d+/u.exec(String(r.stage)))?.[0]) <= n));
 
 /**
  * A scene's scar as the GM's screen shows it; null while the stages are unset and the scene has none.
@@ -118,25 +118,31 @@ export async function enterScar(scene) {
   const all = people().filter((p) => !lacksTrack(p.actor, "morale")).map((p) => ({ ...p, was: Boolean(hurt[idOf(p)]) }));
   const some = all.some((p) => p.picked);
   const crowd = all.map((p) => ({ id: p.uuid, name: p.name, img: p.img, on: !p.was && (some ? p.picked : Boolean(p.hero)), note: p.was ? t("Already1") : "" }));
-  if (!asked && !crowd.some((p) => p.on)) return void ui.notifications?.info(t("AllHurt"), { console: false });
+  if (!asked && crowd.every((p) => !p.on)) {
+    void ui.notifications?.info(t("AllHurt"), { console: false });
+    return;
+  }
   const spotOf = (/** @type {Record<string, any>} */ got) => spots.find((x) => x.stage === Number(got.at)) ?? spots[0];
   const start = lossOf(spots[0].row, night);
   const got = /** @type {any} */ (await ask(
     t("Place", { n }),
-    head(scene, n) +
-      sumRow({
-        title: t("Morale"),
-        start: form(t("At"), `<select name="at">${spots.map((x) => `<option value="${x.stage}">${esc(x.name ? t("Spot", { n: x.stage, range: x.name }) : t("Place", { n: x.stage }))}</option>`).join("")}</select>`),
-        pieces: `<div class="form-group" data-dark><label>${esc(t("Dark"))}</label><input type="checkbox" name="dark" ${night ? "checked" : ""}></div>`,
-        final: form(t("Loses"), whole("loss", start)),
-      }) +
-      `${form(t("Grit"), `<input type="checkbox" name="grit" ${spots[0].row.grit ? "checked" : ""}>`)}<p class="hint sots-scar-does"></p>${whoField(t("Who"), crowd)}`,
+    `${head(scene, n)
+    + sumRow({
+      title: t("Morale"),
+      start: form(t("At"), `<select name="at">${spots.map((x) => `<option value="${x.stage}">${esc(x.name ? t("Spot", { n: x.stage, range: x.name }) : t("Place", { n: x.stage }))}</option>`).join("")}</select>`),
+      pieces: `<div class="form-group" data-dark><label>${esc(t("Dark"))}</label><input type="checkbox" name="dark" ${night ? "checked" : ""}></div>`,
+      final: form(t("Loses"), whole("loss", start)),
+    })
+    }${form(t("Grit"), `<input type="checkbox" name="grit" ${spots[0].row.grit ? "checked" : ""}>`)}<p class="hint sots-scar-does"></p>${whoField(t("Who"), crowd)}`,
     t("Go"),
     {},
     {
       board: asked,
       many: ["who"],
-      savers: (now) => { const { row } = spotOf(now); return saveRow(row, { [now.dark && int(row.dark) ? "dark" : "loss"]: int(now.loss) }); },
+      savers: (now) => {
+        const { row } = spotOf(now);
+        return saveRow(row, { [now.dark && int(row.dark) ? "dark" : "loss"]: int(now.loss) });
+      },
       follow: (f) => {
         const field = (/** @type {string} */ name) => /** @type {HTMLInputElement} */ (f.elements.namedItem(name));
         const look = (/** @type {Event} */ event) => {
@@ -156,7 +162,10 @@ export async function enterScar(scene) {
   ));
   if (!got) return;
   const spot = spotOf(got);
-  if (got.save) return save(null, saveRow(spot.row, { [got.dark && int(spot.row.dark) ? "dark" : "loss"]: int(got.loss) }));
+  if (got.save) {
+    await save(null, saveRow(spot.row, { [got.dark && int(spot.row.dark) ? "dark" : "loss"]: int(got.loss) }));
+    return;
+  }
   const loss = int(got.loss);
   const who = all.filter((p) => got.who.includes(p.uuid));
   if (!who.length || !loss) return;
@@ -199,7 +208,10 @@ export async function cleanseScar(scene) {
   const row = rowOf(n);
   if (!game.user?.isGM || !row) return;
   const open = openFor((x) => x.kind === "scar" && x.scene === scene.id && x.stage === n);
-  if (open && !asked) return void ui.notifications?.info(t("Open"), { console: false });
+  if (open && !asked) {
+    void ui.notifications?.info(t("Open"), { console: false });
+    return;
+  }
   const cells = (/** @type {Record<string, any>} */ got) => ({ ability: String(got.ability ?? "").trim(), cost: int(got.cost), least: int(got.least) });
   const got = /** @type {any} */ (await ask(
     t("Ask"),
@@ -210,7 +222,10 @@ export async function cleanseScar(scene) {
   ));
   if (!got) return;
   const now = cells(got);
-  if (got.save) return save(null, saveRow(row, now));
+  if (got.save) {
+    await save(null, saveRow(row, now));
+    return;
+  }
   if (!now.ability || !now.cost) return;
   await askFor({ ability: now.ability, need: now.cost, least: now.least, what: t("ToCleanse", { name: playerName(scene), n, to: n - 1 }), then: { kind: "scar", scene: scene.id, stage: n } });
 }
@@ -254,7 +269,10 @@ async function onClick(button) {
   if (!game.user?.isGM) return;
   // the table's scene is Foundry's active one
   const scene = game.scenes?.active;
-  if (!scene) return void ui.notifications?.warn(t("NoScene"));
+  if (!scene) {
+    void ui.notifications?.warn(t("NoScene"));
+    return;
+  }
   const [was, n] = [scarOf(scene), int(button.dataset.sotsScar)];
   if (n > was) await setScar(scene, n);
   ui.notifications?.info(t(n > was ? "Marked" : "Already", { name: seatName(scene), n: Math.max(n, was) }), { console: false });
@@ -265,7 +283,9 @@ export function registerScars() {
   Hooks.on("updateScene", (/** @type {any} */ scene, /** @type {any} */ changed) => {
     if (changed.active === false && game.users?.activeGM?.isSelf) void leaveScar(scene);
   });
-  Hooks.on("renderSceneConfig", (/** @type {any} */ app, /** @type {HTMLElement} */ element) => scarField(app, element));
+  Hooks.on("renderSceneConfig", (/** @type {any} */ app, /** @type {HTMLElement} */ element) => {
+    scarField(app, element);
+  });
   onCard((_message, html) => {
     if (!game.user?.isGM) html.querySelector("[data-sots-scar]")?.remove();
   });

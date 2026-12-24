@@ -26,7 +26,11 @@ test("the GM gives a clue to one hero; their player sees it on the Inventory pag
     const Actor = /** @type {any} */ (foundry.documents.Actor);
     const pc = await Actor.create({ name: hero, type: "pc", ownership: { default: 0, [id]: 3 } });
     const npc = await Actor.create({ name: other, type: "pc" });
-    for (let i = 0; i < 100 && (pc.items.size < 35 || npc.items.size < 35); i++) await new Promise((r) => setTimeout(r, 100));
+    for (let i = 0; i < 100 && (pc.items.size < 35 || npc.items.size < 35); i++) {
+      await new Promise((r) => {
+        setTimeout(r, 100);
+      });
+    }
     await pc.items.find((/** @type {any} */ x) => x.name === "Athletics").update({ system: { rating: 4, pool: 3 } });
     await pc.items.find((/** @type {any} */ x) => x.name === "Health").update({ system: { rating: 10, pool: 7 } });
     await pc.items.find((/** @type {any} */ x) => x.name === "Morale").update({ system: { rating: 8, pool: 8 } });
@@ -68,7 +72,9 @@ test("the GM gives a clue to one hero; their player sees it on the Inventory pag
     await expect(hero.locator(".sots-tabs [data-tab=abilities].active")).toBeVisible();
     const body = hero.locator(".sots-tabs-body");
     await expect.poll(() => body.evaluate((e) => e.scrollHeight - e.clientHeight)).toBeGreaterThan(0);
-    await body.evaluate((e) => e.scrollTo(0, 400));
+    await body.evaluate((e) => {
+      e.scrollTo(0, 400);
+    });
     await expect.poll(() => body.evaluate((e) => e.scrollTop)).toBeGreaterThan(0);
     await expect(hero.locator(".sots-tracks")).toBeInViewport();
     await hero.screenshot({ path: `${SHOTS}/player-abilities-scrolled.png` });
@@ -88,7 +94,7 @@ test("the GM gives a clue to one hero; their player sees it on the Inventory pag
 
     // the full sheet: every page at once, the portrait back on the right
     await player.evaluate(() => /** @type {any} */ (game).settings.set("sots-extras", "sheetLayout", "full"));
-    await expect(hero).toHaveClass(/is-full/);
+    await expect(hero).toHaveClass(/is-full/u);
     await expect(hero.locator(".sots-clues")).toBeVisible();
     await expect(hero.locator(".sots-investigative").first()).toBeVisible();
     await hero.screenshot({ path: `${SHOTS}/player-full.png` });
@@ -96,7 +102,7 @@ test("the GM gives a clue to one hero; their player sees it on the Inventory pag
 
     // the small view: portrait, Health and Morale, what the hero is trained in
     await hero.locator(".sots-tabbar [data-action=toggleMini]").click();
-    await expect(hero).toHaveClass(/is-mini/);
+    await expect(hero).toHaveClass(/is-mini/u);
     // a circle for each point of a trained ability, filled while unspent; untrained abilities stay off
     const athletics = hero.locator(".sots-mini-trained li", { hasText: "Athletics" });
     await expect(athletics.locator(".sots-pip")).toHaveCount(4);
@@ -109,7 +115,7 @@ test("the GM gives a clue to one hero; their player sees it on the Inventory pag
     await expect(athletics.locator(".sots-pip.filled")).toHaveCount(4);
     expect(await player.evaluate((id) => /** @type {any} */ (game).actors.get(id).items.getName("Athletics").system.rating, ids.hero)).toBe(4);
     await hero.locator(".sots-hero-mini [data-action=openFull]").click();
-    await expect(hero).not.toHaveClass(/is-mini/);
+    await expect(hero).not.toHaveClass(/is-mini/u);
 
     // the GM takes it back: the copy goes, the clue is found by nobody
     await gm.evaluate(async ([hero, path]) => {

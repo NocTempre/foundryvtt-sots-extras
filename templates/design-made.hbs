@@ -1,0 +1,78 @@
+<section class="sots-design-made" style="--sots-extras-dot: {{color}}">
+  <div class="sots-design-name">
+    <input type="text" name="name" value="{{draft.name}}" aria-label="{{localize 'SOTS-EXTRAS.Design.Name'}}" {{#unless editable}}disabled{{/unless}}>
+    {{#if editable}}
+    <select name="kind" aria-label="{{localize 'SOTS-EXTRAS.Design.KindLabel'}}">{{#each kinds}}<option value="{{id}}" {{#if on}}selected{{/if}}>{{name}}</option>{{/each}}</select>
+    {{#if starts}}<select name="start" aria-label="{{localize 'SOTS-EXTRAS.Design.Start'}}"><option value="">{{localize "SOTS-EXTRAS.Design.Start"}}</option>{{#each starts}}<option value="{{id}}">{{name}}</option>{{/each}}</select>{{/if}}
+    {{/if}}
+  </div>
+
+  <h4>{{localize "SOTS-EXTRAS.Design.Abilities"}} <small>{{localize "SOTS-EXTRAS.Design.Stands"}}</small></h4>
+  {{#if own}}
+  <div class="sots-design-grant" data-own>
+    {{sotsIcon group=own.group}}
+    <input type="text" name="own.name" value="{{own.name}}" placeholder="{{own.hint}}" aria-label="{{localize 'SOTS-EXTRAS.Design.Own'}}" {{#unless editable}}disabled{{/unless}}>
+    <textarea rows="1" name="own.stands" aria-label="{{localize 'SOTS-EXTRAS.Design.StandsFor' name=own.hint}}" {{#unless editable}}disabled{{/unless}}>{{own.stands}}</textarea>
+  </div>
+  {{/if}}
+  {{#each grants}}
+  <div class="sots-design-grant" data-grant="{{link}}" style="--sots-extras-dot: {{color}}">
+    {{sotsIcon group=group}}
+    <select name="grant.{{at}}.link" aria-label="{{localize 'SOTS-EXTRAS.Design.Ability'}}" {{#unless ../editable}}disabled{{/unless}}><option value="">{{localize "SOTS-EXTRAS.Design.None"}}</option>{{#each picks}}<option value="{{id}}" {{#if on}}selected{{/if}}>{{name}}</option>{{/each}}</select>
+    <textarea rows="1" name="grant.{{at}}.stands" aria-label="{{localize 'SOTS-EXTRAS.Design.StandsHere'}}" {{#unless ../editable}}disabled{{/unless}}>{{stands}}</textarea>
+  </div>
+  {{/each}}
+  {{#if more}}
+  <div class="sots-design-grant">
+    <span></span>
+    <select name="grant.new" aria-label="{{localize 'SOTS-EXTRAS.Design.Ability'}}"><option value="">{{localize "SOTS-EXTRAS.Design.Pick"}}</option>{{#each more}}<option value="{{id}}">{{name}}</option>{{/each}}</select>
+  </div>
+  {{/if}}
+
+  {{#if profession}}
+  <h4>{{localize "SOTS-EXTRAS.Design.Section.social"}}</h4>
+  <div class="sots-design-links" style="--sots-extras-dot: {{socialColor}}">
+    {{sotsIcon group="Social"}}
+    {{#each suits}}<span class="sots-design-link">{{name}}{{#if ../editable}}<button type="button" data-action="removeLink" data-list="social" data-link="{{link}}" aria-label="{{localize 'SOTS-EXTRAS.Design.Remove' name=name}}"><i class="fa-solid fa-xmark"></i></button>{{/if}}</span>{{/each}}
+    {{#if editable}}<select name="social" aria-label="{{localize 'SOTS-EXTRAS.Design.Section.social'}}"><option value="">{{localize "SOTS-EXTRAS.Design.Add"}}</option>{{#each suitable}}<option value="{{key}}">{{name}}</option>{{/each}}</select>{{/if}}
+  </div>
+  {{/if}}
+
+  {{#each sections}}
+  <h4>{{title}}{{#if ../editable}}<button type="button" data-action="addPiece" data-is="{{is}}"><i class="fa-solid fa-plus" inert></i> {{localize "SOTS-EXTRAS.Design.AddOwn"}}</button>{{/if}}</h4>
+  {{#if (or links (and hint ../editable))}}
+  <div class="sots-design-links" data-drop="{{list}}">
+    {{#each links}}<span class="sots-design-link"><a data-action="openLink" data-link="{{link}}">{{name}}</a>{{#if ../../editable}}<button type="button" data-action="removeLink" data-list="{{../list}}" data-link="{{link}}" aria-label="{{localize 'SOTS-EXTRAS.Design.Remove' name=name}}"><i class="fa-solid fa-xmark"></i></button>{{/if}}</span>{{/each}}
+    {{#if ../editable}}<em>{{hint}}</em>{{/if}}
+  </div>
+  {{/if}}
+  {{#each pieces}}
+  <div class="sots-design-piece" data-piece="{{at}}" data-is="{{is}}">
+    {{#if ../../editable}}<span class="sots-design-handle" draggable="true" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Reorder'}}"><i class="fa-solid fa-grip-vertical"></i></span>{{/if}}
+    <textarea rows="1" name="piece.{{at}}.text" aria-label="{{../title}}" {{#unless ../../editable}}disabled{{/unless}}>{{text}}</textarea>
+    {{#if spend}}<label><input type="number" min="0" step="1" name="piece.{{at}}.cost" value="{{cost}}" {{#unless ../../editable}}disabled{{/unless}}> {{localize "SOTS-EXTRAS.Design.Cost"}}</label>{{/if}}
+    {{#if home}}<a data-action="openLink" data-link="{{from}}">{{home}}</a>{{/if}}
+    {{#if ../../editable}}<button type="button" data-action="removePiece" aria-label="{{localize 'SOTS-EXTRAS.Design.RemovePiece'}}"><i class="fa-solid fa-xmark"></i></button>{{/if}}
+  </div>
+  {{/each}}
+  {{/each}}
+
+  <h4>{{localize "SOTS-EXTRAS.Design.Limits"}}</h4>
+  <div class="sots-design-limits">
+    <label>{{localize "SOTS-EXTRAS.Origin.Armor"}} <input type="number" min="0" step="1" name="armor" value="{{draft.armor}}" {{#unless editable}}disabled{{/unless}}></label>
+    <label>{{localize "SOTS-EXTRAS.Origin.Lifestyle"}} <input type="number" min="0" step="1" name="lifestyle" value="{{draft.lifestyle}}" {{#unless editable}}disabled{{/unless}}></label>
+  </div>
+  <div class="sots-design-links" data-drop="forbidden">
+    <b>{{localize "SOTS-EXTRAS.Design.Never"}}</b>
+    {{#each never}}<span class="sots-design-link">{{name}}{{#if ../editable}}<button type="button" data-action="removeLink" data-list="forbidden" data-link="{{link}}" aria-label="{{localize 'SOTS-EXTRAS.Design.Remove' name=name}}"><i class="fa-solid fa-xmark"></i></button>{{/if}}</span>{{/each}}
+    {{#if editable}}<select name="forbidden" aria-label="{{localize 'SOTS-EXTRAS.Design.Never'}}"><option value="">{{localize "SOTS-EXTRAS.Design.Add"}}</option>{{#each others}}<option value="{{key}}">{{name}}</option>{{/each}}</select>{{/if}}
+  </div>
+
+  <h4>{{localize "SOTS-EXTRAS.Origin.Note"}}</h4>
+  <textarea rows="3" name="note" aria-label="{{localize 'SOTS-EXTRAS.Origin.Note'}}" {{#unless editable}}disabled{{/unless}}>{{draft.note}}</textarea>
+  <div class="sots-design-links" data-drop="ref">
+    <b>{{localize "SOTS-EXTRAS.Origin.Ref"}}</b>
+    {{#if page}}<span class="sots-design-link"><a data-action="openLink" data-link="{{draft.ref}}">{{page}}</a>{{#if editable}}<button type="button" data-action="removeLink" data-list="ref" aria-label="{{localize 'SOTS-EXTRAS.Design.Remove' name=page}}"><i class="fa-solid fa-xmark"></i></button>{{/if}}</span>
+    {{else if editable}}<em>{{localize "SOTS-EXTRAS.Origin.RefHint"}}</em>{{/if}}
+  </div>
+</section>

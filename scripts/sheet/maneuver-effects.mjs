@@ -24,9 +24,9 @@ const word = (/** @type {string} */ key) => esc(game.i18n?.localize(`SOTS-EXTRAS
 const BY = "maneuver";
 
 /** What the book says no maneuver does, then the pick of what this one leaves and how long that lasts; the pick only where the table has some. */
-export function putsFields(/** @type {string} */ ability) {
+export function putsFields(/** @type {string} */ row) {
   const list = boughtFor(BY);
-  const limits = limitLine("Maneuver", "maneuver", "puts") + limitLine("Mind", "maneuver", "puts") + (ability === "sorcery" ? limitLine("Sorcery", "maneuver") : "");
+  const limits = limitLine("Maneuver", "maneuver", "puts") + limitLine("Mind", "maneuver", "puts") + (row === "sorcery" ? limitLine("Sorcery", "maneuver") : "");
   if (!list.length) return limits;
   return `${limits}<div class="form-group sots-under"><label>${esc(t("Puts"))}</label><select name="puts"><option value="">${word("Pick.Off")}</option>${list.map((r) => `<option value="${esc(r.id)}" data-lasts="${r.lasts}" data-n="${r.n ?? ""}">${esc(r.name)}</option>`).join("")}</select></div>
 <div class="form-group sots-under" hidden><label>${esc(t("By"))}</label><input type="number" name="putsBy" step="1" value=""></div>
@@ -82,7 +82,10 @@ export async function breakFree(actor, id) {
   const bind = bindsOn(actor).find((b) => b.id === id);
   if (!bind || !actor.isOwner) return;
   const item = actor.items.find((/** @type {any} */ i) => i.type === "generalAbility" && abilityKey(i, MODULE_ID) === bind.key);
-  if (actor.type === "pc" && item) return void (await followTest(item, bind.difficulty, { kind: "free", actor: actor.uuid, id }));
+  if (actor.type === "pc" && item) {
+    await followTest(item, bind.difficulty, { kind: "free", actor: actor.uuid, id });
+    return;
+  }
   const { rollFoeTest } = await import("./rolls.mjs");
   const total = await rollFoeTest({ actor, name: bind.ability, ability: bind.key, difficulty: bind.difficulty });
   if (total !== null && total >= bind.difficulty) await freed(actor, id);
@@ -122,6 +125,8 @@ export function registerManeuvers() {
   onRelay("letGo", (/** @type {any} */ data) => {
     const holder = /** @type {any} */ (foundry.utils.fromUuidSync(String(data?.actor ?? ""), { strict: false }));
     if (holder) return letGo(holder);
+
+    return undefined;
   });
   // a pick brings its own number and length, and its name where nothing says what the maneuver is
   document.addEventListener("change", (event) => {

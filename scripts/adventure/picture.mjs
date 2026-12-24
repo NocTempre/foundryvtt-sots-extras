@@ -98,7 +98,7 @@ function pictureFields(app, element) {
   // the boxes on the preview follow the rows' numbers; rows are renumbered so the form sends a plain list
   const redraw = () => {
     [...list.children].forEach((li, i) => {
-      for (const field of li.querySelectorAll("[name]")) field.setAttribute("name", String(field.getAttribute("name")).replace(/spots\.\d+\./, `spots.${i}.`));
+      for (const field of li.querySelectorAll("[name]")) field.setAttribute("name", String(field.getAttribute("name")).replace(/spots\.\d+\./u, `spots.${i}.`));
     });
     boxes.innerHTML = [...list.children]
       .map((li, i) => {
@@ -119,7 +119,10 @@ function pictureFields(app, element) {
     if (!button) return;
     if (button.dataset.sotsSpot === "browse") {
       const FilePicker = /** @type {any} */ (foundry.applications.apps.FilePicker).implementation;
-      void new FilePicker({ type: "image", current: src.value, callback: (/** @type {string} */ path) => { src.value = path; show(); } }).render(true);
+      void new FilePicker({ type: "image", current: src.value, callback: (/** @type {string} */ path) => {
+        src.value = path;
+        show();
+      } }).render(true);
       return;
     }
     button.closest("li")?.remove();
@@ -143,6 +146,8 @@ function pictureFields(app, element) {
       app.setPosition?.({ height: "auto" });
     };
     preview.addEventListener("pointerup", up);
+
+    return undefined;
   });
   redraw();
   const after = element.querySelector(".sots-scene-beats") ?? element.querySelector(".sots-scene-fields");
@@ -166,6 +171,8 @@ function keepSpots(scene, change) {
 
 /** Hooks the picture into each adventure Scene's settings. */
 export function registerPicture() {
-  Hooks.on("renderSceneConfig", (/** @type {any} */ app, /** @type {HTMLElement} */ element) => pictureFields(app, element));
+  Hooks.on("renderSceneConfig", (/** @type {any} */ app, /** @type {HTMLElement} */ element) => {
+    pictureFields(app, element);
+  });
   Hooks.on("preUpdateScene", keepSpots);
 }

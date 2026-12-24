@@ -85,7 +85,10 @@ export async function setAid(c, id, dice) {
 /** @param {any} data */
 async function ask(data) {
   const combat = fight();
-  if (game.user?.isGM) return write(combat, data);
+  if (game.user?.isGM) {
+    await write(combat, data);
+    return;
+  }
   await relay("aid", { ...data, combat: combat.id });
 }
 
@@ -101,7 +104,10 @@ async function write(combat, data) {
     await combat.setFlag(MODULE_ID, FLAG, { [foundry.utils.randomID()]: { by: String(who.name), to: String(data.to), against: String(data.against), dice: Math.max(1, int(data.dice)), round: int(combat.round) } });
     return;
   }
-  if (data.kind === "set" && kept(combat)[data.id] && int(data.dice) > 0) return void (await combat.setFlag(MODULE_ID, FLAG, { [data.id]: { dice: int(data.dice) } }));
+  if (data.kind === "set" && kept(combat)[data.id] && int(data.dice) > 0) {
+    await combat.setFlag(MODULE_ID, FLAG, { [data.id]: { dice: int(data.dice) } });
+    return;
+  }
   const gone = (Array.isArray(data.ids) ? data.ids.map(String) : []).filter((/** @type {string} */ id) => kept(combat)[id]?.to === who.id);
   if (gone.length) await combat.update(Object.fromEntries(gone.map((/** @type {string} */ id) => [`flags.${MODULE_ID}.${FLAG}.${id}`, removal()])));
 }
@@ -139,7 +145,7 @@ export function registerTeamwork() {
   onRelay("aid", (/** @type {any} */ data, /** @type {string} */ userId) => {
     // a player helps, and is helped, only as their own hero
     const combat = askedFor(data, String(data?.who), userId);
-    if (!combat) return;
+    if (!combat) return undefined;
     return write(combat, { ...data, kind: data.kind === "give" ? "give" : "spend" });
   });
 }

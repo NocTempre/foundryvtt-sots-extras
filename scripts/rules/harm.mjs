@@ -83,7 +83,9 @@ async function round(actor, effect) {
 }
 
 /** Every effect on an actor that goes on, one after another. */
-const rounds = (/** @type {any} */ actor) => inTurn(actor, async () => { for (const e of effectsOn(actor)) await round(actor, e); });
+const rounds = (/** @type {any} */ actor) => inTurn(actor, async () => {
+  for (const e of effectsOn(actor)) await round(actor, e);
+});
 
 /** The burns the GM's table has, as a pick reads them. */
 export const burnsOf = (/** @type {Record<string, any>[]} */ rows) => rows.filter((r) => String(r.name ?? "").trim()).map((r) => ({ name: String(r.name), difficulty: int(r.difficulty), rounds: harmFormula(r.rounds) }));
@@ -99,7 +101,9 @@ function wakeButton(/** @type {any} */ message, /** @type {HTMLElement} */ html)
   button.dataset.sotsWakes = "";
   button.dataset.board = "";
   button.textContent = t("WakeTest", { n: flag.difficulty });
-  button.addEventListener("click", () => void followTest(morale, Number(flag.difficulty), { kind: "wakes", actor: actor.uuid }));
+  button.addEventListener("click", () => {
+    void followTest(morale, Number(flag.difficulty), { kind: "wakes", actor: actor.uuid });
+  });
   addButton(html, button);
 }
 
@@ -139,4 +143,4 @@ export function registerHarm() {
 }
 
 /** A line for a board: what stays on whoever is in it. */
-export const staysSays = (/** @type {string} */ rounds) => (rounds ? t("For", { n: esc(rounds) }) : t("Until"));
+export const staysSays = (/** @type {string} */ n) => (n ? t("For", { n: esc(n) }) : t("Until"));

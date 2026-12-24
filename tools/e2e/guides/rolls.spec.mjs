@@ -8,7 +8,7 @@ import { expect, test as base, walkGuide } from "./page.mjs";
 /** @typedef {import("@playwright/test").Page} Page */
 
 const HERO = "Example hero";
-const RATED = { Athletics: 5, Charm: 2, "Forgotten Lore": 2 };
+const RATED = { "Athletics": 5, "Charm": 2, "Forgotten Lore": 2 };
 
 const test = base.extend(/** @type {import("@playwright/test").Fixtures<{hero: void}, Record<never, never>, {gm: Page, player: Page}>} */ ({
   hero: [async ({ gm, player }, use) => {
@@ -16,12 +16,20 @@ const test = base.extend(/** @type {import("@playwright/test").Fixtures<{hero: v
       const g = /** @type {any} */ (game);
       const pc = await /** @type {any} */ (foundry).documents.Actor.create({ name, type: "pc" });
       for (const [ability, n] of Object.entries(rated)) {
-        for (let i = 0; i < 100 && !pc.items.getName(ability); i++) await new Promise((r) => setTimeout(r, 100));
+        for (let i = 0; i < 100 && !pc.items.getName(ability); i++) {
+          await new Promise((r) => {
+            setTimeout(r, 100);
+          });
+        }
         await pc.items.getName(ability).update({ "system.rating": n, "system.pool": n });
       }
       const trackOf = (/** @type {string} */ key) => pc.items.find((/** @type {any} */ i) => i.getFlag("sots-extras", "key") === key);
       for (const key of ["health", "morale"]) {
-        for (let i = 0; i < 100 && !trackOf(key); i++) await new Promise((r) => setTimeout(r, 100));
+        for (let i = 0; i < 100 && !trackOf(key); i++) {
+          await new Promise((r) => {
+            setTimeout(r, 100);
+          });
+        }
         await trackOf(key).update({ "system.rating": 8, "system.pool": 8 });
       }
       return g.messages.map((/** @type {any} */ m) => m.id);

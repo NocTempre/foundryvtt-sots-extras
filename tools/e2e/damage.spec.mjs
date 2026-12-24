@@ -40,15 +40,27 @@ test("damage names its target and applies itself less Armor; an attack reads the
       // out of reach: a Health Threshold no d6 reaches
       const away = await F.documents.Actor.create({ name: far, type: "npc", system: { stats: { hitThreshold: 7 } } });
       const pc = await F.documents.Actor.create({ name: hero, type: "pc" });
-      for (let i = 0; i < 100 && pc.items.size < 35; i++) await new Promise((r) => setTimeout(r, 100));
+      for (let i = 0; i < 100 && pc.items.size < 35; i++) {
+        await new Promise((r) => {
+          setTimeout(r, 100);
+        });
+      }
       await pc.update({ "system.stats.moraleThreshold": 4 });
       const npc = await F.documents.Actor.create({ name: foe, type: "npc", system: { stats: { armor: 1 }, resources: { health: { min: -12, value: 10, max: 10 } } }, items: [{ name: "Sway", type: "sots-extras.ability", system: { kind: "attack", ability: "sway", tracks: ["morale"] } }] });
       const s = await F.documents.Scene.create({ name: scene, width: 1000, height: 800, tokenVision: false });
       // targets left from an earlier scene animate their arrows into the new one
       for (const t of [...g.user.targets]) t.setTarget(false, { releaseOthers: false });
-      for (let i = 0; i < 100 && /** @type {any} */ (globalThis).canvas?.loading; i++) await new Promise((r) => setTimeout(r, 100));
+      for (let i = 0; i < 100 && /** @type {any} */ (globalThis).canvas?.loading; i++) {
+        await new Promise((r) => {
+          setTimeout(r, 100);
+        });
+      }
       await s.view();
-      for (let i = 0; i < 100 && /** @type {any} */ (globalThis).canvas?.loading; i++) await new Promise((r) => setTimeout(r, 100));
+      for (let i = 0; i < 100 && /** @type {any} */ (globalThis).canvas?.loading; i++) {
+        await new Promise((r) => {
+          setTimeout(r, 100);
+        });
+      }
       await s.createEmbeddedDocuments("Token", [
         { actorId: pc.id, name: hero, x: 100, y: 100 },
         { actorId: npc.id, name: foe, x: 300, y: 100 },
@@ -150,7 +162,7 @@ test("damage names its target and applies itself less Armor; an attack reads the
     await expect(boosted.locator(".sots-best-icon.is-used")).toHaveAttribute("aria-label", "+2 for a best thing in life: a made-up delight");
     // at least 1 + 2 + 5 = 8 against Threshold 1: a critical, and three more foes in reach
     await expect(boosted.locator(".is-crit")).toHaveText("critical");
-    await expect(boosted.locator(".sots-card-extra")).toHaveText(/may also attack [3-6] more nearby/);
+    await expect(boosted.locator(".sots-card-extra")).toHaveText(/may also attack [3-6] more nearby/u);
     expect(await gm.evaluate((name) => {
       const pc = /** @type {any} */ (game).actors.getName(name);
       return [pc.getFlag("sots-extras", "sheet").best[0].mark, pc.items.find((/** @type {any} */ i) => i.type === "investigativeAbility").system.pool];
@@ -290,14 +302,22 @@ test("damage names its target and applies itself less Armor; an attack reads the
       for (const app of [...F.applications.instances.values()]) if (app instanceof F.applications.api.DocumentSheetV2) await app.close();
       // a target's arrows still animating when its scene goes away break core's ticker
       for (const t of [...g.user.targets]) t.setTarget(false, { releaseOthers: false });
-      await new Promise((r) => setTimeout(r, 500));
+      await new Promise((r) => {
+        setTimeout(r, 500);
+      });
       // core refuses a scene switch while the current one still loads
-      for (let i = 0; i < 100 && /** @type {any} */ (globalThis).canvas?.loading; i++) await new Promise((r) => setTimeout(r, 100));
+      for (let i = 0; i < 100 && /** @type {any} */ (globalThis).canvas?.loading; i++) {
+        await new Promise((r) => {
+          setTimeout(r, 100);
+        });
+      }
       if (previous) await g.scenes.get(previous)?.view();
       for (const s of g.scenes.filter((/** @type {any} */ x) => x.name === scene)) await s.delete();
       for (const a of g.actors.filter((/** @type {any} */ x) => [hero, foeName, far].includes(x.name))) await a.delete();
       // a card deleted while another seat still slides it in breaks core's notification
-      await new Promise((r) => setTimeout(r, 600));
+      await new Promise((r) => {
+        setTimeout(r, 600);
+      });
       for (const m of g.messages.filter((/** @type {any} */ x) => x.speaker?.alias === hero || x.speaker?.alias === foeName)) await m.delete();
       await g.settings.set("sots-extras", "rules", rules);
     }, /** @type {const} */ ([HERO, FOE, SCENE, was, FAR, rulesWas]));

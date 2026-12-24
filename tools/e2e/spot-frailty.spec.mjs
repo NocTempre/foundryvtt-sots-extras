@@ -16,15 +16,19 @@ const foe = (/** @type {string} */ key) => ({ key, name: key, type: /** @type {c
 test("Spot Frailty ignores Armor and Grit by its ranks, and a point lends it against one foe", { tag: ["@core.31.8", "@core.31.11", "@lf.6.4"] }, async ({ gm, player }) => {
   fs.mkdirSync(SHOTS, { recursive: true });
   const ids = await stageFight(gm, player, "sots-extras frailty check", [
-    { key: "hero", name: "Hero", type: "pc", own: true, abilities: { Warfare: 8, Sway: 8, "Spot Frailty": 1 } },
+    { key: "hero", name: "Hero", type: "pc", own: true, abilities: { "Warfare": 8, "Sway": 8, "Spot Frailty": 1 } },
     { key: "friend", name: "Friend", type: "pc", own: true, abilities: { Warfare: 8, Sway: 8 } },
     foe("brute"), foe("thug"),
   ]);
-  let leave = async () => {};
+  let leave = () => Promise.resolve();
   try {
     leave = await asParty(gm, [ids.actors.hero, ids.actors.friend]);
     await gm.evaluate((rules) => /** @type {any} */ (game).settings.set("sots-extras", "rules", rules), RULES);
-    await player.evaluate(() => { const ui = /** @type {any} */ (globalThis).ui; ui.sidebar.expand?.(); ui.sidebar.changeTab("chat", "primary"); });
+    await player.evaluate(() => {
+      const ui = /** @type {any} */ (globalThis).ui;
+      ui.sidebar.expand?.();
+      ui.sidebar.changeTab("chat", "primary");
+    });
     const card = player.locator("#sidebar .chat-message").last();
     const dialog = player.locator(".sots-roll-dialog");
     const rank = (/** @type {Record<string, any>} */ change) => gm.evaluate(([id, c]) => /** @type {any} */ (game).actors.get(id).items.getName("Spot Frailty").update(c), /** @type {const} */ ([ids.actors.hero, change]));
@@ -84,7 +88,7 @@ test("Spot Frailty ignores Armor and Grit by its ranks, and a point lends it aga
     await expect(dialog.locator("[name=foe]")).toBeHidden();
     await dialog.locator("[name=boost][value=frailty]").check();
     await expect(dialog.locator("[name=n]")).toHaveValue("3");
-    await expect(dialog.locator("[name=for] option:checked")).toHaveText(/friend/i);
+    await expect(dialog.locator("[name=for] option:checked")).toHaveText(/friend/iu);
     await dialog.locator("[name=foe]").selectOption({ label: "thug" });
     await dialog.screenshot({ path: `${SHOTS}/lend.png` });
     await dialog.locator("button[data-action=ok]").click();
@@ -113,7 +117,9 @@ test("Spot Frailty ignores Armor and Grit by its ranks, and a point lends it aga
     await says("health", 5, null);
   } finally {
     await leave();
-    await player.evaluate(() => { for (const x of [.../** @type {any} */ (game).user.targets]) x.setTarget(false, { releaseOthers: false }); });
+    await player.evaluate(() => {
+      for (const x of [.../** @type {any} */ (game).user.targets]) x.setTarget(false, { releaseOthers: false });
+    });
     await strikeFight(gm, player, ids);
   }
 });

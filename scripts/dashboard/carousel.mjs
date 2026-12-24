@@ -352,7 +352,10 @@ export class CarouselApp extends KeepsTyping(HandlebarsApplicationMixin(Applicat
       if (!target || /** @type {HTMLElement} */ (event.target).closest("[data-action], [data-field]")) return;
       // a token this seat cannot select is one it aims at: a click targets it
       const token = /** @type {any} */ (game).combat?.combatants.get(target.dataset.combatantId)?.token?.object;
-      if (event.type === "click" && token && !token.document.isOwner) return void token.setTarget(!token.isTargeted, { releaseOthers: true });
+      if (event.type === "click" && token && !token.document.isOwner) {
+        void token.setTarget(!token.isTargeted, { releaseOthers: true });
+        return;
+      }
       tracker()?._onCombatantMouseDown(event, target);
       // over the stage, one this seat plays opens its card; its card closes back to who is up
       const c = /** @type {any} */ (game).combat?.combatants.get(target.dataset.combatantId);
@@ -366,13 +369,18 @@ export class CarouselApp extends KeepsTyping(HandlebarsApplicationMixin(Applicat
       const of = (/** @type {Element|null} */ x) => String(/** @type {HTMLElement|null} */ (x?.closest("[data-combatant-id]") ?? null)?.dataset.combatantId ?? "");
       const card = of(this.element.querySelector(".is-card"));
       const who = /** @type {any} */ (game).combat?.combatants.get(card)?.actor;
-      if (who?.type === "npc" && who.isOwner && !el.closest(".sots-range-maps")) return void changed(who, el);
+      if (who?.type === "npc" && who.isOwner && !el.closest(".sots-range-maps")) {
+        void changed(who, el);
+        return;
+      }
       if (el.dataset.field === "cover") void setCover(who, el.dataset.track, Number(el.value));
       if (el.dataset.field === "ward") void changeWard({ kind: "left", id: String(el.dataset.ward), n: Number(el.value) });
       if (el.dataset.field === "aid") void setAid(/** @type {any} */ (game).combat?.combatants.get(card), String(el.dataset.aid), Number(el.value));
       if (el.dataset.field === "surprised") void setSurprised(who, /** @type {HTMLInputElement} */ (el).checked);
     };
-    enlivenMaps(this.element, this.#seat, () => void this.render());
+    enlivenMaps(this.element, this.#seat, () => {
+      void this.render();
+    });
     enlivenOpening(this.element);
     this.element.onclick = pass;
     this.element.ondblclick = pass;
@@ -381,7 +389,9 @@ export class CarouselApp extends KeepsTyping(HandlebarsApplicationMixin(Applicat
       const id = /** @type {HTMLElement} */ (event.target).closest?.("[data-combatant-id]")?.getAttribute("data-combatant-id");
       if (id && tracker()?.viewed?.combatants.has(id)) tracker()._onCombatantHoverIn(event);
     };
-    this.element.onpointerout = (event) => void (tracker()?.viewed && tracker()._onCombatantHoverOut(event));
+    this.element.onpointerout = (event) => {
+      if (tracker()?.viewed) tracker()._onCombatantHoverOut(event);
+    };
     Hooks.callAll(/** @type {any} */ (`${MODULE_ID}.carousel`), this);
   }
 }
@@ -408,13 +418,21 @@ export function placeCarousel(box) {
 }
 
 export function registerCarousel() {
-  const draw = foundry.utils.debounce(() => void (carousel() ?? new CarouselApp()).render({ force: true }), 50);
+  const draw = foundry.utils.debounce(() => {
+    void (carousel() ?? new CarouselApp()).render({ force: true });
+  }, 50);
   Hooks.once("ready", draw);
   // the tracker redraws on every change to the fight; the carousel follows it
   for (const hook of ["renderCombatTracker", "updateCombat", "deleteCombat", "combatStart", "targetToken", "updateActor", "updateItem", "createActiveEffect", "updateActiveEffect", "deleteActiveEffect"]) Hooks.on(/** @type {any} */ (hook), draw);
   // so do the rules it offers range, cover and wards by
   // a token turned Friendly or Hostile changes sides
-  Hooks.on("updateToken", (/** @type {any} */ _token, /** @type {any} */ changes) => void ("disposition" in changes && draw()));
-  for (const hook of ["createSetting", "updateSetting"]) Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ setting) => void (setting?.key === `${MODULE_ID}.${PARTY_POOLS}` && draw()));
+  Hooks.on("updateToken", (/** @type {any} */ _token, /** @type {any} */ changes) => {
+    if ("disposition" in changes) draw();
+  });
+  for (const hook of ["createSetting", "updateSetting"]) {
+    Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ setting) => {
+      if (setting?.key === `${MODULE_ID}.${PARTY_POOLS}`) draw();
+    });
+  }
   onRules(draw);
 }

@@ -27,7 +27,11 @@ test("rooms are opened in any order, and a montage goes round the table", { tag:
       const journal = await F.JournalEntry.create({ name, flags: { "sots-extras": { adventure: "places" } } });
       for (const hero of ["Ash", "Birch"]) {
         const a = await F.Actor.create({ name: `${name} ${hero}`, type: "pc" });
-        for (let i = 0; i < 100 && a.items.size < 35; i++) await new Promise((r) => setTimeout(r, 100));
+        for (let i = 0; i < 100 && a.items.size < 35; i++) {
+          await new Promise((r) => {
+            setTimeout(r, 100);
+          });
+        }
       }
       const scene = (/** @type {string} */ title, /** @type {any} */ adventure) => F.Scene.create({ name: `${name} ${title}`, tokenVision: false, navigation: false, journal: journal.id, flags: { "sots-extras": { adventure: { journal: journal.id, book: "places", from: 0, page: "", readaloud: [], outs: [], ins: [], leads: false, kind: "", sections: [], ...adventure } } } });
       const beat = (/** @type {string} */ id, /** @type {any} */ more = {}) => ({ id, title: id, clues: [], note: `In ${id}`, ...more });
@@ -43,23 +47,23 @@ test("rooms are opened in any order, and a montage goes round the table", { tag:
     // a beat's note and a montage's rounds are with the scene's notes, opened from the screen itself: with no scene viewed there are no scene controls
     await gm.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-dashboard").togglePane("notes"));
     await expect(dash.locator(".sots-montage")).toHaveCount(0);
-    await expect(tab(0)).toHaveClass(/is-current/);
+    await expect(tab(0)).toHaveClass(/is-current/u);
     await expect(dash.locator(".sots-screen-beats .fa-door-open")).toHaveCount(2);
     // the last room first: the one before it is not done for that
     await tab(2).click();
-    await expect(tab(2)).toHaveClass(/is-current/);
-    await expect(tab(1)).toHaveClass(/is-ahead/);
+    await expect(tab(2)).toHaveClass(/is-current/u);
+    await expect(tab(1)).toHaveClass(/is-ahead/u);
     await expect(dash.locator(".sots-screen-beat-note")).toHaveText("In Cellar");
     await tab(1).click();
-    await expect(tab(2)).toHaveClass(/is-done/);
+    await expect(tab(2)).toHaveClass(/is-done/u);
     fs.mkdirSync("aia-tmp/shots", { recursive: true });
     await gm.screenshot({ path: "aia-tmp/shots/places.png" });
     // a step on leaves the rooms, and a step back comes to the first
     await dash.locator("[data-action=beatNext]").click();
-    await expect(tab(3)).toHaveClass(/is-current/);
-    await expect(tab(1)).toHaveClass(/is-done/);
+    await expect(tab(3)).toHaveClass(/is-current/u);
+    await expect(tab(1)).toHaveClass(/is-done/u);
     await dash.locator("[data-action=beatBack]").click();
-    await expect(tab(1)).toHaveClass(/is-current/);
+    await expect(tab(1)).toHaveClass(/is-current/u);
     // the GM makes it a step of the scene again
     await dash.locator("[data-action=beatPlace]").click();
     await expect(dash.locator(".sots-screen-beats .fa-door-open")).toHaveCount(1);
@@ -100,7 +104,7 @@ test("rooms are opened in any order, and a montage goes round the table", { tag:
     expect(await dash.locator("[data-pane=clues] .sots-screen-scroll").evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
     const ink = await montage.locator("select, textarea").evaluateAll((els) => els.map((el) => {
       const c = getComputedStyle(el);
-      const sum = (/** @type {string} */ v) => (v.match(/[\d.]+/g) ?? []).slice(0, 3).reduce((n, x) => n + Number(x), 0);
+      const sum = (/** @type {string} */ v) => (v.match(/[\d.]+/gu) ?? []).slice(0, 3).reduce((n, x) => n + Number(x), 0);
       return sum(c.backgroundColor) - sum(c.color) > 300 && !c.backgroundColor.endsWith(", 0)");
     }));
     expect(ink).toEqual(ink.map(() => true));
@@ -114,7 +118,7 @@ test("rooms are opened in any order, and a montage goes round the table", { tag:
     await gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).update({ "flags.sots-extras.adventure": { kind: "Social", montage: false, sections: [{ id: "Gate", title: "Gate", clues: [], note: "" }, { id: "Road", title: "Road", clues: [], note: "" }] } }), ids.trip);
     await expect(montage).toHaveCount(0);
     await tab(1).click();
-    await expect(tab(1)).toHaveClass(/is-current/);
+    await expect(tab(1)).toHaveClass(/is-current/u);
     await expect(montage).toHaveCount(0);
     await dash.locator("[data-action=beatMontage]").click();
     await expect(montage).toBeVisible();

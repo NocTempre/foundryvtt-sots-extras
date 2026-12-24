@@ -16,7 +16,7 @@ test("a roll's points go back where they came from, once", async ({ gm, player }
   fs.mkdirSync(SHOTS, { recursive: true });
   const track = { min: -12, value: 30, max: 30 };
   const ids = await stageFight(gm, player, "sots-extras refund check", [
-    { key: "hero", name: "Hero", type: "pc", own: true, abilities: { Athletics: 8, Warfare: 8, "Tactics of Death": 3 }, system: { stats: { hitThreshold: 4 } } },
+    { key: "hero", name: "Hero", type: "pc", own: true, abilities: { "Athletics": 8, "Warfare": 8, "Tactics of Death": 3 }, system: { stats: { hitThreshold: 4 } } },
     { key: "brute", name: "brute", type: "npc", system: { resources: { health: track, morale: track } }, flags: { "sots-extras": { foe: { pools: [{ id: "own", name: "Spite", value: 6, max: 6 }] } } } },
   ]);
   const dialog = player.locator(".sots-roll-dialog");
@@ -29,9 +29,16 @@ test("a roll's points go back where they came from, once", async ({ gm, player }
   const last = () => gm.evaluate(() => /** @type {any} */ (game).messages.contents.findLast((/** @type {any} */ m) => m.getFlag("sots-extras", "undo")?.roll)?.id);
   /** @type {string|undefined} the card before the roll just made: the points go before the new one is there */
   let before;
-  const go = async () => { before = await last(); await dialog.locator("button[data-action=ok]").click(); await expect(dialog).toHaveCount(0); };
+  const go = async () => {
+    before = await last();
+    await dialog.locator("button[data-action=ok]").click();
+    await expect(dialog).toHaveCount(0);
+  };
   const latest = async (/** @type {import("@playwright/test").Page} */ page) => {
-    await expect.poll(async () => { const id = await last(); return Boolean(id) && id !== before; }).toBe(true);
+    await expect.poll(async () => {
+      const id = await last();
+      return Boolean(id) && id !== before;
+    }).toBe(true);
     const id = await last();
     return page.locator(`#sidebar .chat-message[data-message-id="${id}"]`);
   };
@@ -129,7 +136,9 @@ test("a roll's points go back where they came from, once", async ({ gm, player }
     await expect.poll(spite).toBe(6);
     await expect(await latest(player)).not.toContainText("The points are back");
   } finally {
-    await gm.evaluate(() => { for (const x of [.../** @type {any} */ (game).user.targets]) x.setTarget(false, { releaseOthers: false }); });
+    await gm.evaluate(() => {
+      for (const x of [.../** @type {any} */ (game).user.targets]) x.setTarget(false, { releaseOthers: false });
+    });
     await strikeFight(gm, player, ids);
   }
 });
@@ -137,7 +146,7 @@ test("a roll's points go back where they came from, once", async ({ gm, player }
 test("points that pay for something come back with it, until it has been used", async ({ gm, player }) => {
   const track = { min: -12, value: 30, max: 30 };
   const ids = await stageFight(gm, player, "sots-extras refund buys", [
-    { key: "hero", name: "Hero", type: "pc", own: true, abilities: { Corruption: 6, "Forgotten Lore": 4 } },
+    { key: "hero", name: "Hero", type: "pc", own: true, abilities: { "Corruption": 6, "Forgotten Lore": 4 } },
     { key: "brute", name: "brute", type: "npc", system: { resources: { health: track, morale: track } } },
   ]);
   const dialog = player.locator(".sots-roll-dialog");
@@ -146,7 +155,10 @@ test("points that pay for something come back with it, until it has been used", 
     const curses = await import(new URL("/modules/sots-extras/scripts/rules/curses.mjs", location.href).href);
     void curses[what](/** @type {any} */ (game).actors.get(id).items.getName("Corruption"));
   }, [ids.actors.hero, what]);
-  const go = async () => { await dialog.locator("button[data-action=ok]").click(); await expect(dialog).toHaveCount(0); };
+  const go = async () => {
+    await dialog.locator("button[data-action=ok]").click();
+    await expect(dialog).toHaveCount(0);
+  };
   const count = (/** @type {string} */ flag) => gm.evaluate((flag) => /** @type {any} */ (game).messages.contents.filter((/** @type {any} */ m) => m.getFlag("sots-extras", flag)).length, flag);
   /** The latest line whose Undo gives points back. */
   const undo = async () => {

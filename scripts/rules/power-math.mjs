@@ -22,5 +22,5 @@ export function steppedRules(rules, tags) {
  * @param {string} formula dice and whole numbers, added or taken off
  */
 export function mostOf(formula) {
-  return [...formula.matchAll(/([+-]?)\s*(\d+)(d6)?(?:min\d+)?/g)].reduce((sum, [, sign, n, die]) => sum + (sign === "-" ? -1 : 1) * Number(n) * (die ? 6 : 1), 0);
+  return [...formula.matchAll(/([+-]?)\s*(\d+)(d6)?(?:min\d+)?/gu)].reduce((sum, [, sign, n, die]) => sum + (sign === "-" ? -1 : 1) * Number(n) * (die ? 6 : 1), 0);
 }

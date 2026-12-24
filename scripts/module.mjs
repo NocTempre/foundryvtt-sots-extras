@@ -86,6 +86,7 @@ import { registerAbilityItems } from "./sheet/ability-item.mjs";
 import { registerAbilityGroups } from "./sheet/ability-groups.mjs";
 import { registerItemRanks } from "./sheet/item-ranks.mjs";
 import { registerOrigins } from "./sheet/origin.mjs";
+import { registerDesigner } from "./sheet/origin-sheet.mjs";
 
 /** The module's id, its flags scope and its settings namespace. */
 export const MODULE_ID = "sots-extras";
@@ -172,6 +173,7 @@ registerHandouts();
 registerAbilityItems();
 registerAbilityGroups();
 registerOrigins();
+registerDesigner();
 // after the scene screen, whose tools the charge joins
 registerSpending();
 registerLifestyle();

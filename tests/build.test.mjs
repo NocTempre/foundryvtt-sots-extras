@@ -4,13 +4,13 @@ import { pointsFor, tally } from "../scripts/sheet/build.mjs";
 
 const ranks = { general: [4, 6], tracks: [7, 2], investigative: [{ group: "Social", rating: 2 }, { group: "Thief", rating: 3 }, { group: "Warrior", rating: 0 }], allies: [1], enemies: [] };
 
-test("the points follow the number of players, the last row standing for more", () => {
+void test("the points follow the number of players, the last row standing for more", () => {
   const rows = [{ players: "2", points: 9 }, { players: "3", points: 8 }, { players: "4+", points: 7 }, { players: "", points: null }];
   assert.deepEqual([1, 2, 3, 4, 9].map((n) => pointsFor(rows, n)), [9, 9, 8, 7, 7]);
   assert.equal(pointsFor([], 3), null);
 });
 
-test("a tally sets each part's ranks beside its points, and leaves out what the rules do not say", () => {
+void test("a tally sets each part's ranks beside its points, and leaves out what the rules do not say", () => {
   const rules = { buildGeneral: 11, buildTracks: 10, buildTrackMin: 3, buildAllies: 1, buildBonus: 1 };
   assert.deepEqual(tally(ranks, rules, 5, undefined), [
     { key: "investigative", have: 5, of: 6, least: 0, top: 0, both: false },
@@ -21,7 +21,7 @@ test("a tally sets each part's ranks beside its points, and leaves out what the 
   assert.deepEqual(tally(ranks, {}, null, undefined), []);
 });
 
-test("a ready-made hero has its own ranks, and one more for each player fewer than it is made for", () => {
+void test("a ready-made hero has its own ranks, and one more for each player fewer than it is made for", () => {
   const of = (/** @type {number} */ players, rules = { readyPlayers: 4, buildBonus: 1 }) => tally(ranks, rules, 9, undefined, { players, printed: 5 })[0].of;
   assert.deepEqual([1, 2, 4, 6].map((n) => of(n)), [8, 7, 5, 5]);
   assert.equal(of(1, /** @type {any} */ ({})), 5);
@@ -29,12 +29,12 @@ test("a ready-made hero has its own ranks, and one more for each player fewer th
   assert.deepEqual([1, 2].map((n) => of(n, /** @type {any} */ ({ readyPlayers: 4, readySolo: 1 }))), [6, 7]);
 });
 
-test("what an origin grants earns the bonus, whichever Professions print it", () => {
+void test("what an origin grants earns the bonus, whichever Professions print it", () => {
   const of = (/** @type {boolean[]} */ granted, ancestry = true) => tally({ ...ranks, ancestry, investigative: [{ group: "Social", rating: 1 }, ...granted.map((g, i) => ({ group: ["Thief", "Warrior"][i], rating: 1, granted: g }))] }, { buildBonus: 1 }, 5, undefined)[0].of;
   assert.deepEqual([of([true, true]), of([true, false]), of([false]), of([false], false)], [6, 5, 5, 6]);
 });
 
-test("abilities of two Professions earn no bonus, and a tier changes the points", () => {
+void test("abilities of two Professions earn no bonus, and a tier changes the points", () => {
   const two = { ...ranks, investigative: [...ranks.investigative, { group: "Warrior", rating: 1 }] };
   assert.equal(tally(two, { buildBonus: 1 }, 5, undefined)[0].of, 5);
   // no Profession at all earns it too
@@ -43,7 +43,7 @@ test("abilities of two Professions earn no bonus, and a tier changes the points"
   assert.deepEqual(lines.map((l) => [l.key, l.of, l.least]), [["investigative", 7, 0], ["general", 14, 0], ["tracks", 12, 0], ["enemies", 1, 0]]);
 });
 
-test("a hero alone has more Allies, added abilities bring points, and more Allies than that are Investigative points spent", () => {
+void test("a hero alone has more Allies, added abilities bring points, and more Allies than that are Investigative points spent", () => {
   const rules = { buildGeneral: 11, buildAllies: 1, buildEnemies: 1, buildSolo: 2, addedEvery: 3, addedInvestigative: 2, addedGeneral: 5 };
   const of = (/** @type {any[]} */ ...args) => Object.fromEntries(tally(ranks, rules, 5, args[0], args[1]).map((l) => [l.key, l.of]));
   assert.deepEqual(of(undefined, { players: 1, added: { investigative: 7, general: 2 } }), { investigative: 9, general: 11, allies: 3, enemies: 1 });
@@ -53,18 +53,18 @@ test("a hero alone has more Allies, added abilities bring points, and more Allie
   assert.deepEqual(allies.map((l) => l.of), [6, 2]);
 });
 
-test("the highest General ability keeps to so many times the next, once there is a next or no point left", () => {
+void test("the highest General ability keeps to so many times the next, once there is a next or no point left", () => {
   const top = (/** @type {number[]} */ general, rules = { buildGeneral: 20, buildTopTimes: 2 }) => tally({ ...ranks, general }, rules, null, undefined)[0].top;
   assert.deepEqual([[8, 4, 1], [9, 4, 1], [9, 0], [20, 0]].map((g) => top(g)), [0, 8, 0, 1]);
   assert.equal(top([9, 1], /** @type {any} */ ({ buildGeneral: 20 })), 0);
 });
 
-test("the best things in life, the iconic gear and the Grit are counted beside what the rules say", () => {
+void test("the best things in life, the iconic gear and the Grit are counted beside what the rules say", () => {
   const lines = tally({ ...ranks, drives: 2, gear: 6, grit: 1 }, { buildDrives: 3, buildGear: 5, buildGrit: 1 }, null, undefined);
   assert.deepEqual(lines.map((l) => [l.key, l.have, l.of]), [["drives", 2, 3], ["gear", 6, 5], ["grit", 1, 1]]);
 });
 
-test("Spheres are counted beside the ranks that give them, and two abilities that give Sorcery rule each other out", () => {
+void test("Spheres are counted beside the ranks that give them, and two abilities that give Sorcery rule each other out", () => {
   const line = (/** @type {number} */ spheres, /** @type {number[]} */ opens) => tally({ ...ranks, spheres, opens }, { buildSpheres: 1 }, null, undefined).map((l) => [l.have, l.of, l.both])[0];
   assert.deepEqual(line(1, [2, 0]), [1, 2, false]);
   assert.deepEqual(line(2, [1, 1]), [2, 2, true]);

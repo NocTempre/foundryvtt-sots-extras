@@ -4,6 +4,7 @@
  * and the rules as the GM has them; a part the rules say nothing of is left out.
  */
 import { int } from "../numbers.mjs";
+import { textOf } from "../text.mjs";
 
 const sum = (/** @type {number[]} */ list) => list.reduce((a, b) => a + b, 0);
 const set = (/** @type {unknown} */ v) => typeof v === "number" && Number.isFinite(v);
@@ -16,7 +17,7 @@ const set = (/** @type {unknown} */ v) => typeof v === "number" && Number.isFini
  * @returns {number|null}
  */
 export function pointsFor(rows, players) {
-  const said = rows.filter((r) => set(r.points)).map((r) => ({ from: int(Number.parseInt(String(r.players ?? ""), 10)), points: int(r.points) })).sort((a, b) => a.from - b.from);
+  const said = rows.filter((r) => set(r.points)).map((r) => ({ from: int(Number.parseInt(textOf(r.players), 10)), points: int(r.points) })).sort((a, b) => a.from - b.from);
   return (said.findLast((r) => r.from <= players) ?? said[0])?.points ?? null;
 }
 

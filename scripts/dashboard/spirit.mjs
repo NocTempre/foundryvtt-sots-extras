@@ -75,7 +75,9 @@ export function lookOf(hero) {
  */
 export async function crossOver(actors, go) {
   const ready = kindOf(THERE);
-  await Promise.all(actors.filter((a) => isThere(a) !== go).map(async (a) => { await (ready && !isThere(a) ? putOn(a, ready) : swap(a, [THERE])); }));
+  await Promise.all(actors.filter((a) => isThere(a) !== go).map(async (a) => {
+    await (ready && !isThere(a) ? putOn(a, ready) : swap(a, [THERE]));
+  }));
 }
 
 /**

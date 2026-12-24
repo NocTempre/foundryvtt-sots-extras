@@ -1,0 +1,325 @@
+/* the designer of a Profession or an Ancestry: the rules, what is made, and the pieces of the others, side by side */
+.sots-extras.sots-design {
+  container-type: inline-size;
+}
+
+.sots-extras.sots-design .sots-design-columns {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 15rem minmax(0, 1fr) 19rem;
+  min-height: 0;
+}
+
+.sots-extras.sots-design .sots-design-columns > * {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sots-extras-space-6);
+  min-height: 0;
+  padding: var(--sots-extras-space-4) var(--sots-extras-space-12);
+  overflow-y: auto;
+}
+
+.sots-extras.sots-design .sots-design-columns > * + * {
+  border-left: var(--sots-extras-size-line-thin) solid var(--sots-extras-c-desk-line);
+}
+
+.sots-extras.sots-design h3 {
+  margin: 0;
+  border: 0;
+  color: var(--sots-extras-c-ink);
+  font-family: var(--sots-extras-display);
+  font-size: var(--sots-extras-text-17);
+}
+
+.sots-extras.sots-design h4 {
+  display: flex;
+  gap: var(--sots-extras-space-8);
+  align-items: baseline;
+  justify-content: space-between;
+  margin: var(--sots-extras-space-6) 0 0;
+  border-bottom: var(--sots-extras-size-line) solid var(--sots-extras-dot);
+  font-family: var(--sots-extras-serif);
+  font-size: var(--sots-extras-text-16);
+  font-weight: 700;
+}
+
+.sots-extras.sots-design h4 small,
+.sots-extras.sots-design em {
+  color: var(--sots-extras-c-quiet);
+  font-size: var(--sots-extras-text-14);
+  font-weight: 400;
+}
+
+.sots-extras.sots-design input:not([type="checkbox"]),
+
+.sots-extras.sots-design select,
+
+.sots-extras.sots-design textarea {
+  min-width: 0;
+  min-height: 1.75rem;
+  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-c-desk-line);
+  background: var(--sots-extras-c-field);
+  color: var(--sots-extras-c-text);
+  font-family: var(--sots-extras-serif);
+  font-size: var(--sots-extras-text-15);
+}
+
+/* a field of one line grows with what is written in it */
+.sots-extras.sots-design textarea {
+  padding: var(--sots-extras-space-3) var(--sots-extras-space-6);
+  line-height: 1.25;
+  resize: none;
+  field-sizing: content;
+}
+
+.sots-extras.sots-design input[type="number"] {
+  width: 3rem;
+  text-align: center;
+}
+
+.sots-extras.sots-design button {
+  width: auto;
+  height: auto;
+  min-width: 1.5rem;
+  min-height: 1.5rem;
+  padding: 0 var(--sots-extras-space-8);
+  border: var(--sots-extras-size-line) solid var(--sots-extras-c-ink);
+  background: none;
+  color: var(--sots-extras-c-ink);
+  font-family: var(--sots-extras-serif);
+  font-size: var(--sots-extras-text-15);
+  font-weight: 700;
+}
+
+.sots-extras.sots-design h4 button,
+
+.sots-extras.sots-design .sots-design-piece button,
+
+.sots-extras.sots-design .sots-design-link button {
+  padding: 0 var(--sots-extras-space-4);
+  border: 0;
+  font-size: var(--sots-extras-text-14);
+}
+
+.sots-extras.sots-design button.is-main {
+  background: var(--sots-extras-c-ink);
+  color: var(--sots-extras-c-cream);
+}
+
+.sots-extras.sots-design a {
+  color: var(--sots-extras-c-link);
+  font-size: var(--sots-extras-text-14);
+  text-decoration: underline;
+}
+
+/* the rules, each with how the draft stands by it */
+.sots-extras.sots-design .sots-design-check {
+  display: grid;
+  grid-template-columns: 1.125rem 1fr;
+  gap: var(--sots-extras-space-4);
+  font-size: var(--sots-extras-text-15);
+  line-height: 1.25;
+}
+
+.sots-extras.sots-design .sots-design-check > i {
+  margin-top: var(--sots-extras-space-2);
+  color: var(--sots-extras-c-quiet);
+  font-size: var(--sots-extras-text-13);
+}
+
+.sots-extras.sots-design .sots-design-check[data-state="ok"] > i {
+  color: var(--sots-extras-c-good);
+}
+
+.sots-extras.sots-design .sots-design-check[data-state="bad"] > i {
+  color: var(--sots-extras-c-warn);
+}
+
+.sots-extras.sots-design .sots-design-check small,
+
+.sots-extras.sots-design .sots-design-offer small {
+  display: block;
+  color: var(--sots-extras-c-quiet);
+  font-size: var(--sots-extras-text-13);
+}
+
+.sots-extras.sots-design .sots-design-read {
+  align-self: start;
+  margin-top: auto;
+}
+
+/* what it brings */
+.sots-extras.sots-design .sots-design-name {
+  display: flex;
+  gap: var(--sots-extras-space-8);
+}
+
+.sots-extras.sots-design .sots-design-name input {
+  flex: 1;
+  color: var(--sots-extras-c-ink);
+  font-family: var(--sots-extras-display);
+  font-size: var(--sots-extras-text-20);
+}
+
+.sots-extras.sots-design .sots-design-name select {
+  flex: 0 1 10rem;
+  height: auto;
+}
+
+.sots-extras.sots-design .sots-design-grant {
+  display: grid;
+  grid-template-columns: 1.375rem 12rem 1fr;
+  gap: var(--sots-extras-space-6);
+  align-items: start;
+}
+
+.sots-extras.sots-design .sots-design-grant .sots-extras-icon {
+  margin-top: var(--sots-extras-space-4);
+}
+
+.sots-extras.sots-design .sots-design-links,
+
+.sots-extras.sots-design .sots-design-limits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sots-extras-space-6) var(--sots-extras-space-12);
+  align-items: center;
+  font-size: var(--sots-extras-text-15);
+}
+
+.sots-extras.sots-design .sots-design-links select {
+  width: auto;
+}
+
+.sots-extras.sots-design .sots-design-link {
+  display: inline-flex;
+  align-items: center;
+  padding-left: var(--sots-extras-space-6);
+  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-c-desk-line);
+  background: var(--sots-extras-c-field);
+}
+
+.sots-extras.sots-design .sots-design-link:not(:has(button)) {
+  padding-right: var(--sots-extras-space-6);
+}
+
+.sots-extras.sots-design .sots-design-handle,
+
+.sots-extras.sots-design .sots-design-drag {
+  cursor: grab;
+}
+
+.sots-extras.sots-design .sots-design-handle {
+  width: 1.5rem;
+  color: var(--sots-extras-c-quiet);
+  text-align: center;
+}
+
+.sots-extras.sots-design .sots-design-piece {
+  display: flex;
+  gap: var(--sots-extras-space-6);
+  align-items: start;
+}
+
+.sots-extras.sots-design .sots-design-piece textarea {
+  flex: 1;
+}
+
+.sots-extras.sots-design .sots-design-piece label,
+
+.sots-extras.sots-design .sots-design-piece a,
+
+.sots-extras.sots-design .sots-design-piece .sots-design-handle {
+  flex: none;
+  min-height: 1.75rem;
+  font-size: var(--sots-extras-text-14);
+  line-height: 1.75rem;
+}
+
+.sots-extras.sots-design .sots-design-piece a {
+  max-width: 8rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* the pieces of the others: the list scrolls, its filters stay */
+.sots-extras.sots-design .sots-design-filters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sots-extras-space-6);
+}
+
+.sots-extras.sots-design .sots-design-filters input {
+  grid-column: 1 / -1;
+}
+
+.sots-extras.sots-design .sots-design-offers {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.sots-extras.sots-design .sots-design-offer {
+  display: flex;
+  gap: var(--sots-extras-space-8);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--sots-extras-space-4) var(--sots-extras-space-2);
+  border-bottom: var(--sots-extras-size-line-thin) solid var(--sots-extras-c-desk-line);
+  font-size: var(--sots-extras-text-15);
+  line-height: 1.2;
+}
+
+.sots-extras.sots-design .sots-design-offer[hidden] {
+  display: none;
+}
+
+.sots-extras.sots-design .sots-design-offer.is-in button {
+  background: var(--sots-extras-c-ink);
+  color: var(--sots-extras-c-cream);
+}
+
+.sots-extras.sots-design .sots-design-offer button:disabled {
+  opacity: 0.4;
+}
+
+/* what can be done with it, always in view */
+.sots-extras.sots-design .sots-design-foot {
+  display: flex;
+  flex: none;
+  gap: var(--sots-extras-space-10);
+  align-items: center;
+  justify-content: flex-end;
+  padding: var(--sots-extras-space-8) var(--sots-extras-space-12) 0;
+  border-top: var(--sots-extras-shape-frame) var(--sots-extras-dot);
+}
+
+.sots-extras.sots-design .sots-design-foot label {
+  display: flex;
+  gap: var(--sots-extras-space-6);
+  align-items: center;
+  margin-right: auto;
+}
+
+.sots-extras.sots-design .sots-design-drag {
+  padding: var(--sots-extras-space-2) var(--sots-extras-space-10);
+  border: var(--sots-extras-size-line) dashed var(--sots-extras-dot);
+  font-weight: 700;
+}
+
+/* narrowed, the three stand under one another and scroll as one page */
+@container (max-width: 56rem) {
+  .sots-extras.sots-design .sots-design-columns {
+    display: block;
+    overflow-y: auto;
+  }
+
+  .sots-extras.sots-design .sots-design-columns > * {
+    overflow: visible;
+  }
+
+  .sots-extras.sots-design .sots-design-columns > * + * {
+    border-left: 0;
+  }
+}

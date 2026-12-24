@@ -66,11 +66,11 @@ function content(call) {
  * Posts the call for help.
  * @param {any} item the leader's ability
  * @param {number} difficulty
- * @param {string} [words] what the players are told in place of the number
+ * @param {string} [label] what the players are told in place of the number
  */
-export async function askForHelp(item, difficulty, words = "") {
+export async function askForHelp(item, difficulty, label = "") {
   /** @type {Call} */
-  const call = { leader: item.parent.uuid, name: item.parent.name, item: item.uuid, key: abilityKey(item, MODULE_ID) ?? "", ability: item.name, difficulty, ...(words ? { words } : {}), answers: {} };
+  const call = { leader: item.parent.uuid, name: item.parent.name, item: item.uuid, key: abilityKey(item, MODULE_ID) ?? "", ability: item.name, difficulty, ...(label ? { words: label } : {}), answers: {} };
   await foundry.documents.ChatMessage.create(/** @type {any} */ ({ speaker: foundry.documents.ChatMessage.getSpeaker({ actor: item.parent }), content: content(call), flags: { [MODULE_ID]: { assist: call } } }));
 }
 
@@ -127,16 +127,26 @@ async function onClick(button, message) {
   }
   if (how === "undo") {
     button.disabled = true;
-    return void (await relay("assist", { message: message.id, how, hero: game.actors?.get(String(button.dataset.hero))?.uuid }));
+    await relay("assist", { message: message.id, how, hero: game.actors?.get(String(button.dataset.hero))?.uuid });
+    return;
   }
   const hero = myHero();
-  if (!hero || hero.type !== "pc" || hero.uuid === call.leader) return void ui.notifications?.warn(t("NoHero"), { console: false });
-  if (call.answers?.[hero.id]) return void ui.notifications?.info(t("Answered", { name: hero.name }));
+  if (hero?.type !== "pc" || hero.uuid === call.leader) {
+    void ui.notifications?.warn(t("NoHero"), { console: false });
+    return;
+  }
+  if (call.answers?.[hero.id]) {
+    void ui.notifications?.info(t("Answered", { name: hero.name }));
+    return;
+  }
   const item = abilityOf(hero, call.key);
   const pool = Math.max(0, int(item?.system.pool));
   const typed = int(/** @type {HTMLInputElement|null} */ (button.parentElement?.querySelector("input"))?.value);
   const n = how === "along" ? Math.min(1, pool) : Math.min(pool, typed);
-  if (how === "help" && n < least()) return void ui.notifications?.warn(t("TooFew", { n: least(), lost: least() - 1 }), { console: false });
+  if (how === "help" && n < least()) {
+    void ui.notifications?.warn(t("TooFew", { n: least(), lost: least() - 1 }), { console: false });
+    return;
+  }
   button.disabled = true;
   if (n) await item.update({ "system.pool": pool - n });
   await relay("assist", { message: message.id, how: how === "help" ? "help" : n ? "along" : "cannot", hero: hero.uuid, n });
@@ -157,10 +167,14 @@ export function registerAssist() {
     const actor = /** @type {any} */ (foundry.utils.fromUuidSync(String(data?.how === "rolled" ? call?.leader : data?.hero)));
     if (!call || !user || !actor?.testUserPermission(user, "OWNER")) return;
     if (data.how === "rolled") {
-      const counted = /** @type {string[]} */ (Array.isArray(data.counted) ? data.counted : []);
-      return giveBack(message, (now) => ({ rolled: true, answers: Object.fromEntries(standing(now).map(([id, a]) => [id, counted.includes(id) ? a : { ...a, how: "late" }])) }));
+      const ids = /** @type {string[]} */ (Array.isArray(data.counted) ? data.counted : []);
+      await giveBack(message, (now) => ({ rolled: true, answers: Object.fromEntries(standing(now).map(([id, a]) => [id, ids.includes(id) ? a : { ...a, how: "late" }])) }));
+      return;
     }
-    if (data.how === "undo") return !mayUndo(user) ? undefined : giveBack(message, (now) => (now.rolled || !now.answers?.[actor.id] ? {} : { answers: { ...now.answers, [actor.id]: null } }));
+    if (data.how === "undo") {
+      if (mayUndo(user)) await giveBack(message, (now) => (now.rolled || !now.answers?.[actor.id] ? {} : { answers: { ...now.answers, [actor.id]: null } }));
+      return;
+    }
     if (!["along", "cannot", "help"].includes(data.how)) return;
     const n = Math.max(0, int(data.n));
     // paid already on the player's side: a second answer, or one after the roll, gets its points back

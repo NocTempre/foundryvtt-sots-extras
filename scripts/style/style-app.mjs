@@ -65,6 +65,10 @@ export class StyleApp extends HandlebarsApplicationMixin(ApplicationV2) {
   #tab = /** @type {Tab} */ ("colours");
   #draft = worldDraft();
   #start = /** @type {Draft} */ (startingDraft());
+  /** Foundry gives the window its height only after it is drawn. */
+  #sized = new ResizeObserver(() => {
+    this.#fitPreview();
+  });
 
   /** The ability groups as the table orders them, by their keys in the draft. */
   #groups() {
@@ -165,16 +169,24 @@ export class StyleApp extends HandlebarsApplicationMixin(ApplicationV2) {
   async _onRender(/** @type {any} */ context, /** @type {any} */ options) {
     await super._onRender(context, options);
     this.#showPreview();
+    this.#sized.disconnect();
+    const room = this.element.querySelector(".sots-style-preview");
+    if (room) this.#sized.observe(room);
   }
 
   #showPreview() {
     const vars = Object.entries(previewVars(this.#draft, seedOf("palette").map((r) => String(r.key))));
     for (const el of /** @type {NodeListOf<HTMLElement>} */ (this.element.querySelectorAll(".sots-style-preview, .sots-style-pictures"))) for (const [name, value] of vars) el.style.setProperty(name, value);
+    const fit = this.element.querySelector(".sots-style-fit");
+    if (fit) fit.innerHTML = previewHtml(this.#draft, { groups: this.#groups(), health: t("Row.health"), morale: t("Row.morale") });
+    this.#fitPreview();
+  }
+
+  /** Draws the whole preview smaller when wide spacing or a tall wordmark would cut off its end. */
+  #fitPreview() {
     const fit = /** @type {HTMLElement|null} */ (this.element.querySelector(".sots-style-fit"));
     const room = fit?.parentElement;
     if (!fit || !room) return;
-    fit.innerHTML = previewHtml(this.#draft, { groups: this.#groups(), health: t("Row.health"), morale: t("Row.morale") });
-    // wide spacing or a tall wordmark draws the whole preview smaller, so its end is never cut off
     fit.style.zoom = "1";
     const { paddingTop, paddingBottom } = getComputedStyle(room);
     fit.style.zoom = String(Math.min(1, (room.clientHeight - parseFloat(paddingTop) - parseFloat(paddingBottom)) / fit.offsetHeight));

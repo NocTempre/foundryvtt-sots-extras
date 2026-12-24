@@ -117,8 +117,10 @@ test("the GM restyles the module for everyone and puts it back", async ({ gm, pl
     await app.locator("[data-action=close]").first().click();
     await gm.screenshot({ path: `${SHOTS}/style-after.png` });
 
-    // the original comes back whole
+    // opened again in the wide spacing, the preview still shows its end
     await open(gm);
+    await expect.poll(() => cutOff(".sots-style-preview")).toBeLessThanOrEqual(0);
+    // the original comes back whole
     await app.locator("[data-action=restoreAll]").click();
     await expect(app.locator("[data-action=restoreAll]")).toBeDisabled();
     await app.locator("[data-action=save]").click();

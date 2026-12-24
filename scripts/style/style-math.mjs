@@ -27,7 +27,7 @@ export const SIZES = /** @type {const} */ ({
   corner: { start: 2, min: 0, max: 12, step: 1 },
   line: { start: 1.2, min: 1, max: 3, step: 0.1 },
   pip: { start: 14, min: 10, max: 20, step: 1 },
-  gap: { start: 8, min: 4, max: 16, step: 1 },
+  gap: { start: 8, min: 4, max: 12, step: 1 },
 });
 
 /** The kinds of window that may start in a lettering of their own; `all` is everywhere else. */

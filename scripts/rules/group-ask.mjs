@@ -5,7 +5,7 @@
  * points paid in fill a row of pips until there are enough. The GM's client
  * keeps the count.
  */
-import { onCard, onPress, postCard } from "../chat.mjs";
+import { onCard, onPress, postCard, redrawCards } from "../chat.mjs";
 import { int, whole } from "../numbers.mjs";
 import { heroesHere, partyHeroes } from "../party.mjs";
 import { gmHere, onRelay, relay } from "../relay.mjs";
@@ -18,7 +18,7 @@ import { pipsHtml } from "../sheet/pips.mjs";
 import { inTurn } from "../sheet/writes.mjs";
 import { esc, listOf, words } from "../text.mjs";
 import { able, idOf, rolledBy, testsOf } from "./ask-test.mjs";
-import { kindOf, putOn } from "./effects.mjs";
+import { kindOf, notedAs, putOn } from "./effects.mjs";
 import { followTest, onFollowed } from "./follow.mjs";
 import { harmFormula } from "./harm-math.mjs";
 import { postHarm } from "./harm.mjs";
@@ -132,7 +132,8 @@ function draw(/** @type {any} */ message, /** @type {HTMLElement} */ html) {
 
 /** What a failed test leaves a hero with, once it is on them. */
 async function leave(/** @type {any} */ hero, /** @type {Ask} */ ask) {
-  const ready = ask.leaves ? kindOf(LEAVES[ask.leaves]) : null;
+  // with no number in the rules it is still on them, for the table to mind
+  const ready = ask.leaves ? kindOf(LEAVES[ask.leaves]) ?? notedAs(LEAVES[ask.leaves]) : null;
   if (!ready) return {};
   const on = await putOn(hero, { ...ready, lasts: "removed" }, ask.endsKey ? { ends: ask.endsKey, difficulty: ask.endsAt } : {});
   return { effect: String(on.uuid) };
@@ -223,10 +224,9 @@ export function registerGroupAsk() {
 }
 
 /** Draws the last cards again that name an effect, or that count by the round. */
-function redrawFor(/** @type {string} */ effect) {
-  const CARDS = 20;
-  for (const message of /** @type {any[]} */ (game.messages?.contents ?? []).slice(-CARDS)) {
+const redrawFor = (/** @type {string} */ effect) => {
+  redrawCards((message) => {
     const call = callOf(message);
-    if (call && (effect ? triesOf(call).some((x) => x.effect === effect) : call.ask.kind === "points")) void /** @type {any} */ (ui).chat?.updateMessage(message);
-  }
-}
+    return call && (effect ? triesOf(call).some((x) => x.effect === effect) : call.ask.kind === "points");
+  });
+};

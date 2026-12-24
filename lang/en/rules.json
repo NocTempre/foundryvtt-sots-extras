@@ -565,7 +565,7 @@
         "ignoresArmor": "Armor ignored on one foe",
         "ignoresGrit": "Grit ignored on one foe",
         "ignoresSoak": "Armor and Grit ignored on one foe",
-        "opensFoe": "One foe's Thresholds lower against them",
+        "opensFoe": "Thresholds lowered on one foe",
         "frailtyRank": "What Spot Frailty ignores",
         "wakes": "Wakes someone",
         "hurts": "Damage each round",

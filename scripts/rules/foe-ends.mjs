@@ -4,7 +4,7 @@
  * find it first, and read of it from then on; once it is broken the foe is out
  * of the fight (defeat.mjs). It is kept on the foe (`flags.sots-extras.foe.ends`).
  */
-import { addButton, onCard, onPress } from "../chat.mjs";
+import { addButton, onCard, onPress, redrawCards } from "../chat.mjs";
 import { whole } from "../numbers.mjs";
 import { actorOf } from "../sheet/cards.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
@@ -82,6 +82,13 @@ export function registerEnds() {
     }
   });
   onPress("[data-sots-ends]", (button) => {
-    void markEnds(actorOf(String(button.dataset.sotsEnds)), "broken");
+    const actor = actorOf(String(button.dataset.sotsEnds));
+    if (!endsOf(actor)?.broken) void markEnds(actor, "broken");
   });
+  // found, broken or taken back: the cards that offer the button are drawn again
+  for (const hook of /** @type {any[]} */ (["updateActor", "updateActorDelta"])) {
+    Hooks.on(hook, (/** @type {any} */ _doc, /** @type {any} */ changes) => {
+      if (changes.flags?.[MODULE_ID]?.foe?.ends) redrawCards();
+    });
+  }
 }

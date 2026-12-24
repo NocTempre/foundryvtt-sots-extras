@@ -83,6 +83,13 @@ test("a foe has a thing that ends it, and is easier for a hero who knows it", { 
     await expect.poll(ends).toEqual({ name: WHAT, hit: HIT, maneuver: true, found: true, broken: true });
     await expect.poll(out).toBe(true);
     await expect(big.locator("[data-sots-ends]")).toHaveCount(0);
+    // taken back, it is whole again, and the hit can still break it
+    await gm.locator("#sidebar #chat .chat-message", { hasText: "that is the end of" }).last().getByRole("button", { name: "Undo" }).click();
+    await expect.poll(async () => Boolean((await ends()).broken)).toBe(false);
+    await expect.poll(out).toBe(false);
+    await expect(big.locator("[data-sots-ends]")).toHaveCount(1);
+    await big.locator("[data-sots-ends]").click();
+    await expect.poll(out).toBe(true);
     await gm.screenshot({ path: `${SHOTS}/gm.png` });
   } finally {
     await gm.evaluate((u) => /** @type {any} */ (globalThis).fromUuidSync(u)?.actor?.sheet.close(), got.tokens.foe);

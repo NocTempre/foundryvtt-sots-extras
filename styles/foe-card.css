@@ -98,12 +98,11 @@
 }
 
 .sots-extras .sots-foe-card .sots-foe-ends input[type="text"] {
-  flex: 1 1 10rem;
+  flex: 1 1 calc(100% - 8rem);
   width: auto;
-}
-
-.sots-extras .sots-foe-card .sots-foe-ends input[type="number"] {
-  width: 3rem;
+  height: auto;
+  padding: 0 var(--sots-extras-space-4);
+  border-bottom: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
 }
 
 .sots-extras .sots-foe-card .sots-foe-form {
@@ -208,6 +207,7 @@
 }
 
 .sots-extras .sots-foe-card .sots-foe-of input,
+.sots-extras .sots-foe-card .sots-foe-ends input[type="number"],
 .sots-extras .sots-foe-card .sots-foe-row .sots-xy input,
 .sots-extras .sots-foe-card .sots-in-effect input[type="number"],
 .sots-extras .sots-foe-card .sots-foe-line input[type="number"] {

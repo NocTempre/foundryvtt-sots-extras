@@ -10,5 +10,5 @@ export const BOOKS_SOLD = [
   { id: "lf", label: "Losing Face", buy: "https://pelgranepress.com/2020/04/15/pay-what-you-want-for-free-rpg-day-adventures/", free: true },
   { id: "core", label: "Swords of the Serpentine", buy: "https://pelgranepress.com/product/swords-of-the-serpentine/" },
   { id: "btl", label: "Brought to Light", buy: "https://pelgranepress.com/product/brought-to-light/" },
-  { id: "pbs", label: "Pillars Built on Sand", buy: "https://pelgranepress.com/product/pillars-built-on-sand/" },
+  { id: "pbos", label: "Pillars Built on Sand", buy: "https://pelgranepress.com/product/pillars-built-on-sand/" },
 ];

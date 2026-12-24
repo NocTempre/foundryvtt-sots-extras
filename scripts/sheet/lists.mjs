@@ -18,6 +18,7 @@ const text = (/** @type {unknown} */ v) => (typeof v === "string" ? v : "");
 /** @typedef {{id: string, name: string, uuid: string, side: "for"|"against", rating: number, pool: number, unranked: number}} Allegiance */
 /** @typedef {{id: string, name: string, uuid: string, health: boolean, morale: boolean}} Sphere */
 /** @typedef {{id: string, name: string, uuid: string}} Language */
+/** @typedef {{id: string, name: string, uuid: string}} Faction */
 /** @typedef {{id: string, name: string, value: number, max: number, key?: string, held?: number, ended?: boolean}} Pool held: Refresh tokens that wait for the end of a chase; ended: their scene is over, and the GM has yet to say what becomes of them */
 /** @typedef {{id: string, text: string, cost: number}} Advance */
 /** @typedef {{id: string, name: string, group: string, ranks: number, each?: boolean, good?: string}} Temporary an ability for one adventure: its group, or General, and the ranks the party shares; each: every hero got that many; good: what they are for */
@@ -59,6 +60,8 @@ export const SHAPES = {
   },
   spheres: (/** @type {any} */ e, /** @type {string} */ id) => ({ id, name: text(e?.name), uuid: text(e?.uuid), health: Boolean(e?.health), morale: Boolean(e?.morale) }),
   languages: (/** @type {any} */ e, /** @type {string} */ id) => ({ id, name: text(e?.name), uuid: text(e?.uuid) }),
+  // the factions of one adventure, on its journal
+  factions: (/** @type {any} */ e, /** @type {string} */ id) => ({ id, name: text(e?.name), uuid: text(e?.uuid) }),
   // a pool of tokens; max 0 means no limit
   // a pool may stand for a General ability, by its key: a foe's ranked Burglary, say
   pools: (/** @type {any} */ e, /** @type {string} */ id) => ({ id, name: text(e?.name), value: whole(e?.value), max: whole(e?.max), ...(text(e?.key) ? { key: text(e?.key) } : {}), ...(whole(e?.held) ? { held: whole(e?.held) } : {}), ...(e?.ended ? { ended: true } : {}) }),

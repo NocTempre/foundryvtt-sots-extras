@@ -18,7 +18,7 @@ import { exposureOf } from "./hazards.mjs";
 import { messageOf, onCard, onPress, postCard } from "../chat.mjs";
 import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
-import { removal } from "../sheet/writes.mjs";
+import { inTurn, removal } from "../sheet/writes.mjs";
 
 /** @typedef {import("./bands.mjs").Track} Track */
 
@@ -92,8 +92,10 @@ export const isPastLast = (/** @type {any} */ actor) => !inBody(actor) && heroBa
  */
 async function keepBands(actor) {
   if (actor?.type !== "pc") return;
-  const now = bandsNow(actor);
-  if (JSON.stringify(now) !== JSON.stringify(heroBands(actor))) await actor.update({ [`flags.${MODULE_ID}.bands`]: now });
+  await inTurn(actor, async () => {
+    const now = bandsNow(actor);
+    if (JSON.stringify(now) !== JSON.stringify(heroBands(actor))) await actor.update({ [`flags.${MODULE_ID}.bands`]: now });
+  });
 }
 
 /**

@@ -8,7 +8,7 @@
 import { ability, abilityKey } from "../sheet/abilities.mjs";
 import { abilityOf, groupOf, placeOf } from "../sheet/ability-groups.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { reckon, takes } from "./ranks-math.mjs";
+import { groupIn, reckon, takes } from "./ranks-math.mjs";
 import { isWorn, ranksOn } from "./worn.mjs";
 import { words } from "../text.mjs";
 import { int } from "../numbers.mjs";
@@ -27,7 +27,7 @@ const rowsNow = (/** @type {any} */ actor) => itemsOf(actor).filter(isWorn).flat
 /**
  * What each of an actor's Investigative abilities comes to now, by key.
  * @param {any} actor
- * @returns {Record<string, Rank>}
+ * @returns {Partial<Record<string, Rank>>}
  */
 export const ranksNow = (actor) => reckon(itemsOf(actor).filter(isInvestigative).map((i) => ({ key: abilityKey(i, MODULE_ID), group: groupOf(i), rank: int(i.system.rating) })), rowsNow(actor));
 
@@ -47,7 +47,7 @@ export function waysOf(item) {
   const own = abilityKey(item, MODULE_ID);
   const rows = own && isInvestigative(item) ? rowsNow(actor) : [];
   const now = ranksNow(actor);
-  const rank = (/** @type {string} */ key) => now[key]?.n || int(item?.system?.rating) || null;
+  const rank = (/** @type {string} */ key) => [now[key]?.n ?? 0, int(item?.system?.rating)].find((n) => n > 0) ?? null;
   const forced = rows.find((r) => r.kind === "counts" && takes(r, own, groupOf(item)));
   const first = forced ? { key: forced.to, rank: rank(forced.to), by: forced.by } : { key: own, rank: rank(own), by: "" };
   const group = forced ? (placeOf(forced.to)?.group ?? "") : groupOf(item);
@@ -92,7 +92,7 @@ export function reputeWorn(/** @type {any} */ actor) {
  */
 export function wornSays(item) {
   const name = (/** @type {string} */ key) => nameOf(item.parent, key);
-  const from = (/** @type {string} */ key) => (key.startsWith("group:") ? t("Any", { group: key.slice(6) }) : name(key));
+  const from = (/** @type {string} */ key) => (groupIn(key) ? t("Any", { group: groupIn(key) }) : name(key));
   return ranksOn(item).flatMap((r) => {
     if (r.kind === "counts") return [t("Says.counts", { from: from(r.from), to: name(r.to) })];
     if (r.kind === "rank") return [t("Says.rank", { to: name(r.to), n: r.n })];

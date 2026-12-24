@@ -6,7 +6,7 @@ const own = [{ key: "nobility", group: "Social", rank: 3 }, { key: "servility", 
 const row = (/** @type {any} */ r) => ({ ...wholeRow(r), by: "rag" });
 const n = (/** @type {any[]} */ rows) => Object.fromEntries(Object.entries(reckon(own, rows.map(row))).map(([k, r]) => [k, r.n]));
 
-test("ranks that count as another's are only that other's, with what is lent to them", () => {
+void test("ranks that count as another's are only that other's, with what is lent to them", () => {
   assert.deepEqual(n([]), { nobility: 3, servility: 1, taunt: 0 });
   assert.deepEqual(n([{ kind: "counts", from: "nobility", to: "servility" }]), { nobility: 0, servility: 4, taunt: 0 });
   assert.deepEqual(n([{ kind: "counts", from: "nobility", to: "servility" }, { kind: "rank", to: "nobility", n: 1 }]), { nobility: 0, servility: 5, taunt: 0 });
@@ -14,17 +14,17 @@ test("ranks that count as another's are only that other's, with what is lent to 
   assert.deepEqual(n([{ kind: "counts", from: "nobility", to: "servility" }, { kind: "counts", from: "servility", to: "nobility" }]), { nobility: 1, servility: 3, taunt: 0 });
 });
 
-test("a lent rank counts without one of the hero's own, and a spend changes no rank", () => {
+void test("a lent rank counts without one of the hero's own, and a spend changes no rank", () => {
   assert.deepEqual(n([{ kind: "rank", to: "liars-tell", n: 1 }, { kind: "spends", from: "nobility", to: "taunt" }]), { "nobility": 3, "servility": 1, "taunt": 0, "liars-tell": 1 });
   assert.equal(reckon(own, [row({ kind: "rank", to: "taunt", n: 2 })]).taunt.lent, 2);
 });
 
-test("a row for a whole group takes all of it but what it gives", () => {
+void test("a row for a whole group takes all of it but what it gives", () => {
   const all = row({ kind: "spends", from: groupKey("Social"), to: "servility" });
   assert.deepEqual([takes(all, "nobility", "Social"), takes(all, "servility", "Social"), takes(all, "vigilance", "Sentinel")], [true, false, false]);
 });
 
-test("a row still being filled in does nothing, and only Repute goes below 0", () => {
+void test("a row still being filled in does nothing, and only Repute goes below 0", () => {
   assert.deepEqual([{}, { kind: "counts", from: "a", to: "a" }, { kind: "rank", to: "a" }, { kind: "repute", n: -2 }, { kind: "repute", n: 0 }].map((r) => complete(wholeRow(r))), [false, false, true, true, false]);
   assert.deepEqual([wholeRow({ kind: "rank", n: -2 }).n, wholeRow({ kind: "repute", n: "-2" }).n, wholeRow({ kind: "?" }).kind], [0, -2, "counts"]);
 });

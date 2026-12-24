@@ -43,7 +43,10 @@ async function begin(gm, player, items) {
     open: () => player.evaluate((i) => /** @type {any} */ (game).actors.get(i).sheet.render({ force: true, position: { left: 60, top: 10, width: 900, height: 740 } }), id),
     tab: (/** @type {string} */ name) => sheet.locator(`[data-action=tab][data-tab=${name}]`).first().click(),
     /** What the clues are checked against, on the GM's side. */
-    ratings: () => gm.evaluate(async (i) => { const { heroes } = await import(new URL("/modules/sots-extras/scripts/dashboard/dashboard.mjs", location.href).href); return heroes().find((/** @type {any} */ h) => h.id === i)?.ratings; }, id),
+    ratings: () => gm.evaluate(async (i) => {
+      const { heroes } = await import(new URL("/modules/sots-extras/scripts/dashboard/dashboard.mjs", location.href).href);
+      return heroes().find((/** @type {any} */ h) => h.id === i)?.ratings;
+    }, id),
     async wear(/** @type {string} */ name, on = true) {
       await line(name).locator("[data-action=wear]").click();
       await expect(line(name).locator("[data-action=wear]")).toHaveAttribute("aria-pressed", String(on));
@@ -118,7 +121,7 @@ test("ranks, points and Repute follow what a hero has on, and are their own agai
   const said = (/** @type {string} */ text) => player.locator("#sidebar .chat-message", { hasText: text }).last();
   try {
     await open();
-    expect(await ratings()).toMatchObject({ nobility: 2, servility: 1, "liars-tell": 0 });
+    expect(await ratings()).toMatchObject({ "nobility": 2, "servility": 1, "liars-tell": 0 });
     await tab("inventory");
     // what only gives points when used is not put on
     await expect(line("Cracked marble").locator("[data-action=wear]")).toHaveCount(0);
@@ -131,7 +134,7 @@ test("ranks, points and Repute follow what a hero has on, and are their own agai
     await expect(row("Liar's Tell").locator(".sots-pip.is-lent")).toHaveCount(1);
     await expect(sheet.locator("[data-application-part=effects]")).toContainText("Tin crown: Nobility as Servility, low Repute 2");
     await player.screenshot({ path: `${SHOTS}/abilities.png` });
-    expect(await ratings()).toMatchObject({ nobility: 0, servility: 3, "liars-tell": 1 });
+    expect(await ratings()).toMatchObject({ "nobility": 0, "servility": 3, "liars-tell": 1 });
 
     // a point of what counts as another says so, and Undo gives that same point back
     await spend("Nobility");
@@ -179,7 +182,7 @@ test("ranks, points and Repute follow what a hero has on, and are their own agai
 
     // off again, all of it is the hero's own
     for (const name of ["Tin crown", "Odd glove"]) await wear(name, false);
-    expect(await ratings()).toMatchObject({ nobility: 2, servility: 1, "liars-tell": 0 });
+    expect(await ratings()).toMatchObject({ "nobility": 2, "servility": 1, "liars-tell": 0 });
     await tab("abilities");
     await expect(sheet.locator(".sots-as, .is-lent")).toHaveCount(0);
   } finally {

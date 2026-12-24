@@ -68,7 +68,7 @@ ${editable ? `<button type="button" data-ranks-remove aria-label="${esc(game.i18
 </div>`;
 }
 
-const rowAt = (/** @type {Event} */ event) => /** @type {HTMLElement|null} */ (/** @type {HTMLElement} */ (event.target)?.closest?.("[data-ranks-row]"))?.dataset.ranksRow ?? null;
+const rowAt = (/** @type {Event} */ event) => /** @type {HTMLElement|null} */ (/** @type {HTMLElement} */ (event.target).closest("[data-ranks-row]"))?.dataset.ranksRow ?? null;
 
 /**
  * Puts the list in an item's window, or draws it anew.
@@ -79,7 +79,10 @@ function draw(app, element) {
   const item = app.document;
   const old = /** @type {HTMLElement|null} */ (element.querySelector(".sots-ranks"));
   const rows = mayHave(item) ? rowsOf(item) : [];
-  if (!mayHave(item) || (!rows.length && !app.isEditable)) return void old?.remove();
+  if (!mayHave(item) || (!rows.length && !app.isEditable)) {
+    old?.remove();
+    return;
+  }
   const box = old ?? element.ownerDocument.createElement("section");
   // the field being typed in stays the one after its row is drawn anew
   const at = /** @type {HTMLElement|null} */ (element.ownerDocument.activeElement);
@@ -112,7 +115,9 @@ function listen(app, box) {
     else if (button.dataset.ranksRemove !== undefined) void write(app, (rows) => rows.filter((_, i) => i !== at));
   });
   box.addEventListener("dragstart", (event) => event.dataTransfer?.setData("text/plain", JSON.stringify({ type: DRAG, at: int(rowAt(event)), item: app.document.uuid })));
-  box.addEventListener("dragover", (event) => event.preventDefault());
+  box.addEventListener("dragover", (event) => {
+    event.preventDefault();
+  });
   box.addEventListener("drop", (event) => {
     const [data, to] = [/** @type {any} */ (foundry.applications.ux.TextEditor.implementation.getDragEventData(event)), rowAt(event)];
     if (data?.type !== DRAG || data.item !== app.document.uuid || to === null) return;
@@ -121,6 +126,9 @@ function listen(app, box) {
   });
 }
 
+/** Draws the list whenever an item's window is drawn. */
 export function registerItemRanks() {
-  Hooks.on(/** @type {any} */ ("renderItemSheetV2"), (/** @type {any} */ app, /** @type {HTMLElement} */ element) => draw(app, element));
+  Hooks.on(/** @type {any} */ ("renderItemSheetV2"), (/** @type {any} */ app, /** @type {HTMLElement} */ element) => {
+    draw(app, element);
+  });
 }

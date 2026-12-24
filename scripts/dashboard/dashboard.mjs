@@ -304,7 +304,7 @@ export function heroes() {
       ratings[key] = Number(item.system.rating ?? 0);
       least[key] = general;
     }
-    for (const [key, { n }] of Object.entries(ranksNow(a))) ratings[key] = n;
+    for (const [key, r] of Object.entries(ranksNow(a))) ratings[key] = r?.n ?? 0;
     ratings[LOW_KEY] = lowRepute(a);
     const sheet = a.getFlag(MODULE_ID, "sheet") ?? {};
     const held = read("allegiances", sheet.allegiances).filter((e) => e.side === "for" && e.rating > 0 && e.uuid);
@@ -318,7 +318,7 @@ export function heroes() {
  * @returns {{key: string, name: string}[]}
  */
 function looksOf(actor) {
-  const abilities = Object.entries(ranksNow(actor)).filter(([, r]) => r.n > 0).map(([key]) => ({ key, name: nameOf(actor, key) }));
+  const abilities = Object.entries(ranksNow(actor)).filter(([, r]) => (r?.n ?? 0) > 0).map(([key]) => ({ key, name: nameOf(actor, key) }));
   const allies = read("allegiances", actor.getFlag(MODULE_ID, "sheet")?.allegiances).filter((e) => e.side === "for" && e.rating > 0 && e.uuid).map((e) => ({ key: `ally:${e.uuid}`, name: e.name }));
   const low = lowRepute(actor) ? [{ key: LOW_KEY, name: lowChoice().label }] : [];
   return [...abilities, ...low, ...allies].sort((a, b) => a.name.localeCompare(b.name));

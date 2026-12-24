@@ -728,7 +728,7 @@
 
 .sots-extras .sots-rows > .sots-good {
   display: block;
-  padding-left: 1.25rem;
+  padding-left: var(--sots-extras-space-20);
   overflow-wrap: anywhere;
 }
 

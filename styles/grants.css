@@ -122,8 +122,8 @@
   display: flex;
   grid-column: 1 / -2;
   align-items: center;
-  gap: 0.5rem;
-  margin-top: 0.25rem;
+  gap: var(--sots-extras-space-8);
+  margin-top: var(--sots-extras-space-4);
 }
 
 /* an adventure's own rewards: a tick for what happened, and what has to have */

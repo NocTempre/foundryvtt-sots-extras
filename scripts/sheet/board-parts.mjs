@@ -79,9 +79,19 @@ export const faceOf = (/** @type {any} */ x) => ({ id: String(x.id), name: Strin
  * Who is in something: a portrait each, ringed when picked. The answers are `who`, for the window to give as a list.
  * @param {string} title
  * @param {{id: string, name: string, img?: string, on?: boolean, note?: string, data?: string}[]} people data: what its box, or the label with `on` it, carries besides
+ * @param {{all?: string}} [more] all: the words of a button that picks everyone, or no one once all are
  */
-export const whoField = (title, people) =>
-  `<fieldset class="sots-who"><legend>${esc(title)}</legend>${people.map((p) => `<label class="checkbox"><input type="checkbox" name="who" value="${esc(p.id)}" ${p.data ?? ""} ${p.on ? "checked" : ""}><img src="${esc(p.img || "icons/svg/mystery-man.svg")}" alt=""><span>${esc(p.name)}</span>${p.note ? `<small>${esc(p.note)}</small>` : ""}</label>`).join("")}</fieldset>`;
+export const whoField = (title, people, { all = "" } = {}) =>
+  `<fieldset class="sots-who"><legend>${esc(title)}</legend>${all ? `<button type="button" data-who-all>${esc(all)}</button>` : ""}${people.map((p) => `<label class="checkbox"><input type="checkbox" name="who" value="${esc(p.id)}" ${p.data ?? ""} ${p.on ? "checked" : ""}><img src="${esc(p.img || "icons/svg/mystery-man.svg")}" alt=""><span>${esc(p.name)}</span>${p.note ? `<small>${esc(p.note)}</small>` : ""}</label>`).join("")}</fieldset>`;
+
+document.addEventListener("click", (event) => {
+  const field = /** @type {HTMLElement|null} */ (/** @type {HTMLElement} */ (event.target)?.closest?.(".sots-who [data-who-all]"))?.closest(".sots-who");
+  if (!field) return;
+  const boxes = [.../** @type {NodeListOf<HTMLInputElement>} */ (field.querySelectorAll("input[name=who]:enabled"))].filter((b) => !b.closest("label")?.hidden);
+  const on = !boxes.every((b) => b.checked);
+  for (const box of boxes) box.checked = on;
+  field.dispatchEvent(new Event("change", { bubbles: true }));
+});
 
 /**
  * What a hit does: what is added to its dice, and the number it comes to, where the roller sets that.

@@ -8,10 +8,10 @@ value stays off while that value is blank.
 
 1. Open the **Settings** sidebar tab. Press **Game Settings**.
 2. Open the **Swords of the Serpentine: Extras** tab. Press **Edit rules values**.
-3. Press **Add a row** on **Difficulty quick reference**. Type `4` under **Difficulty** on **Difficulty quick reference**. Type `Example` under **Name** on **Difficulty quick reference**.
+3. Press **Add a row** on **What it costs to get in**. Type `Example` under **Where** on **What it costs to get in**. Type `4` under **Wealth** on **What it costs to get in**.
 
    ![A row typed into a table, with the page of the book that prints it beside the table’s name](shots/rules-values-table.png)
 4. Press **Save values**.
 
-Nothing is kept until you press **Save values**. A saved table shows at once in
-its [quick reference](quick-references.md).
+Nothing is kept until you press **Save values**. A table that is also a
+[quick reference](quick-references.md) is typed in its own window.

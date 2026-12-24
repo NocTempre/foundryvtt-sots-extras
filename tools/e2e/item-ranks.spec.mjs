@@ -104,7 +104,7 @@ test("the list on an item is filled in by hand, and does what the same rows alre
 });
 
 test("ranks, points and Repute follow what a hero has on, and are their own again without it", { tag: ["@core.142.14", "@core.145.11"] }, async ({ gm, player }) => {
-  const at = await begin(gm, player, [gear("Tin crown", CROWN), gear("Odd glove", [{ kind: "rank", from: "", to: "liars-tell", n: 1 }]), blade("Mirror spade", MIRROR), gear("Cracked marble", [{ kind: "points", from: "", to: "ridiculous-luck", n: 2 }], { uses: 1, wealth: 3 })]);
+  const at = await begin(gm, player, [gear("Tin crown", CROWN), gear("Odd glove", [{ kind: "rank", from: "", to: "liars-tell", n: 1 }]), blade("Mirror spade", MIRROR), gear("Cracked marble", [{ kind: "points", from: "", to: "ridiculous-luck", n: 2 }], { wealth: 3 })]);
   const { ids, id, sheet, row, line, roll, pool, flag, ratings, open, tab, wear } = at;
   const spend = async (/** @type {string} */ name) => {
     await expect(roll).toHaveCount(0);

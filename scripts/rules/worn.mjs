@@ -102,7 +102,7 @@ export function usesOf(item) {
   }
   const f = item?.type === "equipment" ? (item.system?.fields ?? {}) : null;
   const tags = f ? [] : [...(item?.system?.tags ?? [])];
-  const most = f ? Math.max(int(f.uses), words(f.cures).length, int(f.pool), int(f.favor)) : Math.max(tagNumber(tags, "uses"), tagNumber(tags, "shatters"), Math.min(1, tagNumber(tags, "surge")));
+  const most = f ? Math.max(int(f.uses), words(f.cures).length, int(f.pool), int(f.favor), Math.min(1, int(f.wealth))) : Math.max(tagNumber(tags, "uses"), tagNumber(tags, "shatters"), Math.min(1, tagNumber(tags, "surge")));
   if (most < 1) return null;
   const used = Math.max(0, Math.min(most, int(item.getFlag(MODULE_ID, "used"))));
   const rests = Boolean(f ? f.scene : hasTag(tags, "once a scene")) && item.getFlag(MODULE_ID, "usedScene") === true;

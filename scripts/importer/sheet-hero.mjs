@@ -4,8 +4,6 @@
  * What the sheet prints no room for goes on a page after it, a line each.
  * Pure, so entry by hand and entry by sheet can be held side by side.
  */
-import { heroPlan, lines as linesOf } from "./hero.mjs";
-
 /** @typedef {import("./sheet-places.mjs").Value} Value */
 /** @typedef {{name: string, side: "for"|"against", rating: number, pool?: number}} Ally */
 /** @typedef {{rating: number, pool: number}} Points */
@@ -33,6 +31,9 @@ const NUMBERS = ["wealth", "ap", "hitThreshold", "armor", "moraleThreshold", "gr
 /** The lists that are a line of text each. */
 export const LINES = /** @type {const} */ (["best", "gear", "spheres", "languages", "changes"]);
 
+const linesOf = (/** @type {unknown} */ v) => (typeof v === "string" ? v : "").trim().split(/\s*\n\s*/u).filter(Boolean);
+/** The gear box's items, parted by semicolons; one inside brackets is part of its item. */
+const itemsOf = (/** @type {string} */ box) => (oneLine(box).match(/(?:\([^)]*\)|[^;])+/gu) ?? []).map((item) => item.trim()).filter(Boolean);
 const oneLine = (/** @type {string} */ s) => s.replace(/\s*\n\s*/gu, " ").trim();
 /** A line that ends in its number, as this module writes it. */
 const counted = (/** @type {string} */ line) => {
@@ -98,10 +99,8 @@ export function fromSheet(values) {
   const read = Object.fromEntries(Object.entries(values).map(([k, v]) => [k.replace(/^more\.(?=ap$|ancestry$)/u, ""), v]));
   const now = read["kept.points"] === "now";
   const text = (/** @type {string} */ key) => String(read[key] ?? "");
-  // the books' own reader takes a filled sheet's boxes apart
-  const plan = heroPlan(Object.fromEntries(Object.entries(read).filter(([k, v]) => v !== null && /^(?:ability\.|allegiance\d|gear$|spheres$)/u.test(k))));
   /** @type {SheetHero} */
-  const hero = { said: {}, ranks: {}, others: [], best: BEST.map((key) => oneLine(text(key))).filter(Boolean).concat(linesOf(read["more.best"])), allegiances: plan.allegiances, owed: [], gear: plan.gear, spheres: plan.spheres, languages: linesOf(read["more.languages"]), changes: linesOf(read["more.changes"]) };
+  const hero = { said: {}, ranks: {}, others: [], best: BEST.map((key) => oneLine(text(key))).filter(Boolean).concat(linesOf(read["more.best"])), allegiances: [], owed: [], gear: itemsOf(text("gear")), spheres: linesOf(read.spheres), languages: linesOf(read["more.languages"]), changes: linesOf(read["more.changes"]) };
   for (const key of SAID) {
     const v = read[key];
     if (typeof v === "boolean") hero.said[key] = v;
@@ -110,7 +109,10 @@ export function fromSheet(values) {
       if (Number.isFinite(n)) hero.said[key] = n;
     } else if (text(key)) hero.said[key] = oneLine(text(key));
   }
-  for (const [key, rating] of Object.entries(plan.ratings)) {
+  for (const [place, value] of Object.entries(read)) {
+    if (!place.startsWith("ability.") || value === null) continue;
+    const key = place.slice("ability.".length);
+    const rating = Number(value);
     const pool = Number.parseInt(text(`pool.${key}`), 10);
     hero.ranks[key] = { rating, pool: Number.isFinite(pool) ? pool : rating };
   }
@@ -121,8 +123,9 @@ export function fromSheet(values) {
   }
   const sided = (/** @type {string} */ line, /** @type {RegExp} */ bad) => {
     const { name, rating } = counted(line);
-    return { name: name.replace(/^\w+:\s*/u, ""), side: bad.test(name) ? /** @type {const} */ ("against") : /** @type {const} */ ("for"), rating };
+    return { name: name.replace(/^(?:ally|enemy|favor|grudge)\s*:\s*/iu, ""), side: bad.test(name) ? /** @type {const} */ ("against") : /** @type {const} */ ("for"), rating };
   };
+  for (const [place, value] of Object.entries(read)) if (/^allegiance\d+$/u.test(place) && value !== null) hero.allegiances.push(sided(`${oneLine(String(value))} ${Number(read[`${place}Rating`] ?? 0)}`, /^enemy\s*:/iu));
   hero.allegiances.push(...linesOf(read["more.allegiances"]).map((l) => sided(l, /^enemy:/iu)));
   hero.owed = linesOf(read["more.owed"]).map((l) => sided(l, /^grudge:/iu));
   hero.others = linesOf(read["more.others"]).map(counted);

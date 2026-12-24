@@ -13,12 +13,13 @@ import { HeroWalk, registerHeroWalk, WALK } from "../sheet/hero-walk.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { inTurn } from "../sheet/writes.mjs";
 import { againstHeroes, stepAgainst } from "./against.mjs";
-import { heroRepute } from "../sheet/lifestyle.mjs";
+import { heroRepute, keepRepute } from "../sheet/lifestyle.mjs";
 import { bandColumns } from "./bands.mjs";
 import { needs, pageOf, rulesValues } from "./rules.mjs";
 import { columnsOf } from "./table-schema.mjs";
 import { getTable, RULES_SETTING, TABLES } from "./table-store.mjs";
 import { words } from "../text.mjs";
+import { int } from "../numbers.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -151,6 +152,7 @@ class ReferenceApp extends Toggled(HandlebarsApplicationMixin(ApplicationV2)) {
     await inTurn(actor, () => {
       const sheet = actor.getFlag(MODULE_ID, "sheet") ?? {};
       const change = stepAgainst(sheet, /** @type {import("./against.mjs").Line["kind"]} */ (kind), entry, event.button === 2 ? 1 : -1, heroRepute(actor));
+      if (change && "repute" in change) return keepRepute(actor, int(/** @type {any} */ (change.repute).now));
       return change ? actor.setFlag(MODULE_ID, "sheet", change) : undefined;
     });
   }

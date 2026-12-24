@@ -31,6 +31,7 @@ const powers = () => ({
   uses: number("Uses (0: no limit)"),
   scene: toggle("Once a scene"),
   renews: toggle("Uses come back each adventure"),
+  wealth: number("Wealth given away that recharges it"),
 });
 
 /** What one of a poison's effects goes on doing (scripts/rules/harm.mjs). */

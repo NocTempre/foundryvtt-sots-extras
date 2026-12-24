@@ -50,6 +50,7 @@ import { RedrawsParts } from "../sheet/parts.mjs";
 import { KeepsTyping } from "../sheet/writes.mjs";
 import { shownOn } from "../rules/effects.mjs";
 import { setEffect } from "../rules/in-effect.mjs";
+import { nameOf, ranksNow } from "../rules/ranks.mjs";
 import { cleanseScar, enterScar, scarView, setScar } from "../rules/scars.mjs";
 import { setQuestions } from "../adventure/title.mjs";
 import { esc, words } from "../text.mjs";
@@ -298,10 +299,12 @@ export function heroes() {
     for (const item of a.items) {
       if (item.type !== "investigativeAbility" && item.type !== "generalAbility") continue;
       const key = abilityKey(item, MODULE_ID);
-      if (!key) continue;
+      // an Investigative ability's ranks are what the items on the hero make them
+      if (!key || item.type === "investigativeAbility") continue;
       ratings[key] = Number(item.system.rating ?? 0);
-      if (item.type === "generalAbility") least[key] = general;
+      least[key] = general;
     }
+    for (const [key, { n }] of Object.entries(ranksNow(a))) ratings[key] = n;
     ratings[LOW_KEY] = lowRepute(a);
     const sheet = a.getFlag(MODULE_ID, "sheet") ?? {};
     const held = read("allegiances", sheet.allegiances).filter((e) => e.side === "for" && e.rating > 0 && e.uuid);
@@ -315,10 +318,10 @@ export function heroes() {
  * @returns {{key: string, name: string}[]}
  */
 function looksOf(actor) {
-  const abilities = actor.items.filter((/** @type {any} */ i) => i.type === "investigativeAbility" && Number(i.system.rating) > 0).map((/** @type {any} */ i) => ({ key: abilityKey(i, MODULE_ID), name: String(i.name) }));
+  const abilities = Object.entries(ranksNow(actor)).filter(([, r]) => r.n > 0).map(([key]) => ({ key, name: nameOf(actor, key) }));
   const allies = read("allegiances", actor.getFlag(MODULE_ID, "sheet")?.allegiances).filter((e) => e.side === "for" && e.rating > 0 && e.uuid).map((e) => ({ key: `ally:${e.uuid}`, name: e.name }));
   const low = lowRepute(actor) ? [{ key: LOW_KEY, name: lowChoice().label }] : [];
-  return [...abilities.filter((/** @type {any} */ x) => x.key), ...low, ...allies].sort((a, b) => a.name.localeCompare(b.name));
+  return [...abilities, ...low, ...allies].sort((a, b) => a.name.localeCompare(b.name));
 }
 
 /**
@@ -943,10 +946,8 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
       .map((/** @type {any} */ x) => ({ uuid: x.actor?.uuid ?? "", name: x.name, img: art(x.actor?.img ?? x.texture?.src), initial: initial(x.name), state: "seen", speaking: Boolean(stage.speaker?.uuid) && stage.speaker?.uuid === x.actor?.uuid }));
     const mine = game.user?.character;
     const pcs = partyHeroes();
-    const rating = (/** @type {string} */ key) => {
-      const item = mine?.items.find((/** @type {any} */ i) => abilityKey(i, MODULE_ID) === key);
-      return Number(/** @type {any} */ (item)?.system.rating ?? 0);
-    };
+    const ranks = mine ? ranksNow(mine) : {};
+    const rating = (/** @type {string} */ key) => ranks[key]?.n ?? Number(/** @type {any} */ (mine?.items.find((/** @type {any} */ i) => abilityKey(i, MODULE_ID) === key))?.system.rating ?? 0);
     return {
       empty: false,
       leads: { open: stage.leads?.open.map((x) => ({ ...x, skills: x.skills.join(", ") })) ?? [], known: stage.leads?.known ?? [] },

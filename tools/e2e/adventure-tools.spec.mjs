@@ -147,6 +147,11 @@ test("a scene no lead goes to says what starts it", { tag: ["@pbos.63.1", "@pbos
       if (tab) document.querySelector(`nav [data-tab="${tab.getAttribute("data-tab")}"]`)?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     });
     await field.fill("The wheel stops turning");
+    // the scene is written meanwhile, which draws its settings again: what was typed stays, and so does the place to type
+    await gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).update({ navOrder: 700_000 }), made.scenes[2]);
+    await expect.poll(() => gm.evaluate(() => document.activeElement?.getAttribute("name"))).toBe("flags.sots-extras.adventure.starts");
+    await expect(field).toHaveValue("The wheel stops turning");
+    await field.scrollIntoViewIfNeeded();
     await config.screenshot({ path: `${SHOTS}/starts-field.png` });
     await config.locator("button[type=submit]").last().click();
     await expect.poll(() => gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).getFlag("sots-extras", "adventure").starts, made.scenes[2])).toBe("The wheel stops turning");
@@ -257,10 +262,13 @@ test("a battle runs between two pools, with a lead and points that come back", {
     });
     for (const [who, side] of [["Made-up barges", "a"], ["Made-up raiders", "b"]]) {
       const pair = app.locator(".sots-pursuit-caught .sots-pursuit-pair", { hasText: who });
-      if (await pair.count()) {
-        await pair.click();
-        await app.locator(`[data-action=place][data-to=${side}]`).click();
-      }
+      const put = app.locator(".sots-pursuit-who", { hasText: who });
+      await (await pair.count() ? pair : put.locator("[data-action=pick]")).click();
+      await expect(app.locator(".sots-pursuit-say b")).toHaveText(who);
+      // whoever stands there already is offered the other side alone
+      const place = app.locator(`[data-action=place][data-to=${side}]`);
+      if (await place.count()) await place.click();
+      await expect(app.locator(`.sots-pursuit-list[data-side=${side}] .sots-pursuit-who`, { hasText: who })).toBeVisible();
     }
     await app.locator("select[data-pools=a]").selectOption("empty");
     await app.locator("select[data-pools=b]").selectOption("lead");

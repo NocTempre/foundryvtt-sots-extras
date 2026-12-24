@@ -2,7 +2,7 @@
 {{#if rows}}
 <table>
   <thead><tr>{{#each heads}}<th scope="col">{{this}}</th>{{/each}}</tr></thead>
-  <tbody>{{#each rows}}<tr>{{#each this}}<td{{#if prose}} class="sots-reference-prose"{{/if}}>{{#if spend}}<button type="button" class="sots-reference-spend" data-action="spend" data-actor="{{spend.actor}}" data-kind="{{spend.kind}}" data-entry="{{spend.entry}}" data-tooltip="{{localize 'SOTS-EXTRAS.Reference.enemies.Spend'}}">{{text}}</button>{{else}}{{text}}{{/if}}</td>{{/each}}</tr>{{/each}}</tbody>
+  <tbody>{{#each rows}}<tr>{{#each this}}<td{{#if prose}} class="sots-reference-prose"{{/if}}{{#if sum}} class="sots-reference-sum"{{/if}}>{{#if spend}}<button type="button" class="sots-reference-spend" data-action="spend" data-actor="{{spend.actor}}" data-kind="{{spend.kind}}" data-entry="{{spend.entry}}" data-tooltip="{{localize 'SOTS-EXTRAS.Reference.enemies.Spend'}}">{{text}}</button>{{else}}{{text}}{{/if}}</td>{{/each}}</tr>{{/each}}</tbody>
 </table>
 {{else if bands}}
 <table class="sots-reference-bands">

@@ -23,7 +23,7 @@ import { defaultRole, roleOf } from "./abilities.mjs";
 import { hitTracks, routeFrom } from "./layout.mjs";
 import { rulesValues } from "../rules/rules.mjs";
 import { gmHere, onRelay, relay } from "../relay.mjs";
-import { damageNow, halvedNow, piercing, spendRaise, statNow, untouchedNow } from "../rules/round-boost.mjs";
+import { damageNow, halvedNow, piercing, spendRaise, statNow, turnsNow, untouchedNow } from "../rules/round-boost.mjs";
 import { unratedLoss } from "../rules/unrated.mjs";
 import { charmOver, wornFor } from "../rules/worn.mjs";
 import { change, mayUndo, spendPoints } from "../rules/undo.mjs";
@@ -54,7 +54,7 @@ const t = words("Card");
 const teamSays = words("Team");
 const wardSays = words("Ward");
 
-/** @typedef {{kind: "attack"|"damage", net?: boolean, ability: string, raised?: number, grudge?: Record<number, number>, name?: string, modifier?: number, fixed?: number, dice?: string, spent?: number, targets: {uuid: string, name: string}[], missed?: {id: string, dice: number, by: string}[][], applied?: Record<string, number>, bonus?: number, penalty?: number, rating?: number, maneuver?: string, puts?: import("../rules/effects.mjs").Ready, choices?: Record<string, {accept: boolean, n: number, tested?: boolean}>, dodged?: Record<string, boolean>, extra?: any, tracks?: ("health"|"morale")[], dodgeable?: boolean, damage?: import("./rolls.mjs").Damage, own?: Record<string, import("./rolls.mjs").Damage>, aid?: Record<string, {n: number, dice: number, by: string}>, help?: {id: string, name: string}|null, helped?: {dice: number, foe: string}, eased?: Record<string, number>, route?: import("./layout.mjs").Route, drained?: Record<string, {name: string, n: number}[]>, undo?: Record<string, {who?: string, rest: number, pools: {id: string, n: number}[], ward?: string, paid?: import("../rules/powers.mjs").Paid}>, moved?: Partial<Record<"health"|"morale", number>>, thresholds?: {health: number, morale: number}[], why?: {health: string, morale: string}[], ranges?: number[], penaltyWhy?: string, weapon?: string, sphere?: string, lent?: number, surge?: number, fury?: number, kept?: import("../rules/powers.mjs").Kept, guard?: Record<string, number>, powers?: Record<string, import("../rules/powers.mjs").Did>, stood?: Record<string, {name: string}|null>}} Card stood: whom a target took the place of; surge: what a weapon added to the attack; fury: the Morale a berserk hit cost; lent: Sorcery points an item lent; guard: what a target's token takes off a Maneuver */
+/** @typedef {{kind: "attack"|"damage", net?: boolean, ability: string, raised?: number, grudge?: Record<number, number>, name?: string, modifier?: number, fixed?: number, dice?: string, spent?: number, targets: {uuid: string, name: string}[], missed?: {id: string, dice: number, by: string}[][], applied?: Record<string, number>, bonus?: number, penalty?: number, rating?: number, maneuver?: string, puts?: import("../rules/effects.mjs").Ready, choices?: Record<string, {accept: boolean, n: number, tested?: boolean}>, dodged?: Record<string, boolean>, extra?: any, tracks?: ("health"|"morale")[], dodgeable?: boolean, damage?: import("./rolls.mjs").Damage, own?: Record<string, import("./rolls.mjs").Damage>, aid?: Record<string, {n: number, dice: number, by: string}>, help?: {id: string, name: string}|null, helped?: {dice: number, foe: string}, eased?: Record<string, number>, route?: import("./layout.mjs").Route, drained?: Record<string, {name: string, n: number}[]>, undo?: Record<string, {who?: string, rest: number, pools: {id: string, n: number}[], ward?: string, paid?: import("../rules/powers.mjs").Paid}>, moved?: Partial<Record<"health"|"morale", number>>, thresholds?: {health: number, morale: number}[], why?: {health: string, morale: string}[], ranges?: number[], penaltyWhy?: string, weapon?: string, sphere?: string, lent?: number, surge?: number, fury?: number, kept?: import("../rules/powers.mjs").Kept, guard?: Record<string, number>, powers?: Record<string, import("../rules/powers.mjs").Did>, stood?: Record<string, {name: string}|null>, back?: Record<string, number>, turned?: Record<string, {n: number, rest: number}>}} Card back: what a target's Armor or Grit turned back of an applied hit; turned: what of that is on the attacker, and what their track lost; stood: whom a target took the place of; surge: what a weapon added to the attack; fury: the Morale a berserk hit cost; lent: Sorcery points an item lent; guard: what a target's token takes off a Maneuver */
 
 /** A damage formula in words. */
 const said = (/** @type {string} */ formula) => saidFormula(formula, (n) => t("AtLeast", { n }));
@@ -262,6 +262,77 @@ function takenBy(message, card, actor, track, total, by = "") {
 }
 
 /**
+ * What a target's Armor or Grit turns back on whoever attacked it: as much as it took off the hit.
+ * @param {Card} card
+ * @param {any} actor the target
+ * @param {"health"|"morale"} track
+ * @param {number} soak
+ * @param {number} total the damage before it
+ */
+const turnedBack = (card, actor, track, soak, total) => (card.kind === "attack" && turnsNow(actor, track) ? Math.max(0, Math.min(soak, total)) : 0);
+
+/**
+ * Puts what was turned back on the attacker.
+ * @param {any} message
+ * @param {number} at the target's place on the card
+ * @param {"health"|"morale"} track
+ */
+async function turnBack(message, at, track) {
+  const card = /** @type {Card|undefined} */ (message.getFlag(MODULE_ID, "card"));
+  const actor = actorOf(card?.targets[at]?.uuid ?? "");
+  const attacker = foundry.documents.ChatMessage.getSpeakerActor(message.speaker);
+  const key = appliedKey(at, track);
+  if (!card || !actor || !attacker || card.turned?.[key] || !hitTargets(message, card).includes(card.targets[at])) return;
+  const total = cardTotal(message, card, at);
+  const n = card.back?.[key] ?? turnedBack(card, actor, track, takenBy(message, card, actor, track, total).soak, total);
+  if (!n || lacksTrack(attacker, track)) return;
+  const before = current(attacker, track).value;
+  await hurt(attacker, track, n);
+  await wasHurt(attacker);
+  await message.update({ [`flags.${MODULE_ID}.card.turned.${key}`]: { n, rest: before - current(attacker, track).value } });
+}
+
+/**
+ * Takes back what was turned back, the GM's undo.
+ * @param {any} message
+ * @param {number} at
+ * @param {"health"|"morale"} track
+ */
+async function undoTurned(message, at, track) {
+  const key = appliedKey(at, track);
+  const turned = /** @type {Card|undefined} */ (message.getFlag(MODULE_ID, "card"))?.turned?.[key];
+  const attacker = foundry.documents.ChatMessage.getSpeakerActor(message.speaker);
+  if (!mayUndo(game.user) || !turned || !attacker) return;
+  if (turned.rest) await hurt(attacker, track, -turned.rest);
+  await message.update({ [`flags.${MODULE_ID}.card.turned.${key}`]: removal() });
+}
+
+/**
+ * The line of a hit that is turned back, with its button, or what was applied; "" for one that is not.
+ * @param {any} message
+ * @param {Card} card
+ * @param {number} at
+ * @param {any} actor the target
+ * @param {"health"|"morale"} track
+ * @param {number} total the damage before Armor or Grit
+ */
+function turnedLine(message, card, at, actor, track, total) {
+  const key = appliedKey(at, track);
+  const done = card.turned?.[key];
+  const attacker = foundry.documents.ChatMessage.getSpeakerActor(message.speaker);
+  // an applied hit keeps what it was then
+  const n = done?.n ?? (card.applied?.[key] !== undefined ? int(card.back?.[key]) : turnedBack(card, actor, track, takenBy(message, card, actor, track, total).soak, total));
+  if (!attacker || !n || lacksTrack(attacker, track)) return "";
+  const name = String(message.speaker?.alias || attacker.name);
+  const may = attacker.isOwner && (message.isOwner || gmHere());
+  const undo = mayUndo(game.user) && done ? ` <button type="button" class="sots-card-undo" data-sots-turned="undo" data-track="${esc(track)}" data-at="${at}">${esc(t("Undo"))}</button>` : "";
+  const act = done
+    ? `<span class="sots-card-done">${esc(t("Applied", { n, track: t(track) }))}</span>${undo}`
+    : `<button type="button" data-sots-turned="apply" data-track="${esc(track)}" data-at="${at}" ${may ? "" : "disabled"}>${esc(t("TurnedApply", { name }))}</button>`;
+  return `<div class="sots-card-turned"><span>${esc(t("Turned", { name }))}</span> <b data-hurts="${esc(track)}">${n} ${esc(t(track))}</b> ${act}</div>`;
+}
+
+/**
  * Makes the write: here when this user may, or on the GM's client for a player.
  * @param {any} message
  * @param {string} uuid the target token
@@ -283,7 +354,9 @@ async function write(message, uuid, track, ward = "") {
   const charm = ward && charmOver(actor)?.id === ward ? ward : "";
   const drawn = !charm && ward && wardOver(actor)?.id === ward ? ward : "";
   if (ward && !drawn && !charm) return;
-  const taken = takenBy(message, card, actor, track, cardTotal(message, card, at), charm ? "charm" : drawn ? "ward" : "").n;
+  const total = cardTotal(message, card, at);
+  const { n: taken, soak } = takenBy(message, card, actor, track, total, charm ? "charm" : drawn ? "ward" : "");
+  const back = turnedBack(card, actor, track, soak, total);
   if (drawn) await drawOn(drawn, -1);
   if (charm) await useUp(actor.items.get(charm));
   // the pools the route drains first, then the track takes the rest
@@ -304,7 +377,7 @@ async function write(message, uuid, track, ward = "") {
   const key = appliedKey(at, track);
   // what the track lost, which a floor may have made less than the rest: the undo gives back only that
   const undo = { who: uuid, rest: before - current(actor, track).value, pools: steps, ...(drawn || charm ? { ward: drawn || charm } : {}), ...(paid ? { paid } : {}) };
-  await message.setFlag(MODULE_ID, "card", { ...card, applied: { ...card.applied, [key]: taken }, undo: { ...card.undo, [key]: undo }, ...(drained.length ? { drained: { ...card.drained, [key]: drained } } : {}) });
+  await message.setFlag(MODULE_ID, "card", { ...card, applied: { ...card.applied, [key]: taken }, undo: { ...card.undo, [key]: undo }, ...(drained.length ? { drained: { ...card.drained, [key]: drained } } : {}), ...(back ? { back: { ...card.back, [key]: back } } : {}) });
 }
 
 /**
@@ -370,7 +443,7 @@ async function undoApply(message, at, track) {
   await undoHit(undo.paid, actor);
   const gone = removal();
   const path = `flags.${MODULE_ID}.card`;
-  await message.update({ [`${path}.applied.${key}`]: gone, [`${path}.undo.${key}`]: gone, [`${path}.drained.${key}`]: gone });
+  await message.update({ [`${path}.applied.${key}`]: gone, [`${path}.undo.${key}`]: gone, [`${path}.drained.${key}`]: gone, [`${path}.back.${key}`]: gone });
 }
 
 /**
@@ -720,7 +793,7 @@ function render(message, html) {
         // (until the hit's damage is on them)
         if (hit && dodgeableOf(card) && card.applied?.[appliedKey(at, track)] === undefined && dodger(actor)) body += `<button type="button" data-sots-dodge="${at}" data-board ${actor.isOwner ? "" : "disabled"}>${esc(t("Dodge", { n: dodgeAt(actor, total), ability: String(dodger(actor)?.name ?? "") }))}</button>`;
         // the damage rolled with the attack: one click puts it on this target
-        if (hit && card.damage) body += applyButton(message, card, at, target, actor, track, cardTotal(message, card, at));
+        if (hit && card.damage) body += applyButton(message, card, at, target, actor, track, cardTotal(message, card, at)) + turnedLine(message, card, at, actor, track, cardTotal(message, card, at));
         // a maneuver that hit: its defender accepts the effect or takes the damage
         const loss = rulesValues().maneuverLoss;
         const tests = optionOn("maneuverTest");
@@ -955,6 +1028,17 @@ function onClick(pressed) {
     void undoApply(message, Number(undo.dataset.at), undo.dataset.sotsUndo === "morale" ? "morale" : "health");
     return;
   }
+  const turned = pressed.closest("[data-sots-turned]");
+  if (turned instanceof HTMLButtonElement && !turned.disabled) {
+    const message = messageOf(turned);
+    if (!message) return;
+    turned.disabled = true;
+    const track = turned.dataset.track === "morale" ? "morale" : "health";
+    if (turned.dataset.sotsTurned === "undo") void undoTurned(message, Number(turned.dataset.at), track);
+    else if (message.isOwner) void turnBack(message, Number(turned.dataset.at), track);
+    else void relay("turned", { message: message.id, at: Number(turned.dataset.at), track });
+    return;
+  }
   const button = pressed.closest("[data-sots-apply]");
   if (!(button instanceof HTMLButtonElement) || button.disabled) return;
   const message = messageOf(button);
@@ -1087,6 +1171,13 @@ export function registerCards() {
     if (message && user && actorOf(String(data?.uuid))?.testUserPermission(user, "OWNER")) return softened(message, String(data.uuid));
   });
   // a player's damage on a target they do not own: the GM checks the card is theirs
+  onRelay("turned", (/** @type {any} */ data, /** @type {string} */ userId) => {
+    const message = game.messages?.get(String(data.message));
+    const user = game.users?.get(userId);
+    const attacker = message && foundry.documents.ChatMessage.getSpeakerActor(/** @type {any} */ (message).speaker);
+    if (!message || !user || !(user.isGM || attacker?.testUserPermission(user, "OWNER"))) return;
+    return turnBack(message, int(data.at), data.track === "morale" ? "morale" : "health");
+  });
   onRelay("apply", (/** @type {any} */ data, /** @type {string} */ userId) => {
     const message = game.messages?.get(String(data?.message));
     const user = game.users?.get(userId);
@@ -1105,7 +1196,7 @@ export function registerCards() {
     stampThresholds(message);
   });
   onCard(render);
-  onPress("[data-sots-reload], [data-sots-also], [data-sots-ease], [data-sots-grudge], [data-sots-dodge], [data-sots-resist], [data-sots-maneuver], [data-sots-undo], [data-sots-apply]", onClick);
+  onPress("[data-sots-reload], [data-sots-also], [data-sots-ease], [data-sots-grudge], [data-sots-dodge], [data-sots-resist], [data-sots-maneuver], [data-sots-undo], [data-sots-turned], [data-sots-apply]", onClick);
   onPress("[data-sots-free]", onFree);
   // what refusing a maneuver costs, typed over or with Armor or Grit left out: its button says so
   document.addEventListener("input", (event) => {

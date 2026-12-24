@@ -6,6 +6,8 @@
  * clue's sheet, or makes new ones. Whether the table has found it is play,
  * kept with the table's progress, never on the item.
  */
+import { partyHeroes } from "../party.mjs";
+import { trackName } from "../sheet/cards.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { abilityChoices } from "../sheet/ability-groups.mjs";
 import { lowChoice } from "../sheet/lifestyle.mjs";
@@ -82,6 +84,10 @@ export class ClueData extends foundry.abstract.TypeDataModel {
       must: names(),
       need: new f.NumberField({ integer: true, min: 0, nullable: true, initial: null }),
       rank: new f.NumberField({ integer: true, min: 1, nullable: true, initial: null }),
+      // the heroes it is for, by actor id; anyone's while empty
+      meant: names(),
+      // what finding it does to the finder, as dice or a number
+      costs: new f.SchemaField({ health: new f.StringField({ blank: true, initial: "" }), morale: new f.StringField({ blank: true, initial: "" }) }),
       // clues with the same words here teach the same thing
       fact: new f.StringField({ blank: true, initial: "" }),
       // where it leads: scenes by number, and beats of its own scene by id
@@ -120,6 +126,7 @@ export function clueOf(item) {
     ...(s.must.length ? { must: [...s.must] } : {}),
     ...(s.need === null ? {} : { need: Number(s.need) }),
     ...(s.rank ? { rank: Number(s.rank) } : {}),
+    ...(s.meant.length ? { meant: [...s.meant] } : {}),
     ...(s.fact.trim() ? { fact: s.fact.trim() } : {}),
     ...(s.scenes.length ? { scenes: [...s.scenes] } : {}),
     ...(s.beats.length ? { beats: [...s.beats] } : {}),
@@ -217,6 +224,9 @@ export class ClueSheet extends KeepsTyping(HandlebarsApplicationMixin(foundry.ap
       // every imported Allegiance, and any other journal entry the GM dropped in
       allegianceOptions: allegianceOptions(s.allegiances, (u) => allegianceName(u) || t("MissingAllegiance")),
       unlinked: s.unlinked,
+      // the party, and any other hero it already is for
+      meantOptions: meantOptions(s.meant),
+      costs: /** @type {const} */ (["health", "morale"]).map((track) => ({ name: `system.costs.${track}`, value: s.costs[track], label: trackName(track) })),
       // the beats of the clue's scene, the one it is in chosen
       beats: beats.map((b, i) => ({ id: b.id, label: b.title || t("BeatN", { n: String(i + 1) }), chosen: b.clues.includes(keyOf(item)) })),
       // shown once enough of the clues picked are found; a key no clue of the adventure has stays listed, marked
@@ -262,6 +272,15 @@ export class ClueSheet extends KeepsTyping(HandlebarsApplicationMixin(foundry.ap
  * @param {string[]} held
  */
 export const withUnknown = (picks, held) => [...picks, ...held.filter((k) => !picks.some((p) => p.value === k)).map((k) => ({ value: k, label: t("UnknownAbility", { key: k }) }))];
+
+/**
+ * The heroes a clue may be for: the party, and whoever it already names.
+ * @param {string[]} held actor ids
+ */
+function meantOptions(held) {
+  const party = partyHeroes().map((/** @type {any} */ a) => ({ value: String(a.id), label: String(a.name) }));
+  return [...party, ...held.filter((id) => !party.some((p) => p.value === id)).map((id) => ({ value: id, label: String(game.actors?.get(id)?.name ?? t("MeantGone")) }))];
+}
 
 /** @param {any} item a clue */
 const keyOf = (item) => String(item.system.key || item.id);

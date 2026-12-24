@@ -42,8 +42,10 @@ import { writeMap } from "./map-scene.mjs";
 import { pinsOf, placesOf } from "./setting.mjs";
 import { openPdf, pageCut, pageImages, pagePicture, pagePreview, pageRuns, spreadCut } from "./pdf.mjs";
 import { addToLibrary, library, setSheetArt, sheetArt, upload } from "../sheet/art.mjs";
-import { changedRules, hasBookRules, ruleName, RULES, setBookRules, setTable } from "../rules/rules.mjs";
+import { bookWord, changedRules, hasBookRules, ruleName, RULES, setBookRules, setTable } from "../rules/rules.mjs";
+import { effectsFrom } from "./effect-list.mjs";
 import { printedPages, ruleValue, splitFields } from "./rules-fields.mjs";
+import { stateRows } from "../rules/effects.mjs";
 import { SCHEMA, isBook, linesIn, runOp, stands } from "./register.mjs";
 import { formsOf } from "../rules/foe-forms.mjs";
 import { SHELF, picker } from "./shelf.mjs";
@@ -58,7 +60,7 @@ const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 const t = words("Import");
 
 /** @typedef {import("./register.mjs").Box & {page: number, spread?: boolean}} Picture a part of a page kept as a picture; a spread runs on over the next page */
-/** @typedef {{kind: string, page: number, group?: string, fields?: Record<string, any>, layout?: string, flow?: import("./adventure.mjs").Flow, wild?: string[], width?: number, height?: number, use?: string, crop?: import("./register.mjs").Box, foe?: string, npc?: string, hero?: string, caption?: import("./register.mjs").Box, rewards?: {page: number, rows: import("./parts.mjs").RewardRow[]}, maps?: import("./parts.mjs").MapRow[], cut?: import("./register.mjs").Box, scene?: number, speaker?: string, at?: {x: number, y: number}, rows?: any[], category?: string, world?: [number, number][], title?: string, adventure?: string, pictures?: Picture[], map?: Picture & {also?: {to: string, x: number, y: number}[]}, people?: import("./setting.mjs").PersonRow[], boxes?: (import("./register.mjs").Box & {page: number, row?: string})[]}} Entry */
+/** @typedef {{kind: string, page: number, group?: string, fields?: Record<string, any>, effects?: (import("./effect-list.mjs").EffectRow & Record<string, unknown>)[], layout?: string, flow?: import("./adventure.mjs").Flow, wild?: string[], width?: number, height?: number, use?: string, crop?: import("./register.mjs").Box, foe?: string, npc?: string, hero?: string, caption?: import("./register.mjs").Box, rewards?: {page: number, rows: import("./parts.mjs").RewardRow[]}, maps?: import("./parts.mjs").MapRow[], cut?: import("./register.mjs").Box, scene?: number, speaker?: string, at?: {x: number, y: number}, rows?: any[], category?: string, world?: [number, number][], title?: string, adventure?: string, pictures?: Picture[], map?: Picture & {also?: {to: string, x: number, y: number}[]}, people?: import("./setting.mjs").PersonRow[], boxes?: (import("./register.mjs").Box & {page: number, row?: string})[]}} Entry */
 /** @typedef {{key: string, use: string, page: number, path: string, foe?: string, npc?: string, hero?: string, caption?: string}} Art a picture the importer took from the book */
 /** @typedef {{scene: number, key: string, text: string, speaker: string, kept?: boolean}} Line a line read aloud; kept: left as the world has it */
 
@@ -577,8 +579,32 @@ async function writeRules(reg, key, entry, pdf, cache, keeper) {
     if (got === null) misses.push(field);
     else values[field] = got;
   }
-  await setBookRules(reg.book.id, { ...splitFields(values, TICKS), pages: printedPages(reg.book, entry.fields ?? {}) });
+  const said = splitFields(values, TICKS);
+  const pages = printedPages(reg.book, entry.fields ?? {});
+  if (entry.effects) {
+    const effects = await readEffects(entry, pdf, cache);
+    // the ones the module's rules put on stand in the same list, so the GM can change them there
+    said.tables.effects = /** @type {any[]} */ ([...effects.rows, ...stateRows()]);
+    Object.assign(pages, printedPages(reg.book, { effects: { page: Number(entry.effects[0]?.page) } }));
+    misses.push(...effects.misses);
+  }
+  // what the GM wrote before any book gave the list stays in it
+  const own = said.tables.effects && !bookWord().tables.effects ? getTable("effects").filter((r) => !r.key) : [];
+  await setBookRules(reg.book.id, { ...said, pages });
+  if (own.length) await setTable("effects", [...getTable("effects"), ...own]);
   return reportRules(keeper, misses);
+}
+
+/**
+ * The ready-made effects a book gives, each name read off its page.
+ * @param {Entry} entry
+ * @param {any} pdf
+ * @param {Map<number, import("./register.mjs").Run[]>} cache
+ */
+async function readEffects(entry, pdf, cache) {
+  const list = entry.effects ?? [];
+  for (const { page } of list) await runsOf(pdf, cache, page);
+  return effectsFrom(list, (op, page) => runOp(op, cache.get(page) ?? []));
 }
 
 /**
@@ -1800,6 +1826,9 @@ export async function reviewBook(reg, pdf) {
         if (got === null && typed[field] === undefined) item.misses.push(field);
         item.page = at;
       }
+      const effects = await readEffects(entry, pdf, pages);
+      item.misses.push(...effects.misses);
+      item.lines.push(...effects.rows.map((r) => String(r.name)));
     } else if (entry.kind === "chapter") {
       const { title, places, hooks, people, misses } = await readChapter(reg, entry, pdf, pages);
       item.label = title;

@@ -94,7 +94,7 @@ test("ranks count with an empty pool, and points help where the book says", { ta
     await expect(dialog.locator(".form-group", { has: player.locator("[name=notice]") }).locator("label")).toHaveText("Noticing something (+4 Alertness)");
     await close();
     void player.evaluate(async (id) => { const { spendInvestigative } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href); void spendInvestigative(/** @type {any} */ (game).actors.get(id).items.getName("Vigilance"), { board: true }); }, ids.actors.hero);
-    await dialog.locator(".sots-buys label", { hasText: "Alert for traps" }).click();
+    await dialog.locator(".sots-buys label", { hasText: "Made-up keen ears" }).click();
     await expect(dialog.locator("[name=n]")).toHaveValue("5");
     await go();
     await expect.poll(() => pool("Vigilance")).toBe(1);

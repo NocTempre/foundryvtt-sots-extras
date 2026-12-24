@@ -357,7 +357,11 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
         const v = got.tables?.[id]?.[r]?.[k];
         return kind === "n" ? !Number.isInteger(v) : !(typeof v === "string" && v);
       }).map(([id, r, k]) => `${id}.${r}.${k}`);
-      return [...single, ...lacking];
+      // the ready-made effects come with the book, each with its printed name, beside the ones the module's rules put on
+      const entries = await (await fetch("/modules/sots-extras/register/lf.json")).json();
+      const effects = JSON.stringify(entries).match(/"effect\d+"/gu) ?? [];
+      const unnamed = effects.map((/** @type {string} */ k) => JSON.parse(k)).filter((/** @type {string} */ k) => !got.tables?.effects?.find((/** @type {any} */ e) => e.key === k)?.name);
+      return [...single, ...lacking, ...(effects.length ? unnamed : ["effects"])];
     });
     // what each ability does: one journal the table reads, a page an ability, shown on hover
     const notes = await gm.evaluate(async () => {

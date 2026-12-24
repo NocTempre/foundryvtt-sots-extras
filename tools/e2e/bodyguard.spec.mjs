@@ -80,7 +80,7 @@ test("a point takes a friend's hit, and another gives a second turn", { tag: ["@
     await board.locator("button[data-action=ok]").click();
     await expect(other).toContainText(/in place of Passerby/);
     await expect.poll(() => pool("Felonious Intent")).toBe(1);
-    await line("Take an attack meant for another").locator("button", { hasText: "Undo" }).click();
+    await line("Made-up shield bearer").locator("button", { hasText: "Undo" }).click();
     await expect(other).toContainText(/Passerby\s*hits/);
     await expect.poll(() => pool("Felonious Intent")).toBe(2);
 

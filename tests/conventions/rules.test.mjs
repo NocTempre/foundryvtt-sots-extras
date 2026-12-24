@@ -79,14 +79,14 @@ test("the GM's form has words for every value, table, column and choice", () => 
   assert.deepEqual([...new Set(missing)], []);
 });
 
-test("every ready-made effect has a name", () => {
+test("every effect the module's rules put on has a name", () => {
   /** @type {string[]} */
   const keys = [];
   walk(parse("scripts/rules/effects.mjs"), (node) => {
-    if (!ts.isVariableDeclaration(node) || node.name.getText() !== "SEED" || !node.initializer || !ts.isArrayLiteralExpression(node.initializer)) return;
+    if (!ts.isVariableDeclaration(node) || node.name.getText() !== "STATES" || !node.initializer || !ts.isArrayLiteralExpression(node.initializer)) return;
     for (const row of node.initializer.elements) if (ts.isArrayLiteralExpression(row) && row.elements[0] && ts.isStringLiteral(row.elements[0])) keys.push(row.elements[0].text);
   });
-  assert.ok(keys.length, "the list of ready-made effects was not found");
+  assert.ok(keys.length, "the list of effects was not found");
   const names = LANG["SOTS-EXTRAS"].Effects;
   assert.deepEqual(keys.filter((k) => typeof names[k] !== "string" || !names[k]), []);
 });
@@ -128,6 +128,16 @@ test("a rules value left blank is off, never a number of the module's own", () =
     return KEYS.has(key) && ts.isNumericLiteral(right) && right.text !== "0";
   };
   assert.deepEqual(breaches(SCRIPTS, stands), []);
+});
+
+test("a rules value is worked with other values, never with a number written in the code", () => {
+  const { PlusToken, MinusToken, AsteriskToken, SlashToken } = ts.SyntaxKind;
+  const key = (/** @type {ts.Expression} */ node) => /\.(\w+)\)*$/.exec(node.getText())?.[1] ?? "";
+  // how many points buy one, turned over, is no value
+  const over = (/** @type {ts.BinaryExpression} */ node) => node.operatorToken.kind === SlashToken && bare(node.left).getText() === "1";
+  const mixed = (/** @type {ts.Node} */ node) => ts.isBinaryExpression(node) && !over(node) && [PlusToken, MinusToken, AsteriskToken, SlashToken].includes(/** @type {any} */ (node.operatorToken.kind))
+    && [[node.left, node.right], [node.right, node.left]].some(([a, b]) => a && b && KEYS.has(key(a)) && ts.isNumericLiteral(bare(b)) && bare(b).getText() !== "0");
+  assert.deepEqual(breaches(SCRIPTS, mixed), []);
 });
 
 test("no picture ships", () => {

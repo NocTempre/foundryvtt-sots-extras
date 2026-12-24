@@ -132,6 +132,31 @@ const fieldsOk = (where, fields) => {
   for (const [field, op] of Object.entries(fields ?? {})) opOk(`${where}.${field}`, op);
 };
 const TEXT = ["text", "name"];
+/** The effects the module's rules know by a key of their own; any other's is neutral. */
+const KNOWN = ["flashback", "blinded", "held", "strangled", "prone"];
+/**
+ * A book's ready-made effects: the module's own words for what each does, and its name at a place.
+ * @param {string} where
+ * @param {any[]} rows
+ */
+const effectsOk = (where, rows) => {
+  const columns = TABLE_COLUMNS.get("effects")?.columns ?? [];
+  const keys = ABILITIES.map((a) => a.key);
+  for (const row of rows) {
+    const at = `${where} ${row.key}`;
+    only(at, row, ["key", "page", "name", "icon", "stat", "lasts"], columns.map((c) => c.key));
+    if (!/^effect\d+$/.test(row.key) && !KNOWN.includes(row.key)) problems.push(`${at}: the key is not neutral`);
+    if (rows.filter((r) => r.key === row.key).length > 1) problems.push(`${at}: two effects with the key`);
+    opOk(`${at} name`, row.name, TEXT);
+    if (row.n) opOk(`${at} n`, row.n, ["number"]);
+    if (!/^[a-z\d-]+$/.test(row.icon)) problems.push(`${at}: no icon ${row.icon}`);
+    for (const c of columns) {
+      const value = row[c.key];
+      if (value === undefined || ["key", "name", "icon", "n"].includes(c.key)) continue;
+      if (c.type === "boolean" ? value !== true : c.choices ? !c.choices.includes(value) : ![...keys, "high-repute", "any", "maneuver"].includes(value)) problems.push(`${at}: ${c.key} is no ${value}`);
+    }
+  }
+};
 /**
  * What a special does: the module's own stat, its number read off the page.
  * @param {string} where
@@ -510,7 +535,8 @@ for (const file of fs.existsSync(DIR) ? fs.readdirSync(DIR).filter((f) => f.ends
         doesOk(`${where} ${row.key}`, row);
       }
     } else if (e.kind === "rules") {
-      only(`${where} ${key}`, e, ["kind", "page", "fields"]);
+      only(`${where} ${key}`, e, ["kind", "page", "fields"], ["effects"]);
+      effectsOk(`${where} ${key}`, e.effects ?? []);
       for (const [field, op] of Object.entries(e.fields ?? {})) {
         const lands = landing(field);
         if (!lands) problems.push(`${where} ${key}.${field}: not a rules value or table cell`);

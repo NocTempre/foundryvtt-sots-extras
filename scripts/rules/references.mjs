@@ -28,7 +28,7 @@ const VALUES = /** @type {Record<string, {icon: string, parts: Record<string, Re
     parts: {
       spend: { damage: ["corruptionBonus"] },
       internal: { test: ["internalBase", "internalStep"] },
-      external: { test: ["externalBase"], loss: ["externalLoss"] },
+      external: { test: ["externalBase", "externalStep"], loss: ["externalLoss"] },
     },
   },
 });

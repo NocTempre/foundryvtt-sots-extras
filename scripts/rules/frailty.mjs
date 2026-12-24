@@ -42,7 +42,7 @@ export const isFrailty = (/** @type {string} */ key) => key === KEY;
 export function frailtyOf(attacker, target, track) {
   const own = attacker?.type === "pc" ? ignoredBy(attacker)[track] : 0;
   const lent = int(nowOf(attacker).frailty?.[track]?.[foeId(target)]);
-  return { n: Math.max(own, lent), name: own || abilityOf(attacker, KEY) ? nameOf(attacker, KEY) : (game.i18n?.localize("SOTS-EXTRAS.Effects.frailty") ?? "") };
+  return { n: Math.max(own, lent), name: nameOf(attacker, KEY) };
 }
 
 /**

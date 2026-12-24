@@ -25,7 +25,7 @@ const t = words("Corruption");
 /** The values addressing Corruption reads; null while any is unset. */
 function values() {
   const r = rulesValues();
-  const keys = ["internalBase", "internalStep", "externalBase", "externalLoss"];
+  const keys = ["internalBase", "internalStep", "externalBase", "externalStep", "externalLoss"];
   return keys.every((k) => k in r) ? r : null;
 }
 
@@ -48,7 +48,7 @@ const trackItem = (actor, track) => actor?.items?.find((/** @type {any} */ i) =>
  */
 function waysOf(n) {
   const r = values();
-  return r ? { inward: r.internalBase + r.internalStep * n, outward: r.externalBase + n, loss: r.externalLoss } : null;
+  return r ? { inward: r.internalBase + r.internalStep * n, outward: r.externalBase + r.externalStep * n, loss: r.externalLoss } : null;
 }
 
 const WAYS = /** @type {const} */ (["inward", "outward", "loss"]);
@@ -110,7 +110,7 @@ export async function addressCorruption(actor, n, typed = {}, id = foundry.utils
     ...(outward === ruled.outward ? [] : [t("TypedOut", { n: outward, was: ruled.outward })]),
     ...(loss === ruled.loss ? [] : [t("TypedLoss", { n: loss, was: ruled.loss })]),
   ];
-  await postCard(actor, `<p>${esc(t("Spent", { name: actor.name, n }))}</p><p>${esc(t("Works", { n, base: r.internalBase, step: r.internalStep, inward: ruled.inward, out: r.externalBase, outward: ruled.outward }))}</p>${own.length ? `<p>${esc(own.join(" "))}</p>` : ""}
+  await postCard(actor, `<p>${esc(t("Spent", { name: actor.name, n }))}</p><p>${esc(t("Works", { n, base: r.internalBase, step: r.internalStep, inward: ruled.inward, out: r.externalBase, outStep: r.externalStep, outward: ruled.outward }))}</p>${own.length ? `<p>${esc(own.join(" "))}</p>` : ""}
 <button type="button" data-sots-corruption="inward" data-board data-difficulty="${inward}">${esc(t("Inward", { n: inward }))}</button>
 <button type="button" data-sots-corruption="outward" data-difficulty="${outward}" data-loss="${loss}">${esc(t("Outward", { n: outward, loss }))}</button>`, { kind: "corruption", _id: id, flags: { corruption: { actor: actor.uuid, n } } });
   return `ChatMessage.${id}`;

@@ -12,7 +12,7 @@ const HERO = "sots-extras table hero";
 const SORCERER = "sots-extras table sorcerer";
 const FOE = "sots-extras table foe";
 const SCENE = "sots-extras table scene";
-const RULES = { talentRank: 5, maneuverLoss: 1, internalBase: 2, internalStep: 1, externalBase: 1, externalLoss: 2 };
+const RULES = { talentRank: 5, maneuverLoss: 1, internalBase: 2, internalStep: 1, externalBase: 1, externalStep: 1, externalLoss: 2 };
 
 test("a player answers the GM's cards through the GM", async ({ gm, player }) => {
   const playerId = await player.evaluate(() => String(/** @type {any} */ (game).user.id));

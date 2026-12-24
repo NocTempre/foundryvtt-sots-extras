@@ -11,7 +11,7 @@ import { aimAt, stageFight, strikeFight } from "./fight-stage.mjs";
 import { asParty } from "./made.mjs";
 
 const SHOTS = "aia-tmp/shots/rule-cases";
-const RULES = { spendPrepared: 5, poisonHarder: 3, gearDogbane: 2, internalBase: 2, internalStep: 1, externalBase: 1, externalLoss: 1, maneuverLoss: 2, trueNameTokens: 3, trueNameEase: 2 };
+const RULES = { spendPrepared: 5, poisonHarder: 3, gearTrackers: 2, internalBase: 2, internalStep: 1, externalBase: 1, externalStep: 1, externalLoss: 1, maneuverLoss: 2, trueNameTokens: 3, trueNameEase: 2 };
 test("what several heroes, a sorcerer, a relative, a true name, dogs and a poison do", { tag: ["@core.39.10", "@core.91.1", "@core.112.3", "@core.118.2", "@core.121.6", "@core.135.9", "@core.138.3"] }, async ({ gm, player }) => {
   test.setTimeout(300_000);
   fs.mkdirSync(SHOTS, { recursive: true });
@@ -144,7 +144,7 @@ test("what several heroes, a sorcerer, a relative, a true name, dogs and a poiso
       await expect.poll(async () => (await eases()).map((parts) => parts.some((/** @type {string} */ p) => p.includes("true name")))).toEqual([true, false]);
     });
 
-    await test.step("135.9: dogbane dulls the dog's nose and nobody else's, for one who sneaks past", async () => {
+    await test.step("135.9: a powder on the trail dulls the dog's nose and nobody else's, for one who sneaks past", async () => {
       const past = async (/** @type {string} */ who) => {
         await aimAt(player, ids.tokens[who]);
         await roll("mira", "Stealth");
@@ -157,7 +157,7 @@ test("what several heroes, a sorcerer, a relative, a true name, dogs and a poiso
       };
       expect([await past("dog"), await past("guard")]).toEqual([7, 5]);
       // the GM marks the dog, with the token's own icons
-      await gm.evaluate((uuid) => /** @type {any} */ (foundry).utils.fromUuidSync(uuid).actor.toggleStatusEffect("sots-dogbane"), ids.tokens.dog);
+      await gm.evaluate((uuid) => /** @type {any} */ (foundry).utils.fromUuidSync(uuid).actor.toggleStatusEffect("sots-dulled"), ids.tokens.dog);
       await expect.poll(() => player.evaluate((uuid) => /** @type {any} */ (foundry).utils.fromUuidSync(uuid).actor.flags["sots-extras"]?.now?.alertness, ids.tokens.dog)).toBe(-2);
       expect([await past("dog"), await past("guard")]).toEqual([5, 5]);
     });

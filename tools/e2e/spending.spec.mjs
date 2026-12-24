@@ -9,7 +9,7 @@ import { expect, test } from "./fixtures.mjs";
 import { stageFight, strikeFight } from "./fight-stage.mjs";
 
 const RULES = {
-  internalBase: 1, internalStep: 1, externalBase: 1, externalLoss: 2, wealthPoints: 4, buildGeneral: 30,
+  internalBase: 1, internalStep: 1, externalBase: 1, externalStep: 1, externalLoss: 2, wealthPoints: 4, buildGeneral: 30,
   tables: {
     lifestyle: [{ name: "Threadbare", cost: 1, repute: -2 }, { name: "Plain", cost: 2, repute: 0 }, { name: "Gilded", cost: 3, repute: 1 }],
     curse: [{ name: "In the dark", points: -1 }, { name: "A last breath", points: 3, dies: true }],

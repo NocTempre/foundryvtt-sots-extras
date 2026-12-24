@@ -12,6 +12,7 @@ import { asParty } from "./made.mjs";
 
 const SHOTS = "aia-tmp/shots/poison-spends";
 const RULES = {
+  poisonHealDivisor: 2,
   poisonRound: 5, poisonMoreLow: 2, poisonMoreHigh: 4, poisonHarder: 3, poisonNoHeal: 3, healOther: 3, healSelf: 2,
   tables: { healthBands: [{ name: "Fine" }, { name: "Sore", edge: 0, penalty: 2 }, { name: "Bad", edge: 5, penalty: 3 }, { name: "Gone", edge: 10 }] },
 };

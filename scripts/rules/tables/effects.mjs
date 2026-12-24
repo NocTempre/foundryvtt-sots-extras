@@ -6,7 +6,7 @@ export default {
   choices: {
     stat: ["armor", "grit", "soak", "hitThreshold", "moraleThreshold", "thresholds", "coverHealth", "coverMorale", "surprised", "harder", "climate", "dazed", "ward", "alertness", "stealth", "damage", "pierceArmor", "pierceGrit", "untouched", "turnsArmor", "turnsGrit", "linger", "apart", "move", "bond", "harderFor", "boost", "nextStealth", "disguise", "nextResist", "nextPrepared", "ignoresArmor", "ignoresGrit", "ignoresSoak", "twice", "hidden", "talks", "knows", "solid", "solidAll", "strangled", "half", "ready", "berserk", "possessed", "freeTrack", "spared", "note", "told", "gaze", "crosses", "crossesAll", "wealth", "cures", "badLuck", "guard", "again", "wakes", "hurts", "more", "moreHealth", "moreMorale", "healsLess", "healsNone"],
     how: ["least", "add", "less"],
-    rule: ["spendSoak", "spendSoakScene", "spendThreshold", "spendAlert", "rank", "frailtyRank", "maneuverDaze", "tacticsLoss", "spendStealth", "spendCure", "spendCrossParty", "spendSolidAll", "spendPrepared", "spendBlackmail", "gearDogbane", "gearDisguise", "poisonRound", "poisonMoreLow", "poisonHarder", "poisonNoHeal", "coverMost", "coverExposed", "surpriseRaise", "hurtRaise", "airDazed", "moveRanges", "bondDamage", "chaseMalus"],
+    rule: ["spendSoak", "spendSoakScene", "spendThreshold", "spendAlert", "rank", "frailtyRank", "maneuverDaze", "tacticsLoss", "spendStealth", "spendCure", "spendCrossParty", "spendSolidAll", "spendPrepared", "spendBlackmail", "gearTrackers", "gearDisguise", "poisonRound", "poisonMoreLow", "poisonHarder", "poisonNoHeal", "coverMost", "coverExposed", "surpriseRaise", "hurtRaise", "airDazed", "moveRanges", "bondDamage", "chaseMalus"],
     lasts: ["attack", "round", "next", "fight", "scene", "adventure", "removed"],
   },
 };

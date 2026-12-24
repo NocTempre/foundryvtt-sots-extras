@@ -19,7 +19,7 @@ import { blindStatus } from "./blind.mjs";
 import { bareName, changesOf, costOf, fixedId, LEAST, NOW, onAbility, onFoe, onPerson, readyMade, spiritSide } from "./effect-math.mjs";
 import { rulesValues } from "./rules.mjs";
 import { seesFoe } from "./sees.mjs";
-import { getTable, onRules, seedTable } from "./table-store.mjs";
+import { getTable, onRules } from "./table-store.mjs";
 import { columnsOf } from "./table-schema.mjs";
 import { change, tell } from "./undo.mjs";
 import table from "./tables/effects.mjs";
@@ -27,80 +27,11 @@ import { esc } from "../text.mjs";
 
 /** @typedef {NonNullable<ReturnType<typeof readyMade>> & {of?: string, harm?: {more: number, adds: number, lower: string[]}, changes?: ReturnType<typeof changesOf>, special?: string}} Ready changes: all it makes, where it makes more than its stat's; special: the id of the foe's special it is of; harm: what goes on besides (harm.mjs); of: the key of the one ability it is for, or the id of the one foe it is against */
 
-/** The rows until the GM saves their own: what any Investigative point may buy, and what the rules put on. */
-const SEED = [
-  ["armor", "shield", "armor", "least", "spendSoak", "round", "any"],
-  ["grit", "holy-shield", "grit", "least", "spendSoak", "round", "any"],
-  ["hitThreshold", "up", "hitThreshold", "add", "spendThreshold", "attack", "any"],
-  ["moraleThreshold", "upgrade", "moraleThreshold", "add", "spendThreshold", "attack", "any"],
-  ["gritHeld", "angel", "grit", "least", "spendSoakScene", "scene", "trustworthy"],
-  ["ward", "circle", "ward", "least", "rank", "scene", "spirit-sight"],
-  ["alertness", "sound", "alertness", "add", "spendAlert", "scene", "vigilance"],
-  ["parley", "sound", "talks", null, null, "fight", "trustworthy", null, true],
-  ["fact", "book", "told", null, null, "removed", "forgotten-lore", null, true],
-  ["solid", "statue", "solid", null, null, "scene", "spirit-sight"],
-  ["solidAll", "statue", "solidAll", null, "spendSolidAll", "scene", "spirit-sight"],
-  ["gaze", "eye", "gaze", null, null, "removed", "spirit-sight"],
-  ["crossing", "aura", "crosses", null, null, "scene", "spirit-sight", null, true],
-  ["crossParty", "aura", "crossesAll", null, "spendCrossParty", "scene", "spirit-sight", null, true],
-  ["contact", "mystery-man", "told", null, null, "removed", "felonious-intent"],
-  ["bodyguard", "shield", "guard", null, null, "removed", "felonious-intent"],
-  ["strings", "statue", "told", null, null, "removed", "laws-and-traditions", null, null, true],
-  ["wayIn", "village", "told", null, null, "removed", "citys-secrets"],
-  ["shortcut", "wing", "told", null, null, "removed", "citys-secrets"],
-  ["coincidence", "dice-target", "told", null, null, "removed", "ridiculous-luck"],
-  ["rumor", "sound", "told", null, null, "removed", "scurrilous-rumors"],
-  ["whereabouts", "eye", "told", null, null, "removed", "skulduggery"],
-  ["overheard", "book", "told", null, null, "removed", "skulduggery"],
-  ["hideToo", "cowled", "again", null, null, "removed", "skulduggery"],
-  ["goad", "net", "told", null, null, "removed", "know-monstrosities"],
-  ["smash", "ruins", "told", null, null, "removed", "spot-frailty", null, null, true],
-  ["strikeToo", "sword", "again", null, null, "removed", "tactics-of-death"],
-  ["troops", "combat", "told", null, null, "removed", "tactics-of-death", null, null, true],
-  ["herd", "pawprint", "told", null, null, "removed", "wilderness-mastery"],
-  ["weather", "lightning", "told", null, null, "removed", "wilderness-mastery"],
-  ["tamed", "pawprint", "told", null, null, "removed", "wilderness-mastery"],
-  ["companion", "mystery-man", "told", null, null, "removed", "high-repute"],
-  ["poisoned", "poison", "told", null, null, "removed", "leechcraft"],
-  ["wake", "heal", "wakes", null, null, "removed", "leechcraft"],
-  ["poisonRounds", "poison", "hurts", "least", "poisonRound", "scene", "leechcraft", null, true, null, true],
-  ["poisonManeuver", "poison", "note", null, null, "scene", "leechcraft", null, true, null, true],
-  ["poisonMore", "poison", "more", "add", "poisonMoreLow", "scene", "leechcraft", null, true, null, true],
-  ["poisonTests", "poison", "harder", "add", "poisonHarder", "scene", "leechcraft", null, true, null, true],
-  ["poisonHeals", "poison", "healsLess", null, null, "scene", "leechcraft", null, true, null, true],
-  ["poisonNoHeals", "poison", "healsNone", null, "poisonNoHeal", "scene", "leechcraft", null, true, null, true],
-  ["poisonHurt", "poison", "climate", "add", "hurtRaise", "scene", "leechcraft", null, true, null, true],
-  ["poisonMemory", "poison", "note", null, null, "scene", "leechcraft", null, true, null, true],
-  ["frailty", "eye", "ignoresSoak", "add", "frailtyRank", "scene", "spot-frailty"],
-  ["tactics", "sword", "harderFor", "add", "tacticsLoss", "scene", "tactics-of-death"],
+/** What the module's own rules put on: its key, icon, stat, how, the rules value it takes its number from, and how long it lasts. What a book has a point buy comes with that book (importer/effect-list.mjs). */
+const STATES = [
   // as many points as the rules have a foe spend on it before a chase
   ["boost", "up", "boost", "add", "chaseMalus", "scene"],
-  ["unseen", "cowled", "nextStealth", "add", "spendStealth", "scene", "prophecy"],
-  ["treasure", "chest", "told", null, null, "removed", "prophecy"],
-  ["flashback", "clockwork", "note", null, null, "scene", "prophecy"],
-  ["foreseen", "item-bag", "nextPrepared", "add", "spendPrepared", "scene", "prophecy"],
-  ["blackmail", "coins", "wealth", "add", "spendBlackmail", "removed", "skulduggery"],
-  ["antidote", "pill", "cures", null, null, "removed", "leechcraft"],
-  ["badLuck", "downgrade", "badLuck", null, null, "scene"],
-  ["knowsName", "eye", "knows", null, null, "removed"],
-  ["dogbane", "pawprint", "alertness", "less", "gearDogbane", "scene"],
-  ["disguised", "mystery-man", "disguise", "add", "gearDisguise", "scene"],
-  ["cure", "heal", "nextResist", "add", "spendCure", "removed", "leechcraft"],
   ["hidden", "invisible", "hidden", null, null, "fight"],
-  ["blinded", "blind", "note", null, null, "next", "maneuver"],
-  ["stunned", "daze", "harder", "add", "maneuverDaze", "next", "maneuver"],
-  ["disarmed", "sword", "note", null, null, "removed", "maneuver"],
-  ["held", "net", "note", null, null, "removed", "maneuver", "athletics"],
-  ["strangled", "silenced", "strangled", null, null, "removed", "maneuver", "athletics"],
-  ["prone", "falling", "note", null, null, "next", "maneuver"],
-  ["unseated", "downgrade", "note", null, null, "next", "maneuver"],
-  ["persuaded", "sound", "note", null, null, "scene", "maneuver"],
-  ["fooled", "mystery-man", "note", null, null, "scene", "maneuver"],
-  // as many ranges again
-  ["swift", "wing", "move", "add", "moveRanges", "round", "citys-secrets"],
-  ["swiftWild", "wing", "move", "add", "moveRanges", "round", "wilderness-mastery"],
-  ["bond", "pawprint", "bond", "add", "bondDamage", "adventure", "wilderness-mastery"],
-  ["twice", "d20-highlight", "twice", null, null, "scene", "prophecy"],
   ["half", "mage-shield", "half", null, null, "round"],
   ["ready", "combat", "ready", null, null, "round"],
   ["cover", "castle", "coverHealth", "add", "coverMost", "fight"],
@@ -117,9 +48,12 @@ const SEED = [
   ["spirit", "invisible", "note", null, null, "scene"],
   ["spiritSeen", "aura", "note", null, null, "removed"],
 ];
-// a tick is false, never blank: the GM's form gives a tick back so, and rows the same as these are not stored
-const seeded = () => SEED.map(([key, icon, stat, how, rule, lasts, by = null, ends = null, asks = null, open = null, foe = null]) => ({ key, name: game.i18n?.localize(`SOTS-EXTRAS.Effects.${key}`) ?? key, icon: `icons/svg/${icon}.svg`, stat, how, n: null, rule, lasts, by, points: null, ends, asks: asks === true, open: open === true, foe: foe === true }));
-seedTable("effects", seeded);
+
+/**
+ * The rows of the effects the module's own rules put on, which an import lays beside the book's.
+ * A tick is false, never blank: the GM's form gives a tick back so.
+ */
+export const stateRows = () => STATES.map(([key, icon, stat, how, rule, lasts]) => ({ key, name: game.i18n?.localize(`SOTS-EXTRAS.Effects.${key}`) ?? key, icon: `icons/svg/${icon}.svg`, stat, how, n: null, rule, lasts, by: null, points: null, ends: null, asks: false, open: false, foe: false }));
 
 /** The moment each length ends at, by Foundry's name for it. Foundry fires its own when a fight ends; the rest are the module's to tell. */
 const ENDS = /** @type {Record<string, string|null>} */ ({ attack: "sotsextras.attack", round: "sotsextras.round", next: "sotsextras.next", fight: "combatEnd", scene: "sotsextras.scene", adventure: "sotsextras.adventure", removed: null });
@@ -160,13 +94,13 @@ export const boughtWith = ({ key, rank }) => /** @type {(Ready & {points: number
 export const boughtFor = (by) => /** @type {Ready[]} */ (getTable("effects").filter((r) => r.by === by).map((r) => readyMade(r, numbers())).filter(Boolean));
 
 /**
- * An effect the rules put on: as the table has it, or as it came where the GM took its row out.
+ * An effect the rules put on: as the table has it, or as the module does while the table has no row of it.
  * @param {string} id
  * @param {number|null} [n] its number, in place of the row's
  * @returns {Ready|null}
  */
 export function kindOf(id, n = null) {
-  const row = getTable("effects").find((r) => r.key === id) ?? seeded().find((r) => r.key === id);
+  const row = getTable("effects").find((r) => r.key === id) ?? stateRows().find((r) => r.key === id);
   return row ? readyMade(n === null ? row : { ...row, n }, numbers()) : null;
 }
 

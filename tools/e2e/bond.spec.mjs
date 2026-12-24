@@ -82,7 +82,7 @@ test("a point bonds an animal that attacks with the hero's Warfare, until the ad
     await card.locator("[data-action=attack]", { hasText: "Bite" }).click({ button: "right" });
     await expect(dialog.locator(".sots-points")).toContainText("Warfare of sots-extras bond check hero");
     await expect(dialog.locator("[name=damageModifier]")).toHaveValue("2");
-    await expect(dialog).toContainText("Bonded animal: +2 (SotS p. 32).");
+    await expect(dialog).toContainText("Made-up hound: +2 (SotS p. 32).");
     await dialog.locator("[name=spend]").fill("3");
     await dialog.screenshot({ path: `${SHOTS}/attack.png` });
     await go();

@@ -29,7 +29,7 @@
         },
         "external": {
           "Title": "Externalized",
-          "test": "Each ally makes a Morale test: Difficulty {externalBase}, +1 for each point spent.",
+          "test": "Each ally makes a Morale test: Difficulty {externalBase}, +{externalStep} for each point spent.",
           "loss": "Failing it costs {externalLoss} Morale."
         }
       },

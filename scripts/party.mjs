@@ -66,9 +66,16 @@ const idsNow = () => /** @type {string[]} */ (partyActor()?.system.actorIds ?? p
  */
 async function saveIds(ids) {
   const party = partyActor();
-  if (party) return void (await party.update({ system: { actorIds: ids } }));
-  await foundry.documents.Actor.create(/** @type {any} */ ({ name: game.i18n?.localize("SOTS-EXTRAS.Party.Name"), type: "party", system: { actorIds: ids } }));
+  if (party) await party.update({ system: { actorIds: ids } });
+  else await makeParty(ids);
 }
+
+/**
+ * Makes the world's Party, which every player may look at.
+ * @param {string[]} [actorIds] the heroes in it
+ * @returns {Promise<any>}
+ */
+export const makeParty = (actorIds = idsNow()) => foundry.documents.Actor.create(/** @type {any} */ ({ name: game.i18n?.localize("SOTS-EXTRAS.Party.Name"), type: "party", ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER }, system: { actorIds } }));
 
 /**
  * Brings a hero into the party or takes one out.

@@ -5,7 +5,7 @@
  * changes), and the key flag on
  * each sheet ability an actor gains.
  */
-import { PartySheet } from "./party-sheet.mjs";
+import { PartySheet, registerPartySheet } from "./party-sheet.mjs";
 import { registerCards } from "./cards.mjs";
 import { registerHow } from "./how.mjs";
 import { FoeSheet } from "./foe-sheet.mjs";
@@ -53,6 +53,7 @@ export function registerSheets() {
   registerCards();
   registerHow();
   registerFound();
+  registerPartySheet();
   Hooks.once("init", () => {
     // each user's choice of hero sheet: page tabs under a fixed top, or the full printed page
     // the heroes each user keeps shrunk to the mini view, by actor id

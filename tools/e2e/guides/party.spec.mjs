@@ -20,6 +20,13 @@ test("party: make the party", async ({ gm }) => {
   await expect(pips.and(gm.locator(".spent"))).toHaveCount(2);
 });
 
+test("party: see where the heroes stand", async ({ gm }) => {
+  await gm.evaluate((name) => /** @type {any} */ (game).actors.getName(name).setFlag("sots-extras", "sheet", { allegiances: [{ id: "a", name: "Example guild", side: "for", rating: 2, pool: 2, unranked: 1 }, { id: "b", name: "Example rivals", side: "against", rating: 1, pool: 1, unranked: 1 }] }), HERO);
+  await playing(gm, [HERO]);
+  await walkGuide(gm, "party", "see-where-the-heroes-stand");
+  await expect.poll(() => gm.evaluate((name) => /** @type {any} */ (game).actors.getName(name).getFlag("sots-extras", "sheet").allegiances[0].pool, HERO)).toBe(1);
+});
+
 test("party: add an ability for one adventure, and take ranks of it", async ({ gm, player }) => {
   await playing(gm, [HERO]);
   await walkGuide(gm, "party", "add-an-ability-for-one-adventure");

@@ -13,7 +13,7 @@ import { textOf } from "../text.mjs";
 export const ranksIn = (text) =>
   textOf(text).replaceAll(/\s+/gu, " ").replaceAll(/(?:[A-Z][\w'’-]* )?Abilities:|Allegiances:/gu, ",").split(",").flatMap((part) => {
     const m = /^(?<name>.+?) (?<n>\d+)(?: \(.*\))?$/u.exec(part.trim());
-    return m ? [{ name: String(m[1]), rank: Number(m[2]) }] : [];
+    return m ? [{ name: m[1], rank: Number(m[2]) }] : [];
   });
 
 /**

@@ -33,15 +33,15 @@ const shape = (/** @type {Page} */ gm, /** @type {string} */ id) =>
 /** Who acts at the same time in a fight: how many in each group of Foundry's, by the group's first name. */
 const sharing = (/** @type {Page} */ gm, /** @type {string} */ id) =>
   gm.evaluate((c) => {
-    /** @type {Record<string, string[]>} */
+    /** @type {Partial<Record<string, string[]>>} */
     const all = {};
     for (const x of /** @type {any} */ (game).combats.get(c).combatants) {
       if (x.group) {
-        all[x.group.id ?? x.group] ??= [];
-        all[x.group.id ?? x.group].push(x.name.replace(/ \d+$/u, ""));
+        const id = x.group.id ?? x.group;
+        all[id] = [...(all[id] ?? []), x.name.replace(/ \d+$/u, "")];
       }
     }
-    return Object.values(all).map((names) => `${[...new Set(names)].join(", ")}: ${names.length}`).sort((x, y) => (x < y ? -1 : Number(x > y)));
+    return Object.values(all).map((names = []) => `${[...new Set(names)].join(", ")}: ${names.length}`).sort((x, y) => (x < y ? -1 : Number(x > y)));
   }, id);
 
 test("a saved fight waits unseen, and Foundry's Begin brings everyone in", async ({ gm, player }) => {
@@ -169,7 +169,7 @@ test("a saved fight waits unseen, and Foundry's Begin brings everyone in", async
     };
     await unseen();
 
-    const count = await gm.evaluate(async () => (await import(/** @type {any} */ ("/modules/sots-extras/scripts/dashboard/dashboard.mjs"))).heroes().length);
+    const count = await gm.evaluate(async () => (await import(/** @type {any} */ ("/modules/sots-extras/scripts/dashboard/table-heroes.mjs"))).heroes().length);
     /** Foundry's own Begin, and what stands once everyone is there. */
     const begin = async (/** @type {string} */ id) => {
       await sidebar(gm, "combat");
@@ -179,7 +179,8 @@ test("a saved fight waits unseen, and Foundry's Begin brings everyone in", async
       const opens = () => gm.evaluate(() => {
         const steps = document.querySelector("#sots-extras-carousel:has(.sots-opening)");
         const card = /** @type {any} */ (game).messages.contents.at(-1)?.content ?? "";
-        return steps ? steps.textContent : card.includes("data-sots-pass") ? card : "";
+        if (steps) return steps.textContent;
+        return card.includes("data-sots-pass") ? card : "";
       });
       await expect.poll(opens).toContain(HERO);
       expect(await opens()).toContain("Saved Boss");

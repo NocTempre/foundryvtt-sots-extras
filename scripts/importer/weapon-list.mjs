@@ -22,7 +22,7 @@ import { joined } from "./register.mjs";
  * @returns {Weapon}
  */
 export function weaponAt(row, read) {
-  const { fields } = row;
+  const fields = /** @type {Partial<Record<string, Op>>} */ (row.fields);
   const line = (/** @type {Op|undefined} */ op) => joined([String((op && read(op)) ?? "")]);
   const far = row.thrown && read(row.thrown);
   return {

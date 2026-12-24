@@ -13,13 +13,16 @@ import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 
+/** How much of a hash is kept. */
+const KEPT = 8;
+
 const HASHES = "tools/book-names.json";
 const LIST = process.env.SOTS_NAMES ?? "aia-tmp/book-names.txt";
 /** @typedef {{ salt: string, longest: number, hashes: string[] }} Hashed */
 
 const words = (/** @type {string} */ text) => text.match(/[\p{L}\p{N}]+/gu) ?? [];
 const parts = (/** @type {string} */ word) => word.match(/\p{Lu}?\p{Ll}+|\p{Lu}+(?!\p{Ll})/gu) ?? [];
-const hash = (/** @type {string} */ salt, /** @type {string} */ name) => createHash("sha256").update(`${salt}:${name}`).digest("hex").slice(0, 8);
+const hash = (/** @type {string} */ salt, /** @type {string} */ name) => createHash("sha256").update(`${salt}:${name}`).digest("hex").slice(0, KEPT);
 
 /**
  * @param {string} list the readable one

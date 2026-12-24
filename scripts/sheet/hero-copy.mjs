@@ -29,7 +29,10 @@ export const readyHeroes = () => /** @type {any[]} */ (game.actors?.contents ?? 
  * detail by its place; "" for what a hero carries.
  * @param {any} item
  */
-const placeOf = (item) => (isAbility(item) ? `${item.type}.${item.system.linkToResource ? item.system.resourceId : abilityKey(item, MODULE_ID) || item.name}` : item.type === "personalDetail" ? `detail.${item.system.slotIndex}` : "");
+const placeOf = (item) => {
+  if (isAbility(item)) return `${item.type}.${item.system.linkToResource ? item.system.resourceId : abilityKey(item, MODULE_ID) || item.name}`;
+  return item.type === "personalDetail" ? `detail.${item.system.slotIndex}` : "";
+};
 
 /**
  * The leaves of one object that another does not hold, by flat paths.

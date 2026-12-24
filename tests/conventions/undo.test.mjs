@@ -28,7 +28,11 @@ const callsIn = (/** @type {ts.Node} */ node) => {
 const calls = new Map();
 for (const file of SCRIPTS) {
   walk(parse(file), (n) => {
-    const name = ts.isFunctionDeclaration(n) ? n.name?.text : ts.isVariableDeclaration(n) && n.initializer && ts.isArrowFunction(n.initializer) ? n.name.getText() : "";
+    const whichName = () => {
+      if (ts.isFunctionDeclaration(n)) return n.name?.text;
+      return ts.isVariableDeclaration(n) && n.initializer && ts.isArrowFunction(n.initializer) ? n.name.getText() : "";
+    };
+    const name = whichName();
     if (name) calls.set(name, new Set([...(calls.get(name) ?? []), ...callsIn(n)]));
   });
 }
@@ -57,10 +61,10 @@ function asks(/** @type {Set<string>} */ called, deep = 2) {
  */
 function homeOf(node) {
   // what a relayed click runs
-  if (ts.isCallExpression(node.parent) && node.parent.expression.getText() === "onRelay") return node.parent.arguments[1] ?? null;
+  if (ts.isCallExpression(node.parent) && node.parent.expression.getText() === "onRelay") return node.parent.arguments.at(1) ?? null;
   /** @type {ts.Node|null} */
   let home = null;
-  for (let on = node.parent; on; on = on.parent) {
+  for (let on = /** @type {ts.Node|undefined} */ (node.parent); on; on = on.parent) {
     if (ts.isFunctionDeclaration(on) && /^register[A-Z]/u.test(on.name?.text ?? "")) break;
     if (ts.isFunctionLike(on)) home = on;
   }
@@ -104,7 +108,11 @@ void test("an Undo is offered and carried out only where that check is asked", (
       if (!home) return;
       seen.push(file);
       const draws = shown || /<button|createElement\("button"\)/u.test(home.getText());
-      const asked = shown ? callsIn(node).has(CHECK) : draws ? GUARDS.test(home.getText()) || [...callsIn(home)].some((name) => /undo/iu.test(name) && guards.has(name)) || strips(file) : asks(callsIn(home));
+      const whichAsked = () => {
+        if (shown) return callsIn(node).has(CHECK);
+        return draws ? GUARDS.test(home.getText()) || [...callsIn(home)].some((name) => /undo/iu.test(name) && guards.has(name)) || strips(file) : asks(callsIn(home));
+      };
+      const asked = whichAsked();
       if (!asked) open.add(at(parse(file), node));
     });
   }

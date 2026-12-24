@@ -35,7 +35,7 @@ const answers = (/** @type {any} */ user, /** @type {any} */ message) => Boolean
 
 async function offer(/** @type {any} */ message) {
   const got = await ask(t("Title"), `${boardHead({ name: t("Title") })}<p class="hint">${esc(t("Hint"))}</p><div class="form-group"><label>${esc(t("Price"))}</label><input type="text" name="price" required></div>`, t("Offer"));
-  const text = String(got?.price ?? "").trim();
+  const text = (got?.price ?? "").trim();
   if (text && offers(message)) await message.setFlag(MODULE_ID, FLAG, { text });
 }
 

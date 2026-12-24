@@ -56,7 +56,7 @@ function nameForGm(/** @type {HTMLElement} */ element) {
   if (!game.user?.isGM) return;
   // a scene's levels are rows of their own, with names of their own
   for (const li of element.querySelectorAll("li.scene[data-scene-id]")) {
-    const scene = game.scenes?.get(String(li.getAttribute("data-scene-id")));
+    const scene = game.scenes.get(String(li.getAttribute("data-scene-id")));
     const name = li.querySelector(":scope > .ellipsis");
     if (!name || !flagOf(scene)) continue;
     name.textContent = String(scene?.name);
@@ -68,7 +68,7 @@ function nameForGm(/** @type {HTMLElement} */ element) {
 /** Names the scenes of a world from before they had both names. */
 async function nameAll() {
   if (!game.users?.activeGM?.isSelf) return;
-  const updates = (game.scenes?.contents ?? []).map((s) => ({ _id: s.id, navName: owedName(s) })).filter((u) => u.navName);
+  const updates = game.scenes.contents.map((s) => ({ _id: s.id, navName: owedName(s) })).filter((u) => u.navName);
   if (updates.length) await /** @type {any} */ (foundry.documents.Scene).updateDocuments(updates);
 }
 

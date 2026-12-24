@@ -91,7 +91,7 @@ export async function injured(actor) {
   const weapon = rageOf(actor);
   if (weapon && fight() && !isBerserk(actor)) await say(actor, t("Calls", { name: actor.name, item: weapon.name }), { what: "calm", item: String(weapon.name), n: tagNumber([...weapon.system.tags], "berserk") });
   const held = possessedBy(actor);
-  if (held) await say(actor, t("Held", { name: actor.name, item: held.item }), { what: "free", item: String(held.item), n: int(held.n) });
+  if (held) await say(actor, t("Held", { name: actor.name, item: held.item }), { what: "free", item: held.item, n: int(held.n) });
 }
 
 /**

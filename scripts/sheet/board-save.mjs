@@ -62,6 +62,19 @@ async function keepRange(a, b, n) {
   return { changes: [{ uuid: String(combat.uuid), path, was, now: n }] };
 }
 
+/** What stands in the fight that a pick of a board changes: the cover, the range, or something in effect. */
+function saveStands(/** @type {import("./pieces.mjs").Piece} */ p, /** @type {{id?: unknown, n: number}|null|undefined} */ picked, /** @type {string} */ label, /** @type {{actor: any, target?: any, track?: string}} */ { actor, target, track }) {
+  const [n, range] = [picked?.n ?? 0, Number(picked?.id ?? 0)];
+  if (["cover", "ownCover"].includes(p.key) && n !== (p.row?.n ?? 0)) {
+    const who = p.key === "cover" ? target : actor;
+    return saveStanding(who, label, () => setCover(who, track, n));
+  }
+  if (p.key === "range" && combatantOf(actor) && combatantOf(target) && range !== (Number(p.value) || 0)) return saveStanding(actor, label, () => keepRange(actor, target, range));
+  // what is in effect ends when it is left out
+  if (["surprised", "harder", "dazed"].includes(p.key) && !picked) return saveStanding(actor, label, () => endStat(actor, p.key));
+  return [];
+}
+
 /**
  * What the picks of a board would save.
  * @param {import("./pieces.mjs").Piece[]} pieces
@@ -69,7 +82,7 @@ async function keepRange(a, b, n) {
  * @param {{actor: any, target?: any, track?: string}} who
  * @returns {Saver[]}
  */
-export function savePieces(pieces, got, { actor, target, track }) {
+export function savePieces(pieces, got, who) {
   return pieces.flatMap((p) => {
     const name = `on.${p.key}`;
     if (got[name] === undefined || got[name] === p.value) return [];
@@ -77,13 +90,7 @@ export function savePieces(pieces, got, { actor, target, track }) {
     const picked = readPick(got, name, p.entries);
     // an entry of the table's own stands for what the fight keeps; one of the GM's adds only to a roll
     if (picked && !p.table.includes(picked)) return [];
-    const label = `${p.label}: ${picked ? `${picked.name} (${signed(picked.n)})` : t("Off")}`;
-    const who = p.key === "cover" ? target : actor;
-    if (["cover", "ownCover"].includes(p.key) && (picked?.n ?? 0) !== Number(p.row?.n ?? 0)) return saveStanding(who, label, () => setCover(who, track, picked?.n ?? 0));
-    if (p.key === "range" && combatantOf(actor) && combatantOf(target) && Number(picked?.id ?? 0) !== (Number(p.value) || 0)) return saveStanding(actor, label, () => keepRange(actor, target, Number(picked?.id ?? 0)));
-    // what is in effect ends when it is left out
-    if (["surprised", "harder", "dazed"].includes(p.key) && !picked) return saveStanding(actor, label, () => endStat(actor, p.key));
-    return [];
+    return saveStands(p, picked, `${p.label}: ${picked ? `${picked.name} (${signed(picked.n)})` : t("Off")}`, who);
   });
 }
 
@@ -111,13 +118,13 @@ function saveOwn(list, name, adds, label) {
  * @param {Saver[]} savers
  */
 export async function save(actor, savers) {
-  /** @type {Required<Done>} */
+  /** @type {{changes: import("../rules/undo.mjs").Change[], made: string[], ended: import("../rules/undo.mjs").Ended[]}} */
   const done = { changes: [], made: [], ended: [] };
   for (const s of savers) {
     const { changes = [], made = [], ended = [] } = await s.run();
     done.changes.push(...changes);
     done.made.push(...made);
-    done.ended?.push(...ended);
+    done.ended.push(...ended);
   }
   await tell(actor, `<p>${esc(t("Saved"))}</p><ul>${savers.map((s) => `<li>${esc(s.says)}</li>`).join("")}</ul>`, done);
 }

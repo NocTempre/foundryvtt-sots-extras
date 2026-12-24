@@ -123,7 +123,7 @@ export async function runs(gm, book) {
  */
 async function onBar(gm, n) {
   const id = () => gm.evaluate(async (k) => {
-    const { running } = await import(new URL("/modules/sots-extras/scripts/dashboard/dashboard.mjs", location.href).href);
+    const { running } = await import(new URL("/modules/sots-extras/scripts/dashboard/table-record.mjs", location.href).href);
     const a = (/** @type {any} */ s) => s.getFlag("sots-extras", "adventure");
     return /** @type {any} */ (game).scenes.find((/** @type {any} */ s) => s.navigation && a(s)?.journal === running()?.id && Number(a(s).n) === k)?.id ?? "";
   }, n);

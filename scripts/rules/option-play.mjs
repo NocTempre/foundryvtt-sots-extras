@@ -8,7 +8,7 @@
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { abilityGroups, abilityOf, giveTableBlanks } from "../sheet/ability-groups.mjs";
 import { ability, abilityKey } from "../sheet/abilities.mjs";
-import { heroes } from "../dashboard/dashboard.mjs";
+import { heroes } from "../dashboard/table-heroes.mjs";
 import { HOUSE_ABILITIES, itemsFor, readItems } from "./option-items.mjs";
 import { OPTION_HOOK, optionOn } from "./options.mjs";
 import { setTable } from "./rules.mjs";

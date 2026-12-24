@@ -6,7 +6,7 @@
 
 /**
  * @param {Spend} spend points spent, whether the healer heals themself, whether they hold the healing Talent, and the band the patient's track sits in
- * @param {Record<string, number>} rules the rules values
+ * @param {Partial<Record<string, number>>} rules the rules values
  * @returns {{n: number, points: number, each: number, divisor: number}} what the patient's track regains, 0 while the values are unset, and how it comes to that
  */
 export function healWorking({ points, self, talent, band }, rules) {

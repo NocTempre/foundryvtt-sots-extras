@@ -177,17 +177,24 @@ test("an unimported ability says so; groups fold and stay folded, page tabs swit
     const steps = () => mini.locator(".sots-mini-step").evaluateAll((all) => all.map((el) => Math.round(el.getBoundingClientRect().left)));
     const setHealth = (/** @type {number} */ pool) => gm.evaluate(([id, n]) => /** @type {any} */ (game).actors.get(id).items.find((/** @type {any} */ i) => i.getFlag("sots-extras", "key") === "health").update({ system: { pool: n } }), /** @type {const} */ ([ids.actor, pool]));
     await expect(mini.locator(".is-health .sots-mini-word").first()).toHaveText("Fine");
+    // a view being drawn again has them all at 0
+    await expect.poll(async () => (await steps()).every((x) => x > 0)).toBe(true);
     const still = await steps();
     for (const pool of [-3, -8, -12, 10]) {
       await setHealth(pool);
       await expect(bubbles("health").last()).toHaveText(String(pool));
       // the view is drawn again as the hero changes: a read may fall between two draws
       await expect.poll(steps, `the steps at ${pool}`).toEqual(still);
-      await expect(mini.locator(".is-health .sots-mini-word").first()).toHaveText(pool === 10 ? "Fine" : pool === -3 ? "Sore" : pool === -8 ? "In a very bad way" : "Down");
+      const healthWord = () => {
+        if (pool === 10) return "Fine";
+        if (pool === -3) return "Sore";
+        return pool === -8 ? "In a very bad way" : "Down";
+      };
+      await expect(mini.locator(".is-health .sots-mini-word").first()).toHaveText(healthWord());
       if (pool === -8) await mini.screenshot({ path: `${SHOTS}/small-view-hotbar.png` });
     }
     const word = await mini.locator(".is-health .sots-mini-word").first().boundingBox();
-    expect(Number(word?.x)).toBeLessThan(Number(still[0]));
+    expect(Number(word?.x)).toBeLessThan(still[0]);
     // Investigative abilities stand on the left, group by group; a circle spends and a right-click gives back, as on the sheet
     await gm.evaluate(async (id) => {
       const pc = /** @type {any} */ (game).actors.get(id);
@@ -226,7 +233,7 @@ test("an unimported ability says so; groups fold and stay folded, page tabs swit
     // the same view is what the sheet shrinks to; its arrow, there or over the hotbar, opens the whole sheet
     await sheet.locator(".sots-tabbar [data-action=toggleMini]").click();
     await expect(sheet).toHaveClass(/is-mini/u);
-    const words = (/** @type {import("@playwright/test").Locator} */ at) => at.locator(".sots-mini-row").evaluateAll((rows) => rows.map((r) => String(r.textContent).replaceAll(/\s+/gu, " ").trim()));
+    const words = (/** @type {import("@playwright/test").Locator} */ at) => at.locator(".sots-mini-row").evaluateAll((rows) => rows.map((r) => r.textContent.replaceAll(/\s+/gu, " ").trim()));
     expect(await words(sheet)).toEqual(await words(mini));
     expect(await sheet.locator(".window-content").evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
     await sheet.screenshot({ path: `${SHOTS}/small-view-window.png` });

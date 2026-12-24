@@ -21,7 +21,7 @@ import { partyHeroes } from "../party.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { CLUE } from "./clue.mjs";
 import { adventures, idOf } from "./scenes.mjs";
-import { DASHBOARD } from "../dashboard/dashboard.mjs";
+import { DASHBOARD } from "../dashboard/table-record.mjs";
 import { harmFormula } from "../rules/harm-math.mjs";
 import { postHarm } from "../rules/harm.mjs";
 import { esc, words } from "../text.mjs";
@@ -72,14 +72,14 @@ function placeOf(worldClue) {
 async function markFound(worldClue, by) {
   const place = placeOf(worldClue);
   if (!place || !game.user?.isGM) return;
-  const all = /** @type {Record<string, any>} */ (game.settings?.get(MODULE_ID, DASHBOARD) ?? {});
+  const all = /** @type {Record<string, any>} */ ({ ...game.settings.get(MODULE_ID, DASHBOARD) });
   const progress = { ...all[place.id], found: { ...all[place.id]?.found } };
   if (by === null) {
     if (!(place.key in progress.found)) return;
     Reflect.deleteProperty(progress.found, place.key);
   } else if (place.key in progress.found) return;
   else progress.found[place.key] = { by };
-  await game.settings?.set(MODULE_ID, DASHBOARD, { ...all, [place.id]: progress });
+  await game.settings.set(MODULE_ID, DASHBOARD, { ...all, [place.id]: progress });
 }
 
 /**

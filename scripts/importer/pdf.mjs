@@ -3,6 +3,14 @@
  * `scripts/pdfjs`), so the module ships none. Text comes out as runs in
  * points from the page's top left, baseline y, the shape register.mjs reads.
  */
+import { blobOf } from "../picture.mjs";
+
+/** The numbers a pixel has, with and without how solid it is, and what is wholly solid. */
+const RGBA = 4;
+const RGB = 3;
+const SOLID = 255;
+/** How much of a picture of a page, or of two, is kept. */
+const LARGE = 0.85;
 
 /** @returns {Promise<any>} Foundry's pdf.js, its worker wired by absolute URL */
 async function pdfjs() {
@@ -61,7 +69,7 @@ export async function pageImages(doc, n) {
         if (img.bitmap) context.drawImage(img.bitmap, 0, 0);
         else if (img.data) {
           // raw pixels: RGBA as they are, RGB widened to RGBA
-          const rgba = img.data.length === img.width * img.height * 4 ? img.data : widen(img.data, img.width * img.height);
+          const rgba = img.data.length === img.width * img.height * RGBA ? img.data : widen(img.data, img.width * img.height);
           context.putImageData(new ImageData(new Uint8ClampedArray(rgba), img.width, img.height), 0, 0);
         }
         // a crop keeps part of the picture, in its own pixels (a texture without the page's frame)
@@ -71,9 +79,7 @@ export async function pageImages(doc, n) {
           canvas.height = crop.y1 - crop.y0;
           /** @type {CanvasRenderingContext2D} */ (canvas.getContext("2d")).drawImage(whole, crop.x0, crop.y0, canvas.width, canvas.height, 0, 0, canvas.width, canvas.height);
         }
-        return new Promise((resolve) => {
-          canvas.toBlob(resolve, "image/webp", 0.9);
-        });
+        return blobOf(canvas);
       },
     });
   }
@@ -86,12 +92,13 @@ export async function pageImages(doc, n) {
  * @param {number} count
  */
 function widen(rgb, count) {
-  const out = new Uint8ClampedArray(count * 4);
+  const out = new Uint8ClampedArray(count * RGBA);
   for (let i = 0; i < count; i++) {
-    out[i * 4] = rgb[i * 3];
-    out[i * 4 + 1] = rgb[i * 3 + 1];
-    out[i * 4 + 2] = rgb[i * 3 + 2];
-    out[i * 4 + 3] = 255;
+    const [to, from] = [i * RGBA, i * RGB];
+    out[to] = rgb[from];
+    out[to + 1] = rgb[from + 1];
+    out[to + 2] = rgb[from + 2];
+    out[to + RGB] = SOLID;
   }
   return out;
 }
@@ -136,7 +143,7 @@ export async function pagePicture(doc, n) {
  */
 export async function pagePreview(doc, n, scale = 1.5) {
   const { canvas, viewport } = await drawn(doc, n, scale);
-  return { src: canvas.toDataURL("image/jpeg", 0.85), width: viewport.width / scale, height: viewport.height / scale };
+  return { src: canvas.toDataURL("image/jpeg", LARGE), width: viewport.width / scale, height: viewport.height / scale };
 }
 
 /**
@@ -155,9 +162,7 @@ export async function pageCut(doc, n, box, scale = 3) {
   canvas.width = Math.ceil((box.x1 - box.x0) * scale);
   canvas.height = Math.ceil((box.y1 - box.y0) * scale);
   await page.render({ canvas, viewport }).promise;
-  return new Promise((done) => {
-    canvas.toBlob(done, "image/webp", 0.9);
-  });
+  return blobOf(canvas);
 }
 
 /**
@@ -179,9 +184,7 @@ export async function spreadCut(doc, n, box) {
   const context = canvas.getContext("2d");
   context?.drawImage(left, 0, 0);
   context?.drawImage(right, left.width, 0);
-  return new Promise((done) => {
-    canvas.toBlob(done, "image/webp", 0.85);
-  });
+  return blobOf(canvas, LARGE);
 }
 
 /**

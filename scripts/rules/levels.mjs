@@ -6,7 +6,7 @@
 /**
  * The Difficulty table's levels, lowest first: each number with its name; a
  * row missing either is left out.
- * @param {{n?: unknown, name?: unknown}[]} rows
+ * @param {{n?: unknown, name?: unknown}[]|undefined} rows
  * @returns {{n: number, name: string}[]}
  */
 export function levelsOf(rows) {

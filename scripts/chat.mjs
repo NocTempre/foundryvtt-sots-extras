@@ -3,6 +3,10 @@
  * A card is drawn anew on every seat, in the log, a popout or a notification.
  */
 import { MODULE_ID } from "./sheet/pack.mjs";
+import { closestTo } from "./find.mjs";
+
+/** How many cards, the last ones, are drawn again. */
+const LAST = 20;
 
 /** @typedef {(message: any, html: HTMLElement) => unknown} Draw */
 /** @typedef {(button: HTMLButtonElement, message: any) => unknown} Press */
@@ -60,7 +64,7 @@ export function onPress(selector, press) {
 /** @param {MouseEvent} event */
 function pressed(event) {
   for (const [selector, press] of presses) {
-    const button = /** @type {HTMLButtonElement|null} */ (/** @type {Element|null} */ (event.target)?.closest?.(selector) ?? null);
+    const button = /** @type {HTMLButtonElement|null} */ (closestTo(event.target, selector));
     if (button && !button.disabled) safely(() => press(button, messageOf(button)));
   }
 }
@@ -90,7 +94,7 @@ export const gmIds = () => foundry.documents.ChatMessage.getWhisperRecipients("G
  * @param {(message: any) => unknown} [shows] which of them: those of an attack, where it is left out
  */
 export function redrawCards(shows = (message) => message.getFlag(MODULE_ID, "card")) {
-  for (const message of /** @type {any[]} */ (game.messages?.contents ?? []).slice(-20)) if (shows(message)) void /** @type {any} */ (ui).chat?.updateMessage(message);
+  for (const message of /** @type {any[]} */ (game.messages?.contents ?? []).slice(-LAST)) if (shows(message)) void /** @type {any} */ (ui).chat?.updateMessage(message);
 }
 
 /**

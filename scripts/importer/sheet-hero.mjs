@@ -26,16 +26,18 @@ import { heroPlan, lines as linesOf } from "./hero.mjs";
 /** @typedef {{values: Record<string, Value>, more: Record<string, string>, kept: Record<string, string>}} Written more: the page after the sheet, by its box; kept: what a sheet saved with points spent keeps out of sight, to be read back whole */
 
 const TRACKS = ["health", "morale"];
+/** The lines the sheet has for What is Best in Life? */
+const BEST = ["best1", "best2", "best3"];
 const SAID = ["name", "profession", "ancestry", "adjectives", "trueName", "wealth", "lifestyle", "ap", "hitThreshold", "armor", "moraleThreshold", "grit", "spheresHealth", "spheresMorale", "frailtyHealth", "frailtyMorale"];
 const NUMBERS = ["wealth", "ap", "hitThreshold", "armor", "moraleThreshold", "grit"];
 /** The lists that are a line of text each. */
 export const LINES = /** @type {const} */ (["best", "gear", "spheres", "languages", "changes"]);
 
-const oneLine = (/** @type {string} */ s) => s.replace(/\s*\n\s*/g, " ").trim();
+const oneLine = (/** @type {string} */ s) => s.replace(/\s*\n\s*/gu, " ").trim();
 /** A line that ends in its number, as this module writes it. */
 const counted = (/** @type {string} */ line) => {
-  const m = /^(.*?)\s+(\d+)$/.exec(line);
-  return m ? { name: m[1], rating: Number(m[2]) } : { name: line, rating: 0 };
+  const { name = line, rating = "0" } = /^(?<name>.*?)\s+(?<rating>\d+)$/u.exec(line)?.groups ?? {};
+  return { name, rating: Number(rating) };
 };
 
 /**
@@ -54,7 +56,7 @@ export function toSheet(hero, layout, now = false) {
     if (has(key)) out.values[key] = value;
     else if (value !== "" && value !== 0 && value !== false) out.more[key] = String(value);
   };
-  for (const key of SAID) if (hero.said[key] !== undefined) put(key, hero.said[key]);
+  for (const key of SAID) if (Object.hasOwn(hero.said, key)) put(key, hero.said[key]);
   for (const [key, { rating, pool }] of Object.entries(hero.ranks)) {
     if (TRACKS.includes(key)) out.values[key] = now ? pool : rating;
     else out.values[`ability.${key}`] = rating;
@@ -63,7 +65,9 @@ export function toSheet(hero, layout, now = false) {
   }
   if (now) out.kept.points = "now";
   const best = hero.best.map(oneLine);
-  best.forEach((text, i) => { if (has(`best${i + 1}`)) out.values[`best${i + 1}`] = text; });
+  best.forEach((text, i) => {
+    if (has(`best${i + 1}`)) out.values[`best${i + 1}`] = text;
+  });
   const side = (/** @type {Ally} */ a, /** @type {[string, string]} */ [good, bad]) => `${a.side === "against" ? bad : good}: ${oneLine(a.name)}`;
   hero.allegiances.forEach((a, i) => {
     if (!has(`allegiance${i + 1}`)) return;
@@ -91,13 +95,13 @@ export function toSheet(hero, layout, now = false) {
  * @returns {{hero: SheetHero, now: boolean, left: string[]}} now: the sheet shows points spent; left: places with a value the hero has no home for
  */
 export function fromSheet(values) {
-  const read = Object.fromEntries(Object.entries(values).map(([k, v]) => [k.replace(/^more\.(?=ap$|ancestry$)/, ""), v]));
+  const read = Object.fromEntries(Object.entries(values).map(([k, v]) => [k.replace(/^more\.(?=ap$|ancestry$)/u, ""), v]));
   const now = read["kept.points"] === "now";
-  const text = (/** @type {string} */ key) => (read[key] === null || read[key] === undefined ? "" : String(read[key]));
+  const text = (/** @type {string} */ key) => String(read[key] ?? "");
   // the books' own reader takes a filled sheet's boxes apart
-  const plan = heroPlan(Object.fromEntries(Object.entries(read).filter(([k, v]) => v !== null && /^(ability\.|allegiance\d|gear$|spheres$)/.test(k))));
+  const plan = heroPlan(Object.fromEntries(Object.entries(read).filter(([k, v]) => v !== null && /^(?:ability\.|allegiance\d|gear$|spheres$)/u.test(k))));
   /** @type {SheetHero} */
-  const hero = { said: {}, ranks: {}, others: [], best: [1, 2, 3].map((n) => oneLine(text(`best${n}`))).filter(Boolean).concat(linesOf(read["more.best"])), allegiances: plan.allegiances, owed: [], gear: plan.gear, spheres: plan.spheres, languages: linesOf(read["more.languages"]), changes: linesOf(read["more.changes"]) };
+  const hero = { said: {}, ranks: {}, others: [], best: BEST.map((key) => oneLine(text(key))).filter(Boolean).concat(linesOf(read["more.best"])), allegiances: plan.allegiances, owed: [], gear: plan.gear, spheres: plan.spheres, languages: linesOf(read["more.languages"]), changes: linesOf(read["more.changes"]) };
   for (const key of SAID) {
     const v = read[key];
     if (typeof v === "boolean") hero.said[key] = v;
@@ -117,10 +121,10 @@ export function fromSheet(values) {
   }
   const sided = (/** @type {string} */ line, /** @type {RegExp} */ bad) => {
     const { name, rating } = counted(line);
-    return { name: name.replace(/^\w+:\s*/, ""), side: bad.test(name) ? /** @type {const} */ ("against") : /** @type {const} */ ("for"), rating };
+    return { name: name.replace(/^\w+:\s*/u, ""), side: bad.test(name) ? /** @type {const} */ ("against") : /** @type {const} */ ("for"), rating };
   };
-  hero.allegiances.push(...linesOf(read["more.allegiances"]).map((l) => sided(l, /^enemy:/i)));
-  hero.owed = linesOf(read["more.owed"]).map((l) => sided(l, /^grudge:/i));
+  hero.allegiances.push(...linesOf(read["more.allegiances"]).map((l) => sided(l, /^enemy:/iu)));
+  hero.owed = linesOf(read["more.owed"]).map((l) => sided(l, /^grudge:/iu));
   hero.others = linesOf(read["more.others"]).map(counted);
   return { hero, now, left: text("ancestryRating") && text("ancestryRating") !== "0" ? ["ancestryRating"] : [] };
 }
@@ -128,7 +132,7 @@ export function fromSheet(values) {
 /** @typedef {{key: string, was: unknown, now: unknown}} Change key: `said.name`, `ranks.charm`, `gear` and so on; was: undefined for a new line; now: undefined for a line the sheet has not */
 
 /** What makes two typed names one: letters alone, whatever the case. */
-const same = (/** @type {string} */ s) => s.toLowerCase().replace(/\s+/g, " ").trim();
+const same = (/** @type {string} */ s) => s.toLowerCase().replace(/\s+/gu, " ").trim();
 
 /**
  * What a sheet says that the hero does not, and the lines only the hero has.
@@ -140,7 +144,9 @@ const same = (/** @type {string} */ s) => s.toLowerCase().replace(/\s+/g, " ").t
 export function differences(has, says, now = false) {
   /** @type {Change[]} */
   const out = [];
-  for (const [key, value] of Object.entries(says.said)) if ((has.said[key] ?? (typeof value === "boolean" ? false : typeof value === "number" ? 0 : "")) !== value) out.push({ key: `said.${key}`, was: has.said[key], now: value });
+  // a box the hero has nothing for counts as blank: no tick, 0, no words
+  const blank = { boolean: false, number: 0, string: "" };
+  for (const [key, value] of Object.entries(says.said)) if ((Object.hasOwn(has.said, key) ? has.said[key] : blank[/** @type {keyof typeof blank} */ (typeof value)]) !== value) out.push({ key: `said.${key}`, was: has.said[key], now: value });
   for (const [key, points] of Object.entries(says.ranks)) {
     const mine = has.ranks[key] ?? { rating: 0, pool: 0 };
     if (mine.rating !== points.rating) out.push({ key: `ranks.${key}`, was: mine.rating, now: points.rating });

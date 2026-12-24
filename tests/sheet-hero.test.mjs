@@ -22,7 +22,7 @@ const HERO = /** @type {import("../scripts/importer/sheet-hero.mjs").SheetHero} 
 /** What a reader finds on the sheet a hero was written on. */
 const off = (/** @type {import("../scripts/importer/sheet-hero.mjs").Written} */ { values, more, kept }) => ({ ...values, ...Object.fromEntries([...Object.entries(more).map(([k, v]) => [`more.${k}`, v]), ...Object.entries(kept).map(([k, v]) => [`kept.${k}`, v])]) });
 
-test("a hero written on any sheet and read back is the hero typed by hand", () => {
+void test("a hero written on any sheet and read back is the hero typed by hand", () => {
   for (const layout of layouts) {
     const { hero, now, left } = fromSheet(off(toSheet(HERO, layout)));
     assert.equal(now, false);
@@ -32,7 +32,7 @@ test("a hero written on any sheet and read back is the hero typed by hand", () =
   }
 });
 
-test("points as they stand come back with the ratings behind them", () => {
+void test("points as they stand come back with the ratings behind them", () => {
   for (const layout of layouts) {
     const written = toSheet(HERO, layout, true);
     assert.equal(written.values.health, -2);
@@ -43,8 +43,8 @@ test("points as they stand come back with the ratings behind them", () => {
   }
 });
 
-test("only what differs is listed, and a blank box takes nothing away", () => {
-  const { hero } = fromSheet({ name: "Other", adjectives: null, "ability.charm": 3, allegiance1: "Ally: faction 1", allegiance1Rating: "3", gear: "A pot; A rope" });
+void test("only what differs is listed, and a blank box takes nothing away", () => {
+  const { hero } = fromSheet({ "name": "Other", "adjectives": null, "ability.charm": 3, "allegiance1": "Ally: faction 1", "allegiance1Rating": "3", "gear": "A pot; A rope" });
   const found = differences({ ...HERO, best: [], owed: [], others: [], spheres: [], languages: [], changes: [], allegiances: HERO.allegiances.slice(0, 1) }, hero);
   assert.deepEqual(found, [
     { key: "said.name", was: "A Hero", now: "Other" },

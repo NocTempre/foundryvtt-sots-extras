@@ -6,4 +6,3 @@ export const StandardFonts: any;
 export function degrees(n: number): any;
 export function drawEllipse(look: object): any[];
 export function drawLine(look: object): any[];
-export function rgb(r: number, g: number, b: number): any;

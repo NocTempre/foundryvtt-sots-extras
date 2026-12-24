@@ -40,7 +40,6 @@ const MOST = 40;
 export function findLayout(layouts, runs) {
   for (const layout of layouts) {
     const [first, ...rest] = layout.marks;
-    if (!first) continue;
     for (const run of runs) {
       const shift = { x: run.x - first[0], y: run.y - first[1] };
       if (Math.abs(shift.x) > MOST || Math.abs(shift.y) > MOST) continue;
@@ -59,7 +58,26 @@ const CROSSED = 0.05;
 /** How much more ink than its row a ringed number has round it, as a part of the ring. */
 const RINGED = 0.065;
 /** How many ways out from a number are looked along for a ring, and the part of them a ring closes. */
-const [WAYS, CLOSED] = [24, 0.85];
+const WAYS = 24;
+const CLOSED = 0.85;
+/** Where a ring round a number may run, for its circle's radius: from what is looked at for ink and for its sides, out to where both end. */
+const RING_INK = 0.53;
+const RING_SIDES = 0.65;
+const RING_OUT = 1.5;
+/** The part of a circle's radius that is its middle. */
+const MIDDLE = 0.6;
+/** In points: how far inside a word's box a ring's line runs, how wide a look is taken at it, there and past the word's ends, and a crossed box's own frame. */
+const INSET = 0.4;
+const LOOK = 1.2;
+const LOOK_PAST = 2.5;
+const FRAME = 1.5;
+/** A pixel's numbers: red, green, blue and how solid it is; and how bright the eye finds the first three. */
+const RGBA = 4;
+const RED = 0.3;
+const GREEN = 0.59;
+const BLUE = 0.11;
+
+const isInk = (/** @type {import("./register.mjs").Picture["data"]} */ data, /** @type {number} */ i) => RED * data[i] + GREEN * data[i + 1] + BLUE * data[i + 2] < PEN;
 /** The part of the paper over and under a word that is ink when it is ringed. */
 const LOOPED = 0.15;
 
@@ -76,9 +94,9 @@ function inkIn({ width, height, data, scale }, [cx, cy], inner, outer) {
     for (let x = Math.floor((cx - outer) * scale); x <= (cx + outer) * scale; x++) {
       const far = Math.hypot(x / scale - cx, y / scale - cy);
       if (far < inner || far > outer || x < 0 || y < 0 || x >= width || y >= height) continue;
-      const i = (y * width + x) * 4;
+      const i = (y * width + x) * RGBA;
       all++;
-      if (0.3 * data[i] + 0.59 * data[i + 1] + 0.11 * data[i + 2] < PEN) ink++;
+      if (isInk(data, i)) ink++;
     }
   }
   return all ? ink / all : 0;
@@ -96,10 +114,10 @@ function closedIn({ width, height, data, scale }, [cx, cy], inner, outer) {
   let met = 0;
   for (let way = 0; way < WAYS; way++) {
     const turn = (way / WAYS) * 2 * Math.PI;
-    for (let far = inner; far <= outer; far += 0.5 / scale) {
+    for (let far = inner; far <= outer; far += 1 / (2 * scale)) {
       const [x, y] = [Math.floor((cx + far * Math.cos(turn)) * scale), Math.floor((cy + far * Math.sin(turn)) * scale)];
-      const i = (y * width + x) * 4;
-      if (x < 0 || y < 0 || x >= width || y >= height || 0.3 * data[i] + 0.59 * data[i + 1] + 0.11 * data[i + 2] >= PEN) continue;
+      const i = (y * width + x) * RGBA;
+      if (x < 0 || y < 0 || x >= width || y >= height || !isInk(data, i)) continue;
       met++;
       break;
     }
@@ -113,9 +131,9 @@ function closedIn({ width, height, data, scale }, [cx, cy], inner, outer) {
  * @param {{from: number, at: Point[], r: number}} track already shifted
  */
 function ringed(picture, { from, at, r }) {
-  const ink = at.map((p) => inkIn(picture, p, r * 0.53, r * 1.5));
+  const ink = at.map((p) => inkIn(picture, p, r * RING_INK, r * RING_OUT));
   const usual = [...ink].sort((a, b) => a - b)[Math.floor(ink.length / 2)] ?? 0;
-  return ink.flatMap((n, i) => (n > usual + RINGED && closedIn(picture, at[i], r * 0.65, r * 1.5) > CLOSED ? [{ value: from + i, n }] : [])).sort((a, b) => b.n - a.n).map((v) => v.value);
+  return ink.flatMap((n, i) => (n > usual + RINGED && closedIn(picture, at[i], r * RING_SIDES, r * RING_OUT) > CLOSED ? [{ value: from + i, n }] : [])).sort((a, b) => b.n - a.n).map((v) => v.value);
 }
 
 /**
@@ -133,7 +151,7 @@ export function readPlaces(layout, shift, runs, picture) {
   for (const [key, place] of Object.entries(layout.fields)) {
     if (place.dots) {
       const { at, r } = place.dots;
-      Object.assign(out, note(out, key, at.flatMap((p, i) => (inkIn(picture, moved(p), 0, r * 0.6) >= FILLED ? [i + 1] : []))));
+      Object.assign(out, note(out, key, at.flatMap((p, i) => (inkIn(picture, moved(p), 0, r * MIDDLE) >= FILLED ? [i + 1] : []))));
     } else if (place.track) {
       const found = ringed(picture, { ...place.track, at: place.track.at.map(moved) });
       out.values[key] = found[0] ?? null;
@@ -142,14 +160,14 @@ export function readPlaces(layout, shift, runs, picture) {
       const [x0, y0, x1, y1] = place.loop;
       // a ring passes over and under the word, and past its ends where nothing is printed there
       const y = (y0 + y1) / 2;
-      const over = [y0 + 0.4, y1 - 0.4].every((at) => inkIn(picture, moved([(x0 + x1) / 2, at]), 0, 1.2) > LOOPED);
-      const past = [x0 - 1, x1 + 1].every((at) => inkIn(picture, moved([at, y]), 0, 2.5) > LOOPED);
+      const over = [y0 + INSET, y1 - INSET].every((at) => inkIn(picture, moved([(x0 + x1) / 2, at]), 0, LOOK) > LOOPED);
+      const past = [x0 - 1, x1 + 1].every((at) => inkIn(picture, moved([at, y]), 0, LOOK_PAST) > LOOPED);
       out.values[key] = over || Boolean(place.clear && past);
     } else if (place.box && !place.picture) {
       const [x0, y0] = moved([place.box[0], place.box[1]]);
       const [x1, y1] = moved([place.box[2], place.box[3]]);
-      if (place.tick) out.values[key] = inkIn(picture, [(x0 + x1) / 2, (y0 + y1) / 2], 0, (y1 - y0) / 2 - 1.5) > CROSSED;
-      else out.values[key] = linesIn(runs, { x0: x0 - 1, y0, x1, y1: y1 + 2 }).join("\n").replace(/_{3,}/g, "").trim() || null; // a printed line to write on is no text
+      if (place.tick) out.values[key] = inkIn(picture, [(x0 + x1) / 2, (y0 + y1) / 2], 0, (y1 - y0) / 2 - FRAME) > CROSSED;
+      else out.values[key] = linesIn(runs, { x0: x0 - 1, y0, x1, y1: y1 + 2 }).join("\n").replace(/_{3,}/gu, "").trim() || null; // a printed line to write on is no text
     }
   }
   return out;
@@ -167,7 +185,7 @@ function note(out, key, filled) {
   return { values: { ...out.values, [key]: top }, unsure: filled.length === top ? out.unsure : { ...out.unsure, [key]: [top, filled.length] } };
 }
 
-const typed = (/** @type {unknown} */ value) => String(value ?? "").replace(/\r\n?/g, "\n").trim() || null;
+const typed = (/** @type {unknown} */ value) => (typeof value === "string" ? value : "").replace(/\r\n?/gu, "\n").trim() || null;
 
 /**
  * What the module's own form fields say, whatever program filled them in.
@@ -184,18 +202,23 @@ export function readFields(layout, fields) {
     if (place.picture) continue;
     if (place.dots) out = note(out, key, place.dots.at.flatMap((_, i) => (said.get(`${key}.${i + 1}`) ? [i + 1] : [])));
     else if (place.track) {
-      const n = Number.parseInt(String(said.get(key) ?? ""), 10);
+      const n = Number.parseInt(typed(said.get(key)) ?? "", 10);
       out.values[key] = Number.isFinite(n) ? n : null;
     } else if (place.tick || place.loop) out.values[key] = Boolean(said.get(key));
     else out.values[key] = typed(said.get(key));
   }
   // the page after the sheet, and what is kept out of sight
-  for (const [key, value] of said) if (/^(more|kept)\./.test(key)) out.values[key] = typed(value);
+  for (const [key, value] of said) if (/^(?:more|kept)\./u.test(key)) out.values[key] = typed(value);
   return out;
 }
 
 /** A letter's width for its height, on average, in the plain face PDFs type in; and a line's height for its letters'. */
-const [WIDE, LINE] = [0.52, 1.35];
+const WIDE = 0.52;
+const LINE = 1.35;
+/** The smallest letters that can be read, how much smaller each try is, and what a field keeps clear at its sides, in points. */
+const LEAST = 4;
+const STEP = 0.5;
+const SIDES = 4;
 
 /**
  * The largest letters, by half points, a box's text fits in.
@@ -208,10 +231,10 @@ const [WIDE, LINE] = [0.52, 1.35];
  */
 export function typeSize(text, width, height, many, most) {
   const lines = text.split("\n");
-  for (let size = most; size > 4; size -= 0.5) {
-    const letters = Math.max(1, Math.floor((width - 4) / (size * WIDE)));
+  for (let size = most; size > LEAST; size -= STEP) {
+    const letters = Math.max(1, Math.floor((width - SIDES) / (size * WIDE)));
     const rows = lines.reduce((n, l) => n + Math.max(1, Math.ceil(l.length / letters)), 0);
     if (many ? rows * size * LINE <= height - 2 : rows <= lines.length && size + 2 <= height) return size;
   }
-  return 4;
+  return LEAST;
 }

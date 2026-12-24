@@ -1,10 +1,11 @@
 {
  "schema":"sots-web/1",
  "site":{"id":"pelgrane","label":"Pelgrane Press","host":"pelgranepress.com"},
- "reading":[23487,23522,23552,72501,73057,90248043],
+ "reading":[23445,23487,23522,23552,72501,73057,90205945,90218776,90248043],
  "articles":{
   "article1":{
    "post":43379,
+   "journal":true,
    "shape":"6h3y8g",
    "by":{"op":"text","block":0,"word":[1,-1]},
    "heroes":[
@@ -151,6 +152,7 @@
   },
   "article2":{
    "post":43397,
+   "journal":true,
    "shape":"1oreobi",
    "by":{"op":"text","block":0,"word":[1,-1]},
    "heroes":[
@@ -359,6 +361,7 @@
   },
   "article3":{
    "post":43406,
+   "journal":true,
    "shape":"1tpealt",
    "by":{"op":"text","block":0,"word":[1,-1]},
    "heroes":[
@@ -666,6 +669,7 @@
   },
   "article5":{
    "post":43464,
+   "journal":true,
    "shape":"vxwhra",
    "by":{"op":"text","block":0,"word":[1,-1]},
    "heroes":[
@@ -724,6 +728,7 @@
   },
   "article6":{
    "post":43542,
+   "journal":true,
    "shape":"1ytjcmt",
    "by":{"op":"text","block":1,"word":[1,-1]},
    "heroes":[
@@ -1169,6 +1174,7 @@
   },
   "article8":{
    "post":43599,
+   "journal":true,
    "shape":"y26vg7",
    "by":{"op":"text","block":0,"word":[1,-1]},
    "heroes":[
@@ -2459,6 +2465,7 @@
   },
   "article18":{
    "post":90199467,
+   "journal":true,
    "shape":"16jgp3b",
    "by":{"op":"text","block":0,"word":[1,-1]},
    "foes":[
@@ -2957,6 +2964,7 @@
   },
   "article22":{
    "post":90204019,
+   "journal":true,
    "shape":"1sxmrpx",
    "by":{"op":"text","block":1,"word":[1,-1]},
    "foes":[
@@ -3122,6 +3130,7 @@
   },
   "article24":{
    "post":90243595,
+   "journal":true,
    "shape":"v4912n",
    "by":{"op":"text","block":0,"word":[1,-1]},
    "foes":[

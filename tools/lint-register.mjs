@@ -30,6 +30,28 @@ const TABLE_COLUMNS = new Map(
 );
 
 /**
+ * A setting chapter's places, its people and its map, each named by a key.
+ * @param {string} where
+ * @param {any} e
+ */
+function placesOk(where, e) {
+  const keys = new Set((e.rows ?? []).map((/** @type {any} */ r) => r.key));
+  for (const row of e.rows ?? []) {
+    only(`${where} ${row.key}`, row, ["key", "page", "x", "y"], ["under", "of", "pins"]);
+    for (const to of [row.under, row.of]) if (to && !keys.has(to)) problems.push(`${where} ${row.key}: ${to} is no row of the chapter`);
+    if (row.pins && !e.map) problems.push(`${where} ${row.key}: a pin and no map`);
+  }
+  for (const row of e.people ?? []) {
+    only(`${where} ${row.key}`, row, ["key", "page", "x", "y", "name"]);
+    // with no box it reads the paragraph at the row's own spot
+    opOk(`${where} ${row.key}.name`, row.name, ["name"], true);
+  }
+  if (!e.map) return;
+  only(`${where} map`, e.map, ["page", ...BOX], ["spread", "also"]);
+  for (const pin of e.map.also ?? []) only(`${where} map pin`, pin, ["to", "x", "y"]);
+}
+
+/**
  * What a register field lands in: a rules key, or a table cell `<table>.<row>.<column>`.
  * Null where it lands nowhere; `text` where it is read as words, `flag` where as yes or no, `keys` where as one of these.
  * @param {string} field
@@ -362,7 +384,8 @@ for (const file of fs.existsSync(DIR) ? fs.readdirSync(DIR).filter((f) => f.ends
       for (const row of e.rows ?? []) tellingOk(`${where} ${row.key}`, row, e.rows, (k) => rowsOf("foes").some((f) => f.key === k));
     } else if (e.kind === "chapter") {
       // a chapter kept as the GM's journal, its plot hooks as clues
-      only(`${where} ${key}`, e, ["kind", "page", "title", "flow"], ["hooks", "pictures", "boxes"]);
+      only(`${where} ${key}`, e, ["kind", "page", "title", "flow"], ["pictures", "boxes", "rows", "people", "map"]);
+      placesOk(`${where} ${key}`, e);
       for (const box of e.boxes ?? []) only(`${where} ${key} box`, box, ["page", ...BOX]);
       if (!CHAPTERS[e.title]) problems.push(`${where} ${key}: no label for a chapter titled ${e.title}`);
       only(`${where} ${key} flow`, e.flow, ["pages", "split", "top", "bottom", "headings"], ["left", "right", "omit", "asides", "notes", "labels"]);

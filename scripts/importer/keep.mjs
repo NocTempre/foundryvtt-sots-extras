@@ -85,8 +85,8 @@ export const itemFields = (name, system) => fieldsOf({ name, ...Object.fromEntri
 
 /** The fields of a journal page's data. */
 export function pageFields(/** @type {any} */ page) {
-  const { name, sort, src, text, image } = page;
-  return fieldsOf({ name, ...(sort === undefined ? {} : { sort }), ...(text ? { "text.content": text.content } : {}), ...(src ? { src } : {}), ...(image ? { "image.caption": image.caption ?? "" } : {}) });
+  const { name, sort, src, text, image, category } = page;
+  return fieldsOf({ name, ...(category === undefined ? {} : { category }), ...(sort === undefined ? {} : { sort }), ...(text ? { "text.content": text.content } : {}), ...(src ? { src } : {}), ...(image ? { "image.caption": image.caption ?? "" } : {}) });
 }
 
 /** One import's hand on the world's documents, and the list of what it left as the table has it. */

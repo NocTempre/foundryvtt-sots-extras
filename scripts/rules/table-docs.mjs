@@ -146,10 +146,10 @@ export const writeDocs = (tables) =>
  * Writes the rows of one Rollable Table as its own sheet has them, blank ones too.
  * @param {any} doc
  * @param {TableSpec} spec
- * @param {(rows: Row[]) => Row[]} change
+ * @param {(rows: Row[]) => Row[]} change given the rows as they stand when its turn comes, its own to change
  */
 export const changeRows = (doc, spec, change) =>
   inTurn(WRITES, async () => {
-    const operations = changesTo(doc, spec, change(rowsIn(doc, spec)));
+    const operations = changesTo(doc, spec, change(foundry.utils.deepClone(rowsIn(doc, spec))));
     if (operations.length) await foundry.documents.modifyBatch(/** @type {any} */ (operations));
   });

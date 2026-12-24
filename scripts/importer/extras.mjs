@@ -1,0 +1,93 @@
+/**
+ * What an optional or a general article brings besides foes and heroes: a
+ * Profession, an ability or a Talent, told by places of its own
+ * (docs/REGISTER.md), and the numbers of its rules. The printed abilities are
+ * told by their sheet keys, the article's own by theirs.
+ */
+
+/** @typedef {import("./article.mjs").WebOp} WebOp */
+/**
+ * @typedef {object} ExtraRow
+ * @property {string} key neutral, one of a kind in its site
+ * @property {"profession"|"ability"|"talent"} kind what it becomes
+ * @property {number} block where it stands
+ * @property {WebOp} name what it is called
+ * @property {WebOp[]} text what is said of it, a paragraph each
+ * @property {string[]} [abilities] a Profession's, by their sheet keys
+ * @property {string[]} [own] a Profession's abilities that the article brings itself, by their keys here
+ * @property {string[]} [does] what an ability does in the rules: flags of its role (layout.mjs)
+ */
+/** @typedef {{key: string, kind: ExtraRow["kind"], name: string, text: string, abilities: string[], own: string[], does: string[], misses: string[]}} Extra */
+
+/**
+ * @param {ExtraRow} row
+ * @param {(op: WebOp) => any} read what an op gives
+ * @returns {Extra}
+ */
+export function extraAt(row, read) {
+  const said = (/** @type {WebOp} */ op) => String(read(op) ?? "").trim();
+  const name = said(row.name);
+  const parts = row.text.map(said);
+  return {
+    key: row.key,
+    kind: row.kind,
+    name,
+    text: parts.filter(Boolean).join("\n\n"),
+    abilities: row.abilities ?? [],
+    own: row.own ?? [],
+    does: row.does ?? [],
+    misses: [...(name ? [] : ["name"]), ...(parts.every(Boolean) ? [] : ["text"])],
+  };
+}
+
+/** The values the GM can check and type over. */
+export const extraValues = (/** @type {Extra} */ { name, text }) => ({ name, text });
+
+/**
+ * One with the GM's words over the article's.
+ * @param {Extra} read
+ * @param {Record<string, unknown>} typed
+ * @returns {Extra}
+ */
+export const typedExtra = (read, typed) => ({
+  ...read,
+  ...Object.fromEntries(Object.keys(extraValues(read)).filter((k) => k in typed).map((k) => [k, String(typed[k])])),
+  misses: read.misses.filter((k) => !typed[k]),
+});
+
+/** What tells an article's own numbers from the entries it brings, in the list to check. */
+export const numbersKey = (/** @type {string} */ article) => `${article}.rules`;
+
+/**
+ * The numbers an article gives, with the GM's over them; one it did not yield is left out.
+ * @param {Record<string, number|null>} read
+ * @param {Record<string, unknown>} typed
+ * @returns {Record<string, number>}
+ */
+export function typedNumbers(read, typed) {
+  /** @type {Record<string, number>} */
+  const out = {};
+  for (const [key, got] of Object.entries(read)) {
+    const n = key in typed ? Number(typed[key]) : got;
+    if (n !== null && Number.isFinite(n)) out[key] = n;
+  }
+  return out;
+}
+
+/**
+ * An article's text as a journal page: its headings, its lists and its paragraphs, by the element each block stood in.
+ * @param {import("./article.mjs").Block[]} blocks
+ * @param {(text: string) => string} esc
+ */
+export function pageOf(blocks, esc) {
+  let html = "";
+  let list = false;
+  for (const { kind, text } of blocks) {
+    const item = kind === "li";
+    if (item !== list) html += item ? "<ul>" : "</ul>";
+    list = item;
+    const tag = /^h\d$/u.test(kind) ? "h2" : "p";
+    html += item ? `<li>${esc(text)}</li>` : `<${tag}>${esc(text)}</${tag}>`;
+  }
+  return list ? `${html}</ul>` : html;
+}

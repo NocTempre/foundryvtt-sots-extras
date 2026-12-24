@@ -8,7 +8,7 @@ import { MODULE_ID } from "./pack.mjs";
 import { selectedHero } from "./mini-sheet.mjs";
 import { changeRefresh, refreshPool } from "./pools.mjs";
 import { namesOf } from "../rules/names.mjs";
-import { award, endScene, heroes, release, unused } from "../rules/refresh.mjs";
+import { award, endScene, heroes, release, unused, worthMore } from "../rules/refresh.mjs";
 import { rulesValues } from "../rules/rules.mjs";
 import { RULES_SETTING, paletteColor } from "../rules/table-store.mjs";
 import { words } from "../text.mjs";
@@ -134,7 +134,7 @@ class RefreshPanel extends HandlebarsApplicationMixin(ApplicationV2) {
       ended: Boolean(pool?.ended),
       unused: unused(),
       rate: whole(rules.refreshRate) > 0,
-      sizes: SIZES.filter((k) => whole(rules[k])).map((k) => ({ n: rules[k], label: label(k) })),
+      sizes: SIZES.filter((k) => whole(rules[k])).map((k) => ({ n: rules[k], label: label(k) })).concat(worthMore().map(({ key, n }) => ({ n, label: t(`Villain.${key}`) }))),
       heroes: heroes().map((a) => ({ id: a.id, name: a.name, on: !this.#idle.has(a.id) })),
       rates: [...new Set(QUIET.map((k) => whole(rules[k])).filter(Boolean))].map((n) => ({ n, on: n === this.#rate })),
       perHero: this.#rate || "",

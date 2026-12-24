@@ -10,7 +10,7 @@ import { CIRCLES, TRACKS, bubbles, circles, clickValue, lacksTrack } from "./lay
 import { ABILITIES } from "./abilities.mjs";
 import { ALT_STATS } from "../rules/foe-alt.mjs";
 import { aidFor, setAid } from "../rules/teamwork.mjs";
-import { awardRefresh, takeBackRefresh } from "../rules/refresh.mjs";
+import { awardRefresh, takeBackRefresh, worthOf } from "../rules/refresh.mjs";
 import { bandOf, edgesOf } from "../rules/bands.mjs";
 import { bringWave, comesAgain } from "../rules/waves.mjs";
 import { change as changeWard, loreOf, wardsOf, weaveWard } from "../rules/wards.mjs";
@@ -130,7 +130,7 @@ const boxOf = (actor, edit) => seesFoe(actor, "threshold") ? TRACKS.flatMap(({ k
  */
 function defeatOf(actor) {
   const { refresh, refreshed } = actor.getFlag(MODULE_ID, FOE) ?? {};
-  return { refresh: int(refresh), refreshed: Boolean(refreshed), tokenColor: paletteColor("refresh"), defeat: Boolean(game.user?.isGM && int(refresh)) };
+  return { refresh: int(refresh), worth: worthOf(actor), refreshed: Boolean(refreshed), tokenColor: paletteColor("refresh"), defeat: Boolean(game.user?.isGM && worthOf(actor)) };
 }
 
 /**

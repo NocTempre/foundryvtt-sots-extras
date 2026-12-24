@@ -102,7 +102,9 @@
         "other": "Other",
         "scenes": "Scenes and clues",
         "ancestry": "Ancestries",
-        "folk": "Heroes and foes"
+        "folk": "Heroes and foes",
+        "house": "Rules and optional rules",
+        "setting": "Setting and plot hooks"
       },
       "Web": {
         "Title": "Online articles",
@@ -133,6 +135,16 @@
         "Heroes": "{n} heroes",
         "HeroesOne": "1 hero",
         "Ancestry": "1 Ancestry",
+        "Rules": "rules values",
+        "Extras": "Professions, abilities, Talents",
+        "Journal": "the article as a journal",
+        "Kind": {
+          "profession": "Profession",
+          "ability": "Investigative ability",
+          "talent": "Talent"
+        },
+        "OwnAbilities": "Abilities from the articles",
+        "Talents": "Talents from the articles",
         "Forbids": "Not {name}",
         "AncestriesPack": "Ancestries, in playtest ({site})",
         "AncestryAbilities": "Abilities of the Ancestries",

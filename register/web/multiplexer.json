@@ -1,7 +1,7 @@
 {
  "schema":"sots-web/1",
  "site":{"id":"multiplexer","label":"Project Multiplexer","host":"www.projectmultiplexer.com","by":"Emily Dresner"},
- "reading":[2218,2250,2467],
+ "reading":[2467],
  "articles":{
   "article1":{
    "post":2469,
@@ -520,6 +520,8 @@
      "one":true
     }
    ]
-  }
+  },
+  "article10":{"post":2218,"shape":"s9aetg","sort":"setting","journal":true},
+  "article11":{"post":2250,"shape":"i58649","sort":"setting","journal":true}
  }
 }

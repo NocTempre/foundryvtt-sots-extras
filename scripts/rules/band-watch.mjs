@@ -7,6 +7,7 @@
  * while the band values are unset.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
+import { optionOn } from "./options.mjs";
 import { rulesValues } from "./rules.mjs";
 import { mayUndo } from "./undo.mjs";
 import { getTable } from "./table-store.mjs";
@@ -132,7 +133,8 @@ export function heroPenalty(actor) {
 
 /**
  * Posts what entering a band means, with the test it calls for: none when the
- * points spent on the track's own test led here (core pp. 77 and 81).
+ * points spent on the track's own test led here (core pp. 77 and 81), or an
+ * optional rule does without it.
  * @param {any} actor
  * @param {Track} track
  * @param {number} band
@@ -142,7 +144,7 @@ export function heroPenalty(actor) {
 async function announce(actor, track, band, undo = null, tested = false) {
   const rules = rulesValues();
   const name = bandName(track, band);
-  const test = tested ? undefined : rules[`${track}Test`];
+  const test = tested || optionOn("noBandTest") ? undefined : rules[`${track}Test`];
   // what the table says the band does, in its own words
   const does = String(bandRows(track)[band]?.does ?? "");
   const told = does ? `<p class="sots-band-does">${esc(does)}</p>` : "";

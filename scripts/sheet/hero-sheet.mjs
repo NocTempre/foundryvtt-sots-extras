@@ -72,7 +72,7 @@ import { giveOrigin, isOrigin } from "./origin.mjs";
 import { takeShown, takeToken } from "../rules/refresh.mjs";
 import { noteOf as pageNote, noteUnder, ownNote, refNote } from "./notes.mjs";
 import { copyOf, isAbilityItem, weaponOf } from "./ability-item.mjs";
-import { bestBonus, bestIcon } from "./best-thing.mjs";
+import { bestIcon, bestSays, bestWorks } from "./best-thing.mjs";
 import { abilityGroups, giveTableBlanks, groupColor, groupOf } from "./ability-groups.mjs";
 import { onPortrait } from "./art-picker.mjs";
 import { CLUE } from "../adventure/clue.mjs";
@@ -618,7 +618,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
         learned: sheet.learned ?? "",
         best: read("best", sheet.best),
         // what checking one off is worth; the GM is told while nothing says so
-        bestHint: bestBonus() > 0 ? bestIcon(t("BestHint", { n: bestBonus() }), { still: true }) : game.user?.isGM ? bestIcon(t("BestUnset"), { still: true }) : "",
+        bestHint: bestWorks() ? bestIcon(bestSays("BestHint"), { still: true }) : game.user?.isGM ? bestIcon(t("BestUnset"), { still: true }) : "",
       },
       groups: { social: groups[0], sentinel: groups[1], thief: groups[2], sorcerer: groups[3], warrior: groups[4] },
       extraGroups: groups.slice(INVESTIGATIVE.length),
@@ -751,15 +751,15 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       row(t("Does.Attacks"), check("attacks", role.hurts.length > 0, t("Does.Yes"))),
       row(t("Does.Hurts"), select("hurts", role.hurts.length > 1 ? "either" : (role.hurts[0] ?? "health"), ["health", "morale", "either"])),
       row(t("Does.Dodgeable"), check("dodgeable", role.dodgeable, t("Does.Yes"))),
-      ...(general ? [row(t("Does.HealsLabel"), select("heals", role.heals, ["", "health", "morale"])), row(t("Does.TalentLabel"), select("talentUse", role.talentUse, ["", "dodge", "heal", "pocket"]))] : [row(t("Does.Corruption"), check("corruption", role.corruption, t("Does.Yes"))), row(t("Does.Languages"), check("languages", role.languages, t("Does.Yes"))), row(t("Does.Opens"), check("opens", role.opens, t("Does.Yes"))), row(t("Does.Lives"), check("lives", Boolean(role.lives), t("Does.Yes")))]),
-      ...(role.choose ? [row(t("Does.TrackLabel"), select("track", role.track, ["", "health", "morale"]))] : []),
+      ...(general ? [row(t("Does.HealsLabel"), select("heals", role.heals, ["", "health", "morale"])), row(t("Does.TalentLabel"), select("talentUse", role.talentUse, ["", "dodge", "heal", "pocket"]))] : [row(t("Does.Corruption"), check("corruption", role.corruption, t("Does.Yes"))), row(t("Does.Languages"), check("languages", role.languages, t("Does.Yes"))), row(t("Does.Opens"), check("opens", role.opens, t("Does.Yes"))), row(t("Does.Lives"), check("lives", Boolean(role.lives), t("Does.Yes"))), row(t("Does.Wracks"), check("wracks", Boolean(role.wracks), t("Does.Yes")))]),
+      ...(role.choose || role.wracks ? [row(t("Does.TrackLabel"), select("track", role.track, ["", "health", "morale"]))] : []),
       row(t("Does.Drain"), `<input type="text" name="drain" value="${esc(role.drain.join(", "))}" placeholder="highest-general">`),
       row(t("Does.Tags"), `<input type="text" name="tags" value="${esc(role.tags.join(", "))}">`),
     ].join("");
     const answer = await /** @type {any} */ (foundry.applications.api.DialogV2).input({ window: { title: t("Does.Title", { name: item.name }) }, classes: ["sots-extras", "sots-roll-dialog", "sots-board"], position: { width: 560 }, content: `${boardHead({ name: item.name, who: item.parent?.name ?? "", category: groupOf(item) })}${content}<p class="hint">${esc(t("Does.Hint"))}</p>` });
     if (!answer) return;
     const attack = { hurts: /** @type {("health"|"morale")[]} */ (answer.attacks ? ["health", "morale"].filter((k) => answer.hurts === k || answer.hurts === "either") : []), dodgeable: Boolean(answer.dodgeable), track: answer.track ?? role.track, ...routeFrom(answer) };
-    const next = general ? { ...role, ...attack, heals: answer.heals, talentUse: answer.talentUse } : { ...role, ...attack, corruption: Boolean(answer.corruption), opens: Boolean(answer.opens), languages: Boolean(answer.languages), lives: Boolean(answer.lives) };
+    const next = general ? { ...role, ...attack, heals: answer.heals, talentUse: answer.talentUse } : { ...role, ...attack, corruption: Boolean(answer.corruption), opens: Boolean(answer.opens), languages: Boolean(answer.languages), lives: Boolean(answer.lives), wracks: Boolean(answer.wracks) };
     await item.update({ [`flags.${MODULE_ID}.role`]: next });
   }
 
@@ -1163,7 +1163,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
     const list = () => /** @type {any} */ (this.document).toObject().flags?.[MODULE_ID]?.sheet?.allegiances;
     const was = list();
     await this.#changeList("allegiances", (now) => update("allegiances", now, id, change));
-    if (change.pool < entry.pool) await sayFaction(this.document, entry, [{ uuid: String(this.document.uuid), path: `flags.${MODULE_ID}.sheet.allegiances`, was, now: list() }]);
+    if (change.pool < entry.pool) await sayFaction(this.document, entry, [{ uuid: String(this.document.uuid), path: `flags.${MODULE_ID}.sheet.allegiances`, was, now: list() }], Boolean(game.user?.isGM) && entry.side === "against");
   }
 
   /**

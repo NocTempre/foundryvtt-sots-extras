@@ -10,6 +10,7 @@
 import { heroes } from "../dashboard/dashboard.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { abilityKey, roleOf } from "../sheet/abilities.mjs";
+import { optionOn } from "./options.mjs";
 import { rulesValues } from "./rules.mjs";
 import { heroBands } from "./band-watch.mjs";
 import { boardHead, pointsRow, stackField } from "../sheet/board-parts.mjs";
@@ -157,9 +158,9 @@ export async function healWith(item) {
   const cost = int(rulesValues().healFull);
   const inSecond = (/** @type {any} */ p) => heroBands(/** @type {any} */ (foundry.utils.fromUuidSync(String(p.uuid)))).find((b) => b.track === track)?.band === 2;
   const skill = !byPoint && cost > 0 && patients.some(inSecond) ? healer.items.find((/** @type {any} */ i) => i.type === "investigativeAbility" && abilityKey(i, MODULE_ID) === FULL[track] && int(i.system.pool) >= cost) : null;
-  // only Bind Wounds' Talent heals the healer at the full rate
+  // only Bind Wounds' Talent heals the healer at the full rate, unless an optional rule gives it to all
   const rank = rulesValues().talentRank;
-  const talent = track === "health" && typeof rank === "number" && int(item.system.rating) >= rank;
+  const talent = track === "health" && (optionOn("healSame") || (typeof rank === "number" && int(item.system.rating) >= rank));
   // a point heals an ally at the higher rate only for someone who can heal without one
   const trained = healer.items.some((/** @type {any} */ i) => i.type === "generalAbility" && roleOf(i, MODULE_ID).heals === track && int(i.system.rating) > 0);
   const rates = byPoint ? { ...rulesValues(), healOther: trained ? rulesValues().spendHeal : rulesValues().spendHealLow, healSelf: rulesValues().spendHealLow } : rulesValues();

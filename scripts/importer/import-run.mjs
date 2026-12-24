@@ -3,7 +3,7 @@
  * the window, so closing that does not stop it. One that fails is noted and
  * the rest goes on; an entry not read in full is left out and listed.
  */
-import { entryItems, readArticles, sites, sourceOfSite, writeArticles } from "./article-import.mjs";
+import { entryItems, readSite, sites, sourceOfSite, writeArticles } from "./article-import.mjs";
 import { importBook } from "./book-import.mjs";
 import { recognise, registers } from "./book-pages.mjs";
 import { groupOf, missedOf, reviewBook } from "./book-review.mjs";
@@ -19,7 +19,7 @@ const t = words("Import");
 
 /** @typedef {import("./report.mjs").SourceRow} SourceRow */
 /** @typedef {{key: string, label: string, low: boolean, misses: string[]}} Item an entry as the inspection lists it */
-/** @typedef {{id: string, label: string, size: number, site?: import("./article-import.mjs").Site, skip?: Set<string>}} Job skip: what the GM left unticked; without it, all but what is not read in full */
+/** @typedef {{id: string, label: string, size: number, site?: import("./article-import.mjs").Site, skip?: Set<string>, read?: import("./article-import.mjs").Read[]}} Job read: a site's articles as the inspection has them, so it is not asked again; skip: what the GM left unticked; without it, all but what is not read in full */
 /** @typedef {{n: number, stopped: boolean, left: {key: string, name: string, uuid: string, why: string}[]}} Brought */
 /** @typedef {(what: string, share: number) => Promise<boolean>} Step says what is brought in now and how much of the source is done; false: stop here */
 
@@ -159,11 +159,11 @@ async function bringBook(job, keeper, step) {
  * @param {Step} step
  * @returns {Promise<Brought>}
  */
-async function bringSite({ site, label, skip }, keeper, step) {
+async function bringSite({ site, label, skip, read }, keeper, step) {
   await step(t("Run.Asking"), 0);
-  const all = await readArticles(site).catch(() => {
+  const all = read ?? (await readSite(site).catch(() => {
     throw new Trouble(t("Run.NoAnswer"));
-  });
+  })).articles;
   /** @type {Brought["left"]} */
   const left = all.filter((a) => !a.read).map((a) => ({ key: "", name: a.title, uuid: "", why: t("Web.Changed") }));
   // what one the site has taken down was called is not known here

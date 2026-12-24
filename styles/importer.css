@@ -3,11 +3,6 @@
  * runs and after, and the inspection of one source beside its pages. The body
  * scrolls; the tabs over it and the main button under it stay.
  */
-.sots-extras.sots-importer {
-  --sots-extras-link: var(--sots-extras-c-link);
-  --sots-extras-link-hover: color-mix(in oklab, var(--sots-extras-link) 70%, black);
-}
-
 .sots-extras.sots-importer .sots-importer-file {
   display: flex;
   flex: 1;

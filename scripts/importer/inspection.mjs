@@ -3,7 +3,7 @@
  * against its page, leave some out, and type over what was read wrong.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { articleOf, entryItems, readArticles, readingOf, sourceOfSite } from "./article-import.mjs";
+import { articleOf, entryItems, readSite, sourceOfSite } from "./article-import.mjs";
 import { recognise } from "./book-pages.mjs";
 import { READINGS, readings } from "./book-read.mjs";
 import { asText, missedOf, printedAt, reviewBook } from "./book-review.mjs";
@@ -71,8 +71,10 @@ export class Inspection {
     await this.close();
     this.job = job;
     if (job.site) {
-      [this.#articles, this.#reading] = await Promise.all([readArticles(job.site), readingOf(job.site)]);
-      this.#articles = this.#articles.filter((a) => a.read);
+      const { articles, reading } = await readSite(job.site);
+      this.job = { ...job, read: articles };
+      this.#reading = reading;
+      this.#articles = articles.filter((a) => a.read);
       this.#items = entryItems(job.site, this.#articles);
     } else {
       const got = await recognise(await pdfOf(job.id));

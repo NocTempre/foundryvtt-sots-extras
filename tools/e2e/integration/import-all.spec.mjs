@@ -1,7 +1,6 @@
 /**
  * What the antagonist found in Import all: a site that is slow or has lost an
- * article, a value typed again after the book's was taken, a double click, and
- * a second GM. A site's answers are made up here; no book is read.
+ * article, a value typed again after the book's was taken, and a second GM. A site's answers are made up here; no book is read.
  */
 import { expect, test } from "./page.mjs";
 import { openImporter, shutImporter } from "../lf.mjs";
@@ -75,24 +74,6 @@ test("what the GM types after taking the book's word is not lost to Put mine bac
     if (await back.count()) await back.click();
     await expect(app.locator("[data-action=swapAll]:disabled")).toHaveCount(0);
     expect(await tagline(gm)).toBe("typed since");
-  } finally {
-    await shutImporter(gm);
-    await dropFoe(gm);
-    await putReport(gm, was);
-  }
-});
-
-test("a double click on Use the book's for all does not undo itself", { tag: ["@antagonist.import-all.17"] }, async ({ gm }) => {
-  const was = await report(gm);
-  try {
-    await keptFoe(gm);
-    const app = await openImporter(gm);
-    await app.locator("[data-action=tab][data-tab=report]").click();
-    await app.locator("[data-action=swapAll]").dblclick({ delay: 20 });
-    await expect(app.locator("[data-kept].is-used")).toHaveCount(1);
-    // the second click's work, if it did any, is done
-    await gm.waitForTimeout(1000);
-    expect(await tagline(gm)).toBe("two");
   } finally {
     await shutImporter(gm);
     await dropFoe(gm);

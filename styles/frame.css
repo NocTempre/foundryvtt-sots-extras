@@ -46,6 +46,12 @@
   --sots-extras-subject-title: var(--sots-extras-title-refresh, var(--sots-extras-c-on-bar));
 }
 
+/* no smaller than what always stays in sight (scripts/window-size.mjs) */
+.sots-extras.application:not(.minimized, .minimizing) {
+  min-width: var(--sots-extras-least-width, 0);
+  min-height: var(--sots-extras-least-height, 0);
+}
+
 /* what an attack hurts, as it is picked */
 .sots-extras.application:has(> .window-header > [data-hurts="health"]) {
   --sots-extras-subject: var(--sots-extras-frame-health, var(--sots-extras-c-bar));
@@ -55,19 +61,6 @@
 .sots-extras.application:has(> .window-header > [data-hurts="morale"]) {
   --sots-extras-subject: var(--sots-extras-frame-morale, var(--sots-extras-c-bar));
   --sots-extras-subject-title: var(--sots-extras-title-morale, var(--sots-extras-c-on-bar));
-}
-
-/* no smaller than what always stays in sight */
-.sots-extras.application.sots-roll-dialog:not(.minimized, .minimizing) {
-  min-width: 26rem;
-}
-
-.sots-extras.application.sots-hero:not(.minimized, .minimizing) {
-  min-width: 30rem;
-}
-
-.sots-extras.application.sots-hero:not(.sots-foe, .minimized, .minimizing) {
-  min-height: 32rem;
 }
 
 /* The title bar: what it is at the left, then the edit switch, Foundry's menu and close */

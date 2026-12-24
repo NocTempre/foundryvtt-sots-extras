@@ -5,6 +5,7 @@
  * colour; what it holds is untouched.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
+import { openWithin } from "../window-size.mjs";
 import { STYLE_HOOK, styleOf } from "./style.mjs";
 
 /** A journal that wears the look; the first is how every rule for the module's own windows finds it. */
@@ -21,6 +22,7 @@ function dress(/** @type {any} */ app) {
   const { document: entry, element } = app;
   const { journals } = styleOf();
   const wears = journals === "every" || (journals === "module" && isOurs(entry));
+  if (wears) openWithin(app);
   for (const name of LOOK) element.classList.toggle(name, wears);
   element.classList.toggle("is-heroes", wears && isHeroes(entry));
 }

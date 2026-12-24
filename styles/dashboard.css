@@ -180,7 +180,7 @@
   display: grid;
   position: relative;
   grid-template-rows: auto minmax(0, 1fr);
-  grid-template-columns: var(--sots-extras-screen-rail, 17rem) minmax(0, 1fr);
+  grid-template-columns: var(--sots-extras-screen-rail, var(--sots-extras-drawer)) minmax(0, 1fr);
   gap: var(--sots-extras-space-8);
   height: 100%;
 }

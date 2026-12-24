@@ -757,7 +757,7 @@
 {"id":"btl.16.35","book":"btl","pages":[16,72],"at":"16.35 72.19","state":"table","reason":"told"},
 {"id":"btl.17.7","book":"btl","pages":[17],"at":"17.7-17.30","state":"missing","kind":"scene","imported":"scene"},
 {"id":"btl.17.11","book":"btl","pages":[17],"at":"17.11","state":"advice","reason":"repeat"},
-{"id":"btl.17.25","book":"btl","pages":[17,18],"at":"17.25-17.27 18.1-18.undefined","state":"missing","kind":"handout","imported":"journal"},
+{"id":"btl.17.25","book":"btl","pages":[17,18],"at":"17.25-17.27 18.1","state":"missing","kind":"handout","imported":"journal"},
 {"id":"btl.19.1","book":"btl","pages":[19,20,21],"at":"19.1-21.29","state":"missing","kind":"scene","imported":"scene"},
 {"id":"btl.19.15","book":"btl","pages":[19,20],"at":"19.15 20.1-20.13","state":"table","reason":"judgment"},
 {"id":"btl.20.14","book":"btl","pages":[20,21],"at":"20.14-21.5","state":"missing","kind":"foe","imported":"actor"},

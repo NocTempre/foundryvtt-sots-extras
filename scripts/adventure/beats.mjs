@@ -5,10 +5,11 @@
  * remove by hand, and the scene screen steps through them.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { mergeBeats } from "./scene-flag.mjs";
+import { isMarked, mergeBeats, withEndings } from "./scene-flag.mjs";
+import { asksFrom } from "../rules/group-ask-math.mjs";
 import { esc, words } from "../text.mjs";
 
-/** @typedef {{id: string, title: string, clues: string[], note?: string, place?: boolean, montage?: boolean}} Beat a beat as a Scene stores it: its stable id, its clues by key, whether it is a place gone to in any order or a montage */
+/** @typedef {{id: string, title: string, clues: string[], note?: string, place?: boolean, montage?: boolean, asks?: import("../rules/group-ask-math.mjs").Ask[], either?: boolean, out?: boolean}} Beat a beat as a Scene stores it: its stable id, its clues by key, whether it is a place gone to in any order or a montage; asks: what it asks of the heroes; either: it happens in place of the beat before it, or that one does; out: of those, it is not the one that happens */
 
 const t = words("Beat");
 
@@ -26,14 +27,17 @@ export const listOf = (v) => (Array.isArray(v) ? v : Object.entries(v ?? {}).sor
  * @returns {Beat[]}
  */
 export const beatsOf = (flag) =>
-  listOf(/** @type {any} */ (flag?.sections)).map((/** @type {any} */ x) => ({
+  withEndings(listOf(/** @type {any} */ (flag?.sections)).map((/** @type {any} */ x, /** @type {number} */ i) => ({
     id: String(x?.id ?? ""),
     title: String(x?.title ?? ""),
     clues: (Array.isArray(x?.clues) ? x.clues : String(x?.clues ?? "").split(",")).map(String).filter(Boolean),
     note: String(x?.note ?? ""),
     ...(x?.place && x.place !== "false" ? { place: true } : {}),
     ...(x?.montage && x.montage !== "false" ? { montage: true } : {}),
-  }));
+    ...(i && isMarked(x?.either) ? { either: true } : {}),
+    ...(isMarked(x?.out) ? { out: true } : {}),
+    ...(asksFrom(x?.asks).length ? { asks: asksFrom(x.asks) } : {}),
+  })));
 
 /**
  * One beat's row in the scene's settings.

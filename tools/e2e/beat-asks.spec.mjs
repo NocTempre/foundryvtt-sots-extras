@@ -1,0 +1,161 @@
+/**
+ * What a beat asks of the heroes, typed by hand on the GM's drawer to what an
+ * import writes: a test from each with what a failure costs, tests that add
+ * up, and points everyone pays a round at a time. And a beat that is another
+ * ending: one of the two happens. Made up here, and deleted after.
+ */
+import fs from "node:fs";
+import { expect, test } from "./fixtures.mjs";
+import { drawer } from "./lf.mjs";
+import { asParty, clearMade, makeAdventure } from "./made.mjs";
+
+/** @typedef {import("@playwright/test").Page} Page */
+
+const SHOTS = "aia-tmp/shots/beat-asks";
+const NAME = "sots-extras beat asks";
+const HEROES = ["sots-extras asks Ada", "sots-extras asks Bo"];
+const SCENES = [{ n: 1, title: "Made-up kitchen", clues: [{ key: "a", text: "A made-up clue.", abilities: ["charm"] }] }];
+/** What an import would write for the same three, but for their ids. */
+const PLAIN = { name: "", difficulty: 0, damage: "", track: "health", leaves: "", endsKey: "", endsAt: 0, need: 1, most: 0, orCount: 0, orKey: "" };
+const WANT = [
+  { ...PLAIN, name: "Made-up steam", kind: "each", keys: ["athletics", "health"], difficulty: 40, damage: "d+1", leaves: "stunned", endsKey: "morale", endsAt: 1 },
+  { ...PLAIN, kind: "sum", keys: ["athletics"], difficulty: 1, need: 2 },
+  { ...PLAIN, kind: "points", keys: ["charm"], need: 2, most: 1, orCount: 3, orKey: "preparedness" },
+];
+
+test("a beat asks the heroes for tests and points, and one of two endings happens", { tag: ["@pbos.69.18", "@pbos.84.3", "@pbos.84.23", "@pbos.107.41", "@pbos.109.6", "@pbos.110.20", "@pbos.144.13", "@pbos.159.16", "@pbos.169.25"] }, async ({ gm, player }) => {
+  test.setTimeout(240_000);
+  fs.mkdirSync(SHOTS, { recursive: true });
+  const was = await gm.evaluate(() => ({ stage: /** @type {any} */ (game).settings.get("sots-extras", "stage"), active: /** @type {any} */ (game).scenes.active?.id }));
+  const user = await player.evaluate(() => /** @type {any} */ (game).user.id);
+  /** @type {(() => Promise<void>)|undefined} */
+  let back;
+  try {
+    for (const h of HEROES) await clearMade(gm, NAME, h);
+    const made = await makeAdventure(gm, NAME, SCENES);
+    const ids = await gm.evaluate(async ([names, owner]) => {
+      const out = [];
+      for (const name of names) {
+        const pc = await /** @type {any} */ (foundry).documents.Actor.create({ name, type: "pc", ownership: { default: 0, [owner]: 3 } });
+        for (let n = 0; n < 100 && pc.items.size < 35; n++) {
+          await new Promise((r) => {
+            setTimeout(r, 100);
+          });
+        }
+        for (const [ability, n] of Object.entries({ Athletics: 4, Health: 9, Morale: 9, Charm: 1, Preparedness: 3 })) await pc.items.getName(ability).update({ "system.max": 15, "system.rating": n, "system.pool": n });
+        out.push(pc.id);
+      }
+      return out;
+    }, /** @type {const} */ ([HEROES, user]));
+    back = await asParty(gm, ids);
+    await gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).activate(), made.scenes[0]);
+    const sections = () => gm.evaluate((id) => Object.values(/** @type {any} */ (game).scenes.get(id).getFlag("sots-extras", "adventure").sections), made.scenes[0]);
+    /** What Ada has left of the two that pay, together. */
+    const left = () => gm.evaluate((id) => ["Charm", "Preparedness"].reduce((n, name) => n + Number(/** @type {any} */ (game).actors.get(id).items.getName(name).system.pool), 0), ids[0]);
+    for (const page of [gm, player]) {
+      await page.evaluate(() => {
+        const { sidebar } = /** @type {any} */ (globalThis).ui;
+        sidebar.changeTab("chat", "primary");
+        sidebar.expand();
+      });
+    }
+    await drawer(gm, "notes");
+    const pane = gm.locator("#sots-extras-dashboard [data-pane=notes]");
+    const pen = pane.locator("[data-action=beatNoteEdit]");
+
+    await test.step("typed by hand, the asks are what an import writes", async () => {
+      await pen.click();
+      for (const [i, want] of WANT.entries()) {
+        await pane.locator("[data-ask-do=add]").click();
+        const box = pane.locator("fieldset[data-ask]").nth(i);
+        const field = (/** @type {string} */ name) => box.locator(`[data-ask-set="${name}"]`);
+        const at = () => sections().then((/** @type {any[]} */ all) => all[0].asks?.[i] ?? {});
+        await expect.poll(async () => (await at()).kind).toBe("each");
+        const set = async (/** @type {string} */ name, /** @type {any} */ value) => {
+          if (await field(name).evaluate((el) => el.localName === "select")) await field(name).selectOption(String(value));
+          else {
+            await field(name).fill(String(value));
+            await field(name).press("Tab");
+          }
+          await expect.poll(async () => name.split(".").reduce((o, k) => o?.[k], /** @type {any} */ (await at()))).toBe(value);
+        };
+        if (want.kind !== "each") await set("kind", want.kind);
+        for (const [k, key] of want.keys.entries()) await set(`keys.${k}`, key);
+        for (const [name, value] of Object.entries(want)) if (!["kind", "keys"].includes(name) && value !== /** @type {any} */ (PLAIN)[name]) await set(name, value);
+      }
+      expect((/** @type {any[]} */ (await sections()))[0].asks.map((/** @type {any} */ { id, ...ask }) => (id ? ask : null))).toEqual(WANT);
+      await pane.screenshot({ path: `${SHOTS}/edit.png` });
+      await pen.click();
+      await expect(pane.locator(".sots-beat-asks .sots-screen-go")).toHaveCount(WANT.length);
+      await gm.screenshot({ path: `${SHOTS}/gm.png` });
+    });
+
+    const card = (/** @type {Page} */ page) => page.locator("#sidebar #chat .chat-message:has(.sots-ask-head)").last();
+    const line = (/** @type {Page} */ page, /** @type {number} */ at) => card(page).locator(`[data-sots-group-ask="${at}"]`);
+    const post = async (/** @type {number} */ i) => {
+      const before = await gm.evaluate(() => /** @type {any} */ (game).messages.size);
+      await pane.locator("[data-ask-do=post]").nth(i).click();
+      await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).messages.size)).toBeGreaterThan(before);
+      await expect(line(player, 0)).toBeVisible();
+    };
+
+    await test.step("a failure costs damage and stuns until the test that ends it", async () => {
+      await post(0);
+      await line(player, 0).click();
+      await expect(card(player)).toContainText("Health, stunned");
+      const effects = () => gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).effects.size, ids[0]);
+      await expect.poll(effects).toBe(1);
+      await expect(gm.locator("#sidebar #chat .chat-message [data-sots-apply=health]").last()).toBeVisible();
+      for (const page of [gm, player]) await card(page).screenshot({ path: `${SHOTS}/each-${page === gm ? "gm" : "player"}.png` });
+      await card(player).locator("[data-sots-group-free]").click();
+      await expect.poll(effects).toBe(0);
+      await expect(card(player)).toContainText("over it now");
+    });
+
+    await test.step("tests add up, from whoever rolls them", async () => {
+      await post(1);
+      await line(player, 0).click();
+      await expect(card(player)).toContainText("1/2 passed");
+      await line(player, 1).click();
+      await expect(card(player).locator(".sots-ask-count")).toContainText("Done");
+      await expect(card(player).locator("[data-sots-group-ask]")).toHaveCount(0);
+      await card(player).screenshot({ path: `${SHOTS}/sum.png` });
+    });
+
+    await test.step("points are paid a round at a time, another ability's at its own rate, and taken back", async () => {
+      await post(2);
+      await line(player, 0).click();
+      await expect(card(player)).toContainText("1/2 paid");
+      await expect.poll(left).toBe(3);
+      await expect(card(player).locator("[data-sots-group-ask]"), "no more this round").toHaveCount(0);
+      await card(gm).screenshot({ path: `${SHOTS}/points.png` });
+      await card(gm).locator("[data-sots-group-round]").click();
+      await line(player, 1).click();
+      await expect(card(player).locator(".sots-ask-count")).toContainText("Done");
+    });
+
+    await test.step("a second ending happens in place of the first", async () => {
+      await pane.locator("[data-action=beatAdd]").click();
+      await expect.poll(async () => (await sections()).length).toBe(2);
+      await pane.locator("[data-beat-field=title]").fill("Made-up dawn");
+      await pane.locator("[data-beat-field=title]").press("Tab");
+      await pane.locator("[data-action=beatEither]").click();
+      const strip = gm.locator("#sots-extras-dashboard .sots-screen-endings");
+      await expect(strip.locator("[data-action=beatTo]")).toHaveCount(2);
+      const outs = () => sections().then((/** @type {any[]} */ all) => all.map((b) => Boolean(b.out)));
+      await expect.poll(outs).toEqual([true, false]);
+      await strip.locator("[data-action=beatTo]").first().click();
+      await expect.poll(outs).toEqual([false, true]);
+      await expect(strip.locator("[data-action=beatTo]").nth(1)).toHaveClass(/is-out/u);
+      await gm.screenshot({ path: `${SHOTS}/endings.png` });
+    });
+  } finally {
+    await back?.();
+    await gm.evaluate(async ({ stage, active }) => {
+      const g = /** @type {any} */ (game);
+      await g.settings.set("sots-extras", "stage", stage);
+      if (active) await g.scenes.get(active)?.activate();
+    }, was);
+    for (const h of HEROES) await clearMade(gm, NAME, h);
+  }
+});

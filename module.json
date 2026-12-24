@@ -61,6 +61,7 @@
     "styles/tables.css",
     "styles/references.css",
     "styles/ask-test.css",
+    "styles/beat-asks.css",
     "styles/hero-walk.css",
     "styles/carousel.css",
     "styles/range-maps.css",
@@ -198,6 +199,11 @@
       "lang": "en",
       "name": "English",
       "path": "lang/en/lifestyle.json"
+    },
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en/asks.json"
     }
   ],
   "packs": [

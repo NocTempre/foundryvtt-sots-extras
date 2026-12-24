@@ -565,6 +565,7 @@
         "ignoresArmor": "Armor ignored on one foe",
         "ignoresGrit": "Grit ignored on one foe",
         "ignoresSoak": "Armor and Grit ignored on one foe",
+        "opensFoe": "Thresholds lowered on one foe",
         "frailtyRank": "What Spot Frailty ignores",
         "wakes": "Wakes someone",
         "hurts": "Damage each round",
@@ -750,6 +751,7 @@
         "health": "Cover from blows",
         "morale": "Cover from words"
       },
+      "Open": "knows this foe -{n}",
       "Range": "{name} range +{n}",
       "AtRange": "{name} range",
       "Out": "out of reach at {name} range",

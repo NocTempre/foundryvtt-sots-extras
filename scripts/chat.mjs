@@ -75,9 +75,12 @@ export function postCard(actor, html, { kind = "band", flags = {}, ...message } 
 /** The GMs, for a message only they read. */
 export const gmIds = () => foundry.documents.ChatMessage.getWhisperRecipients("GM").map((/** @type {any} */ u) => String(u.id));
 
-/** Draws the last attack cards again, for a setting or a sheet that changes what they show. */
-export function redrawCards() {
-  for (const message of /** @type {any[]} */ (game.messages?.contents ?? []).slice(-20)) if (message.getFlag(MODULE_ID, "card")) void /** @type {any} */ (ui).chat?.updateMessage(message);
+/**
+ * Draws the last cards again, for a setting or a sheet that changes what they show.
+ * @param {(message: any) => unknown} [shows] which of them: those of an attack, where it is left out
+ */
+export function redrawCards(shows = (message) => message.getFlag(MODULE_ID, "card")) {
+  for (const message of /** @type {any[]} */ (game.messages?.contents ?? []).slice(-20)) if (shows(message)) void /** @type {any} */ (ui).chat?.updateMessage(message);
 }
 
 /**

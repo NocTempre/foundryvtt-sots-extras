@@ -35,6 +35,7 @@ import { TRACKS } from "../sheet/layout.mjs";
  * @property {SpecialAt[]} [specials] its special abilities
  * @property {{name: Op, n: Op}[]} [pools] its pools of points
  * @property {Op[][]} [notes] each note, by its parts
+ * @property {{name: Op, hit?: Op, maneuver?: Op}} [ends] what ends it besides its Health and Morale, the damage one hit does to break that, and whether a Maneuver may
  * @property {string} [id] what an older import stamped it with, where that was not its key
  * @property {boolean} [one] one person, not a sort of which several stand on the map
  * @property {{n: Op, perHero?: boolean}} [many] how many its fight brings
@@ -91,6 +92,7 @@ export function foeAt(row, read, nameOf = () => "") {
     name: line(fields.name, "name"),
     called: opened(line(fields.called, "name")),
     many: row.many ? { n: Number(get(row.many.n, "name")), ...(row.many.perHero ? { perHero: true } : {}) } : null,
+    ends: row.ends ? { name: opened(line(row.ends.name, "name")), hit: Number(get(row.ends.hit, "name") ?? 0), maneuver: Boolean(get(row.ends.maneuver, "name")) } : null,
     page: row.page,
     tagline: line(fields.tagline, "tagline"),
     ...tracks,

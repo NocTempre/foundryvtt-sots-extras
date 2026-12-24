@@ -159,6 +159,8 @@ export const boughtWith = ({ key, rank }) => /** @type {(Ready & {points: number
  */
 export const boughtFor = (by) => /** @type {Ready[]} */ (getTable("effects").filter((r) => r.by === by).map((r) => readyMade(r, numbers())).filter(Boolean));
 
+const rowOf = (/** @type {string} */ id) => getTable("effects").find((r) => r.key === id) ?? seeded().find((r) => r.key === id);
+
 /**
  * An effect the rules put on: as the table has it, or as it came where the GM took its row out.
  * @param {string} id
@@ -166,8 +168,14 @@ export const boughtFor = (by) => /** @type {Ready[]} */ (getTable("effects").fil
  * @returns {Ready|null}
  */
 export function kindOf(id, n = null) {
-  const row = getTable("effects").find((r) => r.key === id) ?? seeded().find((r) => r.key === id);
+  const row = rowOf(id);
   return row ? readyMade(n === null ? row : { ...row, n }, numbers()) : null;
+}
+
+/** An effect the rules put on, by its name and picture alone: for one whose number the rules values do not hold. */
+export function notedAs(/** @type {string} */ id) {
+  const row = rowOf(id);
+  return row ? readyMade({ ...row, stat: "note" }, numbers()) : null;
 }
 
 /**

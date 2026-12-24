@@ -1,0 +1,121 @@
+/**
+ * What a beat asks of the heroes, on the GM's drawer: a button for each ask
+ * while the beat is read, and its fields while it is edited. The import fills
+ * them and the GM types the same by hand; the button posts the card
+ * (group-ask.mjs).
+ */
+import { askNames, postGroupAsk } from "../rules/group-ask.mjs";
+import { ASK_KINDS, ASK_LEAVES, askFrom, asksFrom } from "../rules/group-ask-math.mjs";
+import { trackName } from "../sheet/cards.mjs";
+import { ABILITIES } from "../sheet/abilities.mjs";
+import { idOf } from "../rules/ask-test.mjs";
+import { partyHeroes } from "../party.mjs";
+import { esc, words } from "../text.mjs";
+
+/** @typedef {import("../rules/group-ask-math.mjs").Ask} Ask */
+/** @typedef {(change: (asks: Ask[]) => Ask[]) => unknown} Edit */
+
+const t = words("GroupAsk");
+
+/** Every ability an ask of this kind may name, by key: the sheet's, and any the heroes have of their own. */
+function abilitiesFor(/** @type {boolean} */ paid) {
+  const printed = ABILITIES.filter((a) => (paid ? a.kind !== "track" : a.kind !== "investigative")).map((a) => /** @type {[string, string]} */ ([a.key, a.name]));
+  const own = partyHeroes().flatMap((h) => [...h.items]).filter((i) => i.type === "generalAbility" || (paid && i.type === "investigativeAbility")).filter((i) => !(paid && i.system.linkToResource)).map((i) => /** @type {[string, string]} */ ([idOf(i), String(i.name)]));
+  return [...new Map([...printed, ...own])].sort(([, a], [, b]) => a.localeCompare(b, game.i18n?.lang));
+}
+
+const option = (/** @type {string} */ value, /** @type {string} */ label, /** @type {string} */ now) => `<option value="${esc(value)}" ${value === now ? "selected" : ""}>${esc(label)}</option>`;
+const select = (/** @type {string} */ field, /** @type {string} */ label, /** @type {[string, string][]} */ list, /** @type {string} */ now) => `<select data-ask-set="${field}" aria-label="${esc(label)}">${list.map(([k, name]) => option(k, name, now)).join("")}</select>`;
+const number = (/** @type {string} */ field, /** @type {string} */ label, /** @type {number} */ value, min = 0) => `<input type="number" data-ask-set="${field}" min="${min}" step="1" value="${value || ""}" aria-label="${esc(label)}">`;
+const line = (/** @type {string} */ label, /** @type {string} */ html) => `<div class="sots-ask-line"><b>${esc(label)}</b><div>${html}</div></div>`;
+const none = () => /** @type {[string, string]} */ (["", t("None")]);
+
+/** The abilities it may be tested with, one pick each, and a pick that adds another. */
+function withPicks(/** @type {Ask} */ ask) {
+  const list = abilitiesFor(false);
+  const has = ask.keys.map((key, i) => select(`keys.${i}`, t("With"), [...list, none()], key));
+  const more = select(`keys.${ask.keys.length}`, t("OrAnother"), [["", t(ask.keys.length ? "OrAnother" : "Pick")], ...list.filter(([key]) => !ask.keys.includes(key))], "");
+  return [...has, more].join("");
+}
+
+/** What a failure does, on the lines under a test from each hero. */
+function failure(/** @type {Ask} */ ask) {
+  const tracks = /** @type {[string, string][]} */ (["health", "morale"].map((k) => [k, trackName(k)]));
+  const leaves = /** @type {[string, string][]} */ ([none(), ...ASK_LEAVES.map((k) => [k, t(`Leaves.${k}`)])]);
+  const ends = ask.leaves ? select("endsKey", t("Ends"), [["", t("Rest")], ...abilitiesFor(false)], ask.endsKey) + (ask.endsKey ? number("endsAt", t("EndsAt"), ask.endsAt) : "") : "";
+  return line(t("Fails"), `<span>${esc(t("Damage"))}</span><input type="text" data-ask-set="damage" value="${esc(ask.damage)}" placeholder="${esc(t("DamageHint"))}" aria-label="${esc(t("Damage"))}">${select("track", t("Track"), tracks, ask.track)}`) + line("", select("leaves", t("LeavesWith"), leaves, ask.leaves) + ends);
+}
+
+/** What it takes in points, and what else pays at a worse rate. */
+function price(/** @type {Ask} */ ask) {
+  const list = abilitiesFor(true);
+  const picks = /** @type {[string, string][]} */ ([none(), ...list]);
+  return line(t("Needs"), `${number("need", t("Need"), ask.need, 1)}${select("keys.0", t("With"), picks, ask.keys[0] ?? "")}<span class="sots-ask-phrase">${esc(t("AtMost"))}${number("most", t("Most"), ask.most)}${esc(t("ARound"))}</span>`)
+    + line(t("Or"), `${number("orCount", t("OrCount"), ask.orCount)}${select("orKey", t("OrWith"), picks, ask.orKey)}<span>${esc(t("CountAsOne"))}</span>`);
+}
+
+const FIELDS = /** @type {Record<Ask["kind"], (ask: Ask) => string>} */ ({
+  each: (ask) => line(t("With"), withPicks(ask)) + line(t("Difficulty"), number("difficulty", t("Difficulty"), ask.difficulty)) + failure(ask),
+  sum: (ask) => line(t("With"), withPicks(ask)) + line(t("Needs"), `${number("need", t("NeedPassed"), ask.need, 1)}<span>${esc(t("PassedAt"))}</span>${number("difficulty", t("Difficulty"), ask.difficulty)}`),
+  points: price,
+});
+
+/** An ask's fields; what it is called starts as the beat's own title. */
+const editor = (/** @type {Ask} */ ask, /** @type {string} */ title) => `<fieldset class="sots-beat-ask" data-ask="${esc(ask.id)}">
+  ${line(t("Name"), `<input type="text" data-ask-set="name" value="${esc(ask.name)}" placeholder="${esc(title)}" aria-label="${esc(t("Name"))}"><button type="button" data-ask-do="remove" aria-label="${esc(t("Remove"))}" data-tooltip="${esc(t("Remove"))}"><i class="fa-solid fa-trash"></i></button>`)}
+  ${line(t("AskFor"), select("kind", t("AskFor"), ASK_KINDS.map((k) => [k, t(`Kind.${k}`)]), ask.kind))}
+  ${FIELDS[ask.kind](ask)}
+</fieldset>`;
+
+/** What the button says: who is asked, for what. */
+const says = (/** @type {Ask} */ ask) => t("AskHeroes", { what: ask.kind === "points" ? t("PointsOf", { n: ask.need, ability: askNames(ask) }) : `${askNames(ask)}${ask.difficulty ? ` ${ask.difficulty}` : ""}` });
+
+/**
+ * The asks of the beat on show, as the drawer draws them.
+ * @param {unknown} list
+ * @param {string} title the beat's
+ * @param {boolean} editing
+ */
+export function asksHtml(list, title, editing) {
+  const asks = asksFrom(list);
+  if (editing) return `<div class="sots-beat-asks is-editing">${asks.map((a) => editor(a, title)).join("")}<button type="button" data-ask-do="add"><i class="fa-solid fa-plus"></i> ${esc(t("Add"))}</button></div>`;
+  return asks.length ? `<div class="sots-beat-asks" data-title="${esc(title)}">${asks.map((a) => `<button type="button" class="sots-screen-go" data-ask="${esc(a.id)}" data-ask-do="post" ${a.name ? `data-tooltip="${esc(a.name)}"` : ""}>${esc(says(a))}</button>`).join("")}</div>` : "";
+}
+
+/** An ask with one field changed; an ability set to none leaves the list. */
+function withField(/** @type {Ask} */ ask, /** @type {string} */ field, /** @type {string} */ value) {
+  const [name, place] = field.split(".");
+  if (name !== "keys") return askFrom({ ...ask, [name]: value });
+  const keys = [...ask.keys];
+  keys[Number(place)] = value;
+  return askFrom({ ...ask, keys: [...new Set(keys)] });
+}
+
+/**
+ * The asks' buttons and fields, wired when the drawer is drawn.
+ * @param {HTMLElement} part
+ * @param {() => {asks: Ask[], title: string}} read the beat's, as they are now
+ * @param {Edit} edit
+ */
+export function wireAsks(part, read, edit) {
+  const root = /** @type {HTMLElement|null} */ (part.querySelector(".sots-beat-asks"));
+  if (!root || !game.user?.isGM) return;
+  const idAt = (/** @type {Element} */ el) => el.closest("[data-ask]")?.getAttribute("data-ask");
+  root.addEventListener("click", (event) => {
+    const button = /** @type {HTMLElement|null} */ (/** @type {HTMLElement} */ (event.target).closest("[data-ask-do]"));
+    if (!button) return;
+    const id = idAt(button);
+    if (button.dataset.askDo === "add") void edit((list) => [...list, askFrom({ id: foundry.utils.randomID() })]);
+    else if (button.dataset.askDo === "remove") void edit((list) => list.filter((a) => a.id !== id));
+    else {
+      const { asks, title } = read();
+      const ask = asks.find((a) => a.id === id);
+      if (ask) void postGroupAsk(ask, title);
+    }
+  });
+  root.addEventListener("change", (event) => {
+    const field = /** @type {HTMLInputElement} */ (event.target);
+    const { askSet } = field.dataset;
+    if (askSet) void edit((list) => list.map((a) => (a.id === idAt(field) ? withField(a, askSet, field.value) : a)));
+  });
+}

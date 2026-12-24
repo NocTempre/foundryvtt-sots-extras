@@ -5,7 +5,7 @@
  * register, known by the spot its heading or paragraph stands at. Pure, so the
  * unit tests check it without Foundry.
  */
-import { gridFrom } from "./parts.mjs";
+import { beatAsksFrom, gridFrom } from "./parts.mjs";
 import { joined, stands } from "./register.mjs";
 
 /** @typedef {import("./adventure.mjs").Block} Block */
@@ -27,6 +27,8 @@ import { joined, stands } from "./register.mjs";
  * @property {Record<string, {n: Op, perHero?: boolean}>} [many] how many of some of them it brings
  * @property {string[]} [tables] the tables to roll on in a scene or beat
  * @property {Op[][]} [grid] a printed table under a beat's heading, a row of cells each
+ * @property {import("./parts.mjs").AskRow[]} [asks] what a beat asks of the heroes: tests or points
+ * @property {boolean} [either] a beat that happens in place of the one before it, as another ending
  * @property {string} [foe] the stat block's own row
  * @property {boolean} [place] a room or the like, gone to in any order
  * @property {boolean} [montage] a beat or a scene told round the table
@@ -68,7 +70,7 @@ import { joined, stands } from "./register.mjs";
  * @property {boolean|null} [showSkills] whether players see what finds it; null goes by the table's setting
  * @property {boolean|null} [showCore] whether players see it is core; null goes by the table's setting
  */
-/** @typedef {{title: string, clues: Clue[], note?: string, place?: boolean, montage?: boolean, tables?: string[]}} Section a beat: its heading, its clues and the prose under it for the GM; place: a room or the like, gone to in any order; montage: told round the table; tables: those to roll on in it */
+/** @typedef {{title: string, clues: Clue[], note?: string, place?: boolean, montage?: boolean, tables?: string[], either?: boolean, asks?: import("../rules/group-ask-math.mjs").Ask[]}} Section a beat: its heading, its clues and the prose under it for the GM; place: a room or the like, gone to in any order; montage: told round the table; either: it happens in place of the beat before it; tables: those to roll on in it */
 /**
  * @typedef {object} TypedScene
  * @property {number} n its number
@@ -158,7 +160,7 @@ export function typedScenes(blocks, rows, readerOf, abilities) {
     if (row?.is === "beat") {
       const read = readerOf(row, b.text);
       const note = [row.note ? String(read(row.note) ?? "") : "", row.grid ? gridFrom(row.grid, read).note : ""].filter(Boolean).join("\n\n");
-      scene.beats.push({ key: row.key, title: row.name ? String(read(row.name) ?? "") : b.text, clues: [], ...(row.montage ? { montage: true } : {}), ...(note ? { note } : {}), ...(row.place ? { place: true } : {}), ...(row.tables ? { tables: row.tables } : {}) });
+      scene.beats.push({ key: row.key, title: row.name ? String(read(row.name) ?? "") : b.text, clues: [], ...(row.montage ? { montage: true } : {}), ...(note ? { note } : {}), ...(row.place ? { place: true } : {}), ...(row.either ? { either: true } : {}), ...(row.asks ? { asks: beatAsksFrom(row.asks, read) } : {}), ...(row.tables ? { tables: row.tables } : {}) });
       aside = false;
     } else if (row?.is === "reveal") scene.revelation = scene.revelation ? `${scene.revelation}\n${b.text}` : b.text;
     else if (row?.is === "foe" && row.foe) {

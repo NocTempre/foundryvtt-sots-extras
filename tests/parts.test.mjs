@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { awayFrom, gridFrom, rewardsFrom, roomsOn, tablesFrom } from "../scripts/importer/parts.mjs";
+import { awayFrom, beatAsksFrom, gridFrom, rewardsFrom, roomsOn, tablesFrom } from "../scripts/importer/parts.mjs";
 
 /** An op that stands for what it reads; one that names no page reads its row's. */
 const at = (/** @type {any} */ said, page = 0) => /** @type {any} */ ({ op: "text", said, ...(page ? { page } : {}) });
@@ -34,4 +34,9 @@ void test("a printed table is a line a row in a note, and a table on its page", 
     note: "Name \u00b7 Trait\n\nAda",
     html: "<table><tr><th>Name</th><th>Trait</th></tr><tr><td>Ada</td><td></td></tr></table>",
   });
+});
+
+void test("what a beat asks keeps its page's numbers, and a bare modifier is a die's", () => {
+  const asks = beatAsksFrom([{ kind: "each", name: at("Hot\noven"), keys: [at("athletics")], difficulty: at(5), damage: at("+2"), track: "morale", ends: { key: at("morale"), n: at(3) } }], read);
+  assert.deepEqual(asks.map((a) => [a.id, a.name, a.keys, a.difficulty, a.damage, a.track, a.endsKey, a.endsAt]), [["ask1", "Hot oven", ["athletics"], 5, "d+2", "morale", "morale", 3]]);
 });

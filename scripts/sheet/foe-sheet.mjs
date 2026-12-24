@@ -75,6 +75,7 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
       askFoes: FoeSheet.#onPlay,
       weave: FoeSheet.#onPlay,
       form: FoeSheet.#onPlay,
+      ends: FoeSheet.#onPlay,
       addForm: FoeSheet.#onAddForm,
       dropForm: FoeSheet.#onDropForm,
       notes: FoeSheet.#onNotes,

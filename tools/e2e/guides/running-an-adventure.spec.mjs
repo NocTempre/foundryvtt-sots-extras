@@ -19,7 +19,8 @@ const test = base.extend(/** @type {import("@playwright/test").Fixtures<{adventu
       const [text] = await g.journal.get(id).createEmbeddedDocuments("JournalEntryPage", [{ name: "Example quay", type: "text" }]);
       await g.journal.get(id).createEmbeddedDocuments("JournalEntryPage", [{ name: "Example quay Example map", type: "image", src: "icons/svg/book.svg", flags: { "sots-extras": { handout: true, follows: text.id } } }]);
       await g.scenes.get(ids[0]).update({ [`${at}.start`]: [{ text: "What season is it?", answer: "" }] });
-      await g.scenes.get(ids[1]).update({ [`${at}.page`]: text.id, [`${at}.cast`]: [porter.uuid], [`${at}.readaloud`]: [{ speaker: porter.uuid, text: line }] });
+      await g.scenes.get(ids[1]).update({ [`${at}.page`]: text.id, [`${at}.readaloud`]: [{ speaker: porter.uuid, text: line }] });
+      await g.scenes.get(ids[1]).createEmbeddedDocuments("Token", [(await porter.getTokenDocument({ hidden: true, disposition: 0 })).toObject()]);
       await g.scenes.get(ids[2]).update({ [`${at}.montage`]: true });
       await g.scenes.get(ids[1]).activate();
     }, { id: journal, ids: scenes, line: LINE });
@@ -47,6 +48,14 @@ test("running an adventure: start the game with questions", async ({ gm, player 
   await gm.keyboard.press("Tab");
   await expect.poll(async () => (await flag(gm, "Example title", "adventure")).start[0].answer).toBe("Autumn");
   await expect(player.locator("#sots-extras-dashboard .sots-screen-answer")).toHaveText("Autumn");
+});
+
+test("running an adventure: choose who is in the scene", async ({ gm, player }) => {
+  await gm.evaluate(async () => { if (!(/** @type {any} */ (game).actors.getName("Example guard"))) await /** @type {any} */ (foundry).documents.Actor.create({ name: "Example guard", type: "npc" }); });
+  await walkGuide(gm, "running-an-adventure", "choose-who-is-in-the-scene");
+  const card = (/** @type {Page} */ page, /** @type {string} */ name) => page.locator("#sots-extras-dashboard .sots-screen-tile", { hasText: name });
+  await expect(card(player, "Example guard")).toBeVisible();
+  await expect(card(gm, "Example porter")).toHaveCount(0);
 });
 
 test("running an adventure: show a picture to the players", async ({ gm, player }) => {

@@ -90,7 +90,7 @@ test("a disease does what its numbers say", { tag: ["@core.86.5", "@core.86.12",
 
     // a scene starts: the test falls due, and the stage takes its Health where the GM says so
     // the GM opens the adventure's next scene (one of no adventure would be a battle map for this one); the heroes of the table are its players', where there is no Party
-    await gm.evaluate(async ([name, book]) => { const s = await /** @type {any} */ (foundry).documents.Scene.create({ name: `${name} next`, tokenVision: false, flags: { "sots-extras": { adventure: { journal: book, book, n: 2, title: `${name} next`, kind: "", ins: [], outs: [], cast: [], foes: [], clues: [], lines: [], sections: {} } } } }); await s.activate(); }, /** @type {const} */ ([NAME, ids.book]));
+    await gm.evaluate(async ([name, book]) => { const s = await /** @type {any} */ (foundry).documents.Scene.create({ name: `${name} next`, tokenVision: false, flags: { "sots-extras": { adventure: { journal: book, book, n: 2, title: `${name} next`, kind: "", ins: [], outs: [], clues: [], lines: [], sections: {} } } } }); await s.activate(); }, /** @type {const} */ ([NAME, ids.book]));
     const toll = card(player, "The wheezes takes its toll on");
     await expect(toll).toContainText("You whistle.");
     await toll.screenshot({ path: "aia-tmp/shots/diseases/toll.png" });

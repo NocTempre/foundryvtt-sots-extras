@@ -331,7 +331,11 @@
 
   .sots-extras.sots-design .sots-design-foot {
     position: sticky;
-    bottom: 0;
+
+    /* down to the window's edge, over its padding too */
+    bottom: calc(-1 * var(--sots-extras-size-inside));
+    margin-bottom: calc(-1 * var(--sots-extras-size-inside));
+    padding-bottom: var(--sots-extras-size-inside);
     background: var(--sots-extras-paper);
   }
 }

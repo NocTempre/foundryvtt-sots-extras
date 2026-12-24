@@ -6,6 +6,7 @@
  */
 import { expect, test } from "./fixtures.mjs";
 import { hands } from "./hand/hands.mjs";
+import { takeOut } from "./lf.mjs";
 import { differences, look } from "./hand/look.mjs";
 import { clearSite } from "./site.mjs";
 
@@ -14,6 +15,14 @@ const SITE = "web-pelgrane";
 /** One on starting ranks, one on a sanctum, one with Professions and abilities, one on dice. */
 const HOUSE = ["article27", "article30", "article31", "article32"];
 const PICKED = [...HOUSE, "article40"];
+/** What the site has left in the world. */
+const left = (/** @type {import("@playwright/test").Page} */ gm) => gm.evaluate((book) => {
+  const g = /** @type {any} */ (game);
+  const docs = ["actors", "items", "journal", "tables"].flatMap((kind) => g[kind].filter((/** @type {any} */ d) => d.getFlag("sots-extras", "import")?.book === book));
+  const folders = g.folders.filter((/** @type {any} */ f) => f.getFlag("sots-extras", "book") === book);
+  const packs = g.packs.filter((/** @type {any} */ p) => p.collection.startsWith(`world.sots-${book}-`));
+  return { names: [...docs, ...folders, ...packs].map((/** @type {any} */ d) => d.name ?? d.title), said: book in g.settings.get("sots-extras", "rulesBooks"), noted: book in g.settings.get("sots-extras", "books") };
+}, SITE);
 /** The rules values the four name between them. */
 const NUMBERS = ["buildAllies", "buildEnemies", "foeMook", "foeNamed", "foeBoss", "foeLegend", "heroDice", "heroDiceMore", "sanctumAdventure", "sanctumLife", "sanctumWealth", "sanctumGeneral", "sanctumGeneralMost", "sanctumRank", "sanctumRankMost", "sanctumRaise"];
 const BROUGHT = { profession: 12, houseAbility: 2, houseTalent: 2 };
@@ -111,6 +120,23 @@ test("articles of house rules bring numbers, Professions, abilities, Talents and
     await sheet.locator("footer.form-footer button[type=submit]").click();
     await expect.poll(async () => differences(await look(gm, table.uuid), await look(gm, rolled))).toEqual([]);
     await sheet.screenshot({ path: info.outputPath("4-table.png") });
+
+    // a Profession of the GM's own links to one of the articles' abilities, which stays with it
+    await clear();
+    await gm.locator(".sots-importer-open").click();
+    await app.locator(`[data-action=takeOut][data-book=${SITE}]`).click();
+    const list = gm.locator(".sots-take-out");
+    await expect(list.locator("li:not(:has(input:checked))")).toHaveCount(1);
+    await expect(list.locator(".sots-take-out-why")).toContainText(COPY);
+    await list.locator("button[data-action=cancel]").click();
+    await clear();
+    await gm.evaluate(async (uuid) => {
+      const mine = await /** @type {any} */ (foundry).utils.fromUuid(uuid);
+      await mine.delete();
+    }, origin);
+    await takeOut(gm, SITE, (name) => info.outputPath(name));
+    expect(await left(gm)).toEqual({ names: [], said: false, noted: false });
+    expect(await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "rules")), "the numbers are as they were").toEqual(was);
   } finally {
     await gm.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-importer")?.close());
     await clearSite(gm, SITE);

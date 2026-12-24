@@ -19,25 +19,25 @@
 .sots-extras.sots-party,
 .sots-extras.sots-ability-sheet,
 .sots-extras.sots-pursuit {
-  --sots-extras-ink: var(--sots-extras-c-ink, #6c1f17);
+  --sots-extras-ink: var(--sots-extras-c-ink);
   --sots-extras-ink-soft: color-mix(in srgb, var(--sots-extras-ink) 85%, white);
-  --sots-extras-changed: var(--sots-extras-c-good, #535f2c);
-  --sots-extras-link: var(--sots-extras-c-link, #144356);
+  --sots-extras-changed: var(--sots-extras-c-good);
+  --sots-extras-link: var(--sots-extras-c-link);
   --sots-extras-link-hover: color-mix(in oklab, var(--sots-extras-link) 70%, black);
-  --sots-extras-talent: var(--sots-extras-c-talent, #0e036c);
-  --sots-extras-paper: #ede6da;
-  --sots-extras-paper-deep: #e2d8c7;
-  --sots-extras-cream: #f8f1e4;
-  --sots-extras-text: #2b1a14;
+  --sots-extras-talent: var(--sots-extras-c-talent);
+  --sots-extras-paper: var(--sots-extras-c-paper);
+  --sots-extras-paper-deep: var(--sots-extras-c-paper-deep);
+  --sots-extras-cream: var(--sots-extras-c-cream);
+  --sots-extras-text: var(--sots-extras-c-text);
   --sots-extras-cut: 0.875rem;
   --sots-extras-pip: 0.875rem;
-  --sots-extras-focus: #b0650a;
+  --sots-extras-focus: var(--sots-extras-c-focus);
 }
 
 /* a foe's sheet in the Adversaries chapter's wine */
 .sots-extras.sots-hero.sots-foe,
 .sots-extras.sots-chat.is-foe {
-  --sots-extras-ink: var(--sots-extras-c-foe, #721449);
+  --sots-extras-ink: var(--sots-extras-c-foe);
   --sots-extras-ink-soft: color-mix(in srgb, var(--sots-extras-ink) 85%, white);
 }
 
@@ -88,7 +88,7 @@
 /* Toolbar: the module's own controls, kept off the sheet's face */
 .sots-extras .sots-empty-note {
   margin: 0;
-  color: #5b5348;
+  color: var(--sots-extras-c-quiet);
   font-size: 0.8125rem;
   font-style: italic;
 }
@@ -101,7 +101,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: #1f5f8b;
+  color: var(--sots-extras-c-hint-link);
   font: inherit;
   line-height: inherit;
   text-decoration: underline;
@@ -389,7 +389,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  color: #d8532c;
+  color: var(--sots-extras-c-title);
   font-family: var(--sots-extras-display);
   font-size: 1.875rem;
   line-height: 0.95;
@@ -425,10 +425,10 @@
   min-height: 0;
   margin: 0;
   padding: 0;
-  border: 1.2px solid var(--sots-extras-text, #2b1a14);
+  border: 1.2px solid var(--sots-extras-text, var(--sots-extras-c-text));
   border-radius: 50%;
-  background: var(--sots-extras-c-uses, #6fd8ee);
-  color: var(--sots-extras-text, #2b1a14);
+  background: var(--sots-extras-c-uses);
+  color: var(--sots-extras-text, var(--sots-extras-c-text));
   font-size: 0.875rem;
   line-height: 1;
   vertical-align: middle;
@@ -442,8 +442,8 @@
 
 /* a use left, as a pip */
 .sots-extras .sots-pip.is-use {
-  border: 1.2px solid var(--sots-extras-text, #2b1a14);
-  background: var(--sots-extras-c-uses, #6fd8ee);
+  border: 1.2px solid var(--sots-extras-text, var(--sots-extras-c-text));
+  background: var(--sots-extras-c-uses);
 }
 
 /* a use spent, whatever shows it: a ring with one stroke through it */
@@ -461,7 +461,7 @@
   inset: 0;
   border: 0;
   border-radius: 0;
-  background: linear-gradient(to top right, transparent calc(50% - 1px), var(--sots-extras-text, #2b1a14) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px));
+  background: linear-gradient(to top right, transparent calc(50% - 1px), var(--sots-extras-text, var(--sots-extras-c-text)) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px));
 }
 
 .sots-extras.sots-best-icon i {
@@ -646,11 +646,11 @@
 }
 
 .sots-extras .sots-pip.talent {
-  border: 2px solid var(--sots-extras-c-talent, var(--sots-extras-ink));
+  border: 2px solid var(--sots-extras-c-talent);
 }
 
 .sots-extras .sots-pip.talent.filled {
-  background: var(--sots-extras-c-talent, var(--sots-extras-ink));
+  background: var(--sots-extras-c-talent);
 }
 
 /* Investigative abilities: three columns, two of them stacked */
@@ -778,7 +778,7 @@
 
 .sots-extras .sots-swords {
   display: flex;
-  color: #5b6f86;
+  color: var(--sots-extras-c-swords);
 }
 
 .sots-extras .sots-swords-svg {
@@ -814,7 +814,7 @@
   position: absolute;
   top: calc(100% + 1px);
   left: 50%;
-  color: #6b625a;
+  color: var(--sots-extras-c-talent-off);
   font: italic 400 0.875rem/1.125rem var(--sots-extras-serif);
   white-space: nowrap;
   transform: translateX(-50%);
@@ -829,7 +829,7 @@
   border: 0;
   border-radius: 0;
   background: none;
-  color: var(--sots-extras-c-talent, var(--sots-extras-ink));
+  color: var(--sots-extras-c-talent);
   font: 600 0.9375rem/1.375rem var(--sots-extras-serif);
 }
 
@@ -840,7 +840,7 @@
   position: absolute;
   z-index: -1;
   inset: 0;
-  background: var(--sots-extras-c-talent, var(--sots-extras-ink));
+  background: var(--sots-extras-c-talent);
   clip-path: polygon(0.5rem 0, calc(100% - 0.5rem) 0, 100% 50%, calc(100% - 0.5rem) 100%, 0.5rem 100%, 0 50%);
 }
 
@@ -850,7 +850,7 @@
 }
 
 .sots-extras button.sots-talent.is-open {
-  background: var(--sots-extras-c-talent, var(--sots-extras-ink));
+  background: var(--sots-extras-c-talent);
   color: var(--sots-extras-cream);
   clip-path: polygon(0.5rem 0, calc(100% - 0.5rem) 0, 100% 50%, calc(100% - 0.5rem) 100%, 0.5rem 100%, 0 50%);
 }
@@ -1033,7 +1033,7 @@
 
 /* the one token: a pip large enough for a number or a picture, flat and round, in the colour of what it stands for; grey where nothing gives it one. The number is dark on a pale colour */
 .sots-extras .sots-coin {
-  --sots-extras-coin: #6b5f52;
+  --sots-extras-coin: var(--sots-extras-c-coin);
   --sots-extras-coin-size: 1.375rem;
 
   box-sizing: border-box;
@@ -1145,7 +1145,7 @@
 }
 
 .sots-extras .sots-ail + .sots-ail {
-  border-top: 1px solid rgb(0 0 0 / 12%);
+  border-top: 1px solid var(--sots-extras-c-hair);
 }
 
 .sots-extras .sots-ail p {
@@ -1480,8 +1480,8 @@
   padding: 0 0.5rem;
   border: 0;
   border-radius: 2px;
-  background: #36424c;
-  color: #f8f1e4;
+  background: var(--sots-extras-c-slate);
+  color: var(--sots-extras-c-cream);
   font-family: inherit;
   line-height: 1.7;
 }
@@ -1508,7 +1508,7 @@
 }
 
 .sots-extras .sots-card-target .is-hit {
-  color: var(--sots-extras-c-good, #535f2c);
+  color: var(--sots-extras-c-good);
   font-weight: 600;
 }
 
@@ -1552,7 +1552,7 @@
 
 .sots-extras .sots-track-note .sots-band.is-out {
   background: var(--sots-extras-ink);
-  color: var(--sots-extras-paper, #f3e9d2);
+  color: var(--sots-extras-paper, var(--sots-extras-c-paper));
 }
 
 .sots-extras .sots-track-note button.sots-band.is-lasting {
@@ -1575,7 +1575,7 @@
 }
 
 .sots-extras .sots-card-target .is-miss {
-  color: #a3271c;
+  color: var(--sots-extras-c-miss);
   font-weight: 600;
 }
 
@@ -1723,11 +1723,11 @@
 
 /* The importer: a shelf of books, then four steps on the warm page under a night band */
 .sots-extras.sots-importer {
-  --sots-extras-link: var(--sots-extras-c-link, #144356);
+  --sots-extras-link: var(--sots-extras-c-link);
   --sots-extras-link-hover: color-mix(in oklab, var(--sots-extras-link) 70%, black);
 
-  background: #e4ddd1;
-  color: #2b2622;
+  background: var(--sots-extras-c-desk);
+  color: var(--sots-extras-c-desk-text);
 }
 
 .sots-extras.sots-importer .sots-importer-body {
@@ -1742,8 +1742,8 @@
   justify-content: space-between;
   margin: -0.25rem -0.25rem 0;
   padding: 0.375rem 0.75rem;
-  background: #22234a;
-  color: #f3ece0;
+  background: var(--sots-extras-c-indigo);
+  color: var(--sots-extras-c-on-night);
 }
 
 .sots-extras.sots-importer .sots-importer-band h2 {
@@ -1766,15 +1766,15 @@
 .sots-extras.sots-importer .sots-importer-book {
   display: flex;
   flex-direction: column;
-  background: #f8f5ee;
+  background: var(--sots-extras-c-leaf);
 }
 
 .sots-extras.sots-importer .sots-importer-spine {
   display: flex;
   align-items: flex-end;
   height: 6.5rem;
-  background: #22234a;
-  color: #f3ece0;
+  background: var(--sots-extras-c-indigo);
+  color: var(--sots-extras-c-on-night);
   font-family: var(--sots-extras-display);
   font-size: 0.9375rem;
 }
@@ -1803,7 +1803,7 @@
 }
 
 .sots-extras.sots-importer .sots-importer-when {
-  color: var(--sots-extras-c-good, #535f2c);
+  color: var(--sots-extras-c-good);
 }
 
 .sots-extras.sots-importer .sots-importer-go,
@@ -1817,8 +1817,8 @@
 
 .sots-extras.sots-importer .sots-importer-go {
   border: 0;
-  background: var(--sots-extras-c-good, #535f2c);
-  color: #f3ece0;
+  background: var(--sots-extras-c-good);
+  color: var(--sots-extras-c-on-night);
 }
 
 /* a book's two ways in: import it, or get it from its publisher */
@@ -1832,13 +1832,13 @@
 
 .sots-extras.sots-importer .sots-importer-buy {
   padding: 1px 0.625rem;
-  border: 1px solid var(--sots-extras-c-good, #535f2c);
-  color: var(--sots-extras-c-good, #535f2c);
+  border: 1px solid var(--sots-extras-c-good);
+  color: var(--sots-extras-c-good);
 }
 
 .sots-extras.sots-importer .sots-importer-buy:hover {
-  background: var(--sots-extras-c-good, #535f2c);
-  color: #f3ece0;
+  background: var(--sots-extras-c-good);
+  color: var(--sots-extras-c-on-night);
   text-shadow: none;
 }
 
@@ -1855,16 +1855,16 @@
 .sots-extras.sots-importer .sots-importer-soon button {
   justify-content: flex-start;
   width: 10.25rem;
-  background: #8f9675;
-  color: #f8f5ee;
+  background: var(--sots-extras-c-good-dim);
+  color: var(--sots-extras-c-leaf);
   opacity: 1;
 }
 
 .sots-extras.sots-importer .sots-importer-soon b {
   padding: 0 0.375rem;
-  border: 2px solid #8c2d25;
-  background: #f8f5ee;
-  color: #8c2d25;
+  border: 2px solid var(--sots-extras-c-stamp);
+  background: var(--sots-extras-c-leaf);
+  color: var(--sots-extras-c-stamp);
   font-size: 0.75rem;
   line-height: 1.3;
   text-transform: uppercase;
@@ -1876,7 +1876,7 @@
 }
 
 .sots-extras.sots-importer .sots-importer-back {
-  border: 1px solid #2b2622;
+  border: 1px solid var(--sots-extras-c-desk-text);
   background: none;
   color: inherit;
   font-style: italic;
@@ -1884,7 +1884,7 @@
 
 .sots-extras.sots-importer .sots-importer-note {
   margin: 0;
-  color: #5b5348;
+  color: var(--sots-extras-c-quiet);
   font-size: 0.8125rem;
   font-style: italic;
 }
@@ -1900,19 +1900,19 @@
 
 .sots-extras.sots-importer .sots-importer-steps li {
   padding: 0.1875rem 0.5rem;
-  background: #d8d0c2;
-  color: #5b5348;
+  background: var(--sots-extras-c-desk-deep);
+  color: var(--sots-extras-c-quiet);
   font-size: 0.8125rem;
 }
 
 .sots-extras.sots-importer .sots-importer-steps .is-done {
-  background: #36424c;
-  color: #f3ece0;
+  background: var(--sots-extras-c-slate);
+  color: var(--sots-extras-c-on-night);
 }
 
 .sots-extras.sots-importer .sots-importer-steps .is-on {
-  background: var(--sots-extras-c-good, #535f2c);
-  color: #f3ece0;
+  background: var(--sots-extras-c-good);
+  color: var(--sots-extras-c-on-night);
 }
 
 .sots-extras.sots-importer .sots-importer-pick {
@@ -1931,14 +1931,14 @@
   margin: 0;
   padding: 0;
   overflow-y: auto;
-  background: #f8f5ee;
+  background: var(--sots-extras-c-leaf);
   list-style: none;
 }
 
 .sots-extras.sots-importer .sots-importer-group {
   padding: 2px 0.5rem;
   background: var(--sots-extras-group);
-  color: #f3ece0;
+  color: var(--sots-extras-c-on-night);
   font-family: var(--sots-extras-display);
   font-size: 0.875rem;
 }
@@ -1955,7 +1955,7 @@
 }
 
 .sots-extras.sots-importer .sots-importer-item.is-on {
-  background: #e4ddd1;
+  background: var(--sots-extras-c-desk);
 }
 
 .sots-extras.sots-importer .sots-importer-check {
@@ -1964,18 +1964,18 @@
   height: 0.75rem;
   min-height: 0;
   padding: 0;
-  border: 1.5px solid #36424c;
+  border: 1.5px solid var(--sots-extras-c-slate);
   border-radius: 0;
   background: none;
 }
 
 .sots-extras.sots-importer .sots-importer-check.is-kept {
-  background: #36424c;
+  background: var(--sots-extras-c-slate);
 }
 
 .sots-extras.sots-importer .sots-importer-item.is-low .sots-importer-check {
-  border-color: #e9a03b;
-  background: #f6dcae;
+  border-color: var(--sots-extras-c-doubt);
+  background: var(--sots-extras-c-doubt-soft);
 }
 
 .sots-extras.sots-importer .sots-importer-label {
@@ -2000,7 +2000,7 @@
   min-width: 0;
   min-height: 0;
   margin: 0;
-  background: #2b333b;
+  background: var(--sots-extras-c-slate-deep);
 }
 
 /* the whole page fits its column; the box sits in shares of it */
@@ -2022,15 +2022,15 @@
 
 .sots-extras.sots-importer .sots-importer-box {
   position: absolute;
-  border: 2px solid var(--sots-extras-focus, #b0650a);
+  border: 2px solid var(--sots-extras-focus, var(--sots-extras-c-focus));
 }
 
 .sots-extras.sots-importer .sots-importer-page figcaption {
-  --sots-extras-link: color-mix(in oklab, var(--sots-extras-c-link, #144356) 40%, white);
-  --sots-extras-link-hover: color-mix(in oklab, var(--sots-extras-c-link, #144356) 30%, white);
+  --sots-extras-link: color-mix(in oklab, var(--sots-extras-c-link) 40%, white);
+  --sots-extras-link-hover: color-mix(in oklab, var(--sots-extras-c-link) 30%, white);
 
   padding: 0.1875rem 0.5rem;
-  color: #f3ece0;
+  color: var(--sots-extras-c-on-night);
   font-size: 0.8125rem;
 }
 
@@ -2040,7 +2040,7 @@
   gap: 0.1875rem;
   overflow-y: auto;
   padding: 0.375rem;
-  background: #f8f5ee;
+  background: var(--sots-extras-c-leaf);
 }
 
 .sots-extras.sots-importer .sots-importer-reading {
@@ -2216,8 +2216,8 @@
 
 /* The picker: one window for every art slot, under the night band */
 .sots-extras.sots-picker {
-  background: #e4ddd1;
-  color: #2b2622;
+  background: var(--sots-extras-c-desk);
+  color: var(--sots-extras-c-desk-text);
 }
 
 .sots-extras.sots-picker .sots-picker-body {
@@ -2236,8 +2236,8 @@
   justify-content: space-between;
   margin: 0 -0.25rem;
   padding: 0.375rem 0.75rem;
-  background: #22234a;
-  color: #f3ece0;
+  background: var(--sots-extras-c-indigo);
+  color: var(--sots-extras-c-on-night);
 }
 
 .sots-extras.sots-picker .sots-picker-band h2 {
@@ -2262,14 +2262,14 @@
   padding: 2px 0.625rem;
   border: 0;
   border-radius: 0;
-  background: #c9bfae;
-  color: #36424c;
+  background: var(--sots-extras-c-desk-dim);
+  color: var(--sots-extras-c-slate);
   font-family: inherit;
 }
 
 .sots-extras.sots-picker .sots-picker-kind.is-on {
-  background: #36424c;
-  color: #f3ece0;
+  background: var(--sots-extras-c-slate);
+  color: var(--sots-extras-c-on-night);
 }
 
 .sots-extras.sots-picker .sots-picker-kinds select {
@@ -2298,15 +2298,15 @@
   border: 0;
   border-radius: 0;
   outline: 0.1875rem solid transparent;
-  background: #2b2622;
+  background: var(--sots-extras-c-desk-text);
 }
 
 .sots-extras.sots-picker .sots-picker-thumb.is-on {
-  outline-color: var(--sots-extras-focus, #b0650a);
+  outline-color: var(--sots-extras-focus, var(--sots-extras-c-focus));
 }
 
 .sots-extras.sots-picker .sots-picker-thumb:focus-visible {
-  outline-color: #36424c;
+  outline-color: var(--sots-extras-c-slate);
 }
 
 .sots-extras.sots-picker .sots-picker-thumb img {
@@ -2319,7 +2319,7 @@
 
 .sots-extras.sots-picker .sots-picker-hint {
   margin: 0;
-  color: #5b5348;
+  color: var(--sots-extras-c-quiet);
   font-size: 0.8125rem;
   font-style: italic;
 }
@@ -2332,7 +2332,7 @@
   justify-content: center;
   align-items: flex-start;
   overflow: hidden;
-  background: #2b2622;
+  background: var(--sots-extras-c-desk-text);
 }
 
 .sots-extras.sots-picker .sots-crop-frame img {
@@ -2345,8 +2345,8 @@
 
 .sots-extras.sots-picker .sots-crop-box {
   position: absolute;
-  border: 2px solid var(--sots-extras-focus, #b0650a);
-  box-shadow: 0 0 0 624.9375rem rgb(20 16 12 / 60%);
+  border: 2px solid var(--sots-extras-focus, var(--sots-extras-c-focus));
+  box-shadow: 0 0 0 624.9375rem var(--sots-extras-c-veil);
   cursor: move;
   touch-action: none;
 }
@@ -2380,7 +2380,7 @@
 }
 
 .sots-extras.sots-picker .sots-picker-back {
-  border: 1px solid #2b2622;
+  border: 1px solid var(--sots-extras-c-desk-text);
   background: none;
   color: inherit;
   font-style: italic;
@@ -2389,8 +2389,8 @@
 .sots-extras.sots-picker .sots-picker-use {
   margin-left: auto;
   border: 0;
-  background: var(--sots-extras-c-good, #535f2c);
-  color: #f3ece0;
+  background: var(--sots-extras-c-good);
+  color: var(--sots-extras-c-on-night);
   font-size: 1rem;
 }
 
@@ -2401,7 +2401,7 @@
   max-height: 10rem;
   margin-bottom: 0.4rem;
   border: 0;
-  background: #1e262c;
+  background: var(--sots-extras-c-ribbon);
   object-fit: contain;
 }
 
@@ -2413,14 +2413,14 @@
 
 .sots-extras.sots-journal .journal-entry-page.sots-handout {
   padding: 1.5rem;
-  background: #33221d;
-  color: #e4ddd1;
+  background: var(--sots-extras-c-handout);
+  color: var(--sots-extras-c-desk);
 }
 
 .sots-extras.sots-journal .journal-entry-page.sots-handout img {
   max-width: 94%;
   border: 0;
-  box-shadow: 0 0.4rem 1rem #000a;
+  box-shadow: 0 0.4rem 1rem var(--sots-extras-c-shadow-deep);
   transform: rotate(-1.5deg);
 }
 
@@ -2514,8 +2514,8 @@
 
 /* A clue's sheet: the warm page under a night band, the GM's part on wine */
 .sots-extras.sots-clue {
-  background: #e4ddd1;
-  color: #2b2622;
+  background: var(--sots-extras-c-desk);
+  color: var(--sots-extras-c-desk-text);
 }
 
 .sots-extras.sots-clue .sots-clue-body {
@@ -2530,8 +2530,8 @@
   align-items: center;
   margin: -0.25rem -0.25rem 0;
   padding: 0.375rem 0.625rem;
-  background: #22234a;
-  color: #f3ece0;
+  background: var(--sots-extras-c-indigo);
+  color: var(--sots-extras-c-on-night);
 }
 
 .sots-extras.sots-clue .sots-clue-band input {
@@ -2552,26 +2552,26 @@
 /* fields on the warm page, not the dark theme's inputs */
 .sots-extras.sots-clue .sots-clue-field textarea,
 .sots-extras.sots-clue .sots-clue-field input {
-  border: 1px solid #b7ab97;
+  border: 1px solid var(--sots-extras-c-desk-line);
   border-radius: 0;
-  background: #f8f5ee;
-  color: #2b2622;
+  background: var(--sots-extras-c-leaf);
+  color: var(--sots-extras-c-desk-text);
   font-family: var(--sots-extras-serif);
   font-size: 0.9375rem;
 }
 
 .sots-extras.sots-clue .sots-clue-field span {
-  color: #36424c;
+  color: var(--sots-extras-c-slate);
   font-size: 0.8125rem;
   font-weight: 700;
 }
 
 .sots-extras.sots-clue .sots-clue-field.is-gm span {
-  color: var(--sots-extras-c-foe, #721449);
+  color: var(--sots-extras-c-foe);
 }
 
 .sots-extras.sots-clue .sots-clue-field.is-gm textarea {
-  border-left: 0.1875rem solid var(--sots-extras-c-foe, #721449);
+  border-left: 0.1875rem solid var(--sots-extras-c-foe);
 }
 
 .sots-extras.sots-clue .sots-clue-who,
@@ -2609,15 +2609,15 @@
 /* A turn card: a wine band naming who acts, then whom it passes to */
 .sots-extras.sots-chat-pass {
   padding: 0;
-  border: 1px solid #b7ab97;
-  background: #f3ece0;
-  color: #2b2622;
+  border: 1px solid var(--sots-extras-c-desk-line);
+  background: var(--sots-extras-c-on-night);
+  color: var(--sots-extras-c-desk-text);
 }
 
 .sots-extras.sots-chat-pass .message-header {
   padding: 0.1875rem 0.5rem;
-  background: var(--sots-extras-c-foe, #721449);
-  color: #f3ece0;
+  background: var(--sots-extras-c-foe);
+  color: var(--sots-extras-c-on-night);
 }
 
 .sots-extras.sots-chat-pass .message-header .message-sender {
@@ -2627,7 +2627,7 @@
 }
 
 .sots-extras.sots-chat-pass .message-header .message-metadata {
-  color: #f3ece0;
+  color: var(--sots-extras-c-on-night);
   font-size: 0.8125rem;
 }
 
@@ -2656,9 +2656,9 @@
   padding: 1px 0.5rem;
   border: 0;
   border-radius: 0;
-  background: #36424c;
+  background: var(--sots-extras-c-slate);
   white-space: normal;
-  color: #f3ece0;
+  color: var(--sots-extras-c-on-night);
   font-family: var(--sots-extras-serif);
   font-size: 0.875rem;
   line-height: 1.25rem;
@@ -3092,7 +3092,7 @@
 }
 
 .sots-extras.sots-ability-sheet:has(.sots-special-costs) .sots-clue-band {
-  background: var(--sots-extras-c-foe, #721449);
+  background: var(--sots-extras-c-foe);
 }
 
 .sots-extras.sots-clue.sots-ability-sheet .sots-special-costs label > span,

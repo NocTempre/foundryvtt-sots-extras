@@ -8,7 +8,13 @@
 const MIDDLE = 0.5;
 /** An import updates actors by the dozen: they are read once, this many milliseconds after the last. */
 const SETTLED = 50;
-const percent = (/** @type {number} */ n) => `${Math.round(Math.min(Math.max(n, 0), 1) * 100)}%`;
+/**
+ * CSS lays the picture's 60% line on the box's 60% line, not on its middle. A
+ * portrait stands out of a card by about a third of itself, so three times as
+ * far from the middle brings the point there, whatever the card's exact shape.
+ */
+const REACH = 3;
+const percent = (/** @type {number} */ n) => `${Math.round(Math.min(Math.max(MIDDLE + (n - MIDDLE) * REACH, 0), 1) * 100)}%`;
 
 /** @param {any} actor */
 function ruleOf(actor) {

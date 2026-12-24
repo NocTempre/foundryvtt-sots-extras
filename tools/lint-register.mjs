@@ -412,13 +412,14 @@ for (const file of fs.existsSync(DIR) ? fs.readdirSync(DIR).filter((f) => f.ends
       }
     } else if (e.kind === "art") {
       // stored art is named by its size; drawn art by the part of the page cut out
-      only(`${where} ${key}`, e, e.cut ? ["kind", "page", "use", "cut"] : ["kind", "page", "width", "height", "use"], e.cut ? [] : ["crop", "foe", "npc", "hero", "caption"]);
+      only(`${where} ${key}`, e, e.cut ? ["kind", "page", "use", "cut"] : ["kind", "page", "width", "height", "use"], e.cut ? [] : ["crop", "foe", "npc", "hero", "face", "caption"]);
       if (e.use === "map" && !e.cut) problems.push(`${where} ${key}: a map is cut from its page, for its rooms' places`);
       if (e.cut) only(`${where} ${key} cut`, e.cut, BOX);
       if (e.foe && !rowsOf("foes").some((r) => r.key === e.foe)) problems.push(`${where} ${key}: foe ${e.foe} is no foe's row`);
       if (e.npc && reg.entries[e.npc]?.kind !== "npc") problems.push(`${where} ${key}: npc ${e.npc} is not an npc entry`);
       if (e.hero && reg.entries[e.hero]?.kind !== "hero") problems.push(`${where} ${key}: hero ${e.hero} is not a hero entry`);
       if (e.caption) only(`${where} ${key} caption`, e.caption, BOX);
+      if (e.face && !(e.face.length === 2 && e.face.every((/** @type {unknown} */ n) => typeof n === "number" && n > 0 && n < 1))) problems.push(`${where} ${key}: face is two shares of the picture, across and down`);
       if (e.crop) only(`${where} ${key} crop`, e.crop, BOX);
     } else if (e.kind === "adventure") {
       only(`${where} ${key}`, e, ["kind", "page", "flow", "rows"], ["wild", "rewards", "maps", "boxes"]);

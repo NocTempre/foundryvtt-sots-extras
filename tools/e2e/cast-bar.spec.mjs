@@ -66,7 +66,7 @@ test("anyone leaves the scene by the cross and comes in by the plus, is hidden b
     const anchor = (/** @type {Record<string, unknown>} */ change) => gm.evaluate(([id, data]) => /** @type {any} */ (game).actors.get(id).update(data), /** @type {const} */ ([ids[0], change]));
     await anchor({ img: "icons/magic/death/skull-humanoid-crown-white.webp" });
     await expect.poll(() => cut(player)).toBe("50% 0%");
-    await anchor({ "prototypeToken.texture.anchorY": 0.8 });
+    await anchor({ "prototypeToken.texture.anchorY": 0.6 });
     for (const page of [gm, player]) await expect.poll(() => cut(page)).toBe("50% 80%");
 
     // the cross, which only the GM has, takes Bo out of the scene on both seats; Bo stays in the party

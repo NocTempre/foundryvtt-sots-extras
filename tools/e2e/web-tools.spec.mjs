@@ -104,6 +104,10 @@ test("lines copied off a page make a table to roll, the same as one typed by han
     }, NAME);
     expect(await rowsOf(gm, NAME)).toEqual(await rowsOf(gm, `${NAME} by hand`));
 
+    // the new table's own sheet opened over the list: shut it, as a GM does
+    const sheet = gm.locator(".roll-table-sheet");
+    await sheet.locator(".window-header [data-action=close]").click();
+    await expect(sheet).toHaveCount(0);
     // more lines go on at the end of it
     await list.locator("[data-brings=lines]").first().click();
     await app.locator("[name=pasted]").fill("A fourth");
@@ -181,8 +185,10 @@ test("a foe pasted from the foe builder is the same as one typed on a foe sheet"
       if (item.system.damage.fixed) await type(cell("damage.fixed"), item.system.damage.fixed);
       if (item.system.note) await type(cell("note"), item.system.note);
     }
-    const plain = (/** @type {any} */ x) => ({ ...x, items: x.items.filter((/** @type {any} */ i) => i.system.kind === "attack").map((/** @type {any} */ i) => ({ ...i, system: { ...i.system, tracks: [] } })) });
-    expect(differences(plain(want), plain(await look(gm, uuid)))).toEqual([]);
+    // the token is named after its foe, and the two foes' names differ
+    const plain = (/** @type {any} */ x) => ({ ...x, prototypeToken: { ...x.prototypeToken, name: "" }, items: x.items.filter((/** @type {any} */ i) => i.system.kind === "attack").map((/** @type {any} */ i) => ({ ...i, system: { ...i.system, tracks: [] } })) });
+    // the last values typed are still on their way to the server
+    await expect.poll(async () => differences(plain(want), plain(await look(gm, uuid)))).toEqual([]);
     expect(want.items.filter((/** @type {any} */ i) => i.system.kind === "special").map((/** @type {any} */ i) => [i.name, i.system.cost, i.system.asks ?? false])).toEqual(expect.arrayContaining([["Spill", 3, false], ["Boil Over", 0, true]]));
   } finally {
     // the specials' own definitions, made with the foe

@@ -34,7 +34,7 @@ export class FoeTextApp extends PasteApp {
     if (this.#busy || !field.value.trim()) return;
     const foe = foeIn(field.value);
     if (foe) void this.#make(foeFields(foe));
-    else ui.notifications?.warn(t("NoFoe"));
+    else ui.notifications?.warn(t("NoFoe"), { console: false });
   }
 
   async #make(/** @type {ReturnType<typeof foeFields>} */ { update, specials, attacks, misses }) {
@@ -43,6 +43,6 @@ export class FoeTextApp extends PasteApp {
     const actor = /** @type {any} */ (await foundry.documents.Actor.create(/** @type {any} */ ({ ...foundry.utils.expandObject(update), type: "npc", items })));
     await this.close();
     await actor?.sheet.render({ force: true });
-    if (misses.length) ui.notifications?.warn(t("Missed", { list: listOf(misses.map(labelOf)) }));
+    if (misses.length) ui.notifications?.warn(t("Missed", { list: listOf(misses.map(labelOf)) }), { console: false });
   }
 }

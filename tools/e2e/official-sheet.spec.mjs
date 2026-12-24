@@ -327,8 +327,8 @@ test("a hero typed by hand is the same as one read from a character keeper or a 
     await fresh.locator("[data-action=change]").click();
     await expect(fresh).toHaveCount(0);
     const made = await madeOf(gm, READ);
-    // the code has no Grit, and always says which track Spot Frailty is for
-    expect(made.stats.grit?.value ?? made.stats.grit).toBe(0);
+    // the code has no Grit, so none is kept, which is 0; and it always says which track Spot Frailty is for
+    expect(made.stats.grit ?? 0).toBe(0);
     const ranks = (/** @type {any} */ of) => of.items.map((/** @type {any[]} */ i) => i.slice(0, 4));
     expect(ranks(made)).toEqual(ranks(typed));
     expect([made.sheet.best, made.sheet.adjectives, made.sheet.allegiances]).toEqual([typed.sheet.best, typed.sheet.adjectives, typed.sheet.allegiances]);

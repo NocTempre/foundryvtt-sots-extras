@@ -105,6 +105,12 @@
   color: var(--sots-extras-ink);
 }
 
+/* beside its name, not across the cell as a cell's points are */
+.sots-extras .sots-party-sanctum td .sots-hall-off {
+  width: auto;
+  container-type: normal;
+}
+
 .sots-extras .sots-party-sanctum td,
 .sots-extras .sots-party-sanctum thead th {
   padding-inline: var(--sots-extras-space-8);
@@ -137,6 +143,10 @@
 .sots-extras.sots-put .sots-kept {
   justify-content: start;
   gap: var(--sots-extras-space-16);
+}
+
+.sots-extras.sots-put .sots-kept label {
+  color: var(--sots-extras-text);
 }
 
 .sots-extras.sots-put .sots-hall-cost {

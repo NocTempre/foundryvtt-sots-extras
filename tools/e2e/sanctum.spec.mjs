@@ -40,6 +40,8 @@ test("the party holds a sanctum, and whoever is in it spends its points", async 
   const dialog = gm.locator(".sots-roll-dialog");
   const [ok, tab] = [dialog.locator("button[data-action=ok]"), gm.locator(".sots-party .sots-party-sanctum")];
   const put = async (/** @type {string} */ ability) => {
+    // the board before this one fades out first
+    await expect(dialog).toHaveCount(0);
     await tab.locator("[data-action=putPoints]").click();
     const value = await dialog.locator("[name=ability] option", { hasText: ability }).first().getAttribute("value");
     await dialog.locator("[name=ability]").selectOption(value);
@@ -128,11 +130,13 @@ test("the party holds a sanctum, and whoever is in it spends its points", async 
     await theirs.locator("button[data-action=ok]").click();
     await expect.poll(async () => (await held())?.pools.Athletics).toEqual([1, 3]);
     await expect.poll(() => own("Athletics")).toBe(1);
-    await expect(last.getByRole("button", { name: "Undo" })).toBeVisible();
+    // the roll's own card, not the one that put the ranks in
+    await expect(last).toContainText("Difficulty 4");
     await undo();
     await expect.poll(async () => (await held())?.pools.Athletics).toEqual([3, 3]);
     await expect.poll(() => own("Athletics")).toBe(2);
 
+    await expect(theirs).toHaveCount(0);
     await board("spendInvestigative", "Charm");
     await expect(theirs.locator(".sots-hall")).toContainText("Old Marrow");
     await theirs.locator("[name=spend]").fill("1");
@@ -142,6 +146,7 @@ test("the party holds a sanctum, and whoever is in it spends its points", async 
     await theirs.locator("button[data-action=ok]").click();
     await expect.poll(async () => (await held())?.pools.Charm).toEqual([0, 1]);
     await expect.poll(() => own("Charm")).toBe(0);
+    await expect(last).toContainText("Charm");
     await shot(last, "7-card");
 
     // from the tab a click spends one, and the next adventure brings all back
@@ -163,6 +168,7 @@ test("the party holds a sanctum, and whoever is in it spends its points", async 
     await shot(dialog, "9-remove");
     await dialog.locator("button[data-action=yes]").click();
     await expect.poll(async () => (await held())?.pools).toEqual({ Athletics: [3, 3] });
+    await expect(dialog).toHaveCount(0);
     await tab.locator("[data-action=moveSanctum]").click();
     await dialog.locator("[name=name]").fill("The Lamp Loft");
     await shot(dialog, "10-move");

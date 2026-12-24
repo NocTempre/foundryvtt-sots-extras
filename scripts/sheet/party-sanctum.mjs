@@ -6,10 +6,10 @@
  */
 import { putSoFar, weigh } from "../rules/sanctum-math.mjs";
 import { askSanctum, entryColor, gain, richLife, rulesNow, sanctumKey, sanctumOf } from "../rules/sanctum.mjs";
-import { paletteColor } from "../rules/table-store.mjs";
+import { paletteColor, paletteIcon } from "../rules/table-store.mjs";
 import { esc, listOf, words } from "../text.mjs";
 import { whole } from "../numbers.mjs";
-import { abilityGroups, groupOf } from "./ability-groups.mjs";
+import { abilityGroups, groupOf, placeOf } from "./ability-groups.mjs";
 import { boardHead, stackField } from "./board-parts.mjs";
 import { factionsFor } from "./factions.mjs";
 import { sheetOf } from "./homes.mjs";
@@ -99,7 +99,7 @@ export async function claimSanctum(/** @type {any} */ party, /** @type {HTMLElem
 export async function moveSanctum(/** @type {any} */ party) {
   const s = sanctumOf(party);
   if (!s) return;
-  const got = await ask(t("Move"), `${boardHead({ name: s.name, who: t("Back", { n: putSoFar(s) }), color: paletteColor("sanctum"), icon: "house" })}${claimFields()}`, t("MoveOk"), { cancel: t("Cancel") });
+  const got = await ask(t("Move"), `${boardHead({ name: s.name, who: t("Back", { n: putSoFar(s) }), color: paletteColor("sanctum"), icon: paletteIcon("sanctum") })}${claimFields()}`, t("MoveOk"), { cancel: t("Cancel") });
   if (got && !got.cancel && got.name.trim()) await askSanctum(party, "claim", { name: got.name.trim(), wealth: whole(got.wealth) });
 }
 
@@ -109,7 +109,9 @@ export async function dropPlace(/** @type {any} */ party, /** @type {string} */ 
   const place = e?.places.find((p) => p.id === id);
   if (!e || !place) return;
   const title = t("Drop", { name: place.name, ability: e.name });
-  const sure = await foundry.applications.api.DialogV2.confirm(/** @type {any} */ ({ classes: ["sots-extras", "sots-roll-dialog", "sots-board"], window: { title }, content: `${boardHead({ name: place.name, who: e.name, color: entryColor(e) })}<p>${esc(t("Sure", { name: place.name, ability: e.name }))}</p>`, rejectClose: false }));
+  const group = placeOf(e.key)?.group;
+  const other = paletteIcon(e.kind === "ally" ? "ally" : "sanctum");
+  const sure = await foundry.applications.api.DialogV2.confirm(/** @type {any} */ ({ classes: ["sots-extras", "sots-roll-dialog", "sots-board"], window: { title }, content: `${boardHead({ name: place.name, who: e.name, category: group, color: entryColor(e), icon: group ? "" : other })}<p>${esc(t("Sure", { name: place.name, ability: e.name }))}</p>`, rejectClose: false }));
   if (sure) await askSanctum(party, "drop", { place: id });
 }
 
@@ -123,7 +125,7 @@ export async function floorPlan(/** @type {any} */ party, /** @type {boolean} */
   }
   if (!s || !shapes) return;
   const scenes = /** @type {any[]} */ (game.scenes?.contents ?? []).filter((x) => x.visible);
-  const got = await ask(t("Plan"), `${boardHead({ name: s.name, who: t("Plan"), color: paletteColor("sanctum"), icon: "house" })}<div class="form-group"><label>${esc(t("PlanScene"))}</label><select name="scene"><option value="">${esc(t("NoPlan"))}</option>${scenes.map((x) => `<option value="${esc(x.uuid)}" ${x.uuid === s.scene ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></div>`, t("Keep"));
+  const got = await ask(t("Plan"), `${boardHead({ name: s.name, who: t("Plan"), color: paletteColor("sanctum"), icon: paletteIcon("sanctum") })}<div class="form-group"><label>${esc(t("PlanScene"))}</label><select name="scene"><option value="">${esc(t("NoPlan"))}</option>${scenes.map((x) => `<option value="${esc(x.uuid)}" ${x.uuid === s.scene ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></div>`, t("Keep"));
   if (got) await askSanctum(party, "set", { set: { scene: got.scene } });
 }
 
@@ -168,7 +170,7 @@ export async function putPoints(party, heroes) {
   const ranks = (/** @type {Choice} */ c) => s.abilities.find((e) => e.key === c.key)?.ranks ?? 0;
   const options = [...new Set(all.map((c) => c.group))].map((g) => `<optgroup label="${esc(g)}">${all.map((c, i) => (c.group === g ? `<option value="${i}">${esc(ranks(c) ? t("WithRank", { ability: c.name, n: ranks(c) }) : c.name)}</option>` : "")).join("")}</optgroup>`).join("");
   const kept = ["room", "person"].map((k) => `<label class="checkbox"><input type="radio" name="kept" value="${k}" ${k === "room" ? "checked" : ""}> ${esc(t(`Kept.${k}`))}</label>`).join("");
-  const content = `${boardHead({ name: s.name, who: t("Points", { n: s.points }), color: slate, icon: "house" })}
+  const content = `${boardHead({ name: s.name, who: t("Points", { n: s.points }), color: slate, icon: paletteIcon("sanctum") })}
 <div class="form-group"><label>${esc(t("Ability"))}</label><select name="ability">${options}</select></div>
 ${stackField({ name: "ranks", label: t("Ranks"), value: 1, min: 1, color: slate })}
 <div class="form-group" data-placed><label>${esc(t("KeptIn"))}</label><div class="form-fields sots-kept">${kept}</div></div>

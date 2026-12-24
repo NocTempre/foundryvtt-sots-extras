@@ -5,7 +5,7 @@
 import { print } from "./keep-math.mjs";
 
 /** What play, sharing or tidying moves (tokens, conditions, answers to the opening questions), and the module's own notes: none of it is an edit. */
-const MOVES = new Set(["_stats", "ownership", "folder", "sort", "active", "navigation", "navName", "navOrder", "thumb", "tokens", "effects", "answer", "said", "whole"]);
+const MOVES = new Set(["_stats", "ownership", "folder", "sort", "active", "navigation", "navName", "navOrder", "thumb", "tokens", "effects", "answer", "drawn", "said", "whole"]);
 
 /**
  * A document's data as one string, without what changes though nobody wrote in it.

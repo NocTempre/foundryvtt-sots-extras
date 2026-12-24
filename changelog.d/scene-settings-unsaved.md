@@ -1,0 +1,1 @@
+- What you type in a scene's settings is no longer lost when something else changes the scene before you save.

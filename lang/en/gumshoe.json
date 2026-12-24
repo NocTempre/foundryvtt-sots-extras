@@ -4,11 +4,7 @@
       "Applied": "Swords of the Serpentine: the GUMSHOE system now uses the \"{preset}\" preset. Choose another in the GUMSHOE system settings to change it.",
       "Failed": "Swords of the Serpentine: the GUMSHOE system settings could not be applied. See the console.",
       "NoApi": "Swords of the Serpentine: this GUMSHOE system version offers no preset API, so its settings were left alone.",
-      "OtherGames": "Other GUMSHOE games",
-      "ThemeArt": {
-        "Name": "Sheet backdrop art",
-        "Hint": "An image from your own imported book art, shown behind character sheets in the Swords of the Serpentine theme. Leave empty for the plain night sky. Reloads Foundry for everyone."
-      }
+      "OtherGames": "Other GUMSHOE games"
     }
   }
 }

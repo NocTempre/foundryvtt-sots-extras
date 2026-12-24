@@ -1,6 +1,6 @@
 /*
- * Every colour the module's styles use, each under its name: the one place a
- * colour is written. The rows of the GM's palette (scripts/rules/table-store.mjs)
+ * Every colour, space, corner and size of lettering the module's styles use,
+ * each under its name: the one place they are written. The rows of the GM's palette (scripts/rules/table-store.mjs)
  * stand here with the colour they start with; scripts/rules/palette-css.mjs puts
  * the GM's own over it. A style names the colour, never its value.
  */
@@ -43,53 +43,118 @@
   --sots-extras-c-white: #fff; /* marks on a strong colour */
   --sots-extras-c-focus: #b0650a; /* the ring round what the keyboard is on */
   --sots-extras-c-title: #d8532c; /* the wordmark while it has no picture */
-  --sots-extras-c-hint-link: #1f5f8b; /* a link in a hint */
-  --sots-extras-c-swords: #5b6f86; /* the attack button on a row */
-  --sots-extras-c-talent-off: #6b625a; /* a Talent not reached yet */
-  --sots-extras-c-coin: #6b5f52; /* a token with no colour of its own */
-  --sots-extras-c-miss: #a3271c; /* a target that was missed */
+  --sots-extras-c-hint-link: oklab(from var(--sots-extras-c-link) calc(l + 0.1063) calc(a - 0.0042) calc(b - 0.0406)); /* a link in a hint */
+  --sots-extras-c-swords: oklab(from var(--sots-extras-c-link) calc(l + 0.1736) calc(a + 0.0258) calc(b + 0.0033)); /* the attack button on a row */
+  --sots-extras-c-talent-off: oklab(from var(--sots-extras-c-quiet) calc(l + 0.0555) calc(a + 0.0025) calc(b - 0.0045)); /* a Talent not reached yet */
+  --sots-extras-c-coin: oklab(from var(--sots-extras-c-quiet) calc(l + 0.0465) calc(a + 0.004) calc(b + 0.004)); /* a token with no colour of its own */
+  --sots-extras-c-miss: oklab(from var(--sots-extras-c-health) calc(l - 0.0352) calc(a - 0.0301) calc(b - 0.0048)); /* a target that was missed */
   --sots-extras-c-hair: rgb(0 0 0 / 12%); /* the line between two ailments */
 
   /* Cards and tools over the scene */
   --sots-extras-c-night: #262c33; /* behind the scene */
   --sots-extras-c-night-soft: #3a444e; /* panels over it */
   --sots-extras-c-on-night: #f3ece0; /* words over it */
-  --sots-extras-c-muted: #5e4b40; /* quiet words on a card */
-  --sots-extras-c-empty: #9a948a; /* a place with nobody in it */
-  --sots-extras-c-card: #f0e7d9; /* a card or tool */
-  --sots-extras-c-card-field: #fbf6ec; /* its buttons */
-  --sots-extras-c-card-hover: #e4d8c6; /* a button under the pointer */
-  --sots-extras-c-card-out: #e3d7c2; /* a range out of reach */
-  --sots-extras-c-ink-hover: #8c3a30; /* the main button under the pointer */
-  --sots-extras-c-hard: #8f4400; /* a range that is harder */
-  --sots-extras-c-warn: #8a1c10; /* a warning */
+  --sots-extras-c-muted: oklab(from var(--sots-extras-c-quiet) calc(l - 0.0173) calc(a + 0.0145) calc(b + 0.0048)); /* quiet words on a card */
+  --sots-extras-c-empty: oklab(from var(--sots-extras-c-quiet) calc(l + 0.2222) calc(a - 0.0024) calc(b - 0.0038)); /* a place with nobody in it */
+  --sots-extras-c-card: oklab(from var(--sots-extras-c-paper) calc(l + 0.0041) calc(a + 0.0013) calc(b + 0.0032)); /* a card or tool */
+  --sots-extras-c-card-field: oklab(from var(--sots-extras-c-paper) calc(l + 0.0471) calc(a - 0.0013) calc(b - 0.0033)); /* its buttons */
+  --sots-extras-c-card-hover: oklab(from var(--sots-extras-c-paper) calc(l - 0.0401) calc(a + 0.003) calc(b + 0.0095)); /* a button under the pointer */
+  --sots-extras-c-card-out: oklab(from var(--sots-extras-c-paper) calc(l - 0.0439) calc(a + 0.0018) calc(b + 0.0133)); /* a range out of reach */
+  --sots-extras-c-ink-hover: oklab(from var(--sots-extras-c-ink) calc(l + 0.0968) calc(a + 0.003) calc(b + 0.0012)); /* the main button under the pointer */
+  --sots-extras-c-hard: oklab(from var(--sots-extras-c-focus) calc(l - 0.1052) calc(a + 0.0118) calc(b - 0.019)); /* a range that is harder */
+  --sots-extras-c-warn: oklab(from var(--sots-extras-c-health) calc(l - 0.0932) calc(a - 0.0442) calc(b - 0.0103)); /* a warning */
 
   /* Desk windows: importer, picker, clue sheet */
-  --sots-extras-c-desk: #e4ddd1; /* the window */
-  --sots-extras-c-desk-text: #2b2622; /* its words */
-  --sots-extras-c-desk-line: #b7ab97; /* its thin lines */
-  --sots-extras-c-desk-deep: #d8d0c2; /* a step not reached */
-  --sots-extras-c-desk-dim: #c9bfae; /* a filter at rest */
-  --sots-extras-c-leaf: #f8f5ee; /* lists and boxes to type in */
-  --sots-extras-c-indigo: #22234a; /* the band on top */
-  --sots-extras-c-slate: #36424c; /* what is done or picked */
-  --sots-extras-c-slate-deep: #2b333b; /* behind a page of the book */
-  --sots-extras-c-good-dim: #8f9675; /* a button not ready yet */
-  --sots-extras-c-stamp: #8c2d25; /* the stamp on a book to come */
-  --sots-extras-c-doubt: #e9a03b; /* a reading to check */
-  --sots-extras-c-doubt-soft: #f6dcae; /* its box */
-  --sots-extras-c-ribbon: #1e262c; /* behind a journal's header */
-  --sots-extras-c-handout: #33221d; /* behind a handout */
+  --sots-extras-c-desk: oklab(from var(--sots-extras-c-paper) calc(l - 0.0274) a calc(b + 0.0001)); /* the window */
+  --sots-extras-c-desk-text: oklab(from var(--sots-extras-c-text) calc(l + 0.0345) calc(a - 0.0176) calc(b - 0.01)); /* its words */
+  --sots-extras-c-desk-line: oklab(from var(--sots-extras-c-paper-deep) calc(l - 0.1398) calc(a + 0.0012) calc(b + 0.0056)); /* its thin lines */
+  --sots-extras-c-desk-deep: oklab(from var(--sots-extras-c-paper-deep) calc(l - 0.0255) calc(a - 0.0009) calc(b - 0.0043)); /* a step not reached */
+  --sots-extras-c-desk-dim: oklab(from var(--sots-extras-c-paper-deep) calc(l - 0.0774) calc(a + 0.0001) calc(b + 0.0005)); /* a filter at rest */
+  --sots-extras-c-leaf: oklab(from var(--sots-extras-c-field) calc(l + 0.0105) calc(a - 0.0018) calc(b - 0.0088)); /* lists and boxes to type in */
+  --sots-extras-c-indigo: oklab(from var(--sots-extras-c-bar) calc(l + 0.018) calc(a + 0.0192) calc(b - 0.0538)); /* the band on top */
+  --sots-extras-c-slate: oklab(from var(--sots-extras-c-night-soft) calc(l - 0.0092) calc(a - 0.0024) calc(b - 0.0008)); /* what is done or picked */
+  --sots-extras-c-slate-deep: oklab(from var(--sots-extras-c-night) calc(l + 0.0266) calc(a - 0.002) calc(b - 0.0022)); /* behind a page of the book */
+  --sots-extras-c-good-dim: oklab(from var(--sots-extras-c-good) calc(l + 0.1958) calc(a + 0.0161) calc(b - 0.0228)); /* a button not ready yet */
+  --sots-extras-c-stamp: oklab(from var(--sots-extras-c-ink) calc(l + 0.0773) calc(a + 0.0183) calc(b + 0.0076)); /* the stamp on a book to come */
+  --sots-extras-c-doubt: oklab(from var(--sots-extras-c-focus) calc(l + 0.1808) calc(a - 0.016) calc(b + 0.0187)); /* a reading to check */
+  --sots-extras-c-doubt-soft: oklab(from var(--sots-extras-c-focus) calc(l + 0.3252) calc(a - 0.0528) calc(b - 0.0495)); /* its box */
+  --sots-extras-c-ribbon: oklab(from var(--sots-extras-c-night) calc(l - 0.0268) calc(a - 0.0032) calc(b + 0.0007)); /* behind a journal's header */
+  --sots-extras-c-handout: oklab(from var(--sots-extras-c-text) calc(l + 0.0332) calc(a - 0.0003) calc(b - 0.0023)); /* behind a handout */
 
   /* Frames and shadows */
   --sots-extras-c-bar: #1d252c; /* a window's title bar and frame */
-  --sots-extras-c-party-bar: #4a1714; /* the Party sheet's */
-  --sots-extras-c-party-rule: #6b4a3f; /* its rules */
-  --sots-extras-c-party-head: #d3c8b6; /* its table's head */
-  --sots-extras-c-party-line: #e0d9cc; /* its table's lines */
+  --sots-extras-c-party-bar: oklab(from var(--sots-extras-c-ink) calc(l - 0.0754) calc(a - 0.0263) calc(b - 0.0194)); /* the Party sheet's */
+  --sots-extras-c-party-rule: oklab(from var(--sots-extras-c-ink) calc(l + 0.081) calc(a - 0.0587) calc(b - 0.0237)); /* its rules */
+  --sots-extras-c-party-head: oklab(from var(--sots-extras-c-paper-deep) calc(l - 0.0488) calc(a + 0.0007) calc(b + 0.002)); /* its table's head */
+  --sots-extras-c-party-line: oklab(from var(--sots-extras-c-paper-deep) calc(l + 0.0017) calc(a - 0.0016) calc(b - 0.0061)); /* its table's lines */
   --sots-extras-c-shadow: rgb(0 0 0 / 45%); /* under a panel */
   --sots-extras-c-shadow-soft: rgb(0 0 0 / 35%); /* under a small one */
   --sots-extras-c-shadow-deep: #000a; /* under a handout's picture */
   --sots-extras-c-shadow-text: #000; /* behind words over the scene */
   --sots-extras-c-veil: rgb(20 16 12 / 60%); /* over what a cut leaves out */
+
+  /* Space between and inside things; the number is its size in pixels while Foundry's font is at its usual size */
+  --sots-extras-space-1: 0.0625rem;
+  --sots-extras-space-2: 0.125rem;
+  --sots-extras-space-3: 0.1875rem;
+  --sots-extras-space-4: 0.25rem;
+  --sots-extras-space-5: 0.3125rem;
+  --sots-extras-space-6: 0.375rem;
+  --sots-extras-space-7: 0.4375rem;
+  --sots-extras-space-8: 0.5rem;
+  --sots-extras-space-9: 0.5625rem;
+  --sots-extras-space-10: 0.625rem;
+  --sots-extras-space-12: 0.75rem;
+  --sots-extras-space-14: 0.875rem;
+  --sots-extras-space-15: 0.9375rem;
+  --sots-extras-space-16: 1rem;
+  --sots-extras-space-18: 1.125rem;
+  --sots-extras-space-20: 1.25rem;
+  --sots-extras-space-22: 1.375rem;
+  --sots-extras-space-24: 1.5rem;
+  --sots-extras-space-25: 1.5625rem;
+
+  /* Rounded corners */
+  --sots-extras-corner-2: 2px;
+  --sots-extras-corner-3: 3px;
+  --sots-extras-corner-4: 0.25rem;
+  --sots-extras-corner-6: 0.375rem;
+  --sots-extras-corner-8: 0.5rem;
+  --sots-extras-corner-11: 0.6875rem;
+  --sots-extras-corner-12: 0.75rem;
+  --sots-extras-corner-16: 1rem;
+
+  /* Sizes of lettering */
+  --sots-extras-text-10: 0.625rem;
+  --sots-extras-text-11: 0.6875rem;
+  --sots-extras-text-12: 0.75rem;
+  --sots-extras-text-13: 0.8125rem;
+  --sots-extras-text-14: 0.875rem;
+  --sots-extras-text-15: 0.9375rem;
+  --sots-extras-text-16: 1rem;
+  --sots-extras-text-17: 1.0625rem;
+  --sots-extras-text-18: 1.125rem;
+  --sots-extras-text-19: 1.1875rem;
+  --sots-extras-text-20: 1.25rem;
+  --sots-extras-text-21: 1.3125rem;
+  --sots-extras-text-22: 1.375rem;
+  --sots-extras-text-24: 1.5rem;
+  --sots-extras-text-26: 1.625rem;
+  --sots-extras-text-30: 1.875rem;
+  --sots-extras-text-32: 2rem;
+  --sots-extras-text-38: 2.4rem;
+
+  /* The corner of a box, a pip, and the lines: a thin one, the usual, and a box's */
+  --sots-extras-size-cut: 0.875rem;
+  --sots-extras-size-pip: 0.875rem;
+  --sots-extras-size-line-thin: 1px;
+  --sots-extras-size-line: 1.2px;
+  --sots-extras-size-line-strong: 1.5px;
+
+  /* A box: its outline, its rounding and the line over its cut corner; a banner; the line under a title bar */
+  --sots-extras-shape-box: polygon(0 0, 100% 0, 100% calc(100% - var(--sots-extras-size-cut)), calc(100% - var(--sots-extras-size-cut)) 100%, 0 100%);
+  --sots-extras-shape-round: 0;
+  --sots-extras-shape-mark: block;
+  --sots-extras-shape-banner: polygon(0 0, 100% 0, calc(100% - 0.5rem) 50%, 100% 100%, 0 100%, 0.5rem 50%);
+  --sots-extras-shape-frame: 3px double;
 }

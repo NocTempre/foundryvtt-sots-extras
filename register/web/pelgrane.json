@@ -3322,7 +3322,23 @@
   },
   "article28":{"post":23818,"shape":"yt26jh","sort":"house","by":{"op":"text","block":0,"word":[1,-1]},"journal":true},
   "article29":{"post":90036828,"shape":"1egixli","sort":"house","tag":"playtest","by":{"op":"text","block":0,"word":[1,-1]},"journal":true},
-  "article30":{"post":90205297,"shape":"16ynrdz","sort":"house","tag":"optional","journal":true},
+  "article30":{
+   "post":90205297,
+   "shape":"16ynrdz",
+   "sort":"house",
+   "tag":"playtest",
+   "rules":{
+    "sanctumAdventure":{"op":"number","block":33,"word":34},
+    "sanctumLife":{"op":"number","block":33,"word":54},
+    "sanctumWealth":{"op":"number","block":33,"word":69},
+    "sanctumGeneral":{"op":"number","block":35,"word":16},
+    "sanctumGeneralMost":{"op":"number","block":39,"word":11},
+    "sanctumRank":{"op":"number","block":41,"word":1},
+    "sanctumRankMost":{"op":"number","block":47,"word":11},
+    "sanctumRaise":{"op":"number","block":46,"word":36}
+   },
+   "journal":true
+  },
   "article31":{
    "post":90205971,
    "shape":"rkq5k2",

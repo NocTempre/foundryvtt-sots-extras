@@ -20,6 +20,7 @@
 import { abilityPage, gmBlank, limitNote, pendTold, toldField, toldOf } from "./told.mjs";
 import { putsFields, readPuts } from "./maneuver-effects.mjs";
 import { enemyFields, payEnemy, readEnemy } from "./enemy-point.mjs";
+import { hallAsked, hallFor, hallPays, hallPoints, hallRow, hallSpheres } from "../rules/sanctum.mjs";
 import { payersOf, testPaid, wealthExtra } from "../rules/wealth-test.mjs";
 import { wealthLeft } from "../rules/spending.mjs";
 import { boughtHtml, buy, buyFields, followBuy, spentHtml } from "./buy.mjs";
@@ -39,7 +40,7 @@ import { finalOf, signed, split, sumLine } from "./how-math.mjs";
 import { damageFormula, liftOf, THRESHOLD } from "./damage-math.mjs";
 import { addBest, bestBonus, bestPick, tryWithBest, unusedBest, withTerm } from "./best-thing.mjs";
 import { read, update } from "./lists.mjs";
-import { inTurn } from "./writes.mjs";
+import { inTurn, lending } from "./writes.mjs";
 import { castSpell, spellsOffered } from "../rules/spells.mjs";
 import { bondOf } from "../rules/bond.mjs";
 import { rulesNames, rulesValues } from "../rules/rules.mjs";
@@ -397,7 +398,7 @@ async function testWith(item, options) {
   const may = options.any ? { all: role.hurts, open: role.hurts, price: null, corruption: null } : trackChoice(item);
   // with no Sorcery to attack with, Warfare and Sway do what the hero's Spheres can
   const instead = combat && key !== "sorcery" && optionOn("noSorcery");
-  const ownSpheres = key === "sorcery" || instead ? read("spheres", actor?.getFlag(MODULE_ID, "sheet")?.spheres).filter((s) => s.name && (!instead || affects(s).some((x) => may.open.includes(x)))) : [];
+  const ownSpheres = key === "sorcery" || instead ? [...read("spheres", actor?.getFlag(MODULE_ID, "sheet")?.spheres), ...hallSpheres(actor)].filter((s) => s.name && (!instead || affects(s).some((x) => may.open.includes(x)))) : [];
   // the first Sphere that can do what the hero may is the one offered
   const firstSphere = instead ? undefined : ownSpheres.find((s) => affects(s).some((x) => may.open.includes(x))) ?? ownSpheres[0];
   const first = may.all.find((x) => !firstSphere || affects(firstSphere).includes(x)) ?? may.all[0];
@@ -456,6 +457,9 @@ async function testWith(item, options) {
   const gives = corrupted || (actor?.items ?? []).some((/** @type {any} */ i) => opensSorcery(i) && Number(i.system.rating) > 0);
   const spheres = corrupted ? spheresLent(actor) : [];
   const lends = key === "sorcery" && typeof pointBonus === "number" ? lent(actor).filter((w) => corrupted || !actor.items.get(w.id).system.fields.spheres) : [];
+  // what the sanctum adds, to this ability and of the Investigative points behind an attack
+  const hall = optionOn("pointsAfter") ? null : hallFor(item);
+  const halls = typeof pointBonus === "number" ? hallPoints(actor) : [];
   const well = key === "sorcery" ? readyFor(actor, "pool")[0] : undefined;
   const inWell = well ? (usesOf(actor.items.get(well.id))?.left ?? 0) : 0;
   const cure = options.disease ? cureFor(actor) : null;
@@ -511,6 +515,7 @@ async function testWith(item, options) {
       `<div class="sots-odds-row">${oddsBand()}${tries.length ? bestPick(t(combat ? "ReadyWith" : "TryWith"), tries, loss ? `data-lifts="${loss}"` : "") : bestPick(t("Best", { n: bestBonus() }), things, `data-adds="${bestBonus()}"`)}</div>` +
       // points added once the die is seen are asked for then
       (optionOn("pointsAfter") ? "" : pointsRow({ name: "spend", value: Math.max(least, planned(item)), min: least, max: pool, category: groupOf(item), color: itemColor(item) })) +
+      hallRow(item, hall) +
       (loss ? `<p class="sots-roll-unrated">${esc(t("Unrated", { name: item.name, n: loss }))}</p>` : combat && !(rating > 0) && readyNow(actor) ? `<p class="sots-roll-unrated">${esc(t("UnratedReady"))}</p>` : "") +
       (key === "sorcery" && !gives && typeof rules.unratedDamage === "number" ? `<p class="sots-roll-unrated">${esc(t("NoCorruption"))}</p>` : "") +
       (weapons.length > 1 || weapons.some(unloaded)
@@ -551,7 +556,7 @@ async function testWith(item, options) {
       (combat ? `<div class="sots-roll-hurts">${damageRow((options.any ? field(t("Any.Dice"), "damageDice", ordinaryDice(), { type: "text" }) : "") + field(t("DamageModifier"), "damageModifier", weaponDamage(held) + (fromHiding ? (ambush?.n ?? 0) : 0), { type: "number", step: 1, "data-own": weaponDamage(held) + (fromHiding ? (ambush?.n ?? 0) : 0), "data-plain": weaponDamage(held) }))}</div>` : "") +
       (options.any?.attack ? `<p class="sots-roll-any">${esc(t("Any.Hint"))}${key === "preparedness" ? ` ${esc(t("Any.Flashback"))}` : ""}</p>` : "") +
       extras([
-        extra("point", choose(t("Point", { n: pointBonus }), "point", points.flatMap((/** @type {any} */ i) => Array.from({ length: Number(i.system.pool) }, (_, n) => ({ id: `${i.id}:${n + 1}`, label: n ? `${i.name} ×${n + 1} (+${(n + 1) * Number(pointBonus)})` : `${i.name} (${i.system.pool})`, attrs: `data-adds="${(n + 1) * Number(pointBonus)}" ${isCorruption(i) ? "data-corruption" : ""}` }))).concat(lends.flatMap((w) => Array.from({ length: w.n }, (_, n) => ({ id: `${w.id}:${n + 1}`, label: `${w.name} ×${n + 1} (+${(n + 1) * Number(pointBonus)})`, attrs: `data-adds="${(n + 1) * Number(pointBonus)}" data-item="${esc(w.id)}"` })))))),
+        extra("point", choose(t("Point", { n: pointBonus }), "point", points.flatMap((/** @type {any} */ i) => Array.from({ length: Number(i.system.pool) }, (_, n) => ({ id: `${i.id}:${n + 1}`, label: n ? `${i.name} ×${n + 1} (+${(n + 1) * Number(pointBonus)})` : `${i.name} (${i.system.pool})`, attrs: `data-adds="${(n + 1) * Number(pointBonus)}" ${isCorruption(i) ? "data-corruption" : ""}` }))).concat(lends.flatMap((w) => Array.from({ length: w.n }, (_, n) => ({ id: `${w.id}:${n + 1}`, label: `${w.name} ×${n + 1} (+${(n + 1) * Number(pointBonus)})`, attrs: `data-adds="${(n + 1) * Number(pointBonus)}" data-item="${esc(w.id)}"` }))), halls.flatMap((h) => Array.from({ length: h.n }, (_, n) => ({ id: `${h.entry}:${n + 1}`, label: `${h.ability}, ${h.name} ×${n + 1} (+${(n + 1) * Number(pointBonus)})`, attrs: `data-adds="${(n + 1) * Number(pointBonus)}" ${h.key === "corruption" ? "data-corruption" : ""}` })))))),
         optionOn("pointsAfter") ? null : wealthExtra(item),
         extra("maneuver", (maneuvers ? field(t("Maneuver"), "maneuver", "", { type: "text", placeholder: t("ManeuverHint") }) + putsFields(key) : "") + choose(t("ManeuverAid"), "aid", aids.map((w) => ({ id: w.id, label: `${w.name} (+${w.n})` })))),
         extra("help", combat ? teamField(actor) : "", "sots-roll-hurts"),
@@ -588,6 +593,8 @@ async function testWith(item, options) {
   const ownSphere = sphere ? null : ownSpheres.find((s) => `own:${s.id}` === got.sphere);
   const track = sphere?.track || (may.all.find((x) => x === got.track) ?? first);
   const paying = optionOn("pointsAfter") ? { spend: 0, own: 0, wealth: 0, row: null } : payersOf(item, got.wealth, got.spend, { pool, least });
+  const fromHall = hallAsked(hall, got.sanctum);
+  paying.spend += fromHall;
   const { spend } = paying;
   const typed = String(got.difficulty ?? "").trim();
   // each value that moves the Difficulty; what is rolled against and what the card says are both made from these
@@ -620,6 +627,13 @@ async function testWith(item, options) {
     eases(n * /** @type {number} */ (pointBonus), how("Of", { n, name: point.name }), point.uuid);
     paid.push(...(await change(point, { "system.pool": Number(point.system.pool) - n })));
     if (isCorruption(point)) corruption += n;
+  }
+  const shared = halls.find((h) => h.entry === pointId);
+  if (shared) {
+    const n = Math.max(1, Math.min(shared.n, Number(pointCount) || 1));
+    eases(n * /** @type {number} */ (pointBonus), how("Of", { n, name: `${shared.ability}, ${shared.name}` }));
+    paid.push(...(await hallPays(actor, shared, n)));
+    if (shared.key === "corruption") corruption += n;
   }
   const loan = lends.find((w) => w.id === pointId);
   if (loan) {
@@ -691,7 +705,7 @@ async function testWith(item, options) {
   // more dice than one, by what holds now or as the roller picked
   const way = many ? (WAYS.find((x) => x === got.dice) ?? "") : got.twice ? dice : "";
   // the points of the die, each named for who paid it
-  const dieRows = [...(paying.row ? [paying.row] : []), ...(paying.own ? [{ text: how("Die", { n: paying.own, name: item.name }), uuid: item.uuid }] : [])];
+  const dieRows = [...(paying.row ? [paying.row] : []), ...(paying.own ? [{ text: how("Die", { n: paying.own, name: item.name }), uuid: item.uuid }] : []), ...(hall && fromHall ? [{ text: how("Die", { n: fromHall, name: hall.name }) }] : [])];
   // the card says how it was made, so the system's number and the module's line agree
   pendHow(item.uuid, against === null || sent === null ? (paying.row ? { line: paying.row.text, rows: dieRows } : null) : {
     sent,
@@ -723,6 +737,7 @@ async function testWith(item, options) {
   // what the ability paid itself, and what Wealth paid for it
   if (paying.own) paid.push({ uuid: String(item.uuid), path: "system.pool", was: Number(item.system.pool), now: Number(item.system.pool) - paying.own });
   if (paying.wealth) paid.push({ uuid: String(actor.uuid), path: `flags.${MODULE_ID}.sheet.wealth`, was: wealthLeft(actor), now: wealthLeft(actor) - paying.wealth });
+  paid.push(...(await hallPays(actor, hall, fromHall)));
   pendPaid(item.uuid, paid, came.made, came.ended);
   await testPaid(item, paying, () => item.system.testAbility(spend, [], sent));
   // the points set for this roll are spent
@@ -938,7 +953,7 @@ function refresh(form) {
   }
   let bonus = Number(final.dataset.base);
   // the points of the ability itself go on the die, not off the Difficulty
-  for (const el of /** @type {NodeListOf<HTMLInputElement>} */ (form.querySelectorAll("[data-each]:not([name=spend])"))) bonus += int(el.value);
+  for (const el of /** @type {NodeListOf<HTMLInputElement>} */ (form.querySelectorAll("[data-each]:not([name=spend], [name=sanctum])"))) bonus += int(el.value);
   bonus -= pickedSum(form);
   for (const el of form.querySelectorAll("option:checked[data-adds], input:checked[data-adds]")) if (!el.closest("[data-die]")) bonus += Number(/** @type {HTMLElement} */ (el).dataset.adds);
   final.value = String(finalOf(Math.trunc(Number(base.value)), bonus));
@@ -960,7 +975,7 @@ for (const kind of ["input", "change"]) document.addEventListener(kind, (event) 
     return refreshOdds(form);
   }
   oneAbility(form, event.type === "change" ? from : undefined);
-  if (["spend", "maneuver", "puts", "putsBy", "putsLasts", "help", "aid", "boost", "boostPoints", "damageModifier", "effect"].includes(from.name)) return refreshOdds(form);
+  if (["spend", "sanctum", "maneuver", "puts", "putsBy", "putsLasts", "help", "aid", "boost", "boostPoints", "damageModifier", "effect"].includes(from.name)) return refreshOdds(form);
   flag?.remove();
   const damage = /** @type {HTMLInputElement|null} */ (form.querySelector("[name=damageModifier]"));
   // a best thing in life that sets the drawbacks of no ranks aside gives their damage back; a blow from hiding adds its own
@@ -1030,17 +1045,19 @@ const warnLuck = (/** @type {any} */ actor) => void ui.notifications?.warn(t("Ba
 export async function spendInvestigative(item, { menu, board: asked = boardAsked(), any, as = "" } = {}) {
   // a defeated hero spends only on pleading for their life
   const out = groupOf(item) !== "Social" && isPastLast(item.parent);
-  const board = asked || out || isCorruption(item);
-  if (!board && isRolling(item)) return;
+  const hall = hallFor(item);
   const pool = Number(item.system.pool ?? 0);
+  const all = pool + (hall?.n ?? 0);
+  // with no point but the sanctum's, whose place matters, the window asks
+  const board = asked || out || isCorruption(item) || (pool < 1 && all > 0);
+  if (!board && isRolling(item)) return;
   if (!board && pool < 1) return void ui.notifications?.warn(t("NoPoints", { name: item.name }), { console: false });
-  const all = waysOf(item);
-  const ways = all.filter((w) => !outOfLuck(item.parent, w.key));
+  const ways = waysOf(item).filter((w) => !outOfLuck(item.parent, w.key));
   if (!ways.length) return warnLuck(item.parent);
   const wanted = Math.max(0, ways.findIndex((w) => w.key === as));
-  const buys = pool > 0 && !isCorruption(item);
+  const buys = all > 0 && !isCorruption(item);
   const heals = (/** @type {import("../rules/ranks.mjs").Way|undefined} */ way) => {
-    const track = way && pool > 0 ? pointHeals(way.key) : null;
+    const track = way && all > 0 ? pointHeals(way.key) : null;
     return track ? (game.i18n?.format("SOTS-EXTRAS.Heal.Restore", { track: game.i18n.localize(`SOTS-EXTRAS.Heal.${track}`) }) ?? "") : "";
   };
   const got = await ask(
@@ -1051,15 +1068,16 @@ export async function spendInvestigative(item, { menu, board: asked = boardAsked
       saysOut(item.parent, out, "Pleads") +
       (buys ? waysField(item.parent, ways, wanted) : "") +
       pointsRow({ name: "spend", value: Math.min(1, pool), min: 0, max: pool, category: groupOf(item), color: itemColor(item) }) +
+      hallRow(item, hall, { start: pool > 0 ? 0 : 1, total: true }) +
       (buys ? buyFields(item, ways[wanted]) + toldField({ limit: "Spend" }) : "") +
-      (isCorruption(item) ? corruptionWays(Math.min(1, pool)) + (pool > 0 ? toldField({ limit: "Sorcery" }) : "") : ""),
+      (isCorruption(item) ? corruptionWays(Math.min(1, all)) + (all > 0 ? toldField({ limit: "Sorcery" }) : "") : ""),
     t("SpendOk"),
     // what else Corruption is spent on
     {
-      curse: isCorruption(item) && cursesOffered() && (pool > 0 || dying(item.parent)) ? t("Curse") : undefined,
-      glyph: isCorruption(item) && pool > 0 && glyphsOffered() ? t("Glyph") : undefined,
+      curse: isCorruption(item) && cursesOffered() && (all > 0 || dying(item.parent)) ? t("Curse") : undefined,
+      glyph: isCorruption(item) && all > 0 && glyphsOffered() ? t("Glyph") : undefined,
       heal: ways.map(heals).find(Boolean),
-      spell: isCorruption(item) && pool > 0 && spellsOffered() ? game.i18n?.localize("SOTS-EXTRAS.Spells.Button") : undefined,
+      spell: isCorruption(item) && all > 0 && spellsOffered() ? game.i18n?.localize("SOTS-EXTRAS.Spells.Button") : undefined,
     },
     {
       board,
@@ -1087,7 +1105,9 @@ export async function spendInvestigative(item, { menu, board: asked = boardAsked
   if (got.spell) return castSpell(item);
   const way = ways[int(got.as ?? wanted)] ?? ways[0];
   if (got.heal) return healWith(item, way.key);
-  const spend = Math.max(0, Math.min(pool, int(got.spend)));
+  const own = Math.max(0, Math.min(pool, int(got.spend)));
+  const fromHall = hallAsked(hall, got.sanctum);
+  const spend = own + fromHall;
   const bought = buys ? await buy(item, got, way) : null;
   const text = toldOf(got);
   const told = { text, page: text ? abilityPage(way.key) : "", ...(spend && bought?.asks ? { asks: true } : {}) };
@@ -1095,9 +1115,11 @@ export async function spendInvestigative(item, { menu, board: asked = boardAsked
   if ((bought || text) && !spend) await tell(item.parent, bought ? boughtHtml(bought.bought) : "", { ...bought, told });
   if (spend > 0) {
     rolling.add(item.uuid);
-    pendUndo(item.uuid, { ...bought, told, ...(bought || text || way.by ? { says: spentHtml(item, spend, way) } : {}), changes: [{ uuid: item.uuid, path: "system.pool", was: pool, now: pool - spend }, ...(bought?.changes ?? [])] });
+    const shared = await hallPays(item.parent, hall, fromHall);
+    const says = bought || text || way.by || fromHall ? { says: spentHtml(item, spend, way, hall && fromHall ? { n: fromHall, name: hall.name } : null) } : {};
+    pendUndo(item.uuid, { ...bought, told, ...says, changes: [...(own ? [{ uuid: item.uuid, path: "system.pool", was: pool, now: pool - own }] : []), ...shared, ...(bought?.changes ?? [])] });
     try {
-      await item.system.spendAbility(spend);
+      await lending(item, fromHall, () => item.system.spendAbility(spend));
     } finally {
       rolling.delete(item.uuid);
       pendUndo(item.uuid, null);

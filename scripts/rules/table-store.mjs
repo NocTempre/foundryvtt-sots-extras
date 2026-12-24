@@ -88,6 +88,7 @@ const PALETTE = [
   ["advance", "#656eef", ""],
   ["spirit", "#c0c8d5", "ghost"],
   ["temporary", "#9cc49c", "hourglass"],
+  ["sanctum", "#5d6b78", "house"],
   ["foe", "#721449", ""],
   ["hero", "#6d8139", ""],
   ["turn", "#ffd23f", ""],

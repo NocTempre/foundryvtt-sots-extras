@@ -6,6 +6,7 @@
 import { extra } from "../sheet/board-parts.mjs";
 import { paidWith } from "../sheet/life-math.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
+import { lending } from "../sheet/writes.mjs";
 import { drawStack, stackHtml } from "../sheet/stack.mjs";
 import { rulesValues } from "./rules.mjs";
 import { wealthLeft } from "./spending.mjs";
@@ -55,24 +56,13 @@ export function payersOf(item, put, asked, { pool, least = 0 }) {
 export const spendWealth = (item, n) => (n ? item.parent.update({ [`flags.${MODULE_ID}.sheet.wealth`]: wealthLeft(item.parent) - n }) : null);
 
 /**
- * Rolls a test Wealth pays for in part. The system takes every point of a test
- * from the ability, so what Wealth pays for passes through it; a test that
- * fails to roll leaves the ability and the Wealth as they were.
+ * Rolls a test Wealth or a sanctum pays for in part.
  * @param {any} item
  * @param {{spend: number, own: number, wealth: number}} paying
  * @param {() => Promise<unknown>} test the system's own
  */
 export async function testPaid(item, { spend, own, wealth }, test) {
-  if (!wealth) return void (await test());
-  const lent = spend - own;
-  await item.update({ "system.pool": Number(item.system.pool) + lent });
-  try {
-    await test();
-  } catch (error) {
-    // the system has put back what it took: only what passed through is left to take out
-    await item.update({ "system.pool": Number(item.system.pool) - lent });
-    throw error;
-  }
+  await lending(item, spend - own, test);
   await spendWealth(item, wealth);
 }
 

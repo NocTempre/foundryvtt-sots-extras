@@ -12,6 +12,7 @@ import { isCorruption } from "./corruption.mjs";
 import { ask, pay, spent, stack, wordsField } from "./curses.mjs";
 import { optionOn } from "./options.mjs";
 import { rulesValues } from "./rules.mjs";
+import { hallFor, hallNote, poolWith } from "./sanctum.mjs";
 import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
 import { postCard } from "../chat.mjs";
@@ -28,13 +29,13 @@ const resisted = () => typeof rulesValues().attackSpendBonus === "number" && (ty
  * @param {any} item the hero's Corruption
  */
 export async function castSpell(item) {
-  const pool = int(item?.system.pool);
+  const pool = poolWith(item);
   if (!isCorruption(item) || pool < 1) return;
   const actor = item.parent;
   const sorcery = resisted() ? actor.items.find((/** @type {any} */ i) => i.type === "generalAbility" && abilityKey(i, MODULE_ID) === "sorcery") : null;
   const got = await ask(
     t("Title", { name: actor.name }),
-    `${wordsField(t("Does"), "effect")}${wordsField(t("Takes"), "takes")}${stack(1, pool)}${sorcery ? `<label class="checkbox"><input type="checkbox" name="against" value="1" ${game.user?.targets.size ? "checked" : ""}> ${esc(t("Against"))}</label><div class="sots-spell-partial">${wordsField(t("Partial"), "partial")}</div>` : ""}`,
+    `${wordsField(t("Does"), "effect")}${wordsField(t("Takes"), "takes")}${stack(1, pool)}${hallNote(item)}${sorcery ? `<label class="checkbox"><input type="checkbox" name="against" value="1" ${game.user?.targets.size ? "checked" : ""}> ${esc(t("Against"))}</label><div class="sots-spell-partial">${wordsField(t("Partial"), "partial")}</div>` : ""}`,
     t("Cast"),
     (form) => {
       const partial = /** @type {HTMLElement|null} */ (form.querySelector(".sots-spell-partial"));
@@ -46,8 +47,10 @@ export async function castSpell(item) {
   const [effect, takes, partial, points] = [said("effect") || t("Unsaid"), said("takes"), said("partial"), spent(pool, got.points)];
   if (sorcery && got.against) {
     const maneuver = partial ? t("Both", { effect, partial }) : effect;
+    // the test takes its points from one of the two: the hero's own where there are enough
+    const hall = points > int(item.system.pool) ? hallFor(item) : null;
     // nothing is paid until the test is rolled
-    if (!(await rollTest(sorcery, { board: true, spell: { maneuver, point: `${item.id}:${points}` } }))) return;
+    if (!(await rollTest(sorcery, { board: true, spell: { maneuver, point: hall ? `${hall.entry}:${Math.min(points, hall.n)}` : `${item.id}:${points}` } }))) return;
     if (!takes) return;
   } else await pay(item, points);
   await postCard(actor, `<p><b>${esc(t("Says", { name: actor.name, n: points }))}</b></p><p>${esc(effect)}</p>${takes ? `<p><b>${esc(t("Takes"))}:</b> ${esc(takes)}</p>` : ""}`, { kind: "corruption" });

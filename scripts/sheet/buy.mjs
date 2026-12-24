@@ -247,9 +247,10 @@ const titled = (/** @type {Ready} */ { name, n, how }) => (n === null ? name : `
  * @param {any} item
  * @param {number} n
  * @param {Way} [way] what they are spent as, where an item lets them be another's
+ * @param {{n: number, name: string}|null} [hall] how many of them are the sanctum's
  */
-export const spentHtml = (item, n, way) =>
-  `<p>${t(`${n === 1 ? "SpentOne" : "Spent"}${way?.by ? "As" : ""}`, { who: `<b>${esc(item.parent?.name)}</b>`, n, ability: `<b>${esc(item.name)}</b>`, ...(way?.by ? { as: `<b>${esc(nameOf(item.parent, way.key))}</b>`, item: esc(way.by) } : {}) })}</p>`;
+export const spentHtml = (item, n, way, hall = null) =>
+  `<p>${t(`${n === 1 ? "SpentOne" : "Spent"}${way?.by ? "As" : ""}`, { who: `<b>${esc(item.parent?.name)}</b>`, n, ability: `<b>${esc(item.name)}</b>`, ...(way?.by ? { as: `<b>${esc(nameOf(item.parent, way.key))}</b>`, item: esc(way.by) } : {}) })}${hall ? ` ${esc(game.i18n?.format("SOTS-EXTRAS.Sanctum.From", hall))}` : ""}</p>`;
 
 /**
  * What was bought, as a line of the card.

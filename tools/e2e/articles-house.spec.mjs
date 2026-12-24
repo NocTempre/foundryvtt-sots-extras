@@ -11,11 +11,11 @@ import { clearSite } from "./site.mjs";
 
 const COPY = "By hand";
 const SITE = "web-pelgrane";
-/** One on starting ranks, one with Professions and abilities, one on dice. */
-const HOUSE = ["article27", "article31", "article32"];
+/** One on starting ranks, one on a sanctum, one with Professions and abilities, one on dice. */
+const HOUSE = ["article27", "article30", "article31", "article32"];
 const PICKED = [...HOUSE, "article40"];
-/** The rules values the three name between them. */
-const NUMBERS = ["buildAllies", "buildEnemies", "foeMook", "foeNamed", "foeBoss", "foeLegend", "heroDice", "heroDiceMore"];
+/** The rules values the four name between them. */
+const NUMBERS = ["buildAllies", "buildEnemies", "foeMook", "foeNamed", "foeBoss", "foeLegend", "heroDice", "heroDiceMore", "sanctumAdventure", "sanctumLife", "sanctumWealth", "sanctumGeneral", "sanctumGeneralMost", "sanctumRank", "sanctumRankMost", "sanctumRaise"];
 const BROUGHT = { profession: 12, houseAbility: 2, houseTalent: 2 };
 
 test("articles of house rules bring numbers, Professions, abilities, Talents and their text", async ({ gm }, info) => {

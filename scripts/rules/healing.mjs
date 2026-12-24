@@ -20,6 +20,8 @@ import { paletteColor } from "./table-store.mjs";
 import { groupOf } from "../sheet/ability-groups.mjs";
 import { healWorking } from "./heal-math.mjs";
 import { isSuffocating } from "./hazards.mjs";
+import { hallChange, hallNote, isHallChange, payWith, poolWith } from "./sanctum.mjs";
+import { partyActor } from "../party.mjs";
 import { change, tell } from "./undo.mjs";
 import { nowOf } from "./effects.mjs";
 import { onRelay, relay } from "../relay.mjs";
@@ -127,7 +129,7 @@ async function bolster(item, patients, { pool, skill, cost, work }) {
     const n = Math.min(typed, Math.max(0, now.max - now.value));
     // points that would restore nothing stay unspent
     if (n <= 0) continue;
-    const spent = [...(await change(item, { "system.pool": int(item.system.pool) - r.points })), ...once];
+    const spent = [...(await payWith(item, r.points)), ...once];
     once = [];
     const working = typed === r.sum.n ? r.says : `${r.says}. ${t("Typed", { n: typed })}`;
     if (r.patient.isOwner) await restore(healer, r.patient, "morale", n, { spent, working });
@@ -144,8 +146,8 @@ export async function healWith(item, as = "") {
   const byPoint = item?.type === "investigativeAbility" ? pointHeals(as || waysOf(item)[0].key) : null;
   const track = byPoint ?? healsTrack(item);
   const healer = item?.parent;
-  const pool = int(item?.system?.pool);
   if (!track || !healer) return;
+  const pool = poolWith(item);
   if (pool < 1) {
     ui.notifications?.info(t("Empty", { name: item.name }));
     return;
@@ -184,7 +186,7 @@ export async function healWith(item, as = "") {
     window: { title: t("Title", { name: item.name }) },
     classes: ["sots-extras", "sots-roll-dialog", "sots-board"],
     content: `${boardHead({ name: item.name, who: healer.name, category: groupOf(item) })}<div class="form-group"><label>${esc(t("Patient"))}</label><select name="patient">${patients.map((p) => `<option value="${esc(p.uuid)}">${esc(p.name)}</option>`).join("")}</select></div>
-${pointsRow({ name: "points", value: 1, min: 1, max: pool, category: groupOf(item) })}${skill ? `<div class="form-group"><label>${esc(t("Full", { name: skill.name, n: cost }))}</label><input type="checkbox" name="full"></div>` : ""}
+${pointsRow({ name: "points", value: 1, min: 1, max: pool, category: groupOf(item) })}${hallNote(item)}${skill ? `<div class="form-group"><label>${esc(t("Full", { name: skill.name, n: cost }))}</label><input type="checkbox" name="full"></div>` : ""}
 ${stackField({ name: "amount", label: t("Amount", { track: t(track) }), value: 0, color: paletteColor(track) })}<p class="hint sots-heal-works"></p>${choking ? `<p class="hint">${esc(t("NoAir", { name: healer.name }))}</p>` : ""}`,
     render: (/** @type {any} */ _e, /** @type {any} */ dialog) => {
       const form = /** @type {HTMLFormElement} */ (dialog.element.querySelector("form"));
@@ -216,7 +218,7 @@ ${stackField({ name: "amount", label: t("Amount", { track: t(track) }), value: 0
     ui.notifications?.info(t("Nothing", { name: patient.name }));
     return;
   }
-  const spent = await change(item, { "system.pool": pool - points });
+  const spent = await payWith(item, points);
   if (full) {
     const was = int(skill.system.pool);
     await skill.system.spendAbility(cost);
@@ -236,7 +238,8 @@ export function registerHealing() {
     const track = data?.track === "morale" ? "morale" : "health";
     if (!user || !healer || !patient || !healer.testUserPermission(user, "OWNER")) return;
     // an Undo gives back only what the healer's own abilities paid
+    const shared = [data?.spent].flat().filter(isHallChange).map((c) => hallChange(partyActor(), { entry: String(c.row), n: int(c.was) }, int(c.was) - int(c.now)));
     const paid = [data?.spent].flat().filter((c) => c?.path === "system.pool" && healer.items.some((/** @type {any} */ i) => i.uuid === c.uuid)).map((c) => ({ uuid: String(c.uuid), path: "system.pool", was: int(c.was), now: int(c.now) }));
-    return restore(healer, patient, track, Math.max(0, int(data?.n)), { spent: paid, working: String(data?.working ?? "") });
+    return restore(healer, patient, track, Math.max(0, int(data?.n)), { spent: [...paid, ...shared], working: String(data?.working ?? "") });
   });
 }

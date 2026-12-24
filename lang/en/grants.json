@@ -63,7 +63,8 @@
         "renew": "Gear, names and best things ready again",
         "ends": "End",
         "aside": "Allegiances set aside",
-        "back": "Allegiances back in reach"
+        "back": "Allegiances back in reach",
+        "sanctum": "Sanctum points"
       },
       "Of": {
         "refill": "What is refilled",
@@ -81,7 +82,8 @@
           "general": "General abilities",
           "tracks": "Health, Morale",
           "lasting": "Lasting penalties",
-          "investigative": "Investigative abilities, Allies, Enemies"
+          "investigative": "Investigative abilities, Allies, Enemies",
+          "sanctum": "The sanctum's points"
         },
         "ends": {
           "temporary": "Abilities for one adventure",
@@ -98,7 +100,9 @@
         "each": "The points go on each hero's sheet.",
         "tokens": "For each hero.",
         "aside": "Allies, Enemies, Favors and Grudges are out of reach and keep their points. Each hero places as many ranks among the factions there.",
-        "back": "Whatever was set aside at home can be used again."
+        "back": "Whatever was set aside at home can be used again.",
+        "sanctum": "{n} for the adventure",
+        "sanctumLife": "{n} for {name}: {life}"
       },
       "InAll": "Wealth in all: {n}.",
       "OfWealth": "of {n} Wealth",

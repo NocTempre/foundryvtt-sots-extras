@@ -1495,7 +1495,7 @@
   flex-basis: 100%;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.375rem;
+  gap: var(--sots-extras-space-6);
 }
 
 .sots-extras .sots-card-turned [data-hurts="health"] {
@@ -2587,13 +2587,13 @@
 .sots-extras.sots-clue .sots-clue-costs {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0.5rem;
+  gap: var(--sots-extras-space-8);
 }
 
 .sots-extras.sots-clue .sots-clue-costs label {
   display: flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: var(--sots-extras-space-6);
 }
 
 .sots-extras.sots-clue .sots-clue-marks {

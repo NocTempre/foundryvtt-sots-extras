@@ -1,8 +1,7 @@
 # The Style window
 
-The GM sets the look of everything the module shows in one place: colours and
-icons, paper and words, pictures, shapes, spacing, and the fonts each kind of
-window starts in. GUMSHOE's own sheets follow it too.
+The GM sets the look of everything the module shows in one place, and of
+GUMSHOE's own sheets with it.
 
 ## Change the look
 
@@ -14,10 +13,7 @@ window starts in. GUMSHOE's own sheets follow it too.
    ![](shots/style-window.png)
 5. Press **Save for everyone**.
 
-The preview on the right shows each change at once. Nobody else sees it until
-you press **Save for everyone**, and closing the window without that drops it.
-The window warns you when a colour comes too close to another that means
-something else, or when words become hard to read; it never stops you.
-
-An arrow beside a changed value puts the original back, and **Restore the
-original look** does it for all of them but your pictures.
+The preview shows each change at once; closing the window without saving drops
+it. A warning about colours too alike or words hard to read never stops you.
+The arrow beside a value puts the original back, and **Restore the original
+look** does it for all but your pictures.

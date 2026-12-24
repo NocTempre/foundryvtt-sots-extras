@@ -101,7 +101,7 @@ export function fieldsOf(actor, check, lines) {
  * @returns {Promise<unknown>|null} null for a box that is not one of these
  */
 export function writeField(actor, name, typed, on) {
-  const [what, id = ""] = name.split(".");
+  const [what, id = ""] = name.split(".", 2);
   const value = typed.trim();
   const item = actor.items.get(id);
   const flag = (/** @type {Record<string, unknown>} */ data) => actor.setFlag(MODULE_ID, "sheet", data);
@@ -117,7 +117,7 @@ export function writeField(actor, name, typed, on) {
     case "best": return inTurn(actor, () => {
       const now = sheetOf(actor).best;
       const has = read("best", now).some((e) => e.id === id);
-      if (!has && !value) return;
+      if (!has && !value) return undefined;
       return flag({ best: !has ? add("best", now, foundry.utils.randomID(), { text: value }) : value ? update("best", now, id, { text: value }) : remove("best", now, id) });
     });
     case "gear":
@@ -150,11 +150,17 @@ export function resetOf(actor, check) {
       gone = actor.items.filter(isOrigin);
       break;
     }
-    case "character": flags({ adjectives: "", best: [] }); break;
-    case "investigative": none(abilities("investigativeAbility")); flags({ languages: [], tier: "" }); break;
-    case "allegiances": flags({ allegiances: [] }); break;
-    case "general": none(abilities("generalAbility")); break;
-    case "tracks": none(actor.items.filter(isTrack)); break;
+    case "character": flags({ adjectives: "", best: [] });
+      break;
+    case "investigative": none(abilities("investigativeAbility"));
+      flags({ languages: [], tier: "" });
+      break;
+    case "allegiances": flags({ allegiances: [] });
+      break;
+    case "general": none(abilities("generalAbility"));
+      break;
+    case "tracks": none(actor.items.filter(isTrack));
+      break;
     case "thresholds":
       // back to what the ranks bring
       for (const { key, threshold } of TRACKS) {
@@ -169,9 +175,12 @@ export function resetOf(actor, check) {
       flags({ learned: "", spheres: [] });
       break;
     }
-    case "gear": gone = actor.items.filter(isGear); break;
-    case "grit": all.push({ doc: actor, update: { "system.stats.grit": 0 } }); break;
-    case "start": flags({ wealth: 0, lifestyleLevel: 0 }); break;
+    case "gear": gone = actor.items.filter(isGear);
+      break;
+    case "grit": all.push({ doc: actor, update: { "system.stats.grit": 0 } });
+      break;
+    case "start": flags({ wealth: 0, lifestyleLevel: 0 });
+      break;
     default:
   }
   // a value never set is as good as blank
@@ -180,7 +189,7 @@ export function resetOf(actor, check) {
     const now = foundry.utils.getProperty(doc.toObject(), path);
     return !(blank(now) && blank(to)) && !foundry.utils.equals(now, to);
   };
-  return { gone, updates: all.map(({ doc, update }) => ({ doc, update: Object.fromEntries(Object.entries(update).filter(([path, to]) => differs(doc, path, to))) })).filter((u) => Object.keys(u.update).length) };
+  return { gone, updates: all.map(({ doc, update: changes }) => ({ doc, update: Object.fromEntries(Object.entries(changes).filter(([path, to]) => differs(doc, path, to))) })).filter((u) => Object.keys(u.update).length) };
 }
 
 /**
@@ -194,7 +203,7 @@ export async function resetStep(actor, check, says) {
   const ended = gone.map((/** @type {any} */ i) => ({ on: String(actor.uuid), type: /** @type {const} */ ("Item"), data: i.toObject() }));
   const changes = await inTurn(actor, async () => {
     const done = [];
-    for (const { doc, update } of updates) done.push(...(await change(doc, update)));
+    for (const u of updates) done.push(...(await change(u.doc, u.update)));
     if (gone.length) await actor.deleteEmbeddedDocuments("Item", gone.map((/** @type {any} */ i) => i.id));
     return done;
   });

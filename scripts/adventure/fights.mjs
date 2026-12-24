@@ -35,7 +35,7 @@ export async function writeFights(book, journal, typed, skip, keeper) {
   for (const { n, fights = [] } of typed) {
     const scene = scenes.get(n);
     if (!scene || !fights.length || skip.has(`scene:${n}`)) continue;
-    const made = new Set(/** @type {string[]} */ (scene.getFlag(MODULE_ID, "fights") ?? []));
+    const made = new Set(/** @type {string[]} */ scene.getFlag(MODULE_ID, "fights"));
     for (const fight of fights) {
       const id = `${book}.fight.${fight.key}`;
       if (made.has(id)) {

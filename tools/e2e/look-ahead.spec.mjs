@@ -9,15 +9,24 @@ import { clearMade, makeAdventure } from "./made.mjs";
 const NAME = "sots-extras look ahead";
 
 test("looking ahead at a scene shows the players nothing of it, and their own scene goes on", async ({ gm, player }) => {
-  const was = await gm.evaluate(() => { const g = /** @type {any} */ (game); return { stage: g.settings.get("sots-extras", "stage"), kept: g.settings.get("sots-extras", "dashboard"), active: g.scenes.active?.id }; });
+  const was = await gm.evaluate(() => {
+    const g = /** @type {any} */ (game);
+    return { stage: g.settings.get("sots-extras", "stage"), kept: g.settings.get("sots-extras", "dashboard"), active: g.scenes.active?.id };
+  });
   /** What the player's own client holds of the stage. */
   const reads = () => player.evaluate(() => {
     const s = /** @type {any} */ (game).settings.get("sots-extras", "stage");
     return { n: s.n, trail: s.trail.map((/** @type {any} */ x) => x.n), picture: s.picture?.src ?? null, speaker: s.speaker?.name ?? null, known: s.leads.known.length };
   });
-  const viewed = () => gm.evaluate(() => { const c = /** @type {any} */ (globalThis).canvas; return c.ready && !c.loading ? { scene: c.scene?.id, prep: Boolean(document.querySelector(".sots-dashboard .is-prep")) } : null; });
+  const viewed = () => gm.evaluate(() => {
+    const c = /** @type {any} */ (globalThis).canvas;
+    return c.ready && !c.loading ? { scene: c.scene?.id, prep: Boolean(document.querySelector(".sots-dashboard .is-prep")) } : null;
+  });
   const clue = (/** @type {string} */ key) => ({ key, text: `Made-up answer ${key}`, abilities: [] });
-  const middle = (/** @type {string} */ mode) => gm.evaluate(async (m) => { const g = /** @type {any} */ (game); await g.settings.set("sots-extras", "stage", { ...g.settings.get("sots-extras", "stage"), mode: m }); }, mode);
+  const middle = (/** @type {string} */ mode) => gm.evaluate(async (m) => {
+    const g = /** @type {any} */ (game);
+    await g.settings.set("sots-extras", "stage", { ...g.settings.get("sots-extras", "stage"), mode: m });
+  }, mode);
   /** @type {string} */
   let who = "";
   try {
@@ -58,7 +67,9 @@ test("looking ahead at a scene shows the players nothing of it, and their own sc
     await middle("map");
     await expect(player.locator('.sots-dashboard img[src*="house.svg"]').first()).toBeAttached();
     expect(await player.locator('.sots-dashboard img[src*="ruins.svg"]').count()).toBe(0);
-    await player.evaluate(() => { for (const w of /** @type {any} */ (foundry).applications.instances.values()) if (w.id.startsWith("UserConfig") || w.constructor.name === "UserConfig") void w.close(); });
+    await player.evaluate(() => {
+      for (const w of /** @type {any} */ (foundry).applications.instances.values()) if (w.id.startsWith("UserConfig") || w.constructor.name === "UserConfig") void w.close();
+    });
     await player.waitForTimeout(800);
     await player.screenshot({ path: "aia-tmp/shots/look-ahead-player.png" });
     await gm.screenshot({ path: "aia-tmp/shots/look-ahead-gm.png" });
@@ -70,8 +81,16 @@ test("looking ahead at a scene shows the players nothing of it, and their own sc
     await middle("stage");
     await expect(face).toBeEnabled();
   } finally {
-    await gm.evaluate(async ([w, id]) => { const g = /** @type {any} */ (game); await g.scenes.get(w.active)?.activate(); await g.actors.get(id)?.delete(); }, /** @type {const} */ ([was, who]));
+    await gm.evaluate(async ([w, id]) => {
+      const g = /** @type {any} */ (game);
+      await g.scenes.get(w.active)?.activate();
+      await g.actors.get(id)?.delete();
+    }, /** @type {const} */ ([was, who]));
     await clearMade(gm, NAME);
-    await gm.evaluate(async (w) => { const g = /** @type {any} */ (game); await g.settings.set("sots-extras", "stage", w.stage); await g.settings.set("sots-extras", "dashboard", w.kept); }, was);
+    await gm.evaluate(async (w) => {
+      const g = /** @type {any} */ (game);
+      await g.settings.set("sots-extras", "stage", w.stage);
+      await g.settings.set("sots-extras", "dashboard", w.kept);
+    }, was);
   }
 });

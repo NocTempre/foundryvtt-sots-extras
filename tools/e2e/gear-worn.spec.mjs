@@ -30,7 +30,10 @@ test("gear that is worn counts, and gear taken off does not", { tag: ["@core.37.
   const roll = player.locator(".sots-roll-dialog");
   const test1 = async (/** @type {string} */ name) => {
     await expect(roll).toHaveCount(0);
-    await player.evaluate(async ([id, n]) => { const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href); void rollTest(/** @type {any} */ (game).actors.get(id).items.getName(n), { board: true }); }, [ids.actors.hero, name]);
+    await player.evaluate(async ([id, n]) => {
+      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      void rollTest(/** @type {any} */ (game).actors.get(id).items.getName(n), { board: true });
+    }, [ids.actors.hero, name]);
     await expect(roll).toBeVisible();
   };
   try {
@@ -80,7 +83,9 @@ test("gear that is worn counts, and gear taken off does not", { tag: ["@core.37.
     await expect(hit).toContainText("Armor 4");
 
     // Sorcery: the almanac's points, and the button with a Maneuver
-    await player.evaluate((uuid) => { for (const t of /** @type {any} */ (globalThis).canvas.tokens.placeables) t.setTarget(t.document.uuid === uuid, { releaseOthers: false }); }, ids.tokens.foe);
+    await player.evaluate((uuid) => {
+      for (const t of /** @type {any} */ (globalThis).canvas.tokens.placeables) t.setTarget(t.document.uuid === uuid, { releaseOthers: false });
+    }, ids.tokens.foe);
     await test1("Sorcery");
     await (await bring(roll, "point")).selectOption({ label: "Damp almanac ×2 (+6)" });
     await (await bring(roll, "maneuver")).fill("falls asleep");

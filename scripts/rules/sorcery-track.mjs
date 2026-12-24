@@ -36,10 +36,16 @@ export function pickedTracks(item) {
  * @param {import("../sheet/lists.mjs").Sphere} sphere
  * @returns {Track[]}
  */
-export const affects = (sphere) => { const on = marked([sphere]); return on.length ? on : ["health", "morale"]; };
+export const affects = (sphere) => {
+  const on = marked([sphere]);
+  return on.length ? on : ["health", "morale"];
+};
 
 /** Whether an ability gives its hero Sorcery: Corruption, or one the GM marks as opening it. */
-export const opensSorcery = (/** @type {any} */ item) => { const role = roleOf(item, MODULE_ID); return role.corruption || role.opens; };
+export const opensSorcery = (/** @type {any} */ item) => {
+  const role = roleOf(item, MODULE_ID);
+  return role.corruption || role.opens;
+};
 
 /** Whether a hero has bought the free choice for this scene. */
 export const freeNow = (/** @type {any} */ actor) => nowOf(actor).freeTrack === true;

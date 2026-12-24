@@ -53,7 +53,7 @@ import { fillStandIns, missingBooks, writeStandIns } from "./stand-in.mjs";
 import { stampBook, takeOut, workedOn } from "./take-out.mjs";
 import { getTable, storedTables, TABLES } from "../rules/table-store.mjs";
 import { columnsOf } from "../rules/table-schema.mjs";
-import { esc, words } from "../text.mjs";
+import { esc, words, textOf } from "../text.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -134,7 +134,7 @@ export async function writeNpc(reg, key, entry, values, art, keeper) {
   await keeper.keep([{ doc: actor, fresh, fields: fieldsOf({
     name,
     // the prose that brings them in, for the GM: plain text, as the sheet's notes box shows and takes it
-    "system.notes": String(values.biography ?? "").replace(/\s*\n\s*/g, " "),
+    "system.notes": String(values.biography ?? "").replaceAll(/\s*\n\s*/gu, " "),
     ...(figure && !String(actor?.img ?? "").includes("/portraits/") ? { img: figure.path } : {}),
     "prototypeToken.actorLink": true,
     [`flags.${MODULE_ID}.npc.scene`]: Number(entry.scene),
@@ -154,7 +154,7 @@ export async function writeNpc(reg, key, entry, values, art, keeper) {
 function keepReadAloud(reg, key, entry, values, lines) {
   if (!values.text) return { name: key, misses: ["text"] };
   const speaker = entry.speaker ? game.actors?.find((/** @type {any} */ a) => a.getFlag(MODULE_ID, "import")?.id === `${reg.book.id}.${entry.speaker}`) : null;
-  lines.push({ scene: Number(entry.scene), key, text: String(values.text).replace(/\s*\n\s*/g, " "), speaker: String(speaker?.uuid ?? "") });
+  lines.push({ scene: Number(entry.scene), key, text: String(values.text).replaceAll(/\s*\n\s*/gu, " "), speaker: String(speaker?.uuid ?? "") });
   return { name: t("ReadAloud", { name: speaker?.name ?? key }), misses: [] };
 }
 
@@ -268,7 +268,7 @@ async function writeSpecials(reg, key, entry, pdf, cache, keeper) {
     const system = { cost: s.cost, note: s.note, asks: s.asks, orCost: s.orCost, does: s.does, ...(s.uses ? { uses: s.uses } : {}), ref: String(told.get(keyOf(s.name)) ?? "") };
     const old = definitionOf("special", s.name, reg.book.id);
     // an older version kept what it does in other fields: what the GM changed there goes on the list, and is kept
-    if (old && !old.system.does && (!asImported(old.system, s.does) || LEGACY.some((key) => changedSince(old, key)))) await old.update({ "system.does": doesBefore(old.system) });
+    if (old && !old.system.does && (!asImported(old.system, s.does) || LEGACY.some((id) => changedSince(old, id)))) await old.update({ "system.does": doesBefore(old.system) });
     // one a foe's own block made first has no page yet, nor what the list says of it
     entries.push({ doc: old ?? (await definitionFor("special", s.name, system, reg.book.id, reg.book.label)), made: !old, fresh: Boolean(old && !old.system.ref), fields: itemFields(s.name, system) });
   }
@@ -481,9 +481,9 @@ const allegiancePackName = (reg) => `sots-${reg.book.id}-allegiances`;
  * @param {Source} reg
  * @returns {Promise<any>} the book's Allegiances compendium, made the first time
  */
-async function allegiancePack(reg) {
+function allegiancePack(reg) {
   const found = game.packs?.get(`world.${allegiancePackName(reg)}`);
-  if (found) return found;
+  if (found) return Promise.resolve(found);
   const { CompendiumCollection } = /** @type {any} */ (foundry).documents.collections;
   return CompendiumCollection.createCompendium({ type: "JournalEntry", label: t("AllegiancesPack", { book: reg.book.label }), name: allegiancePackName(reg) });
 }
@@ -672,10 +672,10 @@ async function readEquipment(entry, pdf, cache) {
   const out = [];
   const typeOf = CATEGORIES[String(entry.category)]?.fields ?? {};
   for (const s of await readSections(entry, pdf, cache)) {
-    const read = valuesOf(s.row, await readerOf(s.row, pdf, cache));
+    const found = valuesOf(s.row, await readerOf(s.row, pdf, cache));
     // a field of words keeps a number as one types it there
-    const fields = Object.fromEntries(Object.entries(read.fields).map(([k, v]) => [k, typeOf[k]?.type === "string" ? String(v) : v]));
-    out.push({ ...s, ...read, fields });
+    const fields = Object.fromEntries(Object.entries(found.fields).map(([k, v]) => [k, typeOf[k]?.type === "string" ? String(v) : v]));
+    out.push({ ...s, ...found, fields });
   }
   return out;
 }
@@ -713,7 +713,7 @@ async function writeEquipment(reg, key, entry, pdf, cache, keeper) {
 async function writeAbility(reg, key, entry, values, keeper) {
   const misses = missesOf(entry, values);
   if (!values.name) return { name: key, misses };
-  const system = { categoryId: String(entry.group), rating: 0, pool: 0, min: 0, max: CIRCLES.investigative, notes: `<p>${esc(String(values.text ?? "").replace(/\s*\n\s*/g, " "))}</p>` };
+  const system = { categoryId: String(entry.group), rating: 0, pool: 0, min: 0, max: CIRCLES.investigative, notes: `<p>${esc(String(values.text ?? "").replaceAll(/\s*\n\s*/gu, " "))}</p>` };
   return { ...(await putItems(reg, "abilities", t("OwnAbilities"), [{ name: String(values.name).trim(), type: "investigativeAbility", page: entry.page, system, role: roleFrom({ opens: true, lives: true }) }], keeper)), misses };
 }
 
@@ -776,9 +776,9 @@ async function readChapter(reg, entry, pdf, cache) {
     const places = chapters.map((c, i) => ({ ...c, key: `ch.${c.page}.${chapters.slice(0, i).filter((x) => x.page === c.page).length}`, group: { key: "", name: "" }, pins: [] }));
     return { title, places, hooks: [], people: [], misses: places.length ? [] : ["flow"] };
   }
-  const { people, ...read } = placesOf(blocks, entry.rows, title, entry.people);
+  const { people, ...found } = placesOf(blocks, entry.rows, title, entry.people);
   const met = people.map(({ row, of, text }) => ({ key: row.key, of, text, name: String(runOp(row.name, cache.get(row.page) ?? [], undefined, text) ?? "") }));
-  return { title, ...read, people: met.filter((x) => x.name), misses: [...read.misses, ...met.filter((x) => !x.name).map((x) => x.key)] };
+  return { title, ...found, people: met.filter((x) => x.name), misses: [...found.misses, ...met.filter((x) => !x.name).map((x) => x.key)] };
 }
 
 /** @typedef {Awaited<ReturnType<typeof readChapter>>} Chapter */
@@ -812,7 +812,7 @@ async function writePeople(reg, people, keeper) {
 function secretOf(key, people, hooks) {
   const list = (/** @type {string} */ label, /** @type {{uuid: string, name: string}[]} */ links) => (links.length ? `<h3>${esc(t(label))}</h3><ul>${links.map((l) => `<li>@UUID[${l.uuid}]{${esc(l.name)}}</li>`).join("")}</ul>` : "");
   const html = list("PeopleHere", people) + list("HooksHere", hooks);
-  return html && `<section class="secret" id="secret-${key.replace(/\W/g, "-")}">${html}</section>`;
+  return html && `<section class="secret" id="secret-${key.replace(/\W/gu, "-")}">${html}</section>`;
 }
 
 /**
@@ -876,7 +876,7 @@ async function writeChapter(reg, key, entry, pdf, cache, keeper) {
   /** @type {{page: number, data: any}[]} */
   const wanted = places.map((p) => {
     const people = chapter.people.filter((x) => x.of === p.key).map((x) => ({ uuid: String(actors.get(x.key).uuid), name: x.name }));
-    const own = clues.filter((c) => c.of === p.key).map((c) => ({ uuid: `Compendium.${pack.collection}.Item.${c.id}`, name: c.text.length > 80 ? `${c.text.slice(0, 80).replace(/\s+\S*$/, "")}\u2026` : c.text }));
+    const own = clues.filter((c) => c.of === p.key).map((c) => ({ uuid: `Compendium.${pack.collection}.Item.${c.id}`, name: c.text.length > 80 ? `${c.text.slice(0, 80).replace(/\s+\S*$/u, "")}\u2026` : c.text }));
     return { page: p.page, data: { name: p.name, type: "text", text: { content: p.html + secretOf(p.key, people, own) }, ...(groups.length ? { category: p.group.key } : {}), flags: { [MODULE_ID]: { page: p.key } } } };
   });
   for (const { page, spread, ...box } of entry.pictures ?? []) {
@@ -889,7 +889,7 @@ async function writeChapter(reg, key, entry, pdf, cache, keeper) {
     const data = { name: t("PictureOn", { page: String(page - (reg.book.folio ?? 0)) }), type: "image", src, flags: { [MODULE_ID]: { page: `picture.${page}` } } };
     // a picture follows the text it was printed in
     const at = wanted.findIndex((w) => w.page > page);
-    wanted.splice(at < 0 ? wanted.length : at, 0, { page, data });
+    wanted.splice(at === -1 ? wanted.length : at, 0, { page, data });
   }
   wanted.forEach((w, i) => (w.data.sort = (i + 1) * 1000));
   const journal = await writeJournal(reg, key, name, wanted.map((w) => w.data), "page", keeper, { groups });
@@ -1023,7 +1023,6 @@ export const SHEET_ABILITIES = [
   ...ABILITIES.filter((a) => a.kind !== "track").map(({ key, name, kind, group }) => ({ key, name, ...(kind === "investigative" ? { group } : {}) })),
 ];
 
-
 /**
  * The adventure's scenes as the GM dashboard reads them: each with its clues,
  * where it leads and the journal page it is told on. An Ally clue names its
@@ -1114,10 +1113,10 @@ async function readTables(/** @type {Entry} */ entry, /** @type {any} */ pdf, /*
  * @param {Map<number, import("./register.mjs").Run[]>} cache
  */
 async function writeAway(reg, entry, pdf, cache) {
-  const read = await readAway(entry, pdf, cache);
+  const found = await readAway(entry, pdf, cache);
   const folder = await foeFolder(reg);
-  const made = await writeStandIns(reg.book, read.filter((x) => x.name), String(folder?.id));
-  return { name: t("StandIns", { n: String(made.length) }), misses: read.filter((x) => !x.name).map((x) => x.key) };
+  const made = await writeStandIns(reg.book, found.filter((x) => x.name), String(folder?.id));
+  return { name: t("StandIns", { n: String(made.length) }), misses: found.filter((x) => !x.name).map((x) => x.key) };
 }
 
 /**
@@ -1148,10 +1147,10 @@ async function writeTables(reg, entry, pdf, cache, keeper) {
  * @param {Entry} entry
  * @param {any} journal
  * @param {Art[]} art
- * @param {(op: import("./register.mjs").Op) => any} read
+ * @param {(op: import("./register.mjs").Op) => any} found
  * @param {Set<string>} left the scenes the GM left unchecked
  */
-async function placeMaps(reg, scope, entry, journal, art, read, left) {
+async function placeMaps(reg, scope, entry, journal, art, found, left) {
   const clues = /** @type {any[]} */ (game.items?.contents ?? []).filter((i) => i.type === CLUE && i.system.book === scope);
   const clue = (/** @type {string} */ key) => clues.find((i) => i.system.key === key)?.uuid;
   const updates = [];
@@ -1166,7 +1165,7 @@ async function placeMaps(reg, scope, entry, journal, art, read, left) {
       updates.push({
         _id: scene.id,
         ...(scene.getFlag(MODULE_ID, "picture")?.src ? {} : { [`flags.${MODULE_ID}.picture`]: { src: picture.path, spots: [] } }),
-        ...(!map.rooms.length || scene.getFlag(MODULE_ID, "rooms")?.list?.length ? {} : { [`flags.${MODULE_ID}.rooms`]: roomsOn(map, cut, read, { holds, clue }) }),
+        ...(!map.rooms.length || scene.getFlag(MODULE_ID, "rooms")?.list?.length ? {} : { [`flags.${MODULE_ID}.rooms`]: roomsOn(map, cut, found, { holds, clue }) }),
       });
     }
   }
@@ -1237,12 +1236,12 @@ async function writeAdventure(reg, key, entry, pdf, cache, art, lines, unchecked
   for (const { page: n, ...box } of entry.boxes ?? []) (skip[n] ??= []).push(box);
   const blocks = flowOf(pages, entry.flow, skip);
   const rows = /** @type {import("./clues.mjs").Row[]} */ (entry.rows ?? []);
-  const read = await readerOf({ page: entry.page, rows, rewards: entry.rewards, maps: entry.maps }, pdf, cache);
-  const rolled = (/** @type {string[]|undefined} */ keys) => (keys ?? []).flatMap((key) => tables.get(key) ?? []);
+  const found = await readerOf({ page: entry.page, rows, rewards: entry.rewards, maps: entry.maps }, pdf, cache);
+  const rolled = (/** @type {string[]|undefined} */ keys) => (keys ?? []).flatMap((id) => tables.get(id) ?? []);
   // under a heading: the foe made from its stat block, the tables to roll on, a table as printed
   const links = rows.flatMap((r) => {
     const uuid = r.foe && foes.get(r.foe)?.uuid;
-    const under = [...(uuid ? [{ uuid }] : []), ...rolled(r.tables), ...(r.grid ? [{ html: gridFrom(r.grid, onPage(read, r.page)).html }] : [])];
+    const under = [...(uuid ? [{ uuid }] : []), ...rolled(r.tables), ...(r.grid ? [{ html: gridFrom(r.grid, onPage(found, r.page)).html }] : [])];
     return under.map((x) => ({ page: r.page, x: r.x, y: r.y, ...x }));
   });
   const scenes = await readScenes(entry, blocks, pdf, cache);
@@ -1261,9 +1260,9 @@ async function writeAdventure(reg, key, entry, pdf, cache, art, lines, unchecked
   }, unchecked, keeper);
   const journal = importedJournal(reg, key);
   if (!result.uuid || !journal) return result;
-  await placeMaps(reg, scopeOf(reg, key), entry, journal, art, read, leftIn(reg, key, unchecked));
+  await placeMaps(reg, scopeOf(reg, key), entry, journal, art, found, leftIn(reg, key, unchecked));
   // what it gives at its end, unless the GM has changed it since
-  if (entry.rewards && journal.getFlag(MODULE_ID, "rewards") === undefined) await journal.setFlag(MODULE_ID, "rewards", { page: `${reg.book.short ?? reg.book.label} p. ${entry.rewards.page - (reg.book.folio ?? 0)}`, rows: rewardsFrom(entry.rewards.rows, onPage(read, entry.rewards.page)) });
+  if (entry.rewards && journal.getFlag(MODULE_ID, "rewards") === undefined) await journal.setFlag(MODULE_ID, "rewards", { page: `${reg.book.short ?? reg.book.label} p. ${entry.rewards.page - (reg.book.folio ?? 0)}`, rows: rewardsFrom(entry.rewards.rows, onPage(found, entry.rewards.page)) });
   return result;
 }
 
@@ -1294,14 +1293,14 @@ export async function putAdventure(reg, key, { title, blocks, links, scenes, foe
   const chapterKeys = new Map();
   chapters.forEach((c, i) => {
     // the chapter's book page, and its place among the chapters that start there
-    const key = `ch.${c.page}.${chapters.slice(0, i).filter((x) => x.page === c.page).length}`;
-    chapterKeys.set(c.name, key);
-    wanted.push({ name: c.name, type: "text", text: { content: c.html }, flags: { [MODULE_ID]: { page: key } } });
+    const id = `ch.${c.page}.${chapters.slice(0, i).filter((x) => x.page === c.page).length}`;
+    chapterKeys.set(c.name, id);
+    wanted.push({ name: c.name, type: "text", text: { content: c.html }, flags: { [MODULE_ID]: { page: id } } });
     const next = chapters[i + 1]?.page ?? Infinity;
     handouts.filter((h) => h.page >= c.page && h.page < next).forEach((h, n) => {
       const name = `${c.name}: ${t("Use.handout")}${n ? ` ${n + 1}` : ""}`;
-      shownWith.push({ key: `${key}.handout.${n}`, chapter: key });
-      wanted.push(/** @type {any} */ ({ name, type: "image", src: h.path, image: { caption: h.caption ?? "" }, flags: { [MODULE_ID]: { handout: true, page: `${key}.handout.${n}` } } }));
+      shownWith.push({ key: `${id}.handout.${n}`, chapter: id });
+      wanted.push(/** @type {any} */ ({ name, type: "image", src: h.path, image: { caption: h.caption ?? "" }, flags: { [MODULE_ID]: { handout: true, page: `${id}.handout.${n}` } } }));
     });
   });
   wanted.forEach((p, i) => (p.sort = (i + 1) * 1000));
@@ -1355,7 +1354,11 @@ async function abilitiesOf(actor) {
   const count = () => actor.items.filter((/** @type {any} */ i) => i.type === "investigativeAbility" || i.type === "generalAbility").length;
   // as many as the sheet's compendium holds
   const all = sheetAbilities(MODULE_ID).length;
-  for (let i = 0; i < 100 && count() < all; i++) await new Promise((r) => setTimeout(r, 100));
+  for (let i = 0; i < 100 && count() < all; i++) {
+    await new Promise((r) => {
+      setTimeout(r, 100);
+    });
+  }
   return actor.items.filter((/** @type {any} */ i) => i.type === "investigativeAbility" || i.type === "generalAbility");
 }
 
@@ -1379,7 +1382,7 @@ const writeHero = (reg, key, values, art, keeper) => putHero(reg, key, heroPlan(
  * @returns {Promise<Result>}
  */
 export async function putHero(reg, key, plan, keeper, kin = null, art = []) {
-  const { actor, fresh } = await stamped(`${reg.book.id}.${key}`, reg, "pc", String(plan.update.name ?? key));
+  const { actor, fresh } = await stamped(`${reg.book.id}.${key}`, reg, "pc", /** @type {string|undefined} */ (plan.update.name) ?? key);
   if (!actor) return { name: key, misses: plan.misses };
   // a second import corrects the book's values but keeps play: points spent stay spent
   const sheet = actor.getFlag(MODULE_ID, "sheet") ?? {};
@@ -1414,31 +1417,38 @@ export async function putHero(reg, key, plan, keeper, kin = null, art = []) {
   for (const item of abilities) {
     const track = item.system.linkToResource ? /** @type {"health"|"morale"} */ (item.system.resourceId) : null;
     const n = track ? plan.tracks[track] : plan.ratings[abilityKey(item, MODULE_ID)];
-    if (n !== undefined) fields.push({ key: `rating.${track ?? abilityKey(item, MODULE_ID)}`, label: String(item.name), book: n, items: [{ _id: item.id, "system.rating": n, ...(fresh ? { "system.pool": n } : {}) }], read: (s) => s.items.find((/** @type {any} */ i) => i._id === item.id)?.system.rating });
+    if (n !== undefined) fields.push({ key: `rating.${track ?? abilityKey(item, MODULE_ID)}`, label: String(item.name), book: n, items: [{ "_id": item.id, "system.rating": n, ...(fresh ? { "system.pool": n } : {}) }], read: (s) => s.items.find((/** @type {any} */ i) => i._id === item.id)?.system.rating });
   }
   // what the book gave in Investigative ranks, for the points a small group adds to them
   const printed = abilities.filter((i) => i.type === "investigativeAbility").reduce((n, i) => n + (plan.ratings[abilityKey(i, MODULE_ID)] ?? 0), plan.ancestry?.rating ?? 0);
   fields.push({ key: `flags.${MODULE_ID}.sheet.printed`, change: { [`flags.${MODULE_ID}.sheet.printed`]: printed }, read: (s) => s.flags?.[MODULE_ID]?.sheet?.printed, quiet: true });
   // the Profession, where the sheet keeps it
   const isOccupation = (/** @type {any} */ i) => i.type === "personalDetail" && i.system.slotIndex === -1;
-  if (plan.profession) fields.push({
-    key: "profession",
-    book: plan.profession,
-    read: (s) => s.items.find(isOccupation)?.name ?? "",
-    make: async () => {
-      const def = await professionNamed(plan.profession);
-      if (def) return giveOrigin(actor, def);
-      const occupation = actor.items.find(isOccupation);
-      if (occupation) await occupation.update({ name: plan.profession });
-      else await actor.createEmbeddedDocuments("Item", [{ type: "personalDetail", name: plan.profession, system: { slotIndex: -1 } }]);
-    },
-  });
-  if (kin) fields.push({
-    key: "origin",
-    book: String(kin.origin.name),
-    read: (s) => s.items.find((/** @type {any} */ i) => i.type === ORIGIN)?.name ?? "",
-    make: () => giveOrigin(actor, kin.origin),
-  });
+  if (plan.profession) {
+    fields.push({
+      key: "profession",
+      book: plan.profession,
+      read: (s) => s.items.find(isOccupation)?.name ?? "",
+      make: async () => {
+        const def = await professionNamed(plan.profession);
+        if (def) {
+          await giveOrigin(actor, def);
+          return;
+        }
+        const occupation = actor.items.find(isOccupation);
+        if (occupation) await occupation.update({ name: plan.profession });
+        else await actor.createEmbeddedDocuments("Item", [{ type: "personalDetail", name: plan.profession, system: { slotIndex: -1 } }]);
+      },
+    });
+  }
+  if (kin) {
+    fields.push({
+      key: "origin",
+      book: String(kin.origin.name),
+      read: (s) => s.items.find((/** @type {any} */ i) => i.type === ORIGIN)?.name ?? "",
+      make: () => giveOrigin(actor, kin.origin),
+    });
+  }
   // the ability an Ancestry has of its own, in the box the sheet keeps for it
   if (plan.ancestry) {
     const { rating } = plan.ancestry;
@@ -1451,12 +1461,15 @@ export async function putHero(reg, key, plan, keeper, kin = null, art = []) {
       book: rating,
       firm: true,
       read: (s) => s.items.find(isIt)?.system.rating ?? "",
-      ...(have ? { items: [{ _id: have.id, "system.rating": rating }] } : { make: () => actor.createEmbeddedDocuments("Item", [{ ...(kin ? /** @type {any} */ (game.items)?.fromCompendium(kin.ability) : {}), type: "investigativeAbility", name, system: { categoryId: game.i18n?.localize("SOTS-EXTRAS.Sheet.Ancestry"), rating, pool: rating, min: 0, max: CIRCLES.investigative, ...(kin ? { notes: kin.ability.system.notes } : {}) }, flags: { [MODULE_ID]: { imported: "ancestry" } } }]) }),
+      ...(have ? { items: [{ "_id": have.id, "system.rating": rating }] } : { make: () => actor.createEmbeddedDocuments("Item", [{ ...(kin ? /** @type {any} */ (game.items)?.fromCompendium(kin.ability) : {}), type: "investigativeAbility", name, system: { categoryId: game.i18n?.localize("SOTS-EXTRAS.Sheet.Ancestry"), rating, pool: rating, min: 0, max: CIRCLES.investigative, ...(kin ? { notes: kin.ability.system.notes } : {}) }, flags: { [MODULE_ID]: { imported: "ancestry" } } }]) }),
     });
   }
   // gear and weapons, each known by the book's words for it: one on the sheet stays as the
   // table has it, one the table took off is offered again
-  const importedAs = (/** @type {any} */ i) => { const said = i.flags?.[MODULE_ID]?.imported; return said === true ? i.name : said; };
+  const importedAs = (/** @type {any} */ i) => {
+    const said = i.flags?.[MODULE_ID]?.imported;
+    return said === true ? i.name : said;
+  };
   plan.gear.forEach((name, n) => fields.push({
     key: `gear.${name}`,
     label: t("Field.gear"),
@@ -1468,16 +1481,22 @@ export async function putHero(reg, key, plan, keeper, kin = null, art = []) {
   // a weapon's damage modifier, on an attack item the hero fights with
   for (const w of plan.weapons) {
     const at = `${w.ability}:${w.name}`;
-    const isIt = (/** @type {any} */ i) => { const said = i.flags?.[MODULE_ID]?.imported; return i.system?.kind === "attack" && i.system.ability === w.ability && (said === at || (said === true && (!w.name || i.name === w.name))); };
+    const isIt = (/** @type {any} */ i) => {
+      const said = i.flags?.[MODULE_ID]?.imported;
+      return i.system?.kind === "attack" && i.system.ability === w.ability && (said === at || (said === true && (!w.name || i.name === w.name)));
+    };
     const have = actor.items.find((/** @type {any} */ i) => isIt(i.toObject()));
     fields.push({
       key: `weapon.${at}`,
       label: t("Field.weapon"),
       book: { name: w.name, modifier: w.modifier },
       firm: true,
-      read: (s) => { const i = s.items.find(isIt); return i ? { name: w.name, modifier: i.system.damage.modifier } : ""; },
+      read: (s) => {
+        const i = s.items.find(isIt);
+        return i ? { name: w.name, modifier: i.system.damage.modifier } : "";
+      },
       show: (v) => (v ? `${v.name || abilityName(w.ability)} ${v.modifier < 0 ? "" : "+"}${v.modifier}` : shown("")),
-      ...(have ? { items: [{ _id: have.id, "system.damage.modifier": w.modifier }] } : { make: () => giveWeapons(actor, [{ ...w, imported: at }]) }),
+      ...(have ? { items: [{ "_id": have.id, "system.damage.modifier": w.modifier }] } : { make: () => giveWeapons(actor, [{ ...w, imported: at }]) }),
     });
   }
   await keeper.keep([{ doc: actor, fresh, fields }]);
@@ -1584,12 +1603,12 @@ export async function importBook(reg, pdf, skip = new Set(), keeper = new Keeper
       results.push(await writeAdventure(reg, key, entry, pdf, pages, art, lines, skip, keeper));
       continue;
     }
-    const read = await readValues(reg, key, entry, pdf, pages);
-    if (!read) {
+    const found = await readValues(reg, key, entry, pdf, pages);
+    if (!found) {
       results.push({ name: key, misses: [t("NoAnchor")] });
       continue;
     }
-    const { values } = read;
+    const { values } = found;
     if (entry.kind === "hero") results.push(await writeHero(reg, key, values, art, keeper));
     else if (entry.kind === "npc") results.push(await writeNpc(reg, key, entry, values, art, keeper));
     else if (entry.kind === "ability") results.push(await writeAbility(reg, key, entry, values, keeper));
@@ -1642,8 +1661,8 @@ async function readValues(reg, key, entry, pdf, pages) {
   for (const [field, op] of Object.entries(ops)) {
     // a list with a place for each of its entries
     if (Array.isArray(op)) {
-      const read = await readerOf({ page: entry.page, op }, pdf, pages);
-      values[field] = op.map(read).filter((v) => v !== null);
+      const found = await readerOf({ page: entry.page, op }, pdf, pages);
+      values[field] = op.map(found).filter((v) => v !== null);
       continue;
     }
     // an op may read another page than its entry's
@@ -1709,7 +1728,7 @@ const printedAt = (/** @type {number} */ page, /** @type {Register|undefined} */
 };
 
 /** A value as its field shows it. */
-const asText = (/** @type {unknown} */ v) => (Array.isArray(v) ? v.join("\n") : String(v ?? ""));
+const asText = (/** @type {unknown} */ v) => (Array.isArray(v) ? v.join("\n") : textOf(v));
 
 /** What a reading is called: an ability's by its own name, a rule's as the rules form has it. */
 const nameOf = (/** @type {string} */ key) => (key.startsWith("ability.") ? abilityName(key.slice(8)) : RULES.some((r) => r.key === key) ? ruleName(key) : labelOf(key));
@@ -1718,18 +1737,18 @@ const nameOf = (/** @type {string} */ key) => (key.startsWith("ability.") ? abil
  * A reading for the GM to check, and to type over.
  * @param {string} key
  * @param {import("./readings.mjs").Kind} kind
- * @param {unknown} read
+ * @param {unknown} found
  * @param {unknown} said
  * @returns {ReviewField}
  */
-export const fieldFor = (key, kind, read, said) => ({ key, kind, label: nameOf(key), read: asText(read), said: asText(said), flag: kind === "flag", long: kind === "list" || asText(said).length > 60 || asText(said).includes("\n"), type: kind === "number" ? "number" : "text" });
+export const fieldFor = (key, kind, found, said) => ({ key, kind, label: nameOf(key), read: asText(found), said: asText(said), flag: kind === "flag", long: kind === "list" || asText(said).length > 60 || asText(said).includes("\n"), type: kind === "number" ? "number" : "text" });
 
 /**
  * What the review shows of a foe: its values to type over, and what it does.
  * @param {ReturnType<typeof typedFoe>} fields
  */
-export const foeReview = ({ update, read, specials, attacks, misses }) => ({
-  fields: Object.entries(update).filter(([, v]) => typeof v === "string" || typeof v === "number").map(([k, v]) => fieldFor(k, typeof v === "number" ? "number" : "text", read[k], v)),
+export const foeReview = ({ update, read: found, specials, attacks, misses }) => ({
+  fields: Object.entries(update).filter(([, v]) => typeof v === "string" || typeof v === "number").map(([k, v]) => fieldFor(k, typeof v === "number" ? "number" : "text", found[k], v)),
   lines: [...attacks.map((a) => `${a.ability}: +${a.bonus}`), ...specials.map((s) => s.name + (s.cost ? ` (${s.cost})` : ""))],
   misses,
   low: misses.length > 0,
@@ -1775,9 +1794,9 @@ export async function reviewBook(reg, pdf) {
     const { group, colour } = GROUPS[entry.kind] ?? { group: "other", colour: "#36424c" };
     if (entry.kind === "foes") {
       // a bestiary: each foe to check and keep on its own
-      const read = await readFoes(reg, key, entry, pdf, pages);
-      if (!read.length) items.push({ key, group, colour, label: key, page: entry.page, box: null, thumb: "", lines: [], misses: ["foes"], low: true });
-      for (const { key: own, row, page, boxes, fields } of read) {
+      const readIn = await readFoes(reg, key, entry, pdf, pages);
+      if (!readIn.length) items.push({ key, group, colour, label: key, page: entry.page, box: null, thumb: "", lines: [], misses: ["foes"], low: true });
+      for (const { key: own, row, page, boxes, fields } of readIn) {
         const box = boxes.find((b) => b.page === page);
         items.push({ key: own, group, colour, label: String(fields.update.name), page, box: box ? { x0: box.x0, y0: box.y0, x1: box.x1, y1: box.y1 } : null, thumb: "", ...foeReview(fields), figure: row });
       }
@@ -1868,14 +1887,14 @@ export async function reviewBook(reg, pdf) {
         sceneItems.push(...tellingItems(reg, key, scenes));
       }
     } else {
-      const read = await readValues(reg, key, entry, pdf, pages);
-      if (!read) item.misses.push(t("NoAnchor"));
+      const readIn = await readValues(reg, key, entry, pdf, pages);
+      if (!readIn) item.misses.push(t("NoAnchor"));
       else {
-        const { values, ops } = read;
+        const { values, ops } = readIn;
         item.label = entry.kind === "start" ? (entry.scene === undefined ? t("TitleScene", { adventure: String(values.title ?? reg.book.label) }) : t("SceneAsks", { adventure: await adventureTitle(reg, String(entry.adventure), pdf, pages), n: String(entry.scene) })) : entry.kind === "allegiances" ? t("Allegiances", { n: String(values.list?.length ?? 0) }) : entry.kind === "readaloud" ? t("ReadAloud", { name: String(values.text ?? key).slice(0, 40) }) : String(values.name ?? key).split("\n")[0].slice(0, 60);
         item.misses.push(...missesOf(entry, values));
-        item.fields = Object.entries(ops).map(([k, op]) => fieldFor(k, Array.isArray(op) ? "list" : kindOfOp(op.op), read.read[k], values[k]));
-        item.judge = () => missesOf(entry, { ...read.read, ...typedFor(reg, key) });
+        item.fields = Object.entries(ops).map(([k, op]) => fieldFor(k, Array.isArray(op) ? "list" : kindOfOp(op.op), readIn.read[k], values[k]));
+        item.judge = () => missesOf(entry, { ...readIn.read, ...typedFor(reg, key) });
         // the part of the page the entry reads, to show against it
         const boxes = Object.values(ops).flat().flatMap((op) => (op.boxes ?? [op.box]).map((b) => ({ page: op.page ?? entry.page, ...b }))).filter((b) => Number(b.page) === entry.page);
         if (boxes.length) item.box = { x0: Math.min(...boxes.map((b) => b.x0)), y0: Math.min(...boxes.map((b) => b.y0)), x1: Math.max(...boxes.map((b) => b.x1)), y1: Math.max(...boxes.map((b) => b.y1)) };
@@ -1964,7 +1983,9 @@ export class ImporterApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** The picked PDF's own address, for as long as it is picked; empty for one the server holds. */
   get picked() {
-    return this.#file ? (this.#address ||= URL.createObjectURL(this.#file)) : "";
+    if (!this.#file) return "";
+    this.#address ||= URL.createObjectURL(this.#file);
+    return this.#address;
   }
 
   /** @override */
@@ -2042,8 +2063,14 @@ export class ImporterApp extends HandlebarsApplicationMixin(ApplicationV2) {
   async _onRender(/** @type {any} */ context, /** @type {any} */ options) {
     await super._onRender(context, options);
     const input = /** @type {HTMLInputElement|null} */ (this.element.querySelector("input[type=file]"));
-    input?.addEventListener("change", () => void this.#pick(input.files?.[0]));
-    for (const el of /** @type {NodeListOf<HTMLInputElement>} */ (this.element.querySelectorAll("[data-reading]"))) el.addEventListener("change", () => void this.#type(el));
+    input?.addEventListener("change", () => {
+      void this.#pick(input.files?.[0]);
+    });
+    for (const el of /** @type {NodeListOf<HTMLInputElement>} */ (this.element.querySelectorAll("[data-reading]"))) {
+      el.addEventListener("change", () => {
+        void this.#type(el);
+      });
+    }
     // the box the entry reads, in view on its page
     this.element.querySelector(".sots-importer-box")?.scrollIntoView({ block: "center" });
     this.element.querySelector(".sots-importer-read")?.scrollIntoView({ block: "start" });
@@ -2173,7 +2200,10 @@ export class ImporterApp extends HandlebarsApplicationMixin(ApplicationV2) {
     this.#status = t("Reading");
     await this.render();
     const blob = await fetch(foundry.utils.getRoute(path)).then((r) => (r.ok ? r.blob() : null), () => null);
-    if (blob) return this.#pick(blob);
+    if (blob) {
+      await this.#pick(blob);
+      return;
+    }
     this.#status = t("FetchFailed");
     await this.render();
   }
@@ -2267,7 +2297,10 @@ export class ImporterApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const { group } = target.dataset;
     const items = this.#items.filter((i) => !i.off && (group === undefined || i.group === group));
     const { every } = this.#ticked(items);
-    for (const { key } of items) if (every) this.#skip.add(key); else this.#skip.delete(key);
+    for (const { key } of items) {
+      if (every) this.#skip.add(key);
+      else this.#skip.delete(key);
+    }
     await this.render();
   }
 
@@ -2387,7 +2420,9 @@ export function registerImporter() {
     button.className = "sots-importer-open";
     button.innerHTML = `<i class="fa-solid fa-book-open"></i> ${t("Open")}`;
     // one importer window: a second click brings it forward
-    button.addEventListener("click", () => void (/** @type {any} */ (foundry).applications.instances.get("sots-extras-importer") ?? new ImporterApp()).render({ force: true }));
+    button.addEventListener("click", () => {
+      void (/** @type {any} */ (foundry).applications.instances.get("sots-extras-importer") ?? new ImporterApp()).render({ force: true });
+    });
     const footer = html.querySelector(".directory-footer") ?? html.appendChild(Object.assign(document.createElement("footer"), { className: "directory-footer action-buttons" }));
     footer.append(button);
   });

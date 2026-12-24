@@ -30,7 +30,10 @@ const leaks = (/** @type {Page} */ page, /** @type {string[]} */ printed) =>
   }, printed);
 
 const settled = (/** @type {Page[]} */ pages, /** @type {string} */ id) =>
-  Promise.all(pages.map((p) => p.waitForFunction((x) => { const c = /** @type {any} */ (globalThis).canvas; return c?.ready && !c.loading && c.scene?.id === x; }, id)));
+  Promise.all(pages.map((p) => p.waitForFunction((x) => {
+    const c = /** @type {any} */ (globalThis).canvas;
+    return c?.ready && !c.loading && c.scene?.id === x;
+  }, id)));
 
 /**
  * Walks the table through the scenes given, with a clue of the first found by
@@ -72,18 +75,23 @@ async function walk(gm, player, journal, shot) {
   }, /** @type {const} */ ([journal, one.clue, HERO]));
   await player.locator('button.tool[data-tool="board"]').click();
   await expect(player.locator(".sots-board-band")).toContainText([`Scene ${one.n}`]);
-  await player.evaluate(async (name) => /** @type {any} */ (game).actors.getName(name).sheet.render({ force: true, position: { left: 300, top: 60, width: 760, height: 760 } }), HERO);
+  await player.evaluate((name) => /** @type {any} */ (game).actors.getName(name).sheet.render({ force: true, position: { left: 300, top: 60, width: 760, height: 760 } }), HERO);
   const sheet = player.locator(".sots-hero:not(.sots-foe)");
   await expect(sheet.getByText(clue.slice(0, 30)).first()).toBeAttached();
   await expect(sheet.locator(".sots-boxtitle", { hasText: `Scene ${one.n}` }).first()).toBeAttached();
   expect(await leaks(player, printed), "the hero sheet and the clue board").toEqual([]);
-  await player.evaluate(async () => { for (const a of [...foundry.applications.instances.values()]) if (a instanceof foundry.applications.api.DocumentSheetV2) await a.close(); });
+  await player.evaluate(async () => {
+    for (const a of [...foundry.applications.instances.values()]) if (a instanceof foundry.applications.api.DocumentSheetV2) await a.close();
+  });
 
   await player.locator('button.tool[data-tool="stage"]').click();
 
   // a picture of the scene, then the map
   // (the GM's screen may still be writing the stage for the clue just found: put again until it stands)
-  const put = (/** @type {any} */ change) => gm.evaluate(async (c) => { const g = /** @type {any} */ (game); await g.settings.set("sots-extras", "stage", { ...g.settings.get("sots-extras", "stage"), ...c }); }, change);
+  const put = (/** @type {any} */ change) => gm.evaluate(async (c) => {
+    const g = /** @type {any} */ (game);
+    await g.settings.set("sots-extras", "stage", { ...g.settings.get("sots-extras", "stage"), ...c });
+  }, change);
   const picture = await gm.evaluate((id) => /** @type {any} */ (game).journal.get(id).pages.find((/** @type {any} */ p) => p.getFlag("sots-extras", "follows")).uuid, journal);
   await expect(async () => {
     await put({ presented: picture, shown: [picture], mode: "stage" });
@@ -99,7 +107,7 @@ async function walk(gm, player, journal, shot) {
   expect(await leaks(player, printed), "the map").toEqual([]);
   // the map leaves "Scene 2:" off a name, so what follows it is looked for too
   const drawn = String(await player.locator(".sots-screen-graph").textContent());
-  expect(printed.map((/** @type {string} */ x) => x.replace(/^[^:]*:\s*/, "")).filter((/** @type {string} */ x) => drawn.includes(x)), "the map").toEqual([]);
+  expect(printed.map((/** @type {string} */ x) => x.replace(/^[^:]*:\s*/u, "")).filter((/** @type {string} */ x) => drawn.includes(x)), "the map").toEqual([]);
   // the bar unfolded on both seats, with a scene the GM lets the players see there
   await gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).update({ ownership: { default: 2 } }), one.id);
   for (const page of [gm, player]) await page.evaluate(() => /** @type {any} */ (globalThis).ui.nav.toggleExpanded(true));
@@ -117,11 +125,18 @@ const hero = async (/** @type {Page} */ gm, /** @type {Page} */ player) => {
   const id = await player.evaluate(() => /** @type {any} */ (game).user.id);
   await gm.evaluate(async ([name, user]) => {
     const pc = await /** @type {any} */ (foundry).documents.Actor.create({ name, type: "pc", ownership: { default: 0, [user]: 3 } });
-    for (let i = 0; i < 100 && pc.items.size < 35; i++) await new Promise((r) => setTimeout(r, 100));
+    for (let i = 0; i < 100 && pc.items.size < 35; i++) {
+      await new Promise((r) => {
+        setTimeout(r, 100);
+      });
+    }
   }, /** @type {const} */ ([HERO, id]));
 };
 
-const before = (/** @type {Page} */ gm) => gm.evaluate(() => { const g = /** @type {any} */ (game); return { stage: g.settings.get("sots-extras", "stage"), found: g.settings.get("sots-extras", "dashboard"), leads: g.journal.filter((/** @type {any} */ j) => j.getFlag("sots-extras", "leads")).map((/** @type {any} */ j) => j.id), owned: g.scenes.map((/** @type {any} */ s) => ({ _id: s.id, ownership: s.ownership })), active: g.scenes.active?.id }; });
+const before = (/** @type {Page} */ gm) => gm.evaluate(() => {
+  const g = /** @type {any} */ (game);
+  return { stage: g.settings.get("sots-extras", "stage"), found: g.settings.get("sots-extras", "dashboard"), leads: g.journal.filter((/** @type {any} */ j) => j.getFlag("sots-extras", "leads")).map((/** @type {any} */ j) => j.id), owned: g.scenes.map((/** @type {any} */ s) => ({ _id: s.id, ownership: s.ownership })), active: g.scenes.active?.id };
+});
 const after = (/** @type {Page} */ gm, /** @type {any} */ was) => gm.evaluate(async ([w, name]) => {
   const g = /** @type {any} */ (game);
   await g.settings.set("sots-extras", "stage", w.stage);
@@ -161,7 +176,11 @@ test("a scene made by hand: its printed name is the GM's alone, and its navigati
     expect(await leaks(player, printed), "a montage's card").toEqual([]);
 
     // the name follows the number, until the GM types one; blank brings the number back
-    const names = (/** @type {any} */ change) => gm.evaluate(async ([id, c]) => { const s = /** @type {any} */ (game).scenes.get(id); await s.update(c); return [s.name, s.navName]; }, /** @type {const} */ ([made.scenes[1], change]));
+    const names = (/** @type {any} */ change) => gm.evaluate(async ([id, c]) => {
+      const s = /** @type {any} */ (game).scenes.get(id);
+      await s.update(c);
+      return [s.name, s.navName];
+    }, /** @type {const} */ ([made.scenes[1], change]));
     expect(await names({ "flags.sots-extras.adventure.n": 5 })).toEqual(["Made-up murder attic", "Scene 5"]);
     expect(await names({ navName: "The attic" })).toEqual(["Made-up murder attic", "The attic"]);
     expect(await names({ "flags.sots-extras.adventure.n": 2 })).toEqual(["Made-up murder attic", "The attic"]);
@@ -181,7 +200,7 @@ test("an imported adventure: no printed scene name reaches a player", async ({ g
   try {
     if (!had) await importBook(gm);
     await hero(gm, player);
-    const id = await gm.evaluate(async () => {
+    const id = await gm.evaluate(() => {
       const g = /** @type {any} */ (game);
       const journal = g.journal.find((/** @type {any} */ j) => j.getFlag("sots-extras", "import")?.book === "lf" && j.getFlag("sots-extras", "adventure"));
       return journal.id;

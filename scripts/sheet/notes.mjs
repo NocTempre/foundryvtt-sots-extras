@@ -61,7 +61,7 @@ function excerpt(html, name) {
     kept.append(el);
   }
   // a heading with nothing under it says nothing
-  while (/^H\d$/.test(kept.lastElementChild?.tagName ?? "")) kept.lastElementChild?.remove();
+  while (/^H\d$/u.test(kept.lastElementChild?.tagName ?? "")) kept.lastElementChild?.remove();
   const rest = document.createElement("p");
   rest.className = "sots-note-empty";
   rest.textContent = game.i18n?.format("SOTS-EXTRAS.Sheet.NoteRest", { page: name }) ?? "";
@@ -106,10 +106,10 @@ export function noteUnder(item, name) {
   if (!page?.text?.content || !page.testUserPermission(game.user, "OBSERVER")) return null;
   const box = document.createElement("div");
   box.innerHTML = String(page.text.content);
-  const head = [...box.children].find((el) => /^H\d$/.test(el.tagName) && el.textContent?.toLowerCase().includes(name.toLowerCase()));
+  const head = [...box.children].find((el) => /^H\d$/u.test(el.tagName) && el.textContent?.toLowerCase().includes(name.toLowerCase()));
   if (!head) return null;
   const under = [];
-  for (let el = head.nextElementSibling; el && !/^H\d$/.test(el.tagName); el = el.nextElementSibling) under.push(el.outerHTML);
+  for (let el = head.nextElementSibling; el && !/^H\d$/u.test(el.tagName); el = el.nextElementSibling) under.push(el.outerHTML);
   return under.length ? excerpt(under.join(""), String(page.name)) : null;
 }
 

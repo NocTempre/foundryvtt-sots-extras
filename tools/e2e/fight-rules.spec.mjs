@@ -34,12 +34,18 @@ test("Mooks share a turn, give up when their leader falls, and the fight offers 
     foe("Boss", 9, 3), foe("Thug 1", 1, 1), foe("Thug 2", 1, 1), foe("Thug 3", 1, 1),
   ]);
   const card = gm.locator("#sidebar .chat-message");
-  const now = () => gm.evaluate((id) => { const c = /** @type {any} */ (game).combats.get(id); return Object.fromEntries(c.combatants.map((/** @type {any} */ x) => [x.name, { turns: x.system.passingTurnsRemaining, down: x.defeated, left: x.getFlag("sots-extras", "left") ?? "" }])); }, ids.combat);
+  const now = () => gm.evaluate((id) => {
+    const c = /** @type {any} */ (game).combats.get(id);
+    return Object.fromEntries(c.combatants.map((/** @type {any} */ x) => [x.name, { turns: x.system.passingTurnsRemaining, down: x.defeated, left: x.getFlag("sots-extras", "left") ?? "" }]));
+  }, ids.combat);
   const tokens = (/** @type {string} */ key) => gm.evaluate((uuid) => Boolean(/** @type {any} */ (foundry).utils.fromUuidSync(uuid).actor.getFlag("sots-extras", "foe").refreshed), ids.tokens[key]);
   try {
     // by hand, from a foe's own card: three who act as one
     const board = gm.locator("#sots-extras-carousel");
-    const open = async (/** @type {string} */ key) => { await board.locator(`.sots-carousel-turn:not(.is-card)[data-combatant-id="${ids.turns[key]}"] .sots-carousel-face`).click(); await expect(board.locator(`.is-card[data-combatant-id="${ids.turns[key]}"]`)).toBeVisible(); };
+    const open = async (/** @type {string} */ key) => {
+      await board.locator(`.sots-carousel-turn:not(.is-card)[data-combatant-id="${ids.turns[key]}"] .sots-carousel-face`).click();
+      await expect(board.locator(`.is-card[data-combatant-id="${ids.turns[key]}"]`)).toBeVisible();
+    };
     await open("Thug 1");
     await gm.screenshot({ path: `${SHOTS}/card.png` });
     await board.locator(".is-card [data-action=together]").click();
@@ -53,7 +59,7 @@ test("Mooks share a turn, give up when their leader falls, and the fight offers 
     // the boss goes, and passes to the three at once
     await player.locator("#sidebar .chat-message").last().locator("[data-sots-pass]", { hasText: "Boss" }).click();
     const pass = card.last().locator("[data-sots-pass]");
-    await expect(pass).toHaveText([/\(3\)$/]);
+    await expect(pass).toHaveText([/\(3\)$/u]);
     await card.last().screenshot({ path: `${SHOTS}/pass.png` });
     await pass.click();
     await expect.poll(async () => Object.values(await now()).map((x) => x.turns)).toEqual([0, 0, 0, 0, 0]);
@@ -76,7 +82,9 @@ test("Mooks share a turn, give up when their leader falls, and the fight offers 
     await expect(lead.locator(".sots-ending-who label")).toHaveCount(3);
     await expect(player.locator("[data-sots-ending]")).toHaveCount(0);
     await lead.screenshot({ path: `${SHOTS}/lead.png` });
-    const tick = async (/** @type {string[]} */ names) => { for (const label of await lead.locator(".sots-ending-who label").all()) await label.locator("input").setChecked(names.includes(String(await label.textContent()).trim())); };
+    const tick = async (/** @type {string[]} */ names) => {
+      for (const label of await lead.locator(".sots-ending-who label").all()) await label.locator("input").setChecked(names.includes(String(await label.textContent()).trim()));
+    };
 
     // one flees, and gives nothing; one fails a test it cannot pass, and gives up
     await tick(["Thug 1"]);
@@ -118,7 +126,7 @@ test("a ward may have been up already, and a failed test may succeed at a cost",
     { key: "seer", name: "Isolde", type: "pc", own: true, abilities: { "Forgotten Lore": 1 } },
     foe("Brute", 9, 1),
   ]);
-  const pool = (/** @type {string} */ who, /** @type {string} */ name) => gm.evaluate(([id, n]) => /** @type {any} */ (game).actors.get(id).items.find((/** @type {any} */ i) => i.name === n && /Ability$/.test(i.type)).system.pool, [ids.actors[who], name]);
+  const pool = (/** @type {string} */ who, /** @type {string} */ name) => gm.evaluate(([id, n]) => /** @type {any} */ (game).actors.get(id).items.find((/** @type {any} */ i) => i.name === n && i.type.endsWith("Ability")).system.pool, [ids.actors[who], name]);
   const dialog = player.locator(".sots-roll-dialog");
   try {
     await gm.evaluate((rules) => /** @type {any} */ (game).settings.set("sots-extras", "rules", rules), RULES);
@@ -132,7 +140,7 @@ test("a ward may have been up already, and a failed test may succeed at a cost",
     await hit.screenshot({ path: `${SHOTS}/foresaw.png` });
     await hit.locator("[data-sots-foresaw]").click();
     // below the Talent's rank, a point of Prophecy gives it
-    await expect(dialog.locator("select[name=by] option")).toHaveText([/Bram \(1 Prophecy/]);
+    await expect(dialog.locator("select[name=by] option")).toHaveText([/Bram \(1 Prophecy/u]);
     const weave = player.locator("#sidebar .chat-message [data-sots-weave]");
     const tested = player.locator("#sidebar .chat-message", { hasText: "Preparedness" }).last();
     // too hard to have seen coming: the test fails, and no ward is to be had for it
@@ -141,7 +149,7 @@ test("a ward may have been up already, and a failed test may succeed at a cost",
     await dialog.locator("button[data-action=ok]").click();
     await expect.poll(() => pool("hero", "Prophecy")).toBe(0);
     await expect(tested).toContainText("Difficulty 30");
-    await expect(tested).toContainText(/Failure|Failed 1/);
+    await expect(tested).toContainText(/Failure|Failed 1/u);
     await expect(weave).toHaveCount(0);
     // the point holds for the scene, so the next one costs none
     await hit.locator("[data-sots-foresaw]").click();
@@ -160,10 +168,16 @@ test("a ward may have been up already, and a failed test may succeed at a cost",
     await expect(ward).toHaveText("With the ward: 3 to Health");
     await player.screenshot({ path: `${SHOTS}/warded.png` });
     await ward.click();
-    await expect.poll(() => gm.evaluate((a) => { const h = /** @type {any} */ (game).actors.get(a).system.resources.health; return h.max - h.value; }, ids.actors.hero)).toBe(3);
+    await expect.poll(() => gm.evaluate((a) => {
+      const h = /** @type {any} */ (game).actors.get(a).system.resources.health;
+      return h.max - h.value;
+    }, ids.actors.hero)).toBe(3);
 
     // a test that cannot be passed, out of a fight's reach
-    void player.evaluate(async (a) => { const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href); void rollTest(/** @type {any} */ (game).actors.get(a).items.getName("Stealth"), { board: true }); }, ids.actors.hero);
+    void player.evaluate(async (a) => {
+      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      void rollTest(/** @type {any} */ (game).actors.get(a).items.getName("Stealth"), { board: true });
+    }, ids.actors.hero);
     await dialog.locator("[name=difficulty]").fill("20");
     await dialog.locator("button[data-action=ok]").click();
     const mine = player.locator("#sidebar .chat-message").last();
@@ -182,7 +196,9 @@ test("a ward may have been up already, and a failed test may succeed at a cost",
     await expect(mine.locator("[data-sots-retry]")).toHaveCount(0);
     expect(await mine.evaluate((el) => /** @type {any} */ (game).messages.get(/** @type {any} */ (el).dataset.messageId).rolls[0].total)).toBe(total);
   } finally {
-    await gm.evaluate(() => { for (const x of [.../** @type {any} */ (game).user.targets]) x.setTarget(false, { releaseOthers: false }); });
+    await gm.evaluate(() => {
+      for (const x of [.../** @type {any} */ (game).user.targets]) x.setTarget(false, { releaseOthers: false });
+    });
     await strikeFight(gm, player, ids);
   }
 });

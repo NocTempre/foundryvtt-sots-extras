@@ -19,7 +19,7 @@ import ts from "typescript";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const LIST = "tests/coverage/rules.json";
-const ID = /^(btl|core|lf|pbos)\.\d+\.\d+(\.\d+)?$/;
+const ID = /^(btl|core|lf|pbos)\.\d+\.\d+(\.\d+)?$/u;
 const STATES = new Set(["named", "built", "missing", "table", "advice", "phase4", "phase5"]);
 /** Why a rule has nothing built, by state. */
 export const REASONS = /** @type {Record<string, string[]>} */ ({
@@ -44,7 +44,7 @@ export function tagsOf(name, text) {
       const value = tag && ts.isPropertyAssignment(tag) ? tag.initializer : undefined;
       for (const e of value && ts.isArrayLiteralExpression(value) ? value.elements : value ? [value] : []) {
         if (!ts.isStringLiteralLike(e)) throw new Error(`${name}: a test's tags are written out, since nothing runs it to read them`);
-        if (/^@(btl|core|lf|pbos)\./.test(e.text)) found.add(e.text.slice(1));
+        if (/^@(?:btl|core|lf|pbos)\./u.test(e.text)) found.add(e.text.slice(1));
       }
     }
     ts.forEachChild(node, visit);
@@ -68,7 +68,7 @@ export function faults(rows, tags) {
     if (!ID.test(r.id ?? "")) say("no id of a book, a page and a paragraph");
     if (seen.has(r.id)) say("two rows have this id");
     seen.add(r.id);
-    if (!r.pages?.length || !r.pages.every((p) => Number.isInteger(p) && p >= 0)) say("no page");
+    if (!r.pages?.length || r.pages.some((p) => !(Number.isInteger(p) && p >= 0))) say("no page");
     if (!STATES.has(r.state)) say(`no known state (${r.state})`);
     const reasons = REASONS[r.state];
     if (reasons && !reasons.includes(r.reason ?? "")) say(`no reason it is left ${r.state === "table" ? "to the table" : "as advice"} (${reasons.join(", ")})`);
@@ -79,9 +79,11 @@ export function faults(rows, tags) {
       else if (!has.has(r.id)) say(`no test in ${file} is tagged @${r.id}`);
     }
   }
-  for (const [file, has] of tags) for (const id of has) {
-    if (!ids.has(id)) out.push(`${file}: @${id} is no rule on the list`);
-    else if (!rows.find((r) => r.id === id)?.tests?.includes(file)) out.push(`${file}: @${id} is tagged here, and its row does not say so`);
+  for (const [file, has] of tags) {
+    for (const id of has) {
+      if (!ids.has(id)) out.push(`${file}: @${id} is no rule on the list`);
+      else if (!rows.find((r) => r.id === id)?.tests?.includes(file)) out.push(`${file}: @${id} is tagged here, and its row does not say so`);
+    }
   }
   return out;
 }
@@ -99,7 +101,7 @@ export function passedIn(reports) {
       // skipped here (a book this world has not), it may have run on another server
       if (spec.tests.every((/** @type {any} */ x) => x.status === "skipped")) continue;
       const passed = spec.tests.length > 0 && spec.tests.every((/** @type {any} */ x) => x.status === "expected");
-      for (const tag of spec.tags ?? []) (passed ? good : bad).add(tag.replace(/^@/, ""));
+      for (const tag of spec.tags ?? []) (passed ? good : bad).add(tag.replace(/^@/u, ""));
     }
     for (const s of suite.suites ?? []) visit(s);
   };

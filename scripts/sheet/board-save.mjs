@@ -99,7 +99,10 @@ function saveOwn(list, name, adds, label) {
   if (!game.user?.isGM || !name) return [];
   const rows = getTable("ownValues");
   if (rows.some((r) => r.list === list && r.name === name && r.adds === adds)) return [];
-  return [{ says: t("Own", { list: label, name, n: signed(adds) }), run: async () => { await setTable("ownValues", [...rows.filter((r) => r.list !== list || r.name !== name), { list, name, adds }]); return {}; } }];
+  return [{ says: t("Own", { list: label, name, n: signed(adds) }), run: async () => {
+    await setTable("ownValues", [...rows.filter((r) => r.list !== list || r.name !== name), { list, name, adds }]);
+    return {};
+  } }];
 }
 
 /**

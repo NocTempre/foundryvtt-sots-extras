@@ -22,7 +22,10 @@ test("the defeated are back as the next scene starts, and the dead are not", { t
     { key: "boss", name: "Boss", type: "npc" },
   ]);
   const drop = (/** @type {string} */ who, /** @type {string} */ name) => gm.evaluate(([id, name]) => /** @type {any} */ (game).actors.get(id).items.getName(name).update({ "system.pool": -9 }), [ids.actors[who], name]);
-  const now = (/** @type {string} */ who, /** @type {string} */ name) => gm.evaluate(([id, name]) => { const a = /** @type {any} */ (game).actors.get(id); return [a.items.getName(name).system.pool, [...a.statuses].sort()]; }, [ids.actors[who], name]);
+  const now = (/** @type {string} */ who, /** @type {string} */ name) => gm.evaluate(([id, name]) => {
+    const a = /** @type {any} */ (game).actors.get(id);
+    return [a.items.getName(name).system.pool, [...a.statuses].sort((x, y) => (x < y ? -1 : Number(x > y)))];
+  }, [ids.actors[who], name]);
   const card = (/** @type {import("@playwright/test").Page} */ page, /** @type {string} */ text) => page.locator("#sidebar .chat-message", { hasText: text }).last();
   let next = "";
   try {
@@ -45,7 +48,9 @@ test("the defeated are back as the next scene starts, and the dead are not", { t
     next = await gm.evaluate(async ([combat, from]) => {
       const g = /** @type {any} */ (game);
       await g.combats.get(combat).delete();
-      await new Promise((r) => setTimeout(r, 1000));
+      await new Promise((r) => {
+        setTimeout(r, 1000);
+      });
       const adventure = g.scenes.get(from).toObject().flags["sots-extras"].adventure;
       const scene = await /** @type {any} */ (foundry).documents.Scene.create({ name: "sots-extras next check two", tokenVision: false, flags: { "sots-extras": { adventure: { ...adventure, n: 2 } } } });
       await scene.activate();
@@ -59,7 +64,13 @@ test("the defeated are back as the next scene starts, and the dead are not", { t
     await back.locator("button", { hasText: "Undo" }).click();
     await expect.poll(async () => (await now("hurt", "Health"))[0]).toBe(-9);
   } finally {
-    await gm.evaluate(async ([id, back]) => { await /** @type {any} */ (game).scenes.get(back)?.activate(); await new Promise((r) => setTimeout(r, 1500)); await /** @type {any} */ (game).scenes.get(id)?.delete(); }, [next, ids.scene]);
+    await gm.evaluate(async ([id, back]) => {
+      await /** @type {any} */ (game).scenes.get(back)?.activate();
+      await new Promise((r) => {
+        setTimeout(r, 1500);
+      });
+      await /** @type {any} */ (game).scenes.get(id)?.delete();
+    }, [next, ids.scene]);
     await strikeFight(gm, player, ids);
   }
 });

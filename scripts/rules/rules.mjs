@@ -17,7 +17,6 @@ export { RULES, RULES_SETTING };
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
-
 const t = words("Rules");
 
 const stored = storedRules;
@@ -67,7 +66,7 @@ export async function setRules(values, tables = {}) {
     if (!rule) continue;
     const ok = rule.text ? typeof v === "string" && v.trim() !== "" : typeof v === "number" && Number.isFinite(v);
     if (ok) next[k] = rule.text ? String(v).trim() : /** @type {number} */ (v);
-    else delete next[k];
+    else Reflect.deleteProperty(next, k);
   }
   if (docs.length) await writeDocs(docs);
   await /** @type {any} */ (game.settings)?.set(MODULE_ID, RULES_SETTING, next);
@@ -103,7 +102,7 @@ export async function setBookRules(id, said) {
   const before = bookRules();
   const after = { ...before };
   if (said) after[id] = { ...said, tables: Object.fromEntries(Object.entries(said.tables).map(([table, rows]) => [table, rowsOf(table, rows)])) };
-  else delete after[id];
+  else Reflect.deleteProperty(after, id);
   const same = (/** @type {unknown} */ a, /** @type {unknown} */ b, /** @type {string} */ table) => foundry.utils.equals(rowsOf(table, a), rowsOf(table, b));
   const { values, tables } = changesOf({ values: { ...rulesValues(), ...rulesNames() }, tables: storedTables() }, before, after, (table) => Boolean(TABLES[table]?.fixed), same);
   await setRules(values, tables);

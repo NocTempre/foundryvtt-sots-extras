@@ -30,7 +30,11 @@ test("spending Corruption is addressed inward or outward", { tag: ["@core.101.18
       for (const a of g.actors.filter((/** @type {any} */ x) => x.name === name)) await a.delete();
       await g.settings.set("sots-extras", "rules", rules);
       const pc = await /** @type {any} */ (foundry).documents.Actor.create({ name, type: "pc", ownership: { default: 0, [user]: 3 } });
-      for (let i = 0; i < 100 && pc.items.size < 35; i++) await new Promise((r) => setTimeout(r, 100));
+      for (let i = 0; i < 100 && pc.items.size < 35; i++) {
+        await new Promise((r) => {
+          setTimeout(r, 100);
+        });
+      }
       await pc.items.find((/** @type {any} */ i) => i.name === "Corruption").update({ "system.rating": 3, "system.pool": 3 });
       await pc.items.find((/** @type {any} */ i) => i.system.linkToResource && i.system.resourceId === "morale").update({ "system.rating": 5, "system.pool": 5 });
       await g.user.update({ character: pc.id });
@@ -68,7 +72,11 @@ test("spending Corruption is addressed inward or outward", { tag: ["@core.101.18
     const change = gm.locator("#sidebar .chat-message", { hasText: "The Corruption shows on" }).last();
     await change.screenshot({ path: "aia-tmp/shots/corruption-shows.png" });
     // the GM rolled it; the hero's player writes it
-    await player.evaluate(() => { const bar = /** @type {any} */ (globalThis).ui.sidebar; bar.changeTab("chat", "primary"); bar.expand(); });
+    await player.evaluate(() => {
+      const bar = /** @type {any} */ (globalThis).ui.sidebar;
+      bar.changeTab("chat", "primary");
+      bar.expand();
+    });
     await player.locator("#sidebar .chat-message", { hasText: "The Corruption shows on" }).last().locator("[data-sots-changed]").click();
     await player.locator(".sots-roll-dialog [name=text]").fill("One green ear");
     await player.locator(".sots-roll-dialog button[data-action=ok]").click();
@@ -89,7 +97,7 @@ test("spending Corruption is addressed inward or outward", { tag: ["@core.101.18
     await board.locator("[data-action=close]").click();
     await expect(board).toHaveCount(0);
     await spend();
-    await answer(gm, { spend: "2", "way.loss": "1" });
+    await answer(gm, { "spend": "2", "way.loss": "1" });
     await expect(card()).toContainText("Loss set to 1, not 3.");
     await expect(card().locator("[data-sots-corruption=outward]")).toHaveText("Outward: allies test Morale at Difficulty 3, Loss 1");
 
@@ -110,7 +118,9 @@ test("spending Corruption is addressed inward or outward", { tag: ["@core.101.18
       for (const app of [.../** @type {any} */ (foundry).applications.instances.values()]) if (app.options?.classes?.includes("sots-roll-dialog")) await app.close();
       await g.user.update({ character: before.character });
       // a card deleted while another seat still slides it in breaks core's notification
-      await new Promise((r) => setTimeout(r, 600));
+      await new Promise((r) => {
+        setTimeout(r, 600);
+      });
       for (const m of g.messages.filter((/** @type {any} */ x) => x.speaker?.alias === name)) await m.delete();
       for (const a of g.actors.filter((/** @type {any} */ x) => x.name === name)) await a.delete();
       await g.settings.set("sots-extras", "rules", before.rules);

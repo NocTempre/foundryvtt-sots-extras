@@ -6,7 +6,7 @@ const row = (/** @type {string} */ id, /** @type {"a"|"b"} */ side) => ({ id, na
 /** @returns {import("../scripts/rules/contest-math.mjs").Contest} */
 const start = (/** @type {any[]} */ ...rows) => ({ kind: "contest", key: "k", ability: "K", round: 1, rows, over: null });
 
-test("a contest goes turn by turn until one fails, and a round clears what it changed", () => {
+void test("a contest goes turn by turn until one fails, and a round clears what it changed", () => {
   let c = start(row("x", "a"), { ...row("y", "b"), extra: 2 });
   assert.equal(against(c.rows[1]), 7);
   assert.equal(mayTest(c), "x");
@@ -21,13 +21,13 @@ test("a contest goes turn by turn until one fails, and a round clears what it ch
   assert.equal(mayTest(c), null);
 });
 
-test("a test raised once it had counted says so, and one that is not in it changes nothing", () => {
+void test("a test raised once it had counted says so, and one that is not in it changes nothing", () => {
   const c = tested(start(row("x", "a"), row("y", "b")), "x", 2, "t1");
   assert.equal(raised(c, "t1", 1).rows[0].last, 3);
   assert.equal(raised(c, "t3", 1), c);
 });
 
-test("the lowest rank goes first, then a foe", () => {
+void test("the lowest rank goes first, then a foe", () => {
   const p = (/** @type {string} */ id, /** @type {number} */ rank, foe = false) => ({ id, rank, foe });
   assert.deepEqual(inOrder([p("hero", 3), p("last", 8), p("foe", 3, true)]).map((r) => r.id), ["foe", "hero", "last"]);
 });

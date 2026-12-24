@@ -16,7 +16,11 @@ export const SURE = 8;
  * @param {Page} page
  * @param {string} tab
  */
-export const sidebar = (page, tab) => page.evaluate((name) => { const bar = /** @type {any} */ (globalThis).ui.sidebar; bar.changeTab(name, "primary"); bar.expand(); }, tab);
+export const sidebar = (page, tab) => page.evaluate((name) => {
+  const bar = /** @type {any} */ (globalThis).ui.sidebar;
+  bar.changeTab(name, "primary");
+  bar.expand();
+}, tab);
 /** @param {Page} page */
 export const collapse = (page) => page.evaluate(() => /** @type {any} */ (globalThis).ui.sidebar.collapse());
 /**
@@ -54,11 +58,14 @@ export async function present(gm, player) {
     await expect(shown.locator("img")).toBeVisible();
     await expect.poll(() => shown.locator("img").evaluate((i) => /** @type {HTMLImageElement} */ (i).naturalWidth)).toBeGreaterThan(0);
     // the journal's page itself, not a copy: a change to it shows on the player's stage, and back again
-    const rename = (/** @type {string} */ add) => gm.evaluate(([id, more]) => { const p = /** @type {any} */ (game).journal.find((/** @type {any} */ j) => j.pages.has(id)).pages.get(id); return p.update({ name: more ? `${p.name}${more}` : p.name.slice(0, -1) }); }, /** @type {const} */ ([page, add]));
+    const rename = (/** @type {string} */ add) => gm.evaluate(([id, more]) => {
+      const p = /** @type {any} */ (game).journal.find((/** @type {any} */ j) => j.pages.has(id)).pages.get(id);
+      return p.update({ name: more ? `${p.name}${more}` : p.name.slice(0, -1) });
+    }, /** @type {const} */ ([page, add]));
     await rename("*");
-    await expect(shown.locator("h3")).toHaveText(/\*$/);
+    await expect(shown.locator("h3")).toHaveText(/\*$/u);
     await rename("");
-    await expect(shown.locator("h3")).not.toHaveText(/\*$/);
+    await expect(shown.locator("h3")).not.toHaveText(/\*$/u);
   }
   const lines = await pane.locator("[data-action=say]").evaluateAll((all) => all.map((b) => String(b.getAttribute("data-line"))));
   for (const line of lines) {
@@ -71,7 +78,7 @@ export async function present(gm, player) {
     // take them off; the line can reach the tile just after it was looked at, so a click that took them off is put right
     await expect(async () => {
       if (!(await tile.evaluate((e) => e.classList.contains("is-speaking")))) await tile.locator("[data-action=speak]").click();
-      await expect(tile).toHaveClass(/is-speaking/, { timeout: 2000 });
+      await expect(tile).toHaveClass(/is-speaking/u, { timeout: 2000 });
     }).toPass({ timeout: 15_000 });
     await expect(player.locator("#sots-extras-dashboard .sots-screen-speaker b")).not.toBeEmpty();
   }
@@ -241,7 +248,14 @@ export async function playScenes(gm, player, hero, scenes, { opening, shots }) {
       await expect(dash.locator(".sots-screen")).toHaveAttribute("data-n", String(scene.n));
       await expect(dash.locator(".sots-scene-prep")).toHaveCount(0);
       // both seats' canvas follow the table to its scene
-      for (const page of [gm, player]) if (i) await expect.poll(() => page.evaluate(() => { const c = /** @type {any} */ (globalThis).canvas; return c?.ready && !c.loading ? Number(c.scene?.getFlag("sots-extras", "adventure")?.n) : 0; }), { timeout: 30_000 }).toBe(scene.n);
+      for (const page of [gm, player]) {
+        if (i) {
+          await expect.poll(() => page.evaluate(() => {
+            const c = /** @type {any} */ (globalThis).canvas;
+            return c?.ready && !c.loading ? Number(c.scene?.getFlag("sots-extras", "adventure")?.n) : 0;
+          }), { timeout: 30_000 }).toBe(scene.n);
+        }
+      }
       await expect(player.locator("#sots-extras-dashboard .sots-screen")).toBeVisible();
       if (scene.n === 0) {
         await opening(gm, player);

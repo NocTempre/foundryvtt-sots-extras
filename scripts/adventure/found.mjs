@@ -76,7 +76,7 @@ async function markFound(worldClue, by) {
   const progress = { ...all[place.id], found: { ...all[place.id]?.found } };
   if (by === null) {
     if (!(place.key in progress.found)) return;
-    delete progress.found[place.key];
+    Reflect.deleteProperty(progress.found, place.key);
   } else if (place.key in progress.found) return;
   else progress.found[place.key] = { by };
   await game.settings?.set(MODULE_ID, DASHBOARD, { ...all, [place.id]: progress });
@@ -135,7 +135,10 @@ export async function takeClue(copy) {
  */
 export async function giveDialog(worldClue) {
   const heroes = partyHeroes();
-  if (!heroes.length) return void ui.notifications?.warn(t("NoHeroes"));
+  if (!heroes.length) {
+    void ui.notifications?.warn(t("NoHeroes"));
+    return;
+  }
   const holders = new Set(findersOf(worldClue).map((a) => a.id));
   const rows = heroes
     .map((/** @type {any} */ a) => `<label class="sots-give-row"><input type="checkbox" name="${a.id}" ${holders.has(a.id) ? "checked disabled" : ""}> ${esc(a.name)}</label>`)

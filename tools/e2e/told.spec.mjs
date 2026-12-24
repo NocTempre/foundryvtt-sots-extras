@@ -28,15 +28,19 @@ test("the table's own words, a point the GM may refuse, and a number the GM fill
   }, /** @type {const} */ ([id, rows]));
   /** @type {{hero: string, foe: string, scene: string, back: string}|null} */
   let made = null;
-  let leave = async () => {};
+  let leave = () => Promise.resolve();
   try {
     await setTable(madeEffects(), "effects");
     await setTable([{ name: "Trustworthy", type: "Social", text: "", page: 23 }, { name: "Charm", type: "Social", text: "", page: 20 }]);
     made = await gm.evaluate(async ([user, hero, foe]) => {
       const [g, docs] = [/** @type {any} */ (game), /** @type {any} */ (foundry).documents];
       const a = await docs.Actor.create({ name: hero, type: "pc", ownership: { default: 0, [String(user)]: 3 } });
-      for (let k = 0; k < 100 && a.items.size < 35; k++) await new Promise((r) => setTimeout(r, 100));
-      await a.updateEmbeddedDocuments("Item", ["Charm", "Trustworthy", "Forgotten Lore", "Athletics"].map((n) => ({ _id: a.items.getName(n).id, "system.rating": 3, "system.pool": 3 })));
+      for (let k = 0; k < 100 && a.items.size < 35; k++) {
+        await new Promise((r) => {
+          setTimeout(r, 100);
+        });
+      }
+      await a.updateEmbeddedDocuments("Item", ["Charm", "Trustworthy", "Forgotten Lore", "Athletics"].map((n) => ({ "_id": a.items.getName(n).id, "system.rating": 3, "system.pool": 3 })));
       const f = await docs.Actor.create({ name: foe, type: "npc" });
       const back = g.scenes.active?.id ?? "";
       const scene = await docs.Scene.create({ name: "Dockside", width: 1000, height: 1000, tokenVision: false });
@@ -47,8 +51,15 @@ test("the table's own words, a point the GM may refuse, and a number the GM fill
     leave = await asParty(gm, [made.hero]);
     const { hero, scene } = made;
     for (const page of [gm, player]) {
-      await page.waitForFunction((id) => { const c = /** @type {any} */ (globalThis).canvas; return c?.scene?.id === id && !c.loading && c.tokens.placeables.length === 1; }, scene);
-      await page.evaluate(() => { const ui = /** @type {any} */ (globalThis).ui; ui.sidebar.expand?.(); ui.sidebar.changeTab("chat", "primary"); });
+      await page.waitForFunction((id) => {
+        const c = /** @type {any} */ (globalThis).canvas;
+        return c?.scene?.id === id && !c.loading && c.tokens.placeables.length === 1;
+      }, scene);
+      await page.evaluate(() => {
+        const ui = /** @type {any} */ (globalThis).ui;
+        ui.sidebar.expand?.();
+        ui.sidebar.changeTab("chat", "primary");
+      });
     }
     const dialog = player.locator(".sots-roll-dialog");
     const last = player.locator("#sidebar .chat-message").last();
@@ -59,7 +70,10 @@ test("the table's own words, a point the GM may refuse, and a number the GM fill
       const rolls = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
       void rolls[f](/** @type {any} */ (game).actors.get(id).items.getName(n), { board: true });
     }, [fn, hero, name]);
-    const go = async () => { await dialog.locator("button[data-action=ok]").click(); await expect(dialog).toHaveCount(0); };
+    const go = async () => {
+      await dialog.locator("button[data-action=ok]").click();
+      await expect(dialog).toHaveCount(0);
+    };
 
     // an ordinary spend goes through at once: the words and the page are on its card, and nobody is asked
     await open("spendInvestigative", "Charm");

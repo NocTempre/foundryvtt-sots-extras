@@ -61,7 +61,7 @@ function apply(root, prop, px) {
  */
 async function keep(name, px) {
   const all = { ...saved() };
-  if (px === null) delete all[name];
+  if (px === null) Reflect.deleteProperty(all, name);
   else all[name] = px;
   await settings()?.set(MODULE_ID, PANES, all);
 }

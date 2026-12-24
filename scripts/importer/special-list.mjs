@@ -24,7 +24,7 @@ import { wholeRow } from "../rules/does-math.mjs";
  */
 export function specialAt(row, read) {
   const { fields } = row;
-  const line = (/** @type {Op|undefined} */ op) => String((op && read(op)) ?? "").replace(/-\n/g, "-").replace(/\s+/g, " ").trim();
+  const line = (/** @type {Op|undefined} */ op) => String((op && read(op)) ?? "").replace(/-\n/gu, "-").replace(/\s+/gu, " ").trim();
   return {
     page: row.page,
     name: line(fields.name),

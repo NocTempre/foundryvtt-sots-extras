@@ -48,7 +48,7 @@ export const toldHtml = (/** @type {string} */ told, page = "") => (told ? `<p c
  */
 export function abilityPage(key) {
   const row = getTable("investigativeList").find((r) => keyOf(String(r.name ?? "")) === key);
-  return row?.page && ABILITIES.some((a) => a.key === key) ? String(TABLES.investigativeList?.page ?? "").replace(/\d+$/, String(row.page)) : "";
+  return row?.page && ABILITIES.some((a) => a.key === key) ? String(TABLES.investigativeList?.page ?? "").replace(/\d+$/u, String(row.page)) : "";
 }
 
 /** @typedef {{label: string, name: string, value?: number|string, low?: number|null, high?: number|null, what?: string}} Blank low and high: the book's range, a hint; what: what the number is for, as the GM is asked it */
@@ -92,7 +92,10 @@ async function send(/** @type {HTMLButtonElement} */ button) {
   if (!button.isConnected) return;
   button.disabled = false;
   button.textContent = label;
-  if (typeof n !== "number") return void ui.notifications?.info(t("NoAnswer"));
+  if (typeof n !== "number") {
+    void ui.notifications?.info(t("NoAnswer"));
+    return;
+  }
   input.value = String(n);
   input.dispatchEvent(new Event("input", { bubbles: true }));
 }
@@ -121,7 +124,9 @@ async function answer(/** @type {any} */ data, /** @type {string} */ userId) {
 export function toldBlank(message) {
   const input = document.createElement("input");
   Object.assign(input, { type: "text", placeholder: t("Hint"), ariaLabel: t("Does") });
-  input.addEventListener("change", () => input.value.trim() && void message.setFlag(MODULE_ID, "told.text", input.value.trim()));
+  input.addEventListener("change", () => {
+    if (input.value.trim()) void message.setFlag(MODULE_ID, "told.text", input.value.trim());
+  });
   return input;
 }
 
@@ -147,7 +152,9 @@ function toGear(/** @type {any} */ message, /** @type {HTMLElement} */ html) {
     if (message.canUserModify(game.user, "update")) await message.setFlag(MODULE_ID, "inGear", item.id);
     await tell(ability.parent, `<p>${esc(t("InGear", { name: ability.parent.name, item: name }))}</p>`, { made: [item.uuid] });
   };
-  button.addEventListener("click", () => void put());
+  button.addEventListener("click", () => {
+    void put();
+  });
   addButton(html, button);
 }
 

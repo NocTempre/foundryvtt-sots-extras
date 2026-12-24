@@ -65,11 +65,14 @@ export function foeAt(row, read, nameOf = () => "") {
     if (got === null) misses.push(field);
     return got;
   };
-  const line = (/** @type {Op|undefined} */ op, /** @type {string} */ field) => String(get(op, field) ?? "").replace(/-\n/g, "-").replace(/\s+/g, " ");
+  const line = (/** @type {Op|undefined} */ op, /** @type {string} */ field) => String(get(op, field) ?? "").replace(/-\n/gu, "-").replace(/\s+/gu, " ");
   const lines = (/** @type {Op[]|undefined} */ ops, /** @type {string} */ field) => (ops ?? []).map((op) => line(op, field)).filter(Boolean).join("; ");
   const { fields } = row;
   const tracks = /** @type {Record<"health"|"morale", Track>} */ (Object.fromEntries(TRACKS.map(({ key, threshold, soak }) => {
-    const altOf = (/** @type {string} */ stat) => { const at = row.alt?.[stat]; return at ? { n: Number(get(at.n, stat)), when: line(at.when, stat) } : undefined; };
+    const altOf = (/** @type {string} */ stat) => {
+      const at = row.alt?.[stat];
+      return at ? { n: Number(get(at.n, stat)), when: line(at.when, stat) } : undefined;
+    };
     const alt = { threshold: altOf(threshold), soak: altOf(soak) };
     return [key, { none: Boolean(row.none?.includes(key)), threshold: get(fields[threshold], threshold), soak: Number(get(fields[soak], soak) ?? 0), max: get(fields[key], key), perHero: Boolean(get(fields[`${key}PerHero`], `${key}PerHero`)), alt }];
   })));

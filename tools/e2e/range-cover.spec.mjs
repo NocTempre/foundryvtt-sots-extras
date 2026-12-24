@@ -16,7 +16,7 @@ const weapon = (/** @type {string} */ name, /** @type {number[]} */ ranges, /** 
 
 test("each attack has its range and its cost past it, and cover helps and hinders alike", { tag: ["@core.27.2", "@core.63.21", "@core.63.26", "@core.63.27", "@core.64.1", "@core.74.13", "@core.74.16", "@core.74.18", "@core.74.21"] }, async ({ gm, player }) => {
   const ids = await stageFight(gm, player, "sots-extras range check", [
-    { key: "hero", name: "Hero", type: "pc", own: true, abilities: { Warfare: 12, Sway: 12, Sorcery: 12, Corruption: 2, "Forgotten Lore": 3 }, items: [weapon("Bolt thrower", [4]), weapon("Barrel", [2], ["Thrown 2"]), weapon("Bottle", [3], ["Thrown 3"])] },
+    { key: "hero", name: "Hero", type: "pc", own: true, abilities: { "Warfare": 12, "Sway": 12, "Sorcery": 12, "Corruption": 2, "Forgotten Lore": 3 }, items: [weapon("Bolt thrower", [4]), weapon("Barrel", [2], ["Thrown 2"]), weapon("Bottle", [3], ["Thrown 3"])] },
     { key: "foe", name: "Foe", type: "npc", system: { stats: { hitThreshold: 4, moraleThreshold: 5 }, resources: { health: { min: -12, value: 40, max: 40 }, morale: { value: 40, max: 40 } } } },
   ]);
   try {
@@ -29,20 +29,29 @@ test("each attack has its range and its cost past it, and cover helps and hinder
     await aimAt(player, ids.tokens.foe);
     const dialog = player.locator(".sots-roll-dialog").last();
     const stand = async (/** @type {number} */ n) => {
-      await gm.evaluate(async ([a, b, at]) => { const { setRange } = await import(new URL("/modules/sots-extras/scripts/rules/field.mjs", location.href).href); await setRange({ a, b, n: at }); }, /** @type {const} */ ([ids.turns.hero, ids.turns.foe, n]));
+      await gm.evaluate(async ([a, b, at]) => {
+        const { setRange } = await import(new URL("/modules/sots-extras/scripts/rules/field.mjs", location.href).href);
+        await setRange({ a, b, n: at });
+      }, /** @type {const} */ ([ids.turns.hero, ids.turns.foe, n]));
       await expect.poll(() => player.evaluate((id) => Object.values(/** @type {any} */ (game).combats.get(id).getFlag("sots-extras", "field")?.ranges ?? {})[0], ids.combat)).toBe(n);
     };
     const ask = async (/** @type {string} */ ability) => {
-      void player.evaluate(async ([id, name]) => { const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href); void rollTest(/** @type {any} */ (game).actors.get(id).items.getName(name), { board: true }); }, /** @type {const} */ ([ids.actors.hero, ability]));
+      void player.evaluate(async ([id, name]) => {
+        const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+        void rollTest(/** @type {any} */ (game).actors.get(id).items.getName(name), { board: true });
+      }, /** @type {const} */ ([ids.actors.hero, ability]));
       await expect(dialog.locator("[name=final]")).toBeVisible();
     };
-    const close = async () => { await dialog.locator("[data-action=close]").first().click(); await expect(player.locator(".sots-roll-dialog")).toHaveCount(0); };
+    const close = async () => {
+      await dialog.locator("[data-action=close]").first().click();
+      await expect(player.locator(".sots-roll-dialog")).toHaveCount(0);
+    };
     /** What an attack meets in the band, and whether it reaches at all. */
     const meets = async (/** @type {string} */ ability, /** @type {number} */ at, /** @type {string} */ held = "") => {
       await stand(at);
       await ask(ability);
       if (held) await dialog.locator("[name=weapon]").selectOption({ label: held });
-      const got = [Number(await dialog.locator("[name=final]").inputValue()), !/out of reach/.test(await dialog.locator(".sots-roll-met").first().innerText())];
+      const got = [Number(await dialog.locator("[name=final]").inputValue()), !(await dialog.locator(".sots-roll-met").first().innerText()).includes("out of reach")];
       await close();
       return got;
     };
@@ -66,7 +75,10 @@ test("each attack has its range and its cost past it, and cover helps and hinder
 
     // the foe stands in the open, then hunkers down, then stops its ears
     const cover = async (/** @type {string} */ who, /** @type {string} */ track, /** @type {number} */ n) => {
-      await gm.evaluate(async ([uuid, t, x]) => { const { setCover } = await import(new URL("/modules/sots-extras/scripts/rules/field.mjs", location.href).href); await setCover(/** @type {any} */ (foundry).utils.fromUuidSync(uuid).actor, t, x); }, /** @type {const} */ ([who, track, n]));
+      await gm.evaluate(async ([uuid, t, x]) => {
+        const { setCover } = await import(new URL("/modules/sots-extras/scripts/rules/field.mjs", location.href).href);
+        await setCover(/** @type {any} */ (foundry).utils.fromUuidSync(uuid).actor, t, x);
+      }, /** @type {const} */ ([who, track, n]));
       await expect.poll(() => player.evaluate(([uuid, t]) => /** @type {any} */ (foundry).utils.fromUuidSync(uuid).actor.flags["sots-extras"]?.now?.cover?.[String(t)] ?? 0, /** @type {const} */ ([who, track]))).toBe(n);
     };
     const { hero, foe } = ids.tokens;
@@ -107,7 +119,7 @@ test("each attack has its range and its cost past it, and cover helps and hinder
     await dialog.locator("[name=boostPoints]").fill("2");
     await dialog.locator("button[data-action=ok]").click();
     await expect(player.locator(".sots-roll-dialog")).toHaveCount(0);
-    await expect.poll(() => gm.evaluate(() => String(/** @type {any} */ (game).messages.contents.findLast((/** @type {any} */ m) => m.getFlag("sots-extras", "card")?.damage)?.getFlag("sots-extras", "card").damage.formula ?? ""))).toMatch(/^1d6min6.* \+ 2d6/);
+    await expect.poll(() => gm.evaluate(() => String(/** @type {any} */ (game).messages.contents.findLast((/** @type {any} */ m) => m.getFlag("sots-extras", "card")?.damage)?.getFlag("sots-extras", "card").damage.formula ?? ""))).toMatch(/^1d6min6.* \+ 2d6/u);
     await expect.poll(() => gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).items.getName("Forgotten Lore").system.pool, ids.actors.hero)).toBe(1);
   } finally {
     await strikeFight(gm, player, ids);

@@ -17,7 +17,9 @@ test("a foe spends its own points on an attack from the shared pile, at the rule
   const left = () => gm.evaluate((u) => /** @type {any} */ (globalThis).fromUuidSync(u).actor.getFlag("sots-extras", "foe").pools.map((/** @type {any} */ p) => p.value), got.tokens.foe);
   try {
     await gm.evaluate(() => /** @type {any} */ (game).settings.set("sots-extras", "rules", { malusAttack: 2 }));
-    const open = () => gm.evaluate((u) => { void import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href).then((m) => m.rollFoeAttack({ actor: /** @type {any} */ (globalThis).fromUuidSync(u).actor, name: "Cutlass", ability: "warfare", bonus: 1, board: true })); }, got.tokens.foe);
+    const open = () => gm.evaluate((u) => {
+      void import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href).then((m) => m.rollFoeAttack({ actor: /** @type {any} */ (globalThis).fromUuidSync(u).actor, name: "Cutlass", ability: "warfare", bonus: 1, board: true }));
+    }, got.tokens.foe);
     const board = gm.locator(".sots-roll-dialog");
     await open();
     const spend = board.locator("[name=spend]");

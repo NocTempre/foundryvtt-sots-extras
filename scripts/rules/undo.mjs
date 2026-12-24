@@ -51,7 +51,10 @@ export async function change(doc, update) {
  * @returns {Promise<Change[]>}
  */
 export async function changeItems(actor, updates) {
-  const was = updates.flatMap(({ _id, ...paths }) => { const doc = actor.items.get(_id); return doc ? Object.keys(paths).map((path) => ({ doc, path, was: valueOf(doc, path) })) : []; });
+  const was = updates.flatMap(({ _id, ...paths }) => {
+    const doc = actor.items.get(_id);
+    return doc ? Object.keys(paths).map((path) => ({ doc, path, was: valueOf(doc, path) })) : [];
+  });
   if (was.length) await actor.updateEmbeddedDocuments("Item", updates);
   return was.map(({ doc, ...c }) => ({ uuid: String(doc.uuid), ...c, now: valueOf(doc, c.path) })).filter((c) => print(c.was) !== print(c.now));
 }
@@ -93,7 +96,10 @@ export function tell(actor, html, { changes = [], made = [], ended = [], tokens 
 export async function noted(doc, paths, write) {
   const was = paths.map((path) => valueOf(doc, path));
   await write();
-  return paths.map((path, i) => { const now = valueOf(doc, path); return { uuid: String(doc.uuid), path, was: typeof now === "number" ? (was[i] ?? 0) : was[i], now }; }).filter((c) => print(c.was) !== print(c.now));
+  return paths.map((path, i) => {
+    const now = valueOf(doc, path);
+    return { uuid: String(doc.uuid), path, was: typeof now === "number" ? (was[i] ?? 0) : was[i], now };
+  }).filter((c) => print(c.was) !== print(c.now));
 }
 
 /** The flags a roll's own card carries what it was paid with in; none where it cost nothing. */
@@ -125,11 +131,16 @@ const own = (/** @type {Undo} */ undo, /** @type {any} */ user) => undo.changes.
 const within = (/** @type {any} */ doc, /** @type {string} */ path, /** @type {number} */ at, /** @type {number} */ was, /** @type {number} */ next) => (path === "system.pool" && next > at ? Math.min(next, Math.max(at, was, Number(doc.system.rating) || 0)) : path.endsWith(".used") ? Math.max(0, next) : next);
 
 /** What a line made that has since been used, so it can't be taken back as if it had not: a curse laid from its card. */
-const used = (/** @type {Undo} */ undo) => undo.made.some((uuid) => sync(uuid)?.getFlag?.(MODULE_ID, "curse")?.laid) || undo.changes.some(({ uuid, path, was, now }) => { const doc = sync(uuid); return doc && !(typeof was === "number" && typeof now === "number") && print(valueOf(doc, path)) !== print(now); });
+const used = (/** @type {Undo} */ undo) => undo.made.some((uuid) => sync(uuid)?.getFlag?.(MODULE_ID, "curse")?.laid) || undo.changes.some(({ uuid, path, was, now }) => {
+  const doc = sync(uuid);
+  return doc && !(typeof was === "number" && typeof now === "number") && print(valueOf(doc, path)) !== print(now);
+});
 
 /** @type {(row: string, key: string, n: number) => Promise<boolean>} gives a hero in a chase or race those points back; false where it is over */
-let chaseGives = async () => false;
-export const onChaseGives = (/** @type {typeof chaseGives} */ give) => void (chaseGives = give);
+let chaseGives = () => Promise.resolve(false);
+export const onChaseGives = (/** @type {typeof chaseGives} */ give) => {
+  chaseGives = give;
+};
 
 /**
  * Puts values back, and takes away what was made; runs on the GM's client.
@@ -155,7 +166,7 @@ export async function revert(undo) {
     const at = updates.get(doc)?.[path] ?? valueOf(doc, path);
     if (row && field) {
       const list = /** @type {any[]} */ (Array.isArray(at) ? at : []);
-      if (!list.some((e) => e.id === row)) left.add(String(doc.name ?? t("Card")));
+      if (list.every((e) => e.id !== row)) left.add(String(doc.name ?? t("Card")));
       else updates.set(doc, { ...updates.get(doc), [path]: list.map((e) => (e.id === row ? { ...e, [field]: (Number(e[field]) || 0) + Number(was) - Number(now) } : e)) });
       continue;
     }
@@ -184,13 +195,19 @@ export async function revert(undo) {
 async function putBack(message, deleted = false) {
   const undo = /** @type {Undo|undefined} */ (message.getFlag(MODULE_ID, "undo"));
   if (!undo || undo.done) return;
-  if (undo.whole && used(undo)) return void ui.notifications?.info(t("Used"), { console: false });
+  if (undo.whole && used(undo)) {
+    void ui.notifications?.info(t("Used"), { console: false });
+    return;
+  }
   const left = await revert(undo);
   for (const { on, data, type = "ActiveEffect" } of undo.ended ?? []) if (sync(on) && !sync(on).getEmbeddedCollection(type).has(data._id)) await sync(on).createEmbeddedDocuments(type, [data], { keepId: true });
   for (const { on, id } of undo.lines ?? []) if (sync(on) && !left.has(String(sync(on).name))) await ungranted(sync(on), id);
   // tokens go with what they were for: a foe already reset by hand has given its own back
   if (undo.tokens && !left.size) await undoTokens(undo.tokens);
-  if (deleted) return void ui.notifications?.info(t("Deleted"), { console: false });
+  if (deleted) {
+    void ui.notifications?.info(t("Deleted"), { console: false });
+    return;
+  }
   await message.update({ [`flags.${MODULE_ID}.undo.done`]: true, [`flags.${MODULE_ID}.undo.left`]: [...left] });
 }
 
@@ -260,7 +277,9 @@ const paid = new Map();
  * @param {string[]} [made]
  * @param {Ended[]} [ended]
  */
-export const pendPaid = (uuid, changes, made, ended) => void paid.set(uuid, paidFlag(changes, made, ended));
+export const pendPaid = (uuid, changes, made, ended) => {
+  void paid.set(uuid, paidFlag(changes, made, ended));
+};
 
 export function registerUndo() {
   Hooks.on("preCreateChatMessage", (/** @type {any} */ message) => {
@@ -276,7 +295,10 @@ export function registerUndo() {
   Hooks.on("deleteChatMessage", (/** @type {any} */ message, /** @type {any} */ options) => {
     // many lines cleared at once are not a roll taken back
     if (options?.sotsTogether > 1 || !message.getFlag(MODULE_ID, "undo")?.roll || message.getFlag(MODULE_ID, "undo").done || !game.users?.activeGM?.isSelf) return;
-    if (landed(message)) return void ui.notifications?.info(t("Stays"), { console: false });
+    if (landed(message)) {
+      void ui.notifications?.info(t("Stays"), { console: false });
+      return;
+    }
     void putBack(message, true);
   });
   Hooks.on("preCreateChatMessage", (/** @type {any} */ message) => {
@@ -306,10 +328,21 @@ export function registerUndo() {
     if (told?.blank && !told.text && message.isAuthor) card.append(toldBlank(message));
     if (told?.text) card.insertAdjacentHTML("beforeend", toldHtml(told.text, told.page));
     if (!undo || !shown) return;
-    const says = (/** @type {string} */ key) => card.insertAdjacentHTML("beforeend", `<p>${esc(t(key))}</p>`);
-    if (undo.done && told?.answer === "no") return says("Refused");
-    if (undo.done) return void card.insertAdjacentHTML("beforeend", `<p>${esc(undo.left?.length ? t("Left", { names: undo.left.join(", ") }) : t(undo.roll ? "PointsBack" : "Undone"))}</p>`);
-    if (landed(message)) return says("First");
+    const says = (/** @type {string} */ key) => {
+      card.insertAdjacentHTML("beforeend", `<p>${esc(t(key))}</p>`);
+    };
+    if (undo.done && told?.answer === "no") {
+      says("Refused");
+      return;
+    }
+    if (undo.done) {
+      card.insertAdjacentHTML("beforeend", `<p>${esc(undo.left?.length ? t("Left", { names: undo.left.join(", ") }) : t(undo.roll ? "PointsBack" : "Undone"))}</p>`);
+      return;
+    }
+    if (landed(message)) {
+      says("First");
+      return;
+    }
     if (told?.asks) says(told.answer ? "Accepted" : "Waits");
     if (!mayUndo(game.user) || !stands(undo)) return;
     const asked = Boolean(told?.asks && !told.answer);
@@ -317,7 +350,10 @@ export function registerUndo() {
       const yes = document.createElement("button");
       yes.type = "button";
       yes.textContent = t("Accept");
-      yes.addEventListener("click", () => { yes.disabled = true; void relay("answer", { message: message.id }); });
+      yes.addEventListener("click", () => {
+        yes.disabled = true;
+        void relay("answer", { message: message.id });
+      });
       card.append(yes);
     }
     const button = document.createElement("button");
@@ -333,13 +369,19 @@ export function registerUndo() {
     const message = /** @type {any} */ (game.messages?.get(String(data?.message)));
     const undo = message?.getFlag(MODULE_ID, "undo");
     const user = game.users?.get(userId);
-    if (undo && mayUndo(user) && stands(undo) && !landed(message)) return inTurn(message, async () => {
-      if (data.refused) await message.update({ [`flags.${MODULE_ID}.told.answer`]: "no" });
-      await putBack(message);
-    });
+    if (undo && mayUndo(user) && stands(undo) && !landed(message)) {
+      return inTurn(message, async () => {
+        if (data.refused) await message.update({ [`flags.${MODULE_ID}.told.answer`]: "no" });
+        await putBack(message);
+      });
+    }
+
+    return undefined;
   });
   onRelay("answer", (/** @type {any} */ data, /** @type {string} */ userId) => {
     const message = /** @type {any} */ (game.messages?.get(String(data?.message)));
     if (game.users?.get(userId)?.isGM && message?.getFlag(MODULE_ID, "told")?.asks) return message.update({ [`flags.${MODULE_ID}.told.answer`]: "yes" });
+
+    return undefined;
   });
 }

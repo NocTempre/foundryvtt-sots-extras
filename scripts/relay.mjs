@@ -34,10 +34,19 @@ export const gmHere = () => Boolean(game.users?.activeGM);
  */
 export async function relay(kind, data) {
   const gm = /** @type {any} */ (game.users?.activeGM);
-  if (gm?.isSelf) return handlers.get(kind)?.(data, String(game.user?.id ?? ""));
-  if (!gm) return void ui.notifications?.warn(game.i18n?.localize("SOTS-EXTRAS.Relay.NoGM") ?? "No GM");
+  if (gm?.isSelf) {
+    await handlers.get(kind)?.(data, String(game.user?.id ?? ""));
+    return;
+  }
+  if (!gm) {
+    void ui.notifications?.warn(game.i18n?.localize("SOTS-EXTRAS.Relay.NoGM") ?? "No GM");
+    return;
+  }
   // Foundry refuses a query from a user whose role may not send one
-  if (!game.user?.hasPermission(/** @type {any} */ ("QUERY_USER"))) return void ui.notifications?.warn(game.i18n?.localize("SOTS-EXTRAS.Relay.NoQuery") ?? "Not allowed");
+  if (!game.user?.hasPermission(/** @type {any} */ ("QUERY_USER"))) {
+    void ui.notifications?.warn(game.i18n?.localize("SOTS-EXTRAS.Relay.NoQuery") ?? "Not allowed");
+    return;
+  }
   try {
     await gm.query(QUERY, { kind, data }, { timeout: TIMEOUT });
   } catch {

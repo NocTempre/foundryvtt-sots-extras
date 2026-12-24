@@ -4,6 +4,7 @@
  * the bands raise a hero's General test Difficulties. Band 0 is unharmed,
  * 1 and 2 call for a test on entry, 3 is out of the scene.
  */
+import { textOf } from "../text.mjs";
 
 /** @typedef {"health"|"morale"} Track */
 
@@ -67,5 +68,5 @@ export function bandColumns(rows) {
   if (!edges) return [];
   const { hurt, wounded, out } = edges;
   const spans = /** @type {[number|null, number|null][]} */ ([[null, 1 - hurt], [-hurt, 1 - wounded], [-wounded, -out], [-out, null]]);
-  return spans.map(([from, to], i) => ({ name: String(rows[i]?.name ?? ""), from, to }));
+  return spans.map(([from, to], i) => ({ name: textOf(rows[i]?.name), from, to }));
 }

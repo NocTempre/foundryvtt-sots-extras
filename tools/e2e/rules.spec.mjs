@@ -26,7 +26,7 @@ test("the GM sets and clears rules values from the form", async ({ gm }) => {
       return new Set(RULES.map((/** @type {any} */ r) => r.group)).size + Object.values(TABLES).filter((/** @type {any} */ x) => !isDoc(x) && x.columns.length > (x.styled?.length ?? 0)).length + 1;
     });
     await expect(app.locator("fieldset")).toHaveCount(boxes);
-    await expect(app.locator(".sots-rules-page").first()).toHaveText(/p\. \d+/);
+    await expect(app.locator(".sots-rules-page").first()).toHaveText(/p\. \d+/u);
     // a band's name, once kept, stands in its labels; a band with none is named plainly
     await expect(app.locator(".form-group label[for=sots-rules-healthLasting]")).toContainText("Bruised");
     await expect(app.locator(".form-group label[for=sots-rules-moraleLasting]")).toContainText("the second band");

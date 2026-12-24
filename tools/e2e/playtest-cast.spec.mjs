@@ -10,8 +10,11 @@ const NAME = "sots-extras cast adventure";
 const [HERO, FOE] = ["sots-extras cast hero", "sots-extras cast foe"];
 
 test("the GM drags a foe and a hero onto the scene's bar, and takes them off", async ({ gm, player }) => {
-  const was = await gm.evaluate(() => { const g = /** @type {any} */ (game); return { stage: g.settings.get("sots-extras", "stage"), active: g.scenes.active?.id }; });
-  let leave = async () => {};
+  const was = await gm.evaluate(() => {
+    const g = /** @type {any} */ (game);
+    return { stage: g.settings.get("sots-extras", "stage"), active: g.scenes.active?.id };
+  });
+  let leave = () => Promise.resolve();
   try {
     for (const who of [HERO, FOE]) await clearMade(gm, NAME, who);
     const made = await makeAdventure(gm, NAME, [{ n: 1, title: "Made-up quay", clues: [] }, { n: 2, title: "Made-up attic", clues: [] }]);
@@ -25,8 +28,15 @@ test("the GM drags a foe and a hero onto the scene's bar, and takes them off", a
     const bar = gm.locator(".sots-dashboard [data-sots-region=cast]");
     const [foes, heroes] = [bar.locator(".sots-screen-tile:not(.is-hero)"), bar.locator(".sots-screen-tile.is-hero")];
     await expect(gm.locator(".sots-dashboard .sots-screen")).toHaveAttribute("data-n", "1");
-    await gm.waitForFunction((id) => { const c = /** @type {any} */ (globalThis).canvas; return c.ready && c.scene?.id === id; }, made.scenes[0]);
-    await gm.evaluate(() => { const ui = /** @type {any} */ (globalThis).ui; ui.sidebar.toggleExpanded(true); ui.sidebar.changeTab("actors", "primary"); });
+    await gm.waitForFunction((id) => {
+      const c = /** @type {any} */ (globalThis).canvas;
+      return c.ready && c.scene?.id === id;
+    }, made.scenes[0]);
+    await gm.evaluate(() => {
+      const ui = /** @type {any} */ (globalThis).ui;
+      ui.sidebar.toggleExpanded(true);
+      ui.sidebar.changeTab("actors", "primary");
+    });
     const entry = (/** @type {string} */ name) => gm.locator("#actors .directory-item", { hasText: name });
     const on = (/** @type {import("@playwright/test").Locator} */ cards, /** @type {string} */ name) => cards.filter({ hasText: name });
     const theirs = player.locator(".sots-dashboard .sots-screen-tile");
@@ -63,6 +73,10 @@ test("the GM drags a foe and a hero onto the scene's bar, and takes them off", a
   } finally {
     await leave();
     for (const who of [HERO, FOE]) await clearMade(gm, NAME, who);
-    await gm.evaluate(async (w) => { const g = /** @type {any} */ (game); await g.scenes.get(w.active)?.activate(); await g.settings.set("sots-extras", "stage", w.stage); }, was);
+    await gm.evaluate(async (w) => {
+      const g = /** @type {any} */ (game);
+      await g.scenes.get(w.active)?.activate();
+      await g.settings.set("sots-extras", "stage", w.stage);
+    }, was);
   }
 });

@@ -86,7 +86,10 @@ const ACTS = {
   barMenu: [(_where, { what }, page) => onBar(page, what), (at) => at.click({ button: "right" })],
   menu: [(_where, { what }, page) => page.locator("#context-menu .context-item").filter({ hasText: exactly(what) }), (at) => at.click()],
   pick: [(where, act) => field(where, act.where), (at, { what }) => at.selectOption({ label: what })],
-  type: [(where, act) => field(where, act.where), async (at, { what }) => { await at.fill(what); await at.blur(); }],
+  type: [(where, act) => field(where, act.where), async (at, { what }) => {
+    await at.fill(what);
+    await at.blur();
+  }],
   slide: [(where, act) => field(where, act.where), (at, { what }) => at.fill(what)],
   choose: [(where, act) => field(where, act.where), (at, _act, pdf) => at.setInputFiles(pdf)],
   drag: [(_where, { what }, page) => page.locator("#sidebar .directory-item").filter({ hasText: exactly(what) }), async (at) => at.dragTo(await onto(at.page()))],
@@ -109,7 +112,10 @@ async function doAct(/** @type {Page} */ page, /** @type {Act} */ act, /** @type
     const where = await front(page);
     return find(act.on && act.does !== "coin" ? row(where, act.on, find(page.locator(":scope"), act, page)) : where, act, page).filter({ visible: true }).first();
   };
-  await expect.poll(async () => { const at = await here(); return await at.isVisible() && await at.isEnabled(); }, { message: "nothing in the window in front is named so", timeout: wait }).toBe(true);
+  await expect.poll(async () => {
+    const at = await here();
+    return await at.isVisible() && await at.isEnabled();
+  }, { message: "nothing in the window in front is named so", timeout: wait }).toBe(true);
   await go(await here(), act, pdf);
 }
 
@@ -146,7 +152,9 @@ async function shot(page, file, at) {
   const where = at ?? (await front(page));
   await where.evaluate(async (el) => {
     const F = /** @type {any} */ (foundry);
-    for (const app of [...F.applications.instances.values()]) if (app.hasFrame && app.id !== el.id) await app.close({ animate: false });
+    for (const app of [...F.applications.instances.values()]) {
+      if (app.hasFrame && app.id !== el.id) await app.close({ animate: false });
+    }
     /** @type {any} */ (globalThis).ui.notifications.clear();
     await document.fonts.ready;
   });
@@ -154,7 +162,10 @@ async function shot(page, file, at) {
   await page.mouse.move(5, 5);
   // a button drawn anew under the mouse leaves its tooltip standing
   await page.evaluate(() => /** @type {any} */ (game).tooltip.deactivate());
-  await expect.poll(() => page.evaluate(() => { const tip = document.querySelector("#tooltip"); return !tip?.checkVisibility() || getComputedStyle(tip).opacity === "0"; })).toBe(true);
+  await expect.poll(() => page.evaluate(() => {
+    const tip = document.querySelector("#tooltip");
+    return !tip?.checkVisibility() || getComputedStyle(tip).opacity === "0";
+  })).toBe(true);
   await where.screenshot({ path: file, animations: "disabled" });
 }
 
@@ -173,7 +184,7 @@ export async function walkGuide(page, slug, anchor, { wait, pdf = String(process
     const name = `REWRITE ${slug}.md#${anchor} step ${n}`;
     expect(unread, `${name}: sentences in no form of guide-steps.mjs`).toEqual([]);
     for (const act of acts) {
-      await doAct(page, act, wait, pdf).catch((error) => {
+      await doAct(page, act, wait, pdf).catch((/** @type {unknown} */ error) => {
         throw new Error(`${name} (${act.does} ${act.what}): ${String(error)}`, { cause: error });
       });
     }

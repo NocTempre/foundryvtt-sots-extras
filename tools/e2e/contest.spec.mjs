@@ -23,7 +23,11 @@ test("heroes work together on a test, and a contest runs on both seats", { tag: 
     const heroes = [];
     for (const [who, points] of /** @type {[string, number][]} */ ([["lead", 12], ["helper", 6], ["tired", 0]])) {
       const actor = await F.documents.Actor.create({ name: `${name} ${who}`, type: "pc", ownership: { default: 0, [String(user)]: 3 } });
-      for (let i = 0; i < 100 && actor.items.size < 35; i++) await new Promise((r) => setTimeout(r, 100));
+      for (let i = 0; i < 100 && actor.items.size < 35; i++) {
+        await new Promise((r) => {
+          setTimeout(r, 100);
+        });
+      }
       await actor.items.getName("Athletics").update({ "system.rating": 12, "system.pool": points });
       heroes.push(actor.id);
     }
@@ -39,17 +43,24 @@ test("heroes work together on a test, and a contest runs on both seats", { tag: 
   try {
     for (const page of [gm, player]) {
       await page.waitForFunction((id) => /** @type {any} */ (globalThis).canvas.ready && /** @type {any} */ (globalThis).canvas.scene?.id === id, ids.scene);
-      await page.evaluate(() => { const ui = /** @type {any} */ (globalThis).ui; ui.sidebar.expand?.(); ui.sidebar.changeTab("chat", "primary"); });
+      await page.evaluate(() => {
+        const ui = /** @type {any} */ (globalThis).ui;
+        ui.sidebar.expand?.();
+        ui.sidebar.changeTab("chat", "primary");
+      });
     }
     // the leader asks; one helps with 4, one cannot pay
-    void player.evaluate(async (id) => { const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href); void rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Athletics"), { board: true }); }, ids.heroes[0]);
+    void player.evaluate(async (id) => {
+      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      void rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Athletics"), { board: true });
+    }, ids.heroes[0]);
     await dialog.locator("[name=difficulty]").fill("6");
     await dialog.locator("button[data-action=others]").click();
     const card = player.locator("#sidebar .sots-assist-card").last();
     await take(1);
     await card.locator("input").fill("4");
     await card.locator("[data-sots-assist=help]").click();
-    await expect(card.locator("li")).toHaveText([/helps with 4 points: \+3/]);
+    await expect(card.locator("li")).toHaveText([/helps with 4 points: \+3/u]);
     expect(await pool(1)).toBe(2);
     // taken back by the GM before the roll, the points are there again
     await undoLine(gm, card);
@@ -67,7 +78,7 @@ test("heroes work together on a test, and a contest runs on both seats", { tag: 
     await expect(card.locator("li")).toHaveCount(1);
     await take(2);
     await card.locator("[data-sots-assist=along]").click();
-    await expect(card.locator("li")).toHaveText([/helps with 4 points/, /cannot pay: Difficulty \+3/]);
+    await expect(card.locator("li")).toHaveText([/helps with 4 points/u, /cannot pay: Difficulty \+3/u]);
     await card.screenshot({ path: "aia-tmp/shots/contest/card.png" });
     await card.locator("[data-sots-assist=roll]").click({ button: "right" });
     await expect(dialog.locator(".sots-roll-aid")).toContainText("add 3");
@@ -76,7 +87,11 @@ test("heroes work together on a test, and a contest runs on both seats", { tag: 
     await gm.evaluate(async ([id, name, user]) => {
       const g = /** @type {any} */ (game);
       const hero = await g.actors.documentClass.create({ name: `${name} latecomer`, type: "pc", ownership: { default: 0, [user]: 3 } });
-      for (let i = 0; i < 100 && hero.items.size < 35; i++) await new Promise((r) => setTimeout(r, 100));
+      for (let i = 0; i < 100 && hero.items.size < 35; i++) {
+        await new Promise((r) => {
+          setTimeout(r, 100);
+        });
+      }
       const item = hero.items.getName("Athletics");
       await item.update({ "system.rating": 5, "system.pool": 4 });
       const { relay } = await import(new URL("/modules/sots-extras/scripts/relay.mjs", location.href).href);
@@ -88,7 +103,7 @@ test("heroes work together on a test, and a contest runs on both seats", { tag: 
     await dialog.locator("[name=spend]").fill("2");
     await dialog.locator("button[data-action=ok]").click();
     await expect.poll(late).toBe(5);
-    await expect(card.locator("li")).toHaveText([/helps with 4 points/, /cannot pay/, /pays nothing/]);
+    await expect(card.locator("li")).toHaveText([/helps with 4 points/u, /cannot pay/u, /pays nothing/u]);
     expect(await pool(1)).toBe(2);
     // 6, less 3 for the help, and 3 more for the one who cannot pay
     await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).messages.contents.findLast((/** @type {any} */ m) => m.type === "abilityTest")?.system.difficulty.base)).toBe(6);
@@ -101,11 +116,14 @@ test("heroes work together on a test, and a contest runs on both seats", { tag: 
     await expect.poll(() => pool(1)).toBe(6);
 
     // the contest: the leader against the foe, one after the other
-    await gm.evaluate(async () => { const { openContest } = await import(new URL("/modules/sots-extras/scripts/rules/contest.mjs", location.href).href); void openContest(); });
+    await gm.evaluate(async () => {
+      const { openContest } = await import(new URL("/modules/sots-extras/scripts/rules/contest.mjs", location.href).href);
+      void openContest();
+    });
     const start = gm.locator(".sots-contest-dialog");
     const line = (/** @type {string} */ who) => start.locator("tbody tr", { hasText: who });
     await expect(line("runner").locator("select")).toHaveValue("a");
-    for (const row of await start.locator("tbody tr").all()) if (!/runner|contest check lead/.test(await row.innerText())) await row.locator("select").selectOption("");
+    for (const row of await start.locator("tbody tr").all()) if (!/runner|contest check lead/u.test(await row.innerText())) await row.locator("select").selectOption("");
     await expect(start.locator("[name=key]")).toHaveValue("athletics");
     await gm.screenshot({ path: "aia-tmp/shots/contest/start.png" });
     await start.locator("button[data-action=ok]").click();
@@ -128,7 +146,9 @@ test("heroes work together on a test, and a contest runs on both seats", { tag: 
     }, ids.heroes[0]);
     await expect.poll(() => player.evaluate((id) => /** @type {any} */ (game).settings.get("sots-extras", "rules").bestBonus === 1 && /** @type {any} */ (game).actors.get(id).getFlag("sots-extras", "sheet")?.best?.length, ids.heroes[0])).toBe(1);
     await row(theirs, "lead").locator("[data-action=roll]").click({ button: "right" });
-    await player.evaluate(() => /** @type {any} */ (globalThis).Hooks.once("preCreateChatMessage", (/** @type {any} */ m) => void m.updateSource({ "system.difficulty.base": m.rolls[0].total + 1 })));
+    await player.evaluate(() => /** @type {any} */ (globalThis).Hooks.once("preCreateChatMessage", (/** @type {any} */ m) => {
+      void m.updateSource({ "system.difficulty.base": m.rolls[0].total + 1 });
+    }));
     await dialog.locator("button[data-action=ok]").click();
     const short = player.locator("#sidebar .chat-message", { has: player.locator("[data-sots-stands]") });
     await expect(short).toHaveCount(1);
@@ -161,7 +181,9 @@ test("heroes work together on a test, and a contest runs on both seats", { tag: 
       await g.settings.set("sots-extras", "rules", got.was.rules);
       if (got.was.scene) await g.scenes.get(got.was.scene)?.activate();
       else await g.scenes.active?.update({ active: false });
-      await new Promise((r) => setTimeout(r, 1000));
+      await new Promise((r) => {
+        setTimeout(r, 1000);
+      });
       await g.scenes.get(got.scene)?.delete();
       for (const id of [...got.heroes, got.foe]) await g.actors.get(id)?.delete();
       await g.actors.getName(`${got.name} latecomer`)?.delete();

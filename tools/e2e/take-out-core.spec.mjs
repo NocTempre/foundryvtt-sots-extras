@@ -27,9 +27,9 @@ const held = (/** @type {Page} */ gm) =>
       docs: /** @type {Record<string, {kind: string, name: string, data: string}>} */ (Object.fromEntries(docs)),
       packs: packs.map((/** @type {any} */ p) => String(p.collection)).sort(),
       rules: flat(g.settings.get("sots-extras", "rules")),
-      books: Object.keys(g.settings.get("sots-extras", "rulesBooks")).sort(),
+      books: Object.keys(g.settings.get("sots-extras", "rulesBooks")).sort((x, y) => (x < y ? -1 : Number(x > y))),
       // the shelf, and what was typed over a reading
-      shelf: Object.keys(g.settings.get("sots-extras", "books")).sort(),
+      shelf: Object.keys(g.settings.get("sots-extras", "books")).sort((x, y) => (x < y ? -1 : Number(x > y))),
       readings: JSON.stringify(g.settings.get("sots-extras", "readings")),
       // what the automations read: each table as the module gives it
       tables: Object.fromEntries(Object.keys(TABLES).map((id) => [id, JSON.stringify(getTable(id))])),
@@ -59,7 +59,7 @@ test("the core book taken out leaves the world as Losing Face alone had it", asy
     fs.writeFileSync(`${SHOTS}/brought.json`, JSON.stringify(brought, null, 2));
 
     await test.step("the core book brought something of each kind, and changed what the rules say", () => {
-      for (const kind of [/Actor npc$/, /^compendium Item/, /JournalEntry$/, /Scene$/, /Item sots-extras\.clue$/, /Combat/]) expect(Object.keys(brought).filter((k) => kind.test(k)), String(kind)).not.toEqual([]);
+      for (const kind of [/Actor npc$/u, /^compendium Item/u, /JournalEntry$/u, /Scene$/u, /Item sots-extras\.clue$/u, /Combat/u]) expect(Object.keys(brought).filter((k) => kind.test(k)), String(kind)).not.toEqual([]);
       expect(both.books).toEqual(["core", "lf"]);
       expect(both.rules).not.toEqual(alone.rules);
       expect(both.tables).not.toEqual(alone.tables);

@@ -35,15 +35,21 @@ test("each use of a point is on offer, told on its card and taken back, and a ro
     { key: "hero", name: "Mira", type: "pc", own: true, items: [{ name: "High Repute", type: "investigativeAbility", flags: { "sots-extras": { key: "high-repute" } } }], abilities: { ...abilities, Prophecy: 2, Leechcraft: 6, Preparedness: 6, Stealth: 6, Burglary: 6, Sorcery: 6, Sway: 6, Athletics: 6, Health: 12, Morale: 10 } },
     { key: "foe", name: "Shade", type: "npc", system: { resources: { health: { min: -12, value: 20, max: 20 }, morale: { min: -12, value: 20, max: 20 } } } },
   ]);
-  let leave = async () => {};
+  let leave = () => Promise.resolve();
   try {
     leave = await asParty(gm, [ids.actors.hero]);
     await gm.evaluate((rules) => /** @type {any} */ (game).settings.set("sots-extras", "rules", rules), RULES);
     const dialog = player.locator(".sots-roll-dialog");
     const last = player.locator("#sidebar .chat-message").last();
     const gmLast = gm.locator("#sidebar .chat-message").last();
-    const go = async () => { await dialog.locator("button[data-action=ok]").click(); await expect(dialog).toHaveCount(0); };
-    const shut = async () => { await dialog.locator("[data-action=close]").click(); await expect(dialog).toHaveCount(0); };
+    const go = async () => {
+      await dialog.locator("button[data-action=ok]").click();
+      await expect(dialog).toHaveCount(0);
+    };
+    const shut = async () => {
+      await dialog.locator("[data-action=close]").click();
+      await expect(dialog).toHaveCount(0);
+    };
     const pool = (/** @type {string} */ name) => gm.evaluate(([id, n]) => /** @type {any} */ (game).actors.get(id).items.getName(n).system.pool, [ids.actors.hero, name]);
     const now = () => player.evaluate((id) => /** @type {any} */ (game).actors.get(id).flags["sots-extras"]?.now ?? {}, ids.actors.hero);
     const on = () => gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).effects.contents.map((/** @type {any} */ e) => e.getFlag("sots-extras", "effect")).filter(Boolean), ids.actors.hero);
@@ -139,10 +145,12 @@ test("each use of a point is on offer, told on its card and taken back, and a ro
     });
 
     await test.step("73.5 and 73.6: blinded and stunned make a test harder until the board says", async () => {
-      for (const key of ["blinded", "stunned"]) await gm.evaluate(async ([id, k]) => {
-        const m = await import(new URL("/modules/sots-extras/scripts/rules/effects.mjs", location.href).href);
-        await m.putOn(/** @type {any} */ (game).actors.get(id), m.kindOf(k));
-      }, [ids.actors.hero, key]);
+      for (const key of ["blinded", "stunned"]) {
+        await gm.evaluate(async ([id, k]) => {
+          const m = await import(new URL("/modules/sots-extras/scripts/rules/effects.mjs", location.href).href);
+          await m.putOn(/** @type {any} */ (game).actors.get(id), m.kindOf(k));
+        }, [ids.actors.hero, key]);
+      }
       await expect.poll(async () => (await now()).harder).toBe(4);
       await roll("Athletics");
       await expect(dialog.locator("[name=final]")).toHaveValue("8");

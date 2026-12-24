@@ -77,11 +77,13 @@ export function followWays(form) {
       if (ways && el && !el.dataset.typed) el.value = String(ways[k]);
     }
   };
-  for (const kind of ["input", "change"]) form.addEventListener(kind, (event) => {
-    const el = /** @type {HTMLInputElement} */ (event.target);
-    if (el.name?.startsWith("way.")) el.dataset.typed = "1";
-    else look();
-  });
+  for (const kind of ["input", "change"]) {
+    form.addEventListener(kind, (event) => {
+      const el = /** @type {HTMLInputElement} */ (event.target);
+      if (el.name?.startsWith("way.")) el.dataset.typed = "1";
+      else look();
+    });
+  }
   look();
 }
 
@@ -149,7 +151,10 @@ function onClick(pressed) {
     return;
   }
   const wrote = pressed.closest("[data-sots-changed]");
-  if (wrote) return void writeChange(messageOf(wrote));
+  if (wrote) {
+    void writeChange(messageOf(wrote));
+    return;
+  }
   const ally = pressed.closest("[data-sots-ally-test]");
   if (ally instanceof HTMLButtonElement) {
     const hero = myHero();
@@ -199,6 +204,8 @@ export function registerCorruption() {
     const message = /** @type {any} */ (game.messages?.get(String(data?.message)));
     const flag = message?.getFlag(MODULE_ID, "changed");
     if (flag && /** @type {any} */ (foundry.utils.fromUuidSync(flag.actor))?.testUserPermission(game.users?.get(userId), "OWNER")) return message.setFlag(MODULE_ID, "changed", { ...flag, done: true });
+
+    return undefined;
   });
   // the body changes either way; failing, it shows
   onFollowed("inward", async ({ actor: uuid }, { passed }) => {

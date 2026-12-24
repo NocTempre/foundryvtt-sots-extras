@@ -56,11 +56,12 @@ function main() {
     const now = hashed(fs.readFileSync(LIST, "utf8"), known.salt);
     if (process.argv.includes("--write")) {
       fs.writeFileSync(HASHES, `${JSON.stringify(now, null, 2)}\n`);
-      return console.log(`names: ${now.hashes.length} hashed`);
+      console.log(`names: ${now.hashes.length} hashed`);
+      return;
     }
     if (now.hashes.some((h) => !known.hashes.includes(h))) throw new Error(`${HASHES} is behind the local list: node tools/lint-names.mjs --write`);
   }
-  const files = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], { encoding: "utf8" }).split("\0").filter((f) => f && f !== HASHES && !/(^|\/)package-lock\.json$|^lib\/|\.(webp|png|jpg|woff2?|ttf|otf)$/u.test(f));
+  const files = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], { encoding: "utf8" }).split("\0").filter((f) => f && f !== HASHES && !/(?:^|\/)package-lock\.json$|^lib\/|\.(?:webp|png|jpg|woff2?|ttf|otf)$/u.test(f));
   const seen = new Map();
   const problems = files.filter((f) => fs.existsSync(f)).flatMap((file) =>
     fs.readFileSync(file, "utf8").split("\n").flatMap((line, i) => namesIn(line, known, seen).map((n) => `${file}:${i + 1}: a printed name (${n} letters)`)));

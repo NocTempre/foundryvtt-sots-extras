@@ -45,7 +45,9 @@ export async function pageImages(doc, n) {
   for (const name of names) {
     const store = name.startsWith("g_") ? page.commonObjs : page.objs;
     /** @type {any} */
-    const img = await new Promise((resolve) => store.get(name, resolve));
+    const img = await new Promise((resolve) => {
+      store.get(name, resolve);
+    });
     if (!img?.width || !img?.height) continue;
     out.push({
       name,
@@ -69,7 +71,9 @@ export async function pageImages(doc, n) {
           canvas.height = crop.y1 - crop.y0;
           /** @type {CanvasRenderingContext2D} */ (canvas.getContext("2d")).drawImage(whole, crop.x0, crop.y0, canvas.width, canvas.height, 0, 0, canvas.width, canvas.height);
         }
-        return new Promise((resolve) => canvas.toBlob(resolve, "image/webp", 0.9));
+        return new Promise((resolve) => {
+          canvas.toBlob(resolve, "image/webp", 0.9);
+        });
       },
     });
   }
@@ -151,7 +155,9 @@ export async function pageCut(doc, n, box, scale = 3) {
   canvas.width = Math.ceil((box.x1 - box.x0) * scale);
   canvas.height = Math.ceil((box.y1 - box.y0) * scale);
   await page.render({ canvas, viewport }).promise;
-  return new Promise((done) => canvas.toBlob(done, "image/webp", 0.9));
+  return new Promise((done) => {
+    canvas.toBlob(done, "image/webp", 0.9);
+  });
 }
 
 /**
@@ -173,7 +179,9 @@ export async function spreadCut(doc, n, box) {
   const context = canvas.getContext("2d");
   context?.drawImage(left, 0, 0);
   context?.drawImage(right, left.width, 0);
-  return new Promise((done) => canvas.toBlob(done, "image/webp", 0.85));
+  return new Promise((done) => {
+    canvas.toBlob(done, "image/webp", 0.85);
+  });
 }
 
 /**

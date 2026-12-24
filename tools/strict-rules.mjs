@@ -50,7 +50,7 @@ export const STRICT = {
   "new-cap": ["error", { capIsNew: false }],
   "no-use-before-define": ["error", { functions: false, classes: false, variables: false }],
   "require-atomic-updates": ["error", { allowProperties: true }],
-  "@typescript-eslint/ban-ts-comment": ["error", { "ts-expect-error": "allow-with-description", "ts-ignore": true, "ts-nocheck": true, minimumDescriptionLength: 10 }],
+  "@typescript-eslint/ban-ts-comment": ["error", { "ts-expect-error": "allow-with-description", "ts-ignore": true, "ts-nocheck": true, "minimumDescriptionLength": 10 }],
   "@typescript-eslint/no-unused-vars": ["error", { args: "after-used", argsIgnorePattern: "^_", varsIgnorePattern: "^_", ignoreRestSiblings: true, caughtErrorsIgnorePattern: "^_" }],
   "@typescript-eslint/restrict-template-expressions": ["error", { allowNumber: true, allowBoolean: true }],
   "@typescript-eslint/return-await": ["error", "error-handling-correctness-only"],

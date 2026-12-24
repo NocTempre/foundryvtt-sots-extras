@@ -104,14 +104,20 @@ test("a foe's specials do what their lists say", { tag: ["@core.160.6.2", "@core
     await act("Made-up fury").click();
     await expect(dialog).toHaveCount(0);
     expect((await at("foe")).malus).toBe(27);
-    await gm.evaluate((u) => { for (const x of [.../** @type {any} */ (game).user.targets]) x.setTarget(false, { releaseOthers: false }); /** @type {any} */ (globalThis).fromUuidSync(u).object.setTarget(true); }, got.tokens.hero);
+    await gm.evaluate((u) => {
+      for (const x of [.../** @type {any} */ (game).user.targets]) x.setTarget(false, { releaseOthers: false });
+      /** @type {any} */ (globalThis).fromUuidSync(u).object.setTarget(true);
+    }, got.tokens.hero);
     await card.locator("[data-action=attack]", { hasText: "Claw" }).click();
     await expect(last("Claw")).toContainText("hits");
     await act("Made-up fury").click();
     await dialog.locator("[name=times]").fill("2");
     await dialog.locator("button[data-action=ok]").click();
-    await expect(last("Claw")).toContainText(/\+\d+ with help from Made-up fury/);
-    await expect.poll(async () => { const f = await at("foe"); return [f.malus, f.fury]; }).toEqual([21, 1]);
+    await expect(last("Claw")).toContainText(/\+\d+ with help from Made-up fury/u);
+    await expect.poll(async () => {
+      const f = await at("foe");
+      return [f.malus, f.fury];
+    }).toEqual([21, 1]);
     await expect(card.locator(".sots-special", { hasText: "Made-up fury" }).locator(".sots-pip.is-used")).toHaveCount(1);
     await act("Made-up fury").click();
     await expect(dialog).toHaveCount(0);
@@ -150,7 +156,10 @@ test("a foe's specials do what their lists say", { tag: ["@core.160.6.2", "@core
     // a new round heals what heals by itself, and gives its use back
     const before = (await at("foe")).health;
     await gm.evaluate((id) => /** @type {any} */ (game).combats.get(id).nextRound(), got.combat);
-    await expect.poll(async () => { const f = await at("foe"); return [f.health, f.fury]; }).toEqual([before + 1, 0]);
+    await expect.poll(async () => {
+      const f = await at("foe");
+      return [f.health, f.fury];
+    }).toEqual([before + 1, 0]);
 
     // players hear that it is used, and no more
     await expect(player.locator("#sidebar #chat .chat-message", { hasText: "uses Made-up mask." })).toHaveCount(1);
@@ -249,7 +258,9 @@ test("a foe acts twice, takes a blow for an ally, strikes both ways at once and 
     await act("Made-up hum").click();
     await expect(gm.locator("#notifications")).toContainText("takes 3 of them");
     expect(await malus("foe")).toBe(24);
-    await gm.evaluate(async ([uuid, item]) => { await /** @type {any} */ (globalThis).fromUuidSync(uuid).actor.createEmbeddedDocuments("Item", [item]); }, /** @type {const} */ ([got.tokens.other, hum]));
+    await gm.evaluate(async ([uuid, item]) => {
+      await /** @type {any} */ (globalThis).fromUuidSync(uuid).actor.createEmbeddedDocuments("Item", [item]);
+    }, /** @type {const} */ ([got.tokens.other, hum]));
     await act("Made-up hum").click();
     await dialog.locator("button[data-action=ok]").click();
     await expect.poll(async () => [await malus("foe"), await malus("ally"), await malus("other")]).toEqual([23, 1, 1]);
@@ -275,7 +286,10 @@ test("a test made again each round, until a failure knocks out", { tag: ["@core.
   ]);
   const act = (/** @type {string} */ name) => gm.locator("#sots-extras-carousel .is-card .sots-foe-card [data-action=special]", { hasText: name });
   const asked = (/** @type {any} */ page, /** @type {string} */ name) => page.locator("#sidebar #chat .chat-message", { has: page.locator(".sots-special-test"), hasText: name });
-  const hero = () => gm.evaluate((u) => { const a = /** @type {any} */ (globalThis).fromUuidSync(u).actor; return { out: a.statuses.has("unconscious"), on: a.effects.map((/** @type {any} */ e) => e.name) }; }, got.tokens.hero);
+  const hero = () => gm.evaluate((u) => {
+    const a = /** @type {any} */ (globalThis).fromUuidSync(u).actor;
+    return { out: a.statuses.has("unconscious"), on: a.effects.map((/** @type {any} */ e) => e.name) };
+  }, got.tokens.hero);
   const turn = () => gm.evaluate(([combat, who]) => import(new URL("/modules/sots-extras/scripts/rules/initiative.mjs", location.href).href).then(({ giveTurn }) => giveTurn(/** @type {any} */ (game).combats.get(combat), who)), /** @type {const} */ ([got.combat, got.turns.foe]));
   const next = () => gm.evaluate((id) => /** @type {any} */ (game).combats.get(id).nextRound(), got.combat);
   const answer = async (/** @type {string} */ name) => {
@@ -298,7 +312,10 @@ test("a test made again each round, until a failure knocks out", { tag: ["@core.
     await act("Made-up sting").click();
     await answer("Made-up sting");
     await expect(asked(gm, "Made-up sting").last()).toContainText("drops unconscious");
-    await expect.poll(async () => { const { out, on } = await hero(); return [out, on.includes("Made-up sting")]; }).toEqual([true, false]);
+    await expect.poll(async () => {
+      const { out, on } = await hero();
+      return [out, on.includes("Made-up sting")];
+    }).toEqual([true, false]);
     await gm.screenshot({ path: `${SHOTS}/sting.png` });
     await next();
     await expect(asked(player, "Made-up sting")).toHaveCount(1);
@@ -308,7 +325,11 @@ test("a test made again each round, until a failure knocks out", { tag: ["@core.
 });
 
 test("every row of a special's list is typed in its own window", async ({ gm }) => {
-  const id = await gm.evaluate(async () => { const i = await /** @type {any} */ (foundry).documents.Item.create({ name: "Made-up special", type: "sots-extras.ability", system: { kind: "special" } }); await i.sheet.render({ force: true }); return i.id; });
+  const id = await gm.evaluate(async () => {
+    const i = await /** @type {any} */ (foundry).documents.Item.create({ name: "Made-up special", type: "sots-extras.ability", system: { kind: "special" } });
+    await i.sheet.render({ force: true });
+    return i.id;
+  });
   const held = () => gm.evaluate((x) => /** @type {any} */ (game).items.get(x).toObject().system, id);
   const win = gm.locator(".sots-ability-sheet");
   try {
@@ -330,25 +351,40 @@ test("every row of a special's list is typed in its own window", async ({ gm }) 
     await expect(win.locator("[data-asks]")).toBeChecked();
     await win.locator("[data-cost]").fill("3");
     await win.locator("[data-cost]").press("Tab");
-    await expect.poll(async () => { const s = await held(); return [s.cost, s.asks]; }).toEqual([3, true]);
+    await expect.poll(async () => {
+      const s = await held();
+      return [s.cost, s.asks];
+    }).toEqual([3, true]);
     await expect(win.locator("[data-cost]")).toHaveValue("3");
     await win.locator("[name='system.orCost']").fill("6");
     await win.locator("[name='system.orCost']").press("Tab");
     await win.locator("[data-uses-field=most]").fill("3");
     await win.locator("[data-uses-field=most]").press("Tab");
     await win.locator("[data-uses-field=back]").selectOption("scene");
-    await expect.poll(async () => { const s = await held(); return [s.orCost, s.uses]; }).toEqual([6, { most: 3, back: "scene" }]);
+    await expect.poll(async () => {
+      const s = await held();
+      return [s.orCost, s.uses];
+    }).toEqual([6, { most: 3, back: "scene" }]);
     await win.locator("[data-action=uses]").nth(2).click();
     await expect(win.locator(".sots-use-dots .sots-pip:not(.is-used)")).toHaveCount(2);
-    await win.evaluate((el) => el.scrollIntoView());
+    await win.evaluate((el) => {
+      el.scrollIntoView();
+    });
     await gm.screenshot({ path: `${SHOTS}/window.png` });
     // a row dragged by its handle goes where it is dropped, and one taken out is gone
     await win.locator('[data-does="1"] .sots-does-handle').dragTo(win.locator('[data-does="0"]'));
     await expect.poll(async () => (await held()).does.slice(0, 2).map((/** @type {any} */ d) => d.stat)).toEqual([kinds[1], kinds[0]]);
-    for (let n = kinds.length; n > 0; n--) { await win.locator("[data-action=removeDoes]").first().click(); await expect(win.locator(".sots-does-row")).toHaveCount(n - 1); }
+    for (let n = kinds.length; n > 0; n--) {
+      await win.locator("[data-action=removeDoes]").first().click();
+      await expect(win.locator(".sots-does-row")).toHaveCount(n - 1);
+    }
     expect((await held()).does).toEqual([]);
   } finally {
-    await gm.evaluate(async (x) => { const i = /** @type {any} */ (game).items.get(x); await i.sheet.close(); await i.delete(); }, id);
+    await gm.evaluate(async (x) => {
+      const i = /** @type {any} */ (game).items.get(x);
+      await i.sheet.close();
+      await i.delete();
+    }, id);
   }
 });
 
@@ -363,7 +399,10 @@ test("a foe lends an ally Armor for a while, and a place makes every loss of Mor
   const card = gm.locator("#sots-extras-carousel .is-card .sots-foe-card");
   const dialog = gm.locator(".application.sots-roll-dialog").last();
   const last = (/** @type {string} */ text) => gm.locator("#sidebar #chat .chat-message", { hasText: text }).last();
-  const now = (/** @type {string} */ key) => gm.evaluate((u) => { const a = /** @type {any} */ (globalThis).fromUuidSync(u).actor; return a.flags["sots-extras"]?.now ?? {}; }, got.tokens[key]);
+  const now = (/** @type {string} */ key) => gm.evaluate((u) => {
+    const a = /** @type {any} */ (globalThis).fromUuidSync(u).actor;
+    return a.flags["sots-extras"]?.now ?? {};
+  }, got.tokens[key]);
   try {
     await gm.evaluate(([combat, turn]) => import(new URL("/modules/sots-extras/scripts/rules/initiative.mjs", location.href).href).then(({ giveTurn }) => giveTurn(/** @type {any} */ (game).combats.get(combat), turn)), /** @type {const} */ ([got.combat, got.turns.foe]));
     await card.locator("[data-action=special]", { hasText: "Made-up shell" }).click();
@@ -382,7 +421,10 @@ test("a foe lends an ally Armor for a while, and a place makes every loss of Mor
     await expect.poll(async () => (await now("ally")).armor).toBeUndefined();
 
     // the place: 2 more on a loss of Morale, none on a loss of Health
-    const morale = () => gm.evaluate((u) => { const a = /** @type {any} */ (globalThis).fromUuidSync(u).actor; return a.items.getName("Morale").system.pool; }, got.tokens.hero);
+    const morale = () => gm.evaluate((u) => {
+      const a = /** @type {any} */ (globalThis).fromUuidSync(u).actor;
+      return a.items.getName("Morale").system.pool;
+    }, got.tokens.hero);
     const before = await morale();
     await gm.evaluate(async (u) => {
       const load = (/** @type {string} */ path) => import(new URL(`/modules/sots-extras/scripts/${path}`, location.href).href);

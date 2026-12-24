@@ -24,7 +24,11 @@ test("a hit drains a General pool first, and the GM can take it back", async ({ 
       const made = [];
       for (const name of [hero, victim]) {
         const pc = await F.documents.Actor.create({ name, type: "pc" });
-        for (let i = 0; i < 100 && pc.items.size < 35; i++) await new Promise((r) => setTimeout(r, 100));
+        for (let i = 0; i < 100 && pc.items.size < 35; i++) {
+          await new Promise((r) => {
+            setTimeout(r, 100);
+          });
+        }
         made.push(pc);
       }
       const v = made[1];
@@ -33,9 +37,17 @@ test("a hit drains a General pool first, and the GM can take it back", async ({ 
       await key("health").update({ "system.rating": 10, "system.pool": 10 });
       const s = await F.documents.Scene.create({ name: scene, width: 1000, height: 800, tokenVision: false });
       for (const t of [...g.user.targets]) t.setTarget(false, { releaseOthers: false });
-      for (let i = 0; i < 100 && /** @type {any} */ (globalThis).canvas?.loading; i++) await new Promise((r) => setTimeout(r, 100));
+      for (let i = 0; i < 100 && /** @type {any} */ (globalThis).canvas?.loading; i++) {
+        await new Promise((r) => {
+          setTimeout(r, 100);
+        });
+      }
       await s.view();
-      for (let i = 0; i < 100 && /** @type {any} */ (globalThis).canvas?.loading; i++) await new Promise((r) => setTimeout(r, 100));
+      for (let i = 0; i < 100 && /** @type {any} */ (globalThis).canvas?.loading; i++) {
+        await new Promise((r) => {
+          setTimeout(r, 100);
+        });
+      }
       await s.createEmbeddedDocuments("Token", [
         { actorId: made[0].id, name: hero, x: 100, y: 100 },
         { actorId: v.id, name: victim, x: 300, y: 100 },
@@ -101,12 +113,20 @@ test("a hit drains a General pool first, and the GM can take it back", async ({ 
       const F = /** @type {any} */ (foundry);
       for (const app of [...F.applications.instances.values()]) if (app instanceof F.applications.api.DocumentSheetV2) await app.close();
       for (const t of [...g.user.targets]) t.setTarget(false, { releaseOthers: false });
-      await new Promise((r) => setTimeout(r, 500));
-      for (let i = 0; i < 100 && /** @type {any} */ (globalThis).canvas?.loading; i++) await new Promise((r) => setTimeout(r, 100));
+      await new Promise((r) => {
+        setTimeout(r, 500);
+      });
+      for (let i = 0; i < 100 && /** @type {any} */ (globalThis).canvas?.loading; i++) {
+        await new Promise((r) => {
+          setTimeout(r, 100);
+        });
+      }
       if (previous) await g.scenes.get(previous)?.view();
       for (const s of g.scenes.filter((/** @type {any} */ x) => x.name === scene)) await s.delete();
       for (const a of g.actors.filter((/** @type {any} */ x) => [hero, victim].includes(x.name))) await a.delete();
-      await new Promise((r) => setTimeout(r, 600));
+      await new Promise((r) => {
+        setTimeout(r, 600);
+      });
       for (const m of g.messages.filter((/** @type {any} */ x) => x.speaker?.alias === hero)) await m.delete();
       await g.settings.set("sots-extras", "rules", rules);
     }, /** @type {const} */ ([HERO, VICTIM, SCENE, was, rulesWas]));

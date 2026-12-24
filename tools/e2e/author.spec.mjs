@@ -7,7 +7,7 @@
  * SOTS_AUTHOR=<pdf path> SOTS_AUTHOR_PAGES=16,17 npm run e2e -- author
  */
 import fs from "node:fs";
-import { test } from "./fixtures.mjs";
+import { expect, test } from "./fixtures.mjs";
 
 const pdf = process.env.SOTS_AUTHOR;
 const pages = String(process.env.SOTS_AUTHOR_PAGES ?? "").split(",").map(Number).filter((n) => n > 0);
@@ -43,7 +43,13 @@ test("dump page runs for authoring", async ({ gm }) => {
       images[n] = [];
       for (const i of await pageImages(book.doc, n)) {
         const blob = i.width >= 150 && i.height >= 150 ? await i.blob() : null;
-        const url = blob ? await new Promise((resolve) => { const r = new FileReader(); r.onload = () => resolve(r.result); r.readAsDataURL(blob); }) : null;
+        const url = blob ? await new Promise((resolve) => {
+          const r = new FileReader();
+          r.onload = () => {
+            resolve(r.result);
+          };
+          r.readAsDataURL(blob);
+        }) : null;
         images[n].push([i.name, i.width, i.height, url]);
       }
     }
@@ -51,9 +57,10 @@ test("dump page runs for authoring", async ({ gm }) => {
     input.remove();
     return { out, pictures, images };
   }, pages);
+  expect(Object.keys(runs)).toHaveLength(pages.length);
   fs.mkdirSync("aia-tmp", { recursive: true });
-  fs.writeFileSync("aia-tmp/author-runs.json", JSON.stringify(runs).replace(/\],\[/g, "],\n["));
-  for (const list of Object.values(images)) for (const i of list) if (i[3]) fs.writeFileSync(`aia-tmp/author-image-${i[0]}.webp`, Buffer.from(String(i[3]).split(",")[1], "base64"));
+  fs.writeFileSync("aia-tmp/author-runs.json", JSON.stringify(runs).replaceAll("],[", "],\n["));
+  for (const list of Object.values(images)) for (const i of list) if (i[3]) fs.writeFileSync(`aia-tmp/author-image-${i[0]}.webp`, Buffer.from(String(i[3]).split(",", 2)[1], "base64"));
   fs.writeFileSync("aia-tmp/author-images.json", JSON.stringify(Object.fromEntries(Object.entries(images).map(([n, l]) => [n, l.map((i) => i.slice(0, 3))]))));
-  for (const [n, url] of Object.entries(pictures)) fs.writeFileSync(`aia-tmp/author-page-${n}.png`, Buffer.from(url.split(",")[1], "base64"));
+  for (const [n, url] of Object.entries(pictures)) fs.writeFileSync(`aia-tmp/author-page-${n}.png`, Buffer.from(url.split(",", 2)[1], "base64"));
 });

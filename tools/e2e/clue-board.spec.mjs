@@ -19,7 +19,10 @@ const SCENES = [
 ];
 
 test("the table ties its clues together, and reads nothing it has not found", async ({ gm, player }) => {
-  const was = await gm.evaluate(() => { const g = /** @type {any} */ (game); return { stage: g.settings.get("sots-extras", "stage"), board: g.settings.get("sots-extras", "board"), active: g.scenes.active?.id }; });
+  const was = await gm.evaluate(() => {
+    const g = /** @type {any} */ (game);
+    return { stage: g.settings.get("sots-extras", "stage"), board: g.settings.get("sots-extras", "board"), active: g.scenes.active?.id };
+  });
   const playerId = await player.evaluate(() => /** @type {any} */ (game).user.id);
   const state = (/** @type {string} */ key, /** @type {string} */ to) => gm.evaluate(async ([k, how]) => {
     const g = /** @type {any} */ (game);
@@ -28,13 +31,16 @@ test("the table ties its clues together, and reads nothing it has not found", as
     const at = all[id] ?? {};
     const found = { ...at.found };
     const led = { ...at.led };
-    delete found[k];
-    delete led[k];
+    Reflect.deleteProperty(found, k);
+    Reflect.deleteProperty(led, k);
     const hero = g.actors.find((/** @type {any} */ a) => a.name === "sots-extras board hero").id;
     await g.settings.set("sots-extras", "dashboard", { ...all, [id]: { ...at, found: how === "clue" ? { ...found, [k]: { by: hero } } : found, led: how === "lead" ? { ...led, [k]: true } : led } });
   }, /** @type {const} */ ([key, to]));
   const raw = () => player.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "board"));
-  const mine = async () => { const x = await raw(); return x.boards[x.run]; };
+  const mine = async () => {
+    const x = await raw();
+    return x.boards[x.run];
+  };
   const board = player.locator(".sots-board");
   const card = (/** @type {string} */ text) => board.locator(".sots-board-card", { hasText: text });
   const note = board.locator(".sots-board-card.is-note textarea");
@@ -56,7 +62,7 @@ test("the table ties its clues together, and reads nothing it has not found", as
     await player.locator('button.tool[data-tool="board"]').click();
 
     // the lead given freely, then clues: each by its scene, by the name that seat knows
-    await expect(card("A made-up scent hangs here.")).toHaveClass(/is-lead/);
+    await expect(card("A made-up scent hangs here.")).toHaveClass(/is-lead/u);
     await state("scent", "clue");
     await state("boat", "clue");
     await state("letter", "clue");
@@ -81,15 +87,22 @@ test("the table ties its clues together, and reads nothing it has not found", as
       const at = (/** @type {string} */ q) => /** @type {Element} */ (el.querySelector(q)).getBoundingClientRect();
       const thread = at("svg g path");
       const pin = at(".sots-board-pin");
-      return { card: at(".sots-board-card").width, thread: thread.width, off: Math.abs(thread.left - (pin.left + pin.width / 2)), text: parseFloat(getComputedStyle(/** @type {Element} */ (el.querySelector(".sots-board-card p"))).fontSize) };
+      return { card: at(".sots-board-card").width, thread: thread.width, off: Math.abs(thread.left - (pin.left + pin.width / 2)), text: Number.parseFloat(getComputedStyle(/** @type {Element} */ (el.querySelector(".sots-board-card p"))).fontSize) };
     });
     const small = await drawn();
-    const size = await player.evaluate(() => { const root = document.documentElement; const had = root.style.fontSize; root.style.fontSize = `${parseFloat(getComputedStyle(root).fontSize) * 1.5}px`; return had; });
+    const size = await player.evaluate(() => {
+      const root = document.documentElement;
+      const had = root.style.fontSize;
+      root.style.fontSize = `${Number.parseFloat(getComputedStyle(root).fontSize) * 1.5}px`;
+      return had;
+    });
     const large = await drawn();
     for (const part of /** @type {const} */ (["card", "thread", "text"])) expect(large[part] / small[part], part).toBeCloseTo(1.5, 1);
     expect(large.off, "the thread starts at its pin").toBeLessThan(6);
     await player.screenshot({ path: `${SHOTS}/board-player-large.png` });
-    await player.evaluate((had) => { document.documentElement.style.fontSize = had; }, size);
+    await player.evaluate((had) => {
+      document.documentElement.style.fontSize = had;
+    }, size);
 
     // a card of the player's own; what is half typed outlives a clue found meanwhile
     await board.locator("[data-action=boardWrite]").click();

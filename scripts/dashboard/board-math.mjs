@@ -27,12 +27,12 @@
 /** @typedef {{x: number, y: number, w: number, h: number}} Box */
 
 /** The most a card, a thread's note and the table's notes hold, and the most cards the players may write. */
-export const MOST = { card: 600, thread: 120, table: 20000, cards: 100 };
+export const MOST = { card: 600, thread: 120, table: 20_000, cards: 100 };
 /** A card's width, its least and most height, the gaps between cards, the room over the first, and how deep a column goes. */
 export const SIZE = { w: 204, h: 108, most: 528, gapX: 60, gapY: 48, top: 72, deep: 528 };
 
 /** A thread's key: the two cards it ties, the same whichever was picked first. */
-export const threadKey = (/** @type {string} */ a, /** @type {string} */ b) => JSON.stringify([a, b].sort());
+export const threadKey = (/** @type {string} */ a, /** @type {string} */ b) => JSON.stringify([a, b].sort((x, y) => (x < y ? -1 : Number(x > y))));
 
 /** The two cards a thread's key names. */
 export const threadEnds = (/** @type {string} */ key) => /** @type {[string, string]} */ (JSON.parse(key));

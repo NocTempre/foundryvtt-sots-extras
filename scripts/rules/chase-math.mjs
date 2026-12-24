@@ -297,7 +297,7 @@ export function alone(c, id) {
   if (!row) return c;
   const lead = rowOf(c, leadOf(c, id));
   if (row.ride) return each(c, (r) => r.id === id, () => ({ ride: "", done: Boolean(lead?.done), hist: { ...lead?.hist } }));
-  const [first] = c.rows.filter((r) => r.ride === id && !r.out);
+  const first = c.rows.find((r) => r.ride === id && !r.out);
   if (!first) return c;
   return each({ ...c, locked: c.locked.map((x) => (x === id ? first.id : x)) }, (r) => r.id === first.id || r.ride === id, (r) => (r.id === first.id ? { ride: "", done: row.done, hist: { ...row.hist } } : { ride: first.id }));
 }

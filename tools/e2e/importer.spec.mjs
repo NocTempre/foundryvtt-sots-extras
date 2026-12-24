@@ -45,7 +45,7 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
         return {
           handouts: j?.pages.filter((/** @type {any} */ x) => x.getFlag("sots-extras", "handout")).map((/** @type {any} */ x) => x.src).sort() ?? [],
           lines: scenes.flatMap((x) => (x.readaloud ?? []).map((/** @type {any} */ l) => l.text)),
-          cast: scenes.flatMap((x) => x.cast ?? []).sort(),
+          cast: scenes.flatMap((x) => x.cast ?? []).sort((x, y) => (x < y ? -1 : Number(x > y))),
         };
       });
     /** @type {Awaited<ReturnType<typeof held>>|null} */
@@ -57,7 +57,7 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
     await expect(app.locator(".sots-importer-book")).toHaveCount(4);
     await expect(app.locator(".sots-importer-soon")).toHaveCount(0);
     await expect(app.locator(".sots-importer-book .sots-importer-buy")).toHaveText(Array.from({ length: 4 - saved.length }, () => "Buy here"));
-    for (const a of await app.locator(".sots-importer-book .sots-importer-buy").all()) expect(await a.getAttribute("href")).toMatch(/^https:\/\/pelgranepress\.com\//);
+    for (const a of await app.locator(".sots-importer-book .sots-importer-buy").all()) expect(await a.getAttribute("href")).toMatch(/^https:\/\/pelgranepress\.com\//u);
     await gm.screenshot({ path: "aia-tmp/shots/importer-shelf.png" });
     for (const round of [1, 2]) {
       // the shelf, then the book's four steps
@@ -105,14 +105,14 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
         // a handout, the read-aloud and a person left unchecked: the write count drops by three
         const all = await app.locator(".sots-importer-item").count();
         await expect(app.locator("[data-action=import]")).toHaveText(`Write ${all} items to this world`);
-        await app.locator(".sots-importer-item", { hasText: /^\s*Handout\b/ }).first().locator("[data-action=toggle]").click();
+        await app.locator(".sots-importer-item", { hasText: /^\s*Handout\b/u }).first().locator("[data-action=toggle]").click();
         const people = app.locator(".sots-importer-group", { hasText: "People" }).locator("xpath=following-sibling::li");
         await people.nth(0).locator("[data-action=toggle]").click();
         await app.locator(".sots-importer-item", { hasText: "Read aloud" }).first().locator("[data-action=toggle]").click();
         await expect(app.locator("[data-action=import]")).toHaveText(`Write ${all - 3} items to this world`);
       }
       await app.locator("[data-action=import]").click();
-      await expect(app.locator(".sots-importer-status")).toHaveText(/^Imported \d+\.$/, { timeout: 120_000 });
+      await expect(app.locator(".sots-importer-status")).toHaveText(/^Imported \d+\.$/u, { timeout: 120_000 });
       await expect(app.locator(".sots-importer-misses"), `round ${round}: every field found`).toHaveCount(0);
       if (round === 1) first = await held();
       else expect(await held(), "unchecked entries keep what the world had").toEqual(first);
@@ -147,8 +147,14 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
     });
     expect(kept, "a second import keeps points spent in play").toBe(true);
     // the book's rules values come back out
-    const said = () => gm.evaluate(() => { const r = /** @type {any} */ (game).settings.get("sots-extras", "rules"); return { crit: r.critMargin ?? null, kept: Object.keys(/** @type {any} */ (game).settings.get("sots-extras", "rulesBooks")).includes("lf") }; });
-    const full = await gm.evaluate(() => { const g = /** @type {any} */ (game); return { rules: g.settings.get("sots-extras", "rules"), books: g.settings.get("sots-extras", "rulesBooks") }; });
+    const said = () => gm.evaluate(() => {
+      const r = /** @type {any} */ (game).settings.get("sots-extras", "rules");
+      return { crit: r.critMargin ?? null, kept: Object.keys(/** @type {any} */ (game).settings.get("sots-extras", "rulesBooks")).includes("lf") };
+    });
+    const full = await gm.evaluate(() => {
+      const g = /** @type {any} */ (game);
+      return { rules: g.settings.get("sots-extras", "rules"), books: g.settings.get("sots-extras", "rulesBooks") };
+    });
     expect((await said()).crit).not.toBeNull();
     const out = app.locator(".sots-importer-book", { hasText: "Losing Face" }).locator("[data-action=takeOut]");
     await gm.screenshot({ path: "aia-tmp/shots/importer-take-out.png" });
@@ -168,7 +174,11 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
     await expect(out).toHaveCount(1);
     // a value another book gave the world too stays
     expect((await said()).crit).toBe(art.rules.critMargin ?? null);
-    await gm.evaluate(async (/** @type {any} */ was) => { const g = /** @type {any} */ (game); await g.settings.set("sots-extras", "rules", was.rules); await g.settings.set("sots-extras", "rulesBooks", was.books); }, full);
+    await gm.evaluate(async (/** @type {any} */ was) => {
+      const g = /** @type {any} */ (game);
+      await g.settings.set("sots-extras", "rules", was.rules);
+      await g.settings.set("sots-extras", "rulesBooks", was.books);
+    }, full);
     const foes = await gm.evaluate(() =>
       /** @type {any} */ (game).actors
         .filter((/** @type {any} */ a) => a.getFlag("sots-extras", "import")?.book === "lf" && !a.getFlag("sots-extras", "npc"))
@@ -178,7 +188,11 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
     expect(foes.filter((/** @type {any} */ f) => f.type === "npc")).toHaveLength(6);
     expect(foes.filter((/** @type {any} */ f) => f.type === "pc")).toHaveLength(6);
     // each ready-made hero keeps the Investigative ranks it came with, and the page says how many players it is made for
-    expect(await gm.evaluate(() => { const g = /** @type {any} */ (game); const heroes = g.actors.filter((/** @type {any} */ a) => a.type === "pc" && a.getFlag("sots-extras", "import")?.book === "lf"); return heroes.every((/** @type {any} */ a) => a.getFlag("sots-extras", "sheet").printed === a.items.filter((/** @type {any} */ i) => i.type === "investigativeAbility").reduce((/** @type {number} */ n, /** @type {any} */ i) => n + i.system.rating, 0) && a.getFlag("sots-extras", "sheet").printed > 0); })).toBe(true);
+    expect(await gm.evaluate(() => {
+      const g = /** @type {any} */ (game);
+      const heroes = g.actors.filter((/** @type {any} */ a) => a.type === "pc" && a.getFlag("sots-extras", "import")?.book === "lf");
+      return heroes.every((/** @type {any} */ a) => a.getFlag("sots-extras", "sheet").printed === a.items.filter((/** @type {any} */ i) => i.type === "investigativeAbility").reduce((/** @type {number} */ n, /** @type {any} */ i) => n + i.system.rating, 0) && a.getFlag("sots-extras", "sheet").printed > 0);
+    })).toBe(true);
     expect(await gm.evaluate(async () => Number((await import(new URL("/modules/sots-extras/scripts/rules/rules.mjs", location.href).href)).rulesValues().readyPlayers))).toBeGreaterThan(1);
     for (const foe of foes) {
       expect(foe.folder).toBe("Losing Face");
@@ -191,7 +205,7 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
     // a foe the book draws stands in its own figure, and a foe's tagline sits under its name
     const npcs = foes.filter((/** @type {any} */ f) => f.type === "npc");
     expect(npcs.filter((/** @type {any} */ f) => f.img.includes("/sots-extras/lf-art"))).toHaveLength(2);
-    expect(npcs.filter((/** @type {any} */ f) => f.foe.tagline).length).toBe(5);
+    expect(npcs.filter((/** @type {any} */ f) => f.foe.tagline)).toHaveLength(5);
     // the book has built it: its sheet starts locked
     expect(npcs.every((/** @type {any} */ f) => f.foe.locked === true)).toBe(true);
     // a named foe's tokens are linked to the sheet; a sort the GM places several of keeps them apart
@@ -222,7 +236,7 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
     expect(people.uuids).toHaveLength(4);
     expect(people.notes).toBe(true);
     expect(people.pictured).toBe(1);
-    expect([...people.cast].sort()).toEqual([...people.uuids].sort());
+    expect([...people.cast].sort((x, y) => (x < y ? -1 : Number(x > y)))).toEqual([...people.uuids].sort((x, y) => (x < y ? -1 : Number(x > y))));
     expect(people.lines).toEqual([[true, true]]);
     expect(people.caption).toBe(true);
     // the adventure's journal wears its own title ribbon, and a handout sits on the city's umber
@@ -334,9 +348,9 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
     for (const [, clues, core, page] of adventure.scenes.filter((/** @type {any[]} */ x) => x[1])) expect([clues > 0, core, page]).toEqual([true, true, true]);
     // the book's pictures reach the sheets and the theme
     const set = await gm.evaluate(() => ({ sheet: /** @type {any} */ (game).settings.get("sots-extras", "art"), theme: /** @type {any} */ (game).settings.get("sots-extras", "themeArt"), logo: getComputedStyle(document.documentElement).getPropertyValue("--sots-extras-art-logo") }));
-    expect(set.sheet.logo).toMatch(/lf-art\d\.webp$/);
-    expect(set.sheet.paper).toMatch(/lf-art\d\.webp$/);
-    expect(set.theme).toMatch(/lf-art\d\.webp$/);
+    expect(set.sheet.logo).toMatch(/lf-art\d\.webp$/u);
+    expect(set.sheet.paper).toMatch(/lf-art\d\.webp$/u);
+    expect(set.theme).toMatch(/lf-art\d\.webp$/u);
     expect(set.logo).toContain("lf-art");
     // every rules value the automations read comes off its page, a whole number or a name (they stay in the world)
     const rules = await gm.evaluate(async () => {
@@ -370,7 +384,7 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
       const journals = g.journal.filter((/** @type {any} */ j) => j.getFlag("sots-extras", "abilities"));
       const pages = journals.flatMap((/** @type {any} */ j) => [...j.pages]);
       const keys = [...INVESTIGATIVE.flatMap((/** @type {any} */ x) => x.abilities), ...GENERAL.map((/** @type {any} */ x) => x.name)].map(keyOf);
-      const paragraphs = (/** @type {string} */ k) => (pages.find((/** @type {any} */ p) => p.getFlag("sots-extras", "ability") === k)?.text.content.match(/<p>/g) ?? []).length;
+      const paragraphs = (/** @type {string} */ k) => (pages.find((/** @type {any} */ p) => p.getFlag("sots-extras", "ability") === k)?.text.content.match(/<p>/gu) ?? []).length;
       return { journals: journals.length, observer: journals[0]?.ownership.default, missing: keys.filter((k) => paragraphs(k) < 2), pages: pages.length };
     });
     expect(notes).toEqual({ journals: 1, observer: 2, missing: [], pages: 32 });

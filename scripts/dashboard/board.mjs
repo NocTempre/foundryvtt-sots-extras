@@ -74,7 +74,7 @@ const sceneAt = (/** @type {number} */ n) => (game.scenes?.contents ?? []).find(
 /** The last drawing: threads are laid again only when a card or a thread moved. */
 let last = { key: "", paths: /** @type {ReturnType<typeof route>} */ ([]) };
 
-const short = (/** @type {string} */ text) => (text.length > 40 ? `${text.slice(0, 40).replace(/\s+\S*$/, "")}…` : text);
+const short = (/** @type {string} */ text) => (text.length > 40 ? `${text.slice(0, 40).replace(/\s+\S*$/u, "")}…` : text);
 
 /**
  * The board as this seat sees it.
@@ -121,8 +121,8 @@ export function registerBoard(/** @type {() => void} */ rerender) {
   });
   onRelay("board", (/** @type {any} */ what, /** @type {string} */ userId) => {
     const user = /** @type {any} */ (game.users?.get(userId));
-    if (!user) return;
-    if (what?.do === "write" && !sceneAt(what.scene)) return;
+    if (!user) return undefined;
+    if (what?.do === "write" && !sceneAt(what.scene)) return undefined;
     return change((was) => changed(was, what, { id: foundry.utils.randomID(), by: String(user.character?.name ?? user.name) }));
   });
 }

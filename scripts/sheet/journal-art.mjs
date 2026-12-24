@@ -28,7 +28,9 @@ function dress(app, element) {
     button.type = "button";
     button.className = "sots-journal-pick";
     button.innerHTML = `<i class="fa-solid fa-image"></i> ${game.i18n?.localize("SOTS-EXTRAS.Picker.Slot.Journal")}`;
-    button.addEventListener("click", () => void pickJournalArt(entry));
+    button.addEventListener("click", () => {
+      void pickJournalArt(entry);
+    });
     header.append(button);
   }
   for (const page of entry.pages.contents) {
@@ -37,5 +39,7 @@ function dress(app, element) {
 }
 
 export function registerJournalArt() {
-  Hooks.on("renderJournalEntrySheet", (/** @type {any} */ app, /** @type {HTMLElement} */ element) => dress(app, element));
+  Hooks.on("renderJournalEntrySheet", (/** @type {any} */ app, /** @type {HTMLElement} */ element) => {
+    dress(app, element);
+  });
 }

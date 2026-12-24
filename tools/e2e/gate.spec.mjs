@@ -54,14 +54,20 @@ test("phase 0: enter, roll and track a hero and a foe, and it all persists", { t
     for (const app of [...foundry.applications.instances.values()]) if (app instanceof foundry.applications.api.DocumentSheetV2) await app.close();
     for (const a of g.actors.filter((/** @type {any} */ x) => x.name === hero || x.name === foe)) await a.delete();
     // a card deleted while another seat still slides it in breaks core's notification
-    await new Promise((r) => setTimeout(r, 600));
+    await new Promise((r) => {
+      setTimeout(r, 600);
+    });
     for (const m of g.messages.filter((/** @type {any} */ x) => x.speaker?.alias === hero || x.speaker?.alias === foe)) await m.delete();
     await g.settings.set("sots-extras", "partyPools", [{ id: "party", name: "", value: 3, max: 0 }, { id: "jar", name: "", value: 3, max: 0 }]);
     for (const j of g.journal.filter((/** @type {any} */ x) => x.name === faction)) await j.delete();
     const journal = await /** @type {any} */ (foundry.documents.JournalEntry).create({ name: faction });
     const Actor = /** @type {any} */ (foundry.documents.Actor);
     const pc = await Actor.create({ name: hero, type: "pc" });
-    for (let i = 0; i < 100 && pc.items.size < 35; i++) await new Promise((r) => setTimeout(r, 100));
+    for (let i = 0; i < 100 && pc.items.size < 35; i++) {
+      await new Promise((r) => {
+        setTimeout(r, 100);
+      });
+    }
     await pc.sheet.render({ force: true, position: { left: 10, top: 10, width: 900, height: 980 } });
     return journal.uuid;
   }, /** @type {const} */ ([HERO, FOE, FACTION]));
@@ -151,7 +157,7 @@ test("phase 0: enter, roll and track a hero and a foe, and it all persists", { t
   await expect(hero.locator(".sots-line-row").first().locator("[data-field=name]")).toHaveValue("Typed faction");
 
   // play: Health refills to its maximum on a refresh; mark damage at 7
-  await hero.locator(".sots-track", { hasText: "Health" }).locator(".sots-tpip", { hasText: /^7$/ }).click();
+  await hero.locator(".sots-track", { hasText: "Health" }).locator(".sots-tpip", { hasText: /^7$/u }).click();
   // spend an Allegiance point: the dropped line's pool drops from 3 to 2
   await hero.locator(".sots-line-row").last().locator(".sots-pip").nth(2).click();
   // a Warfare point typed in the X / Y: 6 rated, 5 in the pool
@@ -194,7 +200,9 @@ test("phase 0: enter, roll and track a hero and a foe, and it all persists", { t
 
   // spend a point of the party's second pool, since the first is on the stack: clicks faster than a save must each count
   await hero.locator("[data-pool=jar]").evaluate((pool) => {
-    const step = (/** @type {string} */ n) => /** @type {HTMLElement} */ (pool.querySelector(`[data-action=partyPool][data-step='${n}']`)).click();
+    const step = (/** @type {string} */ n) => {
+      /** @type {HTMLElement} */ (pool.querySelector(`[data-action=partyPool][data-step='${n}']`)).click();
+    };
     step("-1");
     step("-1");
     step("1");
@@ -336,7 +344,9 @@ test("phase 0: enter, roll and track a hero and a foe, and it all persists", { t
     const g = /** @type {any} */ (game);
     for (const app of [...foundry.applications.instances.values()]) if (app instanceof foundry.applications.api.DocumentSheetV2) await app.close();
     // a card deleted while another seat still slides it in breaks core's notification
-    await new Promise((r) => setTimeout(r, 600));
+    await new Promise((r) => {
+      setTimeout(r, 600);
+    });
     for (const m of g.messages.filter((/** @type {any} */ x) => x.speaker?.alias === heroName || x.speaker?.alias === foeName)) await m.delete();
     for (const a of g.actors.filter((/** @type {any} */ x) => x.name === heroName || x.name === foeName)) await a.delete();
     for (const j of g.journal.filter((/** @type {any} */ x) => x.name === factionName)) await j.delete();

@@ -12,17 +12,28 @@
 export const words = (part) => (key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.${part}.${key}`, data) ?? key;
 
 /**
+ * A value as text: a list's parts with commas between them, and nothing for what has no words of its own.
+ * @param {unknown} value
+ * @returns {string}
+ */
+export const textOf = (value) => {
+  if (typeof value === "string") return value;
+  if (Array.isArray(value)) return value.map(textOf).join(",");
+  return typeof value === "number" || typeof value === "boolean" ? String(value) : "";
+};
+
+/**
  * A value as text safe to put in HTML; nothing gives an empty string.
  * @param {unknown} value
  */
-export const esc = (value) => foundry.utils.escapeHTML(String(value ?? ""));
+export const esc = (value) => foundry.utils.escapeHTML(textOf(value));
 
 /**
  * The same for text made where Foundry may not be running, as the importer's
  * and the unit tests' is.
  * @param {string} text
  */
-export const escPlain = (text) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+export const escPlain = (text) => text.replaceAll(/[&<>"']/gu, (c) => `&#${c.charCodeAt(0)};`);
 
 /** What was typed, without the space around it; anything but text gives an empty string. */
 export const trimmed = (/** @type {unknown} */ value) => (typeof value === "string" ? value.trim() : "");

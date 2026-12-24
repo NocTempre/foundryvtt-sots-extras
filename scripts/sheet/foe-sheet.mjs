@@ -206,7 +206,7 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
     // a special that heals the whole track heals the whole of the new one
     const heals = key === "health" ? "healHealth" : "healMorale";
     const whole = [...actor.items].filter(isSpecial).filter((i) => doesOf(i).some((d) => d.stat === heals && d.n === int(r.max)));
-    if (whole.length) await actor.updateEmbeddedDocuments("Item", whole.map((i) => ({ _id: i.id, "system.does": doesOf(i).map((d) => (d.stat === heals && d.n === int(r.max) ? { ...d, n } : d)) })));
+    if (whole.length) await actor.updateEmbeddedDocuments("Item", whole.map((i) => ({ "_id": i.id, "system.does": doesOf(i).map((d) => (d.stat === heals && d.n === int(r.max) ? { ...d, n } : d)) })));
   }
 
   /**
@@ -223,7 +223,7 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
       const low = (/** @type {any} */ r, /** @type {string} */ key) => (r.min !== undefined && r.min !== "" ? Math.min(0, int(r.min)) : Number(kept[key]?.min ?? CIRCLES.foeMin));
       for (const [key, r] of Object.entries(res)) {
         // a track nobody has filled in stays unwritten
-        if (!kept[key] && !int(/** @type {any} */ (r).value) && !int(/** @type {any} */ (r).max) && low(r, key) === CIRCLES.foeMin) delete res[key];
+        if (!kept[key] && !int(/** @type {any} */ (r).value) && !int(/** @type {any} */ (r).max) && low(r, key) === CIRCLES.foeMin) Reflect.deleteProperty(res, key);
         else {
           const max = int(/** @type {any} */ (r).max);
           // a track given its first maximum is full
@@ -266,7 +266,6 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
   #lastSort() {
     return Math.max(0, .../** @type {any[]} */ (/** @type {any} */ (this.document).items.contents).map((i) => Number(i.sort) || 0)) + 1000;
   }
-
 
   /** @this {FoeSheet} */
   static async #onRemoveItem(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
@@ -312,7 +311,11 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
   /** @override */
   async _onFirstRender(/** @type {any} */ context, /** @type {any} */ options) {
     await super._onFirstRender(context, options);
-    for (const hook of ["updateCombat", "deleteCombat", "createCombatant", "deleteCombatant"]) this.#hooks.push([hook, Hooks.on(/** @type {any} */ (hook), () => void this.render())]);
+    for (const hook of ["updateCombat", "deleteCombat", "createCombatant", "deleteCombatant"]) {
+      this.#hooks.push([hook, Hooks.on(/** @type {any} */ (hook), () => {
+        void this.render();
+      })]);
+    }
   }
 
   /** @override */
@@ -353,7 +356,10 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
       if (this.isEditable && el.value) await giveAttack(this.document, { ability: el.value, bonus: 0, modifier: 0, fixed: 0 });
       return;
     }
-    if (el?.dataset?.formName !== undefined) return void (this.isEditable && (await nameForm(this.document, el.dataset.formName, el.value)));
+    if (el?.dataset?.formName !== undefined) {
+      if (this.isEditable) await nameForm(this.document, el.dataset.formName, el.value);
+      return;
+    }
     // a special picked from the world's definitions lands as one dropped on the sheet does
     if (el?.dataset?.addSpecial !== undefined) {
       const def = el.value ? game.items?.get(el.value) : null;
@@ -364,19 +370,32 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
     if (el?.dataset?.addAlt !== undefined || el?.dataset?.altField) {
       const key = el.dataset.altField ? (el.closest("[data-entry]")?.getAttribute("data-entry") ?? "") : el.value;
       const part = el.dataset.altField ?? "on";
-      const value = part === "n" ? (el.value === "" ? null : Math.max(0, int(el.value))) : part === "on" ? el.checked === true : el.value;
+      // the list a stat is picked in has no tick: its row starts off
+      const value = part === "n" ? (el.value === "" ? null : Math.max(0, int(el.value))) : part === "on" ? "checked" in el && el.checked : el.value;
       if (this.isEditable && key) await /** @type {any} */ (this.document).update({ [`flags.${MODULE_ID}.${FOE}.alt.${key}.${part}`]: value });
       return;
     }
     const inPlay = effectField(/** @type {any} */ (this), el);
-    if (inPlay) return inPlay;
+    if (inPlay) {
+      await inPlay;
+      return;
+    }
     const played = this.isEditable ? foeField(this.document, el) : null;
-    if (played) return void (await played);
+    if (played) {
+      await played;
+      return;
+    }
     const field = el?.dataset?.poolField ?? el?.dataset?.itemField;
-    if (!field) return super._onChangeForm(formConfig, event);
+    if (!field) {
+      await super._onChangeForm(formConfig, event);
+      return;
+    }
     if (!this.isEditable) return;
     const id = el.closest("[data-entry]")?.getAttribute("data-entry") ?? "";
-    if (el.dataset.itemField === "cost") return void (await /** @type {any} */ (this.document).items.get(id)?.update(costFrom(el.value)));
+    if (el.dataset.itemField === "cost") {
+      await /** @type {any} */ (this.document).items.get(id)?.update(costFrom(el.value));
+      return;
+    }
     const value = el.type === "number" ? int(el.value) : el.value;
     if (el.dataset.poolField === "key") {
       // a pool picked as a General ability takes its name, unless the GM named it otherwise
@@ -393,8 +412,7 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
         const fills = field === "max" && !was?.max && !was?.value;
         return update("pools", pools, id, { [field]: value, ...(fills ? { value } : {}) });
       });
-    }
-    else await /** @type {any} */ (this.document).items.get(id)?.update({ [field === "name" ? "name" : `system.${field}`]: value });
+    } else await /** @type {any} */ (this.document).items.get(id)?.update({ [field === "name" ? "name" : `system.${field}`]: value });
   }
 
   /**

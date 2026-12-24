@@ -4,6 +4,7 @@
  * tests check it without Foundry.
  */
 import { whole } from "../numbers.mjs";
+import { textOf } from "../text.mjs";
 
 /** @typedef {{formula: string, rounds: number|null, more: number, lower: string[], adds: number, long: boolean}} Harm formula: what each round costs; rounds: how many, none for the scene; more: on top of every hit; lower: the abilities tested with the worse of two dice; adds: to every General test; long: for the adventure */
 
@@ -12,14 +13,14 @@ import { whole } from "../numbers.mjs";
  * @param {unknown} said
  */
 export function harmFormula(said) {
-  const text = String(said ?? "").trim();
-  const dice = text.match(/^(\d*)\s*d(?:ie|ice)?\s*([+-]\s*\d+)?$/i);
+  const text = String(/** @type {string|number|null|undefined} */ (said) ?? "").trim();
+  const dice = /^(\d*)\s*d(?:ie|ice)?\s*([+-]\s*\d+)?$/iu.exec(text);
   if (dice) return `${Number(dice[1]) || 1}d6${dice[2] ? ` ${dice[2]}` : ""}`;
-  return /^\d+$|^\d*d\d+(?:\s*[+-]\s*\d+)?$/i.test(text) ? text : "";
+  return /^\d+$|^\d*d\d+(?:\s*[+-]\s*\d+)?$/iu.test(text) ? text : "";
 }
 
 /** The names in a list as a book prints one, "A, B, or C". */
-export const namesIn = (/** @type {unknown} */ said) => String(said ?? "").split(/,|\bor\b|\band\b/).map((x) => x.trim()).filter(Boolean);
+export const namesIn = (/** @type {unknown} */ said) => textOf(said).split(/,|\bor\b|\band\b/u).map((x) => x.trim()).filter(Boolean);
 
 /**
  * What one of a poison's two effects goes on doing, by the fields of its item; null for nothing the rules count.

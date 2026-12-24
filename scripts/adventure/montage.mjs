@@ -43,7 +43,7 @@ export const montageView = (scene, table) => ({
       i,
       label: t(`Turn.${key}`),
       said: r.said[i],
-      who: [{ id: "", name: t("Gm"), on: !table.some((h) => h.id === r.who[i]) }, ...table.map((h) => ({ id: h.id, name: h.name, on: h.id === r.who[i] }))],
+      who: [{ id: "", name: t("Gm"), on: table.every((h) => h.id !== r.who[i]) }, ...table.map((h) => ({ id: h.id, name: h.name, on: h.id === r.who[i] }))],
     })),
   })),
 });

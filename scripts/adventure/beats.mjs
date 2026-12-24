@@ -113,7 +113,9 @@ function keepList(scene, change) {
 }
 
 export function registerBeats() {
-  Hooks.on("renderSceneConfig", (/** @type {any} */ app, /** @type {HTMLElement} */ element) => beatFields(app, element));
+  Hooks.on("renderSceneConfig", (/** @type {any} */ app, /** @type {HTMLElement} */ element) => {
+    beatFields(app, element);
+  });
   Hooks.on("preUpdateScene", keepList);
 }
 
@@ -124,6 +126,6 @@ export function registerBeats() {
  */
 export function inPlace(list, key) {
   [...list.children].forEach((li, i) => {
-    for (const f of li.querySelectorAll("[name]")) f.setAttribute("name", String(f.getAttribute("name")).replace(new RegExp(`\\.${key}\\.\\d+\\.`), `.${key}.${i}.`));
+    for (const f of li.querySelectorAll("[name]")) f.setAttribute("name", String(f.getAttribute("name")).replace(new RegExp(`\\.${key}\\.\\d+\\.`, "u"), `.${key}.${i}.`));
   });
 }

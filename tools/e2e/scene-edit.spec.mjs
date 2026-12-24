@@ -43,11 +43,11 @@ const tidyUp = (gm) =>
     const g = /** @type {any} */ (game);
     const F = /** @type {any} */ (foundry);
     for (const app of [...F.applications.instances.values()]) if (app.document?.name?.startsWith?.("sots-extras e2e")) await app.close();
-    const books = g.journal.filter((/** @type {any} */ x) => journals.includes(x.name)).map((/** @type {any} */ x) => x.id);
-    for (const s of g.scenes.filter((/** @type {any} */ x) => scenes.includes(x.name) || books.includes(x.getFlag("sots-extras", "adventure")?.journal))) await s.delete();
+    const books = new Set(g.journal.filter((/** @type {any} */ x) => journals.includes(x.name)).map((/** @type {any} */ x) => x.id));
+    for (const s of g.scenes.filter((/** @type {any} */ x) => scenes.includes(x.name) || books.has(x.getFlag("sots-extras", "adventure")?.journal))) await s.delete();
     for (const i of g.items.filter((/** @type {any} */ x) => clues.includes(x.name))) await i.delete();
     await g.packs.get("world.sots-extras-e2e-clues")?.deleteCompendium();
-    for (const f of g.folders.filter((/** @type {any} */ x) => books.includes(x.getFlag("sots-extras", "book")))) await f.delete();
+    for (const f of g.folders.filter((/** @type {any} */ x) => books.has(x.getFlag("sots-extras", "book")))) await f.delete();
     for (const j of g.journal.filter((/** @type {any} */ x) => journals.includes(x.name))) await j.delete();
   }, /** @type {const} */ ([[JOURNAL, OTHER.journal, THIRD], [...SCENES, OTHER.scene], [CLUE, KEPT]]));
 
@@ -90,7 +90,10 @@ test("a scene built by hand: number, type, links and its clues", async ({ gm }) 
 
     // the other adventure, made first so it is the world's first, with its one scene
     await menu(gm, { hook: "getJournalEntryContextOptions", label: "Use as an adventure", id: await gm.evaluate((j) => /** @type {any} */ (game).journal.getName(j).id, OTHER.journal) });
-    await expect.poll(() => gm.evaluate((j) => { const e = /** @type {any} */ (game).journal.getName(j); return e.getFlag("sots-extras", "adventure") === e.id; }, OTHER.journal)).toBe(true);
+    await expect.poll(() => gm.evaluate((j) => {
+      const e = /** @type {any} */ (game).journal.getName(j);
+      return e.getFlag("sots-extras", "adventure") === e.id;
+    }, OTHER.journal)).toBe(true);
     await gm.evaluate((n) => /** @type {any} */ (game).scenes.getName(n).sheet.render({ force: true }), OTHER.scene);
     await gm.locator("[data-sots-adopt]").selectOption({ label: OTHER.journal });
     await expect(gm.locator(".sots-scene-fields .sots-scene-number input")).toBeVisible();

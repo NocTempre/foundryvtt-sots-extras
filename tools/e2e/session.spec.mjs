@@ -56,7 +56,7 @@ test("a session runs from the dashboard with the imported rules", async ({ gm, p
     await expect(face).toHaveAttribute("aria-pressed", "true");
     const id = await dash.locator(".sots-dashboard-section li[data-clue]:not(.is-dim):not(.is-gated):has([data-state=clue]:enabled)").first().getAttribute("data-clue");
     await dash.locator(`.sots-dashboard-section li[data-clue="${id}"] [data-state=clue]`).click();
-    await expect(dash.locator(`.sots-dashboard-section li[data-clue="${id}"]`)).toHaveClass(/is-clue/);
+    await expect(dash.locator(`.sots-dashboard-section li[data-clue="${id}"]`)).toHaveClass(/is-clue/u);
     await face.click();
     const clue = dash.locator(`.sots-dashboard-section li[data-clue="${id}"]`);
     await dash.locator(`[data-action=beatTo][data-section="${await clue.evaluate((e) => e.closest("[data-section]")?.getAttribute("data-section"))}"]`).click();
@@ -68,7 +68,10 @@ test("a session runs from the dashboard with the imported rules", async ({ gm, p
     await moveTo(gm, 2);
     await expect(dash.locator(".sots-screen")).toHaveAttribute("data-n", "2");
     // the table's scene is Foundry's active one: the player's canvas moves there before anything else happens
-    await expect.poll(() => player.evaluate(() => { const c = /** @type {any} */ (globalThis).canvas; return c?.ready ? Number(c.scene?.getFlag("sots-extras", "adventure")?.n) : 0; }), { timeout: 30_000 }).toBe(2);
+    await expect.poll(() => player.evaluate(() => {
+      const c = /** @type {any} */ (globalThis).canvas;
+      return c?.ready ? Number(c.scene?.getFlag("sots-extras", "adventure")?.n) : 0;
+    }), { timeout: 30_000 }).toBe(2);
     await savedFight(gm);
     const foe = await gm.evaluate(async ([scene, heroId]) => {
       const g = /** @type {any} */ (game);
@@ -76,7 +79,11 @@ test("a session runs from the dashboard with the imported rules", async ({ gm, p
       let combatant = null;
       for (let i = 0; i < 50 && !combatant; i++) {
         combatant = g.combat?.combatants.find((/** @type {any} */ c) => c.actor?.type !== "pc") ?? null;
-        if (!combatant) await new Promise((r) => setTimeout(r, 100));
+        if (!combatant) {
+          await new Promise((r) => {
+            setTimeout(r, 100);
+          });
+        }
       }
       const npc = combatant.actor;
       // the GM places the hero and the foe on a scene everyone sees
@@ -90,7 +97,10 @@ test("a session runs from the dashboard with the imported rules", async ({ gm, p
 
     // the player targets the foe and attacks from their sheet
     // drawn, not only listed: the canvas may still be drawing the scene the GM just activated
-    await expect.poll(() => player.evaluate((id) => { const c = /** @type {any} */ (globalThis).canvas; return Boolean(c?.ready && c.tokens?.get(id)?.targetArrows); }, foe.token)).toBe(true);
+    await expect.poll(() => player.evaluate((id) => {
+      const c = /** @type {any} */ (globalThis).canvas;
+      return Boolean(c?.ready && c.tokens?.get(id)?.targetArrows);
+    }, foe.token)).toBe(true);
     await player.evaluate(async ([id, heroId]) => {
       const g = /** @type {any} */ (game);
       /** @type {any} */ (globalThis).canvas.tokens.get(id).setTarget(true, { releaseOthers: true });
@@ -161,7 +171,9 @@ test("a session runs from the dashboard with the imported rules", async ({ gm, p
       for (const s of g.scenes.filter((/** @type {any} */ x) => x.name === scene)) await s.delete();
       for (const c of g.combats.filter((/** @type {any} */ x) => !before.combats.includes(x.id))) await c.delete();
       // a card deleted while another seat still slides it in breaks core's notification
-      await new Promise((r) => setTimeout(r, 600));
+      await new Promise((r) => {
+        setTimeout(r, 600);
+      });
       const lf = new Set(g.actors.filter((/** @type {any} */ a) => a.getFlag("sots-extras", "import")?.book === "lf").map((/** @type {any} */ a) => a.name));
       for (const m of g.messages.filter((/** @type {any} */ x) => lf.has(x.speaker?.alias))) await m.delete();
       const set = (/** @type {string} */ k, /** @type {unknown} */ v) => g.settings.set("sots-extras", k, v);

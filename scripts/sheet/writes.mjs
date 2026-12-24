@@ -16,7 +16,7 @@ const last = new WeakMap();
  */
 export function inTurn(on, change) {
   const done = (last.get(on) ?? Promise.resolve()).then(change);
-  last.set(on, done.catch(() => {}));
+  last.set(on, done.catch(() => undefined));
   return done;
 }
 
@@ -96,8 +96,12 @@ export const KeepsTyping = (Base) =>
 
     async _onFirstRender(/** @type {any} */ context, /** @type {any} */ options) {
       await super._onFirstRender(context, options);
-      this.element.addEventListener("input", (/** @type {Event} */ event) => { this.#typing = event.target; }, true);
-      this.element.addEventListener("change", () => { this.#typing = null; }, true);
+      this.element.addEventListener("input", (/** @type {Event} */ event) => {
+        this.#typing = event.target;
+      }, true);
+      this.element.addEventListener("change", () => {
+        this.#typing = null;
+      }, true);
     }
 
     _preSyncPartState(/** @type {string} */ partId, /** @type {HTMLElement} */ next, /** @type {HTMLElement} */ prior, /** @type {any} */ state) {
@@ -161,7 +165,10 @@ export async function clearRef() {
  * @param {() => Promise<unknown>} run
  */
 export async function lending(item, lent, run) {
-  if (!lent) return void (await run());
+  if (!lent) {
+    await run();
+    return;
+  }
   await item.update({ "system.pool": Number(item.system.pool) + lent });
   try {
     await run();

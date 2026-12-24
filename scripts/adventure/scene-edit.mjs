@@ -31,7 +31,7 @@ function cluesIn(a) {
   const order = beatsOf(a).flatMap((s) => s.clues);
   const at = (/** @type {any} */ item) => {
     const i = order.indexOf(String(item.system.key || item.id));
-    return i < 0 ? Infinity : i;
+    return i === -1 ? Infinity : i;
   };
   return (game.items?.contents ?? []).filter((/** @type {any} */ i) => i.type === CLUE && i.system.book === a.book && i.system.scene === Number(a.n)).sort((/** @type {any} */ x, /** @type {any} */ y) => at(x) - at(y));
 }
@@ -132,24 +132,34 @@ async function onDrop(scene, event) {
 export function wire(root, scene, live = false) {
   if (live) {
     for (const field of /** @type {NodeListOf<HTMLInputElement>} */ (root.querySelectorAll(`[name^="${FLAG}."]`))) {
-      field.addEventListener("change", () => void scene.update({ [field.name]: field.type === "checkbox" ? field.checked : field.value }));
+      field.addEventListener("change", () => {
+        void scene.update({ [field.name]: field.type === "checkbox" ? field.checked : field.value });
+      });
     }
   }
   for (const b of root.querySelectorAll("[data-sots-copy]")) {
-    b.addEventListener("click", () => void game.clipboard?.copyPlainText(String(b.getAttribute("data-sots-copy"))));
+    b.addEventListener("click", () => {
+      void game.clipboard?.copyPlainText(String(b.getAttribute("data-sots-copy")));
+    });
   }
   for (const a of root.querySelectorAll("[data-sots-open]")) {
-    a.addEventListener("click", () => void (/** @type {any} */ (foundry.utils).fromUuidSync(String(a.getAttribute("data-sots-open")))?.sheet?.render({ force: true })));
+    a.addEventListener("click", () => {
+      void (/** @type {any} */ (foundry.utils).fromUuidSync(String(a.getAttribute("data-sots-open")))?.sheet?.render({ force: true }));
+    });
   }
   for (const b of root.querySelectorAll("[data-sots-remove]")) {
-    b.addEventListener("click", () => void foundry.utils.fromUuid(String(b.getAttribute("data-uuid"))).then(releaseClue));
+    b.addEventListener("click", () => {
+      void foundry.utils.fromUuid(String(b.getAttribute("data-uuid"))).then(releaseClue);
+    });
   }
   for (const zone of /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll("[data-sots-drop]"))) {
     zone.addEventListener("dragover", (e) => {
       e.preventDefault();
       zone.classList.add("is-over");
     });
-    zone.addEventListener("dragleave", () => zone.classList.remove("is-over"));
+    zone.addEventListener("dragleave", () => {
+      zone.classList.remove("is-over");
+    });
     zone.addEventListener("drop", (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -266,14 +276,16 @@ function refresh() {
 }
 
 export function registerSceneEdit() {
-  Hooks.on("renderSceneConfig", (/** @type {any} */ app, /** @type {HTMLElement} */ element) => extendConfig(app, element));
+  Hooks.on("renderSceneConfig", (/** @type {any} */ app, /** @type {HTMLElement} */ element) => {
+    extendConfig(app, element);
+  });
   Hooks.on("getJournalEntryContextOptions", (/** @type {any} */ _app, /** @type {any[]} */ options) => {
     const journalOf = (/** @type {HTMLElement} */ li) => /** @type {any} */ (game.journal)?.get(String(li.closest("[data-entry-id]")?.getAttribute("data-entry-id")));
     options.push({
       label: "SOTS-EXTRAS.Scene.MakeAdventure",
       icon: "fa-solid fa-masks-theater",
       visible: (/** @type {HTMLElement} */ li) => Boolean(game.user?.isGM && journalOf(li) && !journalOf(li).getFlag(MODULE_ID, "adventure")),
-      onClick: (/** @type {Event} */ _event, /** @type {HTMLElement} */ li) => void makeAdventure(journalOf(li)),
+      onClick: (/** @type {Event} */ _event, /** @type {HTMLElement} */ li) => { void makeAdventure(journalOf(li)); },
     });
   });
   // a clue's scene changed: the scenes' sections follow, on the client that changed it
@@ -282,5 +294,9 @@ export function registerSceneEdit() {
     if (item.type === CLUE && !item.parent && userId === game.user?.id && change.system && "scene" in change.system) void followClue(item);
     if (item.type === CLUE) refresh();
   });
-  for (const hook of ["createItem", "deleteItem"]) /** @type {any} */ (Hooks).on(hook, (/** @type {any} */ item) => item.type === CLUE && refresh());
+  for (const hook of ["createItem", "deleteItem"]) {
+    /** @type {any} */ (Hooks).on(hook, (/** @type {any} */ item) => {
+      if (item.type === CLUE) refresh();
+    });
+  }
 }

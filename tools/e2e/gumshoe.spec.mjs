@@ -16,7 +16,7 @@ const readState = () => {
     on: ["useStabilityRules", "useSanityRules", "useBonds", "useTrauma", "useNetworkContacts", "useCards", "useMwStyleAbilities", "useLethalityAndAutofire", "useWoundStatusEffects"].filter((k) => s(k) !== false),
     turnPassing: s("useTurnPassingInitiative"),
     pcStats: Object.values(/** @type {any} */ (s("pcStats")) ?? {}).map((st) => st.name),
-    kept: packs.filter((p) => !ours(p)).map((p) => p.metadata.name).sort(),
+    kept: packs.filter((p) => !ours(p)).map((p) => p.metadata.name).sort((x, y) => (x < y ? -1 : Number(x > y))),
     folded: packs.filter(ours).length,
     all: packs.length,
     placement: Object.fromEntries(packs.map((p) => [p.collection, p.folder?.id ?? null])),

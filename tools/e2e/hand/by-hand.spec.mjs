@@ -131,7 +131,7 @@ async function prove(gm, group, typed) {
     const uuid = await typed(want, one);
     // the last field's write may still be on its way
     const left = async () => differences(want, own(await look(gm, uuid)));
-    await expect.poll(async () => (await left()).length, { timeout: 4000 }).toBe(0).catch(() => {});
+    await expect.poll(async () => (await left()).length, { timeout: 4000 }).toBe(0).catch(() => undefined);
     for (const d of await left()) gaps.push(`${one.group}, ${one.name}${d}`);
     await hands(gm).clear();
     await sweep(gm);
@@ -150,8 +150,16 @@ async function restore(/** @type {Page} */ gm) {
   fs.rmSync(KEPT);
 }
 
-test.beforeEach(async ({ gm }) => { await restore(gm); await hands(gm).clear(); await sweep(gm); });
-test.afterEach(async ({ gm }) => { await restore(gm); await hands(gm).clear(); await sweep(gm); });
+test.beforeEach(async ({ gm }) => {
+  await restore(gm);
+  await hands(gm).clear();
+  await sweep(gm);
+});
+test.afterEach(async ({ gm }) => {
+  await restore(gm);
+  await hands(gm).clear();
+  await sweep(gm);
+});
 
 test("rules values and tables", async ({ gm }) => {
   const { setting } = hands(gm);
@@ -213,7 +221,7 @@ test("rules values and tables", async ({ gm }) => {
 
 test("chapters, abilities and Allegiances as journals", async ({ gm }) => {
   const { create, open, page } = hands(gm);
-  await prove(gm, /page$|picture$|^allegiance$/, async (want, one) => {
+  await prove(gm, /page$|picture$|^allegiance$/u, async (want, one) => {
     const uuid = await create("journal", COPY);
     const win = await open(uuid);
     // links are typed as they stand in the import, so the page is read as Foundry keeps it
@@ -229,7 +237,7 @@ test("chapters, abilities and Allegiances as journals", async ({ gm }) => {
 
 test("plot hooks", async ({ gm }) => {
   const { create, open, type, drop } = hands(gm);
-  await prove(gm, /^plot hook$/, async (want) => {
+  await prove(gm, /^plot hook$/u, async (want) => {
     const uuid = await create("items", COPY, want.type);
     const win = await open(uuid);
     await type(win.locator("[name='system.text']"), want.system.text);
@@ -258,7 +266,7 @@ async function notes(/** @type {Page} */ gm, /** @type {import("@playwright/test
 
 test("an ability a book adds, made on a hero", async ({ gm }) => {
   const { create, open } = hands(gm);
-  await prove(gm, /^own ability$/, async (want, one) => {
+  await prove(gm, /^own ability$/u, async (want, one) => {
     const hero = await create("actors", COPY, "pc");
     const win = await open(hero);
     const group = win.locator(`[data-category="${want.system.categoryId}"]`);
@@ -293,7 +301,7 @@ test("an ability a book adds, made on a hero", async ({ gm }) => {
 
 test("gear, poisons, diseases and Spheres", async ({ gm }) => {
   const { create, open, type } = hands(gm);
-  await prove(gm, /^gear: /, async (want, one) => {
+  await prove(gm, /^gear: /u, async (want, one) => {
     const uuid = await create("items", COPY, "equipment");
     const win = await open(uuid);
     const held = () => look(gm, uuid);
@@ -317,7 +325,7 @@ test("gear, poisons, diseases and Spheres", async ({ gm }) => {
 
 test("weapons, and the special abilities foes have", { tag: ["@core.166.7"] }, async ({ gm }) => {
   const { create, open, type, drop } = hands(gm);
-  await prove(gm, /^item: /, async (want, one) => {
+  await prove(gm, /^item: /u, async (want, one) => {
     const uuid = await create("items", COPY, want.type);
     const win = await open(uuid);
     const s = want.system;
@@ -335,10 +343,12 @@ test("weapons, and the special abilities foes have", { tag: ["@core.166.7"] }, a
       for (const key of ["size", "price"]) if (s[key]) await type(field(key), s[key]);
       if (s.dodgeable) await type(field("dodgeable"), true);
       if (s.tags.length) await type(field("tags"), s.tags.join(", "));
-      for (const key of ["tracks", "ranges"]) for (const [n, v] of s[key].entries()) {
-        if ((await look(gm, uuid)).system[key].includes(v)) continue;
-        await win.locator(`multi-select[name="system.${key}"] select`).selectOption(String(v));
-        await expect.poll(async () => (await look(gm, uuid)).system[key].length, { message: `${one.name}: ${key} ${n}` }).toBeGreaterThan(n);
+      for (const key of ["tracks", "ranges"]) {
+        for (const [n, v] of s[key].entries()) {
+          if ((await look(gm, uuid)).system[key].includes(v)) continue;
+          await win.locator(`multi-select[name="system.${key}"] select`).selectOption(String(v));
+          await expect.poll(async () => (await look(gm, uuid)).system[key].length, { message: `${one.name}: ${key} ${n}` }).toBeGreaterThan(n);
+        }
       }
     } else {
       await typeSpecial(win, s, type);
@@ -355,7 +365,7 @@ test("weapons, and the special abilities foes have", { tag: ["@core.166.7"] }, a
 
 test("Professions", async ({ gm }) => {
   const { create, open, type } = hands(gm);
-  await prove(gm, /^origin$/, async (want) => {
+  await prove(gm, /^origin$/u, async (want) => {
     const uuid = await create("items", COPY, want.type);
     const win = await open(uuid);
     await win.locator("[name='system.kind']").selectOption(want.system.kind);
@@ -373,7 +383,7 @@ test("Professions", async ({ gm }) => {
 
 test("foes and people", async ({ gm }) => {
   const { create, open, type, drop, clear } = hands(gm);
-  await prove(gm, /^foe$/, async (want, one) => {
+  await prove(gm, /^foe$/u, async (want, one) => {
     const uuid = await create("actors", COPY, "npc");
     const win = await open(uuid);
     const field = (/** @type {string} */ name) => win.locator(`[name="${name}"]`);
@@ -389,7 +399,11 @@ test("foes and people", async ({ gm }) => {
     /** One form of it: its numbers, pools, attacks and specials. */
     const typeShape = async (/** @type {any} */ shape) => {
       for (const track of ["health", "morale"]) {
-        if (shape.none?.[track]) { await type(field(`flags.sots-extras.foe.none.${track}`), true); await expect.poll(async () => (await held()).own.foe.none?.[track]).toBe(true); continue; }
+        if (shape.none?.[track]) {
+          await type(field(`flags.sots-extras.foe.none.${track}`), true);
+          await expect.poll(async () => (await held()).own.foe.none?.[track]).toBe(true);
+          continue;
+        }
         const has = shape.tracks[track];
         // a person, or a foe another book prints, has none typed
         if (!has) continue;
@@ -436,17 +450,25 @@ test("foes and people", async ({ gm }) => {
         // what the row has no box for is on the item's own window
         const id = `${uuid}.Item.${await row.getAttribute("data-entry")}`;
         const mine = await look(gm, id);
-        const more = differences(i, mine).filter((d) => /^\.(name|system\.(tracks|dodgeable|cost|asks|orCost|does|uses|ability|bonus|tags|size|ranges))/.test(d));
+        const more = differences(i, mine).filter((d) => /^\.(?:name|system\.(?:tracks|dodgeable|cost|asks|orCost|does|uses|ability|bonus|tags|size|ranges))/u.test(d));
         if (more.length) {
           const sheet = await open(id);
           if (i.name !== mine.name) await type(sheet.locator("[name=name]"), i.name);
-          if (attack) for (const track of mine.system.tracks) if (!i.system.tracks.includes(track)) {
-            await sheet.locator(`multi-select[name="system.tracks"] [data-key=${track}] .remove`).click();
-            await expect.poll(async () => (await look(gm, id)).system.tracks).not.toContain(track);
+          if (attack) {
+            for (const track of mine.system.tracks) {
+              if (!i.system.tracks.includes(track)) {
+                await sheet.locator(`multi-select[name="system.tracks"] [data-key=${track}] .remove`).click();
+                await expect.poll(async () => (await look(gm, id)).system.tracks).not.toContain(track);
+              }
+            }
           }
-          if (attack) for (const track of i.system.tracks) if (!mine.system.tracks.includes(track)) {
-            await sheet.locator('multi-select[name="system.tracks"] select').selectOption(track);
-            await expect.poll(async () => (await look(gm, id)).system.tracks).toContain(track);
+          if (attack) {
+            for (const track of i.system.tracks) {
+              if (!mine.system.tracks.includes(track)) {
+                await sheet.locator('multi-select[name="system.tracks"] select').selectOption(track);
+                await expect.poll(async () => (await look(gm, id)).system.tracks).toContain(track);
+              }
+            }
           }
           if (attack) await type(sheet.locator("[name='system.dodgeable']"), i.system.dodgeable);
           else await typeSpecial(sheet, i.system, type);
@@ -481,7 +503,7 @@ test("foes and people", async ({ gm }) => {
     // a named person's tokens are linked, in the token's own window
     if (want.prototypeToken.actorLink) {
       await win.locator("[data-action=toggleControls]").click();
-      await gm.getByRole("listitem").filter({ hasText: /^\s*Prototype Token\s*$/ }).click();
+      await gm.getByRole("listitem").filter({ hasText: /^\s*Prototype Token\s*$/u }).click();
       const token = gm.locator(".application:has([name=actorLink])").last();
       await token.locator("[data-action=tab][data-tab=identity]").click();
       await token.locator("[name=actorLink]").check();

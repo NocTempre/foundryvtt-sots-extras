@@ -108,7 +108,9 @@ function startsField(/** @type {any} */ app, /** @type {HTMLElement} */ element)
   const label = document.createElement("label");
   label.className = "sots-extras sots-fight-range";
   label.innerHTML = `${esc(game.i18n?.localize("SOTS-EXTRAS.Maps.Apart") ?? "")} <select><option value="0">${esc(game.i18n?.localize("SOTS-EXTRAS.Maps.Later") ?? "")}</option>${names.map((name, i) => (name ? `<option value="${i + 1}" ${now === i + 1 ? "selected" : ""}>${esc(name)}</option>` : "")).join("")}</select>`;
-  label.querySelector("select")?.addEventListener("change", (event) => void combat.setFlag(MODULE_ID, STARTS, Number(/** @type {HTMLSelectElement} */ (event.target).value)));
+  label.querySelector("select")?.addEventListener("change", (event) => {
+    void combat.setFlag(MODULE_ID, STARTS, Number(/** @type {HTMLSelectElement} */ (event.target).value));
+  });
   const head = element.querySelector(".sots-extras-fight-head");
   if (head) head.after(label);
   else element.prepend(label);
@@ -124,7 +126,7 @@ export function registerRangeMoves() {
   });
   onRelay("ranges", (/** @type {any} */ data, /** @type {string} */ userId) => {
     const combat = fight();
-    if (!combat || combat.id !== data?.combat) return;
+    if (!combat || combat.id !== data?.combat) return undefined;
     return inTurn(combat, async () => {
       if (mayChange(game.users?.get(userId), combat, data.change)) await combat.setFlag(MODULE_ID, FLAG, after(combat, data.change));
     });

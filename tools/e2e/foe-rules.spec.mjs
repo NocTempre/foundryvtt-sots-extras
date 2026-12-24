@@ -86,7 +86,10 @@ test("what a foe's list and the GM's boards do by the book", { tag: ["@core.42.2
       const morale = "[data-sots-apply=morale]:not([data-ward])";
       await expect((await hits("hero", "Whisper")).line.locator(morale)).toHaveText("Apply 5 to Morale");
       await act("Made-up coaxing").click();
-      await expect.poll(async () => { const f = await at("foe"); return [f.pierce, f.malus]; }).toEqual([3, 19]);
+      await expect.poll(async () => {
+        const f = await at("foe");
+        return [f.pierce, f.malus];
+      }).toEqual([3, 19]);
       await expect((await hits("hero", "Whisper")).line.locator(morale)).toHaveText("Apply 7 to Morale");
     });
 
@@ -94,7 +97,9 @@ test("what a foe's list and the GM's boards do by the book", { tag: ["@core.42.2
       const had = (await cardsOf("Claw")).length;
       await act("Made-up whirl").click();
       await expect.poll(async () => (await at("foe")).malus).toBe(13);
-      await gm.evaluate((uuids) => { for (const x of /** @type {any} */ (globalThis).canvas.tokens.placeables) x.setTarget(uuids.includes(x.document.uuid), { releaseOthers: false }); }, [ids.tokens.hero, ids.tokens.second]);
+      await gm.evaluate((uuids) => {
+        for (const x of /** @type {any} */ (globalThis).canvas.tokens.placeables) x.setTarget(uuids.includes(x.document.uuid), { releaseOthers: false });
+      }, [ids.tokens.hero, ids.tokens.second]);
       await card.locator("[data-action=attack]", { hasText: "Claw" }).click();
       await expect.poll(async () => (await cardsOf("Claw")).slice(had).map((x) => [x.dice, x.at])).toEqual([[1, ["Hero"]], [1, ["Second"]]]);
       for (const { id } of (await cardsOf("Claw")).slice(had)) await expect(gm.locator(`#sidebar .chat-message[data-message-id="${id}"]`).locator("[data-sots-apply=health]:not([data-ward])")).toHaveText("Apply 7 to Health");
@@ -106,7 +111,9 @@ test("what a foe's list and the GM's boards do by the book", { tag: ["@core.42.2
       const open = (/** @type {string} */ name) => gm.evaluate(async ([u, n]) => {
         const { rollFoeTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
         // a foe's test opens its board on a right click alone, as a contest's or a chase's button does
-        const button = Object.assign(document.createElement("button"), { className: "sots-extras", onclick: () => void rollFoeTest({ actor: /** @type {any} */ (globalThis).fromUuidSync(u).actor, name: n, ability: n.toLowerCase(), difficulty: 4 }) });
+        const button = Object.assign(document.createElement("button"), { className: "sots-extras", onclick: () => {
+          void rollFoeTest({ actor: /** @type {any} */ (globalThis).fromUuidSync(u).actor, name: n, ability: n.toLowerCase(), difficulty: 4 });
+        } });
         button.dataset.board = "";
         document.body.append(button);
         button.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
@@ -123,7 +130,10 @@ test("what a foe's list and the GM's boards do by the book", { tag: ["@core.42.2
       await dialog(gm).locator("button[data-action=ok]").click();
       await expect(dialog(gm)).toHaveCount(0);
       await expect(said(gm, "Made-up mail").locator(".dice-total")).toBeAttached();
-      expect(await gm.evaluate(() => { const r = /** @type {any} */ (game).messages.contents.at(-1).rolls[0]; return r.total - r.dice[0].total; })).toBe(-4);
+      expect(await gm.evaluate(() => {
+        const r = /** @type {any} */ (game).messages.contents.at(-1).rolls[0];
+        return r.total - r.dice[0].total;
+      })).toBe(-4);
     });
 
     await test.step("52.14: the GM rolls for a hero, and no player reads against whom", async () => {
@@ -132,7 +142,9 @@ test("what a foe's list and the GM's boards do by the book", { tag: ["@core.42.2
         void rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Stealth"), { board: true, difficulty: 4 });
       }, ids.actors.hero);
       const watch = dialog(gm).locator("[name=watch]");
-      await gm.evaluate(() => { for (const x of [.../** @type {any} */ (game).user.targets]) x.setTarget(false, { releaseOthers: false }); });
+      await gm.evaluate(() => {
+        for (const x of [.../** @type {any} */ (game).user.targets]) x.setTarget(false, { releaseOthers: false });
+      });
       await watch.selectOption(String(await watch.locator("option", { hasText: "Haunt in hiding" }).getAttribute("value")));
       await dialog(gm).locator("button[data-action=ok]").click();
       const rolled = said(gm, "Haunt in hiding");
@@ -143,7 +155,10 @@ test("what a foe's list and the GM's boards do by the book", { tag: ["@core.42.2
     });
 
     await test.step("89.5 and 88.13: a hazard the GM adds as a row is on the hazards' board, and one that would kill is taken back", async () => {
-      await gm.evaluate(async () => { const { RulesApp } = await import(new URL("/modules/sots-extras/scripts/rules/rules.mjs", location.href).href); await new RulesApp().render({ force: true }); });
+      await gm.evaluate(async () => {
+        const { RulesApp } = await import(new URL("/modules/sots-extras/scripts/rules/rules.mjs", location.href).href);
+        await new RulesApp().render({ force: true });
+      });
       const form = gm.locator("#sots-extras-rules");
       await form.locator("[data-action=addRow][data-table=hazards]").click();
       await form.locator("[name='tables.hazards.0.kind']").fill("Made-up lava");
@@ -151,7 +166,9 @@ test("what a foe's list and the GM's boards do by the book", { tag: ["@core.42.2
       await form.locator("button[type=submit]").click();
       await expect(form).toHaveCount(0);
       await expect.poll(() => gm.evaluate(() => "hazards" in /** @type {any} */ (globalThis).ui.controls.controls.sotsScreen.tools)).toBe(true);
-      await gm.evaluate(() => { /** @type {any} */ (globalThis).ui.controls.controls.sotsScreen.tools.hazards.onChange(new Event("x")); });
+      await gm.evaluate(() => {
+        /** @type {any} */ (globalThis).ui.controls.controls.sotsScreen.tools.hazards.onChange(new Event("x"));
+      });
       const board = gm.locator(".sots-hazard-dialog");
       await board.locator("[name=what]").selectOption({ label: "Made-up lava" });
       await board.locator("[name=times]").fill("2");
@@ -173,7 +190,10 @@ test("what a foe's list and the GM's boards do by the book", { tag: ["@core.42.2
       // from here its token has a number of its own
       await gm.evaluate((u) => /** @type {any} */ (globalThis).fromUuidSync(u).actor.update({ "system.resources.health.value": 6 }), ids.tokens.foe);
       expect((await at("foe")).health).toBe(6);
-      await gm.evaluate(async ([name, book]) => { const s = await /** @type {any} */ (foundry).documents.Scene.create({ name: `${name} next`, tokenVision: false, flags: { "sots-extras": { adventure: { journal: book, book, n: 2, title: `${name} next`, kind: "", ins: [], outs: [], clues: [], lines: [], sections: {} } } } }); await s.activate(); }, /** @type {const} */ ([NAME, ids.book]));
+      await gm.evaluate(async ([name, book]) => {
+        const s = await /** @type {any} */ (foundry).documents.Scene.create({ name: `${name} next`, tokenVision: false, flags: { "sots-extras": { adventure: { journal: book, book, n: 2, title: `${name} next`, kind: "", ins: [], outs: [], clues: [], lines: [], sections: {} } } } });
+        await s.activate();
+      }, /** @type {const} */ ([NAME, ids.book]));
       await expect.poll(async () => [await entry(), (await at("foe")).health]).toEqual([12, 9]);
       await expect(said(gm, "Haunt regains 3 Health")).toBeVisible();
     });
@@ -211,7 +231,10 @@ test("what a foe's list and the GM's boards do by the book", { tag: ["@core.42.2
       await expect(effects.locator(".sots-effect", { hasText: "Made-up load" })).toBeVisible();
       await expect.poll(() => player.evaluate((id) => /** @type {any} */ (game).actors.get(id).flags["sots-extras"]?.now?.harderFor?.athletics, ids.actors.hero)).toBe(3);
       const meets = async (/** @type {string} */ name) => {
-        void player.evaluate(async ([id, n]) => { const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href); void rollTest(/** @type {any} */ (game).actors.get(id).items.getName(n), { board: true, difficulty: 4 }); }, /** @type {const} */ ([ids.actors.hero, name]));
+        void player.evaluate(async ([id, n]) => {
+          const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+          void rollTest(/** @type {any} */ (game).actors.get(id).items.getName(n), { board: true, difficulty: 4 });
+        }, /** @type {const} */ ([ids.actors.hero, name]));
         await expect(dialog(player).locator("[name=difficulty]")).toHaveValue("4");
         const n = await dialog(player).locator("[name='on.tactics'] option:checked").evaluateAll((all) => all.map((el) => Number(/** @type {HTMLElement} */ (el).dataset.n)));
         await dialog(player).locator("[data-action=close]").click();
@@ -227,8 +250,15 @@ test("what a foe's list and the GM's boards do by the book", { tag: ["@core.42.2
       await /** @type {any} */ (foundry).applications.instances.get("sots-extras-rules")?.close();
       await /** @type {any} */ (game).scenes.get(scene)?.activate();
     }, ids.scene);
-    for (const page of [gm, player]) await page.waitForFunction((id) => { const c = /** @type {any} */ (globalThis).canvas; return c.ready && c.scene?.id === id; }, ids.scene);
-    await gm.evaluate(async (name) => { for (const s of /** @type {any} */ (game).scenes.filter((/** @type {any} */ x) => x.name === `${name} next`)) await s.delete(); }, NAME);
+    for (const page of [gm, player]) {
+      await page.waitForFunction((id) => {
+        const c = /** @type {any} */ (globalThis).canvas;
+        return c.ready && c.scene?.id === id;
+      }, ids.scene);
+    }
+    await gm.evaluate(async (name) => {
+      for (const s of /** @type {any} */ (game).scenes.filter((/** @type {any} */ x) => x.name === `${name} next`)) await s.delete();
+    }, NAME);
     await strikeFight(gm, player, ids);
   }
 });

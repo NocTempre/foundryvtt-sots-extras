@@ -28,7 +28,11 @@ test("a chase, and a race, from setting up to the end", { tag: ["@core.59.1", "@
     const heroes = [];
     for (const [who, rank, points] of /** @type {[string, number, number][]} */ ([["Ada", 8, 6], ["Bo", 3, 3], ["Cy", 5, 0]])) {
       const actor = await F.documents.Actor.create({ name: who, type: "pc", ownership: { default: 0, [String(user)]: 3 } });
-      for (let i = 0; i < 100 && actor.items.size < 35; i++) await new Promise((r) => setTimeout(r, 100));
+      for (let i = 0; i < 100 && actor.items.size < 35; i++) {
+        await new Promise((r) => {
+          setTimeout(r, 100);
+        });
+      }
       await actor.items.getName("Athletics").update({ "system.rating": rank, "system.pool": points });
       const spare = actor.items.find((/** @type {any} */ i) => i.type === "investigativeAbility" && i.flags["sots-extras"]?.key !== "corruption");
       await spare.update({ "system.rating": 2, "system.pool": 2 });
@@ -58,7 +62,14 @@ test("a chase, and a race, from setting up to the end", { tag: ["@core.59.1", "@
         for (const [seat, page] of /** @type {const} */ ([["gm", gm], ["player", player]])) {
           const app = page.locator(".sots-pursuit");
           if (!(await app.count())) continue;
-          await page.evaluate(() => { for (const a of /** @type {any} */ (foundry).applications.instances.values()) if (/^sots-extras-(chase|race)$/.test(a.id)) { a.bringToFront(); a.setPosition({ height: "auto", left: 20, top: 5 }); } });
+          await page.evaluate(() => {
+            for (const a of /** @type {any} */ (foundry).applications.instances.values()) {
+              if (/^sots-extras-(?:chase|race)$/u.test(a.id)) {
+                a.bringToFront();
+                a.setPosition({ height: "auto", left: 20, top: 5 });
+              }
+            }
+          });
           await page.waitForTimeout(450);
           const wide = await app.evaluate((el) => {
             const content = /** @type {HTMLElement} */ (el.querySelector(".window-content"));
@@ -85,15 +96,23 @@ test("a chase, and a race, from setting up to the end", { tag: ["@core.59.1", "@
     await start.press("Tab");
     await expect.poll(async () => (await who(name)).difficulty).toBe(passes ? 1 : 40);
     const roll = page.locator(".sots-pursuit .sots-odds [data-action=roll]");
-    await expect(page.locator(".sots-pursuit-turn .is-meet b")).toHaveText(/\d+/);
+    await expect(page.locator(".sots-pursuit-turn .is-meet b")).toHaveText(/\d+/u);
     await roll.click();
-    await expect.poll(async () => { const now = await kept(); return now.up !== c.up || now.round !== c.round || Boolean(now.ask) || Boolean(now.over); }).toBe(true);
+    await expect.poll(async () => {
+      const now = await kept();
+      return now.up !== c.up || now.round !== c.round || Boolean(now.ask) || Boolean(now.over);
+    }).toBe(true);
   };
   try {
     for (const page of [gm, player]) await page.waitForFunction((id) => /** @type {any} */ (globalThis).canvas.ready && /** @type {any} */ (globalThis).canvas.scene?.id === id, ids.scene);
     // Foundry asks a player without a character to pick one
-    await player.evaluate(async () => { for (const a of /** @type {any} */ (foundry).applications.instances.values()) if (a.constructor.name === "UserConfig") await a.close(); });
-    await gm.evaluate(async () => { const { openPursuit } = await import(new URL("/modules/sots-extras/scripts/rules/chase-app.mjs", location.href).href); await openPursuit("chase"); });
+    await player.evaluate(async () => {
+      for (const a of /** @type {any} */ (foundry).applications.instances.values()) if (a.constructor.name === "UserConfig") await a.close();
+    });
+    await gm.evaluate(async () => {
+      const { openPursuit } = await import(new URL("/modules/sots-extras/scripts/rules/chase-app.mjs", location.href).href);
+      await openPursuit("chase");
+    });
     // two foes: neither is the lone one who runs, so the GM says who does
     await expect(chase.locator(".sots-pursuit-who")).toHaveCount(3);
     for (const name of ["Runner", "Guard"]) {
@@ -135,7 +154,10 @@ test("a chase, and a race, from setting up to the end", { tag: ["@core.59.1", "@
     await expect(theirs.locator("[name=every]")).toHaveCount(0);
     await expect(line(theirs, "Runner").locator("[name=key]")).toHaveCount(0);
     await line(theirs, "Bo").locator("[name=key]").selectOption("preparedness");
-    await expect.poll(async () => { const { key, rank } = await who("Bo"); return [key, rank]; }).toEqual(["preparedness", 0]);
+    await expect.poll(async () => {
+      const { key, rank } = await who("Bo");
+      return [key, rank];
+    }).toEqual(["preparedness", 0]);
     await expect(every).toHaveValue("");
     // the foe's boost stays with Athletics
     await line(chase, "Runner").locator("[name=key]").selectOption("burglary");
@@ -143,7 +165,7 @@ test("a chase, and a race, from setting up to the end", { tag: ["@core.59.1", "@
     await expect(line(chase, "Runner").locator(".sots-pip.is-ringed")).toHaveCount(0);
     await look("chase-abilities");
     await every.selectOption("athletics");
-    await expect.poll(async () => (await kept()).rows.map((/** @type {any} */ r) => r.key)).toEqual(Array(5).fill("athletics"));
+    await expect.poll(async () => (await kept()).rows.map((/** @type {any} */ r) => r.key)).toEqual(new Array(5).fill("athletics"));
     await expect(line(chase, "Runner").locator(".sots-pip.is-ringed.filled")).toHaveCount(5);
     expect((await who("Bo")).rank).toBe(3);
     await expect(chase.locator(".sots-pursuit-unit.is-up .sots-pursuit-name")).toHaveText("Guard");
@@ -173,9 +195,16 @@ test("a chase, and a race, from setting up to the end", { tag: ["@core.59.1", "@
     // the boost is an effect on the foe, until the scene ends
     const boost = () => gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).effects.contents.filter((/** @type {any} */ e) => e.getFlag("sots-extras", "effect") === "boost-athletics").map((/** @type {any} */ e) => [e.name, e.duration.expiry]), ids.foes[0]);
     expect(await boost()).toEqual([["Boost: Athletics +6", "sotsextras.scene"]]);
-    expect(await player.evaluate(async (id) => { const { shownOn } = await import(new URL("/modules/sots-extras/scripts/rules/effects.mjs", location.href).href); return shownOn(/** @type {any} */ (game).actors.get(id)).length; }, ids.foes[0])).toBe(0);
+    expect(await player.evaluate(async (id) => {
+      const { shownOn } = await import(new URL("/modules/sots-extras/scripts/rules/effects.mjs", location.href).href);
+      return shownOn(/** @type {any} */ (game).actors.get(id)).length;
+    }, ids.foes[0])).toBe(0);
     // Undo gives the points back and takes the boost away; then the same again
-    await gm.evaluate(() => { const ui = /** @type {any} */ (globalThis).ui; ui.sidebar.expand?.(); ui.sidebar.changeTab("chat", "primary"); });
+    await gm.evaluate(() => {
+      const ui = /** @type {any} */ (globalThis).ui;
+      ui.sidebar.expand?.();
+      ui.sidebar.changeTab("chat", "primary");
+    });
     await gm.locator("#sidebar #chat .chat-message", { hasText: "to boost Athletics by 1" }).last().getByRole("button", { name: "Undo" }).click();
     await expect.poll(async () => (await who("Runner")).extra).toBe(5);
     expect(await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).getFlag("sots-extras", "foe").pools[0].value, ids.foes[0])).toBe(6);
@@ -195,7 +224,11 @@ test("a chase, and a race, from setting up to the end", { tag: ["@core.59.1", "@
     await goes("Runner", true);
     await expect.poll(() => gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).getFlag("sots-extras", "foe").pools[0].value, ids.foes[0])).toBe(1);
     // what the special took has an Undo too
-    await gm.evaluate(() => { const ui = /** @type {any} */ (globalThis).ui; ui.sidebar.expand?.(); ui.sidebar.changeTab("chat", "primary"); });
+    await gm.evaluate(() => {
+      const ui = /** @type {any} */ (globalThis).ui;
+      ui.sidebar.expand?.();
+      ui.sidebar.changeTab("chat", "primary");
+    });
     await gm.locator("#sidebar #chat .chat-message", { hasText: "Points spent on the chase or race: Runner (3)" }).last().getByRole("button", { name: "Undo" }).click();
     await expect.poll(() => gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).getFlag("sots-extras", "foe").pools[0].value, ids.foes[0])).toBe(4);
     await gm.evaluate(() => /** @type {any} */ (globalThis).ui.sidebar.collapse?.());
@@ -221,7 +254,10 @@ test("a chase, and a race, from setting up to the end", { tag: ["@core.59.1", "@
     await expect(theirs.locator(".sots-pursuit-head.is-b small")).toContainText("is spent this round");
     expect((await who("Bo")).last).toBeGreaterThanOrEqual(0);
     // two points the GM gave Ada for the chase alone
-    await gm.evaluate(async () => { const { save } = await import(new URL("/modules/sots-extras/scripts/rules/chase.mjs", location.href).href); await save((/** @type {any} */ c) => ({ ...c, rows: c.rows.map((/** @type {any} */ r) => (r.name === "Ada" ? { ...r, extra: 2, had: 2 } : r)) })); });
+    await gm.evaluate(async () => {
+      const { save } = await import(new URL("/modules/sots-extras/scripts/rules/chase.mjs", location.href).href);
+      await save((/** @type {any} */ c) => ({ ...c, rows: c.rows.map((/** @type {any} */ r) => (r.name === "Ada" ? { ...r, extra: 2, had: 2 } : r)) }));
+    });
     await expect.poll(async () => (await who("Ada")).extra).toBe(2);
     // Ada tests for both; Cy cannot pay
     await expect(theirs.locator(".sots-pursuit-turn")).toContainText("Cy can't pay");
@@ -231,7 +267,11 @@ test("a chase, and a race, from setting up to the end", { tag: ["@core.59.1", "@
     expect((await kept()).round).toBe(2);
     // hers alone go first, and the GM's Undo gives them back in the chase
     await expect.poll(async () => (await who("Ada")).extra).toBe(0);
-    await player.evaluate(() => { const ui = /** @type {any} */ (globalThis).ui; ui.sidebar.expand?.(); ui.sidebar.changeTab("chat", "primary"); });
+    await player.evaluate(() => {
+      const ui = /** @type {any} */ (globalThis).ui;
+      ui.sidebar.expand?.();
+      ui.sidebar.changeTab("chat", "primary");
+    });
     await undoLine(gm, player.locator("#sidebar #chat .chat-message", { hasText: "Points spent on the chase or race: Ada (2)" }).last());
     await expect.poll(async () => (await who("Ada")).extra).toBe(2);
     for (const page of [gm, player]) await page.evaluate(() => /** @type {any} */ (globalThis).ui.sidebar.collapse?.());
@@ -265,7 +305,10 @@ test("a chase, and a race, from setting up to the end", { tag: ["@core.59.1", "@
       await /** @type {any} */ (globalThis).ui.combat.render({ combat: other });
       return g.settings.get("sots-extras", "contest");
     }, ids);
-    const seen = (/** @type {import("@playwright/test").Page} */ page) => page.evaluate(() => { const c = /** @type {any} */ (globalThis).ui.combat.viewed; return { name: c?.name ?? "", active: c?.active, people: c?.combatants.size }; });
+    const seen = (/** @type {import("@playwright/test").Page} */ page) => page.evaluate(() => {
+      const c = /** @type {any} */ (globalThis).ui.combat.viewed;
+      return { name: c?.name ?? "", active: c?.active, people: c?.combatants.size };
+    });
     await chase.locator("[data-action=fight]").click();
     for (const page of [gm, player]) await expect.poll(() => seen(page)).toMatchObject({ name: "Saved", active: true });
     await expect.poll(async () => (await seen(gm)).people).toBeGreaterThan(2);
@@ -301,12 +344,18 @@ test("a chase, and a race, from setting up to the end", { tag: ["@core.59.1", "@
     await expect(chase).toHaveCount(0);
 
     // the race: one list, and every lead a line
-    await gm.evaluate(async () => { const { openPursuit } = await import(new URL("/modules/sots-extras/scripts/rules/chase-app.mjs", location.href).href); await openPursuit("race"); });
+    await gm.evaluate(async () => {
+      const { openPursuit } = await import(new URL("/modules/sots-extras/scripts/rules/chase-app.mjs", location.href).href);
+      await openPursuit("race");
+    });
     const race = gm.locator("#sots-extras-race");
     await race.locator(".sots-pursuit-caught [data-who]", { hasText: "Runner" }).click();
     await race.getByRole("button", { name: "Races", exact: true }).click();
     // what is left of the boost is still there, and no more is spent unasked
-    const left = await gm.evaluate(async (id) => { const { boostOf } = await import(new URL("/modules/sots-extras/scripts/rules/boost.mjs", location.href).href); return boostOf(/** @type {any} */ (game).actors.get(id), "athletics"); }, ids.foes[0]);
+    const left = await gm.evaluate(async (id) => {
+      const { boostOf } = await import(new URL("/modules/sots-extras/scripts/rules/boost.mjs", location.href).href);
+      return boostOf(/** @type {any} */ (game).actors.get(id), "athletics");
+    }, ids.foes[0]);
     await expect(line(race, "Runner").locator("[name=extra]")).toHaveValue(String(left));
     if (left) await expect(line(race, "Runner").locator("[name=give]")).toHaveValue("0");
     await race.locator("[name=rounds]").fill("2");
@@ -318,7 +367,7 @@ test("a chase, and a race, from setting up to the end", { tag: ["@core.59.1", "@
     await expect(race.locator("[name=every]")).toHaveValue("athletics");
     await look("race-second");
     for (const [name, page] of /** @type {const} */ ([["Runner", gm], ["Bo", player], ["Cy", player], ["Ada", player]])) await goes(name, true, page);
-    await expect(race.locator(".sots-pursuit-sheet h3")).toContainText(/won|tie/);
+    await expect(race.locator(".sots-pursuit-sheet h3")).toContainText(/won|tie/u);
     await look("race-end");
     await race.locator("[data-action=putAway]").click();
     await expect(race).toHaveCount(0);
@@ -331,7 +380,9 @@ test("a chase, and a race, from setting up to the end", { tag: ["@core.59.1", "@
       for (const c of g.combats.filter((/** @type {any} */ x) => x.scene?.id === got.scene)) await c.delete();
       if (got.was.scene) await g.scenes.get(got.was.scene)?.activate();
       else await g.scenes.active?.update({ active: false });
-      await new Promise((r) => setTimeout(r, 1000));
+      await new Promise((r) => {
+        setTimeout(r, 1000);
+      });
       await g.scenes.get(got.scene)?.delete();
       for (const id of [...got.heroes, ...got.foes]) await g.actors.get(id)?.delete();
     }, ids);

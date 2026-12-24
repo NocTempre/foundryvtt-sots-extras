@@ -11,7 +11,6 @@
  */
 import { whole } from "../numbers.mjs";
 
-
 const text = (/** @type {unknown} */ v) => (typeof v === "string" ? v : "");
 
 /** @typedef {{id: string, text: string, mark: boolean}} Best */
@@ -160,7 +159,7 @@ export function move(list, stored, id, target) {
   const entries = read(list, stored);
   const from = entries.findIndex((e) => e.id === id);
   const to = entries.findIndex((e) => e.id === target);
-  if (from < 0 || to < 0 || from === to) return entries;
+  if (from === -1 || to === -1 || from === to) return entries;
   const [entry] = entries.splice(from, 1);
   entries.splice(to, 0, entry);
   return entries;

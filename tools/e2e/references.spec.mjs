@@ -40,12 +40,17 @@ test("the quick references open as panels on both seats and follow the rules tab
       const s = await /** @type {any} */ (foundry).documents.Scene.create({ name, width: 1000, height: 800, tokenVision: false });
       await s.activate();
     }, SCENE);
-    for (const page of [gm, player]) await expect.poll(() => page.evaluate((name) => { const c = /** @type {any} */ (globalThis).canvas; return Boolean(c.ready && !c.loading && c.scene?.name === name); }, SCENE), { timeout: 30_000 }).toBe(true);
+    for (const page of [gm, player]) {
+      await expect.poll(() => page.evaluate((name) => {
+        const c = /** @type {any} */ (globalThis).canvas;
+        return Boolean(c.ready && !c.loading && c.scene?.name === name);
+      }, SCENE), { timeout: 30_000 }).toBe(true);
+    }
     await group(gm);
     await tool(gm, "difficulty").click();
     // with nothing imported the panel says where its rows come from
     await expect(panel(gm, "difficulty").locator(".sots-reference-body p")).toContainText("LF p.");
-    await expect(panel(gm, "difficulty").locator("a.sots-page-link")).toHaveText(/^LF p\. \d+$/);
+    await expect(panel(gm, "difficulty").locator("a.sots-page-link")).toHaveText(/^LF p\. \d+$/u);
     if (pdf) {
       await cleanup(gm);
       await importBook(gm);
@@ -79,7 +84,9 @@ test("the quick references open as panels on both seats and follow the rules tab
       // side by side for the shot
       await page.evaluate(() => {
         const at = /** @type {Record<string, [number, number]>} */ ({ difficulty: [130, 90], corruption: [130, 330], healthBands: [550, 90], moraleBands: [550, 400] });
-        for (const [id, [left, top]] of Object.entries(at)) /** @type {any} */ (foundry).applications.instances.get(`sots-extras-reference-${id}`).setPosition({ left, top });
+        for (const [id, [left, top]] of Object.entries(at)) {
+          /** @type {any} */ (foundry).applications.instances.get(`sots-extras-reference-${id}`).setPosition({ left, top });
+        }
         /** @type {any} */ (globalThis).ui.notifications?.clear();
       });
       await page.mouse.move(5, 5);

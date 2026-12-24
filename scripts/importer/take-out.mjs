@@ -112,7 +112,7 @@ function usersOf(doc) {
   if (doc.documentName === "Item") return /** @type {any[]} */ (game.actors?.contents ?? []).filter((a) => a.items.some((/** @type {any} */ i) => sourceOf(i) === doc.uuid));
   const fights = /** @type {any[]} */ (game.combats?.contents ?? []).filter((c) => bookOf(c));
   if (doc.documentName === "Scene") return fights.filter((c) => c.scene === doc);
-  if (doc.documentName === "Actor") return [...fights.filter((c) => c.combatants.some((/** @type {any} */ x) => x.actorId === doc.id)), ...scenes.filter((s) => s.tokens.some((/** @type {any} */ x) => x.actorId === doc.id) || JSON.stringify([told(s).cast, told(s).foes]).includes(doc.uuid))];
+  if (doc.documentName === "Actor") return [...fights.filter((c) => c.combatants.some((/** @type {any} */ x) => x.actorId === doc.id)), ...scenes.filter((s) => s.tokens.some((/** @type {any} */ x) => x.actorId === doc.id))];
   return [];
 }
 

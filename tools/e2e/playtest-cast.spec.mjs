@@ -23,34 +23,41 @@ test("the GM drags a foe and a hero onto the scene's bar, and takes them off", a
     leave = await asParty(gm, []);
     await gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).activate(), made.scenes[0]);
     const bar = gm.locator(".sots-dashboard [data-sots-region=cast]");
-    const [foes, heroes] = [bar.locator(".sots-dashboard-foes"), bar.locator(".sots-screen-heroes")];
+    const [foes, heroes] = [bar.locator(".sots-screen-tile:not(.is-hero)"), bar.locator(".sots-screen-tile.is-hero")];
     await expect(gm.locator(".sots-dashboard .sots-screen")).toHaveAttribute("data-n", "1");
     await gm.waitForFunction((id) => { const c = /** @type {any} */ (globalThis).canvas; return c.ready && c.scene?.id === id; }, made.scenes[0]);
     await gm.evaluate(() => { const ui = /** @type {any} */ (globalThis).ui; ui.sidebar.toggleExpanded(true); ui.sidebar.changeTab("actors", "primary"); });
     const entry = (/** @type {string} */ name) => gm.locator("#actors .directory-item", { hasText: name });
-    await expect(heroes).not.toContainText(HERO);
+    const on = (/** @type {import("@playwright/test").Locator} */ cards, /** @type {string} */ name) => cards.filter({ hasText: name });
+    const theirs = player.locator(".sots-dashboard .sots-screen-tile");
+    await expect(on(heroes, HERO)).toHaveCount(0);
 
-    await entry(FOE).dragTo(foes);
-    await expect(foes).toContainText(FOE);
-    await entry(HERO).dragTo(heroes);
-    await expect(heroes).toContainText(HERO);
+    await entry(FOE).dragTo(bar);
+    await expect(on(foes, FOE)).toHaveCount(1);
+    await entry(HERO).dragTo(bar);
+    await expect(on(heroes, HERO)).toHaveCount(1);
     // the player's bar gains the hero, and not the foe the GM has yet to show
-    await expect(player.locator(".sots-dashboard .sots-screen-heroes")).toContainText(HERO);
-    await expect(player.locator(".sots-dashboard .sots-dashboard-foes")).not.toContainText(FOE);
+    await expect(on(theirs, HERO)).toHaveCount(1);
+    await expect(on(theirs, FOE)).toHaveCount(0);
     await gm.screenshot({ path: "aia-tmp/shots/cast-bar.png" });
+    await on(foes, FOE).locator("[data-action=eye]").click();
+    await expect(on(theirs, FOE)).toHaveCount(1);
 
     // the foe is this scene's alone; the hero goes with the table
     await gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).activate(), made.scenes[1]);
     await expect(gm.locator(".sots-dashboard .sots-screen")).toHaveAttribute("data-n", "2");
-    await expect(heroes).toContainText(HERO);
-    await expect(foes).not.toContainText(FOE);
+    await expect(on(heroes, HERO)).toHaveCount(1);
+    await expect(on(foes, FOE)).toHaveCount(0);
     await gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).activate(), made.scenes[0]);
-    await expect(foes).toContainText(FOE);
+    await expect(on(foes, FOE)).toHaveCount(1);
 
-    await foes.locator("li", { hasText: FOE }).locator(".sots-screen-unlist").click();
-    await expect(foes).not.toContainText(FOE);
-    await heroes.locator("li", { hasText: HERO }).locator(".sots-screen-unlist").click();
-    await expect(heroes).not.toContainText(HERO);
+    await on(foes, FOE).locator(".sots-screen-unlist").click();
+    await expect(on(foes, FOE)).toHaveCount(0);
+    await on(heroes, HERO).locator(".sots-screen-unlist").click();
+    await expect(on(heroes, HERO)).toHaveCount(0);
+    // the hero sits out this scene, and no other
+    await gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).activate(), made.scenes[1]);
+    await expect(on(heroes, HERO)).toHaveCount(1);
     // off the bar, both stay in the world
     expect(await gm.evaluate((names) => names.map((n) => Boolean(/** @type {any} */ (game).actors.getName(n))), [HERO, FOE])).toEqual([true, true]);
   } finally {

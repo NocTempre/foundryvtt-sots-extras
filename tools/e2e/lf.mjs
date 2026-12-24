@@ -6,7 +6,7 @@
 import fs from "node:fs";
 import { expect } from "./fixtures.mjs";
 
-export const register = /** @type {{entries: Record<string, {kind: string, page: number}>}} */ (JSON.parse(fs.readFileSync("register/lf.json", "utf8")));
+export const register = /** @type {{entries: Record<string, {kind: string, page: number, rows?: {key: string, page: number}[]}>}} */ (JSON.parse(fs.readFileSync("register/lf.json", "utf8")));
 
 export const pdf = process.env.SOTS_PDF_LF;
 

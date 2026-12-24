@@ -166,7 +166,8 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
     await expect.poll(async () => (await said()).kept).toBe(false);
     // the rest of it can still be taken out
     await expect(out).toHaveCount(1);
-    expect((await said()).crit).toBeNull();
+    // a value another book gave the world too stays
+    expect((await said()).crit).toBe(art.rules.critMargin ?? null);
     await gm.evaluate(async (/** @type {any} */ was) => { const g = /** @type {any} */ (game); await g.settings.set("sots-extras", "rules", was.rules); await g.settings.set("sots-extras", "rulesBooks", was.books); }, full);
     const foes = await gm.evaluate(() =>
       /** @type {any} */ (game).actors

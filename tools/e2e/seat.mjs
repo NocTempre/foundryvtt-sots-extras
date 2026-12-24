@@ -70,7 +70,7 @@ export async function openSeat(browser, { name, user }) {
     await form.selectOption(id);
     await page.locator("button[name=join]").click();
     await page.waitForURL("**/game", { timeout: 30_000 }).catch(() => blocked(`the world refused the ${name} seat's join`));
-    await page.waitForFunction(() => "game" in globalThis && game.ready && ((typeof canvas !== "undefined" && canvas.ready) || !game.scenes?.viewed), null, { timeout: LOAD_MS })
+    await page.waitForFunction(() => "game" in globalThis && game.ready && ((typeof canvas !== "undefined" && canvas.ready) || !game.scenes.viewed), null, { timeout: LOAD_MS })
       .catch(() => blocked(`the ${name} seat's world did not load`));
     await page.waitForFunction((ms) => {
       const count = foundry.applications.instances.size;

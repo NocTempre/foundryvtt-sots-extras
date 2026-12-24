@@ -1,32 +1,31 @@
 /**
- * The full strict lint rules, for every file. The files BASE was released with leave out those in LATER until they
- * are brought up to them; then BASE and LATER go.
+ * The full strict lint rules, for every file. The files in LEFT leave out those in LATER until they
+ * are brought up to them; then both go.
  */
-import { execFileSync } from "node:child_process";
 import js from "@eslint/js";
 import stylistic from "@stylistic/eslint-plugin";
 import tseslint from "typescript-eslint";
 
-const BASE = "v2026.12.23";
-const ROOT = `${import.meta.dirname}/..`;
-
-/**
- * Asks git, with paths as they are written and one to a field.
- * @param {string[]} args
- */
-const git = (args) => execFileSync("git", args, { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 1e8 }).split("\0").filter(Boolean);
-
-/** The scripts BASE has, and those only moved since: a rename is no new file. */
-export function oldFiles() {
-  try {
-    const moved = git(["diff", "--cached", "--name-status", "-M", "-z", "--diff-filter=R", BASE, "--", ":(top,glob)**/*.mjs"]);
-    // a state, the old path and the new one for each
-    const now = moved.filter((_, i) => /^R\d+$/u.test(moved[i - 2] ?? ""));
-    return [...git(["ls-tree", "-r", "-z", "--full-tree", "--name-only", BASE]), ...now].filter((file) => file.endsWith(".mjs"));
-  } catch (error) {
-    throw new Error(`The strict lint rules need the tag ${BASE} to tell new files from old: run "git fetch --tags".`, { cause: error });
-  }
-}
+/** The files still to be brought up to LATER. None is added: the list only shrinks, and goes with LATER when it is empty. */
+export const LEFT = [
+  "scripts/dashboard/clue-manager.mjs",
+  "scripts/importer/importer.mjs",
+  "scripts/rules/chase-app.mjs",
+  "scripts/rules/healing.mjs",
+  "scripts/rules/references.mjs",
+  "scripts/rules/table-store.mjs",
+  "scripts/sheet/build.mjs",
+  "scripts/sheet/foe-sheet.mjs",
+  "scripts/sheet/hero-build.mjs",
+  "scripts/sheet/hero-sheet.mjs",
+  "scripts/sheet/hero-walk.mjs",
+  "scripts/sheet/lifestyle.mjs",
+  "scripts/sheet/origin.mjs",
+  "scripts/sheet/pack.mjs",
+  "scripts/sheet/register.mjs",
+  "tests/conventions/rules.test.mjs",
+  "tools/lint-register.mjs",
+];
 
 /**
  * The rules of a published set, its parts merged in order.
@@ -81,7 +80,7 @@ export const FULL = {
 };
 
 /**
- * What a file of BASE still breaks: size and shape, and guards the
+ * What a file in LEFT still breaks: size and shape, and guards the
  * types call needless while Foundry's documents have no types to prove it. A rule leaves the list once every file keeps it.
  * @type {import("eslint").Linter.RulesRecord}
  */

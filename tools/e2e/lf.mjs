@@ -41,6 +41,10 @@ export const cleanup = (gm, id = "lf") =>
     const books = { ...g.settings.get("sots-extras", "rulesBooks") };
     delete books[book];
     await g.settings.set("sots-extras", "rulesBooks", books);
+    // the shelf's note of its last import
+    const shelf = { ...g.settings.get("sots-extras", "books") };
+    delete shelf[book];
+    await g.settings.set("sots-extras", "books", shelf);
     // and what was typed over the book's readings
     await g.settings.set("sots-extras", "readings", g.settings.get("sots-extras", "readings").filter((/** @type {any} */ r) => r[0] !== book));
     await g.settings.set("sots-extras", "library", g.settings.get("sots-extras", "library").filter((/** @type {any} */ e) => e.book !== book));

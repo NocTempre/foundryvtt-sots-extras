@@ -60,6 +60,7 @@ Heroes always stay.
 3. Press **Take these out**.
 
 What is ticked is deleted for good. Importing the book again makes it anew.
+Online articles go the same way: press **Take these articles out** on their site.
 
 Everything the importer fills in can also be typed by hand; start with
 [rules values](rules-values.md).

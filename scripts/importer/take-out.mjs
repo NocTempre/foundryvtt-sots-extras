@@ -1,5 +1,5 @@
 /**
- * Taking a book out: its rules values, and the foes, gear, scenes, clues and
+ * Taking a book, or a site's articles, out: its rules values, and the foes, gear, scenes, clues and
  * journals its import made. When an import ends, each document it made is
  * stamped with how it looks then; one that looks different later has been
  * worked on, and stays unless the GM ticks it. Heroes always stay. Pictures
@@ -7,8 +7,9 @@
  */
 import { CLUE } from "../adventure/clue.mjs";
 import { setBookRules } from "../rules/rules.mjs";
-import { sourceOf } from "../sheet/ability-item.mjs";
+import { ABILITY_ITEM, sourceOf } from "../sheet/ability-item.mjs";
 import { linkNotes } from "../sheet/notes.mjs";
+import { ORIGIN } from "../sheet/origin.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { hash } from "./clues.mjs";
 import { planOf, wholeOf } from "./take-out-math.mjs";
@@ -19,7 +20,7 @@ import { removal } from "../sheet/writes.mjs";
 
 const WHOLE = "whole";
 /** The order the list shows them in, and they are deleted in: what uses others goes before what it uses. */
-const KINDS = /** @type {const} */ (["fights", "scenes", "journals", "tables", "clues", "people", "abilities", "gear"]);
+const KINDS = /** @type {const} */ (["fights", "scenes", "journals", "tables", "clues", "people", "origins", "abilities", "gear"]);
 const t = words("TakeOut");
 
 /** @typedef {{id: string, doc: any, kind: typeof KINDS[number], reasons: string[], usedBy: string[], note: string}} Row note: what play left on it, which goes with it */
@@ -95,19 +96,22 @@ function kindOf(doc) {
   if (doc.documentName === "RollTable") return "tables";
   if (doc.documentName === "Actor") return "people";
   if (doc.type === CLUE) return "clues";
-  return doc.pack ? "gear" : "abilities";
+  if (doc.type === ORIGIN) return "origins";
+  return doc.pack && ![ABILITY_ITEM, "investigativeAbility"].includes(doc.type) ? "gear" : "abilities";
 }
 
 /**
  * What uses a document: it goes only when they do.
  * @param {any} doc
+ * @param {any[]} origins every Profession and Ancestry that may link to it
  * @returns {any[]}
  */
-function usersOf(doc) {
+function usersOf(doc, origins) {
+  const linking = origins.filter((o) => ["abilities", "forbidden", "attacks", "factions"].flatMap((of) => o.system[of]).some((/** @type {string} */ uuid) => uuid === doc.uuid || uuid.startsWith(`${doc.uuid}.`)));
   const scenes = /** @type {any[]} */ (game.scenes?.contents ?? []);
   const told = (/** @type {any} */ s) => s.getFlag(MODULE_ID, "adventure") ?? {};
-  if (doc.pack) return [];
-  if (doc.documentName === "JournalEntry") return scenes.filter((s) => told(s).journal === doc.id || s._source.journal === doc.id || s.notes.some((/** @type {any} */ n) => n.entryId === doc.id));
+  if (doc.pack) return linking;
+  if (doc.documentName === "JournalEntry") return [...linking, ...scenes.filter((s) => told(s).journal === doc.id || s._source.journal === doc.id || s.notes.some((/** @type {any} */ n) => n.entryId === doc.id))];
   if (doc.type === CLUE) return scenes.filter((s) => told(s).book === doc.system.book && Object.values(told(s).sections ?? {}).some((/** @type {any} */ x) => Object.values(x.clues ?? {}).includes(doc.system.key)));
   if (doc.documentName === "Item") return /** @type {any[]} */ (game.actors?.contents ?? []).filter((a) => a.items.some((/** @type {any} */ i) => sourceOf(i) === doc.uuid));
   const fights = /** @type {any[]} */ (game.combats?.contents ?? []).filter((c) => bookOf(c));
@@ -207,13 +211,15 @@ async function deleteFights(fights) {
 
 /**
  * Asks what goes, and takes it out.
- * @param {string} book its id
+ * @param {string} book its id, or what a site's articles are stamped with
  * @param {string} label its name
  * @returns {Promise<number|null>} how many documents of it are left; null when the GM thinks better of it
  */
 export async function takeOut(book, label) {
+  const brought = await broughtBy(book);
+  const origins = [...new Set([.../** @type {any[]} */ (game.items?.contents ?? []), ...brought])].filter((d) => d.type === ORIGIN);
   /** @type {Row[]} */
-  const rows = (await broughtBy(book)).map((doc) => ({ id: String(doc.uuid), doc, kind: kindOf(doc), reasons: reasonsOf(doc), note: noteOf(doc), usedBy: usersOf(doc).map((u) => String(u.uuid)) }));
+  const rows = brought.map((doc) => ({ id: String(doc.uuid), doc, kind: kindOf(doc), reasons: reasonsOf(doc), note: noteOf(doc), usedBy: usersOf(doc, origins).map((u) => String(u.uuid)) }));
   const got = /** @type {Record<string, string>|null} */ (await foundry.applications.api.DialogV2.wait(/** @type {any} */ ({
     window: { title: t("Title", { book: label }), resizable: true },
     classes: ["sots-extras", "sots-roll-dialog", "sots-board", "sots-take-out"],

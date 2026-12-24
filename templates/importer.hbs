@@ -33,6 +33,7 @@
       {{#if read}}<small>{{read}}</small>{{/if}}
       <div class="sots-importer-ways">
         <button type="button" class="sots-importer-go" data-action="choose" data-site="{{id}}">{{localize "SOTS-EXTRAS.Import.Web.Choose"}}</button>
+        {{#if imported}}<button type="button" class="sots-importer-back" data-action="takeOut" data-book="{{book}}">{{localize "SOTS-EXTRAS.Import.Web.TakeOut"}}</button>{{/if}}
         <a class="sots-importer-buy" href="{{url}}" target="_blank" rel="noopener">{{localize "SOTS-EXTRAS.Import.Web.Visit"}}</a>
       </div>
     </li>

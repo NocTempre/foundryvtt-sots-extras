@@ -1997,10 +1997,12 @@ export class ImporterApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const kept = this.#items.filter((i) => !this.#skip.has(i.key)).length;
     return Object.assign(context, {
       shelf: !reg && !site,
-      sites: this.#sites.map(({ site: { id, label, host }, articles, reading = [] }) => {
-        const n = done[`web-${id}`]?.articles?.length ?? 0;
+      sites: this.#sites.map((s) => {
+        const { site: { id, label, host }, articles, reading = [] } = s;
+        const book = sourceOfSite(s).book.id;
+        const n = done[book]?.articles?.length ?? 0;
         const of = Object.keys(articles).length;
-        return { id, label, url: `https://${host}/`, about: t(`Web.About.${id}`), imported: n > 0, count: n ? t("Web.Imported", { n, of }) : t("Web.Count", { n: of }), read: reading.length ? t("Web.ToRead", { n: reading.length }) : "" };
+        return { id, book, label, url: `https://${host}/`, about: t(`Web.About.${id}`), imported: n > 0, count: n ? t("Web.Imported", { n, of }) : t("Web.Count", { n: of }), read: reading.length ? t("Web.ToRead", { n: reading.length }) : "" };
       }),
       site: Boolean(site),
       choosing,
@@ -2137,18 +2139,18 @@ export class ImporterApp extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   /**
-   * Takes one book's rules values back out; another book's word, and what the
-   * GM changed by hand, stay.
+   * Takes out what a book or a site's articles brought; another book's word, and
+   * what the GM changed by hand, stay.
    * @this {ImporterApp}
    * @param {Event} _event
    * @param {HTMLElement} target
    */
   static async #onTakeOut(_event, target) {
     const id = String(target.dataset.book);
-    const book = this.#registers.find((r) => r.book.id === id)?.book.label ?? id;
+    const book = [...this.#registers, ...this.#sites.map(sourceOfSite)].find((r) => r.book.id === id)?.book.label ?? id;
     const left = await takeOut(id, book);
     if (left === null) return;
-    // with nothing of it left, the shelf offers the book as new
+    // with nothing of it left, the shelf offers it as new
     if (!left) await game.settings?.set(MODULE_ID, BOOKS, Object.fromEntries(Object.entries(books()).filter(([k]) => k !== id)));
     await this.render();
   }

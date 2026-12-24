@@ -161,7 +161,7 @@ test("rules values and tables", async ({ gm }) => {
   test.setTimeout(process.env.HAND === "all" ? 1_800_000 : 400_000);
   fs.mkdirSync("aia-tmp", { recursive: true });
   fs.writeFileSync(KEPT, JSON.stringify(all));
-  await putRules(gm, {});
+  await putRules(gm, { tables: { effects: [] } });
   await setting("rules");
   const form = gm.locator("#sots-extras-rules");
   const put = async (/** @type {import("@playwright/test").Locator} */ field, /** @type {any} */ value) => {

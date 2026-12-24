@@ -54,7 +54,7 @@ const t = words("Card");
 const teamSays = words("Team");
 const wardSays = words("Ward");
 
-/** @typedef {{kind: "attack"|"damage", net?: boolean, ability: string, raised?: number, grudge?: Record<number, number>, name?: string, modifier?: number, fixed?: number, dice?: string, spent?: number, targets: {uuid: string, name: string}[], missed?: {id: string, dice: number, by: string}[][], applied?: Record<string, number>, bonus?: number, penalty?: number, rating?: number, maneuver?: string, puts?: import("../rules/effects.mjs").Ready, choices?: Record<string, {accept: boolean, n: number, tested?: boolean}>, dodged?: Record<string, boolean>, extra?: any, tracks?: ("health"|"morale")[], dodgeable?: boolean, damage?: import("./rolls.mjs").Damage, own?: Record<string, import("./rolls.mjs").Damage>, aid?: Record<string, {n: number, dice: number, by: string}>, help?: {id: string, name: string}|null, helped?: {dice: number, foe: string}, eased?: Record<string, number>, route?: import("./layout.mjs").Route, drained?: Record<string, {name: string, n: number}[]>, undo?: Record<string, {who?: string, rest: number, pools: {id: string, n: number}[], ward?: string, paid?: import("../rules/powers.mjs").Paid}>, moved?: Partial<Record<"health"|"morale", number>>, thresholds?: {health: number, morale: number}[], why?: {health: string, morale: string}[], ranges?: number[], penaltyWhy?: string, weapon?: string, sphere?: string, lent?: number, surge?: number, fury?: number, kept?: import("../rules/powers.mjs").Kept, guard?: Record<string, number>, powers?: Record<string, import("../rules/powers.mjs").Did>, stood?: Record<string, {name: string}|null>, back?: Record<string, number>, turned?: Record<string, {n: number, rest: number}>}} Card back: what a target's Armor or Grit turned back of an applied hit; turned: what of that is on the attacker, and what their track lost; stood: whom a target took the place of; surge: what a weapon added to the attack; fury: the Morale a berserk hit cost; lent: Sorcery points an item lent; guard: what a target's token takes off a Maneuver */
+/** @typedef {{kind: "attack"|"damage", net?: boolean, ability: string, raised?: number, grudge?: Record<number, number>, name?: string, modifier?: number, fixed?: number, dice?: string, spent?: number, targets: {uuid: string, name: string}[], missed?: {id: string, dice: number, by: string}[][], applied?: Record<string, number>, bonus?: number, penalty?: number, rating?: number, maneuver?: string, puts?: import("../rules/effects.mjs").Ready, choices?: Record<string, {accept: boolean, n: number, tested?: boolean}>, dodged?: Record<string, boolean>, extra?: any, tracks?: ("health"|"morale")[], dodgeable?: boolean, damage?: import("./damage-roll.mjs").Damage, own?: Record<string, import("./damage-roll.mjs").Damage>, aid?: Record<string, {n: number, dice: number, by: string}>, help?: {id: string, name: string}|null, helped?: {dice: number, foe: string}, eased?: Record<string, number>, route?: import("./layout.mjs").Route, drained?: Record<string, {name: string, n: number}[]>, undo?: Record<string, {who?: string, rest: number, pools: {id: string, n: number}[], ward?: string, paid?: import("../rules/powers.mjs").Paid}>, moved?: Partial<Record<"health"|"morale", number>>, thresholds?: {health: number, morale: number}[], why?: {health: string, morale: string}[], ranges?: number[], penaltyWhy?: string, weapon?: string, sphere?: string, lent?: number, surge?: number, fury?: number, kept?: import("../rules/powers.mjs").Kept, guard?: Record<string, number>, powers?: Record<string, import("../rules/powers.mjs").Did>, stood?: Record<string, {name: string}|null>, back?: Record<string, number>, turned?: Record<string, {n: number, rest: number}>}} Card back: what a target's Armor or Grit turned back of an applied hit; turned: what of that is on the attacker, and what their track lost; stood: whom a target took the place of; surge: what a weapon added to the attack; fury: the Morale a berserk hit cost; lent: Sorcery points an item lent; guard: what a target's token takes off a Maneuver */
 
 /** What a maneuver's defender chose, in words. */
 const choseSays = (/** @type {{accept: boolean, n: number, tested?: boolean}} */ { accept, n, tested }, /** @type {string} */ track) => {
@@ -541,10 +541,10 @@ function moreFoes(message, card) {
 /**
  * The attack's damage without its critical's dice.
  * @param {Card} card
- * @returns {import("./rolls.mjs").Damage}
+ * @returns {import("./damage-roll.mjs").Damage}
  */
 const plainOf = (card) => {
-  const { formula, total } = /** @type {import("./rolls.mjs").Damage} */ (card.damage?.crit ?? card.damage);
+  const { formula, total } = /** @type {import("./damage-roll.mjs").Damage} */ (card.damage?.crit ?? card.damage);
   return { formula, total };
 };
 
@@ -717,7 +717,7 @@ const resistedAt = (message, card, at) => attackTotal(message, card) + int(card.
  * @param {"health"|"morale"} track
  * @param {number} difficulty
  * @param {import("../rules/follow.mjs").Follows} what what the result decides
- * @param {import("./rolls.mjs").TestOptions} [options] what a hero's test is, such as one that resists
+ * @param {import("./test-facts.mjs").TestOptions} [options] what a hero's test is, such as one that resists
  */
 export async function trackTest(actor, track, difficulty, what, options = {}) {
   const { item, value } = current(actor, track);

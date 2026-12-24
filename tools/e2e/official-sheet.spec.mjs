@@ -130,7 +130,10 @@ test("a hero typed by hand, saved on an official sheet and read onto a new hero,
         await fill("input[data-list=gear]", "Example rope");
       }
     }
+    // a rank and what it is for, on one ability: a sheet gives the two together
+    await gm.evaluate((who) => /** @type {any} */ (game).actors.getName(who).items.getName("Spot Frailty").update({ "flags.sots-extras.role.track": "health" }), TYPED);
     const typed = await madeOf(gm, TYPED);
+    expect(typed.items.find((/** @type {any[]} */ i) => i[1] === "Spot Frailty")).toEqual(["investigativeAbility", "Spot Frailty", 1, 1, "health"]);
     expect(typed.sheet).toMatchObject({ adjectives: "Loud, kind", trueName: true, wealth: 3, best: [{ text: "A full table" }], allegiances: [{ name: "Example guild", rating: 2 }], spheres: [{ name: "Example smoke" }], languages: [{ name: "Example tongue" }], changes: [{ text: "Example tail" }] });
     expect(typed.gear).toEqual([["Example rope", "general"]]);
 

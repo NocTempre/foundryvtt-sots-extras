@@ -46,16 +46,20 @@ export async function change(doc, update) {
 
 /**
  * Updates several of an actor's items at once and notes what each value was.
+ * Of two updates for one item in a batch Foundry keeps the last alone, so they are made one first.
  * @param {any} actor
  * @param {({_id: string} & Record<string, unknown>)[]} updates by flat paths
  * @returns {Promise<Change[]>}
  */
 export async function changeItems(actor, updates) {
-  const was = updates.flatMap(({ _id, ...paths }) => {
+  /** @type {Map<string, {_id: string} & Record<string, unknown>>} */
+  const each = new Map();
+  for (const u of updates) each.set(u._id, { ...each.get(u._id), ...u });
+  const was = [...each.values()].flatMap(({ _id, ...paths }) => {
     const doc = actor.items.get(_id);
     return doc ? Object.keys(paths).map((path) => ({ doc, path, was: valueOf(doc, path) })) : [];
   });
-  if (was.length) await actor.updateEmbeddedDocuments("Item", updates);
+  if (was.length) await actor.updateEmbeddedDocuments("Item", [...each.values()]);
   return was.map(({ doc, ...c }) => ({ uuid: String(doc.uuid), ...c, now: valueOf(doc, c.path) })).filter((c) => print(c.was) !== print(c.now));
 }
 

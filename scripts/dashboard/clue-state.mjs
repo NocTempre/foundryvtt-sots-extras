@@ -24,8 +24,11 @@ const rankOf = (/** @type {Clue} */ c) => Math.max(1, c.rank ?? 1);
 /** Whether a hero is good enough at an ability to find anything with it: a General one asks for more than a rank (core p. 52). */
 export const finds = (/** @type {Hero} */ h, /** @type {string} */ k) => (h.ratings[k] ?? 0) >= Math.max(1, h.least?.[k] ?? 1);
 
+/** Whether a clue is this hero's to find: some are for one hero, or a few. */
+export const isFor = (/** @type {Clue} */ c, /** @type {Hero} */ h) => !c.meant?.length || c.meant.includes(h.id);
+
 /** Whether a hero holds an ability well enough to find a clue with it. */
-export const holds = (/** @type {Hero} */ h, /** @type {string} */ k, /** @type {Clue} */ c) => finds(h, k) && (h.ratings[k] ?? 0) >= rankOf(c);
+export const holds = (/** @type {Hero} */ h, /** @type {string} */ k, /** @type {Clue} */ c) => isFor(c, h) && finds(h, k) && (h.ratings[k] ?? 0) >= rankOf(c);
 
 /**
  * A clue's two halves. One anyone finds, with no lead of its own, is all
@@ -163,7 +166,7 @@ export function gapsOf(clue, { all, names, placed, heroes }) {
  * @param {Found} found
  * @param {string[]} given the ids given before
  */
-export const freeLeads = (clues, found, given) => clues.filter((c) => allLead(c) && !c.note && c.text.trim() && !(c.id in found) && !given.includes(c.id));
+export const freeLeads = (clues, found, given) => clues.filter((c) => allLead(c) && !c.meant?.length && !c.note && c.text.trim() && !(c.id in found) && !given.includes(c.id));
 
 /**
  * What a hero's look with one ability or Allegiance finds: clues to give, and
@@ -200,14 +203,14 @@ export function visibleClues(section, found) {
  * @returns {{id: string, name: string, ways: {key: string, name: string, rank: number, general: boolean}[]}[]}
  */
 export function finders(clue, heroes, names) {
-  if (clue.general) return heroes.map((h) => ({ id: h.id, name: h.name, ways: [] }));
+  if (clue.general) return heroes.filter((h) => isFor(clue, h)).map((h) => ({ id: h.id, name: h.name, ways: [] }));
   const way = (/** @type {Hero} */ h) => (/** @type {string} */ key) => ({ key, name: names[key] ?? key, rank: h.ratings[key] ?? h.allyRanks?.[key] ?? 1, general: key in (h.least ?? {}) });
   const best = (/** @type {{general: boolean, rank: number}} */ a, /** @type {{general: boolean, rank: number}} */ b) => Number(a.general) - Number(b.general) || b.rank - a.rank;
   return heroes
     .map((h) => ({
       id: h.id,
       name: h.name,
-      ways: [...clue.abilities.filter((k) => holds(h, k, clue)), ...clue.allegiances.filter((k) => h.allies.includes(k))].map(way(h)).sort(best),
+      ways: [...clue.abilities.filter((k) => holds(h, k, clue)), ...clue.allegiances.filter((k) => isFor(clue, h) && h.allies.includes(k))].map(way(h)).sort(best),
     }))
     .filter((f) => f.ways.length)
     .sort((a, b) => best(a.ways[0], b.ways[0]));
@@ -236,9 +239,9 @@ export function foundBy(clues, found) {
  * @param {Hero[]} heroes
  */
 export function reachable(clue, heroes) {
-  if (clue.general) return heroes.length > 0;
+  if (clue.general) return heroes.some((h) => isFor(clue, h));
   if (clue.together) return clue.abilities.every((k) => heroes.some((h) => holds(h, k, clue)));
-  return clue.abilities.some((k) => heroes.some((h) => holds(h, k, clue))) || clue.allegiances.some((k) => heroes.some((h) => h.allies.includes(k)));
+  return clue.abilities.some((k) => heroes.some((h) => holds(h, k, clue))) || clue.allegiances.some((k) => heroes.some((h) => isFor(clue, h) && h.allies.includes(k)));
 }
 
 /**
@@ -296,7 +299,7 @@ export function tries(sections, found, heroes, names) {
  * @returns {{key: string, name: string, rating: number|null, clues: {clue: Clue, needs: string[]}[]}[]}
  */
 export function heroOffers(hero, clues, found, names) {
-  const open = clues.filter((c) => !(c.id in found));
+  const open = clues.filter((c) => !(c.id in found) && isFor(c, hero));
   /** @type {Map<string, {key: string, name: string, rating: number|null, clues: {clue: Clue, needs: string[]}[]}>} */
   const groups = new Map();
   const add = (/** @type {string} */ key, /** @type {string} */ name, /** @type {number|null} */ rating, /** @type {Clue} */ clue, /** @type {string[]} */ needs) => {

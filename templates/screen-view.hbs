@@ -48,20 +48,7 @@
   <h3 class="sots-screen-opening-head">{{localize "SOTS-EXTRAS.Opening.Start"}}</h3>
   {{#if isGM}}<p class="sots-screen-opening-hint">{{localize "SOTS-EXTRAS.Opening.Hint"}}</p>{{/if}}
   {{#if opening.questions.length}}
-  <ol class="sots-screen-questions">
-    {{#each opening.questions}}
-    <li data-question="{{i}}">
-      {{#if @root.isGM}}
-      <input type="text" class="sots-screen-opening-field" data-opening="text" value="{{text}}" aria-label="{{localize "SOTS-EXTRAS.Opening.Question"}}" placeholder="{{localize "SOTS-EXTRAS.Opening.Question"}}">
-      <button type="button" class="sots-screen-question-remove" data-action="questionRemove" data-tooltip="{{localize "SOTS-EXTRAS.Opening.Remove"}}" aria-label="{{localize "SOTS-EXTRAS.Opening.Remove"}}"><i class="fa-solid fa-xmark"></i></button>
-      <textarea class="sots-screen-opening-field" data-opening="answer" rows="1" aria-label="{{localize "SOTS-EXTRAS.Opening.Answer"}}" placeholder="{{localize "SOTS-EXTRAS.Opening.Answer"}}">{{answer}}</textarea>
-      {{else}}
-      <span class="sots-screen-question">{{text}}</span>
-      {{#if answer}}<span class="sots-screen-answer">{{answer}}</span>{{else}}<span class="sots-screen-answer is-open">{{localize "SOTS-EXTRAS.Opening.Unanswered"}}</span>{{/if}}
-      {{/if}}
-    </li>
-    {{/each}}
-  </ol>
+  {{> "modules/sots-extras/templates/questions.hbs" questions=opening.questions}}
   {{else}}
   <p class="sots-screen-opening-hint">{{localize "SOTS-EXTRAS.Opening.Empty"}}</p>
   {{/if}}

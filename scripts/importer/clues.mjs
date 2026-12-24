@@ -39,6 +39,7 @@ import { countIn, perHeroIn } from "../rules/muster-math.mjs";
  * @property {number} [need] how many of the others open it; 1 while unset
  * @property {string} [lead] what the table is told freely, that says there is something to ask about
  * @property {number} [rank] the rating an ability needs to find it; 1 while unset
+ * @property {string[]} [meant] the heroes it is for, by actor id; anyone's while unset
  * @property {string} [fact] a name shared by clues that teach the same thing: finding one settles the others
  * @property {number[]} [scenes] the scenes it leads to, by number
  * @property {string[]} [beats] the beats it leads to, by id

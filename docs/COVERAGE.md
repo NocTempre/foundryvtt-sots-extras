@@ -1,6 +1,6 @@
 # Rules coverage
 
-`tests/coverage/rules.json` has a row for every rule in the core book and the Losing Face primer, by its page and paragraph (`core.24.10` is page 24, paragraph 10). It holds no word of either book.
+`tests/coverage/rules.json` has a row for every rule in the books, by its page and paragraph: `core.24.10` is page 24, paragraph 10 of the core book, `lf` is the Losing Face primer, `btl` Brought to Light and `pbos` Pillars Built on Sand. It holds no word of any of them. For an adventure it also has a row for each scene, stat block, map and table to import.
 
 | State | What it means |
 | --- | --- |
@@ -10,6 +10,7 @@
 | `table` | Left to the GM or the players, with a reason |
 | `advice` | No rule: guidance, an example, a repeat or the setting |
 | `phase3` | Setting material for a later release |
+| `phase4` `phase5` | Brought to Light and Pillars Built on Sand: to import or to build in their own phase, which holds up no release |
 
 - A live test carries the ids of the rules it shows as tags: `{ tag: ["@core.24.10"] }`. Write them out; nothing runs the test to read them.
 - `npm run check` fails when a row and the tags disagree, or a row has no page, state, test or reason.

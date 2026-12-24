@@ -10,11 +10,11 @@ test("Enemies and Grudges stand a line a faction, a cell a hero, with Repute las
     { name: "Birch", allegiances: [foe("Rope makers", { id: "x", rating: 1, pool: 1, unranked: 2 })], repute: { kind: "high", most: 1, now: 1 } },
   ]);
   assert.deepEqual(againstHeroes(heroes), [
-    { kind: "Enemy", faction: "Rope makers", cells: ["1 / 2", "1 / 1"], entries: ["r", "x"] },
-    { kind: "Grudge", faction: "Bakers", cells: ["1", ""], entries: ["b", ""] },
-    { kind: "Grudge", faction: "Rope makers", cells: ["", "2"], entries: ["", "x"] },
-    { kind: "Repute", faction: "", cells: ["1 / 2", ""], entries: ["repute", ""] },
-    { kind: "HighRepute", faction: "", cells: ["", "1 / 1"], entries: ["", "repute"] },
+    { kind: "Enemy", faction: "Rope makers", cells: ["1 / 2", "1 / 1"], entries: ["r", "x"], all: "2 / 3" },
+    { kind: "Grudge", faction: "Bakers", cells: ["1", ""], entries: ["b", ""], all: "1" },
+    { kind: "Grudge", faction: "Rope makers", cells: ["", "2"], entries: ["", "x"], all: "2" },
+    { kind: "Repute", faction: "", cells: ["1 / 2", ""], entries: ["repute", ""], all: "1 / 2" },
+    { kind: "HighRepute", faction: "", cells: ["", "1 / 1"], entries: ["", "repute"], all: "1 / 1" },
   ]);
 });
 

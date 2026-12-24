@@ -33,6 +33,9 @@ export const halvedNow = (/** @type {any} */ actor) => nowOf(actor).half === tru
 /** Whether nothing takes Health from an actor now. */
 export const untouchedNow = (/** @type {any} */ actor) => nowOf(actor).untouched === true;
 
+/** Whether what their Armor or Grit takes off a hit goes back on the attacker. */
+export const turnsNow = (/** @type {any} */ actor, /** @type {"health"|"morale"} */ track) => nowOf(actor)[track === "health" ? "turnsArmor" : "turnsGrit"] === true;
+
 /** Whether an actor's attack on several rolls for each of them now. */
 export const apartNow = (/** @type {any} */ actor) => nowOf(actor).apart === true;
 

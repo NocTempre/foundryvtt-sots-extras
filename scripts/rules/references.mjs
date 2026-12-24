@@ -72,14 +72,14 @@ function bandLines(track, rows) {
 /**
  * What a reference shows now; empty while the world holds none of it.
  * @param {string} id
- * @returns {{page: string, none?: string, heads?: string[], rows?: {text: string, prose: boolean, spend?: {actor: string, kind: string, entry: string}}[][], bands?: object[], parts?: object[]}}
+ * @returns {{page: string, none?: string, heads?: string[], rows?: {text: string, prose: boolean, sum?: boolean, spend?: {actor: string, kind: string, entry: string}}[][], bands?: object[], parts?: object[]}}
  */
 function contentOf(id) {
   if (id === AGAINST) {
     const heroes = partyHeroes().map((a) => ({ id: a.id, name: a.name, allegiances: a.getFlag(MODULE_ID, "sheet")?.allegiances, repute: heroRepute(a) }));
     const lines = againstHeroes(heroes);
     const cell = (/** @type {string} */ text) => ({ text, prose: false });
-    return { page: "", none: t(`${id}.Empty`), ...(lines.length ? { heads: ["", t(`${id}.Faction`), ...heroes.map((h) => h.name)], rows: lines.map((l, i) => [cell(l.kind === lines[i - 1]?.kind ? "" : t(`${id}.${l.kind}`)), cell(l.faction), ...l.cells.map((text, h) => ({ ...cell(text), ...(l.entries[h] ? { spend: { actor: heroes[h].id, kind: l.kind, entry: l.entries[h] } } : {}) }))]) } : {}) };
+    return { page: "", none: t(`${id}.Empty`), ...(lines.length ? { heads: ["", t(`${id}.Faction`), ...heroes.map((h) => h.name), t(`${id}.All`)], rows: lines.map((l, i) => [cell(l.kind === lines[i - 1]?.kind ? "" : t(`${id}.${l.kind}`)), cell(l.faction), ...l.cells.map((text, h) => ({ ...cell(text), ...(l.entries[h] ? { spend: { actor: heroes[h].id, kind: l.kind, entry: l.entries[h] } } : {}) })), { ...cell(l.all), sum: true }]) } : {}) };
   }
   const values = VALUES[id];
   if (values) {

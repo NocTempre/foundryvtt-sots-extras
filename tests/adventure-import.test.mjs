@@ -119,7 +119,7 @@ void test("one-sided links fade, a scene with none is flagged", () => {
   assert.equal((svg.match(/stroke-linejoin="miter"/gu) ?? []).length, 5);
   assert.equal((svg.match(/stroke-dasharray="22 10"/gu) ?? []).length, 1);
   // read top to bottom: each step from the first scene is a row lower; the scene with no leads is ringed
-  const ys = [...svg.matchAll(/<rect x="[\d.]+" y="([\d.]+)" width="176"/gu)].map((m) => Number(m[1]));
+  const ys = [...svg.matchAll(/<rect x="[\d.]+" y="(?<y>[\d.]+)" width="176"/gu)].map((m) => Number(m[1]));
   assert.ok(ys[0] < ys[1] && ys[1] < ys[2] && ys[2] === ys[3] && ys[3] < ys[4]);
   assert.equal((svg.match(/stroke-dasharray="6 4"/gu) ?? []).length, 1);
   assert.match(mapSvg(scenes, edgesOf(scenes), { solid: "S & s", faded: "F", dashed: "D" }, "Map"), /S &#38; s<\/text>/u);

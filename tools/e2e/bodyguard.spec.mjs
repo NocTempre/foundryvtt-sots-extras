@@ -71,7 +71,7 @@ test("a point takes a friend's hit, and another gives a second turn", { tag: ["@
     await dialog.locator("[name=boost][value=bodyguard]").check();
     await expect(dialog.locator("[name=blow]")).toContainText("too far off, unless the GM allows it");
     await go();
-    await expect(card).toContainText(/Hero.*(misses|missed)/iu);
+    await expect(card).toContainText(/Hero.*(?<verb>misses|missed)/iu);
     await expect(card.locator("[data-sots-apply]")).toHaveCount(0);
     await card.screenshot({ path: `${SHOTS}/missed.png` });
 

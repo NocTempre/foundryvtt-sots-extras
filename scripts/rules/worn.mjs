@@ -152,9 +152,9 @@ export const spheresLent = (actor) =>
  */
 export function rollsOf(item) {
   const said = item?.type === "equipment" ? String(item.system?.fields?.rolls ?? "").trim() : "";
-  const [, low, high, what = ""] = (/^(\d+)\s*[-–−]\s*(\d+)\s*(.*)$/u.exec(said)) ?? [];
+  const [, low, high, what = ""] = (/^(?<low>\d+)\s*[-–−]\s*(?<high>\d+)\s*(?<what>.*)$/u.exec(said)) ?? [];
   if (high) return int(high) < int(low) ? null : { formula: `1d${int(high) - int(low) + 1}${int(low) > 1 ? ` + ${int(low) - 1}` : ""}`, what };
-  const [, dice = "", rest = ""] = (/^(\d+d\d+(?:\s*[+-]\s*\d+)?)\s*(.*)$/iu.exec(said)) ?? [];
+  const [, dice = "", rest = ""] = (/^(?<dice>\d+d\d+(?:\s*[+-]\s*\d+)?)\s*(?<rest>.*)$/iu.exec(said)) ?? [];
   return dice ? { formula: dice, what: rest } : null;
 }
 

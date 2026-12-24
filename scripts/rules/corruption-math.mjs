@@ -17,9 +17,9 @@ export const AREAS = ["point", "close", "medium", "long"];
  */
 export function hurtIn(cell) {
   const said = textOf(cell).toLowerCase().replaceAll(/[–−—]/gu, "-");
-  const dice = /(\d+)\s*(?:d6|dice|die)/u.exec(said);
+  const dice = /(?<n>\d+)\s*(?:d6|dice|die)/u.exec(said);
   const rest = said.replace(dice?.[0] ?? "", " ");
-  const flat = /(-\s*)?(\d+)/u.exec(rest);
+  const flat = /(?<minus>-\s*)?(?<n>\d+)/u.exec(rest);
   if (!dice && !flat) return null;
   return { dice: Number(dice?.[1] ?? 0), flat: flat ? Number(flat[2]) * (flat[1] && dice ? -1 : 1) : 0 };
 }

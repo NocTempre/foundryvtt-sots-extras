@@ -131,7 +131,7 @@ void test("a rules value left blank is off, never a number of the module's own",
   const stands = (/** @type {ts.Node} */ node) => {
     if (!ts.isBinaryExpression(node) || ![ts.SyntaxKind.QuestionQuestionToken, ts.SyntaxKind.BarBarToken].includes(node.operatorToken.kind)) return false;
     const right = bare(node.right);
-    const key = /\.(\w+)\)*$/u.exec(node.left.getText())?.[1] ?? "";
+    const key = /\.(?<key>\w+)\)*$/u.exec(node.left.getText())?.[1] ?? "";
     return KEYS.has(key) && ts.isNumericLiteral(right) && right.text !== "0";
   };
   assert.deepEqual(breaches(SCRIPTS, stands), []);
@@ -139,7 +139,7 @@ void test("a rules value left blank is off, never a number of the module's own",
 
 void test("a rules value is worked with other values, never with a number written in the code", () => {
   const { PlusToken, MinusToken, AsteriskToken, SlashToken } = ts.SyntaxKind;
-  const key = (/** @type {ts.Expression} */ node) => /\.(\w+)\)*$/u.exec(node.getText())?.[1] ?? "";
+  const key = (/** @type {ts.Expression} */ node) => /\.(?<key>\w+)\)*$/u.exec(node.getText())?.[1] ?? "";
   // how many points buy one, turned over, is no value
   const over = (/** @type {ts.BinaryExpression} */ node) => node.operatorToken.kind === SlashToken && bare(node.left).getText() === "1";
   const mixed = (/** @type {ts.Node} */ node) => ts.isBinaryExpression(node) && !over(node) && [PlusToken, MinusToken, AsteriskToken, SlashToken].includes(/** @type {any} */ (node.operatorToken.kind))

@@ -2,12 +2,9 @@
 
 A clue has two halves. The lead is what everyone is told freely; the clue is
 what asking about it teaches. A clue can open others, in any scene, and lead to
-the next scene. An import writes one for every clue of the book, and you can
-add your own.
-
-You set them up in the Clue manager before play, and follow them in the Clues
-drawer at the table. Use a scene, a hero and clues of your own in place of the
-examples here.
+the next scene. An import writes the book's clues, and you can add your own.
+Set them up in the Clue manager before play, and follow them in the Clues drawer
+at the table. Use your own scene, hero and clues in place of the examples here.
 
 ## Add a clue
 
@@ -37,9 +34,8 @@ scene.
 
 ## Change many cells at once
 
-**Edit** opens every cell of the scene's clues. Each saves as you leave it. With
-**Only clues that need a look** on, that is a quick way through what is left to
-mend.
+**Edit** opens every cell of the scene's clues, or with **Only clues that need a
+look** on, only what is left to mend. Each saves as you leave it.
 
 1. Open the **Stage Manager** scene controls. Press **Clue manager**.
 2. Press **Only clues that need a look**. Press **Edit**.
@@ -70,9 +66,8 @@ shows when a clue has several.
 
 ## Follow clues in play
 
-Each clue in the drawer is **Not found**, **Lead found** or **Clue found**. A
-lead you wrote goes to the players by itself when the table comes to it. The
-rest is yours to set.
+A lead you wrote goes to the players by itself when the table comes to it. The
+rest is yours to set: **Not found**, **Lead found** or **Clue found**.
 
 1. Open the **Stage Manager** scene controls. You see **Clues**.
 2. Press **Example hero**. Press **Clue found** on **Example porter**.
@@ -85,9 +80,8 @@ Picking who is looking gives them the credit, and dims what they cannot find.
 
 ## Choose what players see
 
-Players see the leads still open and what they know. What finds a lead, and that
-it is core, stay hidden until you show them. In the manager you can choose for
-one clue alone.
+Players see open leads and what they know. What finds a lead, and that it is
+core, stay hidden until you show them, or choose for one clue in the manager.
 
 1. Open the **Stage Manager** scene controls. You see **Players see, on each open lead**.
 2. Press **Skills needed**. Press **Core**.
@@ -113,9 +107,8 @@ needs another hero too, goes to the GM to give.
 
 ## Write a card on the clue board
 
-The Clue board stands beside Stage and Map. It shows what the table has found,
-scene by scene, for the players to make sense of together. A card of your own
-holds a question or a guess.
+The Clue board, beside Stage and Map, shows what the table has found, scene by
+scene. A card of your own holds a question or a guess.
 
 1. Open the **Stage Manager** scene controls. Press the **Clue board** tool.
 2. Press **Write a card**. Type `Example question` under **Write here**.
@@ -141,8 +134,7 @@ holds longer notes the whole table shares.
 
 ## Choose what goes on the clue board
 
-The GM has two switches under the board. When the GM opens the board, it opens
-for the whole table.
+When the GM opens the board, it opens for the whole table.
 
 **Draw the links for the players** shows the links you set in the Clue manager,
 once both their clues are found. **Put found clues on the board** starts on;

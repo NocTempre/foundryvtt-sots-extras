@@ -19,7 +19,7 @@ import { ask } from "../sheet/rolls.mjs";
 import { factionLink, factionsFor } from "../sheet/factions.mjs";
 import { wealthOf } from "../sheet/homes.mjs";
 import { reputeFrom } from "../sheet/life-math.mjs";
-import { heroRepute } from "../sheet/lifestyle.mjs";
+import { ownRepute } from "../sheet/lifestyle.mjs";
 import { stackHtml } from "../sheet/stack.mjs";
 import { TEMPORARY, temporaries, temporariesOf, temporaryItem, temporaryOf } from "../sheet/temporary.mjs";
 import { changeRefresh, refreshPool } from "../sheet/pools.mjs";
@@ -69,7 +69,7 @@ const OF = new Set([...Object.keys(PICKS), ...Object.keys(OWES), "aside", "tempo
 const ABILITY = "ability:";
 
 /** What gear keeps of its use: points lent, uses gone, worked this scene or adventure. */
-const USED = ["lent", "used", "usedScene", "usedNow"];
+const USED = ["lent", "used", "reputeUsed", "usedScene", "usedNow"];
 
 /** @returns {Rewards} what an adventure gives at its end */
 const rewardsOf = (/** @type {string} */ id) => /** @type {any} */ (game.journal)?.get(id)?.getFlag(MODULE_ID, REWARDS) ?? {};
@@ -107,7 +107,7 @@ const REASONS = {
 const unbinding = (heroes) => (bondsOf(heroes).length ? [{ kind: "ends", pick: "bonds" }] : []);
 
 /** Whether a hero has a Lifestyle, or Repute, that ends with the adventure (core p. 99, 127). */
-const livesNow = (/** @type {any} */ actor) => heroRepute(actor).most > 0 || !["", "0"].includes(String(actor.getFlag(MODULE_ID, "sheet")?.lifestyleLevel ?? ""));
+const livesNow = (/** @type {any} */ actor) => ownRepute(actor).most > 0 || !["", "0"].includes(String(actor.getFlag(MODULE_ID, "sheet")?.lifestyleLevel ?? ""));
 
 /**
  * What the end of an adventure gives; what no hero has to end is left out.
@@ -408,7 +408,7 @@ async function giveTo(actor, rows, side) {
       // what gear lends comes back with the hero's own points
       for (const i of actor.items) {
         const back = USED.filter((k) => i.getFlag(MODULE_ID, k) && (k !== "used" || usesOf(i)?.renews));
-        if (back.length) set(i, Object.fromEntries(back.map((k) => [`flags.${MODULE_ID}.${k}`, ["lent", "used"].includes(k) ? 0 : false])));
+        if (back.length) set(i, Object.fromEntries(back.map((k) => [`flags.${MODULE_ID}.${k}`, ["lent", "used", "reputeUsed"].includes(k) ? 0 : false])));
       }
       over = endingAnew(actor);
       if (namesOf(actor).used) flags[`flags.${MODULE_ID}.names.used`] = false;

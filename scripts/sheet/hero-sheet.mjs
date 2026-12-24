@@ -35,6 +35,7 @@ import { effectChoices } from "../rules/effect-form.mjs";
 import { swap } from "../rules/effects.mjs";
 import { harmId } from "../rules/harm.mjs";
 import { effectField, inEffect, setEffect } from "../rules/in-effect.mjs";
+import { givenBy, nameOf, ranksNow } from "../rules/ranks.mjs";
 import { statNow } from "../rules/round-boost.mjs";
 import { isWorn, rollsOf, spheresLent, usesOf, wear, wearable, withWorn } from "../rules/worn.mjs";
 import { resistAffliction, takeAntidote } from "../rules/ailments.mjs";
@@ -54,7 +55,7 @@ import { inTurn, KeepsTyping, saidOnly } from "./writes.mjs";
 import { MODULE_ID, PACK } from "./pack.mjs";
 import { damageModifierOf } from "./cards.mjs";
 import { boardAsked, lessStack, planShown } from "./board.mjs";
-import { hideWeapon, pickPocket, rollDamage, rollTest, spendInvestigative } from "./rolls.mjs";
+import { hideWeapon, pickPocket, rollDamage, rollTest, spendInvestigative, usePoints } from "./rolls.mjs";
 import { healWith } from "../rules/healing.mjs";
 import { bandName, heroBands } from "../rules/band-watch.mjs";
 import { rulesValues } from "../rules/rules.mjs";
@@ -269,7 +270,7 @@ function usesView(item) {
   const u = usesOf(item);
   if (!u) return null;
   const say = words("Uses");
-  return { dots: useCircles(u.most, u.left), rests: !u.ready && u.left > 0, label: say(u.ready || !u.left ? "Left" : "LeftRests", { n: u.left, most: u.most }), recharge: u.used && (u.price || u.each) ? say("RechargeHint", { item: item.name, n: u.price || 1 }) : "" };
+  return { dots: useCircles(u.most, u.left), rests: !u.ready && u.left > 0, label: say(u.ready || !u.left ? "Left" : "LeftRests", { n: u.left, most: u.most }), recharge: u.used && (u.price || u.each || u.wealth) ? say(u.wealth ? "RechargeWealth" : "RechargeHint", { item: item.name, n: u.wealth || u.price || 1 }) : "" };
 }
 
 /**
@@ -547,13 +548,14 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
     // a hero with an Ancestry has a box for its own ability, empty until it is added or dropped in
     const ancestry = (originItem?.system.kind ?? sheet.origin) === "ancestry";
     if (ancestry && placedIn.every((g) => g.printed)) placedIn.push({ group: t("Ancestry"), printed: false, rows: [] });
+    const ranks = ranksNow(actor);
     const groups = placedIn.map((g) => ({
       ...g,
       folded: folded.has(g.group),
       // a group of the hero's own (an Ancestry's) takes the palette's Ancestry colour
       color: groupColor(g.group) || (g.printed ? "" : paletteColor("ancestry")),
       type: "investigativeAbility",
-      rows: g.rows.map(({ item, ...r }) => ({ ...r, color: grantedColor({ ...r, item }), attacks: roleOf(item, MODULE_ID).hurts.length > 0, cap: capOf(item), over: capOf(item) !== null && r.rating > capOf(item), circles: circles(Math.max(CIRCLES.investigative, r.rating), r.rating, r.pool) })),
+      rows: g.rows.map(({ item, ...r }) => ({ ...r, color: grantedColor({ ...r, item }), attacks: roleOf(item, MODULE_ID).hurts.length > 0, cap: capOf(item), over: capOf(item) !== null && r.rating > capOf(item), ...this.#wornRanks(ranks[r.key], r) })),
     }));
     const generalItems = placed(actor, "generalAbility");
     const general = /** @type {any[]} */ (groupAbilities(generalItems, ["General"])[0].rows).map(({ item, ...r }) => {
@@ -630,7 +632,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       anyBand: tracks.some((r) => r.noted),
       // the colours the sheet marks things with, from the rules' palette and the ability groups
       colors: { general: groupColor("General") },
-      gear: actor.items.filter(isGear).sort((/** @type {any} */ a, /** @type {any} */ b) => a.sort - b.sort).map((/** @type {any} */ i) => ({ id: i.id, name: i.name, uuid: i.uuid, unloaded: toLoad(i) > 0, obvious: isAbilityItem(i, "attack") && hasTag([...i.system.tags], "obvious") && Boolean(stealthOf(actor)), wearable: wearable(i) || isWorn(i), worn: isWorn(i), told: Boolean(isAbilityItem(i, "attack") || i.system.notes || Object.values(i.system.fields ?? {}).some(Boolean)), poison: i.system.categoryId === "poison", uses: usesView(i), rolls: !usesOf(i) && rollsOf(i) ? game.i18n?.format("SOTS-EXTRAS.Uses.Rolls", { item: i.name }) : "", iconic: Boolean(i.getFlag(MODULE_ID, "iconic")) })),
+      gear: actor.items.filter(isGear).sort((/** @type {any} */ a, /** @type {any} */ b) => a.sort - b.sort).map((/** @type {any} */ i) => ({ id: i.id, name: i.name, uuid: i.uuid, unloaded: toLoad(i) > 0, obvious: isAbilityItem(i, "attack") && hasTag([...i.system.tags], "obvious") && Boolean(stealthOf(actor)), wearable: wearable(i) || isWorn(i), worn: isWorn(i), told: Boolean(isAbilityItem(i, "attack") || i.system.notes || Object.values(i.system.fields ?? {}).some(Boolean)), poison: i.system.categoryId === "poison", uses: usesView(i), rolls: !usesOf(i) && (rollsOf(i) || givenBy(i).length) ? game.i18n?.format(`SOTS-EXTRAS.Uses.${rollsOf(i) ? "Rolls" : "Plain"}`, { item: i.name }) : "", iconic: Boolean(i.getFlag(MODULE_ID, "iconic")) })),
       afflictions: actor.items.filter(ails).map(affliction).map((/** @type {any} */ a) => ({
         ...a,
         resistLabel: a.resist ? t("Ails.Resist", { track: tracks.find((r) => r.key === a.resist.track)?.name ?? "", n: String(a.resist.difficulty) }) : "",
@@ -673,6 +675,23 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       })),
       ...(await this.#journalContext()),
     });
+  }
+
+  /**
+   * An Investigative ability's circles with what items on the hero make of it (rules/ranks.mjs): lent ranks as empty rings
+   * of their own after the hero's, and the ability it counts as. Its rank is the hero's own while that can be typed.
+   * @param {import("../rules/ranks-math.mjs").Rank|undefined} now
+   * @param {{rating: number, pool: number}} row
+   */
+  #wornRanks(now, { rating, pool }) {
+    const lent = now?.lent ?? 0;
+    const row = circles(Math.max(CIRCLES.investigative, rating + lent), rating, pool);
+    return {
+      circles: row.map((c) => (c.n > rating && c.n <= rating + lent ? { ...c, state: "is-lent" } : c)),
+      shown: rating + (this.editing === "character" ? 0 : lent),
+      worn: now?.by.length ? t("ByItem", { item: now.by.join(", ") }) : "",
+      as: now?.as ? t("CountsAs", { ability: nameOf(this.document, now.as) }) : "",
+    };
   }
 
   /** The hero's linked journal: its first two pages as boxes of their own, the others as the reader may see them. */
@@ -1295,13 +1314,15 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
   static async #onUse(/** @type {PointerEvent} */ event, /** @type {HTMLElement} */ target) {
     const item = /** @type {any} */ (this.document).items.get(target.closest("[data-gear]")?.getAttribute("data-gear") ?? "");
     const u = usesOf(item);
-    if (!u) return void (rollsOf(item) && (await sayUse(item)));
+    const gives = item && givenBy(item).length > 0;
+    if (!u) return void (gives ? await usePoints(item) : rollsOf(item) && (await sayUse(item)));
     if (refill(event)) return void (await giveBack(item));
     if (!u.ready) return void ui.notifications?.info(game.i18n?.format(`SOTS-EXTRAS.Uses.${u.left ? "Rests" : "Spent"}`, { item: item.name }) ?? "");
+    if (gives) return void (await usePoints(item));
     await sayUse(item, "", await useUp(item));
   }
 
-  /** Refresh tokens recharge it. */
+  /** Refresh tokens, or Wealth given away, recharge it. */
   /** @this {HeroSheet} */
   static async #onRecharge(/** @type {PointerEvent} */ _event, /** @type {HTMLElement} */ target) {
     await recharge(/** @type {any} */ (this.document).items.get(target.closest("[data-gear]")?.getAttribute("data-gear") ?? ""));

@@ -13,6 +13,7 @@ import { rollsOf, usesOf } from "./worn.mjs";
 import { limitNote } from "../sheet/told.mjs";
 import { boardHead, pointsRow } from "../sheet/board-parts.mjs";
 import { paletteColor, paletteIcon } from "./table-store.mjs";
+import { wealthOf } from "../sheet/homes.mjs";
 import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
 import { postCard } from "../chat.mjs";
@@ -50,12 +51,13 @@ export async function sayUse(item, on = "", changes = []) {
 }
 
 /**
- * Refresh tokens from the party's pool recharge an item: all its price at once, or a use each.
+ * Refresh tokens from the party's pool recharge an item: all its price at once, or a use each. One recharged by giving Wealth away takes the hero's own.
  * @param {any} item
  */
 export async function recharge(item) {
   const u = usesOf(item);
   if (!u || !u.used) return;
+  if (u.wealth) return rechargeByWealth(item, u.wealth);
   const pool = refreshPool();
   if (!pool || pool.value < Math.max(1, u.price)) return void ui.notifications?.info(t("NoTokens", { n: Math.max(1, u.price) }));
   const most = Math.min(u.used, pool.value);
@@ -67,6 +69,19 @@ export async function recharge(item) {
     rejectClose: false,
   })));
   if (n > 0) await relay("recharge", { item: item.uuid, pool: pool.id, n });
+}
+
+/**
+ * @param {any} item
+ * @param {number} n the Wealth it takes
+ */
+async function rechargeByWealth(item, n) {
+  const actor = item.parent;
+  const has = wealthOf(actor?.getFlag(MODULE_ID, "sheet")?.wealth);
+  if (has < n) return void ui.notifications?.info(t("NoWealth", { name: actor?.name, n }));
+  const at = `flags.${MODULE_ID}`;
+  const changes = [...(await change(actor, { [`${at}.sheet.wealth`]: has - n })), ...(await change(item, { [`${at}.used`]: 0, [`${at}.usedScene`]: false, [`${at}.usedNow`]: false }))];
+  await tell(actor, `<p>${esc(t("RechargedWealth", { name: actor.name, item: item.name, n }))}</p>`, { changes });
 }
 
 /** A new scene: what works once a scene works again, and what comes back by the scene gains one. */

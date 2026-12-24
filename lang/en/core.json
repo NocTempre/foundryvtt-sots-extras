@@ -7,6 +7,7 @@
       "Hint": "The book's lettering or Foundry's own font, for everything this module shows or for one kind of window. Only you see the change.",
       "KindsHint": "Any kind of window can differ from the rest.",
       "Same": "Same as everywhere",
+      "Start": "As the GM starts it",
       "Face": {
         "book": "Swords of the Serpentine",
         "foundry": "Foundry"

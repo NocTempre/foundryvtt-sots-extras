@@ -14,11 +14,9 @@ Foundry shows its scene controls while a scene is open.
 
 *A reference showing three rows typed by hand.*
 
-A reference follows its table: when the GM changes a row, every open window
-changes too.
-
-A reference that says **Nothing here yet** has no rows in this world. Import
-them, or [type them in](rules-values.md#type-in-a-table).
+When the GM changes a row, every open window changes too. **Nothing here yet**
+means the table has no rows: import them, or
+[type them in](rules-values.md#type-in-a-table).
 
 ## Close a reference
 

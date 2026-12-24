@@ -990,7 +990,7 @@ async function adventureScenes(reg, scenes, journal, chapterKeys) {
     for (const name of names) {
       // a clue may give a faction's name short: "Guild of Bakers" for "Guild of Bakers and Millers"
       const short = allegianceKey(name);
-      const head = allegianceKey(`${name} and`).replace(/ and$/, " ");
+      const head = allegianceKey(`${name} +`).slice(0, -1);
       const uuid = keys.get(short) ?? [...keys].find(([k]) => k.startsWith(head))?.[1] ?? factionLink(name);
       if (uuid) allegiances.push(uuid);
       else {

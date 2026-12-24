@@ -12,3 +12,42 @@ void test("a register has one row or op a line, so two people's changes merge", 
     assert.ok(text === `${formatted(JSON.parse(text))}\n`, `register/${file}: run npm run register:format`);
   }
 });
+
+const code = fs.readdirSync("scripts/importer", { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".mjs"));
+
+/**
+ * Every text in a part of a register, with its path.
+ * @param {unknown} value
+ * @param {string} at
+ * @returns {[string, string][]}
+ */
+function textsIn(value, at) {
+  if (typeof value === "string") return [[at, value]];
+  return value && typeof value === "object" ? Object.entries(value).flatMap(([key, v]) => textsIn(v, `${at}.${key}`)) : [];
+}
+
+void test("a register says where, never what is printed there: every text in its entries is a key of ours", () => {
+  for (const file of registers) {
+    /** @type {{entries?: unknown, layouts?: unknown}} */
+    const { entries, layouts } = JSON.parse(fs.readFileSync(`register/${file}`, "utf8"));
+    const said = textsIn({ entries, layouts }, file).filter(([, text]) => !/^[\w.:-]+$/u.test(text));
+    assert.deepEqual(said, [], "a phrase or a pattern: give its place instead (docs/REGISTER.md)");
+  }
+});
+
+/** A pattern as it stands in code, after what can come before one. */
+const PATTERN = /(?<=[(,=&|!?:;{]\s*)\/(?![*/])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n])+\/[a-z]*/gu;
+/** What in a pattern is no word of a book: classes, escapes and sets. */
+const SIGNS = /\\[pP]\{\w+\}|\\u[\da-fA-F]{4}|\\.|\[(?:\\.|[^\]\\])*\]/gu;
+/** Two words or more, looked for in a text or compared with one. */
+const PHRASE = /(?:\.(?:startsWith|endsWith|includes|indexOf|lastIndexOf|split|replace|replaceAll|search|match)\(\s*|[=!]==\s*)(?<quote>["'`])[^"'`\n]*\p{L}\s+\p{L}[^"'`\n]*\k<quote>/gu;
+
+void test("the importer reads by place: it looks for no word or phrase, and builds no pattern from data", () => {
+  for (const file of code) {
+    const source = fs.readFileSync(`scripts/importer/${file}`, "utf8");
+    assert.doesNotMatch(source, /\bRegExp\(/u, `scripts/importer/${file}: a pattern built from data`);
+    const words = [...source.matchAll(PATTERN)].map(([literal]) => literal).filter((literal) => /\p{L}{3}/u.test(literal.replaceAll(SIGNS, " ")));
+    const phrases = [...source.matchAll(PHRASE)].map(([phrase]) => phrase);
+    assert.deepEqual([...words, ...phrases], [], `scripts/importer/${file}: give its place instead (docs/REGISTER.md)`);
+  }
+});

@@ -21,16 +21,14 @@ says which one counts.
 
 ## See where the heroes stand
 
-Each row is a faction (SotS p. 366). The GM sees the running adventure's first:
-those its clues link to, until the GM adds, moves or takes out one.
+Rows are factions (SotS p. 366), for the GM the adventure's own first: change them here.
 
 1. Open the **Actors** sidebar tab. Press **Example party**. Open the **Factions** tab.
 2. Press **Example hero: Ally with Example guild, 2 of 2 left**.
 
    ![](shots/party-factions.png)
 
-A right-click gives the point back. Players spend their own hero's Allies and
-Favors, the GM any point. The **Quick references** controls open this tab too.
+Right-click gives it back. Players spend their own hero's Allies and Favors only.
 
 ## Add an ability for one adventure
 

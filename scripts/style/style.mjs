@@ -6,7 +6,7 @@
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { getTable, onRules } from "../rules/table-store.mjs";
-import { changedStyle, styleVars, wholeStyle } from "./style-math.mjs";
+import { changedStyle, frameVars, styleVars, wholeStyle } from "./style-math.mjs";
 
 /** The world setting that holds it. */
 export const STYLE = "style";
@@ -20,6 +20,9 @@ export const styleOf = () => wholeStyle(/** @type {any} */ (game.settings)?.get(
 /** @param {import("./style-math.mjs").Style} style */
 export const setStyle = (style) => /** @type {any} */ (game.settings)?.set(MODULE_ID, STYLE, changedStyle(style));
 
+/** The frame and title a colour no row of the palette names gives a window, such as an ability group's: none for what is no plain colour. */
+export const ownFrame = (/** @type {string} */ color) => frameVars({ own: color }, styleOf());
+
 /** @type {string[]} the properties set last time */
 let given = [];
 
@@ -27,8 +30,10 @@ function apply() {
   const { style } = document.documentElement;
   for (const name of given) style.removeProperty(name);
   const now = styleOf();
+  const marks = Object.fromEntries(getTable("palette").filter((r) => r.key && r.color).map((r) => [String(r.key), String(r.color)]));
   const vars = {
-    ...Object.fromEntries(getTable("palette").filter((r) => r.key && r.color).map((r) => [`--sots-extras-c-${r.key}`, String(r.color)])),
+    ...Object.fromEntries(Object.entries(marks).map(([key, color]) => [`--sots-extras-c-${key}`, color])),
+    ...frameVars(marks, now),
     ...styleVars(now, Object.keys(changedStyle(now))),
   };
   given = Object.keys(vars);

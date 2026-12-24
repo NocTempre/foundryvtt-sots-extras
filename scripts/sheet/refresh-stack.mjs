@@ -13,6 +13,7 @@ import { rulesValues } from "../rules/rules.mjs";
 import { onRules, paletteColor } from "../rules/table-store.mjs";
 import { words } from "../text.mjs";
 import { whole } from "../numbers.mjs";
+import { opensAt } from "../window-size.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 const ID = "sots-extras-refresh";
@@ -103,7 +104,7 @@ class RefreshPanel extends HandlebarsApplicationMixin(ApplicationV2) {
     id: PANEL,
     classes: ["sots-extras", "sots-frame", "sots-refresh-panel"],
     window: { title: "SOTS-EXTRAS.Refresh.Title", icon: "fa-solid fa-coins", minimizable: true },
-    position: { width: 380, height: "auto" },
+    position: opensAt("slim"),
     actions: { step: RefreshPanel.#onStep, solve: RefreshPanel.#onSolve, hero: RefreshPanel.#onHero, each: RefreshPanel.#onEach, quiet: RefreshPanel.#onQuiet, release: () => release(), endScene: RefreshPanel.#onEndScene },
   });
 

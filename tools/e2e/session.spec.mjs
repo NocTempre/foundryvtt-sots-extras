@@ -8,7 +8,7 @@
  * back into Warfare. What it made is deleted and the world put back after.
  */
 import fs from "node:fs";
-import { expect, test } from "./fixtures.mjs";
+import { expect, test, toTab } from "./fixtures.mjs";
 import { begin, cleanup, importBook, moveTo, pdf } from "./lf.mjs";
 import { savedFight } from "./play.mjs";
 
@@ -110,6 +110,7 @@ test("a session runs from the dashboard with the imported rules", async ({ gm, p
       ui.sidebar.changeTab("chat", "primary");
     }, /** @type {const} */ ([foe.token, hero.id]));
     const sheet = player.locator(".sots-hero:not(.sots-foe)");
+    await toTab(sheet, "general");
     await sheet.locator(".sots-grow-row", { hasText: "Warfare" }).locator(".sots-name").click({ button: "right" });
     const dialog = player.locator(".sots-roll-dialog");
     await dialog.locator("[name=spend]").fill("8");

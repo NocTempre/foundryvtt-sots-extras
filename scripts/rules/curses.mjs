@@ -23,6 +23,7 @@ import { onCard, onPress, postCard } from "../chat.mjs";
 import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
 import { signed } from "../sheet/how-math.mjs";
+import { WIDTHS } from "../window-size.mjs";
 
 const t = words("Curse");
 /** The ability a point of which makes a glyph last. */
@@ -47,7 +48,7 @@ export const wordsField = (/** @type {string} */ label, /** @type {string} */ na
  */
 export const ask = (title, content, ok, follow = () => undefined, category = "Sorcerer") =>
   board(title, boardHead({ name: title, category }) + content, ok, {}, {
-    width: 480,
+    width: WIDTHS.note,
     many: ["when"],
     follow: (form) => {
       follow(form);

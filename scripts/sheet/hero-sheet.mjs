@@ -83,13 +83,14 @@ import { foundClues, giveClue, takeClue } from "../adventure/found.mjs";
 import { byScene } from "../adventure/found-list.mjs";
 import { adventures, sceneDocs } from "../adventure/scenes.mjs";
 import { seatName } from "../adventure/scene-names.mjs";
-import { scaled, sizeForFont } from "./scale.mjs";
 import { holdForm } from "./lock.mjs";
+import { WithPen } from "../frame.mjs";
 import { boardHead } from "./board-parts.mjs";
 import { onLinkSame, openSame, sameView } from "./same-person.mjs";
 import { esc, words } from "../text.mjs";
 import { int, whole } from "../numbers.mjs";
 import { postCard } from "../chat.mjs";
+import { opensAt, scaled, sizeForFont, WIDTHS } from "../window-size.mjs";
 
 const t = words("Sheet");
 const SHEET = "sheet";
@@ -218,9 +219,6 @@ export const LAYOUT = "sheetLayout";
 /** The client setting that holds the heroes this user keeps shrunk to the mini view, by actor id. */
 export const MINI = "sheetMini";
 
-/** The shrunk sheet's width in pixels, at Foundry's own font size. */
-const SMALL_WIDTH = 762;
-
 /** @returns {Record<string, boolean>} */
 function minis() {
   try {
@@ -309,7 +307,7 @@ const stealthOf = (/** @type {any} */ actor) => actor.items.find((/** @type {any
 const TYPED = "[data-action=addEntry], [data-action=addGear], [data-action=addCorruption]";
 
 /** The sheet of a `pc` actor. */
-export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(ActorSheetV2))) {
+export class HeroSheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(ActorSheetV2))), "editCharacter") {
   /**
    * Wraps an action so a sheet the user may only view does nothing.
    * @param {(this: HeroSheet, event: PointerEvent, target: HTMLElement) => Promise<void>} fn
@@ -422,13 +420,13 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
   async _preFirstRender(context, options) {
     await super._preFirstRender(context, options);
     // a sheet closed in the mini view keeps its full size for when it leaves it
-    const size = sizeForFont(this, options, 900, 1000, this.#big ?? this.position);
+    const size = sizeForFont(this, options, opensAt("wide", "full"), this.#big ?? this.position);
     if (size && this.#big) this.#big = size;
   }
 
   static DEFAULT_OPTIONS = {
     classes: ["sots-extras", "sots-hero"],
-    position: { width: 900, height: 1000 },
+    position: opensAt("wide", "full"),
     window: { resizable: true },
     form: { submitOnChange: true },
     actions: {
@@ -474,14 +472,11 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       unlinkJournal: HeroSheet.shape(HeroSheet.#onUnlinkJournal),
       makeJournal: HeroSheet.guard(HeroSheet.#onMakeJournal),
       toggleLayout: HeroSheet.#onToggleLayout,
-      doneEditing: HeroSheet.guard(async function doneEditing() { await this.edit(""); }),
-      editCharacter: HeroSheet.guard(async function editCharacter() { await this.edit("character"); }),
+      editCharacter: HeroSheet.guard(async function editCharacter() { await this.edit(this.editing ? "" : "character"); }),
       editSheet: HeroSheet.guard(async function editSheet() { await this.edit("sheet"); }),
       toggleMini: HeroSheet.#onToggleMini,
       openFull: HeroSheet.#onOpenFull,
       step: HeroSheet.guard(HeroSheet.#onStep),
-      openImporter: HeroSheet.#onOpenImporter,
-      openRules: HeroSheet.#onOpenRules,
       talent: HeroSheet.guard(HeroSheet.#onTalent),
       iconic: HeroSheet.shape(HeroSheet.#onIconic),
       openOrigin: HeroSheet.#onOpenOrigin,
@@ -520,6 +515,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       initial: "abilities",
       tabs: [
         { id: "abilities", label: "SOTS-EXTRAS.Sheet.Tab.abilities" },
+        { id: "general", label: "SOTS-EXTRAS.Sheet.Tab.general" },
         { id: "inventory", label: "SOTS-EXTRAS.Sheet.Tab.inventory" },
         { id: "lifestyle", label: "SOTS-EXTRAS.Sheet.Tab.lifestyle" },
         { id: "journal", label: "SOTS-EXTRAS.Sheet.Tab.journal" },
@@ -610,8 +606,6 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       editable: this.isEditable,
       // what the window lets its user set (`editing`): the hero, or the sheet itself
       mode: { character: this.editing === "character", sheet: this.editing === "sheet" },
-      // nothing imported this user can read: the sheet says where its reminders and names come from
-      unimported: actor.items.every((/** @type {any} */ i) => !pageNote(i)),
       sheet: {
         trueName: Boolean(sheet.trueName),
         genders: GENDERS.map((value) => ({ value, label: t(`Gender.${value}`), name: t(`Gender.${value}Name`), on: value === (sheet.gender === "m" ? "m" : "f") })),
@@ -779,7 +773,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       row(t("Does.Drain"), `<input type="text" name="drain" value="${esc(role.drain.join(", "))}" placeholder="highest-general">`),
       row(t("Does.Tags"), `<input type="text" name="tags" value="${esc(role.tags.join(", "))}">`),
     ].join("");
-    const answer = await /** @type {any} */ (foundry.applications.api.DialogV2).input({ window: { title: t("Does.Title", { name: item.name }) }, classes: ["sots-extras", "sots-roll-dialog", "sots-board"], position: { width: 560 }, render: (/** @type {Event} */ _event, /** @type {any} */ dialog) => {
+    const answer = await /** @type {any} */ (foundry.applications.api.DialogV2).input({ window: { title: t("Does.Title", { name: item.name }) }, classes: ["sots-extras", "sots-roll-dialog", "sots-board"], position: opensAt("form"), render: (/** @type {Event} */ _event, /** @type {any} */ dialog) => {
       // the track is asked for once its points wear one down
       const wracks = dialog.element.querySelector("[name=wracks]");
       wracks?.addEventListener("change", () => {
@@ -990,7 +984,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
   }
 
   /** The sheet's size before it shrank to the mini view. */
-  /** @type {{width: number, height: number}|null} */
+  /** @type {{width: number, height: number|"auto"}|null} */
   #big = null;
 
   /** Flips this user's hero sheets between page tabs and the full page. */
@@ -1013,23 +1007,10 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
   _getHeaderControls() {
     const full = fullSheet();
     const edits = this.isEditable ? [
-      { icon: "fa-solid fa-user-pen", label: "SOTS-EXTRAS.Sheet.Edit.Character", action: "editCharacter" },
       { icon: "fa-solid fa-table-list", label: "SOTS-EXTRAS.Sheet.Edit.Sheet", action: "editSheet" },
     ] : [];
     const ghost = ghostOffered(this.actor) ? [{ icon: "fa-solid fa-ghost", label: "SOTS-EXTRAS.Fate.Ghost", action: "playGhost" }] : [];
     return [...super._getHeaderControls(), ...edits, ...(game.user?.isGM ? [{ icon: "fa-solid fa-gift", label: "SOTS-EXTRAS.Grants.Give", action: "grant" }] : []), ...ghost, { icon: full ? "fa-solid fa-folder-open" : "fa-solid fa-scroll", label: full ? "SOTS-EXTRAS.Sheet.Layout.ToTabs" : "SOTS-EXTRAS.Sheet.Layout.ToFull", action: "toggleLayout" }];
-  }
-
-  /** Opens the importer, for the GM. */
-  static async #onOpenImporter() {
-    const { ImporterApp } = await import("../importer/importer.mjs");
-    await (/** @type {any} */ (foundry).applications.instances.get("sots-extras-importer") ?? new ImporterApp()).render({ force: true });
-  }
-
-  /** Opens the rules values, where the GM types names and values by hand. */
-  static async #onOpenRules() {
-    const { RulesApp } = await import("../rules/rules.mjs");
-    await new RulesApp().render({ force: true });
   }
 
   /** @this {HeroSheet} */
@@ -1667,7 +1648,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
     // the mini view shrinks the window to fit; leaving it gives the old size back
     if (mini && !this.#big) {
       this.#big = { width: Number(this.position.width), height: Number(this.position.height) };
-      this.setPosition({ width: scaled(SMALL_WIDTH), height: "auto" });
+      this.setPosition({ width: scaled(WIDTHS.page), height: "auto" });
     } else if (!mini && this.#big) {
       this.setPosition(this.#big);
       this.#big = null;

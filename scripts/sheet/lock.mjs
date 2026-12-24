@@ -1,16 +1,10 @@
 /**
- * The sheets' lock, turned in the window's header: while it is on, what sets a
+ * The sheets' lock, turned by the pen on the title bar: while it is on, what sets a
  * foe or the party up is hidden (styles/sheet.css) or only read, and what play
  * spends, marks and rolls works as ever. A hero sheet has two kinds of editing
  * in its place (hero-sheet.mjs) and holds its form the same way. It holds the sheet alone: damage,
  * effects and an import write to a locked actor as to any other.
  */
-
-/**
- * The header's own entry that turns the lock.
- * @param {boolean} locked
- */
-export const lockControl = (locked) => ({ icon: locked ? "fa-solid fa-lock-open" : "fa-solid fa-lock", label: locked ? "SOTS-EXTRAS.Sheet.Lock.Open" : "SOTS-EXTRAS.Sheet.Lock.Close", action: "toggleLock" });
 
 /**
  * Holds a drawn sheet's form, or frees it.

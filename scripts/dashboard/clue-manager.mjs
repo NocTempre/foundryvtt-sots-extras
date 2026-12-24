@@ -19,6 +19,7 @@ import { sceneId } from "./chain-math.mjs";
 import { exitsOf, withFacts } from "./clue-flow.mjs";
 import { abilityNames, foundIn, heroes, rowName, running, scenesOf } from "./dashboard.mjs";
 import { listOf, words } from "../text.mjs";
+import { opensAt } from "../window-size.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -63,7 +64,7 @@ export class ClueManager extends KeepsTyping(HandlebarsApplicationMixin(Applicat
     id: ID,
     classes: ["sots-extras", "sots-frame", "sots-clue-manager"],
     window: { title: "SOTS-EXTRAS.Dashboard.Manage.Title", icon: "fa-solid fa-list-check", resizable: true },
-    position: { width: 1200, height: 760 },
+    position: opensAt("broad", "tall"),
     actions: {
       edit: ClueManager.#onEdit,
       done: ClueManager.#onDone,

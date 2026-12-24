@@ -83,3 +83,12 @@ export async function bring(dialog, name) {
   if (key) await dialog.locator(`[data-shows="${key}"]`).click();
   return field;
 }
+
+/**
+ * Turns a hero sheet to one of its pages, whatever lies over its tabs.
+ * @param {import("@playwright/test").Locator} sheet
+ * @param {"abilities"|"general"|"inventory"|"lifestyle"|"journal"} tab
+ */
+export const toTab = (sheet, tab) => sheet.locator(`.sots-tabs [data-tab=${tab}]`).evaluate((el) => {
+  /** @type {HTMLElement} */ (el).click();
+});

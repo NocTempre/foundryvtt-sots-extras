@@ -4,7 +4,7 @@
  * and in combat one buys Armor or a Threshold for the round, gone when the
  * round turns. What the spec made is deleted after.
  */
-import { bring, expect, test } from "./fixtures.mjs";
+import { bring, expect, test, toTab } from "./fixtures.mjs";
 
 const HERO = "sots-extras spend hero";
 const RULES = { alertRank: 2, generalSpendBonus: 2, spendSoak: 5, spendThreshold: 1 };
@@ -42,6 +42,7 @@ test("an Investigative point helps a General test, or stands firmer for a round"
       }, /** @type {const} */ ([HERO, key]));
 
     // a General test offers the point for its bonus
+    await toTab(sheet, "general");
     await sheet.locator(".sots-grow-row", { hasText: "Stealth" }).locator(".sots-name").click({ button: "right" });
     await expect(dialog.locator("[name=point] option").nth(1)).toHaveText("Charm (3)");
     await expect(dialog.locator(".form-group", { has: gm.locator("[name=point]") }).locator("label")).toHaveText("Investigative points (+2 each)");

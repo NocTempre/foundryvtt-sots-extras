@@ -56,6 +56,7 @@ import { openOptions, rulesOf, turnOff } from "../rules/options-app.mjs";
 import { getTable, storedTables, TABLES } from "../rules/table-store.mjs";
 import { columnsOf } from "../rules/table-schema.mjs";
 import { esc, words, textOf } from "../text.mjs";
+import { opensAt } from "../window-size.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -1939,7 +1940,7 @@ export class ImporterApp extends HandlebarsApplicationMixin(ApplicationV2) {
     id: "sots-extras-importer",
     classes: ["sots-extras", "sots-frame", "sots-importer"],
     window: { title: "SOTS-EXTRAS.Import.Title", resizable: true },
-    position: { width: 820, height: "auto" },
+    position: opensAt("wide"),
     actions: { begin: ImporterApp.#onBegin, fetch: ImporterApp.#onFetch, save: ImporterApp.#onSave, shelf: ImporterApp.#onShelf, review: ImporterApp.#onReview, select: ImporterApp.#onSelect, toggle: ImporterApp.#onToggle, toggleAll: ImporterApp.#onToggleAll, choose: ImporterApp.#onChoose, read: ImporterApp.#onRead, import: ImporterApp.#onImport, take: ImporterApp.#onTake, openPack: ImporterApp.#onOpenPack, takeOut: ImporterApp.#onTakeOut, seeRules: ImporterApp.#onSeeRules },
   });
 

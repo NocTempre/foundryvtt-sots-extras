@@ -6,7 +6,7 @@
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { KeepsTyping } from "../sheet/writes.mjs";
-import { addPen } from "../sheet/pen.mjs";
+import { WithPen } from "../frame.mjs";
 import { words } from "../text.mjs";
 import { openAskTest } from "./ask-test.mjs";
 import { bandColumns } from "./bands.mjs";
@@ -15,6 +15,7 @@ import { changeRows, docOf, rowsIn, tableOf } from "./table-docs.mjs";
 import { EDITS, gridOf, placeOf, putCell, wholeNumbers } from "./table-grid.mjs";
 import { columnsOf } from "./table-schema.mjs";
 import { rowsOf, TABLES } from "./table-store.mjs";
+import { opensAt, WIDTHS } from "../window-size.mjs";
 
 /** @typedef {import("./table-schema.mjs").TableSpec} TableSpec */
 /** @typedef {Record<string, any>} Row */
@@ -29,7 +30,7 @@ const OUT = 3;
 /** More columns than this want a wide panel. */
 const COLUMNS = 4;
 /** How wide a panel opens: to read, with bands or prose in it, and to edit. */
-const WIDTH = { plain: 440, wide: 640, edit: 820 };
+const WIDTH = { plain: WIDTHS.slim, wide: WIDTHS.form, edit: WIDTHS.wide };
 
 /** The window a quick reference stands in. */
 export const panelId = (/** @type {string} */ id) => `sots-extras-reference-${id}`;
@@ -87,12 +88,12 @@ function contentOf(spec, rows) {
 export const isWide = (/** @type {Content} */ content) => Boolean(content.bands) || Boolean(content.rows?.[0]?.cells.some((c, _i, row) => Boolean(c.prose) || row.length > COLUMNS));
 
 /** A rules table's sheet: its quick reference to read, its grid to edit. */
-export class TableSheet extends KeepsTyping(HandlebarsApplicationMixin(DocumentSheetV2)) {
+export class TableSheet extends WithPen(KeepsTyping(HandlebarsApplicationMixin(DocumentSheetV2)), "editTable") {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     tag: "form",
     classes: ["sots-extras", "sots-frame", "sots-reference", "sots-table-sheet"],
     window: { resizable: true, minimizable: true },
-    position: { width: WIDTH.plain, height: "auto" },
+    position: opensAt("slim"),
     form: { handler: TableSheet.#onSave, submitOnChange: true, closeOnSubmit: false },
     actions: {
       askTest: TableSheet.#onAsk,
@@ -145,14 +146,12 @@ export class TableSheet extends KeepsTyping(HandlebarsApplicationMixin(DocumentS
     }
   }
 
-  /** @override */
-  async _renderFrame(/** @type {any} */ options) {
-    const frame = await super._renderFrame(options);
-    if (this.#mayEdit) addPen(this, "editTable");
-    return frame;
+  /** Whether the grid is out, for the title bar's switch. */
+  get editing() {
+    return this.#editing;
   }
 
-  get #mayEdit() {
+  get mayEdit() {
     return Boolean(game.user?.isGM && this.isEditable);
   }
 
@@ -196,12 +195,6 @@ export class TableSheet extends KeepsTyping(HandlebarsApplicationMixin(DocumentS
     });
   }
 
-  /** @override */
-  async _onRender(/** @type {any} */ context, /** @type {any} */ options) {
-    await super._onRender(context, options);
-    this.element.querySelector("[data-action=editTable]")?.setAttribute("aria-pressed", String(this.#editing));
-  }
-
   /**
    * What was typed goes into the table as each field is left: that field
    * alone, for the grid may have been drawn anew before the last one was saved.
@@ -213,7 +206,7 @@ export class TableSheet extends KeepsTyping(HandlebarsApplicationMixin(DocumentS
   static async #onSave(event, form, formData) {
     const field = event.type === "submit" ? document.activeElement : /** @type {Element|null} */ (event.target);
     const name = field?.closest("[name]")?.getAttribute("name") ?? "";
-    if (!this.#editing || !this.#mayEdit || !(name in formData.object) || !wholeNumbers(form, name)) return;
+    if (!this.#editing || !this.mayEdit || !(name in formData.object) || !wholeNumbers(form, name)) return;
     await changeRows(this.document, this.spec, (rows) => {
       putCell(rows, name, formData.object[name]);
       return rows;
@@ -227,7 +220,7 @@ export class TableSheet extends KeepsTyping(HandlebarsApplicationMixin(DocumentS
    * @param {HTMLElement} target
    */
   static async #onChange(_event, target) {
-    if (!this.#mayEdit) return;
+    if (!this.mayEdit) return;
     const edit = EDITS[/** @type {keyof typeof EDITS} */ (target.dataset.action)];
     const at = placeOf(target);
     await changeRows(this.document, this.spec, (rows) => {
@@ -238,12 +231,12 @@ export class TableSheet extends KeepsTyping(HandlebarsApplicationMixin(DocumentS
 
   /** @this {TableSheet} */
   static async #onUseBook() {
-    if (this.#mayEdit) await setTable(this.spec.id, bookWord().tables[this.spec.id] ?? null);
+    if (this.mayEdit) await setTable(this.spec.id, bookWord().tables[this.spec.id] ?? null);
   }
 
   /** @this {TableSheet} */
   static async #onEdit() {
-    if (!this.#mayEdit) return;
+    if (!this.mayEdit) return;
     this.#editing = !this.#editing;
     await this.render();
     this.setPosition({ width: this.#width(), height: "auto" });

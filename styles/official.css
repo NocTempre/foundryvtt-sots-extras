@@ -1,9 +1,4 @@
 /* the two windows for the official character sheet: the page at the left, what there is to choose at the right */
-.sots-extras.sots-official .window-content {
-  display: flex;
-  overflow: hidden;
-}
-
 .sots-extras .sots-official-body {
   display: flex;
   flex: 1;

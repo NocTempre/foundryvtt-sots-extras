@@ -3,12 +3,12 @@
  * card and the scene screen, drawn with the module's own classes and parts,
  * in the colours, shapes and letterings of a draft nobody else sees yet.
  */
-import { boardHead, pointsRow } from "../sheet/board-parts.mjs";
+import { pointsRow } from "../sheet/board-parts.mjs";
 import { iconHtml } from "../sheet/icons.mjs";
 import { pipsHtml } from "../sheet/pips.mjs";
 import { faceVars } from "../fonts.mjs";
 import { esc, words } from "../text.mjs";
-import { faceFor, isColor, styleVars, wholeStyle } from "./style-math.mjs";
+import { faceFor, frameVars, isColor, styleVars, wholeStyle } from "./style-math.mjs";
 
 /** @typedef {import("./style-draft.mjs").Draft} Draft */
 /** @typedef {{key: string, name: string, abilities: {key: string, name: string}[]}} Group an ability group: its key in the draft, its name, and what is in it */
@@ -64,10 +64,14 @@ export function previewVars(draft, marks) {
   return {
     ...Object.fromEntries(marks.filter((key) => isColor(draft[key])).map((key) => [`--sots-extras-c-${key}`, String(draft[key])])),
     ...styleVars(wholeStyle(draft)),
+    ...frameVars(Object.fromEntries(marks.map((key) => [key, String(draft[key])])), wholeStyle(draft)),
     "--sots-extras-art-logo": url(draft["art-logo"]),
     "--sots-extras-art-paper": url(draft["art-paper"]),
   };
 }
+
+/** A window's title bar. */
+const bar = (/** @type {string} */ title, { who = "", icon = "" } = {}) => `<div class="sots-style-bar">${iconHtml(icon)}<b>${esc(title)}</b><i>${esc(who)}</i></div>`;
 
 /** A face on the scene screen: a letter in a ring. */
 const face = (/** @type {string} */ name, /** @type {"hero"|"foe"} */ side, turn = false) => `<span class="sots-style-face ${turn ? "is-turn" : ""}" data-side="${side}">${esc(name.slice(0, 1))}</span>`;
@@ -85,7 +89,7 @@ export function previewHtml(draft, { groups, health, morale }) {
   const hits = DIE.split(" ").map((n) => `<li class="${Number(n) >= SHOWN.needs ? "is-hit" : ""}">${n}</li>`).join("");
   return `
     <div class="sots-extras sots-hero sots-style-window" style="${lettered(draft, "hero")}">
-      <div class="sots-style-bar">${esc(t("hero"))}</div>
+      ${bar(t("hero"))}
       <div class="sots-page">
         ${logo}
         <div class="sots-box sots-trackbox">${track(draft, "health", health)}${track(draft, "morale", morale)}</div>
@@ -93,9 +97,9 @@ export function previewHtml(draft, { groups, health, morale }) {
         <div class="sots-style-pair">${shown.map((g) => groupBox(draft, g)).join("")}</div>
       </div>
     </div>
-    <div class="sots-extras sots-roll-dialog sots-board sots-style-window" style="${lettered(draft, "rolls")}">
+    <div class="sots-extras sots-roll-dialog sots-board sots-style-window" style="${lettered(draft, "rolls")}; ${styled(frameVars({ own: color }, wholeStyle(draft)))}">
+      ${bar(general?.abilities[0]?.name ?? "", { who: t("hero"), icon: String(draft[`icon-${general?.key}`] ?? "") })}
       <div class="sots-page">
-        ${boardHead({ name: general?.abilities[0]?.name ?? "", who: t("hero"), color, icon: String(draft[`icon-${general?.key}`] ?? "") })}
         <div class="sots-odds"><strong>${esc(t("needs"))}</strong><ol>${hits}</ol></div>
         ${pointsRow({ name: "", value: 1, min: 0, max: SHOWN.points, color })}
         <div class="sots-style-ability"><span class="sots-name">${esc(t("difficulty"))}</span><span class="sots-style-field">${SHOWN.difficulty}</span></div>

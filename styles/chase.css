@@ -2,17 +2,6 @@
  * The chase and the race: two windows from the same parts. What a side is
  * drawn in and what says whose turn it is are two colours, both the palette's.
  */
-.sots-extras.sots-pursuit {
-  max-width: 100vw;
-  max-height: 100vh;
-}
-
-/* a dark table with the lists on it as pages */
-.sots-extras.sots-pursuit .window-content {
-  background: var(--sots-extras-banner);
-  color: var(--sots-extras-cream);
-}
-
 .sots-extras .sots-pursuit-body {
   --sots-extras-now: var(--sots-extras-c-turn);
   --sots-extras-side: var(--sots-extras-c-hero);

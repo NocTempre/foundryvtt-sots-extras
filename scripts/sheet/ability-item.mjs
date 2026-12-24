@@ -24,6 +24,7 @@ import { BACK, byTheOne, DOES, doesBefore, forAbility, LASTS, lastsOf, numbered,
 import { WEAPON_TAGS } from "../rules/weapon-tags.mjs";
 import { int } from "../numbers.mjs";
 import { words } from "../text.mjs";
+import { opensAt } from "../window-size.mjs";
 
 /** The item type, as Foundry names a module's own types. */
 export const ABILITY_ITEM = `${MODULE_ID}.ability`;
@@ -149,7 +150,7 @@ export function clickUses(item, n) {
 export class AbilityItemSheet extends KeepsTyping(HandlebarsApplicationMixin(foundry.applications.sheets.ItemSheetV2)) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     classes: ["sots-extras", "sots-frame", "sots-clue", "sots-ability-sheet"],
-    position: { width: 540, height: "auto" },
+    position: opensAt("note"),
     window: { resizable: true },
     form: { submitOnChange: true },
     actions: { addDoes: AbilityItemSheet.#onAddDoes, removeDoes: AbilityItemSheet.#onRemoveDoes, uses: AbilityItemSheet.#onUses, openRef: AbilityItemSheet.#onOpenRef, clearRef, openSource: AbilityItemSheet.#onOpenSource },

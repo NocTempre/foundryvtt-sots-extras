@@ -5,6 +5,7 @@
  */
 import { configure, registerGumshoe, restore } from "./gumshoe/configure.mjs";
 import { registerFonts } from "./fonts.mjs";
+import { registerFrame } from "./frame.mjs";
 import { registerDashboard } from "./dashboard/dashboard.mjs";
 import { registerCarousel } from "./dashboard/carousel.mjs";
 import { registerIcons } from "./sheet/icons.mjs";
@@ -68,6 +69,7 @@ import { registerRefresh } from "./rules/refresh.mjs";
 import { registerSees } from "./rules/sees.mjs";
 import { registerStyle } from "./style/style.mjs";
 import { registerStyleWindow } from "./style/style-app.mjs";
+import { registerJournalLook } from "./style/journal-look.mjs";
 import { registerHealing } from "./rules/healing.mjs";
 import { registerUndo } from "./rules/undo.mjs";
 import { registerMuster } from "./rules/muster.mjs";
@@ -95,8 +97,10 @@ export const MODULE_ID = "sots-extras";
 registerRules();
 registerStyle();
 registerStyleWindow();
+registerJournalLook();
 registerGumshoe();
 registerFonts();
+registerFrame();
 registerSheets();
 registerImporter();
 registerPageLinks();

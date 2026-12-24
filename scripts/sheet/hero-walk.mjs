@@ -28,11 +28,12 @@ import { MODULE_ID } from "./pack.mjs";
 import { factionsFor } from "./factions.mjs";
 import { startFrom, templates } from "./templates.mjs";
 import { pickPortrait } from "./art-picker.mjs";
-import { addPen } from "./pen.mjs";
 import { inTurn, KeepsTyping } from "./writes.mjs";
+import { WithPen } from "../frame.mjs";
 import { words } from "../text.mjs";
 import { whole } from "../numbers.mjs";
 import { sheetOf } from "./homes.mjs";
+import { opensAt } from "../window-size.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -51,8 +52,8 @@ const BOXES = /** @type {Record<string, {tab?: string, at: string}>} */ ({
   profession: { at: ".sots-cell:has(> .sots-origin)" },
   character: { at: '.sots-cell:has(> [name$="sheet.adjectives"]), .sots-best' },
   investigative: { tab: "abilities", at: '[data-application-part="investigative"] .sots-group' },
-  allegiances: { tab: "abilities", at: ".sots-allegiances" },
-  general: { tab: "abilities", at: '[data-application-part="general"] .sots-box' },
+  allegiances: { tab: "general", at: ".sots-allegiances" },
+  general: { tab: "general", at: '[data-application-part="general"] .sots-box' },
   tracks: { at: ".sots-trackbox" },
   thresholds: { at: '.sots-statbox input[name$="Threshold"]' },
   sorcery: { tab: "inventory", at: '[data-list-name="spheres"]' },
@@ -118,12 +119,12 @@ function runsOf(options) {
 const namesOf = (/** @type {string} */ table) => getTable(table).map((r) => String(r.name ?? "").trim()).filter(Boolean).map((name) => ({ name, uuid: name }));
 
 /** The walk's window. */
-export class HeroWalk extends KeepsTyping(HandlebarsApplicationMixin(ApplicationV2)) {
+export class HeroWalk extends WithPen(KeepsTyping(HandlebarsApplicationMixin(ApplicationV2)), "editWalk") {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     id: ID,
     classes: ["sots-extras", "sots-frame", "sots-reference", "sots-walk"],
     window: { resizable: true, minimizable: true, title: `SOTS-EXTRAS.Reference.${WALK}.Title`, icon: "fa-solid fa-list-ol" },
-    position: { width: 400, height: "auto" },
+    position: opensAt("slim"),
     actions: { toStep: HeroWalk.#onStep, pickWho: HeroWalk.#onWho, startWay: HeroWalk.#onStart, openSheet: HeroWalk.#onSheet, resetStep: HeroWalk.#onReset, fillIn: HeroWalk.#onFill, endWalk: HeroWalk.#onEnd, design: HeroWalk.#onDesign, editWalk: HeroWalk.#onEdit, portrait: HeroWalk.#onPortrait },
   });
 
@@ -156,6 +157,16 @@ export class HeroWalk extends KeepsTyping(HandlebarsApplicationMixin(Application
     // the hero whose sheet is open, or the only one there can be; else it asks first
     const mine = heroes();
     this.#follow(mine.find((a) => a.sheet?.rendered) ?? (mine.length === 1 && !mayMake() ? mine[0] : null));
+  }
+
+  /** Whether its pen is down, for the title bar. */
+  get editing() {
+    return this.#editing;
+  }
+
+  /** The pen is always made; it shows on the steps it does something for. */
+  get mayEdit() {
+    return true;
   }
 
   /** @returns {any} the hero walked, or null */
@@ -410,13 +421,6 @@ export class HeroWalk extends KeepsTyping(HandlebarsApplicationMixin(Application
   }
 
   /** @override */
-  async _renderFrame(/** @type {any} */ options) {
-    const frame = await super._renderFrame(options);
-    addPen(this, "editWalk");
-    return frame;
-  }
-
-  /** @override */
   async _onFirstRender(/** @type {any} */ context, /** @type {any} */ options) {
     await super._onFirstRender(context, options);
     this.element.addEventListener("change", (/** @type {Event} */ event) => {
@@ -429,7 +433,6 @@ export class HeroWalk extends KeepsTyping(HandlebarsApplicationMixin(Application
     await super._onRender(context, options);
     const pen = /** @type {HTMLElement|null} */ (this.element.querySelector("[data-action=editWalk]"));
     if (pen) pen.hidden = !this.#designs();
-    pen?.setAttribute("aria-pressed", String(this.#editing));
     this.mark();
   }
 

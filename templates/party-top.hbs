@@ -6,8 +6,6 @@
   </div>
   {{/if}}
   <div class="sots-tabbar">
-    <nav class="sheet-tabs tabs sots-tabs" aria-roledescription="{{localize 'SHEETS.FormNavLabel'}}">
-      {{#each tabs}}<a class="{{cssClass}}" data-action="tab" data-group="{{group}}" data-tab="{{id}}">{{localize label}}</a>{{/each}}
-    </nav>
+    {{> sotsTabs}}
   </div>
 </div>

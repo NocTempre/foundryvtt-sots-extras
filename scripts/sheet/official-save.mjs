@@ -11,6 +11,7 @@ import { fill, withFields } from "../importer/sheet-pdf.mjs";
 import { findLayout } from "../importer/sheet-places.mjs";
 import { openPdf, pagePreview, pageRuns } from "../importer/pdf.mjs";
 import { words } from "../text.mjs";
+import { opensAt } from "../window-size.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -73,7 +74,7 @@ export class OfficialSave extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     classes: ["sots-extras", "sots-frame", "sots-official"],
     window: { title: "SOTS-EXTRAS.Official.SaveTitle", resizable: true },
-    position: { width: 1080, height: 700 },
+    position: opensAt("broad", "tall"),
     actions: { sheet: OfficialSave.#onSheet, forget: OfficialSave.#onForget, points: OfficialSave.#onPoints, save: OfficialSave.#onSave },
   });
 

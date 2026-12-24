@@ -24,6 +24,7 @@ import { answersFor, followTest, onFollowed } from "./follow.mjs";
 import { levelOf, levelsOf } from "./levels.mjs";
 import { getTable } from "./table-store.mjs";
 import { sync } from "./undo.mjs";
+import { WIDTHS } from "../window-size.mjs";
 
 /** @typedef {{item: string, name: string}} Asked item: the hero's ability, by uuid; name: the hero's */
 /** @typedef {{ability: string, n: number, level: string, words: string, targets: Asked[], done?: Record<number, boolean>}} Call words: what the players read in place of the number, or empty; done: who passed, by place */
@@ -73,7 +74,7 @@ function follow(form, heroes) {
     const n = int(value("difficulty"));
     const level = levelNow(n);
     const than = thanUsual(n);
-    const [name, line] = [form.querySelector(".sots-board-head i"), form.querySelector(".sots-ask-reads")];
+    const [name, line] = [form.closest(".application")?.querySelector(".sots-board-head i"), form.querySelector(".sots-ask-reads")];
     if (name) name.textContent = level;
     if (line) line.textContent = t("Reads", { words: value("see") === "words" && than ? than : numberSays(n, level) });
     form.querySelector("[data-who-all]")?.toggleAttribute("hidden", leads());
@@ -120,7 +121,7 @@ export async function openAskTest(difficulty) {
     ].join(""),
     t("Ask"),
     {},
-    { cls: "sots-ask-dialog", many: ["who"], width: 520, follow: (form) => { follow(form, heroes); } },
+    { cls: "sots-ask-dialog", many: ["who"], width: WIDTHS.note, follow: (form) => { follow(form, heroes); } },
   );
   if (!got) return;
   const answers = /** @type {Record<string, any>} */ (got);

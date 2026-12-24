@@ -44,6 +44,7 @@
     "styles/values.css",
     "styles/sots-extras.css",
     "styles/frame.css",
+    "styles/journal.css",
     "styles/sheet.css",
     "styles/board.css",
     "styles/refresh.css",

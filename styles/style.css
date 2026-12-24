@@ -3,11 +3,6 @@
  * of screen in the draft's own values on the right, the unsaved count and the
  * two buttons under both.
  */
-.sots-extras.sots-style .window-content {
-  overflow: hidden;
-  padding: 0;
-}
-
 .sots-extras.sots-style .sots-style-all {
   display: flex;
   flex-direction: column;
@@ -28,12 +23,6 @@
   padding: var(--sots-extras-space-12) var(--sots-extras-space-16) 0;
 }
 
-.sots-extras.sots-style .sots-style-tabs {
-  display: flex;
-  gap: var(--sots-extras-space-4);
-  border-bottom: 2px solid var(--sots-extras-ink);
-}
-
 .sots-extras.sots-style :where(.sots-style-all) button {
   width: auto;
   height: auto;
@@ -44,35 +33,8 @@
   line-height: 1.4;
 }
 
-.sots-extras.sots-style .sots-style-tabs button {
-  padding: var(--sots-extras-space-5) var(--sots-extras-space-14) var(--sots-extras-space-4);
-  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
-  border-bottom: 0;
-  border-radius: var(--sots-extras-corner-4) var(--sots-extras-corner-4) 0 0;
-  background: var(--sots-extras-paper-deep);
-  font-size: var(--sots-extras-text-17);
-  font-variant-caps: small-caps;
-}
-
-.sots-extras.sots-style .sots-style-tabs button[aria-selected="true"] {
-  background: var(--sots-extras-ink);
-  color: var(--sots-extras-cream);
-}
-
-/* something on the tab is changed and not saved */
-.sots-extras.sots-style .sots-style-dot {
-  display: none;
-  width: 0.5rem;
-  height: 0.5rem;
-  margin-left: var(--sots-extras-space-7);
-  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-text);
-  border-radius: 50%;
-  background: var(--sots-extras-c-turn);
-  vertical-align: middle;
-}
-
-.sots-extras.sots-style .is-dirty .sots-style-dot {
-  display: inline-block;
+.sots-extras.sots-style .sots-tabs {
+  border-bottom: 2px solid var(--sots-extras-ink);
 }
 
 .sots-extras.sots-style .sots-style-pane {
@@ -383,7 +345,6 @@
 }
 
 .sots-extras .sots-style-window {
-  border: 2px solid var(--sots-extras-c-bar);
   color: var(--sots-extras-text);
   font-family: var(--sots-extras-serif);
 }
@@ -405,11 +366,7 @@
 }
 
 .sots-extras .sots-style-bar {
-  padding: 0 var(--sots-extras-space-10);
-  border-bottom: var(--sots-extras-shape-frame) var(--sots-extras-paper-deep);
-  background: var(--sots-extras-c-bar);
-  color: var(--sots-extras-cream);
-  font: 400 var(--sots-extras-text-17)/1.65 var(--sots-extras-display);
+  padding: var(--sots-extras-space-2) var(--sots-extras-space-10);
 }
 
 .sots-extras .sots-style-title {

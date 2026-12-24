@@ -11,6 +11,7 @@ import { temporaryIcon } from "./temporary.mjs";
 import { paletteColor } from "../rules/table-store.mjs";
 import { esc, words } from "../text.mjs";
 import { whole } from "../numbers.mjs";
+import { WIDTHS } from "../window-size.mjs";
 
 /** @typedef {{key: string, name: string, have: number, step: 1|-1, price: number, most: number, color: string, heading: string, temporary?: boolean}} Line most: the ranks it can move at all; price: for a rank, none for a temporary ability */
 /** @typedef {import("../rules/fate-math.mjs").Ranked & {color: string}} Movable */
@@ -122,7 +123,7 @@ export async function askRises({ name, left, lines, move }) {
   }${shared.length ? `<fieldset class="sots-rises"><legend>${temporaryIcon()}${esc(t("WithParty"))}</legend>${shared.map(row).join("")}</fieldset>` : ""}`;
   const got = await ask(t("SpendTitle", { name }), content, t("Spend"), {}, {
     cls: "sots-advancing",
-    width: 600,
+    width: WIDTHS.form,
     many: ["moveFrom", "moveTo", "moveStays"],
     follow: (form) => {
       const field = (/** @type {string} */ kind, /** @type {Line} */ x) => /** @type {HTMLInputElement} */ (form.elements.namedItem(`${kind}:${x.key}`));

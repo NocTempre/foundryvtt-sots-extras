@@ -4,7 +4,7 @@
  * life that sets both aside for a round. Invented names and numbers.
  */
 import fs from "node:fs";
-import { expect, test } from "./fixtures.mjs";
+import { expect, test, toTab } from "./fixtures.mjs";
 import { aimAt, stageFight, strikeFight } from "./fight-stage.mjs";
 
 const SHOTS = "aia-tmp/shots/unrated";
@@ -91,6 +91,7 @@ test("a hero with no ranks attacks at a loss, and goes when the GM says", { tag:
     // the sheet's own damage button takes the loss too
     await player.evaluate((id) => /** @type {any} */ (game).actors.get(id).sheet.render({ force: true }), ids.actors.green);
     const sheet = player.locator(".sots-hero:not(.sots-foe)");
+    await toTab(sheet, "general");
     await sheet.locator(".sots-grow-row", { hasText: "Warfare" }).locator("[data-action=damage]").click({ button: "right" });
     await expect(dialog.locator("[name=modifier]")).toHaveValue("-3");
     await dialog.locator("[data-action=close]").first().click();

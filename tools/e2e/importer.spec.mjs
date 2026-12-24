@@ -7,7 +7,7 @@
  * after; the PDF on the server stays, as Foundry offers no delete.
  */
 import fs from "node:fs";
-import { expect, test } from "./fixtures.mjs";
+import { expect, test, toTab } from "./fixtures.mjs";
 import { runs } from "./lf.mjs";
 
 const pdf = process.env.SOTS_PDF_LF;
@@ -395,6 +395,7 @@ test("Losing Face is named, and its foes and pregens land on their sheets; a sec
     const sheet = gm.locator(".sots-hero:not(.sots-foe)");
     await sheet.locator(".sots-row", { hasText: "Charm" }).locator(".sots-name").hover();
     await expect(gm.locator("#tooltip.sots-note-tip p").first()).toBeVisible();
+    await toTab(sheet, "general");
     await sheet.locator(".sots-grow-row", { hasText: "Athletics" }).locator(".sots-name").hover();
     await expect(gm.locator("#tooltip.sots-note-tip strong")).toHaveCount(1);
     fs.mkdirSync("aia-tmp/shots", { recursive: true });

@@ -1,33 +1,5 @@
 /* The sheets' lock, and the two kinds of editing on a hero sheet. */
 
-/* the bar that says what is being edited */
-.sots-extras .sots-mode {
-  display: flex;
-  position: sticky;
-  z-index: 3;
-  top: 0;
-  flex: none;
-  align-items: baseline;
-  gap: var(--sots-extras-space-8);
-  margin: calc(-1 * var(--sots-extras-space-10)) calc(-1 * var(--sots-extras-space-14)) 0;
-  background: var(--sots-extras-ink);
-  padding: var(--sots-extras-space-4) var(--sots-extras-space-14);
-  color: var(--sots-extras-paper);
-}
-
-.sots-extras .sots-mode.is-sheet {
-  background: var(--sots-extras-text);
-}
-
-.sots-extras .sots-mode button {
-  width: auto;
-  margin-left: auto;
-  border: var(--sots-extras-size-line-thin) solid currentcolor;
-  background: none;
-  padding: 0 var(--sots-extras-space-12);
-  color: inherit;
-}
-
 .sots-extras .sots-name-field {
   min-width: 0;
   height: 1.25rem;

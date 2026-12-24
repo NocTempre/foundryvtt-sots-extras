@@ -4,13 +4,14 @@
  * starts as, the custom properties they become, and when a colour is too
  * close to another or hard to read. Knows nothing of Foundry.
  */
+import { APART, difference } from "./color-math.mjs";
 
 /** The page's colours, by the name styles/values.css has them under, in the groups the Style window shows. */
 export const PAGE = /** @type {Record<string, Record<string, string>>} */ ({
   pages: { "paper": "#ede6da", "paper-deep": "#e2d8c7", "field": "#f8f1e4" },
   words: { text: "#2b1a14", quiet: "#5b5348", cream: "#f8f1e4" },
   screen: { "night": "#262c33", "night-soft": "#3a444e", "on-night": "#f3ece0" },
-  windows: { bar: "#1d252c", focus: "#b0650a" },
+  windows: { "bar": "#2c3536", "on-bar": "#f8f1e4", "focus": "#b0650a" },
   wordmark: { title: "#d8532c" },
 });
 
@@ -18,7 +19,11 @@ export const PAGE = /** @type {Record<string, Record<string, string>>} */ ({
 export const PICKS = /** @type {const} */ ({
   box: ["cut", "round", "square"],
   banner: ["notched", "pointed", "straight"],
+  tint: ["subject", "neutral"],
+  titles: ["display", "text"],
   frame: ["double", "single", "none"],
+  handle: ["lines", "dots"],
+  journals: ["every", "module", "none"],
 });
 
 /** The shapes that are a number of pixels, at Foundry's usual font size. */
@@ -26,6 +31,9 @@ export const SIZES = /** @type {const} */ ({
   cut: { start: 14, min: 0, max: 24, step: 1 },
   corner: { start: 2, min: 0, max: 12, step: 1 },
   line: { start: 1.2, min: 1, max: 3, step: 0.1 },
+  edge: { start: 2, min: 1, max: 4, step: 1 },
+  bend: { start: 4, min: 0, max: 12, step: 1 },
+  inside: { start: 8, min: 4, max: 20, step: 1 },
   pip: { start: 14, min: 10, max: 20, step: 1 },
   gap: { start: 8, min: 4, max: 12, step: 1 },
 });
@@ -79,6 +87,12 @@ const BANNERS = /** @type {Record<string, string>} */ ({
 });
 const FRAMES = /** @type {Record<string, string>} */ ({ double: "3px double", single: "2px solid", none: "0 none" });
 
+/** The corner that sizes a window, drawn at the bottom right of its handle in the frame's colour. */
+const HANDLES = /** @type {Record<string, string>} */ ({
+  lines: "linear-gradient(135deg, transparent 52%, currentcolor 52% 60%, transparent 60% 70%, currentcolor 70% 78%, transparent 78% 88%, currentcolor 88% 96%, transparent 96%) right 3px bottom 3px / 0.75rem 0.75rem no-repeat",
+  dots: ["3px bottom 3px", "9px bottom 3px", "3px bottom 9px"].map((at) => `radial-gradient(circle, currentcolor 1.5px, transparent 2px) right ${at} / 5px 5px no-repeat`).join(", "),
+});
+
 /** How many pixels a rem is at Foundry's usual font size. */
 const REM = 16;
 /** A number without the tail that dividing leaves. */
@@ -103,6 +117,13 @@ const SHAPED = /** @type {Record<string, (style: Style) => Record<string, string
   banner: ({ banner }) => ({ "shape-banner": BANNERS[banner] ?? "none" }),
   line: ({ line }) => ({ "size-line-thin": `${neat(Number(line) / SIZES.line.start)}px`, "size-line": `${line}px`, "size-line-strong": `${neat(Number(line) * NEXT.strong)}px` }),
   frame: ({ frame }) => ({ "shape-frame": FRAMES[frame] ?? "0 none" }),
+  tint: ({ tint }) => ({ "shape-tint": tint === "neutral" ? "0%" : "100%" }),
+  // empty lets the letters of the text through, `initial` makes the title fall back to the display face (styles/frame.css)
+  titles: ({ titles }) => ({ "shape-title": titles === "text" ? " " : "initial" }),
+  handle: ({ handle }) => ({ "shape-handle": HANDLES[handle] ?? "none" }),
+  edge: ({ edge }) => ({ "size-edge": `${edge}px` }),
+  bend: ({ bend }) => ({ "size-bend": `${bend}px` }),
+  inside: ({ inside }) => ({ "size-inside": rem(Number(inside)) }),
   pip: ({ pip }) => ({ "size-pip": rem(Number(pip)) }),
   gap: ({ gap }) => Object.fromEntries(SPACES.map((n) => [`space-${n}`, rem((n * Number(gap)) / SIZES.gap.start)])),
 });
@@ -133,16 +154,12 @@ export function faceFor(kind, own, style) {
 
 /** How a channel of sRGB becomes light (IEC 61966-2-1). */
 const LIGHT = { most: 255, straight: 0.040_45, slope: 12.92, shift: 0.055, power: 2.4 };
-/** From light to OKLab: the cones' share of each channel, then the axes' of each cone (Ottosson, 2020). */
-const CONES = {
-  l: { r: 0.412_221_470_8, g: 0.536_332_536_3, b: 0.051_445_992_9 },
-  m: { r: 0.211_903_498_2, g: 0.680_699_545_1, b: 0.107_396_956_6 },
-  s: { r: 0.088_302_461_9, g: 0.281_718_837_6, b: 0.629_978_700_5 },
-};
-const AXES = {
-  light: { l: 0.210_454_255_3, m: 0.793_617_785, s: -0.004_072_046_8 },
-  green: { l: 1.977_998_495_1, m: -2.428_592_205, s: 0.450_593_709_9 },
-  blue: { l: 0.025_904_037_1, m: 0.782_771_766_2, s: -0.808_675_766 },
+/** How a colour's code counts. */
+const HEX = 16;
+/** One channel's light, as its two letters in a colour's code. */
+const codeOf = (/** @type {number} */ v) => {
+  const value = v * LIGHT.slope <= LIGHT.straight ? v * LIGHT.slope : (1 + LIGHT.shift) * v ** (1 / LIGHT.power) - LIGHT.shift;
+  return Math.round(LIGHT.most * value).toString(HEX).padStart(2, "0");
 };
 /** Each channel's share of how bright a colour is, and the glare WCAG adds. */
 const BRIGHT = { r: 0.2126, g: 0.7152, b: 0.0722 };
@@ -157,72 +174,102 @@ function channels(/** @type {string} */ hex) {
   return { r, g, b };
 }
 
-/** A colour in OKLab, where equal steps look equally far apart. */
-function oklab(/** @type {string} */ hex) {
+/** How bright a colour is, 0 to 1. */
+function brightness(/** @type {string} */ hex) {
   const { r, g, b } = channels(hex);
-  const cone = (/** @type {keyof typeof CONES} */ name) => Math.cbrt(CONES[name].r * r + CONES[name].g * g + CONES[name].b * b);
-  const [l, m, s] = [cone("l"), cone("m"), cone("s")];
-  return Object.values(AXES).map((axis) => axis.l * l + axis.m * m + axis.s * s);
-}
-
-/** How far apart two colours look. */
-export function apart(/** @type {string} */ a, /** @type {string} */ b) {
-  const other = oklab(b);
-  return Math.hypot(...oklab(a).map((v, i) => v - (other[i] ?? 0)));
+  return BRIGHT.r * r + BRIGHT.g * g + BRIGHT.b * b;
 }
 
 /** The contrast of two colours, 1 to 21 (WCAG). */
 export function contrast(/** @type {string} */ a, /** @type {string} */ b) {
-  const light = (/** @type {string} */ hex) => {
-    const { r, g, b: blue } = channels(hex);
-    return BRIGHT.r * r + BRIGHT.g * g + BRIGHT.b * blue;
-  };
-  const [x, y] = [light(a), light(b)];
+  const [x, y] = [brightness(a), brightness(b)];
   return (Math.max(x, y) + GLARE) / (Math.min(x, y) + GLARE);
 }
 
-/** The contrast small words need, and how much nearer than at the start two marks may come. */
+/** The contrast small words need (WCAG 2.2, AA). */
 const READABLE = 4.5;
-const SLACK = 0.97;
-/** Words, and what they stand on. */
-const ON = /** @type {Record<string, string>} */ ({ "text": "paper", "quiet": "paper", "cream": "ink", "on-night": "night" });
+/** A little over what is needed, for what rounding to a code takes. */
+const ROUNDING = 1.02;
 
 /**
- * The mark a colour is nearest to.
- * @param {string} key
- * @param {Record<string, string>} marks the colours that mark something, by key
+ * A window's frame in a colour, and its title on it: the light words or the
+ * dark ones, whichever reads better. Where neither can be read, the frame
+ * grows lighter just until the dark words can.
+ * @param {string} color
+ * @param {string} light
+ * @param {string} dark
+ * @returns {{frame: string, title: string}}
  */
-function nearest(key, marks) {
-  let found = { key: "", gap: Infinity };
-  for (const [other, color] of Object.entries(marks)) {
-    if (other === key || !isColor(color)) continue;
-    const gap = apart(marks[key] ?? "", color);
-    if (gap < found.gap) found = { key: other, gap };
-  }
-  return found;
+export function framed(color, light, dark) {
+  const title = contrast(color, light) >= contrast(color, dark) ? light : dark;
+  if (contrast(color, title) >= READABLE) return { frame: color, title };
+  const is = brightness(color);
+  const bright = Math.min(1, (brightness(dark) + GLARE) * READABLE * ROUNDING - GLARE);
+  const lights = Object.values(channels(color));
+  return { frame: `#${lights.map((v) => codeOf(v + ((1 - v) * (bright - is)) / (1 - is))).join("")}`, title: dark };
 }
 
 /**
- * What is wrong with the colours changed from the start: a mark nearer to
- * another than any two are at the start, or words hard to read.
+ * The frame and the title each colour that marks something gives a window, as custom properties.
+ * @param {Record<string, string>} marks the colours, by key
+ * @param {Style} style a whole style
+ */
+export const frameVars = (marks, style) => Object.fromEntries(Object.entries(marks).filter(([, color]) => isColor(color)).flatMap(([key, color]) => {
+  const { frame, title } = framed(color, String(style["on-bar"]), String(style.text));
+  return [[`--sots-extras-frame-${key}`, frame], [`--sots-extras-title-${key}`, title]];
+}));
+
+/** Words, and what they stand on. */
+const ON = /** @type {Record<string, string>} */ ({ "text": "paper", "quiet": "paper", "cream": "ink", "on-night": "night", "on-bar": "bar" });
+
+/** The frame of a window that is about nothing in the tables: a colour of the page that must stand clear of every mark. */
+const NEUTRAL = "bar";
+
+/**
+ * How different two colours look, as marks and as window frames, whichever is less.
+ * @param {string} a
+ * @param {string} b
+ * @param {Style} style
+ */
+export function apart(a, b, style) {
+  const frameOf = (/** @type {string} */ color) => channels(framed(color, String(style.cream), String(style.text)).frame);
+  const [mark, frame] = [difference(channels(a), channels(b)), difference(frameOf(a), frameOf(b))];
+  return { all: Math.min(mark.all, frame.all), blind: Math.min(mark.blind, frame.blind) };
+}
+
+/**
+ * The mark that looks like a colour, the nearest where there are more.
+ * @param {string} key
+ * @param {Record<string, string>} marks the colours that must stand clear of each other, by key
+ * @param {Style} style
+ */
+function alike(key, marks, style) {
+  const others = Object.entries(marks).filter(([other, color]) => other !== key && isColor(color)).map(([other, color]) => ({ other, ...apart(marks[key] ?? "", color, style) }));
+  return others.filter(({ all, blind }) => all < APART.all || blind < APART.blind).toSorted((a, b) => a.all - b.all)[0]?.other;
+}
+
+/**
+ * What is wrong with the colours changed from the start: a mark that looks
+ * like another to any reader, or words hard to read.
  * @param {Record<string, string>} marks the colours that mark something, by key
  * @param {Record<string, string>} started what those started as
  * @param {Style} style
  * @returns {Record<string, {near: string}|{read: true}>} by the key of the colour
  */
 export function styleWarnings(marks, started, style) {
-  const least = Math.min(...Object.keys(started).map((key) => nearest(key, started).gap)) * SLACK;
   const colors = /** @type {Record<string, string>} */ ({ ...style, ...marks });
   const hard = (/** @type {string} */ words) => contrast(colors[words] ?? "", colors[ON[words] ?? ""] ?? "") < READABLE;
   /** @type {Record<string, {near: string}|{read: true}>} */
   const out = {};
-  for (const [key, color] of Object.entries(marks)) {
-    if (!isColor(color) || color === started[key]) continue;
-    const near = nearest(key, marks);
-    if (near.gap < least) out[key] = { near: near.key };
+  const clear = { ...marks, [NEUTRAL]: String(style[NEUTRAL]) };
+  const first = /** @type {Record<string, unknown>} */ ({ ...started, [NEUTRAL]: START[NEUTRAL] });
+  for (const [key, color] of Object.entries(clear)) {
+    const near = isColor(color) && color !== first[key] ? alike(key, clear, style) : undefined;
+    if (near) out[key] = { near };
   }
   for (const words of Object.keys(ON)) if (style[words] !== START[words] && hard(words)) out[words] = { read: true };
   if (style.paper !== START.paper && hard("text")) out.paper = { read: true };
   if (style.night !== START.night && hard("on-night")) out.night = { read: true };
+  if (style.bar !== START.bar && hard("on-bar")) out.bar = { read: true };
   return out;
 }

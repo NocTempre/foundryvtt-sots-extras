@@ -153,7 +153,7 @@ test("points, poisons, fires and luck do what the book says", { tag: ["@core.24.
     await expect(player.locator("#sidebar .chat-message", { hasText: "remembers what happened" })).toHaveCount(1);
 
     // an Ally's point spent has a line with a blank
-    await player.evaluate((id) => /** @type {any} */ (game).actors.get(id).sheet.changeTab("abilities", "primary"), ids.actors.hero);
+    await player.evaluate((id) => /** @type {any} */ (game).actors.get(id).sheet.changeTab("general", "primary"), ids.actors.hero);
     await player.locator("[data-action=allegiance]").first().click();
     await last.locator("input[type=text]").fill("The gate stays open");
     await last.locator("input[type=text]").press("Enter");

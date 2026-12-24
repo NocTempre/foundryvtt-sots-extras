@@ -6,7 +6,7 @@
  * all it made is deleted.
  */
 import { aimAt, stageFight, strikeFight } from "./fight-stage.mjs";
-import { bring, expect, test } from "./fixtures.mjs";
+import { bring, expect, test, toTab } from "./fixtures.mjs";
 
 const bands = (/** @type {number[]} */ rises) => [{ name: "Fine" }, { name: "Sore", edge: 1, penalty: rises[0] }, { name: "Bad", edge: 6, penalty: rises[1] }, { name: "Gone", edge: 11 }];
 const RULES = {
@@ -75,6 +75,7 @@ test("ranks count with an empty pool, and points help where the book says", { ta
     const sheet = player.locator(".sots-hero:not(.sots-foe)");
     await expect(sheet.locator(".sots-grow-row", { hasText: "Athletics" }).locator("[data-action=takeToken]")).toHaveCount(1);
     await expect(sheet.locator("[data-action=takeToken]")).toHaveCount(1);
+    await toTab(sheet, "general");
     await sheet.locator("[data-action=takeToken]").click();
     await expect.poll(() => pool("Athletics")).toBe(1);
     expect([await pool("Health"), await pool("Morale")]).toEqual([3, 4]);

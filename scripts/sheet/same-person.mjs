@@ -8,6 +8,7 @@ import { boardHead } from "./board-parts.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { ask } from "./rolls.mjs";
 import { esc, words } from "../text.mjs";
+import { WIDTHS } from "../window-size.mjs";
 
 /** The flag on each of them: whose person it is, and as what. */
 const SELF = "self";
@@ -67,7 +68,7 @@ async function linkSame(actor) {
 <div data-same>${linked.map((a) => row(a, kindOf(a), a === actor)).join("")}</div>
 <div class="form-group"><label>${esc(t("Add"))}</label><select data-same-add aria-label="${esc(t("Add"))}"><option value="">${esc(t("Pick"))}</option>${free.map((/** @type {any} */ a) => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join("")}</select></div><p class="hint">${esc(t("Hint"))}</p>`, t("Save"), { copy: t("Copy") }, {
     cls: "sots-same-board",
-    width: 480,
+    width: WIDTHS.note,
     follow: (form) => {
       const rows = /** @type {HTMLElement} */ (form.querySelector("[data-same]"));
       const add = /** @type {HTMLSelectElement} */ (form.querySelector("[data-same-add]"));

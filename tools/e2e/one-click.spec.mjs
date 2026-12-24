@@ -5,7 +5,7 @@
  * A double click rolls once. Invented names and numbers.
  */
 import fs from "node:fs";
-import { expect, test } from "./fixtures.mjs";
+import { expect, test, toTab } from "./fixtures.mjs";
 import { aimAt, stageFight, strikeFight } from "./fight-stage.mjs";
 import { undoLine } from "./undo-line.mjs";
 
@@ -23,6 +23,7 @@ test("a click rolls, and a right click opens the window", { tag: ["@core.2.11", 
     await player.evaluate((id) => /** @type {any} */ (game).actors.get(id).sheet.render({ force: true, position: { left: 10, top: 10, width: 900, height: 900 } }), ids.actors.hero);
     const sheet = player.locator(".sots-hero:not(.sots-foe)");
     const row = (/** @type {string} */ name) => sheet.locator(".sots-grow-row", { hasText: name });
+    await toTab(sheet, "general");
     const window = player.locator(".sots-roll-dialog");
     const close = async () => {
       await window.locator("[data-action=close]").first().click();
@@ -136,6 +137,7 @@ test("a click rolls, and a right click opens the window", { tag: ["@core.2.11", 
 
     // one point of an Investigative ability goes at a click, and the GM takes it back from its card
     was = await posted();
+    await toTab(sheet, "abilities");
     await sheet.locator(".sots-row", { hasText: "Charm" }).locator(".sots-name").click();
     await expect.poll(() => pool("Charm")).toBe(1);
     await expect.poll(posted).toBe(was + 1);
@@ -146,6 +148,7 @@ test("a click rolls, and a right click opens the window", { tag: ["@core.2.11", 
     await expect.poll(() => pool("Charm")).toBe(2);
 
     // an attack with nobody targeted has no Threshold to meet: the click opens the window and says so
+    await toTab(sheet, "general");
     await row("Warfare").locator(".sots-name").click();
     await expect(window.locator(".sots-roll-missing")).toBeVisible();
     await player.screenshot({ path: `${SHOTS}/no-target.png` });

@@ -115,7 +115,7 @@ function followHazard(form, { list, all, rowOf }) {
       form.querySelector("[data-goes]")?.toggleAttribute("hidden", !pick.value);
     }
     // the board takes the colour of what is hurt
-    form.querySelector(".sots-board-head")?.setAttribute("data-hurts", input("track").value);
+    form.closest(".application")?.querySelector(".sots-board-head")?.setAttribute("data-hurts", input("track").value);
     const row = rowOf(Object.fromEntries(new FormData(form).entries()));
     const each = Boolean(int(rowAt(list, what)?.each));
     const shown = { row: Boolean(row), each: Boolean(row) && each, die: Boolean(row) && !each, custom, climate: what === "climate", air: what === "air" };

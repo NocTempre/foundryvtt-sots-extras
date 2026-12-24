@@ -51,7 +51,7 @@ the next one. **A new hero takes over** hands on the Advancement points instead.
 
 Target the hurt hero's token first to heal someone else.
 
-1. Open the **Actors** sidebar tab. Press **Example hero**. Right-click **Bind Wounds**. Press **Restore Health instead**. Press **Points: add a point**.
+1. Open the **Actors** sidebar tab. Press **Example hero**. Open the **General** tab. Right-click **Bind Wounds**. Press **Restore Health instead**. Press **Points: add a point**.
 
    ![](shots/injury-heal.png)
 2. Press **Heal**.

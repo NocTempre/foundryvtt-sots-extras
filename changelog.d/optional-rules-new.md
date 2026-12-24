@@ -1,0 +1,1 @@
+- Nine more optional rules have a switch: firearms, heroes who are not human, Professions of your own, two more kinds of magic, a Sphere for each rank of Spirit Sight, another name for Felonious Intent, two other Talents, Wealth on the road, and rare goods by Allegiance.

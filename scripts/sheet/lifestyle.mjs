@@ -7,13 +7,14 @@ import { allegianceKey } from "../importer/allegiance.mjs";
 import { reputeWorn, waysOf } from "../rules/ranks.mjs";
 import { rulesNames, rulesValues } from "../rules/rules.mjs";
 import { askWealth, payGrudge, wealthLeft } from "../rules/spending.mjs";
+import { optionOn } from "../rules/options.mjs";
 import { getTable, paletteColor } from "../rules/table-store.mjs";
 import { change, tell } from "../rules/undo.mjs";
 import { roleOf } from "./abilities.mjs";
 import { abilityOf, itemColor } from "./ability-groups.mjs";
 import { sheetOf, wealthOf } from "./homes.mjs";
 import { LOW_KEY, OWN, levelsOf, paidOf, prefill, reached, reputeFrom, reputeOf, sumOf } from "./life-math.mjs";
-import { owe, read } from "./lists.mjs";
+import { owe, read, update } from "./lists.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { pipsHtml, ringedPips } from "./pips.mjs";
 import { stackHtml } from "./stack.mjs";
@@ -26,11 +27,11 @@ const SHEET = `flags.${MODULE_ID}.sheet`;
 const t = words("Life");
 
 /** @typedef {{level: number, free: number, wealth: number, ally: string, items: Record<string, number>, lived: string}} Pick a life being picked: its level, and what pays for it */
-/** @typedef {{pick: Pick|null, wealth: number, on: string, price: number|null, what: string, repute: number, does: string}} Draft what is picked in one open sheet and not yet paid; on: the Grudge the Wealth goes to, "" for something to buy */
+/** @typedef {{pick: Pick|null, wealth: number, on: string, price: number|null, what: string, by: string, repute: number, does: string}} Draft what is picked in one open sheet and not yet paid; on: the Grudge the Wealth goes to, "" for something to buy; by: the Allegiance whose Favor or point buys the right to it, "" for none */
 
 /** @type {WeakMap<object, Draft>} by open sheet */
 const drafts = new WeakMap();
-const none = () => ({ pick: null, wealth: 0, on: "", price: null, what: "", repute: 0, does: "" });
+const none = () => ({ pick: null, wealth: 0, on: "", price: null, what: "", by: "", repute: 0, does: "" });
 
 /** @param {any} app */
 function draftOf(app) {
@@ -90,6 +91,12 @@ const allies = (/** @type {any} */ actor) => read("allegiances", sheetOf(actor).
 
 /** The factions a hero owes for a Grudge with no rank. */
 const grudges = (/** @type {any} */ actor) => read("allegiances", sheetOf(actor).allegiances).filter((a) => a.side === "against" && a.unranked > 0);
+
+/** The Allegiances a Favor or a point of which can buy the right to a rare thing, while an optional rule asks for one. */
+const rights = (/** @type {any} */ actor) => (optionOn("rareGoods") ? read("allegiances", sheetOf(actor).allegiances).filter((a) => a.side === "for" && a.name && (a.unranked > 0 || a.pool > 0)) : []);
+
+/** What one of them gives up: a Favor where it has one, else a point. */
+const rightName = (/** @type {{name: string, unranked: number}} */ a) => t(a.unranked > 0 ? "RightFavor" : "RightPoint", { name: a.name });
 
 /** What an Ally's support is worth: the cost of the level the rules say it keeps a hero at. */
 const allyWorth = () => whole(levels().find((l) => l.name.toLowerCase() === String(rulesNames().allyLifestyle ?? "").trim().toLowerCase())?.cost);
@@ -206,6 +213,7 @@ export function lifeContext(app) {
       owes: owes.map((a) => ({ id: a.id, name: t("GrudgeOf", { name: a.name, n: a.unranked }), on: a === on })),
       grudge: Boolean(on),
       what: draft.what,
+      rights: rights(actor).map((a) => ({ id: a.id, name: rightName(a), on: a.id === draft.by })),
       fees: fees(),
       price: Math.max(staged, draft.price ?? 0),
       least: staged,
@@ -215,6 +223,7 @@ export function lifeContext(app) {
       kinds: ["", "high", "low"].map((k) => ({ id: k, name: reputeName(k), on: k === repute.kind })),
       title: repute.kind ? reputeName(repute.kind) : t("Repute.title"),
       by: worn ? t("Repute.By", { item: worn.name }) : "",
+      road: optionOn("roadWealth") && repute.kind ? t(`Repute.Road.${repute.kind}`) : "",
       ...poolRow({ has: repute.now, most: repute.most, n: draft.repute, color: reputeColor(repute.kind), name: reputeName(repute.kind), field: "repute", open: open && repute.kind === "high" }),
       spending: open && repute.kind === "high" && Math.min(draft.repute, repute.now) > 0,
       does: draft.does,
@@ -295,6 +304,7 @@ function follow(app, field) {
   const costOf = () => levels().find((l) => l.n === pick?.level)?.cost;
   if (kind === "spend") draft.wealth = whole(field.value);
   else if (kind === "on") draft.on = field.value;
+  else if (kind === "by") draft.by = field.value;
   else if (kind === "price") draft.price = whole(field.value);
   else if (kind === "what") {
     if (draft.what === field.value) return;
@@ -375,6 +385,13 @@ async function askLife(/** @type {any} */ app) {
   void redraw(app);
 }
 
+/**
+ * Takes the Favor, or the point where there is none, that buys the right to a rare thing.
+ * @param {any} actor
+ * @param {{id: string, unranked: number, pool: number}} right
+ */
+const useRight = (actor, right) => change(actor, { [`${SHEET}.allegiances`]: update("allegiances", sheetOf(actor).allegiances, right.id, right.unranked > 0 ? { unranked: right.unranked - 1 } : { pool: right.pool - 1 }) });
+
 /** Wealth for a thing, or to pay off a Grudge; what the hero does not cover is asked of the others. */
 async function spend(/** @type {any} */ app) {
   const draft = draftOf(app);
@@ -383,18 +400,22 @@ async function spend(/** @type {any} */ app) {
   const on = grudges(actor).find((a) => a.id === draft.on);
   const price = Math.max(n, draft.price ?? 0);
   if (!n) return;
+  const right = on ? undefined : rights(actor).find((a) => a.id === draft.by);
   const what = on ? t("GrudgeWith", { name: on.name }) : draft.what.trim();
   const then = on ? { kind: "grudge", actor: actor.uuid, entry: on.id } : undefined;
   drafts.set(app, { ...none(), pick: draft.pick });
   if (price > n) {
+    // the right to it is the hero's own to give up, whoever pays the rest
+    if (right) await inTurn(actor, async () => tell(actor, `<p>${esc(t("Rights", { name: actor.name, right: rightName(right), what }))}</p>`, { changes: await useRight(actor, right) }));
     await askWealth({ actor, what, need: price, then, n });
     return;
   }
   await inTurn(actor, async () => {
     const changes = await change(actor, { [`${SHEET}.wealth`]: wealthLeft(actor) - n });
+    if (right) changes.push(...(await useRight(actor, right)));
     const paid = then ? await payGrudge(then) : null;
     changes.push(...(paid?.changes ?? []));
-    await tell(actor, `<p>${esc(t(what ? "SpendsOn" : "Spends", { name: actor.name, n, what }))}</p>${paid ? `<p>${esc(paid.says)}</p>` : ""}`, { changes });
+    await tell(actor, `<p>${esc(t(what ? "SpendsOn" : "Spends", { name: actor.name, n, what }))}</p>${right ? `<p>${esc(rightName(right))}</p>` : ""}${paid ? `<p>${esc(paid.says)}</p>` : ""}`, { changes });
   });
 }
 

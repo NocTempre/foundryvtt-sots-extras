@@ -22,7 +22,7 @@ void test("an article's numbers and Professions are read at their places", () =>
   const read = articleAt(article, blocks);
   assert.ok(read);
   assert.deepEqual(read.rules, { foeMook: 3 });
-  assert.deepEqual(read.extras, [{ key: "profession1", kind: "profession", name: "Baker", text: "Rises early.", abilities: ["charm"], own: [], does: [], misses: [] }]);
+  assert.deepEqual(read.extras, [{ key: "profession1", kind: "profession", name: "Baker", text: "Rises early.", abilities: ["charm"], own: [], social: [], pieces: [], does: [], misses: [] }]);
 });
 
 void test("a table goes by its article's title", () => {
@@ -32,7 +32,7 @@ void test("a table goes by its article's title", () => {
 });
 
 void test("what the GM types over them stands, and mends a miss", () => {
-  const read = { key: "talent1", kind: /** @type {const} */ ("talent"), name: "", text: "One", abilities: [], own: [], does: [], misses: ["name"] };
+  const read = { key: "talent1", kind: /** @type {const} */ ("talent"), name: "", text: "One", abilities: [], own: [], social: [], pieces: [], does: [], misses: ["name"] };
   const typed = typedExtra(read, { name: "Mine" });
   assert.deepEqual(extraValues(typed), { name: "Mine", text: "One" });
   assert.deepEqual(typed.misses, []);

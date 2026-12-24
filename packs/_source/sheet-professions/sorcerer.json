@@ -1,0 +1,23 @@
+{
+  "_id": "HW9gpJou1YMavGFn",
+  "_key": "!items!HW9gpJou1YMavGFn",
+  "img": "icons/svg/item-bag.svg",
+  "sort": 300,
+  "name": "Sorcerer",
+  "type": "sots-extras.origin",
+  "system": {
+    "kind": "profession",
+    "abilities": [
+      "corruption",
+      "forgotten-lore",
+      "leechcraft",
+      "prophecy"
+    ]
+  },
+  "flags": {
+    "sots-extras": {
+      "key": "sorcerer",
+      "group": "Sorcerer"
+    }
+  }
+}

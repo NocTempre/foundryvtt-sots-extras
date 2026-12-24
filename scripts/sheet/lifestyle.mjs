@@ -418,6 +418,17 @@ async function spendRepute(/** @type {any} */ app) {
 }
 
 /**
+ * One point of a hero's Repute spent from the party's grid, with its line in the chat, or given back.
+ * @param {any} actor
+ * @param {1|-1} step -1 spends
+ */
+export async function stepRepute(actor, step) {
+  const now = heroRepute(actor);
+  const changes = await useRepute(actor, -step);
+  if (step < 0 && changes.length) await tell(actor, `<p>${esc(t("Repute.Spends", { name: actor.name, n: 1, kind: reputeName(now.kind) }))}</p>`, { changes, told: { blank: true } });
+}
+
+/**
  * Takes points off a hero's Repute.
  * @param {any} actor
  * @param {number} n below 0 gives them back

@@ -32,14 +32,17 @@ test("the hero sheet's dots are coloured by what they count", async ({ gm }) => 
     await pc.sheet.render({ force: true });
     return pc.id;
   }, NAME);
-  const was = await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "rules"));
+  const was = await gm.evaluate(async () => {
+    const { getTable } = await import(new URL("/modules/sots-extras/scripts/rules/table-store.mjs", location.href).href);
+    return { rules: /** @type {any} */ (game).settings.get("sots-extras", "rules"), bands: getTable("healthBands") };
+  });
   try {
     // the bands have no seed (they come with the user's book), so the spec sets edges of its own
     await gm.evaluate(async () => {
-      const { getTable, mergeTables } = await import(new URL("/modules/sots-extras/scripts/rules/table-store.mjs", location.href).href);
+      const { getTable } = await import(new URL("/modules/sots-extras/scripts/rules/table-store.mjs", location.href).href);
+      const { setTable } = await import(new URL("/modules/sots-extras/scripts/rules/rules.mjs", location.href).href);
       const rows = getTable("healthBands").map((/** @type {any} */ r, /** @type {number} */ i) => ({ ...r, edge: [null, 2, 5, 9][i] }));
-      const g = /** @type {any} */ (game);
-      await g.settings.set("sots-extras", "rules", { ...g.settings.get("sots-extras", "rules"), tables: mergeTables({ healthBands: rows }) });
+      await setTable("healthBands", rows);
     });
     const sheet = gm.locator(".sots-extras.sots-hero:not(.sots-foe)");
     // a new hero gets the sheet's abilities, or takes them from the toolbar
@@ -81,17 +84,19 @@ test("the hero sheet's dots are coloured by what they count", async ({ gm }) => 
 
     // the GM's palette, saved, redraws the open sheet
     await gm.evaluate(async () => {
-      const { getTable, mergeTables } = await import(new URL("/modules/sots-extras/scripts/rules/table-store.mjs", location.href).href);
+      const { getTable } = await import(new URL("/modules/sots-extras/scripts/rules/table-store.mjs", location.href).href);
+      const { setTable } = await import(new URL("/modules/sots-extras/scripts/rules/rules.mjs", location.href).href);
       const rows = getTable("palette").map((/** @type {any} */ r) => (r.key === "health" ? { ...r, color: "#00aa00" } : r));
-      const g = /** @type {any} */ (game);
-      await g.settings.set("sots-extras", "rules", { ...g.settings.get("sots-extras", "rules"), tables: mergeTables({ palette: rows }) });
+      await setTable("palette", rows);
     });
     await expect.poll(() => styleOf(gm, ".sots-track .sots-tpip.current", "background-color")).toBe("rgb(0, 170, 0)");
   } finally {
-    await gm.evaluate(async ({ pcId, rules }) => {
+    await gm.evaluate(async ({ pcId, rules, bands }) => {
       const g = /** @type {any} */ (game);
+      const { setTable } = await import(new URL("/modules/sots-extras/scripts/rules/rules.mjs", location.href).href);
+      await setTable("healthBands", bands);
       await g.settings.set("sots-extras", "rules", rules);
       await g.actors.get(pcId)?.delete();
-    }, { pcId: id, rules: was });
+    }, { pcId: id, ...was });
   }
 });

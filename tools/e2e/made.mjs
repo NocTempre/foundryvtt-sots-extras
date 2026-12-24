@@ -52,7 +52,8 @@ export async function asParty(gm, ids) {
   const [made, was] = await gm.evaluate(async (actorIds) => {
     const g = /** @type {any} */ (game);
     const before = g.settings.get("sots-extras", "party");
-    const party = await /** @type {any} */ (foundry).documents.Actor.create({ name: "Made-up party", type: "party", system: { actorIds } });
+    const { makeParty } = await import(new URL("/modules/sots-extras/scripts/party.mjs", location.href).href);
+    const party = await makeParty(actorIds);
     await g.settings.set("sots-extras", "party", party.id);
     return [party.id, before];
   }, ids);

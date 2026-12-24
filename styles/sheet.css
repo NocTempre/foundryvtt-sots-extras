@@ -608,6 +608,12 @@
   background: radial-gradient(circle, var(--sots-extras-dot, var(--sots-extras-ink-soft)) 0 22%, transparent 26%);
 }
 
+/* one use of something: glass, whatever kind of row it stands in */
+.sots-extras .sots-pip.is-use.filled {
+  border-color: var(--sots-extras-text, var(--sots-extras-c-text));
+  background: var(--sots-extras-c-uses);
+}
+
 /* how often a special can still be used */
 .sots-extras .sots-use-dots {
   --sots-extras-pip: calc(var(--sots-extras-size-pip) * 6 / 7);
@@ -706,7 +712,8 @@
 
 .sots-extras .sots-handle:focus-visible,
 .sots-extras [data-entry]:hover > .sots-handle,
-.sots-extras [data-item-id]:hover > .sots-handle {
+.sots-extras [data-item-id]:hover > .sots-handle,
+.sots-extras [data-faction]:hover .sots-handle {
   opacity: 0.6;
 }
 

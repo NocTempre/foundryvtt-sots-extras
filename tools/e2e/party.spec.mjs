@@ -36,8 +36,9 @@ test("the Party sheet shows who covers what, and is the scene screen's party", a
     await gm.evaluate(() => { const g = /** @type {any} */ (game); return g.actors.get(g.settings.get("sots-extras", "party")).sheet.render({ force: true, position: { left: 200, top: 20 } }); });
 
     const sheet = gm.locator(".sots-party");
-    const row = (/** @type {string} */ name) => sheet.locator("tbody tr", { has: gm.locator(`th:text-is("${name}")`) });
-    await expect(sheet.locator("thead th")).toHaveCount(4);
+    const grid = sheet.locator("[data-tab=abilities].tab");
+    const row = (/** @type {string} */ name) => grid.locator("tbody tr", { has: gm.locator(`th:text-is("${name}")`) });
+    await expect(grid.locator("thead th")).toHaveCount(4);
     const charm = row("Charm").locator("td").first();
     await expect(charm.locator(".sots-pip")).toHaveCount(3);
     await expect(charm.locator(".sots-pip.spent")).toHaveCount(2);
@@ -50,9 +51,9 @@ test("the Party sheet shows who covers what, and is the scene screen's party", a
     }
     // a long row keeps to its column, its count beside it
     await expect(row("Warfare").locator("td").nth(2).locator("b")).toHaveText("11");
-    expect(await sheet.locator("td button").evaluateAll((all) => all.filter((e) => e.scrollWidth > e.clientWidth).length), "pips stay in their column").toBe(0);
+    expect(await grid.locator("td button").evaluateAll((all) => all.filter((e) => e.scrollWidth > e.clientWidth).length), "pips stay in their column").toBe(0);
     // an ability of a hero's own group stands under that group's name
-    await expect(sheet.locator("tbody", { has: gm.locator('.sots-party-group th:text-is("Made-up folk")') }).locator("tr:not(.sots-party-group) th")).toHaveText(["Made-up gills"]);
+    await expect(grid.locator("tbody", { has: gm.locator('.sots-party-group th:text-is("Made-up folk")') }).locator("tr:not(.sots-party-group) th")).toHaveText(["Made-up gills"]);
     await expect(row("Charm")).not.toHaveClass(/is-uncovered/);
     await expect(row("Taunt")).toHaveClass(/is-uncovered/);
     await sheet.screenshot({ path: "aia-tmp/shots/party/open.png" });
@@ -72,10 +73,10 @@ test("the Party sheet shows who covers what, and is the scene screen's party", a
     const faces = gm.locator(".sots-dashboard .sots-screen-foot");
     await expect(faces.locator(".sots-screen-tile")).toHaveCount(3);
     await sheet.locator("[data-action=dropHero]").first().click();
-    await expect(sheet.locator("thead th")).toHaveCount(3);
+    await expect(grid.locator("thead th")).toHaveCount(3);
     await expect(faces).not.toContainText(HEROES[0]);
     await gm.evaluate(async (id) => (await import(new URL("/modules/sots-extras/scripts/party.mjs", location.href).href)).setMember(id, true), ids[3]);
-    await expect(sheet.locator("thead")).toContainText(LATE);
+    await expect(grid.locator("thead")).toContainText(LATE);
     for (const page of [gm, player]) await expect(page.locator(".sots-dashboard .sots-screen-foot")).toContainText(LATE);
 
     // locked, nothing here changes who is in it

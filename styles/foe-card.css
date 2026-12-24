@@ -3,9 +3,9 @@
  * card of whoever is up. In the foe's own colour, with the sheet's paper.
  */
 .sots-extras .sots-foe-card {
-  --sots-extras-ink: var(--sots-extras-c-foe, #721449);
-  --sots-extras-cream: #f8f1e4;
-  --sots-extras-text: #2b1a14;
+  --sots-extras-ink: var(--sots-extras-c-foe);
+  --sots-extras-cream: var(--sots-extras-c-cream);
+  --sots-extras-text: var(--sots-extras-c-text);
 
   container: sots-foe-card / inline-size;
   color: var(--sots-extras-text);
@@ -174,7 +174,7 @@
 }
 
 .sots-extras .sots-foe-card .sots-statbox output.is-changed {
-  color: var(--sots-extras-changed, var(--sots-extras-c-good, #535f2c));
+  color: var(--sots-extras-changed, var(--sots-extras-c-good));
 }
 
 /* one line for each kind of thing, ruled off from the one above */
@@ -230,7 +230,7 @@
 }
 
 .sots-extras .sots-foe-card .sots-foe-live.is-up {
-  background: color-mix(in srgb, var(--sots-extras-c-turn, #ffd23f) 40%, white);
+  background: color-mix(in srgb, var(--sots-extras-c-turn) 40%, white);
 }
 
 .sots-extras .sots-foe-card .sots-foe-live select {
@@ -292,7 +292,7 @@
 }
 
 .sots-extras .sots-foe-card .sots-foe-button:hover:not(:disabled) {
-  box-shadow: 0 0 0 2px var(--sots-extras-focus, #b0650a);
+  box-shadow: 0 0 0 2px var(--sots-extras-focus, var(--sots-extras-c-focus));
 }
 
 .sots-extras .sots-foe-card .sots-foe-button .sots-swords-svg {
@@ -421,9 +421,9 @@
 }
 
 .sots-extras.sots-carousel .sots-marks-box output {
-  border: 1px solid var(--sots-extras-c-foe, #721449);
-  background: #f8f1e4;
-  color: #2b1a14;
+  border: 1px solid var(--sots-extras-c-foe);
+  background: var(--sots-extras-c-field);
+  color: var(--sots-extras-c-text);
   font: 700 0.8125rem/1.125rem var(--sots-extras-serif);
   font-variant-numeric: lining-nums;
   text-align: center;
@@ -447,8 +447,8 @@
   min-height: 0;
   margin: 0;
   padding: 0.0625rem 0.25rem;
-  border: 1px solid var(--sots-extras-c-foe, #721449);
+  border: 1px solid var(--sots-extras-c-foe);
   border-radius: 2px;
-  background: #f8f1e4;
-  color: var(--sots-extras-c-foe, #721449);
+  background: var(--sots-extras-c-field);
+  color: var(--sots-extras-c-foe);
 }

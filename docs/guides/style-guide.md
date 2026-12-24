@@ -5,7 +5,7 @@ before a mockup or a change to a screen, and build from the shared parts below.
 
 ## Colour
 
-- Take each colour from its row in the GM's tables: `var(--sots-extras-c-foe)` in a style, `paletteColor("foe")`, `groupColor("Social")` or `itemColor(ability)` in a script. The only literal allowed is the row's own seed, as a style's fallback.
+- Take each colour from its row in the GM's tables: `var(--sots-extras-c-foe)` in a style, `paletteColor("foe")`, `groupColor("Social")` or `itemColor(ability)` in a script. A colour no row marks, such as the paper, has a name in `styles/values.css`, the one file a colour is written in; add a new one there only when none fits.
 - Give one colour one meaning, the same on every screen. A new meaning gets a new row, in the colour the core book prints it or its chapter in, and clear of every other row for colour-blind readers too.
 - Put colour on shapes: pips, tokens, icons, banners. Words are ink, text or cream; only page links and the names and numbers of Health, Morale, foes and heroes take their own colour.
 - Make every page of a book a link to that page of the PDF, underlined, in `link`, changing colour under the pointer. `scripts/importer/page-links.mjs` makes them all: write the page as text with the book's short name, as in "SotS p. 12", never in a tooltip or a button.

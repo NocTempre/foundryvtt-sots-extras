@@ -8,7 +8,7 @@
 }
 
 .sots-extras .sots-stack {
-  --sots-extras-token: var(--sots-extras-dot, var(--sots-extras-ink, var(--sots-extras-c-ink, #6c1f17)));
+  --sots-extras-token: var(--sots-extras-dot, var(--sots-extras-ink, var(--sots-extras-c-ink)));
 
   position: relative;
   display: inline-flex;
@@ -61,7 +61,7 @@
   position: absolute;
   bottom: calc(var(--sots-extras-at) * 0.1875rem);
   left: 0;
-  box-shadow: 0 0 0 1.5px var(--sots-extras-paper, #ede6da);
+  box-shadow: 0 0 0 1.5px var(--sots-extras-paper, var(--sots-extras-c-paper));
 }
 
 /* nothing on it yet: a place for the first */
@@ -185,8 +185,8 @@
 
 .sots-extras.sots-roll-dialog .sots-odds li.is-hit {
   border-color: transparent;
-  background: var(--sots-extras-c-good, #535f2c);
-  color: #fff;
+  background: var(--sots-extras-c-good);
+  color: var(--sots-extras-c-white);
   font-weight: 700;
   opacity: 1;
 }
@@ -320,7 +320,7 @@
 
 .sots-extras.sots-roll-dialog .sots-buys-list input:checked + .sots-buys-name {
   background: var(--sots-extras-dot, var(--sots-extras-ink));
-  color: #fff;
+  color: var(--sots-extras-c-white);
 }
 
 .sots-extras.sots-roll-dialog .sots-buys-list input:focus-visible + .sots-buys-name {
@@ -525,7 +525,7 @@
 .sots-extras .sots-temporary {
   display: inline-block;
   margin-right: 0.25rem;
-  color: var(--sots-extras-c-temporary, #9cc49c);
+  color: var(--sots-extras-c-temporary);
   filter: drop-shadow(0 0 0.5px var(--sots-extras-text)) drop-shadow(0 0 0.5px var(--sots-extras-text));
   vertical-align: middle;
 }
@@ -997,7 +997,7 @@
 
 /* a ghost's own rank: the ordinary pip with the spirit's ring round it, wherever ranks stand; pale, so it has a thin dark edge */
 .sots-extras .sots-pip.is-ghost {
-  --sots-extras-ring: var(--sots-extras-c-spirit, #c0c8d5);
+  --sots-extras-ring: var(--sots-extras-c-spirit);
 
   margin: 0 0.2188rem;
 }

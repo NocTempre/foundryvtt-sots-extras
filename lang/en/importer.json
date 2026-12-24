@@ -37,8 +37,11 @@
         "paper": "Paper",
         "foe": "Foe figure",
         "hero": "Hero portrait",
-        "ribbon": "Title ribbon"
+        "ribbon": "Title ribbon",
+        "map": "Map"
       },
+      "StandIns": "Foes another book prints: {n}",
+      "RollTables": "Tables to roll on: {n}",
       "RulesValues": "Rules values",
       "AbilitiesJournal": "Abilities ({book})",
       "SpecialsJournal": "Special abilities ({book})",
@@ -49,7 +52,8 @@
         "about": "About the setting ({book})",
         "groups": "What the group is ({book})",
         "sorcery": "Sorcery and Corruption ({book})",
-        "wealth": "Wealth and Lifestyle ({book})"
+        "wealth": "Wealth and Lifestyle ({book})",
+        "campaign": "The campaign ({book})"
       },
       "HooksPack": "Plot hooks: {book}",
       "Hooks": "{n} plot hooks",

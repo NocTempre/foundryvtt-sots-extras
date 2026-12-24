@@ -194,6 +194,18 @@ async function clearFolders(/** @type {string} */ book) {
 }
 
 /**
+ * Deletes fights at once. Foundry goes on using the one its tracker shows as
+ * each of the others goes, so that one is let go first.
+ * @param {any[]} fights
+ */
+async function deleteFights(fights) {
+  const tracker = /** @type {any} */ (ui.combat);
+  if (fights.includes(tracker.viewed)) tracker.viewed = null;
+  await foundry.documents.Combat.deleteDocuments(fights.map((f) => f.id));
+  await tracker.render({ combat: null });
+}
+
+/**
  * Asks what goes, and takes it out.
  * @param {string} book its id
  * @param {string} label its name
@@ -220,7 +232,8 @@ export async function takeOut(book, label) {
   for (const kind of KINDS) {
     for (const list of groupsOf(going.filter((r) => r.kind === kind), (r) => String(r.doc.pack ?? ""))) {
       const [first] = list;
-      if (first) await first.doc.constructor.deleteDocuments(list.map((r) => r.doc.id), { pack: first.doc.pack ?? undefined });
+      if (first && kind === "fights") await deleteFights(list.map((r) => r.doc));
+      else if (first) await first.doc.constructor.deleteDocuments(list.map((r) => r.doc.id), { pack: first.doc.pack ?? undefined });
     }
   }
   for (const id of new Set(going.map((r) => String(r.doc.pack ?? "")).filter(Boolean))) {

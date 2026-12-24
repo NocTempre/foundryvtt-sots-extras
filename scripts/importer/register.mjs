@@ -13,7 +13,7 @@ export const SCHEMA = "sots-register/2";
 /** @typedef {{x: number, y: number, w: number, h: number, str: string}} Run a text run, in points from the page's top left; y is the baseline */
 /** @typedef {{x0: number, y0: number, x1: number, y1: number}} Box */
 /** @typedef {number|[number, number]|[number, number][]} Words which words of a place, from 0: one, the first and last of a stretch, or several stretches; -1 is the last */
-/** @typedef {{op: "text"|"name"|"number"|"flag"|"pick"|"mark"|"bullets"|"dots"|"rings"|"ring", page?: number, box?: Box, boxes?: (Box & {page?: number})[], word?: Words, signed?: boolean, whole?: boolean, key?: string|number, text?: string, of?: number}} Op of: how many rings stand in the box, side by side; whole: a hyphen that ends a line is the page's, not the word's, as in a narrow column */
+/** @typedef {{op: "text"|"name"|"number"|"flag"|"pick"|"mark"|"bullets"|"dots"|"rings"|"ring", page?: number, box?: Box, boxes?: (Box & {page?: number})[], word?: Words, signed?: boolean, whole?: boolean, split?: boolean, key?: string|number, text?: string, of?: number}} Op of: how many rings stand in the box, side by side; whole: a hyphen that ends a line is the page's, not the word's, as in a narrow column; split: a long dash, a slash or a number's stop parts two words, as in "3\u2014guards" and "1.Gate" */
 /** @typedef {{page: number, x?: number, y?: number}} Spot where the first run of a heading or paragraph starts */
 /** @typedef {{width: number, height: number, data: Uint8ClampedArray, scale: number}} Picture a page drawn at `scale` pixels a point, RGBA */
 
@@ -99,11 +99,12 @@ export function lineOf(row) {
     line += (line && run.x - end > 0.5 ? " " : "") + run.str;
     end = run.x + run.w;
   }
-  return line.replace(/\s+/g, " ").replace(/ ([:;,.)])/g, "$1").trim();
+  // a glyph the PDF cannot name after a letter or a figure is a stop, as in "1.2" and "St."
+  return line.replace(/(?<=[\p{L}\d])\ufffd/gu, ".").replace(/\s+/g, " ").replace(/ ([:;,.)])/g, "$1").trim();
 }
 
-/** A run that is a list's bullet: one character, not a letter or a digit. */
-export const isBullet = (/** @type {Run} */ r) => r.str.trim().length === 1 && !/[\p{L}\p{N}]/u.test(r.str.trim());
+/** A run that is a list's bullet: one character, not a letter, a digit or what opens a quote or a remark. */
+export const isBullet = (/** @type {Run} */ r) => r.str.trim().length === 1 && !/[\p{L}\p{N}("'\u2018\u201c]/u.test(r.str.trim());
 
 /**
  * A bulleted list read across its boxes in order (a list that runs on into
@@ -207,7 +208,7 @@ function marked(runs, box, text) {
 }
 
 /** Numbers a book writes as words, in no book's own wording. */
-const NUMBER_WORDS = /** @type {Record<string, number>} */ ({ no: 0, none: 0, zero: 0, a: 1, an: 1, one: 1, once: 1, extra: 1, two: 2, twice: 2, second: 2, half: 2, halves: 2, doubled: 2, three: 3, thrice: 3, third: 3, tripled: 3, four: 4, quarter: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 });
+const NUMBER_WORDS = /** @type {Record<string, number>} */ ({ no: 0, none: 0, zero: 0, a: 1, an: 1, another: 1, one: 1, once: 1, pair: 2, extra: 1, two: 2, twice: 2, second: 2, half: 2, halves: 2, doubled: 2, three: 3, thrice: 3, third: 3, tripled: 3, four: 4, quarter: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 });
 
 /**
  * Lines as one text: a word the page broke at its hyphen is whole again.
@@ -218,19 +219,21 @@ export const joined = (lines) => lines.join("\n").replace(/-\n/g, "-").replace(/
 /**
  * The words of a text, two numbers a dash joins counted as two.
  * @param {string} text
+ * @param {boolean} [split] whether a long dash, a slash or a number's stop parts words as a space does
  */
-export const wordsIn = (text) => text.split(/\s+|(?<=\d)[–−-](?=\d)/u).filter(Boolean);
+export const wordsIn = (text, split = false) => text.split(split ? /[\s\u2014/]+|(?<=\d)[–−-](?=\d)|(?<=\d\.)(?=\p{L})/u : /\s+|(?<=\d)[–−-](?=\d)/u).filter(Boolean);
 
 /**
  * The words a place names, as stretches of the text.
  * @param {string} text
  * @param {Words|undefined} word
+ * @param {boolean} [split] whether a long dash or a slash parts words
  * @returns {string}
  */
-function wordsAt(text, word) {
+function wordsAt(text, word, split = false) {
   if (word === undefined) return text;
   let end = 0;
-  const all = wordsIn(text).map((w) => ({ from: (end = text.indexOf(w, end)), to: (end += w.length) }));
+  const all = wordsIn(text, split).map((w) => ({ from: (end = text.indexOf(w, end)), to: (end += w.length) }));
   const stretches = typeof word === "number" ? [[word, word]] : /** @type {[number, number][]} */ (Array.isArray(word[0]) ? word : [word]);
   // cut from the text itself, so the dash between two numbers stays
   const cuts = stretches.map(([from, to]) => ({ from: (from < 0 ? all.at(-1) : all[from])?.from ?? text.length, to: (to < 0 ? all.at(-1) : (all[to] ?? all.at(-1)))?.to ?? 0 })).filter((c) => c.from < c.to);
@@ -295,7 +298,7 @@ export function runOp(op, runs, picture, own = "", pageOf = () => runs) {
   if (op.op === "mark") return op.box ? marked(runs, op.box, String(op.text)) : null;
   const lines = boxes.length ? boxes.flatMap((box) => linesIn(box.page === undefined ? runs : pageOf(box.page), box)) : [own];
   const text = op.whole ? lines.join("\n").replace(/(\p{L})-\n(?=\p{Ll})/gu, "$1") : lines.join("\n");
-  const said = op.word === undefined ? text : wordsAt(joined([text]), op.word);
+  const said = op.word === undefined ? text : wordsAt(joined([text]), op.word, op.split);
   switch (op.op) {
     case "text": return (op.word === undefined ? said : paired(said.replace(JOINTS, ""))) || null;
     case "name": return nameIn(said.replace(/\s+/g, " ")) || null;

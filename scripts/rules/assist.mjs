@@ -21,7 +21,7 @@ import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
 
 /** @typedef {{name: string, how: "along"|"cannot"|"help"|"late", n: number, item?: string}} Answer item: the ability that paid; late: it came once the leader was rolling, and cost nothing */
-/** @typedef {{leader: string, name: string, item: string, key: string, ability: string, difficulty: number, answers: Record<string, Answer|null>, rolled?: boolean}} Call answers: by the hero's id, null for one taken back */
+/** @typedef {{leader: string, name: string, item: string, key: string, ability: string, difficulty: number, words?: string, answers: Record<string, Answer|null>, rolled?: boolean}} Call words: all the players are told of the Difficulty, where the GM keeps the number; answers: by the hero's id, null for one taken back */
 
 const t = words("Assist");
 
@@ -55,17 +55,18 @@ function content(call) {
   const open = call.rolled ? "" : `<button type="button" data-sots-assist="along">${esc(t("Along"))}</button>
 <div class="sots-assist-help"><input type="number" min="${least()}" step="1" value="${least()}" aria-label="${esc(t("Points"))}"><button type="button" data-sots-assist="help">${esc(t("Help"))}</button></div>
 <button type="button" data-sots-assist="roll" data-board>${esc(t("Roll", { name: call.name }))}</button>`;
-  return `<div class="sots-extras sots-band-card sots-assist-card"><p>${esc(t("Asks", { name: call.name, ability: call.ability, n: call.difficulty }))}</p>${says ? `<ul>${says}</ul>` : ""}${open}</div>`;
+  return `<div class="sots-extras sots-band-card sots-assist-card"><p>${esc(t(call.words ? "AsksWords" : "Asks", { name: call.name, ability: call.ability, n: call.words ?? call.difficulty }))}</p>${says ? `<ul>${says}</ul>` : ""}${open}</div>`;
 }
 
 /**
  * Posts the call for help.
  * @param {any} item the leader's ability
  * @param {number} difficulty
+ * @param {string} [words] what the players are told in place of the number
  */
-export async function askForHelp(item, difficulty) {
+export async function askForHelp(item, difficulty, words = "") {
   /** @type {Call} */
-  const call = { leader: item.parent.uuid, name: item.parent.name, item: item.uuid, key: abilityKey(item, MODULE_ID) ?? "", ability: item.name, difficulty, answers: {} };
+  const call = { leader: item.parent.uuid, name: item.parent.name, item: item.uuid, key: abilityKey(item, MODULE_ID) ?? "", ability: item.name, difficulty, ...(words ? { words } : {}), answers: {} };
   await foundry.documents.ChatMessage.create(/** @type {any} */ ({ speaker: foundry.documents.ChatMessage.getSpeaker({ actor: item.parent }), content: content(call), flags: { [MODULE_ID]: { assist: call } } }));
 }
 
@@ -117,7 +118,7 @@ async function onClick(button, message) {
   const how = button.dataset.sotsAssist;
   if (how === "roll") {
     const item = /** @type {any} */ (foundry.utils.fromUuidSync(call.item));
-    if (item?.parent?.isOwner && (await rollTest(item, { difficulty: call.difficulty, help: sum(call) }))) await relay("assist", { message: message.id, how: "rolled", counted: standing(call).map(([id]) => id) });
+    if (item?.parent?.isOwner && (await rollTest(item, { difficulty: call.difficulty, words: call.words, help: sum(call) }))) await relay("assist", { message: message.id, how: "rolled", counted: standing(call).map(([id]) => id) });
     return;
   }
   if (how === "undo") {
@@ -142,6 +143,7 @@ export function registerAssist() {
   onCard((message, html) => {
     const call = /** @type {Call|undefined} */ (message.getFlag(MODULE_ID, "assist"));
     if (call && !(/** @type {any} */ (foundry.utils.fromUuidSync(call.leader))?.isOwner)) html.querySelector("[data-sots-assist=roll]")?.remove();
+    if (call?.words && game.user?.isGM) html.querySelector(".sots-assist-card > p")?.append(` ${t("Number", { n: call.difficulty })}`);
     if (!mayUndo(game.user)) for (const undo of html.querySelectorAll("[data-sots-assist=undo]")) undo.remove();
   });
   onRelay("assist", async (/** @type {any} */ data, /** @type {string} */ userId) => {

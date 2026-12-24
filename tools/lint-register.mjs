@@ -1,13 +1,15 @@
 /**
  * Holds every shipped register to its schema (scripts/importer/register.mjs): known
  * keys only, every value read at a place (docs/REGISTER.md), and no string over
- * 60 characters, so no book prose ships. Run by
- * `npm run check`.
+ * 60 characters, so no book prose ships. The online articles' registers
+ * (register/web/) are held to the same rows, their places told in blocks. Run
+ * by `npm run check`.
  */
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { CATEGORIES } from "../scripts/gumshoe/categories.mjs";
+import { WEB_SCHEMA } from "../scripts/importer/article.mjs";
 import { SCHEMA } from "../scripts/importer/register.mjs";
 import { DOES } from "../scripts/rules/does-math.mjs";
 import { RULES } from "../scripts/rules/schema.mjs";
@@ -26,6 +28,28 @@ const TABLE_COLUMNS = new Map(
     }),
   ),
 );
+
+/**
+ * A setting chapter's places, its people and its map, each named by a key.
+ * @param {string} where
+ * @param {any} e
+ */
+function placesOk(where, e) {
+  const keys = new Set((e.rows ?? []).map((/** @type {any} */ r) => r.key));
+  for (const row of e.rows ?? []) {
+    only(`${where} ${row.key}`, row, ["key", "page", "x", "y"], ["under", "of", "pins"]);
+    for (const to of [row.under, row.of]) if (to && !keys.has(to)) problems.push(`${where} ${row.key}: ${to} is no row of the chapter`);
+    if (row.pins && !e.map) problems.push(`${where} ${row.key}: a pin and no map`);
+  }
+  for (const row of e.people ?? []) {
+    only(`${where} ${row.key}`, row, ["key", "page", "x", "y", "name"]);
+    // with no box it reads the paragraph at the row's own spot
+    opOk(`${where} ${row.key}.name`, row.name, ["name"], true);
+  }
+  if (!e.map) return;
+  only(`${where} map`, e.map, ["page", ...BOX], ["spread", "also"]);
+  for (const pin of e.map.also ?? []) only(`${where} map pin`, pin, ["to", "x", "y"]);
+}
 
 /**
  * What a register field lands in: a rules key, or a table cell `<table>.<row>.<column>`.
@@ -67,6 +91,8 @@ const OPS = /** @type {Record<string, string[]>} */ ({ text: ["word", "whole"], 
 
 /** @type {string[]} */
 const problems = [];
+/** Whether the register being checked is an online article's: a place is a block, and there is no page. */
+let online = false;
 /**
  * @param {string} where
  * @param {any} obj
@@ -87,9 +113,10 @@ const opOk = (where, op, kinds = Object.keys(OPS), own = false) => {
   const extra = OPS[op?.op];
   if (!extra || !kinds.includes(op.op)) return void problems.push(`${where}: read with the ${op?.op} op, not ${kinds.join(" or ")}`);
   const placed = Boolean(op.box || op.boxes);
-  only(where, op, own && !placed ? ["op"] : ["op", op.boxes ? "boxes" : "box"], ["page", ...extra]);
+  only(where, op, online || (own && !placed) ? ["op"] : ["op", op.boxes ? "boxes" : "box"], [online ? "block" : "page", ...extra]);
   if (op.op === "pick" && op.key === undefined) problems.push(`${where}: a pick with no key`);
-  for (const box of op.boxes ?? (op.box || !own ? [op.box] : [])) only(`${where} box`, box, BOX, op.boxes ? ["page"] : []);
+  if (online && op.block !== undefined && !(Number.isInteger(op.block) && op.block >= 0)) problems.push(`${where}: a block is counted from 0`);
+  if (!online) for (const box of op.boxes ?? (op.box || !own ? [op.box] : [])) only(`${where} box`, box, BOX, op.boxes ? ["page"] : []);
   const n = (/** @type {any} */ v) => Number.isInteger(v) && v >= -1;
   const stretch = (/** @type {any} */ v) => Array.isArray(v) && v.length === 2 && v.every(n);
   if (op.word !== undefined && !n(op.word) && !stretch(op.word) && !(Array.isArray(op.word) && op.word.length && op.word.every(stretch))) problems.push(`${where}: word is a number, a stretch or a list of stretches`);
@@ -131,7 +158,7 @@ const FOE_NUMBERS = [...STATS, "alertness", "stealth", "refresh"];
  * @param {(key: string) => boolean} isSpecial whether a key is one of the book's list of specials
  */
 const foeOk = (where, row, isSpecial) => {
-  only(where, row, ["key", "page", "boxes", "fields"], ["id", "one", "many", "none", "alt", "attacks", "specials", "pools", "notes"]);
+  only(where, row, ["key", ...(online ? ["block"] : ["page", "boxes"]), "fields"], ["id", "one", "many", "none", "alt", "attacks", "specials", "pools", "notes"]);
   for (const box of row.boxes ?? []) only(`${where} box`, box, BOX, ["page"]);
   only(`${where} fields`, row.fields, ["name"], ["called", "tagline", "healthPerHero", "moralePerHero", ...FOE_NUMBERS]);
   for (const [field, op] of Object.entries(row.fields ?? {})) opOk(`${where}.${field}`, op, FOE_NUMBERS.includes(field) ? ["number"] : field.endsWith("PerHero") ? ["flag"] : TEXT);
@@ -237,6 +264,44 @@ const thingOk = (where, row, e) => {
   }
 };
 /**
+ * A ready-made hero printed as lines of text.
+ * @param {string} where
+ * @param {any} row
+ */
+const heroOk = (where, row) => {
+  only(where, row, ["key", "block", "fields"], ["ratings", "ancestry", "allegiances", "best", "gear", "spheres", "affects", "weapons"]);
+  only(`${where} fields`, row.fields, ["name", "adjectives", "health", "morale"], ["profession", ...STATS]);
+  for (const [field, op] of Object.entries(row.fields ?? {})) opOk(`${where}.${field}`, op, STATS.includes(field) ? ["number"] : TEXT);
+  for (const [key, op] of Object.entries(row.ratings ?? {})) {
+    if (!ABILITIES.some((a) => a.key === key)) problems.push(`${where}: no ability ${key}`);
+    opOk(`${where} rating ${key}`, op, ["number"]);
+  }
+  for (const a of [...(row.allegiances ?? []), ...(row.ancestry ? [{ side: "for", ...row.ancestry }] : [])]) {
+    only(`${where} line`, a, ["side", "name", "n"]);
+    if (!["for", "against"].includes(a.side)) problems.push(`${where}: no side ${a.side}`);
+    opOk(`${where} line`, a.name, TEXT);
+    opOk(`${where} line`, a.n, ["number"]);
+  }
+  for (const op of [...(row.best ?? []), ...(row.gear ?? []), ...(row.spheres ?? [])]) opOk(`${where} list`, op, TEXT);
+  for (const track of row.affects ?? []) if (!TRACKS.some((x) => x.key === track)) problems.push(`${where}: no track ${track}`);
+  for (const w of row.weapons ?? []) {
+    only(`${where} weapon`, w, ["ability", "modifier"], ["name"]);
+    opOk(`${where} weapon`, w.modifier, ["number"]);
+    if (w.name) opOk(`${where} weapon`, w.name, TEXT);
+  }
+};
+/**
+ * An Ancestry an article gives.
+ * @param {string} where
+ * @param {any} row
+ */
+const ancestryOk = (where, row) => {
+  only(where, row, ["key", "block", "abilities", "own", "note"], ["forbidden", "faction"]);
+  for (const key of [...(row.abilities ?? []), ...(row.forbidden ?? [])]) if (!ABILITIES.some((a) => a.key === key)) problems.push(`${where}: no ability ${key}`);
+  only(`${where} own`, row.own, ["name", "text"]);
+  for (const op of [row.own?.name, ...(row.own?.text ?? []), ...(row.note ?? []), ...(row.faction ?? [])]) opOk(`${where} text`, op, TEXT);
+};
+/**
  * @param {string} where
  * @param {any} value
  */
@@ -305,7 +370,8 @@ for (const file of fs.existsSync(DIR) ? fs.readdirSync(DIR).filter((f) => f.ends
       for (const row of e.rows ?? []) tellingOk(`${where} ${row.key}`, row, e.rows, (k) => rowsOf("foes").some((f) => f.key === k));
     } else if (e.kind === "chapter") {
       // a chapter kept as the GM's journal, its plot hooks as clues
-      only(`${where} ${key}`, e, ["kind", "page", "title", "flow"], ["hooks", "pictures", "boxes"]);
+      only(`${where} ${key}`, e, ["kind", "page", "title", "flow"], ["pictures", "boxes", "rows", "people", "map"]);
+      placesOk(`${where} ${key}`, e);
       for (const box of e.boxes ?? []) only(`${where} ${key} box`, box, ["page", ...BOX]);
       if (!CHAPTERS[e.title]) problems.push(`${where} ${key}: no label for a chapter titled ${e.title}`);
       only(`${where} ${key} flow`, e.flow, ["pages", "split", "top", "bottom", "headings"], ["left", "right", "omit", "asides", "notes", "labels"]);
@@ -362,6 +428,35 @@ for (const file of fs.existsSync(DIR) ? fs.readdirSync(DIR).filter((f) => f.ends
       fieldsOk(`${where} ${key}`, e.fields);
     }
   }
+  short(where, reg);
+}
+
+online = true;
+const sites = JSON.parse(fs.readFileSync(path.join(DIR, "web", "index.json"), "utf8"));
+for (const file of fs.readdirSync(path.join(DIR, "web")).filter((f) => f !== "index.json")) {
+  const where = path.join(DIR, "web", file);
+  const reg = JSON.parse(fs.readFileSync(where, "utf8"));
+  if (!sites.includes(path.basename(file, ".json"))) problems.push(`${where}: not in the list of sites`);
+  only(where, reg, ["schema", "site", "articles"], ["reading"]);
+  const posts = [...(reg.reading ?? []), .../** @type {any[]} */ (Object.values(reg.articles ?? {})).map((a) => a.post)];
+  if (!posts.every(Number.isInteger) || new Set(posts).size !== posts.length) problems.push(`${where}: an article is listed twice, or by no number`);
+  if (reg.schema !== WEB_SCHEMA) problems.push(`${where}: schema ${reg.schema}`);
+  only(`${where} site`, reg.site, ["id", "label", "host"], ["by"]);
+  /** @type {string[]} every key in the site's register: neutral, and one of a kind */
+  const keys = [];
+  for (const [key, article] of /** @type {[string, any][]} */ (Object.entries(reg.articles ?? {}))) {
+    only(`${where} ${key}`, article, ["post", "shape"], ["sort", "tag", "by", "foes", "heroes", "ancestry"]);
+    if (article.sort && !["adventure", "ancestry"].includes(article.sort)) problems.push(`${where} ${key}: no list of ${article.sort}`);
+    if (article.tag && !["playtest", "optional"].includes(article.tag)) problems.push(`${where} ${key}: no tag ${article.tag}`);
+    if (article.by) opOk(`${where} ${key} by`, article.by);
+    if (!/^[0-9a-z]+$/.test(article.shape)) problems.push(`${where} ${key}: ${article.shape} is no mark of an article's shape`);
+    keys.push(key, ...[...(article.foes ?? []), ...(article.heroes ?? []), ...(article.ancestry ? [article.ancestry] : [])].map((r) => r.key));
+    for (const row of article.foes ?? []) foeOk(`${where} ${row.key}`, row, () => false);
+    for (const row of article.heroes ?? []) heroOk(`${where} ${row.key}`, row);
+    if (article.ancestry) ancestryOk(`${where} ${article.ancestry.key}`, article.ancestry);
+  }
+  for (const key of keys) if (!/^[a-z]+\d+$/.test(key)) problems.push(`${where}: key ${key} is not neutral`);
+  if (new Set(keys).size !== keys.length) problems.push(`${where}: a key is used twice`);
   short(where, reg);
 }
 

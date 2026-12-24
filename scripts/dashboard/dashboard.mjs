@@ -657,8 +657,10 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     const scene = scenes.find((x) => x.n === this.#prep) ?? current;
     const prepping = Boolean(scene && current && scene !== current);
     // the table may be somewhere else altogether: in another adventure, or on a Scene of none
-    const board = game.scenes?.active;
-    const elsewhere = current?.scene && board && board.id !== current.scene ? String(board.name) : "";
+    const board = /** @type {any} */ (game.scenes?.active);
+    // the GM on that very Scene prepares nothing: the bar would call the map in front of them another place
+    const onBoard = board === game.scenes?.viewed && !board?.getFlag(MODULE_ID, "adventure");
+    const elsewhere = current?.scene && board && board.id !== current.scene && !onBoard ? String(board.name) : "";
     const at = game.scenes?.get(scene?.scene);
     // the heroes in the scene, not those the GM took out of it
     const tableIn = (/** @type {any} */ x) => heroes(heroesHere(game.scenes?.get(x?.scene) ?? null));

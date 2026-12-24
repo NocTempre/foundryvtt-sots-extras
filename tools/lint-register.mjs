@@ -336,7 +336,7 @@ for (const file of fs.readdirSync(path.join(DIR, "web")).filter((f) => f !== "in
   const keys = [];
   for (const [key, article] of /** @type {[string, any][]} */ (Object.entries(reg.articles ?? {}))) {
     only(`${where} ${key}`, article, ["post", "shape"], ["foes", "heroes"]);
-    if (!/^[0-9a-f]{8}$/.test(article.shape)) problems.push(`${where} ${key}: ${article.shape} is no mark of an article's shape`);
+    if (!/^[0-9a-z]+$/.test(article.shape)) problems.push(`${where} ${key}: ${article.shape} is no mark of an article's shape`);
     keys.push(key, ...[...(article.foes ?? []), ...(article.heroes ?? [])].map((r) => r.key));
     for (const row of article.foes ?? []) foeOk(`${where} ${row.key}`, row, () => false);
     for (const row of article.heroes ?? []) heroOk(`${where} ${row.key}`, row);

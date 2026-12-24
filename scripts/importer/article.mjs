@@ -6,6 +6,7 @@
  * made-up nodes and no article's text is needed.
  */
 import { bodyOf } from "../html.mjs";
+import { hash } from "./clues.mjs";
 import { foeAt } from "./foes.mjs";
 import { heroAt } from "./hero.mjs";
 import { runOp, wordsIn } from "./register.mjs";
@@ -60,12 +61,9 @@ export function blocksOf(root) {
  * words each holds. A page edited since it was measured has another mark, so
  * its places are not trusted. It tells nothing of what the article says.
  * @param {Block[]} blocks
- * @returns {string} eight hexadecimal digits
  */
 export function shapeOf(blocks) {
-  let hash = 0x811c9dc5;
-  for (const char of blocks.map((b) => `${b.kind}:${wordsIn(b.text).length}`).join(" ")) hash = Math.imul(hash ^ (char.codePointAt(0) ?? 0), 0x01000193) >>> 0;
-  return hash.toString(16).padStart(8, "0");
+  return hash(blocks.map((b) => `${b.kind}:${wordsIn(b.text).length}`).join(" "));
 }
 
 /**
@@ -103,5 +101,5 @@ export async function fetchArticle(host, post) {
   const answer = await fetch(`https://${host}/wp-json/wp/v2/posts/${post}?_fields=link,title,content`, { credentials: "omit" });
   if (!answer.ok) throw new Error(`${host}: ${answer.status}`);
   const { link, title, content } = await answer.json();
-  return { title: bodyOf(title.rendered).textContent?.trim() ?? "", link, blocks: blocksOf(/** @type {any} */ (bodyOf(content.rendered))) };
+  return { title: bodyOf(title.rendered).textContent.trim(), link, blocks: blocksOf(/** @type {any} */ (bodyOf(content.rendered))) };
 }

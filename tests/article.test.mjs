@@ -16,7 +16,7 @@ const PAGE = el("body",
 );
 const BLOCKS = blocksOf(PAGE);
 
-test("an article is cut into blocks in reading order, a line break starting one", () => {
+void test("an article is cut into blocks in reading order, a line break starting one", () => {
   assert.deepEqual(BLOCKS, [
     { kind: "h2", text: "The Example" },
     { kind: "p", text: "Guard: Mark 4, Pad 1" },
@@ -27,15 +27,15 @@ test("an article is cut into blocks in reading order, a line break starting one"
   ]);
 });
 
-test("a shape changes with a block's kind or length, not with its words", () => {
+void test("a shape changes with a block's kind or length, not with its words", () => {
   const with2 = (block) => shapeOf(BLOCKS.with(1, block));
-  assert.match(shapeOf(BLOCKS), /^[\da-f]{8}$/);
+  assert.match(shapeOf(BLOCKS), /^[\da-z]+$/u);
   assert.equal(with2({ kind: "p", text: "Other words, as many here" }), shapeOf(BLOCKS));
   assert.notEqual(with2({ kind: "p", text: "Fewer words" }), shapeOf(BLOCKS));
   assert.notEqual(with2({ kind: "h3", text: "Guard: Mark 4, Pad 1" }), shapeOf(BLOCKS));
 });
 
-test("an op reads its own block, or its row's, and a place that is gone is a miss", () => {
+void test("an op reads its own block, or its row's, and a place that is gone is a miss", () => {
   const read = readerOf(BLOCKS, { block: 1 });
   assert.equal(read({ op: "number", word: 2 }), 4);
   assert.equal(read({ op: "number", block: 2, word: 2 }), 3);
@@ -43,7 +43,7 @@ test("an op reads its own block, or its row's, and a place that is gone is a mis
   assert.equal(read({ op: "number", block: 99 }), null);
 });
 
-test("an article gives its heroes and foes, and nothing once it has changed", () => {
+void test("an article gives its heroes and foes, and nothing once it has changed", () => {
   const op = (kind, block, word, more = {}) => ({ op: kind, block, word, ...more });
   const article = {
     shape: shapeOf(BLOCKS),
@@ -61,7 +61,7 @@ test("an article gives its heroes and foes, and nothing once it has changed", ()
   const got = articleAt(article, BLOCKS);
   assert.partialDeepStrictEqual(got?.foes[0], { key: "foe1", name: "The Example", health: { threshold: 4, soak: 1 }, morale: { none: true } });
   assert.deepEqual(got?.heroes[0], {
-    key: "hero1", update: { name: "Example", "system.stats.grit": 1 }, profession: "", ratings: { charm: 3 }, tracks: { health: 4 },
+    key: "hero1", update: { "name": "Example", "system.stats.grit": 1 }, profession: "", ratings: { charm: 3 }, tracks: { health: 4 },
     best: [{ text: "loose words" }], allegiances: [{ name: "another", side: "against", rating: 1 }], gear: ["one thing", "another"], spheres: [],
     weapons: [{ ability: "sway", name: "", modifier: 3 }], affects: { health: false, morale: true }, ancestry: { name: "thing", rating: 1 }, misses: ["morale"],
   });

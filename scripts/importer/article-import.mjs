@@ -13,7 +13,7 @@ import { workedOn } from "./take-out.mjs";
 
 const t = words("Import");
 
-/** @typedef {{schema: string, site: {id: string, label: string, host: string}, articles: Record<string, {post: number, shape: string, foes?: any[], heroes?: any[]}>}} Site a site's register, register/web/ */
+/** @typedef {{schema: string, site: {id: string, label: string, host: string}, articles: Record<string, {post: number, shape: string, foes?: any[], heroes?: any[]}|undefined>}} Site a site's register, register/web/ */
 /** @typedef {{key: string, title: string, link: string, blocks: import("./article.mjs").Block[], read: ReturnType<typeof articleAt>}} Read an article as fetched; read is null where it has changed since it was measured */
 
 /** @returns {Promise<Site[]>} every site the module has places for */
@@ -58,7 +58,7 @@ export async function writeArticles(site, articles, skip = new Set(), keeper = n
     row: foe.key,
     id: `${source.book.id}.${foe.key}`,
     inWorld: true,
-    one: Boolean(foe.one),
+    one: foe.one,
     fields: typedFoe(foeFields(foe), typedFor(source, foe.key)),
   }));
   if (foes.length) results.push(...(await putFoes(source, foes, [], keeper)));

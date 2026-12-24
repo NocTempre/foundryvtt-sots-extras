@@ -1337,12 +1337,12 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
   /**
    * Takes someone into the spirit world, or brings them back, from the ghost on their card; a right click keeps it to the GM.
    * @this {DashboardApp}
-   * @param {Event} event
+   * @param {PointerEvent} event
    * @param {HTMLElement} target
    */
   static async #onSpirit(event, target) {
     const actor = game.actors?.get(String(target.closest(".sots-screen-tile")?.getAttribute("data-id")));
-    if (actor) await haunt(actor, event.type === "contextmenu");
+    if (actor) await haunt(actor, event.button === 2);
   }
 
   /**

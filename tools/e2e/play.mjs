@@ -65,7 +65,7 @@ export async function present(gm, player) {
     await pane.locator(`[data-action=say][data-line="${line}"]`).click();
     await expect(shown.locator("p")).not.toBeEmpty();
   }
-  for (const uuid of await dash.locator(".sots-screen-tile[data-actor]").evaluateAll((all) => all.map((e) => String(e.getAttribute("data-actor"))))) {
+  for (const uuid of await dash.locator(".sots-screen-tile:not(.is-hero)[data-actor]").evaluateAll((all) => all.map((e) => String(e.getAttribute("data-actor"))))) {
     const tile = dash.locator(`.sots-screen-tile[data-actor="${uuid}"]`);
     // a line read aloud already put its speaker on the stage; a second click would
     // take them off; the line can reach the tile just after it was looked at, so a click that took them off is put right

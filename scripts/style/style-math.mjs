@@ -11,7 +11,7 @@ export const PAGE = /** @type {Record<string, Record<string, string>>} */ ({
   pages: { "paper": "#ede6da", "paper-deep": "#e2d8c7", "field": "#f8f1e4" },
   words: { text: "#2b1a14", quiet: "#5b5348", cream: "#f8f1e4" },
   screen: { "night": "#262c33", "night-soft": "#3a444e", "on-night": "#f3ece0" },
-  windows: { "bar": "#2c3536", "on-bar": "#f8f1e4", "focus": "#b0650a" },
+  windows: { "on-bar": "#f8f1e4", "focus": "#b0650a" },
   wordmark: { title: "#d8532c" },
 });
 
@@ -128,6 +128,11 @@ const SHAPED = /** @type {Record<string, (style: Style) => Record<string, string
   gap: ({ gap }) => Object.fromEntries(SPACES.map((n) => [`space-${n}`, rem((n * Number(gap)) / SIZES.gap.start)])),
 });
 
+/** The contrast an icon, a point or a control's line needs with what is behind it (WCAG 2.2, AA). */
+export const OUTLINED = 3;
+/** How finely the brightness that needs a dark line is told; rounded down, so the line comes a little early. */
+const PALE_STEPS = 10_000;
+
 /**
  * The custom properties a style sets, each with its full name.
  * @param {Style} style a whole style
@@ -137,7 +142,8 @@ export function styleVars(style, keys = Object.keys(START)) {
   const asked = new Set(keys.map((key) => (key === "cut" ? "box" : key)));
   const colors = Object.keys(PAGE_COLORS).filter((key) => asked.has(key)).map((key) => [`c-${key}`, String(style[key])]);
   const shapes = Object.entries(SHAPED).filter(([key]) => asked.has(key)).flatMap(([, make]) => Object.entries(make(style)));
-  return Object.fromEntries([...colors, ...shapes].map(([name, value]) => [`--sots-extras-${name}`, value]));
+  const pale = asked.has("paper") ? [["size-pale", String(Math.floor(((brightness(String(style.paper)) + GLARE) / OUTLINED - GLARE) * PALE_STEPS) / PALE_STEPS)]] : [];
+  return Object.fromEntries([...colors, ...shapes, ...pale].map(([name, value]) => [`--sots-extras-${name}`, value]));
 }
 
 /**
@@ -187,9 +193,17 @@ export function contrast(/** @type {string} */ a, /** @type {string} */ b) {
 }
 
 /** The contrast small words need (WCAG 2.2, AA). */
-const READABLE = 4.5;
+export const READABLE = 4.5;
 /** A little over what is needed, for what rounding to a code takes. */
 const ROUNDING = 1.02;
+
+/**
+ * What stands out more on a colour, the light or the dark: a frame's title, an icon on its disc.
+ * @param {string} color
+ * @param {string} light
+ * @param {string} dark
+ */
+export const standsOn = (color, light, dark) => (contrast(color, light) >= contrast(color, dark) ? light : dark);
 
 /**
  * A window's frame in a colour, and its title on it: the light words or the
@@ -201,7 +215,7 @@ const ROUNDING = 1.02;
  * @returns {{frame: string, title: string}}
  */
 export function framed(color, light, dark) {
-  const title = contrast(color, light) >= contrast(color, dark) ? light : dark;
+  const title = standsOn(color, light, dark);
   if (contrast(color, title) >= READABLE) return { frame: color, title };
   const is = brightness(color);
   const bright = Math.min(1, (brightness(dark) + GLARE) * READABLE * ROUNDING - GLARE);
@@ -210,20 +224,17 @@ export function framed(color, light, dark) {
 }
 
 /**
- * The frame and the title each colour that marks something gives a window, as custom properties.
+ * The frame and the title each colour that marks something gives a window, and what words take on the colour itself, as custom properties.
  * @param {Record<string, string>} marks the colours, by key
  * @param {Style} style a whole style
  */
 export const frameVars = (marks, style) => Object.fromEntries(Object.entries(marks).filter(([, color]) => isColor(color)).flatMap(([key, color]) => {
   const { frame, title } = framed(color, String(style["on-bar"]), String(style.text));
-  return [[`--sots-extras-frame-${key}`, frame], [`--sots-extras-title-${key}`, title]];
+  return [[`--sots-extras-frame-${key}`, frame], [`--sots-extras-title-${key}`, title], [`--sots-extras-on-${key}`, standsOn(color, String(style.cream), String(style.text))]];
 }));
 
 /** Words, and what they stand on. */
 const ON = /** @type {Record<string, string>} */ ({ "text": "paper", "quiet": "paper", "cream": "ink", "on-night": "night", "on-bar": "bar" });
-
-/** The frame of a window that is about nothing in the tables: a colour of the page that must stand clear of every mark. */
-const NEUTRAL = "bar";
 
 /**
  * How different two colours look, as marks and as window frames, whichever is less.
@@ -261,15 +272,13 @@ export function styleWarnings(marks, started, style) {
   const hard = (/** @type {string} */ words) => contrast(colors[words] ?? "", colors[ON[words] ?? ""] ?? "") < READABLE;
   /** @type {Record<string, {near: string}|{read: true}>} */
   const out = {};
-  const clear = { ...marks, [NEUTRAL]: String(style[NEUTRAL]) };
-  const first = /** @type {Record<string, unknown>} */ ({ ...started, [NEUTRAL]: START[NEUTRAL] });
-  for (const [key, color] of Object.entries(clear)) {
-    const near = isColor(color) && color !== first[key] ? alike(key, clear, style) : undefined;
+  for (const [key, color] of Object.entries(marks)) {
+    const near = isColor(color) && color !== started[key] ? alike(key, marks, style) : undefined;
     if (near) out[key] = { near };
   }
   for (const words of Object.keys(ON)) if (style[words] !== START[words] && hard(words)) out[words] = { read: true };
   if (style.paper !== START.paper && hard("text")) out.paper = { read: true };
   if (style.night !== START.night && hard("on-night")) out.night = { read: true };
-  if (style.bar !== START.bar && hard("on-bar")) out.bar = { read: true };
+  if (marks.bar !== started.bar && hard("on-bar")) out.bar = { read: true };
   return out;
 }

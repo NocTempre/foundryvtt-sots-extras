@@ -33,6 +33,7 @@
   --sots-extras-c-ink: #6c1f17;
   --sots-extras-c-good: #526e57;
   --sots-extras-c-link: #144356;
+  --sots-extras-c-bar: #2c3536;
 
   /* Paper, and the words on it */
   --sots-extras-c-paper: #ede6da; /* sheets and boards */
@@ -95,8 +96,7 @@
   --sots-extras-c-group-scenes: oklab(from var(--sots-extras-c-morale2) calc(l - 0.0049) calc(a + 0.0128) calc(b + 0.0155));
 
   /* Frames and shadows */
-  --sots-extras-c-bar: #2c3536; /* a window's title bar and frame, where nothing it is about gives them a colour */
-  --sots-extras-c-on-bar: #f8f1e4; /* its title and icons */
+  --sots-extras-c-on-bar: #f8f1e4; /* a tool window's title and icons */
   --sots-extras-c-party-rule: oklab(from var(--sots-extras-c-ink) calc(l + 0.081) calc(a - 0.0587) calc(b - 0.0237)); /* the Party sheet's rules */
   --sots-extras-c-party-head: oklab(from var(--sots-extras-c-paper-deep) calc(l - 0.0488) calc(a + 0.0007) calc(b + 0.002)); /* its table's head */
   --sots-extras-c-party-line: oklab(from var(--sots-extras-c-paper-deep) calc(l + 0.0017) calc(a - 0.0016) calc(b - 0.0061)); /* its table's lines */
@@ -163,6 +163,7 @@
   --sots-extras-size-line-thin: 1px;
   --sots-extras-size-line: 1.2px;
   --sots-extras-size-line-strong: 1.5px;
+  --sots-extras-size-pale: 0.2322; /* how bright a colour may be before it needs a dark line on paper */
 
   /* A window: how thick the line round it is, how round its corners, and the space inside */
   --sots-extras-size-edge: 2px;

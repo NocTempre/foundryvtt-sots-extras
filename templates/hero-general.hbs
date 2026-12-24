@@ -1,5 +1,5 @@
 <div class="sots-general-wrap">
-  <h2 class="sots-banner">{{sotsIcon group="General"}}General Abilities</h2>
+  <h2 class="sots-banner">{{sotsIcon group="General" bare=true}}General Abilities</h2>
   <div class="sots-box sots-general sots-list" data-category="General" data-type="generalAbility"{{#if colors.general}} style="--sots-extras-dot: {{colors.general}}"{{/if}}>
     <div class="sots-rows">
     {{#each general}}
@@ -17,8 +17,8 @@
         <span class="sots-pipcell">
           <button type="button" class="sots-pip {{state}} {{#if talent}}talent{{/if}} {{#if ghost}}is-ringed is-ghost{{/if}}" data-action="pip" data-n="{{n}}" aria-label="{{n}}"></button>
           {{#if talent}}{{#with talent}}
-          {{#if usable}}<button type="button" class="sots-talent is-open" data-action="talent" data-item-id="{{id}}" data-use="{{use}}" data-talent="{{name}}" data-talent-drop {{#if rolls}}data-board{{/if}} aria-label="{{label}}" data-tooltip-html="{{tip}}" data-tooltip-class="sots-extras sots-note-tip" data-tooltip-direction="DOWN">{{name}}</button>
-          {{else}}<span class="sots-talent {{#if open}}is-open{{/if}}" data-item-id="{{id}}" data-talent-drop aria-label="{{label}}" data-tooltip-html="{{tip}}" data-tooltip-class="sots-extras sots-note-tip" data-tooltip-direction="DOWN">{{name}}</span>{{/if}}
+          {{#if usable}}<button type="button" class="sots-talent is-open" data-action="talent" data-item-id="{{id}}" data-use="{{use}}" data-talent="{{name}}" data-talent-drop {{#if rolls}}data-board{{/if}} aria-label="{{label}}" data-tooltip-html="{{tip}}" data-tooltip-class="sots-extras sots-note-tip" data-tooltip-direction="DOWN">{{sotsIcon palette="talent" bare=true}}{{name}}</button>
+          {{else}}<span class="sots-talent {{#if open}}is-open{{/if}}" data-item-id="{{id}}" data-talent-drop aria-label="{{label}}" data-tooltip-html="{{tip}}" data-tooltip-class="sots-extras sots-note-tip" data-tooltip-direction="DOWN">{{sotsIcon palette="talent" bare=true}}{{name}}</span>{{/if}}
           {{/with}}{{/if}}
         </span>
         {{/each}}

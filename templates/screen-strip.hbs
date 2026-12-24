@@ -8,7 +8,7 @@
       {{#if ../isGM}}
       <button type="button" class="sots-screen-face" data-action="look" data-hero="{{id}}" aria-pressed="{{#if looking}}true{{else}}false{{/if}}" aria-label="{{localize "SOTS-EXTRAS.Dashboard.Look" name=name}}" data-tooltip="{{localize "SOTS-EXTRAS.Dashboard.Look" name=name}}">{{#if img}}<img src="{{img}}" alt="" draggable="false">{{else}}<span class="sots-screen-initial">{{initial}}</span>{{/if}}</button>
       <button type="button" class="sots-screen-unlist" data-action="unseat" aria-label="{{leave}}" data-tooltip="{{leave}}"><i class="fa-solid fa-xmark"></i></button>
-      <button type="button" class="sots-screen-spirit" data-action="spirit" aria-pressed="{{#if spirit}}true{{else}}false{{/if}}" aria-label="{{ghost}}" data-tooltip="{{ghost}}">{{sotsIcon palette="spirit"}}</button>
+      <button type="button" class="sots-screen-spirit" data-action="spirit" aria-pressed="{{#if spirit}}true{{else}}false{{/if}}" aria-label="{{ghost}}" data-tooltip="{{ghost}}">{{sotsIcon palette="spirit" bare=true}}</button>
       <button type="button" class="sots-screen-eye" data-action="eye" aria-pressed="{{#if hidden}}false{{else}}true{{/if}}" aria-label="{{eye}}" data-tooltip="{{eye}}"><i class="fa-solid {{#if hidden}}fa-eye-slash{{else}}fa-eye{{/if}}"></i></button>
       <button type="button" class="sots-screen-cross" data-action="cross" aria-pressed="{{#if over}}true{{else}}false{{/if}}" aria-label="{{cross}}" data-tooltip="{{cross}}"><i class="fa-solid fa-smog"></i></button>
       {{else}}
@@ -37,7 +37,7 @@
       {{#if ../isGM}}
       <button type="button" class="sots-screen-face" data-action="speak" {{#unless (or speaking (not ../prepping))}}disabled{{/unless}} aria-label="{{localize "SOTS-EXTRAS.Screen.Speak" name=name}}">{{#if img}}<img src="{{img}}" alt="" draggable="false">{{else}}<span class="sots-screen-initial">{{initial}}</span>{{/if}}</button>
       <button type="button" class="sots-screen-unlist" data-action="unseat" aria-label="{{leave}}" data-tooltip="{{leave}}"><i class="fa-solid fa-xmark"></i></button>
-      <button type="button" class="sots-screen-spirit" data-action="spirit" aria-pressed="{{#if spirit}}true{{else}}false{{/if}}" aria-label="{{ghost}}" data-tooltip="{{ghost}}">{{sotsIcon palette="spirit"}}</button>
+      <button type="button" class="sots-screen-spirit" data-action="spirit" aria-pressed="{{#if spirit}}true{{else}}false{{/if}}" aria-label="{{ghost}}" data-tooltip="{{ghost}}">{{sotsIcon palette="spirit" bare=true}}</button>
       <button type="button" class="sots-screen-eye" data-action="eye" aria-pressed="{{#if hidden}}false{{else}}true{{/if}}" aria-label="{{eye}}" data-tooltip="{{eye}}"><i class="fa-solid {{#if hidden}}fa-eye-slash{{else}}fa-eye{{/if}}"></i></button>
       <button type="button" class="sots-screen-cross" data-action="cross" aria-pressed="{{#if over}}true{{else}}false{{/if}}" aria-label="{{cross}}" data-tooltip="{{cross}}"><i class="fa-solid fa-smog"></i></button>
       {{else}}

@@ -100,7 +100,7 @@
 .sots-extras.sots-dashboard .sots-screen-go {
   border-color: var(--sots-extras-ink);
   background: var(--sots-extras-ink);
-  color: var(--sots-extras-cream);
+  color: var(--sots-extras-on-fill);
   font-weight: 600;
 }
 
@@ -328,7 +328,7 @@
 
 .sots-extras.sots-dashboard .sots-clue-states button[data-state="lead"][aria-pressed="true"] {
   background: var(--sots-extras-live);
-  color: var(--sots-extras-text);
+  color: var(--sots-extras-on-turn, var(--sots-extras-c-text));
 }
 
 .sots-extras.sots-dashboard .sots-clue-states button[data-state="clue"][aria-pressed="true"] {
@@ -407,7 +407,7 @@
 /* on, or the hero picked */
 .sots-extras.sots-dashboard .sots-clue-switches button[aria-pressed="true"] {
   background: var(--sots-extras-ink);
-  color: var(--sots-extras-cream);
+  color: var(--sots-extras-on-fill);
 }
 
 .sots-extras.sots-dashboard .sots-screen-leads ul {
@@ -435,7 +435,7 @@
 .sots-extras.sots-dashboard .sots-dashboard-chip.is-held {
   border-color: var(--sots-extras-ink);
   background: var(--sots-extras-ink);
-  color: var(--sots-extras-cream);
+  color: var(--sots-extras-on-fill);
 }
 
 .sots-extras.sots-dashboard .sots-dashboard-gm {
@@ -905,7 +905,7 @@
   padding: 0 var(--sots-extras-space-5);
   overflow: hidden;
   background: var(--sots-extras-live);
-  color: var(--sots-extras-text);
+  color: var(--sots-extras-on-turn, var(--sots-extras-c-text));
   font-size: var(--sots-extras-text-12);
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -1184,7 +1184,7 @@
   border-color: var(--sots-extras-ink);
   border-radius: 0;
   background: var(--sots-extras-ink);
-  color: var(--sots-extras-cream);
+  color: var(--sots-extras-on-fill);
 }
 
 .sots-extras.sots-dashboard .sots-screen-beat span {
@@ -1399,7 +1399,7 @@
 
 .sots-extras.sots-dashboard .sots-screen-beats button.is-current {
   background: var(--sots-extras-live);
-  color: var(--sots-extras-text);
+  color: var(--sots-extras-on-turn, var(--sots-extras-c-text));
   font-weight: 700;
 }
 
@@ -1586,5 +1586,5 @@
 .sots-extras.sots-dashboard .sots-screen-add-rows button:hover,
 .sots-extras.sots-dashboard .sots-screen-add-rows button:focus-visible {
   background: var(--sots-extras-ink);
-  color: var(--sots-extras-cream);
+  color: var(--sots-extras-on-fill);
 }

@@ -10,7 +10,7 @@
       {{#if obvious}}<button type="button" class="sots-link" data-action="hide" aria-label="{{localize 'SOTS-EXTRAS.Roll.Hide' name=name}}" data-tooltip="{{localize 'SOTS-EXTRAS.Roll.Hide' name=name}}"><i class="fa-solid fa-eye-slash"></i></button>{{/if}}
       {{#if poison}}<button type="button" class="sots-link" data-action="takePoison" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Ails.Take'}}" data-tooltip="{{localize 'SOTS-EXTRAS.Sheet.Ails.Take'}}"><i class="fa-solid fa-skull-crossbones"></i></button>{{/if}}
       {{#if uses}}
-      <button type="button" class="sots-use-dots {{#if uses.rests}}is-resting{{/if}}" data-action="use" aria-label="{{uses.label}}" data-tooltip="{{uses.label}}">{{#each uses.dots}}<i class="sots-pip {{state}}"></i>{{/each}}</button>
+      <button type="button" class="sots-use-dots {{#if uses.rests}}is-resting{{/if}}" data-action="use" aria-label="{{uses.label}}" data-tooltip="{{uses.label}}">{{sotsIcon palette="uses"}}{{#each uses.dots}}<i class="sots-pip {{state}}"></i>{{/each}}</button>
       {{#if uses.recharge}}<button type="button" class="sots-link" data-action="recharge" aria-label="{{uses.recharge}}" data-tooltip="{{uses.recharge}}"><i class="fa-solid fa-bolt"></i></button>{{/if}}
       {{/if}}
       {{#if rolls}}<button type="button" class="sots-link" data-action="use" aria-label="{{rolls}}" data-tooltip="{{rolls}}"><i class="fa-solid fa-dice"></i></button>{{/if}}

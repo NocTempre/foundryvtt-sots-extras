@@ -169,7 +169,8 @@ class PursuitApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   #icon(/** @type {any} */ item) {
     const name = item ? groupOf(item) : "General";
-    return iconHtml(getTable("abilityGroups").find((g) => g.name === name)?.icon);
+    const row = getTable("abilityGroups").find((g) => g.name === name);
+    return iconHtml(row?.icon, row?.color);
   }
 
   /** The ability they all test with, and the ones the GM may pick for everyone. */

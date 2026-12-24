@@ -62,7 +62,7 @@
 
 .sots-extras .sots-life button.sots-life-level[aria-pressed="true"] {
   background: var(--sots-extras-ink);
-  color: var(--sots-extras-cream);
+  color: var(--sots-extras-on-fill);
 }
 
 /* on the ink, a dark pip keeps a light edge */
@@ -192,7 +192,7 @@
 .sots-extras .sots-life button.sots-life-go {
   width: 100%;
   background: var(--sots-extras-ink);
-  color: var(--sots-extras-cream);
+  color: var(--sots-extras-on-fill);
 }
 
 .sots-extras .sots-life button.sots-life-go:disabled {

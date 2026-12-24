@@ -137,7 +137,7 @@
   grid-column: 1 / -1;
   margin: var(--sots-extras-space-4) 0 0;
   border: 0;
-  color: var(--sots-extras-dot, var(--sots-extras-ink));
+  color: var(--sots-extras-text);
   font: 600 var(--sots-extras-text-16)/1.25 var(--sots-extras-serif);
 }
 
@@ -237,7 +237,7 @@
 
 .sots-extras.sots-walk button.is-main {
   background: var(--sots-extras-ink);
-  color: var(--sots-extras-cream);
+  color: var(--sots-extras-on-fill);
 }
 
 .sots-extras.sots-walk button:disabled {

@@ -1,0 +1,2 @@
+- Every colour that means something has an icon of its own, on a disc of that colour, on title bars, headings, rows and tags. The icon, and words on a colour, turn light or dark by which can be seen better, also when you change the colour.
+- The module now needs [game-icons-net](https://foundryvtt.com/packages/game-icons-net), which Foundry offers to install with it.

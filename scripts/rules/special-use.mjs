@@ -180,7 +180,7 @@ async function settle(actor, item, rows, pool, board) {
   // one the module only shows is told by the GM: here, or on its card
   if (parts.length && (board || !rows.length)) parts.push(toldField());
   const got = parts.length
-    ? await ask(item.name, boardHead({ name: item.name, who: actor.name, color, icon: paletteIcon("foe") || "icons/svg/skull.svg" }) + parts.join("") + note, t("UseOk"), {}, {
+    ? await ask(item.name, boardHead({ name: item.name, who: actor.name, color, icon: paletteIcon("foe") }) + parts.join("") + note, t("UseOk"), {}, {
         follow: (form) => {
           const [times, line] = [/** @type {HTMLInputElement|null} */ (form.elements.namedItem("times")), form.querySelector(".sots-special-works")];
           const show = () => {

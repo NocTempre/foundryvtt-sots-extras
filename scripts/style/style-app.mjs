@@ -25,7 +25,7 @@ const t = words("Style");
 const MARKS = {
   who: ["hero", "foe", "ally", "enemy", "ancestry", "spirit"],
   points: ["corruption", "talent", "advance", "temporary", "wealth", "lifestyle", "refresh", "uses"],
-  page: ["ink", "turn", "good", "link"],
+  page: ["ink", "bar", "turn", "good", "link", "sanctum"],
 };
 const TRACKS = /** @type {const} */ (["health", "morale"]);
 const BANDS = ["", "1", "2", "3"];
@@ -136,7 +136,7 @@ export class StyleApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const draft = this.#draft;
     const warnings = /** @type {Record<string, Warning>} */ (this.#warnings());
     const base = (/** @type {string} */ key, name = this.#nameOf(key)) => ({ key, name, value: draft[key], changed: this.#isChanged(key) });
-    const row = (/** @type {string} */ key, /** @type {boolean} */ icons) => ({ ...base(key), warning: this.#says(warnings[key]), icons, icon: iconHtml(draft[`icon-${key}`]) });
+    const row = (/** @type {string} */ key, /** @type {boolean} */ icons) => ({ ...base(key), warning: this.#says(warnings[key]), icons, icon: iconHtml(draft[`icon-${key}`], draft[key], wholeStyle(draft)) });
     const shape = (/** @type {string} */ key) => {
       if (key in PICKS) return { ...base(key), options: PICKS[/** @type {keyof typeof PICKS} */ (key)].map((id) => ({ id, label: t(`Shape.${id}`), on: id === draft[key] })) };
       return { ...base(key), ...SIZES[/** @type {keyof typeof SIZES} */ (key)] };

@@ -76,7 +76,7 @@
 .sots-extras.sots-frame .sots-table-add:hover,
 .sots-extras.sots-frame .sots-table-remove:hover {
   background: var(--sots-extras-ink);
-  color: var(--sots-extras-cream);
+  color: var(--sots-extras-on-fill);
 }
 
 /* a table's own sheet scrolls sideways and down inside its window; a grip moves a row */

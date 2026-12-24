@@ -195,7 +195,7 @@
 .sots-extras.sots-roll-dialog .sots-odds li.is-hit {
   border-color: transparent;
   background: var(--sots-extras-c-good);
-  color: var(--sots-extras-c-white);
+  color: var(--sots-extras-on-good, var(--sots-extras-c-cream));
   font-weight: 700;
   opacity: 1;
 }
@@ -320,7 +320,7 @@
   padding: var(--sots-extras-space-2) var(--sots-extras-space-8);
   border: var(--sots-extras-size-line) solid var(--sots-extras-dot, var(--sots-extras-ink));
   border-radius: var(--sots-extras-corner-3);
-  color: var(--sots-extras-dot, var(--sots-extras-ink));
+  color: var(--sots-extras-text);
 }
 
 .sots-extras.sots-roll-dialog .sots-buys select {
@@ -329,7 +329,7 @@
 
 .sots-extras.sots-roll-dialog .sots-buys-list input:checked + .sots-buys-name {
   background: var(--sots-extras-dot, var(--sots-extras-ink));
-  color: var(--sots-extras-c-white);
+  color: oklch(from var(--sots-extras-dot, var(--sots-extras-ink)) clamp(0.2, (0.57 - l) * 1000, 0.97) 0.01 80deg);
 }
 
 .sots-extras.sots-roll-dialog .sots-buys-list input:focus-visible + .sots-buys-name {
@@ -530,21 +530,15 @@
   zoom: 1.6;
 }
 
-/* what is only there for one adventure: a pale colour, so it is outlined in the text's */
+/* what is only there for one adventure */
 .sots-extras .sots-temporary {
   display: inline-block;
   margin-right: var(--sots-extras-space-4);
-  color: var(--sots-extras-c-temporary);
-  filter: drop-shadow(0 0 0.5px var(--sots-extras-text)) drop-shadow(0 0 0.5px var(--sots-extras-text));
   vertical-align: middle;
 }
 
 .sots-extras .sots-temporary .sots-extras-icon {
-  display: block;
-  width: 1em;
-  height: 1em;
   margin: 0;
-  background-color: currentcolor;
 }
 
 /* the board: the sheet's own page, under a banner in the ability's colour */
@@ -595,7 +589,7 @@
 .sots-extras.sots-board .sots-sum .sots-sum-final input {
   border-color: var(--sots-extras-ink);
   background: var(--sots-extras-ink);
-  color: var(--sots-extras-cream);
+  color: var(--sots-extras-on-fill);
 }
 
 .sots-extras.sots-board .sots-shows button,
@@ -615,7 +609,7 @@
 .sots-extras.sots-board .sots-roll-levels button[aria-pressed="true"],
 .sots-extras.sots-board .sots-roll-switch button[aria-pressed="true"] {
   background: var(--sots-extras-ink);
-  color: var(--sots-extras-cream);
+  color: var(--sots-extras-on-fill);
 }
 
 .sots-extras.sots-board .sots-roll-switch {
@@ -659,7 +653,7 @@
 .sots-extras.sots-board .form-footer button[data-action="ok"],
 .sots-extras.sots-board .form-footer button[data-action="yes"] {
   background: var(--sots-extras-ink);
-  color: var(--sots-extras-cream);
+  color: var(--sots-extras-on-fill);
 }
 
 .sots-extras .sots-bought {

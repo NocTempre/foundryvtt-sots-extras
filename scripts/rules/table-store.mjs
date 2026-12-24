@@ -79,40 +79,58 @@ const PALETTE = [
   ["morale2", "#192553", ""],
   ["morale3", "#050a36", ""],
   ["wealth", "#c4ad2f", "coins"],
-  ["lifestyle", "#716641", ""],
+  ["lifestyle", "#716641", "wine-glass"],
   ["ally", "#215b3e", "shaking-hands"],
   ["enemy", "#864160", "daggers"],
   ["ancestry", "#06a96f", "family-tree"],
-  ["corruption", "#5c2e84", ""],
-  ["talent", "#0e036c", ""],
-  ["refresh", "#ae9995", ""],
-  ["uses", "#6fd8ee", ""],
-  ["advance", "#656eef", ""],
+  ["corruption", "#5c2e84", "vortex"],
+  ["talent", "#0e036c", "round-star"],
+  ["refresh", "#ae9995", "cycle"],
+  ["uses", "#6fd8ee", "vial"],
+  ["advance", "#656eef", "upgrade"],
   ["spirit", "#c0c8d5", "ghost"],
   ["temporary", "#9cc49c", "hourglass"],
   ["sanctum", "#667482", "house"],
-  ["foe", "#721449", ""],
-  ["hero", "#535f2c", ""],
-  ["turn", "#ffd23f", ""],
-  ["ink", "#6c1f17", ""],
-  ["good", "#526e57", ""],
-  ["link", "#144356", ""],
+  ["foe", "#721449", "death-skull"],
+  ["hero", "#535f2c", "hood"],
+  ["turn", "#ffd23f", "pointing"],
+  ["ink", "#6c1f17", "quill-ink"],
+  ["good", "#526e57", "check-mark"],
+  ["link", "#144356", "open-book"],
+  ["bar", "#2c3536", "cog"],
 ];
 seedTable("palette", () => PALETTE.map(([key, color, icon]) => ({ key, label: game.i18n?.localize(`SOTS-EXTRAS.Rules.Palette.${key}`) ?? key, color, icon })));
 
 seedTable("factions", allegianceChoices);
 
 /**
- * A colour from the palette by its key, or empty while it has none.
- * @param {string} key
+ * The palette whole: the GM's rows, and the start for one they lack or a
+ * colour or an icon they left blank, so every meaning always has both.
+ * @returns {Record<string, any>[]}
  */
-export const paletteColor = (key) => String(getTable("palette").find((r) => r.key === key)?.color ?? "");
+export function paletteRows() {
+  const own = getTable("palette");
+  const first = seedOf("palette");
+  const whole = own.map((r) => {
+    const start = first.find((x) => x.key === r.key);
+    return { ...r, color: r.color || start?.color, icon: r.icon || start?.icon };
+  });
+  return [...whole, ...first.filter((r) => !own.some((x) => x.key === r.key))];
+}
+
+const paletteRow = (/** @type {string} */ key) => paletteRows().find((r) => r.key === key);
 
 /**
- * An icon from the palette by its key, or empty while it has none.
+ * A colour from the palette by its key, or empty for a key no row has.
  * @param {string} key
  */
-export const paletteIcon = (key) => String(getTable("palette").find((r) => r.key === key)?.icon ?? "");
+export const paletteColor = (key) => String(paletteRow(key)?.color ?? "");
+
+/**
+ * An icon from the palette by its key, or empty for a key no row has.
+ * @param {string} key
+ */
+export const paletteIcon = (key) => String(paletteRow(key)?.icon ?? "");
 
 /** @returns {Record<string, any>} the setting as stored */
 export const storedRules = () => /** @type {any} */ (game.settings)?.get(MODULE_ID, RULES_SETTING) ?? {};

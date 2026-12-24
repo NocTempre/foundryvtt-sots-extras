@@ -229,7 +229,7 @@
 .sots-extras.sots-style .sots-style-switch button[aria-pressed="true"],
 .sots-extras.sots-style .sots-style-foot button.is-main {
   background: var(--sots-extras-ink);
-  color: var(--sots-extras-cream);
+  color: var(--sots-extras-on-fill);
 }
 
 .sots-extras.sots-style .sots-style-size {
@@ -403,7 +403,7 @@
 
 .sots-extras .sots-style-button.is-main {
   background: var(--sots-extras-ink);
-  color: var(--sots-extras-cream);
+  color: var(--sots-extras-on-fill);
 }
 
 /* a box to type in, with the keyboard on it */

@@ -46,10 +46,7 @@
 }
 
 .sots-extras .sots-party-group .sots-extras-icon {
-  width: 1.125rem;
-  height: 1.125rem;
   margin-right: var(--sots-extras-space-6);
-  vertical-align: -0.1875rem;
 }
 
 .sots-extras .sots-party-empty {
@@ -179,7 +176,7 @@
 }
 
 .sots-extras .sots-party-page .sots-party-group th {
-  color: color-mix(in srgb, var(--sots-extras-dot) 80%, black);
+  color: var(--sots-extras-text);
   font-weight: 700;
   text-transform: uppercase;
 }

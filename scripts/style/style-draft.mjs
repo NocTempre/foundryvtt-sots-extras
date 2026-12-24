@@ -5,7 +5,7 @@
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { setSheetArt, sheetArt } from "../sheet/art.mjs";
-import { getTable, seedOf } from "../rules/table-store.mjs";
+import { getTable, paletteRows, seedOf } from "../rules/table-store.mjs";
 import { setRules } from "../rules/rules.mjs";
 import { setStyle, styleOf } from "./style.mjs";
 import { START } from "./style-math.mjs";
@@ -33,12 +33,12 @@ const paletteKey = (/** @type {Row} */ row) => String(row.key);
 /** What everything starts as; the pictures start with none. */
 export const startingDraft = () => ({ ...START, ...marksOf(seedOf("palette"), paletteKey), ...marksOf(seedOf("abilityGroups"), groupKey) });
 
-/** Everything as the world has it now. A row the palette lacks is as it starts. */
+/** Everything as the world has it now. */
 export function worldDraft() {
   const { logo = "", paper = "" } = sheetArt();
   return /** @type {Draft} */ ({
     ...styleOf(),
-    ...marksOf([...seedOf("palette"), ...getTable("palette")], paletteKey),
+    ...marksOf(paletteRows(), paletteKey),
     ...marksOf(getTable("abilityGroups"), groupKey),
     "art-logo": logo,
     "art-paper": paper,
@@ -60,8 +60,7 @@ const marked = (rows, keyOf, draft) => rows.map((r) => ({ ...r, color: draft[key
 /** Puts a draft in the world: each home is written only where the draft changes it. */
 export async function saveDraft(/** @type {Draft} */ draft) {
   const changed = new Set(changedKeys(draft, worldDraft()));
-  const had = getTable("palette");
-  const palette = [...had, ...seedOf("palette").filter((r) => !had.some((x) => x.key === r.key))];
+  const palette = paletteRows();
   const groups = getTable("abilityGroups");
   const touches = (/** @type {Row[]} */ rows, /** @type {typeof groupKey} */ keyOf) => rows.some((r) => changed.has(keyOf(r)) || changed.has(`icon-${keyOf(r)}`));
   /** @type {Record<string, unknown[]>} */

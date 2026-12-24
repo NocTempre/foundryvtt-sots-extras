@@ -4,7 +4,8 @@
  * whose it is) in the title bar, so nothing is said twice. How the frame looks
  * is styles/frame.css, with the values the Style window keeps.
  */
-import { itemColor } from "./sheet/ability-groups.mjs";
+import { itemColor, itemIcon } from "./sheet/ability-groups.mjs";
+import { iconUrl } from "./sheet/icons.mjs";
 import { ownFrame } from "./style/style.mjs";
 import { isSized, sizeForFont, TALLEST, WIDTHS } from "./window-size.mjs";
 
@@ -55,8 +56,9 @@ function holdHeight(/** @type {any} */ app, /** @type {HTMLElement} */ element) 
   }, { once: true });
 }
 
-/** Gives a window a colour of its own. */
-function colour(/** @type {HTMLElement} */ element, /** @type {string} */ color) {
+/** Gives a window a colour of its own, and the icon that goes with it. */
+function colour(/** @type {HTMLElement} */ element, /** @type {string} */ color, icon = "") {
+  if (icon) element.style.setProperty("--sots-extras-icon-own", iconUrl(icon));
   for (const [name, value] of Object.entries(ownFrame(color))) element.style.setProperty(name, value);
 }
 
@@ -79,7 +81,7 @@ export function registerFrame() {
     const element = /** @type {HTMLElement} */ (app.element);
     holdHeight(app, element);
     if (app instanceof foundry.applications.api.DialogV2) raiseHead(element);
-    if (element.matches(".sots-ability-sheet")) colour(element, itemColor(app.document));
+    if (element.matches(".sots-ability-sheet")) colour(element, itemColor(app.document), itemIcon(app.document));
     for (const action of EDITS) element.querySelector(`:scope > .window-header [data-action=${action}]`)?.setAttribute("aria-pressed", String(Boolean(app.editing)));
   });
 }

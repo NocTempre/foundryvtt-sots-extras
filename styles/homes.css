@@ -192,7 +192,7 @@
   padding: 0 var(--sots-extras-space-8);
   background: var(--sots-extras-ink);
   border: 0;
-  color: var(--sots-extras-cream);
+  color: var(--sots-extras-on-fill);
   font-size: var(--sots-extras-text-14);
 }
 

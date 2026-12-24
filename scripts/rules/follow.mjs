@@ -43,7 +43,7 @@ function decide(/** @type {any} */ message, /** @type {Follows} */ what) {
  * @param {any} item the ability tested
  * @param {number} difficulty
  * @param {Follows} what
- * @param {Pick<import("../sheet/rolls.mjs").TestOptions, "disease"|"resist"|"noticed"|"on"|"typed">} [options] what else the test dialog is told; noticed: the Difficulty has the hero's Alertness in it already
+ * @param {Pick<import("../sheet/rolls.mjs").TestOptions, "disease"|"resist"|"noticed"|"on"|"typed"|"words">} [options] what else the test dialog is told; noticed: the Difficulty has the hero's Alertness in it already
  */
 export async function followTest(item, difficulty, what, options = {}) {
   // a second click while the first is rolled: that one's result is the one waited for

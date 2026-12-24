@@ -65,6 +65,8 @@ export class PartySheet extends WithPen(KeepsTyping(RedrawsParts(HandlebarsAppli
     },
   });
 
+  static FRAMED = false;
+
   static PARTS = {
     top: { template: `modules/${MODULE_ID}/templates/party-top.hbs` },
     sheet: { template: `modules/${MODULE_ID}/templates/party-sheet.hbs`, scrollable: [""] },

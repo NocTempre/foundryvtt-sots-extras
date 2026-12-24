@@ -3,7 +3,7 @@
  * empty element marked `data-application-part` where each of its other parts
  * goes. Foundry draws every part on a render; the ones that came out as they
  * already stand are left alone in the page, with their focus, their scroll
- * and whatever is half typed in them. Parts with no frame, one to a tab, stand side by side.
+ * and whatever is half typed in them. A window whose parts stand side by side, one to a tab, says so in `FRAMED`.
  */
 import { MODULE_ID } from "./pack.mjs";
 
@@ -49,6 +49,9 @@ export function showPages(/** @type {any} */ { element, tabGroups }) {
  */
 export const RedrawsParts = (Base) =>
   class extends Base {
+    /** Whether the first part holds the places of the others, none of them at times; else the parts stand side by side. */
+    static FRAMED = true;
+
     /** @type {WeakMap<HTMLElement, Drawn>} what each part in the page was drawn as, before anything else touched it */
     #drawn = new WeakMap();
 
@@ -75,8 +78,7 @@ export const RedrawsParts = (Base) =>
       const find = (/** @type {HTMLElement} */ root, /** @type {string} */ id) => /** @type {HTMLElement | null} */ (root.querySelector(`[data-application-part="${id}"]`));
       /** @type {Record<string, HTMLElement>} */
       const next = {};
-      // a first part with no places in it is no frame: the parts stand side by side
-      const framed = !result[first] || Boolean(result[first].querySelector("[data-application-part]"));
+      const framed = /** @type {any} */ (this.constructor).FRAMED;
       for (const [id, fresh] of Object.entries(result)) {
         const now = { inner: `${fresh.localName} ${this.isEditable} ${fresh.innerHTML}`, attributes: [...fresh.attributes].map((a) => /** @type {[string, string]} */ ([a.name, a.value])) };
         const live = find(content, id);

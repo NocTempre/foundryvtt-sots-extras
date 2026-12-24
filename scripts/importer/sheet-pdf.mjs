@@ -199,7 +199,8 @@ export async function fill(doc, layout, values, more = []) {
   for (const { key, text } of more) said.set(`more.${key}`, text);
   for (const field of await widgets(doc)) {
     const key = field.name.slice(PREFIX.length);
-    const { row = "", n = "" } = /^(?<row>.+)\.(?<n>\d+)$/u.exec(key)?.groups ?? {};
+    const at = key.lastIndexOf(".");
+    const [row, n] = [key.slice(0, Math.max(0, at)), key.slice(at + 1)];
     const store = (/** @type {unknown} */ value) => doc.annotationStorage.setValue(field.id, { value });
     if (key.startsWith("kept.")) continue;
     if (Object.hasOwn(layout.fields, row) && layout.fields[row].dots) store(Number(n) <= Number(said.get(row) ?? 0));

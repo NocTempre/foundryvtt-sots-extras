@@ -4,8 +4,7 @@
 places and neutral keys, never what the page says. The file in this repo is the copy that counts: edit it here.
 
 **Everything is found by its place. Write no pattern, no heading's wording and no phrase of a book in a register or in
-`scripts/importer/`.** `npm run lint:register` holds every row and op to the shape below.
-Still to move to the rows below: chapters' hooks.
+`scripts/importer/`.** `npm run lint:register` holds every row and op to the shape below. A convention test refuses the rest.
 
 A place holds because the importer takes one edition only: `book.pages`, `book.probe` and `pdfjs` are checked first.
 
@@ -39,8 +38,7 @@ it reads the paragraph at the row's spot.
 | `dots` | how many dots are filled, by the ink |
 | `mark` | the number nearest a drawn mark |
 
-An op that finds nothing leaves its field blank and the import says so. It never writes a default. A number is always
-read off the page, never written in the register; only a special's `does` may say 1 where the book says "one a use".
+An op that finds nothing leaves its field blank, with no default, and the import says so. A number is always read off the page, never written in the register; only a special's `does` may say 1 where the book says "one a use".
 
 ## Rows
 
@@ -54,6 +52,7 @@ Whatever a book has many of is a list, `rows`, such as `{"key": "clue12", "page"
 
 | Entry | Its rows | Fields |
 | --- | --- | --- |
+| `chapter` | places, each a journal page | `under`: the place whose group it is listed in; `of`: it opens that place's plot hooks; `pins`: its number and spot on the chapter's `map`. A chapter's `people` are rows too, each with a `name` |
 | `abilities`, `professions`, `allegiances` | a chapter's sections (`flow`), or a list's items | `ability` or `group`: the sheet's own key for it; an item's `name` and `text`, and `more` under it |
 | `equipment` | gear, Spheres, poisons, sicknesses | `labels`: spots of its labelled lines, which are not text; `fields`: an op for each field of the category, or a list of them set with commas; `weapon`: `modifier`, `tags`; `ranks`: what it does to ranks and points, each a `kind` (scripts/rules/ranks-math.mjs) with `from` and `to` picks of the sheet's keys and `n` a number, `low` for low Repute |
 | `weapons` | a table's rows | `fields`, `tags`, `ranges` (a pick a band), `thrown` (a pick of the farthest) |

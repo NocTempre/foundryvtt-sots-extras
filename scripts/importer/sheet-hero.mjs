@@ -37,9 +37,26 @@ const itemsOf = (/** @type {string} */ box) => (oneLine(box).match(/(?:\([^)]*\)
 const oneLine = (/** @type {string} */ s) => s.replace(/\s*\n\s*/gu, " ").trim();
 /** A line that ends in its number, as this module writes it. */
 const counted = (/** @type {string} */ line) => {
-  const { name = line, rating = "0" } = /^(?<name>.*?)\s+(?<rating>\d+)$/u.exec(line)?.groups ?? {};
-  return { name, rating: Number(rating) };
+  const at = line.lastIndexOf(" ");
+  const said = line.slice(at + 1);
+  return at > 0 && /^\d+$/u.test(said) ? { name: line.slice(0, at).trim(), rating: Number(said) } : { name: line, rating: 0 };
 };
+/** @type {Map<string, "for"|"against">} whose side a line's first word, before the colon, puts it on */
+const SIDES = new Map([["ally", "for"], ["enemy", "against"], ["favor", "for"], ["grudge", "against"]]);
+/** A counted line that starts with its side, as the sheet has them; for the hero where it says none. */
+const sided = (/** @type {string} */ line) => {
+  const { name, rating } = counted(line);
+  const at = name.indexOf(":");
+  const side = SIDES.get(name.slice(0, Math.max(0, at)).trim().toLowerCase());
+  return { name: side ? name.slice(at + 1).trim() : name, side: side ?? "for", rating };
+};
+/** What stands off some sheets, by the key it has on the others. */
+const MOVED = new Map([["more.ap", "ap"], ["more.ancestry", "ancestry"]]);
+const NAMED = "allegiance";
+/** The Allegiances on the sheet's own lines, each with the number its circles say. */
+const namedIn = (/** @type {Record<string, Value>} */ read) => Object.entries(read)
+  .filter(([place, value]) => place.startsWith(NAMED) && Number(place.slice(NAMED.length)) && value !== null)
+  .map(([place, value]) => sided(`${oneLine(String(value))} ${Number(read[`${place}Rating`] ?? 0)}`));
 
 /**
  * A hero's values by a layout's places.
@@ -96,7 +113,7 @@ export function toSheet(hero, layout, now = false) {
  * @returns {{hero: SheetHero, now: boolean, left: string[]}} now: the sheet shows points spent; left: places with a value the hero has no home for
  */
 export function fromSheet(values) {
-  const read = Object.fromEntries(Object.entries(values).map(([k, v]) => [k.replace(/^more\.(?=ap$|ancestry$)/u, ""), v]));
+  const read = Object.fromEntries(Object.entries(values).map(([k, v]) => [MOVED.get(k) ?? k, v]));
   const now = read["kept.points"] === "now";
   const text = (/** @type {string} */ key) => String(read[key] ?? "");
   /** @type {SheetHero} */
@@ -121,13 +138,8 @@ export function fromSheet(values) {
     const rating = Number.parseInt(text(`kept.${key}`), 10);
     hero.ranks[key] = { rating: now && Number.isFinite(rating) ? rating : read[key], pool: read[key] };
   }
-  const sided = (/** @type {string} */ line, /** @type {RegExp} */ bad) => {
-    const { name, rating } = counted(line);
-    return { name: name.replace(/^(?:ally|enemy|favor|grudge)\s*:\s*/iu, ""), side: bad.test(name) ? /** @type {const} */ ("against") : /** @type {const} */ ("for"), rating };
-  };
-  for (const [place, value] of Object.entries(read)) if (/^allegiance\d+$/u.test(place) && value !== null) hero.allegiances.push(sided(`${oneLine(String(value))} ${Number(read[`${place}Rating`] ?? 0)}`, /^enemy\s*:/iu));
-  hero.allegiances.push(...linesOf(read["more.allegiances"]).map((l) => sided(l, /^enemy:/iu)));
-  hero.owed = linesOf(read["more.owed"]).map((l) => sided(l, /^grudge:/iu));
+  hero.allegiances = [...namedIn(read), ...linesOf(read["more.allegiances"]).map(sided)];
+  hero.owed = linesOf(read["more.owed"]).map(sided);
   hero.others = linesOf(read["more.others"]).map(counted);
   return { hero, now, left: text("ancestryRating") && text("ancestryRating") !== "0" ? ["ancestryRating"] : [] };
 }

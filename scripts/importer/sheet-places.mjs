@@ -214,7 +214,7 @@ export function readFields(layout, fields) {
     else out.values[key] = typed(said.get(key));
   }
   // the page after the sheet, and what is kept out of sight
-  for (const [key, value] of said) if (/^(?:more|kept)\./u.test(key)) out.values[key] = typed(value);
+  for (const [key, value] of said) if (key.startsWith("more.") || key.startsWith("kept.")) out.values[key] = typed(value);
   return out;
 }
 

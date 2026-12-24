@@ -88,6 +88,8 @@ core, stay hidden until you show them, or choose for one clue in the manager.
 1. Open the **Stage Manager** scene controls. You see **Clues**.
 2. Press **Leads anyone finds go to the players by themselves: click to keep them back**.
 
+To say where a clue belongs, drag a journal page onto **The place it is about** on its sheet; only you see that link.
+
 ## Look for clues as a player
 
 A player's hero looks with an Investigative ability or an Allegiance. What it
@@ -118,8 +120,6 @@ holds longer notes the whole table shares.
 3. Press **Thread between “Example question” and “Example quiet porter”**. Type `Example hunch` under **What ties them**.
 
    ![](shots/clue-board.png)
-
-*Dashed threads are links the GM draws for you; the rest are the players' own.*
 
 ## Take a thread or a card away
 

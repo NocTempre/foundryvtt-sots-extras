@@ -220,7 +220,7 @@ export async function spendInvestigative(item, options = {}) {
   if (got.curse) await castCurse(item);
   else if (got.glyph) await drawGlyph(item);
   else if (got.spell) await castSpell(item);
-  else if (got.ward) await weaveWard(item.parent);
+  else if (got.ward) await weaveWard(item.parent, int(got.spend));
   else if (got.heal) await healWith(item, way.key);
   else await paySpend(facts, got, way);
 }

@@ -21,7 +21,7 @@ import { OVER, putOn } from "./effects.mjs";
 import { heroesHere } from "../party.mjs";
 import { peopleIn } from "../adventure/who.mjs";
 import { followTest, onFollowed } from "./follow.mjs";
-import { removal } from "../sheet/writes.mjs";
+import { inTurn, removal } from "../sheet/writes.mjs";
 import { change as noteChange, sync, tell } from "./undo.mjs";
 import { rulesValues } from "./rules.mjs";
 import { getTable } from "./table-store.mjs";
@@ -62,12 +62,8 @@ const wovers = () => {
 export const wardsOf = (actor) =>
   [...wovers()].flatMap((by) => Object.entries(kept(by)).flatMap(([id, w]) => (w && int(w.left) > 0 && w.who?.includes(String(actor?.uuid)) ? [{ id, ...w }] : [])));
 
-/**
- * The ward a target may draw on now, or null.
- * @param {any} actor
- * @returns {(Ward & {id: string})|null}
- */
-export const wardOver = (actor) => (int(rulesValues().wardDivisor) > 1 ? (wardsOf(actor)[0] ?? null) : null);
+/** The wards a target may draw on now. */
+export const wardsOver = (/** @type {any} */ actor) => (int(rulesValues().wardDivisor) > 1 ? wardsOf(actor) : []);
 
 /** Whether a hero has the Flashback Talent: by rank, or for a scene. */
 export const hasFlashback = (/** @type {any} */ actor) => {
@@ -147,8 +143,9 @@ function near(actor) {
 /**
  * Asks how many points a hero weaves a ward with, and over whom.
  * @param {any} actor the hero
+ * @param {number} [points] how many the window opens on, as far as the hero has them
  */
-export async function weaveWard(actor) {
+export async function weaveWard(actor, points = 0) {
   const lore = loreOf(actor);
   if (!lore) return;
   if (!game.user?.isGM && !gmHere()) {
@@ -157,15 +154,16 @@ export async function weaveWard(actor) {
   }
   const offered = weaves().filter((w) => w.points <= int(lore.system.pool));
   if (!offered.length) return;
+  const open = offered.findLast((w) => w.points <= points);
   const names = bandNames();
   const people = near(actor).map((p) => ({ ...p, note: p.at ? names[p.at - 1] ?? "" : "", data: `data-at="${p.at}" data-ours="${p.ours ? 1 : ""}"` }));
   const says = (/** @type {Weave} */ w) => t(w.most === 1 ? "One" : "All", { points: w.points, uses: w.uses, range: names[w.band - 1] ?? "" });
   const answers = /** @type {any} */ (await ask(
     t("Title", { name: nameNow(actor) }),
-    `${boardHead({ name: t("Title", { name: nameNow(actor) }), category: lore.system.categoryId })}<div class="form-group"><label>${esc(t("Points", { name: lore.name }))}</label><select name="points">${offered.map((w) => `<option value="${w.points}" data-band="${w.band}" data-most="${w.most}">${esc(says(w))}</option>`).join("")}</select></div>${whoField(t("Who"), people)}`,
+    `${boardHead({ name: t("Title", { name: nameNow(actor) }), category: lore.system.categoryId })}<div class="form-group"><label>${esc(t("Points", { name: lore.name }))}</label><select name="points">${offered.map((w) => `<option value="${w.points}" data-band="${w.band}" data-most="${w.most}">${esc(says(w))}</option>`).join("")}</select></div>${people.some((p) => p.at) ? "" : `<p class="hint">${esc(t("NoRanges"))}</p>`}${whoField(t("Who"), people)}`,
     t("Weave"),
     {},
-    { cls: "sots-ward-dialog", many: ["who"], follow: reach },
+    { cls: "sots-ward-dialog", many: ["who"], follow: reach, typed: open ? { points: String(open.points) } : {} },
   ));
   const got = answers && { points: int(answers.points), who: answers.who };
   if (!got?.who.length || int(lore.system.pool) < got.points) return;
@@ -239,10 +237,18 @@ async function write(data) {
  * Draws on a ward once, or gives a use back; on the GM's client.
  * @param {string} id
  * @param {number} by how many uses it gains, -1 for one drawn
+ * @returns {Promise<boolean>} whether it had one to give
  */
 export async function drawOn(id, by) {
-  const ward = [...wovers()].map((a) => kept(a)[id]).find(Boolean);
-  if (ward) await write({ kind: "left", id, n: int(ward.left) + by });
+  const holder = [...wovers()].find((a) => kept(a)[id]);
+  if (!holder) return false;
+  // two hits at once draw one after the other
+  return inTurn(holder, async () => {
+    const left = int(kept(holder)[id]?.left) + by;
+    if (left < 0) return false;
+    await write({ kind: "left", id, n: left });
+    return true;
+  });
 }
 
 /** The scene is over, and every ward with it; on the GM's client. */

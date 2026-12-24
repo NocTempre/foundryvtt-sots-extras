@@ -1050,6 +1050,8 @@
       "Over": "Ward by {name}, uses left: {n}",
       "Left": "Ward by {name}: uses left",
       "Use": "With the ward: {n} to {track}",
+      "UseOf": "With {name}'s ward: {n} to {track}",
+      "NoRanges": "No ranges are set here. Choose only those within the range the points give.",
       "Drawn": "ward",
       "Half": "half for this round",
       "Guarded": "half while Mooks guard the villain",

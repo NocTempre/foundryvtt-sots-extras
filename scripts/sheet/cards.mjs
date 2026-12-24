@@ -30,7 +30,7 @@ import { change, mayUndo, spendPoints } from "../rules/undo.mjs";
 import { giveBack, useUp } from "../rules/uses.mjs";
 import { afterHit, beforeHit, raged, takeBack, undoHit } from "../rules/powers.mjs";
 import { steppedRules } from "../rules/power-math.mjs";
-import { drawOn, flashbackButton, wardOver, warded } from "../rules/wards.mjs";
+import { drawOn, flashbackButton, warded, wardsOver } from "../rules/wards.mjs";
 import { FOE_SEEN, seesFoe } from "../rules/sees.mjs";
 import { breakFree, freeButtons, putManeuver, putsSays, wasHurt } from "./maneuver-effects.mjs";
 import { effectsOn, nowOf, swap } from "../rules/effects.mjs";
@@ -377,7 +377,7 @@ function spotFor(/** @type {any} */ message, /** @type {string} */ uuid, /** @ty
 /** What a target draws on against a hit; "" for a ward that ran out since the card was drawn. */
 function drawsOn(/** @type {any} */ actor, /** @type {string} */ ward) {
   if (ward && charmOver(actor)?.id === ward) return "charm";
-  return ward && wardOver(actor)?.id === ward ? "ward" : "";
+  return ward && wardsOver(actor).some((w) => w.id === ward) ? "ward" : "";
 }
 
 /** Takes what the route drains first out of a target's pools. */
@@ -407,7 +407,8 @@ async function write(message, uuid, track, ward = "") {
   const total = cardTotal(message, card, at);
   const { n: taken, soak } = takenBy(spot, total, by);
   const back = turnedBack(card, actor, track, soak, total);
-  if (by === "ward") await drawOn(ward, -1);
+  // its last use may have gone to another hit just now
+  if (by === "ward" && !(await drawOn(ward, -1))) return;
   if (by === "charm") await useUp(actor.items.get(ward));
   // the pools the route drains first, then the track takes the rest
   const { steps, rest } = drainSteps(taken, card.route?.drain ?? [], poolsOf(actor));
@@ -985,9 +986,9 @@ function sumHtml(/** @type {Spot} */ { card, actor, track }, /** @type {ReturnTy
 function wardsHtml(/** @type {Spot} */ spot, /** @type {number} */ total, /** @type {boolean} */ may) {
   const { card, at, actor, track } = spot;
   const button = (/** @type {string} */ id, /** @type {string} */ label) => ` <button type="button" data-sots-apply="${esc(track)}" data-ward="${esc(id)}" data-uuid="${esc(card.targets[at].uuid)}" ${may && gmHere() ? "" : "disabled"}>${esc(label)}</button>`;
-  const [ward, charm] = [wardOver(actor), charmOver(actor)];
+  const [wards, charm] = [wardsOver(actor), charmOver(actor)];
   const flashback = isFoe(actor) ? "" : flashbackButton();
-  return `${ward ? button(ward.id, wardSays("Use", { n: takenBy(spot, total, "ward").n, track: t(track) })) : flashback}${charm ? button(charm.id, wardSays("Charm", { item: charm.name, n: takenBy(spot, total, "charm").n, track: t(track) })) : ""}`;
+  return `${wards.map((w) => button(w.id, wardSays(wards.length > 1 ? "UseOf" : "Use", { name: w.by, n: takenBy(spot, total, "ward").n, track: t(track) }))).join("") || flashback}${charm ? button(charm.id, wardSays("Charm", { item: charm.name, n: takenBy(spot, total, "charm").n, track: t(track) })) : ""}`;
 }
 
 /**

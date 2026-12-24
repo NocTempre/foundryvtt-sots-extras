@@ -25,3 +25,9 @@ void test("the row for the points counts, a die more for each past its last, and
   assert.equal(hurtFor([], undefined, 3, 0), null);
   assert.equal(hurtFor(rows, 2, 0, 0), null);
 });
+
+void test("past the last row, the target and every range grow by a die a point", () => {
+  const rows = [{ spend: 4, single: "+4 dice +9", point: "3 dice +9", close: "2 dice +9", medium: "1 die +9", long: "9" }, { spend: 5, single: "+5 dice +9", point: "4 dice +9", close: "3 dice +9", medium: "2 dice +9", long: "1 die +9" }];
+  const dice = (/** @type {number} */ points) => [0, 1, 2, 3, 4].map((band) => hurtFor(rows, 9, points, band)?.dice);
+  assert.deepEqual([4, 5, 6, 7].map(dice), [[4, 3, 2, 1, 0], [5, 4, 3, 2, 1], [6, 5, 4, 3, 2], [7, 6, 5, 4, 3]]);
+});

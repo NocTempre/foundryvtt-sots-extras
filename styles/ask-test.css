@@ -13,6 +13,7 @@
 }
 
 .sots-extras.sots-reference .sots-reference-ask {
+  display: inline;
   width: auto;
   min-height: 0;
   padding: 0 var(--sots-extras-space-6);
@@ -34,6 +35,10 @@
   width: auto;
   min-height: 0;
   padding: 0 var(--sots-extras-space-8);
+  border: var(--sots-extras-size-line) solid var(--sots-extras-ink);
+  border-radius: var(--sots-extras-corner-2);
+  background: none;
+  color: var(--sots-extras-ink);
   line-height: 1.5;
 }
 
@@ -63,6 +68,8 @@
 }
 
 .sots-extras.sots-ask-card ul {
+  display: grid;
+  gap: var(--sots-extras-space-6);
   margin: 0;
   padding: 0;
   list-style: none;

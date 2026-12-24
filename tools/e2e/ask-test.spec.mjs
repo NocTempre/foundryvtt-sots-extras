@@ -12,7 +12,7 @@ import { asParty, clearMade } from "./made.mjs";
 
 const SHOTS = "aia-tmp/shots/ask-test";
 const NAMES = ["sots-extras asked Ada", "sots-extras asked Bo", "sots-extras asked Cy"];
-const ROWS = [{ n: 2, name: "Breezy" }, { n: 4, name: "Fair" }, { n: 7, name: "Grim" }];
+const ROWS = [{ n: 2, name: "Breezy" }, { n: 4, name: "Fair", example: "A made-up wall in the rain" }, { n: 7, name: "Grim" }];
 
 test("a reference's row asks some or all of the heroes for a test", async ({ gm, player }) => {
   test.setTimeout(240_000);
@@ -22,7 +22,7 @@ test("a reference's row asks some or all of the heroes for a test", async ({ gm,
   const setRules = (/** @type {unknown} */ to) => gm.evaluate((v) => /** @type {any} */ (game).settings.set("sots-extras", "rules", v), to);
   const table = () => gm.evaluate(() => {
     const doc = /** @type {any} */ (game).tables.find((/** @type {any} */ x) => x.getFlag("sots-extras", "table") === "difficulty");
-    return doc && { id: doc.id, formula: doc.formula, results: doc.results.contents.toSorted((/** @type {any} */ a, /** @type {any} */ b) => a.range[0] - b.range[0]).map((/** @type {any} */ r) => [r.range[0], r.name, r.getFlag("sots-extras", "row").n]) };
+    return doc && { id: doc.id, formula: doc.formula, results: doc.results.contents.toSorted((/** @type {any} */ a, /** @type {any} */ b) => a.range[0] - b.range[0]).map((/** @type {any} */ r) => [r.range[0], r.name, r.getFlag("sots-extras", "row").n, r.description]) };
   });
   const sheet = (/** @type {Page} */ page) => page.locator("#sots-extras-reference-difficulty");
   const board = gm.locator(".sots-ask-dialog");
@@ -70,8 +70,9 @@ test("a reference's row asks some or all of the heroes for a test", async ({ gm,
       await sheet(gm).locator("[data-action=addRow]").click();
       await cell(r + 1, "n").fill(String(row.n));
       await cell(r + 1, "name").fill(row.name);
+      if (row.example) await cell(r + 1, "example").fill(row.example);
       await cell(r + 1, "name").press("Tab");
-      await expect.poll(async () => /** @type {any} */ (await table()).results[r + 1]).toEqual([r + 2, row.name, row.n]);
+      await expect.poll(async () => /** @type {any} */ (await table()).results[r + 1]).toEqual([r + 2, row.name, row.n, row.example ?? ""]);
     }
     await sheet(gm).screenshot({ path: `${SHOTS}/edit.png` });
     // the row typed first is dragged to the end, one at a time
@@ -84,7 +85,7 @@ test("a reference's row asks some or all of the heroes for a test", async ({ gm,
     await sheet(gm).locator("[data-action=removeRow][data-row='3']").click();
     await expect(sheet(gm).locator("tbody tr")).toHaveCount(3);
     await sheet(gm).locator("[data-action=editTable]").click();
-    await expect(sheet(gm).locator("tbody tr")).toHaveText([/2\s*Breezy/u, /4\s*Fair/u, /7\s*Grim/u]);
+    await expect(sheet(gm).locator("tbody tr")).toHaveText([/2\s*Breezy/u, /4\s*Fair\s*A made-up wall in the rain/u, /7\s*Grim/u]);
     await sheet(gm).screenshot({ path: `${SHOTS}/reference.png` });
 
     // a player reads it, with nothing to press
@@ -96,7 +97,13 @@ test("a reference's row asks some or all of the heroes for a test", async ({ gm,
     await player.evaluate((t) => /** @type {any} */ (game).tables.get(t).sheet.close(), id);
 
     // a row opens the board at its Difficulty: whoever has a rank is picked, and one is left out by hand
-    await gm.evaluate(() => /** @type {any} */ (globalThis).ui.sidebar.changeTab("chat", "primary"));
+    for (const page of [gm, player]) {
+      await page.evaluate(() => {
+        const { sidebar } = /** @type {any} */ (globalThis).ui;
+        sidebar.changeTab("chat", "primary");
+        sidebar.expand();
+      });
+    }
     await sheet(gm).locator("tbody tr").nth(2).click();
     await expect(board.locator("[name=difficulty]")).toHaveValue("7");
     await expect(board.locator("[name=ability]")).toHaveValue("athletics");

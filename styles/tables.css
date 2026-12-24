@@ -52,10 +52,22 @@
 }
 
 .sots-extras.sots-frame .sots-rules-book button,
+.sots-extras.sots-frame .sots-rules-sheets button,
 .sots-extras.sots-frame .sots-table-add,
 .sots-extras.sots-frame .sots-table-remove {
   width: auto;
   flex: none;
+  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+  background: none;
+  color: var(--sots-extras-ink);
+}
+
+.sots-extras.sots-frame .sots-rules-book button:hover,
+.sots-extras.sots-frame .sots-rules-sheets button:hover,
+.sots-extras.sots-frame .sots-table-add:hover,
+.sots-extras.sots-frame .sots-table-remove:hover {
+  background: var(--sots-extras-ink);
+  color: var(--sots-extras-cream);
 }
 
 /* a table's own sheet scrolls sideways and down inside its window; a grip moves a row */
@@ -83,6 +95,16 @@
   color: var(--sots-extras-text);
 }
 
+/* a number's column is as narrow as its head; the words share the rest */
+.sots-extras.sots-table-sheet .sots-table td:has(> input[type="number"]) {
+  width: 1%;
+}
+
+.sots-extras.sots-table-sheet .sots-table td > input[type="text"],
+.sots-extras.sots-table-sheet .sots-table td > textarea {
+  width: 100%;
+}
+
 .sots-extras.sots-rules .sots-rules-sheets ul {
   display: flex;
   flex-wrap: wrap;
@@ -90,8 +112,4 @@
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-.sots-extras.sots-rules .sots-rules-sheets button {
-  width: auto;
 }

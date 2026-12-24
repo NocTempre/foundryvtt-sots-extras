@@ -28,7 +28,7 @@ const OUT = 3;
 /** More columns than this want a wide panel. */
 const COLUMNS = 4;
 /** How wide a panel opens: to read, with bands or prose in it, and to edit. */
-const WIDTH = { plain: 400, wide: 640, edit: 820 };
+const WIDTH = { plain: 440, wide: 640, edit: 820 };
 
 /** The window a quick reference stands in. */
 export const panelId = (/** @type {string} */ id) => `sots-extras-reference-${id}`;
@@ -164,7 +164,7 @@ export class TableSheet extends KeepsTyping(HandlebarsApplicationMixin(DocumentS
 
   /** How wide it stands, for what it shows now. */
   #width() {
-    if (this.#editing) return WIDTH.edit;
+    if (this.#editing) return columnsOf(this.spec).length < COLUMNS ? WIDTH.wide : WIDTH.edit;
     return isWide(this.#content()) ? WIDTH.wide : WIDTH.plain;
   }
 

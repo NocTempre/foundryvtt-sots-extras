@@ -1,0 +1,1 @@
+- A bonded animal's effect shows its name on every sheet, not the key behind it.

@@ -72,6 +72,8 @@ test("articles are chosen, checked and written, and what is only to read stands 
     await expect(app.locator(".sots-importer-item.is-low"), "every entry reads in full").toHaveCount(0);
     await expect(app.locator(".sots-importer-read")).toBeInViewport();
     await shot("3-review");
+    // the review opens on the Ancestry: a foe is picked to type over
+    await app.locator("[data-key=foe13] [data-action=select]").click();
     const field = app.locator('[data-reading="system.stats.hitThreshold"]');
     const printed = Number(await field.inputValue());
     const typedOver = printed + 5;

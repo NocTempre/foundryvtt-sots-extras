@@ -108,3 +108,17 @@ test("every button a template names an action for has one", () => {
   const dead = filesIn("templates", ".hbs").flatMap((f) => [...read(f).matchAll(/data-action="(\w+)"/g)].filter((m) => !known.has(m[1])).map((m) => `${f}: ${m[1]}`));
   assert.deepEqual(dead, []);
 });
+
+test("who is in a scene is read from its tokens, never kept in a list on its flag", () => {
+  const LIST = /^(?:cast|foes)$/;
+  const keeps = (/** @type {ts.Node} */ node) => {
+    // a scene's flag written whole is told by the journal and number every one has
+    if (ts.isObjectLiteralExpression(node)) {
+      const keys = node.properties.map((p) => p.name?.getText() ?? "");
+      return keys.includes("journal") && keys.includes("n") && keys.some((k) => LIST.test(k));
+    }
+    if (ts.isPropertyAccessExpression(node)) return LIST.test(node.name.text) && /getFlag\([^)]*"adventure"\)$/.test(bare(node.expression).getText());
+    return (ts.isStringLiteralLike(node) || ts.isTemplateTail(node)) && /(?:adventure|^)\.(?:cast|foes)$/.test(node.text);
+  };
+  assert.deepEqual(breaches(CODE, keeps), []);
+});

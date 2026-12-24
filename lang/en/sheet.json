@@ -208,7 +208,9 @@
       "Lock": {
         "Close": "Lock the sheet's form",
         "Open": "Unlock the sheet's form"
-      }
+      },
+      "ByItem": "By {item}, while worn",
+      "CountsAs": "as {ability}"
     },
     "Roll": {
       "TestTitle": "Test: {name}",
@@ -282,8 +284,7 @@
       "Well": "Points from {item}, each for 1 Morale ({n})",
       "Cure": "{item} (+{n})",
       "Rage": "Go berserk with {item}",
-      "SpendAs": "As {ability}, through {item}",
-      "SpentAs": "{name} spends {n} of {from} as {ability}, through {item}.",
+      "SpentAs": "Spent as",
       "AttackSpend": "General points spent on the attack (the die's lowest)",
       "Next": {
         "nextStealth": "The right time to sneak {n}",
@@ -319,7 +320,12 @@
         "Dice": "Damage dice",
         "Hint": "Any ability may attack when it makes sense and the GM agrees (SotS p. 39).",
         "Flashback": "Preparedness makes its Flashback test first."
-      }
+      },
+      "WayBy": "{ability}, by {item}",
+      "UseTitle": "Use: {name}",
+      "Use": "Use",
+      "UsedAs": "{name} uses {item} as {n} points of {ability}.",
+      "UsedAsOne": "{name} uses {item} as 1 point of {ability}."
     },
     "Forms": {
       "Title": "Form",
@@ -606,9 +612,7 @@
       "Size": "Size",
       "Use": "Use this",
       "AllKinds": "All kinds",
-      "Pick": "Pick from your art",
       "Scene": "Scene: {name}",
-      "Reload": "The backdrop shows after the next reload.",
       "Kind": {
         "cover": "Covers",
         "handout": "Scenes",
@@ -930,7 +934,8 @@
       "Own": "Changed for now; the hero's own is {n}",
       "Now": "{n} for now",
       "End": "End: {what}",
-      "Reward": "Refresh tokens if beaten, times"
+      "Reward": "Refresh tokens if beaten, times",
+      "Worn": "while worn"
     },
     "How": {
       "Words": "{track} Threshold: {than}",
@@ -1099,7 +1104,9 @@
       "Woken": "{by} wakes {name}.",
       "Rounds": "For how many rounds",
       "UntilEnded": "until ended",
-      "HurtTrack": "What it hurts"
+      "HurtTrack": "What it hurts",
+      "SpentOneAs": "{who} spends 1 point of {ability} as {as}, by {item}.",
+      "SpentAs": "{who} spends {n} points of {ability} as {as}, by {item}."
     },
     "Enemy": {
       "Label": "A point of an Enemy",

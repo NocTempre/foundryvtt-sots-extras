@@ -16,6 +16,7 @@ import { kindOf, nowOf, putOn } from "../rules/effects.mjs";
 import { fight, setSurprised } from "../rules/field.mjs";
 import { followTest, onFollowed } from "../rules/follow.mjs";
 import { giveTurn } from "../rules/initiative.mjs";
+import { payerOf } from "../rules/ranks.mjs";
 import { watchNow } from "../rules/round-boost.mjs";
 import { rulesValues } from "../rules/rules.mjs";
 import { isFoe } from "../rules/sides.mjs";
@@ -68,7 +69,7 @@ export function openingView(combat, turns) {
   const roll = (/** @type {any} */ c) => (test && c.isOwner && abilityOf(c.actor, "stealth") ? t("Roll", { n: wanted(combat, o, c.id) }) : "");
   /** What one point of an ability buys here: not to be surprised at all, or an easier roll. */
   const point = (/** @type {any} */ c, /** @type {string} */ key, /** @type {boolean} */ ease) => {
-    const item = c.isOwner ? abilityOf(c.actor, key) : null;
+    const item = c.isOwner ? payerOf(c.actor, key) : null;
     if (!left(item) || (ease && (!eases || !test || o.eased.includes(c.id)))) return null;
     return { do: ease ? "ease" : "see", item: item.id, color: itemColor(item), label: t(ease ? "Ease" : "See", { name: item.name, n: int(rules.surpriseSpend) }) };
   };
@@ -140,7 +141,7 @@ async function take(combat, step, user) {
   const item = c.actor.items.get(String(step.item));
   const had = left(item);
   if (item?.type !== "investigativeAbility" || had < 1) return;
-  await spendInvestigative(item, { board: false });
+  await spendInvestigative(item, { board: false, ...(step.do === "pay" ? {} : { as: o.side === "foes" ? "skulduggery" : "vigilance" }) });
   if (left(item) >= had) return;
   if (step.do === "pay") return save({ first: c.id, paid: c.id });
   if (step.do === "ease") return save({ eased: [...o.eased, c.id] });

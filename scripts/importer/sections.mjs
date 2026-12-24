@@ -5,6 +5,7 @@
  */
 import { chaptersOf, flowOf } from "./adventure.mjs";
 import { joined, stands } from "./register.mjs";
+import { wholeRow } from "../rules/ranks-math.mjs";
 import { escPlain } from "../text.mjs";
 
 /** @typedef {import("./register.mjs").Run} Run */
@@ -25,6 +26,7 @@ import { escPlain } from "../text.mjs";
  * @property {Record<string, Value>} [fields] what it is, by its category's fields, or a list's item's name and text
  * @property {{label?: Op, text: Op}[]} [more] what a list's item goes on to say under it, such as a sample spend
  * @property {{modifier: Op, tags?: Record<string, Op>}} [weapon] an entry that is a weapon too
+ * @property {{kind: import("../rules/ranks-math.mjs").Kind, from?: Op, to?: Op, n?: Op, low?: boolean}[]} [ranks] what it does to ranks and points; low: its Repute is low
  */
 /**
  * @typedef {object} Sections
@@ -87,7 +89,7 @@ export function listItem(row, read) {
  * A row's fields, and the names of those its places do not yield.
  * @param {Row} row
  * @param {(op: Op) => any} read
- * @returns {{fields: Record<string, string|number|boolean>, weapon?: {modifier: number, tags: string[]}, misses: string[]}}
+ * @returns {{fields: Record<string, string|number|boolean>, weapon?: {modifier: number, tags: string[]}, ranks?: import("../rules/ranks-math.mjs").Row[], misses: string[]}}
  */
 export function valuesOf(row, read) {
   /** @type {Record<string, string|number|boolean>} */
@@ -104,10 +106,14 @@ export function valuesOf(row, read) {
     const found = Array.isArray(value) ? value.map((op) => got(field, op)) : got(field, value);
     if (Array.isArray(found) ? !found.includes(null) : found !== null) fields[field] = Array.isArray(found) ? found.join(", ") : found;
   }
-  if (!row.weapon) return { fields, misses };
+  const list = (row.ranks ?? []).map(({ kind, low, ...ops }) => ({ kind, low, ...Object.fromEntries(Object.entries(ops).map(([key, op]) => [key, got("ranks", op)])) }));
+  // a row half read would do something the book does not say
+  const whole = list.filter((r) => !(/** @type {unknown[]} */ (Object.values(r))).includes(null)).map(({ low, ...r }) => wholeRow(low ? { ...r, n: -Number(/** @type {any} */ (r).n) } : r));
+  const ranks = whole.length ? { ranks: whole } : {};
+  if (!row.weapon) return { fields, ...ranks, misses };
   const tags = Object.entries(row.weapon.tags ?? {}).flatMap(([tag, op]) => {
     const n = got(tag, op);
     return n === null ? [] : [n === true ? tag : `${tag} ${n}`];
   });
-  return { fields, weapon: { modifier: Number(got("modifier", row.weapon.modifier) ?? 0), tags }, misses };
+  return { fields, ...ranks, weapon: { modifier: Number(got("modifier", row.weapon.modifier) ?? 0), tags }, misses };
 }

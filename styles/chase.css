@@ -18,7 +18,7 @@
   --sots-extras-side: var(--sots-extras-c-hero);
 
   display: grid;
-  gap: 0.375rem;
+  gap: var(--sots-extras-space-6);
 }
 
 .sots-extras .sots-pursuit-body p {
@@ -27,7 +27,7 @@
 
 .sots-extras .sots-pursuit-title {
   color: var(--sots-extras-ink);
-  font: 400 1.25rem/1.2 var(--sots-extras-display);
+  font: 400 var(--sots-extras-text-20)/1.2 var(--sots-extras-display);
 }
 
 .sots-extras .sots-pursuit-bar > .sots-pursuit-title {
@@ -37,30 +37,30 @@
 .sots-extras .sots-pursuit-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem 0.5rem;
+  gap: var(--sots-extras-space-4) var(--sots-extras-space-8);
   align-items: center;
 }
 
 .sots-extras .sots-pursuit-body label {
   display: inline-flex;
-  gap: 0.3125rem;
+  gap: var(--sots-extras-space-5);
   align-items: center;
 }
 
 .sots-extras .sots-pursuit-body .sots-pursuit-press {
   display: inline-flex;
   flex: none;
-  gap: 0.375rem;
+  gap: var(--sots-extras-space-6);
   align-items: center;
   width: auto;
   min-height: 1.75rem;
   margin: 0;
-  padding: 0.0625rem 0.5625rem;
-  border: 1.2px solid var(--sots-extras-dot, var(--sots-extras-ink));
-  border-radius: 3px;
+  padding: var(--sots-extras-space-1) var(--sots-extras-space-9);
+  border: var(--sots-extras-size-line) solid var(--sots-extras-dot, var(--sots-extras-ink));
+  border-radius: var(--sots-extras-corner-3);
   background: var(--sots-extras-cream);
   color: var(--sots-extras-dot, var(--sots-extras-ink));
-  font: 600 1rem/1.2 var(--sots-extras-serif);
+  font: 600 var(--sots-extras-text-16)/1.2 var(--sots-extras-serif);
 }
 
 .sots-extras .sots-pursuit-body .sots-pursuit-press.is-main,
@@ -89,11 +89,11 @@
 .sots-extras .sots-pursuit-body button.is-link {
   width: auto;
   min-height: 1.5rem;
-  padding: 0 0.25rem;
+  padding: 0 var(--sots-extras-space-4);
   border: 0;
   background: none;
   color: var(--sots-extras-ink);
-  font: 400 1rem/1.2 var(--sots-extras-serif);
+  font: 400 var(--sots-extras-text-16)/1.2 var(--sots-extras-serif);
   text-decoration: underline;
 }
 
@@ -106,11 +106,11 @@
 .sots-extras .sots-pursuit-body select {
   width: auto;
   height: 1.625rem;
-  border: 1px solid var(--sots-extras-ink-soft);
-  border-radius: 2px;
+  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink-soft);
+  border-radius: var(--sots-extras-corner-2);
   background: var(--sots-extras-cream);
   color: var(--sots-extras-text);
-  font: 400 1rem/1 var(--sots-extras-serif);
+  font: 400 var(--sots-extras-text-16)/1 var(--sots-extras-serif);
 }
 
 .sots-extras .sots-pursuit-body input[type="number"]:not(.sots-stack-n) {
@@ -121,7 +121,7 @@
 .sots-extras .sots-pursuit-bar .sots-pick {
   display: flex;
   flex: none;
-  gap: 0.3125rem;
+  gap: var(--sots-extras-space-5);
   align-items: center;
   margin: 0;
 }
@@ -145,17 +145,17 @@
 }
 
 .sots-extras .sots-pursuit-unit + .sots-pursuit-unit {
-  border-top: 1px dashed color-mix(in srgb, var(--sots-extras-ink) 25%, transparent);
+  border-top: var(--sots-extras-size-line-thin) dashed color-mix(in srgb, var(--sots-extras-ink) 25%, transparent);
 }
 
 .sots-extras .sots-pursuit-who {
   position: relative;
   display: grid;
   grid-template: "face name points ends" auto "face ability points ends" auto / 2.125rem 7.5rem minmax(0, 1fr) auto;
-  column-gap: 0.5rem;
+  column-gap: var(--sots-extras-space-8);
   align-items: center;
   min-height: 2.5rem;
-  padding: 0.1875rem 0.625rem;
+  padding: var(--sots-extras-space-3) var(--sots-extras-space-10);
 }
 
 .sots-extras .sots-pursuit-who.is-picked,
@@ -218,11 +218,11 @@
 .sots-extras .sots-pursuit-ability {
   display: flex;
   grid-area: ability;
-  gap: 0.25rem;
+  gap: var(--sots-extras-space-4);
   align-items: center;
   align-self: start;
   color: var(--sots-extras-dot);
-  font-size: 0.9375rem;
+  font-size: var(--sots-extras-text-15);
   line-height: 1.15;
 }
 
@@ -231,8 +231,8 @@
   width: 100%;
   height: 1.375rem;
   min-height: 0;
-  padding: 0 0.125rem 0.125rem;
-  font-size: 0.9375rem;
+  padding: 0 var(--sots-extras-space-2) var(--sots-extras-space-2);
+  font-size: var(--sots-extras-text-15);
 }
 
 .sots-extras .sots-pursuit-body .sots-extras-icon {
@@ -245,20 +245,20 @@
 .sots-extras .sots-pursuit-points {
   display: grid;
   grid-area: points;
-  gap: 0.125rem;
+  gap: var(--sots-extras-space-2);
 }
 
 .sots-extras .sots-pursuit-line {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.125rem 0.5rem;
+  gap: var(--sots-extras-space-2) var(--sots-extras-space-8);
   align-items: center;
 }
 
 .sots-extras .sots-pursuit-ends {
   display: flex;
   grid-area: ends;
-  gap: 0.375rem;
+  gap: var(--sots-extras-space-6);
   align-items: center;
   justify-content: flex-end;
 }
@@ -271,11 +271,11 @@
 
 .sots-extras .sots-pursuit-badge {
   min-width: 1.5rem;
-  padding: 0 0.25rem;
-  border-radius: 0.6875rem;
+  padding: 0 var(--sots-extras-space-4);
+  border-radius: var(--sots-extras-corner-11);
   background: var(--sots-extras-ink);
   color: var(--sots-extras-c-white);
-  font: 700 0.875rem/1.375rem var(--sots-extras-serif);
+  font: 700 var(--sots-extras-text-14)/1.375rem var(--sots-extras-serif);
   text-align: center;
 }
 
@@ -300,7 +300,7 @@
   border-radius: 50%;
   background: var(--sots-extras-cream);
   color: var(--sots-extras-ink);
-  font-size: 0.6875rem;
+  font-size: var(--sots-extras-text-11);
 }
 
 .sots-extras .sots-pursuit-body button.sots-pursuit-link.is-locked {
@@ -320,12 +320,12 @@
 
 .sots-extras .sots-pursuit-head {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--sots-extras-space-8);
   align-items: center;
   justify-content: space-between;
   min-height: 1.875rem;
-  padding: 0 0.625rem;
-  border: 1px solid var(--sots-extras-ink);
+  padding: 0 var(--sots-extras-space-10);
+  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
   background: var(--sots-extras-cream);
 }
 
@@ -345,7 +345,7 @@
 }
 
 .sots-extras .sots-pursuit-head small {
-  font-size: 0.9375rem;
+  font-size: var(--sots-extras-text-15);
 }
 
 .sots-extras .sots-pursuit-head small.is-used {
@@ -360,7 +360,7 @@
 
 .sots-extras .sots-pursuit-side {
   min-height: 2.5rem;
-  border: 1px solid var(--sots-extras-ink);
+  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
   border-top: 0;
   border-bottom-color: color-mix(in srgb, var(--sots-extras-ink) 25%, transparent);
   background: var(--sots-extras-cream);
@@ -373,12 +373,12 @@
 .sots-extras .sots-pursuit-rank {
   display: grid;
   place-items: center;
-  font: 700 1.1875rem/1 var(--sots-extras-serif);
+  font: 700 var(--sots-extras-text-19)/1 var(--sots-extras-serif);
 }
 
 .sots-extras .sots-pursuit-rank.is-head {
   grid-area: 1 / 2;
-  font-size: 0.875rem;
+  font-size: var(--sots-extras-text-14);
   font-weight: 400;
 }
 
@@ -389,7 +389,7 @@
 
 .sots-extras .sots-pursuit-board > p {
   grid-column: 1 / -1;
-  padding: 0.5rem;
+  padding: var(--sots-extras-space-8);
 }
 
 /* down over whoever is up */
@@ -406,11 +406,11 @@
 /* one ability for everyone, at the head of the track */
 .sots-extras .sots-pursuit-every {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--sots-extras-space-8);
   align-items: center;
   min-height: 2.125rem;
-  padding: 0.1875rem 0.625rem;
-  border: 1px solid var(--sots-extras-ink);
+  padding: var(--sots-extras-space-3) var(--sots-extras-space-10);
+  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
   border-bottom: 0;
   background: var(--sots-extras-cream);
   color: var(--sots-extras-text);
@@ -425,7 +425,7 @@
   position: relative;
   overflow-y: auto;
   max-height: 20rem;
-  border: 1px solid var(--sots-extras-ink);
+  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
   background: var(--sots-extras-cream);
   scrollbar-width: thin;
 }
@@ -437,7 +437,7 @@
 .sots-extras .sots-pursuit-n {
   grid-area: rank;
   color: var(--sots-extras-ink);
-  font: 700 1.1875rem/1 var(--sots-extras-serif);
+  font: 700 var(--sots-extras-text-19)/1 var(--sots-extras-serif);
   text-align: center;
 }
 
@@ -465,7 +465,7 @@
   top: 0;
   z-index: 3;
   min-height: 1.875rem;
-  border-bottom: 1px solid var(--sots-extras-ink);
+  border-bottom: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
   background: var(--sots-extras-cream);
 }
 
@@ -474,13 +474,13 @@
 }
 
 .sots-extras .sots-pursuit-scale .sots-pursuit-n {
-  font-size: 0.875rem;
+  font-size: var(--sots-extras-text-14);
   font-weight: 400;
 }
 
 .sots-extras .sots-pursuit-scale .is-lead {
   grid-area: points;
-  font-size: 0.9375rem;
+  font-size: var(--sots-extras-text-15);
   text-align: right;
 }
 
@@ -490,7 +490,7 @@
   position: relative;
   grid-area: track;
   align-self: stretch;
-  margin-left: 0.625rem;
+  margin-left: var(--sots-extras-space-10);
 }
 
 .sots-extras .sots-pursuit-track > * {
@@ -500,7 +500,7 @@
 }
 
 .sots-extras .sots-pursuit-track small {
-  font-size: 0.875rem;
+  font-size: var(--sots-extras-text-14);
   transform: translate(-50%, -50%);
 }
 
@@ -508,7 +508,7 @@
 .sots-extras .sots-pursuit-track .is-goal {
   top: 0;
   bottom: 0;
-  border-left: 1px solid color-mix(in srgb, var(--sots-extras-ink) 18%, transparent);
+  border-left: var(--sots-extras-size-line-thin) solid color-mix(in srgb, var(--sots-extras-ink) 18%, transparent);
 }
 
 .sots-extras .sots-pursuit-track .is-goal {
@@ -519,8 +519,8 @@
   left: 0;
   width: calc((100% - 2.5rem) * var(--sots-extras-at));
   height: 0.5rem;
-  margin-top: -0.25rem;
-  border-radius: 0.25rem;
+  margin-top: calc(-1 * var(--sots-extras-space-4));
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-side);
 }
 
@@ -528,7 +528,7 @@
   box-sizing: border-box;
   width: 0.75rem;
   height: 0.75rem;
-  margin: -0.375rem 0 0 -0.375rem;
+  margin: calc(-1 * var(--sots-extras-space-6)) 0 0 calc(-1 * var(--sots-extras-space-6));
   border: 3px solid var(--sots-extras-text);
   border-radius: 50%;
   background: var(--sots-extras-cream);
@@ -539,9 +539,9 @@
 }
 
 .sots-extras .sots-pursuit-track b {
-  margin-left: 0.9375rem;
+  margin-left: var(--sots-extras-space-15);
   color: var(--sots-extras-ink);
-  font: 700 1.25rem/1 var(--sots-extras-serif);
+  font: 700 var(--sots-extras-text-20)/1 var(--sots-extras-serif);
   transform: translateY(-50%);
 }
 
@@ -549,23 +549,23 @@
 .sots-extras .sots-pursuit-foot {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
-  gap: 0.375rem;
+  gap: var(--sots-extras-space-6);
 }
 
 .sots-extras .sots-pursuit-caught,
 .sots-extras .sots-pursuit-say,
 .sots-extras .sots-pursuit-sheet {
-  border: 1px solid var(--sots-extras-ink);
+  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
   background: var(--sots-extras-cream);
 }
 
 .sots-extras .sots-pursuit-caught {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.125rem 0.625rem;
+  gap: var(--sots-extras-space-2) var(--sots-extras-space-10);
   align-items: center;
   min-height: 2.5rem;
-  padding: 0 0.625rem;
+  padding: 0 var(--sots-extras-space-10);
 }
 
 .sots-extras .sots-pursuit-why {
@@ -575,17 +575,17 @@
 
 .sots-extras .sots-pursuit-body button.sots-pursuit-pair {
   display: flex;
-  gap: 0.375rem;
+  gap: var(--sots-extras-space-6);
   align-items: center;
   width: auto;
   height: auto;
   min-height: 2.25rem;
   margin: 0;
-  padding: 0.0625rem 0.25rem;
+  padding: var(--sots-extras-space-1) var(--sots-extras-space-4);
   border: 0;
   background: none;
   color: var(--sots-extras-text);
-  font: 400 1rem/1.15 var(--sots-extras-serif);
+  font: 400 var(--sots-extras-text-16)/1.15 var(--sots-extras-serif);
   text-align: left;
 }
 
@@ -598,7 +598,7 @@
 }
 
 .sots-extras .sots-pursuit-faces .sots-pursuit-face + .sots-pursuit-face {
-  margin-left: -0.4375rem;
+  margin-left: calc(-1 * var(--sots-extras-space-7));
 }
 
 .sots-extras .sots-pursuit-face.has-bars {
@@ -614,31 +614,31 @@
 
 .sots-extras .sots-pursuit-say {
   align-content: center;
-  padding: 0.25rem 0.75rem;
+  padding: var(--sots-extras-space-4) var(--sots-extras-space-12);
   line-height: 1.25;
 }
 
 .sots-extras .sots-pursuit-sheet {
-  padding: 0.5rem 0.75rem;
+  padding: var(--sots-extras-space-8) var(--sots-extras-space-12);
 }
 
 .sots-extras .sots-pursuit-sheet h3 {
-  margin: 0 0 0.25rem;
+  margin: 0 0 var(--sots-extras-space-4);
   border: 0;
   color: var(--sots-extras-ink);
-  font: 400 1.25rem/1.2 var(--sots-extras-display);
+  font: 400 var(--sots-extras-text-20)/1.2 var(--sots-extras-display);
 }
 
 .sots-extras .sots-pursuit-sheet p + .sots-pursuit-row {
-  margin-top: 0.375rem;
+  margin-top: var(--sots-extras-space-6);
 }
 
 /* whoever is up */
 .sots-extras.sots-pursuit-turn {
   display: grid;
   grid-template-columns: fit-content(60%) minmax(0, 1fr);
-  gap: 0.375rem;
-  padding: 0.375rem;
+  gap: var(--sots-extras-space-6);
+  padding: var(--sots-extras-space-6);
   border: 3px solid var(--sots-extras-now);
   background: var(--sots-extras-paper);
 }
@@ -657,16 +657,16 @@
 .sots-extras .sots-pursuit-box {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem 0.5rem;
+  gap: var(--sots-extras-space-4) var(--sots-extras-space-8);
   align-items: center;
-  padding: 0.25rem 0.625rem;
-  border: 1px solid var(--sots-extras-ink-soft);
-  border-radius: 3px;
+  padding: var(--sots-extras-space-4) var(--sots-extras-space-10);
+  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink-soft);
+  border-radius: var(--sots-extras-corner-3);
 }
 
 .sots-extras .sots-pursuit-box > b {
   color: var(--sots-extras-ink);
-  font: 400 1.0625rem/1.3 var(--sots-extras-display);
+  font: 400 var(--sots-extras-text-17)/1.3 var(--sots-extras-display);
 }
 
 .sots-extras .sots-pursuit-box .sots-stack {
@@ -678,7 +678,7 @@
   display: grid;
   justify-items: center;
   gap: 0;
-  font-size: 0.875rem;
+  font-size: var(--sots-extras-text-14);
   line-height: 1.15;
 }
 
@@ -688,17 +688,17 @@
   min-width: 1.75rem;
   height: 1.625rem;
   color: inherit;
-  font: 700 1.1875rem/1 var(--sots-extras-serif);
+  font: 700 var(--sots-extras-text-19)/1 var(--sots-extras-serif);
 }
 
 .sots-extras .sots-pursuit-sum > i {
-  font-size: 1.25rem;
+  font-size: var(--sots-extras-text-20);
   font-style: normal;
 }
 
 .sots-extras .sots-pursuit-sum .is-meet b {
   min-width: 2.5rem;
-  border-radius: 3px;
+  border-radius: var(--sots-extras-corner-3);
   background: var(--sots-extras-ink);
   color: var(--sots-extras-cream);
 }
@@ -712,7 +712,7 @@
 .sots-extras .sots-pursuit-lists {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.5rem;
+  gap: var(--sots-extras-space-8);
   overflow-y: auto;
   max-height: 28rem;
   scrollbar-width: thin;
@@ -724,7 +724,7 @@
 
 .sots-extras .sots-pursuit-list {
   min-height: 8rem;
-  border: 1px solid var(--sots-extras-ink);
+  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
   background: var(--sots-extras-cream);
 }
 
@@ -732,17 +732,17 @@
   display: flex;
   justify-content: space-between;
   min-height: 1.875rem;
-  padding: 0.0625rem 0.625rem;
-  border-bottom: 1px solid var(--sots-extras-ink);
+  padding: var(--sots-extras-space-1) var(--sots-extras-space-10);
+  border-bottom: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
 }
 
 .sots-extras .sots-pursuit-list > p {
-  padding: 0.5rem 0.625rem;
+  padding: var(--sots-extras-space-8) var(--sots-extras-space-10);
 }
 
 .sots-extras .sots-pursuit-who.is-setup {
   grid-template: "face name pick meets" auto "face gives gives gives" auto / 2.125rem 6.25rem minmax(0, 1fr) auto;
-  gap: 0.1875rem 0.5rem;
+  gap: var(--sots-extras-space-3) var(--sots-extras-space-8);
   min-height: 4rem;
 }
 
@@ -765,7 +765,7 @@
   display: flex;
   flex-wrap: wrap;
   grid-area: gives;
-  gap: 0.125rem 0.375rem;
+  gap: var(--sots-extras-space-2) var(--sots-extras-space-6);
   align-items: center;
 }
 
@@ -777,14 +777,14 @@
 .sots-extras .sots-pursuit-head:has(.sots-pursuit-wins),
 .sots-extras .sots-pursuit-list > header:has(.sots-pursuit-wins) {
   flex-wrap: wrap;
-  padding-block: 0.25rem;
+  padding-block: var(--sots-extras-space-4);
 }
 
 .sots-extras .sots-pursuit-wins,
 .sots-extras .sots-pursuit-pool,
 .sots-extras .sots-pursuit-ahead {
   display: flex;
-  gap: 0.375rem;
+  gap: var(--sots-extras-space-6);
   align-items: center;
 }
 
@@ -803,9 +803,9 @@
 
 .sots-extras .sots-pursuit-between {
   display: grid;
-  gap: 0.375rem;
-  padding: 0.5rem 0.625rem;
-  border: 1px solid var(--sots-extras-ink);
+  gap: var(--sots-extras-space-6);
+  padding: var(--sots-extras-space-8) var(--sots-extras-space-10);
+  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
   background: var(--sots-extras-cream);
   color: var(--sots-extras-text);
 }
@@ -818,7 +818,7 @@
   position: relative;
   flex: 1;
   height: 1.875rem;
-  margin: 0 1rem;
+  margin: 0 var(--sots-extras-space-16);
 }
 
 .sots-extras .sots-pursuit-meter::before,
@@ -827,7 +827,7 @@
   top: 0.375rem;
   left: 0;
   width: 100%;
-  border-top: 1px solid color-mix(in srgb, var(--sots-extras-ink) 40%, transparent);
+  border-top: var(--sots-extras-size-line-thin) solid color-mix(in srgb, var(--sots-extras-ink) 40%, transparent);
   content: "";
 }
 
@@ -836,7 +836,7 @@
   width: calc(100% * var(--sots-extras-at));
   height: 0.5rem;
   border: 0;
-  border-radius: 0.25rem;
+  border-radius: var(--sots-extras-corner-4);
   background: var(--sots-extras-side);
 }
 
@@ -844,6 +844,6 @@
   position: absolute;
   top: 0.75rem;
   left: calc(100% * var(--sots-extras-at));
-  font-size: 0.875rem;
+  font-size: var(--sots-extras-text-14);
   transform: translateX(-50%);
 }

@@ -31,7 +31,7 @@ import { boardAsked, plan, planned } from "./board.mjs";
 import { hitTracks } from "./layout.mjs";
 import { damageModifierOf, pendAttack, targetDifficulty, targetsNow } from "./cards.mjs";
 import { howFlag, pendHow } from "./how.mjs";
-import { groupColor, groupOf, itemColor, placeOf } from "./ability-groups.mjs";
+import { abilityOf, groupColor, groupOf, itemColor, placeOf } from "./ability-groups.mjs";
 import { boardHead, damageRow, extra, extras, oddsBand, pickedSum, pointsRow, refreshOdds, showFor, sumRow, switchField } from "./board-parts.mjs";
 import { drawPieces, piecesOf, readPieces } from "./pieces.mjs";
 import { followSaves, save, savePieces, saveValue } from "./board-save.mjs";
@@ -51,6 +51,7 @@ import { bandEntries, heroPenalty, isPastLast } from "../rules/band-watch.mjs";
 import { goodFor } from "./temporary.mjs";
 import { cureFor, lent, maneuverHelp, readyFor, spendLent, spheresLent, usesOf, wornFor } from "../rules/worn.mjs";
 import { sayUse, useUp } from "../rules/uses.mjs";
+import { givenBy, nameOf, rankOf, waysOf } from "../rules/ranks.mjs";
 import { goBerserk, isBerserk, opened, rageOf } from "../rules/frenzy.mjs";
 import { addressCorruption, corruptionWays, followWays, isCorruption, typedWays } from "../rules/corruption.mjs";
 import { buyCorruption, corruptionFields, corruptionSpend, strikeArea } from "../rules/area.mjs";
@@ -65,7 +66,6 @@ import { diceOf, pendTwice } from "../rules/twice.mjs";
 import { apartNow, damageNow, piercing, readyForRound, watchNow } from "../rules/round-boost.mjs";
 import { bandNames, bandTo, coverEntries, fieldPenalty, fight, rangeEntries, reachOf, thrownTo } from "../rules/field.mjs";
 import { affects, opensSorcery, setFree, trackChoice } from "../rules/sorcery-track.mjs";
-import { hasTag } from "../rules/fight-math.mjs";
 import { shoot, toLoad } from "../rules/loading.mjs";
 import { isFoe } from "../rules/sides.mjs";
 import { aidFor, alliesOf } from "../rules/teamwork.mjs";
@@ -76,7 +76,6 @@ import { askForHelp, mayAsk } from "../rules/assist.mjs";
 import { healWith, healsTrack, pointHeals } from "../rules/healing.mjs";
 import { esc, words } from "../text.mjs";
 import { int, whole } from "../numbers.mjs";
-import { postCard } from "../chat.mjs";
 
 const { DialogV2 } = foundry.applications.api;
 
@@ -410,7 +409,7 @@ async function testWith(item, options) {
   const loss = combat ? unratedLoss(actor, rating) : 0;
   // a blow from hiding does more for someone skilled at it
   const sly = key === "warfare" ? rankedIn(actor, "skulduggery") : null;
-  const ambush = sly && Number(rules.hiddenDamage) > 0 ? { item: sly, n: Number(rules.hiddenDamage) * Number(sly.system.rating) } : null;
+  const ambush = sly && Number(rules.hiddenDamage) > 0 ? { item: sly, n: Number(rules.hiddenDamage) * sly.n } : null;
   const fromHiding = Boolean(ambush && nowOf(actor).hidden);
   // the hero's bands raise every General test but Health's and Morale's own; the dialog says by how much
   const bands = item.system.linkToResource ? [] : heroPenalty(actor);
@@ -454,7 +453,7 @@ async function testWith(item, options) {
   const disguise = key === "stealth" ? Number(nowOf(actor).disguise) || 0 : 0;
   // a sense of disaster, for whoever looks for traps
   const seer = key === "burglary" ? rankedIn(actor, "prophecy") : null;
-  const sensed = seer ? (Number(rules.trapSense) || 0) * Number(seer.system.rating) : 0;
+  const sensed = seer ? (Number(rules.trapSense) || 0) * seer.n : 0;
   const dice = diceOf(actor, key);
   const rage = combat && key === "warfare" && fight() && !isBerserk(actor) ? rageOf(actor) : null;
   const swim = key === "athletics" ? wornFor(actor, "swim")[0] : undefined;
@@ -532,7 +531,7 @@ async function testWith(item, options) {
       (next ? `<div class="form-group"><label>${esc(t(`Next.${next.kind}`, { n: signed(next.n) }))}</label><input type="checkbox" name="next" data-adds="${next.n}" ${next.on ? "checked" : ""}></div>` : "") +
       (disguise ? `<div class="form-group"><label>${esc(t("Disguise", { n: signed(disguise) }))}</label><input type="checkbox" name="disguise" data-adds="${disguise}"></div>` : "") +
       (key === "burglary" ? limitNote("Trap") : "") +
-      (sensed ? `<div class="form-group"><label>${esc(t("Traps", { name: seer.name, n: signed(sensed) }))}</label><input type="checkbox" name="traps" data-adds="${sensed}"></div>` : "") +
+      (sensed ? `<div class="form-group"><label>${esc(t("Traps", { name: seer?.name, n: signed(sensed) }))}</label><input type="checkbox" name="traps" data-adds="${sensed}"></div>` : "") +
       (ambush ? `<div class="form-group sots-roll-hurts"><label>${esc(t("Hiding", { n: signed(ambush.n) }))}</label><input type="checkbox" name="hiding" data-lifts="${ambush.n}" ${fromHiding ? "checked" : ""}></div>` : "") +
       (rage ? `<div class="form-group"><label>${esc(t("Rage", { item: rage.name }))}</label><input type="checkbox" name="rage"></div>` : "") +
       (combat ? `<div class="sots-roll-hurts">${damageRow((options.any ? field(t("Any.Dice"), "damageDice", ordinaryDice(), { type: "text" }) : "") + field(t("DamageModifier"), "damageModifier", weaponDamage(held) + (fromHiding ? (ambush?.n ?? 0) : 0), { type: "number", step: 1, "data-own": weaponDamage(held) + (fromHiding ? (ambush?.n ?? 0) : 0), "data-plain": weaponDamage(held) }))}</div>` : "") +
@@ -638,7 +637,7 @@ async function testWith(item, options) {
     eases(next.n, t(`Next.${next.kind}`, { n: signed(next.n) }).replace(/ [+−-]\d+$/, ""));
     await endStat(actor, next.kind);
   }
-  if (sensed && got.traps) eases(sensed, seer.name, seer.uuid);
+  if (seer && sensed && got.traps) eases(sensed, seer.name, seer.uuid);
   // whoever strikes from hiding is seen
   const struck = ambush && got.hiding ? ambush : null;
   if (struck) await endStat(actor, "hidden");
@@ -717,18 +716,21 @@ async function testWith(item, options) {
 }
 
 /**
- * A hero's Investigative ability by its key, where they have a rank in it.
+ * A hero's ranks in an Investigative ability, by its key; null without any.
  * @param {any} actor
  * @param {string} key
  */
-const rankedIn = (actor, key) => (actor?.items ?? []).find((/** @type {any} */ i) => i.type === "investigativeAbility" && abilityKey(i, MODULE_ID) === key && Number(i.system.rating) > 0) ?? null;
+function rankedIn(actor, key) {
+  const n = rankOf(actor, key);
+  return n ? { name: nameOf(actor, key), uuid: String(abilityOf(actor, key)?.uuid ?? ""), n } : null;
+}
 
 /**
  * What a hero's Vigilance takes off the Difficulty of noticing something: its ranks, and what a point bought for the scene.
  * @param {any} actor
  */
 export const alertOf = (actor) =>
-  int(rulesValues().alertRank) * Number((actor?.items ?? []).find((/** @type {any} */ i) => abilityKey(i, MODULE_ID) === "vigilance")?.system.rating ?? 0) + int(nowOf(actor).alertness);
+  int(rulesValues().alertRank) * rankOf(actor, "vigilance") + int(nowOf(actor).alertness);
 
 /**
  * The foes whose Alertness or Stealth a test may meet: a Stealth test sneaks
@@ -963,40 +965,83 @@ document.addEventListener("input", (event) => {
   for (const el of /** @type {NodeListOf<HTMLElement>} */ (input.form?.querySelectorAll(".sots-roll-hurts") ?? [])) el.hidden = input.value.trim() !== "";
 });
 
+/** What a point may be spent as, as the board's switch lists it: the ability's name, and the item that lets it. */
+const waySays = (/** @type {any} */ actor, /** @type {import("../rules/ranks.mjs").Way} */ way) => (way.by ? t("WayBy", { ability: nameOf(actor, way.key), item: way.by }) : nameOf(actor, way.key));
+
+/**
+ * What the points on a board are spent as: a choice where there is one, a line where an item leaves none.
+ * @param {any} actor
+ * @param {import("../rules/ranks.mjs").Way[]} ways
+ * @param {number} at the one picked
+ */
+const waysField = (actor, ways, at = 0) => (ways.length > 1 ? switchField(t("SpentAs"), "as", ways.map((w, i) => ({ id: String(i), label: waySays(actor, w) })), String(at)) : ways[0]?.by ? `<p class="hint">${esc(t("SpentAs"))} ${esc(waySays(actor, ways[0]))}</p>` : "");
+
+/**
+ * What the points buy follows what they are spent as.
+ * @param {HTMLFormElement} form
+ * @param {(at: number) => void} draw
+ */
+const followWay = (form, draw) =>
+  form.addEventListener("change", (event) => {
+    const select = /** @type {HTMLSelectElement} */ (event.target);
+    if (select.name === "as") draw(int(select.value));
+  });
+
+/**
+ * Puts what one ability's points buy in place of another's.
+ * @param {HTMLFormElement} form
+ * @param {any} item
+ * @param {import("../rules/ranks.mjs").Way} way
+ */
+function drawBuys(form, item, way) {
+  const old = form.querySelector(".sots-buys");
+  if (!old) return;
+  old.outerHTML = buyFields(item, way);
+  followBuy(form);
+}
+
+const LUCK = "ridiculous-luck";
+/** In a scene of bad luck no point of this ability goes (core p. 29), nor one spent as it; the GM ends the scene of it. */
+const outOfLuck = (/** @type {any} */ actor, /** @type {string} */ key) => key === LUCK && Boolean(nowOf(actor).badLuck);
+const warnLuck = (/** @type {any} */ actor) => void ui.notifications?.warn(t("BadLuck", { name: actor.name, ability: nameOf(actor, LUCK) }), { console: false });
+
 /**
  * A spend of one point at once, or of what the window says. Corruption always opens it: what it buys is the choice.
  * @param {any} item an investigative ability
- * @param {{menu?: any[], board?: boolean, any?: Any}} [options] what else the window's menu offers, whether to open it, and its own choice of ability
+ * @param {{menu?: any[], board?: boolean, any?: Any, as?: string}} [options] what else the window's menu offers, whether to open it, its own choice of ability, and the key of the one the point is wanted as
  */
-export async function spendInvestigative(item, { menu, board: asked = boardAsked(), any } = {}) {
+export async function spendInvestigative(item, { menu, board: asked = boardAsked(), any, as = "" } = {}) {
   // a defeated hero spends only on pleading for their life
   const out = groupOf(item) !== "Social" && isPastLast(item.parent);
   const board = asked || out || isCorruption(item);
   if (!board && isRolling(item)) return;
   const pool = Number(item.system.pool ?? 0);
   if (!board && pool < 1) return void ui.notifications?.warn(t("NoPoints", { name: item.name }), { console: false });
-  // in a scene of bad luck none of this one's points go (core p. 29); the GM ends the scene of it
-  if (nowOf(item.parent).badLuck && abilityKey(item, MODULE_ID) === "ridiculous-luck") return void ui.notifications?.warn(t("BadLuck", { name: item.parent.name, ability: item.name }), { console: false });
+  const all = waysOf(item);
+  const ways = all.filter((w) => !outOfLuck(item.parent, w.key));
+  if (!ways.length) return warnLuck(item.parent);
+  const wanted = Math.max(0, ways.findIndex((w) => w.key === as));
   const buys = pool > 0 && !isCorruption(item);
-  // a weapon that lets its wielder spend Social points as another ability's
-  const sight = pool > 0 && groupOf(item) === "Social" ? (item.parent?.items?.find((/** @type {any} */ i) => hasTag([...(i.system?.tags ?? [])], "social as")) ?? null) : null;
-  const as = String([...(sight?.system.tags ?? [])].find((/** @type {string} */ tag) => /^social as /i.test(tag)) ?? "").slice(10);
+  const heals = (/** @type {import("../rules/ranks.mjs").Way|undefined} */ way) => {
+    const track = way && pool > 0 ? pointHeals(way.key) : null;
+    return track ? (game.i18n?.format("SOTS-EXTRAS.Heal.Restore", { track: game.i18n.localize(`SOTS-EXTRAS.Heal.${track}`) }) ?? "") : "";
+  };
   const got = await ask(
     t("SpendTitle", { name: item.name }),
     boardHead({ name: item.name, who: item.parent?.name, category: groupOf(item), color: itemColor(item) }) +
       anyFields(item, any) +
       saysGood(item) +
       saysOut(item.parent, out, "Pleads") +
+      (buys ? waysField(item.parent, ways, wanted) : "") +
       pointsRow({ name: "spend", value: Math.min(1, pool), min: 0, max: pool, category: groupOf(item), color: itemColor(item) }) +
-      (buys ? buyFields(item) + toldField({ limit: "Spend" }) : "") +
-      (isCorruption(item) ? corruptionWays(Math.min(1, pool)) + (pool > 0 ? toldField({ limit: "Sorcery" }) : "") : "") +
-      (as ? `<div class="form-group"><label>${esc(t("SpendAs", { ability: as, item: sight.name }))}</label><input type="checkbox" name="as"></div>` : ""),
+      (buys ? buyFields(item, ways[wanted]) + toldField({ limit: "Spend" }) : "") +
+      (isCorruption(item) ? corruptionWays(Math.min(1, pool)) + (pool > 0 ? toldField({ limit: "Sorcery" }) : "") : ""),
     t("SpendOk"),
     // what else Corruption is spent on
     {
       curse: isCorruption(item) && cursesOffered() && (pool > 0 || dying(item.parent)) ? t("Curse") : undefined,
       glyph: isCorruption(item) && pool > 0 && glyphsOffered() ? t("Glyph") : undefined,
-      heal: pool > 0 && pointHeals(item) ? (game.i18n?.format("SOTS-EXTRAS.Heal.Restore", { track: game.i18n.localize(`SOTS-EXTRAS.Heal.${pointHeals(item)}`) }) ?? "") : undefined,
+      heal: ways.map(heals).find(Boolean),
       spell: isCorruption(item) && pool > 0 && spellsOffered() ? game.i18n?.localize("SOTS-EXTRAS.Spells.Button") : undefined,
     },
     {
@@ -1005,6 +1050,17 @@ export async function spendInvestigative(item, { menu, board: asked = boardAsked
       follow: (form) => {
         if (isCorruption(item)) followWays(form);
         if (any) followAny(form, any);
+        const heal = /** @type {HTMLElement|null} */ (form.querySelector('button[data-action="heal"]'));
+        const healsAs = (/** @type {number} */ at) => {
+          if (!heal) return;
+          heal.hidden = !heals(ways[at]);
+          heal.textContent = heals(ways[at]);
+        };
+        healsAs(wanted);
+        followWay(form, (at) => {
+          drawBuys(form, item, ways[at]);
+          healsAs(at);
+        });
       },
     },
   );
@@ -1012,16 +1068,17 @@ export async function spendInvestigative(item, { menu, board: asked = boardAsked
   if (got.curse) return castCurse(item);
   if (got.glyph) return drawGlyph(item);
   if (got.spell) return castSpell(item);
-  if (got.heal) return healWith(item);
+  const way = ways[int(got.as ?? wanted)] ?? ways[0];
+  if (got.heal) return healWith(item, way.key);
   const spend = Math.max(0, Math.min(pool, int(got.spend)));
-  const bought = buys ? await buy(item, got) : null;
+  const bought = buys ? await buy(item, got, way) : null;
   const text = toldOf(got);
-  const told = { text, page: text ? abilityPage(item) : "", ...(spend && bought?.asks ? { asks: true } : {}) };
+  const told = { text, page: text ? abilityPage(way.key) : "", ...(spend && bought?.asks ? { asks: true } : {}) };
   // no point spent, as for one the GM gives: the effect has a line of its own
   if ((bought || text) && !spend) await tell(item.parent, bought ? boughtHtml(bought.bought) : "", { ...bought, told });
   if (spend > 0) {
     rolling.add(item.uuid);
-    pendUndo(item.uuid, { ...bought, told, ...(bought || text ? { says: spentHtml(item, spend) } : {}), changes: [{ uuid: item.uuid, path: "system.pool", was: pool, now: pool - spend }, ...(bought?.changes ?? [])] });
+    pendUndo(item.uuid, { ...bought, told, ...(bought || text || way.by ? { says: spentHtml(item, spend, way) } : {}), changes: [{ uuid: item.uuid, path: "system.pool", was: pool, now: pool - spend }, ...(bought?.changes ?? [])] });
     try {
       await item.system.spendAbility(spend);
     } finally {
@@ -1030,7 +1087,40 @@ export async function spendInvestigative(item, { menu, board: asked = boardAsked
     }
   }
   if (spend > 0 && isCorruption(item)) await addressCorruption(item.parent, spend, typedWays(got));
-  if (spend > 0 && got.as) await postCard(item.parent, `<p>${esc(t("SpentAs", { name: item.parent.name, n: spend, from: item.name, ability: as, item: sight.name }))}</p>`, { kind: "special" });
+}
+
+/**
+ * A use of an item that is worth points of an ability: the window asks what
+ * they buy, and the item pays. Its card's Undo gives the use back.
+ * @param {any} item
+ */
+export async function usePoints(item) {
+  const actor = item.parent;
+  const ways = givenBy(item).filter((w) => !outOfLuck(actor, w.key));
+  if (!ways.length) return warnLuck(actor);
+  const points = (/** @type {import("../rules/ranks.mjs").Way} */ way) => pointsRow({ name: "spend", value: int(way.n), min: 1, max: int(way.n), category: placeOf(way.key)?.group ?? "" });
+  const got = await ask(
+    t("UseTitle", { name: item.name }),
+    `${boardHead({ name: item.name, who: actor.name, category: placeOf(ways[0].key)?.group ?? "" })}${saysOut(actor, isPastLast(actor), "Pleads")}${ways.length > 1 ? waysField(actor, ways) : `<p class="hint">${esc(t("SpentAs"))} ${esc(waySays(actor, ways[0]))}</p>`}${points(ways[0])}${buyFields(item, ways[0])}${toldField({ limit: "Spend" })}`,
+    t("Use"),
+    {},
+    {
+      board: true,
+      follow: (form) => followWay(form, (at) => {
+        const row = form.querySelector(".sots-points");
+        if (row) row.outerHTML = points(ways[at]);
+        drawBuys(form, item, ways[at]);
+      }),
+    },
+  );
+  if (!got || usesOf(item)?.ready === false) return;
+  const way = ways[int(got.as)] ?? ways[0];
+  const n = Math.max(1, Math.min(int(way.n), int(got.spend)));
+  const bought = await buy(item, got, way);
+  const used = usesOf(item) ? await useUp(item) : [];
+  const text = toldOf(got);
+  const says = `<p>${t(n === 1 ? "UsedAsOne" : "UsedAs", { name: `<b>${esc(actor.name)}</b>`, item: `<b>${esc(item.name)}</b>`, n, ability: `<b>${esc(nameOf(actor, way.key))}</b>` })}</p>`;
+  await tell(actor, says + (bought ? boughtHtml(bought.bought) : ""), { ...bought, changes: [...used, ...(bought?.changes ?? [])], told: { text, page: text ? abilityPage(way.key) : "", ...(bought?.asks ? { asks: true } : {}) } });
 }
 
 /**

@@ -26,6 +26,10 @@ test("a map has a menu of its rooms, and a path that waits for its clue", { tag:
   });
   try {
     await clearMade(gm, NAME);
+    // a player with no hero is asked for one, over the map
+    await player.evaluate(() => {
+      for (const a of /** @type {any} */ (foundry).applications.instances.values()) if (a.constructor.name === "UserConfig") void a.close({ animate: false });
+    });
     const made = await makeAdventure(gm, NAME, [{ n: 1, title: "Made-up mill", clues: [{ key: "roomhatch", text: "Made-up hatch", abilities: [] }] }]);
     const [scene] = made.scenes;
     const kept = () => gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).getFlag("sots-extras", "rooms") ?? null, scene);

@@ -39,6 +39,7 @@ import { addToLibrary, library, setSheetArt, sheetArt, upload } from "../sheet/a
 import { changedRules, hasBookRules, ruleName, RULES, setBookRules, setTable } from "../rules/rules.mjs";
 import { printedPages, ruleValue, splitFields } from "./rules-fields.mjs";
 import { SCHEMA, isBook, linesIn, runOp } from "./register.mjs";
+import { fillStandIns, missingBooks } from "./stand-in.mjs";
 import { stampBook, takeOut, workedOn } from "./take-out.mjs";
 import { getTable, storedRules, TABLES } from "../rules/table-store.mjs";
 import { columnsOf } from "../rules/table-schema.mjs";
@@ -1258,6 +1259,9 @@ export async function importBook(reg, pdf, skip = new Set(), keeper = new Keeper
     else if (entry.kind === "start") results.push(await writeStart(reg, entry, values, art, keeper));
   }
   await stampBook(reg.book.id, worked);
+  // a foe another book only named takes its numbers from this one
+  const { blank } = await fillStandIns(keeper);
+  results.push(...missingBooks(blank.filter((a) => a.getFlag(MODULE_ID, "import")?.book === reg.book.id)).map((name) => ({ name, misses: [] })));
   // the shelf shows what the last import brought
   const ours = (/** @type {any} */ a) => a.getFlag(MODULE_ID, "import")?.book === reg.book.id;
   const actors = /** @type {any[]} */ (game.actors?.contents ?? []).filter(ours);

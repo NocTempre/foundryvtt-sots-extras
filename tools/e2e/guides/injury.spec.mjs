@@ -69,6 +69,7 @@ test("injury: say what became of a defeated hero", { tag: ["@core.80.14", "@core
   await walkGuide(gm, "injury", "say-what-became-of-a-defeated-hero");
   // 6 ranks less 4, and 1 of the body's; the pool goes no higher than the ranks that stay
   await expect.poll(now).toEqual({ athletics: [3, 3], stealth: [3, 3], health: [8, 6], dead: false });
+  expect(await gm.evaluate((name) => /** @type {any} */ (game).actors.getName(name).effects.some((/** @type {any} */ e) => e.name === "A spirit"), HERO)).toBe(true);
   await set(-1);
   await expect(lastCard(gm)).toContainText("The ghost of Example hero is forced out of the body.");
   await expect.poll(now).toEqual({ athletics: [2, 2], stealth: [0, 0], health: [8, -1], dead: false });

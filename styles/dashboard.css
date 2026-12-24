@@ -979,10 +979,12 @@
   color: var(--sots-extras-ink);
 }
 
-/* a card's own buttons stand on its portrait: out of the scene, the spirit world, and seen or hidden, along its top so the face stays clear */
+/* a card's own buttons stand on its portrait: out of the scene, a spirit, and seen or hidden, along its top so the face stays clear; the spirit world's stands by the name, which it colours, across from a ghost's borrowed body */
 .sots-extras.sots-dashboard .sots-screen-tile .sots-screen-unlist,
 .sots-extras.sots-dashboard .sots-screen-tile .sots-screen-eye,
-.sots-extras.sots-dashboard .sots-screen-tile .sots-screen-spirit {
+.sots-extras.sots-dashboard .sots-screen-tile .sots-screen-spirit,
+.sots-extras.sots-dashboard .sots-screen-tile .sots-screen-cross,
+.sots-extras.sots-dashboard .sots-screen-tile .sots-screen-host {
   display: grid;
   position: absolute;
   top: 0;
@@ -1010,7 +1012,25 @@
   font-size: var(--sots-extras-text-14);
 }
 
-/* beside a hero's effects it stays on the portrait */
+.sots-extras.sots-dashboard .sots-screen-tile .sots-screen-cross,
+.sots-extras.sots-dashboard .sots-screen-tile .sots-screen-host {
+  top: 2.625rem;
+}
+
+.sots-extras.sots-dashboard .sots-screen-tile .sots-screen-host {
+  right: auto;
+  left: 0;
+}
+
+.sots-extras.sots-dashboard .sots-screen-tile .sots-screen-host,
+.sots-extras.sots-dashboard .sots-screen-tile.is-over .sots-screen-cross,
+.sots-extras.sots-dashboard .sots-screen-tile.is-over .sots-screen-name {
+  background: var(--sots-extras-spirit);
+  color: var(--sots-extras-night);
+}
+
+/* beside a hero's effects they stay on the portrait */
+.sots-extras.sots-dashboard .sots-screen-tile.has-effects .sots-screen-cross,
 .sots-extras.sots-dashboard .sots-screen-tile.has-effects .sots-screen-eye {
   right: auto;
   left: 3.625rem;
@@ -1121,7 +1141,7 @@
   object-position: top;
 }
 
-/* whoever is in the spirit world: a solid frame; a dashed one where only the GM knows */
+/* a spirit: a solid frame; a dashed one where only the GM knows */
 .sots-extras.sots-dashboard .sots-screen-tile.is-spirit {
   border-color: var(--sots-extras-spirit);
   box-shadow: 0 0 0 2px var(--sots-extras-spirit);
@@ -1426,8 +1446,8 @@
 }
 
 /* whoever is on the other side from this seat: the portrait drained to grey */
-.sots-extras.sots-dashboard:not(.is-across) .sots-screen-tile.is-spirit .sots-screen-face > *,
-.sots-extras.sots-dashboard.is-across .sots-screen-tile.is-hero:not(.is-spirit) .sots-screen-face > * {
+.sots-extras.sots-dashboard:not(.is-across) .sots-screen-tile.is-over .sots-screen-face > *,
+.sots-extras.sots-dashboard.is-across .sots-screen-tile.is-hero:not(.is-over) .sots-screen-face > * {
   filter: grayscale(1) contrast(0.6) brightness(1.25);
 }
 
@@ -1547,8 +1567,14 @@
   height: 9rem;
 }
 
+.sots-extras.sots-dashboard .sots-screen-foot.is-opening .sots-screen-tile.has-effects .sots-screen-cross,
 .sots-extras.sots-dashboard .sots-screen-foot.is-opening .sots-screen-tile.has-effects .sots-screen-eye {
   left: 6.375rem;
+}
+
+.sots-extras.sots-dashboard .sots-screen-foot.is-opening .sots-screen-tile.is-hero .sots-screen-cross,
+.sots-extras.sots-dashboard .sots-screen-foot.is-opening .sots-screen-tile.is-hero .sots-screen-host {
+  top: 7.625rem;
 }
 
 .sots-extras.sots-dashboard .sots-screen-foot.is-opening .sots-screen-tile.is-hero .sots-screen-spirit {

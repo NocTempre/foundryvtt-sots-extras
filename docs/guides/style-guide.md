@@ -18,7 +18,7 @@ before a mockup or a change to a screen, and build from the shared parts below.
 | `hero` `ally` | Heroes; an Allegiance for them |
 | `foe` `enemy` | Foes and all their points; an Allegiance against the heroes |
 | `social` `sentinel` `thief` `sorcerer` `warrior` `general` | The ability groups, in the ability groups table |
-| `corruption` `ancestry` `talent` `advance` `temporary` `spirit` `sanctum` | Corruption, what an Ancestry gives, the Talent ring, Advancement points, temporary ranks and the hourglass that marks them, the spirit world and what a ghost carries, the party's sanctum: its points, and the ring round those it lends |
+| `corruption` `ancestry` `talent` `advance` `temporary` `spirit` `sanctum` | Corruption, what an Ancestry gives, the Talent ring, Advancement points, temporary ranks and the hourglass that marks them, a spirit (the frame), the spirit world (the name band) and what a ghost carries, the party's sanctum: its points, and the ring round those it lends |
 | `wealth` `lifestyle` `refresh` `uses` | Wealth and items; the points that pay for a Lifestyle; Refresh tokens; anything with a number of uses, What is Best in Life? included |
 | `turn` `ink` `good` `link` | Whose turn it is and what is live on the stage; headings, borders and main buttons; good news; a page of the book |
 

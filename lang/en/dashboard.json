@@ -274,10 +274,15 @@
       "Spirit": {
         "AllIn": "Take everyone into the spirit world",
         "AllBack": "Bring everyone back from the spirit world",
-        "In": "Take {name} into the spirit world; right-click so that only you know",
-        "Back": "Bring {name} back from the spirit world; right-click so that only you know. Lasts: {ends}",
-        "Secret": "In the spirit world, and only you know. Click to let the players see it; right-click to bring {name} back. Lasts: {ends}",
-        "There": "In the spirit world. Lasts: {ends}"
+        "In": "Take {name} into the spirit world",
+        "Back": "Bring {name} back from the spirit world. Lasts: {ends}",
+        "There": "In the spirit world. Lasts: {ends}",
+        "Not": "Show that {name} is a spirit; right-click so that only you know",
+        "IsNow": "A spirit. Click if {name} is none any more; right-click so that only you know",
+        "HiddenNow": "A spirit, and only you know. Click to let the players see it; right-click if {name} is none any more",
+        "Is": "A spirit.",
+        "Hidden": "A spirit, to those who see their world.",
+        "Body": "In someone's body"
       },
       "LookPick": "What to look with",
       "LookNow": "Look",

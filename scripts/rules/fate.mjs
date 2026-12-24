@@ -12,6 +12,7 @@ import { boardHead, stackField } from "../sheet/board-parts.mjs";
 import { ask } from "../sheet/rolls.mjs";
 import { inTurn } from "../sheet/writes.mjs";
 import { mark } from "./defeat.mjs";
+import { kindOf, onNow, putOn } from "./effects.mjs";
 import { combatantOf } from "./field.mjs";
 import { hostRank } from "./fate-math.mjs";
 import { rulesValues } from "./rules.mjs";
@@ -139,7 +140,8 @@ const lockedLine = (name, n, shown, color = "var(--sots-extras-ink)") =>
 
 /**
  * Parts a dead hero from its body: a slider for each General ability says how
- * many of its ranks stay with the ghost; the rules settle everything else.
+ * many of its ranks stay with the ghost; the rules settle everything else. It
+ * is a spirit from now on, for all to see until the GM says otherwise.
  * @param {any} actor
  */
 async function partGhost(actor) {
@@ -187,7 +189,9 @@ async function partGhost(actor) {
     for (const id of [/** @type {any} */ (CONFIG).specialStatusEffects.DEFEATED, "unconscious", "bleeding"]) await mark(actor, id, false);
     return made;
   });
-  await tell(actor, `<p>${esc(t("GhostDid", { name: actor.name }))}</p>${button("ghost", t("NextBody"))}`, { changes, flags: { fate: { actor: actor.uuid } } });
+  const spirit = onNow(actor, "aSpirit") ? null : kindOf("aSpirit");
+  const made = spirit ? [String((await putOn(actor, spirit)).uuid)] : [];
+  await tell(actor, `<p>${esc(t("GhostDid", { name: actor.name }))}</p>${button("ghost", t("NextBody"))}`, { changes, made, flags: { fate: { actor: actor.uuid } } });
 }
 
 /**

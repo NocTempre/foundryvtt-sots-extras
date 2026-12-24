@@ -30,7 +30,7 @@ import { allegianceName } from "../adventure/allegiances.mjs";
 import { coreOwed, finders, foundBy, freeLeads, halves, isOpen, linkNames, lookWith, settled, tries, visibleClues } from "./clue-state.mjs";
 import { openerRule } from "./clue-chains.mjs";
 import { boardOf, exitsOf, playersView, recordFor, stateOf as clueState, waysOut, withFacts, writtenLeads } from "./clue-flow.mjs";
-import { allThere, crossOver, haunt, lookOf, sideOf, THERE_ID } from "./spirit.mjs";
+import { allThere, crossOver, haunt, lookOf, ON_CARD, sideOf } from "./spirit.mjs";
 import { ask, boardNow, boardView, flip, publish, registerBoard } from "./board.mjs";
 import { CLUE, clueName, finderName, openClue } from "../adventure/clue.mjs";
 import { threadEnds, threadKey } from "./board-math.mjs";
@@ -291,8 +291,11 @@ export function sceneInPlay() {
   return n === undefined ? String(active?.id ?? "none") : `${journal.id}.${n}`;
 }
 
-/** What is in effect on a hero, as the tokens on their tile; who owns the hero may end it. The spirit world is their portrait's frame instead. */
-const tokensOf = (/** @type {any} */ actor) => ({ effects: shownOn(actor).filter((e) => e.id !== THERE_ID), mine: Boolean(actor?.isOwner), ...sideOf(actor) });
+/** Whose card something on the bar is in. */
+const actorOn = (/** @type {HTMLElement} */ target) => game.actors?.get(String(target.closest(".sots-screen-tile")?.getAttribute("data-id")));
+
+/** What is in effect on a hero, as the tokens on their tile; who owns the hero may end it. Spirits and their world are on the card itself instead. */
+const tokensOf = (/** @type {any} */ actor) => ({ effects: shownOn(actor).filter((e) => !ON_CARD.includes(e.id)), mine: Boolean(actor?.isOwner), ...sideOf(actor) });
 
 /**
  * The factions a hero knows things about, by uuid: a rank as an Ally or as an
@@ -445,6 +448,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
       castAdd: DashboardApp.#onCastAdd,
       endEffect: DashboardApp.#onEndEffect,
       spirit: { handler: DashboardApp.#onSpirit, buttons: [0, 2] },
+      cross: DashboardApp.#onCross,
       montageAdd: DashboardApp.#onMontage,
       montageRemove: DashboardApp.#onMontage,
       montageAsk: DashboardApp.#onMontage,
@@ -1335,14 +1339,25 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
   }
 
   /**
-   * Takes someone into the spirit world, or brings them back, from the ghost on their card; a right click keeps it to the GM.
+   * Makes someone a spirit, or none any more, from the ghost on their card; a right click keeps it to the GM.
    * @this {DashboardApp}
    * @param {PointerEvent} event
    * @param {HTMLElement} target
    */
   static async #onSpirit(event, target) {
-    const actor = game.actors?.get(String(target.closest(".sots-screen-tile")?.getAttribute("data-id")));
+    const actor = actorOn(target);
     if (actor) await haunt(actor, event.button === 2);
+  }
+
+  /**
+   * Takes someone into the spirit world, or brings them back, from the mist on their card.
+   * @this {DashboardApp}
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  static async #onCross(_event, target) {
+    const actor = actorOn(target);
+    if (actor) await crossOver([actor]);
   }
 
   /**
@@ -1809,7 +1824,7 @@ const DRAWERS = /** @type {const} */ ({
   player: { handouts: "fa-scroll", clues: "fa-magnifying-glass", notes: "fa-pen" },
 });
 
-/** What the ghost tool does next, for everyone at the table. */
+/** What the mist tool does next, for everyone at the table. */
 const spiritTitle = () => s(allThere() ? "Spirit.AllBack" : "Spirit.AllIn");
 
 /**
@@ -1839,7 +1854,7 @@ function railGroup(controls) {
   if (contest() || (gm && contestsOffered())) tools.contest = { name: "contest", title: "SOTS-EXTRAS.Contest.Title", icon: "fa-solid fa-scale-balanced", order: Object.keys(tools).length, button: true, onChange: () => void openContest() };
   if (gm) tools.grants = { name: "grants", title: "SOTS-EXTRAS.Grants.Title", icon: "fa-solid fa-gift", order: Object.keys(tools).length, button: true, onChange: () => void openGrants() };
   if (gm && hazardsOffered()) tools.hazards = { name: "hazards", title: "SOTS-EXTRAS.Hazard.Title", icon: "fa-solid fa-fire", order: Object.keys(tools).length, button: true, onChange: () => void openHazards() };
-  if (gm) tools.spirit = { name: "spirit", title: spiritTitle(), icon: "fa-solid fa-ghost", order: Object.keys(tools).length, toggle: true, active: allThere(), onChange: () => void crossOver(partyHeroes(), !allThere()).then(syncRail) };
+  if (gm) tools.spirit = { name: "spirit", title: spiritTitle(), icon: "fa-solid fa-smog", order: Object.keys(tools).length, toggle: true, active: allThere(), onChange: () => void crossOver(partyHeroes(), !allThere()).then(syncRail) };
   controls[RAIL] = { name: RAIL, title: "SOTS-EXTRAS.Screen.Title", icon: "fa-solid fa-masks-theater", order: 99, visible: true, activeTool: "stage", tools, onChange: () => setTimeout(syncRail) };
 }
 

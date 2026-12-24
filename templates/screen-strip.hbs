@@ -4,15 +4,18 @@
 <div class="sots-screen-foot {{#if opening}}is-opening{{/if}}" data-sots-region="cast" {{#if (and isGM sceneId)}}data-scene="{{sceneId}}"{{/if}}>
   <ul class="sots-screen-strip">
     {{#each table}}
-    <li class="sots-screen-tile is-hero {{#if hidden}}is-hidden{{/if}} {{#if hint}}is-try{{/if}} {{#if looking}}is-looking{{/if}} {{#if effects.length}}has-effects{{/if}} {{#if spirit}}is-spirit{{/if}} {{#if secret}}is-secret{{/if}}" data-id="{{id}}" data-actor="{{uuid}}" {{#if ../isGM}}draggable="true"{{/if}}>
+    <li class="sots-screen-tile is-hero {{#if hidden}}is-hidden{{/if}} {{#if hint}}is-try{{/if}} {{#if looking}}is-looking{{/if}} {{#if effects.length}}has-effects{{/if}} {{#if spirit}}is-spirit{{/if}} {{#if secret}}is-secret{{/if}} {{#if over}}is-over{{/if}}" data-id="{{id}}" data-actor="{{uuid}}" {{#if ../isGM}}draggable="true"{{/if}}>
       {{#if ../isGM}}
       <button type="button" class="sots-screen-face" data-action="look" data-hero="{{id}}" aria-pressed="{{#if looking}}true{{else}}false{{/if}}" aria-label="{{localize "SOTS-EXTRAS.Dashboard.Look" name=name}}" data-tooltip="{{localize "SOTS-EXTRAS.Dashboard.Look" name=name}}">{{#if img}}<img src="{{img}}" alt="" draggable="false">{{else}}<span class="sots-screen-initial">{{initial}}</span>{{/if}}</button>
       <button type="button" class="sots-screen-unlist" data-action="unseat" aria-label="{{leave}}" data-tooltip="{{leave}}"><i class="fa-solid fa-xmark"></i></button>
       <button type="button" class="sots-screen-spirit" data-action="spirit" aria-pressed="{{#if spirit}}true{{else}}false{{/if}}" aria-label="{{ghost}}" data-tooltip="{{ghost}}">{{sotsIcon palette="spirit"}}</button>
       <button type="button" class="sots-screen-eye" data-action="eye" aria-pressed="{{#if hidden}}false{{else}}true{{/if}}" aria-label="{{eye}}" data-tooltip="{{eye}}"><i class="fa-solid {{#if hidden}}fa-eye-slash{{else}}fa-eye{{/if}}"></i></button>
+      <button type="button" class="sots-screen-cross" data-action="cross" aria-pressed="{{#if over}}true{{else}}false{{/if}}" aria-label="{{cross}}" data-tooltip="{{cross}}"><i class="fa-solid fa-smog"></i></button>
       {{else}}
-      <span class="sots-screen-face"{{#if spirit}} role="img" aria-label="{{side}}" data-tooltip{{/if}}>{{#if img}}<img src="{{img}}" alt="">{{else}}<span class="sots-screen-initial">{{initial}}</span>{{/if}}</span>
+      <span class="sots-screen-face"{{#if side}} role="img" aria-label="{{side}}" data-tooltip{{/if}}>{{#if img}}<img src="{{img}}" alt="">{{else}}<span class="sots-screen-initial">{{initial}}</span>{{/if}}</span>
+      {{#if over}}<span class="sots-screen-cross" aria-hidden="true"><i class="fa-solid fa-smog"></i></span>{{/if}}
       {{/if}}
+      {{#if body}}<span class="sots-screen-host" role="img" aria-label="{{body}}" data-tooltip><i class="fa-solid fa-person"></i></span>{{/if}}
       <span class="sots-screen-name" data-tooltip="{{name}}">{{name}}</span>
       {{#if hint}}<span class="sots-screen-hint">{{hint}}</span>{{/if}}
       {{#if effects.length}}
@@ -30,14 +33,16 @@
     {{/each}}
     {{#if (and table.length cast.length)}}<li class="sots-screen-divide" role="separator"></li>{{/if}}
     {{#each cast}}
-    <li class="sots-screen-tile {{#if foe}}is-foe{{/if}} {{#if hidden}}is-hidden{{/if}} {{#if speaking}}is-speaking{{/if}} {{#if spirit}}is-spirit{{/if}} {{#if secret}}is-secret{{/if}}" data-id="{{id}}" data-actor="{{uuid}}" {{#if ../isGM}}draggable="true"{{/if}}>
+    <li class="sots-screen-tile {{#if foe}}is-foe{{/if}} {{#if hidden}}is-hidden{{/if}} {{#if speaking}}is-speaking{{/if}} {{#if spirit}}is-spirit{{/if}} {{#if secret}}is-secret{{/if}} {{#if over}}is-over{{/if}}" data-id="{{id}}" data-actor="{{uuid}}" {{#if ../isGM}}draggable="true"{{/if}}>
       {{#if ../isGM}}
       <button type="button" class="sots-screen-face" data-action="speak" {{#unless (or speaking (not ../prepping))}}disabled{{/unless}} aria-label="{{localize "SOTS-EXTRAS.Screen.Speak" name=name}}">{{#if img}}<img src="{{img}}" alt="" draggable="false">{{else}}<span class="sots-screen-initial">{{initial}}</span>{{/if}}</button>
       <button type="button" class="sots-screen-unlist" data-action="unseat" aria-label="{{leave}}" data-tooltip="{{leave}}"><i class="fa-solid fa-xmark"></i></button>
       <button type="button" class="sots-screen-spirit" data-action="spirit" aria-pressed="{{#if spirit}}true{{else}}false{{/if}}" aria-label="{{ghost}}" data-tooltip="{{ghost}}">{{sotsIcon palette="spirit"}}</button>
       <button type="button" class="sots-screen-eye" data-action="eye" aria-pressed="{{#if hidden}}false{{else}}true{{/if}}" aria-label="{{eye}}" data-tooltip="{{eye}}"><i class="fa-solid {{#if hidden}}fa-eye-slash{{else}}fa-eye{{/if}}"></i></button>
+      <button type="button" class="sots-screen-cross" data-action="cross" aria-pressed="{{#if over}}true{{else}}false{{/if}}" aria-label="{{cross}}" data-tooltip="{{cross}}"><i class="fa-solid fa-smog"></i></button>
       {{else}}
-      <span class="sots-screen-face"{{#if spirit}} role="img" aria-label="{{side}}" data-tooltip{{/if}}>{{#if img}}<img src="{{img}}" alt="">{{else}}<span class="sots-screen-initial">{{initial}}</span>{{/if}}</span>
+      <span class="sots-screen-face"{{#if side}} role="img" aria-label="{{side}}" data-tooltip{{/if}}>{{#if img}}<img src="{{img}}" alt="">{{else}}<span class="sots-screen-initial">{{initial}}</span>{{/if}}</span>
+      {{#if over}}<span class="sots-screen-cross" aria-hidden="true"><i class="fa-solid fa-smog"></i></span>{{/if}}
       {{/if}}
       {{#if many}}<span class="sots-screen-many">{{many}}</span>{{/if}}
       <span class="sots-screen-name" data-tooltip="{{name}}">{{name}}</span>

@@ -57,13 +57,13 @@ function abilityOptions(value, groups) {
 function rowHtml(row, i, editable) {
   const needs = NEEDS[row.kind];
   const off = editable ? "" : "disabled";
-  const pick = (/** @type {"from"|"to"} */ key) => (needs.includes(key) ? `<select data-ranks-field="${key}" aria-label="${esc(t(`Field.${key}`))}" ${off}>${abilityOptions(row[key], key === "from")}</select>` : "<span></span>");
+  const pick = (/** @type {"from"|"to"} */ key) => (needs.includes(key) ? `<select data-ranks-field="${key}" aria-label="${esc(t(`Field.${key}`))}" ${off}>${abilityOptions(row[key], key === "from")}</select>` : "");
   return `<div class="sots-ranks-row" data-ranks-row="${i}">
 ${editable ? `<span class="sots-ranks-handle" draggable="true" aria-label="${esc(game.i18n?.localize("SOTS-EXTRAS.Sheet.Reorder"))}"><i class="fa-solid fa-grip-vertical"></i></span>` : "<span></span>"}
 <select data-ranks-field="kind" aria-label="${esc(t("Field.kind"))}" ${off}>${KINDS.map((k) => `<option value="${k}" ${k === row.kind ? "selected" : ""}>${esc(t(`Kind.${k}`))}</option>`).join("")}</select>
 ${pick("from")}
 ${pick("to")}
-${needs.includes("n") ? `<input type="number" step="1" ${row.kind === "repute" ? "" : 'min="0"'} data-ranks-field="n" value="${row.n}" aria-label="${esc(t("Field.n"))}" ${row.kind === "repute" ? `data-tooltip="${esc(t("ReputeHint"))}"` : ""} ${off}>` : "<span></span>"}
+${needs.includes("n") ? `<input type="number" step="1" ${row.kind === "repute" ? "" : 'min="0"'} data-ranks-field="n" value="${row.n}" aria-label="${esc(t("Field.n"))}" ${row.kind === "repute" ? `data-tooltip="${esc(t("ReputeHint"))}"` : ""} ${off}>` : ""}
 ${editable ? `<button type="button" data-ranks-remove aria-label="${esc(game.i18n?.localize("SOTS-EXTRAS.Sheet.Remove"))}"><i class="fa-solid fa-xmark"></i></button>` : ""}
 </div>`;
 }

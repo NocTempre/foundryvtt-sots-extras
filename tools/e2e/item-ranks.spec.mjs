@@ -131,8 +131,9 @@ test("ranks, points and Repute follow what a hero has on, and are their own agai
     // the marks on the sheet, and what a clue asks for
     await tab("abilities");
     await expect(row("Nobility").locator(".sots-as")).toHaveText("as Servility");
-    await expect(row("Liar's Tell").locator(".sots-pip.is-lent")).toHaveCount(1);
+    await expect(row("Liar’s Tell").locator(".sots-pip.is-lent")).toHaveCount(1);
     await expect(sheet.locator("[data-application-part=effects]")).toContainText("Tin crown: Nobility as Servility, low Repute 2");
+    await row("Trustworthy").scrollIntoViewIfNeeded();
     await player.screenshot({ path: `${SHOTS}/abilities.png` });
     expect(await ratings()).toMatchObject({ "nobility": 0, "servility": 3, "liars-tell": 1 });
 
@@ -140,7 +141,7 @@ test("ranks, points and Repute follow what a hero has on, and are their own agai
     await spend("Nobility");
     await expect(roll).toContainText("Servility, by Tin crown");
     await ok();
-    await expect(said("as Servility, by Tin crown")).toContainText("Hero spends 1 point of Nobility");
+    await expect(said("as Servility, by Tin crown")).toContainText("hero spends 1 point of Nobility");
     await expect.poll(() => pool("Nobility")).toBe(1);
     await undoLine(gm, said("as Servility, by Tin crown"));
     await expect.poll(() => pool("Nobility")).toBe(2);
@@ -151,10 +152,10 @@ test("ranks, points and Repute follow what a hero has on, and are their own agai
     await expect(roll.locator("[name=as]")).toHaveCount(0);
     await roll.locator('[data-action="close"]').click();
     await spend("Charm");
-    await roll.locator("[name=as]").selectOption({ label: "Prophecy, by Mirror spade" });
+    await roll.locator("[data-switch]", { hasText: "Prophecy, by Mirror spade" }).click();
     await player.screenshot({ path: `${SHOTS}/spend.png` });
     await ok();
-    await expect(said("as Prophecy, by Mirror spade")).toContainText("Hero spends 1 point of Charm");
+    await expect(said("as Prophecy, by Mirror spade")).toContainText("hero spends 1 point of Charm");
     await expect.poll(() => pool("Charm")).toBe(1);
 
     // the crown's Repute, whatever the hero's life

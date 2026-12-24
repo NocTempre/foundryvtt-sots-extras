@@ -28,6 +28,13 @@
 {{#if table.length}}
 <div class="sots-clue-switches" role="group" aria-label="{{localize "SOTS-EXTRAS.Dashboard.WhoLooks"}}"><span>{{localize "SOTS-EXTRAS.Dashboard.WhoLooks"}}</span>{{#each table}}<button type="button" data-action="look" data-hero="{{id}}" aria-pressed="{{looking}}"><span>{{name}}</span> <small>{{localize "SOTS-EXTRAS.Dashboard.HasFound" n=finds}}</small></button>{{/each}}</div>
 {{/if}}
+    {{#if asks}}
+    <section class="sots-screen-asks" data-opening-scene="{{asks.scene}}">
+      <h5>{{localize "SOTS-EXTRAS.Opening.Ask"}}</h5>
+      {{#if asks.questions.length}}{{> "modules/sots-extras/templates/questions.hbs" questions=asks.questions}}{{/if}}
+      <button type="button" class="sots-screen-question-add" data-action="questionAdd"><i class="fa-solid fa-plus"></i> {{localize "SOTS-EXTRAS.Opening.Add"}}</button>
+    </section>
+    {{/if}}
 {{#each scene.sections}}
 <section class="sots-dashboard-section {{#if open}}is-open{{/if}}" data-section="{{index}}">
   <h5>{{label}}</h5>
@@ -58,6 +65,12 @@
 <section data-pane="clues" class="{{#unless (eq pane "clues")}}is-folded{{/unless}}">
   <h4>{{localize "SOTS-EXTRAS.Screen.Leads"}}<small>{{localize "SOTS-EXTRAS.Screen.Shared"}}</small><button type="button" class="sots-screen-close" data-action="fold" aria-label="{{localize "SOTS-EXTRAS.Screen.Close"}}"><i class="fa-solid fa-xmark"></i></button></h4>
   <div class="sots-screen-scroll">
+    {{#if asks}}
+    <section class="sots-screen-asks">
+      <h5>{{localize "SOTS-EXTRAS.Opening.Ask"}}</h5>
+      {{#if asks.questions.length}}{{> "modules/sots-extras/templates/questions.hbs" questions=asks.questions}}{{/if}}
+    </section>
+    {{/if}}
     <div class="sots-screen-leads">
       <h5>{{localize "SOTS-EXTRAS.Screen.LeadsOpen"}}</h5>
       <ul data-leads="open">{{#each leads.open}}<li>{{text}}{{#if skills}}<small class="sots-screen-by">{{localize "SOTS-EXTRAS.Screen.LeadSkills" skills=skills}}</small>{{/if}}{{#if core}}<small class="sots-screen-by">{{localize "SOTS-EXTRAS.Screen.LeadCore"}}</small>{{/if}}</li>{{else}}<li class="sots-dashboard-sub">{{localize "SOTS-EXTRAS.Screen.NoLeads"}}</li>{{/each}}</ul>

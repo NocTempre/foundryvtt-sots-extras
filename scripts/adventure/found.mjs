@@ -22,6 +22,8 @@ import { MODULE_ID } from "../sheet/pack.mjs";
 import { CLUE } from "./clue.mjs";
 import { adventures, idOf } from "./scenes.mjs";
 import { DASHBOARD } from "../dashboard/dashboard.mjs";
+import { harmFormula } from "../rules/harm-math.mjs";
+import { postHarm } from "../rules/harm.mjs";
 import { esc, words } from "../text.mjs";
 import { boardHead } from "../sheet/board-parts.mjs";
 
@@ -31,7 +33,7 @@ const t = words("Found");
 export const SOURCE = "sourceClue";
 
 /** What a copy leaves out: the GM's own fields, which the hero's owner could read. */
-const GM_ONLY = { gm: "", note: "", after: "", also: [], must: [], need: null, fact: "", scenes: [], beats: [], showSkills: null, showCore: null };
+const GM_ONLY = { gm: "", note: "", after: "", also: [], must: [], need: null, fact: "", meant: [], costs: { health: "", morale: "" }, scenes: [], beats: [], showSkills: null, showCore: null };
 
 /**
  * @param {any} actor
@@ -81,6 +83,18 @@ async function markFound(worldClue, by) {
 }
 
 /**
+ * What finding a clue does to its finder, each on a damage card of its own.
+ * @param {any} worldClue
+ * @param {any} actor
+ */
+async function cost(worldClue, actor) {
+  for (const track of /** @type {const} */ (["health", "morale"])) {
+    const formula = harmFormula(worldClue.system.costs[track]);
+    if (formula) await postHarm({ name: actor.name, formula, on: actor, track, flavor: game.i18n?.format("SOTS-EXTRAS.Clue.Cost", { what: worldClue.name, name: actor.name }) });
+  }
+}
+
+/**
  * @param {any} worldClue a Clue item in the world's Items
  * @param {any[]} actors
  * @returns {Promise<any[]>}
@@ -98,6 +112,7 @@ export async function giveClue(worldClue, actors) {
   for (const actor of actors) {
     if (had.has(actor.id)) continue;
     made.push(...(await actor.createEmbeddedDocuments("Item", [foundry.utils.deepClone(data)])));
+    await cost(worldClue, actor);
   }
   if (made.length) await markFound(worldClue, made[0].parent.id);
   return made;

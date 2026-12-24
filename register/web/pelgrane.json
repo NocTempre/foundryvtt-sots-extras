@@ -1,7 +1,7 @@
 {
  "schema":"sots-web/1",
  "site":{"id":"pelgrane","label":"Pelgrane Press","host":"pelgranepress.com"},
- "reading":[23487,23522,23552,72501,73057,90206615,90244482,90248043],
+ "reading":[23487,23522,23552,72501,73057,90248043],
  "articles":{
   "article1":{
    "post":43379,
@@ -567,7 +567,8 @@
       "refresh":{"op":"number","word":2,"block":28}
      },
      "attacks":[{"ability":"warfare","tracks":["health"],"bonus":{"op":"number","signed":true,"word":3,"block":25},"fixed":{"op":"number","word":6,"block":25}}],
-     "notes":[[{"op":"text","word":[2,-1],"block":26}],[{"op":"text","word":[1,-1],"block":27}]]
+     "notes":[[{"op":"text","word":[2,-1],"block":26}],[{"op":"text","word":[1,-1],"block":27}]],
+     "many":{"n":{"op":"number","block":20,"word":46},"perHero":true}
     },
     {
      "key":"foe2",
@@ -609,7 +610,59 @@
      "notes":[[{"op":"text","word":[1,-1],"block":53}],[{"op":"text","block":54}]],
      "one":true
     }
-   ]
+   ],
+   "adventure":{
+    "key":"adventure1",
+    "text":[3,73],
+    "rows":[
+     {"key":"scene1","is":"scene","block":6,"n":1,"outs":["scene2","scene3"]},
+     {"key":"beat1","is":"beat","block":9,"name":{"op":"name"}},
+     {"key":"clue1","is":"clue","block":10,"general":true,"text":{"op":"text","word":[0,43]},"to":["scene2"]},
+     {"key":"clue2","is":"clue","block":11,"core":{"op":"flag","word":64},"general":true,"text":{"op":"text","word":[0,63]},"to":["scene3"]},
+     {"key":"scene2","is":"scene","block":12,"n":2,"ins":["scene1"],"outs":["scene3"]},
+     {"key":"beat2","is":"beat","block":16,"name":{"op":"name"}},
+     {"key":"clue3","is":"clue","block":17,"finders":[{"op":"name","word":43}],"text":{"op":"text","word":[0,42]}},
+     {"key":"clue4","is":"clue","block":18,"finders":[{"op":"name","word":[15,16]}],"text":{"op":"text","word":[0,14]}},
+     {"key":"clue5","is":"clue","block":19,"core":{"op":"flag","word":64},"finders":[{"op":"name","word":66}],"text":{"op":"text","word":[0,63]}},
+     {"key":"row1","is":"foe","block":21,"foe":"foe1"},
+     {"key":"scene3","is":"scene","block":29,"n":3,"ins":["scene1","scene2"],"outs":["scene4"]},
+     {"key":"beat3","is":"beat","block":33},
+     {"key":"clue6","is":"clue","block":34,"core":{"op":"flag","word":64},"finders":[{"op":"name","word":[66,67]},{"op":"name","word":70}],"text":{"op":"text","word":[0,63]}},
+     {"key":"clue7","is":"clue","block":35,"finders":[{"op":"name","word":[63,64]},{"op":"name","word":67}],"text":{"op":"text","word":[0,62]}},
+     {"key":"scene4","is":"scene","block":38,"n":4,"ins":["scene3"],"outs":["scene5"]},
+     {"key":"row2","is":"foe","block":43,"foe":"foe2"},
+     {"key":"beat4","is":"beat","block":55},
+     {"key":"clue8","is":"clue","block":57,"core":{"op":"flag","word":30},"finders":[{"op":"pick","word":32,"key":"skulduggery"}],"text":{"op":"text","word":[0,29]},"note":{"op":"text","block":56}},
+     {"key":"clue9","is":"clue","block":58,"finders":[{"op":"name","word":[31,32]}],"text":{"op":"text","word":[0,30]},"note":{"op":"text","block":56}},
+     {"key":"clue10","is":"clue","block":59,"finders":[{"op":"name","word":[59,61]}],"text":{"op":"text","word":[0,58]},"note":{"op":"text","block":56}},
+     {
+      "key":"clue11",
+      "is":"clue",
+      "block":61,
+      "core":{"op":"flag","word":59},
+      "text":{"op":"text","word":[0,58]},
+      "note":{"op":"text","block":60,"word":[0,9]},
+      "finders":[{"op":"name","block":60,"word":14}]
+     },
+     {"key":"clue12","is":"clue","block":62,"text":{"op":"text","word":[0,-1]},"note":{"op":"text","block":60,"word":[0,9]},"finders":[{"op":"name","block":60,"word":14}]},
+     {
+      "key":"clue13",
+      "is":"clue",
+      "block":63,
+      "gm":[{"op":"text","word":[23,-1]}],
+      "text":{"op":"text","word":[0,22]},
+      "note":{"op":"text","block":60,"word":[0,9]},
+      "finders":[{"op":"name","block":60,"word":14}]
+     },
+     {"key":"clue14","is":"clue","block":64,"text":{"op":"text","word":[0,-1]},"note":{"op":"text","block":60,"word":[0,9]},"finders":[{"op":"name","block":60,"word":14}]},
+     {"key":"scene5","is":"scene","block":66,"n":5,"ins":["scene4"]},
+     {"key":"end1","is":"end","block":72}
+    ],
+    "people":[
+     {"key":"person1","scene":3,"block":31,"fields":{"name":{"op":"name","word":41},"biography":[{"op":"text","block":31},{"op":"text","block":32}]}},
+     {"key":"person2","scene":5,"block":62,"fields":{"name":{"op":"name","word":[18,19]},"biography":[{"op":"text","block":62}]}}
+    ]
+   }
   },
   "article5":{
    "post":43464,
@@ -1044,7 +1097,75 @@
      ],
      "one":true
     }
-   ]
+   ],
+   "adventure":{
+    "key":"adventure2",
+    "text":[3,124],
+    "omit":[11,12,29,30,33,34,51,52,55,56,72,73,81,82,98,99],
+    "rows":[
+     {"key":"scene1","is":"scene","block":10,"n":1,"outs":["scene2","scene4"]},
+     {"key":"row1","is":"skip","block":23},
+     {"key":"scene2","is":"scene","block":28,"n":2,"ins":["scene1"],"outs":["scene3","scene5"]},
+     {"key":"scene3","is":"scene","block":32,"n":3,"ins":["scene2","scene5"],"outs":["scene4","scene6"]},
+     {"key":"beat1","is":"beat","block":36},
+     {"key":"clue1","is":"clue","block":37,"finders":[{"op":"name","word":66}],"text":{"op":"text","word":[0,64]}},
+     {"key":"clue2","is":"clue","block":38,"finders":[{"op":"name","word":[53,54]}],"text":{"op":"text","word":[0,52]}},
+     {"key":"clue3","is":"clue","block":39,"finders":[{"op":"name","word":[67,69]}],"text":{"op":"text","word":[0,66]}},
+     {"key":"clue4","is":"clue","block":40,"finders":[{"op":"name","word":20}],"text":{"op":"text","word":[0,19]}},
+     {"key":"clue5","is":"clue","block":41,"core":{"op":"flag","word":45},"finders":[{"op":"name","word":[47,48]},{"op":"pick","word":50,"key":"skulduggery"}],"text":{"op":"text","word":[0,44]}},
+     {"key":"clue6","is":"clue","block":42,"finders":[{"op":"name","word":30}],"text":{"op":"text","word":[0,29]}},
+     {"key":"clue7","is":"clue","block":43,"finders":[{"op":"name","word":[12,13]},{"op":"name","word":15}],"text":{"op":"text","word":[0,11]}},
+     {"key":"clue8","is":"clue","block":44,"finders":[{"op":"name","word":43}],"text":{"op":"text","word":[0,42]}},
+     {"key":"clue9","is":"clue","block":45,"finders":[{"op":"name","word":63}],"text":{"op":"text","word":[0,61]}},
+     {"key":"clue10","is":"clue","block":46,"text":{"op":"text","word":[0,-1]},"finders":[{"op":"pick","word":29,"key":"skulduggery"}]},
+     {"key":"clue11","is":"clue","block":47,"finders":[{"op":"name","word":[35,36]}],"text":{"op":"text","word":[0,34]}},
+     {"key":"clue12","is":"clue","block":48,"note":{"op":"text","word":[0,4]},"finders":[{"op":"name","word":[78,79]},{"op":"name","word":[81,82]}],"text":{"op":"text","word":[5,77]}},
+     {"key":"clue13","is":"clue","block":49,"note":{"op":"text","word":[0,4]},"finders":[{"op":"name","word":[24,25]}],"text":{"op":"text","word":[5,23]}},
+     {"key":"scene4","is":"scene","block":50,"n":4,"ins":["scene3","scene5"],"outs":["scene3","scene5"],"montage":true},
+     {"key":"scene5","is":"scene","block":54,"n":5,"ins":["scene2","scene4"],"outs":["scene4","scene6"]},
+     {"key":"beat2","is":"beat","block":60},
+     {"key":"clue14","is":"clue","block":61,"core":{"op":"flag","word":30},"finders":[{"op":"name","word":32}],"text":{"op":"text","word":[0,29]}},
+     {"key":"clue15","is":"clue","block":62,"finders":[{"op":"name","word":47}],"text":{"op":"text","word":[0,46]}},
+     {"key":"clue16","is":"clue","block":63,"finders":[{"op":"name","word":39}],"text":{"op":"text","word":[0,38]}},
+     {"key":"clue17","is":"clue","block":64,"finders":[{"op":"name","word":27},{"op":"pick","word":28,"key":"skulduggery"},{"op":"name","word":[31,32]}],"text":{"op":"text","word":[0,26]}},
+     {"key":"clue18","is":"clue","block":65,"finders":[{"op":"name","word":[47,48]},{"op":"name","word":[50,52]}],"text":{"op":"text","word":[0,46]}},
+     {"key":"clue19","is":"clue","block":66,"note":{"op":"text","word":[0,1]},"finders":[{"op":"name","word":39}],"text":{"op":"text","word":[2,37]}},
+     {"key":"clue20","is":"clue","block":67,"finders":[{"op":"pick","word":67,"key":"skulduggery"}],"text":{"op":"text","word":[0,66]}},
+     {"key":"clue21","is":"clue","block":68,"finders":[{"op":"name","word":[93,94]}],"text":{"op":"text","word":[0,92]}},
+     {"key":"clue22","is":"clue","block":69,"finders":[{"op":"name","word":[73,74]},{"op":"name","word":[76,77]}],"text":{"op":"text","word":[0,72]}},
+     {"key":"clue23","is":"clue","block":70,"note":{"op":"text","word":[0,4]},"finders":[{"op":"name","word":[24,25]}],"text":{"op":"text","word":[5,23]}},
+     {"key":"scene6","is":"scene","block":71,"n":6,"ins":["scene5"],"outs":["scene4","scene7"]},
+     {"key":"beat3","is":"beat","block":78},
+     {"key":"clue24","is":"clue","block":79,"core":{"op":"flag","word":13},"finders":[{"op":"name","word":16}],"text":{"op":"text","word":[0,12]}},
+     {"key":"scene7","is":"scene","block":80,"n":7,"ins":["scene3","scene6"],"outs":["scene8"]},
+     {"key":"row3","is":"reveal","block":84},
+     {"key":"row4","is":"reveal","block":85},
+     {"key":"row5","is":"reveal","block":86},
+     {"key":"row6","is":"reveal","block":87},
+     {"key":"row7","is":"reveal","block":88},
+     {"key":"row8","is":"reveal","block":89},
+     {"key":"beat4","is":"beat","block":91},
+     {"key":"beat5","is":"beat","block":94},
+     {"key":"scene8","is":"scene","block":97,"n":8,"ins":["scene7"]},
+     {"key":"beat6","is":"beat","block":103},
+     {"key":"clue25","is":"clue","block":104,"finders":[{"op":"name","word":42},{"op":"name","word":43},{"op":"name","word":44},{"op":"name","word":47}],"text":{"op":"text","word":[0,41]}},
+     {"key":"clue26","is":"clue","block":105,"finders":[{"op":"pick","word":27,"key":"skulduggery"}],"text":{"op":"text","word":[0,26]}},
+     {"key":"clue27","is":"clue","block":106,"finders":[{"op":"name","word":[28,29]},{"op":"name","word":[31,32]}],"text":{"op":"text","word":[0,27]}},
+     {"key":"clue28","is":"clue","block":107,"core":{"op":"flag","word":46},"finders":[{"op":"name","word":48}],"text":{"op":"text","word":[0,45]}},
+     {"key":"row2","is":"foe","block":108,"foe":"foe3"},
+     {"key":"end1","is":"end","block":122}
+    ],
+    "people":[
+     {
+      "key":"person3",
+      "scene":1,
+      "block":23,
+      "fields":{"name":{"op":"name","word":[0,2]},"biography":[{"op":"text","block":24},{"op":"text","block":25},{"op":"text","block":26},{"op":"text","block":27}]}
+     },
+     {"key":"person4","scene":6,"block":74,"fields":{"name":{"op":"name","word":38},"biography":[{"op":"text","block":75},{"op":"text","block":76},{"op":"text","block":77}]}},
+     {"key":"person5","scene":8,"block":7,"fields":{"name":{"op":"name","word":[3,4]},"biography":[{"op":"text","block":7},{"op":"text","block":102}]}}
+    ]
+   }
   },
   "article8":{
    "post":43599,
@@ -3352,6 +3473,92 @@
   "article37":{"post":43606,"shape":"rk7bv","sort":"setting","by":{"op":"text","block":0,"word":[1,-1]},"journal":true},
   "article38":{"post":90197939,"shape":"1va0lfe","sort":"setting","by":{"op":"text","block":0,"word":[1,-1]},"journal":true},
   "article39":{"post":90198368,"shape":"l5ohho","sort":"setting","by":{"op":"text","block":0,"word":[1,-1]},"journal":true},
-  "article40":{"post":90199388,"shape":"aa2nwz","sort":"setting","journal":true}
+  "article40":{
+   "post":90199388,
+   "shape":"aa2nwz",
+   "sort":"setting",
+   "extras":[
+    {
+     "key":"table1",
+     "kind":"table",
+     "block":4,
+     "text":[{"op":"text","block":4},{"op":"text","block":5},{"op":"text","block":6},{"op":"text","block":7},{"op":"text","block":8},{"op":"text","block":9},{"op":"text","block":10},{"op":"text","block":11}]
+    }
+   ]
+  },
+  "article41":{
+   "post":90206615,
+   "shape":"1q7gbmf",
+   "sort":"adventure",
+   "adventure":{
+    "key":"adventure3",
+    "text":[0,69],
+    "rows":[
+     {"key":"scene1","is":"scene","block":7,"n":1,"outs":["scene2"]},
+     {"key":"clue1","is":"clue","block":9,"text":{"op":"text","word":[3,-1]},"finders":[{"op":"name","word":0},{"op":"name","word":2}]},
+     {"key":"clue2","is":"clue","block":10,"text":{"op":"text","word":[1,-1]},"general":true,"note":{"op":"text","word":[0,0]}},
+     {"key":"clue3","is":"clue","block":11,"text":{"op":"text","word":[4,-1]},"finders":[{"op":"name","word":[0,1]},{"op":"name","word":3}]},
+     {"key":"clue4","is":"clue","block":12,"text":{"op":"text","word":[2,-1]},"finders":[{"op":"name","word":[0,1]}]},
+     {"key":"clue5","is":"clue","block":13,"text":{"op":"text","word":[4,-1]},"finders":[{"op":"name","word":0},{"op":"name","word":[2,3]}]},
+     {"key":"scene2","is":"scene","block":15,"n":2,"ins":["scene1"],"outs":["scene3"]},
+     {"key":"clue6","is":"clue","block":18,"text":{"op":"text","word":[3,-1]},"finders":[{"op":"name","word":0},{"op":"name","word":2}]},
+     {"key":"clue7","is":"clue","block":19,"text":{"op":"text","word":[3,-1]},"general":true,"note":{"op":"text","word":[0,2]}},
+     {"key":"clue8","is":"clue","block":20,"text":{"op":"text","word":[6,-1]},"finders":[{"op":"name","word":[0,2]},{"op":"name","word":[4,5]}]},
+     {"key":"clue9","is":"clue","block":21,"text":{"op":"text","word":[5,-1]},"finders":[{"op":"name","word":[0,2]},{"op":"name","word":4}]},
+     {"key":"clue10","is":"clue","block":22,"text":{"op":"text","word":[2,-1]},"finders":[{"op":"name","word":[0,1]}]},
+     {"key":"scene3","is":"scene","block":24,"n":3,"ins":["scene2"],"outs":["scene4"]},
+     {"key":"clue13","is":"clue","block":29,"finders":[{"op":"name","word":0}],"text":{"op":"text"}},
+     {"key":"clue14","is":"clue","block":30,"finders":[{"op":"name","word":0}],"text":{"op":"text"}},
+     {"key":"clue15","is":"clue","block":31,"finders":[{"op":"name","word":0}],"text":{"op":"text"}},
+     {"key":"clue16","is":"clue","block":32,"finders":[{"op":"name","word":[0,1]}],"text":{"op":"text"}},
+     {"key":"clue11","is":"clue","block":35,"text":{"op":"text","word":[2,-1]},"finders":[{"op":"name","word":[0,1]}]},
+     {"key":"clue12","is":"clue","block":36,"text":{"op":"text","word":[4,-1]},"finders":[{"op":"name","word":0},{"op":"name","word":[2,3]}]},
+     {"key":"scene4","is":"scene","block":40,"n":4,"ins":["scene3"],"outs":["scene5"]},
+     {"key":"clue17","is":"clue","block":44,"finders":[{"op":"name","word":1},{"op":"name","word":3}],"text":{"op":"text","word":[4,-1]}},
+     {"key":"clue18","is":"clue","block":45,"finders":[{"op":"name","word":1}],"text":{"op":"text","word":[2,-1]}},
+     {"key":"clue19","is":"clue","block":46,"finders":[{"op":"name","word":[1,2]},{"op":"name","word":4}],"text":{"op":"text","word":[5,-1]}},
+     {"key":"scene5","is":"scene","block":49,"n":5,"ins":["scene4"]},
+     {"key":"end1","is":"end","block":62}
+    ],
+    "people":[
+     {"key":"person6","scene":3,"block":4,"fields":{"name":{"op":"name","word":[3,4]},"biography":[{"op":"text","block":4},{"op":"text","block":6},{"op":"text","block":34}]}},
+     {"key":"person7","scene":5,"block":53,"fields":{"name":{"op":"name","word":[0,1]},"biography":[{"op":"text","block":53},{"op":"text","block":54}]}},
+     {"key":"person8","scene":5,"block":55,"fields":{"name":{"op":"name","word":[0,1]},"biography":[{"op":"text","block":55},{"op":"text","block":56}]}},
+     {"key":"person9","scene":5,"block":57,"fields":{"name":{"op":"name","word":[0,1]},"biography":[{"op":"text","block":57},{"op":"text","block":58}]}},
+     {"key":"person10","scene":5,"block":59,"fields":{"name":{"op":"name","word":[0,1]},"biography":[{"op":"text","block":59},{"op":"text","block":60}]}}
+    ]
+   }
+  },
+  "article42":{
+   "post":90244482,
+   "shape":"p06cvk",
+   "sort":"adventure",
+   "by":{"op":"text","block":1,"word":[1,-1]},
+   "adventure":{
+    "key":"adventure4",
+    "text":[2,61],
+    "rows":[
+     {"key":"scene1","is":"scene","block":5,"n":1},
+     {"key":"beat1","is":"beat","block":13},
+     {"key":"beat2","is":"beat","block":19},
+     {"key":"beat3","is":"beat","block":31},
+     {"key":"beat4","is":"beat","block":38},
+     {"key":"beat5","is":"beat","block":50},
+     {"key":"beat6","is":"beat","block":57}
+    ],
+    "people":[
+     {
+      "key":"person11",
+      "scene":1,
+      "block":32,
+      "fields":{"name":{"op":"name","word":[2,3]},"biography":[{"op":"text","block":32},{"op":"text","block":35},{"op":"text","block":36},{"op":"text","block":37}]}
+     },
+     {"key":"person12","scene":1,"block":33,"fields":{"name":{"op":"name","word":4},"biography":[{"op":"text","block":33},{"op":"text","block":44},{"op":"text","block":45}]}},
+     {"key":"person13","scene":1,"block":53,"fields":{"name":{"op":"name","word":3},"biography":[{"op":"text","block":34},{"op":"text","block":42}]}},
+     {"key":"person14","scene":1,"block":42,"fields":{"name":{"op":"name","word":[5,9]},"biography":[{"op":"text","block":42},{"op":"text","block":49}]}},
+     {"key":"person15","scene":1,"block":45,"fields":{"name":{"op":"name","word":26},"biography":[{"op":"text","block":45},{"op":"text","block":47},{"op":"text","block":48}]}}
+    ]
+   }
+  }
  }
 }

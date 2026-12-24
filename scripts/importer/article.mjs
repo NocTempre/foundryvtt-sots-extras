@@ -82,15 +82,16 @@ export const readerOf = (blocks, row) => ({ block = row.block, ...op }) => runOp
  * off would be wrong without a sign of it.
  * @param {{shape: string, foes?: any[], heroes?: any[], ancestry?: import("./ancestry.mjs").AncestryRow, extras?: import("./extras.mjs").ExtraRow[], rules?: Record<string, WebOp & {block: number}>}} article its entry in the site's register
  * @param {Block[]} blocks the article as it is now
+ * @param {string} [title] what it is called
  * @returns {{foes: (ReturnType<typeof foeAt> & {key: string, one: boolean})[], heroes: (ReturnType<typeof heroAt> & {key: string})[], ancestry: import("./ancestry.mjs").Ancestry|null, extras: import("./extras.mjs").Extra[], rules: Record<string, number|null>}|null} null where the article has changed
  */
-export function articleAt(article, blocks) {
+export function articleAt(article, blocks, title = "") {
   if (shapeOf(blocks) !== article.shape) return null;
   return {
     foes: (article.foes ?? []).map((row) => ({ key: row.key, one: Boolean(row.one), ...foeAt(row, readerOf(blocks, row)) })),
     heroes: (article.heroes ?? []).map((row) => ({ key: row.key, ...heroAt(row, readerOf(blocks, row)) })),
     ancestry: article.ancestry ? ancestryAt(article.ancestry, readerOf(blocks, article.ancestry)) : null,
-    extras: (article.extras ?? []).map((row) => extraAt(row, readerOf(blocks, row))),
+    extras: (article.extras ?? []).map((row) => extraAt(row, readerOf(blocks, row), title)),
     rules: Object.fromEntries(Object.entries(article.rules ?? {}).map(([key, op]) => [key, /** @type {number|null} */ (readerOf(blocks, op)(op))])),
   };
 }

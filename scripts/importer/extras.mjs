@@ -2,16 +2,17 @@
  * What an optional or a general article brings besides foes and heroes: a
  * Profession, an ability or a Talent, told by places of its own
  * (docs/REGISTER.md), and the numbers of its rules. The printed abilities are
- * told by their sheet keys, the article's own by theirs.
+ * told by their sheet keys, the article's own by theirs. A list to roll on is
+ * a table, a paragraph a result.
  */
 
 /** @typedef {import("./article.mjs").WebOp} WebOp */
 /**
  * @typedef {object} ExtraRow
  * @property {string} key neutral, one of a kind in its site
- * @property {"profession"|"ability"|"talent"} kind what it becomes
+ * @property {"profession"|"ability"|"talent"|"table"} kind what it becomes
  * @property {number} block where it stands
- * @property {WebOp} name what it is called
+ * @property {WebOp} [name] what it is called; by the article's title where it has no name of its own
  * @property {WebOp[]} text what is said of it, a paragraph each
  * @property {string[]} [abilities] a Profession's, by their sheet keys
  * @property {string[]} [own] a Profession's abilities that the article brings itself, by their keys here
@@ -22,11 +23,12 @@
 /**
  * @param {ExtraRow} row
  * @param {(op: WebOp) => any} read what an op gives
+ * @param {string} title the article's
  * @returns {Extra}
  */
-export function extraAt(row, read) {
+export function extraAt(row, read, title) {
   const said = (/** @type {WebOp} */ op) => String(read(op) ?? "").trim();
-  const name = said(row.name);
+  const name = row.name ? said(row.name) : title;
   const parts = row.text.map(said);
   return {
     key: row.key,

@@ -5,8 +5,10 @@
  * importer's window (importer.mjs) shows the lists made here.
  */
 import { abilityName } from "../adventure/clue.mjs";
+import { newTitle } from "../adventure/title.mjs";
 import { CIRCLES, roleFrom } from "../sheet/layout.mjs";
 import { ORIGIN } from "../sheet/origin.mjs";
+import { folderFor } from "../adventure/scenes.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { esc, words } from "../text.mjs";
 import { ruleName, saidRules, setBookRules } from "../rules/rules.mjs";
@@ -14,18 +16,21 @@ import { ABILITY_ITEM } from "../sheet/ability-item.mjs";
 import { ability as printed } from "../sheet/abilities.mjs";
 import { ancestryValues, typedAncestry } from "./ancestry.mjs";
 import { articleAt, fetchPosts, reachOf, readerOf, WEB_SCHEMA } from "./article.mjs";
+import { reviewKey } from "./scope.mjs";
+import { storyAt } from "./story.mjs";
+import { writeTable } from "./roll-table.mjs";
 import { extraValues, numbersKey, pageOf, typedExtra, typedNumbers } from "./extras.mjs";
 import { foeFields } from "./foe.mjs";
 import { heroValues, typedHero } from "./hero.mjs";
-import { allegianceUuid, fieldFor, foeReview, noteImport, putFoes, putHero, putItems, reportRules, typedFoe, typedFor, writeFactions, writeJournal } from "./importer.mjs";
+import { allegianceUuid, fieldFor, foeReview, noteImport, putAdventure, putFoes, putHero, putItems, reportRules, SHEET_ABILITIES, tellingItems, typedFoe, typedFor, writeFactions, writeJournal, writeNpc } from "./importer.mjs";
 import { Keeper } from "./keep.mjs";
 import { workedOn } from "./take-out.mjs";
 
 const t = words("Import");
 
-/** @typedef {{post: number, shape: string, sort?: "adventure"|"ancestry"|"house"|"setting", tag?: "playtest"|"optional", by?: any, foes?: any[], heroes?: any[], ancestry?: import("./ancestry.mjs").AncestryRow, extras?: import("./extras.mjs").ExtraRow[], rules?: Record<string, any>, journal?: boolean}} Article sort: the list it stands in; rules: the numbers it gives, by rules key; journal: whether its text comes in as a journal; tag: why it is not picked for the GM */
+/** @typedef {{post: number, shape: string, sort?: "adventure"|"ancestry"|"house"|"setting", tag?: "playtest"|"optional", by?: any, foes?: any[], heroes?: any[], ancestry?: import("./ancestry.mjs").AncestryRow, extras?: import("./extras.mjs").ExtraRow[], rules?: Record<string, any>, journal?: boolean, adventure?: import("./story.mjs").Adventure}} Article sort: the list it stands in; rules: the numbers it gives, by rules key; journal: whether its text comes in as a journal; tag: why it is not picked for the GM */
 /** @typedef {{schema: string, site: {id: string, label: string, host: string, by?: string}, reading?: number[], articles: Record<string, Article>}} Site a site's register, register/web/; reading: its posts with nothing to import */
-/** @typedef {{key: string, title: string, link: string, by: string, article: Article, blocks: import("./article.mjs").Block[], read: ReturnType<typeof articleAt>}} Read an article as fetched; read is null where it has changed since it was measured */
+/** @typedef {{key: string, title: string, link: string, by: string, article: Article, blocks: import("./article.mjs").Block[], read: ReturnType<typeof articleAt>, story: import("./story.mjs").Story|null}} Read an article as fetched, with the adventure it tells; read is null where it has changed since it was measured */
 /** @typedef {import("./importer.mjs").ReviewItem} ReviewItem */
 /** @typedef {import("./importer.mjs").Source} Source */
 
@@ -40,7 +45,11 @@ export async function sites() {
 }
 
 /** What a site's documents are stamped with, apart from every book's. */
-export const sourceOfSite = (/** @type {Site} */ { site }) => ({ book: { id: `web-${site.id}`, label: site.label } });
+export const sourceOfSite = (/** @type {Site} */ { site, articles }) => ({
+  book: { id: `web-${site.id}`, label: site.label },
+  // every adventure of the site, brought in or not: each goes by its own key
+  entries: Object.fromEntries(Object.values(articles).flatMap((a) => (a.adventure ? [[a.adventure.key, { kind: "adventure" }]] : []))),
+});
 
 /**
  * A site's articles as they are now. One the site has taken down is left out.
@@ -52,8 +61,9 @@ export async function readArticles({ site, articles }) {
   return Object.entries(articles).flatMap(([key, article]) => {
     const got = found.get(article.post);
     if (!got) return [];
+    const read = articleAt(article, got.blocks, got.title);
     const by = article.by ? readerOf(got.blocks, { block: 0 })(article.by) : null;
-    return [{ key, ...got, article, by: String(by ?? site.by ?? site.label), read: articleAt(article, got.blocks) }];
+    return [{ key, ...got, article, by: String(by ?? site.by ?? site.label), read, story: read && article.adventure ? storyAt(article.adventure, got.blocks, SHEET_ABILITIES) : null }];
   });
 }
 
@@ -70,7 +80,7 @@ export const readingOf = async ({ site, reading = [] }) => [...(await fetchPosts
  */
 export const articleItems = (articles) => Object.entries(SORTS).flatMap(([sort, colour]) => articles.filter((a) => (a.article.sort ?? "folk") === sort).map((a) => ({
   ...blankItem(a.key, a.title, sort, colour),
-  at: [a.article.ancestry ? t("Web.Ancestry") : "", ...[a.article.rules && "Rules", a.article.extras && "Extras", a.article.journal && "Journal"].filter(Boolean).map((what) => t(`Web.${what}`)), ...Object.entries({ Foes: a.article.foes?.length ?? 0, Heroes: a.article.heroes?.length ?? 0 }).filter(([, n]) => n).map(([kind, n]) => t(`Web.${kind}${n === 1 ? "One" : ""}`, { n }))].filter(Boolean).join(", "),
+  at: [a.article.ancestry ? t("Web.Ancestry") : "", ...[a.article.rules && "Rules", a.article.extras && "Extras", a.article.journal && "Journal", a.article.adventure && "Adventure"].filter(Boolean).map((what) => t(`Web.${what}`)), ...Object.entries({ Foes: a.article.foes?.length ?? 0, Heroes: a.article.heroes?.length ?? 0 }).filter(([, n]) => n).map(([kind, n]) => t(`Web.${kind}${n === 1 ? "One" : ""}`, { n }))].filter(Boolean).join(", "),
   tag: a.article.tag ? t(`Web.Tag.${a.article.tag}`) : "",
   off: a.read ? "" : t("Web.Changed"),
 })));
@@ -117,9 +127,41 @@ export function entryItems(site, articles) {
           low: said.misses.length > 0,
         };
       }),
+      ...storyItems(source, a),
     ];
   });
 }
+
+/**
+ * An article's adventure to check: the whole of it, its people, then its scenes and clues.
+ * @param {ReturnType<typeof sourceOfSite>} source
+ * @param {Read} article
+ * @returns {ReviewItem[]}
+ */
+function storyItems(source, { key, title, article: { adventure }, story }) {
+  if (!adventure || !story) return [];
+  const own = (/** @type {string} */ id, /** @type {string} */ label) => ({ ...blankItem(id, label, key, "ink"), article: key });
+  const at = new Map(adventure.rows.map((r) => [reviewKey(source, adventure.key, r.is === "scene" ? `scene:${r.n}` : `clue:${r.id ?? r.key}`), r.block]));
+  return [
+    { ...own(adventure.key, title), lines: [t("Scenes", { n: String(story.scenes.length) })], misses: story.unread, low: story.unread.length > 0, blocks: adventure.text },
+    ...story.people.map((read) => {
+      const said = typedPerson(source, read);
+      const misses = ["name", "biography"].filter((k) => !(/** @type {any} */ (said)[k]));
+      return { ...own(read.key, said.name), colour: "var(--sots-extras-c-foe)", fields: ["name", "biography"].map((k) => fieldFor(k, "text", /** @type {any} */ (read)[k], /** @type {any} */ (said)[k])), misses, low: misses.length > 0 };
+    }),
+    ...tellingItems(source, adventure.key, story.scenes).map((item) => {
+      const block = at.get(item.key) ?? 0;
+      return { ...item, group: key, article: key, colour: "var(--sots-extras-c-ink)", blocks: /** @type {[number, number]} */ ([block, block]) };
+    }),
+  ];
+}
+
+/**
+ * Someone an adventure names, with what the GM typed over it.
+ * @param {ReturnType<typeof sourceOfSite>} source
+ * @param {import("./story.mjs").Person} read
+ */
+const typedPerson = (source, { key, name, biography }) => ({ name, biography, .../** @type {Record<string, string>} */ (typedFor(source, key)) });
 
 /**
  * An Ancestry to check: what it is called and what is said of it, with what it grants under them.
@@ -199,12 +241,20 @@ export function articleOf(site, articles, item) {
   const from = articles.find((a) => a.key === item.article);
   if (from && [from.key, numbersKey(from.key)].includes(item.key)) return whole(site, from);
   const row = [from?.article.ancestry, ...(from?.article.extras ?? []), ...(from?.article.foes ?? []), ...(from?.article.heroes ?? [])].find((r) => r?.key === item.key);
+  if (from && item.blocks) return split(whole(site, from), ...item.blocks);
   if (!from || !row) return null;
   // its people as an Allegiance stand at the article's end, past its hero and foe
   const reach = reachOf({ ...row, faction: null });
-  const all = whole(site, from);
-  return { ...all, before: all.read.slice(0, reach.from), read: all.read.slice(reach.from, reach.to + 1), after: all.read.slice(reach.to + 1) };
+  return split(whole(site, from), reach.from, reach.to);
 }
+
+/**
+ * An article with the part that was read apart.
+ * @param {ReturnType<typeof whole>} all
+ * @param {number} from its first block
+ * @param {number} to its last
+ */
+const split = (all, from, to) => ({ ...all, before: all.read.slice(0, from), read: all.read.slice(from, to + 1), after: all.read.slice(to + 1) });
 
 /**
  * An article with all of it read.
@@ -269,6 +319,26 @@ async function putExtras(source, list, keeper) {
 }
 
 /**
+ * The articles' lists to roll on, as Foundry's own tables: a result a paragraph, in the article's order.
+ * @param {Site} site
+ * @param {ReturnType<typeof sourceOfSite>} source
+ * @param {Read[]} articles
+ * @param {(key: string) => boolean} picked
+ * @param {Keeper} keeper
+ */
+async function putTables(site, source, articles, picked, keeper) {
+  const results = [];
+  for (const [a, read] of articles.flatMap((from) => (from.read?.extras ?? []).filter((x) => x.kind === "table" && picked(x.key)).map((x) => /** @type {const} */ ([from, x])))) {
+    const x = typedExtra(read, typedFor(source, read.key));
+    const folder = await folderFor("RollTable", source.book.id, source.book.label);
+    const rows = x.text.split(/\n\n+/u).map((text, i) => ({ key: `row${i + 1}`, from: i + 1, html: paragraph(text) }));
+    const table = await writeTable(source.book, x.key, { name: x.name, rows, folder: String(folder.id), description: creditOf(site, a) }, keeper);
+    results.push({ name: String(table.name), uuid: table.uuid, misses: x.misses });
+  }
+  return results;
+}
+
+/**
  * The numbers of the picked articles, as one more book's word on the rules: a
  * number a printed book gives too stays that book's.
  * @param {Source} source
@@ -306,6 +376,19 @@ async function kinOf(source, key) {
   return origin && ability ? { origin, ability } : null;
 }
 
+/** Whose an article is and where it stands, over what was made of its text. */
+const creditOf = (/** @type {Site} */ { site }, /** @type {Read} */ a) => `<p>${esc(t("Web.By", { name: a.by, host: site.host }))}: <a href="${esc(a.link)}">${esc(a.title)}</a></p>`;
+
+/**
+ * An article's foes as they stand in the world, by their rows' keys.
+ * @param {ReturnType<typeof sourceOfSite>} source
+ * @param {Read} article
+ */
+const foesHere = (source, { read }) => new Map((read?.foes ?? []).flatMap((foe) => {
+  const actor = game.actors?.find((/** @type {any} */ a) => a.getFlag(MODULE_ID, "import")?.id === `${source.book.id}.${foe.key}`);
+  return actor ? [[foe.key, { uuid: actor.uuid, name: actor.name, many: foe.many }]] : [];
+}));
+
 /**
  * Writes what the articles hold into the world, all but what the GM left out.
  * What is still in playtest goes in a folder of its own.
@@ -324,8 +407,9 @@ export async function writeArticles(site, articles, skip = new Set(), keeper = n
   const picked = (/** @type {string} */ key) => !skip.has(key);
   results.push(...(await putNumbers(source, articles.filter((a) => picked(numbersKey(a.key))), keeper)));
   results.push(...(await putExtras(source, articles.flatMap((a) => a.read?.extras ?? []).filter((x) => picked(x.key)).map((x) => typedExtra(x, typedFor(source, x.key))), keeper)));
+  results.push(...(await putTables(site, source, articles, picked, keeper)));
   for (const a of articles.filter((x) => x.read && x.article.journal && picked(x.key))) {
-    const credit = `<p>${esc(t("Web.By", { name: a.by, host: site.site.host }))}: <a href="${esc(a.link)}">${esc(a.title)}</a></p>`;
+    const credit = creditOf(site, a);
     await writeJournal(source, a.key, a.title, [{ name: a.title, type: "text", text: { content: credit + pageOf(a.blocks, esc) }, flags: { [MODULE_ID]: { article: a.key } } }], "article", keeper);
     results.push({ name: a.title, misses: [] });
   }
@@ -338,6 +422,17 @@ export async function writeArticles(site, articles, skip = new Set(), keeper = n
       const people = await kinOf(source, article.ancestry?.key);
       for (const hero of read?.heroes ?? []) if (!skip.has(hero.key)) results.push(await putHero(from, hero.key, typedHero(hero, typedFor(source, hero.key)), keeper, people));
     }
+  }
+  for (const a of articles) {
+    const { adventure } = a.article;
+    if (!adventure || !a.story || !picked(adventure.key)) continue;
+    for (const person of a.story.people.filter((p) => picked(p.key))) results.push(await writeNpc(source, person.key, { kind: "npc", scene: person.scene, adventure: adventure.key }, typedPerson(source, person), [], keeper));
+    const foes = foesHere(source, a);
+    const links = adventure.rows.flatMap((r) => (r.foe ? [{ page: r.block, x: 0, y: 0, uuid: foes.get(r.foe)?.uuid ?? "" }] : [])).filter((l) => l.uuid);
+    results.push(await putAdventure(source, adventure.key, { title: a.title, blocks: a.story.blocks, links, scenes: a.story.scenes, foes, misses: a.story.unread, credit: creditOf(site, a) }, skip, keeper));
+    // every adventure opens on its title scene; an article prints no questions for it
+    const journal = game.journal?.find((/** @type {any} */ j) => j.getFlag(MODULE_ID, "import")?.id === `${source.book.id}.${adventure.key}`);
+    if (journal) await newTitle(journal);
   }
   await noteImport(source, worked, 0, articles.filter((a) => a.read).map((a) => a.key));
   return results;

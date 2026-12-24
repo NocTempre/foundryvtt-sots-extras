@@ -25,6 +25,12 @@ void test("an article's numbers and Professions are read at their places", () =>
   assert.deepEqual(read.extras, [{ key: "profession1", kind: "profession", name: "Baker", text: "Rises early.", abilities: ["charm"], own: [], does: [], misses: [] }]);
 });
 
+void test("a table goes by its article's title", () => {
+  const rows = [2, 3].map((block) => ({ op: /** @type {const} */ ("text"), block }));
+  const [table] = articleAt({ shape: article.shape, extras: [{ key: "table1", kind: "table", block: 2, text: rows }] }, blocks, "Trades")?.extras ?? [];
+  assert.deepEqual([table.name, table.text, table.misses], ["Trades", "Give 3 loaves\n\nand salt", []]);
+});
+
 void test("what the GM types over them stands, and mends a miss", () => {
   const read = { key: "talent1", kind: /** @type {const} */ ("talent"), name: "", text: "One", abilities: [], own: [], does: [], misses: ["name"] };
   const typed = typedExtra(read, { name: "Mine" });

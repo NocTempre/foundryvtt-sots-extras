@@ -149,10 +149,12 @@
         "Rules": "rules values",
         "Extras": "Professions, abilities, Talents",
         "Journal": "the article as a journal",
+        "Adventure": "scenes, clues, people",
         "Kind": {
           "profession": "Profession",
           "ability": "Investigative ability",
-          "talent": "Talent"
+          "talent": "Talent",
+          "table": "Table to roll on"
         },
         "OwnAbilities": "Abilities from the articles",
         "Talents": "Talents from the articles",

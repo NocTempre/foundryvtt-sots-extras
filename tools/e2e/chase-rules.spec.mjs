@@ -151,7 +151,7 @@ test("a chase takes any ability, other things done count, and leads add up", { t
     await ease(5);
     await goes("Ada", 1);
     expect((await who("Ada")).out?.why).toBe("lost");
-    await expect(app.locator(".sots-pursuit-sheet")).toContainText("Lost the trail: Ada.");
+    await expect(app.locator(".sots-pursuit-say")).toContainText("Lost the trail: Ada.");
     await app.locator("[data-action=putAway]").click();
     await expect(app).toHaveCount(0);
   } finally {

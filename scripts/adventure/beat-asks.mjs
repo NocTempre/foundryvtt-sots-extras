@@ -50,7 +50,7 @@ function failure(/** @type {Ask} */ ask) {
 function price(/** @type {Ask} */ ask) {
   const list = abilitiesFor(true);
   const picks = /** @type {[string, string][]} */ ([none(), ...list]);
-  return line(t("Needs"), `${number("need", t("Need"), ask.need, 1)}${select("keys.0", t("With"), picks, ask.keys[0] ?? "")}<span>${esc(t("AtMost"))}</span>${number("most", t("Most"), ask.most)}<span>${esc(t("ARound"))}</span>`)
+  return line(t("Needs"), `${number("need", t("Need"), ask.need, 1)}${select("keys.0", t("With"), picks, ask.keys[0] ?? "")}<span class="sots-ask-phrase">${esc(t("AtMost"))}${number("most", t("Most"), ask.most)}${esc(t("ARound"))}</span>`)
     + line(t("Or"), `${number("orCount", t("OrCount"), ask.orCount)}${select("orKey", t("OrWith"), picks, ask.orKey)}<span>${esc(t("CountAsOne"))}</span>`);
 }
 

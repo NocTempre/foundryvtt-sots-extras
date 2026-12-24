@@ -391,6 +391,8 @@ test("foes and people", async ({ gm }) => {
       for (const track of ["health", "morale"]) {
         if (shape.none?.[track]) { await type(field(`flags.sots-extras.foe.none.${track}`), true); await expect.poll(async () => (await held()).own.foe.none?.[track]).toBe(true); continue; }
         const has = shape.tracks[track];
+        // a person, or a foe another book prints, has none typed
+        if (!has) continue;
         await type(field(`system.resources.${track}.max`), has.max);
         await type(field(`system.resources.${track}.value`), has.value);
         if (has.min) await type(field(`system.resources.${track}.min`), has.min);

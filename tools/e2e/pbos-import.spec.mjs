@@ -25,6 +25,8 @@ const held = (/** @type {Page} */ gm) =>
   gm.evaluate(async (id) => {
     const { game: g } = /** @type {any} */ (globalThis);
     const own = (/** @type {any} */ d, /** @type {string} */ key) => d.getFlag("sots-extras", key);
+    // as the screen reads them: which of two endings happens is worked out, not stored, until the GM picks
+    const { beatsOf } = await import(new URL("/modules/sots-extras/scripts/adventure/beats.mjs", location.href).href);
     const of = (/** @type {any} */ list) => list.filter((/** @type {any} */ d) => own(d, "import")?.book === id);
     const actors = of(g.actors);
     const journals = of(g.journal);
@@ -34,7 +36,7 @@ const held = (/** @type {Page} */ gm) =>
       adventures: adventures.map((/** @type {any} */ j) => {
         const scenes = g.scenes.filter((/** @type {any} */ s) => own(s, "adventure")?.journal === j.id).sort((/** @type {any} */ a, /** @type {any} */ b) => own(a, "adventure").n - own(b, "adventure").n);
         const clues = g.items.filter((/** @type {any} */ i) => i.type === "sots-extras.clue" && i.system.book === own(j, "adventure"));
-        const beats = scenes.flatMap((/** @type {any} */ s) => Object.values(own(s, "adventure").sections ?? {}));
+        const beats = scenes.flatMap((/** @type {any} */ s) => beatsOf(own(s, "adventure")));
         const listed = new Set(beats.flatMap((/** @type {any} */ b) => b.clues));
         const rewards = own(j, "rewards")?.rows ?? [];
         const maps = scenes.map((/** @type {any} */ s) => own(s, "rooms")).filter((/** @type {any} */ r) => r?.list.length);

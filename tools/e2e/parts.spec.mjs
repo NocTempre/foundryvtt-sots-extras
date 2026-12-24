@@ -99,7 +99,7 @@ test("the scene screen redraws a drawer alone, or what an edit shows in", async 
     const g = /** @type {any} */ (game);
     const was = { scene: g.scenes.active?.id ?? null, stage: g.settings.get("sots-extras", "stage"), dashboard: g.settings.get("sots-extras", "dashboard") };
     const book = await /** @type {any} */ (foundry.documents.JournalEntry).create({ name, flags: { "sots-extras": { adventure: true } } });
-    const scene = await /** @type {any} */ (foundry.documents.Scene).create({ name: `${name} scene`, tokenVision: false, flags: { "sots-extras": { adventure: { journal: book.id, book: book.id, n: 1, title: `${name} scene`, kind: "", ins: [], outs: [], cast: [], foes: [], clues: [], lines: [], sections: { a: { title: "First", note: "", clues: [], sort: 0 } } } } } });
+    const scene = await /** @type {any} */ (foundry.documents.Scene).create({ name: `${name} scene`, tokenVision: false, flags: { "sots-extras": { adventure: { journal: book.id, book: book.id, n: 1, title: `${name} scene`, kind: "", ins: [], outs: [], clues: [], lines: [], sections: { a: { title: "First", note: "", clues: [], sort: 0 } } } } } });
     await scene.activate();
     return { was, scene: scene.uuid, book: book.uuid };
   }, NAME);

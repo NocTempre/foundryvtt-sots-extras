@@ -23,7 +23,7 @@ const inFight = party.extend(/** @type {import("@playwright/test").Fixtures<{fig
       for (const name of ["Warfare", "Stealth"]) await actor.items.getName(name).update({ "system.rating": 4, "system.pool": 4 });
       await g.actors.getName(npc).update({ system: { resources: { health: { min: -12, value: 9, max: 9 } } } });
       const book = await JournalEntry.create({ name: "Example adventure", flags: { "sots-extras": { adventure: true } } });
-      const scene = await Scene.create({ name: "Example street", width: 1000, height: 800, tokenVision: false, flags: { "sots-extras": { adventure: { journal: book.id, book: book.id, n: 1, title: "Example street", kind: "", ins: [], outs: [], cast: [], foes: [], clues: [], lines: [], sections: {} } } } });
+      const scene = await Scene.create({ name: "Example street", width: 1000, height: 800, tokenVision: false, flags: { "sots-extras": { adventure: { journal: book.id, book: book.id, n: 1, title: "Example street", kind: "", ins: [], outs: [], clues: [], lines: [], sections: {} } } } });
       await scene.createEmbeddedDocuments("Token", [{ actorId: g.actors.getName(npc).id, name: npc, x: 400, y: 300 }, { actorId: actor.id, actorLink: true, name: pc, x: 600, y: 300 }]);
       await scene.activate();
       const combat = await /** @type {any} */ (globalThis).CONFIG.Combat.documentClass.create({ name: "Example fight", scene: scene.id, active: true });

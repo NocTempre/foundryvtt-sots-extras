@@ -35,6 +35,10 @@ const t = words("Import");
 const plain = (/** @type {unknown} */ v) => (typeof v === "string" && /[<&]/.test(v) ? (new DOMParser().parseFromString(v.replace(/<(br|\/p|\/li|\/h\d)\b/g, " <$1"), "text/html").body.textContent ?? "") : String(v ?? "")).replace(/\s+/g, " ").trim();
 const mark = (/** @type {unknown} */ v) => hash(print(v));
 const marksOf = (/** @type {any} */ doc) => new Map(/** @type {[string, string][]} */ (doc.getFlag(MODULE_ID, SAID) ?? []));
+/** Which entry of which book a document came from. */
+export const importOf = (/** @type {any} */ doc) => /** @type {{id?: string, book?: string}} */ (doc.getFlag(MODULE_ID, "import") ?? {});
+/** The values imports have written to a document, by their own names. */
+export const markedKeys = (/** @type {any} */ doc) => [...marksOf(doc).keys()];
 /** Whether a value an import wrote was changed since; not known for one with no mark. */
 export const changedSince = (/** @type {any} */ doc, /** @type {string} */ key) => { const left = marksOf(doc).get(key); return left !== undefined && left !== mark(foundry.utils.getProperty(doc.toObject(), key)); };
 const isEmpty = (/** @type {unknown} */ v) => blank(v) || (typeof v === "string" && v === /** @type {any} */ (CONST).DEFAULT_TOKEN);

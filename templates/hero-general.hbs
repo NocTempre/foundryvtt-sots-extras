@@ -33,6 +33,7 @@
       {{/if}}
       <button type="button" class="sots-remove" data-action="removeAbility" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Remove'}}"><i class="fa-solid fa-xmark"></i></button>
     </div>
+    {{#if good}}<small class="sots-good">{{localize "SOTS-EXTRAS.Temporary.GoodFor" what=good}}</small>{{/if}}
     {{/each}}
     </div>
     <button type="button" class="sots-add" data-action="addAbility" aria-label="{{localize 'SOTS-EXTRAS.Sheet.AddAbility'}}"><i class="fa-solid fa-plus"></i>{{#if @root.mode.sheet}} {{localize "SOTS-EXTRAS.Sheet.AddAbility"}}{{/if}}</button>

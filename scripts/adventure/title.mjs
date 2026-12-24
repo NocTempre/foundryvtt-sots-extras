@@ -44,7 +44,7 @@ export async function writeTitle(journal, book, { title, questions, cover }, kee
   // it leads on to the book's first scene, which the screen offers as it offers any scene's leads
   const first = Math.min(...sceneDocs(journal).map((s) => Number(s.getFlag(MODULE_ID, "adventure").n)).filter((n) => n > TITLE_N));
   const outs = Number.isFinite(first) ? [first] : [];
-  const flag = { journal: journal.id, book: book.id, n: TITLE_N, from: 0, page: "", sections: [], readaloud: [], cast: [], foes: [], outs, ins: [], leads: true, kind: "", start };
+  const flag = { journal: journal.id, book: book.id, n: TITLE_N, from: 0, page: "", sections: [], readaloud: [], outs, ins: [], leads: true, kind: "", start };
   // the journal's cover page goes with the scene, as a chapter page goes with its scene
   const page = journal.pages.find((/** @type {any} */ p) => p.getFlag(MODULE_ID, "page") === "cover")?.id ?? null;
   let scene = was;

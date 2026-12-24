@@ -21,7 +21,7 @@ const text = (/** @type {unknown} */ v) => (typeof v === "string" ? v : "");
 /** @typedef {{id: string, name: string, uuid: string}} Faction */
 /** @typedef {{id: string, name: string, value: number, max: number, key?: string, held?: number, ended?: boolean}} Pool held: Refresh tokens that wait for the end of a chase; ended: their scene is over, and the GM has yet to say what becomes of them */
 /** @typedef {{id: string, text: string, cost: number}} Advance */
-/** @typedef {{id: string, name: string, group: string, ranks: number}} Temporary an ability for one adventure: its group, or General, and the ranks the party shares */
+/** @typedef {{id: string, name: string, group: string, ranks: number, each?: boolean, good?: string}} Temporary an ability for one adventure: its group, or General, and the ranks the party shares; each: every hero got that many; good: what they are for */
 /** @typedef {{id: string, text: string}} Line */
 
 /**
@@ -73,7 +73,7 @@ export const SHAPES = {
   // an Advancement point spend: what it bought and what it cost, both typed
   advances: (/** @type {any} */ e, /** @type {string} */ id) => ({ id, text: text(e?.text), cost: whole(e?.cost) }),
   // an ability the GM adds for one adventure, on the Party
-  temporary: (/** @type {any} */ e, /** @type {string} */ id) => ({ id, name: text(e?.name), group: text(e?.group) || "General", ranks: whole(e?.ranks) }),
+  temporary: (/** @type {any} */ e, /** @type {string} */ id) => ({ id, name: text(e?.name), group: text(e?.group) || "General", ranks: whole(e?.ranks), ...(e?.each ? { each: true } : {}), ...(text(e?.good) ? { good: text(e?.good) } : {}) }),
   // a lasting change Corruption made, in the player's words
   changes: (/** @type {any} */ e, /** @type {string} */ id) => ({ id, text: text(e?.text) }),
 };

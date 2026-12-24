@@ -74,7 +74,7 @@ function linesOf(actor, left) {
     if (price < 1 || price > left) return [];
     return rises[kind].map((x) => ({ ...x, key: `${kind}:${x.id}`, step: /** @type {1|-1} */ (kind === "enemy" ? -1 : 1), price, most: kind === "enemy" ? x.have : left, heading: t(`Rises.${kind}`, { n: price }) }));
   });
-  const shared = temporaries().filter((e) => e.name).map((e) => ({ key: `${TEMPORARY}:${e.id}`, name: e.name, have: int(mine(actor, e.id)?.system.rating), step: /** @type {1} */ (1), price: 0, most: leftOf(e), color: groupColor(e.group), heading: "", temporary: true }));
+  const shared = temporaries().filter((e) => e.name && !e.each).map((e) => ({ key: `${TEMPORARY}:${e.id}`, name: e.name, have: int(mine(actor, e.id)?.system.rating), step: /** @type {1} */ (1), price: 0, most: leftOf(e), color: groupColor(e.group), heading: "", temporary: true }));
   return [...bought, ...shared];
 }
 

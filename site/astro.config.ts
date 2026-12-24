@@ -47,6 +47,7 @@ export default defineConfig({
             { label: "Scenes", slug: "guides/scenes" },
             { label: "Clues", slug: "guides/clues" },
             { label: "Hero sheets", slug: "guides/hero-sheets" },
+            { label: "Official character sheets", slug: "guides/official-sheets" },
             { label: "Rolls", slug: "guides/rolls" },
             { label: "Buying effects", slug: "guides/buying-effects" },
             { label: "The party", slug: "guides/party" },

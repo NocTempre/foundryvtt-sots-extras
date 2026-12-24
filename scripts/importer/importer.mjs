@@ -42,6 +42,7 @@ import { addToLibrary, library, setSheetArt, sheetArt, upload } from "../sheet/a
 import { changedRules, hasBookRules, ruleName, RULES, setBookRules, setTable } from "../rules/rules.mjs";
 import { printedPages, ruleValue, splitFields } from "./rules-fields.mjs";
 import { SCHEMA, isBook, linesIn, runOp, stands } from "./register.mjs";
+import { SHELF, picker } from "./shelf.mjs";
 import { stampBook, takeOut, workedOn } from "./take-out.mjs";
 import { getTable, storedRules, TABLES } from "../rules/table-store.mjs";
 import { columnsOf } from "../rules/table-schema.mjs";
@@ -1666,10 +1667,6 @@ export async function reviewBook(reg, pdf) {
 
 /** Pixels a point in the review's page preview. */
 const PREVIEW = 1.5;
-
-/** The server folder a GM keeps their book PDFs in, for every world: `<book id>.pdf` is the whole record. */
-const SHELF = "sots-extras-books";
-const picker = () => /** @type {any} */ (foundry).applications.apps.FilePicker.implementation;
 
 /** @returns {Promise<Map<string, string>>} the server's path of each book PDF it holds, by book id */
 export async function held() {

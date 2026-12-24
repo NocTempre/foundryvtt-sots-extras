@@ -31,3 +31,5 @@ the importer reads from it is for your own games: do not publish or share it.
 
 The fonts under fonts/ have their own licence, the SIL Open
 Font License 1.1, included beside them.
+
+pdf-lib under lib/ has its own licence, the MIT License, included beside it.

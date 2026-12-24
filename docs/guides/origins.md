@@ -11,15 +11,11 @@ the origin brings: abilities, natural weapons, factions and natural Armor.
 
    ![](shots/origin-sheet.png)
 
-*An origin's own sheet, filled in by hand.*
-
 Pick a printed ability under **Abilities it grants** or **Abilities it
 forbids**, or drop an ability item there. Drop an attack ability on **Natural
 weapons**, and a journal entry on **Its factions**.
 
 ## Give it to a hero
-
-Use a hero of your own in place of **Example hero**.
 
 1. Open the **Actors** sidebar tab. Press **Example hero**.
 2. Open the **Items** sidebar tab. Drag **Example origin** from the sidebar onto the window.

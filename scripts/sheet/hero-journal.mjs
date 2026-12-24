@@ -4,6 +4,7 @@
  * to the hero, a line each. The pages are the only home of both, each known by
  * a flag, so renaming or reordering them in Foundry's journal loses nothing.
  */
+import { bodyOf } from "../html.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { inTurn } from "./writes.mjs";
 
@@ -110,7 +111,7 @@ export function granted(actor, { why = "", what }) {
     const id = foundry.utils.randomID();
     const day = new Date().toLocaleDateString(game.i18n?.lang, { day: "numeric", month: "long", year: "numeric" });
     const page = grantedPage(entry);
-    const body = parse(String(page?.text.content ?? ""));
+    const body = bodyOf(String(page?.text.content ?? ""));
     const list = [...body.querySelectorAll(":scope > ul")].at(-1) ?? body.appendChild(document.createElement("ul"));
     const li = document.createElement("li");
     const head = document.createElement("strong");
@@ -134,13 +135,11 @@ export function ungranted(actor, id) {
   return inTurn(actor, async () => {
     const page = grantedPage(await /** @type {any} */ (foundry.utils.fromUuid(String(actor.getFlag(MODULE_ID, "journal") ?? ""))));
     if (!page?.isOwner) return;
-    const body = parse(String(page.text.content ?? ""));
+    const body = bodyOf(String(page.text.content ?? ""));
     body.querySelector(`li[data-grant="${CSS.escape(id)}"]`)?.remove();
     await page.update({ "text.content": body.innerHTML });
   });
 }
-
-const parse = (/** @type {string} */ html) => new DOMParser().parseFromString(html, "text/html").body;
 
 /**
  * A list item's own words, without a list inside it.
@@ -157,14 +156,14 @@ function words(li) {
  * @param {string} html
  * @returns {string[]}
  */
-export const linesOf = (html) => [...parse(html).querySelectorAll("li")].map(words);
+export const linesOf = (html) => [...bodyOf(html).querySelectorAll("li")].map(words);
 
 /**
  * The page with one more blank line, at the end of its last list.
  * @param {string} html
  */
 export function addLine(html) {
-  const body = parse(html);
+  const body = bodyOf(html);
   const list = [...body.querySelectorAll(":scope > ul, :scope > ol")].at(-1) ?? body.appendChild(document.createElement("ul"));
   list.append(document.createElement("li"));
   return body.innerHTML;
@@ -177,7 +176,7 @@ export function addLine(html) {
  * @param {string} text
  */
 export function setLine(html, n, text) {
-  const body = parse(html);
+  const body = bodyOf(html);
   const li = body.querySelectorAll("li")[n];
   li?.replaceChildren(text.replace(/\s+/g, " ").trim(), ...li.querySelectorAll(":scope > ul, :scope > ol"));
   return body.innerHTML;
@@ -189,7 +188,7 @@ export function setLine(html, n, text) {
  * @param {number} n
  */
 export function removeLine(html, n) {
-  const body = parse(html);
+  const body = bodyOf(html);
   const li = body.querySelectorAll("li")[n];
   const list = li?.parentElement;
   li?.replaceWith(...[...li.querySelectorAll(":scope > ul, :scope > ol")].flatMap((l) => [...l.children]));

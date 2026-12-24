@@ -24,6 +24,7 @@ import { byTheOne, held, howOf, lentOf, losses, numbered, rowChanges, standing, 
 import { effectsOn, kindOf, OVER, putOn } from "./effects.mjs";
 import { combatantOf, fight } from "./field.mjs";
 import { answersFor, onFollowed } from "./follow.mjs";
+import { formsOf, turnTo } from "./foe-forms.mjs";
 import { harmId, putHarm } from "./harm.mjs";
 import { secondTurn } from "./initiative.mjs";
 import { malusOf } from "./malus.mjs";
@@ -114,7 +115,7 @@ async function raise(/** @type {any} */ actor, /** @type {Track} */ track, /** @
 }
 
 /** Gives an ally points of its own pool back, no more than its most. */
-async function refill(/** @type {any} */ ally, /** @type {number} */ n) {
+export async function refill(/** @type {any} */ ally, /** @type {number} */ n) {
   const pool = malusOf(ally);
   const up = Math.min(n, Math.max(0, int(pool?.max) - int(pool?.value)));
   return !pool || !up ? { n: 0, changes: [] } : { n: up, changes: await inTurn(ally, () => change(ally, { [POOLS]: update("pools", ally.getFlag(MODULE_ID, "foe")?.pools, pool.id, { value: pool.value + up }) })) };
@@ -234,6 +235,8 @@ export async function useSpecial(actor, id, board = boardAsked()) {
   const say = (/** @type {string} */ key, data = {}) => game.i18n?.format(`SOTS-EXTRAS.Foe.${key}`, { name: actor.name, special: item.name, ...data }) ?? item.name;
   if (usesOf(item)?.ready === false) return warn(t("NoUses", { special: item.name }));
   const all = doesOf(item);
+  const turns = all.some((r) => r.stat === "form");
+  if (turns && formsOf(actor).length < 2) return warn(t("OneForm", { name: actor.name, special: item.name }));
   const hit = all.some((r) => r.stat === "dice") ? lastHit(actor) : null;
   if (hit === undefined) return warn(t("NoHit", { special: item.name }));
   const pool = read("pools", actor.getFlag(MODULE_ID, "foe")?.pools).find((p) => p.id === item.system.pool);
@@ -312,15 +315,26 @@ export async function useSpecial(actor, id, board = boardAsked()) {
     }
   }
 
+  // last of what it does: the form it leaves takes the special with it
+  const turned = turns ? await turnTo(actor) : null;
+  // the use it cost comes back with the special
+  const ended = (turned?.ended ?? []).map((e) => (e.data._id === item.id && usesOf(item) ? { ...e, data: foundry.utils.mergeObject(e.data, { flags: { [MODULE_ID]: { used: Math.max(0, int(usesOf(item)?.used) - 1) } } }, { inplace: false }) } : e));
+  if (turned) {
+    // Undo turns it back first, then gives back what the special cost
+    changes.unshift(...turned.changes);
+    made.push(...turned.made);
+    lines.push(t("Turned", { name: actor.name, form: turned.name }));
+  }
+
   const told = cost ? say("Used", { n: String(cost), pool: pool?.name ?? "" }) : say("UsedFree");
   const more = `${lines.map((x) => `<p>${esc(x)}</p>`).join("")}${item.system.note ? `<p class="sots-special-note">${esc(item.system.note)}</p>` : ""}${item.system.ref ? `<p>@UUID[${item.system.ref}]{${esc(item.name)}}</p>` : ""}`;
   const post = (/** @type {string} */ html, what = {}) => tell(actor, `<div class="sots-special-card">${html}</div>`, what);
   const words = got.told ? { text: got.told } : rows.length ? null : { blank: true };
-  if (playersSee("malus")) await post(`<p>${esc(told)}</p>${more}`, { changes, made, told: words });
+  if (playersSee("malus")) await post(`<p>${esc(told)}</p>${more}`, { changes, made, ended, told: words });
   else {
     // players hear that it is used; what it costs and does is the GM's, and its note may give the cost as well
     await post(`<p>${esc(say("UsedFree"))}</p>`, { told: words });
-    if (cost || more || changes.length || made.length) await post(`<p>${esc(told)}</p>${more}`, { changes, made, gm: String(actor.name) });
+    if (cost || more || changes.length || made.length) await post(`<p>${esc(told)}</p>${more}`, { changes, made, ended, gm: String(actor.name) });
   }
 
   for (const { n, tracks } of losses(rows)) await rollDamage({ actor, name: item.name, ability: "", fixed: n, tracks, targets: targetsNow().length ? undefined : struck(actor), board });

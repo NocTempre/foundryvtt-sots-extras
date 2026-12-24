@@ -27,11 +27,11 @@ export const temporaryOf = (/** @type {any} */ item) => String(item?.getFlag?.(M
 export const temporariesOf = (/** @type {any} */ actor) => actor.items.filter((/** @type {any} */ i) => temporaryOf(i));
 
 /**
- * The ranks nobody has taken yet.
+ * The ranks nobody has taken yet; none of what each hero was given.
  * @param {import("./lists.mjs").Temporary} entry
  */
 export const leftOf = (entry) =>
-  Math.max(0, entry.ranks - partyHeroes().flatMap(temporariesOf).reduce((sum, i) => sum + (temporaryOf(i) === entry.id ? Number(i.system.rating) || 0 : 0), 0));
+  entry.each ? 0 : Math.max(0, entry.ranks - partyHeroes().flatMap(temporariesOf).reduce((sum, i) => sum + (temporaryOf(i) === entry.id ? Number(i.system.rating) || 0 : 0), 0));
 
 /** The hourglass that marks one, as templates/temporary.hbs draws it. */
 export const temporaryIcon = () => `<span class="sots-temporary" role="img" aria-label="${esc(game.i18n?.localize("SOTS-EXTRAS.Temporary.Title") ?? "")}">${iconHtml(paletteIcon(TEMPORARY))}</span>`;
@@ -53,24 +53,35 @@ export function groupPick({ group, field, own, custom = false, disabled = false,
   return `<span class="sots-pick sots-group-pick"><select ${field} aria-label="${esc(label)}" ${disabled ? "disabled" : ""}>${names.map((n) => option(n, n)).join("")}${option(CUSTOM, game.i18n?.localize("SOTS-EXTRAS.Pick.Custom") ?? "")}</select><input type="text" class="sots-pick-own" ${own} value="${now === CUSTOM && !custom ? esc(group) : ""}" placeholder="${name}" aria-label="${name}" ${disabled ? "disabled" : ""}></span>`;
 }
 
+/** What a temporary ability's points are good for, in the GM's words, or "". */
+export const goodFor = (/** @type {any} */ item) => (temporaryOf(item) && temporaries().find((e) => e.id === temporaryOf(item))?.good) || "";
+
 /**
- * Gives a hero ranks of one: a new ability, whole.
+ * A hero's new ability with ranks of one, whole.
+ * @param {any} actor
+ * @param {import("./lists.mjs").Temporary} entry
+ * @param {number} ranks
+ */
+export function temporaryItem(actor, entry, ranks) {
+  const investigative = !isGeneral(entry.group);
+  const type = investigative ? "investigativeAbility" : "generalAbility";
+  return {
+    type,
+    name: entry.name,
+    sort: sortAfter(actor.items.filter((/** @type {any} */ i) => i.type === type)),
+    system: { categoryId: entry.group, rating: ranks, pool: ranks, min: 0, max: Math.max(ranks, investigative ? CIRCLES.investigative : CIRCLES.general) },
+    flags: { [MODULE_ID]: { [TEMPORARY]: entry.id } },
+  };
+}
+
+/**
+ * Gives a hero ranks of one.
  * @param {any} actor
  * @param {import("./lists.mjs").Temporary} entry
  * @param {number} ranks
  * @returns {Promise<string[]>} the uuid of what was made
  */
 export async function takeTemporary(actor, entry, ranks) {
-  const investigative = !isGeneral(entry.group);
-  const type = investigative ? "investigativeAbility" : "generalAbility";
-  const made = await actor.createEmbeddedDocuments("Item", [
-    {
-      type,
-      name: entry.name,
-      sort: sortAfter(actor.items.filter((/** @type {any} */ i) => i.type === type)),
-      system: { categoryId: entry.group, rating: ranks, pool: ranks, min: 0, max: Math.max(ranks, investigative ? CIRCLES.investigative : CIRCLES.general) },
-      flags: { [MODULE_ID]: { [TEMPORARY]: entry.id } },
-    },
-  ]);
+  const made = await actor.createEmbeddedDocuments("Item", [temporaryItem(actor, entry, ranks)]);
   return made.map((/** @type {any} */ i) => String(i.uuid));
 }

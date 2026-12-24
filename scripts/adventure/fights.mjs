@@ -3,12 +3,15 @@
  * scene before play: named after the beat its foes are printed in, not
  * started, and hidden from the players with its foes' tokens. Foundry's own
  * Begin starts it (rules/muster.mjs). The scene notes which fights the import
- * made, so one that was fought or deleted does not come back.
+ * made, so one that was fought or deleted does not come back. The people and
+ * foes of no fight stand on it hidden too (who.mjs).
  */
 import { fieldsOf } from "../importer/keep.mjs";
-import { MANY, placesOn } from "../rules/muster.mjs";
+import { bookIn } from "../importer/scope.mjs";
+import { MANY } from "../rules/muster-math.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { scenesOf } from "./scenes.mjs";
+import { placesOn, writePeople } from "./who.mjs";
 import { words } from "../text.mjs";
 
 /** @typedef {{key: string, name: string, foes: {uuid: string, name: string, many: import("../rules/muster-math.mjs").Many|null}[]}} Fight name of a foe: as its token has it */
@@ -23,7 +26,7 @@ const tokenFields = (/** @type {Fight["foes"][number]} */ foe) =>
 /**
  * @param {string} book its id
  * @param {any} journal the adventure's
- * @param {{n: number, fights?: Fight[]}[]} typed the scenes as the importer read them
+ * @param {{n: number, fights?: Fight[], cast?: string[], foes?: string[]}[]} typed the scenes as the importer read them
  * @param {Set<string>} skip review keys left unchecked
  * @param {import("../importer/keep.mjs").Keeper} keeper
  */
@@ -46,7 +49,7 @@ export async function writeFights(book, journal, typed, skip, keeper) {
       const at = placesOn(scene, fight.foes.length);
       const data = await Promise.all(fight.foes.map(async (f, i) => {
         const actor = /** @type {any} */ (foundry.utils.fromUuidSync(f.uuid));
-        const flags = { [MODULE_ID]: { import: { id, book, foe: f.uuid }, ...(f.many ? { [MANY]: { n: f.many.n, perHero: Boolean(f.many.perHero) } } : {}) } };
+        const flags = { [MODULE_ID]: { import: { id, book: bookIn(book), foe: f.uuid }, ...(f.many ? { [MANY]: { n: f.many.n, perHero: Boolean(f.many.perHero) } } : {}) } };
         return foundry.utils.mergeObject((await actor.getTokenDocument({ ...at[i], name: f.name, hidden: true, ...(f.many ? { actorLink: false } : {}) })).toObject(), { flags });
       }));
       const tokens = await scene.createEmbeddedDocuments("Token", data);
@@ -54,7 +57,7 @@ export async function writeFights(book, journal, typed, skip, keeper) {
         name: fight.name,
         scene: scene.id,
         active: false,
-        flags: { [MODULE_ID]: { import: { id, book } } },
+        flags: { [MODULE_ID]: { import: { id, book: bookIn(book) } } },
       });
       // added to the fight, not made with it: the system gives those who join the fight's own kind of turn
       await combat.createEmbeddedDocuments("Combatant", tokens.map((/** @type {any} */ x) => ({ actorId: x.actorId, tokenId: x.id, sceneId: scene.id, hidden: true })));
@@ -65,4 +68,6 @@ export async function writeFights(book, journal, typed, skip, keeper) {
       await scene.setFlag(MODULE_ID, "fights", [...made]);
     }
   }
+  // the scenes' other people, once the fights have placed theirs
+  await writePeople(typed.flatMap(({ n, cast = [], foes = [] }) => (scenes.get(n) && !skip.has(`scene:${n}`) ? [{ scene: scenes.get(n), cast, foes }] : [])));
 }

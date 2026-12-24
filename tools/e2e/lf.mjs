@@ -6,7 +6,7 @@
 import fs from "node:fs";
 import { expect } from "./fixtures.mjs";
 
-export const register = /** @type {{entries: Record<string, {kind: string, page: number}>}} */ (JSON.parse(fs.readFileSync("register/lf.json", "utf8")));
+export const register = /** @type {{entries: Record<string, {kind: string, page: number, rows?: {key: string, page: number}[]}>}} */ (JSON.parse(fs.readFileSync("register/lf.json", "utf8")));
 
 export const pdf = process.env.SOTS_PDF_LF;
 
@@ -17,6 +17,8 @@ export const pdf = process.env.SOTS_PDF_LF;
 export const cleanup = (gm, id = "lf") =>
   gm.evaluate(async (book) => {
     const g = /** @type {any} */ (game);
+    // a book of several adventures names each after itself
+    const its = (/** @type {unknown} */ name) => name === book || String(name).startsWith(`${book}.`);
     // its fights first, before the foes and scenes they stand on
     for (const c of g.combats.filter((/** @type {any} */ x) => x.getFlag("sots-extras", "import")?.book === book)) await c.delete();
     // tokens the dashboard placed for the book's foes go with them
@@ -27,11 +29,11 @@ export const cleanup = (gm, id = "lf") =>
     }
     for (const a of g.actors.filter((/** @type {any} */ x) => x.getFlag("sots-extras", "import")?.book === book)) await a.delete();
     // the adventure's Scenes and Clue items, and the setting's maps
-    for (const s of g.scenes.filter((/** @type {any} */ x) => [x.getFlag("sots-extras", "adventure")?.book, x.getFlag("sots-extras", "import")?.book].includes(book))) await s.delete();
-    for (const i of g.items.filter((/** @type {any} */ x) => x.type === "sots-extras.clue" && x.system.book === book)) await i.delete();
+    for (const s of g.scenes.filter((/** @type {any} */ x) => its(x.getFlag("sots-extras", "adventure")?.book) || x.getFlag("sots-extras", "import")?.book === book)) await s.delete();
+    for (const i of g.items.filter((/** @type {any} */ x) => x.type === "sots-extras.clue" && its(x.system.book))) await i.delete();
     // the book's foe special definitions
     for (const i of g.items.filter((/** @type {any} */ x) => x.type === "sots-extras.ability" && x.folder?.getFlag("sots-extras", "book") === book)) await i.delete();
-    for (const f of g.folders.filter((/** @type {any} */ x) => x.getFlag("sots-extras", "book") === book)) await f.delete();
+    for (const f of g.folders.filter((/** @type {any} */ x) => its(x.getFlag("sots-extras", "book")))) await f.delete();
     for (const p of g.packs.filter((/** @type {any} */ x) => x.collection.startsWith(`world.sots-${book}-`))) await p.deleteCompendium();
     for (const j of g.journal.filter((/** @type {any} */ x) => x.getFlag("sots-extras", "import")?.book === book)) await j.delete();
     for (const f of g.folders.filter((/** @type {any} */ x) => x.type === "JournalEntry" && x.getFlag("sots-extras", "book") === book)) await f.delete();

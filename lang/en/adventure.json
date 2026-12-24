@@ -69,6 +69,9 @@
       "MapSolid": "Both scenes name the lead",
       "MapFaded": "One scene names it",
       "MapDashed": "Book order, check it",
+      "MapWaiting": "When you need them",
+      "Starts": "Starts when",
+      "StartsHint": "For a scene no lead goes to. The scene map shows it under the others, with these words.",
       "LinksNone": "The adventure has no other scenes yet.",
       "Number": "Scene number",
       "NumberHint": "Clues, the Stage Manager and other scenes’ links find this scene by its number. It is set when the scene joins an adventure.",
@@ -80,14 +83,10 @@
       "Core": "Core",
       "Remove": "Take it out of this scene",
       "List": {
-        "clues": "Clues found here",
-        "cast": "People",
-        "foes": "Foes"
+        "clues": "Clues found here"
       },
       "Drop": {
-        "clues": "Drop a Clue item here to find it in this scene.",
-        "cast": "Drop an actor here to add them to the scene’s people.",
-        "foes": "Drop an actor here to add them to the scene’s foes."
+        "clues": "Drop a Clue item here to find it in this scene."
       },
       "Adopt": "Add to adventure",
       "AdoptHint": "The scene takes the next scene number, and the adventure’s journal as its notes.",

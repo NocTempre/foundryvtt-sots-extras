@@ -19,6 +19,7 @@
 .sots-extras.sots-best-menu,
 .sots-extras.sots-party,
 .sots-extras.sots-ability-sheet,
+.sots-extras.sots-official,
 .sots-extras.sots-ranks,
 .sots-extras.sots-pursuit {
   --sots-extras-ink: var(--sots-extras-c-ink);
@@ -724,6 +725,12 @@
   min-width: 4rem;
   max-width: 80%;
   field-sizing: content;
+}
+
+.sots-extras .sots-rows > .sots-good {
+  display: block;
+  padding-left: var(--sots-extras-space-20);
+  overflow-wrap: anywhere;
 }
 
 .sots-extras .sots-row {

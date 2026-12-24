@@ -19,17 +19,25 @@ The title scene asks the table a few questions, and every seat reads the answers
 
    ![](shots/adventure-handout.png)
 
+## Choose who is in the scene
+
+Drag a card at the bottom of the screen to move it. A hero taken out sits out this
+scene alone. Whoever else you add starts hidden, until you press the eye on their card.
+
+1. Press **Add someone to this scene, or drop an actor on this row** in the row of cards. Type `Example guard` under **Find by name**. Press **Example guard**.
+2. Press **Add someone to this scene, or drop an actor on this row** in the row of cards. Press **Example guard is hidden from the players: click to show them** in the row of cards.
+
+   ![](shots/adventure-cast.png)
+3. Press **Take Example porter out of this scene** in the row of cards.
+
 ## Have someone speak
 
 1. Open the **Stage Manager** scene controls. Press the **Handouts** tool.
 2. Press **Present** on **Read aloud: Example porter**.
 
-The line stands on every seat's stage, with who says it.
-
 ## Take the heroes into the spirit world
 
-The scene turns grey for everyone who is there, or who only sees it. The ghost on
-a hero's portrait takes that one hero.
+The scene turns grey for everyone there. The ghost on a hero's portrait takes that one.
 
 1. Open the **Stage Manager** scene controls. Press the **Take everyone into the spirit world** tool.
 

@@ -21,8 +21,8 @@ export const sidebar = (page, tab) => page.evaluate((name) => { const bar = /** 
 export const collapse = (page) => page.evaluate(() => /** @type {any} */ (globalThis).ui.sidebar.collapse());
 /**
  * The fight the scene the GM is on brings, not begun: the one the import saved
- * there, or, in a world imported before fights were, its foes' tokens added
- * the way Foundry's own right click adds them.
+ * there, or else the foes who stand on it, added the way Foundry's own right
+ * click adds them.
  * @param {Page} gm
  */
 export async function savedFight(gm) {
@@ -30,10 +30,8 @@ export async function savedFight(gm) {
     const g = /** @type {any} */ (game);
     const scene = /** @type {any} */ (globalThis).canvas.scene;
     if (g.combat?.combatants.size) return;
-    const foes = (scene.getFlag("sots-extras", "adventure")?.foes ?? []).map((/** @type {string} */ uuid) => /** @type {any} */ (foundry).utils.fromUuidSync(uuid)).filter(Boolean);
-    const missing = foes.filter((/** @type {any} */ a) => !scene.tokens.some((/** @type {any} */ x) => x.actorId === a.id));
-    if (missing.length) await scene.createEmbeddedDocuments("Token", await Promise.all(missing.map(async (/** @type {any} */ a, /** @type {number} */ i) => (await a.getTokenDocument({ x: 200 + 100 * i, y: 200 })).toObject())));
-    await /** @type {any} */ (globalThis).CONFIG.Token.documentClass.createCombatants(scene.tokens.filter((/** @type {any} */ x) => foes.some((/** @type {any} */ a) => a.id === x.actorId)));
+    const foes = scene.tokens.filter((/** @type {any} */ x) => x.actor?.type === "npc" && x.disposition === -1);
+    await /** @type {any} */ (globalThis).CONFIG.Token.documentClass.createCombatants(foes);
   });
   await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).combat?.combatants.size ?? 0)).toBeGreaterThanOrEqual(1);
 }
@@ -216,7 +214,7 @@ export async function fight(gm, player, heroName, n, shots) {
   for (const page of [gm, player]) {
     await collapse(page);
     await expect(page.locator("#sots-extras-carousel")).toBeHidden();
-    await expect(page.locator("#sots-extras-dashboard .sots-screen-heroes")).toBeVisible();
+    await expect(page.locator("#sots-extras-dashboard .sots-screen-foot")).toBeVisible();
     // core breaks when the scene goes while a lost status still floats off its token
     await page.waitForFunction(() => !Reflect.ownKeys(/** @type {any} */ (foundry).canvas.animation.CanvasAnimation.animations).length);
   }

@@ -1,0 +1,132 @@
+/**
+ * Brought to Light imported from the user's own PDF (named by SOTS_PDF_BTL;
+ * skipped without it): four adventures side by side, each with its own scenes,
+ * clues, fights and questions; a second import changes nothing; and taken out,
+ * nothing of it stays but the heroes. It counts, and never names, what the
+ * book holds. Only in a world without the book, and it leaves none.
+ */
+import fs from "node:fs";
+import { expect, test } from "./fixtures.mjs";
+import { cleanup, importBook } from "./lf.mjs";
+
+/** @typedef {import("@playwright/test").Page} Page */
+const BOOK = { id: "btl", label: "Brought to Light", file: process.env.SOTS_PDF_BTL };
+// local only: the pictures show the user's own book
+const SHOTS = "aia-tmp/shots/btl-import";
+
+/** What the import made, counted. */
+const held = (/** @type {Page} */ gm) =>
+  gm.evaluate(async (id) => {
+    const g = /** @type {any} */ (game);
+    const ours = (/** @type {any} */ d) => d.getFlag("sots-extras", "import")?.book === id;
+    const flag = (/** @type {any} */ s) => s.getFlag("sots-extras", "adventure");
+    const actors = g.actors.filter(ours);
+    const heroes = actors.filter((/** @type {any} */ a) => a.type === "pc");
+    const gear = await Promise.all(g.packs.filter((/** @type {any} */ p) => p.collection.startsWith(`world.sots-${id}-`) && p.documentName === "Item").map((/** @type {any} */ p) => p.getDocuments()));
+    const adventures = g.journal.filter((/** @type {any} */ j) => ours(j) && flag(j)).sort((/** @type {any} */ a, /** @type {any} */ b) => String(flag(a)).localeCompare(String(flag(b)))).map((/** @type {any} */ j) => {
+      const scenes = g.scenes.filter((/** @type {any} */ s) => flag(s)?.journal === j.id).sort((/** @type {any} */ a, /** @type {any} */ b) => flag(a).n - flag(b).n);
+      const clues = g.items.filter((/** @type {any} */ i) => i.type === "sots-extras.clue" && i.system.book === flag(j));
+      const listed = new Set(scenes.flatMap((/** @type {any} */ s) => Object.values(flag(s).sections ?? {}).flatMap((/** @type {any} */ x) => x.clues)));
+      return {
+        adrift: scenes.filter((/** @type {any} */ s) => ![...(flag(s).ins ?? []), ...(flag(s).outs ?? [])].length).length,
+        scenes: scenes.map((/** @type {any} */ s) => flag(s).n),
+        clues: clues.length,
+        // each clue stands in a beat, says something, and someone finds it
+        loose: clues.filter((/** @type {any} */ c) => !listed.has(c.system.key) || !c.system.text || (!c.system.general && ![...c.system.abilities, ...c.system.allegiances, ...(c.system.unlinked ?? [])].length)).map((/** @type {any} */ c) => c.system.key),
+        unlinked: clues.filter((/** @type {any} */ c) => [...(c.system.unlinked ?? [])].length).length,
+        meant: clues.filter((/** @type {any} */ c) => [...(c.system.meant ?? [])].length).length,
+        strangers: clues.flatMap((/** @type {any} */ c) => [...(c.system.meant ?? [])]).filter((/** @type {string} */ x) => !heroes.some((/** @type {any} */ h) => h.id === x)).length,
+        costs: clues.filter((/** @type {any} */ c) => [c.system.costs?.health, c.system.costs?.morale].some(Boolean)).length,
+        asks: scenes.filter((/** @type {any} */ s) => Object.values(flag(s).start ?? {}).length).map((/** @type {any} */ s) => flag(s).n),
+        cast: scenes.reduce((/** @type {number} */ n, /** @type {any} */ s) => n + Number(flag(s).cast?.length ?? 0), 0),
+        fights: g.combats.filter((/** @type {any} */ c) => ours(c) && flag(g.scenes.get(c.scene?.id))?.journal === j.id).length,
+        handouts: j.pages.filter((/** @type {any} */ p) => p.getFlag("sots-extras", "handout")).length,
+        hidden: j.ownership.default === 0,
+      };
+    });
+    return {
+      adventures,
+      foes: actors.filter((/** @type {any} */ a) => a.type === "npc" && !a.getFlag("sots-extras", "npc")).length,
+      people: actors.filter((/** @type {any} */ a) => a.getFlag("sots-extras", "npc")).length,
+      heroes: heroes.length,
+      pictured: heroes.filter((/** @type {any} */ a) => a.img.includes(`${id}-art`)).length,
+      // hits a foe's own Armor and Grit turn back on whoever dealt them
+      turners: actors.filter((/** @type {any} */ a) => a.items.some((/** @type {any} */ i) => ["turnsArmor", "turnsGrit"].every((stat) => Object.values(i.system.does ?? {}).some((/** @type {any} */ d) => d.stat === stat)))).length,
+      gear: gear.flat().filter((/** @type {any} */ i) => i.type === "equipment").length,
+      ids: [...actors, ...g.items, ...g.scenes, ...g.combats, ...g.journal].map((/** @type {any} */ d) => d.uuid).sort(),
+    };
+  }, BOOK.id);
+
+test("Brought to Light brings four adventures, each on its own, and leaves with nothing behind", { tag: ["@btl.5.1", "@btl.6.8", "@btl.7.1", "@btl.8.2", "@btl.8.5", "@btl.8.12", "@btl.8.14", "@btl.9.1", "@btl.10.6", "@btl.11.1", "@btl.12.1", "@btl.12.11", "@btl.12.15", "@btl.13.1", "@btl.16.1", "@btl.16.11", "@btl.16.18", "@btl.16.25", "@btl.16.27", "@btl.16.28", "@btl.17.7", "@btl.17.25", "@btl.19.1", "@btl.20.14", "@btl.21.6", "@btl.21.16", "@btl.22.1", "@btl.22.13", "@btl.23.1", "@btl.29.1", "@btl.33.6", "@btl.33.12", "@btl.33.19", "@btl.35.6", "@btl.36.1", "@btl.39.1", "@btl.42.1", "@btl.44.1", "@btl.45.1", "@btl.51.1", "@btl.55.16", "@btl.56.6", "@btl.56.14", "@btl.58.1", "@btl.60.9", "@btl.61.1", "@btl.62.4", "@btl.63.1", "@btl.64.4", "@btl.64.5", "@btl.64.14", "@btl.66.5", "@btl.67.1", "@btl.70.1", "@btl.70.11", "@btl.70.20", "@btl.70.29", "@btl.71.4", "@btl.72.12", "@btl.73.11", "@btl.73.18", "@btl.73.24", "@btl.74.1", "@btl.74.4", "@btl.74.9", "@btl.75.1", "@btl.76.1", "@btl.77.1", "@btl.83.1", "@btl.87.2", "@btl.87.4.1", "@btl.87.11", "@btl.87.29", "@btl.88.6", "@btl.89.6", "@btl.90.6", "@btl.90.14", "@btl.92.1", "@btl.96.1", "@btl.96.13", "@btl.96.19", "@btl.96.22", "@btl.97.1", "@btl.98.1", "@btl.98.9", "@btl.98.17", "@btl.100.1", "@btl.100.10", "@btl.100.12", "@btl.100.20", "@btl.102.1"] }, async ({ gm }) => {
+  test.skip(!BOOK.file, "SOTS_PDF_BTL names the user's own Brought to Light PDF");
+  test.skip(await gm.evaluate((id) => /** @type {any} */ (game).journal.some((/** @type {any} */ j) => j.getFlag("sots-extras", "import")?.book === id), BOOK.id), "the world holds the book: this takes it out");
+  test.setTimeout(1_800_000);
+  fs.mkdirSync(SHOTS, { recursive: true });
+  const was = await gm.evaluate(() => Object.fromEntries(["stage", "art", "themeArt", "rules"].map((k) => [k, /** @type {any} */ (game).settings.get("sots-extras", k)])));
+  try {
+    await importBook(gm, BOOK);
+    const first = await held(gm);
+    fs.writeFileSync(`${SHOTS}/held.json`, JSON.stringify({ ...first, ids: first.ids.length }, null, 2));
+
+    await test.step("every scene, clue, foe and hero is there", () => {
+      expect(first.adventures.map((/** @type {any} */ a) => a.scenes)).toEqual([[0, 1, 2, 3, 4, 5, 6], [0, 1, 2, 3, 4], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], [0, 1, 2, 3, 4, 5, 6]]);
+      expect(first.adventures.map((/** @type {any} */ a) => a.clues)).toEqual([24, 38, 55, 28]);
+      expect(first.adventures.map((/** @type {any} */ a) => a.loose)).toEqual([[], [], [], []]);
+      expect(first.adventures.every((/** @type {any} */ a) => a.hidden && !a.adrift)).toBe(true);
+      expect([first.foes, first.people, first.heroes, first.pictured, first.gear, first.turners]).toEqual([30, 4, 24, 24, 2, 2]);
+    });
+
+    await test.step("clues meant for a hero, their costs, and the opening questions", () => {
+      expect(first.adventures.map((/** @type {any} */ a) => [a.meant, a.strangers, a.costs])).toEqual([[0, 0, 0], [0, 0, 1], [0, 0, 0], [24, 0, 1]]);
+      expect(first.adventures.map((/** @type {any} */ a) => a.asks)).toEqual([[0, 1], [0], [0], [0]]);
+      expect(first.adventures.map((/** @type {any} */ a) => a.cast)).toEqual([0, 0, 4, 0]);
+    });
+
+    await test.step("each adventure runs on the scene screen", async () => {
+      for (const n of [0, 1, 2, 3]) {
+        const scene = await gm.evaluate(async ([id, at]) => {
+          const g = /** @type {any} */ (game);
+          const journal = g.journal.filter((/** @type {any} */ j) => j.getFlag("sots-extras", "import")?.book === id && j.getFlag("sots-extras", "adventure")).sort((/** @type {any} */ a, /** @type {any} */ b) => String(a.getFlag("sots-extras", "adventure")).localeCompare(String(b.getFlag("sots-extras", "adventure"))))[at];
+          await g.settings.set("sots-extras", "stage", { ...g.settings.get("sots-extras", "stage"), adventure: journal.id });
+          const second = g.scenes.find((/** @type {any} */ s) => s.getFlag("sots-extras", "adventure")?.journal === journal.id && s.getFlag("sots-extras", "adventure").n === 2);
+          await second.view();
+          return second.id;
+        }, /** @type {const} */ ([BOOK.id, n]));
+        await gm.waitForFunction((id) => /** @type {any} */ (globalThis).canvas?.ready && !(globalThis).canvas.loading && /** @type {any} */ (globalThis).canvas.scene?.id === id, scene, { timeout: 60_000 });
+        await expect(gm.locator("#sots-extras-dashboard .sots-screen")).toHaveAttribute("data-n", "2");
+        await gm.screenshot({ path: `${SHOTS}/adventure-${n + 1}.png` });
+      }
+    });
+
+    await test.step("a second import makes nothing twice", async () => {
+      await importBook(gm, BOOK);
+      expect(await held(gm)).toEqual(first);
+    });
+
+    await test.step("the GM takes it out, and only the heroes stay", async () => {
+      await gm.evaluate(async () => {
+        const { ImporterApp } = await import(new URL("/modules/sots-extras/scripts/importer/importer.mjs", location.href).href);
+        await new ImporterApp().render({ force: true });
+      });
+      const app = gm.locator("#sots-extras-importer");
+      await gm.waitForFunction(() => !(/** @type {any} */ (globalThis).canvas.loading));
+      await app.locator("[data-action=takeOut][data-book=btl]").click();
+      const list = gm.locator(".sots-take-out");
+      await expect(list.locator("li input").first()).toBeAttached();
+      await gm.screenshot({ path: `${SHOTS}/take-out.png` });
+      await expect(list.locator("li input:not(:checked)")).toHaveCount(0);
+      await list.locator("button[data-action=ok]").click();
+      await expect(app.locator("[data-action=takeOut][data-book=btl]")).toHaveCount(0, { timeout: 120_000 });
+      const left = await held(gm);
+      expect([left.adventures.length, left.foes, left.people, left.gear, left.heroes]).toEqual([0, 0, 0, 0, 24]);
+      await gm.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-importer")?.close());
+    });
+  } finally {
+    await gm.evaluate(async (kept) => {
+      for (const [k, v] of Object.entries(kept)) await /** @type {any} */ (game).settings.set("sots-extras", k, v);
+    }, was);
+    // Foundry deletes no scene cleanly while it still draws one
+    await gm.waitForFunction(() => !(/** @type {any} */ (globalThis).canvas.loading));
+    await cleanup(gm, BOOK.id);
+  }
+});

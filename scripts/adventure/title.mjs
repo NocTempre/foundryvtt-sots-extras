@@ -18,6 +18,16 @@ import { TITLE_N, isTitle, mergeQuestions, questionsOf } from "./scene-flag.mjs"
 export const titleScene = (journal) => sceneDocs(journal).find((s) => isTitle(s.getFlag(MODULE_ID, "adventure"))) ?? null;
 
 /**
+ * A scene's questions as an import keeps them: by what they ask, whatever has been answered.
+ * @param {import("./scene-flag.mjs").Question[]} start
+ * @returns {import("../importer/keep.mjs").Field}
+ */
+function asked(start) {
+  const key = `flags.${MODULE_ID}.adventure.start`;
+  return { key, change: { [key]: start }, read: (s) => questionsOf(s.flags?.[MODULE_ID]?.adventure?.start).map((q) => q.text) };
+}
+
+/**
  * Writes an adventure's title scene, or brings the book's part of it up to
  * date: its name, the cover behind it and the questions. What the table
  * answered stays, and so does what the GM changed by hand.
@@ -34,7 +44,7 @@ export async function writeTitle(journal, book, { title, questions, cover }, kee
   // it leads on to the book's first scene, which the screen offers as it offers any scene's leads
   const first = Math.min(...sceneDocs(journal).map((s) => Number(s.getFlag(MODULE_ID, "adventure").n)).filter((n) => n > TITLE_N));
   const outs = Number.isFinite(first) ? [first] : [];
-  const flag = { journal: journal.id, book: book.id, n: TITLE_N, from: 0, page: "", sections: [], readaloud: [], cast: [], foes: [], outs, ins: [], leads: true, kind: "", start };
+  const flag = { journal: journal.id, book: book.id, n: TITLE_N, from: 0, page: "", sections: [], readaloud: [], outs, ins: [], leads: true, kind: "", start };
   // the journal's cover page goes with the scene, as a chapter page goes with its scene
   const page = journal.pages.find((/** @type {any} */ p) => p.getFlag(MODULE_ID, "page") === "cover")?.id ?? null;
   let scene = was;
@@ -45,13 +55,22 @@ export async function writeTitle(journal, book, { title, questions, cover }, kee
     scene = await foundry.documents.Scene.create(/** @type {any} */ ({ name: title, tokenVision: false, folder: folder?.id ?? null, navigation: false, ownership: { default: 0 }, journal: journal.id, journalEntryPage: page, flags: { [MODULE_ID]: { adventure: flag } } }));
   }
   const at = `flags.${MODULE_ID}.adventure`;
-  /** @type {import("../importer/keep.mjs").Field} */
-  const asked = { key: `${at}.start`, change: { [`${at}.start`]: start }, read: (s) => questionsOf(s.flags?.[MODULE_ID]?.adventure?.start).map((q) => q.text) };
-  await keeper.keep([{ doc: scene, made: !was, fields: [...fieldsOf({ name: title, journalEntryPage: page, [`${at}.outs`]: outs }), asked] }]);
+  await keeper.keep([{ doc: scene, made: !was, fields: [...fieldsOf({ name: title, journalEntryPage: page, [`${at}.outs`]: outs }), asked(start)] }]);
   // the cover is the scene's own picture, which the scene screen shows behind it; one the GM chose since stays
   const level = scene?.initialLevel;
   if (cover && level && !level.background?.src) await level.update({ "background.src": cover });
   return scene;
+}
+
+/**
+ * The questions a later scene opens with, as the book prints them, beside those the GM added.
+ * @param {any} scene
+ * @param {string[]} questions
+ * @param {Keeper} keeper
+ */
+export async function writeAsks(scene, questions, keeper) {
+  const had = questionsOf(scene.getFlag(MODULE_ID, "adventure")?.start);
+  await keeper.keep([{ doc: scene, made: false, fields: [asked(mergeQuestions(questions, had))] }]);
 }
 
 /**

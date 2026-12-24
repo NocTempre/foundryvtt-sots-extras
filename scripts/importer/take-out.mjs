@@ -12,19 +12,20 @@ import { linkNotes } from "../sheet/notes.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { hash } from "./clues.mjs";
 import { planOf, wholeOf } from "./take-out-math.mjs";
+import { bookIn } from "./scope.mjs";
 import { boardHead } from "../sheet/board-parts.mjs";
 import { esc, words } from "../text.mjs";
 import { removal } from "../sheet/writes.mjs";
 
 const WHOLE = "whole";
 /** The order the list shows them in, and they are deleted in: what uses others goes before what it uses. */
-const KINDS = /** @type {const} */ (["fights", "scenes", "journals", "clues", "people", "abilities", "gear"]);
+const KINDS = /** @type {const} */ (["fights", "scenes", "journals", "tables", "clues", "people", "abilities", "gear"]);
 const t = words("TakeOut");
 
 /** @typedef {{id: string, doc: any, kind: typeof KINDS[number], reasons: string[], usedBy: string[], note: string}} Row note: what play left on it, which goes with it */
 
 const fits = (/** @type {any} */ doc) => doc.getFlag(MODULE_ID, WHOLE) === hash(wholeOf(doc.toObject()));
-const bookOf = (/** @type {any} */ doc) => String(doc.getFlag(MODULE_ID, "import")?.book ?? doc.getFlag(MODULE_ID, "adventure")?.book ?? (doc.type === CLUE ? doc.system.book : "") ?? "");
+const bookOf = (/** @type {any} */ doc) => String(doc.getFlag(MODULE_ID, "import")?.book ?? bookIn(doc.getFlag(MODULE_ID, "adventure")?.book ?? (doc.type === CLUE ? doc.system.book : "")));
 
 /** @returns {any[]} the world's own compendia, where an import keeps what is not in play yet */
 const packs = () => /** @type {any[]} */ ([...(game.packs ?? [])]).filter((p) => p.metadata.packageType === "world" && ["Actor", "Item", "JournalEntry"].includes(p.documentName));
@@ -35,7 +36,7 @@ const packs = () => /** @type {any[]} */ ([...(game.packs ?? [])]).filter((p) =>
  * @returns {Promise<any[]>}
  */
 async function broughtBy(book) {
-  const world = [game.combats, game.scenes, game.journal, game.items, game.actors].flatMap((c) => /** @type {any[]} */ (c?.contents ?? []));
+  const world = [game.combats, game.scenes, game.journal, game.tables, game.items, game.actors].flatMap((c) => /** @type {any[]} */ (c?.contents ?? []));
   const stored = [];
   for (const pack of packs()) {
     const index = await pack.getIndex({ fields: [`flags.${MODULE_ID}.import`] });
@@ -91,6 +92,7 @@ function kindOf(doc) {
   if (doc.documentName === "Combat") return "fights";
   if (doc.documentName === "Scene") return "scenes";
   if (doc.documentName === "JournalEntry") return "journals";
+  if (doc.documentName === "RollTable") return "tables";
   if (doc.documentName === "Actor") return "people";
   if (doc.type === CLUE) return "clues";
   return doc.pack ? "gear" : "abilities";
@@ -110,7 +112,7 @@ function usersOf(doc) {
   if (doc.documentName === "Item") return /** @type {any[]} */ (game.actors?.contents ?? []).filter((a) => a.items.some((/** @type {any} */ i) => sourceOf(i) === doc.uuid));
   const fights = /** @type {any[]} */ (game.combats?.contents ?? []).filter((c) => bookOf(c));
   if (doc.documentName === "Scene") return fights.filter((c) => c.scene === doc);
-  if (doc.documentName === "Actor") return [...fights.filter((c) => c.combatants.some((/** @type {any} */ x) => x.actorId === doc.id)), ...scenes.filter((s) => s.tokens.some((/** @type {any} */ x) => x.actorId === doc.id) || JSON.stringify([told(s).cast, told(s).foes]).includes(doc.uuid))];
+  if (doc.documentName === "Actor") return [...fights.filter((c) => c.combatants.some((/** @type {any} */ x) => x.actorId === doc.id)), ...scenes.filter((s) => s.tokens.some((/** @type {any} */ x) => x.actorId === doc.id))];
   return [];
 }
 
@@ -187,7 +189,7 @@ async function unlink(gone) {
 
 /** Deletes the folders the import made that nothing is in any more, the innermost first. */
 async function clearFolders(/** @type {string} */ book) {
-  const empty = () => /** @type {any[]} */ (game.folders?.contents ?? []).filter((f) => f.getFlag(MODULE_ID, "book") === book && !f.contents.length && !f.children.length);
+  const empty = () => /** @type {any[]} */ (game.folders?.contents ?? []).filter((f) => bookIn(f.getFlag(MODULE_ID, "book")) === book && !f.contents.length && !f.children.length);
   for (let gone = empty(); gone.length; gone = empty()) await foundry.documents.Folder.deleteDocuments(gone.map((f) => f.id));
 }
 

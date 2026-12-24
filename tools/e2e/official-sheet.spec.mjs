@@ -102,10 +102,11 @@ async function type(/** @type {Page} */ gm, /** @type {string} */ name) {
   await sheet.locator("[name='flags.sots-extras.sheet.trueName']").check();
   await add("best", "A full table");
   await tab("abilities");
-  for (const [label, n] of [["Charm rating", "2"], ["Spot Frailty rating", "1"], ["Athletics rating", "8"], ["Sway rating", "9"]]) await fill(`[aria-label="${label}"]`, n);
+  for (const [label, n] of [["Charm rating", "2"], ["Spot Frailty rating", "1"], ["Athletics rating", "8"], ["Sway rating", "9"], ["Charm pool", "2"], ["Spot Frailty pool", "1"], ["Athletics pool", "8"], ["Sway pool", "9"]]) await fill(`[aria-label="${label}"]`, n);
   await add("allegiances", "Example guild");
   await fill("input[data-list=allegiances][data-field=rating]", "2");
-  for (const [at, n] of [["Health maximum", "9"], ["Morale maximum", "10"]]) await fill(`[aria-label="${at}"]`, n);
+  await fill("input[data-list=allegiances][data-field=pool]", "2");
+  for (const [at, n] of [["Health maximum", "9"], ["Morale maximum", "10"], ["Health", "9"], ["Morale", "10"]]) await fill(`[aria-label="${at}"]`, n);
   await fill("[name='system.stats.armor']", "1");
   await fill("[name='system.stats.grit']", "2");
   return { sheet, tab, fill, add };
@@ -160,6 +161,11 @@ test("a hero typed by hand, saved on an official sheet and read onto a new hero,
     const charm = read.locator("[data-key='ranks.charm']");
     await charm.locator("b").first().click();
     await expect(read.locator(".sots-official-spot")).toBeVisible();
+    // the window that asked was small; with a sheet in it, it is large and still whole on the screen
+    const box = await read.boundingBox();
+    expect(box?.width).toBeGreaterThan(1000);
+    expect(Math.min(box?.x ?? -1, box?.y ?? -1)).toBeGreaterThanOrEqual(0);
+    await expect(read.locator("[data-action=change]")).toBeInViewport({ ratio: 1 });
     await shot(read, "read");
     await read.locator("[data-action=change]").click();
     await expect(read).toHaveCount(0);

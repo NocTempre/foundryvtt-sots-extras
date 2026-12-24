@@ -183,6 +183,7 @@
 .sots-extras .sots-official-share {
   display: inline-flex;
   align-items: center;
+  gap: var(--sots-extras-space-8);
   margin-top: var(--sots-extras-space-6);
 }
 

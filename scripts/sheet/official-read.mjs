@@ -81,6 +81,12 @@ function wasHtml(/** @type {any} */ actor, /** @type {Row} */ row) {
 
 const shown = (/** @type {any} */ v) => (typeof v === "boolean" ? t(v ? "Yes" : "No") : String(v === "" ? t("Blank") : v ?? ""));
 
+/** @typedef {{width: number, height: number|"auto"}} Size */
+/** @type {Size} the window's while it asks for a file */
+const ASKS = { width: 520, height: "auto" };
+/** The same with a sheet to check in it. */
+const SHOWS = { width: 1080, height: 700 };
+
 /**
  *
  */
@@ -88,7 +94,7 @@ export class OfficialRead extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     classes: ["sots-extras", "sots-frame", "sots-official"],
     window: { title: "SOTS-EXTRAS.Official.ReadTitle", resizable: true },
-    position: { width: 1080, height: 700 },
+    position: { width: ASKS.width, height: ASKS.height },
     actions: { another: OfficialRead.#onAnother, change: OfficialRead.#onChange },
   });
 
@@ -105,6 +111,8 @@ export class OfficialRead extends HandlebarsApplicationMixin(ApplicationV2) {
   #review = { rows: [], same: [], absent: [] };
   #status = "";
   #busy = false;
+  /** @type {Size|null} */
+  #size = null;
 
   /** @param {any} actor */
   constructor(actor) {
@@ -157,6 +165,17 @@ export class OfficialRead extends HandlebarsApplicationMixin(ApplicationV2) {
       count: this.#ticked().length,
       change: this.#says(),
     };
+  }
+
+  /** @override */
+  async _onRender(/** @type {any} */ context, /** @type {any} */ options) {
+    await super._onRender(context, options);
+    const size = this.#read ? SHOWS : ASKS;
+    if (size === this.#size) return;
+    // it grows and shrinks about its middle; Foundry keeps it on the screen
+    const { left, width } = this.position;
+    if (this.#size) this.setPosition({ ...size, left: Math.max(0, left + (Number(width) - size.width) / 2), top: size === SHOWS ? Math.max(0, (window.innerHeight - SHOWS.height) / 2) : this.position.top });
+    this.#size = size;
   }
 
   /** @override */

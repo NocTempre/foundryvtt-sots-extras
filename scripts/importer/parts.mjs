@@ -5,6 +5,7 @@
  */
 import { askFrom } from "../rules/group-ask-math.mjs";
 import { escPlain } from "../text.mjs";
+import { opened } from "./foes.mjs";
 
 /** @typedef {import("./register.mjs").Op} Op */
 /** @typedef {import("./register.mjs").Box} Box */
@@ -40,7 +41,7 @@ export const tablesFrom = (rows, read) => rows.map((table) => ({
  * @param {Read} read
  * @param {(book: string) => string} shortOf how a book is named beside a page
  */
-export const awayFrom = (rows, read, shortOf) => rows.map(({ key, page, of, name, at }) => ({ key, of, name: said(onPage(read, page), name), page: `${shortOf(of.split(".")[0] ?? "")} p. ${said(onPage(read, page), at)}` }));
+export const awayFrom = (rows, read, shortOf) => rows.map(({ key, page, of, name, at }) => ({ key, of, name: opened(said(onPage(read, page), name)), page: `${shortOf(of.split(".")[0] ?? "")} p. ${said(onPage(read, page), at)}` }));
 
 /**
  * What an adventure gives at its end, as its journal keeps it. What has no

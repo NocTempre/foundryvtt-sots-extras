@@ -15,9 +15,9 @@ test("party: make the party", async ({ gm }) => {
   await walkGuide(gm, "party", "make-the-party");
   await expect.poll(() => members(gm)).toEqual([HERO]);
   // three ranks with one point left, as the example hero has them
-  const dots = gm.locator(".sots-party tbody tr", { has: gm.locator('th:text-is("Charm")') }).locator("td i");
-  await expect(dots).toHaveCount(3);
-  await expect(dots.and(gm.locator(".is-spent"))).toHaveCount(2);
+  const pips = gm.locator(".sots-party tbody tr", { has: gm.locator('th:text-is("Charm")') }).locator("td .sots-pip");
+  await expect(pips).toHaveCount(3);
+  await expect(pips.and(gm.locator(".spent"))).toHaveCount(2);
 });
 
 test("party: add an ability for one adventure, and take ranks of it", async ({ gm, player }) => {

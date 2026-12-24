@@ -13,9 +13,8 @@ take their heroes from it.
 
    ![](shots/party-sheet.png)
 
-An Investigative ability has a dot for each rank, and an empty dot is a point
-spent. A row nobody covers is shaded. The numbers stand on the heroes' own
-sheets: press a hero's name or their dots to open them.
+Every ability has a pip for each rank, with a dot in it once spent. A row nobody
+covers is shaded. Press a hero's name or their pips to open their sheets.
 
 With several Party actors, **The party that plays** in the module's settings
 says which one counts.
@@ -23,7 +22,8 @@ says which one counts.
 ## Add an ability for one adventure
 
 The heroes may need something together that none of them knows, such as sailing a
-ship. The GM says how many ranks they have to share (SotS p. 224).
+ship. The GM says how many ranks they share (SotS p. 224) and which **Group** it
+is in: any there is, or a **Custom** one.
 
 1. Open the **Actors** sidebar tab. Press **Example party**. Press **Add a temporary ability**.
 2. Type `4` under **Ranks**. You see **4 of 4 left**.

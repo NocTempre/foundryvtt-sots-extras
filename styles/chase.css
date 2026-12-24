@@ -788,6 +788,17 @@
   align-items: center;
 }
 
+/* a pool stands on paper on its side's turn too, and its count is said once */
+.sots-extras .sots-pursuit-head.is-turn .sots-pursuit-pool {
+  padding: 0 var(--sots-extras-space-8);
+  background: var(--sots-extras-cream);
+  color: var(--sots-extras-text);
+}
+
+.sots-extras .sots-pursuit-pool .sots-pip-row > b {
+  display: none;
+}
+
 .sots-extras .sots-pursuit-head .sots-pursuit-wins {
   flex: 1 0 100%;
 }

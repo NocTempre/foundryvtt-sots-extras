@@ -31,7 +31,7 @@ export function specialsOf(text) {
       const open = item.indexOf("(");
       const name = (open === -1 ? item : item.slice(0, open)).trim();
       const inside = open === -1 ? "" : item.slice(open + 1, item.lastIndexOf(")") > open ? item.lastIndexOf(")") : undefined);
-      const cost = /cost\s*(\d+)/iu.exec(inside);
+      const cost = /cost\s*(?<n>\d+)/iu.exec(inside);
       const note = cost ? inside.slice(inside.indexOf(cost[0]) + cost[0].length).replace(/^\s*[-–—:;,]\s*/u, "").trim() : inside.trim();
       return { name, cost: cost ? Number(cost[1]) : null, note };
     });
@@ -43,6 +43,6 @@ export function specialsOf(text) {
  * @returns {{name: string, value: number}|null}
  */
 export function poolOf(text) {
-  const m = /(?::\s*)?([A-Za-z][A-Za-z' ]*?)\s+(\d+)\s*$/u.exec(String(text ?? "").replaceAll(/\s+/gu, " "));
+  const m = /(?::\s*)?(?<name>[A-Za-z][A-Za-z' ]*?)\s+(?<n>\d+)\s*$/u.exec(String(text ?? "").replaceAll(/\s+/gu, " "));
   return m ? { name: m[1].trim(), value: Number(m[2]) } : null;
 }

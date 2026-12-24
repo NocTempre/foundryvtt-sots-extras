@@ -165,7 +165,7 @@ test("an item's Spheres, the book that possesses, and tokens and runes that run 
     };
     await strike("falls over", 0);
     await expect(last(player, "[data-sots-power=guard]")).toBeVisible();
-    const was = Number(/(\d+)/u.exec((await last(player, "[data-sots-maneuver=take]").textContent()) ?? "")?.[1]);
+    const was = Number(/(?<n>\d+)/u.exec((await last(player, "[data-sots-maneuver=take]").textContent()) ?? "")?.[1]);
     await last(player, "[data-sots-power=guard]").click();
     await expect.poll(async () => (await card())?.guard?.[0]).toBe(3);
     await expect(last(player, "[data-sots-maneuver=take]")).toContainText(String(was - 3));
@@ -180,7 +180,7 @@ test("an item's Spheres, the book that possesses, and tokens and runes that run 
     const seal = last(player, "[data-ward]");
     await expect(seal).toContainText("With Wax seal");
     const health = await pool("Health");
-    const n = Number(/: (\d+)/u.exec((await seal.textContent()) ?? "")?.[1]);
+    const n = Number(/: (?<n>\d+)/u.exec((await seal.textContent()) ?? "")?.[1]);
     await player.screenshot({ path: `${SHOTS}/charm.png` });
     await seal.click();
     await expect.poll(() => pool("Health")).toBe(health - n);
@@ -341,7 +341,7 @@ test("what a weapon's tags do on its card", { tag: ["@core.88.10", "@core.147.17
     const steady = await pool("Morale");
     await swing("Red spade");
     const raging = await card();
-    expect(raging.damage.total).toBe([...raging.damage.formula.matchAll(/(\d+)d6/gu)].reduce((sum, m) => sum + 6 * Number(m[1]), 0));
+    expect(raging.damage.total).toBe([...raging.damage.formula.matchAll(/(?<n>\d+)d6/gu)].reduce((sum, m) => sum + 6 * Number(m[1]), 0));
     expect(await pool("Morale")).toBe(steady - raging.fury);
   } finally {
     await gm.evaluate((was) => /** @type {any} */ (game).settings.set("sots-extras", "partyPools", was), pools);

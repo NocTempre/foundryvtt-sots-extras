@@ -19,7 +19,7 @@ import ts from "typescript";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const LIST = "tests/coverage/rules.json";
-const ID = /^(btl|core|lf|pbos)\.\d+\.\d+(\.\d+)?$/u;
+const ID = /^(?<book>btl|core|lf|pbos)\.\d+\.\d+(?<part>\.\d+)?$/u;
 const STATES = new Set(["named", "built", "missing", "table", "advice", "phase4", "phase5"]);
 /** Why a rule has nothing built, by state. */
 export const REASONS = /** @type {Record<string, string[]>} */ ({

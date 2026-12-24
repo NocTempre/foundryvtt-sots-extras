@@ -50,7 +50,7 @@ export function attackOutcome(total, threshold, rating, rules) {
  * @param {{spent: number, crit: number, extraDice: number, modifier: number, base?: string}} parts base: other dice than the ordinary one; the first of them takes the floor
  */
 export function damageFormula({ spent, crit, extraDice, modifier, base = "1d6" }) {
-  const [, count, size, rest] = /^(\d*)d(\d+)(.*)$/u.exec(base.trim()) ?? [];
+  const [, count, size, rest] = /^(?<count>\d*)d(?<size>\d+)(?<rest>.*)$/u.exec(base.trim()) ?? [];
   const floor = Math.min(Number(size) || 0, Math.max(0, Math.trunc(spent)));
   const more = Math.max(0, crit) + Math.max(0, Math.trunc(extraDice));
   const others = Number(count || 1) - 1;
@@ -76,7 +76,7 @@ export function liftOf(dice, spent) {
  * @param {string} formula
  * @param {(n: string) => string} floor says "at least n"
  */
-export const saidFormula = (formula, floor) => formula.replaceAll(/(\d*d\d+)min(\d+)/gu, (_, die, n) => `${die} ${floor(n)}`);
+export const saidFormula = (formula, floor) => formula.replaceAll(/(?<dice>\d*d\d+)min(?<least>\d+)/gu, (_, die, n) => `${die} ${floor(n)}`);
 
 /**
  * The pools a hit's damage empties first, in the route's order, and what is

@@ -91,8 +91,8 @@ void test("points are asked for with a stack of tokens, never a number box alone
 });
 
 void test("a window drawn again is scrolled back: a part that scrolls itself is named \"\", as Foundry looks for any other name inside the part", () => {
-  const wrong = SCRIPTS.flatMap((file) => [...read(file).matchAll(/templates\/([a-z-]+\.hbs)`, scrollable: \[([^\]]*)\]/gu)].flatMap(([, template, names]) => {
-    const own = /<[a-z]+ class="([^"]*)"/u.exec(read(`templates/${template}`))?.[1].split(/\s+/u) ?? [];
+  const wrong = SCRIPTS.flatMap((file) => [...read(file).matchAll(/templates\/(?<template>[a-z-]+\.hbs)`, scrollable: \[(?<names>[^\]]*)\]/gu)].flatMap(([, template, names]) => {
+    const own = /<[a-z]+ class="(?<classes>[^"]*)"/u.exec(read(`templates/${template}`))?.[1].split(/\s+/u) ?? [];
     return own.filter((c) => names.includes(`".${c}"`)).map((c) => `${file}: .${c} is all of ${template}`);
   }));
   assert.deepEqual(wrong, []);
@@ -107,7 +107,7 @@ void test("every button a template names an action for has one", () => {
       for (const p of node.initializer.properties) if (p.name) known.add(p.name.getText().replaceAll(/["']/gu, ""));
     });
   }
-  const dead = filesIn("templates", ".hbs").flatMap((f) => [...read(f).matchAll(/data-action="(\w+)"/gu)].filter((m) => !known.has(m[1])).map((m) => `${f}: ${m[1]}`));
+  const dead = filesIn("templates", ".hbs").flatMap((f) => [...read(f).matchAll(/data-action="(?<action>\w+)"/gu)].filter((m) => !known.has(m[1])).map((m) => `${f}: ${m[1]}`));
   assert.deepEqual(dead, []);
 });
 

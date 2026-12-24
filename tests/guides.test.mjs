@@ -38,7 +38,7 @@ void test("every numbered step in a guide is in a form the walk can do, and a sp
 void test("every label a guide names in bold is one the module or Foundry shows", (t) => {
   assert.ok(SAID.length > CORE.length, "the lang files were read");
   for (const file of GUIDES) {
-    for (const [, bold] of read(`docs/guides/${file}`).replaceAll(/\s+/gu, " ").matchAll(/\*\*([^*]+)\*\*/gu)) {
+    for (const [, bold] of read(`docs/guides/${file}`).replaceAll(/\s+/gu, " ").matchAll(/\*\*(?<bold>[^*]+)\*\*/gu)) {
       if (!bold.startsWith("Example ") && SAID.every((s) => !says(s, bold))) {
         t.diagnostic(`docs/guides/${file}: no control says "${bold}"`);
         console.warn(`warning: docs/guides/${file}: no control says "${bold}"; correct the guide`);

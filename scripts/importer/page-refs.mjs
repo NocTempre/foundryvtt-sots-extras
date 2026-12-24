@@ -15,7 +15,7 @@
 export function pageRefs(text, own, shorts) {
   /** @type {PageRef[]} */
   const refs = [];
-  for (const m of text.matchAll(/(?:(\p{Lu}[\p{L}\d]*)\s+)?\bpp?\.\s?(\d{1,3})(?!\d)(?:(?:\s?[-–]\s?|\s+to\s+)\d{1,3}(?!\d))?/gu)) {
+  for (const m of text.matchAll(/(?:(?<book>\p{Lu}[\p{L}\d]*)\s+)?\bpp?\.\s?(?<page>\d{1,3})(?!\d)(?:(?:\s?[-–]\s?|\s+to\s+)\d{1,3}(?!\d))?/gu)) {
     const named = shorts[m[1] ?? ""];
     const book = named ?? own;
     if (!book) continue;

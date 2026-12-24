@@ -701,52 +701,53 @@
      "notes":[
       [{"op":"text","box":{"x0":300,"y0":154.7,"x1":565,"y1":168.7}}],
       [{"op":"text","box":{"x0":300,"y0":178.7,"x1":565,"y1":180.7}}],
-      [{"op":"text","box":{"x0":300,"y0":274.7,"x1":565,"y1":336.7},"word":[1,-1]}]
-     ]
-    },
-    {
-     "key":"foe17",
-     "page":74,
-     "boxes":[{"x0":300,"y0":368.7,"x1":565,"y1":452.7}],
-     "fields":{
-      "name":{"op":"name","box":{"x0":300,"y0":361.7,"x1":565,"y1":363.7},"word":[2,-1]},
-      "tagline":{"op":"text","box":{"x0":300,"y0":138.2,"x1":565,"y1":140.2}},
-      "hitThreshold":{"op":"number","box":{"x0":300,"y0":154.7,"x1":565,"y1":156.7},"word":5},
-      "armor":{"op":"number","box":{"x0":300,"y0":154.7,"x1":565,"y1":156.7},"word":7},
-      "health":{"op":"number","box":{"x0":300,"y0":376.7,"x1":565,"y1":378.7},"word":1},
-      "moraleThreshold":{"op":"number","box":{"x0":300,"y0":178.7,"x1":565,"y1":180.7},"word":5},
-      "grit":{"op":"number","box":{"x0":300,"y0":178.7,"x1":565,"y1":180.7},"word":7},
-      "morale":{"op":"number","box":{"x0":300,"y0":376.7,"x1":565,"y1":378.7},"word":3},
-      "alertness":{"op":"number","signed":true,"box":{"x0":300,"y0":250.7,"x1":565,"y1":252.7},"word":3},
-      "refresh":{"op":"number","box":{"x0":300,"y0":262.7,"x1":565,"y1":264.7},"word":2}
-     },
-     "one":true,
-     "attacks":[
+      [{"op":"text","box":{"x0":300,"y0":274.7,"x1":565,"y1":336.7},"word":[1,-1]}],
+      [{"op":"text","box":{"x0":300,"y0":436.7,"x1":565,"y1":450.7},"word":[1,-1]}]
+     ],
+     "as":{"op":"name","box":{"x0":300,"y0":117.2,"x1":565,"y1":119.2},"word":2},
+     "forms":[
       {
-       "ability":"warfare",
-       "tracks":["health"],
-       "bonus":{"op":"number","signed":true,"box":{"x0":300,"y0":190.7,"x1":565,"y1":192.7},"word":3},
-       "modifier":{"op":"number","signed":true,"box":{"x0":300,"y0":190.7,"x1":565,"y1":192.7},"word":6},
-       "note":[{"op":"name","box":{"x0":300,"y0":190.7,"x1":565,"y1":192.7},"word":[7,-1]}]
+       "page":74,
+       "boxes":[{"x0":300,"y0":368.7,"x1":565,"y1":452.7}],
+       "fields":{
+        "name":{"op":"name","box":{"x0":300,"y0":361.7,"x1":565,"y1":363.7},"word":[2,-1]},
+        "tagline":{"op":"text","box":{"x0":300,"y0":138.2,"x1":565,"y1":140.2}},
+        "hitThreshold":{"op":"number","box":{"x0":300,"y0":154.7,"x1":565,"y1":156.7},"word":5},
+        "armor":{"op":"number","box":{"x0":300,"y0":154.7,"x1":565,"y1":156.7},"word":7},
+        "health":{"op":"number","box":{"x0":300,"y0":376.7,"x1":565,"y1":378.7},"word":1},
+        "moraleThreshold":{"op":"number","box":{"x0":300,"y0":178.7,"x1":565,"y1":180.7},"word":5},
+        "grit":{"op":"number","box":{"x0":300,"y0":178.7,"x1":565,"y1":180.7},"word":7},
+        "morale":{"op":"number","box":{"x0":300,"y0":376.7,"x1":565,"y1":378.7},"word":3},
+        "alertness":{"op":"number","signed":true,"box":{"x0":300,"y0":250.7,"x1":565,"y1":252.7},"word":3},
+        "refresh":{"op":"number","box":{"x0":300,"y0":262.7,"x1":565,"y1":264.7},"word":2}
+       },
+       "attacks":[
+        {
+         "ability":"warfare",
+         "tracks":["health"],
+         "bonus":{"op":"number","signed":true,"box":{"x0":300,"y0":190.7,"x1":565,"y1":192.7},"word":3},
+         "modifier":{"op":"number","signed":true,"box":{"x0":300,"y0":190.7,"x1":565,"y1":192.7},"word":6},
+         "note":[{"op":"name","box":{"x0":300,"y0":190.7,"x1":565,"y1":192.7},"word":[7,-1]}]
+        }
+       ],
+       "pools":[{"name":{"op":"text","box":{"x0":300,"y0":202.7,"x1":565,"y1":204.7},"word":1},"n":{"op":"number","box":{"x0":300,"y0":202.7,"x1":565,"y1":204.7},"word":2}}],
+       "specials":[
+        {
+         "name":{"op":"name","box":{"x0":300,"y0":388.7,"x1":565,"y1":390.7},"word":2},
+         "cost":{"op":"number","box":{"x0":300,"y0":388.7,"x1":565,"y1":390.7},"word":4},
+         "note":[{"op":"name","box":{"x0":300,"y0":388.7,"x1":565,"y1":402.7},"word":[3,15]}],
+         "does":[{"stat":"linger","lasts":"always"}]
+        },
+        {
+         "name":{"op":"name","box":{"x0":300,"y0":400.7,"x1":565,"y1":402.7},"word":5},
+         "cost":{"op":"number","box":{"x0":300,"y0":400.7,"x1":565,"y1":402.7},"word":7},
+         "note":[{"op":"name","box":{"x0":300,"y0":400.7,"x1":565,"y1":414.7},"word":[6,-1]}],
+         "does":[{"stat":"healHealth","lasts":"each","n":"health"},{"stat":"healMorale","lasts":"each","n":"morale"}]
+        },
+        {"name":{"op":"name","box":{"x0":300,"y0":424.7,"x1":565,"y1":426.7}}}
+       ]
       }
-     ],
-     "pools":[{"name":{"op":"text","box":{"x0":300,"y0":202.7,"x1":565,"y1":204.7},"word":1},"n":{"op":"number","box":{"x0":300,"y0":202.7,"x1":565,"y1":204.7},"word":2}}],
-     "specials":[
-      {
-       "name":{"op":"name","box":{"x0":300,"y0":388.7,"x1":565,"y1":390.7},"word":2},
-       "cost":{"op":"number","box":{"x0":300,"y0":388.7,"x1":565,"y1":390.7},"word":4},
-       "note":[{"op":"name","box":{"x0":300,"y0":388.7,"x1":565,"y1":402.7},"word":[3,15]}],
-       "does":[{"stat":"linger","lasts":"always"}]
-      },
-      {
-       "name":{"op":"name","box":{"x0":300,"y0":400.7,"x1":565,"y1":402.7},"word":5},
-       "cost":{"op":"number","box":{"x0":300,"y0":400.7,"x1":565,"y1":402.7},"word":7},
-       "note":[{"op":"name","box":{"x0":300,"y0":400.7,"x1":565,"y1":414.7},"word":[6,-1]}],
-       "does":[{"stat":"healHealth","lasts":"each","n":"health"},{"stat":"healMorale","lasts":"each","n":"morale"}]
-      },
-      {"name":{"op":"name","box":{"x0":300,"y0":424.7,"x1":565,"y1":426.7}}}
-     ],
-     "notes":[[{"op":"text","box":{"x0":300,"y0":436.7,"x1":565,"y1":450.7},"word":[1,-1]}]]
+     ]
     },
     {
      "key":"foe18",
@@ -2012,6 +2013,19 @@
    "fields":{"title":{"op":"text","page":86,"box":{"x0":60,"y0":30,"x1":330,"y1":50}},"questions":{"op":"bullets","boxes":[{"x0":300,"y0":175,"x1":565,"y1":275}]}}
   },
   "start5":{"kind":"start","page":12,"adventure":"adventure1","scene":1,"fields":{"questions":{"op":"bullets","boxes":[{"x0":315,"y0":176,"x1":565,"y1":240}]}}},
+  "standins1":{
+   "kind":"standins",
+   "page":23,
+   "rows":[
+    {
+     "key":"standin1",
+     "page":23,
+     "of":"core.foes1.1p26b2j",
+     "name":{"op":"name","box":{"x0":303,"y0":228.1,"x1":575,"y1":230.1},"word":0},
+     "at":{"op":"number","box":{"x0":303,"y0":228.1,"x1":575,"y1":230.1},"word":3}
+    }
+   ]
+  },
   "adventure1":{
    "kind":"adventure",
    "page":7,
@@ -2083,7 +2097,18 @@
     {"key":"heading8","is":"foe","page":22,"x":90,"y":229.9,"foe":"foe7"},
     {"key":"heading9","is":"foe","page":22,"x":90,"y":454.4,"foe":"foe8"},
     {"key":"beat20","is":"beat","page":22,"x":381,"y":402.4},
-    {"key":"scene6","is":"scene","page":23,"x":88.2,"y":136.1,"n":6,"kind":{"op":"text","box":{"x0":65,"y0":220.1,"x1":300,"y1":226.1},"word":[2,-1]},"ins":["scene5"],"foes":["foe1"]},
+    {
+     "key":"scene6",
+     "is":"scene",
+     "page":23,
+     "x":88.2,
+     "y":136.1,
+     "n":6,
+     "kind":{"op":"text","box":{"x0":65,"y0":220.1,"x1":300,"y1":226.1},"word":[2,-1]},
+     "ins":["scene5"],
+     "foes":["foe1","standin1"],
+     "many":{"standin1":{"n":{"op":"number","page":23,"box":{"x0":303,"y0":192.1,"x1":575,"y1":194.1},"word":[0,1]}}}
+    },
     {"key":"beat21","is":"beat","page":23,"x":108.2,"y":197.1},
     {"key":"beat22","is":"beat","page":23,"x":82.7,"y":344.6},
     {"key":"clue21","is":"clue","page":23,"x":54,"y":501.5,"finders":[{"op":"name","word":[0,1]},{"op":"name","word":[3,4]}],"text":{"op":"text","word":[5,-1]}},
@@ -2387,7 +2412,7 @@
     {"key":"clue117","is":"clue","page":74,"x":72,"y":114.9,"finders":[{"op":"name","word":[0,1]}],"text":{"op":"text","word":[2,-1]}},
     {"key":"aside17","is":"skip","page":74,"x":92.7,"y":282.4},
     {"key":"heading18","is":"foe","page":74,"x":342,"y":118.2,"foe":"foe16"},
-    {"key":"heading19","is":"foe","page":74,"x":324,"y":362.7,"foe":"foe17"},
+    {"key":"heading19","is":"foe","page":74,"x":324,"y":362.7,"foe":"foe16"},
     {"key":"heading20","is":"foe","page":74,"x":342,"y":480.7,"foe":"foe18"},
     {"key":"heading21","is":"foe","page":75,"x":112.4,"y":118.2,"foe":"foe19"},
     {"key":"heading22","is":"foe","page":75,"x":72,"y":307.7,"foe":"foe20"},

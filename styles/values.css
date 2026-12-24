@@ -1,7 +1,7 @@
 /*
  * Every colour, space, corner and size of lettering the module's styles use,
  * each under its name: the one place they are written. The rows of the GM's palette (scripts/rules/table-store.mjs)
- * stand here with the colour they start with; scripts/rules/palette-css.mjs puts
+ * stand here with the colour they start with; scripts/style/style.mjs puts
  * the GM's own over it. A style names the colour, never its value.
  */
 :root {

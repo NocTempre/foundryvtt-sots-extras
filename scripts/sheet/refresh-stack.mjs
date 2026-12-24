@@ -10,7 +10,7 @@ import { changeRefresh, refreshPool } from "./pools.mjs";
 import { namesOf } from "../rules/names.mjs";
 import { award, endScene, heroes, release, unused } from "../rules/refresh.mjs";
 import { rulesValues } from "../rules/rules.mjs";
-import { RULES_SETTING, paletteColor } from "../rules/table-store.mjs";
+import { onRules, paletteColor } from "../rules/table-store.mjs";
 import { words } from "../text.mjs";
 import { whole } from "../numbers.mjs";
 
@@ -219,7 +219,7 @@ export function registerRefreshStack() {
     if (actor.type === "pc") followTokens();
   });
   Hooks.on("updateUser", (/** @type {any} */ user) => user.isSelf && void showStack());
-  Hooks.on("updateSetting", (/** @type {any} */ setting) => setting.key === `${MODULE_ID}.${RULES_SETTING}` && followTokens());
+  onRules(followTokens);
   window.addEventListener("resize", placeStack);
   Hooks.on("collapseSidebar", placeStack);
   document.addEventListener("transitionend", (event) => /** @type {HTMLElement} */ (event.target).id === "sidebar-content" && placeStack());

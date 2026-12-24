@@ -10,7 +10,7 @@ import { onCard } from "../chat.mjs";
 import { esc, words } from "../text.mjs";
 
 /** @typedef {import("./how-math.mjs").Row} Row */
-/** @typedef {{line: string, rows: Row[], sent?: number, foe?: {uuid: string, says: string}}} How sent: the Difficulty the test was rolled against; foe: whose Threshold that was, and how hard in words */
+/** @typedef {{line: string, rows: Row[], sent?: number, words?: string, foe?: {uuid: string, says: string}}} How sent: the Difficulty the test was rolled against; words: all a player is told of it, where the GM asked for it that way; foe: whose Threshold that was, and how hard in words */
 
 const FLAG = "how";
 const t = words("How");
@@ -43,7 +43,7 @@ function draw(message, html) {
   if (!how || !content || message.isContentVisible === false) return;
   // a foe's Threshold this seat may not see is in words, and the rows it could be read from are left out
   const sees = (/** @type {string} */ uuid, /** @type {import("../rules/sees.mjs").FoeStat} */ stat) => seesFoe(/** @type {any} */ (foundry.utils.fromUuidSync(uuid, { strict: false })), stat);
-  const words = how.foe && !sees(how.foe.uuid, "threshold") ? how.foe.says : null;
+  const words = how.foe && !sees(how.foe.uuid, "threshold") ? how.foe.says : how.words && !game.user?.isGM ? how.words : null;
   if (hidden && !game.user?.isGM && words === null) return;
   const rows = how.rows.filter((r) => (words === null || !r.foe) && (!r.gm || game.user?.isGM) && (!r.spentBy || sees(r.spentBy, "malus")));
   // the GM may pick another Difficulty on the system's card
@@ -66,7 +66,7 @@ export function registerHow() {
     const how = message.type === "abilityTest" ? pending.get(uuid) : null;
     if (!how) return;
     pending.delete(uuid);
-    message.updateSource({ [`flags.${MODULE_ID}.${FLAG}`]: how });
+    message.updateSource({ [`flags.${MODULE_ID}.${FLAG}`]: how, ...(how.words ? { "system.difficulty.hidden": true } : {}) });
   });
   onCard(draw);
 }

@@ -25,6 +25,7 @@ import { TRACKS, lacksTrack } from "../sheet/layout.mjs";
 import { rollTest, useAny } from "../sheet/rolls.mjs";
 import { boardAsked, planShown } from "../sheet/board.mjs";
 import { itemColor } from "../sheet/ability-groups.mjs";
+import { onRules } from "../rules/table-store.mjs";
 import { setCover, setSurprised, standing } from "../rules/field.mjs";
 import { aidFor, setAid } from "../rules/teamwork.mjs";
 import { enlivenOpening } from "./opening.mjs";
@@ -413,5 +414,6 @@ export function registerCarousel() {
   // so do the rules it offers range, cover and wards by
   // a token turned Friendly or Hostile changes sides
   Hooks.on("updateToken", (/** @type {any} */ _token, /** @type {any} */ changes) => void ("disposition" in changes && draw()));
-  for (const hook of ["createSetting", "updateSetting"]) Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ setting) => void ([`${MODULE_ID}.rules`, `${MODULE_ID}.${PARTY_POOLS}`].includes(setting?.key) && draw()));
+  for (const hook of ["createSetting", "updateSetting"]) Hooks.on(/** @type {any} */ (hook), (/** @type {any} */ setting) => void (setting?.key === `${MODULE_ID}.${PARTY_POOLS}` && draw()));
+  onRules(draw);
 }

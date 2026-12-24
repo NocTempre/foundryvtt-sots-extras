@@ -128,6 +128,13 @@ test("heroes cross into the spirit world and back, and each seat sees its own he
     await tile(gm, "Example one").getByRole("button", { name: "Take Example one into the spirit world" }).click();
     await expect(card(player, "Example clerk")).toHaveClass(/is-spirit is-secret/);
     await shoot("walked-in");
+    // whom the eye hides stays hidden, a spirit or not
+    const eye = card(gm, "Example clerk").locator(".sots-screen-eye");
+    await eye.click();
+    await expect(card(player, "Example clerk")).toHaveCount(0);
+    await expect(card(gm, "Example clerk")).toHaveClass(/is-hidden/);
+    await eye.click();
+    await expect(card(player, "Example clerk")).toHaveClass(/is-spirit is-secret/);
     // shown to all, and then none any more
     await ghost("Example clerk").click();
     await expect(card(gm, "Example clerk")).not.toHaveClass(/is-secret/);

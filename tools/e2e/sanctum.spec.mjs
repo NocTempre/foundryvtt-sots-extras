@@ -39,6 +39,11 @@ test("the party holds a sanctum, and whoever is in it spends its points", async 
   const undo = () => last.getByRole("button", { name: "Undo" }).click();
   const dialog = gm.locator(".sots-roll-dialog");
   const [ok, tab] = [dialog.locator("button[data-action=ok]"), gm.locator(".sots-party .sots-party-sanctum")];
+  /** Moves the mouse off a button, so that its hint lies over no picture. */
+  const clearHint = async () => {
+    await gm.mouse.move(0, 0);
+    await expect(gm.locator("#tooltip.active")).toHaveCount(0);
+  };
   const put = async (/** @type {string} */ ability) => {
     // the board before this one fades out first
     await expect(dialog).toHaveCount(0);
@@ -102,6 +107,7 @@ test("the party holds a sanctum, and whoever is in it spends its points", async 
     await dialog.locator("[name=kept][value=person]").check();
     await dialog.locator("[name=place]").fill("Old Marrow");
     await expect(dialog.locator(".sots-hall-cost")).toContainText("3 left");
+    await clearHint();
     await shot(dialog, "3-put-in");
     await ok.click();
     await expect.poll(async () => (await held())?.pools.Charm).toEqual([1, 1]);
@@ -165,6 +171,7 @@ test("the party holds a sanctum, and whoever is in it spends its points", async 
     // a person who is gone takes the rank along, a move gives the rest back
     await tab.locator("[data-action=dropPlace]").click();
     await expect(dialog).toBeVisible();
+    await clearHint();
     await shot(dialog, "9-remove");
     await dialog.locator("button[data-action=yes]").click();
     await expect.poll(async () => (await held())?.pools).toEqual({ Athletics: [3, 3] });

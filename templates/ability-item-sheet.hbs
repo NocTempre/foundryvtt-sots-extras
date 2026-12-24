@@ -52,10 +52,9 @@
     <span>{{localize "SOTS-EXTRAS.Special.Hurts"}}</span>
     <multi-select name="system.tracks" {{#unless editable}}disabled{{/unless}}>{{selectOptions tracks selected=system.tracks}}</multi-select>
   </div>
-  <label class="sots-clue-field">
-    <span>{{localize "SOTS-EXTRAS.Special.Dodgeable"}}</span>
-    <input type="checkbox" name="system.dodgeable" {{checked system.dodgeable}} {{#unless editable}}disabled{{/unless}}>
-  </label>
+  <div class="sots-clue-marks">
+    <label><input type="checkbox" name="system.dodgeable" {{checked system.dodgeable}} {{#unless editable}}disabled{{/unless}}> {{localize "SOTS-EXTRAS.Special.Dodgeable"}}</label>
+  </div>
   <label class="sots-clue-field">
     <span>{{localize "SOTS-EXTRAS.Special.Size"}}</span>
     <input type="text" name="system.size" value="{{system.size}}" {{#unless editable}}disabled{{/unless}}>

@@ -58,7 +58,8 @@ import { registerArea } from "./rules/area.mjs";
 import { registerScars } from "./rules/scars.mjs";
 import { registerRefresh } from "./rules/refresh.mjs";
 import { registerSees } from "./rules/sees.mjs";
-import { registerPalette } from "./rules/palette-css.mjs";
+import { registerStyle } from "./style/style.mjs";
+import { registerStyleWindow } from "./style/style-app.mjs";
 import { registerHealing } from "./rules/healing.mjs";
 import { registerUndo } from "./rules/undo.mjs";
 import { registerMuster } from "./rules/muster.mjs";
@@ -80,6 +81,10 @@ import { registerOrigins } from "./sheet/origin.mjs";
 /** The module's id, its flags scope and its settings namespace. */
 export const MODULE_ID = "sots-extras";
 
+// the style and the tables it reads stand before what wears them
+registerRules();
+registerStyle();
+registerStyleWindow();
 registerGumshoe();
 registerFonts();
 registerSheets();
@@ -88,7 +93,6 @@ registerPageLinks();
 registerDashboard();
 registerCarousel();
 registerIcons();
-registerRules();
 registerReferences();
 registerRelay();
 registerEffects();
@@ -134,7 +138,6 @@ registerCurses();
 registerScars();
 registerRefresh();
 registerSees();
-registerPalette();
 registerHealing();
 registerUndo();
 registerMuster();

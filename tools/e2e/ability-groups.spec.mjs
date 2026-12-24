@@ -21,12 +21,6 @@ test("the GM reorganizes the ability groups and a new hero follows them", async 
     await expect(grid.locator("tbody > tr")).toHaveCount(6);
     await expect(grid.locator("input[name='tables.abilityGroups.4.name']")).toHaveValue("Warrior");
     await grid.locator("input[name='tables.abilityGroups.4.name']").fill("Soldier");
-    // each group's dots have a colour, which the GM changes here
-    const color = grid.locator("color-picker[name='tables.abilityGroups.4.color']");
-    await expect(color).toHaveJSProperty("value", "#231f20");
-    await color.locator("input[type=text]").fill("#112233");
-    await color.locator("input[type=text]").press("Tab");
-    await expect(grid.locator("input[name='tables.abilityGroups.4.icon']")).toHaveValue("crossed-swords");
     // Spot Frailty leaves the Warrior group (its second entry) for Thief
     await expect(grid.locator("input[name='tables.abilityGroups.4.abilities.1.key']")).toHaveValue("spot-frailty");
     await grid.locator("[data-action=removeEntry][data-row='4'][data-entry='1']").click();
@@ -43,7 +37,8 @@ test("the GM reorganizes the ability groups and a new hero follows them", async 
     await expect(gm.locator("#sots-extras-rules")).toHaveCount(0);
     const stored = await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "rules").tables.abilityGroups);
     expect(stored.map((/** @type {any} */ g) => g.name)).toEqual(["Social", "Sentinel", "Thief", "Sorcerer", "Soldier", "General"]);
-    expect(stored[4].color).toBe("#112233");
+    // the colour and the icon, which the Style window edits, stay with their group
+    expect([stored[4].color, stored[4].icon]).toEqual(["#231f20", "crossed-swords"]);
     expect(stored[2].abilities.map((/** @type {any} */ a) => a.key)).toContain("spot-frailty");
     expect(stored[4].abilities.map((/** @type {any} */ a) => a.key)).toEqual(["know-monstrosities", "tactics-of-death", "wilderness-mastery", "knife-lore"]);
 

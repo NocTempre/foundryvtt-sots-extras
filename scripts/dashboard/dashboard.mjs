@@ -39,7 +39,7 @@ import { heroesHere, isUnseen, partyHeroes } from "../party.mjs";
 import { art, cardWords, castCards, initial, leave, offered, place, turnEye, wireBar } from "./cast-bar.mjs";
 import { placeCarousel } from "./carousel.mjs";
 import { adventures as adventureJournals, idOf, scenesOf as storedScenes } from "../adventure/scenes.mjs";
-import { edgesOf, mapSvg } from "../importer/adventure.mjs";
+import { edgesOf, mapSvg } from "../importer/scene-map.mjs";
 import { asksHtml, wireAsks } from "../adventure/beat-asks.mjs";
 import { beatsOf } from "../adventure/beats.mjs";
 import { addRound, askTurn, dropRound, editTurn, montageView } from "../adventure/montage.mjs";

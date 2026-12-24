@@ -8,7 +8,7 @@
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { CLUE, clueName, clueOf, finderName } from "./clue.mjs";
-import { edgesOf, mapSvg } from "../importer/adventure.mjs";
+import { edgesOf, mapSvg } from "../importer/scene-map.mjs";
 import { beatId } from "../importer/clues.mjs";
 import { fieldsOf, itemFields, Keeper } from "../importer/keep.mjs";
 import { asksFrom } from "../rules/group-ask-math.mjs";

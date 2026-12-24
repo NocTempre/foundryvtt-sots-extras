@@ -10,6 +10,7 @@ import { moved } from "../adventure/who-math.mjs";
 import { heroesHere, partyHeroes, setAway, setMember, setOrder, setUnseen } from "../party.mjs";
 import { inTurn } from "../sheet/writes.mjs";
 import { words } from "../text.mjs";
+import { sideOf } from "./spirit.mjs";
 
 const t = words("Dashboard.Cast");
 
@@ -33,7 +34,7 @@ export const cardWords = (/** @type {string} */ name, /** @type {boolean} */ hid
  * @param {boolean} gm whether the hidden are shown too
  */
 export const castCards = (scene, speaker, gm) =>
-  peopleIn(scene, gm).map(({ id, uuid, actor, name, hidden, foe, many }) => ({ id, uuid, name, img: art(actor.img), initial: initial(name), hidden, foe, many: many > 1 ? `×${many}` : "", speaking: Boolean(speaker) && speaker === uuid, ...cardWords(name, hidden) }));
+  peopleIn(scene, gm).map(({ id, uuid, actor, name, hidden, foe, many }) => ({ id, uuid, name, img: art(actor.img), initial: initial(name), hidden, foe, many: many > 1 ? `×${many}` : "", speaking: Boolean(speaker) && speaker === uuid, ...cardWords(name, hidden), ...sideOf(actor) }));
 
 /**
  * Whom the plus offers: everyone not in the scene, the adventure's own people and the party's heroes first.

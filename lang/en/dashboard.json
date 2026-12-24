@@ -274,8 +274,9 @@
       "Spirit": {
         "AllIn": "Take everyone into the spirit world",
         "AllBack": "Bring everyone back from the spirit world",
-        "In": "Take {name} into the spirit world",
-        "Back": "Bring {name} back from the spirit world. Lasts: {ends}",
+        "In": "Take {name} into the spirit world; right-click so that only you know",
+        "Back": "Bring {name} back from the spirit world; right-click so that only you know. Lasts: {ends}",
+        "Secret": "In the spirit world, and only you know. Click to let the players see it; right-click to bring {name} back. Lasts: {ends}",
         "There": "In the spirit world. Lasts: {ends}"
       },
       "LookPick": "What to look with",

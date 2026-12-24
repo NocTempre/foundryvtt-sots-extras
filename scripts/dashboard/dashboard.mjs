@@ -30,7 +30,7 @@ import { allegianceName } from "../adventure/allegiances.mjs";
 import { coreOwed, finders, foundBy, freeLeads, halves, isOpen, linkNames, lookWith, settled, tries, visibleClues } from "./clue-state.mjs";
 import { openerRule } from "./clue-chains.mjs";
 import { boardOf, exitsOf, playersView, recordFor, stateOf as clueState, waysOut, withFacts, writtenLeads } from "./clue-flow.mjs";
-import { allThere, crossOver, isThere, lookOf, staysFor, THERE_ID } from "./spirit.mjs";
+import { allThere, crossOver, haunt, lookOf, sideOf, THERE_ID } from "./spirit.mjs";
 import { ask, boardNow, boardView, flip, publish, registerBoard } from "./board.mjs";
 import { CLUE, clueName, finderName, openClue } from "../adventure/clue.mjs";
 import { threadEnds, threadKey } from "./board-math.mjs";
@@ -292,7 +292,7 @@ export function sceneInPlay() {
 }
 
 /** What is in effect on a hero, as the tokens on their tile; who owns the hero may end it. The spirit world is their portrait's frame instead. */
-const tokensOf = (/** @type {any} */ actor) => ({ effects: shownOn(actor).filter((e) => e.id !== THERE_ID), mine: Boolean(actor?.isOwner), spirit: isThere(actor), stays: staysFor(actor) });
+const tokensOf = (/** @type {any} */ actor) => ({ effects: shownOn(actor).filter((e) => e.id !== THERE_ID), mine: Boolean(actor?.isOwner), ...sideOf(actor) });
 
 /**
  * The factions a hero knows things about, by uuid: a rank as an Ally or as an
@@ -444,7 +444,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
       castOpen: DashboardApp.#onCastOpen,
       castAdd: DashboardApp.#onCastAdd,
       endEffect: DashboardApp.#onEndEffect,
-      spirit: DashboardApp.#onSpirit,
+      spirit: { handler: DashboardApp.#onSpirit, buttons: [0, 2] },
       montageAdd: DashboardApp.#onMontage,
       montageRemove: DashboardApp.#onMontage,
       montageAsk: DashboardApp.#onMontage,
@@ -1335,14 +1335,14 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
   }
 
   /**
-   * Takes a hero into the spirit world, or brings them back, from the ghost on their portrait.
+   * Takes someone into the spirit world, or brings them back, from the ghost on their card; a right click keeps it to the GM.
    * @this {DashboardApp}
-   * @param {Event} _event
+   * @param {PointerEvent} event
    * @param {HTMLElement} target
    */
-  static async #onSpirit(_event, target) {
-    const hero = game.actors?.get(String(target.dataset.hero));
-    if (hero) await crossOver([hero], !isThere(hero));
+  static async #onSpirit(event, target) {
+    const actor = game.actors?.get(String(target.closest(".sots-screen-tile")?.getAttribute("data-id")));
+    if (actor) await haunt(actor, event.button === 2);
   }
 
   /**

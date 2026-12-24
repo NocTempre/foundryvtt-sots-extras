@@ -25,7 +25,7 @@ import { change, tell } from "./undo.mjs";
 import table from "./tables/effects.mjs";
 import { esc } from "../text.mjs";
 
-/** @typedef {NonNullable<ReturnType<typeof readyMade>> & {of?: string, harm?: {more: number, adds: number, lower: string[]}, changes?: ReturnType<typeof changesOf>, special?: string}} Ready changes: all it makes, where it makes more than its stat's; special: the id of the foe's special it is of; harm: what goes on besides (harm.mjs); of: the key of the one ability it is for, or the id of the one foe it is against */
+/** @typedef {NonNullable<ReturnType<typeof readyMade>> & {of?: string, harm?: {more: number, adds: number, lower: string[]}, changes?: ReturnType<typeof changesOf>, special?: string, quiet?: boolean}} Ready quiet: only the GM knows of it; changes: all it makes, where it makes more than its stat's; special: the id of the foe's special it is of; harm: what goes on besides (harm.mjs); of: the key of the one ability it is for, or the id of the one foe it is against */
 
 /** What the module's own rules put on: its key, icon, stat, how, the rules value it takes its number from, and how long it lasts. What a book has a point buy comes with that book (importer/effect-list.mjs). */
 const STATES = [
@@ -130,6 +130,15 @@ const colorOf = (/** @type {string|undefined} */ key) => groupColor(placeOf(key 
 /** A colour light enough to read on Foundry's dark token icons. */
 const lightened = (/** @type {string} */ color) => foundry.utils.Color.from(color).mix(foundry.utils.Color.from("#ffffff"), 0.25).css;
 
+/** How an effect shows on a token: one the GM keeps to themself, a foe's special in use and what its ability is boosted by do not. */
+const iconOf = (/** @type {boolean} */ kept) => /** @type {any} */ (CONST).ACTIVE_EFFECT_SHOW_ICON[kept ? "NEVER" : "ALWAYS"];
+
+/** Whether the GM alone knows of an effect: Foundry's own setting that no token shows it. */
+export const isQuiet = (/** @type {any} */ effect) => effect?.showIcon === iconOf(true);
+
+/** Shows the players an effect, or keeps it to the GM. */
+export const setQuiet = (/** @type {any} */ effect, /** @type {boolean} */ quiet) => effect.update({ showIcon: iconOf(quiet) });
+
 /**
  * An effect's data, for an actor or for Foundry's status icons.
  * @param {Ready} ready
@@ -142,7 +151,7 @@ const dataOf = (ready, paid = {}) => ({
   img: ready.icon || "icons/svg/aura.svg",
   // a foe's special in use, and what its ability is boosted by, are the GM's to tell: its card shows them, its token does not
   statuses: ready.special || ready.stat === "boost" ? [] : [STATUS + ready.id, ...(ALSO[ready.id] ? [ALSO[ready.id]] : [])],
-  showIcon: /** @type {any} */ (CONST).ACTIVE_EFFECT_SHOW_ICON[ready.special || ready.stat === "boost" ? "NEVER" : "ALWAYS"],
+  showIcon: iconOf(Boolean(ready.special) || ready.stat === "boost" || Boolean(ready.quiet)),
   duration: { expiry: ENDS[ready.lasts] ?? null },
   system: { changes: ready.changes ?? changesOf(ready) },
   ...(colorOf(paid.ability) ? { tint: lightened(colorOf(paid.ability)) } : {}),
@@ -154,11 +163,12 @@ const dataOf = (ready, paid = {}) => ({
 export const effectsOn = (/** @type {any} */ actor) => /** @type {any[]} */ ([...(actor?.effects ?? [])]).filter((e) => e.active && e.getFlag(MODULE_ID, "effect"));
 
 /**
- * What shows on an actor as in effect: the module's effects, and any other that marks a status.
+ * What shows on an actor as in effect: the module's effects, and any other that marks a status. That someone
+ * is secretly a spirit is the GM's alone to read, on the actor's own sheet too.
  * @param {any} actor
  * @returns {{id: string, name: string, img: string, color: string, ends: string, n: number|null}[]}
  */
-export const shownOn = (actor) => /** @type {any[]} */ ([...(actor?.effects ?? [])]).filter((e) => e.active && (e.getFlag(MODULE_ID, "effect") || e.statuses.size) && (seesFoe(actor, "malus") || !e.system.changes.some((/** @type {any} */ c) => c.key.startsWith(`${NOW}.boost.`)))).map((e) => {
+export const shownOn = (actor) => /** @type {any[]} */ ([...(actor?.effects ?? [])]).filter((e) => e.active && (e.getFlag(MODULE_ID, "effect") || e.statuses.size) && (game.user?.isGM || e.id !== fixedId("spirit") || !isQuiet(e)) && (seesFoe(actor, "malus") || !e.system.changes.some((/** @type {any} */ c) => c.key.startsWith(`${NOW}.boost.`)))).map((e) => {
   // a bond says whose it is in its name
   const from = e.system.changes.some((/** @type {any} */ c) => c.key === `${NOW}.bond`) ? "" : e.getFlag(MODULE_ID, "from");
   const who = from ? /** @type {any} */ (foundry.utils.fromUuidSync(from, { strict: false }))?.name : "";
@@ -183,7 +193,7 @@ export const putOn = (actor, ready, paid) =>
   inTurn(actor, async () => {
     const data = dataOf(ready, paid);
     await actor.effects.get(data._id)?.delete({ sotsReplaced: true });
-    return (await actor.createEmbeddedDocuments("ActiveEffect", [data], { keepId: true }))[0];
+    return (await actor.createEmbeddedDocuments("ActiveEffect", [data], { keepId: true, animate: !ready.quiet }))[0];
   });
 
 /**

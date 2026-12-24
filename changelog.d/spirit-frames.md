@@ -1,0 +1,1 @@
+- Anyone in a scene can be in the spirit world, not only heroes, and their card's frame says so. Right-click the ghost on a card and only the GM knows: the frame is dashed, and the players see nothing. The card's buttons now stand along its top, off the face.

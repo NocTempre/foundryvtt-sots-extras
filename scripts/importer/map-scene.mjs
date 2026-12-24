@@ -12,6 +12,9 @@ import { fieldsOf } from "./keep.mjs";
 /** Pixels of the scene a point of the printed map; the picture is drawn at the same scale. */
 const SCALE = 2;
 const ICON = "icons/svg/book.svg";
+/** A pin's size in pixels, and how far above its spot it stands, in points, so the number or name printed there stays readable. */
+const SIZE = 24;
+const ABOVE = 14;
 const PIN = "pin";
 
 /**
@@ -44,9 +47,9 @@ export async function writeMap(map, journal, notes, keeper) {
   if (level && !level.background?.src) await level.update({ "background.src": map.src });
 
   const had = new Map(scene.notes.contents.map((/** @type {any} */ n) => [n.getFlag(MODULE_ID, PIN), n]));
-  const wanted = notes.map((n) => ({ key: n.key, data: { entryId: n.page.parent.id, pageId: n.page.id, text: n.text, x: Math.round(n.x * SCALE), y: Math.round(n.y * SCALE) } }));
+  const wanted = notes.map((n) => ({ key: n.key, data: { entryId: n.page.parent.id, pageId: n.page.id, text: n.text, x: Math.round(n.x * SCALE), y: Math.round((n.y - ABOVE) * SCALE) } }));
   const fresh = wanted.filter((w) => !had.has(w.key));
-  const made = fresh.length ? await scene.createEmbeddedDocuments("Note", fresh.map((w) => ({ ...w.data, global: true, texture: { src: ICON }, flags: { [MODULE_ID]: { [PIN]: w.key } } }))) : [];
+  const made = fresh.length ? await scene.createEmbeddedDocuments("Note", fresh.map((w) => ({ ...w.data, global: true, texture: { src: ICON }, iconSize: SIZE, flags: { [MODULE_ID]: { [PIN]: w.key } } }))) : [];
   await keeper.keep([
     ...fresh.map((w, i) => ({ doc: made[i], made: true, fields: fieldsOf(w.data) })),
     ...wanted.filter((w) => had.has(w.key)).map((w) => ({ doc: had.get(w.key), fields: fieldsOf(w.data) })),

@@ -58,6 +58,12 @@ const made = (gm) => gm.evaluate(async () => {
 const drawn = (seat, scene) => seat.waitForFunction((id) => /** @type {any} */ (globalThis).canvas?.ready && /** @type {any} */ (globalThis).canvas.scene?.id === id, scene, { timeout: 60_000 });
 
 /**
+ * Waits until no seat is drawing a scene: core breaks where one goes while it is drawn.
+ * @param {Page[]} seats
+ */
+const settled = (seats) => Promise.all(seats.map((seat) => seat.waitForFunction(() => !(/** @type {any} */ (globalThis).canvas?.loading))));
+
+/**
  * Drops a journal page on something, as from the sidebar.
  * @param {import("@playwright/test").Locator} on
  * @param {string} uuid
@@ -105,6 +111,7 @@ test("the setting imports as pages, maps, clues and people, and a second import 
   const had = await gm.evaluate(() => /** @type {any} */ (game).journal.some((/** @type {any} */ j) => j.getFlag("sots-extras", "import")?.book === "core"));
   test.skip(had, "the world holds the core book: this takes it out");
   const was = await gm.evaluate(() => /** @type {any} */ (game).scenes.active?.id ?? null);
+  const paused = await gm.evaluate(() => Boolean(/** @type {any} */ (game).paused));
   try {
     await importBook(gm, BOOK);
     const first = await made(gm);
@@ -158,9 +165,14 @@ test("the setting imports as pages, maps, clues and people, and a second import 
       const map = first.maps.chapter2;
       const page = first.journals.chapter2.pages.find((/** @type {any} */ p) => p.secret && map.pins.some((/** @type {any} */ n) => n.page === p.id));
       const seen = (/** @type {Page} */ seat) => seat.evaluate((id) => /** @type {any} */ (game).scenes.get(id)?.notes.contents.filter((/** @type {any} */ n) => n.object?.visible).length ?? 0, map.id);
+      // Foundry opens a player with no character on their own settings, and starts paused: neither belongs in the pictures
+      await player.evaluate(() => Promise.all([.../** @type {any} */ (foundry).applications.instances.values()].filter((app) => app.document?.documentName === "User").map((app) => app.close())));
+      if (paused) await gm.evaluate(() => /** @type {any} */ (game).togglePause(false, { broadcast: true }));
       await gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).activate(), map.id);
       for (const seat of [gm, player]) await drawn(seat, map.id);
       await expect.poll(() => seen(gm)).toBe(map.pins.length);
+      // the table is on the map the GM looks at: nothing says they prepare another
+      await expect(gm.locator(".sots-scene-prep")).toHaveCount(0);
       expect(await seen(player)).toBe(0);
       await gm.screenshot({ path: `${SHOTS}/map-gm.png` });
       await gm.evaluate((uuid) => /** @type {any} */ (foundry).utils.fromUuidSync(uuid).update({ "ownership.default": 2 }), page.uuid);
@@ -192,11 +204,13 @@ test("the setting imports as pages, maps, clues and people, and a second import 
       await g.scenes.get(id)?.activate();
       /** @type {any} */ (foundry).applications.instances.get("sots-extras-importer")?.close();
     }, was);
+    if (paused) await gm.evaluate(() => /** @type {any} */ (game).togglePause(true, { broadcast: true }));
+    await settled([gm, player]);
     await cleanup(gm, "core");
   }
 });
 
-test("by hand: a clue takes its place from a page dropped on it, and a page dropped on a map is a pin", async ({ gm }) => {
+test("by hand: a clue takes its place from a page dropped on it, and a page dropped on a map is a pin", async ({ gm, player }) => {
   const { clue, page, scene, was } = await gm.evaluate(async (name) => {
     const g = /** @type {any} */ (game);
     const docs = /** @type {any} */ (foundry).documents;
@@ -221,11 +235,13 @@ test("by hand: a clue takes its place from a page dropped on it, and a page drop
     await gm.evaluate((id) => /** @type {any} */ (game).items.get(id).sheet.close(), clue);
 
     await drawn(gm, scene);
+    await drawn(player, scene);
     await dropPage(gm.locator("#board"), page);
     const config = gm.locator(".application.note-config, .application[id^=NoteConfig]").first();
     await config.locator("button[type=submit]").click();
     await expect.poll(() => gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).notes.contents.map((/** @type {any} */ n) => n.page?.uuid ?? null), scene)).toEqual([page]);
   } finally {
+    await settled([gm, player]);
     await gm.evaluate(async ([name, back]) => {
       const g = /** @type {any} */ (game);
       await g.scenes.get(back)?.activate();

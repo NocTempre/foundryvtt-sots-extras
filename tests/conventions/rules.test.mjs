@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import ts from "typescript";
 import { RULES } from "../../scripts/rules/schema.mjs";
 import { columnProblems, columnsOf } from "../../scripts/rules/table-schema.mjs";
+import { docIdOf, isDoc } from "../../scripts/rules/table-docs.mjs";
 import { TABLES } from "../../scripts/rules/table-store.mjs";
 import { bare, breaches, filesIn, LANG, parse, read, walk } from "./source.mjs";
 
@@ -30,6 +31,12 @@ test("a table's file, named after it, is its declaration, written out, and holds
   }
   const known = ["id", "page", "columns", "choices", "items", "fixed", "none", "reference", "styled"];
   assert.deepEqual(Object.values(TABLES).flatMap((spec) => Object.keys(spec).filter((k) => !known.includes(k)).map((k) => `${spec.id}.${k}`)), []);
+});
+
+test("each table kept as a Rollable Table has an id of its own that Foundry takes", () => {
+  const ids = Object.values(TABLES).filter(isDoc).map((spec) => docIdOf(spec.id));
+  assert.deepEqual(ids.filter((id) => !/^[a-zA-Z0-9]{16}$/u.test(id)), []);
+  assert.equal(new Set(ids).size, ids.length, "two tables share an id");
 });
 
 test("the rules setting, which holds only some of the tables, is read, written and watched by its two owners alone", () => {

@@ -43,6 +43,22 @@ test("a second import leaves alone what the GM changed", async ({ gm }) => {
   expect(await call(gm, STORE, "getTable", "lifestyle")).toEqual([{ name: "Mine", cost: 3, repute: 1 }]);
 });
 
+test("a table taken out with its book and imported again answers the links to it", async ({ gm }) => {
+  const uuid = () => gm.evaluate(async () => (await import(new URL("/modules/sots-extras/scripts/rules/table-docs.mjs", location.href).href)).docOf("lifestyle")?.uuid ?? null);
+  const book = { values: {}, tables: { lifestyle: [{ name: "Made up", cost: 1, repute: 0 }] }, pages: {} };
+  await call(gm, RULES, "setBookRules", "lf", book);
+  const first = await uuid();
+  expect(first).toBeTruthy();
+  await call(gm, RULES, "setBookRules", "lf", null);
+  expect(await uuid()).toBeNull();
+  await call(gm, RULES, "setBookRules", "lf", book);
+  expect(await uuid()).toBe(first);
+  // rows typed again after the table was emptied, too
+  await call(gm, RULES, "setTable", "lifestyle", null);
+  await call(gm, RULES, "setTable", "lifestyle", [{ name: "Typed", cost: 2, repute: 0 }]);
+  expect(await uuid()).toBe(first);
+});
+
 test("every value and table cell of the rules has a field the GM can type in", async ({ gm }) => {
   // one row in each list table, one entry in each list cell, so every column shows
   const wanted = await gm.evaluate(async () => {

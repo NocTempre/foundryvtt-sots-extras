@@ -32,9 +32,15 @@ function agree(fresh, live) {
  */
 export const partsOf = (name, ids, scrollable = {}, partials = []) => Object.fromEntries(["frame", ...ids].map((id) => [id, { template: `modules/${MODULE_ID}/templates/${name}${id === "frame" ? "" : `-${id}`}.hbs`, scrollable: scrollable[id] ?? [], templates: partials.map((partial) => `modules/${MODULE_ID}/templates/${partial}.hbs`) }]));
 
+/** Says which tabs are open, for a reader who does not see it. */
+const sayOpen = (/** @type {HTMLElement} */ element) => {
+  for (const tab of element.querySelectorAll("[role=tab]")) tab.setAttribute("aria-selected", String(tab.classList.contains("active")));
+};
+
 /** Shows the open pages of a window whose frame does not say which they are, so that turning to another redraws nothing. */
 export function showPages(/** @type {any} */ { element, tabGroups }) {
   for (const el of element.querySelectorAll("[data-group][data-tab]")) el.classList.toggle("active", tabGroups[el.dataset.group] === el.dataset.tab);
+  sayOpen(element);
 }
 
 /**
@@ -45,6 +51,23 @@ export const RedrawsParts = (Base) =>
   class extends Base {
     /** @type {WeakMap<HTMLElement, Drawn>} what each part in the page was drawn as, before anything else touched it */
     #drawn = new WeakMap();
+
+    async _onFirstRender(/** @type {any} */ context, /** @type {any} */ options) {
+      await super._onFirstRender(context, options);
+      // Foundry's tabs answer the mouse alone
+      this.element.addEventListener("keydown", (/** @type {KeyboardEvent} */ event) => {
+        const tab = /** @type {HTMLElement} */ (event.target);
+        if (!["Enter", " "].includes(event.key) || !tab.matches("[role=tab]")) return;
+        event.preventDefault();
+        event.stopPropagation();
+        tab.click();
+      });
+    }
+
+    changeTab(/** @type {any[]} */ ...asked) {
+      super.changeTab(...asked);
+      sayOpen(this.element);
+    }
 
     _replaceHTML(/** @type {Record<string, HTMLElement>} */ result, /** @type {HTMLElement} */ content, /** @type {any} */ options) {
       const parts = /** @type {any} */ (this.constructor).PARTS;

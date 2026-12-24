@@ -1,14 +1,12 @@
 # Rules tables
 
-Decided before the first feature reads one. Values come from the user's book; only the schema ships.
-
 - One literal-only schema file per table: columns, shape, whether it is rolled. Code derives everything else from it.
 - A feature declares, as data, which tables an update reads. The table loads at the start of that update; a missing table refuses once with a clear message.
 - An object at rest stores what it needs (a foe's thresholds, a hero's band). One keeper recomputes stored values when their table changes. Sheets read stored values only.
 
 A table whose file says `reference` is kept as a Foundry Rollable Table, one result a row (scripts/rules/table-docs.mjs); its sheet is the quick reference panel, with a grid for the GM to edit, opened from the scene controls or the sidebar (scripts/rules/table-sheet.mjs). The other tables are in the `rules` world setting. The setting holds only part of them, so no other script reads or writes it, nor watches it (tests/conventions/rules.test.mjs refuses one that does): everyone reads through `getTable`, writes through `setTable` or `setRules`, and hears of a change through `onRules` (scripts/rules/table-store.mjs). Where the last column says Rules values form of a table that is a quick reference, it is edited on that sheet, which the form opens.
 
-Every value lives where the GM can edit it in play (the last column); a value with no editable home is a bug. Every value arrives by import from the user's copy, or typed by hand; the module ships only the schema and a page reference. Off-sheet tables go by a neutral key (docs/IP.md).
+Every value lives where the GM can edit it in play (the last column); a value with no editable home is a bug. Every value arrives by import from the user's copy or is typed by hand, so play never depends on the importer alone; the module ships only the schema and a page reference. Off-sheet tables go by a neutral key (docs/IP.md).
 
 | Table | Read by | Source | GM edits it in | Phase |
 | --- | --- | --- | --- | --- |

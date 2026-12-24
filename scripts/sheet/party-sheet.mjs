@@ -294,7 +294,9 @@ export class PartySheet extends KeepsTyping(HandlebarsApplicationMixin(ActorShee
   static async #onAddTemporary() {
     if (!this.isEditable) return;
     await /** @type {any} */ (this.document).setFlag(MODULE_ID, TEMPORARY, add(TEMPORARY, this.#temporary, foundry.utils.randomID(), { name: game.i18n?.localize("SOTS-EXTRAS.Temporary.New"), ranks: 1 }));
-    /** @type {HTMLInputElement|undefined} */ (Array.from(this.element.querySelectorAll("[data-temporary] [data-field=name]")).at(-1))?.select();
+    const name = /** @type {HTMLInputElement|undefined} */ (Array.from(this.element.querySelectorAll("[data-temporary] [data-field=name]")).at(-1));
+    name?.closest("tr")?.scrollIntoView({ block: "nearest" });
+    name?.select();
   }
 
   /** Takes one off the list, after asking where heroes have ranks of it: those go too. */

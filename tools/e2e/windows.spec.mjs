@@ -41,7 +41,7 @@ const OPEN = /** @type {Record<string, string>} */ ({
   "contest": "void (await mod('rules/contest.mjs')).openContest()",
   // Foundry's own, to compare
   "Foundry: settings": "game.settings.sheet.render({force: true})",
-  "Foundry: journal": "game.journal.get(ids.book).sheet.render({force: true})",
+  "journal": "game.journal.get(ids.book).sheet.render({force: true})",
   "Foundry: scene config": "new foundry.applications.sheets.SceneConfig({document: game.scenes.get(ids.scene)}).render({force: true})",
   "Foundry: dialog": "void foundry.applications.api.DialogV2.confirm({window: {title: 'A question'}, content: '<p>Yes or no?</p>'})",
 });
@@ -69,6 +69,10 @@ test("survey: every window at Foundry's smallest screen, in both fonts", async (
         ranges: ["Nose", "Room", "Street", "Field", "Horizon"].map((n) => ({ name: n, distance: null })),
       } });
       await /** @type {any} */ (foundry).documents.Item.createDocuments(Array.from({ length: 14 }, (_, i) => ({ name: `${name} clue ${i}`, type: "sots-extras.clue", system: { book, scene: 1, key: `c${i}` } })));
+      const journal = g.journal.get(book);
+      const kinds = await journal.createEmbeddedDocuments("JournalEntryCategory", ["Places", "People"].map((n, i) => ({ name: `Example ${n.toLowerCase()}`, sort: i * 1000 })));
+      const text = `<p>${"Words of an example page, enough of them to fill a line and run on to the next. ".repeat(6)}</p><h2>Example heading</h2><table><thead><tr><th>Who</th><th>Rank</th></tr></thead><tbody><tr><td>Example porter</td><td>2</td></tr><tr><td>Example clerk</td><td>3</td></tr></tbody></table><h2>Another heading</h2><p>SotS p. 12</p>`;
+      await journal.createEmbeddedDocuments("JournalEntryPage", Array.from({ length: 9 }, (_, i) => ({ name: `Example page ${i + 1}`, type: "text", category: kinds[i % 2].id, sort: i * 1000, ownership: { default: i % 3 ? -1 : 0 }, text: { content: text } })));
     }, /** @type {const} */ ([NAME, ids.book]));
     for (const face of ["book", "foundry"]) {
       await gm.evaluate((f) => /** @type {any} */ (game).settings.set("sots-extras", "fonts", { all: f }), face);
@@ -121,15 +125,22 @@ test("survey: every window at Foundry's smallest screen, in both fonts", async (
   } finally {
     fs.writeFileSync(`${OUT}/survey.json`, JSON.stringify(found, null, 1));
     // the title bar as Foundry makes it, and what its own style gives it
-    const facts = await gm.evaluate(async () => {
+    const facts = await gm.evaluate(async (book) => {
       const app = /** @type {any} */ (game).settings.sheet;
       await app.render({ force: true });
       await new Promise((r) => setTimeout(r, 500));
       const head = app.element.querySelector(".window-header");
       const out = { version: /** @type {any} */ (game).version, head: head.outerHTML, grip: app.element.querySelector(".window-resize-handle")?.outerHTML ?? "", root: getComputedStyle(document.documentElement).fontSize };
       await app.close({ animate: false });
-      return out;
-    });
+      // the journal's own parts, to dress without copying it
+      const sheet = /** @type {any} */ (game).journal.get(book)?.sheet;
+      if (!sheet) return out;
+      await sheet.render({ force: true });
+      await new Promise((r) => setTimeout(r, 800));
+      const journal = sheet.element.outerHTML;
+      await sheet.close({ animate: false });
+      return { ...out, journal };
+    }, ids.book);
     fs.writeFileSync(`${OUT}/foundry.json`, JSON.stringify(facts, null, 1));
     await gm.evaluate(async ([name, was]) => {
       await /** @type {any} */ (game).settings.set("sots-extras", "fonts", was);

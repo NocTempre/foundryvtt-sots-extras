@@ -11,6 +11,18 @@
   mask: var(--sots-extras-icon) center / contain no-repeat luminance;
 }
 
+/* a heading that has no icon of its own has the headings' */
+.sots-extras :is(.sots-banner, .sots-boxtitle):not(:has(.sots-extras-icon, .sots-best-icon))::before,
+.sots-extras.sots-dressed :is(.journal-page-header, .journal-page-content) :is(h1, h2, h3, h4, h5, h6)::before {
+  display: inline-block;
+  width: 0.8em;
+  height: 0.8em;
+  margin-right: 0.25em;
+  background: currentcolor;
+  mask: var(--sots-extras-icon-ink, linear-gradient(transparent, transparent)) center / contain no-repeat luminance;
+  content: "";
+}
+
 /* on a disc of the colour it marks (scripts/sheet/icons.mjs), with a line round it that stands out on paper */
 .sots-extras .sots-extras-icon.is-disc {
   display: inline-grid;

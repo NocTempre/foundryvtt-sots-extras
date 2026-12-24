@@ -47,6 +47,17 @@
   background: color-mix(in srgb, var(--sots-extras-ink) 15%, transparent);
 }
 
+/* its search, its locks and what folds it: ink on the paper, as in any window */
+.sots-extras.sots-dressed .journal-sidebar :is(search, .action-buttons, .directory-header, header) button {
+  background: none;
+  color: var(--sots-extras-ink);
+}
+
+.sots-extras.sots-dressed .journal-sidebar :is(search, .action-buttons, .directory-header, header) button:hover {
+  background: var(--sots-extras-ink);
+  color: var(--sots-extras-on-fill);
+}
+
 /* the open page, filled like any open tab */
 .sots-extras.sots-dressed .toc .page.active > .page-heading {
   background: var(--sots-extras-ink);
@@ -72,7 +83,10 @@
   color: var(--sots-extras-text);
 }
 
+/* Foundry puts its name on a dark box, which the ink can't be read on */
 .sots-extras.sots-dressed .journal-header .title {
+  border-color: transparent;
+  background: none;
   color: var(--sots-extras-ink);
   font-family: var(--sots-extras-display);
 }

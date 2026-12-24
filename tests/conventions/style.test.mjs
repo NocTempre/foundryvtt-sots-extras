@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { APART } from "../../scripts/style/color-math.mjs";
-import { OUTLINED, READABLE, SPACES, START, apart, contrast, standsOn, styleVars } from "../../scripts/style/style-math.mjs";
+import { OUTLINED, READABLE, SPACES, START, apart, contrast, standsOn, styleVars, twinOf } from "../../scripts/style/style-math.mjs";
 import { groupRows } from "../../scripts/sheet/layout.mjs";
 import { filesIn, read } from "./source.mjs";
 
@@ -43,9 +43,10 @@ void test("only styles/frame.css styles a window's frame, and no window override
 void test("one place says how large a window opens, draws its tabs, and gives it the edit pen", () => {
   const scripts = filesIn("scripts", ".mjs");
   const own = "scripts/window-size.mjs";
-  // the scene screen has no frame and fills whatever screen there is
   const sizes = /\b(?:width|height): ?\d{3}/u;
-  assert.deepEqual(scripts.filter((f) => ![own, "scripts/dashboard/dashboard.mjs"].includes(f) && sizes.test(read(f))), [], `take a window's size from ${own}`);
+  assert.deepEqual(scripts.filter((f) => f !== own && sizes.test(read(f))), [], `take a window's size from ${own}`);
+  assert.match(read("styles/frame.css"), /min-width: var\(--sots-extras-least-width/u, `take how small a window may be from ${own}`);
+  assert.doesNotMatch(read("styles/dashboard.css"), /screen-rail, \d/u, `take the drawer's width from ${own}`);
   const windows = scripts.flatMap((f) => [...read(f).matchAll(/static DEFAULT_OPTIONS = [\s\S]*?\n {2}\}/gu)].filter(([all]) => all.includes('"sots-extras"') && !all.includes("frame: false")).map(([all]) => ({ f, all })));
   assert.ok(windows.length > 15, "the windows were read");
   assert.deepEqual(windows.filter(({ all }) => !/position: (?:opensAt\(|\{ \.\.\.ASKS \})/u.test(all)).map(({ f }) => f), [], "a window says what it opens at");
@@ -102,6 +103,6 @@ void test("words on a colour that means something are light or dark by what it a
 
 void test("every colour that means something has an icon, and no two share one", () => {
   assert.deepEqual(icons.filter(({ icon }) => !icon), []);
-  const used = icons.map(({ icon }) => icon).filter(Boolean);
-  assert.deepEqual(used.filter((icon, i) => used.indexOf(icon) !== i), []);
+  const all = Object.fromEntries(icons.map(({ name, icon }) => [name, icon]));
+  assert.deepEqual(icons.map(({ name, icon }) => [name, twinOf(name, icon, all)]).filter(([, twin]) => twin), []);
 });

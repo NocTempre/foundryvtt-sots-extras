@@ -12,6 +12,8 @@ import { isColor, standsOn } from "../style/style-math.mjs";
 import { esc, textOf } from "../text.mjs";
 
 const ICONS = "game-icons-net";
+/** Where that module keeps them, white on black, one file an icon. */
+export const ICON_FOLDER = `modules/${ICONS}/blackbackground`;
 
 /** Foundry's Handlebars, a global of its page */
 const hbs = () => /** @type {any} */ (globalThis).Handlebars;
@@ -24,7 +26,7 @@ export function iconSrc(icon) {
   const name = textOf(icon).trim();
   if (!name) return "";
   if (/[/.]/u.test(name)) return name;
-  return /** @type {any} */ (game).modules?.get(ICONS)?.active ? `modules/${ICONS}/blackbackground/${name}.svg` : "";
+  return /** @type {any} */ (game).modules?.get(ICONS)?.active ? `${ICON_FOLDER}/${name}.svg` : "";
 }
 
 /** An icon as a style takes it, or empty where there is none. */

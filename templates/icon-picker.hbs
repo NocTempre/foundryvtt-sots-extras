@@ -1,0 +1,13 @@
+<div class="sots-icons-all">
+  <header class="sots-icons-head">
+    {{{now}}}<b>{{name}}</b>
+    <input type="search" value="{{sought}}" placeholder="{{localize 'SOTS-EXTRAS.Style.Icons.Find'}}" aria-label="{{localize 'SOTS-EXTRAS.Style.Icons.Find'}}" autocomplete="off" spellcheck="false">
+    <span class="sots-icons-count" role="status">{{count}}</span>
+  </header>
+  <div class="sots-icons-grid">{{> "modules/sots-extras/templates/icon-tiles.hbs"}}</div>
+  <footer class="sots-icons-foot">
+    <em class="sots-icons-twin" role="status">{{twin}}</em>
+    <button type="button" data-action="browse">{{localize "SOTS-EXTRAS.Style.Icons.Own"}}</button>
+    <button type="button" class="is-main" data-action="use" {{#unless ready}}disabled{{/unless}}>{{localize "SOTS-EXTRAS.Style.Icons.Use"}}</button>
+  </footer>
+</div>

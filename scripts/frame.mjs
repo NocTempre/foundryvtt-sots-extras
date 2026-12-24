@@ -7,7 +7,7 @@
 import { itemColor, itemIcon } from "./sheet/ability-groups.mjs";
 import { iconUrl } from "./sheet/icons.mjs";
 import { ownFrame } from "./style/style.mjs";
-import { isSized, sizeForFont, TALLEST, WIDTHS } from "./window-size.mjs";
+import { isSized, LEAST, scaled, sizeForFont, TALLEST, WIDTHS } from "./window-size.mjs";
 
 /** The one switch that turns a window's editing on, by its action; it stands on the title bar, filled while on. */
 const EDITS = ["toggleLock", "editTable", "editCharacter"];
@@ -56,6 +56,13 @@ function holdHeight(/** @type {any} */ app, /** @type {HTMLElement} */ element) 
   }, { once: true });
 }
 
+/** Tells the frame's style how small its user may make it. */
+function holdLeast(/** @type {HTMLElement} */ element) {
+  const { width = 0, height = 0 } = LEAST.find(({ of }) => element.matches(of)) ?? {};
+  if (width) element.style.setProperty("--sots-extras-least-width", `${scaled(width)}px`);
+  if (height) element.style.setProperty("--sots-extras-least-height", `${scaled(height)}px`);
+}
+
 /** Gives a window a colour of its own, and the icon that goes with it. */
 function colour(/** @type {HTMLElement} */ element, /** @type {string} */ color, icon = "") {
   if (icon) element.style.setProperty("--sots-extras-icon-own", iconUrl(icon));
@@ -70,7 +77,7 @@ function raiseHead(/** @type {HTMLElement} */ element) {
   const name = head.querySelector("b");
   if (name && title.textContent.includes(name.textContent)) name.remove();
   title.after(head);
-  colour(element, head.style.getPropertyValue("--sots-extras-dot").trim());
+  if (head.dataset.about !== undefined) colour(element, head.style.getPropertyValue("--sots-extras-dot").trim());
 }
 
 /** Keeps every window's frame in step with what the window shows. */
@@ -80,6 +87,7 @@ export function registerFrame() {
     if (!isOurs(app)) return;
     const element = /** @type {HTMLElement} */ (app.element);
     holdHeight(app, element);
+    holdLeast(element);
     if (app instanceof foundry.applications.api.DialogV2) raiseHead(element);
     if (element.matches(".sots-ability-sheet")) colour(element, itemColor(app.document), itemIcon(app.document));
     for (const action of EDITS) element.querySelector(`:scope > .window-header [data-action=${action}]`)?.setAttribute("aria-pressed", String(Boolean(app.editing)));

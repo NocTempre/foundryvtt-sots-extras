@@ -260,6 +260,14 @@ function alike(key, marks, style) {
 }
 
 /**
+ * The mark that has the same icon as another, or none.
+ * @param {string} key the mark whose icon it is; its own does not count
+ * @param {string} icon
+ * @param {Record<string, string>} icons the icons, by key
+ */
+export const twinOf = (key, icon, icons) => (icon ? Object.keys(icons).find((other) => other !== key && icons[other] === icon) : undefined);
+
+/**
  * What is wrong with the colours changed from the start: a mark that looks
  * like another to any reader, or words hard to read.
  * @param {Record<string, string>} marks the colours that mark something, by key

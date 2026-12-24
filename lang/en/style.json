@@ -15,14 +15,24 @@
       "Only": "{first}.",
       "Near": "Too close to {name}",
       "Read": "Hard to read",
+      "Same": "{name} has the same icon",
       "Inside": {
         "Near": "too close to {name}",
-        "Read": "hard to read"
+        "Read": "hard to read",
+        "Same": "{name} has the same icon"
       },
       "Warned": "{name}: {warning}",
       "Code": "{name}, as a code",
       "Number": "{name}, as a number",
       "PickIcon": "Pick an icon for {name}",
+      "Icons": {
+        "Title": "Pick an icon",
+        "Find": "Find by name",
+        "Count": "{n} of {of}",
+        "Own": "Use a picture of my own",
+        "Use": "Use this icon",
+        "Missing": "The icons come from the Game-icons.net module. Install it and turn it on to pick one; until then every icon stays as it is."
+      },
       "Tab": {
         "colours": "Colours",
         "paper": "Paper, words and pictures",

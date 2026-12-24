@@ -11,6 +11,19 @@ export const WIDTHS = Object.freeze({ slim: 440, note: 540, form: 640, page: 760
 /** The heights of a window whose middle scrolls. */
 export const HEIGHTS = Object.freeze({ low: 520, tall: 706, full: 1000 });
 
+/** A drawer beside the stage of the scene screen: the width it opens at, and how far its edge can be dragged. It may use all the height there is. */
+export const DRAWER = Object.freeze({ opens: 272, least: 200, most: 640 });
+
+/**
+ * How small a user may make a window, the first that fits it: what always stays in sight.
+ * @type {readonly {of: string, width: number, height?: number}[]}
+ */
+export const LEAST = Object.freeze([
+  { of: ".sots-foe", width: 480 },
+  { of: ".sots-hero", width: 480, height: 512 },
+  { of: ".sots-roll-dialog", width: 416 },
+]);
+
 /** The most a window opens at: the widest above, and its share of the screen's height, so that Foundry's smallest screen still shows what is round it. */
 const MOST = 0.92;
 export const TALLEST = `${MOST * 100}vh`;
@@ -53,6 +66,14 @@ export function sizeForFont(app, options, size, now = app.position) {
   given.set(app, width);
   if (now === app.position) options.position = { ...options.position, width, height };
   return { width, height };
+}
+
+/** Brings a window that is not the module's own down to the most, once: after that its size is its user's. */
+export function openWithin(/** @type {any} */ app) {
+  if (given.has(app)) return;
+  const height = Math.floor(window.innerHeight * MOST);
+  given.set(app, app.position.width);
+  if (app.position.height > height) app.setPosition({ height });
 }
 
 /** Whether a window was given its size here. */

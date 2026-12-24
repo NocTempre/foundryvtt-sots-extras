@@ -53,7 +53,7 @@ const WINDOWS = /** @type {Record<string, {subject: string, open: (ids: Ids) => 
     const it = await import(/** @type {string} */ ("/modules/sots-extras/scripts/rules/contest.mjs"));
     void it.openContest();
   } },
-  shares: { subject: "c-ink", open: async () => {
+  shares: { subject: "c-bar", open: async () => {
     const it = await import(/** @type {string} */ ("/modules/sots-extras/scripts/rules/grants.mjs"));
     void it.openShares();
   } },
@@ -106,6 +106,37 @@ function frameOf(el) {
   };
 }
 
+/**
+ * The words and icons in a window that are hard to read on what is behind them.
+ * @param {Element} el
+ */
+function hardToRead(el) {
+  const canvas = new OffscreenCanvas(1, 1).getContext("2d", { willReadFrequently: true });
+  const light = (/** @type {string[]} */ layers) => {
+    if (!canvas) return 0;
+    for (const color of layers) {
+      canvas.fillStyle = color;
+      canvas.fillRect(0, 0, 1, 1);
+    }
+    const [r = 0, g = 0, b = 0] = [...canvas.getImageData(0, 0, 1, 1).data].map((v) => (v / 255 <= 0.040_45 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  /** @type {string[]} */
+  const out = [];
+  for (const at of /** @type {NodeListOf<HTMLElement>} */ (el.querySelectorAll("*"))) {
+    const icon = at.matches("i[class*=fa-], .icon, .inline-control");
+    const says = at instanceof HTMLInputElement ? at.value : [...at.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent?.trim()).join("");
+    if ((!icon && !says) || !at.checkVisibility({ opacityProperty: true, visibilityProperty: true }) || at.matches(":disabled, :disabled *")) continue;
+    const { color, fontSize } = getComputedStyle(at);
+    const behind = ["white"];
+    for (let up = /** @type {Element|null} */ (at); up; up = up === el ? null : up.parentElement) behind.splice(1, 0, getComputedStyle(up).backgroundColor);
+    const [x, y] = [light([...behind, color]), light(behind)];
+    const reads = (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+    if (reads < (icon || Number.parseFloat(fontSize) >= 24 ? 3 : 4.5)) out.push(`${at.tagName.toLowerCase()}.${at.className} "${says.slice(0, 20)}" ${reads.toFixed(1)}`);
+  }
+  return [...new Set(out)];
+}
+
 test("every window wears the one frame, in the colour of what it is about", async ({ gm, player }) => {
   test.setTimeout(600_000);
   fs.mkdirSync(SHOTS, { recursive: true });
@@ -132,6 +163,9 @@ test("every window wears the one frame, in the colour of what it is about", asyn
         await expect.poll(async () => (await win.evaluate(frameOf)).fits, "it opens inside the screen").toBe(true);
         const frame = await win.evaluate(frameOf);
         await win.screenshot({ path: `${SHOTS}/${name}.png` });
+        const hard = await win.evaluate(hardToRead);
+        fs.writeFileSync(`${SHOTS}/${name}-hard-to-read.txt`, hard.join("\n"));
+        if (name === "journal") expect.soft(hard, "journal: every word and icon can be read").toEqual([]);
         expect.soft(frame.takes, `${name}: its colour`).toContain(subject);
         expect.soft(frame.contrast, `${name}: the title can be read`).toBeGreaterThanOrEqual(4.5);
         expect.soft([frame.last, frame.small, frame.repeated], `${name}: close is last, every button is big enough, and the head is in the bar alone`).toEqual(["close", [], 0]);

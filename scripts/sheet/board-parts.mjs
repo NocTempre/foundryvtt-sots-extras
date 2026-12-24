@@ -28,7 +28,9 @@ export function boardHead({ name, who = "", category = "", track = "", attack = 
   const group = groupRow(category);
   const own = color || group?.color || "var(--sots-extras-ink)";
   const hurts = attack ? ["health", "morale"].map((x) => `--sots-extras-c-${x}: ${paletteColor(x) || own}`).join("; ") : "";
-  return `<header class="sots-board-head" data-hurts="${esc(attack ? track : "")}" style="--sots-extras-dot: ${esc(own)}; ${esc(hurts)}">${iconHtml(icon || group?.icon)}<b>${esc(name)}</b><i>${esc(who)}</i></header>`;
+  // with nothing of its own it is a tool's: its frame stays neutral
+  const about = color || category ? "data-about" : "";
+  return `<header class="sots-board-head" ${about} data-hurts="${esc(attack ? track : "")}" style="--sots-extras-dot: ${esc(own)}; ${esc(hurts)}">${iconHtml(icon || group?.icon)}<b>${esc(name)}</b><i>${esc(who)}</i></header>`;
 }
 
 /** What the die has to show, kept in step with the board by `refreshOdds`. */

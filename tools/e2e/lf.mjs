@@ -28,8 +28,8 @@ export const cleanup = (gm, id = "lf") =>
       if (ids.length) await scene.deleteEmbeddedDocuments("Token", ids);
     }
     for (const a of g.actors.filter((/** @type {any} */ x) => x.getFlag("sots-extras", "import")?.book === book)) await a.delete();
-    // the adventure's Scenes and Clue items
-    for (const s of g.scenes.filter((/** @type {any} */ x) => its(x.getFlag("sots-extras", "adventure")?.book))) await s.delete();
+    // the adventure's Scenes and Clue items, and the setting's maps
+    for (const s of g.scenes.filter((/** @type {any} */ x) => its(x.getFlag("sots-extras", "adventure")?.book) || x.getFlag("sots-extras", "import")?.book === book)) await s.delete();
     for (const i of g.items.filter((/** @type {any} */ x) => x.type === "sots-extras.clue" && its(x.system.book))) await i.delete();
     // the book's foe special definitions
     for (const i of g.items.filter((/** @type {any} */ x) => x.type === "sots-extras.ability" && x.folder?.getFlag("sots-extras", "book") === book)) await i.delete();

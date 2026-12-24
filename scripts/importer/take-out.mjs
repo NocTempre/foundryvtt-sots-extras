@@ -107,7 +107,7 @@ function usersOf(doc) {
   const scenes = /** @type {any[]} */ (game.scenes?.contents ?? []);
   const told = (/** @type {any} */ s) => s.getFlag(MODULE_ID, "adventure") ?? {};
   if (doc.pack) return [];
-  if (doc.documentName === "JournalEntry") return scenes.filter((s) => told(s).journal === doc.id || s._source.journal === doc.id);
+  if (doc.documentName === "JournalEntry") return scenes.filter((s) => told(s).journal === doc.id || s._source.journal === doc.id || s.notes.some((/** @type {any} */ n) => n.entryId === doc.id));
   if (doc.type === CLUE) return scenes.filter((s) => told(s).book === doc.system.book && Object.values(told(s).sections ?? {}).some((/** @type {any} */ x) => Object.values(x.clues ?? {}).includes(doc.system.key)));
   if (doc.documentName === "Item") return /** @type {any[]} */ (game.actors?.contents ?? []).filter((a) => a.items.some((/** @type {any} */ i) => sourceOf(i) === doc.uuid));
   const fights = /** @type {any[]} */ (game.combats?.contents ?? []).filter((c) => bookOf(c));

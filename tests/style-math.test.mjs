@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { PICKS, SIZES, START, apart, changedStyle, contrast, faceFor, fitsStyle, styleVars, styleWarnings, wholeStyle } from "../scripts/style/style-math.mjs";
+import { PICKS, SIZES, START, changedStyle, contrast, faceFor, fitsStyle, framed, styleVars, styleWarnings, wholeStyle } from "../scripts/style/style-math.mjs";
 
 void test("a style keeps only what fits and differs from the start", () => {
   assert.deepEqual(changedStyle({ ...START }), {});
@@ -42,16 +42,22 @@ void test("a player's lettering stands over the world's start", () => {
   assert.equal(faceFor("foe", {}, START), "book");
 });
 
-void test("contrast and distance", () => {
-  assert.equal(Math.round(contrast("#000000", "#ffffff")), 21);
-  assert.equal(apart("#336699", "#336699"), 0);
-  assert.ok(Math.abs(apart("#000000", "#ffffff") - 1) < 0.001);
-});
-
-void test("a changed colour is warned of when it is too close or hard to read, one left alone never", () => {
-  const started = { ink: "#6c1f17", foe: "#721449", good: "#535f2c" };
+void test("a changed colour is warned of when it looks like another or is hard to read, one left alone never", () => {
+  const started = { ink: "#6c1f17", foe: "#721449", good: "#526e57" };
   assert.deepEqual(styleWarnings(started, started, START), {});
   assert.deepEqual(styleWarnings({ ...started, good: "#701448" }, started, START), { good: { near: "foe" } });
+  assert.deepEqual(styleWarnings(started, started, { ...START, bar: "#711548" }), { bar: { near: "foe" } });
   assert.deepEqual(styleWarnings(started, started, { ...START, paper: "#40302a" }), { paper: { read: true } });
   assert.deepEqual(styleWarnings({ ...started, ink: "#e0c8c0" }, started, { ...START, cream: "#f0f0f0" }), { cream: { read: true } });
+});
+
+void test("a frame keeps its colour where a title reads on it, and grows lighter where none does", () => {
+  const [light, dark] = [String(START.cream), String(START.text)];
+  assert.deepEqual(framed("#721449", light, dark), { frame: "#721449", title: light });
+  assert.deepEqual(framed("#6fd8ee", light, dark), { frame: "#6fd8ee", title: dark });
+  for (const color of ["#9e66ab", "#be7129", "#667482", "#808080"]) {
+    const { frame, title } = framed(color, light, dark);
+    assert.equal(title, dark);
+    assert.ok(contrast(frame, title) >= 4.5 && contrast(frame, title) < 4.8, `${color} ${frame}`);
+  }
 });

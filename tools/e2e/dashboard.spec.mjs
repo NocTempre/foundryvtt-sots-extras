@@ -24,7 +24,7 @@ test("the dashboard shows who can find each clue, owes core clues and keeps what
     });
     const dash = gm.locator("#sots-extras-dashboard");
     // what to look for, read from the import itself so no printed name sits in this file
-    const foePages = Object.fromEntries(Object.entries(register.entries).filter(([, e]) => e.kind === "foe").map(([k, e]) => [`lf.${k}`, e.page]));
+    const foePages = Object.fromEntries(Object.values(register.entries).filter((e) => e.kind === "foes").flatMap((e) => (e.rows ?? []).map((row) => [`lf.${row.key}`, row.page])));
     const book = await gm.evaluate((pages) => {
       const g = /** @type {any} */ (game);
       const journal = g.journal.find((/** @type {any} */ j) => j.getFlag("sots-extras", "import")?.book === "lf" && j.getFlag("sots-extras", "adventure"));

@@ -105,9 +105,8 @@ const cardPast = (bar, x, hero) =>
 /**
  * Lets the row be dragged along and dropped on.
  * @param {HTMLElement} bar
- * @param {any} scene
  */
-function wireDrags(bar, scene) {
+function wireDrags(bar) {
   const mark = (/** @type {HTMLElement|undefined} */ at) => {
     for (const el of bar.querySelectorAll(".is-before")) if (el !== at) el.classList.remove("is-before");
     at?.classList.add("is-before");
@@ -144,6 +143,8 @@ function wireDrags(bar, scene) {
     const data = /** @type {any} */ (foundry.applications.ux.TextEditor.implementation.getDragEventData(event));
     if (data?.type !== "Actor" || !data.uuid) return;
     const { clientX } = event;
+    // read now: a bar that draws the same in another scene keeps its element, with that scene's id
+    const scene = game.scenes?.get(bar.dataset.scene ?? "");
     void foundry.utils.fromUuid(data.uuid).then((/** @type {any} */ actor) => actor && place(scene, actor, cardPast(bar, clientX, actor.type === "pc")?.dataset.id ?? ""));
   });
 }
@@ -194,7 +195,7 @@ function wireList(list, adding, close) {
 export function wireBar(bar, adding, close) {
   // only the GM's names its Scene
   if (!bar.dataset.scene) return;
-  wireDrags(bar, game.scenes?.get(bar.dataset.scene));
+  wireDrags(bar);
   const list = /** @type {HTMLElement|null} */ (bar.querySelector(".sots-screen-add-list"));
   if (list) wireList(list, adding, close);
 }

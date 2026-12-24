@@ -16,7 +16,14 @@ test("an import's people stand in a scene as those added by hand do, and leave f
   try {
     await clear();
     // another scene stays in view: Foundry logs an error when a token goes while it is still drawn
-    await gm.evaluate(async (name) => (await /** @type {any} */ (foundry).documents.Scene.create({ name: `${name} in view`, tokenVision: false, navigation: false })).view(), NAME);
+    const held = await gm.evaluate(async (name) => (await /** @type {any} */ (foundry).documents.Scene.create({ name: `${name} in view`, tokenVision: false, navigation: false })).id, NAME);
+    // with none in view Foundry opens it itself, and warns of a second ask
+    await gm.waitForTimeout(500);
+    await gm.waitForFunction(() => !(/** @type {any} */ (globalThis).canvas.loading));
+    await gm.evaluate((id) => {
+      const scene = /** @type {any} */ (game).scenes.get(id);
+      return scene.isView ? null : scene.view();
+    }, held);
     await gm.waitForFunction((name) => {
       const c = /** @type {any} */ (globalThis).canvas;
       return c.ready && !c.loading && c.scene?.name === `${name} in view`;
@@ -26,8 +33,11 @@ test("an import's people stand in a scene as those added by hand do, and leave f
       const { bringIn, peopleIn, writePeople } = await at("adventure/who.mjs");
       const { leave, place, turnEye } = await at("dashboard/cast-bar.mjs");
       const { Actor, Scene } = /** @type {any} */ (foundry).documents;
-      const [foe, porter] = await Actor.create([{ name: `${name} foe`, type: "npc" }, { name: `${name} porter`, type: "npc", prototypeToken: { disposition: 0 } }]);
-      const [book, hand] = await Scene.create([{ name: `${name} by the book`, tokenVision: false, navigation: false }, { name: `${name} by hand`, tokenVision: false, navigation: false }]);
+      // one at a time: those made together come back in any order
+      const foe = await Actor.create({ name: `${name} foe`, type: "npc" });
+      const porter = await Actor.create({ name: `${name} porter`, type: "npc", prototypeToken: { disposition: 0 } });
+      const book = await Scene.create({ name: `${name} by the book`, tokenVision: false, navigation: false });
+      const hand = await Scene.create({ name: `${name} by hand`, tokenVision: false, navigation: false });
       const seen = (/** @type {any} */ scene) => peopleIn(scene).map((/** @type {any} */ p) => ({ id: p.id, hidden: p.hidden, foe: p.foe, many: p.many, at: p.tokens.map((/** @type {any} */ x) => [x.x, x.y]) }));
       const brings = () => writePeople([{ scene: book, foes: [foe.uuid], cast: [porter.uuid] }]);
       await brings();

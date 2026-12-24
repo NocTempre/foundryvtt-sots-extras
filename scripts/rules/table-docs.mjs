@@ -14,11 +14,20 @@ import { columnsOf } from "./table-schema.mjs";
 /** @typedef {Record<string, any>} Row */
 
 const FLAG = "table";
+/** How long a Foundry id is. */
+const ID_LENGTH = 16;
 /** The class of the sheet such a table opens with (references.mjs). */
 export const TABLE_SHEET = `${MODULE_ID}.ReferenceSheet`;
 
 /** Whether a table is kept as a Rollable Table: every one a quick reference shows. */
 export const isDoc = (/** @type {TableSpec|undefined} */ spec) => Boolean(spec?.reference);
+
+/**
+ * The id a rules table's Rollable Table is made with, the same each time: a
+ * table taken out with its book and imported again answers the links to it.
+ * @param {string} id
+ */
+export const docIdOf = (id) => id.padEnd(ID_LENGTH, "0").slice(0, ID_LENGTH);
 
 /** Which rules table a Rollable Table keeps, or empty for one of the GM's own. */
 export const tableOf = (/** @type {any} */ doc) => String(doc?.flags?.[MODULE_ID]?.[FLAG] ?? "");
@@ -131,13 +140,16 @@ export const writeDocs = (tables) =>
       const doc = docOf(spec.id);
       if (!rows) return doc ? [{ action: "delete", documentName: "RollTable", ids: [doc.id] }] : [];
       if (doc) return changesTo(doc, spec, rows);
+      const _id = docIdOf(spec.id);
       const data = {
+        // one of the GM's own may stand there: a copy whose flag they took off
+        ...(game.tables?.has(_id) ? {} : { _id }),
         name: game.i18n?.localize(`SOTS-EXTRAS.Reference.${spec.id}.Title`), folder: fresh, formula: formulaOf(rows), img: "icons/svg/book.svg",
         ownership: { default: spec.reference?.gm ? level.NONE : level.OBSERVER },
         results: rows.map((row, i) => resultOf(spec, row, i)),
         flags: { core: { sheetClass: TABLE_SHEET }, [MODULE_ID]: { [FLAG]: spec.id } },
       };
-      return [{ action: "create", documentName: "RollTable", data: [data] }];
+      return [{ action: "create", documentName: "RollTable", keepId: true, data: [data] }];
     });
     if (operations.length) await foundry.documents.modifyBatch(/** @type {any} */ (operations));
   });

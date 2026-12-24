@@ -12,7 +12,8 @@ import { linkNotes } from "../sheet/notes.mjs";
 import { ORIGIN } from "../sheet/origin.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { hash } from "./clues.mjs";
-import { planOf, wholeOf } from "./take-out-math.mjs";
+import { print } from "./keep-math.mjs";
+import { planOf, still, wholeOf, writtenOf } from "./take-out-math.mjs";
 import { bookIn } from "./scope.mjs";
 import { boardHead } from "../sheet/board-parts.mjs";
 import { esc, words } from "../text.mjs";
@@ -25,7 +26,45 @@ const t = words("TakeOut");
 
 /** @typedef {{id: string, doc: any, kind: typeof KINDS[number], reasons: string[], usedBy: string[], note: string}} Row note: what play left on it, which goes with it */
 
-const fits = (/** @type {any} */ doc) => doc.getFlag(MODULE_ID, WHOLE) === hash(wholeOf(doc.toObject()));
+/** @type {Map<string, any>} a blank document's data, by its kind and type */
+const blanks = new Map();
+
+/** What a new document holds before anything is written in it. */
+function blankOf(/** @type {any} */ cls, /** @type {string|undefined} */ type) {
+  const key = `${cls.documentName}.${type ?? ""}`;
+  if (!blanks.has(key)) blanks.set(key, still(cls.cleanData({ name: "", ...(type ? { type } : {}) })));
+  return blanks.get(key);
+}
+
+/**
+ * What is written in a document and in all it holds.
+ * @param {any} cls
+ * @param {any} source without what play moves
+ * @returns {any}
+ */
+function writtenIn(cls, source) {
+  const held = Object.entries(/** @type {Record<string, string>} */ (cls.metadata.embedded ?? {})).filter(([, at]) => source[at]?.length);
+  const own = Object.fromEntries(Object.entries(source).filter(([k]) => !held.some(([, at]) => at === k)));
+  return { ...writtenOf(own, blankOf(cls, source.type)), ...Object.fromEntries(held.map(([name, at]) => [at, source[at].map((/** @type {any} */ x) => writtenIn(/** @type {any} */ (CONFIG)[name].documentClass, x))])) };
+}
+
+/** The mark of how a document looks now. */
+export const markOf = (/** @type {any} */ doc) => hash(print(writtenIn(doc.constructor, still(doc.toObject()))));
+
+/** The clue fields that came after 2026.12.23, whose marks held every field there was. */
+const LATER = ["costs", "meant", "place"];
+
+/** The mark 2026.12.23 gave a document that looks like this one. */
+function oldMarkOf(/** @type {any} */ doc) {
+  const source = doc.toObject();
+  if (doc.type === CLUE) for (const k of LATER) if (print(source.system[k]) === print(blankOf(doc.constructor, CLUE).system[k])) delete source.system[k];
+  return hash(wholeOf(source));
+}
+
+const fits = (/** @type {any} */ doc) => {
+  const mark = doc.getFlag(MODULE_ID, WHOLE);
+  return Boolean(mark) && (mark === markOf(doc) || mark === oldMarkOf(doc));
+};
 const bookOf = (/** @type {any} */ doc) => String(doc.getFlag(MODULE_ID, "import")?.book ?? bookIn(doc.getFlag(MODULE_ID, "adventure")?.book ?? (doc.type === CLUE ? doc.system.book : "")));
 
 /** @returns {any[]} the world's own compendia, where an import keeps what is not in play yet */
@@ -81,8 +120,8 @@ export async function workedOn(book) {
  * @param {Set<string>} worked what `workedOn` found before it
  */
 export async function stampBook(book, worked) {
-  const docs = (await broughtBy(book)).filter((d) => !worked.has(String(d.uuid)) && !fits(d));
-  await updateAll(docs, (d) => ({ [`flags.${MODULE_ID}.${WHOLE}`]: hash(wholeOf(d.toObject())) }));
+  const docs = (await broughtBy(book)).filter((d) => !worked.has(String(d.uuid)) && d.getFlag(MODULE_ID, WHOLE) !== markOf(d));
+  await updateAll(docs, (d) => ({ [`flags.${MODULE_ID}.${WHOLE}`]: markOf(d) }));
 }
 
 /**

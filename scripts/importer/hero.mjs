@@ -17,6 +17,7 @@
  * @property {string[]} spheres Sorcerous Spheres, one a line
  * @property {{ability: string, name: string, modifier: number}[]} weapons each weapon's combat ability, name and damage modifier
  * @property {{health: boolean, morale: boolean}} affects which tracks the Sorcerous Spheres are marked to affect
+ * @property {{name: string, rating: number}|null} [ancestry] the Ancestry's own ability, where the hero is not human
  * @property {string[]} misses the fields the page did not yield
  */
 
@@ -150,7 +151,7 @@ export function heroPlan(values) {
  * has a place of its own, so nothing is split or looked for here.
  * @param {HeroRow} row
  * @param {(op: Op) => any} read what an op gives
- * @returns {HeroPlan & {ancestry: {name: string, rating: number}|null}}
+ * @returns {HeroPlan}
  */
 export function heroAt(row, read) {
   /** @type {string[]} */

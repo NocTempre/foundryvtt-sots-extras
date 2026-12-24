@@ -1,0 +1,1 @@
+- An article's heroes and foes can be written into the world as a book's are; the window for it is still to come.

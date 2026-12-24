@@ -61,6 +61,7 @@ const TICKS = Object.fromEntries(Object.entries(TABLES).map(([id, table]) => [id
 /** The order kinds are written in: what a later kind links to is there first. */
 const ORDER = ["rules", "abilities", "allegiances", "ability", "professions", "equipment", "weapons", "art", "specials", "chapter", "foes", "hero", "npc", "readaloud", "adventure", "start"];
 /** @typedef {{at: {x: number, y: number}, fields: Record<string, any>}} Layout */
+/** @typedef {{book: {id: string, label: string}}} Source what the world's documents are stamped with and foldered by: a book's register, or an article's site */
 /** @typedef {{schema: string, pdfjs: string, book: {id: string, label: string, short?: string, folio?: number, pages: number, probe: any}, layouts?: Record<string, Layout>, entries: Record<string, Entry>}} Register */
 
 /** @param {string} path a path under the module */
@@ -93,7 +94,7 @@ export async function recognise(file) {
 }
 
 /**
- * @param {Register} reg
+ * @param {Source} reg
  * @returns {Promise<any>} the world folder this book's foes and heroes go in
  */
 async function foeFolder(reg) {
@@ -332,7 +333,7 @@ async function readFoes(reg, key, entry, pdf, cache) {
  * @param {ReturnType<typeof foeFields>} fields
  * @param {Record<string, any>} typed
  */
-const typedFoe = (fields, typed) => ({ ...fields, read: fields.update, update: { ...fields.update, ...typed } });
+export const typedFoe = (fields, typed) => ({ ...fields, read: fields.update, update: { ...fields.update, ...typed } });
 
 /**
  * A named person's tokens are linked, so what happens to one shows on the
@@ -342,7 +343,7 @@ const typedFoe = (fields, typed) => ({ ...fields, read: fields.update, update: {
  */
 const linkOf = (inWorld, one) => (inWorld && one ? { "prototypeToken.actorLink": true } : {});
 
-const foePackName = (/** @type {Register} */ reg) => `sots-${reg.book.id}-foes`;
+const foePackName = (/** @type {Source} */ reg) => `sots-${reg.book.id}-foes`;
 
 /** The book has built an imported foe: its sheet starts locked, and a later import leaves the lock as the GM has it. */
 const BUILT = { [`flags.${MODULE_ID}.foe.locked`]: true };
@@ -363,7 +364,18 @@ const BUILT = { [`flags.${MODULE_ID}.foe.locked`]: true };
  */
 async function writeFoes(reg, key, entry, pdf, cache, skip, art, keeper) {
   const foes = (await readFoes(reg, key, entry, pdf, cache)).filter((f) => !skip.has(f.key));
-  if (!foes.length) return [{ name: key, misses: ["foes"] }];
+  return foes.length ? putFoes(reg, foes, art, keeper) : [{ name: key, misses: ["foes"] }];
+}
+
+/**
+ * Writes foes a source was read for, a book's or an article's.
+ * @param {Source} reg
+ * @param {Pick<Awaited<ReturnType<typeof readFoes>>[number], "row"|"id"|"inWorld"|"one"|"fields">[]} foes
+ * @param {Art[]} art
+ * @param {Keeper} keeper
+ * @returns {Promise<Result[]>}
+ */
+export async function putFoes(reg, foes, art, keeper) {
   const { CompendiumCollection } = /** @type {any} */ (foundry).documents.collections;
   const stored = foes.some((f) => !f.inWorld);
   const pack = stored ? (game.packs?.get(`world.${foePackName(reg)}`) ?? (await CompendiumCollection.createCompendium({ type: "Actor", label: t("FoesPack", { book: reg.book.label }), name: foePackName(reg), ownership: GM_ONLY }))) : null;
@@ -395,7 +407,7 @@ async function writeFoes(reg, key, entry, pdf, cache, skip, art, keeper) {
 
 /**
  * @param {string} id the entry's stamp
- * @param {Register} reg
+ * @param {Source} reg
  * @param {string} type
  * @param {string} name
  * @returns {Promise<{actor: any, fresh: boolean}>} the actor this entry wrote before, or a new one still to be filled
@@ -410,7 +422,7 @@ async function stamped(id, reg, type, name) {
 /**
  * A book's own world compendium of Allegiances, so each book's factions stay
  * in their own silo: the sheet's Allegiance rows drop and link from it.
- * @param {Register} reg
+ * @param {Source} reg
  */
 const allegiancePackName = (reg) => `sots-${reg.book.id}-allegiances`;
 
@@ -467,7 +479,7 @@ async function writeFactions(reg, key, list, keeper) {
 
 /**
  * The imported Allegiance a pregen's line names, if its own book's list has it.
- * @param {Register} reg
+ * @param {Source} reg
  * @param {string} name
  * @returns {Promise<string>} its uuid, or "" for a hand-typed one
  */
@@ -1044,8 +1056,17 @@ async function abilitiesOf(actor) {
  * @param {Record<string, string|number|boolean|null>} values
  * @param {Keeper} keeper
  */
-async function writeHero(reg, key, values, keeper) {
-  const plan = heroPlan(values);
+const writeHero = (reg, key, values, keeper) => putHero(reg, key, heroPlan(values), keeper);
+
+/**
+ * Writes a hero a source was read for, a book's or an article's.
+ * @param {Source} reg
+ * @param {string} key
+ * @param {import("./hero.mjs").HeroPlan} plan
+ * @param {Keeper} keeper
+ * @returns {Promise<Result>}
+ */
+export async function putHero(reg, key, plan, keeper) {
   const { actor, fresh } = await stamped(`${reg.book.id}.${key}`, reg, "pc", String(plan.update.name ?? key));
   if (!actor) return { name: key, misses: plan.misses };
   // a second import corrects the book's values but keeps play: points spent stay spent
@@ -1071,7 +1092,7 @@ async function writeHero(reg, key, values, keeper) {
   });
   /** @type {import("./keep.mjs").Field[]} */
   const fields = [
-    ...fieldsOf(plan.update),
+    ...fieldsOf({ ...plan.update, ...(plan.ancestry ? { [`flags.${MODULE_ID}.sheet.origin`]: "ancestry" } : {}) }),
     listField("best", best, ["text"]),
     { ...listField("allegiances", allegiances, ["name", "side", "rating"]), show: (v) => v.map((/** @type {any} */ e) => `${e.name} ${e.rating}`).join(", ") || shown("") },
     listField("spheres", spheres, ["name", "health", "morale"]),
@@ -1084,7 +1105,7 @@ async function writeHero(reg, key, values, keeper) {
     if (n !== undefined) fields.push({ key: `rating.${track ?? abilityKey(item, MODULE_ID)}`, label: String(item.name), book: n, items: [{ _id: item.id, "system.rating": n, ...(fresh ? { "system.pool": n } : {}) }], read: (s) => s.items.find((/** @type {any} */ i) => i._id === item.id)?.system.rating });
   }
   // what the book gave in Investigative ranks, for the points a small group adds to them
-  const printed = abilities.filter((i) => i.type === "investigativeAbility").reduce((n, i) => n + (plan.ratings[abilityKey(i, MODULE_ID)] ?? 0), 0);
+  const printed = abilities.filter((i) => i.type === "investigativeAbility").reduce((n, i) => n + (plan.ratings[abilityKey(i, MODULE_ID)] ?? 0), plan.ancestry?.rating ?? 0);
   fields.push({ key: `flags.${MODULE_ID}.sheet.printed`, change: { [`flags.${MODULE_ID}.sheet.printed`]: printed }, read: (s) => s.flags?.[MODULE_ID]?.sheet?.printed, quiet: true });
   // the Profession, where the sheet keeps it
   const isOccupation = (/** @type {any} */ i) => i.type === "personalDetail" && i.system.slotIndex === -1;
@@ -1100,6 +1121,21 @@ async function writeHero(reg, key, values, keeper) {
       else await actor.createEmbeddedDocuments("Item", [{ type: "personalDetail", name: plan.profession, system: { slotIndex: -1 } }]);
     },
   });
+  // the ability an Ancestry has of its own, in the box the sheet keeps for it
+  if (plan.ancestry) {
+    const { rating } = plan.ancestry;
+    const name = t("AncestryAbility", { name: plan.ancestry.name });
+    const isIt = (/** @type {any} */ i) => i.type === "investigativeAbility" && i.flags?.[MODULE_ID]?.imported === "ancestry";
+    const have = actor.items.find((/** @type {any} */ i) => isIt(i.toObject()));
+    fields.push({
+      key: "ancestry",
+      label: name,
+      book: rating,
+      firm: true,
+      read: (s) => s.items.find(isIt)?.system.rating ?? "",
+      ...(have ? { items: [{ _id: have.id, "system.rating": rating }] } : { make: () => actor.createEmbeddedDocuments("Item", [{ type: "investigativeAbility", name, system: { categoryId: game.i18n?.localize("SOTS-EXTRAS.Sheet.Ancestry"), rating, pool: rating, min: 0, max: CIRCLES.investigative }, flags: { [MODULE_ID]: { imported: "ancestry" } } }]) }),
+    });
+  }
   // gear and weapons, each known by the book's words for it: one on the sheet stays as the
   // table has it, one the table took off is offered again
   const importedAs = (/** @type {any} */ i) => { const said = i.flags?.[MODULE_ID]?.imported; return said === true ? i.name : said; };
@@ -1233,15 +1269,26 @@ export async function importBook(reg, pdf, skip = new Set(), keeper = new Keeper
     else if (entry.kind === "readaloud") results.push(keepReadAloud(reg, key, entry, values, lines));
     else if (entry.kind === "start") results.push(await writeStart(reg, entry, values, art, keeper));
   }
+  await noteImport(reg, worked, art.length);
+  return results;
+}
+
+/**
+ * Ends an import: marks how it left each document, and notes for the shelf
+ * what the source has brought.
+ * @param {Source} reg
+ * @param {Awaited<ReturnType<typeof workedOn>>} worked what was worked on before it began
+ * @param {number} art how many pictures it took
+ */
+export async function noteImport(reg, worked, art) {
   await stampBook(reg.book.id, worked);
   // the shelf shows what the last import brought
   const ours = (/** @type {any} */ a) => a.getFlag(MODULE_ID, "import")?.book === reg.book.id;
   const actors = /** @type {any[]} */ (game.actors?.contents ?? []).filter(ours);
   await game.settings?.set(MODULE_ID, BOOKS, {
     ...books(),
-    [reg.book.id]: { at: Date.now(), art: art.length, foes: actors.filter((a) => a.type === "npc" && !a.getFlag(MODULE_ID, "npc")).length + (game.packs?.get(`world.${foePackName(reg)}`)?.index.size ?? 0), heroes: actors.filter((a) => a.type === "pc").length },
+    [reg.book.id]: { at: Date.now(), art, foes: actors.filter((a) => a.type === "npc" && !a.getFlag(MODULE_ID, "npc")).length + (game.packs?.get(`world.${foePackName(reg)}`)?.index.size ?? 0), heroes: actors.filter((a) => a.type === "pc").length },
   });
-  return results;
 }
 
 /**
@@ -1276,10 +1323,10 @@ const readings = () => /** @type {import("./readings.mjs").Reading[]} */ (/** @t
 
 /**
  * What the GM typed over an entry's readings, by field.
- * @param {Register} reg
+ * @param {Source} reg
  * @param {string} key
  */
-const typedFor = (reg, key) => typedIn(readings(), reg.book.id, key);
+export const typedFor = (reg, key) => typedIn(readings(), reg.book.id, key);
 
 /** The world setting that notes each book's last import, for the shelf. */
 const BOOKS = "books";

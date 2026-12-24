@@ -23,6 +23,8 @@
       },
       "OwnAbilities": "Abilities",
       "ItemsPack": "Gear and hazards: {book}",
+      "AncestryAbility": "Ancestry ({name})",
+      "ArticleChanged": "the article has changed on its site and cannot be read yet",
       "FoesRead": "Foes: {n}",
       "SceneMap": "Scene map",
       "MapSolid": "Both scenes name the link",

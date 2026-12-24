@@ -2,6 +2,7 @@
  * Every window's frame, held to the style guide: the colour of what it is
  * about, a title that can be read on it, close at the end of the title bar, a
  * corner to size it by, and its buttons in reach however short it is made.
+ * Foundry's journal is held to it too.
  * Invented names and numbers; all it made is deleted.
  */
 import fs from "node:fs";
@@ -21,6 +22,7 @@ const TARGET = 24;
 const WINDOWS = /** @type {Record<string, {subject: string, open: (ids: Ids) => unknown}>} */ ({
   hero: { subject: "frame-hero", open: ({ hero }) => /** @type {any} */ (game).actors.get(hero).sheet.render({ force: true }) },
   foe: { subject: "frame-foe", open: ({ foe }) => /** @type {any} */ (game).actors.get(foe).sheet.render({ force: true }) },
+  journal: { subject: "c-bar", open: () => /** @type {any} */ (game).journal.getName("sots-extras windows check journal").sheet.render({ force: true }) },
   fonts: { subject: "c-bar", open: () => {
     const { type: Window } = /** @type {any} */ (game).settings.menus.get("sots-extras.fonts");
     return new Window().render({ force: true });

@@ -38,7 +38,9 @@ async function openSheets(page) {
   await expect(page.locator("[data-inv-theme]").filter({ hasText: "Notes" })).toHaveCount(2, { timeout: 20_000 });
   await page.evaluate(() => document.fonts.ready);
   // the preset notice is not part of the look
-  await page.locator("#notifications").evaluate((el) => el.replaceChildren());
+  await page.locator("#notifications").evaluate((el) => {
+    el.replaceChildren();
+  });
 }
 
 /** @param {import("@playwright/test").Page} page */

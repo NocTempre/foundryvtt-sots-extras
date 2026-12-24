@@ -10,9 +10,17 @@ const NAME = "sots-extras menu adventure";
 
 test("a journal used as an adventure opens on a title scene", async ({ gm, player }) => {
   await gm.evaluate((name) => /** @type {any} */ (foundry).documents.JournalEntry.create({ name }), NAME);
-  const scenes = () => gm.evaluate((name) => { const g = /** @type {any} */ (game); const j = g.journal.getName(name); return g.scenes.map((/** @type {any} */ s) => s.getFlag("sots-extras", "adventure")).filter((/** @type {any} */ a) => a?.journal === j.id).map((/** @type {any} */ a) => ({ n: a.n, outs: a.outs })).sort((/** @type {any} */ a, /** @type {any} */ b) => a.n - b.n); }, NAME);
+  const scenes = () => gm.evaluate((name) => {
+    const g = /** @type {any} */ (game);
+    const j = g.journal.getName(name);
+    return g.scenes.map((/** @type {any} */ s) => s.getFlag("sots-extras", "adventure")).filter((/** @type {any} */ a) => a?.journal === j.id).map((/** @type {any} */ a) => ({ n: a.n, outs: a.outs })).sort((/** @type {any} */ a, /** @type {any} */ b) => a.n - b.n);
+  }, NAME);
   try {
-    await gm.evaluate(() => { const ui = /** @type {any} */ (globalThis).ui; ui.sidebar.expand?.(); ui.sidebar.changeTab("journal", "primary"); });
+    await gm.evaluate(() => {
+      const ui = /** @type {any} */ (globalThis).ui;
+      ui.sidebar.expand?.();
+      ui.sidebar.changeTab("journal", "primary");
+    });
     await gm.locator("#journal [data-entry-id]", { hasText: NAME }).click({ button: "right" });
     await gm.locator("#context-menu .context-item", { hasText: "Use as an adventure" }).click();
     await expect.poll(scenes).toEqual([{ n: 0, outs: [] }]);

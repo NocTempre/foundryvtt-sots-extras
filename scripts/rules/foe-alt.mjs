@@ -4,13 +4,14 @@
  * foe (`flags.sots-extras.foe.alt`, by stat). Pure, so the unit tests check it
  * without Foundry.
  */
+import { textOf } from "../text.mjs";
 
 /** @typedef {{n?: number|null, when?: string, on?: boolean}} Alt on: the GM says it holds now */
 
 /** The stats that may have one, in the sheet's order. */
 export const ALT_STATS = /** @type {const} */ (["hitThreshold", "armor", "moraleThreshold", "grit"]);
 
-const words = (/** @type {unknown} */ s) => ` ${String(s ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()} `;
+const words = (/** @type {unknown} */ s) => ` ${textOf(s).toLowerCase().replaceAll(/[^a-z0-9]+/gu, " ").trim()} `;
 
 /**
  * Whether the words name the attack, so that nobody has to say it holds: its
@@ -21,7 +22,7 @@ const words = (/** @type {unknown} */ s) => ` ${String(s ?? "").toLowerCase().re
  */
 export function namesAttack(when, { ability = "", tags = [] }) {
   const said = words(when);
-  if (/ (not|no|except|unless|but|without) /.test(said)) return false;
+  if (/ (?:not|no|except|unless|but|without) /u.test(said)) return false;
   return [ability, ...tags].some((w) => words(w).trim() && said.includes(words(w)));
 }
 

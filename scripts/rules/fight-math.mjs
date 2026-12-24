@@ -44,7 +44,7 @@ export const tooNear = (reach, at) => at === 1 && reach.length > 0 && !reach.inc
 export const aidLasts = (given, now) => now >= given && now <= given + 1;
 
 /** The key two combatants' distance is kept under, whichever is asked first. */
-export const pairKey = (/** @type {string} */ a, /** @type {string} */ b) => [a, b].sort().join("-");
+export const pairKey = (/** @type {string} */ a, /** @type {string} */ b) => [a, b].sort((x, y) => (x < y ? -1 : Number(x > y))).join("-");
 
 /**
  * The band between two combatants, 0 where nobody set it.
@@ -67,7 +67,7 @@ export const coverPenalty = (cover, tracks) => Math.max(0, int(cover?.health), t
  * @param {string[]} tags
  * @param {string} word
  */
-export const tagNumber = (tags, word) => Math.max(0, ...tags.map((tag) => (tag.toLowerCase().startsWith(word) ? int(tag.match(/\d+/)?.[0]) : 0)));
+export const tagNumber = (tags, word) => Math.max(0, ...tags.map((tag) => (tag.toLowerCase().startsWith(word) ? int((/\d+/u.exec(tag))?.[0]) : 0)));
 
 /** The tag that says how much an attack ignores of what stands on each track. */
 export const PIERCES = Object.freeze({ health: "armor-piercing", morale: "grit-piercing" });

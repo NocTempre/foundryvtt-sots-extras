@@ -15,9 +15,14 @@ const PERSON = "sots-extras bar keeper of a made-up background";
 const GUARD = "sots-extras bar guard";
 
 test("anyone leaves the scene by the cross and comes in by the plus, is hidden by the eye and moved by a drag, and gold marks who is on", async ({ gm, player }) => {
-  const was = await gm.evaluate(() => { const g = /** @type {any} */ (game); return { stage: g.settings.get("sots-extras", "stage"), dashboard: g.settings.get("sots-extras", "dashboard"), rules: g.settings.get("sots-extras", "rules"), active: g.scenes.active?.id }; });
-  const clean = async () => { for (const h of [...HEROES, PERSON, GUARD]) await clearMade(gm, NAME, h); };
-  let unparty = async () => {};
+  const was = await gm.evaluate(() => {
+    const g = /** @type {any} */ (game);
+    return { stage: g.settings.get("sots-extras", "stage"), dashboard: g.settings.get("sots-extras", "dashboard"), rules: g.settings.get("sots-extras", "rules"), active: g.scenes.active?.id };
+  });
+  const clean = async () => {
+    for (const h of [...HEROES, PERSON, GUARD]) await clearMade(gm, NAME, h);
+  };
+  let unparty = () => Promise.resolve();
   try {
     await clean();
     const made = await makeAdventure(gm, NAME, [{ n: 1, title: "Made-up quay", clues: [{ key: "ghost", text: "A made-up ghost weeps here.", abilities: ["spirit-sight"], showSkills: true }] }]);
@@ -26,7 +31,11 @@ test("anyone leaves the scene by the cross and comes in by the plus, is hidden b
       const out = [];
       for (const [i, name] of /** @type {string[]} */ (names).entries()) {
         const pc = await d.Actor.create({ name, type: "pc" });
-        for (let n = 0; n < 100 && pc.items.size < 35; n++) await new Promise((r) => setTimeout(r, 100));
+        for (let n = 0; n < 100 && pc.items.size < 35; n++) {
+          await new Promise((r) => {
+            setTimeout(r, 100);
+          });
+        }
         // Ada alone has something to try
         await pc.items.getName("Spirit Sight").update({ "system.rating": i ? 0 : 1, "system.pool": i ? 0 : 1 });
         out.push(pc.id);
@@ -50,8 +59,11 @@ test("anyone leaves the scene by the cross and comes in by the plus, is hidden b
     await bar.screenshot({ path: "aia-tmp/shots/cast-bar-sizes.png" });
 
     // gold is for who is on: nobody yet, though Ada has something to try
-    const gold = () => bar.locator(".sots-screen-tile").evaluateAll((all) => all.filter((el) => { const s = getComputedStyle(el); return s.outlineStyle !== "none" && Number.parseFloat(s.outlineWidth) > 0; }).map((el) => String(el.querySelector(".sots-screen-name")?.textContent)));
-    await expect(tile(HEROES[0])).toHaveClass(/is-try/);
+    const gold = () => bar.locator(".sots-screen-tile").evaluateAll((all) => all.filter((el) => {
+      const s = getComputedStyle(el);
+      return s.outlineStyle !== "none" && Number.parseFloat(s.outlineWidth) > 0;
+    }).map((el) => String(el.querySelector(".sots-screen-name")?.textContent)));
+    await expect(tile(HEROES[0])).toHaveClass(/is-try/u);
     expect(await gold()).toEqual([]);
     await tile(PERSON).locator("[data-action=speak]").click();
     await expect.poll(gold).toEqual([PERSON]);
@@ -62,7 +74,10 @@ test("anyone leaves the scene by the cross and comes in by the plus, is hidden b
     await expect.poll(gold).toEqual([]);
 
     // the cross, which only the GM has, takes Bo out of the scene on both seats; Bo stays in the party
-    const partyOf = () => gm.evaluate(async () => { const { partyHeroes } = await import(new URL("/modules/sots-extras/scripts/party.mjs", location.href).href); return partyHeroes().map((/** @type {any} */ a) => a.name); });
+    const partyOf = () => gm.evaluate(async () => {
+      const { partyHeroes } = await import(new URL("/modules/sots-extras/scripts/party.mjs", location.href).href);
+      return partyHeroes().map((/** @type {any} */ a) => a.name);
+    });
     await expect(player.locator("#sots-extras-dashboard .sots-screen-foot :is([data-action=unseat], [data-action=eye], [data-action=castOpen])")).toHaveCount(0);
     await tile(HEROES[1]).locator("[data-action=unseat]").click();
     await expect(heroes(gm)).toHaveText([HEROES[0]]);
@@ -83,7 +98,7 @@ test("anyone leaves the scene by the cross and comes in by the plus, is hidden b
     await expect(find).toHaveValue("");
     await find.fill(GUARD);
     await offers.click();
-    await expect(tile(GUARD)).toHaveClass(/is-hidden/);
+    await expect(tile(GUARD)).toHaveClass(/is-hidden/u);
     await find.press("Escape");
     await expect(find).toHaveCount(0);
 
@@ -93,7 +108,7 @@ test("anyone leaves the scene by the cross and comes in by the plus, is hidden b
     await tile(GUARD).locator("[data-action=eye]").click();
     await expect(theirs(GUARD)).toBeVisible();
     await tile(HEROES[1]).locator("[data-action=eye]").click();
-    await expect(tile(HEROES[1])).toHaveClass(/is-hidden/);
+    await expect(tile(HEROES[1])).toHaveClass(/is-hidden/u);
     await expect(theirs(HEROES[1])).toHaveCount(0);
     await tile(HEROES[1]).locator("[data-action=eye]").click();
     await expect(theirs(HEROES[1])).toBeVisible();

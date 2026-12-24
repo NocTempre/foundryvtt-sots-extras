@@ -16,7 +16,7 @@ const keyOf = (/** @type {any} */ effect) => String(effect.system.changes.find((
  * @param {any} actor
  * @returns {{id: string, key: string, name: string, n: number}[]} key: the ability's
  */
-export const boostsOn = (actor) => effectsOn(actor).map((e) => ({ id: String(e.id), key: keyOf(e), name: String(e.name).replace(/ [+]?\d+$/, ""), n: numberOf(e) ?? 0 })).filter((b) => b.key && b.n > 0);
+export const boostsOn = (actor) => effectsOn(actor).map((e) => ({ id: String(e.id), key: keyOf(e), name: String(e.name).replace(/ [+]?\d+$/u, ""), n: numberOf(e) ?? 0 })).filter((b) => b.key && b.n > 0);
 
 /** What is left of the boosts to one ability. */
 export const boostOf = (/** @type {any} */ actor, /** @type {string} */ key) => boostsOn(actor).filter((b) => b.key === key).reduce((n, b) => n + b.n, 0);
@@ -31,7 +31,10 @@ export async function setBoost(actor, key, n) {
   const on = boostsOn(actor).filter((b) => b.key === key);
   // one put on by hand may stand beside the module's: what goes comes off one after the other
   let less = on.reduce((sum, b) => sum + b.n, 0) - Math.max(0, n);
-  if (on.length && less < 0) return void (await changeEffect(actor, on[0].id, on[0].n - less));
+  if (on.length && less < 0) {
+    await changeEffect(actor, on[0].id, on[0].n - less);
+    return;
+  }
   for (const b of on) {
     const off = Math.min(b.n, less);
     if (off > 0) await changeEffect(actor, b.id, b.n - off);

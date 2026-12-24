@@ -19,7 +19,11 @@ test("a hero pays for a life, spends Wealth and Repute, and every number can be 
     { key: "hero", name: "Lifestyle hero", type: "pc", own: true, abilities: { Athletics: 6, Charm: 3 }, flags: { "sots-extras": { sheet: { allegiances: [{ id: "a", name: "Rope makers", side: "for", rating: 2, pool: 2 }] } } } },
   ]);
   const id = ids.actors.hero;
-  const now = () => gm.evaluate((i) => { const a = /** @type {any} */ (game).actors.get(i), s = a.getFlag("sots-extras", "sheet"); return { wealth: Number(s.wealth ?? 0), level: Number(s.lifestyleLevel ?? 0), repute: s.repute, charm: a.items.getName("Charm").system.pool, athletics: a.items.getName("Athletics").system.pool, grudge: s.allegiances.find((/** @type {any} */ x) => x.side === "against")?.unranked ?? 0 }; }, id);
+  const now = () => gm.evaluate((i) => {
+    const a = /** @type {any} */ (game).actors.get(i);
+    const s = a.getFlag("sots-extras", "sheet");
+    return { wealth: Number(s.wealth ?? 0), level: Number(s.lifestyleLevel ?? 0), repute: s.repute, charm: a.items.getName("Charm").system.pool, athletics: a.items.getName("Athletics").system.pool, grudge: s.allegiances.find((/** @type {any} */ x) => x.side === "against")?.unranked ?? 0 };
+  }, id);
   const sheet = player.locator(".sots-hero").first();
   const tab = sheet.locator(".sots-life");
   /** The window as it stands, with the last button of the tab in it. */
@@ -39,7 +43,9 @@ test("a hero pays for a life, spends Wealth and Repute, and every number can be 
     for (const p of [gm, player]) await p.setViewportSize({ width: 1366, height: 768 });
     await player.locator('#sidebar-tabs [data-tab="chat"]').click();
     // before anything is imported or typed: no levels, no Wealth
-    await player.evaluate(async (i) => { await /** @type {any} */ (game).actors.get(i).sheet.render({ force: true, position: { left: 60, top: 10, width: 900, height: 740 } }); }, id);
+    await player.evaluate(async (i) => {
+      await /** @type {any} */ (game).actors.get(i).sheet.render({ force: true, position: { left: 60, top: 10, width: 900, height: 740 } });
+    }, id);
     await sheet.locator(".sots-tabs [data-tab=lifestyle]").click();
     await expect(tab).toBeVisible();
     await expect(tab.locator(".sots-life-level")).toHaveCount(0);
@@ -85,7 +91,10 @@ test("a hero pays for a life, spends Wealth and Repute, and every number can be 
     await expect.poll(now).toEqual(before);
 
     // an ability the table lets pay does so, a point for a point (core p. 223)
-    await gm.evaluate((i) => { const c = /** @type {any} */ (game).actors.get(i).items.getName("Charm"); return c.update({ "flags.sots-extras.role": { ...c.getFlag("sots-extras", "role"), lives: true } }); }, id);
+    await gm.evaluate((i) => {
+      const c = /** @type {any} */ (game).actors.get(i).items.getName("Charm");
+      return c.update({ "flags.sots-extras.role": { ...c.getFlag("sots-extras", "role"), lives: true } });
+    }, id);
     await tab.locator(".sots-life-level", { hasText: "Fine" }).click();
     await tab.locator(".sots-life-pays", { hasText: "Charm" }).locator("[data-stack='1']").click();
     await expect(tab.locator("[data-life=wealth]")).toHaveValue("2");
@@ -200,7 +209,10 @@ test("a hero pays for a life, spends Wealth and Repute, and every number can be 
 
     // the adventure ends, and the life and its Repute with it (core p. 127)
     const lived = await now();
-    await gm.evaluate(async (i) => { const { openGrants } = await import(new URL("/modules/sots-extras/scripts/rules/grants.mjs", location.href).href); void openGrants({ who: [/** @type {any} */ (game).actors.get(i)] }); }, id);
+    await gm.evaluate(async (i) => {
+      const { openGrants } = await import(new URL("/modules/sots-extras/scripts/rules/grants.mjs", location.href).href);
+      void openGrants({ who: [/** @type {any} */ (game).actors.get(i)] });
+    }, id);
     const grants = gm.locator(".sots-grants");
     await grants.locator("[name=reason]").selectOption("end");
     await expect(grants.locator('.sots-grant[data-kind="ends"] [data-g=pick]').first()).toHaveValue("lifestyle");

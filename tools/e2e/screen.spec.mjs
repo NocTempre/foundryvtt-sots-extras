@@ -82,7 +82,7 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     const text = (await offered.locator(".sots-dashboard-text").textContent())?.trim() ?? "";
     await offered.locator("[data-action=clueRead]").click();
     await offered.locator("[data-state=clue]").click();
-    await expect(offered).toHaveClass(/is-clue/);
+    await expect(offered).toHaveClass(/is-clue/u);
     // back to every clue: the one revealed carries the hero's name
     await face.click();
     const clue = dash.locator(`.sots-dashboard-section li[data-clue="${id}"]`);
@@ -221,7 +221,11 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     await gm.mouse.move(700, 4);
     await gm.screenshot({ path: `${SHOTS}/screen-gm-cast.png` });
     await savedFight(gm);
-    await gm.evaluate(() => { const bar = /** @type {any} */ (globalThis).ui.sidebar; bar.changeTab("combat", "primary"); bar.expand(); });
+    await gm.evaluate(() => {
+      const bar = /** @type {any} */ (globalThis).ui.sidebar;
+      bar.changeTab("combat", "primary");
+      bar.expand();
+    });
     await gm.locator("#sidebar #combat").getByRole("button", { name: "Start Combat" }).click();
     await gm.evaluate(() => /** @type {any} */ (globalThis).ui.sidebar.collapse());
     // the fight takes the stage: the handout, the cast and the drawer step aside on both seats, and Handouts is marked
@@ -235,8 +239,14 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     const row = gm.locator("#sots-extras-carousel");
     // each stands there with a face, on a card of their own or on the range maps where the ranges have names
     // the heroes join a moment after the fight starts, and it is brought together once it says so
-    await expect.poll(() => gm.evaluate(() => { const c = /** @type {any} */ (game).combat; return Boolean(c?.getFlag("sots-extras", "begun") && c.combatants.some((/** @type {any} */ x) => x.actor?.type === "pc")); })).toBe(true);
-    const [foe, fighters] = await gm.evaluate(() => { const c = /** @type {any} */ (game).combat; return [c.combatants.find((/** @type {any} */ x) => x.actor?.type !== "pc").id, c.combatants.map((/** @type {any} */ x) => x.id)]; });
+    await expect.poll(() => gm.evaluate(() => {
+      const c = /** @type {any} */ (game).combat;
+      return Boolean(c?.getFlag("sots-extras", "begun") && c.combatants.some((/** @type {any} */ x) => x.actor?.type === "pc"));
+    })).toBe(true);
+    const [foe, fighters] = await gm.evaluate(() => {
+      const c = /** @type {any} */ (game).combat;
+      return [c.combatants.find((/** @type {any} */ x) => x.actor?.type !== "pc").id, c.combatants.map((/** @type {any} */ x) => x.id)];
+    });
     expect(fighters.length).toBeGreaterThanOrEqual(2);
     const portrait = (/** @type {string} */ id) => `[data-combatant-id="${id}"]:not(.is-card) .sots-carousel-face`;
     for (const id of fighters) await expect(row.locator(portrait(id)).first()).toBeVisible();
@@ -246,9 +256,12 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     await expect(row.locator(".is-card")).toHaveCount(0);
     await row.locator(portrait(foe)).first().click();
     const card = row.locator(".is-card");
-    await expect(card).toHaveClass(/is-foe/);
+    await expect(card).toHaveClass(/is-foe/u);
     // its Thresholds, Armor and Grit stand in the sheet's own box
-    await expect(card.locator(".sots-statbox output")).toHaveText(await gm.evaluate(() => { const { stats } = /** @type {any} */ (game).combat.combatants.find((/** @type {any} */ c) => c.actor?.type !== "pc").actor.system; return [stats.hitThreshold, stats.armor, stats.moraleThreshold, stats.grit].map((n) => String(n ?? 0)); }));
+    await expect(card.locator(".sots-statbox output")).toHaveText(await gm.evaluate(() => {
+      const { stats } = /** @type {any} */ (game).combat.combatants.find((/** @type {any} */ c) => c.actor?.type !== "pc").actor.system;
+      return [stats.hitThreshold, stats.armor, stats.moraleThreshold, stats.grit].map((n) => String(n ?? 0));
+    }));
     await card.screenshot({ path: "aia-tmp/shots/card-foe.png" });
     // the GM acts for the foe from its card: an attack rolls as its sheet rolls it, and a pip sets its Health
     const posted = () => gm.locator("#sidebar .chat-message").count();
@@ -267,7 +280,11 @@ test("the scene screen docks at the smallest screen and gives the player only wh
       const c = /** @type {any} */ (game).combat;
       await giveTurn(c, c.turns.find((/** @type {any} */ x) => (who ? x.name === who : x.actor?.type !== "pc")).id);
     }, name);
-    await gm.evaluate(() => { const bar = /** @type {any} */ (globalThis).ui.sidebar; bar.changeTab("chat", "primary"); bar.expand(); });
+    await gm.evaluate(() => {
+      const bar = /** @type {any} */ (globalThis).ui.sidebar;
+      bar.changeTab("chat", "primary");
+      bar.expand();
+    });
     await giveFirst(gm, heroName);
     await gm.evaluate(() => /** @type {any} */ (globalThis).ui.sidebar.collapse());
     await expect(row.locator(".is-now")).toHaveCount(1);
@@ -308,18 +325,21 @@ test("the scene screen docks at the smallest screen and gives the player only wh
     await rail(player, "handouts");
     // Canvas steps the stage aside for a battle map, the fight a small row over it; Stage brings it back
     await rail(gm, "canvas");
-    await expect(dash).toHaveClass(/is-tucked/);
+    await expect(dash).toHaveClass(/is-tucked/u);
     await expect(dash.locator(".sots-screen-stage")).toBeHidden();
-    await expect(row).not.toHaveClass(/is-large/);
+    await expect(row).not.toHaveClass(/is-large/u);
     await gm.screenshot({ path: `${SHOTS}/fight-board.png` });
     await rail(gm, "stage");
-    await expect(dash).not.toHaveClass(/is-tucked/);
-    await expect(row).toHaveClass(/is-large/);
+    await expect(dash).not.toHaveClass(/is-tucked/u);
+    await expect(row).toHaveClass(/is-large/u);
     // a wide window gives the same layout room
     for (const page of [gm, player]) await page.setViewportSize({ width: 1920, height: 1080 });
     await gm.waitForTimeout(400);
     expect(await unreadable(gm, fight), "what the GM cannot read at 1920").toEqual([]);
-    const bottom = async (/** @type {string} */ q) => { const b = await gm.locator(q).boundingBox(); return b ? { top: b.y, end: b.y + b.height } : { top: 0, end: 0 }; };
+    const bottom = async (/** @type {string} */ q) => {
+      const b = await gm.locator(q).boundingBox();
+      return b ? { top: b.y, end: b.y + b.height } : { top: 0, end: 0 };
+    };
     expect((await bottom("#sots-extras-dashboard .sots-screen-drawer")).end, "the drawer ends above the player list").toBeLessThanOrEqual((await bottom("#players")).top);
     await gm.screenshot({ path: `${SHOTS}/fight-gm-wide.png` });
     // the fight over, the stage is as it was

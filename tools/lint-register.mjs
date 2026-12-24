@@ -19,7 +19,6 @@ import { columnsOf } from "../scripts/rules/table-schema.mjs";
 import { ABILITIES } from "../scripts/sheet/abilities.mjs";
 import { INVESTIGATIVE, TRACKS } from "../scripts/sheet/layout.mjs";
 
-
 /** Each rules table's columns, by table id, from its declaration file. */
 const TABLE_COLUMNS = new Map(
   await Promise.all(
@@ -59,8 +58,8 @@ function placesOk(where, e) {
  * @returns {{text: boolean, flag?: boolean, keys?: string[]} | null}
  */
 function landing(field) {
-  const [id, row, key] = field.split(".");
-  if (row === undefined) {
+  const [id, row, key] = field.split(".", 3);
+  if (!field.includes(".")) {
     const rule = RULES.find((r) => r.key === field);
     return rule ? { text: Boolean(rule.text) } : null;
   }
@@ -112,7 +111,10 @@ const only = (where, obj, keys, optional = /** @type {string[]} */ ([])) => {
  */
 const opOk = (where, op, kinds = Object.keys(OPS), own = false) => {
   const extra = OPS[op?.op];
-  if (!extra || !kinds.includes(op.op)) return void problems.push(`${where}: read with the ${op?.op} op, not ${kinds.join(" or ")}`);
+  if (!extra || !kinds.includes(op.op)) {
+    void problems.push(`${where}: read with the ${op?.op} op, not ${kinds.join(" or ")}`);
+    return;
+  }
   const placed = Boolean(op.box || op.boxes);
   only(where, op, online || (own && !placed) ? ["op"] : ["op", op.boxes ? "boxes" : "box"], [online ? "block" : "page", ...extra]);
   if (["rings", "ring"].includes(op.op) && !(Number.isInteger(op.of) && op.of > 0 && op.box)) problems.push(`${where}: a row of rings with no box, or no count of them`);
@@ -124,7 +126,9 @@ const opOk = (where, op, kinds = Object.keys(OPS), own = false) => {
   if (op.word !== undefined && !n(op.word) && !stretch(op.word) && !(Array.isArray(op.word) && op.word.length && op.word.every(stretch))) problems.push(`${where}: word is a number, a stretch or a list of stretches`);
 };
 /** An op that reads its row's own paragraph, or a place. */
-const ownOk = (/** @type {string} */ where, /** @type {any} */ op, /** @type {string[]} */ kinds) => opOk(where, op, kinds, true);
+const ownOk = (/** @type {string} */ where, /** @type {any} */ op, /** @type {string[]} */ kinds) => {
+  opOk(where, op, kinds, true);
+};
 /**
  * @param {string} where
  * @param {Record<string, any>} fields
@@ -146,11 +150,11 @@ const effectsOk = (where, rows) => {
   for (const row of rows) {
     const at = `${where} ${row.key}`;
     only(at, row, ["key", "page", "name", "icon", "stat", "lasts"], columns.map((c) => c.key));
-    if (!/^effect\d+$/.test(row.key) && !KNOWN.includes(row.key)) problems.push(`${at}: the key is not neutral`);
+    if (!/^effect\d+$/u.test(row.key) && !KNOWN.includes(row.key)) problems.push(`${at}: the key is not neutral`);
     if (rows.filter((r) => r.key === row.key).length > 1) problems.push(`${at}: two effects with the key`);
     opOk(`${at} name`, row.name, TEXT);
     if (row.n) opOk(`${at} n`, row.n, ["number"]);
-    if (!/^[a-z\d-]+$/.test(row.icon)) problems.push(`${at}: no icon ${row.icon}`);
+    if (!/^[a-z\d-]+$/u.test(row.icon)) problems.push(`${at}: no icon ${row.icon}`);
     for (const c of columns) {
       const value = row[c.key];
       if (value === undefined || ["key", "name", "icon", "n"].includes(c.key)) continue;
@@ -263,9 +267,14 @@ const TELLINGS = /** @type {Record<string, [string[], string[]]>} */ ({
  */
 const tellingOk = (where, row, rows, isFoe, isHero, isTable) => {
   const holds = TELLINGS[row.is];
-  if (!holds) return void problems.push(`${where}: a row is ${Object.keys(TELLINGS).join(", ")}, not ${row.is}`);
+  if (!holds) {
+    void problems.push(`${where}: a row is ${Object.keys(TELLINGS).join(", ")}, not ${row.is}`);
+    return;
+  }
   only(where, row, ["key", "is", ...(online ? ["block"] : ["page", "x", "y"]), ...holds[0]], holds[1]);
-  const names = (/** @type {string[]} */ keys, /** @type {string[]} */ kinds) => { for (const k of keys) if (!rows.some((r) => r.key === k && kinds.includes(r.is))) problems.push(`${where}: ${k} is no ${kinds.join(" or ")}`); };
+  const names = (/** @type {string[]} */ keys, /** @type {string[]} */ kinds) => {
+    for (const k of keys) if (!rows.some((r) => r.key === k && kinds.includes(r.is))) problems.push(`${where}: ${k} is no ${kinds.join(" or ")}`);
+  };
   names([...(row.ins ?? []), ...(row.outs ?? [])], ["scene"]);
   names(row.to ?? [], ["scene", "beat"]);
   names(row.after ? [row.after] : [], ["clue"]);
@@ -321,7 +330,10 @@ const FLOW = ["pages", "split", "top", "bottom", "headings"];
  * @param {any} e its entry
  */
 const thingOk = (where, row, e) => {
-  if (row.end) return void only(where, row, ["key", "end", "page", "x", "y"]);
+  if (row.end) {
+    only(where, row, ["key", "end", "page", "x", "y"]);
+    return;
+  }
   const own = { abilities: ["ability"], professions: ["group"] }[/** @type {string} */ (e.kind)] ?? [];
   only(where, row, ["key", "page", ...(e.flow ? ["x", "y"] : ["fields"]), ...own], e.kind === "equipment" ? ["labels", "fields", "weapon", "ranks"] : e.flow ? [] : ["more"]);
   if (row.ability && !ABILITIES.some((a) => a.key === row.ability)) problems.push(`${where}: no ability ${row.ability}`);
@@ -452,7 +464,7 @@ const extraOk = (where, row, own) => {
 const short = (where, value) => {
   if (typeof value === "string" && value.length > MAX) problems.push(`${where}: a string over ${MAX} characters`);
   // what every glyph a PDF cannot name reads as: it tells nothing apart
-  else if (typeof value === "string" && value.includes("\ufffd")) problems.push(`${where}: an unreadable glyph`);
+  else if (typeof value === "string" && value.includes("\u{FFFD}")) problems.push(`${where}: an unreadable glyph`);
   else if (value && typeof value === "object") for (const [k, v] of Object.entries(value)) short(`${where}.${k}`, v);
 };
 
@@ -469,7 +481,7 @@ for (const file of fs.existsSync(DIR) ? fs.readdirSync(DIR).filter((f) => f.ends
   const keys = new Set();
   const rowsOf = (/** @type {string} */ kind) => Object.values(reg.entries ?? {}).filter((e) => e.kind === kind).flatMap((e) => e.rows ?? []);
   for (const row of Object.values(reg.entries ?? {}).flatMap((e) => /** @type {any} */ (e).rows ?? [])) {
-    if (!/^[a-z]+\d+$/.test(row.key)) problems.push(`${where}: row key ${row.key} is not neutral`);
+    if (!/^[a-z]+\d+$/u.test(row.key)) problems.push(`${where}: row key ${row.key} is not neutral`);
     if (keys.has(row.key)) problems.push(`${where}: two rows with the key ${row.key}`);
     keys.add(row.key);
   }
@@ -478,7 +490,7 @@ for (const file of fs.existsSync(DIR) ? fs.readdirSync(DIR).filter((f) => f.ends
   only(`${where} probe`, reg.book?.probe, PROBE);
   only(`${where} probe box`, reg.book?.probe?.box, BOX);
   for (const [key, entry] of Object.entries(reg.entries ?? {})) {
-    if (!/^[a-z]+\d+$/.test(key)) problems.push(`${where}: entry key ${key} is not neutral`);
+    if (!/^[a-z]+\d+$/u.test(key)) problems.push(`${where}: entry key ${key} is not neutral`);
     const e = /** @type {any} */ (entry);
     if (["abilities", "allegiances", "professions", "equipment"].includes(e.kind)) {
       // things told one after another: a chapter cut at their headings, or a list's items
@@ -573,7 +585,7 @@ for (const file of fs.existsSync(DIR) ? fs.readdirSync(DIR).filter((f) => f.ends
       only(`${where} ${key}`, e, ["kind", "page", "group", "fields"]);
       only(`${where} ${key} fields`, e.fields, ["name", "text"]);
       fieldsOk(`${where} ${key}`, e.fields);
-      if (!INVESTIGATIVE.some((g) => g.group === e.group)) problems.push(`${where} ${key}: no ability group ${e.group}`);
+      if (INVESTIGATIVE.every((g) => g.group !== e.group)) problems.push(`${where} ${key}: no ability group ${e.group}`);
     } else if (e.kind === "npc" || e.kind === "readaloud") {
       // a person the book names without stats, or a line read aloud, and the scene they belong to
       only(`${where} ${key}`, e, ["kind", "page", "scene", "fields"], e.kind === "readaloud" ? ["speaker"] : ["adventure"]);
@@ -622,7 +634,7 @@ for (const file of fs.readdirSync(path.join(DIR, "web")).filter((f) => f !== "in
     if (article.sort && !["adventure", "ancestry", "house", "setting"].includes(article.sort)) problems.push(`${where} ${key}: no list of ${article.sort}`);
     if (article.tag && !["playtest", "optional"].includes(article.tag)) problems.push(`${where} ${key}: no tag ${article.tag}`);
     if (article.by) opOk(`${where} ${key} by`, article.by);
-    if (!/^[0-9a-z]+$/.test(article.shape)) problems.push(`${where} ${key}: ${article.shape} is no mark of an article's shape`);
+    if (!/^[0-9a-z]+$/u.test(article.shape)) problems.push(`${where} ${key}: ${article.shape} is no mark of an article's shape`);
     keys.push(key, ...[...(article.foes ?? []), ...(article.heroes ?? []), ...(article.ancestry ? [article.ancestry] : []), ...(article.extras ?? []), ...(article.adventure ? [article.adventure, ...(article.adventure.people ?? [])] : [])].map((r) => r.key));
     for (const row of article.foes ?? []) foeOk(`${where} ${row.key}`, row, () => false);
     for (const row of article.heroes ?? []) heroOk(`${where} ${row.key}`, row);
@@ -635,7 +647,7 @@ for (const file of fs.readdirSync(path.join(DIR, "web")).filter((f) => f !== "in
     if (article.adventure) storyOk(`${where} ${article.adventure.key}`, article.adventure, article.foes ?? []);
     if (article.ancestry) ancestryOk(`${where} ${article.ancestry.key}`, article.ancestry);
   }
-  for (const key of keys) if (!/^[a-z]+\d+$/.test(key)) problems.push(`${where}: key ${key} is not neutral`);
+  for (const key of keys) if (!/^[a-z]+\d+$/u.test(key)) problems.push(`${where}: key ${key} is not neutral`);
   if (new Set(keys).size !== keys.length) problems.push(`${where}: a key is used twice`);
   short(where, reg);
 }

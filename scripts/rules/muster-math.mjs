@@ -33,9 +33,11 @@ export function countFor(many, heroes) {
 export function freeSquares(taken, n, { x, y, wide }) {
   const full = new Set(taken.map((c) => `${c.x},${c.y}`));
   const free = [];
-  for (let i = 0; free.length < n; i++) {
+  let i = 0;
+  while (free.length < n) {
     const at = { x: x + (i % wide), y: y + Math.floor(i / wide) };
     if (!full.has(`${at.x},${at.y}`)) free.push(at);
+    i++;
   }
   return free;
 }

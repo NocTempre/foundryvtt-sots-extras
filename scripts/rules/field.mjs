@@ -113,7 +113,7 @@ export function coverEntries() {
   const rules = rulesValues();
   const most = int(rules.coverMost);
   const least = -int(rules.coverExposed);
-  return most ? Array.from({ length: most - least + 1 }, (_, i) => least + i).map((n) => ({ id: String(n), name: coverSays(n).replace(/\s*[+−-]\d+$/, ""), n })) : [];
+  return most ? Array.from({ length: most - least + 1 }, (_, i) => least + i).map((n) => ({ id: String(n), name: coverSays(n).replace(/\s*[+−-]\d+$/u, ""), n })) : [];
 }
 
 const coverSays = (/** @type {number} */ n) => t(n < 0 ? "Exposed" : n ? "Covered" : "Partial", { n });
@@ -209,9 +209,11 @@ export function standing(combat, c) {
  */
 export async function setRange(change) {
   const combat = fight();
-  if (!combat) return;
+  if (!combat) return undefined;
   if (game.user?.isGM) return write(combat, change);
   await relay("field", { ...change, combat: combat.id });
+
+  return undefined;
 }
 
 /**
@@ -239,6 +241,8 @@ export const setSurprised = (actor, on) => swap(actor, ["surprised"], on ? kindO
 function write(combat, { a, b, n }) {
   const value = int(n);
   if (combat.combatants.has(a) && combat.combatants.has(b) && value >= 0 && value <= bandNames().length) return inTurn(combat, () => combat.setFlag(MODULE_ID, FLAG, correct(fieldOf(kept(combat)), a, b, value)));
+
+  return undefined;
 }
 
 export function registerField() {
@@ -247,7 +251,7 @@ export function registerField() {
     const user = game.users?.get(userId);
     const c = combat?.id === data?.combat ? combat?.combatants.get(String(data?.a)) : null;
     // a player sets only what their own combatant stands in
-    if (!user || !c?.actor || !(user.isGM || c.actor.testUserPermission(user, "OWNER"))) return;
+    if (!user || !c?.actor || !(user.isGM || c.actor.testUserPermission(user, "OWNER"))) return undefined;
     return write(combat, { a: String(data.a), b: String(data.b), n: Number(data.n) });
   });
 }

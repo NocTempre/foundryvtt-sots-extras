@@ -144,8 +144,8 @@ export function clueOf(item) {
  */
 export function clueName(clue, nameOf) {
   const who = clue.general ? t("Anyone") : [...clue.abilities, ...clue.allegiances].map(nameOf).join(", ");
-  const said = clue.text.replace(/\s+/g, " ").trim();
-  const start = said.length > 60 ? `${said.slice(0, 60).replace(/\s+\S*$/, "")}…` : said;
+  const said = clue.text.replaceAll(/\s+/gu, " ").trim();
+  const start = said.length > 60 ? `${said.slice(0, 60).replace(/\s+\S*$/u, "")}…` : said;
   return who ? `${who}: ${start}` : start;
 }
 
@@ -196,11 +196,19 @@ export class ClueSheet extends KeepsTyping(HandlebarsApplicationMixin(foundry.ap
     await super._onRender(context, options);
     namePickLists(this.element);
     const zone = this.element.querySelector(".sots-clue-allies");
-    zone?.addEventListener("dragover", (event) => event.preventDefault());
-    zone?.addEventListener("drop", (event) => void this.#onDropAllegiance(/** @type {DragEvent} */ (event)));
+    zone?.addEventListener("dragover", (event) => {
+      event.preventDefault();
+    });
+    zone?.addEventListener("drop", (event) => {
+      void this.#onDropAllegiance(/** @type {DragEvent} */ (event));
+    });
     const place = this.element.querySelector(".sots-clue-place");
-    place?.addEventListener("dragover", (event) => event.preventDefault());
-    place?.addEventListener("drop", (event) => void this.#onDropPlace(/** @type {DragEvent} */ (event)));
+    place?.addEventListener("dragover", (event) => {
+      event.preventDefault();
+    });
+    place?.addEventListener("drop", (event) => {
+      void this.#onDropPlace(/** @type {DragEvent} */ (event));
+    });
   }
 
   /** @param {DragEvent} event */
@@ -228,7 +236,7 @@ export class ClueSheet extends KeepsTyping(HandlebarsApplicationMixin(foundry.ap
     const clues = /** @type {any[]} */ (game.items?.contents ?? []).filter((i) => i.type === CLUE && i.system.book === s.book && keyOf(i) !== keyOf(item)).sort((a, b) => (a.system.scene ?? Infinity) - (b.system.scene ?? Infinity) || String(a.name).localeCompare(String(b.name)));
     const opens = openers(s);
     const scenes = (game.scenes?.contents ?? []).filter((/** @type {any} */ x) => s.book && x.getFlag(MODULE_ID, "adventure")?.book === s.book).map((/** @type {any} */ x) => ({ value: Number(x.getFlag(MODULE_ID, "adventure").n), label: seatName(x) })).sort((a, b) => a.value - b.value);
-    const openerOptions = [...clues.map((i) => ({ value: keyOf(i), label: i.system.scene ? t("OpenerIn", { scene: scenes.find((x) => x.value === i.system.scene)?.label ?? t("InScene", { n: String(i.system.scene) }), name: String(i.name) }) : String(i.name) })), ...opens.filter((k) => !clues.some((i) => keyOf(i) === k)).map((k) => ({ value: k, label: t("FollowsMissing") }))];
+    const openerOptions = [...clues.map((i) => ({ value: keyOf(i), label: i.system.scene ? t("OpenerIn", { scene: scenes.find((x) => x.value === i.system.scene)?.label ?? t("InScene", { n: String(i.system.scene) }), name: String(i.name) }) : String(i.name) })), ...opens.filter((k) => clues.every((i) => keyOf(i) !== k)).map((k) => ({ value: k, label: t("FollowsMissing") }))];
     const show = [{ value: "", label: t("ShowTable") }, { value: "true", label: t("ShowYes") }, { value: "false", label: t("ShowNo") }];
     return Object.assign(context, {
       item,
@@ -252,15 +260,14 @@ export class ClueSheet extends KeepsTyping(HandlebarsApplicationMixin(foundry.ap
       openerOptions,
       mustOptions: openerOptions.filter((o) => opens.includes(o.value)),
       several: opens.length > 1,
-      sceneOptions: [...scenes, ...s.scenes.filter((/** @type {number} */ n) => !scenes.some((x) => x.value === n)).map((/** @type {number} */ n) => ({ value: n, label: t("InScene", { n: String(n) }) }))],
-      beatOptions: [...beats.map((b, i) => ({ value: b.id, label: b.title || t("BeatN", { n: String(i + 1) }) })), ...s.beats.filter((/** @type {string} */ id) => !beats.some((b) => b.id === id)).map((/** @type {string} */ id) => ({ value: id, label: t("BeatMissing") }))],
+      sceneOptions: [...scenes, ...s.scenes.filter((/** @type {number} */ n) => scenes.every((x) => x.value !== n)).map((/** @type {number} */ n) => ({ value: n, label: t("InScene", { n: String(n) }) }))],
+      beatOptions: [...beats.map((b, i) => ({ value: b.id, label: b.title || t("BeatN", { n: String(i + 1) }) })), ...s.beats.filter((/** @type {string} */ id) => beats.every((b) => b.id !== id)).map((/** @type {string} */ id) => ({ value: id, label: t("BeatMissing") }))],
       shows: [
         { name: "system.showSkills", label: t("ShowSkills"), value: String(s.showSkills ?? ""), options: show },
         { name: "system.showCore", label: t("ShowCore"), value: String(s.showCore ?? ""), options: show },
       ],
     });
   }
-
 
   /**
    * The beat picked is kept on the scene, which lists its beats' clues; the
@@ -273,7 +280,7 @@ export class ClueSheet extends KeepsTyping(HandlebarsApplicationMixin(foundry.ap
     delete data.beat;
     const item = /** @type {any} */ (this.document);
     // the clues that open it are one pick, kept as the book's own and the rest
-    if (Array.isArray(data.opens)) Object.assign((data.system ??= {}), openersFrom(data.opens, { after: item.system.after, must: data.system?.must ?? item.system.must }));
+    if (Array.isArray(data.opens)) data.system = Object.assign(data.system ?? {}, openersFrom(data.opens, { after: item.system.after, must: data.system?.must ?? item.system.must }));
     delete data.opens;
     const scene = /** @type {any} */ (sceneOf(item));
     if (beat !== null && scene) {
@@ -289,7 +296,7 @@ export class ClueSheet extends KeepsTyping(HandlebarsApplicationMixin(foundry.ap
  * @param {{value: string, label: string}[]} picks
  * @param {string[]} held
  */
-export const withUnknown = (picks, held) => [...picks, ...held.filter((k) => !picks.some((p) => p.value === k)).map((k) => ({ value: k, label: t("UnknownAbility", { key: k }) }))];
+export const withUnknown = (picks, held) => [...picks, ...held.filter((k) => picks.every((p) => p.value !== k)).map((k) => ({ value: k, label: t("UnknownAbility", { key: k }) }))];
 
 /**
  * The heroes a clue may be for: the party, and whoever it already names.
@@ -307,7 +314,10 @@ export const keyOf = (item) => String(item.system.key || item.id);
  * The Scene a clue is found in: its book's scene of its number.
  * @param {any} item
  */
-const sceneOf = (item) => (item.system.scene ? (game.scenes?.contents ?? []).find((/** @type {any} */ s) => { const a = s.getFlag(MODULE_ID, "adventure"); return a?.book === item.system.book && Number(a?.n) === item.system.scene; }) : null);
+const sceneOf = (item) => (item.system.scene ? (game.scenes?.contents ?? []).find((/** @type {any} */ s) => {
+  const a = s.getFlag(MODULE_ID, "adventure");
+  return a?.book === item.system.book && Number(a?.n) === item.system.scene;
+}) : null);
 
 export function registerClues() {
   Hooks.once("init", () => {
@@ -325,4 +335,6 @@ export function registerClues() {
 export const clueAt = (el) => foundry.utils.fromUuidSync(String(el.closest("[data-item]")?.getAttribute("data-item") ?? ""));
 
 /** Opens the sheet of that clue, for a window's actions. */
-export const openClue = (/** @type {Event} */ _event, /** @type {HTMLElement} */ target) => void clueAt(target)?.sheet.render({ force: true });
+export const openClue = (/** @type {Event} */ _event, /** @type {HTMLElement} */ target) => {
+  void clueAt(target)?.sheet.render({ force: true });
+};

@@ -137,7 +137,10 @@ export function stuck(clue, all) {
  */
 export function settled(scenes) {
   const all = new Map(scenes.flatMap((x) => x.sections.flatMap((y) => y.clues)).map((c) => [c.id, c]));
-  return scenes.map((x) => ({ ...x, sections: x.sections.map((y) => ({ ...y, clues: y.clues.map((c) => { const broken = stuck(c, all); return broken ? { ...c, after: "", also: [], broken } : there(c, all); }) })) }));
+  return scenes.map((x) => ({ ...x, sections: x.sections.map((y) => ({ ...y, clues: y.clues.map((c) => {
+    const broken = stuck(c, all);
+    return broken ? { ...c, after: "", also: [], broken } : there(c, all);
+  }) })) }));
 }
 
 /**
@@ -329,7 +332,7 @@ export function heroOffers(hero, clues, found, names) {
  */
 export function linkNames(note, people) {
   const named = people.filter((p) => p.name.trim().length > 2).sort((a, b) => b.name.length - a.name.length);
-  const pattern = named.length ? new RegExp(`(?<![\\p{L}\\p{N}])(${named.map((p) => p.name.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})(?![\\p{L}\\p{N}])`, "gu") : null;
+  const pattern = named.length ? new RegExp(`(?<![\\p{L}\\p{N}])(${named.map((p) => p.name.trim().replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")).join("|")})(?![\\p{L}\\p{N}])`, "gu") : null;
   const byName = new Map(named.map((p) => [p.name.trim(), p.uuid]));
   const line = (/** @type {string} */ text) => {
     if (!pattern) return escPlain(text);
@@ -342,8 +345,8 @@ export function linkNames(note, people) {
     return out + escPlain(text.slice(at));
   };
   return note
-    .split(/\n{2,}/)
+    .split(/\n{2,}/u)
     .filter((p) => p.trim())
-    .map((p) => `<p>${line(p).replace(/\n/g, "<br>")}</p>`)
+    .map((p) => `<p>${line(p).replaceAll("\n", "<br>")}</p>`)
     .join("");
 }

@@ -108,7 +108,9 @@ export const storedRole = (item, moduleId) => roleFrom(item?.flags?.[moduleId]?.
 let limit = (_item, role) => role;
 
 /** Lets the optional rules say what of its role an item may use now (options.mjs). */
-export const limitRoles = (/** @type {typeof limit} */ by) => void (limit = by);
+export const limitRoles = (/** @type {typeof limit} */ by) => {
+  limit = by;
+};
 
 /**
  * What an ability item does in the rules now: its stored role, less what an

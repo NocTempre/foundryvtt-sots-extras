@@ -43,7 +43,12 @@ const GAP = 1.6;
 const HANG = 12;
 
 /** Where a sentence may end: a paragraph that stops without one runs on at the top of the next column. */
-const ENDS = /[.!?:;\])\u201d"]$/;
+/** Where a line of runs ends. */
+const endOf = (/** @type {{x: number, w: number}[]} */ row) => {
+  const last = row.at(-1);
+  return last ? last.x + last.w : 0;
+};
+const ENDS = /[.!?:;\])\u{201D}"]$/u;
 
 /**
  * A page's gutter: books alternate their margins, so the right column starts
@@ -75,10 +80,10 @@ function gutterOf(runs, split) {
  */
 const settled = (runs) =>
   runs.map((r) => {
-    const mark = /^\d$/.test(r.str.trim()) && r.h < 7;
-    if (!mark && !/^(?:st|nd|rd|th)$/.test(r.str.trim())) return r;
-    const number = runs.find((o) => (mark ? o !== r : /\d$/.test(o.str)) && o.h > r.h && Math.abs(o.x + o.w - r.x) < 1.5 && Math.abs(o.y - r.y) < o.h);
-    return number ? { ...r, y: number.y, ...(mark ? { str: "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079"[Number(r.str)] } : {}) } : r;
+    const mark = /^\d$/u.test(r.str.trim()) && r.h < 7;
+    if (!mark && !/^(?:st|nd|rd|th)$/u.test(r.str.trim())) return r;
+    const number = runs.find((o) => (mark ? o !== r : /\d$/u.test(o.str)) && o.h > r.h && Math.abs(o.x + o.w - r.x) < 1.5 && Math.abs(o.y - r.y) < o.h);
+    return number ? { ...r, y: number.y, ...(mark ? { str: "\u{2070}\u{B9}\u{B2}\u{B3}\u{2074}\u{2075}\u{2076}\u{2077}\u{2078}\u{2079}"[Number(r.str)] } : {}) } : r;
   });
 
 /** A row's height, by its text: some books print a bullet as tall as a heading. */
@@ -154,7 +159,7 @@ const joined = (a, b) => a !== b && Math.abs(a.y - b.y) <= SAME_LINE && Math.max
  */
 function boxesOf(lines, runs, gutter) {
   // a right column's line: it starts past the gutter, and not where another run on its line left off
-  const beside = runs.filter((r) => r.x >= gutter && !runs.some((o) => o !== r && Math.abs(o.y - r.y) <= SAME_LINE && o.x < r.x && r.x - (o.x + o.w) < INDENT));
+  const beside = runs.filter((r) => r.x >= gutter && runs.every((o) => !(o !== r && Math.abs(o.y - r.y) <= SAME_LINE && o.x < r.x && r.x - (o.x + o.w) < INDENT)));
   /** @type {Run[][]} */
   const boxes = [];
   for (const line of [...lines].sort((a, b) => a.y - b.y)) {
@@ -200,7 +205,7 @@ export function flowOf(pages, flow, skip = {}) {
   const levelOf = (/** @type {number} */ h) => {
     // a chapter's opening page prints its titles a little smaller
     const i = flow.headings.findIndex((height, at) => Math.abs(height - h) < (at ? 0.6 : 2.1));
-    return i < 0 ? 0 : i + 1;
+    return i === -1 ? 0 : i + 1;
   };
   for (let n = flow.pages[0]; n <= flow.pages[1]; n++) {
     if (flow.omit?.includes(n)) continue;
@@ -213,21 +218,21 @@ export function flowOf(pages, flow, skip = {}) {
     const asides = (flow.asides ?? []).filter((b) => b.page === n);
     // a footnote's number stands raised at its first line's start
     const note = (/** @type {Run} */ r) => flow.notes !== undefined && (Math.abs(r.h - flow.notes) < 0.6 || (r.h < 7 && body.some((o) => o !== r && Math.abs(o.h - Number(flow.notes)) < 0.6 && o.x - (r.x + r.w) < 6 && o.x > r.x && Math.abs(o.y - r.y) < 5)));
-    const left = body.filter((r) => !(skip[n] ?? []).some((b) => inside(r, b)));
-    const apart = [...asides.map((b) => left.filter((r) => inside(r, b))), ...[(/** @type {Run} */ r) => r.x < gutter, (/** @type {Run} */ r) => r.x >= gutter].map((side) => left.filter((r) => side(r) && note(r) && !asides.some((b) => inside(r, b))))].filter((runs) => runs.length);
-    const printed = left.filter((r) => !apart.some((runs) => runs.includes(r)));
+    const left = body.filter((r) => (skip[n] ?? []).every((b) => !inside(r, b)));
+    const apart = [...asides.map((b) => left.filter((r) => inside(r, b))), ...[(/** @type {Run} */ r) => r.x < gutter, (/** @type {Run} */ r) => r.x >= gutter].map((side) => left.filter((r) => side(r) && note(r) && asides.every((b) => !inside(r, b))))].filter((runs) => runs.length);
+    const printed = left.filter((r) => apart.every((runs) => !runs.includes(r)));
     const slices = slicesOf(printed, gutter, levelOf);
-    for (const { runs, title: opener, aside } of [...slices.map((x) => ({ ...x, aside: false })), ...apart.map((runs) => ({ runs, title: /** @type {Run[]} */ ([]), aside: true }))]) {
+    for (const { runs, title: opener, aside } of [...slices.map((x) => ({ ...x, aside: false })), ...apart.map((lines) => ({ runs: lines, title: /** @type {Run[]} */ ([]), aside: true }))]) {
       // a box across both columns (a sidebar) is read after them, so the columns' text runs on past it
       // body lines across the gutter make a box; a heading alone across it is a title in the flow
       const crosses = (/** @type {Run} */ r) => r.x < gutter - 20 && r.x + r.w > gutter + 20;
       const lines = runs.filter((r) => crosses(r) && levelOf(r.h) === 0);
       const bands = aside ? [{ top: 0, bottom: Infinity }] : boxesOf(lines, runs, gutter).map((across) => {
-        const first = Math.min(...across.map((r) => r.y));
+        const highest = Math.min(...across.map((r) => r.y));
         // the box's own heading sits just above its first line
-        const above = runs.filter((r) => levelOf(r.h) > 0 && !isBullet(r) && r.y < first && r.y > first - 40);
+        const above = runs.filter((r) => levelOf(r.h) > 0 && !isBullet(r) && r.y < highest && r.y > highest - 40);
         const title = above.filter((r) => crosses(r) || above.some((o) => joined(r, o) && crosses({ ...r, x: Math.min(r.x, o.x), w: Math.max(r.x + r.w, o.x + o.w) - Math.min(r.x, o.x) })));
-        const top = Math.min(first, ...title.map((r) => r.y)) - SAME_LINE;
+        const top = Math.min(highest, ...title.map((r) => r.y)) - SAME_LINE;
         let bottom = Math.max(...across.map((r) => r.y)) + SAME_LINE;
         // the box's last line can be short: it starts where one of the box's lines does, one line below
         for (const r of [...runs].sort((p, q) => p.y - q.y)) {
@@ -241,12 +246,12 @@ export function flowOf(pages, flow, skip = {}) {
           .filter((r) => (typeof part === "number" ? bandOf(r) === part : bandOf(r) < 0 && (part === "left" ? r.x < gutter || opener.includes(r) : r.x >= gutter && !opener.includes(r))))
           .sort((a, b) => a.y - b.y || a.x - b.x);
         const rows = byLine(column);
-        const body = rows.filter((row) => levelOf(heightOf(row)) === 0);
-        const edge = body.length ? Math.min(...body.map((row) => row[0].x)) : 0;
-        const right = body.length ? Math.max(...body.map((row) => row[row.length - 1].x + row[row.length - 1].w)) : 0;
+        const plain = rows.filter((row) => levelOf(heightOf(row)) === 0);
+        const edge = plain.length ? Math.min(...plain.map((row) => row[0].x)) : 0;
+        const right = plain.length ? Math.max(...plain.map(endOf)) : 0;
         /** where the line before started and ended: a line that ran to the column's edge carries on below */
         let before = { x: -1, end: -1 };
-        const leading = median(body.slice(1).map((row, i) => row[0].y - body[i][0].y).filter((d) => d > 0)) || 13;
+        const leading = median(plain.slice(1).map((row, i) => row[0].y - plain[i][0].y).filter((d) => d > 0)) || 13;
         for (const row of rows) {
           const level = levelOf(heightOf(row));
           const bullet = isBullet(row[0]);
@@ -261,7 +266,7 @@ export function flowOf(pages, flow, skip = {}) {
             current = open;
             open.text = open.text.endsWith("-") ? open.text + text : `${open.text} ${text}`;
             hang = x;
-            before = { x, end: row[row.length - 1].x + row[row.length - 1].w };
+            before = { x, end: endOf(row) };
             last = { level, y: row[0].y };
             open = null;
             continue;
@@ -269,7 +274,7 @@ export function flowOf(pages, flow, skip = {}) {
           if (level) {
             // a heading the page wrapped onto a second line is one heading
             const height = Math.max(...row.map((r) => r.h));
-            if (prev && prev.level === level && /** @type {{level: number}|null} */ (last)?.level === level && gap > 0 && gap <= height * 1.3) prev.text += ` ${text}`;
+            if (prev?.level === level && /** @type {{level: number}|null} */ (last)?.level === level && gap > 0 && gap <= height * 1.3) prev.text += ` ${text}`;
             else start({ level, text, page: n, x: row[0].x, y: row[0].y });
             hang = -1;
             labelled = false;
@@ -278,9 +283,9 @@ export function flowOf(pages, flow, skip = {}) {
             const label = Boolean(flow.labels?.some((spot) => stands({ page: n, x: row[0].x, y: row[0].y }, spot)));
             const breaks = Boolean(flow.breaks?.some((spot) => stands({ page: n, x: row[0].x, y: row[0].y }, spot)));
             const joins = Boolean(flow.joins?.some((spot) => stands({ page: n, x: row[0].x, y: row[0].y }, spot)));
-            const wraps = joins || !wide && !bullet && !label && !breaks && ((labelled && x - before.x > -INDENT && (x - before.x <= HANG || !ENDS.test(prev?.text ?? ""))) || (hang >= 0 && Math.abs(x - hang) <= 2) || (!bullet && prev?.level === 0 && /** @type {{level: number}|null} */ (last)?.level === 0 && Math.abs(x - before.x) <= 1.5 && before.end >= right - FULL));
+            const wraps = joins || (!wide && !bullet && !label && !breaks && ((labelled && x - before.x > -INDENT && (x - before.x <= HANG || !ENDS.test(prev?.text ?? ""))) || (hang >= 0 && Math.abs(x - hang) <= 2) || (!bullet && prev?.level === 0 && /** @type {{level: number}|null} */ (last)?.level === 0 && Math.abs(x - before.x) <= 1.5 && before.end >= right - FULL)));
             // text back out at the margin, under a list item's own wrapped lines or past a gap, is not the item's
-            const out = hang >= 0 && x < hang - INDENT && !/^\p{Ll}/u.test(text) && (Math.abs(before.x - hang) <= 2 && !first || gap > leading * 1.2);
+            const out = hang >= 0 && x < hang - INDENT && !/^\p{Ll}/u.test(text) && ((Math.abs(before.x - hang) <= 2 && !first) || gap > leading * 1.2);
             const starts = !wraps && (bullet || label || breaks || out || (labelled && x - before.x <= -INDENT) || (last === null && (opener.length > 0 || typeof part === "number")) || x - (before.x >= 0 ? before.x : edge) > INDENT || !prev || prev.level > 0 || wide);
             if (starts) start({ level: 0, text, page: n, x: row[0].x, y: row[0].y, ...(bullet ? { bullet: row[0].str.trim() } : {}) });
             else if (prev) prev.text = prev.text.endsWith("-") ? prev.text + text : `${prev.text} ${text}`;
@@ -288,7 +293,7 @@ export function flowOf(pages, flow, skip = {}) {
             if (bullet || joins) hang = x;
             else if (!wraps) hang = -1;
             if (starts || !wraps) labelled = label;
-            before = { x, end: row[row.length - 1].x + row[row.length - 1].w };
+            before = { x, end: endOf(row) };
           }
           last = { level, y: row[0].y };
         }
@@ -299,7 +304,7 @@ export function flowOf(pages, flow, skip = {}) {
         if (typeof part === "string") {
           const end = current;
           owed = open ?? owed;
-          open = end && end.level === 0 && !ENDS.test(end.text) ? end : null;
+          open = end?.level === 0 && !ENDS.test(end.text) ? end : null;
         }
       }
     }
@@ -334,9 +339,9 @@ export function chaptersOf(blocks, first, links = []) {
       out.push({ name: b.text, html: "", page: b.page ?? 0 });
       continue;
     }
-    if (!out.length) out.push({ name: first, html: "", page: b.page ?? 0 });
-    const page = out[out.length - 1];
-    const mark = b.bullet ? `${b.bullet === "\u00bb" ? "\u00bb" : "\u2022"} ` : "";
+    const page = out.at(-1) ?? { name: first, html: "", page: b.page ?? 0 };
+    if (!out.length) out.push(page);
+    const mark = b.bullet ? `${b.bullet === "\u{BB}" ? "\u{BB}" : "\u{2022}"} ` : "";
     page.html += b.level ? `<h${b.level}>${escPlain(b.text)}</h${b.level}>` : `<p>${mark}${escPlain(b.text)}</p>`;
     const under = b.level ? links.filter((spot) => stands(b, spot)) : [];
     page.html += under.map((x) => x.html ?? `<p>@UUID[${x.uuid}]{${escPlain(x.name ?? b.text)}}</p>`).join("");
@@ -405,15 +410,17 @@ export function mapSvg(all, links, legend, title) {
   const comps = groupsOf(ns, edges);
   /** @type {Map<number, number>} */
   const compOf = new Map();
-  comps.forEach((c, i) => c.forEach((n) => compOf.set(n, i)));
+  comps.forEach((c, i) => {
+    c.forEach((n) => compOf.set(n, i));
+  });
   const rank = comps.map(() => 0);
-  for (let pass = 0; pass < comps.length; pass++) {
+  comps.forEach(() => {
     for (const e of edges) {
       const a = compOf.get(e.from) ?? 0;
       const b = compOf.get(e.to) ?? 0;
       if (a !== b && rank[b] < rank[a] + 1) rank[b] = rank[a] + 1;
     }
-  }
+  });
   // a hub: a group of three or more where one scene links with every other, as a point crawl's;
   // its spokes take the row under it, so each way out and back reads on its own path
   const touches = (/** @type {number} */ a, /** @type {number} */ b) => edges.some((e) => (e.from === a && e.to === b) || (e.from === b && e.to === a));
@@ -506,7 +513,7 @@ export function mapSvg(all, links, legend, title) {
   const width = (cols - 1) * CP + BW + 2 * pad + 80 + 18 * wide;
   const boxes = scenes.map((s) => {
     const [x, y] = at(s.n);
-    const name = s.title.replace(/^[^:]*:\s*/, "");
+    const name = s.title.replace(/^[^:]*:\s*/u, "");
     const lines = wrapLine(name, 19);
     const ty = y + BH / 2 - (lines.length - 1) * 8 + 5;
     const text = lines.map((l, i) => `<tspan x="${x + BW / 2}" dy="${i ? 16 : 0}">${escPlain(l)}</tspan>`).join("");
@@ -524,12 +531,12 @@ export function mapSvg(all, links, legend, title) {
     : "";
   const keyY = top + H + 22;
   const key = legend
-    ? `<rect x="0" y="${top + H + 4}" width="${W}" height="34" fill="#e4ddd1"/>` + [["solid", ""], ["faded", ' stroke-opacity="0.6"'], ["dashed", ' stroke-dasharray="22 10" stroke-opacity="0.45"']]
-        .map(([kind, style], i) => {
-          const x = 10 + i * Math.max(220, (W - 20) / 3);
-          return `<path d="M${x},${keyY} h40" stroke="${FRAME}" stroke-width="${PATH}"${style}/><text x="${x + 48}" y="${keyY + 4}" font-family="var(--sots-extras-serif, serif)" font-size="12" fill="#2b2118">${escPlain(legend[/** @type {"solid"|"faded"|"dashed"} */ (kind)])}</text>`;
-        })
-        .join("")
+    ? `<rect x="0" y="${top + H + 4}" width="${W}" height="34" fill="#e4ddd1"/>${[["solid", ""], ["faded", ' stroke-opacity="0.6"'], ["dashed", ' stroke-dasharray="22 10" stroke-opacity="0.45"']]
+      .map(([kind, style], i) => {
+        const x = 10 + i * Math.max(220, (W - 20) / 3);
+        return `<path d="M${x},${keyY} h40" stroke="${FRAME}" stroke-width="${PATH}"${style}/><text x="${x + 48}" y="${keyY + 4}" font-family="var(--sots-extras-serif, serif)" font-size="12" fill="#2b2118">${escPlain(legend[/** @type {"solid"|"faded"|"dashed"} */ (kind)])}</text>`;
+      })
+      .join("")}`
     : "";
   const height = top + H + (legend ? 40 : 0);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${height}" viewBox="0 0 ${W} ${height}">${banner}${frame}${paths.join("")}${boxes.join("")}${below.svg}${key}</svg>`;
@@ -550,14 +557,15 @@ function waitingBand(scenes, edges, { x, y, width, heading, starts, pale, ink })
   const font = 'font-family="var(--sots-extras-serif, serif)"';
   let [svg, at] = [`<text x="${x}" y="${y + 14}" ${font} font-size="15" font-weight="700" fill="${pale}">${escPlain(heading)}</text>`, y + 26];
   for (let i = 0; i < scenes.length; i += across) {
-    const row = scenes.slice(i, i + across).map((s) => ({ s, title: words(s.title.replace(/^[^:]*:\s*/, ""), 14.5), when: words([starts, String(s.starts)].filter(Boolean).join(": "), 12.5), to: edges.filter((e) => e.from === s.n).map((e) => e.to) }));
+    const row = scenes.slice(i, i + across).map((s) => ({ s, title: words(s.title.replace(/^[^:]*:\s*/u, ""), 14.5), when: words([starts, String(s.starts)].filter(Boolean).join(": "), 12.5), to: edges.filter((e) => e.from === s.n).map((e) => e.to) }));
     const high = 26 + Math.max(...row.map((r) => r.title.length * 16 + r.when.length * 15 + (r.to.length ? 15 : 0)));
-    row.forEach(({ s, title, when, to }, k) => {
+    const top = at;
+    for (const [k, { s, title, when, to }] of row.entries()) {
       const left = x + k * (w + GAP_X);
       const line = (/** @type {string} */ text, /** @type {number} */ ty, /** @type {string} */ as) => `<text x="${left + w / 2}" y="${ty}" text-anchor="middle" ${font} fill="${ink}" ${as}>${escPlain(text)}</text>`;
-      const from = at + 26 + title.length * 16;
-      svg += `<g data-sots-scene="${s.n}"><rect x="${left}" y="${at}" width="${w}" height="${high}" fill="${pale}" stroke="${ink}" stroke-width="2" stroke-dasharray="2 3"/><text x="${left + 6}" y="${at + 13}" ${font} font-size="10.5" font-style="italic" fill="${ink}">${s.n}</text>${title.map((l, n) => line(l, at + 22 + n * 16, 'font-size="14.5" font-weight="700"')).join("")}${when.map((l, n) => line(l, from + n * 15, 'font-size="12.5" font-style="italic"')).join("")}${to.length ? line(`\u2192 ${to.join(", ")}`, from + when.length * 15, 'font-size="12.5"') : ""}</g>`;
-    });
+      const from = top + 26 + title.length * 16;
+      svg += `<g data-sots-scene="${s.n}"><rect x="${left}" y="${top}" width="${w}" height="${high}" fill="${pale}" stroke="${ink}" stroke-width="2" stroke-dasharray="2 3"/><text x="${left + 6}" y="${top + 13}" ${font} font-size="10.5" font-style="italic" fill="${ink}">${s.n}</text>${title.map((l, n) => line(l, top + 22 + n * 16, 'font-size="14.5" font-weight="700"')).join("")}${when.map((l, n) => line(l, from + n * 15, 'font-size="12.5" font-style="italic"')).join("")}${to.length ? line(`\u2192 ${to.join(", ")}`, from + when.length * 15, 'font-size="12.5"') : ""}</g>`;
+    }
     at += high + 12;
   }
   return { svg, height: at - y };
@@ -603,7 +611,7 @@ function groupsOf(nodes, edges) {
         comp.push(w);
         if (w === v) break;
       }
-      out.push(comp.sort((a, b) => a - b));
+      out.push(comp.toSorted((a, b) => a - b));
     }
   };
   for (const n of nodes) if (!index.has(n)) go(n);
@@ -620,12 +628,12 @@ function wrapLine(text, n) {
   /** @type {string[]} */
   const lines = [];
   let cur = "";
-  for (const w of text.split(/\s+/)) {
+  for (const w of text.split(/\s+/u)) {
     if (cur && cur.length + 1 + w.length > n) {
       lines.push(cur);
       cur = w;
     } else cur = `${cur} ${w}`.trim();
   }
   lines.push(cur);
-  return lines.length > 2 ? [lines[0], `${lines.slice(1).join(" ").slice(0, n - 1)}\u2026`] : lines;
+  return lines.length > 2 ? [lines[0], `${lines.slice(1).join(" ").slice(0, n - 1)}\u{2026}`] : lines;
 }

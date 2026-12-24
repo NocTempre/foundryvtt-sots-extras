@@ -89,7 +89,7 @@ import { joined, stands } from "./register.mjs";
 /** @typedef {{key: string, name: string, group?: string}} Ability */
 
 /** A note without the brackets the page sets round it. */
-const inside = (/** @type {unknown} */ note) => String(note ?? "").replace(/^[([](.*)[)\]][.,;:]?$/, "$1");
+const inside = (/** @type {unknown} */ note) => String(/** @type {string|number|null|undefined} */ (note) ?? "").replace(/^[([](.*)[)\]][.,;:]?$/u, "$1");
 
 /**
  * Dice as Foundry rolls them, however the page spaced them ("1 d6").
@@ -99,7 +99,7 @@ const inside = (/** @type {unknown} */ note) => String(note ?? "").replace(/^[([
 const diceOf = (op, read) => String((op && read(op)) ?? "").replace(/\s/gu, "");
 
 /** A name as names are matched: whole, in any case, with any apostrophe, a possessive or not, "and" or "&". */
-const plainName = (/** @type {string} */ name) => name.toLowerCase().replace(/['\u2018\u2019]s?(?!\p{L})/gu, "").replace(/&/g, "and").replace(/s\b/g, "").replace(/\s+/g, " ").trim();
+const plainName = (/** @type {string} */ name) => name.toLowerCase().replace(/['\u2018\u2019]s?(?!\p{L})/gu, "").replace(/&/gu, "and").replace(/s\b/gu, "").replace(/\s+/gu, " ").trim();
 
 /**
  * Who finds a clue, by what its finders say: an ability, every ability of a group, or else an Allegiance.
@@ -148,7 +148,7 @@ export function typedScenes(blocks, rows, readerOf, abilities) {
       const read = readerOf(row, b.text);
       const kind = row.kind ? String(read(row.kind) ?? "") : "";
       const starts = row.starts ? String(read(row.starts) ?? "") : "";
-      scenes.push({ row, n: Number(row.n), title: b.text, from: b.page ?? 0, sections: [], beats: [{ key: row.key, title: b.text, clues: [], ...(row.tables ? { tables: row.tables } : {}) }], fights: [], ins: numbers(row.ins), outs: numbers(row.outs), leads: Boolean(row.ins || row.outs), ...(kind ? { kind } : {}), ...(starts ? { starts } : {}), ...(row.montage ? { montage: true } : {}) });
+      scenes.push({ row, n: Number(row.n), title: b.text, from: b.page ?? 0, sections: [], beats: [{ key: row.key, title: b.text, clues: [], ...(row.tables ? { tables: row.tables } : {}) }], fights: [], ins: numbers(row.ins), outs: numbers(row.outs), leads: Boolean(row.ins) || Boolean(row.outs), ...(kind ? { kind } : {}), ...(starts ? { starts } : {}), ...(row.montage ? { montage: true } : {}) });
       open = true;
       aside = false;
       continue;
@@ -215,10 +215,10 @@ export const beatId = (i) => `b${i + 1}`;
  * @param {string} s
  */
 export function hash(s) {
-  let h = 0x811c9dc5;
+  let h = 0x81_1C_9D_C5;
   for (let i = 0; i < s.length; i++) {
     h ^= s.charCodeAt(i);
-    h = Math.imul(h, 0x01000193) >>> 0;
+    h = Math.imul(h, 0x01_00_01_93) >>> 0;
   }
   return h.toString(36);
 }

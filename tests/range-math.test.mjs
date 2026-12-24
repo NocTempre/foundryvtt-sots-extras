@@ -14,7 +14,7 @@ const around = (/** @type {number} */ heroes, /** @type {number} */ foes, /** @t
 const at = (/** @type {Field} */ f, /** @type {string} */ x, /** @type {string} */ y) => f.ranges[pairKey(x, y)] ?? 0;
 const start = (/** @type {Around} */ w, n = 3) => apart(fieldOf(undefined), w, n, 2);
 
-test("two are never farther apart than the way round by a third, and may be nearer", () => {
+void test("two are never farther apart than the way round by a third, and may be nearer", () => {
   assert.equal(sumBand(METRES, 1, 1), 2);
   assert.equal(sumBand(METRES, 2, 1), 3);
   assert.equal(sumBand(METRES, 3, 1), 3);
@@ -26,7 +26,7 @@ test("two are never farther apart than the way round by a third, and may be near
   assert.ok(fits([], 1, 1, 5));
 });
 
-test("foes start at one range from everyone, and a move takes along only whom it must", () => {
+void test("foes start at one range from everyone, and a move takes along only whom it must", () => {
   const w = around(2, 2);
   const f = start(w);
   assert.equal(level(f, w), 3);
@@ -44,7 +44,7 @@ test("foes start at one range from everyone, and a move takes along only whom it
   assert.deepEqual(back(near).ranges, far.ranges);
 });
 
-test("for one who is not up a drag corrects that range alone", () => {
+void test("for one who is not up a drag corrects that range alone", () => {
   const w = around(2, 1);
   const f = move(start(w), w, { map: "h1", tok: "f0", n: 1 });
   assert.deepEqual([f.moved?.only, f.used, at(f, "h1", "f0"), at(f, "h0", "f0")], [true, null, 1, 3]);
@@ -54,14 +54,14 @@ test("for one who is not up a drag corrects that range alone", () => {
   assert.equal(odd(p, w), null);
 });
 
-test("crossing to the farthest band costs what the rules say", () => {
+void test("crossing to the farthest band costs what the rules say", () => {
   const w = around(1, 1);
   const f = move(start(w, 4), w, { map: "h0", tok: "f0", n: 5 });
   assert.equal(f.used?.n, 2);
   assert.equal(move(start(w, 4), { ...w, far: 0 }, { map: "h0", tok: "f0", n: 5 }).used?.n, 1);
 });
 
-test("linked foes stand together until the link is opened", () => {
+void test("linked foes stand together until the link is opened", () => {
   const w = around(3, 3, { up: "f0" });
   const f = meet(move(start(w), { ...w, placing: true }, { map: "h2", tok: "f1", n: 2 }), w, { map: "h0", tok: "f0", onto: "f1" });
   const same = (/** @type {Field} */ x) => ["h0", "h1", "h2"].every((h) => at(x, h, "f0") === at(x, h, "f1"));
@@ -79,7 +79,7 @@ test("linked foes stand together until the link is opened", () => {
   assert.equal(meet(f, w, { map: "h0", tok: "f0", onto: "a" }), f);
 });
 
-test("the same move may bring others nearer, by hand, while it all adds up", () => {
+void test("the same move may bring others nearer, by hand, while it all adds up", () => {
   const w = around(1, 3);
   const f = move(start(w, 4), w, { map: "h0", tok: "f0", n: 3 });
   assert.deepEqual(maybe(f, w).map((o) => [o.ids, o.was, o.now]), [[["f1"], 4, 3], [["f2"], 4, 3]]);
@@ -87,15 +87,18 @@ test("the same move may bring others nearer, by hand, while it all adds up", () 
   assert.deepEqual([at(g, "h0", "f1"), at(g, "h0", "f2"), g.moved?.picked.length], [3, 4, 1]);
 });
 
-test("a copy stands where its source does, and one nobody placed is at no range", () => {
+void test("a copy stands where its source does, and one nobody placed is at no range", () => {
   const w = around(2, 2);
   const f = standWith(start(w), w, "f9", "f0");
   assert.deepEqual([at(f, "h0", "f9"), at(f, "h1", "f9"), at(f, "h0", "f8")], [3, 3, 0]);
 });
 
-test("many moves among many never tear a group or leave three that do not add up", () => {
+void test("many moves among many never tear a group or leave three that do not add up", () => {
   let seed = 7;
-  const pick = (/** @type {number} */ n) => (seed = (seed * 48271) % 2147483647) % n;
+  const pick = (/** @type {number} */ n) => {
+    seed = (seed * 48_271) % 2_147_483_647;
+    return seed % n;
+  };
   const w = around(5, 30);
   const placing = { ...w, placing: true };
   let f = start(w);
@@ -108,14 +111,15 @@ test("many moves among many never tear a group or leave three that do not add up
     const before = odd(f, w);
     f = move(f, turn, { map: h, tok: x, n: 1 + pick(5) });
     if (odd(f, w) && !before) failed++;
-    for (const k of ["h0", "h1", "h2", "h3", "h4"]) assert.equal(new Set(["f0", "f1", "f2"].map((id) => at(f, k, id))).size, 1);
+    const now = f;
+    for (const k of ["h0", "h1", "h2", "h3", "h4"]) assert.equal(new Set(["f0", "f1", "f2"].map((id) => at(now, k, id))).size, 1);
     if (odd(f, w)) f = back(f);
   }
   // a few drags have no answer: the screen names the three then
   assert.ok(failed < 10, String(failed));
 });
 
-test("how near two foes stand is known when they are linked, and ruled out by any hero's ranges to them", () => {
+void test("how near two foes stand is known when they are linked, and ruled out by any hero's ranges to them", () => {
   const w = around(2, 3);
   const f = start(w);
   assert.equal(within(f, w, "f0", "f1", 2), "maybe");

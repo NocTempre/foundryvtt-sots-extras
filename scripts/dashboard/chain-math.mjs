@@ -14,7 +14,7 @@ import { route } from "./route-math.mjs";
 const SIZE = { w: 204, h: 72, head: 36, left: 36, top: 84, dx: 276, dy: 108, rows: 5 };
 
 /** The steps the lines may take to cross less: a big adventure crosses anyway, and each link made draws them again. */
-const WORK = 30000;
+const WORK = 30_000;
 /** A crossing is worth going this many steps round to avoid, and no further: a bump reads better than a long way round. */
 const CROSS = 14;
 
@@ -53,7 +53,8 @@ export function chart(scenes) {
     const from = x;
     for (let d = 0; d <= Math.max(0, ...steps.values()); d++) {
       const column = clues.filter((c) => steps.get(c.id) === d);
-      column.forEach((c, i) => boxes.set(c.id, { x: x + left + Math.floor(i / rows) * dx, y: top + (i % rows) * dy, w, h }));
+      const edge = x + left;
+      column.forEach((c, i) => boxes.set(c.id, { x: edge + Math.floor(i / rows) * dx, y: top + (i % rows) * dy, w, h }));
       most = Math.max(most, Math.min(rows, column.length));
       x += Math.max(1, Math.ceil(column.length / rows)) * dx;
     }

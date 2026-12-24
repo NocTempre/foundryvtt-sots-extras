@@ -7,7 +7,7 @@ import { foeFields } from "../scripts/importer/foe.mjs";
 const PAGE = ["Mill Owl (six)", "a bird of the night", "hit on 4 (5 with a hat) pad 1 body 8 a head", "no mood", "claws +2 for +1 at dusk", "Reserve 9", "dives for 2 at night, gives back 3 once a day", "it hoots", "and hoots"];
 const runs = PAGE.map((str, i) => ({ str, x: 0, y: 10 * i, w: str.length * 5, h: 10 }));
 /** @returns {import("../scripts/importer/register.mjs").Op} */
-const on = (/** @type {any} */ op, /** @type {number} */ line, /** @type {any} */ word = undefined) => ({ op, box: { x0: 0, y0: 10 * line - 2, x1: 99, y1: 10 * line + 2 }, ...(word === undefined ? {} : { word }) });
+const on = (/** @type {any} */ op, /** @type {number} */ line, /** @type {any} */ word = null) => ({ op, box: { x0: 0, y0: 10 * line - 2, x1: 99, y1: 10 * line + 2 }, ...(word === null ? {} : { word }) });
 const read = (/** @type {any} */ op) => runOp(op, runs);
 
 const ROW = {
@@ -26,7 +26,7 @@ const ROW = {
   notes: [[on("text", 7), on("text", 8)]],
 };
 
-test("a stat block is read by its places", () => {
+void test("a stat block is read by its places", () => {
   const foe = foeAt(ROW, read, (key) => (key === "special4" ? "Dive" : ""));
   assert.deepEqual([foe.name, foe.called, foe.tagline, foe.many, foe.misses], ["Mill Owl (six)", "Mill Owl", "a bird of the night", { n: 6 }, []]);
   assert.deepEqual(foe.health, { none: false, threshold: 4, soak: 1, max: 8, perHero: true, alt: { threshold: { n: 5, when: "hat" }, soak: undefined } });
@@ -40,7 +40,7 @@ test("a stat block is read by its places", () => {
   assert.deepEqual([foe.pools, foe.notes], [[{ name: "Reserve", n: 9 }], ["it hoots and hoots"]]);
 });
 
-test("a place with nothing on it is a miss, and is left unwritten", () => {
+void test("a place with nothing on it is a miss, and is left unwritten", () => {
   const { update, misses } = foeFields(foeAt({ ...ROW, fields: { ...ROW.fields, health: on("number", 40), refresh: on("number", 41) } }, read));
   assert.deepEqual(misses, ["health", "refresh"]);
   assert.ok(!("system.resources.health.max" in update));

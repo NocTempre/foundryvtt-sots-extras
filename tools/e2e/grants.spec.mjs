@@ -18,7 +18,11 @@ test("a party rests, ends an adventure and begins the next, and a hero advances"
     await g.settings.set("sots-extras", "rules", rules);
     await g.settings.set("sots-extras", "partyPools", [{ id: "party", name: "", value: 0, max: 0 }]);
     const actor = await /** @type {any} */ (foundry).documents.Actor.create({ name, type: "pc", ownership: { default: 0, [String(user)]: 3 } });
-    for (let i = 0; i < 100 && actor.items.size < 35; i++) await new Promise((r) => setTimeout(r, 100));
+    for (let i = 0; i < 100 && actor.items.size < 35; i++) {
+      await new Promise((r) => {
+        setTimeout(r, 100);
+      });
+    }
     const set = (/** @type {string} */ n, /** @type {number} */ rating, /** @type {number} */ pool) => actor.items.getName(n).update({ "system.rating": rating, "system.pool": pool });
     await set("Health", 8, 1);
     await set("Morale", 8, 8);
@@ -47,7 +51,10 @@ test("a party rests, ends an adventure and begins the next, and a hero advances"
     await dialog.locator(".sots-grant").nth(n).locator("[data-g=kind]").selectOption(kind);
     return dialog.locator(".sots-grant").nth(n);
   };
-  const open = () => gm.evaluate(async (id) => { const { openGrants } = await import(new URL("/modules/sots-extras/scripts/rules/grants.mjs", location.href).href); void openGrants({ who: [/** @type {any} */ (game).actors.get(id)] }); }, got.id);
+  const open = () => gm.evaluate(async (id) => {
+    const { openGrants } = await import(new URL("/modules/sots-extras/scripts/rules/grants.mjs", location.href).href);
+    void openGrants({ who: [/** @type {any} */ (game).actors.get(id)] });
+  }, got.id);
   /**
    * @param {string} reason
    * @param {() => Promise<unknown>} [change]
@@ -75,12 +82,21 @@ test("a party rests, ends an adventure and begins the next, and a hero advances"
     return [...body.querySelectorAll("li")].map((li) => [String(li.querySelector("strong")?.textContent).split(", ").at(-1), li.lastChild?.textContent]);
   }, got.id);
   try {
-    for (const page of [gm, player]) await page.evaluate(() => { const ui = /** @type {any} */ (globalThis).ui; ui.sidebar.expand?.(); ui.sidebar.changeTab("chat", "primary"); });
+    for (const page of [gm, player]) {
+      await page.evaluate(() => {
+        const ui = /** @type {any} */ (globalThis).ui;
+        ui.sidebar.expand?.();
+        ui.sidebar.changeTab("chat", "primary");
+      });
+    }
     const before = await now();
     const due = (/** @type {string} */ what) => gm.locator("#sidebar .chat-message", { hasText: `tests to resist The ${what} cough` });
     const coughs = { day: await due("day").count(), adventure: await due("adventure").count() };
     expect(before).toEqual({ health: 1, burglary: 2, charm: 1, lasting: 1, wealth: 9, ally: 0, best: true, earned: 0, level: 0, tokens: 0 });
-    await pass("rest", async () => { await given("days").locator("[data-g=n]").fill("2"); await gm.screenshot({ path: "aia-tmp/shots/grants/rest.png" }); });
+    await pass("rest", async () => {
+      await given("days").locator("[data-g=n]").fill("2");
+      await gm.screenshot({ path: "aia-tmp/shots/grants/rest.png" });
+    });
     await expect.poll(now).toEqual({ ...before, health: 7, tokens: 2 });
     // a disease that moves in days is tested for each, one that moves in adventures waits for the end of one
     await expect(due("day")).toHaveCount(coughs.day + 1);
@@ -103,7 +119,10 @@ test("a party rests, ends an adventure and begins the next, and a hero advances"
     await undo();
     await expect.poll(now).toEqual({ ...before, burglary: 0 });
     await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).items.getName("Burglary").update({ "system.pool": 2 }), got.id);
-    await pass("refill", async () => { await given("days").locator("[data-g=n]").fill("4"); await (await more("refill")).locator("[data-g=pick]").selectOption("investigative"); });
+    await pass("refill", async () => {
+      await given("days").locator("[data-g=n]").fill("4");
+      await (await more("refill")).locator("[data-g=pick]").selectOption("investigative");
+    });
     await expect.poll(now).toEqual({ ...before, health: 8, burglary: 6, charm: 3, ally: 2, lasting: 0 });
     await undo();
     await expect.poll(now).toEqual(before);
@@ -128,7 +147,10 @@ test("a party rests, ends an adventure and begins the next, and a hero advances"
       await (await more("ability:Burglary")).locator("[data-g=n]").fill("1");
       // all heroes ticks each name and holds it; without it each is picked alone
       await grudge.locator("[data-g=all]").check();
-      for (const box of await grudge.locator("[data-g=who]").all()) { await expect(box).toBeChecked(); await expect(box).toBeDisabled(); }
+      for (const box of await grudge.locator("[data-g=who]").all()) {
+        await expect(box).toBeChecked();
+        await expect(box).toBeDisabled();
+      }
       await grudge.locator("[data-g=all]").uncheck();
       for (const label of await grudge.locator(".sots-grant-who label").all()) await label.locator("input").setChecked((await label.innerText()).includes(NAME));
       // however many lines there are, the window stays on the screen
@@ -152,8 +174,14 @@ test("a party rests, ends an adventure and begins the next, and a hero advances"
     await player.locator(".sots-hero [data-tab=abilities]").first().click();
     await player.evaluate((id) => /** @type {any} */ (game).actors.get(id).sheet.close(), got.id);
     // another land: what the hero had is out of reach until a later grant, and the sheet says how many ranks to place
-    const land = () => gm.evaluate((id) => { const s = /** @type {any} */ (game).actors.get(id).getFlag("sots-extras", "sheet"); return [s.land ?? "", s.allegiances.length]; }, got.id);
-    await pass("travel", async () => { await given("aside").locator("[data-g=name]").fill("The coast"); await gm.screenshot({ path: "aia-tmp/shots/grants/travel.png" }); });
+    const land = () => gm.evaluate((id) => {
+      const s = /** @type {any} */ (game).actors.get(id).getFlag("sots-extras", "sheet");
+      return [s.land ?? "", s.allegiances.length];
+    }, got.id);
+    await pass("travel", async () => {
+      await given("aside").locator("[data-g=name]").fill("The coast");
+      await gm.screenshot({ path: "aia-tmp/shots/grants/travel.png" });
+    });
     await expect.poll(land).toEqual(["The coast", 0]);
     await player.evaluate((id) => /** @type {any} */ (game).actors.get(id).sheet.render({ force: true }), got.id);
     await expect(player.locator(".sots-lands")).toContainText("Ally ranks to place here: 3");
@@ -172,7 +200,10 @@ test("a party rests, ends an adventure and begins the next, and a hero advances"
     await expect.poll(now).toEqual(ended);
 
     // the GM's share of Allies: set up once, then a click gives it to whoever has not had it
-    await gm.evaluate(async () => { const { openShares } = await import(new URL("/modules/sots-extras/scripts/rules/grants.mjs", location.href).href); void openShares(); });
+    await gm.evaluate(async () => {
+      const { openShares } = await import(new URL("/modules/sots-extras/scripts/rules/grants.mjs", location.href).href);
+      void openShares();
+    });
     const shares = gm.locator(".sots-grant-shares");
     await shares.locator("[name=gmAllies]").fill("1");
     await gm.screenshot({ path: "aia-tmp/shots/grants/shares.png" });
@@ -183,7 +214,7 @@ test("a party rests, ends an adventure and begins the next, and a hero advances"
     await gm.screenshot({ path: "aia-tmp/shots/grants/setup.png" });
     await dialog.locator("button[data-action=keep]").click();
     await expect(dialog).toHaveCount(0);
-    expect((await owed()).length).toBe(2);
+    expect((await owed())).toHaveLength(2);
     await shares.locator("[data-grant-side=ally]").click();
     await expect.poll(owed).toEqual([["Rope makers", "for", 3, 1], ["Lamp wardens", "against", 0, 2], ["Kite flyers", "for", 1, 0]]);
     await expect(gm.locator("#sidebar .chat-message").last()).toContainText("Kite flyers");
@@ -218,7 +249,10 @@ test("a party rests, ends an adventure and begins the next, and a hero advances"
     const fold = sheet.locator(".sots-advance");
     await expect(fold.locator(".sots-advance-says")).toHaveCount(0);
     await expect(fold.locator(".sots-pip-row .sots-pip.filled")).toHaveCount(5);
-    const cost = (/** @type {number} */ n) => gm.evaluate(async (to) => { const g = /** @type {any} */ (game); await g.settings.set("sots-extras", "rules", { ...g.settings.get("sots-extras", "rules"), advanceInvestigative: to }); }, n);
+    const cost = (/** @type {number} */ n) => gm.evaluate(async (to) => {
+      const g = /** @type {any} */ (game);
+      await g.settings.set("sots-extras", "rules", { ...g.settings.get("sots-extras", "rules"), advanceInvestigative: to });
+    }, n);
     await cost(4);
     await player.evaluate((id) => /** @type {any} */ (game).actors.get(id).sheet.render(), got.id);
     await expect(fold.locator(".sots-advance-says")).toHaveText("1 Investigative rank ready");
@@ -231,7 +265,10 @@ test("a party rests, ends an adventure and begins the next, and a hero advances"
     await fold.locator("summary").click();
     await spend("Health", 8, 2);
     await expect(sheet.locator(".sots-advance-left")).toHaveText("3");
-    await expect.poll(() => gm.evaluate((id) => { const a = /** @type {any} */ (game).actors.get(id); return [a.items.getName("Health").system.rating, a.items.getName("Health").system.pool, a.system.stats.hitThreshold]; }, got.id)).toEqual([9, 9, 6]);
+    await expect.poll(() => gm.evaluate((id) => {
+      const a = /** @type {any} */ (game).actors.get(id);
+      return [a.items.getName("Health").system.rating, a.items.getName("Health").system.pool, a.system.stats.hitThreshold];
+    }, got.id)).toEqual([9, 9, 6]);
     await spend("Burglary", 7, 1);
     await expect(sheet.locator(".sots-advance-left")).toHaveText("2");
     // it stays open while the sheet redraws

@@ -34,7 +34,10 @@ async function look() {
   const books = paths.size || game.user?.isGM ? (await registers()).map((r) => r.book) : [];
   shorts = Object.fromEntries(books.map((b) => [b.short ?? b.id, b.id]));
   folios = Object.fromEntries(books.map((b) => [b.id, b.folio ?? 0]));
-  shelf = Object.fromEntries(books.flatMap((b) => { const path = paths.get(b.id); return path ? [[b.id, path]] : []; }));
+  shelf = Object.fromEntries(books.flatMap((b) => {
+    const path = paths.get(b.id);
+    return path ? [[b.id, path]] : [];
+  }));
   for (const link of /** @type {NodeListOf<HTMLAnchorElement>} */ (document.querySelectorAll("a.sots-page-link[data-book]"))) aim(link);
 }
 
@@ -75,7 +78,7 @@ export function linkPages(root, own = "") {
   const texts = [];
   while (walker.nextNode()) {
     const node = /** @type {Text} */ (walker.currentNode);
-    if (/\bpp?\.\s?\d/.test(node.data) && !node.parentElement?.closest(LEFT)) texts.push(node);
+    if (/\bpp?\.\s?\d/u.test(node.data) && !node.parentElement?.closest(LEFT)) texts.push(node);
   }
   for (const node of texts) {
     for (const ref of pageRefs(node.data, own, shorts).reverse()) {
@@ -94,7 +97,7 @@ export function linkPages(root, own = "") {
 /** The pages a window names. */
 function linkApp(/** @type {any} */ app, /** @type {HTMLElement} */ html) {
   if (!Object.keys(shorts).length) return;
-  const own = bookOf(app.document) || (app.id === SCREEN ? bookOf(game.scenes?.viewed) : "") || shorts[String(app.printed ?? "").split(" ")[0] ?? ""] || "";
+  const own = bookOf(app.document) || (app.id === SCREEN ? bookOf(game.scenes?.viewed) : "") || shorts[String(app.printed ?? "").split(" ", 1)[0] ?? ""] || "";
   if (app.id === IMPORTER) picked = own && app.picked ? { [own]: app.picked } : {};
   if (own || String(app.id).startsWith(MODULE_ID) || app.element?.classList.contains(MODULE_ID)) linkPages(html, own);
 }
@@ -119,7 +122,9 @@ async function begin() {
 
 /** Hooks the links up. */
 export function registerPageLinks() {
-  Hooks.once("ready", () => void begin());
+  Hooks.once("ready", () => {
+    void begin();
+  });
   onCard(linkCard);
   document.addEventListener("click", (event) => {
     if (!(/** @type {HTMLElement} */ (event.target)?.closest?.("a.sots-page-link[data-no-pdf]"))) return;
@@ -128,5 +133,10 @@ export function registerPageLinks() {
   });
   Hooks.on("renderApplicationV2", linkApp);
   // a PDF saved in the importer opens from then on
-  Hooks.on("closeApplicationV2", (/** @type {any} */ app) => { if (app.id === IMPORTER) { picked = {}; void look(); } });
+  Hooks.on("closeApplicationV2", (/** @type {any} */ app) => {
+    if (app.id === IMPORTER) {
+      picked = {};
+      void look();
+    }
+  });
 }

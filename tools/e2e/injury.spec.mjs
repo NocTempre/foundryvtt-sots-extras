@@ -18,11 +18,14 @@ test("foes and heroes drop out of a fight and come back, and a wave comes in", {
   fs.mkdirSync("aia-tmp/shots/injury", { recursive: true });
   const ids = await stageFight(gm, player, "sots-extras injury check", [
     { key: "hero", name: "Hero", type: "pc", own: true, abilities: { Health: 10, Morale: 10 } },
-    { key: "friend", name: "Friend", type: "pc", own: true, abilities: { "Bind Wounds": 8, Leechcraft: 2 } },
+    { key: "friend", name: "Friend", type: "pc", own: true, abilities: { "Bind Wounds": 8, "Leechcraft": 2 } },
     { key: "boss", name: "Boss", type: "npc", system: { resources: { health: { value: 10, max: 10 }, morale: { value: 10, max: 10 } } }, flags: { "sots-extras": { foe: { pools: [{ id: "pool1", name: "Cunning", value: 6, max: 6 }] } } } },
     { key: "mook", name: "Mook", type: "npc", system: { resources: { health: { value: 1, max: 1 }, morale: { value: 1, max: 1 } } } },
   ]);
-  const combatant = (/** @type {string} */ key) => gm.evaluate(([c, t]) => { const x = /** @type {any} */ (game).combats.get(c).combatants.get(t); return { out: x.defeated, marks: [...x.actor.statuses].sort() }; }, /** @type {const} */ ([ids.combat, ids.turns[key]]));
+  const combatant = (/** @type {string} */ key) => gm.evaluate(([c, t]) => {
+    const x = /** @type {any} */ (game).combats.get(c).combatants.get(t);
+    return { out: x.defeated, marks: [...x.actor.statuses].sort((x, y) => (x < y ? -1 : Number(x > y))) };
+  }, /** @type {const} */ ([ids.combat, ids.turns[key]]));
   const track = (/** @type {string} */ name, /** @type {number} */ n) => gm.evaluate(([id, name, n]) => /** @type {any} */ (game).actors.get(id).items.find((/** @type {any} */ i) => i.name === name && i.system.linkToResource).update({ "system.pool": n }), /** @type {const} */ ([ids.actors.hero, name, n]));
   const health = () => gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).system.resources.health.value, ids.actors.hero);
   const card = (/** @type {import("@playwright/test").Page} */ page, /** @type {string} */ text) => page.locator("#sidebar .chat-message", { hasText: text }).last();
@@ -66,7 +69,10 @@ test("foes and heroes drop out of a fight and come back, and a wave comes in", {
 
     // 4 points of Bind Wounds restore 4 there, or 8 with a point of Leechcraft, which is enough to stand
     await aimAt(player, ids.tokens.hero);
-    void player.evaluate(async (id) => { const { healWith } = await import(new URL("/modules/sots-extras/scripts/rules/healing.mjs", location.href).href); void healWith(/** @type {any} */ (game).actors.get(id).items.getName("Bind Wounds")); }, ids.actors.friend);
+    void player.evaluate(async (id) => {
+      const { healWith } = await import(new URL("/modules/sots-extras/scripts/rules/healing.mjs", location.href).href);
+      void healWith(/** @type {any} */ (game).actors.get(id).items.getName("Bind Wounds"));
+    }, ids.actors.friend);
     await dialog.locator("[name=patient]").selectOption({ index: 1 });
     await dialog.locator("[name=points]").fill("4");
     await dialog.locator("[name=full]").check();
@@ -100,11 +106,17 @@ test("foes and heroes drop out of a fight and come back, and a wave comes in", {
     await gm.screenshot({ path: "aia-tmp/shots/injury/attack.png" });
     await theirs.locator("button[data-action=ok]").click();
     await expect(theirs).toHaveCount(0);
-    await expect.poll(() => gm.evaluate(() => { const m = /** @type {any} */ (game).messages.contents.at(-1); return [m.rolls[0]?.formula, m.getFlag("sots-extras", "card")?.spent]; })).toEqual(["1d6 + 6", 4]);
+    await expect.poll(() => gm.evaluate(() => {
+      const m = /** @type {any} */ (game).messages.contents.at(-1);
+      return [m.rolls[0]?.formula, m.getFlag("sots-extras", "card")?.spent];
+    })).toEqual(["1d6 + 6", 4]);
     expect(await gm.evaluate((uuid) => /** @type {any} */ (foundry).utils.fromUuidSync(uuid).actor.getFlag("sots-extras", "foe").pools[0].value, ids.tokens.boss)).toBe(2);
 
     // another wave: two for each hero, each on its own though the foe's sheet links its tokens
-    await gm.evaluate(([c, t]) => { const x = /** @type {any} */ (game).combats.get(c).combatants.get(t); return /** @type {any} */ (game).actors.get(x.actorId).update({ "prototypeToken.actorLink": true }); }, /** @type {const} */ ([ids.combat, ids.turns.mook]));
+    await gm.evaluate(([c, t]) => {
+      const x = /** @type {any} */ (game).combats.get(c).combatants.get(t);
+      return /** @type {any} */ (game).actors.get(x.actorId).update({ "prototypeToken.actorLink": true });
+    }, /** @type {const} */ ([ids.combat, ids.turns.mook]));
     const board = gm.locator("#sots-extras-carousel");
     await expect(board.locator("[data-action=wave]")).toHaveCount(0);
     await board.locator(`[data-combatant-id="${ids.turns.mook}"] .sots-carousel-face`).click();
@@ -118,10 +130,15 @@ test("foes and heroes drop out of a fight and come back, and a wave comes in", {
     await gm.waitForTimeout(800);
     await gm.screenshot({ path: "aia-tmp/shots/injury/wave.png" });
     // each falls on its own
-    await gm.evaluate(([c, t]) => { const x = /** @type {any} */ (game).combats.get(c).combatants.find((/** @type {any} */ y) => y.name.endsWith("mook 2") && y.id !== t); return x.actor.update({ "system.resources.health.value": 0 }); }, /** @type {const} */ ([ids.combat, ids.turns.mook]));
+    await gm.evaluate(([c, t]) => {
+      const x = /** @type {any} */ (game).combats.get(c).combatants.find((/** @type {any} */ y) => y.name.endsWith("mook 2") && y.id !== t);
+      return x.actor.update({ "system.resources.health.value": 0 });
+    }, /** @type {const} */ ([ids.combat, ids.turns.mook]));
     await expect.poll(() => gm.evaluate((c) => /** @type {any} */ (game).combats.get(c).combatants.filter((/** @type {any} */ x) => x.defeated && x.actor.type === "npc").length, ids.combat)).toBe(1);
   } finally {
-    await gm.evaluate(() => { for (const x of [.../** @type {any} */ (game).user.targets]) x.setTarget(false, { releaseOthers: false }); });
+    await gm.evaluate(() => {
+      for (const x of [.../** @type {any} */ (game).user.targets]) x.setTarget(false, { releaseOthers: false });
+    });
     await strikeFight(gm, player, ids);
   }
 });

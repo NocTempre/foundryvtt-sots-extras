@@ -24,7 +24,11 @@ test("a hero's fall through the Health bands", { tag: ["@core.56.14", "@core.77.
       for (const a of g.actors.filter((/** @type {any} */ x) => x.name === name)) await a.delete();
       await g.settings.set("sots-extras", "rules", rules);
       const pc = await /** @type {any} */ (foundry).documents.Actor.create({ name, type: "pc" });
-      for (let i = 0; i < 100 && pc.items.size < 35; i++) await new Promise((r) => setTimeout(r, 100));
+      for (let i = 0; i < 100 && pc.items.size < 35; i++) {
+        await new Promise((r) => {
+          setTimeout(r, 100);
+        });
+      }
       await pc.sheet.render({ force: true, position: { left: 10, top: 10, width: 900, height: 980 } });
       const ui = /** @type {any} */ (globalThis).ui;
       ui.sidebar.expand?.();
@@ -144,7 +148,9 @@ test("a hero's fall through the Health bands", { tag: ["@core.56.14", "@core.77.
       const g = /** @type {any} */ (game);
       for (const c of g.combats.filter((/** @type {any} */ x) => x.name === fight)) await c.delete();
       // a card deleted while another seat still slides it in breaks core's notification
-      await new Promise((r) => setTimeout(r, 600));
+      await new Promise((r) => {
+        setTimeout(r, 600);
+      });
       for (const m of g.messages.filter((/** @type {any} */ x) => x.speaker?.alias === name)) await m.delete();
       for (const a of g.actors.filter((/** @type {any} */ x) => x.name === name)) await a.delete();
       await g.settings.set("sots-extras", "rules", rules);

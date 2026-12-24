@@ -44,7 +44,7 @@ export function metresOf(distances) {
 export function sumBand(metres, x, y) {
   const far = (metres[x - 1] ?? 0) + (metres[y - 1] ?? 0);
   const i = metres.findIndex((end) => far <= end * SLACK);
-  return i < 0 ? metres.length : i + 1;
+  return i === -1 ? metres.length : i + 1;
 }
 
 /** Whether three ranges can be one triangle's; one not set yet fits with any. */
@@ -52,14 +52,14 @@ export const fits = (/** @type {number[]} */ metres, /** @type {number} */ x, /*
   !metres.length || !x || !y || !z || (x <= sumBand(metres, y, z) && y <= sumBand(metres, x, z) && z <= sumBand(metres, x, y));
 
 /**
- * @param {any} kept the flag as stored
+ * @param {any} field the flag as stored
  * @returns {Field}
  */
-export const fieldOf = (kept) => ({ ranges: { ...kept?.ranges }, groups: [...(kept?.groups ?? [])], loose: [...(kept?.loose ?? [])], used: kept?.used ?? null, moved: kept?.moved ?? null, past: [...(kept?.past ?? [])] });
+export const fieldOf = (field) => ({ ranges: { ...field?.ranges }, groups: [...(field?.groups ?? [])], loose: [...(field?.loose ?? [])], used: field?.used ?? null, moved: field?.moved ?? null, past: [...(field?.past ?? [])] });
 
 /** Who stands in one group with someone, themself first when they stand alone. */
 export const groupOf = (/** @type {{groups: string[][]}} */ field, /** @type {string} */ id) => field.groups.find((g) => g.includes(id)) ?? [id];
-const tagOf = (/** @type {string[]} */ ids) => [...ids].sort().join(" ");
+const tagOf = (/** @type {string[]} */ ids) => [...ids].sort((x, y) => (x < y ? -1 : Number(x > y))).join(" ");
 /** Whether someone's group is linked: a click on its link opens it, to take one out. */
 export const isLocked = (/** @type {Field} */ field, /** @type {string} */ id) => groupOf(field, id).length > 1 && !field.loose.includes(tagOf(groupOf(field, id)));
 
@@ -96,10 +96,10 @@ function along(field, around, me, to, n) {
   const heroes = heroesOf(around);
   const mine = isHero(around, me);
   const known = (/** @type {string} */ a, /** @type {string} */ b) => (heroes.includes(a) || heroes.includes(b) ? between(field, a, b) : 0);
-  const with_ = [...groupOf(field, me), ...groupOf(field, to)];
+  const with_ = new Set([...groupOf(field, me), ...groupOf(field, to)]);
   // the heroes are settled first, against each other; the rest answer only to them, each on its own
-  const core = heroes.filter((id) => !with_.includes(id) && known(me, id));
-  const tail = mine ? around.people.filter((p) => p.side !== "hero" && !with_.includes(p.id) && known(me, p.id)).map((p) => p.id) : [];
+  const core = heroes.filter((id) => !with_.has(id) && known(me, id));
+  const tail = mine ? around.people.filter((p) => p.side !== "hero" && !with_.has(p.id) && known(me, p.id)).map((p) => p.id) : [];
   /** @type {Record<string, number>} */
   const at = { [to]: n };
   const cost = (/** @type {string} */ id, /** @type {number} */ k) => (k === known(me, id) ? 0 : Math.abs(k - known(me, id)) + 0.01);
@@ -111,14 +111,14 @@ function along(field, around, me, to, n) {
   const walk = (/** @type {number} */ i, /** @type {number} */ sum) => {
     if (sum >= least) return;
     const set = [to, ...core.slice(0, i)];
-    const id = core[i];
-    if (id !== undefined) {
+    if (i < core.length) {
+      const id = core[i];
       for (const k of choices(id)) {
         if (!ok(id, k, set)) continue;
         at[id] = k;
         walk(i + 1, sum + cost(id, k));
       }
-      delete at[id];
+      Reflect.deleteProperty(at, id);
       return;
     }
     let all = sum;
@@ -171,19 +171,19 @@ export function move(field, around, { map, tok, n, only = false }) {
   if (alone) next.groups = without(next.groups, [tok]);
   if (n === was) return { ...next, moved: null };
   const [me, to] = turns ? [tok, map] : [map, tok];
-  const correct = only || (!turns && around.up !== map);
+  const right = only || (!turns && around.up !== map);
   const placed = around.placing || !was;
-  const also = correct ? [] : along(next, around, me, to, n);
+  const also = right ? [] : along(next, around, me, to, n);
   for (const id of groupOf(next, to)) next.ranges[pairKey(me, id)] = n;
   for (const o of also) for (const id of groupOf(next, o.id)) next.ranges[pairKey(me, id)] = o.now;
-  if (!correct || !isHero(around, tok)) together(next, around, me);
-  if (!correct && !placed) {
+  if (!right || !isHero(around, tok)) together(next, around, me);
+  if (!right && !placed) {
     const far = around.far > 1 && (was === around.bands) !== (n === around.bands) ? around.far - 1 : 0;
     // each of those who act together has a move of its own
     const same = next.used?.at === around.at && (next.used.me === undefined || groupOf(next, me).includes(next.used.me));
     next.used = { at: around.at, me, n: (same ? next.used?.n ?? 0 : 0) + Math.abs(n - was) + far };
   }
-  return { ...next, moved: { at: around.at, me, to, was, n, only: correct, placed, also, picked: [] } };
+  return { ...next, moved: { at: around.at, me, to, was, n, only: right, placed, also, picked: [] } };
 }
 
 /** Whether someone is acting now: whoever is up, those who act with them, and those linked to any of them. */

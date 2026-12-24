@@ -21,13 +21,18 @@ test("a trap written by hand strikes, is dodged and is looked for, and a weapon 
   ]);
   const dialog = gm.locator(".sots-roll-dialog");
   const theirs = player.locator(".sots-roll-dialog");
-  const trap = () => gm.evaluate((u) => { const a = /** @type {any} */ (globalThis).fromUuidSync(u).actor; return { none: a.getFlag("sots-extras", "foe")?.none, stealth: a.system.stats.stealth, notes: a.system.notes, attacks: a.items.map((/** @type {any} */ i) => i.system.ability).sort() }; }, ids.tokens.trap);
+  const trap = () => gm.evaluate((u) => {
+    const a = /** @type {any} */ (globalThis).fromUuidSync(u).actor;
+    return { none: a.getFlag("sots-extras", "foe")?.none, stealth: a.system.stats.stealth, notes: a.system.notes, attacks: a.items.map((/** @type {any} */ i) => i.system.ability).sort() };
+  }, ids.tokens.trap);
   try {
     await gm.evaluate((rules) => /** @type {any} */ (game).settings.set("sots-extras", "rules", rules), RULES);
     await expect.poll(() => player.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "rules").talentRank)).toBe(5);
 
     await test.step("96.20 and 38.9: a trap is a foe with no tracks, its attacks, its Stealth and what stops it", async () => {
-      await gm.evaluate((u) => void /** @type {any} */ (globalThis).fromUuidSync(u).actor.sheet.render({ force: true, position: { left: 20, top: 10, width: 900, height: 680 } }), ids.tokens.trap);
+      await gm.evaluate((u) => {
+        void /** @type {any} */ (globalThis).fromUuidSync(u).actor.sheet.render({ force: true, position: { left: 20, top: 10, width: 900, height: 680 } });
+      }, ids.tokens.trap);
       const sheet = gm.locator(".sots-foe");
       for (const track of ["health", "morale"]) {
         await sheet.locator(`input[name='flags.sots-extras.foe.none.${track}']`).check();
@@ -66,7 +71,9 @@ test("a trap written by hand strikes, is dodged and is looked for, and a weapon 
     });
 
     await test.step("52.12: the GM looks for it with the ability that hid it", async () => {
-      await gm.evaluate(() => { for (const x of [.../** @type {any} */ (game).user.targets]) x.setTarget(false, { releaseOthers: false }); });
+      await gm.evaluate(() => {
+        for (const x of [.../** @type {any} */ (game).user.targets]) x.setTarget(false, { releaseOthers: false });
+      });
       void gm.evaluate(async (id) => {
         const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
         void rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Burglary"), { board: true, difficulty: 4 });
@@ -101,7 +108,10 @@ test("the core book's two traps come in as foes that strike", { tag: ["@core.96.
     const g = /** @type {any} */ (game);
     const packed = await Promise.all(g.packs.filter((/** @type {any} */ p) => p.metadata.packageType === "world" && p.documentName === "Actor").map((/** @type {any} */ p) => p.getDocuments()));
     const all = [...g.actors, ...packed.flat()].filter((a) => a.type === "npc" && a.getFlag("sots-extras", "import")?.book === "core");
-    const none = all.filter((a) => { const n = a.getFlag("sots-extras", "foe")?.none; return n?.health && n?.morale; });
+    const none = all.filter((a) => {
+      const n = a.getFlag("sots-extras", "foe")?.none;
+      return n?.health && n?.morale;
+    });
     return [all.length, none.map((a) => ({ attacks: a.items.filter((/** @type {any} */ i) => i.system.kind === "attack").length, notes: Boolean(a.system.notes) }))];
   });
   test.skip(!foes, "the core book is not in this world");

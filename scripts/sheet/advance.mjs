@@ -29,7 +29,10 @@ const PRICES = { general: "advanceGeneral", track: "advanceTrack", investigative
  * between the first game and the second (SotS p. 99): while a hero has earned
  * the points of one adventure at most.
  */
-const moveCost = (/** @type {number} */ earned) => { const n = /** @type {unknown} */ (rulesValues().advanceMove); return typeof n !== "number" ? null : earned <= int(rulesValues().advancePoints) ? 0 : Math.max(0, int(n)); };
+const moveCost = (/** @type {number} */ earned) => {
+  const n = /** @type {unknown} */ (rulesValues().advanceMove);
+  return typeof n !== "number" ? null : earned <= int(rulesValues().advancePoints) ? 0 : Math.max(0, int(n));
+};
 
 /** Whether there is anything to raise a rank with: a price the rules hold, or ranks the party shares. */
 export const spendsOffered = () => temporaries().length > 0 || moveCost(0) !== null || Object.values(PRICES).some((k) => int(rulesValues()[k]) > 0);
@@ -57,7 +60,7 @@ export function advanceRow(sheet) {
  */
 function linesOf(actor, left) {
   const rules = rulesValues();
-  const items = [...actor.items].filter((i) => /Ability$/.test(i.type) && !temporaryOf(i)).sort((a, b) => a.name.localeCompare(b.name));
+  const items = [...actor.items].filter((i) => i.type.endsWith("Ability") && !temporaryOf(i)).sort((a, b) => a.name.localeCompare(b.name));
   const of = (/** @type {(i: any) => boolean} */ keep) => items.filter(keep).map((i) => ({ id: i.id, name: i.name, have: int(i.system.rating), color: i.system.linkToResource ? paletteColor(i.system.resourceId) : groupColor(groupOf(i)) }));
   const allies = read("allegiances", actor.getFlag(MODULE_ID, "sheet")?.allegiances).filter((a) => a.name);
   const side = (/** @type {"for"|"against"} */ way, /** @type {string} */ color) => allies.filter((a) => a.side === way && (way === "for" || a.rating > 0)).map((a) => ({ id: a.id, name: a.name, have: a.rating, color: paletteColor(color) }));
@@ -111,14 +114,23 @@ export async function spendAdvance(actor) {
   const { left, earned } = advancement(actor.getFlag(MODULE_ID, "sheet"));
   const lines = linesOf(actor, left);
   const [cost, abilities] = [moveCost(earned), movable(actor)];
-  if (!lines.length && cost === null) return void ui.notifications?.info(t("TooFew", { n: left }));
+  if (!lines.length && cost === null) {
+    void ui.notifications?.info(t("TooFew", { n: left }));
+    return;
+  }
   const got = await askRises({ name: actor.name, left, lines, move: cost === null ? null : { cost, abilities } });
   if (!got) return;
   const { changed, short } = movedRanks(abilities, got.moves);
-  if (short) return void ui.notifications?.info(t("MoveShort", { name: short }));
+  if (short) {
+    void ui.notifications?.info(t("MoveShort", { name: short }));
+    return;
+  }
   if (!got.rises.length && !changed.length) return;
   const total = got.rises.reduce((sum, r) => sum + r.cost, changed.length ? got.moveCost : 0);
-  if (total > advancement(actor.getFlag(MODULE_ID, "sheet")).left) return void ui.notifications?.info(t("TooDear", { n: left, cost: total }));
+  if (total > advancement(actor.getFlag(MODULE_ID, "sheet")).left) {
+    void ui.notifications?.info(t("TooDear", { n: left, cost: total }));
+    return;
+  }
   /** @type {import("../rules/undo.mjs").Change[]} */
   const changes = [];
   /** @type {string[]} */
@@ -129,25 +141,30 @@ export async function spendAdvance(actor) {
   const shared = [];
   /** @type {{kind: string, id: string, n: number}[]} */
   const sides = [];
-  for (const { key, n: asked, cost } of got.rises) {
+  for (const { key, n: asked, cost: price } of got.rises) {
     const line = lines.find((x) => x.key === key);
-    const [kind, id] = key.split(":");
+    const [kind, id] = key.split(":", 2);
     const entry = kind === TEMPORARY ? temporaries().find((e) => e.id === id) : null;
     // another hero may have taken some while the window was open
     const n = kind === TEMPORARY ? Math.min(asked, entry ? leftOf(entry) : 0) : asked;
     if (!line || !n) continue;
     const text = `${line.name} ${line.have} → ${line.have + n * line.step}`;
     if (kind === TEMPORARY) shared.push(text);
-    else paid.push({ text, cost });
+    else paid.push({ text, cost: price });
     const item = kind === TEMPORARY ? mine(actor, id) : actor.items.get(id);
     if (item) {
       changes.push(...(await rankBy(item, n)));
     } else if (entry) made.push(...(await takeTemporary(actor, entry, n)));
     else if (kind === "ally" || kind === "enemy") sides.push({ kind, id, n: n * line.step });
   }
-  if (changed.length) paid.push({ text: changed.map(({ id, by }) => { const item = actor.items.get(id); return `${item.name} ${int(item.system.rating)} → ${int(item.system.rating) + by}`; }).join(", "), cost: got.moveCost });
+  if (changed.length) {
+    paid.push({ text: changed.map(({ id, by }) => {
+      const item = actor.items.get(id);
+      return `${item.name} ${int(item.system.rating)} → ${int(item.system.rating) + by}`;
+    }).join(", "), cost: got.moveCost });
+  }
   for (const { id, by } of changed) changes.push(...(await rankBy(actor.items.get(id), by)));
-  if (paid.length)
+  if (paid.length) {
     await inTurn(actor, async () => {
       const sheet = actor.getFlag(MODULE_ID, "sheet") ?? {};
       let allies = sheet.allegiances;
@@ -160,6 +177,7 @@ export async function spendAdvance(actor) {
       const spent = paid.reduce((list, p) => add("advances", list, foundry.utils.randomID(), p), sheet.advances);
       changes.push(...(await change(actor, { ...(sides.length ? { [`${at}.allegiances`]: allies } : {}), [`${at}.advances`]: spent })));
     });
+  }
   const said = [
     ...(paid.length ? [t("Did", { name: actor.name, n: total, what: paid.map((p) => p.text).join(", ") })] : []),
     ...(shared.length ? [t("DidShare", { name: actor.name, what: shared.join(", ") })] : []),

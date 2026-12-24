@@ -186,7 +186,7 @@ function fightHead(/** @type {any} */ app, /** @type {HTMLElement} */ element) {
 /** Whether this seat's tracker must not show the fight it is on: it has not begun, and nobody in it is in sight. */
 function veil() {
   const combat = /** @type {any} */ (game.combat);
-  const waits = !game.user?.isGM && combat && !combat.started && !combat.combatants.some((/** @type {any} */ c) => c.visible);
+  const waits = !game.user?.isGM && combat && !combat.started && combat.combatants.every((/** @type {any} */ c) => !c.visible);
   document.body.classList.toggle("sots-extras-fight-waits", Boolean(waits));
 }
 

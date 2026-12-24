@@ -122,7 +122,10 @@ export async function weaveWard(c) {
   const combat = fight();
   const lore = loreOf(c?.actor);
   if (!combat || !lore) return;
-  if (!game.user?.isGM && !gmHere()) return void ui.notifications?.warn(game.i18n?.localize("SOTS-EXTRAS.Relay.NoGM") ?? "");
+  if (!game.user?.isGM && !gmHere()) {
+    void ui.notifications?.warn(game.i18n?.localize("SOTS-EXTRAS.Relay.NoGM") ?? "");
+    return;
+  }
   const offered = weaves().filter((w) => w.points <= int(lore.system.pool));
   if (!offered.length) return;
   const names = bandNames();
@@ -159,8 +162,14 @@ function reach(element) {
     const on = boxes.filter((b) => b.checked).sort((a, b) => Number(b === last) - Number(a === last));
     if (int(most)) for (const box of on.slice(int(most))) box.checked = false;
   };
-  points?.addEventListener("change", () => fit(null, true));
-  for (const box of boxes) box.addEventListener("change", () => fit(box, false));
+  points?.addEventListener("change", () => {
+    fit(null, true);
+  });
+  for (const box of boxes) {
+    box.addEventListener("change", () => {
+      fit(box, false);
+    });
+  }
   fit(null, true);
 }
 
@@ -171,7 +180,10 @@ function reach(element) {
 export async function change(data) {
   const combat = fight();
   if (!combat) return;
-  if (game.user?.isGM) return write(combat, data);
+  if (game.user?.isGM) {
+    await write(combat, data);
+    return;
+  }
   await relay("ward", { ...data, combat: combat.id });
 }
 
@@ -215,7 +227,7 @@ export function registerWards() {
   onFollowed("foresaw", ({ lore, by }, { passed }) => {
     const c = fight()?.combatants.get(String(lore));
     const seer = fight()?.combatants.get(String(by));
-    if (!passed || !c) return;
+    if (!passed || !c) return undefined;
     return tell(seer?.actor, `<p>${esc(t("Was", { seer: seer?.name ?? "", name: c.name }))}</p>`, { flags: { foresaw: { lore: c.id } } });
   });
   onCard((message, html) => {
@@ -231,7 +243,7 @@ export function registerWards() {
   onRelay("ward", (/** @type {any} */ data, /** @type {string} */ userId) => {
     // a player weaves with their own hero; the uses left are the GM's to set
     const combat = askedFor(data, String(data?.by), userId);
-    if (!combat || data?.kind !== "weave") return;
+    if (!combat || data?.kind !== "weave") return undefined;
     return write(combat, data);
   });
 }

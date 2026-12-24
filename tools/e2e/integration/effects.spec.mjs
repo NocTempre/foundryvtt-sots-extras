@@ -20,7 +20,11 @@ const people = (gm) => gm.evaluate(async ([hero, foe]) => {
   const F = /** @type {any} */ (foundry);
   const pc = await F.documents.Actor.create({ name: hero, type: "pc", ownership: { default: 3 } });
   const npc = await F.documents.Actor.create({ name: foe, type: "npc" });
-  for (let i = 0; i < 100 && pc.items.size < 35; i++) await new Promise((r) => setTimeout(r, 100));
+  for (let i = 0; i < 100 && pc.items.size < 35; i++) {
+    await new Promise((r) => {
+      setTimeout(r, 100);
+    });
+  }
   const health = pc.items.find((/** @type {any} */ i) => i.system.linkToResource && i.system.resourceId === "health");
   await health.update({ "system.rating": 10, "system.pool": 4 });
   await pc.items.getName("Bind Wounds").update({ "system.rating": 4, "system.pool": 4 });
@@ -30,22 +34,34 @@ const people = (gm) => gm.evaluate(async ([hero, foe]) => {
 const clean = (/** @type {Page} */ gm) => gm.evaluate(async (names) => {
   const g = /** @type {any} */ (game);
   for (const app of [.../** @type {any} */ (foundry).applications.instances.values()]) if (app.options?.classes?.includes("sots-extras")) await app.close();
-  await new Promise((r) => setTimeout(r, 600));
+  await new Promise((r) => {
+    setTimeout(r, 600);
+  });
   for (const m of g.messages.filter((/** @type {any} */ x) => names.includes(x.speaker?.alias))) await m.delete();
   for (const a of g.actors.filter((/** @type {any} */ x) => names.includes(x.name))) await a.delete();
 }, [HERO, FOE]);
 
 /** The chat open, where a line's buttons can be clicked. */
-const chat = (/** @type {Page} */ page) => page.evaluate(() => { const ui = /** @type {any} */ (globalThis).ui; ui.sidebar.expand?.(); ui.sidebar.changeTab("chat", "primary"); });
+const chat = (/** @type {Page} */ page) => page.evaluate(() => {
+  const ui = /** @type {any} */ (globalThis).ui;
+  ui.sidebar.expand?.();
+  ui.sidebar.changeTab("chat", "primary");
+});
 
-const pool = (/** @type {Page} */ page, /** @type {string} */ actor, /** @type {string} */ item) => page.evaluate(([a, i]) => { const all = /** @type {any} */ (game).actors.get(a).items; return (all.get(i) ?? all.getName(i)).system.pool; }, /** @type {const} */ ([actor, item]));
+const pool = (/** @type {Page} */ page, /** @type {string} */ actor, /** @type {string} */ item) => page.evaluate(([a, i]) => {
+  const all = /** @type {any} */ (game).actors.get(a).items;
+  return (all.get(i) ?? all.getName(i)).system.pool;
+}, /** @type {const} */ ([actor, item]));
 
 test("a heal is typed over, says its working, and is undone", async ({ gm, player }) => {
   fs.mkdirSync(SHOTS, { recursive: true });
   const ids = await people(gm);
   try {
     await call(gm, "rules/rules.mjs", "setRules", { healOther: 3, healSelf: 2 });
-    void player.evaluate(async (id) => { const { healWith } = await import(new URL("/modules/sots-extras/scripts/rules/healing.mjs", location.href).href); void healWith(/** @type {any} */ (game).actors.get(id).items.getName("Bind Wounds")); }, ids.hero);
+    void player.evaluate(async (id) => {
+      const { healWith } = await import(new URL("/modules/sots-extras/scripts/rules/healing.mjs", location.href).href);
+      void healWith(/** @type {any} */ (game).actors.get(id).items.getName("Bind Wounds"));
+    }, ids.hero);
     const dialog = player.locator(".sots-roll-dialog");
     await dialog.locator("[name=points]").fill("2");
     await expect(dialog.locator("[name=amount]")).toHaveValue("4");
@@ -59,7 +75,7 @@ test("a heal is typed over, says its working, and is undone", async ({ gm, playe
     await expect(line).toContainText("Changed to 5");
     await line.screenshot({ path: `${SHOTS}/heal-line.png` });
     // hurt since: the undo gives back only what the heal gave
-    await gm.evaluate(([a, i]) => /** @type {any} */ (game).actors.get(a).items.get(i).update({ "system.pool": 7 }).then(() => {}), /** @type {const} */ ([ids.hero, ids.health]));
+    await gm.evaluate(([a, i]) => /** @type {any} */ (game).actors.get(a).items.get(i).update({ "system.pool": 7 }).then(() => undefined), /** @type {const} */ ([ids.hero, ids.health]));
     await undoLine(gm, line);
     await expect.poll(() => pool(gm, ids.hero, ids.health)).toBe(2);
     await expect.poll(() => pool(gm, ids.hero, "Bind Wounds")).toBe(4);
@@ -93,7 +109,11 @@ test("the foe sheet lists what is in effect, to change or end", async ({ gm }) =
   fs.mkdirSync(SHOTS, { recursive: true });
   const ids = await people(gm);
   try {
-    await gm.evaluate(async (id) => { const a = /** @type {any} */ (game).actors.get(id); await a.setFlag("sots-extras", "foe", { reward: 2 }); await a.sheet.render({ force: true }); }, ids.foe);
+    await gm.evaluate(async (id) => {
+      const a = /** @type {any} */ (game).actors.get(id);
+      await a.setFlag("sots-extras", "foe", { reward: 2 });
+      await a.sheet.render({ force: true });
+    }, ids.foe);
     const row = gm.locator(".sots-foe .sots-in-effect");
     await expect(row.locator("[data-effect]")).toHaveValue("2");
     await gm.locator(".sots-foe").first().screenshot({ path: `${SHOTS}/foe-in-effect.png` });
@@ -113,8 +133,13 @@ test("the foe sheet lists what is in effect, to change or end", async ({ gm }) =
 
 test("the rules form shows the book's word, refuses a part of a number, and a player only reads it", async ({ gm, player }) => {
   fs.mkdirSync(SHOTS, { recursive: true });
-  const open = (/** @type {Page} */ page) => page.evaluate(async () => { const { RulesApp } = await import(new URL("/modules/sots-extras/scripts/rules/rules.mjs", location.href).href); await new RulesApp().render({ force: true }); });
-  const shut = (/** @type {Page} */ page) => page.evaluate(async () => { await /** @type {any} */ (foundry).applications.instances.get("sots-extras-rules")?.close(); });
+  const open = (/** @type {Page} */ page) => page.evaluate(async () => {
+    const { RulesApp } = await import(new URL("/modules/sots-extras/scripts/rules/rules.mjs", location.href).href);
+    await new RulesApp().render({ force: true });
+  });
+  const shut = (/** @type {Page} */ page) => page.evaluate(async () => {
+    await /** @type {any} */ (foundry).applications.instances.get("sots-extras-rules")?.close();
+  });
   const kept = () => call(gm, "rules/rules.mjs", "rulesValues");
   try {
     await call(gm, "rules/rules.mjs", "setBookRules", "lf", { values: { critMargin: 9 }, tables: {}, pages: {} });

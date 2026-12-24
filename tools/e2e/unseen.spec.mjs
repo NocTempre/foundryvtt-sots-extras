@@ -21,7 +21,10 @@ test("a player attacks a foe without being told its Threshold or Armor", { tag: 
   const last = (/** @type {import("@playwright/test").Page} */ page) => page.locator("#sidebar .chat-message").last();
   const seen = (/** @type {string} */ to) => gm.evaluate((v) => /** @type {any} */ (game).settings.set("sots-extras", "foeSeen", v), to);
   const open = async () => {
-    void player.evaluate(async (id) => { const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href); void rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Warfare"), { board: true }); }, ids.actors.hero);
+    void player.evaluate(async (id) => {
+      const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+      void rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Warfare"), { board: true });
+    }, ids.actors.hero);
     await expect(board).toHaveCount(1);
   };
   try {
@@ -31,25 +34,29 @@ test("a player attacks a foe without being told its Threshold or Armor", { tag: 
 
     // the board says it in words, and holds the number nowhere in the page
     await open();
-    await expect(board.locator(".sots-roll-met")).toHaveText(/^Health Threshold: (easier than normal|normal|harder than normal|much harder than normal)$/);
+    await expect(board.locator(".sots-roll-met")).toHaveText(/^Health Threshold: (easier than normal|normal|harder than normal|much harder than normal)$/u);
     await expect(board.locator("[name=final]")).toHaveCount(0);
     await expect(board.locator("[name=difficulty]")).toHaveValue("");
-    expect(await board.locator(".sots-roll-mets").getAttribute("data-mets")).not.toMatch(/"met":\d/);
-    await board.locator("[name=spend]").evaluate((el) => { const input = /** @type {HTMLInputElement} */ (el); input.value = "8"; input.dispatchEvent(new Event("input", { bubbles: true })); });
+    expect(await board.locator(".sots-roll-mets").getAttribute("data-mets")).not.toMatch(/"met":\d/u);
+    await board.locator("[name=spend]").evaluate((el) => {
+      const input = /** @type {HTMLInputElement} */ (el);
+      input.value = "8";
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
     await board.screenshot({ path: `${SHOTS}/board.png` });
     await board.locator("button[data-action=ok]").click();
     await expect(board).toHaveCount(0);
 
     // eight points meet a Threshold of 5: it hit, and only the GM reads the numbers
     await expect(last(gm).locator(".sots-card-target")).toContainText("hits (Health Threshold 5)");
-    await expect(last(gm).locator("[data-sots-apply]")).toHaveText(/^Apply \d+ to Health$/);
+    await expect(last(gm).locator("[data-sots-apply]")).toHaveText(/^Apply \d+ to Health$/u);
     await expect(last(gm).locator(".sots-card-target")).toContainText("Armor 2");
     const card = last(player);
     await expect(card.locator(".sots-card-target")).toContainText("hits");
     await expect(card.locator("[data-sots-apply]")).toHaveText("Apply the damage to Health");
     await card.locator(".sots-card-how summary").click();
-    await expect(card.locator(".sots-card-how summary")).toHaveText(/^Health Threshold: /);
-    for (const told of [/Threshold 5/, /Threshold of/, /Armor \d/, /Difficulty:? *5/, /vs\.? *5/i]) await expect(card).not.toContainText(told);
+    await expect(card.locator(".sots-card-how summary")).toHaveText(/^Health Threshold: /u);
+    for (const told of [/Threshold 5/u, /Threshold of/u, /Armor \d/u, /Difficulty:? *5/u, /vs\.? *5/iu]) await expect(card).not.toContainText(told);
     await card.screenshot({ path: `${SHOTS}/card-player.png` });
     await last(gm).screenshot({ path: `${SHOTS}/card-gm.png` });
 
@@ -66,7 +73,9 @@ test("a player attacks a foe without being told its Threshold or Armor", { tag: 
     await player.keyboard.press("Escape");
     await expect(board).toHaveCount(0);
   } finally {
-    await player.evaluate(async () => { for (const app of [.../** @type {any} */ (foundry).applications.instances.values()]) if (app instanceof /** @type {any} */ (foundry).applications.api.DialogV2) await app.close(); });
+    await player.evaluate(async () => {
+      for (const app of [.../** @type {any} */ (foundry).applications.instances.values()]) if (app instanceof /** @type {any} */ (foundry).applications.api.DialogV2) await app.close();
+    });
     await strikeFight(gm, player, ids);
   }
 });

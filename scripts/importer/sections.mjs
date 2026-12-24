@@ -102,7 +102,7 @@ export function valuesOf(row, read) {
     return typeof value === "string" ? joined([value]) : value;
   };
   // a list's item keeps its name and text beside its category's fields
-  for (const [field, value] of Object.entries(row.fields ?? {}).filter(([field]) => Number.isFinite(row.x) || !["name", "text"].includes(field))) {
+  for (const [field, value] of Object.entries(row.fields ?? {}).filter(([part]) => Number.isFinite(row.x) || !["name", "text"].includes(part))) {
     const found = Array.isArray(value) ? value.map((op) => got(field, op)) : got(field, value);
     if (Array.isArray(found) ? !found.includes(null) : found !== null) fields[field] = Array.isArray(found) ? found.join(", ") : found;
   }

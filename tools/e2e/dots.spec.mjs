@@ -22,7 +22,7 @@ const styleOf = (page, selector, prop) =>
   }, /** @type {const} */ ([selector, prop]));
 
 /** @param {string} hex */
-const rgb = (hex) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(", ")})`;
+const rgb = (hex) => `rgb(${[1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16)).join(", ")})`;
 
 test("the hero sheet's dots are coloured by what they count", async ({ gm }) => {
   const id = await gm.evaluate(async (name) => {

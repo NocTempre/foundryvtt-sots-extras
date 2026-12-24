@@ -9,13 +9,13 @@ const clue = (c) => ({ id: "x", abilities: [], allegiances: [], general: false, 
 const HEROES = [{ id: "a", name: "Ada", ratings: { charm: 2, lore: 1 }, allies: [] }];
 const mapOf = (/** @type {any[]} */ list) => new Map(list.map((c) => [c.id, c]));
 
-test("a clue's halves: anyone's with no lead is all lead, a printed clue is all answer, and a written lead splits it", () => {
+void test("a clue's halves: anyone's with no lead is all lead, a printed clue is all answer, and a written lead splits it", () => {
   assert.deepEqual(halves(clue({ general: true, text: "a" })), { lead: "a", learn: "" });
   assert.deepEqual(halves(clue({ abilities: ["charm"], text: "a" })), { lead: "", learn: "a" });
   assert.deepEqual(halves(clue({ general: true, lead: "b", text: "a" })), { lead: "b", learn: "a" });
 });
 
-test("a lead found is never a clue found, whichever way the state is set", () => {
+void test("a lead found is never a clue found, whichever way the state is set", () => {
   const c = clue({ id: "1", text: "a" });
   assert.deepEqual(["none", "lead", "clue"].map((s) => recordFor(c, /** @type {any} */ (s))), [{ found: false, led: false }, { found: false, led: true }, { found: true, led: false }]);
   assert.deepEqual(recordFor(clue({ general: true, text: "a" }), "lead"), { found: true, led: false });
@@ -24,12 +24,12 @@ test("a lead found is never a clue found, whichever way the state is set", () =>
   assert.equal(isOpen(clue({ id: "2", after: "1" }), {}), false);
 });
 
-test("any one of the clues that open a clue is enough", () => {
+void test("any one of the clues that open a clue is enough", () => {
   const c = clue({ id: "3", after: "1", also: ["2"] });
   assert.deepEqual([isOpen(c, {}), isOpen(c, { 2: {} }), isOpen(c, { 1: {} })], [false, true, true]);
 });
 
-test("a clue is stuck only when nothing that opens it can ever be found", () => {
+void test("a clue is stuck only when nothing that opens it can ever be found", () => {
   const all = mapOf([clue({ id: "1" }), clue({ id: "2", after: "3" }), clue({ id: "3", after: "2" }), clue({ id: "4", after: "gone", also: ["1"] })]);
   assert.equal(stuck(clue({ id: "5", after: "2", also: ["1"] }), all), undefined);
   assert.equal(stuck(clue({ id: "2", after: "3", also: ["4"] }), all), undefined);
@@ -37,37 +37,37 @@ test("a clue is stuck only when nothing that opens it can ever be found", () => 
   assert.equal(stuck(clue({ id: "5", after: "gone", also: ["lost"] }), all), "gone");
 });
 
-test("the clue that opened first stays first when the GM picks more", () => {
+void test("the clue that opened first stays first when the GM picks more", () => {
   assert.deepEqual(openersFrom(["2", "1"], { after: "1" }), { after: "1", also: ["2"], must: [] });
   assert.deepEqual(openersFrom(["2", "3"], { after: "1" }), { after: "2", also: ["3"], must: [] });
   assert.deepEqual(openersFrom([], { after: "1" }), { after: "", also: [], must: [] });
 });
 
-test("a clue with a lead of its own is not given whole, and needs no answer to be complete", () => {
+void test("a clue with a lead of its own is not given whole, and needs no answer to be complete", () => {
   assert.deepEqual(freeLeads([clue({ id: "1", general: true, lead: "a", text: "b" })], {}, []), []);
   assert.deepEqual(gapsOf(clue({ lead: "a", abilities: ["charm"] }), { all: new Map(), names: { charm: "Charm" }, placed: true, heroes: HEROES }), []);
 });
 
-test("clues that teach one fact are settled together", () => {
+void test("clues that teach one fact are settled together", () => {
   const all = [clue({ id: "1", fact: "who" }), clue({ id: "2", fact: "who" }), clue({ id: "3" })];
   assert.deepEqual(withFacts(all, { 1: { by: "a" } }), { 1: { by: "a" }, 2: {} });
   assert.deepEqual(withFacts(all, { 3: {} }), { 3: {} });
 });
 
-test("a clue may ask for a higher rating", () => {
+void test("a clue may ask for a higher rating", () => {
   assert.equal(reachable(clue({ abilities: ["lore"], rank: 2 }), HEROES), false);
   assert.equal(reachable(clue({ abilities: ["charm"], rank: 2 }), HEROES), true);
   assert.deepEqual(finders(clue({ abilities: ["lore"], rank: 2 }), HEROES, {}), []);
   assert.deepEqual(tries([{ title: "", clues: [clue({ id: "1", abilities: ["lore"], rank: 2 })] }], {}, HEROES, {}).tries, []);
 });
 
-test("one core clue is enough to move on", () => {
+void test("one core clue is enough to move on", () => {
   const sections = [{ title: "", clues: [clue({ id: "1", core: true }), clue({ id: "2", core: true })] }];
   assert.equal(coreOwed(sections, {}, HEROES, [], {})?.missing.length, 2);
   assert.equal(coreOwed(sections, { 2: {} }, HEROES, [], {}), null);
 });
 
-test("each way out says whether the heroes can get there, and where it stops", () => {
+void test("each way out says whether the heroes can get there, and where it stops", () => {
   const list = [
     clue({ id: "1", abilities: ["charm"], core: true }),
     clue({ id: "2", abilities: ["nobility"], after: "1", scenes: [3] }),
@@ -87,12 +87,12 @@ test("each way out says whether the heroes can get there, and where it stops", (
   assert.deepEqual(at({ 2: {} })[1], [3, "open", ["2"], undefined, false]);
 });
 
-test("a written lead is given once, when its clue is open and has no condition", () => {
+void test("a written lead is given once, when its clue is open and has no condition", () => {
   const list = [clue({ id: "1", lead: "a" }), clue({ id: "2", lead: "a", note: "only if asked" }), clue({ id: "3" }), clue({ id: "4", lead: "a" }), clue({ id: "5", lead: "a" })];
   assert.deepEqual(writtenLeads(list, {}, { 4: true }, ["5"]).map((c) => c.id), ["1"]);
 });
 
-test("players read their leads and what they learned, and nothing of an answer they lack", () => {
+void test("players read their leads and what they learned, and nothing of an answer they lack", () => {
   const sections = [{ title: "The body", clues: [
     clue({ id: "1", abilities: ["charm"], core: true, text: "SECRET", gm: "SECRET", note: "SECRET" }),
     clue({ id: "2", abilities: ["lore"], text: "SECRET" }),

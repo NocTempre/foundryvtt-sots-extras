@@ -30,9 +30,17 @@ test("a strong attack is a critical or strikes more foes, helps an ally, and a m
     const card = player.locator("#sidebar .chat-message").last();
     const flag = () => player.evaluate(() => /** @type {any} */ (game).messages.contents.at(-1).getFlag("sots-extras", "card"));
     const attack = async (/** @type {string} */ who, /** @type {Record<string, string>} */ fill = {}) => {
-      await player.evaluate(async (id) => { const i = /** @type {any} */ (game).actors.get(id).items.getName("Warfare"); await i.update({ "system.pool": 12 }); }, ids.actors[who]);
+      await player.evaluate(async (id) => {
+        const i = /** @type {any} */ (game).actors.get(id).items.getName("Warfare");
+        await i.update({ "system.pool": 12 });
+      }, ids.actors[who]);
       if (who === "hero") await bar.locator(".is-card [data-action=act]", { hasText: "Warfare" }).click({ button: "right" });
-      else void player.evaluate(async (id) => { const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href); void rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Warfare"), { board: true }); }, ids.actors[who]);
+      else {
+        void player.evaluate(async (id) => {
+          const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+          void rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Warfare"), { board: true });
+        }, ids.actors[who]);
+      }
       await dialog.locator("[name=spend]").fill("12");
       for (const [k, v] of Object.entries(fill)) await (k === "help" ? (await bring(dialog, k)).selectOption({ label: v }) : (await bring(dialog, k)).fill(v));
       if (fill.help) await player.screenshot({ path: "aia-tmp/shots/strong/dialog.png" });
@@ -44,7 +52,7 @@ test("a strong attack is a critical or strikes more foes, helps an ally, and a m
     await aimAt(player, ids.tokens.brute);
     await attack("hero");
     await expect(card.locator(".is-crit")).toBeVisible();
-    await expect.poll(async () => (await flag()).damage?.formula).toMatch(/^1d6min6 \+ [234]d6$/);
+    await expect.poll(async () => (await flag()).damage?.formula).toMatch(/^1d6min6 \+ [234]d6$/u);
     const first = await flag();
     const also = card.locator("[data-sots-also]");
     await expect(also).toHaveText(["Also strike thug", "thug for 4, no roll"]);
@@ -61,9 +69,15 @@ test("a strong attack is a critical or strikes more foes, helps an ally, and a m
     await card.screenshot({ path: "aia-tmp/shots/strong/also.png" });
     // taken back, the critical is there again; struck again, the second foe's die stays as it fell
     await gm.locator('#sidebar [data-sots-unpower="strike-1"]').last().click();
-    await expect.poll(async () => { const { damage, targets, own } = await flag(); return [damage, targets.length, Object.keys(own ?? {}).length]; }).toEqual([first.damage, 1, 0]);
+    await expect.poll(async () => {
+      const { damage, targets, own } = await flag();
+      return [damage, targets.length, Object.keys(own ?? {}).length];
+    }).toEqual([first.damage, 1, 0]);
     await also.first().click();
-    await expect.poll(async () => { const { damage, own } = await flag(); return [damage, own?.[1]]; }).toEqual([then.damage, then.own[1]]);
+    await expect.poll(async () => {
+      const { damage, own } = await flag();
+      return [damage, own?.[1]];
+    }).toEqual([then.damage, then.own[1]]);
     const left = (/** @type {string} */ key) => gm.evaluate((uuid) => /** @type {any} */ (foundry).utils.fromUuidSync(uuid).actor.system.resources.health.value, ids.tokens[key]);
     await card.locator("[data-sots-apply=health]").last().click();
     await expect.poll(() => left("thug")).toBe(30 - then.own[1].total);
@@ -116,7 +130,7 @@ test("a strong attack is a critical or strikes more foes, helps an ally, and a m
     // the point spent posts a card of its own after this one
     const shove = player.locator(`#sidebar .chat-message[data-message-id="${await card.getAttribute("data-message-id")}"]`);
     const take = shove.locator("[data-sots-maneuver=take]");
-    const n = Number((await take.textContent())?.match(/\d+/)?.[0]);
+    const n = Number((await take.textContent())?.match(/\d+/u)?.[0]);
     // Armor left out, as for an effect it does not help against, and counted again
     const less = shove.locator("[data-sots-soaked]");
     await less.uncheck();
@@ -145,14 +159,16 @@ test("a strong attack is a critical or strikes more foes, helps an ally, and a m
     const taunt = player.locator("#sidebar .chat-message", { hasText: "looks away" }).last();
     const bear = taunt.locator("[data-sots-maneuver=take]");
     await expect(taunt).toContainText("Grit");
-    const m = Number((await bear.textContent())?.match(/\d+/)?.[0]);
+    const m = Number((await bear.textContent())?.match(/\d+/u)?.[0]);
     await taunt.locator("[data-sots-soaked]").uncheck();
     await expect(bear).toHaveText(`Take ${m + 3} Morale instead`);
     await taunt.locator("[data-sots-soaked]").check();
     await expect(bear).toHaveText(`Take ${m} Morale instead`);
     await taunt.screenshot({ path: "aia-tmp/shots/strong/grit.png" });
   } finally {
-    await gm.evaluate(() => { for (const x of [.../** @type {any} */ (game).user.targets]) x.setTarget(false, { releaseOthers: false }); });
+    await gm.evaluate(() => {
+      for (const x of [.../** @type {any} */ (game).user.targets]) x.setTarget(false, { releaseOthers: false });
+    });
     await strikeFight(gm, player, ids);
   }
 });

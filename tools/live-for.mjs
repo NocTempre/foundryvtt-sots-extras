@@ -62,13 +62,14 @@ function testsFor(file) {
   const tagged = specs.filter((s) => pages.some((p) => text[s]?.includes(p)));
   const near = [...new Set([...namedBy(file, changed), ...tagged])];
   if (near.length) return { tests: near, how: "names what changed" };
-  let [level, seen] = [[file], new Set([file])];
+  let level = [file];
+  const seen = new Set(level);
   for (let far = 0; level.length; far++) {
     const found = [...new Set(level.flatMap((f) => (f.endsWith(".spec.mjs") ? [f] : namedBy(f, text[f] ?? ""))))];
     if (found.length) return { tests: found, how: far ? `through ${level.length > 3 ? `${level.length} files that use it` : level.join(", ")}` : "names the file" };
     // every script is used by the module's entry in the end, which says nothing
     level = [...new Set(level.flatMap(usersOf))].filter((f) => f !== "scripts/module.mjs" && !seen.has(f));
-    seen = new Set([...seen, ...level]);
+    for (const f of level) seen.add(f);
   }
   return { tests: [], how: "no test names it" };
 }
@@ -77,7 +78,7 @@ const changed = [...new Set([...lines(git("diff", "--name-only", since)), ...lin
 const answers = changed.map((file) => ({ file, ...testsFor(file) }));
 const placed = answers.filter((a) => a.tests.length && a.tests.length <= WIDE);
 const unplaced = answers.filter((a) => !placed.includes(a));
-const run = [...new Set(placed.flatMap((a) => a.tests))].sort();
+const run = [...new Set(placed.flatMap((a) => a.tests))].sort((x, y) => (x < y ? -1 : Number(x > y)));
 
 for (const { file, tests, how } of placed) console.log(`${file}: ${tests.length} (${how})`);
 if (unplaced.length) console.log(`\nCan't tell for these, so pick by hand:\n${unplaced.map((a) => `  ${a.file}: ${a.tests.length ? `${a.tests.length} tests use it` : a.how}`).join("\n")}`);

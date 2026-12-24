@@ -15,7 +15,7 @@ const shoot = (/** @type {import("@playwright/test").Locator} */ what, /** @type
 test("any ability is spent from the fight card, a General one as the attack too", { tag: ["@core.38.14", "@core.39.6", "@core.79.6"] }, async ({ gm, player }) => {
   fs.mkdirSync(SHOTS, { recursive: true });
   const ids = await stageFight(gm, player, "sots-extras spend check", [
-    { key: "hero", name: "Hero", type: "pc", own: true, abilities: { Warfare: 8, Athletics: 9, Preparedness: 5, Burglary: 8, Charm: 2, "Spot Frailty": 1 } },
+    { key: "hero", name: "Hero", type: "pc", own: true, abilities: { "Warfare": 8, "Athletics": 9, "Preparedness": 5, "Burglary": 8, "Charm": 2, "Spot Frailty": 1 } },
     { key: "brute", name: "brute", type: "npc", system: { stats: { hitThreshold: 3, moraleThreshold: 4, armor: 0, grit: 0 }, resources: { health: { min: -12, value: 30, max: 30 }, morale: { min: -12, value: 30, max: 30 } } } },
   ]);
   try {

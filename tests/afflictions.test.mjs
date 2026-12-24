@@ -4,7 +4,7 @@ import { affliction, ails, isGear, resistOf, resisted } from "../scripts/sheet/a
 
 const item = (/** @type {string} */ categoryId, fields = {}, flags = {}) => ({ id: "x", uuid: "u", name: "Thing", type: "equipment", system: { categoryId, fields }, flags: { "sots-extras": flags } });
 
-test("a disease and a curse ail the hero who holds them; a poison once it is taken", () => {
+void test("a disease and a curse ail the hero who holds them; a poison once it is taken", () => {
   assert.deepEqual(["disease", "curse", "poison", "general", "sphere"].map((c) => ails(item(c))), [true, true, false, false, false]);
   assert.ok(ails(item("poison", {}, { taken: true })));
   assert.deepEqual(["disease", "poison", "general", "mine", "sphere"].map((c) => isGear(item(c))), [false, true, true, true, false]);
@@ -13,34 +13,34 @@ test("a disease and a curse ail the hero who holds them; a poison once it is tak
   assert.ok(isGear(weapon) && !isGear({ ...weapon, flags: { "sots-extras": { imported: true } } }) && !isGear({ ...weapon, system: { kind: "talent" } }));
 });
 
-test("the test to resist is read from a number and a track, or from a line of text", () => {
+void test("the test to resist is read from a number and a track, or from a line of text", () => {
   assert.deepEqual(resistOf(7, "Health"), { track: "health", difficulty: 7 });
   assert.deepEqual(resistOf("Difficulty 5 Morale (Difficulty 2 if warned)"), { track: "morale", difficulty: 5 });
   assert.equal(resistOf("the GM says"), null);
   assert.equal(resistOf(0, "Health"), null);
 });
 
-test("a disease's stage stays within the stages it has", () => {
+void test("a disease's stage stays within the stages it has", () => {
   const sick = affliction(item("disease", { difficulty: 5, resist: "Morale", stage1: "Sneezing.", stage2: "Barking." }, { stage: 9 }));
   assert.deepEqual([sick.stages, sick.stage, sick.stageText, sick.resist?.difficulty], [2, 2, "Barking.", 5]);
   assert.deepEqual(affliction(item("disease")).stages, 0);
   assert.deepEqual(affliction(item("curse", { power: 3, effect: "Hops." })).lines, [{ field: "effect", text: "Hops." }]);
 });
 
-test("what a stage takes as a scene starts comes off Health, or Morale where the item says so", () => {
+void test("what a stage takes as a scene starts comes off Health, or Morale where the item says so", () => {
   const takes = (/** @type {string|undefined} */ diceOn) => affliction(item("disease", { stage1: "Hums.", dice: "2", diceOn }, { stage: 1 }));
   assert.deepEqual([undefined, "", "Health", "Morale"].map((on) => takes(on).diceOn), ["health", "health", "health", "morale"]);
   assert.equal(takes("Morale").dice, 2);
 });
 
-test("the test to resist moves a disease a stage, within the stages it has", () => {
+void test("the test to resist moves a disease a stage, within the stages it has", () => {
   const sick = (/** @type {number} */ stage) => affliction(item("disease", { stage1: "Sneezing.", stage2: "Barking." }, { stage }));
   assert.deepEqual([resisted(sick(1), true), resisted(sick(1), false)], [{ stage: 0 }, { stage: 2 }]);
   assert.deepEqual([resisted(sick(0), true), resisted(sick(2), false)], [null, null]);
   assert.equal(resisted(affliction(item("disease")), false), null);
 });
 
-test("a poison settles into one effect, and shows only that", () => {
+void test("a poison settles into one effect, and shows only that", () => {
   const fields = { onset: "At once", test: "Difficulty 4 Morale", minor: "Hiccups.", severe: "Louder hiccups." };
   const taken = affliction(item("poison", fields));
   assert.deepEqual([resisted(taken, true), resisted(taken, false)], [{ effect: "minor" }, { effect: "severe" }]);

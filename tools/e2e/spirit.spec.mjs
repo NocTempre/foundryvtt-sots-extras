@@ -49,14 +49,22 @@ test("heroes cross into the spirit world and back, and each seat sees its own he
     }, /** @type {const} */ ([journal, scenes[0]]));
     for (const page of [gm, player]) await expect(root(page).locator(".sots-screen-tile.is-hero")).toHaveCount(3);
     await gm.evaluate(() => /** @type {any} */ (game).settings.set("sots-extras", "partyPools", [{ id: "p1", name: "Tokens", value: 5, max: 0 }]));
-    const shoot = async (/** @type {string} */ name) => { for (const [who, page] of Object.entries({ gm, player })) { await page.mouse.move(700, 300); await page.evaluate(() => /** @type {any} */ (game).tooltip.deactivate()); await page.screenshot({ path: `${SHOTS}/${name}-${who}.png`, animations: "disabled" }); } };
+    const shoot = async (/** @type {string} */ name) => {
+      for (const [who, page] of Object.entries({ gm, player })) {
+        await page.mouse.move(700, 300);
+        await page.evaluate(() => /** @type {any} */ (game).tooltip.deactivate());
+        await page.screenshot({ path: `${SHOTS}/${name}-${who}.png`, animations: "disabled" });
+      }
+    };
     const all = (/** @type {string} */ label) => gm.locator(`#scene-controls-tools button[aria-label="${label}"]`);
     await gm.locator('#scene-controls-layers button[aria-label="Stage Manager"]').click();
     await expect(all("Take everyone into the spirit world")).toHaveAttribute("aria-pressed", "false");
     expect([await look(gm), await look(player)]).toEqual([[false, false], [false, false]]);
     for (const page of [gm, player]) await expect.poll(() => root(page).evaluate((el) => el.style.getPropertyValue("--sots-extras-backdrop"))).toContain(PAINTING);
     // Foundry asks a player with no hero to pick one, over the stage
-    await player.evaluate(async () => { for (const app of [.../** @type {any} */ (foundry).applications.instances.values()]) if (app.hasFrame) await app.close({ animate: false }); });
+    await player.evaluate(async () => {
+      for (const app of [.../** @type {any} */ (foundry).applications.instances.values()]) if (app.hasFrame) await app.close({ animate: false });
+    });
     // the ghost is drawn, on the card's top row between the others
     const drawn = await tile(gm, "Example one").locator(".sots-screen-spirit .sots-extras-icon").boundingBox();
     expect(drawn?.width).toBeGreaterThan(8);
@@ -67,10 +75,10 @@ test("heroes cross into the spirit world and back, and each seat sees its own he
 
     // one hero, by their portrait: only that hero's player sees grey, and to the GM nothing but the tile changes
     await tile(gm, "Example one").getByRole("button", { name: "Take Example one into the spirit world" }).click();
-    await expect(tile(player, "Example one")).toHaveClass(/is-over/);
+    await expect(tile(player, "Example one")).toHaveClass(/is-over/u);
     await expect.poll(() => look(player)).toEqual([true, true]);
     expect(await look(gm)).toEqual([false, false]);
-    await expect(tile(player, "Example two")).not.toHaveClass(/is-over/);
+    await expect(tile(player, "Example two")).not.toHaveClass(/is-over/u);
     // the name band says it, so no effect stands beside it as well; a player has no button for it
     await expect(tile(gm, "Example one").locator(".sots-screen-effect")).toHaveCount(0);
     await expect(tile(player, "Example one").getByRole("button")).toHaveCount(0);
@@ -81,16 +89,16 @@ test("heroes cross into the spirit world and back, and each seat sees its own he
     const ghost = (/** @type {string} */ name) => root(gm).locator(".sots-screen-tile", { hasText: name }).locator(".sots-screen-spirit");
     const card = (/** @type {Page} */ page, /** @type {string} */ name) => root(page).locator(".sots-screen-tile", { hasText: name });
     await ghost("Example two").click();
-    await expect(card(player, "Example two")).toHaveClass(/is-spirit/);
-    await expect(card(player, "Example two")).not.toHaveClass(/is-over/);
+    await expect(card(player, "Example two")).toHaveClass(/is-spirit/u);
+    await expect(card(player, "Example two")).not.toHaveClass(/is-over/u);
     await expect(card(player, "Example two").locator(".sots-screen-face")).toHaveAttribute("aria-label", "A spirit.");
     await expect(card(player, "Example two").locator(".sots-screen-effect")).toHaveCount(0);
     await shoot("spirit");
     // both at once
     await ghost("Example one").click();
-    await expect(card(player, "Example one")).toHaveClass(/is-spirit\s+is-over/);
+    await expect(card(player, "Example one")).toHaveClass(/is-spirit\s+is-over/u);
     await ghost("Example one").click();
-    await expect(card(player, "Example one")).not.toHaveClass(/is-spirit/);
+    await expect(card(player, "Example one")).not.toHaveClass(/is-spirit/u);
     await ghost("Example two").click();
 
     // anyone else can be one, and secretly, while the player's hero is on this side: no frame and no words on the player's own screen
@@ -100,11 +108,11 @@ test("heroes cross into the spirit world and back, and each seat sees its own he
     }, scenes[0]);
     await expect(card(player, "Example clerk")).toBeVisible();
     await tile(gm, "Example one").getByRole("button", { name: "Bring Example one back" }).click();
-    await expect(tile(player, "Example one")).not.toHaveClass(/is-over/);
+    await expect(tile(player, "Example one")).not.toHaveClass(/is-over/u);
     await ghost("Example clerk").click({ button: "right" });
-    await expect(card(gm, "Example clerk")).toHaveClass(/is-spirit is-secret/);
-    await expect(ghost("Example clerk")).toHaveAttribute("aria-label", /only you know/);
-    await expect(card(player, "Example clerk")).not.toHaveClass(/is-spirit/);
+    await expect(card(gm, "Example clerk")).toHaveClass(/is-spirit is-secret/u);
+    await expect(ghost("Example clerk")).toHaveAttribute("aria-label", /only you know/u);
+    await expect(card(player, "Example clerk")).not.toHaveClass(/is-spirit/u);
     await expect(card(player, "Example clerk").locator(".sots-screen-face")).not.toHaveAttribute("aria-label");
     // a dead hero played on as a ghost, in someone's body: the GM's and its own player's to see
     await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).setFlag("sots-extras", "ghost", { body: true, ranks: {} }), heroes[1]);
@@ -120,32 +128,32 @@ test("heroes cross into the spirit world and back, and each seat sees its own he
       await (onNow(hero, "spiritSeen")?.delete() ?? putOn(hero, kindOf("spiritSeen")));
     }, heroes[0]);
     await sees();
-    await expect(card(player, "Example clerk")).toHaveClass(/is-spirit is-secret/);
+    await expect(card(player, "Example clerk")).toHaveClass(/is-spirit is-secret/u);
     await shoot("sight");
     await sees();
-    await expect(card(player, "Example clerk")).not.toHaveClass(/is-spirit/);
+    await expect(card(player, "Example clerk")).not.toHaveClass(/is-spirit/u);
     // nor is it kept from one who walks in
     await tile(gm, "Example one").getByRole("button", { name: "Take Example one into the spirit world" }).click();
-    await expect(card(player, "Example clerk")).toHaveClass(/is-spirit is-secret/);
+    await expect(card(player, "Example clerk")).toHaveClass(/is-spirit is-secret/u);
     await shoot("walked-in");
     // whom the eye hides stays hidden, a spirit or not
     const eye = card(gm, "Example clerk").locator(".sots-screen-eye");
     await eye.click();
     await expect(card(player, "Example clerk")).toHaveCount(0);
-    await expect(card(gm, "Example clerk")).toHaveClass(/is-hidden/);
+    await expect(card(gm, "Example clerk")).toHaveClass(/is-hidden/u);
     await eye.click();
-    await expect(card(player, "Example clerk")).toHaveClass(/is-spirit is-secret/);
+    await expect(card(player, "Example clerk")).toHaveClass(/is-spirit is-secret/u);
     // shown to all, and then none any more
     await ghost("Example clerk").click();
-    await expect(card(gm, "Example clerk")).not.toHaveClass(/is-secret/);
-    await expect(card(player, "Example clerk")).toHaveClass(/is-spirit/);
+    await expect(card(gm, "Example clerk")).not.toHaveClass(/is-secret/u);
+    await expect(card(player, "Example clerk")).toHaveClass(/is-spirit/u);
     await ghost("Example clerk").click();
-    await expect(card(player, "Example clerk")).not.toHaveClass(/is-spirit/);
+    await expect(card(player, "Example clerk")).not.toHaveClass(/is-spirit/u);
     await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).actors.getName("Example clerk").effects.size)).toBe(0);
     await card(gm, "Example clerk").getByRole("button", { name: "into the spirit world" }).click();
-    await expect(card(player, "Example clerk")).toHaveClass(/is-over/);
+    await expect(card(player, "Example clerk")).toHaveClass(/is-over/u);
     await card(gm, "Example clerk").getByRole("button", { name: "back from the spirit world" }).click();
-    await expect(card(player, "Example clerk")).not.toHaveClass(/is-over/);
+    await expect(card(player, "Example clerk")).not.toHaveClass(/is-over/u);
 
     // everyone else follows by the tool, whose words then say the way back
     await all("Take everyone into the spirit world").click();
@@ -160,11 +168,11 @@ test("heroes cross into the spirit world and back, and each seat sees its own he
     // seeing it from outside: the look and an effect to end, on this side still
     await sees();
     await expect.poll(() => look(player)).toEqual([true, false]);
-    await expect(tile(player, "Example one")).not.toHaveClass(/is-over/);
+    await expect(tile(player, "Example one")).not.toHaveClass(/is-over/u);
     await expect(tile(player, "Example one").locator(".sots-screen-effect")).toContainText("Sees the spirit world");
     // beside an effect the mist stays on the portrait
     await tile(gm, "Example two").getByRole("button", { name: "Take Example two into the spirit world" }).click();
-    await expect(tile(player, "Example two")).toHaveClass(/is-over/);
+    await expect(tile(player, "Example two")).toHaveClass(/is-over/u);
     const [face, tab] = [await tile(gm, "Example one").locator(".sots-screen-face").boundingBox(), await tile(gm, "Example one").locator(".sots-screen-cross").boundingBox()];
     expect((tab?.x ?? 0) + (tab?.width ?? 0)).toBeLessThanOrEqual((face?.x ?? 0) + (face?.width ?? 0) + 1);
     await shoot("sees");
@@ -178,7 +186,11 @@ test("heroes cross into the spirit world and back, and each seat sees its own he
       const g = /** @type {any} */ (game);
       await g.settings.set("sots-extras", "rules", { spendCrossParty: 2, gazeLow: 2, gazeHigh: 6 });
       const hero = g.actors.get(id);
-      for (let i = 0; i < 100 && !hero.items.getName("Spirit Sight"); i++) await new Promise((r) => setTimeout(r, 100));
+      for (let i = 0; i < 100 && !hero.items.getName("Spirit Sight"); i++) {
+        await new Promise((r) => {
+          setTimeout(r, 100);
+        });
+      }
       await hero.items.getName("Spirit Sight").update({ "system.rating": 4, "system.pool": 4, "system.max": 8 });
     }, heroes[0]);
     const pool = () => gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).items.getName("Spirit Sight").system.pool, heroes[0]);
@@ -191,9 +203,16 @@ test("heroes cross into the spirit world and back, and each seat sees its own he
       }, heroes[0]);
       await dialog.locator(`[name=boost][value=${key}]`).check();
     };
-    const go = async () => { await dialog.locator("button[data-action=ok]").click(); await expect(dialog).toHaveCount(0); };
+    const go = async () => {
+      await dialog.locator("button[data-action=ok]").click();
+      await expect(dialog).toHaveCount(0);
+    };
     // the GM's answers are on the cards, which a folded sidebar keeps off the screen
-    await gm.evaluate(() => { const bar = /** @type {any} */ (globalThis).ui.sidebar; bar.changeTab("chat", "primary"); bar.expand(); });
+    await gm.evaluate(() => {
+      const bar = /** @type {any} */ (globalThis).ui.sidebar;
+      bar.changeTab("chat", "primary");
+      bar.expand();
+    });
     await pick("crossing");
     await expect(dialog.locator("[name=stage]")).toBeChecked();
     await expect(dialog.locator("[name=lasts]")).toHaveValue("scene");
@@ -277,6 +296,9 @@ test("heroes cross into the spirit world and back, and each seat sees its own he
     }, /** @type {const} */ ([heroes, seat, was]));
     await party?.();
     await clearMade(gm, NAME);
-    for (const [i, page] of [gm, player].entries()) { const size = sizes[i]; if (size) await page.setViewportSize(size); }
+    for (const [i, page] of [gm, player].entries()) {
+      const size = sizes[i];
+      if (size) await page.setViewportSize(size);
+    }
   }
 });

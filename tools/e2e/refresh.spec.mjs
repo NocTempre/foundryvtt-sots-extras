@@ -30,7 +30,11 @@ test("a defeated foe's tokens reach the party, a player takes them, and the GM a
       await g.settings.set("sots-extras", "rules", { refreshRate: 1, awardSmall: 4, quietLeast: 2, quietMost: 3 });
       const npc = await F.documents.Actor.create({ name: foe, type: "npc", flags: { "sots-extras": { foe: { refresh: 3 } } } });
       const pc = await F.documents.Actor.create({ name: hero, type: "pc", ownership: { [playerId]: 3 } });
-      for (let i = 0; i < 100 && pc.items.size < 35; i++) await new Promise((r) => setTimeout(r, 100));
+      for (let i = 0; i < 100 && pc.items.size < 35; i++) {
+        await new Promise((r) => {
+          setTimeout(r, 100);
+        });
+      }
       await pc.items.find((/** @type {any} */ i) => i.name === "Athletics").update({ "system.rating": 4, "system.pool": 1 });
       const c = await /** @type {any} */ (globalThis).CONFIG.Combat.documentClass.create({ active: true });
       const [one] = await c.createEmbeddedDocuments("Combatant", [{ actorId: npc.id }]);
@@ -66,7 +70,11 @@ test("a defeated foe's tokens reach the party, a player takes them, and the GM a
     expect(await took()).toHaveLength(1);
     // the GM may put them back
     const card = (await took())[0];
-    await player.evaluate(() => { const bar = /** @type {any} */ (globalThis).ui.sidebar; bar.changeTab("chat", "primary"); bar.expand(); });
+    await player.evaluate(() => {
+      const bar = /** @type {any} */ (globalThis).ui.sidebar;
+      bar.changeTab("chat", "primary");
+      bar.expand();
+    });
     const line = player.locator(`#sidebar .chat-message[data-message-id="${card}"]`);
     await expect(line).toContainText("Athletics gains 2, now 3 of 4");
     await line.scrollIntoViewIfNeeded();
@@ -139,7 +147,10 @@ test("a defeated foe's tokens reach the party, a player takes them, and the GM a
     expect(await own()).toBe(0);
     // its card is posted after the tokens are gone
     await expect.poll(() => gm.evaluate(() => Number(/** @type {any} */ (game).messages.contents.at(-1).getFlag("sots-extras", "undo")?.tokens?.n))).toBeLessThan(0);
-    await gm.evaluate(async () => { const { relay } = await import(new URL("/modules/sots-extras/scripts/relay.mjs", location.href).href); await relay("undo", { message: /** @type {any} */ (game).messages.contents.at(-1).id }); });
+    await gm.evaluate(async () => {
+      const { relay } = await import(new URL("/modules/sots-extras/scripts/relay.mjs", location.href).href);
+      await relay("undo", { message: /** @type {any} */ (game).messages.contents.at(-1).id });
+    });
     await expect.poll(pool).toBe(10);
     await expect.poll(own).toBe(2);
 
@@ -162,10 +173,12 @@ test("a defeated foe's tokens reach the party, a player takes them, and the GM a
       const scene = await /** @type {any} */ (foundry).documents.Scene.create({ name, active: false, tokenVision: false });
       await scene.update({ active: true });
     }, SCENE);
-    await expect(panel).toHaveClass(/minimized/);
+    await expect(panel).toHaveClass(/minimized/u);
     await gm.screenshot({ path: `${SHOTS}/gm-fight.png` });
-    await gm.evaluate(async () => { await /** @type {any} */ (game).combat.delete(); });
-    await expect(panel).not.toHaveClass(/minimiz/);
+    await gm.evaluate(async () => {
+      await /** @type {any} */ (game).combat.delete();
+    });
+    await expect(panel).not.toHaveClass(/minimiz/u);
     await expect(panel.locator(".is-asking")).toBeVisible();
   } finally {
     await player.evaluate(async () => {
@@ -180,7 +193,9 @@ test("a defeated foe's tokens reach the party, a player takes them, and the GM a
       for (const s of g.scenes.filter((/** @type {any} */ x) => x.name === scene)) await s.delete();
       await /** @type {any} */ (foundry).applications.instances.get("sots-extras-refresh-panel")?.close();
       // a card deleted while another seat still slides it in breaks core's notification
-      await new Promise((r) => setTimeout(r, 600));
+      await new Promise((r) => {
+        setTimeout(r, 600);
+      });
       for (const m of g.messages.filter((/** @type {any} */ x) => x.speaker?.alias === foe)) await m.delete();
       for (const a of g.actors.filter((/** @type {any} */ x) => [foe, hero].includes(x.name))) await a.delete();
       await g.settings.set("sots-extras", "partyPools", pools);
@@ -264,7 +279,7 @@ test("a foe's special is an item that pays its cost from the pool it names", asy
     await expect.poll(async () => (await state()).specials[2]?.[1]).toBe(1);
     await sheet.locator(".sots-specials").screenshot({ path: "aia-tmp/shots/foe-specials.png" });
     // a definition dropped from the sidebar lands as a linked copy
-    await gm.evaluate(async (n) => {
+    await gm.evaluate((n) => {
       const g = /** @type {any} */ (game);
       const def = g.items.find((/** @type {any} */ i) => i.type === "sots-extras.ability" && !i.parent && i.name === "Glow");
       const sheetApp = g.actors.getName(n).sheet;
@@ -293,7 +308,9 @@ test("a foe's special is an item that pays its cost from the pool it names", asy
       const F = /** @type {any} */ (foundry);
       for (const app of [...F.applications.instances.values()]) if (app instanceof F.applications.api.DocumentSheetV2) await app.close();
       // a card deleted while another seat still slides it in breaks core's notification
-      await new Promise((r) => setTimeout(r, 600));
+      await new Promise((r) => {
+        setTimeout(r, 600);
+      });
       for (const m of g.messages.filter((/** @type {any} */ x) => x.speaker?.alias === foe)) await m.delete();
       for (const a of g.actors.filter((/** @type {any} */ x) => x.name === foe)) await a.delete();
       for (const f of g.folders.filter((/** @type {any} */ x) => x.type === "Item" && x.getFlag("sots-extras", "abilities") === "special" && !x.getFlag("sots-extras", "book"))) await f.delete({ deleteSubfolders: true, deleteContents: true });

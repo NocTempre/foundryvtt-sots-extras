@@ -20,7 +20,11 @@ test("an Investigative point helps a General test, or stands firmer for a round"
       for (const a of g.actors.filter((/** @type {any} */ x) => x.name === name)) await a.delete();
       await g.settings.set("sots-extras", "rules", rules);
       const pc = await F.documents.Actor.create({ name, type: "pc", system: { stats: { hitThreshold: 3, armor: 1 } } });
-      for (let i = 0; i < 100 && pc.items.size < 35; i++) await new Promise((r) => setTimeout(r, 100));
+      for (let i = 0; i < 100 && pc.items.size < 35; i++) {
+        await new Promise((r) => {
+          setTimeout(r, 100);
+        });
+      }
       await pc.items.find((/** @type {any} */ i) => i.name === "Charm").update({ "system.rating": 3, "system.pool": 3 });
       await pc.items.find((/** @type {any} */ i) => i.name === "Stealth").update({ "system.rating": 2, "system.pool": 2 });
       await pc.sheet.render({ force: true, position: { left: 10, top: 10, width: 900, height: 900 } });
@@ -77,13 +81,13 @@ test("an Investigative point helps a General test, or stands firmer for a round"
     await expect(dialog).toHaveCount(0);
     const card = gm.locator("#chat .message, #chat-notifications .message", { hasText: "on the lookout" }).last();
     await expect(card.locator(".sots-card-how summary")).toHaveText("Difficulty 8 = 6 + 6 − 4");
-    for (const text of [/on the lookout/, /^−4: Noticing something/, /^8: typed, was 5$/]) await expect(card.locator(".sots-card-how li", { hasText: text })).toHaveCount(1);
+    for (const text of [/on the lookout/u, /^−4: Noticing something/u, /^8: typed, was 5$/u]) await expect(card.locator(".sots-card-how li", { hasText: text })).toHaveCount(1);
     // the player's copy of the card has the same Difficulty, and nothing of who it was against
     const id = await card.getAttribute("data-message-id");
     const theirs = player.locator(`#chat .message[data-message-id="${id}"], #chat-notifications .message[data-message-id="${id}"]`).last();
     await expect(theirs.locator(".sots-card-how summary")).toHaveText("Difficulty 8 = 6 + 6 − 4");
-    await expect(theirs.locator(".sots-card-how li", { hasText: /^−4: Noticing something/ })).toHaveCount(1);
-    expect(await theirs.evaluate((e) => /goose|lookout/.test(e.outerHTML))).toBe(false);
+    await expect(theirs.locator(".sots-card-how li", { hasText: /^−4: Noticing something/u })).toHaveCount(1);
+    expect(await theirs.evaluate((e) => /goose|lookout/u.test(e.outerHTML))).toBe(false);
 
     // a spend for the round: Armor at least 5, the Threshold up 1
     const spend = async (/** @type {string} */ boost) => {
@@ -113,7 +117,9 @@ test("an Investigative point helps a General test, or stands firmer for a round"
       for (const app of [...F.applications.instances.values()]) if (app instanceof F.applications.api.DocumentSheetV2 || app.options?.classes?.includes("sots-roll-dialog")) await app.close();
       if (id) await g.combats.get(id)?.delete();
       // a card deleted while another seat still slides it in breaks core's notification
-      await new Promise((r) => setTimeout(r, 600));
+      await new Promise((r) => {
+        setTimeout(r, 600);
+      });
       for (const m of g.messages.filter((/** @type {any} */ x) => x.speaker?.alias === name)) await m.delete();
       for (const a of g.actors.filter((/** @type {any} */ x) => x.name.startsWith(name))) await a.delete();
       for (const x of g.scenes.filter((/** @type {any} */ y) => y.name.startsWith(name))) await x.delete();

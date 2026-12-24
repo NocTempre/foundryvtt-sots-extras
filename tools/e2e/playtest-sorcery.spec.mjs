@@ -30,11 +30,21 @@ test("Sorcery hurts Health or Morale, never both", { tag: ["@core.11.15.2", "@co
     }, /** @type {const} */ ([RULES, ids.actors.hero]));
     const dialog = player.locator(".sots-roll-dialog").last();
     const ask = async () => {
-      void player.evaluate(async (id) => { const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href); void rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Sorcery"), { board: true }); }, ids.actors.hero);
+      void player.evaluate(async (id) => {
+        const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+        void rollTest(/** @type {any} */ (game).actors.get(id).items.getName("Sorcery"), { board: true });
+      }, ids.actors.hero);
       await expect(dialog.locator("[name=difficulty]")).toBeVisible();
     };
-    const roll = async () => { await dialog.locator("[name=spend]").fill("6"); await dialog.locator("button[data-action=ok]").click(); await expect(player.locator(".sots-roll-dialog")).toHaveCount(0); };
-    const close = async () => { await dialog.locator("[data-action=close]").first().click(); await expect(player.locator(".sots-roll-dialog")).toHaveCount(0); };
+    const roll = async () => {
+      await dialog.locator("[name=spend]").fill("6");
+      await dialog.locator("button[data-action=ok]").click();
+      await expect(player.locator(".sots-roll-dialog")).toHaveCount(0);
+    };
+    const close = async () => {
+      await dialog.locator("[data-action=close]").first().click();
+      await expect(player.locator(".sots-roll-dialog")).toHaveCount(0);
+    };
     const pool = () => gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).items.getName("Corruption").system.pool, ids.actors.hero);
     const card = () => player.locator("#sidebar .chat-message", { has: player.locator("[data-sots-apply]") }).last();
     const [track, sphere, difficulty, price] = ["track", "sphere", "difficulty", "freeTrack"].map((n) => dialog.locator(`[name=${n}]`));
@@ -107,7 +117,10 @@ test("Sorcery hurts Health or Morale, never both", { tag: ["@core.11.15.2", "@co
     await expect(track).toHaveValue("morale");
     await expect(price).toHaveCount(0);
     await close();
-    const free = () => player.evaluate(async (id) => { const { freeNow } = await import(new URL("/modules/sots-extras/scripts/rules/sorcery-track.mjs", location.href).href); return freeNow(/** @type {any} */ (game).actors.get(id)); }, ids.actors.hero);
+    const free = () => player.evaluate(async (id) => {
+      const { freeNow } = await import(new URL("/modules/sots-extras/scripts/rules/sorcery-track.mjs", location.href).href);
+      return freeNow(/** @type {any} */ (game).actors.get(id));
+    }, ids.actors.hero);
     expect(await free()).toBe(true);
     // a battle map for the same scene leaves it bought; the adventure's next scene ends it
     const extra = await gm.evaluate(async ([id, name]) => {
@@ -118,7 +131,12 @@ test("Sorcery hurts Health or Morale, never both", { tag: ["@core.11.15.2", "@co
     }, /** @type {const} */ ([ids.scene, "sots-extras sorcery check"]));
     const goTo = async (/** @type {string} */ id) => {
       await gm.evaluate((x) => /** @type {any} */ (game).scenes.get(x).activate(), id);
-      for (const page of [gm, player]) await page.waitForFunction((x) => { const c = /** @type {any} */ (globalThis).canvas; return c.ready && !c.loading && c.scene?.id === x; }, id);
+      for (const page of [gm, player]) {
+        await page.waitForFunction((x) => {
+          const c = /** @type {any} */ (globalThis).canvas;
+          return c.ready && !c.loading && c.scene?.id === x;
+        }, id);
+      }
     };
     try {
       await goTo(extra[0]);
@@ -133,7 +151,9 @@ test("Sorcery hurts Health or Morale, never both", { tag: ["@core.11.15.2", "@co
 
     // a foe's attack that may hurt either asks which
     await aimAt(gm, ids.tokens.hero);
-    void gm.evaluate((uuid) => { void /** @type {any} */ (globalThis).fromUuidSync(uuid).actor.sheet.render(true); }, ids.tokens.foe);
+    void gm.evaluate((uuid) => {
+      void /** @type {any} */ (globalThis).fromUuidSync(uuid).actor.sheet.render(true);
+    }, ids.tokens.foe);
     await gm.locator(".sots-foe [data-action=toggleLock]").click();
     await gm.locator(".sots-foe [data-action=attack]").first().click({ button: "right" });
     const foes = gm.locator(".sots-roll-dialog").last();
@@ -143,7 +163,9 @@ test("Sorcery hurts Health or Morale, never both", { tag: ["@core.11.15.2", "@co
     await expect(struck.locator("[data-sots-apply=morale]")).toHaveCount(1);
     await expect(struck.locator("[data-sots-apply=health]")).toHaveCount(0);
   } finally {
-    await gm.evaluate(() => { for (const x of [.../** @type {any} */ (game).user.targets]) x.setTarget(false, { releaseOthers: false }); });
+    await gm.evaluate(() => {
+      for (const x of [.../** @type {any} */ (game).user.targets]) x.setTarget(false, { releaseOthers: false });
+    });
     await strikeFight(gm, player, ids);
   }
 });

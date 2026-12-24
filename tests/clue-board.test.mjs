@@ -9,7 +9,7 @@ const clue = (c) => ({ id: "x", abilities: [], allegiances: [], general: false, 
 const say = { from: (/** @type {any} */ _c, /** @type {string} */ title) => `More from ${title}`, who: (/** @type {string} */ id) => ({ a: "Ada" })[id] ?? "" };
 const as = { id: "new", by: "Ada" };
 
-test("the board holds what is found, and says nothing of what is not", () => {
+void test("the board holds what is found, and says nothing of what is not", () => {
   const scenes = [
     { n: 1, sections: [{ title: "The body", clues: [clue({ id: "one", text: "Learned" }), clue({ id: "two", text: "SECRET", gm: "SECRET" }), clue({ id: "three", text: "SECRET" }), clue({ id: "four", text: "SECRET", after: "one" })] }] },
     { n: 2, sections: [{ title: "The boat", clues: [clue({ id: "five", text: "Also learned", also: ["one", "four"] })] }] },
@@ -21,17 +21,17 @@ test("the board holds what is found, and says nothing of what is not", () => {
     { id: "five", scene: 2, text: "Also learned", by: "", known: true },
   ]);
   assert.deepEqual(got.links, [["one", "five"]]);
-  assert.doesNotMatch(JSON.stringify(got), /SECRET|three|four/);
+  assert.doesNotMatch(JSON.stringify(got), /SECRET|three|four/u);
 });
 
-test("a card keeps its id from lead to clue, so a thread on it stays", () => {
+void test("a card keeps its id from lead to clue, so a thread on it stays", () => {
   const scenes = [{ n: 1, sections: [{ title: "x", clues: [clue({ id: "one", lead: "A scent", text: "Whose" })] }] }];
   assert.equal(boardOf(scenes, {}, { one: true }, say).cards[0].id, boardOf(scenes, { one: {} }, {}, say).cards[0].id);
 });
 
 const card = (/** @type {string} */ id, scene = 1) => ({ id, scene, text: id, by: "", known: true });
 
-test("players tie, note and cut threads, whichever end comes first", () => {
+void test("players tie, note and cut threads, whichever end comes first", () => {
   const board = { cards: [card("a"), card("b")] };
   const tied = changed(board, { do: "tie", a: "b", b: "a" }, as);
   assert.deepEqual(threadsOf(tied ?? {}).map((x) => x.ends), [["a", "b"]]);
@@ -41,12 +41,12 @@ test("players tie, note and cut threads, whichever end comes first", () => {
   assert.deepEqual(changed(noted ?? {}, { do: "cut", a: "a", b: "b" }, as)?.threads, {});
 });
 
-test("what a seat sends about nothing there changes nothing", () => {
+void test("what a seat sends about nothing there changes nothing", () => {
   const board = { cards: [card("a")] };
   for (const change of [null, {}, { do: "tie", a: "a", b: "a" }, { do: "tie", a: "a", b: "gone" }, { do: "cut", a: "a", b: "b" }, { do: "edit", id: "a", text: "no" }, { do: "edit", id: "toString", text: "no" }, { do: "erase", id: "a" }, { do: "write", scene: "1", text: "x" }]) assert.equal(changed(board, change, as), null);
 });
 
-test("a written card goes with its threads; clues taken off the board come back with theirs", () => {
+void test("a written card goes with its threads; clues taken off the board come back with theirs", () => {
   const written = changed({ cards: [card("a"), card("b")] }, { do: "write", scene: 1, text: " Who gains? " }, as) ?? {};
   assert.deepEqual(written.notes, { new: { scene: 1, text: "Who gains?", by: "Ada" } });
   const both = changed(changed(written, { do: "tie", a: "a", b: "new" }, as) ?? {}, { do: "tie", a: "a", b: "b" }, as) ?? {};
@@ -56,7 +56,7 @@ test("a written card goes with its threads; clues taken off the board come back 
   assert.deepEqual(Object.keys(changed(both, { do: "erase", id: "new" }, as)?.threads ?? {}), [threadKey("a", "b")]);
 });
 
-test("the GM's links show only while they are switched on, and not over a player's own", () => {
+void test("the GM's links show only while they are switched on, and not over a player's own", () => {
   const board = { cards: [card("a"), card("b"), card("c")], links: /** @type {[string, string][]} */ ([["a", "b"], ["b", "c"]]), threads: { [threadKey("a", "b")]: { note: "" } } };
   assert.deepEqual(threadsOf(board).map((x) => x.mine), [true]);
   assert.deepEqual(threadsOf({ ...board, auto: true }).map((x) => x.mine), [true, false]);
@@ -64,12 +64,12 @@ test("the GM's links show only while they are switched on, and not over a player
 
 /** Every point of a path, a cell apart, with the way it runs there. */
 function stretches(/** @type {string} */ d) {
-  const nums = [...d.matchAll(/[MLQ]([\d. -]+)|A6 6 0 0 \d ([\d. -]+)/g)].map((m) => (m[1] ?? m[2]).trim().split(/ /).map(Number).slice(-2));
+  const nums = [...d.matchAll(/[MLQ]([\d. -]+)|A6 6 0 0 \d ([\d. -]+)/gu)].map((m) => (m[1] ?? m[2]).trim().split(/ /u).map(Number).slice(-2));
   return nums.slice(1).map((p, i) => [nums[i], p]);
 }
 const full = (/** @type {number} */ n, /** @type {number} */ scenes) => layout(Array.from({ length: n }, (_, i) => ({ id: String(i), scene: 1 + (i % scenes) })));
 
-test("no thread runs through a card, and each ends at its pins", () => {
+void test("no thread runs through a card, and each ends at its pins", () => {
   const { w, h, boxes } = full(12, 3);
   const pairs = /** @type {[number, number][]} */ ([[0, 4], [1, 11], [2, 6], [3, 8], [5, 9], [0, 7]]);
   const paths = route({ w, h, top: 36 }, boxes, pairs);
@@ -81,7 +81,7 @@ test("no thread runs through a card, and each ends at its pins", () => {
   });
 });
 
-test("threads go round one another, and bump only where there is no way round", () => {
+void test("threads go round one another, and bump only where there is no way round", () => {
   const at = (/** @type {number} */ x, /** @type {number} */ y) => ({ x, y, w: 48, h: 48 });
   const open = route({ w: 480, h: 480, top: 0 }, [at(48, 216), at(384, 216), at(216, 48), at(216, 384)], [[0, 1], [2, 3]]);
   assert.equal(open.reduce((n, p) => n + p.bumps, 0), 0);
@@ -92,7 +92,7 @@ test("threads go round one another, and bump only where there is no way round", 
   assert.ok(crossed.reduce((n, p) => n + p.bumps, 0) <= 1);
 });
 
-test("a full board is drawn the same each time, every thread with a way", () => {
+void test("a full board is drawn the same each time, every thread with a way", () => {
   const { w, h, boxes } = full(33, 6);
   const pairs = Array.from({ length: 20 }, (_, i) => /** @type {[number, number]} */ ([i, (i * 7 + 13) % 33])).filter(([a, b]) => a !== b);
   const paths = route({ w, h, top: 36 }, boxes, pairs);

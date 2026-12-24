@@ -34,16 +34,23 @@ function reading(root, within = []) {
   const see = (/** @type {ts.Node} */ node) => {
     if (ts.isJSDoc(node)) return;
     const parts = node.getChildren().filter((x) => !ts.isJSDoc(x));
-    if (parts.length) return parts.forEach(see);
+    if (parts.length) {
+      parts.forEach(see);
+      return;
+    }
     const text = node.getText();
     if (!text) return;
     const isMember = (ts.isPropertyAccessExpression(node.parent) && node.parent.name === node) || (ts.isPropertyAssignment(node.parent) && node.parent.name === node);
     const symbol = ts.isIdentifier(node) && !isMember ? meaningOf(node) : undefined;
     const from = symbol?.declarations?.[0];
-    if (!symbol || !from) return void words.push(text);
+    if (!symbol || !from) {
+      void words.push(text);
+      return;
+    }
     if (from.getSourceFile() === root.getSourceFile() && from.pos >= root.pos && from.end <= root.end) {
       if (!own.has(symbol)) own.set(symbol, `$${own.size}`);
-      return void words.push(String(own.get(symbol)));
+      void words.push(String(own.get(symbol)));
+      return;
     }
     // a constant that is only a value, or a function, is what it says; anything else is the one thing of its file
     const value = ts.isVariableDeclaration(from) && from.parent.flags & ts.NodeFlags.Const ? from.initializer : ts.isFunctionDeclaration(from) ? from : undefined;
@@ -62,7 +69,7 @@ function reading(root, within = []) {
   return words;
 }
 
-test("a function two files need is written once and shared", () => {
+void test("a function two files need is written once and shared", () => {
   /** @type {Map<string, string[]>} */
   const homes = new Map();
   for (const file of files) {

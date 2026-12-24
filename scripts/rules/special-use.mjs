@@ -46,7 +46,10 @@ const TRACK = /** @type {Record<string, Track>} */ ({ testHealth: "health", test
 const t = words("Special");
 const does = (/** @type {string} */ stat) => t(`Does.${stat}`);
 // table feedback, not a fault: shown, not logged
-const warn = (/** @type {string} */ text) => { ui.notifications?.warn(text, { console: false }); return false; };
+const warn = (/** @type {string} */ text) => {
+  ui.notifications?.warn(text, { console: false });
+  return false;
+};
 
 /** The effects a special has on its foe now. */
 const heldBy = (/** @type {any} */ actor, /** @type {any} */ item) => effectsOn(actor).filter((e) => e.getFlag(MODULE_ID, "special") === item.id);
@@ -96,7 +99,7 @@ function blowAt(/** @type {any} */ actor, /** @type {any} */ who) {
   for (const m of /** @type {any[]} */ ([...(game.messages?.contents ?? [])]).reverse()) {
     const targets = /** @type {Who[]} */ (m.getFlag(MODULE_ID, "card")?.targets ?? []);
     const at = targets.findIndex((x) => actorOf(x.uuid)?.uuid === who.uuid);
-    if (at >= 0 && mayStandIn(m, at) && !targets.some((x) => actorOf(x.uuid)?.uuid === actor.uuid)) return { message: m, at };
+    if (at !== -1 && mayStandIn(m, at) && targets.every((x) => actorOf(x.uuid)?.uuid !== actor.uuid)) return { message: m, at };
   }
   return null;
 }
@@ -122,7 +125,10 @@ export async function refill(/** @type {any} */ ally, /** @type {number} */ n) {
 }
 
 /** Takes points out of one of a foe's pools. */
-const pay = (/** @type {any} */ actor, /** @type {string} */ id, /** @type {number} */ n) => inTurn(actor, () => { const pools = actor.getFlag(MODULE_ID, "foe")?.pools; return change(actor, { [POOLS]: update("pools", pools, id, { value: (read("pools", pools).find((p) => p.id === id)?.value ?? 0) - n }) }); });
+const pay = (/** @type {any} */ actor, /** @type {string} */ id, /** @type {number} */ n) => inTurn(actor, () => {
+  const pools = actor.getFlag(MODULE_ID, "foe")?.pools;
+  return change(actor, { [POOLS]: update("pools", pools, id, { value: (read("pools", pools).find((p) => p.id === id)?.value ?? 0) - n }) });
+});
 
 /** The foe's best attack with one of some abilities. */
 const bestWith = (/** @type {any} */ actor, /** @type {string[]} */ keys) => /** @type {any[]} */ (actor.items.contents).filter((i) => isAbilityItem(i, "attack") && keys.includes(i.system.ability)).sort((a, b) => b.system.bonus - a.system.bonus)[0];
@@ -159,11 +165,15 @@ async function settle(actor, item, rows, pool, board) {
     };
     parts.push(select("whom", t("Who"), people.map((p) => ({ value: p.uuid, label: `${p.name}${stands(p.who)}` }))));
   }
-  if (each) parts.push(pointsRow({ name: "times", value: 1, min: 1, max: Math.max(1, cost ? Math.floor(int(pool?.value) / cost) : 99), color, label: does(rows.find((r) => byTheOne([r]))?.stat ?? ""), each: 1 }) + '<p class="hint sots-special-works"></p>');
+  if (each) parts.push(`${pointsRow({ name: "times", value: 1, min: 1, max: Math.max(1, cost ? Math.floor(int(pool?.value) / cost) : 99), color, label: does(rows.find((r) => byTheOne([r]))?.stat ?? ""), each: 1 })}<p class="hint sots-special-works"></p>`);
   else if (orCost !== null) parts.push(select("cost", t("CostNow"), [cost, orCost].map((n) => ({ value: n, label: String(n) }))));
   else if (asks || board) parts.push(stackField({ name: "cost", label: t("CostNow"), value: cost, color }));
   if (open.length) parts.push(number("n", open.map((r) => does(r.stat)).join(", "), open.some((r) => r.stat === "openHealth") ? membersBesides(actor, item) : 1));
-  if (board) rows.forEach((r, i) => { if (r.n !== null && r.stat !== "chase") parts.push(number(`n${i}`, does(r.stat), r.n)); });
+  if (board) {
+    rows.forEach((r, i) => {
+      if (r.n !== null && r.stat !== "chase") parts.push(number(`n${i}`, does(r.stat), r.n));
+    });
+  }
   const say = (/** @type {number} */ times) => (cost ? t("Works", { each: cost, pool: pool?.name ?? "", all: cost * times, left: int(pool?.value) - cost * times }) : "");
   // the book's own words on a cost that depends on how it is used
   const note = asks && item.system.note ? `<p class="hint">${esc(item.system.note)}</p>` : "";
@@ -171,13 +181,15 @@ async function settle(actor, item, rows, pool, board) {
   if (parts.length && (board || !rows.length)) parts.push(toldField());
   const got = parts.length
     ? await ask(item.name, boardHead({ name: item.name, who: actor.name, color, icon: paletteIcon("foe") || "icons/svg/skull.svg" }) + parts.join("") + note, t("UseOk"), {}, {
-      follow: (form) => {
-        const [times, line] = [/** @type {HTMLInputElement|null} */ (form.elements.namedItem("times")), form.querySelector(".sots-special-works")];
-        const show = () => { if (times && line) line.textContent = say(int(times.value)); };
-        times?.addEventListener("input", show);
-        show();
-      },
-    })
+        follow: (form) => {
+          const [times, line] = [/** @type {HTMLInputElement|null} */ (form.elements.namedItem("times")), form.querySelector(".sots-special-works")];
+          const show = () => {
+            if (times && line) line.textContent = say(int(times.value));
+          };
+          times?.addEventListener("input", show);
+          show();
+        },
+      })
     : {};
   if (!got) return null;
   const answers = /** @type {Record<string, string>} */ (got);
@@ -208,7 +220,10 @@ async function callTest(actor, item, row, rows) {
   const test = { item: String(item.name), id, track, n: int(row.n), lasts: row.lasts, out: rows.some((r) => r.stat === "failOut") };
   // this round has the first of them
   const again = int(rows.find((r) => r.stat === "testRounds")?.n) - 1;
-  if (again < 1) return void (await postCalled(test, targets, speaker));
+  if (again < 1) {
+    await postCalled(test, targets, speaker);
+    return;
+  }
   const from = `${id}-${track}`;
   for (const x of targets) {
     const who = actorOf(x.uuid);
@@ -308,8 +323,8 @@ export async function useSpecial(actor, id, board = boardAsked()) {
       const card = hit.getFlag(MODULE_ID, "card");
       const dice = Math.max(1, int(r.n) * times);
       const n = await rollOf(`${dice}d6`);
-      const names = hitTargets(hit, card).map((x) => x.uuid);
-      const aid = Object.fromEntries(card.targets.flatMap((/** @type {Who} */ x, /** @type {number} */ at) => (names.includes(x.uuid) ? [[at, { n: int(card.aid?.[at]?.n) + n, dice: int(card.aid?.[at]?.dice) + dice, by: [card.aid?.[at]?.by, item.name].filter(Boolean).join(", ") }]] : [])));
+      const names = new Set(hitTargets(hit, card).map((x) => x.uuid));
+      const aid = Object.fromEntries(card.targets.flatMap((/** @type {Who} */ x, /** @type {number} */ at) => (names.has(x.uuid) ? [[at, { n: int(card.aid?.[at]?.n) + n, dice: int(card.aid?.[at]?.dice) + dice, by: [card.aid?.[at]?.by, item.name].filter(Boolean).join(", ") }]] : [])));
       await hit.setFlag(MODULE_ID, "card", { aid });
       lines.push(t("MoreDamage", { dice, n }));
     }
@@ -329,11 +344,11 @@ export async function useSpecial(actor, id, board = boardAsked()) {
   const told = cost ? say("Used", { n: String(cost), pool: pool?.name ?? "" }) : say("UsedFree");
   const more = `${lines.map((x) => `<p>${esc(x)}</p>`).join("")}${item.system.note ? `<p class="sots-special-note">${esc(item.system.note)}</p>` : ""}${item.system.ref ? `<p>@UUID[${item.system.ref}]{${esc(item.name)}}</p>` : ""}`;
   const post = (/** @type {string} */ html, what = {}) => tell(actor, `<div class="sots-special-card">${html}</div>`, what);
-  const words = got.told ? { text: got.told } : rows.length ? null : { blank: true };
-  if (playersSee("malus")) await post(`<p>${esc(told)}</p>${more}`, { changes, made, ended, told: words });
+  const label = got.told ? { text: got.told } : rows.length ? null : { blank: true };
+  if (playersSee("malus")) await post(`<p>${esc(told)}</p>${more}`, { changes, made, ended, told: label });
   else {
     // players hear that it is used; what it costs and does is the GM's, and its note may give the cost as well
-    await post(`<p>${esc(say("UsedFree"))}</p>`, { told: words });
+    await post(`<p>${esc(say("UsedFree"))}</p>`, { told: label });
     if (cost || more || changes.length || made.length) await post(`<p>${esc(told)}</p>${more}`, { changes, made, ended, gm: String(actor.name) });
   }
 
@@ -347,11 +362,13 @@ export async function useSpecial(actor, id, board = boardAsked()) {
     else warn(t("NoAttack", { name: actor.name, ability: of ? (ability(of)?.name ?? of) : `${ability("sorcery")?.name}, ${ability("sway")?.name}` }));
   }
   // two attacks in one action, each rolled and applied by itself
-  if (rows.some((r) => r.stat === "both")) for (const key of ["warfare", "sway"]) {
-    const by = bestWith(actor, [key]);
-    const attack = by && attackOf(by);
-    if (attack) await rollFoeAttack({ actor, ...attack, board });
-    else warn(t("NoAttack", { name: actor.name, ability: ability(key)?.name ?? key }));
+  if (rows.some((r) => r.stat === "both")) {
+    for (const key of ["warfare", "sway"]) {
+      const by = bestWith(actor, [key]);
+      const attack = by && attackOf(by);
+      if (attack) await rollFoeAttack({ actor, ...attack, board });
+      else warn(t("NoAttack", { name: actor.name, ability: ability(key)?.name ?? key }));
+    }
   }
   return true;
 }
@@ -376,10 +393,12 @@ async function moved(lasts, combat) {
     const when = combat ? (lasts.includes("round") && combat.started && game.combats?.has(combat.id) && !combatantOf(actor)?.isDefeated ? "each" : "") : lasts.includes("scene") ? "eachScene" : "";
     if (!when) continue;
     const now = stood(actor);
-    for (const { item, rows } of standingOn(actor)) for (const r of rows) {
-      if (r.lasts !== when || !r.n || lacksTrack(actor, TRACK[r.stat]) || now[TRACK[r.stat]] !== was.get(actor)?.[TRACK[r.stat]]) continue;
-      const up = await raise(actor, TRACK[r.stat], r.n);
-      if (up.n) await tell(actor, `<p>${esc(t("Regained", { name: actor.name, special: item.name, n: up.n, track: t(`Track.${TRACK[r.stat]}`) }))}</p>`, { changes: up.changes, gm: String(actor.name) });
+    for (const { item, rows } of standingOn(actor)) {
+      for (const r of rows) {
+        if (r.lasts !== when || !r.n || lacksTrack(actor, TRACK[r.stat]) || now[TRACK[r.stat]] !== was.get(actor)?.[TRACK[r.stat]]) continue;
+        const up = await raise(actor, TRACK[r.stat], r.n);
+        if (up.n) await tell(actor, `<p>${esc(t("Regained", { name: actor.name, special: item.name, n: up.n, track: t(`Track.${TRACK[r.stat]}`) }))}</p>`, { changes: up.changes, gm: String(actor.name) });
+      }
     }
   }
 }
@@ -398,7 +417,9 @@ async function answered(/** @type {any} */ message, /** @type {number} */ at, /*
 }
 
 export function registerSpecials() {
-  Hooks.on(/** @type {any} */ (OVER), (/** @type {string[]} */ lasts, /** @type {any} */ combat) => void moved(lasts, combat));
+  Hooks.on(/** @type {any} */ (OVER), (/** @type {string[]} */ lasts, /** @type {any} */ combat) => {
+    void moved(lasts, combat);
+  });
   onPress("[data-sots-special]", (pressed) => {
     const button = pressed.closest("[data-sots-special]");
     if (!(button instanceof HTMLButtonElement) || button.disabled) return;
@@ -424,7 +445,7 @@ export function registerSpecials() {
     // a player's word is checked against the test they rolled, and that it is their own hero's
     const user = /** @type {any} */ (game.users?.get(userId));
     const target = actorOf(String(card?.getFlag(MODULE_ID, FLAG)?.targets?.[int(data?.at)]?.uuid));
-    if (!user?.isGM && (!answersFor(user, test) || !target?.testUserPermission(user, "OWNER"))) return;
+    if (!user?.isGM && (!answersFor(user, test) || !target?.testUserPermission(user, "OWNER"))) return undefined;
     return answered(card, int(data.at), test ? attackTotal(test, /** @type {any} */ ({})) >= int(test.system?.difficulty?.base) : data.passed === true);
   });
 }

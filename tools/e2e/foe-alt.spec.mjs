@@ -21,7 +21,10 @@ test("a foe's other Threshold and Armor hold when the GM says so, or against the
   const row = (/** @type {string} */ key) => sheet.locator(`.sots-foe-alt[data-entry=${key}]`);
   const pick = sheet.locator("[data-add-alt]");
   const dialog = player.locator(".sots-roll-dialog");
-  const open = (/** @type {string} */ name) => player.evaluate(async ([id, ability]) => { const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href); void rollTest(/** @type {any} */ (game).actors.get(id).items.getName(ability), { board: true }); }, /** @type {const} */ ([ids.actors.hero, name]));
+  const open = (/** @type {string} */ name) => player.evaluate(async ([id, ability]) => {
+    const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
+    void rollTest(/** @type {any} */ (game).actors.get(id).items.getName(ability), { board: true });
+  }, /** @type {const} */ ([ids.actors.hero, name]));
   const close = async () => {
     await dialog.locator("[data-action=close]").first().click();
     await expect(dialog).toHaveCount(0);
@@ -51,7 +54,7 @@ test("a foe's other Threshold and Armor hold when the GM says so, or against the
     await gm.mouse.move(5, 5);
     await sheet.screenshot({ path: `${SHOTS}/foe-sheet.png` });
     // at the size it opens, nothing runs past the paper
-    expect(await sheet.evaluate((el) => [el, ...el.querySelectorAll(".window-content, .window-content *")].filter((x) => getComputedStyle(x).overflowX === "auto" && x.scrollWidth > x.clientWidth + 1).map((x) => x.className))).toEqual([]);
+    expect(await sheet.evaluate((el) => [el, ...el.querySelectorAll(".window-content, .window-content *")].filter((x) => getComputedStyle(x).overflowX === "auto" && x.scrollWidth > x.clientWidth + 1).map((x) => x.getAttribute("class")))).toEqual([]);
     await open("Warfare");
     await expect(dialog.locator("[name=difficulty]")).toHaveValue("5");
     await expect(dialog.locator(".sots-roll-met")).toContainText("lid up");

@@ -80,7 +80,10 @@ const abilityOf = (/** @type {any} */ actor, /** @type {string} */ key) => actor
 
 /** The GM asks what it is and who is in it. */
 async function startContest() {
-  if (kept()?.rows) return void ui.notifications?.info(game.i18n?.localize("SOTS-EXTRAS.Pursuit.OneAtATime") ?? "");
+  if (kept()?.rows) {
+    void ui.notifications?.info(game.i18n?.localize("SOTS-EXTRAS.Pursuit.OneAtATime") ?? "");
+    return;
+  }
   const heroes = heroesHere();
   const canvas = /** @type {any} */ (globalThis).canvas;
   const picked = selectedActors();
@@ -88,12 +91,15 @@ async function startContest() {
   const people = [...heroes.map((a) => ({ uuid: a.uuid, name: a.name, side: "b" })), ...foes.map((f) => ({ ...f, side: f.ally ? "b" : picked.has(f.uuid) || foes.filter((x) => x.against).length === 1 ? "a" : "" }))];
   /** @type {Map<string, string>} */
   const abilities = new Map(heroes.flatMap((a) => generalsOf(a).map((i) => /** @type {[string, string]} */ ([abilityKey(i, MODULE_ID), i.name]))).filter(([k]) => k));
-  if (people.length < 2 || !abilities.size) return void ui.notifications?.info(t("NoPeople"));
+  if (people.length < 2 || !abilities.size) {
+    void ui.notifications?.info(t("NoPeople"));
+    return;
+  }
   const base = int(rulesValues().chaseTest);
   const got = await ask(
     t("Start"),
-    boardHead({ name: t("Start"), category: "General" }) +
-      `<div class="form-group"><label>${esc(t("Ability"))}</label><select name="key">${[...abilities].map(([k, n]) => `<option value="${esc(k)}" ${k === "athletics" ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></div>
+    `${boardHead({ name: t("Start"), category: "General" })
+    }<div class="form-group"><label>${esc(t("Ability"))}</label><select name="key">${[...abilities].map(([k, n]) => `<option value="${esc(k)}" ${k === "athletics" ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></div>
 <table class="sots-contest-who"><thead><tr><th>${esc(t("Who"))}</th><th>${esc(t("Side"))}</th><th>${esc(t("Difficulty"))}</th></tr></thead><tbody>${people.map((p, i) => `<tr><td>${esc(p.name)}</td><td><select name="side${i}"><option value="">${esc(t("NotIn"))}</option>${["a", "b"].map((s) => `<option value="${s}" ${p.side === s ? "selected" : ""}>${esc(t(`Sides.${s}`))}</option>`).join("")}</select></td><td><input name="difficulty${i}" type="number" min="1" step="1" value="${base}"></td></tr>`).join("")}</tbody></table>`,
     t("Go"),
     {},
@@ -108,7 +114,10 @@ async function startContest() {
     return [{ id: foundry.utils.randomID(), name: p.name, uuid: p.uuid, side: /** @type {"a"|"b"} */ (side), rank: int(abilityOf(actor, answers.key)?.system.rating), foe: actor?.type !== "pc", difficulty: int(answers[`difficulty${i}`]) || base }];
   });
   const rows = inOrder(all).map(({ id, name, uuid, side, difficulty }) => ({ id, name, uuid, side, difficulty, extra: 0, out: false, done: false, last: null }));
-  if (new Set(rows.map((r) => r.side)).size < 2) return void ui.notifications?.warn(t("TwoSides"), { console: false });
+  if (new Set(rows.map((r) => r.side)).size < 2) {
+    void ui.notifications?.warn(t("TwoSides"), { console: false });
+    return;
+  }
   await game.settings?.set(MODULE_ID, /** @type {any} */ (SETTING), /** @type {any} */ ({ kind: "contest", key: answers.key, ability: abilities.get(answers.key) ?? "", round: 1, rows, over: null }));
 }
 
@@ -144,7 +153,9 @@ class ContestApp extends HandlebarsApplicationMixin(ApplicationV2) {
   async _onRender(/** @type {any} */ context, /** @type {any} */ options) {
     await super._onRender(context, options);
     for (const el of /** @type {NodeListOf<HTMLInputElement>} */ (this.element.querySelectorAll("input[data-field]"))) {
-      el.addEventListener("change", () => void row(String(el.closest("[data-row]")?.getAttribute("data-row")), () => ({ [String(el.dataset.field)]: int(el.value) })));
+      el.addEventListener("change", () => {
+        void row(String(el.closest("[data-row]")?.getAttribute("data-row")), () => ({ [String(el.dataset.field)]: int(el.value) }));
+      });
     }
   }
 
@@ -165,7 +176,10 @@ class ContestApp extends HandlebarsApplicationMixin(ApplicationV2) {
       return;
     }
     const item = abilityOf(actor, c.key);
-    if (!item) return void ui.notifications?.warn(t("NoAbility", { name: actor.name, ability: c.ability }), { console: false });
+    if (!item) {
+      void ui.notifications?.warn(t("NoAbility", { name: actor.name, ability: c.ability }), { console: false });
+      return;
+    }
     await followTest(item, difficulty, { kind: "contest", row: r.id });
   }
 
@@ -181,7 +195,10 @@ class ContestApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
 /** Opens the window, or begins one if there is none to show. */
 export async function openContest() {
-  if (contest()) return void (await (shown() ?? new ContestApp()).render({ force: true }));
+  if (contest()) {
+    await (shown() ?? new ContestApp()).render({ force: true });
+    return;
+  }
   if (game.user?.isGM && contestsOffered()) await startContest();
 }
 
@@ -197,20 +214,24 @@ export function registerContests() {
       },
     }));
   });
-  Hooks.once("ready", () => void (contest() && new ContestApp().render({ force: true })));
+  Hooks.once("ready", () => {
+    if (contest()) void new ContestApp().render({ force: true });
+  });
   // a best thing in life used on a test that had counted
-  onBest((test, n) => void save((now) => raised(now, test, n)));
+  onBest((test, n) => {
+    void save((now) => raised(now, test, n));
+  });
   onFollowed("contest", (what, { message }) => relay("contest", { row: what.row, test: message.id }));
   onRelay("contest", (/** @type {any} */ data, /** @type {string} */ userId) => {
     const r = contest()?.rows.find((x) => x.id === data?.row);
     const user = game.users?.get(userId);
     const actor = r ? actorOf(r.uuid) : null;
-    if (!r || !user || !actor?.testUserPermission(user, "OWNER")) return;
+    if (!r || !user || !actor?.testUserPermission(user, "OWNER")) return undefined;
     // the test is the player's own, rolled for this hero
     const test = /** @type {any} */ (game.messages?.get(String(data.test)));
     const base = test?.system?.difficulty?.base;
     const item = actorOf(String(test?.system?.abilityUuid ?? ""));
-    if (!answersFor(user, test) || item?.parent?.uuid !== actor.uuid || typeof base !== "number") return;
+    if (!answersFor(user, test) || item?.parent?.uuid !== actor.uuid || typeof base !== "number") return undefined;
     return save((now) => tested(now, r.id, int(test.rolls[0]?.total) - base, test.id));
   });
 }

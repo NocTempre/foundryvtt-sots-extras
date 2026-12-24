@@ -86,13 +86,25 @@ const ours = (doc) => {
 };
 
 export function registerMiniSheet() {
-  Hooks.on("controlToken", () => void showMini());
-  Hooks.on("canvasReady", () => void showMini());
-  Hooks.on("updateActor", (/** @type {any} */ doc) => ours(doc) && void showMini());
-  Hooks.on("updateItem", (/** @type {any} */ doc) => ours(doc) && void showMini());
-  Hooks.on("deleteToken", () => void showMini());
+  Hooks.on("controlToken", () => {
+    void showMini();
+  });
+  Hooks.on("canvasReady", () => {
+    void showMini();
+  });
+  Hooks.on("updateActor", (/** @type {any} */ doc) => {
+    if (ours(doc)) void showMini();
+  });
+  Hooks.on("updateItem", (/** @type {any} */ doc) => {
+    if (ours(doc)) void showMini();
+  });
+  Hooks.on("deleteToken", () => {
+    void showMini();
+  });
   // the bands and the colours are rules tables
-  onRules(() => void showMini());
+  onRules(() => {
+    void showMini();
+  });
   const again = () => {
     const el = document.getElementById(ID);
     if (el) place(el);
@@ -100,5 +112,7 @@ export function registerMiniSheet() {
   window.addEventListener("resize", again);
   // the sidebar slides open and shut, and the hotbar with it
   Hooks.on("collapseSidebar", again);
-  document.addEventListener("transitionend", (event) => /** @type {HTMLElement} */ (event.target).id === "sidebar-content" && again());
+  document.addEventListener("transitionend", (event) => {
+    if (/** @type {HTMLElement} */ (event.target).id === "sidebar-content") again();
+  });
 }

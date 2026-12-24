@@ -67,7 +67,7 @@ export function rowsIn(runs, box) {
     .sort((a, b) => a.y - b.y || a.x - b.x);
   // a small number beside the text is a footnote's mark, not part of what it says
   const tallest = Math.max(...inside.map((r) => r.h));
-  const isMark = (/** @type {Run} */ r) => r.h < tallest * 0.7 && /^\d+$/.test(r.str.trim());
+  const isMark = (/** @type {Run} */ r) => r.h < tallest * 0.7 && /^\d+$/u.test(r.str.trim());
   return byLine(inside.filter((r) => !isMark(r)));
 }
 
@@ -100,7 +100,7 @@ export function lineOf(row) {
     end = run.x + run.w;
   }
   // a glyph the PDF cannot name after a letter or a figure is a stop, as in "1.2" and "St."
-  return line.replace(/(?<=[\p{L}\d])\ufffd/gu, ".").replace(/\s+/g, " ").replace(/ ([:;,.)])/g, "$1").trim();
+  return line.replace(/(?<=[\p{L}\d])\ufffd/gu, ".").replace(/\s+/gu, " ").replace(/ ([:;,.)])/gu, "$1").trim();
 }
 
 /** A run that is a list's bullet: one character, not a letter, a digit or what opens a quote or a remark. */
@@ -122,10 +122,10 @@ export function bulletsIn(runs, boxes) {
       const bullet = isBullet(row[0]);
       const line = lineOf(bullet ? row.slice(1) : row);
       if (bullet) items.push([line]);
-      else if (items.length && line) items[items.length - 1].push(line);
+      else if (line) items.at(-1)?.push(line);
     }
   }
-  return items.map((lines) => lines.join("\n").replace(/-\n/g, "-").replace(/\n/g, " ").replace(/ ([:;,.)])/g, "$1"));
+  return items.map((lines) => lines.join("\n").replaceAll("-\n", "-").replaceAll("\n", " ").replaceAll(/ ([:;,.)])/gu, "$1"));
 }
 
 /**
@@ -142,7 +142,9 @@ export function countDots(picture, box) {
   let run = 0;
   for (let x = x0; x <= x1 + 1; x++) {
     let ink = false;
-    for (let y = y0; y <= y1 && x <= x1; y++) {
+    // one column past the box, with no ink, ends its last dot
+    const last = x <= x1 ? y1 : y0 - 1;
+    for (let y = y0; y <= last; y++) {
       const i = (y * width + x) * 4;
       if (data[i] < INK && data[i + 1] < INK && data[i + 2] < INK) {
         ink = true;
@@ -172,9 +174,11 @@ export function shades({ width, height, data, scale }, box, of) {
   return Array.from({ length: of }, (_, n) => {
     const [x0, x1] = [edge(n), edge(n + 1)];
     let dark = 0;
-    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
-      const i = (y * width + x) * 4;
-      if (data[i] < SHADE && data[i + 1] < SHADE && data[i + 2] < SHADE) dark++;
+    for (let y = y0; y < y1; y++) {
+      for (let x = x0; x < x1; x++) {
+        const i = (y * width + x) * 4;
+        if (data[i] < SHADE && data[i + 1] < SHADE && data[i + 2] < SHADE) dark++;
+      }
     }
     return dark / Math.max(1, (x1 - x0) * (y1 - y0));
   });
@@ -201,9 +205,9 @@ function marked(runs, box, text) {
   const mark = inside.find((r) => r.str.trim() === text);
   if (!mark) return null;
   const centre = (/** @type {Run} */ r) => r.x + r.w / 2;
-  const numbers = inside.filter((r) => /^-?\d+$/.test(r.str.trim()));
+  const numbers = inside.filter((r) => /^-?\d+$/u.test(r.str.trim()));
   if (!numbers.length) return null;
-  const near = numbers.reduce((a, b) => (Math.abs(centre(b) - centre(mark)) < Math.abs(centre(a) - centre(mark)) ? b : a));
+  const near = numbers.reduce((a, b) => (Math.abs(centre(b) - centre(mark)) < Math.abs(centre(a) - centre(mark)) ? b : a), numbers[0]);
   return Number(near.str.trim());
 }
 
@@ -214,7 +218,7 @@ const NUMBER_WORDS = /** @type {Record<string, number>} */ ({ no: 0, none: 0, ze
  * Lines as one text: a word the page broke at its hyphen is whole again.
  * @param {string[]} lines
  */
-export const joined = (lines) => lines.join("\n").replace(/-\n/g, "-").replace(/\s+/g, " ").trim();
+export const joined = (lines) => lines.join("\n").replace(/-\n/gu, "-").replace(/\s+/gu, " ").trim();
 
 /**
  * The words of a text, two numbers a dash joins counted as two.
@@ -238,11 +242,11 @@ function wordsAt(text, word, split = false) {
   // cut from the text itself, so the dash between two numbers stays
   const cuts = stretches.map(([from, to]) => ({ from: (from < 0 ? all.at(-1) : all[from])?.from ?? text.length, to: (to < 0 ? all.at(-1) : (all[to] ?? all.at(-1)))?.to ?? 0 })).filter((c) => c.from < c.to);
   // a note in brackets left out between two stretches leaves the comma or stop after it
-  return cuts.map((c, i) => (i ? (/[\])]([.,;:])\s*$/.exec(text.slice(cuts[i - 1].to, c.from))?.[1] ?? "") + " " : "") + text.slice(c.from, c.to)).join("");
+  return cuts.map((c, i) => (i ? `${/[\])]([.,;:])\s*$/u.exec(text.slice(cuts[i - 1].to, c.from))?.[1] ?? ""} ` : "") + text.slice(c.from, c.to)).join("");
 }
 
 /** What joins a text to what stands before or after it, at its ends. */
-const JOINTS = /^[\s,;:]+|[\s,;:]+$/g;
+const JOINTS = /^[\s,;:]+|[\s,;:]+$/gu;
 
 /**
  * A text without a bracket or quote at one end that has no partner in it.
@@ -305,7 +309,7 @@ export function runOp(op, runs, picture, own = "", pageOf = () => runs) {
   const said = op.word === undefined ? text : wordsAt(joined([text]), op.word, op.split);
   switch (op.op) {
     case "text": return (op.word === undefined ? said : paired(said.replace(JOINTS, ""))) || null;
-    case "name": return nameIn(said.replace(/\s+/g, " ")) || null;
+    case "name": return nameIn(said.replace(/\s+/gu, " ")) || null;
     case "number": return numberIn(said, op.signed);
     case "flag": return Boolean(said);
     default: return said ? (op.key ?? null) : null;

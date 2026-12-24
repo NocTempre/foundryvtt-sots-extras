@@ -17,7 +17,9 @@ const isWords = (/** @type {ts.Node} */ n) => ts.isStringLiteralLike(n) || ts.is
 const callsIn = (/** @type {ts.Node} */ node) => {
   /** @type {Set<string>} */
   const names = new Set();
-  walk(node, (n) => { if (ts.isCallExpression(n) && ts.isIdentifier(n.expression)) names.add(n.expression.text); });
+  walk(node, (n) => {
+    if (ts.isCallExpression(n) && ts.isIdentifier(n.expression)) names.add(n.expression.text);
+  });
   return names;
 };
 
@@ -34,7 +36,11 @@ for (const file of SCRIPTS) {
 // the functions that ask before they answer whether there is something to undo
 /** @type {Set<string>} */
 const guards = new Set();
-for (const file of SCRIPTS) walk(parse(file), (n) => { if (ts.isFunctionDeclaration(n) && n.name && GUARDS.test(n.getText())) guards.add(n.name.text); });
+for (const file of SCRIPTS) {
+  walk(parse(file), (n) => {
+    if (ts.isFunctionDeclaration(n) && n.name && GUARDS.test(n.getText())) guards.add(n.name.text);
+  });
+}
 
 /** Whether a function asks the check, itself or in one it hands the click on to. A relayed click is asked about where it lands. */
 function asks(/** @type {Set<string>} */ called, deep = 2) {
@@ -71,17 +77,22 @@ const strips = (/** @type {string} */ file) => {
   return found;
 };
 
-test("one check says who may undo: the GM", () => {
+void test("one check says who may undo: the GM", () => {
   /** @type {string[]} */
   const bodies = [];
-  for (const file of SCRIPTS) walk(parse(file), (n) => { if (ts.isVariableDeclaration(n) && n.name.getText() === CHECK && n.initializer && ts.isArrowFunction(n.initializer)) bodies.push(`${file}: ${n.initializer.body.getText()}`); });
+  for (const file of SCRIPTS) {
+    walk(parse(file), (n) => {
+      if (ts.isVariableDeclaration(n) && n.name.getText() === CHECK && n.initializer && ts.isArrowFunction(n.initializer)) bodies.push(`${file}: ${n.initializer.body.getText()}`);
+    });
+  }
   assert.deepEqual(bodies, [`${HOME}: Boolean(user?.isGM)`]);
 });
 
-test("an Undo is offered and carried out only where that check is asked", () => {
+void test("an Undo is offered and carried out only where that check is asked", () => {
   /** @type {Set<string>} */
   const open = new Set();
-  let seen = 0;
+  /** @type {string[]} */
+  const seen = [];
   for (const file of SCRIPTS) {
     walk(parse(file), (node) => {
       // what a template shows its button by
@@ -91,17 +102,17 @@ test("an Undo is offered and carried out only where that check is asked", () => 
       if (ts.isCallExpression(node.parent) && /\.[gs]etFlag$/u.test(node.parent.expression.getText())) return;
       const home = homeOf(node);
       if (!home) return;
-      seen += 1;
+      seen.push(file);
       const draws = shown || /<button|createElement\("button"\)/u.test(home.getText());
       const asked = shown ? callsIn(node).has(CHECK) : draws ? GUARDS.test(home.getText()) || [...callsIn(home)].some((name) => /undo/iu.test(name) && guards.has(name)) || strips(file) : asks(callsIn(home));
       if (!asked) open.add(at(parse(file), node));
     });
   }
-  assert.ok(seen > 0);
+  assert.ok(seen.length > 0);
   assert.deepEqual([...open], []);
 });
 
-test("a template shows an Undo only by what the check said", () => {
+void test("a template shows an Undo only by what the check said", () => {
   const buttons = /<button[^>]*(?:="undo"|data-[a-z-]*undo\b)/u;
   const lines = filesIn("templates", ".hbs").flatMap((f) => read(f).split("\n").map((line, i) => ({ line, at: `${f}:${i + 1}` })));
   assert.deepEqual(lines.filter(({ line }) => buttons.test(line) && !/\{\{#if [\w.]*\bundo\}\}\s*<button[^>]*undo/u.test(line)).map((x) => x.at), []);

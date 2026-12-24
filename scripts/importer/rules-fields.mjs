@@ -12,9 +12,9 @@
 export function ruleValue(got) {
   if (typeof got === "number" || got === true) return got;
   if (typeof got !== "string" || !got.trim()) return null;
-  const text = got.replace(/-\n/g, "-").replace(/\s+/g, " ").trim();
+  const text = got.replaceAll("-\n", "-").replaceAll(/\s+/gu, " ").trim();
   // a name printed in capitals reads as a name: "LOST AT SEA" becomes "Lost At Sea"
-  return /\p{Ll}/u.test(text) ? text : text.toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (_m, a, b) => a + b.toUpperCase());
+  return /\p{Ll}/u.test(text) ? text : text.toLowerCase().replaceAll(/(^|[\s-])(\p{L})/gu, (_m, a, b) => a + b.toUpperCase());
 }
 
 /**
@@ -26,7 +26,7 @@ export function ruleValue(got) {
 export function printedPages(book, fields) {
   /** @type {Record<string, string>} */
   const pages = {};
-  for (const [key, { page }] of Object.entries(fields)) pages[key.split(".")[0] ?? ""] ??= `${book.short ?? ""} p. ${Number(page) - (book.folio ?? 0)}`.trim();
+  for (const [key, { page }] of Object.entries(fields)) pages[key.split(".", 1)[0] ?? ""] ??= `${book.short ?? ""} p. ${Number(page) - (book.folio ?? 0)}`.trim();
   return pages;
 }
 
@@ -43,14 +43,17 @@ export function splitFields(fields, ticks = {}) {
   /** @type {Record<string, Record<string, number|string|boolean>[]>} */
   const tables = {};
   for (const [key, value] of Object.entries(fields)) {
-    const [table, row, column] = key.split(".");
+    const [table, row, column] = key.split(".", 3);
     if (!row || !column) {
       if (typeof value !== "boolean") values[key] = value; // only a table has yes/no cells
       continue;
     }
-    const rows = (tables[table ?? ""] ??= []);
+    tables[table ?? ""] ??= [];
+    const rows = tables[table ?? ""];
     const at = Number(row);
-    for (let i = rows.length; i <= at; i++) rows.push({});
+    for (let i = rows.length; i <= at; i++) {
+      rows.push({});
+    }
     /** @type {Record<string, number|string|boolean>} */ (rows[at])[column] = value;
   }
   for (const [id, rows] of Object.entries(tables)) for (const row of rows) for (const column of ticks[id] ?? []) row[column] ??= false;

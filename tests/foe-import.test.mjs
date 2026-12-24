@@ -7,16 +7,16 @@ import { foeAt } from "../scripts/importer/foes.mjs";
 const fieldsFor = (/** @type {any} */ row) => foeFields(foeAt({ page: 1, boxes: [], fields: {}, ...row }, (op) => /** @type {any} */ (op).says));
 const says = (/** @type {any} */ value) => /** @type {any} */ ({ says: value });
 
-test("a foe's values land on the foe sheet's own fields, its tracks full", () => {
+void test("a foe's values land on the foe sheet's own fields, its tracks full", () => {
   const { update } = fieldsFor({ fields: { name: says("A foe"), hitThreshold: says(4), health: says(7), healthPerHero: says(true), refresh: says(2) }, none: ["morale"] });
-  for (const [key, value] of Object.entries({ name: "A foe", "system.stats.hitThreshold": 4, "system.resources.health.min": 0, "system.resources.health.max": 7, "system.resources.health.value": 7, "flags.sots-extras.foe.perHero.health": true, "flags.sots-extras.foe.refresh": 2 })) assert.equal(update[key], value, key);
+  for (const [key, value] of Object.entries({ "name": "A foe", "system.stats.hitThreshold": 4, "system.resources.health.min": 0, "system.resources.health.max": 7, "system.resources.health.value": 7, "flags.sots-extras.foe.perHero.health": true, "flags.sots-extras.foe.refresh": 2 })) assert.equal(update[key], value, key);
 });
 
-test("a name printed over two lines reads as one", () => {
+void test("a name printed over two lines reads as one", () => {
   assert.equal(fieldsFor({ fields: { name: says("First line\nsecond line") } }).update.name, "First line second line");
 });
 
-test("a foe's pool named after a General ability is that ability, by key", () => {
+void test("a foe's pool named after a General ability is that ability, by key", () => {
   const pools = [{ name: says("Menace"), n: says(6) }, { name: says("Burglary"), n: says(10) }];
   const { update, specials } = fieldsFor({ pools, specials: [{ name: says("Loom"), cost: says(2) }] });
   assert.deepEqual(update["flags.sots-extras.foe.pools"], [{ id: "imported", name: "Menace", value: 6, max: 6 }, { id: "imported2", name: "Burglary", value: 10, max: 10, key: "burglary" }]);

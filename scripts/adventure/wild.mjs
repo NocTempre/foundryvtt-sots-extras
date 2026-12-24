@@ -34,6 +34,8 @@ export function registerWild() {
   Hooks.on("getHeaderControlsJournalEntrySheet", (/** @type {any} */ app, /** @type {any[]} */ controls) => {
     const journal = app.document;
     if (!game.user?.isGM || !journal?.getFlag?.(MODULE_ID, "adventure")) return;
-    controls.push({ icon: "fa-solid fa-star", label: "SOTS-EXTRAS.Wild.Title", action: "sotsWild", onClick: () => void pickWild(journal) });
+    controls.push({ icon: "fa-solid fa-star", label: "SOTS-EXTRAS.Wild.Title", action: "sotsWild", onClick: () => {
+      void pickWild(journal);
+    } });
   });
 }

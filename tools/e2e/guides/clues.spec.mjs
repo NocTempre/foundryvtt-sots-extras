@@ -30,7 +30,11 @@ const test = base.extend(/** @type {import("@playwright/test").Fixtures<{table: 
       for (const i of g.items.filter((/** @type {any} */ x) => x.type === "sots-extras.clue" && x.system.book === book)) await i.update({ name: names[i.system.key] });
       await g.scenes.get(first).update({ "flags.sots-extras.adventure.outs": [2] });
       const pc = await /** @type {any} */ (foundry).documents.Actor.create({ name: hero, type: "pc", ownership: { default: 0, [id]: 3 } });
-      for (let i = 0; i < 100 && !pc.items.getName("Charm"); i++) await new Promise((r) => setTimeout(r, 100));
+      for (let i = 0; i < 100 && !pc.items.getName("Charm"); i++) {
+        await new Promise((r) => {
+          setTimeout(r, 100);
+        });
+      }
       await pc.items.getName("Charm").update({ "system.rating": 2, "system.pool": 2 });
       await g.users.get(id).update({ character: pc.id });
       await g.scenes.get(first).activate();
@@ -38,12 +42,26 @@ const test = base.extend(/** @type {import("@playwright/test").Fixtures<{table: 
     // the lead written goes to the table as the scene opens: from there on the drawers hold still
     await expect.poll(() => progress(gm)).toMatchObject({ led: { porter: true } });
     // a drawer opened before a seat has come to the scene is the canvas's, and shut again on arrival
-    for (const seat of [gm, player]) await seat.waitForFunction((id) => { const c = /** @type {any} */ (globalThis).canvas; return c.ready && !c.loading && c.scene?.id === id && /** @type {any} */ (foundry).applications.instances.get("sots-extras-dashboard")?.view !== "canvas"; }, scenes[0], { polling: 200 });
-    await expect.poll(() => player.evaluate(() => { const g = /** @type {any} */ (game); return [g.user.character?.name, g.settings.get("sots-extras", "stage").n]; })).toEqual([HERO, 1]);
+    for (const seat of [gm, player]) {
+      await seat.waitForFunction((id) => {
+        const c = /** @type {any} */ (globalThis).canvas;
+        return c.ready && !c.loading && c.scene?.id === id && /** @type {any} */ (foundry).applications.instances.get("sots-extras-dashboard")?.view !== "canvas";
+      }, scenes[0], { polling: 200 });
+    }
+    await expect.poll(() => player.evaluate(() => {
+      const g = /** @type {any} */ (game);
+      return [g.user.character?.name, g.settings.get("sots-extras", "stage").n];
+    })).toEqual([HERO, 1]);
     await use();
     // Foundry breaks on a card deleted while it slides in, and a seat in the background is slow to draw
     await player.waitForFunction(() => !document.querySelector("#chat-notifications .spacer, #chat-notifications .message[hidden]"), null, { polling: 200 });
-    await player.evaluate(async () => { const s = /** @type {any} */ (foundry).applications.instances.get("sots-extras-dashboard"); if (s?.pane) await s.togglePane(s.pane); await s?.setView("stage"); });
+    await player.evaluate(async () => {
+      const s = /** @type {any} */ (foundry).applications.instances.get("sots-extras-dashboard");
+      if (s?.pane) {
+        await s.togglePane(s.pane);
+      }
+      await s?.setView("stage");
+    });
   }, { auto: true }],
 }));
 
@@ -57,7 +75,10 @@ const progress = (/** @type {Page} */ page) => page.evaluate(() => {
 const clue = (/** @type {Page} */ page, /** @type {string} */ name) => page.evaluate((t) => /** @type {any} */ (game).items.find((/** @type {any} */ i) => i.type === "sots-extras.clue" && i.name === t)?.system.toObject(), name);
 
 /** The example adventure's clue board. */
-const board = (/** @type {Page} */ page) => page.evaluate(() => { const x = /** @type {any} */ (game).settings.get("sots-extras", "board"); return x.boards?.[x.run] ?? {}; });
+const board = (/** @type {Page} */ page) => page.evaluate(() => {
+  const x = /** @type {any} */ (game).settings.get("sots-extras", "board");
+  return x.boards?.[x.run] ?? {};
+});
 
 /**
  * Puts a card a player wrote on the board, tied or not to the lead there. Each test names its own: a seat remembers the thread it picked last.
@@ -138,7 +159,10 @@ test("clues: tie two cards together", async ({ gm, player }) => {
 test("clues: take a thread or a card away", async ({ gm, player }) => {
   await written(gm, "card2", true);
   await walkGuide(player, "clues", "take-a-thread-or-a-card-away");
-  await expect.poll(async () => { const { threads, notes } = await board(gm); return { threads, notes }; }).toEqual({ threads: {}, notes: {} });
+  await expect.poll(async () => {
+    const { threads, notes } = await board(gm);
+    return { threads, notes };
+  }).toEqual({ threads: {}, notes: {} });
 });
 
 test("clues: choose what goes on the clue board", async ({ gm }) => {

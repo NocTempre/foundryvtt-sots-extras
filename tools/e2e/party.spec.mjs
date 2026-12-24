@@ -10,9 +10,14 @@ const HEROES = ["Made-up Ala", "Made-up Bruna", "Made-up Corvo"];
 const LATE = "Made-up Dario";
 
 test("the Party sheet shows who covers what, and is the scene screen's party", async ({ gm, player }) => {
-  let leave = async () => {};
-  const was = await gm.evaluate(() => { const g = /** @type {any} */ (game); return { stage: g.settings.get("sots-extras", "stage"), dashboard: g.settings.get("sots-extras", "dashboard"), active: g.scenes.active?.id }; });
-  const clear = async () => { for (const who of [...HEROES, LATE]) await clearMade(gm, NAME, who); };
+  let leave = () => Promise.resolve();
+  const was = await gm.evaluate(() => {
+    const g = /** @type {any} */ (game);
+    return { stage: g.settings.get("sots-extras", "stage"), dashboard: g.settings.get("sots-extras", "dashboard"), active: g.scenes.active?.id };
+  });
+  const clear = async () => {
+    for (const who of [...HEROES, LATE]) await clearMade(gm, NAME, who);
+  };
   try {
     await clear();
     const made = await makeAdventure(gm, NAME, [{ n: 1, title: "Made-up quay", clues: [] }]);
@@ -20,8 +25,12 @@ test("the Party sheet shows who covers what, and is the scene screen's party", a
       const out = [];
       for (const [n, name] of names.entries()) {
         const a = await /** @type {any} */ (foundry).documents.Actor.create({ name, type: "pc", ownership: { default: 2 } });
-        for (let k = 0; k < 100 && a.items.size < 35; k++) await new Promise((r) => setTimeout(r, 100));
-        const rate = (/** @type {string} */ ability, /** @type {number} */ rating, /** @type {number} */ pool) => ({ _id: a.items.getName(ability).id, "system.rating": rating, "system.pool": pool });
+        for (let k = 0; k < 100 && a.items.size < 35; k++) {
+          await new Promise((r) => {
+            setTimeout(r, 100);
+          });
+        }
+        const rate = (/** @type {string} */ ability, /** @type {number} */ rating, /** @type {number} */ pool) => ({ "_id": a.items.getName(ability).id, "system.rating": rating, "system.pool": pool });
         await a.updateEmbeddedDocuments("Item", [rate("Charm", n ? 0 : 3, n ? 0 : 1), rate("Vigilance", n, 0), rate("Athletics", 4 + n, 1)]);
         if (n === 2) {
           await a.updateEmbeddedDocuments("Item", [rate("Warfare", 12, 11), rate("Sorcery", 10, 10)]);
@@ -33,7 +42,10 @@ test("the Party sheet shows who covers what, and is the scene screen's party", a
     }, [...HEROES, LATE]);
     leave = await asParty(gm, ids.slice(0, 3));
     await gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).activate(), made.scenes[0]);
-    await gm.evaluate(() => { const g = /** @type {any} */ (game); return g.actors.get(g.settings.get("sots-extras", "party")).sheet.render({ force: true, position: { left: 200, top: 20 } }); });
+    await gm.evaluate(() => {
+      const g = /** @type {any} */ (game);
+      return g.actors.get(g.settings.get("sots-extras", "party")).sheet.render({ force: true, position: { left: 200, top: 20 } });
+    });
 
     const sheet = gm.locator(".sots-party");
     const grid = sheet.locator("[data-tab=abilities].tab");
@@ -61,14 +73,19 @@ test("the Party sheet shows who covers what, and is the scene screen's party", a
     expect(Math.max(...middles), "pips stand in the middle of their column").toBeLessThan(1);
     // the heroes' names stay while the abilities scroll under them
     const top = () => grid.evaluate((e) => Math.round(/** @type {HTMLElement} */ (e.querySelector("thead th")).getBoundingClientRect().top - e.getBoundingClientRect().top));
-    expect(await grid.evaluate((e) => { e.scrollTop = e.scrollHeight; return e.scrollTop; })).toBeGreaterThan(100);
+    expect(await grid.evaluate((e) => {
+      e.scrollTop = e.scrollHeight;
+      return e.scrollTop;
+    })).toBeGreaterThan(100);
     expect(await top()).toBe(0);
     await sheet.screenshot({ path: "aia-tmp/shots/party/scrolled.png" });
-    await grid.evaluate((e) => { e.scrollTop = 0; });
+    await grid.evaluate((e) => {
+      e.scrollTop = 0;
+    });
     // an ability of a hero's own group stands under that group's name
     await expect(grid.locator("tbody", { has: gm.locator('.sots-party-group th:text-is("Made-up folk")') }).locator("tr:not(.sots-party-group) th")).toHaveText(["Made-up gills"]);
-    await expect(row("Charm")).not.toHaveClass(/is-uncovered/);
-    await expect(row("Taunt")).toHaveClass(/is-uncovered/);
+    await expect(row("Charm")).not.toHaveClass(/is-uncovered/u);
+    await expect(row("Taunt")).toHaveClass(/is-uncovered/u);
     await sheet.screenshot({ path: "aia-tmp/shots/party/open.png" });
 
     // its picture is picked as a hero's is
@@ -79,7 +96,10 @@ test("the Party sheet shows who covers what, and is the scene screen's party", a
     await expect(picker).toHaveCount(0);
 
     // a point spent on the hero's own sheet spends a pip here
-    await gm.evaluate((id) => { const a = /** @type {any} */ (game).actors.get(id); return a.items.getName("Charm").update({ "system.pool": 0 }); }, ids[0]);
+    await gm.evaluate((id) => {
+      const a = /** @type {any} */ (game).actors.get(id);
+      return a.items.getName("Charm").update({ "system.pool": 0 });
+    }, ids[0]);
     await expect(charm.locator(".sots-pip.spent")).toHaveCount(3);
 
     // one drops out and another is brought in from the scene screen
@@ -93,7 +113,10 @@ test("the Party sheet shows who covers what, and is the scene screen's party", a
     for (const page of [gm, player]) await expect(page.locator(".sots-dashboard .sots-screen-foot")).toContainText(LATE);
 
     // locked, nothing here changes who is in it
-    await gm.evaluate(() => { const g = /** @type {any} */ (game); return g.actors.get(g.settings.get("sots-extras", "party")).setFlag("sots-extras", "partyLocked", true); });
+    await gm.evaluate(() => {
+      const g = /** @type {any} */ (game);
+      return g.actors.get(g.settings.get("sots-extras", "party")).setFlag("sots-extras", "partyLocked", true);
+    });
     await expect(sheet.locator("[data-action=dropHero], [name=name]")).toHaveCount(0);
     await gm.setViewportSize({ width: 1024, height: 768 });
     await gm.waitForTimeout(500);
@@ -104,9 +127,16 @@ test("the Party sheet shows who covers what, and is the scene screen's party", a
     await expect.poll(() => gm.evaluate(([id]) => Boolean(/** @type {any} */ (game).actors.get(id).items.getName("Athletics").sheet.rendered), [ids[1]])).toBe(true);
   } finally {
     await gm.setViewportSize({ width: 1600, height: 1000 });
-    await gm.evaluate(async () => { for (const app of [.../** @type {any} */ (foundry).applications.instances.values()]) if (app instanceof /** @type {any} */ (foundry).applications.api.DocumentSheetV2) await app.close(); });
+    await gm.evaluate(async () => {
+      for (const app of [.../** @type {any} */ (foundry).applications.instances.values()]) if (app instanceof /** @type {any} */ (foundry).applications.api.DocumentSheetV2) await app.close();
+    });
     await leave();
     await clear();
-    await gm.evaluate(async (w) => { const g = /** @type {any} */ (game); await g.scenes.get(w.active)?.activate(); await g.settings.set("sots-extras", "stage", w.stage); await g.settings.set("sots-extras", "dashboard", w.dashboard); }, was);
+    await gm.evaluate(async (w) => {
+      const g = /** @type {any} */ (game);
+      await g.scenes.get(w.active)?.activate();
+      await g.settings.set("sots-extras", "stage", w.stage);
+      await g.settings.set("sots-extras", "dashboard", w.dashboard);
+    }, was);
   }
 });

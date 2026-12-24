@@ -23,13 +23,17 @@ test("the numbers a roll window fills in are the table's to change", { tag: ["@c
   const roll = (/** @type {import("@playwright/test").Page} */ page, /** @type {string} */ what, /** @type {any} */ arg) => page.evaluate(async ([fn, actor, more]) => {
     const rolls = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
     const a = /** @type {any} */ (game).actors.get(actor);
-    void (more.item ? rolls[fn](a.items.getName(more.item), { board: true }) : rolls[fn]({ actor: a, ...more, board: true }));
+    if (more.item) rolls[fn](a.items.getName(more.item), { board: true });
+    else rolls[fn]({ actor: a, ...more, board: true });
   }, /** @type {const} */ ([what, arg.item ? ids.actors.hero : ids.actors.brute, arg]));
   const card = () => gm.evaluate(() => /** @type {any} */ (game).messages.contents.at(-1)?.getFlag("sots-extras", "card") ?? {});
   const threshold = () => gm.evaluate(async (id) => (await import(new URL("/modules/sots-extras/scripts/rules/round-boost.mjs", location.href).href)).statNow(/** @type {any} */ (game).actors.get(id), "hitThreshold"), ids.actors.hero);
   const dialog = gm.locator(".sots-roll-dialog");
   const mine = player.locator(".sots-roll-dialog");
-  const go = async (/** @type {import("@playwright/test").Locator} */ d) => { await d.locator("button[data-action=ok]").click(); await expect(d).toHaveCount(0); };
+  const go = async (/** @type {import("@playwright/test").Locator} */ d) => {
+    await d.locator("button[data-action=ok]").click();
+    await expect(d).toHaveCount(0);
+  };
   const blow = { name: "A blow", ability: "warfare", bonus: 0, modifier: 2, fixed: 4, tracks: ["health"] };
   try {
     await gm.evaluate(async ([rules, id]) => {
@@ -63,7 +67,10 @@ test("the numbers a roll window fills in are the table's to change", { tag: ["@c
     await expect(dialog.locator("[name=fixed]")).toHaveValue("4");
     await dialog.locator("[name=fixed]").fill("6");
     await go(dialog);
-    await expect.poll(() => gm.evaluate(() => { const m = /** @type {any} */ (game).messages.contents.at(-1); return [m.getFlag("sots-extras", "card")?.kind, m.rolls[0]?.total]; })).toEqual(["damage", 6]);
+    await expect.poll(() => gm.evaluate(() => {
+      const m = /** @type {any} */ (game).messages.contents.at(-1);
+      return [m.getFlag("sots-extras", "card")?.kind, m.rolls[0]?.total];
+    })).toEqual(["damage", 6]);
 
     // Morale's Threshold, not Health's
     const says = { name: "A taunt", ability: "sway", bonus: 0, modifier: 0, tracks: ["morale"] };
@@ -76,7 +83,9 @@ test("the numbers a roll window fills in are the table's to change", { tag: ["@c
     await expect(gm.locator("#sidebar .chat-message").last().locator(".is-hit")).toContainText("Morale Threshold 1");
 
     // two targets: one number moves each one's own Threshold
-    await gm.evaluate((uuids) => { for (const x of /** @type {any} */ (globalThis).canvas.tokens.placeables) x.setTarget(uuids.includes(x.document.uuid), { releaseOthers: false }); }, [ids.tokens.hero, ids.tokens.friend]);
+    await gm.evaluate((uuids) => {
+      for (const x of /** @type {any} */ (globalThis).canvas.tokens.placeables) x.setTarget(uuids.includes(x.document.uuid), { releaseOthers: false });
+    }, [ids.tokens.hero, ids.tokens.friend]);
     await roll(gm, "rollFoeAttack", blow);
     await expect(dialog.locator("[name=final]")).toHaveCount(0);
     await dialog.locator("[name=metAll]").fill("2");

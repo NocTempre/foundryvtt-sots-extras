@@ -18,8 +18,15 @@ test("a Threshold follows the rank typed beside it until one is typed", { tag: [
     await expect.poll(() => gm.evaluate((i) => /** @type {any} */ (game).actors.get(i).items.size, id)).toBeGreaterThan(20);
     await gm.evaluate((i) => /** @type {any} */ (game).actors.get(i).sheet.render({ force: true, position: { left: 20, top: 20, width: 900, height: 900 } }), id);
     const sheet = gm.locator(".sots-hero");
-    const rank = async (/** @type {string} */ track, /** @type {number} */ n) => { const el = sheet.locator(`.sots-track[data-shades=${track}] [data-field=rating]`); await el.fill(String(n)); await el.blur(); };
-    const met = () => gm.evaluate((i) => { const s = /** @type {any} */ (game).actors.get(i).system.stats; return [s.hitThreshold, s.moraleThreshold].map((x) => Number(x?.value ?? x ?? 0)); }, id);
+    const rank = async (/** @type {string} */ track, /** @type {number} */ n) => {
+      const el = sheet.locator(`.sots-track[data-shades=${track}] [data-field=rating]`);
+      await el.fill(String(n));
+      await el.blur();
+    };
+    const met = () => gm.evaluate((i) => {
+      const s = /** @type {any} */ (game).actors.get(i).system.stats;
+      return [s.hitThreshold, s.moraleThreshold].map((x) => Number(x?.value ?? x ?? 0));
+    }, id);
     await rank("health", 8);
     await expect.poll(met).toEqual([5, 0]);
     await rank("morale", 9);
@@ -45,6 +52,9 @@ test("a Threshold follows the rank typed beside it until one is typed", { tag: [
     await walk.screenshot({ path: "aia-tmp/shots/between/build.png" });
     await close();
   } finally {
-    await gm.evaluate(async ([i, rules]) => { await /** @type {any} */ (game).actors.get(i)?.delete(); await /** @type {any} */ (game).settings.set("sots-extras", "rules", rules); }, /** @type {const} */ ([id, was]));
+    await gm.evaluate(async ([i, rules]) => {
+      await /** @type {any} */ (game).actors.get(i)?.delete();
+      await /** @type {any} */ (game).settings.set("sots-extras", "rules", rules);
+    }, /** @type {const} */ ([id, was]));
   }
 });

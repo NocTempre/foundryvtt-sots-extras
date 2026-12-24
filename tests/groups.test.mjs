@@ -4,7 +4,7 @@ import { groupAbilities, sortAfter } from "../scripts/sheet/groups.mjs";
 
 const a = (id, category, sort) => ({ id, category, sort });
 
-test("printed groups come first and keep showing when emptied", () => {
+void test("printed groups come first and keep showing when emptied", () => {
   const groups = groupAbilities([a("x", "Thief", 2), a("y", "Thief", 1)], ["Social", "Thief"]);
   assert.deepEqual(groups.map((g) => [g.group, g.printed, g.rows.map((r) => r.id)]), [
     ["Social", true, []],
@@ -12,7 +12,7 @@ test("printed groups come first and keep showing when emptied", () => {
   ]);
 });
 
-test("a group the sheet does not print follows, in the order first met", () => {
+void test("a group the sheet does not print follows, in the order first met", () => {
   const groups = groupAbilities([a("n", "Ancestry", 1), a("m", "Other", 1), a("o", "Ancestry", 0)], ["Social"]);
   assert.deepEqual(groups.map((g) => [g.group, g.printed, g.rows.map((r) => r.id)]), [
     ["Social", true, []],
@@ -21,7 +21,7 @@ test("a group the sheet does not print follows, in the order first met", () => {
   ]);
 });
 
-test("a new ability goes last", () => {
+void test("a new ability goes last", () => {
   assert.equal(sortAfter([a("x", "S", 300), a("y", "S", 100)]), 400);
   assert.equal(sortAfter([]), 100);
 });

@@ -10,6 +10,6 @@
  * @param {string} name
  */
 export function allegianceKey(name) {
-  const plain = name.toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, " ").trim();
-  return (plain.startsWith("the ") ? plain.slice(4) : plain).replace(/s$/, "");
+  const plain = name.toLowerCase().replace(/[\u2018\u2019]/gu, "'").replace(/\s+/gu, " ").trim();
+  return (plain.startsWith("the ") ? plain.slice(4) : plain).replace(/s$/u, "");
 }

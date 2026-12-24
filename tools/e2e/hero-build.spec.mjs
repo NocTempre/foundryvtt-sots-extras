@@ -21,10 +21,17 @@ test("a hero is built from what the players and the picks allow", { tag: ["@core
   const id = await gm.evaluate(async ([name, rules]) => {
     await /** @type {any} */ (game).settings.set("sots-extras", "rules", rules);
     const actor = await /** @type {any} */ (foundry).documents.Actor.create({ name, type: "pc" });
-    for (let i = 0; i < 100 && actor.items.size < 35; i++) await new Promise((r) => setTimeout(r, 100));
+    for (let i = 0; i < 100 && actor.items.size < 35; i++) {
+      await new Promise((r) => {
+        setTimeout(r, 100);
+      });
+    }
     return actor.id;
   }, /** @type {const} */ ([NAME, RULES]));
-  const rank = (/** @type {Record<string, number>} */ to) => gm.evaluate(async ([a, list]) => { const pc = /** @type {any} */ (game).actors.get(a); await pc.updateEmbeddedDocuments("Item", Object.entries(list).map(([k, n]) => ({ _id: pc.items.getName(k).id, "system.rating": n, "system.pool": n }))); }, /** @type {const} */ ([id, to]));
+  const rank = (/** @type {Record<string, number>} */ to) => gm.evaluate(async ([a, list]) => {
+    const pc = /** @type {any} */ (game).actors.get(a);
+    await pc.updateEmbeddedDocuments("Item", Object.entries(list).map(([k, n]) => ({ "_id": pc.items.getName(k).id, "system.rating": n, "system.pool": n })));
+  }, /** @type {const} */ ([id, to]));
   const STEP = { investigative: 1, allies: 2, enemies: 2, general: 3, gear: 4 };
   try {
     await gm.evaluate((a) => /** @type {any} */ (game).actors.get(a).sheet.render({ force: true, position: { left: 20, top: 10, width: 900, height: 900 } }), id);
@@ -34,12 +41,18 @@ test("a hero is built from what the players and the picks allow", { tag: ["@core
     const players = async (/** @type {number} */ n) => {
       await made.close();
       await expect(made.walk).toHaveCount(0);
-      await gm.evaluate(async (to) => { const g = /** @type {any} */ (game); await g.settings.set("sots-extras", "rules", { ...g.settings.get("sots-extras", "rules"), buildPlayers: to }); }, n);
+      await gm.evaluate(async (to) => {
+        const g = /** @type {any} */ (game);
+        await g.settings.set("sots-extras", "rules", { ...g.settings.get("sots-extras", "rules"), buildPlayers: to });
+      }, n);
       await openWalk(gm);
     };
 
     // a new hero has no Wealth and no Repute
-    expect(await gm.evaluate((a) => { const s = /** @type {any} */ (game).actors.get(a).getFlag("sots-extras", "sheet"); return [Number(s?.wealth ?? 0), Number(s?.repute?.most ?? 0)]; }, id)).toEqual([0, 0]);
+    expect(await gm.evaluate((a) => {
+      const s = /** @type {any} */ (game).actors.get(a).getFlag("sots-extras", "sheet");
+      return [Number(s?.wealth ?? 0), Number(s?.repute?.most ?? 0)];
+    }, id)).toEqual([0, 0]);
 
     // a template is made for five: with fewer at the table, more is left to place. A blank hero's window opens on the ways to start
     await rank({ Athletics: 1 });
@@ -105,7 +118,10 @@ test("a hero is built from what the players and the picks allow", { tag: ["@core
     await players(5);
     await expect(await line("investigative")).toContainText("3 / 16");
     await expect(await line("general")).toContainText("12 / 31");
-    await gm.evaluate(async () => { const g = /** @type {any} */ (game); await g.settings.set("sots-extras", "rules", { ...g.settings.get("sots-extras", "rules"), addedEvery: null }); });
+    await gm.evaluate(async () => {
+      const g = /** @type {any} */ (game);
+      await g.settings.set("sots-extras", "rules", { ...g.settings.get("sots-extras", "rules"), addedEvery: null });
+    });
     await players(5);
     await expect(await line("investigative")).toContainText("3 / 12");
 
@@ -115,7 +131,12 @@ test("a hero is built from what the players and the picks allow", { tag: ["@core
     await expect(await line("investigative")).toContainText("3 / 15");
     await expect(await line("enemies")).toContainText("1 / 3");
   } finally {
-    await gm.evaluate(async ([a, rules]) => { await /** @type {any} */ (foundry).applications.instances.get("sots-extras-reference-heroSteps")?.close(); await /** @type {any} */ (game).actors.get(a)?.sheet.close(); await /** @type {any} */ (game).actors.get(a)?.delete(); await /** @type {any} */ (game).settings.set("sots-extras", "rules", rules); }, /** @type {const} */ ([id, was]));
+    await gm.evaluate(async ([a, rules]) => {
+      await /** @type {any} */ (foundry).applications.instances.get("sots-extras-reference-heroSteps")?.close();
+      await /** @type {any} */ (game).actors.get(a)?.sheet.close();
+      await /** @type {any} */ (game).actors.get(a)?.delete();
+      await /** @type {any} */ (game).settings.set("sots-extras", "rules", rules);
+    }, /** @type {const} */ ([id, was]));
   }
 });
 
@@ -126,7 +147,11 @@ test("ranks are paid with Advancement points or given by the GM, and a Grudge us
   const id = await gm.evaluate(async ([name, rules]) => {
     await /** @type {any} */ (game).settings.set("sots-extras", "rules", rules);
     const actor = await /** @type {any} */ (foundry).documents.Actor.create({ name, type: "pc" });
-    for (let i = 0; i < 100 && actor.items.size < 35; i++) await new Promise((r) => setTimeout(r, 100));
+    for (let i = 0; i < 100 && actor.items.size < 35; i++) {
+      await new Promise((r) => {
+        setTimeout(r, 100);
+      });
+    }
     await actor.items.getName("Charm").update({ "system.rating": 1, "system.pool": 0 });
     await actor.setFlag("sots-extras", "sheet", { advanceEarned: 13, allegiances: [{ id: "a", name: "Made-up lamps", side: "for", rating: 1, pool: 0 }, { id: "e", name: "Made-up gnats", side: "against", rating: 1, pool: 0 }] });
     return actor.id;
@@ -143,12 +168,18 @@ test("ranks are paid with Advancement points or given by the GM, and a Grudge us
     await board.locator("button[data-action=ok]").click();
     await expect(board).toHaveCount(0);
     await expect(sheet.locator(".sots-advance-left")).toHaveText("0");
-    expect(await gm.evaluate((a) => { const i = /** @type {any} */ (game).actors.get(a).items.getName("Charm").system; return [i.rating, i.pool]; }, id)).toEqual([2, 1]);
+    expect(await gm.evaluate((a) => {
+      const i = /** @type {any} */ (game).actors.get(a).items.getName("Charm").system;
+      return [i.rating, i.pool];
+    }, id)).toEqual([2, 1]);
     expect(await gm.evaluate((a) => /** @type {any} */ (game).actors.get(a).items.getName("Vigilance").system.rating, id)).toBe(1);
     expect(await sides()).toEqual([["Made-up lamps", "for", 2, 0], ["Made-up gnats", "against", 0, 0], ["New Ally", "for", 1, 0]]);
 
     // as an adventure ends the GM gives an Enemy's rank, which stays, and a Grudge, which does not
-    await gm.evaluate(async (a) => { const { openGrants } = await import(new URL("/modules/sots-extras/scripts/rules/grants.mjs", location.href).href); void openGrants({ who: [/** @type {any} */ (game).actors.get(a)] }); }, id);
+    await gm.evaluate(async (a) => {
+      const { openGrants } = await import(new URL("/modules/sots-extras/scripts/rules/grants.mjs", location.href).href);
+      void openGrants({ who: [/** @type {any} */ (game).actors.get(a)] });
+    }, id);
     const dialog = gm.locator(".sots-grants");
     await dialog.locator("[name=reason]").selectOption("end");
     for (const [kind, name] of [["enemy", "Made-up moths"], ["grudge", "Made-up wardens"]]) {
@@ -167,6 +198,10 @@ test("ranks are paid with Advancement points or given by the GM, and a Grudge us
     await entry.locator("[data-action=owed]").click();
     await expect.poll(async () => (await sides())[4]).toEqual(["Made-up wardens", "against", 0, 0]);
   } finally {
-    await gm.evaluate(async ([a, rules]) => { await /** @type {any} */ (game).actors.get(a)?.sheet.close(); await /** @type {any} */ (game).actors.get(a)?.delete(); await /** @type {any} */ (game).settings.set("sots-extras", "rules", rules); }, /** @type {const} */ ([id, was]));
+    await gm.evaluate(async ([a, rules]) => {
+      await /** @type {any} */ (game).actors.get(a)?.sheet.close();
+      await /** @type {any} */ (game).actors.get(a)?.delete();
+      await /** @type {any} */ (game).settings.set("sots-extras", "rules", rules);
+    }, /** @type {const} */ ([id, was]));
   }
 });

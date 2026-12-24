@@ -31,8 +31,8 @@ export const isGear = (/** @type {any} */ item) =>
  */
 export function resistOf(said, track) {
   const line = `${typeof said === "number" ? said || "" : trimmed(said)} ${trimmed(track)}`;
-  const difficulty = Number(line.match(/\d+/)?.[0]);
-  const named = line.match(/health|morale/i)?.[0]?.toLowerCase();
+  const difficulty = Number((/\d+/u.exec(line))?.[0]);
+  const named = (/health|morale/iu.exec(line))?.[0]?.toLowerCase();
   return difficulty && named ? { track: /** @type {"health"|"morale"} */ (named), difficulty } : null;
 }
 
@@ -51,7 +51,7 @@ export function affliction(item) {
   const fields = item.system?.fields ?? {};
   const kind = String(item.system?.categoryId ?? "");
   const stages = kind === "disease" ? ["stage1", "stage2", "stage3", "stage4", "stage5"].map((f) => trimmed(fields[f])) : [];
-  while (stages.length && !stages[stages.length - 1]) stages.pop();
+  while (stages.length && !stages.at(-1)) stages.pop();
   const stage = Math.max(0, Math.min(stages.length, int(flag(item, "stage"))));
   const settled = kind === "poison" ? trimmed(flag(item, "effect")) : "";
   const effect = settled === "minor" || settled === "severe" ? settled : "";
@@ -81,7 +81,7 @@ export function affliction(item) {
     /** what it adds to tests without air, and the dice it takes as a scene starts, off which track */
     breath: now("breath"),
     dice: now("dice"),
-    diceOn: /** @type {"health"|"morale"} */ (/morale/i.test(trimmed(fields.diceOn)) ? "morale" : "health"),
+    diceOn: /** @type {"health"|"morale"} */ (/morale/iu.test(trimmed(fields.diceOn)) ? "morale" : "health"),
     /** what commands its host: the Difficulty, and the Morale that refuses it */
     command: now("commands") ? { difficulty: now("commands"), loss: now("refuse") } : null,
   };

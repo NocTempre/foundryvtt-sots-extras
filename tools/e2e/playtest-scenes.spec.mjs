@@ -12,11 +12,17 @@ const [ONE, TWO, BOARD] = ["sots-extras scenes one", "sots-extras scenes two", "
 const HOW = "To bring it here, right-click this scene in the scene bar and choose Activate.";
 
 test("the scene screen and Foundry's navigation agree on where the table is", async ({ gm }) => {
-  const was = await gm.evaluate(() => { const g = /** @type {any} */ (game); return { stage: g.settings.get("sots-extras", "stage"), active: g.scenes.active?.id }; });
+  const was = await gm.evaluate(() => {
+    const g = /** @type {any} */ (game);
+    return { stage: g.settings.get("sots-extras", "stage"), active: g.scenes.active?.id };
+  });
   const scene = (/** @type {number} */ n, /** @type {string} */ title) => ({ n, title, clues: [] });
   const activate = (/** @type {string} */ id) => gm.evaluate((x) => /** @type {any} */ (game).scenes.get(x).activate(), id);
   // Foundry changes no scene while it still draws one: each move waits for the last
-  const settled = (/** @type {string} */ id) => gm.waitForFunction((x) => { const c = /** @type {any} */ (globalThis).canvas; return c.ready && !c.loading && c.scene?.id === x; }, id);
+  const settled = (/** @type {string} */ id) => gm.waitForFunction((x) => {
+    const c = /** @type {any} */ (globalThis).canvas;
+    return c.ready && !c.loading && c.scene?.id === x;
+  }, id);
   const says = () => gm.evaluate(() => {
     const g = /** @type {any} */ (game);
     const prep = document.querySelector(".sots-dashboard .sots-scene-prep");
@@ -34,12 +40,21 @@ test("the scene screen and Foundry's navigation agree on where the table is", as
     // the bar takes the story's order, and a scene given another number moves with it
     const order = () => gm.evaluate((ids) => ids.map((id) => /** @type {any} */ (game).scenes.get(id).navOrder), one.scenes);
     await gm.evaluate((id) => /** @type {any} */ (game).settings.set("sots-extras", "stage", { ...(/** @type {any} */ (game).settings.get("sots-extras", "stage")), adventure: id }), one.journal);
-    await expect.poll(async () => { const [a, b] = await order(); return a > 0 && a < b; }).toBe(true);
+    await expect.poll(async () => {
+      const [a, b] = await order();
+      return a > 0 && a < b;
+    }).toBe(true);
     const renumber = (/** @type {number} */ n) => gm.evaluate(([id, k]) => /** @type {any} */ (game).scenes.get(id).setFlag("sots-extras", "adventure.n", k), /** @type {const} */ ([one.scenes[0], n]));
     await renumber(3);
-    await expect.poll(async () => { const [a, b] = await order(); return a > b; }).toBe(true);
+    await expect.poll(async () => {
+      const [a, b] = await order();
+      return a > b;
+    }).toBe(true);
     await renumber(1);
-    await expect.poll(async () => { const [a, b] = await order(); return a < b; }).toBe(true);
+    await expect.poll(async () => {
+      const [a, b] = await order();
+      return a < b;
+    }).toBe(true);
     // Foundry's Activate moves the screen
     await activate(one.scenes[0]);
     await expect.poll(says).toEqual({ active: "Made-up quay", viewed: "Made-up quay", table: "Scene 1", apart: "" });
@@ -65,7 +80,10 @@ test("the scene screen and Foundry's navigation agree on where the table is", as
     await gm.reload();
     await gm.waitForFunction(() => /** @type {any} */ (globalThis).game?.ready && document.querySelector(".sots-dashboard"));
     await expect.poll(async () => gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "stage").adventure)).toBe(one.journal);
-    await gm.waitForFunction(() => { const c = /** @type {any} */ (globalThis).canvas; return c.ready && !c.loading; });
+    await gm.waitForFunction(() => {
+      const c = /** @type {any} */ (globalThis).canvas;
+      return c.ready && !c.loading;
+    });
     // a battle map in play: back on the screen, Activate returns the table to its scene
     await activate(one.scenes[0]);
     await settled(one.scenes[0]);
@@ -91,7 +109,7 @@ test("the scene screen and Foundry's navigation agree on where the table is", as
       await g.settings.set("sots-extras", "stage", rest);
       const key = idOf(running());
       const others = { ...kept };
-      delete others[key];
+      Reflect.deleteProperty(others, key);
       await g.settings.set("sots-extras", "dashboard", { ...others, [key]: { found: {}, scene: 1 } });
       const under = sceneInPlay() === `${running().id}.1`;
       await g.settings.set("sots-extras", "dashboard", others);
@@ -101,7 +119,11 @@ test("the scene screen and Foundry's navigation agree on where the table is", as
     });
     expect(unpicked).toEqual({ picked: null, under: true, before: true });
   } finally {
-    await gm.evaluate(async ([name, w]) => { const g = /** @type {any} */ (game); await g.scenes.get(w.active)?.activate(); for (const s of g.scenes.filter((/** @type {any} */ x) => x.name === name)) await s.delete(); }, /** @type {const} */ ([BOARD, was]));
+    await gm.evaluate(async ([name, w]) => {
+      const g = /** @type {any} */ (game);
+      await g.scenes.get(w.active)?.activate();
+      for (const s of g.scenes.filter((/** @type {any} */ x) => x.name === name)) await s.delete();
+    }, /** @type {const} */ ([BOARD, was]));
     await clearMade(gm, ONE);
     await clearMade(gm, TWO);
     await gm.evaluate((w) => /** @type {any} */ (game).settings.set("sots-extras", "stage", w.stage), was);
@@ -109,9 +131,15 @@ test("the scene screen and Foundry's navigation agree on where the table is", as
 });
 
 test("a scene opened while the table's move is still being saved stays the one being prepared", async ({ gm }) => {
-  const was = await gm.evaluate(() => { const g = /** @type {any} */ (game); return { stage: g.settings.get("sots-extras", "stage"), kept: g.settings.get("sots-extras", "dashboard"), active: g.scenes.active?.id }; });
+  const was = await gm.evaluate(() => {
+    const g = /** @type {any} */ (game);
+    return { stage: g.settings.get("sots-extras", "stage"), kept: g.settings.get("sots-extras", "dashboard"), active: g.scenes.active?.id };
+  });
   const scene = (/** @type {number} */ n, /** @type {string} */ title) => ({ n, title, clues: [] });
-  const settled = (/** @type {string} */ id) => gm.waitForFunction((x) => { const c = /** @type {any} */ (globalThis).canvas; return c.ready && !c.loading && c.scene?.id === x; }, id);
+  const settled = (/** @type {string} */ id) => gm.waitForFunction((x) => {
+    const c = /** @type {any} */ (globalThis).canvas;
+    return c.ready && !c.loading && c.scene?.id === x;
+  }, id);
   const banner = gm.locator(".sots-dashboard .sots-scene-prep");
   try {
     await clearMade(gm, ONE);
@@ -125,22 +153,33 @@ test("a scene opened while the table's move is still being saved stays the one b
     // a slow server: every save of this module's gets there late
     await gm.evaluate(() => {
       const w = /** @type {any} */ (globalThis);
-      const set = w.game.settings.set;
-      w.game.settings.set = async function (/** @type {any[]} */ ...args) {
-        if (args[0] === "sots-extras") await new Promise((r) => setTimeout(r, 1500));
-        return set.apply(this, args);
+      const save = w.game.settings.set;
+      w.game.settings.set = async function set(/** @type {any[]} */ ...args) {
+        if (args[0] === "sots-extras") {
+          await new Promise((r) => {
+            setTimeout(r, 1500);
+          });
+        }
+        return save.apply(this, args);
       };
-      w.sotsPutBack = () => { w.game.settings.set = set; };
+      w.sotsPutBack = () => {
+        w.game.settings.set = save;
+      };
       // what the screen says, draw by draw, while the GM looks at the cellar
       w.sotsSaid = [];
-      w.Hooks.on("renderDashboardApp", () => { if (w.canvas.ready && w.canvas.scene?.name === "Made-up cellar") w.sotsSaid.push(document.querySelector(".sots-dashboard .sots-scene-prep span")?.textContent ?? ""); });
+      w.Hooks.on("renderDashboardApp", () => {
+        if (w.canvas.ready && w.canvas.scene?.name === "Made-up cellar") w.sotsSaid.push(document.querySelector(".sots-dashboard .sots-scene-prep span")?.textContent ?? "");
+      });
     });
     await move(two.scenes[0]);
     await settled(two.scenes[0]);
     await gm.evaluate((x) => /** @type {any} */ (game).scenes.get(x).view(), two.scenes[1]);
     await settled(two.scenes[1]);
     // the move is recorded, and whatever was still to be saved and drawn is
-    await expect.poll(() => gm.evaluate(([id]) => { const g = /** @type {any} */ (game); return { scene: g.settings.get("sots-extras", "dashboard")[id]?.scene, trail: g.settings.get("sots-extras", "stage").trail?.map((/** @type {any} */ x) => x.n) }; }, [two.journal]), { timeout: 30_000 }).toEqual({ scene: 1, trail: [1] });
+    await expect.poll(() => gm.evaluate(([id]) => {
+      const g = /** @type {any} */ (game);
+      return { scene: g.settings.get("sots-extras", "dashboard")[id]?.scene, trail: g.settings.get("sots-extras", "stage").trail?.map((/** @type {any} */ x) => x.n) };
+    }, [two.journal]), { timeout: 30_000 }).toEqual({ scene: 1, trail: [1] });
     await gm.waitForTimeout(6000);
     const right = `Preparing, not current. The table is in Made-up garden. ${HOW}`;
     const said = await gm.evaluate(() => /** @type {any} */ (globalThis).sotsSaid);
@@ -149,8 +188,14 @@ test("a scene opened while the table's move is still being saved stays the one b
     expect(said.slice(said.findIndex(Boolean)).filter((/** @type {string} */ x) => x !== right)).toEqual([]);
     await gm.evaluate(() => /** @type {any} */ (globalThis).sotsPutBack());
     // the table on a map of neither adventure: the banner names the map, not the scene the table left
-    await gm.evaluate(async (name) => { const s = await /** @type {any} */ (foundry).documents.Scene.create({ name, active: false, width: 1000, height: 800, tokenVision: false }); await s.activate(); }, BOARD);
-    await expect.poll(() => gm.evaluate(() => { const c = /** @type {any} */ (globalThis).canvas; return c.ready && !c.loading ? c.scene?.name : ""; })).toBe(BOARD);
+    await gm.evaluate(async (name) => {
+      const s = await /** @type {any} */ (foundry).documents.Scene.create({ name, active: false, width: 1000, height: 800, tokenVision: false });
+      await s.activate();
+    }, BOARD);
+    await expect.poll(() => gm.evaluate(() => {
+      const c = /** @type {any} */ (globalThis).canvas;
+      return c.ready && !c.loading ? c.scene?.name : "";
+    })).toBe(BOARD);
     await gm.evaluate((x) => /** @type {any} */ (game).scenes.get(x).view(), two.scenes[1]);
     await settled(two.scenes[1]);
     await expect(banner).toHaveText(`Preparing, not current. The table is in ${BOARD}. ${HOW}`);
@@ -163,6 +208,10 @@ test("a scene opened while the table's move is still being saved stays the one b
     }, /** @type {const} */ ([was, BOARD]));
     await clearMade(gm, ONE);
     await clearMade(gm, TWO);
-    await gm.evaluate(async (w) => { const g = /** @type {any} */ (game); await g.settings.set("sots-extras", "stage", w.stage); await g.settings.set("sots-extras", "dashboard", w.kept); }, was);
+    await gm.evaluate(async (w) => {
+      const g = /** @type {any} */ (game);
+      await g.settings.set("sots-extras", "stage", w.stage);
+      await g.settings.set("sots-extras", "dashboard", w.kept);
+    }, was);
   }
 });

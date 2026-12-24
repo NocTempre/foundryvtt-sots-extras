@@ -26,7 +26,7 @@ function hands(gm, player, ids) {
   return {
     roll,
     flag,
-    pool: (/** @type {string} */ name) => gm.evaluate(([id, n]) => /** @type {any} */ (game).actors.get(id).items.find((/** @type {any} */ i) => i.name === n && /Ability$/.test(i.type)).system.pool, /** @type {const} */ ([ids.actors.hero, name])),
+    pool: (/** @type {string} */ name) => gm.evaluate(([id, n]) => /** @type {any} */ (game).actors.get(id).items.find((/** @type {any} */ i) => i.name === n && i.type.endsWith("Ability")).system.pool, /** @type {const} */ ([ids.actors.hero, name])),
     foeTrack: (/** @type {string} */ track) => gm.evaluate(([uuid, k]) => /** @type {any} */ (foundry).utils.fromUuidSync(uuid).actor.system.resources[k].value, /** @type {const} */ ([ids.tokens.foe, track])),
     /** What was done on the last card, taken back by the GM: no player has the button. */
     async takeBack(/** @type {string} */ key) {
@@ -41,7 +41,7 @@ function hands(gm, player, ids) {
       await player.evaluate(async ([id, n, uuid]) => {
         for (const t of /** @type {any} */ (globalThis).canvas.tokens.placeables) t.setTarget(t.document.uuid === uuid, { releaseOthers: false });
         const { rollTest } = await import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href);
-        void rollTest(/** @type {any} */ (game).actors.get(id).items.find((/** @type {any} */ i) => i.name === n && /Ability$/.test(i.type)), { board: true });
+        void rollTest(/** @type {any} */ (game).actors.get(id).items.find((/** @type {any} */ i) => i.name === n && i.type.endsWith("Ability")), { board: true });
       }, /** @type {const} */ ([ids.actors.hero, name, ids.tokens.foe]));
       await expect(roll).toBeVisible();
     },
@@ -87,17 +87,17 @@ test("an item's Spheres, the book that possesses, and tokens and runes that run 
     await uses.click();
     await expect.poll(() => flag("Tin whistle", "used")).toBe(1);
     await expect(uses.locator(".sots-pip:not(.is-used)")).toHaveCount(4);
-    await expect(uses).toHaveClass(/is-resting/);
+    await expect(uses).toHaveClass(/is-resting/u);
     await player.screenshot({ path: `${SHOTS}/sheet.png` });
     // the line gives the use back, and what waits for the next scene is ready again
     await gm.locator("#sidebar .chat-message", { hasText: "Tin whistle" }).last().getByRole("button", { name: "Undo" }).click();
     await expect.poll(() => flag("Tin whistle", "used")).toBe(0);
-    await expect(uses).not.toHaveClass(/is-resting/);
+    await expect(uses).not.toHaveClass(/is-resting/u);
     await uses.click();
     await expect.poll(() => flag("Tin whistle", "used")).toBe(1);
     await uses.click({ button: "right" });
     await expect(uses.locator(".sots-pip:not(.is-used)")).toHaveCount(5);
-    await expect(uses).not.toHaveClass(/is-resting/);
+    await expect(uses).not.toHaveClass(/is-resting/u);
     await player.evaluate((id) => /** @type {any} */ (game).actors.get(id).sheet.close(), ids.actors.hero);
 
     // the branch's Sphere meets the Morale Threshold and hurts Morale, whatever the hero's own Sorcery hurts
@@ -158,14 +158,14 @@ test("an item's Spheres, the book that possesses, and tokens and runes that run 
     const strike = async (/** @type {string} */ maneuver, /** @type {number} */ modifier) => {
       const before = await player.evaluate(() => /** @type {any} */ (game).messages.size);
       await gm.evaluate(([hero, from, m, n]) => {
-      for (const t of /** @type {any} */ (globalThis).canvas.tokens.placeables) t.setTarget(t.document.uuid === hero, { releaseOthers: false });
-      void import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href).then(({ post }) => post(/** @type {any} */ (foundry).utils.fromUuidSync(from).actor, "1d6 + 9", "Shove", { kind: "attack", ability: "warfare", name: "Shove", tracks: ["health"], ...(m ? { maneuver: m } : { modifier: n }) }));
-    }, /** @type {const} */ ([ids.tokens.hero, ids.tokens.foe, maneuver, modifier]));
+        for (const t of /** @type {any} */ (globalThis).canvas.tokens.placeables) t.setTarget(t.document.uuid === hero, { releaseOthers: false });
+        void import(new URL("/modules/sots-extras/scripts/sheet/rolls.mjs", location.href).href).then(({ post }) => post(/** @type {any} */ (foundry).utils.fromUuidSync(from).actor, "1d6 + 9", "Shove", { kind: "attack", ability: "warfare", name: "Shove", tracks: ["health"], ...(m ? { maneuver: m } : { modifier: n }) }));
+      }, /** @type {const} */ ([ids.tokens.hero, ids.tokens.foe, maneuver, modifier]));
       await expect.poll(() => player.evaluate(() => /** @type {any} */ (game).messages.size)).toBeGreaterThan(before);
     };
     await strike("falls over", 0);
     await expect(last(player, "[data-sots-power=guard]")).toBeVisible();
-    const was = Number(/(\d+)/.exec((await last(player, "[data-sots-maneuver=take]").textContent()) ?? "")?.[1]);
+    const was = Number(/(\d+)/u.exec((await last(player, "[data-sots-maneuver=take]").textContent()) ?? "")?.[1]);
     await last(player, "[data-sots-power=guard]").click();
     await expect.poll(async () => (await card())?.guard?.[0]).toBe(3);
     await expect(last(player, "[data-sots-maneuver=take]")).toContainText(String(was - 3));
@@ -180,7 +180,7 @@ test("an item's Spheres, the book that possesses, and tokens and runes that run 
     const seal = last(player, "[data-ward]");
     await expect(seal).toContainText("With Wax seal");
     const health = await pool("Health");
-    const n = Number(/: (\d+)/.exec((await seal.textContent()) ?? "")?.[1]);
+    const n = Number(/: (\d+)/u.exec((await seal.textContent()) ?? "")?.[1]);
     await player.screenshot({ path: `${SHOTS}/charm.png` });
     await seal.click();
     await expect.poll(() => pool("Health")).toBe(health - n);
@@ -245,7 +245,10 @@ test("what a weapon's tags do on its card", { tag: ["@core.88.10", "@core.147.17
     await expect(last(gm, "[data-sots-unpower=surge]")).toBeEnabled();
     await gm.screenshot({ path: `${SHOTS}/surge-undo.png` });
     await takeBack("surge");
-    await expect.poll(async () => { const c = await card(); return [c.damage, c.surge ?? null, await flag("Loud spade", "used")]; }).toEqual([before, null, 0]);
+    await expect.poll(async () => {
+      const c = await card();
+      return [c.damage, c.surge ?? null, await flag("Loud spade", "used")];
+    }).toEqual([before, null, 0]);
     await surge.click();
     await expect.poll(async () => (await card()).damage).toEqual(after);
     await expect.poll(() => flag("Loud spade", "used")).toBe(1);
@@ -338,7 +341,7 @@ test("what a weapon's tags do on its card", { tag: ["@core.88.10", "@core.147.17
     const steady = await pool("Morale");
     await swing("Red spade");
     const raging = await card();
-    expect(raging.damage.total).toBe([...raging.damage.formula.matchAll(/(\d+)d6/g)].reduce((sum, m) => sum + 6 * Number(m[1]), 0));
+    expect(raging.damage.total).toBe([...raging.damage.formula.matchAll(/(\d+)d6/gu)].reduce((sum, m) => sum + 6 * Number(m[1]), 0));
     expect(await pool("Morale")).toBe(steady - raging.fury);
   } finally {
     await gm.evaluate((was) => /** @type {any} */ (game).settings.set("sots-extras", "partyPools", was), pools);

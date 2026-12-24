@@ -13,7 +13,7 @@ const TABLE_FILES = filesIn("scripts/rules/tables", ".mjs");
 const KEYS = new Set(RULES.map((r) => r.key));
 const WORDS = LANG["SOTS-EXTRAS"].Rules;
 /** A page of a book, an online article, or the blank sheet; the module's own colours have none. */
-const PAGE = /^(?:(?:LF|SotS) p\. \d+|blank sheet|online article)$/;
+const PAGE = /^(?:(?:LF|SotS) p\. \d+|blank sheet|online article)$/u;
 
 /** @returns {boolean} whether an expression is written out: no names, no sums */
 const literal = (/** @type {ts.Expression} */ node) => {
@@ -23,8 +23,8 @@ const literal = (/** @type {ts.Expression} */ node) => {
   return ts.isStringLiteral(on) || ts.isNumericLiteral(on) || on.kind === ts.SyntaxKind.TrueKeyword || on.kind === ts.SyntaxKind.FalseKeyword;
 };
 
-test("a table's file, named after it, is its declaration, written out, and holds no rows", () => {
-  assert.deepEqual(Object.entries(TABLES).map(([id, spec]) => [id, spec.id]).sort(), TABLE_FILES.map((f) => f.replace(/^.*\/|\.mjs$/g, "")).map((id) => [id, id]).sort());
+void test("a table's file, named after it, is its declaration, written out, and holds no rows", () => {
+  assert.deepEqual(Object.entries(TABLES).map(([id, spec]) => [id, spec.id]).sort((x, y) => (x < y ? -1 : Number(x > y))), TABLE_FILES.map((f) => f.replaceAll(/^.*\/|\.mjs$/gu, "")).map((id) => [id, id]).sort((x, y) => (x < y ? -1 : Number(x > y))));
   for (const file of TABLE_FILES) {
     const [only, ...more] = parse(file).statements;
     assert.ok(only && !more.length && ts.isExportAssignment(only) && literal(only.expression), `${file} is more than one literal`);
@@ -33,13 +33,13 @@ test("a table's file, named after it, is its declaration, written out, and holds
   assert.deepEqual(Object.values(TABLES).flatMap((spec) => Object.keys(spec).filter((k) => !known.includes(k)).map((k) => `${spec.id}.${k}`)), []);
 });
 
-test("each table kept as a Rollable Table has an id of its own that Foundry takes", () => {
+void test("each table kept as a Rollable Table has an id of its own that Foundry takes", () => {
   const ids = Object.values(TABLES).filter(isDoc).map((spec) => docIdOf(spec.id));
   assert.deepEqual(ids.filter((id) => !/^[a-zA-Z0-9]{16}$/u.test(id)), []);
   assert.equal(new Set(ids).size, ids.length, "two tables share an id");
 });
 
-test("the rules setting, which holds only some of the tables, is read, written and watched by its two owners alone", () => {
+void test("the rules setting, which holds only some of the tables, is read, written and watched by its two owners alone", () => {
   const owners = ["scripts/rules/table-store.mjs", "scripts/rules/rules.mjs"];
   const reaches = (/** @type {ts.Node} */ node) => {
     if (ts.isIdentifier(node)) return ["RULES_SETTING", "storedRules"].includes(node.text);
@@ -52,14 +52,14 @@ test("the rules setting, which holds only some of the tables, is read, written a
   assert.deepEqual(breaches(SCRIPTS.filter((f) => !owners.includes(f)), reaches), [], "use getTable, setTable, setRules, needs or onRules");
 });
 
-test("the schema says what each value is and where it is printed, never the value", () => {
+void test("the schema says what each value is and where it is printed, never the value", () => {
   assert.equal(KEYS.size, RULES.length, "a key is declared twice");
   assert.deepEqual(RULES.flatMap((r) => Object.keys(r).filter((k) => !["key", "group", "page", "text", "row"].includes(k)).map((k) => `${r.key}.${k}`)), []);
   assert.deepEqual(RULES.filter((r) => !PAGE.test(r.page)).map((r) => r.key), []);
   assert.deepEqual(Object.values(TABLES).filter((s) => !["palette", "ownValues"].includes(s.id) && !PAGE.test(s.page ?? "")).map((s) => s.id), []);
 });
 
-test("the GM's form has words for every value, table, column and choice", () => {
+void test("the GM's form has words for every value, table, column and choice", () => {
   /** @type {string[]} */
   const missing = [];
   const has = (/** @type {string} */ key) => {
@@ -86,7 +86,7 @@ test("the GM's form has words for every value, table, column and choice", () => 
   assert.deepEqual([...new Set(missing)], []);
 });
 
-test("every effect the module's rules put on has a name", () => {
+void test("every effect the module's rules put on has a name", () => {
   /** @type {string[]} */
   const keys = [];
   walk(parse("scripts/rules/effects.mjs"), (node) => {
@@ -98,7 +98,7 @@ test("every effect the module's rules put on has a name", () => {
   assert.deepEqual(keys.filter((k) => typeof names[k] !== "string" || !names[k]), []);
 });
 
-test("a value the GM can type is one something reads", () => {
+void test("a value the GM can type is one something reads", () => {
   /** @type {Set<string>} */
   const named = new Set();
   /** @type {Set<string>} */
@@ -114,7 +114,7 @@ test("a value the GM can type is one something reads", () => {
   assert.deepEqual([...KEYS].filter((k) => !read(k)), []);
 });
 
-test("an automation asks only for values the schema has", () => {
+void test("an automation asks only for values the schema has", () => {
   /** @type {string[]} */
   const unknown = [];
   for (const file of SCRIPTS) {
@@ -127,19 +127,19 @@ test("an automation asks only for values the schema has", () => {
   assert.deepEqual(unknown, []);
 });
 
-test("a rules value left blank is off, never a number of the module's own", () => {
+void test("a rules value left blank is off, never a number of the module's own", () => {
   const stands = (/** @type {ts.Node} */ node) => {
     if (!ts.isBinaryExpression(node) || ![ts.SyntaxKind.QuestionQuestionToken, ts.SyntaxKind.BarBarToken].includes(node.operatorToken.kind)) return false;
     const right = bare(node.right);
-    const key = /\.(\w+)\)*$/.exec(node.left.getText())?.[1] ?? "";
+    const key = /\.(\w+)\)*$/u.exec(node.left.getText())?.[1] ?? "";
     return KEYS.has(key) && ts.isNumericLiteral(right) && right.text !== "0";
   };
   assert.deepEqual(breaches(SCRIPTS, stands), []);
 });
 
-test("a rules value is worked with other values, never with a number written in the code", () => {
+void test("a rules value is worked with other values, never with a number written in the code", () => {
   const { PlusToken, MinusToken, AsteriskToken, SlashToken } = ts.SyntaxKind;
-  const key = (/** @type {ts.Expression} */ node) => /\.(\w+)\)*$/.exec(node.getText())?.[1] ?? "";
+  const key = (/** @type {ts.Expression} */ node) => /\.(\w+)\)*$/u.exec(node.getText())?.[1] ?? "";
   // how many points buy one, turned over, is no value
   const over = (/** @type {ts.BinaryExpression} */ node) => node.operatorToken.kind === SlashToken && bare(node.left).getText() === "1";
   const mixed = (/** @type {ts.Node} */ node) => ts.isBinaryExpression(node) && !over(node) && [PlusToken, MinusToken, AsteriskToken, SlashToken].includes(/** @type {any} */ (node.operatorToken.kind))
@@ -147,30 +147,33 @@ test("a rules value is worked with other values, never with a number written in 
   assert.deepEqual(breaches(SCRIPTS, mixed), []);
 });
 
-test("no picture ships", () => {
+void test("no picture ships", () => {
   const shipped = ["scripts", "styles", "templates", "lang", "fonts", "register"].flatMap((d) => filesIn(d));
-  assert.deepEqual(shipped.filter((f) => /\.(webp|png|jpe?g|gif|avif|svg|bmp|pdf)$/i.test(f)), []);
-  assert.deepEqual(filesIn("styles", ".css").filter((f) => /url\(\s*["']?data:/i.test(read(f))), []);
+  assert.deepEqual(shipped.filter((f) => /\.(?:webp|png|jpe?g|gif|avif|svg|bmp|pdf)$/iu.test(f)), []);
+  assert.deepEqual(filesIn("styles", ".css").filter((f) => /url\(\s*["']?data:/iu.test(read(f))), []);
 });
 
-test("every page of a book is written where it can be a link: with the book's short name, out of tooltips and buttons", () => {
+void test("every page of a book is written where it can be a link: with the book's short name, out of tooltips and buttons", () => {
   /** @type {[string, string][]} */
   const says = [];
   const gather = (/** @type {any} */ tree, /** @type {string} */ at) => {
-    for (const [k, v] of Object.entries(tree)) typeof v === "string" ? says.push([`${at}${k}`, v]) : gather(v, `${at}${k}.`);
+    for (const [k, v] of Object.entries(tree)) {
+      if (typeof v === "string") says.push([`${at}${k}`, v]);
+      else gather(v, `${at}${k}.`);
+    }
   };
   gather(LANG, "");
-  const pages = says.filter(([, v]) => /\bpp?\.\s?[\d{]/.test(v));
-  assert.deepEqual(pages.filter(([, v]) => /(?<!\b(?:LF|SotS) )\bpp?\.\s?\d/.test(v)).map(([k]) => k), [], "pages without a book the importer knows");
+  const pages = says.filter(([, v]) => /\bpp?\.\s?[\d{]/u.test(v));
+  assert.deepEqual(pages.filter(([, v]) => /(?<!\b(?:LF|SotS) )\bpp?\.\s?\d/u.test(v)).map(([k]) => k), [], "pages without a book the importer knows");
   /** @type {string[]} */
   const hidden = [];
   for (const file of [...filesIn("templates", ".hbs"), ...SCRIPTS]) {
     const text = read(file);
-    const inside = [...text.matchAll(/(?:data-tooltip(?:-html|-text)?|aria-label|title|placeholder)="(?:[^"{$]|\{\{.*?\}\}|\$\{.*?\}|\{|\$)*"|<button\b.*?<\/button>|<option\b.*?<\/option>/gs)].map((m) => m[0]).join("\n");
-    if (/\bpp?\.\s?\d/.test(inside)) hidden.push(`${file}: a page typed in`);
+    const inside = [...text.matchAll(/(?:data-tooltip(?:-html|-text)?|aria-label|title|placeholder)="(?:[^"{$]|\{\{.*?\}\}|\$\{.*?\}|\{|\$)*"|<button\b.*?<\/button>|<option\b.*?<\/option>/gsu)].map((m) => m[0]).join("\n");
+    if (/\bpp?\.\s?\d/u.test(inside)) hidden.push(`${file}: a page typed in`);
     for (const [key] of pages) {
       const last = key.split(".").pop() ?? "";
-      if (inside.includes(`${key}'`) || inside.includes(`${key}"`) || (file.endsWith(".mjs") && new RegExp(String.raw`t\("(?:[\w.]+\.)?${last}"`).test(inside))) hidden.push(`${file}: ${key}`);
+      if (inside.includes(`${key}'`) || inside.includes(`${key}"`) || (file.endsWith(".mjs") && new RegExp(String.raw`t\("(?:[\w.]+\.)?${last}"`, "u").test(inside))) hidden.push(`${file}: ${key}`);
     }
   }
   assert.deepEqual(hidden, [], "pages in a tooltip, a button or a choice, where no link can stand");

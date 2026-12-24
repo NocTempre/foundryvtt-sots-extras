@@ -56,7 +56,10 @@ export function typeProfession(actor, typed) {
 }
 
 /** The ability whose hero picks what it hurts, or none. */
-export const sorceryOf = (/** @type {any} */ actor) => actor.items.find((/** @type {any} */ i) => { const r = roleOf(i, MODULE_ID); return r.choose && r.hurts.length > 1; }) ?? null;
+export const sorceryOf = (/** @type {any} */ actor) => actor.items.find((/** @type {any} */ i) => {
+  const r = roleOf(i, MODULE_ID);
+  return r.choose && r.hurts.length > 1;
+}) ?? null;
 
 /**
  * What each language a hero has asks for and does not find: the ranks of its
@@ -73,13 +76,13 @@ function languagesShort(actor) {
   for (const line of read("languages", sheet.languages)) {
     const row = rows.find((r) => String(r.name ?? "").trim() === line.name.trim() && Number(r.ranks) > 0);
     if (!row) continue;
-    const [ability, ally] = [String(row.ability ?? "").trim(), String(row.ally ?? "").trim()];
+    const [named, ally] = [String(row.ability ?? "").trim(), String(row.ally ?? "").trim()];
     const ranks = [
-      ...actor.items.filter((/** @type {any} */ i) => ability && /Ability$/u.test(i.type) && !temporaryOf(i) && (abilityKey(i, MODULE_ID) || keyOf(i.name)) === keyOf(ability)).map(rating),
+      ...actor.items.filter((/** @type {any} */ i) => named && i.type.endsWith("Ability") && !temporaryOf(i) && (abilityKey(i, MODULE_ID) || keyOf(i.name)) === keyOf(named)).map(rating),
       ...allies.filter((a) => ally && allegianceKey(a.name) === allegianceKey(ally)).map((a) => a.rating),
     ];
     const have = ranks.reduce((n, r) => n + r, 0);
-    if (have < Number(row.ranks)) short[line.id] = { need: Number(row.ranks), have, from: [ability, ally].filter(Boolean).join(" + ") };
+    if (have < Number(row.ranks)) short[line.id] = { need: Number(row.ranks), have, from: [named, ally].filter(Boolean).join(" + ") };
   }
   return short;
 }
@@ -100,7 +103,7 @@ const saysShort = (/** @type {{need: number, have: number, from: string}} */ s) 
 export function countsOf(actor) {
   const sheet = sheetOf(actor);
   const [spheres, born, more] = ["buildSpheres", "languageBorn", "languageRanks"].map(said);
-  const teaches = actor.items.filter((/** @type {any} */ i) => /Ability$/u.test(i.type) && !temporaryOf(i) && roleOf(i, MODULE_ID).languages).reduce((/** @type {number} */ n, /** @type {any} */ i) => n + rating(i), 0);
+  const teaches = actor.items.filter((/** @type {any} */ i) => i.type.endsWith("Ability") && !temporaryOf(i) && roleOf(i, MODULE_ID).languages).reduce((/** @type {number} */ n, /** @type {any} */ i) => n + rating(i), 0);
   const short = languagesShort(actor);
   return {
     short: Object.fromEntries(Object.entries(short).map(([id, s]) => [id, saysShort(s)])),
@@ -145,7 +148,10 @@ export function buildOf(actor) {
  * The value of a rule the sheet's own should match, null while the rules say nothing.
  * @param {string} key
  */
-const said = (key) => { const v = rulesValues()[key]; return typeof v === "number" ? v : null; };
+const said = (key) => {
+  const v = rulesValues()[key];
+  return typeof v === "number" ? v : null;
+};
 
 /**
  * What the steps' checks read off a hero's sheet.
@@ -184,5 +190,5 @@ export function factsOf(actor) {
  */
 export function started(actor) {
   const sheet = sheetOf(actor);
-  return Boolean(professionOf(actor) || String(sheet.adjectives ?? "").trim() || actor.items.some((/** @type {any} */ i) => /Ability$/u.test(i.type) && rating(i) > 0 || isGear(i)) || ["best", "allegiances", "spheres", "languages"].some((l) => read(/** @type {any} */ (l), sheet[l]).length));
+  return Boolean(professionOf(actor) || String(sheet.adjectives ?? "").trim() || actor.items.some((/** @type {any} */ i) => (i.type.endsWith("Ability") && rating(i) > 0) || isGear(i)) || ["best", "allegiances", "spheres", "languages"].some((l) => read(/** @type {any} */ (l), sheet[l]).length));
 }

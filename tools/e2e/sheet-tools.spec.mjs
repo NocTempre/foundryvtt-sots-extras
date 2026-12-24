@@ -23,7 +23,11 @@ test("an unimported sheet points to the import; groups fold and stay folded, pag
       for (const a of g.actors.filter((/** @type {any} */ x) => x.name.startsWith(name))) await a.delete();
       await g.settings.set("sots-extras", "folded", []);
       const pc = await /** @type {any} */ (foundry.documents.Actor).create({ name, type: "pc" });
-      for (let i = 0; i < 100 && pc.items.size < 35; i++) await new Promise((r) => setTimeout(r, 100));
+      for (let i = 0; i < 100 && pc.items.size < 35; i++) {
+        await new Promise((r) => {
+          setTimeout(r, 100);
+        });
+      }
       await pc.sheet.render({ force: true, position: { left: 120, top: 10, width: 900, height: 700 } });
       return { actor: pc.id };
     }, NAME);
@@ -32,7 +36,7 @@ test("an unimported sheet points to the import; groups fold and stay folded, pag
 
     // with nothing imported, the sheet says where its reminders come from, and the GM can go there
     await expect(sheet.locator(".is-abilities > .sots-empty-note")).toBeVisible();
-    await expect(sheet.locator(".sots-name").first()).toHaveAttribute("data-tooltip-html", /No reminder until imported/);
+    await expect(sheet.locator(".sots-name").first()).toHaveAttribute("data-tooltip-html", /No reminder until imported/u);
     await sheet.locator(".is-abilities > .sots-empty-note [data-action=openImporter]").click();
     await expect(gm.locator("#sots-extras-importer .sots-importer-shelf")).toBeVisible();
     await gm.evaluate(() => /** @type {any} */ (foundry).applications.instances.get("sots-extras-importer")?.close());
@@ -41,7 +45,7 @@ test("an unimported sheet points to the import; groups fold and stay folded, pag
     const talents = sheet.locator(".sots-talent");
     await expect(talents).toHaveCount(8);
     await expect(sheet.locator(".sots-talent.is-open, button.sots-talent")).toHaveCount(0);
-    await expect(talents.first()).toHaveAttribute("aria-label", /Unlocks at .+ \d/);
+    await expect(talents.first()).toHaveAttribute("aria-label", /Unlocks at .+ \d/u);
     await gm.evaluate(async (id) => {
       const pc = /** @type {any} */ (game).actors.get(id);
       await pc.items.find((/** @type {any} */ i) => i.name === "Stealth").update({ "system.rating": 8, "system.pool": 8 });
@@ -73,7 +77,7 @@ test("an unimported sheet points to the import; groups fold and stay folded, pag
     await gm.evaluate(async (id) => {
       const pc = /** @type {any} */ (game).actors.get(id);
       const set = /** @type {Record<string, number>} */ ({ Athletics: 8, Sway: 8, Warfare: 9, Burglary: 3, Preparedness: 5 });
-      await pc.updateEmbeddedDocuments("Item", pc.items.filter((/** @type {any} */ i) => set[i.name]).map((/** @type {any} */ i) => ({ _id: i.id, "system.rating": set[i.name], "system.pool": set[i.name] })));
+      await pc.updateEmbeddedDocuments("Item", pc.items.filter((/** @type {any} */ i) => set[i.name]).map((/** @type {any} */ i) => ({ "_id": i.id, "system.rating": set[i.name], "system.pool": set[i.name] })));
     }, ids.actor);
     await expect(sheet.locator("button.sots-talent")).toHaveCount(3);
     await expect(sheet.locator("span.sots-talent.is-open")).toHaveText("Dodge");
@@ -85,17 +89,19 @@ test("an unimported sheet points to the import; groups fold and stay folded, pag
     // a group folds under its title, and stays folded when the sheet is drawn again
     const social = sheet.locator(".sots-group").first();
     await social.locator("[data-action=fold]").click();
-    await expect(social).toHaveClass(/is-folded/);
+    await expect(social).toHaveClass(/is-folded/u);
     await expect(social.locator(".sots-rows")).toBeHidden();
     await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).sheet.render(), ids.actor);
-    await expect(sheet.locator(".sots-group").first()).toHaveClass(/is-folded/);
+    await expect(sheet.locator(".sots-group").first()).toHaveClass(/is-folded/u);
     expect(await gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "folded").length)).toBe(1);
 
     // a short window: the Abilities page scrolls under the fixed top, which keeps the tracks
     await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).sheet.setPosition({ height: 600 }), ids.actor);
     const scroller = sheet.locator(".sots-tabs-body");
     await expect.poll(() => scroller.evaluate((e) => e.scrollHeight - e.clientHeight)).toBeGreaterThan(0);
-    await scroller.evaluate((e) => e.scrollTo(0, e.scrollHeight));
+    await scroller.evaluate((e) => {
+      e.scrollTo(0, e.scrollHeight);
+    });
     await expect.poll(() => scroller.evaluate((e) => e.scrollTop)).toBeGreaterThan(0);
     await expect(sheet.locator(".sots-tracks")).toBeInViewport();
     // the Inventory page shows Gear, Spheres and the found clues; Abilities hides
@@ -117,12 +123,24 @@ test("an unimported sheet points to the import; groups fold and stay folded, pag
       let scene = g.scenes.viewed;
       if (!scene) {
         scene = await /** @type {any} */ (foundry).documents.Scene.create({ name: "sots-extras sheet-tools scene", width: 1000, height: 800, tokenVision: false });
-        for (let i = 0; i < 100 && /** @type {any} */ (globalThis).canvas?.loading; i++) await new Promise((r) => setTimeout(r, 100));
+        for (let i = 0; i < 100 && /** @type {any} */ (globalThis).canvas?.loading; i++) {
+          await new Promise((r) => {
+            setTimeout(r, 100);
+          });
+        }
         await scene.view();
-        for (let i = 0; i < 100 && /** @type {any} */ (globalThis).canvas?.loading; i++) await new Promise((r) => setTimeout(r, 100));
+        for (let i = 0; i < 100 && /** @type {any} */ (globalThis).canvas?.loading; i++) {
+          await new Promise((r) => {
+            setTimeout(r, 100);
+          });
+        }
       }
       const [token] = await scene.createEmbeddedDocuments("Token", [doc.toObject()]);
-      for (let i = 0; i < 50 && !token.object; i++) await new Promise((r) => setTimeout(r, 100));
+      for (let i = 0; i < 50 && !token.object; i++) {
+        await new Promise((r) => {
+          setTimeout(r, 100);
+        });
+      }
       token.object.control({ releaseOthers: true });
     }, ids.actor);
     const mini = gm.locator("#sots-extras-mini");
@@ -176,7 +194,7 @@ test("an unimported sheet points to the import; groups fold and stay folded, pag
     await gm.evaluate(async (id) => {
       const pc = /** @type {any} */ (game).actors.get(id);
       const some = pc.items.filter((/** @type {any} */ i) => i.type === "investigativeAbility").filter((/** @type {any} */ _, /** @type {number} */ n) => n % 3 === 0);
-      await pc.updateEmbeddedDocuments("Item", some.map((/** @type {any} */ i, /** @type {number} */ n) => ({ _id: i.id, "system.rating": 1 + (n % 3), "system.pool": 1 + (n % 2) })));
+      await pc.updateEmbeddedDocuments("Item", some.map((/** @type {any} */ i, /** @type {number} */ n) => ({ "_id": i.id, "system.rating": 1 + (n % 3), "system.pool": 1 + (n % 2) })));
     }, ids.actor);
     await expect(mini.locator(".is-investigative .sots-mini-row").first()).toBeVisible();
     const sway = line("Sway").locator(".sots-pip");
@@ -186,13 +204,13 @@ test("an unimported sheet points to the import; groups fold and stay folded, pag
     await expect(line("Sway").locator(".sots-pip.filled")).toHaveCount(8);
     // every printed name is read whole
     const cut = () => mini.locator(".sots-mini-ability, .sots-mini-talent").evaluateAll((all) => all.filter((el) => el.scrollWidth > el.clientWidth).map((el) => el.textContent));
-    await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).updateEmbeddedDocuments("Item", /** @type {any} */ (game).actors.get(id).items.filter((/** @type {any} */ i) => i.type === "investigativeAbility").map((/** @type {any} */ i) => ({ _id: i.id, "system.rating": 3, "system.pool": 2 }))), ids.actor);
+    await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).updateEmbeddedDocuments("Item", /** @type {any} */ (game).actors.get(id).items.filter((/** @type {any} */ i) => i.type === "investigativeAbility").map((/** @type {any} */ i) => ({ "_id": i.id, "system.rating": 3, "system.pool": 2 }))), ids.actor);
     await expect(mini.locator(".is-investigative .sots-mini-row")).toHaveCount(await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).items.filter((/** @type {any} */ i) => i.type === "investigativeAbility").length, ids.actor));
     expect(await cut()).toEqual([]);
     await gm.evaluate(async (id) => {
       const pc = /** @type {any} */ (game).actors.get(id);
       const all = pc.items.filter((/** @type {any} */ i) => i.type === "investigativeAbility");
-      await pc.updateEmbeddedDocuments("Item", all.map((/** @type {any} */ i, /** @type {number} */ n) => ({ _id: i.id, "system.rating": n % 3 ? 0 : 1 + (n % 2), "system.pool": n % 3 ? 0 : 1 })));
+      await pc.updateEmbeddedDocuments("Item", all.map((/** @type {any} */ i, /** @type {number} */ n) => ({ "_id": i.id, "system.rating": n % 3 ? 0 : 1 + (n % 2), "system.pool": n % 3 ? 0 : 1 })));
     }, ids.actor);
     // nothing runs past the mini sheet's edge
     expect(await mini.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
@@ -209,22 +227,35 @@ test("an unimported sheet points to the import; groups fold and stay folded, pag
     await gm.screenshot({ path: `${SHOTS}/sheet-tools.png` });
     // the same view is what the sheet shrinks to; its arrow, there or over the hotbar, opens the whole sheet
     await sheet.locator(".sots-tabbar [data-action=toggleMini]").click();
-    await expect(sheet).toHaveClass(/is-mini/);
-    const words = (/** @type {import("@playwright/test").Locator} */ at) => at.locator(".sots-mini-row").evaluateAll((rows) => rows.map((r) => String(r.textContent).replace(/\s+/g, " ").trim()));
+    await expect(sheet).toHaveClass(/is-mini/u);
+    const words = (/** @type {import("@playwright/test").Locator} */ at) => at.locator(".sots-mini-row").evaluateAll((rows) => rows.map((r) => String(r.textContent).replaceAll(/\s+/gu, " ").trim()));
     expect(await words(sheet)).toEqual(await words(mini));
     expect(await sheet.locator(".window-content").evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
     await sheet.screenshot({ path: `${SHOTS}/small-view-window.png` });
     await mini.locator("[data-action=openFull]").click();
-    await expect(sheet).not.toHaveClass(/is-mini/);
+    await expect(sheet).not.toHaveClass(/is-mini/u);
     // at Foundry's smallest window it stays on the screen
     const size = gm.viewportSize();
     await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).sheet.close(), ids.actor);
     await gm.setViewportSize({ width: 1024, height: 768 });
-    await expect.poll(async () => { const b = await mini.boundingBox(); return Boolean(b && b.x >= 0 && b.x + b.width <= 1024 && b.y >= 0); }).toBe(true);
+    await expect.poll(async () => {
+      const b = await mini.boundingBox();
+      return Boolean(b && b.x >= 0 && b.x + b.width <= 1024 && b.y >= 0);
+    }).toBe(true);
     // once the sidebar has slid open or shut, the view is clear of it: drawn smaller where the room is narrower, whole again after
     const slid = async (/** @type {"expand"|"collapse"} */ how) => {
-      await gm.evaluate(async (to) => { /** @type {any} */ (globalThis).ui.sidebar[to](); await new Promise((r) => setTimeout(r, 100)); await Promise.all(document.getAnimations().filter((x) => x instanceof CSSTransition && /** @type {any} */ (x.effect)?.target?.closest?.("#sidebar")).map((x) => x.finished)); }, how);
-      await expect.poll(async () => { const b = await mini.boundingBox(), s = await gm.locator("#sidebar").boundingBox(); return Boolean(b && s && b.x >= 0 && b.x + b.width <= s.x); }).toBe(true);
+      await gm.evaluate(async (to) => {
+        /** @type {any} */ (globalThis).ui.sidebar[to]();
+        await new Promise((r) => {
+          setTimeout(r, 100);
+        });
+        await Promise.all(document.getAnimations().filter((x) => x instanceof CSSTransition && /** @type {any} */ (x.effect)?.target?.closest?.("#sidebar")).map((x) => x.finished));
+      }, how);
+      await expect.poll(async () => {
+        const b = await mini.boundingBox();
+        const s = await gm.locator("#sidebar").boundingBox();
+        return Boolean(b && s && b.x >= 0 && b.x + b.width <= s.x);
+      }).toBe(true);
       await gm.waitForTimeout(300);
       return Number((await mini.boundingBox())?.width);
     };

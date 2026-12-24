@@ -2,6 +2,6 @@
 export default {
   id: "webTools",
   columns: ["name:string", "does:text", "url:url", "gives:choice"],
-  choices: { gives: ["hero", "lines"] },
+  choices: { gives: ["hero", "foe", "lines"] },
   reference: { icon: "fa-link", layout: "rows", shows: ["name", "does"] },
 };

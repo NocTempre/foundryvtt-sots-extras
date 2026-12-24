@@ -591,7 +591,8 @@
         "bond": "Bonded animal's damage",
         "bondDamage": "Bonded animal's Damage Modifier",
         "hero": "A hero",
-        "lines": "Lines for a rollable table"
+        "foe": "A foe for a foe sheet",
+        "lines": "Lines for a table or a journal"
       },
       "Palette": {
         "health": "Health",

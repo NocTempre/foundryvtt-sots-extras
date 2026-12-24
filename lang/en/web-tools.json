@@ -3,16 +3,18 @@
     "WebTools": {
       "Bring": {
         "hero": "Bring in a hero",
+        "foe": "Bring in a foe",
         "lines": "Bring in lines"
       },
       "LinesTitle": "Bring in lines",
-      "LinesHead": "Into a rollable table",
+      "LinesHead": "Into a table or a journal",
       "Copied": "What you copied",
       "Paste": "Paste it here",
-      "LinesHint": "Names, plot hooks, a play's roles: copy them on the page. Each line becomes a result you can roll.",
-      "Into": "The table",
+      "LinesHint": "Names, plot hooks, a play's roles, a deck of cards: copy them on the page. Each line becomes a result you can roll, or a paragraph in a journal.",
+      "Into": "Where they go",
       "NewTable": "A new table",
-      "TableName": "The new table's name",
+      "NewJournal": "A new journal",
+      "TableName": "The name of the new one",
       "Lines": "The lines",
       "Line": "A line",
       "Take": "Take this line: {line}",
@@ -20,6 +22,15 @@
       "Add": "Add {n} lines",
       "AddOne": "Add 1 line",
       "AddNone": "Nothing is ticked",
+      "FoeHead": "Onto a foe sheet",
+      "FoeHint": "On the foe builder's page, select the whole stat block and copy it. You check every value before the foe is made.",
+      "FoeHas": "What it has",
+      "NoFoe": "No stat block from the foe builder was found in this text.",
+      "Missed": "Not in this text: {list}.",
+      "Attack": "{name} {bonus}, damage {n}",
+      "AttackFixed": "{name} {bonus}, always {n} damage",
+      "MakeFoe": "Make this foe",
+      "NewFoe": "New foe",
       "heroes": {
         "Name": "Hero generator",
         "Does": "Builds a hero by hand or at random. Its code can be read onto a hero."
@@ -42,7 +53,7 @@
       },
       "foes": {
         "Name": "Foe builder",
-        "Does": "Makes a stat block from a template or from nothing."
+        "Does": "Makes a stat block from a template or from nothing. It can be read onto a foe."
       },
       "book": {
         "Name": "The Black Book",

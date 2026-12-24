@@ -108,7 +108,7 @@ const TOOLS = [
   ["names", "https://monstar.co.nz/matt/sotsgen/guilds/", "lines"],
   ["hooks", "https://monstar.co.nz/matt/sotsgen/hooks/", "lines"],
   ["politics", "https://monstar.co.nz/matt/sotstools/", "lines"],
-  ["foes", "https://monstar.co.nz/matt/sotsgen/adversary/", ""],
+  ["foes", "https://monstar.co.nz/matt/sotsgen/adversary/", "foe"],
   ["book", "https://theblackbook.io/", ""],
 ];
 seedTable("webTools", () => TOOLS.map(([key, url, gives]) => {

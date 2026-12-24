@@ -54,17 +54,19 @@ export function heroPlan(values) {
       plan[field] = each(value);
       continue;
     }
-    // an Armor or Grit box left empty on a filled sheet is none: nothing to write, nothing missed
-    if (value === null && (field === "armor" || field === "grit")) continue;
+    // a box left empty on a filled sheet is none: nothing to write, nothing missed
+    if (value === null && ["armor", "grit", "wealth", "lifestyle"].includes(field)) continue;
     if (value === null) {
       plan.misses.push(field);
       continue;
     }
     if (sort === "weapon") Object.assign((arms[n] ??= {}), part ? { modifier: Number(value) } : { name: flat(value) });
-    else if (field === "sorceryModifier") plan.weapons.push({ ability: "sorcery", name: "", modifier: Number(value) });
+    else if (field === "sorceryModifier" || field === "swayModifier") plan.weapons.push({ ability: field.slice(0, -8), name: "", modifier: Number(value) });
     else if (field === "name") plan.update.name = flat(value);
     else if (field === "profession") plan.profession = flat(value);
     else if (field === "adjectives") plan.update["flags.sots-extras.sheet.adjectives"] = flat(value);
+    else if (field === "lifestyle") plan.update["flags.sots-extras.sheet.lifestyle"] = flat(value);
+    else if (field === "wealth") plan.update["flags.sots-extras.sheet.wealth"] = Number(value);
     else if (field === "spheresHealth") plan.affects.health = Boolean(value);
     else if (field === "spheresMorale") plan.affects.morale = Boolean(value);
     else if (field === "best") plan.best = each(value).map((text) => ({ text }));

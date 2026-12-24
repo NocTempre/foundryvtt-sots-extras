@@ -370,7 +370,8 @@ export class FoeSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixi
     if (el?.dataset?.addAlt !== undefined || el?.dataset?.altField) {
       const key = el.dataset.altField ? (el.closest("[data-entry]")?.getAttribute("data-entry") ?? "") : el.value;
       const part = el.dataset.altField ?? "on";
-      const value = part === "n" ? (el.value === "" ? null : Math.max(0, int(el.value))) : part === "on" ? el.checked : el.value;
+      // the list a stat is picked in has no tick: its row starts off
+      const value = part === "n" ? (el.value === "" ? null : Math.max(0, int(el.value))) : part === "on" ? "checked" in el && el.checked : el.value;
       if (this.isEditable && key) await /** @type {any} */ (this.document).update({ [`flags.${MODULE_ID}.${FOE}.alt.${key}.${part}`]: value });
       return;
     }

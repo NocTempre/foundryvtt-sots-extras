@@ -65,6 +65,16 @@ export class OriginData extends foundry.abstract.TypeDataModel {
 export const isOrigin = (item) => item?.type === ORIGIN;
 
 /**
+ * Tells which abilities a hero's origin grants it.
+ * @param {any} origin the hero's origin item, if it has one
+ * @returns {(item: any, key?: string) => boolean} by an ability item, and the sheet key it stands under
+ */
+export function grantedBy(origin) {
+  const granted = new Set(/** @type {string[]} */ (origin?.system.abilities ?? []));
+  return (item, key = String(item.getFlag(MODULE_ID, "key") ?? "")) => [key, item.getFlag(MODULE_ID, "source"), item._stats?.compendiumSource, item._stats?.duplicateSource].some((x) => Boolean(x) && granted.has(x));
+}
+
+/**
  * A link's name as the sheet shows it: a registry ability's printed name, a
  * document's name, or a note that it is gone.
  * @param {string} link

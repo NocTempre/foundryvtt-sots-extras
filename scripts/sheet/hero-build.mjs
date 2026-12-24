@@ -11,6 +11,7 @@ import { thresholdFor } from "./foe-build.mjs";
 import { advancement, sheetOf, wealthOf } from "./homes.mjs";
 import { TRACKS, keyOf } from "./layout.mjs";
 import { counted, read } from "./lists.mjs";
+import { grantedBy, isOrigin } from "./origin.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { allegianceKey } from "../importer/allegiance.mjs";
 import { temporaryOf } from "./temporary.mjs";
@@ -122,10 +123,13 @@ export function buildOf(actor) {
   if (earned || advances.length) return null;
   const items = /** @type {any[]} */ (actor.items.contents).filter((i) => !temporaryOf(i) && !outOfPlay(i));
   const sides = read("allegiances", sheet.allegiances);
+  const origin = actor.items.find(isOrigin);
+  const granted = grantedBy(origin);
   const ranks = {
+    ancestry: origin?.system.kind === "ancestry",
     general: items.filter((i) => i.type === "generalAbility" && !i.system.linkToResource).map(rating),
     tracks: items.filter(isTrack).map((i) => rating(i) + wornOff(i)),
-    investigative: items.filter((i) => i.type === "investigativeAbility").map((i) => ({ group: ability(String(i.getFlag(MODULE_ID, "key") ?? ""))?.group ?? String(i.system.categoryId), rating: rating(i) })),
+    investigative: items.filter((i) => i.type === "investigativeAbility").map((i) => ({ group: ability(String(i.getFlag(MODULE_ID, "key") ?? ""))?.group ?? String(i.system.categoryId), rating: rating(i), granted: granted(i) })),
     allies: sides.filter((a) => a.side === "for").map((a) => a.rating),
     enemies: sides.filter((a) => a.side === "against").map((a) => a.rating),
     spheres: read("spheres", sheet.spheres).filter((x) => String(x.name).trim()).length,

@@ -24,7 +24,8 @@ export function pointsFor(rows, players) {
  * @typedef {object} Ranks what a hero's sheet comes to
  * @property {number[]} general each General ability's rating
  * @property {number[]} tracks Health's and Morale's
- * @property {{group: string, rating: number}[]} investigative each Investigative ability's printed group and rating
+ * @property {{group: string, rating: number, granted?: boolean}[]} investigative each Investigative ability's printed group and rating, and whether the hero's Profession or Ancestry grants it
+ * @property {boolean} [ancestry] whether the hero has an Ancestry in a Profession's place
  * @property {number[]} allies each Ally rank
  * @property {number[]} enemies each Enemy rank
  * @property {number} [spheres] Sorcerous Spheres written down
@@ -46,9 +47,10 @@ export function pointsFor(rows, players) {
 export function tally(ranks, rules, points, tier, { players = 0, added = { investigative: 0, general: 0 }, printed = 0, given: { ally = 0, enemy = 0 } = {} } = {}) {
   // so many abilities added to the game bring points for all of their kind
   const more = (/** @type {number} */ n, /** @type {unknown} */ each) => (int(rules.addedEvery) > 0 ? Math.floor(n / int(rules.addedEvery)) * int(each) : 0);
-  // abilities of no more than one Profession earn a point more
-  const professions = new Set(ranks.investigative.filter((a) => a.rating > 0 && a.group !== "Social").map((a) => a.group));
-  const bonus = professions.size <= 1 ? int(rules.buildBonus) : 0;
+  // abilities of no more than one Profession earn a point more; so do those an origin grants, whichever Professions print them
+  const bought = ranks.investigative.filter((a) => a.rating > 0 && a.group !== "Social");
+  const keeps = bought.every((a) => a.granted) || (!ranks.ancestry && new Set(bought.map((a) => a.group)).size <= 1);
+  const bonus = keeps ? int(rules.buildBonus) : 0;
   const min = int(tier?.trackMin ?? rules.buildTrackMin);
   // Ally ranks past the usual ones are bought with Investigative points
   const usual = set(rules.buildAllies) ? int(rules.buildAllies) + (players === 1 ? int(rules.buildSolo) : 0) + int(ally) : null;

@@ -69,7 +69,7 @@ import { LIFE_ACTIONS, lifeContext, listenLife } from "./lifestyle.mjs";
 import { factionLink, factionsFor } from "./factions.mjs";
 import { hasTag } from "../rules/fight-math.mjs";
 import { reload, toLoad } from "../rules/loading.mjs";
-import { giveOrigin, isOrigin } from "./origin.mjs";
+import { giveOrigin, grantedBy, isOrigin } from "./origin.mjs";
 import { takeShown, takeToken } from "../rules/refresh.mjs";
 import { noteOf as pageNote, noteUnder, ownNote, refNote } from "./notes.mjs";
 import { copyOf, isAbilityItem, weaponOf } from "./ability-item.mjs";
@@ -115,8 +115,8 @@ export function abilitiesByKey(actor) {
  */
 export function grantedColors(actor) {
   const origin = actor.items.find(isOrigin);
-  const granted = new Set(origin?.system.kind === "ancestry" ? origin.system.abilities : []);
-  return (item, key) => (roleOf(item, MODULE_ID).corruption ? paletteColor("corruption") : [key, item.getFlag(MODULE_ID, "source"), item._stats?.compendiumSource, item._stats?.duplicateSource].some((x) => x && granted.has(x)) ? paletteColor("ancestry") : "");
+  const granted = grantedBy(origin?.system.kind === "ancestry" ? origin : null);
+  return (item, key) => (roleOf(item, MODULE_ID).corruption ? paletteColor("corruption") : granted(item, key) ? paletteColor("ancestry") : "");
 }
 
 /**

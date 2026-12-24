@@ -79,6 +79,16 @@ test("an Enemy's point turns a fight against a hero, and gear does what its page
     await expect(player.locator("[data-sots-grudge]")).toHaveCount(0);
     await gm.locator("#sidebar .chat-message", { has: gm.locator("[data-sots-maneuver=take]") }).last().screenshot({ path: `${SHOTS}/card.png` });
 
+    // the GM spends the last point from the hero's sheet: the card is the GMs' alone
+    const told = (/** @type {import("@playwright/test").Page} */ page) => page.locator("#sidebar .chat-message", { hasText: "The Porters" });
+    const seen = [await told(gm).count(), await told(player).count()];
+    await gm.evaluate(async (id) => { const { sheet } = /** @type {any} */ (game).actors.get(id); await sheet.render(true); sheet.changeTab("abilities", "primary"); }, ids.actors.hero);
+    await gm.locator(".sots-extras.sheet [data-entry=e1] [data-action=allegiance][data-n='1']").click();
+    await expect.poll(left).toBe(0);
+    await expect(told(gm)).toHaveCount(seen[0] + 1);
+    await expect(told(player)).toHaveCount(seen[1]);
+    await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).sheet.close(), ids.actors.hero);
+
     // gear: two things for one hand, a badge's Favor, a whistle
     const gear = await gm.evaluate(async (id) => {
       const actor = /** @type {any} */ (game).actors.get(id);

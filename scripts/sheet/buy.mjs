@@ -42,9 +42,9 @@ const others = (/** @type {any} */ actor) => heroes().filter((h) => h.id !== act
  * @param {any} actor
  * @param {{name: string, side: "for"|"against"}} entry
  * @param {import("../rules/undo.mjs").Change[]} [changes] what it took, for the Undo
- * @param {boolean} [once] a Favor or a Grudge
+ * @param {{once?: boolean, secret?: boolean}} [how] once: a Favor or a Grudge; secret: told to the GMs alone, as an Enemy's point spent from the sheet is
  */
-export const sayFaction = (actor, { name, side }, changes = [], once = false) => tell(actor, `<p>${esc(t("SpentFaction", { who: actor.name, side: t(`side.${once ? "once" : "rank"}.${side}`), name: name || "…" }))}</p>`, { changes, told: { blank: true } });
+export const sayFaction = (actor, { name, side }, changes = [], { once = false, secret = false } = {}) => tell(actor, `<p>${esc(t("SpentFaction", { who: actor.name, side: t(`side.${once ? "once" : "rank"}.${side}`), name: name || "…" }))}</p>`, { changes, told: { blank: true }, ...(secret ? { gm: String(actor.name) } : {}) });
 
 /** What goes on hurting this hero or another, which an antidote may end. */
 const harmed = (/** @type {any} */ actor) => [actor, ...others(actor).map((h) => game.actors?.get(h.id))].filter(Boolean).flatMap((a) => effectsOn(a).filter((e) => e.getFlag(MODULE_ID, "goes") && String(e.getFlag(MODULE_ID, "effect")) !== harmId("burns")).map((e) => ({ actor: a, id: String(e.getFlag(MODULE_ID, "effect")), name: `${a.name}: ${e.name}` })));

@@ -1,14 +1,20 @@
 /**
  * A General ability tested with two dice, the better kept (core p. 28) or the
- * worse (p. 140), while an effect says so. The system rolls one die: the other is rolled before
- * it, and both go on its card as Foundry's own "keep the higher", so all that
- * reads the roll follows. A test the GM is asked to roll asks for both.
+ * worse (p. 140), while an effect says so; or, by an online article's rule,
+ * with as many as the rules values say, one fewer or one more. The system
+ * rolls one die: the others are rolled before it, and all go on its card as
+ * Foundry's own "keep the higher", so all that reads the roll follows. A test
+ * the GM is asked to roll asks for all of them.
  */
 import { abilityKey } from "../sheet/abilities.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { nowOf } from "./effects.mjs";
+import { isMook, optionOn } from "./options.mjs";
+import { rulesValues } from "./rules.mjs";
 
-/** @type {Map<string, {n: number, worst: boolean}>} the other die of a test about to be posted, by ability, and whether the worse is kept */
+/** @typedef {{n: number, worst: boolean}} Dice how many dice a test rolls, and whether the worst of them is kept */
+
+/** @type {Map<string, {others: number[], worst: boolean}>} the other dice of a test about to be posted, by ability, and whether the worst is kept */
 const pending = new Map();
 
 /**
@@ -28,28 +34,55 @@ export function diceOf(actor, key) {
   return Boolean(twice?.[key]) === Boolean(lower?.[key]) ? "" : twice?.[key] ? "best" : "worst";
 }
 
+/** The two ways a test may stray from the usual dice, as the board offers them. */
+export const WAYS = /** @type {const} */ (["worst", "", "best"]);
+
 /**
- * Rolls the other die of the test about to be made.
- * @param {string} uuid the ability
- * @param {boolean} on whether it has one
- * @param {boolean} [worst] whether the worse is kept
+ * How many dice everyone but a Mook rolls by the online rule, for each way; null while it is off or its values are unset.
+ * @param {any} actor
+ * @returns {Record<typeof WAYS[number], number>|null}
  */
-export async function pendTwice(uuid, on, worst = false) {
-  if (on) pending.set(uuid, { n: Number((await new foundry.dice.Roll("1d6").evaluate()).total), worst });
-  else pending.delete(uuid);
+export function manyDice(actor) {
+  const { heroDice, heroDiceMore } = rulesValues();
+  return optionOn("moreDice") && heroDice && heroDiceMore && !isMook(actor) ? { worst: 1, "": heroDice, best: heroDiceMore } : null;
 }
 
 /**
- * A roll whose one d6 is two, the better kept.
- * @param {any} roll
- * @param {{n: number, worst: boolean}} by what the second die shows, and whether the worse is kept
+ * The dice a test rolls.
+ * @param {any} actor
+ * @param {typeof WAYS[number]} way
+ * @returns {Dice}
  */
-function withOther(roll, { n: other, worst }) {
+export function diceFor(actor, way) {
+  const many = manyDice(actor);
+  return many ? { n: many[way], worst: false } : { n: way ? 2 : 1, worst: way === "worst" };
+}
+
+/** Those dice as a formula. */
+export const formulaOf = (/** @type {Dice} */ { n, worst }) => (n > 1 ? `${n}d6${worst ? "kl" : "kh"}` : "1d6");
+
+/**
+ * Rolls the other dice of the test about to be made.
+ * @param {string} uuid the ability
+ * @param {Dice} dice
+ */
+export async function pendDice(uuid, { n, worst }) {
+  if (n < 2) return void pending.delete(uuid);
+  const roll = await new foundry.dice.Roll(`${n - 1}d6`).evaluate();
+  pending.set(uuid, { others: roll.dice.flatMap((d) => d.results.map((r) => r.result)), worst });
+}
+
+/**
+ * A roll whose one d6 is several, the best or the worst kept.
+ * @param {any} roll
+ * @param {{others: number[], worst: boolean}} by what the other dice show, and whether the worst is kept
+ */
+function withOthers(roll, { others, worst }) {
   const at = roll.terms.findIndex((/** @type {any} */ x) => x instanceof foundry.dice.terms.Die && x.number === 1 && x.faces === 6);
   if (at < 0) return roll;
-  const first = Number(roll.terms[at].total);
-  const kept = worst ? [first <= other, first > other] : [first >= other, first < other];
-  const die = /** @type {any} */ (new foundry.dice.terms.Die({ number: 2, faces: 6, modifiers: [worst ? "kl" : "kh"], results: /** @type {any} */ ([first, other].map((result, i) => (kept[i] ? { result, active: true } : { result, active: false, discarded: true }))) }));
+  const shown = [Number(roll.terms[at].total), ...others];
+  const kept = shown.indexOf(worst ? Math.min(...shown) : Math.max(...shown));
+  const die = /** @type {any} */ (new foundry.dice.terms.Die({ number: shown.length, faces: 6, modifiers: [worst ? "kl" : "kh"], results: /** @type {any} */ (shown.map((result, i) => (i === kept ? { result, active: true } : { result, active: false, discarded: true }))) }));
   die._evaluated = true;
   return foundry.dice.Roll.fromTerms(roll.terms.with(at, die));
 }
@@ -57,10 +90,10 @@ function withOther(roll, { n: other, worst }) {
 export function registerTwice() {
   Hooks.on("preCreateChatMessage", (/** @type {any} */ message) => {
     const uuid = String(message.system?.abilityUuid ?? "");
-    const other = message.type === "abilityTest" ? pending.get(uuid) : undefined;
-    if (other === undefined) return;
+    const more = message.type === "abilityTest" ? pending.get(uuid) : undefined;
+    if (more === undefined) return;
     pending.delete(uuid);
-    const formula = String(message.system.formula).replace("1d6", other.worst ? "2d6kl" : "2d6kh");
-    message.updateSource({ system: { formula }, ...(message.rolls.length ? { rolls: [withOther(message.rolls[0], other), ...message.rolls.slice(1)].map((r) => JSON.stringify(r)) } : {}) });
+    const formula = String(message.system.formula).replace("1d6", formulaOf({ n: more.others.length + 1, worst: more.worst }));
+    message.updateSource({ system: { formula }, ...(message.rolls.length ? { rolls: [withOthers(message.rolls[0], more), ...message.rolls.slice(1)].map((r) => JSON.stringify(r)) } : {}) });
   });
 }

@@ -357,6 +357,20 @@ const ancestryOk = (where, row) => {
   for (const op of [row.own?.name, ...(row.own?.text ?? []), ...(row.note ?? []), ...(row.faction ?? [])]) opOk(`${where} text`, op, TEXT);
 };
 /**
+ * A Profession, an ability or a Talent an article brings.
+ * @param {string} where
+ * @param {any} row
+ * @param {string[]} own the abilities the article brings, by key
+ */
+const extraOk = (where, row, own) => {
+  only(where, row, ["key", "kind", "block", "name", "text"], ["abilities", "own", "does"]);
+  if (!["profession", "ability", "talent"].includes(row.kind)) problems.push(`${where}: no kind ${row.kind}`);
+  for (const key of row.abilities ?? []) if (!ABILITIES.some((a) => a.key === key)) problems.push(`${where}: no ability ${key}`);
+  for (const key of row.own ?? []) if (!own.includes(key)) problems.push(`${where}: the article brings no ${key}`);
+  for (const flag of row.does ?? []) if (!["opens", "wracks", "choose"].includes(flag)) problems.push(`${where}: an ability does no ${flag}`);
+  for (const op of [row.name, ...(row.text ?? [])]) opOk(`${where} text`, op, TEXT);
+};
+/**
  * @param {string} where
  * @param {any} value
  */
@@ -528,14 +542,20 @@ for (const file of fs.readdirSync(path.join(DIR, "web")).filter((f) => f !== "in
   /** @type {string[]} every key in the site's register: neutral, and one of a kind */
   const keys = [];
   for (const [key, article] of /** @type {[string, any][]} */ (Object.entries(reg.articles ?? {}))) {
-    only(`${where} ${key}`, article, ["post", "shape"], ["sort", "tag", "by", "foes", "heroes", "ancestry"]);
-    if (article.sort && !["adventure", "ancestry"].includes(article.sort)) problems.push(`${where} ${key}: no list of ${article.sort}`);
+    only(`${where} ${key}`, article, ["post", "shape"], ["sort", "tag", "by", "foes", "heroes", "ancestry", "extras", "rules", "journal"]);
+    if (article.sort && !["adventure", "ancestry", "house", "setting"].includes(article.sort)) problems.push(`${where} ${key}: no list of ${article.sort}`);
     if (article.tag && !["playtest", "optional"].includes(article.tag)) problems.push(`${where} ${key}: no tag ${article.tag}`);
     if (article.by) opOk(`${where} ${key} by`, article.by);
     if (!/^[0-9a-z]+$/.test(article.shape)) problems.push(`${where} ${key}: ${article.shape} is no mark of an article's shape`);
-    keys.push(key, ...[...(article.foes ?? []), ...(article.heroes ?? []), ...(article.ancestry ? [article.ancestry] : [])].map((r) => r.key));
+    keys.push(key, ...[...(article.foes ?? []), ...(article.heroes ?? []), ...(article.ancestry ? [article.ancestry] : []), ...(article.extras ?? [])].map((r) => r.key));
     for (const row of article.foes ?? []) foeOk(`${where} ${row.key}`, row, () => false);
     for (const row of article.heroes ?? []) heroOk(`${where} ${row.key}`, row);
+    const own = (article.extras ?? []).filter((/** @type {any} */ x) => x.kind === "ability").map((/** @type {any} */ x) => x.key);
+    for (const row of article.extras ?? []) extraOk(`${where} ${row.key}`, row, own);
+    for (const [field, op] of Object.entries(article.rules ?? {})) {
+      if (!landing(field) || landing(field)?.text) problems.push(`${where} ${key}: ${field} is no number of the rules values`);
+      opOk(`${where} ${key} ${field}`, op);
+    }
     if (article.ancestry) ancestryOk(`${where} ${article.ancestry.key}`, article.ancestry);
   }
   for (const key of keys) if (!/^[a-z]+\d+$/.test(key)) problems.push(`${where}: key ${key} is not neutral`);

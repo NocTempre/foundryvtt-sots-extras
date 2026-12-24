@@ -135,6 +135,6 @@ export async function onStepPoint(/** @type {PointerEvent} */ event, /** @type {
     }
     const path = `flags.${MODULE_ID}.sheet.allegiances`;
     await actor.update({ [path]: change.value });
-    if (step < 0) await sayFaction(actor, { name, side: isAgainst(kind) ? "against" : "for" }, [rowChange(actor, path, entry, change.field, change)], isOneUse(kind));
+    if (step < 0) await sayFaction(actor, { name, side: isAgainst(kind) ? "against" : "for" }, [rowChange(actor, path, entry, change.field, change)], { once: isOneUse(kind), secret: Boolean(game.user?.isGM) && isAgainst(kind) });
   });
 }

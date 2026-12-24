@@ -5,11 +5,13 @@
  * roll. The bonus is written into the roll as one more term, so the
  * card shows how its result was made and all that reads the roll follows. Or it
  * is checked off before a test, to try a General ability with no ranks: that
- * test then takes no other.
+ * test then takes no other. By an online article's rule (options.mjs) it rolls
+ * the lowest die again in place of the bonus, once the die is seen.
  */
 import { MODULE_ID } from "./pack.mjs";
 import { read, update } from "./lists.mjs";
 import { inTurn } from "./writes.mjs";
+import { optionOn } from "../rules/options.mjs";
 import { rulesValues } from "../rules/rules.mjs";
 import { messageOf } from "../chat.mjs";
 import { esc, words } from "../text.mjs";
@@ -17,6 +19,12 @@ import { int } from "../numbers.mjs";
 
 const t = words("Card");
 export const bestBonus = () => int(rulesValues().bestBonus);
+/** Whether one rolls a die again, and adds nothing. */
+const rollsAgain = () => optionOn("bestReroll");
+/** Whether a best thing in life does anything for a roll now. */
+export const bestWorks = () => rollsAgain() || bestBonus() > 0;
+/** What one does for a roll already made. */
+export const bestSays = (/** @type {string} */ key) => t(rollsAgain() ? `${key}Again` : key, { n: bestBonus() });
 
 /**
  * A roll with a number added to its end.
@@ -30,6 +38,28 @@ export function withTerm(roll, n) {
   return foundry.dice.Roll.fromTerms([...roll.terms, ...terms]);
 }
 
+/** The dice of a roll. */
+const diceIn = (/** @type {any} */ roll) => /** @type {any[]} */ (roll.terms).filter((x) => x instanceof foundry.dice.terms.DiceTerm);
+
+/**
+ * A roll whose lowest die is rolled again, the new number standing whatever it is.
+ * @param {any} roll
+ * @returns {Promise<{roll: any, from: number, to: number}|null>} null where it has no die
+ */
+async function again(roll) {
+  const all = diceIn(roll).flatMap((die) => die.results.map((/** @type {any} */ r, /** @type {number} */ i) => ({ die, i, shows: Number(r.result) })));
+  const low = all.reduce((least, x) => (!least || x.shows < least.shows ? x : least), /** @type {typeof all[number]|null} */ (null));
+  if (!low) return null;
+  const { number, faces, modifiers, options, results } = low.die;
+  const to = Number((await new foundry.dice.Roll(`1d${faces}`).evaluate()).total);
+  const { constructor: Die } = /** @type {any} */ (low.die);
+  const fresh = new Die({ number, faces, modifiers: [...modifiers], options: { ...options }, results: results.map((/** @type {any} */ r, /** @type {number} */ i) => ({ result: i === low.i ? to : r.result, active: true })) });
+  // what was kept of several dice, or the least a die counts for, is worked out anew
+  await fresh._evaluateModifiers();
+  fresh._evaluated = true;
+  return { roll: foundry.dice.Roll.fromTerms(roll.terms.map((/** @type {any} */ x) => (x === low.die ? fresh : x))), from: low.shows, to };
+}
+
 /**
  * The hero who rolled: the one whose ability it was, as a token may be a copy of its own.
  * @param {any} message
@@ -37,7 +67,7 @@ export function withTerm(roll, n) {
 const rollerOf = (message) => /** @type {any} */ (foundry.utils.fromUuidSync(String(message.system?.abilityUuid ?? "")))?.parent ?? foundry.documents.ChatMessage.getSpeakerActor(message.speaker);
 
 /** The best things a card's hero may still check off. */
-export const unusedBest = (/** @type {any} */ actor) => (actor?.type === "pc" && actor.isOwner && bestBonus() > 0 ? read("best", actor.getFlag(MODULE_ID, "sheet")?.best).filter((e) => !e.mark && e.text) : []);
+export const unusedBest = (/** @type {any} */ actor) => (actor?.type === "pc" && actor.isOwner && bestWorks() ? read("best", actor.getFlag(MODULE_ID, "sheet")?.best).filter((e) => !e.mark && e.text) : []);
 
 /**
  * The one icon best things in life have, wherever a result stands: to open their menu, or, once one is used, to say which.
@@ -66,7 +96,7 @@ export const bestPick = (says, things, attrs = "") =>
  * @param {HTMLElement} html
  */
 export function drawBest(message, html) {
-  const used = /** @type {{text: string, n: number, ready?: boolean}|undefined} */ (message.getFlag(MODULE_ID, "best"));
+  const used = /** @type {{text: string, n: number, ready?: boolean, from?: number, to?: number}|undefined} */ (message.getFlag(MODULE_ID, "best"));
   // a failure one could still mend: what it does waits until one is used or it is let stand, by its roller or the GM
   if (!used && message.isOwner && isWaiting(message) && !html.querySelector("[data-sots-stands]")) (html.querySelector(".message-content") ?? html).insertAdjacentHTML("beforeend", `<div class="sots-extras sots-card-targets sots-card-stands"><span>${esc(t("BestWaits"))}</span> <button type="button" data-sots-stands>${esc(t("BestStands"))}</button></div>`);
   // a table's draw is no roll of the hero's, points spent roll no die, and harm the hero suffers is not theirs to raise
@@ -74,7 +104,7 @@ export function drawBest(message, html) {
   if (!used && (!theirs || !message.isOwner || !unusedBest(rollerOf(message)).length)) return;
   const at = html.querySelector(".dice-total") ?? html.querySelector(".message-content") ?? html;
   if (html.querySelector(".sots-best-icon")) return;
-  at.insertAdjacentHTML("beforeend", used ? bestIcon(t(used.n ? "BestDone" : used.ready ? "BestReady" : "BestTried", { n: used.n, text: used.text }), { used: true }) : bestIcon(t("BestThing", { n: bestBonus() })));
+  at.insertAdjacentHTML("beforeend", used ? bestIcon(t(used.to ? "BestRolled" : used.n ? "BestDone" : used.ready ? "BestReady" : "BestTried", { n: used.n, from: used.from, to: used.to, text: used.text }), { used: true }) : bestIcon(bestSays("BestThing")));
 }
 
 /**
@@ -118,18 +148,19 @@ export const WAITS = "waits";
 export const isWaiting = (/** @type {any} */ message) => message.getFlag(MODULE_ID, WAITS)?.done === false;
 
 /**
- * Whether a test is a failure a best thing in life would still make a success.
+ * Whether a test is a failure a best thing in life would, or could, still make a success.
  * @param {any} message a test this user rolled
  */
 export function mendable(message) {
   const { base, hidden } = message.system?.difficulty ?? {};
   const short = Number(base) - Number(message.rolls?.[0]?.total);
   // a Difficulty the GM keeps hidden is not given away by the wait
-  return short > 0 && short <= bestBonus() && !(hidden && !game.user?.isGM) && !message.getFlag(MODULE_ID, "best") && message.isOwner && unusedBest(rollerOf(message)).length > 0;
+  const most = rollsAgain() ? Math.max(0, ...diceIn(message.rolls?.[0] ?? { terms: [] }).map((/** @type {any} */ d) => d.faces - d.total)) : bestBonus();
+  return short > 0 && short <= most && !(hidden && !game.user?.isGM) && !message.getFlag(MODULE_ID, "best") && message.isOwner && unusedBest(rollerOf(message)).length > 0;
 }
 
 /**
- * Checks a best thing in life off for its bonus on this roll.
+ * Checks a best thing in life off for its bonus on this roll, or to roll a die of it again.
  * @param {any} message
  * @param {string} id
  */
@@ -137,9 +168,13 @@ async function useBest(message, id) {
   const actor = rollerOf(message);
   const thing = unusedBest(actor).find((e) => e.id === id);
   if (!thing || message.getFlag(MODULE_ID, "best")) return;
-  const n = bestBonus();
+  const [first, ...rest] = message.rolls;
+  const anew = rollsAgain() ? await again(first) : null;
+  const roll = anew?.roll ?? withTerm(first, bestBonus());
+  // what it changed the result by: a die rolled again may come out lower
+  const n = Number(roll.total) - Number(first.total);
   await checkOff(actor, id);
-  await message.update({ rolls: [withTerm(message.rolls[0], n), ...message.rolls.slice(1)], [`flags.${MODULE_ID}.best`]: { text: thing.text, n }, ...(isWaiting(message) ? { [`flags.${MODULE_ID}.${WAITS}.done`]: true } : {}) });
+  await message.update({ rolls: [roll, ...rest], [`flags.${MODULE_ID}.best`]: { text: thing.text, n, ...(anew ? { from: anew.from, to: anew.to } : {}) }, ...(isWaiting(message) ? { [`flags.${MODULE_ID}.${WAITS}.done`]: true } : {}) });
 }
 
 export function registerBest() {
@@ -201,8 +236,8 @@ const bestMenu = () => class extends foundry.applications.ux.ContextMenu.impleme
 };
 
 /**
- * What the GM's client does once a best thing in life has raised a test already rolled.
- * @param {(test: string, n: number) => unknown} run test: the message's id; n: what it added
+ * What the GM's client does once a best thing in life has changed a test already rolled.
+ * @param {(test: string, n: number) => unknown} run test: the message's id; n: what it added, below 0 where a die rolled again came out lower
  */
 export const onBest = (run) =>
   void Hooks.on("updateChatMessage", (/** @type {any} */ message, /** @type {any} */ change) => {

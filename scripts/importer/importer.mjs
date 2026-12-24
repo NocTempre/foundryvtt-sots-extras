@@ -278,7 +278,7 @@ async function writeSpecials(reg, key, entry, pdf, cache, keeper) {
  * A journal of the book's own pages, each known by one of the module's flags:
  * made once, its pages rewritten in place by a second import, and any page the
  * GM added kept.
- * @param {Register} reg
+ * @param {Source} reg
  * @param {string} key the journal's own, after the book's
  * @param {string} name
  * @param {any[]} pages
@@ -287,7 +287,7 @@ async function writeSpecials(reg, key, entry, pdf, cache, keeper) {
  * @param {{ownership?: Record<string, number>, flags?: Record<string, unknown>, groups?: import("./setting.mjs").Group[]}} [made] what else the journal holds when it is made; groups: what its pages are listed under, each page's `category` naming one
  * @returns {Promise<any>}
  */
-async function writeJournal(reg, key, name, pages, flag, keeper, made = {}) {
+export async function writeJournal(reg, key, name, pages, flag, keeper, made = {}) {
   const journal = importedJournal(reg, key) ?? /** @type {any} */ (await foundry.documents.JournalEntry.create(/** @type {any} */ ({ name, folder: (await journalFolder(reg)).id, pages: [], ownership: made.ownership ?? { default: 0 }, flags: { [MODULE_ID]: { import: { id: `${reg.book.id}.${key}`, book: reg.book.id }, ...made.flags } } })));
   const groups = made.groups?.length ? await writeGroups(journal, made.groups, keeper) : null;
   await writePages(journal, groups ? pages.map((p) => ({ ...p, category: groups.get(p.category) ?? null })) : pages, (p) => p.flags?.[MODULE_ID]?.[flag], keeper);
@@ -295,7 +295,7 @@ async function writeJournal(reg, key, name, pages, flag, keeper, made = {}) {
 }
 
 /** A journal of the book's an import wrote, by its key. */
-const importedJournal = (/** @type {Register} */ reg, /** @type {string} */ key) => /** @type {any} */ (game.journal?.find((/** @type {any} */ j) => j.getFlag(MODULE_ID, "import")?.id === `${reg.book.id}.${key}`));
+const importedJournal = (/** @type {Source} */ reg, /** @type {string} */ key) => /** @type {any} */ (game.journal?.find((/** @type {any} */ j) => j.getFlag(MODULE_ID, "import")?.id === `${reg.book.id}.${key}`));
 
 /**
  * The groups a journal lists its pages under: Foundry's own page categories.
@@ -530,7 +530,7 @@ export async function allegianceUuid(reg, name) {
 }
 
 /**
- * @param {Register} reg
+ * @param {Source} reg
  * @returns {Promise<any>} the world journal folder this book's adventure goes in
  */
 async function journalFolder(reg) {
@@ -577,6 +577,15 @@ async function writeRules(reg, key, entry, pdf, cache, keeper) {
     else values[field] = got;
   }
   await setBookRules(reg.book.id, { ...splitFields(values, TICKS), pages: printedPages(reg.book, entry.fields ?? {}) });
+  return reportRules(keeper, misses);
+}
+
+/**
+ * What an import says of the rules values: the ones left as the GM has them, and those not found.
+ * @param {Keeper} keeper
+ * @param {string[]} misses
+ */
+export function reportRules(keeper, misses) {
   for (const { key: id, label, now, book, take } of changedRules()) keeper.add({ id: `rules|${id}`, uuid: "", name: t("RulesValues"), label, yours: now, book, take });
   return { name: t("RulesValues"), misses };
 }

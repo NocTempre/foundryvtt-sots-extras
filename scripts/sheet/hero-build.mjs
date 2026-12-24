@@ -17,6 +17,7 @@ import { temporaryOf } from "./temporary.mjs";
 import { PRESET } from "../gumshoe/preset.mjs";
 import { rulesValues } from "../rules/rules.mjs";
 import { outOfPlay } from "../rules/options.mjs";
+import { wornOff } from "../rules/wracks.mjs";
 import { opensSorcery, pickedTracks } from "../rules/sorcery-track.mjs";
 import { getTable } from "../rules/table-store.mjs";
 import { words } from "../text.mjs";
@@ -123,7 +124,7 @@ export function buildOf(actor) {
   const sides = read("allegiances", sheet.allegiances);
   const ranks = {
     general: items.filter((i) => i.type === "generalAbility" && !i.system.linkToResource).map(rating),
-    tracks: items.filter(isTrack).map(rating),
+    tracks: items.filter(isTrack).map((i) => rating(i) + wornOff(i)),
     investigative: items.filter((i) => i.type === "investigativeAbility").map((i) => ({ group: ability(String(i.getFlag(MODULE_ID, "key") ?? ""))?.group ?? String(i.system.categoryId), rating: rating(i) })),
     allies: sides.filter((a) => a.side === "for").map((a) => a.rating),
     enemies: sides.filter((a) => a.side === "against").map((a) => a.rating),

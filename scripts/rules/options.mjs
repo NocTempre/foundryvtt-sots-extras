@@ -1,14 +1,18 @@
 /**
- * The books' optional rules, each a switch in Foundry's own module settings
- * and off until the GM turns it on: a maneuver resisted by a test, General
+ * The optional rules, each a switch in Foundry's own module settings and off
+ * until the GM turns it on. The books': a maneuver resisted by a test, General
  * points added once the die is seen, foes hard to hurt while their Mooks
- * stand, heroes who cannot hurt Health, and heroes without Corruption.
+ * stand, heroes who cannot hurt Health, and heroes without Corruption. The
+ * online articles': a best thing in life rolls a die again, an attack's points
+ * raise the lowest damage die, no test on entering a band, healing oneself as
+ * well as others, more Refresh tokens a foe, more dice for heroes and named
+ * foes, and Warfare and Sway in Sorcery's place.
  */
 import { payersOf, wealthRow } from "./wealth-test.mjs";
 import { change, paidMore } from "./undo.mjs";
 import { wealthLeft } from "./spending.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { limitRoles, storedRole } from "../sheet/abilities.mjs";
+import { abilityKey, limitRoles, storedRole } from "../sheet/abilities.mjs";
 import { withTerm } from "../sheet/best-thing.mjs";
 import { boardHead, pointsRow } from "../sheet/board-parts.mjs";
 import { groupOf } from "../sheet/ability-groups.mjs";
@@ -16,8 +20,8 @@ import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
 import { redrawCards } from "../chat.mjs";
 
-/** @typedef {"maneuverTest"|"pointsAfter"|"mooksGuard"|"noMelee"|"lowMagic"} Option */
-const OPTIONS = /** @type {Option[]} */ (["maneuverTest", "pointsAfter", "mooksGuard", "noMelee", "lowMagic"]);
+/** @typedef {"maneuverTest"|"pointsAfter"|"mooksGuard"|"noMelee"|"lowMagic"|"bestReroll"|"raiseLowest"|"noBandTest"|"healSame"|"moreTokens"|"moreDice"|"noSorcery"} Option */
+const OPTIONS = /** @type {Option[]} */ (["maneuverTest", "pointsAfter", "mooksGuard", "noMelee", "lowMagic", "bestReroll", "raiseLowest", "noBandTest", "healSame", "moreTokens", "moreDice", "noSorcery"]);
 
 const t = words("Options");
 
@@ -32,13 +36,14 @@ export const optionOn = (/** @type {Option} */ key) => /** @type {unknown} */ (g
 const limited = (item, role) => (item?.parent?.type !== "pc" ? role : { ...role, hurts: optionOn("noMelee") ? role.hurts.filter((k) => k !== "health") : role.hurts, corruption: role.corruption && !optionOn("lowMagic") });
 
 /**
- * Whether an optional rule takes an ability off a hero's sheet: a General one that only hurts Health, or Corruption.
+ * Whether an optional rule takes an ability off a hero's sheet: a General one that only hurts Health, Sorcery, or Corruption.
  * It stays on the hero, and is back when the rule is turned off.
  * @param {any} item
  */
 export function outOfPlay(item) {
   if (item?.parent?.type !== "pc") return false;
   const role = storedRole(item, MODULE_ID);
+  if (optionOn("noSorcery") && abilityKey(item, MODULE_ID) === "sorcery") return true;
   return (optionOn("noMelee") && item.type === "generalAbility" && role.hurts.length > 0 && role.hurts.every((k) => k === "health")) || (optionOn("lowMagic") && role.corruption);
 }
 

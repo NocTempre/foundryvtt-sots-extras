@@ -20,6 +20,8 @@ import { escPlain } from "../text.mjs";
  * @property {number} [right] a side tab stands after this one
  * @property {number[]} [omit] pages with no prose to read, such as a map's
  * @property {import("./register.mjs").Spot[]} [labels] where the labelled lines start over an entry's text, each a paragraph of its own with the lines it wraps onto
+ * @property {import("./register.mjs").Spot[]} [breaks] where a paragraph starts that is set as if it ran on from the one before
+ * @property {import("./register.mjs").Spot[]} [joins] where a line runs on that is set as if it started a paragraph, as in a list with its numbers in the margin or beside a picture, or past a page set apart
  * @property {({page: number} & Box)[]} [asides] sidebars set inside one column: read after the page's columns, whose text runs on past them
  * @property {number} [notes] the height of a footnote's text, read after the page's columns
  * @property {number} [gap] a space this many times the usual leading starts a paragraph, where it is not the usual one
@@ -184,6 +186,9 @@ export function flowOf(pages, flow, skip = {}) {
   /** the paragraph a column left unfinished, which the next column's first lines carry on */
   /** @type {Block|null} */
   let open = null;
+  /** one that a sidebar or a page of its own kept from being finished, for a line the register says runs on */
+  /** @type {Block|null} */
+  let owed = null;
   /** the block the last line went to: not the last one written, where a column carries on past a sidebar */
   /** @type {Block|undefined} */
   let current;
@@ -251,12 +256,14 @@ export function flowOf(pages, flow, skip = {}) {
           const gap = last ? row[0].y - last.y : Infinity;
           const x = bullet ? (row[1]?.x ?? row[0].x) : row[0].x;
           // the first line of a column finishing the sentence the last column left open
-          if (!level && !bullet && last === null && typeof part === "string" && open) {
+          if (owed && last === null && flow.joins?.some((spot) => stands({ page: n, x: row[0].x, y: row[0].y }, spot))) open = owed;
+          if (!level && !bullet && last === null && typeof part === "string" && open && !flow.breaks?.some((spot) => stands({ page: n, x: row[0].x, y: row[0].y }, spot))) {
             current = open;
             open.text = open.text.endsWith("-") ? open.text + text : `${open.text} ${text}`;
             hang = x;
             before = { x, end: row[row.length - 1].x + row[row.length - 1].w };
             last = { level, y: row[0].y };
+            open = null;
             continue;
           }
           if (level) {
@@ -269,14 +276,16 @@ export function flowOf(pages, flow, skip = {}) {
           } else {
             const wide = last !== null && gap > leading * (flow.gap ?? GAP);
             const label = Boolean(flow.labels?.some((spot) => stands({ page: n, x: row[0].x, y: row[0].y }, spot)));
-            const wraps = !wide && !bullet && !label && ((labelled && x - before.x > -INDENT && (x - before.x <= HANG || !ENDS.test(prev?.text ?? ""))) || (hang >= 0 && Math.abs(x - hang) <= 2) || (!bullet && prev?.level === 0 && /** @type {{level: number}|null} */ (last)?.level === 0 && Math.abs(x - before.x) <= 1.5 && before.end >= right - FULL));
+            const breaks = Boolean(flow.breaks?.some((spot) => stands({ page: n, x: row[0].x, y: row[0].y }, spot)));
+            const joins = Boolean(flow.joins?.some((spot) => stands({ page: n, x: row[0].x, y: row[0].y }, spot)));
+            const wraps = joins || !wide && !bullet && !label && !breaks && ((labelled && x - before.x > -INDENT && (x - before.x <= HANG || !ENDS.test(prev?.text ?? ""))) || (hang >= 0 && Math.abs(x - hang) <= 2) || (!bullet && prev?.level === 0 && /** @type {{level: number}|null} */ (last)?.level === 0 && Math.abs(x - before.x) <= 1.5 && before.end >= right - FULL));
             // text back out at the margin, under a list item's own wrapped lines or past a gap, is not the item's
             const out = hang >= 0 && x < hang - INDENT && !/^\p{Ll}/u.test(text) && (Math.abs(before.x - hang) <= 2 && !first || gap > leading * 1.2);
-            const starts = !wraps && (bullet || label || out || (labelled && x - before.x <= -INDENT) || (last === null && (opener.length > 0 || typeof part === "number")) || x - (before.x >= 0 ? before.x : edge) > INDENT || !prev || prev.level > 0 || wide);
+            const starts = !wraps && (bullet || label || breaks || out || (labelled && x - before.x <= -INDENT) || (last === null && (opener.length > 0 || typeof part === "number")) || x - (before.x >= 0 ? before.x : edge) > INDENT || !prev || prev.level > 0 || wide);
             if (starts) start({ level: 0, text, page: n, x: row[0].x, y: row[0].y, ...(bullet ? { bullet: row[0].str.trim() } : {}) });
             else if (prev) prev.text = prev.text.endsWith("-") ? prev.text + text : `${prev.text} ${text}`;
             first = Boolean(bullet);
-            if (bullet) hang = x;
+            if (bullet || joins) hang = x;
             else if (!wraps) hang = -1;
             if (starts || !wraps) labelled = label;
             before = { x, end: row[row.length - 1].x + row[row.length - 1].w };
@@ -289,6 +298,7 @@ export function flowOf(pages, flow, skip = {}) {
         hang = -1;
         if (typeof part === "string") {
           const end = current;
+          owed = open ?? owed;
           open = end && end.level === 0 && !ENDS.test(end.text) ? end : null;
         }
       }
@@ -313,7 +323,7 @@ function median(values) {
  * A heading that names an imported document gets a link to it after it.
  * @param {Block[]} blocks
  * @param {string} first the name of a page with no heading of its own
- * @param {(import("./register.mjs").Spot & {uuid: string})[]} [links] where a heading that names an imported document stands
+ * @param {(import("./register.mjs").Spot & {uuid?: string, name?: string, html?: string})[]} [links] where a heading stands that names an imported document, or that a printed table (html) or a table to roll on (name) stands under
  * @returns {{name: string, html: string, page: number}[]} each with the page it starts on
  */
 export function chaptersOf(blocks, first, links = []) {
@@ -328,8 +338,8 @@ export function chaptersOf(blocks, first, links = []) {
     const page = out[out.length - 1];
     const mark = b.bullet ? `${b.bullet === "\u00bb" ? "\u00bb" : "\u2022"} ` : "";
     page.html += b.level ? `<h${b.level}>${escPlain(b.text)}</h${b.level}>` : `<p>${mark}${escPlain(b.text)}</p>`;
-    const link = b.level ? links.find((spot) => stands(b, spot)) : undefined;
-    if (link) page.html += `<p>@UUID[${link.uuid}]{${escPlain(b.text)}}</p>`;
+    const under = b.level ? links.filter((spot) => stands(b, spot)) : [];
+    page.html += under.map((x) => x.html ?? `<p>@UUID[${x.uuid}]{${escPlain(x.name ?? b.text)}}</p>`).join("");
   }
   return out;
 }

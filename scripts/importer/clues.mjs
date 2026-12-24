@@ -5,6 +5,7 @@
  * register, known by the spot its heading or paragraph stands at. Pure, so the
  * unit tests check it without Foundry.
  */
+import { gridFrom } from "./parts.mjs";
 import { joined, stands } from "./register.mjs";
 
 /** @typedef {import("./adventure.mjs").Block} Block */
@@ -19,9 +20,13 @@ import { joined, stands } from "./register.mjs";
  * @property {string} [id] what an older release stamped it
  * @property {number} [n] a scene's number
  * @property {Op} [kind] a scene's type, as printed
+ * @property {Op} [starts] what starts a scene no lead goes to
  * @property {string[]} [ins] the scenes before a scene; none where the book does not say
  * @property {string[]} [outs] and after it
  * @property {string[]} [foes] the foes a scene brings whose stat blocks stand elsewhere
+ * @property {Record<string, {n: Op, perHero?: boolean}>} [many] how many of some of them it brings
+ * @property {string[]} [tables] the tables to roll on in a scene or beat
+ * @property {Op[][]} [grid] a printed table under a beat's heading, a row of cells each
  * @property {string} [foe] the stat block's own row
  * @property {boolean} [place] a room or the like, gone to in any order
  * @property {boolean} [montage] a beat or a scene told round the table
@@ -63,7 +68,7 @@ import { joined, stands } from "./register.mjs";
  * @property {boolean|null} [showSkills] whether players see what finds it; null goes by the table's setting
  * @property {boolean|null} [showCore] whether players see it is core; null goes by the table's setting
  */
-/** @typedef {{title: string, clues: Clue[], note?: string, place?: boolean, montage?: boolean}} Section a beat: its heading, its clues and the prose under it for the GM; place: a room or the like, gone to in any order; montage: told round the table */
+/** @typedef {{title: string, clues: Clue[], note?: string, place?: boolean, montage?: boolean, tables?: string[]}} Section a beat: its heading, its clues and the prose under it for the GM; place: a room or the like, gone to in any order; montage: told round the table; tables: those to roll on in it */
 /**
  * @typedef {object} TypedScene
  * @property {number} n its number
@@ -71,11 +76,12 @@ import { joined, stands } from "./register.mjs";
  * @property {number} from its first page
  * @property {Section[]} sections its beats
  * @property {string} [revelation] what it reveals
- * @property {{title: string, foes: string[]}[]} fights the foes whose stat blocks stand in it, by the beat they stand in, and those it brings from elsewhere under its own title; each by its row's key
+ * @property {{title: string, foes: string[], many?: Record<string, import("../rules/muster-math.mjs").Many>}[]} fights the foes whose stat blocks stand in it, by the beat they stand in, and those it brings from elsewhere under its own title; each by its row's key
  * @property {number[]} ins the scenes before it
  * @property {number[]} outs and after it
  * @property {boolean} leads whether the book says which
  * @property {string} [kind] its type, as printed
+ * @property {string} [starts] what starts it, where no lead goes to it
  * @property {boolean} [montage] told round the table
  */
 /** @typedef {{key: string, name: string, group?: string}} Ability */
@@ -139,7 +145,8 @@ export function typedScenes(blocks, rows, readerOf, abilities) {
     if (row?.is === "scene") {
       const read = readerOf(row, b.text);
       const kind = row.kind ? String(read(row.kind) ?? "") : "";
-      scenes.push({ row, n: Number(row.n), title: b.text, from: b.page ?? 0, sections: [], beats: [{ key: row.key, title: b.text, clues: [] }], fights: [], ins: numbers(row.ins), outs: numbers(row.outs), leads: Boolean(row.ins || row.outs), ...(kind ? { kind } : {}), ...(row.montage ? { montage: true } : {}) });
+      const starts = row.starts ? String(read(row.starts) ?? "") : "";
+      scenes.push({ row, n: Number(row.n), title: b.text, from: b.page ?? 0, sections: [], beats: [{ key: row.key, title: b.text, clues: [], ...(row.tables ? { tables: row.tables } : {}) }], fights: [], ins: numbers(row.ins), outs: numbers(row.outs), leads: Boolean(row.ins || row.outs), ...(kind ? { kind } : {}), ...(starts ? { starts } : {}), ...(row.montage ? { montage: true } : {}) });
       open = true;
       aside = false;
       continue;
@@ -150,8 +157,8 @@ export function typedScenes(blocks, rows, readerOf, abilities) {
     const beat = scene.beats[scene.beats.length - 1];
     if (row?.is === "beat") {
       const read = readerOf(row, b.text);
-      const note = row.note ? String(read(row.note) ?? "") : "";
-      scene.beats.push({ key: row.key, title: row.name ? String(read(row.name) ?? "") : b.text, clues: [], ...(row.montage ? { montage: true } : {}), ...(note ? { note } : {}), ...(row.place ? { place: true } : {}) });
+      const note = [row.note ? String(read(row.note) ?? "") : "", row.grid ? gridFrom(row.grid, read).note : ""].filter(Boolean).join("\n\n");
+      scene.beats.push({ key: row.key, title: row.name ? String(read(row.name) ?? "") : b.text, clues: [], ...(row.montage ? { montage: true } : {}), ...(note ? { note } : {}), ...(row.place ? { place: true } : {}), ...(row.tables ? { tables: row.tables } : {}) });
       aside = false;
     } else if (row?.is === "reveal") scene.revelation = b.text;
     else if (row?.is === "foe" && row.foe) {
@@ -180,15 +187,17 @@ export function typedScenes(blocks, rows, readerOf, abilities) {
       });
     } else if (!b.level && !b.bullet && !aside) beat.note = beat.note ? `${beat.note}\n\n${b.text}` : b.text;
   }
+  /** @returns {{many?: Record<string, import("../rules/muster-math.mjs").Many>}} */
+  const manyOf = (/** @type {Row} */ row) => (row.many ? { many: Object.fromEntries(Object.entries(row.many).map(([key, { n, perHero }]) => [key, { n: Number(readerOf(row, "")(n) ?? 1), perHero: Boolean(perHero) }])) } : {});
   return scenes.map(({ row, beats, ...scene }) => {
-    const kept = beats.filter((x) => x.clues.length || x.note);
+    const kept = beats.filter((x) => x.clues.length || x.note || x.tables);
     for (const clue of kept.flatMap((x) => x.clues)) {
       const to = told.get(clue.id)?.to ?? [];
       const at = kept.flatMap((x, i) => (to.includes(x.key) ? [beatId(i)] : []));
       if (numbers(to).length) clue.scenes = numbers(to);
       if (at.length) clue.beats = at;
     }
-    const fights = row.foes?.length ? [...scene.fights, { title: scene.title, foes: row.foes }] : scene.fights;
+    const fights = row.foes?.length ? [...scene.fights, { title: scene.title, foes: row.foes, ...manyOf(row) }] : scene.fights;
     return { ...scene, fights, sections: kept.map(({ key: _, ...x }) => x) };
   });
 }
@@ -221,6 +230,13 @@ export function hash(s) {
  */
 export function fightsOf(scene, foes) {
   return scene.fights
-    .map(({ title, foes: keys }) => ({ key: `s${scene.n}-${hash(title)}`, name: title, foes: keys.flatMap((key) => foes.get(key) ?? []) }))
+    .map(({ title, foes: keys, many }) => ({
+      key: `s${scene.n}-${hash(title)}`,
+      name: title,
+      foes: keys.flatMap((key) => {
+        const foe = foes.get(key);
+        return foe ? { ...foe, many: many?.[key] ?? foe.many } : [];
+      }),
+    }))
     .filter((f) => f.foes.length);
 }

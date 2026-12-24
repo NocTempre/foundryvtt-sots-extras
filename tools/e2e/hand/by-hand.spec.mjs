@@ -8,6 +8,7 @@
  */
 import fs from "node:fs";
 import { numbered } from "../../../scripts/rules/does-math.mjs";
+import { NEEDS } from "../../../scripts/rules/ranks-math.mjs";
 import { expect, test } from "../fixtures.mjs";
 import { cover, differences, filled, look } from "./look.mjs";
 import { hands } from "./hands.mjs";
@@ -43,7 +44,9 @@ const sweep = (/** @type {Page} */ gm) => gm.evaluate(async (name) => {
 function own(/** @type {any} */ held) {
   const without = (/** @type {any} */ o, /** @type {string[]} */ ...keys) => Object.fromEntries(Object.entries(o).filter(([k]) => !keys.includes(k)));
   const rest = without(held, "img");
-  if (rest.items) rest.items = rest.items.map((/** @type {any} */ i) => without(i, "img"));
+  const bare = (/** @type {any[]} */ items) => items.map((i) => without(i, "img"));
+  if (rest.items) rest.items = bare(rest.items);
+  if (rest.own?.foe?.forms) rest.own = { ...rest.own, foe: { ...rest.own.foe, forms: rest.own.foe.forms.map((/** @type {any} */ f) => (f.kept ? { ...f, kept: { ...f.kept, items: bare(f.kept.items) } } : f)) } };
   if (!rest.prototypeToken) return rest;
   // Foundry's own token window rewrites a linked token's ring and first bar
   const token = without(rest.prototypeToken, "name", ...(rest.prototypeToken.actorLink ? ["ring", "bar1"] : []));
@@ -64,7 +67,8 @@ async function typeSpecial(win, s, type) {
   await type(win.locator("[name='system.orCost']"), s.orCost ?? "");
   await type(win.locator("[name='system.together']"), s.together);
   const most = win.locator("[data-uses-field=most]");
-  if ((await most.inputValue()) !== String(s.uses.most || "")) {
+  // null: the book's own list says how often
+  if (s.uses.most !== null && (await most.inputValue()) !== String(s.uses.most || "")) {
     await type(most, s.uses.most || "");
     if (s.uses.most) await type(win.locator("[data-uses-field=back]"), s.uses.back);
   }
@@ -86,6 +90,22 @@ async function typeSpecial(win, s, type) {
     await expect(cell("n")).toHaveCount(numbered(d.stat) ? 1 : 0);
     if (numbered(d.stat)) await type(cell("n"), d.n ?? "");
     if (d.of) await type(cell("of"), d.of);
+  }
+}
+
+/**
+ * The abilities an item lends or swaps, typed in its window's own list.
+ * @param {import("@playwright/test").Locator} win
+ * @param {any[]} rows
+ * @param {ReturnType<typeof hands>["type"]} type
+ */
+async function typeRanks(win, rows, type) {
+  for (const [i, row] of rows.entries()) {
+    await win.locator("[data-ranks-add]").click();
+    const cell = (/** @type {string} */ key) => win.locator(`[data-ranks-row="${i}"] [data-ranks-field="${key}"]`);
+    await type(cell("kind"), row.kind);
+    // a row shows only the fields its kind needs
+    for (const key of NEEDS[/** @type {keyof typeof NEEDS} */ (row.kind)]) if (row[key]) await type(cell(key), row[key]);
   }
 }
 
@@ -204,10 +224,12 @@ test("chapters, abilities and Allegiances as journals", async ({ gm }) => {
 });
 
 test("plot hooks", async ({ gm }) => {
-  const { create, open, type } = hands(gm);
+  const { create, open, type, drop } = hands(gm);
   await prove(gm, /^plot hook$/, async (want) => {
     const uuid = await create("items", COPY, want.type);
-    await type((await open(uuid)).locator("[name='system.text']"), want.system.text);
+    const win = await open(uuid);
+    await type(win.locator("[name='system.text']"), want.system.text);
+    if (want.system.place) await drop(win.locator(".sots-clue-place"), { type: "JournalEntryPage", uuid: want.system.place });
     return uuid;
   });
 });
@@ -281,6 +303,7 @@ test("gear, poisons, diseases and Spheres", async ({ gm }) => {
       else await type(field, value);
       await expect.poll(async () => (await held()).system.fields[key], { message: `${one.name}: ${key}` }).toEqual(value);
     }
+    await typeRanks(win, want.own?.ranks ?? [], type);
     if (want.system.notes) {
       await notes(gm, win, uuid, one.uuid);
     }
@@ -316,6 +339,7 @@ test("weapons, and the special abilities foes have", { tag: ["@core.166.7"] }, a
     } else {
       await typeSpecial(win, s, type);
     }
+    await typeRanks(win, want.own?.ranks ?? [], type);
     if (s.note) await type(field("note"), s.note);
     if (s.ref) {
       const ref = await gm.evaluate(async (u) => (await /** @type {any} */ (foundry).utils.fromUuid(u)).system.ref, one.uuid);
@@ -352,73 +376,100 @@ test("foes and people", async ({ gm }) => {
     const held = () => look(gm, uuid);
     const foe = want.own.foe ?? {};
     // each special's definition, by the foe's own item
-    const sources = await gm.evaluate(async (u) => Object.fromEntries((await /** @type {any} */ (foundry).utils.fromUuid(u)).items.map((/** @type {any} */ i) => [i.name, i.getFlag("sots-extras", "source") ?? ""])), one.uuid);
+    const sources = await gm.evaluate(async (u) => {
+      const a = (await /** @type {any} */ (foundry).utils.fromUuid(u)).toObject();
+      const forms = Object.values(a.flags["sots-extras"].foe?.forms ?? {});
+      return Object.fromEntries([...a.items, ...forms.flatMap((f) => f.kept?.items ?? [])].map((i) => [i.name, i.flags?.["sots-extras"]?.source ?? ""]));
+    }, one.uuid);
     if (foe.tagline) await type(field("flags.sots-extras.foe.tagline"), foe.tagline);
-    for (const track of ["health", "morale"]) {
-      if (foe.none?.[track]) { await type(field(`flags.sots-extras.foe.none.${track}`), true); await expect.poll(async () => (await held()).own.foe.none?.[track]).toBe(true); continue; }
-      const has = want.system.resources[track];
-      await type(field(`system.resources.${track}.max`), has.max);
-      await type(field(`system.resources.${track}.value`), has.value);
-      if (has.min) await type(field(`system.resources.${track}.min`), has.min);
-      if (foe.perHero?.[track]) await type(field(`flags.sots-extras.foe.perHero.${track}`), true);
-    }
-    for (const [stat, v] of Object.entries(want.system.stats)) if (v && (await field(`system.stats.${stat}`).isEnabled())) await type(field(`system.stats.${stat}`), v);
-    for (const [stat, a] of Object.entries(foe.alt ?? {})) {
-      await win.locator("[data-add-alt]").selectOption(stat);
-      const row = win.locator(`.sots-foe-alt[data-entry="${stat}"]`);
-      await type(row.locator("[data-alt-field=n]"), a.n);
-      await type(row.locator("[data-alt-field=when]"), a.when);
-    }
+    /** One form of it: its numbers, pools, attacks and specials. */
+    const typeShape = async (/** @type {any} */ shape) => {
+      for (const track of ["health", "morale"]) {
+        if (shape.none?.[track]) { await type(field(`flags.sots-extras.foe.none.${track}`), true); await expect.poll(async () => (await held()).own.foe.none?.[track]).toBe(true); continue; }
+        const has = shape.tracks[track];
+        await type(field(`system.resources.${track}.max`), has.max);
+        await type(field(`system.resources.${track}.value`), has.value);
+        if (has.min) await type(field(`system.resources.${track}.min`), has.min);
+        if (shape.perHero?.[track]) await type(field(`flags.sots-extras.foe.perHero.${track}`), true);
+      }
+      for (const [stat, v] of Object.entries(shape.stats)) if (v && (await field(`system.stats.${stat}`).isEnabled())) await type(field(`system.stats.${stat}`), v);
+      for (const [stat, a] of Object.entries(shape.alt ?? {})) {
+        await win.locator("[data-add-alt]").selectOption(stat);
+        const row = win.locator(`.sots-foe-alt[data-entry="${stat}"]`);
+        await type(row.locator("[data-alt-field=n]"), a.n);
+        await type(row.locator("[data-alt-field=when]"), a.when);
+      }
+      for (const [i, p] of (shape.pools ?? []).entries()) {
+        await win.locator("[data-action=addPool]").click();
+        const row = win.locator(".sots-foe-pools [data-entry]").nth(i);
+        await type(row.locator("[data-pool-field=name]"), p.name);
+        await type(row.locator("[data-pool-field=max]"), p.max);
+        if (p.key) await type(row.locator("[data-pool-field=key]"), p.key);
+      }
+      for (const i of shape.items) {
+        const attack = i.system.kind === "attack";
+        const rows = win.locator(attack ? ".sots-foe-attack" : ".sots-special");
+        const n = await rows.count();
+        if (attack) await win.locator("[data-add-attack]").selectOption(i.system.ability);
+        else if (sources[i.name]) await drop(win.locator(".sots-specials"), { type: "Item", uuid: sources[i.name] });
+        else await win.locator("[data-action=addSpecial]").click();
+        await expect(rows, `${one.name}: ${i.name}`).toHaveCount(n + 1);
+        const row = rows.nth(n);
+        const cell = (/** @type {string} */ name) => row.locator(`[data-item-field="${name}"]`);
+        if (attack) {
+          await type(cell("bonus"), i.system.bonus);
+          await type(cell("damage.modifier"), i.system.damage.modifier);
+          if (i.system.damage.fixed) await type(cell("damage.fixed"), i.system.damage.fixed);
+        } else {
+          if (!sources[i.name]) await type(cell("name"), i.name);
+          await type(cell("cost"), i.system.asks ? "" : i.system.cost);
+          const pool = await cell("pool").locator("option").filter({ hasText: i.system.pool }).first().getAttribute("value").catch(() => null);
+          if (pool || !i.system.pool) await type(cell("pool"), i.system.pool ? pool : "");
+        }
+        if (i.system.note || !attack) await type(cell("note"), i.system.note);
+        // what the row has no box for is on the item's own window
+        const id = `${uuid}.Item.${await row.getAttribute("data-entry")}`;
+        const mine = await look(gm, id);
+        const more = differences(i, mine).filter((d) => /^\.(name|system\.(tracks|dodgeable|asks|orCost|does|uses|ability|bonus|tags|size|ranges))/.test(d));
+        if (more.length) {
+          const sheet = await open(id);
+          if (i.name !== mine.name) await type(sheet.locator("[name=name]"), i.name);
+          if (attack) for (const track of mine.system.tracks) if (!i.system.tracks.includes(track)) {
+            await sheet.locator(`multi-select[name="system.tracks"] [data-key=${track}] .remove`).click();
+            await expect.poll(async () => (await look(gm, id)).system.tracks).not.toContain(track);
+          }
+          if (attack) for (const track of i.system.tracks) if (!mine.system.tracks.includes(track)) {
+            await sheet.locator('multi-select[name="system.tracks"] select').selectOption(track);
+            await expect.poll(async () => (await look(gm, id)).system.tracks).toContain(track);
+          }
+          if (attack) await type(sheet.locator("[name='system.dodgeable']"), i.system.dodgeable);
+          else await typeSpecial(sheet, i.system, type);
+          await gm.evaluate(async (u) => (await /** @type {any} */ (foundry).utils.fromUuid(u)).sheet.close({ animate: false }), id);
+        }
+      }
+    };
     if (foe.refresh) await type(field("flags.sots-extras.foe.refresh"), foe.refresh);
     if (want.system.notes) await type(field("system.notes"), want.system.notes);
-    for (const [i, p] of (foe.pools ?? []).entries()) {
-      await win.locator("[data-action=addPool]").click();
-      const row = win.locator(".sots-foe-pools [data-entry]").nth(i);
-      await type(row.locator("[data-pool-field=name]"), p.name);
-      await type(row.locator("[data-pool-field=max]"), p.max);
-      if (p.key) await type(row.locator("[data-pool-field=key]"), p.key);
+    // each other form is made while the foe is blank, and typed once the foe is turned to it
+    const forms = foe.forms ?? [];
+    const names = win.locator("[data-form-name]");
+    for (let n = 2; n <= forms.length; n++) {
+      await win.locator("[data-action=addForm]").click();
+      await expect(names).toHaveCount(n);
     }
-    for (const i of want.items) {
-      const attack = i.system.kind === "attack";
-      const rows = win.locator(attack ? ".sots-foe-attack" : ".sots-special");
-      const n = await rows.count();
-      if (attack) await win.locator("[data-add-attack]").selectOption(i.system.ability);
-      else if (sources[i.name]) await drop(win.locator(".sots-specials"), { type: "Item", uuid: sources[i.name] });
-      else await win.locator("[data-action=addSpecial]").click();
-      await expect(rows, `${one.name}: ${i.name}`).toHaveCount(n + 1);
-      const row = rows.nth(n);
-      const cell = (/** @type {string} */ name) => row.locator(`[data-item-field="${name}"]`);
-      if (attack) {
-        await type(cell("bonus"), i.system.bonus);
-        await type(cell("damage.modifier"), i.system.damage.modifier);
-        if (i.system.damage.fixed) await type(cell("damage.fixed"), i.system.damage.fixed);
-      } else {
-        if (!sources[i.name]) await type(cell("name"), i.name);
-        await type(cell("cost"), i.system.asks ? "" : i.system.cost);
-        const pool = await cell("pool").locator("option").filter({ hasText: i.system.pool }).first().getAttribute("value").catch(() => null);
-        if (pool || !i.system.pool) await type(cell("pool"), i.system.pool ? pool : "");
-      }
-      if (i.system.note || !attack) await type(cell("note"), i.system.note);
-      // what the row has no box for is on the item's own window
-      const id = `${uuid}.Item.${await row.getAttribute("data-entry")}`;
-      const mine = await look(gm, id);
-      const more = differences(i, mine).filter((d) => /^\.(name|system\.(tracks|dodgeable|asks|orCost|does|uses|ability|bonus|tags|size|ranges))/.test(d));
-      if (more.length) {
-        const sheet = await open(id);
-        if (i.name !== mine.name) await type(sheet.locator("[name=name]"), i.name);
-        if (attack) for (const track of mine.system.tracks) if (!i.system.tracks.includes(track)) {
-          await sheet.locator(`multi-select[name="system.tracks"] [data-key=${track}] .remove`).click();
-          await expect.poll(async () => (await look(gm, id)).system.tracks).not.toContain(track);
-        }
-        if (attack) for (const track of i.system.tracks) if (!mine.system.tracks.includes(track)) {
-          await sheet.locator('multi-select[name="system.tracks"] select').selectOption(track);
-          await expect.poll(async () => (await look(gm, id)).system.tracks).toContain(track);
-        }
-        if (attack) await type(sheet.locator("[name='system.dodgeable']"), i.system.dodgeable);
-        else await typeSpecial(sheet, i.system, type);
-        await gm.evaluate(async (u) => (await /** @type {any} */ (foundry).utils.fromUuid(u)).sheet.close({ animate: false }), id);
-      }
+    for (const [i, f] of forms.entries()) await type(names.nth(i), f.name);
+    const turn = async (/** @type {number} */ i) => {
+      const button = win.locator(".sots-foe-form [data-action=form]").nth(i);
+      await button.click();
+      await expect(button).toHaveAttribute("aria-pressed", "true");
+    };
+    for (const [i, f] of forms.entries()) {
+      if (!f.kept) continue;
+      await turn(i);
+      await typeShape(f.kept);
     }
+    if (forms.length) await turn(forms.findIndex((/** @type {any} */ f) => !f.kept));
+    await typeShape({ ...foe, stats: want.system.stats, tracks: want.system.resources, items: want.items });
     // a named person's tokens are linked, in the token's own window
     if (want.prototypeToken.actorLink) {
       await win.locator("[data-action=toggleControls]").click();

@@ -50,7 +50,7 @@
   <div class="sots-screen-add-list">
     <input type="text" name="who" autocomplete="off" placeholder="{{localize "SOTS-EXTRAS.Dashboard.Cast.Find"}}" aria-label="{{localize "SOTS-EXTRAS.Dashboard.Cast.Find"}}">
     <div class="sots-screen-add-rows">
-      {{#each adding}}
+      {{#each adding.groups}}
       <section>
         <h5>{{label}}</h5>
         {{#each people}}<button type="button" data-action="castAdd" data-uuid="{{uuid}}">{{#if img}}<img class="sots-screen-add-face" src="{{img}}" alt="" loading="lazy">{{else}}<span class="sots-screen-initial sots-screen-add-face" aria-hidden="true">{{initial}}</span>{{/if}}<span class="sots-screen-add-name">{{name}}</span></button>{{/each}}

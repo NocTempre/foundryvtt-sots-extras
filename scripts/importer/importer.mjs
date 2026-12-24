@@ -428,7 +428,7 @@ async function stamped(id, reg, type, name) {
 const allegiancePackName = (reg) => `sots-${reg.book.id}-allegiances`;
 
 /**
- * @param {Register} reg
+ * @param {Source} reg
  * @returns {Promise<any>} the book's Allegiances compendium, made the first time
  */
 async function allegiancePack(reg) {
@@ -451,12 +451,12 @@ async function writeAllegiances(reg, key, values, keeper) {
 }
 
 /**
- * @param {Register} reg
+ * @param {Source} reg
  * @param {string} key
  * @param {{name: string, html: string}[]} list
  * @param {Keeper} keeper
  */
-async function writeFactions(reg, key, list, keeper) {
+export async function writeFactions(reg, key, list, keeper) {
   if (!list.length) return { name: key, misses: ["list"] };
   const pack = await allegiancePack(reg);
   const docs = await pack.getDocuments();
@@ -484,7 +484,7 @@ async function writeFactions(reg, key, list, keeper) {
  * @param {string} name
  * @returns {Promise<string>} its uuid, or "" for a hand-typed one
  */
-async function allegianceUuid(reg, name) {
+export async function allegianceUuid(reg, name) {
   const pack = game.packs?.get(`world.${allegiancePackName(reg)}`);
   if (!pack) return "";
   const index = await pack.getIndex();
@@ -735,15 +735,15 @@ async function writeChapter(reg, key, entry, pdf, cache, keeper) {
 /**
  * Puts a book's items into its world compendium, in a folder of their kind.
  * One imported before is written again in place.
- * @param {Register} reg
+ * @param {Source} reg
  * @param {string} categoryId the folder's key
  * @param {string} label the folder's name
- * @param {{name: string, type: string, page: number, system: any, role?: import("../sheet/layout.mjs").Role}[]} list
+ * @param {{key?: string, name: string, type: string, page: number, system: any, role?: import("../sheet/layout.mjs").Role}[]} list key: what tells an item apart, where not its name
  * @param {Keeper} keeper
  * @param {string} [alone] a compendium of their own, by this name and the label, with no folder in it
  * @param {object} [ownership] who may see a compendium of their own: the GM only, unless it says
  */
-async function putItems(reg, categoryId, label, list, keeper, alone = "", ownership = GM_ONLY) {
+export async function putItems(reg, categoryId, label, list, keeper, alone = "", ownership = GM_ONLY) {
   const packName = `sots-${reg.book.id}-${alone || "equipment"}`;
   const { CompendiumCollection } = /** @type {any} */ (foundry).documents.collections;
   const pack = game.packs?.get(`world.${packName}`) ?? (await CompendiumCollection.createCompendium({ type: "Item", label: alone ? label : t("ItemsPack", { book: reg.book.label }), name: packName, ...(alone && ownership === GM_ONLY ? { ownership } : {}) }));
@@ -753,7 +753,7 @@ async function putItems(reg, categoryId, label, list, keeper, alone = "", owners
   /** @type {import("./keep.mjs").Entry[]} */
   const entries = [];
   for (const e of list) {
-    const id = `${reg.book.id}.${categoryId}.${keyOf(e.name)}`;
+    const id = `${reg.book.id}.${categoryId}.${e.key ?? keyOf(e.name)}`;
     const old = had.get(id);
     if (old) entries.push({ doc: old, fields: itemFields(e.name, e.system) });
     else create.push({ name: e.name, system: e.system, type: e.type, folder: folder?.id, flags: { [MODULE_ID]: { import: { id, book: reg.book.id, page: e.page }, ...(e.role ? { role: e.role } : {}) } } });
@@ -1065,9 +1065,10 @@ const writeHero = (reg, key, values, keeper) => putHero(reg, key, heroPlan(value
  * @param {string} key
  * @param {import("./hero.mjs").HeroPlan} plan
  * @param {Keeper} keeper
+ * @param {{origin: any, ability: any}|null} [kin] the imported Ancestry it is of, and the ability of its own
  * @returns {Promise<Result>}
  */
-export async function putHero(reg, key, plan, keeper) {
+export async function putHero(reg, key, plan, keeper, kin = null) {
   const { actor, fresh } = await stamped(`${reg.book.id}.${key}`, reg, "pc", String(plan.update.name ?? key));
   if (!actor) return { name: key, misses: plan.misses };
   // a second import corrects the book's values but keeps play: points spent stay spent
@@ -1122,6 +1123,12 @@ export async function putHero(reg, key, plan, keeper) {
       else await actor.createEmbeddedDocuments("Item", [{ type: "personalDetail", name: plan.profession, system: { slotIndex: -1 } }]);
     },
   });
+  if (kin) fields.push({
+    key: "origin",
+    book: String(kin.origin.name),
+    read: (s) => s.items.find((/** @type {any} */ i) => i.type === ORIGIN)?.name ?? "",
+    make: () => giveOrigin(actor, kin.origin),
+  });
   // the ability an Ancestry has of its own, in the box the sheet keeps for it
   if (plan.ancestry) {
     const { rating } = plan.ancestry;
@@ -1134,7 +1141,7 @@ export async function putHero(reg, key, plan, keeper) {
       book: rating,
       firm: true,
       read: (s) => s.items.find(isIt)?.system.rating ?? "",
-      ...(have ? { items: [{ _id: have.id, "system.rating": rating }] } : { make: () => actor.createEmbeddedDocuments("Item", [{ type: "investigativeAbility", name, system: { categoryId: game.i18n?.localize("SOTS-EXTRAS.Sheet.Ancestry"), rating, pool: rating, min: 0, max: CIRCLES.investigative }, flags: { [MODULE_ID]: { imported: "ancestry" } } }]) }),
+      ...(have ? { items: [{ _id: have.id, "system.rating": rating }] } : { make: () => actor.createEmbeddedDocuments("Item", [{ ...(kin ? /** @type {any} */ (game.items)?.fromCompendium(kin.ability) : {}), type: "investigativeAbility", name, system: { categoryId: game.i18n?.localize("SOTS-EXTRAS.Sheet.Ancestry"), rating, pool: rating, min: 0, max: CIRCLES.investigative, ...(kin ? { notes: kin.ability.system.notes } : {}) }, flags: { [MODULE_ID]: { imported: "ancestry" } } }]) }),
     });
   }
   // gear and weapons, each known by the book's words for it: one on the sheet stays as the

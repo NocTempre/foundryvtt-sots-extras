@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { ancestryAt, typedAncestry } from "../scripts/importer/ancestry.mjs";
 import { heroValues, typedHero } from "../scripts/importer/hero.mjs";
 import { articleAt, blocksOf, reachOf, readerOf, shapeOf } from "../scripts/importer/article.mjs";
 
@@ -81,4 +82,12 @@ void test("what the GM types over a hero is written in place of the article's, a
   assert.deepEqual(heroValues(said), typed);
   assert.deepEqual(said.misses, ["gear"]);
   assert.equal(plan.update.name, "One");
+});
+
+void test("an Ancestry gives its name, its own ability and what is said, and what the GM types stands", () => {
+  /** @type {import("../scripts/importer/ancestry.mjs").AncestryRow} */
+  const row = { key: "ancestry1", block: 0, abilities: ["charm"], own: { name: { op: "name", block: 3, word: 1 }, text: [{ op: "text", block: 1 }] }, note: [{ op: "text", block: 2 }, { op: "text", block: 5 }], faction: [{ op: "text", block: 99 }] };
+  const got = ancestryAt(row, readerOf(BLOCKS, row));
+  assert.deepEqual(got, { key: "ancestry1", name: "The Example", ability: "thing", abilities: ["charm"], forbidden: [], text: ["Guard: Mark 4, Pad 1"], note: "Mind: Mark 3\n\nloose words", faction: [], misses: ["faction"] });
+  assert.partialDeepStrictEqual(typedAncestry(got, { name: "Reedfolk" }), { name: "Reedfolk", ability: "thing", misses: ["faction"] });
 });

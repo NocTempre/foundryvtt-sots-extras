@@ -54,7 +54,7 @@ test("an article's foe and hero are written once, and one that changed is not re
     }, SITE);
     const made = { actors: 2, foe: ["Example Guard", 4, 9], hero: "Example Hero", charm: 2, ancestry: [["Ancestry (Reedfolk)", 3]], origin: "ancestry", gear: 1 };
     expect(got).toEqual({
-      changed: { kept: 0, missed: 1 },
+      changed: { kept: 0, missed: 0 },
       none: 0,
       first: { kept: 0, missed: 0 },
       made,

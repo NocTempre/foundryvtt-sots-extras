@@ -1293,7 +1293,33 @@
       {"op":"name","word":[37,-1],"block":35}
      ]
     }
-   ]
+   ],
+   "ancestry":{
+    "key":"ancestry1",
+    "block":2,
+    "abilities":["ridiculous-luck","vigilance","wilderness-mastery"],
+    "own":{"name":{"op":"name","word":[3,4],"block":3},"text":[{"op":"text","block":16},{"op":"text","block":17}]},
+    "note":[
+     {"op":"text","block":4},
+     {"op":"text","block":5},
+     {"op":"text","block":6},
+     {"op":"text","block":7},
+     {"op":"text","block":8},
+     {"op":"text","block":9},
+     {"op":"text","block":10},
+     {"op":"text","block":11},
+     {"op":"text","block":12},
+     {"op":"text","block":13},
+     {"op":"text","block":14},
+     {"op":"text","block":18},
+     {"op":"text","block":19},
+     {"op":"text","block":20},
+     {"op":"text","block":21},
+     {"op":"text","block":22},
+     {"op":"text","block":23}
+    ],
+    "faction":[{"op":"text","block":50},{"op":"text","block":51},{"op":"text","block":52}]
+   }
   },
   "article10":{
    "post":90037068,
@@ -1398,7 +1424,29 @@
       {"op":"name","word":[20,-1],"block":32}
      ]
     }
-   ]
+   ],
+   "ancestry":{
+    "key":"ancestry2",
+    "block":2,
+    "abilities":["forgotten-lore","laws-and-traditions","prophecy"],
+    "own":{"name":{"op":"name","word":[3,4],"block":3},"text":[{"op":"text","block":13},{"op":"text","block":14},{"op":"text","block":15}]},
+    "note":[
+     {"op":"text","block":4},
+     {"op":"text","block":5},
+     {"op":"text","block":6},
+     {"op":"text","block":7},
+     {"op":"text","block":8},
+     {"op":"text","block":9},
+     {"op":"text","block":10},
+     {"op":"text","block":11},
+     {"op":"text","block":16},
+     {"op":"text","block":17},
+     {"op":"text","block":18},
+     {"op":"text","block":19},
+     {"op":"text","block":20}
+    ],
+    "faction":[{"op":"text","block":46},{"op":"text","block":47},{"op":"text","block":48}]
+   }
   },
   "article11":{
    "post":90048153,
@@ -1502,7 +1550,33 @@
       {"op":"text","word":[56,-1],"block":35}
      ]
     }
-   ]
+   ],
+   "ancestry":{
+    "key":"ancestry3",
+    "block":2,
+    "abilities":["corruption","laws-and-traditions","ridiculous-luck"],
+    "own":{"name":{"op":"name","word":3,"block":3},"text":[{"op":"text","block":17},{"op":"text","block":18}]},
+    "note":[
+     {"op":"text","block":4},
+     {"op":"text","block":5},
+     {"op":"text","block":6},
+     {"op":"text","block":7},
+     {"op":"text","block":8},
+     {"op":"text","block":9},
+     {"op":"text","block":10},
+     {"op":"text","block":11},
+     {"op":"text","block":12},
+     {"op":"text","block":13},
+     {"op":"text","block":14},
+     {"op":"text","block":15},
+     {"op":"text","block":19},
+     {"op":"text","block":20},
+     {"op":"text","block":21},
+     {"op":"text","block":22},
+     {"op":"text","block":23}
+    ],
+    "faction":[{"op":"text","block":52},{"op":"text","block":53},{"op":"text","block":54}]
+   }
   },
   "article12":{
    "post":90048154,
@@ -1594,7 +1668,34 @@
       {"op":"name","word":[27,-1],"block":37}
      ]
     }
-   ]
+   ],
+   "ancestry":{
+    "key":"ancestry4",
+    "block":2,
+    "abilities":["citys-secrets","felonious-intent","spot-frailty"],
+    "own":{"name":{"op":"name","word":3,"block":3},"text":[{"op":"text","block":16},{"op":"text","block":17},{"op":"text","block":18}]},
+    "note":[
+     {"op":"text","block":4},
+     {"op":"text","block":5},
+     {"op":"text","block":6},
+     {"op":"text","block":7},
+     {"op":"text","block":8},
+     {"op":"text","block":9},
+     {"op":"text","block":10},
+     {"op":"text","block":11},
+     {"op":"text","block":12},
+     {"op":"text","block":13},
+     {"op":"text","block":14},
+     {"op":"text","block":19},
+     {"op":"text","block":20},
+     {"op":"text","block":21},
+     {"op":"text","block":22},
+     {"op":"text","block":23},
+     {"op":"text","block":24},
+     {"op":"text","block":25}
+    ],
+    "faction":[{"op":"text","block":50},{"op":"text","block":51},{"op":"text","block":52}]
+   }
   },
   "article13":{
    "post":90197608,
@@ -1695,7 +1796,59 @@
       {"op":"name","word":[56,-1],"block":56}
      ]
     }
-   ]
+   ],
+   "ancestry":{
+    "key":"ancestry5",
+    "block":2,
+    "abilities":["corruption","scurrilous-rumors","spirit-sight"],
+    "own":{
+     "name":{"op":"name","word":3,"block":3},
+     "text":[
+      {"op":"text","block":24},
+      {"op":"text","block":25},
+      {"op":"text","block":26},
+      {"op":"text","block":27},
+      {"op":"text","block":28},
+      {"op":"text","block":29},
+      {"op":"text","block":30},
+      {"op":"text","block":31},
+      {"op":"text","block":32},
+      {"op":"text","block":33},
+      {"op":"text","block":34},
+      {"op":"text","block":35},
+      {"op":"text","block":36},
+      {"op":"text","block":37}
+     ]
+    },
+    "note":[
+     {"op":"text","block":4},
+     {"op":"text","block":5},
+     {"op":"text","block":6},
+     {"op":"text","block":7},
+     {"op":"text","block":8},
+     {"op":"text","block":9},
+     {"op":"text","block":10},
+     {"op":"text","block":11},
+     {"op":"text","block":12},
+     {"op":"text","block":13},
+     {"op":"text","block":14},
+     {"op":"text","block":15},
+     {"op":"text","block":16},
+     {"op":"text","block":17},
+     {"op":"text","block":18},
+     {"op":"text","block":19},
+     {"op":"text","block":20},
+     {"op":"text","block":21},
+     {"op":"text","block":22},
+     {"op":"text","block":38},
+     {"op":"text","block":39},
+     {"op":"text","block":40},
+     {"op":"text","block":41},
+     {"op":"text","block":42},
+     {"op":"text","block":43}
+    ],
+    "faction":[{"op":"text","block":69},{"op":"text","block":70},{"op":"text","block":71}]
+   }
   },
   "article14":{
    "post":90197609,
@@ -1797,7 +1950,26 @@
       {"op":"name","word":[40,-1],"block":28}
      ]
     }
-   ]
+   ],
+   "ancestry":{
+    "key":"ancestry6",
+    "block":2,
+    "abilities":["felonious-intent","scurrilous-rumors","wilderness-mastery"],
+    "forbidden":["liars-tell"],
+    "own":{"name":{"op":"name","word":3,"block":3},"text":[{"op":"text","block":14},{"op":"text","block":15},{"op":"text","block":16}]},
+    "note":[
+     {"op":"text","block":4},
+     {"op":"text","block":5},
+     {"op":"text","block":6},
+     {"op":"text","block":7},
+     {"op":"text","block":8},
+     {"op":"text","block":9},
+     {"op":"text","block":10},
+     {"op":"text","block":11},
+     {"op":"text","block":12}
+    ],
+    "faction":[{"op":"text","block":44},{"op":"text","block":45},{"op":"text","block":46},{"op":"text","block":47}]
+   }
   },
   "article15":{
    "post":90197610,
@@ -1893,7 +2065,30 @@
       {"op":"name","word":[40,-1],"block":34}
      ]
     }
-   ]
+   ],
+   "ancestry":{
+    "key":"ancestry7",
+    "block":2,
+    "abilities":["prophecy","ridiculous-luck","spirit-sight"],
+    "own":{
+     "name":{"op":"name","word":3,"block":3},
+     "text":[{"op":"text","block":16},{"op":"text","block":17},{"op":"text","block":18},{"op":"text","block":19},{"op":"text","block":20},{"op":"text","block":21},{"op":"text","block":22}]
+    },
+    "note":[
+     {"op":"text","block":4},
+     {"op":"text","block":5},
+     {"op":"text","block":6},
+     {"op":"text","block":7},
+     {"op":"text","block":8},
+     {"op":"text","block":9},
+     {"op":"text","block":10},
+     {"op":"text","block":11},
+     {"op":"text","block":12},
+     {"op":"text","block":13},
+     {"op":"text","block":14}
+    ],
+    "faction":[{"op":"text","block":47},{"op":"text","block":48},{"op":"text","block":49}]
+   }
   },
   "article16":{
    "post":90199461,
@@ -2014,7 +2209,15 @@
       {"op":"name","word":[48,-1],"block":27}
      ]
     }
-   ]
+   ],
+   "ancestry":{
+    "key":"ancestry8",
+    "block":2,
+    "abilities":["corruption","forgotten-lore","know-monstrosities"],
+    "own":{"name":{"op":"name","word":3,"block":3},"text":[{"op":"text","block":12},{"op":"text","block":13},{"op":"text","block":14}]},
+    "note":[{"op":"text","block":4},{"op":"text","block":5},{"op":"text","block":6},{"op":"text","block":7},{"op":"text","block":8},{"op":"text","block":9},{"op":"text","block":10}],
+    "faction":[{"op":"text","block":44},{"op":"text","block":45},{"op":"text","block":46}]
+   }
   },
   "article17":{
    "post":90199462,
@@ -2113,7 +2316,25 @@
       {"op":"name","word":[36,-1],"block":29}
      ]
     }
-   ]
+   ],
+   "ancestry":{
+    "key":"ancestry9",
+    "block":2,
+    "abilities":["forgotten-lore","scurrilous-rumors","tactics-of-death"],
+    "own":{"name":{"op":"name","word":3,"block":3},"text":[{"op":"text","block":14},{"op":"text","block":15},{"op":"text","block":16},{"op":"text","block":17}]},
+    "note":[
+     {"op":"text","block":4},
+     {"op":"text","block":5},
+     {"op":"text","block":6},
+     {"op":"text","block":7},
+     {"op":"text","block":8},
+     {"op":"text","block":9},
+     {"op":"text","block":10},
+     {"op":"text","block":11},
+     {"op":"text","block":12}
+    ],
+    "faction":[{"op":"text","block":44},{"op":"text","block":45},{"op":"text","block":46}]
+   }
   },
   "article18":{
    "post":90199467,
@@ -2318,7 +2539,34 @@
       {"op":"name","word":[38,-1],"block":38}
      ]
     }
-   ]
+   ],
+   "ancestry":{
+    "key":"ancestry10",
+    "block":2,
+    "abilities":["leechcraft","spirit-sight","wilderness-mastery"],
+    "own":{"name":{"op":"name","word":3,"block":3},"text":[{"op":"text","block":14},{"op":"text","block":15},{"op":"text","block":16},{"op":"text","block":17}]},
+    "note":[
+     {"op":"text","block":4},
+     {"op":"text","block":5},
+     {"op":"text","block":6},
+     {"op":"text","block":7},
+     {"op":"text","block":8},
+     {"op":"text","block":9},
+     {"op":"text","block":10},
+     {"op":"text","block":11},
+     {"op":"text","block":12},
+     {"op":"text","block":18},
+     {"op":"text","block":19},
+     {"op":"text","block":20},
+     {"op":"text","block":21},
+     {"op":"text","block":22},
+     {"op":"text","block":23},
+     {"op":"text","block":24},
+     {"op":"text","block":25},
+     {"op":"text","block":26}
+    ],
+    "faction":[{"op":"text","block":52},{"op":"text","block":53},{"op":"text","block":54}]
+   }
   },
   "article20":{
    "post":90200756,
@@ -2431,7 +2679,34 @@
       {"op":"name","word":[26,-1],"block":39}
      ]
     }
-   ]
+   ],
+   "ancestry":{
+    "key":"ancestry11",
+    "block":2,
+    "abilities":["citys-secrets","leechcraft","skulduggery"],
+    "own":{"name":{"op":"name","word":3,"block":3},"text":[{"op":"text","block":15},{"op":"text","block":16},{"op":"text","block":17},{"op":"text","block":18},{"op":"text","block":19}]},
+    "note":[
+     {"op":"text","block":4},
+     {"op":"text","block":5},
+     {"op":"text","block":6},
+     {"op":"text","block":7},
+     {"op":"text","block":8},
+     {"op":"text","block":9},
+     {"op":"text","block":10},
+     {"op":"text","block":11},
+     {"op":"text","block":12},
+     {"op":"text","block":13},
+     {"op":"text","block":20},
+     {"op":"text","block":21},
+     {"op":"text","block":22},
+     {"op":"text","block":23},
+     {"op":"text","block":24},
+     {"op":"text","block":25},
+     {"op":"text","block":26},
+     {"op":"text","block":27}
+    ],
+    "faction":[{"op":"text","block":55},{"op":"text","block":56},{"op":"text","block":57}]
+   }
   },
   "article21":{
    "post":90203565,
@@ -2533,7 +2808,31 @@
       {"op":"name","word":[48,-1],"block":35}
      ]
     }
-   ]
+   ],
+   "ancestry":{
+    "key":"ancestry12",
+    "block":3,
+    "abilities":["forgotten-lore","vigilance","wilderness-mastery"],
+    "own":{"name":{"op":"name","word":[3,4],"block":4},"text":[{"op":"text","block":15},{"op":"text","block":16},{"op":"text","block":17}]},
+    "note":[
+     {"op":"text","block":5},
+     {"op":"text","block":6},
+     {"op":"text","block":7},
+     {"op":"text","block":8},
+     {"op":"text","block":9},
+     {"op":"text","block":10},
+     {"op":"text","block":11},
+     {"op":"text","block":12},
+     {"op":"text","block":13},
+     {"op":"text","block":18},
+     {"op":"text","block":19},
+     {"op":"text","block":20},
+     {"op":"text","block":21},
+     {"op":"text","block":22},
+     {"op":"text","block":23}
+    ],
+    "faction":[{"op":"text","block":49},{"op":"text","block":50},{"op":"text","block":51}]
+   }
   },
   "article22":{
    "post":90204019,
@@ -2674,7 +2973,31 @@
       {"op":"name","word":[73,-1],"block":39}
      ]
     }
-   ]
+   ],
+   "ancestry":{
+    "key":"ancestry13",
+    "block":3,
+    "abilities":["prophecy","ridiculous-luck","tactics-of-death"],
+    "own":{"name":{"op":"name","word":3,"block":4},"text":[{"op":"text","block":18},{"op":"text","block":19},{"op":"text","block":20},{"op":"text","block":21},{"op":"text","block":22}]},
+    "note":[
+     {"op":"text","block":5},
+     {"op":"text","block":6},
+     {"op":"text","block":7},
+     {"op":"text","block":8},
+     {"op":"text","block":9},
+     {"op":"text","block":10},
+     {"op":"text","block":11},
+     {"op":"text","block":12},
+     {"op":"text","block":14},
+     {"op":"text","block":15},
+     {"op":"text","block":23},
+     {"op":"text","block":24},
+     {"op":"text","block":25},
+     {"op":"text","block":26},
+     {"op":"text","block":27}
+    ],
+    "faction":[{"op":"text","block":53},{"op":"text","block":54},{"op":"text","block":55},{"op":"text","block":56}]
+   }
   },
   "article24":{
    "post":90243595,
@@ -2836,7 +3159,36 @@
       {"op":"name","word":[45,-1],"block":41}
      ]
     }
-   ]
+   ],
+   "ancestry":{
+    "key":"ancestry14",
+    "block":4,
+    "abilities":["tactics-of-death","vigilance","wilderness-mastery"],
+    "own":{"name":{"op":"name","word":3,"block":5},"text":[{"op":"text","block":19},{"op":"text","block":20},{"op":"text","block":21}]},
+    "note":[
+     {"op":"text","block":6},
+     {"op":"text","block":7},
+     {"op":"text","block":8},
+     {"op":"text","block":9},
+     {"op":"text","block":10},
+     {"op":"text","block":11},
+     {"op":"text","block":12},
+     {"op":"text","block":13},
+     {"op":"text","block":14},
+     {"op":"text","block":15},
+     {"op":"text","block":16},
+     {"op":"text","block":17},
+     {"op":"text","block":22},
+     {"op":"text","block":23},
+     {"op":"text","block":24},
+     {"op":"text","block":25},
+     {"op":"text","block":26},
+     {"op":"text","block":27},
+     {"op":"text","block":28},
+     {"op":"text","block":29}
+    ],
+    "faction":[{"op":"text","block":63},{"op":"text","block":64},{"op":"text","block":65}]
+   }
   }
  }
 }

@@ -190,6 +190,17 @@ const heroOk = (where, row) => {
   }
 };
 /**
+ * An Ancestry an article gives.
+ * @param {string} where
+ * @param {any} row
+ */
+const ancestryOk = (where, row) => {
+  only(where, row, ["key", "block", "abilities", "own", "note"], ["forbidden", "faction"]);
+  for (const key of [...(row.abilities ?? []), ...(row.forbidden ?? [])]) if (!ABILITIES.some((a) => a.key === key)) problems.push(`${where}: no ability ${key}`);
+  only(`${where} own`, row.own, ["name", "text"]);
+  for (const op of [row.own?.name, ...(row.own?.text ?? []), ...(row.note ?? []), ...(row.faction ?? [])]) opOk(`${where} text`, op, TEXT);
+};
+/**
  * @param {string} where
  * @param {any} value
  */
@@ -337,14 +348,15 @@ for (const file of fs.readdirSync(path.join(DIR, "web")).filter((f) => f !== "in
   /** @type {string[]} every key in the site's register: neutral, and one of a kind */
   const keys = [];
   for (const [key, article] of /** @type {[string, any][]} */ (Object.entries(reg.articles ?? {}))) {
-    only(`${where} ${key}`, article, ["post", "shape"], ["sort", "tag", "by", "foes", "heroes"]);
+    only(`${where} ${key}`, article, ["post", "shape"], ["sort", "tag", "by", "foes", "heroes", "ancestry"]);
     if (article.sort && !["adventure", "ancestry"].includes(article.sort)) problems.push(`${where} ${key}: no list of ${article.sort}`);
     if (article.tag && !["playtest", "optional"].includes(article.tag)) problems.push(`${where} ${key}: no tag ${article.tag}`);
     if (article.by) opOk(`${where} ${key} by`, article.by);
     if (!/^[0-9a-z]+$/.test(article.shape)) problems.push(`${where} ${key}: ${article.shape} is no mark of an article's shape`);
-    keys.push(key, ...[...(article.foes ?? []), ...(article.heroes ?? [])].map((r) => r.key));
+    keys.push(key, ...[...(article.foes ?? []), ...(article.heroes ?? []), ...(article.ancestry ? [article.ancestry] : [])].map((r) => r.key));
     for (const row of article.foes ?? []) foeOk(`${where} ${row.key}`, row, () => false);
     for (const row of article.heroes ?? []) heroOk(`${where} ${row.key}`, row);
+    if (article.ancestry) ancestryOk(`${where} ${article.ancestry.key}`, article.ancestry);
   }
   for (const key of keys) if (!/^[a-z]+\d+$/.test(key)) problems.push(`${where}: key ${key} is not neutral`);
   if (new Set(keys).size !== keys.length) problems.push(`${where}: a key is used twice`);

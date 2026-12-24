@@ -6,6 +6,7 @@
  * made-up nodes and no article's text is needed.
  */
 import { bodyOf } from "../html.mjs";
+import { ancestryAt } from "./ancestry.mjs";
 import { hash } from "./clues.mjs";
 import { foeAt } from "./foes.mjs";
 import { heroAt } from "./hero.mjs";
@@ -78,15 +79,16 @@ export const readerOf = (blocks, row) => ({ block = row.block, ...op }) => runOp
  * What an article holds, by its places. One whose shape is not the measured
  * one gives nothing at all, for the import to say so: a number read one block
  * off would be wrong without a sign of it.
- * @param {{shape: string, foes?: any[], heroes?: any[]}} article its entry in the site's register
+ * @param {{shape: string, foes?: any[], heroes?: any[], ancestry?: import("./ancestry.mjs").AncestryRow}} article its entry in the site's register
  * @param {Block[]} blocks the article as it is now
- * @returns {{foes: (ReturnType<typeof foeAt> & {key: string, one: boolean})[], heroes: (ReturnType<typeof heroAt> & {key: string})[]}|null} null where the article has changed
+ * @returns {{foes: (ReturnType<typeof foeAt> & {key: string, one: boolean})[], heroes: (ReturnType<typeof heroAt> & {key: string})[], ancestry: import("./ancestry.mjs").Ancestry|null}|null} null where the article has changed
  */
 export function articleAt(article, blocks) {
   if (shapeOf(blocks) !== article.shape) return null;
   return {
     foes: (article.foes ?? []).map((row) => ({ key: row.key, one: Boolean(row.one), ...foeAt(row, readerOf(blocks, row)) })),
     heroes: (article.heroes ?? []).map((row) => ({ key: row.key, ...heroAt(row, readerOf(blocks, row)) })),
+    ancestry: article.ancestry ? ancestryAt(article.ancestry, readerOf(blocks, article.ancestry)) : null,
   };
 }
 

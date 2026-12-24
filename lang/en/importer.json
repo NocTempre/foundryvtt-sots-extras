@@ -132,6 +132,10 @@
         "FoesOne": "1 foe",
         "Heroes": "{n} heroes",
         "HeroesOne": "1 hero",
+        "Ancestry": "1 Ancestry",
+        "Forbids": "Not {name}",
+        "AncestriesPack": "Ancestries, in playtest ({site})",
+        "AncestryAbilities": "Abilities of the Ancestries",
         "Tag": {
           "playtest": "Playtest",
           "optional": "Optional"
@@ -179,6 +183,8 @@
         "gear": "Gear",
         "weapon": "Weapon",
         "profession": "Profession",
+        "origin": "Ancestry",
+        "ability": "Ability of its own",
         "text.content": "Text",
         "src": "Picture",
         "image.caption": "Caption",

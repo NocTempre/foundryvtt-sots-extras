@@ -1,2 +1,3 @@
 - The import window has an Online articles section: choose articles of Pelgrane Press and the authors, check each ready-made hero and foe against its article, and bring them into the world. Articles with nothing to import stand apart, as links.
+- The 14 playtest Ancestries come in as origins in a compendium of their own: the abilities each grants, the ability of its own, its note and its people as an Allegiance. A ready-made hero of one is linked to it.
 - Select all, for every list of the import window and each group in it.

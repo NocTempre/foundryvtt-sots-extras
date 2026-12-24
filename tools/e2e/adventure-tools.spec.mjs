@@ -147,6 +147,11 @@ test("a scene no lead goes to says what starts it", { tag: ["@pbos.63.1", "@pbos
       if (tab) document.querySelector(`nav [data-tab="${tab.getAttribute("data-tab")}"]`)?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     });
     await field.fill("The wheel stops turning");
+    // the scene is written meanwhile, which draws its settings again: what was typed stays, and so does the place to type
+    await gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).update({ navOrder: 700_000 }), made.scenes[2]);
+    await expect.poll(() => gm.evaluate(() => document.activeElement?.getAttribute("name"))).toBe("flags.sots-extras.adventure.starts");
+    await expect(field).toHaveValue("The wheel stops turning");
+    await field.scrollIntoViewIfNeeded();
     await config.screenshot({ path: `${SHOTS}/starts-field.png` });
     await config.locator("button[type=submit]").last().click();
     await expect.poll(() => gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).getFlag("sots-extras", "adventure").starts, made.scenes[2])).toBe("The wheel stops turning");

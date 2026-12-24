@@ -13,7 +13,8 @@
 
   <div class="sots-tabbar">
     <button type="button" class="sots-mini-toggle" data-action="toggleMini" aria-label="{{localize 'SOTS-EXTRAS.Sheet.Mini.Shrink'}}" data-tooltip="{{localize 'SOTS-EXTRAS.Sheet.Mini.Shrink'}}"><i class="fa-solid fa-chevron-up"></i></button>
-    {{> sotsTabs}}
+    {{!-- the frame does not say which page is open: turning to another would redraw everything in it --}}
+    {{> sotsTabs still=true}}
   </div>
 
   <div class="sots-tabs-body">

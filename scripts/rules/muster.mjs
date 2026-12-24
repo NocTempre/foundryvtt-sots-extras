@@ -9,10 +9,11 @@
  * players' tracker, which in this system lists hidden combatants too, is kept
  * from showing it.
  */
-import { heroes } from "../dashboard/dashboard.mjs";
+import { placesOn } from "../adventure/who.mjs";
+import { heroesHere, isUnseen } from "../party.mjs";
 import { CIRCLES, TRACKS } from "../sheet/layout.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { countFor, freeSquares } from "./muster-math.mjs";
+import { countFor, MANY } from "./muster-math.mjs";
 import { together } from "./initiative.mjs";
 import { isMook } from "./options.mjs";
 import { isFoe } from "./sides.mjs";
@@ -20,7 +21,6 @@ import { change, tell } from "./undo.mjs";
 import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
 
-export const MANY = "many";
 const t = words("Muster");
 const isHero = (/** @type {any} */ c) => c.actor?.type === "pc";
 
@@ -35,36 +35,19 @@ export const isOn = (/** @type {any} */ combat) => Boolean(game.combats?.has(com
  */
 const onFight = async (combat, write) => (isOn(combat) ? write() : undefined);
 
-/** Squares in a row of tokens placed for a fight, and the first one's column. */
-const ROW = { x: 2, wide: 10 };
-
 /**
- * Free places on a scene for so many more tokens.
- * @param {any} scene
- * @param {number} n
- * @param {number} [from] the row to look from; by default the second one under every token there
- * @returns {{x: number, y: number}[]} in pixels
- */
-export function placesOn(scene, n, from) {
-  const size = Number(scene.grid?.size) || 100;
-  const taken = scene.tokens.map((/** @type {any} */ x) => ({ x: Math.floor(x.x / size), y: Math.floor(x.y / size) }));
-  const y = from ?? (taken.length ? Math.max(...taken.map((/** @type {any} */ c) => c.y)) + 2 : 2);
-  return freeSquares(taken, n, { ...ROW, y }).map((c) => ({ x: c.x * size, y: c.y * size }));
-}
-
-/**
- * The heroes at the table join a fight that has none, each with a token, for the others to aim at.
+ * The heroes in the scene join a fight that has none, each with a token, for the others to aim at.
  * @param {any} combat
  * @param {any} scene
  */
 async function join(combat, scene) {
   if (!isOn(combat) || combat.combatants.some(isHero)) return;
-  const party = heroes().map((h) => /** @type {any} */ (game.actors?.get(h.id))).filter(Boolean);
+  const party = heroesHere(scene);
   const standing = (/** @type {any} */ a) => scene?.tokens.find((/** @type {any} */ x) => x.actorId === a.id);
   const missing = scene ? party.filter((a) => !standing(a)) : [];
   if (missing.length) {
     const at = placesOn(scene, missing.length);
-    await scene.createEmbeddedDocuments("Token", await Promise.all(missing.map(async (a, i) => (await a.getTokenDocument(at[i])).toObject())));
+    await scene.createEmbeddedDocuments("Token", await Promise.all(missing.map(async (a, i) => (await a.getTokenDocument({ ...at[i], hidden: isUnseen(scene, a.id) })).toObject())));
   }
   await onFight(combat, () => combat.createEmbeddedDocuments("Combatant", party.map((a) => ({ actorId: a.id, ...(standing(a) ? { tokenId: standing(a).id, sceneId: scene.id } : {}) }))));
 }

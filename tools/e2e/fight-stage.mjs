@@ -41,7 +41,7 @@ export async function stageFight(gm, player, name, people) {
     }
     // an adventure's scene, so the fight stands over the stage
     const book = await F.documents.JournalEntry.create({ name, flags: { "sots-extras": { adventure: true } } });
-    const scene = await F.documents.Scene.create({ name, width: 1000, height: 800, tokenVision: false, flags: { "sots-extras": { adventure: { journal: book.id, book: book.id, n: 1, title: name, kind: "", ins: [], outs: [], cast: [], foes: [], clues: [], lines: [], sections: {} } } } });
+    const scene = await F.documents.Scene.create({ name, width: 1000, height: 800, tokenVision: false, flags: { "sots-extras": { adventure: { journal: book.id, book: book.id, n: 1, title: name, kind: "", ins: [], outs: [], clues: [], lines: [], sections: {} } } } });
     const tokens = await scene.createEmbeddedDocuments("Token", /** @type {any[]} */ (people).map((p, i) => ({ actorId: actors[p.key], actorLink: p.type === "pc", name: p.name, x: 100 + 150 * i, y: 100 })));
     await scene.activate();
     const combat = await /** @type {any} */ (globalThis).CONFIG.Combat.documentClass.create({ scene: scene.id, active: true });

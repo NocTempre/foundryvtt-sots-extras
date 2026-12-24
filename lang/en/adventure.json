@@ -77,14 +77,10 @@
       "Core": "Core",
       "Remove": "Take it out of this scene",
       "List": {
-        "clues": "Clues found here",
-        "cast": "People",
-        "foes": "Foes"
+        "clues": "Clues found here"
       },
       "Drop": {
-        "clues": "Drop a Clue item here to find it in this scene.",
-        "cast": "Drop an actor here to add them to the scene’s people.",
-        "foes": "Drop an actor here to add them to the scene’s foes."
+        "clues": "Drop a Clue item here to find it in this scene."
       },
       "Adopt": "Add to adventure",
       "AdoptHint": "The scene takes the next scene number, and the adventure’s journal as its notes.",

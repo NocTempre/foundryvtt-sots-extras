@@ -124,13 +124,13 @@ test("the dashboard shows who can find each clue, owes core clues and keeps what
     // the table's scene is Foundry's active one, so every seat's navigation follows
     const activeN = () => gm.evaluate(() => Number(/** @type {any} */ (game).scenes.active?.getFlag("sots-extras", "adventure")?.n));
     await expect.poll(activeN).toBe(2);
-    await expect(dash.locator(".sots-dashboard-foes")).toContainText(book.second.name);
+    await expect(dash.locator(".sots-screen-foot")).toContainText(book.second.name);
     // the fight is Foundry's to make and begin: the Stage Manager has no button for it
     await drawer(gm, "cast");
     await expect(dash.locator("[data-action=ready]")).toHaveCount(0);
     // the foe printed before the scenes shows in the scene that names it
     await navTo(gm, book.later.n);
-    await expect(dash.locator(".sots-dashboard-foes")).toContainText(book.later.name);
+    await expect(dash.locator(".sots-screen-foot")).toContainText(book.later.name);
     // a scene with no clues says so, and owes nothing
     await navTo(gm, 5);
     await drawer(gm, "clues");

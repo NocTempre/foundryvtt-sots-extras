@@ -17,3 +17,11 @@ export function isFoe(who) {
   const said = who.token?.disposition ?? who.disposition ?? actor.token?.disposition ?? actor.prototypeToken?.disposition;
   return said !== CONST.TOKEN_DISPOSITIONS.FRIENDLY;
 }
+
+/**
+ * Whether a token is one of the heroes' foes for certain: Foundry's own
+ * Neutral is someone who may yet go either way.
+ * @param {any} token
+ * @returns {boolean}
+ */
+export const isHostile = (token) => isFoe(token) && token.disposition !== CONST.TOKEN_DISPOSITIONS.NEUTRAL;

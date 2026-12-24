@@ -7,7 +7,7 @@
  * kept in the world where a chase or race is too (chase.mjs); contest-math.mjs
  * turns it.
  */
-import { partyHeroes } from "../party.mjs";
+import { heroesHere } from "../party.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { abilityKey, generalsOf } from "../sheet/abilities.mjs";
 import { boardHead } from "../sheet/board-parts.mjs";
@@ -17,7 +17,7 @@ import { onRelay, relay } from "../relay.mjs";
 import { against, inOrder, mayTest, raised, settle, tested } from "./contest-math.mjs";
 import { answersFor, followTest, onFollowed } from "./follow.mjs";
 import { rulesValues } from "./rules.mjs";
-import { isFoe } from "./sides.mjs";
+import { isFoe, isHostile } from "./sides.mjs";
 import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
 import { onBest } from "../sheet/best-thing.mjs";
@@ -81,11 +81,11 @@ const abilityOf = (/** @type {any} */ actor, /** @type {string} */ key) => actor
 /** The GM asks what it is and who is in it. */
 async function startContest() {
   if (kept()?.rows) return void ui.notifications?.info(game.i18n?.localize("SOTS-EXTRAS.Pursuit.OneAtATime") ?? "");
-  const heroes = partyHeroes();
+  const heroes = heroesHere();
   const canvas = /** @type {any} */ (globalThis).canvas;
   const picked = selectedActors();
-  const foes = /** @type {any[]} */ ((canvas?.scene?.tokens?.contents ?? []).map((/** @type {any} */ x) => ({ uuid: x.actor?.uuid, name: x.name, type: x.actor?.type, ally: !isFoe(x) })).filter((/** @type {any} */ x) => x.uuid && x.type === "npc"));
-  const people = [...heroes.map((a) => ({ uuid: a.uuid, name: a.name, side: "b" })), ...foes.map((f) => ({ ...f, side: f.ally ? "b" : picked.has(f.uuid) || foes.filter((x) => !x.ally).length === 1 ? "a" : "" }))];
+  const foes = /** @type {any[]} */ ((canvas?.scene?.tokens?.contents ?? []).map((/** @type {any} */ x) => ({ uuid: x.actor?.uuid, name: x.name, type: x.actor?.type, ally: !isFoe(x), against: isHostile(x) })).filter((/** @type {any} */ x) => x.uuid && x.type === "npc"));
+  const people = [...heroes.map((a) => ({ uuid: a.uuid, name: a.name, side: "b" })), ...foes.map((f) => ({ ...f, side: f.ally ? "b" : picked.has(f.uuid) || foes.filter((x) => x.against).length === 1 ? "a" : "" }))];
   /** @type {Map<string, string>} */
   const abilities = new Map(heroes.flatMap((a) => generalsOf(a).map((i) => /** @type {[string, string]} */ ([abilityKey(i, MODULE_ID), i.name]))).filter(([k]) => k));
   if (people.length < 2 || !abilities.size) return void ui.notifications?.info(t("NoPeople"));

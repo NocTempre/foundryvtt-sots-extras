@@ -1,9 +1,9 @@
 /**
- * The bar along the bottom of the scene screen: the GM takes a hero away from
- * the table with the cross on their portrait and drops them back on the row,
- * the player's screen following, and the gold frame marks only who is
- * speaking and the hero the GM looks through, not a hero with something to
- * try. Everything the spec made is deleted after.
+ * The bar along the bottom of the scene screen: the GM takes anyone out of the
+ * scene with the cross on their card, brings them in with the plus, hides them
+ * with the eye and drags them into order, the player's screen following; the
+ * gold frame marks only who is speaking and the hero the GM looks through, not
+ * a hero with something to try. Everything the spec made is deleted after.
  */
 import { expect, test } from "./fixtures.mjs";
 import { asParty, clearMade, makeAdventure } from "./made.mjs";
@@ -12,15 +12,16 @@ const NAME = "sots-extras bar adventure";
 const HEROES = ["sots-extras bar Ada", "sots-extras bar Bo"];
 // longer than a card is wide
 const PERSON = "sots-extras bar keeper of a made-up background";
+const GUARD = "sots-extras bar guard";
 
-test("a hero leaves the bar by the cross and comes back by a drop, and gold marks who is on", async ({ gm, player }) => {
+test("anyone leaves the scene by the cross and comes in by the plus, is hidden by the eye and moved by a drag, and gold marks who is on", async ({ gm, player }) => {
   const was = await gm.evaluate(() => { const g = /** @type {any} */ (game); return { stage: g.settings.get("sots-extras", "stage"), dashboard: g.settings.get("sots-extras", "dashboard"), rules: g.settings.get("sots-extras", "rules"), active: g.scenes.active?.id }; });
-  const clean = async () => { for (const h of [...HEROES, PERSON]) await clearMade(gm, NAME, h); };
+  const clean = async () => { for (const h of [...HEROES, PERSON, GUARD]) await clearMade(gm, NAME, h); };
   let unparty = async () => {};
   try {
     await clean();
     const made = await makeAdventure(gm, NAME, [{ n: 1, title: "Made-up quay", clues: [{ key: "ghost", text: "A made-up ghost weeps here.", abilities: ["spirit-sight"], showSkills: true }] }]);
-    const ids = await gm.evaluate(async ([names, person, scene]) => {
+    const ids = await gm.evaluate(async ([names, person, guard, scene]) => {
       const d = /** @type {any} */ (foundry).documents;
       const out = [];
       for (const [i, name] of /** @type {string[]} */ (names).entries()) {
@@ -31,13 +32,14 @@ test("a hero leaves the bar by the cross and comes back by a drop, and gold mark
         out.push(pc.id);
       }
       const keeper = await d.Actor.create({ name: person, type: "npc" });
-      await /** @type {any} */ (game).scenes.get(scene).update({ "flags.sots-extras.adventure.cast": [keeper.uuid] });
+      await d.Actor.create({ name: guard, type: "npc" });
+      await /** @type {any} */ (game).scenes.get(scene).createEmbeddedDocuments("Token", [(await keeper.getTokenDocument({ hidden: true, disposition: 0 })).toObject()]);
       return out;
-    }, /** @type {const} */ ([HEROES, PERSON, made.scenes[0]]));
+    }, /** @type {const} */ ([HEROES, PERSON, GUARD, made.scenes[0]]));
     unparty = await asParty(gm, ids);
     await gm.evaluate((id) => /** @type {any} */ (game).scenes.get(id).activate(), made.scenes[0]);
     const bar = gm.locator("#sots-extras-dashboard .sots-screen-foot");
-    const heroes = (/** @type {import("@playwright/test").Page} */ page) => page.locator("#sots-extras-dashboard .sots-screen-heroes .sots-screen-name");
+    const heroes = (/** @type {import("@playwright/test").Page} */ page) => page.locator("#sots-extras-dashboard .sots-screen-tile.is-hero .sots-screen-name");
     const tile = (/** @type {string} */ name) => bar.locator(".sots-screen-tile", { hasText: name });
     await expect(heroes(gm)).toHaveText(HEROES);
     await expect(heroes(player)).toHaveText(HEROES);
@@ -59,23 +61,62 @@ test("a hero leaves the bar by the cross and comes back by a drop, and gold mark
     await tile(PERSON).locator("[data-action=speak]").click();
     await expect.poll(gold).toEqual([]);
 
-    // the cross, which only the GM has, takes Bo from the table on both seats
-    await expect(player.locator("#sots-extras-dashboard [data-action=unseat]")).toHaveCount(0);
-    await tile(HEROES[1]).hover();
+    // the cross, which only the GM has, takes Bo out of the scene on both seats; Bo stays in the party
+    const partyOf = () => gm.evaluate(async () => { const { partyHeroes } = await import(new URL("/modules/sots-extras/scripts/party.mjs", location.href).href); return partyHeroes().map((/** @type {any} */ a) => a.name); });
+    await expect(player.locator("#sots-extras-dashboard .sots-screen-foot :is([data-action=unseat], [data-action=eye], [data-action=castOpen])")).toHaveCount(0);
     await tile(HEROES[1]).locator("[data-action=unseat]").click();
     await expect(heroes(gm)).toHaveText([HEROES[0]]);
     await expect(heroes(player)).toHaveText([HEROES[0]]);
+    expect(await partyOf()).toEqual(HEROES);
 
-    // someone who is no hero, dropped on the row, stays out of it; Bo comes back
-    const drop = (/** @type {string} */ name) => gm.evaluate((n) => {
-      const dataTransfer = new DataTransfer();
-      dataTransfer.setData("text/plain", JSON.stringify({ type: "Actor", uuid: /** @type {any} */ (game).actors.getName(n).uuid }));
-      document.querySelector("#sots-extras-dashboard [data-sots-seat]")?.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer }));
-    }, name);
-    await drop(PERSON);
-    await drop(HEROES[1]);
+    // the plus finds people by name, those not in the scene alone, and stays open for the next
+    await bar.locator("[data-action=castOpen]").click();
+    const find = bar.locator("input[name=who]");
+    const offers = bar.locator("[data-action=castAdd]:visible");
+    await expect(find).toBeFocused();
+    await gm.keyboard.type("sots-extras bar");
+    await expect(offers).toHaveText([HEROES[1], GUARD]);
+    await gm.screenshot({ path: "aia-tmp/shots/cast-bar-add.png" });
+    await gm.keyboard.press("Enter");
     await expect(heroes(gm)).toHaveText(HEROES);
     await expect(heroes(player)).toHaveText(HEROES);
+    await expect(find).toHaveValue("");
+    await find.fill(GUARD);
+    await offers.click();
+    await expect(tile(GUARD)).toHaveClass(/is-hidden/);
+    await find.press("Escape");
+    await expect(find).toHaveCount(0);
+
+    // the eye: whoever comes in is hidden until the GM shows them, and a hero can be hidden too
+    const theirs = (/** @type {string} */ name) => player.locator("#sots-extras-dashboard .sots-screen-tile", { hasText: name });
+    await expect(theirs(GUARD)).toHaveCount(0);
+    await tile(GUARD).locator("[data-action=eye]").click();
+    await expect(theirs(GUARD)).toBeVisible();
+    await tile(HEROES[1]).locator("[data-action=eye]").click();
+    await expect(tile(HEROES[1])).toHaveClass(/is-hidden/);
+    await expect(theirs(HEROES[1])).toHaveCount(0);
+    await tile(HEROES[1]).locator("[data-action=eye]").click();
+    await expect(theirs(HEROES[1])).toBeVisible();
+
+    // a card dragged along the row stands before the one it is dropped on, on both seats
+    const names = bar.locator(".sots-screen-name");
+    await expect(names).toHaveText([...HEROES, PERSON, GUARD]);
+    const left = { targetPosition: { x: 6, y: 80 } };
+    await tile(GUARD).dragTo(tile(PERSON), left);
+    await expect(names).toHaveText([...HEROES, GUARD, PERSON]);
+    await tile(HEROES[1]).dragTo(tile(HEROES[0]), left);
+    await expect(names).toHaveText([...HEROES.toReversed(), GUARD, PERSON]);
+    await expect(heroes(player)).toHaveText(HEROES.toReversed());
+    expect(await partyOf()).toEqual(HEROES.toReversed());
+    await bar.screenshot({ path: "aia-tmp/shots/cast-bar-row.png" });
+
+    // someone taken out who was speaking stops, and stays in the world
+    await tile(PERSON).locator("[data-action=speak]").click();
+    await expect(player.locator("#sots-extras-dashboard .sots-screen-speaker")).toContainText(PERSON);
+    await tile(PERSON).locator("[data-action=unseat]").click();
+    await expect(tile(PERSON)).toHaveCount(0);
+    await expect(player.locator("#sots-extras-dashboard .sots-screen-speaker")).toHaveCount(0);
+    expect(await gm.evaluate((name) => Boolean(/** @type {any} */ (game).actors.getName(name)), PERSON)).toBe(true);
   } finally {
     await unparty();
     await clean();

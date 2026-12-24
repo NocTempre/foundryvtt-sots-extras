@@ -5,7 +5,7 @@
  * a line that grows. Whoever is up tests from the panel under it. The GM sets
  * one up in the same window before it starts; every seat gets it then.
  */
-import { partyHeroes } from "../party.mjs";
+import { heroesHere } from "../party.mjs";
 import { pickField, readPick } from "../pick.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { groupColor, groupOf, itemColor } from "../sheet/ability-groups.mjs";
@@ -23,7 +23,7 @@ import { malusGives, malusOf, malusUsed } from "./malus.mjs";
 import { optionOn } from "./options.mjs";
 import { rulesValues } from "./rules.mjs";
 import { FOE_SEEN, seesFoe } from "./sees.mjs";
-import { isFoe } from "./sides.mjs";
+import { isFoe, isHostile } from "./sides.mjs";
 import { getTable, paletteColor } from "./table-store.mjs";
 import { words } from "../text.mjs";
 import { int } from "../numbers.mjs";
@@ -55,7 +55,7 @@ function people() {
   const canvas = /** @type {any} */ (globalThis).canvas;
   const picked = selectedActors();
   const tokens = /** @type {any[]} */ (canvas?.scene?.tokens?.contents ?? []).filter((x) => x.actor?.type === "npc");
-  const lone = tokens.filter((x) => isFoe(x)).length === 1;
+  const lone = tokens.filter(isHostile).length === 1;
   const key = "athletics";
   const base = int(rulesValues().chaseTest);
   const one = (/** @type {any} */ actor, /** @type {string} */ name, /** @type {any} */ who) => {
@@ -64,7 +64,7 @@ function people() {
     const malus = malusOf(actor)?.value ?? 0;
     return { id: foundry.utils.randomID(), name, uuid: String(actor.uuid), foe, side: runs ? "a" : "b", key, ability: abilityName(key, actor), rank: rankIn(actor, key), difficulty: base, in: actor.type === "pc" || runs, extra: boostOf(actor, key), give: boostOf(actor, key) ? 0 : Math.min(malus, int(rulesValues().chaseMalus)) };
   };
-  return [...partyHeroes().map((a) => one(a, a.name, a)), ...tokens.map((x) => one(x.actor, x.name, x))];
+  return [...heroesHere().map((a) => one(a, a.name, a)), ...tokens.map((x) => one(x.actor, x.name, x))];
 }
 
 /** The window both tools are. */

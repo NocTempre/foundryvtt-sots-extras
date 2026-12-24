@@ -1,6 +1,7 @@
 /**
- * Editing an adventure scene by hand: its number, type and links, the clues
- * found in it, and the people and foes it brings, each list a drop target.
+ * Editing an adventure scene by hand: its number, type and links, and the
+ * clues found in it, a list to drop more on. Who is in it stands on it as
+ * tokens (who.mjs).
  * The scene screen draws these as its Scene pane and the Scene's settings
  * carry them too; both read the Scene's flag and the Clue items and write
  * straight back, keeping nothing of their own. A scene not yet in an
@@ -36,22 +37,16 @@ function cluesIn(a) {
 }
 
 /**
- * The scene's lists as rows.
+ * The scene's clues as a list the GM can drop more on.
  * @param {any} a the scene's flag
  */
-function rowsOf(a) {
-  const actor = (/** @type {string} */ uuid) => ({ uuid, name: /** @type {any} */ (foundry.utils).fromUuidSync(uuid)?.name ?? uuid });
-  return {
-    clues: cluesIn(a).map((c) => {
-      const found = findersOf(c).map((f) => String(f.name));
-      const who = found.length ? t("FoundBy", { names: found.join(", ") }) : t("NotFound");
-      const beat = beatsOf(a).find((b) => b.clues.includes(String(c.system.key || c.id)))?.title ?? "";
-      return { uuid: String(c.uuid), name: String(c.name), tag: [beat, c.system.core ? t("Core") : "", who].filter(Boolean).join(" · ") };
-    }),
-    cast: (a.cast ?? []).map(actor),
-    foes: (a.foes ?? []).map(actor),
-  };
-}
+const cluesHtml = (a) =>
+  listHtml(cluesIn(a).map((c) => {
+    const found = findersOf(c).map((f) => String(f.name));
+    const who = found.length ? t("FoundBy", { names: found.join(", ") }) : t("NotFound");
+    const beat = beatsOf(a).find((b) => b.clues.includes(String(c.system.key || c.id)))?.title ?? "";
+    return { uuid: String(c.uuid), name: String(c.name), tag: [beat, c.system.core ? t("Core") : "", who].filter(Boolean).join(" · ") };
+  }));
 
 /**
  * The scene's clue folder, made once, inside its book's.
@@ -118,32 +113,13 @@ async function followClue(item) {
 }
 
 /**
- * A document dropped on one of the scene's lists joins it.
+ * A clue dropped on the scene's list is found there.
  * @param {any} scene
- * @param {string} what the list
  * @param {DragEvent} event
  */
-async function onDrop(scene, what, event) {
+async function onDrop(scene, event) {
   const data = /** @type {any} */ (foundry.applications.ux.TextEditor.implementation.getDragEventData(event));
-  const doc = data?.uuid ? /** @type {any} */ (await foundry.utils.fromUuid(data.uuid)) : null;
-  if (!doc) return;
-  if (what === "clues") return assignClue(scene, doc);
-  if (doc.documentName !== "Actor") return;
-  const a = flagOf(scene);
-  const list = [...(a?.[what] ?? [])];
-  if (!list.includes(doc.uuid)) await scene.setFlag(MODULE_ID, `adventure.${what}`, [...list, doc.uuid]);
-}
-
-/**
- * A row's remove button: a clue leaves the scene, a person or foe leaves its list.
- * @param {any} scene
- * @param {string} what
- * @param {string} uuid
- */
-async function onRemove(scene, what, uuid) {
-  if (what === "clues") return releaseClue(await foundry.utils.fromUuid(uuid));
-  const a = flagOf(scene);
-  await scene.setFlag(MODULE_ID, `adventure.${what}`, (a?.[what] ?? []).filter((/** @type {string} */ u) => u !== uuid));
+  if (data?.uuid) await assignClue(scene, await foundry.utils.fromUuid(data.uuid));
 }
 
 /**
@@ -166,7 +142,7 @@ export function wire(root, scene, live = false) {
     a.addEventListener("click", () => void (/** @type {any} */ (foundry.utils).fromUuidSync(String(a.getAttribute("data-sots-open")))?.sheet?.render({ force: true })));
   }
   for (const b of root.querySelectorAll("[data-sots-remove]")) {
-    b.addEventListener("click", () => void onRemove(scene, String(b.getAttribute("data-sots-remove")), String(b.getAttribute("data-uuid"))));
+    b.addEventListener("click", () => void foundry.utils.fromUuid(String(b.getAttribute("data-uuid"))).then(releaseClue));
   }
   for (const zone of /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll("[data-sots-drop]"))) {
     zone.addEventListener("dragover", (e) => {
@@ -178,25 +154,15 @@ export function wire(root, scene, live = false) {
       e.preventDefault();
       e.stopPropagation();
       zone.classList.remove("is-over");
-      void onDrop(scene, String(zone.dataset.sotsDrop), e);
+      void onDrop(scene, e);
     });
   }
 }
 
 /**
- * The scene's lists as HTML.
- * @param {any} a its flag
- * @param {string[]} [only] the lists to draw
- */
-function listsHtml(a, only = ["cast", "foes", "clues"]) {
-  const rows = /** @type {Record<string, any>} */ (rowsOf(a));
-  return only.map((what) => listHtml(/** @type {"cast"|"foes"|"clues"} */ (what), rows[what])).join("");
-}
-
-/**
  * The scene screen's own parts for a scene: its number and type in the
  * head, its links beside the Go buttons they make, and its Cast pane of
- * clues; its people and foes live on the screen's bottom strip. Each field writes as soon as it changes.
+ * clues; its people live on the screen's bar. Each field writes as soon as it changes.
  * @param {any} scene
  * @returns {{head: string, links: string, pane: string}|null}
  */
@@ -207,7 +173,7 @@ export function screenParts(scene) {
   const list = `sots-kinds-screen-${scene.id}`;
   const head = `<span class="sots-scene-head"><b class="sots-dashboard-n" data-tooltip="${esc(t("Number"))}">${esc(a.n)}</b><input type="text" class="sots-dashboard-kind" name="${FLAG}.kind" value="${esc(kindOf(a.kind))}" list="${list}" placeholder="${esc(t("Kind"))}" aria-label="${esc(t("Kind"))}"><datalist id="${list}">${kindsOf(all).map((k) => `<option value="${esc(k)}"></option>`).join("")}</datalist><label class="sots-scene-montage" data-tooltip="${esc(t("Montage"))}"><input type="checkbox" name="${FLAG}.montage" aria-label="${esc(t("Montage"))}" ${isMarked(a.montage) ? "checked" : ""}><i class="fa-solid fa-route"></i></label></span>`;
   const linksPart = `<details class="sots-scene-linkedit"><summary data-tooltip="${esc(t("EditLinks"))}" aria-label="${esc(t("EditLinks"))}"><i class="fa-solid fa-route"></i></summary><div class="sots-scene-linkbox">${linksHtml({ outs: links(a.outs), ins: links(a.ins) }, others)}</div></details>`;
-  return { head, links: linksPart, pane: `<div class="sots-scene-edit">${listsHtml(a, ["clues"])}${numberHtml(Number(a.n))}</div>` };
+  return { head, links: linksPart, pane: `<div class="sots-scene-edit">${cluesHtml(a)}${numberHtml(Number(a.n))}</div>` };
 }
 
 /**
@@ -233,7 +199,7 @@ function extendConfig(app, element) {
   }
   const more = document.createElement("fieldset");
   more.className = "sots-extras sots-scene-more";
-  more.innerHTML = `<legend>${esc(t("Holds"))}</legend>${listsHtml(a)}`;
+  more.innerHTML = `<legend>${esc(t("Holds"))}</legend>${cluesHtml(a)}`;
   basics.append(more);
   wire(element, scene);
 }
@@ -249,7 +215,7 @@ async function adopt(scene, journal) {
   const book = String(journal.getFlag(MODULE_ID, "adventure"));
   const n = Math.max(0, ...sceneDocs(journal).map((s) => Number(flagOf(s).n))) + 1;
   const title = n === 1 ? titleScene(journal) : null;
-  await scene.update({ journal: journal.id, [FLAG]: { journal: journal.id, book, n, from: 0, page: "", sections: [], readaloud: [], cast: [], foes: [], outs: [], ins: [], leads: false, kind: "" } });
+  await scene.update({ journal: journal.id, [FLAG]: { journal: journal.id, book, n, from: 0, page: "", sections: [], readaloud: [], outs: [], ins: [], leads: false, kind: "" } });
   // the title scene leads to the adventure's first scene
   if (title) await title.update({ [`${FLAG}.outs`]: [n] });
 }

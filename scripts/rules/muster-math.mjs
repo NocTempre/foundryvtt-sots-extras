@@ -5,6 +5,9 @@
  */
 import { int } from "../numbers.mjs";
 
+/** The flag of a token that says how many it stands for. */
+export const MANY = "many";
+
 /** @typedef {{n: number, perHero?: boolean}} Many perHero: so many for each hero in the fight */
 
 const WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];

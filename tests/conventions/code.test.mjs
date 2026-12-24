@@ -98,8 +98,8 @@ test("a window drawn again is scrolled back: a part that scrolls itself is named
 });
 
 test("every button a template names an action for has one", () => {
-  // Foundry runs its own tabs
-  const known = new Set(["tab"]);
+  // Foundry runs its own tabs, and closes a window
+  const known = new Set(["tab", "close"]);
   for (const f of SCRIPTS)
     walk(parse(f), (node) => {
       if (!ts.isPropertyAssignment(node) || node.name.getText() !== "actions" || !ts.isObjectLiteralExpression(node.initializer)) return;

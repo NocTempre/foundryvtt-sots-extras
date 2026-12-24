@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chaptersOf, edgesOf, flowOf, mapSvg, scenesOf } from "../scripts/importer/adventure.mjs";
+import { chaptersOf, edgesOf, flowOf, mapSvg } from "../scripts/importer/adventure.mjs";
 
 /** A made-up run. */
 const run = (x, y, str, w = str.length * 5, h = 10) => ({ x, y, w, h, str });
@@ -92,9 +92,9 @@ test("a first line indented from the line above starts a paragraph, inside a box
 
 test("chapters are pages; a heading naming an imported document links it", () => {
   const pages = chaptersOf(
-    [{ level: 0, text: "Intro & more" }, { level: 1, text: "One" }, { level: 2, text: "Ogre" }, { level: 0, text: "Big." }],
+    [{ level: 0, text: "Intro & more" }, { level: 1, text: "One" }, { level: 2, text: "Ogre", page: 3, x: 50, y: 70 }, { level: 0, text: "Big." }],
     "Start",
-    { Ogre: "Actor.abc" },
+    [{ page: 3, x: 50, y: 71, uuid: "Actor.abc" }],
   );
   assert.deepEqual(pages, [
     { name: "Start", html: "<p>Intro &#38; more</p>", page: 0 },
@@ -102,33 +102,8 @@ test("chapters are pages; a heading naming an imported document links it", () =>
   ]);
 });
 
-const LEADS = { scene: "^Part (\\d+)", leadIn: "IN ?:", leadOut: "OUT ?:", kind: "KIND ?:" };
-
-test("scenes and their leads; one-sided links fade, a scene with none is flagged", () => {
-  const scenes = scenesOf(
-    [
-      { level: 1, text: "Part 1: Start" },
-      { level: 0, text: "IN: none" },
-      { level: 0, text: "OUT: Part 2 or Part 3" },
-      { level: 1, text: "Part 2: Middle" },
-      { level: 0, text: "KIND: x IN: Part 1 OUT: Part 4" },
-      { level: 1, text: "Part 3: Side" },
-      { level: 0, text: "IN : Part 2" },
-      { level: 1, text: "Part 4: End" },
-      { level: 0, text: "IN: Part 2" },
-      { level: 1, text: "Part 5: After" },
-    ],
-    LEADS,
-  );
-  assert.deepEqual(scenes.map((s) => [s.n, s.ins, s.outs, s.leads]), [
-    [1, [], [2, 3], true],
-    [2, [1], [4], true],
-    [3, [2], [], true],
-    [4, [2], [], true],
-    [5, [], [], false],
-  ]);
-  // a type line names the scene's type
-  assert.deepEqual(scenes.map((s) => s.kind ?? ""), ["", "x", "", "", ""]);
+test("one-sided links fade, a scene with none is flagged", () => {
+  const scenes = /** @type {[number, number[], number[], boolean][]} */ ([[1, [], [2, 3], true], [2, [1], [4], true], [3, [2], [], true], [4, [2], [], true], [5, [], [], false]]).map(([n, ins, outs, leads]) => ({ n, title: `Part ${n}`, ins, outs, leads }));
   assert.deepEqual(edgesOf(scenes), [
     { from: 1, to: 2, style: "solid", check: false },
     { from: 1, to: 3, style: "faded", check: false },

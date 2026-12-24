@@ -1,5 +1,5 @@
 /**
- * How many of a foe a fight brings: as a book prints it, and as it comes out
+ * How many of a foe a fight brings, as it comes out
  * for the heroes at the table; and where on the map there is room for them.
  * Pure, so the unit tests check it without Foundry.
  */
@@ -10,40 +10,8 @@ export const MANY = "many";
 
 /** @typedef {{n: number, perHero?: boolean}} Many perHero: so many for each hero in the fight */
 
-const WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
-const NUMBER = `(\\d+|${WORDS.slice(1).join("|")})`;
-const read = (/** @type {string} */ s) => (/^\d+$/.test(s) ? Number(s) : WORDS.indexOf(s.toLowerCase()));
-
 /** The most of one foe a fight brings at once. */
 export const MOST = 40;
-
-/** A number in brackets at the end of a foe's name: "(four of them)", "(20 total)". */
-const IN_NAME = new RegExp(`\\s*\\(${NUMBER}(?: of them| total| in all)?\\)\\s*$`, "i");
-
-/**
- * How many of a foe its printed name says there are.
- * @param {string} name
- * @returns {{many: Many|null, name: string}} name: without the number
- */
-export function countIn(name) {
-  const m = name.match(IN_NAME);
-  return m ? { many: { n: read(m[1]) }, name: name.slice(0, m.index).trim() } : { many: null, name };
-}
-
-/**
- * How many of a foe a scene's text brings for each hero, in the first sentence
- * that gives a number of them "for every Hero" or "per Hero".
- * @param {string} text
- * @param {string} name the foe's; the text calls several of it by its first word
- * @returns {Many|null}
- */
-export function perHeroIn(text, name) {
-  const [first] = name.split(/[\s,(]/);
-  if (!/s$/.test(first)) return null;
-  const said = new RegExp(`\\b${NUMBER}(?: [\\w-]+){0,2} ${first.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b[^.!?]*?\\b(?:for (?:every|each)|per) hero\\b`, "i");
-  const m = text.match(said);
-  return m ? { n: read(m[1]), perHero: true } : null;
-}
 
 /**
  * @param {Partial<Many>|null|undefined} many what a token says of its number; none is one

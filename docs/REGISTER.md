@@ -4,7 +4,7 @@
 places and neutral keys, never what the page says. The file in this repo is the copy that counts: edit it here.
 
 **Everything is found by its place. Write no pattern, no heading's wording and no phrase of a book in a register or in
-`scripts/importer/`.** `npm run lint:register` holds every row and op to the shape below.
+`scripts/importer/`.** `npm run lint:register` holds every row and op to the shape below. A convention test refuses the rest.
 
 A place holds because the importer takes one edition only: `book.pages`, `book.probe` and `pdfjs` are checked first.
 

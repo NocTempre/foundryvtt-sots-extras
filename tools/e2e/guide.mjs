@@ -71,7 +71,7 @@ const ACTS = {
   sidebar: [(_where, { what }, page) => page.locator(`#sidebar-tabs [data-tab][aria-label=${JSON.stringify(what)}]`), (at) => at.click()],
   controls: [(_where, { what }, page) => rail(page, "layers", what), (at) => at.click()],
   tool: [(_where, { what }, page) => rail(page, "tools", what), (at) => at.click()],
-  tab: [(where, { what }) => where.locator('[data-action="tab"]').filter({ hasText: exactly(what) }), (at) => at.click()],
+  tab: [(where, { what }) => where.locator('[data-action="tab"], [role="tab"]').filter({ hasText: exactly(what) }), (at) => at.click()],
   press: [(where, { what }) => control(where, what), (at) => at.click()],
   card: [(_where, { what }, page) => lastCard(page).locator("button, summary").filter({ hasText: what.includes("…") ? exactly(what) : what }), (at) => at.click()],
   right: [(where, { what }) => control(where, what), (at) => at.click({ button: "right" })],

@@ -171,6 +171,26 @@ function rowPicks(rows, now) {
   return [...new Set([...names, ...(same ? [same] : [])])].map((name) => ({ name, on: name === same }));
 }
 
+/** The tables the form shows: one whose every column the Style window edits is left to it. */
+const FORM_TABLES = Object.values(TABLES).filter((x) => x.columns.length > (x.styled?.length ?? 0)).map((x) => x.id);
+
+/**
+ * A form's rows with the cells the Style window edits put back: as they are
+ * kept now, found by the row's key before it was typed over, else as they were.
+ * @param {string} id the table's
+ * @param {any[]} typed
+ * @param {any[]} before the rows the form was drawn from
+ */
+function withStyled(id, typed, before) {
+  const styled = TABLES[id]?.styled;
+  if (!styled) return typed;
+  const kept = getTable(id);
+  return typed.map((row, i) => {
+    const from = kept.find((r) => r.key && r.key === before[i]?.key) ?? before[i];
+    return { ...row, ...Object.fromEntries(styled.map((key) => [key, from?.[key] ?? null])) };
+  });
+}
+
 /**
  * The table as a form: each value, what it does, its page, and the book's
  * word where the table's differs; blank turns its automation off. A player
@@ -200,12 +220,13 @@ export class RulesApp extends HandlebarsApplicationMixin(ApplicationV2) {
   #capture() {
     const form = /** @type {HTMLFormElement|null} */ (this.element instanceof HTMLFormElement ? this.element : null);
     if (!form) {
-      this.#draft ??= { values: { ...rulesValues(), ...rulesNames() }, tables: Object.fromEntries(Object.keys(TABLES).map((id) => [id, getTable(id)])) };
+      this.#draft ??= { values: { ...rulesValues(), ...rulesNames() }, tables: Object.fromEntries(FORM_TABLES.map((id) => [id, getTable(id)])) };
       return this.#draft;
     }
     const object = /** @type {any} */ (foundry.utils.expandObject(new foundry.applications.ux.FormDataExtended(form).object));
     const { tables = {}, ...values } = object;
-    this.#draft = { values, tables: Object.fromEntries(Object.keys(TABLES).map((id) => [id, asRows(tables[id])])) };
+    const before = this.#draft?.tables ?? {};
+    this.#draft = { values, tables: Object.fromEntries(FORM_TABLES.map((id) => [id, withStyled(id, asRows(tables[id]), before[id] ?? [])])) };
     return this.#draft;
   }
 
@@ -331,8 +352,7 @@ export class RulesApp extends HandlebarsApplicationMixin(ApplicationV2) {
       const raw = String(data.object[key] ?? "").trim();
       values[key] = raw === "" ? null : text ? raw : Number(raw);
     }
-    const tables = /** @type {any} */ (foundry.utils.expandObject(data.object)).tables ?? {};
-    await setRules(values, Object.fromEntries(Object.keys(TABLES).map((id) => [id, asRows(tables[id])])));
+    await setRules(values, this.#capture().tables);
     await this.close();
   }
 }
@@ -362,8 +382,8 @@ const cellOf = (column, value, name, label) => ({
  * @param {Record<string, any[]>} drafts
  */
 function tablesContext(drafts) {
-  return Object.values(TABLES).map((table) => {
-    const columns = columnsOf(table);
+  return FORM_TABLES.map((id) => TABLES[id]).filter((table) => table !== undefined).map((table) => {
+    const columns = columnsOf(table).filter((c) => !table.styled?.includes(c.key));
     const label = (/** @type {string} */ key) => t(`Table.${table.id}.${key}`);
     return {
       id: table.id,

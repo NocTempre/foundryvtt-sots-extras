@@ -1,10 +1,9 @@
 # Rest and time between adventures
 
-One window gives the heroes what they earned: a rest, a refill, points, Wealth,
-Favors. A reason fills in what the [rules values](rules-values.md) say, and you
-can change, leave out or add any row. Its card in the chat has an **Undo** for the GM, and
-what a hero gained stands on the page **Granted** of the hero's journal.
-Heroes with a player are in it. Use your own in place of **Example hero**.
+One window gives every hero with a player what they earned. A reason fills in
+what the [rules values](rules-values.md) say, and you can change, leave out or
+add any row. Its chat card has an **Undo** for the GM, and the page **Granted**
+of a hero's journal keeps what they gained. Use your own **Example hero**.
 
 ## Let the party rest
 
@@ -71,6 +70,5 @@ pay for. While you edit the character, everything here can be typed.
    ![](shots/between-live.png)
 3. Press **Live like this**.
 
-To spend Wealth or High Repute, press as many points as you want on its pile.
-Wealth can also go on a test, in place of the ability's points. What the test
-does not need is not spent.
+To spend Wealth or High Repute, press points on its pile. Wealth can also go on
+a test, in place of the ability's points; what the test does not need stays.

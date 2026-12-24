@@ -21,7 +21,7 @@
 }
 
 .sots-extras.sots-rules .sots-table thead th {
-  padding: 2px 4px;
+  padding: var(--sots-extras-space-2) var(--sots-extras-space-4);
   color: var(--sots-extras-cream);
   text-shadow: none;
 }
@@ -36,7 +36,7 @@
 }
 
 .sots-extras.sots-rules .sots-table td {
-  padding: 2px;
+  padding: var(--sots-extras-space-2);
   vertical-align: top;
 }
 
@@ -48,7 +48,7 @@
 
 .sots-extras.sots-rules .sots-table-list li {
   display: flex;
-  gap: 2px;
+  gap: var(--sots-extras-space-2);
 }
 
 .sots-extras.sots-rules .sots-rules-book button,

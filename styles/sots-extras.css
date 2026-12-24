@@ -11,9 +11,9 @@
 }
 
 .sots-extras.sots-scene-beats .sots-scene-beat {
-  margin-bottom: 6px;
-  padding-bottom: 4px;
-  border-bottom: 1px solid var(--sots-extras-rule, color-mix(in srgb, var(--sots-extras-c-ink) 22%, transparent));
+  margin-bottom: var(--sots-extras-space-6);
+  padding-bottom: var(--sots-extras-space-4);
+  border-bottom: var(--sots-extras-size-line-thin) solid var(--sots-extras-rule, color-mix(in srgb, var(--sots-extras-c-ink) 22%, transparent));
 }
 
 .sots-extras.sots-scene-beats .sots-scene-beat button {

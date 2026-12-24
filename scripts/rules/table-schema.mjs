@@ -28,6 +28,7 @@ const COLOR = /^#[0-9a-f]{6}$/iu;
  * @property {string[]} columns `"key:type"`
  * @property {Record<string, string[]>} [choices] each choice column's allowed values
  * @property {Record<string, string[]>} [items] each list column's item specs
+ * @property {string[]} [styled] the columns the Style window edits, left out of the rules form
  * @property {number} [fixed] how many rows the table always has, each with a meaning of its own
  * @property {{icon: string, layout: "rows"|"bands", gm?: boolean, shows?: string[]}} [reference] shown as a quick reference panel: its icon, its rows as lines or as bands side by side, whether only the GM has it, and the columns it shows where that is not all
  * @property {Record<string, number[]>} [none] the rows, by place, a column has no cell in

@@ -73,6 +73,9 @@ export class PartySheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   /** The Abilities tab's height while the Factions tab, as tall as its rows, is open; 0 otherwise. */
   #height = 0;
 
+  /** The last change to the temporary abilities, which the next one waits for: each rewrites the whole list. */
+  #saving = Promise.resolve();
+
   /** The temporary ability whose Custom group waits for its name. */
   #custom = "";
 
@@ -98,7 +101,11 @@ export class PartySheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   /** @override */
   async _preFirstRender(context, options) {
     await super._preFirstRender(context, options);
-    sizeForFont(this, options, 760, 850);
+    const { height } = sizeForFont(this, options, 760, 850) ?? { height: this.#height || this.position.height };
+    // opened on its factions it takes their height at once: Foundry sizes a new window after its first _onRender
+    const factions = this.tabGroups.primary === "factions";
+    this.#height = factions ? Number(height) : 0;
+    if (factions) options.position = { ...options.position, height: "auto" };
   }
 
   /** @override */
@@ -215,7 +222,17 @@ export class PartySheet extends HandlebarsApplicationMixin(ActorSheetV2) {
    * @param {string} id
    * @param {Record<string, string>} change
    */
-  async #changeTemporary(id, change) {
+  #changeTemporary(id, change) {
+    const next = this.#saving.then(() => this.#saveTemporary(id, change));
+    this.#saving = next.catch(() => undefined);
+    return next;
+  }
+
+  /**
+   * @param {string} id
+   * @param {Record<string, string>} change
+   */
+  async #saveTemporary(id, change) {
     if (!this.isEditable) return;
     await /** @type {any} */ (this.document).setFlag(MODULE_ID, TEMPORARY, update(TEMPORARY, this.#temporary, id, change));
     if (!change.name) return;

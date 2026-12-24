@@ -245,6 +245,7 @@
 }
 
 .sots-extras .sots-party-faction {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--sots-extras-space-6);
@@ -256,8 +257,7 @@
 }
 
 .sots-extras .sots-party-faction .sots-handle {
-  cursor: grab;
-  color: var(--sots-extras-ink);
+  left: -0.6875rem;
 }
 
 .sots-extras .sots-party-page .sots-party-off {

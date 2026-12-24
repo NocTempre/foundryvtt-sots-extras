@@ -50,7 +50,7 @@ test("the party shares temporary ranks for one adventure", { tag: ["@core.224.3"
     await expect(own).toBeHidden();
     await list.selectOption({ label: "Custom" });
     await expect(own).toBeFocused();
-    expect(await stored()).toBe("Sentinel");
+    await expect.poll(stored).toBe("Sentinel");
     await own.fill("Made-up crew");
     await own.press("Tab");
     await expect.poll(stored).toBe("Made-up crew");
@@ -103,10 +103,14 @@ test("the party shares temporary ranks for one adventure", { tag: ["@core.224.3"
     const grants = gm.locator(".sots-grants");
     await grants.locator("[name=reason]").selectOption("end");
     await expect(grants.locator(".sots-grant[data-kind=ends] [data-g=pick]")).toHaveValue("temporary");
+    const undos = gm.locator("#sidebar .sots-band-card").getByRole("button", { name: "Undo" });
+    const before = await undos.count();
     await grants.locator("button[data-action=ok]").click();
     await expect.poll(has).toEqual({ Athletics: 5, "Raft steering": null, "Tide lore": null });
     await expect(rows).toHaveCount(0);
-    await gm.locator("#sidebar .sots-band-card").getByRole("button", { name: "Undo" }).last().click();
+    // its card comes once all of it is done: until then the last Undo is the player's
+    await expect(undos).toHaveCount(before + 1);
+    await undos.last().click();
     await expect.poll(has).toEqual(taken);
     await expect(rows).toHaveCount(2);
 

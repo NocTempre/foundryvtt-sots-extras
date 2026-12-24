@@ -88,6 +88,22 @@ test("a reference's row asks some or all of the heroes for a test", async ({ gm,
       await expect.poll(async () => /** @type {any} */ (await table()).results[r + 1]).toEqual([r + 2, row.name, row.n, row.example ?? ""]);
     }
     await sheet(gm).screenshot({ path: `${SHOTS}/edit.png` });
+    // a field left before the grid shows the one before it saved: each is kept, whatever the others say on the grid
+    const typeAll = (/** @type {string[]} */ names) => gm.evaluate((all) => {
+      for (const [r, name] of all.entries()) {
+        const field = /** @type {HTMLInputElement} */ (document.querySelector(`#sots-extras-reference-difficulty [name="tables.difficulty.${r}.name"]`));
+        const drawn = field.value;
+        field.value = name;
+        field.dispatchEvent(new Event("change", { bubbles: true }));
+        field.value = drawn;
+      }
+    }, names);
+    const named = async () => /** @type {any} */ (await table()).results.map((/** @type {any[]} */ r) => r[1]);
+    const names = await named();
+    await typeAll(["One", "Two", "Three"]);
+    await expect.poll(named).toEqual(["One", "Two", "Three"]);
+    await typeAll(names);
+    await expect.poll(named).toEqual(names);
     // the row typed first is dragged to the end, one at a time
     const grip = (/** @type {number} */ r) => sheet(gm).locator(`[data-table-row="${r}"] .sots-table-grip`);
     await grip(0).dragTo(grip(2));

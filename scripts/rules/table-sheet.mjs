@@ -11,13 +11,13 @@ import { openAskTest } from "./ask-test.mjs";
 import { bandColumns } from "./bands.mjs";
 import { bookWord, pageOf, rulesValues, sameRows, setTable } from "./rules.mjs";
 import { changeRows, docOf, rowsIn, tableOf } from "./table-docs.mjs";
-import { asRows, EDITS, gridOf, placeOf, wholeNumbers } from "./table-grid.mjs";
+import { EDITS, gridOf, placeOf, putCell, wholeNumbers } from "./table-grid.mjs";
 import { columnsOf } from "./table-schema.mjs";
 import { rowsOf, TABLES } from "./table-store.mjs";
 
 /** @typedef {import("./table-schema.mjs").TableSpec} TableSpec */
 /** @typedef {Record<string, any>} Row */
-/** @typedef {{page: string, none?: string, heads?: string[], rows?: {cells: {text: string, prose?: boolean, sum?: boolean, spend?: object, asks?: boolean}[], asks?: number}[], bands?: object[], parts?: object[]}} Content what a panel shows; asks: the Difficulty a click on the row asks a test of */
+/** @typedef {{page: string, none?: string, heads?: string[], rows?: {cells: {text: string, prose?: boolean, asks?: boolean}[], asks?: number}[], bands?: object[], parts?: object[]}} Content what a panel shows; asks: the Difficulty a click on the row asks a test of */
 
 const { DocumentSheetV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -208,21 +208,22 @@ export class TableSheet extends KeepsTyping(HandlebarsApplicationMixin(DocumentS
     this.element.querySelector("[data-action=editTable]")?.setAttribute("aria-pressed", String(this.#editing));
   }
 
-  /** The rows as they stand on the grid. */
-  #typed() {
-    const form = /** @type {HTMLFormElement} */ (this.element);
-    const all = /** @type {any} */ (foundry.utils.expandObject(new foundry.applications.ux.FormDataExtended(form).object));
-    return asRows(all.tables?.[this.spec.id]);
-  }
-
   /**
-   * What was typed goes into the table as each field is left.
+   * What was typed goes into the table as each field is left: that field
+   * alone, for the grid may have been drawn anew before the last one was saved.
    * @this {TableSheet}
+   * @param {Event} event a field's change, or Enter pressed in one
+   * @param {HTMLFormElement} form
+   * @param {any} formData
    */
-  static async #onSave() {
-    if (!this.#editing || !this.#mayEdit || !wholeNumbers(/** @type {HTMLFormElement} */ (this.element))) return;
-    const rows = this.#typed();
-    await changeRows(this.document, this.spec, () => rows);
+  static async #onSave(event, form, formData) {
+    const field = event.type === "submit" ? document.activeElement : /** @type {Element|null} */ (event.target);
+    const name = field?.closest("[name]")?.getAttribute("name") ?? "";
+    if (!this.#editing || !this.#mayEdit || !(name in formData.object) || !wholeNumbers(form, name)) return;
+    await changeRows(this.document, this.spec, (rows) => {
+      putCell(rows, name, formData.object[name]);
+      return rows;
+    });
   }
 
   /**
@@ -233,9 +234,12 @@ export class TableSheet extends KeepsTyping(HandlebarsApplicationMixin(DocumentS
    */
   static async #onChange(_event, target) {
     if (!this.#mayEdit) return;
-    const rows = this.#typed();
-    EDITS[/** @type {keyof typeof EDITS} */ (target.dataset.action)](rows, placeOf(target));
-    await changeRows(this.document, this.spec, () => rows);
+    const edit = EDITS[/** @type {keyof typeof EDITS} */ (target.dataset.action)];
+    const at = placeOf(target);
+    await changeRows(this.document, this.spec, (rows) => {
+      edit(rows, at);
+      return rows;
+    });
   }
 
   /** @this {TableSheet} */

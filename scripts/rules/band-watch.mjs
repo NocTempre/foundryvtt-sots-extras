@@ -7,6 +7,7 @@
  * while the band values are unset.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
+import { optionOn } from "./options.mjs";
 import { rulesValues } from "./rules.mjs";
 import { mayUndo } from "./undo.mjs";
 import { getTable, onRules } from "./table-store.mjs";
@@ -18,7 +19,7 @@ import { exposureOf } from "./hazards.mjs";
 import { messageOf, onCard, onPress, postCard } from "../chat.mjs";
 import { esc, words } from "../text.mjs";
 import { int } from "../numbers.mjs";
-import { removal } from "../sheet/writes.mjs";
+import { inTurn, removal } from "../sheet/writes.mjs";
 
 /** @typedef {import("./bands.mjs").Track} Track */
 
@@ -92,8 +93,10 @@ export const isPastLast = (/** @type {any} */ actor) => !inBody(actor) && heroBa
  */
 async function keepBands(actor) {
   if (actor?.type !== "pc") return;
-  const now = bandsNow(actor);
-  if (JSON.stringify(now) !== JSON.stringify(heroBands(actor))) await actor.update({ [`flags.${MODULE_ID}.bands`]: now });
+  await inTurn(actor, async () => {
+    const now = bandsNow(actor);
+    if (JSON.stringify(now) !== JSON.stringify(heroBands(actor))) await actor.update({ [`flags.${MODULE_ID}.bands`]: now });
+  });
 }
 
 /**
@@ -132,7 +135,8 @@ export function heroPenalty(actor) {
 
 /**
  * Posts what entering a band means, with the test it calls for: none when the
- * points spent on the track's own test led here (core pp. 77 and 81).
+ * points spent on the track's own test led here (core pp. 77 and 81), or an
+ * optional rule does without it.
  * @param {any} actor
  * @param {Track} track
  * @param {number} band
@@ -142,7 +146,7 @@ export function heroPenalty(actor) {
 async function announce(actor, track, band, undo = null, tested = false) {
   const rules = rulesValues();
   const name = bandName(track, band);
-  const test = tested ? undefined : rules[`${track}Test`];
+  const test = tested || optionOn("noBandTest") ? undefined : rules[`${track}Test`];
   // what the table says the band does, in its own words
   const does = String(bandRows(track)[band]?.does ?? "");
   const told = does ? `<p class="sots-band-does">${esc(does)}</p>` : "";

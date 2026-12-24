@@ -61,6 +61,17 @@ export function damageFormula({ spent, crit, extraDice, modifier, base = "1d6" }
 }
 
 /**
+ * By how much points spent raise the lowest die of a damage roll, whichever
+ * it is (an online article's rule): to the points, or the die's highest side.
+ * @param {{shows: number, faces: number}[]} dice
+ * @param {number} spent
+ */
+export function liftOf(dice, spent) {
+  const low = dice.reduce((/** @type {typeof dice[number]|null} */ least, d) => (!least || d.shows < least.shows ? d : least), null);
+  return low ? Math.max(0, Math.min(low.faces, Math.trunc(spent)) - low.shows) : 0;
+}
+
+/**
  * A damage formula as a card says it: a die's floor in words.
  * @param {string} formula
  * @param {(n: string) => string} floor says "at least n"

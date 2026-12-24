@@ -301,6 +301,7 @@
   column-gap: var(--sots-extras-space-6);
 }
 
+.sots-extras.sots-ability-sheet label input[type="checkbox"],
 .sots-extras.sots-hero .sots-truename input[type="checkbox"],
 .sots-extras.sots-hero .sots-per-hero input[type="checkbox"],
 .sots-extras.sots-official .sots-official-body input[type="checkbox"],
@@ -314,10 +315,12 @@
   accent-color: var(--sots-extras-ink);
 }
 
+.sots-extras.sots-ability-sheet label input[type="checkbox"]::before,
 .sots-extras.sots-hero .sots-truename input[type="checkbox"]::before,
 .sots-extras.sots-hero .sots-per-hero input[type="checkbox"]::before,
 .sots-extras.sots-official .sots-official-body input[type="checkbox"]::before,
 .sots-extras.sots-walk .sots-walk-fields input[type="checkbox"]::before,
+.sots-extras.sots-ability-sheet label input[type="checkbox"]::after,
 .sots-extras.sots-hero .sots-truename input[type="checkbox"]::after,
 .sots-extras.sots-hero .sots-per-hero input[type="checkbox"]::after,
 .sots-extras.sots-official .sots-official-body input[type="checkbox"]::after,
@@ -325,6 +328,7 @@
   content: none;
 }
 
+.sots-extras.sots-ability-sheet label input[type="checkbox"]:checked,
 .sots-extras.sots-hero .sots-truename input[type="checkbox"]:checked,
 .sots-extras.sots-hero .sots-per-hero input[type="checkbox"]:checked,
 .sots-extras.sots-official .sots-official-body input[type="checkbox"]:checked,
@@ -604,6 +608,12 @@
   background: radial-gradient(circle, var(--sots-extras-dot, var(--sots-extras-ink-soft)) 0 22%, transparent 26%);
 }
 
+/* one use of something: glass, whatever kind of row it stands in */
+.sots-extras .sots-pip.is-use.filled {
+  border-color: var(--sots-extras-text, var(--sots-extras-c-text));
+  background: var(--sots-extras-c-uses);
+}
+
 /* how often a special can still be used */
 .sots-extras .sots-use-dots {
   --sots-extras-pip: calc(var(--sots-extras-size-pip) * 6 / 7);
@@ -702,7 +712,8 @@
 
 .sots-extras .sots-handle:focus-visible,
 .sots-extras [data-entry]:hover > .sots-handle,
-.sots-extras [data-item-id]:hover > .sots-handle {
+.sots-extras [data-item-id]:hover > .sots-handle,
+.sots-extras [data-faction]:hover .sots-handle {
   opacity: 0.6;
 }
 
@@ -2075,6 +2086,15 @@
   font-size: var(--sots-extras-text-13);
 }
 
+.sots-extras.sots-importer .sots-importer-reading input,
+.sots-extras.sots-importer .sots-importer-reading textarea,
+.sots-extras.sots-importer .sots-importer-reading select {
+  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink-soft);
+  border-radius: var(--sots-extras-corner-2);
+  background: var(--sots-extras-cream);
+  color: var(--sots-extras-text);
+}
+
 .sots-extras.sots-importer .sots-importer-lands img {
   width: 100%;
   border: 0;
@@ -3250,7 +3270,7 @@
 .sots-extras.sots-clue.sots-ability-sheet .sots-clue-body select,
 .sots-extras.sots-clue.sots-ability-sheet .sots-clue-field input,
 .sots-extras.sots-clue.sots-ability-sheet .sots-clue-field textarea,
-.sots-extras.sots-clue.sots-ability-sheet .sots-special-costs input {
+.sots-extras.sots-clue.sots-ability-sheet .sots-special-costs input[type="number"] {
   border: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
   border-radius: var(--sots-extras-corner-3);
   background: var(--sots-extras-cream);
@@ -3280,7 +3300,7 @@
   font-weight: 700;
 }
 
-.sots-extras.sots-clue.sots-ability-sheet .sots-special-costs input {
+.sots-extras.sots-clue.sots-ability-sheet .sots-special-costs input[type="number"] {
   width: 3rem;
   text-align: center;
 }

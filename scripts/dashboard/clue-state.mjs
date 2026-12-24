@@ -15,6 +15,7 @@ import { escPlain } from "../text.mjs";
  * @property {Record<string, number>} [least] the hero's General abilities alone, by the same key: the rating each needs before it finds a clue
  * @property {string[]} allies the Allegiances the hero is for, by their journal entries' uuids
  * @property {Record<string, number>} [allyRanks] the hero's rank in each of those Allegiances, by the same uuid
+ * @property {Record<string, string>} [halls] what the party's sanctum lends the hero, by ability key or uuid, and where it works
  */
 /** @typedef {Record<string, {by?: string}>} Found the clues found so far, by id */
 
@@ -204,7 +205,7 @@ export function visibleClues(section, found) {
  */
 export function finders(clue, heroes, names) {
   if (clue.general) return heroes.filter((h) => isFor(clue, h)).map((h) => ({ id: h.id, name: h.name, ways: [] }));
-  const way = (/** @type {Hero} */ h) => (/** @type {string} */ key) => ({ key, name: names[key] ?? key, rank: h.ratings[key] ?? h.allyRanks?.[key] ?? 1, general: key in (h.least ?? {}) });
+  const way = (/** @type {Hero} */ h) => (/** @type {string} */ key) => ({ key, name: h.halls?.[key] ?? names[key] ?? key, rank: h.ratings[key] ?? h.allyRanks?.[key] ?? 1, general: key in (h.least ?? {}) });
   const best = (/** @type {{general: boolean, rank: number}} */ a, /** @type {{general: boolean, rank: number}} */ b) => Number(a.general) - Number(b.general) || b.rank - a.rank;
   return heroes
     .map((h) => ({

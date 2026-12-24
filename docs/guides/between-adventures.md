@@ -28,8 +28,6 @@ Lifestyle they led is over, and its Repute with it.
    ![](shots/between-end.png)
 5. Press **Give**.
 
-The points stand on the hero's sheet until used.
-
 ## Spend Advancement points
 
 The hero's player does this on the sheet, and can change what each choice costs.

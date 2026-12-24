@@ -24,6 +24,7 @@ import { hitTracks, routeFrom } from "./layout.mjs";
 import { rulesValues } from "../rules/rules.mjs";
 import { gmHere, onRelay, relay } from "../relay.mjs";
 import { damageNow, halvedNow, piercing, spendRaise, statNow, turnsNow, untouchedNow } from "../rules/round-boost.mjs";
+import { diceFor, formulaOf } from "../rules/twice.mjs";
 import { unratedLoss } from "../rules/unrated.mjs";
 import { charmOver, wornFor } from "../rules/worn.mjs";
 import { change, mayUndo, spendPoints } from "../rules/undo.mjs";
@@ -683,7 +684,7 @@ export async function trackTest(actor, track, difficulty, what, options = {}) {
   if (got === null || got === undefined) return;
   const n = Math.max(0, Math.min(most, int(got)));
   if (n) await hurt(actor, track, n);
-  const roll = await new foundry.dice.Roll(n ? `1d6 + ${n}` : "1d6").evaluate();
+  const roll = await new foundry.dice.Roll(`${formulaOf(diceFor(actor, ""))}${n ? ` + ${n}` : ""}`).evaluate();
   await roll.toMessage(/** @type {any} */ ({ speaker: foundry.documents.ChatMessage.getSpeaker({ actor }), flavor: t("Resist", { track: t(track), n: difficulty }) }));
   const by = int(roll.total) - difficulty;
   await follow(what, { passed: by >= 0, by, message: null });
@@ -858,7 +859,7 @@ function render(message, html) {
   if (card.kind === "attack" && card.damage) {
     const line = document.createElement("div");
     line.className = "sots-card-damage";
-    line.innerHTML = `<b>${esc(String(int(card.damage.total)))}</b> <span>${esc(card.damage.net ? t("DamageSet") : t("DamageLine", { formula: said(card.damage.formula) }))}</span>`;
+    line.innerHTML = `<b>${esc(String(int(card.damage.total)))}</b> <span>${esc(card.damage.net ? t("DamageSet") : t("DamageLine", { formula: `${said(card.damage.formula)}${card.damage.lift ? ` ${t("Lifted", { n: card.damage.lift })}` : ""}` }))}</span>`;
     box.prepend(line);
   }
   (html.querySelector(".message-content") ?? html).append(box);

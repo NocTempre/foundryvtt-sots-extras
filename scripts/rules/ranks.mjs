@@ -9,6 +9,7 @@ import { ability, abilityKey } from "../sheet/abilities.mjs";
 import { abilityOf, groupOf, placeOf } from "../sheet/ability-groups.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { groupIn, reckon, takes } from "./ranks-math.mjs";
+import { hallRanks } from "./sanctum.mjs";
 import { isWorn, ranksOn } from "./worn.mjs";
 import { words } from "../text.mjs";
 import { int } from "../numbers.mjs";
@@ -47,7 +48,8 @@ export function waysOf(item) {
   const own = abilityKey(item, MODULE_ID);
   const rows = own && isInvestigative(item) ? rowsNow(actor) : [];
   const now = ranksNow(actor);
-  const rank = (/** @type {string} */ key) => [now[key]?.n ?? 0, int(item?.system?.rating)].find((n) => n > 0) ?? null;
+  // someone with no rank of their own has the sanctum's while they are in it
+  const rank = (/** @type {string} */ key) => [now[key]?.n ?? 0, int(item?.system?.rating), hallRanks(actor).find((h) => h.key === key)?.rank ?? 0].find((n) => n > 0) ?? null;
   const forced = rows.find((r) => r.kind === "counts" && takes(r, own, groupOf(item)));
   const first = forced ? { key: forced.to, rank: rank(forced.to), by: forced.by } : { key: own, rank: rank(own), by: "" };
   const group = forced ? (placeOf(forced.to)?.group ?? "") : groupOf(item);

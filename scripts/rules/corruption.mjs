@@ -71,7 +71,7 @@ export function corruptionWays(n) {
 export function followWays(form) {
   const input = (/** @type {string} */ name) => /** @type {HTMLInputElement|null} */ (form.elements.namedItem(name));
   const look = () => {
-    const ways = waysOf(Math.max(1, int(input("spend")?.value)));
+    const ways = waysOf(Math.max(1, int(input("spend")?.value) + int(input("sanctum")?.value)));
     for (const k of WAYS) {
       const el = input(`way.${k}`);
       if (ways && el && !el.dataset.typed) el.value = String(ways[k]);

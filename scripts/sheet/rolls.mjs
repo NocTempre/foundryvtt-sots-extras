@@ -20,6 +20,7 @@
 import { abilityPage, gmBlank, limitNote, pendTold, toldField, toldOf } from "./told.mjs";
 import { putsFields, readPuts } from "./maneuver-effects.mjs";
 import { enemyFields, payEnemy, readEnemy } from "./enemy-point.mjs";
+import { hallAsked, hallFor, hallPays, hallPoints, hallRow, hallSpheres } from "../rules/sanctum.mjs";
 import { payersOf, testPaid, wealthExtra } from "../rules/wealth-test.mjs";
 import { wealthLeft } from "../rules/spending.mjs";
 import { boughtHtml, buy, buyFields, followBuy, spentHtml } from "./buy.mjs";
@@ -36,10 +37,10 @@ import { boardHead, damageRow, extra, extras, oddsBand, pickedSum, pointsRow, re
 import { drawPieces, piecesOf, readPieces } from "./pieces.mjs";
 import { followSaves, save, savePieces, saveValue } from "./board-save.mjs";
 import { finalOf, signed, split, sumLine } from "./how-math.mjs";
-import { damageFormula, THRESHOLD } from "./damage-math.mjs";
-import { addBest, bestBonus, bestPick, tryWithBest, unusedBest } from "./best-thing.mjs";
+import { damageFormula, liftOf, THRESHOLD } from "./damage-math.mjs";
+import { addBest, bestBonus, bestPick, tryWithBest, unusedBest, withTerm } from "./best-thing.mjs";
 import { read, update } from "./lists.mjs";
-import { inTurn } from "./writes.mjs";
+import { inTurn, lending } from "./writes.mjs";
 import { castSpell, spellsOffered } from "../rules/spells.mjs";
 import { bondOf } from "../rules/bond.mjs";
 import { rulesNames, rulesValues } from "../rules/rules.mjs";
@@ -62,7 +63,7 @@ import { blindField, blindPick } from "../rules/blind.mjs";
 import { optionOn } from "../rules/options.mjs";
 import { boostChange, boostsOn } from "../rules/boost.mjs";
 import { changeEffect, endStat, nowOf } from "../rules/effects.mjs";
-import { diceOf, pendTwice } from "../rules/twice.mjs";
+import { diceFor, diceOf, formulaOf, manyDice, pendDice, WAYS } from "../rules/twice.mjs";
 import { apartNow, damageNow, piercing, readyForRound, watchNow } from "../rules/round-boost.mjs";
 import { bandNames, bandTo, coverEntries, fieldPenalty, fight, rangeEntries, reachOf, thrownTo } from "../rules/field.mjs";
 import { affects, opensSorcery, setFree, trackChoice } from "../rules/sorcery-track.mjs";
@@ -395,9 +396,11 @@ async function testWith(item, options) {
   const unloaded = (/** @type {any} */ w) => toLoad(w) > 0;
   // one attack hurts Health or Morale: the hero's pick first, the other where the rules let them have it
   const may = options.any ? { all: role.hurts, open: role.hurts, price: null, corruption: null } : trackChoice(item);
-  const ownSpheres = key === "sorcery" ? read("spheres", actor?.getFlag(MODULE_ID, "sheet")?.spheres).filter((s) => s.name) : [];
+  // with no Sorcery to attack with, Warfare and Sway do what the hero's Spheres can
+  const instead = combat && key !== "sorcery" && optionOn("noSorcery");
+  const ownSpheres = key === "sorcery" || instead ? [...read("spheres", actor?.getFlag(MODULE_ID, "sheet")?.spheres), ...hallSpheres(actor)].filter((s) => s.name && (!instead || affects(s).some((x) => may.open.includes(x)))) : [];
   // the first Sphere that can do what the hero may is the one offered
-  const firstSphere = ownSpheres.find((s) => affects(s).some((x) => may.open.includes(x))) ?? ownSpheres[0];
+  const firstSphere = instead ? undefined : ownSpheres.find((s) => affects(s).some((x) => may.open.includes(x))) ?? ownSpheres[0];
   const first = may.all.find((x) => !firstSphere || affects(firstSphere).includes(x)) ?? may.all[0];
   const meets = (/** @type {any} */ weapon, /** @type {"health"|"morale"} */ track = first) => (combat ? targetDifficulty([track], actor, { ability: key, reach: reachOf(key, weapon), most: thrownTo(weapon?.system.tags) }) : null);
   const strongest = weaponOf(actor, key);
@@ -444,7 +447,7 @@ async function testWith(item, options) {
   // an ability with no ranks may be tried by checking off a best thing in life (core p. 17), an attack with one made without its drawbacks (p. 70)
   const tries = (combat ? loss > 0 : !item.system.linkToResource && !(rating > 0)) ? unusedBest(actor) : [];
   // any other roll may take its bonus on the die
-  const things = tries.length ? [] : unusedBest(actor);
+  const things = tries.length || optionOn("bestReroll") ? [] : unusedBest(actor);
   // the bonuses an attack may take, each offered once its rules value is set
   const pointBonus = combat ? rules.attackSpendBonus : rules.generalSpendBonus;
   const points = typeof pointBonus === "number" ? (actor?.items ?? []).filter((/** @type {any} */ i) => i.type === "investigativeAbility" && Number(i.system.pool) > 0) : [];
@@ -454,6 +457,9 @@ async function testWith(item, options) {
   const gives = corrupted || (actor?.items ?? []).some((/** @type {any} */ i) => opensSorcery(i) && Number(i.system.rating) > 0);
   const spheres = corrupted ? spheresLent(actor) : [];
   const lends = key === "sorcery" && typeof pointBonus === "number" ? lent(actor).filter((w) => corrupted || !actor.items.get(w.id).system.fields.spheres) : [];
+  // what the sanctum adds, to this ability and of the Investigative points behind an attack
+  const hall = optionOn("pointsAfter") ? null : hallFor(item);
+  const halls = typeof pointBonus === "number" ? hallPoints(actor) : [];
   const well = key === "sorcery" ? readyFor(actor, "pool")[0] : undefined;
   const inWell = well ? (usesOf(actor.items.get(well.id))?.left ?? 0) : 0;
   const cure = options.disease ? cureFor(actor) : null;
@@ -466,6 +472,7 @@ async function testWith(item, options) {
   const seer = key === "burglary" ? rankedIn(actor, "prophecy") : null;
   const sensed = seer ? (Number(rules.trapSense) || 0) * seer.n : 0;
   const dice = diceOf(actor, key);
+  const many = manyDice(actor);
   const rage = combat && key === "warfare" && fight() && !isBerserk(actor) ? rageOf(actor) : null;
   const swim = key === "athletics" ? wornFor(actor, "swim")[0] : undefined;
   // what a disease's stage adds to tests of this ability, for what its item says they are to do
@@ -508,6 +515,7 @@ async function testWith(item, options) {
       `<div class="sots-odds-row">${oddsBand()}${tries.length ? bestPick(t(combat ? "ReadyWith" : "TryWith"), tries, loss ? `data-lifts="${loss}"` : "") : bestPick(t("Best", { n: bestBonus() }), things, `data-adds="${bestBonus()}"`)}</div>` +
       // points added once the die is seen are asked for then
       (optionOn("pointsAfter") ? "" : pointsRow({ name: "spend", value: Math.max(least, planned(item)), min: least, max: pool, category: groupOf(item), color: itemColor(item) })) +
+      hallRow(item, hall) +
       (loss ? `<p class="sots-roll-unrated">${esc(t("Unrated", { name: item.name, n: loss }))}</p>` : combat && !(rating > 0) && readyNow(actor) ? `<p class="sots-roll-unrated">${esc(t("UnratedReady"))}</p>` : "") +
       (key === "sorcery" && !gives && typeof rules.unratedDamage === "number" ? `<p class="sots-roll-unrated">${esc(t("NoCorruption"))}</p>` : "") +
       (weapons.length > 1 || weapons.some(unloaded)
@@ -516,7 +524,7 @@ async function testWith(item, options) {
       choose(t("Sphere"), "sphere", [
         ...ownSpheres.map((s) => ({ id: `own:${s.id}`, label: s.name, attrs: `data-tracks="${affects(s).join(",")}" ${s === firstSphere ? "selected" : ""}` })),
         ...spheres.map((s, i) => ({ id: String(i), label: t(s.track ? "SphereHurts" : "SphereOf", { name: s.name, item: s.from, track: s.track ? t(`Track.${s.track}`) : "" }), attrs: `data-item="${esc(s.id)}" ${s.track ? `data-tracks="${s.track}" data-free` : ""} ${s.own ? "data-own" : ""}` })),
-      ], ownSpheres.length ? "" : `<option value="">${esc(t("OwnSphere"))}</option>`) +
+      ], instead ? undefined : ownSpheres.length ? "" : `<option value="">${esc(t("OwnSphere"))}</option>`) +
       (may.all.length > 1 && !options.any
         ? `<div class="form-group"><label>${esc(t("Hurts"))}</label><select name="track">${may.all.map((x) => `<option value="${x}" ${x === first ? "selected" : ""} ${may.open.includes(x) ? "" : may.price === null ? "data-shut" : "data-price"}>${esc(t(`Track.${x}`))}</option>`).join("")}</select></div>` +
           (may.price === null ? "" : `<div class="form-group sots-roll-price" data-price="${may.price}" data-left="${Number(may.corruption.system.pool)}" hidden><label>${esc(t("FreeTrack", { n: may.price }))}</label><input type="checkbox" name="freeTrack" ${Number(may.corruption.system.pool) >= may.price ? "checked" : "disabled"}></div>`)
@@ -535,7 +543,7 @@ async function testWith(item, options) {
       ills.map((/** @type {any} */ r, /** @type {number} */ i) => `<div class="form-group"><label>${esc(t(r.when ? "Ill" : "IllAll", r))}</label><input type="checkbox" name="ill${i}" ${r.when ? "" : "checked"} data-adds="${-r.n}"></div>`).join("") +
       (item.system.linkToResource ? "" : blindField(actor)) +
       choose(t("Against"), "watch", watched.map((w) => ({ id: w.id, label: w.label, attrs: `data-adds="${-w.n}"` }))) +
-      (dice ? `<div class="form-group"><label>${esc(t(dice === "best" ? "Twice" : "TwiceWorst"))}</label><input type="checkbox" name="twice" checked></div>` : "") +
+      (many ? switchField(t("Dice"), "dice", WAYS.map((way) => ({ id: way || "usual", label: t(`Many.${way || "usual"}`, { n: many[way] }) })), dice || "usual") : dice ? `<div class="form-group"><label>${esc(t(dice === "best" ? "Twice" : "TwiceWorst"))}</label><input type="checkbox" name="twice" checked></div>` : "") +
       (alert ? `<div class="form-group"><label>${esc(t("Notice", { n: alert }))}</label><input type="checkbox" name="notice" data-adds="${alert}"></div>` : "") +
       (well ? field(t("Well", { item: well.name, n: inWell }), "well", 0, { type: "number", min: 0, max: inWell, step: 1, "data-each": 1 }) : "") +
       (cure ? `<div class="form-group"><label>${esc(t("Cure", { item: cure.name, n: cure.n }))}</label><input type="checkbox" name="cure" data-adds="${cure.n}"></div>` : "") +
@@ -548,7 +556,7 @@ async function testWith(item, options) {
       (combat ? `<div class="sots-roll-hurts">${damageRow((options.any ? field(t("Any.Dice"), "damageDice", ordinaryDice(), { type: "text" }) : "") + field(t("DamageModifier"), "damageModifier", weaponDamage(held) + (fromHiding ? (ambush?.n ?? 0) : 0), { type: "number", step: 1, "data-own": weaponDamage(held) + (fromHiding ? (ambush?.n ?? 0) : 0), "data-plain": weaponDamage(held) }))}</div>` : "") +
       (options.any?.attack ? `<p class="sots-roll-any">${esc(t("Any.Hint"))}${key === "preparedness" ? ` ${esc(t("Any.Flashback"))}` : ""}</p>` : "") +
       extras([
-        extra("point", choose(t("Point", { n: pointBonus }), "point", points.flatMap((/** @type {any} */ i) => Array.from({ length: Number(i.system.pool) }, (_, n) => ({ id: `${i.id}:${n + 1}`, label: n ? `${i.name} ×${n + 1} (+${(n + 1) * Number(pointBonus)})` : `${i.name} (${i.system.pool})`, attrs: `data-adds="${(n + 1) * Number(pointBonus)}" ${isCorruption(i) ? "data-corruption" : ""}` }))).concat(lends.flatMap((w) => Array.from({ length: w.n }, (_, n) => ({ id: `${w.id}:${n + 1}`, label: `${w.name} ×${n + 1} (+${(n + 1) * Number(pointBonus)})`, attrs: `data-adds="${(n + 1) * Number(pointBonus)}" data-item="${esc(w.id)}"` })))))),
+        extra("point", choose(t("Point", { n: pointBonus }), "point", points.flatMap((/** @type {any} */ i) => Array.from({ length: Number(i.system.pool) }, (_, n) => ({ id: `${i.id}:${n + 1}`, label: n ? `${i.name} ×${n + 1} (+${(n + 1) * Number(pointBonus)})` : `${i.name} (${i.system.pool})`, attrs: `data-adds="${(n + 1) * Number(pointBonus)}" ${isCorruption(i) ? "data-corruption" : ""}` }))).concat(lends.flatMap((w) => Array.from({ length: w.n }, (_, n) => ({ id: `${w.id}:${n + 1}`, label: `${w.name} ×${n + 1} (+${(n + 1) * Number(pointBonus)})`, attrs: `data-adds="${(n + 1) * Number(pointBonus)}" data-item="${esc(w.id)}"` }))), halls.flatMap((h) => Array.from({ length: h.n }, (_, n) => ({ id: `${h.entry}:${n + 1}`, label: `${h.ability}, ${h.name} ×${n + 1} (+${(n + 1) * Number(pointBonus)})`, attrs: `data-adds="${(n + 1) * Number(pointBonus)}" ${h.key === "corruption" ? "data-corruption" : ""}` })))))),
         optionOn("pointsAfter") ? null : wealthExtra(item),
         extra("maneuver", (maneuvers ? field(t("Maneuver"), "maneuver", "", { type: "text", placeholder: t("ManeuverHint") }) + putsFields(key) : "") + choose(t("ManeuverAid"), "aid", aids.map((w) => ({ id: w.id, label: `${w.name} (+${w.n})` })))),
         extra("help", combat ? teamField(actor) : "", "sots-roll-hurts"),
@@ -585,6 +593,8 @@ async function testWith(item, options) {
   const ownSphere = sphere ? null : ownSpheres.find((s) => `own:${s.id}` === got.sphere);
   const track = sphere?.track || (may.all.find((x) => x === got.track) ?? first);
   const paying = optionOn("pointsAfter") ? { spend: 0, own: 0, wealth: 0, row: null } : payersOf(item, got.wealth, got.spend, { pool, least });
+  const fromHall = hallAsked(hall, got.sanctum);
+  paying.spend += fromHall;
   const { spend } = paying;
   const typed = String(got.difficulty ?? "").trim();
   // each value that moves the Difficulty; what is rolled against and what the card says are both made from these
@@ -617,6 +627,13 @@ async function testWith(item, options) {
     eases(n * /** @type {number} */ (pointBonus), how("Of", { n, name: point.name }), point.uuid);
     paid.push(...(await change(point, { "system.pool": Number(point.system.pool) - n })));
     if (isCorruption(point)) corruption += n;
+  }
+  const shared = halls.find((h) => h.entry === pointId);
+  if (shared) {
+    const n = Math.max(1, Math.min(shared.n, Number(pointCount) || 1));
+    eases(n * /** @type {number} */ (pointBonus), how("Of", { n, name: `${shared.ability}, ${shared.name}` }));
+    paid.push(...(await hallPays(actor, shared, n)));
+    if (shared.key === "corruption") corruption += n;
   }
   const loan = lends.find((w) => w.id === pointId);
   if (loan) {
@@ -685,8 +702,10 @@ async function testWith(item, options) {
   const moved = stood && against !== null ? against - stood.total : 0;
   const allies = combat ? alliesOf(actor) : [];
   if (combat) pendAttack(item.uuid, { ...(weapon ? { weapon: weapon.id } : {}), ...(moved ? { moved: { [track]: moved } } : {}), ...(penalty ? { penaltyWhy: rows.filter((r) => (r.n ?? 0) > 0).map((r) => r.text).join(", ") } : {}), bonus, penalty, rating, ...(ready ? { ready } : {}), help: allies.find((a) => a.id === got.help) ?? null, maneuver: String(got.maneuver ?? "").trim(), ...readPuts(got), ...(aid ? { raised: aid.n } : {}), tracks: [track], ...(options.any ? { any: { dice: diceTyped(got.damageDice), dodgeable: track === "health" } } : {}), ...(sphere ? { sphere: `${sphere.name} (${sphere.from})`, modifier: sphere.modifier } : ownSphere ? { sphere: ownSphere.name } : {}), ...(drawn ? { lent: drawn } : {}), extra: damageExtra(got, weaponDamage(weapon)) });
+  // more dice than one, by what holds now or as the roller picked
+  const way = many ? (WAYS.find((x) => x === got.dice) ?? "") : got.twice ? dice : "";
   // the points of the die, each named for who paid it
-  const dieRows = [...(paying.row ? [paying.row] : []), ...(paying.own ? [{ text: how("Die", { n: paying.own, name: item.name }), uuid: item.uuid }] : [])];
+  const dieRows = [...(paying.row ? [paying.row] : []), ...(paying.own ? [{ text: how("Die", { n: paying.own, name: item.name }), uuid: item.uuid }] : []), ...(hall && fromHall ? [{ text: how("Die", { n: fromHall, name: hall.name }) }] : [])];
   // the card says how it was made, so the system's number and the module's line agree
   pendHow(item.uuid, against === null || sent === null ? (paying.row ? { line: paying.row.text, rows: dieRows } : null) : {
     sent,
@@ -701,7 +720,7 @@ async function testWith(item, options) {
       ...over,
       ...rows,
       ...(against - bonus + penalty < sent ? [{ text: how("Floor"), foe: true }] : []),
-      ...(got.twice ? [{ text: t(dice === "best" ? "Twice" : "TwiceWorst") }] : []),
+      ...(many ? [{ text: t(`Many.${way || "usual"}`, { n: many[way] }) }] : way ? [{ text: t(way === "best" ? "Twice" : "TwiceWorst") }] : []),
       ...dieRows,
       ...(combat && !String(got.maneuver ?? "").trim() ? damageRows(weapon, weaponDamage(weapon), int(got.damageModifier), struck) : []),
     ],
@@ -714,10 +733,11 @@ async function testWith(item, options) {
   const again = !combat && !item.system.linkToResource && item.type === "generalAbility" && options.difficulty === undefined && !options.help;
   pendRetry(item.uuid, again ? { typed: base, least } : null);
   pendTold(item.uuid, toldOf(got));
-  await pendTwice(item.uuid, Boolean(got.twice), dice === "worst");
+  await pendDice(item.uuid, diceFor(actor, way));
   // what the ability paid itself, and what Wealth paid for it
   if (paying.own) paid.push({ uuid: String(item.uuid), path: "system.pool", was: Number(item.system.pool), now: Number(item.system.pool) - paying.own });
   if (paying.wealth) paid.push({ uuid: String(actor.uuid), path: `flags.${MODULE_ID}.sheet.wealth`, was: wealthLeft(actor), now: wealthLeft(actor) - paying.wealth });
+  paid.push(...(await hallPays(actor, hall, fromHall)));
   pendPaid(item.uuid, paid, came.made, came.ended);
   await testPaid(item, paying, () => item.system.testAbility(spend, [], sent));
   // the points set for this roll are spent
@@ -933,7 +953,7 @@ function refresh(form) {
   }
   let bonus = Number(final.dataset.base);
   // the points of the ability itself go on the die, not off the Difficulty
-  for (const el of /** @type {NodeListOf<HTMLInputElement>} */ (form.querySelectorAll("[data-each]:not([name=spend])"))) bonus += int(el.value);
+  for (const el of /** @type {NodeListOf<HTMLInputElement>} */ (form.querySelectorAll("[data-each]:not([name=spend], [name=sanctum])"))) bonus += int(el.value);
   bonus -= pickedSum(form);
   for (const el of form.querySelectorAll("option:checked[data-adds], input:checked[data-adds]")) if (!el.closest("[data-die]")) bonus += Number(/** @type {HTMLElement} */ (el).dataset.adds);
   final.value = String(finalOf(Math.trunc(Number(base.value)), bonus));
@@ -955,7 +975,7 @@ for (const kind of ["input", "change"]) document.addEventListener(kind, (event) 
     return refreshOdds(form);
   }
   oneAbility(form, event.type === "change" ? from : undefined);
-  if (["spend", "maneuver", "puts", "putsBy", "putsLasts", "help", "aid", "boost", "boostPoints", "damageModifier", "effect"].includes(from.name)) return refreshOdds(form);
+  if (["spend", "sanctum", "maneuver", "puts", "putsBy", "putsLasts", "help", "aid", "boost", "boostPoints", "damageModifier", "effect"].includes(from.name)) return refreshOdds(form);
   flag?.remove();
   const damage = /** @type {HTMLInputElement|null} */ (form.querySelector("[name=damageModifier]"));
   // a best thing in life that sets the drawbacks of no ranks aside gives their damage back; a blow from hiding adds its own
@@ -1025,17 +1045,19 @@ const warnLuck = (/** @type {any} */ actor) => void ui.notifications?.warn(t("Ba
 export async function spendInvestigative(item, { menu, board: asked = boardAsked(), any, as = "" } = {}) {
   // a defeated hero spends only on pleading for their life
   const out = groupOf(item) !== "Social" && isPastLast(item.parent);
-  const board = asked || out || isCorruption(item);
-  if (!board && isRolling(item)) return;
+  const hall = hallFor(item);
   const pool = Number(item.system.pool ?? 0);
+  const all = pool + (hall?.n ?? 0);
+  // with no point but the sanctum's, whose place matters, the window asks
+  const board = asked || out || isCorruption(item) || (pool < 1 && all > 0);
+  if (!board && isRolling(item)) return;
   if (!board && pool < 1) return void ui.notifications?.warn(t("NoPoints", { name: item.name }), { console: false });
-  const all = waysOf(item);
-  const ways = all.filter((w) => !outOfLuck(item.parent, w.key));
+  const ways = waysOf(item).filter((w) => !outOfLuck(item.parent, w.key));
   if (!ways.length) return warnLuck(item.parent);
   const wanted = Math.max(0, ways.findIndex((w) => w.key === as));
-  const buys = pool > 0 && !isCorruption(item);
+  const buys = all > 0 && !isCorruption(item);
   const heals = (/** @type {import("../rules/ranks.mjs").Way|undefined} */ way) => {
-    const track = way && pool > 0 ? pointHeals(way.key) : null;
+    const track = way && all > 0 ? pointHeals(way.key) : null;
     return track ? (game.i18n?.format("SOTS-EXTRAS.Heal.Restore", { track: game.i18n.localize(`SOTS-EXTRAS.Heal.${track}`) }) ?? "") : "";
   };
   const got = await ask(
@@ -1046,15 +1068,16 @@ export async function spendInvestigative(item, { menu, board: asked = boardAsked
       saysOut(item.parent, out, "Pleads") +
       (buys ? waysField(item.parent, ways, wanted) : "") +
       pointsRow({ name: "spend", value: Math.min(1, pool), min: 0, max: pool, category: groupOf(item), color: itemColor(item) }) +
+      hallRow(item, hall, { start: pool > 0 ? 0 : 1, total: true }) +
       (buys ? buyFields(item, ways[wanted]) + toldField({ limit: "Spend" }) : "") +
-      (isCorruption(item) ? corruptionWays(Math.min(1, pool)) + (pool > 0 ? toldField({ limit: "Sorcery" }) : "") : ""),
+      (isCorruption(item) ? corruptionWays(Math.min(1, all)) + (all > 0 ? toldField({ limit: "Sorcery" }) : "") : ""),
     t("SpendOk"),
     // what else Corruption is spent on
     {
-      curse: isCorruption(item) && cursesOffered() && (pool > 0 || dying(item.parent)) ? t("Curse") : undefined,
-      glyph: isCorruption(item) && pool > 0 && glyphsOffered() ? t("Glyph") : undefined,
+      curse: isCorruption(item) && cursesOffered() && (all > 0 || dying(item.parent)) ? t("Curse") : undefined,
+      glyph: isCorruption(item) && all > 0 && glyphsOffered() ? t("Glyph") : undefined,
       heal: ways.map(heals).find(Boolean),
-      spell: isCorruption(item) && pool > 0 && spellsOffered() ? game.i18n?.localize("SOTS-EXTRAS.Spells.Button") : undefined,
+      spell: isCorruption(item) && all > 0 && spellsOffered() ? game.i18n?.localize("SOTS-EXTRAS.Spells.Button") : undefined,
     },
     {
       board,
@@ -1082,7 +1105,9 @@ export async function spendInvestigative(item, { menu, board: asked = boardAsked
   if (got.spell) return castSpell(item);
   const way = ways[int(got.as ?? wanted)] ?? ways[0];
   if (got.heal) return healWith(item, way.key);
-  const spend = Math.max(0, Math.min(pool, int(got.spend)));
+  const own = Math.max(0, Math.min(pool, int(got.spend)));
+  const fromHall = hallAsked(hall, got.sanctum);
+  const spend = own + fromHall;
   const bought = buys ? await buy(item, got, way) : null;
   const text = toldOf(got);
   const told = { text, page: text ? abilityPage(way.key) : "", ...(spend && bought?.asks ? { asks: true } : {}) };
@@ -1090,9 +1115,11 @@ export async function spendInvestigative(item, { menu, board: asked = boardAsked
   if ((bought || text) && !spend) await tell(item.parent, bought ? boughtHtml(bought.bought) : "", { ...bought, told });
   if (spend > 0) {
     rolling.add(item.uuid);
-    pendUndo(item.uuid, { ...bought, told, ...(bought || text || way.by ? { says: spentHtml(item, spend, way) } : {}), changes: [{ uuid: item.uuid, path: "system.pool", was: pool, now: pool - spend }, ...(bought?.changes ?? [])] });
+    const shared = await hallPays(item.parent, hall, fromHall);
+    const says = bought || text || way.by || fromHall ? { says: spentHtml(item, spend, way, hall && fromHall ? { n: fromHall, name: hall.name } : null) } : {};
+    pendUndo(item.uuid, { ...bought, told, ...says, changes: [...(own ? [{ uuid: item.uuid, path: "system.pool", was: pool, now: pool - own }] : []), ...shared, ...(bought?.changes ?? [])] });
     try {
-      await item.system.spendAbility(spend);
+      await lending(item, fromHall, () => item.system.spendAbility(spend));
     } finally {
       rolling.delete(item.uuid);
       pendUndo(item.uuid, null);
@@ -1159,7 +1186,8 @@ export async function rollDamage({ actor, item, name, ability, modifier: own = 0
   const role = { ...(tracks ? { tracks } : {}), ...(dodgeable !== undefined ? { dodgeable } : {}), ...(pierces ? { route: pierces } : {}) };
   const savers = (/** @type {Record<string, any>} */ now) => (item ? [...saveValue(item, "system.damage.modifier", now.modifier, t("Modifier")), ...saveValue(item, "system.damage.fixed", now.fixed, board("Fixed"))] : []);
   // the dice a hit earned: the attack's spend sets the die's floor, a critical adds its dice
-  const earned = damageFormula({ spent, crit, extraDice: 0, modifier: 0 });
+  const floor = (/** @type {number} */ n) => (optionOn("raiseLowest") ? 0 : n);
+  const earned = damageFormula({ spent: floor(spent), crit, extraDice: 0, modifier: 0 });
   const got = await ask(
     t("DamageTitle", { name }),
     hurtsField(both) +
@@ -1178,7 +1206,7 @@ export async function rollDamage({ actor, item, name, ability, modifier: own = 0
   if (set) return post(actor, String(set), t("DamageFlavor", { name }), { kind: "damage", ability, targets, ...role, ...hurtsPicked(both, got) }, { line: how("Fixed", { n: set }), rows: set === fixed || !fixed ? [] : [{ text: how("Typed", { n: set, was: fixed }) }] });
   const typed = String(got.dice).trim();
   // dice typed by hand stand as typed; the ones offered take the floor said
-  let dice = typed && typed !== earned && foundry.dice.Roll.validate(typed) ? typed : damageFormula({ spent: int(got.spent), crit, extraDice: 0, modifier: 0 });
+  let dice = typed && typed !== earned && foundry.dice.Roll.validate(typed) ? typed : damageFormula({ spent: floor(int(got.spent)), crit, extraDice: 0, modifier: 0 });
   const { dice: more, flat, area } = await buyDice(actor, damageExtra(got));
   if (more) dice += ` + ${more}d6`;
   const mod = int(got.modifier) + flat;
@@ -1186,11 +1214,11 @@ export async function rollDamage({ actor, item, name, ability, modifier: own = 0
   await post(actor, mod ? `${dice} + ${mod}` : dice, t("DamageFlavor", { name }), { kind: "damage", ability, targets: struck, ...role, ...hurtsPicked(both, got) }, {
     line: how("Dice", { formula: mod ? `${dice} ${signed(mod)}` : dice }),
     rows: [
-      ...(Number(got.spent) > 0 ? [{ text: how("Floored", { n: Math.trunc(Number(got.spent)) }) }] : []),
+      ...(Number(got.spent) > 0 ? [{ text: how(floor(1) ? "Floored" : "Lifted", { n: Math.trunc(Number(got.spent)) }) }] : []),
       ...damageRows({ name }, modifier, mod - flat),
       ...(flat ? [{ text: how("Damage", { n: signed(flat), name: t("ByHand") }) }] : []),
     ],
-  });
+  }, [], floor(1) ? 0 : int(got.spent));
   if (area) await strikeArea(actor, area, struck[0], hurtsPicked(both, got).tracks ?? both);
 }
 
@@ -1229,10 +1257,13 @@ export async function hitDamage(actor, { spent, crit, modifier = 0, fixed = 0, d
   if (fixed > 0 && typeof typed !== "number") return { formula: String(fixed), total: fixed };
   const bought = await buyDice(actor, extra);
   if (typeof typed === "number") return { formula: String(typed), total: typed, net: true, area: bought.area };
-  const dice = damageFormula({ spent, crit: 0, extraDice: 0, modifier: modifier + (extra?.modifier ?? 0), base }) + (bought.dice ? ` + ${bought.dice}d6` : "") + (bought.flat ? ` + ${bought.flat}` : "");
-  const [roll, more] = await Promise.all([rollOf(dice), crit > 0 ? rollOf(`${crit}d6`) : 0]);
+  const lifts = optionOn("raiseLowest");
+  const dice = damageFormula({ spent: lifts ? 0 : spent, crit: 0, extraDice: 0, modifier: modifier + (extra?.modifier ?? 0), base }) + (bought.dice ? ` + ${bought.dice}d6` : "") + (bought.flat ? ` + ${bought.flat}` : "");
+  const [roll, more] = await Promise.all([rolled(dice), crit > 0 ? rolled(`${crit}d6`) : null]);
+  const own = lifts ? liftOf(facesOf([roll]), spent) : 0;
   // a critical's dice are kept apart: they are given up for an extra foe
-  return { formula: crit > 0 ? `${dice} + ${crit}d6` : dice, total: roll + more, ...(crit > 0 ? { crit: { formula: dice, total: roll }, critDice: crit } : {}), area: bought.area };
+  if (!more) return { ...lifted(dice, roll.total, own), area: bought.area };
+  return { ...lifted(`${dice} + ${crit}d6`, roll.total + more.total, lifts ? liftOf(facesOf([roll, more]), spent) : 0), crit: lifted(dice, roll.total, own), critDice: crit, area: bought.area };
 }
 
 /**
@@ -1251,13 +1282,21 @@ const diceTyped = (typed) => [String(typed ?? "").trim(), ordinaryDice()].find((
 const fixedTyped = (got) => whole(got.fixed);
 
 /** @typedef {{effect?: number, dice?: number, modifier: number, boost: string, boostPoints: number, corruption: import("../rules/area.mjs").Spend}} Extra */
-/** @typedef {{net?: boolean, formula: string, total: number, crit?: {formula: string, total: number}, critDice?: number}} Damage crit: the same damage without the critical's dice; critDice: how many those are; net: a number the roller set, that no Armor or Grit is taken off */
+/** @typedef {{net?: boolean, formula: string, total: number, lift?: number, crit?: {formula: string, total: number}, critDice?: number}} Damage crit: the same damage without the critical's dice; critDice: how many those are; lift: what the points spent added to the lowest die; net: a number the roller set, that no Armor or Grit is taken off */
+
+const rolled = async (/** @type {string} */ formula) => /** @type {any} */ (await new foundry.dice.Roll(formula).evaluate());
+
+/** What each die of some rolls shows. */
+const facesOf = (/** @type {any[]} */ rolls) => rolls.flatMap((r) => r.dice.flatMap((/** @type {any} */ d) => d.results.map((/** @type {any} */ x) => ({ shows: Number(x.result), faces: Number(d.faces) }))));
+
+/** A damage roll whose lowest die the points spent raised by so much. */
+const lifted = (/** @type {string} */ formula, /** @type {number} */ total, /** @type {number} */ by) => ({ formula, total: Number(total) + by, ...(optionOn("raiseLowest") ? { lift: by } : {}) });
 
 /**
  * Rolls dice and gives their total.
  * @param {string} formula
  */
-export const rollOf = async (formula) => Number((await new foundry.dice.Roll(formula).evaluate()).total);
+export const rollOf = async (formula) => Number((await rolled(formula)).total);
 
 /**
  * Spends the points the attacker chose for damage, and says what they give.
@@ -1360,8 +1399,8 @@ async function payPool(actor, got, kind, ability = "") {
   return { spent: comesTo(spent, poolWorth(pool, kind)), paid: [rowChange(actor, `flags.${MODULE_ID}.foe.pools`, pool.id, "value", { was: pool.value, now: pool.value - spent })] };
 }
 
-/** The die a foe rolls for an ability: two while an effect says so, the better or the worse kept. */
-const foeDie = (/** @type {any} */ actor, /** @type {string} */ ability) => ({ best: "2d6kh", worst: "2d6kl", "": "1d6" })[diceOf(actor, ability)];
+/** The dice a foe rolls for an ability: two while an effect says so, the better or the worse kept, or as many as an optional rule gives it. */
+const foeDie = (/** @type {any} */ actor, /** @type {string} */ ability) => formulaOf(diceFor(actor, diceOf(actor, ability)));
 
 /**
  * A foe's test of something other than an attack: 1d6 plus what the GM types and spends.
@@ -1508,8 +1547,11 @@ export async function rollFoeAttack({ actor, item, name, ability, bonus, modifie
  * @param {{kind: "attack"|"damage", ability: string, name?: string, modifier?: number, fixed?: number, moved?: Partial<Record<"health"|"morale", number>>, spent?: number, raised?: number, targets?: {uuid: string, name: string}[], maneuver?: string, extra?: any, net?: boolean, tracks?: ("health"|"morale")[], dodgeable?: boolean, ranges?: number[], penalty?: number, penaltyWhy?: string, route?: import("./layout.mjs").Route}} card
  * @param {import("./how.mjs").How} [made] how it was worked out
  * @param {import("../rules/undo.mjs").Change[]} [paid] the points it took
+ * @param {number} [spent] what its lowest die is raised to
  */
-export async function post(actor, formula, flavor, card, made, paid = []) {
-  const roll = await new foundry.dice.Roll(formula).evaluate();
+export async function post(actor, formula, flavor, card, made, paid = [], spent = 0) {
+  const fell = await rolled(formula);
+  const by = liftOf(facesOf([fell]), spent);
+  const roll = by ? withTerm(fell, by) : fell;
   await roll.toMessage(/** @type {any} */ ({ speaker: foundry.documents.ChatMessage.getSpeaker({ actor }), flavor, flags: { "sots-extras": { ...(made ? howFlag(made) : {}), ...paidFlag(paid), card: { ...card, targets: card.targets ?? targetsNow() } } } }));
 }

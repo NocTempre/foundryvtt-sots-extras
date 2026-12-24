@@ -177,6 +177,29 @@ test("a hero typed by hand, saved on an official sheet and read onto a new hero,
   }
 });
 
+/** A picture of a sheet with two marks made by hand: Command's first circle filled lightly, Liar's Tell's in part. */
+const marked = (/** @type {Page} */ page, /** @type {string} */ src) => page.evaluate(async (from) => {
+  const { layouts } = await (await fetch("modules/sots-extras/sheets/places.json")).json();
+  const { fields } = layouts.find((/** @type {{id: string}} */ l) => l.id === "classic");
+  const image = new Image();
+  image.src = from;
+  await image.decode();
+  const canvas = document.createElement("canvas");
+  [canvas.width, canvas.height] = [image.naturalWidth, image.naturalHeight];
+  const pen = /** @type {CanvasRenderingContext2D} */ (canvas.getContext("2d"));
+  pen.drawImage(image, 0, 0);
+  const scale = image.naturalWidth / 612;
+  for (const [key, shade, turn, to] of [["ability.command", "#aaa", 0, 2 * Math.PI], ["ability.liars-tell", "#333", 0.17, 2.97]]) {
+    const { at: [[x, y]], r } = fields[key].dots;
+    pen.beginPath();
+    pen.arc(x * scale, y * scale, r * scale, Number(turn), Number(to));
+    pen.closePath();
+    pen.fillStyle = String(shade);
+    pen.fill();
+  }
+  return canvas.toDataURL("image/jpeg", 0.9);
+}, src);
+
 test("a flat picture of a sheet gives its circles, and what differs can be changed before it is taken", async ({ gm }) => {
   await makeSheet(BLANK);
   const before = await start(gm, [TYPED, READ]);
@@ -190,11 +213,15 @@ test("a flat picture of a sheet gives its circles, and what differs can be chang
     await expect(save.locator("[data-action=save]")).toBeEnabled({ timeout: 60_000 });
     // the page as the window shows it is a picture: no words and no fields in it
     const src = await save.locator(".sots-official-page img").getAttribute("src");
+    const scan = await marked(gm, String(src));
     const read = await open(gm, READ, "Read an official sheet");
-    await read.locator("input[name=sheet]").setInputFiles({ name: "scan.jpg", mimeType: "image/jpeg", buffer: Buffer.from(String(src).split(",")[1], "base64") });
+    await read.locator("input[name=sheet]").setInputFiles({ name: "scan.jpg", mimeType: "image/jpeg", buffer: Buffer.from(scan.split(",")[1], "base64") });
     await expect(read.locator("[data-key='ranks.charm'] input[type=number]")).toHaveValue("3", { timeout: 60_000 });
     await expect(read.locator("[data-key='ranks.athletics'] input[type=number]")).toHaveValue("8");
-    await expect(read.locator("[data-key^='ranks.']:not(.is-doubt)")).toHaveCount(2);
+    // a light pencil's fill counts; a circle partly filled is one to look at
+    await expect(read.locator("[data-key='ranks.command'] input[type=number]")).toHaveValue("1");
+    await expect(read.locator("[data-key^='ranks.']:not(.is-doubt)")).toHaveCount(3);
+    await expect(read.locator("[data-key='ranks.liars-tell'].is-doubt select option")).toHaveText(["0", "1"]);
     await shot(read, "scan");
     await read.locator("[data-key='ranks.charm'] input[type=number]").fill("4");
     // the click that ends the typing is the one that takes it

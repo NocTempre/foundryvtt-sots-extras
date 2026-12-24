@@ -16,6 +16,7 @@ import { boardHead, pointsRow } from "../sheet/board-parts.mjs";
 import { itemColor, groupOf } from "../sheet/ability-groups.mjs";
 import { ask as board } from "../sheet/rolls.mjs";
 import { inTurn } from "../sheet/writes.mjs";
+import { waysOf } from "./ranks.mjs";
 import { change, revert, tell } from "./undo.mjs";
 import { paletteColor } from "./table-store.mjs";
 import { messageOf, onCard, onPress, postCard } from "../chat.mjs";
@@ -44,8 +45,10 @@ const owed = (/** @type {Charge} */ c) => Math.max(0, c.need - Object.values(c.p
 const leastOf = (/** @type {Charge} */ c) => Math.min(owed(c), Math.max(1, whole(c.least)));
 /** Whether an ability is the one a charge names: by its key, whatever the hero calls it, else by its name. */
 const isNamed = (/** @type {any} */ item, /** @type {string} */ name) => abilityKey(item, MODULE_ID) === /** @type {any} */ (name).slugify({ strict: true }) || item.name.toLowerCase() === name.toLowerCase();
+/** Whether a hero's Investigative ability may be spent as the one a charge names, by an item. */
+const standsIn = (/** @type {any} */ item, /** @type {string} */ name) => item.type === "investigativeAbility" && waysOf(item).some((w) => w.key === /** @type {any} */ (name).slugify({ strict: true }));
 /** What a hero may pay a charge from, with points in it. */
-const paysWith = (/** @type {any} */ hero, /** @type {Charge} */ c) => (c.only ? hero.items.filter((/** @type {any} */ i) => /Ability$/.test(i.type) && !i.system.linkToResource && isNamed(i, c.ability)) : generalsByName(hero)).filter((/** @type {any} */ i) => whole(i.system.pool) > 0);
+const paysWith = (/** @type {any} */ hero, /** @type {Charge} */ c) => (c.only ? hero.items.filter((/** @type {any} */ i) => /Ability$/.test(i.type) && !i.system.linkToResource && (standsIn(i, c.ability) || (isNamed(i, c.ability) && !(i.type === "investigativeAbility" && waysOf(i)[0].by)))).sort((/** @type {any} */ a, /** @type {any} */ b) => Number(isNamed(b, c.ability)) - Number(isNamed(a, c.ability))) : generalsByName(hero)).filter((/** @type {any} */ i) => whole(i.system.pool) > 0);
 const say = (/** @type {any} */ actor, /** @type {string} */ content, flags = {}) =>
   postCard(actor ?? undefined, content, { kind: "corruption", flags });
 

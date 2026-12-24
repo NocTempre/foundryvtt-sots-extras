@@ -9,7 +9,7 @@
  * set.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { abilityKey } from "../sheet/abilities.mjs";
+import { payerOf } from "./ranks.mjs";
 import { gmHere, onRelay, relay } from "../relay.mjs";
 import { bandBetween } from "./fight-math.mjs";
 import { askedFor, bandNames, combatantOf, fight } from "./field.mjs";
@@ -82,7 +82,7 @@ function foreseers() {
   return fight().combatants.filter((/** @type {any} */ c) => c.actor?.type === "pc" && c.actor.isOwner && !c.isDefeated).map((/** @type {any} */ c) => {
     const test = abilityOf(c.actor, "preparedness");
     const has = hasFlashback(c.actor);
-    const prophecy = abilityOf(c.actor, "prophecy");
+    const prophecy = payerOf(c.actor, "prophecy");
     return { c, test, pays: has ? null : prophecy, may: Boolean(test) && (has || int(prophecy?.system.pool) > 0) };
   }).filter((/** @type {any} */ x) => x.may);
 }
@@ -101,7 +101,7 @@ async function foresee() {
   if (!got || !by || got.n === "") return;
   if (by.pays) {
     const had = int(by.pays.system.pool);
-    await spendInvestigative(by.pays, { board: false });
+    await spendInvestigative(by.pays, { board: false, as: "prophecy" });
     if (int(by.pays.system.pool) >= had) return;
     await putOn(by.c.actor, { id: FLASHBACK, name: t("Flashback"), icon: "icons/svg/clockwork.svg", stat: "note", how: "add", n: null, lasts: "scene" }, { ability: "prophecy" });
   }
@@ -112,7 +112,7 @@ async function foresee() {
 export const warded = (/** @type {number} */ n) => Math.floor(n / Math.max(1, int(rulesValues().wardDivisor)));
 
 /** A hero's ability that weaves wards, while it has points and the rules have wards. */
-export const loreOf = (/** @type {any} */ actor) => (weaves().length ? (actor?.items?.find((/** @type {any} */ i) => i.type === "investigativeAbility" && abilityKey(i, MODULE_ID) === LORE && int(i.system.pool) > 0) ?? null) : null);
+export const loreOf = (/** @type {any} */ actor) => (weaves().length ? payerOf(actor, LORE) : null);
 
 /**
  * Asks how many points a hero weaves a ward with, and over whom.

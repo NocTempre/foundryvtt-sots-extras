@@ -1671,7 +1671,19 @@
      "x":183,
      "y":123.9,
      "labels":[{"x":204,"y":145.9},{"x":255,"y":210.9}],
-     "fields":{"cost":{"op":"text","box":{"x0":202,"y0":142.9,"x1":264,"y1":174.9},"word":[1,-1]},"kind":{"op":"text","box":{"x0":253,"y0":207.9,"x1":257,"y1":213.9}}}
+     "fields":{"cost":{"op":"text","box":{"x0":202,"y0":142.9,"x1":264,"y1":174.9},"word":[1,-1]},"kind":{"op":"text","box":{"x0":253,"y0":207.9,"x1":257,"y1":213.9}}},
+     "ranks":[
+      {
+       "kind":"spends",
+       "from":{"op":"pick","key":"nobility","box":{"x0":70,"y0":550.4,"x1":74,"y1":556.4},"word":4},
+       "to":{"op":"pick","key":"taunt","box":{"x0":70,"y0":316.4,"x1":74,"y1":322.4},"word":7}
+      },
+      {
+       "kind":"spends",
+       "from":{"op":"pick","key":"nobility","box":{"x0":70,"y0":550.4,"x1":74,"y1":556.4},"word":4},
+       "to":{"op":"pick","key":"intimidation","box":{"x0":70,"y0":316.4,"x1":74,"y1":322.4},"word":9}
+      }
+     ]
     },
     {
      "key":"item5",
@@ -1883,7 +1895,15 @@
       "cost":{"op":"text","box":{"x0":304,"y0":545.9,"x1":331.4,"y1":551.9},"word":[1,4]},
       "kind":{"op":"text","box":{"x0":304,"y0":558.9,"x1":308,"y1":564.9}},
       "location":{"op":"text","box":{"x0":304,"y0":571.9,"x1":351,"y1":577.9},"word":1}
-     }
+     },
+     "ranks":[
+      {
+       "kind":"counts",
+       "from":{"op":"pick","key":"nobility","box":{"x0":304,"y0":628.4,"x1":308,"y1":634.4},"word":2},
+       "to":{"op":"pick","key":"servility","box":{"x0":304,"y0":641.4,"x1":308,"y1":647.4},"word":3}
+      },
+      {"kind":"repute","n":{"op":"number","box":{"x0":304,"y0":706.4,"x1":308,"y1":712.4},"word":9},"low":true}
+     ]
     },
     {
      "key":"item23",
@@ -1895,7 +1915,8 @@
       "cost":{"op":"text","box":{"x0":70,"y0":142.9,"x1":97.4,"y1":148.9},"word":[1,4]},
       "kind":{"op":"text","box":{"x0":70,"y0":155.9,"x1":74,"y1":161.9}},
       "location":{"op":"text","box":{"x0":70,"y0":168.9,"x1":117,"y1":174.9},"word":1}
-     }
+     },
+     "ranks":[{"kind":"rank","to":{"op":"pick","key":"liars-tell","box":{"x0":70,"y0":264.4,"x1":87.5,"y1":283.4},"word":[9,10]},"n":{"op":"number","box":{"x0":70,"y0":264.4,"x1":87.5,"y1":270.4},"word":6}}]
     },
     {
      "key":"item24",
@@ -1936,8 +1957,12 @@
      "fields":{
       "cost":{"op":"text","box":{"x0":52,"y0":290.4,"x1":79.4,"y1":296.4},"word":[1,4]},
       "kind":{"op":"text","box":{"x0":52,"y0":303.4,"x1":56,"y1":309.4}},
-      "location":{"op":"text","box":{"x0":52,"y0":316.4,"x1":99,"y1":322.4},"word":[1,4]}
-     }
+      "location":{"op":"text","box":{"x0":52,"y0":316.4,"x1":99,"y1":322.4},"word":[1,4]},
+      "wealth":{"op":"number","box":{"x0":52,"y0":645.9,"x1":69.5,"y1":651.9},"word":7}
+     },
+     "ranks":[
+      {"kind":"points","to":{"op":"pick","key":"ridiculous-luck","box":{"x0":52,"y0":541.9,"x1":56,"y1":547.9},"word":[2,3]},"n":{"op":"number","box":{"x0":52,"y0":528.9,"x1":56,"y1":534.9},"word":9}}
+     ]
     },
     {
      "key":"item28",
@@ -1953,7 +1978,8 @@
      "weapon":{
       "modifier":{"op":"number","box":{"x0":304,"y0":225.4,"x1":493.4,"y1":231.4},"word":1},
       "tags":{"Uses":{"op":"number","box":{"x0":304,"y0":342.4,"x1":514,"y1":348.4},"word":8},"Renews":{"op":"flag","box":{"x0":304,"y0":342.4,"x1":514,"y1":361.4},"word":[9,10]}}
-     }
+     },
+     "ranks":[{"kind":"points","to":{"op":"pick","key":"prophecy","box":{"x0":304,"y0":329.4,"x1":308,"y1":335.4},"word":4},"n":{"op":"number","box":{"x0":304,"y0":329.4,"x1":308,"y1":335.4},"word":5}}]
     },
     {
      "key":"item29",
@@ -2133,10 +2159,14 @@
       "kind":{"op":"text","box":{"x0":322,"y0":646.4,"x1":326,"y1":652.4}},
       "location":{"op":"text","box":{"x0":322,"y0":659.4,"x1":369,"y1":665.4},"word":[1,2]}
      },
-     "weapon":{
-      "modifier":{"op":"number","box":{"x0":322,"y0":728.9,"x1":326,"y1":734.9},"word":2},
-      "tags":{"Social as Spirit Sight":{"op":"flag","page":164,"box":{"x0":52,"y0":143.9,"x1":56,"y1":149.9},"word":[8,9]}}
-     }
+     "weapon":{"modifier":{"op":"number","box":{"x0":322,"y0":728.9,"x1":326,"y1":734.9},"word":2}},
+     "ranks":[
+      {
+       "kind":"spends",
+       "from":{"op":"pick","page":164,"key":"group:Social","box":{"x0":52,"y0":117.9,"x1":56,"y1":123.9},"word":5},
+       "to":{"op":"pick","page":164,"key":"spirit-sight","box":{"x0":52,"y0":143.9,"x1":56,"y1":149.9},"word":[8,9]}
+      }
+     ]
     },
     {
      "key":"item45",

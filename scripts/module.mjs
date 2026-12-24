@@ -75,6 +75,7 @@ import { registerSceneNames } from "./adventure/scene-names.mjs";
 import { registerHandouts } from "./adventure/handouts.mjs";
 import { registerAbilityItems } from "./sheet/ability-item.mjs";
 import { registerAbilityGroups } from "./sheet/ability-groups.mjs";
+import { registerItemRanks } from "./sheet/item-ranks.mjs";
 import { registerOrigins } from "./sheet/origin.mjs";
 
 /** The module's id, its flags scope and its settings namespace. */
@@ -141,6 +142,7 @@ registerHealing();
 registerUndo();
 registerMuster();
 registerInitiative();
+registerItemRanks();
 registerClues();
 registerScenes();
 registerBeats();

@@ -619,11 +619,13 @@
 .sots-extras.sots-board .sots-roll-switch {
   display: flex;
   flex: 2;
+  flex-wrap: wrap;
 }
 
 .sots-extras.sots-board .sots-roll-switch button {
   flex: 0 1 auto;
   width: auto;
+  height: auto;
   min-width: 6rem;
   margin: 0;
 }

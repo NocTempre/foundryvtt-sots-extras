@@ -43,7 +43,7 @@ before a mockup or a change to a screen, and build from the shared parts below.
 - Fill one button, the one the window is for, and outline the rest. Give each action one button and each fact one place.
 - Fill what is picked or open with ink, its words in cream: a tab, a switch, a level. Over the dark scene, fill it with the light text colour, its words dark. Never mark it with a thicker frame. A dashed frame is what the players do not know. A dark pip on the fill gets a cream edge.
 - Write text in `var(--sots-extras-serif)` and titles in `var(--sots-extras-display)`, never a font by name. Check a layout in both [fonts](fonts.md): Foundry's letters run wider.
-- Take space, corners, lines, banners and sizes of lettering from `styles/values.css`, by the name nearest in size; size anything else in `rem`. A window fits a 1366 by 768 screen with nothing cut off, cramped or left empty.
+- Take space, corners, lines, banners and sizes of lettering from `styles/values.css`, by the name nearest in size; size anything else in `rem`. A window fits a 1366 by 768 screen with nothing cut off, cramped or left empty. A window that mirrors a web tool’s page may follow that page’s layout instead; its colours and icons are still ours.
 - Let every list be added to, removed from and reordered. Use Foundry's own tools before making one.
 
 ## See the parts

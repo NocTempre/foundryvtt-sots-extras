@@ -110,6 +110,8 @@
       "Title": "Beat {n}",
       "Note": "Note for the GM",
       "Place": "A place, gone to in any order",
+      "Either": "In place of the beat before it: only one of them happens",
+      "OneOf": "One of these",
       "Montage": "A montage, told round the table",
       "Add": "Add a beat",
       "Remove": "Remove this beat"

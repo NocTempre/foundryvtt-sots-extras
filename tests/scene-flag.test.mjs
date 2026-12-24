@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dropBeat, isMarked, isTitle, kindOf, kindsOf, links, mergeBeats, mergeQuestions, montageTurns, moveClue, questionsOf, stepBeat, tidy, withClue, withoutClue } from "../scripts/adventure/scene-flag.mjs";
+import { dropBeat, endingsAt, isMarked, isTitle, kindOf, kindsOf, links, mergeBeats, mergeQuestions, montageTurns, moveClue, questionsOf, stepBeat, tidy, withClue, withEndings, withoutClue } from "../scripts/adventure/scene-flag.mjs";
 
 test("links: a list of whole numbers, each once, from a form's strings or an old flag's text", () => {
   assert.deepEqual(links([2, "3", "3", "x", 0, -1, 1.5]), [2, 3]);
@@ -100,4 +100,18 @@ test("the title scene is scene 0 with its questions, and an import keeps what th
     { text: "Gone from the book?", answer: "x" },
     { text: "Ours", answer: "" },
   ]);
+});
+
+void test("endings: one of each choice happens, the first until another is picked, and the strip passes the rest", () => {
+  const beats = /** @type {{id: string, either?: boolean, out?: boolean}[]} */ ([{ id: "a" }, { id: "b" }, { id: "c", either: true }, { id: "d" }]);
+  assert.deepEqual([0, 1, 2, 3].map((at) => endingsAt(beats, at)), [{ from: 0, to: 0 }, { from: 1, to: 2 }, { from: 1, to: 2 }, { from: 3, to: 3 }]);
+  const outs = (/** @type {{id: string, out?: boolean}[]} */ all) => all.filter((b) => b.out).map((b) => b.id);
+  const picked = withEndings(beats, 2);
+  assert.deepEqual([outs(withEndings(beats)), outs(picked), outs(withEndings(picked)), outs(withEndings(picked, 1))], [["c"], ["b"], ["b"], ["c"]]);
+  assert.deepEqual([stepBeat(picked, 0, 1), stepBeat(picked, 2, -1)], [2, 0]);
+});
+
+void test("mergeBeats: what a beat asks and which ending it is stay through the settings", () => {
+  const before = [{ id: "a", title: "A", clues: [], asks: [{ id: "ask1" }], either: true, out: true }];
+  assert.deepEqual(mergeBeats([{ id: "a", title: "B", clues: [] }], /** @type {any} */ (before)), [{ ...before[0], title: "B" }]);
 });

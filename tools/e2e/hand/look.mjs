@@ -9,7 +9,7 @@
  */
 
 /** The importer's own marks: how a second import finds and keeps what it wrote. Nothing at the table reads them. */
-const MARKS = ["import", "imported", "said", "whole", "page", "article", "handout", "ability", "special", "npc", "abilities"];
+const MARKS = ["import", "imported", "said", "whole", "page", "article", "handout", "ability", "special", "npc", "abilities", "standIn"];
 
 /**
  * A document as plain data: without ids, dates, order, folder, owner and name.

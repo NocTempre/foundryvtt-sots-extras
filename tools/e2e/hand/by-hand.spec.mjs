@@ -391,6 +391,8 @@ test("foes and people", async ({ gm }) => {
       for (const track of ["health", "morale"]) {
         if (shape.none?.[track]) { await type(field(`flags.sots-extras.foe.none.${track}`), true); await expect.poll(async () => (await held()).own.foe.none?.[track]).toBe(true); continue; }
         const has = shape.tracks[track];
+        // a person, or a foe another book prints, has none typed
+        if (!has) continue;
         await type(field(`system.resources.${track}.max`), has.max);
         await type(field(`system.resources.${track}.value`), has.value);
         if (has.min) await type(field(`system.resources.${track}.min`), has.min);
@@ -454,6 +456,8 @@ test("foes and people", async ({ gm }) => {
     };
     if (foe.refresh) await type(field("flags.sots-extras.foe.refresh"), foe.refresh);
     if (want.system.notes) await type(field("system.notes"), want.system.notes);
+    // what ends it besides its Health and Morale
+    for (const [key, value] of Object.entries(foe.ends ?? {})) if (value) await type(field(`flags.sots-extras.foe.ends.${key}`), value);
     // each other form is made while the foe is blank, and typed once the foe is turned to it
     const forms = foe.forms ?? [];
     const names = win.locator("[data-form-name]");

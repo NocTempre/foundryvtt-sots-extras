@@ -24,7 +24,8 @@
 }
 
 .sots-extras.sots-grants .sots-grant-top > select {
-  width: 15rem;
+  flex: 0 1 15rem;
+  min-width: 0;
 }
 
 .sots-extras.sots-grants .sots-grant-top > input {
@@ -32,7 +33,9 @@
 }
 
 .sots-extras.sots-grants .sots-grant-top > button {
+  flex: none;
   margin-left: auto;
+  white-space: nowrap;
 }
 
 .sots-extras.sots-grants .sots-grant-top > input:not([hidden]) ~ button {
@@ -53,6 +56,16 @@
   grid-auto-columns: minmax(0, 1fr);
   grid-auto-flow: column;
   gap: var(--sots-extras-space-6);
+}
+
+/* three fields: what it is gets a line of its own */
+.sots-extras.sots-grants .sots-grant-what:has(> :nth-child(3)) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-flow: row;
+}
+
+.sots-extras.sots-grants .sots-grant-what:has(> :nth-child(3)) > :first-child {
+  grid-column: 1 / -1;
 }
 
 .sots-extras.sots-grants .sots-grant-says {

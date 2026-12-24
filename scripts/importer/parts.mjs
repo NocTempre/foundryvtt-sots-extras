@@ -3,6 +3,7 @@
  * book prints, its own rewards, and maps with rooms. Pure, so the unit tests
  * check it without Foundry.
  */
+import { askFrom } from "../rules/group-ask-math.mjs";
 import { escPlain } from "../text.mjs";
 import { opened } from "./foes.mjs";
 
@@ -49,6 +50,26 @@ export const awayFrom = (rows, read, shortOf) => rows.map(({ key, page, of, name
  * @param {Read} read
  */
 export const rewardsFrom = (rows, read) => rows.map(({ kind, n, name, when }) => ({ kind, all: true, n: Number(read(n) ?? 0), ...(name ? { name: said(read, name) } : {}), when: said(read, when) }));
+
+/** @typedef {{kind: import("../rules/group-ask-math.mjs").Ask["kind"], name?: Op, keys: Op[], difficulty?: Op, damage?: Op, track?: "health"|"morale", leaves?: import("../rules/group-ask-math.mjs").Ask["leaves"], ends?: {key: Op, n: Op}, need?: Op, most?: Op, or?: {key: Op, n: Op}}} AskRow keys: picks of the sheet's abilities; ends: the test that ends what a failure leaves; or: the ability that pays at a worse rate, and how many of it count as one */
+
+/** A failure's cost as printed: a Damage Modifier alone is a die's. */
+const costFrom = (/** @type {string} */ words) => (/^[+-]\d+$/u.test(words) ? `d${words}` : words);
+
+/**
+ * What a beat asks of the heroes, as the beat keeps it.
+ * @param {AskRow[]} rows
+ * @param {Read} read
+ * @returns {import("../rules/group-ask-math.mjs").Ask[]}
+ */
+export const beatAsksFrom = (rows, read) => {
+  const n = (/** @type {Op|undefined} */ op) => (op ? Number(read(op) ?? 0) : 0);
+  const word = (/** @type {Op|undefined} */ op) => (op ? said(read, op) : "");
+  return rows.map(({ kind, name, keys, difficulty, damage, track, leaves, ends, need, most, or }, i) => askFrom({
+    id: `ask${i + 1}`, kind, track, leaves, name: word(name), keys: keys.map(word), difficulty: n(difficulty), damage: costFrom(word(damage)),
+    endsKey: word(ends?.key), endsAt: n(ends?.n), need: n(need), most: n(most), orKey: word(or?.key), orCount: n(or?.n),
+  }));
+};
 
 /**
  * A map's rooms and the ways between them, their places in percent of the picture.

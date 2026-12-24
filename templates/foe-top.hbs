@@ -25,6 +25,23 @@
     </div>
     {{#if tagline}}<p class="sots-foe-tagline">{{tagline}}</p>{{/if}}
     {{/if}}
+    {{#if ends}}
+    <div class="sots-foe-ends">
+      <b>{{localize "SOTS-EXTRAS.Ends.Title"}}</b>
+      {{#if edit}}
+      <input type="text" name="flags.sots-extras.foe.ends.name" value="{{ends.name}}" placeholder="{{localize 'SOTS-EXTRAS.Ends.What'}}" aria-label="{{localize 'SOTS-EXTRAS.Ends.What'}}">
+      <label>{{localize "SOTS-EXTRAS.Ends.OneHit"}} <input type="number" name="flags.sots-extras.foe.ends.hit" value="{{ends.hit}}" min="0" step="1"> {{localize "SOTS-EXTRAS.Ends.OrMore"}}</label>
+      <label>{{localize "SOTS-EXTRAS.Ends.OrManeuver"}} <input type="checkbox" name="flags.sots-extras.foe.ends.maneuver" {{checked ends.maneuver}}></label>
+      {{else}}
+      <span>{{ends.name}}</span>
+      {{#if ends.gm}}
+      <button type="button" class="sots-foe-button" data-action="ends" data-ends="found" aria-pressed="{{ends.found}}">{{localize "SOTS-EXTRAS.Ends.Found"}}</button>
+      <button type="button" class="sots-foe-button" data-action="ends" data-ends="broken" aria-pressed="{{ends.broken}}">{{localize "SOTS-EXTRAS.Ends.Broken"}}</button>
+      {{else if ends.broken}}<em>{{localize "SOTS-EXTRAS.Ends.Broken"}}</em>{{/if}}
+      {{#if ends.says}}<small>{{ends.says}}</small>{{/if}}
+      {{/if}}
+    </div>
+    {{/if}}
     {{#if same}}{{> sotsSame}}{{/if}}
     {{#each tracks}}
     <div class="sots-track sots-foe-row {{#if none}}is-none{{/if}}" data-what="{{key}}" data-shades="{{key}}" {{#if color}}style="--sots-extras-dot: {{color}}"{{/if}}>

@@ -12,15 +12,12 @@ import { nowOf } from "./effects.mjs";
 import { nameOf, rankOf } from "./ranks.mjs";
 import { rulesValues } from "./rules.mjs";
 import { fight } from "./field.mjs";
-import { isFoe } from "./sides.mjs";
+import { foeId, isFoe } from "./sides.mjs";
 import { int } from "../numbers.mjs";
 
 /** @typedef {"health"|"morale"} Track */
 
 const KEY = "spot-frailty";
-
-/** What a foe is told apart by in an effect: its token's id where it is one of several alike. */
-export const foeId = (/** @type {any} */ actor) => String(actor?.token?.id ?? actor?.id ?? "");
 
 /**
  * What a hero's ranks ignore on each track.

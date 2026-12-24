@@ -40,9 +40,10 @@ import { art, cardWords, castCards, initial, leave, offered, place, turnEye, wir
 import { placeCarousel } from "./carousel.mjs";
 import { adventures as adventureJournals, idOf, scenesOf as storedScenes } from "../adventure/scenes.mjs";
 import { edgesOf, mapSvg } from "../importer/adventure.mjs";
+import { asksHtml, wireAsks } from "../adventure/beat-asks.mjs";
 import { beatsOf } from "../adventure/beats.mjs";
 import { addRound, askTurn, dropRound, editTurn, montageView } from "../adventure/montage.mjs";
-import { dropBeat, questionsOf, stepBeat } from "../adventure/scene-flag.mjs";
+import { dropBeat, endingsAt, questionsOf, stepBeat, withEndings } from "../adventure/scene-flag.mjs";
 import { pictureView } from "../adventure/picture.mjs";
 import { roomsSeen, roomsTold, roomsView, wireRooms } from "../adventure/rooms.mjs";
 import { handoutOf, shownWith } from "../adventure/handouts.mjs";
@@ -198,6 +199,16 @@ async function saveProgress(id, progress) {
  * @param {string[]} [been] the places visited, by id
  */
 const stateOf = (beat, i, at, been = []) => (i === at ? "current" : (beat.place ? been.includes(String(beat.id)) : i < at) ? "done" : "ahead");
+
+/**
+ * Where a beat stands among the endings it is one of: whether it opens or closes their group on the bar, and whether it happens.
+ * @param {any[]} sections
+ * @param {number} i
+ */
+function endingOf(sections, i) {
+  const { from, to } = endingsAt(sections, i);
+  return from === to ? {} : { ending: true, opens: i === from, closes: i === to, out: Boolean(sections[i].out) };
+}
 
 /**
  * Where the table stands in a scene: the clues each beat shows, the beat it is
@@ -427,6 +438,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
       beatRemove: DashboardApp.#onBeatRemove,
       beatPlace: DashboardApp.#onBeatPlace,
       beatMontage: DashboardApp.#onBeatMontage,
+      beatEither: DashboardApp.#onBeatEither,
       beatNoteEdit: DashboardApp.#onBeatNoteEdit,
       unseat: DashboardApp.#onUnseat,
       castOpen: DashboardApp.#onCastOpen,
@@ -781,6 +793,8 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
         ? scene.sections.map((/** @type {any} */ x, /** @type {number} */ i) => ({
             i,
             place: Boolean(x.place),
+            // one of two or more endings: the one that happens, the others fading beside it
+            ...endingOf(scene.sections, i),
             label: shown[i].length ? t("Section", { name: beatName(x), found: shown[i].filter((/** @type {any} */ c) => progress.found[c.id]).length, total: shown[i].length }) : beatName(x),
             state: stateOf(x, i, pick, progress.places?.[scene.n]),
           }))
@@ -794,7 +808,10 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
         // the note as read, each person it names a link to their sheet; the box to change it only while editing
         html: await foundry.applications.ux.TextEditor.implementation.enrichHTML(linkNames(String(active.note ?? ""), this.#people([...scene.cast, ...scene.foes], journal))),
         editing: this.#editingNote,
-        step: t("BeatOf", { n: pick + 1, count: scene.sections.length }),
+        step: t("BeatOf", { n: scene.sections.slice(0, pick + 1).filter((/** @type {any} */ x) => !x.out).length, count: scene.sections.filter((/** @type {any} */ x) => !x.out).length }),
+        asks: asksHtml(active.asks, beatName(active), this.#editingNote),
+        first: pick === 0,
+        either: Boolean(active.either),
         place: Boolean(active.place),
         montage: Boolean(active.montage),
         back: stepBeat(scene.sections, pick, -1) !== pick,
@@ -1015,6 +1032,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     const edited = part.matches("[data-scene-id]") ? part : part.querySelector("[data-scene-id]");
     if (edited) wire(part, game.scenes?.get(String(edited.getAttribute("data-scene-id"))), true);
     if (id === "view") wireRooms(part, () => this.render());
+    wireAsks(part, () => this.#asksNow(), (change) => this.#editBeats((list, at) => list.map((b, i) => (i === at ? { ...b, asks: change(b.asks ?? []) } : b))));
     const notes = /** @type {HTMLTextAreaElement|null} */ (part.querySelector("textarea[name=notes]"));
     notes?.addEventListener("change", () => void this.#saveNotes(notes.value));
     const scar = /** @type {HTMLInputElement|null} */ (part.querySelector("input[name=scar]"));
@@ -1223,12 +1241,30 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
   }
 
   /**
-   * Moves the scene to the beat picked.
+   * Makes the beat on show one that happens in place of the one before it, or a beat of its own again.
+   * @this {DashboardApp}
+   */
+  static async #onBeatEither() {
+    await this.#editBeats((list, at) => withEndings(list.map((b, i) => (i === at ? { ...b, either: !b.either, out: false } : b)), at));
+  }
+
+  /** What the beat on show asks of the heroes, and what it is called. */
+  #asksNow() {
+    const scene = this.#viewed(scenesOf(this.#adventure()), tableOn(this.#adventure(), progressOf(idOf(this.#adventure()))));
+    const at = Number(this.element.querySelector("[data-pane=clues][data-beat]")?.getAttribute("data-beat") ?? 0);
+    const beat = scene?.sections[at];
+    return { asks: beat?.asks ?? [], title: String(beat?.title || (scene?.title ?? "")) };
+  }
+
+  /**
+   * Moves the scene to the beat picked; an ending that was out is the one that happens from then on.
    * @this {DashboardApp}
    * @param {Event} _event
    * @param {HTMLElement} target
    */
   static async #onBeatTo(_event, target) {
+    const to = Number(target.dataset.section);
+    if (target.classList.contains("is-out")) await this.#editBeats((list) => withEndings(list, to), () => to);
     await this.#setBeat(() => Number(target.dataset.section));
   }
 

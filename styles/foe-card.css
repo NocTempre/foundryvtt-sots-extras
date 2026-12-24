@@ -79,6 +79,32 @@
   color: var(--sots-extras-cream);
 }
 
+.sots-extras .sots-foe-card .sots-foe-ends {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sots-extras-space-4) var(--sots-extras-space-8);
+  align-items: center;
+}
+
+.sots-extras .sots-foe-card .sots-foe-ends small {
+  flex: 0 0 100%;
+  color: var(--sots-extras-muted);
+}
+
+.sots-extras .sots-foe-card .sots-foe-ends label {
+  display: flex;
+  gap: var(--sots-extras-space-6);
+  align-items: center;
+}
+
+.sots-extras .sots-foe-card .sots-foe-ends input[type="text"] {
+  flex: 1 1 calc(100% - 8rem);
+  width: auto;
+  height: auto;
+  padding: 0 var(--sots-extras-space-4);
+  border-bottom: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
+}
+
 .sots-extras .sots-foe-card .sots-foe-form {
   display: flex;
   align-items: center;
@@ -181,6 +207,7 @@
 }
 
 .sots-extras .sots-foe-card .sots-foe-of input,
+.sots-extras .sots-foe-card .sots-foe-ends input[type="number"],
 .sots-extras .sots-foe-card .sots-foe-row .sots-xy input,
 .sots-extras .sots-foe-card .sots-in-effect input[type="number"],
 .sots-extras .sots-foe-card .sots-foe-line input[type="number"] {

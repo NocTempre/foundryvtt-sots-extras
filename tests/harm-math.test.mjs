@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { harmFormula, harmOf, namesIn } from "../scripts/rules/harm-math.mjs";
 
 test("a round's cost is a number or dice, in the book's words or Foundry's", () => {
-  assert.deepEqual(["3", "1 die", "2 dice", "die", "1d6", "2d6 + 1", "2 dice -1", "", "a lot"].map(harmFormula), ["3", "1d6", "2d6", "1d6", "1d6", "2d6 + 1", "2d6 -1", "", ""]);
+  assert.deepEqual(["3", "1 die", "2 dice", "die", "1d6", "2d6 + 1", "2 dice -1", "", "a lot", "d+3"].map(harmFormula), ["3", "1d6", "2d6", "1d6", "1d6", "2d6 + 1", "2d6 -1", "", "", "1d6 +3"]);
 });
 
 test("a printed list gives its names", () => {

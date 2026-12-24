@@ -36,6 +36,7 @@ import { read, update } from "./lists.mjs";
 import { MODULE_ID } from "./pack.mjs";
 import { rollDamage, rollFoeAttack } from "./rolls.mjs";
 import { inTurn } from "./writes.mjs";
+import { endsView, markEnds } from "../rules/foe-ends.mjs";
 import { formsView, turnTo } from "../rules/foe-forms.mjs";
 import { int } from "../numbers.mjs";
 import { signed } from "./how-math.mjs";
@@ -170,6 +171,7 @@ export function foeCard(actor, { editable, edit = false, notesOpen = false }) {
     isGM: Boolean(game.user?.isGM),
     // that it has another form at all is for the GM
     forms: game.user?.isGM && editable ? formsView(actor) : [],
+    ends: endsView(actor, edit),
     name: actor.name, img: actor.img, tagline: all ? (foe.tagline ?? "") : "",
     tracks: TRACKS.filter(({ key }) => seesFoe(actor, /** @type {any} */ (key)) && (edit || !lacksTrack(actor, key))).map(({ name, key }) => {
       const [value, max, min] = [int(res[key]?.value), int(res[key]?.max), Number(res[key]?.min ?? CIRCLES.foeMin)];
@@ -277,6 +279,7 @@ const PLAY = {
   askFoes: () => askFoes(fight()),
   seen: () => seenNext(),
   form: (actor, target) => turnTo(actor, String(target.dataset.form)),
+  ends: (actor, target) => markEnds(actor, String(target.dataset.ends)),
   weave: (actor) => weaveWard(combatantOf(actor)),
 };
 

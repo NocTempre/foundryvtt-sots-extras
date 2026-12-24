@@ -13,7 +13,7 @@ import { whole } from "../numbers.mjs";
  */
 export function harmFormula(said) {
   const text = String(said ?? "").trim();
-  const dice = text.match(/^(\d*)\s*di(?:e|ce)\s*([+-]\s*\d+)?$/i);
+  const dice = text.match(/^(\d*)\s*d(?:ie|ice)?\s*([+-]\s*\d+)?$/i);
   if (dice) return `${Number(dice[1]) || 1}d6${dice[2] ? ` ${dice[2]}` : ""}`;
   return /^\d+$|^\d*d\d+(?:\s*[+-]\s*\d+)?$/i.test(text) ? text : "";
 }

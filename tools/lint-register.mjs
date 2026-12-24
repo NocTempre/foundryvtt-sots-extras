@@ -13,6 +13,7 @@ import { WEB_SCHEMA } from "../scripts/importer/article.mjs";
 import { SCHEMA } from "../scripts/importer/register.mjs";
 import { DOES } from "../scripts/rules/does-math.mjs";
 import { RULES } from "../scripts/rules/schema.mjs";
+import { ASK_KINDS, ASK_LEAVES } from "../scripts/rules/group-ask-math.mjs";
 import { groupKey, NEEDS } from "../scripts/rules/ranks-math.mjs";
 import { columnsOf } from "../scripts/rules/table-schema.mjs";
 import { ABILITIES } from "../scripts/sheet/abilities.mjs";
@@ -185,7 +186,7 @@ const FOE_NUMBERS = [...STATS, "alertness", "stealth", "refresh"];
  * @param {boolean} [form] whether it is another form of a foe, not one of its own
  */
 const foeOk = (where, row, isSpecial, form = false) => {
-  only(where, row, [...(form ? [] : ["key"]), ...(online ? ["block"] : ["page", "boxes"]), "fields"], [...(form ? [] : ["id", ...(online ? [] : ["as", "forms"])]), "one", "many", "none", "alt", "attacks", "specials", "pools", "notes"]);
+  only(where, row, [...(form ? [] : ["key"]), ...(online ? ["block"] : ["page", "boxes"]), "fields"], [...(form ? [] : ["id", ...(online ? [] : ["as", "forms"])]), "one", "many", "none", "alt", "attacks", "specials", "pools", "notes", "ends"]);
   for (const box of row.boxes ?? []) only(`${where} box`, box, BOX, ["page"]);
   only(`${where} fields`, row.fields, ["name"], ["called", "tagline", "healthPerHero", "moralePerHero", ...FOE_NUMBERS]);
   for (const [field, op] of Object.entries(row.fields ?? {})) opOk(`${where}.${field}`, op, FOE_NUMBERS.includes(field) ? ["number"] : field.endsWith("PerHero") ? ["flag"] : TEXT);
@@ -216,12 +217,35 @@ const foeOk = (where, row, isSpecial, form = false) => {
   }
   for (const op of (row.notes ?? []).flat()) opOk(`${where} note`, op, TEXT);
   if (row.as) opOk(`${where} as`, row.as, TEXT);
+  if (row.ends) {
+    only(`${where} ends`, row.ends, ["name"], ["hit", "maneuver"]);
+    opOk(`${where} ends`, row.ends.name, TEXT);
+    if (row.ends.hit) opOk(`${where} ends`, row.ends.hit, ["number"]);
+    if (row.ends.maneuver) opOk(`${where} ends`, row.ends.maneuver, ["flag"]);
+  }
   for (const [i, own] of (row.forms ?? []).entries()) foeOk(`${where} form ${i + 1}`, own, isSpecial, true);
+};
+/**
+ * One thing a beat asks of the heroes: its kind and abilities the module's own, its numbers read off the page.
+ * @param {string} where
+ * @param {any} ask
+ */
+const askOk = (where, ask) => {
+  only(where, ask, ["kind", "keys"], ["name", "difficulty", "damage", "track", "leaves", "ends", "need", "most", "or"]);
+  if (!ASK_KINDS.includes(ask.kind)) problems.push(`${where}: no ask of kind ${ask.kind}`);
+  if (ask.leaves && !ASK_LEAVES.includes(ask.leaves)) problems.push(`${where}: a failure leaves no ${ask.leaves}`);
+  if (ask.track && !TRACKS.some((x) => x.key === ask.track)) problems.push(`${where}: no track ${ask.track}`);
+  for (const pick of [...(ask.keys ?? []), ...[ask.ends, ask.or].filter(Boolean).map((x) => x.key)]) {
+    opOk(where, pick, ["pick"]);
+    if (!ABILITIES.some((a) => a.key === pick?.key)) problems.push(`${where}: no ability ${pick?.key}`);
+  }
+  for (const op of [ask.name, ask.damage].filter(Boolean)) opOk(where, op, TEXT);
+  for (const op of [ask.difficulty, ask.need, ask.most, ask.ends?.n, ask.or?.n].filter(Boolean)) opOk(where, op, ["number"]);
 };
 /** What each sort of an adventure's rows holds besides its spot: what it must, then what it may. */
 const TELLINGS = /** @type {Record<string, [string[], string[]]>} */ ({
   scene: [["n"], ["kind", "starts", "montage", "ins", "outs", "foes", "many", "tables"]],
-  beat: [[], ["montage", "place", "name", "note", "tables", "grid"]],
+  beat: [[], ["montage", "place", "name", "note", "tables", "grid", "either", "asks"]],
   clue: [["text"], ["id", "finders", "general", "together", "core", "note", "gm", "after", "to", "meant", "costs"]],
   foe: [["foe"], []],
   reveal: [[], []],
@@ -249,6 +273,7 @@ const tellingOk = (where, row, rows, isFoe, isHero, isTable) => {
   for (const k of row.meant ?? []) if (!isHero(k)) problems.push(`${where}: ${k} is no hero`);
   for (const k of row.tables ?? []) if (!isTable(k)) problems.push(`${where}: ${k} is no table to roll on`);
   for (const op of (row.grid ?? []).flat()) opOk(`${where} grid`, op, TEXT);
+  for (const [i, ask] of (row.asks ?? []).entries()) askOk(`${where} ask ${i + 1}`, ask);
   for (const [k, many] of Object.entries(row.many ?? {})) {
     if (!row.foes?.includes(k)) problems.push(`${where}: so many of ${k}, which it does not bring`);
     only(`${where} many`, many, ["n"], ["perHero"]);

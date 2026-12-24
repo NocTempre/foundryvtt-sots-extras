@@ -43,6 +43,7 @@ const STATS = /** @type {Record<string, string[]>} */ ({
   ignoresArmor: ["frailty.health"],
   ignoresGrit: ["frailty.morale"],
   ignoresSoak: ["frailty.health", "frailty.morale"],
+  opensFoe: ["open"],
   move: ["move"],
   bond: ["bond"],
 });
@@ -58,7 +59,7 @@ export const grows = (/** @type {string} */ stat) => ["harderFor", "nextResist",
 export const reaches = (/** @type {string} */ stat) => (stat === "harderFor" ? "foes" : ["nextStealth", "crossesAll"].includes(stat) ? "party" : "");
 
 /** Whether an effect of this kind holds against one foe, whose id it names. */
-export const onFoe = (/** @type {string} */ stat) => stat.startsWith("ignores");
+export const onFoe = (/** @type {string} */ stat) => stat.startsWith("ignores") || stat === "opensFoe";
 
 /** Whether an effect of this kind is about one person, whose id it names. */
 export const onPerson = (/** @type {string} */ stat) => stat === "knows";

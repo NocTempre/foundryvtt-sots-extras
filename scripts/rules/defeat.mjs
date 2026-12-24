@@ -17,6 +17,7 @@ import { combatantOf, fight } from "./field.mjs";
 import { isOut } from "./fight-math.mjs";
 import { takeBackRefresh } from "./refresh.mjs";
 import { myHero } from "./corruption.mjs";
+import { endsOf } from "./foe-ends.mjs";
 import { answersFor, followTest, onFollowed } from "./follow.mjs";
 import { rulesValues } from "./rules.mjs";
 import { amountBefore, amountOf, change as changeOn, tell } from "./undo.mjs";
@@ -70,7 +71,9 @@ async function look(actor) {
   // a track with no maximum was never set; a foe whose low end the GM set below 0 goes down to it
   const has = /** @type {Track[]} */ (["health", "morale"]).filter((k) => !lacksTrack(actor, k) && int(actor.system.resources?.[k]?.max) > 0);
   const gone = has.map((k) => int(actor.system.resources[k].value) <= Math.min(0, int(actor.system.resources[k].min)));
-  const out = isOut(gone, nowOf(actor).linger === true) ? has[gone.indexOf(true)] : undefined;
+  // or what binds it is broken, whatever it has left
+  const spent = isOut(gone, nowOf(actor).linger === true) ? has[gone.indexOf(true)] : undefined;
+  const out = endsOf(actor)?.broken ? "health" : spent;
   if (out && !c.defeated) await strike(c, out);
   else if (!out && c.getFlag(MODULE_ID, FELL)) {
     await strike(c, "");
@@ -230,9 +233,9 @@ export const backUp = (/** @type {any} */ actor, /** @type {Track} */ track) => 
 
 export function registerDefeat() {
   onFollowed("stable", ({ actor }, { passed, message }) => (passed ? relay("stable", { actor, test: message.id }) : null));
-  Hooks.on("updateActor", (/** @type {any} */ actor, /** @type {any} */ changes) => void (changes.system?.resources && judge(actor)));
+  Hooks.on("updateActor", (/** @type {any} */ actor, /** @type {any} */ changes) => void ((changes.system?.resources ?? changes.flags?.[MODULE_ID]?.foe?.ends) && judge(actor)));
   // a token's own actor keeps its changes on the token
-  Hooks.on(/** @type {any} */ ("updateActorDelta"), (/** @type {any} */ delta, /** @type {any} */ changes) => void (changes.system?.resources && judge(delta.syntheticActor)));
+  Hooks.on(/** @type {any} */ ("updateActorDelta"), (/** @type {any} */ delta, /** @type {any} */ changes) => void ((changes.system?.resources ?? changes.flags?.[MODULE_ID]?.foe?.ends) && judge(delta.syntheticActor)));
   // whether it lingers may change with its tracks as they are, by an effect or by a special of its own
   for (const on of ["ActiveEffect", "Item"]) for (const hook of ["create", "update", "delete"]) Hooks.on(/** @type {any} */ (`${hook}${on}`), (/** @type {any} */ doc) => void (doc.parent && judge(doc.parent)));
   onCard(liven);

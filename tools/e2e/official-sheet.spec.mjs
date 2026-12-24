@@ -152,6 +152,8 @@ test("a hero typed by hand, saved on an official sheet and read onto a new hero,
     await expect(again.locator(".sots-official-sheet.is-on")).toHaveText("Made-up book");
     await expect(again.locator("[data-action=save]")).toBeEnabled({ timeout: 60_000 });
 
+    // the smallest screen Foundry takes
+    await gm.setViewportSize({ width: 1366, height: 768 });
     const read = await open(gm, READ, "Read an official sheet");
     await shot(read, "choose");
     await read.locator("input[name=sheet]").setInputFiles(SAVED);
@@ -165,6 +167,7 @@ test("a hero typed by hand, saved on an official sheet and read onto a new hero,
     const box = await read.boundingBox();
     expect(box?.width).toBeGreaterThan(1000);
     expect(Math.min(box?.x ?? -1, box?.y ?? -1)).toBeGreaterThanOrEqual(0);
+    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(768);
     await expect(read.locator("[data-action=change]")).toBeInViewport({ ratio: 1 });
     await shot(read, "read");
     await read.locator("[data-action=change]").click();

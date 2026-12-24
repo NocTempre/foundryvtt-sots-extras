@@ -111,8 +111,6 @@ export class OfficialRead extends HandlebarsApplicationMixin(ApplicationV2) {
   #review = { rows: [], same: [], absent: [] };
   #status = "";
   #busy = false;
-  /** @type {Size|null} */
-  #size = null;
 
   /** @param {any} actor */
   constructor(actor) {
@@ -167,15 +165,12 @@ export class OfficialRead extends HandlebarsApplicationMixin(ApplicationV2) {
     };
   }
 
-  /** @override */
-  async _onRender(/** @type {any} */ context, /** @type {any} */ options) {
-    await super._onRender(context, options);
-    const size = this.#read ? SHOWS : ASKS;
-    if (size === this.#size) return;
-    // it grows and shrinks about its middle; Foundry keeps it on the screen
-    const { left, width } = this.position;
-    if (this.#size) this.setPosition({ ...size, left: Math.max(0, left + (Number(width) - size.width) / 2), top: size === SHOWS ? Math.max(0, (window.innerHeight - SHOWS.height) / 2) : this.position.top });
-    this.#size = size;
+  /** Draws the window at the size of what it shows now. It grows and shrinks about its middle, whole on the screen. */
+  #redraw(/** @type {Size} */ size) {
+    const { left, top, width } = this.position;
+    const beside = Math.max(0, left + (Number(width) - size.width) / 2);
+    const above = typeof size.height === "number" ? Math.max(0, Math.min(top, window.innerHeight - size.height)) : top;
+    return this.render({ position: { ...size, left: Math.min(beside, Math.max(0, window.innerWidth - size.width)), top: above } });
   }
 
   /** @override */
@@ -278,16 +273,17 @@ export class OfficialRead extends HandlebarsApplicationMixin(ApplicationV2) {
   async #show(/** @type {number} */ n) {
     const read = await this.#file?.read(n);
     if (!read) return;
+    const asked = !this.#read;
     [this.#n, this.#read] = [n, read];
     this.#review = review(heroOnSheet(this.#actor), read, { layout: read.layout, drawn: read.how === "scan", isLevel: (said) => levelOf(said) > 0 });
-    await this.render();
+    await (asked ? this.#redraw(SHOWS) : this.render());
   }
 
   /** @this {OfficialRead} */
   static async #onAnother() {
     await this.#file?.release();
     [this.#file, this.#read, this.#review] = [null, null, { rows: [], same: [], absent: [] }];
-    await this.render();
+    await this.#redraw(ASKS);
   }
 
   /** @this {OfficialRead} */

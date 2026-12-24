@@ -56,7 +56,11 @@ export const combatantOf = (actor) => fight()?.combatants.find((/** @type {any} 
 export function reachOf(ability, weapon) {
   const own = /** @type {number[]} */ ([...(weapon?.system?.ranges ?? [])]);
   if (own.length) return own;
-  const band = int(rulesValues()[ability === "sway" ? "swayRange" : ability === "sorcery" ? "sorceryRange" : ""]);
+  const rangeKey = () => {
+    if (ability === "sway") return "swayRange";
+    return ability === "sorcery" ? "sorceryRange" : "";
+  };
+  const band = int(rulesValues()[rangeKey()]);
   return band ? [band] : [];
 }
 
@@ -116,7 +120,13 @@ export function coverEntries() {
   return most ? Array.from({ length: most - least + 1 }, (_, i) => least + i).map((n) => ({ id: String(n), name: coverSays(n).replace(/\s*[+−-]\d+$/u, ""), n })) : [];
 }
 
-const coverSays = (/** @type {number} */ n) => t(n < 0 ? "Exposed" : n ? "Covered" : "Partial", { n });
+const coverSays = (/** @type {number} */ n) => {
+  const coverWord = () => {
+    if (n < 0) return "Exposed";
+    return n ? "Covered" : "Partial";
+  };
+  return t(coverWord(), { n });
+};
 
 /**
  * What each range adds to an attack made for some of them.

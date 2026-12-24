@@ -43,7 +43,10 @@ const ROUNDS = 3;
 const LEADS = [10, 15, 20];
 const LOSSES = [3, 5];
 const entries = (/** @type {number[]} */ list) => list.map((n) => ({ id: String(n), name: t("ByN"), n }));
-const pickOf = (/** @type {number} */ n, /** @type {number[]} */ list) => (!n ? "" : list.includes(n) ? String(n) : { id: "custom", name: "", n });
+const pickOf = (/** @type {number} */ n, /** @type {number[]} */ list) => {
+  if (!n) return "";
+  return list.includes(n) ? String(n) : { id: "custom", name: "", n };
+};
 /** @type {Turn} */
 const NOTHING = { spend: 0, point: "", special: "" };
 
@@ -139,10 +142,23 @@ class PursuitApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const p = pointsOf(r);
     const seen = sees(r);
     const malus = r.foe || actor?.type === "npc" ? malusOf(actor) : null;
+    const whichOwn = () => {
+      if (!sum) return 0;
+      if (first) return sum.own;
+      return p.extra ? 0 : Math.min(1, p.pool);
+    };
     // the one who is up spends what is on the stack; each who goes along a point
-    const own = !sum ? 0 : first ? sum.own : p.extra ? 0 : Math.min(1, p.pool);
-    const extra = !sum ? 0 : first ? sum.extra : Math.min(1, p.extra);
+    const own = whichOwn();
+    const whichExtra = () => {
+      if (!sum) return 0;
+      return first ? sum.extra : Math.min(1, p.extra);
+    };
+    const extra = whichExtra();
     const kept = sum?.special && first && sum.special.poolId === malus?.id ? sum.special.cost : 0;
+    const whichRank = () => {
+      if (!first) return "";
+      return !seen ? "?" : (r.rank ?? "–");
+    };
     return {
       id: r.id, name: r.name, img: String(actor?.img ?? "icons/svg/mystery-man.svg"), first, foe: r.foe, picked: this.#picked === r.id, can: gm() && !c.over,
       side: this.#sideColor(r, actor), color, ability: r.ability, icon: this.#icon(item), seen, key: r.key,
@@ -157,13 +173,14 @@ class PursuitApp extends HandlebarsApplicationMixin(ApplicationV2) {
       next: first && r.next ? signed(r.next) : "", nextSays: t("NextHarder", { n: r.next }),
       eased: first && r.own ? String(r.own) : "", easedSays: t("NextEasier", { n: r.own }),
       did: first && c.kind !== "race" && r.done && r.last !== null ? t("By", { n: r.last }) : "",
-      rank: !first ? "" : !seen ? "?" : (r.rank ?? "–"),
+      rank: whichRank(),
       track: c.kind === "race" && first ? this.#track(c, r) : null,
     };
   }
 
   #sideColor(/** @type {Row} */ r, /** @type {any} */ actor) {
-    return r.foe ? paletteColor("foe") : actor?.type === "pc" ? "" : paletteColor("ally");
+    if (r.foe) return paletteColor("foe");
+    return actor?.type === "pc" ? "" : paletteColor("ally");
   }
 
   #icon(/** @type {any} */ item) {
@@ -187,7 +204,11 @@ class PursuitApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   #scale(/** @type {Contest} */ c) {
     const top = this.#top(c);
-    const step = top > 60 ? 20 : top > 30 ? 10 : 5;
+    const whichStep = () => {
+      if (top > 60) return 20;
+      return top > 30 ? 10 : 5;
+    };
+    const step = whichStep();
     return Array.from({ length: Math.floor(top / step) + 1 }, (_, i) => ({ n: i * step, at: (i * step) / top }));
   }
 
@@ -207,7 +228,11 @@ class PursuitApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const heroes = c.rows.some((r) => r.side === side && !r.out && actorOf(r)?.type === "pc");
     const up = c.rows.find((r) => r.id === c.up);
     const pool = isPooled(c) ? this.#pool(c, side) : null;
-    return { side, title: pool?.name ?? t(`Side.${side}`), pool, wins: this.#wins(c, side), turn: up?.side === side, point: !heroes || c.over || !int(rulesValues().generalSpendBonus) ? "" : used ? t("PointUsed", { name: used }) : t("PointLeft"), used: Boolean(used) };
+    const pointSays = () => {
+      if (!heroes || c.over || !int(rulesValues().generalSpendBonus)) return "";
+      return used ? t("PointUsed", { name: used }) : t("PointLeft");
+    };
+    return { side, title: pool?.name ?? t(`Side.${side}`), pool, wins: this.#wins(c, side), turn: up?.side === side, point: pointSays(), used: Boolean(used) };
   }
 
   /** A side's own pool, between two of them. */
@@ -259,6 +284,10 @@ class PursuitApp extends HandlebarsApplicationMixin(ApplicationV2) {
       const at = units.filter((u) => u.rank === rank);
       return { rank: at.every((u) => !u.seen) ? "?" : (rank ?? "–"), says: rank === null && at.some((u) => u.seen) ? t("NoRank") : "", now: Boolean(up && at.some((u) => u.unit.up)), b: at.filter((u) => u.side === "b").map((u) => u.unit), a: at.filter((u) => u.side === "a").map((u) => u.unit) };
     });
+    const turnOf = () => {
+      if (!c.over && up) return mine ? this.#panel(c, up, /** @type {NonNullable<typeof sum>} */ (sum)) : { waits: t("IsUp", { names: nameList(crewOf(c, up.id)) }) };
+      return null;
+    };
     return Object.assign(base, {
       play: true, gm: gm(), chase, c, over: Boolean(c.over),
       says: chase ? t("ChaseRound", { n: c.round }) : t("RaceRound", { n: c.round }), rounds: c.rounds, minRounds: c.round,
@@ -269,7 +298,7 @@ class PursuitApp extends HandlebarsApplicationMixin(ApplicationV2) {
       out: this.#outOf(c), said: this.#said(c),
       picked: picked && gm() && !c.over ? this.#options(c, picked) : null,
       canScatter: chase && !c.over && !c.ask && runners.length > 1, canAsk: chase && !c.over && !c.ask,
-      turn: !c.over && up ? (mine ? this.#panel(c, up, /** @type {NonNullable<typeof sum>} */ (sum)) : { waits: t("IsUp", { names: nameList(crewOf(c, up.id)) }) }) : null,
+      turn: turnOf(),
       ask: c.ask && gm() ? this.#asking(c) : null, waiting: Boolean(c.ask && !gm()),
       end: c.over ? this.#ending(c) : null,
     });
@@ -296,8 +325,16 @@ class PursuitApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const chase = c.kind === "chase";
     const lead = c.rows.find((x) => x.id === leadOf(c, r.id)) ?? r;
     const crew = crewOf(c, r.id);
+    const outWord = () => {
+      if (chase) return r.side === "a" ? "IsCaught" : "FallsBehind";
+      return "IsOut";
+    };
+    const whichWhy = () => {
+      if (chase) return r.side === "a" ? "caught" : "behind";
+      return "out";
+    };
     return {
-      id: r.id, name: r.name, out: Boolean(r.out), runs: chase && r.side === "a", why: chase ? (r.side === "a" ? "caught" : "behind") : "out", whySays: t(chase ? (r.side === "a" ? "IsCaught" : "FallsBehind") : "IsOut"),
+      id: r.id, name: r.name, out: Boolean(r.out), runs: chase && r.side === "a", why: whichWhy(), whySays: t(outWord()),
       mates: r.out ? [] : inOrder(c).filter((x) => x.id !== lead.id && (!chase || x.side === r.side)).map((x) => ({ id: x.id, says: t("GoesWith", { names: nameList(crewOf(c, x.id)) }) })),
       crewed: !r.out && crew.length > 1, now: !r.out && !lead.done && lead.id !== c.up && !c.ask, next: r.next, rank: r.rank ?? "", extra: r.extra, difficulty: r.difficulty, race: (!chase || isPooled(c)) && !r.out, only: t("Boost"), lead: leadBy(lead), leadId: lead.id,
     };
@@ -323,9 +360,17 @@ class PursuitApp extends HandlebarsApplicationMixin(ApplicationV2) {
     // an Investigative point comes off what there is to meet, as it does on the board
     const point = points.find((x) => x.on);
     const specials = specialsFor(r).map((s) => ({ ...s, n: signed(s.n), on: sum.special?.id === s.id, says: s.cost ? t("SpecialCosts", { name: s.name, n: s.cost, pool: s.pool }) : s.name }));
+    const needSays = () => {
+      if (need <= 1) return board("Any");
+      return need > 6 ? board("Never", { n: need - 6 }) : board("Needs", { n: need });
+    };
+    const doesWord = () => {
+      if (c.kind === "race") return "Races";
+      return r.side === "a" ? "Runs" : "Pursues";
+    };
     return {
-      foe: r.foe, side: this.#sideColor(r, actor), color, icon: this.#icon(abilityOf(actor, r.key)), ability: r.ability, img: actor.img, name: r.name, does: t(c.kind === "race" ? "Races" : r.side === "a" ? "Runs" : "Pursues"),
-      need: need <= 1 ? board("Any") : need > 6 ? board("Never", { n: need - 6 }) : board("Needs", { n: need }), faces: [1, 2, 3, 4, 5, 6].map((n) => ({ n, hit: n >= need })),
+      foe: r.foe, side: this.#sideColor(r, actor), color, icon: this.#icon(abilityOf(actor, r.key)), ability: r.ability, img: actor.img, name: r.name, does: t(doesWord()),
+      need: needSays(), faces: [1, 2, 3, 4, 5, 6].map((n) => ({ n, hit: n >= need })),
       stack: stackHtml({ name: r.ability, value: sum.spend, max: p.all, input: 'name="spend"', pile: 'data-action="roll" data-board' }), noPoints: !p.all, later: hero && optionOn("pointsAfter") ? t("PointsLater") : "",
       payers: payers.length ? t("PayToo", { names: nameList(payers) }) : "",
       convert: buys ? t("Convert", { pool: malus?.name ?? "", ability: r.ability, n: kept, cost: buys.cost, gives: buys.gives }) : "", cost: buys?.cost, malus: paletteColor("foe"),
@@ -533,11 +578,13 @@ class PursuitApp extends HandlebarsApplicationMixin(ApplicationV2) {
   #onPools(/** @type {string} */ what, /** @type {string} */ name, /** @type {string} */ value) {
     const n = Math.max(0, int(value));
     return this.#change((c) => {
-      const next = what === "back"
-        ? { ...c, back: { ...c.back, [name]: ["of", "to"].includes(name) ? value : n } }
-        : what === "made"
+      const withTyped = () => {
+        if (what === "back") return { ...c, back: { ...c.back, [name]: ["of", "to"].includes(name) ? value : n } };
+        return what === "made"
           ? { ...c, made: { ...c.made, [c.back.of]: n } }
           : { ...c, wins: { ...c.wins, [what]: { ...c.wins[what], ...(name === "wins" ? { wins: value, at: c.wins[what].at || LEADS[1] } : { at: n }) } } };
+      };
+      const next = withTyped();
       return this.draft ? next : settle(next);
     });
   }

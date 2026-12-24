@@ -308,7 +308,11 @@ export class RulesApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const values = {};
     for (const { key, text } of RULES) {
       const raw = String(data.object[key] ?? "").trim();
-      values[key] = raw === "" ? null : text ? raw : Number(raw);
+      const typedValue = () => {
+        if (raw === "") return null;
+        return text ? raw : Number(raw);
+      };
+      values[key] = typedValue();
     }
     await setRules(values, this.#capture().tables);
     await this.close();

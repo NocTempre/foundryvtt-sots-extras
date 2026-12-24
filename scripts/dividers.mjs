@@ -111,7 +111,8 @@ export function bindDividers(root) {
     /** @returns {number} the pane's size now, in layout px */
     const sizeNow = () => {
       const el = target();
-      return el ? (y ? el.offsetHeight : el.offsetWidth) : 0;
+      if (el) return y ? el.offsetHeight : el.offsetWidth;
+      return 0;
     };
 
     bar.addEventListener("pointerdown", (event) => {

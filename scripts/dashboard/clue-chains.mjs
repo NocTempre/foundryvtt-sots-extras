@@ -22,7 +22,11 @@ export function openerRule(clue, all) {
   const { must, any, need } = gate(clue);
   const said = (/** @type {string[]} */ ids) => ids.map((id) => (all.has(id) ? rowName(all.get(id)) : "?"));
   const every = need === any.length ? [...must, ...any] : must;
-  const some = !need || need === any.length ? "" : need === 1 && !must.length ? listOf(said(any), "disjunction") : (game.i18n?.format("SOTS-EXTRAS.Dashboard.RowSome", { n: String(need), names: said(any).join(", ") }) ?? "");
+  const someOf = () => {
+    if (!need || need === any.length) return "";
+    return need === 1 && !must.length ? listOf(said(any), "disjunction") : (game.i18n?.format("SOTS-EXTRAS.Dashboard.RowSome", { n: String(need), names: said(any).join(", ") }) ?? "");
+  };
+  const some = someOf();
   return listOf([...said(every), some].filter(Boolean), "conjunction");
 }
 
@@ -69,7 +73,10 @@ export function chainsView({ scenes, loose, all, table, names, found, sel, linki
   const lit = (/** @type {import("./chain-math.mjs").Link} */ l) => !walk || walk.before.has(l.to) || walk.after.has(l.from);
   const on = (/** @type {string} */ id) => !walk || walk.before.has(id) || walk.after.has(id);
   const none = !table.length;
-  const mark = (/** @type {string} */ id) => (none ? "" : can(id) ? "is-good" : "is-cut");
+  const mark = (/** @type {string} */ id) => {
+    if (none) return "";
+    return can(id) ? "is-good" : "is-cut";
+  };
   const who = (/** @type {any} */ c) => {
     if (c.id in found) return w("Found");
     if (none) return "";
@@ -80,7 +87,15 @@ export function chainsView({ scenes, loose, all, table, names, found, sel, linki
   };
   const rule = (/** @type {any} */ c) => {
     const { must, any, need } = gate(there(c, all));
-    return [must.length ? w("Must", { n: must.length }) : "", !need ? "" : any.length === 1 ? w("One") : w(need < any.length ? "Some" : need === 2 ? "Both" : "All", { n: need, of: any.length })].filter(Boolean).join(" + ");
+    const anyRule = () => {
+      if (!need) return "";
+      const howMany = () => {
+        if (need < any.length) return "Some";
+        return need === 2 ? "Both" : "All";
+      };
+      return any.length === 1 ? w("One") : w(howMany(), { n: need, of: any.length });
+    };
+    return [must.length ? w("Must", { n: must.length }) : "", anyRule()].filter(Boolean).join(" + ");
   };
 
   const card = (/** @type {string} */ id) => ({ id, at: `chain-${id.replaceAll(/\W/gu, "-")}`, name: nameOf(id), on: picked === id, dim: !on(id) && !linking, mark: mark(id), ...(/** @type {any} */ (map.boxes.get(id))) });
@@ -90,13 +105,28 @@ export function chainsView({ scenes, loose, all, table, names, found, sel, linki
     const clue = all.get(picked);
     const { must, any, least, need } = clue ? gate(there(clue, all)) : { must: [], any: [], least: 1, need: 1 };
     const by = clue ? openers(clue) : into(picked);
-    const row = (/** @type {string} */ id, /** @type {string} */ from, /** @type {string} */ to) => ({ id, there: map.boxes.has(id), name: nameOf(id), note: none || sceneOf.has(id) || can(id) || !all.has(id) ? "" : lacks(id) ? localize("SOTS-EXTRAS.Dashboard.Manage.Nobody") : w("Cut"), from, to, cut: w("Unlink", { from: nameOf(from), to: nameOf(to) }) });
+    const row = (/** @type {string} */ id, /** @type {string} */ from, /** @type {string} */ to) => {
+      const noteOf = () => {
+        if (none || sceneOf.has(id) || can(id) || !all.has(id)) return "";
+        return lacks(id) ? localize("SOTS-EXTRAS.Dashboard.Manage.Nobody") : w("Cut");
+      };
+      return ({ id, there: map.boxes.has(id), name: nameOf(id), note: noteOf(), from, to, cut: w("Unlink", { from: nameOf(from), to: nameOf(to) }) });
+    };
+    const ruleTitle = () => {
+      if (!clue) return w("ByAny");
+      return by.length > 1 || must.length ? w("ByRule", { rule: rule(clue) }) : w("By");
+    };
+    const storyOf = () => {
+      if (none) return "";
+      if (can(picked)) return w(clue && !by.length ? "GetFree" : "Get");
+      return !clue && !by.length ? w("NoWay") : `${w("GetNot")} ${why(picked)}`;
+    };
     panel = {
       uuid: clue?.uuid ?? "",
       title: nameOf(picked),
       scene: !clue,
-      story: none ? "" : can(picked) ? w(clue && !by.length ? "GetFree" : "Get") : !clue && !by.length ? w("NoWay") : `${w("GetNot")} ${why(picked)}`,
-      byTitle: !clue ? w("ByAny") : by.length > 1 || must.length ? w("ByRule", { rule: rule(clue) }) : w("By"),
+      story: storyOf(),
+      byTitle: ruleTitle(),
       by: by.map((id) => ({ ...row(id, id, picked), turns: Boolean(clue) && all.has(id), must: must.includes(id), kind: w(must.includes(id) ? "Mandatory" : "Optional") })),
       noBy: w(clue ? "NoBy" : "NoWay"),
       count: clue && any.length > least ? { text: w("Count", { n: need, of: any.length }), less: need > least ? need - 1 : null, more: need < any.length ? need + 1 : null } : null,
@@ -109,7 +139,11 @@ export function chainsView({ scenes, loose, all, table, names, found, sel, linki
     // the adventure opens on its first scene with clues, so nothing need lead there
     if (!from.length && groups.slice(0, i).every((g) => !g.clues.length)) return [];
     const good = from.filter(can);
-    return [{ id, name: nameOf(id), mark: from.length ? mark(id) : "", text: good.length ? w("Yes", { names: listed(good, "disjunction") }) : from.length ? `${w("No")} ${why(id)}` : w("NoWayYet") }];
+    const answerOf = () => {
+      if (good.length) return w("Yes", { names: listed(good, "disjunction") });
+      return from.length ? `${w("No")} ${why(id)}` : w("NoWayYet");
+    };
+    return [{ id, name: nameOf(id), mark: from.length ? mark(id) : "", text: answerOf() }];
   });
   return {
     w: map.w,

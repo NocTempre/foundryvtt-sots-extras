@@ -23,7 +23,8 @@ const pending = new Map();
  */
 export function diceOf(actor, key) {
   const { twice, lower } = nowOf(actor);
-  return Boolean(twice?.[key]) === Boolean(lower?.[key]) ? "" : twice?.[key] ? "best" : "worst";
+  if (Boolean(twice?.[key]) === Boolean(lower?.[key])) return "";
+  return twice?.[key] ? "best" : "worst";
 }
 
 /** The two ways a test may stray from the usual dice, as the board offers them. */

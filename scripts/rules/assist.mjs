@@ -150,7 +150,11 @@ async function onClick(button, message) {
   }
   button.disabled = true;
   if (n) await item.update({ "system.pool": pool - n });
-  await relay("assist", { message: message.id, how: how === "help" ? "help" : n ? "along" : "cannot", hero: hero.uuid, n });
+  const whichHow = () => {
+    if (how === "help") return "help";
+    return n ? "along" : "cannot";
+  };
+  await relay("assist", { message: message.id, how: whichHow(), hero: hero.uuid, n });
 }
 
 export function registerAssist() {

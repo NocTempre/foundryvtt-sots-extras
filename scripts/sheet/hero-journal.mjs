@@ -106,7 +106,11 @@ export function granted(actor, { why = "", what }) {
     if (!what.length) return "";
     const uuid = String(actor.getFlag(MODULE_ID, "journal") ?? "");
     const may = /** @type {any} */ (game.user)?.can("JOURNAL_CREATE");
-    const entry = uuid ? await /** @type {any} */ (foundry.utils.fromUuid(uuid)) : may ? await makeJournal(actor) : null;
+    const whichEntry = async () => {
+      if (uuid) return await /** @type {any} */ (foundry.utils.fromUuid(uuid));
+      return may ? await makeJournal(actor) : null;
+    };
+    const entry = await whichEntry();
     if (!entry?.isOwner) return "";
     const id = foundry.utils.randomID();
     const day = new Date().toLocaleDateString(game.i18n?.lang, { day: "numeric", month: "long", year: "numeric" });

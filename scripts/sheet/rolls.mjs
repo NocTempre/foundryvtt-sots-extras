@@ -279,6 +279,10 @@ export async function pickPocket(item, name) {
   const aim = targetsNow().at(0);
   const at = aim ? bandTo(item.parent, /** @type {any} */ (foundry.utils.fromUuidSync(aim.uuid))?.actor) : 0;
   const far = aim && typeof pocketRange === "number" && at > pocketRange ? t("Pocket.Far", { target: aim.name, name, range: bandNames()[at - 1] ?? "" }) : "";
+  const pocketHint = () => {
+    if (again) return t("Pocket.Again", { name });
+    return far ? "" : t("Pocket.Hint", { name });
+  };
   const rolled = await rollTest(item, {
     board: again || Boolean(far) || boardAsked(),
     ...(typeof pocketTest === "number" ? { difficulty: pocketTest } : {}),
@@ -286,7 +290,7 @@ export async function pickPocket(item, name) {
       label: name,
       rows: [],
       ...(typeof pocketSeen === "number" ? { offers: { seen: { label: t("Pocket.Seen"), entries: [{ id: "seen", name: t("Pocket.Notice"), n: -pocketSeen }] } } } : {}),
-      says: [again ? t("Pocket.Again", { name }) : far ? "" : t("Pocket.Hint", { name }), far].filter(Boolean).join(" "),
+      says: [pocketHint(), far].filter(Boolean).join(" "),
     },
   });
   if (rolled && now) await item.setFlag(MODULE_ID, "pocketAt", now);
@@ -472,8 +476,13 @@ async function testWith(item, options) {
   const well = key === "sorcery" ? readyFor(actor, "pool")[0] : undefined;
   const inWell = well ? (usesOf(actor.items.get(well.id))?.left ?? 0) : 0;
   const cure = options.disease ? cureFor(actor) : null;
+  const heldBonus = () => {
+    if (key === "stealth") return "nextStealth";
+    if (key === "preparedness") return "nextPrepared";
+    return item.system.linkToResource ? "nextResist" : "";
+  };
   // what someone's point put on for the next test of this kind: used up by it
-  const kind = key === "stealth" ? "nextStealth" : key === "preparedness" ? "nextPrepared" : item.system.linkToResource ? "nextResist" : "";
+  const kind = heldBonus();
   const next = kind && Number(nowOf(actor)[kind]) ? { kind, n: Number(nowOf(actor)[kind]), on: kind !== "nextResist" || Boolean(options.resist) } : null;
   // in disguise all scene, but only against being recognized (core p. 135)
   const disguise = key === "stealth" ? Number(nowOf(actor).disguise) || 0 : 0;
@@ -486,8 +495,12 @@ async function testWith(item, options) {
   const swim = key === "athletics" ? wornFor(actor, "swim")[0] : undefined;
   // what a disease's stage adds to tests of this ability, for what its item says they are to do
   const ills = combat ? [] : (actor?.items ?? []).filter(ails).map((/** @type {any} */ i) => ({ name: i.name, ...affliction(i).raises })).filter((/** @type {any} */ r) => r.n && r.on.toLowerCase() === item.name.toLowerCase());
+  const watchedBy = () => {
+    if (key === "stealth") return watchers(["alertness", "stealth"]);
+    return key === "burglary" ? watchers(["stealth"]) : [];
+  };
   // a foe's senses against one who sneaks, its stealth against one who looks for it, and the hero's own Alertness
-  const watched = key === "stealth" ? watchers(["alertness", "stealth"]) : key === "burglary" ? watchers(["stealth"]) : [];
+  const watched = watchedBy();
   const alert = combat || options.noticed || item.system.linkToResource ? 0 : alertOf(actor);
   const maneuvers = combat && ("maneuverLoss" in rules || optionOn("maneuverTest"));
   const aids = maneuvers ? maneuverHelp(actor, weapons) : [];
@@ -512,6 +525,22 @@ async function testWith(item, options) {
       ...(weapon && added && now.damageModifier !== undefined && now.damageModifier !== "" ? saveValue(weapon, "system.damage.modifier", Number(weapon.system.damage.modifier) + added, t("DamageModifier")) : []),
     ];
   };
+  const diceField = () => {
+    if (many) return switchField(t("Dice"), "dice", WAYS.map((way) => ({ id: way || "usual", label: t(`Many.${way || "usual"}`, { n: many[way] }) })), dice || "usual");
+    return dice ? `<div class="form-group"><label>${esc(t(dice === "best" ? "Twice" : "TwiceWorst"))}</label><input type="checkbox" name="twice" checked></div>` : "";
+  };
+  const startField = () => {
+    if (unseen) return '<input name="difficulty" type="hidden" value="">';
+    return start.stood ? field(board("Threshold", { track: t(`Track.${first}`) }), "difficulty", String(difficulty), { type: "number", min: 0, step: 1 }) : gmBlank({ label: board("Base"), name: "difficulty", value: difficulty, what: board("Difficulty") });
+  };
+  const ownPick = () => {
+    if (instead) return undefined;
+    return ownSpheres.length ? "" : `<option value="">${esc(t("OwnSphere"))}</option>`;
+  };
+  const unratedNote = () => {
+    if (loss) return `<p class="sots-roll-unrated">${esc(t("Unrated", { name: item.name, n: loss }))}</p>`;
+    return combat && !(rating > 0) && readyNow(actor) ? `<p class="sots-roll-unrated">${esc(t("UnratedReady"))}</p>` : "";
+  };
   const got = await ask(
     combat && oneTarget() ? t("AttackAt", { name: item.name, at: targetsNow()[0].name }) : t(combat ? "AttackTitle" : "TestTitle", { name: item.name }),
     `${boardHead({ name: item.name, who: actor?.name, category: groupOf(item), color: itemColor(item), track: first, attack: combat })
@@ -525,7 +554,7 @@ async function testWith(item, options) {
       // points added once the die is seen are asked for then
       optionOn("pointsAfter") ? "" : pointsRow({ name: "spend", value: Math.max(least, planned(item)), min: least, max: pool, category: groupOf(item), color: itemColor(item) })
     }${hallRow(item, hall)
-    }${loss ? `<p class="sots-roll-unrated">${esc(t("Unrated", { name: item.name, n: loss }))}</p>` : combat && !(rating > 0) && readyNow(actor) ? `<p class="sots-roll-unrated">${esc(t("UnratedReady"))}</p>` : ""
+    }${unratedNote()
     }${key === "sorcery" && !gives && typeof rules.unratedDamage === "number" ? `<p class="sots-roll-unrated">${esc(t("NoCorruption"))}</p>` : ""
     }${weapons.length > 1 || weapons.some(unloaded)
       ? `<div class="form-group"><label>${esc(t("Weapon"))}</label><select name="weapon">${weapons.map((w) => `<option value="${esc(w.id)}" ${w === held ? "selected" : ""} data-damage="${weaponDamage(w)}" ${unloaded(w) ? "disabled" : ""}>${esc(unloaded(w) ? t(toLoad(w) > 1 ? "ToReloadMore" : "ToReload", { name: w.name, n: toLoad(w) }) : w.name)}</option>`).join("")}</select></div>`
@@ -533,16 +562,22 @@ async function testWith(item, options) {
     }${choose(t("Sphere"), "sphere", [
       ...ownSpheres.map((s) => ({ id: `own:${s.id}`, label: s.name, attrs: `data-tracks="${affects(s).join(",")}" ${s === firstSphere ? "selected" : ""}` })),
       ...spheres.map((s, i) => ({ id: String(i), label: t(s.track ? "SphereHurts" : "SphereOf", { name: s.name, item: s.from, track: s.track ? t(`Track.${s.track}`) : "" }), attrs: `data-item="${esc(s.id)}" ${s.track ? `data-tracks="${s.track}" data-free` : ""} ${s.own ? "data-own" : ""}` })),
-    ], instead ? undefined : ownSpheres.length ? "" : `<option value="">${esc(t("OwnSphere"))}</option>`)
+    ], ownPick())
     }${may.all.length > 1 && !options.any
-      ? `<div class="form-group"><label>${esc(t("Hurts"))}</label><select name="track">${may.all.map((x) => `<option value="${x}" ${x === first ? "selected" : ""} ${may.open.includes(x) ? "" : may.price === null ? "data-shut" : "data-price"}>${esc(t(`Track.${x}`))}</option>`).join("")}</select></div>${
+      ? `<div class="form-group"><label>${esc(t("Hurts"))}</label><select name="track">${may.all.map((x) => {
+        const shutMark = () => {
+          if (may.open.includes(x)) return "";
+          return may.price === null ? "data-shut" : "data-price";
+        };
+        return `<option value="${x}" ${x === first ? "selected" : ""} ${shutMark()}>${esc(t(`Track.${x}`))}</option>`;
+      }).join("")}</select></div>${
         may.price === null ? "" : `<div class="form-group sots-roll-price" data-price="${may.price}" data-left="${Number(may.corruption.system.pool)}" hidden><label>${esc(t("FreeTrack", { n: may.price }))}</label><input type="checkbox" name="freeTrack" ${Number(may.corruption.system.pool) >= may.price ? "checked" : "disabled"}></div>`}`
       : ""
     }${combat ? `<span class="sots-roll-mets" hidden data-mets="${esc(JSON.stringify(mets()))}"></span>` : ""
     }${combat || asked ? "" : levelPicks(difficulty)
     }${sumRow({
       title: board("Difficulty"),
-      start: unseen ? '<input name="difficulty" type="hidden" value="">' : start.stood ? field(board("Threshold", { track: t(`Track.${first}`) }), "difficulty", String(difficulty), { type: "number", min: 0, step: 1 }) : gmBlank({ label: board("Base"), name: "difficulty", value: difficulty, what: board("Difficulty") }),
+      start: startField(),
       pieces: drawPieces([...start.met, ...start.held]),
       final: unseen ? "" : field(board("Meet"), "final", "", { "type": "number", "step": 1, "data-base": help.bonus }),
     })
@@ -552,7 +587,7 @@ async function testWith(item, options) {
     }${ills.map((/** @type {any} */ r, /** @type {number} */ i) => `<div class="form-group"><label>${esc(t(r.when ? "Ill" : "IllAll", r))}</label><input type="checkbox" name="ill${i}" ${r.when ? "" : "checked"} data-adds="${-r.n}"></div>`).join("")
     }${item.system.linkToResource ? "" : blindField(actor)
     }${choose(t("Against"), "watch", watched.map((w) => ({ id: w.id, label: w.label, attrs: `data-adds="${-w.n}"` })))
-    }${many ? switchField(t("Dice"), "dice", WAYS.map((way) => ({ id: way || "usual", label: t(`Many.${way || "usual"}`, { n: many[way] }) })), dice || "usual") : dice ? `<div class="form-group"><label>${esc(t(dice === "best" ? "Twice" : "TwiceWorst"))}</label><input type="checkbox" name="twice" checked></div>` : ""
+    }${diceField()
     }${alert ? `<div class="form-group"><label>${esc(t("Notice", { n: alert }))}</label><input type="checkbox" name="notice" data-adds="${alert}"></div>` : ""
     }${well ? field(t("Well", { item: well.name, n: inWell }), "well", 0, { "type": "number", "min": 0, "max": inWell, "step": 1, "data-each": 1 }) : ""
     }${cure ? `<div class="form-group"><label>${esc(t("Cure", { item: cure.name, n: cure.n }))}</label><input type="checkbox" name="cure" data-adds="${cure.n}"></div>` : ""
@@ -690,9 +725,14 @@ async function testWith(item, options) {
   if (alert && got.notice) eases(alert, t("Notice", { n: alert }));
   const aid = aids.find((w) => w.id === got.aid);
   if (aid && usesOf(actor.items.get(aid.id))) paid.push(...(await useUp(actor.items.get(aid.id))));
+  const startsAt = () => {
+    if (asked) return Number(options.difficulty);
+    if (unseen) return (stands(weapon, track)?.own ?? null);
+    return typed === "" ? null : Math.trunc(Number(typed));
+  };
   // the system rolls 1d6 plus the spend against the Difficulty; a bonus lowers
   // it and the bands raise it, so its verdict and the card's hit lines agree
-  let base = asked ? Number(options.difficulty) : unseen ? (stands(weapon, track)?.own ?? null) : typed === "" ? null : Math.trunc(Number(typed));
+  let base = startsAt();
   // the Threshold as it stands for this attack: what the target has, and what it stands behind and how far off
   const behind = split(over).up - split(over).down;
   // a final Difficulty typed over the one worked out stands: what it differs by is one more modifier
@@ -710,30 +750,54 @@ async function testWith(item, options) {
   const stood = combat ? stands(weapon, track) : null;
   const moved = stood && against !== null ? against - stood.total : 0;
   const allies = combat ? alliesOf(actor) : [];
-  if (combat) pendAttack(item.uuid, { ...(weapon ? { weapon: weapon.id } : {}), ...(moved ? { moved: { [track]: moved } } : {}), ...(penalty ? { penaltyWhy: rows.filter((r) => (r.n ?? 0) > 0).map((r) => r.text).join(", ") } : {}), bonus, penalty, rating, ...(ready ? { ready } : {}), help: allies.find((a) => a.id === got.help) ?? null, maneuver: (got.maneuver ?? "").trim(), ...readPuts(got), ...(aid ? { raised: aid.n } : {}), tracks: [track], ...(options.any ? { any: { dice: diceTyped(got.damageDice), dodgeable: track === "health" } } : {}), ...(sphere ? { sphere: `${sphere.name} (${sphere.from})`, modifier: sphere.modifier } : ownSphere ? { sphere: ownSphere.name } : {}), ...(drawn ? { lent: drawn } : {}), extra: damageExtra(got, weaponDamage(weapon)) });
+  const sphereOf = () => {
+    if (sphere) return { sphere: `${sphere.name} (${sphere.from})`, modifier: sphere.modifier };
+    return ownSphere ? { sphere: ownSphere.name } : {};
+  };
+  if (combat) pendAttack(item.uuid, { ...(weapon ? { weapon: weapon.id } : {}), ...(moved ? { moved: { [track]: moved } } : {}), ...(penalty ? { penaltyWhy: rows.filter((r) => (r.n ?? 0) > 0).map((r) => r.text).join(", ") } : {}), bonus, penalty, rating, ...(ready ? { ready } : {}), help: allies.find((a) => a.id === got.help) ?? null, maneuver: (got.maneuver ?? "").trim(), ...readPuts(got), ...(aid ? { raised: aid.n } : {}), tracks: [track], ...(options.any ? { any: { dice: diceTyped(got.damageDice), dodgeable: track === "health" } } : {}), ...sphereOf(), ...(drawn ? { lent: drawn } : {}), extra: damageExtra(got, weaponDamage(weapon)) });
+  const dieWay = () => {
+    if (many) return (WAYS.find((x) => x === got.dice) ?? "");
+    return got.twice ? dice : "";
+  };
   // more dice than one, by what holds now or as the roller picked
-  const way = many ? (WAYS.find((x) => x === got.dice) ?? "") : got.twice ? dice : "";
+  const way = dieWay();
   // the points of the die, each named for who paid it
   const dieRows = [...(paying.row ? [paying.row] : []), ...(paying.own ? [{ text: how("Die", { n: paying.own, name: item.name }), uuid: item.uuid }] : []), ...(hall && fromHall ? [{ text: how("Die", { n: fromHall, name: hall.name }) }] : [])];
-  // the card says how it was made, so the system's number and the module's line agree
-  pendHow(item.uuid, against === null || sent === null ? (paying.row ? { line: paying.row.text, rows: dieRows } : null) : {
-    sent,
-    ...(options.words ? { words: how("InWords", { than: options.words }) } : {}),
-    ...(stood ? { foe: { uuid: String(/** @type {any} */ (oneTarget())?.uuid ?? ""), says: inWords(stood.own + moved, track, usual) } } : {}),
-    line: how(penalty || bonus || over.some((r) => r.n) ? "Difficulty" : "Plain", { n: sent, sum: sumLine(Number(base), [...over, ...rows]) }),
-    rows: [
+  const howMade = () => {
+    if (against === null || sent === null) return paying.row ? { line: paying.row.text, rows: dieRows } : null;
+    const dieKind = () => {
+      if (many) return [{ text: t(`Many.${way || "usual"}`, { n: many[way] }) }];
+      return way ? [{ text: t(way === "best" ? "Twice" : "TwiceWorst") }] : [];
+    };
+    const startSays = () => {
+      if ((stood ?? difficulty) === "") return how("Set", { n: Number(base) });
+      const startWord = () => {
+        if (options.retry) return "Before";
+        return typeof options.difficulty === "number" ? "Asked" : "Usual";
+      };
+      return base !== (stood?.own ?? Number(difficulty)) ? how("Typed", { n: Number(base), was: stood?.own ?? difficulty }) : how(startWord(), { n: base });
+    };
+    return {
+      sent,
+      ...(options.words ? { words: how("InWords", { than: options.words }) } : {}),
+      ...(stood ? { foe: { uuid: String(/** @type {any} */ (oneTarget())?.uuid ?? ""), says: inWords(stood.own + moved, track, usual) } } : {}),
+      line: how(penalty || bonus || over.some((r) => r.n) ? "Difficulty" : "Plain", { n: sent, sum: sumLine(Number(base), [...over, ...rows]) }),
+      rows: [
       // where the Difficulty starts: the target's Threshold and what moved it, what a rule or the roller set, or the usual one
-      ...(stood && Object.is(base, stood.own)
-        ? [{ text: how("Threshold", { n: stood.own, name: targetsNow()[0]?.name ?? "", track: t(`Track.${track}`) }), uuid: /** @type {any} */ (foundry.utils.fromUuidSync(targetsNow()[0]?.uuid ?? ""))?.actor?.uuid, foe: true }, ...stood.rows.filter((r) => r.n === undefined).map((r) => ({ ...r, foe: true }))]
-        : [{ text: (stood ?? difficulty) === "" ? how("Set", { n: Number(base) }) : base !== (stood?.own ?? Number(difficulty)) ? how("Typed", { n: Number(base), was: stood?.own ?? difficulty }) : how(options.retry ? "Before" : typeof options.difficulty === "number" ? "Asked" : "Usual", { n: base }), foe: Boolean(stood ?? options.words) }]),
-      ...over,
-      ...rows,
-      ...(against - bonus + penalty < sent ? [{ text: how("Floor"), foe: true }] : []),
-      ...(many ? [{ text: t(`Many.${way || "usual"}`, { n: many[way] }) }] : way ? [{ text: t(way === "best" ? "Twice" : "TwiceWorst") }] : []),
-      ...dieRows,
-      ...(combat && !(got.maneuver ?? "").trim() ? damageRows(weapon, weaponDamage(weapon), int(got.damageModifier), struck) : []),
-    ],
-  });
+        ...(stood && Object.is(base, stood.own)
+          ? [{ text: how("Threshold", { n: stood.own, name: targetsNow()[0]?.name ?? "", track: t(`Track.${track}`) }), uuid: /** @type {any} */ (foundry.utils.fromUuidSync(targetsNow()[0]?.uuid ?? ""))?.actor?.uuid, foe: true }, ...stood.rows.filter((r) => r.n === undefined).map((r) => ({ ...r, foe: true }))]
+          : [{ text: startSays(), foe: Boolean(stood ?? options.words) }]),
+        ...over,
+        ...rows,
+        ...(against - bonus + penalty < sent ? [{ text: how("Floor"), foe: true }] : []),
+        ...dieKind(),
+        ...dieRows,
+        ...(combat && !(got.maneuver ?? "").trim() ? damageRows(weapon, weaponDamage(weapon), int(got.damageModifier), struck) : []),
+      ],
+    };
+  };
+  // the card says how it was made, so the system's number and the module's line agree
+  pendHow(item.uuid, howMade());
   if (tries.some((e) => e.id === got.best)) {
     await tryWithBest(actor, item.uuid, String(got.best), ready);
     if (ready) await readyForRound(actor);
@@ -852,7 +916,11 @@ function oneAbility(form, changed) {
   const boost = /** @type {HTMLSelectElement|null} */ (form.querySelector("select[name=boost]"));
   if (!note) return;
   const idOf = (/** @type {HTMLSelectElement|null} */ s) => s?.value.split(":", 1)[0] ?? "";
-  const other = changed === point ? boost : changed === boost ? point : null;
+  const otherPick = () => {
+    if (changed === point) return boost;
+    return changed === boost ? point : null;
+  };
+  const other = otherPick();
   const picked = changed && other ? idOf(/** @type {HTMLSelectElement} */ (changed)) : "";
   if (other?.value && picked && idOf(other) !== picked && !("followed" in /** @type {HTMLElement} */ (changed).dataset)) {
     const same = [...other.options].find((o) => o.value.split(":", 1)[0] === picked);
@@ -1025,7 +1093,10 @@ const waySays = (/** @type {any} */ actor, /** @type {import("../rules/ranks.mjs
  * @param {import("../rules/ranks.mjs").Way[]} ways
  * @param {number} at the one picked
  */
-const waysField = (actor, ways, at = 0) => (ways.length > 1 ? switchField(t("SpentAs"), "as", ways.map((w, i) => ({ id: String(i), label: waySays(actor, w) })), String(at)) : ways[0]?.by ? `<p class="hint">${esc(t("SpentAs"))} ${esc(waySays(actor, ways[0]))}</p>` : "");
+const waysField = (actor, ways, at = 0) => {
+  if (ways.length > 1) return switchField(t("SpentAs"), "as", ways.map((w, i) => ({ id: String(i), label: waySays(actor, w) })), String(at));
+  return ways[0]?.by ? `<p class="hint">${esc(t("SpentAs"))} ${esc(waySays(actor, ways[0]))}</p>` : "";
+};
 
 /**
  * What the points buy follows what they are spent as.
@@ -1378,7 +1449,10 @@ const bondPool = (/** @type {any} */ actor) => {
 const payable = (/** @type {any} */ actor, /** @type {"attack"|"general"} */ kind, ability = "") => /** @type {{id: string, name: string, value: number, key: string, item?: any, boost?: boolean}[]} */ ([...(kind === "attack" ? bondPool(actor) : []), ...poolsOf(actor), ...(kind === "general" ? boostsOn(actor).filter((b) => b.key === ability).map((b) => ({ id: b.id, name: b.name, value: b.n, key: b.key, boost: true })) : [])]);
 
 /** The colour of a pool's points: its ability's, or a foe's own. */
-const poolColor = (/** @type {{item?: any, boost?: boolean, key?: string}} */ { item, boost, key }) => (item ? itemColor(item) : boost ? groupColor(placeOf(key ?? "")?.group ?? "General") : paletteColor("foe"));
+const poolColor = (/** @type {{item?: any, boost?: boolean, key?: string}} */ { item, boost, key }) => {
+  if (item) return itemColor(item);
+  return boost ? groupColor(placeOf(key ?? "")?.group ?? "General") : paletteColor("foe");
+};
 
 /** The ring of points bought with Malus, or none. */
 const poolRing = (/** @type {{boost?: boolean}} */ { boost }) => (boost ? paletteColor("foe") : "");
@@ -1532,6 +1606,19 @@ export async function rollFoeAttack({ actor, item, name, ability, bonus, modifie
       ...(item ? [...saveValue(item, "system.bonus", now.bonus, t("Bonus")), ...(bond && Number(now.damageModifier) === modifier ? [] : saveValue(item, "system.damage.modifier", int(now.damageModifier) - lift, t("DamageModifier"))), ...saveValue(item, "system.damage.fixed", now.fixed, board("Fixed"))] : []),
     ];
   };
+  const thresholdFields = () => {
+    if (start) {
+      return `<span class="sots-roll-mets" hidden data-mets="${esc(JSON.stringify(mets))}"></span>${
+        sumRow({
+          title: board("Meet"),
+          start: field(board("Threshold", { track: t(`Track.${both[0]}`) }), "difficulty", start.own, { type: "number", min: 0, step: 1 }),
+          pieces: drawPieces(stoodPieces(start, ability, reach, most)),
+          final: field(board("Meet"), "final", start.total, { "type": "number", "step": 1, "data-base": 0 }),
+        })
+      }<p class="sots-roll-met">${esc(notesOf(start))}</p>`;
+    }
+    return at().length ? field(t("AgainstAll"), "metAll", 0, { type: "number", step: 1 }) : "";
+  };
   const got = await ask(
     target ? t("AttackAt", { name, at: at()[0].name }) : t("AttackTitle", { name }),
     `${boardHead({ name, who: actor.name, track: tracks?.[0], attack: true })
@@ -1545,16 +1632,7 @@ export async function rollFoeAttack({ actor, item, name, ability, bonus, modifie
       start: field(t("Bonus"), "bonus", bonus, { type: "number", step: 1 }),
       pieces: drawPieces(held) + blindField(actor) + (broken ? `<div class="form-group"><label>${esc(game.i18n?.format("SOTS-EXTRAS.Defeat.Possession", { n: String(rulesValues().brokenBonus), name: target.name }) ?? "")}</label><input type="checkbox" name="possess" data-adds="${broken}" ${possesses ? "checked" : ""}></div>` : ""),
     })
-    + (start
-      ? `<span class="sots-roll-mets" hidden data-mets="${esc(JSON.stringify(mets))}"></span>${
-        sumRow({
-          title: board("Meet"),
-          start: field(board("Threshold", { track: t(`Track.${both[0]}`) }), "difficulty", start.own, { type: "number", min: 0, step: 1 }),
-          pieces: drawPieces(stoodPieces(start, ability, reach, most)),
-          final: field(board("Meet"), "final", start.total, { "type": "number", "step": 1, "data-base": 0 }),
-        })
-      }<p class="sots-roll-met">${esc(notesOf(start))}</p>`
-      : at().length ? field(t("AgainstAll"), "metAll", 0, { type: "number", step: 1 }) : "")
+    + thresholdFields()
     }<div class="sots-roll-hurts">${damageRow(fixedField(fixed) + field(t("DamageModifier"), "damageModifier", modifier, { type: "number", step: 1 }))}${bond?.n ? `<p class="hint">${esc(game.i18n?.format("SOTS-EXTRAS.Bond.Hint", { n: signed(bond.n) }) ?? "")}</p>` : ""}</div>${
       extras([extra("maneuver", maneuvers ? field(t("Maneuver"), "maneuver", possesses, { type: "text", placeholder: t("ManeuverHint") }) + (aids.length ? `<div class="form-group"><label>${esc(t("ManeuverAid"))}</label><select name="aid"><option value="">${esc(t("None"))}</option>${aids.map((x) => `<option value="${esc(x.id)}">${esc(`${x.name} (${signed(x.n)})`)}</option>`).join("")}</select></div>` : "") + putsFields(ability) : "", possesses ? "is-shown" : ""), extra("enemy", enemyFields(target, maneuvers ? ["raise", "die"] : ["die"]))])}`,
     board("RollOnce"),
@@ -1593,8 +1671,12 @@ export async function rollFoeAttack({ actor, item, name, ability, bonus, modifie
   const maneuver = (got.maneuver ?? "").trim();
   // what a special and an Enemy's point add to a Maneuver's Difficulty
   const raised = maneuver ? (aids.find((x) => x.id === got.aid)?.n ?? 0) + (enemy?.use === "raise" ? enemy.n : 0) : 0;
+  const movedBy = () => {
+    if (start) return got.final === "" ? 0 : Math.trunc(Number(got.final)) - Number(stands(trackIn(got))?.total);
+    return int(got.metAll);
+  };
   // how far the Threshold on the board is from the one each target has
-  const by = start ? (got.final === "" ? 0 : Math.trunc(Number(got.final)) - Number(stands(trackIn(got))?.total)) : int(got.metAll);
+  const by = movedBy();
   const moved = by ? { moved: Object.fromEntries((start ? [trackIn(got)] : both).map((track) => [track, by])) } : {};
   /** @type {import("./how.mjs").How} */
   const made = {

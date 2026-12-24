@@ -284,7 +284,11 @@ export function registerSpending() {
     const left = owed(charge);
     // one that takes a single ability is paid with a click, and a right click opens its window
     const how = charge.only ? "data-board" : "";
-    card.innerHTML = `${charge.what ? `<p><b>${esc(charge.what)}</b></p>` : ""}<p>${esc(t(charge.wealth ? "CostsWealth" : charge.only ? "CostsOf" : "Costs", { n: charge.need, ability: charge.ability }))}${whole(charge.least) > 1 ? ` ${esc(t("Least", { n: whole(charge.least) }))}` : ""}</p>${Object.values(charge.paid).map((p) => `<p>${esc(t("Paid", p))}</p>`).join("")}${charge.back ? `<p>${esc(t("Back"))}</p>` : ""}<button type="button" data-sots-charge ${how} ${left ? "" : "disabled"}>${esc(left ? t(charge.only ? "PayOf" : "PayLeft", { n: charge.only ? leastOf(charge) : left, left }) : t("Done"))}</button>`;
+    const costWord = () => {
+      if (charge.wealth) return "CostsWealth";
+      return charge.only ? "CostsOf" : "Costs";
+    };
+    card.innerHTML = `${charge.what ? `<p><b>${esc(charge.what)}</b></p>` : ""}<p>${esc(t(costWord(), { n: charge.need, ability: charge.ability }))}${whole(charge.least) > 1 ? ` ${esc(t("Least", { n: whole(charge.least) }))}` : ""}</p>${Object.values(charge.paid).map((p) => `<p>${esc(t("Paid", p))}</p>`).join("")}${charge.back ? `<p>${esc(t("Back"))}</p>` : ""}<button type="button" data-sots-charge ${how} ${left ? "" : "disabled"}>${esc(left ? t(charge.only ? "PayOf" : "PayLeft", { n: charge.only ? leastOf(charge) : left, left }) : t("Done"))}</button>`;
   });
   Hooks.on("updateChatMessage", (/** @type {any} */ message) => {
     const charge = chargeOf(message);

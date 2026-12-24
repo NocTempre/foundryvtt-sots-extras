@@ -25,10 +25,18 @@ const [NEAR, OWN, MIDDLE, FAR] = [1, 2, 3, 4];
 function plan(c) {
   const caught = c.rows.filter((r) => r.side === "a" && r.out?.why === "caught");
   const late = (/** @type {Row} */ r) => Boolean(r.out && ["behind", "lost", "left"].includes(r.out.why));
-  const winners = c.fight === "none" ? [] : c.fight ? c.rows.filter((r) => !r.out && r.side === c.fight) : c.rows.filter((r) => (caught.length ? r.side === "b" && !late(r) : r.side === "a" && r.out?.why !== "caught"));
+  const whichWinners = () => {
+    if (c.fight === "none") return [];
+    return c.fight ? c.rows.filter((r) => !r.out && r.side === c.fight) : c.rows.filter((r) => (caught.length ? r.side === "b" && !late(r) : r.side === "a" && r.out?.why !== "caught"));
+  };
+  const winners = whichWinners();
   const inIt = c.rows.filter((r) => r.out?.why !== "away" || !caught.length);
   const from = [...winners, ...inIt].find((r) => actorOf(r)?.type === "pc") ?? winners.at(0) ?? inIt.at(0);
-  const start = (/** @type {Row} */ r) => (r.side === from?.side ? (late(r) ? FAR : OWN) : c.fight ? (r.out ? FAR : MIDDLE) : late(r) ? FAR : NEAR);
+  const start = (/** @type {Row} */ r) => {
+    if (r.side === from?.side) return late(r) ? FAR : OWN;
+    if (c.fight) return r.out ? FAR : MIDDLE;
+    return late(r) ? FAR : NEAR;
+  };
   return { winners, from, rows: inIt.map((r) => ({ ...r, at: r.id === from?.id ? 0 : start(r) })) };
 }
 
@@ -76,8 +84,13 @@ async function open(c, from, rows, winners) {
     const ranges = { ...combat.getFlag(MODULE_ID, "field")?.ranges };
     for (const [i, a] of rows.entries()) {
       for (const b of rows.slice(i + 1)) {
+        const whichBand = () => {
+          if (a.id === from?.id) return b.at;
+          if (b.id === from?.id) return a.at;
+          return a.side === b.side && a.at === b.at ? OWN : Math.max(a.at, b.at);
+        };
         // from the one they are measured from, as picked; two others on one side together, else as far as the farther
-        const band = a.id === from?.id ? b.at : b.id === from?.id ? a.at : a.side === b.side && a.at === b.at ? OWN : Math.max(a.at, b.at);
+        const band = whichBand();
         const [x, y] = [inFight(a), inFight(b)];
         if (x && y) ranges[pairKey(x.id, y.id)] = Math.min(top, Math.max(1, band));
       }

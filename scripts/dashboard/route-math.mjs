@@ -85,7 +85,12 @@ export function route(board, cards, pairs, how = {}) {
       if (kin(own, i) || pairs[i].some((c) => pair.includes(c) && near(cx, cy, pins[c]))) return;
       const a = k ? p.cells[k - 1] : null;
       const b = p.cells.at(k + 1);
-      const axis = !a || !b ? 3 : a[1] === b[1] ? 1 : a[0] === b[0] ? 2 : 3;
+      const whichAxis = () => {
+        if (!a || !b) return 3;
+        if (a[1] === b[1]) return 1;
+        return a[0] === b[0] ? 2 : 3;
+      };
+      const axis = whichAxis();
       used.set(at(cx, cy), (used.get(at(cx, cy)) ?? 0) | axis);
     }));
     // where each end is its own thread's, the others keep off it

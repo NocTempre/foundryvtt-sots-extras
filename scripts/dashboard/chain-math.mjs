@@ -90,7 +90,11 @@ export function linesOf({ w, h, boxes }, links) {
     const a = /** @type {Box} */ (boxes.get(l.from));
     const b = /** @type {Box} */ (boxes.get(l.to));
     const into = links.filter((o) => o.to === l.to);
-    const y = b.y + (into.some((o) => o.must !== l.must) ? (l.must ? 18 : 54) : side(b));
+    const dropOf = () => {
+      if (into.some((o) => o.must !== l.must)) return l.must ? 18 : 54;
+      return side(b);
+    };
+    const y = b.y + dropOf();
     const out = a.y + side(a);
     return [{ at: [a.x + a.w + 18, out], tip: [a.x + a.w, out] }, { at: [b.x - 18, y], tip: [b.x - 9, y] }];
   });

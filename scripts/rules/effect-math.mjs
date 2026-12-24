@@ -56,7 +56,10 @@ export const onAbility = (/** @type {string} */ stat) => ["twice", "harderFor", 
 export const grows = (/** @type {string} */ stat) => ["harderFor", "nextResist", "wealth"].includes(stat);
 
 /** Whom an effect of this kind is bought for: every foe, every hero, or whoever is picked. */
-export const reaches = (/** @type {string} */ stat) => (stat === "harderFor" ? "foes" : ["nextStealth", "crossesAll"].includes(stat) ? "party" : "");
+export const reaches = (/** @type {string} */ stat) => {
+  if (stat === "harderFor") return "foes";
+  return ["nextStealth", "crossesAll"].includes(stat) ? "party" : "";
+};
 
 /** Whether an effect of this kind holds against one foe, whose id it names. */
 export const onFoe = (/** @type {string} */ stat) => stat.startsWith("ignores") || stat === "opensFoe";
@@ -71,7 +74,10 @@ export const takesFoe = (/** @type {string} */ stat) => ["talks", "solid", "soli
 export const isTold = (/** @type {string} */ stat) => ["told", "wealth", "guard", "again", "wakes"].includes(stat);
 
 /** The effect a purchase of this kind leaves on a hero, by its key: they are in the spirit world, or only see it; "" for any other kind. */
-export const spiritSide = (/** @type {string} */ stat) => (["crosses", "crossesAll"].includes(stat) ? "spirit" : stat === "gaze" ? "spiritSeen" : "");
+export const spiritSide = (/** @type {string} */ stat) => {
+  if (["crosses", "crossesAll"].includes(stat)) return "spirit";
+  return stat === "gaze" ? "spiritSeen" : "";
+};
 
 /**
  * The points a row of the table takes: its own, or for a kind with no number the rules value it names; null while that is blank.
@@ -82,7 +88,11 @@ export const spiritSide = (/** @type {string} */ stat) => (["crosses", "crossesA
 export function costOf(row, rules) {
   if (typeof row.points === "number") return row.points;
   if (row.stat === "gaze") return 0;
-  const named = row.stat === "twice" ? "spendTwice" : counts(String(row.stat)) ? "" : row.rule;
+  const ruleOf = () => {
+    if (row.stat === "twice") return "spendTwice";
+    return counts(String(row.stat)) ? "" : row.rule;
+  };
+  const named = ruleOf();
   return named ? (Number(rules[named]) || null) : 1;
 }
 

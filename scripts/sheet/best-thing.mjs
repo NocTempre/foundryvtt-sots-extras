@@ -105,7 +105,12 @@ export function drawBest(message, html) {
   if (!used && (!theirs || !message.isOwner || !unusedBest(rollerOf(message)).length)) return;
   const at = html.querySelector(".dice-total") ?? html.querySelector(".message-content") ?? html;
   if (html.querySelector(".sots-best-icon")) return;
-  at.insertAdjacentHTML("beforeend", used ? bestIcon(t(used.to ? "BestRolled" : used.n ? "BestDone" : used.ready ? "BestReady" : "BestTried", { n: used.n, from: used.from, to: used.to, text: used.text }), { used: true }) : bestIcon(bestSays("BestThing")));
+  const spent = (/** @type {NonNullable<typeof used>} */ best) => {
+    if (best.to) return "BestRolled";
+    if (best.n) return "BestDone";
+    return best.ready ? "BestReady" : "BestTried";
+  };
+  at.insertAdjacentHTML("beforeend", used ? bestIcon(t(spent(used), { n: used.n, from: used.from, to: used.to, text: used.text }), { used: true }) : bestIcon(bestSays("BestThing")));
 }
 
 /**

@@ -238,7 +238,11 @@ function wordsAt(text, word, split = false) {
   if (word === undefined) return text;
   let end = 0;
   const all = wordsIn(text, split).map((w) => ({ from: (end = text.indexOf(w, end)), to: (end += w.length) }));
-  const stretches = typeof word === "number" ? [[word, word]] : /** @type {[number, number][]} */ (Array.isArray(word[0]) ? word : [word]);
+  const whichStretches = () => {
+    if (typeof word === "number") return [[word, word]];
+    return /** @type {[number, number][]} */ (Array.isArray(word[0]) ? word : [word]);
+  };
+  const stretches = whichStretches();
   // cut from the text itself, so the dash between two numbers stays
   const cuts = stretches.map(([from, to]) => ({ from: (from < 0 ? all.at(-1) : all[from])?.from ?? text.length, to: (to < 0 ? all.at(-1) : (all[to] ?? all.at(-1)))?.to ?? 0 })).filter((c) => c.from < c.to);
   // a note in brackets left out between two stretches leaves the comma or stop after it

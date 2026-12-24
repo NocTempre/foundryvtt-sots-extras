@@ -75,7 +75,11 @@ function said(combat, seen) {
   } else if (m.only) {
     lines.push({ text: t("Only", { a: one(m.me), b: all(m.to), now: band(m.n) }) });
   } else {
-    lines.push({ text: t(`${m.placed ? "Placed" : m.n < m.was ? "Toward" : "Away"}${many(m.me)}`, { who: all(m.me), whom: all(m.to), was: band(m.was), now: band(m.n) }) });
+    const movedWord = () => {
+      if (m.placed) return "Placed";
+      return m.n < m.was ? "Toward" : "Away";
+    };
+    lines.push({ text: t(`${movedWord()}${many(m.me)}`, { who: all(m.me), whom: all(m.to), was: band(m.was), now: band(m.n) }) });
     for (const o of m.also) {
       if (!seen.has(o.id) || !seen.has(o.via)) continue;
       lines.push({ text: t(o.now < o.was ? "Nearer" : "Farther", { who: all(o.id), was: band(o.was), now: band(o.now), me: all(m.me), x: at(m.me, o.via), via: one(o.via), y: at(o.via, o.id) }) });
@@ -109,6 +113,12 @@ function topOf(/** @type {any} */ combat, /** @type {any[]} */ heroes) {
   const off = (/** @type {any} */ h) => ranges[pairKey(String(h.id), String(now.id))] || Infinity;
   return heroes.reduce((a, b) => (off(b) < off(a) ? b : a), heroes[0]);
 }
+
+/** What a range means for the shot being judged. */
+const reachSays = (/** @type {{out?: boolean, raise: number}} */ { out, raise }) => {
+  if (out) return t("OutOfReach");
+  return t(raise ? "Hard" : "InReach", { n: raise });
+};
 
 /**
  * The maps this seat sees, or null in a fight with no hero, or while the ranges have no names.
@@ -163,7 +173,7 @@ export function mapsOf(combat, turns, seat) {
         return {
           n: i + 1, name, map: id,
           ends: distances[i] ? t("Ends", { n: distances[i] }) : "",
-          met: met ? t(met.out ? "OutOfReach" : met.raise ? "Hard" : "InReach", { n: met.raise }) : "",
+          met: met ? reachSays(met) : "",
           out: Boolean(met?.out), hard: Boolean(met?.raise),
           units: units.filter((u) => u.at === i + 1),
         };

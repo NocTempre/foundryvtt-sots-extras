@@ -315,9 +315,12 @@ async function count(id, by, more, special = []) {
   for (const r of along) {
     const actor = actorOf(r);
     const item = abilityOf(actor, r.key);
-    const changes = fromExtra.has(r.id)
-      ? [extraChange(r, 1)]
-      : item ? await change(item, { "system.pool": int(item.system.pool) - 1 }) : poolOf(actor, r.key) ? await payPool(actor, String(poolOf(actor, r.key)?.id), 1) : [];
+    const payPoint = async () => {
+      if (fromExtra.has(r.id)) return [extraChange(r, 1)];
+      if (item) return await change(item, { "system.pool": int(item.system.pool) - 1 });
+      return poolOf(actor, r.key) ? await payPool(actor, String(poolOf(actor, r.key)?.id), 1) : [];
+    };
+    const changes = await payPoint();
     if (changes.length) paid.push({ r, n: 1, changes });
   }
   // the heroes' line is for everyone, a foe's for those who may see its points
@@ -399,7 +402,13 @@ export function registerPursuit() {
   Hooks.on("updateChatMessage", (/** @type {any} */ message, /** @type {any} */ changed) => {
     if (!changed.flags?.[MODULE_ID]?.undo?.done || !game.users?.activeGM?.isSelf) return;
     for (const { uuid, boost: key, was, now } of message.getFlag(MODULE_ID, "undo").changes ?? []) {
-      if (key && now > was) void save((c) => ({ ...c, rows: c.rows.map((x) => (x.uuid !== uuid ? x : x.key === key ? { ...x, had: Math.max(0, x.had - (now - was)) } : key in x.kept ? { ...x, kept: { ...x.kept, [key]: { ...x.kept[key], had: Math.max(0, x.kept[key].had - (now - was)) } } } : x)) }));
+      if (key && now > was) {
+        void save((c) => ({ ...c, rows: c.rows.map((x) => {
+          if (x.uuid !== uuid) return x;
+          if (x.key === key) return { ...x, had: Math.max(0, x.had - (now - was)) };
+          return key in x.kept ? { ...x, kept: { ...x.kept, [key]: { ...x.kept[key], had: Math.max(0, x.kept[key].had - (now - was)) } } } : x;
+        }) }));
+      }
     }
   });
   // a best thing in life used on a test that had counted
@@ -413,7 +422,15 @@ export function registerPursuit() {
     const owns = (/** @type {Row|undefined} */ x) => Boolean(x && user && actorOf(x)?.testUserPermission(user, "OWNER"));
     if (!c || !r) return undefined;
     if (data.do === "leave") {
-      if (r.ride && owns(c.rows.find((x) => x.id === r.ride))) return save((now) => placed(now, r.id, now.kind === "race" ? "out" : r.side === "a" ? "caught" : "left"));
+      if (r.ride && owns(c.rows.find((x) => x.id === r.ride))) {
+        return save((now) => {
+          const whyLeft = () => {
+            if (now.kind === "race") return "out";
+            return r.side === "a" ? "caught" : "left";
+          };
+          return placed(now, r.id, whyLeft());
+        });
+      }
       return undefined;
     }
     if (data.do === "ability") return actorOf(r)?.type === "pc" && owns(r) ? switchTo(r.id, String(data.key)) : undefined;

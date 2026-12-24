@@ -42,7 +42,11 @@ export function tagsOf(name, text) {
       const details = node.arguments.at(1);
       const tag = details && ts.isObjectLiteralExpression(details) ? details.properties.find((p) => ts.isPropertyAssignment(p) && p.name.getText() === "tag") : undefined;
       const value = tag && ts.isPropertyAssignment(tag) ? tag.initializer : undefined;
-      for (const e of value && ts.isArrayLiteralExpression(value) ? value.elements : value ? [value] : []) {
+      const tagNodes = () => {
+        if (value && ts.isArrayLiteralExpression(value)) return value.elements;
+        return value ? [value] : [];
+      };
+      for (const e of tagNodes()) {
         if (!ts.isStringLiteralLike(e)) throw new Error(`${name}: a test's tags are written out, since nothing runs it to read them`);
         if (/^@(?:btl|core|lf|pbos)\./u.test(e.text)) found.add(e.text.slice(1));
       }

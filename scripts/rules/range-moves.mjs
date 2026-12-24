@@ -41,7 +41,13 @@ export const rangesOf = (combat) => fieldOf(combat?.getFlag(MODULE_ID, FLAG));
  */
 export function aroundOf(combat) {
   return {
-    people: combat.combatants.filter((/** @type {any} */ c) => c.actor).map((/** @type {any} */ c) => ({ id: String(c.id), side: c.actor.type === "pc" ? "hero" : isFoe(c) ? "foe" : "ally" })),
+    people: combat.combatants.filter((/** @type {any} */ c) => c.actor).map((/** @type {any} */ c) => {
+      const whichSide = () => {
+        if (c.actor.type === "pc") return "hero";
+        return isFoe(c) ? "foe" : "ally";
+      };
+      return ({ id: String(c.id), side: whichSide() });
+    }),
     up: String(combat.combatant?.id ?? ""),
     also: actsWith(combat.combatant).slice(1).map((/** @type {any} */ c) => String(c.id)),
     at: `${combat.round}.${combat.turn}${againOf(combat) ? `.${againOf(combat)}` : ""}`,

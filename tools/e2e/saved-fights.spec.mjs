@@ -179,7 +179,8 @@ test("a saved fight waits unseen, and Foundry's Begin brings everyone in", async
       const opens = () => gm.evaluate(() => {
         const steps = document.querySelector("#sots-extras-carousel:has(.sots-opening)");
         const card = /** @type {any} */ (game).messages.contents.at(-1)?.content ?? "";
-        return steps ? steps.textContent : card.includes("data-sots-pass") ? card : "";
+        if (steps) return steps.textContent;
+        return card.includes("data-sots-pass") ? card : "";
       });
       await expect.poll(opens).toContain(HERO);
       expect(await opens()).toContain("Saved Boss");

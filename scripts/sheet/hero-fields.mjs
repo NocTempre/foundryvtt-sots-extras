@@ -118,7 +118,11 @@ export function writeField(actor, name, typed, on) {
       const now = sheetOf(actor).best;
       const has = read("best", now).some((e) => e.id === id);
       if (!has && !value) return undefined;
-      return flag({ best: !has ? add("best", now, foundry.utils.randomID(), { text: value }) : value ? update("best", now, id, { text: value }) : remove("best", now, id) });
+      const whichBest = () => {
+        if (!has) return add("best", now, foundry.utils.randomID(), { text: value });
+        return value ? update("best", now, id, { text: value }) : remove("best", now, id);
+      };
+      return flag({ best: whichBest() });
     });
     case "gear":
       if (item) return value ? item.update({ name: value }) : item.delete();

@@ -185,7 +185,11 @@ function listed(rows) {
   const plan = planOf(rows);
   const line = (/** @type {Row} */ r) => {
     const { goes, by } = plan.get(r.id) ?? { goes: false, by: "" };
-    const why = r.reasons.length ? r.reasons.join("; ") : by ? t("Why.used", { name: /** @type {any} */ (foundry.utils.fromUuidSync(by, { strict: false }))?.name ?? "" }) : r.note;
+    const whichWhy = () => {
+      if (r.reasons.length) return r.reasons.join("; ");
+      return by ? t("Why.used", { name: /** @type {any} */ (foundry.utils.fromUuidSync(by, { strict: false }))?.name ?? "" }) : r.note;
+    };
+    const why = whichWhy();
     return `<li><label><input type="checkbox" name="${esc(r.id)}" ${goes ? "checked" : ""}> ${esc(r.doc.name)}</label>${why ? ` <em class="sots-take-out-why">${esc(why)}</em>` : ""}</li>`;
   };
   return KINDS.map((kind) => {

@@ -56,6 +56,12 @@ const wardSays = words("Ward");
 
 /** @typedef {{kind: "attack"|"damage", net?: boolean, ability: string, raised?: number, grudge?: Record<number, number>, name?: string, modifier?: number, fixed?: number, dice?: string, spent?: number, targets: {uuid: string, name: string}[], missed?: {id: string, dice: number, by: string}[][], applied?: Record<string, number>, bonus?: number, penalty?: number, rating?: number, maneuver?: string, puts?: import("../rules/effects.mjs").Ready, choices?: Record<string, {accept: boolean, n: number, tested?: boolean}>, dodged?: Record<string, boolean>, extra?: any, tracks?: ("health"|"morale")[], dodgeable?: boolean, damage?: import("./rolls.mjs").Damage, own?: Record<string, import("./rolls.mjs").Damage>, aid?: Record<string, {n: number, dice: number, by: string}>, help?: {id: string, name: string}|null, helped?: {dice: number, foe: string}, eased?: Record<string, number>, route?: import("./layout.mjs").Route, drained?: Record<string, {name: string, n: number}[]>, undo?: Record<string, {who?: string, rest: number, pools: {id: string, n: number}[], ward?: string, paid?: import("../rules/powers.mjs").Paid}>, moved?: Partial<Record<"health"|"morale", number>>, thresholds?: {health: number, morale: number}[], why?: {health: string, morale: string}[], ranges?: number[], penaltyWhy?: string, weapon?: string, sphere?: string, lent?: number, surge?: number, fury?: number, kept?: import("../rules/powers.mjs").Kept, guard?: Record<string, number>, powers?: Record<string, import("../rules/powers.mjs").Did>, stood?: Record<string, {name: string}|null>, back?: Record<string, number>, turned?: Record<string, {n: number, rest: number}>}} Card back: what a target's Armor or Grit turned back of an applied hit; turned: what of that is on the attacker, and what their track lost; stood: whom a target took the place of; surge: what a weapon added to the attack; fury: the Morale a berserk hit cost; lent: Sorcery points an item lent; guard: what a target's token takes off a Maneuver */
 
+/** What a maneuver's defender chose, in words. */
+const choseSays = (/** @type {{accept: boolean, n: number, tested?: boolean}} */ { accept, n, tested }, /** @type {string} */ track) => {
+  if (accept) return t("Accepted");
+  return tested ? t("Resisted") : t("Took", { n, track: t(track) });
+};
+
 /** What an ally's help adds to what a target takes, as the card holds it. */
 const aidOf = (/** @type {Card} */ card, /** @type {number|string} */ at) => (card.aid && String(at) in card.aid ? card.aid[String(at)].n : 0);
 
@@ -260,7 +266,11 @@ function takenBy(message, card, actor, track, total, by = "") {
   const half = halvedNow(actor) || guarded(actor);
   const through = damageTaken(total, soak);
   if (track === "health" && untouchedNow(actor)) return { soak: 0, ignored: { n: 0, name: "" }, half: false, untouched: true, more: 0, n: 0 };
-  const kept = half || by === "charm" ? halved(through) : by ? warded(through) : through;
+  const lessened = () => {
+    if (half || by === "charm") return halved(through);
+    return by ? warded(through) : through;
+  };
+  const kept = lessened();
   // a poison that makes every loss of Health worse, or any loss but its own; a place that makes every loss of one track worse
   const now = nowOf(actor);
   const more = kept > 0 ? (track === "health" ? int(now.more) : 0) + int(now.moreOn?.[track]) + (message.getFlag(MODULE_ID, "harm") ? 0 : int(now.moreAny)) : 0;
@@ -361,7 +371,11 @@ async function write(message, uuid, track, ward = "") {
   const drawn = !charm && ward && wardOver(actor)?.id === ward ? ward : "";
   if (ward && !drawn && !charm) return;
   const total = cardTotal(message, card, at);
-  const { n: taken, soak } = takenBy(message, card, actor, track, total, charm ? "charm" : drawn ? "ward" : "");
+  const halfBy = () => {
+    if (charm) return "charm";
+    return drawn ? "ward" : "";
+  };
+  const { n: taken, soak } = takenBy(message, card, actor, track, total, halfBy());
   const back = turnedBack(card, actor, track, soak, total);
   if (drawn) await drawOn(drawn, -1);
   if (charm) await useUp(actor.items.get(charm));
@@ -655,7 +669,11 @@ async function chooseManeuver(message, uuid, track, accept, typed, tested = fals
   const at = card?.targets.findIndex((x) => x.uuid === uuid) ?? -1;
   if (!card?.maneuver || !actor || at < 0 || card.choices?.[at] || (!tested && typeof loss !== "number")) return;
   if (!(tracksOf(card)).includes(track) || !outcome(message, card, actor, track).hit) return;
-  const n = accept || tested ? 0 : typeof typed === "number" && Number.isFinite(typed) ? Math.max(0, Math.trunc(typed)) : damageTaken(refused(message, card, at), refusedSoak(card, actor, track));
+  const takesNow = () => {
+    if (accept || tested) return 0;
+    return typeof typed === "number" && Number.isFinite(typed) ? Math.max(0, Math.trunc(typed)) : damageTaken(refused(message, card, at), refusedSoak(card, actor, track));
+  };
+  const n = takesNow();
   if (n) await hurt(actor, track, n);
   if (accept && card.puts) await putManeuver(actor, card.puts, foundry.documents.ChatMessage.getSpeakerActor(message.speaker), resistedAt(message, card, at));
   await message.setFlag(MODULE_ID, "card", { ...card, choices: { ...card.choices, [at]: { accept, n, ...(tested ? { tested } : {}) } } });
@@ -819,10 +837,12 @@ function render(message, html) {
           if (eased) body += ` <span class="sots-card-sum">(${esc(t("Eased", { n: eased }))})</span>`;
           const may = actor.isOwner || gmHere();
           if (card.puts && !chose) body += ` <span class="sots-card-sum">(${esc(putsSays(card.puts))})</span>`;
-          body += chose
-            ? `<span class="sots-card-done">${esc(chose.accept ? t("Accepted") : chose.tested ? t("Resisted") : t("Took", { n: chose.n, track: t(track) }))}</span>${chose.accept && card.puts ? freeButtons(actor, target.uuid) : ""}`
-            : tests ? `<button type="button" data-sots-resist="${esc(target.uuid)}" data-board data-track="${esc(track)}" ${actor.isOwner ? "" : "disabled"}>${esc(t("Resist", { track: t(track), n: resistedAt(message, card, at) }))}</button>`
+          const answer = () => {
+            if (chose) return `<span class="sots-card-done">${esc(choseSays(chose, track))}</span>${chose.accept && card.puts ? freeButtons(actor, target.uuid) : ""}`;
+            return tests ? `<button type="button" data-sots-resist="${esc(target.uuid)}" data-board data-track="${esc(track)}" ${actor.isOwner ? "" : "disabled"}>${esc(t("Resist", { track: t(track), n: resistedAt(message, card, at) }))}</button>`
               : `<button type="button" data-sots-maneuver="accept" data-track="${esc(track)}" data-uuid="${esc(target.uuid)}" ${may ? "" : "disabled"}>${esc(t("Accept"))}</button><input type="number" min="0" step="1" data-sots-takes value="${n}" data-tooltip="${esc(t("TakeHint"))}" aria-label="${esc(t("TakeHint"))}" ${may ? "" : "disabled"}><button type="button" data-sots-maneuver="take" data-track="${esc(track)}" data-uuid="${esc(target.uuid)}" ${may ? "" : "disabled"}>${esc(t("Take", { n, track: t(track) }))}</button>${soak > 0 && full ? `<label class="sots-card-sum"><input type="checkbox" checked data-sots-soaked="${n}" data-full="${full}" data-track="${esc(track)}" ${may ? "" : "disabled"}> ${esc(t("Soaks", { n: soak, name: t(`Soak.${track}`) }))}</label>` : ""}${full && actor.isOwner && easers(actor).length ? `<button type="button" data-sots-ease="${esc(target.uuid)}">${esc(t("Ease", { n: int(rulesValues().maneuverEase) }))}</button>` : ""}`;
+          };
+          body += answer();
           if (card.grudge?.[at]) body += ` <span class="sots-card-sum">(${esc(t("Grudged", { n: int(card.grudge[at]) }))})</span>`;
           if (!chose && actor.type === "npc" && grudged(message)) body += `<button type="button" data-sots-grudge="${esc(target.uuid)}">${esc(t("Grudge"))}</button>`;
         }
@@ -903,7 +923,11 @@ function applyButton(message, card, at, target, actor, track, total) {
   const why = !sees ? "" : (other ? ` <span class="sots-card-sum">${esc(t("Other", { name: t(`Soak.${track}`), n: statNow(actor, SOAK[track], { ability: card.ability, tags: card.route?.tags ?? [] }), when: other }))}</span>` : "") + (soak > 0 ? ` <span class="sots-card-sum">${esc(t("Less", { total, soak, name: t(`Soak.${track}`) }))}</span>` : "") + (ignored.n ? ` <span class="sots-card-sum">${esc(t("Ignores", { by: ignored.name, n: ignored.n, name: t(`Soak.${track}`) }))}</span>` : "") + (half ? ` <span class="sots-card-sum">${esc(wardSays("Half"))}</span>` : "") + (untouched ? ` <span class="sots-card-sum">${esc(t("Untouched"))}</span>` : "");
   // the hurt one may draw on a ward for it, once they see what it does
   const ward = half || !n || !sees ? null : wardOver(actor);
-  const drawn = ward ? ` <button type="button" data-sots-apply="${esc(track)}" data-ward="${esc(ward.id)}" data-uuid="${esc(target.uuid)}" ${may && gmHere() ? "" : "disabled"}>${esc(wardSays("Use", { n: takenBy(message, card, actor, track, total, "ward").n, track: t(track) }))}</button>` : half || !n || !sees || isFoe(actor) ? "" : flashbackButton();
+  const wardButton = () => {
+    if (ward) return ` <button type="button" data-sots-apply="${esc(track)}" data-ward="${esc(ward.id)}" data-uuid="${esc(target.uuid)}" ${may && gmHere() ? "" : "disabled"}>${esc(wardSays("Use", { n: takenBy(message, card, actor, track, total, "ward").n, track: t(track) }))}</button>`;
+    return half || !n || !sees || isFoe(actor) ? "" : flashbackButton();
+  };
+  const drawn = wardButton();
   const charm = half || !n || !sees ? null : charmOver(actor);
   const spent = charm ? ` <button type="button" data-sots-apply="${esc(track)}" data-ward="${esc(charm.id)}" data-uuid="${esc(target.uuid)}" ${may && gmHere() ? "" : "disabled"}>${esc(wardSays("Charm", { item: charm.name, n: takenBy(message, card, actor, track, total, "charm").n, track: t(track) }))}</button>` : "";
   // a critical and the foes besides are one or the other: the hit without its dice keeps the others open
@@ -1124,7 +1148,11 @@ function stampTest(message) {
   const rating = attack?.rating ?? int(ability.system?.rating);
   // an ability the hero has no rank in hits more weakly
   const modifier = damageModifierOf(weapon, attack?.ready ? 1 : rating, ability.parent, key) + int(attack?.modifier);
-  message.updateSource({ [`flags.${MODULE_ID}.card`]: { kind: "attack", ability: key, name: String(ability.name), targets, ...(attack?.moved ? { moved: attack.moved } : {}), ...(weapon ? { weapon: weapon.id, ranges: [...weapon.system.ranges] } : {}), ...(weapon || modifier ? { modifier } : {}), tracks: attack?.tracks ?? hitTracks(role), ...(attack?.sphere ? { sphere: attack.sphere } : {}), ...(attack?.lent ? { lent: attack.lent } : {}), dodgeable: attack?.any?.dodgeable ?? role.dodgeable, ...(attack?.any?.dice ? { dice: attack.any.dice } : {}), ...route, bonus: attack?.bonus ?? 0, penalty: attack?.penalty ?? 0, rating, ...(attack?.penaltyWhy ? { penaltyWhy: attack.penaltyWhy } : {}), ...(attack?.extra ? { extra: attack.extra } : {}), ...(attack?.maneuver ? { maneuver: attack.maneuver, ...(attack.puts ? { puts: attack.puts } : {}), ...(attack.raised ? { raised: attack.raised } : {}) } : attack?.help ? { help: attack.help } : {}) } });
+  const carried = () => {
+    if (attack?.maneuver) return { maneuver: attack.maneuver, ...(attack.puts ? { puts: attack.puts } : {}), ...(attack.raised ? { raised: attack.raised } : {}) };
+    return attack?.help ? { help: attack.help } : {};
+  };
+  message.updateSource({ [`flags.${MODULE_ID}.card`]: { kind: "attack", ability: key, name: String(ability.name), targets, ...(attack?.moved ? { moved: attack.moved } : {}), ...(weapon ? { weapon: weapon.id, ranges: [...weapon.system.ranges] } : {}), ...(weapon || modifier ? { modifier } : {}), tracks: attack?.tracks ?? hitTracks(role), ...(attack?.sphere ? { sphere: attack.sphere } : {}), ...(attack?.lent ? { lent: attack.lent } : {}), dodgeable: attack?.any?.dodgeable ?? role.dodgeable, ...(attack?.any?.dice ? { dice: attack.any.dice } : {}), ...route, bonus: attack?.bonus ?? 0, penalty: attack?.penalty ?? 0, rating, ...(attack?.penaltyWhy ? { penaltyWhy: attack.penaltyWhy } : {}), ...(attack?.extra ? { extra: attack.extra } : {}), ...carried() } });
 }
 
 /** @param {HTMLButtonElement} button */

@@ -70,11 +70,13 @@ const aims = (/** @type {string} */ stat) => stat === "openHealth" || stat === "
 /** Those still standing in the fight on one side, seen from a foe; with no fight, the party, or the foes on the scene. */
 function around(/** @type {any} */ actor, /** @type {boolean} */ allies) {
   const us = combatantOf(actor);
-  const from = us
-    ? fight().turns.filter((/** @type {any} */ c) => c.actor && !c.isDefeated && (isFoe(c) === isFoe(us)) === allies).map((/** @type {any} */ c) => ({ who: c.actor, uuid: String(c.token?.uuid ?? c.actor.uuid), name: String(c.name) }))
-    : allies
+  const mayPick = () => {
+    if (us) return fight().turns.filter((/** @type {any} */ c) => c.actor && !c.isDefeated && (isFoe(c) === isFoe(us)) === allies).map((/** @type {any} */ c) => ({ who: c.actor, uuid: String(c.token?.uuid ?? c.actor.uuid), name: String(c.name) }));
+    return allies
       ? /** @type {any[]} */ (/** @type {any} */ (globalThis).canvas?.tokens?.placeables ?? []).filter((x) => x.actor?.type === "npc").map((x) => ({ who: x.actor, uuid: String(x.document.uuid), name: String(x.document.name) }))
       : partyHeroes().map((/** @type {any} */ a) => ({ who: a, uuid: String(a.uuid), name: String(a.name) }));
+  };
+  const from = mayPick();
   return /** @type {(Who & {who: any})[]} */ (from).filter((x) => x.who !== actor && x.who?.uuid !== actor.uuid);
 }
 
@@ -150,7 +152,11 @@ async function settle(actor, item, rows, pool, board) {
   const number = (/** @type {string} */ name, /** @type {string} */ label, /** @type {number|string} */ value) => `<div class="form-group"><label>${esc(label)}</label><input type="number" name="${name}" step="1" value="${value}"></div>`;
   const select = (/** @type {string} */ name, /** @type {string} */ label, /** @type {{value: string|number, label: string}[]} */ list) => `<div class="form-group"><label>${esc(label)}</label><select name="${name}">${list.map((x) => `<option value="${esc(x.value)}">${esc(x.label)}</option>`).join("")}</select></div>`;
   const parts = [];
-  const whom = rows.find((r) => whomOf(r.stat) === "ally") ? "ally" : rows.some((r) => aims(r.stat)) ? "hero" : "";
+  const onAlly = () => {
+    if (rows.find((r) => whomOf(r.stat) === "ally")) return "ally";
+    return rows.some((r) => aims(r.stat)) ? "hero" : "";
+  };
+  const whom = onAlly();
   if (whom) {
     const row = /** @type {Does} */ (rows.find((r) => (whom === "ally" ? whomOf(r.stat) === whom : aims(r.stat))));
     const people = around(actor, whom === "ally").filter((p) => row.stat !== "guard" || blowAt(actor, p.who));
@@ -199,7 +205,13 @@ async function settle(actor, item, rows, pool, board) {
     times,
     whom: (answers.whom ?? ""),
     told: toldOf(answers),
-    rows: rows.map((r, i) => ({ ...r, n: r.n === null ? (open.includes(r) ? int(answers.n) : null) : answers[`n${i}`] === undefined ? r.n : int(answers[`n${i}`]) })),
+    rows: rows.map((r, i) => {
+      const typedNumber = () => {
+        if (r.n === null) return open.includes(r) ? int(answers.n) : null;
+        return answers[`n${i}`] === undefined ? r.n : int(answers[`n${i}`]);
+      };
+      return ({ ...r, n: typedNumber() });
+    }),
   };
 }
 
@@ -261,8 +273,12 @@ export async function useSpecial(actor, id, board = boardAsked()) {
   const others = Math.max(1, int(item.system.together)) - 1;
   const payersOf = (/** @type {number} */ n) => (others ? around(actor, true).filter((x) => sharing(x.who, item).length && (!n || int(malusOf(x.who)?.value) >= n)).slice(0, others) : []);
   const few = (/** @type {number} */ have) => warn(t("TooFew", { special: item.name, n: others + 1, have: have + 1 }));
+  const leastCost = () => {
+    if (item.system.asks) return 0;
+    return item.system.orCost ? Math.min(item.system.cost, item.system.orCost) : item.system.cost;
+  };
   // nothing is asked where even the lower price finds too few
-  const least = payersOf(item.system.asks ? 0 : item.system.orCost ? Math.min(item.system.cost, item.system.orCost) : item.system.cost).length;
+  const least = payersOf(leastCost()).length;
   if (least < others) return few(least);
   const got = await settle(actor, item, all, pool, board);
   if (!got) return false;
@@ -344,7 +360,11 @@ export async function useSpecial(actor, id, board = boardAsked()) {
   const told = cost ? say("Used", { n: String(cost), pool: pool?.name ?? "" }) : say("UsedFree");
   const more = `${lines.map((x) => `<p>${esc(x)}</p>`).join("")}${item.system.note ? `<p class="sots-special-note">${esc(item.system.note)}</p>` : ""}${item.system.ref ? `<p>@UUID[${item.system.ref}]{${esc(item.name)}}</p>` : ""}`;
   const post = (/** @type {string} */ html, what = {}) => tell(actor, `<div class="sots-special-card">${html}</div>`, what);
-  const label = got.told ? { text: got.told } : rows.length ? null : { blank: true };
+  const labelOf = () => {
+    if (got.told) return { text: got.told };
+    return rows.length ? null : { blank: true };
+  };
+  const label = labelOf();
   if (playersSee("malus")) await post(`<p>${esc(told)}</p>${more}`, { changes, made, ended, told: label });
   else {
     // players hear that it is used; what it costs and does is the GM's, and its note may give the cost as well
@@ -389,8 +409,12 @@ async function moved(lasts, combat) {
   for (const actor of foes) {
     const back = [...actor.items].filter((i) => isSpecial(i) && int(i.getFlag(MODULE_ID, "used")) && lasts.includes(allowedOf(i).back)).map((i) => ({ _id: i.id, [`flags.${MODULE_ID}.used`]: 0 }));
     if (back.length) await actor.updateEmbeddedDocuments("Item", back);
+    const lastsUntil = () => {
+      if (combat) return lasts.includes("round") && combat.started && game.combats?.has(combat.id) && !combatantOf(actor)?.isDefeated ? "each" : "";
+      return lasts.includes("scene") ? "eachScene" : "";
+    };
     // a round goes by in a fight that is still on
-    const when = combat ? (lasts.includes("round") && combat.started && game.combats?.has(combat.id) && !combatantOf(actor)?.isDefeated ? "each" : "") : lasts.includes("scene") ? "eachScene" : "";
+    const when = lastsUntil();
     if (!when) continue;
     const now = stood(actor);
     for (const { item, rows } of standingOn(actor)) {
@@ -434,7 +458,11 @@ export function registerSpecials() {
     for (const b of /** @type {NodeListOf<HTMLButtonElement>} */ (html.querySelectorAll("[data-sots-special]"))) {
       const at = int(b.dataset.sotsSpecial);
       const done = asks.done?.[at];
-      if (done !== undefined) b.replaceWith(Object.assign(document.createElement("em"), { textContent: t(done ? "Held" : asks.out ? "KnockedOut" : "Failed", { special: asks.item }) }));
+      const endWord = () => {
+        if (done) return "Held";
+        return asks.out ? "KnockedOut" : "Failed";
+      };
+      if (done !== undefined) b.replaceWith(Object.assign(document.createElement("em"), { textContent: t(endWord(), { special: asks.item }) }));
       else b.disabled = !actorOf(String(asks.targets[at]?.uuid))?.isOwner;
     }
   });

@@ -185,7 +185,12 @@ test("an unimported sheet points to the import; groups fold and stay folded, pag
       await expect(bubbles("health").last()).toHaveText(String(pool));
       // the view is drawn again as the hero changes: a read may fall between two draws
       await expect.poll(steps, `the steps at ${pool}`).toEqual(still);
-      await expect(mini.locator(".is-health .sots-mini-word").first()).toHaveText(pool === 10 ? "Fine" : pool === -3 ? "Sore" : pool === -8 ? "In a very bad way" : "Down");
+      const healthWord = () => {
+        if (pool === 10) return "Fine";
+        if (pool === -3) return "Sore";
+        return pool === -8 ? "In a very bad way" : "Down";
+      };
+      await expect(mini.locator(".is-health .sots-mini-word").first()).toHaveText(healthWord());
       if (pool === -8) await mini.screenshot({ path: `${SHOTS}/small-view-hotbar.png` });
     }
     const word = await mini.locator(".is-health .sots-mini-word").first().boundingBox();

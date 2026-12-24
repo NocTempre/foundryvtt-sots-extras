@@ -69,7 +69,11 @@ export function checkStep(check, facts, tally) {
     case "grit":
     case "start": {
       const off = facts[check].filter((f) => f.book !== null && f.now !== f.book);
-      return as(off.length ? "fill" : facts[check].some((f) => f.book !== null) ? "done" : "none", off.length, off);
+      const standOf = () => {
+        if (off.length) return "fill";
+        return facts[check].some((f) => f.book !== null) ? "done" : "none";
+      };
+      return as(standOf(), off.length, off);
     }
     case "sorcery": {
       const { ranks, both, spheres, aimed, learned } = facts.sorcery;

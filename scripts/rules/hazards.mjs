@@ -99,7 +99,11 @@ function followHazard(form, { list, all, rowOf }) {
       if (event.type === "change") {
         for (const [i, box] of boxes.entries()) {
           const p = all[i];
-          box.checked = what === "climate" ? climateOn(p.hero) > 0 : what === "blind" ? isBlind(p.actor) : p.picked;
+          const isPicked = () => {
+            if (what === "climate") return climateOn(p.hero) > 0;
+            return what === "blind" ? isBlind(p.actor) : p.picked;
+          };
+          box.checked = isPicked();
         }
       }
     }
@@ -127,7 +131,12 @@ function followHazard(form, { list, all, rowOf }) {
     if (!fixed.dataset.typed) fixed.value = each ? ruled || "0" : "";
     const says = fixed.value === "" ? ruled : String(int(fixed.value) || "");
     const line = form.querySelector(".sots-hazard-does");
-    if (line) line.textContent = row ? (says ? t("Does", { formula: says }) : t("Nothing")) : what === "air" ? t(int(input("held").value) > 0 ? "AirHeld" : "AirDoes", { n: int(rulesValues().airTest), held: int(input("held").value) }) : what === "blind" ? t("BlindDoes") : t("ClimateDoes", { n: int(input("adds").value) });
+    const doesSays = () => {
+      if (row) return says ? t("Does", { formula: says }) : t("Nothing");
+      if (what === "air") return t(int(input("held").value) > 0 ? "AirHeld" : "AirDoes", { n: int(rulesValues().airTest), held: int(input("held").value) });
+      return what === "blind" ? t("BlindDoes") : t("ClimateDoes", { n: int(input("adds").value) });
+    };
+    if (line) line.textContent = doesSays();
   };
   form.addEventListener("input", follow);
   form.addEventListener("change", follow);
@@ -184,7 +193,8 @@ export async function openHazards() {
   /** the hazard picked, with its figures as they stand on the board */
   const rowOf = (/** @type {Record<string, any>} */ got) => {
     const row = got.what === "custom" ? { kind: String(got.name ?? "").trim() || t("Custom") } : rowAt(list, got.what);
-    return !row ? null : int(row.each) ? { ...row, track: got.track, armor: Boolean(got.armor), each: int(got.each) } : { ...row, track: got.track, armor: Boolean(got.armor), modifier: int(got.modifier), least: int(got.least) };
+    if (!row) return null;
+    return int(row.each) ? { ...row, track: got.track, armor: Boolean(got.armor), each: int(got.each) } : { ...row, track: got.track, armor: Boolean(got.armor), modifier: int(got.modifier), least: int(got.least) };
   };
   const what = `<div class="form-group"><label>${esc(t("What"))}</label><select name="what">${options.map(([k, n]) => `<option value="${esc(k)}">${esc(n)}</option>`).join("")}</select></div><div class="form-group" data-for="custom"><label>${esc(t("Name"))}</label><input name="name" type="text"></div><div class="form-group" data-for="row"><label>${esc(t("Track"))}</label><select name="track">${["health", "morale"].map((k) => `<option value="${k}">${esc(trackName(k))}</option>`).join("")}</select></div>`;
   const damage = sumRow({

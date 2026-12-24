@@ -31,7 +31,8 @@ const PRICES = { general: "advanceGeneral", track: "advanceTrack", investigative
  */
 const moveCost = (/** @type {number} */ earned) => {
   const n = /** @type {unknown} */ (rulesValues().advanceMove);
-  return typeof n !== "number" ? null : earned <= int(rulesValues().advancePoints) ? 0 : Math.max(0, int(n));
+  if (typeof n !== "number") return null;
+  return earned <= int(rulesValues().advancePoints) ? 0 : Math.max(0, int(n));
 };
 
 /** Whether there is anything to raise a rank with: a price the rules hold, or ranks the party shares. */
@@ -46,9 +47,13 @@ export function advanceRow(sheet) {
   const { left } = advancement(sheet);
   const size = Math.max(0, int(rulesValues().advanceInvestigative));
   const { groups, short } = inGroups(left, size);
+  const whichSays = () => {
+    if (!size) return "";
+    return groups ? t(groups === 1 ? "Ready" : "ReadyMany", { n: groups }) : t("ToNext", { n: short });
+  };
   return {
     pips: groupedPips({ n: left, size, color: paletteColor("advance"), label: t("LeftSays", { n: left }) }),
-    says: !size ? "" : groups ? t(groups === 1 ? "Ready" : "ReadyMany", { n: groups }) : t("ToNext", { n: short }),
+    says: whichSays(),
   };
 }
 
@@ -96,7 +101,13 @@ const mine = (actor, id) => actor.items.find((/** @type {any} */ i) => temporary
 const movable = (actor) =>
   [...actor.items]
     .filter((i) => ["generalAbility", "investigativeAbility"].includes(i.type) && !temporaryOf(i))
-    .map((i) => ({ id: i.id, name: i.name, color: i.system.linkToResource ? paletteColor(i.system.resourceId) : groupColor(groupOf(i)), rating: int(i.system.rating), kind: i.type === "investigativeAbility" ? "investigative" : i.system.linkToResource ? "track" : "general" }))
+    .map((i) => {
+      const whichKind = () => {
+        if (i.type === "investigativeAbility") return "investigative";
+        return i.system.linkToResource ? "track" : "general";
+      };
+      return ({ id: i.id, name: i.name, color: i.system.linkToResource ? paletteColor(i.system.resourceId) : groupColor(groupOf(i)), rating: int(i.system.rating), kind: whichKind() });
+    })
     .sort((a, b) => a.name.localeCompare(b.name));
 
 /**

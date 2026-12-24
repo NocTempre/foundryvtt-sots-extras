@@ -196,15 +196,23 @@ function rowHtml(g, heroes, given = false) {
   const { kind, n = 1, all = !g.who, who = [], each = false, good = "", when, on = !when } = g;
   const reward = when !== undefined;
   const counted = kind in COUNTED || kind.startsWith(ABILITY);
-  const name = kind.startsWith(ABILITY) ? kind.slice(ABILITY.length) : kind ? t(`Kinds.${kind}`) : t("More");
+  const rowName = () => {
+    if (kind.startsWith(ABILITY)) return kind.slice(ABILITY.length);
+    return kind ? t(`Kinds.${kind}`) : t("More");
+  };
+  const name = rowName();
   const known = (/** @type {string} */ type) => abilities.filter((i) => i.type === type).map((i) => `<option value="${esc(ABILITY + i.name)}" ${kind === ABILITY + i.name ? "selected" : ""}>${esc(i.name)}</option>`).join("");
   const kinds = `${kind ? "" : `<option value="">${esc(t("Pick"))}</option>`}${Object.entries(KINDS).map(([group, list]) => `<optgroup label="${esc(t(`Groups.${group}`))}">${options(list, "Kinds", kind)}</optgroup>`).join("")}${["investigativeAbility", "generalAbility"].map((type) => `<optgroup label="${esc(t(`Groups.${type}`))}">${known(type)}</optgroup>`).join("")}`;
   const shares = kind === "temporary" ? `<select data-g="each" aria-label="${esc(t("Whose"))}"><option value="">${esc(t("Shared"))}</option><option value="each" ${each ? "selected" : ""}>${esc(t("Each"))}</option></select>` : "";
   const line = (/** @type {string} */ key, /** @type {string} */ label, /** @type {string} */ value) => `<label class="sots-grant-line"><b>${esc(t(label))}</b> <input type="text" data-g="${key}" value="${esc(value)}"></label>`;
   const lines = `${reward ? line("when", "If", when) : ""}${kind === "temporary" ? line("good", "Good", good) : ""}`;
-  const people = isHall(g) ? "" : shares && !each
-    ? shares
-    : `${shares}<label class="sots-grant-all"><input type="checkbox" data-g="all" ${all ? "checked" : ""}> ${esc(t("All"))}</label><span class="sots-grant-who">${heroes.map((a) => `<label><input type="checkbox" data-g="who" value="${esc(a.id)}" ${all || who.includes(a.id) ? "checked" : ""} ${all ? "disabled" : ""}> ${esc(a.name)}</label>`).join("")}</span>`;
+  const peopleField = () => {
+    if (isHall(g)) return "";
+    return shares && !each
+      ? shares
+      : `${shares}<label class="sots-grant-all"><input type="checkbox" data-g="all" ${all ? "checked" : ""}> ${esc(t("All"))}</label><span class="sots-grant-who">${heroes.map((a) => `<label><input type="checkbox" data-g="who" value="${esc(a.id)}" ${all || who.includes(a.id) ? "checked" : ""} ${all ? "disabled" : ""}> ${esc(a.name)}</label>`).join("")}</span>`;
+  };
+  const people = peopleField();
   return `<div class="sots-grant" data-kind="${esc(kind)}" ${given ? "data-given" : ""} ${reward ? "data-reward" : ""} style="--sots-extras-dot: ${esc(colorOf(kind, abilities))}">${reward ? `<input type="checkbox" class="sots-grant-on" data-g="on" ${on ? "checked" : ""} aria-label="${esc(t("Happened", { name }))}" data-tooltip>` : ""}<div class="sots-grant-what"><select data-g="kind" aria-label="${esc(kind ? t("Instead", { name }) : t("What"))}">${kinds}</select>${detail(g)}</div><div class="sots-grant-n">${counted ? stackHtml({ name, value: Math.max(0, int(n)), max: 99, input: 'data-g="n"', pile: "disabled" }) : ""}</div><div class="sots-grant-people">${people}</div><button type="button" class="sots-grant-drop" data-grant-drop aria-label="${esc(t("Drop", { name }))}"><i class="fa-solid fa-xmark" inert></i></button>${lines}<small class="sots-grant-says">${esc(says(g, heroes))}</small></div>`;
 }
 
@@ -559,7 +567,11 @@ async function give({ rows, heroes, reason = "", side = "", adventure = "" }) {
   const n = kept.filter((g) => g.kind === "tokens").reduce((sum, g) => sum + int(g.n) * reached.filter((a) => forHero(g, a)).length, 0);
   if (n) await changeRefresh((pool) => ({ value: pool.value + n }));
   const pool = refreshPool();
-  const whom = (/** @type {Grant} */ g) => (isHall(g) ? (sanctumOf()?.name ?? "") : shared(g) ? t("Shared") : g.all ? t("All") : reached.filter((a) => forHero(g, a)).map((a) => a.name).join(", "));
+  const whom = (/** @type {Grant} */ g) => {
+    if (isHall(g)) return (sanctumOf()?.name ?? "");
+    if (shared(g)) return t("Shared");
+    return g.all ? t("All") : reached.filter((a) => forHero(g, a)).map((a) => a.name).join(", ");
+  };
   const sayings = [
     ...kept.map((g) => t("Did.row", { what: wordsOf(g), who: whom(g) })),
   ];

@@ -134,7 +134,13 @@ const trailOf = (scenes, visited) => {
 const graphOf = (scenes, current, visited, key = false) =>
   mapSvg(scenes, edgesOf(scenes), key ? { solid: game.i18n?.localize("SOTS-EXTRAS.Scene.MapSolid") ?? "", faded: game.i18n?.localize("SOTS-EXTRAS.Scene.MapFaded") ?? "", dashed: game.i18n?.localize("SOTS-EXTRAS.Scene.MapDashed") ?? "", waiting: game.i18n?.localize("SOTS-EXTRAS.Scene.MapWaiting") ?? "", starts: game.i18n?.localize("SOTS-EXTRAS.Scene.Starts") ?? "" } : undefined).replace(
     /<g data-sots-scene="(?<n>\d+)">/gu,
-    (_m, n) => `<g data-sots-scene="${n}" class="is-${Number(n) === current ? "current" : visited.includes(Number(n)) ? "visited" : "unreached"}">`,
+    (_m, n) => {
+      const standOf = () => {
+        if (Number(n) === current) return "current";
+        return visited.includes(Number(n)) ? "visited" : "unreached";
+      };
+      return `<g data-sots-scene="${n}" class="is-${standOf()}">`;
+    },
   );
 
 /**
@@ -143,7 +149,11 @@ const graphOf = (scenes, current, visited, key = false) =>
  * @param {boolean} graph the seat asked for the scenes over the picture
  */
 function playerMap(stage, graph) {
-  const trail = stage.trail?.length ? stage.trail : stage.n ? [{ n: stage.n, title: stage.scene ?? "", outs: [], ins: [], leads: true, kind: "" }] : [];
+  const whichTrail = () => {
+    if (stage.trail?.length) return stage.trail;
+    return stage.n ? [{ n: stage.n, title: stage.scene ?? "", outs: [], ins: [], leads: true, kind: "" }] : [];
+  };
+  const trail = whichTrail();
   const picture = stage.picture ?? null;
   const rooms = roomsSeen(stage.rooms);
   const drawn = Boolean(picture ?? rooms);
@@ -199,7 +209,10 @@ async function saveProgress(id, progress) {
  * @param {number} at the beat the scene is on
  * @param {string[]} [been] the places visited, by id
  */
-const stateOf = (beat, i, at, been = []) => (i === at ? "current" : (beat.place ? been.includes(String(beat.id)) : i < at) ? "done" : "ahead");
+const stateOf = (beat, i, at, been = []) => {
+  if (i === at) return "current";
+  return (beat.place ? been.includes(String(beat.id)) : i < at) ? "done" : "ahead";
+};
 
 /**
  * Where a beat stands among the endings it is one of: whether it opens or closes their group on the bar, and whether it happens.
@@ -487,11 +500,18 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
   /** The frame, then the drawers and the stage's parts: a change redraws only the parts that show it (parts.mjs). */
   static PARTS = {
     main: { template: `modules/${MODULE_ID}/templates/dashboard.hbs` },
-    ...Object.fromEntries(["lead", "clues", "handouts", "cast", "pages", "notes", "view", "speaker", "strip"].map((id) => [id, {
-      template: `modules/${MODULE_ID}/templates/screen-${id}.hbs`,
-      scrollable: id === "view" ? [".sots-board-wall", ".sots-room-menu"] : ["clues", "handouts", "cast", "notes"].includes(id) ? [".sots-screen-scroll"] : id === "strip" ? [".sots-screen-strip", ".sots-screen-add-rows"] : [],
-      templates: ({ view: ["screen-board", "screen-rooms", "questions"], clues: ["questions"] }[id] ?? []).map((n) => `modules/${MODULE_ID}/templates/${n}.hbs`),
-    }])),
+    ...Object.fromEntries(["lead", "clues", "handouts", "cast", "pages", "notes", "view", "speaker", "strip"].map((id) => {
+      const scrollsIn = () => {
+        if (id === "view") return [".sots-board-wall", ".sots-room-menu"];
+        if (["clues", "handouts", "cast", "notes"].includes(id)) return [".sots-screen-scroll"];
+        return id === "strip" ? [".sots-screen-strip", ".sots-screen-add-rows"] : [];
+      };
+      return [id, {
+        template: `modules/${MODULE_ID}/templates/screen-${id}.hbs`,
+        scrollable: scrollsIn(),
+        templates: ({ view: ["screen-board", "screen-rooms", "questions"], clues: ["questions"] }[id] ?? []).map((n) => `modules/${MODULE_ID}/templates/${n}.hbs`),
+      }];
+    })),
   };
 
   /** @param {any} [options] */
@@ -649,7 +669,11 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     const backdrop = src ? new URL(src, document.baseURI).href : "";
     // the GM's seat builds its map on every render, since that keeps the players' trail and picture in step
     const gmMap = game.user?.isGM ? await this.#gmMap() : null;
-    const map = mode === "map" ? (game.user?.isGM ? gmMap : playerMap(stage, this.#graph)) : null;
+    const mapShown = () => {
+      if (mode === "map") return game.user?.isGM ? gmMap : playerMap(stage, this.#graph);
+      return null;
+    };
+    const map = mapShown();
     const base = { mode, stage: { ...stage, presented: handoutOf(stage.presented ?? ""), shown: (stage.shown ?? []).map(handoutOf).filter(Boolean) }, speaker, backdrop, fight, map, tableNotes: boardNow().table ?? "", canNote: gmHere(), pane: this.pane, isGM: Boolean(game.user?.isGM) };
     const seat = game.user?.isGM ? await this.#gmContext(stage) : this.#playerContext(stage);
     // after the GM's seat has put what is found on it
@@ -774,7 +798,13 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
       holdFree: Boolean(journal.getFlag(MODULE_ID, "holdFree")),
       currentTitle: elsewhere || (current?.title ?? ""),
       adventure: journal.name,
-      scenes: scenes.map((x) => ({ n: x.n, title: x.title, current: x === scene, state: x === scene ? "current" : visited.includes(x.n) ? "visited" : "unreached" })),
+      scenes: scenes.map((x) => {
+        const whichState = () => {
+          if (x === scene) return "current";
+          return visited.includes(x.n) ? "visited" : "unreached";
+        };
+        return ({ n: x.n, title: x.title, current: x === scene, state: whichState() });
+      }),
       leads: waysOut(scene?.sections ?? [], scene?.outs ?? []).map((n) => ({ n, title: named(n), visited: visited.includes(n) })),
       cast: castCards(at, stage.speaker?.uuid, true),
       adding: this.#adding.open ? { groups: offered(at, this.#people(scenes.flatMap((x) => [...x.cast, ...x.foes]), journal).map((p) => p.uuid)) } : null,
@@ -864,11 +894,21 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     const same = c.id in known && !(c.id in found) ? [...all.values()].find((x) => x.fact === c.fact && x.id in found) : null;
     const skills = [...c.abilities.map((/** @type {string} */ k) => names[k] ?? k), ...c.allegiances.map((/** @type {string} */ k) => t("Ally", { name: names[k] ?? k }))].join(t(c.together ? "And" : "Or"));
     const asks = c.rank > 1 ? t("RowRank", { skills, n: c.rank }) : skills;
-    const findersSay = c.general ? t("Anyone") : !skills ? t("RowNoFinder") : who.length ? asks : t("RowWho", { skills: asks, who: t("RowNobody") });
+    const findersWords = () => {
+      if (c.general) return t("Anyone");
+      if (!skills) return t("RowNoFinder");
+      return who.length ? asks : t("RowWho", { skills: asks, who: t("RowNobody") });
+    };
+    const findersSay = findersWords();
     // each with their rank in what finds it, named where the clue names more than one: the best way, or all of those needed together
     const several = c.abilities.length + c.allegiances.length > 1;
     const able = c.general ? [] : who.map((h) => ({ id: h.id, name: h.name, tip: h.ways.map((w) => `${w.name} ${w.rank}`).join(", "), ways: (c.together ? h.ways : h.ways.slice(0, 1)).map((w) => ({ name: several ? w.name : "", rank: w.rank })) }));
     const plain = !same && !by && !gated;
+    const subline = () => {
+      if (same) return t("RowSame", { name: rowName(same) });
+      if (by) return t("FoundBy", { name: byId.get(by) ?? String(actorWith(by)?.name ?? "") });
+      return gated ? t("RowWaits", { names: openerRule(c, all) }) : findersSay;
+    };
     return {
       id: c.id,
       uuid: c.uuid,
@@ -878,7 +918,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
       states: /** @type {const} */ ([["none", "fa-regular fa-circle"], ["lead", "fa-solid fa-magnifying-glass"], ["clue", "fa-solid fa-check"]]).map(([key, icon]) => ({ key, icon, label: t(`State.${key}`), on: key === state, off: key === "clue" && !learn })),
       gated,
       dim: Boolean(looker) && who.every((h) => h.id !== looker?.id),
-      sub: same ? t("RowSame", { name: rowName(same) }) : by ? t("FoundBy", { name: byId.get(by) ?? String(actorWith(by)?.name ?? "") }) : gated ? t("RowWaits", { names: openerRule(c, all) }) : findersSay,
+      sub: subline(),
       note: state === "clue" ? "" : (c.note ?? ""),
       reading: this.#reading.has(c.id),
       lead,
@@ -948,7 +988,10 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     const found = { ...progress.found, ...Object.fromEntries(free.map((c) => [c.id, {}])) };
     // the beat stays where it is, though its free leads are found
     await saveProgress(id, { ...progress, found, led: { ...progress.led, ...Object.fromEntries(written.map((c) => [c.id, true])) }, given: [...(progress.given ?? []), ...[...free, ...written].map((c) => c.id)], beat: { ...progress.beat, [scene.n]: pick } });
-    await say(s("LooksFree", { scene: told(scene) }), at.clues.flatMap((c) => (free.includes(c) ? { text: c.text } : written.includes(c) ? { text: String(c.lead) } : [])));
+    await say(s("LooksFree", { scene: told(scene) }), at.clues.flatMap((c) => {
+      if (free.includes(c)) return { text: c.text };
+      return written.includes(c) ? { text: String(c.lead) } : [];
+    }));
   }
 
   /**
@@ -1598,7 +1641,11 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     const at = progressOf(key);
     if (clueState(clue, at.found, at.led ?? {}) === state) return;
     const { found, led } = recordFor(clue, state);
-    if (found) await this.#reveal(id, clue.meant?.length ? this.#looking || (clue.meant.length === 1 ? clue.meant[0] : "") : clue.general ? "" : this.#looking);
+    const finderOf = () => {
+      if (clue.meant?.length) return this.#looking || (clue.meant.length === 1 ? clue.meant[0] : "");
+      return clue.general ? "" : this.#looking;
+    };
+    if (found) await this.#reveal(id, finderOf());
     else await this.#takeBack(id);
     const now = progressOf(key);
     const kept = { ...now.led };

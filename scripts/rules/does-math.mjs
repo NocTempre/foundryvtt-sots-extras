@@ -78,7 +78,10 @@ export const whomOf = (/** @type {string} */ stat) => kind(stat).whom ?? "";
 /** How an effect's number counts: added, or at least that much. */
 export const howOf = (/** @type {string} */ stat) => kind(stat).how ?? "add";
 /** What an ally is lent for a while, and the effect it is; "" for any other kind. */
-export const lentOf = (/** @type {string} */ stat) => (stat === "giveArmor" ? "armor" : stat === "giveGrit" ? "grit" : "");
+export const lentOf = (/** @type {string} */ stat) => {
+  if (stat === "giveArmor") return "armor";
+  return stat === "giveGrit" ? "grit" : "";
+};
 export const isEffect = (/** @type {string} */ stat) => Boolean(kind(stat).how);
 
 /**
@@ -155,7 +158,11 @@ export function withStanding(now, rows) {
         at = at[p];
       }
       const was = Number(at[last]) || 0;
-      at[last] = value === true ? true : type === "add" ? was + Number(value) : Math.max(was, Number(value));
+      const joinedUp = () => {
+        if (value === true) return true;
+        return type === "add" ? was + Number(value) : Math.max(was, Number(value));
+      };
+      at[last] = joinedUp();
     }
   }
   return out;

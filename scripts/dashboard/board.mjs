@@ -93,22 +93,34 @@ export function boardView({ tie, thread }) {
   const between = (/** @type {[string, string]} */ [from, to]) => ({ from: named.get(from), to: named.get(to) });
   const picked = threads.find((x) => x.mine && x.key === thread);
   const armed = place.has(tie) ? tie : "";
+  const helpWord = () => {
+    if (cards.length > 1) return "Help";
+    if (cards.length) return "HelpOne";
+    return board.give === false ? "HelpOwn" : "HelpEmpty";
+  };
   return {
     w,
     h,
     empty: !cards.length,
     bands: bands.map((x) => ({ ...x, title: seatName(sceneAt(x.scene)) || game.i18n?.format("SOTS-EXTRAS.Dashboard.SceneN", { n: String(x.scene) }) })),
-    cards: cards.map((c, i) => ({
-      ...c,
-      ...boxes[i],
-      written: c.kind === "note",
-      foot: c.kind === "note" ? b("NoteBy", { name: c.by }) : c.kind === "lead" ? b("Open") : c.by ? b("FoundBy", { name: c.by }) : "",
-      armed: c.id === armed,
-      pin: b("Pin", { name: named.get(c.id) }),
-    })),
+    cards: cards.map((c, i) => {
+      const footOf = () => {
+        if (c.kind === "note") return b("NoteBy", { name: c.by });
+        if (c.kind === "lead") return b("Open");
+        return c.by ? b("FoundBy", { name: c.by }) : "";
+      };
+      return ({
+        ...c,
+        ...boxes[i],
+        written: c.kind === "note",
+        foot: footOf(),
+        armed: c.id === armed,
+        pin: b("Pin", { name: named.get(c.id) }),
+      });
+    }),
     threads: threads.map((x, i) => ({ ...x, ...last.paths[i], x: last.paths[i].at[0], y: last.paths[i].at[1], picked: x === picked, label: b(x.mine ? "Thread" : "GivenThread", between(x.ends)) })),
     picked: picked && { key: picked.key, note: picked.note, label: b("Thread", between(picked.ends)) },
-    help: armed ? b("TieNow", { name: named.get(armed) }) : b(cards.length > 1 ? "Help" : cards.length ? "HelpOne" : board.give === false ? "HelpOwn" : "HelpEmpty"),
+    help: armed ? b("TieNow", { name: named.get(armed) }) : b(helpWord()),
     most: MOST,
     give: board.give !== false,
     auto: Boolean(board.auto),

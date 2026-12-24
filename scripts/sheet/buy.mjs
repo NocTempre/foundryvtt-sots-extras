@@ -67,8 +67,15 @@ const coin = (/** @type {string} */ name, /** @type {string} */ color) => (/^#[\
  */
 function offered(item, way) {
   const [foes, own] = [foesHere().length > 0, isFrailty(way.key) ? ignoredBy(item.parent) : null];
-  const stat = (/** @type {string} */ now) => (now !== "ignoresSoak" || !own || (own.health && own.morale) ? now : own.morale ? "ignoresGrit" : "ignoresArmor");
-  const may = (/** @type {string} */ now) => (now === "bond" ? gmHere() && animals().length > 0 : reaches(now) === "foes" ? foes && gmHere() : takesFoe(now) ? foes && gmHere() : foes || !onFoe(now));
+  const stat = (/** @type {string} */ now) => {
+    if (now !== "ignoresSoak" || !own || (own.health && own.morale)) return now;
+    return own.morale ? "ignoresGrit" : "ignoresArmor";
+  };
+  const may = (/** @type {string} */ now) => {
+    if (now === "bond") return gmHere() && animals().length > 0;
+    if (reaches(now) === "foes") return foes && gmHere();
+    return takesFoe(now) ? foes && gmHere() : foes || !onFoe(now);
+  };
   return boughtWith(way).filter((r) => may(r.stat) && (!r.foe || (foes && gmHere()))).map((r) => ({ ...r, stat: stat(r.stat) }));
 }
 
@@ -167,7 +174,11 @@ export async function buy(item, got, way = waysOf(item)[0]) {
   if (!got.boost) return null;
   const row = got.boost === CUSTOM ? null : offered(item, way).find((r) => r.id === got.boost);
   const n = int(got.n);
-  const picked = got.boost === CUSTOM ? readCustom(got) : row ? { ...row, n: row.n === null ? null : n, lasts: String(got.lasts) } : null;
+  const pickedEffect = () => {
+    if (got.boost === CUSTOM) return readCustom(got);
+    return row ? { ...row, n: row.n === null ? null : n, lasts: String(got.lasts) } : null;
+  };
+  const picked = pickedEffect();
   if (!picked) return null;
   const actor = item.parent;
   const bond = picked.stat === "bond";
@@ -215,11 +226,14 @@ export async function buy(item, got, way = waysOf(item)[0]) {
   if (side && !spirit) return done();
   const puts = spirit ? { ...spirit, lasts: ready.lasts } : ready;
   const reach = reaches(ready.stat);
+  const reached = () => {
+    if (bond) return animals().filter((a) => a.id === got.animal);
+    if (reach === "foes") return foesHere().map((f) => foundry.utils.fromUuidSync(f.uuid));
+    if (takesFoe(ready.stat) || row?.foe) return foesHere().filter((f) => f.id === got.foe).map((f) => foundry.utils.fromUuidSync(f.uuid));
+    return reach === "party" ? [actor, ...others(actor).map((h) => game.actors?.get(h.id))] : [got.for ? game.actors?.get(String(got.for)) : actor];
+  };
   /** @type {any[]} */
-  const targets = [...new Set(bond ? animals().filter((a) => a.id === got.animal) : reach === "foes"
-    ? foesHere().map((f) => foundry.utils.fromUuidSync(f.uuid))
-    : takesFoe(ready.stat) || row?.foe ? foesHere().filter((f) => f.id === got.foe).map((f) => foundry.utils.fromUuidSync(f.uuid))
-      : reach === "party" ? [actor, ...others(actor).map((h) => game.actors?.get(h.id))] : [got.for ? game.actors?.get(String(got.for)) : actor])].filter(Boolean);
+  const targets = [...new Set(reached())].filter(Boolean);
   if (!targets.length) return null;
   const ability = way.key;
   const ended = [];
@@ -236,11 +250,15 @@ export async function buy(item, got, way = waysOf(item)[0]) {
     if (before) ended.push({ on: String(target.uuid), data: before.toObject() });
     await putOn(target, grown(puts, before), paid);
   }
+  const onWhom = () => {
+    if (reach) return t(`All.${reach}`);
+    return targets[0] === actor ? "" : String(targets[0].name);
+  };
   return {
     made: targets.map((x) => `${x.uuid}.ActiveEffect.${fixedId(puts.id)}`),
     ended,
     asks,
-    bought: { name: titled(ready), img: ready.icon || "icons/svg/aura.svg", color: colorFor(item, way), on: reach ? t(`All.${reach}`) : targets[0] === actor ? "" : String(targets[0].name), ends: ready.lasts },
+    bought: { name: titled(ready), img: ready.icon || "icons/svg/aura.svg", color: colorFor(item, way), on: onWhom(), ends: ready.lasts },
   };
 }
 

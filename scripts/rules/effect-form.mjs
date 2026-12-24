@@ -116,7 +116,9 @@ export async function addEffect(actor, pick) {
     const got = await foundry.applications.api.DialogV2.input(/** @type {any} */ ({ classes: ["sots-extras", "sots-roll-dialog", "sots-board"], window: { title: t("InEffect.Add") }, content: head(t("InEffect.Add"), actor) + customFields(actor), ok: { label: t("Effects.Form.Put") } }));
     if (got) ready = forOne(readCustom(/** @type {any} */ (got)), actor, /** @type {any} */ (got));
   } else if (ready && (onAbility(ready.stat) || onFoe(ready.stat) || onPerson(ready.stat))) {
-    const field = onAbility(ready.stat) ? ofField(actor, true) : onPerson(ready.stat) ? personField(actor, true) : foeField(true);
+    let field = foeField(true);
+    if (onAbility(ready.stat)) field = ofField(actor, true);
+    else if (onPerson(ready.stat)) field = personField(actor, true);
     const got = /** @type {any} */ (await foundry.applications.api.DialogV2.input(/** @type {any} */ ({ classes: ["sots-extras", "sots-roll-dialog", "sots-board"], window: { title: ready.name }, content: head(ready.name, actor) + field, ok: { label: t("Effects.Form.Put") } })));
     ready = got ? forOne(ready, actor, got) : null;
   } else if (ready?.stat === "bond") {

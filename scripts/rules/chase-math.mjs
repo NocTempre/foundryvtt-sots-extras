@@ -94,7 +94,13 @@ export const isPooled = (/** @type {Contest} */ c) => c.kind === "chase" && Bool
 const otherSide = (/** @type {Side} */ side) => /** @type {Side} */ (side === "a" ? "b" : "a");
 
 /** How far a side is ahead of the other between two pools, below 0 behind: what all its tests beat their Difficulty by. */
-export const sideLead = (/** @type {Contest} */ c, /** @type {Side} */ side) => c.rows.reduce((n, r) => n + (r.ride ? 0 : r.side === side ? leadBy(r) : -leadBy(r)), 0);
+export const sideLead = (/** @type {Contest} */ c, /** @type {Side} */ side) => c.rows.reduce((n, r) => {
+  const countsFor = () => {
+    if (r.ride) return 0;
+    return r.side === side ? leadBy(r) : -leadBy(r);
+  };
+  return n + countsFor();
+}, 0);
 
 /** The side that has won between two pools, or null. */
 const pooledWinner = (/** @type {Contest} */ c) => /** @type {const} */ (["a", "b"]).find((s) => (c.wins[s].wins === "lead" && c.wins[s].at > 0 && sideLead(c, s) >= c.wins[s].at) || (c.wins[s].wins === "empty" && c.dry === otherSide(s))) ?? null;
@@ -219,7 +225,13 @@ const drop = (c, id, why, by) => {
 };
 
 /** What failing does, by what it is and who failed. */
-const failure = (/** @type {Contest} */ c, /** @type {Row} */ r) => /** @type {Why} */ (c.kind !== "chase" ? "out" : r.side === "a" ? "caught" : "behind");
+const failure = (/** @type {Contest} */ c, /** @type {Row} */ r) => {
+  const failedWhy = () => {
+    if (c.kind !== "chase") return "out";
+    return r.side === "a" ? "caught" : "behind";
+  };
+  return /** @type {Why} */ (failedWhy());
+};
 
 export const namesOf = (/** @type {Row[]} */ rows) => rows.map((r) => r.name).join(", ");
 
@@ -363,7 +375,11 @@ export function scattered(c, followed) {
 /** It ends where it stands: a race by the leads so far, a chase or a contest with everyone still in it. */
 export const ended = (/** @type {Contest} */ c, /** @type {""|Side|"none"} */ fight = "") => {
   const all = c.rows.filter((r) => !r.out).map((r) => r.id);
-  return { ...turn(c, null), ask: null, fight, over: c.kind === "race" ? winners({ ...c, round: c.rounds }, true) ?? all : fight === "a" || fight === "b" ? c.rows.filter((r) => !r.out && r.side === fight).map((r) => r.id) : all };
+  const winnersNow = () => {
+    if (c.kind === "race") return winners({ ...c, round: c.rounds }, true) ?? all;
+    return fight === "a" || fight === "b" ? c.rows.filter((r) => !r.out && r.side === fight).map((r) => r.id) : all;
+  };
+  return { ...turn(c, null), ask: null, fight, over: winnersNow() };
 };
 
 /** Whether one more test by a side gives points back, between two pools. */

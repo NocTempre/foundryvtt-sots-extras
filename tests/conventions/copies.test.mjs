@@ -52,8 +52,12 @@ function reading(root, within = []) {
       void words.push(String(own.get(symbol)));
       return;
     }
+    const whichValue = () => {
+      if (ts.isVariableDeclaration(from) && from.parent.flags & ts.NodeFlags.Const) return from.initializer;
+      return ts.isFunctionDeclaration(from) ? from : undefined;
+    };
     // a constant that is only a value, or a function, is what it says; anything else is the one thing of its file
-    const value = ts.isVariableDeclaration(from) && from.parent.flags & ts.NodeFlags.Const ? from.initializer : ts.isFunctionDeclaration(from) ? from : undefined;
+    const value = whichValue();
     const isPlain = value && (ts.isStringLiteral(value) || ts.isNumericLiteral(value) || isOurs(value) || (ts.isCallExpression(value) && value.expression.getText() === "words"));
     if (isPlain && from.getSourceFile() === root.getSourceFile() && within.length < 2 && value !== root) words.push("(", ...reading(value, [...within, value]), ")");
     else words.push(`${from.getSourceFile().fileName}:${from.pos}`);

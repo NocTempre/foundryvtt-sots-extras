@@ -169,8 +169,12 @@ export async function writeScenes(book, journal, typed, skip, keeper = new Keepe
       starts: String(s.starts ?? ""),
       montage: Boolean(s.montage),
     };
+    const keptLines = () => {
+      if (before) return Array.isArray(before.readaloud) ? before.readaloud : Object.values(before.readaloud ?? {});
+      return [];
+    };
     // a line left unchecked keeps what the last import gave it
-    const old = before ? (Array.isArray(before.readaloud) ? before.readaloud : Object.values(before.readaloud ?? {})) : [];
+    const old = keptLines();
     // and a line the GM added by hand stays, after the book's
     flag.readaloud = [...s.readaloud.map((/** @type {any} */ l) => (l.kept ? old.find((o) => o.key === l.key) : l)).filter(Boolean), ...old.filter((o) => o.text && s.readaloud.every((/** @type {any} */ l) => l.key !== o.key))];
     // a scene of the story, not a map: off the navigation bar, for the GM, and seen whole by the players, with no token of their own needed (the GM can turn vision on in its settings)

@@ -174,10 +174,14 @@ export const heroValues = (plan) => ({
 export function typedHero(plan, typed) {
   const out = { ...plan, update: { ...plan.update }, tracks: { ...plan.tracks }, ratings: { ...plan.ratings }, misses: plan.misses.filter((field) => !(field in typed)) };
   for (const [field, value] of Object.entries(typed)) {
+    const pathOf = () => {
+      if (field === "name") return field;
+      return field === "adjectives" ? ADJECTIVES : `system.stats.${field}`;
+    };
     if (field === "profession") out.profession = String(value);
     else if (field === "health" || field === "morale") out.tracks[field] = Number(value);
     else if (field.startsWith("ability.")) out.ratings[field.slice("ability.".length)] = Number(value);
-    else out.update[field === "name" ? field : field === "adjectives" ? ADJECTIVES : `system.stats.${field}`] = value;
+    else out.update[pathOf()] = value;
   }
   return out;
 }

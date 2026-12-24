@@ -123,7 +123,11 @@ function altsOf(actor, edit) {
  */
 const boxOf = (actor, edit) => seesFoe(actor, "threshold") ? TRACKS.flatMap(({ key, threshold, soak }) => [threshold, soak].map((stat) => {
   const [none, own, now] = [lacksTrack(actor, key), int(actor.system.stats?.[stat]), statNow(actor, stat)];
-  return { key: stat, none, label: STAT_NAMES[stat], value: none ? "" : edit ? own : now, changed: !none && now !== own ? say("FoeCard.Own", { n: own }) : "" };
+  const whichValue = () => {
+    if (none) return "";
+    return edit ? own : now;
+  };
+  return { key: stat, none, label: STAT_NAMES[stat], value: whichValue(), changed: !none && now !== own ? say("FoeCard.Own", { n: own }) : "" };
 })) : null;
 
 /**

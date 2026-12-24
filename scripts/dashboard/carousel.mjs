@@ -57,7 +57,10 @@ const wardSays = words("Ward");
  * @param {any} c
  * @param {any} now
  */
-const stateOf = (c, now) => (c === now || isUp(c) ? "now" : Number(c.system?.passingTurnsRemaining ?? 0) > 0 ? "waiting" : "acted");
+const stateOf = (c, now) => {
+  if (c === now || isUp(c)) return "now";
+  return Number(c.system?.passingTurnsRemaining ?? 0) > 0 ? "waiting" : "acted";
+};
 
 /** Foundry's combat tracker, which builds and handles each entry */
 const tracker = () => /** @type {any} */ (globalThis).ui?.combat;
@@ -123,7 +126,11 @@ export async function carouselOf(combat, { large = false, open = "", seat = newS
     // the tracks, for a seat that may see the actor, as the tracker shows its resource
     const res = c.permission >= CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER ? c.actor?.system?.resources : null;
     const ward = wardsOf(combat, c).at(0);
-    turns.push({ ...turn, ward: ward ? { left: ward.left, label: wardSays("Over", { name: ward.by, n: ward.left }) } : null, foe: isFoe(c), state, targeted: targets.has(c.tokenId), aim: game.user?.isGM && c.token?.object ? t("AimAt", { name: String(c.name) }) : "", marks: marksOf(c.actor, Boolean(res)), ...(seesFoe(c.actor, "rest") ? {} : { effects: { icons: [], tooltip: "" } }), label: t(state === "now" ? "Up" : state === "acted" ? "Acted" : "Waiting", { name: String(c.name) }) });
+    const turnWord = () => {
+      if (state === "now") return "Up";
+      return state === "acted" ? "Acted" : "Waiting";
+    };
+    turns.push({ ...turn, ward: ward ? { left: ward.left, label: wardSays("Over", { name: ward.by, n: ward.left }) } : null, foe: isFoe(c), state, targeted: targets.has(c.tokenId), aim: game.user?.isGM && c.token?.object ? t("AimAt", { name: String(c.name) }) : "", marks: marksOf(c.actor, Boolean(res)), ...(seesFoe(c.actor, "rest") ? {} : { effects: { icons: [], tooltip: "" } }), label: t(turnWord(), { name: String(c.name) }) });
   }
   const round = t("Round", { n: String(combat.round || 1) });
   if (!large) return { round, turns };
@@ -323,7 +330,11 @@ export class CarouselApp extends KeepsTyping(HandlebarsApplicationMixin(Applicat
     if (!actor) return;
     const now = int(actor.system.resources[track]?.value);
     const n = Number(target.dataset.n);
-    const to = target.dataset.step ? Math.min(now + Number(target.dataset.step), int(actor.system.resources[track]?.max)) : n === now ? n - 1 : n;
+    const nextValue = () => {
+      if (target.dataset.step) return Math.min(now + Number(target.dataset.step), int(actor.system.resources[track]?.max));
+      return n === now ? n - 1 : n;
+    };
+    const to = nextValue();
     await actor.update({ [`system.resources.${track}.value`]: to });
   }
 

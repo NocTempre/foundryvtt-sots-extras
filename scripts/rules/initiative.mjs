@@ -45,7 +45,8 @@ export const againOf = (/** @type {any} */ combat) => Number(combat?.getFlag(MOD
  */
 export function actsWith(c) {
   const group = c?._source?.group;
-  return group ? [c, ...c.parent.combatants.filter((/** @type {any} */ x) => x !== c && x._source.group === group && !x.hidden && !x.isDefeated)] : c ? [c] : [];
+  if (group) return [c, ...c.parent.combatants.filter((/** @type {any} */ x) => x !== c && x._source.group === group && !x.hidden && !x.isDefeated)];
+  return c ? [c] : [];
 }
 
 /** Whether a combatant is acting now, itself or with those it acts with. */

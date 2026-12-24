@@ -139,6 +139,12 @@ const fieldsOk = (where, fields) => {
   for (const [field, op] of Object.entries(fields ?? {})) opOk(`${where}.${field}`, op);
 };
 const TEXT = ["text", "name"];
+/** The ops that may fill what a rules field lands in. */
+const opsInto = (/** @type {NonNullable<ReturnType<typeof landing>>} */ { keys, text, flag }) => {
+  if (keys) return ["pick"];
+  if (text) return TEXT;
+  return flag ? ["flag"] : ["number", "pick"];
+};
 /** The effects the module's rules know by a key of their own; any other's is neutral. */
 const KNOWN = ["flashback", "blinded", "held", "strangled", "prone"];
 /**
@@ -160,7 +166,11 @@ const effectsOk = (where, rows) => {
     for (const c of columns) {
       const value = row[c.key];
       if (value === undefined || ["key", "name", "icon", "n"].includes(c.key)) continue;
-      if (c.type === "boolean" ? value !== true : c.choices ? !c.choices.includes(value) : ![...keys, "high-repute", "any", "maneuver"].includes(value)) problems.push(`${at}: ${c.key} is no ${value}`);
+      const isWrong = () => {
+        if (c.type === "boolean") return value !== true;
+        return c.choices ? !c.choices.includes(value) : ![...keys, "high-repute", "any", "maneuver"].includes(value);
+      };
+      if (isWrong()) problems.push(`${at}: ${c.key} is no ${value}`);
     }
   }
 };
@@ -195,7 +205,11 @@ const foeOk = (where, row, isSpecial, form = false) => {
   only(where, row, [...(form ? [] : ["key"]), ...(online ? ["block"] : ["page", "boxes"]), "fields"], [...(form ? [] : ["id", ...(online ? [] : ["as", "forms"])]), "one", "many", "none", "alt", "attacks", "specials", "pools", "notes", "ends"]);
   for (const box of row.boxes ?? []) only(`${where} box`, box, BOX, ["page"]);
   only(`${where} fields`, row.fields, ["name"], ["called", "tagline", "healthPerHero", "moralePerHero", ...FOE_NUMBERS]);
-  for (const [field, op] of Object.entries(row.fields ?? {})) opOk(`${where}.${field}`, op, FOE_NUMBERS.includes(field) ? ["number"] : field.endsWith("PerHero") ? ["flag"] : TEXT);
+  const opsFor = (/** @type {string} */ field) => {
+    if (FOE_NUMBERS.includes(field)) return ["number"];
+    return field.endsWith("PerHero") ? ["flag"] : TEXT;
+  };
+  for (const [field, op] of Object.entries(row.fields ?? {})) opOk(`${where}.${field}`, op, opsFor(field));
   if (row.many) opOk(`${where} many`, row.many.n, ["number"]);
   for (const track of row.none ?? []) if (!TRACKS.some((x) => x.key === track)) problems.push(`${where}: no track ${track}`);
   for (const [stat, alt] of Object.entries(row.alt ?? {})) {
@@ -337,7 +351,11 @@ const thingOk = (where, row, e) => {
     return;
   }
   const own = { abilities: ["ability"], professions: ["group"] }[/** @type {string} */ (e.kind)] ?? [];
-  only(where, row, ["key", "page", ...(e.flow ? ["x", "y"] : ["fields"]), ...own], e.kind === "equipment" ? ["labels", "fields", "weapon", "ranks"] : e.flow ? [] : ["more"]);
+  const mayHave = () => {
+    if (e.kind === "equipment") return ["labels", "fields", "weapon", "ranks"];
+    return e.flow ? [] : ["more"];
+  };
+  only(where, row, ["key", "page", ...(e.flow ? ["x", "y"] : ["fields"]), ...own], mayHave());
   if (row.ability && !ABILITIES.some((a) => a.key === row.ability)) problems.push(`${where}: no ability ${row.ability}`);
   if (row.group && !INVESTIGATIVE.some((g) => g.group === row.group)) problems.push(`${where}: no ability group ${row.group}`);
   for (const spot of row.labels ?? []) only(`${where} label`, spot, ["x", "y"], ["page"]);
@@ -345,7 +363,11 @@ const thingOk = (where, row, e) => {
   for (const [field, value] of Object.entries(row.fields ?? {})) {
     const type = CATEGORY[e.category]?.fields[field]?.type;
     if (e.flow && !type) problems.push(`${where}: the ${e.category} category has no field ${field}`);
-    for (const op of [value].flat()) if (op !== 0) opOk(`${where}.${field}`, op, type === "number" ? ["number"] : type === "checkbox" ? ["flag"] : [...TEXT, "number"]);
+    const opsOf = () => {
+      if (type === "number") return ["number"];
+      return type === "checkbox" ? ["flag"] : [...TEXT, "number"];
+    };
+    for (const op of [value].flat()) if (op !== 0) opOk(`${where}.${field}`, op, opsOf());
   }
   for (const m of row.more ?? []) {
     only(`${where} more`, m, ["text"], ["label"]);
@@ -579,7 +601,7 @@ for (const file of fs.existsSync(DIR) ? fs.readdirSync(DIR).filter((f) => f.ends
       for (const [field, op] of Object.entries(e.fields ?? {})) {
         const lands = landing(field);
         if (!lands) problems.push(`${where} ${key}.${field}: not a rules value or table cell`);
-        if (lands) opOk(`${where} ${key}.${field}`, op, lands.keys ? ["pick"] : lands.text ? TEXT : lands.flag ? ["flag"] : ["number", "pick"]);
+        if (lands) opOk(`${where} ${key}.${field}`, op, opsInto(lands));
         if (op.op === "pick" && lands?.keys && !lands.keys.includes(op.key)) problems.push(`${where} ${key}.${field}: ${op.key} is none of the column's choices`);
       }
     } else if (e.kind === "ability") {

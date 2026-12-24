@@ -195,7 +195,11 @@ export class ClueManager extends KeepsTyping(HandlebarsApplicationMixin(Applicat
       const on = c[field] ?? table_[/** @type {"showSkills"|"showCore"} */ (field)];
       return { field, on, label: m(field === "showSkills" ? "SeeSkill" : "SeeCore") };
     });
-    const open = this.#all ? CELLS : this.#cell.uuid === c.uuid && this.#cell.field ? [this.#cell.field] : [];
+    const openCells = () => {
+      if (this.#all) return CELLS;
+      return this.#cell.uuid === c.uuid && this.#cell.field ? [this.#cell.field] : [];
+    };
+    const open = openCells();
     return {
       uuid: c.uuid,
       id: c.id,
@@ -368,7 +372,12 @@ export class ClueManager extends KeepsTyping(HandlebarsApplicationMixin(Applicat
       if (field.value.trim()) await item.update({ "system.lead": item.system.text, "system.text": field.value });
       return;
     }
-    const value = field.type === "checkbox" ? field.checked : name === "system.rank" ? (field.value ? Number(field.value) : null) : name === "system.scenes" ? [...field.value].map(Number) : field.value;
+    const typedValue = () => {
+      if (field.type === "checkbox") return field.checked;
+      if (name === "system.rank") return field.value ? Number(field.value) : null;
+      return name === "system.scenes" ? [...field.value].map(Number) : field.value;
+    };
+    const value = typedValue();
     // a clue is never left with no name
     if (name === "name" && !String(value).trim()) {
       await item.update({ name: clueName(clueOf(item), finderName) });
@@ -480,7 +489,11 @@ export class ClueManager extends KeepsTyping(HandlebarsApplicationMixin(Applicat
       const { done, said } = await linkUp(was.id, id, ClueManager.#items());
       this.#pick = { id: was.id, linking: !done, said };
     } else {
-      this.#pick = { id: was.linking ? was.id : was.id === id ? "" : id, linking: false, said: "" };
+      const pickedId = () => {
+        if (was.linking) return was.id;
+        return was.id === id ? "" : id;
+      };
+      this.#pick = { id: pickedId(), linking: false, said: "" };
       if (target.dataset.to) this.#reveal = id;
     }
     await this.render();

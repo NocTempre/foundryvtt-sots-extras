@@ -109,7 +109,11 @@ function near(centre, band) {
       .filter((/** @type {any} */ x) => x.token && x.actor && x.visible && !x.isDefeated)
       .map((/** @type {any} */ x) => {
         const at = bandBetween(ranges, c.id, x.id);
-        return { uuid: String(x.token.uuid), name: String(x.name), inside: x.id === c.id ? true : at ? at <= band : null };
+        const isInside = () => {
+          if (x.id === c.id) return true;
+          return at ? at <= band : null;
+        };
+        return { uuid: String(x.token.uuid), name: String(x.name), inside: isInside() };
       })
       .filter((/** @type {any} */ x) => x.inside !== false);
   }
@@ -155,7 +159,11 @@ export function registerArea() {
     if (!line || !input.form) return;
     const { points, band } = corruptionSpend(Object.fromEntries(new FormData(input.form).entries()));
     const formula = JSON.parse(line.dataset.says ?? "{}")[band]?.[points - 1];
-    line.textContent = !points ? "" : formula ? t(band ? "Does" : "Adds", { formula }) : t("Nothing", { n: points });
+    const gives = () => {
+      if (!points) return "";
+      return formula ? t(band ? "Does" : "Adds", { formula }) : t("Nothing", { n: points });
+    };
+    line.textContent = gives();
   };
   document.addEventListener("input", follow);
   document.addEventListener("change", follow);

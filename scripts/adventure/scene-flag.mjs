@@ -14,7 +14,12 @@ import { textOf } from "../text.mjs";
  * @returns {number[]}
  */
 export function links(v) {
-  const list = Array.isArray(v) ? v : typeof v === "string" ? v.split(/[^0-9]+/u) : v == null ? [] : [v];
+  const partsOf = () => {
+    if (Array.isArray(v)) return v;
+    if (typeof v === "string") return v.split(/[^0-9]+/u);
+    return v == null ? [] : [v];
+  };
+  const list = partsOf();
   return [...new Set(list.map(Number).filter((n) => Number.isInteger(n) && n > 0))];
 }
 

@@ -25,10 +25,22 @@ const imports = (/** @type {Page} */ gm) => gm.evaluate(async ([id]) => {
   /** @type {{group: string, uuid: string, name: string}[]} */
   const out = [];
   const add = (/** @type {string} */ group, /** @type {any} */ d) => out.push({ group, uuid: d.uuid, name: d.name });
+  const groupOf = (/** @type {any} */ d) => {
+    if (d.documentName === "JournalEntry") return "allegiance";
+    if (d.type === "equipment") return `gear: ${d.system.categoryId}`;
+    if (d.type === "npc") return "foe";
+    if (d.type === `${id}.clue`) return "plot hook";
+    if (d.type === "investigativeAbility") return "own ability";
+    return d.type === `${id}.origin` ? "origin" : `item: ${d.system.kind}`;
+  };
+  const pageKind = (/** @type {any} */ j, /** @type {any} */ p) => {
+    if (p.type === "image") return "chapter picture";
+    return j.getFlag(id, "abilities") ? "ability page" : "chapter page";
+  };
   for (const p of g.packs.filter((/** @type {any} */ x) => x.metadata.packageType === "world")) {
-    for (const d of await p.getDocuments()) add(d.documentName === "JournalEntry" ? "allegiance" : d.type === "equipment" ? `gear: ${d.system.categoryId}` : d.type === "npc" ? "foe" : d.type === `${id}.clue` ? "plot hook" : d.type === "investigativeAbility" ? "own ability" : d.type === `${id}.origin` ? "origin" : `item: ${d.system.kind}`, d);
+    for (const d of await p.getDocuments()) add(groupOf(d), d);
   }
-  for (const j of g.journal.filter((/** @type {any} */ x) => x.getFlag(id, "import") && !x.getFlag(id, "adventure"))) for (const p of j.pages) add(p.type === "image" ? "chapter picture" : j.getFlag(id, "abilities") ? "ability page" : "chapter page", p);
+  for (const j of g.journal.filter((/** @type {any} */ x) => x.getFlag(id, "import") && !x.getFlag(id, "adventure"))) for (const p of j.pages) add(pageKind(j, p), p);
   for (const a of g.actors.filter((/** @type {any} */ x) => x.type === "npc" && x.getFlag(id, "import"))) add("foe", a);
   for (const i of g.items.filter((/** @type {any} */ x) => x.type === `${id}.ability` && x.system.kind === "special" && x.getFlag(id, "import"))) add("item: special", i);
   return out;

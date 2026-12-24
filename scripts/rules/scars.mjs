@@ -182,7 +182,11 @@ export async function enterScar(scene) {
     // one who may be possessed chooses first, on a card of their own
     if (left && spot.row.possess && p.hero) asks.push(() => reaches(p.actor, place, left));
     else if (left) changes.push(...(await loseMorale(p.actor, left)));
-    lines.push(t(left && spot.row.possess && p.hero ? "Chooses" : soak ? "LostGrit" : "Lost", { name: p.name, n: left, loss, grit: soak }));
+    const lossWord = () => {
+      if (left && spot.row.possess && p.hero) return "Chooses";
+      return soak ? "LostGrit" : "Lost";
+    };
+    lines.push(t(lossWord(), { name: p.name, n: left, loss, grit: soak }));
   }
   changes.push(...(await change(scene, Object.fromEntries(who.map((p) => [`flags.${MODULE_ID}.${HURT}.${idOf(p)}`, true])))));
   const at = [spot.name, got.dark && int(spot.row.dark) ? t("Dark") : ""].filter(Boolean).join(", ");

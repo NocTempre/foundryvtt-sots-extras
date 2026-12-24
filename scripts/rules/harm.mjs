@@ -31,12 +31,18 @@ export const harmId = (/** @type {string} */ from) => `harm-${from}`;
  * @param {{from: string, name: string, icon?: string, harm: Harm, track?: "health"|"morale", bare?: boolean, out?: {difficulty: number, ability: string}, wakes?: number, test?: import("./called-test.mjs").Called}} what test: the one each round asks for; from: the thing's own id; out: the test that ends it; wakes: the Difficulty of a Morale test to make once it is over
  * @returns {Promise<any>} the effect
  */
-export const putHarm = (actor, { from, name, icon = "icons/svg/poison.svg", harm, track = "health", bare = false, out, wakes = 0, test }) =>
-  putOn(actor, {
+export const putHarm = (actor, { from, name, icon = "icons/svg/poison.svg", harm, track = "health", bare = false, out, wakes = 0, test }) => {
+  const whichLasts = () => {
+    if (harm.rounds) return "removed";
+    if (harm.long) return "adventure";
+    return out || wakes ? "removed" : "scene";
+  };
+  return putOn(actor, {
     id: harmId(from), name, icon, stat: "harm", how: "add", n: null,
-    lasts: harm.rounds ? "removed" : harm.long ? "adventure" : out || wakes ? "removed" : "scene",
+    lasts: whichLasts(),
     harm: { more: harm.more, adds: harm.adds, lower: harm.lower.map(keyOf) },
   }, { goes: { formula: harm.formula, left: harm.rounds, track, bare, ...(test ? { test } : {}) }, ...(out ? { difficulty: out.difficulty, ends: out.ability } : {}), ...(wakes ? { wakes } : {}) });
+};
 
 const goesOf = (/** @type {any} */ effect) => /** @type {Goes|null} */ (effect.getFlag(MODULE_ID, "goes") ?? null);
 

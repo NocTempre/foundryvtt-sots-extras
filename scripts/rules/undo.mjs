@@ -128,7 +128,10 @@ const stands = (/** @type {Undo} */ undo) => !undo.needs || Boolean(sync(undo.ne
 const own = (/** @type {Undo} */ undo, /** @type {any} */ user) => undo.changes.every((c) => Boolean(sync(c.uuid)?.testUserPermission(user, "OWNER")));
 
 /** A pool given points back holds no more than its rating, or than it held: it may have been refreshed since. A use given back by hand is not given back twice. */
-const within = (/** @type {any} */ doc, /** @type {string} */ path, /** @type {number} */ at, /** @type {number} */ was, /** @type {number} */ next) => (path === "system.pool" && next > at ? Math.min(next, Math.max(at, was, Number(doc.system.rating) || 0)) : path.endsWith(".used") ? Math.max(0, next) : next);
+const within = (/** @type {any} */ doc, /** @type {string} */ path, /** @type {number} */ at, /** @type {number} */ was, /** @type {number} */ next) => {
+  if (path === "system.pool" && next > at) return Math.min(next, Math.max(at, was, Number(doc.system.rating) || 0));
+  return path.endsWith(".used") ? Math.max(0, next) : next;
+};
 
 /** What a line made that has since been used, so it can't be taken back as if it had not: a curse laid from its card. */
 const used = (/** @type {Undo} */ undo) => undo.made.some((uuid) => sync(uuid)?.getFlag?.(MODULE_ID, "curse")?.laid) || undo.changes.some(({ uuid, path, was, now }) => {
@@ -171,9 +174,13 @@ export async function revert(undo) {
       continue;
     }
     const counted = typeof was === "number" && typeof now === "number" && typeof at === "number";
+    const valueBack = () => {
+      if (counted) return within(doc, path, at, was, path === "system.pool" ? Math.max(Math.min(at, Number(doc.system.min) || 0), at - now + was) : at - now + was);
+      return was === undefined ? removal() : was;
+    };
     if (!counted && print(at) !== print(now)) left.add(String(doc.name ?? t("Card")));
     // points spent since they came are gone: a pool goes no lower than it can
-    else updates.set(doc, { ...updates.get(doc), [path]: counted ? within(doc, path, at, was, path === "system.pool" ? Math.max(Math.min(at, Number(doc.system.min) || 0), at - now + was) : at - now + was) : was === undefined ? removal() : was });
+    else updates.set(doc, { ...updates.get(doc), [path]: valueBack() });
   }
   for (const [doc, update] of updates) await doc.update(update);
   for (const uuid of undo.made) {
@@ -358,7 +365,12 @@ export function registerUndo() {
     }
     const button = document.createElement("button");
     button.type = "button";
-    button.textContent = t(asked ? "Refuse" : bought ? "Both" : undo.roll ? "Points" : "Undo");
+    const buttonWord = () => {
+      if (asked) return "Refuse";
+      if (bought) return "Both";
+      return undo.roll ? "Points" : "Undo";
+    };
+    button.textContent = t(buttonWord());
     button.addEventListener("click", () => {
       button.disabled = true;
       void relay("undo", { message: message.id, refused: asked });

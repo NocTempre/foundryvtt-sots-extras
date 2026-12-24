@@ -33,7 +33,8 @@ function gives(item, key) {
   }
   // a weapon says it with its tags; what it adds to a Maneuver to Daze is the weapon's own business
   const tags = [...(item?.system?.tags ?? [])];
-  return key === "exposed" ? tagNumber(tags, "exposed") : key === "maneuver" && hasTag(tags, "stun") ? tagNumber(tags, "stun") : 0;
+  if (key === "exposed") return tagNumber(tags, "exposed");
+  return key === "maneuver" && hasTag(tags, "stun") ? tagNumber(tags, "stun") : 0;
 }
 
 /** What an item does to ranks and points: the rows the GM filled in on it, whole ones alone (ranks-math.mjs). */
@@ -141,7 +142,11 @@ export const cureFor = (/** @type {any} */ actor) => {
 export const spheresLent = (actor) =>
   wornFor(actor, "spheres").flatMap((w) => {
     const f = actor.items.get(w.id).system.fields;
-    const track = /morale/iu.test(f.hurts ?? "") ? "morale" : /health/iu.test(f.hurts ?? "") ? "health" : "";
+    const whichTrack = () => {
+      if (/morale/iu.test(f.hurts ?? "")) return "morale";
+      return /health/iu.test(f.hurts ?? "") ? "health" : "";
+    };
+    const track = whichTrack();
     return words(f.spheres).map((name) => ({ id: w.id, name, from: w.name, track, modifier: int(f.modifier), own: int(f.corruption) > 0 }));
   });
 

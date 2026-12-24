@@ -186,7 +186,11 @@ async function partGhost(actor) {
           if (out) out.value = `${stays} / ${life}`;
         }
         const says = form.querySelector(".sots-soul-count");
-        if (says) says.innerHTML = `<b>${gone} / ${n}</b> ${esc(t(gone === n ? "GoneAll" : gone < n ? "GoneMore" : "GoneOver", { n: Math.abs(n - gone) }))}`;
+        const goneWord = () => {
+          if (gone === n) return "GoneAll";
+          return gone < n ? "GoneMore" : "GoneOver";
+        };
+        if (says) says.innerHTML = `<b>${gone} / ${n}</b> ${esc(t(goneWord(), { n: Math.abs(n - gone) }))}`;
       };
       form.addEventListener("input", count);
       count();
@@ -241,7 +245,11 @@ ${stackField({ name: "health", label: t("BodyHealth"), value: Math.max(0, int(he
           if (out) out.value = String(mine + theirs);
         }
         const says = form.querySelector(".sots-soul-count");
-        if (says) says.innerHTML = `<b>${lent} / ${n}</b> ${esc(t(lent === n ? "LentAll" : lent < n ? "LentMore" : "LentOver", { n: Math.abs(n - lent) }))}`;
+        const lentWord = () => {
+          if (lent === n) return "LentAll";
+          return lent < n ? "LentMore" : "LentOver";
+        };
+        if (says) says.innerHTML = `<b>${lent} / ${n}</b> ${esc(t(lentWord(), { n: Math.abs(n - lent) }))}`;
       };
       form.addEventListener("input", count);
       count();

@@ -57,7 +57,11 @@ export function damageFormula({ spent, crit, extraDice, modifier, base = "1d6" }
   const terms = [floor > 1 ? `1d${size}min${floor}${others > 0 ? ` + ${others}d${size}` : ""}${rest}` : base.trim()];
   if (more) terms.push(`${more}d6`);
   const mod = Math.trunc(modifier);
-  return terms.join(" + ") + (mod > 0 ? ` + ${mod}` : mod < 0 ? ` - ${-mod}` : "");
+  const modWords = () => {
+    if (mod > 0) return ` + ${mod}`;
+    return mod < 0 ? ` - ${-mod}` : "";
+  };
+  return terms.join(" + ") + modWords();
 }
 
 /**

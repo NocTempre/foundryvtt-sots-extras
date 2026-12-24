@@ -164,6 +164,14 @@ export class AbilityItemSheet extends KeepsTyping(HandlebarsApplicationMixin(fou
     const item = /** @type {any} */ (this.document);
     const ref = item.system.ref ? foundry.utils.fromUuidSync(item.system.ref) : null;
     const source = sourceOf(item) ? foundry.utils.fromUuidSync(sourceOf(item)) : null;
+    const nameOfSource = () => {
+      if (source) return /** @type {any} */ (source).name;
+      return sourceOf(item) ? t("Missing") : "";
+    };
+    const nameOfRef = () => {
+      if (ref) return /** @type {any} */ (ref).name;
+      return item.system.ref ? t("Missing") : "";
+    };
     return Object.assign(context, {
       item,
       system: item.system,
@@ -175,8 +183,8 @@ export class AbilityItemSheet extends KeepsTyping(HandlebarsApplicationMixin(fou
       combat: Object.fromEntries(ABILITIES.filter((a) => a.kind === "general").map((a) => [a.key, a.name])),
       bands: Object.fromEntries(getTable("ranges").flatMap((r, i) => (r.name ? [[i + 1, String(r.name)]] : []))),
       tracks: Object.fromEntries(TRACKS.map((tr) => [tr.key, tr.name])),
-      refName: ref ? /** @type {any} */ (ref).name : item.system.ref ? t("Missing") : "",
-      sourceName: source ? /** @type {any} */ (source).name : sourceOf(item) ? t("Missing") : "",
+      refName: nameOfRef(),
+      sourceName: nameOfSource(),
       drainText: item.system.drain.join(", "),
       tagsText: item.system.tags.join(", "),
       tagChoices: Object.fromEntries(WEAPON_TAGS.map(({ word, number }) => [number ? `${word} 1` : word, `${word}${number ? " #" : ""}: ${t(`Tag.${keyOf(word)}`)}`])),

@@ -2,7 +2,8 @@
  * The spirit world on the scene screen: the GM takes everyone in and brings
  * them back with one tool, or one hero by the ghost on their portrait; each
  * seat's scene takes the look its own hero's side has; seeing it from outside
- * is an effect of its own; a point of Spirit Sight does the same; and it ends with the scene. On a made-up adventure
+ * is an effect of its own; anyone else can be a spirit too, and the GM can keep
+ * who is one to themself; a point of Spirit Sight does the same; and it ends with the scene. On a made-up adventure
  * with made-up heroes, deleted after. Shots go to aia-tmp/shots/spirit.
  */
 import { expect, test } from "./fixtures.mjs";
@@ -56,9 +57,12 @@ test("heroes cross into the spirit world and back, and each seat sees its own he
     for (const page of [gm, player]) await expect.poll(() => root(page).evaluate((el) => el.style.getPropertyValue("--sots-extras-backdrop"))).toContain(PAINTING);
     // Foundry asks a player with no hero to pick one, over the stage
     await player.evaluate(async () => { for (const app of [.../** @type {any} */ (foundry).applications.instances.values()]) if (app.hasFrame) await app.close({ animate: false }); });
-    // the ghost on the portrait is drawn
+    // the ghost is drawn, on the card's top row between the others
     const drawn = await tile(gm, "Example one").locator(".sots-screen-spirit .sots-extras-icon").boundingBox();
     expect(drawn?.width).toBeGreaterThan(8);
+    const boxes = await Promise.all(["unlist", "spirit", "eye"].map((k) => tile(gm, "Example one").locator(`.sots-screen-${k}`).boundingBox()));
+    expect(new Set(boxes.map((b) => Math.round(b?.y ?? 0))).size).toBe(1);
+    expect(boxes.slice(1).every((b, i) => (b?.x ?? 0) >= (boxes[i]?.x ?? 0) + (boxes[i]?.width ?? 0))).toBe(true);
     await shoot("before");
 
     // one hero, by their portrait: only that hero's player sees grey, and to the GM nothing but the tile changes
@@ -69,9 +73,38 @@ test("heroes cross into the spirit world and back, and each seat sees its own he
     await expect(tile(player, "Example two")).not.toHaveClass(/is-spirit/);
     // the frame says it, so no effect stands beside it as well; a player has no button for it
     await expect(tile(gm, "Example one").locator(".sots-screen-effect")).toHaveCount(0);
-    await expect(tile(player, "Example one").locator("button.sots-screen-spirit")).toHaveCount(0);
-    await expect(tile(player, "Example one").locator(".sots-screen-spirit")).toHaveAttribute("aria-label", "In the spirit world. Lasts: the scene");
+    await expect(tile(player, "Example one").locator(".sots-screen-spirit")).toHaveCount(0);
+    await expect(tile(player, "Example one").locator(".sots-screen-face")).toHaveAttribute("aria-label", "In the spirit world. Lasts: the scene");
     await shoot("one-in");
+
+    // a right click keeps it to the GM: no frame, no grey and no effect to read on the hero's own seat; a plain one lets it be seen again
+    const ghost = (/** @type {string} */ name) => root(gm).locator(".sots-screen-tile", { hasText: name }).locator(".sots-screen-spirit");
+    const card = (/** @type {Page} */ page, /** @type {string} */ name) => root(page).locator(".sots-screen-tile", { hasText: name });
+    await ghost("Example one").click({ button: "right" });
+    await expect(card(gm, "Example one")).toHaveClass(/is-spirit is-secret/);
+    await expect(card(player, "Example one")).not.toHaveClass(/is-spirit/);
+    await expect.poll(() => look(player)).toEqual([false, false]);
+    await expect(card(player, "Example one").locator(".sots-screen-effect")).toHaveCount(0);
+    await ghost("Example one").click();
+    await expect(card(player, "Example one")).toHaveClass(/is-spirit/);
+
+    // anyone else can be a spirit, for as long as the GM says, and secretly from the start
+    await gm.evaluate(async (id) => {
+      const clerk = await /** @type {any} */ (foundry).documents.Actor.create({ name: "Example clerk", type: "npc" });
+      await /** @type {any} */ (game).scenes.get(id).createEmbeddedDocuments("Token", [(await clerk.getTokenDocument({ disposition: 0 })).toObject()]);
+    }, scenes[0]);
+    await expect(card(player, "Example clerk")).toBeVisible();
+    await ghost("Example clerk").click({ button: "right" });
+    await expect(card(gm, "Example clerk")).toHaveClass(/is-secret/);
+    await expect(ghost("Example clerk")).toHaveAttribute("aria-label", /only you know/);
+    await expect(card(player, "Example clerk")).not.toHaveClass(/is-spirit/);
+    await shoot("secret");
+    await ghost("Example clerk").click();
+    await expect(card(gm, "Example clerk")).not.toHaveClass(/is-secret/);
+    await expect(card(player, "Example clerk")).toHaveClass(/is-spirit/);
+    await ghost("Example clerk").click();
+    await expect(card(player, "Example clerk")).not.toHaveClass(/is-spirit/);
+    await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).actors.getName("Example clerk").effects.size)).toBe(0);
 
     // everyone else follows by the tool, whose words then say the way back
     await all("Take everyone into the spirit world").click();
@@ -199,6 +232,7 @@ test("heroes cross into the spirit world and back, and each seat sees its own he
       // the new scene asked about the tokens left
       await /** @type {any} */ (foundry).applications.instances.get("sots-extras-refresh-panel")?.close();
       for (const id of ids) await g.actors.get(id)?.delete();
+      for (const clerk of g.actors.filter((/** @type {any} */ a) => a.name === "Example clerk")) await clerk.delete();
     }, /** @type {const} */ ([heroes, seat, was]));
     await party?.();
     await clearMade(gm, NAME);

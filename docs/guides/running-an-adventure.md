@@ -37,7 +37,7 @@ scene alone. Whoever else you add starts hidden, until you press the eye on thei
 
 ## Take the heroes into the spirit world
 
-The scene turns grey for everyone there. The ghost on a hero's portrait takes that one.
+The scene turns grey for everyone there. The ghost on a card takes that one. Right-click it so only you know.
 
 1. Open the **Stage Manager** scene controls. Press the **Take everyone into the spirit world** tool.
 

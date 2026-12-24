@@ -979,7 +979,7 @@
   color: var(--sots-extras-ink);
 }
 
-/* a card's own buttons stand on its portrait: out of the scene, seen or hidden, and a hero's spirit world */
+/* a card's own buttons stand on its portrait: out of the scene, the spirit world, and seen or hidden, along its top so the face stays clear */
 .sots-extras.sots-dashboard .sots-screen-tile .sots-screen-unlist,
 .sots-extras.sots-dashboard .sots-screen-tile .sots-screen-eye,
 .sots-extras.sots-dashboard .sots-screen-tile .sots-screen-spirit {
@@ -1005,16 +1005,13 @@
 }
 
 .sots-extras.sots-dashboard .sots-screen-tile .sots-screen-spirit {
-  font-size: var(--sots-extras-text-18);
+  right: auto;
+  left: 1.8125rem;
+  font-size: var(--sots-extras-text-14);
 }
 
-.sots-extras.sots-dashboard .sots-screen-tile button.sots-screen-spirit {
-  top: 1.5rem;
-}
-
-/* beside a hero's effects they stay on the portrait */
-.sots-extras.sots-dashboard .sots-screen-tile.has-effects .sots-screen-eye,
-.sots-extras.sots-dashboard .sots-screen-tile.has-effects .sots-screen-spirit {
+/* beside a hero's effects it stays on the portrait */
+.sots-extras.sots-dashboard .sots-screen-tile.has-effects .sots-screen-eye {
   right: auto;
   left: 3.625rem;
 }
@@ -1124,7 +1121,7 @@
   object-position: top;
 }
 
-/* a hero in the spirit world: a solid frame, and a square tab in the corner, never a disc, which is a token */
+/* whoever is in the spirit world: a solid frame; a dashed one where only the GM knows */
 .sots-extras.sots-dashboard .sots-screen-tile.is-spirit {
   border-color: var(--sots-extras-spirit);
   box-shadow: 0 0 0 2px var(--sots-extras-spirit);
@@ -1133,6 +1130,25 @@
 .sots-extras.sots-dashboard .sots-screen-tile.is-spirit .sots-screen-spirit {
   background: var(--sots-extras-spirit);
   color: var(--sots-extras-night);
+}
+
+.sots-extras.sots-dashboard .sots-screen-tile.is-secret {
+  border-color: var(--sots-extras-night);
+  box-shadow: 0 0 0 2px var(--sots-extras-night);
+}
+
+.sots-extras.sots-dashboard .sots-screen-tile.is-secret::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border: 4px dashed var(--sots-extras-spirit);
+  pointer-events: none;
+}
+
+.sots-extras.sots-dashboard .sots-screen-tile.is-secret .sots-screen-spirit {
+  background: var(--sots-extras-night);
+  color: var(--sots-extras-spirit);
+  box-shadow: inset 0 0 0 1.5px var(--sots-extras-spirit);
 }
 
 .sots-extras.sots-dashboard .sots-screen-spirit .sots-extras-icon {
@@ -1531,9 +1547,12 @@
   height: 9rem;
 }
 
-.sots-extras.sots-dashboard .sots-screen-foot.is-opening .sots-screen-tile.has-effects .sots-screen-eye,
-.sots-extras.sots-dashboard .sots-screen-foot.is-opening .sots-screen-tile.has-effects .sots-screen-spirit {
+.sots-extras.sots-dashboard .sots-screen-foot.is-opening .sots-screen-tile.has-effects .sots-screen-eye {
   left: 6.375rem;
+}
+
+.sots-extras.sots-dashboard .sots-screen-foot.is-opening .sots-screen-tile.is-hero .sots-screen-spirit {
+  left: 3.1875rem;
 }
 
 .sots-extras.sots-dashboard .sots-screen-foot.is-opening .sots-screen-tile.is-hero .sots-screen-name {

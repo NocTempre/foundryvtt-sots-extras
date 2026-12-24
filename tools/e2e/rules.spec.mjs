@@ -22,7 +22,7 @@ test("the GM sets and clears rules values from the form", async ({ gm }) => {
     const boxes = await gm.evaluate(async () => {
       const { RULES } = await import(new URL("/modules/sots-extras/scripts/rules/schema.mjs", location.href).href);
       const { TABLES } = await import(new URL("/modules/sots-extras/scripts/rules/table-store.mjs", location.href).href);
-      return new Set(RULES.map((/** @type {any} */ r) => r.group)).size + Object.keys(TABLES).length;
+      return new Set(RULES.map((/** @type {any} */ r) => r.group)).size + Object.values(TABLES).filter((/** @type {any} */ x) => x.columns.length > (x.styled?.length ?? 0)).length;
     });
     await expect(app.locator("fieldset")).toHaveCount(boxes);
     await expect(app.locator(".sots-rules-page").first()).toHaveText(/p\. \d+/);
@@ -36,8 +36,8 @@ test("the GM sets and clears rules values from the form", async ({ gm }) => {
     await expect(health.locator("[name='tables.healthBands.0.edge']")).toHaveCount(0);
     await expect(health.locator("[name='tables.healthBands.2.name']")).toHaveValue("Bruised");
     await health.locator("[name='tables.healthBands.3.edge']").fill("8");
-    // a colour cell keeps a colour
-    await expect(app.locator("color-picker[name='tables.palette.0.color']")).toHaveCount(1);
+    // colours have their one home in the Style window
+    await expect(app.locator("color-picker")).toHaveCount(0);
     fs.mkdirSync("aia-tmp/shots", { recursive: true });
     await app.screenshot({ path: "aia-tmp/shots/rules.png" });
     await app.locator("input[name=critMargin]").fill("7");

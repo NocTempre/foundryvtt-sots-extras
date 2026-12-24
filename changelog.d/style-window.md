@@ -1,0 +1,1 @@
+The GM sets the look of the whole module in one Style window: colours, icons, paper, pictures, shapes, spacing and starting fonts, with a preview beside them. GUMSHOE's own sheets now wear the same colours. The colours and icons are no longer among the rules values, and the three pictures no longer have entries of their own in the settings.

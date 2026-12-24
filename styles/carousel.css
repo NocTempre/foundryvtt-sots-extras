@@ -20,7 +20,7 @@
   display: flex;
   max-width: 100%;
   background: color-mix(in srgb, var(--sots-extras-night) 82%, transparent);
-  border-radius: 0 0 0.5rem 0.5rem;
+  border-radius: 0 0 var(--sots-extras-corner-8) var(--sots-extras-corner-8);
   pointer-events: auto;
 }
 
@@ -31,10 +31,10 @@
 .sots-extras.sots-carousel .sots-carousel-row {
   display: flex;
   align-items: flex-start;
-  gap: 0.5rem;
+  gap: var(--sots-extras-space-8);
   max-width: 100%;
   margin: 0;
-  padding: 0.375rem 0.75rem 0.25rem;
+  padding: var(--sots-extras-space-6) var(--sots-extras-space-12) var(--sots-extras-space-4);
   overflow-x: auto;
   list-style: none;
 }
@@ -42,9 +42,9 @@
 .sots-extras.sots-carousel .sots-carousel-round {
   align-self: center;
   margin: 0;
-  padding-left: 0.75rem;
+  padding-left: var(--sots-extras-space-12);
   color: var(--sots-extras-on-night);
-  font: 600 0.875rem/1 var(--sots-extras-serif);
+  font: 600 var(--sots-extras-text-14)/1 var(--sots-extras-serif);
   font-variant: small-caps;
   white-space: nowrap;
 }
@@ -93,7 +93,7 @@
   max-width: 100%;
   overflow: hidden;
   color: var(--sots-extras-on-night);
-  font: 400 0.75rem/1.3 var(--sots-extras-serif);
+  font: 400 var(--sots-extras-text-12)/1.3 var(--sots-extras-serif);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -147,13 +147,13 @@
   width: 1.75rem;
   height: 1.5rem;
   min-height: 0;
-  margin: 0.125rem 0;
+  margin: var(--sots-extras-space-2) 0;
   padding: 0;
-  border: 1px solid var(--sots-extras-on-night);
-  border-radius: 2px;
+  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-on-night);
+  border-radius: var(--sots-extras-corner-2);
   background: var(--sots-extras-night-soft);
   color: var(--sots-extras-on-night);
-  font-size: 0.875rem;
+  font-size: var(--sots-extras-text-14);
 }
 
 .sots-extras.sots-carousel .sots-carousel-target:hover,
@@ -166,13 +166,13 @@
   width: auto;
   height: auto;
   min-height: 0;
-  margin: 0.125rem 0 0;
-  padding: 0 0.375rem;
+  margin: var(--sots-extras-space-2) 0 0;
+  padding: 0 var(--sots-extras-space-6);
   border: 0;
-  border-radius: 2px;
+  border-radius: var(--sots-extras-corner-2);
   background: var(--sots-extras-live);
   color: var(--sots-extras-c-text);
-  font: 600 0.8125rem/1.4 var(--sots-extras-serif);
+  font: 600 var(--sots-extras-text-13)/1.4 var(--sots-extras-serif);
   white-space: nowrap;
 }
 
@@ -191,7 +191,7 @@
   justify-self: center;
   pointer-events: auto;
   padding: 0;
-  font-size: 1.125rem;
+  font-size: var(--sots-extras-text-18);
   text-shadow: 0 1px 4px var(--sots-extras-night);
 }
 
@@ -199,7 +199,7 @@
 .sots-extras.sots-carousel .sots-carousel-fight {
   display: grid;
   grid-template-columns: minmax(auto, 1fr) minmax(0, 33rem) minmax(auto, 1fr);
-  gap: 0 0.25rem;
+  gap: 0 var(--sots-extras-space-4);
   align-items: start;
   width: 100%;
 }
@@ -207,9 +207,9 @@
 .sots-extras.sots-carousel .sots-carousel-side,
 .sots-extras.sots-carousel .sots-carousel-up {
   display: flex;
-  gap: 0.75rem;
+  gap: var(--sots-extras-space-12);
   margin: 0;
-  padding: 0.5rem;
+  padding: var(--sots-extras-space-8);
   list-style: none;
   pointer-events: auto;
 }
@@ -269,15 +269,15 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;
-  gap: 0.375rem;
+  gap: var(--sots-extras-space-6);
   align-content: start;
-  padding: 0.625rem 0.875rem;
-  font-size: 1rem;
+  padding: var(--sots-extras-space-10) var(--sots-extras-space-14);
+  font-size: var(--sots-extras-text-16);
 }
 
 .sots-extras.sots-carousel .sots-carousel-sheet h3 {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--sots-extras-space-8);
   justify-content: space-between;
   align-items: baseline;
   margin: 0;
@@ -291,20 +291,20 @@
 
 .sots-extras.sots-carousel .sots-carousel-sheet h3 .sots-carousel-name {
   color: inherit;
-  font: 400 1.5rem/1.2 var(--sots-extras-display);
+  font: 400 var(--sots-extras-text-24)/1.2 var(--sots-extras-display);
 }
 
 .sots-extras.sots-carousel .sots-carousel-sheet small,
 .sots-extras.sots-carousel .sots-carousel-sheet em {
   color: var(--sots-extras-muted);
-  font: italic 400 0.875rem var(--sots-extras-serif);
+  font: italic 400 var(--sots-extras-text-14) var(--sots-extras-serif);
   white-space: nowrap;
 }
 
 .sots-extras.sots-carousel .sots-carousel-sheet p {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem 0.375rem;
+  gap: var(--sots-extras-space-4) var(--sots-extras-space-6);
   align-items: center;
   margin: 0;
 }
@@ -319,13 +319,13 @@
   display: flex;
   flex: 1;
   flex-wrap: wrap;
-  gap: 0.25rem 0.375rem;
+  gap: var(--sots-extras-space-4) var(--sots-extras-space-6);
 }
 
 /* the points an attack will spend, and the token that refills them */
 .sots-extras.sots-carousel .sots-carousel-points {
   display: inline-flex;
-  gap: 0.25rem;
+  gap: var(--sots-extras-space-4);
   align-items: center;
 }
 
@@ -336,13 +336,13 @@
 
   display: grid;
   grid-template-columns: minmax(0, 1fr) 6.75rem;
-  gap: 0.75rem;
+  gap: var(--sots-extras-space-12);
   align-items: center;
 }
 
 .sots-extras.sots-carousel .sots-carousel-tracklines {
   display: grid;
-  gap: 0.375rem;
+  gap: var(--sots-extras-space-6);
 }
 
 .sots-extras.sots-carousel .is-foe .sots-carousel-vitals {
@@ -354,12 +354,12 @@
   height: auto;
   min-height: 0;
   margin: 0;
-  padding: 0.1875rem 0.5625rem;
-  border: 1px solid color-mix(in srgb, var(--sots-extras-c-ink) 35%, transparent);
-  border-radius: 2px;
+  padding: var(--sots-extras-space-3) var(--sots-extras-space-9);
+  border: var(--sots-extras-size-line-thin) solid color-mix(in srgb, var(--sots-extras-c-ink) 35%, transparent);
+  border-radius: var(--sots-extras-corner-2);
   background: var(--sots-extras-c-card-field);
   color: var(--sots-extras-c-text);
-  font: 600 0.9375rem/1.3 var(--sots-extras-serif);
+  font: 600 var(--sots-extras-text-15)/1.3 var(--sots-extras-serif);
 }
 
 .sots-extras.sots-carousel .sots-carousel-sheet button:where(:not(.sots-stack *)):hover {
@@ -387,13 +387,13 @@
 
 .sots-extras.sots-carousel .sots-carousel-step {
   display: inline-flex;
-  gap: 0.5rem;
+  gap: var(--sots-extras-space-8);
   align-items: center;
 }
 
 .sots-extras.sots-carousel .sots-carousel-step output {
   min-width: 2.75rem;
-  font-size: 1.25rem;
+  font-size: var(--sots-extras-text-20);
   font-weight: 700;
   text-align: center;
 }
@@ -424,12 +424,12 @@
   width: auto;
   max-width: 100%;
   height: 1.25rem;
-  padding: 0 0.25rem;
-  border: 1px solid var(--sots-extras-c-ink);
-  border-radius: 2px;
+  padding: 0 var(--sots-extras-space-4);
+  border: var(--sots-extras-size-line-thin) solid var(--sots-extras-c-ink);
+  border-radius: var(--sots-extras-corner-2);
   background: var(--sots-extras-c-field);
   color: var(--sots-extras-c-text);
-  font-size: 0.75rem;
+  font-size: var(--sots-extras-text-12);
   line-height: 1.125rem;
 }
 
@@ -439,14 +439,14 @@
 
 .sots-extras.sots-carousel .sots-carousel-ward {
   color: var(--sots-extras-c-uses);
-  font-size: 0.75rem;
+  font-size: var(--sots-extras-text-12);
   text-shadow: 0 1px 4px var(--sots-extras-night);
 }
 
 .sots-extras.sots-carousel .sots-carousel-field label {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: var(--sots-extras-space-4);
 }
 
 /* the portraits either side of the card */
@@ -462,13 +462,13 @@
 }
 
 .sots-extras.sots-carousel.is-large .sots-carousel-side .sots-carousel-name {
-  font-size: 1rem;
+  font-size: var(--sots-extras-text-16);
   text-shadow: 0 1px 4px var(--sots-extras-night);
 }
 
 /* three or more on a side: smaller, over as many rows as it takes */
 .sots-extras.sots-carousel.is-large .sots-carousel-side:has(> :nth-child(3)) {
-  gap: 0.375rem;
+  gap: var(--sots-extras-space-6);
 }
 
 /* a crowd: a row of its own under the card */
@@ -492,7 +492,7 @@
 }
 
 .sots-extras.sots-carousel.is-large .sots-carousel-side:has(> :nth-child(3)) .sots-carousel-name {
-  font-size: 0.875rem;
+  font-size: var(--sots-extras-text-14);
 }
 
 /* Foundry's combat tracker: the fight's name over it for the GM; for a player,
@@ -502,8 +502,8 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
-  padding: 0.25rem 0.5rem;
+  gap: var(--sots-extras-space-8);
+  padding: var(--sots-extras-space-4) var(--sots-extras-space-8);
   font-weight: 600;
 }
 

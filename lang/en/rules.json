@@ -256,9 +256,7 @@
             "Title": "Abilities a new hero gets in it",
             "key": "Key",
             "name": "Name"
-          },
-          "color": "Colour of its dots",
-          "icon": "Icon (a game-icons name or an image path)"
+          }
         },
         "difficulty": {
           "Title": "Difficulty quick reference",
@@ -310,11 +308,7 @@
           "Row3": "Out of the scene"
         },
         "palette": {
-          "Title": "Sheet colours",
-          "key": "Key",
-          "label": "Marks",
-          "color": "Colour",
-          "icon": "Icon (game-icons name or image path)"
+          "Title": "Sheet colours"
         },
         "heroTemplates": {
           "Title": "Templates for new heroes",

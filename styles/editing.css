@@ -8,10 +8,10 @@
   top: 0;
   flex: none;
   align-items: baseline;
-  gap: 0.5rem;
-  margin: -0.625rem -0.875rem 0;
+  gap: var(--sots-extras-space-8);
+  margin: calc(-1 * var(--sots-extras-space-10)) calc(-1 * var(--sots-extras-space-14)) 0;
   background: var(--sots-extras-ink);
-  padding: 0.25rem 0.875rem;
+  padding: var(--sots-extras-space-4) var(--sots-extras-space-14);
   color: var(--sots-extras-paper);
 }
 
@@ -22,17 +22,17 @@
 .sots-extras .sots-mode button {
   width: auto;
   margin-left: auto;
-  border: 1px solid currentcolor;
+  border: var(--sots-extras-size-line-thin) solid currentcolor;
   background: none;
-  padding: 0 0.75rem;
+  padding: 0 var(--sots-extras-space-12);
   color: inherit;
 }
 
 .sots-extras .sots-name-field {
   min-width: 0;
   height: 1.25rem;
-  margin-left: 0.5rem;
-  border-bottom: 1px solid var(--sots-extras-ink);
+  margin-left: var(--sots-extras-space-8);
+  border-bottom: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
   padding: 0;
   font-weight: 600;
 }
@@ -41,18 +41,18 @@
   display: flex;
   grid-column: 2 / -1;
   align-items: baseline;
-  gap: 0.25rem;
-  padding-right: 1rem;
-  font-size: 0.875rem;
+  gap: var(--sots-extras-space-4);
+  padding-right: var(--sots-extras-space-16);
+  font-size: var(--sots-extras-text-14);
   white-space: nowrap;
 }
 
 .sots-extras .sots-cap input {
   width: 2.6ch;
   height: 1.0625rem;
-  border-bottom: 1px solid var(--sots-extras-ink);
+  border-bottom: var(--sots-extras-size-line-thin) solid var(--sots-extras-ink);
   padding: 0;
-  font-size: 0.875rem;
+  font-size: var(--sots-extras-text-14);
   text-align: center;
 }
 
@@ -63,7 +63,7 @@
 
 .sots-extras .sots-over {
   flex-basis: 100%;
-  font-size: 0.75rem;
+  font-size: var(--sots-extras-text-12);
   text-align: right;
 }
 

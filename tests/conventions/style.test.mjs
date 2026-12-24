@@ -1,6 +1,7 @@
-/** The styles take every colour from its one home, styles/values.css. Stylelint refuses a colour written anywhere else. */
+/** The styles take every value the GM may change from its one home, styles/values.css. Stylelint refuses a colour, a space, a corner, a line or a size of lettering written anywhere else. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { SPACES, START, styleVars } from "../../scripts/style/style-math.mjs";
 import { filesIn, read } from "./source.mjs";
 
 const VALUES = "styles/values.css";
@@ -13,8 +14,15 @@ void test("a palette row starts with the same colour in the table and in the sty
   assert.deepEqual(rows.filter(({ name, color }) => values.get(name) !== color), []);
 });
 
-void test("every colour a style names is there, and every one but a palette row's is used", () => {
-  const named = new Set(styles.flatMap((f) => [...read(f).matchAll(/--sots-extras-(?<name>c-[\w-]+)/gu)].map(({ groups }) => groups?.name)));
+void test("what the Style window sets starts with the same value there and in the styles", () => {
+  const cut = (/** @type {string|undefined} */ value) => value?.replaceAll("var(--sots-extras-size-cut)", String(values.get("size-cut")));
+  const started = Object.entries(styleVars(START)).map(([name, value]) => [name.replace("--sots-extras-", ""), value]);
+  assert.deepEqual(started.filter(([name, value]) => cut(values.get(name)) !== value), []);
+  assert.deepEqual([...values.keys()].filter((name) => name?.startsWith("space-")).map((name) => Number(name?.slice(6))).filter((n) => n > 3), [...SPACES]);
+});
+
+void test("every shared value a style names is there, and every one but a palette row's is used", () => {
+  const named = new Set([...styles, VALUES].flatMap((f) => [...read(f).matchAll(/var\(--sots-extras-(?<name>(?:c|space|corner|text|size|shape)-[\w-]+)/gu)].map(({ groups }) => groups?.name)));
   assert.deepEqual([...named].filter((name) => !values.has(name)), [], "no value");
   const ofRows = new Set(rows.map(({ name }) => name));
   assert.deepEqual([...values.keys()].filter((name) => !ofRows.has(String(name)) && !named.has(name)), [], "never used");

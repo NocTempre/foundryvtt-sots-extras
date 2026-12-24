@@ -35,6 +35,8 @@ import { joined, stands } from "./register.mjs";
  * @property {Op[]} [gm] the book's notes for the GM
  * @property {string} [after] the clue it follows from
  * @property {string[]} [to] the scenes and beats it leads to
+ * @property {string[]} [meant] the ready-made heroes it is for; anyone's where the book does not say
+ * @property {{health?: Op, morale?: Op}} [costs] what finding it does to the finder, as dice
  */
 /**
  * @typedef {object} Clue
@@ -53,10 +55,11 @@ import { joined, stands } from "./register.mjs";
  * @property {number} [need] how many of the others open it; 1 while unset
  * @property {string} [lead] what the table is told freely, that says there is something to ask about
  * @property {number} [rank] the rating an ability needs to find it; 1 while unset
- * @property {string[]} [meant] the heroes it is for, by actor id; anyone's while unset
+ * @property {string[]} [meant] the heroes it is for: by their entries' keys as read, by their actors' ids in the world; anyone's while unset
  * @property {string} [fact] a name shared by clues that teach the same thing: finding one settles the others
  * @property {number[]} [scenes] the scenes it leads to, by number
  * @property {string[]} [beats] the beats it leads to, by id
+ * @property {{health: string, morale: string}} [costs] what finding it does to the finder, as dice
  * @property {boolean|null} [showSkills] whether players see what finds it; null goes by the table's setting
  * @property {boolean|null} [showCore] whether players see it is core; null goes by the table's setting
  */
@@ -80,6 +83,13 @@ import { joined, stands } from "./register.mjs";
 /** A note without the brackets the page sets round it. */
 const inside = (/** @type {unknown} */ note) => String(note ?? "").replace(/^[([](.*)[)\]][.,;:]?$/, "$1");
 
+/**
+ * Dice as Foundry rolls them, however the page spaced them ("1 d6").
+ * @param {Op|undefined} op
+ * @param {(op: Op) => any} read
+ */
+const diceOf = (op, read) => String((op && read(op)) ?? "").replace(/\s/gu, "");
+
 /** A name as names are matched: whole, in any case, with any apostrophe, a possessive or not, "and" or "&". */
 const plainName = (/** @type {string} */ name) => name.toLowerCase().replace(/['\u2018\u2019]s?(?!\p{L})/gu, "").replace(/&/g, "and").replace(/s\b/g, "").replace(/\s+/g, " ").trim();
 
@@ -95,7 +105,8 @@ function findersOf(row, read, abilities) {
   const found = new Set();
   const allegiances = [];
   for (const op of row.finders ?? []) {
-    const said = String(read(op) ?? "");
+    // a dash that set the name off, as in "Enemies -Mercanti", is not part of it
+    const said = String(read(op) ?? "").replace(/^[-\u2013]\s*/u, "");
     const hits = abilities.filter((a) => (op.op === "pick" ? a.key === said : [a.name, a.group ?? ""].some((name) => plainName(name) === plainName(said))));
     for (const a of hits) found.add(a.key);
     if (said && !hits.length) allegiances.push(joined([said]));
@@ -164,6 +175,8 @@ export function typedScenes(blocks, rows, readerOf, abilities) {
         ...(gm ? { gm } : {}),
         ...(row.note ? { note: inside(read(row.note)) } : {}),
         ...(row.after ? { after: ids.get(row.after) ?? row.after } : {}),
+        ...(row.meant ? { meant: row.meant } : {}),
+        ...(row.costs ? { costs: { health: diceOf(row.costs.health, read), morale: diceOf(row.costs.morale, read) } } : {}),
       });
     } else if (!b.level && !b.bullet && !aside) beat.note = beat.note ? `${beat.note}\n\n${b.text}` : b.text;
   }

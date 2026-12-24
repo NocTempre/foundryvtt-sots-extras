@@ -8,7 +8,7 @@
  * GM's client save it for them.
  */
 import { MODULE_ID } from "./pack.mjs";
-import { library, setSheetArt, sheetArt, upload } from "./art.mjs";
+import { library, upload } from "./art.mjs";
 import { handoutOf } from "../adventure/handouts.mjs";
 import { firstCrop, fitCrop, resizeCrop } from "./crop-math.mjs";
 import { onRelay, relay } from "../relay.mjs";
@@ -293,63 +293,21 @@ export function pickJournalArt(journal) {
   });
 }
 
-/** Opens the picker for the world's backdrop behind sheets. */
-export function pickBackdrop() {
-  return openPicker({
-    id: "sots-extras-picker-backdrop",
-    title: t("Slot.Backdrop"),
-    target: String(game.world?.title ?? ""),
-    kind: "cover",
-    current: String(game.settings?.get(MODULE_ID, "themeArt") ?? ""),
-    note: t("Note.Backdrop"),
-    use: async (path) => {
-      await game.settings?.set(MODULE_ID, "themeArt", path);
-      // the theme reads its backdrop at start
-      ui.notifications?.info(t("Reload"));
-    },
-  });
-}
+/** The world's pictures, by where each shows, and the kind of picture shown first for it. */
+const WORLD_ART = /** @type {const} */ ({ logo: ["Logo", "logo"], paper: ["Paper", "paper"], backdrop: ["Backdrop", "cover"] });
 
 /**
- * Opens the picker for a picture every hero sheet wears: the wordmark, or the paper.
- * @param {"logo"|"paper"} use
+ * Opens the picker for a picture the whole world wears, for the Style window.
+ * @param {keyof typeof WORLD_ART} where
+ * @param {string} current
+ * @param {(path: string) => Promise<unknown>} use
  */
-function pickSheetArt(use) {
-  const slot = use === "logo" ? "Logo" : "Paper";
-  return openPicker({
-    id: `sots-extras-picker-${use}`,
-    title: t(`Slot.${slot}`),
-    target: String(game.world?.title ?? ""),
-    kind: use,
-    current: String(sheetArt()[use] ?? ""),
-    note: t(`Note.${slot}`),
-    use: (path) => setSheetArt({ ...sheetArt(), [use]: path }),
-  });
+export function pickWorldArt(where, current, use) {
+  const [slot, kind] = WORLD_ART[where];
+  return openPicker({ id: `sots-extras-picker-${where}`, title: t(`Slot.${slot}`), target: String(game.world?.title ?? ""), kind, current, note: t(`Note.${slot}`), use });
 }
 
-/** Opens each world picture's picker, by its settings menu. */
-const MENUS = /** @type {const} */ ({ backdrop: ["Backdrop", pickBackdrop], logo: ["Logo", () => pickSheetArt("logo")], paper: ["Paper", () => pickSheetArt("paper")] });
-
 export function registerPicker() {
-  Hooks.once("init", () => {
-    for (const [key, [slot, pick]] of Object.entries(MENUS)) {
-      game.settings?.registerMenu(MODULE_ID, key, {
-        name: `SOTS-EXTRAS.Picker.Slot.${slot}`,
-        label: "SOTS-EXTRAS.Picker.Pick",
-        hint: `SOTS-EXTRAS.Picker.Note.${slot}`,
-        icon: "fa-solid fa-image",
-        // the menu's window opens the picker in its own place
-        type: /** @type {any} */ (class extends ApplicationV2 {
-          /** @override */
-          async render() {
-            void pick();
-            return this;
-          }
-        }),
-        restricted: true,
-      });
-    }
-  });
   // the GM's client saves a player's cut, for a hero that player owns
   onRelay("portrait", async (/** @type {any} */ data, /** @type {string} */ userId) => {
     const actor = game.actors?.get(String(data?.actorId));

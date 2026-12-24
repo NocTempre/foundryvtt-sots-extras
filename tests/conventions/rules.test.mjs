@@ -28,7 +28,7 @@ test("a table's file, named after it, is its declaration, written out, and holds
     const [only, ...more] = parse(file).statements;
     assert.ok(only && !more.length && ts.isExportAssignment(only) && literal(only.expression), `${file} is more than one literal`);
   }
-  const known = ["id", "page", "columns", "choices", "items", "fixed", "none", "reference"];
+  const known = ["id", "page", "columns", "choices", "items", "fixed", "none", "reference", "styled"];
   assert.deepEqual(Object.values(TABLES).flatMap((spec) => Object.keys(spec).filter((k) => !known.includes(k)).map((k) => `${spec.id}.${k}`)), []);
 });
 
@@ -53,9 +53,11 @@ test("the GM's form has words for every value, table, column and choice", () => 
   for (const spec of Object.values(TABLES)) {
     const columns = columnsOf(spec);
     assert.deepEqual(columnProblems(columns), [], spec.id);
+    assert.deepEqual(spec.styled?.filter((key) => !columns.some((c) => c.key === key)) ?? [], [], spec.id);
     has(`Table.${spec.id}.Title`);
     for (let r = 0; r < (spec.fixed ?? 0); r++) has(`Table.${spec.id}.Row${r}`);
-    for (const c of columns) {
+    // what the Style window edits has its words there
+    for (const c of columns.filter(({ key }) => !spec.styled?.includes(key))) {
       if (c.type === "list") for (const key of ["Title", ...(c.items ?? []).map((i) => i.key)]) has(`Table.${spec.id}.${c.key}.${key}`);
       else has(`Table.${spec.id}.${c.key}`);
       for (const choice of c.choices ?? []) has(`Choice.${choice}`);

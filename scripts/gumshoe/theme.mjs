@@ -9,24 +9,33 @@
  * or Foundry's own font where a user picks it (scripts/fonts.mjs).
  *
  * Book art is used only from the user's own import: `art` is an image path
- * (the module's `themeArt` setting), shown behind a character's sheet under
+ * (the `themeArt` setting, picked in the Style window), shown behind a character's sheet under
  * the night wash. Without one, the night is a gradient.
  */
 
 export const THEME_ID = "sotsExtrasTheme";
 
-/** The palette, named for what it is in the books. */
-export const INK = {
-  night: "#18203f",
-  dusk: "#2c2450",
-  slate: "#232a36",
-  rule: "#7c818b",
-  page: "#e9e8e4",
-  lantern: "#e9a03b",
-  serpent: "#8c2d25",
-  text: "#22252b",
-  cream: "#efe9dc",
-};
+/**
+ * The theme's colours, each the module's own for the same thing, so the
+ * system's sheets follow the Style window too.
+ * @param {(key: string) => string} color a palette row's or the page's colour, by its key
+ */
+const inkOf = (color) => ({
+  night: color("night"),
+  dusk: color("night-soft"),
+  slate: color("bar"),
+  rule: color("quiet"),
+  page: color("paper"),
+  deep: color("paper-deep"),
+  lantern: color("title"),
+  serpent: color("ink"),
+  text: color("text"),
+  cream: color("cream"),
+  focus: color("focus"),
+  danger: color("health"),
+  good: color("good"),
+  link: color("link"),
+});
 
 /** The module's two faces (scripts/fonts.mjs): the books', or Foundry's font where the user picks it. */
 const DISPLAY = "var(--sots-extras-display)";
@@ -35,16 +44,6 @@ const TEXT = "var(--sots-extras-serif)";
 /** A banner's pointed ends, like the books' bracketed subhead banners. */
 const pointedEnds = "polygon(0.55em 0, calc(100% - 0.55em) 0, 100% 50%, calc(100% - 0.55em) 100%, 0.55em 100%, 0 50%)";
 
-/** A page: one flat pale colour. The books' stone texture is art, so it arrives only by import. */
-const page = { backgroundColor: INK.page, backgroundImage: "none" };
-
-/** A night over the city: indigo above, a lantern glow along the rooftops. */
-const nightWash = (alpha = "") =>
-  [
-    `radial-gradient(ellipse 120% 35% at 50% 105%, ${INK.lantern}${alpha ? "40" : "55"}, transparent 70%)`,
-    `linear-gradient(180deg, ${INK.night}${alpha}, ${INK.dusk}${alpha})`,
-  ].join(", ");
-
 /**
  * @param {string} path an image path or URL
  * @returns {string} a CSS url() for it
@@ -52,10 +51,19 @@ const nightWash = (alpha = "") =>
 const cssUrl = (path) => `url("${path.replaceAll("\\", "/").replaceAll("\"", "%22")}")`;
 
 /**
- * @param {{art?: string}} [options] `art`: an image from the user's import, for the backdrop
+ * @param {{art?: string, color: (key: string) => string}} options `art`: an image from the user's import, for the backdrop; `color`: a colour of the world's style, by its key
  * @returns {object} the theme, as ThemeV2 data
  */
-export function sotsTheme({ art = "" } = {}) {
+export function sotsTheme({ art = "", color }) {
+  const INK = inkOf(color);
+  /** A page: one flat pale colour. The books' stone texture is art, so it arrives only by import. */
+  const page = { backgroundColor: INK.page, backgroundImage: "none" };
+  /** A night over the city: dark above, a lantern glow along the rooftops. */
+  const nightWash = (alpha = "") =>
+    [
+      `radial-gradient(ellipse 120% 35% at 50% 105%, ${INK.lantern}${alpha ? "40" : "55"}, transparent 70%)`,
+      `linear-gradient(180deg, ${INK.night}${alpha}, ${INK.dusk}${alpha})`,
+    ].join(", ");
   const night = art
     ? {
         backgroundColor: INK.night,
@@ -73,20 +81,19 @@ export function sotsTheme({ art = "" } = {}) {
       polarity: "light",
       wallpaper: INK.page,
       surface: `${INK.page}f0`,
-      surfaceNested: "#dedcd5",
+      surfaceNested: INK.deep,
       surfaceSolid: INK.page,
-      surfaceNestedSolid: "#dedcd5",
-      control: "#d2d0c8",
+      surfaceNestedSolid: INK.deep,
+      control: INK.deep,
       text: INK.text,
       accent: INK.serpent,
-      onAccent: "#fff",
+      onAccent: INK.cream,
       line: INK.rule,
-      // a deeper lantern, so the focus ring reads on the page (3:1 or better)
-      feedback: "#b0650a",
-      danger: "#b3261e",
-      warning: "#8a5a00",
-      success: "#2f6b3a",
-      info: "#2b5a9a",
+      feedback: INK.focus,
+      danger: INK.danger,
+      warning: INK.focus,
+      success: INK.good,
+      info: INK.link,
       radius: "0.15em",
     },
     fonts: {
@@ -127,7 +134,7 @@ export function sotsTheme({ art = "" } = {}) {
         base: {
           text: { fontFamily: DISPLAY, fontWeight: 400, fontVariantCaps: "normal", textTransform: "none" },
           front_wrapper: { color: INK.lantern },
-          rear: { textShadow: "0 0.04em 0 #5b2a0c, 0 0 0.35em #000c" },
+          rear: { textShadow: `0 0.04em 0 ${INK.serpent}, 0 0 0.35em #000c` },
           front_sub: { fontFamily: TEXT, fontStyle: "italic", color: INK.cream },
           rear_sub: { textShadow: "0 0 0.4em #000" },
         },

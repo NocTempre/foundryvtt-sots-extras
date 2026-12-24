@@ -67,6 +67,7 @@
     "styles/take-out.css",
     "styles/lifestyle.css",
     "styles/item-ranks.css",
+    "styles/style.css",
     "styles/official.css"
   ],
   "languages": [
@@ -84,6 +85,11 @@
       "lang": "en",
       "name": "English",
       "path": "lang/en/sheet.json"
+    },
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en/style.json"
     },
     {
       "lang": "en",

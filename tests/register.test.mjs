@@ -34,6 +34,7 @@ test("a value is what stands at its place, and a miss is null, never a default",
 test("a number keeps its sign only where that is asked, and may be a word", () => {
   assert.deepEqual([numberIn("takes \u20132 to hit"), numberIn("takes \u20132 to hit", true), numberIn("+3", true)], [2, -2, 3]);
   assert.deepEqual([numberIn("twice a day"), numberIn("two of 5"), numberIn("1,200 coins"), numberIn("many")], [2, 5, 1200, null]);
+  assert.deepEqual([numberIn("two dozen guards"), numberIn("a dozen"), numberIn("dozen")], [24, 12, 12]);
   assert.deepEqual(wordsIn("lose 4-6 half-eaten pies"), ["lose", "4", "6", "half-eaten", "pies"]);
 });
 

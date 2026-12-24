@@ -386,6 +386,8 @@ export function copyOf(def, own = {}) {
   const mine = Object.fromEntries(Object.entries(own).filter(([k]) => k !== "name"));
   return {
     name: def.name,
+    // GUMSHOE gives a picture to an item made on its own, not to one made with its owner: said here, both look alike
+    img: def.img,
     type: ABILITY_ITEM,
     system: foundry.utils.mergeObject({ ...system, pool: "" }, mine, { inplace: false }),
     flags: { [MODULE_ID]: { source } },

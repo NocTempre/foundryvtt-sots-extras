@@ -62,6 +62,7 @@ test("articles of house rules bring numbers, Professions, abilities, Talents and
     await type(form.locator("[name='system.kind']"), "profession");
     const [own, ...printed] = one.system.abilities;
     await drop(form.locator("[data-drop=abilities]"), { type: "Item", uuid: own });
+    await expect(form.locator("[data-drop=abilities] .sots-origin-link")).toHaveCount(1);
     for (const [n, key] of printed.entries()) {
       await form.locator("[data-drop=abilities] select.sots-origin-key").selectOption(key);
       await form.locator("[data-drop=abilities] [data-action=addKey]").click();

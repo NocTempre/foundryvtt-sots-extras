@@ -45,3 +45,10 @@ test("a rating or track the page did not yield is reported", () => {
   assert.deepEqual(plan.misses, ["ability.charm", "morale"]);
   assert.deepEqual(plan.ratings, {});
 });
+
+test("Wealth, Lifestyle and a Sway modifier land on the sheet, and an empty one is not missed", () => {
+  const plan = heroPlan({ wealth: 3, lifestyle: "0 Plain", swayModifier: 1 });
+  assert.deepEqual(plan.weapons, [{ ability: "sway", name: "", modifier: 1 }]);
+  assert.deepEqual(plan.update, { "flags.sots-extras.sheet.wealth": 3, "flags.sots-extras.sheet.lifestyle": "0 Plain" });
+  assert.deepEqual(heroPlan({ wealth: null, lifestyle: null }).misses, []);
+});

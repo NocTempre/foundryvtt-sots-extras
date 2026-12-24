@@ -83,6 +83,15 @@ test("filled dots are counted; red rings, paper and thin strokes are not", () =>
   assert.equal(runOp({ op: "dots", box }, []), null);
 });
 
+test("rings shaded by hand are counted, and a track's one is read from its lowest", () => {
+  const box = { x0: 0, y0: 5, x1: 78, y1: 15 };
+  const row = picture([6.5, 19.5, 32.5], [45.5, 58.5]);
+  assert.equal(runOp({ op: "rings", of: 6, box }, [], row), 3);
+  assert.equal(runOp({ op: "ring", of: 6, box }, [], picture([32.5], [6.5, 19.5])), -10);
+  assert.equal(runOp({ op: "ring", of: 6, box }, [], picture([], [6.5])), null);
+  assert.equal(runOp({ op: "rings", of: 6, box }, []), null);
+});
+
 test("a mark reads the number printed nearest it on its line", () => {
   const runs = [run(100, 50, "9", 3), run(110, 50, "10", 6), run(124, 50, "11", 6), run(109, 52, "O", 11)];
   assert.equal(runOp({ op: "mark", box: { x0: 0, y0: 45, x1: 200, y1: 55 }, text: "O" }, runs), 10);

@@ -1,0 +1,1 @@
+- Two quick changes to an ability for one adventure, on the Party sheet, are both kept.

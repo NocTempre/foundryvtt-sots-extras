@@ -106,7 +106,7 @@ test("the party shares temporary ranks for one adventure", { tag: ["@core.224.3"
     await grants.locator("button[data-action=ok]").click();
     await expect.poll(has).toEqual({ Athletics: 5, "Raft steering": null, "Tide lore": null });
     await expect(rows).toHaveCount(0);
-    await gm.locator("#sidebar .sots-band-card").getByRole("button", { name: "Undo" }).last().click();
+    await gm.locator("#sidebar .chat-message", { hasText: "An adventure ends" }).last().getByRole("button", { name: "Undo" }).click();
     await expect.poll(has).toEqual(taken);
     await expect(rows).toHaveCount(2);
 

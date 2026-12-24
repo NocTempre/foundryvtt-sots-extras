@@ -27,6 +27,7 @@ import { STAGE } from "../dashboard/dashboard.mjs";
 import { CUSTOM } from "../pick-math.mjs";
 import { onRules, paletteColor } from "../rules/table-store.mjs";
 import { sizeForFont } from "./scale.mjs";
+import { inTurn } from "./writes.mjs";
 import { whole } from "../numbers.mjs";
 import { esc } from "../text.mjs";
 
@@ -210,6 +211,14 @@ export class PartySheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     return read(TEMPORARY, /** @type {any} */ (this.document).getFlag(MODULE_ID, TEMPORARY));
   }
 
+  /**
+   * Saves the list, one change after another: each is made to what the last one left.
+   * @param {(list: import("./lists.mjs").Temporary[]) => any} change
+   */
+  #saveTemporary(change) {
+    return inTurn(this.document, () => /** @type {any} */ (this.document).setFlag(MODULE_ID, TEMPORARY, change(this.#temporary)));
+  }
+
   /** @override */
   async _onFirstRender(context, options) {
     await super._onFirstRender(context, options);
@@ -251,7 +260,7 @@ export class PartySheet extends HandlebarsApplicationMixin(ActorSheetV2) {
    */
   async #changeTemporary(id, change) {
     if (!this.isEditable) return;
-    await /** @type {any} */ (this.document).setFlag(MODULE_ID, TEMPORARY, update(TEMPORARY, this.#temporary, id, change));
+    await this.#saveTemporary((list) => update(TEMPORARY, list, id, change));
     if (!change.name) return;
     for (const h of this.#heroes) for (const i of h.items.filter((/** @type {any} */ x) => temporaryOf(x) === id)) await i.update({ name: change.name });
   }
@@ -338,7 +347,7 @@ export class PartySheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   /** @this {PartySheet} */
   static async #onAddTemporary() {
     if (!this.isEditable) return;
-    await /** @type {any} */ (this.document).setFlag(MODULE_ID, TEMPORARY, add(TEMPORARY, this.#temporary, foundry.utils.randomID(), { name: game.i18n?.localize("SOTS-EXTRAS.Temporary.New"), ranks: 1 }));
+    await this.#saveTemporary((list) => add(TEMPORARY, list, foundry.utils.randomID(), { name: game.i18n?.localize("SOTS-EXTRAS.Temporary.New"), ranks: 1 }));
     /** @type {HTMLInputElement|undefined} */ (Array.from(this.element.querySelectorAll("[data-temporary] [data-field=name]")).at(-1))?.select();
   }
 
@@ -352,7 +361,7 @@ export class PartySheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const say = (/** @type {string} */ key) => esc(game.i18n?.format(`SOTS-EXTRAS.Temporary.${key}`, { name: entry.name }) ?? "");
     if (held.length && !(await foundry.applications.api.DialogV2.confirm(/** @type {any} */ ({ classes: ["sots-extras", "sots-roll-dialog", "sots-board"], window: { title: say("Remove") }, content: `${boardHead({ name: say("Remove"), color: groupColor(entry.group) })}<p>${say("Sure")}</p>`, rejectClose: false })))) return;
     for (const i of held) await i.delete();
-    await /** @type {any} */ (this.document).setFlag(MODULE_ID, TEMPORARY, remove(TEMPORARY, this.#temporary, id));
+    await this.#saveTemporary((list) => remove(TEMPORARY, list, id));
   }
 
   /** @this {PartySheet} */

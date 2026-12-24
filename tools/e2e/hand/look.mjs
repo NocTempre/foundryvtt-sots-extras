@@ -9,7 +9,7 @@
  */
 
 /** The importer's own marks: how a second import finds and keeps what it wrote. Nothing at the table reads them. */
-const MARKS = ["import", "imported", "said", "whole", "page", "handout", "ability", "special", "npc", "abilities"];
+const MARKS = ["import", "imported", "said", "whole", "page", "article", "handout", "ability", "special", "npc", "abilities"];
 
 /**
  * A document as plain data: without ids, dates, order, folder, owner and name.
@@ -20,6 +20,7 @@ async function read([uuid, marks]) {
   const F = /** @type {any} */ (foundry);
   const M = "sots-extras";
   const Item = F.documents.Item.implementation;
+  const { doesBefore } = await import(new URL("/modules/sots-extras/scripts/rules/does-math.mjs", location.href).href);
   const name = (/** @type {string} */ u) => { const d = u ? F.utils.fromUuidSync(u, { strict: false }) : null; return d ? `[${d.name}]` : ""; };
   const without = (/** @type {any} */ o, /** @type {string[]} */ ...keys) => Object.fromEntries(Object.entries(o).filter(([k]) => !keys.includes(k)));
   const list = (/** @type {any} */ x) => (Array.isArray(x) ? x : Object.values(x ?? {}));
@@ -34,9 +35,9 @@ async function read([uuid, marks]) {
     if (own.foe) own.foe = { ...own.foe, pools: poolsOf(own.foe.pools) };
     // another form keeps its attacks and specials as data: made whole, they read as items do
     if (own.foe?.forms) own.foe.forms = list(own.foe.forms).map((/** @type {any} */ f) => ({ name: f.name, ...(f.kept ? { kept: { ...f.kept, pools: poolsOf(f.kept.pools), items: sorted(f.kept.items.map((/** @type {any} */ i) => plain(new Item(i), list(f.kept.pools)))) } } : {}) }));
-    // a list nobody filled in says no more than an empty one
+    // a list nobody filled in shows what an older version kept, or nothing
     if (o.system?.kind === "special") {
-      o.system.does ??= [];
+      o.system.does ??= doesBefore(o.system);
       // its list stands in for an older version's fields, and a book's own special only links to its namesake's list
       if (o.system.does.length) o.system = without(o.system, "round", "bonus", "damage", "tracks");
       if (!pools) delete own.source;
@@ -44,8 +45,8 @@ async function read([uuid, marks]) {
     if (o.system?.ref) o.system.ref = name(o.system.ref);
     if (o.system?.pool && pools) o.system.pool = pools.find((/** @type {any} */ p) => p.id === o.system.pool)?.name ?? "[missing]";
     if (typeof o.system?.notes === "string" && doc.documentName === "Item") o.system.notes = html(o.system.notes);
-    // a table's results, as its die finds them
-    if (Array.isArray(o.results)) o.results = o.results.map((/** @type {any} */ r) => ({ ...without(r, "_id", "_stats", "flags"), description: html(r.description) })).sort((/** @type {any} */ a, /** @type {any} */ b) => a.range[0] - b.range[0]);
+    // a table's results, as its die finds them; one with no picture shows as Foundry's own icon, which a result made by hand is given
+    if (Array.isArray(o.results)) o.results = o.results.map((/** @type {any} */ r) => ({ ...without(r, "_id", "_stats", "flags"), img: r.img ?? /** @type {any} */ (globalThis).CONFIG.RollTable.resultIcon, description: html(r.description) })).sort((/** @type {any} */ a, /** @type {any} */ b) => a.range[0] - b.range[0]);
     if (o.text) o.text = { content: html(o.text.content) };
     // a page's heading in the list is its journal's own, as its place there is
     if (doc.documentName === "JournalEntryPage") o = without(o, "title", "category");

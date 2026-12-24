@@ -47,7 +47,7 @@ test("articles of house rules bring numbers, Professions, abilities, Talents and
       const ours = (/** @type {any} */ d) => d.getFlag("sots-extras", "import")?.book === book;
       const said = g.settings.get("sots-extras", "rulesBooks")[book]?.values ?? {};
       const packed = (await Promise.all(g.packs.filter((/** @type {any} */ p) => p.collection.startsWith(`world.sots-${book}-`)).map((/** @type {any} */ p) => p.getDocuments()))).flat();
-      const items = [...packed, ...g.items].filter(ours).map((/** @type {any} */ d) => ({ uuid: d.uuid, type: d.type, name: d.name, kind: d.getFlag("sots-extras", "imported"), system: d.toObject().system }));
+      const items = [...packed, ...g.items].filter(ours).map((/** @type {any} */ d) => ({ uuid: d.uuid, type: d.type, name: d.name, kind: d.getFlag("sots-extras", "import").id.split(".")[1], system: d.toObject().system }));
       const tables = g.tables.filter(ours).map((/** @type {any} */ x) => ({ uuid: x.uuid, formula: x.formula, hidden: x.ownership.default === 0, credited: x.description.includes("https://"), description: x.description, results: x.results.contents.map((/** @type {any} */ r) => r.description) }));
       return { tables, unsaid: keys.filter((k) => !(said[k] > 0)), items, journals: g.journal.filter(ours).map((/** @type {any} */ j) => ({ uuid: j.uuid, pages: j.pages.map((/** @type {any} */ p) => ({ name: p.name, html: p.text.content })) })) };
     }, /** @type {const} */ ([SITE, NUMBERS]));
@@ -56,7 +56,7 @@ test("articles of house rules bring numbers, Professions, abilities, Talents and
     const of = (/** @type {string} */ kind) => got.items.filter((/** @type {any} */ i) => i.kind === kind);
     for (const [kind, n] of Object.entries(BROUGHT)) expect(of(kind), kind).toHaveLength(n);
 
-    const { create, open, type, drop, paste, page } = hands(gm);
+    const { clear, create, open, type, drop, paste, page } = hands(gm);
     // a Profession with an ability of the article's own among its four
     const one = of("profession").find((/** @type {any} */ i) => i.system.abilities[0].includes("."));
     if (!one) throw new Error("no Profession brings an ability of the article's own");
@@ -90,6 +90,7 @@ test("articles of house rules bring numbers, Professions, abilities, Talents and
 
     const [table] = got.tables;
     expect([got.tables.length, table.results.length, table.formula, table.hidden, table.credited]).toEqual([1, 8, "1d8", true, true]);
+    await clear();
     const rolled = await create("tables", COPY);
     const sheet = await open(rolled);
     await sheet.locator("[data-action=tab][data-tab=summary]").click();

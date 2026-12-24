@@ -23,8 +23,8 @@ export const bestBonus = () => int(rulesValues().bestBonus);
 const rollsAgain = () => optionOn("bestReroll");
 /** Whether a best thing in life does anything for a roll now. */
 export const bestWorks = () => rollsAgain() || bestBonus() > 0;
-/** What one does for a roll already made. */
-export const bestSays = (/** @type {string} */ key) => t(rollsAgain() ? `${key}Again` : key, { n: bestBonus() });
+/** What one does for a roll already made, in the words of `say`. */
+export const bestSays = (/** @type {string} */ key, say = t) => say(rollsAgain() ? `${key}Again` : key, { n: bestBonus() });
 
 /**
  * A roll with a number added to its end.

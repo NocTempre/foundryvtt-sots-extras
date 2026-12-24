@@ -48,7 +48,7 @@ test("the optional rules of the online articles", async ({ gm, player }, info) =
     await turn("moreDice", true);
     for (const [way, n] of /** @type {const} */ ([["usual", 3], ["best", 4], ["worst", 1]])) {
       await board("Athletics");
-      await dialog.locator("[name=dice]").selectOption(way);
+      await dialog.locator(`.sots-roll-switch [data-switch=${way}]`).click();
       if (way === "best") await dialog.screenshot({ path: info.outputPath("dice.png") });
       await dialog.locator("[name=difficulty]").fill("1");
       await dialog.locator("button[data-action=ok]").click();
@@ -82,7 +82,7 @@ test("the optional rules of the online articles", async ({ gm, player }, info) =
 
     // no Sorcery on the sheet, and Warfare names a Sphere
     await player.evaluate((id) => /** @type {any} */ (game).actors.get(id).sheet.render({ force: true }), ids.actors.hero);
-    const row = player.locator(".sots-hero .sots-row", { hasText: "Sorcery" });
+    const row = player.locator(".sots-hero .sots-grow-row", { hasText: "Sorcery" });
     await expect(row).toHaveCount(1);
     await turn("noSorcery", true);
     await expect(row).toHaveCount(0);
@@ -97,7 +97,8 @@ test("the optional rules of the online articles", async ({ gm, player }, info) =
     await player.locator(".sots-hero .sots-row .sots-name", { hasText: "Corruption" }).click({ button: "right" });
     await player.locator(".sots-roll-dialog [data-action=toggleControls]").click();
     await player.locator("#context-menu li", { hasText: "What it does" }).click();
-    const does = player.locator("dialog.application", { hasText: "What it does" });
+    const does = player.locator("dialog.application", { hasText: "What it does: " });
+    await expect(does.locator("[name=track]")).toBeHidden();
     await does.locator("[name=wracks]").check();
     await does.locator("[name=track]").selectOption("health");
     await does.screenshot({ path: info.outputPath("wracks.png") });

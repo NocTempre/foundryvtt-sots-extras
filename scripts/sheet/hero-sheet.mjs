@@ -619,7 +619,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
         learned: sheet.learned ?? "",
         best: read("best", sheet.best),
         // what checking one off is worth; the GM is told while nothing says so
-        bestHint: bestWorks() ? bestIcon(bestSays("BestHint"), { still: true }) : game.user?.isGM ? bestIcon(t("BestUnset"), { still: true }) : "",
+        bestHint: bestWorks() ? bestIcon(bestSays("BestHint", t), { still: true }) : game.user?.isGM ? bestIcon(t("BestUnset"), { still: true }) : "",
       },
       groups: { social: groups[0], sentinel: groups[1], thief: groups[2], sorcerer: groups[3], warrior: groups[4] },
       extraGroups: groups.slice(INVESTIGATIVE.length),
@@ -770,11 +770,15 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
       row(t("Does.Hurts"), select("hurts", role.hurts.length > 1 ? "either" : (role.hurts[0] ?? "health"), ["health", "morale", "either"])),
       row(t("Does.Dodgeable"), check("dodgeable", role.dodgeable, t("Does.Yes"))),
       ...(general ? [row(t("Does.HealsLabel"), select("heals", role.heals, ["", "health", "morale"])), row(t("Does.TalentLabel"), select("talentUse", role.talentUse, ["", "dodge", "heal", "pocket"]))] : [row(t("Does.Corruption"), check("corruption", role.corruption, t("Does.Yes"))), row(t("Does.Languages"), check("languages", role.languages, t("Does.Yes"))), row(t("Does.Opens"), check("opens", role.opens, t("Does.Yes"))), row(t("Does.Lives"), check("lives", Boolean(role.lives), t("Does.Yes"))), row(t("Does.Wracks"), check("wracks", Boolean(role.wracks), t("Does.Yes")))]),
-      ...(role.choose || role.wracks ? [row(t("Does.TrackLabel"), select("track", role.track, ["", "health", "morale"]))] : []),
+      ...(role.choose || !general ? [`<div class="form-group" data-track-pick ${role.choose || role.wracks ? "" : "hidden"}><label>${esc(t("Does.TrackLabel"))}</label><div class="form-fields">${select("track", role.track, ["", "health", "morale"])}</div></div>`] : []),
       row(t("Does.Drain"), `<input type="text" name="drain" value="${esc(role.drain.join(", "))}" placeholder="highest-general">`),
       row(t("Does.Tags"), `<input type="text" name="tags" value="${esc(role.tags.join(", "))}">`),
     ].join("");
-    const answer = await /** @type {any} */ (foundry.applications.api.DialogV2).input({ window: { title: t("Does.Title", { name: item.name }) }, classes: ["sots-extras", "sots-roll-dialog", "sots-board"], position: { width: 560 }, content: `${boardHead({ name: item.name, who: item.parent?.name ?? "", category: groupOf(item) })}${content}<p class="hint">${esc(t("Does.Hint"))}</p>` });
+    const answer = await /** @type {any} */ (foundry.applications.api.DialogV2).input({ window: { title: t("Does.Title", { name: item.name }) }, classes: ["sots-extras", "sots-roll-dialog", "sots-board"], position: { width: 560 }, render: (/** @type {Event} */ _event, /** @type {any} */ dialog) => {
+      // the track is asked for once its points wear one down
+      const wracks = dialog.element.querySelector("[name=wracks]");
+      wracks?.addEventListener("change", () => { dialog.element.querySelector("[data-track-pick]").hidden = !role.choose && !wracks.checked; });
+    }, content: `${boardHead({ name: item.name, who: item.parent?.name ?? "", category: groupOf(item) })}${content}<p class="hint">${esc(t("Does.Hint"))}</p>` });
     if (!answer) return;
     const attack = { hurts: /** @type {("health"|"morale")[]} */ (answer.attacks ? ["health", "morale"].filter((k) => answer.hurts === k || answer.hurts === "either") : []), dodgeable: Boolean(answer.dodgeable), track: answer.track ?? role.track, ...routeFrom(answer) };
     const next = general ? { ...role, ...attack, heals: answer.heals, talentUse: answer.talentUse } : { ...role, ...attack, corruption: Boolean(answer.corruption), opens: Boolean(answer.opens), languages: Boolean(answer.languages), lives: Boolean(answer.lives), wracks: Boolean(answer.wracks) };

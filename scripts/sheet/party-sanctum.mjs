@@ -60,9 +60,9 @@ function movers(/** @type {string[]} */ rich) {
  * @param {string} open the sanctum shown, by id
  */
 export function sanctumContext(party, heroes, shapes, open) {
-  const { sites } = holdOf(party);
+  const { sites, points } = holdOf(party);
   const s = sanctumOf(party, open);
-  if (!s) return { shapes };
+  if (!s) return { shapes, points };
   const slate = paletteColor("sanctum");
   const all = choices(heroes);
   const groups = [...new Set([...all.map((c) => c.group), ...s.abilities.map(() => t("Other"))])].map((name) => {
@@ -81,7 +81,7 @@ export function sanctumContext(party, heroes, shapes, open) {
   const { rich } = gain(heroes);
   const elsewhere = (/** @type {string} */ id) => sites.find((x) => x.id !== s.id && x.here.includes(id))?.name ?? "";
   const gm = Boolean(game.user?.isGM);
-  const mayMove = rich.length > 0 || !rulesNow().wealth || gm;
+  const mayMove = gm || !claimLimits(0, putSoFar(s)).poor;
   return {
     ...s,
     several: sites.length > 1,
@@ -199,11 +199,12 @@ export async function moveSanctum(party, id) {
  */
 const sureOf = (title, head, says) => foundry.applications.api.DialogV2.confirm(/** @type {any} */ ({ classes: ["sots-extras", "sots-roll-dialog", "sots-board"], window: { title }, content: `${boardHead(head)}<p>${esc(says)}</p>`, rejectClose: false }));
 
-/** Gives one of several sanctums up, once whoever asks is sure. */
+/** Gives a sanctum up, once whoever asks is sure. */
 export async function giveUpSanctum(/** @type {any} */ party, /** @type {string} */ id) {
   const s = sanctumOf(party, id);
   if (!s) return;
-  const sure = await sureOf(t("GiveUp"), { name: s.name, who: t("GiveUp"), color: paletteColor("sanctum"), icon: paletteIcon("sanctum") }, `${t("SureUp", { name: s.name })} ${t("Back", { n: putSoFar(s) })}`);
+  const past = claimLimits(0, putSoFar(s)).poor ? ` ${t("NoMove", { life: richLife() })} ${t("GMMay")}` : "";
+  const sure = await sureOf(t("GiveUp"), { name: s.name, who: t("GiveUp"), color: paletteColor("sanctum"), icon: paletteIcon("sanctum") }, `${t("SureUp", { name: s.name })} ${t("Back", { n: putSoFar(s) })}${past}`);
   if (sure) await askSanctum(party, "giveUp", { id: s.id });
 }
 

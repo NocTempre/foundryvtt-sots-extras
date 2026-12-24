@@ -179,7 +179,7 @@
         "Held": "{name} resists {item}.",
         "Gave": "{name} does not resist {item}.",
         "Clear": "No stage of it is left.",
-        "Holds": "holds it at this stage",
+        "Holds": "holds it at this stage until the next test",
         "Unsettle": "Not yet tested",
         "Field": {
           "onset": "Onset",

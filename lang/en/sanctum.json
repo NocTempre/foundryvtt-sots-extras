@@ -3,7 +3,7 @@
     "Sanctum": {
       "Allies": "Allegiances",
       "Other": "Other abilities",
-      "None": "The party has no sanctum yet.",
+      "None": "The party has no sanctum.",
       "Bare": "Nothing has been put into it yet.",
       "Called": "What it is called",
       "Wealth": "Wealth from each hero",
@@ -40,7 +40,7 @@
       "Left": "{ability}: {n} of {of} left",
       "Step": "Click to spend a point; right-click to give it back",
       "Drop": "Take out {name}, with its rank of {ability}",
-      "Sure": "{name} goes, and the sanctum's rank of {ability} there with it. Its points are lost; only leaving a sanctum gives points back.",
+      "Sure": "{name} goes, and the sanctum's rank of {ability} there with it. Its points are lost. To get points back, give the sanctum up or claim a new one.",
       "Lost": "{sanctum} loses {name}, and a rank of {ability} with it.",
       "Move": "New sanctum",
       "Leave": "Leave it: all its points come back ({n})",

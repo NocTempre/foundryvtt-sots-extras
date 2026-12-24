@@ -237,7 +237,7 @@ export class PartySheet extends WithPen(KeepsTyping(HandlebarsApplicationMixin(A
         return;
       }
       if (input.dataset.hall === "name") {
-        if (this.editing && input.value.trim()) void askSanctum(this.document, "set", { id: this.#sanctum, set: { name: input.value } });
+        if (this.editing && input.value.trim()) void askSanctum(this.document, "set", { id: input.dataset.sanctum, set: { name: input.value } });
         return;
       }
       const id = input.closest("[data-temporary]")?.getAttribute("data-temporary");

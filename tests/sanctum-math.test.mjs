@@ -84,4 +84,7 @@ void test("ranks taken out of a sanctum that stays bring their points back, and 
   assert.deepEqual(sanctum.abilities.map((e) => [e.name, e.ranks, e.pool, e.paid]), [["Climbing", 1, 1, 2]]);
   assert.equal(takenOut(s, { ranks: { [general.id]: 99 }, places: [] }).back, 6);
   assert.deepEqual(takenOut(s, { ranks: {}, places: [] }).sanctum, s);
+  // points already spent stay spent: what is left never passes the ranks
+  const spent = { ...s, abilities: s.abilities.map((e) => ({ ...e, pool: e.kind === "general" ? 0 : 1 })) };
+  assert.deepEqual(takenOut(spent, { ranks: { [general.id]: 2 }, places: [] }).sanctum.abilities.map((e) => [e.ranks, e.pool]), [[1, 0], [1, 1]]);
 });

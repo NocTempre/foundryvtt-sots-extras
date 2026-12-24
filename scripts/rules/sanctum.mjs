@@ -233,6 +233,9 @@ function leaving(hold, old, data) {
   return { hold: holdWith(hold, sanctum), back };
 }
 
+/** The very sanctum a change is for: one that is gone by then is no other. */
+const theOne = (/** @type {Hold} */ hold, /** @type {unknown} */ id) => (hold.sites.some((s) => s.id === id) ? sanctumIn(hold, String(id)) : null);
+
 /** Which words say that a sanctum was claimed. */
 const claimSaid = (/** @type {boolean} */ moved, /** @type {boolean} */ more) => {
   if (moved) return "Moved";
@@ -244,7 +247,9 @@ const ACTS = {
   /** A first sanctum, a new one in place of an old, or one beside it. */
   async claim({ party, data, isGM }) {
     const was = holdOf(party);
-    const old = sanctumIn(was, String(data.id ?? ""));
+    const old = theOne(was, data.id);
+    // the page it was asked from is out of date: the sanctum is gone, or another was the first
+    if (!old && (data.id || was.sites.length)) return;
     const [name, made] = [String(data.name ?? "").trim(), String(data.made ?? "")];
     if (!name || !made || was.sites.some((s) => s.id === made)) return;
     const { hold, back } = leaving(was, old, data);
@@ -256,16 +261,16 @@ const ACTS = {
     const changes = await change(party, { [AT]: claimed(hold, made, name, old?.guests) });
     await say(party, claimSaid(Boolean(old && !data.keep), Boolean(old)), { party: party.name, name, n: back, wealth: whole(data.wealth) }, [...paid, ...changes]);
   },
-  /** One of several given up, its points back. */
+  /** One given up, its points back. */
   async giveUp({ party, data, isGM }) {
     const hold = holdOf(party);
-    const s = hold.sites.some((x) => x.id === data.id) ? sanctumIn(hold, String(data.id)) : null;
+    const s = theOne(hold, data.id);
     if (!s || (!isGM && claimLimits(0, putSoFar(s)).poor)) return;
     await say(party, "GivenUp", { party: party.name, name: s.name, n: putSoFar(s) }, await change(party, { [AT]: givenUp(hold, s) }));
   },
   async put({ party, data, isGM }) {
     const hold = holdOf(party);
-    const s = sanctumIn(hold, String(data.id ?? ""));
+    const s = theOne(hold, data.id);
     const kind = ["investigative", "ally"].includes(data.kind) ? data.kind : "general";
     const put = { key: String(data.key), name: String(data.name), kind, uuid: String(data.uuid ?? ""), ranks: Math.max(1, int(data.ranks)), place: String(data.place ?? ""), person: Boolean(data.person), sphere: String(data.sphere ?? "") };
     if (!s) return;
@@ -297,7 +302,7 @@ const ACTS = {
   /** The name, the floor plan, who is in it, and for the GM the party's points. */
   set({ party, data, isGM }) {
     const hold = holdOf(party);
-    const s = sanctumIn(hold, String(data.id ?? ""));
+    const s = theOne(hold, data.id);
     const may = ["name", "scene", "here", "guests", ...(isGM ? ["points"] : [])];
     return s ? party.update({ [AT]: holdFrom(holdWith(hold, { ...s, ...Object.fromEntries(Object.entries(data.set ?? {}).filter(([k]) => may.includes(k))) })) }) : undefined;
   },

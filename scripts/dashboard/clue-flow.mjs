@@ -167,7 +167,7 @@ export function playersView(sections, found, led, show) {
       skills: [...new Set(clues.filter((c) => c.showSkills ?? show.skills).flatMap((c) => [...c.abilities, ...c.allegiances].map(show.nameOf)))],
       core: clues.some((c) => c.core && (c.showCore ?? show.core)),
     })),
-    known: lines.filter((x) => x.known).map(({ text, clues: [c] }) => ({ text, by: found[c.id]?.by ? show.who(String(found[c.id].by)) : "" })),
+    known: lines.filter((x) => x.known).map(({ text, clues: [c] }) => ({ text, by: ((by) => (by ? show.who(by) : ""))(found[c.id]?.by) })),
   };
 }
 

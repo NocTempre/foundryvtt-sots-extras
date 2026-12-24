@@ -12,9 +12,12 @@ import { isDoc, writeDocs } from "./table-docs.mjs";
 import { asRows, EDITS, gridOf, partNumber, placeOf, wholeNumbers } from "./table-grid.mjs";
 import { getTable, mergeTables, rowsOf, RULES_SETTING, storedRules, storedTables, TABLES } from "./table-store.mjs";
 import { words } from "../text.mjs";
+import { closestTo, mayHold } from "../find.mjs";
+import { OUT } from "./bands.mjs";
 import { opensAt } from "../window-size.mjs";
 import { partsOf, RedrawsParts, showPages } from "../sheet/parts.mjs";
-import { AsksToClose, KeepsTyping } from "../sheet/writes.mjs";
+import { AsksToClose } from "../sheet/leaving.mjs";
+import { KeepsTyping } from "../sheet/writes.mjs";
 
 export { RULES, RULES_SETTING };
 
@@ -25,7 +28,7 @@ const tStyle = words("Style");
 
 const stored = storedRules;
 
-/** @returns {Record<string, number>} the numbers set, by key */
+/** @returns {Partial<Record<string, number>>} the numbers set, by key */
 export function rulesValues() {
   const all = stored();
   /** @type {Record<string, number>} */
@@ -34,7 +37,7 @@ export function rulesValues() {
   return out;
 }
 
-/** @returns {Record<string, string>} the names set, by key */
+/** @returns {Partial<Record<string, string>>} the names set, by key */
 export function rulesNames() {
   const all = stored();
   /** @type {Record<string, string>} */
@@ -90,7 +93,7 @@ const BOOKS_SETTING = "rulesBooks";
 const bookRules = () => /** @type {any} */ (game.settings)?.get(MODULE_ID, BOOKS_SETTING) ?? {};
 
 /** The values a book or a site has said so far. */
-export const saidRules = (/** @type {string} */ id) => bookRules()[id]?.values ?? {};
+export const saidRules = (/** @type {string} */ id) => mayHold(bookRules(), id)?.values ?? {};
 
 /** Whether a book's word is among the rules values. */
 export const hasBookRules = (/** @type {string} */ id) => id in bookRules();
@@ -108,13 +111,13 @@ export async function setBookRules(id, said) {
   if (said) after[id] = { ...said, tables: Object.fromEntries(Object.entries(said.tables).map(([table, rows]) => [table, rowsOf(table, rows)])) };
   else Reflect.deleteProperty(after, id);
   const same = (/** @type {unknown} */ a, /** @type {unknown} */ b, /** @type {string} */ table) => foundry.utils.equals(rowsOf(table, a), rowsOf(table, b));
-  const { values, tables } = changesOf({ values: { ...rulesValues(), ...rulesNames() }, tables: storedTables() }, before, after, (table) => Boolean(TABLES[table]?.fixed), same);
+  const { values, tables } = changesOf({ values: { ...rulesValues(), ...rulesNames() }, tables: storedTables() }, before, after, (table) => Boolean(mayHold(TABLES, table)?.fixed), same);
   await setRules(values, tables);
   await /** @type {any} */ (game.settings)?.set(MODULE_ID, BOOKS_SETTING, after);
 }
 
 /** What the imported books say together of the values and tables. */
-export const bookWord = () => saidBy(bookRules(), (table) => Boolean(TABLES[table]?.fixed));
+export const bookWord = () => saidBy(bookRules(), (table) => Boolean(mayHold(TABLES, table)?.fixed));
 
 /** Whether a table's rows are the same once read by its columns. */
 export const sameRows = (/** @type {string} */ id, /** @type {unknown} */ a, /** @type {unknown} */ b) => foundry.utils.equals(rowsOf(id, a), rowsOf(id, b));
@@ -146,7 +149,7 @@ export const ruleName = (/** @type {string} */ key) => labelOf(key, storedTables
 function labelOf(key, tables) {
   const track = key.startsWith("morale") ? "morale" : "health";
   const named = (/** @type {number} */ band) => String(tables[`${track}Bands`]?.[band]?.name ?? "").trim() || t(`Plain.band${band}`);
-  return t(`Value.${key}`, { band1: named(1), band2: named(2), band3: named(3) });
+  return t(`Value.${key}`, { band1: named(1), band2: named(2), band3: named(OUT) });
 }
 
 /**
@@ -154,7 +157,7 @@ function labelOf(key, tables) {
  * else where the schema says to look.
  * @param {string} key a rules key or a table's id
  */
-export const pageOf = (key) => pageIn(bookRules(), key) || (RULES.find((r) => r.key === key)?.page ?? TABLES[key]?.page ?? "");
+export const pageOf = (key) => pageIn(bookRules(), key) || (RULES.find((r) => r.key === key)?.page ?? mayHold(TABLES, key)?.page ?? "");
 
 /**
  * A table's rows by name, for a value that is one of them; one picked that the table no longer names is still shown.
@@ -178,7 +181,7 @@ const FORM_TABLES = Object.values(TABLES).filter((x) => !isDoc(x) && x.columns.l
  * @param {any[]} before the rows the form was drawn from
  */
 function withStyled(id, typed, before) {
-  const styled = TABLES[id]?.styled;
+  const styled = mayHold(TABLES, id)?.styled;
   if (!styled) return typed;
   const kept = getTable(id);
   return typed.map((row, i) => {
@@ -294,7 +297,7 @@ export class RulesApp extends AsksToClose(KeepsTyping(RedrawsParts(HandlebarsApp
     /** One value's line in the form. */
     const row = (/** @type {typeof RULES[number]} */ r) => {
       const value = /** @type {number|string} */ (draft.values[r.key] ?? "");
-      const book = said.values[r.key];
+      const book = mayHold(said.values, r.key);
       return { key: r.key, page: pageOf(r.key), text: Boolean(r.text), picks: r.row ? rowPicks(all[r.row], String(value)) : null, label: labelOf(r.key, all), value, book: book !== undefined && String(book) !== String(value) ? t("BookSays", { value: String(book) }) : "" };
     };
     const isChanged = (/** @type {string} */ id) => Boolean(said.tables[id]) && !sameRows(id, all[id], said.tables[id]);
@@ -328,7 +331,7 @@ export class RulesApp extends AsksToClose(KeepsTyping(RedrawsParts(HandlebarsApp
     }, 100));
     // a blank value's line opens the page it is on, and the browser then enters it
     this.element.addEventListener("click", (/** @type {Event} */ event) => {
-      const line = /** @type {HTMLElement} */ (event.target).closest?.(".sots-rules-off label");
+      const line = closestTo(event.target, ".sots-rules-off label");
       if (line instanceof HTMLLabelElement) this.#turnTo(line.control);
     });
   }
@@ -372,7 +375,8 @@ export class RulesApp extends AsksToClose(KeepsTyping(RedrawsParts(HandlebarsApp
     const { typed, changed } = this.#changes();
     const n = typed.size + changed.size;
     const says = this.element.querySelector(".form-footer [role=status]");
-    if (says) says.textContent = n === 0 ? "" : n === 1 ? tStyle("One") : tStyle("Many", { n });
+    const waiting = n === 1 ? tStyle("One") : tStyle("Many", { n });
+    if (says) says.textContent = n === 0 ? "" : waiting;
     const dot = (/** @type {string} */ group, /** @type {string} */ id, /** @type {boolean} */ dirty) => this.element.querySelector(`.sots-tabs [data-group="${group}"][data-tab="${id}"]`)?.classList.toggle("is-dirty", dirty);
     for (const side of RULE_PAGES) {
       const dirty = side.pages.filter((page) => RULES.some((r) => page.groups?.includes(r.group) && typed.has(r.key)) || page.tables?.some((id) => changed.has(id)));
@@ -397,7 +401,11 @@ export class RulesApp extends AsksToClose(KeepsTyping(RedrawsParts(HandlebarsApp
     const values = {};
     for (const { key, text } of RULES.filter((r) => typed.has(r.key))) {
       const raw = String(data.object[key] ?? "").trim();
-      values[key] = raw === "" ? null : text ? raw : Number(raw);
+      const typedValue = () => {
+        if (raw === "") return null;
+        return text ? raw : Number(raw);
+      };
+      values[key] = typedValue();
     }
     const { tables } = this.#capture();
     await setRules(values, Object.fromEntries([...changed].map((id) => [id, tables[id]])));

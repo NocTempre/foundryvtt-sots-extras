@@ -100,7 +100,7 @@ export function hands(/** @type {Page} */ gm) {
     await body.evaluate((el, h) => {
       const clipboardData = new DataTransfer();
       clipboardData.setData("text/html", h);
-      clipboardData.setData("text/plain", new DOMParser().parseFromString(h, "text/html").body.textContent ?? "");
+      clipboardData.setData("text/plain", new DOMParser().parseFromString(h, "text/html").body.textContent);
       el.dispatchEvent(new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }));
     }, html);
   };

@@ -11,6 +11,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+/** The most files named one by one. */
+const NAMED = 3;
+
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 /** A name in more files than this belongs to none of them. */
 const SHARED = 3;
@@ -28,13 +31,14 @@ const specs = known.filter((f) => f.endsWith(".spec.mjs"));
 const code = known.filter((f) => /^(?:scripts|templates)\//u.test(f));
 
 /** The buttons, classes and data attributes some text names. */
-const marksIn = (/** @type {string} */ s) => new Set([...s.matchAll(/data-action=\\?["']?(?<action>[\w-]+)|\b(?<mark>sots-[a-z]+(?:-[a-z]+)+)/gu)].map((m) => m[1] ?? m[2]));
+const marksIn = (/** @type {string} */ s) => new Set([...s.matchAll(/data-action=\\?["']?(?<action>[\w-]+)|\b(?<mark>sots-[a-z]+(?:-[a-z]+)+)/gu)].map((m) => m.groups?.action ?? m.groups?.mark ?? ""));
+/** @type {Partial<Record<string, Set<string>>>} */
 const marks = Object.fromEntries(known.map((f) => [f, marksIn(text[f] ?? "")]));
 const tells = (/** @type {string} */ mark) => code.filter((f) => marks[f]?.has(mark)).length <= SHARED && specs.filter((s) => marks[s]?.has(mark)).length <= WIDE;
 
 /** The files that use this one: by an import, or by a template's path. */
 const usersOf = (/** @type {string} */ file) =>
-  known.filter((f) => f !== file && (file.endsWith(".hbs") ? text[f]?.includes(file) : [...(text[f] ?? "").matchAll(/from "(?<file>\.[^"]+)"/gu)].some((m) => path.posix.join(path.posix.dirname(f), String(m[1])) === file)));
+  known.filter((f) => f !== file && (file.endsWith(".hbs") ? (text[f] ?? "").includes(file) : [...(text[f] ?? "").matchAll(/from "(?<file>\.[^"]+)"/gu)].some((m) => path.posix.join(path.posix.dirname(f), m[1]) === file)));
 
 /**
  * The tests that name something of a file.
@@ -44,7 +48,7 @@ const usersOf = (/** @type {string} */ file) =>
 function namedBy(file, part) {
   const own = [...marksIn(part)].filter(tells);
   const exported = [...part.matchAll(/^[ +]?export (?:async )?(?:function|const|class) (?<name>\w+)/gmu)].map((m) => new RegExp(`\\b${m[1]}\\b`, "u")).filter((name) => specs.filter((s) => name.test(text[s] ?? "")).length <= WIDE);
-  return specs.filter((s) => own.some((m) => marks[s]?.has(m)) || (text[s]?.includes(file) && exported.some((name) => name.test(text[s] ?? ""))));
+  return specs.filter((s) => own.some((m) => marks[s]?.has(m)) || ((text[s] ?? "").includes(file) && exported.some((name) => name.test(text[s] ?? ""))));
 }
 
 /**
@@ -59,14 +63,14 @@ function testsFor(file) {
   const diff = lines(git("diff", "-W", since, "--", file));
   const changed = diff.length ? diff.filter((l) => !l.startsWith("-")).join("\n") : (text[file] ?? "");
   const pages = [...diff.filter((l) => /^[+-]/u.test(l)).join("\n").matchAll(/\b(?<book>SotS|LF) pp?\. (?<page>\d+)/gu)].map((m) => `@${m[1] === "SotS" ? "core" : "lf"}.${m[2]}.`);
-  const tagged = specs.filter((s) => pages.some((p) => text[s]?.includes(p)));
+  const tagged = specs.filter((s) => pages.some((p) => (text[s] ?? "").includes(p)));
   const near = [...new Set([...namedBy(file, changed), ...tagged])];
   if (near.length) return { tests: near, how: "names what changed" };
   let level = [file];
   const seen = new Set(level);
   for (let far = 0; level.length; far++) {
     const found = [...new Set(level.flatMap((f) => (f.endsWith(".spec.mjs") ? [f] : namedBy(f, text[f] ?? ""))))];
-    if (found.length) return { tests: found, how: far ? `through ${level.length > 3 ? `${level.length} files that use it` : level.join(", ")}` : "names the file" };
+    if (found.length) return { tests: found, how: far ? `through ${level.length > NAMED ? `${level.length} files that use it` : level.join(", ")}` : "names the file" };
     // every script is used by the module's entry in the end, which says nothing
     level = [...new Set(level.flatMap(usersOf))].filter((f) => f !== "scripts/module.mjs" && !seen.has(f));
     for (const f of level) seen.add(f);

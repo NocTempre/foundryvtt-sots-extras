@@ -10,7 +10,7 @@ import fs from "node:fs";
 import { expect, test } from "./fixtures.mjs";
 
 const pdf = process.env.SOTS_AUTHOR;
-const pages = String(process.env.SOTS_AUTHOR_PAGES ?? "").split(",").map(Number).filter((n) => n > 0);
+const pages = (process.env.SOTS_AUTHOR_PAGES ?? "").split(",").map(Number).filter((n) => n > 0);
 
 test("dump page runs for authoring", async ({ gm }) => {
   test.skip(!pdf || !pages.length, "SOTS_AUTHOR and SOTS_AUTHOR_PAGES name a PDF and its pages");

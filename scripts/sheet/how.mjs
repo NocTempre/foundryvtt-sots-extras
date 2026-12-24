@@ -43,7 +43,11 @@ function draw(message, html) {
   if (!how || !content || message.isContentVisible === false) return;
   // a foe's Threshold this seat may not see is in words, and the rows it could be read from are left out
   const sees = (/** @type {string} */ uuid, /** @type {import("../rules/sees.mjs").FoeStat} */ stat) => seesFoe(/** @type {any} */ (foundry.utils.fromUuidSync(uuid, { strict: false })), stat);
-  const label = how.foe && !sees(how.foe.uuid, "threshold") ? how.foe.says : how.words && !game.user?.isGM ? how.words : null;
+  const whichLabel = () => {
+    if (how.foe && !sees(how.foe.uuid, "threshold")) return how.foe.says;
+    return how.words && !game.user?.isGM ? how.words : null;
+  };
+  const label = whichLabel();
   if (hidden && !game.user?.isGM && label === null) return;
   const rows = how.rows.filter((r) => (label === null || !r.foe) && (!r.gm || game.user?.isGM) && (!r.spentBy || sees(r.spentBy, "malus")));
   // the GM may pick another Difficulty on the system's card

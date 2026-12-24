@@ -2,6 +2,9 @@
  * Whatever was typed or stored, as a number the rules can count with.
  */
 
+/** The faces of the die every test and every hit rolls. */
+export const FACES = 6;
+
 /**
  * A whole number, below 0 too; nothing or no number gives 0.
  * @param {unknown} value

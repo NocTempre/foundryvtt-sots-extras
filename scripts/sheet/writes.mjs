@@ -83,6 +83,9 @@ export function saidOnly(document, form, data) {
   return foundry.utils.expandObject(Object.fromEntries(said));
 }
 
+/** Whether what a sheet shows was deleted; a compendium's own is asked for no lookup, which finds only what is loaded. */
+const isGone = (/** @type {any} */ document) => Boolean(document?.uuid && !document.pack && !foundry.utils.fromUuidSync(document.uuid, { strict: false }));
+
 /**
  * A sheet that redraws while someone types puts the text back, with the
  * cursor, and saves it when they leave the field. Foundry keeps only the focus.
@@ -102,8 +105,8 @@ export const KeepsTyping = (Base) =>
         this.#typing = event.target;
       }, true);
       this.element.addEventListener("change", (/** @type {Event} */ event) => {
-        // the browser calls a field taken away changed: half a number, or an emptied box as 0, is not to be saved
-        if (event.target === this.#leaving) event.stopImmediatePropagation();
+        // the browser calls a field taken away changed: half a number, or an emptied box as 0, is not to be saved; nor is anything to what was deleted
+        if (event.target === this.#leaving || isGone(this.document)) event.stopImmediatePropagation();
         else this.#typing = null;
       }, true);
     }
@@ -185,29 +188,3 @@ export async function lending(item, lent, run) {
     throw error;
   }
 }
-
-/**
- * A window whose changes wait for its Save button asks before its user closes
- * it on them. It says how many there are in `unsaved`; one closed by the code
- * that opened it is not asked about.
- * @template {new (...args: any[]) => any} T
- * @param {T} Base
- */
-export const AsksToClose = (Base) =>
-  class extends Base {
-    async _onFirstRender(/** @type {any} */ context, /** @type {any} */ options) {
-      await super._onFirstRender(context, options);
-      this.element.querySelector(":scope > .window-header [data-action=close]")?.addEventListener("click", (/** @type {Event} */ event) => {
-        if (!this.unsaved) return;
-        event.stopPropagation();
-        void this.close({ closeKey: true });
-      });
-    }
-
-    /** Foundry's Escape key says it is one. */
-    async close(/** @type {any} */ options = {}) {
-      const say = (/** @type {string} */ key) => game.i18n?.localize(`SOTS-EXTRAS.Frame.${key}`) ?? "";
-      if (options.closeKey && this.unsaved && !(await foundry.applications.api.DialogV2.confirm(/** @type {any} */ ({ classes: ["sots-extras", "sots-roll-dialog", "sots-board"], window: { title: say("Leave") }, content: `<p>${say("LeaveSure")}</p>`, rejectClose: false })))) return this;
-      return super.close(options);
-    }
-  };

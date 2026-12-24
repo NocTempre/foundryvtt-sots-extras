@@ -7,9 +7,12 @@
  * began keeps every value that differs from the book.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
-import { hash } from "./clues.mjs";
+import { hash } from "../hash.mjs";
 import { blank, judge, print } from "./keep-math.mjs";
 import { words, textOf } from "../text.mjs";
+
+/** The most letters of a value the list shows. */
+const MOST = 160;
 
 const SAID = "said";
 const t = words("Import");
@@ -32,7 +35,7 @@ const t = words("Import");
 /** @typedef {{field: Field, how: "same"|"write"|"keep", now: unknown, book: unknown}} Judged */
 
 /** The words of a value that may be HTML. */
-const plain = (/** @type {unknown} */ v) => (typeof v === "string" && /[<&]/u.test(v) ? (new DOMParser().parseFromString(v.replaceAll(/<(?<tag>br|\/p|\/li|\/h\d)\b/gu, " <$1"), "text/html").body.textContent ?? "") : textOf(v)).replaceAll(/\s+/gu, " ").trim();
+const plain = (/** @type {unknown} */ v) => (typeof v === "string" && /[<&]/u.test(v) ? (new DOMParser().parseFromString(v.replaceAll(/<(?<tag>br|\/p|\/li|\/h\d)\b/gu, " <$1"), "text/html").body.textContent) : textOf(v)).replaceAll(/\s+/gu, " ").trim();
 const mark = (/** @type {unknown} */ v) => hash(print(v));
 const marksOf = (/** @type {any} */ doc) => new Map(/** @type {[string, string][]} */ (doc.getFlag(MODULE_ID, SAID) ?? []));
 /** Which entry of which book a document came from. */
@@ -56,7 +59,7 @@ export function shown(/** @type {any} */ v) {
   if (Array.isArray(v)) return v.map(shown).join(", ");
   if (typeof v === "object") return shown(v.name ?? v.title ?? v.text ?? Object.values(v).filter((x) => !blank(x)));
   const said = typeof v === "string" && UUIDS.some((type) => `.${v.split(/[^\w.]/u)[0]}`.includes(`.${type}.`)) ? (/** @type {any} */ (foundry.utils.fromUuidSync(v, { strict: false }))?.name ?? v) : plain(v);
-  return String(said).length > 160 ? `${String(said).slice(0, 160)}…` : String(said);
+  return String(said).length > MOST ? `${String(said).slice(0, MOST)}…` : String(said);
 }
 
 /** A field's name in words, by its path. */
@@ -200,6 +203,6 @@ async function remember(list) {
 /** @param {{doc: any, change: Record<string, unknown>}[]} list */
 async function updateAll(list) {
   const updates = list.filter((x) => Object.keys(x.change).length).map((x) => ({ _id: x.doc.id, ...x.change }));
-  const [first] = list;
+  const first = list.at(0);
   if (updates.length && first) await first.doc.constructor.updateDocuments(updates, { pack: first.doc.pack ?? undefined, parent: first.doc.parent ?? undefined });
 }

@@ -42,7 +42,7 @@ const KINDS = {
   references: ".sots-reference:not(.sots-contest)",
 };
 
-/** @returns {Record<string, string>} the user's choices, by kind; one not made is absent */
+/** @returns {Partial<Record<string, string>>} the user's choices, by kind; one not made is absent */
 const chosen = () => /** @type {any} */ (game.settings?.get(MODULE_ID, FONTS)) ?? {};
 
 /**

@@ -8,6 +8,13 @@
 
 import { CIRCLES } from "../sheet/layout.mjs";
 
+/** Two runs this close, in points, stand in the same place, or touch. */
+const SAME_PLACE = 0.5;
+/** A figure smaller than this share of the text beside it is a footnote's mark. */
+const MARK = 0.7;
+/** The numbers a pixel has. */
+const RGBA = 4;
+
 export const SCHEMA = "sots-register/2";
 
 /** @typedef {{x: number, y: number, w: number, h: number, str: string}} Run a text run, in points from the page's top left; y is the baseline */
@@ -63,11 +70,11 @@ export function rowsIn(runs, box) {
   const inside = runs
     .filter((r) => r.str.trim() && r.x >= box.x0 && r.x < box.x1 && r.y >= box.y0 && r.y <= box.y1)
     // a faux-bold run is printed twice in the same place: read it once
-    .filter((r, i, all) => all.findIndex((o) => o.str === r.str && Math.abs(o.x - r.x) < 0.5 && Math.abs(o.y - r.y) < 0.5) === i)
+    .filter((r, i, all) => all.findIndex((o) => o.str === r.str && Math.abs(o.x - r.x) < SAME_PLACE && Math.abs(o.y - r.y) < SAME_PLACE) === i)
     .sort((a, b) => a.y - b.y || a.x - b.x);
   // a small number beside the text is a footnote's mark, not part of what it says
   const tallest = Math.max(...inside.map((r) => r.h));
-  const isMark = (/** @type {Run} */ r) => r.h < tallest * 0.7 && /^\d+$/u.test(r.str.trim());
+  const isMark = (/** @type {Run} */ r) => r.h < tallest * MARK && /^\d+$/u.test(r.str.trim());
   return byLine(inside.filter((r) => !isMark(r)));
 }
 
@@ -96,7 +103,7 @@ export function lineOf(row) {
   let line = "";
   let end = -Infinity;
   for (const run of row) {
-    line += (line && run.x - end > 0.5 ? " " : "") + run.str;
+    line += (line && run.x - end > SAME_PLACE ? " " : "") + run.str;
     end = run.x + run.w;
   }
   // a glyph the PDF cannot name after a letter or a figure is a stop, as in "1.2" and "St."
@@ -145,7 +152,7 @@ export function countDots(picture, box) {
     // one column past the box, with no ink, ends its last dot
     const last = x <= x1 ? y1 : y0 - 1;
     for (let y = y0; y <= last; y++) {
-      const i = (y * width + x) * 4;
+      const i = (y * width + x) * RGBA;
       if (data[i] < INK && data[i + 1] < INK && data[i + 2] < INK) {
         ink = true;
         break;
@@ -176,7 +183,7 @@ export function shades({ width, height, data, scale }, box, of) {
     let dark = 0;
     for (let y = y0; y < y1; y++) {
       for (let x = x0; x < x1; x++) {
-        const i = (y * width + x) * 4;
+        const i = (y * width + x) * RGBA;
         if (data[i] < SHADE && data[i + 1] < SHADE && data[i + 2] < SHADE) dark++;
       }
     }
@@ -212,7 +219,7 @@ function marked(runs, box, text) {
 }
 
 /** Numbers a book writes as words, in no book's own wording. */
-const NUMBER_WORDS = /** @type {Record<string, number>} */ ({ no: 0, none: 0, zero: 0, a: 1, an: 1, another: 1, one: 1, once: 1, pair: 2, extra: 1, two: 2, twice: 2, second: 2, half: 2, halves: 2, doubled: 2, three: 3, thrice: 3, third: 3, tripled: 3, four: 4, quarter: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, dozen: 12 });
+const NUMBER_WORDS = /** @type {Partial<Record<string, number>>} */ ({ no: 0, none: 0, zero: 0, a: 1, an: 1, another: 1, one: 1, once: 1, pair: 2, extra: 1, two: 2, twice: 2, second: 2, half: 2, halves: 2, doubled: 2, three: 3, thrice: 3, third: 3, tripled: 3, four: 4, quarter: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, dozen: 12 });
 
 /**
  * Lines as one text: a word the page broke at its hyphen is whole again.
@@ -238,7 +245,11 @@ function wordsAt(text, word, split = false) {
   if (word === undefined) return text;
   let end = 0;
   const all = wordsIn(text, split).map((w) => ({ from: (end = text.indexOf(w, end)), to: (end += w.length) }));
-  const stretches = typeof word === "number" ? [[word, word]] : /** @type {[number, number][]} */ (Array.isArray(word[0]) ? word : [word]);
+  const whichStretches = () => {
+    if (typeof word === "number") return [[word, word]];
+    return /** @type {[number, number][]} */ (Array.isArray(word[0]) ? word : [word]);
+  };
+  const stretches = whichStretches();
   // cut from the text itself, so the dash between two numbers stays
   const cuts = stretches.map(([from, to]) => ({ from: (from < 0 ? all.at(-1) : all[from])?.from ?? text.length, to: (to < 0 ? all.at(-1) : (all[to] ?? all.at(-1)))?.to ?? 0 })).filter((c) => c.from < c.to);
   // a note in brackets left out between two stretches leaves the comma or stop after it
@@ -273,12 +284,34 @@ const nameIn = (/** @type {string} */ text) => text.replace(/^[^\p{L}\p{N}+−�
 export function numberIn(text, signed = false) {
   const words = wordsIn(text);
   const figures = words.map((w) => /(?<sign>[+−–-]?)(?<figure>\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)/u.exec(w)).find(Boolean);
-  if (figures) return Number(String(figures[2]).replaceAll(",", "")) * (signed && /[−–-]/u.test(String(figures[1])) ? -1 : 1);
+  if (figures) return Number(figures[2].replaceAll(",", "")) * (signed && /[−–-]/u.test(figures[1]) ? -1 : 1);
   const said = words.map((w) => nameIn(w).toLowerCase());
   const at = said.findIndex((w) => NUMBER_WORDS[w] !== undefined);
   const n = NUMBER_WORDS[said[at] ?? ""] ?? null;
   // "two dozen" is one number
   return n !== null && said[at + 1] === "dozen" ? n * Number(NUMBER_WORDS.dozen) : n;
+}
+
+/** What an op makes of a text it read; one with a key of its own gives that where there is any text. */
+const READS = /** @type {Partial<Record<string, (said: string, op: Op) => string|number|boolean|null>>} */ ({
+  text: (said, op) => (op.word === undefined ? said : paired(said.replace(JOINTS, ""))) || null,
+  name: (said) => nameIn(said.replace(/\s+/gu, " ")) || null,
+  number: (said, op) => numberIn(said, op.signed),
+  flag: Boolean,
+});
+
+/**
+ * What an op that looks at ink finds; undefined for any other.
+ * @param {Op} op
+ * @param {Picture|undefined} picture
+ */
+function inked(op, picture) {
+  if (!["dots", "rings", "ring"].includes(op.op)) return undefined;
+  if (!picture || !op.box) return null;
+  if (op.op === "dots") return countDots(picture, op.box);
+  if (!op.of) return null;
+  const rings = shades(picture, op.box, op.of);
+  return op.op === "ring" ? markedRing(rings) : rings.filter((x) => x > FILLED).length;
 }
 
 /**
@@ -297,23 +330,15 @@ export function runOp(op, runs, picture, own = "", pageOf = () => runs) {
     const items = bulletsIn(runs, boxes);
     return items.length ? items : null;
   }
-  if (op.op === "dots") return picture && op.box ? countDots(picture, op.box) : null;
-  if (op.op === "rings" || op.op === "ring") {
-    if (!picture || !op.box || !op.of) return null;
-    const rings = shades(picture, op.box, op.of);
-    return op.op === "ring" ? markedRing(rings) : rings.filter((x) => x > FILLED).length;
-  }
+  const ink = inked(op, picture);
+  if (ink !== undefined) return ink;
   if (op.op === "mark") return op.box ? marked(runs, op.box, String(op.text)) : null;
   const lines = boxes.length ? boxes.flatMap((box) => linesIn(box.page === undefined ? runs : pageOf(box.page), box)) : [own];
   const text = op.whole ? lines.join("\n").replace(/(?<letter>\p{L})-\n(?=\p{Ll})/gu, "$1") : lines.join("\n");
   const said = op.word === undefined ? text : wordsAt(joined([text]), op.word, op.split);
-  switch (op.op) {
-    case "text": return (op.word === undefined ? said : paired(said.replace(JOINTS, ""))) || null;
-    case "name": return nameIn(said.replace(/\s+/gu, " ")) || null;
-    case "number": return numberIn(said, op.signed);
-    case "flag": return Boolean(said);
-    default: return said ? (op.key ?? null) : null;
-  }
+  const read = Object.hasOwn(READS, op.op) ? READS[op.op] : null;
+  if (read) return read(said, op);
+  return said ? (op.key ?? null) : null;
 }
 
 /**

@@ -29,7 +29,7 @@ test("a hero's description and internalized Corruption are the first two pages o
       const el = document.createElement("div");
       return (entry?.pages.contents ?? []).sort((/** @type {any} */ a, /** @type {any} */ b) => a.sort - b.sort).map((/** @type {any} */ p) => {
         el.innerHTML = p.text.content ?? "";
-        return [p.getFlag("sots-extras", "heroPage") ?? p.name, [...(el.querySelector("li") ? el.querySelectorAll("li") : [el])].map((e) => (e.textContent ?? "").trim())];
+        return [p.getFlag("sots-extras", "heroPage") ?? p.name, [...(el.querySelector("li") ? el.querySelectorAll("li") : [el])].map((e) => e.textContent.trim())];
       });
     }, id);
 

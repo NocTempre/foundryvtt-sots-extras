@@ -34,7 +34,7 @@ const PRINT_ORDER = new Map(sheetAbilities(MODULE_ID).map((a, i) => [a.flags[MOD
 /** @returns {string} the GUMSHOE preset the world uses, or "" before the system registers it */
 function worldPreset() {
   try {
-    return String(game.settings?.get("investigator", "systemPreset") ?? "");
+    return (game.settings?.get("investigator", "systemPreset") ?? "");
   } catch {
     return "";
   }
@@ -146,7 +146,11 @@ export function registerSheets() {
     const page = item.getFlag(MODULE_ID, "ref") ? undefined : notePages().get(key);
     // an unsorted arrival goes where the ability groups table puts it (the blank sheet's, until the GM changes it)
     const place = item.sort ? null : placeOf(key);
-    const where = item.sort ? {} : place ? { "sort": place.sort, "system.categoryId": place.group } : { sort: PRINT_ORDER.get(key) ?? 0 };
+    const whichWhere = () => {
+      if (item.sort) return {};
+      return place ? { "sort": place.sort, "system.categoryId": place.group } : { sort: PRINT_ORDER.get(key) ?? 0 };
+    };
+    const where = whichWhere();
     item.updateSource({ ...calledNow(key), ...(born ? { [`flags.${MODULE_ID}`]: born } : {}), ...(page ? { [`flags.${MODULE_ID}.ref`]: page } : {}), ...where });
   });
 

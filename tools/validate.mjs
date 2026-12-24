@@ -12,6 +12,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+/** The byte order mark. */
+const MARK = 0xFE_FF;
+
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const RUNTIME = ["scripts", "styles", "templates", "lang", "register"];
 const KEY_PREFIX = "SOTS-EXTRAS";
@@ -36,7 +39,7 @@ function existsExact(/** @type {string} */ p) {
   return true;
 }
 
-const BOM = new RegExp(`^${String.fromCharCode(0xFE_FF)}`, "u");
+const BOM = new RegExp(`^${String.fromCharCode(MARK)}`, "u");
 
 function readJson(/** @type {string} */ file) {
   try {
@@ -98,6 +101,13 @@ for (const f of runtimeFiles.filter((file) => /\.(?:mjs|hbs|html)$/u.test(file))
 
 // CSS scope
 const VALUES = "styles/values.css";
+/** A comma inside brackets parts no selectors, so what is in brackets is left out, the inmost first. */
+const outside = (/** @type {string} */ selector) => {
+  let outer = selector;
+  while (/\([^()]*\)/u.test(outer)) outer = outer.replaceAll(/\([^()]*\)/gu, "");
+  return outer;
+};
+const inScope = (/** @type {string} */ file, /** @type {string} */ selector) => selector.startsWith(SCOPE) || (file === VALUES && selector === ":root");
 for (const f of runtimeFiles.filter((file) => file.endsWith(".css"))) {
   const css = fs.readFileSync(f, "utf8").replaceAll(/\/\*[\s\S]*?\*\//gu, "");
   let depth = 0;
@@ -106,12 +116,7 @@ for (const f of runtimeFiles.filter((file) => file.endsWith(".css"))) {
     if (ch === "{") {
       const selector = buf.trim();
       if (depth === 0 && !selector.startsWith("@")) {
-        // a comma inside brackets parts no selectors
-        let outer = selector;
-        while (/\([^()]*\)/u.test(outer)) outer = outer.replaceAll(/\([^()]*\)/gu, "");
-        for (const s of outer.split(",").map((x) => x.trim())) {
-          if (!s.startsWith(SCOPE) && !(rel(f) === VALUES && s === ":root")) findings.push(`${rel(f)}: selector "${s}" is not scoped under ${SCOPE}`);
-        }
+        findings.push(...outside(selector).split(",").map((x) => x.trim()).filter((s) => !inScope(rel(f), s)).map((s) => `${rel(f)}: selector "${s}" is not scoped under ${SCOPE}`));
       }
       if (!selector.startsWith("@")) depth++;
       buf = "";

@@ -106,7 +106,11 @@ export function granted(actor, { why = "", what }) {
     if (!what.length) return "";
     const uuid = String(actor.getFlag(MODULE_ID, "journal") ?? "");
     const may = /** @type {any} */ (game.user)?.can("JOURNAL_CREATE");
-    const entry = uuid ? await /** @type {any} */ (foundry.utils.fromUuid(uuid)) : may ? await makeJournal(actor) : null;
+    const whichEntry = async () => {
+      if (uuid) return await /** @type {any} */ (foundry.utils.fromUuid(uuid));
+      return may ? await makeJournal(actor) : null;
+    };
+    const entry = await whichEntry();
     if (!entry?.isOwner) return "";
     const id = foundry.utils.randomID();
     const day = new Date().toLocaleDateString(game.i18n?.lang, { day: "numeric", month: "long", year: "numeric" });
@@ -148,7 +152,7 @@ export function ungranted(actor, id) {
 function words(li) {
   const own = /** @type {Element} */ (li.cloneNode(true));
   for (const inner of own.querySelectorAll("ul, ol")) inner.remove();
-  return (own.textContent ?? "").replaceAll(/\s+/gu, " ").trim();
+  return (own.textContent).replaceAll(/\s+/gu, " ").trim();
 }
 
 /**
@@ -177,7 +181,7 @@ export function addLine(html) {
  */
 export function setLine(html, n, text) {
   const body = bodyOf(html);
-  const li = body.querySelectorAll("li")[n];
+  const li = [...body.querySelectorAll("li")].find((_, i) => i === n);
   li?.replaceChildren(text.replaceAll(/\s+/gu, " ").trim(), ...li.querySelectorAll(":scope > ul, :scope > ol"));
   return body.innerHTML;
 }
@@ -189,7 +193,7 @@ export function setLine(html, n, text) {
  */
 export function removeLine(html, n) {
   const body = bodyOf(html);
-  const li = body.querySelectorAll("li")[n];
+  const li = [...body.querySelectorAll("li")].find((_, i) => i === n);
   const list = li?.parentElement;
   li?.replaceWith(...[...li.querySelectorAll(":scope > ul, :scope > ol")].flatMap((l) => [...l.children]));
   if (list && !list.children.length) list.remove();

@@ -15,7 +15,7 @@ import { FACE_IDS, FONT_KINDS, PAGE, PICKS, SIZES, START, isColor, styleWarnings
 import { previewHtml, previewVars } from "./style-preview.mjs";
 import { opensAt } from "../window-size.mjs";
 import { partsOf, RedrawsParts } from "../sheet/parts.mjs";
-import { AsksToClose } from "../sheet/writes.mjs";
+import { AsksToClose } from "../sheet/leaving.mjs";
 
 /** @typedef {import("./style-draft.mjs").Draft} Draft */
 /** @typedef {{near: string}|{read: true}} Warning */

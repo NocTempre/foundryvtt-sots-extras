@@ -91,7 +91,7 @@ export async function catching() {
     const f = i.system?.fields ?? {};
     if (i.type === "equipment" && i.system?.categoryId === "disease" && (int(f.caught) || int(f.tainted)) && !all.has(i.name)) all.set(i.name, { uuid, name: i.name, caught: int(f.caught), tainted: int(f.tainted) });
   };
-  for (const i of game.items ?? []) add(i, String(i.uuid));
+  for (const i of game.items ?? []) add(i, i.uuid);
   for (const p of /** @type {any[]} */ (game.packs?.contents ?? []).filter((x) => x.documentName === "Item")) for (const e of await p.getIndex({ fields: ["system.categoryId", "system.fields.caught", "system.fields.tainted"] })) add(e, String(p.getUuid(e._id)));
   return [...all.values()];
 }
@@ -137,6 +137,36 @@ const answered = (/** @type {Card} */ card) => (card.kind === "resist" && int(ca
 /** Marks a card answered, on the GM's client where the player may not write it. */
 const close = (/** @type {any} */ message) => (message.isOwner ? message.setFlag(MODULE_ID, FLAG, answered(message.getFlag(MODULE_ID, FLAG))) : relay("diseaseDone", { message: message.id }));
 
+/** Rolls the test to resist a disease; answered once its result is in (ailments.mjs says what came of it, and tells the card). */
+function rollResist(/** @type {any} */ actor, /** @type {any} */ item, /** @type {any} */ message, /** @type {boolean} */ harderOne) {
+  const { resist, harder } = affliction(item);
+  const { item: track } = current(actor, resist?.track ?? "health");
+  if (resist && track) void resistAffliction(item, track, harderOne && harder ? harder.difficulty : resist.difficulty, message.id);
+}
+
+/** Takes what a scene's start does to a hero off one track: a click takes the stage's dice, a right click asks how many. */
+async function takeLoss(/** @type {any} */ actor, /** @type {any} */ item, /** @type {any} */ message, /** @type {boolean} */ asked) {
+  const card = /** @type {Card} */ (message.getFlag(MODULE_ID, FLAG));
+  // a card from before a loss had a track was of Health
+  const track = card.track ?? "health";
+  const got = await ask(item.name, `${boardHead({ name: item.name, who: actor.name, track })}${number("dice", t("Dice", { track: trackName(track) }), int(card.n))}`, t("Go"), {}, { board: asked });
+  if (!got) return;
+  await close(message);
+  await inTurn(actor, async () => {
+    const roll = await new foundry.dice.Roll(`${Math.max(0, int(got.dice))}d6`).evaluate();
+    const { item: pool, value } = current(actor, track);
+    if (pool) await tell(actor, `<p>${esc(t("Lost", { name: actor.name, item: item.name, track: trackName(track), n: int(roll.total) }))}</p>${await roll.render()}`, { rolls: [roll], changes: await change(pool, { "system.pool": value - int(roll.total) }) });
+  });
+}
+
+/** Answers what a disease commands: the hero obeys, or loses Morale. */
+async function answerCommand(/** @type {any} */ actor, /** @type {any} */ item, /** @type {any} */ message, /** @type {string|undefined} */ what) {
+  const loss = int(message.getFlag(MODULE_ID, FLAG).loss);
+  await close(message);
+  if (what === "obey") await tell(actor, `<p>${esc(t("Obeys", { name: actor.name, item: item.name }))}</p>`);
+  if (what === "refuse") await tell(actor, `<p>${esc(t("Refuses", { name: actor.name, item: item.name, n: loss }))}</p>`, { changes: await loseMorale(actor, loss) });
+}
+
 /**
  * @param {HTMLButtonElement} button
  * @param {any} message
@@ -156,34 +186,9 @@ async function onClick(button, message) {
     void ui.notifications?.info(t("Over"));
     return;
   }
-  if (card.kind === "resist") {
-    const { resist, harder } = affliction(item);
-    const { item: track } = current(actor, resist?.track ?? "health");
-    // answered once its result is in (ailments.mjs says what came of it, and tells the card)
-    if (resist && track) void resistAffliction(item, track, what === "harder" && harder ? harder.difficulty : resist.difficulty, message.id);
-    return;
-  }
-  // a card from before a loss had a track was of Health
-  const off = card.track ?? "health";
-  // a click takes the stage's dice, a right click asks how many
-  const got = what === "lose" ? await ask(item.name, `${boardHead({ name: item.name, who: actor.name, track: off })}${number("dice", t("Dice", { track: trackName(off) }), int(card.n))}`, t("Go"), {}, { board: asked }) : {};
-  if (!got) return;
-  await close(message);
-  if (what === "obey") {
-    await tell(actor, `<p>${esc(t("Obeys", { name: actor.name, item: item.name }))}</p>`);
-    return;
-  }
-  if (what === "refuse") {
-    await tell(actor, `<p>${esc(t("Refuses", { name: actor.name, item: item.name, n: int(card.loss) }))}</p>`, { changes: await loseMorale(actor, int(card.loss)) });
-    return;
-  }
-  if (what === "lose") {
-    await inTurn(actor, async () => {
-      const roll = await new foundry.dice.Roll(`${Math.max(0, int(got.dice))}d6`).evaluate();
-      const { item: pool, value } = current(actor, off);
-      if (pool) await tell(actor, `<p>${esc(t("Lost", { name: actor.name, item: item.name, track: trackName(off), n: int(roll.total) }))}</p>${await roll.render()}`, { rolls: [roll], changes: await change(pool, { "system.pool": value - int(roll.total) }) });
-    });
-  }
+  if (card.kind === "resist") rollResist(actor, item, message, what === "harder");
+  else if (what === "lose") await takeLoss(actor, item, message, asked);
+  else await answerCommand(actor, item, message, what);
 }
 
 export function registerDiseases() {

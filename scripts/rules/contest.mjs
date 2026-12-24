@@ -90,7 +90,13 @@ async function startContest() {
   const canvas = /** @type {any} */ (globalThis).canvas;
   const picked = selectedActors();
   const foes = /** @type {any[]} */ ((canvas?.scene?.tokens?.contents ?? []).map((/** @type {any} */ x) => ({ uuid: x.actor?.uuid, name: x.name, type: x.actor?.type, ally: !isFoe(x), against: isHostile(x) })).filter((/** @type {any} */ x) => x.uuid && x.type === "npc"));
-  const people = [...heroes.map((a) => ({ uuid: a.uuid, name: a.name, side: "b" })), ...foes.map((f) => ({ ...f, side: f.ally ? "b" : picked.has(f.uuid) || foes.filter((x) => x.against).length === 1 ? "a" : "" }))];
+  const people = [...heroes.map((a) => ({ uuid: a.uuid, name: a.name, side: "b" })), ...foes.map((f) => {
+    const whichSide = () => {
+      if (f.ally) return "b";
+      return picked.has(f.uuid) || foes.filter((x) => x.against).length === 1 ? "a" : "";
+    };
+    return ({ ...f, side: whichSide() });
+  })];
   /** @type {Map<string, string>} */
   const abilities = new Map(heroes.flatMap((a) => generalsOf(a).map((i) => /** @type {[string, string]} */ ([abilityKey(i, MODULE_ID), i.name]))).filter(([k]) => k));
   if (people.length < 2 || !abilities.size) {
@@ -146,7 +152,11 @@ class ContestApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(App
       over: c.over ? ending(c) : "",
       rows: c.rows.map((r) => {
         const mine = Boolean(actorOf(r.uuid)?.isOwner);
-        return { ...r, side: t(`Sides.${r.side}`), total: against(r), now: may === r.id, mine: mine && may === r.id, won: c.over?.includes(r.id), result: r.last === null ? "" : r.last < 0 ? t("Failed", { n: -r.last }) : t("Beat", { n: r.last }) };
+        const resultSays = () => {
+          if (r.last === null) return "";
+          return r.last < 0 ? t("Failed", { n: -r.last }) : t("Beat", { n: r.last });
+        };
+        return { ...r, side: t(`Sides.${r.side}`), total: against(r), now: may === r.id, mine: mine && may === r.id, won: c.over?.includes(r.id), result: resultSays() };
       }),
     });
   }
@@ -191,7 +201,7 @@ class ContestApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(App
   }
 
   static async #onEnd() {
-    if (game.user?.isGM) await game.settings?.set(MODULE_ID, /** @type {any} */ (SETTING), /** @type {any} */ ({}));
+    if (game.user?.isGM) await game.settings.set(MODULE_ID, /** @type {any} */ (SETTING), /** @type {any} */ ({}));
   }
 }
 

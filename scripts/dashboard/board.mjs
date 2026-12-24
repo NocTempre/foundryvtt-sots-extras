@@ -10,7 +10,7 @@ import { seatName } from "../adventure/scene-names.mjs";
 import { onRelay, relay } from "../relay.mjs";
 import { MOST, SIZE, changed, layout, standing, threadsOf } from "./board-math.mjs";
 import { route } from "./route-math.mjs";
-import { words } from "../text.mjs";
+import { words, startOf } from "../text.mjs";
 
 /** @typedef {import("./board-math.mjs").Board} Board */
 
@@ -43,7 +43,7 @@ const change = (make, run) => inTurn(DESK, async () => {
   const kept = Object.fromEntries(Object.entries(was.boards ?? {}).filter(([id]) => game.journal?.has(id)));
   const boards = { ...kept, [at]: next };
   if (at === was.run && JSON.stringify(boards) === JSON.stringify(was.boards)) return;
-  await /** @type {any} */ (game.settings)?.set(MODULE_ID, BOARD, { run: at, boards });
+  await /** @type {any} */ (game.settings).set(MODULE_ID, BOARD, { run: at, boards });
 });
 
 /**
@@ -74,7 +74,9 @@ const sceneAt = (/** @type {number} */ n) => (game.scenes?.contents ?? []).find(
 /** The last drawing: threads are laid again only when a card or a thread moved. */
 let last = { key: "", paths: /** @type {ReturnType<typeof route>} */ ([]) };
 
-const short = (/** @type {string} */ text) => (text.length > 40 ? `${text.slice(0, 40).replace(/\s+\S*$/u, "")}…` : text);
+/** How much of a card's text names it. */
+const NAME = 40;
+const short = (/** @type {string} */ text) => startOf(text, NAME);
 
 /**
  * The board as this seat sees it.
@@ -93,22 +95,34 @@ export function boardView({ tie, thread }) {
   const between = (/** @type {[string, string]} */ [from, to]) => ({ from: named.get(from), to: named.get(to) });
   const picked = threads.find((x) => x.mine && x.key === thread);
   const armed = place.has(tie) ? tie : "";
+  const helpWord = () => {
+    if (cards.length > 1) return "Help";
+    if (cards.length) return "HelpOne";
+    return board.give === false ? "HelpOwn" : "HelpEmpty";
+  };
   return {
     w,
     h,
     empty: !cards.length,
     bands: bands.map((x) => ({ ...x, title: seatName(sceneAt(x.scene)) || game.i18n?.format("SOTS-EXTRAS.Dashboard.SceneN", { n: String(x.scene) }) })),
-    cards: cards.map((c, i) => ({
-      ...c,
-      ...boxes[i],
-      written: c.kind === "note",
-      foot: c.kind === "note" ? b("NoteBy", { name: c.by }) : c.kind === "lead" ? b("Open") : c.by ? b("FoundBy", { name: c.by }) : "",
-      armed: c.id === armed,
-      pin: b("Pin", { name: named.get(c.id) }),
-    })),
+    cards: cards.map((c, i) => {
+      const footOf = () => {
+        if (c.kind === "note") return b("NoteBy", { name: c.by });
+        if (c.kind === "lead") return b("Open");
+        return c.by ? b("FoundBy", { name: c.by }) : "";
+      };
+      return ({
+        ...c,
+        ...boxes[i],
+        written: c.kind === "note",
+        foot: footOf(),
+        armed: c.id === armed,
+        pin: b("Pin", { name: named.get(c.id) }),
+      });
+    }),
     threads: threads.map((x, i) => ({ ...x, ...last.paths[i], x: last.paths[i].at[0], y: last.paths[i].at[1], picked: x === picked, label: b(x.mine ? "Thread" : "GivenThread", between(x.ends)) })),
     picked: picked && { key: picked.key, note: picked.note, label: b("Thread", between(picked.ends)) },
-    help: armed ? b("TieNow", { name: named.get(armed) }) : b(cards.length > 1 ? "Help" : cards.length ? "HelpOne" : board.give === false ? "HelpOwn" : "HelpEmpty"),
+    help: armed ? b("TieNow", { name: named.get(armed) }) : b(helpWord()),
     most: MOST,
     give: board.give !== false,
     auto: Boolean(board.auto),

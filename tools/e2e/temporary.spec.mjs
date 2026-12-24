@@ -3,7 +3,7 @@
  * takes ranks in the Advancement window, and the end of the adventure clears
  * them, with an Undo.
  */
-import { expect, test, toPageOf } from "./fixtures.mjs";
+import { expect, test, toPageOf, toTab } from "./fixtures.mjs";
 import { asParty } from "./made.mjs";
 
 const NAMES = ["Made-up Ana", "Made-up Berin"];
@@ -116,7 +116,9 @@ test("the party shares temporary ranks for one adventure", { tag: ["@core.224.3"
     await expect.poll(has).toEqual(taken);
     await expect(sheet.locator(".sots-advance-left")).toHaveText("3");
     // the hourglass marks them, and the party sees who has what
+    await toTab(sheet, "general");
     await expect(sheet.locator(".sots-name", { hasText: "Raft steering" }).locator(".sots-temporary")).toBeVisible();
+    await toTab(sheet, "abilities");
     await expect(sheet.locator("[data-category=Sentinel] .sots-name", { hasText: "Tide lore" }).locator(".sots-temporary")).toBeVisible();
     // it takes the colour of temporary ranks from the GM's table
     const glass = await player.evaluate(async () => {

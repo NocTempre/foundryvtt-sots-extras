@@ -14,6 +14,7 @@ import { held, ImporterApp } from "./importer.mjs";
 import { pageRefs } from "./page-refs.mjs";
 import { bookIn } from "./scope.mjs";
 import { onCard } from "../chat.mjs";
+import { closestTo } from "../find.mjs";
 
 const IMPORTER = `${MODULE_ID}-importer`;
 const SCREEN = `${MODULE_ID}-dashboard`;
@@ -128,7 +129,7 @@ export function registerPageLinks() {
   });
   onCard(linkCard);
   document.addEventListener("click", (event) => {
-    if (!(/** @type {HTMLElement} */ (event.target)?.closest?.("a.sots-page-link[data-no-pdf]"))) return;
+    if (!closestTo(event.target, "a.sots-page-link[data-no-pdf]")) return;
     event.preventDefault();
     void new ImporterApp().render({ force: true });
   });

@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chaptersOf, edgesOf, flowOf, mapSvg } from "../scripts/importer/adventure.mjs";
+import { chaptersOf, flowOf } from "../scripts/importer/adventure.mjs";
+import { edgesOf, mapSvg } from "../scripts/importer/scene-map.mjs";
 
 /** A made-up run. */
 const run = (x, y, str, w = str.length * 5, h = 10) => ({ x, y, w, h, str });

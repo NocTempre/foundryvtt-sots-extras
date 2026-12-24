@@ -79,7 +79,13 @@ export function foeAt(row, read, nameOf = () => "") {
   const attacks = (row.attacks ?? []).map((a) => ({ ability: a.ability, bonus: Number(get(a.bonus, "attacks") ?? 0), modifier: Number(get(a.modifier, "attacks") ?? 0), fixed: Number(get(a.fixed, "attacks") ?? 0), tracks: a.tracks, note: lines(a.note, "attacks") }));
   /** the foe's own numbers a special goes by */
   const own = /** @type {Record<string, number|null>} */ ({ health: tracks.health.max, morale: tracks.morale.max, modifier: attacks.find((a) => a.ability === "warfare")?.modifier ?? 0 });
-  const doesOf = (/** @type {DoesAt} */ { n, ...d }) => ({ ...d, ...(n === undefined ? {} : { n: typeof n === "string" ? own[n] : typeof n === "number" ? n : get(n, "specials") }) });
+  const doesOf = (/** @type {DoesAt} */ { n, ...d }) => {
+    const numberOf = () => {
+      if (typeof n === "string") return own[n];
+      return typeof n === "number" ? n : get(n, "specials");
+    };
+    return ({ ...d, ...(n === undefined ? {} : { n: numberOf() }) });
+  };
   const specials = (row.specials ?? []).map((s) => /** @type {Special} */ ({
     name: (s.special && nameOf(s.special)) || opened(line(s.name, "specials")),
     cost: s.besides ? 0 : get(s.cost, "specials"),

@@ -36,7 +36,7 @@ export function hurtIn(cell) {
  */
 export function hurtFor(rows, bonus, points, band) {
   if (points < 1) return null;
-  const row = rows.filter((r) => Number(r.spend) >= 1 && Number(r.spend) <= points).sort((a, b) => Number(b.spend) - Number(a.spend))[0];
+  const row = rows.filter((r) => Number(r.spend) >= 1 && Number(r.spend) <= points).sort((a, b) => Number(b.spend) - Number(a.spend)).at(0);
   if (band) return hurtIn(row?.[AREAS[band - 1]]);
   return hurtIn(row?.single) ?? (typeof bonus === "number" ? { dice: points, flat: points * bonus } : null);
 }

@@ -12,6 +12,7 @@ import { hasBookRules } from "../rules/rules.mjs";
 import { SCHEMA } from "./register.mjs";
 import { SHELF, picker } from "./shelf.mjs";
 import { takeOut } from "./take-out.mjs";
+import { mayHold } from "../find.mjs";
 import { words } from "../text.mjs";
 import { opensAt } from "../window-size.mjs";
 import { partsOf, RedrawsParts } from "../sheet/parts.mjs";
@@ -29,6 +30,11 @@ const t = words("Import");
 /** @typedef {import("./book-review.mjs").ReviewItem} ReviewItem */
 /** @typedef {import("./book-pages.mjs").Register} Register */
 
+/** What a book's file ends in. */
+const PDF = ".pdf";
+/** How many steps an import has. */
+const STEPS = 4;
+
 /** Pixels a point in the review's page preview. */
 const PREVIEW = 1.5;
 
@@ -36,7 +42,7 @@ const PREVIEW = 1.5;
 export async function held() {
   try {
     const { files } = await picker().browse("data", SHELF);
-    return new Map(/** @type {string[]} */ (files).map((p) => [decodeURIComponent(p.split("/").pop() ?? "").toLowerCase(), p]).filter(([n]) => n.endsWith(".pdf")).map(([n, p]) => [n.slice(0, -4), p]));
+    return new Map(/** @type {string[]} */ (files).map((p) => [decodeURIComponent(p.split("/").pop() ?? "").toLowerCase(), p]).filter(([n]) => n.endsWith(PDF)).map(([n, p]) => [n.slice(0, -PDF.length), p]));
   } catch {
     return new Map(); // no folder yet
   }
@@ -114,7 +120,7 @@ export class ImporterApp extends RedrawsParts(HandlebarsApplicationMixin(Applica
     const done = books();
     const art = library();
     const ready = new Map(this.#registers.map((r) => {
-      const last = done[r.book.id];
+      const last = mayHold(done, r.book.id);
       const cover = art.find((e) => e.book === r.book.id && e.use === "ribbon") ?? art.find((e) => e.book === r.book.id && e.use === "cover");
       return [r.book.id, { id: r.book.id, ready: true, label: r.book.label, cover: last ? (cover?.path ?? "") : "", imported: Boolean(last), held: this.#held.has(r.book.id), summary: last ? t("Summary", { art: String(last.art), foes: String(last.foes), heroes: String(last.heroes) }) : "", date: last ? new Date(last.at).toLocaleDateString() : "" }];
     }));
@@ -138,7 +144,7 @@ export class ImporterApp extends RedrawsParts(HandlebarsApplicationMixin(Applica
       sites: this.#sites.map((s) => {
         const { site: { id, label, host }, articles, reading = [] } = s;
         const book = sourceOfSite(s).book.id;
-        const n = done[book]?.articles?.length ?? 0;
+        const n = mayHold(done, book)?.articles?.length ?? 0;
         const of = Object.keys(articles).length;
         return { id, book, label, url: `https://${host}/`, about: t(`Web.About.${id}`), imported: n > 0, count: n ? t("Web.Imported", { n, of }) : t("Web.Count", { n: of }), read: reading.length ? t("Web.ToRead", { n: reading.length }) : "" };
       }),
@@ -148,7 +154,7 @@ export class ImporterApp extends RedrawsParts(HandlebarsApplicationMixin(Applica
       reading: choosing ? this.#reading : [],
       books: shelf,
       book: reg?.book.label ?? site?.site.label ?? "",
-      steps: [1, 2, 3, 4].map((n) => ({ n, label: t(`${site ? "Web.Step" : "Step"}.${n}`), on: n === this.#step, done: n < this.#step })),
+      steps: Array.from({ length: STEPS }, (_, i) => i + 1).map((n) => ({ n, label: t(`${site ? "Web.Step" : "Step"}.${n}`), on: n === this.#step, done: n < this.#step })),
       step: { [this.#step]: true },
       status: this.#status,
       busy: this.#busy,
@@ -208,7 +214,9 @@ export class ImporterApp extends RedrawsParts(HandlebarsApplicationMixin(Applica
   #ticked(items) {
     const open = items.filter((i) => !i.off);
     const kept = open.filter((i) => !this.#skip.has(i.key)).length;
-    return { every: kept > 0 && kept === open.length, some: kept > 0 && kept < open.length, state: kept === 0 ? "false" : kept === open.length ? "true" : "mixed" };
+    const every = kept > 0 && kept === open.length;
+    const some = kept > 0 && !every;
+    return { every, some, state: some ? "mixed" : String(every) };
   }
 
   /** @override */
@@ -494,7 +502,7 @@ export class ImporterApp extends RedrawsParts(HandlebarsApplicationMixin(Applica
     try {
       [this.#articles, this.#reading] = [await readArticles(site), await readingOf(site)];
       this.#items = articleItems(this.#articles);
-      const had = books()[sourceOfSite(site).book.id]?.articles ?? [];
+      const had = mayHold(books(), sourceOfSite(site).book.id)?.articles ?? [];
       this.#skip = new Set(this.#articles.filter((a) => !a.read || (had.length ? !had.includes(a.key) : a.article.tag)).map((a) => a.key));
       this.#status = "";
     } catch {

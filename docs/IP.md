@@ -32,6 +32,6 @@ Rules:
 - Every imported field can also be filled by hand, so play never depends on the importer alone.
 - A borderline name or value goes to the owner before it ships. Terms the GUMSHOE SRD itself uses (Health, Armor, General, Investigative) are open and may be named.
 - Which neutral label stands for which name is kept local-only, never in the repo.
-- The release zip is scanned for the books' names before it ships.
+- Every check and the release zip are scanned for the books' names, from hashes only (`tools/lint-names.mjs`).
 - "Iconic gear" may label a mark on a Gear line (owner, 2026-12-18); the Gear box keeps the sheet's own label.
 - What the importer writes stays in the user's world. Do not share or upload it.

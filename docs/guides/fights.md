@@ -60,7 +60,7 @@ A Maneuver leaves the target with something instead of damage. Say it in your ow
 words, and pick what it leaves behind if it is on the list.
 
 1. Press **Example foe**. Right-click **Warfare …**. Press **Maneuver**.
-2. Type `Swept off the feet` under **Maneuver (blank: an attack)**. Pick **Knocked down or back** under **Leaves the target**. Press **Roll once**.
+2. Type `Swept off the feet` under **Maneuver (blank: an attack)**. Pick **Example tumble** under **Leaves the target**. Press **Roll once**.
 
 ## Settle a Maneuver
 

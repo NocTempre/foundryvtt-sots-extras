@@ -513,7 +513,7 @@
       "AllyTest": "Roll my Morale test (Difficulty {n}, Loss {loss})",
       "NoHero": "Choose your hero first: assign a character or select its token.",
       "Lost": "{name} fails the test with their allies: {track} loses {n}.",
-      "Works": "Inward {base} + {n} × {step} = {inward}. Outward {out} + {n} = {outward}.",
+      "Works": "Inward {base} + {n} × {step} = {inward}. Outward {out} + {n} × {outStep} = {outward}.",
       "Loss": "Morale lost",
       "Address": "Addressing it",
       "Way": {
@@ -598,7 +598,7 @@
       "Works": "Points {points} × {each} = {n}",
       "WorksCut": "Points {points} × {each} ÷ {divisor} = {n}",
       "Typed": "Changed to {n}",
-      "PoisonHalf": "A poison halves it: {n}",
+      "PoisonCut": "A poison divides it by {by}: {n}",
       "PoisonNone": "A poison stops all healing"
     },
     "Initiative": {

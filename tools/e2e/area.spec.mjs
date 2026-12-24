@@ -9,7 +9,7 @@ import { bring, expect, test } from "./fixtures.mjs";
 import { aimAt, stageFight, strikeFight } from "./fight-stage.mjs";
 
 const RULES = {
-  attackSpendBonus: 3, corruptionBonus: 2, internalBase: 1, internalStep: 1, externalBase: 1, externalLoss: 2,
+  attackSpendBonus: 3, corruptionBonus: 2, internalBase: 1, internalStep: 1, externalBase: 1, externalStep: 1, externalLoss: 2,
   tables: {
     ranges: ["Nose", "Room", "Street", "Field", "Horizon"].map((name) => ({ name, distance: null })),
     corruptionArea: [{ spend: 1, single: "1 die +7", point: "5 damage", close: "-" }, { spend: 2, single: "2 dice +7", point: "1 die +7", close: "4 damage" }],

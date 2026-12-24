@@ -8,6 +8,7 @@
 import fs from "node:fs";
 import { expect, test } from "./fixtures.mjs";
 import { asParty } from "./made.mjs";
+import { madeEffects } from "./made-effects.mjs";
 
 const SHOTS = "aia-tmp/shots/told";
 const HERO = "Mira";
@@ -19,16 +20,17 @@ test("the table's own words, a point the GM may refuse, and a number the GM fill
   const user = await player.evaluate(() => /** @type {any} */ (game).user.id);
   const was = await gm.evaluate(async (id) => {
     const { getTable } = await import(new URL("/modules/sots-extras/scripts/rules/table-store.mjs", location.href).href);
-    return getTable(id);
+    return { list: getTable(id), effects: getTable("effects") };
   }, TABLE);
-  const setTable = (/** @type {any} */ rows) => gm.evaluate(async ([id, r]) => {
+  const setTable = (/** @type {any} */ rows, id = TABLE) => gm.evaluate(async ([id, r]) => {
     const { setTable } = await import(new URL("/modules/sots-extras/scripts/rules/rules.mjs", location.href).href);
     await setTable(id, r);
-  }, /** @type {const} */ ([TABLE, rows]));
+  }, /** @type {const} */ ([id, rows]));
   /** @type {{hero: string, foe: string, scene: string, back: string}|null} */
   let made = null;
   let leave = async () => {};
   try {
+    await setTable(madeEffects(), "effects");
     await setTable([{ name: "Trustworthy", type: "Social", text: "", page: 23 }, { name: "Charm", type: "Social", text: "", page: 20 }]);
     made = await gm.evaluate(async ([user, hero, foe]) => {
       const [g, docs] = [/** @type {any} */ (game), /** @type {any} */ (foundry).documents];
@@ -148,6 +150,7 @@ test("the table's own words, a point the GM may refuse, and a number the GM fill
       await g.scenes.get(m.scene)?.delete();
       for (const id of [m.hero, m.foe]) await g.actors.get(id)?.delete();
     }, made);
-    await setTable(was);
+    await setTable(was.list);
+    await setTable(was.effects, "effects");
   }
 });

@@ -9,7 +9,7 @@ import { bring, expect, test } from "./fixtures.mjs";
 import { aimAt, stageFight, strikeFight } from "./fight-stage.mjs";
 
 const SHOTS = "aia-tmp/shots/enemy";
-const RULES = { maneuverLoss: 2, enemyRaise: 4, enemyEase: 3, enemyDice: 2, gearNightstone: 2, gearDisguise: 2, tables: { hazards: [{ kind: "Steam", name: "a wisp", modifier: 3, armor: true }] } };
+const RULES = { maneuverLoss: 2, enemyRaise: 4, enemyEase: 3, enemyDice: 2, gearFire: 2, gearDisguise: 2, tables: { hazards: [{ kind: "Steam", name: "a wisp", modifier: 3, armor: true }] } };
 
 test("an Enemy's point turns a fight against a hero, and gear does what its page says", { tag: ["@core.121.20", "@core.131.4", "@core.134.5", "@core.134.16", "@core.135.9", "@core.135.12", "@core.137.13", "@core.210.13"] }, async ({ gm, player }) => {
   test.setTimeout(240_000);
@@ -147,13 +147,13 @@ test("an Enemy's point turns a fight against a hero, and gear does what its page
       await expect(dialog).toHaveCount(0);
     }
 
-    // a nightstone takes its number off the fire
+    // a damped fire takes its number off the fire
     await gm.evaluate(() => { /** @type {any} */ (globalThis).ui.controls.controls.sotsScreen.tools.hazards.onChange(new Event("x")); });
     const hazard = gm.locator(".sots-hazard-dialog");
     await hazard.locator("[name=stone]").check();
     await expect(hazard.locator("[name=change]")).toHaveValue("-2");
     await expect(hazard.locator(".sots-hazard-does")).toContainText("1d6 + 1");
-    await hazard.screenshot({ path: `${SHOTS}/nightstone.png` });
+    await hazard.screenshot({ path: `${SHOTS}/fire-damped.png` });
     await hazard.locator("[data-action=close]").click();
   } finally {
     await strikeFight(gm, player, ids);

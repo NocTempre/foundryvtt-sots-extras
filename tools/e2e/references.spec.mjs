@@ -13,7 +13,7 @@ const SCENE = "sots-extras references scene";
 const SHOTS = "aia-tmp/shots/references";
 const IDS = ["difficulty", "healthBands", "moraleBands", "corruption"];
 const MADE_UP = {
-  internalBase: 1, internalStep: 1, externalBase: 1, externalLoss: 1, corruptionBonus: 1, healthTest: 1, moraleTest: 1,
+  internalBase: 1, internalStep: 1, externalBase: 1, externalStep: 1, externalLoss: 1, corruptionBonus: 1, healthTest: 1, moraleTest: 1,
   tables: {
     difficulty: [{ n: 1, name: "One" }, { n: 2, name: "Two" }],
     healthBands: [{ name: "a" }, { name: "b", edge: 2, penalty: 1 }, { name: "c", edge: 4, penalty: 2 }, { name: "d", edge: 9 }],

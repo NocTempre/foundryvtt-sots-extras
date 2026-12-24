@@ -113,7 +113,7 @@ function findersOf(row, read, abilities) {
   const found = new Set();
   const allegiances = [];
   for (const op of row.finders ?? []) {
-    // a dash that set the name off, as in "Enemies -Mercanti", is not part of it
+    // a dash that set the name off, as in "Enemies -Lamplighters", is not part of it
     const said = String(read(op) ?? "").replace(/^[-\u2013]\s*/u, "");
     const hits = abilities.filter((a) => (op.op === "pick" ? a.key === said : [a.name, a.group ?? ""].some((name) => plainName(name) === plainName(said))));
     for (const a of hits) found.add(a.key);

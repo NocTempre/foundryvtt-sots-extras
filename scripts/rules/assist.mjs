@@ -46,8 +46,12 @@ const sum = (call) => {
   return { bonus: all.reduce((n, a) => n + (a.how === "help" ? counted(a.n) : 0), 0), raise: all.filter((a) => a.how === "cannot").length * int(rulesValues().piggyback), paid: all.filter((a) => a.item && a.n).map((a) => ({ uuid: String(a.item), path: "system.pool", was: a.n, now: 0 })) };
 };
 
-/** The fewest points that help at all. */
-const least = () => int(rulesValues().helpLost) + 1;
+/** The fewest points that help at all: one more than are lost. */
+const least = () => {
+  let n = 1;
+  while (!counted(n)) n += 1;
+  return n;
+};
 
 /** @param {Call} call */
 function content(call) {

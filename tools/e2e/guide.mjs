@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 import { expect } from "@playwright/test";
 import { dragCoin } from "./fight-stage.mjs";
 import { stepsOf } from "./guide-steps.mjs";
+import { namesIn } from "../lint-names.mjs";
 
 /** @typedef {import("@playwright/test").Locator} Locator */
 /** @typedef {import("@playwright/test").Page} Page */
@@ -117,14 +118,10 @@ const OWN = /^\/(?:icons|ui|modules\/(?:sots-extras|game-icons-net)|systems\/inv
 
 /**
  * Refuses a picture that would show anything of a book (docs/IP.md): an image
- * from the world's folder, or a printed name from the local list. A picture
- * the guide keeps is not taken without that list.
+ * from the world's folder, or a printed name (tools/lint-names.mjs).
  * @param {Locator} where
  */
 async function holdsNoBook(where) {
-  const list = process.env.SOTS_NAMES ?? path.join(ROOT, "aia-tmp", "book-names.txt");
-  if (process.env.E2E_SHOTS && !fs.existsSync(list)) throw new Error("BLOCKED: no local list of the books' names, so no picture can be checked");
-  const names = fs.existsSync(list) ? fs.readFileSync(list, "utf8").split(/\r?\n/u).map((l) => l.trim()).filter((l) => l && !l.startsWith("#")) : [];
   const { text, images } = await where.evaluate((root) => {
     const seen = [root, ...root.querySelectorAll("*")].filter((el) => el.checkVisibility());
     const styled = [document.body, ...seen].flatMap((el) => [null, "::before", "::after"].map((part) => getComputedStyle(el, part).backgroundImage));
@@ -134,7 +131,8 @@ async function holdsNoBook(where) {
     return { text: [/** @type {HTMLElement} */ (root).innerText, ...typed].join("\n"), images: [...drawn, ...urls].map((u) => new URL(u, location.href).pathname) };
   });
   expect(images.filter((i) => !OWN.test(i)), "images in the picture from outside Foundry, the system and the module").toEqual([]);
-  const said = names.filter((n) => new RegExp(String.raw`(?<![\w-])${n.replaceAll(/[$()*+.?[\\\]^{|}]/gu, String.raw`\$&`)}(?![\w-])`, "u").test(text));
+  const known = JSON.parse(fs.readFileSync(path.join(ROOT, "tools", "book-names.json"), "utf8"));
+  const said = text.split("\n").flatMap((line) => namesIn(line, known));
   expect(said.length, "printed names of the books in the picture").toBe(0);
 }
 

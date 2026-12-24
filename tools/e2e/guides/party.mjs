@@ -18,7 +18,7 @@ const RULES = {
   maneuverLoss: 1, spendSoak: 3, restHeals: 3, restClears: 4, advancePoints: 5, advanceGeneral: 2, advanceTrack: 4, chaseTest: 1, chaseAction: 3,
   // no bare die makes the first test, any makes the second
   healthTest: 12, healthLasting: 2, stabilizeTest: 1, bleedLoss: 2, ghostRanks: 4, advanceMove: 1, healOther: 3, healSelf: 2, spendHeal: 5, spendHealLow: 2,
-  internalBase: 2, internalStep: 2, externalBase: 1, externalLoss: 1, glyphSpot: 3, glyphBypass: 6, glyphDisarm: 7,
+  internalBase: 2, internalStep: 2, externalBase: 1, externalStep: 1, externalLoss: 1, glyphSpot: 3, glyphBypass: 6, glyphDisarm: 7,
   buildGeneral: 20, buildTopTimes: 2, buildDrives: 3, buildGear: 5, buildGrit: 1, buildTracks: 16, buildTrackMin: 2, thresholdRank: 9, thresholdHigh: 6, thresholdLow: 5,
   tables: {
     curse: [{ name: "Example grudge", points: 1 }],

@@ -59,7 +59,7 @@ with the page the ability is on.
 Some of what a point buys is the GM's to allow. A player spends the point first.
 
 1. Open the **Actors** sidebar tab. Press **Example hero**.
-2. Right-click **Forgotten Lore**. Tick **A new fact about the world**. Type `The bell once rang by itself` under **What it does**. Press **Spend**.
+2. Right-click **Forgotten Lore**. Tick **Example lore**. Type `The bell once rang by itself` under **What it does**. Press **Spend**.
 
 ## Accept or refuse it
 

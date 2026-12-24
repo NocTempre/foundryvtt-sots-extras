@@ -321,7 +321,7 @@ export function heroOffers(hero, clues, found, names) {
 
 /**
  * A beat's note as HTML, each person it names linked to their sheet: the
- * longest name first, so "Captain Otto Barani" wins over "Otto Barani", and
+ * longest name first, so "Captain Mara Venn" wins over "Mara Venn", and
  * each name only where it stands as whole words. Paragraphs stay paragraphs.
  * @param {string} note the beat's note, as typed
  * @param {{uuid: string, name: string}[]} people the actors the note may name

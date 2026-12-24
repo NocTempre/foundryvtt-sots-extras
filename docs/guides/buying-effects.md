@@ -25,8 +25,8 @@ press **Undo** on the card, which brings the point back too.
 
 ## Change what a point buys
 
-Each line is a row of a table the GM can edit, add to and take from. A row says
-which ability offers it, or that every one does.
+Each line is a row of a table the GM can edit, add to and take from; importing a
+book fills it. A row says which ability offers it, or that every one does.
 
 1. Open the **Settings** sidebar tab. Press **Game Settings**.
 2. Open the **Swords of the Serpentine: Extras** tab. Press **Edit rules values**.

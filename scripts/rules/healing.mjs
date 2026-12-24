@@ -175,10 +175,11 @@ export async function healWith(item, as = "") {
     const band = full || byPoint ? 0 : heroBands(patient).find((b) => b.track === track)?.band ?? 0;
     const sum = healWorking({ points, self: patient?.uuid === healer.uuid, talent: !byPoint && talent, band }, rates);
     const says = t(sum.divisor > 1 ? "WorksCut" : "Works", sum);
-    // a poison that keeps wounds from closing (core p. 90; rounded down: an inference)
+    // a poison that keeps wounds from closing (core p. 90; rounded down: an inference), by nothing while the value is blank
     const { healsLess, healsNone } = nowOf(patient);
     if (healsNone) return { patient, points, full, sum: { ...sum, n: 0 }, says: `${says}. ${t("PoisonNone")}` };
-    if (healsLess) return { patient, points, full, sum: { ...sum, n: Math.floor(sum.n / 2) }, says: `${says}. ${t("PoisonHalf", { n: Math.floor(sum.n / 2) })}` };
+    const by = int(rulesValues().poisonHealDivisor);
+    if (healsLess && by > 1) return { patient, points, full, sum: { ...sum, n: Math.floor(sum.n / by) }, says: `${says}. ${t("PoisonCut", { by, n: Math.floor(sum.n / by) })}` };
     return { patient, points, full, sum, says };
   };
   if (track === "morale" && !byPoint && patients.length > 1) return bolster(item, patients, { pool, skill, cost, work });

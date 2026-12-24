@@ -4,7 +4,7 @@ import fs from "node:fs";
 import { test } from "node:test";
 import { formatted } from "../../tools/register-format.mjs";
 
-const registers = fs.readdirSync("register").filter((f) => f.endsWith(".json"));
+const registers = fs.readdirSync("register", { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".json")).map((f) => f.replaceAll("\\", "/"));
 
 void test("a register has one row or op a line, so two people's changes merge", () => {
   for (const file of registers) {
@@ -28,9 +28,9 @@ function textsIn(value, at) {
 
 void test("a register says where, never what is printed there: every text in its entries is a key of ours", () => {
   for (const file of registers) {
-    /** @type {{entries?: unknown, layouts?: unknown}} */
-    const { entries, layouts } = JSON.parse(fs.readFileSync(`register/${file}`, "utf8"));
-    const said = textsIn({ entries, layouts }, file).filter(([, text]) => !/^[\w.:-]+$/u.test(text));
+    /** @type {{entries?: unknown, layouts?: unknown, articles?: unknown}} */
+    const { entries, layouts, articles } = JSON.parse(fs.readFileSync(`register/${file}`, "utf8"));
+    const said = textsIn({ entries, layouts, articles }, file).filter(([, text]) => !/^[\w.:-]+$/u.test(text));
     assert.deepEqual(said, [], "a phrase or a pattern: give its place instead (docs/REGISTER.md)");
   }
 });

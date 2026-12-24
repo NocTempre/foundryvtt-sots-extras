@@ -129,14 +129,6 @@
   color: var(--sots-extras-ink);
 }
 
-.sots-extras .sots-pools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sots-extras-space-4) var(--sots-extras-space-14);
-  margin-left: auto;
-}
-
 .sots-extras .sots-party {
   display: flex;
   align-items: center;
@@ -224,11 +216,6 @@
 
 .sots-extras .sots-short {
   color: var(--sots-extras-health);
-}
-
-.sots-extras .sots-banner-plain {
-  height: 0.75rem;
-  padding: 0;
 }
 
 /* Top: identity, title and best things, portrait */
@@ -965,13 +952,6 @@
 }
 
 /* The foe sheet: the hero sheet's page, boxes and banners */
-
-
-.sots-extras .sots-counter {
-  display: flex;
-  align-items: center;
-  gap: var(--sots-extras-space-5);
-}
 
 /* A field labelled in the sheet's own type, not small print */
 .sots-extras .sots-inline-field {
@@ -3386,7 +3366,6 @@
   background: var(--sots-extras-band, var(--sots-extras-dot, var(--sots-extras-ink)));
   color: var(--sots-extras-cream);
 }
-
 
 /* a combat row's weapon: a line under the row, opening the weapon's sheet */
 .sots-extras .sots-grow-row .sots-weapon {

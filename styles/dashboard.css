@@ -431,8 +431,7 @@
   opacity: 0.6;
 }
 
-.sots-extras.sots-dashboard .sots-dashboard-chip,
-.sots-extras.sots-dashboard .sots-dashboard-core {
+.sots-extras.sots-dashboard .sots-dashboard-chip {
   display: inline-block;
   margin-right: var(--sots-extras-space-4);
   padding: 0 var(--sots-extras-space-5);
@@ -447,13 +446,6 @@
   border-color: var(--sots-extras-ink);
   background: var(--sots-extras-ink);
   color: var(--sots-extras-cream);
-}
-
-.sots-extras.sots-dashboard .sots-dashboard-core {
-  border-color: var(--sots-extras-live);
-  background: var(--sots-extras-live);
-  font-variant: small-caps;
-  font-weight: 700;
 }
 
 .sots-extras.sots-dashboard .sots-dashboard-gm {

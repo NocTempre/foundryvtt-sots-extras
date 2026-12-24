@@ -41,7 +41,7 @@ export function heroPlan(values) {
   /** @type {Record<number, {name?: string, modifier?: number}>} */
   const arms = {};
   for (const [field, value] of Object.entries(values)) {
-    const [, sort, digits, part] = /^([a-z]+)(\d+)(\w*)$/u.exec(field) ?? [];
+    const [, sort, digits, part] = /^(?<sort>[a-z]+)(?<digits>\d+)(?<part>\w*)$/u.exec(field) ?? [];
     const n = Number(digits);
     if (sort === "allegiance") {
       // an empty line on the sheet is no Allegiance, not a miss

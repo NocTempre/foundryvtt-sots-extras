@@ -132,7 +132,7 @@ const trailOf = (scenes, visited) => {
  */
 const graphOf = (scenes, current, visited, key = false) =>
   mapSvg(scenes, edgesOf(scenes), key ? { solid: game.i18n?.localize("SOTS-EXTRAS.Scene.MapSolid") ?? "", faded: game.i18n?.localize("SOTS-EXTRAS.Scene.MapFaded") ?? "", dashed: game.i18n?.localize("SOTS-EXTRAS.Scene.MapDashed") ?? "", waiting: game.i18n?.localize("SOTS-EXTRAS.Scene.MapWaiting") ?? "", starts: game.i18n?.localize("SOTS-EXTRAS.Scene.Starts") ?? "" } : undefined).replace(
-    /<g data-sots-scene="(\d+)">/gu,
+    /<g data-sots-scene="(?<n>\d+)">/gu,
     (_m, n) => `<g data-sots-scene="${n}" class="is-${Number(n) === current ? "current" : visited.includes(Number(n)) ? "visited" : "unreached"}">`,
   );
 
@@ -420,6 +420,7 @@ function fit() {
  */
 const onScreen = (scene) => Boolean(scene?.getFlag?.(MODULE_ID, "adventure"));
 
+/** The screen itself, one for each seat. */
 export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplicationMixin(ApplicationV2))) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     id: "sots-extras-dashboard",

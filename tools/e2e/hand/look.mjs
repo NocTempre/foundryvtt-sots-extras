@@ -29,7 +29,7 @@ async function read([uuid, marks]) {
   const list = (/** @type {any} */ x) => (Array.isArray(x) ? x : Object.values(x ?? {}));
   const html = (/** @type {string} */ s) => {
     const box = document.createElement("div");
-    box.innerHTML = String(s ?? "").replace(/@UUID\[([^\]]+)\]/gu, (_m, u) => `@UUID${name(u)}`);
+    box.innerHTML = String(s ?? "").replace(/@UUID\[(?<id>[^\]]+)\]/gu, (_m, u) => `@UUID${name(u)}`);
     return box.innerHTML;
   };
   const sorted = (/** @type {any[]} */ items) => items.map((i) => JSON.stringify(i)).sort().map((s) => JSON.parse(s));

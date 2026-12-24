@@ -6,8 +6,6 @@
  * Foundry's own "keep the higher", so all that reads the roll follows. A test
  * the GM is asked to roll asks for all of them.
  */
-import { abilityKey } from "../sheet/abilities.mjs";
-import { MODULE_ID } from "../sheet/pack.mjs";
 import { nowOf } from "./effects.mjs";
 import { isMook, optionOn } from "./options.mjs";
 import { rulesValues } from "./rules.mjs";
@@ -16,12 +14,6 @@ import { rulesValues } from "./rules.mjs";
 
 /** @type {Map<string, {others: number[], worst: boolean}>} the other dice of a test about to be posted, by ability, and whether the worst is kept */
 const pending = new Map();
-
-/**
- * Whether an effect gives this ability's tests two dice.
- * @param {any} item a General ability
- */
-export const isTwice = (item) => diceOf(item.parent, abilityKey(item, MODULE_ID)) === "best";
 
 /**
  * Which of two dice an actor keeps for an ability: the better or the worse, or neither where both say something.

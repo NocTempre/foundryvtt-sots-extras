@@ -395,11 +395,11 @@ export function mapSvg(all, links, legend, title) {
   const waiting = all.filter((s) => s.starts && !links.some((e) => e.to === s.n));
   const scenes = all.filter((s) => !waiting.includes(s));
   const edges = links.filter((e) => !waiting.some((s) => s.n === e.from));
-  const PALE = "#d8d6d2";
-  const PANEL = "#2c3035";
-  const FRAME = "#3d4248";
-  const AMBER = "#e9a03b";
-  const INK = "#2b241f";
+  const PALE = "var(--sots-extras-c-map)";
+  const PANEL = "var(--sots-extras-c-map-panel)";
+  const FRAME = "var(--sots-extras-c-map-frame)";
+  const AMBER = "var(--sots-extras-c-doubt)";
+  const INK = "var(--sots-extras-c-desk-text)";
   const BW = 176;
   const BH = 60;
   const CP = 204;
@@ -518,8 +518,8 @@ export function mapSvg(all, links, legend, title) {
     const ty = y + BH / 2 - (lines.length - 1) * 8 + 5;
     const text = lines.map((l, i) => `<tspan x="${x + BW / 2}" dy="${i ? 16 : 0}">${escPlain(l)}</tspan>`).join("");
     const ring = s.leads ? "" : ` stroke="${AMBER}" stroke-width="3" stroke-dasharray="6 4"`;
-    const kind = s.kind ? `<text x="${x + BW - 6}" y="${y + BH - 5}" text-anchor="end" font-family="var(--sots-extras-serif, serif)" font-size="10.5" font-style="italic" fill="#6b625a">${escPlain(s.kind)}</text>` : "";
-    return `<g data-sots-scene="${s.n}"><rect x="${x}" y="${y}" width="${BW}" height="${BH}" fill="${PALE}"${ring}/><text x="${x + 6}" y="${y + 13}" font-family="var(--sots-extras-serif, serif)" font-size="10.5" font-style="italic" fill="#6b625a">${s.n}</text><text y="${ty}" text-anchor="middle" font-family="var(--sots-extras-serif, serif)" font-size="14.5" font-weight="700" fill="${INK}">${text}</text>${kind}</g>`;
+    const kind = s.kind ? `<text x="${x + BW - 6}" y="${y + BH - 5}" text-anchor="end" font-family="var(--sots-extras-serif, serif)" font-size="10.5" font-style="italic" fill="var(--sots-extras-c-map-quiet)">${escPlain(s.kind)}</text>` : "";
+    return `<g data-sots-scene="${s.n}"><rect x="${x}" y="${y}" width="${BW}" height="${BH}" fill="${PALE}"${ring}/><text x="${x + 6}" y="${y + 13}" font-family="var(--sots-extras-serif, serif)" font-size="10.5" font-style="italic" fill="var(--sots-extras-c-map-quiet)">${s.n}</text><text y="${ty}" text-anchor="middle" font-family="var(--sots-extras-serif, serif)" font-size="14.5" font-weight="700" fill="${INK}">${text}</text>${kind}</g>`;
   });
   const cut = 18;
   const W = width;
@@ -527,14 +527,14 @@ export function mapSvg(all, links, legend, title) {
   const H = panelH + below.height;
   const frame = `<g transform="translate(0,${top})"><polygon points="${cut},0 ${W - cut},0 ${W},${cut} ${W},${H - cut} ${W - cut},${H} ${cut},${H} 0,${H - cut} 0,${cut}" fill="${FRAME}"/><polygon points="${cut + 6},10 ${W - cut - 6},10 ${W - 10},${cut + 6} ${W - 10},${H - cut - 6} ${W - cut - 6},${H - 10} ${cut + 6},${H - 10} 10,${H - cut - 6} 10,${cut + 6}" fill="${PANEL}"/></g>`;
   const banner = title
-    ? `<path d="M0,4 H${W} V32 H0 Z" fill="#36424c"/><path d="M14,8 l-8,10 l8,10 M${W - 14},8 l8,10 l-8,10" stroke="#efe9dc" stroke-width="3" fill="none"/><text x="${W / 2}" y="24" text-anchor="middle" font-family="var(--sots-extras-serif, serif)" font-size="15" fill="#efe9dc">${escPlain(title)}</text>`
+    ? `<path d="M0,4 H${W} V32 H0 Z" fill="var(--sots-extras-c-slate)"/><path d="M14,8 l-8,10 l8,10 M${W - 14},8 l8,10 l-8,10" stroke="var(--sots-extras-c-on-night)" stroke-width="3" fill="none"/><text x="${W / 2}" y="24" text-anchor="middle" font-family="var(--sots-extras-serif, serif)" font-size="15" fill="var(--sots-extras-c-on-night)">${escPlain(title)}</text>`
     : "";
   const keyY = top + H + 22;
   const key = legend
-    ? `<rect x="0" y="${top + H + 4}" width="${W}" height="34" fill="#e4ddd1"/>${[["solid", ""], ["faded", ' stroke-opacity="0.6"'], ["dashed", ' stroke-dasharray="22 10" stroke-opacity="0.45"']]
+    ? `<rect x="0" y="${top + H + 4}" width="${W}" height="34" fill="var(--sots-extras-c-desk)"/>${[["solid", ""], ["faded", ' stroke-opacity="0.6"'], ["dashed", ' stroke-dasharray="22 10" stroke-opacity="0.45"']]
       .map(([kind, style], i) => {
         const x = 10 + i * Math.max(220, (W - 20) / 3);
-        return `<path d="M${x},${keyY} h40" stroke="${FRAME}" stroke-width="${PATH}"${style}/><text x="${x + 48}" y="${keyY + 4}" font-family="var(--sots-extras-serif, serif)" font-size="12" fill="#2b2118">${escPlain(legend[/** @type {"solid"|"faded"|"dashed"} */ (kind)])}</text>`;
+        return `<path d="M${x},${keyY} h40" stroke="${FRAME}" stroke-width="${PATH}"${style}/><text x="${x + 48}" y="${keyY + 4}" font-family="var(--sots-extras-serif, serif)" font-size="12" fill="var(--sots-extras-c-desk-text)">${escPlain(legend[/** @type {"solid"|"faded"|"dashed"} */ (kind)])}</text>`;
       })
       .join("")}`
     : "";

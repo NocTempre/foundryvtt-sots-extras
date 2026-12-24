@@ -147,6 +147,7 @@ function changed(actor, el) {
   return effectField({ document: actor, isEditable: true }, el) ?? foeField(actor, el);
 }
 
+/** The row of portraits, one entry per combatant. */
 export class CarouselApp extends KeepsTyping(HandlebarsApplicationMixin(ApplicationV2)) {
   static DEFAULT_OPTIONS = /** @type {any} */ ({
     id: "sots-extras-carousel",

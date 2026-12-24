@@ -32,7 +32,7 @@ const t = words("Import");
 /** @typedef {{field: Field, how: "same"|"write"|"keep", now: unknown, book: unknown}} Judged */
 
 /** The words of a value that may be HTML. */
-const plain = (/** @type {unknown} */ v) => (typeof v === "string" && /[<&]/u.test(v) ? (new DOMParser().parseFromString(v.replaceAll(/<(br|\/p|\/li|\/h\d)\b/gu, " <$1"), "text/html").body.textContent ?? "") : textOf(v)).replaceAll(/\s+/gu, " ").trim();
+const plain = (/** @type {unknown} */ v) => (typeof v === "string" && /[<&]/u.test(v) ? (new DOMParser().parseFromString(v.replaceAll(/<(?<tag>br|\/p|\/li|\/h\d)\b/gu, " <$1"), "text/html").body.textContent ?? "") : textOf(v)).replaceAll(/\s+/gu, " ").trim();
 const mark = (/** @type {unknown} */ v) => hash(print(v));
 const marksOf = (/** @type {any} */ doc) => new Map(/** @type {[string, string][]} */ (doc.getFlag(MODULE_ID, SAID) ?? []));
 /** Which entry of which book a document came from. */
@@ -63,7 +63,7 @@ export function shown(/** @type {any} */ v) {
 export function labelOf(/** @type {string} */ key) {
   const under = ["system.", `flags.${MODULE_ID}.`].find((path) => key.startsWith(path)) ?? "";
   const id = `SOTS-EXTRAS.Import.Field.${key.slice(under.length)}`;
-  return game.i18n?.has(id) ? game.i18n.localize(id) : (key.split(".").pop() ?? key).replace(/([A-Z\d]+)/gu, " $1").toLowerCase().replace(/^./u, (c) => c.toUpperCase());
+  return game.i18n?.has(id) ? game.i18n.localize(id) : (key.split(".").pop() ?? key).replace(/(?<capitals>[A-Z\d]+)/gu, " $1").toLowerCase().replace(/^./u, (c) => c.toUpperCase());
 }
 
 /** The pools a foe pays from, without what play has spent. */

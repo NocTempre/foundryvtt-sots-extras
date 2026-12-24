@@ -13,17 +13,25 @@ take their heroes from it.
 
    ![](shots/party-sheet.png)
 
-An Investigative ability has a dot for each rank, and an empty dot is a point
-spent. A row nobody covers is shaded. The numbers stand on the heroes' own
-sheets: press a hero's name or their dots to open them.
+Every ability has a pip for each rank, with a dot in it once spent. A row nobody
+covers is shaded. Press a hero's name or their pips to open their sheets.
 
-With several Party actors, **The party that plays** in the module's settings
-says which one counts.
+## See where the heroes stand
+
+Rows are factions (SotS p. 366), for the GM the adventure's own first: change them here.
+
+1. Open the **Actors** sidebar tab. Press **Example party**. Open the **Factions** tab.
+2. Press **Example hero: Ally with Example guild, 2 of 2 left**.
+
+   ![](shots/party-factions.png)
+
+Right-click gives it back. Players spend their own hero's Allies and Favors only.
 
 ## Add an ability for one adventure
 
 The heroes may need something together that none of them knows, such as sailing a
-ship. The GM says how many ranks they have to share (SotS p. 224).
+ship. The GM says how many ranks they share (SotS p. 224) and which **Group** it
+is in: any there is, or a **Custom** one.
 
 1. Open the **Actors** sidebar tab. Press **Example party**. Press **Add a temporary ability**.
 2. Type `4` under **Ranks**. You see **4 of 4 left**.

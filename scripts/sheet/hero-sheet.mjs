@@ -552,8 +552,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
     const groups = placedIn.map((g) => ({
       ...g,
       folded: folded.has(g.group),
-      // a group of the hero's own (an Ancestry's) takes the palette's Ancestry colour
-      color: groupColor(g.group) || (g.printed ? "" : paletteColor("ancestry")),
+      color: groupColor(g.group),
       type: "investigativeAbility",
       rows: g.rows.map(({ item, ...r }) => ({ ...r, color: grantedColor({ ...r, item }), attacks: roleOf(item, MODULE_ID).hurts.length > 0, cap: capOf(item), over: capOf(item) !== null && r.rating > capOf(item), ...this.#wornRanks(ranks[r.key], r) })),
     }));
@@ -1182,7 +1181,7 @@ export class HeroSheet extends KeepsTyping(RedrawsParts(HandlebarsApplicationMix
     const list = () => /** @type {any} */ (this.document).toObject().flags?.[MODULE_ID]?.sheet?.allegiances;
     const was = list();
     await this.#changeList("allegiances", (now) => update("allegiances", now, id, change));
-    if (change.pool < entry.pool) await sayFaction(this.document, entry, [{ uuid: String(this.document.uuid), path: `flags.${MODULE_ID}.sheet.allegiances`, was, now: list() }], Boolean(game.user?.isGM) && entry.side === "against");
+    if (change.pool < entry.pool) await sayFaction(this.document, entry, [{ uuid: String(this.document.uuid), path: `flags.${MODULE_ID}.sheet.allegiances`, was, now: list() }], { secret: Boolean(game.user?.isGM) && entry.side === "against" });
   }
 
   /**

@@ -17,7 +17,7 @@ import { rowsOf, TABLES } from "./table-store.mjs";
 
 /** @typedef {import("./table-schema.mjs").TableSpec} TableSpec */
 /** @typedef {Record<string, any>} Row */
-/** @typedef {{page: string, none?: string, heads?: string[], rows?: {cells: {text: string, prose?: boolean, sum?: boolean, spend?: object, asks?: boolean}[], asks?: number}[], bands?: object[], parts?: object[]}} Content what a panel shows; asks: the Difficulty a click on the row asks a test of */
+/** @typedef {{page: string, none?: string, heads?: string[], rows?: {cells: {text: string, prose?: boolean, asks?: boolean}[], asks?: number}[], bands?: object[], parts?: object[]}} Content what a panel shows; asks: the Difficulty a click on the row asks a test of */
 
 const { DocumentSheetV2, HandlebarsApplicationMixin } = foundry.applications.api;
 

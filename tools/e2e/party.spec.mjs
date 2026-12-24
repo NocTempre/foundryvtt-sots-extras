@@ -1,5 +1,5 @@
 /**
- * GUMSHOE's Party actor in the book's group tracker: dots for what is left and
+ * GUMSHOE's Party actor in the book's group tracker: pips for what is left and
  * spent, a row nobody covers shaded, and the same party on the scene screen.
  */
 import { expect, test } from "./fixtures.mjs";
@@ -23,6 +23,10 @@ test("the Party sheet shows who covers what, and is the scene screen's party", a
         for (let k = 0; k < 100 && a.items.size < 35; k++) await new Promise((r) => setTimeout(r, 100));
         const rate = (/** @type {string} */ ability, /** @type {number} */ rating, /** @type {number} */ pool) => ({ _id: a.items.getName(ability).id, "system.rating": rating, "system.pool": pool });
         await a.updateEmbeddedDocuments("Item", [rate("Charm", n ? 0 : 3, n ? 0 : 1), rate("Vigilance", n, 0), rate("Athletics", 4 + n, 1)]);
+        if (n === 2) {
+          await a.updateEmbeddedDocuments("Item", [rate("Warfare", 12, 11), rate("Sorcery", 10, 10)]);
+          await a.createEmbeddedDocuments("Item", [{ type: "investigativeAbility", name: "Made-up gills", system: { categoryId: "Made-up folk", rating: 1, pool: 1, min: 0, max: 5 } }]);
+        }
         out.push(a.id);
       }
       return out;
@@ -32,13 +36,24 @@ test("the Party sheet shows who covers what, and is the scene screen's party", a
     await gm.evaluate(() => { const g = /** @type {any} */ (game); return g.actors.get(g.settings.get("sots-extras", "party")).sheet.render({ force: true, position: { left: 200, top: 20 } }); });
 
     const sheet = gm.locator(".sots-party");
-    const row = (/** @type {string} */ name) => sheet.locator("tbody tr", { has: gm.locator(`th:text-is("${name}")`) });
-    await expect(sheet.locator("thead th")).toHaveCount(4);
+    const grid = sheet.locator("[data-tab=abilities].tab");
+    const row = (/** @type {string} */ name) => grid.locator("tbody tr", { has: gm.locator(`th:text-is("${name}")`) });
+    await expect(grid.locator("thead th")).toHaveCount(4);
     const charm = row("Charm").locator("td").first();
-    await expect(charm.locator("i")).toHaveCount(3);
-    await expect(charm.locator("i.is-spent")).toHaveCount(2);
-    await expect(row("Vigilance").locator("td").nth(2).locator("i.is-spent")).toHaveCount(2);
-    await expect(row("Athletics").locator("td")).toHaveText(["4", "5", "6"]);
+    await expect(charm.locator(".sots-pip")).toHaveCount(3);
+    await expect(charm.locator(".sots-pip.spent")).toHaveCount(2);
+    await expect(row("Vigilance").locator("td").nth(2).locator(".sots-pip.spent")).toHaveCount(2);
+    // a General ability the same way: what is left filled, never a number
+    for (const [n, cell] of (await row("Athletics").locator("td").all()).entries()) {
+      await expect(cell).toHaveText("");
+      await expect(cell.locator(".sots-pip")).toHaveCount(4 + n);
+      await expect(cell.locator(".sots-pip.filled")).toHaveCount(1);
+    }
+    // a long row keeps to its column, its count beside it
+    await expect(row("Warfare").locator("td").nth(2).locator("b")).toHaveText("11");
+    expect(await grid.locator("td button").evaluateAll((all) => all.filter((e) => e.scrollWidth > e.clientWidth).length), "pips stay in their column").toBe(0);
+    // an ability of a hero's own group stands under that group's name
+    await expect(grid.locator("tbody", { has: gm.locator('.sots-party-group th:text-is("Made-up folk")') }).locator("tr:not(.sots-party-group) th")).toHaveText(["Made-up gills"]);
     await expect(row("Charm")).not.toHaveClass(/is-uncovered/);
     await expect(row("Taunt")).toHaveClass(/is-uncovered/);
     await sheet.screenshot({ path: "aia-tmp/shots/party/open.png" });
@@ -50,18 +65,18 @@ test("the Party sheet shows who covers what, and is the scene screen's party", a
     await picker.locator("[data-action=close]").first().click();
     await expect(picker).toHaveCount(0);
 
-    // a point spent on the hero's own sheet empties a dot here
+    // a point spent on the hero's own sheet spends a pip here
     await gm.evaluate((id) => { const a = /** @type {any} */ (game).actors.get(id); return a.items.getName("Charm").update({ "system.pool": 0 }); }, ids[0]);
-    await expect(charm.locator("i.is-spent")).toHaveCount(3);
+    await expect(charm.locator(".sots-pip.spent")).toHaveCount(3);
 
     // one drops out and another is brought in from the scene screen
     const faces = gm.locator(".sots-dashboard .sots-screen-foot");
     await expect(faces.locator(".sots-screen-tile")).toHaveCount(3);
     await sheet.locator("[data-action=dropHero]").first().click();
-    await expect(sheet.locator("thead th")).toHaveCount(3);
+    await expect(grid.locator("thead th")).toHaveCount(3);
     await expect(faces).not.toContainText(HEROES[0]);
     await gm.evaluate(async (id) => (await import(new URL("/modules/sots-extras/scripts/party.mjs", location.href).href)).setMember(id, true), ids[3]);
-    await expect(sheet.locator("thead")).toContainText(LATE);
+    await expect(grid.locator("thead")).toContainText(LATE);
     for (const page of [gm, player]) await expect(page.locator(".sots-dashboard .sots-screen-foot")).toContainText(LATE);
 
     // locked, nothing here changes who is in it

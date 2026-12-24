@@ -15,6 +15,7 @@ import { useUp } from "../rules/uses.mjs";
 import { givenBy, nameOf, waysOf } from "../rules/ranks.mjs";
 import { addressCorruption, corruptionWays, followWays, isCorruption, typedWays } from "../rules/corruption.mjs";
 import { castCurse, cursesOffered, drawGlyph, dying, glyphsOffered } from "../rules/curses.mjs";
+import { loreOf, weaveWard } from "../rules/wards.mjs";
 import { pendUndo, tell } from "../rules/undo.mjs";
 import { nowOf } from "../rules/effects.mjs";
 import { healWith, pointHeals } from "../rules/healing.mjs";
@@ -134,6 +135,8 @@ const otherSpends = ({ item, all, ways, corrupts, heals }) => ({
   curse: corrupts && cursesOffered() && (all > 0 || dying(item.parent)) ? t("Curse") : undefined,
   glyph: corrupts && all > 0 && glyphsOffered() ? t("Glyph") : undefined,
   heal: ways.map(heals).find(Boolean),
+  // a ward may be woven in a fight or out of one
+  ward: loreOf(item.parent)?.id === item.id ? game.i18n?.localize("SOTS-EXTRAS.Ward.Button") : undefined,
   spell: corrupts && all > 0 && spellsOffered() ? game.i18n?.localize("SOTS-EXTRAS.Spells.Button") : undefined,
 });
 
@@ -217,6 +220,7 @@ export async function spendInvestigative(item, options = {}) {
   if (got.curse) await castCurse(item);
   else if (got.glyph) await drawGlyph(item);
   else if (got.spell) await castSpell(item);
+  else if (got.ward) await weaveWard(item.parent);
   else if (got.heal) await healWith(item, way.key);
   else await paySpend(facts, got, way);
 }

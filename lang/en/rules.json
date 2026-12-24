@@ -1052,6 +1052,7 @@
       "Use": "With the ward: {n} to {track}",
       "Drawn": "ward",
       "Half": "half for this round",
+      "Guarded": "half while Mooks guard the villain",
       "Charm": "With {item}: {n} to {track}"
     },
     "Options": {
@@ -1064,8 +1065,8 @@
         "Hint": "A hero adds General points to a test once the die is seen, instead of before."
       },
       "mooksGuard": {
-        "Name": "Optional rule: Mooks guard the others",
-        "Hint": "While any foe a single hit fells still stands in a fight, every hit on the other foes is halved."
+        "Name": "Optional rule: Mooks guard the villain",
+        "Hint": "While any foe a single hit fells still stands in a fight, every hit on the villain is halved. Mark the villain on its sheet, with Edit pressed."
       },
       "noMelee": {
         "Name": "Optional rule: heroes without bloodshed",

@@ -30,7 +30,7 @@ import { change, mayUndo, spendPoints } from "../rules/undo.mjs";
 import { giveBack, useUp } from "../rules/uses.mjs";
 import { afterHit, beforeHit, raged, takeBack, undoHit } from "../rules/powers.mjs";
 import { steppedRules } from "../rules/power-math.mjs";
-import { FLAG as WARDS, drawOn, flashbackButton, wardOver, warded } from "../rules/wards.mjs";
+import { drawOn, flashbackButton, wardOver, warded } from "../rules/wards.mjs";
 import { FOE_SEEN, seesFoe } from "../rules/sees.mjs";
 import { breakFree, freeButtons, putManeuver, putsSays, wasHurt } from "./maneuver-effects.mjs";
 import { effectsOn, nowOf, swap } from "../rules/effects.mjs";
@@ -45,7 +45,7 @@ import { reload } from "../rules/loading.mjs";
 import { strikeArea } from "../rules/area.mjs";
 import { weaponOf } from "./ability-item.mjs";
 import { paletteColor, paletteIcon } from "../rules/table-store.mjs";
-import { onCard, onPress, redrawCards } from "../chat.mjs";
+import { onCard, onPress } from "../chat.mjs";
 import { esc, listOf, words } from "../text.mjs";
 import { int, FACES } from "../numbers.mjs";
 import { removal } from "./writes.mjs";
@@ -976,7 +976,7 @@ function sumHtml(/** @type {Spot} */ { card, actor, track }, /** @type {ReturnTy
     other ? t("Other", { name, n: statNow(actor, SOAK[track], about), when: other }) : "",
     soak > 0 ? t("Less", { total, soak, name }) : "",
     ignored.n ? t("Ignores", { by: ignored.name, n: ignored.n, name }) : "",
-    half ? wardSays("Half") : "",
+    half ? wardSays(halvedNow(actor) ? "Half" : "Guarded") : "",
     untouched ? t("Untouched") : "",
   ].filter(Boolean).map((x) => ` <span class="sots-card-sum">${esc(x)}</span>`).join("");
 }
@@ -1339,11 +1339,6 @@ export function registerCards() {
     // the card's roller, or the target's owner
     if (!message || !user || !(user.isGM || message.author?.id === userId || target?.testUserPermission(user, "OWNER"))) return undefined;
     return write(message, String(data.uuid), trackFrom(data.track), String(data.ward ?? ""));
-  });
-  // a ward woven or drawn on since: the hits still to apply offer it, or no longer do
-  Hooks.on(/** @type {any} */ ("updateCombat"), (/** @type {any} */ _combat, /** @type {any} */ changes) => {
-    if (!changes.flags?.[MODULE_ID]?.[WARDS]) return;
-    redrawCards();
   });
   Hooks.on("preCreateChatMessage", (/** @type {any} */ message) => {
     stampTest(message);

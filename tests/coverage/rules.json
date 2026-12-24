@@ -170,7 +170,7 @@
 {"id":"core.75.10","book":"core","pages":[75],"at":"75.10 75.12 75.18","state":"named","tests":["tools/e2e/gear-worn.spec.mjs"]},
 {"id":"core.75.13","book":"core","pages":[75],"at":"75.13","state":"named","tests":["tools/e2e/hazards.spec.mjs"]},
 {"id":"core.75.14","book":"core","pages":[75,76],"at":"75.14 75.19 76.8","state":"named","tests":["tools/e2e/field.spec.mjs"]},
-{"id":"core.76.2","book":"core","pages":[75,76],"at":"76.2 76.3 76.4 76.5 76.6 75.21","state":"named","tests":["tools/e2e/field.spec.mjs"]},
+{"id":"core.76.2","book":"core","pages":[75,76],"at":"76.2 76.3 76.4 76.5 76.6 75.21","state":"named","tests":["tools/e2e/field.spec.mjs","tools/e2e/ward-scene.spec.mjs"]},
 {"id":"core.76.7","book":"core","pages":[76],"at":"76.7","state":"named","tests":["tools/e2e/field.spec.mjs"]},
 {"id":"core.76.12","book":"core","pages":[76],"at":"76.12 76.13","state":"named","tests":["tools/e2e/fight-rules.spec.mjs"]},
 {"id":"core.77.5","book":"core","pages":[77],"at":"77.5","state":"named","tests":["tools/e2e/opening.spec.mjs"]},

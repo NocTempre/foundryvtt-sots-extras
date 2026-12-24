@@ -115,7 +115,16 @@ test("optional rules, and the tally of a new hero", { tag: ["@core.11.12", "@cor
     };
     expect(await takes()).toContain("7");
     await turn("mooksGuard", true);
+    // nobody is marked as the villain yet, so nobody is guarded
+    expect(await takes()).toContain("7");
+    await gm.evaluate((uuid) => /** @type {any} */ (foundry).utils.fromUuidSync(uuid).actor.sheet.render({ force: true }), ids.tokens.villain);
+    const mark = gm.locator('.sots-foe-foot [name="flags.sots-extras.foe.villain"]');
+    await mark.check();
+    await expect.poll(() => gm.evaluate((uuid) => /** @type {any} */ (foundry).utils.fromUuidSync(uuid).actor.getFlag("sots-extras", "foe")?.villain, ids.tokens.villain)).toBe(true);
+    await gm.locator(".sots-extras", { has: mark }).last().screenshot({ path: "aia-tmp/shots/options/villain.png" });
+    await gm.evaluate((uuid) => /** @type {any} */ (foundry).utils.fromUuidSync(uuid).actor.sheet.close(), ids.tokens.villain);
     expect(await takes()).toContain("3");
+    await expect(gm.locator("#sidebar .chat-message").last()).toContainText("half while Mooks guard the villain");
     await gm.evaluate(([c, t]) => /** @type {any} */ (game).combats.get(c).combatants.get(t).update({ defeated: true }), [ids.combat, ids.turns.mook]);
     expect(await takes()).toContain("7");
     await turn("mooksGuard", false);

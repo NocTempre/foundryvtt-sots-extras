@@ -1,0 +1,1 @@
+- The optional rule for Mooks halves hits on the villain alone. Mark the villain on its sheet.

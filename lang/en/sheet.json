@@ -475,7 +475,6 @@
       "Penalty": "Difficulty +{n}: {why}",
       "Clear": "Clear the rise for the adventure",
       "Rest": "+{n} for the adventure",
-      "TakenBack": "{name}'s {track} is put right in the same round: its lasting rise is taken back.",
       "Undo": "Undo",
       "Undone": "{name}'s {track} goes back to {n}, and any lasting rise from the fall with it.",
       "Moved": "{track} has changed since this fall: set it on the sheet."

@@ -133,7 +133,7 @@ test("a hero's fall through the Health bands", { tag: ["@core.56.14", "@core.77.
     await expect(health.locator(".sots-band")).toHaveCount(0);
     await expect(gm.locator("#sidebar .chat-message", { hasText: "is Felled" }).locator("[data-sots-band-undo]")).toHaveCount(0);
 
-    // in a fight, a fall put right in the same round drops the lasting rise it set
+    // in a fight, healing in the same round leaves the lasting rise (core p. 79): only the card's Undo takes it back
     await gm.evaluate(async ([c, name]) => {
       const combat = await /** @type {any} */ (globalThis).CONFIG.Combat.documentClass.create({ name: c, active: true });
       await combat.createEmbeddedDocuments("Combatant", [{ actorId: /** @type {any} */ (game).actors.getName(name).id }]);
@@ -142,8 +142,8 @@ test("a hero's fall through the Health bands", { tag: ["@core.56.14", "@core.77.
     await setHealth(-6);
     await expect(health.locator(".sots-band.is-lasting")).toContainText("+1 for the adventure");
     await setHealth(2);
-    await expect(last().locator(".sots-band-card")).toContainText("put right in the same round");
-    await expect(health.locator(".sots-band.is-lasting")).toHaveCount(0);
+    await expect(health.locator(".sots-band.is-lasting")).toContainText("+1 for the adventure");
+    await expect(health.locator(".sots-band")).toHaveCount(1);
   } finally {
     await gm.evaluate(async ([name, rules, fight]) => {
       const g = /** @type {any} */ (game);

@@ -1,12 +1,13 @@
 /**
  * What makes someone's numbers other than the sheet's right now: the temporary
- * effects on them (effects.mjs), and what a kill of them is worth. Each is read where it is kept, with its number to type over
+ * effects on them (effects.mjs), the wards over them (wards.mjs), and what a kill of them is worth. Each is read where it is kept, with its number to type over
  * and a way to end it, so nothing changes a roll unseen.
  */
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { bareName } from "./effect-math.mjs";
 import { addEffect } from "./effect-form.mjs";
 import { changeEffect, shownOn } from "./effects.mjs";
+import { change as changeWard, wardsOf } from "./wards.mjs";
 import { wornSays } from "./ranks.mjs";
 import { isWorn } from "./worn.mjs";
 import { words } from "../text.mjs";
@@ -15,6 +16,7 @@ import { int } from "../numbers.mjs";
 /** @typedef {{key: string, label: string, n: number|null, min: number|null, max: number|null, img?: string, color?: string, ends?: string, fixed?: boolean}} Effect fixed: it ends with something else, such as an item taken off; n: its number, where it has one to change; img, color, ends: a Foundry effect's icon, the colour of what paid for it, and how long it lasts */
 
 const t = words("InEffect");
+const ward = words("Ward");
 
 /**
  * What is in effect on an actor now.
@@ -29,6 +31,11 @@ export function inEffect(actor) {
   for (const item of actor.items.filter(isWorn)) {
     const says = wornSays(item);
     if (says) out.push({ key: `worn.${item.id}`, label: `${item.name}: ${says}`, n: null, min: null, max: null, ends: t("Worn"), fixed: true });
+  }
+  // the uses a ward has left are the GM's to set; a player reads them
+  for (const { id, by, left } of wardsOf(actor)) {
+    if (game.user?.isGM) add(`ward.${id}`, ward("Left", { name: by }), left);
+    else out.push({ key: `ward.${id}`, label: ward("Over", { name: by, n: left }), n: null, min: null, max: null, fixed: true });
   }
   const reward = int(actor.getFlag(MODULE_ID, "foe")?.reward);
   if (reward > 1) add("reward", t("Reward"), reward, 1);
@@ -47,6 +54,7 @@ export async function setEffect(actor, key, n) {
     await changeEffect(actor, part, n);
     return;
   }
+  if (what === "ward") await changeWard({ kind: "left", id: part, n });
   if (what === "reward") await actor.update({ [`flags.${MODULE_ID}.foe.reward`]: n });
 }
 

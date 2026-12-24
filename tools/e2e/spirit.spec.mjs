@@ -85,6 +85,7 @@ test("heroes cross into the spirit world and back, and each seat sees its own he
     await expect(card(player, "Example two")).not.toHaveClass(/is-over/);
     await expect(card(player, "Example two").locator(".sots-screen-face")).toHaveAttribute("aria-label", "A spirit.");
     await expect(card(player, "Example two").locator(".sots-screen-effect")).toHaveCount(0);
+    await shoot("spirit");
     // both at once
     await ghost("Example one").click();
     await expect(card(player, "Example one")).toHaveClass(/is-spirit\s+is-over/);
@@ -110,7 +111,12 @@ test("heroes cross into the spirit world and back, and each seat sees its own he
     await shoot("secret");
     await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).unsetFlag("sots-extras", "ghost"), heroes[1]);
     // a hero who looks into the spirit world is shown what the GM keeps (core p. 24), and no longer
-    const sees = () => gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).toggleStatusEffect("sots-spiritSeen"), heroes[0]);
+    // put on as the module does, which a world without a book has too
+    const sees = () => gm.evaluate(async (id) => {
+      const { kindOf, onNow, putOn } = await import(new URL("/modules/sots-extras/scripts/rules/effects.mjs", location.href).href);
+      const hero = /** @type {any} */ (game).actors.get(id);
+      await (onNow(hero, "spiritSeen")?.delete() ?? putOn(hero, kindOf("spiritSeen")));
+    }, heroes[0]);
     await sees();
     await expect(card(player, "Example clerk")).toHaveClass(/is-spirit is-secret/);
     await shoot("sight");
@@ -139,7 +145,7 @@ test("heroes cross into the spirit world and back, and each seat sees its own he
     await expect.poll(async () => [await look(gm), await look(player)]).toEqual([[false, false], [false, false]]);
 
     // seeing it from outside: the look and an effect to end, on this side still
-    await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).toggleStatusEffect("sots-spiritSeen"), heroes[0]);
+    await sees();
     await expect.poll(() => look(player)).toEqual([true, false]);
     await expect(tile(player, "Example one")).not.toHaveClass(/is-over/);
     await expect(tile(player, "Example one").locator(".sots-screen-effect")).toContainText("Sees the spirit world");
@@ -149,7 +155,7 @@ test("heroes cross into the spirit world and back, and each seat sees its own he
     const [face, tab] = [await tile(gm, "Example one").locator(".sots-screen-face").boundingBox(), await tile(gm, "Example one").locator(".sots-screen-cross").boundingBox()];
     expect((tab?.x ?? 0) + (tab?.width ?? 0)).toBeLessThanOrEqual((face?.x ?? 0) + (face?.width ?? 0) + 1);
     await shoot("sees");
-    await gm.evaluate((id) => /** @type {any} */ (game).actors.get(id).toggleStatusEffect("sots-spiritSeen"), heroes[0]);
+    await sees();
 
     await tile(gm, "Example two").getByRole("button", { name: "Bring Example two back" }).click();
     await expect(root(player).locator(".sots-screen-tile.is-over")).toHaveCount(0);

@@ -1023,8 +1023,8 @@
 }
 
 .sots-extras.sots-dashboard .sots-screen-tile .sots-screen-host,
-.sots-extras.sots-dashboard .sots-screen-tile.is-over .sots-screen-cross,
-.sots-extras.sots-dashboard .sots-screen-tile.is-over .sots-screen-name {
+.sots-extras.sots-dashboard .sots-screen-tile.is-over,
+.sots-extras.sots-dashboard .sots-screen-tile.is-over .sots-screen-cross {
   background: var(--sots-extras-spirit);
   color: var(--sots-extras-night);
 }

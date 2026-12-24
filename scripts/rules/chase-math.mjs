@@ -3,6 +3,8 @@
  * together, who is out, how far ahead each racer is, and when it ends.
  * - A chase: round by round, lowest rank first across both sides, until a side
  *   has no one left in it.
+ *   Between two pools (a battle at sea, say) nobody falls out by failing: each
+ *   side wins by a lead, or once the other's pool is empty.
  * - A race: so many rounds; what each beats its Difficulty by is its lead.
  * - A contest: turn by turn, until one side fails.
  * Those who go together make one test: the row the others ride with makes it.
@@ -22,15 +24,18 @@
 /** @typedef {{id: string, text: string, won: boolean, does: ""|"harder"|"own", by: number}} Act something else done on this turn: its card, whether it worked, and what it does here */
 /** @typedef {{key: string, data: Record<string, string|number>}} Said a line to show, by its key in the lang file */
 /** @typedef {{what: "stay", id: string}|{what: "scatter"}|{what: "fight"}} Ask what the GM has to say before it goes on */
+/** @typedef {{wins: ""|"empty"|"lead", at: number}} Wins how a side of a chase wins: "" when nobody is left on the other; empty: when the other's pool is; lead: at a lead of so many */
+/** @typedef {{of: Side, after: number, to: Side, n: number}} Back after so many tests of one side, 0 for never, a side gets points back */
 /**
- * @typedef {{kind: Kind, round: number, rounds: number, goal: number, trail: number, act: number, where: ""|"test"|"act", bolt: string, up: string|null, begun: boolean, more: number, acts: Act[], used: Record<string, string>, locked: string[], ask: Ask|null, fight: ""|Side|"none", choice: string, said: Said[], rows: Row[], over: string[]|null}} Contest
+ * @typedef {{kind: Kind, round: number, rounds: number, goal: number, trail: number, act: number, where: ""|"test"|"act", bolt: string, up: string|null, begun: boolean, more: number, acts: Act[], used: Record<string, string>, locked: string[], ask: Ask|null, fight: ""|Side|"none", choice: string, said: Said[], rows: Row[], over: string[]|null, wins: Record<Side, Wins>, back: Back, made: Record<Side, number>, dry: ""|Side}} Contest
  * goal: the lead that wins a race at once, 0 for none; trail: how far a pursuer must be beaten to lose the trail, 0 for never;
  * act: what each other thing done adds, and `where` it is added; bolt: who bolts, and so goes first; more: other things done with no card;
- * used: each side's Investigative point this round; locked: those together who move as one; fight: who won, where it ended in one; choice: what the losers do; over: the winners
+ * used: each side's Investigative point this round; locked: those together who move as one; fight: who won, where it ended in one; choice: what the losers do; over: the winners;
+ * wins, back, made and dry: of a chase between two pools; made: the tests each side made; dry: whose pool was empty after the last
  */
 
 /** @type {Omit<Contest, "rows"|"kind">} */
-const BLANK = { round: 1, rounds: 1, goal: 0, trail: 0, act: 0, where: "test", bolt: "", up: null, begun: false, more: 0, acts: [], used: {}, locked: [], ask: null, fight: "", choice: "", said: [], over: null };
+const BLANK = { round: 1, rounds: 1, goal: 0, trail: 0, act: 0, where: "test", bolt: "", up: null, begun: false, more: 0, acts: [], used: {}, locked: [], ask: null, fight: "", choice: "", said: [], over: null, wins: { a: { wins: "", at: 0 }, b: { wins: "", at: 0 } }, back: { of: "b", after: 0, to: "b", n: 0 }, made: { a: 0, b: 0 }, dry: "" };
 
 /** @type {Row} */
 const PERSON = { id: "", name: "", uuid: "", foe: false, side: "a", key: "", ability: "", rank: null, difficulty: 0, ride: "", next: 0, own: 0, extra: 0, had: 0, mod: 0, done: false, last: null, test: "", hist: {}, kept: {}, out: null };
@@ -82,6 +87,17 @@ const left = (/** @type {Contest} */ c, /** @type {Side} */ side) => inOrder(c).
 
 /** How far ahead a racer is: what every round beat its Difficulty by, added up. */
 export const leadBy = (/** @type {Row} */ r) => Object.values(r.hist).reduce((n, by) => n + by, 0);
+
+/** Whether a chase is between two pools. */
+export const isPooled = (/** @type {Contest} */ c) => c.kind === "chase" && Boolean(c.wins.a.wins || c.wins.b.wins);
+
+const otherSide = (/** @type {Side} */ side) => /** @type {Side} */ (side === "a" ? "b" : "a");
+
+/** How far a side is ahead of the other between two pools, below 0 behind: what all its tests beat their Difficulty by. */
+export const sideLead = (/** @type {Contest} */ c, /** @type {Side} */ side) => c.rows.reduce((n, r) => n + (r.ride ? 0 : r.side === side ? leadBy(r) : -leadBy(r)), 0);
+
+/** The side that has won between two pools, or null. */
+const pooledWinner = (/** @type {Contest} */ c) => /** @type {const} */ (["a", "b"]).find((s) => (c.wins[s].wins === "lead" && c.wins[s].at > 0 && sideLead(c, s) >= c.wins[s].at) || (c.wins[s].wins === "empty" && c.dry === otherSide(s))) ?? null;
 
 /**
  * What each of a racer's rounds started at, for the dots on its line; rounds that start at the same place share one.
@@ -162,6 +178,8 @@ export const started = (/** @type {Contest} */ c) => begin(c);
 export function winners(c, rounded = false) {
   const units = inOrder(c);
   const all = (/** @type {Row[]} */ list) => list.flatMap((r) => crewOf(c, r.id).map((x) => x.id));
+  const side = isPooled(c) ? pooledWinner(c) : null;
+  if (side) return all(units.filter((r) => r.side === side));
   if (c.kind !== "race") return left(c, "a").length && left(c, "b").length ? null : all(units);
   const most = Math.max(0, ...units.map(leadBy));
   if (units.length && !(rounded && c.round >= c.rounds) && !(c.goal && most >= c.goal)) return null;
@@ -210,15 +228,15 @@ export const namesOf = (/** @type {Row[]} */ rows) => rows.map((r) => r.name).jo
  * @param {Contest} c
  * @param {string} id
  * @param {number} by
- * @param {{test?: string, point?: string, extra?: number}} [with] test: its card; point: the Investigative ability a point went from; extra: points of the boost that it took
+ * @param {{test?: string, point?: string, extra?: number, dry?: ""|Side}} [with] dry: whose pool is empty by now; test: its card; point: the Investigative ability a point went from; extra: points of the boost that it took
  * @returns {Contest}
  */
-export function tested(c, id, by, { test = "", point = "", extra = 0 } = {}) {
+export function tested(c, id, by, { test = "", point = "", extra = 0, dry = "" } = {}) {
   const row = rowOf(c, id);
   if (!row || c.over || c.ask || c.up !== id) return c;
   const crew = namesOf(crewOf(c, id));
   /** @type {Contest} */
-  let now = { ...c, begun: true, said: [], used: point ? { ...c.used, [partyOf(c, id)]: point } : c.used };
+  let now = { ...c, begun: true, dry, made: { ...c.made, [row.side]: c.made[row.side] + 1 }, said: [], used: point ? { ...c.used, [partyOf(c, id)]: point } : c.used };
   now = each(now, (r) => r.id === id, (r) => ({ done: true, last: by, test, next: 0, own: 0, mod: 0, extra: Math.max(0, r.extra - extra), hist: by < 0 ? r.hist : { ...r.hist, [c.round]: by } }));
   now = say(now, by < 0 ? "Failed" : "Beat", { names: crew, n: Math.abs(by) });
   for (const act of c.acts) {
@@ -227,12 +245,12 @@ export function tested(c, id, by, { test = "", point = "", extra = 0 } = {}) {
     else now = each(now, (r) => !r.out && !r.ride && partyOf(c, r.id) !== partyOf(c, id), (r) => ({ next: r.next + act.by }));
     now = say(now, act.does === "own" ? "Eased" : "Hindered", { name: row.name, n: act.by, what: act.text });
   }
-  if (by < 0) {
+  if (by < 0 && !isPooled(c)) {
     const why = failure(now, row);
     now = say(drop(now, id, why), `Now.${why}`, { names: crew });
     // others still run, and someone may stay with the one who was caught
     if (why === "caught" && left(now, "a").length && left(now, "b").length) return { ...turn(now, null), ask: { what: "stay", id } };
-  } else if (c.kind === "chase" && c.trail && row.side === "b") {
+  } else if (c.kind === "chase" && !isPooled(c) && c.trail && row.side === "b") {
     const ahead = left(now, "a");
     if (ahead.length && ahead.every((r) => r.last !== null && r.last - by >= c.trail)) now = say(drop(now, id, "lost"), "Now.lost", { names: crew });
   }
@@ -347,6 +365,9 @@ export const ended = (/** @type {Contest} */ c, /** @type {""|Side|"none"} */ fi
   const all = c.rows.filter((r) => !r.out).map((r) => r.id);
   return { ...turn(c, null), ask: null, fight, over: c.kind === "race" ? winners({ ...c, round: c.rounds }, true) ?? all : fight === "a" || fight === "b" ? c.rows.filter((r) => !r.out && r.side === fight).map((r) => r.id) : all };
 };
+
+/** Whether one more test by a side gives points back, between two pools. */
+export const givesBack = (/** @type {Contest} */ c, /** @type {Side} */ side) => isPooled(c) && c.back.after > 0 && c.back.n > 0 && side === c.back.of && c.made[side] + 1 === c.back.after;
 
 /** A race that ended in a tie runs one round more, for everyone still in it. */
 export const oneMore = (/** @type {Contest} */ c) => begin(each({ ...c, over: null, begun: false, round: c.round + 1, rounds: c.round + 1, used: {}, said: [] }, () => true, () => ({ done: false })));

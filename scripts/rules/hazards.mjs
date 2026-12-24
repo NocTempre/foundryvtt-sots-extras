@@ -5,7 +5,7 @@
  * Dazed at the first failure and out at the second. What each does is the GM's own (the hazards table, the rules
  * values), so a world without them shows nothing.
  */
-import { partyHeroes } from "../party.mjs";
+import { heroesHere, partyHeroes } from "../party.mjs";
 import { payerOf } from "./ranks.mjs";
 import { MODULE_ID } from "../sheet/pack.mjs";
 import { inTurn, removal } from "../sheet/writes.mjs";
@@ -67,7 +67,7 @@ export function people() {
   const canvas = /** @type {any} */ (globalThis).canvas;
   const picked = new Set([...(canvas?.tokens?.controlled ?? []), .../** @type {any} */ (game.user?.targets ?? [])].map((/** @type {any} */ x) => x.actor?.uuid));
   const tokens = /** @type {any[]} */ (canvas?.scene?.tokens?.contents ?? []).filter((x) => x.actor).map((x) => ({ uuid: String(x.uuid), name: String(x.name), actor: x.actor }));
-  const heroes = partyHeroes().filter((a) => !tokens.some((x) => x.actor === a)).map((a) => ({ uuid: String(a.uuid), name: String(a.name), actor: a }));
+  const heroes = heroesHere().filter((a) => !tokens.some((x) => x.actor === a)).map((a) => ({ uuid: String(a.uuid), name: String(a.name), actor: a }));
   return [...heroes, ...tokens].map(({ actor, ...p }) => ({ ...p, img: String(actor.img ?? ""), actor, hero: actor.type === "pc" ? actor : null, picked: picked.has(actor.uuid) }));
 }
 

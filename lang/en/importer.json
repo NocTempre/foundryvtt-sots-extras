@@ -187,6 +187,10 @@
       "ServerNote": "It goes in the server's sots-extras-books folder, for every world on this server. To remove it, delete the file from that folder.",
       "TitleScene": "{adventure}: title scene",
       "SceneAsks": "{adventure}: opening questions of scene {n}",
+      "StandIn": {
+        "Note": "The numbers of this foe are in {book}, {page}. Fill them in by hand, or import that book and they come in here. You need it for the complete experience.",
+        "Missing": "Blank until you import {book}: {names}. You need that book for the complete experience."
+      },
       "Kept": {
         "Title": "Kept as you have them",
         "Note": "You changed these since the last import, or they differ from the book. Yours stay unless you take the book's.",

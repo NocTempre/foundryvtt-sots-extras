@@ -135,7 +135,7 @@ test("what is in effect shows on the hero's sheet and on their tile on the scene
     leave = await asParty(gm, ids);
 
     // every seat reads every hero's tokens; a player ends only their own
-    const tile = (/** @type {import("@playwright/test").Page} */ page, /** @type {string} */ name) => page.locator(".sots-dashboard .sots-screen-heroes .sots-screen-tile", { has: page.locator(".sots-screen-name", { hasText: name }) });
+    const tile = (/** @type {import("@playwright/test").Page} */ page, /** @type {string} */ name) => page.locator(".sots-dashboard .sots-screen-tile.is-hero", { has: page.locator(".sots-screen-name", { hasText: name }) });
     for (const page of [gm, player]) {
       await page.evaluate(() => /** @type {any} */ (globalThis).ui.sidebar.toggleExpanded(false));
       await expect(tile(page, mine).locator(".sots-screen-effect")).toHaveText([/Grit 2\s*the scene/]);
@@ -144,8 +144,8 @@ test("what is in effect shows on the hero's sheet and on their tile on the scene
     await expect(tile(gm, other).locator("[data-action=endEffect]")).toHaveCount(2);
     await expect(tile(player, mine).locator("[data-action=endEffect]")).toHaveCount(1);
     await expect(tile(player, other).locator("[data-action=endEffect]")).toHaveCount(0);
-    await gm.locator(".sots-dashboard .sots-screen-heroes").screenshot({ path: "aia-tmp/shots/effects/scene-gm.png" });
-    await player.locator(".sots-dashboard .sots-screen-heroes").screenshot({ path: "aia-tmp/shots/effects/scene-player.png" });
+    await gm.locator(".sots-dashboard .sots-screen-foot").screenshot({ path: "aia-tmp/shots/effects/scene-gm.png" });
+    await player.locator(".sots-dashboard .sots-screen-foot").screenshot({ path: "aia-tmp/shots/effects/scene-player.png" });
     await tile(gm, other).locator("[data-action=endEffect]").nth(1).click();
     await expect(tile(player, other).locator(".sots-screen-effect")).toHaveCount(1);
 

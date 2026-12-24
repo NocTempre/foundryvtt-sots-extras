@@ -1,0 +1,1 @@
+- The scene's people stand in one row: a × on every card takes them out of that scene, an eye hides them from the players, dragging moves them, and a + finds and adds anyone.

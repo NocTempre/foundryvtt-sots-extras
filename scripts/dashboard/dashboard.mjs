@@ -35,7 +35,8 @@ import { ask, boardNow, boardView, flip, publish, registerBoard } from "./board.
 import { CLUE, clueName, finderName, openClue } from "../adventure/clue.mjs";
 import { threadEnds, threadKey } from "./board-math.mjs";
 import { gmHere, onRelay, relay } from "../relay.mjs";
-import { partyHeroes, setMember } from "../party.mjs";
+import { heroesHere, isUnseen, partyHeroes } from "../party.mjs";
+import { art, cardWords, castCards, initial, leave, offered, place, turnEye, wireBar } from "./cast-bar.mjs";
 import { placeCarousel } from "./carousel.mjs";
 import { adventures as adventureJournals, idOf, scenesOf as storedScenes } from "../adventure/scenes.mjs";
 import { edgesOf, mapSvg } from "../importer/adventure.mjs";
@@ -43,6 +44,7 @@ import { beatsOf } from "../adventure/beats.mjs";
 import { addRound, askTurn, dropRound, editTurn, montageView } from "../adventure/montage.mjs";
 import { dropBeat, questionsOf, stepBeat } from "../adventure/scene-flag.mjs";
 import { pictureView } from "../adventure/picture.mjs";
+import { roomsSeen, roomsTold, roomsView, wireRooms } from "../adventure/rooms.mjs";
 import { handoutOf, shownWith } from "../adventure/handouts.mjs";
 import { playerName } from "../adventure/scene-names.mjs";
 import { newAdventure, newScene, screenParts, wire } from "../adventure/scene-edit.mjs";
@@ -89,6 +91,7 @@ export const scenesOf = (journal) => settled(storedScenes(journal));
  * @property {"stage"|"map"|"board"} [mode] the middle of the screen; a fight lays over either
  * @property {string} [scene] the open scene's title
  * @property {number} [n] the open scene's number
+ * @property {string} [sceneId] the open scene's Scene, where whoever is in it stands
  * @property {string|null} [presented] the journal page on the stage, by uuid
  * @property {{uuid: string, name: string, img: string, initial?: string, line: string, fight?: string}|null} [speaker] who is speaking, their line, and the fight it was said in
  * @property {string[]} [shown] the journal pages presented, in order, by uuid
@@ -97,6 +100,7 @@ export const scenesOf = (journal) => settled(storedScenes(journal));
  * @property {Record<string, string>} [hints] each hero's first such ability, by actor id
  * @property {TrailScene[]} [trail] the scenes the table has been to, for the players' map
  * @property {{src: string, spots: import("../adventure/picture.mjs").SpotView[]}|null} [picture] the open scene's picture and its found spots, for the players' map
+ * @property {import("../adventure/room-math.mjs").Rooms|null} [rooms] what the players know of the open scene's rooms, for their map
  * @property {{name: string, questions: import("../adventure/scene-flag.mjs").Question[]}|null} [opening] the title scene's name and its questions with the table's answers, while it is open
  * @property {import("../adventure/scene-flag.mjs").Question[]} [asks] the questions of any other scene, with the table's answers
  */
@@ -125,7 +129,7 @@ const trailOf = (scenes, visited) => {
  * @param {boolean} [key] whether the legend goes under it: it speaks to the GM checking the links
  */
 const graphOf = (scenes, current, visited, key = false) =>
-  mapSvg(scenes, edgesOf(scenes), key ? { solid: game.i18n?.localize("SOTS-EXTRAS.Scene.MapSolid") ?? "", faded: game.i18n?.localize("SOTS-EXTRAS.Scene.MapFaded") ?? "", dashed: game.i18n?.localize("SOTS-EXTRAS.Scene.MapDashed") ?? "" } : undefined).replace(
+  mapSvg(scenes, edgesOf(scenes), key ? { solid: game.i18n?.localize("SOTS-EXTRAS.Scene.MapSolid") ?? "", faded: game.i18n?.localize("SOTS-EXTRAS.Scene.MapFaded") ?? "", dashed: game.i18n?.localize("SOTS-EXTRAS.Scene.MapDashed") ?? "", waiting: game.i18n?.localize("SOTS-EXTRAS.Scene.MapWaiting") ?? "", starts: game.i18n?.localize("SOTS-EXTRAS.Scene.Starts") ?? "" } : undefined).replace(
     /<g data-sots-scene="(\d+)">/g,
     (_m, n) => `<g data-sots-scene="${n}" class="is-${Number(n) === current ? "current" : visited.includes(Number(n)) ? "visited" : "unreached"}">`,
   );
@@ -138,9 +142,11 @@ const graphOf = (scenes, current, visited, key = false) =>
 function playerMap(stage, graph) {
   const trail = stage.trail?.length ? stage.trail : stage.n ? [{ n: stage.n, title: stage.scene ?? "", outs: [], ins: [], leads: true, kind: "" }] : [];
   const picture = stage.picture ?? null;
-  if (!trail.length && !picture) return null;
-  const kind = picture && !graph ? "picture" : "graph";
-  return { kind, picture, svg: trail.length ? graphOf(trail, stage.n, trail.map((x) => x.n)) : "", scene: stage.scene ?? "", beats: [], fight: Boolean(/** @type {any} */ (game).combat?.started) };
+  const rooms = roomsSeen(stage.rooms);
+  const drawn = Boolean(picture ?? rooms);
+  if (!trail.length && !drawn) return null;
+  const kind = drawn && !graph ? "picture" : "graph";
+  return { kind, drawn, rooms, picture, svg: trail.length ? graphOf(trail, stage.n, trail.map((x) => x.n)) : "", scene: stage.scene ?? "", beats: [], fight: Boolean(/** @type {any} */ (game).combat?.started) };
 }
 
 /** @type {Map<string, any>} each record on its way to the server, by its setting */
@@ -273,16 +279,6 @@ export function sceneInPlay() {
   return n === undefined ? String(active?.id ?? "none") : `${journal.id}.${n}`;
 }
 
-/** @param {string} name */
-const initial = (name) => String(name ?? "").trim().charAt(0).toUpperCase();
-
-/**
- * A picture of someone, or "" for the stand-in Foundry or the system gives
- * everyone, so their tile shows an initial instead.
- * @param {unknown} src
- */
-const art = (src) => (/^\/?(icons\/svg\/|systems\/)/.test(String(src ?? "")) ? "" : String(src ?? ""));
-
 /** What is in effect on a hero, as the tokens on their tile; who owns the hero may end it. The spirit world is their portrait's frame instead. */
 const tokensOf = (/** @type {any} */ actor) => ({ effects: shownOn(actor).filter((e) => e.id !== THERE_ID), mine: Boolean(actor?.isOwner), spirit: isThere(actor), stays: staysFor(actor) });
 
@@ -303,11 +299,12 @@ function factionsOf(actor) {
 
 /**
  * The heroes at the table, as the clue tools read them.
+ * @param {any[]} [actors] the party's, or those of it in a scene
  * @returns {(import("./clue-state.mjs").Hero & {img: string})[]}
  */
-export function heroes() {
+export function heroes(actors = partyHeroes()) {
   const general = Math.max(1, int(rulesValues().clueGeneral));
-  return partyHeroes().map((/** @type {any} */ a) => {
+  return actors.map((a) => {
     /** @type {Record<string, number>} */
     const ratings = {};
     /** @type {Record<string, number>} */
@@ -420,6 +417,8 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
       beatMontage: DashboardApp.#onBeatMontage,
       beatNoteEdit: DashboardApp.#onBeatNoteEdit,
       unseat: DashboardApp.#onUnseat,
+      castOpen: DashboardApp.#onCastOpen,
+      castAdd: DashboardApp.#onCastAdd,
       endEffect: DashboardApp.#onEndEffect,
       spirit: DashboardApp.#onSpirit,
       montageAdd: DashboardApp.#onMontage,
@@ -460,8 +459,8 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     main: { template: `modules/${MODULE_ID}/templates/dashboard.hbs` },
     ...Object.fromEntries(["lead", "clues", "handouts", "cast", "pages", "notes", "view", "speaker", "strip"].map((id) => [id, {
       template: `modules/${MODULE_ID}/templates/screen-${id}.hbs`,
-      scrollable: id === "view" ? [".sots-board-wall"] : ["clues", "handouts", "cast", "notes"].includes(id) ? [".sots-screen-scroll"] : [],
-      templates: ({ view: ["screen-board", "questions"], clues: ["questions"] }[id] ?? []).map((n) => `modules/${MODULE_ID}/templates/${n}.hbs`),
+      scrollable: id === "view" ? [".sots-board-wall", ".sots-room-menu"] : ["clues", "handouts", "cast", "notes"].includes(id) ? [".sots-screen-scroll"] : id === "strip" ? [".sots-screen-strip", ".sots-screen-add-rows"] : [],
+      templates: ({ view: ["screen-board", "screen-rooms", "questions"], clues: ["questions"] }[id] ?? []).map((n) => `modules/${MODULE_ID}/templates/${n}.hbs`),
     }])),
   };
 
@@ -557,6 +556,9 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
   /** The hero the GM picked in the cast to see what they can find, by actor id, or "". */
   #looking = "";
 
+  /** @type {import("./cast-bar.mjs").Adding} the list the bar's plus opens, and what is typed to find someone in it */
+  #adding = { open: false, find: "" };
+
   /** @type {number|null} a scene the GM opened to prepare: shown here, the table's scene unmoved */
   #prep = null;
 
@@ -596,7 +598,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     if (!game.user?.isGM || id === running()?.id || !adventures().some((/** @type {any} */ j) => j.id === id)) return;
     this.#prep = null;
     this.#looking = "";
-    await setStage({ adventure: id, presented: null, speaker: null, shown: [], trail: [], picture: null, tries: [], hints: {}, leads: { open: [], known: [] } });
+    await setStage({ adventure: id, presented: null, speaker: null, shown: [], trail: [], picture: null, rooms: null, tries: [], hints: {}, leads: { open: [], known: [] } });
     await curateNavigation();
   }
 
@@ -638,16 +640,24 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     const table = scenes.find((x) => x.n === at) ?? scenes[0];
     const trail = trailOf(scenes, [...visited, table?.n]);
     if (JSON.stringify(trail) !== JSON.stringify(stageNow().trail ?? [])) await setStage({ trail });
+    const docIn = (/** @type {any} */ x) => (x?.scene ? /** @type {any} */ (game.scenes)?.get(x.scene) : null);
     const pictured = (/** @type {any} */ x, /** @type {boolean} */ gm) => {
-      const doc = x?.scene ? /** @type {any} */ (game.scenes)?.get(x.scene) : null;
+      const doc = docIn(x);
       return doc ? pictureView(doc, progress.found ?? {}, gm) : null;
     };
     const picture = pictured(scene, true);
     // players get the table's picture with its found spots only, through the stage
     const shown = pictured(table, false);
     if (JSON.stringify(shown) !== JSON.stringify(stageNow().picture ?? null)) await setStage({ picture: shown });
+    const told = roomsTold(docIn(table), progress.found ?? {});
+    if (JSON.stringify(told) !== JSON.stringify(stageNow().rooms ?? null)) await setStage({ rooms: told });
+    const rooms = roomsView(docIn(scene), progress.found ?? {});
+    const drawn = Boolean(picture ?? rooms);
     return {
-      kind: picture && !this.#graph ? "picture" : "graph",
+      kind: drawn && !this.#graph ? "picture" : "graph",
+      drawn,
+      rooms,
+      addTo: rooms ? "" : scene?.scene ?? "",
       picture,
       svg: graphOf(scenes, scene?.n, visited, true),
       scene: scene?.title ?? "",
@@ -677,7 +687,10 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     // the GM on that very Scene prepares nothing: the bar would call the map in front of them another place
     const onBoard = board === game.scenes?.viewed && !board?.getFlag(MODULE_ID, "adventure");
     const elsewhere = current?.scene && board && board.id !== current.scene && !onBoard ? String(board.name) : "";
-    const table = heroes();
+    const at = game.scenes?.get(scene?.scene);
+    // the heroes in the scene, not those the GM took out of it
+    const tableIn = (/** @type {any} */ x) => heroes(heroesHere(game.scenes?.get(x?.scene) ?? null));
+    const table = tableIn(scene);
     const names = abilityNames();
     // the Allegiances the scenes' clues name, by their journal entries
     for (const c of scenes.flatMap((x) => x.sections.flatMap((/** @type {any} */ y) => y.clues))) for (const u of c.allegiances) names[u] ??= allegianceName(u);
@@ -703,16 +716,16 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     const who = (/** @type {string} */ k) => byId.get(k) ?? String(game.actors?.get(k)?.name ?? "");
     // what the players' seats read of a scene: its leads, what would find more, and the title scene's questions and answers
     const seatsRead = (/** @type {any} */ x) => {
-      const at = x ? standing(x, { ...progress, found: known }).open : [];
-      const { tries: tried, hints } = tries(at.map((i) => ({ ...x.sections[i], clues: x.sections[i].clues.filter((/** @type {any} */ c) => c.showSkills ?? showSkills) })), known, table, names);
+      const open = x ? standing(x, { ...progress, found: known }).open : [];
+      const { tries: tried, hints } = tries(open.map((i) => ({ ...x.sections[i], clues: x.sections[i].clues.filter((/** @type {any} */ c) => c.showSkills ?? showSkills) })), known, tableIn(x), names);
       const leads = playersView(x?.sections ?? [], progress.found, led, { skills: showSkills, core: showCore, from: from(x), nameOf: (k) => names[k] ?? k, who });
-      return { scene: told(x), n: x?.n, tries: tried, hints, leads, opening: x?.titled ? { name: told(x), questions: x.questions } : null, asks: x && !x.titled ? x.questions : [] };
+      return { scene: told(x), n: x?.n, sceneId: x?.scene, tries: tried, hints, leads, opening: x?.titled ? { name: told(x), questions: x.questions } : null, asks: x && !x.titled ? x.questions : [] };
     };
     const { hints, opening, asks } = seatsRead(scene);
     await publish(journal.id, boardOf(scenes, progress.found, led, { from: (c, title, x) => from(x)(c, title), who }));
     // the stage follows the table's scene, also while the GM looks at another; written only when it changed, so the re-render settles
     const want = seatsRead(current);
-    if (JSON.stringify(want) !== JSON.stringify({ scene: stage.scene, n: stage.n, tries: stage.tries, hints: stage.hints, leads: stage.leads, opening: stage.opening ?? null, asks: stage.asks ?? [] })) await setStage(want);
+    if (JSON.stringify(want) !== JSON.stringify({ scene: stage.scene, n: stage.n, sceneId: stage.sceneId, tries: stage.tries, hints: stage.hints, leads: stage.leads, opening: stage.opening ?? null, asks: stage.asks ?? [] })) await setStage(want);
     const finds = foundBy(all.values(), progress.found);
     const row = (/** @type {any} */ c) => this.#clueRow(c, { all, table, names, byId, looker, known, found: progress.found, led: progress.led ?? {} });
     // a clue left open in a scene the table has been to can still be found
@@ -731,7 +744,8 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
       adventure: journal.name,
       scenes: scenes.map((x) => ({ n: x.n, title: x.title, current: x === scene, state: x === scene ? "current" : visited.includes(x.n) ? "visited" : "unreached" })),
       leads: waysOut(scene?.sections ?? [], scene?.outs ?? []).map((n) => ({ n, title: named(n), visited: visited.includes(n) })),
-      cast: this.#cast(scene?.cast ?? [], scene?.foes ?? [], stage),
+      cast: castCards(at, stage.speaker?.uuid, true),
+      adding: this.#adding.open ? offered(at, this.#people(scenes.flatMap((x) => [...x.cast, ...x.foes]), journal).map((p) => p.uuid)) : null,
       sceneId: scene?.scene ?? "",
       // the title scene: the questions the table answers before the first scene, which the GM fills in
       opening: opening && { name: scene.title, scene: scene.scene, questions: opening.questions.map((q, i) => ({ ...q, i })) },
@@ -742,11 +756,11 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
         const who = /** @type {any} */ (foundry.utils).fromUuidSync(l.speaker);
         return { i, name: who?.name ?? "", on: stage.speaker?.line === l.text };
       }),
-      table: table.map((h) => ({ id: h.id, name: h.name, img: h.img, initial: initial(h.name), hint: hints[h.id] ?? "", finds: finds[h.id] ?? 0, looking: h.id === this.#looking, ...tokensOf(game.actors?.get(h.id)) })),
+      table: table.map((h) => ({ id: h.id, uuid: `Actor.${h.id}`, name: h.name, img: h.img, initial: initial(h.name), hidden: isUnseen(at, h.id), ...cardWords(h.name, isUnseen(at, h.id)), hint: hints[h.id] ?? "", finds: finds[h.id] ?? 0, looking: h.id === this.#looking, ...tokensOf(game.actors?.get(h.id)) })),
       looking: looker && { id: looker.id, name: looker.name },
       show: own.filter((/** @type {any} */ p) => p.type === "image").map((/** @type {any} */ p) => ({ id: p.id, name: p.name.slice(scene.title.length + 1).trim(), src: p.src, on: stage.presented === p.uuid })),
       pages: own.map((/** @type {any} */ p) => ({ id: p.id, name: p.name })),
-      // the scene's own data, set by hand here: number and type, links, clues, people and foes
+      // the scene's own data, set by hand here: number and type, links and clues
       edit: scene ? screenParts(game.scenes?.get(scene.scene)) : null,
       // what the scene reveals, over its clues for the GM
       revelation: String(scene?.revelation ?? ""),
@@ -766,7 +780,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
         heading: String(active.title ?? ""),
         note: String(active.note ?? ""),
         // the note as read, each person it names a link to their sheet; the box to change it only while editing
-        html: await foundry.applications.ux.TextEditor.implementation.enrichHTML(linkNames(String(active.note ?? ""), this.#people(scene, journal))),
+        html: await foundry.applications.ux.TextEditor.implementation.enrichHTML(linkNames(String(active.note ?? ""), this.#people([...scene.cast, ...scene.foes], journal))),
         editing: this.#editingNote,
         step: t("BeatOf", { n: pick + 1, count: scene.sections.length }),
         place: Boolean(active.place),
@@ -909,7 +923,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
   async lookFor(heroId, key) {
     await this.#inTurn(async () => {
       const at = this.#atTable();
-      const hero = heroes().find((h) => h.id === heroId);
+      const hero = heroes(heroesHere(game.scenes?.get(at?.scene.scene) ?? null)).find((h) => h.id === heroId);
       const name = key.startsWith("ally:") ? allegianceName(key.slice(5)) : abilityNames()[key];
       if (!hero || !name || !(key.startsWith("ally:") ? hero.allies.includes(key.slice(5)) : (hero.ratings[key] ?? 0) > 0)) return;
       const { gives, asks } = at ? lookWith(hero, key, at.clues, at.known) : { gives: [], asks: [] };
@@ -925,40 +939,17 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
   }
 
   /**
-   * Everyone a beat's note may name: the scene's own people and foes, then
-   * every person and foe imported from the adventure's book.
-   * @param {any} scene the scene as the adventure keeps it
+   * An adventure's people, for a beat's note to name and the bar to offer: those
+   * given, then every person and foe imported from the adventure's book.
+   * @param {string[]} there by uuid
    * @param {any} journal the adventure's journal
    * @returns {{uuid: string, name: string}[]}
    */
-  #people(scene, journal) {
+  #people(there, journal) {
     const book = journal.getFlag(MODULE_ID, "import")?.book;
-    const own = [...(scene?.cast ?? []), ...(scene?.foes ?? [])].map((/** @type {string} */ uuid) => /** @type {any} */ (foundry.utils).fromUuidSync(uuid)).filter(Boolean);
+    const own = there.map((uuid) => /** @type {any} */ (foundry.utils).fromUuidSync(uuid)).filter(Boolean);
     const imported = book ? (game.actors?.contents ?? []).filter((/** @type {any} */ a) => a.type !== "pc" && a.getFlag(MODULE_ID, "import")?.book === book) : [];
     return [...new Set([...own, ...imported])].map((/** @type {any} */ a) => ({ uuid: String(a.uuid), name: String(a.name) }));
-  }
-
-  /**
-   * The scene's cast as the GM sees it: the people and foes the book puts in
-   * it and any other non-hero on the viewed map, each with whether players
-   * see its token.
-   * @param {string[]} people the scene's people, by uuid
-   * @param {string[]} foes the scene's foes, by uuid
-   * @param {Stage} stage
-   */
-  #cast(people, foes, stage) {
-    const board = /** @type {any} */ (globalThis).canvas?.scene;
-    const listed = [...people.map((uuid) => ({ uuid, list: "cast" })), ...foes.map((uuid) => ({ uuid, list: "foes" }))]
-      .map(({ uuid, list }) => ({ a: /** @type {any} */ (foundry.utils).fromUuidSync(uuid), list }))
-      .filter(({ a }) => a);
-    const actors = listed.map(({ a }) => a);
-    // a token on the map the scene does not list shows too, marked as only on the map
-    const extra = [...new Set((board?.tokens ?? []).map((/** @type {any} */ x) => game.actors?.get(x.actorId) ?? x.actor).filter((/** @type {any} */ a) => a && a.type !== "pc" && !actors.includes(a)))].map((a) => ({ a, list: "" }));
-    return [...listed, ...extra].map(({ a, list }) => {
-      const token = board?.tokens.find((/** @type {any} */ x) => x.actorId === a.id);
-      const state = !token ? "off" : token.hidden ? "hidden" : "seen";
-      return { uuid: a.uuid, name: a.name, img: art(a.img), initial: initial(a.name), state, label: t(`Eye.${state}`), eye: t(`EyeHint.${state}`, { name: a.name }), icon: { seen: "fa-eye", hidden: "fa-eye-slash", off: "fa-map-pin" }[state], list, remove: list ? t("CastRemove", { name: a.name }) : "", mapOnly: list ? "" : t("CastMapOnly", { name: a.name }), speaking: stage.speaker?.uuid === a.uuid };
-    });
   }
 
   /**
@@ -968,12 +959,11 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
    */
   #playerContext(stage) {
     if (!stage.scene) return { empty: true };
-    const board = /** @type {any} */ (globalThis).canvas?.scene;
-    const cast = (board?.tokens ?? [])
-      .filter((/** @type {any} */ x) => !x.hidden && x.actor?.type !== "pc")
-      .map((/** @type {any} */ x) => ({ uuid: x.actor?.uuid ?? "", name: x.name, img: art(x.actor?.img ?? x.texture?.src), initial: initial(x.name), state: "seen", speaking: Boolean(stage.speaker?.uuid) && stage.speaker?.uuid === x.actor?.uuid }));
+    const scene = game.scenes?.get(stage.sceneId ?? "") ?? null;
     const mine = game.user?.character;
-    const pcs = partyHeroes();
+    const here = heroesHere(scene);
+    // a hero the GM hides is still there for whoever plays them
+    const pcs = here.filter((a) => a.isOwner || !isUnseen(scene, a.id));
     const ranks = mine ? ranksNow(mine) : {};
     const rating = (/** @type {string} */ key) => ranks[key]?.n ?? Number(/** @type {any} */ (mine?.items.find((/** @type {any} */ i) => abilityKey(i, MODULE_ID) === key))?.system.rating ?? 0);
     return {
@@ -981,10 +971,10 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
       leads: { open: stage.leads?.open.map((x) => ({ ...x, skills: x.skills.join(", ") })) ?? [], known: stage.leads?.known ?? [] },
       try: (stage.tries ?? []).map((x) => ({ key: x.key, name: x.name, rating: rating(x.key), has: rating(x.key) > 0 })),
       // what this player's hero can look with, whether or not a clue is there
-      looks: mine && stage.n ? looksOf(mine) : [],
+      looks: mine && stage.n && here.includes(mine) ? looksOf(mine) : [],
       look: (stage.tries ?? []).filter((x) => x.who).map((x) => ({ name: x.name, who: x.who })),
-      cast,
-      table: pcs.map((/** @type {any} */ a) => ({ name: a === mine ? s("You", { name: a.name }) : a.name, img: art(a.img), initial: initial(a.name), hint: stage.hints?.[a.id] ?? "", id: a.id, ...tokensOf(a) })),
+      cast: castCards(scene, stage.speaker?.uuid, false),
+      table: pcs.map((/** @type {any} */ a) => ({ name: a === mine ? s("You", { name: a.name }) : a.name, img: art(a.img), initial: initial(a.name), hint: stage.hints?.[a.id] ?? "", id: a.id, uuid: a.uuid, hidden: isUnseen(scene, a.id), ...tokensOf(a) })),
       opening: stage.opening ? { ...stage.opening, questions: stage.opening.questions.map((q, i) => ({ ...q, i })) } : null,
       asks: stage.asks?.length ? { questions: stage.asks.map((q, i) => ({ ...q, i })) } : null,
     };
@@ -1012,6 +1002,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     super._attachPartListeners(id, part, options);
     const edited = part.matches("[data-scene-id]") ? part : part.querySelector("[data-scene-id]");
     if (edited) wire(part, game.scenes?.get(String(edited.getAttribute("data-scene-id"))), true);
+    if (id === "view") wireRooms(part, () => this.render());
     const notes = /** @type {HTMLTextAreaElement|null} */ (part.querySelector("textarea[name=notes]"));
     notes?.addEventListener("change", () => void this.#saveNotes(notes.value));
     const scar = /** @type {HTMLInputElement|null} */ (part.querySelector("input[name=scar]"));
@@ -1038,21 +1029,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
       const f = /** @type {HTMLInputElement|HTMLTextAreaElement} */ (field);
       f.addEventListener("change", () => void this.#editBeats((list, at) => list.map((b, i) => (i === at ? { ...b, [String(f.dataset.beatField)]: f.value } : b))));
     }
-    // a player character dropped on the heroes' row comes to the table
-    const seats = /** @type {HTMLElement|null} */ (part.querySelector("[data-sots-seat]"));
-    seats?.addEventListener("dragover", (e) => e.preventDefault());
-    const seat = async (/** @type {DragEvent} */ e) => {
-      const data = /** @type {any} */ (foundry.applications.ux.TextEditor.implementation.getDragEventData(e));
-      const actor = data?.uuid ? /** @type {any} */ (await foundry.utils.fromUuid(data.uuid)) : null;
-      if (actor?.documentName !== "Actor" || actor.type !== "pc") return;
-      await setMember(String(actor.id), true);
-      await this.render();
-    };
-    seats?.addEventListener("drop", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      void seat(e);
-    });
+    if (id === "strip") wireBar(part, this.#adding, () => void this.#openAdding(false));
     // the split under the beat note shares the drawer: dragged, or stepped with the arrow keys, and kept through every redraw
     const note = /** @type {HTMLElement|null} */ (part.querySelector(".sots-screen-beat-note"));
     const split = /** @type {HTMLElement|null} */ (part.querySelector(".sots-screen-split"));
@@ -1079,10 +1056,6 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     }
     for (const field of /** @type {NodeListOf<HTMLInputElement>} */ (part.querySelectorAll("[data-montage]"))) {
       field.addEventListener("change", () => void editTurn(game.scenes?.get(String(field.closest("[data-montage-scene]")?.getAttribute("data-montage-scene"))), Number(field.closest("[data-round]")?.getAttribute("data-round")), Number(field.dataset.turn), /** @type {"who"|"said"} */ (field.dataset.montage), field.value));
-    }
-    // a cast member dragged onto the canvas is placed there, as from the actors directory
-    for (const tile of part.querySelectorAll(".sots-screen-tile[data-actor]")) {
-      tile.addEventListener("dragstart", (event) => /** @type {DragEvent} */ (event).dataTransfer?.setData("text/plain", JSON.stringify({ type: "Actor", uuid: tile.getAttribute("data-actor") })));
     }
   }
 
@@ -1248,13 +1221,57 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
   }
 
   /**
-   * Takes a hero away from the table; dropped on the heroes' row, they come back.
+   * The Scene the bar shows, and whoever's card a button is on.
+   * @param {HTMLElement} target
+   */
+  #cardOf(target) {
+    const at = (/** @type {string} */ name) => String(target.closest(`[${name}]`)?.getAttribute(name) ?? "");
+    return { scene: /** @type {any} */ (game.scenes?.get(at("data-scene"))), actor: /** @type {any} */ (game.actors?.get(at("data-id"))) };
+  }
+
+  /**
+   * Takes someone out of the scene; if they were speaking, they stop.
    * @this {DashboardApp}
    * @param {Event} _event
    * @param {HTMLElement} target
    */
   static async #onUnseat(_event, target) {
-    await setMember(String(target.dataset.hero), false);
+    const { scene, actor } = this.#cardOf(target);
+    if (!scene || !actor) return;
+    await leave(scene, actor);
+    if (stageNow().speaker?.uuid === actor.uuid && scene.id === stageNow().sceneId) await setStage({ speaker: null });
+    await this.render();
+  }
+
+  /**
+   * Opens the list the bar's plus adds people from, or closes it.
+   * @param {boolean} open
+   */
+  async #openAdding(open) {
+    Object.assign(this.#adding, { open, find: "" });
+    await this.render();
+    const at = open ? ".sots-screen-add-list input" : ".sots-screen-add";
+    /** @type {HTMLElement|null} */ (this.element.querySelector(at))?.focus();
+  }
+
+  /** @this {DashboardApp} */
+  static async #onCastOpen() {
+    await this.#openAdding(!this.#adding.open);
+  }
+
+  /**
+   * Adds the one picked, and leaves the list open for the next.
+   * @this {DashboardApp}
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  static async #onCastAdd(_event, target) {
+    const { scene } = this.#cardOf(target);
+    const input = /** @type {HTMLInputElement|null} */ (this.element.querySelector(".sots-screen-add-list input"));
+    if (input) input.value = "";
+    this.#adding.find = "";
+    input?.focus();
+    await place(scene, await foundry.utils.fromUuid(String(target.dataset.uuid)));
     await this.render();
   }
 
@@ -1314,7 +1331,7 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
   static async #onMontage(_event, target) {
     const scene = game.scenes?.get(String(target.closest("[data-montage-scene]")?.getAttribute("data-montage-scene")));
     const at = Number(target.closest("[data-round]")?.getAttribute("data-round"));
-    if (target.dataset.action === "montageAdd") await addRound(scene, heroes().map((h) => h.id));
+    if (target.dataset.action === "montageAdd") await addRound(scene, heroesHere(scene).map((a) => String(a.id)));
     else if (target.dataset.action === "montageRemove") await dropRound(scene, at);
     else await askTurn(scene, at, Number(target.dataset.turn));
   }
@@ -1396,20 +1413,18 @@ export class DashboardApp extends KeepsTyping(RedrawsParts(HandlebarsApplication
     const line = scene?.readaloud?.[Number(target.dataset.line)];
     if (!line) return;
     const who = /** @type {any} */ (foundry.utils).fromUuidSync(line.speaker);
-    await setStage({ speaker: { uuid: String(line.speaker), name: String(who?.name ?? ""), img: art(who?.img), initial: initial(who?.name), line: String(line.text), fight: fightNow() }, mode: "stage" });
+    await setStage({ speaker: { uuid: String(line.speaker), name: String(who?.name ?? ""), img: art(who?.img), initial: initial(String(who?.name ?? "")), line: String(line.text), fight: fightNow() }, mode: "stage" });
   }
 
   /**
-   * Shows or hides a cast member's token from the players.
+   * Shows someone in the scene to the players, or hides them.
    * @this {DashboardApp}
    * @param {Event} _event
    * @param {HTMLElement} target
    */
   static async #onEye(_event, target) {
-    const uuid = String(target.closest("[data-actor]")?.getAttribute("data-actor") ?? "");
-    const actor = /** @type {any} */ (foundry.utils).fromUuidSync(uuid);
-    const token = /** @type {any} */ (globalThis).canvas?.scene?.tokens.find((/** @type {any} */ x) => x.actorId === actor?.id);
-    if (token) await token.update({ hidden: !token.hidden });
+    const { scene, actor } = this.#cardOf(target);
+    if (scene && actor) await turnEye(scene, actor, target.getAttribute("aria-pressed") === "true");
     await this.render();
   }
 

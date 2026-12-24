@@ -4,7 +4,7 @@
  * shows (… for a part that varies), `code` is typed, and a picture indented under a step is the window as
  * that step leaves it. guide.mjs does what they say. The forms are those of
  * acks-extras, so both modules' guides read alike; `controls`, `tool`,
- * `choose`, `slide`, `coin` and the row a `type` may name are this module's additions.
+ * `choose`, `slide`, `cast`, `coin` and the row a `type` may name are this module's additions.
  */
 
 /** @typedef {{does: string, what: string, where: string, on: string}} Act `what` the sentence names or types, `where` the field it is under, `on` the row it is in */
@@ -17,6 +17,7 @@ export const FORMS = {
   tool: /^Press the \*\*(?<what>[^*]+)\*\* tool\.$/u,
   tab: /^Open the \*\*(?<what>[^*]+)\*\* tab\.$/u,
   press: /^Press \*\*(?<what>[^*]+)\*\*(?: on \*\*(?<on>[^*]+)\*\*)?\.$/u,
+  cast: /^Press \*\*(?<what>[^*]+)\*\* in the row of cards\.$/u,
   card: /^Press \*\*(?<what>[^*]+)\*\* on the last card\.$/u,
   right: /^Right-click \*\*(?<what>[^*]+)\*\*\.$/u,
   bar: /^Press \*\*(?<what>[^*]+)\*\* in the scene bar\.$/u,

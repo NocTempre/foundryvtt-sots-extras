@@ -20,6 +20,3 @@ export function healWorking({ points, self, talent, band }, rules) {
   const divisor = band === 2 && typeof rules.healDivisor === "number" && rules.healDivisor > 1 ? rules.healDivisor : 1;
   return { n: Math.floor((spent * each) / divisor), points: spent, each, divisor };
 }
-
-/** What the patient's track regains, alone. */
-export const healAmount = (/** @type {Spend} */ spend, /** @type {Record<string, number>} */ rules) => healWorking(spend, rules).n;

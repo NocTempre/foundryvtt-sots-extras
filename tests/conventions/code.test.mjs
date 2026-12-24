@@ -124,3 +124,12 @@ void test("who is in a scene is read from its tokens, never kept in a list on it
   };
   assert.deepEqual(breaches(CODE, keeps), []);
 });
+
+void test("nothing is exported that nothing names", () => {
+  const all = [...CODE, "module.json"].map(read).join("\n");
+  const names = SCRIPTS.flatMap((f) => [...read(f).matchAll(/^export (?:async )?(?:function|const|class) (?<name>\w+)/gmu)].map(({ groups }) => ({ f, name: groups?.name ?? "" })));
+  assert.ok(names.length > 1000);
+  const said = new Map();
+  for (const [word] of all.matchAll(/[\w$]+/gu)) said.set(word, (said.get(word) ?? 0) + 1);
+  assert.deepEqual(names.filter(({ name }) => said.get(name) === 1), []);
+});

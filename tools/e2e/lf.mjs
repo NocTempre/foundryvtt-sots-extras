@@ -17,6 +17,9 @@ export const pdf = process.env.SOTS_PDF_LF;
 export const cleanup = (gm, id = "lf") =>
   gm.evaluate(async (book) => {
     const g = /** @type {any} */ (game);
+    // what it says of the rules, as taking the book out does it
+    const { setBookRules } = await import(new URL("/modules/sots-extras/scripts/rules/rules.mjs", location.href).href);
+    await setBookRules(book, null);
     // a book of several adventures names each after itself
     const its = (/** @type {unknown} */ name) => name === book || String(name).startsWith(`${book}.`);
     // its fights first, before the foes and scenes they stand on
@@ -41,9 +44,6 @@ export const cleanup = (gm, id = "lf") =>
     // the table's Leads journals and the stage go with the adventure
     for (const j of g.journal.filter((/** @type {any} */ x) => x.getFlag("sots-extras", "leads"))) await j.delete();
     await g.settings.set("sots-extras", "stage", {});
-    const books = { ...g.settings.get("sots-extras", "rulesBooks") };
-    Reflect.deleteProperty(books, book);
-    await g.settings.set("sots-extras", "rulesBooks", books);
     // the shelf's note of its last import
     const shelf = { ...g.settings.get("sots-extras", "books") };
     Reflect.deleteProperty(shelf, book);

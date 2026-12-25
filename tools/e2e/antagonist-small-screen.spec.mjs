@@ -53,7 +53,8 @@ test("nineteen foes can all be reached, and a fight waits where it was left", { 
         const bar = page.locator("#sots-extras-carousel");
         await expect(bar.locator(".has-maps")).toHaveCount(maps ? 1 : 0);
         const each = maps ? bar.locator(`[data-map="${ids.turns.hero}"] [data-map-coin]`) : bar.locator(".sots-carousel-turn.is-foe");
-        await expect(each).toHaveCount(maps ? 20 : 19);
+        // a hero is no coin on their own map
+        await expect(each).toHaveCount(19);
         await page.screenshot({ path: `${SHOTS}/fight-${maps ? "maps-" : ""}${seat}.png` });
         expect.soft(await outOfReach(each), `${seat}, ${maps ? "range maps" : "rows"}`).toEqual([]);
       }
@@ -96,7 +97,11 @@ test("twelve rooms, their paths and seven long steps can all be reached", { tag:
   try {
     await clearMade(gm, NAME);
     for (const page of [gm, player]) await page.setViewportSize(SMALLEST);
-    const { scenes: [scene] } = await makeAdventure(gm, NAME, [{ n: 1, title: "Made-up camp", clues: [] }]);
+    // a player with no hero is asked for one, over the map
+    await player.evaluate(() => {
+      for (const a of /** @type {any} */ (foundry).applications.instances.values()) if (a.constructor.name === "UserConfig") void a.close({ animate: false });
+    });
+    const { journal, scenes: [scene] } = await makeAdventure(gm, NAME, [{ n: 1, title: "Made-up camp", clues: [] }]);
     await setPools(gm, [{ id: "party", value: 25 }]);
     await gm.evaluate(async ([id, src, titles]) => {
       const g = /** @type {any} */ (game);
@@ -108,8 +113,13 @@ test("twelve rooms, their paths and seven long steps can all be reached", { tag:
         "flags.sots-extras.rooms": { list, ways, here: "room1" },
       });
       await g.scenes.get(id).activate();
-      await g.settings.set("sots-extras", "stage", { ...g.settings.get("sots-extras", "stage"), mode: "map" });
     }, /** @type {const} */ ([scene, PLAN, TITLES]));
+    // the table is on the scene before its map is shown
+    await expect.poll(() => gm.evaluate(() => /** @type {any} */ (game).settings.get("sots-extras", "stage").adventure)).toBe(journal);
+    await gm.evaluate(async () => {
+      const g = /** @type {any} */ (game);
+      await g.settings.set("sots-extras", "stage", { ...g.settings.get("sots-extras", "stage"), mode: "map" });
+    });
     for (const page of [gm, player]) await sidebar(page, "chat");
     const dash = gm.locator(".sots-dashboard");
     const menu = dash.locator(".sots-room-menu");

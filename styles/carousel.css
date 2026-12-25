@@ -205,6 +205,10 @@
 .sots-extras.sots-carousel.is-large .sots-carousel-body {
   width: 100%;
   overflow-y: auto;
+
+  /* its last rows scroll clear of the Refresh tokens (refresh-stack.mjs) */
+  padding-bottom: var(--sots-extras-under, 0);
+  scroll-padding-bottom: var(--sots-extras-under, 0);
   flex-direction: column;
   background: none;
   pointer-events: none;

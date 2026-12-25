@@ -104,10 +104,21 @@ function sayCut(/** @type {PointerEvent} */ event) {
   field.dataset.tooltipText = field instanceof HTMLSelectElement ? [...field.selectedOptions].map((o) => o.text).join(", ") : field.value;
 }
 
+/**
+ * Leaves Space to a focused button of ours. Foundry counts a button as focused
+ * in a form alone: anywhere else it would pause the game, and the button would
+ * never hear of it.
+ */
+function keepSpace(/** @type {KeyboardEvent} */ event) {
+  if (event.key === " " && closestTo(event.target, ".sots-extras :is(button, summary)")) event.stopPropagation();
+}
+
 /** Keeps every window's frame in step with what the window shows. */
 export function registerFrame() {
   // before Foundry's own tooltip looks at the field
   document.addEventListener("pointerover", sayCut);
+  // Foundry's keys listen on the window, one step further out
+  document.addEventListener("keydown", keepSpace);
   Hooks.on(/** @type {any} */ ("preRenderApplicationV2"), askFrame);
   Hooks.on(/** @type {any} */ ("renderApplicationV2"), (/** @type {any} */ app) => {
     if (!isOurs(app)) return;

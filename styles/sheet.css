@@ -1486,6 +1486,27 @@
   text-align: left;
 }
 
+/* Foundry and the system colour these for a light card; on dark paper they would be lost */
+@container style(--sots-extras-shape-scheme: dark) {
+  /* the time and the bin */
+  .sots-extras.sots-chat .message-header {
+    color: inherit;
+  }
+
+  /* the die itself stays white */
+  .sots-extras.sots-chat .investigator-ability-test .grid-area_terms [style*="rotate"] {
+    color: var(--sots-extras-paper);
+  }
+
+  .sots-extras.sots-chat .investigator-ability-test .grid-area_resolution [class*="level-success"] {
+    color: color-mix(in oklab, var(--sots-extras-c-good) 70%, var(--sots-extras-text));
+  }
+
+  .sots-extras.sots-chat .investigator-ability-test .grid-area_resolution [class*="level-error"] {
+    color: color-mix(in oklab, var(--sots-extras-c-miss) 70%, var(--sots-extras-text));
+  }
+}
+
 .sots-extras.sots-chat .dice-roll .dice-result {
   display: grid;
   grid-template-areas: "total" "formula";

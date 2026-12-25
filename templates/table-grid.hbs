@@ -10,14 +10,14 @@
         {{#if list}}
         <ul class="sots-table-list">
           {{#each entries}}
-          <li data-table-row="{{n}}" data-of="{{table}}.{{row}}.{{key}}"><span class="sots-table-grip" draggable="true" aria-label="{{localize "SOTS-EXTRAS.Rules.MoveRow"}}" data-tooltip><i class="fa-solid fa-grip-vertical" inert></i></span>{{#each cells}}{{> sotsTableCell}}{{/each}}<button type="button" class="sots-table-remove" data-action="removeEntry" data-table="{{table}}" data-row="{{row}}" data-key="{{key}}" data-entry="{{n}}" aria-label="{{localize "SOTS-EXTRAS.Rules.RemoveEntry"}}"><i class="fa-solid fa-xmark"></i></button></li>
+          <li data-table-row="{{n}}" data-of="{{table}}.{{row}}.{{key}}"><span class="sots-table-grip" draggable="true" aria-label="{{localize "SOTS-EXTRAS.Rules.MoveRow"}}" data-tooltip><i class="fa-solid fa-grip-vertical" inert></i></span>{{#each cells}}{{> sotsTableCell}}{{/each}}<button type="button" class="sots-table-remove" data-action="removeEntry" data-table="{{table}}" data-row="{{row}}" data-key="{{key}}" data-entry="{{n}}" aria-label="{{localize "SOTS-EXTRAS.Rules.RemoveEntry"}}" data-tooltip><i class="fa-solid fa-xmark"></i></button></li>
           {{/each}}
         </ul>
         <button type="button" class="sots-table-add" data-action="addEntry" data-table="{{table}}" data-row="{{row}}" data-key="{{key}}"><i class="fa-solid fa-plus"></i> {{label}}</button>
         {{else}}{{> sotsTableCell}}{{/if}}
       </td>
       {{/each}}
-      {{#unless ../fixed}}<td><button type="button" class="sots-table-remove" data-action="removeRow" data-table="{{table}}" data-row="{{r}}" aria-label="{{localize "SOTS-EXTRAS.Rules.RemoveRow"}}"><i class="fa-solid fa-xmark"></i></button></td>{{/unless}}
+      {{#unless ../fixed}}<td><button type="button" class="sots-table-remove" data-action="removeRow" data-table="{{table}}" data-row="{{r}}" aria-label="{{localize "SOTS-EXTRAS.Rules.RemoveRow"}}" data-tooltip><i class="fa-solid fa-xmark"></i></button></td>{{/unless}}
     </tr>
     {{/each}}
   </tbody>

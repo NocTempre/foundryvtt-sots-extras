@@ -24,11 +24,28 @@ const t = words("Montage");
 
 const roundsOf = (/** @type {any} */ scene) => roundsFrom(scene?.getFlag(MODULE_ID, "montage"));
 
+/** The last change begun: each waits for the one before it, so none is made to a montage read before that was stored. */
+let last = Promise.resolve();
+
+/** @param {() => Promise<unknown>|undefined} change */
+function inTurn(change) {
+  const done = last.then(async () => {
+    await change();
+  });
+  last = done.catch(() => undefined);
+  return done;
+}
+
 /**
  * @param {any} scene
- * @param {Round[]} rounds
+ * @param {(rounds: Round[]) => Round[]} change
  */
-const keep = (scene, rounds) => scene?.setFlag(MODULE_ID, "montage", rounds);
+const keep = (scene, change) => inTurn(() => scene?.setFlag(MODULE_ID, "montage", change(roundsOf(scene))));
+
+const gone = () => String(game.i18n?.localize("SOTS-EXTRAS.Scene.Missing"));
+
+/** What stands for whoever has a turn: the hero, or the GM or nobody yet. */
+const teller = (/** @type {string} */ id, /** @type {Part} */ part) => (id ? String(actorWith(id)?.name ?? gone()) : t(gmMay(part) ? "Gm" : "Nobody"));
 
 const kindOf = (/** @type {string} */ key) => getTable("montage").find((r) => r.key === key);
 
@@ -37,9 +54,8 @@ const partsOf = (/** @type {Told} */ told) => (told.montage === CUSTOM ? told.mo
 
 /** Who may have a turn: the heroes here, whoever has it though they have left the scene since, and the GM where the part says so. */
 function takers(/** @type {{id: string, name: string}[]} */ table, /** @type {string} */ has, /** @type {Part} */ part) {
-  const gone = has && table.every((h) => h.id !== has) ? actorWith(has) : null;
-  const heroes = [...table, ...(gone ? [{ id: has, name: String(gone.name) }] : [])];
-  return [{ id: "", name: t(gmMay(part) ? "Gm" : "Nobody"), on: heroes.every((h) => h.id !== has) }, ...heroes.map((h) => ({ id: h.id, name: h.name, on: h.id === has }))];
+  const heroes = [...table, ...(has && table.every((h) => h.id !== has) ? [{ id: has, name: teller(has, part) }] : [])];
+  return [{ id: "", name: teller("", part), on: !has }, ...heroes.map((h) => ({ id: h.id, name: h.name, on: h.id === has }))];
 }
 
 /**
@@ -65,15 +81,16 @@ export function montageView(scene, whole, beat, table) {
     own,
     parts: own ? partsOf(told).map((p, at) => ({ ...p, at, picks: partWho(p.who) })) : [],
     ready: askedOf(partsOf(told)).length > 0,
-    rounds: roundsOf(scene).map((r, at) => ({
-      at,
-      label: t("Round", { n: String(at + 1) }),
+    // those told here: another beat's stay with it
+    rounds: roundsOf(scene).map((r, at) => ({ ...r, at })).filter((r) => r.beat === (beat?.montage ? beat.id : "")).map((r, n) => ({
+      at: r.at,
+      label: t("Round", { n: String(n + 1) }),
       turns: r.parts.map((part, i) => ({
         i,
         label: part.label || part.asks,
         asks: part.label ? part.asks : "",
         said: r.said[i],
-        same: follows(r.parts, i) ? String(actorWith(r.who[i])?.name ?? t(gmMay(r.parts[i - 1]) ? "Gm" : "Nobody")) : "",
+        same: follows(r.parts, i) ? teller(r.who[i], r.parts[i - 1]) : "",
         who: takers(table, r.who[i], part),
       })),
     })),
@@ -87,9 +104,10 @@ export function montageView(scene, whole, beat, table) {
  * @param {string[]} heroes
  */
 export async function addRound(scene, beat, heroes) {
-  const parts = askedOf(partsOf(toldIn(scene, beat)));
-  const rounds = roundsOf(scene);
-  if (parts.length) await keep(scene, [...rounds, { parts, who: montageTurns(heroes, rounds, parts), said: parts.map(() => "") }]);
+  await keep(scene, (rounds) => {
+    const parts = askedOf(partsOf(toldIn(scene, beat)));
+    return parts.length ? [...rounds, { beat, parts, who: montageTurns(heroes, rounds, parts), said: parts.map(() => "") }] : rounds;
+  });
 }
 
 /** What a scene, or its beat of this id, holds of its montage. */
@@ -104,17 +122,22 @@ function toldIn(/** @type {any} */ scene, /** @type {string} */ beat) {
  * @param {string} beat the beat's id, empty for the scene
  * @param {(parts: Part[]) => Part[]} change
  */
-export async function editParts(scene, beat, change) {
+export const editParts = (scene, beat, change) => inTurn(() => {
   const parts = change(toldIn(scene, beat).montageParts ?? []);
   const sections = beatsOf(scene?.getFlag(MODULE_ID, "adventure"));
-  await (beat ? scene?.setFlag(MODULE_ID, "adventure.sections", sections.map((b) => (b.id === beat ? { ...b, montageParts: parts } : b))) : scene?.setFlag(MODULE_ID, "adventure.montageParts", parts));
-}
+  return beat ? scene?.setFlag(MODULE_ID, "adventure.sections", sections.map((b) => (b.id === beat ? { ...b, montageParts: parts } : b))) : scene?.setFlag(MODULE_ID, "adventure.montageParts", parts);
+});
 
 /**
+ * Drops a round, once the GM is sure where something was said in it.
  * @param {any} scene
  * @param {number} at
  */
-export const dropRound = (scene, at) => keep(scene, roundsOf(scene).filter((_, i) => i !== at));
+export async function dropRound(scene, at) {
+  const title = t("Remove");
+  if (roundsOf(scene).at(at)?.said.some(Boolean) && !(await foundry.applications.api.DialogV2.confirm(/** @type {any} */ ({ classes: ["sots-extras", "sots-roll-dialog", "sots-board"], window: { title }, content: `<p>${esc(t("RemoveSure"))}</p>`, rejectClose: false })))) return;
+  await keep(scene, (rounds) => rounds.filter((_, i) => i !== at));
+}
 
 /**
  * Who has a turn, or what they said.
@@ -124,7 +147,7 @@ export const dropRound = (scene, at) => keep(scene, roundsOf(scene).filter((_, i
  * @param {"who"|"said"} key
  * @param {string} value
  */
-export const editTurn = (scene, at, turn, key, value) => keep(scene, roundsOf(scene).map((r, i) => (i === at ? { ...r, [key]: r[key].with(turn, value) } : r)));
+export const editTurn = (scene, at, turn, key, value) => keep(scene, (rounds) => rounds.map((r, i) => (i === at ? { ...r, [key]: r[key].with(turn, value) } : r)));
 
 /**
  * Puts a turn's question to the table in the chat, after what was said in the round so far.
@@ -133,6 +156,8 @@ export const editTurn = (scene, at, turn, key, value) => keep(scene, roundsOf(sc
  * @param {number} turn
  */
 export async function askTurn(scene, at, turn) {
+  // what was just typed first
+  await last;
   const round = roundsOf(scene).at(at);
   const part = round?.parts.at(turn);
   if (!round || !part) return;

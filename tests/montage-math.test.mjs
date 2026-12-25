@@ -11,6 +11,8 @@ void test("turns go round the table, on from the last to speak, and one part may
   assert.deepEqual(montageTurns(["a", "b", "c", "d"], [{ who: ["a", "b", "c"] }], three), ["d", "a", "b"]);
   assert.deepEqual(montageTurns(["a", "b"], [{ who: ["a", "b", ""] }], three), ["a", "b", "a"]);
   assert.deepEqual(montageTurns([], [], three), ["", "", ""]);
+  // the GM's part uses up nobody's turn
+  assert.deepEqual(montageTurns(["a", "b", "c", "d"], [{ who: ["a", "", "b"] }], three), ["c", "d", "a"]);
   const each = parts("nextPlayer", "samePlayer");
   assert.deepEqual(montageTurns(["a", "b", "c"], [], each), ["a", "a"]);
   assert.deepEqual(montageTurns(["a", "b", "c"], [{ who: ["a", "a"] }], each), ["b", "b"]);
@@ -38,4 +40,17 @@ void test("a book's kind has its parts as the page says them, and is left out wh
   assert.deepEqual(montagesFrom(/** @type {any} */ (rows), (op) => op, () => ({ name: "Made up", page: "M p. 1" })), {
     rows: [{ key: "montage1", name: "Made up", page: "M p. 1", parts: [{ label: "Mud", asks: "What is in the way", who: "nextPlayer" }] }], misses: ["montage2"],
   });
+});
+
+// "@antagonist.montage.15"
+void test("parts written by hand are there again when Custom is picked again", () => {
+  const now = { montage: "custom" };
+  startCustom(now, { montage: "k1", montageParts: parts("nextPlayer", "nextPlayer") }, () => parts("nextPlayer"));
+  assert.equal("montageParts" in now, false);
+});
+
+// "@antagonist.montage.13"
+void test("a round is one of the beat it was told in, or of the scene", () => {
+  const rounds = roundsFrom([{ parts: parts("nextPlayer") }, { beat: "b1", parts: parts("nextPlayer") }, { beat: "b2", parts: parts("nextPlayer") }]);
+  assert.deepEqual(rounds.map((r) => r.beat), ["", "b1", "b2"]);
 });

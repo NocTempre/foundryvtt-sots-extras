@@ -1,0 +1,150 @@
+[
+  {
+    "n": 1,
+    "kind": "misread",
+    "case": "Off on a beat reads as no montage or as the scene's, and the two can't be told apart.",
+    "state": "flaw",
+    "test": "tools/e2e/montage.spec.mjs",
+    "failed": "PENDING"
+  },
+  {
+    "n": 2,
+    "kind": "breaks",
+    "case": "With no book imported a montage can't be built by hand.",
+    "state": "holds",
+    "tried": "tools/e2e/montage.spec.mjs empties the table, picks Custom, adds a part and tells a round."
+  },
+  {
+    "n": 3,
+    "kind": "breaks",
+    "case": "A change of kind takes a told round's parts and words.",
+    "state": "holds",
+    "tried": "tools/e2e/montage.spec.mjs turns a beat to Custom and to another kind and back: the round told keeps its own parts and words."
+  },
+  {
+    "n": 4,
+    "kind": "breaks",
+    "case": "A kind renamed or deleted damages rounds, or leaves a blank pick; and a kind taken out says it was never imported.",
+    "state": "flaw",
+    "test": "tools/e2e/montage.spec.mjs",
+    "failed": "PENDING"
+  },
+  {
+    "n": 5,
+    "kind": "breaks",
+    "case": "With fewer heroes than parts a turn is empty or the card has a blank name.",
+    "state": "holds",
+    "tried": "tests/montage-math.test.mjs goes round with none and two; a card with nobody picked leaves the name out."
+  },
+  {
+    "n": 6,
+    "kind": "breaks",
+    "case": "The next round starts with the wrong hero after the GM told a part.",
+    "state": "holds",
+    "tried": "tests/montage-math.test.mjs: hero, GM, hero, then the third hero begins."
+  },
+  {
+    "n": 7,
+    "kind": "breaks",
+    "case": "The GM can be left as the one who solves.",
+    "state": "holds",
+    "tried": "tools/e2e/montage.spec.mjs finds no GM among those who may tell a part the players tell."
+  },
+  {
+    "n": 8,
+    "kind": "breaks",
+    "case": "Same player fails as the first part, or when the part above it goes.",
+    "state": "holds",
+    "tried": "tests/montage-math.test.mjs gives a first part a teller of its own; it has the list to pick from."
+  },
+  {
+    "n": 9,
+    "kind": "breaks",
+    "case": "Changing the first teller leaves the old name on the part that solves.",
+    "state": "holds",
+    "tried": "tools/e2e/montage.spec.mjs changes the first and reads the second."
+  },
+  {
+    "n": 10,
+    "kind": "breaks",
+    "case": "Words just typed are missing from the card asked for at once, or lost.",
+    "state": "flaw",
+    "test": "tools/e2e/montage.spec.mjs",
+    "failed": "PENDING"
+  },
+  {
+    "n": 11,
+    "kind": "misread",
+    "case": "The ask button looks as if it posts what was typed beside it.",
+    "state": "holds",
+    "tried": "Its tooltip says Ask in the chat, and the card has only what the parts before it were told; the card in tools/e2e/montage.spec.mjs has the first part's words alone."
+  },
+  {
+    "n": 12,
+    "kind": "breaks",
+    "case": "The card shows players what is the GM's, or runs typed code.",
+    "state": "holds",
+    "tried": "tools/e2e/scene-names.spec.mjs reads the card at a player's seat; tools/e2e/montage.spec.mjs types a tag and reads it as typed."
+  },
+  {
+    "n": 13,
+    "kind": "breaks",
+    "case": "Rounds told in one beat stand under another beat's kind.",
+    "state": "flaw",
+    "test": "tests/montage-math.test.mjs",
+    "failed": "the rounds' beats read undefined, undefined, undefined, not '', b1, b2"
+  },
+  {
+    "n": 14,
+    "kind": "misread",
+    "case": "A change to Custom's parts is taken to change the round already begun.",
+    "state": "declined",
+    "reason": "The approved drawing says it: rounds already told keep their parts, and the next one has the new."
+  },
+  {
+    "n": 15,
+    "kind": "breaks",
+    "case": "Custom's own parts are lost when another kind is picked for a while.",
+    "state": "flaw",
+    "test": "tests/montage-math.test.mjs",
+    "failed": "montageParts was written over: true, not false"
+  },
+  {
+    "n": 16,
+    "kind": "breaks",
+    "case": "Importing again doubles the kinds or takes the GM's own.",
+    "state": "holds",
+    "tried": "An import keeps rows by their key and leaves a table the GM changed as it is, as for every rules table; tools/e2e/montage.spec.mjs finds each key once in a world of several books."
+  },
+  {
+    "n": 17,
+    "kind": "breaks",
+    "case": "Parts can't be moved by the keys, or the focus is lost.",
+    "state": "holds",
+    "tried": "tools/e2e/montage.spec.mjs moves a part by its button and finds the focus on the part that moved; the two are named by what they move."
+  },
+  {
+    "n": 18,
+    "kind": "misread",
+    "case": "The cross of a kind and that of its first part look alike, and neither says what it takes out.",
+    "state": "flaw",
+    "test": "tools/e2e/montage.spec.mjs",
+    "failed": "PENDING"
+  },
+  {
+    "n": 19,
+    "kind": "breaks",
+    "case": "Long names push controls out of reach at the smallest screen.",
+    "state": "flaw",
+    "test": "tools/e2e/montage.spec.mjs",
+    "failed": "the heading's word stood on 3 lines, not 1, on a page with the module's own styles"
+  },
+  {
+    "n": 20,
+    "kind": "breaks",
+    "case": "A hero deleted since is shown as the GM, and a round told is dropped at one click.",
+    "state": "flaw",
+    "test": "tools/e2e/montage.spec.mjs",
+    "failed": "PENDING"
+  }
+]
